@@ -3,6 +3,32 @@
 use sim_session::SimHost;
 use wasm_bindgen::prelude::wasm_bindgen;
 
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_namespace = console, js_name = error)]
+    fn console_error(msg: &str);
+}
+
+#[cfg(target_arch = "wasm32")]
+fn install_panic_hook() {
+    use std::sync::Once;
+    static PANIC_HOOK_ONCE: Once = Once::new();
+    PANIC_HOOK_ONCE.call_once(|| {
+        std::panic::set_hook(Box::new(|info| {
+            let loc = info
+                .location()
+                .map(|l| format!("{}:{}:{}", l.file(), l.line(), l.column()))
+                .unwrap_or_else(|| "unknown location".to_owned());
+            let msg = format!("[sim-wasm panic] {info} ({loc})");
+            console_error(&msg);
+        }));
+    });
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn install_panic_hook() {}
+
 /// Browser/Worker simulation handle matching the desktop `napi-sim` contract.
 #[wasm_bindgen]
 pub struct WasmSimHost {
@@ -17,6 +43,7 @@ impl WasmSimHost {
     #[wasm_bindgen(constructor)]
     #[must_use]
     pub fn new(seed_decimal: Option<String>) -> Self {
+        install_panic_hook();
         let seed = seed_decimal
             .and_then(|s| s.parse::<u64>().ok())
             .unwrap_or(20_261_223);

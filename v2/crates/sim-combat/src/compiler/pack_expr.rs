@@ -19,16 +19,33 @@ pub(crate) fn j_f64(v: &Value, key: &str, default: f64) -> f64 {
         .unwrap_or(default)
 }
 
+/// Decodes a JSON number or boolean (`true -> 1.0`, `false -> 0.0`) matching
+/// v1 C++ `Adapter::as_double`.
+pub(super) fn val_as_f64_or_bool(v: &Value) -> f64 {
+    match v {
+        Value::Bool(b) => {
+            if *b {
+                1.0
+            } else {
+                0.0
+            }
+        }
+        _ => v.as_f64().unwrap_or(0.0),
+    }
+}
+
 pub(crate) fn j_f64_req(v: &Value, key: &str) -> Result<f64, String> {
     v.get(key)
         .and_then(|x| x.as_f64().or_else(|| x.as_i64().map(|i| i as f64)))
         .ok_or_else(|| format!("missing numeric key: {key}"))
 }
 
+pub(crate) fn val_as_i64(v: &Value) -> Option<i64> {
+    v.as_i64().or_else(|| v.as_f64().map(|f| f as i64))
+}
+
 pub(crate) fn j_i64(v: &Value, key: &str, default: i64) -> i64 {
-    v.get(key)
-        .and_then(|x| x.as_i64().or_else(|| x.as_f64().map(|f| f as i64)))
-        .unwrap_or(default)
+    v.get(key).and_then(val_as_i64).unwrap_or(default)
 }
 
 pub(crate) fn j_bool(v: &Value, key: &str, default: bool) -> bool {
@@ -55,7 +72,7 @@ pub(crate) fn j_strings(v: &Value) -> Result<Vec<String>, String> {
 }
 
 /// Unpacks a fight [`Setup`] from a JSON object (`pack_common.hpp::unpack_setup`).
-pub fn unpack_setup_json(k: &mut Constants, setup: &Value) -> Setup {
+pub fn unpack_setup_json(k: &Constants, setup: &Value) -> Setup {
     let mut out = Setup::default();
     if !setup.is_object() {
         return out;
@@ -81,7 +98,7 @@ pub fn unpack_setup_json(k: &mut Constants, setup: &Value) -> Setup {
 }
 
 pub(crate) fn apply_status_extra(
-    k: &mut Constants,
+    k: &Constants,
     ex: &Value,
     sp: &mut StatusSpec,
 ) -> Result<(), String> {
@@ -148,7 +165,7 @@ pub(crate) fn apply_status_extra(
 
 /// Unpacks a [`StatusSpec`] from JSON (`pack_common.hpp::unpack_status_spec`).
 pub fn unpack_status_spec(
-    k: &mut Constants,
+    k: &Constants,
     sd: &Value,
     allow_flat_extras: bool,
 ) -> Result<StatusSpec, String> {
@@ -187,7 +204,7 @@ pub fn unpack_status_spec(
 
 /// Applies one filter key/value pair onto `dst`.
 pub fn unpack_filter_key(
-    k: &mut Constants,
+    k: &Constants,
     fk: &str,
     val: &Value,
     dst: &mut FilterDef,
@@ -302,7 +319,7 @@ pub fn unpack_filter_key(
 }
 
 /// Unpacks a [`FilterDef`] from JSON.
-pub fn unpack_filter(k: &mut Constants, fd: &Value) -> Result<FilterDef, String> {
+pub fn unpack_filter(k: &Constants, fd: &Value) -> Result<FilterDef, String> {
     let mut dst = FilterDef::default();
     if let Some(obj) = fd.as_object() {
         for (fk, val) in obj {
@@ -314,7 +331,7 @@ pub fn unpack_filter(k: &mut Constants, fd: &Value) -> Result<FilterDef, String>
 
 /// Unpacks a [`ReadDef`] from packed JSON (`pack_common.hpp::unpack_read`).
 pub fn unpack_read(
-    k: &mut Constants,
+    k: &Constants,
     counter_index: &OrdMap<String, i32>,
     rd: &Value,
 ) -> Result<ReadDef, String> {
@@ -414,7 +431,7 @@ pub fn unpack_read(
             };
             out.str_hash = fnv1a_64_nz(param);
             out.own_counter_idx = if side == 0 {
-                counter_index.get(&param.to_owned()).copied().unwrap_or(-1)
+                counter_index.get(param).copied().unwrap_or(-1)
             } else {
                 -1
             };
@@ -486,7 +503,7 @@ pub fn unpack_read(
 
 /// Unpacks a [`CondDef`] from packed JSON (`pack_common.hpp::unpack_cond`).
 pub fn unpack_cond(
-    k: &mut Constants,
+    k: &Constants,
     counter_index: &OrdMap<String, i32>,
     cd: &Value,
 ) -> Result<CondDef, String> {
@@ -515,7 +532,7 @@ pub fn unpack_cond(
 
 /// Unpacks a [`ScaleDef`] from packed JSON (`pack_common.hpp::unpack_scale`).
 pub fn unpack_scale(
-    k: &mut Constants,
+    k: &Constants,
     counter_index: &OrdMap<String, i32>,
     sd: &Value,
 ) -> Result<crate::types::ScaleDef, String> {

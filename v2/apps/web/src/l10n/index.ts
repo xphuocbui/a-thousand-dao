@@ -47,4 +47,9 @@ export {
   toNfc,
 } from "./text_norm.js";
 
-export { trUiText, type SupportedUiLocale } from "./ui_text.js";
+export {
+  getDefaultUiL10nStore,
+  setDefaultUiL10nStore,
+  trUiText,
+  type SupportedUiLocale,
+} from "./ui_text.js";

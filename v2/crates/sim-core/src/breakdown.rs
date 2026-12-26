@@ -46,6 +46,7 @@ pub struct BreakdownStep {
     /// Numeric delta, factor, or post-clamp value contributed by this step.
     pub value: f64,
     /// Optional detail key (for example source item or dao node).
+    #[serde(default)]
     pub source_key: Option<String>,
     /// Operation applied by this step.
     #[serde(default)]
@@ -56,10 +57,10 @@ pub struct BreakdownStep {
     /// Original percentage passed to [`Breakdown::add_pct`], when applicable.
     #[serde(default)]
     pub pct: Option<f64>,
-    /// Lower clamp bound when `op` is [`BreakdownOp::Clamp`].
+    /// Lower clamp bound when `op` is [`BreakdownOp::Clamp`] (`None` = unbounded below).
     #[serde(default)]
     pub lo: Option<f64>,
-    /// Upper clamp bound when `op` is [`BreakdownOp::Clamp`].
+    /// Upper clamp bound when `op` is [`BreakdownOp::Clamp`] (`None` = unbounded above).
     #[serde(default)]
     pub hi: Option<f64>,
     /// Bound classification (`"floor"`, `"ceil"`, `"range"` or custom tag).
@@ -208,8 +209,8 @@ impl Breakdown {
                 op: BreakdownOp::Clamp,
                 after: Some(self.total),
                 pct: None,
-                lo: Some(gmath::norm_zero(lo)),
-                hi: Some(gmath::norm_zero(hi)),
+                lo: finite_bound(lo),
+                hi: finite_bound(hi),
                 bound_kind: Some(resolved_kind.to_owned()),
                 clamped_side: Some(side.to_owned()),
             });
@@ -231,7 +232,7 @@ impl Breakdown {
     /// total and step list are invariant under any input permutation.
     pub fn add_modifiers_sorted(&mut self, modifiers: &[(&str, f64)]) -> &mut Self {
         let mut sorted: Vec<(&str, f64)> = modifiers.to_vec();
-        sorted.sort_by(|a, b| a.0.cmp(b.0).then_with(|| a.1.to_bits().cmp(&b.1.to_bits())));
+        sorted.sort_by(|a, b| a.0.cmp(b.0).then_with(|| a.1.total_cmp(&b.1)));
         for (label, value) in sorted {
             self.add(label, value);
         }
@@ -247,6 +248,42 @@ impl Breakdown {
             raw
         } else {
             k * gmath::ln(1.0 + raw / k)
+        }
+    }
+
+    /// Returns a wire-safe copy with all non-finite `f64` values sanitized so JSON
+    /// serialization never emits `null` for numeric `Breakdown.ts` / `BreakdownStep.ts` fields.
+    ///
+    /// Preserves internal NaN oracle semantics on the original [`Breakdown`].
+    #[must_use]
+    pub fn sanitized_for_wire(&self) -> Self {
+        let finite_or_zero = |v: f64| {
+            if v.is_finite() {
+                gmath::norm_zero(v)
+            } else {
+                0.0
+            }
+        };
+        let finite_opt = |opt: Option<f64>| opt.filter(|v| v.is_finite()).map(gmath::norm_zero);
+        Self {
+            label_key: self.label_key.clone(),
+            total: finite_or_zero(self.total),
+            steps: self
+                .steps
+                .iter()
+                .map(|step| BreakdownStep {
+                    label_key: step.label_key.clone(),
+                    value: finite_or_zero(step.value),
+                    source_key: step.source_key.clone(),
+                    op: step.op,
+                    after: finite_opt(step.after),
+                    pct: finite_opt(step.pct),
+                    lo: finite_opt(step.lo),
+                    hi: finite_opt(step.hi),
+                    bound_kind: step.bound_kind.clone(),
+                    clamped_side: step.clamped_side.clone(),
+                })
+                .collect(),
         }
     }
 
@@ -344,13 +381,13 @@ impl Breakdown {
                 }
                 BreakdownOp::Clamp => {
                     let clabel = match (step.lo, step.hi) {
-                        (Some(lo), Some(hi)) => format!(
+                        (None, None) => step.label_key.clone(),
+                        (lo, hi) => format!(
                             "{} [{}..{}]",
                             step.label_key,
-                            Self::fmt(lo, false),
-                            Self::fmt(hi, false)
+                            Self::fmt(lo.unwrap_or(f64::NEG_INFINITY), false),
+                            Self::fmt(hi.unwrap_or(f64::INFINITY), false)
                         ),
-                        _ => step.label_key.clone(),
                     };
                     out.push(format!("    {:<34} -> {}", clabel, Self::fmt(after, false)));
                 }
@@ -360,9 +397,27 @@ impl Breakdown {
     }
 }
 
+/// Clamp bound as stored on a step: JSON has no infinity, so an open side is `None`.
+fn finite_bound(bound: f64) -> Option<f64> {
+    bound.is_finite().then(|| gmath::norm_zero(bound))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_sided_clamps_store_open_sides_as_none() {
+        let mut b = Breakdown::new("speed");
+        b.base("base", -5.0)
+            .floor_to(0.0, "floor_only")
+            .add("haste", 99.0)
+            .ceil_to(50.0, "ceil_only");
+        assert_eq!((b.steps[1].lo, b.steps[1].hi), (Some(0.0), None));
+        assert_eq!((b.steps[3].lo, b.steps[3].hi), (None, Some(50.0)));
+        assert!(b.lines()[2].contains("floor_only [0..inf]"));
+        assert!(b.lines()[4].contains("ceil_only [-inf..50]"));
+    }
 
     #[test]
     fn breakdown_order_independent_modifier_sum() {
@@ -380,5 +435,89 @@ mod tests {
         ]);
         assert_eq!(a.total.to_bits(), b.total.to_bits());
         assert_eq!(a.lines(), b.lines());
+    }
+
+    #[test]
+    fn add_modifiers_sorted_orders_duplicate_labels_numerically() {
+        let mut bd = Breakdown::new("dup");
+        bd.add_modifiers_sorted(&[
+            ("same", 10.0),
+            ("same", -1.0),
+            ("same", 1.0),
+            ("same", -10.0),
+        ]);
+        let values: Vec<f64> = bd.steps.iter().map(|s| s.value).collect();
+        assert_eq!(values, vec![-10.0, -1.0, 1.0, 10.0]);
+    }
+
+    #[test]
+    fn sanitized_for_wire_coerces_non_finite_values_while_preserving_original() {
+        let mut bd = Breakdown::new("wire_test");
+        bd.base("nan_base", f64::NAN)
+            .add("inf_add", f64::INFINITY)
+            .add_pct("neg_inf_pct", f64::NEG_INFINITY);
+        bd.steps[0].lo = Some(f64::NEG_INFINITY);
+        bd.steps[0].hi = Some(f64::INFINITY);
+        assert!(bd.total.is_nan());
+
+        let clean = bd.sanitized_for_wire();
+        assert_eq!(clean.total, 0.0);
+        assert!(clean.total.is_sign_positive());
+        assert_eq!(clean.steps.len(), 3);
+        for step in &clean.steps {
+            assert!(step.value.is_finite());
+            assert!(step.after.is_none_or(f64::is_finite));
+            assert!(step.pct.is_none_or(f64::is_finite));
+            assert!(step.lo.is_none_or(f64::is_finite));
+            assert!(step.hi.is_none_or(f64::is_finite));
+        }
+        assert!(clean.steps[0].after.is_none());
+        assert!(clean.steps[0].lo.is_none() && clean.steps[0].hi.is_none());
+        assert!(clean.steps[2].pct.is_none());
+        // Original retains exact NaN oracle semantics.
+        assert!(bd.total.is_nan());
+    }
+
+    #[test]
+    fn breakdown_step_deserializes_with_omitted_source_key() {
+        use serde::Deserialize;
+        use serde::de::value::{Error as DeError, MapDeserializer};
+
+        enum Val {
+            Str(&'static str),
+            F64(f64),
+        }
+        impl<'de> serde::de::IntoDeserializer<'de, DeError> for Val {
+            type Deserializer = Self;
+            fn into_deserializer(self) -> Self {
+                self
+            }
+        }
+        impl<'de> serde::Deserializer<'de> for Val {
+            type Error = DeError;
+            fn deserialize_any<V: serde::de::Visitor<'de>>(
+                self,
+                visitor: V,
+            ) -> Result<V::Value, DeError> {
+                match self {
+                    Self::Str(s) => visitor.visit_str(s),
+                    Self::F64(n) => visitor.visit_f64(n),
+                }
+            }
+            serde::forward_to_deserialize_any! {
+                bool i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 char str string bytes byte_buf
+                option unit unit_struct newtype_struct seq tuple tuple_struct map struct
+                enum identifier ignored_any
+            }
+        }
+
+        let de = MapDeserializer::<_, DeError>::new(
+            [("label_key", Val::Str("base")), ("value", Val::F64(12.5))].into_iter(),
+        );
+        let step = BreakdownStep::deserialize(de).expect("deserialize without source_key");
+        assert_eq!(step.label_key, "base");
+        assert_eq!(step.value, 12.5);
+        assert_eq!(step.source_key, None);
+        assert_eq!(step.op, BreakdownOp::Add);
     }
 }

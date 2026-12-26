@@ -195,7 +195,8 @@ export const VFX_ENERGY_BOLT_FRAG = /* glsl */ `
     float c1 = (1.0 - smoothstep(0.0, w1 * 0.36, abs(uv.y - y1))) * xEnv;
     float c2 = (1.0 - smoothstep(0.0, w2 * 0.32, abs(uv.y - y2))) * xEnv * 0.78;
     float mistEnv = (1.0 - smoothstep(0.06, 0.34, abs(uv.y - 0.50))) * xEnv * (0.36 + 0.64 * mistN);
-    float sparkles = pow(max(smoothstep(0.74, 0.96, sparkN), 0.0), 2.0) * mistEnv * 1.28;
+    float sparkVal = max(smoothstep(0.74, 0.96, sparkN), 0.0);
+    float sparkles = (sparkVal * sparkVal) * mistEnv * 1.28;
     return vec4(clamp(max(max(s1, s2), mistEnv * 0.64) + sparkles * 0.65, 0.0, 1.0), clamp(max(s1, s2) * 0.94 + mistEnv * 0.50, 0.0, 1.0), clamp(max(c1, c2) + sparkles, 0.0, 1.0), clamp(mistEnv * 0.60 + sparkles * 0.45, 0.0, 1.0));
   }
 
@@ -348,6 +349,8 @@ export const VFX_PROJECTILE_SPRITE_FRAG = /* glsl */ `
   uniform float uIntensity;
   uniform float uTime;
   uniform float uShimmer;
+  uniform float uReducedMotion;
+  uniform float uFlashAllowed;
   uniform float uAlphaScale;
   uniform float uModAlpha;
   varying vec2 vUv;
@@ -358,7 +361,8 @@ export const VFX_PROJECTILE_SPRITE_FRAG = /* glsl */ `
     float mask = smoothstep(0.035, 0.16, luma) * tex.a;
     vec3 energyCol = mix(uAccentColor, uPrimaryColor, smoothstep(0.12, 0.58, luma));
     energyCol = mix(energyCol, uCoreColor, smoothstep(0.55, 0.94, luma));
-    float pulse = 1.0 + uShimmer * (0.5 + 0.5 * sin(vUv.x * 16.0 - uTime * 20.0));
+    float pulseOn = (1.0 - step(0.5, uReducedMotion)) * step(0.5, uFlashAllowed);
+    float pulse = 1.0 + uShimmer * pulseOn * (0.5 + 0.5 * sin(vUv.x * 16.0 - uTime * 12.5));
     float edgeFeather = smoothstep(0.0, 0.05, vUv.x) * smoothstep(0.0, 0.05, 1.0 - vUv.x)
       * smoothstep(0.0, 0.06, vUv.y) * smoothstep(0.0, 0.06, 1.0 - vUv.y);
     float energyAlpha = edgeFeather * mask * max(uIntensity, 0.0) * max(uAlphaScale, 0.0);
@@ -381,6 +385,7 @@ export const VFX_PROP_BURN_FRAG = /* glsl */ `
   uniform vec3 uRimColor;
   uniform float uRimStrength;
   uniform vec3 uBurnColor;
+  uniform float uBlackKey;
   uniform float uModAlpha;
   varying vec2 vUv;
 
@@ -402,13 +407,26 @@ export const VFX_PROP_BURN_FRAG = /* glsl */ `
 
   float fbm2(vec2 p) { return 0.62 * valueNoise(p) + 0.38 * valueNoise(p * 2.23 + vec2(4.7, 2.1)); }
 
+  float samplePropAlpha(vec2 uv) {
+    vec4 s = texture2D(uTexture, uv);
+    float a = s.a;
+    if (uBlackKey > 0.5) {
+      float peak = max(s.r, max(s.g, s.b));
+      float keyA = smoothstep(0.05, 0.30, max(peak * 0.80, dot(s.rgb, vec3(0.299, 0.587, 0.114))));
+      a *= keyA;
+    }
+    return a;
+  }
+
   void main() {
     vec2 imgUv = vec2(vUv.x, 1.0 - vUv.y);
     vec4 base = texture2D(uTexture, imgUv);
-    float baseA = base.a;
+    float baseA = samplePropAlpha(imgUv);
     vec2 px = uTexelSize * 2.0;
-    float minNa = min(min(texture2D(uTexture, clamp(imgUv - vec2(px.x, 0.0), 0.0, 1.0)).a, texture2D(uTexture, clamp(imgUv + vec2(px.x, 0.0), 0.0, 1.0)).a),
-      min(texture2D(uTexture, clamp(imgUv - vec2(0.0, px.y), 0.0, 1.0)).a, texture2D(uTexture, clamp(imgUv + vec2(0.0, px.y), 0.0, 1.0)).a));
+    float minNa = min(
+      min(samplePropAlpha(clamp(imgUv - vec2(px.x, 0.0), 0.0, 1.0)), samplePropAlpha(clamp(imgUv + vec2(px.x, 0.0), 0.0, 1.0))),
+      min(samplePropAlpha(clamp(imgUv - vec2(0.0, px.y), 0.0, 1.0)), samplePropAlpha(clamp(imgUv + vec2(0.0, px.y), 0.0, 1.0)))
+    );
     float rimMask = clamp((baseA - minNa) * 1.65, 0.0, 1.0) * smoothstep(0.15, 0.65, baseA);
     float luma = dot(base.rgb, vec3(0.299, 0.587, 0.114));
     vec3 shaded = mix(base.rgb, base.rgb * mix(vec3(1.0), uTintColor * 1.28, 0.72) + uTintColor * (0.14 * luma), uTintStrength);

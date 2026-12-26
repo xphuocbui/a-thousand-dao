@@ -2,7 +2,7 @@
  * 4-layer `CombatSfxMixer` (`6` voices, `cast`/`elem`/`impact`/`resonance`) with
  * ward, cinema, companion, mechanic, tribulation, and Phù Bảo cue dispatch.
  *
- * Re-exports `AudioCueRouter`, `AudioBufferLruCache` (`<= 48 MiB`), `VoicePool`,
+ * Re-exports `AudioCueRouter`, `AudioBufferLruCache` (`<= 6 MiB`), `VoicePool`,
  * and buffer helpers. Graceful virtual voices when audio files are absent.
  */
 
@@ -33,15 +33,23 @@ import {
 } from "./cue_router.js";
 import {
   CINEMA_CUE_SPECS,
+  normalizeAudioElement,
   resolveCompanionKey,
   resolveMechanicCueSpec,
   resolveTribulationBossSpec,
   resolveTribulationTransitionSpec,
   resolveWardEventSpec,
   type CinemaCueName,
+  type CombatArtAudioMeta,
   type StemCueSpec,
   type WardEventKind,
 } from "./combat_cues.js";
+import { buildTribulationBossStrikeRecipe } from "./sfx_tribulation.js";
+import {
+  DEFAULT_TIER3_DUCK_MS,
+  TIER3_DUCK_DB_NORMAL,
+  buildFallbackCombatRecipe,
+} from "./sfx_fallback.js";
 
 export {
   AudioBufferLruCache,
@@ -83,9 +91,10 @@ const DEFAULT_COOLDOWN_MS = 50;
 const MIN_COOLDOWN_MS = 40;
 const MAX_COOLDOWN_MS = 60;
 const PITCH_JITTER_FRAC = 0.03;
-const TIER3_DUCK_DB_NORMAL = -9.0;
 const TIER3_DUCK_DB_FAST = -2.0;
-const DEFAULT_TIER3_DUCK_MS = 1350;
+/** A sound still loading may start this late (fight time); after that it would no longer match the picture. */
+const MAX_LATE_START_SEC = 0.5;
+const BELL_SWELL_ELEMENTS = new Set(["metal", "earth", "thunder", "light", "phys"]);
 
 function layerPriority(tier: number, role: string): number {
   const bonuses: Readonly<Record<string, number>> = {
@@ -95,102 +104,18 @@ function layerPriority(tier: number, role: string): number {
   return Math.floor(clampNum(tier, 0, 3)) * 10 + (bonuses[role] ?? 2);
 }
 
-const ELEM_STEM_MAP: Readonly<Record<string, string>> = {
-  fire: "fire_whoosh",
-  hoa: "fire_whoosh",
-  water: "water_surge",
-  thuy: "water_surge",
-  ice: "ice_chime",
-  bang: "ice_chime",
-  earth: "earth_rumble",
-  tho: "earth_rumble",
-  metal: "metal_ring",
-  kim: "metal_ring",
-  wood: "wood_bloom",
-  moc: "wood_bloom",
-  wind: "wind_gust",
-  phong: "wind_gust",
-  lightning: "lightning_crackle",
-  thunder: "lightning_crackle",
-  loi: "lightning_crackle",
-  chaos: "chaos_warp",
-  soul: "soul_wail",
-  phys: "phys_whoosh",
-};
-
-const IMPACT_STEM_MAP: Readonly<Record<string, string>> = {
-  fire: "fire_burst",
-  hoa: "fire_burst",
-  water: "water_splash",
-  thuy: "water_splash",
-  ice: "ice_shatter",
-  bang: "ice_shatter",
-  earth: "stone_crush",
-  tho: "stone_crush",
-  metal: "heavy_cleave",
-  kim: "heavy_cleave",
-  wood: "palm_thud",
-  moc: "palm_thud",
-  wind: "slash_cut",
-  phong: "slash_cut",
-  lightning: "lightning_crack",
-  thunder: "lightning_crack",
-  loi: "lightning_crack",
-  soul: "soul_rend",
-  phys: "palm_thud",
-};
-
-const RESONANCE_STEM_MAP: Readonly<Record<string, string>> = {
-  fire: "phoenix_cry",
-  hoa: "phoenix_cry",
-  water: "frost_echo",
-  thuy: "frost_echo",
-  ice: "frost_echo",
-  bang: "frost_echo",
-  earth: "earth_tremor",
-  tho: "earth_tremor",
-  metal: "sword_hum",
-  kim: "sword_hum",
-  wind: "wind_howl",
-  phong: "wind_howl",
-  lightning: "thunder_roll",
-  thunder: "thunder_roll",
-  loi: "thunder_roll",
-  chaos: "void_drone",
-  void: "void_drone",
-};
-
-function buildFallbackRecipe(_artId: string, tier: number, element: string): ArtSfxRecipe {
-  const el = element.trim().toLowerCase() || "phys";
-  const elemStem = ELEM_STEM_MAP[el] ?? "phys_whoosh";
-  const impactStem = IMPACT_STEM_MAP[el] ?? "palm_thud";
-  const resStem = RESONANCE_STEM_MAP[el] ?? "jade_chime";
-  return {
-    tier: Math.floor(clampNum(tier, 0, 3)),
-    group: "fallback",
-    element: el,
-    heroClip: "",
-    heroGainDb: 0,
-    musicDuckDb: tier >= 3 ? TIER3_DUCK_DB_NORMAL : 0,
-    musicDuckMs: tier >= 3 ? DEFAULT_TIER3_DUCK_MS : 0,
-    layers: [
-      { role: "cast", stem: "combat/cast/qi_channel", delayMs: 0, pitchScale: 1, gainDb: -2, lowpassHz: 15000 },
-      { role: "elem", stem: `combat/elem/${elemStem}`, delayMs: 60, pitchScale: 1, gainDb: -2, lowpassHz: 16000 },
-      { role: "impact", stem: `combat/impact/${impactStem}`, delayMs: 160, pitchScale: 1, gainDb: 0, lowpassHz: 16500 },
-      { role: "resonance", stem: `combat/resonance/${resStem}`, delayMs: 210, pitchScale: 1, gainDb: -3, lowpassHz: 12000 },
-    ],
-  };
-}
-
 export interface CombatSfxMixerOptions {
   readonly recipes: SfxRecipes;
   readonly engine?: AudioBusEngine;
   readonly cache?: AudioBufferLruCache;
   readonly loader?: SfxBufferLoader;
-  readonly onVoicePlay?: (ev: VoicePlayEvent) => void;
+  readonly onVoicePlay?: (ev: VoicePlayEvent) => number | null | void;
+  readonly onVoiceStop?: (handle: number) => void;
   readonly onStopAll?: () => void;
   readonly rng?: () => number;
   readonly cooldownMs?: number;
+  /** Set to `false` when another clock already steps the shared engine's music duck. */
+  readonly stepsEngineDuck?: boolean;
 }
 
 /**
@@ -204,10 +129,12 @@ export class CombatSfxMixer {
   private readonly engine: AudioBusEngine | undefined;
   private readonly cache: AudioBufferLruCache;
   private readonly loader: SfxBufferLoader | undefined;
-  private readonly onVoicePlay: ((ev: VoicePlayEvent) => void) | undefined;
+  private readonly onVoicePlay: ((ev: VoicePlayEvent) => number | null | void) | undefined;
+  private readonly onVoiceStop: ((handle: number) => void) | undefined;
   private readonly onStopAll: (() => void) | undefined;
   private readonly rng: () => number;
-  readonly voices = new VoicePool(COMBAT_VOICE_CAP);
+  private readonly stepsEngineDuck: boolean;
+  readonly voices: VoicePool;
 
   private pendingLayers: PendingCombatLayer[] = [];
   private readonly cooldownUntilSec = new Map<string, number>();
@@ -216,6 +143,8 @@ export class CombatSfxMixer {
   private scrubbing = false;
   private muted = false;
   private clockSec = 0;
+  /** Bumped by `stopAll()` so sounds still loading at that moment never start. */
+  private playEpoch = 0;
   private lastDuckDb = 0;
   private localDuckRemainingSec = 0;
 
@@ -225,8 +154,11 @@ export class CombatSfxMixer {
     this.cache = options.cache ?? new AudioBufferLruCache(SFX_CACHE_MAX_BYTES);
     this.loader = options.loader;
     this.onVoicePlay = options.onVoicePlay;
+    this.onVoiceStop = options.onVoiceStop;
     this.onStopAll = options.onStopAll;
+    this.voices = new VoicePool(COMBAT_VOICE_CAP, (handle) => this.onVoiceStop?.(handle));
     this.rng = options.rng ?? createPrivateRng(0x2c1b3c6d);
+    this.stepsEngineDuck = options.stepsEngineDuck ?? true;
     this.cooldownMs = Math.floor(
       clampNum(options.cooldownMs ?? DEFAULT_COOLDOWN_MS, MIN_COOLDOWN_MS, MAX_COOLDOWN_MS),
     );
@@ -243,17 +175,57 @@ export class CombatSfxMixer {
   getLastDuckDb(): number { return this.lastDuckDb; }
   pendingLayerCount(): number { return this.pendingLayers.length; }
 
-  recipeFor(artId: string): ArtSfxRecipe | null {
+  /** Resolves an SFX recipe across arts, `tal:`, Phù Bảo metadata chain, talismans, and special (RC507-P1-05). */
+  recipeFor(artId: string, meta?: CombatArtAudioMeta): ArtSfxRecipe | null {
     const clean = artId.trim();
+    const hitKind = (meta?.hitKind ?? "").trim().toLowerCase();
+    const isPb =
+      hitKind === "phu_bao" ||
+      clean === "phu_bao" ||
+      clean.startsWith("phu_bao_") ||
+      clean.startsWith("pb:");
+    if (clean.length === 0 && !isPb) return null;
+    if (clean.length > 0 && this.recipes.arts[clean] !== undefined) {
+      return this.recipes.arts[clean] ?? null;
+    }
+    if (clean.startsWith("tal:")) {
+      const tpl = clean.split(":")[1]?.trim() ?? "";
+      if (tpl.length > 0 && this.recipes.talismans[tpl] !== undefined) {
+        return this.recipes.talismans[tpl] ?? null;
+      }
+    }
+    if (isPb) {
+      const sealed = (meta?.sealedArtId ?? "").trim();
+      if (sealed.length > 0 && this.recipes.arts[sealed] !== undefined) {
+        return this.recipes.arts[sealed] ?? null;
+      }
+      if (clean.startsWith("phu_bao_") && this.recipes.talismans[clean] !== undefined) {
+        return this.recipes.talismans[clean] ?? null;
+      }
+      const rawElem = (meta?.element ?? "").trim();
+      if (rawElem.length > 0) {
+        const elKey = `phu_bao_${normalizeAudioElement(rawElem)}`;
+        if (this.recipes.talismans[elKey] !== undefined) {
+          return this.recipes.talismans[elKey] ?? null;
+        }
+      }
+      const pbTier = meta?.tier ?? 0;
+      if (pbTier > 0) {
+        const tierKey = `phu_bao_t${Math.floor(pbTier)}`;
+        if (this.recipes.talismans[tierKey] !== undefined) {
+          return this.recipes.talismans[tierKey] ?? null;
+        }
+      }
+      if (this.recipes.talismans["phu_bao"] !== undefined) {
+        return this.recipes.talismans["phu_bao"] ?? null;
+      }
+    }
     if (clean.length === 0) return null;
-    return this.recipes.arts[clean] ?? this.recipes.talismans[clean] ?? this.recipes.special[clean] ?? null;
+    return this.recipes.talismans[clean] ?? this.recipes.special[clean] ?? null;
   }
 
   /** Schedules all layers (`cast`, `elem`, `impact`, `resonance`) or cached Tier-2/3 hero clip. */
-  playArt(
-    artId: string,
-    meta: { readonly tier?: number; readonly element?: string } = {},
-  ): CombatPlayTelemetry {
+  playArt(artId: string, meta: CombatArtAudioMeta = {}): CombatPlayTelemetry {
     if (this.scrubbing) return this.emptyTelemetry("scrubbing", meta.tier ?? 0);
     if (this.muted) return this.emptyTelemetry("muted", meta.tier ?? 0);
     const clean = artId.trim();
@@ -261,26 +233,33 @@ export class CombatSfxMixer {
 
     const triggerKey = `art:${clean}`;
     const recipe =
-      this.recipeFor(clean) ?? buildFallbackRecipe(clean, meta.tier ?? 0, meta.element ?? "phys");
+      this.recipeFor(clean, meta) ?? buildFallbackCombatRecipe(clean, meta.tier ?? 0, meta.element ?? "phys");
     const tier = Math.floor(clampNum(recipe.tier, 0, 3));
     const until = this.cooldownUntilSec.get(triggerKey);
     if (until !== undefined && this.clockSec < until) return this.emptyTelemetry("cooldown", tier);
     this.cooldownUntilSec.set(triggerKey, this.clockSec + this.cooldownMs / 1000.0);
 
-    const useHero =
-      tier >= 2 &&
-      recipe.heroClip.length > 0 &&
-      this.loader !== undefined &&
-      this.cache.get(recipe.heroClip) !== null;
+    const wantsHero = tier >= 2 && recipe.heroClip.length > 0 && this.loader !== undefined;
+    const useHero = wantsHero && this.cache.get(recipe.heroClip) !== null;
+    // The layers cover this cast; the hero clip is fetched now so the next cast can use it.
+    if (wantsHero && !useHero) this.loader?.(recipe.heroClip);
     const baseLayers: readonly ArtSfxLayer[] = useHero
       ? [{ role: "hero", stem: recipe.heroClip, delayMs: 0, pitchScale: 1, gainDb: recipe.heroGainDb, lowpassHz: 0 }]
       : recipe.layers.length > 0
         ? recipe.layers
-        : buildFallbackRecipe(clean, tier, recipe.element).layers;
-    const layers: readonly ArtSfxLayer[] =
-      tier >= 3 && this.loader !== undefined && this.cache.get("combat/cast/bell_charge") !== null
-        ? [...baseLayers, { role: "resonance", stem: "combat/cast/bell_charge", delayMs: 0, pitchScale: 0.72, gainDb: -6.5, lowpassHz: 0 }]
-        : baseLayers;
+        : buildFallbackCombatRecipe(clean, tier, recipe.element).layers;
+    let swellStem = "";
+    if (tier >= 3 && this.loader !== undefined) {
+      const elSlug = normalizeAudioElement(recipe.element || meta.element || "");
+      const primary = BELL_SWELL_ELEMENTS.has(elSlug) ? "combat/cast/bell_charge" : "combat/cast/qi_channel";
+      const alt = primary === "combat/cast/bell_charge" ? "combat/cast/qi_channel" : "combat/cast/bell_charge";
+      if (this.cache.get(primary) !== null) swellStem = primary;
+      else if (this.cache.get(alt) !== null) swellStem = alt;
+      else this.loader(primary);
+    }
+    const layers: readonly ArtSfxLayer[] = swellStem.length > 0
+      ? [...baseLayers, { role: "resonance", stem: swellStem, delayMs: 0, pitchScale: 0.72, gainDb: -6.5, lowpassHz: 0 }]
+      : baseLayers;
 
     const duckDb = this.computeDuckDb(tier, recipe);
     const duckSec = this.computeDuckSec(tier, recipe);
@@ -349,9 +328,57 @@ export class CombatSfxMixer {
   }
 
   playTribulationStrike(bossId: string = ""): CombatPlayTelemetry {
-    const res = this.playArt("tribulation_strike", { tier: 3, element: "thunder" });
-    if (bossId.trim().length > 0) this.playTribulationBossCue(bossId);
-    return res;
+    const bossRecipe = buildTribulationBossStrikeRecipe(bossId, this.recipes);
+    if (bossRecipe !== null) {
+      return this.playExplicitRecipe("tribulation_strike", bossRecipe);
+    }
+    return this.playArt("tribulation_strike", { tier: 3, element: "thunder" });
+  }
+
+  private playExplicitRecipe(
+    cleanId: string,
+    recipe: ArtSfxRecipe,
+  ): CombatPlayTelemetry {
+    if (this.scrubbing) return this.emptyTelemetry("scrubbing", recipe.tier);
+    if (this.muted) return this.emptyTelemetry("muted", recipe.tier);
+    const tier = Math.floor(clampNum(recipe.tier, 0, 3));
+    const triggerKey = `art:${cleanId}`;
+    const until = this.cooldownUntilSec.get(triggerKey);
+    if (until !== undefined && this.clockSec < until) return this.emptyTelemetry("cooldown", tier);
+    this.cooldownUntilSec.set(triggerKey, this.clockSec + this.cooldownMs / 1000.0);
+
+    const rawDuck = recipe.musicDuckDb < 0 ? clampNum(recipe.musicDuckDb, MIN_DUCK_DB, 0) : 0;
+    const duckDb = rawDuck < 0 && this.speedMult >= 3.5 ? Math.max(rawDuck, TIER3_DUCK_DB_FAST) : rawDuck;
+    const duckSec = Math.max(0.12, (recipe.musicDuckMs > 0 ? recipe.musicDuckMs : DEFAULT_TIER3_DUCK_MS) / 1000.0 / this.speedMult);
+    if (duckDb < 0 && duckSec > 0) this.applyMusicDuck(duckDb, duckSec);
+
+    const layers: readonly ArtSfxLayer[] = recipe.layers;
+    const pitchScales: number[] = [];
+    const scheduledDelaysMs: number[] = [];
+    let anyVirtual = false;
+    for (const layer of layers) {
+      if (layer.stem.length === 0) continue;
+      const delaySec = layer.delayMs / 1000.0 / this.speedMult;
+      const pitchScale = this.applyPitchJitter(clampNum(layer.pitchScale, 0.25, 4.0));
+      const gainDb = clampNum(layer.gainDb, MIN_DB, 6.0);
+      pitchScales.push(pitchScale);
+      scheduledDelaysMs.push(Math.round(delaySec * 1000));
+      const entry: PendingCombatLayer = {
+        remainingSec: delaySec, artId: cleanId, role: layer.role, stem: layer.stem,
+        pitchScale, gainDb, lowpassHz: layer.lowpassHz, priority: layerPriority(tier, layer.role),
+      };
+      if (delaySec <= 0) {
+        if (this.fireLayer(entry)) anyVirtual = true;
+      } else {
+        this.pendingLayers.push(entry);
+        anyVirtual = true;
+      }
+    }
+    return {
+      played: true, tier, layersScheduled: pitchScales.length,
+      activeVoices: this.voices.activeCount(), duckDb, reason: "ok",
+      virtualVoice: anyVirtual, pitchScales, scheduledDelaysMs,
+    };
   }
 
   playPbStart(artId: string = ""): CombatPlayTelemetry {
@@ -382,7 +409,7 @@ export class CombatSfxMixer {
       if (this.clockSec >= until) this.cooldownUntilSec.delete(k);
     }
     if (this.engine !== undefined) {
-      this.engine.stepDuck(deltaSec);
+      if (this.stepsEngineDuck) this.engine.stepDuck(deltaSec);
       const cur = this.engine.currentMusicDuckDb();
       this.lastDuckDb = cur < -0.0001 ? cur : 0;
     } else if (this.localDuckRemainingSec > 0) {
@@ -393,6 +420,7 @@ export class CombatSfxMixer {
 
   /** Scrub-safety contract: stops voices, clears queues/cooldowns, restores music duck (`<= 30 ms`). */
   stopAll(): void {
+    this.playEpoch += 1;
     this.voices.stopAll();
     this.pendingLayers = [];
     this.cooldownUntilSec.clear();
@@ -430,29 +458,67 @@ export class CombatSfxMixer {
   }
 
   private fireLayer(entry: PendingCombatLayer): boolean {
-    let buf = this.cache.get(entry.stem);
-    if (buf === null && this.loader !== undefined) {
-      const loaded = this.loader(entry.stem);
-      if (loaded !== null) {
-        this.cache.set(entry.stem, loaded);
-        buf = loaded;
-      }
-    }
-    const durationSec =
-      buf !== null && buf.duration > 0
-        ? Math.max(0.05, buf.duration / entry.pitchScale)
-        : DEFAULT_VIRTUAL_VOICE_SEC;
-    this.voices.acquire(entry.priority, {
-      remainingSec: durationSec, key: `art:${entry.artId}`, role: entry.role,
-      stem: entry.stem, pitchScale: entry.pitchScale, gainDb: entry.gainDb, lowpassHz: entry.lowpassHz,
-    });
-    if (buf !== null) {
-      this.onVoicePlay?.({
+    const play = (slotIdx: number, expectedSeq: number): void => {
+      const handle = this.onVoicePlay?.({
         bus: "SFX", stem: entry.stem, pitchScale: entry.pitchScale,
         gainDb: entry.gainDb, lowpassHz: entry.lowpassHz, role: entry.role,
       });
+      if (typeof handle === "number") {
+        this.voices.setHandle(slotIdx, expectedSeq, handle);
+      }
+    };
+    const cached = this.cache.get(entry.stem);
+    const estDurationSec =
+      cached !== null && cached.duration > 0
+        ? Math.max(0.05, cached.duration / entry.pitchScale)
+        : DEFAULT_VIRTUAL_VOICE_SEC;
+    // Respect COMBAT_VOICE_CAP = 6: skip both immediate and async playback when rejected (RC07-P2-17).
+    const slot = this.voices.acquire(entry.priority, {
+      remainingSec: estDurationSec, key: `art:${entry.artId}`, role: entry.role,
+      stem: entry.stem, pitchScale: entry.pitchScale, gainDb: entry.gainDb, lowpassHz: entry.lowpassHz,
+    });
+    if (slot < 0) return true;
+    const heldSeq = this.voices.slotSeq(slot);
+    let buf = cached;
+    let playedFromCallback = false;
+    if (buf === null && this.loader !== undefined) {
+      const epoch = this.playEpoch;
+      const dueSec = this.clockSec;
+      const loaded = this.loader(entry.stem, (readyBuf?: SfxBufferLike) => {
+        if (this.playEpoch !== epoch || this.clockSec - dueSec > MAX_LATE_START_SEC) return;
+        const resolved = readyBuf ?? this.cache.get(entry.stem);
+        if (resolved !== null && this.cache.get(entry.stem) === null) {
+          this.cache.set(entry.stem, resolved);
+        }
+        const durSec =
+          resolved !== null && resolved.duration > 0
+            ? Math.max(0.05, resolved.duration / entry.pitchScale)
+            : DEFAULT_VIRTUAL_VOICE_SEC;
+        // Re-verify COMBAT_VOICE_CAP = 6 on late async arrival (RC507-P2-10).
+        let activeSlot = slot;
+        let activeSeq = heldSeq;
+        if (!this.voices.refreshIfOwned(slot, heldSeq, durSec)) {
+          const lateSlot = this.voices.acquire(entry.priority, {
+            remainingSec: durSec, key: `art:${entry.artId}`, role: entry.role,
+            stem: entry.stem, pitchScale: entry.pitchScale, gainDb: entry.gainDb, lowpassHz: entry.lowpassHz,
+          });
+          if (lateSlot < 0) return;
+          activeSlot = lateSlot;
+          activeSeq = this.voices.slotSeq(lateSlot);
+        }
+        playedFromCallback = true;
+        play(activeSlot, activeSeq);
+      });
+      if (loaded !== null) {
+        this.cache.set(entry.stem, loaded);
+        buf = loaded;
+        if (!playedFromCallback && loaded.duration > 0) {
+          this.voices.refreshIfOwned(slot, heldSeq, Math.max(0.05, loaded.duration / entry.pitchScale));
+        }
+      }
     }
-    return buf === null;
+    if (buf !== null && !playedFromCallback) play(slot, heldSeq);
+    return buf === null && !playedFromCallback;
   }
 
   private computeDuckDb(tier: number, recipe: ArtSfxRecipe): number {

@@ -1,0 +1,245 @@
+//! Monotonic `state_revision` counter and mortal map-knowledge helpers
+//! (`RC15-5B-09`, `RC15-5B-12`, `IC-W15-M3-INT-01`, `IC-W15-M3-INT-04`).
+
+use serde_json::Value;
+use sim_core::{OrdMap, PersonId, PlaceId};
+use sim_data::{DataVal, GameData, NpcTraitsRecord};
+use sim_state::{SessionState, WorldDb, parse_prefixed_id};
+
+/// Place kinds everyone knows from the start when `travel_rules.json` omits `overview_kinds`.
+const DEFAULT_OVERVIEW_KINDS: [&str; 8] = [
+    "city",
+    "great_seat",
+    "minor_seat",
+    "town",
+    "sect_hall",
+    "market",
+    "village",
+    "mine",
+];
+
+/// Reads the monotonic divine `state_revision` stored in `w_observer_state` (`0` when absent).
+#[must_use]
+pub(crate) fn read_state_revision(db: &WorldDb) -> i64 {
+    db.world
+        .w_observer_state
+        .as_ref()
+        .and_then(|m| m.get("state_revision"))
+        .and_then(Value::as_i64)
+        .unwrap_or(0)
+}
+
+/// Overwrites `w_observer_state["state_revision"]` with `value`.
+pub(crate) fn write_state_revision(db: &mut WorldDb, value: i64) {
+    let obs = db.world.w_observer_state.get_or_insert_with(OrdMap::new);
+    obs.insert(
+        "id".to_owned(),
+        Value::String("w_observer_state".to_owned()),
+    );
+    obs.insert("state_revision".to_owned(), Value::from(value));
+}
+
+/// Advances `state_revision` by one (season end, lifecycle transitions, divine ops).
+pub(crate) fn bump_state_revision(db: &mut WorldDb) {
+    let next = read_state_revision(db).saturating_add(1);
+    write_state_revision(db, next);
+}
+
+/// Sorts the just-rolled fighters' `seeds.counts` by numeric rung. A live batch reports rungs in
+/// probe order while a save/rollback restores them sorted, so without this the same season hashes
+/// differently after a reload.
+pub(crate) fn canonicalize_rating_seed_counts(
+    db: &mut WorldDb,
+    rolled: &sim_state::RatingBatchState,
+) {
+    for panel in &rolled.panels {
+        let Some(seeds) = db.ratings.get_mut(&panel.id).and_then(|r| r.seeds.as_mut()) else {
+            continue;
+        };
+        let mut rows: Vec<(String, i64)> =
+            seeds.counts.iter().map(|(k, &v)| (k.clone(), v)).collect();
+        rows.sort_by_key(|(k, _)| k.parse::<i64>().unwrap_or(i64::MAX));
+        seeds.counts = rows.into_iter().collect();
+    }
+}
+
+/// Removes `tid` from every `npc_traits` category (personality, calling(s), upbringing,
+/// lifestyle, fate, path, health, gained, talent, coping); returns whether anything changed.
+pub(crate) fn remove_trait_everywhere(nt: &mut NpcTraitsRecord, tid: &str) -> bool {
+    let before = (
+        nt.personality.len(),
+        nt.fate.len(),
+        nt.path.len(),
+        nt.health.len(),
+        nt.gained.len(),
+        nt.talent.len(),
+    );
+    nt.personality.retain(|x| x != tid);
+    nt.fate.retain(|x| x != tid);
+    nt.path.retain(|x| x != tid);
+    nt.health.retain(|x| x != tid);
+    nt.gained.retain(|x| x.id != tid);
+    nt.talent.retain(|x| x.id != tid);
+    let mut hit = before
+        != (
+            nt.personality.len(),
+            nt.fate.len(),
+            nt.path.len(),
+            nt.health.len(),
+            nt.gained.len(),
+            nt.talent.len(),
+        );
+    for slot in [&mut nt.calling, &mut nt.upbringing, &mut nt.lifestyle] {
+        if slot.as_deref() == Some(tid) {
+            *slot = None;
+            hit = true;
+        }
+    }
+    if nt.coping.as_ref().is_some_and(|c| c.id == tid) {
+        nt.coping = None;
+        hit = true;
+    }
+    hit
+}
+
+fn overview_kinds(gd: Option<&GameData>) -> Vec<String> {
+    gd.and_then(|d| d.travel_rules.config.get("overview_kinds"))
+        .and_then(DataVal::as_list)
+        .map(|l| {
+            l.iter()
+                .filter_map(DataVal::as_str)
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| {
+            DEFAULT_OVERVIEW_KINDS
+                .iter()
+                .map(|s| (*s).to_owned())
+                .collect()
+        })
+}
+
+fn known_places(session: &SessionState) -> Vec<String> {
+    session
+        .knowledge
+        .get("places")
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn store_places(session: &mut SessionState, places: Vec<String>) {
+    session.knowledge.insert(
+        "places".to_owned(),
+        Value::Array(places.into_iter().map(Value::String).collect()),
+    );
+}
+
+fn push_unique(list: &mut Vec<String>, id: &str) {
+    if !id.is_empty() && !list.iter().any(|x| x == id) {
+        list.push(id.to_owned());
+    }
+}
+
+fn mark_visited(db: &mut WorldDb, pid: PersonId, place_id: &str) {
+    let Some(p) = db.people.get_mut(pid) else {
+        return;
+    };
+    match p.visited.as_mut() {
+        Some(Value::Object(m)) => {
+            m.insert(place_id.to_owned(), Value::Bool(true));
+        }
+        Some(Value::Array(a)) => {
+            if !a.iter().any(|v| v.as_str() == Some(place_id)) {
+                a.push(Value::String(place_id.to_owned()));
+            }
+        }
+        _ => {
+            let mut m = serde_json::Map::new();
+            m.insert(place_id.to_owned(), Value::Bool(true));
+            p.visited = Some(Value::Object(m));
+        }
+    }
+}
+
+fn signpost_ids(db: &WorldDb, place_id: &str) -> Vec<String> {
+    parse_prefixed_id::<PlaceId>("l", place_id)
+        .and_then(|lid| db.places.get(lid))
+        .map(|pl| pl.links.iter().map(|l| l.to.clone()).collect())
+        .unwrap_or_default()
+}
+
+/// Seeds `MapKnowledge.start` for `pid` (oracle `map_knowledge.gd::start`, places only): every
+/// non-hidden overview-kind / famous / home-region place plus home, start location and the
+/// signposts leading out of it. Also stamps `p.visited` for home and start (`RC15-5B-09`).
+pub(crate) fn seed_initial_map_knowledge(
+    db: &mut WorldDb,
+    session: &mut SessionState,
+    gd: Option<&GameData>,
+    pid: PersonId,
+) {
+    let Some((home, loc)) = db.people.get(pid).map(|p| {
+        (
+            p.home_id.clone().unwrap_or_default(),
+            p.location_id.clone().unwrap_or_default(),
+        )
+    }) else {
+        return;
+    };
+    let kinds = overview_kinds(gd);
+    let home_rid = parse_prefixed_id::<PlaceId>("l", &home)
+        .and_then(|lid| db.places.get(lid))
+        .and_then(|p| p.region_id.clone());
+    let mut places = known_places(session);
+    for (_, pl) in db.places.iter() {
+        if pl.hidden == Some(true) {
+            continue;
+        }
+        let overview = pl
+            .kind
+            .as_deref()
+            .is_some_and(|k| kinds.iter().any(|x| x == k));
+        let in_home = home_rid.is_some() && pl.region_id == home_rid;
+        if overview || pl.famous == Some(true) || in_home {
+            push_unique(&mut places, &pl.id);
+        }
+    }
+    push_unique(&mut places, &home);
+    push_unique(&mut places, &loc);
+    for to in signpost_ids(db, &loc) {
+        push_unique(&mut places, &to);
+    }
+    store_places(session, places);
+    mark_visited(db, pid, &home);
+    mark_visited(db, pid, &loc);
+}
+
+/// Records that `pid` stood at `place_id` (`p.visited`) and, for the embodied mortal player,
+/// adds the place and its signposts to `session.knowledge["places"]`, seeding the oracle baseline
+/// first when the set is still empty (`IC-W15-M3-INT-01`).
+pub(crate) fn mark_person_visited_and_known(
+    db: &mut WorldDb,
+    session: &mut SessionState,
+    pid: PersonId,
+    place_id: &str,
+) {
+    mark_visited(db, pid, place_id);
+    if session.player_id != pid.to_string() {
+        return;
+    }
+    if known_places(session).is_empty() {
+        seed_initial_map_knowledge(db, session, None, pid);
+    }
+    let mut places = known_places(session);
+    push_unique(&mut places, place_id);
+    for to in signpost_ids(db, place_id) {
+        push_unique(&mut places, &to);
+    }
+    store_places(session, places);
+}

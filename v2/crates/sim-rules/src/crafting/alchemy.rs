@@ -23,7 +23,7 @@ pub struct AlchemyConfig {
     pub max_success: f64,
     /// Default scalar fuel fraction when tier table is empty.
     pub fuel_frac: f64,
-    /// Tier-scaled fuel fractions (`[0.05, 0.05, 0.10, 0.15, 0.20]`).
+    /// Tier-scaled fuel fractions (`[0.05, 0.05, 0.10, 0.15, 0.20, 0.20]`).
     pub fuel_frac_by_tier: Vec<f64>,
     /// Potency thresholds for pill quality grades.
     pub quality_grade_thresholds: Vec<f64>,
@@ -36,14 +36,14 @@ pub struct AlchemyConfig {
 impl Default for AlchemyConfig {
     fn default() -> Self {
         Self {
-            skill_success_per_level: 5.0,
+            skill_success_per_level: 6.0,
             alchemy_success_per_purity: 0.25,
             ngo_tinh_success_per_point: 0.1,
             min_success: 5.0,
             max_success: 95.0,
             fuel_frac: 0.05,
-            fuel_frac_by_tier: vec![0.05, 0.05, 0.10, 0.15, 0.20],
-            quality_grade_thresholds: vec![1.0, 1.35, 1.8, 2.5],
+            fuel_frac_by_tier: vec![0.05, 0.05, 0.10, 0.15, 0.20, 0.20],
+            quality_grade_thresholds: vec![0.0, 1.5, 2.5, 4.0],
             khi_van_crit_per_point: 0.15,
             crit_extra_yield: 1,
         }
@@ -215,7 +215,8 @@ pub fn fuel_cost(cfg: &AlchemyConfig, recipe: &AlchemyRecipe, kiln_fuel_mult: f6
     }
 }
 
-/// Quotes one craft attempt strictly enforcing `fuel + gp_fee` affordability.
+/// Quotes one craft attempt, falling back to non-kiln crafting when `gp_fee > 0`
+/// and `purse_lt < fuel_with_gp + gp_fee` (matching `alchemy.gd:281-285`, Rule 6).
 #[must_use]
 pub fn quote_attempt(
     cfg: &AlchemyConfig,
@@ -224,18 +225,25 @@ pub fn quote_attempt(
     kiln: KilnTerms,
 ) -> AlchemyQuote {
     let gp_fee = if kiln.active { kiln.fee.max(0) } else { 0 };
-    let fuel = fuel_cost(
+    let fuel_gp = fuel_cost(
         cfg,
         recipe,
         if kiln.active { kiln.fuel_mult_gp } else { 1.0 },
     );
-    let total_lt = fuel.saturating_add(gp_fee);
+    let use_gp_kiln = kiln.active && (gp_fee <= 0 || purse_lt >= fuel_gp.saturating_add(gp_fee));
+    let fuel = if !use_gp_kiln && gp_fee > 0 {
+        fuel_cost(cfg, recipe, 1.0)
+    } else {
+        fuel_gp
+    };
+    let eff_fee = if use_gp_kiln { gp_fee } else { 0 };
+    let total_lt = fuel.saturating_add(eff_fee);
     AlchemyQuote {
         ok: purse_lt >= total_lt,
         fuel,
-        gp_fee,
+        gp_fee: eff_fee,
         total_lt,
-        use_gp_kiln: kiln.active,
+        use_gp_kiln,
         remaining_lt: purse_lt.saturating_sub(total_lt),
     }
 }
@@ -302,6 +310,7 @@ pub fn plan_craft(cfg: &AlchemyConfig, gd: &GameData, input: &AlchemyCraftInput<
     let alchemy_yield_bonus = input.alchemy_yield_bonus;
     let purse_lt = input.purse_lt;
     let kiln = input.kiln;
+    let q = quote_attempt(cfg, recipe, purse_lt, kiln);
     let chance_bd = success_chance(
         cfg,
         gd,
@@ -311,7 +320,7 @@ pub fn plan_craft(cfg: &AlchemyConfig, gd: &GameData, input: &AlchemyCraftInput<
             hoa_purity,
             ngo_tinh,
             alchemy_success_stat,
-            seat_craft_divider_pts: if kiln.active {
+            seat_craft_divider_pts: if q.use_gp_kiln {
                 kiln.craft_divider_pts
             } else {
                 0.0
@@ -332,7 +341,6 @@ pub fn plan_craft(cfg: &AlchemyConfig, gd: &GameData, input: &AlchemyCraftInput<
         );
     }
 
-    let q = quote_attempt(cfg, recipe, purse_lt, kiln);
     if !q.ok {
         return CraftPlan::refused(
             "insufficient_fuel",
@@ -355,9 +363,17 @@ pub fn plan_craft(cfg: &AlchemyConfig, gd: &GameData, input: &AlchemyCraftInput<
                 min_age,
                 qty,
             } => {
-                if let Some(hdef) = herb_defs.get(herb_id) {
-                    need_tot += (*qty as f64) * value_at(hdef, *min_age, equiv_params);
-                }
+                let Some(hdef) = herb_defs.get(herb_id) else {
+                    return CraftPlan::refused(
+                        "unknown_herb",
+                        format!("unknown main herb '{herb_id}' for recipe '{}'", recipe.id),
+                        0,
+                        0,
+                        false,
+                        chance_bd,
+                    );
+                };
+                need_tot += (*qty as f64) * value_at(hdef, *min_age, equiv_params);
             }
             RecipeIngredient::ElementValue { value, .. } => {
                 need_tot += *value;
@@ -367,10 +383,16 @@ pub fn plan_craft(cfg: &AlchemyConfig, gd: &GameData, input: &AlchemyCraftInput<
 
     let mut meta = OrdMap::new();
     meta.insert("need_value".to_owned(), format!("{need_tot:.4}"));
+    if q.use_gp_kiln && kiln.alchemy_rho_bonus > 0.0 {
+        meta.insert(
+            "alchemy_rho_bonus".to_owned(),
+            format!("{:.4}", kiln.alchemy_rho_bonus),
+        );
+    }
     let output = OutputItemSpec {
         kind: "pill".to_owned(),
         template_id: recipe.id.clone(),
-        tier: recipe.tier.saturating_sub(1),
+        tier: recipe.tier.saturating_sub(1).min(5),
         grade: 0,
         qty: recipe.base_yield.saturating_add(alchemy_yield_bonus),
         element: String::new(),
@@ -422,7 +444,8 @@ pub fn alchemy_config_from_gd(gd: &GameData) -> AlchemyConfig {
     cfg
 }
 
-/// Computes recipe tier (`1..=5`) from price against `items_rarity.pill_band_edges`.
+/// Computes recipe tier (`1..=6`): one plus the `items_rarity.pill_band_edges` strictly below `price`
+/// (`craft_economy.gd` `tier_of`).
 #[must_use]
 pub fn tier_from_price(gd: Option<&GameData>, price: f64) -> u32 {
     let default_edges = [20.0, 150.0, 1500.0, 8000.0, 60000.0];
@@ -436,13 +459,7 @@ pub fn tier_from_price(gd: Option<&GameData>, price: f64) -> u32 {
         })
         .filter(|v: &Vec<f64>| !v.is_empty());
     let edges: &[f64] = gd_edges.as_deref().unwrap_or(&default_edges);
-    let mut tier = 1_u32;
-    for (i, &edge) in edges.iter().enumerate() {
-        if price >= edge {
-            tier = (i as u32 + 1).clamp(1, 5);
-        }
-    }
-    tier
+    1 + edges.iter().filter(|&&edge| edge < price).count() as u32
 }
 
 /// Converts a `sim_data::RecipeDef` into a pure [`AlchemyRecipe`] using `gd` `pill_band_edges`.
@@ -453,7 +470,10 @@ pub fn convert_recipe_def_gd(gd: &GameData, r: &RecipeDef) -> AlchemyRecipe {
     rec
 }
 
-/// Converts a `sim_data::RecipeDef` into a pure [`AlchemyRecipe`].
+/// Converts a `sim_data::RecipeDef` into a pure [`AlchemyRecipe`] using fallback pill-band edges.
+///
+/// Prefer [`convert_recipe_def_gd`] whenever a [`GameData`] is available so `items_rarity.pill_band_edges`
+/// from live JSON governs recipe tiering.
 #[must_use]
 pub fn convert_recipe_def(r: &RecipeDef) -> AlchemyRecipe {
     let mut ingredients = Vec::with_capacity(r.ingredients.len());

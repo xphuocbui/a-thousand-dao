@@ -6,6 +6,21 @@
 
 import type { CSSProperties } from "react";
 import { resolveBuildingIcon, resolveItemIcon } from "../../components/index.js";
+import {
+  GUARD_OPTIONS,
+  VALID_UTILITY_CONTEXTS,
+  buildTalismanGuardCommand,
+  buildUnslotTalismanCommand,
+  formatTalismanTierLabel,
+} from "./talisman_logic.js";
+
+export {
+  GUARD_OPTIONS,
+  VALID_UTILITY_CONTEXTS,
+  buildTalismanGuardCommand,
+  buildUnslotTalismanCommand,
+  formatTalismanTierLabel,
+};
 
 export type TalismanTabId = "draw" | "arsenal" | "guards";
 
@@ -14,21 +29,6 @@ export const TALISMAN_SEAL_ICON = "/assets/ui/ornaments/seal_vermilion.png";
 export const TALISMAN_MANUAL_ICON = "/assets/icons/items/diagram_manual.png";
 export const TALISMAN_PHU_BAO_ICON = "/assets/icons/items/talisman_phu_bao.png";
 export const TALISMAN_BANNER_ID = "event_spirit_vein";
-
-export const GUARD_OPTIONS = ["auto", "hp_lt_50", "hp_lt_25", "manual"] as const;
-
-/** Exact valid utility talisman contexts matching Rust `actions/refining.rs`. */
-export const VALID_UTILITY_CONTEXTS = [
-  "travel",
-  "explore",
-  "cultivate",
-  "stealth",
-  "shield",
-  "sense",
-  "breakthrough",
-  "craft",
-  "market",
-] as const;
 
 export const TALISMAN_TABS: ReadonlyArray<{
   readonly id: TalismanTabId;
@@ -72,6 +72,13 @@ export function resolveTalismanIcon(
 
 export const TALISMAN_SCREEN_STYLE: CSSProperties = {
   position: "relative",
+  height: "100%",
+  overflow: "hidden",
+};
+
+export const TALISMAN_SCROLL_STYLE: CSSProperties = {
+  position: "relative",
+  zIndex: 10,
   height: "100%",
   overflowY: "auto",
   overflowX: "hidden",

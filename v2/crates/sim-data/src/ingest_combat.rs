@@ -1,7 +1,7 @@
 //! Ingestion helpers for `combat_engine.json`, `combat_effects.json`, and `combat_library.json`.
 
 use serde_json::Value;
-use sim_core::{OrdMap, SimResult};
+use sim_core::{OrdMap, SimError, SimResult};
 
 use crate::data_val::DataVal;
 use crate::def_id::Interner;
@@ -12,7 +12,7 @@ use crate::defs::{
     EffectRecordDef, EffectStateDef, PrepChoiceSpecDef, SheetFromDef,
 };
 use crate::defs_combat::EffectCountDef;
-use crate::ingest_util::opt_str_or_vec_non_empty;
+use crate::ingest_util::{opt_opt_f64, opt_opt_u32, opt_str_or_vec_non_empty};
 use crate::registry::GameData;
 use crate::registry_ingest::{opt_f64, opt_str, opt_str_vec, opt_u32, req_object};
 
@@ -21,6 +21,19 @@ pub fn ingest_combat_effects(data: &mut GameData, value: &Value) -> SimResult<()
     let obj = req_object(value, "effects", "combat_effects")?;
     data.combat_effects = Interner::with_capacity(obj.len());
     for (k, v) in obj {
+        if !v.is_object() {
+            return Err(SimError::Invariant {
+                reason: format!("combat_effects.effects['{k}'] must be a JSON object"),
+            });
+        }
+        if let Some(raw_rec) = v.get("records")
+            && !raw_rec.is_null()
+            && !raw_rec.is_array()
+        {
+            return Err(SimError::Invariant {
+                reason: format!("combat_effects.effects['{k}'].records must be a JSON array"),
+            });
+        }
         let lines = parse_effect_lines(v.get("lines"));
         let sheet_from = parse_sheet_from(v.get("sheet_from"));
         let counters = parse_effect_counters(v.get("counters"));
@@ -38,8 +51,7 @@ pub fn ingest_combat_effects(data: &mut GameData, value: &Value) -> SimResult<()
         let static_mods = parse_effect_lines(v.get("static"));
         let hosts = opt_str_vec(v, "hosts");
         let host_dao_list = opt_str_or_vec_non_empty(v, "host_dao");
-        let host_dao = host_dao_list.first().cloned();
-        data.combat_effects.intern(
+        data.combat_effects.try_intern_unique(
             k.clone(),
             CombatEffectDef {
                 key: k.clone(),
@@ -47,7 +59,6 @@ pub fn ingest_combat_effects(data: &mut GameData, value: &Value) -> SimResult<()
                 source: opt_str(v, "source"),
                 hosts,
                 host: opt_string(v, "host"),
-                host_dao,
                 host_dao_list,
                 not_run,
                 not_run_reason,
@@ -81,7 +92,8 @@ pub fn ingest_combat_effects(data: &mut GameData, value: &Value) -> SimResult<()
                 counter_count,
                 record_count,
             },
-        );
+            "combat_effects.effects",
+        )?;
     }
     Ok(())
 }
@@ -121,78 +133,95 @@ pub fn ingest_combat_library(data: &mut GameData, value: &Value) -> SimResult<()
     }
     data.combat_library_meta = meta;
 
-    if let Some(arts) = value.get("arts").and_then(Value::as_object) {
-        data.combat_arts = Interner::with_capacity(arts.len());
-        for (k, v) in arts {
-            data.combat_arts.intern(
-                k.clone(),
-                CombatArtDef {
-                    id: k.clone(),
-                    name: opt_str(v, "name"),
-                    element: opt_str(v, "element"),
-                    kind: opt_str(v, "kind"),
-                    group: opt_str(v, "group"),
-                    cooldown: opt_f64(v, "cooldown") as f32,
-                    cost_share: opt_f64(v, "cost_share") as f32,
-                    tags: opt_str_vec(v, "tags"),
-                    fields: json_obj_to_dataval_map(v),
-                },
-            );
+    let arts = req_object(value, "arts", "combat_library")?;
+    data.combat_arts = Interner::with_capacity(arts.len());
+    for (k, v) in arts {
+        if !v.is_object() {
+            return Err(SimError::Invariant {
+                reason: format!("combat_library.arts['{k}'] must be a JSON object"),
+            });
         }
+        data.combat_arts.try_intern_unique(
+            k.clone(),
+            CombatArtDef {
+                id: k.clone(),
+                name: opt_str(v, "name"),
+                element: opt_str(v, "element"),
+                kind: opt_str(v, "kind"),
+                group: opt_str(v, "group"),
+                cooldown: opt_f64(v, "cooldown") as f32,
+                cost_share: opt_f64(v, "cost_share") as f32,
+                tags: opt_str_vec(v, "tags"),
+                fields: json_obj_to_dataval_map(v),
+            },
+            "combat_library.arts",
+        )?;
     }
-    if let Some(items) = value.get("items").and_then(Value::as_object) {
-        data.combat_items = Interner::with_capacity(items.len());
-        for (k, v) in items {
-            let modifiers = parse_combat_mods(v.get("modifiers"));
-            let arts = json_arr_to_dataval_vec(v.get("arts"));
-            let reserve_arts = json_arr_to_dataval_vec(v.get("reserve_arts"));
-            let art_tags = opt_str_vec(v, "art_tags");
-            let effects = json_arr_to_dataval_vec(v.get("effects"));
-            let wards = parse_combat_wards(v.get("wards"));
-            let modifier_count = u16::try_from(modifiers.len()).unwrap_or(u16::MAX);
-            let art_count = u16::try_from(arts.len()).unwrap_or(u16::MAX);
-            let ward_count = u16::try_from(wards.len()).unwrap_or(u16::MAX);
-            data.combat_items.intern(
-                k.clone(),
-                CombatItemDef {
-                    id: k.clone(),
-                    name: opt_str(v, "name"),
-                    role: opt_str(v, "role"),
-                    modifier_count,
-                    art_count,
-                    ward_count,
-                    modifiers,
-                    arts,
-                    reserve_arts,
-                    art_tags,
-                    effects,
-                    wards,
-                },
-            );
+    let items = req_object(value, "items", "combat_library")?;
+    data.combat_items = Interner::with_capacity(items.len());
+    for (k, v) in items {
+        if !v.is_object() {
+            return Err(SimError::Invariant {
+                reason: format!("combat_library.items['{k}'] must be a JSON object"),
+            });
         }
+        let modifiers = parse_combat_mods(v.get("modifiers"));
+        let arts = json_arr_to_dataval_vec(v.get("arts"));
+        let reserve_arts = json_arr_to_dataval_vec(v.get("reserve_arts"));
+        let art_tags = opt_str_vec(v, "art_tags");
+        let art_tags_groups = parse_art_tags_groups(v.get("art_tags"));
+        let effects = json_arr_to_dataval_vec(v.get("effects"));
+        let wards = parse_combat_wards(v.get("wards"));
+        let modifier_count = u16::try_from(modifiers.len()).unwrap_or(u16::MAX);
+        let art_count = u16::try_from(arts.len()).unwrap_or(u16::MAX);
+        let ward_count = u16::try_from(wards.len()).unwrap_or(u16::MAX);
+        data.combat_items.try_intern_unique(
+            k.clone(),
+            CombatItemDef {
+                id: k.clone(),
+                name: opt_str(v, "name"),
+                role: opt_str(v, "role"),
+                modifier_count,
+                art_count,
+                ward_count,
+                modifiers,
+                arts,
+                reserve_arts,
+                art_tags,
+                art_tags_groups,
+                effects,
+                wards,
+            },
+            "combat_library.items",
+        )?;
     }
-    if let Some(bases) = value.get("bases").and_then(Value::as_object) {
-        data.combat_bases = Interner::with_capacity(bases.len());
-        for (k, v) in bases {
-            let (common_ward, common_ward_obj) = match v.get("common_ward") {
-                Some(Value::String(s)) => (Some(s.clone()), None),
-                Some(obj @ Value::Object(_)) => (
-                    obj.get("id").and_then(Value::as_str).map(str::to_owned),
-                    Some(DataVal::from_json(obj)),
-                ),
-                _ => (None, None),
-            };
-            data.combat_bases.intern(
-                k.clone(),
-                CombatBaseDef {
-                    id: k.clone(),
-                    roles: opt_str_vec(v, "roles"),
-                    common_art: opt_string(v, "common_art"),
-                    common_ward,
-                    common_ward_obj,
-                },
-            );
+    let bases = req_object(value, "bases", "combat_library")?;
+    data.combat_bases = Interner::with_capacity(bases.len());
+    for (k, v) in bases {
+        if !v.is_object() {
+            return Err(SimError::Invariant {
+                reason: format!("combat_library.bases['{k}'] must be a JSON object"),
+            });
         }
+        let (common_ward, common_ward_obj) = match v.get("common_ward") {
+            Some(Value::String(s)) => (Some(s.clone()), None),
+            Some(obj @ Value::Object(_)) => (
+                obj.get("id").and_then(Value::as_str).map(str::to_owned),
+                Some(DataVal::from_json(obj)),
+            ),
+            _ => (None, None),
+        };
+        data.combat_bases.try_intern_unique(
+            k.clone(),
+            CombatBaseDef {
+                id: k.clone(),
+                roles: opt_str_vec(v, "roles"),
+                common_art: opt_string(v, "common_art"),
+                common_ward,
+                common_ward_obj,
+            },
+            "combat_library.bases",
+        )?;
     }
     Ok(())
 }
@@ -210,8 +239,8 @@ pub fn parse_combat_engine(value: &Value) -> CombatEngineDef {
                     kind: opt_str(sv, "kind"),
                     dtype: opt_str(sv, "dtype"),
                     c_tick: opt_f64(sv, "c_tick"),
-                    dur: opt_f64(sv, "dur"),
-                    cap: opt_u32(sv, "cap"),
+                    dur: opt_opt_f64(sv, "dur"),
+                    cap: opt_opt_u32(sv, "cap"),
                     own_timers: opt_bool(sv, "own_timers"),
                     fields: json_obj_to_dataval_map(sv),
                 },
@@ -581,4 +610,32 @@ fn parse_nested_f64_map(value: Option<&Value>) -> OrdMap<String, OrdMap<String, 
         }
     }
     out
+}
+
+/// Parses `combat_library.items[*].art_tags` (`list[list[str]]`, or flat `list[str]`).
+fn parse_art_tags_groups(value: Option<&Value>) -> Vec<Vec<String>> {
+    let Some(arr) = value.and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    let mut groups = Vec::new();
+    let mut flat = Vec::new();
+    for item in arr {
+        match item {
+            Value::Array(inner) => {
+                let tags: Vec<String> = inner
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect();
+                // Preserve positional alignment with `arts[]` even when an inner array is empty.
+                groups.push(tags);
+            }
+            Value::String(s) => flat.push(s.clone()),
+            _ => {}
+        }
+    }
+    if !flat.is_empty() {
+        groups.push(flat);
+    }
+    groups
 }

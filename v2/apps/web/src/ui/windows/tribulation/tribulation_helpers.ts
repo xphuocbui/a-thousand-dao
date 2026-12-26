@@ -31,13 +31,19 @@ export const TRIBULATION_BOSS_SLUGS: readonly string[] = [
   "tk_u_minh_than_kiep",
 ];
 
-/** Resolves a guaranteed-existing painted tribulation boss portrait (Phase 1 or Phase 2). */
+/**
+ * Resolves a verified painted tribulation portrait.
+ * Respects backend boss secrecy: returns the neutral storm emblem when `bossId` is hidden.
+ */
 export function resolveTribulationBossPortrait(
   bossId: string | null | undefined,
   bossName: string,
   phase2 = false,
 ): string {
   const clean = (bossId ?? "").toLowerCase().trim();
+  if (clean.length === 0) {
+    return TRIBULATION_BADGE_ICON;
+  }
   const matched = TRIBULATION_BOSS_SLUGS.find((slug) => clean === slug || clean.includes(slug));
   const slug =
     matched ??
@@ -52,6 +58,40 @@ export interface TribulationPrepItem {
   readonly vi: string;
   readonly iconUrl: string;
   readonly targetKind: "inventory" | "talismans" | "abode" | "dao_do";
+}
+
+let tribTalismanUsePromise: Promise<ReadonlyMap<string, string>> | null = null;
+
+/** Loads `template_id -> use` from `/assets/data/crafting_talismans.json` with failure retry. */
+export function loadTribulationTalismanUseMap(): Promise<ReadonlyMap<string, string>> {
+  if (tribTalismanUsePromise !== null) return tribTalismanUsePromise;
+  tribTalismanUsePromise = fetch("/assets/data/crafting_talismans.json")
+    .then(async (res) => {
+      if (!res.ok) {
+        tribTalismanUsePromise = null;
+        return new Map<string, string>();
+      }
+      const json = (await res.json()) as { talismans?: unknown };
+      const map = new Map<string, string>();
+      if (Array.isArray(json.talismans)) {
+        for (const row of json.talismans) {
+          if (typeof row !== "object" || row === null) continue;
+          const rec = row as { id?: unknown; name?: unknown; name_en?: unknown; use?: unknown; use_kind?: unknown };
+          if (typeof rec.id !== "string") continue;
+          const useVal = typeof rec.use === "string" ? rec.use : typeof rec.use_kind === "string" ? rec.use_kind : "";
+          if (useVal.length === 0) continue;
+          map.set(rec.id.toLowerCase(), useVal);
+          if (typeof rec.name === "string" && rec.name.trim().length > 0) map.set(rec.name.trim().toLowerCase(), useVal);
+          if (typeof rec.name_en === "string" && rec.name_en.trim().length > 0) map.set(rec.name_en.trim().toLowerCase(), useVal);
+        }
+      }
+      return map;
+    })
+    .catch(() => {
+      tribTalismanUsePromise = null;
+      return new Map<string, string>();
+    });
+  return tribTalismanUsePromise;
 }
 
 /** Standard pre-tribulation preparation pills, wards, and talisman checklist. */

@@ -27,4 +27,12 @@ cost_lt: number,
 /**
  * Saved progress in Linh Thach.
  */
-saved_lt: number, };
+saved_lt: number, 
+/**
+ * Current upgrade level (`0` when unbuilt).
+ */
+level: number, 
+/**
+ * Maximum upgrade level allowed for this abode/formation.
+ */
+max_level: number, };

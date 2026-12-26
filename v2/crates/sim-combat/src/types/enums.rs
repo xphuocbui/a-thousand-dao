@@ -304,7 +304,7 @@ impl EventId {
     }
 }
 
-/// Modifier key identifiers (114 variants fitting `[u64; 2]` bitmask).
+/// Modifier key identifiers (113 variants fitting `[u64; 2]` bitmask).
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
 pub enum ModKeyId {
@@ -422,7 +422,7 @@ pub enum ModKeyId {
     ProtectCounter = 110,
     DamageStaggerPct = 111,
     TriggerCanCrit = 112,
-    // Keep last variant index aligned with MK_COUNT = 114 (slot 113 reserved if needed? Check below!).
+    // Last variant index matches MK_COUNT = 113.
 }
 
 /// Readable expression key identifiers (56 variants matching `fc::ReadKeyId`).

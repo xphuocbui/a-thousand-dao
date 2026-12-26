@@ -32,30 +32,31 @@ function qiTier(density: number, lang: UiLang): {
   readonly colorVar: string;
   readonly pct: number;
 } {
-  const clamped = Math.max(0, Math.min(100, (density / 5.0) * 100));
-  if (density >= 3.5) {
+  // Continent scale matches v1 `place_land_plate.gd`: divisor 2.2, thresholds 0.80 / 1.20 / 1.65.
+  const clamped = Math.max(0, Math.min(100, (density / 2.2) * 100));
+  if (density >= 1.65) {
     return {
-      label: uiText(lang, "Apex Vein", "Thượng Phẩm"),
+      label: uiText(lang, "Apex Vein", "Thượng Phẩm", "极品灵脉"),
       colorVar: "var(--ttd-amber-wood)",
       pct: Math.max(15, clamped),
     };
   }
-  if (density >= 2.0) {
+  if (density >= 1.2) {
     return {
-      label: uiText(lang, "Rich Qi", "Dồi Dào"),
+      label: uiText(lang, "Rich Qi", "Dồi Dào", "灵气充盈"),
       colorVar: "var(--ttd-jade)",
       pct: Math.max(15, clamped),
     };
   }
-  if (density >= 1.0) {
+  if (density >= 0.8) {
     return {
-      label: uiText(lang, "Ordinary", "Bình Thường"),
+      label: uiText(lang, "Ordinary", "Bình Thường", "寻常灵脉"),
       colorVar: "var(--ttd-brass)",
       pct: Math.max(15, clamped),
     };
   }
   return {
-    label: uiText(lang, "Thin Qi", "Bạc Nhược"),
+    label: uiText(lang, "Thin Qi", "Bạc Nhược", "灵气稀薄"),
     colorVar: "var(--ttd-surface-muted)",
     pct: Math.max(8, clamped),
   };
@@ -149,12 +150,12 @@ export function PlaceLandPlate({
             </span>
             {place.has_market && (
               <span style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-amber-wood)", color: "var(--ttd-amber-wood)" }}>
-                {uiText(lang, "Market", "Phường Thị")}
+                {uiText(lang, "Market", "Phường Thị", "坊市")}
               </span>
             )}
             {place.is_famous && (
               <span style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-brass)", color: "var(--ttd-brass)" }}>
-                {uiText(lang, "Famous", "Danh Thắng")}
+                {uiText(lang, "Famous", "Danh Thắng", "名胜")}
               </span>
             )}
             {place.owner_sect_id !== null && (
@@ -173,10 +174,10 @@ export function PlaceLandPlate({
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "var(--ttd-text-xs)" }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--ttd-surface-muted)" }}>
             <img src="/assets/icons/hud/res_cultivation.png" alt="" aria-hidden="true" width={13} height={13} style={{ objectFit: "contain" }} />
-            {uiText(lang, "Ambient Qi Density", "Mật Độ Linh Khí")}
+            {uiText(lang, "Ambient Qi Density", "Mật Độ Linh Khí", "灵气浓度")}
           </span>
           <span style={{ color: tier.colorVar, fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>
-            {formatNum(place.qi_density, 2)}
+            {formatNum(place.qi_density, 2, lang)}
           </span>
         </div>
         <div className="ttd-kit-bar-trough" style={{ height: 10 }}>
@@ -202,7 +203,7 @@ export function PlaceLandPlate({
         <div style={KPI_BOX_STYLE}>
           <span style={{ ...SUBTLE_LABEL_STYLE, display: "inline-flex", alignItems: "center", gap: 3 }}>
             <img src="/assets/icons/ui/prov_access.png" alt="" aria-hidden="true" width={11} height={11} style={{ objectFit: "contain" }} />
-            {uiText(lang, "Danger", "Nguy hiểm")}
+            {uiText(lang, "Danger", "Nguy hiểm", "危险")}
           </span>
           <span
             style={{
@@ -210,15 +211,15 @@ export function PlaceLandPlate({
               color: dangerHigh ? "var(--ttd-cinnabar-light)" : "var(--ttd-surface-ink)",
             }}
           >
-            {formatNum(place.danger, 1)}
+            {formatNum(place.danger, 1, lang)}
           </span>
         </div>
         <div style={KPI_BOX_STYLE}>
-          <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Residents", "Tu sĩ tại chỗ")}</span>
+          <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Residents", "Tu sĩ tại chỗ", "常驻修士")}</span>
           <span style={KPI_VALUE_STYLE}>{place.resident_count}</span>
         </div>
         <div style={KPI_BOX_STYLE}>
-          <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Coords", "Tọa độ")}</span>
+          <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Coords", "Tọa độ", "坐标")}</span>
           <span style={KPI_VALUE_STYLE}>
             {place.tile !== null ? `${place.tile[0]}, ${place.tile[1]}` : "—"}
           </span>

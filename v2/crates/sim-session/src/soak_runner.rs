@@ -11,7 +11,9 @@ mod soak_runner_ratings;
 
 use soak_runner_eval::measure_ttd2_decode_s;
 pub use soak_runner_eval::{
-    aggregate_soak_reports, apply_checkpoint_load_timing, evaluate_35_checks,
+    HeadlineStats, aggregate_soak_reports, apply_checkpoint_load_timing, collect_name_tokens,
+    compute_arc_timeout_pct, compute_headline_stats, compute_headline_stats_masked,
+    evaluate_35_checks,
 };
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -19,6 +21,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use sim_api::FrontendBlock;
 use sim_core::{PersonId, SimResult};
 use sim_data::GameData;
@@ -29,16 +32,15 @@ use crate::save::SaveMeta;
 use crate::save_world::{WorldSaveInput, encode_world_ttd2};
 use crate::soak_runner_metrics::{
     HeadlineBufs, check_prose_hygiene_en, check_prose_hygiene_vi, collect_vi_en_events,
-    compute_arc_timeout_pct, compute_cast_memory_stats, compute_cast_pacing_stats,
-    compute_headline_stats, count_great_sects, count_permanent_ruins,
+    compute_cast_memory_stats, compute_cast_pacing_stats, count_great_sects, count_permanent_ruins,
     count_relationship_violations, great_sect_set, living_realm_counts, living_realm_ids,
     measure_annual_series_bytes, measure_save_utf8_bytes, min_pool_cover_seasons, read_active_era,
 };
 use crate::worldgen::{WORLD_START_YEAR, WorldGenOptions, generate_world};
 
 pub use soak_runner_ratings::{
-    CastRatingEntry, CastRatingsReport, FightBatchRequest, FightBatchResult, run_cast_ratings,
-    run_fight_batch,
+    CastRatingEntry, CastRatingsReport, FightBatchRequest, FightBatchResult, RatingSetupSummary,
+    SoakGraphCache, rating_setup_summary, run_cast_ratings, run_fight_batch,
 };
 
 /// Exact canonical 35 `pass_*` check names from `soak_envelope.json`.
@@ -192,14 +194,26 @@ pub struct SeedSoakReport {
     pub auto_pause_windows: Vec<usize>,
     /// Total auto-pause triggers across run.
     pub auto_pause_total: usize,
-    /// Normalized English headline entropy (`0..=1`).
+    /// Normalized English headline stem evenness (`0..=1`).
     pub headline_entropy: f64,
+    /// Full English headline normalized Shannon entropy (`0..=1`, `RC14-5B-21`).
+    #[serde(default)]
+    pub headline_h_headline: f64,
+    /// Sampled English 3-word stem normalized Shannon entropy (`0..=1`, `RC14-5B-21`).
+    #[serde(default)]
+    pub headline_h_stem: f64,
     /// Exact duplicate English headline ratio (`0..=1`).
     pub exact_dup_ratio: f64,
     /// Top-10 English headline stem share (`0..=1`).
     pub top10_stem_ratio: f64,
-    /// Normalized Vietnamese headline entropy (`0..=1`).
+    /// Normalized Vietnamese headline stem evenness (`0..=1`).
     pub headline_entropy_vi: f64,
+    /// Full Vietnamese headline normalized Shannon entropy (`0..=1`, `RC14-5B-21`).
+    #[serde(default)]
+    pub headline_h_headline_vi: f64,
+    /// Sampled Vietnamese 3-word stem normalized Shannon entropy (`0..=1`, `RC14-5B-21`).
+    #[serde(default)]
+    pub headline_h_stem_vi: f64,
     /// Exact duplicate Vietnamese headline ratio (`0..=1`).
     pub exact_dup_ratio_vi: f64,
     /// Top-10 Vietnamese headline stem share (`0..=1`).
@@ -288,7 +302,20 @@ pub fn run_seed_soak(
     let mut host = SimHost::new(seed);
     host.attach_game_data(Arc::clone(&gd));
     let rng_state = session.rng_state.parse::<u64>().unwrap_or(seed);
+    // RC15-5B-02 (`IC-W15-M3-INT-04`): install the fresh session BEFORE the ticker hydrates.
+    host.session = session;
     host.install_world_state(WORLD_START_YEAR, 0, seed, rng_state, db, true);
+    let spy = gd
+        .cultivation_realms_meta
+        .sections
+        .get("cultivation")
+        .and_then(|s| s.as_map())
+        .and_then(|m| m.get("seasons_per_year"))
+        .and_then(sim_data::DataVal::as_i64)
+        .and_then(|v| u32::try_from(v.max(1)).ok())
+        .unwrap_or(4);
+    let window_seasons = spy.saturating_mul(50).max(1);
+    let mut cached_graphs = soak_runner_ratings::SoakGraphCache::build(&gd, host.db());
 
     let mut max_abs_gap = 0.0_f64;
     let mut audit_violations = 0usize;
@@ -346,7 +373,7 @@ pub fn run_seed_soak(
     let mut ratings_batches_run = 0usize;
     let mut ratings_fighters_rated = 0usize;
     let mut ratings_errors = 0usize;
-    let mut ratings_digest = String::new();
+    let mut ratings_hasher = Sha256::new();
     let mut max_checkpoint_utf8_mib = 0.0_f64;
 
     let mut seen_event_id = host.db().events.next_id();
@@ -360,7 +387,7 @@ pub fn run_seed_soak(
     for step in 0..cfg.seasons {
         let out = host.step_with_observer(true, "observer", None);
         seasons_run += 1;
-        let win_idx = step / 200;
+        let win_idx = step / window_seasons;
 
         let gap_abs = out.money_gap.abs();
         if gap_abs > max_abs_gap {
@@ -413,13 +440,14 @@ pub fn run_seed_soak(
             prev_era = cur_era;
         }
 
-        if step % 4 == 3 || step + 1 == cfg.seasons {
-            let cur_ht = living_realm_ids(host.db(), 4);
-            let died_n = prev_ht.difference(&cur_ht).count();
-            let ascended_n = cur_ht.difference(&prev_ht).count();
-            let turn = died_n + ascended_n;
-            // Count HT turnover transitions once per event pair max (replacement = 1 pause, not 2).
-            let pause_n = died_n.max(ascended_n);
+        // RC5B-P2-05: sample `ht_turnover` every season so intra-year HT churn is never missed.
+        let cur_ht = living_realm_ids(host.db(), 4);
+        let died_n = prev_ht.difference(&cur_ht).count();
+        let ascended_n = cur_ht.difference(&prev_ht).count();
+        let turn = died_n + ascended_n;
+        if turn > 0 {
+            // RC15-5B-30: auto-pause counts deaths AND ascensions (sum, not max).
+            let pause_n = turn;
             ht_turnover += turn;
             if pause_n > 0 {
                 auto_pause_total += pause_n;
@@ -440,22 +468,28 @@ pub fn run_seed_soak(
 
         // Rate REAL living `WorldDb` fighters compiled via `compile_person_profile_with_env`.
         if ratings_mode != "off" && !gd.realms.is_empty() && step % ratings_stride == 0 {
-            match soak_runner_ratings::build_ratings_batch_from_db(
+            match soak_runner_ratings::build_ratings_batch_from_db_cached(
                 host.db(),
                 &gd,
+                Some(&mut cached_graphs),
                 ref_fighters_json,
                 rankings_json,
-                cfg.ratings_budget,
-                ratings_sample_cap,
+                soak_runner_ratings::RatingsBatchOpts {
+                    budget_cap: cfg.ratings_budget,
+                    sample_limit: ratings_sample_cap,
+                    full_ladder: true,
+                },
             ) {
                 Ok((mut batch, _)) => {
                     batch.season = i64::from(step + 1);
                     batch.game_seed = seed as i64;
-                    let rated_n = batch.panel_jobs.len();
                     let res = run_season_batch(&batch);
+                    // RC15-5B-24: count panels the batch really completed (never discard `res`).
+                    let rated_n = res.panel_outputs.iter().filter(|o| o.completed).count();
                     ratings_batches_run += 1;
                     ratings_fighters_rated += rated_n;
-                    ratings_digest = res.digest_hex;
+                    ratings_hasher.update(res.digest_hex.as_bytes());
+                    ratings_hasher.update(b"\n");
                 }
                 Err(_) => {
                     ratings_errors += 1;
@@ -475,9 +509,13 @@ pub fn run_seed_soak(
     if pool_min_cover == f64::MAX {
         pool_min_cover = 0.0;
     }
+    if host.year() - era_start_year > 75 {
+        era_over_75y += 1;
+    }
 
     let meta = SaveMeta {
         schema_version: 1,
+        year: host.year(),
         season: host.season(),
         seed: seed.to_string(),
         label: format!("Soak s{seed} +{seasons_run}"),
@@ -504,9 +542,9 @@ pub fn run_seed_soak(
     if final_utf8_mib > max_checkpoint_utf8_mib {
         max_checkpoint_utf8_mib = final_utf8_mib;
     }
-    let save_load_s = measure_ttd2_decode_s(&archive);
+    let save_load_s = measure_ttd2_decode_s(&archive)?;
 
-    let full_windows = seasons_run / 200;
+    let full_windows = seasons_run / window_seasons;
     let auto_pause_windows: Vec<usize> = (0..full_windows)
         .map(|wi| auto_pause_by_window.get(&wi).copied().unwrap_or(0))
         .collect();
@@ -523,18 +561,29 @@ pub fn run_seed_soak(
         compute_cast_pacing_stats(host.db(), &cast_ids, end_year);
     let (watched_cast_p50_yr, watched_cast_p95_yr) =
         compute_cast_pacing_stats(host.db(), &watched_ids, end_year);
-    let (headline_entropy, exact_dup_ratio, top10_stem_ratio, headline_distinct_stems_en) =
-        compute_headline_stats(&bufs.en);
-    let (headline_entropy_vi, exact_dup_ratio_vi, top10_stem_ratio_vi, headline_distinct_stems_vi) =
-        compute_headline_stats(&bufs.vi);
-    let (war_ended_in_top50, war_decl_repeat_max) = bufs.top50_war_stats(end_year, seasons_run);
+    let name_tokens = collect_name_tokens(host.db());
+    let hs_en = compute_headline_stats_masked(&bufs.en, &name_tokens);
+    let hs_vi = compute_headline_stats_masked(&bufs.vi, &name_tokens);
+    let (war_ended_in_top50, war_decl_repeat_max) =
+        bufs.top50_war_stats(end_year, seasons_run, spy);
     let living_by_realm_end = living_realm_counts(host.db());
-    let living_end = host.db().living().len();
+    let living_end = living_by_realm_end.iter().sum();
     let living_ht_end = living_by_realm_end[4];
     let living_na_end = living_by_realm_end[3];
     let prose_en = check_prose_hygiene_en(&bufs.en);
     let prose_vi = check_prose_hygiene_vi(&bufs.vi, &bufs.en, bufs.missing_vi_count);
 
+    let ratings_digest = if ratings_batches_run > 0 {
+        let digest = ratings_hasher.finalize();
+        let mut hex = String::with_capacity(digest.len() * 2);
+        for b in digest {
+            use std::fmt::Write;
+            let _ = write!(&mut hex, "{b:02x}");
+        }
+        hex
+    } else {
+        String::new()
+    };
     let mut report = SeedSoakReport {
         seed,
         seasons: seasons_run,
@@ -571,12 +620,16 @@ pub fn run_seed_soak(
         watched_cast_p95_yr,
         auto_pause_windows,
         auto_pause_total,
-        headline_entropy,
-        exact_dup_ratio,
-        top10_stem_ratio,
-        headline_entropy_vi,
-        exact_dup_ratio_vi,
-        top10_stem_ratio_vi,
+        headline_entropy: hs_en.h_stem_evenness,
+        headline_h_headline: hs_en.h_headline,
+        headline_h_stem: hs_en.h_stem,
+        exact_dup_ratio: hs_en.exact_dup_ratio,
+        top10_stem_ratio: hs_en.top10_stem_ratio,
+        headline_entropy_vi: hs_vi.h_stem_evenness,
+        headline_h_headline_vi: hs_vi.h_headline,
+        headline_h_stem_vi: hs_vi.h_stem,
+        exact_dup_ratio_vi: hs_vi.exact_dup_ratio,
+        top10_stem_ratio_vi: hs_vi.top10_stem_ratio,
         macro_headline_count: bufs.macro_count,
         war_decl_repeat_max,
         war_ended_in_top50,
@@ -588,8 +641,8 @@ pub fn run_seed_soak(
         ratings_batches_run,
         ratings_fighters_rated,
         ratings_errors,
-        headline_distinct_stems_en,
-        headline_distinct_stems_vi,
+        headline_distinct_stems_en: hs_en.distinct_stems,
+        headline_distinct_stems_vi: hs_vi.distinct_stems,
         ratings_digest,
         last_ttd2_bytes,
         checks: BTreeMap::new(),

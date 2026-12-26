@@ -10,6 +10,8 @@ pub mod evergreen;
 pub mod interaction;
 pub mod quests;
 pub mod scripted;
+pub mod story_facts;
+pub mod story_facts_cast;
 pub mod succession;
 
 /// Architectural layer marker referencing `sim-world`.

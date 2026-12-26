@@ -2,14 +2,15 @@
 //!
 //! Mirrors `src/gameplay/world/map_change.gd`.
 
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use sim_core::{OrdMap, PlaceId, RegionId, fnv1a_32_str, gmath};
-use sim_data::{EventRecord, PlaceRecord};
+use sim_data::PlaceRecord;
 use sim_state::{WorldDb, parse_prefixed_id};
 
+use crate::bilingual::{BilingualEvent, log_bilingual};
 use crate::tick_ctx::NewsEntry;
 
-use super::great_projects::{on_holder_changed, scar_mult};
+use super::great_projects::{great_project_config, on_holder_changed, scar_mult};
 
 /// Canonical cause code for territory conquest transfers.
 pub const CAUSE_CONQUEST: &str = "conquest";
@@ -81,7 +82,7 @@ pub fn realm_state(place: &PlaceRecord, t: i64, game_seed: &str) -> RealmCycleSt
 pub fn s6_map_change(db: &mut WorldDb, year: i32, season: u32, game_seed: &str) -> Vec<NewsEntry> {
     let t = abs_season(year, season, 4);
     let mut news = Vec::new();
-    let mut pending_events: Vec<(EventRecord, NewsEntry)> = Vec::new();
+    let mut pending_events: Vec<(BilingualEvent, NewsEntry)> = Vec::new();
 
     let place_ids: Vec<PlaceId> = db.places.iter().map(|(id, _)| id).collect();
     for pl_id in place_ids {
@@ -160,26 +161,28 @@ pub fn s6_map_change(db: &mut WorldDb, year: i32, season: u32, game_seed: &str) 
                 ),
             };
             let msg_vi = format!("Bí cảnh {} khai mở ({} mùa).", place.name, st.closes_in);
+            let mut data = Map::new();
+            data.insert("cycle".to_owned(), json!(true));
+            data.insert("text_key".to_owned(), json!("history.realm_opened"));
+            data.insert(
+                "text_params".to_owned(),
+                json!({
+                    "place": place.name,
+                    "place_id": place.id,
+                    "seasons": st.closes_in,
+                }),
+            );
             pending_events.push((
-                EventRecord {
+                BilingualEvent {
                     year: i64::from(year),
                     season: i64::from(season),
-                    event_type: Some("realm_opened".to_owned()),
-                    text: msg.clone(),
-                    news: Some(true),
-                    places: vec![Value::String(place.id.clone())],
-                    data: Some(json!({
-                        "cycle": true,
-                        "newsworthy": true,
-                        "text_key": "history.realm_opened",
-                        "text_vi": msg_vi,
-                        "text_params": {
-                            "place": place.name,
-                            "place_id": place.id,
-                            "seasons": st.closes_in,
-                        },
-                    })),
-                    ..EventRecord::default()
+                    event_type: "realm_opened".to_owned(),
+                    en: msg.clone(),
+                    vi: msg_vi,
+                    places: vec![place.id.clone()],
+                    data,
+                    news: true,
+                    ..BilingualEvent::default()
                 },
                 NewsEntry {
                     category: "realm_opened".to_owned(),
@@ -202,25 +205,27 @@ pub fn s6_map_change(db: &mut WorldDb, year: i32, season: u32, game_seed: &str) 
                 _ => format!("{} sealed every path inward once more.", place.name),
             };
             let msg_vi = format!("Bí cảnh {} đã khép cửa.", place.name);
+            let mut data = Map::new();
+            data.insert("cycle".to_owned(), json!(true));
+            data.insert("text_key".to_owned(), json!("history.realm_closed"));
+            data.insert(
+                "text_params".to_owned(),
+                json!({
+                    "place": place.name,
+                    "place_id": place.id,
+                }),
+            );
             pending_events.push((
-                EventRecord {
+                BilingualEvent {
                     year: i64::from(year),
                     season: i64::from(season),
-                    event_type: Some("realm_closed".to_owned()),
-                    text: msg.clone(),
-                    news: Some(true),
-                    places: vec![Value::String(place.id.clone())],
-                    data: Some(json!({
-                        "cycle": true,
-                        "newsworthy": true,
-                        "text_key": "history.realm_closed",
-                        "text_vi": msg_vi,
-                        "text_params": {
-                            "place": place.name,
-                            "place_id": place.id,
-                        },
-                    })),
-                    ..EventRecord::default()
+                    event_type: "realm_closed".to_owned(),
+                    en: msg.clone(),
+                    vi: msg_vi,
+                    places: vec![place.id.clone()],
+                    data,
+                    news: true,
+                    ..BilingualEvent::default()
                 },
                 NewsEntry {
                     category: "realm_closed".to_owned(),
@@ -231,12 +236,8 @@ pub fn s6_map_change(db: &mut WorldDb, year: i32, season: u32, game_seed: &str) 
         }
     }
 
-    for (mut ev, entry) in pending_events {
-        let eid_raw = db.alloc_id("events");
-        if let Some(eid) = sim_core::EventId::from_u32(eid_raw) {
-            ev.id = eid.to_string();
-            db.upsert_event(eid, ev);
-        }
+    for (ev, entry) in pending_events {
+        let _ = log_bilingual(db, ev);
         news.push(entry);
     }
 
@@ -292,6 +293,17 @@ pub fn transfer(
 
     on_holder_changed(db, target_id, &before, sect_id, is_conquest_cause(cause));
 
+    if target_id.parse::<RegionId>().is_ok()
+        && let Ok(dest_sid) = sect_id.parse::<sim_core::SectId>()
+        && db
+            .sects
+            .get(dest_sid)
+            .is_some_and(|s| s.status.as_deref() == Some("active"))
+    {
+        crate::economy::world_economy::attach_region_to_market(db, target_id, dest_sid);
+        crate::economy::world_economy::invalidate_market_links_cache(db);
+    }
+
     let sect_name = sect_id
         .parse::<sim_core::SectId>()
         .ok()
@@ -307,39 +319,40 @@ pub fn transfer(
     } else {
         "history.territory_change"
     };
-    let text = if clean_cause.is_empty() {
-        format!("{rec_name} passed to {sect_name}.")
+    let (en, vi) = if clean_cause.is_empty() {
+        (
+            format!("{rec_name} passed to {sect_name}."),
+            format!("{rec_name} thuộc về {sect_name}."),
+        )
     } else {
-        format!("{rec_name} passed to {sect_name} ({clean_cause}).")
+        (
+            format!("{rec_name} passed to {sect_name} ({clean_cause})."),
+            format!("{rec_name} thuộc về {sect_name} ({clean_cause})."),
+        )
     };
-    let mut people = vec![Value::String(sect_id.to_owned())];
+    let mut people = vec![sect_id.to_owned()];
     if !before.is_empty() {
-        people.push(Value::String(before.clone()));
+        people.push(before.clone());
     }
-    let eid_raw = db.alloc_id("events");
-    if let Some(eid) = sim_core::EventId::from_u32(eid_raw) {
-        db.upsert_event(
-            eid,
-            EventRecord {
-                id: eid.to_string(),
-                year: i64::from(year),
-                season: i64::from(season),
-                event_type: Some("territory_change".to_owned()),
-                text,
-                news: Some(true),
-                people,
-                places: place_ids_str.into_iter().map(Value::String).collect(),
-                data: Some(json!({
-                    "from": before,
-                    "to": sect_id,
-                    "cause": clean_cause,
-                    "newsworthy": true,
-                    "text_key": tc_key,
-                })),
-                ..EventRecord::default()
-            },
-        );
-    }
+    let mut data = Map::new();
+    data.insert("from".to_owned(), json!(before));
+    data.insert("to".to_owned(), json!(sect_id));
+    data.insert("cause".to_owned(), json!(clean_cause));
+    data.insert("text_key".to_owned(), json!(tc_key));
+    let _ = log_bilingual(
+        db,
+        BilingualEvent {
+            year: i64::from(year),
+            season: i64::from(season),
+            event_type: "territory_change".to_owned(),
+            en,
+            vi,
+            people,
+            places: place_ids_str,
+            data,
+            news: true,
+        },
+    );
     true
 }
 
@@ -357,7 +370,8 @@ pub fn scar(
         return false;
     };
     let mult = if d_density < 0.0 {
-        scar_mult(db, place_id, 0.40)
+        let scar_c = great_project_config().constants.scar_c;
+        scar_mult(db, place_id, scar_c)
     } else {
         1.0
     };
@@ -413,34 +427,24 @@ pub fn scar(
         "push": Value::Object(push_json),
         "cause": cause,
     });
-    match place.extras.get_mut("scars") {
-        Some(Value::Array(arr)) => arr.push(entry),
-        _ => {
-            place
-                .extras
-                .insert("scars".to_owned(), Value::Array(vec![entry]));
-        }
-    }
+    place.scars.get_or_insert_with(Vec::new).push(entry);
     let place_name = place.name.clone();
-    let eid_raw = db.alloc_id("events");
-    if let Some(eid) = sim_core::EventId::from_u32(eid_raw) {
-        db.upsert_event(
-            eid,
-            EventRecord {
-                id: eid.to_string(),
-                year: i64::from(year),
-                season: i64::from(season),
-                event_type: Some("scar".to_owned()),
-                text: format!("The land at {place_name} changed after {cause}."),
-                news: Some(true),
-                places: vec![Value::String(place_id.to_owned())],
-                data: Some(json!({
-                    "density": eff_d,
-                    "newsworthy": true,
-                })),
-                ..EventRecord::default()
-            },
-        );
-    }
+    let mut data = Map::new();
+    data.insert("density".to_owned(), json!(eff_d));
+    data.insert("cause".to_owned(), json!(cause));
+    let _ = log_bilingual(
+        db,
+        BilingualEvent {
+            year: i64::from(year),
+            season: i64::from(season),
+            event_type: "scar".to_owned(),
+            en: format!("The land at {place_name} changed after {cause}."),
+            vi: format!("Linh mạch tại {place_name} biến đổi sau {cause}."),
+            places: vec![place_id.to_owned()],
+            data,
+            news: true,
+            ..BilingualEvent::default()
+        },
+    );
     true
 }

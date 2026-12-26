@@ -12,6 +12,7 @@
 
 import { MAP_GRID_HEIGHT, MAP_GRID_WIDTH } from "./map_camera.js";
 import { packSignedCoastHalf, packSignedElevHalf } from "./map_half_float.js";
+import { buildQiFields, type QiFields } from "./map_qi_fields.js";
 
 const GRID_BIN_URL = "/assets/map/continent_11_grid.bin";
 const QI_BIN_URL = "/assets/map/continent_11_qi.bin";
@@ -23,8 +24,10 @@ const TERRAIN_RELIEF_URL = "/assets/map/terrain/relief.bin";
 const TERRAIN_RIVER_URL = "/assets/map/terrain/river.bin";
 const TERRAIN_TEMP_URL = "/assets/map/terrain/temp.bin";
 
-const FINE_RIVER_W = 1080;
-const FINE_RIVER_H = 720;
+const FINE_RELIEF_W = 1080;
+const FINE_RELIEF_H = 720;
+const FINE_RIVER_W = 2160;
+const FINE_RIVER_H = 1440;
 
 export const ELEMENT_ORDER = [
   "quang",
@@ -57,35 +60,6 @@ const ELEMENT_LUT_STOPS: Readonly<
   quang: { primary: [[255, 184, 40], [255, 216, 88], [255, 242, 168], [255, 255, 242]], harmonic: [[242, 210, 120], [255, 232, 164], [255, 248, 212], [255, 255, 255]] },
 };
 
-/** Mineral-pigment RGB tints (0..1) for smooth terrain-integrated `qi_color_map`. */
-const ELEMENT_BASE_RGB: Readonly<Record<ElementKey, readonly [number, number, number]>> = {
-  quang: [0.98, 0.84, 0.36],
-  moc: [0.22, 0.78, 0.48],
-  hoa: [0.95, 0.40, 0.18],
-  thuy: [0.18, 0.70, 0.88],
-  kim: [0.76, 0.84, 0.96],
-  tho: [0.88, 0.68, 0.32],
-  loi: [0.64, 0.42, 0.95],
-  bang: [0.46, 0.82, 0.98],
-  am: [0.56, 0.38, 0.82],
-  phong: [0.30, 0.88, 0.72],
-};
-
-const ELEMENT_TOPO: Readonly<
-  Record<ElementKey, { readonly valley: number; readonly ridge: number; readonly tempo: number; readonly crisp: number }>
-> = {
-  moc: { valley: 0.90, ridge: 0.28, tempo: 0.32, crisp: 0.38 },
-  thuy: { valley: 0.95, ridge: 0.12, tempo: 0.24, crisp: 0.34 },
-  phong: { valley: 0.56, ridge: 0.52, tempo: 0.92, crisp: 0.46 },
-  tho: { valley: 0.30, ridge: 0.88, tempo: 0.16, crisp: 0.58 },
-  kim: { valley: 0.18, ridge: 0.94, tempo: 0.56, crisp: 0.88 },
-  hoa: { valley: 0.26, ridge: 0.84, tempo: 0.78, crisp: 0.68 },
-  loi: { valley: 0.20, ridge: 0.96, tempo: 0.96, crisp: 0.92 },
-  bang: { valley: 0.44, ridge: 0.74, tempo: 0.22, crisp: 0.78 },
-  am: { valley: 0.82, ridge: 0.36, tempo: 0.26, crisp: 0.44 },
-  quang: { valley: 0.24, ridge: 0.90, tempo: 0.62, crisp: 0.82 },
-};
-
 interface DaoLayer {
   readonly bytes: number;
   readonly signed: boolean;
@@ -97,44 +71,27 @@ export interface TerrainExtraData {
   readonly height: number;
   readonly fineW: number;
   readonly fineH: number;
-  /** `540x360` RGBA8: RGB = weighted elemental tint, A = normalized qi strength `0..255`. */
-  readonly qiColorRgba: Uint8Array;
-  /** `540x360` RGBA8: R = valley affinity, G = ridge affinity, B = flow tempo, A = danger `0..255`. */
-  readonly qiFlowRgba: Uint8Array;
-  /** `540x360` RGBA8: R = elev norm, G = road norm, B = temp raw (`C = v/2 - 50`), A = biome main id. */
+  /** `540x360` qi colour map, flow map, density fields, and element indices (v1 `build_qi_textures`). */
+  readonly qi: QiFields;
+  /** `540x360` RGBA8: R = elev norm, G = road norm, B = temp raw (`C = v/2 - 50`), A = danger `0..255`. */
   readonly elevRoadTempRgba: Uint8Array;
-  /** `1080x720` R8 downsampled river mask (max-pooled from `4320x2880` so rivers never break). */
+  /** `2160x1440` R8 downsampled river mask (2x2 max-pooled from `4320x2880` for crisp connected rivers). */
   readonly riverR8: Uint8Array;
+  readonly riverW: number;
+  readonly riverH: number;
   /** `1080x720` RGBA8 downsampled relief (`R = shade`, `G = slope`, `B = coast fine`, `A = 255`). */
   readonly reliefRgba: Uint8Array;
-  /** `540x360` float qi density for `map_alive_layer.ts` anchor placement. */
-  readonly qiDensity: Float32Array;
-  /** `540x360` dominant element index (`0..9` into `ELEMENT_ORDER`). */
-  readonly qiElementIdx: Uint8Array;
-  /** `540x360` raw danger (`0..255`). */
-  readonly qiDanger: Uint8Array;
-  /** `540x360` road tier (`0..3`). */
-  readonly roadTier: Uint8Array;
-  /** `540x360` terrain elevation in metres. */
-  readonly elevMeters: Int16Array;
   /** `2160x1440` signed coastal SDF (`coast.bin`) packed as `R16F` half-floats (`+` water, `-` land). */
   readonly coastFineF16: Uint16Array | null;
   readonly coastFineW: number;
   readonly coastFineH: number;
-  /** `540x360` signed elevation metres packed as `R16F` half-floats for true bathymetry below -200 m. */
+  /**
+   * `540x360` signed elevation metres packed as `R16F` half-floats for true bathymetry below -200 m.
+   * Intentionally kept at `540x360` (vs v1 `2160x1440`) to save ~5.8 MiB VRAM with linear filtering.
+   */
   readonly elevSignedF16: Uint16Array;
   /** Metadata echoed from `assets/map/terrain/meta.json`. */
   readonly metaSlices: number;
-}
-
-export interface QiStreamAnchor {
-  readonly tileX: number;
-  readonly tileY: number;
-  readonly density: number;
-  readonly elementIdx: number;
-  readonly harmonicIdx: number;
-  readonly dirX: number;
-  readonly dirY: number;
 }
 
 let cachedExtraPromise: Promise<TerrainExtraData | null> | null = null;
@@ -253,34 +210,27 @@ export function loadTerrainExtraData(): Promise<TerrainExtraData | null> {
     const h = MAP_GRID_HEIGHT;
     const n = w * h;
 
-    const qiColorRgba = new Uint8Array(n * 4);
-    const qiFlowRgba = new Uint8Array(n * 4);
     const elevRoadTempRgba = new Uint8Array(n * 4);
-    const qiDensity = new Float32Array(n);
-    const qiElementIdx = new Uint8Array(n);
-    const qiDanger = new Uint8Array(n);
-    const roadTier = new Uint8Array(n);
     const elevMeters = new Int16Array(n);
 
     const bio1 = gridRes?.layers.get("BIO1");
+    const bio2 = gridRes?.layers.get("BIO2");
+    const bio3 = gridRes?.layers.get("BIO3");
     const shr1 = gridRes?.layers.get("SHR1");
+    const shr2 = gridRes?.layers.get("SHR2");
+    const shr3 = gridRes?.layers.get("SHR3");
     const mainL = gridRes?.layers.get("MAIN");
     const elevL = gridRes?.layers.get("ELEV");
     const tempL = gridRes?.layers.get("TEMP");
     const roadL = gridRes?.layers.get("ROAD");
 
-    const sTags = ["MO", "HO", "TH", "KI", "TY"] as const;
-    const sEl: readonly ElementKey[] = ["moc", "hoa", "tho", "kim", "thuy"];
-    const vTags = ["QU", "LO", "BA", "AM", "PH"] as const;
-    const vEl: readonly ElementKey[] = ["quang", "loi", "bang", "am", "phong"];
-    const den1 = qiRes?.layers.get("DEN1");
-    const den2 = qiRes?.layers.get("DEN2");
-    const den3 = qiRes?.layers.get("DEN3");
     const dan1 = qiRes?.layers.get("DAN1");
     const dan2 = qiRes?.layers.get("DAN2");
     const dan3 = qiRes?.layers.get("DAN3");
-    const sLayers = sTags.map((t) => qiRes?.layers.get(`S1${t}`));
-    const vLayers = vTags.map((t) => qiRes?.layers.get(`V1${t}`));
+    const qi = buildQiFields((tag, i) => {
+      const layer = gridRes?.layers.get(tag) ?? qiRes?.layers.get(tag);
+      return layer === undefined ? 0 : layer.bytes === 1 ? readU8(layer, i) : readU16(layer, i);
+    }, w, h);
 
     // Decompress optional fine terrain layers ONE AT A TIME so peak V8/ArrayBuffer
     // memory never spikes with all 6 uncompressed grids alive simultaneously.
@@ -305,7 +255,6 @@ export function loadTerrainExtraData(): Promise<TerrainExtraData | null> {
       }
       elevMeters[i] = elevM;
       const road = readU8(roadL, i);
-      roadTier[i] = road;
       const tempByte = tempRaw !== null && tempRaw.length >= n
         ? (tempRaw[i] ?? 130)
         : (tempL !== undefined ? readU8(tempL, i) : 130);
@@ -314,127 +263,77 @@ export function loadTerrainExtraData(): Promise<TerrainExtraData | null> {
       elevRoadTempRgba[eo] = Math.max(0, Math.min(255, Math.round(((elevM + 200) / 4800) * 255)));
       elevRoadTempRgba[eo + 1] = Math.max(0, Math.min(255, Math.round((road / 3) * 255)));
       elevRoadTempRgba[eo + 2] = tempByte;
-      elevRoadTempRgba[eo + 3] = mainBiome;
-
-      // Skip deep open sea for qi maps.
+      // Share-weighted land danger matching v1 travel_grid.gd (ignores zero-share and lake/sea/invalid sub-biomes 17/18/255).
       const isSea = (b1 === 18 && s1 >= 100) || (mainBiome === 18 && elevM < -20);
-      if (isSea || qiRes === null) {
-        continue;
-      }
-
-      const d1 = readU16(den1, i) / 1000;
-      const d2 = readU16(den2, i) / 1000;
-      const d3 = readU16(den3, i) / 1000;
-      const density = Math.max(d1, d2 * 0.85 + d1 * 0.15, d3 * 0.6 + d1 * 0.4);
-      qiDensity[i] = density;
-
-      const danVal = Math.max(readU16(dan1, i), readU16(dan2, i), readU16(dan3, i));
-      const danNorm = Math.max(0, Math.min(255, Math.round((danVal / 100) * 255)));
-      qiDanger[i] = danNorm;
-
-      let bestEl: ElementKey = "moc";
-      let bestW = -1;
-      let sumR = 0;
-      let sumG = 0;
-      let sumB = 0;
-      let sumW = 0;
-      let valley = 0;
-      let ridge = 0;
-      let tempo = 0;
-
-      for (let k = 0; k < sEl.length; k += 1) {
-        const wv = readU16(sLayers[k], i) / 100;
-        if (wv <= 0.1) continue;
-        const ek = sEl[k]!;
-        const rgb = ELEMENT_BASE_RGB[ek];
-        const tp = ELEMENT_TOPO[ek];
-        sumR += rgb[0] * wv;
-        sumG += rgb[1] * wv;
-        sumB += rgb[2] * wv;
-        valley += tp.valley * wv;
-        ridge += tp.ridge * wv;
-        tempo += tp.tempo * wv;
-        sumW += wv;
-        if (wv > bestW) {
-          bestW = wv;
-          bestEl = ek;
+      let danger = 0;
+      if (!isSea) {
+        let wSum = 0;
+        let dSum = 0;
+        if (s1 > 0 && b1 !== 17 && b1 !== 18 && b1 !== 255) {
+          wSum += s1;
+          dSum += s1 * (dan1 === undefined ? 0 : dan1.bytes === 1 ? readU8(dan1, i) : readU16(dan1, i));
         }
-      }
-      // Rare variants get strong weight boost matching v1 so lightning/frost/light/shadow pop visibly.
-      for (let k = 0; k < vEl.length; k += 1) {
-        const rawV = readU16(vLayers[k], i) / 100;
-        if (rawV < 6) continue;
-        const wv = rawV * 2.4;
-        const ek = vEl[k]!;
-        const rgb = ELEMENT_BASE_RGB[ek];
-        const tp = ELEMENT_TOPO[ek];
-        sumR += rgb[0] * wv;
-        sumG += rgb[1] * wv;
-        sumB += rgb[2] * wv;
-        valley += tp.valley * wv;
-        ridge += tp.ridge * wv;
-        tempo += tp.tempo * wv;
-        sumW += wv;
-        if (wv > bestW) {
-          bestW = wv;
-          bestEl = ek;
+        if (s1 < 100) {
+          const s2 = readU8(shr2, i);
+          const b2 = readU8(bio2, i);
+          if (s2 > 0 && b2 !== 17 && b2 !== 18 && b2 !== 255) {
+            wSum += s2;
+            dSum += s2 * (dan2 === undefined ? 0 : dan2.bytes === 1 ? readU8(dan2, i) : readU16(dan2, i));
+          }
+          const s3 = readU8(shr3, i);
+          const b3 = readU8(bio3, i);
+          if (s3 > 0 && b3 !== 17 && b3 !== 18 && b3 !== 255) {
+            wSum += s3;
+            dSum += s3 * (dan3 === undefined ? 0 : dan3.bytes === 1 ? readU8(dan3, i) : readU16(dan3, i));
+          }
         }
+        danger = wSum > 0 ? dSum / wSum : 0;
       }
-
-      if (sumW > 0.001) {
-        qiColorRgba[eo] = Math.max(0, Math.min(255, Math.round((sumR / sumW) * 255)));
-        qiColorRgba[eo + 1] = Math.max(0, Math.min(255, Math.round((sumG / sumW) * 255)));
-        qiColorRgba[eo + 2] = Math.max(0, Math.min(255, Math.round((sumB / sumW) * 255)));
-        const denAlpha = Math.max(0, Math.min(1, (density - 0.55) / 1.45));
-        qiColorRgba[eo + 3] = Math.round(denAlpha * 255);
-        qiFlowRgba[eo] = Math.round((valley / sumW) * 255);
-        qiFlowRgba[eo + 1] = Math.round((ridge / sumW) * 255);
-        qiFlowRgba[eo + 2] = Math.round((tempo / sumW) * 255);
-        qiFlowRgba[eo + 3] = danNorm;
-        qiElementIdx[i] = Math.max(0, ELEMENT_ORDER.indexOf(bestEl));
-      } else {
-        qiFlowRgba[eo + 3] = danNorm;
-      }
+      elevRoadTempRgba[eo + 3] = Math.max(0, Math.min(255, Math.round((Math.min(6, danger) / 6) * 255)));
     }
 
-    // Downsample river.bin (4320x2880 R8) -> 1080x720 R8 sequentially so raw buffer is freed right away.
+    // Downsample river.bin (4320x2880 R8) -> 2160x1440 R8 (2x2 max-pool) for crisp connected rivers.
     const riverR8 = new Uint8Array(FINE_RIVER_W * FINE_RIVER_H);
     {
       const riverRaw = await fetchOptionalGzip(TERRAIN_RIVER_URL);
       if (riverRaw !== null && riverRaw.length >= 4320 * 2880) {
         const srcW = 4320;
         for (let dy = 0; dy < FINE_RIVER_H; dy += 1) {
-          const sy0 = dy * 4;
+          const sy0 = dy * 2;
           for (let dx = 0; dx < FINE_RIVER_W; dx += 1) {
-            const sx0 = dx * 4;
-            let mx = 0;
-            for (let oy = 0; oy < 4; oy += 1) {
-              const ro = (sy0 + oy) * srcW + sx0;
-              for (let ox = 0; ox < 4; ox += 1) {
-                const v = riverRaw[ro + ox] ?? 0;
-                if (v > mx) mx = v;
-              }
-            }
+            const sx0 = dx * 2;
+            const r0 = sy0 * srcW + sx0;
+            const r1 = (sy0 + 1) * srcW + sx0;
+            const mx = Math.max(riverRaw[r0] ?? 0, riverRaw[r0 + 1] ?? 0, riverRaw[r1] ?? 0, riverRaw[r1 + 1] ?? 0);
             riverR8[dy * FINE_RIVER_W + dx] = mx;
           }
         }
       }
     }
 
-    // Downsample relief.bin (4320x2880 RG8) -> 1080x720 RGBA8, freeing the 24 MiB buffer before coast.bin loads.
-    const reliefRgba = new Uint8Array(FINE_RIVER_W * FINE_RIVER_H * 4);
+    // Downsample relief.bin (4320x2880 RG8) -> 1080x720 RGBA8 (4x4 box average), freeing before coast.bin loads.
+    const reliefRgba = new Uint8Array(FINE_RELIEF_W * FINE_RELIEF_H * 4);
     {
       const reliefRaw = await fetchOptionalGzip(TERRAIN_RELIEF_URL);
       const hasRelief = reliefRaw !== null && reliefRaw.length >= 4320 * 2880 * 2;
-      for (let dy = 0; dy < FINE_RIVER_H; dy += 1) {
-        for (let dx = 0; dx < FINE_RIVER_W; dx += 1) {
-          const dst = (dy * FINE_RIVER_W + dx) * 4;
+      for (let dy = 0; dy < FINE_RELIEF_H; dy += 1) {
+        const sy0 = dy * 4;
+        for (let dx = 0; dx < FINE_RELIEF_W; dx += 1) {
+          const dst = (dy * FINE_RELIEF_W + dx) * 4;
           if (hasRelief) {
-            const sx = dx * 4 + 1;
-            const sy = dy * 4 + 1;
-            const src = (sy * 4320 + sx) * 2;
-            reliefRgba[dst] = reliefRaw[src] ?? 128;
-            reliefRgba[dst + 1] = reliefRaw[src + 1] ?? 0;
+            const sx0 = dx * 4;
+            let sumR = 0;
+            let sumG = 0;
+            for (let oy = 0; oy < 4; oy += 1) {
+              const rowOff = (sy0 + oy) * 4320 + sx0;
+              for (let ox = 0; ox < 4; ox += 1) {
+                const src = (rowOff + ox) * 2;
+                sumR += reliefRaw[src] ?? 128;
+                sumG += reliefRaw[src + 1] ?? 0;
+              }
+            }
+            reliefRgba[dst] = Math.round(sumR / 16);
+            reliefRgba[dst + 1] = Math.round(sumG / 16);
           } else {
             reliefRgba[dst] = 128;
             reliefRgba[dst + 1] = 0;
@@ -449,9 +348,9 @@ export function loadTerrainExtraData(): Promise<TerrainExtraData | null> {
     const coastRaw = await fetchOptionalGzip(TERRAIN_COAST_URL);
     if (coastRaw !== null && coastRaw.byteLength >= 2160 * 1440 * 4) {
       const coastView = new DataView(coastRaw.buffer, coastRaw.byteOffset, coastRaw.byteLength);
-      for (let dy = 0; dy < FINE_RIVER_H; dy += 1) {
-        for (let dx = 0; dx < FINE_RIVER_W; dx += 1) {
-          const dst = (dy * FINE_RIVER_W + dx) * 4;
+      for (let dy = 0; dy < FINE_RELIEF_H; dy += 1) {
+        for (let dx = 0; dx < FINE_RELIEF_W; dx += 1) {
+          const dst = (dy * FINE_RELIEF_W + dx) * 4;
           const ci = (dy * 2 * 2160 + dx * 2) * 4;
           const signedTiles = coastView.getFloat32(ci, true);
           reliefRgba[dst + 2] = Math.max(0, Math.min(255, Math.round(127.5 + signedTiles * 8)));
@@ -459,10 +358,12 @@ export function loadTerrainExtraData(): Promise<TerrainExtraData | null> {
       }
     }
 
+    // Without its grids the map has no qi; let the next mount fetch them again.
+    if (gridRes === null || qiRes === null) cachedExtraPromise = null;
+
     return {
-      width: w, height: h, fineW: FINE_RIVER_W, fineH: FINE_RIVER_H,
-      qiColorRgba, qiFlowRgba, elevRoadTempRgba, riverR8, reliefRgba,
-      qiDensity, qiElementIdx, qiDanger, roadTier, elevMeters,
+      width: w, height: h, fineW: FINE_RELIEF_W, fineH: FINE_RELIEF_H,
+      qi, elevRoadTempRgba, riverR8, riverW: FINE_RIVER_W, riverH: FINE_RIVER_H, reliefRgba,
       coastFineF16: packSignedCoastHalf(coastRaw, 2160, 1440),
       coastFineW: 2160, coastFineH: 1440,
       elevSignedF16: packSignedElevHalf(elevMeters),
@@ -473,68 +374,6 @@ export function loadTerrainExtraData(): Promise<TerrainExtraData | null> {
     return null;
   });
   return cachedExtraPromise;
-}
-
-/** Selects up to `maxAnchors` spatially distributed Rich Spirit Land anchors for qi weave ribbons. */
-export function selectQiStreamAnchors(
-  data: TerrainExtraData,
-  maxAnchors = 120,
-  minDensity = 1.05,
-): QiStreamAnchor[] {
-  const candidates: Array<{ x: number; y: number; den: number; el: number }> = [];
-  const step = 4;
-  for (let y = 12; y < data.height - 12; y += step) {
-    for (let x = 12; x < data.width - 12; x += step) {
-      const i = y * data.width + x;
-      const den = data.qiDensity[i] ?? 0;
-      if (den < minDensity) continue;
-      candidates.push({ x, y, den, el: data.qiElementIdx[i] ?? 1 });
-    }
-  }
-  candidates.sort((a, b) => b.den - a.den);
-
-  const chosen: QiStreamAnchor[] = [];
-  const minDistSq = 11 * 11;
-  for (const c of candidates) {
-    if (chosen.length >= maxAnchors) break;
-    let close = false;
-    for (let j = 0; j < chosen.length; j += 1) {
-      const p = chosen[j]!;
-      const dx = p.tileX - c.x;
-      const dy = p.tileY - c.y;
-      if (dx * dx + dy * dy < minDistSq) {
-        close = true;
-        break;
-      }
-    }
-    if (close) continue;
-    // Approximate uphill direction from elevation gradient so qi ribbons drift up peaks.
-    const idxL = c.y * data.width + Math.max(0, c.x - 3);
-    const idxR = c.y * data.width + Math.min(data.width - 1, c.x + 3);
-    const idxU = Math.max(0, c.y - 3) * data.width + c.x;
-    const idxD = Math.min(data.height - 1, c.y + 3) * data.width + c.x;
-    let gx = (data.elevMeters[idxR] ?? 0) - (data.elevMeters[idxL] ?? 0);
-    let gy = (data.elevMeters[idxD] ?? 0) - (data.elevMeters[idxU] ?? 0);
-    const gl = Math.hypot(gx, gy);
-    if (gl > 1) {
-      gx /= gl;
-      gy /= gl;
-    } else {
-      const ang = ((c.x * 0.13 + c.y * 0.29) % 6.28318);
-      gx = Math.cos(ang);
-      gy = Math.sin(ang);
-    }
-    chosen.push({
-      tileX: c.x,
-      tileY: c.y,
-      density: c.den,
-      elementIdx: c.el,
-      harmonicIdx: (c.el + 1) % ELEMENT_ORDER.length,
-      dirX: gx,
-      dirY: gy,
-    });
-  }
-  return chosen;
 }
 
 /** Builds and caches the `64x20` 10-element dual-gradient LUT canvas for `map_essence_weave`. */
@@ -571,7 +410,8 @@ export function buildElementLutCanvas(): HTMLCanvasElement {
       }
     };
     for (let i = 0; i < ELEMENT_ORDER.length; i += 1) {
-      const ek = ELEMENT_ORDER[i]!;
+      const ek = ELEMENT_ORDER[i];
+      if (ek === undefined) continue;
       const spec = ELEMENT_LUT_STOPS[ek];
       writeRow(i * 2, spec.primary);
       writeRow(i * 2 + 1, spec.harmonic);

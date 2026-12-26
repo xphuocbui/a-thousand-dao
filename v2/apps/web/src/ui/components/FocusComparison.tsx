@@ -32,6 +32,8 @@ export interface ComparisonSubject {
   readonly title: string;
   readonly subtitle?: string;
   readonly badge?: string;
+  readonly showIcon?: boolean;
+  /** @deprecated Prefer `showIcon`. Kept temporarily for backwards compatibility. */
   readonly showPlaceholderArt?: boolean;
   readonly iconUrl?: string;
   readonly kind?: string;
@@ -53,7 +55,7 @@ export interface FocusComparisonProps {
   readonly testId?: string;
 }
 
-function deltaInfo(row: ComparisonMetricRow): {
+function deltaInfo(row: ComparisonMetricRow, lang: UiLang): {
   readonly text: string;
   readonly colorVar: string;
 } {
@@ -71,14 +73,14 @@ function deltaInfo(row: ComparisonMetricRow): {
   const sign = diff > 0 ? "+" : "";
   const unit = row.unit ?? "";
   return {
-    text: `${sign}${formatNum(diff, 2)}${unit}`,
+    text: `${sign}${formatNum(diff, 2, lang)}${unit}`,
     colorVar: better ? "var(--ttd-jade)" : "var(--ttd-cinnabar-light)",
   };
 }
 
-function formatCellValue(value: number | string, unit?: string): string {
+function formatCellValue(value: number | string, lang: UiLang, unit?: string): string {
   if (typeof value === "number") {
-    return `${formatNum(value, 2)}${unit ?? ""}`;
+    return `${formatNum(value, 2, lang)}${unit ?? ""}`;
   }
   return value;
 }
@@ -127,7 +129,11 @@ export function FocusComparison({
   };
 
   const renderHeaderCard = (subject: ComparisonSubject, side: "left" | "right") => {
-    const showIcon = subject.showPlaceholderArt === true || subject.iconUrl !== undefined || subject.kind !== undefined;
+    const showIcon =
+      subject.showIcon === true ||
+      subject.showPlaceholderArt === true ||
+      subject.iconUrl !== undefined ||
+      subject.kind !== undefined;
     const resolvedIcon =
       subject.iconUrl ??
       resolveItemIcon(subject.id, subject.kind ?? subject.title, subject.element, subject.rarity);
@@ -175,6 +181,7 @@ export function FocusComparison({
       return (
         <button
           type="button"
+          aria-pressed={selectedSide === side}
           style={headerCardStyle(side)}
           data-testid={`${testId}-side-${side}`}
           onClick={() => onSelectSide(side)}
@@ -191,7 +198,7 @@ export function FocusComparison({
     );
   };
 
-  const chosenId = selectedSide === "left" ? left.id : selectedSide === "right" ? right.id : right.id;
+  const chosenId = selectedSide === "left" ? left.id : selectedSide === "right" ? right.id : null;
 
   return (
     <section style={SECTION_STYLE} data-testid={testId}>
@@ -217,7 +224,7 @@ export function FocusComparison({
         }}
       >
         {metrics.map((row, idx) => {
-          const delta = deltaInfo(row);
+          const delta = deltaInfo(row, lang);
           return (
             <div
               key={row.key}
@@ -236,10 +243,10 @@ export function FocusComparison({
                 {row.label}
               </span>
               <span style={{ textAlign: "right", color: "var(--ttd-surface-ink)" }}>
-                {formatCellValue(row.leftValue, row.unit)}
+                {formatCellValue(row.leftValue, lang, row.unit)}
               </span>
               <span style={{ textAlign: "right", color: "var(--ttd-surface-ink)" }}>
-                {formatCellValue(row.rightValue, row.unit)}
+                {formatCellValue(row.rightValue, lang, row.unit)}
               </span>
               <span
                 style={{
@@ -259,16 +266,19 @@ export function FocusComparison({
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>
           {onCancel !== undefined && (
             <button type="button" className="ttd-btn ttd-btn-compact" onClick={onCancel}>
-              {uiText(lang, "Cancel", "Hủy")}
+              {uiText(lang, "Cancel", "Hủy", "取消")}
             </button>
           )}
           {onConfirm !== undefined && (
             <button
               type="button"
               className="ttd-btn ttd-btn-compact ttd-btn-commit"
-              onClick={() => onConfirm(chosenId)}
+              disabled={chosenId === null}
+              onClick={() => {
+                if (chosenId !== null) onConfirm(chosenId);
+              }}
             >
-              {confirmLabel ?? uiText(lang, "Confirm", "Xác nhận")}
+              {confirmLabel ?? uiText(lang, "Confirm", "Xác nhận", "确认")}
             </button>
           )}
         </div>

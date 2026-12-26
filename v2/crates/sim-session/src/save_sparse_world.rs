@@ -10,7 +10,11 @@ use sim_data::{EventRecord, PlaceRecord, ProvinceRecord, RatingRecord, TieRecord
 use sim_state::{RatingBatchState, RatingPanelRecord, RatingPanelResult};
 
 use crate::save::MAX_MSGPACK_DEPTH;
-use crate::save_sparse_io::{Reader, Writer, corrupt};
+use crate::save_sparse_io::{Reader, Writer, corrupt, safe_cap};
+
+const MAX_PREALLOC_CAP: usize = 4_096;
+const MAX_PANELS_PREALLOC: usize = 65_536;
+const MAX_PAIRS_PREALLOC: usize = 262_144;
 
 fn put_ordmap_f64(w: &mut Writer<'_>, m: &OrdMap<String, f64>) {
     w.put_usize(m.len());
@@ -21,9 +25,13 @@ fn put_ordmap_f64(w: &mut Writer<'_>, m: &OrdMap<String, f64>) {
 }
 fn read_ordmap_f64(r: &mut Reader<'_>) -> SimResult<OrdMap<String, f64>> {
     let n = r.len()?;
-    let mut out = OrdMap::new();
+    let mut out = OrdMap::with_capacity(safe_cap(n, 9, r.remaining(), MAX_PREALLOC_CAP));
     for _ in 0..n {
-        out.insert(r.key()?, r.f64()?);
+        let k = r.key()?;
+        let v = r.f64()?;
+        if out.insert(k, v).is_some() {
+            return Err(corrupt("duplicate map key"));
+        }
     }
     Ok(out)
 }
@@ -36,9 +44,13 @@ fn put_ordmap_i64(w: &mut Writer<'_>, m: &OrdMap<String, i64>) {
 }
 fn read_ordmap_i64(r: &mut Reader<'_>) -> SimResult<OrdMap<String, i64>> {
     let n = r.len()?;
-    let mut out = OrdMap::new();
+    let mut out = OrdMap::with_capacity(safe_cap(n, 2, r.remaining(), MAX_PREALLOC_CAP));
     for _ in 0..n {
-        out.insert(r.key()?, r.i64()?);
+        let k = r.key()?;
+        let v = r.i64()?;
+        if out.insert(k, v).is_some() {
+            return Err(corrupt("duplicate map key"));
+        }
     }
     Ok(out)
 }
@@ -50,7 +62,7 @@ fn put_vec_f64(w: &mut Writer<'_>, v: &[f64]) {
 }
 fn read_vec_f64(r: &mut Reader<'_>) -> SimResult<Vec<f64>> {
     let n = r.len()?;
-    let mut out = Vec::with_capacity(n);
+    let mut out = Vec::with_capacity(safe_cap(n, 8, r.remaining(), MAX_PREALLOC_CAP));
     for _ in 0..n {
         out.push(r.f64()?);
     }
@@ -65,7 +77,7 @@ fn put_herb_grounds(w: &mut Writer<'_>, v: &[HerbGroundEntry]) {
 }
 fn read_herb_grounds(r: &mut Reader<'_>) -> SimResult<Vec<HerbGroundEntry>> {
     let n = r.len()?;
-    let mut out = Vec::with_capacity(n);
+    let mut out = Vec::with_capacity(safe_cap(n, 9, r.remaining(), MAX_PREALLOC_CAP));
     for _ in 0..n {
         out.push(HerbGroundEntry {
             herb: r.key()?,
@@ -154,6 +166,9 @@ fn put_place_local(w: &mut Writer<'_>, l: &PlaceLocalRecord) {
 }
 fn read_place_local(r: &mut Reader<'_>) -> SimResult<PlaceLocalRecord> {
     let m = r.u8()?;
+    if (m & !0x7f) != 0 {
+        return Err(corrupt("unknown place_local bitmask flags"));
+    }
     Ok(PlaceLocalRecord {
         pop: if (m & 1) != 0 { Some(r.f64()?) } else { None },
         pop0: if (m & 2) != 0 { Some(r.f64()?) } else { None },
@@ -183,7 +198,7 @@ fn put_place_links(w: &mut Writer<'_>, v: &[PlaceLinkEntry]) {
 }
 fn read_place_links(r: &mut Reader<'_>) -> SimResult<Vec<PlaceLinkEntry>> {
     let n = r.len()?;
-    let mut out = Vec::with_capacity(n);
+    let mut out = Vec::with_capacity(safe_cap(n, 18, r.remaining(), MAX_PREALLOC_CAP));
     for _ in 0..n {
         out.push(PlaceLinkEntry {
             to: r.str()?,
@@ -203,7 +218,7 @@ fn put_prov_neigh(w: &mut Writer<'_>, v: &[ProvinceNeighbourEntry]) {
 }
 fn read_prov_neigh(r: &mut Reader<'_>) -> SimResult<Vec<ProvinceNeighbourEntry>> {
     let n = r.len()?;
-    let mut out = Vec::with_capacity(n);
+    let mut out = Vec::with_capacity(safe_cap(n, 2, r.remaining(), MAX_PREALLOC_CAP));
     for _ in 0..n {
         out.push(ProvinceNeighbourEntry {
             province: r.str()?,
@@ -221,7 +236,7 @@ fn put_prov_pass(w: &mut Writer<'_>, v: &[ProvincePassEntry]) {
 }
 fn read_prov_pass(r: &mut Reader<'_>) -> SimResult<Vec<ProvincePassEntry>> {
     let n = r.len()?;
-    let mut out = Vec::with_capacity(n);
+    let mut out = Vec::with_capacity(safe_cap(n, 9, r.remaining(), MAX_PREALLOC_CAP));
     for _ in 0..n {
         out.push(ProvincePassEntry {
             province: r.str()?,
@@ -385,10 +400,25 @@ macro_rules! impl_sparse_rec {
             $(write_wf!(w, x, $idx, $f, $k);)*
         }
         pub(crate) fn $rfn(r: &mut Reader<'_>) -> SimResult<$ty> {
+            const N_FIELDS: usize = [$(stringify!($f)),*].len();
+            const { assert!(N_FIELDS <= 64) };
             let cnt = usize::from(r.u8()?);
+            if cnt > N_FIELDS {
+                return Err(corrupt(concat!($label, " field count out of bounds")));
+            }
+            let mut seen = 0_u64;
             let mut x = <$ty>::default();
             for _ in 0..cnt {
                 let idx = r.u8()?;
+                let i = usize::from(idx);
+                if i >= N_FIELDS {
+                    return Err(corrupt(concat!("unknown ", $label, " field index")));
+                }
+                let bit = 1_u64 << i;
+                if (seen & bit) != 0 {
+                    return Err(corrupt(concat!("duplicate ", $label, " field index")));
+                }
+                seen |= bit;
                 match idx {
                     $($idx => { read_wf!(r, x, $f, $k); })*
                     _ => return Err(corrupt(concat!("unknown ", $label, " field index"))),
@@ -501,10 +531,13 @@ pub(crate) fn read_world_named(r: &mut Reader<'_>) -> SimResult<WorldNamedRecord
     let w_world_ledgers = read_opt_ordmap_val(r)?;
     let w_scripted_events = read_opt_ordmap_val(r)?;
     let n = r.len()?;
-    let mut extras = OrdMap::new();
+    let mut extras = OrdMap::with_capacity(safe_cap(n, 2, r.remaining(), MAX_PREALLOC_CAP));
     for _ in 0..n {
         let k = r.str()?;
-        extras.insert(k, r.ordmap_val()?);
+        let v = r.ordmap_val()?;
+        if extras.insert(k, v).is_some() {
+            return Err(corrupt("duplicate map key"));
+        }
     }
     Ok(WorldNamedRecords {
         w_clock,
@@ -545,7 +578,8 @@ pub(crate) fn write_rating_batch(w: &mut Writer<'_>, b: &RatingBatchState) {
         put_ordmap_i64(w, &p.counts);
         let rm = u8::from(p.result.base.is_some())
             | (u8::from(p.result.fights.is_some()) << 1)
-            | (u8::from(!p.result.probes.is_empty()) << 2);
+            | (u8::from(!p.result.probes.is_empty()) << 2)
+            | (u8::from(p.max_fights != 0) << 3);
         w.push(rm);
         if let Some(v) = p.result.base {
             w.put_f64(v);
@@ -560,6 +594,9 @@ pub(crate) fn write_rating_batch(w: &mut Writer<'_>, b: &RatingBatchState) {
                 w.put_zigzag(f);
                 w.put_f64(s);
             }
+        }
+        if (rm & 8) != 0 {
+            w.put_zigzag(p.max_fights);
         }
     }
     w.put_usize(b.pairs.len());
@@ -584,7 +621,8 @@ pub(crate) fn read_rating_batch(r: &mut Reader<'_>) -> SimResult<RatingBatchStat
     let pair_fights = r.i64()?;
     let mirror_fights = r.i64()?;
     let panels_len = r.len()?;
-    let mut panels = Vec::with_capacity(panels_len);
+    let mut panels =
+        Vec::with_capacity(safe_cap(panels_len, 9, r.remaining(), MAX_PANELS_PREALLOC));
     for _ in 0..panels_len {
         let id = r.str()?;
         let realm = r.i64()?;
@@ -595,11 +633,14 @@ pub(crate) fn read_rating_batch(r: &mut Reader<'_>) -> SimResult<RatingBatchStat
         let panels_before = r.i64()?;
         let counts = read_ordmap_i64(r)?;
         let rm = r.u8()?;
+        if (rm & !0x0F) != 0 {
+            return Err(corrupt("unknown rating_batch bitmask flags"));
+        }
         let base = if (rm & 1) != 0 { Some(r.f64()?) } else { None };
         let fights = if (rm & 2) != 0 { Some(r.i64()?) } else { None };
         let probes = if (rm & 4) != 0 {
             let n = r.len()?;
-            let mut pv = Vec::with_capacity(n);
+            let mut pv = Vec::with_capacity(safe_cap(n, 10, r.remaining(), MAX_PREALLOC_CAP));
             for _ in 0..n {
                 pv.push((r.i64()?, r.i64()?, r.f64()?));
             }
@@ -607,6 +648,7 @@ pub(crate) fn read_rating_batch(r: &mut Reader<'_>) -> SimResult<RatingBatchStat
         } else {
             Vec::new()
         };
+        let max_fights = if (rm & 8) != 0 { r.i64()? } else { 0 };
         panels.push(RatingPanelRecord {
             id,
             realm,
@@ -621,10 +663,11 @@ pub(crate) fn read_rating_batch(r: &mut Reader<'_>) -> SimResult<RatingBatchStat
                 probes,
                 fights,
             },
+            max_fights,
         });
     }
     let pairs_len = r.len()?;
-    let mut pairs = Vec::with_capacity(pairs_len);
+    let mut pairs = Vec::with_capacity(safe_cap(pairs_len, 13, r.remaining(), MAX_PAIRS_PREALLOC));
     for _ in 0..pairs_len {
         pairs.push((r.str()?, r.str()?, r.i64()?, r.key()?, r.f64()?, r.str()?));
     }

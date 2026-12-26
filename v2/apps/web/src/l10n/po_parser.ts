@@ -33,6 +33,7 @@ export interface PoCatalog {
   readonly msgctxtCount: number;
   readonly pluralCount: number;
   readonly missingCount: number;
+  readonly incompleteCount: number;
   readonly emptyKeys: readonly string[];
 }
 
@@ -53,6 +54,7 @@ interface MutablePoEntry {
   msgstr: string;
   hasMsgstr: boolean;
   msgstrPlural: string[];
+  seenPluralIndices: Set<number>;
   hasMsgstrPlural: boolean;
   activeField:
     | "none"
@@ -94,6 +96,7 @@ function createEmptyMutableEntry(lineNumber: number): MutablePoEntry {
     msgstr: "",
     hasMsgstr: false,
     msgstrPlural: [],
+    seenPluralIndices: new Set<number>(),
     hasMsgstrPlural: false,
     activeField: "none",
     activePluralIndex: 0,
@@ -300,6 +303,7 @@ export function parsePo(source: string): PoCatalog {
   const emptyKeys: string[] = [];
   let msgctxtCount = 0;
   let pluralCount = 0;
+  let incompleteCount = 0;
   let headerRaw = "";
   let hasHeader = false;
   let current: MutablePoEntry | null = null;
@@ -312,6 +316,12 @@ export function parsePo(source: string): PoCatalog {
       throw new Error(
         `PO parse error at line ${current.lineNumber}: entry missing msgid`,
       );
+    }
+    if (!current.hasMsgstr && !current.hasMsgstrPlural) {
+      // Skip incomplete entries that lack any msgstr / msgstr[n] directive (RC8A-P3-06, RC15-8A-P3-01).
+      incompleteCount += 1;
+      current = null;
+      return;
     }
     if (!current.hasCtx && current.msgid.length === 0) {
       if (hasHeader) {
@@ -379,9 +389,13 @@ export function parsePo(source: string): PoCatalog {
       continue;
     }
 
-    if (trimmed.startsWith("msgctxt ") || trimmed.startsWith('msgctxt"')) {
+    if (/^msgctxt(?:[ \t]+|(?="))/.test(trimmed)) {
       if (current !== null && (current.hasMsgid || current.hasMsgstr || current.hasMsgstrPlural)) {
         commit();
+      } else if (current !== null && current.hasCtx) {
+        throw new Error(
+          `PO parse error at line ${lineNumber}: duplicate msgctxt directive in entry`,
+        );
       }
       current ??= createEmptyMutableEntry(lineNumber);
       current.hasCtx = true;
@@ -390,10 +404,15 @@ export function parsePo(source: string): PoCatalog {
       continue;
     }
 
-    if (trimmed.startsWith("msgid_plural ") || trimmed.startsWith('msgid_plural"')) {
+    if (/^msgid_plural(?:[ \t]+|(?="))/.test(trimmed)) {
       if (current === null || !current.hasMsgid) {
         throw new Error(
           `PO parse error at line ${lineNumber}: msgid_plural without preceding msgid`,
+        );
+      }
+      if (current.hasMsgidPlural) {
+        throw new Error(
+          `PO parse error at line ${lineNumber}: duplicate msgid_plural in entry`,
         );
       }
       current.hasMsgidPlural = true;
@@ -405,7 +424,7 @@ export function parsePo(source: string): PoCatalog {
       continue;
     }
 
-    if (trimmed.startsWith("msgid ") || trimmed.startsWith('msgid"')) {
+    if (/^msgid(?:[ \t]+|(?="))/.test(trimmed)) {
       if (current !== null && (current.hasMsgid || current.hasMsgstr || current.hasMsgstrPlural)) {
         commit();
       }
@@ -423,7 +442,28 @@ export function parsePo(source: string): PoCatalog {
           `PO parse error at line ${lineNumber}: msgstr[n] without preceding msgid`,
         );
       }
+      if (!current.hasMsgidPlural) {
+        throw new Error(
+          `PO parse error at line ${lineNumber}: msgstr[n] without preceding msgid_plural`,
+        );
+      }
+      if (current.hasMsgstr) {
+        throw new Error(
+          `PO parse error at line ${lineNumber}: cannot mix msgstr and msgstr[n] in entry`,
+        );
+      }
       const idx = Number.parseInt(pluralMatch[1], 10);
+      if (!Number.isInteger(idx) || idx < 0 || idx > 16) {
+        throw new Error(
+          `PO parse error at line ${lineNumber}: plural index ${pluralMatch[1]} out of range (0..16)`,
+        );
+      }
+      if (current.seenPluralIndices.has(idx)) {
+        throw new Error(
+          `PO parse error at line ${lineNumber}: duplicate msgstr[${idx}] directive in entry`,
+        );
+      }
+      current.seenPluralIndices.add(idx);
       current.hasMsgstrPlural = true;
       while (current.msgstrPlural.length <= idx) {
         current.msgstrPlural.push("");
@@ -434,10 +474,20 @@ export function parsePo(source: string): PoCatalog {
       continue;
     }
 
-    if (trimmed.startsWith("msgstr ") || trimmed.startsWith('msgstr"')) {
+    if (/^msgstr(?:[ \t]+|(?="))/.test(trimmed)) {
       if (current === null || !current.hasMsgid) {
         throw new Error(
           `PO parse error at line ${lineNumber}: msgstr without preceding msgid`,
+        );
+      }
+      if (current.hasMsgidPlural) {
+        throw new Error(
+          `PO parse error at line ${lineNumber}: singular msgstr cannot follow msgid_plural`,
+        );
+      }
+      if (current.hasMsgstr || current.hasMsgstrPlural) {
+        throw new Error(
+          `PO parse error at line ${lineNumber}: duplicate msgstr directive in entry`,
         );
       }
       current.hasMsgstr = true;
@@ -463,6 +513,7 @@ export function parsePo(source: string): PoCatalog {
     msgctxtCount,
     pluralCount,
     missingCount: emptyKeys.length,
+    incompleteCount,
     emptyKeys,
   };
 }

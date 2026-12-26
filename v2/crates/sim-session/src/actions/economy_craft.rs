@@ -1,10 +1,18 @@
-//! Crafting, talisman slotting, tier raise, herb garden, and beast-active helpers.
+//! Alchemy crafting and tier-raise helpers (`RC5A-P0-01`, `RC5A-P1-03`, `RC5A-P1-18`).
 
 use serde_json::{Value, json};
 use sim_api::Reply;
-use sim_state::{Holder, MoneyCause};
+use sim_data::DataVal;
+use sim_rules::crafting::alchemy::{
+    AlchemyCraftGdInput, AlchemyOddsInput, KilnTerms, RecipeIngredient, alchemy_config_from_gd,
+    plan_craft_gd, quote_batch, recipe_from_gd, success_chance as alchemy_success_chance,
+};
+use sim_rules::crafting::herbs::{
+    herb_def_from_gd, herb_equiv_params_from_gd, is_basic_herb, value_at,
+};
+use sim_rules::crafting::refinery::KilnQuote;
 
-use crate::actions::{ActionCtx, ack, err, parse_item_id, parse_person_id};
+use crate::actions::{ActionCtx, ack, err, parse_item_id};
 
 pub(super) fn handle_craft(
     pid: sim_core::PersonId,
@@ -12,6 +20,9 @@ pub(super) fn handle_craft(
     qty: u32,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
+    if qty == 0 {
+        return err("invalid_qty", "Craft quantity must be at least 1.");
+    }
     let Some(gd) = ctx.game_data else {
         return err("unknown_recipe", format!("Unknown recipe '{recipe_id}'."));
     };
@@ -21,38 +32,93 @@ pub(super) fn handle_craft(
             format!("Unknown alchemy recipe '{recipe_id}'."),
         );
     };
-    let Some(recipe) = sim_rules::crafting::alchemy::recipe_from_gd(gd, recipe_id) else {
+    let Some(recipe) = recipe_from_gd(gd, recipe_id) else {
         return err(
             "unknown_recipe",
             format!("Unknown alchemy recipe '{recipe_id}'."),
         );
     };
-    let cfg = sim_rules::crafting::alchemy::alchemy_config_from_gd(gd);
-    let (skill_lv, hoa_purity, ngo_tinh) = ctx.db.people.get(pid).map_or((0_i64, 0.0, 50.0), |p| {
-        let sk = p
-            .skills
-            .as_ref()
-            .and_then(|m| m.get("dan_dao"))
-            .map_or(0, |s| s.level);
-        let hoa = p
-            .linh_can
-            .as_ref()
-            .and_then(|lc| lc.get("elements")?.get("hoa")?.as_f64())
-            .unwrap_or(0.0);
-        let ngo = p.thien_phu.as_ref().map_or(50.0, |tp| tp.ngo_tinh);
-        (sk, hoa, ngo)
-    });
+    let cfg = alchemy_config_from_gd(gd);
+    let (
+        skill_lv,
+        hoa_purity,
+        ngo_tinh,
+        khi_van,
+        sheet_alchemy_ok,
+        sheet_alchemy_div,
+        yield_bonus,
+        has_cap11,
+    ) = ctx
+        .db
+        .people
+        .get(pid)
+        .map_or((0_i64, 0.0, 50.0, 50.0, 0.0, 0.0, 0_u32, false), |p| {
+            let sk = p
+                .skills
+                .as_ref()
+                .and_then(|m| m.get("dan_dao"))
+                .map_or(0, |s| s.level);
+            let sh = crate::views::fight::fight_compile::build_full_sheet(
+                p,
+                ctx.db,
+                gd,
+                crate::views::fight::fight_compile::CompileGraphs {
+                    dao_graph: ctx.dao_graph,
+                    mastery_idx: ctx.mastery_idx,
+                    way_catalog: ctx.way_catalog,
+                    ..crate::views::fight::fight_compile::CompileGraphs::default()
+                },
+            );
+            // RC15-5A-42: canonical root purity (elements, variants, and tempered road).
+            let hoa = sim_rules::character::linh_can::LinhCan::from_person(p).purity("hoa")
+                + sh.total("hoa_purity");
+            let ngo = sh.effective("ngo_tinh", p).max(0.0);
+            let kv = sh.effective("khi_van", p).max(0.0);
+            let yb = sh.total("alchemy_yield").floor().max(0.0) as u32;
+            let cap11 = sim_rules::dao::person_capabilities(p).contains(&11);
+            (
+                sk,
+                hoa.max(0.0),
+                ngo,
+                kv,
+                sh.total("alchemy_success"),
+                sh.total("craft_divider_pts") + sh.total("seat_craft_divider_pts"),
+                yb,
+                cap11,
+            )
+        });
+    // RC5A-P0-01: Lv.0 alchemist can attempt `min_level == 1` recipes (`skill_lv + 1 < min_level`).
     if skill_lv + 1 < recipe.min_level {
         return err(
             "skill_too_low",
             format!(
-                "{} needs Đan Đạo level {} (you have {skill_lv}).",
+                "{} needs Đan Đạo level {} (you have {skill_lv}; level 0 can attempt level-1 recipes).",
                 recipe.name, recipe.min_level
             ),
         );
     }
+    // RC15-5A-20: one brew takes the full season; Capability #10 fits two brews into it.
+    let has_cap10 = ctx
+        .db
+        .people
+        .get(pid)
+        .is_some_and(|p| sim_rules::dao::person_capabilities(p).contains(&10));
+    let (max_brews, brew_cost) = if has_cap10 { (2_u32, 0.5) } else { (1, 1.0) };
+    if qty > max_brews {
+        return err(
+            "invalid_qty",
+            format!("You can brew at most {max_brews} batch(es) per season."),
+        );
+    }
+    let next_season =
+        match crate::actions::check_season_budget(ctx, pid, brew_cost * f64::from(qty)) {
+            Ok(v) => v,
+            Err(r) => return *r,
+        };
+    let eq_params = herb_equiv_params_from_gd(gd);
     let p_str = pid.to_string();
-    let mut pool: Vec<(sim_core::ItemId, String, f64, f64, f64)> = ctx
+    // Collect unplanted, unlocked, non-lost herbs sorted youngest-first (deterministic `alchemy.gd` order).
+    let mut pool: Vec<(sim_core::ItemId, String, f64, f64, f64, bool)> = ctx
         .db
         .items_by_owner(&p_str)
         .iter()
@@ -60,27 +126,66 @@ pub(super) fn handle_craft(
         .filter_map(|iid| {
             let it = ctx.db.items.get(iid)?;
             if it.owner_id.as_deref() != Some(p_str.as_str())
+                || it.kind.as_deref() != Some("herb")
                 || it.bound == Some(true)
                 || it.reserved == Some(true)
                 || it.consigned == Some(true)
+                || it.lost == Some(true)
+                || it
+                    .extras
+                    .get("destroyed_year")
+                    .is_some_and(|v| !v.is_null())
             {
                 return None;
             }
             let tpl = it.template_id.clone()?;
+            if it
+                .plot
+                .as_ref()
+                .and_then(Value::as_f64)
+                .is_some_and(|p| p >= 0.0)
+            {
+                return None;
+            }
             let stack = it.qty.unwrap_or(1.0).max(0.0);
-            let age = it.extras.get("age").and_then(Value::as_f64).unwrap_or(1.0);
-            Some((iid, tpl, stack, age, it.value.unwrap_or(10.0).max(1.0)))
+            if stack <= 1e-6 {
+                return None;
+            }
+            let age = it
+                .age
+                .or_else(|| it.extras.get("age").and_then(Value::as_f64))
+                .unwrap_or(1.0);
+            let hd = herb_def_from_gd(gd, &tpl);
+            let unit_v = hd.as_ref().map_or(it.value.unwrap_or(10.0).max(1.0), |h| {
+                value_at(h, age, eq_params).max(1.0)
+            });
+            let basic = hd.as_ref().is_none_or(is_basic_herb);
+            Some((iid, tpl, stack, age, unit_v, basic))
         })
         .collect();
+    pool.sort_by(|a, b| {
+        a.3.total_cmp(&b.3)
+            .then_with(|| a.0.as_u32().cmp(&b.0.as_u32()))
+    });
+
     let mut plan_take: Vec<(sim_core::ItemId, f64)> = Vec::new();
+    let mut need_tot = 0.0_f64;
+    let mut put_tot = 0.0_f64;
+    let mut consumed_units = 0_i64;
     for ing in &recipe.ingredients {
         match ing {
-            sim_rules::crafting::alchemy::RecipeIngredient::MainHerb {
+            RecipeIngredient::MainHerb {
                 herb_id,
                 min_age,
                 qty: need_each,
             } => {
-                let mut need = f64::from((*need_each).saturating_mul(qty));
+                let req_cnt = (*need_each).saturating_mul(qty);
+                if let Some(hd) = herb_def_from_gd(gd, herb_id) {
+                    need_tot += f64::from(req_cnt) * value_at(&hd, *min_age, eq_params);
+                } else {
+                    need_tot += f64::from(req_cnt) * 10.0;
+                }
+                let mut need = f64::from(req_cnt);
                 for row in &mut pool {
                     if need <= 1e-6 {
                         break;
@@ -89,6 +194,8 @@ pub(super) fn handle_craft(
                         let take = row.2.min(need);
                         row.2 -= take;
                         need -= take;
+                        put_tot += take * row.4;
+                        consumed_units += take.ceil().max(1.0) as i64;
                         plan_take.push((row.0, take));
                     }
                 }
@@ -99,21 +206,31 @@ pub(super) fn handle_craft(
                     );
                 }
             }
-            sim_rules::crafting::alchemy::RecipeIngredient::ElementValue { element, value } => {
-                let mut need_val = (*value) * f64::from(qty);
-                for row in &mut pool {
-                    if need_val <= 1e-6 {
-                        break;
-                    }
-                    let matches_el = gd.items_herbs.herbs.get_by_key(&row.1).is_some_and(|h| {
-                        h.element == *element || h.elements.iter().any(|e| e == element)
-                    });
-                    if matches_el && row.2 > 1e-6 {
-                        let unit_v = row.4.max(1.0);
-                        let take = row.2.min((need_val / unit_v).ceil().max(1.0));
-                        row.2 -= take;
-                        need_val -= take * unit_v;
-                        plan_take.push((row.0, take));
+            RecipeIngredient::ElementValue { element, value } => {
+                let need_val_total = (*value) * f64::from(qty);
+                need_tot += need_val_total;
+                let mut need_val = need_val_total;
+                for pass_basic in [true, false] {
+                    for row in &mut pool {
+                        if need_val <= 1e-6 {
+                            break;
+                        }
+                        if row.5 != pass_basic || row.2 <= 1e-6 {
+                            continue;
+                        }
+                        let Some(h) = gd.items_herbs.herbs.get_by_key(&row.1) else {
+                            continue;
+                        };
+                        let matches_el =
+                            h.element == *element || h.elements.iter().any(|e| e == element);
+                        if matches_el {
+                            let take = row.2.min((need_val / row.4).ceil().max(1.0));
+                            row.2 -= take;
+                            need_val -= take * row.4;
+                            put_tot += take * row.4;
+                            consumed_units += take.ceil().max(1.0) as i64;
+                            plan_take.push((row.0, take));
+                        }
                     }
                 }
                 if need_val > 1e-6 {
@@ -125,12 +242,80 @@ pub(super) fn handle_craft(
             }
         }
     }
-    let cost = (sim_rules::crafting::alchemy::fuel_cost(&cfg, &recipe, 1.0).max(0) as f64)
-        * f64::from(qty);
-    let holder: Holder = ctx.holder_of(pid);
-    if ctx.db.ledger.balance(&holder) + 1e-9 < cost {
-        return err("insufficient_stones", "insufficient stones for fuel");
+
+    let base_yield_each = recipe.base_yield.saturating_add(yield_bonus);
+    let max_yield_each = base_yield_each.saturating_add(cfg.crit_extra_yield);
+    let max_add_wt = i64::from(qty.saturating_mul(max_yield_each));
+    let cur_wt = sim_world::economy::market_eval::cargo_weight(ctx.db, pid);
+    let cap_wt = sim_world::economy::market_eval::cargo_capacity(ctx.db, pid);
+    if cap_wt > 0 && cur_wt.saturating_sub(consumed_units).max(0) + max_add_wt > cap_wt {
+        return err(
+            "cargo_full",
+            format!("Not enough cargo space ({cur_wt}/{cap_wt}) for crafted pills."),
+        );
     }
+
+    let holder = ctx.holder_of(pid);
+    let purse_lt = ctx.db.ledger.balance(&holder).floor().max(0.0) as i64;
+    let dan_lo = crate::actions::refining::active_dan_lo_terms(pid, ctx);
+    let kiln_terms = dan_lo.map_or_else(KilnTerms::default, |dl| KilnTerms {
+        active: true,
+        fee: dl.fee,
+        fuel_mult_gp: dl.fuel_mult,
+        craft_divider_pts: dl.craft_divider_pts,
+        alchemy_rho_bonus: dl.alchemy_rho_bonus,
+    });
+    // Route single-brew validation through `sim_rules::crafting::alchemy::plan_craft_gd`.
+    let single_plan = plan_craft_gd(
+        gd,
+        &AlchemyCraftGdInput {
+            recipe_id,
+            skill_level: skill_lv,
+            hoa_purity,
+            ngo_tinh,
+            alchemy_success_stat: sheet_alchemy_ok + sheet_alchemy_div,
+            alchemy_yield_bonus: yield_bonus,
+            purse_lt,
+            kiln: kiln_terms,
+        },
+    );
+    if !single_plan.ok {
+        return err(
+            single_plan.refusal_code.as_str(),
+            single_plan.refusal_reason,
+        );
+    }
+    let batch_recipes = vec![recipe.clone(); qty as usize];
+    let (batch_ok, batch_total_lt, quotes) =
+        quote_batch(&cfg, &batch_recipes, purse_lt, kiln_terms);
+    let total_fuel: i64 = quotes.iter().map(|q| q.fuel).sum();
+    let total_gp_fee: i64 = quotes.iter().map(|q| q.gp_fee).sum();
+    let any_gp_kiln = quotes.iter().any(|q| q.use_gp_kiln);
+    let kiln_quote = KilnQuote {
+        ok: batch_ok,
+        use_gp_kiln: any_gp_kiln,
+        fuel: total_fuel,
+        gp_fee: total_gp_fee,
+        total_lt: batch_total_lt,
+    };
+    // RC15-5A-63: pills plus a possible mutated batch need up to 2 fresh item IDs.
+    if !crate::actions::can_alloc_table_ids(ctx.db, "items", 2) {
+        return err("alloc_failed", "item ID allocation failed");
+    }
+    if let Some(reply) =
+        crate::actions::refining::debit_kiln_quote(pid, kiln_quote, "burn_craft", ctx)
+    {
+        return reply;
+    }
+    // RC15-5A-45: pills inherit the dominant herb stack's origin market.
+    let herb_values: Vec<(sim_core::ItemId, f64, f64)> = plan_take
+        .iter()
+        .map(|&(iid, take)| {
+            let unit = pool.iter().find(|r| r.0 == iid).map_or(1.0, |r| r.4);
+            (iid, 0.0, take * unit)
+        })
+        .collect();
+    let origin_market = crate::actions::refining::origin_market_of_materials(ctx.db, &herb_values);
     for (iid, take_qty) in plan_take {
         let left = ctx.db.items.get(iid).and_then(|it| it.qty).unwrap_or(1.0) - take_qty;
         if left <= 1e-6 {
@@ -139,34 +324,66 @@ pub(super) fn handle_craft(
             it.qty = Some(left);
         }
     }
-    if cost > 0.0 {
-        let _ = ctx
-            .db
-            .ledger
-            .burn(&holder, cost, &MoneyCause::Custom("burn_craft".to_owned()));
+    crate::actions::commit_season_budget(ctx, pid, next_season);
+
+    let gp_div_pts = if any_gp_kiln {
+        kiln_terms.craft_divider_pts
+    } else {
+        0.0
+    };
+    let gp_rho_bonus = if any_gp_kiln {
+        kiln_terms.alchemy_rho_bonus
+    } else {
+        0.0
+    };
+    let potency = put_tot / need_tot.max(1e-9) + gp_rho_bonus;
+    let mut pill_quality = 0_usize;
+    for (q, &thr) in cfg.quality_grade_thresholds.iter().enumerate() {
+        if potency + 1e-9 >= thr {
+            pill_quality = q;
+        }
     }
-    let odds = sim_rules::crafting::alchemy::success_chance(
+    pill_quality = pill_quality.min(3);
+
+    let odds = alchemy_success_chance(
         &cfg,
         gd,
-        sim_rules::crafting::alchemy::AlchemyOddsInput {
+        AlchemyOddsInput {
             difficulty: recipe.difficulty,
             skill_level: skill_lv,
             hoa_purity,
             ngo_tinh,
-            alchemy_success_stat: 0.0,
-            seat_craft_divider_pts: 0.0,
+            alchemy_success_stat: sheet_alchemy_ok,
+            seat_craft_divider_pts: sheet_alchemy_div + gp_div_pts,
         },
     )
     .total;
-    let mut succeeded = 0u32;
+    let crit_prob = (khi_van * cfg.khi_van_crit_per_point / 100.0).clamp(0.0, 1.0);
+    let cap11_chance = sim_rules::dao::capability_param_f64(gd, 11, "chance", 0.3);
+    let mutated_id = gd
+        .items_recipes
+        .alchemy
+        .get("mutated_pill")
+        .and_then(DataVal::as_str)
+        .unwrap_or("tu_khi_dan");
+    let mut succeeded = 0_u32;
+    let mut total_pills = 0_u32;
+    let mut mutated_count = 0_u32;
     for _ in 0..qty {
-        if f64::from(ctx.rng.randf()) * 100.0 <= odds {
+        let roll = f64::from(ctx.rng.randf()) * 100.0;
+        if roll < odds {
             succeeded += 1;
+            let mut amount = base_yield_each;
+            if crit_prob > 0.0 && f64::from(ctx.rng.randf()) < crit_prob {
+                amount = amount.saturating_add(cfg.crit_extra_yield);
+            }
+            total_pills = total_pills.saturating_add(amount);
+        } else if has_cap11 && f64::from(ctx.rng.randf()) < cap11_chance {
+            mutated_count = mutated_count.saturating_add(1);
         }
     }
-    let yield_each = r_def.yield_count.max(1);
-    let unit_val = r_def.price.max(20.0);
-    if succeeded > 0
+    let unit_val = (r_def.price.max(1.0) * (1.0 + 0.5 * (pill_quality as f64))).round();
+    if total_pills > 0
         && let Some(iid) = sim_core::ItemId::from_u32(ctx.db.alloc_id("items"))
     {
         ctx.db.upsert_item(
@@ -176,82 +393,75 @@ pub(super) fn handle_craft(
                 template_id: Some(recipe_id.to_owned()),
                 name: Some(r_def.name.clone()),
                 kind: Some("pill".to_owned()),
-                owner_id: Some(p_str),
-                qty: Some(f64::from(succeeded * yield_each)),
+                owner_id: Some(p_str.clone()),
+                qty: Some(f64::from(total_pills)),
                 value: Some(unit_val),
                 tier: Some(i64::from(recipe.tier.max(1))),
+                quality: Some(json!(pill_quality)),
+                origin_market: origin_market.clone(),
                 ..sim_data::ItemRecord::default()
             },
         );
+        let _ = sim_story::quests::stages::on_item_crafted(ctx.db, pid, iid, ctx.abs_season());
     }
+    if mutated_count > 0
+        && let Some(iid) = sim_core::ItemId::from_u32(ctx.db.alloc_id("items"))
+    {
+        let (m_name, m_price) = gd.items_recipes.recipes.get_by_key(mutated_id).map_or_else(
+            || (mutated_id.to_owned(), 12.0),
+            |r| (r.name.clone(), r.price),
+        );
+        ctx.db.upsert_item(
+            iid,
+            sim_data::ItemRecord {
+                id: iid.to_string(),
+                template_id: Some(mutated_id.to_owned()),
+                name: Some(m_name),
+                kind: Some("pill".to_owned()),
+                owner_id: Some(p_str),
+                qty: Some(f64::from(mutated_count)),
+                value: Some(m_price.max(1.0)),
+                tier: Some(1),
+                quality: Some(json!(0)),
+                origin_market,
+                ..sim_data::ItemRecord::default()
+            },
+        );
+        let _ = sim_story::quests::stages::on_item_crafted(ctx.db, pid, iid, ctx.abs_season());
+    }
+    // Award real Đan Đạo XP using `r_def.xp`, `fail_xp_fraction`, `xp_per_level`, and `max_level`.
+    let fail_frac = gd
+        .items_recipes
+        .alchemy
+        .get("fail_xp_fraction")
+        .and_then(DataVal::as_f64)
+        .unwrap_or(0.5);
+    let xp_per_lv = gd
+        .items_recipes
+        .alchemy
+        .get("xp_per_level")
+        .and_then(DataVal::as_f64)
+        .unwrap_or(100.0)
+        .max(1.0);
+    let max_lv = gd
+        .items_recipes
+        .alchemy
+        .get("max_level")
+        .and_then(DataVal::as_i64)
+        .unwrap_or(9);
+    let base_xp = r_def.xp.max(1.0);
+    let xp_gain = f64::from(succeeded) * base_xp
+        + f64::from(qty.saturating_sub(succeeded)) * base_xp * fail_frac;
     if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.season_time_used =
-            Some((p.season_time_used.unwrap_or(0.0) + 0.25 * f64::from(qty)).min(1.0));
+        crate::actions::refining::add_skill_xp(p, "dan_dao", xp_gain, xp_per_lv, max_lv);
     }
     ack(
         "craft",
         format!(
-            "crafted {succeeded}/{qty}x {} (odds {odds:.1}%, paid {cost:.0} LT)",
-            r_def.name
+            "crafted {succeeded}/{qty}x {} ({total_pills} pills q={pill_quality}, odds {odds:.1}%, paid {} LT)",
+            r_def.name, kiln_quote.total_lt
         ),
     )
-}
-
-pub(super) fn handle_slot_talisman(
-    pid: sim_core::PersonId,
-    template_id: &str,
-    target_item_id: Option<&str>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let valid_tpl = !template_id.is_empty()
-        && ctx.game_data.is_some_and(|gd| {
-            gd.crafting_talismans
-                .talismans
-                .get_by_key(template_id)
-                .is_some()
-        });
-    if !valid_tpl {
-        return err(
-            "unknown_talisman",
-            format!("unknown talisman template '{template_id}'"),
-        );
-    }
-    let p_str = pid.to_string();
-    let owned_ok = if let Some(iid_s) = target_item_id {
-        parse_item_id(iid_s).is_some_and(|iid| {
-            ctx.db.items.get(iid).is_some_and(|it| {
-                it.owner_id.as_deref() == Some(p_str.as_str())
-                    && it.template_id.as_deref() == Some(template_id)
-            })
-        })
-    } else {
-        ctx.db.items_by_owner(&p_str).iter().copied().any(|iid| {
-            ctx.db.items.get(iid).is_some_and(|it| {
-                it.template_id.as_deref() == Some(template_id)
-                    && it.kind.as_deref().is_some_and(|k| k.contains("talisman"))
-            })
-        })
-    };
-    if !owned_ok {
-        return err(
-            "not_owned",
-            format!("You do not own a '{template_id}' talisman."),
-        );
-    }
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        let mut list = p
-            .slotted_talismans
-            .as_ref()
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default();
-        let entry = Value::String(template_id.to_owned());
-        if !list.contains(&entry) {
-            list.push(entry);
-        }
-        p.slotted_talismans = Some(Value::Array(list));
-    }
-    ack("slot_talisman", format!("slotted {template_id}"))
 }
 
 pub(super) fn handle_tier_raise(
@@ -259,287 +469,58 @@ pub(super) fn handle_tier_raise(
     item_id: &str,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
-    let Some(iid) = parse_item_id(item_id) else {
-        return err(
-            "not_owned",
-            format!("item '{item_id}' is not an owned artifact"),
-        );
-    };
     let p_str = pid.to_string();
-    let Some(cur_tier) = ctx
-        .db
-        .items
-        .get(iid)
-        .filter(|it| {
-            it.owner_id.as_deref() == Some(p_str.as_str())
-                && it.kind.as_deref() == Some("artifact")
-                && it.consigned != Some(true)
-                && it.reserved != Some(true)
-        })
-        .map(|it| it.tier.unwrap_or(1))
-    else {
-        return err(
-            "not_owned",
-            format!("item '{item_id}' is not an owned artifact"),
-        );
-    };
-    if cur_tier >= 5 {
-        return err("max_tier", "Artifact is already at maximum tier 5.");
-    }
-    let realm_idx = ctx.db.people.get(pid).map_or(0, |p| p.realm_index);
-    if cur_tier > realm_idx {
-        return err(
-            "realm_too_low",
-            format!("Raising past tier {cur_tier} requires realm {cur_tier}."),
-        );
-    }
-    let Some(mid) = ctx.db.items_by_owner(&p_str).iter().copied().find(|&mid| {
-        mid != iid
-            && ctx.db.items.get(mid).is_some_and(|it| {
-                it.bound != Some(true)
-                    && it.reserved != Some(true)
-                    && it.consigned != Some(true)
-                    && matches!(
-                        it.kind.as_deref(),
-                        Some("material" | "ore" | "beast_material" | "special")
-                    )
-            })
-    }) else {
-        return err("missing_materials", "Requires at least 1 forging material.");
-    };
-    let cost = 100.0 * (cur_tier.max(1) as f64);
-    let holder = ctx.holder_of(pid);
-    if ctx.db.ledger.balance(&holder) + 1e-9 < cost {
-        return err("insufficient_stones", "insufficient stones");
-    }
-    let _ = ctx
-        .db
-        .ledger
-        .burn(&holder, cost, &MoneyCause::Custom("tier_raise".to_owned()));
-    let left = ctx.db.items.get(mid).and_then(|it| it.qty).unwrap_or(1.0) - 1.0;
-    if left <= 1e-6 {
-        let _ = ctx.db.remove_item(mid);
-    } else if let Some(it) = ctx.db.items.get_mut(mid) {
-        it.qty = Some(left);
-    }
-    let odds = ctx.game_data.map_or(65.0, |gd| {
-        let req = sim_rules::crafting::refinery::RefineRequest {
-            op: sim_rules::crafting::refinery::OP_TIER_RAISE.to_owned(),
-            tier: cur_tier.clamp(0, 4) as usize,
-            from_tier: cur_tier.saturating_sub(1).clamp(0, 3) as usize,
-            ..sim_rules::crafting::refinery::RefineRequest::default()
-        };
-        sim_rules::crafting::refinery::success_chance(gd, &req)
-            .total
-            .clamp(10.0, 95.0)
+    let target_meta = parse_item_id(item_id).and_then(|iid| {
+        let it = ctx.db.items.get(iid)?;
+        if it.owner_id.as_deref() != Some(p_str.as_str()) || it.kind.as_deref() != Some("artifact")
+        {
+            return None;
+        }
+        Some((
+            it.tier.unwrap_or(0),
+            it.grade.unwrap_or(0).max(0) as usize,
+            it.element.clone().unwrap_or_default(),
+        ))
     });
-    if f64::from(ctx.rng.randf()) * 100.0 > odds {
-        return ack(
+    let Some((cur_tier, grade_idx, elem)) = target_meta else {
+        return crate::actions::refining::op_artifact_upgrade(
+            pid,
+            Some(item_id),
             "tier_raise",
-            format!("tier raise of {item_id} failed (odds {odds:.1}%)"),
-        );
-    }
-    if let Some(it) = ctx.db.items.get_mut(iid) {
-        it.tier = Some((cur_tier + 1).min(5));
-        it.value = Some((it.value.unwrap_or(100.0) * 1.4).round());
-    }
-    ack("tier_raise", format!("raised tier of {item_id}"))
-}
-
-pub(super) fn handle_plant_herb(
-    pid: sim_core::PersonId,
-    herb_id: &str,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let Some(gd) = ctx.game_data else {
-        return err("no_data", "game data not loaded");
-    };
-    let Some(hdef) = (!herb_id.is_empty() && !herb_id.starts_with("__"))
-        .then(|| gd.items_herbs.herbs.get_by_key(herb_id))
-        .flatten()
-    else {
-        return err("unknown_herb", format!("Unknown herb '{herb_id}'."));
-    };
-    let (has_abode, grade, realm_idx, cur_plots) = match ctx.db.people.get(pid) {
-        Some(p) => (
-            p.home_id.as_deref().is_some_and(|s| !s.is_empty()) && p.abode_grade.unwrap_or(0) >= 1,
-            p.abode_grade.unwrap_or(0).max(1),
-            p.realm_index,
-            p.extras
-                .get("herb_plots")
-                .and_then(Value::as_array)
-                .map_or(0, Vec::len),
-        ),
-        None => return err("no_player", "character missing"),
-    };
-    if !has_abode {
-        return err(
-            "no_abode",
-            "You need an abode or residence with plots to plant herbs.",
-        );
-    }
-    let plot_cap = (grade as usize * 2).max(2);
-    if cur_plots >= plot_cap {
-        return err(
-            "plots_full",
-            format!("All {plot_cap} herb plot(s) are occupied."),
-        );
-    }
-    if let Some(herb_rule) = sim_rules::crafting::herbs::herb_def_from_gd(gd, herb_id)
-        && !sim_rules::crafting::herbs::is_seed_allowed_at_realm(
-            &herb_rule,
-            realm_idx,
-            &[1, 2, 3, 4, 5],
-        )
-    {
-        return err(
-            "realm_too_low",
-            format!("'{herb_id}' rarity exceeds your realm."),
-        );
-    }
-    let p_str = pid.to_string();
-    let Some(seed_iid) = ctx.db.items_by_owner(&p_str).iter().copied().find(|&iid| {
-        ctx.db.items.get(iid).is_some_and(|it| {
-            it.template_id.as_deref() == Some(herb_id)
-                && matches!(it.kind.as_deref(), Some("herb" | "seed" | "herb_seed"))
-                && it.bound != Some(true)
-        })
-    }) else {
-        return err(
-            "missing_seed",
-            format!("You carry no '{herb_id}' herb/seed to plant."),
+            false,
+            &[],
+            None,
+            ctx,
         );
     };
-    let rem = ctx
-        .db
-        .items
-        .get(seed_iid)
-        .and_then(|it| it.qty)
-        .unwrap_or(1.0)
-        - 1.0;
-    if rem <= 1e-6 {
-        let _ = ctx.db.remove_item(seed_iid);
-    } else if let Some(it) = ctx.db.items.get_mut(seed_iid) {
-        it.qty = Some(rem);
-    }
-    let mature_age = (hdef.mature_years * 4.0).max(1.0);
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        let mut plots = p
-            .extras
-            .get("herb_plots")
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default();
-        plots
-            .push(json!({"herb_id": herb_id, "age": 0.0, "mature_age": mature_age, "ripe": false}));
-        p.extras
-            .insert("herb_plots".to_owned(), Value::Array(plots));
-    }
-    ack("plant", format!("planted {herb_id}"))
-}
-
-pub(super) fn handle_harvest_herb(
-    pid: sim_core::PersonId,
-    plot_idx_str: &str,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let Ok(idx) = plot_idx_str.parse::<usize>() else {
-        return err("invalid_plot", format!("Invalid plot '{plot_idx_str}'."));
-    };
-    let (herb, age, mature) = {
-        let Some(p) = ctx.db.people.get(pid) else {
-            return err("no_player", "character missing");
-        };
-        let Some(plots) = p.extras.get("herb_plots").and_then(Value::as_array) else {
-            return err("invalid_plot", format!("Plot {idx} is empty."));
-        };
-        let Some(plot) = plots.get(idx) else {
-            return err("invalid_plot", format!("Plot {idx} is empty."));
-        };
-        (
-            plot.get("herb_id")
-                .and_then(Value::as_str)
-                .unwrap_or("ngung_khi_thao")
-                .to_owned(),
-            plot.get("age").and_then(Value::as_f64).unwrap_or(0.0),
-            plot.get("mature_age")
-                .and_then(Value::as_f64)
-                .unwrap_or(4.0),
-        )
-    };
-    if age < mature {
-        return err(
-            "not_mature",
-            format!("Plot {idx}: {herb} is not mature yet."),
+    let realm_idx = ctx.db.people.get(pid).map_or(0, |p| p.realm_index.max(0));
+    if cur_tier >= 4 || cur_tier + 1 > realm_idx {
+        return crate::actions::refining::op_artifact_upgrade(
+            pid,
+            Some(item_id),
+            "tier_raise",
+            false,
+            &[],
+            None,
+            ctx,
         );
     }
-    if let Some(p) = ctx.db.people.get_mut(pid)
-        && let Some(Value::Array(plots)) = p.extras.get_mut("herb_plots")
-        && idx < plots.len()
-    {
-        plots.remove(idx);
-    }
-    // Grant real herb ItemRecord from `gd.items_herbs`.
-    let (hname, hval, hrarity) = ctx
-        .game_data
-        .and_then(|gd| gd.items_herbs.herbs.get_by_key(&herb))
-        .map_or_else(
-            || (herb.clone(), 12.0, 1_i64),
-            |h| {
-                (
-                    h.name.clone(),
-                    h.base_value.max(1.0),
-                    i64::from(h.rarity.max(1)),
-                )
-            },
-        );
-    if let Some(iid) = sim_core::ItemId::from_u32(ctx.db.alloc_id("items")) {
-        ctx.db.upsert_item(
-            iid,
-            sim_data::ItemRecord {
-                id: iid.to_string(),
-                template_id: Some(herb.clone()),
-                name: Some(hname.clone()),
-                kind: Some("herb".to_owned()),
-                owner_id: Some(pid.to_string()),
-                qty: Some(1.0),
-                value: Some(hval),
-                rarity: Some(hrarity),
-                ..sim_data::ItemRecord::default()
-            },
-        );
-    }
-    ack("harvest", format!("harvested {hname} from plot {idx}"))
-}
-
-pub(super) fn handle_set_beast_active(
-    pid: sim_core::PersonId,
-    beast_id: &str,
-    active: bool,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let Some(bid) = parse_person_id(beast_id) else {
-        return err("not_owned", "not_owned");
-    };
-    let p_str = pid.to_string();
-    let owned = ctx
-        .db
-        .people
-        .get(bid)
-        .is_some_and(|b| b.is_beast && b.owner_id.as_deref() == Some(p_str.as_str()));
-    if !owned {
-        return err("not_owned", "not_owned");
-    }
-    if let Some(b) = ctx.db.people.get_mut(bid) {
-        b.active_in_combat = Some(active);
-    }
-    ack("set_beast_active", format!("{beast_id}: active={active}"))
-}
-
-pub(super) fn is_player_at(ctx: &ActionCtx<'_>, pid: sim_core::PersonId, place_id: &str) -> bool {
-    ctx.db
-        .people
-        .get(pid)
-        .and_then(|p| p.location_id.as_deref())
-        == Some(place_id)
+    let target_tier_idx = (cur_tier.max(0) + 1).min(4) as usize;
+    let mat_ids = crate::actions::refining::auto_pick_tier_raise_materials(
+        ctx,
+        pid,
+        target_tier_idx,
+        grade_idx,
+        &elem,
+    )
+    .unwrap_or_default();
+    crate::actions::refining::op_artifact_upgrade(
+        pid,
+        Some(item_id),
+        "tier_raise",
+        false,
+        &mat_ids,
+        None,
+        ctx,
+    )
 }

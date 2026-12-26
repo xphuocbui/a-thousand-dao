@@ -4,9 +4,20 @@
 //! `gp_fee > 0`, `total_lt = fuel + gp_fee` MUST be checked BEFORE execution and refused if
 //! `purse < total_lt` (never silently dropping `gp_fee` or executing underfunded).
 
-use sim_core::{Breakdown, GodotPcg32, OrdMap, gmath};
+use sim_core::{Breakdown, OrdMap, gmath};
 use sim_data::{DataVal, GameData};
 
+pub use super::refinery_affixes::{
+    RolledAffix, artifact_affix_count_for_grade, artifact_bases_from_gd, grade_power_mults_from_gd,
+    roll_affixes_for_element_gd, roll_affixes_gd, roll_weighted_affixes_gd,
+    tier_value_scales_from_gd,
+};
+use super::refinery_fuel::compute_fuel_kiln;
+pub use super::refinery_fuel::{
+    NamedFuelInput, TierRaiseFuelInput, compute_fuel, expected_grade_mults, fuel_cut,
+    fuel_cut_with_bonus, grade_cap, grade_heat, grade_power_mult, grade_probs_pre_crit,
+    named_fuel_from_inputs, tier_raise_fuel_base, tier_raise_fuel_from_inputs,
+};
 use super::{ConsumedItem, CraftPlan, OutputItemSpec};
 
 /// Refining operation slugs matching `refinery.gd`.
@@ -35,9 +46,11 @@ pub struct RefineRequest {
     pub base_value: f64,
     /// Target tier (`0..=4`).
     pub tier: usize,
+    /// Optional refiner realm index (`0..=4`); when `Some(r)`, `tier > r` is refused (`realm_too_low`).
+    pub realm_index: Option<usize>,
     /// Source tier for tier raise (`0..=3`).
     pub from_tier: usize,
-    /// Artifact grade (`0..=3`).
+    /// Artifact grade (`0..=4`).
     pub grade: usize,
     /// Whether the crafted piece is soul-bound.
     pub bound: bool,
@@ -45,7 +58,7 @@ pub struct RefineRequest {
     pub locked: bool,
     /// Material potency ratio (`rho >= 1.0`).
     pub rho: f64,
-    /// Average material rarity.
+    /// Average material rarity (`0.0` = the tier's minimum rarity).
     pub avg_rarity: f64,
     /// Current Khi Dao skill level.
     pub skill_level: i64,
@@ -57,6 +70,9 @@ pub struct RefineRequest {
     pub ngo_tinh: f64,
     /// Effective home furnace level.
     pub furnace_level_eff: i64,
+    /// Optional sect `artifact_forge` level used by [`OP_COMMISSION`] (`None` defaults to `0`,
+    /// never aliasing the caller's home [`Self::furnace_level_eff`]).
+    pub forge_level_eff: Option<i64>,
     /// Extra `refining_success` from sheet.
     pub refining_success: f64,
     /// Extra `refine_grade_chance` from sheet.
@@ -73,11 +89,15 @@ pub struct RefineRequest {
     pub gp_fuel_mult: f64,
     /// Optional Great Project kiln grade-heat bonus.
     pub gp_grade_heat_bonus: f64,
+    /// Raw fuel-cut bonus the `dan_lo` kiln gives unbound custom forging, inside the asymptote.
+    pub gp_unbound_raw_bonus: f64,
+    /// Great Project `dan_lo` seat craft divider bonus added to `refining_success`.
+    pub gp_craft_divider_pts: f64,
     /// Explicit material item stacks chosen by caller.
     pub materials: Vec<ConsumedItem>,
     /// Value scale per tier (`0..=4`).
     pub tier_value_scales: [f64; 5],
-    /// Grade power multiplier (`0..=3`).
+    /// Grade power multiplier (`0..=3`; grade 4 comes from the grade table).
     pub grade_power_mults: [f64; 4],
 }
 
@@ -88,17 +108,19 @@ impl Default for RefineRequest {
             base_id: "sword".to_owned(),
             base_value: 100.0,
             tier: 0,
+            realm_index: None,
             from_tier: 0,
             grade: 0,
             bound: false,
             locked: false,
             rho: 1.0,
-            avg_rarity: 1.0,
+            avg_rarity: 0.0,
             skill_level: 0,
             hoa_purity: 0.0,
             kim_purity: 0.0,
             ngo_tinh: 50.0,
             furnace_level_eff: 0,
+            forge_level_eff: None,
             refining_success: 0.0,
             refine_grade_chance: 0.0,
             forge_scarred: false,
@@ -107,6 +129,8 @@ impl Default for RefineRequest {
             gp_fee: 0,
             gp_fuel_mult: 1.0,
             gp_grade_heat_bonus: 0.0,
+            gp_unbound_raw_bonus: 0.0,
+            gp_craft_divider_pts: 0.0,
             materials: Vec::new(),
             tier_value_scales: [1.0, 8.0, 60.0, 400.0, 3000.0],
             grade_power_mults: [1.0, 1.3, 1.7, 2.2],
@@ -139,9 +163,10 @@ pub fn ceil_pos(x: f64) -> i64 {
     }
 }
 
-/// Strict Great Project kiln quote enforcing combined `fuel + gp_fee` affordability (commit `64b8fa496`).
-///
-/// Never silently drops `gp_fee` when `fuel <= purse < fuel + gp_fee`.
+/// Great Project kiln quote matching `refinery.gd:626-640` (commit `64b8fa496`):
+/// when `gp_fee > 0` and `purse_lt < fuel_with_gp + gp_fee`, falls back cleanly to non-kiln
+/// crafting (`use_gp_kiln = false`, `gp_fee = 0`, undiscounted `fuel_no_gp`). Never drops
+/// `gp_fee` while keeping discounted `fuel_with_gp`.
 #[must_use]
 pub fn quote_gp_kiln_strict(
     purse_lt: i64,
@@ -150,37 +175,22 @@ pub fn quote_gp_kiln_strict(
     fuel_with_gp: i64,
     fuel_no_gp: i64,
 ) -> KilnQuote {
-    if !gp_active {
-        return KilnQuote {
-            ok: purse_lt >= fuel_no_gp,
-            use_gp_kiln: false,
-            fuel: fuel_no_gp,
-            gp_fee: 0,
-            total_lt: fuel_no_gp,
-        };
-    }
     let fee = gp_fee.max(0);
-    let total_lt = fuel_with_gp.saturating_add(fee);
+    let use_gp_kiln = gp_active && (fee <= 0 || purse_lt >= fuel_with_gp.saturating_add(fee));
+    let fuel = if use_gp_kiln {
+        fuel_with_gp
+    } else {
+        fuel_no_gp
+    };
+    let eff_fee = if use_gp_kiln { fee } else { 0 };
+    let total_lt = fuel.saturating_add(eff_fee);
     KilnQuote {
         ok: purse_lt >= total_lt,
-        use_gp_kiln: true,
-        fuel: fuel_with_gp,
-        gp_fee: fee,
+        use_gp_kiln,
+        fuel,
+        gp_fee: eff_fee,
         total_lt,
     }
-}
-
-/// Asymptotic refining fuel cut from Fire purity and furnace level.
-#[must_use]
-pub fn fuel_cut(gd: &GameData, hoa_purity: f64, furnace_level: i64) -> f64 {
-    let raw = hoa_purity.max(0.0) * ref_f64(gd, "hoa_fuel_cut_per_purity", 0.003)
-        + (furnace_level.max(0) as f64) * ref_f64(gd, "furnace_fuel_cut_per_level", 0.03);
-    if raw <= 0.0 {
-        return 0.0;
-    }
-    let asym = ref_f64(gd, "fuel_cut_asym", 0.4);
-    let half = ref_f64(gd, "fuel_cut_half", 0.3).max(1e-6);
-    asym * raw / (raw + half)
 }
 
 /// Required structural material value (`V_req`) for `(tier, op, grade)`.
@@ -195,152 +205,125 @@ pub fn required_v_struct(gd: &GameData, tier: usize, op: &str, grade: usize) -> 
         }
         OP_TIER_RAISE | OP_COMMISSION => ceil_pos(base_v * ref_f64(gd, "raise_mat_mult", 1.0)),
         OP_TEMPER_A => ceil_pos(base_v * ref_f64(gd, "temper_mat_frac", 0.5)),
+        OP_REATTUNE_ART => ceil_pos(
+            base_v
+                * ref_f64(
+                    gd,
+                    "reattune_art_mat_frac",
+                    ref_f64(gd, "temper_mat_frac", 0.5),
+                ),
+        ),
         OP_TEMPER_B => ceil_pos(base_v * ref_f64(gd, "elevate_mat_mult", 1.0)),
-        _ => base_v as i64,
+        _ => ceil_pos(base_v),
     }
 }
 
-/// Base tier-raise fuel before purity, furnace, `rho`, or kiln multipliers.
+/// Khí Đạo level `op` needs at `(tier, grade)`; named forging also honours its blueprint's level.
+/// Personal refining allows a stretch attempt one level below this.
 #[must_use]
-pub fn tier_raise_fuel_base(
+pub fn required_min_level(gd: &GameData, tier: usize, op: &str, grade: usize) -> i64 {
+    let mins = ref_f64_vec(gd, "min_level", &[0.0, 2.0, 4.0, 6.0, 8.0]);
+    let req = mins[tier.min(mins.len().saturating_sub(1))] as i64;
+    if op != OP_NAMED {
+        return req;
+    }
+    let bp = ref_f64_vec(gd, "blueprint_min_level", &[0.0, 1.0, 3.0, 5.0]);
+    req.max(bp[grade.min(bp.len().saturating_sub(1))] as i64)
+}
+
+/// Effective F1 difficulty of `op` at `(tier, grade)` in percentage points.
+#[must_use]
+pub fn effective_difficulty(gd: &GameData, tier: usize, op: &str, grade: usize) -> f64 {
+    let diffs = ref_f64_vec(gd, "difficulty", &[40.0, 60.0, 75.0, 85.0, 90.0]);
+    let base = diffs[tier.min(diffs.len().saturating_sub(1))];
+    match op {
+        OP_NAMED => {
+            let offsets = ref_f64_vec(gd, "named_diff_offset", &[0.0, 5.0, 10.0, 15.0]);
+            base + offsets[grade.min(offsets.len().saturating_sub(1))]
+        }
+        OP_TEMPER_A => base - ref_f64(gd, "temper_diff_relief", 10.0),
+        OP_REATTUNE_ART => {
+            base - ref_f64(
+                gd,
+                "reattune_art_diff_relief",
+                ref_f64(gd, "temper_diff_relief", 10.0),
+            )
+        }
+        OP_TEMPER_B => base + ref_f64(gd, "elevate_diff_step", 5.0) * (grade as f64 + 1.0),
+        _ => base,
+    }
+}
+
+/// Surplus structural mass bonus `min(cap, k * ln(rho))`; zero for custom forging and affix re-tempering.
+#[must_use]
+pub fn rho_bonus_pp(gd: &GameData, op: &str, rho: f64) -> f64 {
+    let applies = matches!(op, OP_NAMED | OP_TIER_RAISE | OP_COMMISSION | OP_TEMPER_B);
+    if !applies || rho.is_nan() || rho <= 1.0 {
+        return 0.0;
+    }
+    (ref_f64(gd, "rho_bonus_k", 8.0) * gmath::ln(rho)).min(ref_f64(gd, "rho_bonus_cap", 15.0))
+}
+
+/// Option A Master Refiner effective Khí Đạo level:
+/// `clamp(min_level[target_tier] - 2 + max(0, forge_level), 0, max_level)` (`refinery.gd:2399`).
+#[must_use]
+pub fn master_level(gd: &GameData, target_tier: usize, forge_level: i64) -> i64 {
+    let mins = ref_f64_vec(gd, "min_level", &[0.0, 2.0, 4.0, 6.0, 8.0]);
+    let base = mins[target_tier.min(mins.len().saturating_sub(1))] as i64;
+    let max_lv = ref_f64(gd, "max_level", 9.0) as i64;
+    (base - 2 + forge_level.max(0)).clamp(0, max_lv.max(0))
+}
+
+/// Option A Master Refiner Commission F1 success odds [`Breakdown`] (`refinery.gd:2405`,
+/// `IC-W14-M1-05`). Uses the sect Master Refiner's stats (`master_comprehension=40`,
+/// `master_kim_purity=30`, `master_hoa_purity=20`, `forge_level * artifact_forge.seat_stats.refining_success`).
+#[must_use]
+pub fn commission_success_chance(
     gd: &GameData,
-    base_value: f64,
-    from_tier: usize,
-    grade: usize,
-    tier_scales: &[f64; 5],
-    grade_mults: &[f64; 4],
-) -> i64 {
-    let s_from = tier_scales[from_tier.min(4)];
-    let s_to = tier_scales[(from_tier + 1).min(4)];
-    let delta_base = (base_value * (s_to - s_from)).max(1.0);
-    let g_mult = grade_mults[grade.min(3)];
-    ceil_pos(ref_f64(gd, "raise_fuel_mult", 1.35) * delta_base * g_mult)
+    target_tier: usize,
+    forge_level: i64,
+    rho: f64,
+) -> Breakdown {
+    let per_lv_rs = gd
+        .province_buildings
+        .kinds
+        .get("artifact_forge")
+        .and_then(|k| k.get("seat_stats"))
+        .and_then(|s| s.get("refining_success"))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(3.0);
+    let req = RefineRequest {
+        op: OP_COMMISSION.to_owned(),
+        tier: target_tier,
+        grade: 0,
+        rho,
+        skill_level: master_level(gd, target_tier, forge_level),
+        ngo_tinh: ref_f64(gd, "master_comprehension", 40.0),
+        kim_purity: ref_f64(gd, "master_kim_purity", 30.0),
+        hoa_purity: ref_f64(gd, "master_hoa_purity", 20.0),
+        furnace_level_eff: 0,
+        refining_success: (forge_level.max(0) as f64) * per_lv_rs,
+        ..RefineRequest::default()
+    };
+    success_chance_core(gd, &req, false)
 }
 
-/// Bundled inputs for [`named_fuel_from_inputs`].
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct NamedFuelInput<'a> {
-    /// Base catalog value of the artifact.
-    pub base_value: f64,
-    /// Target tier (`0..=4`).
-    pub tier: usize,
-    /// Artifact grade (`0..=3`).
-    pub grade: usize,
-    /// Fire root purity.
-    pub hoa_purity: f64,
-    /// Effective furnace level.
-    pub furnace_lv: i64,
-    /// Great Project kiln fuel multiplier (`<= 1.0`).
-    pub gp_fuel_mult: f64,
-    /// Value scale per tier (`0..=4`).
-    pub tier_scales: &'a [f64; 5],
-    /// Grade power multipliers (`0..=3`).
-    pub grade_mults: &'a [f64; 4],
-}
-
-/// Named blueprint crafting fuel with purity, furnace, and kiln multiplier.
-#[must_use]
-pub fn named_fuel_from_inputs(gd: &GameData, input: &NamedFuelInput<'_>) -> i64 {
-    let raw = input.base_value
-        * input.tier_scales[input.tier.min(4)]
-        * input.grade_mults[input.grade.min(3)];
-    let base_f = ceil_pos(ref_f64(gd, "named_fuel_mult", 1.35) * raw);
-    ceil_pos(
-        (base_f as f64)
-            * (1.0 - fuel_cut(gd, input.hoa_purity, input.furnace_lv))
-            * input.gp_fuel_mult,
-    )
-}
-
-/// Bundled inputs for [`tier_raise_fuel_from_inputs`].
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct TierRaiseFuelInput<'a> {
-    /// Base catalog value of the artifact.
-    pub base_value: f64,
-    /// Source tier (`0..=3`).
-    pub from_tier: usize,
-    /// Artifact grade (`0..=3`).
-    pub grade: usize,
-    /// Fire root purity.
-    pub hoa_purity: f64,
-    /// Effective furnace level.
-    pub furnace_lv: i64,
-    /// Material potency ratio (`>= 1.0`).
-    pub rho: f64,
-    /// Great Project kiln fuel multiplier (`<= 1.0`).
-    pub gp_fuel_mult: f64,
-    /// Value scale per tier (`0..=4`).
-    pub tier_scales: &'a [f64; 5],
-    /// Grade power multipliers (`0..=3`).
-    pub grade_mults: &'a [f64; 4],
-}
-
-/// Telescoping tier-raise fuel matching `refinery.gd:465-496`.
-#[must_use]
-pub fn tier_raise_fuel_from_inputs(gd: &GameData, input: &TierRaiseFuelInput<'_>) -> i64 {
-    let base_value = input.base_value;
-    let from_tier = input.from_tier;
-    let grade = input.grade;
-    let hoa_purity = input.hoa_purity;
-    let furnace_lv = input.furnace_lv;
-    let rho = input.rho;
-    let gp_fuel_mult = input.gp_fuel_mult;
-    let tier_scales = input.tier_scales;
-    let grade_mults = input.grade_mults;
-    let rho_mult = 1.0 + ref_f64(gd, "rho_fuel_k", 0.0) * (rho - 1.0).max(0.0);
-    let raise_m = ref_f64(gd, "raise_fuel_mult", 1.35);
-    let named_m = ref_f64(gd, "named_fuel_mult", 1.35);
-    if gp_fuel_mult < 1.0 - 1e-12
-        && (rho_mult - 1.0).abs() < 1e-9
-        && (raise_m - named_m).abs() < 1e-9
-    {
-        let hi = named_fuel_from_inputs(
-            gd,
-            &NamedFuelInput {
-                base_value,
-                tier: from_tier + 1,
-                grade,
-                hoa_purity,
-                furnace_lv,
-                gp_fuel_mult,
-                tier_scales,
-                grade_mults,
-            },
-        );
-        let lo = named_fuel_from_inputs(
-            gd,
-            &NamedFuelInput {
-                base_value,
-                tier: from_tier,
-                grade,
-                hoa_purity,
-                furnace_lv,
-                gp_fuel_mult,
-                tier_scales,
-                grade_mults,
-            },
-        );
-        return (hi - lo).max(1);
-    }
-    let base_f = tier_raise_fuel_base(gd, base_value, from_tier, grade, tier_scales, grade_mults);
-    ceil_pos(
-        (base_f as f64) * rho_mult * (1.0 - fuel_cut(gd, hoa_purity, furnace_lv)) * gp_fuel_mult,
-    )
-}
-
-/// Refining success odds [`Breakdown`] using failure divider.
+/// Refining success odds [`Breakdown`] using the failure divider. Furnace levels add to
+/// `refining_success` inside the divider (`refinery.gd:249`).
 #[must_use]
 pub fn success_chance(gd: &GameData, req: &RefineRequest) -> Breakdown {
-    let diffs = ref_f64_vec(gd, "difficulty", &[40.0, 60.0, 75.0, 85.0, 90.0]);
-    let mut diff = diffs[req.tier.min(diffs.len().saturating_sub(1))];
-    if req.op == OP_NAMED {
-        let offsets = ref_f64_vec(gd, "named_diff_offset", &[0.0, 5.0, 10.0, 15.0]);
-        diff += offsets[req.grade.min(offsets.len().saturating_sub(1))];
-    } else if req.op == OP_TEMPER_A {
-        diff -= ref_f64(gd, "temper_diff_relief", 10.0);
-    } else if req.op == OP_TEMPER_B {
-        diff += ref_f64(gd, "elevate_diff_step", 5.0);
+    success_chance_inner(gd, req, req.gp_active)
+}
+
+fn success_chance_inner(gd: &GameData, req: &RefineRequest, use_gp_kiln: bool) -> Breakdown {
+    if req.op == OP_COMMISSION {
+        return commission_success_chance(gd, req.tier, req.forge_level_eff.unwrap_or(0), req.rho);
     }
+    success_chance_core(gd, req, use_gp_kiln)
+}
+
+fn success_chance_core(gd: &GameData, req: &RefineRequest, use_gp_kiln: bool) -> Breakdown {
+    let diff = effective_difficulty(gd, req.tier, &req.op, req.grade);
     let mut b = Breakdown::new("refining_success_pct");
     b.base("difficulty", 100.0 - diff);
     b.add(
@@ -359,19 +342,19 @@ pub fn success_chance(gd: &GameData, req: &RefineRequest) -> Breakdown {
         "ngo_tinh",
         req.ngo_tinh.max(0.0) * ref_f64(gd, "ngo_tinh_per_point", 0.1),
     );
-    b.add(
-        "furnace_level",
-        (req.furnace_level_eff.max(0) as f64) * ref_f64(gd, "furnace_success_per_level", 4.0),
-    );
-    let rho_bonus = (ref_f64(gd, "rho_bonus_k", 8.0) * (req.rho - 1.0).max(0.0)).min(ref_f64(
-        gd,
-        "rho_bonus_cap",
-        15.0,
-    ));
+    let rho_bonus = rho_bonus_pp(gd, &req.op, req.rho);
     if rho_bonus > 0.0 {
         b.add("rho_bonus", rho_bonus);
     }
-    let rs = req.refining_success.max(0.0);
+    let gp_div = if use_gp_kiln && req.op != OP_COMMISSION {
+        req.gp_craft_divider_pts
+    } else {
+        0.0
+    };
+    let rs = (req.refining_success
+        + (req.furnace_level_eff.max(0) as f64) * ref_f64(gd, "furnace_success_per_level", 4.0)
+        + gp_div)
+        .max(0.0);
     if rs > 0.0 {
         let fail = (100.0 - b.total).max(0.0);
         b.add("refining_success_divider", fail - fail / (1.0 + rs / 100.0));
@@ -385,120 +368,151 @@ pub fn success_chance(gd: &GameData, req: &RefineRequest) -> Breakdown {
     b
 }
 
-/// Computes pure refining fuel for `req` with an explicit Great Project multiplier override.
-#[must_use]
-pub fn compute_fuel(gd: &GameData, req: &RefineRequest, gp_fuel_mult: f64) -> i64 {
-    match req.op.as_str() {
-        OP_NAMED => named_fuel_from_inputs(
-            gd,
-            &NamedFuelInput {
-                base_value: req.base_value,
-                tier: req.tier,
-                grade: req.grade,
-                hoa_purity: req.hoa_purity,
-                furnace_lv: req.furnace_level_eff,
-                gp_fuel_mult,
-                tier_scales: &req.tier_value_scales,
-                grade_mults: &req.grade_power_mults,
-            },
-        ),
-        OP_TIER_RAISE => tier_raise_fuel_from_inputs(
-            gd,
-            &TierRaiseFuelInput {
-                base_value: req.base_value,
-                from_tier: req.from_tier,
-                grade: req.grade,
-                hoa_purity: req.hoa_purity,
-                furnace_lv: req.furnace_level_eff,
-                rho: req.rho,
-                gp_fuel_mult,
-                tier_scales: &req.tier_value_scales,
-                grade_mults: &req.grade_power_mults,
-            },
-        ),
-        OP_COMMISSION => {
-            let base_f = tier_raise_fuel_base(
-                gd,
-                req.base_value,
-                req.from_tier,
-                req.grade,
-                &req.tier_value_scales,
-                &req.grade_power_mults,
-            );
-            ceil_pos((base_f as f64) * ref_f64(gd, "commission_fuel_mult", 1.5))
-        }
-        OP_TEMPER_A => {
-            let rate = ref_f64(gd, "temper_fuel_mult", 0.5);
-            let lock_m = if req.locked && !req.forge_scarred {
-                ref_f64(gd, "lock_fuel_mult", 2.0)
-            } else {
-                1.0
-            };
-            let raw = req.base_value
-                * req.tier_value_scales[req.tier.min(4)]
-                * req.grade_power_mults[req.grade.min(3)];
-            ceil_pos(
-                raw * rate
-                    * lock_m
-                    * (1.0 - fuel_cut(gd, req.hoa_purity, req.furnace_level_eff))
-                    * gp_fuel_mult,
-            )
-        }
-        OP_TEMPER_B => {
-            let rate = ref_f64(gd, "elevate_fuel_mult", 2.5);
-            let g_cur = req.grade_power_mults[req.grade.min(3)];
-            let g_next = if req.grade < 3 {
-                req.grade_power_mults[req.grade + 1]
-            } else {
-                3.0
-            };
-            let delta_pow = (g_next - g_cur).max(0.01);
-            let raw = req.base_value * req.tier_value_scales[req.tier.min(4)] * delta_pow;
-            ceil_pos(
-                raw * rate
-                    * (1.0 - fuel_cut(gd, req.hoa_purity, req.furnace_level_eff))
-                    * gp_fuel_mult,
-            )
-        }
-        OP_REATTUNE_ART => {
-            let rate = ref_f64(gd, "reattune_art_fuel_mult", 0.4);
-            let raw = req.base_value
-                * req.tier_value_scales[req.tier.min(4)]
-                * req.grade_power_mults[req.grade.min(3)];
-            ceil_pos(
-                raw * rate
-                    * (1.0 - fuel_cut(gd, req.hoa_purity, req.furnace_level_eff))
-                    * gp_fuel_mult,
-            )
-        }
-        _ => {
-            let rate = if req.bound {
-                ref_f64(gd, "personal_fuel_rate", 1.0)
-            } else {
-                let by_tier = ref_f64_vec(
-                    gd,
-                    "base_fuel_rate_by_tier",
-                    &[0.58, 0.58, 0.58, 0.85, 0.85],
-                );
-                by_tier[req.tier.min(by_tier.len().saturating_sub(1))]
-            };
-            let raw = req.base_value * req.tier_value_scales[req.tier.min(4)];
-            ceil_pos(
-                raw * rate
-                    * (1.0 - fuel_cut(gd, req.hoa_purity, req.furnace_level_eff))
-                    * gp_fuel_mult,
-            )
-        }
-    }
-}
-
 /// Plans any refining operation, strictly refusing when `purse_lt < fuel + gp_fee` (commit `64b8fa496`).
 #[must_use]
 pub fn plan_refine(gd: &GameData, req: &RefineRequest) -> CraftPlan {
-    let chance_bd = success_chance(gd, req);
-    let min_lvs = ref_f64_vec(gd, "min_level", &[0.0, 2.0, 4.0, 6.0, 8.0]);
-    let nom_lv = min_lvs[req.tier.min(min_lvs.len().saturating_sub(1))] as i64;
-    let stretch_min = (nom_lv - 1).max(0);
+    let max_tier = ref_f64_vec(gd, "difficulty", &[40.0, 60.0, 75.0, 85.0, 90.0])
+        .len()
+        .saturating_sub(1);
+    let max_grade = if gd.items_artifacts.grades.is_empty() {
+        4
+    } else {
+        gd.items_artifacts.grades.len().saturating_sub(1)
+    };
+    let base_def = if !gd.items_artifacts.bases.is_empty() {
+        let found = (!req.base_id.trim().is_empty())
+            .then(|| {
+                gd.items_artifacts
+                    .bases
+                    .iter()
+                    .find(|b| b.get("id").and_then(DataVal::as_str) == Some(req.base_id.as_str()))
+            })
+            .flatten();
+        if found.is_none() {
+            return CraftPlan::refused(
+                "unknown_base",
+                format!("unknown artifact base '{}'", req.base_id),
+                0,
+                0,
+                false,
+                success_chance_inner(gd, req, false),
+            );
+        }
+        found
+    } else {
+        None
+    };
+    if matches!(
+        req.op.as_str(),
+        OP_TIER_RAISE | OP_COMMISSION | OP_REATTUNE_ART
+    ) && let Some(b) = base_def
+    {
+        let atk = b.get("attack").and_then(DataVal::as_f64).unwrap_or(0.0);
+        let def = b.get("defense").and_then(DataVal::as_f64).unwrap_or(0.0);
+        if atk <= 0.0 && def <= 0.0 {
+            return CraftPlan::refused(
+                "zero_stat_jewellery",
+                "this artifact has no base attack or defense to scale or re-attune",
+                0,
+                0,
+                false,
+                success_chance_inner(gd, req, false),
+            );
+        }
+    }
+    if req.tier > max_tier {
+        return CraftPlan::refused(
+            "invalid_tier",
+            format!("tier {} exceeds max {max_tier}", req.tier),
+            0,
+            0,
+            false,
+            success_chance_inner(gd, req, false),
+        );
+    }
+    if req.op == OP_TIER_RAISE || req.op == OP_COMMISSION {
+        if req.from_tier >= max_tier {
+            return CraftPlan::refused(
+                "max_tier",
+                format!("artifact is already at max tier {max_tier}"),
+                0,
+                0,
+                false,
+                success_chance_inner(gd, req, false),
+            );
+        }
+        if req.tier != req.from_tier + 1 {
+            return CraftPlan::refused(
+                "invalid_tier",
+                format!(
+                    "tier raise must step from tier {} to {} (got {})",
+                    req.from_tier,
+                    req.from_tier + 1,
+                    req.tier
+                ),
+                0,
+                0,
+                false,
+                success_chance_inner(gd, req, false),
+            );
+        }
+    }
+    if req.op == OP_REATTUNE_ART && req.grade < 3 {
+        return CraftPlan::refused(
+            "grade_too_low",
+            format!(
+                "masterwork art re-attunement requires Grade 3 or higher (have {})",
+                req.grade
+            ),
+            0,
+            0,
+            false,
+            success_chance_inner(gd, req, false),
+        );
+    }
+    if req.op == OP_NAMED {
+        let bp_min_tiers = ref_f64_vec(gd, "blueprint_min_tier", &[0.0, 0.0, 1.0, 2.0]);
+        let min_tier = bp_min_tiers[req.grade.min(bp_min_tiers.len().saturating_sub(1))] as usize;
+        if req.tier < min_tier {
+            return CraftPlan::refused(
+                "tier_below_blueprint_min",
+                format!("blueprint requires at least Tier {min_tier}"),
+                0,
+                0,
+                false,
+                success_chance_inner(gd, req, false),
+            );
+        }
+    }
+    if let Some(realm_idx) = req.realm_index
+        && req.tier > realm_idx
+    {
+        return CraftPlan::refused(
+            "realm_too_low",
+            format!("tier {} refining requires realm {}+", req.tier, req.tier),
+            0,
+            0,
+            false,
+            success_chance_inner(gd, req, false),
+        );
+    }
+    let gp_active = req.gp_active && req.op != OP_COMMISSION;
+    let fuel_with_gp = compute_fuel(gd, req, if gp_active { req.gp_fuel_mult } else { 1.0 });
+    let fuel_no_gp = compute_fuel_kiln(gd, req, 1.0, false);
+    let q = quote_gp_kiln_strict(
+        req.purse_lt,
+        gp_active,
+        req.gp_fee,
+        fuel_with_gp,
+        fuel_no_gp,
+    );
+    let chance_bd = success_chance_inner(gd, req, q.use_gp_kiln);
+    let nom_lv = required_min_level(gd, req.tier, &req.op, req.grade);
+    let stretch_min = if req.op == OP_COMMISSION {
+        0
+    } else {
+        (nom_lv - 1).max(0)
+    };
     if req.skill_level < stretch_min {
         return CraftPlan::refused(
             "skill_too_low",
@@ -512,16 +526,47 @@ pub fn plan_refine(gd: &GameData, req: &RefineRequest) -> CraftPlan {
             chance_bd,
         );
     }
+    if req.op == OP_TEMPER_B {
+        if req.grade >= max_grade {
+            return CraftPlan::refused(
+                "max_grade",
+                format!("artifact is already at max grade {max_grade}"),
+                0,
+                0,
+                false,
+                chance_bd,
+            );
+        }
+        let tier_ceil = max_grade.min(req.tier + 2);
+        if req.grade >= tier_ceil {
+            return CraftPlan::refused(
+                "grade_cap_reached",
+                format!("grade cap for tier {} is {tier_ceil}", req.tier),
+                0,
+                0,
+                false,
+                chance_bd,
+            );
+        }
+        let cap = grade_cap(
+            gd,
+            req.tier,
+            req.skill_level,
+            effective_avg_rarity(gd, req),
+            req.refine_grade_chance,
+        );
+        if req.grade >= cap {
+            return CraftPlan::refused(
+                "grade_cap_reached",
+                format!("grade cap for this tier/skill is {cap}"),
+                0,
+                0,
+                false,
+                chance_bd,
+            );
+        }
+    }
 
-    let fuel_with_gp = compute_fuel(gd, req, if req.gp_active { req.gp_fuel_mult } else { 1.0 });
-    let fuel_no_gp = compute_fuel(gd, req, 1.0);
-    let q = quote_gp_kiln_strict(
-        req.purse_lt,
-        req.gp_active,
-        req.gp_fee,
-        fuel_with_gp,
-        fuel_no_gp,
-    );
     if !q.ok {
         return CraftPlan::refused(
             "insufficient_fuel",
@@ -546,11 +591,16 @@ pub fn plan_refine(gd: &GameData, req: &RefineRequest) -> CraftPlan {
         "v_req".to_owned(),
         required_v_struct(gd, req.tier, &req.op, req.grade).to_string(),
     );
+    let out_grade = if req.op == OP_TEMPER_B {
+        (req.grade + 1) as u32
+    } else {
+        req.grade as u32
+    };
     let out = OutputItemSpec {
         kind: "artifact".to_owned(),
         template_id: req.base_id.clone(),
         tier: req.tier as u32,
-        grade: req.grade as u32,
+        grade: out_grade,
         qty: 1,
         element: String::new(),
         meta,
@@ -565,19 +615,28 @@ pub fn plan_refine(gd: &GameData, req: &RefineRequest) -> CraftPlan {
     )
 }
 
-fn ref_f64(gd: &GameData, key: &str, default: f64) -> f64 {
+pub(crate) fn effective_avg_rarity(gd: &GameData, req: &RefineRequest) -> f64 {
+    if req.avg_rarity > 0.0 {
+        req.avg_rarity
+    } else {
+        let mins = ref_f64_vec(gd, "min_rarity", &[1.0, 2.0, 3.0, 4.0, 4.0]);
+        mins[req.tier.min(mins.len().saturating_sub(1))]
+    }
+}
+
+pub(super) fn ref_f64(gd: &GameData, key: &str, default: f64) -> f64 {
     gd.crafting_refining
         .config
-        .get(&key.to_owned())
+        .get(key)
         .and_then(DataVal::as_f64)
         .unwrap_or(default)
 }
 
-fn ref_f64_vec(gd: &GameData, key: &str, defaults: &[f64]) -> Vec<f64> {
+pub(super) fn ref_f64_vec(gd: &GameData, key: &str, defaults: &[f64]) -> Vec<f64> {
     if let Some(list) = gd
         .crafting_refining
         .config
-        .get(&key.to_owned())
+        .get(key)
         .and_then(DataVal::as_list)
     {
         let vals: Vec<f64> = list.iter().filter_map(DataVal::as_f64).collect();
@@ -588,185 +647,19 @@ fn ref_f64_vec(gd: &GameData, key: &str, defaults: &[f64]) -> Vec<f64> {
     defaults.to_vec()
 }
 
-/// Returns all artifact base IDs from `gd.items_artifacts.bases`.
-#[must_use]
-pub fn artifact_bases_from_gd(gd: &GameData) -> Vec<String> {
-    gd.items_artifacts
-        .bases
-        .iter()
-        .filter_map(|b| b.get("id").and_then(DataVal::as_str).map(str::to_owned))
-        .collect()
-}
-
-/// Returns the number of affixes rolled on an artifact of `grade` from `gd.items_artifacts.grades`.
-#[must_use]
-pub fn artifact_affix_count_for_grade(gd: &GameData, grade: usize) -> usize {
-    gd.items_artifacts
-        .grades
-        .get(grade)
-        .and_then(|g| g.get("affixes"))
-        .and_then(DataVal::as_i64)
-        .map_or(grade.min(4), |n| n.max(0) as usize)
-}
-
-/// Returns the `[f64; 5]` tier value scale array from `gd.items_artifacts.tiers`.
-#[must_use]
-pub fn tier_value_scales_from_gd(gd: &GameData) -> [f64; 5] {
-    let mut out = [1.0, 4.0, 15.0, 60.0, 240.0];
-    for (i, t) in gd.items_artifacts.tiers.iter().enumerate().take(5) {
-        if let Some(vs) = t.get("value_scale").and_then(DataVal::as_f64) {
-            out[i] = vs;
-        }
-    }
-    out
-}
-
-/// Returns the `[f64; 4]` grade power multipliers from `gd.items_artifacts.grades`.
-#[must_use]
-pub fn grade_power_mults_from_gd(gd: &GameData) -> [f64; 4] {
-    let mut out = [1.0, 1.3, 1.7, 2.3];
-    for (i, g) in gd.items_artifacts.grades.iter().enumerate().take(4) {
-        if let Some(pm) = g.get("power_mult").and_then(DataVal::as_f64) {
-            out[i] = pm;
-        }
-    }
-    out
-}
-
-/// Rolled artifact affix record emitted from `items_artifacts.json`.
-#[derive(Debug, Clone, PartialEq)]
-pub struct RolledAffix {
-    /// Affix definition ID.
-    pub id: String,
-    /// Display word token.
-    pub word: String,
-    /// Target stat key.
-    pub stat: String,
-    /// Rolled and tier-scaled numeric value.
-    pub value: f64,
-    /// Optional scope tags.
-    pub scope: Vec<String>,
-}
-
-/// Deterministically rolls up to `count` unique affixes from `gd.items_artifacts.affixes`,
-/// respecting `exclude_roles` and scaling magnitudes by `affix_tier_scale[tier]`.
-#[must_use]
-pub fn roll_affixes_gd(
-    gd: &GameData,
-    tier: usize,
-    roles: &[String],
-    count: usize,
-    rng: &mut GodotPcg32,
-) -> Vec<RolledAffix> {
-    if count == 0 || gd.items_artifacts.affixes.is_empty() {
-        return Vec::new();
-    }
-    let scale = gd
-        .items_artifacts
-        .affix_tier_scale
-        .get(tier)
-        .copied()
-        .unwrap_or(1.0);
-    let mut pool: Vec<(&DataVal, f64)> = gd
-        .items_artifacts
-        .affixes
-        .iter()
-        .filter_map(|a| {
-            let excl = a.get("exclude_roles").and_then(DataVal::as_list);
-            let blocked = excl.is_some_and(|list| {
-                list.iter()
-                    .filter_map(DataVal::as_str)
-                    .any(|ex| roles.iter().any(|r| r == ex))
-            });
-            if blocked {
-                return None;
-            }
-            let w = a
-                .get("weight")
-                .and_then(DataVal::as_f64)
-                .unwrap_or(1.0)
-                .max(0.0);
-            (w > 0.0).then_some((a, w))
-        })
-        .collect();
-
-    let mut out = Vec::with_capacity(count);
-    for _ in 0..count {
-        if pool.is_empty() {
-            break;
-        }
-        let total_w: f64 = pool.iter().map(|(_, w)| *w).sum();
-        if total_w <= 0.0 {
-            break;
-        }
-        let mut pick = f64::from(rng.randf()) * total_w;
-        let mut chosen_idx = pool.len() - 1;
-        for (i, (_, w)) in pool.iter().enumerate() {
-            pick -= *w;
-            if pick <= 0.0 {
-                chosen_idx = i;
-                break;
-            }
-        }
-        let (aff, _) = pool.remove(chosen_idx);
-        let id = aff
-            .get("id")
-            .and_then(DataVal::as_str)
-            .unwrap_or("")
-            .to_owned();
-        let word = aff
-            .get("word")
-            .and_then(DataVal::as_str)
-            .unwrap_or("")
-            .to_owned();
-        let stat = aff
-            .get("stat")
-            .and_then(DataVal::as_str)
-            .unwrap_or("")
-            .to_owned();
-        let min_v = aff.get("min").and_then(DataVal::as_f64).unwrap_or(0.0);
-        let max_v = aff
-            .get("max")
-            .and_then(DataVal::as_f64)
-            .unwrap_or(min_v)
-            .max(min_v);
-        let raw = min_v + f64::from(rng.randf()) * (max_v - min_v);
-        let value = gmath::roundf(raw * scale * 100.0) / 100.0;
-        let scope = aff
-            .get("scope")
-            .and_then(DataVal::as_list)
-            .map(|l| {
-                l.iter()
-                    .filter_map(DataVal::as_str)
-                    .map(str::to_owned)
-                    .collect()
-            })
-            .unwrap_or_default();
-        if !stat.is_empty() {
-            out.push(RolledAffix {
-                id,
-                word,
-                stat,
-                value,
-                scope,
-            });
-        }
-    }
-    out
-}
-
 /// Computes both refining odds [`Breakdown`] and strict kiln [`KilnQuote`] for `req`.
 #[must_use]
 pub fn recipe_quote_gd(gd: &GameData, req: &RefineRequest) -> (Breakdown, KilnQuote) {
-    let odds = success_chance(gd, req);
-    let fuel_with_gp = compute_fuel(gd, req, if req.gp_active { req.gp_fuel_mult } else { 1.0 });
-    let fuel_no_gp = compute_fuel(gd, req, 1.0);
+    let gp_active = req.gp_active && req.op != OP_COMMISSION;
+    let fuel_with_gp = compute_fuel(gd, req, if gp_active { req.gp_fuel_mult } else { 1.0 });
+    let fuel_no_gp = compute_fuel_kiln(gd, req, 1.0, false);
     let quote = quote_gp_kiln_strict(
         req.purse_lt,
-        req.gp_active,
+        gp_active,
         req.gp_fee,
         fuel_with_gp,
         fuel_no_gp,
     );
+    let odds = success_chance_inner(gd, req, quote.use_gp_kiln);
     (odds, quote)
 }

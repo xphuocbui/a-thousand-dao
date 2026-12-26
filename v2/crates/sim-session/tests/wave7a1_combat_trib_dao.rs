@@ -318,6 +318,7 @@ fn breakthrough_runs_real_tribulation_and_materializes_reward()
         Command::AttemptBreakthrough {
             pill_item_id: None,
             use_talisman: false,
+            burn_life: None,
         },
     )?;
     let p_after = must(host.db().people.get(pid), "player present")?;
@@ -556,8 +557,7 @@ fn codex_craft_world_views_and_crafting_helpers_expose_full_data()
     let codex = build_codex_state(host.session(), host.db(), Some(&gd));
     assert_eq!(codex.books.len(), 10, "codex must expose all 10 books");
     assert_eq!(
-        codex.achievements.len(),
-        50,
+        codex.achievements_total, 50,
         "codex must expose all 50 achievements"
     );
 
@@ -584,7 +584,16 @@ fn codex_craft_world_views_and_crafting_helpers_expose_full_data()
         "refining view must expose all 35 alchemy recipes"
     );
     let tals = build_talisman_detail(host.session(), host.db(), Some(&gd));
-    assert_eq!(tals.patterns.len(), gd.crafting_talismans.talismans.len());
+    // 12 authored patterns + 1 synthesized Phù Bảo entry (`RC505-P1-38`).
+    assert_eq!(
+        tals.patterns.len(),
+        gd.crafting_talismans.talismans.len() + 1
+    );
+    assert!(
+        tals.patterns
+            .iter()
+            .any(|p| p.pattern_id == "phu_bao" && p.is_phu_bao)
+    );
 
     let sect = must(
         build_sect_detail_with_data(Some(&sid.to_string()), host.session(), host.db(), Some(&gd)),

@@ -13,7 +13,8 @@ offset: number,
  */
 limit: number, } | { "kind": "map_snapshot", 
 /**
- * Active lens ID (`"sect_realms"`, `"qi_density"`, `"population"`, `"tax_base"`).
+ * Active lens ID (canonical map renderer slugs such as `"sect_realms"`, `"qi_density"`,
+ * `"population"`, `"tax_base"`, plus any additional lens supported by the live renderer).
  */
 lens: string, } | { "kind": "tooltip_detail", 
 /**
@@ -47,7 +48,11 @@ person_id: string | null, } | { "kind": "dao_do_topology" } | { "kind": "dao_way
 /**
  * Canonical Dao Way ID.
  */
-way_id: string, } | { "kind": "formation_board", 
+way_id: string, 
+/**
+ * Optional target person ID whose open Way nodes are highlighted (defaults to player).
+ */
+person_id?: string | null, } | { "kind": "formation_board", 
 /**
  * Optional target person ID (defaults to active player).
  */
@@ -107,7 +112,23 @@ query: string | null,
 /**
  * Optional category filter (`"glossary"`, `"trait"`, `"realm"`, `"art"`, `"effect"`).
  */
-category: string | null, } | { "kind": "title_state" } | { "kind": "save_slots" } | { "kind": "succession_detail" } | { "kind": "tribulation_detail" } | { "kind": "codex_state" } | { "kind": "pending_modal" } | { "kind": "abode_detail" } | { "kind": "auction_detail" } | { "kind": "refining_detail" } | { "kind": "talisman_detail" } | { "kind": "beasts_detail" } | { "kind": "barter_detail" } | { "kind": "economy_detail" } | { "kind": "place_detail", 
+category: string | null, 
+/**
+ * Number of matching entries to skip.
+ */
+offset?: number | null, 
+/**
+ * Maximum number of entries to return.
+ */
+limit?: number | null, } | { "kind": "title_state" } | { "kind": "save_slots" } | { "kind": "succession_detail" } | { "kind": "tribulation_detail" } | { "kind": "codex_state" } | { "kind": "pending_modal" } | { "kind": "abode_detail" } | { "kind": "auction_detail", 
+/**
+ * Auction session to open (`"c12"`), or `null` for the default one.
+ */
+auction_id?: string | null, } | { "kind": "refining_detail" } | { "kind": "talisman_detail" } | { "kind": "beasts_detail" } | { "kind": "barter_detail", 
+/**
+ * Person to barter with (`"p123"`), or `null` for the default partner.
+ */
+partner_id?: string | null, } | { "kind": "economy_detail" } | { "kind": "place_detail", 
 /**
  * Canonical place ID (`"l123"`).
  */
@@ -135,4 +156,12 @@ offset: number,
 /**
  * Maximum rows to return.
  */
-limit: number, } | { "kind": "world_legends" } | { "kind": "observer_dashboard" } | { "kind": "god_mode_state" };
+limit: number, 
+/**
+ * Optional exact person ID allowlist filter.
+ */
+person_ids?: Array<string> | null, 
+/**
+ * Optional exact place/location ID filter.
+ */
+location_filter?: string | null, } | { "kind": "world_legends" } | { "kind": "observer_dashboard" } | { "kind": "god_mode_state" };

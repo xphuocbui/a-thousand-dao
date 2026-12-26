@@ -5,120 +5,32 @@ use serde_json::{Value, json};
 use sim_core::{PersonId, gmath};
 use sim_data::{DataVal, GameData, ItemRecord, PersonRecord};
 use sim_rules::character::linh_can::{LinhCan, weakest_element};
-use sim_rules::character::stat_sheet::{
-    ModKind, ModSource, SheetContext, StatSheet, build_with_context,
-};
-use sim_rules::character::traits::effects_from_game_data as trait_effects_from_gd;
-use sim_rules::cultivation::cong_phap::CongPhapConfig;
+use sim_rules::character::stat_sheet::StatSheet;
 use sim_rules::cultivation::rules::{pill_toxicity, tu_vi_step_plan};
-use sim_rules::dao::mastery::MasteryIndex;
-use sim_rules::dao::tree::DaoDoGraph;
-use sim_rules::dao::way::{
-    DaoWayCatalog, add_mods as way_add_mods, held_effects as way_held_effects,
-};
-use sim_rules::items::EquipConfig;
 
 use crate::actions::ActionCtx;
-use crate::views::dao::way_state_from_person;
-use crate::views::{
-    equipped_slot_map, extract_masteries, extract_open_tree_nodes, extract_root_state,
-};
 
-/// Builds a full [`StatSheet`] with Dao Do, Cluster Masteries, Dao Ways, traits, items,
-/// `EquipConfig::from_game_data`, and `CongPhapConfig::from_game_data`.
+/// Delegates to [`crate::views::fight::fight_compile::build_full_sheet`] so pill effects see
+/// beasts, side-trees, `at_home`, `at_sect_seat`, and sect halls (RC05-P2-06).
 pub(super) fn build_player_sheet(
     person: &PersonRecord,
     gd: &GameData,
-    owned_items: &[ItemRecord],
     ctx: &ActionCtx<'_>,
 ) -> StatSheet {
-    let eq_map = equipped_slot_map(person);
-    let equipped_ids: Vec<String> = eq_map.values().cloned().collect();
-    let root = extract_root_state(person);
-    let open_nodes = extract_open_tree_nodes(person);
-
-    let owned_graph = if ctx.dao_graph.is_none()
-        && (!open_nodes.is_empty() || person.dao_do_masteries.is_some())
-        && !gd.dao_do_map.nodes.is_empty()
-    {
-        DaoDoGraph::from_map(&gd.dao_do_map).ok()
-    } else {
-        None
-    };
-    let graph_ref = ctx.dao_graph.or(owned_graph.as_ref());
-    let owned_mi = if ctx.mastery_idx.is_none() && person.dao_do_masteries.is_some() {
-        graph_ref.map(|g| MasteryIndex::build(g, &gd.dao_do_masteries))
-    } else {
-        None
-    };
-    let mi_ref = ctx.mastery_idx.or(owned_mi.as_ref());
-    let owned_wc = if ctx.way_catalog.is_none()
-        && person.way_nodes_open.is_some()
-        && !gd.dao_ways.is_empty()
-    {
-        Some(DaoWayCatalog::from_game_data_unchecked(gd))
-    } else {
-        None
-    };
-    let wc_ref = ctx.way_catalog.or(owned_wc.as_ref());
-
-    let mut held_effects = Vec::new();
-    let mut dao_do_mods = Vec::new();
-    let mut mastery_mods = Vec::new();
-    if let Some(g) = graph_ref {
-        if !open_nodes.is_empty() {
-            dao_do_mods = g
-                .collect_mods(&open_nodes, &root, gd)
-                .into_iter()
-                .map(|m| ModSource::scoped(m.source, m.stat, m.value, ModKind::Tree, m.scope))
-                .collect();
-            held_effects.extend(g.held_effects(&open_nodes));
-        }
-        if let Some(mi) = mi_ref {
-            let active = extract_masteries(person);
-            if !active.is_empty() {
-                held_effects.extend(mi.held_effects(&active));
-                mastery_mods = mi
-                    .collect_mods(g, &open_nodes, &active, &root, gd)
-                    .into_iter()
-                    .map(|m| ModSource::scoped(m.source, m.stat, m.value, ModKind::Tree, m.scope))
-                    .collect();
-            }
-        }
-    }
-    let way_state = way_state_from_person(person, ctx.db);
-    let way_mods: Vec<ModSource> = wc_ref
-        .map(|wc| {
-            held_effects.extend(way_held_effects(wc, &way_state));
-            way_add_mods(wc, &way_state)
-                .into_iter()
-                .map(|m| ModSource::scoped(m.source, m.stat, m.value, ModKind::Way, m.scope))
-                .collect()
-        })
-        .unwrap_or_default();
-    let trait_fx = (!gd.traits.is_empty()).then(|| trait_effects_from_gd(gd));
-    let eq_cfg = EquipConfig::from_game_data(gd);
-    let cp_cfg = CongPhapConfig::from_game_data(gd);
-    build_with_context(
-        gd,
+    crate::views::fight::fight_compile::build_full_sheet(
         person,
-        &SheetContext {
-            items: owned_items,
-            equipped_ids: &equipped_ids,
-            dao_do_mods: &dao_do_mods,
-            mastery_mods: &mastery_mods,
-            way_mods: &way_mods,
-            held_effects: &held_effects,
-            trait_effects: trait_fx.as_ref(),
-            equip_config: Some(&eq_cfg),
-            cong_phap_config: Some(&cp_cfg),
-            ..SheetContext::default()
+        ctx.db,
+        gd,
+        crate::views::fight::fight_compile::CompileGraphs {
+            dao_graph: ctx.dao_graph,
+            mastery_idx: ctx.mastery_idx,
+            way_catalog: ctx.way_catalog,
+            ..crate::views::fight::fight_compile::CompileGraphs::default()
         },
-        &[],
     )
 }
 
-pub(super) fn apply_tu_vi_gain(p: &mut PersonRecord, gd: &GameData, gain: f64) -> (i64, i64) {
+pub(crate) fn apply_tu_vi_gain(p: &mut PersonRecord, gd: &GameData, gain: f64) -> (i64, i64) {
     let plan = tu_vi_step_plan(p, gd, gain);
     p.level = plan.level;
     p.stage = plan.stage;
@@ -272,6 +184,33 @@ pub(super) fn apply_real_pill_effect(
                 ));
             }
         }
+        "dan_doc"
+            if fx.get("value").and_then(DataVal::as_f64).unwrap_or(0.0) < 0.0
+                && person.dan_doc <= 0.0 =>
+        {
+            return Err((
+                "already_clear",
+                format!("{} can do nothing: đan độc is already clear.", recipe.name),
+            ));
+        }
+        "tam_ma"
+            if fx.get("value").and_then(DataVal::as_f64).unwrap_or(0.0) < 0.0
+                && person.tam_ma <= 0.0 =>
+        {
+            return Err((
+                "already_clear",
+                format!("{} can do nothing: tâm ma is already clear.", recipe.name),
+            ));
+        }
+        "heal_pct"
+            if fx.get("value").and_then(DataVal::as_f64).unwrap_or(0.0) > 0.0
+                && person.vitality >= 1.0 - 1e-6 =>
+        {
+            return Err((
+                "already_full",
+                format!("{} can do nothing: vitality is already full.", recipe.name),
+            ));
+        }
         "dual_cleanse" if person.dan_doc <= 0.0 && person.tam_ma <= 0.0 => {
             return Err((
                 "nothing_to_cleanse",
@@ -290,15 +229,7 @@ pub(super) fn apply_real_pill_effect(
         }
     }
 
-    let owned_items: Vec<ItemRecord> = ctx
-        .db
-        .items_by_owner(&person.id)
-        .iter()
-        .filter_map(|&id| ctx.db.items.get(id))
-        .filter(|it| it.extras.get("destroyed_year").is_none_or(Value::is_null))
-        .cloned()
-        .collect();
-    let sheet = build_player_sheet(&person, gd, &owned_items, ctx);
+    let sheet = build_player_sheet(&person, gd, ctx);
     let pill_cfg = gd.session_actions.sections.get("pill");
     let q_step = pill_cfg
         .and_then(|c| c.get("quality_effect_step"))
@@ -312,7 +243,7 @@ pub(super) fn apply_real_pill_effect(
     let realm_pen = pill_cfg
         .and_then(|c| c.get("realm_scale_penalty"))
         .and_then(DataVal::as_f64)
-        .unwrap_or(0.25);
+        .unwrap_or(0.1);
     let cleanse_floor = gd
         .character_attributes
         .sections
@@ -420,6 +351,18 @@ pub(super) fn apply_real_pill_effect(
                 {
                     elems.insert(el.clone(), json!(next_p));
                 }
+                let mut rs = crate::views::extract_root_state(p);
+                let meta = sim_rules::dao::VariantMeta::from_game_data(gd);
+                if !rs.variants.is_empty() {
+                    rs.recompute_derived(&meta);
+                    let mut vmap = serde_json::Map::new();
+                    for (vk, &vv) in rs.variants.iter() {
+                        vmap.insert(vk.clone(), json!(vv));
+                    }
+                    if let Some(Value::Object(root)) = p.linh_can.as_mut() {
+                        root.insert("variants".to_owned(), Value::Object(vmap));
+                    }
+                }
             }
             format!("consumed {}: {el} purity +{gain:.0}", recipe.name)
         }
@@ -440,10 +383,206 @@ pub(super) fn apply_real_pill_effect(
             ));
         }
     };
-    p.dan_doc = (p.dan_doc + tox_add).max(0.0);
+    p.dan_doc = (p.dan_doc + tox_add).clamp(0.0, 100.0);
     let uses = p.pill_uses.get_or_insert_with(|| json!({}));
     if let Some(map) = uses.as_object_mut() {
         map.insert(tpl_id.to_owned(), json!(used_so_far + 1));
     }
     Ok(msg)
+}
+
+/// Applies `dao_glimpse_slip` (`treasure_effects.gd:148-221`, `RC14-5A-15`, `RC14-5A-59`).
+pub(super) fn apply_dao_glimpse_slip(
+    pid: PersonId,
+    item: &ItemRecord,
+    person_snap: &PersonRecord,
+    tdef: &sim_data::TreasureDef,
+    fx: &sim_core::OrdMap<String, DataVal>,
+    gd: &GameData,
+    ctx: &mut ActionCtx<'_>,
+) -> Result<String, (&'static str, String)> {
+    use sim_data::EventFlagRecord;
+    use sim_rules::dao::way_glimpse::{GlimpseDrawParams, ManualAffinity};
+
+    let bound_way = item
+        .extras
+        .get("way_id")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    if let Some(bw) = bound_way
+        && gd.dao_ways.get_by_key(bw).is_none()
+    {
+        return Err((
+            "unknown_way",
+            format!("{} bears an unreadable Way '{bw}'.", tdef.name),
+        ));
+    }
+    let unlocked = crate::views::extract_unlocked_ways(person_snap);
+    if let Some(way_id) = bound_way
+        && unlocked.iter().any(|w| w == way_id)
+    {
+        let res_key = format!("dao_slip_res:{way_id}");
+        let flag_id = format!("{pid}:{res_key}");
+        let already_res = ctx.db.event_store.get_flag(&flag_id).is_some()
+            || person_snap.extras.get(&res_key).and_then(Value::as_bool) == Some(true);
+        if !already_res {
+            if let Some(p) = ctx.db.people.get_mut(pid) {
+                p.tree_points = Some(p.tree_points.unwrap_or(0) + 1);
+                p.extras.insert(res_key.clone(), Value::Bool(true));
+            }
+            ctx.db.event_store.set_flag(EventFlagRecord {
+                id: flag_id,
+                kind: "flag".to_owned(),
+                scope_id: pid.to_string(),
+                name: res_key,
+                value: Value::Bool(true),
+                expires_season: Some(-1),
+                ..EventFlagRecord::default()
+            });
+            return Ok(format!(
+                "resonated with already-held Way '{way_id}' via {}: +1 Đạo Đồ point",
+                tdef.name
+            ));
+        }
+        let tv_frac = fx
+            .get("repeat_tu_vi_frac")
+            .and_then(DataVal::as_f64)
+            .unwrap_or(0.15);
+        let tm_delta = fx
+            .get("repeat_tam_ma_delta")
+            .and_then(DataVal::as_f64)
+            .unwrap_or(-5.0);
+        let tv_gain = tv_frac
+            * sim_rules::cultivation::ladder::stage_total_cost(
+                gd,
+                person_snap.realm_index,
+                person_snap.stage,
+            );
+        let Some(p) = ctx.db.people.get_mut(pid) else {
+            return Err(("no_player", "character missing".to_owned()));
+        };
+        if tv_gain > 0.0 {
+            let _ = apply_tu_vi_gain(p, gd, tv_gain);
+        }
+        p.tam_ma = (p.tam_ma + tm_delta).max(0.0);
+        return Ok(format!(
+            "absorbed repeat {}: +{tv_gain:.0} tu_vi, tam_ma {tm_delta:.0}",
+            tdef.name
+        ));
+    }
+    if crate::actions::has_pending_value(&ctx.session.pending_way_glimpse) {
+        return Err((
+            "glimpse_waiting",
+            "Resolve your pending Way glimpse first.".to_owned(),
+        ));
+    }
+    // RC15-5A-01: a zero-time slip must never open a competing modal over a pending event/mercy.
+    if crate::actions::story::has_real_pending_event(&ctx.session.pending_event) {
+        return Err((
+            "event_waiting",
+            "Resolve the waiting event before unsealing a Way glimpse.".to_owned(),
+        ));
+    }
+    if crate::actions::has_pending_value(&ctx.session.pending_mercy) {
+        return Err((
+            "mercy_waiting",
+            "Choose the mercy outcome before unsealing a Way glimpse.".to_owned(),
+        ));
+    }
+    let min_realm =
+        if gd.dao_constants.raw.is_empty() && gd.dao_constants.dao_glimpse_realm_min == 0 {
+            1
+        } else {
+            gd.dao_constants.dao_glimpse_realm_min
+        };
+    if person_snap.realm_index < i64::from(min_realm) {
+        return Err((
+            "realm_too_low",
+            format!("{} requires a higher realm to comprehend.", tdef.name),
+        ));
+    }
+    let Some(cat) = ctx.way_catalog else {
+        return Err((
+            "glimpse_unavailable",
+            "Dao Way catalog is not loaded.".to_owned(),
+        ));
+    };
+    let wstate = crate::views::dao::way_state_from_person(person_snap, ctx.db);
+    let cap_ways = sim_rules::dao::way::max_ways(cat, &wstate);
+    if unlocked.len() >= cap_ways {
+        return Err((
+            "max_ways_reached",
+            format!("You already hold the maximum {cap_ways} Ways for this realm."),
+        ));
+    }
+    let Some(slot_key) = sim_rules::dao::way::glimpse_slot_key(cat, &wstate, gd) else {
+        return Err((
+            "glimpse_already_used",
+            "Your Dao Glimpse for this realm is already spent.".to_owned(),
+        ));
+    };
+    let manuals = ManualAffinity::from_person(person_snap, gd);
+    if let Some(way_id) = bound_way
+        && let Some(wg) = cat.way(way_id)
+    {
+        let root = crate::views::extract_root_state(person_snap);
+        if !sim_rules::dao::way::meets_requirement_with_techs(wg, &root, gd, &manuals.tech_kinds) {
+            return Err((
+                "requirement_not_met",
+                format!("Spiritual root or technique requirements not met for Way '{way_id}'."),
+            ));
+        }
+    }
+    let signals = crate::views::dao::build_signals_from_person(
+        person_snap,
+        ctx.db,
+        Some(gd),
+        ctx.mastery_idx,
+    );
+    let focus_category = person_snap
+        .extras
+        .get("dao_focus_category")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or("");
+    let seed_str = ctx.seed.to_string();
+    let mut offers = sim_rules::dao::way::glimpse_offers_with_manuals(
+        cat,
+        &wstate,
+        &signals,
+        &manuals,
+        gd,
+        &GlimpseDrawParams {
+            game_seed: &seed_str,
+            offer_bonus: 0,
+            focus_category,
+        },
+    );
+    if let Some(way_id) = bound_way {
+        offers.retain(|w| w != way_id);
+        offers.insert(0, way_id.to_owned());
+    }
+    let max_offer = gd.dao_constants.dao_offer_size.max(1) as usize;
+    offers.truncate(max_offer.max(1));
+    let Some(primary) = offers.first().cloned() else {
+        return Err((
+            "no_eligible_ways",
+            format!("No eligible Ways remain to glimpse with {}.", tdef.name),
+        ));
+    };
+    ctx.session.pending_way_glimpse = json!({
+        "slot_key": slot_key,
+        "realm": person_snap.realm_index,
+        "source_event": format!("dao_slip:{primary}"),
+        "way_id": primary,
+        "offer": offers,
+        "offers": offers,
+        "rerolls_used": 0,
+        "focus_category": focus_category,
+    });
+    Ok(format!(
+        "unsealed {} resonance for Way '{primary}'",
+        tdef.name
+    ))
 }

@@ -31,4 +31,16 @@ danger: number,
 /**
  * True when a market is present.
  */
-has_market: boolean, };
+has_market: boolean, 
+/**
+ * True when marked famous.
+ */
+is_famous: boolean, 
+/**
+ * Living people count residing at this place.
+ */
+resident_count: number, 
+/**
+ * Optional Great Project ID anchored here.
+ */
+great_project_id: string | null, };

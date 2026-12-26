@@ -21,6 +21,22 @@ pub struct QuestSummaryDto {
     pub deadline_season: Option<i32>,
     /// Concise objective summary.
     pub objective: String,
+    /// Target place ID for map/place location jump.
+    #[serde(default)]
+    pub target_place_id: Option<String>,
+    /// Target province ID for map/province location jump.
+    #[serde(default)]
+    pub target_province_id: Option<String>,
+    /// Optional completion progress percentage (`0.0..=100.0`).
+    #[serde(default)]
+    pub progress_pct: Option<f64>,
+    /// Total number of stages in the quest template when known.
+    #[serde(default)]
+    pub total_stages: Option<u32>,
+    /// Canonical kind slug of the active stage (`"deliver"`, `"visit"`, `"fight"`, ...) when known.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub current_stage_kind: Option<String>,
 }
 
 /// Local quest board offer slot.
@@ -37,6 +53,12 @@ pub struct QuestBoardSlotDto {
     pub kind: String,
     /// Reward summary in Linh Thach.
     pub reward_lt: f64,
+    /// Display name of the posting board/place.
+    #[serde(default)]
+    pub board_name: String,
+    /// True when the offer is posted at the player's current location.
+    #[serde(default)]
+    pub is_local: bool,
 }
 
 /// Live quests and local quest board state.
@@ -87,10 +109,29 @@ pub struct TieRowDto {
     pub affinity: f64,
     /// Feud score when present.
     pub feud_score: f64,
-    /// Debt balance summary.
+    /// Actual Linh Thach currency debt (`0.0` when absent).
     pub debt_lt: f64,
     /// True when counterparty is living.
     pub alive: bool,
+    /// True when currently co-residing with the subject person.
+    #[serde(default)]
+    pub co_residing: bool,
+    /// Counterparty age in years when known.
+    #[serde(default)]
+    pub target_age: Option<f64>,
+    /// True when counterparty is a disciple of the subject person.
+    #[serde(default)]
+    pub is_disciple: bool,
+    /// Dimensionless favour/debt strength (`0.0..=100.0`, distinct from LT currency).
+    #[serde(default)]
+    pub debt_strength: f64,
+    /// Counterparty's affiliated sect ID when known (`IC-W15-M4-06`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub target_sect_id: Option<String>,
+    /// True when pinning this tie conflicts with an existing pinned tie slot.
+    #[serde(default)]
+    pub has_conflicting_pin: bool,
 }
 
 /// Live relationships view centered on `person_id`.
@@ -109,6 +150,9 @@ pub struct RelationshipsView {
     pub soft_cap: u32,
     /// All matching tie rows.
     pub ties: Vec<TieRowDto>,
+    /// Display name of the subject person.
+    #[serde(default)]
+    pub person_name: String,
 }
 
 /// Single codex/glossary entry inside `WikiView`.

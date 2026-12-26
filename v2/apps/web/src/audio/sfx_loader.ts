@@ -1,5 +1,5 @@
 /**
- * Real `fetch` + `decodeAudioData` SFX buffer loader (LRU-cached <= 48 MiB) and
+ * Real `fetch` + `decodeAudioData` SFX buffer loader (LRU-cached <= 6 MiB) and
  * real Web Audio `AudioBufferSourceNode` playback routed through `AudioBusEngine`.
  *
  * Gracefully no-ops in headless Node or environments lacking `AudioContext` /
@@ -8,6 +8,8 @@
 
 import {
   DEFAULT_AUDIO_ASSET_PREFIX,
+  SFX_VOICE_CAP,
+  UI_VOICE_CAP,
   dbToGain,
   clampNum,
 } from "./audio_types.js";
@@ -60,11 +62,24 @@ export interface BufferPlayOptions {
   readonly pitchScale?: number;
   readonly gainDb?: number;
   readonly lowpassHz?: number;
+  readonly origin?: string;
 }
 
-/** Tracks active `AudioBufferSourceNode` voices for instant scrub-safe `stopAll()`. */
+interface TrackedVoiceEntry {
+  readonly bus: "SFX" | "UI";
+  readonly origin: string;
+  readonly src: BufferSourceNodeLike;
+  readonly disconnectAll: () => void;
+}
+
+/** Tracks active `AudioBufferSourceNode` voices with per-bus hard caps (`8` SFX / `4` UI; `RC607-P2-15`, `RC7B-P2-09`). */
 export class ActiveBufferTracker {
-  private readonly active = new Set<BufferSourceNodeLike>();
+  private readonly activeByBus: Record<"SFX" | "UI", Set<BufferSourceNodeLike>> = {
+    SFX: new Set(),
+    UI: new Set(),
+  };
+  private readonly byHandle = new Map<number, TrackedVoiceEntry>();
+  private nextHandle = 1;
 
   play(
     engine: AudioBusEngine,
@@ -72,13 +87,28 @@ export class ActiveBufferTracker {
     buffer: SfxBufferLike | null,
     opts: BufferPlayOptions = {},
   ): boolean {
+    return this.playTracked(engine, bus, buffer, opts) !== null;
+  }
+
+  /** Starts a voice and returns an opaque handle for priority voice stealing (`stopVoice`), or `null` if rejected. */
+  playTracked(
+    engine: AudioBusEngine,
+    bus: "SFX" | "UI",
+    buffer: SfxBufferLike | null,
+    opts: BufferPlayOptions = {},
+  ): number | null {
     if (buffer === null) {
-      return false;
+      return null;
+    }
+    const busSet = this.activeByBus[bus];
+    const cap = bus === "UI" ? UI_VOICE_CAP : SFX_VOICE_CAP;
+    if (busSet.size >= cap) {
+      return null;
     }
     const ctx = asPlaybackContext(engine.context());
     const busInput = engine.getBusInput(bus);
     if (ctx === null || busInput === null || ctx.state !== "running") {
-      return false;
+      return null;
     }
     try {
       const src = ctx.createBufferSource();
@@ -102,9 +132,9 @@ export class ActiveBufferTracker {
       }
       gainNode.connect(busInput);
 
-      this.active.add(src);
-      src.onended = () => {
-        this.active.delete(src);
+      const handle = this.nextHandle;
+      this.nextHandle += 1;
+      const disconnectAll = (): void => {
         try {
           src.disconnect();
           filterNode?.disconnect();
@@ -113,27 +143,79 @@ export class ActiveBufferTracker {
           // Ignore already-disconnected nodes on rapid teardown.
         }
       };
+
+      const origin = opts.origin ?? "default";
+      busSet.add(src);
+      this.byHandle.set(handle, { bus, origin, src, disconnectAll });
+      src.onended = () => {
+        busSet.delete(src);
+        this.byHandle.delete(handle);
+        disconnectAll();
+      };
       src.start(0);
-      return true;
+      return handle;
     } catch {
-      return false;
+      return null;
+    }
+  }
+
+  /** Stops and disconnects a specific tracked voice immediately so a higher-priority cue can take its slot. */
+  stopVoice(handle: number | null): boolean {
+    if (handle === null) return false;
+    const entry = this.byHandle.get(handle);
+    if (entry === undefined) return false;
+    this.byHandle.delete(handle);
+    this.activeByBus[entry.bus].delete(entry.src);
+    entry.src.onended = null;
+    try {
+      entry.src.stop(0);
+    } catch {
+      // Ignore already-stopped nodes.
+    }
+    entry.disconnectAll();
+    return true;
+  }
+
+  /** Stops the oldest active voice on `bus` (optionally restricted to `origin`). */
+  stopOldest(bus: "SFX" | "UI", origin?: string): boolean {
+    for (const [handle, entry] of this.byHandle) {
+      if (entry.bus === bus && (origin === undefined || entry.origin === origin)) {
+        return this.stopVoice(handle);
+      }
+    }
+    return false;
+  }
+
+  /** Stops all active voices matching `origin` without affecting other subsystems sharing the same bus. */
+  stopByOrigin(origin: string): void {
+    for (const [handle, entry] of [...this.byHandle.entries()]) {
+      if (entry.origin === origin) {
+        this.stopVoice(handle);
+      }
     }
   }
 
   stopAll(): void {
-    for (const src of this.active) {
+    for (const entry of this.byHandle.values()) {
+      entry.src.onended = null;
       try {
-        src.stop(0);
-        src.disconnect();
+        entry.src.stop(0);
       } catch {
         // Ignore already-stopped nodes.
       }
+      entry.disconnectAll();
     }
-    this.active.clear();
+    this.byHandle.clear();
+    this.activeByBus.SFX.clear();
+    this.activeByBus.UI.clear();
   }
 
   count(): number {
-    return this.active.size;
+    return this.activeByBus.SFX.size + this.activeByBus.UI.size;
+  }
+
+  countForBus(bus: "SFX" | "UI"): number {
+    return this.activeByBus[bus].size;
   }
 }
 
@@ -145,7 +227,7 @@ export interface AsyncSfxLoaderOptions {
 }
 
 /**
- * Deduplicated async `fetch` + `decodeAudioData` loader backing the `<= 48 MiB`
+ * Deduplicated async `fetch` + `decodeAudioData` loader backing the `<= 6 MiB`
  * `AudioBufferLruCache`. Returns cached buffers synchronously for deterministic
  * `CombatSfxMixer`/`AudioCueRouter` ticks and fetches misses in the background.
  */
@@ -164,6 +246,8 @@ export class AsyncSfxLoader {
   constructor(options: AsyncSfxLoaderOptions) {
     this.engine = options.engine;
     this.cache = options.cache;
+    // Exempt pinned `ui/*` cues from LRU eviction during combat SFX preloads (`RC607-P1-18`).
+    this.cache.pinPrefix("ui/");
     this.assetPrefix = options.assetPrefix ?? DEFAULT_AUDIO_ASSET_PREFIX;
     this.fetchFn =
       options.fetchFn ??
@@ -188,9 +272,12 @@ export class AsyncSfxLoader {
       return cached;
     }
     if (onReady !== undefined && !this.isFailed(clean)) {
-      const list = this.readyCallbacks.get(clean) ?? [];
-      list.push(onReady);
-      this.readyCallbacks.set(clean, list);
+      const ctx = asPlaybackContext(this.engine.context());
+      if (ctx !== null && this.fetchFn !== undefined) {
+        const list = this.readyCallbacks.get(clean) ?? [];
+        list.push(onReady);
+        this.readyCallbacks.set(clean, list);
+      }
     }
     void this.loadAsync(clean);
     return null;
@@ -200,23 +287,31 @@ export class AsyncSfxLoader {
   loadAsync(stem: string): Promise<SfxBufferLike | null> {
     const clean = stem.trim();
     if (clean.length === 0 || this.isFailed(clean)) {
+      if (clean.length > 0) this.readyCallbacks.delete(clean);
       return Promise.resolve(null);
     }
     const cached = this.cache.get(clean);
     if (cached !== null) {
+      const cbs = this.readyCallbacks.get(clean);
+      this.readyCallbacks.delete(clean);
+      if (cbs !== undefined) {
+        for (const cb of cbs) cb(cached);
+      }
       return Promise.resolve(cached);
     }
     const existing = this.inFlight.get(clean);
     if (existing !== undefined) {
       return existing;
     }
-    const ctx = asPlaybackContext(this.engine.ensureContext());
+    const ctx = asPlaybackContext(this.engine.context());
     if (ctx === null || this.fetchFn === undefined) {
+      this.readyCallbacks.delete(clean);
       return Promise.resolve(null);
     }
     const url = this.resolveUrl(clean);
     if (url.length === 0) {
       this.markFailed(clean);
+      this.readyCallbacks.delete(clean);
       return Promise.resolve(null);
     }
 
@@ -241,6 +336,7 @@ export class AsyncSfxLoader {
         return decoded;
       })
       .catch(() => {
+        this.markFailed(clean);
         this.readyCallbacks.delete(clean);
         return null;
       })

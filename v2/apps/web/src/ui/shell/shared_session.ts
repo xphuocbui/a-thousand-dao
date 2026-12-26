@@ -6,9 +6,121 @@
  * wrapper so unmounting Fight or Dao Do never destroys the app-wide `SimHost`.
  */
 
-import type { CommandEnvelope, Locale, WireReply, WireRequest } from "@ttd/bridge-types";
+import type {
+  CommandEnvelope,
+  Locale,
+  SettingsPatch,
+  SettingsView,
+  TooltipView,
+  TurnVerb,
+  WireReply,
+  WireRequest,
+} from "@ttd/bridge-types";
 import type { PortGameClient } from "../../client/port_protocol.js";
-import { clearViewCache } from "../../client/use_view.js";
+import { clearViewCache, invalidateViewCache } from "../../client/use_view.js";
+import { PSEUDO_LOCALE, getDefaultUiL10nStore, trUiText } from "../../l10n/index.js";
+
+export const DEFAULT_SETTINGS: SettingsView = {
+  locale: "en",
+  audio_mute: false,
+  audio_master: 80,
+  audio_music: 80,
+  audio_ambience: 80,
+  audio_sfx: 80,
+  audio_ui: 80,
+  tooltip_delay: 0.3,
+  tooltip_lock_delay: 1.0,
+  tooltip_close_grace: 0.3,
+  tooltip_warm_window: 0.5,
+  tooltip_depth_max: 5,
+  tooltip_lock: ["timer", "middle", "click"],
+  reduced_motion: false,
+  colorblind: false,
+  fighter_style: "style_c",
+  letter_hotkeys: true,
+  vsync: true,
+  fight_speed: 1.0,
+  fight_auto_pace: true,
+  spirit_stone_format: "plain",
+  new_player_hints: true,
+  quiet_season_mode: "toast",
+};
+
+function makeCodedError(message: string, code: string): Error & { readonly code: string } {
+  const err = new Error(message) as Error & { code: string };
+  err.code = code;
+  return err;
+}
+
+export function numericProvId(rawId: string): number {
+  const m = /^v?(\d+)$/.exec(rawId.trim());
+  return m !== null ? Number.parseInt(m[1] ?? "0", 10) : 0;
+}
+
+export function makePlaceholderTip(key: string): TooltipView & { readonly loading: true } {
+  const store = getDefaultUiL10nStore();
+  const rawLoc = store?.activeLocale() ?? "en";
+  const lang =
+    rawLoc === "vi" || rawLoc === "zh_CN" || rawLoc === PSEUDO_LOCALE ? rawLoc : "en";
+  return {
+    key,
+    title: key.replace(/[_:-]/g, " "),
+    subtitle: trUiText(lang, "Loading...", "Đang tải...", "加载中...", store ?? undefined),
+    body_markup: "",
+    breakdown: null,
+    wiki_slug: null,
+    loading: true,
+  };
+}
+
+/** Merges two partial `SettingsPatch` objects so rapid slider drags keep every updated field. */
+export function mergeSettingsPatch(base: SettingsPatch | null, incoming: SettingsPatch): SettingsPatch {
+  if (base === null) return { ...incoming };
+  return {
+    locale: incoming.locale ?? base.locale ?? null,
+    audio_mute: incoming.audio_mute ?? base.audio_mute ?? null,
+    audio_master: incoming.audio_master ?? base.audio_master ?? null,
+    audio_music: incoming.audio_music ?? base.audio_music ?? null,
+    audio_ambience: incoming.audio_ambience ?? base.audio_ambience ?? null,
+    audio_sfx: incoming.audio_sfx ?? base.audio_sfx ?? null,
+    audio_ui: incoming.audio_ui ?? base.audio_ui ?? null,
+    tooltip_delay: incoming.tooltip_delay ?? base.tooltip_delay ?? null,
+    tooltip_lock_delay: incoming.tooltip_lock_delay ?? base.tooltip_lock_delay ?? null,
+    tooltip_close_grace: incoming.tooltip_close_grace ?? base.tooltip_close_grace ?? null,
+    tooltip_warm_window: incoming.tooltip_warm_window ?? base.tooltip_warm_window ?? null,
+    tooltip_depth_max: incoming.tooltip_depth_max ?? base.tooltip_depth_max ?? null,
+    tooltip_lock: incoming.tooltip_lock ?? base.tooltip_lock ?? null,
+    reduced_motion: incoming.reduced_motion ?? base.reduced_motion ?? null,
+    colorblind: incoming.colorblind ?? base.colorblind ?? null,
+    fighter_style: incoming.fighter_style ?? base.fighter_style ?? null,
+    letter_hotkeys: incoming.letter_hotkeys ?? base.letter_hotkeys ?? null,
+    vsync: incoming.vsync ?? base.vsync ?? null,
+    fight_speed: incoming.fight_speed ?? base.fight_speed ?? null,
+    fight_auto_pace: incoming.fight_auto_pace ?? base.fight_auto_pace ?? null,
+    spirit_stone_format: incoming.spirit_stone_format ?? base.spirit_stone_format ?? null,
+    new_player_hints: incoming.new_player_hints ?? base.new_player_hints ?? null,
+    quiet_season_mode: incoming.quiet_season_mode ?? base.quiet_season_mode ?? null,
+  };
+}
+
+const TURN_VERB_SET: ReadonlySet<TurnVerb["kind"]> = new Set([
+  "cultivate",
+  "closed_door",
+  "explore",
+  "mission",
+  "travel",
+  "draw_talisman",
+  "retreat_until_ripe",
+]);
+
+/** Maps a UI focus selector ID onto the typed wire `TurnVerb` union. */
+export function focusVerbToTurnVerb(focusId: string): TurnVerb {
+  const clean = focusId.trim() as TurnVerb["kind"];
+  if (TURN_VERB_SET.has(clean)) {
+    return { kind: clean };
+  }
+  return { kind: "cultivate" };
+}
 
 export const Y200_FIXTURE_URL = "/fixtures/y200_prestate.json";
 
@@ -115,20 +227,21 @@ interface ShardManifestLike {
 }
 
 let sharedClient: PortGameClient | null = null;
+let sharedClientEpoch = 0;
 const clientWaiters = new Set<(c: PortGameClient) => void>();
 let sharedRevisionBump: (() => void) | null = null;
-let sharedDataLoaded = false;
-let sharedDataPromise: Promise<Record<string, string>> | null = null;
-let sharedWorldPromise: Promise<void> | null = null;
-let sharedWorldLoaded = false;
+let sharedDataLoadedEpoch = -1;
+let sharedDataPromise: { readonly epoch: number; readonly promise: Promise<Record<string, string>> } | null = null;
+let sharedWorldPromise: { readonly epoch: number; readonly promise: Promise<void> } | null = null;
+let sharedWorldLoadedEpoch = -1;
 
 export function parseWireReply(payloadJson: string): WireReply {
   return JSON.parse(payloadJson) as WireReply;
 }
 
 export function toWireLocale(locale: string): Locale {
-  if (locale === "vi" || locale === "zh_CN") {
-    return locale;
+  if (locale === "vi" || locale === "zh_CN" || locale === PSEUDO_LOCALE) {
+    return locale as Locale;
   }
   return "en";
 }
@@ -139,6 +252,13 @@ export function makeWireEnvelope(req: WireRequest, locale: string): CommandEnvel
 
 /** Publishes or clears the single app-wide `PortGameClient` owned by `useWorldSession`. */
 export function publishSharedClient(c: PortGameClient | null): void {
+  if (c !== sharedClient) {
+    sharedClientEpoch += 1;
+    sharedDataLoadedEpoch = -1;
+    sharedDataPromise = null;
+    sharedWorldLoadedEpoch = -1;
+    sharedWorldPromise = null;
+  }
   sharedClient = c;
   if (c !== null) {
     for (const resolve of clientWaiters) {
@@ -152,10 +272,11 @@ export function publishSharedClient(c: PortGameClient | null): void {
 export function resetSharedSessionCachesIfOwner(owner: PortGameClient | null): void {
   if (sharedClient === owner) {
     publishSharedClient(null);
-    sharedDataLoaded = false;
+    clearViewCache();
+    sharedDataLoadedEpoch = -1;
     sharedDataPromise = null;
     sharedWorldPromise = null;
-    sharedWorldLoaded = false;
+    sharedWorldLoadedEpoch = -1;
   }
 }
 
@@ -170,14 +291,15 @@ export function clearSharedRevisionBump(fn: () => void): void {
 }
 
 export function markSharedWorldLoaded(loaded = true): void {
-  sharedWorldLoaded = loaded;
+  sharedWorldLoadedEpoch = loaded ? sharedClientEpoch : -1;
 }
 
 /** Invalidates cached data/world load flags after a post-crash SimHost restart. */
 export function invalidateSharedGameData(): void {
-  sharedDataLoaded = false;
+  sharedClientEpoch += 1;
+  sharedDataLoadedEpoch = -1;
   sharedDataPromise = null;
-  sharedWorldLoaded = false;
+  sharedWorldLoadedEpoch = -1;
   sharedWorldPromise = null;
 }
 
@@ -245,13 +367,29 @@ async function fetchStemIntoMap(name: string, files: Record<string, string>): Pr
   }
 }
 
-/** Awaits the single `PortGameClient` owned by `useWorldSession` (never spawns a duplicate). */
-export function waitForSharedClient(): Promise<PortGameClient> {
+/** Awaits the single `PortGameClient` owned by `useWorldSession` with timeout bound (RC508-P3-06). */
+export function waitForSharedClient(timeoutMs = 30_000): Promise<PortGameClient> {
   if (sharedClient !== null && !sharedClient.isDisposed) {
     return Promise.resolve(sharedClient);
   }
-  return new Promise<PortGameClient>((resolve) => {
-    clientWaiters.add(resolve);
+  return new Promise<PortGameClient>((resolve, reject) => {
+    let settled = false;
+    const onClient = (c: PortGameClient): void => {
+      if (settled) return;
+      settled = true;
+      if (timer !== null) clearTimeout(timer);
+      resolve(c);
+    };
+    const timer =
+      timeoutMs > 0 && Number.isFinite(timeoutMs)
+        ? setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            clientWaiters.delete(onClient);
+            reject(new Error(`Timed out waiting for simulation client after ${timeoutMs}ms`));
+          }, timeoutMs)
+        : null;
+    clientWaiters.add(onClient);
   });
 }
 
@@ -271,25 +409,26 @@ export function borrowSharedClient(client: PortGameClient): PortGameClient {
   };
 }
 
-/** Triggers a shell-wide revision refresh after a sub-screen mutates the shared `SimHost`. */
+/** Triggers a stale-while-revalidate shell refresh after a sub-screen mutates the shared `SimHost`. */
 export function notifySharedRevision(): void {
-  clearViewCache();
+  invalidateViewCache();
   sharedRevisionBump?.();
 }
 
-/** Fetches and loads all 85 active gameplay `assets/data/*.json` files ONCE into the shared host.
- * Uses bounded fetch batches and drops raw JS strings immediately after serializing the RPC envelope. */
+/** Fetches and loads all 85 active gameplay `assets/data/*.json` files ONCE per client epoch.
+ * Epoch-tagged promises prevent StrictMode/reconnect races from marking stale clients loaded. */
 export async function ensureSharedGameDataLoaded(
   onStatus?: (msg: string) => void,
 ): Promise<Record<string, string>> {
-  if (sharedDataLoaded) {
+  const client = await waitForSharedClient();
+  const myEpoch = sharedClientEpoch;
+  if (sharedDataLoadedEpoch === myEpoch) {
     return {};
   }
-  if (sharedDataPromise !== null) {
-    return sharedDataPromise;
+  if (sharedDataPromise !== null && sharedDataPromise.epoch === myEpoch) {
+    return sharedDataPromise.promise;
   }
-  sharedDataPromise = (async () => {
-    const client = await waitForSharedClient();
+  const promise = (async () => {
     const isDesktop = client.transport === "electron";
     let alreadyLoaded = false;
     if (isDesktop) {
@@ -305,7 +444,9 @@ export async function ensureSharedGameDataLoaded(
       }
     }
     if (alreadyLoaded) {
-      sharedDataLoaded = true;
+      if (sharedClientEpoch === myEpoch && sharedClient === client) {
+        sharedDataLoadedEpoch = myEpoch;
+      }
       return {};
     }
 
@@ -314,6 +455,9 @@ export async function ensureSharedGameDataLoaded(
     for (let i = 0; i < SHARED_CORE_DATA_FILES.length; i += FETCH_BATCH_SIZE) {
       const batch = SHARED_CORE_DATA_FILES.slice(i, i + FETCH_BATCH_SIZE);
       await Promise.all(batch.map((name) => fetchStemIntoMap(name, files)));
+    }
+    if (sharedClientEpoch !== myEpoch || sharedClient !== client) {
+      return {};
     }
 
     onStatus?.("Indexing shared game definitions in SimHost...");
@@ -325,15 +469,13 @@ export async function ensureSharedGameDataLoaded(
       },
       "en",
     );
-    // Drop per-file string references immediately so V8 can reclaim ~80 MiB UTF-16
-    // while `envelope.payloadJson` is encoded and transferred in `client.post`.
     for (const key of Object.keys(files)) {
       delete files[key];
     }
 
     const loadReply = await client.post(envelope, { timeoutMs: 90_000 });
     if (!loadReply.ok) {
-      throw new Error(loadReply.error.message);
+      throw makeCodedError(loadReply.error.message, loadReply.error.code);
     }
     const parsed = parseWireReply(loadReply.payloadJson);
     if (parsed.kind === "error") {
@@ -342,38 +484,44 @@ export async function ensureSharedGameDataLoaded(
     if (parsed.kind === "sim_fault") {
       throw new Error(parsed.reason);
     }
-    notifySharedRevision();
-
-    sharedDataLoaded = true;
+    if (sharedClientEpoch === myEpoch && sharedClient === client) {
+      sharedDataLoadedEpoch = myEpoch;
+      notifySharedRevision();
+    }
     return {};
   })();
 
+  sharedDataPromise = { epoch: myEpoch, promise };
   try {
-    return await sharedDataPromise;
-  } catch (err) {
-    sharedDataPromise = null;
-    throw err;
+    return await promise;
+  } finally {
+    if (sharedDataPromise?.epoch === myEpoch && sharedDataPromise.promise === promise) {
+      sharedDataPromise = null;
+    }
   }
 }
 
-/** Ensures the shared `SimHost` has a live world imported (loads Y200 once if still empty). */
+/** Ensures the shared `SimHost` has a live world imported (epoch-guarded against reconnect races). */
 export async function ensureSharedWorldLoaded(onStatus?: (msg: string) => void): Promise<void> {
   await ensureSharedGameDataLoaded(onStatus);
   const client = await waitForSharedClient();
-  if (sharedWorldLoaded) {
+  const myEpoch = sharedClientEpoch;
+  if (sharedWorldLoadedEpoch === myEpoch) {
     return;
   }
-  if (sharedWorldPromise !== null) {
-    return sharedWorldPromise;
+  if (sharedWorldPromise !== null && sharedWorldPromise.epoch === myEpoch) {
+    return sharedWorldPromise.promise;
   }
-  sharedWorldPromise = (async () => {
+  const promise = (async () => {
     const sumRes = await client.post(
       makeWireEnvelope({ kind: "view", view: { kind: "world_summary" }, locale: "en" }, "en"),
     );
     if (sumRes.ok) {
       const parsed = parseWireReply(sumRes.payloadJson);
       if (parsed.kind === "world_summary" && parsed.living_count > 0) {
-        sharedWorldLoaded = true;
+        if (sharedClientEpoch === myEpoch && sharedClient === client) {
+          sharedWorldLoadedEpoch = myEpoch;
+        }
         return;
       }
     }
@@ -383,6 +531,9 @@ export async function ensureSharedWorldLoaded(onStatus?: (msg: string) => void):
       throw new Error(`HTTP ${response.status} loading ${Y200_FIXTURE_URL}`);
     }
     const jsonText = await response.text();
+    if (sharedClientEpoch !== myEpoch || sharedClient !== client) {
+      return;
+    }
     const res = await client.post(
       makeWireEnvelope(
         { kind: "command", command: { kind: "import_godot_json", json: jsonText }, locale: "en" },
@@ -391,7 +542,7 @@ export async function ensureSharedWorldLoaded(onStatus?: (msg: string) => void):
       { timeoutMs: 60_000 },
     );
     if (!res.ok) {
-      throw new Error(res.error.message);
+      throw makeCodedError(res.error.message, res.error.code);
     }
     const reply = parseWireReply(res.payloadJson);
     if (reply.kind === "error") {
@@ -400,14 +551,19 @@ export async function ensureSharedWorldLoaded(onStatus?: (msg: string) => void):
     if (reply.kind === "sim_fault") {
       throw new Error(reply.reason);
     }
-    sharedWorldLoaded = true;
-    notifySharedRevision();
+    if (sharedClientEpoch === myEpoch && sharedClient === client) {
+      sharedWorldLoadedEpoch = myEpoch;
+      notifySharedRevision();
+    }
   })();
 
+  sharedWorldPromise = { epoch: myEpoch, promise };
   try {
-    await sharedWorldPromise;
+    await promise;
   } finally {
-    sharedWorldPromise = null;
+    if (sharedWorldPromise?.epoch === myEpoch && sharedWorldPromise.promise === promise) {
+      sharedWorldPromise = null;
+    }
   }
 }
 

@@ -134,13 +134,18 @@ export function buildMainGraphPayload(
   const edgeMotifRgb = edgeStyles !== undefined && edgeStyles !== null ? new Uint8Array(e * 3) : null;
   const edgeArcCenters = edgeStyles !== undefined && edgeStyles !== null ? new Float32Array(e * 2) : null;
 
+  let validCount = 0;
   for (let i = 0; i < e; i += 1) {
-    const rf = topo.edge_from[i] ?? 0;
-    const rt = topo.edge_to[i] ?? 0;
-    const df = denseByRaw.get(rf) ?? 0;
-    const dt = denseByRaw.get(rt) ?? 0;
-    edgeFromDense[i] = df;
-    edgeToDense[i] = dt;
+    const rf = topo.edge_from[i];
+    const rt = topo.edge_to[i];
+    if (rf === undefined || rt === undefined) continue;
+    const df = denseByRaw.get(rf);
+    const dt = denseByRaw.get(rt);
+    if (df === undefined || dt === undefined) continue;
+    const outIdx = validCount;
+    validCount += 1;
+    edgeFromDense[outIdx] = df;
+    edgeToDense[outIdx] = dt;
 
     let fl = 0;
     const gA = ((flags[df] ?? 0) & NODE_FLAG_GATED) !== 0;
@@ -165,9 +170,9 @@ export function buildMainGraphPayload(
       const rgb = edgeStyles.colors.get(sk);
       if (rgb !== undefined) {
         fl |= EDGE_FLAG_MOTIF;
-        edgeMotifRgb[i * 3] = rgb[0];
-        edgeMotifRgb[i * 3 + 1] = rgb[1];
-        edgeMotifRgb[i * 3 + 2] = rgb[2];
+        edgeMotifRgb[outIdx * 3] = rgb[0];
+        edgeMotifRgb[outIdx * 3 + 1] = rgb[1];
+        edgeMotifRgb[outIdx * 3 + 2] = rgb[2];
         const lum = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
         if (lum >= 195) {
           fl |= EDGE_FLAG_TRUNK;
@@ -191,15 +196,23 @@ export function buildMainGraphPayload(
         const rb = Math.hypot(bx - arc[0], by - arc[1]);
         if (ra >= 0.25 * VISUAL_SPREAD && ra <= 500 * VISUAL_SPREAD && Math.abs(ra - rb) < 0.14) {
           fl |= EDGE_FLAG_CURVED;
-          edgeArcCenters[i * 2] = arc[0];
-          edgeArcCenters[i * 2 + 1] = arc[1];
+          edgeArcCenters[outIdx * 2] = arc[0];
+          edgeArcCenters[outIdx * 2 + 1] = arc[1];
         }
       }
     }
-    edgeFlags[i] = fl;
+    edgeFlags[outIdx] = fl;
   }
 
-  const { adjOff, adjDst } = buildCsrAdjacency(n, edgeFromDense, edgeToDense);
+  const finalFrom = validCount === e ? edgeFromDense : edgeFromDense.slice(0, validCount);
+  const finalTo = validCount === e ? edgeToDense : edgeToDense.slice(0, validCount);
+  const finalFlags = validCount === e ? edgeFlags : edgeFlags.slice(0, validCount);
+  const finalMotifRgb =
+    edgeMotifRgb === null ? null : validCount === e ? edgeMotifRgb : edgeMotifRgb.slice(0, validCount * 3);
+  const finalArcCenters =
+    edgeArcCenters === null ? null : validCount === e ? edgeArcCenters : edgeArcCenters.slice(0, validCount * 2);
+
+  const { adjOff, adjDst } = buildCsrAdjacency(n, finalFrom, finalTo);
   const clusters: ClusterHull[] = [];
   const clusterIndexById = new Map<number, number>();
   for (let i = 0; i < topo.cluster_ids.length; i += 1) {
@@ -220,7 +233,7 @@ export function buildMainGraphPayload(
     mode: "main",
     id: `dao_do_${topo.baseline}`,
     nodeCount: n,
-    edgeCount: e,
+    edgeCount: validCount,
     rawIds,
     denseByRaw,
     posX,
@@ -232,11 +245,11 @@ export function buildMainGraphPayload(
     flags,
     names: topo.node_names,
     areas: topo.node_areas,
-    edgeFromDense,
-    edgeToDense,
-    edgeMotifRgb,
-    edgeArcCenters,
-    edgeFlags,
+    edgeFromDense: finalFrom,
+    edgeToDense: finalTo,
+    edgeMotifRgb: finalMotifRgb,
+    edgeArcCenters: finalArcCenters,
+    edgeFlags: finalFlags,
     adjOff,
     adjDst,
     clusters,
@@ -296,23 +309,35 @@ export function buildWayGraphPayload(way: DaoWayGraphView): GraphScenePayload {
   const edgeMotifRgb = new Uint8Array(e * 3);
   const accentRgb = parseRuntimeRgbBytes(way.accent) ?? [201, 162, 90];
 
+  let validCount = 0;
   for (let i = 0; i < e; i += 1) {
     const ed = way.edges[i];
-    edgeFromDense[i] = denseByRaw.get(ed?.from ?? 0) ?? 0;
-    edgeToDense[i] = denseByRaw.get(ed?.to ?? 0) ?? 0;
-    edgeFlags[i] = EDGE_FLAG_MOTIF;
-    edgeMotifRgb[i * 3] = accentRgb[0];
-    edgeMotifRgb[i * 3 + 1] = accentRgb[1];
-    edgeMotifRgb[i * 3 + 2] = accentRgb[2];
+    if (ed === undefined) continue;
+    const df = denseByRaw.get(ed.from);
+    const dt = denseByRaw.get(ed.to);
+    if (df === undefined || dt === undefined) continue;
+    const outIdx = validCount;
+    validCount += 1;
+    edgeFromDense[outIdx] = df;
+    edgeToDense[outIdx] = dt;
+    edgeFlags[outIdx] = EDGE_FLAG_MOTIF;
+    edgeMotifRgb[outIdx * 3] = accentRgb[0];
+    edgeMotifRgb[outIdx * 3 + 1] = accentRgb[1];
+    edgeMotifRgb[outIdx * 3 + 2] = accentRgb[2];
   }
 
-  const { adjOff, adjDst } = buildCsrAdjacency(n, edgeFromDense, edgeToDense);
+  const finalFrom = validCount === e ? edgeFromDense : edgeFromDense.slice(0, validCount);
+  const finalTo = validCount === e ? edgeToDense : edgeToDense.slice(0, validCount);
+  const finalFlags = validCount === e ? edgeFlags : edgeFlags.slice(0, validCount);
+  const finalMotifRgb = validCount === e ? edgeMotifRgb : edgeMotifRgb.slice(0, validCount * 3);
+
+  const { adjOff, adjDst } = buildCsrAdjacency(n, finalFrom, finalTo);
 
   return {
     mode: "way",
     id: `way_${way.way_id}`,
     nodeCount: n,
-    edgeCount: e,
+    edgeCount: validCount,
     rawIds,
     denseByRaw,
     posX,
@@ -324,11 +349,11 @@ export function buildWayGraphPayload(way: DaoWayGraphView): GraphScenePayload {
     flags,
     names,
     areas,
-    edgeFromDense,
-    edgeToDense,
-    edgeMotifRgb,
+    edgeFromDense: finalFrom,
+    edgeToDense: finalTo,
+    edgeMotifRgb: finalMotifRgb,
     edgeArcCenters: null,
-    edgeFlags,
+    edgeFlags: finalFlags,
     adjOff,
     adjDst,
     clusters: [],
@@ -339,7 +364,7 @@ export function buildWayGraphPayload(way: DaoWayGraphView): GraphScenePayload {
     wayMeta: {
       wayId: way.way_id,
       category: way.category,
-      element: null,
+      element: way.element ?? null,
       accentSrgb: [accentRgb[0] / 255, accentRgb[1] / 255, accentRgb[2] / 255],
     },
     bounds: computeBounds(posX, posY),

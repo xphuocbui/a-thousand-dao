@@ -1,151 +1,47 @@
 /**
  * Marker layer group for the 705-province map:
- * - Suppresses cluttered province/place dots (v1 `01_map.png` has neither)
- * - Keeps living traveler cluster rings (visible only when Travelers filter is active)
- * - Replaces the flat green beacon disc with v1 `map_bubble.gd` screen-constant
- *   38 px circular-cropped player portrait medallion (ink + brass + cinnabar double bezel
- *   + brass pointer triangle) and 32 px `bubble_abode.png` medallion rendered ON TOP of seat art.
+ * - Renders living traveler clusters as carved brass/rosewood medallions with realm-tier
+ *   jewel (`lead_realm_tier`), cluster count badge (`> 1`), and smooth quadratic Bezier
+ *   travel arcs (`route_tiles`) (`IC-X01` / `RC607-P2-05`).
+ * - Renders v1 `map_bubble.gd` screen-constant 38 px circular-cropped player portrait
+ *   medallion and 32 px `bubble_abode.png` medallion ON TOP of seat art.
  *
  * Every GPU buffer/material/texture/mesh is strictly registered on `ResourceScope`.
  */
 
 import * as THREE from "three";
-import type { MapPlacePin, MapProvinceCell, MapTravelerCluster } from "@ttd/bridge-types";
+import type { MapTravelerCluster } from "@ttd/bridge-types";
 import type { ResourceScope } from "../resource_scope.js";
-import { loadImageElement, type MapStaticData } from "./map_assets.js";
+import { loadImageElement } from "./map_assets.js";
 import { MAP_WORLD_SCALE, tileToWorld } from "./map_camera.js";
-import { createMarkerQuadGeometry } from "./map_geometry.js";
-import type { MapLensId } from "./map_palettes.js";
-import { MARKER_FRAG, MARKER_VERT } from "./map_shaders.js";
+import { createUnitQuadGeometry } from "./map_geometry.js";
+import { MAP_RENDER_ORDER } from "./map_layers.js";
+import {
+  BUBBLE_FRAG,
+  BUBBLE_VERT,
+  TRAVELER_ATLAS_COLS,
+  TRAVELER_ATLAS_ROWS,
+  TRAVELER_MEDALLION_FRAG,
+  TRAVELER_MEDALLION_VERT,
+  drawMedallionCanvas,
+  drawTravelerAtlasCanvas,
+  resolveTravelerRealmRgb,
+  sampleTravelerRouteArc,
+} from "./map_marker_art.js";
+
+export {
+  TRAVELER_REALM_JEWEL_RGB,
+  formatTravelerCountBadge,
+  resolveTravelerRealmRgb,
+  sampleTravelerRouteArc,
+} from "./map_marker_art.js";
 
 const MAX_TRAVELER_INSTANCES = 512;
+const MAX_ARC_VERTICES = 4096;
 const ABODE_ICON_URL = "/assets/icons/ui/bubble_abode.png";
 const PLAYER_MEDALLION_PX = 38;
 const ABODE_MEDALLION_PX = 32;
-const MEDALLION_CANVAS_PX = 128;
-
-const BUBBLE_VERT = /* glsl */ `
-  uniform float uPxPerTile;
-  uniform float uWorldScale;
-  uniform float uSizePx;
-  uniform vec2 uOffsetPx;
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    float s = (uSizePx / max(uPxPerTile, 0.25)) * uWorldScale;
-    vec2 o = (uOffsetPx / max(uPxPerTile, 0.25)) * uWorldScale;
-    vec3 p = vec3(position.x * s + o.x, position.y * s + o.y, 0.0);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-  }
-`;
-
-const BUBBLE_FRAG = /* glsl */ `
-  uniform sampler2D uTex;
-  varying vec2 vUv;
-  void main() {
-    vec4 tex = texture2D(uTex, vUv);
-    if (tex.a <= 0.02) discard;
-    gl_FragColor = tex;
-    #include <colorspace_fragment>
-  }
-`;
-
-function drawMedallionCanvas(
-  kind: "player" | "abode",
-  img: HTMLImageElement | null,
-): HTMLCanvasElement {
-  const c = document.createElement("canvas");
-  c.width = MEDALLION_CANVAS_PX;
-  c.height = MEDALLION_CANVAS_PX;
-  const ctx = c.getContext("2d");
-  if (ctx === null) return c;
-  const half = MEDALLION_CANVAS_PX * 0.5;
-  const r = half - 14;
-
-  // Drop shadow matching map_bubble.gd.
-  ctx.fillStyle = "rgba(13, 8, 5, 0.55)";
-  ctx.beginPath();
-  ctx.arc(half, half + 4, r + 3, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Crisp downward brass pointer triangle toward the place anchor.
-  ctx.fillStyle = "rgb(22, 13, 8)";
-  ctx.beginPath();
-  ctx.moveTo(half, half + r + 11);
-  ctx.lineTo(half - 13, half + r - 5);
-  ctx.lineTo(half + 13, half + r - 5);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = "rgb(201, 162, 90)";
-  ctx.beginPath();
-  ctx.moveTo(half, half + r + 7);
-  ctx.lineTo(half - 9, half + r - 6);
-  ctx.lineTo(half + 9, half + r - 6);
-  ctx.closePath();
-  ctx.fill();
-
-  // Outer ink rim & brass bezel.
-  ctx.fillStyle = "rgb(22, 13, 8)";
-  ctx.beginPath();
-  ctx.arc(half, half, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "rgb(201, 162, 90)";
-  ctx.beginPath();
-  ctx.arc(half, half, r - 3.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  if (kind === "player") {
-    // Crimson + gilded brass double bezel around circular-cropped portrait.
-    ctx.fillStyle = "rgb(132, 25, 27)";
-    ctx.beginPath();
-    ctx.arc(half, half, r - 8.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "rgb(226, 194, 117)";
-    ctx.beginPath();
-    ctx.arc(half, half, r - 13.5, 0, Math.PI * 2);
-    ctx.fill();
-    const innerR = r - 17;
-    ctx.fillStyle = "rgb(42, 26, 18)";
-    ctx.beginPath();
-    ctx.arc(half, half, innerR, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(half, half, innerR - 0.5, 0, Math.PI * 2);
-    ctx.clip();
-    if (img !== null && img.naturalWidth > 0 && img.naturalHeight > 0) {
-      const side = Math.min(img.naturalWidth, img.naturalHeight);
-      const sx = (img.naturalWidth - side) * 0.5;
-      const sy = (img.naturalHeight - side) * 0.22;
-      ctx.drawImage(img, sx, sy, side, side, half - innerR, half - innerR, innerR * 2, innerR * 2);
-    } else {
-      ctx.fillStyle = "rgb(232, 217, 181)";
-      ctx.beginPath();
-      ctx.arc(half, half - 10, 14, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillRect(half - 20, half + 7, 40, 22);
-    }
-    ctx.restore();
-    return c;
-  }
-
-  // Abode medallion: dark rosewood backing + painted bubble_abode.png.
-  const innerR = r - 8;
-  ctx.fillStyle = "rgb(42, 26, 18)";
-  ctx.beginPath();
-  ctx.arc(half, half, innerR, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(half, half, innerR, 0, Math.PI * 2);
-  ctx.clip();
-  if (img !== null && img.naturalWidth > 0) {
-    ctx.drawImage(img, half - innerR, half - innerR, innerR * 2, innerR * 2);
-  }
-  ctx.restore();
-  return c;
-}
+const TRAVELER_MEDALLION_BASE_PX = 24;
 
 interface BubbleQuad {
   readonly mesh: THREE.Mesh;
@@ -159,7 +55,7 @@ function makeBubbleQuad(
   geom: THREE.BufferGeometry,
   sizePx: number,
   offsetPx: readonly [number, number],
-  z: number,
+  renderOrder: number,
   canvas: HTMLCanvasElement,
 ): BubbleQuad {
   const tex = scope.createTexture();
@@ -173,6 +69,7 @@ function makeBubbleQuad(
     vertexShader: BUBBLE_VERT,
     fragmentShader: BUBBLE_FRAG,
     transparent: true,
+    depthTest: false,
     depthWrite: false,
     uniforms: {
       uTex: { value: tex },
@@ -183,93 +80,141 @@ function makeBubbleQuad(
     },
   });
   const mesh = new THREE.Mesh(geom, mat);
-  mesh.position.z = z;
-  mesh.renderOrder = 10;
+  mesh.renderOrder = renderOrder;
   mesh.frustumCulled = false;
   mesh.visible = false;
   scene.add(mesh);
   return { mesh, mat, tex };
 }
 
-/** Owns traveler cluster rings and screen-constant player/abode medallions inside `MapScene`. */
+/** Owns traveler cluster medallions, travel arcs, and screen-constant player/abode medallions inside `MapScene`. */
 export class MapMarkerLayers {
   private readonly dummy = new THREE.Object3D();
   private readonly travelerMesh: THREE.InstancedMesh;
   private readonly travelerMat: THREE.ShaderMaterial;
   private readonly travelerColors: Float32Array;
   private readonly travelerScales: Float32Array;
+  private readonly travelerCells: Float32Array;
+  private readonly routeArcGeom: THREE.BufferGeometry;
+  private readonly routeArcPositions: Float32Array;
+  private readonly routeArcLines: THREE.LineSegments;
   private readonly playerBubble: BubbleQuad;
   private readonly abodeBubble: BubbleQuad;
+  private readonly onAssetReady: (() => void) | undefined;
   private loadedPortraitUrl: string | null = null;
-  private abodeIconLoaded = false;
+  private pendingPortraitUrl: string | null = null;
+  private travelersVisible = true;
   private disposed = false;
 
-  constructor(scope: ResourceScope, scene: THREE.Scene, reducedMotion: boolean) {
+  constructor(
+    scope: ResourceScope,
+    scene: THREE.Scene,
+    reducedMotion: boolean,
+    onAssetReady?: () => void,
+  ) {
+    this.onAssetReady = onAssetReady;
     scope.onDispose(() => { this.disposed = true; });
 
-    const built = createMarkerQuadGeometry(scope, 0.15, MAX_TRAVELER_INSTANCES);
+    const travelerGeom = createUnitQuadGeometry(scope);
+    const colors = new Float32Array(MAX_TRAVELER_INSTANCES * 3);
+    const phases = new Float32Array(MAX_TRAVELER_INSTANCES);
+    const scales = new Float32Array(MAX_TRAVELER_INSTANCES).fill(1);
+    const cells = new Float32Array(MAX_TRAVELER_INSTANCES * 2);
+    for (let i = 0; i < MAX_TRAVELER_INSTANCES; i += 1) phases[i] = (i * 0.61803398875) % 1;
+    travelerGeom.setAttribute("aColor", new THREE.InstancedBufferAttribute(colors, 3));
+    travelerGeom.setAttribute("aPhase", new THREE.InstancedBufferAttribute(phases, 1));
+    travelerGeom.setAttribute("aScale", new THREE.InstancedBufferAttribute(scales, 1));
+    travelerGeom.setAttribute("aCell", new THREE.InstancedBufferAttribute(cells, 2));
+
+    const atlasTex = scope.createTexture();
+    const atlasCanvas = drawTravelerAtlasCanvas();
+    if (atlasCanvas !== null) atlasTex.image = atlasCanvas;
+    atlasTex.colorSpace = THREE.SRGBColorSpace;
+    atlasTex.minFilter = THREE.LinearFilter;
+    atlasTex.magFilter = THREE.LinearFilter;
+    atlasTex.needsUpdate = true;
+
     this.travelerMat = scope.createShaderMaterial({
-      vertexShader: MARKER_VERT,
-      fragmentShader: MARKER_FRAG,
+      vertexShader: TRAVELER_MEDALLION_VERT,
+      fragmentShader: TRAVELER_MEDALLION_FRAG,
       transparent: true,
+      depthTest: false,
       depthWrite: false,
       uniforms: {
+        uAtlasTex: { value: atlasTex },
+        uAtlasGrid: { value: new THREE.Vector2(TRAVELER_ATLAS_COLS, TRAVELER_ATLAS_ROWS) },
         uTime: { value: 0 },
         uReducedMotion: { value: reducedMotion ? 1 : 0 },
-        uPulseAmp: { value: 0.10 },
-        uOpacity: { value: 0.90 },
-        uRingOnly: { value: 1 },
+        uPulseAmp: { value: 0.08 },
+        uOpacity: { value: 0.94 },
+        uPxPerTile: { value: 1.55 },
+        uWorldScale: { value: MAP_WORLD_SCALE },
+        uDiameterPx: { value: TRAVELER_MEDALLION_BASE_PX },
       },
     });
-    this.travelerMesh = scope.own(new THREE.InstancedMesh(built.geometry, this.travelerMat, MAX_TRAVELER_INSTANCES));
+    this.travelerMesh = scope.own(new THREE.InstancedMesh(travelerGeom, this.travelerMat, MAX_TRAVELER_INSTANCES));
     this.travelerMesh.count = 0;
-    this.travelerMesh.position.z = 0.08;
+    this.travelerMesh.renderOrder = MAP_RENDER_ORDER.travelers;
+    this.travelerMesh.frustumCulled = false;
     scene.add(this.travelerMesh);
-    this.travelerColors = built.colors;
-    this.travelerScales = built.scales;
+    this.travelerColors = colors;
+    this.travelerScales = scales;
+    this.travelerCells = cells;
 
-    const unitQuad = scope.createBufferGeometry();
-    unitQuad.setAttribute(
-      "position",
-      new THREE.BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3),
-    );
-    unitQuad.setAttribute("uv", new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2));
-    unitQuad.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1));
+    this.routeArcGeom = scope.createBufferGeometry();
+    this.routeArcPositions = new Float32Array(MAX_ARC_VERTICES * 3);
+    const arcAttr = new THREE.BufferAttribute(this.routeArcPositions, 3);
+    arcAttr.setUsage(THREE.DynamicDrawUsage);
+    this.routeArcGeom.setAttribute("position", arcAttr);
+    this.routeArcGeom.setDrawRange(0, 0);
+    const arcMat = scope.own(new THREE.LineBasicMaterial({
+      color: new THREE.Color(200 / 255, 162 / 255, 88 / 255),
+      transparent: true,
+      opacity: 0.72,
+      depthTest: false,
+      depthWrite: false,
+    }));
+    this.routeArcLines = scope.own(new THREE.LineSegments(this.routeArcGeom, arcMat));
+    this.routeArcLines.renderOrder = MAP_RENDER_ORDER.travelers - 0.1;
+    this.routeArcLines.frustumCulled = false;
+    this.routeArcLines.visible = false;
+    scene.add(this.routeArcLines);
 
-    // Player sits slightly up-left (38px), abode slightly up-right (32px), clearly ON TOP of seat art.
+    const unitQuad = createUnitQuadGeometry(scope);
     this.playerBubble = makeBubbleQuad(
-      scope, scene, unitQuad, PLAYER_MEDALLION_PX, [-22, 22], 0.16, drawMedallionCanvas("player", null),
+      scope, scene, unitQuad, PLAYER_MEDALLION_PX, [-22, 22], MAP_RENDER_ORDER.player, drawMedallionCanvas("player", null),
     );
     this.abodeBubble = makeBubbleQuad(
-      scope, scene, unitQuad, ABODE_MEDALLION_PX, [22, 18], 0.15, drawMedallionCanvas("abode", null),
+      scope, scene, unitQuad, ABODE_MEDALLION_PX, [22, 18], MAP_RENDER_ORDER.abode, drawMedallionCanvas("abode", null),
     );
 
     void loadImageElement(ABODE_ICON_URL).then((img) => {
       if (this.disposed || img === null) return;
-      this.abodeIconLoaded = true;
       this.abodeBubble.tex.image = drawMedallionCanvas("abode", img);
       this.abodeBubble.tex.needsUpdate = true;
+      this.onAssetReady?.();
     });
   }
 
   setTravelersVisible(visible: boolean): void {
+    this.travelersVisible = visible;
     this.travelerMesh.visible = visible;
+    this.routeArcLines.visible = visible && this.routeArcGeom.drawRange.count > 0;
   }
 
-  /** Keeps player & abode medallions constant screen size (38 px / 32 px) at every zoom. */
+  /** Keeps player/abode medallions (38 px / 32 px) and traveler medallions (20-32 px) constant screen size. */
   setZoomOpacity(pxPerTile: number): void {
     const pPx = this.playerBubble.mat.uniforms["uPxPerTile"];
     const aPx = this.abodeBubble.mat.uniforms["uPxPerTile"];
+    const tPx = this.travelerMat.uniforms["uPxPerTile"];
     if (pPx !== undefined) pPx.value = pxPerTile;
     if (aPx !== undefined) aPx.value = pxPerTile;
+    if (tPx !== undefined) tPx.value = pxPerTile;
   }
 
   setTime(animTime: number): void {
     const ut = this.travelerMat.uniforms["uTime"];
     if (ut !== undefined) ut.value = animTime;
-    if (this.playerBubble.mesh.visible && this.loadedPortraitUrl === null) {
-      this.trySyncPlayerPortrait();
-    }
   }
 
   setReducedMotion(flag: boolean): void {
@@ -281,14 +226,9 @@ export class MapMarkerLayers {
     }
   }
 
-  /** Province dots intentionally suppressed for v1 `01_map.png` parity. */
-  updateProvinces(_data: MapStaticData, _liveProvs: readonly MapProvinceCell[], _lens: MapLensId, _colorblind: boolean): void {}
-
-  /** Place dots intentionally suppressed for v1 `01_map.png` parity. */
-  updatePlaces(_places: readonly MapPlacePin[]): void {}
-
   updateTravelers(travelers: readonly MapTravelerCluster[]): void {
     const count = Math.min(travelers.length, MAX_TRAVELER_INSTANCES);
+    let arcFloatOffset = 0;
     for (let i = 0; i < count; i += 1) {
       const tr = travelers[i];
       if (tr === undefined) continue;
@@ -297,35 +237,88 @@ export class MapMarkerLayers {
       this.dummy.scale.setScalar(1);
       this.dummy.updateMatrix();
       this.travelerMesh.setMatrixAt(i, this.dummy.matrix);
-      if (tr.has_watched) {
-        this.travelerColors[i * 3] = 0.91;
-        this.travelerColors[i * 3 + 1] = 0.54;
-        this.travelerColors[i * 3 + 2] = 0.47;
-        this.travelerScales[i] = 1.45;
-      } else {
-        this.travelerColors[i * 3] = 0.66;
-        this.travelerColors[i * 3 + 1] = 0.82;
-        this.travelerColors[i * 3 + 2] = 1.0;
-        this.travelerScales[i] = 0.9 + Math.min(0.6, Math.log2(tr.count + 1) * 0.2);
+
+      const jewel = resolveTravelerRealmRgb(tr.lead_realm_tier);
+      this.travelerColors[i * 3] = jewel[0];
+      this.travelerColors[i * 3 + 1] = jewel[1];
+      this.travelerColors[i * 3 + 2] = jewel[2];
+
+      const badgeCol = tr.count <= 1 ? 0 : Math.min(9, Math.trunc(tr.count) - 1);
+      const badgeRow = tr.has_watched ? 1 : 0;
+      this.travelerCells[i * 2] = badgeCol;
+      this.travelerCells[i * 2 + 1] = badgeRow;
+      this.travelerScales[i] = tr.has_watched
+        ? 1.24
+        : 0.92 + Math.min(0.32, Math.log2(tr.count + 1) * 0.12);
+
+      if (Array.isArray(tr.route_tiles) && tr.route_tiles.length >= 2) {
+        const sampled = sampleTravelerRouteArc(tr.route_tiles, 8);
+        const remaining = this.routeArcPositions.length - arcFloatOffset;
+        if (sampled.length > 0 && remaining >= 6) {
+          const copyLen = Math.min(sampled.length, Math.floor(remaining / 6) * 6);
+          this.routeArcPositions.set(sampled.subarray(0, copyLen), arcFloatOffset);
+          arcFloatOffset += copyLen;
+        }
       }
     }
     this.travelerMesh.count = count;
     this.travelerMesh.instanceMatrix.needsUpdate = true;
     const cAttr = this.travelerMesh.geometry.getAttribute("aColor");
     const sAttr = this.travelerMesh.geometry.getAttribute("aScale");
+    const cellAttr = this.travelerMesh.geometry.getAttribute("aCell");
     if (cAttr instanceof THREE.BufferAttribute) cAttr.needsUpdate = true;
     if (sAttr instanceof THREE.BufferAttribute) sAttr.needsUpdate = true;
+    if (cellAttr instanceof THREE.BufferAttribute) cellAttr.needsUpdate = true;
+
+    const arcVertexCount = Math.floor(arcFloatOffset / 3);
+    this.routeArcGeom.setDrawRange(0, arcVertexCount);
+    const posAttr = this.routeArcGeom.getAttribute("position");
+    if (posAttr instanceof THREE.BufferAttribute) posAttr.needsUpdate = true;
+    this.routeArcLines.visible = this.travelersVisible && arcVertexCount > 0;
+  }
+
+  /** Explicitly updates the player portrait medallion texture whenever `url` changes (`RC607-P3-07`). */
+  setPlayerPortraitUrl(url: string | null): void {
+    const nextUrl = url !== null && url.length > 0 ? url : null;
+    if (nextUrl === this.loadedPortraitUrl && this.pendingPortraitUrl === null) return;
+    if (nextUrl === null) {
+      this.pendingPortraitUrl = null;
+      this.loadedPortraitUrl = null;
+      this.playerBubble.tex.image = drawMedallionCanvas("player", null);
+      this.playerBubble.tex.needsUpdate = true;
+      return;
+    }
+    if (nextUrl === this.pendingPortraitUrl) return;
+    this.pendingPortraitUrl = nextUrl;
+    void loadImageElement(nextUrl).then((img) => {
+      if (this.disposed || this.pendingPortraitUrl !== nextUrl) return;
+      this.pendingPortraitUrl = null;
+      if (img === null) {
+        this.loadedPortraitUrl = null;
+        this.playerBubble.tex.image = drawMedallionCanvas("player", null);
+        this.playerBubble.tex.needsUpdate = true;
+        this.onAssetReady?.();
+        return;
+      }
+      this.loadedPortraitUrl = nextUrl;
+      this.playerBubble.tex.image = drawMedallionCanvas("player", img);
+      this.playerBubble.tex.needsUpdate = true;
+      this.onAssetReady?.();
+    });
   }
 
   updateBeacons(
     playerTile: readonly [number, number] | null,
     abodeTile: readonly [number, number] | null,
+    playerPortraitUrl?: string | null,
   ): void {
+    if (playerPortraitUrl !== undefined) {
+      this.setPlayerPortraitUrl(playerPortraitUrl);
+    }
     if (playerTile !== null) {
       const [wx, wy] = tileToWorld(playerTile[0] + 0.5, playerTile[1] + 0.5);
-      this.playerBubble.mesh.position.set(wx, wy, 0.16);
+      this.playerBubble.mesh.position.set(wx, wy, 0);
       this.playerBubble.mesh.visible = true;
-      this.trySyncPlayerPortrait();
     } else {
       this.playerBubble.mesh.visible = false;
     }
@@ -337,25 +330,10 @@ export class MapMarkerLayers {
       if (off !== undefined && off.value instanceof THREE.Vector2) {
         off.value.set(sameTile ? 22 : 0, sameTile ? 18 : 20);
       }
-      this.abodeBubble.mesh.position.set(wx, wy, 0.15);
+      this.abodeBubble.mesh.position.set(wx, wy, 0);
       this.abodeBubble.mesh.visible = true;
     } else {
       this.abodeBubble.mesh.visible = false;
     }
-    void this.abodeIconLoaded;
-  }
-
-  private trySyncPlayerPortrait(): void {
-    if (typeof document === "undefined") return;
-    const dockImg = document.querySelector('[data-testid="player-portrait-dock"] img');
-    if (!(dockImg instanceof HTMLImageElement)) return;
-    const src = dockImg.getAttribute("src") ?? "";
-    if (!src.includes("/assets/portraits/") || src === this.loadedPortraitUrl) return;
-    this.loadedPortraitUrl = src;
-    void loadImageElement(src).then((img) => {
-      if (this.disposed || img === null || this.loadedPortraitUrl !== src) return;
-      this.playerBubble.tex.image = drawMedallionCanvas("player", img);
-      this.playerBubble.tex.needsUpdate = true;
-    });
   }
 }

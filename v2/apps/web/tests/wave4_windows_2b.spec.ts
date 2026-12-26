@@ -2,12 +2,34 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { installWave4DTestHost } from "./wave4_windows_2b_harness.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const EVIDENCE_DIR = path.resolve(
   __dirname,
   "../../../../production/qa/evidence/v2",
 );
+const Y200_FIXTURE_PATH = path.resolve(
+  __dirname,
+  "../../../tests/sim-oracle-tests/fixtures/y200_prestate.json",
+);
+
+function readY200LivingCountFormatted(): string {
+  const parsed = JSON.parse(fs.readFileSync(Y200_FIXTURE_PATH, "utf8")) as {
+    db?: { tables?: { people?: unknown } };
+    people?: unknown;
+  };
+  const rawPeople = parsed.db?.tables?.people ?? parsed.people;
+  const peopleArr = Array.isArray(rawPeople)
+    ? rawPeople
+    : rawPeople !== null && typeof rawPeople === "object"
+      ? Object.values(rawPeople)
+      : [];
+  const living = peopleArr.filter(
+    (p): p is { alive?: boolean } => p !== null && typeof p === "object" && (p as { alive?: boolean }).alive !== false,
+  ).length;
+  return living.toLocaleString("en-US");
+}
 
 const PNG_FINDER = path.join(EVIDENCE_DIR, "wave4_character_finder.png");
 const PNG_LEGENDS = path.join(EVIDENCE_DIR, "wave4_world_legends.png");
@@ -35,386 +57,6 @@ const WAVE4B_OVERLAYS = [
   "places_panel",
   "map_context",
 ] as const;
-
-declare global {
-  interface Window {
-    __ttdWorkerSpawnCount?: number;
-    __ttdActiveWorkers?: number;
-    __ttdTestHost4D?: {
-      openWindow: (kind: string, surface: "panel" | "full_screen", title: string, subject?: string) => Promise<void>;
-      closeWindow: () => void;
-      openOverlay: (id: string, subject?: string, payload?: unknown) => void;
-      closeOverlay: (id?: string) => void;
-      testEscOutcome: (focus?: string) => string;
-      getActiveOverlayIds: () => string[];
-      getWindowKind: () => string | null;
-      mountFocusComparisonSample: () => Promise<void>;
-      unmountFocusComparisonSample: () => void;
-      dispose: () => void;
-    };
-  }
-}
-
-async function installWave4DTestHost(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    type ReactMod = typeof import("react");
-    type ReactDomMod = typeof import("react-dom/client");
-    type WindowRegMod = typeof import("../src/ui/shell/window_registry.js");
-    type OverlayRegMod = typeof import("../src/ui/shell/overlay_registry.js");
-    type EscRouterMod = typeof import("../src/ui/shell/esc_router.js");
-    type RuntimeMod = typeof import("../src/ui/components/window_runtime.js");
-    type FocusMod = typeof import("../src/ui/components/FocusComparison.js");
-
-    const resUrls = performance.getEntriesByType("resource").map((r) => r.name);
-    const findUrl = (re: RegExp, fallback: string): string => {
-      const hit = resUrls.find((u) => re.test(u));
-      if (hit === undefined) return fallback;
-      const p = new URL(hit);
-      return `${p.pathname}${p.search}`;
-    };
-
-    const dynImport = (url: string): Promise<unknown> => import(/* @vite-ignore */ url);
-    const reactMod = (await dynImport(
-      findUrl(/\/node_modules\/\.vite\/deps\/react\.js(\?|$)/, "/node_modules/.vite/deps/react.js"),
-    )) as { default?: ReactMod } & ReactMod;
-    const React = reactMod.default ?? reactMod;
-    const reactDomMod = (await dynImport(
-      findUrl(
-        /\/node_modules\/\.vite\/deps\/react-dom_client\.js(\?|$)/,
-        "/node_modules/.vite/deps/react-dom_client.js",
-      ),
-    )) as { default?: ReactDomMod } & ReactDomMod;
-    const ReactDOM = reactDomMod.default ?? reactDomMod;
-
-    const { windowRegistry } = (await dynImport(
-      findUrl(/\/src\/ui\/shell\/window_registry\.ts(\?|$)/, "/src/ui/shell/window_registry.ts"),
-    )) as WindowRegMod;
-    const { overlayRegistry } = (await dynImport(
-      findUrl(/\/src\/ui\/shell\/overlay_registry\.ts(\?|$)/, "/src/ui/shell/overlay_registry.ts"),
-    )) as OverlayRegMod;
-    const { routeEsc } = (await dynImport(
-      findUrl(/\/src\/ui\/shell\/esc_router\.ts(\?|$)/, "/src/ui/shell/esc_router.ts"),
-    )) as EscRouterMod;
-    const { ensureWindowClient } = (await dynImport(
-      findUrl(
-        /\/src\/ui\/components\/window_runtime\.ts(\?|$)/,
-        "/src/ui/components/window_runtime.ts",
-      ),
-    )) as RuntimeMod;
-    const { FocusComparison } = (await dynImport(
-      findUrl(
-        /\/src\/ui\/components\/FocusComparison\.tsx(\?|$)/,
-        "/src/ui/components/FocusComparison.tsx",
-      ),
-    )) as FocusMod;
-
-    await ensureWindowClient();
-
-    const mountNode = document.createElement("div");
-    mountNode.id = "ttd-4d-test-host";
-    mountNode.setAttribute("data-theme", "rosewood");
-    const shell = document.querySelector(".ttd-shell") ?? document.body;
-    shell.appendChild(mountNode);
-    const root = ReactDOM.createRoot(mountNode);
-
-    let activeWin: {
-      kind: string;
-      surface: "panel" | "full_screen";
-      title: string;
-      subject: string;
-      Comp: React.ComponentType<{ subject: string; section: string; locked: boolean }>;
-    } | null = null;
-    let activeOverlays: Array<{ id: string; subject: string; payload: unknown }> = [];
-    let showFocusSample = false;
-
-    const render = (): void => {
-      const children: React.ReactNode[] = [];
-
-      if (activeWin !== null) {
-        if (activeWin.surface === "panel") {
-          children.push(
-            React.createElement(
-              "aside",
-              {
-                key: `win-${activeWin.kind}`,
-                className: "ttd-panel",
-                "data-testid": "window-host-drawer",
-                "data-window-kind": activeWin.kind,
-                style: {
-                  position: "fixed",
-                  top: 96,
-                  right: 10,
-                  bottom: 62,
-                  width: 470,
-                  maxWidth: "calc(100vw - 24px)",
-                  display: "flex",
-                  flexDirection: "column",
-                  zIndex: 42,
-                  overflow: "hidden",
-                },
-              },
-              React.createElement(
-                "div",
-                {
-                  style: {
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    padding: "6px 10px",
-                    borderBottom: "1px solid var(--ttd-gilt)",
-                    backgroundColor: "var(--ttd-rosewood-elevated)",
-                  },
-                },
-                React.createElement(
-                  "strong",
-                  {
-                    style: {
-                      flex: 1,
-                      fontFamily: "var(--ttd-font-heading)",
-                      color: "var(--ttd-brass)",
-                      fontSize: "var(--ttd-text-large)",
-                    },
-                  },
-                  activeWin.title,
-                ),
-                React.createElement(
-                  "button",
-                  {
-                    type: "button",
-                    className: "ttd-btn ttd-btn-compact",
-                    "data-testid": "btn-4d-close-window",
-                    onClick: () => {
-                      activeWin = null;
-                      render();
-                    },
-                  },
-                  "✕",
-                ),
-              ),
-              React.createElement(
-                "div",
-                { style: { flex: 1, overflowY: "auto", padding: 10 } },
-                React.createElement(activeWin.Comp, {
-                  subject: activeWin.subject,
-                  section: "",
-                  locked: false,
-                }),
-              ),
-            ),
-          );
-        } else {
-          children.push(
-            React.createElement(
-              "section",
-              {
-                key: `full-${activeWin.kind}`,
-                "data-testid": "full-screen-host",
-                "data-fullscreen-kind": activeWin.kind,
-                style: {
-                  position: "fixed",
-                  inset: 0,
-                  zIndex: 48,
-                  display: "flex",
-                  flexDirection: "column",
-                  backgroundColor: "var(--ttd-rosewood)",
-                  pointerEvents: "auto",
-                },
-              },
-              React.createElement(
-                "div",
-                {
-                  style: {
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    padding: "6px 12px",
-                    borderBottom: "1px solid var(--ttd-brass)",
-                    backgroundColor: "var(--ttd-recess)",
-                  },
-                },
-                React.createElement(
-                  "button",
-                  {
-                    type: "button",
-                    className: "ttd-btn ttd-btn-compact",
-                    "data-testid": "btn-4d-close-full",
-                    onClick: () => {
-                      activeWin = null;
-                      render();
-                    },
-                  },
-                  "← Back to map",
-                ),
-                React.createElement(
-                  "strong",
-                  {
-                    style: {
-                      fontFamily: "var(--ttd-font-heading)",
-                      color: "var(--ttd-brass)",
-                      fontSize: "var(--ttd-text-heading)",
-                    },
-                  },
-                  activeWin.title,
-                ),
-              ),
-              React.createElement(
-                "div",
-                { style: { flex: 1, position: "relative", overflow: "hidden" } },
-                React.createElement(activeWin.Comp, {
-                  subject: activeWin.subject,
-                  section: "",
-                  locked: false,
-                }),
-              ),
-            ),
-          );
-        }
-      }
-
-      if (showFocusSample) {
-        children.push(
-          React.createElement(
-            "div",
-            {
-              key: "focus-sample",
-              style: {
-                position: "fixed",
-                left: 20,
-                bottom: 60,
-                width: 440,
-                zIndex: 80,
-                pointerEvents: "auto",
-              },
-            },
-            React.createElement(FocusComparison, {
-              title: "Season Focus Comparison",
-              left: { id: "cultivate", title: "Cultivate", badge: "Current", showPlaceholderArt: true },
-              right: { id: "explore", title: "Explore", badge: "Alt", showPlaceholderArt: true },
-              metrics: [
-                { key: "qi", label: "Qi Gain", leftValue: 12, rightValue: 4, unit: "" },
-                { key: "risk", label: "Risk", leftValue: 5, rightValue: 18, unit: "%", higherIsBetter: false },
-              ],
-            }),
-          ),
-        );
-      }
-
-      for (const entry of activeOverlays) {
-        const reg = overlayRegistry.get(entry.id);
-        if (reg === null) {
-          throw new Error(`Overlay not auto-registered: ${entry.id}`);
-        }
-        children.push(
-          React.createElement(reg.component, {
-            key: `ov-${entry.id}`,
-            subject: entry.subject,
-            payload: entry.payload,
-            onClose: () => {
-              activeOverlays = activeOverlays.filter((item) => item.id !== entry.id);
-              render();
-            },
-          }),
-        );
-      }
-
-      root.render(React.createElement(React.Fragment, null, ...children));
-    };
-
-    const onKeyDown = (ev: KeyboardEvent): void => {
-      if (ev.key !== "Escape") return;
-      const activeEl = document.activeElement;
-      const textInputActive =
-        activeEl instanceof HTMLInputElement || activeEl instanceof HTMLTextAreaElement;
-      if (textInputActive) return; // UncontrolledTextInput handles blur-first!
-      const ids = activeOverlays.map((o) => o.id);
-      const outcome = routeEsc({
-        modal_open: overlayRegistry.hasOpenLayer(ids, "modal"),
-        text_input_active: false,
-        tooltip_open: false,
-        running: false,
-        panel_open: activeWin?.surface === "panel",
-        z7_open: activeWin?.surface === "full_screen" || overlayRegistry.hasOpenLayer(ids, "z7"),
-        focus: "",
-      });
-      if (outcome === "modal") {
-        const top = [...activeOverlays]
-          .reverse()
-          .find((o) => overlayRegistry.get(o.id)?.zLayer === "modal");
-        if (top !== undefined) {
-          activeOverlays = activeOverlays.filter((item) => item.id !== top.id);
-          ev.stopPropagation();
-          render();
-        }
-      } else if (outcome === "z7") {
-        const topZ7 = [...activeOverlays]
-          .reverse()
-          .find((o) => overlayRegistry.get(o.id)?.zLayer === "z7");
-        if (topZ7 !== undefined) {
-          activeOverlays = activeOverlays.filter((item) => item.id !== topZ7.id);
-        } else if (activeWin?.surface === "full_screen") {
-          activeWin = null;
-        }
-        ev.stopPropagation();
-        render();
-      } else if (outcome === "panel" && activeWin !== null) {
-        activeWin = null;
-        ev.stopPropagation();
-        render();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, { capture: true });
-
-    window.__ttdTestHost4D = {
-      async openWindow(kind, surface, title, subject = "") {
-        const loaded = await windowRegistry.loadByKind(kind);
-        if (loaded === null) {
-          throw new Error(`Window route not auto-registered: ${kind}`);
-        }
-        if (loaded.surface !== surface) {
-          throw new Error(`Window "${kind}" expected surface "${surface}", got "${loaded.surface}"`);
-        }
-        activeWin = { kind, surface, title, subject, Comp: loaded.component };
-        render();
-      },
-      closeWindow() {
-        activeWin = null;
-        render();
-      },
-      openOverlay(id, subject = "", payload = null) {
-        activeOverlays = [...activeOverlays.filter((o) => o.id !== id), { id, subject, payload }];
-        render();
-      },
-      closeOverlay(id) {
-        activeOverlays = id === undefined ? [] : activeOverlays.filter((o) => o.id !== id);
-        render();
-      },
-      testEscOutcome(focus = "") {
-        const ids = activeOverlays.map((o) => o.id);
-        return routeEsc({
-          modal_open: overlayRegistry.hasOpenLayer(ids, "modal"),
-          panel_open: activeWin?.surface === "panel",
-          z7_open: activeWin?.surface === "full_screen" || overlayRegistry.hasOpenLayer(ids, "z7"),
-          focus,
-        });
-      },
-      getActiveOverlayIds: () => activeOverlays.map((o) => o.id),
-      getWindowKind: () => activeWin?.kind ?? null,
-      async mountFocusComparisonSample() {
-        showFocusSample = true;
-        render();
-      },
-      unmountFocusComparisonSample() {
-        showFocusSample = false;
-        render();
-      },
-      dispose() {
-        window.removeEventListener("keydown", onKeyDown, { capture: true });
-        root.unmount();
-        mountNode.remove();
-      },
-    };
-  });
-}
 
 async function assertCleanText(page: Page, testId: string, label: string): Promise<void> {
   const txt = await page.getByTestId(testId).innerText();
@@ -476,8 +118,9 @@ test("Wave 4 Lane 4D: 6 windows + 5 overlays + 5 shared components + non_combat_
     timeout: 20_000,
   });
 
+  const fixtureLiving = readY200LivingCountFormatted();
   await page.getByTestId("btn-import-y200").click();
-  await expect(page.getByTestId("stat-living")).toHaveText("5,112", {
+  await expect(page.getByTestId("stat-living")).toHaveText(fixtureLiving, {
     timeout: 35_000,
   });
 
@@ -541,15 +184,27 @@ test("Wave 4 Lane 4D: 6 windows + 5 overlays + 5 shared components + non_combat_
       await page.waitForTimeout(250);
       await page.screenshot({ path: PNG_FINDER, fullPage: false, timeout: 20_000 });
 
-      // Test Vietnamese-safe UncontrolledTextInput filter + blur-first Escape.
+      // Test Vietnamese-safe UncontrolledTextInput filter + deterministic loading/query attrs (`W13-E2E-03`).
       const input = page.locator("#character-finder-search");
+      const totalEl = page.getByTestId("character-finder-total");
       await input.fill("Trần");
       await expect(input).toHaveValue("Trần");
-      await page.waitForTimeout(350);
+      await expect(totalEl).toHaveAttribute("data-query", "tran", { timeout: 15_000 });
+      await expect(totalEl).toHaveAttribute("data-loading", "false", { timeout: 15_000 });
+      await expect
+        .poll(
+          async () => {
+            const raw = ((await totalEl.textContent()) ?? "").replace(/,/g, "").trim();
+            const n = Number(raw);
+            return Number.isFinite(n) ? n : -1;
+          },
+          { timeout: 15_000 },
+        )
+        .toBeGreaterThan(0);
       const filteredTotal = Number(
-        ((await page.getByTestId("character-finder-total").textContent()) ?? "0").replace(/,/g, ""),
+        ((await totalEl.textContent()) ?? "0").replace(/,/g, "").trim(),
       );
-      expect(filteredTotal).toBeGreaterThanOrEqual(0);
+      expect(filteredTotal).toBeGreaterThan(0);
       expect(filteredTotal).toBeLessThan(totalRows);
 
       // First Escape blurs input without closing panel.
@@ -557,18 +212,36 @@ test("Wave 4 Lane 4D: 6 windows + 5 overlays + 5 shared components + non_combat_
       expect(await page.evaluate(() => window.__ttdTestHost4D?.getWindowKind())).toBe("character_finder");
 
       await input.fill("");
-      await page.waitForTimeout(300);
+      await expect(totalEl).toHaveAttribute("data-query", "", { timeout: 15_000 });
+      await expect(totalEl).toHaveAttribute("data-loading", "false", { timeout: 15_000 });
+      await expect
+        .poll(
+          async () => Number(((await totalEl.textContent()) ?? "0").replace(/,/g, "").trim()),
+          { timeout: 15_000 },
+        )
+        .toBe(totalRows);
     } else if (win.kind === "codex") {
       await expect(page.getByTestId("codex-progress")).toBeVisible({ timeout: 15_000 });
       await expect(page.getByTestId("codex-virtual-list")).toBeVisible();
+      await page.getByTestId("codex-tab-origins").click();
+      await expect(page.getByTestId("codex-achievements-count")).toBeVisible();
+      await page.getByTestId("codex-tab-lives").click();
+      await page.getByTestId("codex-tab-entries").click();
     } else if (win.kind === "economy") {
       await expect(page.getByTestId("economy-conservation-svg")).toBeVisible({ timeout: 15_000 });
       await expect(page.getByTestId("economy-ledger-status")).toBeVisible();
+      await page.getByTestId("economy-tab-markets").click();
+      await page.getByTestId("economy-tab-arbitrage").click();
+      await expect(page.getByTestId("economy-arbitrage-tab")).toBeVisible();
+      await page.getByTestId("economy-tab-overview").click();
     } else if (win.kind === "world_legends") {
       await expect(page.getByTestId("legends-eras-svg")).toBeVisible({ timeout: 15_000 });
       await expect(page.getByTestId("legends-powers-svg")).toBeVisible();
       await page.waitForTimeout(250);
       await page.screenshot({ path: PNG_LEGENDS, fullPage: false, timeout: 20_000 });
+      await page.getByTestId("legends-tab-wars").click();
+      await page.getByTestId("legends-tab-immortals").click();
+      await page.getByTestId("legends-tab-eras").click();
     }
 
     await assertCleanText(page, `window-${win.kind}`, `en/${win.kind}`);
@@ -588,11 +261,14 @@ test("Wave 4 Lane 4D: 6 windows + 5 overlays + 5 shared components + non_combat_
       await page.waitForTimeout(200);
       await page.screenshot({ path: PNG_GOD_MODE, fullPage: false, timeout: 20_000 });
       // Verify live command dispatch reaches SimHost (honest ack or pending_lane_4b seam message).
+      // Enable Sandbox Mode before dispatching divine ops (`god-op-*` stays disabled otherwise).
+      await page.getByTestId("btn-god-sandbox-toggle").click();
+      await expect(page.getByTestId("god-op-grant_stones")).toBeEnabled({ timeout: 10_000 });
       await page.getByTestId("god-op-grant_stones").click();
       await expect(page.getByTestId("god-command-status")).toBeVisible({ timeout: 10_000 });
     } else if (id === "observer_journal") {
       await expect(page.getByTestId("observer-mode-status")).toBeVisible({ timeout: 15_000 });
-      await page.getByTestId("observer-preset-classic").click();
+      await page.getByTestId("observer-preset-standard").click();
       await expect(page.getByTestId("observer-command-status")).toBeVisible({ timeout: 10_000 });
       await page.waitForTimeout(250);
       await page.screenshot({ path: PNG_OBSERVER, fullPage: false, timeout: 20_000 });
@@ -638,6 +314,25 @@ test("Wave 4 Lane 4D: 6 windows + 5 overlays + 5 shared components + non_combat_
     await assertCleanText(page, `overlay-${id}`, `vi/overlay/${id}`);
     await page.evaluate((overlayId) => window.__ttdTestHost4D?.closeOverlay(overlayId), id);
   }
+
+  // 4) Switch locale to Simplified Chinese (`zh_CN`) and verify zero [MISSING: / raw {token} (`RC15-8C-P3-01`).
+  await page.getByTestId("btn-open-settings").click();
+  await expect(page.getByTestId("settings-modal")).toBeVisible();
+  await page.getByTestId("btn-locale-zh_CN").click();
+  await page.waitForTimeout(250);
+  await page.getByTestId("btn-close-settings").click();
+  await expect(page.getByTestId("settings-modal")).toHaveCount(0);
+
+  for (const win of WAVE4B_WINDOWS) {
+    await page.evaluate(
+      (args) => window.__ttdTestHost4D?.openWindow(args.kind, args.surface, args.title),
+      win,
+    );
+    await expect(page.getByTestId(`window-${win.kind}`)).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(120);
+    await assertCleanText(page, `window-${win.kind}`, `zh_CN/${win.kind}`);
+  }
+  await page.evaluate(() => window.__ttdTestHost4D?.closeWindow());
 
   await page.evaluate(() => window.__ttdTestHost4D?.dispose());
 

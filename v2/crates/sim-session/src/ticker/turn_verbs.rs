@@ -1,21 +1,33 @@
 //! Turn-verb execution helpers extracted from `host_commands.rs` (`Travel`, `Explore`, `Mission`,
 //! `DrawTalisman`, `RetreatUntilRipe`).
 
+#[path = "turn_verbs_craft.rs"]
+mod turn_verbs_craft;
+pub(crate) use turn_verbs_craft::{exec_draw_talisman_turn_verb, exec_explore_turn_verb};
+
 use serde_json::{Value, json};
-use sim_core::{EventId, IdKey, ItemId, PersonId, PlaceId};
-use sim_data::{DataVal, EventRecord, GameData, ItemRecord};
+use sim_core::{IdKey, PersonId, PlaceId};
+use sim_data::{DataVal, GameData};
 use sim_state::{Holder, MoneyCause, parse_prefixed_id};
 use sim_world::sects::members::change_standing;
 
 use crate::SimHost;
 
 /// Starts a real multi-season travel journey using `gd.travel_rules` (biome/speed/flight/hazards).
-/// Returns the estimated seasons required (`>= 1`).
-pub(crate) fn start_travel_turn_verb(host: &mut SimHost, dest: PlaceId) -> u32 {
+/// Flight has ZERO Linh Thạch fee — `flight_drain_per_season` is a combat arrival Qi drain (`RC5B-P1-08`).
+pub(crate) fn start_travel_turn_verb(
+    host: &mut SimHost,
+    dest: PlaceId,
+) -> Result<u32, (&'static str, String)> {
     let Ok(pid) = host.session.player_id.parse::<PersonId>() else {
-        return 1;
+        return Ok(1);
     };
-    let (cur_lid_opt, cur_tile, realm_idx) = match host.db.people.get(pid) {
+    let max_r = host
+        .game_data
+        .as_deref()
+        .map_or(4_usize, |gd| gd.realms.len().saturating_sub(1));
+    let dest_s = format!("l{}", dest.get());
+    let (cur_lid_opt, cur_tile, realm_idx, existing_job) = match host.db.people.get(pid) {
         Some(p) => {
             let lid = p
                 .location_id
@@ -25,18 +37,40 @@ pub(crate) fn start_travel_turn_verb(host: &mut SimHost, dest: PlaceId) -> u32 {
                 .and_then(|l| host.db.places.get(l))
                 .and_then(|pl| pl.tile.as_ref())
                 .and_then(Value::as_array)
-                .map(|a| tile_xy(a));
-            (lid, tile, p.realm_index.clamp(0, 4) as usize)
+                .and_then(|a| tile_xy(a));
+            let job = p.extras.get("travel_job").and_then(|j| {
+                let rem = j.get("seasons_left").and_then(Value::as_i64)?;
+                if rem <= 0 {
+                    return None;
+                }
+                let prev_dest = j
+                    .get("dest_id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned();
+                Some((rem as u32, prev_dest))
+            });
+            (lid, tile, (p.realm_index.max(0) as usize).min(max_r), job)
         }
-        None => return 1,
+        None => return Ok(1),
     };
+    // RC5B-P1-08: reject changing destination mid-trip instead of silently ignoring it.
+    if let Some((rem, prev_dest)) = existing_job {
+        if prev_dest == dest_s {
+            return Ok(rem);
+        }
+        return Err((
+            "travel_in_progress",
+            format!("Already traveling to {prev_dest} ({rem} seasons remaining)."),
+        ));
+    }
     let dest_tile = host
         .db
         .places
         .get(dest)
         .and_then(|pl| pl.tile.as_ref())
         .and_then(Value::as_array)
-        .map(|a| tile_xy(a));
+        .and_then(|a| tile_xy(a));
     let danger = host
         .db
         .places
@@ -45,245 +79,75 @@ pub(crate) fn start_travel_turn_verb(host: &mut SimHost, dest: PlaceId) -> u32 {
         .unwrap_or(1.0)
         .clamp(1.0, 4.0) as usize;
     let route_seasons = cur_lid_opt.and_then(|start| bfs_route_seasons(host, start, dest));
-    let (seasons_needed, hazard_rate, cost_lt) = match route_seasons {
+    let (road_sp, eff_sp, hz_arr, mode_factor, fly_drain) =
+        travel_speed_params(host.game_data.as_deref(), realm_idx);
+    let speed_ratio = (road_sp / eff_sp).clamp(0.05, 1.0);
+    let hz_base = hz_arr.get(danger - 1).copied().unwrap_or(0.15);
+    let hazard_rate = (1.0 - sim_core::gmath::exp(-hz_base * mode_factor)).clamp(0.0, 0.7);
+    let seasons_needed = match route_seasons {
         Some(r_seas) => {
-            let (_, hz_arr, _) = travel_speed_params(host.game_data.as_deref(), realm_idx);
-            let seas = r_seas.ceil().clamp(1.0, 12.0) as u32;
-            let hz = hz_arr.get(danger - 1).copied().unwrap_or(0.1) * 0.25;
-            (seas, hz, 0.0)
+            let scaled = if realm_idx >= 1 {
+                r_seas * speed_ratio
+            } else {
+                r_seas
+            };
+            scaled.ceil().clamp(1.0, 12.0) as u32
         }
         None => match (cur_tile, dest_tile) {
             (Some(a), Some(b)) => {
                 let dx = f64::from(a[0] - b[0]);
                 let dy = f64::from(a[1] - b[1]);
                 let tiles = (dx * dx + dy * dy).sqrt();
-                let (speed, hz_arr, fly_drain) =
-                    travel_speed_params(host.game_data.as_deref(), realm_idx);
-                let seas = (tiles / (speed * 0.6)).ceil().clamp(1.0, 12.0) as u32;
-                let hz = hz_arr.get(danger - 1).copied().unwrap_or(0.1) * 0.25;
-                let lt = if realm_idx >= 1 {
-                    (fly_drain * f64::from(seas) * 5.0).round()
-                } else {
-                    0.0
-                };
-                (seas, hz, lt)
+                (tiles / eff_sp).ceil().clamp(1.0, 12.0) as u32
             }
-            _ => (1, 0.05, 0.0),
+            _ => 1,
         },
     };
-    if cost_lt > 0.0 {
-        let pay = cost_lt.min(host.db.ledger.balance(&Holder::Player).max(0.0));
-        if pay > 0.0 {
-            let _ = host.db.ledger.burn(
-                &Holder::Player,
-                pay,
-                &MoneyCause::Custom("travel_flight".to_owned()),
-            );
-        }
-    }
+    // Flight Qi arrival drain (ZERO Linh Thạch fee, `travel.gd:525-562`).
+    let flight_pool_arrive = if realm_idx >= 1 {
+        (1.0 - fly_drain).clamp(0.0, 1.0)
+    } else {
+        1.0
+    };
     if seasons_needed <= 1 {
+        // RC5B-P1-08: evaluate data-driven hazard on 1-season trips as well.
+        let mut trng = sim_core::GodotPcg32::keyed_str(&format!(
+            "travel_hz:{}:{}:{}:{pid}",
+            host.seed, host.year, host.season
+        ));
+        let injury = (0.04 * (danger as f64)).clamp(0.04, 0.20);
+        if let Some(p) = host.db.people.get_mut(pid) {
+            p.extras
+                .insert("flight_pool_arrive".to_owned(), json!(flight_pool_arrive));
+            if f64::from(trng.randf()) < hazard_rate {
+                // RC14-5B-13: defer 1-season hazard until post-`vit_recov` inside `mortal_pre_tick`.
+                p.extras
+                    .insert("pending_travel_hazard".to_owned(), json!(injury));
+            }
+        }
         let _ = host.db.set_person_location(pid, Some(dest));
+        let _ = sim_story::quests::stages::on_arrive_place(&mut host.db, pid, &dest_s);
+        super::helpers::mark_person_visited_and_known(
+            &mut host.db,
+            &mut host.session,
+            pid,
+            &dest_s,
+        );
         relocate_player_beasts(host, pid, dest);
     } else if let Some(p) = host.db.people.get_mut(pid) {
+        p.extras
+            .insert("flight_pool_arrive".to_owned(), json!(flight_pool_arrive));
         p.extras.insert(
             "travel_job".to_owned(),
             json!({
-                "dest_id": format!("l{}", dest.get()),
+                "dest_id": dest_s,
                 "seasons_left": seasons_needed,
                 "hazard_rate": hazard_rate,
+                "danger": danger,
             }),
         );
     }
-    seasons_needed
-}
-
-/// Executes a real `Explore` action against hidden slots, tile secrets, relic lures, and herbs.
-pub(crate) fn exec_explore_turn_verb(host: &mut SimHost) {
-    let Ok(pid) = host.session.player_id.parse::<PersonId>() else {
-        return;
-    };
-    let Some(lid) = host
-        .db
-        .people
-        .get(pid)
-        .and_then(|p| p.location_id.clone())
-        .and_then(|s| parse_prefixed_id::<PlaceId>("l", &s))
-    else {
-        return;
-    };
-    let place_s = format!("l{}", lid.get());
-    // 1. Pick up any dropped God Mode relic lure waiting at this place.
-    let lure_id = host
-        .db
-        .items
-        .iter()
-        .find(|(_, it)| {
-            it.lost == Some(true)
-                && it.extras.get("place_id").and_then(Value::as_str) == Some(place_s.as_str())
-                && it.extras.get("relic_lure").and_then(Value::as_bool) == Some(true)
-        })
-        .map(|(iid, _)| iid);
-    if let Some(iid) = lure_id {
-        if let Some(it) = host.db.items.get_mut(iid) {
-            it.lost = Some(false);
-        }
-        let _ = host.db.set_item_owner(iid, Some(pid.to_string()));
-        return;
-    }
-
-    // 2. Discover ONLY secrets local to the player's current place / region / nearby tiles.
-    let (cur_reg, cur_tile_xy) = host.db.places.get(lid).map_or((String::new(), None), |pl| {
-        (
-            pl.region_id.clone().unwrap_or_default(),
-            pl.tile
-                .as_ref()
-                .and_then(Value::as_array)
-                .map(|a| tile_xy(a)),
-        )
-    });
-    let cur_reg_num = cur_reg
-        .strip_prefix('r')
-        .and_then(|s| s.parse::<i64>().ok());
-    let mut discovered_name: Option<String> = None;
-    if let Some(ledgers) = host.db.world.w_world_ledgers.as_mut() {
-        for bucket in ["hidden_slots", "tile_secrets"] {
-            if discovered_name.is_some() {
-                break;
-            }
-            if let Some(Value::Array(arr)) = ledgers.get_mut(&bucket.to_owned()) {
-                for entry in arr.iter_mut() {
-                    if entry.get("discovered").and_then(Value::as_bool) == Some(true) {
-                        continue;
-                    }
-                    let local_place =
-                        entry.get("place_id").and_then(Value::as_str) == Some(place_s.as_str());
-                    let local_region = cur_reg_num.is_some_and(|rn| {
-                        entry.get("region").and_then(Value::as_i64) == Some(rn)
-                            || entry
-                                .get("regions")
-                                .and_then(Value::as_array)
-                                .is_some_and(|rs| rs.iter().any(|v| v.as_i64() == Some(rn)))
-                    });
-                    let local_cand = entry
-                        .get("candidates")
-                        .and_then(Value::as_array)
-                        .is_some_and(|cs| {
-                            cur_tile_xy.is_some_and(|[cx, cy]| {
-                                cs.iter().any(|c| {
-                                    c.as_array().is_some_and(|a| {
-                                        let [x, y] = tile_xy(a);
-                                        (x - cx).abs() + (y - cy).abs() <= 16
-                                    })
-                                })
-                            })
-                        });
-                    if !(local_place || local_region || local_cand) {
-                        continue;
-                    }
-                    if f64::from(host.rng.randf()) < 0.15
-                        && let Some(obj) = entry.as_object_mut()
-                    {
-                        obj.insert("discovered".to_owned(), Value::Bool(true));
-                        discovered_name =
-                            obj.get("name").and_then(Value::as_str).map(str::to_owned);
-                        break;
-                    }
-                }
-            }
-        }
-    }
-    if let Some(name) = discovered_name {
-        let k = "clues".to_owned();
-        let mut clues = host
-            .session
-            .knowledge
-            .get(&k)
-            .cloned()
-            .unwrap_or_else(|| Value::Array(Vec::new()));
-        if let Value::Array(arr) = &mut clues {
-            arr.push(json!({
-                "id": format!("clue_{}_{}", host.year, host.season),
-                "name": name,
-                "place_id": place_s,
-            }));
-        }
-        host.session.knowledge.insert(k, clues);
-        if let Some(eid) = EventId::from_u32(host.db.alloc_id("events")) {
-            host.db.upsert_event(
-                eid,
-                EventRecord {
-                    id: eid.to_string(),
-                    year: i64::from(host.year),
-                    season: i64::from(host.season),
-                    event_type: Some("explore_discovery".to_owned()),
-                    text: format!("Uncovered a hidden trace: {name}."),
-                    news: Some(true),
-                    people: vec![Value::String(pid.to_string())],
-                    places: vec![Value::String(place_s)],
-                    ..EventRecord::default()
-                },
-            );
-        }
-    }
-
-    // 3. Otherwise roll for a real herb/material find per `session_actions.explore`.
-    let (mat_chance, mat_qty_max) = host
-        .game_data
-        .as_deref()
-        .and_then(|gd| gd.session_actions.sections.get("explore"))
-        .map_or((0.4, 2_u32), |ex| {
-            (
-                ex.get("material_find_chance")
-                    .and_then(DataVal::as_f64)
-                    .unwrap_or(0.4),
-                ex.get("material_qty_max")
-                    .and_then(DataVal::as_i64)
-                    .unwrap_or(2)
-                    .max(1) as u32,
-            )
-        });
-    if f64::from(host.rng.randf()) < mat_chance {
-        let qty = 1 + host.rng.rand_bounded(mat_qty_max);
-        let herb_id = host
-            .db
-            .places
-            .get(lid)
-            .and_then(|pl| pl.herb_site.as_ref())
-            .and_then(|hs| hs.main_herb.clone())
-            .or_else(|| {
-                host.game_data.as_deref().and_then(|gd| {
-                    gd.items_herbs
-                        .herbs
-                        .iter()
-                        .next()
-                        .map(|(_, _, h)| h.id.clone())
-                })
-            })
-            .unwrap_or_else(|| "ngung_khi_thao".to_owned());
-        let (name, val) = host
-            .game_data
-            .as_deref()
-            .and_then(|gd| gd.items_herbs.herbs.get_by_key(&herb_id))
-            .map_or_else(
-                || (herb_id.clone(), 12.0),
-                |h| (h.name.clone(), h.base_value.max(1.0)),
-            );
-        if let Some(iid) = ItemId::from_u32(host.db.alloc_id("items")) {
-            host.db.upsert_item(
-                iid,
-                ItemRecord {
-                    id: iid.to_string(),
-                    template_id: Some(herb_id),
-                    name: Some(name),
-                    kind: Some("herb".to_owned()),
-                    owner_id: Some(pid.to_string()),
-                    qty: Some(f64::from(qty)),
-                    value: Some(val),
-                    ..ItemRecord::default()
-                },
-            );
-        }
-    }
+    Ok(seasons_needed)
 }
 
 /// Executes a real sect `Mission` scaled by `session_actions.mission` (LT, standing, contrib, injury).
@@ -291,14 +155,63 @@ pub(crate) fn exec_mission_turn_verb(host: &mut SimHost) {
     let Ok(pid) = host.session.player_id.parse::<PersonId>() else {
         return;
     };
-    let Some((sid, realm_idx)) = host
-        .db
-        .people
-        .get(pid)
-        .and_then(|p| Some((p.parsed_sect_id()?, p.realm_index.clamp(0, 4) as usize)))
-    else {
+    let max_r = host
+        .game_data
+        .as_deref()
+        .map_or(4_usize, |gd| gd.realms.len().saturating_sub(1));
+    let Some((sid, realm_idx)) = host.db.people.get(pid).and_then(|p| {
+        let sid = p.parsed_sect_id()?;
+        host.db
+            .sects
+            .get(sid)
+            .is_some_and(|s| s.status.as_deref() == Some("active"))
+            .then_some(())?;
+        Some((sid, (p.realm_index.max(0) as usize).min(max_r)))
+    }) else {
         return;
     };
+    // Enforce annual mission cap & non-hostile standing (`RC05-P3-15`).
+    let max_per_year = host
+        .game_data
+        .as_deref()
+        .and_then(|gd| {
+            gd.session_actions
+                .sections
+                .get("mission")?
+                .get("max_per_year")?
+                .as_i64()
+        })
+        .unwrap_or(4)
+        .max(1);
+    let (prev_yr, prev_cnt) = host.db.people.get(pid).map_or((0, 0), |p| {
+        (
+            p.extras
+                .get("mission_year")
+                .and_then(Value::as_i64)
+                .unwrap_or(-1),
+            p.extras
+                .get("mission_count_year")
+                .and_then(Value::as_i64)
+                .unwrap_or(0),
+        )
+    });
+    let cur_cnt = if prev_yr == i64::from(host.year) {
+        prev_cnt
+    } else {
+        0
+    };
+    if cur_cnt >= max_per_year {
+        return;
+    }
+    let st_key = sim_world::sects::members::standing_key(sid, pid);
+    let standing_ok = host
+        .db
+        .standing
+        .get(&st_key)
+        .is_none_or(|st| st.standing >= -10.0);
+    if !standing_ok {
+        return;
+    }
     let scales = [1.0, 8.0, 60.0, 400.0, 3_000.0];
     let (base_income, scale, injury_p, loss_pct) = host
         .game_data
@@ -338,93 +251,17 @@ pub(crate) fn exec_mission_turn_verb(host: &mut SimHost) {
         );
     }
     let _ = change_standing(&mut host.db, sid, pid, 2.0, 10.0 + (realm_idx as f64) * 5.0);
+    if let Some(p) = host.db.people.get_mut(pid) {
+        p.extras
+            .insert("mission_year".to_owned(), json!(i64::from(host.year)));
+        p.extras
+            .insert("mission_count_year".to_owned(), json!(cur_cnt + 1));
+    }
     if f64::from(host.rng.randf()) < injury_p
         && let Some(p) = host.db.people.get_mut(pid)
     {
         p.vitality = (p.vitality - loss_pct * 0.01).clamp(0.1, 1.0);
     }
-}
-
-/// Executes a real `DrawTalisman` using `gd.crafting_talismans`, burning ink LT and granting the item.
-pub(crate) fn exec_draw_talisman_turn_verb(
-    host: &mut SimHost,
-    tpl_id: &str,
-) -> Result<(), (&'static str, String)> {
-    let Ok(pid) = host.session.player_id.parse::<PersonId>() else {
-        return Err(("no_player", "no active character".to_owned()));
-    };
-    let Some(gd) = host.game_data.as_deref() else {
-        return Err(("no_data", "game data not loaded".to_owned()));
-    };
-    let Some(tdef) = gd.crafting_talismans.talismans.get_by_key(tpl_id) else {
-        return Err(("unknown_talisman", format!("unknown talisman '{tpl_id}'")));
-    };
-    let cfg = &gd.crafting_talismans.config;
-    let ink_frac = cfg
-        .get("ink_frac")
-        .and_then(DataVal::as_f64)
-        .unwrap_or(0.44);
-    let base_val = tdef
-        .fields
-        .get("base_value")
-        .and_then(DataVal::as_f64)
-        .unwrap_or(10.0);
-    let yield_base = tdef
-        .fields
-        .get("yield_base")
-        .and_then(DataVal::as_f64)
-        .unwrap_or(2.0);
-    let diff = tdef
-        .fields
-        .get("difficulty")
-        .and_then(DataVal::as_f64)
-        .unwrap_or(45.0);
-    let cost = (base_val * yield_base * ink_frac).max(2.0).round();
-    if host.db.ledger.balance(&Holder::Player) + 1e-9 < cost {
-        return Err((
-            "insufficient_stones",
-            format!("Need {cost:.0} LT for talisman ink."),
-        ));
-    }
-    let _ = host.db.ledger.burn(
-        &Holder::Player,
-        cost,
-        &MoneyCause::Custom("burn_craft".to_owned()),
-    );
-    let min_s = cfg
-        .get("min_success")
-        .and_then(DataVal::as_f64)
-        .unwrap_or(0.2);
-    let max_s = cfg
-        .get("max_success")
-        .and_then(DataVal::as_f64)
-        .unwrap_or(0.95);
-    let than_hon = host
-        .db
-        .people
-        .get(pid)
-        .and_then(|p| p.thien_phu.as_ref())
-        .map_or(50.0, |tp| tp.than_hon);
-    let p_ok = (0.55 + (than_hon - diff) * 0.008).clamp(min_s, max_s);
-    if f64::from(host.rng.randf()) <= p_ok
-        && let Some(iid) = ItemId::from_u32(host.db.alloc_id("items"))
-    {
-        host.db.upsert_item(
-            iid,
-            ItemRecord {
-                id: iid.to_string(),
-                template_id: Some(tpl_id.to_owned()),
-                name: Some(tdef.name_en.clone()),
-                kind: Some("talisman".to_owned()),
-                owner_id: Some(pid.to_string()),
-                qty: Some(yield_base.max(1.0)),
-                tier: Some(host.db.people.get(pid).map_or(1, |p| p.realm_index.max(1))),
-                value: Some(base_val),
-                ..ItemRecord::default()
-            },
-        );
-    }
-    Ok(())
 }
 
 pub(crate) fn player_has_ripe_herb(host: &SimHost, target_opt: Option<&str>) -> bool {
@@ -444,11 +281,39 @@ pub(crate) fn player_has_ripe_herb(host: &SimHost, target_opt: Option<&str>) -> 
             out
         })
         .unwrap_or_default();
-    host.session
-        .player_id
-        .parse::<PersonId>()
-        .ok()
-        .and_then(|pid| host.db.people.get(pid))
+    let Ok(pid) = host.session.player_id.parse::<PersonId>() else {
+        return false;
+    };
+    let pid_s = pid.to_string();
+    // Check item-backed planted herbs first (`ItemRecord { kind: "herb", plot: Some(_) }`) (`RC505-P1-20`).
+    let has_item_ripe = host.db.items_by_owner(&pid_s).iter().any(|&iid| {
+        let Some(it) = host.db.items.get(iid) else {
+            return false;
+        };
+        if it.kind.as_deref() != Some("herb")
+            || it.plot.as_ref().is_none_or(Value::is_null)
+            || it
+                .extras
+                .get("destroyed_year")
+                .is_some_and(|v| !v.is_null())
+        {
+            return false;
+        }
+        let tpl = it.template_id.as_deref().unwrap_or("");
+        let mature_y = host
+            .game_data
+            .as_deref()
+            .and_then(|gd| gd.items_herbs.herbs.get_by_key(tpl))
+            .map_or(1.0, |h| h.mature_years.max(0.25));
+        let match_target = want_herbs.is_empty() || want_herbs.iter().any(|w| w == tpl);
+        it.age.unwrap_or(0.0) >= mature_y && match_target
+    });
+    if has_item_ripe {
+        return true;
+    }
+    host.db
+        .people
+        .get(pid)
         .and_then(|p| p.extras.get("herb_plots"))
         .and_then(Value::as_array)
         .is_some_and(|plots| {
@@ -470,11 +335,23 @@ fn bfs_route_seasons(host: &SimHost, start: PlaceId, dest: PlaceId) -> Option<f6
     if start == dest {
         return Some(0.0);
     }
-    let mut visited = std::collections::BTreeSet::new();
-    let mut queue = std::collections::VecDeque::new();
-    visited.insert(start.get());
-    queue.push_back((start, 0.0_f64));
-    while let Some((cur, acc)) = queue.pop_front() {
+    const SCALE: f64 = 1_000_000.0;
+    const MAX_COST_Q: u64 = 64_000_000;
+    let mut best: std::collections::BTreeMap<u32, u64> = std::collections::BTreeMap::new();
+    let mut heap: std::collections::BinaryHeap<std::cmp::Reverse<(u64, u32)>> =
+        std::collections::BinaryHeap::new();
+    best.insert(start.get(), 0);
+    heap.push(std::cmp::Reverse((0, start.get())));
+    while let Some(std::cmp::Reverse((acc_q, cur_raw))) = heap.pop() {
+        if cur_raw == dest.get() {
+            return Some((acc_q as f64) / SCALE);
+        }
+        if best.get(&cur_raw).is_some_and(|&prev| acc_q > prev) {
+            continue;
+        }
+        let Some(cur) = PlaceId::from_u32(cur_raw) else {
+            continue;
+        };
         let Some(pl) = host.db.places.get(cur) else {
             continue;
         };
@@ -482,12 +359,11 @@ fn bfs_route_seasons(host: &SimHost, start: PlaceId, dest: PlaceId) -> Option<f6
             let Some(next) = parse_prefixed_id::<PlaceId>("l", &lk.to) else {
                 continue;
             };
-            let next_cost = acc + lk.seasons.max(0.05);
-            if next == dest {
-                return Some(next_cost);
-            }
-            if visited.insert(next.get()) && next_cost <= 16.0 {
-                queue.push_back((next, next_cost));
+            let step_q = (lk.seasons.max(0.05) * SCALE).round() as u64;
+            let next_q = acc_q.saturating_add(step_q);
+            if next_q <= MAX_COST_Q && best.get(&next.get()).is_none_or(|&prev| next_q < prev) {
+                best.insert(next.get(), next_q);
+                heap.push(std::cmp::Reverse((next_q, next.get())));
             }
         }
     }
@@ -503,9 +379,11 @@ pub(crate) fn player_has_active_travel(host: &SimHost) -> bool {
         .is_some_and(|p| p.extras.contains_key("travel_job"))
 }
 
-fn travel_speed_params(gd: Option<&GameData>, realm_idx: usize) -> (f64, Vec<f64>, f64) {
+fn travel_speed_params(gd: Option<&GameData>, realm_idx: usize) -> (f64, f64, Vec<f64>, f64, f64) {
     let Some(data) = gd else {
-        return (54.0, vec![0.05, 0.12, 0.25, 0.4], 0.6);
+        let sp = if realm_idx >= 1 { 135.0 } else { 54.0 };
+        let mf = if realm_idx >= 1 { 0.25 } else { 0.4 };
+        return (54.0, sp, vec![0.15, 0.35, 0.7, 1.2], mf, 0.6);
     };
     let tr = &data.travel_rules;
     let realm_slug = data
@@ -518,29 +396,51 @@ fn travel_speed_params(gd: Option<&GameData>, realm_idx: usize) -> (f64, Vec<f64
         .speed
         .get("road")
         .and_then(DataVal::as_f64)
-        .unwrap_or(54.0);
+        .unwrap_or(54.0)
+        .max(10.0);
     let sp = if realm_idx >= 1 {
         tr.speed
             .get("flight")
             .and_then(|f| f.get(realm_slug))
             .and_then(DataVal::as_f64)
-            .unwrap_or(road_sp * 1.8)
+            .unwrap_or(road_sp * 2.5)
     } else {
         road_sp
     };
+    let mf_key = if realm_idx >= 1 { "flight" } else { "road" };
+    let mode_factor = tr
+        .config
+        .get("mode_factor")
+        .and_then(|m| m.get(mf_key))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(if realm_idx >= 1 { 0.25 } else { 0.4 });
     let drain = tr
         .config
         .get("flight_drain_per_season")
         .and_then(DataVal::as_f64)
         .unwrap_or(0.6);
-    (sp.max(10.0), tr.hazard_per_season.clone(), drain)
+    (
+        road_sp,
+        sp.max(10.0),
+        tr.hazard_per_season.clone(),
+        mode_factor,
+        drain,
+    )
 }
 
-fn tile_xy(a: &[Value]) -> [i32; 2] {
-    [
-        a.first().and_then(Value::as_i64).unwrap_or(0) as i32,
-        a.get(1).and_then(Value::as_i64).unwrap_or(0) as i32,
-    ]
+/// Parses `[x, y]` tile coordinates tolerating BOTH `i64` and finite `f64` JSON numbers
+/// (Godot v1 exports serialize `[147.0, 95.0]`; `RC14-5B-04`).
+pub(super) fn tile_xy(a: &[Value]) -> Option<[i32; 2]> {
+    let parse_coord = |v: &Value| -> Option<i32> {
+        v.as_i64().and_then(|n| i32::try_from(n).ok()).or_else(|| {
+            v.as_f64()
+                .filter(|f| f.is_finite())
+                .map(|f| f.round() as i32)
+        })
+    };
+    let x = a.first().and_then(parse_coord)?;
+    let y = a.get(1).and_then(parse_coord)?;
+    Some([x, y])
 }
 
 fn relocate_player_beasts(host: &mut SimHost, pid: PersonId, dest: PlaceId) {

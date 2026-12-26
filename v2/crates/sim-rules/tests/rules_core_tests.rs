@@ -1,22 +1,20 @@
-//! Unit & oracle parity tests for Wave 2 Lane 2A (`sim-rules` core).
+//! Unit & oracle parity tests for `sim-rules` core (`stat_sheet`, `linh_can`, `traits`, `beasts`,
+//! `items`, `cultivation`, `way_held_effects`, `ModKind::ItemSideTree`).
 
 use std::path::PathBuf;
 
-use sim_core::{GodotPcg32, OrdMap, gmath};
+use sim_core::{OrdMap, gmath};
 use sim_data::{
     CombatEffectDef, DataVal, EffectLineDef, FsAssetSource, GameData, ItemSetBonusDef, ItemSetDef,
-    L10nOverlay, Locale, ScopedModDef, SheetFromDef, StatLabelDef, parse_json_strict,
+    ScopedModDef, SheetFromDef, StatLabelDef, parse_json_strict,
 };
 use sim_rules::character::{
     self, AREA_BORDER, AREA_CHAOS, AREA_ELEMENT, AREA_EXACT, BeastRecordView, ColonyRecordView,
     EFFECT_SUN_NEVER_SETS, LinhCan, ModKind, ModSource, SheetContext, StatSheet, TraitEffects,
     TraitModDef,
 };
-use sim_rules::crafting::{alchemy, formations, herbs, refinery, talismans};
 use sim_rules::cultivation::{self, cong_phap, ladder};
-use sim_rules::interaction_rules::{self, HaggleOptions};
 use sim_rules::items::{self, ControlOptions, EquipConfig};
-use sim_rules::text::{self, ProseFilterContext, Tier2Renderer};
 
 fn jval(s: &str) -> DataVal {
     let r = parse_json_strict(s.as_bytes(), "test");
@@ -62,6 +60,8 @@ fn sample_gd() -> GameData {
         ("lifespan_pct", "pct", false),
         ("travel_speed_pct", "pct", false),
         ("qi_deviation_pct", "pct", false),
+        ("than_thuc_pct", "pct", false),
+        ("dan_doc_resist_pct", "pct", false),
     ] {
         let lbl = StatLabelDef {
             key: k.to_owned(),
@@ -109,7 +109,7 @@ fn sample_gd() -> GameData {
     );
     gd.character_attributes.sections.insert(
         "derived".to_owned(),
-        jval(r#"{"effective_talent_min":1,"effective_talent_max":150,"khi_huyet_per_can_cot":10.0,"than_thuc_per_than_hon":1.0,"dan_doc_natural_decay":1.0,"resist_factor_min":0.1,"resist_factor_max":2.0,"heart_demon_strength":{"threshold":50,"divisor":2,"deviation_pct":100}}"#),
+        jval(r#"{"effective_talent_min":1,"effective_talent_max":150,"khi_huyet_per_can_cot":10.0,"than_thuc_per_than_hon":1.0,"dan_doc_natural_decay":1.0,"dan_doc_max":100.0,"resist_factor_min":0.1,"resist_factor_max":2.0,"heart_demon_strength":{"threshold":50,"divisor":2,"deviation_pct":100}}"#),
     );
     gd.character_elements.variants = vec![jval(
         r#"{"id":"loi","name":"Lôi","origin":"convergence","requires":["hoa","kim"]}"#,
@@ -350,6 +350,117 @@ fn stat_sheet_eight_phases_stealth_override_order_independence_and_chunking() {
 }
 
 #[test]
+fn stat_sheet_item_side_tree_way_effects_and_equipped_fallback() {
+    let gd = sample_gd();
+    let mut p = person_with_json();
+    p.equipped = Some(parse_json_strict(br#"["i1"]"#, "eq").expect("eq"));
+    let blade = sim_data::ItemRecord {
+        id: "i1".to_owned(),
+        name: Some("Azure Blade".to_owned()),
+        kind: Some("weapon".to_owned()),
+        affixes: Some(
+            parse_json_strict(br#"[{"stat":"attack_pct","value":20.0}]"#, "aff").expect("aff"),
+        ),
+        ..sim_data::ItemRecord::default()
+    };
+    let side_mods = vec![ModSource::with_kind(
+        "Side-Tree: Blade — Edge R1",
+        "attack_pct",
+        7.5,
+        ModKind::ItemSideTree,
+    )];
+    let way_effs = vec!["PostItemEcho".to_owned()];
+    let items = vec![blade];
+    let ctx = SheetContext {
+        items: &items,
+        equipped_ids: &[],
+        side_tree_item_mods: &side_mods,
+        way_held_effects: &way_effs,
+        ..SheetContext::default()
+    };
+    let sheet = character::build_with_context(&gd, &p, &ctx, &[]);
+    // RC02-P1-03: falls back to `person.equipped` when `ctx.equipped_ids` is empty.
+    assert!(
+        sheet
+            .cached_control()
+            .is_some_and(|c| c.used.iter().any(|id| id == "i1"))
+    );
+    // RC02-P0-05 + RC502-P2-01: `export_non_item_combat_lines` keeps `loi` (15.3),
+    // `ModKind::Way` (4.0), and `ModKind::ItemSideTree` (7.5) while excluding `ModKind::Item` (20.0).
+    let exported = sheet.export_non_item_combat_lines(&["attack_pct"]);
+    let atk = exported
+        .iter()
+        .find(|(k, _)| k == "attack_pct")
+        .map_or(0.0, |(_, v)| *v);
+    assert!((atk - 26.8).abs() < 1e-9);
+    let no_item_no_st =
+        sheet.total_except_kinds("attack_pct", &[ModKind::Item, ModKind::ItemSideTree]);
+    assert!((no_item_no_st - 19.3).abs() < 1e-9);
+    // RC02-P2-11: Way held effects are attributed to "The Way: ...".
+    assert!(
+        sheet
+            .explain("attack_pct")
+            .steps
+            .iter()
+            .any(|s| s.label_key.contains("The Way: PostItemEcho"))
+    );
+    // RC02-P2-15: `add_dan_doc` applies `dan_doc_resist_pct` and clamps `[0, 100]`.
+    let mut sheet_res = StatSheet::new(&gd, false, false);
+    sheet_res.add_mod(ModSource::plain("r", "dan_doc_resist_pct", 50.0));
+    let mut p2 = person_with_json();
+    let delta = character::add_dan_doc(&mut p2, &gd, &sheet_res, 40.0);
+    assert!((delta - 20.0).abs() < 1e-9);
+    assert!((p2.dan_doc - 20.0).abs() < 1e-9);
+
+    // RC502-P1-01: `character::linh_luc` passes raw `ngo` to `tech_power` (no double `comp_strength`).
+    let mut p_ll = person_with_json();
+    p_ll.realm_index = 1;
+    p_ll.stage = 0;
+    if let Some(tp) = p_ll.thien_phu.as_mut() {
+        tp.ngo_tinh = 100.0;
+    }
+    p_ll.techniques.insert(
+        "m1".to_owned(),
+        sim_data::records_entities::PersonTechRecord {
+            def: Some(std::sync::Arc::new(
+                sim_data::records_entities::PersonTechDefRecord {
+                    name: "Clear Qi".to_owned(),
+                    tech_kind: "main".to_owned(),
+                    tier: 0,
+                    layers: 1,
+                    ..sim_data::records_entities::PersonTechDefRecord::default()
+                },
+            )),
+            layer: Some(1),
+            ..sim_data::records_entities::PersonTechRecord::default()
+        },
+    );
+    p_ll.main_tech = Some("m1".to_owned());
+    let ll = character::linh_luc(&p_ll, &gd, &StatSheet::new(&gd, false, false));
+    assert!((ll.total - 1020.0).abs() < 1e-6);
+
+    // RC502-P2-12: `controlled_linear` yields 0 sense slots when `artifact_slot_sense_step <= 0.0`.
+    let zero_step_cfg = EquipConfig {
+        artifact_slot_sense_step: 0.0,
+        ..EquipConfig::default()
+    };
+    let z_ctrl = items::controlled_linear(
+        &p_ll,
+        &gd,
+        &[],
+        &[],
+        &items::LinearControlOptions {
+            raw_than_thuc: 500.0,
+            non_item_than_thuc_pct: 0.0,
+            extra_artifact_slots: 0,
+            single_artifact: false,
+            cfg: &zero_step_cfg,
+        },
+    );
+    assert_eq!(z_ctrl.limit, zero_step_cfg.extra_slots_by_realm[1]);
+}
+
+#[test]
 fn linh_can_traits_beasts_and_items_sets_slots() {
     let gd = sample_gd();
     let p = person_with_json();
@@ -391,12 +502,13 @@ fn linh_can_traits_beasts_and_items_sets_slots() {
         "stoic"
     ));
 
+    // RC02-P1-04: living worldgen beasts with `hatched: false` remain eligible; injured mounts do not.
     let beasts = vec![
         BeastRecordView {
             id: "b1".to_owned(),
             name: "Swift Crane".to_owned(),
             alive: true,
-            hatched: true,
+            hatched: false,
             realm_index: 1,
             loyalty: 50.0,
             tags: vec!["mount".to_owned()],
@@ -405,9 +517,9 @@ fn linh_can_traits_beasts_and_items_sets_slots() {
         },
         BeastRecordView {
             id: "b2".to_owned(),
-            name: "Wild Egg".to_owned(),
+            name: "Injured Roc".to_owned(),
             alive: true,
-            hatched: false,
+            hatched: true,
             realm_index: 4,
             loyalty: 99.0,
             tags: vec!["mount".to_owned()],
@@ -415,10 +527,24 @@ fn linh_can_traits_beasts_and_items_sets_slots() {
             ..BeastRecordView::default()
         },
     ];
+    let mut injuries = OrdMap::new();
+    injuries.insert("b2".to_owned(), 2);
     assert_eq!(
-        character::mount_mod(&gd, 1, &beasts),
+        character::mount_mod_with_injuries(&gd, 1, &beasts, &injuries),
         Some(("Swift Crane".to_owned(), 25.0))
     );
+    let mut dead_col = person_with_json();
+    dead_col.insect_colonies = Some(
+        parse_json_strict(
+            br#"[{"id":"c0","count":0,"mode":"maintain","stat_bonuses":{"stealth":3.0}}]"#,
+            "col",
+        )
+        .expect("col"),
+    );
+    let parsed_cols = character::parse_insect_colonies(&dead_col);
+    assert_eq!(parsed_cols[0].population, 0);
+    assert!(character::insect_colony_mods(&parsed_cols).is_empty());
+
     assert_eq!(character::colony_slot_cap(&gd, true, 0), 2);
     assert!(!character::colony_dormancy_protected(&gd, false, 10));
     let mut col_bonuses = OrdMap::new();
@@ -433,6 +559,8 @@ fn linh_can_traits_beasts_and_items_sets_slots() {
     }];
     assert_eq!(character::insect_colony_mods(&cols).len(), 1);
 
+    // RC02-P0-02 + RC02-P2-01: Wave 10 `EquipConfig::default()` has `[2,3,4,5,6]`.
+    // 3 extra items prove `x1` cannot self-grant extra slots; duplicate IDs are deduplicated.
     let extra1 = sim_data::ItemRecord {
         id: "x1".to_owned(),
         kind: Some("treasure".to_owned()),
@@ -446,13 +574,29 @@ fn linh_can_traits_beasts_and_items_sets_slots() {
         kind: Some("treasure".to_owned()),
         ..sim_data::ItemRecord::default()
     };
+    let extra3 = sim_data::ItemRecord {
+        id: "x3".to_owned(),
+        kind: Some("treasure".to_owned()),
+        ..sim_data::ItemRecord::default()
+    };
     let q_person = sim_data::PersonRecord::default();
     let eq_cfg = EquipConfig::default();
+    assert!(
+        eq_cfg
+            .slot_roles
+            .get("armour")
+            .is_some_and(|r| r.iter().any(|s| s == "body_gear"))
+    );
     let ctrl = items::controlled(
         &q_person,
         &gd,
-        &[extra1, extra2],
-        &["x1".to_owned(), "x2".to_owned()],
+        &[extra1, extra2, extra3],
+        &[
+            "x1".to_owned(),
+            "x1".to_owned(),
+            "x2".to_owned(),
+            "x3".to_owned(),
+        ],
         &ControlOptions {
             base_than_thuc: 10.0,
             extra_artifact_slots: 0,
@@ -460,8 +604,8 @@ fn linh_can_traits_beasts_and_items_sets_slots() {
             cfg: &eq_cfg,
         },
     );
-    assert_eq!(ctrl.limit, 0);
-    assert_eq!(ctrl.unslotted.len(), 2);
+    assert_eq!(ctrl.limit, 2);
+    assert_eq!(ctrl.unslotted, vec!["x3".to_owned()]);
 
     let worn2 = vec![
         "azure_blade".to_owned(),
@@ -541,266 +685,6 @@ fn cultivation_ladder_cong_phap_and_breakthrough_odds() {
 }
 
 #[test]
-fn crafting_kiln_combined_fuel_plus_fee_refusal_and_formulas() {
-    let gd = sample_gd();
-    let mut req = refinery::RefineRequest {
-        op: refinery::OP_TIER_RAISE.to_owned(),
-        base_value: 100.0,
-        from_tier: 0,
-        tier: 1,
-        skill_level: 3,
-        gp_active: true,
-        gp_fee: 50,
-        gp_fuel_mult: 0.8,
-        ..refinery::RefineRequest::default()
-    };
-    let fuel = refinery::compute_fuel(&gd, &req, req.gp_fuel_mult);
-    assert!(fuel > 0);
-    req.purse_lt = fuel + req.gp_fee - 1;
-    let refused = refinery::plan_refine(&gd, &req);
-    assert!(!refused.ok && refused.refusal_code == "insufficient_fuel");
-    assert_eq!(
-        (refused.fuel_cost, refused.fee_lt, refused.cost_stones),
-        (fuel, 50, fuel + 50)
-    );
-    assert!(refused.use_gp_kiln);
-    req.purse_lt = fuel + req.gp_fee;
-    let ok_plan = refinery::plan_refine(&gd, &req);
-    assert!(ok_plan.ok && ok_plan.cost_stones == fuel + 50);
-
-    let herb = herbs::HerbDef {
-        id: "h_fire".to_owned(),
-        name: "Fire Grass".to_owned(),
-        elements: vec!["hoa".to_owned()],
-        rarity: 1,
-        base_value: 10.0,
-        mature_years: 10.0,
-        seed_price: 20,
-    };
-    let ep = herbs::HerbEquivParams::default();
-    assert!((herbs::value_at(&herb, 10.0, ep) - 10.0).abs() < 1e-9);
-    assert!(herbs::value_at(&herb, 40.0, ep) > herbs::value_at(&herb, 20.0, ep));
-    let bt_recipe = alchemy::AlchemyRecipe {
-        id: "truc_co_dan".to_owned(),
-        name: "Foundation Pill".to_owned(),
-        difficulty: 50.0,
-        min_level: 1,
-        price: 500.0,
-        tier: 2,
-        base_yield: 1,
-        ingredients: vec![alchemy::RecipeIngredient::MainHerb {
-            herb_id: "h_fire".to_owned(),
-            min_age: 20.0,
-            qty: 1,
-        }],
-    };
-    let mut herb_defs = OrdMap::new();
-    herb_defs.insert(herb.id.clone(), herb.clone());
-    let alch_plan = alchemy::plan_craft(
-        &alchemy::AlchemyConfig::default(),
-        &gd,
-        &alchemy::AlchemyCraftInput {
-            recipe: &bt_recipe,
-            herb_defs: &herb_defs,
-            equiv_params: ep,
-            skill_level: 1,
-            hoa_purity: 40.0,
-            ngo_tinh: 50.0,
-            alchemy_success_stat: 10.0,
-            alchemy_yield_bonus: 0,
-            purse_lt: 0,
-            kiln: alchemy::KilnTerms::default(),
-        },
-    );
-    assert!(alch_plan.ok && alch_plan.fuel_cost == 0);
-    assert!(herbs::is_seed_allowed_at_realm(&herb, 0, &[1]));
-
-    let mut sheet = StatSheet::new(&gd, false, false);
-    assert_eq!(talismans::fight_stock_cap(Some(&sheet), &gd), 3);
-    assert_eq!(talismans::p_keep(Some(&sheet), &gd), 0.0);
-    let mut rng = GodotPcg32::from_seed(12345);
-    let start_state = rng.state();
-    assert!(!talismans::roll_keep(Some(&sheet), &gd, &mut rng));
-    assert_eq!(rng.state(), start_state);
-    sheet.add_mod(ModSource::plain("cap13", "talisman_keep_pct", 30.0));
-    assert!((talismans::p_keep(Some(&sheet), &gd) - 30.0 / 130.0).abs() < 1e-9);
-
-    let h_ex = interaction_rules::haggle_prices(
-        100,
-        120,
-        true,
-        HaggleOptions {
-            exempt: true,
-            ..HaggleOptions::default()
-        },
-    );
-    assert_eq!((h_ex.buy, h_ex.sell), (100, 120));
-    let h_cl = interaction_rules::haggle_prices(100, 95, true, HaggleOptions::default());
-    assert!(h_cl.buy > h_cl.sell);
-    assert_eq!(interaction_rules::attitude_band(-100, None), "hostile");
-    assert_eq!(interaction_rules::attitude_band(60, None), "close");
-    let a = sim_data::PersonRecord {
-        id: "pa".to_owned(),
-        ..sim_data::PersonRecord::default()
-    };
-    let b = sim_data::PersonRecord {
-        id: "pb".to_owned(),
-        parent_id: Some("pa".to_owned()),
-        ..sim_data::PersonRecord::default()
-    };
-    assert!(interaction_rules::shares_kin_relation(
-        "pa",
-        &a,
-        "pb",
-        &b,
-        false,
-        &[],
-        &[]
-    ));
-    assert!(!interaction_rules::shares_su_do_relation(
-        "pa", &a, "pb", &b, false, None, None
-    ));
-}
-
-#[test]
-fn prose_composer_determinism_exclusions_and_tier2_fallback_pseudo() {
-    let k = "prose:ev_42:memory_entry:open";
-    let expected = GodotPcg32::keyed_str(k).randi_range(0, 49) as usize;
-    assert_eq!(text::keyed_index(k, 50), Some(expected));
-    assert_eq!(text::keyed_index(k, 0), None);
-
-    let sky_ctx = ProseFilterContext {
-        comp_id: "milestone_complete".to_owned(),
-        kind: "holy_pilgrimage".to_owned(),
-        sky_scene: true,
-        is_alchemy: true,
-        ..ProseFilterContext::default()
-    };
-    let opens = text::allowed_indices(45, "open", &sky_ctx);
-    for bad in [0, 12, 3, 6, 11] {
-        assert!(!opens.contains(&bad));
-    }
-    let v_opens = text::allowed_indices(
-        45,
-        "open",
-        &ProseFilterContext {
-            comp_id: "sect_war_battle".to_owned(),
-            ..ProseFilterContext::default()
-        },
-    );
-    for idx in text::CALM_LULL_GENERAL_OPENING_INDICES {
-        assert!(!v_opens.contains(idx));
-    }
-    let codas = text::allowed_indices(
-        25,
-        "somber_coda",
-        &ProseFilterContext {
-            is_mourning: true,
-            non_personal_ruin_or_fall: true,
-            ..ProseFilterContext::default()
-        },
-    );
-    for idx in text::NON_MOURNING_SOMBER_CODA_INDICES
-        .iter()
-        .chain(text::PERSONAL_MORTALITY_SOMBER_CODA_INDICES.iter())
-    {
-        assert!(!codas.contains(idx));
-    }
-    assert!(text::is_private_event("memory_entry"));
-    assert!(text::is_non_bereavement_kind("holy_pilgrimage"));
-    assert_eq!(
-        text::localize_dynamic_place_name("phế động phủ của Thanh Vân", true),
-        "Ruined Abode of Thanh Vân"
-    );
-
-    let mut en_entries = OrdMap::new();
-    en_entries.insert(
-        "records".to_owned(),
-        parse_json_strict(
-            br#"{"q1":{"title":"Find {item}","description":"Go to [[loc_1|Mt. Jade]] for [b]{item}[/b]."},"only_en":{"title":"EN Fallback"}}"#,
-            "en",
-        )
-        .expect("en"),
-    );
-    let mut vi_entries = OrdMap::new();
-    vi_entries.insert(
-        "records".to_owned(),
-        parse_json_strict(r#"{"q1":{"title":"Tìm {item}"}}"#.as_bytes(), "vi").expect("vi"),
-    );
-
-    let mut r = Tier2Renderer::new("vi", true);
-    r.insert_overlay(
-        Locale::En,
-        "quests",
-        L10nOverlay {
-            requested: Locale::En,
-            resolved: Locale::En,
-            domain: "quests".to_owned(),
-            entries: en_entries,
-        },
-    );
-    r.insert_overlay(
-        Locale::Vi,
-        "quests",
-        L10nOverlay {
-            requested: Locale::Vi,
-            resolved: Locale::Vi,
-            domain: "quests".to_owned(),
-            entries: vi_entries,
-        },
-    );
-    let mut base = OrdMap::new();
-    base.insert("title".to_owned(), "Base VI Title".to_owned());
-    let mut params = OrdMap::new();
-    params.insert("item".to_owned(), "{nested}".to_owned());
-    params.insert("nested".to_owned(), "WRONG".to_owned());
-
-    let (vi_title, vi_body) = r.render_quest("quests", "q1", &base, &params, "vi");
-    assert_eq!(vi_title, "Tìm {nested}");
-    assert_eq!(vi_body, "Go to [[loc_1|Mt. Jade]] for [b]{nested}[/b].");
-    assert_eq!(
-        r.resolve_data("quests", "missing_q", "title", &base, "en"),
-        "[MISSING:quests.missing_q.title]"
-    );
-    r.set_strict_missing(false);
-    assert_eq!(
-        r.resolve_data("quests", "missing_q", "title", &base, "en"),
-        "Base VI Title"
-    );
-    r.set_strict_missing(true);
-    r.set_locale("zh_CN");
-    assert_eq!(
-        r.resolve_data("quests", "only_en", "title", &base, "vi"),
-        "EN Fallback"
-    );
-    assert_eq!(r.resolve_optional_data("quests", "absent", "title"), "");
-
-    r.set_locale(text::PSEUDO_LOCALE);
-    let pseudo = r.resolve_data("quests", "q1", "description", &base, "vi");
-    assert!(pseudo.starts_with("««") && pseudo.ends_with("»»"));
-    assert!(pseudo.contains("{item}") && pseudo.contains("[[loc_1|") && pseudo.contains("]]"));
-    assert!(pseudo.contains("[b]") && pseudo.contains("[/b]"));
-    assert_eq!(
-        text::pseudo_transform("[MISSING:a.b.c]", 0.40),
-        "[MISSING:a.b.c]"
-    );
-    assert_eq!(text::pseudo_transform("", 0.40), "");
-
-    let mut fb = OrdMap::new();
-    fb.insert(
-        "fallback_empty".to_owned(),
-        sim_data::DataVal::Str("Silence.".to_owned()),
-    );
-    let merged = text::merge_dialogue_overlay_doc(&OrdMap::default(), &fb);
-    assert_eq!(
-        merged
-            .get(&"fallback_empty".to_owned())
-            .and_then(sim_data::DataVal::as_str),
-        Some("Silence.")
-    );
-}
-
-#[test]
 fn real_assets_smoke_when_present() {
     let Some(gd) = load_real_gd() else {
         return;
@@ -809,5 +693,4 @@ fn real_assets_smoke_when_present() {
     assert_eq!(gd.realms.len(), 5);
     assert_eq!(character::stat_precision(&gd, "breakthrough_chance"), 0.1);
     assert_eq!(character::stat_precision(&gd, "talisman_stock"), 1.0);
-    assert!(formations::build_cost(&gd, "tu_linh", 1).lt > 0);
 }

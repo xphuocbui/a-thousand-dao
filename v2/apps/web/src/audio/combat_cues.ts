@@ -14,128 +14,41 @@ import {
   isCritRow,
   isPhuBaoHitRow,
   isRefusedDeathRow,
+  parseWardRaiseTag,
   postMitigationDamage,
   type SimLogKind,
 } from "./combat_row_state.js";
 import type { GameSfxCueKey } from "./ui_cues.js";
 
-export type WardEventKind = "raise" | "absorb" | "shatter";
-export type CinemaCueName = "t3_clash" | "ko_finisher" | "climax_pulse";
-export type MechanicCueKind =
-  | "cull"
-  | "empower"
-  | "dipper_7"
-  | "dipper"
-  | "cleanse"
-  | "reflect"
-  | "return"
-  | "heal"
-  | "belt_pill"
-  | "combat_belt_pill"
-  | "combo_step"
-  | "combo"
-  | "step"
-  | "death_refusal_trigger"
-  | "death_refusal"
-  | "escape";
-
-export interface StemCueSpec {
-  readonly stem: string;
-  readonly role: string;
-  readonly pitchScale: number;
-  readonly gainDb: number;
-  readonly tier: number;
-  readonly duckDb: number;
-  readonly duckSec: number;
-  readonly canonicalKey: string;
-}
-
-/** Companion species/family alias map ordered specific -> broad (mirrors v1). */
-const COMPANION_ALIAS_PAIRS: readonly (readonly [string, string])[] = [
-  ["frost-wolf", "frost_wolf"], ["frost_wolf", "frost_wolf"], ["frost wolf", "frost_wolf"],
-  ["tuyết lang", "frost_wolf"], ["tuyet_lang", "frost_wolf"], ["băng nguyên", "frost_wolf"],
-  ["water_dragon", "water_dragon_seal"], ["dragon", "water_dragon_seal"], ["serpent", "water_dragon_seal"],
-  ["linh giao", "water_dragon_seal"], ["carp", "water_dragon_seal"], ["phoenix", "phoenix_luan"],
-  ["luan", "phoenix_luan"], ["loan", "phoenix_luan"], ["eagle", "eagle_raptor"],
-  ["hawk", "eagle_raptor"], ["roc", "eagle_raptor"], ["crane", "crane_raptor"],
-  ["hạc", "crane_raptor"], ["jade_tiger", "jade_tiger"], ["tiger", "jade_tiger"],
-  ["lynx", "lynx_tiger"], ["tortoise", "iron_tortoise"], ["turtle", "iron_tortoise"],
-  ["cattle", "cattle_turtle"], ["ox", "cattle_turtle"], ["moth", "swarm_generic"],
-  ["stormcloud", "stormcloud_spirit"], ["horse", "spirit_steed"], ["steed", "spirit_steed"],
-  ["sable", "sable_marten"], ["marten", "sable_marten"], ["wolf", "wolf_hound"],
-  ["hound", "wolf_hound"], ["seal", "seal_aquatic"], ["aquatic", "seal_aquatic"],
-  ["warden", "stone_warden"], ["golem", "stone_warden"], ["swallow", "spirit_bird"],
-  ["petrel", "spirit_bird"], ["bird", "spirit_bird"],
-];
-
-/** Canonical mechanic cue specifications using verified shipped combat stems. */
-export const MECHANIC_CUE_SPECS: Readonly<Record<string, StemCueSpec>> = {
-  cull: {
-    canonicalKey: "cull", stem: "combat/resonance/thunder_roll", role: "impact",
-    pitchScale: 0.94, gainDb: -1.0, tier: 2, duckDb: -3.0, duckSec: 0.45,
-  },
-  empower: {
-    canonicalKey: "empower", stem: "combat/cast/qi_channel", role: "resonance",
-    pitchScale: 1.25, gainDb: -4.0, tier: 1, duckDb: 0, duckSec: 0,
-  },
-  dipper_7: {
-    canonicalKey: "dipper_7", stem: "combat/resonance/jade_chime", role: "resonance",
-    pitchScale: 1.22, gainDb: -3.0, tier: 2, duckDb: 0, duckSec: 0,
-  },
-  cleanse: {
-    canonicalKey: "cleanse", stem: "combat/impact/prism_chime", role: "resonance",
-    pitchScale: 1.3, gainDb: -4.0, tier: 1, duckDb: 0, duckSec: 0,
-  },
-  reflect: {
-    canonicalKey: "reflect", stem: "combat/cinema/ward_raise_sword_ring", role: "impact",
-    pitchScale: 1.18, gainDb: -3.0, tier: 1, duckDb: 0, duckSec: 0,
-  },
-  heal: {
-    canonicalKey: "heal", stem: "combat/elem/water_surge", role: "elem",
-    pitchScale: 1.16, gainDb: -5.0, tier: 1, duckDb: 0, duckSec: 0,
-  },
-  belt_pill: {
-    canonicalKey: "belt_pill", stem: "craft_pill/craft_pill", role: "resonance",
-    pitchScale: 1.08, gainDb: -2.0, tier: 1, duckDb: 0, duckSec: 0,
-  },
-  combo_step: {
-    canonicalKey: "combo_step", stem: "combat/elem/metal_shing", role: "cast",
-    pitchScale: 1.12, gainDb: -5.5, tier: 0, duckDb: 0, duckSec: 0,
-  },
-  death_refusal_trigger: {
-    canonicalKey: "death_refusal_trigger", stem: "combat/cinema/ward_shatter_bell", role: "shatter",
-    pitchScale: 0.96, gainDb: 0.0, tier: 2, duckDb: -3.5, duckSec: 0.65,
-  },
-  escape: {
-    canonicalKey: "escape", stem: "combat/elem/wind_gust", role: "elem",
-    pitchScale: 1.18, gainDb: -4.5, tier: 1, duckDb: 0, duckSec: 0,
-  },
+import {
+  CINEMA_CUE_SPECS,
+  CINEMA_OPENING_STEMS,
+  COMPANION_ALIAS_PAIRS,
+  DEFAULT_RECIPE_STEM_BYTES_EST,
+  FIGHT_PRELOAD_MAX_BYTES,
+  KNOWN_STEM_BYTES_48K,
+  MECHANIC_CUE_SPECS,
+  TRIBULATION_LATE_STEMS,
+  TRIBULATION_OPENING_STEMS,
+  TRIBULATION_TRANSITION_STEMS,
+  type CinemaCueName,
+  type MechanicCueKind,
+  type StemCueSpec,
+  type WardEventKind,
+} from "./combat_cue_tables.js";
+export {
+  CINEMA_CUE_SPECS,
+  CINEMA_OPENING_STEMS,
+  FIGHT_PRELOAD_MAX_BYTES,
+  MECHANIC_CUE_SPECS,
+  TRIBULATION_LATE_STEMS,
+  TRIBULATION_OPENING_STEMS,
+  TRIBULATION_TRANSITION_STEMS,
+  type CinemaCueName,
+  type MechanicCueKind,
+  type StemCueSpec,
+  type WardEventKind,
 };
-
-/** Dramatic cinematography cue specifications (`combat/cinema/`). */
-export const CINEMA_CUE_SPECS: Readonly<Record<CinemaCueName, StemCueSpec>> = {
-  t3_clash: {
-    canonicalKey: "t3_clash", stem: "combat/cinema/cinema_t3_clash_boom", role: "hero",
-    pitchScale: 1.0, gainDb: 0.5, tier: 3, duckDb: -4.0, duckSec: 1.2,
-  },
-  ko_finisher: {
-    canonicalKey: "ko_finisher", stem: "combat/cinema/cinema_ko_finisher_gong", role: "hero",
-    pitchScale: 1.0, gainDb: 1.0, tier: 3, duckDb: -6.0, duckSec: 1.8,
-  },
-  climax_pulse: {
-    canonicalKey: "climax_pulse", stem: "combat/cinema/cinema_climax_tension_pulse", role: "hero",
-    pitchScale: 1.0, gainDb: -1.0, tier: 2, duckDb: 0, duckSec: 0,
-  },
-};
-
-/** All verified tribulation lifecycle transition stems (`combat/tribulation/`). */
-export const TRIBULATION_TRANSITION_STEMS: readonly string[] = [
-  "combat/tribulation/trib_cloud_strike_impact",
-  "combat/tribulation/trib_death_fall",
-  "combat/tribulation/trib_phase2_manifest",
-  "combat/tribulation/trib_survived_ascend",
-  "combat/tribulation/trib_wave_reveal",
-];
 
 /** Normalizes localized element names to canonical audio slugs. */
 export function normalizeAudioElement(raw: string): string {
@@ -197,7 +110,8 @@ export function resolveWardEventSpec(
       : eventKind === "shatter"
         ? "combat/cinema/ward_shatter_crystal"
         : "combat/ward/absorb_shell_phys";
-  const stem = recipeStem && recipeStem.length > 0 ? recipeStem : (materialStem || fallbackStem);
+  // Restore v1 precedence: material-matched ward stem outranks generic recipe stem (RC07-P2-18).
+  const stem = materialStem || (recipeStem && recipeStem.length > 0 ? recipeStem : fallbackStem);
 
   return {
     canonicalKey: `ward:${cleanWard || "ward"}:${eventKind}`,
@@ -303,10 +217,21 @@ export function resolveTribulationTransitionSpec(cueId: string): StemCueSpec {
   };
 }
 
+/** Metadata forwarded to `recipeFor` / `playArt` for talisman & Phù Bảo resolution (RC507-P1-05). */
+export interface CombatArtAudioMeta {
+  readonly tier?: number;
+  readonly element?: string;
+  readonly hitKind?: string;
+  readonly sealedArtId?: string;
+}
+
 /** Minimal mixer contract consumed by `dispatchCombatRowAudio`. */
 export interface CombatAudioSink {
-  recipeFor(artId: string): { readonly tier: number; readonly element: string; readonly heroClip: string } | null;
-  playArt(artId: string, meta?: { readonly tier?: number; readonly element?: string }): unknown;
+  recipeFor(
+    artId: string,
+    meta?: CombatArtAudioMeta,
+  ): { readonly tier: number; readonly element: string; readonly heroClip: string } | null;
+  playArt(artId: string, meta?: CombatArtAudioMeta): unknown;
   playWardEvent(wardId: string, eventKind: WardEventKind): unknown;
   playCinemaCue(cueName: CinemaCueName): unknown;
   playCompanionStrike(companionId: string, isSwarm?: boolean): unknown;
@@ -342,39 +267,91 @@ export function resetCombatAudioState(sink: CombatAudioSink, playback?: FightPla
   }
 }
 
+/** Silently replays prior rows up to `tMs` so scrubbing keeps ward/HP/climax audio in sync (RC507-P1-16). */
+export function syncCombatAudioStateToTime(
+  sink: CombatAudioSink,
+  playback: FightPlaybackView,
+  tMs: number,
+): number {
+  let tr = trackerBySink.get(sink);
+  if (tr === undefined) {
+    tr = new CombatRowTracker();
+    trackerBySink.set(sink, tr);
+  }
+  return tr.replayToTime(playback, tMs);
+}
+
 /**
- * Collects all SFX stems referenced by a fight playback payload so the live
- * `AsyncSfxLoader` can warm hero clips, layers, cinema, and tribulation cues.
+ * Collects occurring SFX stems referenced by a fight playback payload within `FIGHT_PRELOAD_MAX_BYTES`
+ * (`<= 4.2 MiB` @ 48 kHz; RC07-P1-18). Omits non-occurring mechanic & late-phase tribulation stems.
  * Uses `sfx/<cue>` keys to match `AudioCueRouter` lookup (zero double-fetch).
  */
 export function collectFightPreloadStems(
   playback: FightPlaybackView,
   recipes: SfxRecipes,
+  options?: { readonly isTribulation?: boolean; readonly maxBytes?: number },
 ): string[] {
-  const out = new Set<string>([
-    "sfx/combat_start", "sfx/combat_hit", "sfx/combat_crit", "sfx/combat_win", "sfx/combat_loss",
-    "sfx/tribulation_start", "sfx/tribulation_wave", "sfx/tribulation_pass", "sfx/tribulation_fail",
-    ...Object.values(CINEMA_CUE_SPECS).map((s) => s.stem),
-    ...Object.values(MECHANIC_CUE_SPECS).map((s) => s.stem),
-    ...TRIBULATION_TRANSITION_STEMS,
-  ]);
+  const maxBytes = options?.maxBytes ?? FIGHT_PRELOAD_MAX_BYTES;
+  const isTrib =
+    options?.isTribulation === true ||
+    playback.side_b.person_id?.startsWith("tk_") === true ||
+    playback.side_b.name.startsWith("tk_") === true ||
+    playback.log_rows.some((r) => r.name === "tribulation_strike" || r.vfx_recipe_key === "tribulation_strike");
+  const out = new Set<string>();
+  let bytesUsed = 0;
+  const tryAdd = (stem: string): void => {
+    if (stem.length === 0 || out.has(stem)) return;
+    const cost = KNOWN_STEM_BYTES_48K[stem] ?? DEFAULT_RECIPE_STEM_BYTES_EST;
+    if (bytesUsed + cost > maxBytes) return;
+    out.add(stem);
+    bytesUsed += cost;
+  };
+
+  // Drop one-shot opening horns from fixed preload so occurring art/ward stems fit (RC507-P2-07).
+  for (const s of ["sfx/combat_hit", "sfx/combat_crit"]) tryAdd(s);
+  if (isTrib) {
+    for (const s of ["sfx/tribulation_wave", ...TRIBULATION_OPENING_STEMS]) tryAdd(s);
+  } else {
+    tryAdd("sfx/combat_win");
+    tryAdd("sfx/combat_loss");
+  }
+  for (const s of CINEMA_OPENING_STEMS) tryAdd(s);
+
+  for (const row of playback.log_rows) {
+    if (row.kind === "down" && isRefusedDeathRow(row)) {
+      const refStem = MECHANIC_CUE_SPECS["death_refusal_trigger"]?.stem;
+      if (refStem !== undefined) tryAdd(refStem);
+    } else if (row.kind === "cleanse") {
+      const st = MECHANIC_CUE_SPECS["cleanse"]?.stem;
+      if (st !== undefined) tryAdd(st);
+    } else if (row.kind === "cull") {
+      const st = MECHANIC_CUE_SPECS["cull"]?.stem;
+      if (st !== undefined) tryAdd(st);
+    } else if (row.kind === "effect" && row.name.toLowerCase().startsWith("combat_belt:")) {
+      const st = MECHANIC_CUE_SPECS["belt_pill"]?.stem;
+      if (st !== undefined) tryAdd(st);
+    }
+  }
   for (const key of playback.vfx_recipe_keys) {
     const rec = recipes.arts[key] ?? recipes.talismans[key] ?? recipes.special[key];
     if (rec === undefined) continue;
-    if (rec.heroClip.length > 0) out.add(rec.heroClip);
-    for (const l of rec.layers) if (l.stem.length > 0) out.add(l.stem);
+    if (rec.heroClip.length > 0) tryAdd(rec.heroClip);
+    for (const l of rec.layers) if (l.stem.length > 0) tryAdd(l.stem);
   }
   for (const row of playback.log_rows) {
     const k = row.vfx_recipe_key ?? row.name;
     const rec = recipes.arts[k] ?? recipes.talismans[k] ?? recipes.special[k];
     if (rec !== undefined) {
-      if (rec.heroClip.length > 0) out.add(rec.heroClip);
-      for (const l of rec.layers) if (l.stem.length > 0) out.add(l.stem);
+      if (rec.heroClip.length > 0) tryAdd(rec.heroClip);
+      for (const l of rec.layers) if (l.stem.length > 0) tryAdd(l.stem);
     }
     if (row.kind === "tal_ward" || (row.kind === "effect" && row.name.toLowerCase().startsWith("ward_raise"))) {
-      out.add(resolveWardEventSpec(row.name, "raise", recipes).stem);
-      out.add(resolveWardEventSpec(row.name, "absorb", recipes).stem);
-      out.add(resolveWardEventSpec(row.name, "shatter", recipes).stem);
+      const wid = row.kind === "tal_ward" ? row.name.trim() : parseWardRaiseTag(row.name);
+      if (wid.length > 0) {
+        tryAdd(resolveWardEventSpec(wid, "raise", recipes).stem);
+        tryAdd(resolveWardEventSpec(wid, "absorb", recipes).stem);
+        tryAdd(resolveWardEventSpec(wid, "shatter", recipes).stem);
+      }
     }
   }
   return [...out];
@@ -410,10 +387,17 @@ export function dispatchCombatRowAudio(
   const targetSide: "A" | "B" = row.other === "A" || row.other === "B" ? row.other : actorSide === "A" ? "B" : "A";
   const actor = actorSide === "B" ? playback.side_b : playback.side_a;
   const target = targetSide === "B" ? playback.side_b : playback.side_a;
-  const rowKey = (row.vfx_recipe_key ?? row.sfx_cue_key ?? row.name).trim();
+  const rowKey = (row.vfx_recipe_key ?? row.name).trim();
   const nameLow = row.name.trim().toLowerCase();
   const kind = row.kind.trim().toLowerCase() as SimLogKind;
   const dmg = postMitigationDamage(row);
+  const tribBossId = nameLow.startsWith("tk_")
+    ? row.name
+    : playback.side_b.person_id?.startsWith("tk_") === true
+      ? playback.side_b.person_id
+      : playback.side_b.name.startsWith("tk_")
+        ? playback.side_b.name
+        : "";
 
   switch (kind) {
     case "pb_start":
@@ -428,8 +412,7 @@ export function dispatchCombatRowAudio(
         break;
       }
       if (row.name === "tribulation_strike" || rowKey === "tribulation_strike") {
-        mixer.playTribulationStrike(nameLow.startsWith("tk_") ? row.name : "");
-        onGameSfx?.("tribulation_start");
+        mixer.playTribulationStrike(tribBossId);
         break;
       }
       const recipe = mixer.recipeFor(rowKey) ?? mixer.recipeFor(row.name);
@@ -447,8 +430,7 @@ export function dispatchCombatRowAudio(
         break;
       }
       if (row.name === "tribulation_strike" || rowKey === "tribulation_strike" || nameLow.startsWith("tk_")) {
-        mixer.playTribulationStrike(nameLow.startsWith("tk_") ? row.name : "");
-        onGameSfx?.("tribulation_start");
+        mixer.playTribulationStrike(tribBossId);
         dispatchWardFromHit(mixer, tracker, targetSide, row);
         break;
       }
@@ -456,8 +438,14 @@ export function dispatchCombatRowAudio(
       const crit = isCritRow(row);
       if (isPhuBaoHitRow(row)) {
         const pbKey = rowKey || "phu_bao";
-        const pbRec = mixer.recipeFor(pbKey);
-        mixer.playArt(pbKey, { tier: pbRec?.tier ?? 2, element: pbRec?.element || normalizeAudioElement(actor.element) });
+        const pbElemRaw = actor.element.trim().length > 0 ? normalizeAudioElement(actor.element) : "";
+        const pbMetaBase: CombatArtAudioMeta = { hitKind: row.hit_kind, element: pbElemRaw };
+        const pbRec = mixer.recipeFor(pbKey, pbMetaBase);
+        mixer.playArt(pbKey, {
+          hitKind: row.hit_kind,
+          tier: pbRec?.tier ?? 2,
+          element: pbRec?.element || normalizeAudioElement(actor.element),
+        });
       }
       if (crit) {
         onGameSfx?.("combat_crit", { pitchMult: heavy ? 0.96 : 1.0, volumeOffsetDb: heavy ? 1.5 : 0 });
@@ -486,7 +474,7 @@ export function dispatchCombatRowAudio(
       break;
     }
     case "tal_ward": {
-      tracker.applyTalWard(actorSide, row.name, row.values[0] ?? 0);
+      tracker.applyTalWard(actorSide, row.name, row.values[0] ?? 0, row.values[1], row.t_ms);
       mixer.playWardEvent(row.name, "raise");
       break;
     }

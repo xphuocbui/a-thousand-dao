@@ -7,6 +7,14 @@ use serde::{Deserialize, Serialize};
 use sim_core::Breakdown;
 use ts_rs::TS;
 
+fn default_price_mult() -> f64 {
+    1.0
+}
+
+fn default_one_u32() -> u32 {
+    1
+}
+
 /// Herb plot row displayed on the Cave Abode screen.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -41,6 +49,12 @@ pub struct AbodeWorkDto {
     pub cost_lt: f64,
     /// Saved progress in Linh Thach.
     pub saved_lt: f64,
+    /// Current upgrade level (`0` when unbuilt).
+    #[serde(default)]
+    pub level: i32,
+    /// Maximum upgrade level allowed for this abode/formation.
+    #[serde(default)]
+    pub max_level: i32,
 }
 
 /// Live Cave Abode detail view.
@@ -71,6 +85,15 @@ pub struct AbodeDetailView {
     pub works: Vec<AbodeWorkDto>,
     /// Known herb template IDs available to plant.
     pub known_herbs: Vec<String>,
+    /// Local abode/formation cost price multiplier (`1.0` nominal).
+    #[serde(default = "default_price_mult")]
+    pub price_mult: f64,
+    /// True when the current abode is rented rather than owned outright.
+    #[serde(default)]
+    pub is_rented: bool,
+    /// True when the player is permitted to vacate/leave the current abode.
+    #[serde(default)]
+    pub can_leave_abode: bool,
 }
 
 /// Active or resolved auction lot row.
@@ -91,6 +114,9 @@ pub struct AuctionLotDto {
     pub current_bid_lt: f64,
     /// Current high bidder ID when known.
     pub leader_id: Option<String>,
+    /// Current high bidder display name when known.
+    #[serde(default)]
+    pub leader_name: Option<String>,
     /// True when player is watching this lot.
     pub watched: bool,
     /// True when lot belongs to player consignment.
@@ -137,6 +163,15 @@ pub struct AuctionDetailView {
     pub reserved_fee_lt: f64,
     /// Player liquid Linh Thach balance.
     pub player_balance: f64,
+    /// True when the active player has entered this auction session.
+    #[serde(default)]
+    pub player_entered: bool,
+    /// Unclaimed settled items/refunds waiting specifically at the player's current location (`IC-W15-M4-03`).
+    #[serde(default)]
+    pub claim_box_here_count: u32,
+    /// Canonical place IDs where the player currently holds unclaimed auction box entries.
+    #[serde(default)]
+    pub claim_box_place_ids: Vec<String>,
 }
 
 /// Refining / alchemy recipe row.
@@ -159,6 +194,16 @@ pub struct RefiningRecipeDto {
     pub known: bool,
 }
 
+/// Combat art eligible for Phu Bao or refining sealing (`IC-W15-M4-02`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SealableArtDto {
+    /// Canonical combat art ID.
+    pub id: String,
+    /// Localized display name.
+    pub name: String,
+}
+
 /// Craftable / upgradeable item row shown in Refining.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -173,6 +218,12 @@ pub struct RefiningItemDto {
     pub grade: i32,
     /// True when bound as natal artifact.
     pub is_natal: bool,
+    /// Optional crafting/artifact base or named template ID.
+    #[serde(default)]
+    pub template_id: Option<String>,
+    /// Count of rolled affixes currently present on this artifact (`IC-W15-M4-02`).
+    #[serde(default)]
+    pub affix_count: u32,
 }
 
 /// Live Refining / Alchemy workshop detail view.
@@ -193,6 +244,12 @@ pub struct RefiningDetailView {
     pub recipes: Vec<RefiningRecipeDto>,
     /// Player items eligible for forge, nurture, temper, or tier raise.
     pub items: Vec<RefiningItemDto>,
+    /// True when the active multi-step kiln job is currently paused.
+    #[serde(default)]
+    pub active_multi_job_paused: bool,
+    /// Sealable combat arts known by the player (`IC-W15-M4-02`).
+    #[serde(default)]
+    pub sealable_arts: Vec<SealableArtDto>,
 }
 
 /// Known talisman pattern row.
@@ -231,6 +288,30 @@ pub struct TalismanItemDto {
     pub active: bool,
     /// Guard condition expression.
     pub guard_rule: Option<String>,
+    /// Talisman usage category (`"combat"`, `"utility"`, `"breakthrough"`, ...).
+    #[serde(default)]
+    pub use_kind: String,
+    /// Active utility contexts in which this talisman is toggled on.
+    #[serde(default)]
+    pub active_contexts: Vec<String>,
+    /// Optional talisman template/pattern ID.
+    #[serde(default)]
+    pub template_id: Option<String>,
+    /// True when currently slotted into a combat talisman or Phu Bao pouch.
+    #[serde(default)]
+    pub slotted: bool,
+    /// Zero-based combat pouch slot index when slotted.
+    #[serde(default)]
+    pub slot_index: Option<u32>,
+    /// True when reserved for an active auction, sealing job, or work.
+    #[serde(default)]
+    pub reserved: bool,
+    /// True when currently consigned at an auction house.
+    #[serde(default)]
+    pub consigned: bool,
+    /// Stack quantity (`1` default for legacy payloads).
+    #[serde(default = "default_one_u32")]
+    pub qty: u32,
 }
 
 /// Live Talisman & Phu Bao workshop view.
@@ -251,6 +332,12 @@ pub struct TalismanDetailView {
     pub patterns: Vec<TalismanPatternDto>,
     /// Owned talisman and Phu Bao items.
     pub talismans: Vec<TalismanItemDto>,
+    /// True when the active Phu Bao sealing job is currently paused.
+    #[serde(default)]
+    pub active_sealing_job_paused: bool,
+    /// Sealable combat arts known by the player (`IC-W15-M4-02`).
+    #[serde(default)]
+    pub sealable_arts: Vec<SealableArtDto>,
 }
 
 /// Spirit beast row.
@@ -293,6 +380,12 @@ pub struct InsectColonyDto {
     pub deployed: bool,
     /// True when substituting Linh Thach for feed.
     pub stone_substitute: bool,
+    /// Target population count for colony breeding when configured.
+    #[serde(default)]
+    pub breed_target: Option<u32>,
+    /// Current insect swarm realm index (`0..=4`) when known.
+    #[serde(default)]
+    pub realm_index: Option<i32>,
 }
 
 /// Live Spirit Beasts & Insect Colonies detail view.
@@ -321,6 +414,20 @@ pub struct BarterItemDto {
     pub category: String,
 }
 
+/// Nearby barter counterparty summary row.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct BarterPeerDto {
+    /// Counterparty person ID.
+    pub person_id: String,
+    /// Counterparty display name.
+    pub name: String,
+    /// Counterparty age in years.
+    pub age: f64,
+    /// Counterparty realm index (`0..=4`).
+    pub realm_index: i32,
+}
+
 /// Live peer-to-peer Barter view.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -339,6 +446,15 @@ pub struct BarterDetailView {
     pub partner_items: Vec<BarterItemDto>,
     /// Player liquid balance.
     pub player_balance: f64,
+    /// Detailed nearby peer summaries for partner selection.
+    #[serde(default)]
+    pub peers: Vec<BarterPeerDto>,
+    /// Selected counterparty age in years when known.
+    #[serde(default)]
+    pub partner_age: Option<f64>,
+    /// Selected counterparty realm index (`0..=4`) when known.
+    #[serde(default)]
+    pub partner_realm_index: Option<i32>,
 }
 
 /// Regional price-spread entry inside Economy overview.
@@ -355,6 +471,20 @@ pub struct EconomySpreadDto {
     pub price_index: f64,
     /// Estimated pool balance in Linh Thach.
     pub pool_balance_lt: f64,
+}
+
+/// Active sect treasury summary row inside Economy overview.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SectTreasuryRowDto {
+    /// Sect ID (`"s1"`).
+    pub sect_id: String,
+    /// Sect display name.
+    pub name: String,
+    /// Treasury balance in Linh Thach from `MoneyLedger`.
+    pub treasury_lt: f64,
+    /// Living member count.
+    pub member_count: u32,
 }
 
 /// Live world Economy & MoneyLedger conservation view.
@@ -374,7 +504,21 @@ pub struct EconomyDetailView {
     /// Regional price spread rows.
     pub spreads: Vec<EconomySpreadDto>,
     /// Structured conservation breakdown.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_breakdown")]
     pub conservation: Breakdown,
+    /// Per-sect treasury summary rows.
+    #[serde(default)]
+    pub sect_treasuries: Vec<SectTreasuryRowDto>,
+}
+
+/// Compact living resident summary row attached to [`PlaceDetailView`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PlaceResidentSummaryDto {
+    /// Canonical person ID (`"p123"`).
+    pub person_id: String,
+    /// Resident display name.
+    pub name: String,
 }
 
 /// Live single Place detail view powering `places_panel` and `PlaceLandPlate`.
@@ -411,4 +555,10 @@ pub struct PlaceDetailView {
     pub residents_sample: Vec<String>,
     /// Optional Great Project ID anchored here.
     pub great_project_id: Option<String>,
+    /// Owning sect ID when this place is a branch hall.
+    #[serde(default)]
+    pub hall_of: Option<String>,
+    /// Structured living residents list at this place.
+    #[serde(default)]
+    pub residents: Vec<PlaceResidentSummaryDto>,
 }

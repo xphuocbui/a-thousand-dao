@@ -19,4 +19,20 @@ status: string,
 /**
  * Relation score.
  */
-relation_score: number, };
+relation_score: number, 
+/**
+ * True when the counterparty sect is a vassal of this sect.
+ */
+is_vassal: boolean, 
+/**
+ * Stable slug key of the counterparty sect.
+ */
+sect_key: string, 
+/**
+ * Compact breach score accrued against the Northern Star Compact (`IC-W15-M4-04`).
+ */
+compact_breach?: number | null, 
+/**
+ * Counterparty sect kind (`"great"`, `"minor"`, ...).
+ */
+sect_kind: string, };

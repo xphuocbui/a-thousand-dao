@@ -1,9 +1,8 @@
 //! Integration tests for full procedural Y1200 worldgen and the 35-check soak runner.
 
-#![allow(clippy::disallowed_types, clippy::disallowed_methods)]
-
 use std::path::PathBuf;
 use std::sync::Arc;
+#[allow(clippy::disallowed_types)]
 use std::time::Instant;
 
 use sim_data::{FsAssetSource, GameData};
@@ -31,10 +30,20 @@ fn worldgen_is_deterministic_with_5000_living_and_zero_gap() {
     };
     let (s1, db1) = generate_world(&gd, 4242, &opts).expect("worldgen seed 4242 A");
     let (s2, db2) = generate_world(&gd, 4242, &opts).expect("worldgen seed 4242 B");
-    let (_s3, db3) = generate_world(&gd, 9999, &opts).expect("worldgen seed 9999");
+    let (s3, db3) = generate_world(&gd, 9999, &opts).expect("worldgen seed 9999");
 
     assert_eq!(db1.provinces.len(), 705);
-    assert_eq!(db1.places.len(), 1_494);
+    let base_places = db1
+        .places
+        .values()
+        .filter(|pl| pl.continent_id.is_some())
+        .count();
+    assert_eq!(base_places, 1_494);
+    assert_eq!(
+        db1.places.len(),
+        1_536,
+        "1494 continent + 14 standalone famous_sites + 28 hidden_slots"
+    );
     assert_eq!(db1.sects.len(), 61);
     let active_sects = db1
         .sects
@@ -47,7 +56,7 @@ fn worldgen_is_deterministic_with_5000_living_and_zero_gap() {
     assert_eq!(db1.living().len(), db2.living().len());
     assert_eq!(s1.rng_state, s2.rng_state);
     assert_eq!(db1.ties.len(), db2.ties.len());
-    assert_ne!(s1.rng_state, db3.people.len().to_string());
+    assert_ne!(s1.rng_state, s3.rng_state);
 
     let mut na = 0usize;
     let mut ht = 0usize;
@@ -63,8 +72,8 @@ fn worldgen_is_deterministic_with_5000_living_and_zero_gap() {
         }
     }
     assert!(
-        (20..=35).contains(&na),
-        "expected ~35 authored human NA, got {na}"
+        (45..=55).contains(&na),
+        "expected ~50 human NA (35 authored + 15 deficit fill), got {na}"
     );
     assert!(
         (1..=6).contains(&ht),
@@ -79,6 +88,7 @@ fn worldgen_is_deterministic_with_5000_living_and_zero_gap() {
 }
 
 #[test]
+#[allow(clippy::disallowed_types, clippy::disallowed_methods)]
 fn soak_35_checks_multi_seed_covers_exact_envelope_keys() {
     let gd = load_gd().expect("load_gd");
     let cfg = SoakConfig {
@@ -104,7 +114,11 @@ fn soak_35_checks_multi_seed_covers_exact_envelope_keys() {
         for &k in &SOAK_PASS_CHECK_NAMES {
             assert!(rep.checks.contains_key(k), "missing check key {k}");
         }
-        assert!(rep.checks["pass_zero_violations"]);
+        assert!(
+            rep.checks["pass_zero_violations"],
+            "pass_zero_violations failed: seed={seed} audit={} gap={} ratings_errors={}",
+            rep.audit_violations, rep.max_abs_ledger_gap, rep.ratings_errors
+        );
         assert!(rep.checks["pass_zero_relationship_violations"]);
         assert!(rep.checks["pass_load_le_2s"]);
         assert!(rep.checks["pass_ttdb_stored_le_25mib"]);

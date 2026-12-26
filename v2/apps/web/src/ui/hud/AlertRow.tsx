@@ -8,7 +8,15 @@
  * Strictly Song-Ming Rosewood CSS variables (zero raw `#hex`) & verified `/assets/icons/ui/`.
  */
 
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
+import {
+  isCoveredByHigherSurface,
+  isImeComposingEvent,
+  isTextInputActive,
+  isTopHudPopoverEsc,
+  registerHudPopoverEsc,
+} from "../input/input_guards.js";
 
 export type AlertSeverity = "blocking" | "warning" | "opportunity";
 
@@ -20,6 +28,7 @@ export interface HudAlertItem {
   readonly summary?: string;
   readonly targetWindow?: string;
   readonly targetSubject?: string;
+  readonly targetSection?: string;
   readonly snoozable?: boolean;
 }
 
@@ -103,7 +112,14 @@ const OVERFLOW_CHIP_STYLE: CSSProperties = {
   fontWeight: 700,
 };
 
-/** Renders sorted clickable alert medallions with overflow folding and snooze support. */
+function alertText(locale: string, en: string, vi: string, zh: string): string {
+  if (locale === PSEUDO_LOCALE) return pseudoTransform(en);
+  if (locale === "vi") return vi;
+  if (locale === "zh_CN") return zh;
+  return en;
+}
+
+/** Renders sorted clickable alert medallions with interactive overflow popover and snooze support. */
 export function AlertRow({
   alerts,
   compact = false,
@@ -111,24 +127,71 @@ export function AlertRow({
   onActivate,
   onSnooze,
 }: AlertRowProps) {
-  if (alerts.length === 0) {
-    return null;
-  }
+  const [overflowMode, setOverflowMode] = useState<"blocking" | "other" | null>(null);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
 
   const maxShown = compact ? 4 : 8;
   const sorted = [...alerts].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
   const visible = sorted.slice(0, maxShown);
   const hidden = sorted.slice(maxShown);
-  const hiddenBlocking = hidden.filter((a) => a.severity === "blocking").length;
-  const hiddenOther = hidden.length - hiddenBlocking;
+  const hiddenBlockingList = hidden.filter((a) => a.severity === "blocking");
+  const hiddenOtherList = hidden.filter((a) => a.severity !== "blocking");
+  const hiddenBlocking = hiddenBlockingList.length;
+  const hiddenOther = hiddenOtherList.length;
+  const popoverAlerts =
+    overflowMode === "blocking"
+      ? hiddenBlockingList
+      : overflowMode === "other"
+        ? hiddenOtherList
+        : [];
+
+  useEffect(() => {
+    if (overflowMode !== null && popoverAlerts.length === 0) {
+      setOverflowMode(null);
+    }
+  }, [overflowMode, popoverAlerts.length]);
+
+  useEffect(() => {
+    if (overflowMode === null || popoverAlerts.length === 0 || typeof window === "undefined") {
+      return undefined;
+    }
+    const unregister = registerHudPopoverEsc("alert-overflow", 34, () => setOverflowMode(null));
+    const onEsc = (ev: KeyboardEvent): void => {
+      if (ev.key !== "Escape" || ev.defaultPrevented) return;
+      if (isImeComposingEvent(ev) || isTextInputActive(ev) || isCoveredByHigherSurface()) return;
+      if (!isTopHudPopoverEsc("alert-overflow")) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      setOverflowMode(null);
+    };
+    const onOutsidePointerDown = (ev: PointerEvent): void => {
+      const target = ev.target;
+      if (target instanceof Node && toolbarRef.current?.contains(target)) {
+        return;
+      }
+      setOverflowMode(null);
+    };
+    window.addEventListener("keydown", onEsc, { capture: true });
+    document.addEventListener("pointerdown", onOutsidePointerDown);
+    return () => {
+      unregister();
+      window.removeEventListener("keydown", onEsc, { capture: true });
+      document.removeEventListener("pointerdown", onOutsidePointerDown);
+    };
+  }, [overflowMode, popoverAlerts.length]);
+
+  if (alerts.length === 0) {
+    return null;
+  }
   const btnW = compact ? 34 : 38;
   const btnH = compact ? 34 : 38;
 
   return (
     <div
-      style={STRIP_STYLE}
+      ref={toolbarRef}
+      style={{ ...STRIP_STYLE, position: "relative" }}
       role="toolbar"
-      aria-label={locale === "vi" ? "Hàng cảnh báo" : "Active Alerts"}
+      aria-label={alertText(locale, "Active Alerts", "Hàng cảnh báo", "当前提醒")}
       data-testid="hud-alert-row"
     >
       {visible.map((alert) => {
@@ -188,28 +251,109 @@ export function AlertRow({
       })}
 
       {hiddenBlocking > 0 && (
-        <span
+        <button
+          type="button"
           style={{
             ...OVERFLOW_CHIP_STYLE,
             backgroundColor: "var(--ttd-crimson-lacquer)",
             borderColor: "var(--ttd-crimson-edge)",
             color: "var(--ttd-gold-text)",
+            cursor: "pointer",
           }}
-          title={`${hiddenBlocking} more blocking alerts`}
+          aria-expanded={overflowMode === "blocking"}
+          aria-label={alertText(locale, `${hiddenBlocking} more blocking alerts`, `${hiddenBlocking} cảnh báo khẩn khác`, `另有 ${hiddenBlocking} 条紧急提醒`)}
+          title={alertText(locale, `${hiddenBlocking} more blocking alerts`, `${hiddenBlocking} cảnh báo khẩn khác`, `另有 ${hiddenBlocking} 条紧急提醒`)}
+          onClick={() => setOverflowMode((m) => (m === "blocking" ? null : "blocking"))}
           data-testid="alert-overflow-blocking"
         >
           +{hiddenBlocking}!
-        </span>
+        </button>
       )}
 
       {hiddenOther > 0 && (
-        <span
-          style={OVERFLOW_CHIP_STYLE}
-          title={`${hiddenOther} more alerts`}
+        <button
+          type="button"
+          style={{ ...OVERFLOW_CHIP_STYLE, cursor: "pointer" }}
+          aria-expanded={overflowMode === "other"}
+          aria-label={alertText(locale, `${hiddenOther} more alerts`, `${hiddenOther} cảnh báo khác`, `另有 ${hiddenOther} 条提醒`)}
+          title={alertText(locale, `${hiddenOther} more alerts`, `${hiddenOther} cảnh báo khác`, `另有 ${hiddenOther} 条提醒`)}
+          onClick={() => setOverflowMode((m) => (m === "other" ? null : "other"))}
           data-testid="alert-overflow-other"
         >
           +{hiddenOther}
-        </span>
+        </button>
+      )}
+
+      {overflowMode !== null && popoverAlerts.length > 0 && (
+        <div
+          role="menu"
+          aria-label={alertText(locale, "More alerts", "Cảnh báo khác", "更多提醒")}
+          data-testid="alert-overflow-popover"
+          style={{
+            position: "absolute",
+            top: "calc(100% + 6px)",
+            right: 0,
+            minWidth: 240,
+            maxWidth: 340,
+            maxHeight: 260,
+            overflowY: "auto",
+            display: "flex",
+            flexDirection: "column",
+            gap: 4,
+            padding: 6,
+            borderRadius: 4,
+            backgroundColor: "var(--ttd-lacquer-deep)",
+            border: "1.5px solid var(--ttd-brass-bright)",
+            boxShadow: "0 10px 24px var(--ttd-shadow)",
+            zIndex: 2,
+          }}
+        >
+          {popoverAlerts.map((alert) => {
+            const iconUrl = ALERT_ICON_MAP[alert.iconKey] ?? "/assets/icons/ui/win_news.png";
+            const canSnooze = alert.snoozable !== false && alert.severity !== "blocking" && onSnooze !== undefined;
+            return (
+              <button
+                key={alert.id}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOverflowMode(null);
+                  onActivate(alert);
+                }}
+                onContextMenu={(ev) => {
+                  if (!canSnooze) return;
+                  ev.preventDefault();
+                  onSnooze(alert.id);
+                }}
+                onKeyDown={(ev) => {
+                  if (ev.key === "Delete" && canSnooze) {
+                    ev.preventDefault();
+                    onSnooze(alert.id);
+                  }
+                }}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  width: "100%",
+                  padding: "4px 6px",
+                  borderRadius: 3,
+                  border: "1px solid var(--ttd-brass-line)",
+                  backgroundColor: "var(--ttd-lacquer-elevated)",
+                  color: "var(--ttd-gold-text)",
+                  textAlign: "left",
+                  fontSize: "var(--ttd-text-caption)",
+                  cursor: "pointer",
+                }}
+              >
+                <img src={iconUrl} alt="" width={16} height={16} style={{ objectFit: "contain", flexShrink: 0 }} />
+                <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {alert.title}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       )}
     </div>
   );

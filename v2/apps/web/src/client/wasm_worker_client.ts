@@ -31,6 +31,7 @@ export interface WasmWorkerClientOptions {
   readonly seed?: string;
   readonly requestTimeoutMs?: number;
   readonly workerFactory?: () => SimWorkerLike;
+  readonly onFault?: (message: string) => void;
 }
 
 function defaultWorkerFactory(): Worker {
@@ -50,6 +51,8 @@ export class WasmWorkerGameClient implements PortGameClient {
   private readonly rpc: PortRpcSession;
   private readonly onError: (event: ErrorEvent) => void;
   private readonly onMessageError: (event: MessageEvent<unknown>) => void;
+  private faulted = false;
+  private faultMessage = "wasm simulation worker faulted";
 
   constructor(options?: WasmWorkerClientOptions) {
     this.worker = options?.workerFactory
@@ -60,12 +63,22 @@ export class WasmWorkerGameClient implements PortGameClient {
       this.worker.postMessage({ op: "init", reqId: 0, seed: options.seed });
     }
 
-    this.onError = (event: ErrorEvent) => {
-      const msg = event.message || "wasm simulation worker error";
+    const markFaulted = (msg: string): void => {
+      if (this.faulted) {
+        return;
+      }
+      this.faulted = true;
+      this.faultMessage = msg;
       this.rpc.failAll("sim_fault", msg);
+      this.rpc.closeImmediately();
+      options?.onFault?.(msg);
+    };
+
+    this.onError = (event: ErrorEvent) => {
+      markFaulted(event.message || "wasm simulation worker error");
     };
     this.onMessageError = () => {
-      this.rpc.failAll("sim_fault", "wasm simulation worker message deserialization error");
+      markFaulted("wasm simulation worker message deserialization error");
     };
 
     this.worker.addEventListener("error", this.onError);
@@ -82,14 +95,20 @@ export class WasmWorkerGameClient implements PortGameClient {
   }
 
   get isDisposed(): boolean {
-    return this.rpc.isDisposed;
+    return this.faulted || this.rpc.isDisposed;
   }
 
   post(cmd: CommandEnvelope, options?: PostOptions): Promise<Reply> {
+    if (this.faulted) {
+      return Promise.resolve({ ok: false, error: { code: "sim_fault", message: this.faultMessage } });
+    }
     return this.rpc.post(cmd, options);
   }
 
   step(options?: StepOptions): Promise<StepReply> {
+    if (this.faulted) {
+      return Promise.resolve({ ok: false, error: { code: "sim_fault", message: this.faultMessage } });
+    }
     return this.rpc.step(options);
   }
 

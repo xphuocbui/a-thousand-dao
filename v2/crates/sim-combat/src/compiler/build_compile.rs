@@ -1,17 +1,28 @@
 //! Exact Rust port of `native/fight_core/src/build_compiler.hpp::compile_build_file`.
 
+use std::collections::BTreeSet;
+
 use serde_json::Value;
 use sim_core::OrdMap;
 
+use super::build_diagram::apply_diagram_payload;
 pub(crate) use super::build_finalize::bind_all_indices;
 use super::build_finalize::{
     apply_art_tag_grants, apply_sets, compute_build_counts, expand_arts, finalize_profile,
 };
+use super::build_helpers::{
+    compute_lib_count, effect_has_disable_full_set, lib_effect_disables_full_set,
+    parse_stack_dicts, parse_ward_and_body,
+};
+use super::build_stages::{
+    apply_art_guards_and_plain_order, apply_pill_tech_layers_phu_bao, apply_prep_choices,
+    apply_unscoped_to_scope, parse_build_free_slots, validate_free_slots_and_art_caps,
+};
 use super::library::{
-    CompiledEffect, LibCountSpec, LibItemEntry, LibWard, LibraryData, StaticModKind, StaticModLine,
+    CompiledEffect, LibItemEntry, LibWard, LibraryData, StaticModKind, StaticModLine,
     parse_lib_ward, parse_modifier_lines,
 };
-use super::pack_expr::j_bool;
+use super::pack_expr::{j_bool, j_i64};
 use super::raw_expr::{compile_raw_counter, compile_raw_effect, compile_raw_state};
 use super::{index_of_name, split_effect_short, to_ascii_lower};
 use crate::types::{
@@ -64,6 +75,7 @@ pub(super) struct BuildState {
     pub(super) arts: Vec<ArtDef>,
     pub(super) alt_arts: Vec<ArtDef>,
     pub(super) effects: Vec<EffectDef>,
+    pub(super) have_eff_hashes: BTreeSet<u64>,
     pub(super) counters: Vec<CounterDef>,
     pub(super) counter_idx: OrdMap<u64, i32>,
     pub(super) states: Vec<StateDef>,
@@ -75,7 +87,9 @@ pub(super) struct BuildState {
     pub(super) lib_done: Vec<String>,
     pub(super) src_eff_lower: Vec<String>,
     pub(super) free_slots: OrdMap<String, i32>,
+    pub(super) free_slots_cd_rules: OrdMap<String, Vec<(i32, f64)>>,
     pub(super) body_as_l3: bool,
+    pub(super) unscoped_to_scope: f64,
     pub(super) disable_full_set: bool,
     pub(super) incomplete_sets: i32,
     pub(super) weapon_count: i32,
@@ -132,6 +146,7 @@ impl BuildState {
             arts: Vec::new(),
             alt_arts: Vec::new(),
             effects: Vec::new(),
+            have_eff_hashes: BTreeSet::new(),
             counters: Vec::new(),
             counter_idx: OrdMap::new(),
             states: Vec::new(),
@@ -143,7 +158,9 @@ impl BuildState {
             lib_done: Vec::new(),
             src_eff_lower: Vec::new(),
             free_slots: OrdMap::new(),
+            free_slots_cd_rules: OrdMap::new(),
             body_as_l3: false,
+            unscoped_to_scope: 0.0,
             disable_full_set: false,
             incomplete_sets: 0,
             weapon_count: 0,
@@ -235,6 +252,11 @@ impl BuildState {
         }
     }
 
+    pub(super) fn push_effect(&mut self, e: EffectDef) {
+        self.have_eff_hashes.insert(e.id_hash);
+        self.effects.push(e);
+    }
+
     pub(super) fn add_counter_dedup(&mut self, c: CounterDef) {
         if !self.counter_idx.contains_key(&c.id_hash) {
             self.counter_idx
@@ -277,14 +299,14 @@ impl BuildState {
         counts: &OrdMap<String, f64>,
         apply_lines: bool,
     ) -> Result<(), String> {
-        let Some(CompiledEffect::Active(le)) = lib.effects.get(&name.to_owned()) else {
+        let Some(CompiledEffect::Active(le)) = lib.effects.get(name) else {
             // Absent or CompiledEffect::Inert (all 633 not_run: true entries) -> strictly skipped.
             return Ok(());
         };
         if apply_lines {
             self.apply_static_lines(lib, &le.lines_static);
-            if let Some(lp) = &le.lines_passive {
-                self.effects.push(lp.clone());
+            if let Some(lp) = le.lines_passive.as_deref() {
+                self.push_effect(lp.clone());
             }
         }
         self.pool_more_body *= le.pool_more_body;
@@ -308,11 +330,11 @@ impl BuildState {
 
         let n = le
             .count_spec
-            .as_ref()
+            .as_deref()
             .map_or(1.0, |cs| compute_lib_count(cs, worn, counts));
-        let have_eff: Vec<u64> = self.effects.iter().map(|e| e.id_hash).collect();
+        let mut added_hashes = Vec::new();
         for rec in &le.records {
-            if have_eff.contains(&rec.def.id_hash) {
+            if self.have_eff_hashes.contains(&rec.def.id_hash) {
                 continue;
             }
             if n > 0.0 || rec.fixed {
@@ -347,9 +369,11 @@ impl BuildState {
                         }
                     }
                 }
+                added_hashes.push(e.id_hash);
                 self.effects.push(e);
             }
         }
+        self.have_eff_hashes.extend(added_hashes);
         for c in &le.counters {
             self.add_counter_dedup(c.clone());
         }
@@ -358,9 +382,21 @@ impl BuildState {
         }
         self.apply_static_lines(lib, &le.static_lines);
         self.reserved += le.reserve;
-        for (fk, &fv) in le.free_slots.iter() {
-            let cur = self.free_slots.get(fk).copied().unwrap_or(0);
-            self.free_slots.insert(fk.clone(), cur + fv);
+        if let Some(fs) = le.free_slots.as_deref() {
+            for (fk, &fv) in fs.iter() {
+                let cur = self.free_slots.get(fk).copied().unwrap_or(0);
+                self.free_slots.insert(fk.clone(), cur + fv);
+                match self.free_slots_cd_rules.get_mut(fk) {
+                    Some(rules) => rules.push((fv, le.free_slots_min_cd)),
+                    None => {
+                        self.free_slots_cd_rules
+                            .insert(fk.clone(), vec![(fv, le.free_slots_min_cd)]);
+                    }
+                }
+            }
+        }
+        if le.unscoped_to_scope > 0.0 {
+            self.unscoped_to_scope = le.unscoped_to_scope;
         }
         if le.body_as_l3 {
             self.body_as_l3 = true;
@@ -395,62 +431,39 @@ impl BuildState {
     }
 }
 
-pub(super) fn compute_lib_count(
-    spec: &LibCountSpec,
-    worn: &[Option<&LibItemEntry>],
-    counts: &OrdMap<String, f64>,
-) -> f64 {
-    let res = if spec.has_of {
-        let c = counts.get(&spec.of).copied().unwrap_or(0.0);
-        if spec.has_cap { c.min(spec.cap) } else { c }
-    } else {
-        let mut n = 0i32;
-        for it in worn.iter().flatten() {
-            if spec.has_role {
-                if !spec.role.is_empty() && it.role == spec.role {
-                    n += 1;
-                }
-            } else if it
-                .art_tags
-                .iter()
-                .any(|ts| ts.iter().any(|t| t == &spec.art_tag))
-            {
-                n += 1;
-            }
-        }
-        (n - spec.minus).max(0) as f64
-    };
-    if spec.has_exact {
-        if (res - spec.exact_val).abs() < 1e-9 {
-            1.0
-        } else {
-            0.0
-        }
-    } else {
-        res
-    }
-}
-
 /// Compiles a build-file JSON object into an immutable, indexed [`Profile`].
-pub fn compile_build_json(
-    k: &mut Constants,
-    lib: &LibraryData,
-    d: &Value,
-) -> Result<Profile, String> {
-    let mut st = BuildState::new(lib);
-    let max_r = k.max_realm().max(0) as usize;
-    st.realm = d
-        .get("realm")
-        .and_then(Value::as_i64)
-        .unwrap_or(0)
-        .clamp(0, max_r as i64) as usize;
-    if let Some(arr) = d.get("layers").and_then(Value::as_array) {
-        for (i, e) in arr.iter().enumerate().take(5) {
-            st.base_x[i] = e.as_f64().unwrap_or(0.0);
+pub fn compile_build_json(k: &Constants, lib: &LibraryData, d: &Value) -> Result<Profile, String> {
+    let Some(d_obj) = d.as_object() else {
+        return Err("build_file must be a Dictionary".to_owned());
+    };
+    let who = d_obj
+        .get("name")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("character");
+    for ks in d_obj.keys() {
+        if !super::build_helpers::is_allowed_build_key(ks) {
+            return Err(format!("{who}: field {ks} is not compiled for a Character"));
         }
-        st.base_m = lib.offence_m(&st.base_x);
     }
-    st.bonus_slots = d.get("bonus_slots").and_then(Value::as_i64).unwrap_or(0) as i32;
+    let mut st = BuildState::new(lib);
+    let max_r = k.max_realm();
+    let realm_i = j_i64(d, "realm", 0);
+    if max_r < 0 || realm_i < 0 || realm_i > i64::from(max_r) {
+        return Err(format!("{who}: realm {realm_i} is not 0-{max_r}"));
+    }
+    st.realm = realm_i as usize;
+    let Some(layers_arr) = d_obj.get("layers").and_then(Value::as_array) else {
+        return Err(format!("{who}: \"layers\" is required"));
+    };
+    if !d_obj.get("arts").is_some_and(Value::is_array) {
+        return Err(format!("{who}: \"arts\" is required"));
+    }
+    for (i, e) in layers_arr.iter().enumerate().take(5) {
+        st.base_x[i] = e.as_f64().unwrap_or(0.0);
+    }
+    st.base_m = lib.offence_m(&st.base_x);
+    st.bonus_slots = j_i64(d, "bonus_slots", 0) as i32;
     if let Some(v) = d.get("n_body").and_then(Value::as_f64) {
         st.has_n_body = true;
         st.n_body = v;
@@ -468,21 +481,26 @@ pub fn compile_build_json(
     st.reserved = d.get("reserved").and_then(Value::as_f64).unwrap_or(0.0);
     st.no_ward = j_bool(d, "no_ward", false);
     st.diagram_always = j_bool(d, "diagram_always", false);
-    parse_ward_and_body(d, &mut st);
+    parse_ward_and_body(who, d, &mut st)?;
 
     if let Some(pur) = d.get("purity").and_then(Value::as_object) {
         for (el_s, pv) in pur {
-            let ei = index_of_name(&k.el_names, el_s);
-            if ei >= 0 {
-                let v = pv.as_f64().unwrap_or(0.0);
-                st.purity[ei as usize] = v;
-                if v > 0.0 {
-                    st.purity_pos[ei as usize] = true;
-                }
+            let ei = if el_s.is_empty() {
+                -1
+            } else {
+                index_of_name(&k.el_names, el_s)
+            };
+            if ei < 0 {
+                return Err(format!("{who}.purity: unknown field {el_s}"));
+            }
+            let v = pv.as_f64().unwrap_or(0.0);
+            st.purity[ei as usize] = v;
+            if v > 0.0 {
+                st.purity_pos[ei as usize] = true;
             }
         }
     }
-    parse_stack_dicts(k, d, &mut st);
+    parse_stack_dicts(k, who, d, &mut st)?;
     if let Some(arr) = d.get("counters").and_then(Value::as_array) {
         for cv in arr {
             st.add_counter_dedup(compile_raw_counter(cv)?);
@@ -500,7 +518,7 @@ pub fn compile_build_json(
             if ef.id.starts_with("eff:") {
                 st.src_eff_lower.push(to_ascii_lower(&ef.id));
             }
-            st.effects.push(ef);
+            st.push_effect(ef);
         }
     }
     if let Some(md) = d.get("meters").and_then(Value::as_object) {
@@ -517,7 +535,7 @@ pub fn compile_build_json(
     }
     if let Some(arr) = d.get("wards").and_then(Value::as_array) {
         for wv in arr {
-            let lw = parse_lib_ward(k, wv, None);
+            let lw = parse_lib_ward(k, wv, None)?;
             if lw.has_fields {
                 st.extra_wards.push(lw);
             }
@@ -527,11 +545,12 @@ pub fn compile_build_json(
     if d.get("alt_arts").is_some_and(Value::is_array) {
         expand_arts(k, lib, d, "alt_arts", false, &mut st)?;
     }
+    parse_build_free_slots(d, &mut st)?;
     if let Some(mods) = d.get("modifiers") {
         let (sl, p_eff) = parse_modifier_lines(k, lib, mods, "tech:character")?;
         st.apply_static_lines(lib, &sl);
         if let Some(pe) = p_eff {
-            st.effects.push(pe);
+            st.push_effect(pe);
         }
     }
     let worn_ids: Vec<String> = d
@@ -547,6 +566,24 @@ pub fn compile_build_json(
     let worn_ptrs: Vec<Option<&LibItemEntry>> =
         worn_ids.iter().map(|id| lib.items.get(id)).collect();
     let empty_counts: OrdMap<String, f64> = OrdMap::new();
+
+    let has_worn_gear = j_bool(d, "has_worn_gear", false) || !worn_ids.is_empty();
+    if !has_worn_gear {
+        let has_body_as_l3 = ["tech_effects", "tree_effects"].iter().any(|key| {
+            d.get(*key).and_then(Value::as_array).is_some_and(|arr| {
+                arr.iter().any(|ev| {
+                    let sh = split_effect_short(ev.as_str().unwrap_or(""));
+                    matches!(
+                        lib.effects.get(sh),
+                        Some(CompiledEffect::Active(le)) if le.body_as_l3
+                    )
+                })
+            })
+        });
+        if has_body_as_l3 {
+            st.lib_done.push("Flesh Beats Treasure".to_owned());
+        }
+    }
 
     if let Some(arr) = d.get("tech_effects").and_then(Value::as_array) {
         for ev in arr {
@@ -567,12 +604,14 @@ pub fn compile_build_json(
         };
         st.apply_static_lines(lib, &it.static_lines);
         if let Some(p) = &it.passive {
-            st.effects.push(p.clone());
+            st.push_effect(p.clone());
         }
         st.extra_wards.extend(it.wards.iter().cloned());
         st.reserved += it.reserve_total;
         st.apply_static_lines(lib, &it.reserve_static_lines);
-        st.effects.extend(it.reserve_passives.iter().cloned());
+        for rp in &it.reserve_passives {
+            st.push_effect(rp.clone());
+        }
         for (ei, sh) in it.effect_shorts.iter().enumerate() {
             if st.has_own_override(&it.effect_shorts_lower[ei])
                 || st.lib_done.iter().any(|x| x == sh)
@@ -583,13 +622,17 @@ pub fn compile_build_json(
             st.add_library_effect(lib, sh, &worn_ptrs, &empty_counts, true)?;
         }
     }
-    if let Some(arr) = d.get("tree_effects").and_then(Value::as_array) {
+    if !st.disable_full_set && st.effects.iter().any(effect_has_disable_full_set) {
+        st.disable_full_set = true;
+    }
+    if !st.disable_full_set
+        && let Some(arr) = d.get("tree_effects").and_then(Value::as_array)
+    {
         for ev in arr {
             let sh = split_effect_short(ev.as_str().unwrap_or(""));
-            if let Some(CompiledEffect::Active(le)) = lib.effects.get(&sh.to_owned())
-                && le.disable_full_set
-            {
+            if lib_effect_disables_full_set(lib, sh) {
                 st.disable_full_set = true;
+                break;
             }
         }
     }
@@ -622,16 +665,29 @@ pub fn compile_build_json(
     for req_tid in st.only_tags.clone() {
         st.arts.retain(|a| a.base.tags.contains(&req_tid));
     }
-    if st.body_as_l3 && worn_ids.is_empty() && !lib.body_as_l3_pts.is_empty() {
-        let floor = BuildState::at_realm_d(&lib.body_as_l3_pts, st.realm);
+    let bl3_pts = if !k.body_as_l3_pts.is_empty() {
+        &k.body_as_l3_pts
+    } else {
+        &lib.body_as_l3_pts
+    };
+    if st.body_as_l3 && !has_worn_gear && !bl3_pts.is_empty() {
+        let floor = BuildState::at_realm_d(bl3_pts, st.realm);
         if st.base_x[2] < floor {
             st.base_x[2] = floor;
+            st.base_m = lib.offence_m(&st.base_x);
         }
-        st.base_m = lib.offence_m(&st.base_x);
     } else {
         st.body_as_l3 = false;
     }
-    let mut p = finalize_profile(k, lib, d, st, &counts)?;
+    let ord_arts = validate_free_slots_and_art_caps(k, lib, &st)?;
+    apply_prep_choices(k, lib, d, &mut st);
+    apply_unscoped_to_scope(k, d, &mut st);
+    apply_art_guards_and_plain_order(k, d, &mut st)?;
+    let mut p = finalize_profile(k, lib, d, st, &counts, ord_arts)?;
+    let mut pb_ready_cd = apply_pill_tech_layers_phu_bao(k, d, &mut p)?;
+    if let Some(diag_v) = d.get("diagram").filter(|v| !v.is_null()) {
+        apply_diagram_payload(k, lib, &mut p, &mut pb_ready_cd, diag_v)?;
+    }
     bind_all_indices(k, &mut p)?;
     index_effects(k, &mut p);
     p.has_art_guards = p
@@ -656,87 +712,6 @@ pub fn compile_build_json(
         .any(|a| a.base.soul_pct > 0.0 || a.base.soul_part > 0.0 || a.base.dtype == k.dt_soul);
     p.has_phu_bao_conds =
         p.phu_bao.present && (!p.phu_bao.guards.is_empty() || !p.phu_bao.gate_conds.is_empty());
+    p.shrink_to_fit();
     Ok(p)
-}
-
-pub(super) fn parse_ward_and_body(d: &Value, st: &mut BuildState) {
-    if let Some(wv) = d.get("ward").filter(|x| x.is_object()) {
-        st.ward_ws_base = wv.get("ws_base").and_then(Value::as_f64);
-        st.ward_we = wv.get("we").and_then(Value::as_f64);
-        st.ward_payload = wv.get("payload").and_then(Value::as_f64);
-        st.ward_drain_base = wv.get("drain_base").and_then(Value::as_f64);
-        st.ward_block = wv.get("block").and_then(Value::as_f64);
-        st.ward_shield_prep_pts = wv
-            .get("shield_prep_pts")
-            .and_then(Value::as_f64)
-            .unwrap_or(0.0);
-        if let Some(arr) = wv.get("layers").and_then(Value::as_array) {
-            let mut l = [0.0; 4];
-            for (i, e) in arr.iter().enumerate().take(4) {
-                l[i] = e.as_f64().unwrap_or(0.0);
-            }
-            st.ward_layers = Some(l);
-        }
-    }
-    if let Some(bv) = d
-        .get("body")
-        .and_then(Value::as_object)
-        .filter(|o| !o.is_empty())
-    {
-        st.body_present = true;
-        st.body_block = bv.get("block").and_then(Value::as_f64).unwrap_or(0.0);
-        st.body_resistance = bv.get("resistance").and_then(Value::as_f64).unwrap_or(0.0);
-        st.body_shield = bv.get("shield").and_then(Value::as_f64).unwrap_or(0.0);
-        if let Some(arr) = bv.get("layers").and_then(Value::as_array) {
-            let mut l = [0.0; 4];
-            for (i, e) in arr.iter().enumerate().take(4) {
-                l[i] = e.as_f64().unwrap_or(0.0);
-            }
-            st.body_layers = Some(l);
-        }
-    }
-}
-
-pub(super) fn parse_stack_dicts(k: &Constants, d: &Value, st: &mut BuildState) {
-    for (key, dst, flag) in [
-        ("stack_eff", &mut st.stack_eff, &mut st.has_stack_eff),
-        ("stack_dur", &mut st.stack_dur, &mut st.has_stack_dur),
-    ] {
-        if let Some(obj) = d.get(key).and_then(Value::as_object) {
-            for (sk, vv) in obj {
-                if let Some((el_sv, kd_sv)) = sk.split_once('|') {
-                    let ei = if el_sv == "*" {
-                        MAXEL as i32
-                    } else {
-                        index_of_name(&k.el_names, el_sv)
-                    };
-                    let ki = match kd_sv {
-                        "buff" => 0,
-                        "debuff" => 1,
-                        "*" => 2,
-                        _ => continue,
-                    };
-                    if ei >= 0 {
-                        dst[ei as usize][ki] += vv.as_f64().unwrap_or(0.0);
-                        *flag = true;
-                    }
-                }
-            }
-        }
-    }
-    if let Some(obj) = d.get("stack_alias").and_then(Value::as_object) {
-        for (el_s, lst) in obj {
-            let ei = index_of_name(&k.el_names, el_s);
-            if ei >= 0
-                && let Some(arr) = lst.as_array()
-            {
-                for e2 in arr {
-                    let ei2 = index_of_name(&k.el_names, e2.as_str().unwrap_or(""));
-                    if (0..32).contains(&ei2) {
-                        st.stack_alias_mask[ei as usize] |= 1_u32 << (ei2 as u32);
-                    }
-                }
-            }
-        }
-    }
 }

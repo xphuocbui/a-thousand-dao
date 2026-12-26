@@ -5,6 +5,7 @@
 
 import { clampNum } from "./audio_types.js";
 import type { AudioBusEngine, AudioNodeLike, GainNodeLike } from "./audio_engine.js";
+import { constantGain, gainRampAt, hasActiveRamp, scheduleGainTarget, type GainRamp } from "./gain_schedule.js";
 
 /** Minimal structural `<audio>` deck contract (browser element or headless test deck). */
 export interface StreamDeckLike {
@@ -97,21 +98,27 @@ export function createHtmlAudioStreamDeck(
   let connected = false;
   let gainNode: GainNodeLike | null = null;
   let sourceNode: AudioNodeLike | null = null;
+  // Deck level, tracked here because `gainNode.gain.value` is stale right after scheduling.
+  let ramp: GainRamp = constantGain(1);
+  const levelNow = (): number => gainRampAt(ramp, engine.context()?.currentTime ?? 0);
 
-  const ensureGraph = (allowCreateContext: boolean): void => {
+  const ensureGraph = (): void => {
     if (connected) {
       return;
     }
-    const ctx = allowCreateContext ? engine.ensureContext() : engine.context();
+    const ctx = engine.context();
     const busInput = engine.getBusInput(bus);
-    if (ctx !== null && busInput !== null && typeof ctx.createMediaElementSource === "function") {
-      gainNode = ctx.createGain();
-      gainNode.gain.setValueAtTime(clampNum(el.volume, 0, 2), ctx.currentTime);
-      gainNode.connect(busInput);
-      sourceNode = ctx.createMediaElementSource(el);
-      sourceNode.connect(gainNode);
-      el.volume = 1;
-      connected = true;
+    if (ctx !== null && busInput !== null) {
+      const created = engine.createTrackedMediaElementSource(el);
+      if (created !== null) {
+        gainNode = ctx.createGain();
+        gainNode.gain.setValueAtTime(levelNow(), ctx.currentTime);
+        gainNode.connect(busInput);
+        sourceNode = created;
+        sourceNode.connect(gainNode);
+        el.volume = 1;
+        connected = true;
+      }
     }
   };
 
@@ -152,14 +159,10 @@ export function createHtmlAudioStreamDeck(
       return Number.isFinite(el.duration) ? el.duration : 0;
     },
     get volume(): number {
-      return gainNode !== null ? gainNode.gain.value : el.volume;
+      return levelNow();
     },
     set volume(value: number) {
-      if (gainNode !== null) {
-        gainNode.gain.value = clampNum(value, 0, 2);
-      } else {
-        el.volume = clampNum(value, 0, 1);
-      }
+      this.setGain(value, 0);
     },
     get onEnded(): (() => void) | null {
       return endedHandler;
@@ -168,7 +171,12 @@ export function createHtmlAudioStreamDeck(
       endedHandler = cb;
     },
     async play(): Promise<void> {
-      ensureGraph(true);
+      // Defer graph wiring & deck play until user gesture unlocks a running AudioContext (RC607-P2-17).
+      const ctx = engine.context();
+      if (ctx === null || ctx.state !== "running") {
+        return;
+      }
+      ensureGraph();
       try {
         await el.play();
       } catch {
@@ -186,32 +194,28 @@ export function createHtmlAudioStreamDeck(
     },
     setGain(gain: number, fadeSec: number): void {
       // Never force AudioContext creation prior to user gesture / play().
-      ensureGraph(false);
-      const clampedNode = clampNum(gain, 0, 2);
+      ensureGraph();
+      const target = clampNum(gain, 0, 2);
       const ctx = engine.context();
       if (gainNode !== null && ctx !== null) {
         const now = ctx.currentTime;
-        const currentVal = Number.isFinite(gainNode.gain.value) ? gainNode.gain.value : 0;
-        if (typeof gainNode.gain.cancelAndHoldAtTime === "function") {
-          gainNode.gain.cancelAndHoldAtTime(now);
-        } else {
-          gainNode.gain.cancelScheduledValues(now);
-        }
-        gainNode.gain.setValueAtTime(currentVal, now);
-        if (fadeSec <= 0.001) {
-          gainNode.gain.setValueAtTime(clampedNode, now);
-        } else {
-          gainNode.gain.linearRampToValueAtTime(clampedNode, now + fadeSec);
-        }
+        const from = levelNow();
+        const dur = fadeSec > 0.001 ? fadeSec : 0;
+        const priorActive = hasActiveRamp(ramp, now);
+        scheduleGainTarget(gainNode.gain, now, target, dur, "linear", from, priorActive);
+        ramp = dur > 0 ? { from, to: target, startSec: now, endSec: now + dur } : constantGain(target);
       } else {
-        el.volume = clampNum(gain, 0, 1);
+        ramp = constantGain(target);
+        // DOM `HTMLMediaElement.volume` throws IndexSizeError outside [0, 1] before AudioContext graph attaches.
+        el.volume = Math.min(1, target);
       }
     },
     dispose(): void {
       el.removeEventListener("ended", domEnded);
       el.pause();
       el.removeAttribute("src");
-      sourceNode?.disconnect();
+      el.load();
+      engine.disconnectMediaElement(sourceNode);
       gainNode?.disconnect();
       sourceNode = null;
       gainNode = null;

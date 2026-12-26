@@ -1,31 +1,142 @@
 //! Sect membership, standing (F10), ranks, and player/NPC sect action helpers.
 //!
-//! Covers: join, leave, promote, atone expulsion, buy item, learn manual, lever,
-//! adopt disciple, and dispatch disciple errand.
+//! Covers: join (HQ + branch halls `IC-M2-07`), leave, promote, atone expulsion,
+//! buy item, learn manual, lever, adopt disciple, and dispatch disciple errand.
+
+#[path = "members_ops.rs"]
+mod members_ops;
+
+use self::members_ops::atonement_terms_from_cfg;
+pub use self::members_ops::{
+    LearnManualReq, MembersConfig, PavilionManualTerms, PromotionStep, buy_sect_item,
+    disciple_errand_params, dispatch_disciple_errand, init_members_config_from_gd,
+    learn_sect_manual, learn_sect_manual_checked, members_config_for, pavilion_manual_terms,
+    promotion_step_from_gd, sect_archetype_from_gd, sect_cong_phap_pool, sect_teaching_entries,
+    teaching_contrib_cost,
+};
 
 use serde_json::{Map, Value};
-use sim_core::{PersonId, SectId, SimError, SimResult};
-use sim_data::{DataVal, GameData, StandingRecord};
-use sim_state::{Holder, MoneyCause, WorldDb};
+use sim_core::{PersonId, PlaceId, SectId, SimError, SimResult};
+use sim_data::{GameData, SectRecord, StandingRecord};
+use sim_state::{Holder, MoneyCause, WorldDb, parse_prefixed_id};
 
+use crate::demographics::{admits_core, admits_outer, is_no_lean};
+use crate::sects::succession::canonical_ladder_rank;
 use crate::ties::add_pinned;
+
+const ALLOWED_DIALS: [&str; 5] = [
+    "tax",
+    "expansion",
+    "openness",
+    "war_readiness",
+    "recruitment",
+];
+
+fn current_abs_season(db: &WorldDb) -> (i32, u32, i64) {
+    let (yr, sn) = db
+        .world
+        .w_clock
+        .as_ref()
+        .map(|c| {
+            (
+                c.get("year").and_then(Value::as_i64).unwrap_or(0) as i32,
+                c.get("season_i").and_then(Value::as_i64).unwrap_or(0) as u32,
+            )
+        })
+        .unwrap_or((0, 0));
+    (yr, sn, i64::from(yr) * 4 + i64::from(sn))
+}
+
+/// Data-driven recruit standing threshold (`RC6-03-P2-25`, `sect_members.gd:641`).
+fn recruit_line_of(mcfg: &MembersConfig, db: &WorldDb, sect_id: SectId) -> f64 {
+    let rec_dial = db
+        .sects
+        .get(sect_id)
+        .map(|s| {
+            s.dials
+                .as_ref()
+                .and_then(|d| d.get("recruitment"))
+                .and_then(Value::as_f64)
+                .unwrap_or_else(|| {
+                    let arch = s
+                        .extras
+                        .get("archetype")
+                        .and_then(Value::as_str)
+                        .or_else(|| s.doctrine.as_ref().and_then(Value::as_str))
+                        .or_else(|| {
+                            (!s.key.is_empty())
+                                .then(|| {
+                                    mcfg.sect_archetypes.get(s.key.as_str()).map(String::as_str)
+                                })
+                                .flatten()
+                        })
+                        .unwrap_or("");
+                    mcfg.archetype_recruit_dial
+                        .get(arch)
+                        .copied()
+                        .unwrap_or(2.0)
+                })
+        })
+        .unwrap_or(2.0);
+    mcfg.recruit_line_base - mcfg.recruit_line_per_dial * rec_dial
+}
+
+/// Returns `true` iff `loc` is the seat (`hq_place_id`) or a branch hall (`hall_of == sect.key`
+/// or `kind == "sect_hall" && holder == sect_id`) of `sect_id` (`IC-W14-M2-04`, `RC3B-P2-13`).
+#[must_use]
+pub fn is_at_sect_seat_or_hall(db: &WorldDb, sect_id: SectId, loc: &str) -> bool {
+    let Some(sect) = db.sects.get(sect_id) else {
+        return false;
+    };
+    place_accepts_sect_join(db, sect_id, sect, loc.trim())
+}
+
+fn place_accepts_sect_join(db: &WorldDb, sect_id: SectId, sect: &SectRecord, loc: &str) -> bool {
+    if loc.is_empty() {
+        return false;
+    }
+    if sect.hq_place_id.as_deref() == Some(loc) {
+        return true;
+    }
+    let Some(pl_id) = parse_prefixed_id::<PlaceId>("l", loc) else {
+        return false;
+    };
+    let Some(place) = db.places.get(pl_id) else {
+        return false;
+    };
+    // Accept branch halls (`IC-M2-07` / `RC6-03-P1-23`): `hall_of == sect.key` or `sect_hall && holder == sect.id`.
+    if !sect.key.is_empty()
+        && place.hall_of.as_ref().and_then(Value::as_str) == Some(sect.key.as_str())
+    {
+        return true;
+    }
+    let sid_s = sect_id.to_string();
+    place.kind.as_deref() == Some("sect_hall")
+        && place.holder.as_ref().and_then(Value::as_str) == Some(sid_s.as_str())
+}
+
+/// Checked rank ordering returning `None` for unknown rank slugs (`RC03-P1-26`).
+#[must_use]
+pub fn rank_order_opt(rank: &str) -> Option<u8> {
+    match rank {
+        "tap_dich" => Some(0),
+        "ngoai_mon" => Some(1),
+        "noi_mon" => Some(2),
+        "chap_su" => Some(3),
+        "chan_truyen" => Some(4),
+        "khach_khanh" => Some(5),
+        "truong_lao" => Some(6),
+        "thai_thuong" => Some(7),
+        "retired_head" => Some(8),
+        "tong_chu" => Some(9),
+        _ => None,
+    }
+}
 
 /// Canonical rank ordering from servitor (`0`) to sect head (`9`).
 #[must_use]
 pub fn rank_order(rank: &str) -> u8 {
-    match rank {
-        "tap_dich" => 0,
-        "ngoai_mon" => 1,
-        "noi_mon" => 2,
-        "chap_su" => 3,
-        "chan_truyen" => 4,
-        "khach_khanh" => 5,
-        "truong_lao" => 6,
-        "thai_thuong" => 7,
-        "retired_head" => 8,
-        "tong_chu" => 9,
-        _ => 1,
-    }
+    rank_order_opt(rank).unwrap_or(1)
 }
 
 /// Canonical standing record key (`"s1:p42"`).
@@ -75,6 +186,7 @@ pub fn sync_rank_transition(
             p.last_sect_rank = old_rank;
         }
         p.sect_rank = new_rank.map(str::to_owned);
+        p.authored_rank = None;
         if new_sect.is_some() {
             p.ever_joined_sect = Some(true);
         }
@@ -107,18 +219,50 @@ pub fn change_standing(
     };
     rec.standing = (rec.standing + eff).clamp(-100.0, 100.0);
     rec.contribution = (rec.contribution + contribution_delta).max(0.0);
+    if rec.standing < -25.0 {
+        rec.extras
+            .insert("enforcement_warning".to_owned(), Value::Bool(true));
+    } else {
+        rec.extras.shift_remove("enforcement_warning");
+    }
     let out = rec.standing;
     db.standing.insert(key, rec);
     out
 }
 
-/// Joins `person_id` to `sect_id` at `join_rank` (`"ngoai_mon"` default).
+/// Joins `person_id` to `sect_id` at `join_rank` (`"ngoai_mon"` default) using cached config.
 pub fn join_sect(
     db: &mut WorldDb,
     sect_id: SectId,
     person_id: PersonId,
     join_rank: &str,
 ) -> SimResult<SectActionResult> {
+    let mcfg = members_config_for(None);
+    join_sect_with_cfg(db, &mcfg, sect_id, person_id, join_rank)
+}
+
+/// Joins `person_id` to `sect_id` with an explicit [`MembersConfig`], accepting HQ and branch halls
+/// (`IC-M2-07` / `RC6-03-P1-23`) and blocking sect switching, empty player location, and under-floor
+/// realms (`RC6-03-P2-25`).
+pub fn join_sect_with_cfg(
+    db: &mut WorldDb,
+    mcfg: &MembersConfig,
+    sect_id: SectId,
+    person_id: PersonId,
+    join_rank: &str,
+) -> SimResult<SectActionResult> {
+    let Some(p_snap) = db.people.get(person_id) else {
+        return Ok(SectActionResult::err(
+            "invalid_member",
+            "must be a living cultivator",
+        ));
+    };
+    if !p_snap.alive || p_snap.is_beast {
+        return Ok(SectActionResult::err(
+            "invalid_member",
+            "must be a living cultivator",
+        ));
+    }
     if db
         .sects
         .get(sect_id)
@@ -126,7 +270,26 @@ pub fn join_sect(
     {
         return Ok(SectActionResult::err("sect_inactive", "sect is not active"));
     }
+    // Block switching directly from an existing sect (`RC6-03-P2-25`, `sect_members.gd:655`).
+    if p_snap
+        .sect_id
+        .as_deref()
+        .is_some_and(|s| !s.trim().is_empty())
+    {
+        return Ok(SectActionResult::err(
+            "already_in_sect",
+            "must leave current sect before joining another",
+        ));
+    }
+    // Enforce `join_realm_floor` (`RC6-03-P2-25`, `sect_members.gd:659`).
+    if p_snap.realm_index < mcfg.join_realm_floor {
+        return Ok(SectActionResult::err(
+            "realm",
+            "realm is below the sect join floor",
+        ));
+    }
     let key = standing_key(sect_id, person_id);
+    let recruit_line = recruit_line_of(mcfg, db, sect_id);
     if let Some(st) = db.standing.get(&key) {
         if st
             .extras
@@ -139,16 +302,44 @@ pub fn join_sect(
                 "must atone expulsion first",
             ));
         }
-        if st.standing <= -30.0 {
+        if st.standing <= mcfg.hostile_threshold {
             return Ok(SectActionResult::err("hostile", "standing too low"));
         }
-    }
-    sync_rank_transition(db, person_id, Some(sect_id), Some(join_rank))?;
-    if let Some(sect) = db.sects.get_mut(sect_id) {
-        let pid_s = person_id.to_string();
-        if !sect.members.contains(&pid_s) {
-            sect.members.push(pid_s);
+        if st.standing < recruit_line {
+            return Ok(SectActionResult::err(
+                "standing",
+                "standing below recruit line",
+            ));
         }
+    } else if recruit_line > 0.0 {
+        return Ok(SectActionResult::err(
+            "standing",
+            "standing below recruit line",
+        ));
+    }
+    if let (Some(p), Some(sect)) = (db.people.get(person_id), db.sects.get(sect_id)) {
+        if p.is_player {
+            let loc = p.location_id.as_deref().unwrap_or("").trim();
+            if !place_accepts_sect_join(db, sect_id, sect, loc) {
+                return Ok(SectActionResult::err(
+                    "wrong_location",
+                    "must be at the sect seat or a sect branch hall to join",
+                ));
+            }
+        }
+        if !is_no_lean(sect) && !admits_outer(&mcfg.admission, sect, p) {
+            return Ok(SectActionResult::err(
+                "admission_root",
+                "spiritual root does not meet sect admission floor",
+            ));
+        }
+    }
+    let pid_s = person_id.to_string();
+    sync_rank_transition(db, person_id, Some(sect_id), Some(join_rank))?;
+    if let Some(sect) = db.sects.get_mut(sect_id)
+        && !sect.members.contains(&pid_s)
+    {
+        sect.members.push(pid_s);
     }
     Ok(SectActionResult::ok(join_rank))
 }
@@ -166,27 +357,49 @@ pub fn leave_sect(
             id: sect_id.to_string(),
         });
     }
+    let sid_s = sect_id.to_string();
+    if db
+        .people
+        .get(person_id)
+        .is_none_or(|p| p.sect_id.as_deref() != Some(sid_s.as_str()))
+    {
+        return Ok(SectActionResult::err(
+            "not_member",
+            "not a member of this sect",
+        ));
+    }
     let pid_s = person_id.to_string();
+    let mut was_leader = false;
     if let Some(sect) = db.sects.get_mut(sect_id) {
         sect.members.retain(|m| m != &pid_s);
         if sect.leader_id.as_deref() == Some(pid_s.as_str()) {
             sect.leader_id = None;
+            was_leader = true;
         }
     }
     sync_rank_transition(db, person_id, None, None)?;
     if !amicable {
-        let st = change_standing(db, sect_id, person_id, -40.0, 0.0);
         let key = standing_key(sect_id, person_id);
-        if let Some(rec) = db.standing.get_mut(&key) {
-            rec.standing = st.min(-30.0);
-            rec.extras
-                .insert("expelled_from_sect".to_owned(), Value::Bool(true));
-        }
+        let prev_st = db.standing.get(&key).map_or(0.0, |r| r.standing);
+        // Apply full penalty through `change_standing` so `enforcement_warning` is always synced (`RC15-3B-P2-15`).
+        let needed_delta = (-40.0_f64).min(-30.0 - prev_st);
+        let _ = change_standing(db, sect_id, person_id, needed_delta, 0.0);
+    }
+    if was_leader
+        && db
+            .sects
+            .get(sect_id)
+            .is_some_and(|s| s.status.as_deref() == Some("active"))
+    {
+        let (yr, sn, _) = current_abs_season(db);
+        let _ =
+            crate::sects::succession::force_succession(db, sect_id, None, "leader_left", yr, sn);
     }
     Ok(SectActionResult::ok("left"))
 }
 
-/// Promotes `person_id` to `target_rank` if realm, contribution, and standing meet F13 gates.
+/// Promotes `person_id` to `target_rank` if realm, contribution, and standing meet F13 gates
+/// without skipping ranks (`RC6-03-P2-25`).
 pub fn promote_member(
     db: &mut WorldDb,
     sect_id: SectId,
@@ -196,7 +409,65 @@ pub fn promote_member(
     cost_contrib: f64,
     min_standing: f64,
 ) -> SimResult<SectActionResult> {
-    let realm = db.people.get(person_id).map_or(0, |p| p.realm_index);
+    let mcfg = members_config_for(None);
+    let sid_s = sect_id.to_string();
+    let Some(p) = db.people.get(person_id) else {
+        return Ok(SectActionResult::err("not_found", "member not found"));
+    };
+    if !p.alive || p.is_beast {
+        return Ok(SectActionResult::err(
+            "invalid_member",
+            "member not eligible",
+        ));
+    }
+    if p.sect_id.as_deref() != Some(sid_s.as_str()) {
+        return Ok(SectActionResult::err(
+            "not_member",
+            "not a member of this sect",
+        ));
+    }
+    let cur_rank = p.sect_rank.as_deref().unwrap_or("ngoai_mon");
+    let Some(target_ord) = rank_order_opt(target_rank) else {
+        return Ok(SectActionResult::err("invalid_rank", "unknown target rank"));
+    };
+    if target_rank == "tong_chu" {
+        return Ok(SectActionResult::err(
+            "invalid_rank",
+            "tong_chu cannot be reached via promote_member",
+        ));
+    }
+    if target_ord <= rank_order(cur_rank) {
+        return Ok(SectActionResult::err(
+            "invalid_rank",
+            "target rank must be higher than current rank",
+        ));
+    }
+    // Block rank skipping along the canonical promotion ladder (`RC6-03-P2-25`, `sect_members.gd:746`).
+    let canon_cur = canonical_ladder_rank(cur_rank);
+    let allowed_next = match canon_cur {
+        "ngoai_mon" => {
+            target_rank == "noi_mon" || (cur_rank == "tap_dich" && target_rank == "ngoai_mon")
+        }
+        "noi_mon" => target_rank == "truong_lao",
+        _ => false,
+    };
+    if !allowed_next {
+        return Ok(SectActionResult::err(
+            "rank_skip",
+            "must advance one rank step at a time",
+        ));
+    }
+    if target_ord >= 2
+        && let Some(sect) = db.sects.get(sect_id)
+        && !is_no_lean(sect)
+        && !admits_core(&mcfg.admission, sect, p, None, 1.0)
+    {
+        return Ok(SectActionResult::err(
+            "admission_root",
+            "spiritual root does not meet core rank floor",
+        ));
+    }
+    let realm = p.realm_index;
     if realm < min_realm {
         return Ok(SectActionResult::err("realm", "realm too low"));
     }
@@ -228,116 +499,151 @@ pub fn atone_sect_expulsion(
     person_id: PersonId,
     fine_stones: f64,
 ) -> SimResult<SectActionResult> {
+    atone_sect_expulsion_with_gd(db, None, sect_id, person_id, fine_stones)
+}
+
+/// Atones expulsion validating cooldown (`expulsion_season` / `expelled_at_season`),
+/// realm-scaled `atonement_stone_cost_base`, data-driven `atonement_standing_reset`,
+/// and clearing `expulsion_season`/`expelled_at_season` (`RC6-03-P2-25`).
+pub fn atone_sect_expulsion_with_gd(
+    db: &mut WorldDb,
+    gd: Option<&GameData>,
+    sect_id: SectId,
+    person_id: PersonId,
+    fine_stones: f64,
+) -> SimResult<SectActionResult> {
+    let mcfg = members_config_for(gd);
+    let key = standing_key(sect_id, person_id);
+    let (_, _, abs_s) = current_abs_season(db);
+    let realm_idx = db.people.get(person_id).map_or(0, |p| p.realm_index);
+    let (cd_seasons, min_fine, standing_reset) = atonement_terms_from_cfg(&mcfg, realm_idx);
+    let (expelled, unlock_s) = db.standing.get(&key).map_or((false, None), |r| {
+        let exp = r
+            .extras
+            .get("expelled_from_sect")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let unl = r
+            .extras
+            .get("atonement_unlock_season")
+            .and_then(Value::as_i64)
+            .or_else(|| {
+                r.extras
+                    .get("expulsion_season")
+                    .or_else(|| r.extras.get("expelled_at_season"))
+                    .and_then(Value::as_i64)
+                    .map(|s| s + cd_seasons)
+            });
+        (exp, unl)
+    });
+    if !expelled {
+        return Ok(SectActionResult::err(
+            "not_expelled",
+            "not expelled from this sect",
+        ));
+    }
+    if let Some(unlock) = unlock_s
+        && abs_s < unlock
+    {
+        return Ok(SectActionResult::err(
+            "cooldown",
+            "atonement cooldown has not expired",
+        ));
+    }
+    if fine_stones + 1e-9 < min_fine {
+        return Ok(SectActionResult::err(
+            "insufficient_fine",
+            "atonement fine is below the realm-scaled minimum",
+        ));
+    }
+    let eff_fine = fine_stones.max(min_fine);
     let payer = holder_of(db, person_id);
-    if db.ledger.balance(&payer) + 1e-9 < fine_stones.max(0.0) {
+    if db.ledger.balance(&payer) + 1e-9 < eff_fine {
         return Ok(SectActionResult::err("funds", "insufficient stones"));
     }
-    if fine_stones > 0.0 {
+    if eff_fine > 0.0 {
         db.ledger.transfer(
             &payer,
             &Holder::Sect(sect_id),
-            fine_stones,
+            eff_fine,
             &MoneyCause::Moved("sect_atonement".to_owned()),
         )?;
     }
-    let key = standing_key(sect_id, person_id);
+    let recruit_floor = recruit_line_of(&mcfg, db, sect_id).max(0.0);
+    let target_st = standing_reset.max(recruit_floor);
     if let Some(rec) = db.standing.get_mut(&key) {
         rec.extras.shift_remove("expelled_from_sect");
-        rec.standing = rec.standing.max(0.0);
+        rec.extras.shift_remove("enforcement_warning");
+        rec.extras.shift_remove("expulsion_reason");
+        rec.extras.shift_remove("atonement_unlock_season");
+        rec.extras.shift_remove("expulsion_season");
+        rec.extras.shift_remove("expelled_at_season");
+        rec.standing = rec.standing.max(target_st);
     }
     Ok(SectActionResult::ok("atoned"))
 }
 
-/// Buys a sect store item, routing stones from `person_id` to `sect_id` and debiting contribution.
-pub fn buy_sect_item(
-    db: &mut WorldDb,
-    sect_id: SectId,
-    person_id: PersonId,
-    cost_stones: f64,
-    cost_contrib: f64,
-) -> SimResult<SectActionResult> {
-    let key = standing_key(sect_id, person_id);
-    let contrib = db.standing.get(&key).map_or(0.0, |r| r.contribution);
-    if contrib + 1e-9 < cost_contrib {
-        return Ok(SectActionResult::err(
-            "contribution",
-            "insufficient contribution",
-        ));
-    }
-    let payer = holder_of(db, person_id);
-    if db.ledger.balance(&payer) + 1e-9 < cost_stones.max(0.0) {
-        return Ok(SectActionResult::err("funds", "insufficient stones"));
-    }
-    if cost_stones > 0.0 {
-        db.ledger.transfer(
-            &payer,
-            &Holder::Sect(sect_id),
-            cost_stones,
-            &MoneyCause::Moved("sect_shop".to_owned()),
-        )?;
-    }
-    if cost_contrib > 0.0
-        && let Some(rec) = db.standing.get_mut(&key)
-    {
-        rec.contribution = (rec.contribution - cost_contrib).max(0.0);
-    }
-    Ok(SectActionResult::ok("purchased"))
-}
-
-/// Learns a sect manual by spending contribution points.
-pub fn learn_sect_manual(
-    db: &mut WorldDb,
-    sect_id: SectId,
-    person_id: PersonId,
-    tech_id: &str,
-    cost_contrib: f64,
-) -> SectActionResult {
-    let key = standing_key(sect_id, person_id);
-    let contrib = db.standing.get(&key).map_or(0.0, |r| r.contribution);
-    if contrib + 1e-9 < cost_contrib {
-        return SectActionResult::err("contribution", "insufficient contribution");
-    }
-    if let Some(rec) = db.standing.get_mut(&key) {
-        rec.contribution = (rec.contribution - cost_contrib).max(0.0);
-    }
-    if let Some(p) = db.people.get_mut(person_id) {
-        let key = tech_id.to_owned();
-        if !p.techniques.contains_key(&key) {
-            p.techniques.insert(
-                key,
-                sim_data::records_entities::PersonTechRecord {
-                    id: Some(tech_id.to_owned()),
-                    level: Some(1),
-                    source: Some("sect".to_owned()),
-                    ..sim_data::records_entities::PersonTechRecord::default()
-                },
-            );
-        }
-    }
-    SectActionResult::ok(tech_id)
-}
-
-/// Nudges one sect policy dial (`tax`, `expansion`, `openness`, `war_readiness`, `recruitment`) within `0..=4`.
+/// Nudges one sect policy dial (`tax`, `expansion`, `openness`, `war_readiness`, `recruitment`),
+/// deriving `abs_season` from `db.world.w_clock` (`IC-W15-M2-07`, `RC15-3B-P1-04`).
 pub fn apply_sect_lever(
     db: &mut WorldDb,
     sect_id: SectId,
     dial: &str,
     delta: i64,
 ) -> SimResult<SectActionResult> {
+    let (_, _, abs_season) = current_abs_season(db);
+    apply_sect_lever_at(db, sect_id, dial, delta, abs_season)
+}
+
+/// Nudges one sect policy dial at explicit `abs_season` (`IC-W15-M2-07`, `RC15-3B-P1-04`):
+/// rejects inactive sects, caps `compact_keeper` `expansion <= 1`, and persists
+/// `sect.extras["dial_bias"][dial] = {"dir": delta.signum(), "expires_season": abs_season + 8}`.
+pub fn apply_sect_lever_at(
+    db: &mut WorldDb,
+    sect_id: SectId,
+    dial: &str,
+    delta: i64,
+    abs_season: i64,
+) -> SimResult<SectActionResult> {
+    if !ALLOWED_DIALS.contains(&dial) {
+        return Ok(SectActionResult::err("invalid_dial", "unknown sect dial"));
+    }
     let Some(sect) = db.sects.get_mut(sect_id) else {
         return Err(SimError::NotFound {
             kind: "sect",
             id: sect_id.to_string(),
         });
     };
+    if sect.status.as_deref() != Some("active") {
+        return Ok(SectActionResult::err("sect_inactive", "sect is not active"));
+    }
+    let is_ck = sect
+        .doctrine
+        .as_ref()
+        .or_else(|| sect.extras.get("doctrine"))
+        .and_then(Value::as_str)
+        == Some("compact_keeper");
+    let cap_hi = if is_ck && dial == "expansion" { 1 } else { 4 };
     let mut dials = match sect.dials.take() {
         Some(Value::Object(m)) => m,
         _ => Map::new(),
     };
     let cur = dials.get(dial).and_then(Value::as_i64).unwrap_or(2);
-    let next = (cur + delta).clamp(0, 4);
+    let next = (cur + delta).clamp(0, cap_hi);
     dials.insert(dial.to_owned(), Value::from(next));
     sect.dials = Some(Value::Object(dials));
+    if delta != 0 {
+        let mut bias = match sect.extras.shift_remove("dial_bias") {
+            Some(Value::Object(m)) => m,
+            _ => Map::new(),
+        };
+        let mut entry = Map::new();
+        entry.insert("dir".to_owned(), Value::from(delta.signum()));
+        entry.insert("expires_season".to_owned(), Value::from(abs_season + 8));
+        bias.insert(dial.to_owned(), Value::Object(entry));
+        sect.extras
+            .insert("dial_bias".to_owned(), Value::Object(bias));
+    }
     Ok(SectActionResult::ok(format!("{dial}={next}")))
 }
 
@@ -355,169 +661,7 @@ pub fn adopt_disciple(
     }
 }
 
-/// Dispatches a disciple errand consuming `cost_stones` (if any) via `MoneyLedger` and awarding contribution.
-pub fn dispatch_disciple_errand(
-    db: &mut WorldDb,
-    sect_id: SectId,
-    disciple_id: PersonId,
-    reward_stones: f64,
-    reward_contrib: f64,
-) -> SimResult<SectActionResult> {
-    if reward_stones > 0.0 {
-        let dest = holder_of(db, disciple_id);
-        let pay = reward_stones.min(db.ledger.balance(&Holder::Sect(sect_id)));
-        if pay > 0.0 {
-            db.ledger.transfer(
-                &Holder::Sect(sect_id),
-                &dest,
-                pay,
-                &MoneyCause::Moved("errand".to_owned()),
-            )?;
-        }
-    }
-    let _ = change_standing(db, sect_id, disciple_id, 1.0, reward_contrib);
-    Ok(SectActionResult::ok("dispatched"))
-}
-
-/// Promotion requirements parsed from `gd.sects_members.config["promotion"]`.
-#[derive(Debug, Clone, PartialEq)]
-pub struct PromotionStep {
-    pub next_rank: String,
-    pub min_realm: i64,
-    pub cost_contrib: f64,
-    pub min_standing: f64,
-}
-
-/// Resolves promotion step requirements from `gd.sects_members` matching `sects_members.json:promotion`.
-#[must_use]
-pub fn promotion_step_from_gd(gd: &GameData, cur_rank: &str) -> Option<PromotionStep> {
-    let next_rank = match cur_rank {
-        "tap_dich" => "ngoai_mon",
-        "ngoai_mon" => "noi_mon",
-        "noi_mon" | "chan_truyen" => "truong_lao",
-        _ => return None,
-    };
-    let promo = gd
-        .sects_members
-        .config
-        .get("promotion")
-        .and_then(|v| v.get(next_rank));
-    let (def_realm, def_contrib, def_st) = match next_rank {
-        "ngoai_mon" => (0, 10.0, 0.0),
-        "noi_mon" => (1, 400.0, 0.0),
-        "truong_lao" => (2, 3000.0, 40.0),
-        _ => (1, 400.0, 0.0),
-    };
-    let min_realm = promo
-        .and_then(|p| {
-            p.get("realm")
-                .or_else(|| p.get("realm_min"))
-                .or_else(|| p.get("min_realm"))
-        })
-        .and_then(DataVal::as_i64)
-        .unwrap_or(def_realm);
-    let cost_contrib = promo
-        .and_then(|p| p.get("contribution").or_else(|| p.get("cost_contrib")))
-        .and_then(DataVal::as_f64)
-        .unwrap_or(def_contrib);
-    let min_standing = promo
-        .and_then(|p| p.get("standing").or_else(|| p.get("min_standing")))
-        .and_then(DataVal::as_f64)
-        .unwrap_or(def_st);
-    Some(PromotionStep {
-        next_rank: next_rank.to_owned(),
-        min_realm,
-        cost_contrib,
-        min_standing,
-    })
-}
-
-/// Returns the authored archetype slug for `sect_key` from `gd.sects_members`.
-#[must_use]
-pub fn sect_archetype_from_gd<'a>(gd: &'a GameData, sect_key: &str) -> Option<&'a str> {
-    gd.sects_members
-        .sect_archetypes
-        .get(&sect_key.to_owned())
-        .map(String::as_str)
-}
-
-/// Returns the teaching manual library for `sect_key` from `gd.sects_teaching`.
-#[must_use]
-pub fn sect_teaching_entries<'a>(gd: &'a GameData, sect_key: &str) -> &'a [DataVal] {
-    gd.sects_teaching
-        .sects
-        .get(&sect_key.to_owned())
-        .map(Vec::as_slice)
-        .unwrap_or(&[])
-}
-
-/// Returns the contribution cost for a manual/item of `tier` from `gd.sects_teaching`.
-#[must_use]
-pub fn teaching_contrib_cost(gd: &GameData, tier: usize) -> f64 {
-    let costs = &gd.sects_teaching.cost_contribution;
-    if costs.is_empty() {
-        return match tier {
-            0 => 5.0,
-            1 => 15.0,
-            2 => 40.0,
-            3 => 100.0,
-            _ => 220.0,
-        };
-    }
-    let idx = tier.min(costs.len() - 1);
-    f64::from(costs[idx].max(1))
-}
-
-/// Returns the authored cong phap pool for `sect_key` from `gd.sects_teaching`.
-#[must_use]
-pub fn sect_cong_phap_pool<'a>(gd: &'a GameData, sect_key: &str) -> &'a [DataVal] {
-    gd.sects_teaching
-        .cong_phap
-        .get(&sect_key.to_owned())
-        .map(Vec::as_slice)
-        .unwrap_or(&[])
-}
-
-/// Returns disciple errand reward parameters `(stones, contrib, seasons)` from `gd.sects_members`.
-#[must_use]
-pub fn disciple_errand_params(
-    gd: &GameData,
-    realm_index: i64,
-    errand_kind: &str,
-) -> (f64, f64, i64) {
-    let cfg = gd.sects_members.config.get("disciple_errand");
-    let scale = [1.0, 4.0, 20.0, 100.0, 500.0][realm_index.clamp(0, 4) as usize];
-    let tu_vi_mult = cfg
-        .and_then(|c| c.get("errand_tu_vi_budget_mult"))
-        .and_then(DataVal::as_f64)
-        .unwrap_or(0.25);
-    let base_lt = cfg
-        .and_then(|c| c.get("base_stones").or_else(|| c.get("lt_base")))
-        .and_then(DataVal::as_f64)
-        .unwrap_or(15.0 * (tu_vi_mult / 0.25).max(0.2));
-    let base_cp = cfg
-        .and_then(|c| c.get("base_contrib").or_else(|| c.get("contribution")))
-        .and_then(DataVal::as_f64)
-        .unwrap_or(8.0);
-    let base_seas = cfg
-        .and_then(|c| {
-            c.get("errand_cooldown_seasons")
-                .or_else(|| c.get("seasons"))
-        })
-        .and_then(DataVal::as_i64)
-        .unwrap_or(2)
-        .max(1);
-    let kind_mult = match errand_kind {
-        "herb_gather" | "gather" => 1.0,
-        "patrol" | "guard" => 1.2,
-        "diplomacy" | "trade" => 1.4,
-        "hunt" | "ruin" => 1.8,
-        _ => 1.0,
-    };
-    (base_lt * scale * kind_mult, base_cp * kind_mult, base_seas)
-}
-
-fn holder_of(db: &WorldDb, pid: PersonId) -> Holder {
+pub(super) fn holder_of(db: &WorldDb, pid: PersonId) -> Holder {
     if db.ledger.player_id() == Some(pid) {
         Holder::Player
     } else {

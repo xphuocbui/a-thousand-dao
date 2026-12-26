@@ -3,19 +3,30 @@ extends SceneTree
 ##
 ## Run headless against the frozen oracle worktree:
 ##   TTD_DISABLE_DATA_CACHE=1 godot --headless --path ../my-game-oracle \
-##     --script C:/Users/xphuo/IdeaProjects/my-game/v2/tools/export_primitives_oracle.gd \
-##     -- --out C:/Users/xphuo/IdeaProjects/my-game/v2/tests/sim-oracle-tests/fixtures/primitives_vectors.json
+##     --script <repo>/v2/tools/export_primitives_oracle.gd \
+##     -- --out <repo>/v2/tests/sim-oracle-tests/fixtures/primitives_vectors.json
 
-const DEFAULT_OUT := "C:/Users/xphuo/IdeaProjects/my-game/v2/tests/sim-oracle-tests/fixtures/primitives_vectors.json"
+const DEFAULT_OUT_REL := "../tests/sim-oracle-tests/fixtures/primitives_vectors.json"
 const TWO_63_DEC := "9223372036854775808"
 
 
+func _resolve_default_out() -> String:
+	var script_res: Script = get_script() as Script
+	if script_res != null and script_res.resource_path != "":
+		return script_res.resource_path.get_base_dir().path_join(DEFAULT_OUT_REL).simplify_path()
+	return ""
+
+
 func _initialize() -> void:
-	var out_path := DEFAULT_OUT
+	var out_path := _resolve_default_out()
 	var args := OS.get_cmdline_user_args()
 	for i in args.size():
 		if args[i] == "--out" and i + 1 < args.size():
 			out_path = args[i + 1]
+	if out_path == "":
+		printerr("export_primitives_oracle: missing --out path (unable to resolve default relative to script)")
+		quit(1)
+		return
 
 	var gd := GameData.load_from("res://assets/data")
 	if gd == null or gd.registry == null or not gd.registry.errors.is_empty():

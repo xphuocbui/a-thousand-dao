@@ -12,16 +12,16 @@
  */
 
 import type { CSSProperties } from "react";
-import { trUiText } from "../../l10n/index.js";
+import { PSEUDO_LOCALE, getDefaultUiL10nStore, pseudoTransform, trUiText } from "../../l10n/index.js";
 
-export type UiLang = "en" | "vi" | "zh_CN";
+export type UiLang = "en" | "vi" | "zh_CN" | typeof PSEUDO_LOCALE;
 
 const REALM_NAMES_EN = [
   "Qi Refining",
   "Foundation Establishment",
-  "Golden Core",
+  "Core Formation",
   "Nascent Soul",
-  "Spirit Severing",
+  "Deity Transformation",
 ] as const;
 
 const REALM_NAMES_VI = [
@@ -32,47 +32,75 @@ const REALM_NAMES_VI = [
   "Hóa Thần",
 ] as const;
 
+const REALM_NAMES_ZH = [
+  "炼气",
+  "筑基",
+  "结丹",
+  "元婴",
+  "化神",
+] as const;
+
 const SEASON_NAMES_EN = ["Spring", "Summer", "Autumn", "Winter"] as const;
 const SEASON_NAMES_VI = ["Xuân", "Hạ", "Thu", "Đông"] as const;
+const SEASON_NAMES_ZH = ["春", "夏", "秋", "冬"] as const;
 
 /** Picks English, Vietnamese, or Simplified Chinese UI copy strictly from the active locale. */
 export function uiText(lang: UiLang, en: string, vi: string, zh?: string): string {
   return trUiText(lang, en, vi, zh);
 }
 
-/** Formats a numeric Linh Thach balance cleanly with tabular digits. */
-export function formatLt(value: number): string {
+function intlTagFor(lang?: UiLang): string {
+  const code = lang ?? getDefaultUiL10nStore()?.activeLocale() ?? "en";
+  if (code === "vi") return "vi-VN";
+  if (code === "zh_CN") return "zh-CN";
+  return "en-US";
+}
+
+/** Formats a numeric Linh Thach balance cleanly with locale-aware tabular digits & units (`RC8A-P3-22`). */
+export function formatLt(value: number, lang?: UiLang): string {
+  const code = lang ?? getDefaultUiL10nStore()?.activeLocale() ?? "en";
+  const unit = code === "zh_CN" ? "灵石" : "LT";
   if (!Number.isFinite(value)) {
-    return "0 LT";
+    return `0 ${unit}`;
   }
   const abs = Math.abs(value);
   if (abs >= 1_000_000) {
-    return `${(value / 1_000_000).toFixed(2)}M LT`;
+    if (code === "zh_CN") return `${(value / 1_000_000).toFixed(2)}百万 ${unit}`;
+    if (code === "vi") return `${(value / 1_000_000).toFixed(2)}Tr ${unit}`;
+    return `${(value / 1_000_000).toFixed(2)}M ${unit}`;
   }
   if (abs >= 10_000) {
-    return `${(value / 1_000).toFixed(1)}K LT`;
+    if (code === "zh_CN") return `${(value / 10_000).toFixed(1)}万 ${unit}`;
+    if (code === "vi") return `${(value / 1_000).toFixed(1)}N ${unit}`;
+    return `${(value / 1_000).toFixed(1)}K ${unit}`;
   }
-  return `${value.toLocaleString("en-US", { maximumFractionDigits: abs >= 100 ? 0 : 1 })} LT`;
+  return `${value.toLocaleString(intlTagFor(lang), { maximumFractionDigits: abs >= 100 ? 0 : 1 })} ${unit}`;
 }
 
-/** Formats a compact numeric figure without currency suffix. */
-export function formatNum(value: number, maxDigits = 1): string {
+/** Formats a compact numeric figure without currency suffix using the active locale. */
+export function formatNum(value: number, maxDigits = 1, lang?: UiLang): string {
   if (!Number.isFinite(value)) {
     return "0";
   }
-  return value.toLocaleString("en-US", { maximumFractionDigits: maxDigits });
+  return value.toLocaleString(intlTagFor(lang), { maximumFractionDigits: maxDigits });
 }
 
 /** Formats a cultivation realm index (`0..=4`) using localized names. */
 export function formatRealm(realmIndex: number, lang: UiLang = "en"): string {
   const idx = Math.max(0, Math.min(4, Math.trunc(realmIndex)));
-  return lang === "vi" ? (REALM_NAMES_VI[idx] ?? `Cảnh ${idx}`) : (REALM_NAMES_EN[idx] ?? `Realm ${idx}`);
+  if (lang === "vi") return REALM_NAMES_VI[idx] ?? `Cảnh ${idx}`;
+  if (lang === "zh_CN") return REALM_NAMES_ZH[idx] ?? `境界 ${idx}`;
+  const en = REALM_NAMES_EN[idx] ?? `Realm ${idx}`;
+  return lang === PSEUDO_LOCALE ? pseudoTransform(en) : en;
 }
 
 /** Formats a seasonal index (`0..=3`) using localized labels. */
 export function formatSeason(season: number, lang: UiLang = "en"): string {
   const idx = ((Math.trunc(season) % 4) + 4) % 4;
-  return lang === "vi" ? (SEASON_NAMES_VI[idx] ?? "Xuân") : (SEASON_NAMES_EN[idx] ?? "Spring");
+  if (lang === "vi") return SEASON_NAMES_VI[idx] ?? "Xuân";
+  if (lang === "zh_CN") return SEASON_NAMES_ZH[idx] ?? "春";
+  const en = SEASON_NAMES_EN[idx] ?? "Spring";
+  return lang === PSEUDO_LOCALE ? pseudoTransform(en) : en;
 }
 
 /** Turns a snake_case or dotted identifier into clean display text without mangling Unicode. */
@@ -98,24 +126,26 @@ export function humanizeSlug(raw: string): string {
     .join(" ");
 }
 
-/** Maps item rarity tier (`0..=5`) onto semantic color CSS variables. */
+/** Maps item rarity tier (`0..=5`) directly onto `--ttd-rarity-0..5` theme tokens (RC508-P2-16). */
 export function rarityColorVar(rarity: number): string {
-  if (rarity >= 5) return "var(--ttd-cinnabar-light)";
-  if (rarity >= 4) return "var(--ttd-amber-wood)";
-  if (rarity >= 3) return "var(--ttd-brass)";
-  if (rarity >= 2) return "var(--ttd-player-wood)";
-  if (rarity >= 1) return "var(--ttd-jade)";
-  return "var(--ttd-bone-muted)";
+  const idx = Math.max(0, Math.min(5, Math.trunc(rarity)));
+  return `var(--ttd-rarity-${idx})`;
 }
 
 /** Maps item rarity tier (`0..=5`) onto localized tier labels. */
 export function rarityLabel(rarity: number, lang: UiLang = "en"): string {
+  const idx = Math.max(0, Math.min(5, Math.trunc(rarity)));
   if (lang === "vi") {
     const names = ["Phàm", "Linh", "Huyền", "Địa", "Thiên", "Tiên"];
-    return names[Math.max(0, Math.min(5, Math.trunc(rarity)))] ?? "Phàm";
+    return names[idx] ?? "Phàm";
+  }
+  if (lang === "zh_CN") {
+    const names = ["凡", "灵", "玄", "地", "天", "仙"];
+    return names[idx] ?? "凡";
   }
   const names = ["Mortal", "Spirit", "Mystic", "Earth", "Heaven", "Immortal"];
-  return names[Math.max(0, Math.min(5, Math.trunc(rarity)))] ?? "Mortal";
+  const en = names[idx] ?? "Mortal";
+  return lang === PSEUDO_LOCALE ? pseudoTransform(en) : en;
 }
 
 /** Maps diplomatic status onto semantic color CSS variables. */

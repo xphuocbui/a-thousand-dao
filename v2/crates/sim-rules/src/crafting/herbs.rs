@@ -26,8 +26,8 @@ impl Default for HerbEquivParams {
             s: 0.1,
             x_k: 3.0,
             d: 0.45,
-            k_y: 0.0,
-            d_y: 0.0,
+            k_y: 30.0,
+            d_y: 10.0,
         }
     }
 }
@@ -85,24 +85,28 @@ pub fn value_at(herb: &HerbDef, age: f64, params: HerbEquivParams) -> f64 {
 }
 
 /// Returns `true` if `herb` seeds may be bought at `realm_index`
-/// (all basic herbs allowed at every realm; multi-element herbs gated by `seed_rarity_by_realm`).
+/// (returns `false` when `seed_rarity_by_realm` is empty, matching `herb_field.gd:63`; otherwise
+/// all basic herbs are allowed at every realm and multi-element herbs are gated by `seed_rarity_by_realm`).
 #[must_use]
 pub fn is_seed_allowed_at_realm(
     herb: &HerbDef,
     realm_index: i64,
     seed_rarity_by_realm: &[i64],
 ) -> bool {
-    if is_basic_herb(herb) {
-        return true;
-    }
     if seed_rarity_by_realm.is_empty() {
         return false;
+    }
+    if is_basic_herb(herb) {
+        return true;
     }
     let idx = realm_index.clamp(0, (seed_rarity_by_realm.len() - 1) as i64) as usize;
     herb.rarity <= seed_rarity_by_realm[idx]
 }
 
 /// Years required for a planted herb at `current_age` to reach `target_age` (`f64::INFINITY` if stalled).
+///
+/// Callers with an active Great Project Spirit Garden (`gp_age_mult`) fold that multiplier into
+/// `growth_mult` before calling `years_until` (`herb_field.gd`).
 #[must_use]
 pub fn years_until(current_age: f64, target_age: f64, growth_mult: f64, fit_growth: f64) -> f64 {
     let rem = (target_age - current_age).max(0.0);
@@ -180,6 +184,7 @@ pub fn plan_plant_seed(
         element: herb.elements.first().cloned().unwrap_or_default(),
         meta,
     };
+    // `CraftPlan.fee_lt` carries the seed purchase price in Linh Thach (`fuel_lt` stays `0`).
     CraftPlan::approved(0, price, false, Vec::<ConsumedItem>::new(), output, bd)
 }
 
@@ -254,20 +259,27 @@ pub fn herb_value_gd(gd: &GameData, herb_id: &str, age: f64) -> Option<f64> {
     Some(value_at(&def, age, herb_equiv_params_from_gd(gd)))
 }
 
-/// Advances herb plot age over `seasons` (1 season = 0.25 years) scaled by `growth_mult * fit_growth`.
+/// Advances herb plot age over `seasons` scaled by `(1 / seasons_per_year) * growth_mult * fit_growth`.
 #[must_use]
 pub fn herb_growth_years(
     gd: &GameData,
-    herb_id: &str,
+    _herb_id: &str,
     seasons: f64,
     growth_mult: f64,
     fit_growth: f64,
 ) -> f64 {
-    let _ = gd.items_herbs.herbs.get_by_key(herb_id);
-    (seasons.max(0.0) * 0.25) * growth_mult.max(0.0) * fit_growth.max(0.0)
+    let seasons_per_year = gd
+        .cultivation_realms_meta
+        .sections
+        .get("cultivation")
+        .and_then(|s| s.get("seasons_per_year"))
+        .and_then(DataVal::as_f64)
+        .filter(|&v| v > 0.0)
+        .unwrap_or(4.0);
+    (seasons.max(0.0) / seasons_per_year) * growth_mult.max(0.0) * fit_growth.max(0.0)
 }
 
-/// Plans planting a seed looked up directly from `gd.items_herbs` and `gd.cave_abode`.
+/// Plans planting a seed looked up directly from `gd.items_herbs` and `gd.session_actions`.
 #[must_use]
 pub fn plan_plant_seed_gd(
     gd: &GameData,
@@ -288,13 +300,13 @@ pub fn plan_plant_seed_gd(
         );
     };
     let seed_rarities: Vec<i64> = gd
-        .cave_abode
-        .config
-        .get("seed_rarity_by_realm")
+        .session_actions
+        .sections
+        .get("field")
+        .and_then(|field| field.get("seed_rarity_by_realm"))
         .and_then(DataVal::as_list)
         .map(|l| l.iter().filter_map(DataVal::as_i64).collect())
-        .filter(|v: &Vec<i64>| !v.is_empty())
-        .unwrap_or_else(|| vec![2, 3, 4, 5, 6]);
+        .unwrap_or_else(|| vec![3, 4, 5, 6, 6]);
     plan_plant_seed(
         &herb,
         realm_index,

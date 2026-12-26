@@ -6791,6 +6791,9 @@ msgstr "Phải ở động phủ hoặc tông môn và còn đủ thọ nguyên.
 msgid "ui.map.names"
 msgstr "Tên gọi"
 
+msgid "ui.map.names_hint"
+msgstr "Hiện tên mọi thôn làng và linh khoáng"
+
 msgid "ui.map.needs_contribution_have"
 msgstr "cần {p0} cống hiến (hiện có {p1})"
 
@@ -25595,7 +25598,7 @@ msgid "ui.map.lens.legend_divine"
 msgstr "Thiên Đạo Pháp Chỉ"
 
 msgid "ui.map.lens.legend_great_seat"
-msgstr "Đại Tông Môn"
+msgstr "Sơn môn"
 
 msgid "ui.map.lens.legend_high_power"
 msgstr "NA · Nguyên Anh"
@@ -25779,3 +25782,459 @@ msgstr "N{year} {season}"
 
 msgid "ui.char.unrated"
 msgstr "Chưa xếp hạng"
+
+msgid "ui.map.lens.dialog_label"
+msgstr "Bộ chọn lớp bản đồ"
+
+msgid "ui.map.lens.title"
+msgstr "Lớp Bản Đồ"
+
+msgid "ui.map.lens.travelers_heading"
+msgstr "Dấu Du Hành"
+
+msgid "ui.map.lens.sect_realms.label"
+msgstr "Chính trị / Tông môn"
+
+msgid "ui.map.lens.sect_realms.hint"
+msgstr "Lãnh địa và biên giới tông môn"
+
+msgid "ui.map.lens.geography.label"
+msgstr "Địa lý"
+
+msgid "ui.map.lens.geography.hint"
+msgstr "Địa hình, sông ngòi và núi non"
+
+msgid "ui.map.lens.qi_density.label"
+msgstr "Linh khí"
+
+msgid "ui.map.lens.qi_density.hint"
+msgstr "Phân bố linh khí trên đại lục"
+
+msgid "ui.map.lens.population.label"
+msgstr "Dân số"
+
+msgid "ui.map.lens.population.hint"
+msgstr "Mật độ cư dân các châu"
+
+msgid "ui.map.lens.tax_base.label"
+msgstr "Phát triển / Thuế"
+
+msgid "ui.map.lens.tax_base.hint"
+msgstr "Sản lượng kinh tế châu quận"
+
+msgid "ui.map.lens.great_projects.label"
+msgstr "Đại công trình"
+
+msgid "ui.map.lens.great_projects.hint"
+msgstr "Kỳ quan và công trình đang xây"
+
+msgid "ui.map.lens.danger_beasts.label"
+msgstr "Hiểm họa & Yêu thú"
+
+msgid "ui.map.lens.danger_beasts.hint"
+msgstr "Cấp độ nguy hiểm và yêu thú"
+
+msgid "ui.map.lens.trade_routes.label"
+msgstr "Thương lộ"
+
+msgid "ui.map.lens.trade_routes.hint"
+msgstr "Quan đạo và trung tâm thương mại"
+
+msgid "ui.map.lens.diplomatic.label"
+msgstr "Ngoại giao"
+
+msgid "ui.map.lens.diplomatic.hint"
+msgstr "Quan hệ và thế lực tông môn"
+
+msgid "ui.map.lens.traveler.off"
+msgstr "Tắt"
+
+msgid "ui.map.lens.traveler.watched"
+msgstr "Theo dõi"
+
+msgid "ui.map.lens.traveler.arc_leads"
+msgstr "Nhân vật chính"
+
+msgid "ui.map.lens.traveler.elites"
+msgstr "Cao thủ & Tông chủ"
+
+msgid "ui.map.lens.traveler.all"
+msgstr "Tất cả"
+
+msgid "ui.map.lens.travelers_short"
+msgstr "Khách"
+
+msgid "ui.tooltip.character_record"
+msgstr "Chi tiết nhân vật"
+
+msgid "ui.tooltip.sect_record"
+msgstr "Chi tiết tông môn"
+
+msgid "ui.tooltip.province_record"
+msgstr "Chi tiết châu quận"
+
+msgid "ui.tooltip.place_record"
+msgstr "Chi tiết địa điểm"
+
+msgid "ui.tooltip.market_record"
+msgstr "Chi tiết chợ"
+
+msgid "ui.tooltip.unavailable"
+msgstr "Không có chi tiết"
+
+msgid "ui.tooltip.no_extra_details"
+msgstr "Chưa ghi nhận thêm chi tiết nào."
+
+msgid "ui.settings.title"
+msgstr "Cài đặt"
+
+msgid "ui.map.lens.legend_lowland"
+msgstr "Đồng bằng"
+
+msgid "ui.map.lens.legend_highland"
+msgstr "Cao nguyên"
+
+msgid "ui.map.lens.legend_rivers_coast"
+msgstr "Sông & Bờ biển"
+
+msgid "ui.map.lens.legend_calm_era"
+msgstr "Bình yên"
+
+msgid "ui.map.lens.legend_calamity_scarred"
+msgstr "Vết tích kiếp nạn"
+
+msgid "ui.map.lens.legend_active_calamity"
+msgstr "Thiên tai hoành hành"
+
+msgid "ui.map.lens.legend_safe"
+msgstr "An toàn"
+
+msgid "ui.map.lens.legend_neutral"
+msgstr "Trung lập"
+
+msgid "ui.map.lens.legend_modest"
+msgstr "Khiêm tốn"
+
+msgid "ui.map.lens.legend_standard_land"
+msgstr "Đất thường"
+
+msgid "ui.map.bottom_bar.label"
+msgstr "Thanh điều khiển bản đồ"
+
+msgid "ui.map.place_names_on_the_map"
+msgstr "Bật/tắt tên thôn làng và mỏ khoáng"
+
+msgid "ui.map.lens.traveler.elites_short"
+msgstr "Cao thủ"
+
+msgid "ui.map.lens.calamity.label"
+msgstr "Thiên tai & Kỷ nguyên"
+
+msgid "ui.map.lens.calamity.hint"
+msgstr "Đại kiếp nạn và vùng đất bị tàn phá"
+
+msgid "ui.map.context.already_here"
+msgstr "Bạn đang ở tại đây."
+
+msgid "ui.map.context.blink"
+msgstr "Độn Ảnh (Ấn)"
+
+msgid "ui.map.context.blink_requires_mark"
+msgstr "Cần sở hữu Độn Ảnh Ấn và chọn địa điểm khác."
+
+msgid "ui.map.context.claim_abode"
+msgstr "Khai Tịch Động Phủ"
+
+msgid "ui.map.context.explore_places"
+msgstr "Thám Hiểm / Địa Chí"
+
+msgid "ui.map.context.inspect_prefix"
+msgstr "Xem"
+
+msgid "ui.map.context.inspect_province"
+msgstr "Xem Châu / Quận"
+
+msgid "ui.map.context.menu_label"
+msgstr "Trình đơn bản đồ"
+
+msgid "ui.map.context.observer_disabled"
+msgstr "Không khả dụng trong Chế Độ Quan Sát."
+
+msgid "ui.map.context.open_abode"
+msgstr "Mở Động Phủ"
+
+msgid "ui.map.context.open_market"
+msgstr "Mở Phường Thị"
+
+msgid "ui.map.context.open_sect"
+msgstr "Mở Tông Môn"
+
+msgid "ui.map.context.pin"
+msgstr "Ghim Vào Danh Mục"
+
+msgid "ui.map.context.pin_limit_reached"
+msgstr "Đã đạt giới hạn ghim (12/12). Hãy bỏ ghim một mục trước."
+
+msgid "ui.map.context.site_fallback"
+msgstr "Địa Điểm"
+
+msgid "ui.map.context.teleport"
+msgstr "Truyền Tống (Trận)"
+
+msgid "ui.map.context.teleport_requires_array"
+msgstr "Cần đứng tại Truyền Tống Trận và chọn trận khác."
+
+msgid "ui.map.context.tile_details"
+msgstr "Chi Tiết Ô Đất"
+
+msgid "ui.map.context.travel_invalid"
+msgstr "Hãy chọn một địa điểm cụ thể khác để di chuyển."
+
+msgid "ui.map.context.unpin"
+msgstr "Bỏ Ghim Khỏi Danh Mục"
+
+msgid "ui.map.context.watch_invalid"
+msgstr "Hãy chọn địa điểm cụ thể hoặc tông môn để theo dõi."
+
+msgid "ui.map.context.watch_observer"
+msgstr "Theo Dõi Quan Sát"
+
+msgid "ui.map.context.watch_traveler"
+msgstr "Theo dõi hành khách"
+
+msgid "ui.map.context.wild_tile"
+msgstr "Vùng Hoang Dã"
+
+msgid "ui.error.verb_on_cooldown"
+msgstr "Hành động này đang hồi chiêu."
+
+msgid "ui.error.not_same_place"
+msgstr "Cần ở cùng địa điểm."
+
+msgid "ui.error.not_colocated"
+msgstr "Cần đến địa điểm đó trước."
+
+msgid "ui.error.pin_cap"
+msgstr "Đã đạt giới hạn ghim sổ ghi nhớ."
+
+msgid "ui.error.insufficient_funds"
+msgstr "Không đủ Linh Thạch."
+
+msgid "ui.error.missing_materials"
+msgstr "Thiếu nguyên liệu cần thiết."
+
+msgid "ui.error.not_cave_abode"
+msgstr "Chỉ có thể rời bỏ động phủ thuộc sở hữu."
+
+msgid "ui.error.no_phu_bao"
+msgstr "Cần Phù Bảo đã nạp linh và trang bị."
+
+msgid "ui.error.invalid_tier"
+msgstr "Bậc đã chọn không hợp lệ cho công đoạn này."
+
+msgid "ui.error.glimpse_waiting"
+msgstr "Hãy chọn Đạo Lộ Đốn Ngộ trước."
+
+msgid "ui.error.tribulation_reward_waiting"
+msgstr "Hãy nhận thưởng Độ Kiếp trước."
+
+msgid "ui.error.pending_event"
+msgstr "Hãy xử lý sự kiện đang chờ trước."
+
+msgid "ui.error.busy"
+msgstr "Hệ thống đang xử lý — vui lòng đợi."
+
+msgid "ui.error.transport_closed"
+msgstr "Kết nối mô phỏng đã đóng."
+
+msgid "ui.error.sim_fault"
+msgstr "Mô phỏng gặp lỗi nội bộ."
+
+msgid "ui.error.unknown_region"
+msgstr "Không tìm thấy khu vực đã chọn."
+
+msgid "ui.error.unsupported_npc_event"
+msgstr "Mẫu sự kiện này chỉ áp dụng cho người chơi."
+
+msgid "ui.error.quest_already_complete"
+msgstr "Giai đoạn nhiệm vụ này đã hoàn tất."
+
+msgid "ui.error.stage_not_deliver"
+msgstr "Giai đoạn nhiệm vụ hiện tại không nhận giao nộp vật phẩm."
+
+msgid "ui.error.not_elder"
+msgstr "Cần chức vị Trưởng Lão trong tông môn."
+
+msgid "ui.map.lens.legend_sparse_pop"
+msgstr "Thưa thớt"
+
+msgid "ui.tooltip.opens_in_wiki"
+msgstr "Mở trong Bách khoa"
+
+msgid "ui.tooltip.inspect_details"
+msgstr "Xem chi tiết"
+
+msgid "ui.error.insufficient_stones"
+msgstr "Không đủ Linh Thạch."
+
+msgid "ui.error.not_at_market"
+msgstr "Bạn cần đứng tại phường thị."
+
+msgid "ui.error.item_not_in_showcase"
+msgstr "Vật phẩm không còn trong tủ trưng bày tại đây."
+
+msgid "ui.error.phu_bao_spent"
+msgstr "Phù Bảo đã cạn linh lực không thể giao dịch."
+
+msgid "ui.error.cargo_full"
+msgstr "Hành nang đã đầy sức chứa."
+
+msgid "ui.error.pool_shortfall"
+msgstr "Quỹ phường thị địa phương không đủ Linh Thạch."
+
+msgid "ui.error.pawn_cap_exhausted"
+msgstr "Đã đạt hạn mức cầm cố trong mùa này."
+
+msgid "ui.error.not_black_market"
+msgstr "Cần ở chợ đen / Ám Các."
+
+msgid "ui.error.fence_season_cap"
+msgstr "Đã đạt giới hạn giao dịch Ám Các mùa này."
+
+msgid "ui.error.npc_boot_exceeds_cap"
+msgstr "Linh Thạch yêu cầu vượt quá hạn mức của đối phương."
+
+msgid "ui.error.insufficient_offer"
+msgstr "Đề nghị trao đổi chưa đủ giá trị đối phương mong muốn."
+
+msgid "ui.error.attitude_too_low"
+msgstr "Hảo cảm của đối phương chưa đủ."
+
+msgid "ui.error.attitude_too_low_unique"
+msgstr "Cần hảo cảm cao hơn để đổi chí bảo độc nhất."
+
+msgid "ui.error.not_tier2"
+msgstr "Chỉ áp dụng cho vật phẩm độc nhất bậc 2."
+
+msgid "ui.error.not_at_project"
+msgstr "Bạn cần đứng tại địa điểm Đại Công Trình."
+
+msgid "ui.error.child_too_old"
+msgstr "Mục tiêu đã quá tuổi nhận làm đệ tử."
+
+msgid "ui.error.not_great_sect"
+msgstr "Chỉ áp dụng cho Đại Tông Môn."
+
+msgid "ui.error.insufficient_breach"
+msgstr "Mức vi phạm ước định chưa đủ để thỉnh nguyện."
+
+msgid "ui.error.season_spent"
+msgstr "Không còn đủ thời gian trong mùa này."
+
+msgid "ui.error.not_at_sect"
+msgstr "Bạn cần ở tại sơn môn tổng đàn."
+
+msgid "ui.error.insufficient_contribution"
+msgstr "Điểm cống hiến tông môn không đủ."
+
+msgid "ui.error.insufficient_standing"
+msgstr "Danh vọng trong tông môn chưa đủ."
+
+msgid "ui.error.rank_too_low"
+msgstr "Chức vị tông môn chưa đủ để thực hiện."
+
+msgid "ui.error.wrong_place"
+msgstr "Không thể thực hiện tại địa điểm hiện tại."
+
+msgid "ui.error.quest_cap_full"
+msgstr "Đã đầy giới hạn nhiệm vụ đang nhận."
+
+msgid "ui.error.no_work_available"
+msgstr "Hiện không có ủy thác nào tại đây."
+
+msgid "ui.error.board_full"
+msgstr "Bảng ủy thác đã đầy."
+
+msgid "ui.error.consign_ineligible"
+msgstr "Vật phẩm này không thể ký gửi đấu giá."
+
+msgid "ui.error.not_at_auction"
+msgstr "Bạn cần có mặt tại hội trường đấu giá."
+
+msgid "ui.error.slots_full"
+msgstr "Tất cả các ô đã kín."
+
+msgid "ui.error.missing_prereq"
+msgstr "Chưa đáp ứng điều kiện tiên quyết."
+
+msgid "ui.error.forbidden"
+msgstr "Hành động này bị cấm theo quy tắc hiện tại."
+
+msgid "ui.error.natal_slot_occupied"
+msgstr "Hãy giải trừ bản mệnh hiện tại trước."
+
+msgid "ui.error.already_attuned"
+msgstr "Pháp bảo này đã được tế luyện bản mệnh."
+
+msgid "ui.error.art_not_known"
+msgstr "Bạn chưa học thần thông này."
+
+msgid "ui.error.art_not_sealable"
+msgstr "Thần thông này không thể phong ấn vào Phù Bảo."
+
+msgid "ui.error.not_monster_core"
+msgstr "Chỉ có thể dùng yêu đan tương thích."
+
+msgid "ui.error.planted_herb"
+msgstr "Hãy thu hoạch linh thảo trước khi giao dịch hoặc dùng."
+
+msgid "ui.error.element_mismatch"
+msgstr "Ngũ hành thuộc tính không tương thích."
+
+msgid "ui.error.wrong_talisman_context"
+msgstr "Phù lục này không dùng được cho ngữ cảnh đó."
+
+msgid "ui.error.invalid_residence_grade"
+msgstr "Bậc động phủ đã chọn không khả dụng tại đây."
+
+msgid "ui.error.no_affixes"
+msgstr "Vật phẩm này không có từ tố để tôi luyện."
+
+msgid "ui.error.grade_too_low"
+msgstr "Phẩm cấp vật phẩm quá thấp cho thao tác này."
+
+msgid "ui.error.bare_cap_reached"
+msgstr "Đã đạt giới hạn đột phá trần."
+
+msgid "ui.error.not_at_bottleneck"
+msgstr "Hiện chưa chạm bình cảnh cảnh giới."
+
+msgid "ui.error.claim_box_empty"
+msgstr "Không có vật phẩm đấu giá chờ nhận tại đây."
+
+msgid "ui.error.different_sect"
+msgstr "Mục tiêu thuộc tông môn khác."
+
+msgid "ui.error.tie_conflict"
+msgstr "Quan hệ này xung đột với nhân duyên hiện có."
+
+msgid "ui.error.not_owned"
+msgstr "Bạn không sở hữu vật phẩm yêu cầu."
+
+msgid "ui.error.unknown_building"
+msgstr "Không nhận diện được công trình đã chọn."
+
+msgid "ui.error.clue_not_found"
+msgstr "Không tìm thấy manh mối khám phá."
+
+msgid "ui.error.unknown_set"
+msgstr "Không tìm thấy bộ pháp bảo đã chọn."
+
+msgid "ui.error.contact_hostile"
+msgstr "Đối phương quá thù địch nên từ chối hợp tác."
+
+msgid "ui.error.contact_unavailable"
+msgstr "Hãy chọn tu sĩ khác đang có mặt tại đây."
+
+msgid "ui.error.missing_context"
+msgstr "Hãy chọn manh mối và người đối chiếu trước."

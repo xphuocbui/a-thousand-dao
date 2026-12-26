@@ -23,4 +23,12 @@ kind: string,
 /**
  * Reward summary in Linh Thach.
  */
-reward_lt: number, };
+reward_lt: number, 
+/**
+ * Display name of the posting board/place.
+ */
+board_name: string, 
+/**
+ * True when the offer is posted at the player's current location.
+ */
+is_local: boolean, };

@@ -1,9 +1,10 @@
 /**
  * Auto-registered `world_legends` warm-parchment panel backed by `ViewReq::WorldLegends`.
  *
- * Features painted era banners (`resolveBannerArt`), interactive `HistoricalChartCanvas`,
- * Great Wars / Eras / Legendary Relics / Hall of Immortals tabs, and click-to-inspect.
- * Preserves `legends-eras-svg` & `legends-powers-svg` with `fontSize >= 10`.
+ * Fixes RC08-P1-46 (optional `wars`, `relics`, `legends_total`/`fallen_legends_total`),
+ * RC08-P1-47 (hotkey `"l"`), RC08-P2-04 (`zh_CN`), RC08-P2-10 (removed stale
+ * `HistoricalChartCanvas` comment), RC08-P3-09 (ARIA `tablist`/`tab` + removed redundant
+ * tooltip portal), and RC08-P3-10 (SVG `<clipPath>` + `<title>` tooltips).
  */
 
 import { useEffect, useState } from "react";
@@ -23,7 +24,7 @@ import {
   SUBTLE_LABEL_STYLE,
   TABLE_CELL_STYLE,
   TABLE_STYLE,
-  WindowTooltipPortal,
+  formatUserCommandError,
   navigateToWindow,
   uiText,
   useWindowLocale,
@@ -52,7 +53,7 @@ import {
 export const route: WindowRouteMeta = {
   kind: "world_legends",
   surface: "panel",
-  hotkey: "w",
+  hotkey: "l",
   titleKey: "ui.world_legends.title",
 };
 
@@ -82,8 +83,15 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
   const maxMembers =
     data !== null ? Math.max(1, ...data.great_powers.map((g) => g.member_count)) : 1;
   const timelineStart =
-    data !== null ? Math.min(1200, ...data.eras.map((e) => e.start_year)) : 1200;
-  const timelineEnd = data !== null ? Math.max(timelineStart + 10, data.year) : 1400;
+    data !== null && data.eras.length > 0
+      ? Math.min(data.year - 10, ...data.eras.map((e) => e.start_year))
+      : data !== null
+        ? Math.max(0, data.year - 10)
+        : 1200;
+  const timelineEnd =
+    data !== null
+      ? Math.max(timelineStart + 10, data.year, ...data.eras.map((e) => e.end_year ?? e.start_year))
+      : 1400;
   const span = Math.max(1, timelineEnd - timelineStart);
   const activeEra =
     data !== null
@@ -92,17 +100,15 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
 
   return (
     <div style={LIST_STACK_STYLE} data-testid="window-world_legends">
-      <WindowTooltipPortal />
-
       {query.loading && data === null && (
         <div style={NOTICE_STYLE}>
-          {uiText(lang, "Reading continental annals...", "Đang đọc sử ký đại lục...")}
+          {uiText(lang, "Reading continental annals...", "Đang đọc sử ký đại lục...", "正在查阅大陆史志...")}
         </div>
       )}
 
       {query.error !== null && (
         <div style={ERROR_NOTICE_STYLE} role="alert">
-          {query.error}
+          {formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}
         </div>
       )}
 
@@ -121,7 +127,7 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
             >
               <img
                 src={LEGENDS_HEADER_BANNER}
-                alt={uiText(lang, "World Legends & Eras", "Huyền Thoại & Kỷ Nguyên")}
+                alt={uiText(lang, "World Legends & Eras", "Huyền Thoại & Kỷ Nguyên", "天下传奇与纪元")}
                 style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
               />
               <div
@@ -139,37 +145,39 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <img src={LEGENDS_ICON_URL} alt="" aria-hidden="true" width={26} height={26} />
                   <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-large)" }}>
-                    {uiText(lang, "World Legends & Eras", "Huyền Thoại & Kỷ Nguyên")}
+                    {uiText(lang, "World Legends & Eras", "Huyền Thoại & Kỷ Nguyên", "天下传奇与纪元")}
                   </strong>
                 </div>
                 <span style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-brass-bright)" }}>
-                  {uiText(lang, "Year", "Năm")} {data.year}
+                  {uiText(lang, "Year", "Năm", "年")} {data.year}
                 </span>
               </div>
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6 }}>
               <div style={KPI_BOX_STYLE}>
-                <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Active Sects", "Tông môn")}</span>
+                <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Active Sects", "Tông môn", "存续宗门")}</span>
                 <span style={KPI_VALUE_STYLE}>{data.active_sect_count}</span>
               </div>
               <div style={KPI_BOX_STYLE}>
-                <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Fallen", "Đã sụp đổ")}</span>
+                <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Fallen", "Đã sụp đổ", "已覆灭")}</span>
                 <span style={{ ...KPI_VALUE_STYLE, color: "var(--ttd-cinnabar-light)" }}>
                   {data.fallen_sect_count}
                 </span>
               </div>
               <div style={KPI_BOX_STYLE}>
-                <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Great Powers", "Cường quyền")}</span>
+                <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Great Powers", "Cường quyền", "大势力")}</span>
                 <span style={KPI_VALUE_STYLE}>{data.great_powers.length}</span>
               </div>
             </div>
 
-            <div style={FILTER_ROW_STYLE}>
+            <div role="tablist" aria-label={uiText(lang, "World legends tabs", "Mục huyền thoại", "传奇分页")} style={FILTER_ROW_STYLE}>
               {LEGENDS_TABS.map((t) => (
                 <button
                   key={t.id}
                   type="button"
+                  role="tab"
+                  aria-selected={tab === t.id}
                   className={`ttd-btn ttd-btn-compact ${tab === t.id ? "ttd-btn-active" : ""}`}
                   data-testid={t.testId}
                   onClick={() => {
@@ -177,7 +185,7 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
                     setTab(t.id);
                   }}
                 >
-                  {uiText(lang, t.en, t.vi)}
+                  {uiText(lang, t.en, t.vi, t.zh)}
                 </button>
               ))}
             </div>
@@ -187,7 +195,7 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
             <>
               <section style={SECTION_STYLE}>
                 <h3 style={SECTION_TITLE_STYLE}>
-                  <span>{uiText(lang, "Dynamic Eras Timeline", "Dòng Thời Gian Kỷ Nguyên")}</span>
+                  <span>{uiText(lang, "Dynamic Eras Timeline", "Dòng Thời Gian Kỷ Nguyên", "动态纪元时间轴")}</span>
                   <span style={SUBTLE_LABEL_STYLE}>{data.eras.length}</span>
                 </h3>
                 <svg
@@ -195,7 +203,7 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
                   width="100%"
                   height={Math.max(64, data.eras.length * 30 + 28)}
                   role="img"
-                  aria-label={uiText(lang, "Dynamic eras timeline", "Dòng thời gian kỷ nguyên")}
+                  aria-label={uiText(lang, "Dynamic eras timeline", "Dòng thời gian kỷ nguyên", "动态纪元时间轴")}
                   data-testid="legends-eras-svg"
                   style={{
                     display: "block",
@@ -204,6 +212,11 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
                     backgroundColor: "var(--ttd-parchment-light)",
                   }}
                 >
+                  <defs>
+                    <clipPath id="legends-eras-clip">
+                      <rect x={12} y={0} width={336} height={Math.max(64, data.eras.length * 30 + 28)} />
+                    </clipPath>
+                  </defs>
                   <line x1={16} y1={18} x2={344} y2={18} stroke="var(--ttd-sepia-line)" strokeWidth={1.5} />
                   <text x={16} y={12} fontSize={10} fill="var(--ttd-ink-muted)">
                     Y{timelineStart}
@@ -212,23 +225,38 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
                     Y{timelineEnd}
                   </text>
                   {data.eras.map((era, idx) => {
-                    const x1 = 16 + ((era.start_year - timelineStart) / span) * 328;
+                    const x1 = Math.max(16, Math.min(340, 16 + ((era.start_year - timelineStart) / span) * 328));
                     const endYr = era.end_year ?? data.year;
-                    const x2 = Math.max(x1 + 24, 16 + ((endYr - timelineStart) / span) * 328);
+                    const x2 = Math.max(x1 + 12, Math.min(344, 16 + ((endYr - timelineStart) / span) * 328));
                     const y = 26 + idx * 30;
+                    const eraLabel = `${era.name} (${era.start_year}–${era.end_year ?? uiText(lang, "Now", "Nay", "今")})`;
                     return (
-                      <g key={era.era_id} onClick={() => setSelectedEraId(era.era_id)} style={{ cursor: "pointer" }}>
+                      <g
+                        key={era.era_id}
+                        role="button"
+                        tabIndex={0}
+                        clipPath="url(#legends-eras-clip)"
+                        onClick={() => setSelectedEraId(era.era_id)}
+                        onKeyDown={(ev) => {
+                          if (ev.key === "Enter" || ev.key === " ") {
+                            ev.preventDefault();
+                            setSelectedEraId(era.era_id);
+                          }
+                        }}
+                        style={{ cursor: "pointer" }}
+                      >
+                        <title>{eraLabel}</title>
                         <rect
                           x={x1}
                           y={y}
-                          width={Math.min(344 - x1, x2 - x1)}
+                          width={Math.max(4, Math.min(344 - x1, x2 - x1))}
                           height={13}
                           rx={3}
                           fill={era.end_year === null ? "var(--ttd-brass-bright)" : "var(--ttd-parchment-tab)"}
                           stroke="var(--ttd-sepia-line)"
                         />
-                        <text x={Math.min(x1 + 4, 210)} y={y + 25} fontSize={10} fill="var(--ttd-ink-dark)">
-                          {era.name} ({era.start_year}–{era.end_year ?? uiText(lang, "Now", "Nay")})
+                        <text x={16} y={y + 25} fontSize={10} fill="var(--ttd-ink-dark)">
+                          {eraLabel}
                         </text>
                       </g>
                     );
@@ -265,14 +293,15 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
               <div style={NOTICE_STYLE} data-testid="legends-no-history-notice">
                 {uiText(
                   lang,
-                  "Historical era time-series snapshots are not yet recorded on WorldLegendsView. Showing live sect & era records only (zero synthetic curves).",
+                  "Historical era time-series snapshots are not yet recorded on WorldLegendsView. Showing live sect & era records only.",
                   "Máy chủ WorldLegendsView chưa lưu chuỗi thời gian lịch sử kỷ nguyên. Chỉ hiển thị dữ liệu thực tế hiện hành.",
+                  "当前传奇视图尚未记录历史纪元曲线，仅显示实时宗门与纪元记录。",
                 )}
               </div>
 
               <section style={SECTION_STYLE}>
                 <h3 style={SECTION_TITLE_STYLE}>
-                  <span>{uiText(lang, "Great Powers Hegemony", "Bảng Cường Quyền")}</span>
+                  <span>{uiText(lang, "Great Powers Hegemony", "Bảng Cường Quyền", "霸权榜单")}</span>
                   <span style={SUBTLE_LABEL_STYLE}>{data.great_powers.length}</span>
                 </h3>
                 {data.great_powers.length > 0 && (
@@ -281,7 +310,7 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
                     width="100%"
                     height={Math.max(48, Math.min(10, data.great_powers.length) * 18 + 12)}
                     role="img"
-                    aria-label={uiText(lang, "Great powers member strength", "Quy mô đại tông môn")}
+                    aria-label={uiText(lang, "Great powers member strength", "Quy mô đại tông môn", "大宗门弟子规模")}
                     data-testid="legends-powers-svg"
                     style={{
                       display: "block",
@@ -290,13 +319,20 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
                       backgroundColor: "var(--ttd-parchment-light)",
                     }}
                   >
+                    <defs>
+                      <clipPath id="legends-powers-label-clip">
+                        <rect x={4} y={0} width={124} height={Math.max(48, Math.min(10, data.great_powers.length) * 18 + 12)} />
+                      </clipPath>
+                    </defs>
                     {data.great_powers.slice(0, 10).map((gp, idx) => {
                       const y = 8 + idx * 18;
                       const barW = Math.max(8, (gp.member_count / maxMembers) * 180);
+                      const labelText = `#${gp.hegemony_rank} ${gp.name}`;
                       return (
                         <g key={gp.sect_id}>
-                          <text x={8} y={y + 10} fontSize={10} fill="var(--ttd-ink-dark)">
-                            #{gp.hegemony_rank} {gp.name.slice(0, 13)}
+                          <title>{`${labelText}: ${gp.member_count}`}</title>
+                          <text x={8} y={y + 10} fontSize={10} fill="var(--ttd-ink-dark)" clipPath="url(#legends-powers-label-clip)">
+                            {labelText}
                           </text>
                           <rect
                             x={132}
@@ -320,8 +356,8 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
                     <thead>
                       <tr style={{ color: "var(--ttd-ink-gilt)", borderBottom: "1px solid var(--ttd-sepia-line)" }}>
                         <th style={TABLE_CELL_STYLE}>#</th>
-                        <th style={TABLE_CELL_STYLE}>{uiText(lang, "Sect", "Tông môn")}</th>
-                        <th style={{ ...TABLE_CELL_STYLE, textAlign: "right" }}>{uiText(lang, "Members", "Đệ tử")}</th>
+                        <th style={TABLE_CELL_STYLE}>{uiText(lang, "Sect", "Tông môn", "宗门")}</th>
+                        <th style={{ ...TABLE_CELL_STYLE, textAlign: "right" }}>{uiText(lang, "Members", "Đệ tử", "弟子")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -351,7 +387,7 @@ function WorldLegendsPanel(_props: WindowRouteProps) {
           )}
 
           {tab === "wars" && <LegendsWarsTab data={data} lang={lang} />}
-          {tab === "relics" && <LegendsRelicsTab lang={lang} />}
+          {tab === "relics" && <LegendsRelicsTab data={data} lang={lang} />}
           {tab === "immortals" && <LegendsImmortalsTab data={data} lang={lang} manifest={manifest} />}
           {tab === "ledger" && <LegendsLedgerTab data={data} lang={lang} />}
         </>

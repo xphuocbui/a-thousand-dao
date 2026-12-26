@@ -78,19 +78,65 @@ pub fn offline_snapshot() -> SteamInputSnapshot {
     }
 }
 
+/// Returns an inactive snapshot when Steam is online but `input.init(true)` failed.
+pub(crate) fn inactive_live_snapshot() -> SteamInputSnapshot {
+    SteamInputSnapshot {
+        active: false,
+        offline: false,
+        controller_count: 0,
+        digital: Vec::new(),
+        analog: Vec::new(),
+    }
+}
+
+/// Default Steam Input action set name activated on live controllers.
+const DEFAULT_ACTION_SET_NAME: &str = "InGameControls";
+/// Steamworks `STEAM_INPUT_MAX_COUNT` capacity (16) for stack-allocated polling buffer.
+const STEAM_INPUT_MAX_CONTROLLERS: usize = 16;
+
+/// Filters raw `get_connected_controllers_slice` output to valid non-zero handles.
+fn slice_valid_controllers(
+    handles: &[u64; STEAM_INPUT_MAX_CONTROLLERS],
+    quantity: usize,
+) -> &[u64] {
+    let clamped = quantity.min(STEAM_INPUT_MAX_CONTROLLERS);
+    let slice = &handles[..clamped];
+    if slice.contains(&0) {
+        let first_zero = slice.iter().position(|&h| h == 0).unwrap_or(clamped);
+        &slice[..first_zero]
+    } else {
+        slice
+    }
+}
+
 /// Polls all 14 named Steam Input actions from a live Steamworks client.
+///
+/// Uses `get_connected_controllers_slice` instead of `steamworks 0.13.1`'s buggy
+/// `get_connected_controllers` (which called `shrink_to` instead of `truncate`).
 pub fn poll_live(client: &Client, initialized: &mut bool) -> SteamInputSnapshot {
     let input = client.input();
     if !*initialized {
         *initialized = input.init(true);
         if !*initialized {
-            return offline_snapshot();
+            return inactive_live_snapshot();
         }
     }
     input.run_frame();
-    let controllers = input.get_connected_controllers();
+    let mut handles = [0_u64; STEAM_INPUT_MAX_CONTROLLERS];
+    let quantity = input.get_connected_controllers_slice(&mut handles);
+    let controllers: Vec<u64> = slice_valid_controllers(&handles, quantity)
+        .iter()
+        .copied()
+        .filter(|&h| h != 0)
+        .collect();
     let controller_count = u32::try_from(controllers.len()).unwrap_or(u32::MAX);
     let primary = controllers.first().copied();
+    if let Some(handle) = primary {
+        let action_set = input.get_action_set_handle(DEFAULT_ACTION_SET_NAME);
+        if action_set != 0 {
+            input.activate_action_set_handle(handle, action_set);
+        }
+    }
 
     let mut digital = Vec::with_capacity(DIGITAL_ACTIONS.len());
     for name in DIGITAL_ACTIONS {
@@ -167,5 +213,16 @@ mod tests {
         assert_eq!(snap.controller_count, 0);
         assert!(snap.digital.is_empty());
         assert!(snap.analog.is_empty());
+    }
+
+    #[test]
+    fn controller_slice_truncates_instead_of_reporting_sixteen_zeros() {
+        let empty = [0_u64; STEAM_INPUT_MAX_CONTROLLERS];
+        assert!(slice_valid_controllers(&empty, 0).is_empty());
+        let mut two = [0_u64; STEAM_INPUT_MAX_CONTROLLERS];
+        two[0] = 101;
+        two[1] = 202;
+        assert_eq!(slice_valid_controllers(&two, 2), &[101, 202]);
+        assert_eq!(slice_valid_controllers(&two, 99), &[101, 202]);
     }
 }

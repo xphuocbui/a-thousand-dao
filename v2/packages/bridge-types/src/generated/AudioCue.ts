@@ -9,6 +9,6 @@ export type AudioCue = { "kind": "ui_click",
  */
 cue_id: string, } | { "kind": "season_advance", 
 /**
- * New season number (1-indexed).
+ * Current season index (`0..=3` in imported/generated worlds; `u32` counter on fresh uninitialized skeleton hosts).
  */
 season: number, };

@@ -34,7 +34,7 @@ export const SEMANTIC_RGB: Readonly<{
   readonly thunderViolet: Rgb;
 }> = {
   rosewood: [0.165, 0.102, 0.071],
-  recess: [0.082, 0.051, 0.035],
+  recess: [0.071, 0.043, 0.027],
   brass: [0.788, 0.635, 0.353],
   parchment: [0.890, 0.831, 0.682],
   bone: [0.910, 0.851, 0.710],
@@ -121,100 +121,11 @@ export function rgbToCss(rgb: Rgb, alpha = 1): string {
   return alpha >= 0.999 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-/** Hard photosensitive safety cap mandated by Blueprint §4.2 & wave3-spec (`<= 3 flash/s`). */
-export const MAX_FLASHES_PER_SECOND = 3;
-const FLASH_WINDOW_MS = 1000;
-
-/**
- * Pure deterministic flash limiter enforcing `<= 3 flash/s` over any 1,000 ms window.
- *
- * Works accurately under both forward playback and scrub-exact evaluation: pass the
- * candidate flash trigger timestamps and query the allowed count/gain inside `[tMs - 1000, tMs]`.
- */
-export function clampFlashEvents(
-  candidateTimestampsMs: readonly number[],
-  tMs: number,
-  reducedMotion: boolean,
-): { readonly allowedFlashesInWindow: number; readonly flashIntensity: number; readonly suppressedCount: number } {
-  if (reducedMotion) {
-    return { allowedFlashesInWindow: 0, flashIntensity: 0, suppressedCount: candidateTimestampsMs.length };
-  }
-  const winStart = tMs - FLASH_WINDOW_MS;
-  const accepted: number[] = [];
-  let suppressed = 0;
-
-  // Deterministic earliest-first admission within rolling 1000 ms window.
-  for (let i = 0; i < candidateTimestampsMs.length; i += 1) {
-    const ts = candidateTimestampsMs[i] ?? 0;
-    if (ts > tMs) {
-      continue;
-    }
-    const recent = accepted.filter((prev) => ts - prev < FLASH_WINDOW_MS);
-    if (recent.length < MAX_FLASHES_PER_SECOND) {
-      accepted.push(ts);
-    } else if (ts >= winStart) {
-      suppressed += 1;
-    }
-  }
-
-  const inWindow = accepted.filter((ts) => ts >= winStart && ts <= tMs);
-  let peak = 0;
-  for (const ts of inWindow) {
-    const age = tMs - ts;
-    if (age >= 0 && age <= 240) {
-      const env = Math.max(0, 1 - age / 240);
-      peak = Math.max(peak, env * env);
-    }
-  }
-
-  return {
-    allowedFlashesInWindow: Math.min(MAX_FLASHES_PER_SECOND, inWindow.length),
-    flashIntensity: peak,
-    suppressedCount: suppressed,
-  };
-}
-
-/** Stateful helper wrapping `clampFlashEvents` for real-time telemetry inspection. */
-export class FlashSafetyLimiter {
-  private readonly acceptedMs: number[] = [];
-  private suppressedTotal = 0;
-
-  reset(): void {
-    this.acceptedMs.length = 0;
-    this.suppressedTotal = 0;
-  }
-
-  /** Requests permission for a bright screen/rim flash at `nowMs`. Returns allowed gain `[0..1]`. */
-  requestFlash(nowMs: number, intensity: number, reducedMotion: boolean): number {
-    if (reducedMotion || intensity <= 0) {
-      return 0;
-    }
-    this.prune(nowMs);
-    if (this.acceptedMs.length >= MAX_FLASHES_PER_SECOND) {
-      this.suppressedTotal += 1;
-      return 0;
-    }
-    this.acceptedMs.push(nowMs);
-    return Math.min(1, Math.max(0, intensity));
-  }
-
-  flashesInWindow(nowMs: number): number {
-    this.prune(nowMs);
-    return this.acceptedMs.length;
-  }
-
-  get suppressedCount(): number {
-    return this.suppressedTotal;
-  }
-
-  private prune(nowMs: number): void {
-    while (this.acceptedMs.length > 0) {
-      const head = this.acceptedMs[0];
-      if (head === undefined || nowMs - head >= FLASH_WINDOW_MS) {
-        this.acceptedMs.shift();
-      } else {
-        break;
-      }
-    }
-  }
-}
+export {
+  FLASH_WINDOW_MS,
+  FlashSafetyLimiter,
+  MAX_FLASHES_PER_SECOND,
+  clampFlashEvents,
+  type ClampFlashOptions,
+  type ClampFlashResult,
+} from "./flash_safety.js";

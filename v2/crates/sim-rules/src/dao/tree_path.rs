@@ -187,7 +187,11 @@ impl DaoDoGraph {
             f64::from(ctx.gd.dao_do_tree.chaos_gate_purity),
         );
         let rp = ctx.gd.dao_do_tree.road_purity;
-        let pp = 0.3_f64;
+        let pp = if ctx.gd.dao_do_tree.purity_price > 0.0 {
+            ctx.gd.dao_do_tree.purity_price
+        } else {
+            0.3
+        };
         let mut dp_val = vec![0.0_f64; n];
         let mut dp_parent = vec![u32::MAX; n];
         for d in 1..=target_dist {
@@ -213,9 +217,10 @@ impl DaoDoGraph {
                         continue;
                     }
                     let cand = dp_val[nb as usize] + val;
+                    let tol = gmath::CMP_EPSILON * 1.0_f64.max(cand.abs()).max(chosen_val.abs());
                     let better = if chosen_nb == u32::MAX {
                         true
-                    } else if (cand - chosen_val).abs() >= gmath::CMP_EPSILON {
+                    } else if (cand - chosen_val).abs() >= tol {
                         cand > chosen_val
                     } else {
                         self.tie_break_ancestor(nb, chosen_nb, &dp_parent)

@@ -4,13 +4,17 @@
 //! choice uses a local FNV-1a keyed [`sim_core::GodotPcg32`] stream over canonically sorted IDs.
 
 pub mod ambition;
+pub mod ambition_pull;
 pub mod arcs;
 pub mod colocation;
 pub mod config_loader;
+pub mod dao_lineages;
 pub mod dynamic_ages;
 pub mod milestones;
 pub mod tier_cadence;
+mod tier_sync;
 pub mod travel;
+mod travel_targets;
 
 use sim_core::{EventId, PersonId};
 use sim_data::GameData;
@@ -18,20 +22,25 @@ use sim_state::WorldDb;
 use sim_world::tick_ctx::{ActorClaims, TickCtx};
 
 pub use ambition::{
-    AmbitionDef, GOAL_CULTIVATE_DILIGENTLY, default_ambitions, p_migrate, p_sect_admit,
-    score_ambitions, select_ambition,
+    AmbitionDef, AmbitionWorldContext, GOAL_CULTIVATE_DILIGENTLY, default_ambitions, p_migrate,
+    p_sect_admit, score_ambitions, score_ambitions_with_context, select_ambition,
 };
 pub use arcs::{
-    ArcDuelOutcome, ArcDuelRequest, ArcRecord, ArcTickResult, NpcArcEngine,
-    is_protected_sworn_sibling_pair, resolve_arc_duel,
+    ArcDuelOutcome, ArcDuelRequest, ArcRecord, ArcTickResult, NpcArcEngine, Stage4Spec,
+    hydrate_claims_from_db, is_protected_close_bond_pair, is_protected_sworn_sibling_pair,
+    preview_arc_loser_fatal_prob, resolve_arc_duel, stage4_spec_for_family,
 };
-pub use colocation::{ColocationResult, resolve_colocations};
+pub use colocation::{
+    ColocationConfig, ColocationResult, resolve_colocations, resolve_colocations_with_cfg,
+    resolve_colocations_with_claims,
+};
 pub use dynamic_ages::{
     ARCHETYPE_IDS, DynamicAgesConfig, DynamicAgesSeasonStats, EraScoreInput, RuinDelveResult,
     RuinFormResult, S10bCollectResult, S10bSpringResult, SeasonStatsInput, accumulate_season,
-    active_era_modifier, collect_season_stats_and_ht_falls, compute_coalition_friction,
-    compute_power_score, downsample_annual_series, era_transition_margin, evaluate_era_scores,
-    form_ruin, resolve_ruin_delve, tick_annual_spring,
+    active_era_modifier, avg_world_qi_ratio, collect_season_stats_and_ht_falls,
+    collect_season_stats_and_ht_falls_with_cfg, compute_coalition_friction, compute_power_score,
+    count_deduped_active_crises, downsample_annual_series, era_transition_margin,
+    evaluate_era_scores, form_ruin, resolve_ruin_delve, tick_annual_spring,
 };
 pub use milestones::{
     MilestoneResult, cast_quiet_trigger_prob, distinct_mem_kinds_count, effective_ms_lull_start,
@@ -60,23 +69,105 @@ pub struct AgencyConfig {
     pub upset_threshold: f64,
     /// Maximum travel duration in seasons (`12`).
     pub max_travel_seasons: i64,
-    /// Maximum co-location encounters resolved per season.
+    /// Maximum candidate pairs kept per place shortlist (`16`, `RC4B-P2-23`).
+    pub max_coloc_shortlist: usize,
+    /// Maximum co-location encounters resolved per place per season.
+    pub max_coloc_per_place: usize,
+    /// Maximum co-location encounters resolved per season (`64`, `RC4B-P3-10`).
     pub max_encounters_per_season: usize,
     /// Maximum concurrent emergent arcs (`80`).
     pub arc_hard_max: usize,
+    /// Maximum organic arcs seeded per season (`6`).
+    pub arc_max_new_per_season: usize,
+    /// Warmup cap permitting faster initial seeding (`10`).
+    pub arc_warmup_cap: usize,
+    /// Minimum milestone duration in seasons (`3`).
+    pub milestone_dur_min: i64,
+    /// Maximum milestone duration in seasons (`6`).
+    pub milestone_dur_max: i64,
+    /// Maximum seasons an emergent arc may remain on one stage (`12`/`16`).
+    pub arc_stage_max_seasons: i64,
+    /// Maximum closed emergent arcs retained in `w_npc_arcs` (`64`).
+    pub arc_recent_closed_cap: usize,
+    /// Base advancement probability per season for emergent arc stages.
+    pub arc_base_advance: f64,
+    /// Per-stage advancement probabilities (`[s1, s2, s3, s4]`, `RC04-P2-16`).
+    pub arc_base_advance_by_stage: [f64; 4],
+    /// Base fatal duel probability for non-protected emergent arc duels.
+    pub arc_base_fatal_prob: f64,
+    /// Per-cause base fatality rates (`duel`, `vendetta_ambush`, ... `RC04-P2-16`).
+    pub arc_base_fatal_by_kind: sim_core::OrdMap<String, f64>,
+    /// Realm-indexed escape bonus (`[r0..=r4]`, `RC04-P2-16`).
+    pub arc_realm_escape: [f64; 5],
+    /// Early-game named-cast fatality buffer tuning (`RC04-P2-16`).
+    pub arc_cast_early_buffer_max: f64,
+    pub arc_cast_early_buffer_end_year: i32,
+    pub arc_cast_early_buffer_span_years: f64,
+    /// Co-location encounter probability per visited place slot (`npc_agency.json`, `RC04-P2-16`).
+    pub coloc_encounter_chance: f64,
+    /// Per-hook base trigger probabilities (`coloc_base_hook_prob`, `RC4B-P2-23`).
+    pub coloc_base_hook_prob: sim_core::OrdMap<String, f64>,
+    /// Co-location outcome weights (`lethal`, `spar`, `bond`, `trade`, `RC04-P2-16`).
+    pub coloc_outcome_weights: sim_core::OrdMap<String, f64>,
+    /// Hook-specific co-location outcome weights (`coloc_outcome_weights_by_hook`, `RC4B-P2-23`).
+    pub coloc_outcome_weights_by_hook: sim_core::OrdMap<String, sim_core::OrdMap<String, f64>>,
     /// Ambition definitions scored via Formula B.
     pub ambitions: Vec<AmbitionDef>,
 }
 
 impl Default for AgencyConfig {
     fn default() -> Self {
+        let mut arc_base_fatal_by_kind = sim_core::OrdMap::new();
+        arc_base_fatal_by_kind.insert("duel".to_owned(), 0.12);
+        arc_base_fatal_by_kind.insert("vendetta_ambush".to_owned(), 0.28);
+        arc_base_fatal_by_kind.insert("secret_realm_trap".to_owned(), 0.18);
+        arc_base_fatal_by_kind.insert("war_front".to_owned(), 0.15);
+        arc_base_fatal_by_kind.insert("extreme_execution".to_owned(), 0.50);
+        let mut coloc_outcome_weights = sim_core::OrdMap::new();
+        coloc_outcome_weights.insert("lethal".to_owned(), 0.12);
+        coloc_outcome_weights.insert("spar".to_owned(), 0.34);
+        coloc_outcome_weights.insert("bond".to_owned(), 0.28);
+        coloc_outcome_weights.insert("trade".to_owned(), 0.26);
+        let mut coloc_base_hook_prob = sim_core::OrdMap::new();
+        for (k, v) in [
+            ("blood_feud", 0.80),
+            ("war_enemy", 0.65),
+            ("relic_contest", 0.60),
+            ("rival", 0.45),
+            ("courtship", 0.35),
+            ("sect_duty", 0.32),
+            ("trade", 0.30),
+            ("fate", 0.25),
+        ] {
+            coloc_base_hook_prob.insert(k.to_owned(), v);
+        }
         Self {
             cadences: DEFAULT_CADENCES,
             demote_idle_seasons: DEFAULT_DEMOTE_IDLE_SEASONS,
             upset_threshold: DEFAULT_UPSET_THRESHOLD,
             max_travel_seasons: DEFAULT_MAX_TRAVEL_SEASONS,
-            max_encounters_per_season: 12,
+            max_coloc_shortlist: colocation::DEFAULT_MAX_SHORTLIST,
+            max_coloc_per_place: 3,
+            max_encounters_per_season: 64,
             arc_hard_max: 80,
+            arc_max_new_per_season: 6,
+            arc_warmup_cap: 10,
+            milestone_dur_min: milestones::DEFAULT_MILESTONE_DUR_MIN,
+            milestone_dur_max: milestones::DEFAULT_MILESTONE_DUR_MAX,
+            arc_stage_max_seasons: 16,
+            arc_recent_closed_cap: 64,
+            arc_base_advance: 0.60,
+            arc_base_advance_by_stage: [0.45, 0.40, 0.35, 0.60],
+            arc_base_fatal_prob: 0.28,
+            arc_base_fatal_by_kind,
+            arc_realm_escape: [0.0, 0.10, 0.22, 0.35, 0.45],
+            arc_cast_early_buffer_max: 0.30,
+            arc_cast_early_buffer_end_year: 1230,
+            arc_cast_early_buffer_span_years: 30.0,
+            coloc_encounter_chance: 0.40,
+            coloc_base_hook_prob,
+            coloc_outcome_weights,
+            coloc_outcome_weights_by_hook: sim_core::OrdMap::new(),
             ambitions: default_ambitions(),
         }
     }
@@ -126,7 +217,9 @@ pub fn tick_s8_3_agency(
         } else {
             cfg
         };
-    tick_s8_3_agency_cached(db, claims, active_cfg, ctx)
+    let live_matrix = (!gd.travel_rules.speed.is_empty())
+        .then(|| TravelCostMatrix::from_db_with_rules(db, &gd.travel_rules));
+    tick_s8_3_agency_with_matrix(db, claims, active_cfg, live_matrix.as_ref(), ctx)
 }
 
 /// Pre-configured variant of [`tick_s8_3_agency`] accepting an already-loaded [`AgencyConfig`]
@@ -150,6 +243,10 @@ pub fn tick_s8_3_agency_with_matrix(
     ctx: &mut TickCtx,
 ) -> AgencyTickResult {
     let mut res = AgencyTickResult::default();
+    // Defense-in-depth post-load/rollback claim hydration (`IC-W14-M1-03`, `RC4B-P1-05`).
+    if claims.is_empty() && arcs::has_persisted_claims_or_active_arcs(db) {
+        hydrate_claims_from_db(db, claims, ctx.abs_season);
+    }
     let owned_matrix;
     let matrix = match cached_matrix {
         Some(m) => m,
@@ -180,6 +277,18 @@ pub fn tick_s8_3_agency_with_matrix(
                     it.extras
                         .get("place_id")
                         .and_then(serde_json::Value::as_str)
+                        .filter(|pl_s| {
+                            crate::data_cache::parse_place_id_any(pl_s)
+                                .and_then(|id| db.places.get(id))
+                                .is_some_and(|pl| {
+                                    !pl.hidden.unwrap_or(false)
+                                        && pl
+                                            .open
+                                            .as_ref()
+                                            .and_then(serde_json::Value::as_bool)
+                                            .unwrap_or(true)
+                                })
+                        })
                         .map(str::to_owned)
                 } else {
                     None
@@ -197,27 +306,19 @@ pub fn tick_s8_3_agency_with_matrix(
         living.sort_by(|a, b| a.cmp_numeric(*b));
     }
 
-    let mut named_owners = vec![false; db.people.next_id() as usize + 1];
-    for &iid in db.items_by_named() {
-        if let Some(owner) = db.items.get(iid).and_then(|it| it.owner_id.as_deref())
-            && let Ok(pid) = owner.parse::<PersonId>()
-        {
-            let idx = pid.as_u32() as usize;
-            if idx < named_owners.len() {
-                named_owners[idx] = true;
-            }
-        }
-    }
+    let floor_sets = tier_cadence::collect_floor_sets(db, ctx.player_id);
 
     let mut sorted_ambitions: Vec<&AmbitionDef> = active_cfg.ambitions.iter().collect();
     sorted_ambitions.sort_by(|a, b| a.id.cmp(&b.id));
 
-    let mut all_places: Vec<sim_core::PlaceId> = Vec::new();
-    let mut all_places_loaded = false;
     let mut arrivals: Vec<(PersonId, String)> = Vec::new();
+    let mut legacy_travel_norms: Vec<(PersonId, String, i64)> = Vec::new();
     let mut forced_arcs: Vec<(PersonId, String)> = Vec::new();
     let mut eligible_arc_pool: Vec<PersonId> = Vec::with_capacity(living.len());
     let mut milestone_candidates: Vec<(PersonId, bool, i64)> = Vec::new();
+    let world_pull = ambition_pull::WorldPullSnapshot::from_db(db);
+    let target_pools = travel_targets::TravelTargetPools::from_db(db, &world_pull);
+    let tie_masks = ambition_pull::collect_tie_masks(db);
 
     struct PendingEval<'a> {
         pid: PersonId,
@@ -226,9 +327,11 @@ pub fn tick_s8_3_agency_with_matrix(
         eval_due: bool,
         should_soft_demote: bool,
         chosen_goal: &'a str,
+        cooldown_seasons: i64,
         start_travel: Option<(String, i64)>,
     }
     let mut pending_evals: Vec<PendingEval<'_>> = Vec::with_capacity(living.len() / 3 + 16);
+    let reloc_protected_set = collect_reloc_protected(db, ctx.player_id);
 
     for &pid in &living {
         let Some(person) = db.people.get(pid) else {
@@ -238,21 +341,22 @@ pub fn tick_s8_3_agency_with_matrix(
             continue;
         }
         let ag = person.agent.as_ref().and_then(serde_json::Value::as_object);
+        let mut arriving_now = false;
         if let Some(travel) = ag
             .and_then(|m| m.get("travel"))
             .and_then(serde_json::Value::as_object)
         {
-            let arrive = travel
-                .get("arrive_season")
-                .and_then(serde_json::Value::as_i64)
-                .unwrap_or(i64::MAX);
+            let (dest, arrive, needs_norm) =
+                travel::read_travel_dest_and_arrive(travel, ctx.abs_season);
             if arrive <= ctx.abs_season {
-                let dest = travel
-                    .get("dest")
-                    .and_then(serde_json::Value::as_str)
-                    .unwrap_or("")
-                    .to_owned();
                 arrivals.push((pid, dest));
+                arriving_now = true;
+            } else {
+                if needs_norm {
+                    legacy_travel_norms.push((pid, dest, arrive));
+                }
+                // Skip in-transit NPCs so they are never rerouted or have `state` overwritten mid-journey (R2-06 P1-17).
+                continue;
             }
         }
         if !person.extras.is_empty()
@@ -268,28 +372,26 @@ pub fn tick_s8_3_agency_with_matrix(
             eligible_arc_pool.push(pid);
         }
         let is_sc = person.cast_key.as_deref().is_some_and(|s| !s.is_empty());
-        if is_sc || person.realm_index >= 3 {
+        let has_active_ms = ag
+            .and_then(|m| m.get("milestone"))
+            .is_some_and(serde_json::Value::is_object);
+        if has_active_ms {
+            milestone_candidates.push((pid, is_sc, -1));
+        } else if is_sc || person.realm_index >= 3 {
             let last_n = ag
                 .and_then(|m| m.get("last_notable_season"))
                 .and_then(serde_json::Value::as_i64)
                 .unwrap_or(-1);
-            let salt = pid
-                .as_u32()
-                .wrapping_mul(0x9E37_79B1)
-                .wrapping_add((last_n.max(0) as u32).wrapping_mul(0x85EB_CA6B));
-            let salt = salt ^ (salt >> 15);
-            let target_wait = 15_i64 + i64::from(salt % 9);
-            let due_ms = if last_n < 0 {
-                (ctx.abs_season + i64::from(pid.as_u32())).rem_euclid(target_wait) == 0
-            } else {
-                ctx.abs_season - last_n >= target_wait
-            };
-            if due_ms {
+            if milestones::is_milestone_due(person, pid, is_sc, last_n, ctx.abs_season, ctx.seed) {
                 milestone_candidates.push((pid, is_sc, last_n));
             }
         }
+        // Skip eval/travel on arrival ticks so newly arrived NPCs never plan from stale origin.
+        if arriving_now {
+            continue;
+        }
 
-        let floor = tier_cadence::derived_floor_fast(person, pid, &named_owners);
+        let floor = tier_cadence::derived_floor_fast(person, pid, &floor_sets);
         let sticky = ag
             .and_then(|m| m.get("sticky_tier"))
             .and_then(serde_json::Value::as_i64)
@@ -303,7 +405,7 @@ pub fn tick_s8_3_agency_with_matrix(
         let cad = active_cfg.cadences[eff.clamp(0, 2) as usize].max(1);
         let eval_due = promoted_now
             || sim_core::gmath::posmod(
-                ctx.abs_season + i64::from(tier_cadence::agent_phase_id(&person.id)),
+                ctx.abs_season + i64::from(tier_cadence::agent_phase_id_u32(pid.as_u32())),
                 cad,
             ) == 0;
         let demote = if sticky >= 2 || sticky >= floor.clamp(0, 2) {
@@ -327,68 +429,58 @@ pub fn tick_s8_3_agency_with_matrix(
                 eval_due: false,
                 should_soft_demote: demote,
                 chosen_goal: GOAL_CULTIVATE_DILIGENTLY,
+                cooldown_seasons: 0,
                 start_travel: None,
             });
             continue;
         }
-        let goal = ambition::select_ambition_fast(
+        let reloc_prot = reloc_protected_set.contains_key(&pid);
+        let picked = ambition::select_ambition_fast_with_travel(
             person,
-            eff,
-            ctx.abs_season,
             &sorted_ambitions,
-            db.ledger.person_balance(pid),
-            &person.id,
-            ctx.seed,
+            ambition::AmbitionSelectCtx {
+                tier: eff,
+                abs_season: ctx.abs_season,
+                purse_stones: db.ledger.person_balance(pid),
+                pid_str: &person.id,
+                game_seed: ctx.seed,
+                reloc_protected: reloc_prot,
+                tie_mask: tie_masks.get(&pid).copied().unwrap_or(0),
+                world_pull: Some(&world_pull),
+            },
         );
+        let goal = picked.id;
         let wants_travel = goal != GOAL_CULTIVATE_DILIGENTLY
             && !claims.is_claimed(pid, None)
-            && matches!(
-                goal,
-                "explore_secret_realm" | "seek_treasure" | "trade_or_auction" | "wander_for_fate"
-            );
+            && picked.requires_travel;
         let dest = if wants_travel {
-            if !all_places_loaded {
-                all_places = db.places.iter().map(|(id, _)| id).collect();
-                if !all_places.is_sorted_by(|a, b| a.cmp_numeric(*b).is_le()) {
-                    all_places.sort_by(|a, b| a.cmp_numeric(*b));
-                }
-                all_places_loaded = true;
-            }
-            if !all_places.is_empty() {
-                let mut h = sim_core::rng::FNV1A_32_OFFSET_BASIS;
-                h = sim_core::rng::fnv1a_32_continue(h, b"agency_dest:");
-                h = ambition::hash_u64_dec(h, ctx.seed);
-                h = sim_core::rng::fnv1a_32_continue(h, b":");
-                h = ambition::hash_i64_dec(h, ctx.abs_season);
-                h = sim_core::rng::fnv1a_32_continue(h, b":");
-                h = sim_core::rng::fnv1a_32_continue(h, person.id.as_bytes());
-                let cand_str = if !relic_lure_places.is_empty() && goal == "seek_treasure" {
-                    relic_lure_places[(h as usize) % relic_lure_places.len()].as_str()
-                } else {
-                    let cand_id = all_places[(h as usize) % all_places.len()];
-                    db.places.get(cand_id).map_or("", |p| p.id.as_str())
-                };
-                if !cand_str.is_empty() && person.location_id.as_deref() != Some(cand_str) {
+            target_pools
+                .pick_destination(
+                    db,
+                    &travel_targets::DestPickCtx {
+                        person,
+                        pid,
+                        goal,
+                        pull: &world_pull,
+                        relic_lures: &relic_lure_places,
+                        seed: ctx.seed,
+                        abs_season: ctx.abs_season,
+                    },
+                )
+                .and_then(|cand_str| {
                     let origin = person.location_id.as_deref().unwrap_or("");
+                    if cand_str.is_empty() || origin == cand_str {
+                        return None;
+                    }
                     matrix
                         .eta_seasons(
                             origin,
-                            cand_str,
+                            &cand_str,
                             person.realm_index,
                             active_cfg.max_travel_seasons,
                         )
-                        .map(|eta| {
-                            (
-                                cand_str.to_owned(),
-                                eta.clamp(1, active_cfg.max_travel_seasons.max(1)),
-                            )
-                        })
-                } else {
-                    None
-                }
-            } else {
-                None
-            }
+                        .map(|eta| (cand_str, eta.clamp(1, active_cfg.max_travel_seasons.max(1))))
+                })
         } else {
             None
         };
@@ -399,11 +491,15 @@ pub fn tick_s8_3_agency_with_matrix(
             eval_due: true,
             should_soft_demote: demote,
             chosen_goal: goal,
+            cooldown_seasons: picked.cooldown_seasons,
             start_travel: dest,
         });
     }
 
-    // 2. Commit travel arrivals first (exact original ordering relative to `launch_travel`).
+    // 2. Commit travel arrivals and normalize any legacy v1 travelers (`RC4B-P1-16`).
+    for (pid, dest, arrive) in legacy_travel_norms {
+        travel::normalize_legacy_travel_in_place(db, pid, &dest, arrive);
+    }
     res.arrived_count = arrivals.len();
     for (pid, dest) in arrivals {
         if let Some(pl_id) = dest
@@ -422,10 +518,11 @@ pub fn tick_s8_3_agency_with_matrix(
         let PendingEval {
             pid,
             floor_tier,
-            eff_tier,
+            mut eff_tier,
             eval_due,
             should_soft_demote,
             chosen_goal,
+            cooldown_seasons,
             start_travel,
         } = ev;
 
@@ -434,41 +531,36 @@ pub fn tick_s8_3_agency_with_matrix(
         };
         if eval_due {
             res.evaluated_count += 1;
-            // Honor God Mode `blessed_bloodline` cultivation bonus on evaluated living cultivators.
+            tier_sync::prune_expired_goal_cooldowns(p, ctx.abs_season);
+            // Honor God Mode `blessed_bloodline` cultivation bonus with bottleneck cap (`RC15-4B-P2-09`).
             if !p.extras.is_empty()
                 && let Some(bb) = p.extras.get("blessed_bloodline")
             {
                 let bonus = bb
                     .get("cult_bonus")
                     .and_then(serde_json::Value::as_f64)
-                    .unwrap_or(0.15);
-                p.tu_vi += 10.0 * bonus * (1.0 + p.realm_index.max(0) as f64);
+                    .unwrap_or(0.15)
+                    .clamp(0.0, 2.0);
+                let delta = 10.0 * bonus * (1.0 + p.realm_index.max(0) as f64);
+                let default_gd = GameData::default();
+                let cached_gd = crate::data_cache::get_cached_story_data();
+                let gd_ref = cached_gd.as_ref().map_or(&default_gd, |c| &c.facts.rules);
+                let step = sim_rules::cultivation::rules::tu_vi_step_plan(p, gd_ref, delta);
+                p.level = step.level;
+                p.stage = step.stage;
+                p.tu_vi = step.tu_vi;
+                p.level_peak = p.level_peak.max(p.level);
             }
         }
-        if should_soft_demote
-            && let Some(ag) = p.agent.as_mut().and_then(serde_json::Value::as_object_mut)
-        {
-            let floor_c = floor_tier.clamp(0, 2);
-            let cur = ag
-                .get("sticky_tier")
-                .and_then(serde_json::Value::as_i64)
-                .unwrap_or(2)
-                .clamp(0, 2) as i32;
-            let next = (cur + 1).min(floor_c).min(2);
-            ag.insert(
-                "sticky_tier".to_owned(),
-                serde_json::Value::Number(i64::from(next).into()),
-            );
-            ag.insert(
-                "tier".to_owned(),
-                serde_json::Value::Number(i64::from(next).into()),
-            );
+        if should_soft_demote {
+            eff_tier = tier_sync::apply_soft_demotion(p, floor_tier, ctx.abs_season);
         }
         if !eval_due {
             continue;
         }
 
-        // Zero-byte idle Tier-2 omission: drop `agent` when cultivating with no travel/arc/cooldowns.
+        // Zero-byte idle Tier-2 omission (`RC15-4B-P2-09`): drop `agent` when clean, otherwise
+        // still reset `state = STATE_IDLE` and clear stale `ambitions`.
         if chosen_goal == GOAL_CULTIVATE_DILIGENTLY && eff_tier >= 2 {
             let can_clear = p
                 .agent
@@ -484,124 +576,164 @@ pub fn tick_s8_3_agency_with_matrix(
                             .get("goal_cooldowns")
                             .and_then(serde_json::Value::as_object)
                             .is_none_or(serde_json::Map::is_empty)
+                        && ag
+                            .get("last_notable_season")
+                            .and_then(serde_json::Value::as_i64)
+                            .is_none_or(|v| v < 0)
+                        && ag
+                            .get("promoted_season")
+                            .and_then(serde_json::Value::as_i64)
+                            .is_none_or(|v| v < 0)
                 });
             if can_clear {
                 p.agent = None;
+            } else {
+                tier_sync::reset_idle_agent_state(p);
             }
             continue;
         }
 
-        if let Some((dest, eta)) = start_travel {
-            if p.alive && !p.is_player && !p.is_beast {
-                let origin = p.location_id.clone().unwrap_or_default();
-                let ag_val = p
-                    .agent
-                    .get_or_insert_with(|| serde_json::Value::Object(serde_json::Map::new()));
-                if let Some(ag) = ag_val.as_object_mut() {
-                    ag.insert(
-                        "state".to_owned(),
-                        serde_json::Value::String(STATE_TRAVELING.to_owned()),
-                    );
-                    ag.insert(
-                        "travel".to_owned(),
-                        serde_json::json!({
-                            "origin": origin,
-                            "dest": dest,
-                            "goal_id": chosen_goal,
-                            "depart_season": ctx.abs_season,
-                            "arrive_season": ctx.abs_season + eta,
-                        }),
-                    );
-                    res.traveled_started += 1;
-                }
-            }
-        } else {
-            let state_str = if chosen_goal == GOAL_CULTIVATE_DILIGENTLY {
-                STATE_IDLE
-            } else {
-                STATE_PURSUING_LOCAL
-            };
-            let agent_val = p
-                .agent
-                .get_or_insert_with(|| serde_json::Value::Object(serde_json::Map::new()));
-            if let Some(agent_obj) = agent_val.as_object_mut() {
-                if agent_obj.get("tier").and_then(serde_json::Value::as_i64)
-                    != Some(i64::from(eff_tier))
-                {
-                    agent_obj.insert(
-                        "tier".to_owned(),
-                        serde_json::Value::Number(i64::from(eff_tier).into()),
-                    );
-                }
-                if !agent_obj.contains_key("sticky_tier") {
-                    agent_obj.insert(
-                        "sticky_tier".to_owned(),
-                        serde_json::Value::Number(2.into()),
-                    );
-                }
-                if agent_obj.get("state").and_then(serde_json::Value::as_str) != Some(state_str) {
-                    agent_obj.insert(
-                        "state".to_owned(),
-                        serde_json::Value::String(state_str.to_owned()),
-                    );
-                }
-                let mut reused_amb = false;
-                if let Some(serde_json::Value::Array(arr)) = agent_obj.get_mut("ambitions")
-                    && arr.len() == 1
-                    && let Some(entry) = arr[0].as_object_mut()
-                {
-                    reused_amb = true;
-                    if entry.get("id").and_then(serde_json::Value::as_str) != Some(chosen_goal) {
-                        entry.insert(
-                            "id".to_owned(),
-                            serde_json::Value::String(chosen_goal.to_owned()),
-                        );
-                        entry.insert(
-                            "started_season".to_owned(),
-                            serde_json::Value::Number(ctx.abs_season.into()),
-                        );
-                    }
-                }
-                if !reused_amb {
-                    let mut entry = serde_json::Map::with_capacity(2);
-                    entry.insert(
-                        "id".to_owned(),
-                        serde_json::Value::String(chosen_goal.to_owned()),
-                    );
-                    entry.insert(
-                        "started_season".to_owned(),
-                        serde_json::Value::Number(ctx.abs_season.into()),
-                    );
-                    agent_obj.insert(
-                        "ambitions".to_owned(),
-                        serde_json::Value::Array(vec![serde_json::Value::Object(entry)]),
-                    );
-                }
-            }
+        if tier_sync::apply_eval_state(
+            p,
+            eff_tier,
+            chosen_goal,
+            cooldown_seasons,
+            start_travel,
+            ctx.abs_season,
+        ) {
+            res.traveled_started += 1;
         }
     }
 
-    // 4. Co-location encounters (sworn-sibling lethal safety enforced).
-    let coloc = resolve_colocations(db, active_cfg.max_encounters_per_season, ctx);
+    // 4. Co-location encounters (non-arc claims exclusion, shortlist/hook weights, escape mitigation).
+    let coloc_cfg = colocation::ColocationConfig {
+        max_encounters: active_cfg.max_encounters_per_season,
+        per_place_cap: active_cfg.max_coloc_per_place,
+        max_shortlist: active_cfg.max_coloc_shortlist,
+        encounter_chance: active_cfg.coloc_encounter_chance,
+        upset_threshold: active_cfg.upset_threshold,
+        base_hook_prob: &active_cfg.coloc_base_hook_prob,
+        outcome_weights: &active_cfg.coloc_outcome_weights,
+        outcome_weights_by_hook: &active_cfg.coloc_outcome_weights_by_hook,
+        base_fatal_by_kind: &active_cfg.arc_base_fatal_by_kind,
+        realm_escape: active_cfg.arc_realm_escape,
+    };
+    let coloc = colocation::resolve_colocations_with_claims(db, &coloc_cfg, Some(claims), ctx);
     res.encounters = coloc.encounters;
     res.duels += coloc.duels;
     res.deaths += coloc.deaths;
     res.event_ids.extend(coloc.event_ids);
 
     // 5. Emergent multi-stage NPC arcs (honors `forced_arc_family` & `npc_emergent_arcs.json`).
-    let mut arc_engine = NpcArcEngine::new(active_cfg.arc_hard_max, active_cfg.upset_threshold);
+    let mut arc_engine = NpcArcEngine::new(active_cfg.arc_hard_max, active_cfg.upset_threshold)
+        .with_tuning(
+            active_cfg.arc_stage_max_seasons,
+            active_cfg.arc_recent_closed_cap,
+            active_cfg.arc_base_advance,
+            active_cfg.arc_base_fatal_prob,
+        )
+        .with_stage_and_mortality(
+            active_cfg.arc_base_advance_by_stage,
+            active_cfg.arc_base_fatal_by_kind.clone(),
+            active_cfg.arc_realm_escape,
+            active_cfg.arc_cast_early_buffer_max,
+            active_cfg.arc_cast_early_buffer_end_year,
+            active_cfg.arc_cast_early_buffer_span_years,
+        )
+        .with_seeding_caps(active_cfg.arc_max_new_per_season, active_cfg.arc_warmup_cap);
     let arc_res =
         arc_engine.tick_season_precollected(db, forced_arcs, &mut eligible_arc_pool, claims, ctx);
     res.duels += arc_res.duels;
     res.deaths += arc_res.deaths;
     res.event_ids.extend(arc_res.event_ids);
 
-    // 6. Notable/Special-Cast milestones.
+    // 6. Notable/Special-Cast milestones (multi-season duration + ActorClaims lock, `RC6-04-P2-30`).
     let mut ms_res = MilestoneResult::default();
-    milestones::step_milestones_precollected(db, milestone_candidates, ctx, &mut ms_res);
+    milestones::step_milestones_precollected(
+        db,
+        milestone_candidates,
+        claims,
+        (active_cfg.milestone_dur_min, active_cfg.milestone_dur_max),
+        ctx,
+        &mut ms_res,
+    );
     res.milestones_started = ms_res.started;
     res.milestones_resolved = ms_res.resolved;
     res.event_ids.extend(ms_res.event_ids);
 
     res
+}
+
+fn collect_reloc_protected(
+    db: &WorldDb,
+    player_id: Option<PersonId>,
+) -> sim_core::OrdMap<PersonId, ()> {
+    let mut out = sim_core::OrdMap::new();
+    let Some(pl_pid) = player_id else {
+        return out;
+    };
+    let pl_str = pl_pid.to_string();
+    for &tid in db.ties_by_person(pl_pid) {
+        let Some(tie) = db.ties.get(tid) else {
+            continue;
+        };
+        let Some(other) = sim_world::ties::ties_ops::other_endpoint(tie, pl_pid) else {
+            continue;
+        };
+        let strong_pin = tie
+            .pin
+            .as_ref()
+            .and_then(serde_json::Value::as_object)
+            .is_some_and(|m| {
+                m.get("dao_lu").and_then(serde_json::Value::as_bool) == Some(true)
+                    || m.get("ket_nghia").and_then(serde_json::Value::as_bool) == Some(true)
+                    || m.get("companion").and_then(serde_json::Value::as_bool) == Some(true)
+                    || m.get("kin").and_then(serde_json::Value::as_bool) == Some(true)
+                    || m.get("su_do")
+                        .and_then(serde_json::Value::as_str)
+                        .is_some_and(|s| !s.is_empty())
+            });
+        if strong_pin {
+            out.insert(other, ());
+        }
+    }
+    for (_, q) in db.quests.iter() {
+        let st = q
+            .fields
+            .get("status")
+            .or_else(|| q.fields.get("state"))
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("");
+        if !matches!(st, "active" | "accepted" | "open" | "orphaned") {
+            continue;
+        }
+        let q_pl = q
+            .fields
+            .get("player_id")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("");
+        if !q_pl.is_empty() && q_pl != pl_str {
+            continue;
+        }
+        for key in ["issuer_id", "target_id", "adversary_id"] {
+            if let Some(pid) = q
+                .fields
+                .get(key)
+                .and_then(serde_json::Value::as_str)
+                .and_then(|s| s.parse::<PersonId>().ok())
+            {
+                out.insert(pid, ());
+            }
+        }
+    }
+    for st in db.event_store.active_stories() {
+        if let Some(obj) = st.scopes.as_object() {
+            for val in obj.values() {
+                if let Some(pid) = val.as_str().and_then(|s| s.parse::<PersonId>().ok()) {
+                    out.insert(pid, ());
+                }
+            }
+        }
+    }
+    out
 }

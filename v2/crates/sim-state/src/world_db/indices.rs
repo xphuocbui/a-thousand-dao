@@ -1,74 +1,20 @@
 //! Secondary index cache, rebuild, audit, and incremental attach/detach helpers for [`WorldDb`].
 
-use sim_core::{
-    IdKey, ItemId, OrdMap, PersonId, PlaceId, ProvinceId, SectId, SimError, SimResult, Table, TieId,
-};
+use sim_core::{IdKey, ItemId, OrdMap, PersonId, PlaceId, ProvinceId, SectId, Table, TieId};
 
 use super::{WorldDb, parse_prefixed_id};
 
-/// Maps entity raw ID -> monotonic insertion-order slot for O(log N) ordered index inserts.
-#[derive(Debug, Default, Clone)]
-pub(crate) struct SlotOrderCache {
-    valid: bool,
-    tracked_next_id: u32,
-    tracked_live: usize,
-    next_slot: u32,
-    slot_of: Vec<u32>,
-}
-
-impl SlotOrderCache {
-    const EMPTY: u32 = u32::MAX;
-
-    fn is_synced<Id: IdKey, T>(&self, t: &Table<Id, T>) -> bool {
-        self.valid && self.tracked_next_id == t.next_id() && self.tracked_live == t.len()
-    }
-
-    fn rebuild<Id: IdKey, T>(&mut self, table: &Table<Id, T>) {
-        self.slot_of.clear();
-        self.next_slot = 0;
-        let max_raw = table.keys().map(|id| id.get() as usize).max().unwrap_or(0);
-        if max_raw > 0 {
-            self.slot_of.resize(max_raw + 1, Self::EMPTY);
-        }
-        for id in table.keys() {
-            self.slot_of[id.get() as usize] = self.next_slot;
-            self.next_slot = self.next_slot.saturating_add(1);
-        }
-        self.tracked_next_id = table.next_id();
-        self.tracked_live = table.len();
-        self.valid = true;
-    }
-
-    fn record_append(&mut self, raw_id: u32, new_next_id: u32) {
-        let idx = raw_id as usize;
-        if self.slot_of.len() <= idx {
-            self.slot_of.resize(idx + 1, Self::EMPTY);
-        }
-        self.slot_of[idx] = self.next_slot;
-        self.next_slot = self.next_slot.saturating_add(1);
-        self.tracked_next_id = new_next_id;
-        self.tracked_live = self.tracked_live.saturating_add(1);
-    }
-
-    fn slot(&self, raw_id: u32) -> u32 {
-        self.slot_of
-            .get(raw_id as usize)
-            .copied()
-            .unwrap_or(Self::EMPTY)
-    }
-}
-
 #[derive(Default)]
-struct BuiltIndices {
-    living: Vec<PersonId>,
-    by_sect: OrdMap<SectId, Vec<PersonId>>,
-    by_province: OrdMap<ProvinceId, Vec<PersonId>>,
-    by_place: OrdMap<PlaceId, Vec<PersonId>>,
-    by_clan: OrdMap<String, Vec<PersonId>>,
-    items_by_owner: OrdMap<String, Vec<ItemId>>,
-    items_by_named: Vec<ItemId>,
-    ties_by_person: OrdMap<PersonId, Vec<TieId>>,
-    ties_pair: OrdMap<(u32, u32), TieId>,
+pub(super) struct BuiltIndices {
+    pub(super) living: Vec<PersonId>,
+    pub(super) by_sect: OrdMap<SectId, Vec<PersonId>>,
+    pub(super) by_province: OrdMap<ProvinceId, Vec<PersonId>>,
+    pub(super) by_place: OrdMap<PlaceId, Vec<PersonId>>,
+    pub(super) by_clan: OrdMap<String, Vec<PersonId>>,
+    pub(super) items_by_owner: OrdMap<String, Vec<ItemId>>,
+    pub(super) items_by_named: Vec<ItemId>,
+    pub(super) ties_by_person: OrdMap<PersonId, Vec<TieId>>,
+    pub(super) ties_pair: OrdMap<(u32, u32), TieId>,
 }
 
 impl WorldDb {
@@ -84,65 +30,7 @@ impl WorldDb {
         self.items_by_named = built.items_by_named;
         self.ties_by_person = built.ties_by_person;
         self.ties_pair = built.ties_pair;
-        self.people_slots.rebuild(&self.people);
-        self.items_slots.rebuild(&self.items);
-        self.ties_slots.rebuild(&self.ties);
-    }
-
-    /// Verifies that every private index equals a clean rebuild AND checks escrow consistency.
-    pub fn audit(&self) -> SimResult<()> {
-        let expected = self.compute_indices();
-        if self.living != expected.living {
-            return Err(SimError::Invariant {
-                reason: format!(
-                    "living index mismatch: actual={}, expected={}",
-                    self.living.len(),
-                    expected.living.len()
-                ),
-            });
-        }
-        if self.by_sect != expected.by_sect {
-            return Err(SimError::Invariant {
-                reason: "by_sect index mismatch".to_owned(),
-            });
-        }
-        if self.by_province != expected.by_province {
-            return Err(SimError::Invariant {
-                reason: "by_province index mismatch".to_owned(),
-            });
-        }
-        if self.by_place != expected.by_place {
-            return Err(SimError::Invariant {
-                reason: "by_place index mismatch".to_owned(),
-            });
-        }
-        if self.by_clan != expected.by_clan {
-            return Err(SimError::Invariant {
-                reason: "by_clan index mismatch".to_owned(),
-            });
-        }
-        if self.items_by_owner != expected.items_by_owner {
-            return Err(SimError::Invariant {
-                reason: "items_by_owner index mismatch".to_owned(),
-            });
-        }
-        if self.items_by_named != expected.items_by_named {
-            return Err(SimError::Invariant {
-                reason: "items_by_named index mismatch".to_owned(),
-            });
-        }
-        if self.ties_by_person != expected.ties_by_person {
-            return Err(SimError::Invariant {
-                reason: "ties_by_person index mismatch".to_owned(),
-            });
-        }
-        if self.ties_pair != expected.ties_pair {
-            return Err(SimError::Invariant {
-                reason: "ties_pair index mismatch".to_owned(),
-            });
-        }
-        self.ledger.check_escrow_invariant()?;
-        Ok(())
+        self.places_tile_epoch = self.places_tile_epoch.wrapping_add(1);
     }
 
     pub(crate) fn province_of_place(&self, place_id: PlaceId) -> Option<ProvinceId> {
@@ -151,22 +39,29 @@ impl WorldDb {
         parse_prefixed_id("v", prov_str)
     }
 
-    fn compute_indices(&self) -> BuiltIndices {
+    pub(super) fn compute_indices(&self) -> BuiltIndices {
         let mut out = BuiltIndices {
             living: Vec::with_capacity(self.people.len()),
-            ..BuiltIndices::default()
+            by_sect: OrdMap::with_capacity(self.sects.len()),
+            by_province: OrdMap::with_capacity(self.provinces.len()),
+            by_place: OrdMap::with_capacity(self.places.len()),
+            by_clan: OrdMap::with_capacity(self.people.len() / 8),
+            items_by_owner: OrdMap::with_capacity(self.people.len().min(self.items.len())),
+            items_by_named: Vec::new(),
+            ties_by_person: OrdMap::with_capacity(
+                self.people.len().min(self.ties.len().saturating_mul(2)),
+            ),
+            ties_pair: OrdMap::with_capacity(self.ties.len()),
         };
         for (id, p) in self.people.iter() {
-            if let Some(clan) = p.clan_id.as_deref()
-                && !clan.is_empty()
-            {
-                push_vec(&mut out.by_clan, clan.to_owned(), id);
-            }
             if !p.alive {
                 continue;
             }
+            if !p.is_player && !p.is_beast {
+                push_clan_key(&mut out.by_clan, p, id);
+            }
             out.living.push(id);
-            if let Some(sect) = p.sect_id.as_deref().and_then(|s| s.parse().ok()) {
+            if let Some(sect) = p.sect_id.as_deref().and_then(|s| parse_prefixed_id("s", s)) {
                 push_vec(&mut out.by_sect, sect, id);
             }
             if let Some(place) = p
@@ -184,15 +79,15 @@ impl WorldDb {
             if let Some(owner) = it.owner_id.as_deref()
                 && !owner.is_empty()
             {
-                push_vec(&mut out.items_by_owner, owner.to_owned(), id);
+                push_vec_str(&mut out.items_by_owner, owner, id);
             }
             if it.named.as_deref().is_some_and(|s| !s.is_empty()) {
                 out.items_by_named.push(id);
             }
         }
         for (id, tie) in self.ties.iter() {
-            let a = tie.a.parse::<PersonId>().ok();
-            let b = tie.b.parse::<PersonId>().ok();
+            let a = parse_prefixed_id::<PersonId>("p", &tie.a);
+            let b = parse_prefixed_id::<PersonId>("p", &tie.b);
             if let Some(pa) = a {
                 push_vec(&mut out.ties_by_person, pa, id);
             }
@@ -212,63 +107,28 @@ impl WorldDb {
         let Some(p) = self.people.get(id) else {
             return;
         };
-        let clan = p.clan_id.clone();
-        let sect = p.sect_id.as_deref().and_then(|s| s.parse().ok());
+        if !p.alive {
+            return;
+        }
+        let clan = normalized_clan_key(p);
+        let sect = p.sect_id.as_deref().and_then(|s| parse_prefixed_id("s", s));
         let place = p
             .location_id
             .as_deref()
             .and_then(|s| parse_prefixed_id("l", s));
         let prov = place.and_then(|pl| self.province_of_place(pl));
         if let Some(c) = clan {
-            remove_vec(&mut self.by_clan, &c, id);
+            remove_vec_ordered(&mut self.by_clan, &c, id, &self.people);
         }
-        retain_remove(&mut self.living, id);
+        remove_ordered(&mut self.living, id, &self.people);
         if let Some(s) = sect {
-            remove_vec(&mut self.by_sect, &s, id);
+            remove_vec_ordered(&mut self.by_sect, &s, id, &self.people);
         }
         if let Some(pl) = place {
-            remove_vec(&mut self.by_place, &pl, id);
+            remove_vec_ordered(&mut self.by_place, &pl, id, &self.people);
         }
         if let Some(pr) = prov {
-            remove_vec(&mut self.by_province, &pr, id);
-        }
-    }
-
-    pub(crate) fn ensure_people_slots(&mut self) {
-        if !self.people_slots.is_synced(&self.people) {
-            self.people_slots.rebuild(&self.people);
-        }
-    }
-
-    pub(crate) fn ensure_items_slots(&mut self) {
-        if !self.items_slots.is_synced(&self.items) {
-            self.items_slots.rebuild(&self.items);
-        }
-    }
-
-    pub(crate) fn ensure_ties_slots(&mut self) {
-        if !self.ties_slots.is_synced(&self.ties) {
-            self.ties_slots.rebuild(&self.ties);
-        }
-    }
-
-    pub(crate) fn record_appended_person_slot(&mut self, id: PersonId) {
-        if self.people_slots.valid {
-            self.people_slots
-                .record_append(id.get(), self.people.next_id());
-        }
-    }
-
-    pub(crate) fn record_appended_item_slot(&mut self, id: ItemId) {
-        if self.items_slots.valid {
-            self.items_slots
-                .record_append(id.get(), self.items.next_id());
-        }
-    }
-
-    pub(crate) fn record_appended_tie_slot(&mut self, id: TieId) {
-        if self.ties_slots.valid {
-            self.ties_slots.record_append(id.get(), self.ties.next_id());
+            remove_vec_ordered(&mut self.by_province, &pr, id, &self.people);
         }
     }
 
@@ -276,34 +136,29 @@ impl WorldDb {
         let Some(p) = self.people.get(id) else {
             return;
         };
-        let (alive, clan) = (p.alive, p.clan_id.clone());
-        let sect = p.sect_id.as_deref().and_then(|s| s.parse().ok());
+        let (alive, clan) = (p.alive, normalized_clan_key(p));
+        let sect = p.sect_id.as_deref().and_then(|s| parse_prefixed_id("s", s));
         let place = p
             .location_id
             .as_deref()
             .and_then(|s| parse_prefixed_id("l", s));
         let prov = place.and_then(|pl| self.province_of_place(pl));
-        if !is_new_tail {
-            self.ensure_people_slots();
-        }
-        let slots = (!is_new_tail).then_some(&self.people_slots);
-        if let Some(c) = clan
-            && !c.is_empty()
-        {
-            put_vec(&mut self.by_clan, c, id, slots);
+        let order = (!is_new_tail).then_some(&self.people);
+        if let Some(c) = clan {
+            put_vec(&mut self.by_clan, c, id, order);
         }
         if !alive {
             return;
         }
-        put_item(&mut self.living, id, slots);
+        put_item(&mut self.living, id, order);
         if let Some(s) = sect {
-            put_vec(&mut self.by_sect, s, id, slots);
+            put_vec(&mut self.by_sect, s, id, order);
         }
         if let Some(pl) = place {
-            put_vec(&mut self.by_place, pl, id, slots);
+            put_vec(&mut self.by_place, pl, id, order);
         }
         if let Some(pr) = prov {
-            put_vec(&mut self.by_province, pr, id, slots);
+            put_vec(&mut self.by_province, pr, id, order);
         }
     }
 
@@ -312,10 +167,10 @@ impl WorldDb {
             return;
         };
         if let Some(owner) = it.owner_id.clone() {
-            remove_vec(&mut self.items_by_owner, &owner, id);
+            remove_vec_ordered(&mut self.items_by_owner, &owner, id, &self.items);
         }
         if it.named.as_deref().is_some_and(|s| !s.is_empty()) {
-            retain_remove(&mut self.items_by_named, id);
+            remove_ordered(&mut self.items_by_named, id, &self.items);
         }
     }
 
@@ -325,15 +180,12 @@ impl WorldDb {
         };
         let owner = it.owner_id.clone().filter(|s| !s.is_empty());
         let is_named = it.named.as_deref().is_some_and(|s| !s.is_empty());
-        if !is_new_tail {
-            self.ensure_items_slots();
-        }
-        let slots = (!is_new_tail).then_some(&self.items_slots);
+        let order = (!is_new_tail).then_some(&self.items);
         if let Some(o) = owner {
-            put_vec(&mut self.items_by_owner, o, id, slots);
+            put_vec(&mut self.items_by_owner, o, id, order);
         }
         if is_named {
-            put_item(&mut self.items_by_named, id, slots);
+            put_item(&mut self.items_by_named, id, order);
         }
     }
 
@@ -342,19 +194,25 @@ impl WorldDb {
             return;
         };
         let (a, b) = (
-            tie.a.parse::<PersonId>().ok(),
-            tie.b.parse::<PersonId>().ok(),
+            parse_prefixed_id::<PersonId>("p", &tie.a),
+            parse_prefixed_id::<PersonId>("p", &tie.b),
         );
         if let Some(pa) = a {
-            remove_vec(&mut self.ties_by_person, &pa, id);
+            remove_vec_ordered(&mut self.ties_by_person, &pa, id, &self.ties);
         }
         if let Some(pb) = b
             && Some(pb) != a
         {
-            remove_vec(&mut self.ties_by_person, &pb, id);
+            remove_vec_ordered(&mut self.ties_by_person, &pb, id, &self.ties);
         }
         if let (Some(pa), Some(pb)) = (a, b) {
-            self.ties_pair.shift_remove(&canonical_pair(pa, pb));
+            let pair = canonical_pair(pa, pb);
+            if self.ties_pair.get(&pair) == Some(&id) {
+                self.ties_pair.shift_remove(&pair);
+                if let Some(other) = self.last_tie_of_pair(pa, pair) {
+                    self.ties_pair.insert(pair, other);
+                }
+            }
         }
     }
 
@@ -363,25 +221,84 @@ impl WorldDb {
             return;
         };
         let (a, b) = (
-            tie.a.parse::<PersonId>().ok(),
-            tie.b.parse::<PersonId>().ok(),
+            parse_prefixed_id::<PersonId>("p", &tie.a),
+            parse_prefixed_id::<PersonId>("p", &tie.b),
         );
-        if !is_new_tail {
-            self.ensure_ties_slots();
-        }
-        let slots = (!is_new_tail).then_some(&self.ties_slots);
+        let order = (!is_new_tail).then_some(&self.ties);
         if let Some(pa) = a {
-            put_vec(&mut self.ties_by_person, pa, id, slots);
+            put_vec(&mut self.ties_by_person, pa, id, order);
         }
         if let Some(pb) = b
             && Some(pb) != a
         {
-            put_vec(&mut self.ties_by_person, pb, id, slots);
+            put_vec(&mut self.ties_by_person, pb, id, order);
         }
         if let (Some(pa), Some(pb)) = (a, b) {
-            self.ties_pair.insert(canonical_pair(pa, pb), id);
+            let pair = canonical_pair(pa, pb);
+            // Duplicate pairs resolve to the last tie in table order, as in `compute_indices`.
+            let later_exists = self
+                .ties_pair
+                .get(&pair)
+                .is_some_and(|&held| self.ties.order_slot(held) > self.ties.order_slot(id));
+            if !later_exists {
+                self.ties_pair.insert(pair, id);
+            }
         }
     }
+
+    /// Last tie in table order still indexed under `person` that links `pair`.
+    fn last_tie_of_pair(&self, person: PersonId, pair: (u32, u32)) -> Option<TieId> {
+        self.ties_by_person(person)
+            .iter()
+            .rev()
+            .copied()
+            .find(|&tid| {
+                self.ties.get(tid).is_some_and(|t| {
+                    let ends = (
+                        parse_prefixed_id::<PersonId>("p", &t.a),
+                        parse_prefixed_id::<PersonId>("p", &t.b),
+                    );
+                    matches!(ends, (Some(a), Some(b)) if canonical_pair(a, b) == pair)
+                })
+            })
+    }
+}
+
+#[inline]
+pub(crate) fn is_ascii_no_upper(s: &str) -> bool {
+    s.bytes().all(|b| b.is_ascii() && !b.is_ascii_uppercase())
+}
+
+fn push_clan_key(
+    map: &mut OrdMap<String, Vec<PersonId>>,
+    p: &sim_data::PersonRecord,
+    id: PersonId,
+) {
+    let Some(raw) = p
+        .clan_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    else {
+        return;
+    };
+    if is_ascii_no_upper(raw) {
+        push_vec_str(map, raw, id);
+    } else {
+        let key = raw.to_lowercase();
+        push_vec(map, key, id);
+    }
+}
+
+pub(crate) fn normalized_clan_key(p: &sim_data::PersonRecord) -> Option<String> {
+    if !p.alive || p.is_player || p.is_beast {
+        return None;
+    }
+    let raw = p.clan_id.as_deref()?.trim();
+    if raw.is_empty() {
+        return None;
+    }
+    Some(raw.to_lowercase())
 }
 
 pub(crate) fn canonical_pair(a: PersonId, b: PersonId) -> (u32, u32) {
@@ -390,29 +307,31 @@ pub(crate) fn canonical_pair(a: PersonId, b: PersonId) -> (u32, u32) {
     if x <= y { (x, y) } else { (y, x) }
 }
 
-pub(crate) fn put_item<Id: IdKey>(vec: &mut Vec<Id>, id: Id, slots: Option<&SlotOrderCache>) {
-    let Some(s) = slots else {
+/// Adds `id` to an index list kept in `order`'s insertion order (`None` = known newest row).
+pub(crate) fn put_item<Id: IdKey, T>(vec: &mut Vec<Id>, id: Id, order: Option<&Table<Id, T>>) {
+    let Some(table) = order else {
         vec.push(id);
         return;
     };
-    let target = s.slot(id.get());
-    if vec.last().is_some_and(|&last| s.slot(last.get()) < target) {
+    let slot = |x: Id| table.order_slot(x).unwrap_or(u32::MAX);
+    let target = slot(id);
+    if vec.last().is_none_or(|&last| slot(last) < target) {
         vec.push(id);
         return;
     }
-    if let Err(pos) = vec.binary_search_by_key(&target, |x| s.slot(x.get())) {
+    if let Err(pos) = vec.binary_search_by_key(&target, |&x| slot(x)) {
         vec.insert(pos, id);
     }
 }
 
-pub(crate) fn put_vec<K: Eq + std::hash::Hash, Id: IdKey>(
+pub(crate) fn put_vec<K: Eq + std::hash::Hash, Id: IdKey, T>(
     map: &mut OrdMap<K, Vec<Id>>,
     key: K,
     id: Id,
-    slots: Option<&SlotOrderCache>,
+    order: Option<&Table<Id, T>>,
 ) {
     if let Some(vec) = map.get_mut(&key) {
-        put_item(vec, id, slots);
+        put_item(vec, id, order);
     } else {
         map.insert(key, vec![id]);
     }
@@ -426,13 +345,35 @@ fn push_vec<K: Eq + std::hash::Hash, V>(map: &mut OrdMap<K, Vec<V>>, key: K, val
     }
 }
 
-pub(crate) fn remove_vec<K: Eq + std::hash::Hash, V: PartialEq>(
-    map: &mut OrdMap<K, Vec<V>>,
+fn push_vec_str<V>(map: &mut OrdMap<String, Vec<V>>, key: &str, val: V) {
+    if let Some(vec) = map.get_mut(key) {
+        vec.push(val);
+    } else {
+        map.insert(key.to_owned(), vec![val]);
+    }
+}
+
+/// Removes `id` from an index list sorted by `table.order_slot`, with linear fallback.
+pub(crate) fn remove_ordered<Id: IdKey, T>(vec: &mut Vec<Id>, id: Id, table: &Table<Id, T>) {
+    if let Some(target) = table.order_slot(id)
+        && let Ok(pos) =
+            vec.binary_search_by_key(&target, |&x| table.order_slot(x).unwrap_or(u32::MAX))
+        && vec.get(pos) == Some(&id)
+    {
+        vec.remove(pos);
+        return;
+    }
+    retain_remove(vec, id);
+}
+
+pub(crate) fn remove_vec_ordered<K: Eq + std::hash::Hash, Id: IdKey, T>(
+    map: &mut OrdMap<K, Vec<Id>>,
     key: &K,
-    val: V,
+    id: Id,
+    table: &Table<Id, T>,
 ) {
     let remove_entry = if let Some(vec) = map.get_mut(key) {
-        retain_remove(vec, val);
+        remove_ordered(vec, id, table);
         vec.is_empty()
     } else {
         false
@@ -442,7 +383,7 @@ pub(crate) fn remove_vec<K: Eq + std::hash::Hash, V: PartialEq>(
     }
 }
 
-fn retain_remove<V: PartialEq>(vec: &mut Vec<V>, val: V) {
+pub(crate) fn retain_remove<V: PartialEq>(vec: &mut Vec<V>, val: V) {
     if let Some(pos) = vec.iter().position(|x| *x == val) {
         vec.remove(pos);
     }
@@ -552,5 +493,169 @@ mod tests {
         );
         db.audit().expect("after tie re-upsert");
         assert_eq!(db.ties_by_person(p1), &[t2, t1]);
+    }
+
+    fn tie(id: u32, a: &str, b: &str) -> (TieId, TieRecord) {
+        let tid = TieId::from_u32(id).expect("tie id");
+        let rec = TieRecord {
+            id: tid.to_string(),
+            a: a.to_owned(),
+            b: b.to_owned(),
+            ..TieRecord::default()
+        };
+        (tid, rec)
+    }
+
+    #[test]
+    fn duplicate_tie_pairs_keep_the_surviving_tie_indexed() {
+        let p1 = PersonId::from_u32(1).expect("p1");
+        let p2 = PersonId::from_u32(2).expect("p2");
+        let build = || {
+            let mut db = WorldDb::new();
+            for (id, rec) in [tie(1, "p1", "p2"), tie(2, "p2", "p1"), tie(3, "p1", "p3")] {
+                db.upsert_tie(id, rec);
+            }
+            db.audit().expect("duplicates inserted");
+            db
+        };
+        let (t1, rec1) = tie(1, "p1", "p2");
+        let (t2, _) = tie(2, "p2", "p1");
+
+        let mut db = build();
+        db.upsert_tie(t1, rec1);
+        assert_eq!(db.tie_by_pair(p1, p2), Some(t2));
+        db.audit().expect("updating the earlier duplicate");
+
+        db.remove_tie(t2);
+        assert_eq!(db.tie_by_pair(p1, p2), Some(t1));
+        db.audit().expect("removing the later duplicate");
+        db.remove_tie(t1);
+        assert_eq!(db.tie_by_pair(p1, p2), None);
+        db.audit().expect("removing both");
+
+        let mut db = build();
+        db.remove_tie(t1);
+        assert_eq!(db.tie_by_pair(p1, p2), Some(t2));
+        db.audit().expect("removing the earlier duplicate");
+    }
+
+    #[test]
+    fn index_order_holds_through_removals_and_compaction() {
+        let mut db = WorldDb::new();
+        let item = |raw: u32, owner: &str| {
+            (
+                ItemId::from_u32(raw).expect("item id"),
+                ItemRecord {
+                    id: format!("i{raw}"),
+                    owner_id: Some(owner.to_owned()),
+                    ..ItemRecord::default()
+                },
+            )
+        };
+        for raw in 1..=4_000 {
+            let (id, rec) = item(raw, if raw % 2 == 0 { "p1" } else { "p2" });
+            db.upsert_item(id, rec);
+        }
+        for raw in 1..=3_900 {
+            db.remove_item(ItemId::from_u32(raw).expect("item id"));
+        }
+        // Appending, then re-homing an old row, must still sort by table order.
+        for raw in 4_001..=4_010 {
+            let (id, rec) = item(raw, "p1");
+            db.upsert_item(id, rec);
+        }
+        for raw in [3_999, 3_901, 3_950] {
+            let id = ItemId::from_u32(raw).expect("item id");
+            db.set_item_owner(id, Some("p1".to_owned())).expect("own");
+        }
+        db.audit().expect("after removals and compaction");
+    }
+
+    #[test]
+    fn upsert_place_moves_residents_between_provinces() {
+        let mut db = WorldDb::new();
+        let l1 = PlaceId::from_u32(1).expect("l1");
+        let place = |prov: &str| sim_data::PlaceRecord {
+            id: "l1".to_owned(),
+            province_id: Some(prov.to_owned()),
+            ..sim_data::PlaceRecord::default()
+        };
+        db.upsert_place(l1, place("v1"));
+        for raw in 1..=2 {
+            db.upsert_person(
+                PersonId::from_u32(raw).expect("person"),
+                PersonRecord {
+                    id: format!("p{raw}"),
+                    alive: true,
+                    location_id: Some(l1.to_string()),
+                    ..PersonRecord::default()
+                },
+            );
+        }
+        db.upsert_place(l1, place("v2"));
+        assert!(
+            db.by_province(ProvinceId::from_u32(1).expect("v1"))
+                .is_empty()
+        );
+        assert_eq!(
+            db.by_province(ProvinceId::from_u32(2).expect("v2")).len(),
+            2
+        );
+        db.audit().expect("after province move");
+    }
+
+    #[test]
+    fn switch_player_updates_flags_and_ledger_together() {
+        let mut db = WorldDb::new();
+        let ids: Vec<PersonId> = (1..=2).filter_map(PersonId::from_u32).collect();
+        for &id in &ids {
+            db.upsert_person(
+                id,
+                PersonRecord {
+                    id: id.to_string(),
+                    alive: true,
+                    ..PersonRecord::default()
+                },
+            );
+        }
+        let flags =
+            |db: &WorldDb| -> Vec<bool> { db.people.values().map(|p| p.is_player).collect() };
+        for (to, want) in [
+            (Some(ids[0]), [true, false]),
+            (Some(ids[1]), [false, true]),
+            (None, [false, false]),
+        ] {
+            db.try_switch_player(to).expect("switch player");
+            assert_eq!(db.ledger.player_id(), to);
+            assert_eq!(flags(&db), want);
+            db.audit_ledger_parity().expect("parity clean");
+        }
+        let missing = PersonId::from_u32(999).expect("p999");
+        assert!(db.try_switch_player(Some(missing)).is_err());
+        assert_eq!(db.ledger.player_id(), None);
+        db.switch_player(Some(missing));
+        assert_eq!(db.ledger.player_id(), None);
+    }
+
+    #[test]
+    fn by_clan_folds_unicode_case_like_v1_to_lower() {
+        let mut db = WorldDb::new();
+        let p1 = PersonId::from_u32(1).expect("p1");
+        let p2 = PersonId::from_u32(2).expect("p2");
+        for (id, clan) in [(p1, "Đỗ"), (p2, "đỗ")] {
+            db.upsert_person(
+                id,
+                PersonRecord {
+                    id: id.to_string(),
+                    alive: true,
+                    clan_id: Some(clan.to_owned()),
+                    ..PersonRecord::default()
+                },
+            );
+        }
+        assert_eq!(db.by_clan("Đỗ"), &[p1, p2]);
+        assert_eq!(db.by_clan("đỗ"), &[p1, p2]);
+        assert_eq!(db.by_clan("  ĐỖ "), &[p1, p2]);
+        db.audit().expect("unicode clan audit clean");
     }
 }

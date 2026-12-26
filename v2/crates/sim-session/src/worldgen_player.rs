@@ -1,12 +1,26 @@
 //! Player spawn, canonical `origin_homes`, starting grants, and `gia_toc` clan family seeding.
 
+use std::sync::Arc;
+
 use serde_json::{Map, Value, json};
 use sim_core::{EventId, GodotPcg32, IdKey, ItemId, OrdMap, PersonId, PlaceId, SectId, TieId};
-use sim_data::records_entities::{PersonTechRecord, ThienPhuRecord};
+use sim_data::records_entities::PersonTechRecord;
 use sim_data::{DataVal, EventRecord, GameData, ItemRecord, PersonRecord, TieRecord};
-use sim_state::{Holder, WorldDb};
+use sim_rules::dao::allocator::{AllocatorConfig, AllocatorInput, allocate_npc};
+use sim_rules::dao::tree::DaoDoGraph;
+use sim_state::{Holder, SessionState, WorldDb};
+use sim_world::build_gen::{
+    BuildGenCache, BuildGenEnv, build_alloc_profile, generate_npc_build_cached, refresh_power,
+    refresh_power_with_cache,
+};
 
+use super::worldgen_cast_builds::{
+    attune_npc_natal, build_tech_def_from_template, roll_thien_phu_6,
+};
 use super::worldgen_history::pick_world_name;
+use super::worldgen_npc_builds::{build_focus_tokens, root_state_of};
+use super::worldgen_relics::OrdinaryArtifactPools;
+use super::worldgen_topo::worldgen_links::start_year_and_spy;
 use super::{ELEMENTS, WORLD_START_YEAR, WorldGenOptions};
 
 const ORIGIN_HOMES_TONG_MON: &[u32] = &[
@@ -83,7 +97,15 @@ fn parse_origin_cfg(gd: &GameData, origin_id: &str) -> OriginCfg {
     }
 }
 
-fn origin_home_cids(origin_id: &str) -> &'static [u32] {
+fn origin_home_cids<'a>(gd: &'a GameData, origin_id: &str) -> &'a [u32] {
+    if let Some(ids) = gd
+        .world_map_meta
+        .origin_homes
+        .get(&origin_id.to_owned())
+        .filter(|v| !v.is_empty())
+    {
+        return ids.as_slice();
+    }
     match origin_id {
         "tong_mon" => ORIGIN_HOMES_TONG_MON,
         "gia_toc" => ORIGIN_HOMES_GIA_TOC,
@@ -114,7 +136,7 @@ pub(super) fn spawn_player(
     } = *args;
     let pid = PersonId::from_u32(db.alloc_id("people"))?;
     let cfg = parse_origin_cfg(gd, &opts.origin_id);
-    let home_pool: Vec<PlaceId> = origin_home_cids(&opts.origin_id)
+    let home_pool: Vec<PlaceId> = origin_home_cids(gd, &opts.origin_id)
         .iter()
         .filter_map(|cid| place_cid_to_id.get(cid).copied())
         .collect();
@@ -178,38 +200,32 @@ pub(super) fn spawn_player(
         .diagrams
         .iter()
         .find(|(_, _, d)| d.grade <= 1)
-        .map(|(_, _, d)| Value::String(d.id.clone()));
+        .map(|(_, _, d)| json!({"id": d.id, "level": 1}));
 
-    let mut herb_plots = Vec::new();
-    let mut plot_idx = 0usize;
-    for (hid, age, qty) in &cfg.herbs {
-        let mat = gd
-            .items_herbs
-            .herbs
-            .get_by_key(hid)
-            .map_or(4.0, |h| (h.mature_years * 4.0).max(1.0));
+    // Spawn canonical item-backed planted herbs with `age` in years (`game_session.gd:732-738`).
+    let mut plot_idx: usize = 0;
+    for (hid, age_years, qty) in &cfg.herbs {
+        let hdef = gd.items_herbs.herbs.get_by_key(hid);
+        let h_name = hdef.map_or_else(|| hid.clone(), |h| h.name.clone());
+        let h_val = hdef.map_or(10.0, |h| h.base_value.max(1.0));
+        let h_rar = hdef.map_or(1, |h| i64::from(h.rarity.max(1)));
+        let h_el = hdef.and_then(|h| (!h.element.is_empty()).then(|| h.element.clone()));
         for _ in 0..*qty {
-            herb_plots
-                .push(json!({"herb_id": hid, "age": age, "mature_age": mat, "ripe": *age >= mat}));
             if let Some(iid) = ItemId::from_u32(db.alloc_id("items")) {
-                let (hname, hval) = gd.items_herbs.herbs.get_by_key(hid).map_or_else(
-                    || (hid.clone(), 12.0),
-                    |h| (h.name.clone(), h.base_value.max(1.0)),
-                );
-                let mut h_extras = OrdMap::new();
-                h_extras.insert("plot".to_owned(), json!(plot_idx));
-                h_extras.insert("age".to_owned(), json!(age));
                 db.upsert_item(
                     iid,
                     ItemRecord {
                         id: iid.to_string(),
                         template_id: Some(hid.clone()),
-                        name: Some(hname),
+                        name: Some(h_name.clone()),
                         kind: Some("herb".to_owned()),
                         owner_id: Some(pid.to_string()),
                         qty: Some(1.0),
-                        value: Some(hval),
-                        extras: h_extras,
+                        age: Some(*age_years),
+                        plot: Some(json!(plot_idx)),
+                        value: Some(h_val),
+                        rarity: Some(h_rar),
+                        element: h_el.clone(),
                         ..ItemRecord::default()
                     },
                 );
@@ -219,10 +235,6 @@ pub(super) fn spawn_player(
     }
     let mut extras = OrdMap::new();
     extras.insert(
-        "origin_id".to_owned(),
-        Value::String(opts.origin_id.clone()),
-    );
-    extras.insert(
         "storyteller_preset".to_owned(),
         Value::String(opts.storyteller_preset.clone()),
     );
@@ -230,28 +242,60 @@ pub(super) fn spawn_player(
         "origin_cong_phap_tier".to_owned(),
         Value::String(cfg.cp_tier.clone()),
     );
-    if !herb_plots.is_empty() {
-        extras.insert("herb_plots".to_owned(), Value::Array(herb_plots));
-    }
 
-    // Grant real starting `cong_phap` manual item and learn it as `main_tech`.
+    // Grant real starting `cong_phap` manual matching `tech_kind == "main"`, `cp_tier`, and root element.
+    let target_tier: u32 = match cfg.cp_tier.as_str() {
+        "huyen" => 1,
+        "dia" => 2,
+        "thien" => 3,
+        _ => 0,
+    };
+    let matches_el = |t: &sim_data::CongPhapTemplateDef| {
+        t.names
+            .as_list()
+            .is_some_and(|l| l.iter().any(|v| v.as_str() == Some(strongest_el)))
+    };
     let cp_tpl = gd
         .items_cong_phap
         .templates
         .iter()
-        .find(|(_, _, t)| t.tier <= 1 && (t.id.contains(strongest_el) || t.tech_kind == "qi"))
+        .find(|(_, _, t)| t.tech_kind == "main" && t.tier == target_tier && matches_el(t))
+        .or_else(|| {
+            gd.items_cong_phap
+                .templates
+                .iter()
+                .find(|(_, _, t)| t.tech_kind == "main" && t.tier == target_tier)
+        })
+        .or_else(|| {
+            gd.items_cong_phap
+                .templates
+                .iter()
+                .find(|(_, _, t)| t.tech_kind == "main" && matches_el(t))
+        })
+        .or_else(|| {
+            gd.items_cong_phap
+                .templates
+                .iter()
+                .find(|(_, _, t)| t.tech_kind == "main")
+        })
         .or_else(|| gd.items_cong_phap.templates.iter().next())
-        .map(|(_, _, t)| (t.id.clone(), t.name.clone(), t.tier));
+        .map(|(_, _, t)| t);
     let mut techniques = OrdMap::new();
     let mut main_tech = None;
-    if let Some((tid, tname, ttier)) = cp_tpl {
+    if let Some(tpl) = cp_tpl {
+        let tid = tpl.id.clone();
         main_tech = Some(tid.clone());
+        let def = Arc::new(build_tech_def_from_template(gd, tpl, false));
         techniques.insert(
             tid.clone(),
             PersonTechRecord {
                 id: Some(tid.clone()),
                 level: Some(1),
+                layer: Some(1),
+                mastery: Some(0.0),
+                seal_seasons: Some(0),
                 source: Some("origin".to_owned()),
+                def: Some(def),
                 ..PersonTechRecord::default()
             },
         );
@@ -261,10 +305,10 @@ pub(super) fn spawn_player(
                 ItemRecord {
                     id: iid.to_string(),
                     template_id: Some(tid),
-                    name: Some(tname),
-                    kind: Some("manual".to_owned()),
+                    name: Some(tpl.name.clone()),
+                    kind: Some("cong_phap".to_owned()),
                     owner_id: Some(pid.to_string()),
-                    tier: Some(i64::from(ttier.max(1))),
+                    tier: Some(i64::from(tpl.tier)),
                     qty: Some(1.0),
                     value: Some(40.0),
                     ..ItemRecord::default()
@@ -272,21 +316,30 @@ pub(super) fn spawn_player(
             );
         }
     }
-    // Grant 2 starter basic talismans.
+    // Grant 2 starter tier-0 basic talismans priced via `talisman_tier_value_gd` (`RC14-5B-20`).
     if let Some((_, _, tal)) = gd.crafting_talismans.talismans.iter().next()
         && let Some(iid) = ItemId::from_u32(db.alloc_id("items"))
     {
+        let tal_name = if !tal.name.is_empty() {
+            tal.name.clone()
+        } else {
+            tal.name_en.clone()
+        };
+        let tal_val = sim_rules::crafting::talismans::talisman_tier_value_gd(gd, &tal.id, 0, false)
+            .unwrap_or(10) as f64;
         db.upsert_item(
             iid,
             ItemRecord {
                 id: iid.to_string(),
                 template_id: Some(tal.id.clone()),
-                name: Some(tal.name_en.clone()),
+                name: Some(tal_name),
+                name_en: (!tal.name_en.is_empty()).then(|| tal.name_en.clone()),
                 kind: Some("talisman".to_owned()),
                 owner_id: Some(pid.to_string()),
-                tier: Some(1),
+                element: (!tal.element.is_empty()).then(|| tal.element.clone()),
+                tier: Some(0),
                 qty: Some(2.0),
-                value: Some(12.0),
+                value: Some(tal_val),
                 ..ItemRecord::default()
             },
         );
@@ -297,17 +350,43 @@ pub(super) fn spawn_player(
     } else {
         opts.player_name.trim()
     };
+    let start_cfg = gd.character_attributes.sections.get("start");
+    let start_age = start_cfg
+        .and_then(|s| s.get("age").and_then(DataVal::as_f64))
+        .unwrap_or(16.0);
+    let start_tree_pts = start_cfg
+        .and_then(|s| s.get("tree_points").and_then(DataVal::as_i64))
+        .unwrap_or(2);
+    let female_chance = gd
+        .world_generation
+        .sections
+        .get("people")
+        .and_then(|p| p.get("female_chance"))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(0.4)
+        .clamp(0.0, 1.0);
+    let player_gender = if f64::from(rng.randf()) < female_chance {
+        "female"
+    } else {
+        "male"
+    };
+    let mut tp = roll_thien_phu_6(gd, rng);
+    tp.khi_van = (tp.khi_van + cfg.kv_bonus).clamp(1.0, 100.0);
     db.upsert_person(
         pid,
         PersonRecord {
             id: pid.to_string(),
             name: name.to_owned(),
+            gender: Some(player_gender.to_owned()),
             alive: true,
             is_player: true,
-            age: 18.0,
-            born_year: Some(i64::from(WORLD_START_YEAR) - 18),
+            origin: Some(opts.origin_id.clone()),
+            birth_mode: Some("thien_dinh".to_owned()),
+            age: start_age,
+            born_year: Some(i64::from(WORLD_START_YEAR) - start_age as i64),
             level: 1,
             level_peak: 1,
+            tree_points: Some(start_tree_pts),
             sect_id: sect_id_opt.map(|s| s.to_string()),
             sect_rank: sect_id_opt.map(|_| "ngoai_mon".to_owned()),
             ever_joined_sect: sect_id_opt.map(|_| true),
@@ -319,11 +398,7 @@ pub(super) fn spawn_player(
             linh_can: Some(
                 json!({"elements": Value::Object(root_els.clone()), "variants": {}, "road": {}}),
             ),
-            thien_phu: Some(ThienPhuRecord {
-                khi_van: (55.0 + cfg.kv_bonus).clamp(10.0, 100.0),
-                nghi_luc: 55.0,
-                ..ThienPhuRecord::default()
-            }),
+            thien_phu: Some(tp),
             main_tech,
             techniques,
             tree_nodes: start_node.into_iter().collect(),
@@ -362,6 +437,17 @@ pub(super) fn spawn_player(
     Some(pid)
 }
 
+/// Seeds the oracle `MapKnowledge.start` baseline for a new embodied player: overview places,
+/// famous sites, the home region and the signposts at the start (`IC-W15-M3-INT-01`).
+pub(crate) fn seed_initial_map_knowledge(
+    db: &mut WorldDb,
+    session: &mut SessionState,
+    gd: Option<&GameData>,
+    pid: PersonId,
+) {
+    crate::ticker::helpers_state::seed_initial_map_knowledge(db, session, gd, pid);
+}
+
 fn spawn_clan_family(
     gd: &GameData,
     db: &mut WorldDb,
@@ -369,10 +455,12 @@ fn spawn_clan_family(
     player_id: PersonId,
     home: Option<&str>,
 ) {
+    let mut parent_ids: [Option<PersonId>; 2] = [None, None];
     for (idx, (is_f, age)) in [(false, 46.0), (true, 44.0)].into_iter().enumerate() {
         let Some(fid) = PersonId::from_u32(db.alloc_id("people")) else {
             continue;
         };
+        parent_ids[idx] = Some(fid);
         db.upsert_person(
             fid,
             PersonRecord {
@@ -390,6 +478,10 @@ fn spawn_clan_family(
                 home_id: home.map(str::to_owned),
                 created_by: Some("clan_family".to_owned()),
                 vitality: 1.0,
+                linh_can: Some(
+                    json!({"elements": {ELEMENTS[rng.rand_bounded(5) as usize]: 55.0}, "variants": {}, "road": {}}),
+                ),
+                thien_phu: Some(roll_thien_phu_6(gd, rng)),
                 ..PersonRecord::default()
             },
         );
@@ -411,5 +503,270 @@ fn spawn_clan_family(
                 },
             );
         }
+    }
+    if let Some(player) = db.people.get_mut(player_id) {
+        if let Some(father) = parent_ids[0] {
+            player.parent_id = Some(father.to_string());
+        }
+        if let Some(mother) = parent_ids[1] {
+            player.co_parent_id = Some(mother.to_string());
+        }
+    }
+}
+
+/// Context for [`allocate_cast_leftover_tree`].
+pub(super) struct CastLeftoverAllocCtx<'a> {
+    pub(super) gd: &'a GameData,
+    pub(super) graph: &'a DaoDoGraph,
+    pub(super) alloc_cfg: &'a AllocatorConfig,
+    pub(super) build_cache: Option<&'a BuildGenCache>,
+    pub(super) pid: PersonId,
+    pub(super) gear_item_ids: &'a [String],
+    pub(super) authored_beast_count: usize,
+    pub(super) start_hint: Option<&'a str>,
+    pub(super) seed_key: &'a str,
+}
+
+/// Allocates leftover `rec.tree_points` for an authored cast build with full `AllocProfile`
+/// (`is_authored_cast = true`, `PROF_FORBID_KEYSTONES`, `PROF_MULTI_COMPANION`, gear/arts/skills, `RC14-5B-07`).
+pub(super) fn allocate_cast_leftover_tree(
+    rec: &mut PersonRecord,
+    db: &mut WorldDb,
+    ctx: &CastLeftoverAllocCtx<'_>,
+) {
+    let CastLeftoverAllocCtx {
+        gd,
+        graph,
+        alloc_cfg,
+        build_cache,
+        pid,
+        gear_item_ids,
+        authored_beast_count,
+        start_hint,
+        seed_key,
+    } = *ctx;
+    let leftover = rec.tree_points.unwrap_or(0).max(0);
+    if leftover <= 0 {
+        return;
+    }
+    let root = root_state_of(rec.linh_can.as_ref());
+    if rec.tree_nodes.is_empty()
+        && let Some(start_nid) = graph.npc_start(&root, &alloc_cfg.variant_meta)
+    {
+        rec.tree_nodes.push(start_nid);
+    }
+    let mut initial_caps: Vec<u32> = rec
+        .capabilities
+        .as_ref()
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|v| v.as_u64().map(|u| u as u32))
+                .collect()
+        })
+        .unwrap_or_default();
+    for &nid in &rec.tree_nodes {
+        if let Some(c) = graph.node(nid).and_then(|nd| nd.cap).filter(|&c| c > 0)
+            && !initial_caps.contains(&c)
+        {
+            initial_caps.push(c);
+        }
+    }
+    if !initial_caps.is_empty() {
+        rec.capabilities = Some(Value::Array(
+            initial_caps
+                .iter()
+                .map(|&c| Value::from(u64::from(c)))
+                .collect(),
+        ));
+    }
+    let mut tmp_rec = rec.clone();
+    tmp_rec.created_by = Some("cast".to_owned());
+    if !gear_item_ids.is_empty() {
+        tmp_rec.equipped = Some(Value::Array(
+            gear_item_ids.iter().cloned().map(Value::String).collect(),
+        ));
+    }
+    while tmp_rec.beasts.len() < authored_beast_count {
+        let idx = tmp_rec.beasts.len();
+        tmp_rec.beasts.push(Value::String(format!("__cast_b{idx}")));
+    }
+    let op_cap = alloc_cfg.op_cap.max(500);
+    let mut rng = GodotPcg32::keyed_str(seed_key);
+    let plan = if let Some(cache) = build_cache {
+        let prev = db.people.get(pid).cloned();
+        db.upsert_person(pid, tmp_rec);
+        let env = BuildGenEnv { graph, gd, cache };
+        let built_plan = generate_npc_build_cached(db, pid, env, leftover as u32, op_cap, &mut rng)
+            .map(|b| b.plan);
+        if let Some(prev_rec) = prev {
+            db.upsert_person(pid, prev_rec);
+        } else {
+            db.upsert_person(pid, rec.clone());
+        }
+        let Some(p) = built_plan else {
+            return;
+        };
+        p
+    } else {
+        let realm_u = rec.realm_index.max(0) as u32;
+        let profile = build_alloc_profile(db, &tmp_rec, graph, gd, true);
+        let focus = build_focus_tokens(gd, rec, start_hint, Some(graph));
+        let input = AllocatorInput {
+            initial_open: rec.tree_nodes.clone(),
+            tree_points: leftover as u32,
+            realm_index: realm_u,
+            initial_caps,
+            root,
+            focus,
+            profile,
+            op_cap_override: Some(op_cap),
+        };
+        allocate_npc(graph, alloc_cfg, &input, &mut rng)
+    };
+    let mut opened_cost = 0_i64;
+    for &nid in &plan.opened {
+        if !rec.tree_nodes.contains(&nid) {
+            rec.tree_nodes.push(nid);
+            if !graph.start_of.contains_key(&nid) {
+                opened_cost += 1;
+            }
+        }
+    }
+    if !plan.road_final.is_empty() {
+        let mut lc = match rec.linh_can.take() {
+            Some(Value::Object(m)) => m,
+            _ => Map::new(),
+        };
+        let mut road = match lc.remove("road") {
+            Some(Value::Object(m)) => m,
+            _ => Map::new(),
+        };
+        for (k, &v) in plan.road_final.iter() {
+            road.insert(k.clone(), json!(v));
+        }
+        lc.insert("road".to_owned(), Value::Object(road));
+        rec.linh_can = Some(Value::Object(lc));
+    }
+    if !plan.new_caps.is_empty() {
+        let mut caps = match rec.capabilities.take() {
+            Some(Value::Array(arr)) => arr,
+            _ => Vec::new(),
+        };
+        for &cid in &plan.new_caps {
+            let cid_u = u64::from(cid);
+            if !caps.iter().any(|v| v.as_u64() == Some(cid_u)) {
+                caps.push(Value::from(cid_u));
+            }
+        }
+        rec.capabilities = Some(Value::Array(caps));
+    }
+    rec.tree_points = Some((leftover - opened_cost).max(0));
+}
+
+/// Allocates a Dao Do build, attunes R2+ Natal Treasure, and refreshes geometric `power`
+/// for an ordinary or stand-in NPC (`RC14-5B-08`, `RC14-5B-26`).
+pub(crate) fn finalize_ordinary_npc_build(
+    db: &mut WorldDb,
+    pid: PersonId,
+    gd: &GameData,
+    art_pools: &OrdinaryArtifactPools,
+    dao_graph: Option<&DaoDoGraph>,
+    build_cache: Option<&BuildGenCache>,
+    seed: u64,
+) {
+    let Some((graph, cache)) = dao_graph.zip(build_cache) else {
+        let _ = refresh_power(db, pid, gd);
+        return;
+    };
+    let (pts, realm_idx) = match db.people.get(pid) {
+        Some(p) => (p.tree_points.unwrap_or(0).max(0) as u32, p.realm_index),
+        None => return,
+    };
+    let mut got_power = false;
+    if pts > 0 {
+        let op_cap: u32 = match realm_idx {
+            0 => 160,
+            1 => 360,
+            2 => 720,
+            _ => 1_400,
+        };
+        let mut brng = GodotPcg32::keyed_str(&format!("{seed}:ord_build:{pid}"));
+        let env = BuildGenEnv { graph, gd, cache };
+        if let Some(built) = generate_npc_build_cached(db, pid, env, pts, op_cap, &mut brng)
+            && let Some(p) = db.people.get_mut(pid)
+        {
+            let mut opened_cost = 0_i64;
+            for &nid in &built.plan.opened {
+                if !p.tree_nodes.contains(&nid) {
+                    p.tree_nodes.push(nid);
+                    if !graph.start_of.contains_key(&nid) {
+                        opened_cost += 1;
+                    }
+                }
+            }
+            if !built.plan.road_final.is_empty() {
+                let mut lc = match p.linh_can.take() {
+                    Some(Value::Object(m)) => m,
+                    _ => Map::new(),
+                };
+                let mut road = match lc.remove("road") {
+                    Some(Value::Object(m)) => m,
+                    _ => Map::new(),
+                };
+                for (k, &v) in built.plan.road_final.iter() {
+                    road.insert(k.clone(), json!(v));
+                }
+                lc.insert("road".to_owned(), Value::Object(road));
+                p.linh_can = Some(Value::Object(lc));
+            }
+            if !built.plan.new_caps.is_empty() {
+                let mut caps = match p.capabilities.take() {
+                    Some(Value::Array(arr)) => arr,
+                    _ => Vec::new(),
+                };
+                for &cid in &built.plan.new_caps {
+                    let cid_u = u64::from(cid);
+                    if !caps.iter().any(|v| v.as_u64() == Some(cid_u)) {
+                        caps.push(Value::from(cid_u));
+                    }
+                }
+                p.capabilities = Some(Value::Array(caps));
+            }
+            if !built.picked_masteries.is_empty() {
+                let mut mast = match p.dao_do_masteries.take() {
+                    Some(Value::Object(m)) => m,
+                    _ => Map::new(),
+                };
+                for (cid, mid) in built.picked_masteries.iter() {
+                    mast.insert(cid.to_string(), Value::String(mid.clone()));
+                }
+                p.dao_do_masteries = Some(Value::Object(mast));
+            }
+            p.tree_points = Some((i64::from(pts) - opened_cost).max(0));
+            p.power = Some(built.estimated_power);
+            got_power = true;
+        }
+    }
+    let mut needs_natal_refresh = false;
+    if realm_idx >= 2
+        && let Some(mut p_clone) = db.people.get(pid).cloned()
+        && p_clone.natal_item_id.is_none()
+    {
+        let (start_yr, spy) = start_year_and_spy(gd);
+        attune_npc_natal(&mut p_clone, gd, db, &art_pools.eq_cfg, start_yr * spy);
+        if p_clone.natal_item_id.is_some()
+            && let Some(pm) = db.people.get_mut(pid)
+        {
+            pm.natal_item_id = p_clone.natal_item_id;
+            pm.natal_seasons = p_clone.natal_seasons;
+            pm.natal_paused = p_clone.natal_paused;
+            pm.natal_anchor_season = p_clone.natal_anchor_season;
+            pm.natal_base_seasons = p_clone.natal_base_seasons;
+            needs_natal_refresh = true;
+        }
+    }
+    if !got_power || needs_natal_refresh {
+        let _ = refresh_power_with_cache(db, pid, graph, gd, cache);
     }
 }

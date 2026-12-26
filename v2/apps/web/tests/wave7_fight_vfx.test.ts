@@ -38,6 +38,7 @@ moduleApi.registerHooks({
 });
 
 import type { FightPlaybackView, LogRowDto } from "@ttd/bridge-types";
+import type { WebGLRenderer } from "three";
 import type { VfxRecipesBundle } from "../src/render/fight/vfx_recipes_loader.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -72,9 +73,9 @@ const { FIGHT_INSTANCED_PARTICLE_FRAG } = await import("../src/render/fight/shad
 const { VFX_DOMAIN_WASH_FRAG, VFX_WARD_MANDALA_FRAG } = await import("../src/render/fight/shaders/backdrop_and_ui.js");
 const { VFX_PROJECTILE_SPRITE_FRAG, VFX_PROP_BURN_FRAG } = await import("../src/render/fight/shaders/strokes_and_proj.js");
 const { VFX_FLIPBOOK_FRAG, VFX_FLIPBOOK_ADD_FRAG } = await import("../src/render/fight/shaders/fields.js");
-const { MAX_CACHED_HALOS } = await import("../src/render/dao_do/medallion_tables.js");
+const { HALO_TARGET_SIZE, MAX_CACHED_HALOS } = await import("../src/render/dao_do/medallion_tables.js");
 const { HaloTextureCache, MedallionAtlasLoader } = await import("../src/render/dao_do/medallion_atlas.js");
-const { applyBoltSprites, applyFlipbookMeshes, applyParticleBuffer, applyStatusAurasAndCompanion, applyXianxiaAndTribulation } =
+const { applyBoltSprites, applyFlipbookMeshes, applyParticleBuffer, applyStatusAurasAndCompanion, applyXianxiaAndTribulation, fightTextureColorSpace, setSpriteTint, uploadOwnedImageTexture } =
   await import("../src/render/fight/fight_scene_layers.js");
 const { lookupTribulationRecipe, lookupWardRecipe } = await import("../src/render/fight/vfx_recipes_loader.js");
 const { evalFightFrame } = await import("../src/render/fight/vfx_timeline.js");
@@ -87,7 +88,7 @@ const {
   computeFlipbookFrame,
   sampleFxEnvelope,
 } = await import("../src/render/fx/non_combat_fx.js");
-const { DataTexture, Object3D, RGBAFormat, Scene, UnsignedByteType } = await import("three");
+const { DataTexture, LinearMipmapLinearFilter, NoColorSpace, Object3D, RGBAFormat, SRGBColorSpace, Scene, UnsignedByteType, WebGLRenderer: WebGLRendererCtor } = await import("three");
 
 function assertUrlExistsOnDisk(url: string | null | undefined, label: string): void {
   assert.ok(typeof url === "string" && url.startsWith("/assets/"), `${label}: invalid URL ${String(url)}`);
@@ -428,8 +429,8 @@ describe("Wave 7B-2 non_combat_fx 7 flipbooks and screen cues", () => {
       globalThis.cancelAnimationFrame = origCaf;
     }
 
-    // H08-P1-01/02 & C07-P1-14: HaloTextureCache cap >= 32 + true LRU eviction + sheet 3 first.
-    assert.ok(MAX_CACHED_HALOS >= 32);
+    // H08-P1-01/02 & RSS diet: HaloTextureCache cap >= 24 (20 painted + vortex + pulse = 22 <= 24) + true LRU eviction + sheet 3 first.
+    assert.ok(MAX_CACHED_HALOS >= 24);
     const origFetch = globalThis.fetch;
     const origCib = globalThis.createImageBitmap;
     const fetchOrder: string[] = [];
@@ -482,5 +483,117 @@ describe("Wave 7B-2 non_combat_fx 7 flipbooks and screen cues", () => {
       globalThis.fetch = origFetch;
       globalThis.createImageBitmap = origCib;
     }
+  });
+});
+
+describe("Wave 9A fight colour space, Dao Do sharpness and FX clock", () => {
+  it("keeps painted art and palette colours in one sRGB space (no double darkening)", async () => {
+    const { FIGHT_SHADERS } = await import("../src/render/fight/shaders/index.js");
+    const defs = Object.entries(FIGHT_SHADERS);
+    assert.ok(defs.length >= 16);
+    for (const [name, def] of defs) {
+      assert.ok(!JSON.stringify(def).includes("colorspace_fragment"), `${name} must output raw sRGB values`);
+    }
+    // Raw shader sampling must not decode; built-in sprite materials decode, then encode once on output.
+    assert.equal(fightTextureColorSpace("raw"), NoColorSpace);
+    assert.equal(fightTextureColorSpace("srgb"), SRGBColorSpace);
+    const tintScope = new ResourceScope();
+    const mat = tintScope.createMeshBasicMaterial();
+    setSpriteTint(mat, [136 / 255, 0.5, 1]);
+    const out = mat.color.getRGB({ r: 0, g: 0, b: 0 }, SRGBColorSpace);
+    assert.ok(Math.abs(out.r * 255 - 136) < 0.01 && Math.abs(out.g - 0.5) < 1e-4, "tint must round-trip to the same sRGB value");
+    tintScope.dispose();
+  });
+
+  it("uploads fight art with straight alpha exactly once", async () => {
+    const orig = globalThis.createImageBitmap;
+    const calls: ImageBitmapOptions[] = [];
+    const asCib = (fn: (s: ImageBitmapSource, o?: ImageBitmapOptions) => Promise<ImageBitmap>): typeof createImageBitmap =>
+      (s: ImageBitmapSource, a?: number | ImageBitmapOptions, _b?: number, _c?: number, _d?: number, e?: ImageBitmapOptions) =>
+        fn(s, typeof a === "number" ? e : a);
+    globalThis.createImageBitmap = asCib(async (_src, opts) => {
+      if (opts !== undefined) calls.push(opts);
+      return { width: 8, height: 8, close() {} } satisfies ImageBitmap;
+    });
+    try {
+      const scope = new ResourceScope();
+      const renderer: WebGLRenderer = Object.assign(Object.create(WebGLRendererCtor.prototype), {
+        initTexture() {},
+        getContext: () => null,
+      });
+      const img = { naturalWidth: 8, naturalHeight: 4 } as HTMLImageElement;
+      const up = await uploadOwnedImageTexture(scope, renderer, img, () => true, "raw");
+      assert.equal(calls[0]?.premultiplyAlpha, "none");
+      assert.equal(up?.texture.premultiplyAlpha, false);
+      assert.equal(up?.texture.colorSpace, NoColorSpace);
+      assert.equal(up?.aspect, 2);
+      scope.dispose();
+    } finally {
+      globalThis.createImageBitmap = orig;
+    }
+  });
+
+  it("decodes halos at the 256 px RSS-diet target, mipmapped, and never evicts pinned halos", async () => {
+    const origFetch = globalThis.fetch;
+    const origCib = globalThis.createImageBitmap;
+    const resizes: ImageBitmapOptions[] = [];
+    globalThis.fetch = (async () => new Response(new Uint8Array([1, 2, 3, 4]), { status: 200 })) as typeof fetch;
+    globalThis.createImageBitmap = ((_s: ImageBitmapSource, a?: number | ImageBitmapOptions, _b?: number, _c?: number, _d?: number, e?: ImageBitmapOptions) => {
+      const opts = typeof a === "number" ? e : a;
+      if (opts?.resizeWidth !== undefined) resizes.push(opts);
+      return Promise.resolve({ width: 512, height: 512, close() {} } satisfies ImageBitmap);
+    }) satisfies typeof createImageBitmap;
+    try {
+      const scope = new ResourceScope();
+      const cache = new HaloTextureCache(scope, 2);
+      const load = (url: string) => new Promise<void>((done) => cache.request(url, null, () => {}, done));
+      await load("/a");
+      cache.pin("painted", ["/a"]);
+      let disposed = 0;
+      await load("/b");
+      cache.get("/b")?.addEventListener("dispose", () => { disposed += 1; });
+      cache.get("/a");
+      cache.get("/b"); // `/a` is now least recent, yet pinned.
+      await load("/c");
+      assert.deepEqual(cache.loadedUrls().sort(), ["/a", "/c"]);
+      assert.equal(disposed, 1, "the evicted halo must free its GPU texture");
+      assert.deepEqual([HALO_TARGET_SIZE, resizes.length], [256, 3], "512 px halos must downscale to 256 px");
+      assert.ok(resizes.every((r) => r.resizeWidth === 256 && r.resizeHeight === 256), "all resizes must target 256x256");
+      assert.equal(cache.get("/a")?.minFilter, LinearMipmapLinearFilter);
+      assert.equal(cache.get("/a")?.generateMipmaps, true);
+      scope.dispose();
+    } finally {
+      globalThis.fetch = origFetch;
+      globalThis.createImageBitmap = origCib;
+    }
+  });
+
+  it("shows a KO without damage numbers for zero hits and without a lingering burn prop", () => {
+    const f = evalFightFrame(makePlayback([
+      makeRow({ index: 0, t_ms: 300, kind: "hit", side: "A", name: "crane-descends", values: [0] }),
+      makeRow({ index: 1, t_ms: 600, kind: "down", side: "B", other: null, name: "down", values: [] }),
+    ]), vfxRecipes, 640, { reducedMotion: false });
+    assert.deepEqual(f.floatingNumbers.map((n) => n.text), ["KO!"]);
+    assert.equal(f.propBurn.active, false);
+    assert.ok(f.flashIntensity > 0, "the KO itself must flash");
+    assert.equal(f.activeSide, "A", "a `down` row is logged under the victim; the opponent acted");
+  });
+
+  it("maps mixed time bases onto one flash clock and restores the screen backdrop after a cue", () => {
+    const fx = new NonCombatFxController(false, { autoAnimate: false });
+    assert.equal(fx.trigger("tribulation_flash", {}, 90_000).triggered, true);
+    assert.equal(fx.trigger("tribulation_flash").triggered, false, "an omitted time must not bypass the limiter");
+    fx.advance(0.4);
+    assert.equal(fx.trigger("tribulation_flash").triggered, true);
+    fx.attachSpiritArrayLayer(3);
+    fx.advance(0.4);
+    assert.equal(fx.trigger("tribulation", { durationSec: 0.5 }).triggered, true);
+    assert.equal(fx.getActiveBackdrop(), "storm_sky");
+    fx.advance(10);
+    assert.equal(fx.getActive().length, 0);
+    assert.equal(fx.getActiveBackdrop(), "spirit_array");
+    fx.clearBackdrop();
+    assert.equal(fx.getActiveBackdrop(), null);
+    fx.dispose();
   });
 });

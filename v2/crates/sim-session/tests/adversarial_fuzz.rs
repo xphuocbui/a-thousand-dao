@@ -4,11 +4,11 @@
 //! so the 200 multi-season random tick/state chains are driven by deterministic `GodotPcg32`
 //! fuzzing across both synthetic minimal worlds and live `GameData` worlds.
 
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use lz4_flex::frame::{BlockSize, FrameEncoder, FrameInfo};
+use lz4_flex::frame::{BlockSize, FrameDecoder, FrameEncoder, FrameInfo};
 use sha2::{Digest, Sha256};
 use sim_api::FrontendBlock;
 use sim_core::{GodotPcg32, OrdMap};
@@ -32,6 +32,7 @@ fn load_gd() -> Result<Arc<GameData>, String> {
 fn valid_sample_meta() -> SaveMeta {
     SaveMeta {
         schema_version: 1,
+        year: 1200,
         season: 1,
         seed: "42".to_owned(),
         label: "Adversarial".to_owned(),
@@ -135,6 +136,7 @@ fn conservation_fuzz_200_random_multi_season_chains() {
         if chain % 20 == 0 {
             let meta = SaveMeta {
                 schema_version: 1,
+                year: host.year(),
                 season: host.season(),
                 seed: seed.to_string(),
                 label: format!("fuzz_{chain}"),
@@ -257,6 +259,13 @@ fn adversarial_ttd2_10_payloads_rejected_cleanly_without_panics() {
     )
     .expect("minimal world");
     let fe = FrontendBlock::default();
+    let world_meta = SaveMeta {
+        schema_version: 1,
+        year: 1200,
+        season: 0,
+        seed: "777".to_owned(),
+        label: "AdversarialWorld".to_owned(),
+    };
     let first_living = db.living()[0];
     let target_bal = db.ledger.balance(&Holder::Npc(first_living));
     assert!(target_bal > 0.0, "expected positive living balance");
@@ -281,7 +290,7 @@ fn adversarial_ttd2_10_payloads_rejected_cleanly_without_panics() {
     let mut inf_world_mp = world_mp.clone();
     inf_world_mp[ledger_off + rel_f64 + 1..ledger_off + rel_f64 + 9]
         .copy_from_slice(&f64::INFINITY.to_be_bytes());
-    let inf_arc = encode_ttd2_raw(&meta, &inf_world_mp).expect("wrap inf world");
+    let inf_arc = encode_ttd2_raw(&world_meta, &inf_world_mp).expect("wrap inf world");
     assert!(
         decode_world_ttd2(&inf_arc).is_err(),
         "8a: Inf ledger balance rejected cleanly"
@@ -291,7 +300,7 @@ fn adversarial_ttd2_10_payloads_rejected_cleanly_without_panics() {
     let mut nan_world_mp = world_mp;
     nan_world_mp[ledger_off + rel_f64 + 1..ledger_off + rel_f64 + 9]
         .copy_from_slice(&f64::NAN.to_be_bytes());
-    let nan_arc = encode_ttd2_raw(&meta, &nan_world_mp).expect("wrap nan world");
+    let nan_arc = encode_ttd2_raw(&world_meta, &nan_world_mp).expect("wrap nan world");
     assert!(
         decode_world_ttd2(&nan_arc).is_err(),
         "8b: NaN ledger balance rejected cleanly"
@@ -321,8 +330,28 @@ fn adversarial_ttd2_10_payloads_rejected_cleanly_without_panics() {
         decode_world_ttd2(&bad_tag3_len).is_err(),
         "8e2: tag-3 blob_len mismatch"
     );
-    let bad_tag3_nan_arc = encode_world_ttd2(
-        &meta,
+    assert!(
+        encode_world_ttd2(
+            &world_meta,
+            &WorldSaveInput {
+                year: 1200,
+                season: 0,
+                seed: 777,
+                rng_state: 1,
+                frontend: &fe,
+                session: &session,
+                db: &{
+                    let mut d = db.clone();
+                    d.ledger = nan_ledger;
+                    d
+                },
+            },
+        )
+        .is_err(),
+        "8e3a: encode_world_ttd2 rejects NaN ledger before emitting archive"
+    );
+    let valid_tag3_arc = encode_world_ttd2(
+        &world_meta,
         &WorldSaveInput {
             year: 1200,
             season: 0,
@@ -330,17 +359,37 @@ fn adversarial_ttd2_10_payloads_rejected_cleanly_without_panics() {
             rng_state: 1,
             frontend: &fe,
             session: &session,
-            db: &{
-                let mut d = db.clone();
-                d.ledger = nan_ledger;
-                d
-            },
+            db: &db,
         },
     )
-    .expect("encode tag-3 nan");
+    .expect("encode valid tag-3");
+    decode_world_ttd2(&valid_tag3_arc).expect("8e3-ok: valid tag-3 with matching SaveMeta");
+    let meta_len = u32::from_le_bytes([
+        valid_tag3_arc[6],
+        valid_tag3_arc[7],
+        valid_tag3_arc[8],
+        valid_tag3_arc[9],
+    ]) as usize;
+    let mut tampered_tag3_raw = Vec::new();
+    FrameDecoder::new(&valid_tag3_arc[TTD2_HEADER_LEN + meta_len..])
+        .read_to_end(&mut tampered_tag3_raw)
+        .expect("decompress valid tag-3");
+    let forged_meta_arc =
+        encode_ttd2_raw(&meta, &tampered_tag3_raw).expect("wrap forged SaveMeta over valid tag-3");
+    assert!(
+        decode_world_ttd2(&forged_meta_arc).is_err(),
+        "8e3-meta: mismatched SaveMeta header rejected cleanly"
+    );
+    let tag3_bal_off = tampered_tag3_raw
+        .windows(9)
+        .rposition(|w| w == needle)
+        .expect("locate target living f64 inside tag-3 rest ledger");
+    tampered_tag3_raw[tag3_bal_off + 1..tag3_bal_off + 9].copy_from_slice(&f64::NAN.to_be_bytes());
+    let bad_tag3_nan_arc =
+        encode_ttd2_raw(&world_meta, &tampered_tag3_raw).expect("wrap tampered tag-3 nan");
     assert!(
         decode_world_ttd2(&bad_tag3_nan_arc).is_err(),
-        "8e3: tag-3 NaN ledger rejected cleanly"
+        "8e3b: tag-3 NaN ledger rejected cleanly on decode"
     );
 
     // 9. Oversized MessagePack array length (array32 claiming 0x7FFF_FFFF elements).

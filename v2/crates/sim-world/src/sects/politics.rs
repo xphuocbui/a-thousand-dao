@@ -3,26 +3,36 @@
 //! Mirrors `src/gameplay/sects/sect_politics.gd` including `tick_fallen_loyalist_drift`
 //! (Mutation Bug #6, commit `64b8fa496`).
 
-use serde_json::{Map, Value};
-use sim_core::{GodotPcg32, OrdMap, PersonId, SectId, SimResult};
+#[path = "politics_relations.rs"]
+mod politics_relations;
+#[path = "politics_war_ai.rs"]
+mod politics_war_ai;
+
+pub use self::politics_relations::init_leader_trait_pulls_from_gd;
+use self::politics_relations::{compute_great_borders, tick_attitudes_and_relations};
+use self::politics_war_ai::maybe_declare_ai_war;
+
+use serde_json::Value;
+use sim_core::{GodotPcg32, IdKey, OrdMap, PersonId, SectId, SimResult, gmath};
 use sim_state::{WorldDb, parse_prefixed_id};
 
 use crate::demographics::{AdmissionConfig, admits_outer, is_no_lean};
+use crate::sects::economy::{SectEconomyConfig, sect_economy_config_current};
 use crate::sects::members::sync_rank_transition;
-use crate::sects::wars::{resolve_wars, sanitize_fallen_roster};
+use crate::sects::wars::sanitize_fallen_roster;
 
-/// Default base probability that a fallen sect loyalist drifts per season.
-pub const FALLEN_DRIFT_BASE_CHANCE: f64 = 0.08;
+/// Default base probability that a fallen sect loyalist drifts per season (`RC03-P1-24`).
+pub const FALLEN_DRIFT_BASE_CHANCE: f64 = 0.12;
 /// Additional drift probability per elapsed season after conquest fall.
 pub const FALLEN_DRIFT_PER_SEASON_STEP: f64 = 0.02;
-/// Maximum seasonal drift probability.
-pub const FALLEN_DRIFT_MAX_CHANCE: f64 = 0.55;
+/// Maximum seasonal drift probability (`RC03-P1-24`).
+pub const FALLEN_DRIFT_MAX_CHANCE: f64 = 0.45;
 /// Share of drifting loyalists transferring to a compatible active sect vs becoming loose.
 pub const FALLEN_DRIFT_TRANSFER_SHARE: f64 = 0.55;
-/// Drift probability multiplier for fallen sect leader.
-pub const FALLEN_DRIFT_LEADER_MULT: f64 = 0.45;
-/// Drift probability multiplier for fallen sect elders.
-pub const FALLEN_DRIFT_ELDER_MULT: f64 = 0.70;
+/// Drift probability multiplier for fallen sect leader (`RC03-P1-24`).
+pub const FALLEN_DRIFT_LEADER_MULT: f64 = 0.65;
+/// Drift probability multiplier for fallen sect elders (`RC03-P1-24`).
+pub const FALLEN_DRIFT_ELDER_MULT: f64 = 0.80;
 
 /// Configuration for [`tick_fallen_loyalist_drift`].
 #[derive(Debug, Clone)]
@@ -83,27 +93,62 @@ impl Default for S3Config {
 #[derive(Debug, Default, Clone)]
 pub struct S3Outputs {
     pub wars_concluded: usize,
+    pub war_deaths: u64,
     pub drift: FallenDriftStats,
 }
 
-/// Computes strength scores for all active sects from realm-bucket headcounts.
+/// Computes strength scores for all active sects matching `sects_members.json:politics`
+/// (`p_r: [1, 8, 60, 400, 3000]`, military bonus `m = 0.1`, vassal levies `lv = 0.25 * loy_f`).
 #[must_use]
 pub fn strengths(
     db: &WorldDb,
     sect_realm_counts: &OrdMap<SectId, [usize; 5]>,
 ) -> OrdMap<SectId, f64> {
-    const WEIGHTS: [f64; 5] = [1.0, 4.0, 16.0, 64.0, 256.0];
-    let mut out = OrdMap::new();
+    const WEIGHTS: [f64; 5] = [1.0, 8.0, 60.0, 400.0, 3000.0];
+    const MIL_BONUS: f64 = 0.1;
+    const VASSAL_LEVY: f64 = 0.25;
+    let mut base: OrdMap<SectId, f64> = OrdMap::new();
     for (sid, s) in db.sects.iter() {
         if s.status.as_deref() != Some("active") {
             continue;
         }
         let counts = sect_realm_counts.get(&sid).copied().unwrap_or([0; 5]);
-        let mut total = 1.0;
+        let mut total = 0.0;
         for (c, w) in counts.iter().zip(WEIGHTS.iter()) {
             total += (*c as f64) * *w;
         }
-        out.insert(sid, total);
+        let mil = s
+            .levels
+            .as_ref()
+            .and_then(|l| l.get("military"))
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0)
+            .max(0.0);
+        base.insert(sid, total * (1.0 + MIL_BONUS * mil));
+    }
+    let mut out = base.clone();
+    for (sid, s) in db.sects.iter() {
+        if s.status.as_deref() != Some("active") {
+            continue;
+        }
+        let Some(lid) = s
+            .lord_id
+            .as_deref()
+            .and_then(|l| parse_prefixed_id::<SectId>("s", l))
+        else {
+            continue;
+        };
+        let loy_f = match s.loyalty_state.as_ref().and_then(Value::as_str) {
+            Some("loyal") => 1.0,
+            Some("restless") => 0.5,
+            _ => 0.0,
+        };
+        let levy = base.get(&sid).copied().unwrap_or(0.0) * VASSAL_LEVY * loy_f;
+        if levy > 0.0
+            && let Some(slot) = out.get_mut(&lid)
+        {
+            *slot += levy;
+        }
     }
     out
 }
@@ -116,12 +161,10 @@ pub fn loyalty_state(loyalty: f64, has_lord: bool) -> &'static str {
     }
     if loyalty >= 60.0 {
         "loyal"
-    } else if loyalty >= 45.0 {
-        "restless"
     } else if loyalty >= 30.0 {
-        "defiant"
+        "restless"
     } else {
-        "rebelling"
+        "defiant"
     }
 }
 
@@ -131,17 +174,23 @@ pub fn attitude_target(align_a: &str, align_b: &str, same_region: bool) -> f64 {
     let base = if align_a == align_b {
         20.0
     } else if (align_a == "chinh" && align_b == "ma") || (align_a == "ma" && align_b == "chinh") {
-        -35.0
+        -30.0
     } else {
         0.0
     };
     base - if same_region { 10.0 } else { 0.0 }
 }
 
-/// Moves `current` toward `target` by `speed`.
+/// Moves `current` toward `target` by `speed`, matching v1 rounded `[1.0, 5.0]` steps (`k_a = 0.15`).
 #[must_use]
 pub fn attitude_step(current: f64, target: f64, speed: f64) -> f64 {
-    (current + (target - current) * speed.clamp(0.0, 1.0)).clamp(-100.0, 100.0)
+    let d = target - current;
+    let ad = d.abs();
+    if ad <= 1e-9 {
+        return current.clamp(-100.0, 100.0);
+    }
+    let stp = 5.0_f64.min(ad.min(1.0_f64.max(gmath::round(speed.clamp(0.0, 1.0) * ad))));
+    (current + if d > 0.0 { stp } else { -stp }).clamp(-100.0, 100.0)
 }
 
 /// Deterministic seasonal drift for surviving loyalist NPCs attached to conquered/fallen sects
@@ -234,7 +283,11 @@ pub fn tick_fallen_loyalist_drift(
         };
         let season_p =
             (cfg.base_chance + cfg.per_season_step * ((elapsed - 1) as f64)).min(cfg.max_chance);
-        let leader_id = db.sects.get(fsid).and_then(|s| s.leader_id.clone());
+        let leader_pid = db
+            .sects
+            .get(fsid)
+            .and_then(|s| s.leader_id.as_deref())
+            .and_then(crate::demographics::s2_people::fast_parse_person_id);
         let fsid_s = fsid.to_string();
 
         for pid in loyalists {
@@ -248,17 +301,16 @@ pub fn tick_fallen_loyalist_drift(
                         p.location_id.clone().unwrap_or_default(),
                     )
                 });
-            let mult =
-                if leader_id.as_deref() == Some(pid.to_string().as_str()) || rank == "tong_chu" {
-                    cfg.leader_mult
-                } else if matches!(
-                    rank.as_str(),
-                    "truong_lao" | "thai_thuong" | "retired_head" | "khach_khanh"
-                ) {
-                    cfg.elder_mult
-                } else {
-                    1.0
-                };
+            let mult = if leader_pid == Some(pid) || rank == "tong_chu" {
+                cfg.leader_mult
+            } else if matches!(
+                rank.as_str(),
+                "truong_lao" | "thai_thuong" | "retired_head" | "khach_khanh"
+            ) {
+                cfg.elder_mult
+            } else {
+                1.0
+            };
             let drift_p = (season_p * mult).clamp(0.0, 1.0);
             if f64::from(drift_rng.randf()) >= drift_p {
                 stats.stayed += 1;
@@ -291,8 +343,7 @@ pub fn tick_fallen_loyalist_drift(
                 }
             }
             if let Some(p) = db.people.get_mut(pid) {
-                p.extras
-                    .insert("former_sect_id".to_owned(), Value::String(fsid_s.clone()));
+                p.former_sect_id = Some(fsid_s.clone());
                 p.extras.insert(
                     "_sect_transfer_reason".to_owned(),
                     Value::String("sect_fallen".to_owned()),
@@ -379,7 +430,7 @@ fn pick_destination_sect(
         {
             continue;
         }
-        if person.linh_can.is_some() && !is_no_lean(cand) && !admits_outer(adm_cfg, cand, person) {
+        if !is_no_lean(cand) && !admits_outer(adm_cfg, cand, person) {
             continue;
         }
         let calign = cand.alignment.as_deref().unwrap_or("trung");
@@ -440,64 +491,36 @@ pub fn run_s3_sects(
             )
         })
         .collect();
-    let mut lord_tax: OrdMap<String, f64> = OrdMap::new();
-    for (sid, s) in db.sects.iter() {
-        if s.status.as_deref() == Some("active") {
-            let t = s
-                .dials
-                .as_ref()
-                .and_then(|d| d.get("tax"))
-                .and_then(Value::as_f64)
-                .unwrap_or(2.0);
-            lord_tax.insert(sid.to_string(), t);
-        }
-    }
-    for (aid, _, a_align, a_reg) in &active_ids {
-        let Some(sa) = db.sects.get_mut(*aid) else {
-            continue;
-        };
-        let att_val = sa.attitude.get_or_insert_with(|| Value::Object(Map::new()));
-        if !att_val.is_object() {
-            *att_val = Value::Object(Map::new());
-        }
-        if let Some(att) = att_val.as_object_mut() {
-            for (bid, bs, b_align, b_reg) in &active_ids {
-                if aid == bid {
-                    continue;
-                }
-                let cur = att.get(bs).and_then(Value::as_f64).unwrap_or(0.0);
-                let tgt = attitude_target(a_align, b_align, !a_reg.is_empty() && a_reg == b_reg);
-                let next = attitude_step(cur, tgt, cfg.attitude_speed);
-                if let Some(slot) = att.get_mut(bs) {
-                    *slot = Value::from(next);
-                } else {
-                    att.insert(bs.clone(), Value::from(next));
-                }
-            }
-        }
-        let lord_opt = sa.lord_id.as_deref().filter(|l| !l.is_empty());
-        let has_lord = lord_opt.is_some();
-        let mut loy = sa.loyalty.unwrap_or(50.0);
-        if let Some(lid) = lord_opt {
-            let tax_dial = lord_tax.get(&lid.to_owned()).copied().unwrap_or(2.0);
-            let tax_delta = (2.0 - tax_dial) * 2.0;
-            let rest_pull = (50.0 - loy) * 0.05;
-            loy = (loy + tax_delta + rest_pull).clamp(0.0, 100.0);
-            sa.loyalty = Some(loy);
-        }
-        sa.loyalty_state = Some(Value::String(loyalty_state(loy, has_lord).to_owned()));
-    }
+    let eco = sect_economy_config_current();
+    let borders = compute_great_borders(db, &active_ids);
+    update_sect_states_and_dials(
+        db,
+        &eco,
+        &active_ids,
+        &strength_map,
+        &borders.border_counts,
+        DialTickTime {
+            year,
+            season,
+            game_seed,
+        },
+    );
+    tick_attitudes_and_relations(db, cfg, &active_ids, &strength_map, &borders, year, season);
     // Repair any active sect whose head died or became vacant outside `npc_death`.
     let vacant_heads: Vec<SectId> = active_ids
         .iter()
-        .filter_map(|(sid, _, _, _)| {
-            let leader_alive = db
+        .filter_map(|(sid, sid_s, _, _)| {
+            let leader_ok = db
                 .sects
                 .get(*sid)
                 .and_then(|s| s.leader_id.as_deref())
-                .and_then(|l| l.parse::<PersonId>().ok())
-                .is_some_and(|pid| db.people.get(pid).is_some_and(|p| p.alive));
-            (!leader_alive).then_some(*sid)
+                .and_then(crate::demographics::s2_people::fast_parse_person_id)
+                .is_some_and(|pid| {
+                    db.people.get(pid).is_some_and(|p| {
+                        p.alive && !p.is_beast && p.sect_id.as_deref() == Some(sid_s.as_str())
+                    })
+                });
+            (!leader_ok).then_some(*sid)
         })
         .collect();
     for sid in vacant_heads {
@@ -510,277 +533,205 @@ pub fn run_s3_sects(
             season,
         );
     }
-    let wars_concluded = resolve_wars(db, &strength_map, year, season, rng)?;
-    tick_expired_truces(db, &active_ids);
-    // Deterministic AI sect war declaration honoring dials, attitude, and cooldowns (0 session.rng draws).
-    if active_ids.len() >= 10 {
-        maybe_declare_ai_war(db, &active_ids, year, season, game_seed);
-    }
+    let (wars_concluded, war_deaths) = crate::sects::wars::resolve_wars_with_stats_cfg_seeded(
+        db,
+        &eco,
+        &strength_map,
+        year,
+        season,
+        game_seed,
+        rng,
+    )?;
+    // Deterministic AI sect war declaration honoring great status, shared borders, dials,
+    // attitude, and cooldowns (0 session.rng draws, `RC15-3B-P2-05`).
+    maybe_declare_ai_war(
+        db,
+        &active_ids,
+        &strength_map,
+        &borders,
+        year,
+        season,
+        game_seed,
+    );
     let drift = tick_fallen_loyalist_drift(db, &cfg.drift, &cfg.admission, year, season, game_seed);
     Ok(S3Outputs {
         wars_concluded,
+        war_deaths,
         drift,
     })
 }
 
-/// Decrements active `"truce"` timers each season and restores `"peace"` on expiry
-/// (matching v1 `sect_politics.gd:1367`).
-fn tick_expired_truces(db: &mut WorldDb, active_ids: &[(SectId, String, String, String)]) {
-    let mut expired_pairs: Vec<(SectId, SectId, String, String)> = Vec::new();
-    for i in 0..active_ids.len() {
-        let (aid, ref a_s, _, _) = active_ids[i];
-        let Some(sa) = db.sects.get(aid) else {
-            continue;
-        };
-        let Some(rel_obj) = sa.relation.as_ref().and_then(Value::as_object) else {
-            continue;
-        };
-        for (bid, b_s, _, _) in active_ids.iter().skip(i + 1) {
-            if rel_obj.get(b_s).and_then(Value::as_str) != Some("truce") {
-                continue;
-            }
-            expired_pairs.push((aid, *bid, a_s.clone(), b_s.clone()));
-        }
-    }
-    for (aid, bid, a_s, b_s) in expired_pairs {
-        let left = db
-            .sects
-            .get(aid)
-            .and_then(|s| s.truce.as_ref())
-            .and_then(Value::as_object)
-            .and_then(|t| t.get(&b_s))
-            .and_then(Value::as_i64)
-            .unwrap_or(0)
-            - 1;
-        if left <= 0 {
-            if let Some(sa) = db.sects.get_mut(aid) {
-                if let Some(Value::Object(rel)) = sa.relation.as_mut() {
-                    rel.insert(b_s.clone(), Value::String("peace".to_owned()));
-                }
-                if let Some(Value::Object(tr)) = sa.truce.as_mut() {
-                    tr.remove(&b_s);
-                }
-            }
-            if let Some(sb) = db.sects.get_mut(bid) {
-                if let Some(Value::Object(rel)) = sb.relation.as_mut() {
-                    rel.insert(a_s.clone(), Value::String("peace".to_owned()));
-                }
-                if let Some(Value::Object(tr)) = sb.truce.as_mut() {
-                    tr.remove(&a_s);
-                }
-            }
-        } else {
-            if let Some(sa) = db.sects.get_mut(aid) {
-                let mut tr = match sa.truce.take() {
-                    Some(Value::Object(tm)) => tm,
-                    _ => Map::new(),
-                };
-                tr.insert(b_s, Value::from(left));
-                sa.truce = Some(Value::Object(tr));
-            }
-            if let Some(sb) = db.sects.get_mut(bid) {
-                let mut tr = match sb.truce.take() {
-                    Some(Value::Object(tm)) => tm,
-                    _ => Map::new(),
-                };
-                tr.insert(a_s, Value::from(left));
-                sb.truce = Some(Value::Object(tr));
-            }
-        }
-    }
-}
-
-fn maybe_declare_ai_war(
-    db: &mut WorldDb,
-    active_ids: &[(SectId, String, String, String)],
+#[derive(Clone, Copy)]
+struct DialTickTime {
     year: i32,
     season: u32,
     game_seed: u64,
+}
+
+fn update_sect_states_and_dials(
+    db: &mut WorldDb,
+    eco: &SectEconomyConfig,
+    active_ids: &[(SectId, String, String, String)],
+    strength_map: &OrdMap<SectId, f64>,
+    border_counts: &OrdMap<(u32, u32), i64>,
+    time: DialTickTime,
 ) {
-    use crate::sects::wars::{WarRecord, open_war};
-    let active_wars = db
-        .world
-        .w_wars
-        .as_ref()
-        .and_then(|m| m.get("wars"))
-        .and_then(Value::as_array)
-        .map_or(0, Vec::len);
-    if active_wars >= 3 {
-        return;
-    }
-    let last_global = db
-        .world
-        .w_wars
-        .as_ref()
-        .and_then(|m| m.get("last_ai_war_year"))
-        .and_then(Value::as_i64)
-        .unwrap_or(-9999);
-    // Space organic AI wars (~1 every 10–12y = ~4–5 wars per 50y window) so every 50y window
-    // stays centered inside the 12..=28 auto-pause band while keeping late decades active.
-    if i64::from(year) - last_global < 10 {
-        return;
-    }
-    let mut lrng = GodotPcg32::keyed(game_seed, &format!("s3_ai_war:{year}:{season}"));
-    if f64::from(lrng.randf()) >= 0.30 {
-        return;
-    }
-    // Count real held regions from `db.regions` (source of truth for `check_fall`).
-    let mut held_reg_counts: OrdMap<String, usize> = OrdMap::new();
-    for (_, reg) in db.regions.iter() {
-        if let Some(h) = reg.holder.as_ref().and_then(Value::as_str)
-            && !h.is_empty()
-        {
-            let prev = held_reg_counts.get(h).copied().unwrap_or(0);
-            held_reg_counts.insert(h.to_owned(), prev + 1);
-        }
-    }
-    let mut pairs: Vec<(SectId, SectId, String, i64)> = Vec::new();
-    let mut fallback_pairs: Vec<(SectId, SectId, String, i64)> = Vec::new();
-    for (aid, a_s, _, a_reg) in active_ids {
-        let Some(sa) = db.sects.get(*aid) else {
-            continue;
-        };
-        if held_reg_counts.get(a_s.as_str()).copied().unwrap_or(0) == 0 {
-            continue;
-        }
-        // Respect compact_keeper no_conquest_wars doctrine and war_readiness dial.
-        if sa.doctrine.as_ref().and_then(Value::as_str) == Some("compact_keeper") {
-            continue;
-        }
-        let war_ready = sa
-            .dials
-            .as_ref()
-            .and_then(|d| d.get("war_readiness"))
-            .and_then(Value::as_i64)
-            .unwrap_or(2);
-        let Some(att) = sa.attitude.as_ref().and_then(Value::as_object) else {
-            continue;
-        };
-        for (bid, bs, _, b_reg) in active_ids {
-            if aid == bid {
-                continue;
-            }
-            let Some(sb) = db.sects.get(*bid) else {
-                continue;
-            };
-            let b_regs = held_reg_counts.get(bs.as_str()).copied().unwrap_or(0);
-            if b_regs == 0 {
-                continue;
-            }
-            let rel = sa
-                .relation
-                .as_ref()
-                .and_then(|r| r.get(bs))
-                .and_then(Value::as_str)
-                .unwrap_or("");
-            if rel == "war" || rel == "truce" || rel == "pact" {
-                continue;
-            }
-            let cooldown_key_a = format!("last_war_year:{bs}");
-            let cooldown_key_b = format!("last_war_year:{a_s}");
-            let last_y = sa
-                .extras
-                .get(&cooldown_key_a)
-                .and_then(Value::as_i64)
-                .unwrap_or(-9999)
-                .max(
-                    sb.extras
-                        .get(&cooldown_key_b)
-                        .and_then(Value::as_i64)
-                        .unwrap_or(-9999),
-                );
-            // Enforce symmetric 60-year pair cooldown so rivalries spread across all active sects
-            // instead of re-declaring the same pair repeatedly.
-            if i64::from(year) - last_y < 60 {
-                continue;
-            }
-            let score = att.get(bs).and_then(Value::as_f64).unwrap_or(0.0);
-            let min_att = if war_ready >= 3 { -15.0 } else { -28.0 };
-            let (goal, thresh) = if b_regs <= 1 && sb.kind.as_deref() != Some("great") {
-                if sb.lord_id.as_deref().is_some_and(|l| !l.is_empty()) {
-                    ("compact_enforce".to_owned(), 40)
-                } else {
-                    ("vassal".to_owned(), 44)
-                }
-            } else {
-                ("region".to_owned(), 68)
-            };
-            if score <= min_att {
-                pairs.push((*aid, *bid, goal, thresh));
-            } else if (!a_reg.is_empty() && a_reg == b_reg && score <= 10.0) || score <= 0.0 {
-                // Regional border/hegemony rivalry keeps later eras alive once initial
-                // aligned rivalries settle into vassals or truces.
-                fallback_pairs.push((*aid, *bid, "compact_enforce".to_owned(), 45));
-            }
-        }
-    }
-    let is_unfought = |a: SectId, b: SectId| {
-        let ka = format!("last_war_year:{b}");
-        let kb = format!("last_war_year:{a}");
-        !db.sects.get(a).is_some_and(|s| s.extras.contains_key(&ka))
-            && !db.sects.get(b).is_some_and(|s| s.extras.contains_key(&kb))
-    };
-    // Prefer fresh (never-fought) pairs across hostile rivalries first, then regional rivalries,
-    // before ever re-declaring an old pair after the 60-year symmetric cooldown.
-    let fresh_hostile: Vec<(SectId, SectId, String, i64)> = pairs
+    let DialTickTime {
+        year,
+        season,
+        game_seed,
+    } = time;
+    use serde_json::Map;
+    const RESERVE_MULT: f64 = 2.0;
+    const DIAL_KEYS: [&str; 5] = [
+        "tax",
+        "expansion",
+        "openness",
+        "war_readiness",
+        "recruitment",
+    ];
+    let abs_season = i64::from(year) * 4 + i64::from(season);
+    let collapse_s = eco.collapse_seasons.max(1);
+    let stipends = db.ledger.stipends_by_sect().clone();
+    let great_ids: Vec<(SectId, String)> = active_ids
         .iter()
-        .filter(|(a, b, _, _)| is_unfought(*a, *b))
-        .cloned()
+        .filter(|(sid, _, _, _)| {
+            db.sects
+                .get(*sid)
+                .is_some_and(|s| s.kind.as_deref() == Some("great"))
+        })
+        .map(|(sid, s, _, _)| (*sid, s.clone()))
         .collect();
-    let fresh_rival: Vec<(SectId, SectId, String, i64)> = if fresh_hostile.is_empty() {
-        fallback_pairs
-            .iter()
-            .filter(|(a, b, _, _)| is_unfought(*a, *b))
-            .cloned()
-            .collect()
-    } else {
-        Vec::new()
-    };
-    let pool = if !fresh_hostile.is_empty() {
-        fresh_hostile.as_slice()
-    } else if !fresh_rival.is_empty() {
-        fresh_rival.as_slice()
-    } else if !pairs.is_empty() {
-        pairs.as_slice()
-    } else {
-        fallback_pairs.as_slice()
-    };
-    if pool.is_empty() {
-        return;
+    for (sid, sid_s, _, _) in active_ids {
+        let tr = db.ledger.balance(&sim_state::Holder::Sect(*sid)).max(0.0);
+        let st_v = stipends.get(sid_s).copied().unwrap_or(0.0);
+        let Some((next_state, leader_pulls, max_step, needs_halved)) =
+            db.sects.get(*sid).map(|s| {
+                let fell = s
+                    .track_trouble
+                    .as_ref()
+                    .and_then(Value::as_object)
+                    .is_some_and(|tt| tt.values().any(|v| v.as_i64().unwrap_or(0) > 0));
+                let cash_costs = s.cash_costs.as_ref().and_then(Value::as_f64).unwrap_or(0.0);
+                let sf_prev = s.strained_for.as_ref().and_then(Value::as_i64).unwrap_or(0);
+                let ns = if tr < st_v {
+                    if sf_prev + 1 >= collapse_s {
+                        "collapsing"
+                    } else {
+                        "strained"
+                    }
+                } else if tr >= RESERVE_MULT * (st_v + cash_costs) && !fell {
+                    "thriving"
+                } else {
+                    "steady"
+                };
+                let (lp, ms, nh) =
+                    politics_relations::leader_dial_pulls(db, s, ns, abs_season, game_seed);
+                (ns, lp, ms, nh)
+            })
+        else {
+            continue;
+        };
+        let Some(s) = db.sects.get_mut(*sid) else {
+            continue;
+        };
+        if tr < st_v {
+            let sf = s.strained_for.as_ref().and_then(Value::as_i64).unwrap_or(0) + 1;
+            s.strained_for = Some(Value::from(sf));
+        } else {
+            s.strained_for = Some(Value::from(0_i64));
+        }
+        s.state = Some(next_state.to_owned());
+
+        let is_ck = s.doctrine.as_ref().and_then(Value::as_str) == Some("compact_keeper");
+        let at_war = s
+            .wars
+            .as_ref()
+            .and_then(Value::as_array)
+            .is_some_and(|w| !w.is_empty());
+        let feuds = s
+            .relation
+            .as_ref()
+            .and_then(Value::as_object)
+            .map_or(0_i64, |r| {
+                r.values().filter(|v| v.as_str() == Some("feud")).count() as i64
+            });
+        let mut needs = [0_i64, 0, 0, feuds, 0];
+        if matches!(next_state, "strained" | "collapsing") {
+            needs[0] += 2;
+            needs[2] -= 1;
+        } else if next_state == "thriving" {
+            needs[0] -= 1;
+        }
+        if at_war {
+            needs[2] -= 1;
+            needs[3] += 2;
+            needs[1] -= 2;
+        }
+        // Match `sect_politics.gd:992-998` (`RC6-03-P2-22`): expansion gain requires a shared border.
+        if next_state == "thriving" && s.kind.as_deref() == Some("great") && !is_ck {
+            let my_s = strength_map.get(sid).copied().unwrap_or(0.0);
+            if great_ids.iter().any(|(oid, _)| {
+                oid != sid
+                    && strength_map.get(oid).copied().unwrap_or(0.0) * 1.5 < my_s
+                    && border_counts
+                        .get(&(sid.get(), oid.get()))
+                        .copied()
+                        .unwrap_or(0)
+                        > 0
+            }) {
+                needs[1] += 1;
+            }
+        }
+        let mut dials = match s.dials.take() {
+            Some(Value::Object(m)) => m,
+            _ => Map::new(),
+        };
+        let mut expired_bias: Vec<String> = Vec::new();
+        for (di, dk) in DIAL_KEYS.iter().enumerate() {
+            let mut nd = needs[di].clamp(-2, 2);
+            if needs_halved {
+                nd /= 2;
+            }
+            let mut bias_pull = 0.0_f64;
+            if let Some(Value::Object(db_map)) = s.extras.get("dial_bias")
+                && let Some(Value::Object(b_entry)) = db_map.get(*dk)
+            {
+                let exp_s = b_entry
+                    .get("expires_season")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(-1);
+                if exp_s < 0 || abs_season < exp_s {
+                    bias_pull = b_entry.get("dir").and_then(Value::as_f64).unwrap_or(0.0);
+                } else {
+                    expired_bias.push((*dk).to_owned());
+                }
+            }
+            let pull = leader_pulls[di] + bias_pull;
+            let cap_hi = if is_ck && di == 1 { 1 } else { 4 };
+            // Match `sect_politics.gd:1040-1046` (`RC6-03-P0-05`): converge toward `2 + nd + round(pull)`.
+            let tgt = (2 + nd + gmath::round(pull) as i64).clamp(0, cap_hi);
+            let cur = dials.get(*dk).and_then(Value::as_i64).unwrap_or(2);
+            let diff = tgt - cur;
+            let mut next = cur + diff.signum() * diff.abs().min(max_step);
+            if is_ck && di == 1 {
+                next = next.min(1);
+            }
+            dials.insert((*dk).to_owned(), Value::from(next));
+        }
+        if !expired_bias.is_empty() {
+            let empty_after = if let Some(Value::Object(db_map)) = s.extras.get_mut("dial_bias") {
+                for ek in expired_bias {
+                    db_map.remove(&ek);
+                }
+                db_map.is_empty()
+            } else {
+                false
+            };
+            if empty_after {
+                s.extras.shift_remove("dial_bias");
+            }
+        }
+        s.dials = Some(Value::Object(dials));
     }
-    let (attacker, defender, goal, goal_threshold) =
-        pool[lrng.rand_bounded(pool.len() as u32) as usize].clone();
-    let target_region = db
-        .sects
-        .get(defender)
-        .and_then(|s| s.regions.first().cloned());
-    if let Some(sa) = db.sects.get_mut(attacker) {
-        sa.extras.insert(
-            format!("last_war_year:{defender}"),
-            Value::from(i64::from(year)),
-        );
-    }
-    if let Some(sb) = db.sects.get_mut(defender) {
-        sb.extras.insert(
-            format!("last_war_year:{attacker}"),
-            Value::from(i64::from(year)),
-        );
-    }
-    db.world
-        .w_wars
-        .get_or_insert_with(Default::default)
-        .insert("last_ai_war_year".to_owned(), Value::from(i64::from(year)));
-    open_war(
-        db,
-        &WarRecord {
-            attacker,
-            defender,
-            goal,
-            target_region,
-            warscore: 0,
-            goal_threshold,
-            started_year: year,
-            started_season: season,
-        },
-    );
 }

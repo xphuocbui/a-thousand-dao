@@ -6,6 +6,8 @@
  */
 
 import type { CSSProperties } from "react";
+import { useWindowLocale } from "../../components/window_runtime.js";
+import { trFight } from "./fight_l10n.js";
 
 export const PLAYBACK_SPEEDS = [0.5, 1, 2, 4] as const;
 export type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number];
@@ -13,6 +15,7 @@ export type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number];
 export interface PlaybackBarProps {
   readonly playing: boolean;
   readonly speed: PlaybackSpeed;
+  readonly paceMult?: number;
   readonly autoPace: boolean;
   readonly tMs: number;
   readonly durationMs: number;
@@ -86,6 +89,7 @@ function fmtSec(ms: number): string {
 export function PlaybackBar({
   playing,
   speed,
+  paceMult = 1,
   autoPace,
   tMs,
   durationMs,
@@ -105,6 +109,7 @@ export function PlaybackBar({
   onToggleReducedMotion,
   onToggleMute,
 }: PlaybackBarProps) {
+  const lang = useWindowLocale();
   return (
     <div style={BAR_STYLE} data-testid="fight-playback-bar">
       <button
@@ -112,8 +117,8 @@ export function PlaybackBar({
         className="ttd-btn ttd-btn-compact"
         style={COMPACT_BTN_STYLE}
         onClick={() => onStepBeat(-1)}
-        title="Previous beat"
-        aria-label="Previous beat"
+        title={trFight(lang, "Previous beat", "Nhịp trước", "上一节拍")}
+        aria-label={trFight(lang, "Previous beat", "Nhịp trước", "上一节拍")}
         data-testid="btn-fight-step-prev"
       >
         ⏮
@@ -126,7 +131,7 @@ export function PlaybackBar({
         onClick={onTogglePlay}
         data-testid="btn-fight-play-pause"
       >
-        {playing ? "Pause" : "Play"}
+        {playing ? trFight(lang, "Pause", "Tạm dừng", "暂停") : trFight(lang, "Play", "Phát", "播放")}
       </button>
 
       <button
@@ -134,14 +139,14 @@ export function PlaybackBar({
         className="ttd-btn ttd-btn-compact"
         style={COMPACT_BTN_STYLE}
         onClick={() => onStepBeat(1)}
-        title="Next beat"
-        aria-label="Next beat"
+        title={trFight(lang, "Next beat", "Nhịp tiếp", "下一节拍")}
+        aria-label={trFight(lang, "Next beat", "Nhịp tiếp", "下一节拍")}
         data-testid="btn-fight-step-next"
       >
         ⏭
       </button>
 
-      <div style={{ display: "flex", gap: 2, flexShrink: 0 }} role="group" aria-label="Playback speed">
+      <div style={{ display: "flex", gap: 2, flexShrink: 0 }} role="group" aria-label={trFight(lang, "Playback speed", "Tốc độ phát", "播放倍速")}>
         {PLAYBACK_SPEEDS.map((spd) => (
           <button
             key={spd}
@@ -161,10 +166,10 @@ export function PlaybackBar({
         className={`ttd-btn ttd-btn-compact ${autoPace ? "ttd-btn-active" : ""}`}
         style={COMPACT_BTN_STYLE}
         onClick={onToggleAutoPace}
-        title={`Current archetype: ${activeArchetype}`}
+        title={`${trFight(lang, "Current archetype:", "Hiệu ứng hiện tại:", "当前招式原型：")} ${activeArchetype}`}
         data-testid="btn-fight-auto-pace"
       >
-        Auto-Pace · {speed}×
+        {trFight(lang, "Auto-Pace", "Tự Điều Nhịp", "自动节奏")} · {Number((autoPace ? speed * paceMult : speed).toFixed(2))}×
       </button>
 
       <button
@@ -174,7 +179,7 @@ export function PlaybackBar({
         onClick={onSkipToEnd}
         data-testid="btn-fight-skip-result"
       >
-        Skip to result
+        {trFight(lang, "Skip to result", "Bỏ qua tới kết quả", "跳过至结果")}
       </button>
 
       <input
@@ -184,7 +189,7 @@ export function PlaybackBar({
         step={10}
         value={Math.round(tMs)}
         onChange={(ev) => onScrub(Number(ev.currentTarget.value))}
-        aria-label="Fight timeline"
+        aria-label={trFight(lang, "Fight timeline", "Thanh thời gian trận đấu", "战斗进度条")}
         data-testid="input-fight-scrub"
         style={{ flex: 1, minWidth: 80, accentColor: "var(--ttd-brass-bright)", margin: "0 2px" }}
       />
@@ -200,7 +205,7 @@ export function PlaybackBar({
         onClick={onToggleLog}
         data-testid="btn-fight-log"
       >
-        ● Fight Log (L)
+        ● {trFight(lang, "Fight Log (L)", "Nhật Ký Đấu (L)", "战报 (L)")}
       </button>
 
       <button
@@ -210,7 +215,7 @@ export function PlaybackBar({
         onClick={onBackToMap}
         data-testid="btn-fight-back-map"
       >
-        Back to map (Esc)
+        {trFight(lang, "Back to map (Esc)", "Về bản đồ (Esc)", "返回地图 (Esc)")}
       </button>
 
       <button
@@ -220,7 +225,7 @@ export function PlaybackBar({
         onClick={onToggleReducedMotion}
         data-testid="btn-fight-reduced-motion"
       >
-        {reducedMotion ? "Calm ✓" : "Calm"}
+        {reducedMotion ? trFight(lang, "Calm ✓", "Êm Dịu ✓", "护眼 ✓") : trFight(lang, "Calm", "Êm Dịu", "护眼")}
       </button>
 
       <button
@@ -230,11 +235,11 @@ export function PlaybackBar({
         onClick={onToggleMute}
         data-testid="btn-fight-mute"
       >
-        {muted ? "Muted" : "SFX On"}
+        {muted ? trFight(lang, "Muted", "Tắt tiếng", "静音") : trFight(lang, "SFX On", "Âm thanh", "音效开")}
       </button>
 
-      <span style={BADGE_STYLE} data-testid="fight-flash-badge" title={`Archetype: ${activeArchetype}`}>
-        Flash: {flashesInWindow}/3s
+      <span style={BADGE_STYLE} data-testid="fight-flash-badge" title={`${trFight(lang, "Archetype:", "Kiểu chiêu:", "招式类型：")} ${activeArchetype}`}>
+        {trFight(lang, "Flash", "Chớp", "闪光")}: {flashesInWindow}/3s
       </span>
 
       <span style={{ display: "none" }} data-testid="fight-archetype-badge">

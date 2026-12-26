@@ -60,7 +60,7 @@ pub use crate::defs_world::{
 };
 
 /// Exact `w_meta` version anchors validated against `data_summary.json`.
-#[derive(Debug, Default, Clone, PartialEq, Eq, schemars::JsonSchema)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, serde::Serialize, schemars::JsonSchema)]
 pub struct WMetaAnchors {
     /// `world_continent.json` `map_version` (expected `"c0deaf04bb7f894f"`).
     pub map_version: String,
@@ -72,10 +72,12 @@ pub struct WMetaAnchors {
     pub world_history_data_version: String,
     /// `cast_ratings.json` `data_version` hash string.
     pub cast_ratings_data_version: String,
+    /// `world_place_lore.json` top-level `status` metadata string.
+    pub world_place_lore_status: String,
 }
 
 /// Metadata summary recorded for every active JSON asset validated during load.
-#[derive(Debug, Default, Clone, PartialEq, Eq, schemars::JsonSchema)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, serde::Serialize, schemars::JsonSchema)]
 pub struct ActiveFileSummary {
     /// Logical stem without `.json`.
     pub stem: String,
@@ -100,8 +102,8 @@ pub struct StaticProvinceDef {
     pub region_id: u32,
     /// Province archetype kind.
     pub kind: String,
-    /// Seat kind (`"sect_hall"`, etc.).
-    pub seat_kind: String,
+    /// Authored `seat_kind`, or `None` for wild provinces with `"seat_kind": null`.
+    pub seat_kind_opt: Option<String>,
     /// Optional seat place ID.
     pub seat_place: Option<u32>,
     /// Localized display name.
@@ -145,7 +147,8 @@ pub struct StaticProvinceDef {
 /// Node in the Dao Do v5 constellation map (`dao_do_map.json`, 8,066 nodes).
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct DaoDoNodeDef {
-    /// Numeric node ID matching `nodes` index.
+    /// Authored node ID. IDs are sparse (`0..=9031` over 8,066 nodes) and are not indices
+    /// into `nodes`.
     pub id: u32,
     /// Horizontal layout coordinate.
     pub x: f32,
@@ -163,7 +166,7 @@ pub struct DaoDoNodeDef {
     pub cluster: Option<u32>,
     /// Optional element/root grants (`751` nodes).
     pub grants: OrdMap<String, f64>,
-    /// Scoped stat modifiers (`7,304` nodes).
+    /// Scoped stat modifiers (`7,302` non-empty nodes; `7,304` with key present).
     pub mods: Vec<ScopedModDef>,
     /// Optional capability ID (`25` nodes).
     pub cap: Option<u32>,
@@ -171,11 +174,9 @@ pub struct DaoDoNodeDef {
     pub effect: Option<String>,
     /// Optional trade-off / closure description (`58` nodes; string in `dao_do_map.json`).
     pub closes: Option<String>,
-    /// Whether this node carries unimplemented/pending markers.
-    pub pending: bool,
 }
 
-/// Directed/undirected edge pair referencing indices in `DaoDoMapDef::nodes`.
+/// Directed/undirected edge pair (authored node IDs for `DaoDoMapDef`; dense local indices for `DaoWayDef`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DaoDoEdge {
     /// First node ID.
@@ -187,6 +188,10 @@ pub struct DaoDoEdge {
 /// Compact Dao Do v5 graph container (`8,066` nodes / `8,933` edges).
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct DaoDoMapDef {
+    /// Frozen map identifier (expected `"v5-frozen-2026-11-19"`).
+    pub map: String,
+    /// Layout file identifier (expected `"v5-layout-2026-11-20.json"`).
+    pub layout: String,
     /// Graph baseline identifier (expected `"v5"`).
     pub baseline: String,
     /// Verified `map_sha256`.
@@ -214,11 +219,15 @@ pub struct DaoNodeDef {
     pub y: f32,
     /// Single-character node kind (`S`, `R`, `s`, `N`, `K`, ...).
     pub kind: String,
+    /// Decoded node kind (`"start"`, `"road"`, `"small"`, `"notable"`, `"capstone"`), or the raw
+    /// code when unknown.
+    pub kind_name: String,
     /// Facet index if specified.
     pub facet: Option<u8>,
     /// Modifier row index into `mods_pack` if specified.
     pub mod_row: Option<u16>,
-    /// Optional display label (tab column 1).
+    /// Display label (tab column 1); unlabelled road nodes take the Way's `road_name` and
+    /// unlabelled small nodes their facet's `small_name`.
     pub label: String,
     /// Optional effect base name (tab column 2).
     pub effect: Option<String>,
@@ -435,7 +444,7 @@ pub struct StoryDef {
     /// Number of declared stages.
     pub stage_count: u16,
     /// Reward budget multiplier.
-    pub budget_mult: f32,
+    pub budget_mult: f64,
     /// Maximum item drops across the story.
     pub items_max: i32,
     /// Story trigger/start spec (`mode`, `hook`, `conditions`).
@@ -537,8 +546,8 @@ pub struct TraitDef {
     pub name: String,
     /// Vietnamese name.
     pub name_vi: String,
-    /// Roll weight.
-    pub weight: f32,
+    /// Roll weight (`None` when omitted, where personality callers default to `1.0` per v1).
+    pub weight: Option<f32>,
     /// Positive stat modifier lines (`personality`, `callings`).
     pub boon: Vec<DataVal>,
     /// Negative stat modifier lines (`personality`, `callings`).

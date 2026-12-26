@@ -9,17 +9,30 @@
 import {
   DEFAULT_AUDIO_ASSET_PREFIX,
   SFX_CACHE_MAX_BYTES,
-  type AmbienceContext,
+  SFX_VOICE_CAP,
+  UI_VOICE_CAP,
   type AudioConfig,
   type BusName,
-  type MusicContext,
   type SfxRecipes,
 } from "./audio_types.js";
+import {
+  FALLBACK_AUDIO_CONFIG,
+  deriveAudioContexts,
+  sectIdToAudioKey,
+  type AudioShellContextPatch,
+  type AudioWorldContextPatch,
+} from "./audio_context.js";
 import { AudioBusEngine, type AudioContextLike } from "./audio_engine.js";
 import { AmbienceDirector } from "./ambience_director.js";
 import { MusicDirector } from "./music_director.js";
 import { AudioBufferLruCache, type SfxBufferLike } from "./sfx_cache.js";
 import { AudioCueRouter, CombatSfxMixer } from "./sfx_mixer.js";
+import {
+  CINEMA_CUE_SPECS,
+  CINEMA_OPENING_STEMS,
+  MECHANIC_CUE_SPECS,
+  TRIBULATION_OPENING_STEMS,
+} from "./combat_cues.js";
 import { ActiveBufferTracker, AsyncSfxLoader } from "./sfx_loader.js";
 import {
   ALL_UI_CUE_IDS,
@@ -28,161 +41,26 @@ import {
   AUDIO_SFX_EVENT,
   AUDIO_UI_EVENT,
   registerCueRuntimeHandler,
+  resolveGameSfxId,
+  resolveUiCueId,
   type AudioCueEventDetail,
   type PlayCueOptions,
 } from "./ui_cues.js";
 import type { StreamDeckFactory } from "./stream_deck.js";
 
-/** Shell-driven audio context pushed by `ShellWindowHosts` / `FightScreen`. */
-export interface AudioShellContextPatch {
-  readonly activePanelKind?: string | null;
-  readonly activeFullKind?: string | null;
-  readonly inPauseMenu?: boolean;
-  readonly inFight?: boolean;
-  readonly inTribulation?: boolean;
-  readonly inAbode?: boolean;
-  readonly inWorkshop?: boolean;
-  readonly inMarket?: boolean;
-  readonly inBarter?: boolean;
-  readonly inAuction?: boolean;
-  readonly inSuccession?: boolean;
-  readonly onTitleScreen?: boolean;
-  readonly specialEvent?: boolean;
-  readonly preferredTrackId?: string;
-}
-
-/** World-driven audio context pushed by `TopHudBar` / session hooks. */
-export interface AudioWorldContextPatch {
-  readonly onTitleScreen?: boolean;
-  readonly season?: number;
-  readonly sectKey?: string;
-  readonly atWar?: boolean;
-  readonly inCalamity?: boolean;
-  readonly placeName?: string;
-  readonly regionName?: string;
-  readonly biome?: string;
-  readonly climateBand?: string;
-  readonly tempC?: number;
-}
-
-const SECT_AUDIO_KEY_BY_ID: Readonly<Record<string, string>> = {
-  s1: "thien_xu", s2: "tung_dao", s3: "lac_ha", s4: "thinh_vu",
-  s5: "bang_tam", s6: "thuy_vi", s7: "phuong_minh",
-};
-
-const SECT_NAME_HINTS: readonly (readonly [string, string])[] = [
-  ["thien xu", "thien_xu"], ["tung dao", "tung_dao"], ["lac ha", "lac_ha"],
-  ["thinh vu", "thinh_vu"], ["bang tam", "bang_tam"], ["thuy vi", "thuy_vi"],
-  ["phuong minh", "phuong_minh"],
-];
-
-/** Maps Y200 sect IDs (`s1..s7`) or localized names to the 7 audio `sect_theme` keys. */
-export function sectIdToAudioKey(sectId?: string | null, sectName?: string | null): string {
-  const idClean = (sectId ?? "").trim().toLowerCase();
-  if (idClean in SECT_AUDIO_KEY_BY_ID) {
-    return SECT_AUDIO_KEY_BY_ID[idClean] ?? "";
-  }
-  for (const key of Object.values(SECT_AUDIO_KEY_BY_ID)) {
-    if (idClean === key) return key;
-  }
-  const folded = (sectName ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[đĐ]/g, "d")
-    .toLowerCase();
-  for (const [hint, key] of SECT_NAME_HINTS) {
-    if (folded.includes(hint)) return key;
-  }
-  return "";
-}
-
-/** Derives canonical `MusicContext` + `AmbienceContext` + ducking levels from shell & world state. */
-export function deriveAudioContexts(
-  shell: AudioShellContextPatch,
-  world: AudioWorldContextPatch,
-): {
-  readonly music: MusicContext;
-  readonly ambience: AmbienceContext;
-  readonly pauseDuckDb: number;
-  readonly inFight: boolean;
-} {
-  const full = (shell.activeFullKind ?? "").trim().toLowerCase();
-  const panel = (shell.activePanelKind ?? "").trim().toLowerCase();
-  const inFight = shell.inFight === true || full === "fight";
-  const inTribulation = shell.inTribulation === true || full === "tribulation";
-  const inSuccession = shell.inSuccession === true || full === "succession";
-  const inAbode =
-    shell.inAbode === true || shell.inWorkshop === true ||
-    full === "abode" || full === "refining" || full === "talismans";
-  const inAuction = shell.inAuction === true || full === "auction";
-  const inMarket = shell.inMarket === true || panel === "market";
-  const inBarter = shell.inBarter === true || panel === "barter";
-  const inPauseMenu = shell.inPauseMenu === true;
-  const onTitleScreen = shell.onTitleScreen === true || world.onTitleScreen === true;
-  const specialActive = shell.specialEvent === true || inSuccession;
-  const preferredTrackId =
-    shell.preferredTrackId ?? (inSuccession ? "elegy_of_passing_seasons" : undefined);
-
-  const music: MusicContext = {
-    inMenu: onTitleScreen && !inFight && !inTribulation,
-    specialEvent: specialActive,
-    inTribulation,
-    inCalamity: world.inCalamity === true && !inFight,
-    atWar: inFight || world.atWar === true,
-    inFight,
-    sectKey: world.sectKey ?? "",
-    ...(preferredTrackId !== undefined ? { preferredTrackId } : {}),
-  };
-
-  const ambience: AmbienceContext = {
-    onTitleScreen: onTitleScreen && !inFight && !inTribulation,
-    inTribulation,
-    inAbode,
-    inWorkshop: shell.inWorkshop === true || full === "refining" || full === "talismans",
-    inMarketAuction: inAuction || inMarket || inBarter,
-    inMarket,
-    inBarter,
-    inAuction,
-    ...(world.season !== undefined ? { season: world.season } : {}),
-    ...(world.placeName !== undefined ? { placeName: world.placeName } : {}),
-    ...(world.regionName !== undefined ? { regionName: world.regionName } : {}),
-    ...(world.biome !== undefined ? { biome: world.biome } : {}),
-    ...(world.climateBand !== undefined ? { climateBand: world.climateBand } : {}),
-    ...(world.tempC !== undefined ? { tempC: world.tempC } : {}),
-  };
-
-  return {
-    music,
-    ambience,
-    pauseDuckDb: inPauseMenu ? -4.0 : 0.0,
-    inFight,
-  };
-}
-
-export const FALLBACK_AUDIO_CONFIG: AudioConfig = {
-  schemaVersion: 1,
-  buses: ["Master", "Music", "Ambience", "SFX", "UI"],
-  supportedExtensions: [".ogg"],
-  music: {
-    gapMinSec: 4, gapMaxSec: 12, fadeSec: 2.2, interruptFadeSec: 0.9,
-    longRemainingSec: 60, defaultMinRepeatGap: 5, pools: {}, tracks: [],
-  },
-  ambience: {
-    fadeSec: 2.5, rotateSec: 120, volumeDb: -8, trackVolumesDb: {}, pools: {},
-  },
-  sfx: { poolSize: 8, folder: "audio/sfx", cues: {} },
-  ui: { poolSize: 4, folder: "audio/ui", cues: {} },
+export {
+  FALLBACK_AUDIO_CONFIG,
+  deriveAudioContexts,
+  sectIdToAudioKey,
+  type AudioShellContextPatch,
+  type AudioWorldContextPatch,
 };
 
 export interface AudioRuntimeOptions {
-  readonly context?: AudioContextLike;
-  readonly deckFactory?: StreamDeckFactory;
-  readonly assetPrefix?: string;
-  readonly useTimers?: boolean;
-  readonly attachBrowserEvents?: boolean;
+  readonly context?: AudioContextLike; readonly deckFactory?: StreamDeckFactory;
+  readonly assetPrefix?: string; readonly useTimers?: boolean; readonly attachBrowserEvents?: boolean;
   readonly fetchFn?: (url: string) => Promise<{ ok: boolean; arrayBuffer(): Promise<ArrayBuffer> }>;
-  readonly initialVolumes?: Partial<Record<BusName, number>>;
-  readonly initialMute?: boolean;
+  readonly initialVolumes?: Partial<Record<BusName, number>>; readonly initialMute?: boolean;
 }
 
 /** Coordinates all 5 Web Audio buses, streaming directors, LRU SFX loader, and gesture unlock. */
@@ -191,7 +69,6 @@ export class AudioRuntime {
   readonly cache: AudioBufferLruCache;
   readonly loader: AsyncSfxLoader;
   readonly tracker: ActiveBufferTracker;
-  private readonly combatTracker = new ActiveBufferTracker();
   private readonly assetPrefix: string;
   private readonly deckFactory: StreamDeckFactory | undefined;
   private readonly useTimers: boolean;
@@ -204,11 +81,14 @@ export class AudioRuntime {
   private clockTimer: ReturnType<typeof setInterval> | null = null;
   private lastClockTickMs = 0;
   private shellCtx: AudioShellContextPatch = {};
-  private worldCtx: AudioWorldContextPatch = { onTitleScreen: true };
+  // Never default worldCtx.onTitleScreen=true; shell controls title state (RC507-P0-01).
+  private worldCtx: AudioWorldContextPatch = {};
   private userPaused = false;
+  private hiddenPaused = false;
   private listenersAttached = false;
   private gestureAttached = false;
   private disposed = false;
+  private cueEpoch = 0;
 
   private readonly onGesture = (): void => {
     void this.unlockFromGesture();
@@ -243,23 +123,17 @@ export class AudioRuntime {
     this.engine = new AudioBusEngine({
       ...(options.context !== undefined ? { context: options.context } : {}),
       autoAttachBrowserListeners: this.attachBrowserEvents,
-      initialVolumes: options.initialVolumes ?? {
-        Master: 100, Music: 80, Ambience: 70, SFX: 90, UI: 85,
-      },
+      initialVolumes: options.initialVolumes ?? { Master: 100, Music: 80, Ambience: 70, SFX: 90, UI: 85 },
       initialMute: options.initialMute ?? false,
+      onVisibilitySuspendChange: (hidden) => this.handleVisibilityChange(hidden),
     });
     this.cache = new AudioBufferLruCache(SFX_CACHE_MAX_BYTES);
     this.tracker = new ActiveBufferTracker();
     this.loader = new AsyncSfxLoader({
-      engine: this.engine,
-      cache: this.cache,
-      assetPrefix: this.assetPrefix,
+      engine: this.engine, cache: this.cache, assetPrefix: this.assetPrefix,
       ...(options.fetchFn !== undefined ? { fetchFn: options.fetchFn } : {}),
     });
-
-    if (this.attachBrowserEvents) {
-      this.attachWindowListeners();
-    }
+    if (this.attachBrowserEvents) this.attachWindowListeners();
   }
 
   getMusicDirector(): MusicDirector | null { return this.musicDirector; }
@@ -271,6 +145,7 @@ export class AudioRuntime {
   /** Configures (or reconfigures) MusicDirector, AmbienceDirector, and AudioCueRouter from `audio_config.json`. */
   configure(cfg: AudioConfig): void {
     if (this.disposed) return;
+    this.cueEpoch += 1;
     this.config = cfg;
     this.musicDirector?.dispose();
     this.ambienceDirector?.dispose();
@@ -283,8 +158,8 @@ export class AudioRuntime {
       useTimers: this.useTimers,
       ...(this.deckFactory !== undefined ? { deckFactory: this.deckFactory } : {}),
     });
-    // Start unpaused by default unless the user explicitly clicked Pause in MusicPlayerWidget.
-    this.musicDirector.setPaused(this.userPaused);
+    // Start unpaused by default unless the user explicitly clicked Pause or tab is hidden.
+    this.musicDirector.setPaused(this.userPaused || this.hiddenPaused);
 
     this.ambienceDirector = new AmbienceDirector({
       config: cfg,
@@ -294,18 +169,27 @@ export class AudioRuntime {
       useTimers: this.useTimers,
       ...(this.deckFactory !== undefined ? { deckFactory: this.deckFactory } : {}),
     });
+    this.ambienceDirector.setPaused(this.hiddenPaused);
 
     this.cueRouter = new AudioCueRouter(cfg, {
       cache: this.cache,
       loader: (stem) => this.loader.getSync(stem),
       onVoicePlay: (voice) => {
         const buf = this.cache.get(voice.stem);
+        const cap = voice.bus === "UI" ? UI_VOICE_CAP : SFX_VOICE_CAP;
+        if (this.tracker.countForBus(voice.bus) >= cap) {
+          this.tracker.stopOldest(voice.bus);
+        }
         this.tracker.play(this.engine, voice.bus, buf, {
           pitchScale: voice.pitchScale,
           gainDb: voice.gainDb,
+          origin: "cue",
         });
       },
-      onStopAll: () => this.tracker.stopAll(),
+      onStopAll: () => {
+        this.cueEpoch += 1;
+        this.tracker.stopByOrigin("cue");
+      },
     });
 
     this.startClockPump();
@@ -315,12 +199,49 @@ export class AudioRuntime {
   /** Tracks explicit user pause preference so context switches never force music back on or stuck off. */
   setUserPaused(paused: boolean): void {
     this.userPaused = paused;
-    this.musicDirector?.setPaused(paused);
+    if (!this.hiddenPaused) this.musicDirector?.setPaused(paused);
+  }
+
+  /** Handles tab visibility suspend/resume without clobbering `userPaused` (RC507-P3-20). */
+  handleVisibilityChange(hidden: boolean): void {
+    if (this.disposed) return;
+    if (hidden) {
+      if (!this.hiddenPaused) {
+        this.hiddenPaused = true;
+        this.musicDirector?.setPaused(true);
+        this.ambienceDirector?.setPaused(true);
+      }
+    } else if (this.hiddenPaused) {
+      this.hiddenPaused = false;
+      this.ambienceDirector?.setPaused(false);
+      if (!this.userPaused) {
+        this.musicDirector?.setPaused(false);
+      }
+    }
   }
 
   /** Updates shell-driven state (open window, full-screen route, pause menu, combat). */
   updateShellContext(patch: AudioShellContextPatch): void {
-    this.shellCtx = { ...this.shellCtx, ...patch };
+    // Preserve post-victory calm latch across overlay toggles while still viewing Tribulation summary (RC7B-P1-04).
+    const staysOnSurvivedTribulation =
+      this.shellCtx.activeFullKind === "tribulation" &&
+      this.shellCtx.tribulationSurvived === true &&
+      patch.inFight !== true &&
+      (patch.activeFullKind === undefined || patch.activeFullKind === "tribulation");
+    const clearSurvived =
+      patch.tribulationSurvived === undefined &&
+      !staysOnSurvivedTribulation &&
+      (patch.inTribulation === true ||
+        patch.inFight === true ||
+        (patch.activeFullKind !== undefined && patch.activeFullKind !== "tribulation"));
+    this.shellCtx = {
+      ...this.shellCtx,
+      ...patch,
+      ...(staysOnSurvivedTribulation && patch.tribulationSurvived === undefined
+        ? { inTribulation: false, tribulationSurvived: true }
+        : {}),
+      ...(clearSurvived ? { tribulationSurvived: false } : {}),
+    };
     this.evaluateAll();
   }
 
@@ -335,69 +256,131 @@ export class AudioRuntime {
     this.engine.applyLevels(muted, volumes);
   }
 
-  /** Plays a verified UI cue through `AudioCueRouter` + Web Audio (background-loads on first miss). */
+  private playCueWithLateLoad(bus: "UI" | "SFX", stem: string, pitchScale: number, gainDb: number): void {
+    const requestedAtMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const epoch = this.cueEpoch;
+    this.loader.getSync(stem, (buf: SfxBufferLike) => {
+      const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+      if (!this.disposed && this.cueEpoch === epoch && !this.engine.isMasterMuted() && nowMs - requestedAtMs <= 500) {
+        const cap = bus === "UI" ? UI_VOICE_CAP : SFX_VOICE_CAP;
+        if (this.tracker.countForBus(bus) >= cap) {
+          this.tracker.stopOldest(bus);
+        }
+        this.tracker.play(this.engine, bus, buf, { pitchScale, gainDb, origin: "cue" });
+      }
+    });
+  }
+
+  /** Stops all active UI/non-combat SFX voices and invalidates pending late-load callbacks (`RC607-P2-15`). */
+  stopAllCues(): void {
+    this.cueEpoch += 1;
+    this.cueRouter?.stopAll();
+    this.tracker.stopByOrigin("cue");
+  }
+
+  /** Plays a verified UI cue (normalizing aliases via `resolveUiCueId`; RC07-P2-15). */
   playUi(cueId: string, opts?: PlayCueOptions): boolean {
     if (this.disposed || this.cueRouter === null) return false;
-    const stem = `ui/${cueId}`;
+    const canonical = resolveUiCueId(cueId) ?? cueId;
+    const stem = `ui/${canonical}`;
     const alreadyCached = this.cache.get(stem) !== null;
-    const res = this.cueRouter.playUi(cueId, opts?.cooldownMs, opts?.pitchMult, opts?.volumeOffsetDb);
-    if (res.played && !alreadyCached) {
-      this.loader.getSync(stem, (buf: SfxBufferLike) => {
-        if (!this.disposed && !this.engine.isMasterMuted()) {
-          this.tracker.play(this.engine, "UI", buf, {
-            pitchScale: res.pitchScale,
-            gainDb: res.gainDb,
-          });
-        }
-      });
-    }
+    const res = this.cueRouter.playUi(canonical, opts?.cooldownMs, opts?.pitchMult, opts?.volumeOffsetDb);
+    if (res.played && !alreadyCached) this.playCueWithLateLoad("UI", stem, res.pitchScale, res.gainDb);
     return res.played;
   }
 
-  /** Triggers the breakthrough / special-event music stinger when unmuted and configured. */
-  triggerSpecialStinger(preferredTrackId: string = "", durationSec: number = 24.0): boolean {
+  /** Triggers the breakthrough / special-event music stinger with optional follow-up calm track. */
+  triggerSpecialStinger(preferredTrackId = "", durationSec = 24.0, followUpTrackId = ""): boolean {
     if (this.disposed || this.userPaused || this.engine.isMasterMuted()) return false;
-    return this.musicDirector?.triggerSpecialStinger(preferredTrackId, durationSec) ?? false;
+    return this.musicDirector?.triggerSpecialStinger(preferredTrackId, durationSec, followUpTrackId) ?? false;
   }
 
-  /** Plays a verified non-combat gameplay SFX cue through `AudioCueRouter` + Web Audio. */
+  /** Plays a verified non-combat gameplay SFX cue (normalizing aliases; RC07-P2-15). */
   playSfx(cueId: string, opts?: PlayCueOptions): boolean {
     if (this.disposed || this.cueRouter === null) return false;
-    const stem = `sfx/${cueId}`;
+    const canonical = resolveGameSfxId(cueId) ?? cueId;
+    const stem = `sfx/${canonical}`;
     const alreadyCached = this.cache.get(stem) !== null;
-    const res = this.cueRouter.playSfx(cueId, opts?.cooldownMs, opts?.pitchMult, opts?.volumeOffsetDb);
-    if (res.played && cueId === "breakthrough_success") {
-      this.triggerSpecialStinger();
+    const res = this.cueRouter.playSfx(canonical, opts?.cooldownMs, opts?.pitchMult, opts?.volumeOffsetDb);
+    if (res.played && canonical === "breakthrough_success") {
+      this.triggerSpecialStinger("dawn_of_a_new_realm");
+    } else if (res.played && canonical === "tribulation_pass") {
+      this.shellCtx = { ...this.shellCtx, inTribulation: false, tribulationSurvived: true };
+      // Exit tribulation_storm ambience immediately without pre-evaluating `after_the_tribulation_rain` over the stinger (`RC607-P1-11`).
+      const derived = deriveAudioContexts(this.shellCtx, this.worldCtx);
+      this.engine.setPauseDuckDb(derived.pauseDuckDb);
+      this.engine.setAmbiencePauseDuckDb(derived.ambiencePauseDuckDb);
+      this.ambienceDirector?.setFightDuck(derived.inFight);
+      this.ambienceDirector?.evaluateContext(derived.ambience);
+      // Sync base MusicContext (inTribulation: false, specialEvent: false) so skip/unpause/post-rain never snap back to storm (RC7B-P1-04).
+      const { preferredTrackId: _dropPref, ...baseMusic } = derived.music;
+      const postTribMusic = { ...baseMusic, inTribulation: false, specialEvent: false };
+      this.musicDirector?.syncBaseContext(postTribMusic);
+      if (!this.triggerSpecialStinger("dawn_of_a_new_realm", 24.0, "after_the_tribulation_rain")) {
+        this.musicDirector?.evaluateContext(postTribMusic);
+      }
+    } else if (res.played && canonical === "tribulation_start" && this.shellCtx.tribulationSurvived === true) {
+      this.shellCtx = { ...this.shellCtx, inTribulation: true, tribulationSurvived: false };
+      this.evaluateAll();
     }
-    if (res.played && !alreadyCached) {
-      this.loader.getSync(stem, (buf: SfxBufferLike) => {
-        if (!this.disposed && !this.engine.isMasterMuted()) {
-          this.tracker.play(this.engine, "SFX", buf, {
-            pitchScale: res.pitchScale,
-            gainDb: res.gainDb,
-          });
-        }
-      });
-    }
+    if (res.played && !alreadyCached) this.playCueWithLateLoad("SFX", stem, res.pitchScale, res.gainDb);
     return res.played;
   }
 
-  /** Creates a live `CombatSfxMixer` wired to the shared 5-bus engine with isolated voice tracking. */
-  createCombatSfxMixer(recipes: SfxRecipes): CombatSfxMixer {
+  /** Creates a live `CombatSfxMixer` wired to the shared 5-bus engine with bounded preloads (`<= 6 MiB`; RC07-P1-18, RC507-P2-07). */
+  createCombatSfxMixer(
+    recipes: SfxRecipes,
+    options?: { readonly isTribulation?: boolean; readonly preloadStems?: readonly string[] },
+  ): CombatSfxMixer {
+    if (options?.preloadStems !== undefined) {
+      this.loader.preloadMany(options.preloadStems);
+    } else {
+      const deathRefusalStem = MECHANIC_CUE_SPECS["death_refusal_trigger"]?.stem;
+      const isTrib = options?.isTribulation === true;
+      const cinemaStems = isTrib ? CINEMA_OPENING_STEMS : Object.values(CINEMA_CUE_SPECS).map((spec) => spec.stem);
+      this.loader.preloadMany([
+        ...cinemaStems,
+        ...(deathRefusalStem !== undefined ? [deathRefusalStem] : []),
+        ...(isTrib ? TRIBULATION_OPENING_STEMS : []),
+      ]);
+    }
+    const transientReady = new Map<string, SfxBufferLike>();
     return new CombatSfxMixer({
       recipes,
       engine: this.engine,
       cache: this.cache,
-      loader: (stem) => this.loader.getSync(stem),
+      stepsEngineDuck: false, // `stepClock` owns the duck envelope.
+      loader: (stem, onReady) =>
+        this.loader.getSync(
+          stem,
+          onReady === undefined
+            ? undefined
+            : (readyBuf: SfxBufferLike) => {
+                transientReady.set(stem, readyBuf);
+                try {
+                  onReady(readyBuf);
+                } finally {
+                  transientReady.delete(stem);
+                }
+              },
+        ),
       onVoicePlay: (voice) => {
-        const buf = this.cache.get(voice.stem);
-        this.combatTracker.play(this.engine, "SFX", buf, {
+        const buf = this.cache.get(voice.stem) ?? transientReady.get(voice.stem) ?? null;
+        if (buf === null) return null;
+        if (this.tracker.countForBus("SFX") >= SFX_VOICE_CAP) {
+          if (!this.tracker.stopOldest("SFX", "cue")) {
+            this.tracker.stopOldest("SFX");
+          }
+        }
+        return this.tracker.playTracked(this.engine, "SFX", buf, {
           pitchScale: voice.pitchScale,
           gainDb: voice.gainDb,
           lowpassHz: voice.lowpassHz,
+          origin: "combat",
         });
       },
-      onStopAll: () => this.combatTracker.stopAll(),
+      onVoiceStop: (handle) => { this.tracker.stopVoice(handle); },
+      onStopAll: () => this.tracker.stopByOrigin("combat"),
     });
   }
 
@@ -406,6 +389,7 @@ export class AudioRuntime {
     if (this.disposed) return;
     const derived = deriveAudioContexts(this.shellCtx, this.worldCtx);
     this.engine.setPauseDuckDb(derived.pauseDuckDb);
+    this.engine.setAmbiencePauseDuckDb(derived.ambiencePauseDuckDb);
     this.ambienceDirector?.setFightDuck(derived.inFight);
     this.musicDirector?.evaluateContext(derived.music);
     this.ambienceDirector?.evaluateContext(derived.ambience);
@@ -429,7 +413,7 @@ export class AudioRuntime {
     if (this.disposed || !Number.isFinite(deltaSec) || deltaSec <= 0) return;
     this.cueRouter?.step(deltaSec);
     this.ambienceDirector?.stepRotation(deltaSec);
-    this.engine.stepDuck(deltaSec);
+    this.engine.stepDuck(deltaSec, deltaSec);
   }
 
   /** Evicts decoded combat/non-UI SFX buffers so desktop renderer RAM drops after leaving FightScreen. */
@@ -439,10 +423,10 @@ export class AudioRuntime {
 
   dispose(): void {
     if (this.disposed) return;
+    this.cueEpoch += 1;
     this.disposed = true;
     this.stopClockPump();
     this.detachWindowListeners();
-    this.combatTracker.stopAll();
     this.tracker.stopAll();
     this.cueRouter?.stopAll();
     this.musicDirector?.dispose();
@@ -507,6 +491,11 @@ export class AudioRuntime {
 
 let singletonRuntime: AudioRuntime | null = null;
 
+/** Side-effect-free peek of the shared `AudioRuntime` singleton (`null` if not yet created; `RC607-P3-15`). */
+export function peekAudioRuntime(): AudioRuntime | null {
+  return singletonRuntime;
+}
+
 /** Returns (and lazily creates) the shared app-wide `AudioRuntime` singleton. */
 export function getAudioRuntime(): AudioRuntime {
   if (singletonRuntime === null) {
@@ -531,8 +520,11 @@ export function updateAudioWorldContext(patch: AudioWorldContextPatch): void {
 }
 
 /** Creates a live `CombatSfxMixer` wired to the shared `AudioRuntime` engine + loader. */
-export function createLiveCombatSfxMixer(recipes: SfxRecipes): CombatSfxMixer {
-  return getAudioRuntime().createCombatSfxMixer(recipes);
+export function createLiveCombatSfxMixer(
+  recipes: SfxRecipes,
+  options?: { readonly isTribulation?: boolean; readonly preloadStems?: readonly string[] },
+): CombatSfxMixer {
+  return getAudioRuntime().createCombatSfxMixer(recipes, options);
 }
 
 /** Updates explicit user pause state on the shared `AudioRuntime`. */
@@ -541,8 +533,12 @@ export function setRuntimeUserPaused(paused: boolean): void {
 }
 
 /** Triggers the breakthrough / special-event stinger on the shared `AudioRuntime`. */
-export function triggerSpecialStinger(preferredTrackId: string = "", durationSec: number = 24.0): boolean {
-  return getAudioRuntime().triggerSpecialStinger(preferredTrackId, durationSec);
+export function triggerSpecialStinger(
+  preferredTrackId: string = "",
+  durationSec: number = 24.0,
+  followUpTrackId: string = "",
+): boolean {
+  return getAudioRuntime().triggerSpecialStinger(preferredTrackId, durationSec, followUpTrackId);
 }
 
 /** Disposes and clears the singleton (used in teardown & tests). */

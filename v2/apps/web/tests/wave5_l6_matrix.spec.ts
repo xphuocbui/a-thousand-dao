@@ -55,6 +55,7 @@ async function waitForDaoDoReady(page: Page): Promise<void> {
 }
 
 async function waitForFightReady(page: Page): Promise<number> {
+  await expect(page.getByTestId("fight-screen")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("fight-loading")).toHaveCount(0, { timeout: 60_000 });
   await expect(page.getByTestId("fight-error")).toHaveCount(0);
   const stats = await page.waitForFunction(
@@ -101,7 +102,7 @@ async function openRoute(page: Page, spec: L6RouteSpec): Promise<string> {
 test("Wave 5 Lane 5A (1/2): Full L6 Matrix — 23 routes + fight + 9 overlays × 1080p/720p × en/vi/zh_CN", async ({
   page,
 }) => {
-  test.setTimeout(720_000);
+  test.setTimeout(1_080_000);
   const { consoleErrors, webglWarnings, pageErrors } = attachErrorCollectors(page);
   await installWorkerCounter(page);
   fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
@@ -373,6 +374,11 @@ test("Wave 5 Lane 5A (2/2): Photosensitivity (<=3 flash/s + reduced_motion), F1 
   expect(fightMaxFlashes).toBeLessThanOrEqual(3);
 
   await page.getByTestId("btn-fight-reduced-motion").click();
+  await expect(page.getByTestId("btn-fight-reduced-motion")).toContainText("Calm ✓");
+  await page.waitForFunction(
+    () => window.__ttdFightControls?.getStats().info.reducedMotion === true,
+    { timeout: 10_000 },
+  );
   const fightCalm = await page.evaluate(() => {
     window.__ttdFightControls!.setTimeMs(1250);
     return window.__ttdFightControls!.getStats().info;

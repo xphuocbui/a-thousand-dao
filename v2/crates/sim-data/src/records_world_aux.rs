@@ -54,6 +54,7 @@ pub struct AuctionRecord {
     pub lots: Vec<Value>,
     /// Resolved lots.
     pub resolved_lots: Vec<Value>,
+    // WIRE-ORDER FROZEN: keep `extras` strictly last for positional `rmp_serde` compatibility.
     /// Extension map.
     #[serde(default, skip_serializing_if = "OrdMap::is_empty")]
     pub extras: OrdMap<String, Value>,
@@ -91,6 +92,7 @@ pub struct RatingRecord {
     pub kd_ids: Option<Vec<String>>,
     /// KD year.
     pub kd_year: Option<Value>,
+    // WIRE-ORDER FROZEN: keep `extras` strictly last for positional `rmp_serde` compatibility.
     /// Extension map.
     #[serde(default, skip_serializing_if = "OrdMap::is_empty")]
     pub extras: OrdMap<String, Value>,
@@ -110,6 +112,7 @@ pub struct StandingRecord {
     pub standing: f64,
     /// Contribution points.
     pub contribution: f64,
+    // WIRE-ORDER FROZEN: keep `extras` strictly last for positional `rmp_serde` compatibility.
     /// Extension map.
     #[serde(default, skip_serializing_if = "OrdMap::is_empty")]
     pub extras: OrdMap<String, Value>,
@@ -173,6 +176,7 @@ pub struct GreatProjectRecord {
     pub lore_en: Option<String>,
     /// Vietnamese lore.
     pub lore_vi: Option<String>,
+    // WIRE-ORDER FROZEN: keep `extras` strictly last for positional `rmp_serde` compatibility.
     /// Extension map.
     #[serde(default, skip_serializing_if = "OrdMap::is_empty")]
     pub extras: OrdMap<String, Value>,
@@ -208,6 +212,7 @@ pub struct EventFlagRecord {
     pub lo: Option<i64>,
     /// Optional 64-bit split high word.
     pub hi: Option<i64>,
+    // WIRE-ORDER FROZEN: keep `extras` strictly last for positional `rmp_serde` compatibility.
     /// Extension map.
     #[serde(default, skip_serializing_if = "OrdMap::is_empty")]
     pub extras: OrdMap<String, Value>,
@@ -239,6 +244,7 @@ pub struct EventFollowupRecord {
     pub followup_of: String,
     /// Scope bindings.
     pub scopes: Value,
+    // WIRE-ORDER FROZEN: keep `extras` strictly last for positional `rmp_serde` compatibility.
     /// Extension map.
     #[serde(default, skip_serializing_if = "OrdMap::is_empty")]
     pub extras: OrdMap<String, Value>,
@@ -278,6 +284,7 @@ pub struct EventStoryRecord {
     pub scopes: Value,
     /// Variables map.
     pub variables: Value,
+    // WIRE-ORDER FROZEN: keep `extras` strictly last for positional `rmp_serde` compatibility.
     /// Extension map.
     #[serde(default, skip_serializing_if = "OrdMap::is_empty")]
     pub extras: OrdMap<String, Value>,
@@ -321,6 +328,7 @@ pub struct QuestBoardRecord {
     pub slots: Vec<Value>,
     /// Spent pairs.
     pub spent_pairs: Value,
+    // WIRE-ORDER FROZEN: keep `extras` strictly last for positional `rmp_serde` compatibility.
     /// Extension map.
     #[serde(default, skip_serializing_if = "OrdMap::is_empty")]
     pub extras: OrdMap<String, Value>,
@@ -336,7 +344,7 @@ pub struct QuestMetaRecord {
     pub fields: OrdMap<String, Value>,
 }
 
-/// Typed container for all 12 named `world` table records in `state_census.json`.
+/// Typed container for all 13 named `world` table records in `state_census.json` (+ `extras`).
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct WorldNamedRecords {

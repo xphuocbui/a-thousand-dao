@@ -3,12 +3,23 @@
 //! Mirrors `src/gameplay/relationships/tie_tick.gd`. Zero randomness: deterministic
 //! queue order followed by numeric `PersonId::cmp_numeric` / `TieId::cmp_numeric`.
 
-use serde_json::{Map, Value, json};
+#[path = "tie_parse.rs"]
+mod tie_parse;
+#[path = "tie_tick_ops.rs"]
+mod tie_tick_ops;
+
+use self::tie_parse::drain_queue;
+use self::tie_tick_ops::{
+    BetrayalReq, apply_betrayal, apply_repay, apply_soft_or_debt, op_names_dead, part_exists,
+};
+
+use serde_json::{Value, json};
 use sim_core::{IdKey, OrdMap, PersonId, TieId};
 use sim_state::WorldDb;
 
+use crate::demographics::s2_people::{fast_parse_person_id, fast_parse_place_id};
 use crate::ties::tie_inherit::inherit_on_death;
-use crate::ties::ties_ops::{self, SoftWrite, TiesConfig};
+use crate::ties::ties_ops::{self, TiesConfig};
 use crate::ties::ties_pin;
 
 /// Parsed tie queue operation drained from `db.world.w_tie_queue`.
@@ -45,6 +56,9 @@ pub enum TieOp {
         other: PersonId,
         sk: String,
         delta: i64,
+        deed: bool,
+        floor: bool,
+        outside_cap: bool,
         cause: Value,
     },
     Debt {
@@ -58,6 +72,8 @@ pub enum TieOp {
         b: PersonId,
         pk: String,
         allow_taboo: bool,
+        authored: bool,
+        allow_vow_break: bool,
     },
 }
 
@@ -74,7 +90,7 @@ pub struct TieTickResult {
 
 /// Executes all 7 passes of `S8b_ties` in strict numeric `_id_key` order.
 pub fn run_s8b_ties(db: &mut WorldDb, cfg: &TiesConfig, abs_season: i64) -> TieTickResult {
-    let ops = drain_queue(db);
+    let ops = drain_queue(db, cfg);
     let mut res = TieTickResult {
         ops_processed: ops.len(),
         ..TieTickResult::default()
@@ -171,18 +187,30 @@ pub fn run_s8b_ties(db: &mut WorldDb, cfg: &TiesConfig, abs_season: i64) -> TieT
     }
 
     // Pass 5: New pinned parts, then deferred new soft/debt parts.
+    // Do NOT evict after Pass 5: `write_soft`/`write_debt_opts` enforce per-owner caps on entry
+    // while preserving Rule 7 pinned-overflow and `outside_cap` exemptions.
     for op in &live {
         if let TieOp::Pinned {
             a,
             b,
             pk,
             allow_taboo,
+            authored,
+            allow_vow_break,
         } = op
         {
             let ok = if pk == "dao_lu" {
-                ties_pin::pin_dao_lu(db, *a, *b, abs_season, *allow_taboo)
+                ties_pin::pin_dao_lu_full(
+                    db,
+                    *a,
+                    *b,
+                    abs_season,
+                    *allow_taboo,
+                    *authored,
+                    *allow_vow_break,
+                )
             } else {
-                ties_pin::add_pinned(db, *a, *b, pk, abs_season)
+                ties_pin::add_pinned_checked(db, *a, *b, pk, abs_season, *allow_taboo, *authored)
             };
             if ok {
                 touched.insert(*a, ());
@@ -192,19 +220,6 @@ pub fn run_s8b_ties(db: &mut WorldDb, cfg: &TiesConfig, abs_season: i64) -> TieT
     }
     for op in deferred_new {
         apply_soft_or_debt(cfg, db, op, abs_season, &mut touched);
-        match op {
-            TieOp::Soft { holder, other, .. } => {
-                res.evictions += evict_to_limit(cfg, db, *holder, abs_season);
-                res.evictions += evict_to_limit(cfg, db, *other, abs_season);
-            }
-            TieOp::Debt {
-                debtor, creditor, ..
-            } => {
-                res.evictions += evict_to_limit(cfg, db, *debtor, abs_season);
-                res.evictions += evict_to_limit(cfg, db, *creditor, abs_season);
-            }
-            _ => {}
-        }
     }
 
     // Pass 6: Hardening in numeric PersonId and TieId order.
@@ -237,8 +252,21 @@ pub fn evict_to_limit(cfg: &TiesConfig, db: &mut WorldDb, pid: PersonId, season:
             .soft
             .as_ref()
             .and_then(Value::as_object)
-            .and_then(|s| s.get("set"))
-            .and_then(Value::as_i64)
+            .and_then(|s| {
+                s.get("set").and_then(Value::as_i64).or_else(|| {
+                    s.get("dir").and_then(Value::as_object).and_then(|d| {
+                        d.values()
+                            .filter_map(|e| e.get("set").and_then(Value::as_i64))
+                            .max()
+                    })
+                })
+            })
+            .or_else(|| {
+                rec.debt
+                    .as_ref()
+                    .and_then(|d| d.get("set"))
+                    .and_then(Value::as_i64)
+            })
             .unwrap_or(0);
         let other_num = ties_ops::other_endpoint(rec, pid).map_or(0, IdKey::get);
         cands.push((str_v, set_v, other_num, tid));
@@ -300,8 +328,17 @@ pub fn harden(cfg: &TiesConfig, db: &mut WorldDb, pid: PersonId, season: i64) ->
             .collect();
         holders.sort_by(|a, b| a.0.cmp_numeric(b.0));
         for (h, cause) in holders {
+            let h_s = h.to_string();
+            let already_feud = rec
+                .feud
+                .as_ref()
+                .and_then(Value::as_object)
+                .is_some_and(|f| f.contains_key(&h_s));
+            if already_feud {
+                continue;
+            }
             if let Some(target) = ties_ops::other_endpoint(&rec, h) {
-                ties_ops::set_feud(db, h, target, false, 0, cause);
+                ties_ops::set_feud_at(db, h, target, false, 0, cause, season);
                 count += 1;
             }
         }
@@ -314,7 +351,14 @@ pub fn hook_pass(db: &mut WorldDb, cfg: &TiesConfig, season: i64, full: bool) ->
     let mut pids: Vec<PersonId> = db.take_hook_dirty();
     if full {
         for &pid in db.living() {
-            if !db.ties_by_person(pid).is_empty() {
+            let has_stale = db.people.get(pid).is_some_and(|p| {
+                !p.tie_rows.is_empty()
+                    || p.extras
+                        .get("hook")
+                        .and_then(Value::as_f64)
+                        .is_some_and(|h| h.abs() > 1e-9)
+            });
+            if !db.ties_by_person(pid).is_empty() || has_stale {
                 pids.push(pid);
             }
         }
@@ -333,10 +377,10 @@ pub fn hook_pass(db: &mut WorldDb, cfg: &TiesConfig, season: i64, full: bool) ->
                     .and_then(Value::as_object)
                     .is_some_and(|p| p.contains_key("su_do") || p.contains_key("dao_lu"));
                 if has_hook {
-                    if let Ok(a) = rec.a.parse::<PersonId>() {
+                    if let Some(a) = fast_parse_person_id(&rec.a) {
                         pids.push(a);
                     }
-                    if let Ok(b) = rec.b.parse::<PersonId>() {
+                    if let Some(b) = fast_parse_person_id(&rec.b) {
                         pids.push(b);
                     }
                 }
@@ -351,10 +395,23 @@ pub fn hook_pass(db: &mut WorldDb, cfg: &TiesConfig, season: i64, full: bool) ->
     pids.dedup();
     let mut dl_partners: Vec<PersonId> = Vec::with_capacity(8);
     let mut masters: Vec<PersonId> = Vec::with_capacity(4);
+    let mut extra_partners: Vec<PersonId> = Vec::new();
     for &pid in &pids {
-        recompute_person_hook(db, cfg, pid, &mut dl_partners, &mut masters);
+        if let Some(partner_id) =
+            recompute_person_hook(db, cfg, pid, &mut dl_partners, &mut masters)
+            && pids
+                .binary_search_by(|x| x.cmp_numeric(partner_id))
+                .is_err()
+            && !extra_partners.contains(&partner_id)
+        {
+            extra_partners.push(partner_id);
+        }
     }
-    pids.len()
+    extra_partners.sort_by(|a, b| a.cmp_numeric(*b));
+    for &partner_id in &extra_partners {
+        let _ = recompute_person_hook(db, cfg, partner_id, &mut dl_partners, &mut masters);
+    }
+    pids.len() + extra_partners.len()
 }
 
 fn recompute_person_hook(
@@ -363,18 +420,80 @@ fn recompute_person_hook(
     pid: PersonId,
     dl_partners: &mut Vec<PersonId>,
     masters: &mut Vec<PersonId>,
-) {
-    let Some(p) = db.people.get(pid) else {
-        return;
-    };
+) -> Option<PersonId> {
+    let p = db.people.get(pid)?;
     if !p.alive {
         if let Some(pm) = db.people.get_mut(pid) {
             pm.tie_rows.clear();
         }
-        return;
+        return None;
     }
     let p_realm = p.realm_index;
-    let p_loc = p.location_id.as_deref().unwrap_or("");
+    let p_cur_loc = p.location_id.clone();
+    let has_raw_co_key = p.extras.contains_key("co_residing_with");
+    let co_with = p
+        .extras
+        .get("co_residing_with")
+        .and_then(Value::as_str)
+        .and_then(fast_parse_person_id);
+    let mut relocated_loc: Option<String> = None;
+    let mut relocated_partner: Option<PersonId> = None;
+    // Sync `dao_lu` co-residence relocation via `db.set_person_location` + O(1) `PlaceId` lookup,
+    // clearing stale co-residence when the `dao_lu` bond or partner is gone and cancelling active
+    // travel upon relocation (`tie_tick.gd:851`, `RC3B-P3-05`).
+    if let Some(partner_id) = co_with {
+        let still_valid = ties_ops::has_pin(db, pid, partner_id, "dao_lu")
+            && db
+                .people
+                .get(partner_id)
+                .is_some_and(|partner| partner.alive);
+        if !still_valid {
+            if let Some(pm) = db.people.get_mut(pid) {
+                pm.extras.shift_remove("co_residing_with");
+                pm.extras.shift_remove("co_residing");
+            }
+        } else if {
+            let mutual_co = db
+                .people
+                .get(partner_id)
+                .and_then(|partner| partner.extras.get("co_residing_with"))
+                .and_then(Value::as_str)
+                .and_then(fast_parse_person_id)
+                == Some(pid);
+            // Break mutual `co_residing_with` ping-pong deterministically: lower-ID partner stays host (`RC15-3B-P3-03`).
+            !(mutual_co && pid.cmp_numeric(partner_id).is_lt())
+        } && let Some(partner_home) = db
+            .people
+            .get(partner_id)
+            .and_then(|partner| partner.home_id.as_deref())
+            .filter(|h| !h.is_empty())
+            && p_cur_loc.as_deref() != Some(partner_home)
+            && let Some(new_pl) =
+                fast_parse_place_id(partner_home).filter(|&pl| db.places.get(pl).is_some())
+        {
+            let home_owned = partner_home.to_owned();
+            let _ = db.set_person_location(pid, Some(new_pl));
+            if let Some(pm) = db.people.get_mut(pid) {
+                pm.home_id = Some(home_owned.clone());
+                if let Some(Value::Object(agent)) = pm.agent.as_mut() {
+                    agent.remove("travel");
+                }
+            }
+            db.mark_hook_dirty(partner_id);
+            relocated_partner = Some(partner_id);
+            relocated_loc = Some(home_owned);
+        }
+    } else if has_raw_co_key && let Some(pm) = db.people.get_mut(pid) {
+        pm.extras.shift_remove("co_residing_with");
+        pm.extras.shift_remove("co_residing");
+    }
+    let Some(p) = db.people.get(pid) else {
+        return relocated_partner;
+    };
+    let p_loc = relocated_loc
+        .as_deref()
+        .or(p.location_id.as_deref())
+        .unwrap_or("");
     let pid_s = p.id.as_str();
     dl_partners.clear();
     masters.clear();
@@ -385,7 +504,12 @@ fn recompute_person_hook(
         let Some(Value::Object(pin)) = rec.pin.as_ref() else {
             continue;
         };
-        let Some(other) = ties_ops::other_endpoint(rec, pid) else {
+        let other_opt = match fast_parse_person_id(&rec.a) {
+            Some(pa) if pa == pid => fast_parse_person_id(&rec.b),
+            Some(pa) if fast_parse_person_id(&rec.b) == Some(pid) => Some(pa),
+            _ => None,
+        };
+        let Some(other) = other_opt else {
             continue;
         };
         let Some(o) = db.people.get(other) else {
@@ -413,6 +537,24 @@ fn recompute_person_hook(
     }
     dl_partners.sort_by(|a, b| a.cmp_numeric(*b));
     masters.sort_by(|a, b| a.cmp_numeric(*b));
+    let same_rows = p.tie_rows.len() == dl_partners.len() + masters.len()
+        && dl_partners.iter().enumerate().all(|(i, &d)| {
+            let r = &p.tie_rows[i];
+            r.source == "dao_lu"
+                && r.stat == "cultivation_speed_pct"
+                && r.value.to_bits() == cfg.daolu_cult_pct.to_bits()
+                && fast_parse_person_id(&r.with) == Some(d)
+        })
+        && masters.iter().enumerate().all(|(i, &m)| {
+            let r = &p.tie_rows[dl_partners.len() + i];
+            r.source == "master"
+                && r.stat == "cultivation_speed_pct"
+                && r.value.to_bits() == cfg.master_cult_pct.to_bits()
+                && fast_parse_person_id(&r.with) == Some(m)
+        });
+    if same_rows {
+        return relocated_partner;
+    }
     let mut rows = Vec::with_capacity(dl_partners.len() + masters.len());
     for &d in dl_partners.iter() {
         rows.push(sim_data::records_entities::TieRowRecord {
@@ -433,318 +575,5 @@ fn recompute_person_hook(
     if let Some(pm) = db.people.get_mut(pid) {
         pm.tie_rows = rows;
     }
-}
-
-struct BetrayalReq<'a> {
-    betrayed: PersonId,
-    betrayer: PersonId,
-    delta_enmity: Option<i64>,
-    cause: &'a Value,
-    season: i64,
-}
-
-fn apply_betrayal(
-    db: &mut WorldDb,
-    cfg: &TiesConfig,
-    req: BetrayalReq<'_>,
-    touched: &mut OrdMap<PersonId, ()>,
-) {
-    let (betrayed, betrayer, season) = (req.betrayed, req.betrayer, req.season);
-    touched.insert(betrayed, ());
-    touched.insert(betrayer, ());
-    // CRITICAL (Mutation Bug #9, commit 5e225e476):
-    // Betrayal MUST sever active `ket_nghia`, `dao_lu`, and `su_do` bonds on BOTH endpoints.
-    if let Some(tid) = db.tie_by_pair(betrayed, betrayer)
-        && let Some(mut rec) = db.ties.get(tid).cloned()
-    {
-        if let Some(Value::Object(mut pin)) = rec.pin.take() {
-            for k in ["ket_nghia", "dao_lu", "su_do"] {
-                if pin.remove(k).is_some() {
-                    ties_pin::end_part(db, betrayed, betrayer, k, "betrayed", season);
-                }
-            }
-            if !pin.is_empty() {
-                rec.pin = Some(Value::Object(pin));
-            }
-        }
-        rec.favour = Some(Value::String(String::new()));
-        db.upsert_tie(tid, rec);
-    }
-    let betrayed_s = betrayed.to_string();
-    let betrayer_s = betrayer.to_string();
-    if let Some(p) = db.people.get_mut(betrayed)
-        && p.spouse_id.as_deref() == Some(betrayer_s.as_str())
-    {
-        p.spouse_id = None;
-        p.marital_status = Some("divorced".to_owned());
-    }
-    if let Some(p) = db.people.get_mut(betrayer)
-        && p.spouse_id.as_deref() == Some(betrayed_s.as_str())
-    {
-        p.spouse_id = None;
-        p.marital_status = Some("divorced".to_owned());
-    }
-    let delta = req.delta_enmity.unwrap_or(cfg.delta_betrayal_enmity);
-    ties_ops::write_soft(
-        cfg,
-        db,
-        &SoftWrite {
-            holder: betrayed,
-            other: betrayer,
-            kind: "enmity".to_owned(),
-            delta_units: delta,
-            season,
-            outside_cap: false,
-            cause: req.cause.clone(),
-        },
-    );
-}
-
-fn apply_repay(
-    db: &mut WorldDb,
-    cfg: &TiesConfig,
-    debtor: PersonId,
-    creditor: PersonId,
-    season: i64,
-    touched: &mut OrdMap<PersonId, ()>,
-) {
-    let Some(tid) = db.tie_by_pair(debtor, creditor) else {
-        return;
-    };
-    let Some(mut rec) = db.ties.get(tid).cloned() else {
-        return;
-    };
-    if rec.debt.is_none() {
-        return;
-    }
-    rec.debt = None;
-    let is_friend_or_empty = rec
-        .soft
-        .as_ref()
-        .and_then(Value::as_object)
-        .is_none_or(|s| s.get("kind").and_then(Value::as_str) == Some("friend"));
-    if is_friend_or_empty {
-        let cur = ties_ops::soft_s(cfg, &rec, debtor, season);
-        let next_s = cur.max(100 * cfg.delta_repay_friend);
-        rec.soft = Some(json!({
-            "kind": "friend", "s": next_s, "set": season, "cause": {"kind": "repaid"},
-        }));
-    }
-    db.upsert_tie(tid, rec);
-    touched.insert(debtor, ());
-    touched.insert(creditor, ());
-}
-
-fn op_names_dead(op: &TieOp, dead: &OrdMap<PersonId, TieOp>) -> bool {
-    match op {
-        TieOp::Death { dead: d, .. } => dead.contains_key(d),
-        TieOp::Betrayal {
-            betrayed, betrayer, ..
-        } => dead.contains_key(betrayed) || dead.contains_key(betrayer),
-        TieOp::End { a, b, .. } | TieOp::Pinned { a, b, .. } => {
-            dead.contains_key(a) || dead.contains_key(b)
-        }
-        TieOp::Repay { debtor, creditor }
-        | TieOp::Debt {
-            debtor, creditor, ..
-        } => dead.contains_key(debtor) || dead.contains_key(creditor),
-        TieOp::Notability { pid } => dead.contains_key(pid),
-        TieOp::Soft { holder, other, .. } => dead.contains_key(holder) || dead.contains_key(other),
-    }
-}
-
-fn part_exists(cfg: &TiesConfig, db: &WorldDb, op: &TieOp, season: i64) -> bool {
-    match op {
-        TieOp::Debt {
-            debtor, creditor, ..
-        } => db
-            .tie_by_pair(*debtor, *creditor)
-            .and_then(|tid| db.ties.get(tid))
-            .is_some_and(|r| ties_ops::debt_s(cfg, r, season) > 0),
-        TieOp::Soft {
-            holder, other, sk, ..
-        } => db
-            .tie_by_pair(*holder, *other)
-            .and_then(|tid| db.ties.get(tid))
-            .is_some_and(|r| {
-                r.soft
-                    .as_ref()
-                    .and_then(Value::as_object)
-                    .and_then(|s| s.get("kind"))
-                    .and_then(Value::as_str)
-                    == Some(sk.as_str())
-                    && ties_ops::soft_s(cfg, r, *holder, season) > 0
-            }),
-        _ => false,
-    }
-}
-
-fn apply_soft_or_debt(
-    cfg: &TiesConfig,
-    db: &mut WorldDb,
-    op: &TieOp,
-    season: i64,
-    touched: &mut OrdMap<PersonId, ()>,
-) {
-    match op {
-        TieOp::Soft {
-            holder,
-            other,
-            sk,
-            delta,
-            cause,
-        } => {
-            ties_ops::write_soft(
-                cfg,
-                db,
-                &SoftWrite {
-                    holder: *holder,
-                    other: *other,
-                    kind: sk.clone(),
-                    delta_units: *delta,
-                    season,
-                    outside_cap: false,
-                    cause: cause.clone(),
-                },
-            );
-            touched.insert(*holder, ());
-            touched.insert(*other, ());
-        }
-        TieOp::Debt {
-            debtor,
-            creditor,
-            delta,
-            cause,
-        } => {
-            ties_ops::write_debt(cfg, db, *debtor, *creditor, *delta, season, cause.clone());
-            touched.insert(*debtor, ());
-            touched.insert(*creditor, ());
-        }
-        _ => {}
-    }
-}
-
-fn drain_queue(db: &mut WorldDb) -> Vec<TieOp> {
-    let Some(queue_map) = db.world.w_tie_queue.as_mut() else {
-        return Vec::new();
-    };
-    let mut raw_entries = Vec::new();
-    for key in ["items", "queue"] {
-        if let Some(Value::Array(arr)) = queue_map.get_mut(&key.to_owned()) {
-            raw_entries.append(arr);
-        }
-    }
-    raw_entries.iter().filter_map(parse_tie_op).collect()
-}
-
-fn parse_tie_op(val: &Value) -> Option<TieOp> {
-    let obj = val.as_object()?;
-    let raw_kind = obj
-        .get("kind")
-        .or_else(|| obj.get("op"))
-        .and_then(Value::as_str)?;
-    let payload = obj.get("payload").and_then(Value::as_object).unwrap_or(obj);
-    let parse_pid = |m: &Map<String, Value>, k: &str| -> Option<PersonId> {
-        m.get(k)
-            .or_else(|| obj.get(k))
-            .and_then(Value::as_str)
-            .and_then(|s| s.parse().ok())
-    };
-    let str_or = |k: &str, d: &str| -> String {
-        payload
-            .get(k)
-            .or_else(|| obj.get(k))
-            .and_then(Value::as_str)
-            .unwrap_or(d)
-            .to_owned()
-    };
-    let delta_opt = || -> Option<i64> {
-        payload
-            .get("delta")
-            .or_else(|| payload.get("s"))
-            .or_else(|| obj.get("delta"))
-            .or_else(|| obj.get("s"))
-            .and_then(|v| v.as_i64().or_else(|| v.as_f64().map(|f| f.round() as i64)))
-    };
-    let (kind, kind_suffix) = if let Some(pk) = raw_kind.strip_prefix("pin_") {
-        ("pinned", Some(pk))
-    } else if let Some(sk) = raw_kind.strip_prefix("soft_") {
-        ("soft", Some(sk))
-    } else {
-        (raw_kind, None)
-    };
-    match kind {
-        "death" => Some(TieOp::Death {
-            dead: parse_pid(payload, "dead").or_else(|| parse_pid(obj, "a"))?,
-            killer: parse_pid(payload, "killer").or_else(|| parse_pid(obj, "b")),
-            known: payload
-                .get("known")
-                .and_then(Value::as_bool)
-                .unwrap_or(true),
-            place: str_or("place", ""),
-            cause: str_or("cause", ""),
-            event_id: str_or("event", ""),
-        }),
-        "betrayal" => Some(TieOp::Betrayal {
-            betrayed: parse_pid(payload, "betrayed").or_else(|| parse_pid(obj, "a"))?,
-            betrayer: parse_pid(payload, "betrayer").or_else(|| parse_pid(obj, "b"))?,
-            delta_enmity: delta_opt(),
-            cause: payload
-                .get("cause")
-                .cloned()
-                .unwrap_or_else(|| json!({"kind": "betrayal"})),
-        }),
-        "end" => Some(TieOp::End {
-            a: parse_pid(payload, "a").or_else(|| parse_pid(obj, "a"))?,
-            b: parse_pid(payload, "b").or_else(|| parse_pid(obj, "b"))?,
-            reason: str_or("reason", "parted"),
-        }),
-        "repay" => Some(TieOp::Repay {
-            debtor: parse_pid(payload, "debtor").or_else(|| parse_pid(obj, "a"))?,
-            creditor: parse_pid(payload, "creditor").or_else(|| parse_pid(obj, "b"))?,
-        }),
-        "notability" => Some(TieOp::Notability {
-            pid: parse_pid(payload, "pid").or_else(|| parse_pid(obj, "a"))?,
-        }),
-        "soft" => {
-            let raw_sk = kind_suffix
-                .map(str::to_owned)
-                .unwrap_or_else(|| str_or("sk", "friend"));
-            let sk = match raw_sk.as_str() {
-                "grudge" => "enmity".to_owned(),
-                "acquaintance" | "bond" => "friend".to_owned(),
-                _ => raw_sk,
-            };
-            let delta = delta_opt().unwrap_or_else(|| i64::from(kind_suffix.is_some()));
-            Some(TieOp::Soft {
-                holder: parse_pid(payload, "holder").or_else(|| parse_pid(obj, "a"))?,
-                other: parse_pid(payload, "other").or_else(|| parse_pid(obj, "b"))?,
-                sk,
-                delta,
-                cause: payload.get("cause").cloned().unwrap_or_else(|| json!({})),
-            })
-        }
-        "debt" => Some(TieOp::Debt {
-            debtor: parse_pid(payload, "debtor").or_else(|| parse_pid(obj, "a"))?,
-            creditor: parse_pid(payload, "creditor").or_else(|| parse_pid(obj, "b"))?,
-            delta: delta_opt().unwrap_or(0),
-            cause: payload.get("cause").cloned().unwrap_or_else(|| json!({})),
-        }),
-        "pinned" => {
-            let pk = kind_suffix
-                .map(str::to_owned)
-                .unwrap_or_else(|| str_or("pk", "friend"));
-            Some(TieOp::Pinned {
-                a: parse_pid(payload, "a").or_else(|| parse_pid(obj, "a"))?,
-                b: parse_pid(payload, "b").or_else(|| parse_pid(obj, "b"))?,
-                pk,
-                allow_taboo: payload
-                    .get("allow_taboo")
-                    .or_else(|| obj.get("allow_taboo"))
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false),
-            })
-        }
-        _ => None,
-    }
+    relocated_partner
 }

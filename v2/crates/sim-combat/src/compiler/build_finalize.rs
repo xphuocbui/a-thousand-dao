@@ -4,18 +4,18 @@ use serde_json::Value;
 use sim_core::{OrdMap, gmath};
 
 use super::build_compile::BuildState;
+use super::build_overrides::apply_lib_art_overrides;
 use super::index_of_name;
 use super::library::{LibItemEntry, LibraryData};
 use super::pack_expr::j_bool;
-use super::raw_expr::{compile_raw_art_json, compile_raw_conds};
-use super::vocab::parse_mod_key;
+use super::raw_expr::compile_raw_art_json;
 use crate::types::{
-    ActionDef, ArtDef, CondDef, Constants, DT_LEAST_RESISTED, MAX_CTX_TAGS, MAXEL, Pool, Profile,
-    TAG_NONE, VerbId, WardDef, WardModel, fnv1a_64_nz, life_key_hash, rebuild_art_ctx,
+    ActionDef, Constants, MAX_CTX_TAGS, MAXEL, Profile, TAG_NONE, VerbId, WardDef, WardModel,
+    life_key_hash, rebuild_art_ctx,
 };
 
 pub(super) fn expand_arts(
-    k: &mut Constants,
+    k: &Constants,
     lib: &LibraryData,
     d: &Value,
     field: &str,
@@ -27,7 +27,7 @@ pub(super) fn expand_arts(
     };
     for (idx, av) in arr.iter().enumerate() {
         if let Some(aid) = av.get("lib").and_then(Value::as_str) {
-            let Some(la) = lib.arts.get(&aid.to_owned()) else {
+            let Some(la) = lib.arts.get(aid) else {
                 return Err(format!("{field}: library art '{aid}' not found"));
             };
             let gate_fail = la
@@ -43,7 +43,7 @@ pub(super) fn expand_arts(
                 continue;
             }
             let mut art = la.art.clone();
-            apply_lib_art_overrides(k, lib, av, &st.base_x, st.base_m, &mut art);
+            apply_lib_art_overrides(k, lib, la, av, &st.base_x, st.base_m, &mut art)?;
             if gate_fail && adapted {
                 art.base.m_mult *= 0.90;
                 art.base.heal *= 0.90;
@@ -56,7 +56,9 @@ pub(super) fn expand_arts(
                 st.alt_arts.push(art);
             }
             if add_extras {
-                st.effects.extend(la.effects.iter().cloned());
+                for ef in &la.effects {
+                    st.push_effect(ef.clone());
+                }
                 for c in &la.counters {
                     st.add_counter_dedup(c.clone());
                 }
@@ -91,132 +93,6 @@ pub(super) fn expand_arts(
     Ok(())
 }
 
-pub(super) fn apply_lib_art_overrides(
-    k: &mut Constants,
-    lib: &LibraryData,
-    ad: &Value,
-    base_x: &[f64; 5],
-    base_m: f64,
-    a: &mut ArtDef,
-) {
-    let Some(obj) = ad.as_object() else {
-        return;
-    };
-    for (ks, val) in obj {
-        match ks.as_str() {
-            "id" => {
-                let s = val.as_str().unwrap_or("");
-                a.base.id = s.to_owned();
-                a.base.id_hash = fnv1a_64_nz(s);
-            }
-            "c_art" => {
-                if a.base.soul_pct == 0.0 {
-                    a.base.c = val.as_f64().unwrap_or(a.base.c);
-                }
-            }
-            "cost_share" => {
-                if !a.base.is_talisman {
-                    a.base.cost = val.as_f64().unwrap_or(0.0) / lib.cost_scale;
-                }
-            }
-            "cooldown" => a.base.cd = val.as_f64().unwrap_or(a.base.cd),
-            "element" => {
-                let es = val.as_str().unwrap_or("");
-                let el = index_of_name(&k.el_names, es);
-                if el >= 0 {
-                    a.base.element = el;
-                }
-            }
-            "x" => {
-                if let Some(arr) = val.as_array()
-                    && base_m > 0.0
-                {
-                    let mut mx = *base_x;
-                    for (j, slot) in mx.iter_mut().enumerate() {
-                        *slot += arr.get(j).and_then(Value::as_f64).unwrap_or(0.0);
-                    }
-                    a.base.m_mult = lib.offence_m(&mx) / base_m;
-                }
-            }
-            "convert" => {
-                if let Some(cv) = val.as_object() {
-                    let sh = cv.get("share").and_then(Value::as_f64).unwrap_or(0.0);
-                    a.base.convert_share = sh;
-                    if sh != 0.0 {
-                        let cto = cv.get("to").and_then(Value::as_str).unwrap_or("");
-                        a.base.convert_to = if cto == "least_resisted" {
-                            DT_LEAST_RESISTED
-                        } else {
-                            index_of_name(&k.dt_names, cto)
-                        };
-                    }
-                }
-            }
-            "tags" => {
-                if let Some(arr) = val.as_array() {
-                    a.base.tags.clear();
-                    for tv in arr {
-                        if let Some(ts) = tv.as_str() {
-                            let tid = k.intern_tag(ts);
-                            if tid != TAG_NONE {
-                                a.base.tags.push(tid);
-                            }
-                        }
-                    }
-                }
-            }
-            "extra_elements" => {
-                if let Some(arr) = val.as_array() {
-                    a.base.extra_elements_mask = 0;
-                    for ev in arr {
-                        if let Some(es) = ev.as_str() {
-                            let eel = index_of_name(&k.el_names, es);
-                            if (0..32).contains(&eel) {
-                                a.base.extra_elements_mask |= 1_u32 << (eel as u32);
-                            }
-                        }
-                    }
-                }
-            }
-            "is_common_rolled" => a.base.is_common_rolled = val.as_bool().unwrap_or(false),
-            "has_user_guard" => a.base.has_user_guard = val.as_bool().unwrap_or(false),
-            "free_slot_kind" => {
-                a.base.free_slot_kind = val.as_str().unwrap_or("").to_owned();
-            }
-            "is_talisman" => a.base.is_talisman = val.as_bool().unwrap_or(false),
-            "talisman_tier" => a.base.talisman_tier = val.as_i64().unwrap_or(-1) as i32,
-            "talisman_stock" => a.base.talisman_stock = val.as_i64().unwrap_or(-1) as i32,
-            "talisman_ward_s" => a.base.talisman_ward_s = val.as_f64().unwrap_or(0.0),
-            "talisman_ward_dur" => a.base.talisman_ward_dur = val.as_f64().unwrap_or(0.0),
-            "talisman_cleanse_share" => a.base.talisman_cleanse_share = val.as_f64().unwrap_or(0.0),
-            "talisman_cleanse_curses" => {
-                a.base.talisman_cleanse_curses = val.as_i64().unwrap_or(0) as i32;
-            }
-            "talisman_template" => {
-                a.base.talisman_template = val.as_str().unwrap_or("").to_owned();
-            }
-            "talisman_free_slot" => a.base.talisman_free_slot = val.as_bool().unwrap_or(false),
-            "talisman_cost_cd_mult" => a.base.talisman_cost_cd_mult = val.as_f64().unwrap_or(1.0),
-            "escape" => a.base.escape = val.as_f64().unwrap_or(0.0),
-            "c_heal" => a.base.heal = val.as_f64().unwrap_or(a.base.heal),
-            "split" => {
-                if let Some(arr) = val.as_array() {
-                    a.base.split = arr.iter().filter_map(Value::as_f64).collect();
-                }
-            }
-            "guards" => {
-                if let Some(arr) = val.as_array()
-                    && let Ok(conds) = compile_raw_conds(k, &Value::Array(arr.clone()))
-                {
-                    a.guards = conds;
-                }
-            }
-            _ => {}
-        }
-    }
-    rebuild_art_ctx(a, k);
-}
-
 pub(super) fn apply_sets(
     lib: &LibraryData,
     worn_ids: &[String],
@@ -249,13 +125,13 @@ pub(super) fn apply_sets(
             if n >= mod_need && !(st.disable_full_set && mod_need >= total) {
                 st.apply_static_lines(lib, &sb.static_lines);
                 if let Some(p) = &sb.passive {
-                    st.effects.push(p.clone());
+                    st.push_effect(p.clone());
                 }
             }
             let eff_need = if sb.has_pieces { sb.pieces } else { total };
             if n >= eff_need && !(st.disable_full_set && eff_need >= total) {
                 if let Some(rec) = &sb.inline_record {
-                    st.effects.push(rec.clone());
+                    st.push_effect(rec.clone());
                 } else if let Some(sh) = &sb.effect_short {
                     st.add_library_effect(lib, sh, worn_ptrs, empty_counts, true)?;
                 }
@@ -320,8 +196,11 @@ pub(super) fn compute_build_counts(
         let mut mask = 0_u32;
         for a in &st.arts {
             let el = a.base.element;
-            if (0..5).contains(&el) {
-                mask |= 1_u32 << (el as u32);
+            if (0..32).contains(&el) {
+                let bit = 1_u32 << (el as u32);
+                if (lib.base_element_mask & bit) != 0 {
+                    mask |= bit;
+                }
             }
         }
         counts.insert("art_elements".to_owned(), f64::from(mask.count_ones()));
@@ -337,6 +216,7 @@ pub(super) fn apply_art_tag_grants(k: &Constants, st: &mut BuildState) {
     for vec in [&mut st.arts, &mut st.alt_arts] {
         for a in vec.iter_mut() {
             let mut changed = false;
+            let mut newly_added_tags: Vec<i32> = Vec::new();
             for rule in &rules {
                 let matched = (rule.if_tag_id != TAG_NONE && a.base.tags.contains(&rule.if_tag_id))
                     || (rule.if_element >= 0 && a.base.element == rule.if_element);
@@ -349,6 +229,7 @@ pub(super) fn apply_art_tag_grants(k: &Constants, st: &mut BuildState) {
                         && a.base.tags.len() < MAX_CTX_TAGS
                     {
                         a.base.tags.push(tid);
+                        newly_added_tags.push(tid);
                         if tid == k.tag_talisman {
                             a.base.has_talisman_tag = true;
                         }
@@ -368,17 +249,36 @@ pub(super) fn apply_art_tag_grants(k: &Constants, st: &mut BuildState) {
             }
             if changed {
                 rebuild_art_ctx(a, k);
+                let extra_mask = a.base.extra_elements_mask;
+                for step in &mut a.steps {
+                    if let Some(sub) = step.art.as_deref_mut() {
+                        sub.base.extra_elements_mask |= extra_mask;
+                        for &tid in &newly_added_tags {
+                            if !sub.base.tags.contains(&tid) && sub.base.tags.len() < MAX_CTX_TAGS {
+                                sub.base.tags.push(tid);
+                                if tid == k.tag_talisman {
+                                    sub.base.has_talisman_tag = true;
+                                }
+                                if tid == k.tag_movement {
+                                    sub.base.is_movement = true;
+                                }
+                            }
+                        }
+                        rebuild_art_ctx(sub, k);
+                    }
+                }
             }
         }
     }
 }
 
 pub(super) fn finalize_profile(
-    k: &mut Constants,
+    k: &Constants,
     lib: &LibraryData,
     d: &Value,
     st: BuildState,
     counts: &OrdMap<String, f64>,
+    ord_arts: i32,
 ) -> Result<Profile, String> {
     let mut p = lib.build_defaults.clone();
     p.max_art_slots = st.max_art_slots(lib);
@@ -397,8 +297,13 @@ pub(super) fn finalize_profile(
         .unwrap_or_else(|| BuildState::at_realm_d(&lib.typical_ws, st.realm));
     let we_main = st.ward_we.unwrap_or(ws_base);
     let mut w_layers = st.ward_layers.unwrap_or(lib.file_ward_layers);
-    let body_l3_floor = if st.body_as_l3 && !lib.body_as_l3_pts.is_empty() {
-        BuildState::at_realm_d(&lib.body_as_l3_pts, st.realm)
+    let bl3_pts = if !k.body_as_l3_pts.is_empty() {
+        &k.body_as_l3_pts
+    } else {
+        &lib.body_as_l3_pts
+    };
+    let body_l3_floor = if st.body_as_l3 && !bl3_pts.is_empty() {
+        BuildState::at_realm_d(bl3_pts, st.realm)
     } else {
         0.0
     };
@@ -420,8 +325,27 @@ pub(super) fn finalize_profile(
     p.block = st
         .ward_block
         .unwrap_or_else(|| BuildState::at_realm_d(&lib.typical_block, st.realm));
+    let mut xres = 0.0_f64;
+    let ds = st.divine_sense.unwrap_or(1.0);
+    let ds_bonus = (gmath::floor(ds / lib.ward_slot_sense_step) as i32).min(2);
+    let base_ward_slots = if lib.ward_slots_by_realm.is_empty() {
+        0
+    } else {
+        lib.ward_slots_by_realm[st.realm.min(lib.ward_slots_by_realm.len() - 1)]
+    };
+    let mut free_ward = base_ward_slots + ds_bonus - 1;
+    let mut free_art = (p.max_art_slots - ord_arts).max(0);
     for lw in &st.extra_wards {
         if !lw.has_fields {
+            continue;
+        }
+        if lw.own_slot {
+            // armour's own slot
+        } else if free_ward > 0 {
+            free_ward -= 1;
+        } else if free_art > 0 {
+            free_art -= 1;
+        } else {
             continue;
         }
         let mut w = WardDef {
@@ -440,6 +364,9 @@ pub(super) fn finalize_profile(
             evade: lw.evade,
             ..WardDef::default()
         };
+        if lw.model == WardModel::Reserved {
+            xres += lw.reserve / eff_w;
+        }
         for dt in 0..k.ndt {
             w.payload[dt] = lw.payload[dt] * ws_mult;
         }
@@ -455,6 +382,9 @@ pub(super) fn finalize_profile(
         p.body_pts = st.body_resistance;
         p.body_shield = st.body_shield;
     }
+    p.cleanse_pulse = 0;
+    p.cleanse_cost = 0.0;
+    p.cleanse_share = 0.0;
     if let Some(ds) = st.divine_sense {
         p.divine_sense = ds;
     }
@@ -465,9 +395,9 @@ pub(super) fn finalize_profile(
         p.ward_pts = 0.0;
         p.drain = 0.0;
         p.wards.clear();
-        st.reserved.clamp(0.0, lib.file_reserved_cap)
+        gmath::clamp_f64(st.reserved, 0.0, lib.file_reserved_cap.max(0.0))
     } else {
-        st.reserved.clamp(0.0, lib.file_reserved_cap)
+        gmath::clamp_f64(st.reserved + xres, 0.0, lib.file_reserved_cap.max(0.0))
     };
     p.has_layers = true;
     p.layers = st.base_x;
@@ -512,22 +442,59 @@ pub(super) fn finalize_profile(
         }
     }
     if let Some(comps) = d.get("companions").and_then(Value::as_array) {
+        let mut beast_indices: Vec<usize> = Vec::new();
+        let mut any_dr_applied = false;
         for cd in comps {
-            let dt = index_of_name(
-                &k.dt_names,
-                cd.get("dtype").and_then(Value::as_str).unwrap_or("phys"),
-            );
+            let Some(cd_obj) = cd.as_object() else {
+                return Err("companions: entry must be a Dictionary".to_owned());
+            };
+            for ck in cd_obj.keys() {
+                if !matches!(
+                    ck.as_str(),
+                    "c" | "dtype"
+                        | "cd"
+                        | "tags"
+                        | "comp_id"
+                        | "comp_name"
+                        | "comp_kind"
+                        | "count"
+                        | "share_dr_applied"
+                ) {
+                    return Err(format!("companions: unknown companion field {ck}"));
+                }
+            }
+            let dt_s = cd.get("dtype").and_then(Value::as_str).unwrap_or("phys");
+            let dt = index_of_name(&k.dt_names, dt_s);
+            if dt < 0 {
+                return Err(format!("companions: unknown dtype {dt_s}"));
+            }
+            if cd
+                .get("share_dr_applied")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+            {
+                any_dr_applied = true;
+            }
+            let mut is_beast = cd.get("comp_kind").and_then(Value::as_str) == Some("beast");
             let tags = cd
                 .get("tags")
                 .and_then(Value::as_array)
                 .map(|a| {
                     a.iter()
                         .filter_map(Value::as_str)
-                        .map(|s| k.intern_tag(s))
-                        .filter(|&t| t != TAG_NONE)
+                        .filter_map(|s| {
+                            if s == "beast" {
+                                is_beast = true;
+                            }
+                            let tid = k.intern_tag(s);
+                            (tid != TAG_NONE).then_some(tid)
+                        })
                         .collect()
                 })
                 .unwrap_or_default();
+            if is_beast {
+                beast_indices.push(p.companions.len());
+            }
             p.companions.push(crate::types::CompanionDef {
                 c: cd.get("c").and_then(Value::as_f64).unwrap_or(0.0),
                 dtype: dt,
@@ -543,6 +510,30 @@ pub(super) fn finalize_profile(
                 tags,
             });
         }
+        if !any_dr_applied && beast_indices.len() >= 2 {
+            const MULTI_BEAST_MULTS: [f64; 3] = [1.0, 0.75, 0.55];
+            const MULTI_BEAST_FLOOR: f64 = 0.45;
+            beast_indices.sort_by(|&lhs, &rhs| p.companions[rhs].c.total_cmp(&p.companions[lhs].c));
+            for (bi, &idx) in beast_indices.iter().enumerate() {
+                let mult = MULTI_BEAST_MULTS
+                    .get(bi)
+                    .copied()
+                    .unwrap_or(MULTI_BEAST_FLOOR);
+                p.companions[idx].c *= mult;
+            }
+        }
+    }
+    if let Some(max_c_v) = d.get("max_companions").filter(|v| !v.is_null()) {
+        let max_c = max_c_v
+            .as_i64()
+            .or_else(|| max_c_v.as_f64().map(|f| f as i64))
+            .unwrap_or(0) as i32;
+        if (p.companions.len() as i32) > max_c {
+            return Err(format!(
+                "{} companions exceed max_companions {max_c}",
+                p.companions.len()
+            ));
+        }
     }
     p.counter_defs = st.counters;
     p.states = st.states;
@@ -552,6 +543,7 @@ pub(super) fn finalize_profile(
     p.arts = st.arts;
     p.alt_arts = st.alt_arts;
     p.effects = st.effects;
+    p.diagram_always = st.diagram_always;
     p.weapon_count = counts.get("weapon_count").copied().unwrap_or(0.0) as i32;
     p.sword_count = counts.get("sword_count").copied().unwrap_or(0.0) as i32;
     p.incomplete_sets = counts
@@ -582,7 +574,17 @@ pub(super) fn finalize_profile(
         }
         p.untaught_variant_elem = best_ve;
     }
-    p.life = st.life_add;
+    p.life.clear();
+    if let Some(obj) = d.get("life").and_then(Value::as_object) {
+        for (lk, lv) in obj {
+            p.life.push((life_key_hash(lk), lv.as_f64().unwrap_or(0.0)));
+        }
+    }
+    for (lh, lv) in st.life_add {
+        if !p.life.iter().any(|(k0, _)| *k0 == lh) {
+            p.life.push((lh, lv));
+        }
+    }
     for (lh, lv) in st.life_extra {
         if let Some((_, v)) = p.life.iter_mut().find(|(k0, _)| *k0 == lh) {
             *v = lv;
@@ -600,12 +602,6 @@ pub(super) fn finalize_profile(
             }
         }
     }
-    if let Some(obj) = d.get("life").and_then(Value::as_object) {
-        for (lk, lv) in obj {
-            p.life.push((life_key_hash(lk), lv.as_f64().unwrap_or(0.0)));
-        }
-    }
-    let _ = (Pool::Qi, parse_mod_key, compile_raw_conds, gmath::ms(0.0));
     Ok(p)
 }
 
@@ -623,8 +619,8 @@ pub(crate) fn bind_all_indices(_k: &Constants, p: &mut Profile) -> Result<(), St
         midx.insert(m.id_hash, i as i32);
     }
 
-    let bind_conds = |cs: &mut [CondDef]| {
-        fn rec(c: &mut CondDef, cidx: &OrdMap<u64, i32>) {
+    let bind_conds = |cs: &mut [crate::types::CondDef]| {
+        fn rec(c: &mut crate::types::CondDef, cidx: &OrdMap<u64, i32>) {
             if c.is_any {
                 for sub in &mut c.any {
                     rec(sub, cidx);
@@ -649,32 +645,38 @@ pub(crate) fn bind_all_indices(_k: &Constants, p: &mut Profile) -> Result<(), St
         cidx: &OrdMap<u64, i32>,
         sidx: &OrdMap<u64, i32>,
         midx: &OrdMap<u64, i32>,
-    ) {
+    ) -> Result<(), String> {
         for a in acts {
             match a.verb {
                 VerbId::Counter if !a.side_foe && !a.by_growing => {
-                    if let Some(&i) = cidx.get(&a.cid_hash) {
-                        a.own_counter_idx = i;
-                    }
+                    let &i = cidx
+                        .get(&a.cid_hash)
+                        .ok_or_else(|| "counter action targets undefined own counter".to_owned())?;
+                    a.own_counter_idx = i;
                 }
                 VerbId::State if a.cid_hash != 0 => {
-                    if let Some(&i) = sidx.get(&a.cid_hash) {
-                        a.state_idx = i;
-                    }
+                    let &i = sidx
+                        .get(&a.cid_hash)
+                        .ok_or_else(|| "state action targets undefined state".to_owned())?;
+                    a.state_idx = i;
                 }
-                VerbId::LastActWindow if a.window_spec.spend_hash != 0 => {
-                    a.window_spec.spend_counter_idx =
-                        cidx.get(&a.window_spec.spend_hash).copied().unwrap_or(-1);
+                VerbId::LastActWindow => {
+                    if let Some(ws) = a.window_spec.as_deref_mut()
+                        && ws.spend_hash != 0
+                    {
+                        ws.spend_counter_idx = cidx.get(&ws.spend_hash).copied().unwrap_or(-1);
+                    }
                 }
                 VerbId::Meter => {
                     a.meter_idx = midx.get(&a.cid_hash).copied().unwrap_or(-1);
-                    bind_acts(&mut a.then_actions, cidx, sidx, midx);
-                    bind_acts(&mut a.otherwise_actions, cidx, sidx, midx);
+                    bind_acts(&mut a.then_actions, cidx, sidx, midx)?;
+                    bind_acts(&mut a.otherwise_actions, cidx, sidx, midx)?;
                 }
-                VerbId::Consume => bind_acts(&mut a.then_actions, cidx, sidx, midx),
+                VerbId::Consume => bind_acts(&mut a.then_actions, cidx, sidx, midx)?,
                 _ => {}
             }
         }
+        Ok(())
     }
     for vec in [&mut p.arts, &mut p.alt_arts] {
         for a in vec.iter_mut() {
@@ -684,19 +686,35 @@ pub(crate) fn bind_all_indices(_k: &Constants, p: &mut Profile) -> Result<(), St
                     .copied()
                     .unwrap_or(-1);
             }
+            if !a.movements.is_empty()
+                && (a.base.movement_counter_idx < 0
+                    || p.counter_defs[a.base.movement_counter_idx as usize].each_for != 0.0)
+            {
+                return Err(format!(
+                    "{}: movement_counter {} is not a plain counter of this fighter",
+                    a.base.id, a.base.movement_counter
+                ));
+            }
             bind_conds(&mut a.guards);
             for mv in &mut a.movements {
-                bind_acts(&mut mv.actions, &cidx, &sidx, &midx);
+                bind_acts(&mut mv.actions, &cidx, &sidx, &midx)
+                    .map_err(|e| format!("{} movement: {e}", a.base.id))?;
             }
             for s in &mut a.steps {
                 bind_conds(&mut s.conds);
-                bind_acts(&mut s.pay, &cidx, &sidx, &midx);
+                bind_acts(&mut s.pay, &cidx, &sidx, &midx)
+                    .map_err(|e| format!("{} step: {e}", a.base.id))?;
             }
             for em in &mut a.empower {
                 bind_conds(&mut em.conds);
-                bind_acts(&mut em.pay, &cidx, &sidx, &midx);
+                bind_acts(&mut em.pay, &cidx, &sidx, &midx)
+                    .map_err(|e| format!("{} empower: {e}", a.base.id))?;
             }
         }
+    }
+    if p.phu_bao.present {
+        bind_conds(&mut p.phu_bao.guards);
+        bind_conds(&mut p.phu_bao.gate_conds);
     }
     let mut eid_to_idx: OrdMap<String, u32> = OrdMap::new();
     for e in &mut p.effects {
@@ -711,17 +729,18 @@ pub(crate) fn bind_all_indices(_k: &Constants, p: &mut Profile) -> Result<(), St
         e.eff_state_idx = idx as usize;
         bind_conds(&mut e.conds);
         if e.has_scale
-            && e.scale.read.side == 0
+            && let Some(sc) = e.scale.as_deref_mut()
+            && sc.read.side == 0
             && matches!(
-                e.scale.read.key,
+                sc.read.key,
                 crate::types::ReadKeyId::Counter
                     | crate::types::ReadKeyId::CounterHours
                     | crate::types::ReadKeyId::CounterThisHour
             )
         {
-            e.scale.read.own_counter_idx = cidx.get(&e.scale.read.str_hash).copied().unwrap_or(-1);
+            sc.read.own_counter_idx = cidx.get(&sc.read.str_hash).copied().unwrap_or(-1);
         }
-        bind_acts(&mut e.actions, &cidx, &sidx, &midx);
+        bind_acts(&mut e.actions, &cidx, &sidx, &midx).map_err(|err| format!("{}: {err}", e.id))?;
     }
     p.n_unique_eids = eid_to_idx.len();
     Ok(())

@@ -10,7 +10,10 @@ import {
   isCritRow,
   postMitigationDamage,
 } from "../../../audio/combat_row_state.js";
+import type { SupportedUiLocale } from "../../../l10n/ui_text.js";
+import { resolveItemIcon } from "../../components/index.js";
 import { ART_ICON_SET } from "./art_icon_set.js";
+import { formatVerdictCopy, localizedRealmLabel, trFight } from "./fight_l10n.js";
 
 export const COMBAT_JIAN_ICON = "/assets/icons/ui/badge_combat_jian.png";
 export const SEAL_VERMILION_URL = "/assets/ui/ornaments/seal_vermilion.png";
@@ -25,7 +28,6 @@ export const SYM_WARD_ICON = "/assets/icons/symbols/sym_ward.png";
 export const WARD_DEFAULT_ICON = "/assets/icons/wards/ward_default.png";
 
 const REALM_ICON_SLUGS = ["realm_luyen_khi", "realm_truc_co", "realm_ket_dan", "realm_nguyen_anh", "realm_hoa_than"] as const;
-const REALM_NAMES = ["Qi Refining", "Foundation", "Golden Core", "Nascent Soul", "Spirit Severing"] as const;
 
 const ELEMENT_SYMBOL_MAP: Readonly<Record<string, string>> = {
   metal: "elem_kim", kim: "elem_kim", wood: "elem_moc", moc: "elem_moc",
@@ -63,10 +65,9 @@ export function realmIconUrl(realmIndex: number): string {
   return `/assets/icons/symbols/${REALM_ICON_SLUGS[idx] ?? "realm_luyen_khi"}.png`;
 }
 
-/** Friendly realm label for tooltips/titles. */
-export function realmLabel(realmIndex: number): string {
-  const idx = Math.min(REALM_NAMES.length - 1, Math.max(0, Math.round(realmIndex)));
-  return REALM_NAMES[idx] ?? "Cultivator";
+/** Friendly localized realm label for tooltips/titles. */
+export function realmLabel(realmIndex: number, lang: SupportedUiLocale = "en"): string {
+  return localizedRealmLabel(realmIndex, lang);
 }
 
 /** Resolves a disk-verified combat art icon PNG path, falling back cleanly before any HTTP 404. */
@@ -86,14 +87,21 @@ export function artIconUrl(artId: string | null | undefined): string {
   return ART_ICON_SET.has(fileName) ? `/assets/icons/arts/${fileName}` : SYM_FORMATION_ICON;
 }
 
-/** Formats slug/id names into clean title case (never raw snake_case). */
+/** Formats slug/id names into clean title case while preserving localized Unicode/Vietnamese text. */
 export function prettySlug(raw: string): string {
-  if (!raw) return "Unknown";
-  return raw
+  const cleaned = raw.trim();
+  if (!cleaned) return "Unknown";
+  // Preserve already-localized Unicode strings (Vietnamese diacritics, CJK) without ASCII `\b\w` corruption.
+  const hasNonAscii = Array.from(cleaned).some((ch) => (ch.codePointAt(0) ?? 0) > 0x7f);
+  if (hasNonAscii && !/[_-]/.test(cleaned)) {
+    return cleaned.replace(/\s+/g, " ");
+  }
+  return cleaned
     .replace(/[_-]+/g, " ")
     .replace(/\s+/g, " ")
-    .trim()
-    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+    .split(" ")
+    .map((word) => (word.length > 0 ? word.slice(0, 1).toLocaleUpperCase() + word.slice(1) : word))
+    .join(" ");
 }
 
 /** Single compact icon chip inside a bottom combat tray (`WARDS`, `ITEMS`, `BUFFS`, `DEBUFFS`). */
@@ -167,18 +175,20 @@ function resolveWardChipIcon(name: string): string {
   return "/assets/icons/wards/ward_shield.png";
 }
 
-function resolveIncomingChannelLabel(row: LogRowDto, sourceElement: string): string {
-  if (row.kind === "soul") return "Soul";
+function resolveIncomingChannelLabel(row: LogRowDto, _sourceElement: string, lang: SupportedUiLocale = "en"): string {
+  if (row.kind === "soul") return trFight(lang, "Soul", "Thần Thức", "神识");
+  if (row.kind === "fatigue") return trFight(lang, "Fatigue", "Kiệt Sức", "力竭");
   if (row.kind === "tick") {
     const k = row.name.trim().toLowerCase();
     if (k in ELEMENT_SYMBOL_MAP) return prettySlug(k);
-    return prettySlug(row.name || sourceElement || "DoT");
+    return prettySlug(row.name || trFight(lang, "DoT", "Duy trì", "持续伤害"));
   }
   const hk = row.hit_kind.trim().toLowerCase();
   if (hk === "phu_bao") return "Phù Bảo";
-  if (hk === "companion") return "Companion";
-  if (hk === "trigger") return "Triggered";
-  return prettySlug(sourceElement || "phys");
+  if (hk === "companion") return trFight(lang, "Companion", "Linh thú", "灵宠");
+  if (hk === "trigger") return trFight(lang, "Triggered", "Kích hoạt", "触发");
+  if (hk && hk !== "normal" && hk !== "hit") return prettySlug(hk);
+  return trFight(lang, "Untyped", "Vô hệ", "无属性");
 }
 
 /** Derives deterministic live trays, HP/Qi integers, and stat strip values for one side up to `tMs`. */
@@ -245,8 +255,7 @@ export function computeFighterTraySummary(
       evades += 1;
       hitsTargeted += 1;
     } else if (row.kind === "tal_ward" && isSelf) {
-      const wAmt = row.values[0] ?? 0;
-      if (wAmt > 0) wardSpent += wAmt;
+      // tal_ward values[0] is shield HP, NOT Qi spent.
       const key = row.name || "spirit_ward";
       const prev = wardsMap.get(key);
       wardsMap.set(key, {
@@ -271,6 +280,8 @@ export function computeFighterTraySummary(
             count: 1,
             tone: "ward",
           });
+        } else {
+          wardsMap.delete(key);
         }
       } else if (nameLow.startsWith("combat_belt:")) {
         const key = row.name.slice("combat_belt:".length) || "pill";
@@ -278,7 +289,7 @@ export function computeFighterTraySummary(
         itemsMap.set(key, {
           id: key,
           label: prettySlug(key),
-          iconUrl: "/assets/icons/items/herb_xich_huyet_dang.png",
+          iconUrl: resolveItemIcon(key, "pill"),
           fallbackUrl: "/assets/icons/items/artifact_phu.png",
           count: (prev?.count ?? 0) + 1,
           tone: "item",
@@ -318,8 +329,8 @@ export function computeFighterTraySummary(
   const debuffs = Array.from(debuffsMap.values()).slice(0, 5);
   const statusStrip = [...wards.slice(0, 2), ...buffs.slice(0, 2), ...debuffs.slice(0, 2)];
 
-  const totalWardPaid = Math.round(look?.ward_paid ?? 0);
-  const wardStat = Math.max(0, Math.round(totalWardPaid > 0 ? totalWardPaid : wardSpent));
+  // Strictly accumulate ward spend up to `tMs` instead of showing end-of-fight `ward_paid` from frame 0.
+  const wardStat = Math.max(0, Math.round(wardSpent));
   const blockStat = Number(wardSoakTotal.toFixed(2));
   const evadePct = hitsTargeted > 0 ? Math.round((evades / hitsTargeted) * 100) : 0;
   const critPct = hitsDealt > 0 ? Math.round((critsDealt / hitsDealt) * 100) : 0;
@@ -363,83 +374,91 @@ export interface VerdictSummary {
 }
 
 /** Synthesizes v1-style numbered Verdict & Turning Points directly from live `FightPlaybackView`. */
-export function buildVerdictSummary(playback: FightPlaybackView | null): VerdictSummary {
+export function buildVerdictSummary(
+  playback: FightPlaybackView | null,
+  isPlayerA = true,
+  lang: SupportedUiLocale = "en",
+): VerdictSummary {
   if (playback === null) {
     return {
-      headline: "Practice fight ready",
+      headline: trFight(lang, "Practice fight ready", "Sẵn sàng tỷ thí", "演武就绪"),
       won: false,
       draw: true,
       durationSec: 0,
-      bulletOne: "Run a practice duel to inspect verdict & turning points.",
+      bulletOne: trFight(lang, "Run a practice duel to inspect verdict & turning points.", "Chạy trận tỷ thí để xem kết quả và bước ngoặt.", "运行演武即可查看胜负与转折点。"),
       bulletOneElem: "metal",
-      bulletTwo: "No combat events recorded yet.",
-      bulletThree: "Zero damage dealt or taken.",
-      qiExhaustLabel: "Not dry",
+      bulletTwo: trFight(lang, "No combat events recorded yet.", "Chưa ghi nhận diễn biến chiến đấu.", "尚无斗法记录。"),
+      bulletThree: trFight(lang, "Zero damage dealt or taken.", "Chưa gây hoặc nhận sát thương.", "尚未造成或承受伤害。"),
+      qiExhaustLabel: trFight(lang, "Not dry", "Chưa cạn", "未耗尽"),
       wardQiSpent: 0,
       turningPoint: "—",
     };
   }
   const durSec = playback.duration_ms / 1000;
-  const won = playback.win_code === "A";
+  const playerSide: "A" | "B" = isPlayerA ? "A" : "B";
+  const foeSide: "A" | "B" = isPlayerA ? "B" : "A";
+  const playerLook = isPlayerA ? playback.side_a : playback.side_b;
+  const foeLook = isPlayerA ? playback.side_b : playback.side_a;
+  const won = playback.win_code === playerSide;
   const draw = playback.win_code !== "A" && playback.win_code !== "B";
-  const endVerb = playback.ending === 0 ? "Knockout" : playback.ending === 2 ? "Flight" : "Decision";
-  const outcomeText = draw ? "draw" : won ? "you won" : "you lost";
-  const headline = `${endVerb} at ${durSec.toFixed(1)} s: ${outcomeText}`;
 
   const takenByKind = new Map<string, number>();
   const takenByArt = new Map<string, number>();
-  let totalTakenA = 0;
-  let totalDealtA = 0;
+  let totalTaken = 0;
+  let totalDealt = 0;
   let firstHeavyMs: number | null = null;
   let firstQiDryMs: number | null = null;
-  let qiSpentSum = 0;
-  let lastArtName = "";
+  let lastFoeArtName = "";
 
   for (const row of playback.log_rows) {
-    if (row.kind === "art" && row.side === "B") {
-      lastArtName = row.name;
+    if (row.kind === "art" && row.side === foeSide) {
+      lastFoeArtName = row.name;
     }
-    const target = row.other === "A" || row.other === "B" ? row.other : row.side === "A" ? "B" : "A";
+    const target =
+      row.kind === "fatigue"
+        ? row.side
+        : row.other === "A" || row.other === "B"
+          ? row.other
+          : row.side === "A"
+            ? "B"
+            : "A";
     const dealt = postMitigationDamage(row);
-    if (row.kind === "hit" || row.kind === "soul" || row.kind === "tick") {
-      if (target === "A" && dealt > 0) {
-        totalTakenA += dealt;
-        const k = resolveIncomingChannelLabel(row, playback.side_b.element || "phys");
+    if (row.kind === "hit" || row.kind === "soul" || row.kind === "tick" || row.kind === "reflect" || row.kind === "return" || row.kind === "fatigue") {
+      if (target === playerSide && dealt > 0) {
+        totalTaken += dealt;
+        const k = resolveIncomingChannelLabel(row, foeLook.element || "phys", lang);
         takenByKind.set(k, (takenByKind.get(k) ?? 0) + dealt);
-        const src = row.name || lastArtName || "strike";
+        const src = row.kind === "fatigue" ? (row.name || "fatigue") : (row.name || lastFoeArtName || row.kind);
         takenByArt.set(src, (takenByArt.get(src) ?? 0) + dealt);
-        if (firstHeavyMs === null && dealt >= Math.max(15, playback.side_a.hp_max * 0.16)) {
+        if (firstHeavyMs === null && dealt >= Math.max(15, playerLook.hp_max * 0.16)) {
           firstHeavyMs = row.t_ms;
         }
-      } else if (row.side === "A" && dealt > 0) {
-        totalDealtA += dealt;
+      } else if (row.kind !== "fatigue" && row.side === playerSide && dealt > 0) {
+        totalDealt += dealt;
       }
-      if (firstQiDryMs === null) {
-        const aQi =
-          row.kind === "hit" && row.side === "A"
+      if (firstQiDryMs === null && (row.kind === "hit" || row.kind === "soul" || row.kind === "tick")) {
+        const pQi =
+          row.kind === "hit" && row.side === playerSide
             ? row.values[5]
-            : target === "A"
+            : target === playerSide
               ? row.values[3]
               : undefined;
-        if (aQi !== undefined && Number.isFinite(aQi) && aQi <= 1) {
+        if (pQi !== undefined && Number.isFinite(pQi) && pQi <= 1) {
           firstQiDryMs = row.t_ms;
         }
       }
-    } else if (row.kind === "art" && row.side === "A" && firstQiDryMs === null) {
-      const aQi = row.values[2];
-      if (aQi !== undefined && Number.isFinite(aQi) && aQi <= 1) firstQiDryMs = row.t_ms;
-    } else if (row.kind === "pulse" && row.side === "A" && firstQiDryMs === null) {
-      const aQi = row.values[1];
-      if (aQi !== undefined && Number.isFinite(aQi) && aQi <= 1) firstQiDryMs = row.t_ms;
-    } else if (row.kind === "tal_ward" && row.side === "A") {
-      const wVal = row.values[0] ?? 0;
-      if (wVal > 0) qiSpentSum += wVal;
+    } else if (row.kind === "art" && row.side === playerSide && firstQiDryMs === null) {
+      const pQi = row.values[2];
+      if (pQi !== undefined && Number.isFinite(pQi) && pQi <= 1) firstQiDryMs = row.t_ms;
+    } else if (row.kind === "pulse" && row.side === playerSide && firstQiDryMs === null) {
+      const pQi = row.values[1];
+      if (pQi !== undefined && Number.isFinite(pQi) && pQi <= 1) firstQiDryMs = row.t_ms;
     }
   }
 
-  const dealtFinal = Math.round(Math.max(totalDealtA, playback.side_a.dealt));
-  const takenFinal = Math.round(Math.max(totalTakenA, playback.side_b.dealt));
-  let topKind = playback.side_b.element || "phys";
+  const dealtFinal = Math.round(Math.max(totalDealt, playerLook.dealt));
+  const takenFinal = Math.round(Math.max(totalTaken, foeLook.dealt));
+  let topKind = foeLook.element || "phys";
   let topKindVal = 0;
   for (const [k, v] of takenByKind) {
     if (v > topKindVal) {
@@ -447,9 +466,9 @@ export function buildVerdictSummary(playback: FightPlaybackView | null): Verdict
       topKindVal = v;
     }
   }
-  const kindShare = totalTakenA > 0 ? Math.round((topKindVal / totalTakenA) * 100) : 0;
+  const kindShare = totalTaken > 0 ? Math.round((topKindVal / totalTaken) * 100) : 0;
 
-  let topArt = lastArtName || "None";
+  let topArt = lastFoeArtName || "None";
   let topArtVal = 0;
   for (const [k, v] of takenByArt) {
     if (v > topArtVal) {
@@ -457,27 +476,37 @@ export function buildVerdictSummary(playback: FightPlaybackView | null): Verdict
       topArtVal = v;
     }
   }
-  const artShare = totalTakenA > 0 ? Math.round((topArtVal / totalTakenA) * 100) : 0;
-  const wardQiSpent = Math.round(Math.max(playback.side_a.ward_paid, qiSpentSum));
-  const qiExhaustLabel =
-    firstQiDryMs !== null
-      ? `Dry at ${(firstQiDryMs / 1000).toFixed(1)} s`
-      : playback.side_a.qi_end <= 1
-        ? "Dry by end"
-        : `${Math.round(playback.side_a.qi_end)} / ${Math.round(playback.side_a.qi_max)} left`;
+  const artShare = totalTaken > 0 ? Math.round((topArtVal / totalTaken) * 100) : 0;
+  const wardQiSpent = Math.round(playerLook.ward_paid);
+  const topKindKey = topKind.trim().toLowerCase();
+  const bulletOneElem = topKindKey in ELEMENT_SYMBOL_MAP ? topKindKey : (foeLook.element || "metal");
+  const copy = formatVerdictCopy({
+    lang,
+    ending: playback.ending,
+    durSec,
+    won,
+    draw,
+    playerName: playerLook.name,
+    foeName: foeLook.name,
+    kindShare,
+    topKindLabel: prettySlug(topKind),
+    topArtLabel: prettySlug(topArt),
+    artShare,
+    dealtFinal,
+    takenFinal,
+    firstQiDryMs,
+    qiEnd: playerLook.qi_end,
+    qiMax: playerLook.qi_max,
+    firstHeavyMs,
+  });
 
   return {
-    headline,
+    ...copy,
     won,
     draw,
     durationSec: durSec,
-    bulletOne: `${kindShare}% of damage ${playback.side_a.name} took was ${prettySlug(topKind)}`,
-    bulletOneElem: playback.side_b.element || "metal",
-    bulletTwo: `${prettySlug(topArt)} dealt ${artShare}% of incoming pressure`,
-    bulletThree: `${playback.side_a.name} dealt ${dealtFinal.toLocaleString()} and took ${takenFinal.toLocaleString()}`,
-    qiExhaustLabel,
+    bulletOneElem,
     wardQiSpent,
-    turningPoint: firstHeavyMs !== null ? `Heavy break at ${(firstHeavyMs / 1000).toFixed(1)} s` : "Steady exchange",
   };
 }
 
@@ -491,25 +520,35 @@ export interface MiniFormationNode {
 
 export interface MiniFormationPreview {
   readonly name: string;
-  readonly powerBonus: number;
+  readonly badgeText: string;
   readonly fillPct: number;
+  readonly observedOnly: boolean;
   readonly nodes: readonly MiniFormationNode[];
 }
 
-/** Builds a compact live Formation diagram preview for Side A (real `FormationBoardView`) or Side B. */
+/** Builds a compact live Formation diagram preview for Side A (real `FormationBoardView`) or observed Side B arts. */
 export function buildMiniFormationPreview(
   board: FormationBoardView | null,
   playback: FightPlaybackView | null,
   side: "A" | "B",
+  lang: SupportedUiLocale = "en",
 ): MiniFormationPreview {
   if (side === "A" && board !== null && board.slots.length > 0) {
     const activeDiag = board.diagrams.find((d) => d.id === board.active_diagram_id);
     const filled = board.slots.filter((s) => s.art_id !== null && s.art_id.length > 0).length;
     const fillPct = Math.round((filled / Math.max(1, board.slots.length)) * 100);
+    const reservePct = Math.round(board.qi_reserve_share * 100);
+    const fuelLt = Math.round(board.stone_fuel_cost);
     return {
-      name: activeDiag?.name ?? prettySlug(board.active_diagram_id ?? "Long Serpent Line"),
-      powerBonus: Math.round(board.qi_reserve_share * 10 + filled * 2),
+      name: activeDiag?.name ?? prettySlug(board.active_diagram_id ?? "Formation"),
+      badgeText: trFight(
+        lang,
+        `Nodes ${filled}/${board.slots.length} · Fuel ${fuelLt} · Qi ${reservePct}%`,
+        `Nút ${filled}/${board.slots.length} · Đá ${fuelLt} · Linh ${reservePct}%`,
+        `阵眼 ${filled}/${board.slots.length} · 耗石 ${fuelLt} · 留灵 ${reservePct}%`,
+      ),
       fillPct,
+      observedOnly: false,
       nodes: board.slots.slice(0, 5).map((s) => ({
         id: s.slot_index,
         artId: s.art_id,
@@ -527,15 +566,24 @@ export function buildMiniFormationPreview(
     }
   }
   return {
-    name: artsSeen.length > 0 ? (side === "A" ? "Observed Arts" : "Foe Observed Arts") : "No Diagram",
-    powerBonus: 0,
+    name:
+      artsSeen.length > 0
+        ? side === "A"
+          ? trFight(lang, "Observed Arts", "Pháp thuật đã thi triển", "已施展法术")
+          : trFight(lang, "Foe Observed Arts", "Pháp thuật đối phương", "敌方已施展法术")
+        : trFight(lang, "No Diagram", "Không có trận đồ", "未布阵图"),
+    badgeText:
+      artsSeen.length > 0
+        ? trFight(lang, `${artsSeen.length} arts observed`, `${artsSeen.length} pháp thuật`, `已见 ${artsSeen.length} 术`)
+        : trFight(lang, "Unconfigured", "Chưa thiết lập", "未配置"),
     fillPct: artsSeen.length > 0 ? 100 : 0,
+    observedOnly: true,
     nodes: artsSeen.map((artId, idx) => ({
       id: idx,
       artId,
-      polarity: idx === 0 ? "plus" : idx === 1 ? "cond" : "minus",
+      polarity: "",
       label: prettySlug(artId).slice(0, 6),
-      feedsTo: idx < artsSeen.length - 1 ? [idx + 1] : [],
+      feedsTo: [],
     })),
   };
 }

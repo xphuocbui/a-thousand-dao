@@ -2,255 +2,23 @@
 //! for `auctions::bidding`.
 
 use serde_json::{Value, json};
-use sim_core::{GodotPcg32, ItemId, OrdMap, PersonId, gmath};
-use sim_data::ItemRecord;
+use sim_core::{GodotPcg32, OrdMap, PersonId, gmath};
 use sim_state::WorldDb;
 
-use crate::economy::{economy_config, v_appraised, vault_owner};
+use crate::economy::{economy_config, npc_cash_max};
 
 use super::bidding::Finalist;
-use super::pool::{bid_step, house_reserve_of};
+pub(super) use super::house_lots::PopulateLotsCtx;
+use super::pool::{bid_step, regional_bidder_pool};
 
-/// Populates vault carryover lots (up to 2, honoring `returning_lot_reserve_mult`) plus diverse
-/// house lots matching `economy.json:auction.house_category_weights`.
+/// Delegates lot generation to [`super::house_lots::populate_auction_lots`] (FIFO vault carryover
+/// plus template-backed house lots honoring `house_category_weights` and grand-venue specialties).
 pub(super) fn populate_auction_lots(
     db: &mut WorldDb,
-    place_id: &str,
-    auc_id_str: &str,
-    owner_key: &str,
-    is_great_seat: bool,
-    n_lots: usize,
+    ctx: &PopulateLotsCtx<'_>,
     local_rng: &mut GodotPcg32,
 ) -> Vec<Value> {
-    let cfg = &economy_config().auction;
-    let mut lots = Vec::with_capacity(n_lots);
-
-    // (a) Vault carryover (up to 2; returning unsold lots receive reduced retry reserve).
-    let vault_key = vault_owner(place_id);
-    let vault_items: Vec<ItemId> = db
-        .items_by_owner(&vault_key)
-        .iter()
-        .copied()
-        .take(2.min(n_lots))
-        .collect();
-    let mut seq = 0usize;
-    for vit in vault_items {
-        let (v_app, unsold_cnt) = match db.items.get(vit) {
-            Some(it) => (
-                v_appraised(it),
-                it.extras
-                    .get("auction_unsold_count")
-                    .and_then(Value::as_i64)
-                    .unwrap_or(0),
-            ),
-            None => continue,
-        };
-        let v_res = if unsold_cnt >= 1 {
-            gmath::ceili(cfg.returning_lot_reserve_mult * (v_app.max(1) as f64) - 1e-6).max(1)
-        } else {
-            house_reserve_of(v_app)
-        };
-        let item_id_str = vit.to_string();
-        if let Some(it) = db.items.get_mut(vit) {
-            it.consigned = Some(true);
-            it.consignor_id = Some(String::new());
-            it.consigned_auction_id = Some(auc_id_str.to_owned());
-        }
-        let _ = db.set_item_owner(vit, Some(owner_key.to_owned()));
-        seq += 1;
-        lots.push(json!({
-            "lot_id": format!("lot_{seq}"),
-            "item_id": item_id_str,
-            "consignor_id": "",
-            "consignor_sect_id": "",
-            "source": "vault_carryover",
-            "returning_unsold": unsold_cnt >= 1,
-            "unsold_count": unsold_cnt,
-            "v_appraised": v_app,
-            "reserve": v_res,
-            "listing_fee": 0,
-            "reserved_listing_fee": 0,
-            "escrow_held": false,
-            "hammer": 0,
-            "winner_id": "",
-            "status": "pending",
-        }));
-    }
-
-    // (b) Diverse house lots following `economy.json:auction.house_category_weights`.
-    while seq < n_lots {
-        let raw_iid = db.alloc_id("items");
-        let Some(iid) = ItemId::from_u32(raw_iid) else {
-            break;
-        };
-        seq += 1;
-        let roll = local_rng.next_u32() % 100;
-        let (kind, name, tier, grade, rarity, v_base, is_phu_bao, charges, capacity) = if roll < 34
-        {
-            let t = if is_great_seat && (local_rng.next_u32() % 100) < 35 {
-                3
-            } else {
-                2
-            };
-            let g = 2 + (local_rng.next_u32() % 2) as i64;
-            let v = if t >= 3 { 1200 } else { 420 } + (local_rng.next_u32() % 500) as i64;
-            (
-                "artifact",
-                format!("Spirit Artifact #{seq}"),
-                t,
-                g,
-                t + 1,
-                v,
-                false,
-                None,
-                None,
-            )
-        } else if roll < 55 {
-            let r = if is_great_seat && (local_rng.next_u32() % 100) < 40 {
-                4
-            } else {
-                3
-            };
-            let (cap, v) = if r >= 4 { (2500, 6000) } else { (1000, 1200) };
-            (
-                "storage",
-                format!("Spatial Ring #{seq}"),
-                2,
-                2,
-                r,
-                v,
-                false,
-                None,
-                Some(json!(cap)),
-            )
-        } else if roll < 66 {
-            let g = 2 + (local_rng.next_u32() % 2) as i64;
-            let v = if g >= 3 { 6000 } else { 1200 };
-            (
-                "diagram_manual",
-                format!("Array Manual #{seq}"),
-                g,
-                g,
-                g + 1,
-                v,
-                false,
-                None,
-                None,
-            )
-        } else if roll < 76 {
-            let v = 600 + (local_rng.next_u32() % 900) as i64;
-            (
-                "talisman",
-                format!("Ancient Phu Bao #{seq}"),
-                3,
-                3,
-                4,
-                v,
-                true,
-                Some(3.0),
-                None,
-            )
-        } else if roll < 83 {
-            let g = 2 + (local_rng.next_u32() % 2) as i64;
-            let v = 500 + (local_rng.next_u32() % 700) as i64;
-            (
-                "artifact_blueprint",
-                format!("Refining Blueprint #{seq}"),
-                g,
-                g,
-                g + 1,
-                v,
-                false,
-                None,
-                None,
-            )
-        } else if roll < 88 {
-            (
-                "insect_brood",
-                format!("Spirit Insect Brood #{seq}"),
-                1,
-                2,
-                3,
-                450,
-                false,
-                None,
-                None,
-            )
-        } else if roll < 93 {
-            (
-                "talisman_pattern",
-                format!("Talisman Pattern #{seq}"),
-                2,
-                2,
-                4,
-                850,
-                false,
-                None,
-                None,
-            )
-        } else if roll < 97 {
-            (
-                "treasure",
-                format!("Heavenly Treasure #{seq}"),
-                2,
-                2,
-                4,
-                1000,
-                false,
-                None,
-                None,
-            )
-        } else {
-            (
-                "beast_egg",
-                format!("Spirit Beast Egg #{seq}"),
-                1,
-                2,
-                3,
-                900,
-                false,
-                None,
-                None,
-            )
-        };
-        let v_app = v_base.max(100);
-        let item_id_str = iid.to_string();
-        db.upsert_item(
-            iid,
-            ItemRecord {
-                id: item_id_str.clone(),
-                owner_id: Some(owner_key.to_owned()),
-                kind: Some(kind.to_owned()),
-                name: Some(name),
-                tier: Some(tier),
-                grade: Some(grade),
-                rarity: Some(rarity),
-                value: Some(v_app as f64),
-                v_q0: Some(v_app as f64),
-                qty: Some(1.0),
-                is_phu_bao: is_phu_bao.then_some(true),
-                charges,
-                capacity,
-                ..ItemRecord::default()
-            },
-        );
-        lots.push(json!({
-            "lot_id": format!("lot_{seq}"),
-            "item_id": item_id_str,
-            "consignor_id": "",
-            "consignor_sect_id": "",
-            "source": "house",
-            "v_appraised": v_app,
-            "reserve": house_reserve_of(v_app),
-            "listing_fee": 0,
-            "reserved_listing_fee": 0,
-            "escrow_held": false,
-            "hammer": 0,
-            "winner_id": "",
-            "status": "pending",
-        }));
-    }
-    lots
+    super::house_lots::populate_auction_lots(db, ctx, local_rng)
 }
 
 /// Steps one deterministic NPC counter-bid response honoring feud spite bid caps.
@@ -336,6 +104,166 @@ fn npc_has_feud_with(db: &WorldDb, npc_id: &str, target_id: &str) -> bool {
     false
 }
 
+pub(super) type OpenLotState = (
+    usize,
+    i64,
+    Vec<Finalist>,
+    OrdMap<String, i64>,
+    String,
+    i64,
+    Value,
+);
+
+/// Validates `status == "open"`, player location, `live_state.active`, `lot.status == "pending"`,
+/// and `!player_passed` before reading active lot bidding state.
+pub(super) fn read_open_lot(
+    db: &WorldDb,
+    aid: sim_core::AuctionId,
+    player_id: PersonId,
+    allow_passed: bool,
+) -> Result<OpenLotState, &'static str> {
+    let auc = db.auctions.get(aid).ok_or("unknown_auction")?;
+    if auc.status != "open" {
+        return Err("auction_not_open");
+    }
+    let loc = db
+        .people
+        .get(player_id)
+        .and_then(|p| p.location_id.as_deref())
+        .unwrap_or("");
+    if loc != auc.place_id {
+        return Err("wrong_place");
+    }
+    let ls = auc
+        .live_state
+        .as_ref()
+        .and_then(Value::as_object)
+        .ok_or("not_entered")?;
+    if !ls.get("active").and_then(Value::as_bool).unwrap_or(false) {
+        return Err("not_entered");
+    }
+    if !allow_passed
+        && ls
+            .get("player_passed")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+    {
+        return Err("already_passed");
+    }
+    let idx = ls.get("lot_idx").and_then(Value::as_u64).unwrap_or(0) as usize;
+    let lot = auc.lots.get(idx).ok_or("lot_closed")?;
+    if lot
+        .get("status")
+        .and_then(Value::as_str)
+        .unwrap_or("pending")
+        != "pending"
+    {
+        return Err("lot_closed");
+    }
+    let res = lot
+        .get("reserve")
+        .and_then(Value::as_i64)
+        .unwrap_or(1)
+        .max(1);
+    let b: Vec<Finalist> = ls
+        .get("bidders")
+        .cloned()
+        .and_then(|v| serde_json::from_value(v).ok())
+        .unwrap_or_default();
+    let b_rem = read_budgets_from_ls(ls);
+    let lid = ls
+        .get("leader_id")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_owned();
+    let cb = ls.get("current_bid").and_then(Value::as_i64).unwrap_or(0);
+    Ok((idx, res, b, b_rem, lid, cb, lot.clone()))
+}
+
+/// Extracts active pending lot state for `auction_leave` (ignoring location/entered checks).
+pub(super) fn read_active_lot_for_leave(
+    db: &WorldDb,
+    aid: sim_core::AuctionId,
+) -> Result<Option<OpenLotState>, &'static str> {
+    let auc = db.auctions.get(aid).ok_or("unknown_auction")?;
+    if auc.status != "open" {
+        return Err("auction_not_open");
+    }
+    Ok(auc
+        .live_state
+        .as_ref()
+        .and_then(Value::as_object)
+        .filter(|ls| ls.get("active").and_then(Value::as_bool).unwrap_or(false))
+        .and_then(|ls| {
+            let idx = ls.get("lot_idx").and_then(Value::as_u64).unwrap_or(0) as usize;
+            let lot = auc.lots.get(idx)?;
+            if lot
+                .get("status")
+                .and_then(Value::as_str)
+                .unwrap_or("pending")
+                != "pending"
+            {
+                return None;
+            }
+            let res = lot
+                .get("reserve")
+                .and_then(Value::as_i64)
+                .unwrap_or(1)
+                .max(1);
+            let b: Vec<Finalist> = ls
+                .get("bidders")
+                .cloned()
+                .and_then(|v| serde_json::from_value(v).ok())
+                .unwrap_or_default();
+            let b_rem = read_budgets_from_ls(ls);
+            let lid = ls
+                .get("leader_id")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
+            let cb = ls.get("current_bid").and_then(Value::as_i64).unwrap_or(0);
+            Some((idx, res, b, b_rem, lid, cb, lot.clone()))
+        }))
+}
+
+pub(super) fn finish_active_lot(
+    db: &WorldDb,
+    player_id: Option<PersonId>,
+    bidders: &mut [Finalist],
+    lot_val: &Value,
+    reserve: i64,
+    mut cur_leader: String,
+    mut cur_bid: i64,
+) -> (Option<Finalist>, i64) {
+    if cur_leader.is_empty() && cur_bid <= 0 {
+        return super::bidding::clear_npc_only(bidders, reserve);
+    }
+    for _ in 0..10_000 {
+        if let Some((nid, next_b, _)) =
+            step_one_npc_response(db, bidders, lot_val, reserve, &cur_leader, cur_bid)
+        {
+            cur_leader = nid;
+            cur_bid = next_b;
+        } else {
+            break;
+        }
+    }
+    let win = if let Some(pid) = player_id
+        && cur_leader == pid.to_string()
+    {
+        Some(Finalist {
+            npc_id: cur_leader,
+            sect_id: String::new(),
+            cash_max: gmath::floori(db.ledger.person_balance(pid).max(0.0)),
+            wtp_eff: cur_bid,
+            passed: false,
+        })
+    } else {
+        bidders.iter().find(|f| f.npc_id == cur_leader).cloned()
+    };
+    (win, cur_bid)
+}
+
 pub(super) fn read_budgets_from_ls(ls: &serde_json::Map<String, Value>) -> OrdMap<String, i64> {
     let mut out = OrdMap::new();
     if let Some(map) = ls.get("sect_budgets_rem").and_then(Value::as_object) {
@@ -346,6 +274,159 @@ pub(super) fn read_budgets_from_ls(ls: &serde_json::Map<String, Value>) -> OrdMa
         }
     }
     out
+}
+
+pub(super) fn write_budgets_to_ls(
+    db: &mut WorldDb,
+    aid: sim_core::AuctionId,
+    budgets: &OrdMap<String, i64>,
+) {
+    let b_json: serde_json::Map<String, Value> = budgets
+        .iter()
+        .map(|(k, &v)| (k.clone(), json!(v)))
+        .collect();
+    if let Some(ls) = db
+        .auctions
+        .get_mut(aid)
+        .and_then(|a| a.live_state.as_mut())
+        .and_then(Value::as_object_mut)
+    {
+        ls.insert("sect_budgets_rem".to_owned(), Value::Object(b_json));
+    }
+}
+
+pub(super) fn advance_live_lot(
+    db: &mut WorldDb,
+    aid: sim_core::AuctionId,
+    mut next_idx: usize,
+    s_abs: i64,
+) {
+    let Some((auc_clone, budgets)) = db.auctions.get(aid).map(|a| {
+        let b = a
+            .live_state
+            .as_ref()
+            .and_then(Value::as_object)
+            .map(read_budgets_from_ls)
+            .unwrap_or_default();
+        (a.clone(), b)
+    }) else {
+        return;
+    };
+    while next_idx < auc_clone.lots.len()
+        && auc_clone.lots[next_idx]
+            .get("status")
+            .and_then(Value::as_str)
+            .unwrap_or("pending")
+            != "pending"
+    {
+        next_idx += 1;
+    }
+    if next_idx >= auc_clone.lots.len() {
+        let budgets_json: serde_json::Map<String, Value> = budgets
+            .iter()
+            .map(|(k, &v)| (k.clone(), json!(v)))
+            .collect();
+        if let Some(auc) = db.auctions.get_mut(aid) {
+            let total_h: i64 = auc
+                .lots
+                .iter()
+                .map(|l| l.get("hammer").and_then(Value::as_i64).unwrap_or(0))
+                .sum();
+            auc.status = "settled".to_owned();
+            auc.settled_season = Some(s_abs);
+            auc.extras.insert("settled_season".to_owned(), json!(s_abs));
+            auc.extras.insert("total_hammer".to_owned(), json!(total_h));
+            auc.live_state = Some(json!({
+                "active": false,
+                "lot_idx": auc_clone.lots.len(),
+                "sect_budgets_rem": Value::Object(budgets_json),
+                "bidders": [],
+            }));
+        }
+        return;
+    }
+    let mut fins =
+        super::bidding::select_lot_finalists(db, &auc_clone, &auc_clone.lots[next_idx], &budgets);
+    append_feud_rivals(
+        db,
+        &auc_clone.region_id,
+        &auc_clone.lots[next_idx],
+        &mut fins,
+    );
+    let fins_json = serde_json::to_value(fins).unwrap_or_else(|_| json!([]));
+    if let Some(ls) = db
+        .auctions
+        .get_mut(aid)
+        .and_then(|a| a.live_state.as_mut())
+        .and_then(Value::as_object_mut)
+    {
+        ls.insert("lot_idx".to_owned(), json!(next_idx));
+        ls.insert("leader_id".to_owned(), json!(""));
+        ls.insert("current_bid".to_owned(), json!(0));
+        ls.insert("player_passed".to_owned(), json!(false));
+        ls.insert("bidders".to_owned(), fins_json);
+        ls.insert("log".to_owned(), json!([]));
+    }
+}
+
+/// Appends up to 2 regional feud rivals against the active player outside the top-K cash pool
+/// (matching v1 `market_auctions_bidding.gd:836-874`).
+fn append_feud_rivals(db: &WorldDb, region_id: &str, lot: &Value, finalists: &mut Vec<Finalist>) {
+    let Some(player_id) = db.ledger.player_id() else {
+        return;
+    };
+    let pid_str = player_id.to_string();
+    let consignor_id = lot
+        .get("consignor_id")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let reserve = lot
+        .get("reserve")
+        .and_then(Value::as_i64)
+        .unwrap_or(1)
+        .max(1);
+    let v_app = lot
+        .get("v_appraised")
+        .and_then(Value::as_i64)
+        .unwrap_or(1)
+        .max(1);
+    let spite_cap = economy_config().auction.feud_spite_bid_cap;
+    let spite_max = gmath::floori((v_app as f64) * spite_cap).max(1);
+    if spite_max < reserve {
+        return;
+    }
+    let consignor_pid = consignor_id.parse::<PersonId>().ok();
+    let mut added = 0usize;
+    for npc_pid in regional_bidder_pool(db, region_id, consignor_pid) {
+        if added >= 2 {
+            break;
+        }
+        if npc_pid == player_id {
+            continue;
+        }
+        let nid = npc_pid.to_string();
+        if finalists.iter().any(|f| f.npc_id == nid) {
+            continue;
+        }
+        if !npc_has_feud_with(db, &nid, &pid_str) {
+            continue;
+        }
+        let Some(npc) = db.people.get(npc_pid) else {
+            continue;
+        };
+        let cash_max = npc_cash_max(db, npc);
+        if spite_max.min(cash_max) < reserve {
+            continue;
+        }
+        finalists.push(Finalist {
+            npc_id: nid,
+            sect_id: String::new(),
+            cash_max,
+            wtp_eff: 0,
+            passed: false,
+        });
+        added += 1;
+    }
 }
 
 #[cfg(test)]

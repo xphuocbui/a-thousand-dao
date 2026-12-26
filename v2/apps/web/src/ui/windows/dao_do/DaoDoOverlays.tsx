@@ -1,0 +1,299 @@
+/**
+ * Extracted overlay & sidebar panels for `DaoDoScreen.tsx` (`MasteryPopover`,
+ * `DaoDoBuildSeedsPanel`, `DaoDoBenchmarkPanel`, `WayPanel`, `WayGlimpseModal`, `SideTreePanel`).
+ * Keeps `DaoDoScreen.tsx` well under the 600 LOC ceiling.
+ */
+
+import type {
+  DaoDoView,
+  DaoMasterySlotDto,
+  DaoWayGraphNodeDto,
+  DaoWayGraphView,
+} from "@ttd/bridge-types";
+import { MAX_PROJECTED_LABELS, type DaoDoScene } from "../../../render/dao_do/dao_scene.js";
+import { DEFAULT_OPEN_SCALE, type ProjectedNodeLabel, type WorldRect } from "../../../render/dao_do/types.js";
+import { trUiText, type SupportedUiLocale } from "../../../l10n/ui_text.js";
+import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
+import { DaoDoMinimap } from "./DaoDoMinimap.js";
+import {
+  BENCHMARK_SAMPLE_COUNT,
+  DaoDoBenchmarkPanel,
+  DaoDoBuildSeedsPanel,
+  type DaoBenchmarkResult,
+} from "./DaoDoSeedsBenchmarkPanel.js";
+import type { DaoTabId } from "./DaoDoToolbar.js";
+import { MasteryPopover } from "./MasteryPopover.js";
+import { SideTreePanel } from "./SideTreePanel.js";
+import { WayGlimpseModal } from "./WayGlimpseModal.js";
+import { WayPanel } from "./WayPanel.js";
+import type { DaoBootstrapBundle, DaoCommandPayload } from "./dao_data_client.js";
+import { resolvePendingGlimpseOffers } from "./dao_logic.js";
+import type { GraphScenePayload } from "../../../render/dao_do/types.js";
+
+export interface DaoDoCanvasHudProps {
+  readonly activeTab: DaoTabId;
+  readonly activePayload: GraphScenePayload | null;
+  readonly viewportRect: WorldRect;
+  readonly openSet: ReadonlySet<number>;
+  readonly statusMsg: string;
+  readonly labelPoolRefs: { current: Array<HTMLDivElement | null> };
+  readonly sceneRef: { current: DaoDoScene | null };
+}
+
+/** Label pool, zoom pill, status bar, and minimap inside the Dao Do WebGL canvas stage. */
+export function DaoDoCanvasHud({
+  activeTab,
+  activePayload,
+  viewportRect,
+  openSet,
+  statusMsg,
+  labelPoolRefs,
+  sceneRef,
+}: DaoDoCanvasHudProps) {
+  const locale = useWindowLocale();
+  const l10n = getWindowL10n();
+  return (
+    <>
+      <div className="dao-labels-layer" aria-hidden="true">
+        {Array.from({ length: MAX_PROJECTED_LABELS }, (_, idx) => (
+          <div key={idx} ref={(el) => { labelPoolRefs.current[idx] = el; }} className="dao-node-label" style={{ display: "none" }} />
+        ))}
+      </div>
+      {activeTab !== "side_trees" && (
+        <div className="dao-zoom-pill" data-testid="dao-zoom-controls">
+          <button type="button" className="ttd-btn ttd-btn-compact dao-zoom-step-btn" data-testid="btn-dao-zoom-out" aria-label={trUiText(locale, "Zoom out", "Thu nhỏ", "缩小", l10n)} onClick={() => sceneRef.current?.zoomStep(1 / 1.28)}>−</button>
+          <button type="button" className="ttd-btn ttd-btn-compact dao-zoom-step-btn" data-testid="btn-dao-zoom-in" aria-label={trUiText(locale, "Zoom in", "Phóng to", "放大", l10n)} onClick={() => sceneRef.current?.zoomStep(1.28)}>+</button>
+          <button type="button" className="ttd-btn ttd-btn-compact dao-zoom-label-btn" data-testid="btn-dao-fit" onClick={() => sceneRef.current?.fitView()}>{trUiText(locale, "Whole tree", "Toàn cảnh", "全景", l10n)}</button>
+          <button type="button" className="ttd-btn ttd-btn-compact dao-zoom-label-btn" data-testid="btn-dao-my-marks" onClick={() => sceneRef.current?.focusMyMarks(openSet, DEFAULT_OPEN_SCALE)}>{trUiText(locale, "My marks", "Dấu ấn", "已点亮", l10n)}</button>
+        </div>
+      )}
+      {statusMsg.length > 0 && activeTab !== "side_trees" && (
+        <div className="dao-status-bar" data-testid="dao-status-bar">{statusMsg}</div>
+      )}
+      {activeTab !== "side_trees" && (
+        <DaoDoMinimap
+          payload={activePayload}
+          viewportRect={viewportRect}
+          openIds={openSet}
+          onJumpWorld={(wx, wy) => sceneRef.current?.focusWorld(wx, wy)}
+        />
+      )}
+    </>
+  );
+}
+export type { ProjectedNodeLabel };
+
+export interface DaoDoStageOverlaysProps {
+  readonly activeTab: DaoTabId;
+  readonly bundle: DaoBootstrapBundle | null;
+  readonly daoState: DaoDoView | null;
+  readonly masteryPopoverCluster: number | null;
+  readonly selectedMasterySlot: DaoMasterySlotDto | null;
+  readonly busy: boolean;
+  readonly readOnly: boolean;
+  readonly locale: SupportedUiLocale;
+  readonly seedsOpen: boolean;
+  readonly seedPurities: Readonly<Record<string, number>>;
+  readonly benchOpen: boolean;
+  readonly benchBusy: boolean;
+  readonly benchProgress: number;
+  readonly benchResult: DaoBenchmarkResult | null;
+  readonly onRunCommand: (cmd: DaoCommandPayload, refreshWay?: boolean) => Promise<boolean>;
+  readonly onCloseMastery: () => void;
+  readonly onPickSeedElement: (elem: string) => void;
+  readonly onCloseSeeds: () => void;
+  readonly onRerunBenchmark: () => void;
+  readonly onCancelBenchmark: () => void;
+  readonly onCloseBenchmark: () => void;
+}
+
+/** Floating popovers rendered inside the Dao Do WebGL canvas stage. */
+export function DaoDoStageOverlays({
+  activeTab,
+  bundle,
+  daoState,
+  masteryPopoverCluster,
+  selectedMasterySlot,
+  busy,
+  readOnly,
+  locale,
+  seedsOpen,
+  seedPurities,
+  benchOpen,
+  benchBusy,
+  benchProgress,
+  benchResult,
+  onRunCommand,
+  onCloseMastery,
+  onPickSeedElement,
+  onCloseSeeds,
+  onRerunBenchmark,
+  onCancelBenchmark,
+  onCloseBenchmark,
+}: DaoDoStageOverlaysProps) {
+  return (
+    <>
+      {masteryPopoverCluster !== null && bundle !== null && activeTab === "dao_do" && (
+        <MasteryPopover
+          key={masteryPopoverCluster}
+          clusterId={masteryPopoverCluster}
+          catalogs={bundle.catalogs}
+          slot={selectedMasterySlot}
+          allMasteries={daoState?.masteries ?? []}
+          busy={busy}
+          readOnly={readOnly}
+          onApply={(cid, mid) =>
+            void onRunCommand({ kind: "dao_apply_mastery", cluster_id: cid, mastery_id: mid })
+          }
+          onUnallocate={(cid) =>
+            void onRunCommand({ kind: "dao_unallocate_mastery", cluster_id: cid })
+          }
+          onClose={onCloseMastery}
+        />
+      )}
+
+      {seedsOpen && (
+        <DaoDoBuildSeedsPanel
+          purities={seedPurities}
+          locale={locale}
+          onPickElement={onPickSeedElement}
+          onClose={onCloseSeeds}
+        />
+      )}
+
+      {benchOpen && (
+        <DaoDoBenchmarkPanel
+          running={benchBusy}
+          progress={benchProgress}
+          total={BENCHMARK_SAMPLE_COUNT}
+          result={benchResult}
+          locale={locale}
+          readOnly={readOnly}
+          onRerun={onRerunBenchmark}
+          onCancel={onCancelBenchmark}
+          onClose={onCloseBenchmark}
+        />
+      )}
+    </>
+  );
+}
+
+export interface DaoDoTabPanelsProps {
+  readonly activeTab: DaoTabId;
+  readonly daoState: DaoDoView | null;
+  readonly bundle: DaoBootstrapBundle | null;
+  readonly activeWay: DaoWayGraphView | null;
+  readonly selectedWayNode: DaoWayGraphNodeDto | null;
+  readonly glimpseModalOpen: boolean;
+  readonly glimpseModalSlot: number | null;
+  readonly hasPendingGlimpse: boolean;
+  readonly payWithPill: boolean;
+  readonly busy: boolean;
+  readonly readOnly: boolean;
+  readonly onLoadWay: (wayId: string) => void;
+  readonly onConfirmUnlock: (wayId: string, startIdHint: number) => void;
+  readonly onOpenGlimpseModal: (slot?: number) => void;
+  readonly onCloseGlimpseModal: () => void;
+  readonly onRunCommand: (cmd: DaoCommandPayload, refreshWay?: boolean) => Promise<boolean>;
+  readonly onTogglePill: (val: boolean) => void;
+}
+
+/** Way sidebar, Way Glimpse modal, and Side-Trees full overlay panel. */
+export function DaoDoTabPanels({
+  activeTab,
+  daoState,
+  bundle,
+  activeWay,
+  selectedWayNode,
+  glimpseModalOpen,
+  glimpseModalSlot,
+  hasPendingGlimpse,
+  payWithPill,
+  busy,
+  readOnly,
+  onLoadWay,
+  onConfirmUnlock,
+  onOpenGlimpseModal,
+  onCloseGlimpseModal,
+  onRunCommand,
+  onTogglePill,
+}: DaoDoTabPanelsProps) {
+  if (daoState === null || bundle === null) return null;
+  return (
+    <>
+      {activeTab === "the_way" && (
+        <WayPanel
+          state={daoState}
+          waysCatalog={bundle.catalogs.ways}
+          activeWay={activeWay}
+          selectedWayNode={selectedWayNode}
+          payWithPill={payWithPill}
+          busy={busy}
+          readOnly={readOnly}
+          hasPendingGlimpse={hasPendingGlimpse}
+          onSelectWay={onLoadWay}
+          onGlimpse={(slot) => void onRunCommand({ kind: "way_glimpse", slot_index: slot }, true)}
+          onConfirmUnlock={(wid, startId) => onConfirmUnlock(wid, startId)}
+          onDeclineGlimpse={() =>
+            void onRunCommand({ kind: "way_apply", way_id: "decline", node_id: 0 }, true)
+          }
+          onOpenGlimpseModal={onOpenGlimpseModal}
+          onApplyNode={(wid, nid) =>
+            void onRunCommand({ kind: "way_apply", way_id: wid, node_id: nid }, true)
+          }
+          onUnallocateNode={(wid, nid) =>
+            void onRunCommand(
+              { kind: "way_unallocate", way_id: wid, node_id: nid, pay_with_pill: payWithPill },
+              true,
+            )
+          }
+          onTogglePill={onTogglePill}
+        />
+      )}
+
+      {glimpseModalOpen && (
+        <WayGlimpseModal
+          offers={resolvePendingGlimpseOffers(daoState, bundle.catalogs.ways)}
+          waysCatalog={bundle.catalogs.ways}
+          activeWay={activeWay}
+          initialSlot={glimpseModalSlot}
+          unspentPoints={daoState.budget.unspent}
+          busy={busy}
+          readOnly={readOnly}
+          hasPendingGlimpse={hasPendingGlimpse}
+          onCommitGlimpse={(slot) =>
+            void onRunCommand({ kind: "way_glimpse", slot_index: slot }, true)
+          }
+          onConfirmUnlock={(wid, startId) => onConfirmUnlock(wid, startId)}
+          onDeclineGlimpse={() =>
+            void onRunCommand({ kind: "way_apply", way_id: "decline", node_id: 0 }, true)
+          }
+          onInspectWay={onLoadWay}
+          onClose={onCloseGlimpseModal}
+        />
+      )}
+
+      {activeTab === "side_trees" && (
+        <SideTreePanel
+          state={daoState}
+          catalog={bundle.catalogs.sideTrees}
+          payWithPill={payWithPill}
+          busy={busy}
+          readOnly={readOnly}
+          onApply={(tid, nid) =>
+            void onRunCommand({ kind: "side_tree_apply", tree_id: tid, node_id: nid })
+          }
+          onUnallocate={(tid, nid) =>
+            void onRunCommand({
+              kind: "side_tree_unallocate",
+              tree_id: tid,
+              node_id: nid,
+              pay_with_pill: payWithPill,
+            })
+          }
+          onTogglePill={onTogglePill}
+        />
+      )}
+    </>
+  );
+}

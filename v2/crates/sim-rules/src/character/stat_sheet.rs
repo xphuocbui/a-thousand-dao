@@ -2,15 +2,21 @@
 //! `Breakdown` explainability, `Sun That Never Sets` stealth override,
 //! `breakthrough_chance` split, `bonus_curves`, and order-independent sums.
 
+use std::sync::Arc;
+
 use sim_core::{Breakdown, OrdMap, gmath};
-use sim_data::{DataVal, GameData, ItemRecord, PersonRecord};
+use sim_data::{GameData, ItemRecord, PersonRecord};
 
 use super::beasts::BeastRecordView;
 use super::rules::base_thien_phu;
+use super::stat_sheet_meta::StatSheetMeta;
+pub use super::stat_sheet_meta::clear_stat_sheet_meta_cache;
 use super::stat_sheet_phases::{apply_phase7_items, apply_phase8_post_item_sheet_from};
 pub use super::stat_sheet_phases::{
-    build, build_combat_pre_item, build_numeric, build_with_context,
+    build, build_combat_pre_item, build_numeric, build_numeric_with_meta, build_with_context,
+    build_with_context_and_meta,
 };
+pub use super::stat_sheet_phases::{chunk_combat_kv, stat_precision};
 use super::traits::TraitEffects;
 use crate::cultivation::cong_phap::CongPhapConfig;
 use crate::items::{ControlResult, EquipConfig};
@@ -32,8 +38,12 @@ pub enum ModKind {
     Tree,
     /// Destiny perk or protagonist breakthrough edge.
     Perk,
-    /// Controlled worn artifact, set bonus, or item side-tree.
+    /// Controlled worn artifact or set bonus (excluded from `export_non_item_combat_lines`
+    /// to avoid double-counting raw `combat_items.json` affixes).
     Item,
+    /// Item side-tree passive modifier (distinct from [`ModKind::Item`] so combat export
+    /// keeps all item side-tree stats without double-counting raw worn artifact affixes).
+    ItemSideTree,
     /// Relationship tie row (`master`, `dao_lu`).
     Tie,
     /// Temporary interaction buff.
@@ -126,10 +136,13 @@ pub struct HallStatDef {
 pub struct SheetContext<'a> {
     /// Candidate owned items (used to resolve controlled worn artifacts & sets).
     pub items: &'a [ItemRecord],
-    /// Explicitly equipped item IDs (falls back to `person.equipped` when empty).
+    /// Explicitly equipped item IDs; an empty slice falls back to `person.equipped`
+    /// via `items::extract_equipped_ids(person)`.
     pub equipped_ids: &'a [String],
     /// Owned spirit beasts (for Phase 8 mount speed bonus).
     pub beasts: &'a [BeastRecordView],
+    /// Optional per-beast injury season counts (`beast_id -> injured_seasons`).
+    pub beast_injured_seasons: Option<&'a OrdMap<String, i64>>,
     /// Sect hall levels (hall_id -> level).
     pub sect_halls: Option<&'a OrdMap<String, f64>>,
     /// Hall definitions injected from outside `sim-rules`.
@@ -152,18 +165,24 @@ pub struct SheetContext<'a> {
     pub side_tree_item_mods: &'a [ModSource],
     /// Held effect names (e.g. `"Sun That Never Sets"`).
     pub held_effects: &'a [String],
+    /// Cluster Mastery held effect names (emitted as `ModKind::Tree` / `"Đạo Đồ Mastery: ..."`).
+    pub mastery_held_effects: &'a [String],
+    /// Way-sourced held effect names (emitted as `ModKind::Way` / `"The Way: ..."`).
+    pub way_held_effects: &'a [String],
+    /// Dormant cave-abode formations (`"f:<id>"` or `<id>`) skipped in Phase 3 (`cave_abode.gd:138-140`).
+    pub dormant_formations: &'a [String],
     /// Optional trait effect definitions for Phase 4.
     pub trait_effects: Option<&'a TraitEffects>,
     /// Optional cong phap tuning override for Phase 5.
     pub cong_phap_config: Option<&'a CongPhapConfig>,
     /// Optional equipment slot config override for Phase 7.
     pub equip_config: Option<&'a EquipConfig>,
-    /// Optional capability #2/#13/#17 numeric overrides.
-    pub cap2_than_thuc_pct: f64,
-    /// Optional capability #13 talisman keep bonus.
-    pub cap13_talisman_keep_pct: f64,
-    /// Optional capability #17 bonus beast slot delta.
-    pub cap17_bonus_slots: f64,
+    /// Optional capability #2 `than_thuc_pct` numeric override (`None` reads `gd` / default `20.0`).
+    pub cap2_than_thuc_pct: Option<f64>,
+    /// Optional capability #13 talisman keep bonus override (`None` reads `gd` / default `30.0`).
+    pub cap13_talisman_keep_pct: Option<f64>,
+    /// Optional capability #17 bonus beast slot delta override (`None` reads `gd` / default `-1.0`).
+    pub cap17_bonus_slots: Option<f64>,
 }
 
 #[derive(Debug, Clone)]
@@ -183,39 +202,31 @@ pub struct StatSheet {
     mods: OrdMap<String, Vec<StoredMod>>,
     scoped: Vec<ModSource>,
     held_effects: Vec<String>,
+    mastery_held_effects: Vec<String>,
+    way_held_effects: Vec<String>,
     num_sums: OrdMap<String, i64>,
     num_sums_no_item: OrdMap<String, i64>,
-    item_num_sums: OrdMap<String, i64>,
+    kind_num_sums: [OrdMap<String, i64>; ModKind::COUNT],
     num_pos: OrdMap<String, i64>,
     num_neg: OrdMap<String, i64>,
-    units: OrdMap<String, f64>,
-    bonus_curves: OrdMap<String, f64>,
-    bonus_ceilings: OrdMap<String, f64>,
-    tree_bt_k: f64,
-    talent_min: f64,
-    talent_max: f64,
+    bt_tree_q: i64,
+    bt_perk_q: i64,
+    bt_other_q: i64,
+    meta: Arc<StatSheetMeta>,
     cached_control: Option<ControlResult>,
     phase_trace: Vec<&'static str>,
 }
 
 impl StatSheet {
-    /// Creates an empty sheet bound to `gd` precision and curve tables.
+    /// Creates an empty sheet bound to cached `gd` precision and curve tables.
     #[must_use]
     pub fn new(gd: &GameData, numeric: bool, combat_mode: bool) -> Self {
-        let mut units = OrdMap::new();
-        for k in gd.character_stat_labels.labels.keys() {
-            units.insert(k.clone(), 1.0 / stat_precision(gd, k));
-        }
-        for k in gd.character_stat_labels.precision_overrides.keys() {
-            units.insert(k.clone(), 1.0 / stat_precision(gd, k));
-        }
-        let talent_min = derived_f64(gd, "effective_talent_min", 1.0);
-        let talent_max = derived_f64(gd, "effective_talent_max", 150.0);
-        let tree_bt_k = if gd.dao_do_tree.tree_breakthrough_k > 0 {
-            f64::from(gd.dao_do_tree.tree_breakthrough_k)
-        } else {
-            0.0
-        };
+        Self::new_with_meta(StatSheetMeta::cached(gd), numeric, combat_mode)
+    }
+
+    /// Creates an empty sheet reusing a precomputed [`StatSheetMeta`] (zero per-call fingerprinting).
+    #[must_use]
+    pub fn new_with_meta(meta: Arc<StatSheetMeta>, numeric: bool, combat_mode: bool) -> Self {
         Self {
             numeric,
             combat_mode,
@@ -223,17 +234,17 @@ impl StatSheet {
             mods: OrdMap::new(),
             scoped: Vec::new(),
             held_effects: Vec::new(),
+            mastery_held_effects: Vec::new(),
+            way_held_effects: Vec::new(),
             num_sums: OrdMap::new(),
             num_sums_no_item: OrdMap::new(),
-            item_num_sums: OrdMap::new(),
+            kind_num_sums: std::array::from_fn(|_| OrdMap::new()),
             num_pos: OrdMap::new(),
             num_neg: OrdMap::new(),
-            units,
-            bonus_curves: gd.character_attributes.bonus_curves.clone(),
-            bonus_ceilings: gd.character_attributes.bonus_ceilings.clone(),
-            tree_bt_k,
-            talent_min,
-            talent_max,
+            bt_tree_q: 0,
+            bt_perk_q: 0,
+            bt_other_q: 0,
+            meta,
             cached_control: None,
             phase_trace: Vec::new(),
         }
@@ -275,9 +286,38 @@ impl StatSheet {
     /// Adds a modifier using exact grid quantization matching `stat_sheet.gd`.
     pub fn add_mod(&mut self, m: ModSource) {
         if !m.scope.is_empty() {
+            if self.combat_mode && m.kind == ModKind::Item {
+                return;
+            }
+            if self.numeric && !self.combat_mode {
+                return;
+            }
             let u = self.units_for(&m.stat);
-            let q_val = gmath::floor(m.value * u + 1e-6) / u;
+            let q = gmath::floori(m.value * u + 1e-6);
+            if q == 0 {
+                return;
+            }
+            let q_val = (q as f64) / u;
+            if (self.combat_mode || self.numeric)
+                && let Some(pos) = self
+                    .scoped
+                    .iter()
+                    .position(|s| s.stat == m.stat && s.scope == m.scope)
+            {
+                let pq = gmath::floori(self.scoped[pos].value * u + 1e-6);
+                let new_q = pq + q;
+                if new_q == 0 {
+                    self.scoped.remove(pos);
+                } else {
+                    self.scoped[pos].value = (new_q as f64) / u;
+                }
+                return;
+            }
             self.scoped.push(ModSource { value: q_val, ..m });
+            if self.combat_mode {
+                self.scoped
+                    .sort_by(|a, b| a.stat.cmp(&b.stat).then_with(|| a.scope.cmp(&b.scope)));
+            }
             return;
         }
         let u = self.units_for(&m.stat);
@@ -291,9 +331,15 @@ impl StatSheet {
                 let ni = self.num_sums_no_item.get(&m.stat).copied().unwrap_or(0);
                 self.num_sums_no_item.insert(m.stat.clone(), ni + q);
             }
-            if m.kind == ModKind::Item {
-                let ic = self.item_num_sums.get(&m.stat).copied().unwrap_or(0);
-                self.item_num_sums.insert(m.stat.clone(), ic + q);
+            let kmap = &mut self.kind_num_sums[m.kind.index()];
+            let kc = kmap.get(&m.stat).copied().unwrap_or(0);
+            kmap.insert(m.stat.clone(), kc + q);
+            if m.stat == "breakthrough_chance" {
+                match m.kind {
+                    ModKind::Tree => self.bt_tree_q += q,
+                    ModKind::Perk => self.bt_perk_q += q,
+                    _ => self.bt_other_q += q,
+                }
             }
             self.track_numeric_sign(&m.stat, q);
             return;
@@ -320,9 +366,8 @@ impl StatSheet {
 
     /// Directly injects a pre-quantized integer delta into numeric-mode sums (for untracked tests).
     pub fn add_raw_quantized(&mut self, stat: &str, q: i64) {
-        let key = stat.to_owned();
-        let cur = self.num_sums.get(&key).copied().unwrap_or(0);
-        self.num_sums.insert(key, cur + q);
+        let cur = self.num_sums.get(stat).copied().unwrap_or(0);
+        self.num_sums.insert(stat.to_owned(), cur + q);
     }
 
     /// Final total for `stat`, enforcing `Sun That Never Sets` stealth override,
@@ -332,15 +377,21 @@ impl StatSheet {
         if stat == "stealth" && self.has_held_effect(EFFECT_SUN_NEVER_SETS) {
             return 0.0;
         }
-        let key = stat.to_owned();
         if self.numeric {
-            let Some(total_q) = self.num_sums.get(&key).copied() else {
+            let Some(total_q) = self.num_sums.get(stat).copied() else {
                 return 0.0;
             };
             let u = self.units_for(stat);
+            if stat == "breakthrough_chance" {
+                let untracked_q = total_q - (self.bt_tree_q + self.bt_perk_q + self.bt_other_q);
+                return self.tree_breakthrough()
+                    + self.perk_breakthrough()
+                    + self.other_breakthrough()
+                    + (untracked_q as f64) / u;
+            }
             if self.is_curved_or_capped(stat) {
-                let mut pos_q = self.num_pos.get(&key).copied().unwrap_or(0);
-                let mut neg_q = self.num_neg.get(&key).copied().unwrap_or(0);
+                let mut pos_q = self.num_pos.get(stat).copied().unwrap_or(0);
+                let mut neg_q = self.num_neg.get(stat).copied().unwrap_or(0);
                 let untracked = total_q - (pos_q + neg_q);
                 if untracked > 0 {
                     pos_q += untracked;
@@ -364,7 +415,7 @@ impl StatSheet {
             return (total_q as f64) / u;
         }
 
-        let Some(list) = self.mods.get(&key) else {
+        let Some(list) = self.mods.get(stat) else {
             return 0.0;
         };
         if list.is_empty() {
@@ -405,7 +456,6 @@ impl StatSheet {
     /// Total excluding modifiers matching `kind` (no ceiling applied).
     #[must_use]
     pub fn total_except_kind(&self, stat: &str, kind: ModKind) -> f64 {
-        let key = stat.to_owned();
         if self.combat_mode && kind == ModKind::Item {
             let src = if self.split_item_sums {
                 &self.num_sums_no_item
@@ -413,15 +463,36 @@ impl StatSheet {
                 &self.num_sums
             };
             return src
-                .get(&key)
+                .get(stat)
                 .map_or(0.0, |q| (*q as f64) / self.units_for(stat));
         }
-        if self.numeric && kind == ModKind::Item {
-            let all = self.num_sums.get(&key).copied().unwrap_or(0);
-            let item = self.item_num_sums.get(&key).copied().unwrap_or(0);
-            return ((all - item) as f64) / self.units_for(stat);
+        if self.numeric {
+            let all = self.num_sums.get(stat).copied().unwrap_or(0);
+            let excl = self.kind_num_sums[kind.index()]
+                .get(stat)
+                .copied()
+                .unwrap_or(0);
+            return ((all - excl) as f64) / self.units_for(stat);
         }
         self.sum_mods(stat, |m| m.kind != kind)
+    }
+
+    /// Total excluding all modifiers matching any kind in `excluded` (exact in both full and numeric modes).
+    #[must_use]
+    pub fn total_except_kinds(&self, stat: &str, excluded: &[ModKind]) -> f64 {
+        if self.numeric {
+            let mut sum = self.num_sums.get(stat).copied().unwrap_or(0);
+            let mut seen = [false; ModKind::COUNT];
+            for &k in excluded {
+                let idx = k.index();
+                if !seen[idx] {
+                    seen[idx] = true;
+                    sum -= self.kind_num_sums[idx].get(stat).copied().unwrap_or(0);
+                }
+            }
+            return (sum as f64) / self.units_for(stat);
+        }
+        self.sum_mods(stat, |m| !excluded.contains(&m.kind))
     }
 
     /// Sum of positive modifiers on `stat`.
@@ -430,7 +501,7 @@ impl StatSheet {
         if self.numeric {
             return self
                 .num_pos
-                .get(&stat.to_owned())
+                .get(stat)
                 .map_or(0.0, |q| (*q as f64) / self.units_for(stat));
         }
         self.sum_mods(stat, |m| m.value > 0.0)
@@ -442,7 +513,7 @@ impl StatSheet {
         if self.numeric {
             return self
                 .num_neg
-                .get(&stat.to_owned())
+                .get(stat)
                 .map_or(0.0, |q| (*q as f64) / self.units_for(stat));
         }
         self.sum_mods(stat, |m| m.value < 0.0)
@@ -452,28 +523,56 @@ impl StatSheet {
     #[must_use]
     pub fn tree_breakthrough(&self) -> f64 {
         let raw = self.tree_breakthrough_raw();
-        if raw <= 0.0 || self.tree_bt_k <= 0.0 {
+        let k = self.meta.tree_bt_k;
+        if raw <= 0.0 || k <= 0.0 {
             raw
         } else {
-            self.tree_bt_k * gmath::ln(1.0 + raw / self.tree_bt_k)
+            k * gmath::ln(1.0 + raw / k)
         }
     }
 
     /// Raw pre-curve tree share of `breakthrough_chance`.
     #[must_use]
     pub fn tree_breakthrough_raw(&self) -> f64 {
+        if self.numeric {
+            return (self.bt_tree_q as f64) / self.units_for("breakthrough_chance");
+        }
         self.sum_mods("breakthrough_chance", |m| m.kind == ModKind::Tree)
     }
 
     /// Perk share of `breakthrough_chance`.
     #[must_use]
     pub fn perk_breakthrough(&self) -> f64 {
+        if self.numeric {
+            return (self.bt_perk_q as f64) / self.units_for("breakthrough_chance");
+        }
         self.sum_mods("breakthrough_chance", |m| m.kind == ModKind::Perk)
+    }
+
+    /// Itemized `(source, value)` rows for `ModKind::Perk` modifiers on `breakthrough_chance`
+    /// (empty in numeric mode, where callers fall back to [`Self::perk_breakthrough`]).
+    #[must_use]
+    pub fn perk_breakthrough_sources(&self) -> Vec<(&str, f64)> {
+        if self.numeric {
+            return Vec::new();
+        }
+        self.mods
+            .get("breakthrough_chance")
+            .map(|list| {
+                list.iter()
+                    .filter(|m| m.kind == ModKind::Perk && m.value != 0.0)
+                    .map(|m| (m.source.as_str(), m.value))
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     /// All non-tree, non-perk modifiers on `breakthrough_chance`.
     #[must_use]
     pub fn other_breakthrough(&self) -> f64 {
+        if self.numeric {
+            return (self.bt_other_q as f64) / self.units_for("breakthrough_chance");
+        }
         self.sum_mods("breakthrough_chance", |m| {
             m.kind != ModKind::Tree && m.kind != ModKind::Perk
         })
@@ -484,8 +583,8 @@ impl StatSheet {
     pub fn effective(&self, thien_phu_id: &str, person: &PersonRecord) -> f64 {
         gmath::clamp_f64(
             base_thien_phu(person, thien_phu_id) + self.total(thien_phu_id),
-            self.talent_min,
-            self.talent_max,
+            self.meta.talent_min,
+            self.meta.talent_max,
         )
     }
 
@@ -494,7 +593,7 @@ impl StatSheet {
     pub fn explain(&self, stat: &str) -> Breakdown {
         let mut b = Breakdown::new(stat);
         b.base("Base", 0.0);
-        if let Some(list) = self.mods.get(&stat.to_owned()) {
+        if let Some(list) = self.mods.get(stat) {
             let mut sorted: Vec<(&str, f64)> =
                 list.iter().map(|m| (m.source.as_str(), m.value)).collect();
             sorted.sort_by(|a, b| a.0.cmp(b.0).then_with(|| a.1.to_bits().cmp(&b.1.to_bits())));
@@ -562,7 +661,7 @@ impl StatSheet {
     /// Returns the integer-grid unit multiplier (`1.0 / precision`) for `stat`.
     #[must_use]
     pub fn units_for(&self, stat: &str) -> f64 {
-        self.units.get(&stat.to_owned()).copied().unwrap_or(100.0)
+        self.meta.units.get(stat).copied().unwrap_or(100.0)
     }
 
     fn is_curved_or_capped(&self, stat: &str) -> bool {
@@ -570,35 +669,36 @@ impl StatSheet {
     }
 
     fn curve_of(&self, stat: &str) -> Option<f64> {
-        self.bonus_curves
-            .get(&stat.to_owned())
+        self.meta
+            .bonus_curves
+            .get(stat)
             .copied()
             .filter(|k| *k > 0.0)
     }
 
     fn ceiling_of(&self, stat: &str) -> Option<f64> {
-        self.bonus_ceilings
-            .get(&stat.to_owned())
+        self.meta
+            .bonus_ceilings
+            .get(stat)
             .copied()
             .filter(|c| *c >= 0.0)
     }
 
     fn track_numeric_sign(&mut self, stat: &str, q: i64) {
-        if q == 0 || !self.is_curved_or_capped(stat) {
+        if q == 0 || (!self.is_curved_or_capped(stat) && stat != "lifespan_years") {
             return;
         }
-        let key = stat.to_owned();
         if q > 0 {
-            let prev = self.num_pos.get(&key).copied().unwrap_or(0);
-            self.num_pos.insert(key, prev + q);
+            let prev = self.num_pos.get(stat).copied().unwrap_or(0);
+            self.num_pos.insert(stat.to_owned(), prev + q);
         } else {
-            let prev = self.num_neg.get(&key).copied().unwrap_or(0);
-            self.num_neg.insert(key, prev + q);
+            let prev = self.num_neg.get(stat).copied().unwrap_or(0);
+            self.num_neg.insert(stat.to_owned(), prev + q);
         }
     }
 
     fn sum_mods(&self, stat: &str, pred: impl Fn(&StoredMod) -> bool) -> f64 {
-        let Some(list) = self.mods.get(&stat.to_owned()) else {
+        let Some(list) = self.mods.get(stat) else {
             return 0.0;
         };
         let u = self.units_for(stat);
@@ -612,10 +712,30 @@ impl StatSheet {
 
     pub(super) fn merge_held_effects(&mut self, effects: &[String]) {
         for ef in effects {
-            if !self.held_effects.contains(ef) {
+            if !has_base_effect(&self.held_effects, ef) {
                 self.held_effects.push(ef.clone());
             }
         }
+    }
+
+    pub(super) fn merge_mastery_held_effects(&mut self, effects: &[String]) {
+        merge_tagged_held(
+            &mut self.held_effects,
+            &mut self.mastery_held_effects,
+            effects,
+        );
+    }
+
+    pub(super) fn merge_way_held_effects(&mut self, effects: &[String]) {
+        merge_tagged_held(&mut self.held_effects, &mut self.way_held_effects, effects);
+    }
+
+    pub(super) fn is_mastery_held_effect(&self, effect: &str) -> bool {
+        has_base_effect(&self.mastery_held_effects, effect)
+    }
+
+    pub(super) fn is_way_held_effect(&self, effect: &str) -> bool {
+        has_base_effect(&self.way_held_effects, effect)
     }
 
     pub(super) fn push_phase(&mut self, label: &'static str) {
@@ -632,50 +752,18 @@ impl StatSheet {
     }
 }
 
-/// Splits `art_cost_pct` values with `|v| > 95.0` into `±95.0` chunks plus remainder.
-pub fn chunk_combat_kv(key: &str, value: f64, out: &mut Vec<(String, f64)>) {
-    if key == "art_cost_pct" && value.abs() > ART_COST_PCT_CHUNK {
-        let mut rem = value;
-        while rem.abs() > ART_COST_PCT_CHUNK {
-            let chunk = if rem > 0.0 {
-                ART_COST_PCT_CHUNK
-            } else {
-                -ART_COST_PCT_CHUNK
-            };
-            out.push((key.to_owned(), chunk));
-            rem -= chunk;
-        }
-        if rem.abs() > 1e-12 {
-            out.push((key.to_owned(), rem));
-        }
-    } else {
-        out.push((key.to_owned(), value));
-    }
+fn has_base_effect(list: &[String], effect: &str) -> bool {
+    let base = crate::dao::base_effect_name(effect);
+    list.iter().any(|e| crate::dao::base_effect_name(e) == base)
 }
 
-/// Resolves grid precision for `stat` from `character_stat_labels` (default `0.01`).
-#[must_use]
-pub fn stat_precision(gd: &GameData, stat: &str) -> f64 {
-    let key = stat.to_owned();
-    if let Some(p) = gd.character_stat_labels.precision_overrides.get(&key)
-        && *p > 0.0
-    {
-        return *p;
+fn merge_tagged_held(held: &mut Vec<String>, tagged: &mut Vec<String>, effects: &[String]) {
+    for ef in effects {
+        if !has_base_effect(held, ef) {
+            held.push(ef.clone());
+            if !has_base_effect(tagged, ef) {
+                tagged.push(ef.clone());
+            }
+        }
     }
-    if let Some(label) = gd.character_stat_labels.labels.get(&key)
-        && let Some(p) = gd.character_stat_labels.precision_by_unit.get(&label.unit)
-        && *p > 0.0
-    {
-        return *p;
-    }
-    0.01
-}
-
-fn derived_f64(gd: &GameData, key: &str, default: f64) -> f64 {
-    gd.character_attributes
-        .sections
-        .get("derived")
-        .and_then(|d| d.get(key))
-        .and_then(DataVal::as_f64)
-        .unwrap_or(default)
 }

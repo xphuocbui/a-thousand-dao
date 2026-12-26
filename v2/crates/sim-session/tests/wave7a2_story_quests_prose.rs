@@ -281,6 +281,43 @@ fn scripted_cast_life_evergreen_and_agency_run_real_gamedata_and_god_mode_flags(
 
     // S8_cast_life honors `requires_flags` (`arc_glacier_tide_1213`) and `year_min..=year_max`
     // spread (1214..=1218 s3) for timed arrival `to_ngan_tuyet`.
+    // Seed 16 unattached female featured-cast NPCs so the `or_pool_refill_below: 16` fallback
+    // (`cast_life_engine.gd:575-587`) does not bypass the flag gate.
+    for (idx, key) in [
+        "bach_ngung_lo",
+        "tham_chieu_anh",
+        "khuong_truc_kiem",
+        "do_thanh_tieu",
+        "trieu_xich_ha",
+        "han_truy_phong",
+        "chuong_vu_cam",
+        "sam_man_dang",
+        "lac_dong_minh",
+        "du_nguyet_giam",
+        "vuong_kim_tri",
+        "diep_suong_ngai",
+        "phan_kinh_dao",
+        "cu_van_do",
+        "ninh_da_dang",
+        "to_cam_loan",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let fid = must(PersonId::from_u32(101 + idx as u32), "featured id")?;
+        host.db_mut().upsert_person(
+            fid,
+            PersonRecord {
+                id: fid.to_string(),
+                name: format!("Featured {idx}"),
+                alive: true,
+                gender: Some("female".to_owned()),
+                cast_key: Some(key.to_owned()),
+                location_id: Some("l1".to_owned()),
+                ..PersonRecord::default()
+            },
+        );
+    }
     let mut ctx_arr = TickCtx {
         year: 1214,
         season: 3,
@@ -374,6 +411,13 @@ fn scripted_cast_life_evergreen_and_agency_run_real_gamedata_and_god_mode_flags(
             json!({ "cult_bonus": 0.25 }),
         );
     }
+    // Advance one season and prune expired single-season claims just like `S8_claims_prepass`.
+    ctx_arr.season = (ctx_arr.season + 1) % 4;
+    if ctx_arr.season == 0 {
+        ctx_arr.year += 1;
+    }
+    ctx_arr.abs_season += 1;
+    claims.cleanup_stale(ctx_arr.abs_season);
     let _ = tick_s8_3_agency(host.db_mut(), &gd, &mut claims, &ag_cfg, &mut ctx_arr);
     let arcs = host
         .db()
@@ -506,6 +550,8 @@ fn quests_interactions_dialogue_bilingual_succession_and_wiki_views()
         },
     );
     host.session_mut().life_over = true;
+    host.session_mut().playthrough_mode = "continue".to_owned();
+    host.session_mut().playthrough_status = "succession".to_owned();
     let succ_rep = post_cmd(
         &mut host,
         Command::SucceedLife {
@@ -525,7 +571,10 @@ fn quests_interactions_dialogue_bilingual_succession_and_wiki_views()
         "heir",
     )?;
     assert_eq!(heir.abode_grade, Some(2));
-    assert!(heir.tree_points.unwrap_or(0) >= 2);
+    // Per v1 `session_succession.gd`, heirs keep their own `tree_points` and receive a destiny perk offer.
+    assert_eq!(heir.tree_points.unwrap_or(0), 0);
+    assert_eq!(host.session().pending_perk_context, "heir_succession");
+    assert!(!host.session().pending_perk_offer.is_empty());
 
     // 5. build_relationships classifies canonical pin keys `ket_nghia`, `kin`, `su_do`, `dao_lu`.
     for (tid_n, other, key) in [
@@ -556,7 +605,11 @@ fn quests_interactions_dialogue_bilingual_succession_and_wiki_views()
                 id: format!("t{tid_n}"),
                 a: "p1".to_owned(),
                 b: other.to_owned(),
-                pin: Some(json!({ key: true })),
+                pin: Some(if key == "su_do" {
+                    json!({ key: "p1" })
+                } else {
+                    json!({ key: true })
+                }),
                 ..TieRecord::default()
             },
         );
@@ -570,7 +623,17 @@ fn quests_interactions_dialogue_bilingual_succession_and_wiki_views()
     };
     assert_eq!(cat_of("ket_nghia"), Some("sworn"));
     assert_eq!(cat_of("kin"), Some("family"));
-    assert_eq!(cat_of("su_do"), Some("master"));
+    // `pin["su_do"] = "p1"` means p1 is master and p4 is disciple (`RC505-P1-34`).
+    assert_eq!(cat_of("disciple"), Some("disciple"));
+    let p4_rels = build_relationships(Some("p4"), host.session(), host.db());
+    assert_eq!(
+        p4_rels
+            .ties
+            .iter()
+            .find(|t| t.label == "master")
+            .map(|t| t.category.as_str()),
+        Some("master")
+    );
 
     // 6. build_wiki_index exposes ALL 668 arts, ALL 6,051 effects, and ALL 8,066 Dao Do nodes.
     let arts = build_wiki_index(None, Some("art"), "en", Some(&gd));
@@ -587,6 +650,8 @@ fn quests_interactions_dialogue_bilingual_succession_and_wiki_views()
     let _ = ViewReq::WikiIndex {
         query: None,
         category: Some("art".to_owned()),
+        offset: None,
+        limit: None,
     };
     Ok(())
 }

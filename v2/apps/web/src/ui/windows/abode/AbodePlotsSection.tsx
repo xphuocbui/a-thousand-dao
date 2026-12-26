@@ -55,9 +55,12 @@ export function AbodePlotsSection({
   onRunAction,
 }: AbodePlotsSectionProps) {
   const unripePlots = data.plots.filter((p) => p.herb_id !== null && !p.ripe && p.seasons_left > 0);
-  const unripeSeasons = unripePlots.map((p) => p.seasons_left);
-  const nextRipeSeasons = unripeSeasons.length > 0 ? Math.min(...unripeSeasons) : null;
-  const retreatTargetId = unripePlots[0]?.herb_id ?? (activeRecipe || activeHerb);
+  const nearestUnripePlot = unripePlots.reduce<(typeof unripePlots)[number] | null>(
+    (best, cur) => (best === null || cur.seasons_left < best.seasons_left ? cur : best),
+    null,
+  );
+  const nextRipeSeasons = nearestUnripePlot !== null ? nearestUnripePlot.seasons_left : null;
+  const retreatTargetId = nearestUnripePlot?.herb_id ?? (activeRecipe || activeHerb);
   const ripeCount = data.plots.filter((p) => p.ripe).length;
 
   return (
@@ -121,7 +124,7 @@ export function AbodePlotsSection({
               }}
             >
               <span style={{ color: "var(--ttd-surface-muted)" }}>
-                {uiText(lang, "Plant Plan Herb:", "Giống dược thảo:")}
+                {uiText(lang, "Single-Plot Herb:", "Giống gieo từng ô:", "单块药草：")}
               </span>
               <select
                 className="ttd-input"
@@ -183,34 +186,37 @@ export function AbodePlotsSection({
             >
               {uiText(lang, "Apply Plant Plan", "Áp Dụng Kế Hoạch")}
             </button>
-            {nextRipeSeasons !== null && (
-              <button
-                type="button"
-                className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                disabled={busyCmd || retreatTargetId.length === 0}
-                data-testid="btn-abode-retreat-ripe"
-                onClick={() =>
-                  void onRunAction(
-                    () =>
-                      dispatchWindowCommand({
-                        kind: "run_turn_verb",
-                        verb: { kind: "retreat_until_ripe" },
-                        count: nextRipeSeasons,
-                        target_id: retreatTargetId,
-                      }),
-                    "harvest",
-                    "sfx_field_harvest",
-                  )
-                }
-              >
-                {uiText(
-                  lang,
-                  `Retreat Until Ripe (${nextRipeSeasons}q)`,
-                  `Bế Quan Chờ Chín (${nextRipeSeasons}q)`,
-                )}
-              </button>
-            )}
           </div>
+        </div>
+      )}
+
+      {nextRipeSeasons !== null && (
+        <div style={{ ...FILTER_ROW_STYLE, justifyContent: "flex-end" }}>
+          <button
+            type="button"
+            className="ttd-btn ttd-btn-compact ttd-btn-commit"
+            disabled={busyCmd || retreatTargetId.length === 0}
+            data-testid="btn-abode-retreat-ripe"
+            onClick={() =>
+              void onRunAction(
+                () =>
+                  dispatchWindowCommand({
+                    kind: "run_turn_verb",
+                    verb: { kind: "retreat_until_ripe" },
+                    count: nextRipeSeasons,
+                    target_id: retreatTargetId,
+                  }),
+                "harvest",
+                "sfx_field_harvest",
+              )
+            }
+          >
+            {uiText(
+              lang,
+              `Retreat Until Ripe (${nextRipeSeasons}q)`,
+              `Bế Quan Chờ Chín (${nextRipeSeasons}q)`,
+            )}
+          </button>
         </div>
       )}
 
@@ -264,7 +270,7 @@ export function AbodePlotsSection({
                         whiteSpace: "nowrap",
                       }}
                     >
-                      #{plot.plot_index + 1} · {plot.herb_name}
+                      #{plot.plot_index + 1} · {plot.herb_id === null ? uiText(lang, "Empty Plot", "Ô Trống", "空药田") : plot.herb_name}
                     </strong>
                     <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
                       {plot.herb_id === null
@@ -332,11 +338,42 @@ export function AbodePlotsSection({
                   <button
                     type="button"
                     className={`ttd-btn ttd-btn-compact ${plot.ripe ? "ttd-btn-commit" : ""}`}
-                    disabled={busyCmd || (plot.herb_id !== null && !plot.ripe)}
+                    disabled={busyCmd || plot.herb_id === null || !plot.ripe}
+                    data-testid={`btn-abode-harvest-${plot.plot_index}`}
                     title={
-                      plot.herb_id !== null && !plot.ripe
-                        ? uiText(lang, "Crop is not mature yet.", "Dược thảo chưa chín.")
-                        : undefined
+                      plot.herb_id === null
+                        ? uiText(lang, "Plant an herb before harvesting.", "Cần gieo dược thảo trước khi thu hoạch.")
+                        : !plot.ripe
+                          ? uiText(lang, "Crop is not mature yet.", "Dược thảo chưa chín.")
+                          : undefined
+                    }
+                    onClick={() =>
+                      void onRunAction(
+                        () =>
+                          dispatchWindowCommand({
+                            kind: "craft_action",
+                            action: "harvest",
+                            recipe_id: plot.herb_id ?? activeHerb,
+                            qty: 1,
+                            target_item_id: String(plot.plot_index),
+                          }),
+                        "harvest",
+                        "sfx_field_harvest",
+                      )
+                    }
+                  >
+                    {uiText(lang, "Harvest", "Thu hoạch")}
+                  </button>
+                  <button
+                    type="button"
+                    className="ttd-btn ttd-btn-compact"
+                    disabled={busyCmd || plot.herb_id === null || !plot.ripe}
+                    title={
+                      plot.herb_id === null
+                        ? uiText(lang, "Plant an herb before harvesting.", "Cần gieo dược thảo trước khi thu hoạch.")
+                        : !plot.ripe
+                          ? uiText(lang, "Crop is not mature yet.", "Dược thảo chưa chín.")
+                          : undefined
                     }
                     onClick={() =>
                       void onRunAction(

@@ -7,9 +7,14 @@
 import { useMemo, useState } from "react";
 import type { DaoDoView, DaoWayGraphNodeDto, DaoWayGraphView } from "@ttd/bridge-types";
 import { fold } from "../../../l10n/text_norm.js";
+import { trUiText } from "../../../l10n/ui_text.js";
 import { WATERMARK_BAGUA_URL } from "../../components/asset_resolvers.js";
+import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import type { WayCatalogEntry } from "./dao_data_client.js";
+import { resolvePendingGlimpseOffers } from "./dao_logic.js";
+
+export { resolvePendingGlimpseOffers };
 
 export interface WayPanelProps {
   readonly state: DaoDoView;
@@ -18,15 +23,31 @@ export interface WayPanelProps {
   readonly selectedWayNode: DaoWayGraphNodeDto | null;
   readonly payWithPill: boolean;
   readonly busy: boolean;
+  readonly readOnly?: boolean;
+  readonly hasPendingGlimpse?: boolean;
   readonly onSelectWay: (wayId: string) => void;
   readonly onGlimpse: (slotIndex: number) => void;
+  readonly onConfirmUnlock: (wayId: string, startNodeId: number) => void;
+  readonly onDeclineGlimpse: () => void;
   readonly onOpenGlimpseModal: (slotIndex?: number) => void;
   readonly onApplyNode: (wayId: string, nodeId: number) => void;
   readonly onUnallocateNode: (wayId: string, nodeId: number) => void;
   readonly onTogglePill: (val: boolean) => void;
 }
 
-const WAY_CATEGORIES = ["all", "arms", "arts", "element", "heaven", "rules", "life"] as const;
+const BASE_WAY_CATEGORIES = [
+  "all",
+  "arms",
+  "arts",
+  "companion",
+  "craft",
+  "defense",
+  "element",
+  "heaven",
+  "life",
+  "rules",
+  "soul",
+] as const;
 
 export function WayPanel({
   state,
@@ -35,16 +56,37 @@ export function WayPanel({
   selectedWayNode,
   payWithPill,
   busy,
+  readOnly = false,
+  hasPendingGlimpse = false,
   onSelectWay,
   onGlimpse,
+  onConfirmUnlock,
+  onDeclineGlimpse,
   onOpenGlimpseModal,
   onApplyNode,
   onUnallocateNode,
   onTogglePill,
 }: WayPanelProps) {
+  const locale = useWindowLocale();
+  const l10n = getWindowL10n();
   const [foldedQuery, setFoldedQuery] = useState("");
   const [category, setCategory] = useState<string>("all");
   const [showAllWays, setShowAllWays] = useState(false);
+  const [armedConfirm, setArmedConfirm] = useState<string | null>(null);
+
+  const pendingUnlockOffers = useMemo(
+    () => (hasPendingGlimpse ? resolvePendingGlimpseOffers(state, waysCatalog) : []),
+    [hasPendingGlimpse, state, waysCatalog],
+  );
+
+  const wayCategories = useMemo(() => {
+    const set = new Set<string>(BASE_WAY_CATEGORIES);
+    for (const w of waysCatalog) {
+      if (w.category && w.category.trim().length > 0) set.add(w.category);
+    }
+    const rest = [...set].filter((c) => c !== "all").sort((a, b) => a.localeCompare(b));
+    return ["all", ...rest];
+  }, [waysCatalog]);
 
   const filteredWays = useMemo(() => {
     const q = foldedQuery.trim();
@@ -63,6 +105,90 @@ export function WayPanel({
 
   return (
     <aside className="dao-sidebar" data-testid="dao-way-panel">
+      {hasPendingGlimpse && (
+        <div
+          className="dao-card"
+          role="alert"
+          data-testid="dao-pending-glimpse-banner"
+          style={{
+            borderColor: "var(--ttd-cinnabar-light)",
+            backgroundColor: "var(--ttd-lacquer-elevated)",
+            display: "flex",
+            flexDirection: "column",
+            gap: 6,
+          }}
+        >
+          <strong style={{ color: "var(--ttd-amber-wood)" }}>
+            {trUiText(locale, "Pending Way Glimpse — Resolve to continue", "Cơ Duyên Đại Đạo Đang Chờ — Giải quyết để tiếp tục", "待决大道灵光——请先抉择以继续", l10n)}
+          </strong>
+          <div className="dao-muted">
+            {trUiText(
+              locale,
+              "Confirm unlocking an offered Way below, or decline this glimpse slot so other actions resume.",
+              "Xác nhận mở khóa một Đại Đạo bên dưới, hoặc từ chối cơ duyên này để tiếp tục hành động khác.",
+              "确认开启下方大道，或放弃此次感悟以恢复其他操作。",
+              l10n,
+            )}
+          </div>
+          <div className="dao-row">
+            {pendingUnlockOffers.map((offer) => {
+              const startId = activeWay?.way_id === offer.way_id ? activeWay.start_id : 0;
+              const armKey = `unlock:${offer.way_id}`;
+              const isArmed = armedConfirm === armKey;
+              return (
+                <button
+                  key={`confirm-${offer.slot_index}-${offer.way_id}`}
+                  type="button"
+                  className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                  disabled={busy || readOnly}
+                  data-testid={`btn-way-confirm-unlock-${offer.way_id}`}
+                  onClick={() => {
+                    if (!isArmed) {
+                      setArmedConfirm(armKey);
+                      return;
+                    }
+                    setArmedConfirm(null);
+                    onConfirmUnlock(offer.way_id, startId);
+                  }}
+                >
+                  {isArmed
+                    ? trUiText(locale, `Confirm Unlock ${offer.name}?`, `Xác nhận mở ${offer.name}?`, `确认开启 ${offer.name}？`, l10n)
+                    : trUiText(locale, `Unlock: ${offer.name}`, `Mở: ${offer.name}`, `开启：${offer.name}`, l10n)}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              className={`ttd-btn ttd-btn-compact ${armedConfirm === "decline" ? "ttd-btn-commit" : ""}`}
+              disabled={busy || readOnly}
+              data-testid="btn-way-decline-glimpse"
+              onClick={() => {
+                if (armedConfirm !== "decline") {
+                  setArmedConfirm("decline");
+                  return;
+                }
+                setArmedConfirm(null);
+                onDeclineGlimpse();
+              }}
+            >
+              {armedConfirm === "decline"
+                ? trUiText(locale, "Confirm Decline?", "Xác nhận từ chối?", "确认放弃？", l10n)
+                : trUiText(locale, "Decline Glimpse", "Từ Chối Cơ Duyên", "放弃感悟", l10n)}
+            </button>
+            {armedConfirm !== null && (
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact"
+                disabled={busy}
+                onClick={() => setArmedConfirm(null)}
+              >
+                {trUiText(locale, "Cancel", "Hủy", "取消", l10n)}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="dao-card" style={{ position: "relative", overflow: "hidden" }}>
         <img
           src={WATERMARK_BAGUA_URL}
@@ -80,7 +206,9 @@ export function WayPanel({
           }}
         />
         <div className="dao-row" style={{ justifyContent: "space-between", position: "relative" }}>
-          <h3 className="dao-card-title" style={{ margin: 0 }}>Glimpse Offers</h3>
+          <h3 className="dao-card-title" style={{ margin: 0 }}>
+            {trUiText(locale, "Glimpse Offers", "Cơ Duyên Đại Đạo", "大道感悟", l10n)}
+          </h3>
           {state.glimpse_offers.length > 0 && (
             <button
               type="button"
@@ -88,12 +216,14 @@ export function WayPanel({
               data-testid="btn-open-way-glimpse-modal"
               onClick={() => onOpenGlimpseModal()}
             >
-              Preview Modal
+              {trUiText(locale, "Preview Modal", "Xem Trước", "预览弹窗", l10n)}
             </button>
           )}
         </div>
         {state.glimpse_offers.length === 0 ? (
-          <div className="dao-muted">No glimpse offers currently available.</div>
+          <div className="dao-muted">
+            {trUiText(locale, "No glimpse offers currently available.", "Hiện chưa có cơ duyên Đại Đạo nào.", "当前暂无大道感悟机会。", l10n)}
+          </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {state.glimpse_offers.map((offer) => (
@@ -121,16 +251,21 @@ export function WayPanel({
                     data-testid={`btn-way-preview-offer-${offer.slot_index}`}
                     onClick={() => onOpenGlimpseModal(offer.slot_index)}
                   >
-                    Preview
+                    {trUiText(locale, "Preview", "Xem trước", "预览", l10n)}
                   </button>
                   <button
                     type="button"
                     className="ttd-btn ttd-btn-compact"
-                    disabled={busy}
+                    disabled={busy || readOnly || hasPendingGlimpse}
+                    title={
+                      hasPendingGlimpse
+                        ? trUiText(locale, "Resolve the pending glimpse above first.", "Hãy giải quyết cơ duyên đang chờ ở trên trước.", "请先处理上方的待决感悟。", l10n)
+                        : undefined
+                    }
                     data-testid={`btn-way-glimpse-${offer.slot_index}`}
                     onClick={() => onGlimpse(offer.slot_index)}
                   >
-                    Glimpse
+                    {trUiText(locale, "Glimpse", "Cảm Ngộ", "感悟", l10n)}
                   </button>
                   <button
                     type="button"
@@ -139,7 +274,7 @@ export function WayPanel({
                     data-testid={`btn-way-inspect-offer-${offer.way_id}`}
                     onClick={() => onSelectWay(offer.way_id)}
                   >
-                    Inspect Graph
+                    {trUiText(locale, "Inspect Graph", "Xem Tinh Đồ", "查看星图", l10n)}
                   </button>
                 </div>
               </div>
@@ -169,8 +304,10 @@ export function WayPanel({
             {activeWay.name} ({activeWay.nodes.length})
           </h3>
           <div className="dao-muted">
-            {activeWay.title} · {activeWay.edges.length} edges ·{" "}
-            {unlockedSet.has(activeWay.way_id) ? "Unlocked" : "Preview"}
+            {activeWay.title} · {activeWay.edges.length} {trUiText(locale, "edges", "cạnh", "连线", l10n)} ·{" "}
+            {unlockedSet.has(activeWay.way_id)
+              ? trUiText(locale, "Unlocked", "Đã mở", "已解锁", l10n)
+              : trUiText(locale, "Preview", "Xem trước", "预览", l10n)}
           </div>
           <div style={{ marginTop: 4 }}>{activeWay.summary}</div>
 
@@ -183,11 +320,13 @@ export function WayPanel({
               }}
             >
               <strong style={{ color: "var(--ttd-amber-wood)" }}>
-                {selectedWayNode.label || `Node #${selectedWayNode.id}`}
+                {selectedWayNode.label || `${trUiText(locale, "Node", "Nút", "节点", l10n)} #${selectedWayNode.id}`}
               </strong>
               <div className="dao-muted">
-                #{selectedWayNode.id} · kind {selectedWayNode.kind} ·{" "}
-                {selectedWayNode.open ? "Open" : "Unallocated"}
+                #{selectedWayNode.id} · {selectedWayNode.kind} ·{" "}
+                {selectedWayNode.open
+                  ? trUiText(locale, "Open", "Đã mở", "已解锁", l10n)
+                  : trUiText(locale, "Unallocated", "Chưa phân bổ", "未分配", l10n)}
               </div>
               {selectedWayNode.mod_summaries.length > 0 && (
                 <div style={{ marginTop: 3, fontSize: "var(--ttd-text-xs)" }}>
@@ -198,20 +337,25 @@ export function WayPanel({
                 <button
                   type="button"
                   className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                  disabled={busy || selectedWayNode.open}
+                  disabled={busy || readOnly || selectedWayNode.open || !unlockedSet.has(activeWay.way_id)}
+                  title={
+                    !unlockedSet.has(activeWay.way_id)
+                      ? trUiText(locale, "Unlock this Way via Glimpse before allocating nodes.", "Hãy mở khóa Đại Đạo này qua Cảm Ngộ trước khi phân bổ nút.", "请先通过感悟开启此大道再分配节点。", l10n)
+                      : undefined
+                  }
                   data-testid="btn-way-apply-node"
                   onClick={() => onApplyNode(activeWay.way_id, selectedWayNode.id)}
                 >
-                  Allocate Node
+                  {trUiText(locale, "Allocate Node", "Phân Bổ Nút", "分配节点", l10n)}
                 </button>
                 <button
                   type="button"
                   className="ttd-btn ttd-btn-compact"
-                  disabled={busy || !selectedWayNode.open || selectedWayNode.id === activeWay.start_id}
+                  disabled={busy || readOnly || !selectedWayNode.open || selectedWayNode.id === activeWay.start_id}
                   data-testid="btn-way-unallocate-node"
                   onClick={() => onUnallocateNode(activeWay.way_id, selectedWayNode.id)}
                 >
-                  Respec
+                  {trUiText(locale, "Respec", "Tẩy điểm", "洗点", l10n)}
                 </button>
                 <label className="dao-pill-toggle">
                   <input
@@ -219,7 +363,7 @@ export function WayPanel({
                     checked={payWithPill}
                     onChange={(ev) => onTogglePill(ev.target.checked)}
                   />
-                  tay_mach_dan
+                  {trUiText(locale, "Tẩy Mạch Đan", "Tẩy Mạch Đan", "洗脉丹", l10n)}
                 </label>
               </div>
             </div>
@@ -230,15 +374,15 @@ export function WayPanel({
       <div className="dao-card" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <div className="dao-row" style={{ justifyContent: "space-between" }}>
           <strong style={{ color: "var(--ttd-brass)" }}>
-            All Ways ({filteredWays.length}/{waysCatalog.length})
+            {trUiText(locale, "All Ways", "Tất Cả Đại Đạo", "全部大道", l10n)} ({filteredWays.length}/{waysCatalog.length})
           </strong>
           <select
             className="dao-select"
-            aria-label="Way category"
+            aria-label={trUiText(locale, "Way category", "Nhóm Đại Đạo", "大道分类", l10n)}
             value={category}
             onChange={(ev) => setCategory(ev.target.value)}
           >
-            {WAY_CATEGORIES.map((c) => (
+            {wayCategories.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>
@@ -248,8 +392,8 @@ export function WayPanel({
         <UncontrolledTextInput
           type="search"
           className="ttd-input"
-          placeholder="Search 301 Ways (fold)..."
-          ariaLabel="Search Dao Ways"
+          placeholder={trUiText(locale, "Search 301 Ways...", "Tìm 301 Đại Đạo...", "搜索三百零一大道...", l10n)}
+          ariaLabel={trUiText(locale, "Search Dao Ways", "Tìm Đại Đạo", "搜索大道", l10n)}
           onDebouncedChange={(_raw, folded) => setFoldedQuery(folded)}
         />
         <div
@@ -268,6 +412,7 @@ export function WayPanel({
               <button
                 key={way.id}
                 type="button"
+                disabled={busy}
                 className={`dao-list-item ${isActive ? "dao-list-item-active" : ""}`}
                 data-testid={`btn-select-way-${way.id}`}
                 onClick={() => onSelectWay(way.id)}
@@ -275,7 +420,7 @@ export function WayPanel({
                 <div className="dao-row" style={{ justifyContent: "space-between" }}>
                   <span>{way.name}</span>
                   <span className="dao-muted">
-                    {isUnlocked ? "★ " : ""}
+                    {isUnlocked ? "✦ " : ""}
                     {way.nodeCount}n
                   </span>
                 </div>
@@ -291,7 +436,7 @@ export function WayPanel({
               className="ttd-btn ttd-btn-compact"
               onClick={() => setShowAllWays(true)}
             >
-              Show all {filteredWays.length} Ways
+              {trUiText(locale, `Show all ${filteredWays.length} Ways`, `Hiện tất cả ${filteredWays.length} Đại Đạo`, `显示全部 ${filteredWays.length} 条大道`, l10n)}
             </button>
           )}
         </div>

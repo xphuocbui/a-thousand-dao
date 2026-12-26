@@ -57,6 +57,25 @@ pub fn agent_phase_id(pid: &str) -> u32 {
     fnv1a_32_continue(AGENCY_PHASE_PREFIX, pid.as_bytes()) & 0x7fff_ffff
 }
 
+/// Zero-indirection variant of [`agent_phase_id`] formatting `"p<raw>"` on the stack.
+#[inline]
+pub(crate) fn agent_phase_id_u32(raw: u32) -> u32 {
+    let mut buf = [0_u8; 16];
+    let mut pos = buf.len();
+    let mut v = raw;
+    loop {
+        pos -= 1;
+        buf[pos] = b'0' + (v % 10) as u8;
+        v /= 10;
+        if v == 0 {
+            break;
+        }
+    }
+    pos -= 1;
+    buf[pos] = b'p';
+    fnv1a_32_continue(AGENCY_PHASE_PREFIX, &buf[pos..]) & 0x7fff_ffff
+}
+
 /// Formula A: returns `true` when `person` at `tier` is due on `abs_season`,
 /// or was promoted on `abs_season`.
 #[must_use]
@@ -141,11 +160,123 @@ pub fn is_dao_bond_blocked(person: &PersonRecord) -> bool {
         .unwrap_or(false)
 }
 
+/// Pre-collected per-tick lookup sets for O(1) Formula E `derived_floor_fast` (`RC6-04-P1-30`).
+pub(crate) struct AgencyFloorSets {
+    pub named_owners: Vec<bool>,
+    pub top_rated: Vec<bool>,
+    pub active_prodigies: Vec<bool>,
+    pub player_ties: Vec<bool>,
+}
+
+/// Collects Top-50 rated NPCs (`db.ratings`), active evergreen prodigies, direct player ties,
+/// and named-item owners once per season tick (`RC6-04-P1-30`).
+pub(crate) fn collect_floor_sets(db: &WorldDb, player_id: Option<PersonId>) -> AgencyFloorSets {
+    let cap = db.people.next_id() as usize + 1;
+    let mut named_owners = vec![false; cap];
+    for &iid in db.items_by_named() {
+        if let Some(owner) = db.items.get(iid).and_then(|it| it.owner_id.as_deref())
+            && let Some(pid) = sim_state::parse_prefixed_id::<PersonId>("p", owner)
+        {
+            let idx = pid.as_u32() as usize;
+            if idx < named_owners.len() {
+                named_owners[idx] = true;
+            }
+        }
+    }
+
+    let mut top_rated = vec![false; cap];
+    if !db.ratings.is_empty() {
+        let mut ranked: Vec<(u8, f64, PersonId)> = Vec::new();
+        for (k, rec) in db.ratings.iter() {
+            let Some(pid) = sim_state::parse_prefixed_id::<PersonId>("p", k) else {
+                continue;
+            };
+            let Some(p) = db.people.get(pid) else {
+                continue;
+            };
+            if !p.alive || p.is_beast || p.is_player {
+                continue;
+            }
+            let Some(base) = rec.base else {
+                continue;
+            };
+            let score = base + rec.offset.unwrap_or(0.0);
+            if !score.is_finite() {
+                continue;
+            }
+            let rated_flag = u8::from(rec.state.as_deref() == Some("rated"));
+            ranked.push((rated_flag, score, pid));
+        }
+        ranked.sort_by(|a, b| {
+            b.0.cmp(&a.0)
+                .then_with(|| b.1.total_cmp(&a.1))
+                .then_with(|| a.2.cmp_numeric(b.2))
+        });
+        for &(_, _, pid) in ranked.iter().take(TOP_RATING_FLOOR_CUTOFF) {
+            let idx = pid.as_u32() as usize;
+            if idx < top_rated.len() {
+                top_rated[idx] = true;
+            }
+        }
+    }
+
+    let mut active_prodigies = vec![false; cap];
+    if let Some(eg) = db
+        .world
+        .extras
+        .get(&crate::evergreen::WORLD_STATE_KEY.to_owned())
+    {
+        let arr_opt = eg
+            .get("active_prodigy_ids")
+            .and_then(Value::as_array)
+            .or_else(|| {
+                eg.get("state")
+                    .and_then(|s| s.get("active_prodigy_ids"))
+                    .and_then(Value::as_array)
+            });
+        if let Some(arr) = arr_opt {
+            for v in arr {
+                if let Some(pid) = v.as_str().and_then(|s| s.parse::<PersonId>().ok()) {
+                    let idx = pid.as_u32() as usize;
+                    if idx < active_prodigies.len() {
+                        active_prodigies[idx] = true;
+                    }
+                }
+            }
+        }
+    }
+
+    let mut player_ties = vec![false; cap];
+    if let Some(pl_pid) = player_id.or_else(|| db.ledger.player_id()) {
+        for &tid in db.ties_by_person(pl_pid) {
+            if let Some(tie) = db.ties.get(tid)
+                && let Some(other) = sim_world::ties::ties_ops::other_endpoint(tie, pl_pid)
+            {
+                let idx = other.as_u32() as usize;
+                if idx < player_ties.len() {
+                    player_ties[idx] = true;
+                }
+            }
+        }
+    }
+
+    AgencyFloorSets {
+        named_owners,
+        top_rated,
+        active_prodigies,
+        player_ties,
+    }
+}
+
 /// Formula E: computes structural `derived_floor(person)` in `{0, 1, 2}`.
 ///
 /// Strictly ignores `observer_watched`, `divine_touched`, and UI outliner pins.
 #[must_use]
 pub fn derived_floor(person: &PersonRecord, db: &WorldDb) -> i32 {
+    if let Some(pid) = sim_state::parse_prefixed_id::<PersonId>("p", &person.id) {
+        let sets = collect_floor_sets(db, db.ledger.player_id());
+        return derived_floor_fast(person, pid, &sets);
+    }
     if let Some(base) = derived_floor_no_items(person) {
         return base;
     }
@@ -162,15 +293,18 @@ pub fn derived_floor(person: &PersonRecord, db: &WorldDb) -> i32 {
 pub(crate) fn derived_floor_fast(
     person: &PersonRecord,
     pid: PersonId,
-    named_owners: &[bool],
+    sets: &AgencyFloorSets,
 ) -> i32 {
+    let idx = pid.as_u32() as usize;
+    if sets.active_prodigies.get(idx).copied().unwrap_or(false) {
+        return 0;
+    }
     if let Some(base) = derived_floor_no_items(person) {
         return base;
     }
-    if named_owners
-        .get(pid.as_u32() as usize)
-        .copied()
-        .unwrap_or(false)
+    if sets.named_owners.get(idx).copied().unwrap_or(false)
+        || sets.top_rated.get(idx).copied().unwrap_or(false)
+        || sets.player_ties.get(idx).copied().unwrap_or(false)
     {
         return 1;
     }
@@ -325,8 +459,10 @@ pub fn promote_agent(
     true
 }
 
-/// Applies one step of Formula E soft demotion (`sticky_tier += 1`, clamped at `floor_tier`).
+/// Applies one step of Formula E soft demotion (`sticky_tier += 1`, clamped at `floor_tier`)
+/// and refreshes `last_notable_season` from `db` (`RC4B-P2-08`).
 pub fn apply_soft_demotion(db: &mut WorldDb, pid: PersonId, floor_tier: i32) {
+    let abs_season = crate::story_facts::abs_season_of_db(db);
     let Some(person) = db.people.get_mut(pid) else {
         return;
     };
@@ -345,4 +481,8 @@ pub fn apply_soft_demotion(db: &mut WorldDb, pid: PersonId, floor_tier: i32) {
         Value::Number(i64::from(next).into()),
     );
     ag.insert("tier".to_owned(), Value::Number(i64::from(next).into()));
+    ag.insert(
+        "last_notable_season".to_owned(),
+        Value::Number(abs_season.into()),
+    );
 }

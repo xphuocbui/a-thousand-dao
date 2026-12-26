@@ -1,5 +1,7 @@
 //! Per-fighter mutable runtime state ([Side]).
 
+use std::sync::{Arc, OnceLock};
+
 use sim_core::OrdMap;
 
 use super::art::ArtDef;
@@ -15,10 +17,16 @@ use super::state_sub::{
 /// Maximum simultaneously active stances on one side.
 pub const MAX_ACTIVE_STATES: usize = 4;
 
+/// Shared empty [`Profile`] used by [`Side::default`] and [`Side::reset`] to avoid per-reset allocations.
+pub(crate) fn empty_profile_arc() -> Arc<Profile> {
+    static EMPTY: OnceLock<Arc<Profile>> = OnceLock::new();
+    Arc::clone(EMPTY.get_or_init(|| Arc::new(Profile::default())))
+}
+
 /// Mutable per-fighter runtime state inside a [`crate::engine::Fight`].
 #[derive(Debug, Clone)]
 pub struct Side {
-    pub profile: Profile,
+    pub profile: Arc<Profile>,
     pub label: char,
     pub idx: usize,
     pub u: f64,
@@ -181,7 +189,7 @@ pub struct Side {
 impl Default for Side {
     fn default() -> Self {
         Self {
-            profile: Profile::default(),
+            profile: empty_profile_arc(),
             label: 'A',
             idx: 0,
             u: 0.0,
@@ -537,34 +545,6 @@ impl Side {
             }
         }
         self.live_mask = mask;
-    }
-
-    /// Resets every field to default while preserving heap capacities.
-    pub fn reset(&mut self) {
-        let mut sts = std::mem::take(&mut self.sts);
-        for &sid in &self.order[..self.n_order] {
-            if sid >= 0
-                && let Some(st) = sts.get_mut(sid as usize)
-            {
-                let mut by_dtype = std::mem::take(&mut st.by_dtype);
-                let mut each = std::mem::take(&mut st.each);
-                let mut clock = std::mem::take(&mut st.clock);
-                by_dtype.clear();
-                each.clear();
-                clock.clear();
-                *st = StatusState::default();
-                st.by_dtype = by_dtype;
-                st.each = each;
-                st.clock = clock;
-            }
-        }
-        if sts.len() != MAXST {
-            sts.resize_with(MAXST, StatusState::default);
-        }
-        *self = Self {
-            sts,
-            ..Self::default()
-        };
     }
 
     /// Collects combined slotted combat talisman usages across loadout swaps.

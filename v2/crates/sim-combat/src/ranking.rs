@@ -4,9 +4,10 @@
 //! and fixed-order summation so 1T, 2T, and 16T runs are bit-identical, and
 //! compiles cleanly on `wasm32-unknown-unknown` without `parallel`.
 
-use sim_core::gmath;
+use std::sync::Arc;
 
 use crate::engine::Fight;
+pub use crate::ranking_walk::*;
 use crate::types::{Constants, FightOptions, FightResult, Profile};
 
 /// Streaming 32-bit FNV-1a update helper matching `rating_batch.hpp`.
@@ -133,158 +134,14 @@ pub fn mirror_from_fight(res: &FightResult, swap_sides: bool) -> MirrorOut {
             _ => 2,
         }
     };
-    let a_hp_frac = (end_a.hp / end_a.hp_max.max(1.0)).clamp(0.0, 1.0);
-    let b_hp_frac = (end_b.hp / end_b.hp_max.max(1.0)).clamp(0.0, 1.0);
+    let clamp01 = |v: f64| if v.is_nan() { 0.0 } else { v.clamp(0.0, 1.0) };
+    let a_hp_frac = clamp01(end_a.hp / end_a.hp_max.max(1.0));
+    let b_hp_frac = clamp01(end_b.hp / end_b.hp_max.max(1.0));
     MirrorOut {
         win_code,
         a_hp_frac,
         b_hp_frac,
     }
-}
-
-/// Scales a baseline profile to ladder rung multiplier `g`.
-#[must_use]
-pub fn scale_profile_rung(base: &Profile, g: f64) -> Profile {
-    let mut out = base.clone();
-    out.stage_mult *= g;
-    out.n_body *= g;
-    out.n_qi *= g;
-    out.block /= g;
-    out.body_block /= g;
-    out.natal_patch.can_patch = false;
-    out
-}
-
-/// Immutable pre-scaled ladder rungs for all realms.
-#[derive(Debug, Clone)]
-pub struct LadderData {
-    pub k_min: i32,
-    pub k_max: i32,
-    pub rung_div: i32,
-    pub ladders: Vec<Vec<f64>>,
-    pub rungs: Vec<Vec<Profile>>,
-}
-
-impl LadderData {
-    /// Returns the number of realms in the ladder.
-    #[must_use]
-    pub fn realm_count(&self) -> usize {
-        self.ladders.len()
-    }
-
-    /// Borrows the pre-scaled rung profile for `(realm, k)`.
-    #[must_use]
-    pub fn rung_profile(&self, realm: usize, k: i32) -> &Profile {
-        &self.rungs[realm][(k - self.k_min) as usize]
-    }
-
-    /// Borrows the Elo ladder row for `realm`.
-    #[must_use]
-    pub fn ladder_row(&self, realm: usize) -> &[f64] {
-        &self.ladders[realm]
-    }
-}
-
-/// Builds immutable pre-scaled [`LadderData`].
-pub fn build_ladder_data(
-    typical_profiles: &[&Profile],
-    ladders: Vec<Vec<f64>>,
-    k_min: i32,
-    k_max: i32,
-    rung_div: i32,
-) -> Result<LadderData, String> {
-    if k_min > k_max {
-        return Err("k_min must be <= k_max".to_owned());
-    }
-    if rung_div <= 0 {
-        return Err("rung_div must be >= 1".to_owned());
-    }
-    if typical_profiles.is_empty() || typical_profiles.len() != ladders.len() {
-        return Err("typical_profiles and ladders size mismatch".to_owned());
-    }
-    let n_rungs = (k_max - k_min + 1) as usize;
-    for row in &ladders {
-        if row.len() != n_rungs {
-            return Err("ladder row size mismatch".to_owned());
-        }
-    }
-    let denom = 2.0 * f64::from(rung_div);
-    let mut rungs = Vec::with_capacity(typical_profiles.len());
-    for base in typical_profiles {
-        let mut row = Vec::with_capacity(n_rungs);
-        for rk in k_min..=k_max {
-            let g = gmath::pow(2.0, f64::from(rk) / denom);
-            row.push(scale_profile_rung(base, g));
-        }
-        rungs.push(row);
-    }
-    Ok(LadderData {
-        k_min,
-        k_max,
-        rung_div,
-        ladders,
-        rungs,
-    })
-}
-
-/// Bradley-Terry / Elo expected score.
-#[must_use]
-pub fn expected_score(ra: f64, rb: f64) -> f64 {
-    1.0 / (1.0 + gmath::pow(10.0, (rb - ra) / 400.0))
-}
-
-/// Single rung probe summary.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct PanelProbeOut {
-    pub k: i32,
-    pub fights: i32,
-    pub score: f64,
-}
-
-/// Knobs governing panel search step sizes and probe counts.
-#[derive(Debug, Clone, Copy)]
-pub struct PanelKnobs {
-    pub warm_step: i32,
-    pub cold_step: i32,
-    pub probe_fights: i32,
-    pub coarse_probe_fights: i32,
-    pub coarse_bracket: i32,
-    pub prior_games: f64,
-}
-
-impl Default for PanelKnobs {
-    fn default() -> Self {
-        Self {
-            warm_step: 16,
-            cold_step: 64,
-            probe_fights: 8,
-            coarse_probe_fights: 4,
-            coarse_bracket: 32,
-            prior_games: 1.0,
-        }
-    }
-}
-
-/// Input job for one fighter panel rating search.
-#[derive(Debug, Clone)]
-pub struct PanelJobIn {
-    pub profile: Profile,
-    pub id: String,
-    pub realm: usize,
-    pub warm: bool,
-    pub start_k: i32,
-    pub coarse: bool,
-    pub counts: Vec<(i32, i32)>,
-}
-
-/// Output result for one fighter panel rating search.
-#[derive(Debug, Default, Clone, PartialEq)]
-pub struct PanelJobOut {
-    pub completed: bool,
-    pub base: f64,
-    pub fights: i32,
-    pub probes: Vec<PanelProbeOut>,
-    pub counts: Vec<(i32, i32)>,
 }
 
 fn rung_count_mut(counts: &mut Vec<(i32, i32)>, rk: i32) -> &mut i32 {
@@ -296,173 +153,6 @@ fn rung_count_mut(counts: &mut Vec<(i32, i32)>, rk: i32) -> &mut i32 {
     &mut counts[last].1
 }
 
-/// Exact 60-step bisection MLE solver with NO majority early-exit (`rating_batch.hpp::solve_base`).
-#[must_use]
-pub fn solve_base(
-    probes: &[PanelProbeOut],
-    start_rating: f64,
-    ladder_row: &[f64],
-    k_min: i32,
-    prior: f64,
-) -> f64 {
-    const BISECT_STEPS: usize = 60;
-    let mut lo = ladder_row.first().copied().unwrap_or(0.0) - 2000.0;
-    let mut hi = ladder_row.last().copied().unwrap_or(0.0) + 2000.0;
-    let mut want = prior * 0.5;
-    for p in probes {
-        want += p.score;
-    }
-    for _ in 0..BISECT_STEPS {
-        let mid = (lo + hi) * 0.5;
-        let mut got = prior * expected_score(mid, start_rating);
-        for p in probes {
-            got += f64::from(p.fights) * expected_score(mid, ladder_row[(p.k - k_min) as usize]);
-        }
-        if got < want {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
-    (lo + hi) * 0.5
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum WalkPhase {
-    Init,
-    Step,
-    Bisect,
-    Done,
-}
-
-/// Exact state machine matching `rating_batch.hpp::PanelWalkState`.
-#[derive(Debug, Clone, Copy)]
-pub struct PanelWalkState {
-    phase: WalkPhase,
-    k_min: i32,
-    k_max: i32,
-    step: i32,
-    bracket_stop: i32,
-    pub fights: i32,
-    pub cur_k: i32,
-    has_win: bool,
-    has_loss: bool,
-    last_win: i32,
-    last_loss: i32,
-}
-
-impl PanelWalkState {
-    /// Initializes a walk at `start_k`.
-    #[must_use]
-    pub const fn new(
-        k_min: i32,
-        k_max: i32,
-        start_k: i32,
-        step: i32,
-        bracket_stop: i32,
-        fights: i32,
-    ) -> Self {
-        Self {
-            phase: WalkPhase::Init,
-            k_min,
-            k_max,
-            step,
-            bracket_stop,
-            fights,
-            cur_k: start_k,
-            has_win: false,
-            has_loss: false,
-            last_win: 0,
-            last_loss: 0,
-        }
-    }
-
-    /// Returns `true` when the walk has terminated.
-    #[must_use]
-    pub const fn done(&self) -> bool {
-        matches!(self.phase, WalkPhase::Done)
-    }
-
-    fn clamp_k(&self, v: i32) -> i32 {
-        v.clamp(self.k_min, self.k_max)
-    }
-
-    fn enter_bisect(&mut self) {
-        if self.has_win
-            && self.has_loss
-            && self.last_loss > self.last_win
-            && (self.last_loss - self.last_win > self.bracket_stop)
-        {
-            self.phase = WalkPhase::Bisect;
-            self.cur_k = gmath::floori(f64::from(self.last_win + self.last_loss) * 0.5) as i32;
-        } else {
-            self.phase = WalkPhase::Done;
-        }
-    }
-
-    /// Advances the walk using the exact summed `score` over all `fights`.
-    pub fn advance(&mut self, score: f64) {
-        let won = score > (f64::from(self.fights) * 0.5);
-        match self.phase {
-            WalkPhase::Init => {
-                if won {
-                    self.has_win = true;
-                    self.last_win = self.cur_k;
-                } else {
-                    self.has_loss = true;
-                    self.last_loss = self.cur_k;
-                }
-                self.phase = WalkPhase::Step;
-                let nk = self.clamp_k(self.cur_k + if won { self.step } else { -self.step });
-                if nk == self.cur_k {
-                    self.enter_bisect();
-                } else {
-                    self.cur_k = nk;
-                }
-            }
-            WalkPhase::Step => {
-                if won {
-                    if !self.has_win || self.cur_k > self.last_win {
-                        self.has_win = true;
-                        self.last_win = self.cur_k;
-                    }
-                } else if !self.has_loss || self.cur_k < self.last_loss {
-                    self.has_loss = true;
-                    self.last_loss = self.cur_k;
-                }
-                if (self.has_win && self.has_loss && self.last_loss > self.last_win)
-                    || self.cur_k == self.k_min
-                    || self.cur_k == self.k_max
-                {
-                    self.enter_bisect();
-                    return;
-                }
-                self.step *= 2;
-                let nk = self.clamp_k(self.cur_k + if won { self.step } else { -self.step });
-                if nk == self.cur_k {
-                    self.enter_bisect();
-                } else {
-                    self.cur_k = nk;
-                }
-            }
-            WalkPhase::Bisect => {
-                if won {
-                    self.last_win = self.cur_k;
-                } else {
-                    self.last_loss = self.cur_k;
-                }
-                if self.last_loss - self.last_win > self.bracket_stop {
-                    self.cur_k =
-                        gmath::floori(f64::from(self.last_win + self.last_loss) * 0.5) as i32;
-                } else {
-                    self.phase = WalkPhase::Done;
-                }
-            }
-            WalkPhase::Done => {}
-        }
-    }
-}
-
 /// Runs a batch of paired fights with deterministic slot order.
 pub fn run_pairs_batch(
     k: &Constants,
@@ -472,15 +162,49 @@ pub fn run_pairs_batch(
     seeds: &[u64],
     as_a: &[bool],
 ) -> Vec<f64> {
-    let n = a_idx.len();
+    run_pairs_batch_arc(&Arc::new(k.clone()), profiles, a_idx, b_idx, seeds, as_a)
+}
+
+/// Runs a batch of paired fights reusing an existing `Arc<Constants>`.
+pub fn run_pairs_batch_arc(
+    k: &Arc<Constants>,
+    profiles: &[Profile],
+    a_idx: &[usize],
+    b_idx: &[usize],
+    seeds: &[u64],
+    as_a: &[bool],
+) -> Vec<f64> {
+    let n = a_idx
+        .len()
+        .min(b_idx.len())
+        .min(seeds.len())
+        .min(as_a.len());
+    let mut slot_arcs: Vec<Option<Arc<Profile>>> = vec![None; profiles.len()];
+    for i in 0..n {
+        if let Some(p) = profiles.get(a_idx[i])
+            && slot_arcs[a_idx[i]].is_none()
+        {
+            slot_arcs[a_idx[i]] = Some(Arc::new(p.clone()));
+        }
+        if let Some(p) = profiles.get(b_idx[i])
+            && slot_arcs[b_idx[i]].is_none()
+        {
+            slot_arcs[b_idx[i]] = Some(Arc::new(p.clone()));
+        }
+    }
     let eval_with = |f: &mut Fight, i: usize| -> f64 {
+        let (Some(Some(pa_raw)), Some(Some(pb_raw))) =
+            (slot_arcs.get(a_idx[i]), slot_arcs.get(b_idx[i]))
+        else {
+            return 0.5;
+        };
         let side_a = as_a[i];
         let (pa, pb) = if side_a {
-            (&profiles[a_idx[i]], &profiles[b_idx[i]])
+            (Arc::clone(pa_raw), Arc::clone(pb_raw))
         } else {
-            (&profiles[b_idx[i]], &profiles[a_idx[i]])
+            (Arc::clone(pb_raw), Arc::clone(pa_raw))
         };
-        f.init(pa, pb, seeds[i], &FightOptions::default());
+        f.init_arc(pa, pb, seeds[i], &FightOptions::default());
         let res = f.run();
         fight_score_from_result(&res, side_a)
     };
@@ -489,12 +213,15 @@ pub fn run_pairs_batch(
         use rayon::prelude::*;
         (0..n)
             .into_par_iter()
-            .map_init(|| Box::new(Fight::new(k.clone())), |f, i| eval_with(f, i))
+            .map_init(
+                || Box::new(Fight::new_arc(Arc::clone(k))),
+                |f, i| eval_with(f, i),
+            )
             .collect()
     }
     #[cfg(not(feature = "parallel"))]
     {
-        let mut f = Box::new(Fight::new(k.clone()));
+        let mut f = Box::new(Fight::new_arc(Arc::clone(k)));
         (0..n).map(|i| eval_with(&mut f, i)).collect()
     }
 }
@@ -508,15 +235,56 @@ pub fn run_mirrors_batch(
     seeds: &[u64],
     swap_sides: &[bool],
 ) -> Vec<MirrorOut> {
-    let n = a_idx.len();
+    run_mirrors_batch_arc(
+        &Arc::new(k.clone()),
+        profiles,
+        a_idx,
+        b_idx,
+        seeds,
+        swap_sides,
+    )
+}
+
+/// Runs a batch of mirror duels reusing an existing `Arc<Constants>`.
+pub fn run_mirrors_batch_arc(
+    k: &Arc<Constants>,
+    profiles: &[Profile],
+    a_idx: &[usize],
+    b_idx: &[usize],
+    seeds: &[u64],
+    swap_sides: &[bool],
+) -> Vec<MirrorOut> {
+    let n = a_idx
+        .len()
+        .min(b_idx.len())
+        .min(seeds.len())
+        .min(swap_sides.len());
+    let mut slot_arcs: Vec<Option<Arc<Profile>>> = vec![None; profiles.len()];
+    for i in 0..n {
+        if let Some(p) = profiles.get(a_idx[i])
+            && slot_arcs[a_idx[i]].is_none()
+        {
+            slot_arcs[a_idx[i]] = Some(Arc::new(p.clone()));
+        }
+        if let Some(p) = profiles.get(b_idx[i])
+            && slot_arcs[b_idx[i]].is_none()
+        {
+            slot_arcs[b_idx[i]] = Some(Arc::new(p.clone()));
+        }
+    }
     let eval_with = |f: &mut Fight, i: usize| -> MirrorOut {
+        let (Some(Some(pa_raw)), Some(Some(pb_raw))) =
+            (slot_arcs.get(a_idx[i]), slot_arcs.get(b_idx[i]))
+        else {
+            return MirrorOut::default();
+        };
         let sw = swap_sides[i];
         let (pa, pb) = if sw {
-            (&profiles[b_idx[i]], &profiles[a_idx[i]])
+            (Arc::clone(pb_raw), Arc::clone(pa_raw))
         } else {
-            (&profiles[a_idx[i]], &profiles[b_idx[i]])
+            (Arc::clone(pa_raw), Arc::clone(pb_raw))
         };
-        f.init(pa, pb, seeds[i], &FightOptions::default());
+        f.init_arc(pa, pb, seeds[i], &FightOptions::default());
         let res = f.run();
         mirror_from_fight(&res, sw)
     };
@@ -525,18 +293,133 @@ pub fn run_mirrors_batch(
         use rayon::prelude::*;
         (0..n)
             .into_par_iter()
-            .map_init(|| Box::new(Fight::new(k.clone())), |f, i| eval_with(f, i))
+            .map_init(
+                || Box::new(Fight::new_arc(Arc::clone(k))),
+                |f, i| eval_with(f, i),
+            )
             .collect()
     }
     #[cfg(not(feature = "parallel"))]
     {
-        let mut f = Box::new(Fight::new(k.clone()));
+        let mut f = Box::new(Fight::new_arc(Arc::clone(k)));
         (0..n).map(|i| eval_with(&mut f, i)).collect()
     }
 }
 
+fn eval_panel_with<F>(
+    ladder: &LadderData,
+    job: &PanelJobIn,
+    knobs: &PanelKnobs,
+    game_seed: i64,
+    season: i64,
+    mut eval_probe: F,
+) -> PanelJobOut
+where
+    F: FnMut(Arc<Profile>, i64, i32, i32) -> f64,
+{
+    if job.realm >= ladder.realm_count()
+        || ladder.ladder_row(job.realm).is_empty()
+        || ladder.rungs.get(job.realm).is_none_or(Vec::is_empty)
+    {
+        return PanelJobOut::default();
+    }
+    let lad = ladder.ladder_row(job.realm);
+    let step0 = if job.warm {
+        knobs.warm_step
+    } else {
+        knobs.cold_step
+    };
+    let raw_fights = if job.coarse {
+        knobs.coarse_probe_fights
+    } else {
+        knobs.probe_fights
+    };
+    let stop = if job.coarse { knobs.coarse_bracket } else { 1 };
+    let mut walk = PanelWalkState::new(
+        ladder.k_min,
+        ladder.k_max,
+        job.start_k,
+        step0,
+        stop,
+        raw_fights,
+    );
+    let fights = walk.fights;
+    let walk_start_k = walk.cur_k;
+    let mut counts = job.counts.clone();
+    let mut probes = Vec::with_capacity(16);
+    let mut total_fights = 0;
+    while !walk.done() {
+        let rk = walk.cur_k;
+        let rung = ladder.rung_profile_arc(job.realm, rk);
+        let base_seed = panel_probe_base_seed(game_seed, season, &job.id, job.realm as i32, rk);
+        let idx0 = *rung_count_mut(&mut counts, rk);
+        let s = eval_probe(rung, base_seed, idx0, fights);
+        *rung_count_mut(&mut counts, rk) = idx0 + fights;
+        probes.push(PanelProbeOut {
+            k: rk,
+            fights,
+            score: s,
+        });
+        total_fights += fights;
+        walk.advance(s);
+    }
+    let start_idx = (i64::from(walk_start_k) - i64::from(ladder.k_min))
+        .clamp(0, (lad.len() - 1) as i64) as usize;
+    let base = solve_base(
+        &probes,
+        lad[start_idx],
+        lad,
+        ladder.k_min,
+        knobs.prior_games,
+    );
+    PanelJobOut {
+        completed: true,
+        base,
+        fights: total_fights,
+        probes,
+        counts,
+    }
+}
+
+fn eval_panel_serial(
+    f: &mut Fight,
+    ladder: &LadderData,
+    job: &PanelJobIn,
+    knobs: &PanelKnobs,
+    game_seed: i64,
+    season: i64,
+    opt: &FightOptions,
+) -> PanelJobOut {
+    let job_prof = Arc::new(job.profile.clone());
+    eval_panel_with(
+        ladder,
+        job,
+        knobs,
+        game_seed,
+        season,
+        |rung, base_seed, idx0, fights| {
+            let mut s = 0.0;
+            for i in 0..fights {
+                let as_a = (i % 2) == 0;
+                let (pa, pb) = if as_a {
+                    (Arc::clone(&job_prof), Arc::clone(&rung))
+                } else {
+                    (Arc::clone(&rung), Arc::clone(&job_prof))
+                };
+                let seed = (base_seed + i64::from(idx0 + i)) as u64;
+                f.init_arc(pa, pb, seed, opt);
+                let res = f.run();
+                s += fight_score_from_result(&res, as_a);
+            }
+            s
+        },
+    )
+}
+
 /// Runs a batch of panel rating searches; parallel execution writes indexed slots
 /// and folds every probe's score in strict fight index order (1T == 2T == 16T bit-identical).
+/// Parallelizes across jobs when `jobs.len() > 1` (reusing one `Fight` per worker) and
+/// across probe fights only when `jobs.len() == 1` to avoid nested rayon pools.
 pub fn run_panels_batch(
     k: &Constants,
     ladder: &LadderData,
@@ -545,89 +428,84 @@ pub fn run_panels_batch(
     game_seed: i64,
     season: i64,
 ) -> Vec<PanelJobOut> {
-    let eval_panel = |job: &PanelJobIn| -> PanelJobOut {
-        let step0 = if job.warm {
-            knobs.warm_step
-        } else {
-            knobs.cold_step
-        };
-        let fights = if job.coarse {
-            knobs.coarse_probe_fights
-        } else {
-            knobs.probe_fights
-        };
-        let stop = if job.coarse { knobs.coarse_bracket } else { 1 };
-        let mut walk =
-            PanelWalkState::new(ladder.k_min, ladder.k_max, job.start_k, step0, stop, fights);
-        let mut counts = job.counts.clone();
-        let mut probes = Vec::with_capacity(16);
-        let mut total_fights = 0;
-        let opt = FightOptions::default();
-        while !walk.done() {
-            let rk = walk.cur_k;
-            let rung = ladder.rung_profile(job.realm, rk);
-            let base_seed = panel_probe_base_seed(game_seed, season, &job.id, job.realm as i32, rk);
-            let idx0 = *rung_count_mut(&mut counts, rk);
-            let run_fight_with = |f: &mut Fight, i: i32| -> f64 {
-                let as_a = (i % 2) == 0;
-                let (pa, pb) = if as_a {
-                    (&job.profile, rung)
-                } else {
-                    (rung, &job.profile)
-                };
-                let seed = (base_seed + i64::from(idx0 + i)) as u64;
-                f.init(pa, pb, seed, &opt);
-                let res = f.run();
-                fight_score_from_result(&res, as_a)
-            };
-            #[cfg(feature = "parallel")]
-            let slot_scores: Vec<f64> = {
-                use rayon::prelude::*;
-                (0..fights)
-                    .into_par_iter()
-                    .map_init(
-                        || Box::new(Fight::new(k.clone())),
-                        |f, i| run_fight_with(f, i),
-                    )
-                    .collect()
-            };
-            #[cfg(not(feature = "parallel"))]
-            let slot_scores: Vec<f64> = {
-                let mut f = Box::new(Fight::new(k.clone()));
-                (0..fights).map(|i| run_fight_with(&mut f, i)).collect()
-            };
-            let mut s = 0.0;
-            for sc in slot_scores {
-                s += sc;
-            }
-            *rung_count_mut(&mut counts, rk) = idx0 + fights;
-            probes.push(PanelProbeOut {
-                k: rk,
-                fights,
-                score: s,
-            });
-            total_fights += fights;
-            walk.advance(s);
-        }
-        let lad = ladder.ladder_row(job.realm);
-        let start_rating = lad[(job.start_k - ladder.k_min) as usize];
-        let base = solve_base(&probes, start_rating, lad, ladder.k_min, knobs.prior_games);
-        PanelJobOut {
-            completed: true,
-            base,
-            fights: total_fights,
-            probes,
-            counts,
-        }
-    };
+    run_panels_batch_arc(&Arc::new(k.clone()), ladder, jobs, knobs, game_seed, season)
+}
+
+/// Runs a batch of panel rating searches reusing an existing `Arc<Constants>`.
+pub fn run_panels_batch_arc(
+    k: &Arc<Constants>,
+    ladder: &LadderData,
+    jobs: &[PanelJobIn],
+    knobs: &PanelKnobs,
+    game_seed: i64,
+    season: i64,
+) -> Vec<PanelJobOut> {
+    let opt = FightOptions::default();
     #[cfg(feature = "parallel")]
     {
         use rayon::prelude::*;
-        jobs.par_iter().map(eval_panel).collect()
+        if jobs.len() > 1 {
+            jobs.par_iter()
+                .map_init(
+                    || Box::new(Fight::new_arc(Arc::clone(k))),
+                    |f, job| eval_panel_serial(f, ladder, job, knobs, game_seed, season, &opt),
+                )
+                .collect()
+        } else {
+            jobs.iter()
+                .map(|job| {
+                    let job_prof = Arc::new(job.profile.clone());
+                    let fights_per_probe = if job.coarse {
+                        knobs.coarse_probe_fights
+                    } else {
+                        knobs.probe_fights
+                    }
+                    .max(1) as usize;
+                    let mut pool: Vec<Box<Fight>> = (0..fights_per_probe)
+                        .map(|_| Box::new(Fight::new_arc(Arc::clone(k))))
+                        .collect();
+                    eval_panel_with(
+                        ladder,
+                        job,
+                        knobs,
+                        game_seed,
+                        season,
+                        |rung, base_seed, idx0, fights| {
+                            let n_f = (fights.max(0) as usize).min(pool.len());
+                            let slot_scores: Vec<f64> = pool[..n_f]
+                                .par_iter_mut()
+                                .enumerate()
+                                .map(|(idx, f)| {
+                                    let i = idx as i32;
+                                    let as_a = (i % 2) == 0;
+                                    let (pa, pb) = if as_a {
+                                        (Arc::clone(&job_prof), Arc::clone(&rung))
+                                    } else {
+                                        (Arc::clone(&rung), Arc::clone(&job_prof))
+                                    };
+                                    let seed = (base_seed + i64::from(idx0 + i)) as u64;
+                                    f.init_arc(pa, pb, seed, &opt);
+                                    let res = f.run();
+                                    fight_score_from_result(&res, as_a)
+                                })
+                                .collect();
+                            let mut s = 0.0;
+                            for sc in slot_scores {
+                                s += sc;
+                            }
+                            s
+                        },
+                    )
+                })
+                .collect()
+        }
     }
     #[cfg(not(feature = "parallel"))]
     {
-        jobs.iter().map(eval_panel).collect()
+        let mut f = Box::new(Fight::new_arc(Arc::clone(k)));
+        jobs.iter()
+            .map(|job| eval_panel_serial(&mut f, ladder, job, knobs, game_seed, season, &opt))
+            .collect()
     }
 }
 
@@ -640,64 +518,21 @@ pub fn run_panels_serial(
     game_seed: i64,
     season: i64,
 ) -> Vec<PanelJobOut> {
-    let mut f = Box::new(Fight::new(k.clone()));
+    run_panels_serial_arc(&Arc::new(k.clone()), ladder, jobs, knobs, game_seed, season)
+}
+
+/// Serial reference implementation of [`run_panels_batch_arc`] reusing an existing `Arc<Constants>`.
+pub fn run_panels_serial_arc(
+    k: &Arc<Constants>,
+    ladder: &LadderData,
+    jobs: &[PanelJobIn],
+    knobs: &PanelKnobs,
+    game_seed: i64,
+    season: i64,
+) -> Vec<PanelJobOut> {
+    let mut f = Box::new(Fight::new_arc(Arc::clone(k)));
     let opt = FightOptions::default();
     jobs.iter()
-        .map(|job| {
-            let step0 = if job.warm {
-                knobs.warm_step
-            } else {
-                knobs.cold_step
-            };
-            let fights = if job.coarse {
-                knobs.coarse_probe_fights
-            } else {
-                knobs.probe_fights
-            };
-            let stop = if job.coarse { knobs.coarse_bracket } else { 1 };
-            let mut walk =
-                PanelWalkState::new(ladder.k_min, ladder.k_max, job.start_k, step0, stop, fights);
-            let mut counts = job.counts.clone();
-            let mut probes = Vec::with_capacity(16);
-            let mut total_fights = 0;
-            while !walk.done() {
-                let rk = walk.cur_k;
-                let rung = ladder.rung_profile(job.realm, rk);
-                let base_seed =
-                    panel_probe_base_seed(game_seed, season, &job.id, job.realm as i32, rk);
-                let idx0 = *rung_count_mut(&mut counts, rk);
-                let mut s = 0.0;
-                for i in 0..fights {
-                    let as_a = (i % 2) == 0;
-                    let (pa, pb) = if as_a {
-                        (&job.profile, rung)
-                    } else {
-                        (rung, &job.profile)
-                    };
-                    let seed = (base_seed + i64::from(idx0 + i)) as u64;
-                    f.init(pa, pb, seed, &opt);
-                    let res = f.run();
-                    s += fight_score_from_result(&res, as_a);
-                }
-                *rung_count_mut(&mut counts, rk) = idx0 + fights;
-                probes.push(PanelProbeOut {
-                    k: rk,
-                    fights,
-                    score: s,
-                });
-                total_fights += fights;
-                walk.advance(s);
-            }
-            let lad = ladder.ladder_row(job.realm);
-            let start_rating = lad[(job.start_k - ladder.k_min) as usize];
-            let base = solve_base(&probes, start_rating, lad, ladder.k_min, knobs.prior_games);
-            PanelJobOut {
-                completed: true,
-                base,
-                fights: total_fights,
-                probes,
-                counts,
-            }
-        })
+        .map(|job| eval_panel_serial(&mut f, ladder, job, knobs, game_seed, season, &opt))
         .collect()
 }

@@ -5,12 +5,13 @@
  * remains strictly invariant per `ADR-0007`.
  */
 
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import type { OutlinerEntry } from "@ttd/bridge-types";
-import type { L10nStore } from "../../l10n/index.js";
+import { PSEUDO_LOCALE, pseudoTransform, trUiText, type L10nStore } from "../../l10n/index.js";
 import { UncontrolledTextInput } from "../input/index.js";
+import { OUTLINER_PINS_MAX } from "../shell/app_shell_helpers.js";
 
-export const OUTLINER_PINS_MAX = 12;
+export { OUTLINER_PINS_MAX };
 
 export interface OutlinerPanelProps {
   readonly open: boolean;
@@ -31,7 +32,7 @@ export interface OutlinerPanelProps {
 const RAIL_STYLE: CSSProperties = {
   position: "absolute",
   top: 62,
-  right: 104,
+  right: 132,
   width: 242,
   maxHeight: "calc(100vh - 180px)",
   display: "flex",
@@ -58,18 +59,6 @@ const ITEM_STYLE: CSSProperties = {
   backgroundColor: "var(--ttd-rosewood)",
   border: "1px solid var(--ttd-gilt)",
   borderRadius: 3,
-  fontSize: "var(--ttd-text-compact)",
-};
-
-const INPUT_STYLE: CSSProperties = {
-  flex: 1,
-  minWidth: 0,
-  padding: "3px 6px",
-  backgroundColor: "var(--ttd-recess)",
-  color: "var(--ttd-bone)",
-  border: "1px solid var(--ttd-gilt)",
-  borderRadius: 3,
-  fontFamily: "var(--ttd-font-body)",
   fontSize: "var(--ttd-text-compact)",
 };
 
@@ -100,18 +89,35 @@ export function OutlinerPanel({
   onClose,
 }: OutlinerPanelProps) {
   const [draftPin, setDraftPin] = useState("");
+  const pinInputRef = useRef<HTMLInputElement | null>(null);
   if (!open) {
     return null;
   }
+  const rawLoc = l10n?.activeLocale() ?? "en";
+  const uiLoc = rawLoc === "vi" || rawLoc === "zh_CN" || rawLoc === PSEUDO_LOCALE ? rawLoc : "en";
+  const tx = (en: string, vi: string, zh: string): string =>
+    uiLoc === PSEUDO_LOCALE ? pseudoTransform(en) : trUiText(uiLoc, en, vi, zh, l10n);
   const atCap = pinnedIds.length >= OUTLINER_PINS_MAX;
   const selKey = selectedProvinceId > 0 ? `v${selectedProvinceId}` : "";
   const selPinned = selKey.length > 0 && pinnedIds.includes(selKey);
+
+  const submitPin = (rawVal?: string): void => {
+    const clean = (rawVal ?? pinInputRef.current?.value ?? draftPin).trim();
+    if (clean.length === 0 || atCap || busy) {
+      return;
+    }
+    onAddPin(clean);
+    setDraftPin("");
+    if (pinInputRef.current !== null) {
+      pinInputRef.current.value = "";
+    }
+  };
 
   return (
     <aside
       className="ttd-panel"
       style={RAIL_STYLE}
-      aria-label="Outliner Rail"
+      aria-label={tx("Outliner Rail", "Thanh sổ ghi nhớ", "速览侧栏")}
       data-testid="outliner-panel"
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
@@ -119,12 +125,12 @@ export function OutlinerPanel({
           style={{
             margin: 0,
             fontFamily: "var(--ttd-font-heading)",
-            fontSize: 16,
+            fontSize: "var(--ttd-text-body)",
             color: "var(--ttd-brass)",
             whiteSpace: "nowrap",
           }}
         >
-          Outliner
+          {tx("Outliner", "Sổ ghi nhớ", "速览")}
         </h2>
         <span
           style={{
@@ -141,7 +147,7 @@ export function OutlinerPanel({
           type="button"
           className="ttd-btn ttd-btn-compact"
           style={{ padding: "1px 6px" }}
-          aria-label="Close outliner"
+          aria-label={tx("Close outliner", "Đóng sổ ghi nhớ", "关闭速览")}
           onClick={onClose}
           data-testid="btn-toggle-outliner"
         >
@@ -158,7 +164,9 @@ export function OutlinerPanel({
           data-testid="btn-pin-selected"
           onClick={() => (selPinned ? onRemovePin(selKey) : onAddPin(selKey))}
         >
-          {selPinned ? `Unpin ${selectedProvinceName}` : `Pin ${selectedProvinceName}`}
+          {selPinned
+            ? `${tx("Unpin", "Bỏ ghim", "取消固定")} ${selectedProvinceName}`
+            : `${tx("Pin", "Ghim", "固定")} ${selectedProvinceName}`}
         </button>
       )}
 
@@ -230,7 +238,7 @@ export function OutlinerPanel({
                 className="ttd-btn ttd-btn-compact"
                 style={{ padding: "1px 5px" }}
                 disabled={busy}
-                aria-label={`Unpin ${entry.title}`}
+                aria-label={`${tx("Unpin", "Bỏ ghim", "取消固定")} ${entry.title}`}
                 data-testid={`outliner-unpin-${entry.pin_id}`}
                 onClick={() => onRemovePin(entry.pin_id)}
               >
@@ -243,29 +251,22 @@ export function OutlinerPanel({
 
       <div style={{ display: "flex", gap: 4, marginTop: 6 }}>
         <UncontrolledTextInput
-          placeholder="Pin ID (v1, p5267)..."
-          ariaLabel="Pin ID"
+          inputRef={pinInputRef}
+          placeholder={tx("Pin ID (v1, p5267)...", "Mã ghim (v1, p5267)...", "固定编号 (v1, p5267)...")}
+          ariaLabel={tx("Pin ID", "Mã ghim", "固定编号")}
           maxLengthCommit={48}
-          onDebouncedChange={(raw) => setDraftPin(raw.trim())}
-          onCommit={(val) => {
-            const clean = val.trim();
-            if (clean.length > 0 && !atCap) {
-              onAddPin(clean);
-            }
-          }}
+          onRawInput={(raw) => setDraftPin(raw.trim())}
+          onEnterCommit={(val) => submitPin(val)}
           className="ttd-outliner-input"
         />
         <button
           type="button"
           className="ttd-btn ttd-btn-compact"
-          style={{ ...INPUT_STYLE, flex: "none", padding: "3px 7px", cursor: "pointer" }}
+          style={{ flex: "none", padding: "3px 8px" }}
           disabled={busy || atCap || draftPin.length === 0}
+          aria-label={tx("Add pin", "Thêm ghim", "添加固定")}
           data-testid="btn-add-pin"
-          onClick={() => {
-            if (draftPin.length > 0) {
-              onAddPin(draftPin);
-            }
-          }}
+          onClick={() => submitPin()}
         >
           +
         </button>

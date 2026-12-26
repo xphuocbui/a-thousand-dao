@@ -327,12 +327,15 @@ pub fn scale(f: &mut Fight, side_idx: usize, e: &EffectDef, ev: Option<&Context>
     if !e.has_scale {
         return 1.0;
     }
-    let mut n = read(f, side_idx, &e.scale.read, ev) / e.scale.per;
-    if e.scale.do_floor {
+    let Some(sc) = e.scale.as_deref() else {
+        return 1.0;
+    };
+    let mut n = read(f, side_idx, &sc.read, ev) / sc.per;
+    if sc.do_floor {
         n = gmath::floor(n + 1e-9);
     }
-    if e.scale.has_cap {
-        n = n.min(e.scale.cap);
+    if sc.has_cap {
+        n = n.min(sc.cap);
     }
     n.max(0.0)
 }

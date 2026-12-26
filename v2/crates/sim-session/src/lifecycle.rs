@@ -7,31 +7,204 @@
 use std::collections::BTreeMap;
 use std::sync::{Mutex, OnceLock};
 
+use serde_json::{Value, json};
 use sim_api::{AudioCue, Reply, SaveSlotDto, U64Str, WireError};
-use sim_core::PersonId;
+use sim_core::{EventId, OrdMap, PersonId, PlaceId};
+use sim_data::EventRecord;
+use sim_state::{Holder, MarketKey, MoneyCause, SessionState, WorldDb, parse_prefixed_id};
 
 use crate::SimHost;
+use crate::actions::turn_cult::{PlayerDeathSettlement, settle_player_death_world_effects};
 use crate::save::{SaveMeta, encode_base64};
 use crate::save_world::{WorldSaveInput, encode_world_ttd2};
+use crate::ticker::helpers::bump_state_revision;
 use crate::worldgen::{WorldGenOptions, generate_world};
 
-fn slot_registry() -> &'static Mutex<BTreeMap<(u64, String), SaveSlotDto>> {
-    static REG: OnceLock<Mutex<BTreeMap<(u64, String), SaveSlotDto>>> = OnceLock::new();
-    REG.get_or_init(|| Mutex::new(BTreeMap::new()))
+type SlotEntry = (u64, SaveSlotDto);
+type SlotMap = BTreeMap<(u64, String), SlotEntry>;
+
+fn slot_registry() -> &'static Mutex<SlotMap> {
+    static REG: OnceLock<Mutex<SlotMap>> = OnceLock::new();
+    REG.get_or_init(|| Mutex::new(SlotMap::new()))
 }
 
-/// Returns recorded in-memory save slot metadata for `seed` (empty if none saved yet).
+/// Evicts all in-memory save slot metadata owned by `host_uid` (called by `SimHost::drop`).
+pub(crate) fn clear_slots_for_host(host_uid: u64) {
+    if let Ok(mut reg) = slot_registry().lock() {
+        reg.retain(|&(h, _), _| h != host_uid);
+    }
+}
+
+/// Returns recorded in-memory save slot metadata for `host_uid`.
+#[must_use]
+pub fn list_memory_slots_for_host(host_uid: u64) -> Vec<SaveSlotDto> {
+    slot_registry()
+        .lock()
+        .map(|reg| {
+            reg.iter()
+                .filter(|((h, _), _)| *h == host_uid)
+                .map(|(_, (_, dto))| dto.clone())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Returns recorded in-memory save slot metadata for the most recent host matching `seed`
+/// (scoped to a single `host_uid` so concurrent hosts sharing a seed never aggregate, `RC5B-P2-04`).
 #[must_use]
 pub fn list_memory_slots(seed: u64) -> Vec<SaveSlotDto> {
     slot_registry()
         .lock()
         .map(|reg| {
+            let latest_host = reg
+                .iter()
+                .filter(|(_, (s, _))| *s == seed)
+                .map(|((h, _), _)| *h)
+                .max();
+            let Some(host_uid) = latest_host else {
+                return Vec::new();
+            };
             reg.iter()
-                .filter(|((s, _), _)| *s == seed)
-                .map(|(_, dto)| dto.clone())
+                .filter(|((h, _), (s, _))| *h == host_uid && *s == seed)
+                .map(|(_, (_, dto))| dto.clone())
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// Cross-world meta profile carried forward across [`handle_new_game`] (`RC14-5B-30`).
+#[derive(Default)]
+struct CarryoverProfile {
+    karma: i64,
+    past_ties: Vec<Value>,
+    codex_knowledge: OrdMap<String, Value>,
+    achievements_unlocked: Vec<String>,
+}
+
+const CARRYOVER_KEYS: &[&str] = &[
+    "known",
+    "seen",
+    "found",
+    "recipes",
+    "variants",
+    "secrets",
+    "cast",
+    "history",
+    "techniques",
+    "items",
+    "beasts",
+    "herbs",
+    "hoa_than_root_tiers",
+    "achievements_unlocked",
+];
+
+fn extract_carryover_profile(host: &SimHost) -> CarryoverProfile {
+    let mut prof = CarryoverProfile {
+        karma: host.session.karma,
+        past_ties: host.session.past_ties.clone(),
+        ..CarryoverProfile::default()
+    };
+    for &k in CARRYOVER_KEYS {
+        if let Some(v) = host.session.knowledge.get(&k.to_owned()) {
+            prof.codex_knowledge.insert(k.to_owned(), v.clone());
+        }
+    }
+    let mut achs: Vec<String> = host
+        .session
+        .knowledge
+        .get(&"achievements_unlocked".to_owned())
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
+    if let Ok(pid) = host.session.player_id.parse::<PersonId>()
+        && let Some(arr) = host
+            .db
+            .people
+            .get(pid)
+            .and_then(|p| p.extras.get("achievements_unlocked"))
+            .and_then(Value::as_array)
+    {
+        for id in arr.iter().filter_map(Value::as_str) {
+            if !achs.iter().any(|x| x == id) {
+                achs.push(id.to_owned());
+            }
+        }
+    }
+    prof.achievements_unlocked = achs;
+    prof
+}
+
+fn apply_carryover_profile(prof: CarryoverProfile, session: &mut SessionState, db: &mut WorldDb) {
+    session.karma = session.karma.max(prof.karma);
+    if !prof.past_ties.is_empty() && session.past_ties.is_empty() {
+        session.past_ties = prof.past_ties;
+    }
+    for (k, v) in prof.codex_knowledge.iter() {
+        if !session.knowledge.contains_key(k) {
+            session.knowledge.insert(k.clone(), v.clone());
+        }
+    }
+    if !prof.achievements_unlocked.is_empty() {
+        let arr: Vec<Value> = prof
+            .achievements_unlocked
+            .into_iter()
+            .map(Value::String)
+            .collect();
+        session.knowledge.insert(
+            "achievements_unlocked".to_owned(),
+            Value::Array(arr.clone()),
+        );
+        if let Ok(pid) = session.player_id.parse::<PersonId>()
+            && let Some(p) = db.people.get_mut(pid)
+        {
+            p.extras
+                .insert("achievements_unlocked".to_owned(), Value::Array(arr));
+        }
+    }
+}
+
+fn sync_observer_state(db: &mut WorldDb, session_mode: &str, sandbox_latched: Option<bool>) {
+    let obs = db.world.w_observer_state.get_or_insert_with(OrdMap::new);
+    obs.insert(
+        "id".to_owned(),
+        Value::String("w_observer_state".to_owned()),
+    );
+    obs.insert(
+        "session_mode".to_owned(),
+        Value::String(session_mode.to_owned()),
+    );
+    if let Some(latched) = sandbox_latched {
+        let prev = obs
+            .get("sandbox_latched")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        obs.insert("sandbox_latched".to_owned(), Value::Bool(prev || latched));
+    }
+}
+
+fn resolve_person_local_market_pool(db: &WorldDb, pid: PersonId) -> Option<MarketKey> {
+    let reg_id = db
+        .people
+        .get(pid)?
+        .location_id
+        .as_deref()
+        .and_then(|s| parse_prefixed_id::<PlaceId>("l", s))
+        .and_then(|lid| db.places.get(lid))?
+        .region_id
+        .as_deref()?;
+    let mk_key = sim_world::economy::world_economy::market_of_region(db, reg_id);
+    let msid = mk_key.strip_prefix("mk:").unwrap_or(mk_key.as_str());
+    let cand = (!msid.is_empty()).then(|| MarketKey(msid.to_owned()))?;
+    db.ledger
+        .pool_keys()
+        .iter()
+        .any(|k| k == &cand)
+        .then_some(cand)
 }
 
 /// Handles `Command::NewGame` through the [`crate::worldgen::generate_world`] seam.
@@ -54,21 +227,56 @@ pub fn handle_new_game(
         Ok(s) => s,
         Err(e) => return err("invalid_seed", format!("Invalid seed '{}': {e}", seed.0)),
     };
+    let trimmed_preset = storyteller_preset.trim();
+    let canon_preset = if trimmed_preset.is_empty() {
+        "standard".to_owned()
+    } else {
+        match crate::ticker::helpers_cycles::normalize_storyteller_preset(trimmed_preset) {
+            Some(p) => p.to_owned(),
+            None => {
+                return err(
+                    "unknown_storyteller_preset",
+                    format!("Unknown storyteller preset '{storyteller_preset}'"),
+                );
+            }
+        }
+    };
+    let carryover = extract_carryover_profile(host);
     let opts = WorldGenOptions {
         player_name: name,
         origin_id,
         root_id,
         observer_start,
-        storyteller_preset: storyteller_preset.clone(),
+        storyteller_preset: canon_preset.clone(),
+        ..WorldGenOptions::default()
     };
     match generate_world(&gd, parsed_seed, &opts) {
-        Ok((session, db)) => {
+        Ok((mut session, mut db)) => {
+            host.reset_transient_host_state();
             let year = i32::try_from(session.year).unwrap_or(0);
             let season = u32::try_from(session.season.max(0)).unwrap_or(0);
             let rng_state = session.rng_state.parse::<u64>().unwrap_or(parsed_seed);
-            host.storyteller_preset = storyteller_preset;
-            host.install_world_state(year, season, parsed_seed, rng_state, db, observer_start);
+            if canon_preset == "sandbox" {
+                session.playthrough_mode = "sandbox".to_owned();
+                session.cheated = true;
+            }
+            apply_carryover_profile(carryover, &mut session, &mut db);
+            if canon_preset == "sandbox" && !observer_start {
+                // RC15-5B-27: latch sandbox on non-observer sandbox starts (`game_session.gd`).
+                sync_observer_state(&mut db, "POSSESSED_SANDBOX", Some(true));
+            }
+            // RC15-5B-02 / IC-W15-M3-INT-04: install the NEW session BEFORE `install_world_state`
+            // hydrates the ticker so the prior game's Winter `rating_pending` never leaks.
             host.session = session;
+            host.install_world_state(year, season, parsed_seed, rng_state, db, observer_start);
+            host.ticker_rt.share_host_graphs(
+                host.cached_dao_graph.clone(),
+                host.cached_mastery_index.clone(),
+                host.cached_way_catalog.clone(),
+            );
+            host.storyteller_preset = canon_preset;
+            host.storyteller_overrides.clear();
+            host.recompute_sim_hash();
             Reply::WorldSummary(host.world_summary())
         }
         Err(e) => err("worldgen_failed", e.to_string()),
@@ -89,10 +297,21 @@ pub fn handle_save_to_slot(host: &mut SimHost, slot_id: &str, label: &str) -> Re
     };
     let meta = SaveMeta {
         schema_version: 1,
+        year: host.year,
         season: host.season,
         seed: host.seed.to_string(),
         label: display_label.clone(),
     };
+    // RC15-5B-40 (`IC-W15-M3-03`): persist the host-side fight counter + diagram preset.
+    host.session.next_fight_seq = host.next_fight_seq;
+    host.session
+        .active_diagram_preset
+        .clone_from(&host.active_diagram_preset);
+    // RC15-5B-37: persist "no pending event" as the v1 `{}` shape (`y200_prestate.json`).
+    let no_event = !crate::actions::story::has_real_pending_event(&host.session.pending_event);
+    if no_event {
+        host.session.pending_event = json!({});
+    }
     let input = WorldSaveInput {
         year: host.year,
         season: host.season,
@@ -102,7 +321,11 @@ pub fn handle_save_to_slot(host: &mut SimHost, slot_id: &str, label: &str) -> Re
         session: &host.session,
         db: &host.db,
     };
-    match encode_world_ttd2(&meta, &input) {
+    let encoded = encode_world_ttd2(&meta, &input);
+    if no_event {
+        host.session.pending_event = Value::Null;
+    }
+    match encoded {
         Ok(archive) => {
             let raw_len = if archive.len() >= 14 {
                 u32::from_le_bytes([archive[10], archive[11], archive[12], archive[13]])
@@ -111,17 +334,20 @@ pub fn handle_save_to_slot(host: &mut SimHost, slot_id: &str, label: &str) -> Re
             };
             if let Ok(mut reg) = slot_registry().lock() {
                 reg.insert(
-                    (host.seed, clean_slot.to_owned()),
-                    SaveSlotDto {
-                        slot_id: clean_slot.to_owned(),
-                        label: display_label,
-                        year: host.year,
-                        season: host.season,
-                        seed: U64Str::from_u64(host.seed),
-                        byte_len: u32::try_from(archive.len()).unwrap_or(u32::MAX),
-                        schema_version: 1,
-                        is_autosave: clean_slot.starts_with("autosave"),
-                    },
+                    (host.host_uid, clean_slot.to_owned()),
+                    (
+                        host.seed,
+                        SaveSlotDto {
+                            slot_id: clean_slot.to_owned(),
+                            label: display_label,
+                            year: host.year,
+                            season: host.season,
+                            seed: U64Str::from_u64(host.seed),
+                            byte_len: u32::try_from(archive.len()).unwrap_or(u32::MAX),
+                            schema_version: 1,
+                            is_autosave: clean_slot.starts_with("autosave"),
+                        },
+                    ),
                 );
             }
             Reply::SaveSnapshot {
@@ -151,7 +377,7 @@ pub fn handle_delete_save_slot(host: &SimHost, slot_id: &str) -> Reply {
         return err("invalid_slot", "slot_id cannot be empty");
     }
     if let Ok(mut reg) = slot_registry().lock() {
-        reg.remove(&(host.seed, clean_slot.to_owned()));
+        reg.remove(&(host.host_uid, clean_slot.to_owned()));
     }
     ack(
         "delete_save_slot",
@@ -160,25 +386,153 @@ pub fn handle_delete_save_slot(host: &SimHost, slot_id: &str) -> Reply {
     )
 }
 
-/// Switches playthrough conclusion state (`retire_peacefully` checks pinnacle realm;
-/// standard ending requires `life_over`).
+fn clear_all_pending_modals(host: &mut SimHost) {
+    host.session.pending_event = Value::Null;
+    sim_story::events::pulse::clear_pending_event(&mut host.db);
+    host.session.pending_meta = serde_json::Value::Null;
+    host.session.pending_mercy = serde_json::Value::Null;
+    host.session.pending_perk_offer.clear();
+    host.session.pending_perk_context.clear();
+    host.session.pending_way_glimpse = serde_json::Value::Null;
+    host.session.pending_tribulation_reward = serde_json::Value::Null;
+}
+
+/// Switches playthrough conclusion state (`retire_peacefully` checks pinnacle realm + level cap
+/// and blocks on open modals; standard ending requires `life_over`).
 pub fn handle_end_playthrough(host: &mut SimHost, retire_peacefully: bool) -> Reply {
+    let player_snap = host
+        .session
+        .player_id
+        .parse::<PersonId>()
+        .ok()
+        .and_then(|pid| host.db.people.get(pid).cloned());
     if retire_peacefully {
-        let realm = host
-            .session
-            .player_id
-            .parse::<PersonId>()
-            .ok()
-            .and_then(|pid| host.db.people.get(pid))
-            .map_or(0, |p| p.realm_index);
-        if realm < 4 {
+        if host.session.life_over || player_snap.as_ref().is_none_or(|p| !p.alive) {
+            return err(
+                "life_already_over",
+                "Cannot retire peacefully after life has ended.",
+            );
+        }
+        let player_id = host.db.ledger.player_id();
+        if let Some(blocker) =
+            crate::ticker::helpers::detect_blocker(&host.session, &host.db, player_id)
+        {
+            return err(
+                "pending_blocker",
+                format!("Resolve '{}' before retiring.", blocker.title),
+            );
+        }
+        let (max_realm, lvl_cap) = host.game_data.as_deref().map_or((4_i64, 110_i64), |gd| {
+            (
+                gd.realms.len().saturating_sub(1) as i64,
+                sim_rules::cultivation::ladder::level_cap(gd),
+            )
+        });
+        let (realm, level) = player_snap
+            .as_ref()
+            .map_or((0_i64, 0_i64), |p| (p.realm_index, p.level));
+        if realm < max_realm || level < lvl_cap {
             return err("not_at_pinnacle", "not_at_pinnacle");
         }
     } else if !host.session.life_over {
         return err("no_succession_waiting", "No succession is waiting to end.");
     }
+    if let Some(ref person) = player_snap
+        && person.alive
+        && !host.session.life_over
+    {
+        // Peaceful retirement is NOT ascension (`ascended = false`, `RC505-P0-20`).
+        crate::ticker::helpers::credit_player_death_karma_with_gd(
+            host.game_data.as_deref(),
+            &mut host.session,
+            person,
+            false,
+        );
+    }
+    let continue_succession = retire_peacefully && host.session.playthrough_mode == "continue";
+    if let Some(old_pid) = host.db.ledger.player_id() {
+        let death_cause = if retire_peacefully {
+            "peaceful_retirement"
+        } else {
+            "playthrough_ended"
+        };
+        let estate = host.db.ledger.balance(&Holder::Player);
+        if retire_peacefully {
+            if let Some(p) = host.db.people.get_mut(old_pid) {
+                p.death_cause = Some(death_cause.to_owned());
+                p.death_year = Some(i64::from(host.year));
+                p.estate_at_death = Some(json!(estate));
+                p.extras
+                    .insert("death_season".to_owned(), json!(host.season));
+                let ms = p.player_milestones.get_or_insert_with(|| json!({}));
+                if let Some(obj) = ms.as_object_mut() {
+                    obj.insert("player_peaceful_retirement".to_owned(), Value::Bool(true));
+                }
+            }
+            let _ = host.db.set_person_alive(old_pid, false);
+        }
+        // The settlement cancels any sealing job itself (ink refund + unreserve); clearing it
+        // here first would strand the reserved materials.
+        // RC14-5B-10: Continue-mode peaceful retirement defers estate/abode/beast teardown for
+        // heir succession (`game_session.gd:9502-9537`); non-continue/ended settles & detaches.
+        settle_player_death_world_effects(PlayerDeathSettlement {
+            db: &mut host.db,
+            gd: host.game_data.as_deref(),
+            pid: old_pid,
+            year: host.year,
+            season: host.season,
+            cause: death_cause,
+            killer_id: None,
+            defer_for_continue_heir: continue_succession,
+            ties_cfg: Some(&host.ticker_rt.ties_cfg),
+            econ_cfg: host.ticker_rt.cached_econ_cfg.as_ref(),
+        });
+        if !continue_succession {
+            let local_pool = resolve_person_local_market_pool(&host.db, old_pid);
+            let _ = host.db.ledger.settle_player_fractional_remainder(
+                local_pool.as_ref(),
+                &MoneyCause::Custom("possess_rounding".to_owned()),
+            );
+            host.db.switch_player(None);
+        }
+        if retire_peacefully {
+            let raw_eid = host.db.alloc_id("events");
+            if let Some(eid) = EventId::from_u32(raw_eid) {
+                host.db.upsert_event(
+                    eid,
+                    EventRecord {
+                        id: eid.to_string(),
+                        year: i64::from(host.year),
+                        season: i64::from(host.season),
+                        event_type: Some("player_peaceful_retirement".to_owned()),
+                        kind: Some("player_peaceful_retirement".to_owned()),
+                        text: format!("Retired peacefully at pinnacle cultivation ({old_pid})."),
+                        news: Some(true),
+                        people: vec![Value::String(old_pid.to_string())],
+                        ..EventRecord::default()
+                    },
+                );
+            }
+        }
+    }
+    clear_all_pending_modals(host);
+    host.session.life_over = true;
+    host.session.season_time_used = 0.0;
+    bump_state_revision(&mut host.db);
+    if continue_succession {
+        host.session.playthrough_status = "succession".to_owned();
+        host.session.epitaph = "Retired peacefully at pinnacle cultivation.".to_owned();
+        host.recompute_sim_hash();
+        return ack(
+            "end_playthrough",
+            "Retired peacefully; ready for heir succession.".to_owned(),
+            host.sim_hash(),
+        );
+    }
+    host.session.player_id.clear();
+    host.session.playthrough_status = "ended".to_owned();
     host.observer_mode = true;
-    host.session.playthrough_mode = "observer".to_owned();
+    sync_observer_state(&mut host.db, "OBSERVER", None);
     host.recompute_sim_hash();
     let msg = if retire_peacefully {
         "Retired peacefully; detached to observer mode."
@@ -190,10 +544,34 @@ pub fn handle_end_playthrough(host: &mut SimHost, retire_peacefully: bool) -> Re
 
 /// Transfers active player control and ledger `Holder::Player` to a living NPC.
 pub fn handle_possess_npc(host: &mut SimHost, person_id: &str) -> Reply {
+    // RC14-5B-09: block whenever a player is embodied, regardless of `observer_mode`.
+    if !host.session.player_id.is_empty() {
+        return err(
+            "already_embodied",
+            "Detach to Observer Mode before possessing another cultivator.",
+        );
+    }
+    if host.session.playthrough_mode != "sandbox" {
+        return err(
+            "needs_sandbox_consent",
+            "Enable sandbox mode before possessing a cultivator.",
+        );
+    }
     let Ok(target) = person_id.trim().parse::<PersonId>() else {
         return err("invalid_person", format!("Invalid person ID '{person_id}'"));
     };
-    let Some(is_alive) = host.db.people.get(target).map(|p| p.alive) else {
+    let Some((is_alive, is_beast, is_compacted, empty_name)) =
+        host.db.people.get(target).map(|p| {
+            (
+                p.alive,
+                p.is_beast,
+                p.cast_compacted == Some(true)
+                    || p.compacted == Some(true)
+                    || p.extras.get("archived_stub").and_then(Value::as_bool) == Some(true),
+                p.name.trim().is_empty(),
+            )
+        })
+    else {
         return err("not_found", format!("Person '{person_id}' not found"));
     };
     if !is_alive {
@@ -202,19 +580,72 @@ pub fn handle_possess_npc(host: &mut SimHost, person_id: &str) -> Reply {
             format!("Cannot possess deceased person '{person_id}'"),
         );
     }
-    let prev = host.db.ledger.player_id();
-    if let Some(old_pid) = prev
-        && let Some(old) = host.db.people.get_mut(old_pid)
-    {
-        old.is_player = false;
+    if is_beast {
+        return err("target_is_beast", "Cannot possess a Spirit Beast.");
     }
-    host.db.ledger.migrate_player(prev, Some(target));
-    if let Some(next_p) = host.db.people.get_mut(target) {
-        next_p.is_player = true;
+    if is_compacted {
+        return err("target_compacted", "Cannot possess a compacted record.");
     }
+    if empty_name {
+        return err("invalid_person", "Cannot possess an unnamed NPC stub.");
+    }
+    if let Some(old_pid) = host.db.ledger.player_id() {
+        let _ = sim_world::auctions::cleanup_for_detach(&mut host.db, old_pid);
+    }
+    let local_pool = resolve_person_local_market_pool(&host.db, target);
+    host.db.switch_player(Some(target));
+    // IC-W14-M1-04 / RC14-5B-09: settle fractional NPC purse remainder so `Holder::Player`
+    // starts as exact whole stones and later death finalization leaves `dead_non_player_lt_nz == 0`.
+    let _ = host.db.ledger.settle_player_fractional_remainder(
+        local_pool.as_ref(),
+        &MoneyCause::Custom("possess_rounding".to_owned()),
+    );
+    if let Some(p) = host.db.people.get_mut(target) {
+        p.season_time_used = Some(0.0);
+        if p.home_id.as_deref().is_none_or(str::is_empty) {
+            // RC15-5B-27: oracle `game_session.gd:14450` falls back to the current location.
+            p.home_id.clone_from(&p.location_id);
+        }
+        p.extras.shift_remove("travel_job");
+        if let Some(Value::Object(ag)) = p.agent.as_mut() {
+            ag.remove("travel");
+            let is_traveling = ag
+                .get("state")
+                .and_then(Value::as_str)
+                .is_some_and(|st| matches!(st, "traveling" | "STATE_TRAVELING"));
+            if is_traveling {
+                ag.insert("state".to_owned(), Value::String("idle".to_owned()));
+            }
+        }
+    }
+    crate::ticker::helpers_cycles::release_possessed_npc_arcs(
+        &mut host.db,
+        &mut host.ticker_rt.claims,
+        host.year,
+        host.season,
+        target,
+        host.game_data.as_deref(),
+    );
     host.session.player_id = target.to_string();
+    // Oracle possession step 2: the new host starts from its own map baseline, never from the
+    // previous host's discoveries (`IC-W15-M3-INT-01`).
+    host.session.knowledge.shift_remove(&"places".to_owned());
+    crate::ticker::helpers_state::seed_initial_map_knowledge(
+        &mut host.db,
+        &mut host.session,
+        host.game_data.as_deref(),
+        target,
+    );
+    host.session.season_time_used = 0.0;
+    host.session.life_over = false;
+    host.session.playthrough_status = "active".to_owned();
+    host.session.epitaph.clear();
+    clear_all_pending_modals(host);
+    host.session.cheated = true;
     host.observer_mode = false;
-    host.session.playthrough_mode = "mortal".to_owned();
+    host.session.playthrough_mode = "sandbox".to_owned();
+    sync_observer_state(&mut host.db, "POSSESSED_SANDBOX", Some(true));
+    bump_state_revision(&mut host.db);
     host.recompute_sim_hash();
     ack(
         "possess_npc",
@@ -226,6 +657,14 @@ pub fn handle_possess_npc(host: &mut SimHost, person_id: &str) -> Reply {
 /// Enables creative sandbox mode on the active session.
 pub fn handle_enable_sandbox_mode(host: &mut SimHost) -> Reply {
     host.session.playthrough_mode = "sandbox".to_owned();
+    host.session.cheated = true;
+    let mode_label = if host.observer_mode || host.session.player_id.is_empty() {
+        "OBSERVER"
+    } else {
+        "POSSESSED_SANDBOX"
+    };
+    sync_observer_state(&mut host.db, mode_label, Some(true));
+    bump_state_revision(&mut host.db);
     host.recompute_sim_hash();
     ack(
         "enable_sandbox_mode",
@@ -234,13 +673,57 @@ pub fn handle_enable_sandbox_mode(host: &mut SimHost) -> Reply {
     )
 }
 
-/// Finalizes sandbox death state transition (refuses when sandbox mode is not active).
+/// Finalizes sandbox death state transition (refuses outside sandbox, detached/ended, or
+/// living host; marks `prior_player = true` and resets `season_time_used`, `RC14-5B-10`).
 pub fn handle_finalize_sandbox_death(host: &mut SimHost) -> Reply {
     if host.session.playthrough_mode != "sandbox" {
         return err("not_sandbox", "not_sandbox");
     }
+    // RC15-5B-01: real sandbox deaths (`old_age`, tribulation/backlash) leave
+    // `playthrough_status == "ended"`, so that status must NOT reject finalization. An already
+    // detached host is rejected by the ledger/session player checks below.
+    let Some(old_pid) = host.db.ledger.player_id() else {
+        return err("no_player", "No active sandbox host to finalize.");
+    };
+    if host.session.player_id.is_empty() {
+        return err("no_player", "No active sandbox host to finalize.");
+    }
+    if host.db.people.get(old_pid).is_some_and(|p| p.alive) {
+        return err(
+            "host_alive",
+            "Cannot finalize sandbox death while embodied host is alive.",
+        );
+    }
+    if let Some(p) = host.db.people.get_mut(old_pid) {
+        p.extras
+            .insert("prior_player".to_owned(), Value::Bool(true));
+    }
+    settle_player_death_world_effects(PlayerDeathSettlement {
+        db: &mut host.db,
+        gd: host.game_data.as_deref(),
+        pid: old_pid,
+        year: host.year,
+        season: host.season,
+        cause: "sandbox_death",
+        killer_id: None,
+        defer_for_continue_heir: false,
+        ties_cfg: Some(&host.ticker_rt.ties_cfg),
+        econ_cfg: host.ticker_rt.cached_econ_cfg.as_ref(),
+    });
+    let local_pool = resolve_person_local_market_pool(&host.db, old_pid);
+    let _ = host.db.ledger.settle_player_fractional_remainder(
+        local_pool.as_ref(),
+        &MoneyCause::Custom("possess_rounding".to_owned()),
+    );
+    host.db.switch_player(None);
+    host.session.player_id.clear();
+    host.session.season_time_used = 0.0;
+    clear_all_pending_modals(host);
     host.observer_mode = true;
-    host.session.life_over = true;
+    host.session.life_over = false;
+    host.session.playthrough_status = "observer".to_owned();
+    sync_observer_state(&mut host.db, "OBSERVER", Some(true));
+    bump_state_revision(&mut host.db);
     host.recompute_sim_hash();
     ack(
         "finalize_sandbox_death",
@@ -254,7 +737,9 @@ pub fn handle_replay_spectator_fight(host: &SimHost, replay_id: &str) -> Reply {
     if let Some(found) = host.practice_fights.get(&replay_id.to_owned()) {
         return Reply::FightPlayback(found.clone());
     }
-    if let Some(last) = host.last_fight.as_ref() {
+    if (replay_id.is_empty() || replay_id == "last")
+        && let Some(last) = host.last_fight.as_ref()
+    {
         return Reply::FightPlayback(last.clone());
     }
     err(

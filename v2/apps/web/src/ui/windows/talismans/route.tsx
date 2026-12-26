@@ -7,8 +7,9 @@
  * `imp_talisman_detonate` flipbooks), and `sfx_talisman_brush_seal` cues.
  */
 
-import { useEffect, useRef, useState } from "react";
-import type { InventoryView, TalismanDetailView } from "@ttd/bridge-types";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { InventoryView, SettingsView, TalismanDetailView } from "@ttd/bridge-types";
+import { useSimSession } from "../../hud/use_world_session.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { NonCombatFxController } from "../../../render/fx/non_combat_fx.js";
 import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
@@ -21,41 +22,73 @@ import {
   LIST_STACK_STYLE,
   NOTICE_STYLE,
   SUBTLE_LABEL_STYLE,
-  WindowTooltipPortal,
   dispatchWindowCommand,
+  fetchWindowView,
+  formatUserCommandError,
   uiText,
+  useResolvedSection,
   useWindowLocale,
   useWindowQuery,
+  useWindowRuntimeEpoch,
   type WindowCommandResult,
 } from "../../components/index.js";
+import { expandMaterialCounts, reconcileMaterialCounts } from "../beasts/beasts_logic.js";
+import { useEffectiveReducedMotion } from "../fight/reduced_motion.js";
+import { usePaginatedInventory } from "../inventory/use_paginated_inventory.js";
+import { filterSealableCombatTalismans } from "../refining/refining_logic.js";
+import { hasActiveSlottedPhuBao, sumTalismanTotalCharges } from "./talisman_logic.js";
 import {
   TALISMAN_BANNER_ID,
   TALISMAN_HALL_ICON,
   TALISMAN_SCREEN_STYLE,
+  TALISMAN_SCROLL_STYLE,
   TALISMAN_TABS,
   type TalismanTabId,
 } from "./talisman_helpers.js";
 import { TalismanDrawCanvas } from "./TalismanDrawCanvas.js";
-import { TalismanArsenalTab, TalismanGuardsTab } from "./TalismanArsenalTab.js";
+import { TalismanArsenalTab, TalismanGuardsTab, TalismanSealControlBar } from "./TalismanArsenalTab.js";
 
 export const route: WindowRouteMeta = {
   kind: "talismans",
   surface: "full_screen",
-  hotkey: "y",
+  hotkey: "t",
   titleKey: "ui.talismans.title",
 };
 
-function TalismansScreen(_props: WindowRouteProps) {
+function resolveTalismanTab(section: string | undefined): TalismanTabId {
+  return section === "arsenal" || section === "guards" || section === "draw" ? section : "draw";
+}
+
+function TalismansScreen(props: WindowRouteProps) {
   const lang = useWindowLocale();
+  const { openOverlay } = useSimSession();
+  const { revision } = useWindowRuntimeEpoch();
+  const resolvedSection = useResolvedSection("talismans", props.section);
   const fxStageRef = useRef<HTMLDivElement | null>(null);
   const fxRef = useRef<NonCombatFxController | null>(null);
-  const [tab, setTab] = useState<TalismanTabId>("draw");
+  const [tab, setTab] = useState<TalismanTabId>(() => resolveTalismanTab(resolvedSection));
+
+  useEffect(() => {
+    if (resolvedSection.length > 0) {
+      setTab(resolveTalismanTab(resolvedSection));
+    }
+  }, [resolvedSection]);
   const [selectedPatternId, setSelectedPatternId] = useState("");
+  const [selectedSealTalismanId, setSelectedSealTalismanId] = useState("");
+  const [selectedSealTier, setSelectedSealTier] = useState<number>(3);
+  const [selectedSealArtId, setSelectedSealArtId] = useState<string>("");
+  const [selectedSealMaterialCounts, setSelectedSealMaterialCounts] = useState<Readonly<Record<string, number>>>({});
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
 
+  const settingsQuery = useWindowQuery<SettingsView & { readonly kind: "settings" }>(
+    "settings",
+    { kind: "settings" },
+  );
+  const reducedMotion = useEffectiveReducedMotion(settingsQuery.data?.reduced_motion);
+
   useEffect(() => {
-    const controller = new NonCombatFxController(false);
+    const controller = new NonCombatFxController(reducedMotion);
     fxRef.current = controller;
     if (fxStageRef.current !== null) controller.attachOverlay(fxStageRef.current);
     return () => {
@@ -64,31 +97,88 @@ function TalismansScreen(_props: WindowRouteProps) {
     };
   }, []);
 
+  useEffect(() => {
+    fxRef.current?.setReducedMotion(reducedMotion);
+  }, [reducedMotion]);
+
   const query = useWindowQuery<TalismanDetailView & { readonly kind: "talisman_detail" }>(
     "talisman_detail",
     { kind: "talisman_detail" },
   );
   const invQuery = useWindowQuery<InventoryView & { readonly kind: "inventory" }>(
-    "talismans_pattern_scrolls",
-    { kind: "inventory", filter: null, category: null, offset: 0, limit: 200 },
+    "talismans_inventory_all",
+    { kind: "inventory", filter: null, category: null, offset: 0, limit: 500 },
+  );
+  const paginatedInv = usePaginatedInventory({
+    firstPageItems: invQuery.data?.items,
+    total: invQuery.data?.total ?? 0,
+    pageSize: 500,
+    category: null,
+    revision,
+  });
+
+  useEffect(() => {
+    if (invQuery.data === null) return;
+    setSelectedSealMaterialCounts((prev) => reconcileMaterialCounts(prev, paginatedInv.items));
+  }, [invQuery.data, paginatedInv.items]);
+
+  const selectedSealMaterials = useMemo(
+    () => expandMaterialCounts(selectedSealMaterialCounts),
+    [selectedSealMaterialCounts],
   );
 
   const runAction = async (
     fn: () => Promise<WindowCommandResult>,
     fxCue?: "seal_glow" | "talisman",
     sfxCue?: "craft_talisman" | "sfx_talisman_brush_seal",
+    opts?: { readonly verifyDrawCount?: boolean },
   ): Promise<void> => {
+    const prevTotalQty = opts?.verifyDrawCount
+      ? sumTalismanTotalCharges(query.data?.talismans ?? [])
+      : 0;
+    const prevOwnedCount = opts?.verifyDrawCount ? (query.data?.talismans.length ?? 0) : 0;
     setBusyCmd(true);
     setCmdStatus(null);
     const res = await fn();
+    if (res.ok && opts?.verifyDrawCount) {
+      let drawFailed = false;
+      const refreshed = await fetchWindowView<TalismanDetailView & { readonly kind: "talisman_detail" }>({
+        kind: "talisman_detail",
+      }).catch(() => null);
+      if (refreshed !== null) {
+        const nextQty = sumTalismanTotalCharges(refreshed.talismans);
+        drawFailed = refreshed.talismans.length <= prevOwnedCount && nextQty <= prevTotalQty;
+      }
+      setBusyCmd(false);
+      setCmdStatus(
+        drawFailed
+          ? {
+              ok: false,
+              message: uiText(lang, "Inscription failed — ink was consumed.", "Họa phù thất bại — đã hao tốn chu sa."),
+              errorCode: "draw_failed",
+            }
+          : res,
+      );
+      if (drawFailed) {
+        playUiCue("refusal");
+      } else {
+        if (sfxCue !== undefined) playGameSfx(sfxCue);
+        else playUiCue("button_click");
+        if (fxCue !== undefined && fxRef.current !== null) {
+          fxRef.current.trigger(fxCue, { intensity: 0.85, durationSec: 1.05 });
+        }
+      }
+      query.refetch();
+      invQuery.refetch();
+      return;
+    }
     setBusyCmd(false);
     setCmdStatus(res);
     if (res.ok) {
       if (sfxCue !== undefined) playGameSfx(sfxCue);
       else playUiCue("button_click");
       if (fxCue !== undefined && fxRef.current !== null) {
-        fxRef.current.trigger(fxCue, { intensity: 0.85, durationSec: 1.05 }, performance.now());
-        fxRef.current.advance(0.18);
+        fxRef.current.trigger(fxCue, { intensity: 0.85, durationSec: 1.05 });
       }
       query.refetch();
       invQuery.refetch();
@@ -97,14 +187,47 @@ function TalismansScreen(_props: WindowRouteProps) {
     }
   };
 
+  const busyOrLocked = busyCmd || props.locked;
+
   const data = query.data;
-  const patternScrolls = (invQuery.data?.items ?? []).filter((it) =>
+  const sealableArts = data?.sealable_arts ?? [];
+  const itemById = useMemo(() => new Map(paginatedInv.items.map((it) => [it.id, it])), [paginatedInv.items]);
+  const patternScrolls = paginatedInv.items.filter((it) =>
     it.kind.toLowerCase().includes("pattern"),
   );
+  const sealableTalismans = useMemo(
+    () => filterSealableCombatTalismans(data?.talismans ?? []),
+    [data?.talismans],
+  );
+  const activeSealTalismanId =
+    selectedSealTalismanId.length > 0 &&
+    sealableTalismans.some((t) => t.item_id === selectedSealTalismanId)
+      ? selectedSealTalismanId
+      : "";
+  const hasSlottedPhuBao = hasActiveSlottedPhuBao(data?.talismans ?? []);
+  const isSealingPaused = data?.active_sealing_job_paused === true;
+  const activeSealArtId =
+    selectedSealArtId.length > 0 && sealableArts.some((a) => a.id === selectedSealArtId)
+      ? selectedSealArtId
+      : "";
   const activePatternId =
     selectedPatternId.length > 0
       ? selectedPatternId
       : (data?.patterns[0]?.pattern_id ?? "");
+  const handlePickSealMaterial = (): void => {
+    playUiCue("window_open");
+    openOverlay("material_picker", "", {
+      mode: "material",
+      title: uiText(lang, "Select Sealing Material", "Chọn Nguyên Liệu Phong Ấn", "选择封印材料"),
+      onSelect: (id: string) => {
+        const maxQty = Math.max(1, Math.floor(itemById.get(id)?.qty ?? 1));
+        setSelectedSealMaterialCounts((prev) => {
+          const nextQty = Math.min(maxQty, (prev[id] ?? 0) + 1);
+          return prev[id] === nextQty ? prev : { ...prev, [id]: nextQty };
+        });
+      },
+    });
+  };
 
   return (
     <div
@@ -113,17 +236,40 @@ function TalismansScreen(_props: WindowRouteProps) {
       style={TALISMAN_SCREEN_STYLE}
       data-testid="window-talismans"
     >
-      <WindowTooltipPortal />
-
-      <div style={{ ...LIST_STACK_STYLE, position: "relative", zIndex: 10 }}>
+      <div style={{ ...LIST_STACK_STYLE, ...TALISMAN_SCROLL_STYLE }}>
         {cmdStatus !== null && (
           <div
             style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE}
             role={cmdStatus.ok ? "status" : "alert"}
             data-testid="talismans-command-status"
           >
-            {cmdStatus.errorCode !== null ? `${cmdStatus.errorCode}: ` : ""}
-            {cmdStatus.message}
+            {cmdStatus.ok ? cmdStatus.message : formatUserCommandError(cmdStatus, lang)}
+          </div>
+        )}
+
+        {paginatedInv.pageError !== null && (
+          <div
+            style={{ ...ERROR_NOTICE_STYLE, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}
+            role="alert"
+            data-testid="talismans-inv-page-error"
+          >
+            <span>
+              {uiText(
+                lang,
+                `Failed to load remaining pattern scrolls (${paginatedInv.pageError}).`,
+                `Không tải được phần phù đồ còn lại (${paginatedInv.pageError}).`,
+                `加载其余符图失败（${paginatedInv.pageError}）。`,
+              )}
+            </span>
+            <button type="button" className="ttd-btn ttd-btn-compact" onClick={paginatedInv.retryPage}>
+              {uiText(lang, "Retry", "Thử lại", "重试")}
+            </button>
+          </div>
+        )}
+
+        {paginatedInv.loadingExtra && (
+          <div style={NOTICE_STYLE} data-testid="talismans-inv-loading-extra">
+            {uiText(lang, "Loading remaining pattern scrolls...", "Đang tải thêm quyển phù đồ...", "正在加载其余符图...")}
           </div>
         )}
 
@@ -135,7 +281,7 @@ function TalismansScreen(_props: WindowRouteProps) {
 
         {query.error !== null && (
           <div style={ERROR_NOTICE_STYLE} role="alert">
-            {query.error}
+            {formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}
           </div>
         )}
 
@@ -156,7 +302,12 @@ function TalismansScreen(_props: WindowRouteProps) {
                   <button
                     type="button"
                     className={`ttd-btn ttd-btn-compact ${data.phu_bao_blind_auto_arm ? "ttd-btn-active" : ""}`}
-                    disabled={busyCmd}
+                    disabled={busyOrLocked || !hasSlottedPhuBao}
+                    title={
+                      !hasSlottedPhuBao
+                        ? uiText(lang, "Requires a slotted Phù Bảo.", "Cần gắn Phù Bảo vào ô hộ thân trước.", "需要先装备符宝。")
+                        : undefined
+                    }
                     data-testid="btn-phu-bao-auto-arm"
                     onClick={() =>
                       void runAction(() =>
@@ -176,7 +327,12 @@ function TalismansScreen(_props: WindowRouteProps) {
                   <button
                     type="button"
                     className={`ttd-btn ttd-btn-compact ${data.phu_bao_safety_latch ? "ttd-btn-active" : ""}`}
-                    disabled={busyCmd}
+                    disabled={busyOrLocked || !hasSlottedPhuBao}
+                    title={
+                      !hasSlottedPhuBao
+                        ? uiText(lang, "Requires a slotted Phù Bảo.", "Cần gắn Phù Bảo vào ô hộ thân trước.", "需要先装备符宝。")
+                        : undefined
+                    }
                     data-testid="btn-phu-bao-safety-latch"
                     onClick={() =>
                       void runAction(() =>
@@ -227,29 +383,24 @@ function TalismansScreen(_props: WindowRouteProps) {
                 </div>
               </div>
 
-              {data.active_sealing_job !== null && (
-                <div>
-                  <button
-                    type="button"
-                    className="ttd-btn ttd-btn-compact"
-                    disabled={busyCmd}
-                    onClick={() =>
-                      void runAction(() =>
-                        dispatchWindowCommand({
-                          kind: "talisman_op",
-                          op: "cancel_sealing_job",
-                          pattern_id: data.active_sealing_job,
-                          item_id: null,
-                          slot_index: null,
-                          flag: null,
-                        }),
-                      )
-                    }
-                  >
-                    {uiText(lang, "Cancel Sealing Job", "Hủy Công Việc Phong Ấn")}
-                  </button>
-                </div>
-              )}
+              <TalismanSealControlBar
+                data={data}
+                lang={lang}
+                busyOrLocked={busyOrLocked}
+                isSealingPaused={isSealingPaused}
+                sealableTalismans={sealableTalismans}
+                activeSealTalismanId={activeSealTalismanId}
+                onSelectSealTalisman={setSelectedSealTalismanId}
+                selectedSealTier={selectedSealTier}
+                onSelectSealTier={setSelectedSealTier}
+                sealableArts={sealableArts}
+                activeSealArtId={activeSealArtId}
+                onSelectSealArt={setSelectedSealArtId}
+                selectedSealMaterials={selectedSealMaterials}
+                onPickSealMaterial={handlePickSealMaterial}
+                onClearSealMaterials={() => setSelectedSealMaterialCounts({})}
+                onRunAction={runAction}
+              />
 
               <div style={FILTER_ROW_STYLE}>
                 {TALISMAN_TABS.map((t) => (
@@ -276,7 +427,7 @@ function TalismansScreen(_props: WindowRouteProps) {
                 patterns={data.patterns}
                 selectedPatternId={activePatternId}
                 onSelectPattern={setSelectedPatternId}
-                busyCmd={busyCmd}
+                busyCmd={busyOrLocked}
                 lang={lang}
                 onRunAction={runAction}
               />
@@ -286,7 +437,7 @@ function TalismansScreen(_props: WindowRouteProps) {
               <TalismanArsenalTab
                 data={data}
                 patternScrolls={patternScrolls}
-                busyCmd={busyCmd}
+                busyCmd={busyOrLocked}
                 lang={lang}
                 onRunAction={runAction}
               />
@@ -296,7 +447,7 @@ function TalismansScreen(_props: WindowRouteProps) {
               <TalismanGuardsTab
                 data={data}
                 patternScrolls={patternScrolls}
-                busyCmd={busyCmd}
+                busyCmd={busyOrLocked}
                 lang={lang}
                 onRunAction={runAction}
               />

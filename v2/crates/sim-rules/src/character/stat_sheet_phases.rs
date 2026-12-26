@@ -4,10 +4,10 @@
 use sim_core::{OrdMap, gmath};
 use sim_data::{DataVal, GameData, ItemRecord, PersonRecord};
 
-use super::beasts::mount_mod;
+use super::beasts::mount_mod_with_injuries;
 use super::linh_can::{self, LinhCan};
 use super::stat_sheet::{
-    DEFAULT_SEALING_EXHAUSTION_PCT, ModKind, ModSource, SheetContext, StatSheet,
+    ART_COST_PCT_CHUNK, DEFAULT_SEALING_EXHAUSTION_PCT, ModKind, ModSource, SheetContext, StatSheet,
 };
 use super::traits::{
     add_mods as trait_add_mods, add_mods_numeric as trait_add_mods_numeric,
@@ -37,10 +37,37 @@ pub fn build_with_context(
     sheet
 }
 
+/// Full 8-phase [`StatSheet`] build reusing a precomputed [`super::StatSheetMeta`] (zero fingerprinting).
+#[must_use]
+pub fn build_with_context_and_meta(
+    gd: &GameData,
+    person: &PersonRecord,
+    ctx: &SheetContext<'_>,
+    meta: std::sync::Arc<super::StatSheetMeta>,
+    extra_mods: &[ModSource],
+) -> StatSheet {
+    let mut sheet = StatSheet::new_with_meta(meta, false, false);
+    run_phases(&mut sheet, person, gd, ctx, extra_mods, false);
+    sheet
+}
+
 /// Fast numeric-only integer-grid [`StatSheet`] build.
 #[must_use]
 pub fn build_numeric(person: &PersonRecord, gd: &GameData, ctx: &SheetContext<'_>) -> StatSheet {
     let mut sheet = StatSheet::new(gd, true, false);
+    run_phases(&mut sheet, person, gd, ctx, &[], false);
+    sheet
+}
+
+/// Fast numeric-only integer-grid [`StatSheet`] build reusing a precomputed [`super::StatSheetMeta`].
+#[must_use]
+pub fn build_numeric_with_meta(
+    person: &PersonRecord,
+    gd: &GameData,
+    ctx: &SheetContext<'_>,
+    meta: std::sync::Arc<super::StatSheetMeta>,
+) -> StatSheet {
+    let mut sheet = StatSheet::new_with_meta(meta, true, false);
     run_phases(&mut sheet, person, gd, ctx, &[], false);
     sheet
 }
@@ -68,26 +95,34 @@ pub(super) fn run_phases(
 ) {
     let lc = LinhCan::from_person(person);
     sheet.merge_held_effects(ctx.held_effects);
+    sheet.merge_way_held_effects(ctx.way_held_effects);
+    sheet.merge_mastery_held_effects(ctx.mastery_held_effects);
 
     // Phase 1: LinhCan pairs+variants -> Dao Do -> tech Side-Trees -> Masteries -> Way -> effect lines
     sheet.push_phase("phase1_roots_dao");
+    let numeric = sheet.is_numeric_mode();
     let pair_pct = linh_can::pair_bonus_pct(gd);
     if pair_pct != 0.0 {
         for pair in linh_can::generating_pairs(&lc, gd) {
-            let src = format!(
-                "Tương sinh: {} → {}",
-                linh_can::element_name(gd, &pair.from),
-                linh_can::element_name(gd, &pair.to)
-            );
+            let src = if numeric {
+                String::new()
+            } else {
+                format!(
+                    "Tương sinh: {} → {}",
+                    linh_can::element_name(gd, &pair.from),
+                    linh_can::element_name(gd, &pair.to)
+                )
+            };
             sheet.add_mod(ModSource::plain(src, "cultivation_speed_pct", pair_pct));
         }
     }
     for (vname, line) in linh_can::all_variant_lines(&lc, gd) {
-        sheet.add_mod(ModSource::plain(
-            format!("Biến dị: {vname}"),
-            line.stat,
-            line.value,
-        ));
+        let src = if numeric {
+            String::new()
+        } else {
+            format!("Biến dị: {vname}")
+        };
+        sheet.add_mod(ModSource::plain(src, line.stat, line.value));
     }
     for m in ctx
         .dao_do_mods
@@ -202,6 +237,7 @@ pub(super) fn run_phases(
 }
 
 fn apply_effect_static_lines(sheet: &mut StatSheet, gd: &GameData) {
+    let numeric = sheet.is_numeric_mode();
     let held = sheet.held_effects().to_vec();
     for ename in held {
         let base = ename.split(" (").next().unwrap_or(ename.as_str());
@@ -214,12 +250,24 @@ fn apply_effect_static_lines(sheet: &mut StatSheet, gd: &GameData) {
         if eff.not_run {
             continue;
         }
+        let (prefix, kind) = if sheet.is_way_held_effect(&ename) {
+            ("The Way", ModKind::Way)
+        } else if sheet.is_mastery_held_effect(&ename) {
+            ("Đạo Đồ Mastery", ModKind::Tree)
+        } else {
+            ("Đạo Đồ", ModKind::Tree)
+        };
         for line in &eff.lines {
+            let src = if numeric {
+                String::new()
+            } else {
+                format!("{prefix}: {ename}")
+            };
             sheet.add_mod(ModSource::scoped(
-                format!("Đạo Đồ: {base}"),
+                src,
                 line.key.clone(),
                 line.value,
-                ModKind::Tree,
+                kind,
                 line.scope.clone(),
             ));
         }
@@ -242,13 +290,19 @@ fn apply_phase3_formations(
     let power = 1.0 + sheet.total("formation_power_pct") / 100.0;
     let has_cap14 = has_capability(person, 14);
     let has_cap15 = has_capability(person, 15);
+    let form_skill = gd
+        .crafting_formations
+        .config
+        .get("skill")
+        .and_then(DataVal::as_str)
+        .unwrap_or("tran_phap");
     let tran_lv = person
         .skills
         .as_ref()
-        .and_then(|s| s.get("tran_phap"))
+        .and_then(|s| s.get(form_skill))
         .map_or(0.0, |v| v.level as f64);
     let cap15_extra = if has_cap15 {
-        crate::dao::capability_param_f64(gd, 15, "extra_levels", 1.0)
+        crate::dao::capability_param_f64(gd, 15, "extra_levels", 2.0)
     } else {
         0.0
     };
@@ -262,16 +316,24 @@ fn apply_phase3_formations(
         if fdef.applies == "home" && !ctx.at_home && !has_cap14 {
             continue;
         }
+        let is_dormant = ctx
+            .dormant_formations
+            .iter()
+            .any(|d| d == &fdef.id || d.strip_prefix("f:") == Some(fdef.id.as_str()));
+        if is_dormant {
+            continue;
+        }
         let stat = if fdef.stat == "density_bonus" {
             "home_array_density"
         } else {
             fdef.stat.as_str()
         };
-        sheet.add_mod(ModSource::plain(
-            format!("Trận pháp: {} level {}", fdef.name, lv as i64),
-            stat,
-            fdef.per_level * lv * power,
-        ));
+        let src = if sheet.is_numeric_mode() {
+            String::new()
+        } else {
+            format!("Trận pháp: {} level {}", fdef.name, lv as i64)
+        };
+        sheet.add_mod(ModSource::plain(src, stat, fdef.per_level * lv * power));
     }
 }
 
@@ -282,11 +344,9 @@ fn apply_phase6_social_and_halls(
     ctx: &SheetContext<'_>,
 ) {
     if has_capability(person, 2) {
-        let v = if ctx.cap2_than_thuc_pct != 0.0 {
-            ctx.cap2_than_thuc_pct
-        } else {
-            crate::dao::capability_param_f64(gd, 2, "than_thuc_pct", 20.0)
-        };
+        let v = ctx
+            .cap2_than_thuc_pct
+            .unwrap_or_else(|| crate::dao::capability_param_f64(gd, 2, "than_thuc_pct", 20.0));
         if v != 0.0 {
             sheet.add_mod(ModSource::plain("Thần Thức Phân Hóa", "than_thuc_pct", v));
         }
@@ -313,21 +373,17 @@ fn apply_phase6_social_and_halls(
         }
     }
     if has_capability(person, 13) {
-        let v = if ctx.cap13_talisman_keep_pct != 0.0 {
-            ctx.cap13_talisman_keep_pct
-        } else {
-            crate::dao::capability_param_f64(gd, 13, "talisman_keep_pct", 30.0)
-        };
+        let v = ctx
+            .cap13_talisman_keep_pct
+            .unwrap_or_else(|| crate::dao::capability_param_f64(gd, 13, "talisman_keep_pct", 30.0));
         if v != 0.0 {
             sheet.add_mod(ModSource::plain("Phù Lục Bất Tận", "talisman_keep_pct", v));
         }
     }
     if has_capability(person, 17) {
-        let v = if ctx.cap17_bonus_slots != 0.0 {
-            ctx.cap17_bonus_slots
-        } else {
-            crate::dao::capability_param_f64(gd, 17, "bonus_slots", -1.0)
-        };
+        let v = ctx
+            .cap17_bonus_slots
+            .unwrap_or_else(|| crate::dao::capability_param_f64(gd, 17, "bonus_slots", -1.0));
         if v != 0.0 {
             sheet.add_mod(ModSource::plain("Thú Hồn Hợp Thể", "bonus_slots", v));
         }
@@ -352,10 +408,11 @@ fn apply_phase6_social_and_halls(
 
     for row in &person.tie_rows {
         if !row.stat.is_empty() {
-            let src = if row.source.is_empty() {
-                "tie"
-            } else {
-                row.source.as_str()
+            let src = match row.source.as_str() {
+                "" => "tie",
+                "master" => "sư phụ",
+                "dao_lu" => "đạo lữ",
+                other => other,
             };
             sheet.add_mod(ModSource::with_kind(
                 format!("Quan hệ: {src}"),
@@ -426,16 +483,26 @@ pub(super) fn apply_phase7_items(
         .equip_config
         .cloned()
         .unwrap_or_else(|| items::EquipConfig::from_game_data(gd));
-    let base_tt = super::rules::than_thuc(person, gd, sheet).total;
+    let raw_tt = super::rules::than_thuc_unscaled(person, gd, sheet);
+    let non_item_tt_pct = sheet.total_except_kind("than_thuc_pct", ModKind::Item);
     let extra_art_slots = gmath::floori(sheet.total("artifact_slots"));
     let single_art = sheet.has_flag("single_artifact");
-    let ctrl = items::controlled(
+    // Empty `ctx.equipped_ids` intentionally falls back to `person.equipped` (see `SheetContext::equipped_ids`).
+    let fallback_ids;
+    let equipped_ids: &[String] = if ctx.equipped_ids.is_empty() {
+        fallback_ids = items::extract_equipped_ids(person);
+        &fallback_ids
+    } else {
+        ctx.equipped_ids
+    };
+    let ctrl = items::controlled_linear(
         person,
         gd,
         ctx.items,
-        ctx.equipped_ids,
-        &items::ControlOptions {
-            base_than_thuc: base_tt,
+        equipped_ids,
+        &items::LinearControlOptions {
+            raw_than_thuc: raw_tt,
+            non_item_than_thuc_pct: non_item_tt_pct,
             extra_artifact_slots: extra_art_slots,
             single_artifact: single_art,
             cfg: &eq_cfg,
@@ -491,8 +558,10 @@ pub(super) fn apply_phase7_items(
     for set_mod in items::active_mod_sources(gd, &worn_named, false) {
         sheet.add_mod(set_mod);
     }
-    for m in ctx.side_tree_item_mods {
-        sheet.add_mod(m.clone());
+    if !ctrl.used.is_empty() {
+        for m in ctx.side_tree_item_mods {
+            sheet.add_mod(m.clone());
+        }
     }
     sheet.set_cached_control(ctrl);
 }
@@ -503,14 +572,18 @@ fn apply_phase8_mount_and_exhaustion(
     gd: &GameData,
     ctx: &SheetContext<'_>,
 ) {
-    if !ctx.beasts.is_empty()
-        && let Some((name, bonus)) = mount_mod(gd, person.realm_index, ctx.beasts)
-    {
-        sheet.add_mod(ModSource::plain(
-            format!("Tọa kỵ: {name}"),
-            "travel_speed_pct",
-            bonus,
-        ));
+    if !ctx.beasts.is_empty() {
+        let empty = OrdMap::new();
+        let injuries = ctx.beast_injured_seasons.unwrap_or(&empty);
+        if let Some((name, bonus)) =
+            mount_mod_with_injuries(gd, person.realm_index, ctx.beasts, injuries)
+        {
+            sheet.add_mod(ModSource::plain(
+                format!("Tọa kỵ: {name}"),
+                "travel_speed_pct",
+                bonus,
+            ));
+        }
     }
     if person.sealing_exhaustion_seasons > 0 {
         let pen = gd
@@ -534,6 +607,7 @@ fn apply_phase8_mount_and_exhaustion(
 }
 
 pub(super) fn apply_phase8_post_item_sheet_from(sheet: &mut StatSheet, gd: &GameData) {
+    let numeric = sheet.is_numeric_mode();
     let held = sheet.held_effects().to_vec();
     for ename in held {
         let base = ename.split(" (").next().unwrap_or(ename.as_str());
@@ -546,16 +620,61 @@ pub(super) fn apply_phase8_post_item_sheet_from(sheet: &mut StatSheet, gd: &Game
         if eff.not_run {
             continue;
         }
+        let (prefix, kind) = if sheet.is_way_held_effect(&ename) {
+            ("The Way", ModKind::Way)
+        } else if sheet.is_mastery_held_effect(&ename) {
+            ("Đạo Đồ Mastery", ModKind::Tree)
+        } else {
+            ("Đạo Đồ", ModKind::Tree)
+        };
         for sf in &eff.sheet_from {
             let val = sheet.total(&sf.from) * sf.factor;
-            sheet.add_mod(ModSource::with_kind(
-                format!("Đạo Đồ: {base}"),
-                sf.key.clone(),
-                val,
-                ModKind::Tree,
-            ));
+            let src = if numeric {
+                String::new()
+            } else {
+                format!("{prefix}: {ename}")
+            };
+            sheet.add_mod(ModSource::with_kind(src, sf.key.clone(), val, kind));
         }
     }
+}
+
+/// Splits `art_cost_pct` values with `|v| > 95.0` into `±95.0` chunks plus remainder.
+pub fn chunk_combat_kv(key: &str, value: f64, out: &mut Vec<(String, f64)>) {
+    if key == "art_cost_pct" && value.abs() > ART_COST_PCT_CHUNK {
+        let mut rem = value;
+        while rem.abs() > ART_COST_PCT_CHUNK {
+            let chunk = if rem > 0.0 {
+                ART_COST_PCT_CHUNK
+            } else {
+                -ART_COST_PCT_CHUNK
+            };
+            out.push((key.to_owned(), chunk));
+            rem -= chunk;
+        }
+        if rem.abs() > 1e-12 {
+            out.push((key.to_owned(), rem));
+        }
+    } else {
+        out.push((key.to_owned(), value));
+    }
+}
+
+/// Resolves grid precision for `stat` from `character_stat_labels` (default `0.01`).
+#[must_use]
+pub fn stat_precision(gd: &GameData, stat: &str) -> f64 {
+    if let Some(p) = gd.character_stat_labels.precision_overrides.get(stat)
+        && *p > 0.0
+    {
+        return *p;
+    }
+    if let Some(label) = gd.character_stat_labels.labels.get(stat)
+        && let Some(p) = gd.character_stat_labels.precision_by_unit.get(&label.unit)
+        && *p > 0.0
+    {
+        return *p;
+    }
+    0.01
 }
 
 fn apply_nested_mods_val(sheet: &mut StatSheet, val: &DataVal, default_src: &str, kind: ModKind) {
@@ -563,12 +682,19 @@ fn apply_nested_mods_val(sheet: &mut StatSheet, val: &DataVal, default_src: &str
         return;
     };
     for row in list {
-        let src = row
-            .get("source")
-            .or_else(|| row.get("title"))
-            .or_else(|| row.get("quest_id"))
-            .and_then(DataVal::as_str)
-            .unwrap_or(default_src);
+        let src = if kind == ModKind::QuestBoon {
+            row.get("title")
+                .or_else(|| row.get("quest_id"))
+                .or_else(|| row.get("source"))
+                .and_then(DataVal::as_str)
+                .unwrap_or(default_src)
+        } else {
+            row.get("source")
+                .or_else(|| row.get("title"))
+                .or_else(|| row.get("quest_id"))
+                .and_then(DataVal::as_str)
+                .unwrap_or(default_src)
+        };
         let label = if kind == ModKind::QuestBoon && !src.starts_with("Ủy thác:") {
             format!("Ủy thác: {src}")
         } else {

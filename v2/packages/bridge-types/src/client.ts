@@ -10,16 +10,23 @@
 
 import type { U64Str } from "./generated/U64Str.js";
 
-/** Supported UI/sim locales. */
-export type Locale = "en" | "vi" | "zh_CN";
+/** Supported UI/sim locales (including QA pseudo-locale `en_PSEUDO`). */
+export type Locale = "en" | "vi" | "zh_CN" | "en_PSEUDO";
 
 /** Structured error returned from the simulation host. */
 export interface SimError {
   readonly code: "invalid_command" | "busy" | "sim_fault" | "transport_closed" | "aborted";
   readonly message: string;
+  /** Optional simulation domain error slug (e.g. `"insufficient_funds"`, `"glimpse_waiting"`). */
+  readonly domainCode?: string;
 }
 
-/** Envelope sent to `GameClient.post(cmd)`. Lane A extends payload variants via `src/generated/`. */
+/**
+ * Envelope sent to `GameClient.post(cmd)`. Lane A extends payload variants via `src/generated/`.
+ *
+ * Note: `Command::SetFrontendBlock` is a deprecated legacy alias for `Command::UpdateFrontend`;
+ * prefer `Command::UpdateFrontend` so new callers stay on the canonical ADR-0007 patch path.
+ */
 export interface CommandEnvelope {
   readonly kind: string;
   readonly locale?: Locale;
@@ -57,40 +64,6 @@ export interface StepReplyOk {
 
 /** Discriminated union returned by `GameClient.step()`. */
 export type StepReply = StepReplyOk | ReplyErr;
-
-/** Request packet sent over the Electron MessagePort or Web Worker bridge. */
-export type SimPortRequest =
-  | {
-      readonly op: "post";
-      readonly reqId: number;
-      readonly cmd: CommandEnvelope;
-    }
-  | {
-      readonly op: "step";
-      readonly reqId: number;
-    }
-  | {
-      readonly op: "dispose";
-      readonly reqId: number;
-    };
-
-/** Response packet returned over the Electron MessagePort or Web Worker bridge. */
-export type SimPortResponse =
-  | {
-      readonly op: "post";
-      readonly reqId: number;
-      readonly reply: Reply;
-    }
-  | {
-      readonly op: "step";
-      readonly reqId: number;
-      readonly reply: StepReply;
-    }
-  | {
-      readonly op: "dispose";
-      readonly reqId: number;
-      readonly ok: true;
-    };
 
 /** Transport identifier for diagnostics and telemetry. */
 export type ClientTransport = "electron" | "wasm-worker";

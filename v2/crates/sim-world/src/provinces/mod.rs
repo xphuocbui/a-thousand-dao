@@ -3,31 +3,43 @@
 //! Owns pipeline hooks `S2_spring`, `S6_map_prod`, `S6_provinces`, `S6_abode`, and `S6_map_change`.
 
 pub mod buildings;
+pub mod buildings_halls;
 pub mod cave_abode;
+mod cave_abode_npc;
 pub mod great_projects;
+mod great_projects_plan;
+pub mod great_projects_sim;
+mod great_projects_tick;
 pub mod map_change;
 pub mod map_production;
+mod map_production_local;
+mod provinces_events;
 pub mod provinces_season;
+mod provinces_season_steps;
+mod provinces_topo;
 
 use std::sync::OnceLock;
 
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use sim_core::{GodotPcg32, IdKey, OrdMap, PlaceId, gmath};
-use sim_data::{DataVal, EventRecord, GameData, ItemRecord, PersonRecord, PlaceRecord};
+use sim_data::{DataVal, GameData, ItemRecord, PersonRecord, PlaceRecord};
 use sim_state::{WorldDb, parse_prefixed_id};
 
+use crate::bilingual::{BilingualEvent, log_bilingual};
 use crate::tick_ctx::{NewsEntry, TickCtx};
 
 pub use buildings::{BuildingConfig, building_cost, building_upkeep, provinces_by_payer};
+pub use buildings_halls::{sect_hall, tally_halls};
 pub use cave_abode::{
     CaveAbodeConfig, claim_abode, claim_fee, free_level, grade_after, grade_cost, grade_upkeep,
     home_array_density, leave_abode, npc_raises, npc_roll, npc_season as s6_abode, price_mult,
     raise_abode, set_home_array_density, slots as abode_slots, top_grade,
 };
 pub use great_projects::{
-    GreatProjectConfig, contribute_project, effective_max_grade, effective_stage, h_red,
-    on_holder_changed, plan_sect_allocation, scar_mult,
+    GreatProjectConfig, check_gp_access, compute_gp_use_fee, contribute_project,
+    effective_max_grade, effective_stage, h_red, is_gp_complete_active, on_holder_changed,
+    plan_sect_allocation, scar_mult,
 };
 pub use map_change::{
     CAUSE_CONQUEST, CAUSE_GOD_SHATTER, RealmCycleState, abs_season, is_conquest_cause, realm_state,
@@ -115,6 +127,7 @@ pub fn init_province_configs_from_gd(gd: &GameData) {
     great_projects::init_great_project_config_from_gd(gd);
     map_production::init_map_production_from_gd(gd);
     provinces_season::init_province_config_from_gd(gd);
+    provinces_season_steps::init_prod_work_gains_from_gd(gd);
 }
 
 /// Returns cached [`ItemRarityConfig`] seeded via [`init_item_rarity_from_gd`].
@@ -126,37 +139,76 @@ pub fn item_rarity_config() -> &'static ItemRarityConfig {
         .unwrap_or_else(|| FALLBACK.get_or_init(default_item_rarity_config))
 }
 
-/// Returns the rarity tier (`1..=rarity_max`) of `item` matching `ItemRarity.of`.
+/// Returns the rarity tier (`1..=rarity_max`) of `item` matching `ItemRarity.of` (`RC03-P1-14`).
 #[must_use]
 pub fn item_rarity_of(item: &ItemRecord) -> i64 {
     let cfg = item_rarity_config();
-    if let Some(r) = item.rarity
-        && r > 0
-    {
-        return r.clamp(1, cfg.rarity_max);
-    }
     let kind = item.kind.as_deref().unwrap_or("");
+    let tpl = crate::economy::goods::item_template(item);
+    let cat = crate::economy::goods::goods_catalogue();
+    let offset = cfg.kind_offset.get(&kind.to_owned()).copied().unwrap_or(0);
+    let max_r = (cfg.rarity_max - 1).max(2);
+    if kind == "talisman_pattern" {
+        let mut pat_r = item.rarity.unwrap_or(2);
+        if item.is_phu_bao_pattern == Some(true) {
+            let pb_min = 2_i64.min(max_r);
+            let th = item
+                .tier_hint
+                .as_ref()
+                .and_then(Value::as_i64)
+                .unwrap_or(pb_min);
+            pat_r = th.clamp(pb_min, max_r) + 2;
+        }
+        return (pat_r + offset).clamp(2, cfg.rarity_max);
+    }
     let rank = match kind {
-        "artifact" | "diagram_manual" | "artifact_blueprint" => item.grade.unwrap_or(0),
-        "cong_phap" => item.tier.unwrap_or(0),
+        "herb" => cat
+            .and_then(|c| c.good(tpl))
+            .map(|g| g.rarity)
+            .or(item.rarity)
+            .unwrap_or(1),
+        "material" => cat
+            .and_then(|c| c.good(tpl))
+            .map(|g| g.rarity)
+            .or(item.rarity)
+            .unwrap_or(1),
+        "artifact" => item.grade.unwrap_or(0),
+        "cong_phap" | "insect_brood" => item.tier.unwrap_or(0),
+        "artifact_blueprint" => item.grade.unwrap_or(1),
+        "diagram_manual" => item.grade.unwrap_or(0) + 1,
+        "storage" | "beast_egg" => item.rarity.unwrap_or(1),
+        "treasure" => item.rarity.unwrap_or(4),
         "pill" => {
-            let v = item.value.unwrap_or(0.0);
-            let mut band = 0i64;
+            let price = cat
+                .and_then(|c| c.pill_price(tpl))
+                .or_else(|| cat.and_then(|c| c.good(tpl)).map(|g| g.unit_value))
+                .or(item.value)
+                .unwrap_or(1.0);
+            let mut r = 1_i64;
             for &edge in &cfg.pill_band_edges {
-                if v >= edge {
-                    band += 1;
+                if price > edge {
+                    r += 1;
                 }
             }
-            band
+            r
         }
-        "talisman" => item
-            .extras
-            .get("material_rarity")
-            .and_then(Value::as_i64)
-            .unwrap_or(1),
+        "talisman" => {
+            if item.is_phu_bao == Some(true) {
+                let pb_min = 2_i64.min(max_r);
+                item.tier.unwrap_or(pb_min).clamp(pb_min, max_r) + 1
+            } else if let Some(t) = item.tier {
+                t.clamp(0, max_r)
+            } else {
+                let mat_r = item
+                    .extras
+                    .get("material_rarity")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(1);
+                (mat_r - 1).clamp(0, max_r)
+            }
+        }
         _ => item.rarity.unwrap_or(1),
     };
-    let offset = cfg.kind_offset.get(&kind.to_owned()).copied().unwrap_or(0);
     (rank + offset).clamp(1, cfg.rarity_max)
 }
 
@@ -190,38 +242,36 @@ pub fn s2_spring(
     let decayed = decay_lost_items(db, ctx.year);
     report.decayed_items = decayed.len();
     for (name, owner, item_id) in decayed {
-        let ev_raw = db.alloc_id("events");
-        if let Some(eid) = sim_core::EventId::from_u32(ev_raw) {
-            let text = format!("Ordinary lost item {name} decayed at {owner}.");
-            db.upsert_event(
-                eid,
-                EventRecord {
-                    id: eid.to_string(),
-                    year: i64::from(ctx.year),
-                    season: i64::from(ctx.season),
-                    event_type: Some("tick_item_decay".to_owned()),
-                    text: text.clone(),
-                    news: Some(true),
-                    items: vec![Value::String(item_id.clone())],
-                    places: if owner.starts_with('l') {
-                        vec![Value::String(owner.clone())]
-                    } else {
-                        Vec::new()
-                    },
-                    data: Some(json!({
-                        "item": name,
-                        "place": owner,
-                        "text_key": "history.tick_item_decay",
-                    })),
-                    ..EventRecord::default()
+        let en = format!("Ordinary lost item {name} decayed at {owner}.");
+        let vi = format!("Vật phẩm thất lạc {name} tại {owner} đã hư hao.");
+        let mut data = Map::new();
+        data.insert("item".to_owned(), json!(name));
+        data.insert("place".to_owned(), json!(owner));
+        data.insert("items".to_owned(), json!([item_id.clone()]));
+        data.insert("text_key".to_owned(), json!("history.tick_item_decay"));
+        let _ = log_bilingual(
+            db,
+            BilingualEvent {
+                year: i64::from(ctx.year),
+                season: i64::from(ctx.season),
+                event_type: "tick_item_decay".to_owned(),
+                en: en.clone(),
+                vi,
+                places: if owner.starts_with('l') {
+                    vec![owner.clone()]
+                } else {
+                    Vec::new()
                 },
-            );
-            ctx.news.push(NewsEntry {
-                category: "tick_item_decay".to_owned(),
-                text_markup: text,
-                entity_ids: vec![item_id, owner],
-            });
-        }
+                data,
+                news: true,
+                ..BilingualEvent::default()
+            },
+        );
+        ctx.news.push(NewsEntry {
+            category: "tick_item_decay".to_owned(),
+            text_markup: en,
+            entity_ids: vec![item_id, owner],
+        });
     }
 
     let (mean_raw, mean_s, n) = recompute_talent_place(gd, db);
@@ -232,17 +282,28 @@ pub fn s2_spring(
 }
 
 /// Removes ordinary lost items untouched for `lost_decay_years`, protecting named, bound,
-/// reserved, consigned, and high-rarity (`>= lost_decay_rarity_max`) items.
+/// reserved, consigned, any colon-prefixed custody owner (`claim:`, `auction:`, `vault:`,
+/// `showcase:`, `market:`, `stash:`), and high-rarity (`>= lost_decay_rarity_max`) items.
+/// Stamps `lost_since = cur_y` on lost items missing it so tracking starts deterministically.
 pub fn decay_lost_items(db: &mut WorldDb, year: i32) -> Vec<(String, String, String)> {
     let cfg = item_rarity_config();
     let keep_years = cfg.lost_decay_years.max(1);
     let rarity_cap = cfg.lost_decay_rarity_max;
     let cur_y = i64::from(year);
+    let mut stamp_ids = Vec::new();
     let mut to_remove = Vec::new();
     for (id, item) in db.items.iter() {
         if item.lost != Some(true) {
             continue;
         }
+        let owner = item.owner_id.as_deref().unwrap_or("");
+        if owner.contains(':') {
+            continue;
+        }
+        let Some(lost_since) = item.lost_since else {
+            stamp_ids.push(id);
+            continue;
+        };
         if item.named.as_deref().is_some_and(|s| !s.is_empty())
             || item.unique == Some(true)
             || item.bound == Some(true)
@@ -252,15 +313,6 @@ pub fn decay_lost_items(db: &mut WorldDb, year: i32) -> Vec<(String, String, Str
         {
             continue;
         }
-        let owner = item.owner_id.as_deref().unwrap_or("");
-        if owner.starts_with("claim:")
-            || owner.starts_with("auction:")
-            || owner.starts_with("vault:")
-            || owner.starts_with("showcase:")
-        {
-            continue;
-        }
-        let lost_since = item.lost_since.unwrap_or(cur_y);
         if cur_y - lost_since < keep_years {
             continue;
         }
@@ -270,6 +322,11 @@ pub fn decay_lost_items(db: &mut WorldDb, year: i32) -> Vec<(String, String, Str
         let name = item.name.clone().unwrap_or_else(|| item.id.clone());
         to_remove.push((id, name, owner.to_owned(), item.id.clone()));
     }
+    for id in stamp_ids {
+        if let Some(it) = db.items.get_mut(id) {
+            it.lost_since = Some(cur_y);
+        }
+    }
     let mut removed = Vec::with_capacity(to_remove.len());
     for (id, name, owner, item_id) in to_remove {
         let _ = db.remove_item(id);
@@ -278,7 +335,8 @@ pub fn decay_lost_items(db: &mut WorldDb, year: i32) -> Vec<(String, String, Str
     removed
 }
 
-/// Stacked density `q_i` at a place (base land density plus layer-2/layer-1 array bonus).
+/// Stacked shared density `q_i` at a place (base land density plus shared layer-2 array bonus;
+/// personal layer-1 `home_array_density` is excluded per `IC-M2-10` / `talent_place.gd:8,88-96`).
 #[must_use]
 pub fn place_density_q(place: &PlaceRecord) -> f64 {
     let base = place.density.unwrap_or(1.0);
@@ -292,8 +350,47 @@ pub fn place_density_q(place: &PlaceRecord) -> f64 {
         .as_ref()
         .and_then(|v| v.get("density_bonus").and_then(Value::as_f64))
         .unwrap_or(0.0);
-    let home_bonus = cave_abode::home_array_density(place);
-    (base + array_bonus + qi_bonus + home_bonus).max(0.1)
+    (base + array_bonus + qi_bonus).max(0.1)
+}
+
+/// Canonical realm-stage curve group fallback matching `assets/data/cultivation_realms.json`.
+const FALLBACK_STAGE_CURVE_GROUPS: [[&str; 4]; 5] = [
+    ["lk_early", "lk_mid", "lk_late", "lk_late"],
+    ["tc_so", "tc_trung", "tc_hau", "tc_dvm"],
+    ["kd_so", "kd_trung", "kd_hau", "kd_dvm"],
+    ["na", "na", "na", "na"],
+    ["ht", "ht", "ht", "ht"],
+];
+
+fn resolve_stage_curve_group(gd: &GameData, realm_idx: usize, stage_idx: usize) -> &str {
+    let s_idx = stage_idx.min(3);
+    if let Some(group) = gd
+        .realms
+        .iter()
+        .nth(realm_idx)
+        .and_then(|(_, _, r)| r.stage_curve_groups.get(s_idx))
+        .map(String::as_str)
+        .filter(|s| !s.is_empty())
+    {
+        return group;
+    }
+    FALLBACK_STAGE_CURVE_GROUPS[realm_idx.min(FALLBACK_STAGE_CURVE_GROUPS.len() - 1)][s_idx]
+}
+
+fn resolve_element_count_factor(
+    gd: &GameData,
+    realm_idx: usize,
+    stage_idx: usize,
+    elem_count: usize,
+) -> f64 {
+    let group = resolve_stage_curve_group(gd, realm_idx, stage_idx);
+    gd.character_attributes
+        .sections
+        .get("element_count_curve")
+        .and_then(|m| m.get(&elem_count.to_string()))
+        .and_then(|m| m.get(group))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(1.0)
 }
 
 /// Computes `root_factor` for `person` from `linh_can` elements + innate variants and realm curve.
@@ -332,20 +429,9 @@ pub fn person_root_factor(gd: &GameData, person: &PersonRecord) -> f64 {
         n = 3;
     }
     n = n.min(n_cap);
-    let stage_idx = person.stage.max(0) as usize;
-    let group = match stage_idx {
-        0 => "early",
-        1 => "mid",
-        2 => "late",
-        _ => "peak",
-    };
-    gd.character_attributes
-        .sections
-        .get("element_count_curve")
-        .and_then(|m| m.get(&n.to_string()))
-        .and_then(|m| m.get(group))
-        .and_then(DataVal::as_f64)
-        .unwrap_or(1.0)
+    let realm_idx = person.realm_index.max(0) as usize;
+    let stage_idx = (person.stage.max(0) as usize).min(3);
+    resolve_element_count_factor(gd, realm_idx, stage_idx, n)
 }
 
 /// Recomputes `db.world.w_talent` (`mean_raw`, `mean_s`, `n`) over living non-beast NPCs.
@@ -369,16 +455,12 @@ pub fn recompute_talent_place(gd: &GameData, db: &mut WorldDb) -> (f64, f64, usi
         .filter(|v| v.get("origin").and_then(DataVal::as_str) == Some("innate"))
         .filter_map(|v| v.get("id").and_then(DataVal::as_str))
         .collect();
-    let curve_sec = gd.character_attributes.sections.get("element_count_curve");
-    let mut curve_tbl = [[1.0_f64; 4]; 6];
-    if let Some(cs) = curve_sec {
-        for (n, row) in curve_tbl.iter_mut().enumerate().skip(1) {
-            if let Some(m) = cs.get(&n.to_string()) {
-                for (si, grp) in ["early", "mid", "late", "peak"].iter().enumerate() {
-                    if let Some(v) = m.get(grp).and_then(DataVal::as_f64) {
-                        row[si] = v;
-                    }
-                }
+    let realm_cnt = gd.realms.len().max(FALLBACK_STAGE_CURVE_GROUPS.len());
+    let mut curve_tbl: Vec<[[f64; 4]; 6]> = vec![[[1.0_f64; 4]; 6]; realm_cnt];
+    for (ri, r_tbl) in curve_tbl.iter_mut().enumerate() {
+        for (n, row) in r_tbl.iter_mut().enumerate().skip(1) {
+            for (si, slot) in row.iter_mut().enumerate() {
+                *slot = resolve_element_count_factor(gd, ri, si, n);
             }
         }
     }
@@ -404,7 +486,7 @@ pub fn recompute_talent_place(gd: &GameData, db: &mut WorldDb) -> (f64, f64, usi
         let Some(p) = db.people.get(pid) else {
             continue;
         };
-        if !p.alive || p.is_beast {
+        if !p.alive || p.is_beast || p.is_player {
             continue;
         }
         let target_place_raw = p
@@ -453,8 +535,9 @@ pub fn recompute_talent_place(gd: &GameData, db: &mut WorldDb) -> (f64, f64, usi
             n = 3;
         }
         n = n.min(n_cap).min(5);
+        let realm_idx = (p.realm_index.max(0) as usize).min(realm_cnt - 1);
         let stage_idx = (p.stage.max(0) as usize).min(3);
-        let rf = curve_tbl[n][stage_idx];
+        let rf = curve_tbl[realm_idx][n][stage_idx];
         let raw_i = rf * q.max(0.1);
         sum_raw += raw_i;
         raws.push(raw_i);

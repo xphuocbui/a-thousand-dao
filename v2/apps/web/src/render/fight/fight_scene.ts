@@ -17,23 +17,35 @@ import {
   applyParticleBuffer,
   applyStatusAurasAndCompanion,
   applyXianxiaAndTribulation,
+  resetBankTextures,
   uploadOwnedImageTexture,
+  type FightTextureMode,
 } from "./fight_scene_layers.js";
 import {
   PORTRAIT_CARD_H,
   PORTRAIT_CARD_W,
   PortraitCardVisual,
+  type FighterLook,
   type FighterVisual,
 } from "./fighter_visual.js";
+import { applyStageAndForegroundShaders } from "./fight_scene_stage.js";
+import { WallBeatFlashGate } from "./flash_safety.js";
 import { resolveArenaBackdropUrl } from "./portrait_resolver.js";
 import { FIGHT_SHADER_NAMES } from "./shaders/index.js";
-import { clearVfxImageCache, loadImageCached, type VfxRecipesBundle } from "./vfx_recipes_loader.js";
+import {
+  clearVfxImageCache,
+  isImageInRetryDelay,
+  loadImageCached,
+  releaseVfxImage,
+  type VfxRecipesBundle,
+} from "./vfx_recipes_loader.js";
 import {
   DUEL_HALF_X,
   DUEL_HALF_Y,
   SIDE_A_BASE,
   SIDE_B_BASE,
   evalFightFrame,
+  isTribulationPlayback,
   type FightFrameState,
 } from "./vfx_timeline.js";
 
@@ -72,23 +84,31 @@ declare global {
 /** Persistent-host `ManagedScene` rendering the full Fight Duel Scroll arena. */
 export class FightScene implements ManagedScene {
   private scope: ResourceScope | null = null;
+  private assetScope: ResourceScope | null = null;
+  private hostRef: WebGLHost | null = null;
   private fighterScope: ResourceScope | null = null;
   private fighterLoadToken = 0;
+  /** Side B look while its tribulation boss can change portrait at phase 2 (`null` = fixed portrait). */
+  private bossLook: FighterLook | null = null;
   private cameraRef: THREE.PerspectiveCamera | null = null;
   private lastRenderer: THREE.WebGLRenderer | null = null;
   private bank: FightMeshBank | null = null;
   private textureCache = new Map<string, THREE.Texture>();
   private textureAspectMap = new Map<string, number>();
+  private textureSizeMap = new Map<string, readonly [number, number]>();
   private loadingUrls = new Set<string>();
   private sideA: PortraitCardVisual | null = null;
   private sideB: PortraitCardVisual | null = null;
   private dummy = new THREE.Object3D();
+  private readonly viewportSize = new THREE.Vector2();
 
   private playback: FightPlaybackView | null = null;
   private recipes: VfxRecipesBundle | null = null;
   private currentTMs = 0;
+  private playbackSpeed = 1;
   private reducedMotion = false;
   private colorblind = false;
+  private readonly wallFlashGate = new WallBeatFlashGate();
   private elapsedSeconds = 0;
   private stageAspect = 3.1;
   private flankOffsetX = 4.65;
@@ -99,15 +119,58 @@ export class FightScene implements ManagedScene {
   private lastFrame: FightFrameState | null = null;
   private disposed = false;
   private mountToken = 0;
+  private restoreCanvas: HTMLCanvasElement | null = null;
+  /** GPU-only textures (their bitmaps are closed) cannot come back by themselves after a context reset. */
+  private readonly onContextRestored = (): void => {
+    if (this.disposed || this.bank === null) return;
+    this.mountToken += 1;
+    // Recreate replaceable child assetScope so dead disposers never accumulate on `this.scope` (RC507-P2-15).
+    this.assetScope?.dispose();
+    this.assetScope = new ResourceScope();
+    this.textureCache.clear();
+    this.textureAspectMap.clear();
+    this.textureSizeMap.clear();
+    this.loadingUrls.clear();
+    resetBankTextures(this.bank);
+    this.applyFrameState();
+    this.hostRef?.renderOnce(0);
+  };
+
+  /** Captures `WebGLRenderer` before `mount()` so frame-0 textures use GPU bitmap upload + close (RC507-P2-15). */
+  setRenderer(renderer: THREE.WebGLRenderer | null): void {
+    if (this.lastRenderer === renderer) return;
+    this.restoreCanvas?.removeEventListener("webglcontextrestored", this.onContextRestored);
+    this.restoreCanvas = null;
+    this.lastRenderer = renderer;
+    if (renderer !== null && !this.disposed) {
+      this.restoreCanvas = renderer.domElement;
+      this.restoreCanvas.addEventListener("webglcontextrestored", this.onContextRestored);
+    }
+  }
+
+  /** Attaches the owning `WebGLHost` so context-restore reloads trigger an immediate redraw. */
+  attachHost(host: WebGLHost | null): void {
+    this.hostRef = host;
+    this.setRenderer(host?.renderer ?? null);
+  }
 
   mount(scope: ResourceScope, scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
     this.disposed = false;
+    this.setRenderer(this.hostRef?.renderer ?? null);
     this.scope = scope;
+    this.sideA?.dispose();
+    this.sideB?.dispose();
+    this.fighterScope?.dispose();
+    this.fighterScope = null;
+    this.assetScope?.dispose();
+    this.assetScope = new ResourceScope();
     this.cameraRef = camera;
     this.mountToken += 1;
     this.textureCache.clear();
     this.textureAspectMap.clear();
+    this.textureSizeMap.clear();
     this.loadingUrls.clear();
+    this.wallFlashGate.beginNewPlayback();
     clearVfxImageCache();
 
     camera.near = 0.1;
@@ -152,7 +215,17 @@ export class FightScene implements ManagedScene {
   setPlayback(playback: FightPlaybackView | null, recipes: VfxRecipesBundle | null): void {
     this.playback = playback;
     this.recipes = recipes;
+    this.bossLook = null;
+    this.wallFlashGate.beginNewPlayback();
+    this.applyFrameState();
     void this.loadFighters();
+  }
+
+  /** Sets effective real-time playback speed (`speed * paceMult`, clamped `>= 1`) for wall-clock flash safety. */
+  setPlaybackSpeed(effectiveSpeed: number): void {
+    const next = Number.isFinite(effectiveSpeed) && effectiveSpeed > 1 ? effectiveSpeed : 1;
+    if (Math.abs(this.playbackSpeed - next) < 1e-4) return;
+    this.playbackSpeed = next;
     this.applyFrameState();
   }
 
@@ -197,8 +270,13 @@ export class FightScene implements ManagedScene {
 
   frame(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
     this.lastRenderer = renderer;
-    const size = new THREE.Vector2();
-    renderer.getSize(size);
+    if (this.restoreCanvas === null) {
+      this.restoreCanvas = renderer.domElement;
+      this.restoreCanvas.addEventListener("webglcontextrestored", this.onContextRestored);
+    }
+    const layoutBefore = [this.flankOffsetX, this.cardScale, this.visibleHalfX, this.visibleHalfY];
+    renderer.getSize(this.viewportSize);
+    const size = this.viewportSize;
     if (size.x > 0 && size.y > 0) {
       camera.aspect = size.x / size.y;
       this.stageAspect = camera.aspect;
@@ -239,6 +317,8 @@ export class FightScene implements ManagedScene {
         dom.scale.set(dmH * camera.aspect * 1.04, dmH, 1);
         setF(this.bank?.mats.get("domain"), "uRectAspect", camera.aspect);
       }
+      const layoutNow = [this.flankOffsetX, this.cardScale, this.visibleHalfX, this.visibleHalfY];
+      if (layoutNow.some((v, i) => v !== layoutBefore[i])) this.applyFrameState();
     }
     renderer.render(scene, camera);
   }
@@ -247,15 +327,23 @@ export class FightScene implements ManagedScene {
     this.disposed = true;
     this.mountToken += 1;
     this.fighterLoadToken += 1;
+    this.restoreCanvas?.removeEventListener("webglcontextrestored", this.onContextRestored);
+    this.restoreCanvas = null;
+    this.bossLook = null;
     this.sideA?.dispose();
     this.sideB?.dispose();
     this.fighterScope?.dispose();
     this.fighterScope = null;
     this.sideA = null;
     this.sideB = null;
+    this.assetScope?.dispose();
+    this.assetScope = null;
     this.textureCache.clear();
     this.textureAspectMap.clear();
+    this.textureSizeMap.clear();
     this.loadingUrls.clear();
+    this.wallFlashGate.beginNewPlayback();
+    this.lastFrame = null;
     clearVfxImageCache();
     this.lastRenderer = null;
     this.bank = null;
@@ -278,13 +366,7 @@ export class FightScene implements ManagedScene {
     const localScope = new ResourceScope();
     this.fighterScope = localScope;
 
-    const isTrib =
-      this.playback?.side_b.person_id?.startsWith("tk_") === true ||
-      this.playback?.side_b.name.startsWith("tk_") === true ||
-      this.playback?.log_rows.some(
-        (r) => r.name === "tribulation_strike" || r.vfx_recipe_key === "tribulation_strike",
-      ) === true;
-    const phase: 1 | 2 = (this.lastFrame?.sideBHp ?? 1) <= 0.5 ? 2 : 1;
+    const isTrib = isTribulationPlayback(this.playback);
     const lookA = {
       side: "A" as const,
       name: this.playback?.side_a.name ?? "Cultivator A",
@@ -293,46 +375,70 @@ export class FightScene implements ManagedScene {
       portraitPath: this.playback?.side_a.portrait_path ?? null,
       entityId: this.playback?.side_a.person_id ?? null,
     };
-    const lookB = {
+    const lookB: FighterLook = {
       side: "B" as const,
       name: this.playback?.side_b.name ?? "Cultivator B",
       realmIndex: this.playback?.side_b.realm_index ?? 0,
       element: this.playback?.side_b.element ?? "fire",
       portraitPath: this.playback?.side_b.portrait_path ?? null,
       entityId: this.playback?.side_b.person_id ?? null,
-      kind: isTrib ? ("tribulation" as const) : undefined,
-      phase,
+      kind: isTrib ? "tribulation" : undefined,
+      phase: this.bossPhase(),
     };
+    this.bossLook = isTrib ? lookB : null;
     await Promise.all([this.sideA.load(lookA, localScope), this.sideB.load(lookB, localScope)]);
     if (this.disposed || this.fighterLoadToken !== token) {
       localScope.dispose();
+    } else {
+      this.hostRef?.requestRender();
     }
   }
 
-  private ensureTexture(url: string | null): THREE.Texture | null {
-    if (url === null || url.length === 0 || this.scope === null) return null;
-    const cached = this.textureCache.get(url);
-    if (cached !== undefined) return cached;
-    if (this.loadingUrls.has(url)) return null;
-    this.loadingUrls.add(url);
-    const token = this.mountToken;
-    const scope = this.scope;
-    const isStillAlive = () => !this.disposed && this.mountToken === token && this.scope === scope;
-    void loadImageCached(url).then(async (img) => {
-      if (!isStillAlive()) return;
-      if (img === null) {
-        this.loadingUrls.delete(url);
-        return;
-      }
-      const uploaded = await uploadOwnedImageTexture(scope, this.lastRenderer, img, isStillAlive);
-      if (uploaded === null || !isStillAlive()) {
-        this.loadingUrls.delete(url);
-        return;
-      }
-      this.textureCache.set(url, uploaded.texture);
-      this.textureAspectMap.set(url, uploaded.aspect);
-      this.applyFrameState();
+  private bossPhase(): 1 | 2 {
+    return (this.lastFrame?.sideBHp ?? 1) <= 0.5 ? 2 : 1;
+  }
+
+  /** Swaps the tribulation boss portrait when HP crosses 50 %, in either scrub direction. */
+  private syncBossPhase(): void {
+    const look = this.bossLook;
+    const phase = this.bossPhase();
+    if (look === null || look.phase === phase || this.fighterScope === null) return;
+    this.bossLook = { ...look, phase };
+    const token = this.fighterLoadToken;
+    void this.sideB?.swapPortrait(this.bossLook, this.fighterScope).then(() => {
+      if (!this.disposed && this.fighterLoadToken === token) this.hostRef?.requestRender();
     });
+  }
+
+  private ensureTexture(url: string | null, mode: FightTextureMode, premultiply = false): THREE.Texture | null {
+    const assetScope = this.assetScope;
+    if (url === null || url.length === 0 || assetScope === null) return null;
+    const key = `${mode}|${premultiply ? "pm" : "st"}|${url}`;
+    const cached = this.textureCache.get(key);
+    if (cached !== undefined) return cached;
+    if (this.loadingUrls.has(key) || isImageInRetryDelay(url)) return null;
+    this.loadingUrls.add(key);
+    const token = this.mountToken;
+    const isStillAlive = () => !this.disposed && this.mountToken === token && this.assetScope === assetScope;
+    const rendererAtStart = this.lastRenderer;
+    void loadImageCached(url)
+      .then(async (img) => {
+        if (!isStillAlive() || img === null) return;
+        const renderer = this.lastRenderer ?? rendererAtStart;
+        const uploaded = await uploadOwnedImageTexture(assetScope, renderer, img, isStillAlive, mode, premultiply);
+        if (uploaded === null || !isStillAlive()) return;
+        this.textureCache.set(key, uploaded.texture);
+        this.textureAspectMap.set(url, uploaded.aspect);
+        this.textureSizeMap.set(url, [uploaded.width, uploaded.height]);
+        // Release CPU HTMLImageElement only when GPU bitmap upload succeeded (RC15-7B-P3-01).
+        if (uploaded.usedBitmapUpload) releaseVfxImage(url);
+        this.applyFrameState();
+        this.hostRef?.requestRender();
+      })
+      .catch(() => { /* retry after failure backoff */ })
+      .finally(() => {
+        if (this.mountToken === token) this.loadingUrls.delete(key);
+      });
     return null;
   }
 
@@ -341,8 +447,9 @@ export class FightScene implements ManagedScene {
     if (bank === null) return;
     const sideAPos = { x: -this.flankOffsetX, y: 0.02 };
     const sideBPos = { x: this.flankOffsetX, y: 0.02 };
-    const f = evalFightFrame(this.playback, this.recipes, this.currentTMs, {
+    const rawFrame = evalFightFrame(this.playback, this.recipes, this.currentTMs, {
       reducedMotion: this.reducedMotion,
+      playbackSpeed: this.playbackSpeed,
       elapsedSeconds: this.elapsedSeconds,
       sideAX: sideAPos.x,
       sideBX: sideBPos.x,
@@ -351,20 +458,50 @@ export class FightScene implements ManagedScene {
       visibleHalfX: this.visibleHalfX,
       visibleHalfY: this.visibleHalfY,
     });
+    const nowWallMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const gate = this.wallFlashGate.evaluate({
+      reducedMotion: this.reducedMotion,
+      tMs: rawFrame.tMs,
+      nowWallMs,
+      simFlashAdmitted: rawFrame.flashAdmitted,
+      activeBeatKeys: rawFrame.activeFlashBeatKeys ?? [],
+    });
+    const totalSuppressed = rawFrame.suppressedFlashes + gate.wallSuppressed;
+    const effFlashesInWindow = this.reducedMotion ? 0 : Math.max(rawFrame.flashesInWindow, gate.wallFlashesInWindow);
+    const f: FightFrameState = gate.flashAdmitted
+      ? (gate.wallSuppressed > 0 || effFlashesInWindow !== rawFrame.flashesInWindow
+          ? { ...rawFrame, flashesInWindow: effFlashesInWindow, suppressedFlashes: totalSuppressed, flashAdmitted: true }
+          : rawFrame)
+      : {
+          ...rawFrame,
+          flashIntensity: 0,
+          flashAdmitted: false,
+          flashesInWindow: effFlashesInWindow,
+          suppressedFlashes: totalSuppressed,
+          poseA: { ...rawFrame.poseA, flashAmount: 0 },
+          poseB: { ...rawFrame.poseB, flashAmount: 0 },
+          flipbook: rawFrame.flipbook.additive ? { ...rawFrame.flipbook, active: false, opacity: 0 } : rawFrame.flipbook,
+          tribulation: { ...rawFrame.tribulation, pillarOpacity: 0 },
+        };
     this.lastFrame = f;
+    this.syncBossPhase();
     const rm = this.reducedMotion ? 1 : 0;
-    const ensureTex = (url: string | null) => this.ensureTexture(url);
+    const ensureTex = (url: string | null) => this.ensureTexture(url, "raw");
+    const ensureSrgbTex = (url: string | null) => this.ensureTexture(url, "srgb");
+    const ensureRigTex = (url: string | null) => this.ensureTexture(url, "raw", true);
+    const aspectOf = (url: string | null) => (url !== null ? (this.textureAspectMap.get(url) ?? 1) : 1);
 
     if (this.cameraRef !== null) {
       this.cameraRef.position.x = f.shakeX;
       this.cameraRef.position.y = f.shakeY;
     }
-    this.sideA?.pose(f.poseA, f.poseT01);
-    this.sideB?.pose(f.poseB, f.poseT01);
+    this.sideA?.pose(f.poseA, f.poseAT01);
+    this.sideB?.pose(f.poseB, f.poseBT01);
 
     const bdMat = bank.mats.get("backdrop");
     const bdUrl = resolveArenaBackdropUrl(f.isTribulation, this.playback?.seed ?? "default");
-    const bdTex = ensureTex(bdUrl);
+    // Tribulation mode renders procedural storm sky and never samples `uTexture`, so skip the unused fetch.
+    const bdTex = f.isTribulation ? null : ensureTex(bdUrl);
     if (bdTex !== null && bdMat?.uniforms["uTexture"] !== undefined) {
       bdMat.uniforms["uTexture"].value = bdTex;
       const aspect = this.textureAspectMap.get(bdUrl);
@@ -372,15 +509,15 @@ export class FightScene implements ManagedScene {
     }
     setF(bdMat, "uUseTexture", bdTex !== null ? 1 : 0);
     setF(bdMat, "uRectAspect", this.stageAspect);
-    setF(bdMat, "uExposure", 1.12);
-    setF(bdMat, "uDesaturate", 0.10);
-    setF(bdMat, "uVignetteStrength", 0.30);
+    setF(bdMat, "uExposure", 0.38);
+    setF(bdMat, "uDesaturate", 0.35);
+    setF(bdMat, "uVignetteStrength", 0.85);
     setF(bdMat, "uTime", this.elapsedSeconds);
     setF(bdMat, "uIsTribulation", f.isTribulation ? 1 : 0);
     setF(bdMat, "uReducedMotion", rm);
     if (f.tribulation.active) {
-      setV3(bdMat, "uTribPrimary", f.tribulation.primary);
-      setV3(bdMat, "uTribShadow", f.tribulation.shadow);
+      setV3(bdMat, "uTribPrimary", f.tribulation.backdropPrimary);
+      setV3(bdMat, "uTribShadow", f.tribulation.backdropShadow);
     }
 
     const domMesh = bank.meshes.get("domain");
@@ -397,107 +534,23 @@ export class FightScene implements ManagedScene {
     }
 
     const koActive = f.poseA.kind === "ko" || f.poseB.kind === "ko";
-    const daoMesh = bank.meshes.get("dao");
-    const daoMat = bank.mats.get("dao");
-    if (daoMesh !== undefined) {
-      daoMesh.visible = f.daoArray.active;
-      const daoX = f.daoArray.x === SIDE_A_BASE.x ? sideAPos.x : f.daoArray.x === SIDE_B_BASE.x ? sideBPos.x : f.daoArray.x;
-      daoMesh.position.set(daoX, f.daoArray.y, -0.45);
-      daoMesh.scale.setScalar(f.daoArray.scale);
-    }
-    setF(daoMat, "uOpacity", koActive ? 0.28 : 0.62);
-    setF(daoMat, "uTime", this.elapsedSeconds); setF(daoMat, "uProgress", f.daoArray.progress);
-    setF(daoMat, "uReducedMotion", rm); setF(daoMat, "uSymmetryN", f.daoArray.symmetryN);
-    setF(daoMat, "uInnerMotif", f.daoArray.motif); setF(daoMat, "uOuterBandStyle", f.daoArray.outerBand);
-    setF(daoMat, "uRingCount", f.daoArray.ringCount);
-    setV3(daoMat, "uPrimaryColor", f.daoArray.palette.mid); setV3(daoMat, "uAccentColor", f.daoArray.palette.mid);
-    setV3(daoMat, "uCoreColor", f.daoArray.palette.core);
-
-    for (const [key, base, aura, ward] of [["A", sideAPos, f.auraA, f.sideAWard], ["B", sideBPos, f.auraB, f.sideBWard]] as const) {
-      const aMesh = bank.meshes.get(`aura${key}`);
-      const aMat = bank.mats.get(`aura${key}`);
-      if (aMesh !== undefined) {
-        aMesh.visible = aura.active;
-        aMesh.position.set(base.x, base.y, -0.25);
-        aMesh.scale.set(3.8 * this.cardScale, 4.9 * this.cardScale, 1);
-      }
-      setF(aMat, "uTime", this.elapsedSeconds); setF(aMat, "uMode", aura.mode); setF(aMat, "uProgress", aura.progress);
-      setF(aMat, "uReducedMotion", rm); setV3(aMat, "uInkColor", aura.palette.ink); setV3(aMat, "uMidColor", aura.palette.mid); setV3(aMat, "uCoreColor", aura.palette.core);
-
-      const wMesh = bank.meshes.get(`ward${key}`);
-      const wMat = bank.mats.get(`ward${key}`);
-      if (wMesh !== undefined) {
-        wMesh.visible = ward.active;
-        wMesh.position.set(base.x, base.y, -0.12);
-        wMesh.scale.set(3.2 * this.cardScale, 4.1 * this.cardScale, 1);
-        wMesh.renderOrder = 4;
-      }
-      const wt = ensureTex(ward.textureUrl);
-      if (wt !== null && wMat?.uniforms["uShellTex"] !== undefined) wMat.uniforms["uShellTex"].value = wt;
-      setF(wMat, "uOpacity", ward.shatterProgress > 0 ? 0.30 : 0.54);
-      setF(wMat, "uUseShellTex", wt !== null ? 1 : 0); setF(wMat, "uTime", this.elapsedSeconds);
-      setF(wMat, "uCrackLevel", ward.crackLevel); setF(wMat, "uAbsorbPulse", ward.absorbPulse); setF(wMat, "uShatterProgress", ward.shatterProgress);
-      setF(wMat, "uRippleProgress", ward.rippleProgress); setF(wMat, "uRippleStrength", ward.rippleStrength);
-      if (wMat?.uniforms["uFrameSize"] !== undefined) {
-        (wMat.uniforms["uFrameSize"].value as THREE.Vector2).copy(this.cardFramePx);
-      }
-      if (wMat?.uniforms["uHitUv"] !== undefined) {
-        (wMat.uniforms["uHitUv"].value as THREE.Vector2).set(ward.hitUv[0], ward.hitUv[1]);
-      }
-      setF(wMat, "uColourblindDashed", this.colorblind ? 1 : 0); setF(wMat, "uReducedMotion", rm);
-      setV3(wMat, "uTintColor", aura.palette.mid); setV3(wMat, "uCoreColor", aura.palette.core);
-    }
-
-    const fisMesh = bank.meshes.get("fissure"); const fisMat = bank.mats.get("fissure");
-    if (fisMesh !== undefined) { fisMesh.visible = f.fissure.active; fisMesh.position.set(f.fissure.x, f.fissure.y, 1.2); fisMesh.scale.setScalar(f.fissure.scale); }
-    setF(fisMat, "uProgress", f.fissure.progress); setF(fisMat, "uReducedMotion", rm);
-    setV3(fisMat, "uMidColor", f.fissure.palette.mid); setV3(fisMat, "uCoreColor", f.fissure.palette.core);
-
-    const blMesh = bank.meshes.get("blade"); const blMat = bank.mats.get("blade");
-    if (blMesh !== undefined) { blMesh.visible = f.bladeArc.active; blMesh.position.set(f.bladeArc.x, f.bladeArc.y, 1.45); blMesh.rotation.z = f.bladeArc.rotZ; blMesh.scale.setScalar(f.bladeArc.scale); }
-    setF(blMat, "uProgress", f.bladeArc.progress); setF(blMat, "uFlipDir", f.bladeArc.flipDir); setF(blMat, "uReducedMotion", rm);
-    setV3(blMat, "uInkColor", f.bladeArc.palette.ink); setV3(blMat, "uMidColor", f.bladeArc.palette.mid); setV3(blMat, "uCoreColor", f.bladeArc.palette.core);
-
-    const rgMesh = bank.meshes.get("inkRing"); const rgMat = bank.mats.get("inkRing");
-    if (rgMesh !== undefined) { rgMesh.visible = f.inkRing.active; rgMesh.position.set(f.inkRing.x, f.inkRing.y, koActive ? -0.06 : 1.5); rgMesh.renderOrder = koActive ? 4 : 8; rgMesh.scale.setScalar(f.inkRing.scale); }
-    setF(rgMat, "uOpacity", koActive ? 0.34 : 0.78); setF(rgMat, "uProgress", f.inkRing.progress);
-    setF(rgMat, "uRingCount", f.inkRing.count); setF(rgMat, "uReducedMotion", rm);
-    setV3(rgMat, "uRingColor", f.inkRing.palette.mid); setV3(rgMat, "uCoreColor", f.inkRing.palette.core);
-
-    const rbMesh = bank.meshes.get("inkRibbon"); const rbMat = bank.mats.get("inkRibbon");
-    if (rbMesh !== undefined) { rbMesh.visible = f.inkRibbon.active; rbMesh.position.set(f.inkRibbon.x, f.inkRibbon.y, 1.55); rbMesh.rotation.z = f.inkRibbon.angle; rbMesh.scale.set(f.inkRibbon.scale, 1.15, 1); }
-    setF(rbMat, "uHeadT", f.inkRibbon.headT); setF(rbMat, "uTailT", f.inkRibbon.tailT); setF(rbMat, "uReducedMotion", rm);
-    setV3(rbMat, "uInkColor", f.inkRibbon.palette.ink); setV3(rbMat, "uMidColor", f.inkRibbon.palette.mid); setV3(rbMat, "uCoreColor", f.inkRibbon.palette.core);
-
-    const bmMesh = bank.meshes.get("qiBeam"); const bmMat = bank.mats.get("qiBeam");
-    if (bmMesh !== undefined) { bmMesh.visible = f.qiBeam.active; bmMesh.position.set(f.qiBeam.x, f.qiBeam.y, 1.75); bmMesh.rotation.z = f.qiBeam.angle; bmMesh.scale.set(f.qiBeam.width, f.qiBeam.height, 1); }
-    setF(bmMat, "uTime", this.elapsedSeconds); setF(bmMat, "uProgress", f.qiBeam.progress); setF(bmMat, "uBeamStyle", f.qiBeam.style); setF(bmMat, "uReducedMotion", rm);
-    setV3(bmMat, "uInkColor", f.qiBeam.palette.ink); setV3(bmMat, "uMidColor", f.qiBeam.palette.mid); setV3(bmMat, "uCoreColor", f.qiBeam.palette.core);
-
-    applyBoltSprites(bank, f, ensureTex, this.elapsedSeconds, rm);
-    applyStatusAurasAndCompanion(bank, f, ensureTex, sideAPos, sideBPos, this.cardScale, this.elapsedSeconds, this.reducedMotion);
-    applyXianxiaAndTribulation(bank, f, ensureTex);
-
-    const blmMesh = bank.meshes.get("bloom"); const blmMat = bank.mats.get("bloom");
-    if (blmMesh !== undefined) { blmMesh.visible = f.bloom.active; blmMesh.position.set(f.bloom.x, f.bloom.y, koActive ? -0.04 : 2.02); blmMesh.renderOrder = koActive ? 5 : 13; blmMesh.scale.setScalar(f.bloom.scale); }
-    setF(blmMat, "uProgress", f.bloom.progress); setF(blmMat, "uMode", f.bloom.mode); setF(blmMat, "uReducedMotion", rm);
-    setF(blmMat, "uOpacity", koActive ? 0.24 : f.flashIntensity > 0 ? Math.min(0.92, 0.36 + f.flashIntensity * 0.5) : 0.32);
-    setV3(blmMat, "uMidColor", f.bloom.palette.mid); setV3(blmMat, "uCoreColor", f.bloom.palette.core);
-
-    applyFlipbookMeshes(bank, f, ensureTex, koActive);
-
-    const pbTex = f.propBurn.active ? ensureTex(f.propBurn.url) : null;
-    const pbMesh = bank.meshes.get("propBurn"); const pbMat = bank.mats.get("propBurn");
-    if (pbMesh !== undefined) { pbMesh.visible = pbTex !== null; pbMesh.position.set(f.propBurn.x, f.propBurn.y, 2.12); pbMesh.scale.setScalar(f.propBurn.scale); }
-    if (pbTex !== null && pbMat?.uniforms["uTexture"] !== undefined) pbMat.uniforms["uTexture"].value = pbTex;
-    setF(pbMat, "uDissolve", f.propBurn.dissolve); setV3(pbMat, "uBurnColor", f.propBurn.palette.mid);
-
+    const sizeOf = (url: string | null) => (url !== null ? this.textureSizeMap.get(url) : undefined);
+    applyStageAndForegroundShaders({
+      bank, f, sideAPos, sideBPos, cardScale: this.cardScale, cardFramePx: this.cardFramePx,
+      elapsedSeconds: this.elapsedSeconds, reducedMotion: this.reducedMotion,
+      colorblind: this.colorblind, koActive, ensureTex, aspectOf, sizeOf,
+    });
+    applyBoltSprites(bank, f, ensureTex, this.elapsedSeconds, rm, aspectOf);
+    applyStatusAurasAndCompanion(bank, f, ensureSrgbTex, sideAPos, sideBPos, this.cardScale, this.elapsedSeconds, this.reducedMotion);
+    applyXianxiaAndTribulation(bank, f, ensureSrgbTex, ensureRigTex, aspectOf);
+    applyFlipbookMeshes(bank, f, ensureTex, koActive, this.reducedMotion);
     applyParticleBuffer(bank, f, ensureTex, this.dummy, this.elapsedSeconds);
   }
 }
 
 /** Installs `window.__ttdFightStats` / `window.__ttdFightControls` for Playwright & 30-cycle leak verification. */
 export function attachFightControls(host: WebGLHost, scene: FightScene): () => void {
+  scene.attachHost(host);
   const controls: FightWindowControls = {
     getStats: () => ({ info: scene.info(), render: host.stats() }),
     setTimeMs: (tMs: number) => { scene.setTimeMs(tMs); host.renderOnce(0); },

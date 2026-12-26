@@ -5,12 +5,14 @@
 //! skipped during `TTD2` serialization (rebuilt deterministically on decode via
 //! [`WorldDb::rebuild_indices`]), updated eagerly via setters, and verified by [`WorldDb::audit`].
 
+mod audit;
 mod indices;
+mod setters;
 
 use serde::{Deserialize, Serialize};
 use sim_core::{
-    AuctionId, EventId, IdKey, ItemId, OrdMap, PersonId, PlaceId, ProvinceId, RegionId, SectId,
-    SimError, SimResult, Table, TieId,
+    AuctionId, EventId, IdKey, ItemId, MAX_TABLE_ID, OrdMap, PersonId, PlaceId, ProvinceId,
+    RegionId, SectId, SimError, SimResult, Table, TieId,
 };
 use sim_data::{
     AuctionRecord, EventRecord, GreatProjectRecord, ItemRecord, MarketRecord, PersonRecord,
@@ -20,7 +22,6 @@ use sim_data::{
 
 use crate::events::EventStore;
 use crate::ledger::MoneyLedger;
-use indices::SlotOrderCache;
 
 /// Canonical list of all 22 WorldDB table names in `state_census.json` order.
 pub const WORLD_DB_TABLES: &[&str] = &[
@@ -93,7 +94,16 @@ impl<'de, Id: sim_core::IdKey, T: Deserialize<'de>> serde::de::DeserializeSeed<'
                 while let Some((raw, val)) = seq.next_element::<(u32, T)>()? {
                     let id = Id::from_raw(raw)
                         .ok_or_else(|| serde::de::Error::custom("zero id in table"))?;
-                    table.insert_with_id(id, val);
+                    if table.contains_key(id) {
+                        return Err(serde::de::Error::custom(format!(
+                            "duplicate table id {raw}"
+                        )));
+                    }
+                    if table.try_insert_with_id(id, val).is_err() {
+                        return Err(serde::de::Error::custom(format!(
+                            "table id {raw} exceeds {MAX_TABLE_ID}"
+                        )));
+                    }
                 }
                 Ok(table)
             }
@@ -121,6 +131,7 @@ fn deserialize_table<'de, Id: sim_core::IdKey, T: Deserialize<'de>, D: serde::De
             let mut table = seq
                 .next_element_seed(TableEntriesSeed::<Id, T>(std::marker::PhantomData))?
                 .ok_or_else(|| serde::de::Error::invalid_length(1, &self))?;
+            check_next_id(next_id).map_err(serde::de::Error::custom)?;
             table.set_next_id_floor(next_id);
             Ok(table)
         }
@@ -132,8 +143,16 @@ fn deserialize_table<'de, Id: sim_core::IdKey, T: Deserialize<'de>, D: serde::De
             let mut table: Option<Table<Id, T>> = None;
             while let Some(key) = map.next_key::<String>()? {
                 match key.as_str() {
-                    "next_id" => next_id = Some(map.next_value()?),
+                    "next_id" => {
+                        if next_id.is_some() {
+                            return Err(serde::de::Error::duplicate_field("next_id"));
+                        }
+                        next_id = Some(map.next_value()?);
+                    }
                     "entries" => {
+                        if table.is_some() {
+                            return Err(serde::de::Error::duplicate_field("entries"));
+                        }
                         table = Some(map.next_value_seed(TableEntriesSeed::<Id, T>(
                             std::marker::PhantomData,
                         ))?);
@@ -145,6 +164,7 @@ fn deserialize_table<'de, Id: sim_core::IdKey, T: Deserialize<'de>, D: serde::De
             }
             let mut out = table.ok_or_else(|| serde::de::Error::missing_field("entries"))?;
             if let Some(n) = next_id {
+                check_next_id(n).map_err(serde::de::Error::custom)?;
                 out.set_next_id_floor(n);
             }
             Ok(out)
@@ -158,18 +178,44 @@ fn deserialize_table<'de, Id: sim_core::IdKey, T: Deserialize<'de>, D: serde::De
     )
 }
 
+/// Rejects a saved `next_id` beyond the exhausted-table sentinel (`MAX_TABLE_ID + 1`).
+pub(crate) fn check_next_id(next_id: u32) -> SimResult<()> {
+    let max_next = MAX_TABLE_ID + 1;
+    if next_id > max_next {
+        return Err(SimError::SaveCorrupt {
+            reason: format!("next_id {next_id} exceeds {max_next}"),
+        });
+    }
+    Ok(())
+}
+
 /// Parses a Godot legacy table ID with a specified prefix (`"v12"` -> `ProvinceId(12)`).
+///
+/// Rejects leading zeros, `+` signs, and non-ASCII digits to match `sim-core` `FromStr`.
 pub fn parse_prefixed_id<Id: sim_core::IdKey>(prefix: &str, raw: &str) -> Option<Id> {
-    let digits = raw.strip_prefix(prefix)?;
-    let n: u32 = digits.parse().ok()?;
-    Id::from_raw(n)
+    let bytes = raw.strip_prefix(prefix)?.as_bytes();
+    if bytes.is_empty() || bytes.len() > 10 || bytes[0] == b'0' {
+        return None;
+    }
+    let mut acc: u64 = 0;
+    for &b in bytes {
+        let d = b.wrapping_sub(b'0');
+        if d > 9 {
+            return None;
+        }
+        acc = acc * 10 + u64::from(d);
+    }
+    Id::from_raw(u32::try_from(acc).ok()?)
 }
 
 /// Authoritative world database storing all 22 tables, [`MoneyLedger`], and private indices.
 ///
 /// Secondary indices are skipped on serialization and automatically rebuilt via
-/// [`WorldDb::rebuild_indices`] inside the custom `Deserialize` impl so a deserialized
-/// [`WorldDb`] can never carry empty or stale indices.
+/// [`WorldDb::rebuild_indices`] inside the custom `Deserialize` impl (which also validates
+/// all table and map `id == key` invariants and `MAX_TABLE_ID` bounds). Standalone
+/// `WorldDb::deserialize` callers that need full ledger/escrow/player-identity parity checks
+/// must additionally call [`WorldDb::audit_ledger_parity`] (or [`WorldDb::audit`]), as
+/// `decode_world_ttd2` and `import_godot_json_save` do.
 #[derive(Debug, Default, Clone, Serialize)]
 pub struct WorldDb {
     /// People table (living and dead; `PersonRecord` has zero `linh_thach` field).
@@ -244,7 +290,7 @@ pub struct WorldDb {
     pub quest_meta: OrdMap<String, QuestMetaRecord>,
     /// Great projects table.
     pub great_projects: OrdMap<String, GreatProjectRecord>,
-    /// Named `world` table records (`w_*`, 12 slots).
+    /// Named `world` table records (`w_*`, 13 slots).
     pub world: WorldNamedRecords,
     /// Persisted `db.next_id` monotonic floors across all 22 tables.
     pub next_ids: OrdMap<String, u32>,
@@ -270,14 +316,9 @@ pub struct WorldDb {
     pub(crate) ties_by_person: OrdMap<PersonId, Vec<TieId>>,
     #[serde(skip)]
     pub(crate) ties_pair: OrdMap<(u32, u32), TieId>,
-
-    // --- Transient table-insertion-order slot caches (rebuilt lazily, never serialized) ---
+    /// Monotonic epoch incremented on place insert, place `tile` change, or `rebuild_indices`.
     #[serde(skip)]
-    pub(crate) people_slots: SlotOrderCache,
-    #[serde(skip)]
-    pub(crate) items_slots: SlotOrderCache,
-    #[serde(skip)]
-    pub(crate) ties_slots: SlotOrderCache,
+    pub(crate) places_tile_epoch: u64,
 }
 
 impl WorldDb {
@@ -291,6 +332,12 @@ impl WorldDb {
     #[must_use]
     pub fn empty_data_version() -> String {
         sim_data::GameData::empty().version
+    }
+
+    /// Monotonic epoch incremented on place insert, place `tile` change, or [`Self::rebuild_indices`].
+    #[must_use]
+    pub const fn places_tile_epoch(&self) -> u64 {
+        self.places_tile_epoch
     }
 
     // --- Read-only index accessors ---
@@ -321,19 +368,25 @@ impl WorldDb {
         self.by_place.get(&place_id).map_or(&[], Vec::as_slice)
     }
 
-    /// People belonging to `clan_id`.
+    /// Living non-player, non-beast people belonging to normalized `clan_id` (matching v1 `clan_members_of`).
     #[must_use]
     pub fn by_clan(&self, clan_id: &str) -> &[PersonId] {
-        self.by_clan
-            .get(&clan_id.to_owned())
-            .map_or(&[], Vec::as_slice)
+        let raw = clan_id.trim();
+        if raw.is_empty() {
+            return &[];
+        }
+        if indices::is_ascii_no_upper(raw) {
+            return self.by_clan.get(raw).map_or(&[], Vec::as_slice);
+        }
+        let key = raw.to_lowercase();
+        self.by_clan.get(&key).map_or(&[], Vec::as_slice)
     }
 
     /// Items owned by `owner_key` (`"p1"`, `"l220"`, `"market:..."`, `"auction:..."`).
     #[must_use]
     pub fn items_by_owner(&self, owner_key: &str) -> &[ItemId] {
         self.items_by_owner
-            .get(&owner_key.to_owned())
+            .get(owner_key)
             .map_or(&[], Vec::as_slice)
     }
 
@@ -367,9 +420,6 @@ impl WorldDb {
             self.detach_person_indices(id);
         }
         self.people.insert_with_id(id, record);
-        if !existed {
-            self.record_appended_person_slot(id);
-        }
         self.attach_person_indices(id, !existed);
     }
 
@@ -394,28 +444,29 @@ impl WorldDb {
 
     /// Updates a person's `sect_id` and updates `by_sect`.
     pub fn set_person_sect(&mut self, id: PersonId, sect_id: Option<SectId>) -> SimResult<()> {
-        let Some((alive, old_sect)) = self
-            .people
-            .get(id)
-            .map(|p| (p.alive, p.sect_id.as_deref().and_then(|s| s.parse().ok())))
-        else {
+        let Some((alive, old_sect, raw_is_none)) = self.people.get(id).map(|p| {
+            (
+                p.alive,
+                p.sect_id.as_deref().and_then(|s| s.parse().ok()),
+                p.sect_id.is_none(),
+            )
+        }) else {
             return Err(SimError::NotFound {
                 kind: "person",
                 id: id.to_string(),
             });
         };
-        if old_sect == sect_id {
+        if old_sect == sect_id && (sect_id.is_some() || raw_is_none) {
             return Ok(());
         }
         if alive && let Some(s) = old_sect {
-            indices::remove_vec(&mut self.by_sect, &s, id);
+            indices::remove_vec_ordered(&mut self.by_sect, &s, id, &self.people);
         }
         if let Some(p) = self.people.get_mut(id) {
             p.sect_id = sect_id.map(|s| s.to_string());
         }
         if alive && let Some(s) = sect_id {
-            self.ensure_people_slots();
-            indices::put_vec(&mut self.by_sect, s, id, Some(&self.people_slots));
+            indices::put_vec(&mut self.by_sect, s, id, Some(&self.people));
         }
         Ok(())
     }
@@ -426,12 +477,13 @@ impl WorldDb {
         id: PersonId,
         place_id: Option<PlaceId>,
     ) -> SimResult<()> {
-        let Some((alive, old_place)) = self.people.get(id).map(|p| {
+        let Some((alive, old_place, raw_is_none)) = self.people.get(id).map(|p| {
             (
                 p.alive,
                 p.location_id
                     .as_deref()
                     .and_then(|s| parse_prefixed_id("l", s)),
+                p.location_id.is_none(),
             )
         }) else {
             return Err(SimError::NotFound {
@@ -439,29 +491,28 @@ impl WorldDb {
                 id: id.to_string(),
             });
         };
-        if old_place == place_id {
+        if old_place == place_id && (place_id.is_some() || raw_is_none) {
             return Ok(());
         }
         let old_prov = old_place.and_then(|pl| self.province_of_place(pl));
         let new_prov = place_id.and_then(|pl| self.province_of_place(pl));
         if alive {
             if let Some(pl) = old_place {
-                indices::remove_vec(&mut self.by_place, &pl, id);
+                indices::remove_vec_ordered(&mut self.by_place, &pl, id, &self.people);
             }
             if let Some(pr) = old_prov {
-                indices::remove_vec(&mut self.by_province, &pr, id);
+                indices::remove_vec_ordered(&mut self.by_province, &pr, id, &self.people);
             }
         }
         if let Some(p) = self.people.get_mut(id) {
             p.location_id = place_id.map(|l| format!("l{}", l.get()));
         }
         if alive {
-            self.ensure_people_slots();
             if let Some(pl) = place_id {
-                indices::put_vec(&mut self.by_place, pl, id, Some(&self.people_slots));
+                indices::put_vec(&mut self.by_place, pl, id, Some(&self.people));
             }
             if let Some(pr) = new_prov {
-                indices::put_vec(&mut self.by_province, pr, id, Some(&self.people_slots));
+                indices::put_vec(&mut self.by_province, pr, id, Some(&self.people));
             }
         }
         Ok(())
@@ -474,9 +525,6 @@ impl WorldDb {
             self.detach_item_indices(id);
         }
         self.items.insert_with_id(id, record);
-        if !existed {
-            self.record_appended_item_slot(id);
-        }
         self.attach_item_indices(id, !existed);
     }
 
@@ -492,7 +540,7 @@ impl WorldDb {
             return Ok(());
         }
         if let Some(owner) = old_owner {
-            indices::remove_vec(&mut self.items_by_owner, &owner, id);
+            indices::remove_vec_ordered(&mut self.items_by_owner, &owner, id, &self.items);
         }
         if let Some(it) = self.items.get_mut(id) {
             it.owner_id = owner_id.clone();
@@ -500,8 +548,7 @@ impl WorldDb {
         if let Some(owner) = owner_id
             && !owner.is_empty()
         {
-            self.ensure_items_slots();
-            indices::put_vec(&mut self.items_by_owner, owner, id, Some(&self.items_slots));
+            indices::put_vec(&mut self.items_by_owner, owner, id, Some(&self.items));
         }
         Ok(())
     }
@@ -513,9 +560,6 @@ impl WorldDb {
             self.detach_tie_indices(id);
         }
         self.ties.insert_with_id(id, record);
-        if !existed {
-            self.record_appended_tie_slot(id);
-        }
         self.attach_tie_indices(id, !existed);
     }
 
@@ -523,40 +567,6 @@ impl WorldDb {
     pub fn remove_tie(&mut self, id: TieId) -> Option<TieRecord> {
         self.detach_tie_indices(id);
         self.ties.remove(id)
-    }
-
-    /// Allocates the next monotonic 1-based ID for `table`, honoring `next_ids` and table floors.
-    pub fn alloc_id(&mut self, table: &str) -> u32 {
-        let table_floor = match table {
-            "people" => self.people.next_id(),
-            "items" => self.items.next_id(),
-            "sects" => self.sects.next_id(),
-            "places" => self.places.next_id(),
-            "regions" => self.regions.next_id(),
-            "provinces" => self.provinces.next_id(),
-            "events" => self.events.next_id(),
-            "ties" => self.ties.next_id(),
-            "auctions" => self.auctions.next_id(),
-            _ => 1,
-        };
-        let key = table.to_owned();
-        let persisted_floor = self.next_ids.get(&key).copied().unwrap_or(1);
-        let id = table_floor.max(persisted_floor).max(1);
-        let next = id.saturating_add(1);
-        self.next_ids.insert(key, next);
-        match table {
-            "people" => self.people.set_next_id_floor(next),
-            "items" => self.items.set_next_id_floor(next),
-            "sects" => self.sects.set_next_id_floor(next),
-            "places" => self.places.set_next_id_floor(next),
-            "regions" => self.regions.set_next_id_floor(next),
-            "provinces" => self.provinces.set_next_id_floor(next),
-            "events" => self.events.set_next_id_floor(next),
-            "ties" => self.ties.set_next_id_floor(next),
-            "auctions" => self.auctions.set_next_id_floor(next),
-            _ => {}
-        }
-        id
     }
 
     /// Inserts or replaces a sect record preserving table order.
@@ -591,7 +601,12 @@ impl WorldDb {
     }
 
     /// Marks `id` dirty for incremental relationship hook updates (`S8b_ties`).
+    ///
+    /// Ignores IDs exceeding [`MAX_TABLE_ID`] so Tag-3 sparse roundtrips never reject dirty queues.
     pub fn mark_hook_dirty(&mut self, id: PersonId) {
+        if id.get() > MAX_TABLE_ID {
+            return;
+        }
         self.hook_dirty_people.insert(id, ());
     }
 
@@ -609,21 +624,29 @@ impl WorldDb {
         self.hook_dirty_people.keys().copied().collect()
     }
 
-    /// Restores `hook_dirty_people` keys from a snapshot during save decode.
+    /// Restores `hook_dirty_people` keys from a snapshot during save decode, ignoring out-of-range IDs.
     pub fn restore_hook_dirty(&mut self, ids: Vec<PersonId>) {
-        let mut map = OrdMap::new();
+        let mut map = OrdMap::with_capacity(ids.len());
         for id in ids {
-            map.insert(id, ());
+            if id.get() <= MAX_TABLE_ID {
+                map.insert(id, ());
+            }
         }
         self.hook_dirty_people = map;
     }
 
     /// Formula H money conservation gap summed in exact `people` + `sects` table order.
+    ///
+    /// Intentionally includes all `people` rows (including deceased records holding an unsettled
+    /// estate after `migrate_player`) so no stones can vanish from `M` on death; v1 import
+    /// (`import_people`) zeroes dead non-player balances to stay aligned with v1 `money_in_world()`.
     #[must_use]
     pub fn ledger_gap(&self) -> f64 {
-        let people_order: Vec<PersonId> = self.people.iter().map(|(id, _)| id).collect();
-        let sect_order: Vec<SectId> = self.sects.iter().map(|(id, _)| id).collect();
-        self.ledger.ledger_gap(&people_order, &sect_order)
+        let m_now = self.ledger.total_m_iter(
+            self.people.iter().map(|(id, _)| id),
+            self.sects.iter().map(|(id, _)| id),
+        );
+        self.ledger.ledger_gap_from_total_m(m_now)
     }
 
     #[cfg(test)]
@@ -669,6 +692,16 @@ struct WorldDbDe {
 impl<'de> Deserialize<'de> for WorldDb {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let raw = WorldDbDe::deserialize(deserializer)?;
+        for &n in raw.next_ids.values() {
+            check_next_id(n).map_err(serde::de::Error::custom)?;
+        }
+        for &pid in raw.hook_dirty_people.keys() {
+            if pid.get() > MAX_TABLE_ID {
+                return Err(serde::de::Error::custom(format!(
+                    "hook_dirty_people id '{pid}' exceeds {MAX_TABLE_ID}"
+                )));
+            }
+        }
         let mut db = Self {
             people: raw.people,
             items: raw.items,
@@ -693,7 +726,40 @@ impl<'de> Deserialize<'de> for WorldDb {
             hook_dirty_people: raw.hook_dirty_people,
             ..Self::default()
         };
+        db.apply_next_id_floors();
+        verify_all_table_ids(&db).map_err(serde::de::Error::custom)?;
+        db.verify_non_table_map_ids()
+            .map_err(serde::de::Error::custom)?;
         db.rebuild_indices();
         Ok(db)
     }
+}
+
+fn verify_table_ids<Id: IdKey, T>(
+    label: &str,
+    table: &Table<Id, T>,
+    id_of: impl Fn(&T) -> &str,
+) -> SimResult<()> {
+    for (id, rec) in table.iter() {
+        let actual = id_of(rec);
+        if !audit::id_matches(id, actual) {
+            return Err(SimError::SaveCorrupt {
+                reason: format!("{label}[{id}].id '{actual}' does not match key '{id}'"),
+            });
+        }
+    }
+    Ok(())
+}
+
+fn verify_all_table_ids(db: &WorldDb) -> SimResult<()> {
+    verify_table_ids("people", &db.people, |r| r.id.as_str())?;
+    verify_table_ids("items", &db.items, |r| r.id.as_str())?;
+    verify_table_ids("sects", &db.sects, |r| r.id.as_str())?;
+    verify_table_ids("places", &db.places, |r| r.id.as_str())?;
+    verify_table_ids("regions", &db.regions, |r| r.id.as_str())?;
+    verify_table_ids("provinces", &db.provinces, |r| r.id.as_str())?;
+    verify_table_ids("events", &db.events, |r| r.id.as_str())?;
+    verify_table_ids("ties", &db.ties, |r| r.id.as_str())?;
+    verify_table_ids("auctions", &db.auctions, |r| r.id.as_str())?;
+    Ok(())
 }

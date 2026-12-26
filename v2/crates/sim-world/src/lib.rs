@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod auctions;
+pub mod bilingual;
 pub mod build_gen;
 pub mod builder;
 pub mod demographics;

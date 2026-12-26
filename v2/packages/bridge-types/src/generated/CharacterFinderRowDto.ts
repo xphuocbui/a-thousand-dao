@@ -43,4 +43,8 @@ location_id: string | null,
 /**
  * Cached combat rating score when ranked.
  */
-rating: number | null, };
+rating: number | null, 
+/**
+ * True when this entity is a spirit beast rather than a human cultivator.
+ */
+is_beast: boolean, };

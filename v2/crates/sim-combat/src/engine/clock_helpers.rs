@@ -416,7 +416,9 @@ fn merge_moved_status(
             each,
             ..StatusState::default()
         };
-        o.order[o.n_order] = sid;
-        o.n_order += 1;
+        if o.n_order < o.order.len() {
+            o.order[o.n_order] = sid;
+            o.n_order += 1;
+        }
     }
 }

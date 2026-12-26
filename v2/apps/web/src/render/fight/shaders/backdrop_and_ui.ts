@@ -90,27 +90,25 @@ export const DUEL_SCROLL_BACKDROP_FRAG = /* glsl */ `
       }
       vec4 tex = texture2D(uTexture, clamp(imgUv, vec2(0.0), vec2(1.0)));
       float lum = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
-      vec3 graded = mix(tex.rgb, vec3(lum), uDesaturate) * uExposure;
-      // Subtle warm Song-Ming dusk atmosphere wash so the painted arena harmonizes with rosewood UI.
-      col = mix(graded, graded * vec3(1.08, 0.99, 0.90) + vec3(0.03, 0.02, 0.01), 0.32);
+      col = mix(tex.rgb, vec3(lum), uDesaturate) * uExposure;
     } else {
-      vec3 washTop = vec3(0.145, 0.106, 0.082);
-      vec3 washBot = vec3(0.212, 0.149, 0.106);
+      vec3 washTop = vec3(0.102, 0.078, 0.063);
+      vec3 washBot = vec3(0.149, 0.106, 0.078);
       col = mix(washTop, washBot, smoothstep(0.0, 1.0, uv.y));
-      col = mix(col, uRegionTint * 1.28, 0.24);
+      col = mix(col, uRegionTint, 0.26);
 
       float ridgeFar = 0.52 + 0.08 * sin(uv.x * 5.2 + 0.7) + 0.04 * sin(uv.x * 13.0 + 2.1);
       float ridgeNear = 0.68 + 0.07 * sin(uv.x * 3.8 + 2.4) + 0.03 * cos(uv.x * 9.5);
       float farMask = smoothstep(ridgeFar - 0.03, ridgeFar + 0.03, uv.y);
       float nearMask = smoothstep(ridgeNear - 0.025, ridgeNear + 0.025, uv.y);
-      col = mix(col, col * 0.72, farMask * 0.58);
-      col = mix(col, col * 0.55, nearMask * 0.74);
+      col = mix(col, col * 0.76, farMask * 0.55);
+      col = mix(col, col * 0.62, nearMask * 0.70);
     }
 
-    vec2 centered = (uv - vec2(0.5)) * vec2(1.18, 1.28);
-    float radVig = smoothstep(0.46, 1.18, length(centered));
-    float tbVig = smoothstep(0.36, 0.52, abs(uv.y - 0.5));
-    float vig = clamp(max(radVig, tbVig * 0.68) * uVignetteStrength * 0.72, 0.0, 0.64);
+    vec2 centered = (uv - vec2(0.5)) * vec2(1.35, 1.45);
+    float radVig = smoothstep(0.32, 1.08, length(centered));
+    float tbVig = smoothstep(0.26, 0.50, abs(uv.y - 0.5));
+    float vig = clamp(max(radVig, tbVig * 0.88) * uVignetteStrength, 0.0, 0.94);
     col = mix(col, uVignetteColor, vig);
     gl_FragColor = vec4(col, 1.0);
   }
@@ -153,7 +151,7 @@ export const VFX_PORTRAIT_JUICE_FRAG = /* glsl */ `
     float struckGlint = (1.0 - smoothstep(0.0, 0.055, struckEdge))
       * (1.0 - smoothstep(0.0, 0.45, abs(uv.y - 0.5) * 1.15));
 
-    float effFlash = uFlashAmount * mix(1.0, 0.36, reduced);
+    float effFlash = uFlashAmount * (1.0 - reduced);
     float flashRim = ((outerLine * 0.92 + innerHalo * 0.42) * mix(0.28, 1.0, dirWeight)
       + struckGlint * 0.65 * abs(uImpactSide)) * effFlash;
 
@@ -275,6 +273,7 @@ export const VFX_WARD_MANDALA_FRAG = /* glsl */ `
   uniform float uColourblindDashed;
   uniform vec2 uFrameSize;
   uniform float uReducedMotion;
+  uniform float uFlashAllowed;
   uniform float uFacing;
   uniform sampler2D uShellTex;
   uniform float uUseShellTex;
@@ -352,9 +351,9 @@ export const VFX_WARD_MANDALA_FRAG = /* glsl */ `
     float shatterMask = 1.0;
     if (uShatterProgress > 0.001) {
       float sp = clamp(uShatterProgress, 0.0, 1.0);
-      texUv.x -= sp * 0.06;
-      texUv.y = (texUv.y - 0.5) / (1.0 + sp * 0.14) + 0.5;
-      shatterFlash = (sp < 0.24) ? (sin(clamp(sp / 0.24, 0.0, 1.0) * 3.14159265) * 1.15) : 0.0;
+      texUv.x -= sp * 0.06 * motionOn;
+      texUv.y = (texUv.y - 0.5) / (1.0 + sp * 0.14 * motionOn) + 0.5;
+      shatterFlash = ((sp < 0.24) ? (sin(clamp(sp / 0.24, 0.0, 1.0) * 3.14159265) * 1.15) : 0.0) * clamp(uFlashAllowed, 0.0, 1.0) * motionOn;
       float nDissolve = fbm2(texUv * vec2(7.0, 9.0) + vec2(uCrackSeed * 3.7, 1.9));
       float dCut = smoothstep(sp * 1.18 - 0.22, sp * 1.18 + 0.06, nDissolve);
       shatterMask = mix(1.0, dCut, smoothstep(0.10, 0.20, sp)) * (1.0 - smoothstep(0.65, 1.0, sp));

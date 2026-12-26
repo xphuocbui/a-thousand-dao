@@ -1,5 +1,7 @@
 //! Side initialization, `0.45x` opening cooldowns, logging, and talisman reason reporting.
 
+use std::sync::Arc;
+
 use sim_core::gmath;
 
 use super::{FIRST_ART_OPENING_CD_MULT, Fight};
@@ -11,6 +13,11 @@ use crate::types::{
 impl Fight {
     /// Initializes runtime state for side `idx` from compiled profile `p`.
     pub fn init_side(&mut self, idx: usize, p: Profile, label: char) {
+        self.init_side_arc(idx, Arc::new(p), label);
+    }
+
+    /// Initializes runtime state for side `idx` sharing an `Arc<Profile>` without cloning.
+    pub fn init_side_arc(&mut self, idx: usize, p: Arc<Profile>, label: char) {
         let u = self.k.u.get(p.realm).copied().unwrap_or(1.0);
         let u_att = u * p.stage_mult;
         let g = self.k.realm_def.get(p.realm).copied().unwrap_or(1.0);
@@ -160,8 +167,8 @@ impl Fight {
         s.last_art = -1;
         s.clear_active_states(0);
         if !s.profile.state_start_indices.is_empty() {
-            let starts = s.profile.state_start_indices.clone();
-            for sidx in starts {
+            let profile = Arc::clone(&s.profile);
+            for &sidx in &profile.state_start_indices {
                 s.enter_state(sidx as i32, false, 0, 2);
             }
         } else if s.profile.state_start_idx >= 0 {
@@ -213,10 +220,11 @@ impl Fight {
             let hz = if locked {
                 1.0
             } else {
-                1.0 + (art_speed_pct
+                (1.0 + (art_speed_pct
                     + self.m(idx, ModKeyId::ArtSpeed, Some(&art.base.ctx))
                     + art.base.node_speed_pct)
-                    / 100.0
+                    / 100.0)
+                    .max(0.01)
             };
             let mut cd = (art.base.cd / hz).max(self.k.cooldown_min);
             if art.base.is_talisman && art.base.talisman_cost_cd_mult != 1.0 {
@@ -224,7 +232,7 @@ impl Fight {
             }
             cd = self.maybe_snap_cd(idx, &art, cd);
             let haste = opening_haste_pct + self.m(idx, ModKeyId::OpeningHaste, None);
-            let first = (cd / (1.0 + haste / 100.0)).max(self.k.cooldown_min);
+            let first = (cd / (1.0 + haste / 100.0).max(0.01)).max(self.k.cooldown_min);
             self.sides[idx & 1].ready[i] = gmath::ms(first);
             if art.base.escape <= 0.0 && first < min_first {
                 min_first = first;

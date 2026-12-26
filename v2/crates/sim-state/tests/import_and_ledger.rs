@@ -183,6 +183,72 @@ fn imports_real_y200_prestate_zero_unconsumed_and_roundtrips_ttd2() {
     assert!(imported.db.items_by_named().len() > 700);
     assert!(imported.db.world.w_clock.is_some());
     assert!(imported.db.world.w_meta.is_some());
+    for s in 1..=7 {
+        let floor = imported
+            .db
+            .ledger
+            .pool_reserve_floor(&sim_state::MarketKey(format!("s{s}")));
+        assert!(floor > 0.0, "missing pool_reserve_floor for s{s}");
+    }
+    let eras = imported
+        .db
+        .world
+        .w_world_ledgers
+        .as_ref()
+        .and_then(|m| m.get("eras"))
+        .and_then(serde_json::Value::as_array)
+        .expect("w_world_ledgers.eras");
+    assert_eq!(eras.len(), 1_038);
+    assert!(eras.iter().all(serde_json::Value::is_object));
+
+    // RC01-P2-13: no phantom empty CopingTraitRecord synthesized from _nm bit 5.
+    let coping_some = imported
+        .db
+        .people
+        .values()
+        .filter(|p| {
+            p.npc_traits
+                .as_ref()
+                .and_then(|nt| nt.coping.as_ref())
+                .is_some()
+        })
+        .count();
+    let coping_empty = imported
+        .db
+        .people
+        .values()
+        .filter(|p| {
+            p.npc_traits
+                .as_ref()
+                .and_then(|nt| nt.coping.as_ref())
+                .is_some_and(|c| c.id.is_empty())
+        })
+        .count();
+    assert_eq!(coping_some, 134);
+    assert_eq!(coping_empty, 0);
+
+    // RC03-P0-10: v1 market classes remapped (`stock -> s`, `s -> supply_last`) and
+    // province buildings normalized from Array to Object.
+    let mk_s1 = imported.db.markets.get("mk:s1").expect("mk:s1");
+    let herb1 = mk_s1
+        .fields
+        .get("classes")
+        .and_then(|c| c.get("herb1"))
+        .expect("herb1");
+    assert!(herb1.get("stock").is_none());
+    assert!(herb1.get("supply_last").is_some());
+    assert!(herb1.get("s").is_some());
+    let v80 = imported
+        .db
+        .provinces
+        .get(sim_core::ProvinceId::from_u32(80).expect("v80"))
+        .expect("v80");
+    let b80 = v80
+        .buildings
+        .as_ref()
+        .and_then(serde_json::Value::as_object)
+        .expect("v80 buildings object");
+    assert_eq!(b80.len(), 8);
 
     // Verify legacy map_lens alias decodes cleanly on FrontendState.
     let fe: FrontendState =
@@ -354,7 +420,7 @@ fn ttd2_roundtrip_and_json_import_preserve_next_id_floor_without_reuse() {
         "player_id": "p1",
         "db": {
             "tables": {
-                "people": { "p1": { "id": "p1", "alive": true } },
+                "people": { "p1": { "id": "p1", "alive": true, "is_player": true } },
                 "money": { "m_books": { "season_start_m": 0.0 } }
             },
             "next_id": {
@@ -406,4 +472,202 @@ fn rejects_unknown_save_path() {
         "db": {"tables": {}, "next_id": {}}
     }"#;
     assert!(import_godot_json_save(sample).is_err());
+}
+
+/// Minimal Godot save with `tables` spliced in, imported through the public entry point.
+fn import_tables(tables: &str) -> Result<sim_state::ImportedSave, String> {
+    let json = format!(
+        r#"{{"version": 3, "seed": "1", "rng_state": "1", "rng_seed": "1", "year": 1,
+            "season": 0, "player_id": "", "db": {{"tables": {{{tables}}}, "next_id": {{}}}}}}"#
+    );
+    import_godot_json_save(json.as_bytes()).map_err(|e| e.to_string())
+}
+
+#[test]
+fn import_rejects_mismatched_record_id_and_dangling_player_id() {
+    let err = import_tables(r#""people": {"p2": {"id": "p9"}}"#).expect_err("mismatched id");
+    assert!(err.contains("does not match key 'p2'"), "{err}");
+    let dangling = br#"{
+        "version": 3, "seed": "1", "rng_state": "1", "rng_seed": "1",
+        "year": 1, "season": 0, "player_id": "p99",
+        "db": {"tables": {"people": {"p1": {"id": "p1", "alive": true}}}, "next_id": {}}
+    }"#;
+    let err2 = import_godot_json_save(dangling).expect_err("dangling player_id");
+    assert!(err2.to_string().contains("not found"), "{err2}");
+}
+
+#[test]
+fn import_rejects_damaged_rows_instead_of_defaulting_them() {
+    for (tables, needle) in [
+        (
+            r#""people": {"p2": {"id": "p2", "linh_thach": "90"}}"#,
+            "people[p2].linh_thach",
+        ),
+        (
+            r#""sects": {"s1": {"id": "s1", "treasury": null}}"#,
+            "sects[s1].treasury",
+        ),
+        (
+            r#""money": {"pool:s1": {"balance": "x"}}"#,
+            "money[pool:s1]",
+        ),
+        (r#""markets": {"mk:s1": 5}"#, "markets[mk:s1]"),
+        (r#""quests": {"q1": []}"#, "quests[q1]"),
+        (r#""world": {"w_clock": "bad"}"#, "world[w_clock]"),
+        (r#""people": {"p4294967295": {}}"#, "p4294967295"),
+        (
+            r#""people": {"p2": {"id": "p2", "tree_nodes": "AQID"}}"#,
+            "odd length",
+        ),
+        (
+            r#""people": {"p2": {"id": "p2", "tree_nodes": "AQIDB"}}"#,
+            "truncated",
+        ),
+    ] {
+        let err = import_tables(tables).expect_err(needle);
+        assert!(err.contains(needle), "{needle}: {err}");
+    }
+}
+
+#[test]
+fn import_restores_v1_defaults_on_compacted_dead_people() {
+    let imported = import_tables(
+        r#""people": {
+            "p2": {"id": "p2", "alive": false, "compacted": true, "realm_index": 2},
+            "p3": {"id": "p3", "alive": true, "realm_index": 2}
+        }"#,
+    )
+    .expect("import");
+    let get = |raw| {
+        let id = PersonId::from_u32(raw).expect("id");
+        imported.db.people.get(id).expect("person")
+    };
+    assert_eq!(get(2).level, 21);
+    assert_eq!(get(2).tree_baseline.as_deref(), Some("v5"));
+    assert_eq!(get(3).tree_baseline, None);
+}
+
+#[test]
+fn import_rejects_bad_version_player_id_and_next_id() {
+    for (raw, needle) in [
+        (
+            r#"{"version": 2, "seed": "1", "rng_state": "1", "rng_seed": "1", "year": 1, "season": 0, "player_id": "", "db": {"tables": {}, "next_id": {}}}"#,
+            "version 2",
+        ),
+        (
+            r#"{"version": 3, "seed": "1", "rng_state": "1", "rng_seed": "1", "year": 1, "season": 0, "player_id": "bogus", "db": {"tables": {}, "next_id": {}}}"#,
+            "invalid player_id",
+        ),
+        (
+            r#"{"version": 3, "seed": "1", "rng_state": "1", "rng_seed": "1", "year": 1, "season": 0, "player_id": "", "db": {"tables": {}, "next_id": []}}"#,
+            "db.next_id",
+        ),
+        (
+            r#"{"version": 3, "seed": "1", "rng_state": "1", "rng_seed": "1", "year": 1, "season": 0, "player_id": "", "db": {"tables": {}, "next_id": {"people": 4294967296}}}"#,
+            "db.next_id[people]",
+        ),
+    ] {
+        let err = import_godot_json_save(raw.as_bytes()).expect_err(needle);
+        assert!(err.to_string().contains(needle), "{needle}: {err}");
+    }
+    assert!(sim_state::parse_prefixed_id::<sim_core::PlaceId>("l", "l+1").is_none());
+    assert!(sim_state::parse_prefixed_id::<sim_core::PlaceId>("l", "l01").is_none());
+}
+
+#[test]
+fn import_rejects_player_id_with_is_player_false() {
+    let raw = br#"{
+        "version": 3, "seed": "1", "rng_state": "1", "rng_seed": "1",
+        "year": 1, "season": 0, "player_id": "p1",
+        "db": {"tables": {"people": {"p1": {"id": "p1", "alive": true, "is_player": false}}}, "next_id": {}}
+    }"#;
+    let err = import_godot_json_save(raw).expect_err("is_player=false must fail");
+    assert!(
+        matches!(err, sim_core::SimError::Invariant { .. }),
+        "expected Invariant error, got {err:?}"
+    );
+}
+
+#[test]
+fn import_preserves_table_insertion_order() {
+    let mut rows = Vec::new();
+    for i in 1..=10 {
+        rows.push(format!(r#""p{i}": {{"id": "p{i}", "alive": true}}"#));
+    }
+    let imported = import_tables(&format!(r#""people": {{{}}}"#, rows.join(", ")))
+        .expect("import ordered people");
+    let got: Vec<String> = imported
+        .db
+        .living()
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    let want: Vec<String> = (1..=10).map(|i| format!("p{i}")).collect();
+    assert_eq!(got, want);
+}
+
+#[test]
+fn import_accepts_progressed_world_keys_and_rating_mirrors() {
+    let raw = br#"{
+        "version": 3, "seed": "1", "rng_state": "1", "rng_seed": "1",
+        "year": 1, "season": 0, "player_id": "",
+        "rating_mirror_pending": {"season": 1},
+        "rating_mirror_current": {"season": 2},
+        "db": {
+            "tables": {
+                "world": {
+                    "w_succession_escrow": {},
+                    "w_evergreen_cycles": {},
+                    "w_living_eras": {},
+                    "w_loans": {},
+                    "w_manual_leaks": {},
+                    "w_par_manuals": {},
+                    "w_ties": {},
+                    "w_codex": {},
+                    "w_lives": {},
+                    "w_followups": {}
+                }
+            },
+            "next_id": {}
+        }
+    }"#;
+    let imported = import_godot_json_save(raw).expect("progressed save imports cleanly");
+    assert!(imported.report.unconsumed_paths.is_empty());
+    assert_eq!(imported.db.world.extras.len(), 10);
+    assert_eq!(imported.session.rating_mirror_pending["season"], 1);
+    assert_eq!(imported.session.rating_mirror_current["season"], 2);
+}
+
+#[test]
+fn import_rejects_untyped_id_mismatch_and_negative_reserve_floor() {
+    for (tables, needle) in [
+        (
+            r#""money": {"m_books": {"id": "wrong"}}"#,
+            "money[m_books].id",
+        ),
+        (
+            r#""markets": {"mk:s1": {"id": "mk:s2"}}"#,
+            "markets[mk:s1].id",
+        ),
+        (
+            r#""markets": {"mk:s1": {"pool_reserve_floor": -1.5}}"#,
+            "pool_reserve_floor",
+        ),
+        (
+            r#""event_meta": {"ev_a": {"id": "ev_b"}}"#,
+            "event_meta[ev_a].id",
+        ),
+        (r#""quests": {"q1": {"id": 123}}"#, "quests[q1].id"),
+        (
+            r#""quest_meta": {"qm": {"id": "other"}}"#,
+            "quest_meta[qm].id",
+        ),
+        (
+            r#""world": {"w_clock": {"id": "bad"}}"#,
+            "world[w_clock].id",
+        ),
+    ] {
+        let err = import_tables(tables).expect_err(needle);
+        assert!(err.contains(needle), "{needle}: {err}");
+    }
 }

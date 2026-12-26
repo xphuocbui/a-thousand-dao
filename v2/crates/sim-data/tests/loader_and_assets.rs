@@ -45,8 +45,8 @@ fn loads_all_88_active_jsons_with_exact_counts_and_w_meta() {
     assert_eq!(data.observer_mode.preset_ids.len(), 3);
     assert_eq!(data.observer_mode.journal_milestone_ids.len(), 10);
     assert_eq!(data.observer_mode.story_seed_ids.len(), 10);
-    assert_eq!(data.cast_ratings_count, 1_895);
-    assert_eq!(data.history_people_count, 2_014);
+    assert_eq!(data.cast_ratings.entries.len(), 1_895);
+    assert_eq!(data.world_history.people.len(), 2_014);
 
     // Wave 2 expanded Dao Do + Dao Ways assertions.
     assert_eq!(
@@ -277,10 +277,34 @@ fn shard_manifest_concat_list_merge_dict_scalar_and_errors() {
     assert_eq!(merged["lookup"]["k1"], 10);
     assert_eq!(merged["lookup"]["k2"], 20);
 
-    // Override whole-file replace works transparently.
+    // Stray override shard without override manifest does NOT splice into base manifest (RC1A-P2-04).
     mem.insert_override(
         "demo/02_b.json",
         br#"{"items": [{"id": "x9"}], "lookup": {"k9": 99}}"#.to_vec(),
+    );
+    let (base_isolated, _, _) = load_logical_stem(&mem, "demo").expect("load isolated base");
+    assert_eq!(base_isolated["items"][2]["id"], "x3");
+    assert_eq!(base_isolated["lookup"]["k2"], 20);
+
+    // Whole-stem sharded override (override manifest + shards) replaces base cleanly.
+    mem.insert_override(
+        "demo/_shard_manifest.json",
+        br#"{
+            "schema_version": 1,
+            "format": "shard_manifest_v1",
+            "stem": "demo",
+            "merge": {
+                "schema_version": "scalar",
+                "items": {"strategy": "concat_list", "unique_key": "id"},
+                "lookup": "merge_dict"
+            },
+            "shards": ["01_a.json", "02_b.json"]
+        }"#
+        .to_vec(),
+    );
+    mem.insert_override(
+        "demo/01_a.json",
+        br#"{"items": [{"id": "x1"}, {"id": "x2"}], "lookup": {"k1": 10}}"#.to_vec(),
     );
     let (overridden, _, _) = load_logical_stem(&mem, "demo").expect("load overridden shard");
     assert_eq!(overridden["items"][2]["id"], "x9");
@@ -357,4 +381,72 @@ fn fs_asset_source_override_replaces_whole_file() {
     let mut direct = Vec::new();
     file.read_to_end(&mut direct).expect("read direct");
     assert_eq!(bytes, direct);
+}
+
+#[test]
+fn l10n_validates_domain_falls_back_for_vi_and_checks_schema_version() {
+    let mut mem = MemoryAssetSource::new();
+    mem.insert(
+        "l10n/en/sample.json",
+        br#"{"schema_version": 1, "k": "hello"}"#.to_vec(),
+    );
+    mem.insert(
+        "l10n/en/bad_ver.json",
+        br#"{"schema_version": 0, "k": "bad"}"#.to_vec(),
+    );
+    let mut loader = L10nOverlayLoader::new();
+    let vi = loader
+        .load_domain(&mem, Locale::Vi, "sample")
+        .expect("vi falls back to en");
+    assert_eq!((vi.requested, vi.resolved), (Locale::Vi, Locale::En));
+    assert!(vi.is_fallback());
+    assert!(loader.load_domain(&mem, Locale::En, "sub/escape").is_err());
+    assert!(loader.load_domain(&mem, Locale::En, "..").is_err());
+    assert!(loader.load_domain(&mem, Locale::En, "bad_ver").is_err());
+}
+
+#[test]
+fn shard_strictness_and_override_monolith_to_shard_switch() {
+    // 1. Undeclared top-level shard key rejected.
+    let mut undecl = MemoryAssetSource::new();
+    undecl.insert(
+        "s/_shard_manifest.json",
+        br#"{"schema_version":1,"format":"shard_manifest_v1","stem":"s","merge":{"rows":"concat_list"},"shards":["a.json"]}"#.to_vec(),
+    );
+    undecl.insert("s/a.json", br#"{"rows":[],"typo_key":1}"#.to_vec());
+    assert!(load_logical_stem(&undecl, "s").is_err());
+
+    // 2. Unknown merge-rule field / unique_key on non-concat_list rejected.
+    let mut bad_rule = MemoryAssetSource::new();
+    bad_rule.insert(
+        "s/_shard_manifest.json",
+        br#"{"schema_version":1,"format":"shard_manifest_v1","stem":"s","merge":{"rows":{"strategy":"merge_dict","unique_key":"id"}},"shards":["a.json"]}"#.to_vec(),
+    );
+    bad_rule.insert("s/a.json", br#"{"rows":{}}"#.to_vec());
+    assert!(load_logical_stem(&bad_rule, "s").is_err());
+
+    // 3. Empty string unique_key rejected.
+    let mut empty_uk = MemoryAssetSource::new();
+    empty_uk.insert(
+        "s/_shard_manifest.json",
+        br#"{"schema_version":1,"format":"shard_manifest_v1","stem":"s","merge":{"rows":{"strategy":"concat_list","unique_key":"id"}},"shards":["a.json"]}"#.to_vec(),
+    );
+    empty_uk.insert("s/a.json", br#"{"rows":[{"id":""}]}"#.to_vec());
+    assert!(load_logical_stem(&empty_uk, "s").is_err());
+
+    // 4. Override switching monolith -> sharded succeeds without false dual-existence.
+    let mut switched = MemoryAssetSource::new();
+    switched.insert("demo.json", br#"{"schema_version":1,"n":1}"#.to_vec());
+    switched.insert_override(
+        "demo/_shard_manifest.json",
+        br#"{"schema_version":1,"format":"shard_manifest_v1","stem":"demo","merge":{"rows":"concat_list"},"shards":["a.json"]}"#.to_vec(),
+    );
+    switched.insert_override("demo/a.json", br#"{"rows":[1,2]}"#.to_vec());
+    assert_eq!(
+        discover_active_stems(&switched).expect("discover"),
+        vec!["demo"]
+    );
+    let (val, kind, _) = load_logical_stem(&switched, "demo").expect("load switched");
+    assert_eq!(kind, LoadedSourceKind::Sharded);
+    assert_eq!(val["rows"].as_array().expect("rows").len(), 2);
 }

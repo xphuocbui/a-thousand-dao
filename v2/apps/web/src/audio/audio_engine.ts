@@ -23,49 +23,25 @@ import {
   percentToDb,
   type BusName,
 } from "./audio_types.js";
+import { constantGain, gainRampAt, hasActiveRamp, scheduleGainTarget, type GainRamp } from "./gain_schedule.js";
+import {
+  MediaElementSourceTracker,
+  buildAudioBusGraph,
+  type AudioContextLike,
+  type AudioNodeLike,
+  type AudioParamLike,
+  type CompressorNodeLike,
+  type GainNodeLike,
+} from "./audio_bus_graph.js";
 
-/** Minimal structural `AudioParam` interface (satisfied by browser `AudioParam`). */
-export interface AudioParamLike {
-  value: number;
-  setValueAtTime(value: number, startTime: number): unknown;
-  linearRampToValueAtTime(value: number, endTime: number): unknown;
-  setTargetAtTime(target: number, startTime: number, timeConstant: number): unknown;
-  cancelScheduledValues(cancelTime: number): unknown;
-  cancelAndHoldAtTime?: (cancelTime: number) => unknown;
-}
-
-/** Minimal structural `AudioNode` interface. */
-export interface AudioNodeLike {
-  connect(destination: AudioNodeLike): unknown;
-  disconnect(): void;
-}
-
-/** Minimal structural `GainNode` interface. */
-export interface GainNodeLike extends AudioNodeLike {
-  readonly gain: AudioParamLike;
-}
-
-/** Minimal structural `DynamicsCompressorNode` interface. */
-export interface CompressorNodeLike extends AudioNodeLike {
-  readonly threshold: AudioParamLike;
-  readonly ratio: AudioParamLike;
-  readonly attack: AudioParamLike;
-  readonly release: AudioParamLike;
-  readonly knee: AudioParamLike;
-}
-
-/** Minimal structural `AudioContext` interface (Node-testable without global mocks). */
-export interface AudioContextLike {
-  readonly currentTime: number;
-  readonly state: "suspended" | "running" | "closed" | string;
-  readonly destination: AudioNodeLike;
-  createGain(): GainNodeLike;
-  createDynamicsCompressor(): CompressorNodeLike;
-  createMediaElementSource?(element: HTMLMediaElement): AudioNodeLike;
-  resume(): Promise<void>;
-  suspend(): Promise<void>;
-  close(): Promise<void>;
-}
+export { scheduleGainTarget } from "./gain_schedule.js";
+export type {
+  AudioContextLike,
+  AudioNodeLike,
+  AudioParamLike,
+  CompressorNodeLike,
+  GainNodeLike,
+};
 
 export interface BusSnapshot {
   readonly volumePct: number;
@@ -81,44 +57,13 @@ export interface AudioBusEngineOptions {
   readonly initialVolumes?: Partial<Record<BusName, number>>;
   readonly initialMute?: boolean;
   readonly rampSec?: number;
+  readonly onVisibilitySuspendChange?: (hidden: boolean) => void;
 }
 
 const DEFAULT_RAMP_SEC = 0.02;
 const DEFAULT_PAUSE_DUCK_FADE_SEC = 0.25;
 const DEFAULT_AMBIENCE_DUCK_FADE_SEC = 0.35;
 const MIN_AMBIENCE_DUCK_DB = -24.0;
-
-/**
- * Click-free gain scheduling helper: always cancels prior automation cleanly
- * before issuing `setTargetAtTime` or `linearRampToValueAtTime`.
- */
-export function scheduleGainTarget(
-  param: AudioParamLike,
-  now: number,
-  targetGain: number,
-  durationSec: number,
-  mode: "target" | "linear" = "linear",
-): void {
-  const safeTarget = Math.max(0, Number.isFinite(targetGain) ? targetGain : 0);
-  const safeDur = Math.max(0, Number.isFinite(durationSec) ? durationSec : 0);
-  const currentVal = Number.isFinite(param.value) ? param.value : 0;
-  if (typeof param.cancelAndHoldAtTime === "function") {
-    param.cancelAndHoldAtTime(now);
-  } else {
-    param.cancelScheduledValues(now);
-  }
-  param.setValueAtTime(currentVal, now);
-  if (safeDur <= 0.0005) {
-    param.setValueAtTime(safeTarget, now);
-    return;
-  }
-  if (mode === "target") {
-    const timeConstant = Math.max(0.001, safeDur / 3.0);
-    param.setTargetAtTime(safeTarget, now, timeConstant);
-  } else {
-    param.linearRampToValueAtTime(safeTarget, now + safeDur);
-  }
-}
 
 /**
  * 5-bus Web Audio mixer graph with dynamics processing, click-free automation,
@@ -134,6 +79,8 @@ export class AudioBusEngine {
   private sfxGlue: CompressorNodeLike | null = null;
   private busGains: Partial<Record<BusName, GainNodeLike>> = {};
   private duckGains: Partial<Record<"Music" | "Ambience", GainNodeLike>> = {};
+  private busRamps: Partial<Record<BusName, GainRamp>> = {};
+  private duckRamps: Partial<Record<"Music" | "Ambience", GainRamp>> = {};
 
   private readonly volumesPct: Record<BusName, number>;
   private masterMuted: boolean;
@@ -144,27 +91,47 @@ export class AudioBusEngine {
   private musicDuckReleaseLeft = 0;
   private musicPauseDuckDb = 0;
   private ambienceDuckDb = 0;
+  private ambiencePauseDuckDb = 0;
+  private readonly mediaSources = new MediaElementSourceTracker();
   private unlocked = false;
   private suspendedByVisibility = false;
   private listenersAttached = false;
   private disposed = false;
+  private visibilityGen = 0;
+  private visibilityListener: ((hidden: boolean) => void) | null = null;
+  private readonly levelListeners = new Set<() => void>();
 
   private readonly onGesture = (): void => {
     void this.unlock();
   };
 
   private readonly onVisibilityChange = (): void => {
-    if (typeof document === "undefined" || this.ctx === null || this.disposed) {
+    if (typeof document === "undefined" || this.disposed) {
       return;
     }
+    this.visibilityGen += 1;
+    const gen = this.visibilityGen;
     if (document.hidden) {
-      if (this.ctx.state === "running") {
+      if (this.ctx !== null && this.ctx.state === "running") {
         this.suspendedByVisibility = true;
         void this.ctx.suspend();
       }
-    } else if (this.suspendedByVisibility && this.unlocked) {
+      this.visibilityListener?.(true);
+    } else {
+      if (this.ctx !== null && this.unlocked && (this.suspendedByVisibility || this.ctx.state === "suspended")) {
+        this.suspendedByVisibility = false;
+        void Promise.resolve(this.ctx.resume())
+          .catch(() => { /* ignore autoplay/headless resume errors */ })
+          .then(() => {
+            if (this.disposed || this.visibilityGen !== gen || this.suspendedByVisibility || document.hidden) {
+              return;
+            }
+            this.visibilityListener?.(false);
+          });
+        return;
+      }
       this.suspendedByVisibility = false;
-      void this.ctx.resume();
+      this.visibilityListener?.(false);
     }
   };
 
@@ -172,6 +139,7 @@ export class AudioBusEngine {
     this.contextFactory = options.contextFactory;
     this.rampSec = Math.max(0, options.rampSec ?? DEFAULT_RAMP_SEC);
     this.masterMuted = options.initialMute ?? false;
+    this.visibilityListener = options.onVisibilitySuspendChange ?? null;
     this.volumesPct = {
       Master: clampNum(options.initialVolumes?.Master ?? 100, 0, 100),
       Music: clampNum(options.initialVolumes?.Music ?? 80, 0, 100),
@@ -220,23 +188,38 @@ export class AudioBusEngine {
     return this.busGains[bus] ?? null;
   }
 
-  /** Connects an HTML `<audio>` element directly to `Music` or `Ambience` via `MediaElementAudioSourceNode`. */
+  /** Connects an HTML `<audio>` element directly to `Music` or `Ambience` via a tracked `MediaElementAudioSourceNode`. */
   connectMediaElement(
     element: HTMLMediaElement,
     bus: "Music" | "Ambience",
   ): AudioNodeLike | null {
     const ctx = this.ensureContext();
     const target = this.busGains[bus];
-    if (
-      ctx === null ||
-      target === undefined ||
-      typeof ctx.createMediaElementSource !== "function"
-    ) {
+    if (ctx === null || target === undefined) {
       return null;
     }
-    const source = ctx.createMediaElementSource(element);
+    const source = this.mediaSources.create(ctx, element);
+    if (source === null) {
+      return null;
+    }
     source.connect(target);
     return source;
+  }
+
+  /** Creates a tracked `MediaElementAudioSourceNode` on an existing context (never forces pre-gesture creation). */
+  createTrackedMediaElementSource(element: HTMLMediaElement): AudioNodeLike | null {
+    if (this.ctx === null) return null;
+    return this.mediaSources.create(this.ctx, element);
+  }
+
+  /** Disconnects and untracks a previously created `MediaElementAudioSourceNode` (`RC607-P3-22`). */
+  disconnectMediaElement(node: AudioNodeLike | null): void {
+    this.mediaSources.disconnect(node);
+  }
+
+  /** Returns the count of currently tracked `MediaElementAudioSourceNode`s. */
+  trackedMediaElementCount(): number {
+    return this.mediaSources.trackedCount();
   }
 
   /** Unlocks autoplay on user gesture (`pointerdown` / `keydown` / `touchstart`). */
@@ -250,17 +233,30 @@ export class AudioBusEngine {
     }
   }
 
+  /** Registers a listener invoked when document visibility pauses/resumes audio (RC507-P3-20). */
+  setVisibilitySuspendListener(listener: ((hidden: boolean) => void) | null): void {
+    this.visibilityListener = listener;
+  }
+
+  /** Calls `listener` after any volume or mute change, whoever made it; returns an unsubscribe callback. */
+  subscribeLevels(listener: () => void): () => void {
+    this.levelListeners.add(listener);
+    return () => { this.levelListeners.delete(listener); };
+  }
+
   /** Sets a bus volume percentage (`0..100`) with click-free gain ramping. */
   setBusVolumePct(bus: BusName, pct: number, fadeSec: number = this.rampSec): void {
     const clamped = clampNum(pct, 0, 100);
     this.volumesPct[bus] = clamped;
     this.applyBusGain(bus, fadeSec);
+    this.emitLevels();
   }
 
   /** Sets master mute state with click-free gain ramping. */
   setMasterMute(muted: boolean, fadeSec: number = this.rampSec): void {
     this.masterMuted = muted;
     this.applyBusGain("Master", fadeSec);
+    this.emitLevels();
   }
 
   /** Applies mute + all 5 bus percentages together (e.g. from `SettingsDto`). */
@@ -277,6 +273,7 @@ export class AudioBusEngine {
       }
       this.applyBusGain(bus, fadeSec);
     }
+    this.emitLevels();
   }
 
   /** Returns the current master mute flag. */
@@ -294,9 +291,14 @@ export class AudioBusEngine {
     return this.musicPauseDuckDb;
   }
 
-  /** Returns the current Ambience duck offset in dB (`<= 0`). */
+  /** Returns the current total Ambience duck offset in dB (`<= 0`, fight + pause duck combined). */
   currentAmbienceDuckDb(): number {
-    return this.ambienceDuckDb;
+    return clampNum(this.ambienceDuckDb + this.ambiencePauseDuckDb, MIN_AMBIENCE_DUCK_DB, 0);
+  }
+
+  /** Returns the current pause-menu Ambience duck offset in dB (`<= 0`). */
+  currentAmbiencePauseDuckDb(): number {
+    return this.ambiencePauseDuckDb;
   }
 
   /**
@@ -340,8 +342,11 @@ export class AudioBusEngine {
     }
   }
 
-  /** Steps temporary Music duck hold/release envelope deterministically by `deltaSec`. */
-  stepDuck(deltaSec: number): void {
+  /**
+   * Steps temporary Music duck hold/release envelope deterministically by `deltaSec`. Call it from one
+   * clock only. `fadeSec` should match the caller's step so a coarse clock still releases smoothly.
+   */
+  stepDuck(deltaSec: number, fadeSec: number = 0.015): void {
     if (!Number.isFinite(deltaSec) || deltaSec <= 0) {
       return;
     }
@@ -377,7 +382,7 @@ export class AudioBusEngine {
       this.musicDuckPeakDb = 0;
       this.musicDuckReleaseTotal = 0;
     }
-    this.applyMusicDuckGain(0.015, "linear");
+    this.applyMusicDuckGain(fadeSec, "linear");
   }
 
   /** Smoothly applies pause-menu Music ducking (e.g. `-4 dB` over `0.25 s`). */
@@ -396,27 +401,22 @@ export class AudioBusEngine {
   }
 
   /** Smoothly applies Ambience ducking (e.g. `-6 dB` during active combat). */
-  setAmbienceDuckDb(
-    duckDb: number,
-    fadeSec: number = DEFAULT_AMBIENCE_DUCK_FADE_SEC,
-  ): void {
-    const safeDb = Number.isFinite(duckDb)
-      ? clampNum(duckDb, MIN_AMBIENCE_DUCK_DB, 0)
-      : 0;
-    if (Math.abs(this.ambienceDuckDb - safeDb) < 1e-4) {
-      return;
-    }
+  setAmbienceDuckDb(duckDb: number, fadeSec: number = DEFAULT_AMBIENCE_DUCK_FADE_SEC): void {
+    const safeDb = Number.isFinite(duckDb) ? clampNum(duckDb, MIN_AMBIENCE_DUCK_DB, 0) : 0;
+    if (Math.abs(this.ambienceDuckDb - safeDb) < 1e-4) return;
     this.ambienceDuckDb = safeDb;
-    const duckNode = this.duckGains.Ambience;
-    if (duckNode !== undefined && this.ctx !== null) {
-      scheduleGainTarget(
-        duckNode.gain,
-        this.ctx.currentTime,
-        dbToGain(this.ambienceDuckDb),
-        Math.max(0, fadeSec),
-        "target",
-      );
-    }
+    this.applyAmbienceDuckGain(Math.max(0, fadeSec));
+  }
+
+  /** Smoothly applies pause-menu Ambience ducking (`-4 dB` matching v1 FP-46; `RC607-P3-09`). */
+  setAmbiencePauseDuckDb(
+    duckDb: number,
+    fadeSec: number = DEFAULT_PAUSE_DUCK_FADE_SEC,
+  ): void {
+    const safeDb = Number.isFinite(duckDb) ? clampNum(duckDb, MIN_DUCK_DB, 0) : 0;
+    if (Math.abs(this.ambiencePauseDuckDb - safeDb) < 1e-4) return;
+    this.ambiencePauseDuckDb = safeDb;
+    this.applyAmbienceDuckGain(Math.max(0, fadeSec));
   }
 
   /** Returns the Master limiter node if initialized. */
@@ -454,7 +454,7 @@ export class AudioBusEngine {
     return {
       Master: makeEntry("Master", 0),
       Music: makeEntry("Music", musicDuckTotal),
-      Ambience: makeEntry("Ambience", this.ambienceDuckDb),
+      Ambience: makeEntry("Ambience", this.currentAmbienceDuckDb()),
       SFX: makeEntry("SFX", 0),
       UI: makeEntry("UI", 0),
     };
@@ -466,7 +466,10 @@ export class AudioBusEngine {
       return;
     }
     this.disposed = true;
+    this.visibilityListener = null;
     this.detachBrowserListeners();
+    this.levelListeners.clear();
+    this.mediaSources.disconnectAll();
     if (this.ctx !== null && this.ctx.state !== "closed") {
       void this.ctx.close();
     }
@@ -476,94 +479,68 @@ export class AudioBusEngine {
     this.sfxGlue = null;
     this.busGains = {};
     this.duckGains = {};
+    this.busRamps = {};
+    this.duckRamps = {};
   }
 
   private attachContext(ctx: AudioContextLike): void {
     this.ctx = ctx;
-
-    // Master limiter matching default_bus_layout.tres (ceiling -1 dB, ratio 20).
-    const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.setValueAtTime(-1.0, ctx.currentTime);
-    limiter.knee.setValueAtTime(0.0, ctx.currentTime);
-    limiter.ratio.setValueAtTime(20.0, ctx.currentTime);
-    limiter.attack.setValueAtTime(0.001, ctx.currentTime);
-    limiter.release.setValueAtTime(0.05, ctx.currentTime);
-    limiter.connect(ctx.destination);
-    this.masterLimiter = limiter;
-
-    const masterGain = ctx.createGain();
-    masterGain.connect(limiter);
-    this.masterGain = masterGain;
-    this.busGains.Master = masterGain;
-
-    // Music: busGain -> duckGain -> masterGain
-    const musicDuck = ctx.createGain();
-    musicDuck.gain.setValueAtTime(
-      dbToGain(this.musicDuckDb + this.musicPauseDuckDb),
-      ctx.currentTime,
+    const graph = buildAudioBusGraph(
+      ctx,
+      this.musicDuckDb + this.musicPauseDuckDb,
+      this.currentAmbienceDuckDb(),
     );
-    musicDuck.connect(masterGain);
-    this.duckGains.Music = musicDuck;
-    const musicGain = ctx.createGain();
-    musicGain.connect(musicDuck);
-    this.busGains.Music = musicGain;
-
-    // Ambience: busGain -> duckGain -> masterGain
-    const ambDuck = ctx.createGain();
-    ambDuck.gain.setValueAtTime(dbToGain(this.ambienceDuckDb), ctx.currentTime);
-    ambDuck.connect(masterGain);
-    this.duckGains.Ambience = ambDuck;
-    const ambGain = ctx.createGain();
-    ambGain.connect(ambDuck);
-    this.busGains.Ambience = ambGain;
-
-    // SFX: busGain -> SfxGlue compressor (-14 dB, ratio 2.5, 8 ms / 160 ms) -> masterGain
-    const sfxGlue = ctx.createDynamicsCompressor();
-    sfxGlue.threshold.setValueAtTime(-14.0, ctx.currentTime);
-    sfxGlue.knee.setValueAtTime(6.0, ctx.currentTime);
-    sfxGlue.ratio.setValueAtTime(2.5, ctx.currentTime);
-    sfxGlue.attack.setValueAtTime(0.008, ctx.currentTime);
-    sfxGlue.release.setValueAtTime(0.16, ctx.currentTime);
-    sfxGlue.connect(masterGain);
-    this.sfxGlue = sfxGlue;
-    const sfxGain = ctx.createGain();
-    sfxGain.connect(sfxGlue);
-    this.busGains.SFX = sfxGain;
-
-    // UI: busGain -> masterGain
-    const uiGain = ctx.createGain();
-    uiGain.connect(masterGain);
-    this.busGains.UI = uiGain;
-
+    this.masterLimiter = graph.masterLimiter;
+    this.masterGain = graph.masterGain;
+    this.sfxGlue = graph.sfxGlue;
+    this.busGains = graph.busGains;
+    this.duckGains = graph.duckGains;
+    this.duckRamps = graph.duckRamps;
     for (const bus of BUS_NAMES) {
       this.applyBusGain(bus, 0);
     }
   }
 
+  private applyAmbienceDuckGain(fadeSec: number): void {
+    const duckNode = this.duckGains.Ambience;
+    if (duckNode === undefined || this.ctx === null) return;
+    const now = this.ctx.currentTime;
+    const dur = Math.max(0, fadeSec);
+    const prevRamp = this.duckRamps.Ambience ?? constantGain(1);
+    const from = gainRampAt(prevRamp, now);
+    const target = dbToGain(this.currentAmbienceDuckDb());
+    scheduleGainTarget(duckNode.gain, now, target, dur, "target", from, hasActiveRamp(prevRamp, now));
+    this.duckRamps.Ambience = dur > 0 ? { from, to: target, startSec: now, endSec: now + dur, mode: "target" } : constantGain(target);
+  }
+
+  private emitLevels(): void {
+    for (const listener of this.levelListeners) listener();
+  }
+
   private applyBusGain(bus: BusName, fadeSec: number): void {
     const node = this.busGains[bus];
-    if (node === undefined || this.ctx === null) {
-      return;
-    }
+    if (node === undefined || this.ctx === null) return;
     const pct = this.volumesPct[bus];
     const muted = pct <= 0 || (bus === "Master" && this.masterMuted);
-    const targetGain = muted ? 0 : dbToGain(percentToDb(pct));
-    scheduleGainTarget(node.gain, this.ctx.currentTime, targetGain, fadeSec, "linear");
+    const target = muted ? 0 : dbToGain(percentToDb(pct));
+    const now = this.ctx.currentTime;
+    const dur = Math.max(0, fadeSec);
+    const prevRamp = this.busRamps[bus] ?? constantGain(target);
+    const from = gainRampAt(prevRamp, now);
+    scheduleGainTarget(node.gain, now, target, dur, "linear", from, hasActiveRamp(prevRamp, now));
+    this.busRamps[bus] = dur > 0 ? { from, to: target, startSec: now, endSec: now + dur, mode: "linear" } : constantGain(target);
   }
 
   private applyMusicDuckGain(fadeSec: number, mode: "target" | "linear"): void {
     const duckNode = this.duckGains.Music;
-    if (duckNode === undefined || this.ctx === null) {
-      return;
-    }
-    const combinedDb = Math.max(MIN_DB, this.musicDuckDb + this.musicPauseDuckDb);
-    scheduleGainTarget(
-      duckNode.gain,
-      this.ctx.currentTime,
-      dbToGain(combinedDb),
-      fadeSec,
-      mode,
-    );
+    if (duckNode === undefined || this.ctx === null) return;
+    const target = dbToGain(Math.max(MIN_DB, this.musicDuckDb + this.musicPauseDuckDb));
+    const now = this.ctx.currentTime;
+    const dur = Math.max(0, fadeSec);
+    const prevRamp = this.duckRamps.Music ?? constantGain(1);
+    const from = gainRampAt(prevRamp, now);
+    scheduleGainTarget(duckNode.gain, now, target, dur, mode, from, hasActiveRamp(prevRamp, now));
+    this.duckRamps.Music = dur > 0 ? { from, to: target, startSec: now, endSec: now + dur, mode } : constantGain(target);
   }
 
   private attachBrowserListeners(): void {

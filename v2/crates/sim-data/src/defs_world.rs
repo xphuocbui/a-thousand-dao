@@ -50,22 +50,22 @@ pub struct ProvinceStatsDef {
     pub production: OrdMap<String, f64>,
     /// Initial own-output map (`good -> rate`).
     pub own_output: OrdMap<String, f64>,
-    /// Primary produced good slug.
-    pub main_good: String,
+    /// Authored `main_good`, or `None` when JSON has `null` or omits it.
+    pub main_good_opt: Option<String>,
     /// Secondary produced good slugs.
     pub secondary_goods: Vec<String>,
     /// Initial province buildings.
     pub buildings: Vec<ProvinceBuildingEntryDef>,
     /// Initial building slots.
     pub slots: u32,
-    /// Initial infrastructure value.
-    pub infrastructure: f64,
+    /// Authored `infrastructure`, or `None` for wild provinces with `null`.
+    pub infrastructure_opt: Option<f64>,
     /// Prior/old infrastructure value.
     pub infra_old: f64,
     /// Infrastructure usage.
     pub usage: f64,
-    /// Access factor (`0.0..=1.0`).
-    pub access: f64,
+    /// Authored `access`, or `None` for wild provinces with `null`.
+    pub access_opt: Option<f64>,
     /// Development tier.
     pub development: u32,
 }
@@ -228,8 +228,10 @@ pub struct LegendaryItemDef {
     pub kind: String,
     /// Role slug.
     pub role: String,
-    /// Maker cast/sect key.
+    /// Maker cast/sect key (`""` when null or absent).
     pub made_by: String,
+    /// Maker cast/sect key preserving `null` vs `""`.
+    pub made_by_opt: Option<String>,
     /// Year crafted.
     pub made_year: Option<i32>,
     /// Status (`"held"`, `"lost"`, etc.).
@@ -494,6 +496,8 @@ pub struct PlaceLoreDef {
     pub history: String,
     /// Special flag.
     pub special: bool,
+    /// Whether this entry is flagged `"new": true` in `world_place_lore.json`.
+    pub is_new: bool,
     /// Place level descriptors.
     pub levels: Vec<DataVal>,
     /// Optional starting great project keys.

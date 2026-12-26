@@ -27,4 +27,8 @@ text_markup: string,
 /**
  * Associated entity IDs referenced by this event.
  */
-entity_ids: Array<string>, };
+entity_ids: Array<string>, 
+/**
+ * Resolved display labels keyed by entity ID for linked chips.
+ */
+entity_labels: { [key in string]: string }, };

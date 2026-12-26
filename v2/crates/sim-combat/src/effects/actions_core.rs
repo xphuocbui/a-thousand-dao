@@ -59,7 +59,9 @@ pub fn run(
                 });
             }
             VerbId::Status => {
-                let mut spec = a.status_spec.clone();
+                let Some(mut spec) = a.status_spec.as_deref().cloned() else {
+                    continue;
+                };
                 spec.stacks *= n;
                 let tgt = if a.side_foe { foe_idx } else { side_idx };
                 f.apply_status(side_idx, tgt, &spec, false);
@@ -115,7 +117,7 @@ fn exec_mod(f: &mut Fight, side_idx: usize, e: &EffectDef, a: &ActionDef, n: f64
     if a.has_next_art_cost && e.on != EventId::Always {
         f.side_mut(side_idx).next_cost.push(NextCostEntry {
             mult: a.next_art_cost,
-            filt: a.next_cost_filt.clone(),
+            filt: a.next_cost_filt.as_deref().cloned().unwrap_or_default(),
         });
     }
     if e.on == EventId::Always {
@@ -165,7 +167,7 @@ fn exec_mod(f: &mut Fight, side_idx: usize, e: &EffectDef, a: &ActionDef, n: f64
             key: kv.key,
             v: kv.val * n,
             until,
-            filt: a.temp_mod_filt.clone(),
+            filt: a.temp_mod_filt.as_deref().cloned().unwrap_or_default(),
             eid_hash: e.id_hash,
         });
     }
@@ -183,7 +185,7 @@ fn exec_gain_qi(f: &mut Fight, side_idx: usize, a: &ActionDef, n: f64, ev: &Cont
         let ov_q = amt_q - room;
         let oev = Context {
             amount: ov_q,
-            share: ov_q / q_max,
+            share: if q_max > 0.0 { ov_q / q_max } else { 0.0 },
             ..Context::default()
         };
         f.fire_event(side_idx, EventId::Overflow, oev);
@@ -389,7 +391,8 @@ fn exec_counter(
         && a.has_set
         && a.set_val == 0.0
         && e.on == EventId::ArtFired
-        && (e.filter.has_not_art_id || is_musical_sequence_reset_effect(e.id_hash))
+        && (e.filter.as_deref().is_some_and(|fl| fl.has_not_art_id)
+            || is_musical_sequence_reset_effect(e.id_hash))
         && f.may_mod(side_idx, ModKeyId::ProtectCounter)
     {
         const SHAO_H: u64 = fnv1a_64_nz("shao_movement");
@@ -499,7 +502,9 @@ fn exec_timer(f: &mut Fight, side_idx: usize, foe_idx: usize, a: &ActionDef, n: 
         };
         let tr_m = f.m(foe_idx, ModKeyId::TimerResist, None);
         let tr_base = f.side(foe_idx).profile.timer_resist;
-        by = by * gmath::pow(f.k.delay_falloff, n_delays as f64) * (1.0 - (tr_base + tr_m) / 100.0);
+        by = by
+            * gmath::pow(f.k.delay_falloff, n_delays as f64)
+            * (1.0 - (tr_base + tr_m) / 100.0).max(0.0);
         f.side_mut(foe_idx).delays.push(now_t);
     }
     let n_arts = f.side(tgt_idx).ready.len();

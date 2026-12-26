@@ -4,16 +4,15 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use sim_api::{
-    FightPlaybackView, FrontendBlock, MapSnapshotView, Reply, SettingsView, TooltipView, WireError,
-    WireRequest,
+    Command, FightPlaybackView, FrontendBlock, MapSnapshotView, Reply, SettingsView, TooltipView,
+    WireError, WireRequest,
 };
-use sim_core::rng::fnv1a_64_continue;
-use sim_core::{GodotPcg32, IdKey, OrdMap, PersonId, SectId};
+use sim_core::{GodotPcg32, OrdMap};
 use sim_data::GameData;
 use sim_rules::dao::mastery::MasteryIndex;
 use sim_rules::dao::tree::DaoDoGraph;
 use sim_rules::dao::way::DaoWayCatalog;
-use sim_state::{Holder, SessionState, WorldDb};
+use sim_state::{SessionState, WorldDb};
 use sim_story::events::{EventEngine, EventEngineConfig, stories::TemplateLibrary};
 
 use crate::host_views::{build_map_snapshot, build_tooltip_detail};
@@ -22,6 +21,14 @@ use crate::ticker::{
     SeasonAdvance, SeasonOutcome, StepObserver, WorldTickerRuntime, execute_season,
 };
 
+#[path = "host_hash.rs"]
+mod host_hash;
+#[path = "host_io.rs"]
+mod host_io;
+#[cfg(test)]
+#[path = "host_tests.rs"]
+mod host_tests;
+
 /// Protocol version echoed in [`Reply::Pong`].
 pub const WIRE_PROTOCOL_VERSION: &str = "v2-wave1";
 
@@ -29,8 +36,9 @@ pub const WIRE_PROTOCOL_VERSION: &str = "v2-wave1";
 pub const MAX_PROVINCE_LIST_LIMIT: u32 = 1_000;
 
 /// Synchronous simulation host with zero threads and zero filesystem access.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct SimHost {
+    pub(crate) host_uid: u64,
     pub(crate) seed: u64,
     pub(crate) year: i32,
     pub(crate) season: u32,
@@ -56,9 +64,49 @@ pub struct SimHost {
     pub(crate) cached_sim_hash: u64,
 }
 
+impl Clone for SimHost {
+    fn clone(&self) -> Self {
+        let mut session = self.session.clone();
+        crate::god_mode::strip_checkpoint_token(&mut session);
+        Self {
+            host_uid: crate::god_mode::alloc_host_uid(),
+            seed: self.seed,
+            year: self.year,
+            season: self.season,
+            rng: self.rng,
+            frontend: self.frontend.clone(),
+            settings: self.settings.clone(),
+            session,
+            db: self.db.clone(),
+            game_data: self.game_data.clone(),
+            cached_dao_graph: self.cached_dao_graph.clone(),
+            cached_mastery_index: self.cached_mastery_index.clone(),
+            cached_way_catalog: self.cached_way_catalog.clone(),
+            last_fight: self.last_fight.clone(),
+            practice_fights: self.practice_fights.clone(),
+            next_fight_seq: self.next_fight_seq,
+            observer_mode: self.observer_mode,
+            storyteller_preset: self.storyteller_preset.clone(),
+            storyteller_overrides: self.storyteller_overrides.clone(),
+            watched_targets: self.watched_targets.clone(),
+            pinned_replays: self.pinned_replays.clone(),
+            active_diagram_preset: self.active_diagram_preset.clone(),
+            ticker_rt: self.ticker_rt.clone(),
+            cached_sim_hash: self.cached_sim_hash,
+        }
+    }
+}
+
 impl Default for SimHost {
     fn default() -> Self {
         Self::new(20_261_223)
+    }
+}
+
+impl Drop for SimHost {
+    fn drop(&mut self) {
+        crate::god_mode::clear_checkpoints_for_host(self.host_uid);
+        crate::lifecycle::clear_slots_for_host(self.host_uid);
     }
 }
 
@@ -75,6 +123,7 @@ impl SimHost {
         };
 
         let mut host = Self {
+            host_uid: crate::god_mode::alloc_host_uid(),
             seed,
             year: 0,
             season: 1,
@@ -91,7 +140,7 @@ impl SimHost {
             practice_fights: OrdMap::new(),
             next_fight_seq: 1,
             observer_mode: false,
-            storyteller_preset: "story".to_owned(),
+            storyteller_preset: "standard".to_owned(),
             storyteller_overrides: BTreeMap::new(),
             watched_targets: OrdMap::new(),
             pinned_replays: Vec::new(),
@@ -103,55 +152,127 @@ impl SimHost {
         host
     }
 
-    /// Loads static [`GameData`] directly from a filesystem directory and attaches it.
-    ///
-    /// Used by desktop hosts (`napi-sim`) to avoid serializing 40+ MiB of JSON through JS IPC.
-    ///
-    /// # Errors
-    /// Returns an error message if loading or validating the data directory fails.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn load_game_data_dir(&mut self, dir: &std::path::Path) -> Result<usize, String> {
-        let data = GameData::load(&sim_data::FsAssetSource::new(dir.to_path_buf(), None))
-            .map_err(|e| e.to_string())?;
+    /// Installs non-empty EN / `zh_CN` dialogue overlays into the shared story data cache.
+    pub fn attach_dialogue_overlays(&mut self, overlays: sim_rules::text::DialogueOverlays) {
+        host_io::attach_non_empty_dialogue_overlays(overlays);
+    }
+
+    pub fn load_game_data_from_source(
+        &mut self,
+        source: &dyn sim_data::AssetSource,
+    ) -> Result<usize, String> {
+        let data = GameData::load(source).map_err(|e| e.to_string())?;
+        host_io::load_and_merge_dialogue_overlays(source)?;
         let count = data.active_file_count();
         self.attach_game_data(Arc::new(data));
         Ok(count)
     }
 
-    /// Imports a Godot v3 JSON save directly from bytes into this host.
-    ///
-    /// # Errors
-    /// Returns an error message if parsing or importing fails.
-    pub fn import_godot_json_bytes(
-        &mut self,
-        bytes: &[u8],
-    ) -> Result<sim_api::WorldSummaryView, String> {
-        let imported = sim_state::import_godot_json_save(bytes).map_err(|e| e.to_string())?;
-        let seed = imported
-            .session
-            .seed
-            .parse::<u64>()
-            .or_else(|_| imported.session.rng_seed.parse::<u64>())
-            .unwrap_or(self.seed);
-        let year = i32::try_from(imported.session.year).unwrap_or(0);
-        let season = u32::try_from(imported.session.season.max(0)).unwrap_or(0);
-        let default_inc = GodotPcg32::from_seed(0).inc();
-        let rng = match imported.session.rng_state.parse::<u64>() {
-            Ok(state) => GodotPcg32::from_raw(state, default_inc),
-            Err(_) => GodotPcg32::from_seed(seed),
-        };
-        let frontend = crate::host_frontend::frontend_state_to_block(&imported.session.frontend);
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn load_game_data_dir(&mut self, dir: &std::path::Path) -> Result<usize, String> {
+        self.load_game_data_from_source(&sim_data::FsAssetSource::new(dir.to_path_buf(), None))
+    }
 
-        self.seed = seed;
-        self.year = year;
-        self.season = season;
-        self.rng = rng;
-        self.frontend = frontend;
-        self.observer_mode = imported.session.playthrough_mode == "observer";
-        self.session = imported.session;
-        self.db = imported.db;
-        self.recompute_sim_hash();
-        Ok(self.world_summary())
+    /// Clears checkpoints, memory save slots, ephemeral buffers, and seasonal runtime state.
+    pub(crate) fn reset_transient_host_state(&mut self) {
+        crate::god_mode::clear_checkpoints_for_host(self.host_uid);
+        crate::lifecycle::clear_slots_for_host(self.host_uid);
+        self.last_fight = None;
+        self.practice_fights.clear();
+        self.next_fight_seq = 1;
+        self.watched_targets.clear();
+        self.pinned_replays.clear();
+        self.active_diagram_preset = "default".to_owned();
+        self.storyteller_preset = "standard".to_owned();
+        self.storyteller_overrides.clear();
+        // IC-W15-M3-INT-04: never leak a prior game's queued Winter rating batch.
+        self.session.rating_pending = Default::default();
+        let ee = self
+            .ticker_rt
+            .event_engine
+            .take()
+            .map(|e| EventEngine::new(e.templates, EventEngineConfig::default()));
+        self.ticker_rt = WorldTickerRuntime::default();
+        self.ticker_rt.event_engine = ee;
+    }
+
+    /// Copies hashed host-level play state into `SessionState` before a save
+    /// (`IC-W15-M3-03`, `RC15-5A-54`).
+    pub(crate) fn sync_persisted_host_fields(&mut self) {
+        self.session
+            .active_diagram_preset
+            .clone_from(&self.active_diagram_preset);
+        self.session.next_fight_seq = self.next_fight_seq.max(1);
+    }
+
+    /// Restores `active_diagram_preset` / `next_fight_seq` from the installed `SessionState`
+    /// (defaults `"default"` and `1`; unknown presets fall back to `"default"`).
+    pub(crate) fn restore_persisted_host_fields(&mut self) {
+        let preset = self.session.active_diagram_preset.trim();
+        self.active_diagram_preset = if matches!(preset, "default" | "foreseen" | "ambush") {
+            preset.to_owned()
+        } else {
+            "default".to_owned()
+        };
+        self.next_fight_seq = self.session.next_fight_seq.max(1);
+    }
+
+    pub(crate) fn sync_storyteller_and_observer_from_loaded(&mut self) {
+        use serde_json::Value;
+        self.observer_mode = self.session.playthrough_mode == "observer"
+            || self.session.playthrough_status == "observer"
+            || self.session.playthrough_status == "ended"
+            || (self.session.player_id.is_empty()
+                && self.session.playthrough_status != "succession");
+        let ledgers = self.db.world.w_world_ledgers.as_ref();
+        let rules = self.db.world.w_storyteller_rules.as_ref();
+        let raw_preset = ledgers
+            .and_then(|l| l.get("storyteller_preset"))
+            .or_else(|| rules.and_then(|r| r.get("preset")))
+            .and_then(Value::as_str)
+            .unwrap_or("standard");
+        let norm = crate::ticker::helpers_cycles::normalize_storyteller_preset(raw_preset);
+        self.storyteller_preset = norm.unwrap_or("standard").to_owned();
+        let ov = ledgers.and_then(|l| l.get("storyteller_overrides"));
+        self.storyteller_overrides = ov
+            .and_then(Value::as_object)
+            .map(|m| {
+                m.iter()
+                    .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_owned())))
+                    .collect()
+            })
+            .unwrap_or_default();
+        // RC5A-P1-21: Hydrate watched targets & pinned replays from `db.world.w_observer_state`
+        // and legacy `PersonRecord.observer_watched` so TTD2/Godot loads preserve them cleanly.
+        self.watched_targets.clear();
+        self.pinned_replays.clear();
+        if let Some(obs) = self.db.world.w_observer_state.as_ref() {
+            if let Some(wt) = obs.get("watched_targets").and_then(Value::as_object) {
+                for (k, v) in wt {
+                    if let Some(kind) = v.as_str() {
+                        let norm_kind = if kind == "npc" { "person" } else { kind };
+                        if matches!(norm_kind, "person" | "sect" | "place" | "auction" | "arc") {
+                            self.watched_targets.insert(k.clone(), norm_kind.to_owned());
+                        }
+                    }
+                }
+            }
+            if let Some(pr) = obs.get("pinned_replays").and_then(Value::as_array) {
+                for v in pr {
+                    if let Some(rid) = v.as_str().map(str::trim).filter(|s| !s.is_empty())
+                        && !self.pinned_replays.iter().any(|x| x == rid)
+                    {
+                        self.pinned_replays.push(rid.to_owned());
+                    }
+                }
+            }
+        }
+        for (_, p) in self.db.people.iter() {
+            if p.observer_watched == Some(true) && !self.watched_targets.contains_key(&p.id) {
+                self.watched_targets
+                    .insert(p.id.clone(), "person".to_owned());
+            }
+        }
     }
 
     /// Attaches loaded static [`GameData`] definitions and precomputes Dao/Mastery/Way/Event engines.
@@ -169,9 +290,14 @@ impl SimHost {
         // Build `cached_way_catalog` lazily on demand instead of eagerly duplicating
         // all 301 Ways (44,599 nodes / 60,251 edges) at startup.
         self.cached_way_catalog = None;
+        self.ticker_rt.share_host_graphs(
+            self.cached_dao_graph.clone(),
+            self.cached_mastery_index.clone(),
+            self.cached_way_catalog.clone(),
+        );
         let lib = TemplateLibrary::from_game_data(&data);
         self.ticker_rt.event_engine = Some(EventEngine::new(lib, EventEngineConfig::default()));
-        // When sole owner, drop the 5 event/story tables already cloned into `TemplateLibrary`
+        // When sole owner, drop the 8 event/story tables already cloned into `TemplateLibrary`
         // (saves ~45-55 MiB in desktop/WASM single-host builds; `active_files` stays intact).
         if let Some(gd_mut) = Arc::get_mut(&mut data) {
             gd_mut.release_template_library_duplicates();
@@ -189,6 +315,8 @@ impl SimHost {
         db: WorldDb,
         observer_mode: bool,
     ) {
+        self.reset_transient_host_state();
+        self.restore_persisted_host_fields();
         let default_inc = GodotPcg32::from_seed(0).inc();
         self.year = year;
         self.season = season;
@@ -203,8 +331,16 @@ impl SimHost {
             .player_id()
             .map(|pid| pid.to_string())
             .unwrap_or_default();
+        crate::god_mode::strip_checkpoint_token(&mut self.session);
         self.observer_mode = observer_mode;
         self.db = db;
+        self.ticker_rt.share_host_graphs(
+            self.cached_dao_graph.clone(),
+            self.cached_mastery_index.clone(),
+            self.cached_way_catalog.clone(),
+        );
+        self.ticker_rt
+            .hydrate_after_load(&self.db, &self.session, self.game_data.as_deref());
         self.recompute_sim_hash();
     }
 
@@ -283,8 +419,20 @@ impl SimHost {
     /// Processes one UTF-8 JSON [`WireRequest`] and returns UTF-8 JSON [`Reply`].
     pub fn post(&mut self, bytes: &[u8]) -> Vec<u8> {
         let reply = match serde_json::from_slice::<WireRequest>(bytes) {
-            Ok(WireRequest::Command { command, .. }) => self.handle_command(command),
-            Ok(WireRequest::View { view, .. }) => self.dispatch_view(view),
+            Ok(WireRequest::Command { command, locale }) => {
+                if matches!(command, Command::UpdateSettings { .. }) {
+                    self.handle_command(command)
+                } else {
+                    self.with_request_locale(locale.as_deref(), |h| h.handle_command(command))
+                }
+            }
+            Ok(WireRequest::View { view, locale }) => {
+                if matches!(view, sim_api::ViewReq::Settings) {
+                    self.dispatch_view(view)
+                } else {
+                    self.with_request_locale(locale.as_deref(), |h| h.dispatch_view(view))
+                }
+            }
             Err(err) => Reply::Error {
                 error: WireError {
                     code: "bad_request".to_owned(),
@@ -295,10 +443,34 @@ impl SimHost {
         serialize_reply(&reply)
     }
 
+    fn with_request_locale<R>(
+        &mut self,
+        locale: Option<&str>,
+        f: impl FnOnce(&mut Self) -> R,
+    ) -> R {
+        let override_loc = locale
+            .map(str::trim)
+            .filter(|s| matches!(*s, "en" | "vi" | "zh_CN" | "en_PSEUDO"));
+        let Some(loc) = override_loc else {
+            return f(self);
+        };
+        let prev = std::mem::replace(&mut self.settings.locale, loc.to_owned());
+        let out = f(self);
+        self.settings.locale = prev;
+        out
+    }
+
     /// Advances the simulation by one full 32-hook season and returns `Reply::HudSummary`
     /// (required by `wasm_worker.ts` and desktop `sim-process.js`).
     pub fn step(&mut self) -> Vec<u8> {
         let observer = self.observer_mode || self.session.player_id.is_empty();
+        if !observer
+            && let Some(blocked) = self
+                .check_embodied_mortal_ready()
+                .or_else(|| self.pending_blocker_reply())
+        {
+            return serialize_reply(&blocked);
+        }
         let out = self.step_with_observer(observer, "cultivate", None);
         let reply = Reply::HudSummary {
             season: out.season,
@@ -358,245 +530,10 @@ impl SimHost {
             frontend: self.frontend.clone(),
         }
     }
-
-    pub(crate) fn recompute_sim_hash(&mut self) {
-        let mut h = sim_core::rng::FNV1A_64_OFFSET_BASIS;
-        h = fnv1a_64_continue(h, &self.seed.to_le_bytes());
-        h = fnv1a_64_continue(h, &self.year.to_le_bytes());
-        h = fnv1a_64_continue(h, &self.season.to_le_bytes());
-        h = fnv1a_64_continue(h, &self.rng.state().to_le_bytes());
-        h = fnv1a_64_continue(h, self.session.player_id.as_bytes());
-        h = fnv1a_64_continue(h, &(self.db.people.len() as u64).to_le_bytes());
-        h = fnv1a_64_continue(h, &(self.db.living().len() as u64).to_le_bytes());
-        h = fnv1a_64_continue(h, &(self.db.items.len() as u64).to_le_bytes());
-        h = fnv1a_64_continue(h, &(self.db.sects.len() as u64).to_le_bytes());
-        h = fnv1a_64_continue(h, &(self.db.provinces.len() as u64).to_le_bytes());
-        h = fnv1a_64_continue(h, &(self.db.places.len() as u64).to_le_bytes());
-        h = fnv1a_64_continue(h, &(self.db.ties.len() as u64).to_le_bytes());
-        h = fnv1a_64_continue(h, &(self.db.events.len() as u64).to_le_bytes());
-
-        let player_bal = self.db.ledger.balance(&Holder::Player);
-        let people_order: Vec<PersonId> = self.db.people.iter().map(|(id, _)| id).collect();
-        let sect_order: Vec<SectId> = self.db.sects.iter().map(|(id, _)| id).collect();
-        let total_m = self.db.ledger.total_m(&people_order, &sect_order);
-        let gap = self.db.ledger.ledger_gap(&people_order, &sect_order);
-        h = fnv1a_64_continue(h, &player_bal.to_bits().to_le_bytes());
-        h = fnv1a_64_continue(h, &total_m.to_bits().to_le_bytes());
-        h = fnv1a_64_continue(h, &gap.to_bits().to_le_bytes());
-
-        for &pid in self.db.living() {
-            h = fnv1a_64_continue(h, &pid.get().to_le_bytes());
-        }
-        for (prov_id, prov) in self.db.provinces.iter() {
-            h = fnv1a_64_continue(h, &prov_id.get().to_le_bytes());
-            h = fnv1a_64_continue(h, &prov.population.unwrap_or(0.0).to_bits().to_le_bytes());
-        }
-        for (sect_id, _) in self.db.sects.iter() {
-            h = fnv1a_64_continue(h, &sect_id.get().to_le_bytes());
-        }
-
-        // ADR-0007 invariant: `self.frontend` and `self.session.frontend` are NEVER mixed in.
-        self.cached_sim_hash = h;
-    }
 }
 
 fn serialize_reply(reply: &Reply) -> Vec<u8> {
     serde_json::to_vec(reply).unwrap_or_else(|_| {
         br#"{"kind":"sim_fault","reason":"reply serialization failed"}"#.to_vec()
     })
-}
-
-#[cfg(test)]
-mod tests {
-    use std::path::PathBuf;
-
-    use sim_api::{Command, SettingsPatch, ViewReq};
-    use sim_data::FsAssetSource;
-
-    use super::*;
-
-    fn y200_fixture_json() -> String {
-        use std::io::Read;
-
-        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../tests/sim-oracle-tests/fixtures/y200_prestate.json");
-        let mut file = std::fs::File::open(&path).expect("open y200_prestate.json");
-        let mut text = String::new();
-        file.read_to_string(&mut text)
-            .expect("read y200_prestate.json");
-        text
-    }
-
-    #[test]
-    fn adr_0007_update_frontend_keeps_sim_hash_invariant() {
-        let mut host = SimHost::new(42);
-        let initial_hash = host.sim_hash();
-        let next_fe = FrontendBlock {
-            observer_map_lens: "qi_density".to_owned(),
-            observer_drawer_open: true,
-            outliner_pins: vec!["p100".to_owned()],
-            ..FrontendBlock::default()
-        };
-
-        let req = serde_json::to_vec(&WireRequest::Command {
-            command: Command::UpdateFrontend {
-                frontend: next_fe.clone(),
-            },
-            locale: Some("en".to_owned()),
-        })
-        .expect("serialize request");
-        let reply: Reply = serde_json::from_slice(&host.post(&req)).expect("decode reply");
-        assert!(matches!(reply, Reply::FrontendState { frontend } if frontend == next_fe));
-        assert_eq!(host.sim_hash(), initial_hash);
-    }
-
-    #[test]
-    fn y200_import_save_ttd2_load_roundtrip_preserves_counts_ledger_and_hash() {
-        let json = y200_fixture_json();
-        let mut host = SimHost::new(1);
-
-        let import_req = serde_json::to_vec(&WireRequest::Command {
-            command: Command::ImportGodotJson { json },
-            locale: Some("en".to_owned()),
-        })
-        .expect("serialize import");
-        let imported = match serde_json::from_slice::<Reply>(&host.post(&import_req))
-            .expect("decode import reply")
-        {
-            Reply::WorldSummary(s) => s,
-            other => panic!("expected WorldSummary after import, got {other:?}"),
-        };
-
-        assert_eq!(imported.living_count, 5_112);
-        assert_eq!(imported.province_count, 705);
-        assert_eq!(imported.sect_count, 61);
-        assert!(imported.money_ledger_gap.abs() < 1e-5);
-
-        let save_req = serde_json::to_vec(&WireRequest::Command {
-            command: Command::SaveSnapshot,
-            locale: Some("en".to_owned()),
-        })
-        .expect("serialize save");
-        let (b64, raw_len) = match serde_json::from_slice::<Reply>(&host.post(&save_req))
-            .expect("decode save reply")
-        {
-            Reply::SaveSnapshot {
-                ttd2_base64,
-                raw_len,
-            } => (ttd2_base64, raw_len),
-            other => panic!("expected SaveSnapshot reply, got {other:?}"),
-        };
-        assert!(raw_len > 0);
-
-        let mut fresh = SimHost::new(999_999);
-        let load_req = serde_json::to_vec(&WireRequest::Command {
-            command: Command::LoadTtd2 { base64_bytes: b64 },
-            locale: Some("en".to_owned()),
-        })
-        .expect("serialize load");
-        let reloaded = match serde_json::from_slice::<Reply>(&fresh.post(&load_req))
-            .expect("decode load reply")
-        {
-            Reply::WorldSummary(s) => s,
-            other => panic!("expected WorldSummary after load, got {other:?}"),
-        };
-
-        assert_eq!(reloaded.living_count, 5_112);
-        assert_eq!(reloaded.sect_count, 61);
-        assert_eq!(reloaded.province_count, 705);
-        assert!(reloaded.money_ledger_gap.abs() < 1e-5);
-        assert_eq!(reloaded.sim_hash, imported.sim_hash);
-    }
-
-    #[test]
-    fn province_list_returns_real_paginated_rows() {
-        let mut host = SimHost::new(1);
-        let import_req = serde_json::to_vec(&WireRequest::Command {
-            command: Command::ImportGodotJson {
-                json: y200_fixture_json(),
-            },
-            locale: Some("en".to_owned()),
-        })
-        .expect("serialize import");
-        let _ = host.post(&import_req);
-
-        let page_req = serde_json::to_vec(&WireRequest::View {
-            view: ViewReq::ProvinceList {
-                offset: 0,
-                limit: 10,
-            },
-            locale: Some("en".to_owned()),
-        })
-        .expect("serialize page request");
-        match serde_json::from_slice::<Reply>(&host.post(&page_req)).expect("decode page") {
-            Reply::ProvinceList(page) => {
-                assert_eq!(page.total, 705);
-                assert_eq!(page.rows.len(), 10);
-                assert_eq!(page.rows[0].id, "v1");
-            }
-            other => panic!("expected ProvinceList reply, got {other:?}"),
-        }
-    }
-
-    #[test]
-    fn wave2_map_snapshot_tooltip_settings_and_pass_season() {
-        let data_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../assets/data");
-        let gd = Arc::new(GameData::load(&FsAssetSource::new(data_dir, None)).expect("load gd"));
-
-        let mut host = SimHost::new(77);
-        host.attach_game_data(gd);
-
-        let import_req = serde_json::to_vec(&WireRequest::Command {
-            command: Command::ImportGodotJson {
-                json: y200_fixture_json(),
-            },
-            locale: Some("en".to_owned()),
-        })
-        .expect("serialize import");
-        let _ = host.post(&import_req);
-
-        let hash_before = host.sim_hash();
-        let set_req = serde_json::to_vec(&WireRequest::Command {
-            command: Command::UpdateSettings {
-                settings: SettingsPatch {
-                    locale: Some("vi".to_owned()),
-                    audio_master: Some(150),
-                    tooltip_depth_max: Some(9),
-                    colorblind: Some(true),
-                    fighter_style: Some("chibi".to_owned()),
-                    ..SettingsPatch::default()
-                },
-            },
-            locale: Some("vi".to_owned()),
-        })
-        .expect("serialize update settings");
-        assert!(matches!(
-            serde_json::from_slice::<Reply>(&host.post(&set_req)).expect("decode settings"),
-            Reply::Settings(s) if s.locale == "vi" && s.colorblind
-        ));
-        assert_eq!(host.sim_hash(), hash_before);
-
-        let season_before = host.world_summary().season;
-        let pass_req = serde_json::to_vec(&WireRequest::Command {
-            command: Command::PassSeason {
-                observer_only: true,
-            },
-            locale: Some("en".to_owned()),
-        })
-        .expect("serialize pass season");
-        match serde_json::from_slice::<Reply>(&host.post(&pass_req)).expect("decode pass season") {
-            Reply::SeasonReport {
-                season,
-                money_gap,
-                audio_cues,
-                ..
-            } => {
-                assert_eq!(season, (season_before + 1) % 4);
-                assert!(money_gap.abs() < 1e-5);
-                assert!(!audio_cues.is_empty());
-                assert_ne!(host.sim_hash(), hash_before);
-            }
-            other => panic!("expected SeasonReport, got {other:?}"),
-        }
-    }
 }

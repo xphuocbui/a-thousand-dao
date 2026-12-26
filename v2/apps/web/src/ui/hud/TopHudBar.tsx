@@ -12,8 +12,8 @@
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import type { CharacterView, ClientTransport, WorldSummaryView } from "@ttd/bridge-types";
-import { playGameSfx, playUiCue, sectIdToAudioKey, updateAudioWorldContext } from "../../audio/index.js";
-import type { L10nStore } from "../../l10n/index.js";
+import { playGameSfx, playUiCue } from "../../audio/index.js";
+import { PSEUDO_LOCALE, pseudoTransform, type L10nStore } from "../../l10n/index.js";
 import {
   formatCultivationHud,
   formatDateLong,
@@ -36,6 +36,9 @@ export interface TopHudBarProps {
   readonly devMode: boolean;
   readonly outlinerOpen: boolean;
   readonly ledgerOpen: boolean;
+  readonly observerMode?: boolean;
+  readonly hideVitals?: boolean;
+  readonly worldResetNonce?: number;
   readonly l10n?: L10nStore;
   readonly musicWidget?: ReactNode;
   readonly onToggleOutliner: () => void;
@@ -51,7 +54,7 @@ const VITAL_ICON_STYLE: CSSProperties = {
   height: 24,
   objectFit: "contain",
   flexShrink: 0,
-  filter: "drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7))",
+  filter: "drop-shadow(0 1px 2px var(--ttd-shadow))",
 };
 
 const CULT_TRACK_STYLE: CSSProperties = {
@@ -82,8 +85,23 @@ const DEV_VAL_STYLE: CSSProperties = {
   fontWeight: 600,
 };
 
-function formatCount(value: number): string {
-  return value.toLocaleString("en-US");
+function formatCount(value: number, locale: string): string {
+  const tag = locale === "vi" ? "vi-VN" : locale === "zh_CN" ? "zh-CN" : "en-US";
+  return value.toLocaleString(tag);
+}
+
+function SettingsIcon() {
+  return (
+    <svg width={18} height={18} viewBox="0 0 18 18" aria-hidden="true">
+      <circle cx={9} cy={9} r={3} fill="none" stroke="currentColor" strokeWidth={1.6} />
+      <path
+        d="M9 2v2M9 14v2M2 9h2M14 9h2M4.1 4.1l1.4 1.4M12.5 12.5l1.4 1.4M13.9 4.1l-1.4 1.4M5.5 12.5l-1.4 1.4"
+        stroke="currentColor"
+        strokeWidth={1.6}
+        strokeLinecap="round"
+      />
+    </svg>
+  );
 }
 
 function OutlinerIcon() {
@@ -123,7 +141,9 @@ export function TopHudBar({
   devMode,
   outlinerOpen,
   ledgerOpen,
-  l10n: _l10n,
+  observerMode = false,
+  hideVitals = false,
+  worldResetNonce = 0,
   musicWidget,
   onToggleOutliner,
   onToggleLedger,
@@ -133,15 +153,14 @@ export function TopHudBar({
   onOpenGameMenu,
 }: TopHudBarProps) {
   const worldLoaded = summary !== null && summary.living_count > 0;
+  const showMortalVitals = !observerMode && !hideVitals && !(worldLoaded && player === null);
   const prevTurnRef = useRef<{ year: number; season: number } | null>(null);
+  const lastResetNonceRef = useRef(worldResetNonce);
   useEffect(() => {
-    const sectKey = sectIdToAudioKey(player?.sect_id, player?.sect_name);
-    updateAudioWorldContext({
-      onTitleScreen: !worldLoaded,
-      season: summary?.season ?? -1,
-      sectKey,
-      ...(player?.location_name ? { placeName: player.location_name } : {}),
-    });
+    if (lastResetNonceRef.current !== worldResetNonce) {
+      lastResetNonceRef.current = worldResetNonce;
+      prevTurnRef.current = null;
+    }
     if (worldLoaded && summary !== null) {
       const prev = prevTurnRef.current;
       if (prev !== null && (prev.year !== summary.year || prev.season !== summary.season)) {
@@ -151,7 +170,7 @@ export function TopHudBar({
     } else {
       prevTurnRef.current = null;
     }
-  }, [worldLoaded, summary?.year, summary?.season, player?.sect_id, player?.sect_name, player?.location_name]);
+  }, [worldLoaded, worldResetNonce, summary?.year, summary?.season]);
   const stonesText =
     summary !== null ? formatStoneCount(player?.balance_lt ?? summary.player_balance, locale) : "—";
   const life =
@@ -160,83 +179,100 @@ export function TopHudBar({
   const dateText =
     summary !== null ? formatDateLong(summary.year, summary.season, locale) : "—";
   const seasonSrc = seasonIconUrl(summary?.season ?? 0);
+  const isPseudo = locale === PSEUDO_LOCALE;
+  const txBar = (en: string, vi: string, zh: string): string =>
+    isPseudo ? pseudoTransform(en) : locale === "vi" ? vi : locale === "zh_CN" ? zh : en;
+  const hudAria = txBar("Campaign World HUD", "Giao diện thế giới", "世界界面");
 
   return (
     <>
       <header
         className="ttd-topbar"
-        aria-label="Campaign World HUD"
+        aria-label={hudAria}
         data-testid="top-hud-bar"
       >
-        {/* Left vitals cluster matching v1: Spirit Stones | Lifespan | Realm & Cultivation */}
-        <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flexShrink: 1 }}>
-          <div className="ttd-topbar-vital" title={locale === "vi" ? "Linh thạch" : "Spirit Stones"}>
-            <img src="/assets/icons/hud/res_linh_thach.png" alt="" style={VITAL_ICON_STYLE} />
-            <span data-testid="hud-stones">{stonesText}</span>
-          </div>
+        {/* Left vitals cluster matching v1: Spirit Stones | Lifespan | Realm & Cultivation (hidden in Observer/post-death) */}
+        {showMortalVitals && (
+          <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flexShrink: 1 }}>
+            <div className="ttd-topbar-vital" title={txBar("Spirit Stones", "Linh thạch", "灵石")}>
+              <img src="/assets/icons/hud/res_linh_thach.png" alt="" style={VITAL_ICON_STYLE} />
+              <span data-testid="hud-stones">{stonesText}</span>
+            </div>
 
-          <span className="ttd-topbar-divider" aria-hidden="true" />
+            <span className="ttd-topbar-divider" aria-hidden="true" />
 
-          <div
-            className="ttd-topbar-vital"
-            title={
-              player !== null
-                ? `${Math.floor(player.age)} / ${Math.floor(player.lifespan_max)}`
-                : locale === "vi"
-                  ? "Thọ nguyên"
-                  : "Lifespan"
-            }
-          >
-            <img src="/assets/icons/hud/res_lifespan.png" alt="" style={VITAL_ICON_STYLE} />
-            <span
-              data-testid="hud-lifespan"
-              style={life?.warning ? { color: "var(--ttd-delta-neg-wood)" } : undefined}
+            <div
+              className="ttd-topbar-vital"
+              title={
+                player !== null
+                  ? `${Math.floor(player.age)} / ${Math.floor(player.lifespan_max)}`
+                  : txBar("Lifespan", "Thọ nguyên", "寿元")
+              }
             >
-              {life !== null ? life.text : "—"}
-            </span>
-          </div>
+              <img src="/assets/icons/hud/res_lifespan.png" alt="" style={VITAL_ICON_STYLE} />
+              <span
+                data-testid="hud-lifespan"
+                style={
+                  life?.severity === "urgent"
+                    ? { color: "var(--ttd-delta-neg-wood)" }
+                    : life?.severity === "warn"
+                      ? { color: "var(--ttd-amber-wood)" }
+                      : undefined
+                }
+              >
+                {life !== null ? life.text : "—"}
+              </span>
+            </div>
 
-          <span className="ttd-topbar-divider" aria-hidden="true" />
+            <span className="ttd-topbar-divider" aria-hidden="true" />
 
-          <div
-            className="ttd-topbar-vital"
-            style={{ gap: 8, maxWidth: 360, overflow: "hidden" }}
-            title={cult.label}
-          >
-            <img src="/assets/icons/hud/res_cultivation.png" alt="" style={VITAL_ICON_STYLE} />
-            <span
-              style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-              data-testid="hud-cultivation"
+            <div
+              className="ttd-topbar-vital"
+              style={{ gap: 8, maxWidth: 360, overflow: "hidden" }}
+              title={cult.label}
             >
-              {cult.label}
-            </span>
-            {worldLoaded && (
-              <>
-                <span style={CULT_TRACK_STYLE} aria-hidden="true">
+              <img src="/assets/icons/hud/res_cultivation.png" alt="" style={VITAL_ICON_STYLE} />
+              <span
+                style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                data-testid="hud-cultivation"
+              >
+                {cult.label}
+              </span>
+              {worldLoaded && (
+                <>
                   <span
-                    style={{
-                      display: "block",
-                      width: `${cult.pct}%`,
-                      height: "100%",
-                      backgroundColor: "var(--ttd-cult-bar-fill)",
-                    }}
-                  />
-                </span>
-                {cult.deltaText.length > 0 && (
-                  <span
-                    style={{
-                      fontSize: "var(--ttd-text-caption)",
-                      color: "var(--ttd-delta-pos-wood)",
-                      fontWeight: 600,
-                    }}
+                    style={CULT_TRACK_STYLE}
+                    role="progressbar"
+                    aria-label={cult.label}
+                    aria-valuenow={cult.pct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
                   >
-                    ▲ {cult.deltaText}
+                    <span
+                      style={{
+                        display: "block",
+                        width: `${cult.pct}%`,
+                        height: "100%",
+                        backgroundColor: "var(--ttd-cult-bar-fill)",
+                      }}
+                    />
                   </span>
-                )}
-              </>
-            )}
+                  {cult.deltaText.length > 0 && (
+                    <span
+                      style={{
+                        fontSize: "var(--ttd-text-caption)",
+                        color: "var(--ttd-delta-pos-wood)",
+                        fontWeight: 600,
+                      }}
+                    >
+                      ▲ {cult.deltaText}
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Center flexible gap showing the Song-Ming carved key-fret meander strip */}
         <div style={{ flex: 1, minWidth: 16 }} aria-hidden="true" />
@@ -250,7 +286,7 @@ export function TopHudBar({
             onClick={() => { playUiCue("button_click"); onImportY200(); }}
             data-testid="btn-import-y200"
           >
-            {busy ? "..." : "Import Y200 World"}
+            {busy ? "..." : txBar("Import Y200 World", "Nhập thế giới Y200", "导入 Y200 世界")}
           </button>
         )}
 
@@ -277,9 +313,9 @@ export function TopHudBar({
         <button
           type="button"
           className={`ttd-topbar-icon-btn ${outlinerOpen ? "ttd-btn-active" : ""}`}
-          aria-label={locale === "vi" ? "Sổ ghi nhớ" : "Outliner"}
+          aria-label={txBar("Outliner", "Sổ ghi nhớ", "速览")}
           aria-expanded={outlinerOpen}
-          title={locale === "vi" ? "Sổ ghi nhớ (Outliner)" : "Toggle Outliner"}
+          title={txBar("Toggle Outliner (O)", "Sổ ghi nhớ (O)", "切换速览 (O)")}
           data-testid="btn-toggle-outliner-bar"
           onClick={() => { playUiCue("button_click"); onToggleOutliner(); }}
         >
@@ -289,19 +325,19 @@ export function TopHudBar({
         <button
           type="button"
           className="ttd-topbar-icon-btn"
-          aria-label={`Settings (${locale})`}
-          title={`Settings (${locale})`}
+          aria-label={txBar(`Settings (${locale})`, `Cài đặt (${locale})`, `设置 (${locale})`)}
+          title={txBar(`Settings (${locale})`, `Cài đặt (${locale})`, `设置 (${locale})`)}
           data-testid="btn-open-settings"
           onClick={() => { playUiCue("button_click"); onOpenSettings(); }}
         >
-          ⚙
+          <SettingsIcon />
         </button>
 
         <button
           type="button"
           className="ttd-topbar-icon-btn"
-          aria-label={locale === "vi" ? "Thực đơn trò chơi" : "Game Menu"}
-          title={locale === "vi" ? "Thực đơn (Esc)" : "Game Menu (Esc)"}
+          aria-label={txBar("Game Menu", "Thực đơn trò chơi", "菜单")}
+          title={txBar("Game Menu (Esc)", "Thực đơn (Esc)", "菜单 (Esc)")}
           data-testid="btn-open-game-menu"
           onClick={() => { playUiCue("button_click"); onOpenGameMenu(); }}
         >
@@ -314,13 +350,13 @@ export function TopHudBar({
             <span data-testid="hud-status">{statusMessage}</span>
             <span data-testid="stat-transport">{transport}</span>
             <span data-testid="stat-living">
-              {summary !== null ? formatCount(summary.living_count) : "—"}
+              {summary !== null ? formatCount(summary.living_count, locale) : "—"}
             </span>
             <span data-testid="stat-provinces">
-              {summary !== null ? formatCount(summary.province_count) : "—"}
+              {summary !== null ? formatCount(summary.province_count, locale) : "—"}
             </span>
             <span data-testid="stat-sects">
-              {summary !== null ? formatCount(summary.sect_count) : "—"}
+              {summary !== null ? formatCount(summary.sect_count, locale) : "—"}
             </span>
             <span data-testid="stat-ledger-gap">
               {summary !== null ? summary.money_ledger_gap.toExponential(1) : "—"}
@@ -347,19 +383,19 @@ export function TopHudBar({
           <span style={DEV_KV_STYLE}>
             <span style={DEV_LABEL_STYLE}>Living</span>
             <span style={DEV_VAL_STYLE} data-testid="stat-living">
-              {summary !== null ? formatCount(summary.living_count) : "—"}
+              {summary !== null ? formatCount(summary.living_count, locale) : "—"}
             </span>
           </span>
           <span style={DEV_KV_STYLE}>
             <span style={DEV_LABEL_STYLE}>Provinces</span>
             <span style={DEV_VAL_STYLE} data-testid="stat-provinces">
-              {summary !== null ? formatCount(summary.province_count) : "—"}
+              {summary !== null ? formatCount(summary.province_count, locale) : "—"}
             </span>
           </span>
           <span style={DEV_KV_STYLE}>
             <span style={DEV_LABEL_STYLE}>Sects</span>
             <span style={DEV_VAL_STYLE} data-testid="stat-sects">
-              {summary !== null ? formatCount(summary.sect_count) : "—"}
+              {summary !== null ? formatCount(summary.sect_count, locale) : "—"}
             </span>
           </span>
           <span style={DEV_KV_STYLE}>

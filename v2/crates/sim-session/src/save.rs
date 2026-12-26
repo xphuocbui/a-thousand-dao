@@ -38,6 +38,9 @@ pub const MAX_MSGPACK_DEPTH: usize = 128;
 pub struct SaveMeta {
     /// Save schema version tag.
     pub schema_version: u32,
+    /// Current calendar year (default `0` when absent in legacy `TTD2` headers).
+    #[serde(default)]
+    pub year: i32,
     /// Current season index.
     pub season: u32,
     /// Decimal string representation of world seed.
@@ -59,6 +62,18 @@ pub struct SavePayload {
     pub def_strings: Vec<String>,
     /// ADR-0007 frontend preference block.
     pub frontend: FrontendBlock,
+}
+
+/// Decode-side view of [`SavePayload`] plus the optional `year` full world payloads carry.
+#[derive(Deserialize)]
+struct SavePayloadWire {
+    season: u32,
+    seed: String,
+    rng_state: String,
+    def_strings: Vec<String>,
+    frontend: FrontendBlock,
+    #[serde(default)]
+    year: Option<i32>,
 }
 
 /// Encodes `meta` and `payload` into a verified `TTD2` byte vector.
@@ -139,11 +154,46 @@ pub fn encode_ttd2_raw(meta: &SaveMeta, raw_msgpack: &[u8]) -> SimResult<Vec<u8>
 /// Validates and decodes a `TTD2` byte slice into `(SaveMeta, SavePayload)`.
 pub fn decode_ttd2(bytes: &[u8]) -> SimResult<(SaveMeta, SavePayload)> {
     let (meta, raw) = decompress_and_verify_ttd2(bytes)?;
-    let mut de = rmp_serde::Deserializer::from_read_ref(&raw);
+    let mut cursor = std::io::Cursor::new(raw.as_slice());
+    let mut de = rmp_serde::Deserializer::new(&mut cursor);
     de.set_max_depth(MAX_MSGPACK_DEPTH);
-    let payload = SavePayload::deserialize(&mut de).map_err(|err| SimError::SaveCorrupt {
+    let wire = SavePayloadWire::deserialize(&mut de).map_err(|err| SimError::SaveCorrupt {
         reason: format!("msgpack decode failed: {err}"),
     })?;
+    if cursor.position() as usize != raw.len() {
+        return Err(SimError::SaveCorrupt {
+            reason: format!(
+                "trailing bytes after msgpack payload: consumed {} of {}",
+                cursor.position(),
+                raw.len()
+            ),
+        });
+    }
+    let SavePayloadWire {
+        season,
+        seed,
+        rng_state,
+        def_strings,
+        frontend,
+        year,
+    } = wire;
+    // RC15-5B-18: skeleton payloads carry no `year`; whenever one is present it must agree with
+    // the plain-text header (`save_world.rs` enforces the same for full worlds, `IC-W15-M3-02`).
+    if meta.season != season || meta.seed != seed || year.is_some_and(|y| y != meta.year) {
+        return Err(SimError::SaveCorrupt {
+            reason: format!(
+                "SaveMeta header mismatch: meta(year={}, season={}, seed={}) != payload(year={year:?}, season={season}, seed={seed})",
+                meta.year, meta.season, meta.seed
+            ),
+        });
+    }
+    let payload = SavePayload {
+        season,
+        seed,
+        rng_state,
+        def_strings,
+        frontend,
+    };
     Ok((meta, payload))
 }
 
@@ -221,6 +271,13 @@ pub(crate) fn decompress_and_verify_ttd2(bytes: &[u8]) -> SimResult<(SaveMeta, V
             reason: format!("invalid meta JSON: {err}"),
         })?;
 
+    // RC15-5B-18 (`IC-W15-M3-02`): TTD2 v1 only; wire format / checksum stay unchanged.
+    if meta.schema_version != 1 {
+        return Err(SimError::SaveCorrupt {
+            reason: format!("unsupported save schema_version {}", meta.schema_version),
+        });
+    }
+
     // Bounded decompression: cap speculative preallocation so forged headers cannot OOM.
     let limit = u64::from(raw_len).saturating_add(1);
     let initial_cap = (raw_len as usize)
@@ -286,69 +343,4 @@ pub fn encode_base64(input: &[u8]) -> String {
     out
 }
 
-/// Decodes standard padded base64 into raw bytes, rejecting malformed input.
-pub fn decode_base64(input: &str) -> SimResult<Vec<u8>> {
-    let mut out = Vec::with_capacity((input.len() / 4) * 3);
-    let mut buf = [0u8; 4];
-    let mut len = 0usize;
-    let mut pad = 0usize;
-    let mut seen_pad = false;
-
-    for b in input.bytes() {
-        if b.is_ascii_whitespace() {
-            continue;
-        }
-        if b == b'=' {
-            seen_pad = true;
-            pad += 1;
-            if pad > 2 {
-                return Err(SimError::SaveCorrupt {
-                    reason: "invalid base64 padding".to_owned(),
-                });
-            }
-            buf[len] = 0;
-        } else {
-            if seen_pad {
-                return Err(SimError::SaveCorrupt {
-                    reason: "non-trailing base64 padding".to_owned(),
-                });
-            }
-            let val = match b {
-                b'A'..=b'Z' => b - b'A',
-                b'a'..=b'z' => b - b'a' + 26,
-                b'0'..=b'9' => b - b'0' + 52,
-                b'+' => 62,
-                b'/' => 63,
-                _ => {
-                    return Err(SimError::SaveCorrupt {
-                        reason: format!("invalid base64 byte {b}"),
-                    });
-                }
-            };
-            buf[len] = val;
-        }
-        len += 1;
-        if len == 4 {
-            let n = (u32::from(buf[0]) << 18)
-                | (u32::from(buf[1]) << 12)
-                | (u32::from(buf[2]) << 6)
-                | u32::from(buf[3]);
-            out.push(((n >> 16) & 0xff) as u8);
-            if pad < 2 {
-                out.push(((n >> 8) & 0xff) as u8);
-            }
-            if pad < 1 {
-                out.push((n & 0xff) as u8);
-            }
-            len = 0;
-            pad = 0;
-        }
-    }
-
-    if len != 0 {
-        return Err(SimError::SaveCorrupt {
-            reason: "truncated base64 input".to_owned(),
-        });
-    }
-    Ok(out)
-}
+pub use sim_state::decode_base64;

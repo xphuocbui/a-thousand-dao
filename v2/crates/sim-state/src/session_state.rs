@@ -161,6 +161,9 @@ pub struct RatingPanelRecord {
     pub counts: OrdMap<String, i64>,
     /// Computed panel result block.
     pub result: RatingPanelResult,
+    /// Maximum panel fights allocated to this job (`0` in legacy saves).
+    #[serde(default)]
+    pub max_fights: i64,
 }
 
 /// Typed rating batch state for `session.rating_pending` and `session.rating_current`.
@@ -191,7 +194,7 @@ pub struct RatingBatchState {
     pub mirrors: Vec<Value>,
 }
 
-/// Session-level envelope state matching all 39 non-`db`, non-`frontend` keys (41 total).
+/// Session-level envelope state matching all 40 non-`db` keys including `frontend` (41 total).
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SessionState {
@@ -275,4 +278,42 @@ pub struct SessionState {
     pub last_death: OrdMap<String, Value>,
     /// ADR-0007 frontend preference block (9 top-level + 19 auto-pause keys).
     pub frontend: FrontendState,
+    /// Optional v1 pending rating mirror batch (appended for backwards compatibility).
+    pub rating_mirror_pending: Value,
+    /// Optional v1 active rating mirror batch (appended for backwards compatibility).
+    pub rating_mirror_current: Value,
+    /// Active formation diagram preset (`""` in legacy saves; defaults to `"default"` on load).
+    #[serde(default)]
+    pub active_diagram_preset: String,
+    /// Monotonic fight replay/seed sequence counter (`0` in legacy saves; defaults to `1` on load).
+    #[serde(default)]
+    pub next_fight_seq: u32,
+}
+
+/// Parses a Godot 64-bit integer string (unsigned decimal or signed two's-complement `i64`).
+#[must_use]
+pub fn parse_godot_u64(raw: &str) -> Option<u64> {
+    let s = raw.trim();
+    s.parse::<u64>()
+        .ok()
+        .or_else(|| s.parse::<i64>().ok().map(|v| v as u64))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_godot_u64;
+
+    #[test]
+    fn parse_godot_u64_accepts_signed_and_unsigned_values() {
+        assert_eq!(parse_godot_u64("0"), Some(0));
+        assert_eq!(parse_godot_u64(" 42 "), Some(42));
+        assert_eq!(
+            parse_godot_u64("-936830831940579812"),
+            Some(17_509_913_241_768_971_804_u64)
+        );
+        assert_eq!(parse_godot_u64("-1"), Some(u64::MAX));
+        assert_eq!(parse_godot_u64(&u64::MAX.to_string()), Some(u64::MAX));
+        assert_eq!(parse_godot_u64(""), None);
+        assert_eq!(parse_godot_u64("abc"), None);
+    }
 }

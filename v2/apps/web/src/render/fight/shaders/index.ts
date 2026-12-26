@@ -17,6 +17,7 @@ export const VFX_QI_BEAM_FRAG = /* glsl */ `
   uniform float uBeamStyle;
   uniform float uSeed;
   uniform float uReducedMotion;
+  uniform float uFlashAllowed;
   uniform vec3 uInkColor;
   uniform vec3 uMidColor;
   uniform vec3 uCoreColor;
@@ -24,6 +25,7 @@ export const VFX_QI_BEAM_FRAG = /* glsl */ `
   varying vec2 vUv;
 
   const float PI_VAL = 3.14159265;
+  float sq(float x) { return x * x; }
 
   float hash12(vec2 p) {
     vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -54,7 +56,7 @@ export const VFX_QI_BEAM_FRAG = /* glsl */ `
     float coreFil = exp(-(dy * dy) / max(0.00015, coreW * coreW * 0.55));
     float innerRod = 1.0 - smoothstep(coreW * 0.45, bodyW * (0.86 + 0.36 * nM), dy);
     float sheath = (1.0 - smoothstep(bodyW * 0.40, sheathW * (0.82 + 0.42 * nF), dy)) * (0.48 + 0.52 * nM);
-    float waveCrest = smoothstep(0.38, 0.88, nM * 0.65 + nF * 0.35) * (1.0 - smoothstep(0.02, sheathW * 0.92, dy));
+    float waveCrest = smoothstep(0.38, 0.88, nM * 0.65 + nF * 0.35) * (1.0 - smoothstep(coreW * 0.35, sheathW * 0.92, dy));
     float hx = uv.x * 16.5 - flowX * 1.65 + s * 2.13;
     float endT = smoothstep(0.02, 0.16, uv.x) * (1.0 - smoothstep(0.84, 0.98, uv.x));
     float hTh = max(0.014, 0.036 * wM);
@@ -63,10 +65,10 @@ export const VFX_QI_BEAM_FRAG = /* glsl */ `
     return inkC * (sheath * 0.34) + midC * (sheath * 0.88 + innerRod * 0.92 + waveCrest * 0.64 + ribbons * 0.78) * (0.84 + 0.16 * eb) + hotC * (coreFil * 1.24 + innerRod * 0.32 + ribbons * 0.56 + waveCrest * 0.22) * (0.88 + 0.18 * eb);
   }
 
-  vec3 evalLightning(vec2 uv, float yS, float wM, float flowX, float tLive, float s, float eb, vec3 inkC, vec3 midC, vec3 hotC) {
+  vec3 evalLightning(vec2 uv, float yS, float wM, float flowX, float tLive, float s, float eb, float flashOn, vec3 inkC, vec3 midC, vec3 hotC) {
     float endT = smoothstep(0.02, 0.14, uv.x) * (1.0 - smoothstep(0.86, 0.98, uv.x));
     float dyMain = abs(yS - jaggedWave(uv.x, tLive * 2.2, s) * 0.145 * wM * endT);
-    float pulse = 0.88 + 0.22 * sin(tLive * 29.0 + uv.x * 18.0 + s * 3.1);
+    float pulse = mix(1.0, 0.90 + 0.10 * sin(tLive * 12.5 + uv.x * 18.0 + s * 3.1), flashOn);
     float w = max(0.014, wM * (0.94 + 0.12 * pulse));
     float nE = fbm3(vec2(uv.x * 11.0 - flowX * 1.4, yS * 12.0 + s * 1.7));
     float core = exp(-(dyMain * dyMain) / max(0.00012, (0.052 * w) * (0.052 * w) * 0.46)) * pulse;
@@ -86,12 +88,12 @@ export const VFX_QI_BEAM_FRAG = /* glsl */ `
     float w = max(0.012, wM);
     float nS = fbm3(vec2(uv.x * 8.5 - flowX * 1.15 + s * 1.4, yS * 9.0 + s * 0.6));
     float razorCore = exp(-(dy * dy) / max(0.00008, (0.030 * w) * (0.030 * w)));
-    float darkDip = 1.0 - 0.62 * exp(-pow((dy - 0.056 * w) / max(0.008, 0.022 * w), 2.0));
+    float darkDip = 1.0 - 0.62 * exp(-sq((dy - 0.056 * w) / max(0.008, 0.022 * w)));
     float railPos = 0.098 * w;
-    float rails = exp(-pow((dy - railPos) / max(0.009, 0.028 * w), 2.0)) * (0.85 + 0.25 * nS);
+    float rails = exp(-sq((dy - railPos) / max(0.009, 0.028 * w))) * (0.85 + 0.25 * nS);
     float disp = 0.024 * w * (0.82 + 0.18 * sin(uv.x * 22.0 - tLive * 9.0 + s));
-    float prismHi = exp(-pow((yS - (railPos + disp)) / max(0.012, 0.044 * w), 2.0));
-    float prismLo = exp(-pow((yS + (railPos + disp)) / max(0.012, 0.044 * w), 2.0));
+    float prismHi = exp(-sq((yS - (railPos + disp)) / max(0.012, 0.044 * w)));
+    float prismLo = exp(-sq((yS + (railPos + disp)) / max(0.012, 0.044 * w)));
     float sheath = (1.0 - smoothstep(railPos * 0.65, 0.285 * w, dy)) * (0.45 + 0.55 * nS);
     float nodeU = fract(uv.x * 4.5 - flowX * 0.28 + s * 0.31) - 0.5;
     float diamond = pow(max(clamp(1.0 - (abs(nodeU) * 2.2 + dy * 5.2) / max(0.18, 0.72 * w), 0.0, 1.0), 0.0), 3.0) * smoothstep(0.06, 0.20, uv.x) * (1.0 - smoothstep(0.80, 0.94, uv.x));
@@ -116,9 +118,15 @@ export const VFX_QI_BEAM_FRAG = /* glsl */ `
     float alphaEnv = smoothstep(0.0, 0.045, uProgress) * mix(1.0, (1.0 - smoothstep(0.0, 0.96, dissT)) * smoothstep(dissT * 0.82 - 0.12, dissT * 0.82 + 0.24, dissNoise + 0.22), step(0.001, dissT));
     float endcap = mix(0.58, 1.0, smoothstep(0.015, 0.11, vUv.x) * (1.0 - smoothstep(0.89, 0.985, vUv.x)));
     vec3 hotC = mix(uCoreColor, vec3(1.0, 0.98, 0.94), 0.44);
-    vec3 activeRgb = evalCelestial(vUv, yS, widthLive * endcap, flowX, tLive, uSeed, uEnergyBoost, uInkColor, uMidColor, hotC) * (1.0 - step(0.5, abs(uBeamStyle - 0.0)))
-      + evalLightning(vUv, yS, widthLive * endcap, flowX, tLive, uSeed, uEnergyBoost, uInkColor, uMidColor, hotC) * (1.0 - step(0.5, abs(uBeamStyle - 1.0)))
-      + evalEclipse(vUv, yS, widthLive * endcap, flowX, tLive, uSeed, uEnergyBoost, uInkColor, uMidColor, hotC) * (1.0 - step(0.5, abs(uBeamStyle - 2.0)));
+    float flashOn = (1.0 - reduced) * step(0.5, uFlashAllowed);
+    vec3 activeRgb = vec3(0.0);
+    if (uBeamStyle < 0.5) {
+      activeRgb = evalCelestial(vUv, yS, widthLive * endcap, flowX, tLive, uSeed, uEnergyBoost, uInkColor, uMidColor, hotC);
+    } else if (uBeamStyle < 1.5) {
+      activeRgb = evalLightning(vUv, yS, widthLive * endcap, flowX, tLive, uSeed, uEnergyBoost, flashOn, uInkColor, uMidColor, hotC);
+    } else {
+      activeRgb = evalEclipse(vUv, yS, widthLive * endcap, flowX, tLive, uSeed, uEnergyBoost, uInkColor, uMidColor, hotC);
+    }
     float tipFlare = exp(-(((vUv.x - headX) * 14.0) * ((vUv.x - headX) * 14.0) + (yS * 6.5) * (yS * 6.5))) * smoothstep(0.0, 0.03, uProgress) * (1.0 - smoothstep(0.11, 0.20, uProgress)) * (1.0 - reduced);
     float sustain = smoothstep(0.04, 0.14, uProgress) * (1.0 - smoothstep(0.74, 0.96, uProgress));
     float muzG = exp(-dot(vec2((vUv.x - 0.075) * 9.5, yS * 4.8), vec2((vUv.x - 0.075) * 9.5, yS * 4.8)) * 1.8) * sustain * 0.82;

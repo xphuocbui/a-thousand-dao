@@ -3,7 +3,11 @@
 //! and runtime constants builder (`combat_constants.gd`).
 
 pub mod build_compile;
+mod build_diagram;
 mod build_finalize;
+mod build_helpers;
+mod build_overrides;
+mod build_stages;
 pub mod constants;
 pub mod library;
 mod library_load;
@@ -16,6 +20,7 @@ pub mod pack_profile;
 mod raw_art;
 pub mod raw_expr;
 pub mod sim_build;
+mod sim_build_helpers;
 pub mod vocab;
 
 pub use build_compile::compile_build_json;
@@ -34,6 +39,49 @@ pub fn index_of_name(slice: &[String], name: &str) -> i32 {
         .iter()
         .position(|s| s == name)
         .map_or(-1, |i| i as i32)
+}
+
+/// Resolves `raw` in `names`, returning an error prefixed with `ctx` if absent.
+pub(super) fn req_vocab_idx(names: &[String], raw: &str, ctx: &str) -> Result<i32, String> {
+    let idx = index_of_name(names, raw);
+    if idx < 0 {
+        return Err(format!("{ctx}: '{raw}'"));
+    }
+    Ok(idx)
+}
+
+/// Parses an action `"side"` string (`"foe"` -> `true`, `"own"` -> `false`), rejecting other values.
+pub(super) fn parse_side_foe(
+    arg: &serde_json::Value,
+    default_side: &str,
+    ctx: &str,
+) -> Result<bool, String> {
+    match arg
+        .get("side")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or(default_side)
+    {
+        "foe" => Ok(true),
+        "own" => Ok(false),
+        other => Err(format!("{ctx}: unknown side '{other}'")),
+    }
+}
+
+/// Parses an action `"kind"` string (`"buff"` -> `true`, `"debuff"` -> `false`), rejecting other values.
+pub(super) fn parse_kind_is_buff(
+    arg: &serde_json::Value,
+    default_kind: &str,
+    ctx: &str,
+) -> Result<bool, String> {
+    match arg
+        .get("kind")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or(default_kind)
+    {
+        "buff" => Ok(true),
+        "debuff" => Ok(false),
+        other => Err(format!("{ctx}: unknown kind '{other}'")),
+    }
 }
 
 /// Returns the index of status `name` in `k.status`, or `-1` if absent.

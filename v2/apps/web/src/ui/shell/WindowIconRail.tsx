@@ -10,49 +10,67 @@
  * and `btn-open-window-<kind>`.
  */
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
+import { useWindowLocale } from "../components/window_runtime.js";
 import { useSimSession } from "../hud/use_world_session.js";
+import {
+  isCoveredByHigherSurface,
+  isImeComposingEvent,
+  isTextInputActive,
+  isTopHudPopoverEsc,
+  registerHudPopoverEsc,
+} from "../input/input_guards.js";
 
 export interface RailLauncherItem {
   readonly kind: string;
   readonly label: string;
+  readonly labelVi?: string;
+  readonly labelZh?: string;
   readonly hotkey?: string;
   readonly icon: string;
   readonly surface: "panel" | "full_screen";
 }
 
+function localizedRailLabel(item: RailLauncherItem, locale: string): string {
+  if (locale === PSEUDO_LOCALE) return pseudoTransform(item.label);
+  if (locale === "vi" && item.labelVi !== undefined) return item.labelVi;
+  if (locale === "zh_CN" && item.labelZh !== undefined) return item.labelZh;
+  return item.label;
+}
+
 /** Exact v1 `01_map.png` 15 primary buttons in exact 2-column row order & hotkeys. */
 export const PRIMARY_RAIL_ITEMS: readonly RailLauncherItem[] = [
-  { kind: "character", label: "Character", hotkey: "C", icon: "/assets/icons/ui/win_character.png", surface: "panel" },
-  { kind: "inventory", label: "Inventory", hotkey: "I", icon: "/assets/icons/ui/win_inventory.png", surface: "panel" },
-  { kind: "dao_do", label: "Đạo Đồ", hotkey: "D", icon: "/assets/icons/ui/win_dao_do.png", surface: "full_screen" },
-  { kind: "abode", label: "Abode", hotkey: "A", icon: "/assets/icons/ui/win_abode.png", surface: "full_screen" },
-  { kind: "places", label: "Places", hotkey: "P", icon: "/assets/icons/ui/win_places.png", surface: "panel" },
-  { kind: "provinces", label: "Provinces", hotkey: "V", icon: "/assets/icons/ui/win_provinces.png", surface: "panel" },
-  { kind: "economy", label: "Economy", hotkey: "E", icon: "/assets/icons/ui/win_economy.png", surface: "panel" },
-  { kind: "sect", label: "Sect", hotkey: "S", icon: "/assets/icons/ui/win_sect.png", surface: "panel" },
-  { kind: "relationships", label: "Relationships", hotkey: "R", icon: "/assets/icons/ui/win_relationships.png", surface: "panel" },
-  { kind: "quests", label: "Quests", hotkey: "J", icon: "/assets/icons/ui/win_quests.png", surface: "panel" },
-  { kind: "news", label: "News", hotkey: "N", icon: "/assets/icons/ui/win_news.png", surface: "panel" },
-  { kind: "rankings", label: "Rankings", hotkey: "K", icon: "/assets/icons/ui/win_rankings.png", surface: "panel" },
-  { kind: "world_legends", label: "World Legends", hotkey: "L", icon: "/assets/icons/ui/badge_world_legends.png", surface: "panel" },
-  { kind: "codex", label: "Codex", hotkey: "X", icon: "/assets/icons/ui/win_codex.png", surface: "panel" },
-  { kind: "outliner", label: "Outliner", hotkey: "O", icon: "/assets/icons/ui/badge_biography_scroll.png", surface: "panel" },
+  { kind: "character", label: "Character", labelVi: "Nhân vật", labelZh: "人物", hotkey: "C", icon: "/assets/icons/ui/win_character.png", surface: "panel" },
+  { kind: "inventory", label: "Inventory", labelVi: "Hành trang", labelZh: "行囊", hotkey: "I", icon: "/assets/icons/ui/win_inventory.png", surface: "panel" },
+  { kind: "dao_do", label: "Đạo Đồ", labelVi: "Đạo Đồ", labelZh: "道图", hotkey: "D", icon: "/assets/icons/ui/win_dao_do.png", surface: "full_screen" },
+  { kind: "abode", label: "Abode", labelVi: "Động phủ", labelZh: "洞府", hotkey: "A", icon: "/assets/icons/ui/win_abode.png", surface: "full_screen" },
+  { kind: "places", label: "Places", labelVi: "Địa điểm", labelZh: "地点", hotkey: "P", icon: "/assets/icons/ui/win_places.png", surface: "panel" },
+  { kind: "provinces", label: "Provinces", labelVi: "Châu quận", labelZh: "州郡", hotkey: "V", icon: "/assets/icons/ui/win_provinces.png", surface: "panel" },
+  { kind: "economy", label: "Economy", labelVi: "Kinh tế", labelZh: "经济", hotkey: "E", icon: "/assets/icons/ui/win_economy.png", surface: "panel" },
+  { kind: "sect", label: "Sect", labelVi: "Tông môn", labelZh: "宗门", hotkey: "S", icon: "/assets/icons/ui/win_sect.png", surface: "panel" },
+  { kind: "relationships", label: "Relationships", labelVi: "Quan hệ", labelZh: "关系", hotkey: "R", icon: "/assets/icons/ui/win_relationships.png", surface: "panel" },
+  { kind: "quests", label: "Quests", labelVi: "Nhiệm vụ", labelZh: "任务", hotkey: "J", icon: "/assets/icons/ui/win_quests.png", surface: "panel" },
+  { kind: "news", label: "News", labelVi: "Tin tức", labelZh: "消息", hotkey: "N", icon: "/assets/icons/ui/win_news.png", surface: "panel" },
+  { kind: "rankings", label: "Rankings", labelVi: "Bảng xếp hạng", labelZh: "排行", hotkey: "K", icon: "/assets/icons/ui/win_rankings.png", surface: "panel" },
+  { kind: "world_legends", label: "World Legends", labelVi: "Truyền kỳ", labelZh: "世间传说", hotkey: "L", icon: "/assets/icons/ui/badge_world_legends.png", surface: "panel" },
+  { kind: "codex", label: "Codex", labelVi: "Điển tịch", labelZh: "图鉴", hotkey: "X", icon: "/assets/icons/ui/win_codex.png", surface: "panel" },
+  { kind: "outliner", label: "Outliner", labelVi: "Sổ ghi nhớ", labelZh: "速览", hotkey: "O", icon: "/assets/icons/ui/badge_biography_scroll.png", surface: "panel" },
 ];
 
-/** Remaining 11 v2 windows accessible 1-click from the expandable "More..." drawer. */
+/** Remaining 11 v2 windows accessible 1-click from the expandable "More..." drawer (and hidden proxy buttons). */
 export const MORE_RAIL_ITEMS: readonly RailLauncherItem[] = [
-  { kind: "barter", label: "Barter", icon: "/assets/icons/ui/bubble_market.png", surface: "panel" },
-  { kind: "character_finder", label: "Finder", icon: "/assets/icons/ui/badge_search_lens.png", surface: "panel" },
-  { kind: "market", label: "Market", icon: "/assets/icons/ui/medallion_trade_flow.png", surface: "panel" },
-  { kind: "wiki", label: "Wiki", hotkey: "F1", icon: "/assets/icons/ui/win_wiki.png", surface: "panel" },
-  { kind: "beasts", label: "Beasts", icon: "/assets/icons/ui/win_beasts.png", surface: "panel" },
-  { kind: "fight", label: "Fight", icon: "/assets/icons/ui/status_combat.png", surface: "full_screen" },
-  { kind: "auction", label: "Auction", icon: "/assets/icons/ui/medallion_auction_bell.png", surface: "full_screen" },
-  { kind: "refining", label: "Refining", icon: "/assets/icons/symbols/sym_alchemy.png", surface: "full_screen" },
-  { kind: "talismans", label: "Talismans", icon: "/assets/icons/symbols/sym_talisman.png", surface: "full_screen" },
-  { kind: "tribulation", label: "Tribulation", icon: "/assets/icons/symbols/sym_tribulation.png", surface: "full_screen" },
-  { kind: "succession", label: "Succession", icon: "/assets/icons/ui/tp_than_hon.png", surface: "full_screen" },
+  { kind: "barter", label: "Barter", labelVi: "Trao đổi", labelZh: "以物易物", icon: "/assets/icons/ui/bubble_market.png", surface: "panel" },
+  { kind: "character_finder", label: "Finder", labelVi: "Tìm người", labelZh: "寻人", icon: "/assets/icons/ui/badge_search_lens.png", surface: "panel" },
+  { kind: "market", label: "Market", labelVi: "Chợ", labelZh: "坊市", hotkey: "M", icon: "/assets/icons/ui/medallion_trade_flow.png", surface: "panel" },
+  { kind: "wiki", label: "Wiki", labelVi: "Bách khoa", labelZh: "百科", hotkey: "F1", icon: "/assets/icons/ui/win_wiki.png", surface: "panel" },
+  { kind: "beasts", label: "Beasts", labelVi: "Linh thú", labelZh: "灵兽", hotkey: "B", icon: "/assets/icons/ui/win_beasts.png", surface: "panel" },
+  { kind: "fight", label: "Fight", labelVi: "Đấu pháp", labelZh: "斗法", icon: "/assets/icons/ui/status_combat.png", surface: "full_screen" },
+  { kind: "auction", label: "Auction", labelVi: "Đấu giá", labelZh: "拍卖", hotkey: "U", icon: "/assets/icons/ui/medallion_auction_bell.png", surface: "full_screen" },
+  { kind: "refining", label: "Refining", labelVi: "Luyện bảo", labelZh: "炼宝", hotkey: "F", icon: "/assets/icons/symbols/sym_alchemy.png", surface: "full_screen" },
+  { kind: "talismans", label: "Talismans", labelVi: "Phù lục", labelZh: "符箓", hotkey: "T", icon: "/assets/icons/symbols/sym_talisman.png", surface: "full_screen" },
+  { kind: "tribulation", label: "Tribulation", labelVi: "Thiên kiếp", labelZh: "天劫", icon: "/assets/icons/symbols/sym_tribulation.png", surface: "full_screen" },
+  { kind: "succession", label: "Succession", labelVi: "Kế thừa", labelZh: "传承", icon: "/assets/icons/ui/tp_than_hon.png", surface: "full_screen" },
 ];
 
 /** Combined canonical launcher list preserving legacy exports. */
@@ -78,24 +96,24 @@ const WRAP_STYLE: CSSProperties = {
   flexDirection: "column",
   alignItems: "flex-end",
   gap: 6,
-  zIndex: 24,
+  zIndex: 28,
   pointerEvents: "auto",
 };
 
 const RAIL_GRID_STYLE: CSSProperties = {
   display: "grid",
-  gridTemplateColumns: "repeat(2, 44px)",
+  gridTemplateColumns: "repeat(2, 52px)",
   gap: 5,
 };
 
 const MEDALLION_STYLE: CSSProperties = {
   position: "relative",
-  width: 44,
-  height: 44,
+  width: 52,
+  height: 38,
   padding: 0,
-  borderRadius: "50%",
-  background: "radial-gradient(circle at 50% 35%, var(--ttd-lacquer-elevated), var(--ttd-lacquer-deep))",
-  border: "2px solid var(--ttd-brass-bright)",
+  borderRadius: 5,
+  background: "linear-gradient(180deg, var(--ttd-lacquer-elevated), var(--ttd-lacquer-deep))",
+  border: "1.5px solid var(--ttd-brass-bright)",
   boxShadow: "inset 0 0 0 1px var(--ttd-brass-dim), 0 3px 8px var(--ttd-shadow)",
   display: "inline-flex",
   alignItems: "center",
@@ -107,29 +125,11 @@ const MEDALLION_ACTIVE_STYLE: CSSProperties = {
   boxShadow: "0 0 0 2px var(--ttd-gold-tab), 0 0 10px var(--ttd-brass-dim)",
 };
 
-const HOTKEY_BADGE_STYLE: CSSProperties = {
-  position: "absolute",
-  right: -1,
-  bottom: -2,
-  minWidth: 15,
-  height: 15,
-  padding: "0 3px",
-  borderRadius: 8,
-  backgroundColor: "var(--ttd-lacquer-deep)",
-  border: "1px solid var(--ttd-brass-bright)",
-  color: "var(--ttd-gold-tab)",
-  fontSize: 9,
-  fontWeight: 700,
-  lineHeight: "13px",
-  textAlign: "center",
-  pointerEvents: "none",
-};
-
 const DRAWER_STYLE: CSSProperties = {
   position: "absolute",
   top: 0,
-  right: 102,
-  width: 156,
+  right: 118,
+  width: 164,
   maxHeight: "calc(100vh - 200px)",
   overflowY: "auto",
   padding: 6,
@@ -158,10 +158,30 @@ const DRAWER_BTN_STYLE: CSSProperties = {
   cursor: "pointer",
 };
 
+export const OBSERVER_Z2_HIDDEN_KINDS: ReadonlySet<string> = new Set([
+  "character",
+  "inventory",
+  "relationships",
+  "quests",
+  "dao_do",
+  "abode",
+  "barter",
+  "beasts",
+  "refining",
+  "talismans",
+  "tribulation",
+  "succession",
+]);
+
 export interface WindowIconRailProps {
   readonly activePanelKind: string | null;
   readonly activeFullKind: string | null;
   readonly topOffsetPx?: number;
+  readonly observerMode?: boolean;
+  readonly outlinerOpen?: boolean;
+  readonly selectedProvId?: number;
+  readonly disabled?: boolean;
+  readonly onToggleOutliner?: () => void;
   readonly onOpen: (kind: string, label: string, surface: "panel" | "full_screen") => void;
 }
 
@@ -170,53 +190,100 @@ export function WindowIconRail({
   activePanelKind,
   activeFullKind,
   topOffsetPx = 88,
+  observerMode = false,
+  outlinerOpen = false,
+  selectedProvId = 0,
+  disabled = false,
+  onToggleOutliner,
   onOpen,
 }: WindowIconRailProps) {
-  const { openOverlay, activeOverlays } = useSimSession();
+  const { openOverlay, closeOverlay, activeOverlays } = useSimSession();
+  const locale = useWindowLocale();
   const [moreOpen, setMoreOpen] = useState(false);
+
+  // Auto-close "More..." drawer when disabled (e.g. a hotkey opened a full screen) (`RC508-P3-04`).
+  useEffect(() => {
+    if (disabled && moreOpen) {
+      setMoreOpen(false);
+    }
+  }, [disabled, moreOpen]);
+
+  // Close "More..." drawer on Escape in capture phase before `useShellHotkeys` when uncovered & topmost (`RC8A-P1-02`, `RC15-8A-P1-08`).
+  useEffect(() => {
+    if (!moreOpen || typeof window === "undefined") return undefined;
+    const unregister = registerHudPopoverEsc("rail-more", 28, () => setMoreOpen(false));
+    const onEsc = (ev: KeyboardEvent): void => {
+      if (ev.key !== "Escape" || ev.defaultPrevented) return;
+      if (isImeComposingEvent(ev) || isTextInputActive(ev) || isCoveredByHigherSurface()) return;
+      if (!isTopHudPopoverEsc("rail-more")) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      setMoreOpen(false);
+    };
+    window.addEventListener("keydown", onEsc, { capture: true });
+    return () => {
+      unregister();
+      window.removeEventListener("keydown", onEsc, { capture: true });
+    };
+  }, [moreOpen]);
+
+  const placesActive = activeOverlays.some((o) => o.id === "places_panel");
 
   const handleClick = (item: RailLauncherItem): void => {
     if (item.kind === "places") {
-      openOverlay("places_panel");
+      if (placesActive) closeOverlay("places_panel");
+      else openOverlay("places_panel", selectedProvId > 0 ? `v${selectedProvId}` : "");
       return;
     }
     if (item.kind === "outliner") {
-      const toggle = document.querySelector<HTMLButtonElement>('[data-testid="btn-toggle-outliner-bar"]');
-      toggle?.click();
+      onToggleOutliner?.();
       return;
     }
-    onOpen(item.kind, item.label, item.surface);
+    onOpen(item.kind, localizedRailLabel(item, locale), item.surface);
   };
 
-  const placesActive = activeOverlays.some((o) => o.id === "places_panel");
-  const hasActiveMore = MORE_RAIL_ITEMS.some((item) =>
+  const visiblePrimary = observerMode
+    ? PRIMARY_RAIL_ITEMS.filter((item) => !OBSERVER_Z2_HIDDEN_KINDS.has(item.kind))
+    : PRIMARY_RAIL_ITEMS;
+  const visibleMore = observerMode
+    ? MORE_RAIL_ITEMS.filter((item) => !OBSERVER_Z2_HIDDEN_KINDS.has(item.kind))
+    : MORE_RAIL_ITEMS;
+  const hasActiveMore = visibleMore.some((item) =>
     item.surface === "full_screen" ? activeFullKind === item.kind : activePanelKind === item.kind,
   );
+
+  const txRail = (en: string, vi: string, zh: string): string =>
+    locale === PSEUDO_LOCALE ? pseudoTransform(en) : locale === "vi" ? vi : locale === "zh_CN" ? zh : en;
 
   return (
     <nav
       style={{ ...WRAP_STYLE, top: topOffsetPx }}
-      aria-label="Window Launchers"
+      aria-label={txRail("Window Launchers", "Thanh cửa sổ", "窗口导航")}
+      aria-hidden={disabled ? true : undefined}
       data-testid="shell-window-launchers"
     >
       <div style={RAIL_GRID_STYLE}>
-        {PRIMARY_RAIL_ITEMS.map((item) => {
+        {visiblePrimary.map((item) => {
           const isActive =
             item.kind === "places"
               ? placesActive
-              : item.surface === "full_screen"
-                ? activeFullKind === item.kind
-                : activePanelKind === item.kind;
-          const tooltip = item.hotkey !== undefined ? `${item.label} (${item.hotkey})` : item.label;
+              : item.kind === "outliner"
+                ? outlinerOpen
+                : item.surface === "full_screen"
+                  ? activeFullKind === item.kind
+                  : activePanelKind === item.kind;
+          const displayLabel = localizedRailLabel(item, locale);
+          const tooltip = item.hotkey !== undefined ? `${displayLabel} (${item.hotkey})` : displayLabel;
           return (
             <button
               key={item.kind}
               type="button"
+              disabled={disabled}
               className={`ttd-rail-btn ${isActive ? "ttd-rail-btn-active" : ""}`}
               style={{ ...MEDALLION_STYLE, ...(isActive ? MEDALLION_ACTIVE_STYLE : undefined) }}
               onClick={() => handleClick(item)}
               title={tooltip}
-              aria-label={item.label}
+              aria-label={displayLabel}
               aria-pressed={isActive}
               data-testid={`btn-open-window-${item.kind}`}
             >
@@ -225,10 +292,10 @@ export function WindowIconRail({
                 alt=""
                 width={26}
                 height={26}
-                style={{ width: 26, height: 26, objectFit: "contain", borderRadius: "50%", display: "block" }}
+                style={{ width: 26, height: 26, objectFit: "contain", display: "block" }}
               />
               {item.hotkey !== undefined && (
-                <span style={HOTKEY_BADGE_STYLE} aria-hidden="true">
+                <span className="ttd-rail-hotkey" aria-hidden="true">
                   {item.hotkey}
                 </span>
               )}
@@ -238,37 +305,45 @@ export function WindowIconRail({
 
         <button
           type="button"
+          disabled={disabled}
           className={`ttd-rail-btn ${moreOpen || hasActiveMore ? "ttd-rail-btn-active" : ""}`}
           style={{
             ...MEDALLION_STYLE,
             ...(moreOpen || hasActiveMore ? MEDALLION_ACTIVE_STYLE : undefined),
             color: "var(--ttd-gold-tab)",
             fontFamily: "var(--ttd-font-body)",
-            fontSize: 10,
+            fontSize: "var(--ttd-text-xs)",
             fontWeight: 700,
           }}
           onClick={() => setMoreOpen((prev) => !prev)}
-          title="More windows"
-          aria-label="More windows"
+          title={txRail("More windows", "Thêm cửa sổ", "更多窗口")}
+          aria-label={txRail("More windows", "Thêm cửa sổ", "更多窗口")}
           aria-expanded={moreOpen}
           data-testid="btn-rail-more"
         >
-          More…
+          {txRail("More…", "Thêm…", "更多…")}
         </button>
       </div>
 
       {moreOpen && (
-        <div style={DRAWER_STYLE} role="menu" aria-label="More Windows" data-testid="rail-more-drawer">
-          {MORE_RAIL_ITEMS.map((item) => {
+        <div
+          style={DRAWER_STYLE}
+          role="menu"
+          aria-label={txRail("More Windows", "Cửa sổ khác", "更多窗口")}
+          data-testid="rail-more-drawer"
+        >
+          {visibleMore.map((item) => {
             const isActive =
               item.surface === "full_screen"
                 ? activeFullKind === item.kind
                 : activePanelKind === item.kind;
+            const displayLabel = localizedRailLabel(item, locale);
             return (
               <button
                 key={item.kind}
                 type="button"
                 role="menuitem"
+                disabled={disabled}
                 style={{
                   ...DRAWER_BTN_STYLE,
                   ...(isActive
@@ -286,9 +361,9 @@ export function WindowIconRail({
                 data-testid={`btn-open-window-${item.kind}`}
               >
                 <img src={item.icon} alt="" width={18} height={18} style={{ objectFit: "contain", flexShrink: 0 }} />
-                <span style={{ flex: 1 }}>{item.label}</span>
+                <span style={{ flex: 1 }}>{displayLabel}</span>
                 {item.hotkey !== undefined && (
-                  <span style={{ fontSize: 10, color: "var(--ttd-bone-muted)" }}>{item.hotkey}</span>
+                  <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>{item.hotkey}</span>
                 )}
               </button>
             );

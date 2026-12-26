@@ -10,6 +10,7 @@ import type { CharacterView } from "@ttd/bridge-types";
 import {
   getCachedPortraitManifest,
   loadPortraitManifest,
+  realmFrameAperture,
   realmFrameOrnamentUrl,
   resolveCharacterPortraitUrl,
   type PortraitManifest,
@@ -34,55 +35,70 @@ export function CharacterPortraitFrame({ data }: { readonly data: CharacterView 
   }, [manifest]);
 
   const portraitUrl = resolveCharacterPortraitUrl(data, manifest);
+  useEffect(() => {
+    setFailedUrl(null);
+  }, [data.person_id, portraitUrl]);
   const showImg = portraitUrl !== null && portraitUrl !== failedUrl;
   const monogram = (data.name.trim()[0] ?? "道").toUpperCase();
+  const [apL, apT, apR, apB] = realmFrameAperture(data.realm_index);
+  const deceasedFilter = !data.alive ? "grayscale(0.82) saturate(0.35) brightness(0.82)" : undefined;
 
   return (
     <div
       style={{
         position: "relative",
-        width: "100%",
-        aspectRatio: "4 / 5",
-        maxHeight: 142,
-        borderRadius: 3,
-        overflow: "hidden",
-        border: "2px solid var(--ttd-sepia-line)",
-        backgroundColor: "var(--ttd-lacquer-deep)",
-        boxShadow: "0 3px 8px var(--ttd-shadow)",
+        height: 142,
+        width: "auto",
+        aspectRatio: "320 / 426",
+        margin: "0 auto",
+        filter: deceasedFilter,
       }}
       data-testid="character-portrait"
     >
-      {showImg ? (
-        <img
-          src={portraitUrl}
-          alt={data.name}
-          onError={() => setFailedUrl(portraitUrl)}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            objectPosition: "50% 18%",
-            display: "block",
-          }}
-        />
-      ) : (
-        <div
-          style={{
-            width: "100%",
-            height: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "var(--ttd-gold-text)",
-            fontFamily: "var(--ttd-font-heading)",
-            fontSize: 32,
-            fontWeight: 700,
-          }}
-          aria-hidden="true"
-        >
-          {monogram}
-        </div>
-      )}
+      {/* Portrait strictly clipped inside the measured inner aperture so corners never bleed behind ornate crowns/wings. */}
+      <div
+        style={{
+          position: "absolute",
+          left: `${(apL * 100).toFixed(2)}%`,
+          top: `${(apT * 100).toFixed(2)}%`,
+          right: `${((1 - apR) * 100).toFixed(2)}%`,
+          bottom: `${((1 - apB) * 100).toFixed(2)}%`,
+          overflow: "hidden",
+          backgroundColor: "var(--ttd-lacquer-deep)",
+        }}
+      >
+        {showImg ? (
+          <img
+            src={portraitUrl}
+            alt={data.name}
+            onError={() => setFailedUrl(portraitUrl)}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              objectPosition: "top center",
+              display: "block",
+            }}
+          />
+        ) : (
+          <div
+            style={{
+              width: "100%",
+              height: "100%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "var(--ttd-gold-text)",
+              fontFamily: "var(--ttd-font-heading)",
+              fontSize: "var(--ttd-text-title)",
+              fontWeight: 700,
+            }}
+            aria-hidden="true"
+          >
+            {monogram}
+          </div>
+        )}
+      </div>
       <img
         src={realmFrameOrnamentUrl(data.realm_index)}
         alt=""
@@ -92,9 +108,9 @@ export function CharacterPortraitFrame({ data }: { readonly data: CharacterView 
           inset: 0,
           width: "100%",
           height: "100%",
-          objectFit: "fill",
+          objectFit: "contain",
           pointerEvents: "none",
-          opacity: 0.9,
+          opacity: 1,
         }}
       />
     </div>

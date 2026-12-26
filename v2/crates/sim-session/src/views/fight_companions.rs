@@ -1,22 +1,33 @@
 //! Companion compilation helpers for `fight_compile.rs` (v1 `FighterCompiler::compile_companions` parity).
 
 use serde_json::{Value, json};
-use sim_core::gmath;
-use sim_data::{DataVal, GameData, PersonRecord};
+use sim_core::{OrdMap, PersonId, gmath};
+use sim_data::{DataVal, GameData, ItemRecord, PersonRecord};
 use sim_rules::character::beasts::{BeastRecordView, loyalty_min_for};
+use sim_rules::character::linh_can::LinhCan;
+use sim_rules::character::stat_sheet::StatSheet;
+use sim_rules::cultivation::cong_phap::{self, CongPhapConfig};
 use sim_rules::cultivation::ladder;
-use sim_rules::dao::capability_param_f64;
-use sim_rules::dao::person_capabilities;
+use sim_rules::dao::{capability_param_f64, person_capabilities};
 use sim_state::WorldDb;
 
-/// Builds `companions` JSON entries with real `c`, `dtype`, `cd`, `tags`, and `comp_id`
-/// so `sim-combat` deals real companion damage with loyalty, +1 realm cap, and diminishing returns.
+use super::fight_compile_extra::{is_combat_element, resolve_tech_template, tpl_elements};
+pub(super) use super::fight_compile_gear::scaled_artifact_numbers;
+use super::fight_compile_gear::{
+    SwarmCtx, append_insect_swarms, compile_beast_hooks, infer_beast_family,
+};
+use crate::views::{beast_loyalty, extract_masteries, extract_root_state};
+
+/// Builds `(companions, companion_inline_effects)` with real `c`, `dtype`, `cd`, `tags`,
+/// and `comp_id`. Inline beast/insect hooks are returned SEPARATELY so `fight_compile.rs`
+/// appends them to top-level `out["effects"]` — NEVER inside `companions[]` (`RC505-P0-22`).
 #[must_use]
 pub(super) fn collect_companions_json(
     person: &PersonRecord,
     db: &WorldDb,
     gd: &GameData,
-) -> Vec<Value> {
+    sheet: &StatSheet,
+) -> (Vec<Value>, Vec<Value>) {
     let b_cfg = &gd.creatures_linh_thu.config;
     let i_cfg = &gd.creatures_linh_trung.config;
     let u_table = u_table_from_gd(gd);
@@ -33,6 +44,7 @@ pub(super) fn collect_companions_json(
     let stage_o = ladder::stage_mult(gd, person.stage).max(1e-9);
 
     let caps = person_capabilities(person);
+    let has_cap16 = caps.contains(&16);
     let has_cap17 = caps.contains(&17);
     let base_share_b = cfg_f(b_cfg, "beast_base_share", 0.35)
         * if has_cap17 {
@@ -54,29 +66,48 @@ pub(super) fn collect_companions_json(
         .unwrap_or_else(|| vec![1.0, 0.75, 0.55]);
     let mb_floor = cfg_f(b_cfg, "multi_beast_share_floor", 0.45);
 
+    // Iterate `person.beasts` directly when populated; fall back to `db.living()` ONLY on legacy
+    // test fixtures where `person.beasts` is empty (`RC14-5C-43`).
+    let mut candidate_ids: Vec<PersonId> = Vec::new();
+    if !person.beasts.is_empty() {
+        for raw_b in &person.beasts {
+            let bstr = raw_b
+                .as_str()
+                .or_else(|| raw_b.get("id").and_then(Value::as_str))
+                .map(str::trim)
+                .filter(|s| !s.is_empty());
+            if let Some(bs) = bstr
+                && let Ok(bid) = bs.parse::<PersonId>()
+                && !candidate_ids.contains(&bid)
+            {
+                candidate_ids.push(bid);
+            }
+        }
+        candidate_ids.sort_by_key(ToString::to_string);
+    } else {
+        candidate_ids.extend_from_slice(db.living());
+    }
     let mut loyal_beasts: Vec<&PersonRecord> = Vec::new();
-    for &bid in db.living() {
+    for bid in candidate_ids {
         let Some(b) = db.people.get(bid) else {
             continue;
         };
         if !b.is_beast || !b.alive || b.owner_id.as_deref() != Some(person.id.as_str()) {
             continue;
         }
-        if !b.hatched.unwrap_or(true) || !b.active_in_combat.unwrap_or(true) {
+        // RC15-5C-01: living beast records are never eggs; v1 writes `hatched: false` on worldgen
+        // companions and `fighter_compiler.gd:2420-2433` never checks it.
+        if !b.active_in_combat.unwrap_or(true) {
             continue;
         }
-        let loy = b
-            .extras
-            .get("loyalty")
-            .and_then(Value::as_f64)
-            .unwrap_or(80.0);
+        let loy = beast_loyalty(b);
         let bview = BeastRecordView {
             id: b.id.clone(),
             name: b.name.clone(),
             realm_index: b.realm_index,
             loyalty: loy,
             alive: b.alive,
-            hatched: b.hatched.unwrap_or(true),
+            hatched: true,
             active_in_combat: true,
             ..BeastRecordView::default()
         };
@@ -95,16 +126,8 @@ pub(super) fn collect_companions_json(
         .collect();
     if !plus_ones.is_empty() {
         plus_ones.sort_by(|x, y| {
-            let nx = x
-                .extras
-                .get("is_natal")
-                .and_then(Value::as_bool)
-                .unwrap_or(false);
-            let ny = y
-                .extras
-                .get("is_natal")
-                .and_then(Value::as_bool)
-                .unwrap_or(false);
+            let nx = beast_is_natal(x);
+            let ny = beast_is_natal(y);
             ny.cmp(&nx).then_with(|| x.id.cmp(&y.id))
         });
         kept_plus_one = Some(plus_ones[0].id.clone());
@@ -115,8 +138,11 @@ pub(super) fn collect_companions_json(
         is_natal: bool,
         c_raw: f64,
         has_explicit: bool,
+        u_ratio: f64,
         natal_pct: f64,
+        inj_mult: f64,
     }
+    let natal_bond_k = cfg_f(b_cfg, "natal_bond_k", 5.0);
     let mut eligible: Vec<Eligible<'_>> = Vec::new();
     for b in loyal_beasts {
         if b.realm_index > person.realm_index && kept_plus_one.as_deref() != Some(b.id.as_str()) {
@@ -127,29 +153,22 @@ pub(super) fn collect_companions_json(
             .clamp(0, (u_table.len().saturating_sub(1)) as i64) as usize;
         let u_ratio = u_table[r_b] / u_owner;
         let stage_b = ladder::stage_mult(gd, b.stage);
-        let is_natal = b
-            .extras
-            .get("is_natal")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
-        let natal_pct = b
-            .extras
-            .get("natal_bond_pct")
-            .and_then(Value::as_f64)
-            .unwrap_or(0.0);
-        let loy = b
-            .extras
-            .get("loyalty")
-            .and_then(Value::as_f64)
-            .unwrap_or(80.0);
+        let is_natal = beast_is_natal(b);
+        let natal_pct = if is_natal {
+            b.bond_years
+                .map(|yrs| natal_bond_k * gmath::sqrt(yrs.max(0.0)))
+                .or_else(|| b.extras.get("natal_bond_pct").and_then(Value::as_f64))
+                .unwrap_or(0.0)
+        } else {
+            0.0
+        };
+        let loy = beast_loyalty(b);
         let loy_mult = 0.85 + 0.15 * gmath::clamp_f64((loy - 30.0) / 70.0, 0.0, 1.0);
-        let injured = b
-            .extras
-            .get("injured_seasons")
-            .and_then(Value::as_i64)
-            .unwrap_or(0)
-            > 0;
-        let inj_mult = if injured { inj_mult_cfg } else { 1.0 };
+        let inj_mult = if beast_injured_seasons(b) > 0 {
+            inj_mult_cfg
+        } else {
+            1.0
+        };
         let explicit_share = b.extras.get("power_share").and_then(Value::as_f64);
         let share_base = explicit_share.unwrap_or(base_share_b);
         let c_raw = (u_ratio
@@ -164,7 +183,9 @@ pub(super) fn collect_companions_json(
             is_natal,
             c_raw,
             has_explicit: explicit_share.is_some(),
+            u_ratio,
             natal_pct,
+            inj_mult,
         });
     }
     eligible.sort_by(|x, y| {
@@ -175,6 +196,8 @@ pub(super) fn collect_companions_json(
     });
 
     let mut comps = Vec::new();
+    let mut comp_effects = Vec::new();
+    let mut active_beasts: Vec<(i64, String)> = Vec::new();
     for (idx, ent) in eligible.iter().enumerate() {
         let dr_mult = if ent.has_explicit {
             1.0
@@ -183,85 +206,179 @@ pub(super) fn collect_companions_json(
         };
         let c_comp = ent.c_raw * dr_mult;
         let cd = basic_cd / (1.0 + ent.natal_pct / 100.0).max(0.01);
+        let comp_id = format!("beast:{}", ent.rec.id);
+        let mut tags = vec!["companion".to_owned(), "beast".to_owned()];
+        for tv in &ent.rec.tags {
+            if let Some(ts) = tv.as_str().filter(|s| !s.is_empty())
+                && !tags.iter().any(|x| x == ts)
+            {
+                tags.push(ts.to_owned());
+            }
+        }
+        // Prefer typed `PersonRecord::family_id` with legacy `extras` fallback (`RC505-P1-40`).
+        let mut fid = ent
+            .rec
+            .family_id
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .or_else(|| ent.rec.extras.get("family_id").and_then(Value::as_str))
+            .unwrap_or("")
+            .to_owned();
+        if fid.is_empty() {
+            fid = infer_beast_family(b_cfg, &tags);
+        }
+        if !fid.is_empty() && !tags.iter().any(|x| x == &fid) {
+            tags.push(fid.clone());
+        }
+        if !tags.iter().any(|x| x == &comp_id) {
+            tags.push(comp_id.clone());
+        }
+        let fdef = b_cfg
+            .get("beast_families")
+            .and_then(DataVal::as_map)
+            .and_then(|m| m.get(&fid));
+        let root = extract_root_state(ent.rec);
+        // RC15-5C-13: primary element honors `combat.strikes`, then the strongest variant, then the
+        // strongest base element (`companion_rules.gd:237-258`).
+        let primary_vi_res = resolve_beast_primary_vi(ent.rec, fdef);
+        let mut primary_vi = "";
+        let mut best_eng = ("", 0.0_f64);
+        if let Some((vi, eng)) = SCOPE_TO_ENGINE
+            .iter()
+            .find(|(vi, _)| *vi == primary_vi_res.as_str())
+        {
+            primary_vi = vi;
+            best_eng = (eng, root.purity(vi));
+        }
+        if best_eng.0.is_empty()
+            && let Some(def_el) = fdef
+                .and_then(|d| d.get("default_element"))
+                .and_then(DataVal::as_str)
+                .filter(|s| !s.is_empty())
+        {
+            primary_vi = def_el;
+            let eng = SCOPE_TO_ENGINE
+                .iter()
+                .find(|(vi, _)| *vi == def_el)
+                .map_or(def_el, |(_, eng)| *eng);
+            if is_combat_element(eng) {
+                best_eng = (eng, 0.0);
+            }
+        }
         let dtype = ent
             .rec
             .extras
             .get("combat_dtype")
             .and_then(Value::as_str)
             .filter(|s| !s.is_empty())
-            .unwrap_or("phys");
-        let comp_id = format!("beast:{}", ent.rec.id);
-        let mut tags = vec!["companion".to_owned(), "beast".to_owned()];
-        if let Some(arr) = ent.rec.extras.get("tags").and_then(Value::as_array) {
-            for tv in arr {
-                if let Some(ts) = tv.as_str().filter(|s| !s.is_empty())
-                    && !tags.iter().any(|x| x == ts)
-                {
-                    tags.push(ts.to_owned());
+            .or_else(|| {
+                let el = best_eng.0;
+                if el == "metal" || el == "earth" {
+                    Some("phys")
+                } else if !el.is_empty() {
+                    gd.combat_engine.elem_type.get(el).map(String::as_str)
+                } else {
+                    None
                 }
-            }
-        }
-        if !tags.iter().any(|x| x == &comp_id) {
-            tags.push(comp_id.clone());
-        }
+            })
+            .or_else(|| {
+                fdef.and_then(|d| d.get("default_dtype"))
+                    .and_then(DataVal::as_str)
+            })
+            .unwrap_or("phys");
+        // v1 `fighter_compiler.gd:2516-2518`: scale beast hooks by `(sqrt(u_ratio) if +1R else u_ratio) * inj_mult`.
+        let hook_scale = (if ent.rec.realm_index > person.realm_index {
+            gmath::sqrt(ent.u_ratio.max(0.0))
+        } else {
+            ent.u_ratio
+        }) * ent.inj_mult;
+        active_beasts.push((ent.rec.realm_index, primary_vi_res));
+        let hooks = compile_beast_hooks(b_cfg, fdef, best_eng.0, primary_vi, &comp_id, hook_scale);
+        comp_effects.extend(hooks);
         comps.push(json!({
             "c": c_comp,
             "dtype": dtype,
             "cd": cd,
             "tags": tags,
             "comp_id": comp_id,
-            "comp_name": ent.rec.name,
+            "comp_name": ent
+                .rec
+                .nickname
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .unwrap_or(ent.rec.name.as_str()),
             "comp_kind": "beast",
             "count": 1,
             "share_dr_applied": true,
         }));
     }
 
-    // Active spirit insect colonies (`linh_trung`).
-    let insect_share_base = cfg_f(i_cfg, "swarm_base_share", 0.25);
-    let insect_pop_ref = cfg_f(i_cfg, "swarm_pop_ref", 40.0).max(1.0);
-    if let Some(arr) = person.insect_colonies.as_ref().and_then(Value::as_array) {
-        for c in arr {
-            let deployed = c
-                .get("deployed")
-                .or_else(|| c.get("active"))
-                .and_then(Value::as_bool)
-                .unwrap_or(false);
-            let dormant = c.get("dormant").and_then(Value::as_bool).unwrap_or(false);
-            if !deployed || dormant {
-                continue;
+    // Active spirit insect colonies (`linh_trung`) — Formula F5 swarm metrics, overload trim,
+    // Beast Pen / Cap #16, and dynamic pack resonance (`RC505-P0-22`, `RC14-5C-25`).
+    append_insect_swarms(
+        &SwarmCtx {
+            person,
+            db,
+            sheet,
+            i_cfg,
+            u_table: &u_table,
+            u_owner,
+            basic_cd,
+            has_cap16,
+            has_cap17,
+            active_beasts: &active_beasts,
+            gd,
+        },
+        &mut comps,
+        &mut comp_effects,
+    );
+    (comps, comp_effects)
+}
+
+fn resolve_beast_primary_vi(b: &PersonRecord, fdef: Option<&DataVal>) -> String {
+    if let Some(strikes) = b
+        .combat
+        .as_ref()
+        .and_then(|c| c.get("strikes"))
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+    {
+        return strikes.to_owned();
+    }
+    let highest_key = |raw_map: Option<&Value>| -> Option<String> {
+        let map = raw_map?.as_object()?;
+        let mut keys: Vec<&String> = map.keys().collect();
+        keys.sort();
+        let mut best: Option<(String, f64)> = None;
+        for k in keys {
+            let v = map.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+            if v > 0.0 && best.as_ref().is_none_or(|(_, bv)| v > *bv) {
+                best = Some((k.clone(), v));
             }
-            let pop = c
-                .get("population")
-                .or_else(|| c.get("count"))
-                .and_then(Value::as_u64)
-                .unwrap_or(10) as f64;
-            if pop <= 0.0 {
-                continue;
-            }
-            let id = c.get("id").and_then(Value::as_str).unwrap_or("swarm");
-            let r_i = c
-                .get("realm_index")
-                .and_then(Value::as_i64)
-                .unwrap_or(0)
-                .clamp(0, (u_table.len().saturating_sub(1)) as i64) as usize;
-            let u_ratio = u_table[r_i] / u_owner;
-            let c_swarm = (u_ratio * insect_share_base * (pop / insect_pop_ref).sqrt()).max(0.05);
-            let comp_id = format!("insect:{id}");
-            comps.push(json!({
-                "c": c_swarm,
-                "dtype": c.get("dtype").and_then(Value::as_str).unwrap_or("phys"),
-                "cd": basic_cd,
-                "tags": ["companion", "insect", "swarm", comp_id],
-                "comp_id": comp_id,
-                "comp_name": c.get("species").and_then(Value::as_str).unwrap_or("swarm"),
-                "comp_kind": "insect",
-                "count": pop as u64,
-                "share_dr_applied": true,
-            }));
+        }
+        best.map(|(k, _)| k)
+    };
+    for root_v in [b.root.as_ref(), b.linh_can.as_ref()].into_iter().flatten() {
+        if let Some(v) = highest_key(root_v.get("variants")) {
+            return v;
+        }
+        if let Some(e) = highest_key(root_v.get("elements")) {
+            return e;
         }
     }
-    comps
+    fdef.and_then(|d| d.get("default_element"))
+        .and_then(DataVal::as_str)
+        .unwrap_or("")
+        .to_owned()
+}
+
+fn beast_is_natal(b: &PersonRecord) -> bool {
+    b.is_natal.unwrap_or(false)
+}
+
+fn beast_injured_seasons(b: &PersonRecord) -> i64 {
+    b.injured_seasons.unwrap_or(0)
 }
 
 fn u_table_from_gd(gd: &GameData) -> Vec<f64> {
@@ -272,30 +389,70 @@ fn u_table_from_gd(gd: &GameData) -> Vec<f64> {
     }
 }
 
-fn cfg_f(cfg: &sim_core::OrdMap<String, DataVal>, key: &str, default: f64) -> f64 {
-    cfg.get(&key.to_owned())
-        .and_then(DataVal::as_f64)
-        .unwrap_or(default)
+fn cfg_f(cfg: &OrdMap<String, DataVal>, key: &str, default: f64) -> f64 {
+    cfg.get(key).and_then(DataVal::as_f64).unwrap_or(default)
 }
 
-pub(super) fn slotted_tech_keys(person: &PersonRecord) -> Vec<String> {
+pub(crate) fn slotted_tech_keys(person: &PersonRecord) -> Vec<String> {
+    let lc = LinhCan::from_person(person);
     let mut keys = Vec::new();
-    for opt in [person.main_tech.as_deref(), person.second_tech.as_deref()] {
-        if let Some(k) = opt.filter(|s| !s.is_empty()) {
-            keys.push(k.to_owned());
-        }
-    }
-    for k in &person.aux_tech {
-        if !k.is_empty() && !keys.contains(k) {
-            keys.push(k.clone());
+    for k in cong_phap::slotted(person, &lc) {
+        if !k.is_empty() && !keys.contains(&k) {
+            keys.push(k);
         }
     }
     keys
 }
 
+pub(crate) fn slotted_tech_keys_with_gd(
+    person: &PersonRecord,
+    gd: &GameData,
+    lc: &LinhCan,
+) -> Vec<String> {
+    let cp_cfg = CongPhapConfig::from_game_data(gd);
+    let mut keys = Vec::new();
+    for k in cong_phap::slotted_with_gd(person, lc, &cp_cfg, gd) {
+        if !k.is_empty() && !keys.contains(&k) {
+            keys.push(k);
+        }
+    }
+    keys
+}
+
+/// Resolves an optional explicit `side_tree_template` override for a technique (`RC505-P3-09`).
+/// Note: `PersonTechRecord` has no `extras` field yet in `sim-data`, so check
+/// `person.extras["side_tree_templates"][key]`, `person.extras["side_tree_template:<key>"]`,
+/// and `gd.dao_do_side_trees.tech_bindings`.
+pub(crate) fn resolve_tech_side_tree_override(
+    person: &PersonRecord,
+    gd: Option<&GameData>,
+    key: &str,
+    tech_id: &str,
+) -> Option<String> {
+    person
+        .extras
+        .get("side_tree_templates")
+        .and_then(|m| m.get(key).or_else(|| m.get(tech_id)))
+        .or_else(|| person.extras.get(&format!("side_tree_template:{key}")))
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .or_else(|| {
+            gd.and_then(|d| {
+                d.dao_do_side_trees
+                    .tech_bindings
+                    .get(key)
+                    .or_else(|| d.dao_do_side_trees.tech_bindings.get(tech_id))
+                    .cloned()
+                    .filter(|s| !s.is_empty())
+            })
+        })
+}
+
 pub(super) fn build_side_tree_views(
     person: &PersonRecord,
-    owned_items: &[sim_data::ItemRecord],
+    gd: &GameData,
+    owned_items: &[ItemRecord],
 ) -> (
     Vec<sim_rules::dao::side_tree::TechEntryView>,
     Vec<sim_rules::dao::side_tree::ItemEntryView>,
@@ -306,14 +463,32 @@ pub(super) fn build_side_tree_views(
         .iter()
         .map(|(k, entry)| {
             let def = entry.def.as_deref();
+            let tpl = def
+                .is_none()
+                .then(|| resolve_tech_template(gd, k, entry))
+                .flatten();
+            let tech_id = def
+                .map(|d| d.tech_id.clone())
+                .or_else(|| tpl.map(|t| t.id.clone()))
+                .unwrap_or_else(|| k.clone());
+            let side_tree_template = resolve_tech_side_tree_override(person, Some(gd), k, &tech_id);
             sim_rules::dao::side_tree::TechEntryView {
                 key: k.clone(),
-                tech_id: def.map_or_else(|| k.clone(), |d| d.tech_id.clone()),
-                tech_kind: def.map_or_else(String::new, |d| d.tech_kind.clone()),
-                name: def.map_or_else(|| k.clone(), |d| d.name.clone()),
+                tech_id,
+                tech_kind: def
+                    .map(|d| d.tech_kind.clone())
+                    .or_else(|| tpl.map(|t| t.tech_kind.clone()))
+                    .unwrap_or_default(),
+                name: def
+                    .map(|d| d.name.clone())
+                    .or_else(|| tpl.map(|t| t.name.clone()))
+                    .unwrap_or_else(|| k.clone()),
                 layer: entry.layer.unwrap_or(entry.level.unwrap_or(1)).max(0) as u32,
-                names: def.map_or_else(Vec::new, |d| d.names.clone()),
-                side_tree_template: None,
+                names: def
+                    .map(|d| d.names.clone())
+                    .or_else(|| tpl.map(tpl_elements))
+                    .unwrap_or_default(),
+                side_tree_template,
             }
         })
         .collect();
@@ -327,22 +502,27 @@ pub(super) fn build_side_tree_views(
             base: it.base.clone().unwrap_or_default(),
             family: it.family_id.clone().unwrap_or_default(),
             grade: it.grade.unwrap_or(0).max(0) as u32,
-            side_tree_template: None,
+            side_tree_template: it
+                .extras
+                .get("side_tree_template")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned),
             destroyed: it
                 .extras
                 .get("destroyed_year")
                 .is_some_and(|v| !v.is_null()),
             owner_id: it.owner_id.clone().unwrap_or_default(),
+            consigned: it.consigned.unwrap_or(false),
             consignor_id: it.consignor_id.clone(),
         })
         .collect();
-    (techs, items, slotted_tech_keys(person))
+    let lc = LinhCan::from_person(person);
+    (techs, items, slotted_tech_keys_with_gd(person, gd, &lc))
 }
 
-pub(super) fn parse_side_tree_ranks(
-    person: &PersonRecord,
-) -> sim_core::OrdMap<String, sim_core::OrdMap<String, u32>> {
-    let mut out = sim_core::OrdMap::new();
+pub(crate) fn parse_side_tree_ranks(person: &PersonRecord) -> OrdMap<String, OrdMap<String, u32>> {
+    let mut out = OrdMap::new();
     let Some(obj) = person.side_tree_ranks.as_ref().and_then(Value::as_object) else {
         return out;
     };
@@ -350,7 +530,7 @@ pub(super) fn parse_side_tree_ranks(
         let Some(nodes) = nv.as_object() else {
             continue;
         };
-        let mut inner = sim_core::OrdMap::new();
+        let mut inner = OrdMap::new();
         for (nid, rv) in nodes {
             if let Some(rk) = rv.as_u64() {
                 inner.insert(nid.clone(), rk as u32);
@@ -414,7 +594,7 @@ pub(super) fn collect_tree_and_mastery_mods(
         merge_effects(held_effects, &g.held_effects(open_nodes));
     }
     if let Some(mi) = mi_ref {
-        let active = crate::views::extract_masteries(person);
+        let active = extract_masteries(person);
         if !active.is_empty() {
             merge_effects(held_effects, &mi.held_effects(&active));
             mastery_mods = mi
@@ -427,86 +607,27 @@ pub(super) fn collect_tree_and_mastery_mods(
     (dao_do_mods, mastery_mods)
 }
 
-pub(super) fn collect_side_tree_mods(
-    person: &PersonRecord,
-    gd: &GameData,
-    owned_items: &[sim_data::ItemRecord],
-    equipped_ids: &[String],
-    eq_cfg: &sim_rules::items::EquipConfig,
-    pre_sheet: &sim_rules::character::stat_sheet::StatSheet,
-) -> (
-    Vec<sim_rules::character::stat_sheet::ModSource>,
-    Vec<sim_rules::character::stat_sheet::ModSource>,
-) {
-    use sim_core::OrdMap;
-    use sim_rules::character::stat_sheet::{ModKind, ModSource};
-    use sim_rules::dao::side_tree::{LoadoutView, collect_mods as side_tree_collect_mods};
-    use sim_rules::items::{ControlOptions, controlled as controlled_items};
-    let side_ranks = parse_side_tree_ranks(person);
-    if side_ranks.is_empty() {
-        return (Vec::new(), Vec::new());
-    }
-    let (tech_views, item_views, slotted_cp) = build_side_tree_views(person, owned_items);
-    let base_tt = sim_rules::character::rules::than_thuc(person, gd, pre_sheet).total;
-    let pre_ctrl = controlled_items(
-        person,
-        gd,
-        owned_items,
-        equipped_ids,
-        &ControlOptions {
-            base_than_thuc: base_tt,
-            extra_artifact_slots: gmath::floori(pre_sheet.total("artifact_slots")),
-            single_artifact: pre_sheet.has_flag("single_artifact"),
-            cfg: eq_cfg,
-        },
-    );
-    let mut tech_ranks = OrdMap::new();
-    let mut item_ranks = OrdMap::new();
-    for (k, v) in side_ranks.iter() {
-        if k.starts_with("item:") {
-            item_ranks.insert(k.clone(), v.clone());
-        } else {
-            tech_ranks.insert(k.clone(), v.clone());
-        }
-    }
-    let collect_kind = |ranks: &OrdMap<String, OrdMap<String, u32>>, kind: ModKind| {
-        if ranks.is_empty() {
-            return Vec::new();
-        }
-        let lv = LoadoutView {
-            owner_id: &person.id,
-            techs: &tech_views,
-            items: &item_views,
-            slotted_cong_phap: &slotted_cp,
-            equipped_ids,
-            controlled_items: &pre_ctrl.used,
-            all_ranks: ranks,
-        };
-        side_tree_collect_mods(gd, &lv)
-            .into_iter()
-            .map(|m| ModSource::scoped(m.source, m.stat, m.value, kind, m.scope))
-            .collect()
-    };
-    (
-        collect_kind(&tech_ranks, ModKind::Tree),
-        collect_kind(&item_ranks, ModKind::Item),
-    )
-}
-
 pub(super) fn character_mod_keys(gd: &GameData) -> Vec<String> {
     let mut out = Vec::new();
     for sec in ["passive", "static"] {
-        if let Some(map) = gd
-            .combat_engine
-            .character_mods
-            .get(&sec.to_owned())
-            .and_then(DataVal::as_map)
-        {
-            for k in map.keys() {
-                if !out.iter().any(|x: &String| x == k) {
-                    out.push(k.clone());
+        match gd.combat_engine.character_mods.get(sec) {
+            Some(DataVal::Map(map)) => {
+                for k in map.keys() {
+                    if !out.iter().any(|x: &String| x == k) {
+                        out.push(k.clone());
+                    }
                 }
             }
+            Some(DataVal::List(list)) => {
+                for v in list {
+                    if let Some(k) = v.as_str()
+                        && !out.iter().any(|x: &String| x == k)
+                    {
+                        out.push(k.to_owned());
+                    }
+                }
+            }
+            _ => {}
         }
     }
     if out.is_empty() {
@@ -517,7 +638,7 @@ pub(super) fn character_mod_keys(gd: &GameData) -> Vec<String> {
 
 pub(super) fn weapon_element_art_override(
     gd: &GameData,
-    it: &sim_data::ItemRecord,
+    it: &ItemRecord,
     art_id: &str,
 ) -> Option<Value> {
     let raw_el = it.element.as_deref()?.trim().to_ascii_lowercase();
@@ -528,12 +649,29 @@ pub(super) fn weapon_element_art_override(
         .iter()
         .find(|(vi, _)| *vi == raw_el.as_str())
         .map_or(raw_el.as_str(), |(_, eng)| *eng);
+    if !is_combat_element(eng_el) {
+        return None;
+    }
     let art_def = gd.combat_arts.get_by_key(art_id)?;
     let mut ov = serde_json::Map::new();
     if art_def.element.is_empty() {
         ov.insert("element".to_owned(), json!(eng_el));
     } else if art_def.element != eng_el {
-        ov.insert("extra_elements".to_owned(), json!([eng_el]));
+        let mut extras: Vec<String> = art_def
+            .fields
+            .get("extra_elements")
+            .and_then(DataVal::as_list)
+            .map(|list| {
+                list.iter()
+                    .filter_map(DataVal::as_str)
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default();
+        if !extras.iter().any(|e| e == eng_el) {
+            extras.push(eng_el.to_owned());
+        }
+        ov.insert("extra_elements".to_owned(), json!(extras));
     }
     let mut tags = art_def.tags.clone();
     if !tags.iter().any(|t| t == eng_el) {
@@ -541,33 +679,4 @@ pub(super) fn weapon_element_art_override(
         ov.insert("tags".to_owned(), json!(tags));
     }
     (!ov.is_empty()).then_some(Value::Object(ov))
-}
-
-pub(super) fn push_lib_art(
-    gd: &GameData,
-    aid: &str,
-    common: bool,
-    cap: usize,
-    seen: &mut Vec<String>,
-    arts: &mut Vec<Value>,
-    extra: Option<Value>,
-) {
-    if arts.len() >= cap
-        || gd.combat_arts.get_by_key(aid).is_none()
-        || seen.iter().any(|x| x == aid)
-    {
-        return;
-    }
-    seen.push(aid.to_owned());
-    let mut obj = serde_json::Map::new();
-    obj.insert("lib".to_owned(), json!(aid));
-    if common {
-        obj.insert("is_common_rolled".to_owned(), json!(true));
-    }
-    if let Some(Value::Object(ex)) = extra {
-        for (k, v) in ex {
-            obj.insert(k, v);
-        }
-    }
-    arts.push(Value::Object(obj));
 }

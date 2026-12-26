@@ -297,6 +297,7 @@ fn side_tree_free_spent_active_gate_and_idempotent_refund() {
             side_tree_template: None,
             destroyed: false,
             owner_id: "p1".to_owned(),
+            consigned: false,
             consignor_id: None,
         },
         ItemEntryView {
@@ -310,6 +311,7 @@ fn side_tree_free_spent_active_gate_and_idempotent_refund() {
             side_tree_template: None,
             destroyed: false,
             owner_id: "p1".to_owned(),
+            consigned: false,
             consignor_id: None,
         },
     ];

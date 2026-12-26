@@ -15,7 +15,7 @@ pub enum AudioCue {
     },
     /// Ambient/season transition cue.
     SeasonAdvance {
-        /// New season number (1-indexed).
+        /// Current season index (`0..=3` in imported/generated worlds; `u32` counter on fresh uninitialized skeleton hosts).
         season: u32,
     },
 }

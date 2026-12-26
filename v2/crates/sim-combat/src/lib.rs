@@ -16,10 +16,13 @@ pub mod effects;
 pub mod engine;
 /// Deterministic ladder, panel search, and batch rating runner ported from `rating_batch.hpp`.
 pub mod ranking;
-/// Pure multi-wave tribulation runner and talisman settlement planner.
+mod ranking_walk;
+/// Pure multi-wave tribulation runner and re-exported talisman settlement planner.
 pub mod tribulation;
 /// Pure `GameData`-backed tribulation rules, wave draw, boss compiler, and reward helpers.
 pub mod tribulation_rules;
+/// Pure deterministic talisman preservation settlement planner for tribulation runs.
+pub mod tribulation_settle;
 /// Core combat types, enums, profiles, and runtime side state ported from `types.hpp`.
 pub mod types;
 

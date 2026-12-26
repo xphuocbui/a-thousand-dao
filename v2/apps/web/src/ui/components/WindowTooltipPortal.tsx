@@ -6,16 +6,23 @@
  * the live `wiki` panel, and unwinds one level per `Escape` press.
  */
 
-import { useEffect, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { TooltipView } from "@ttd/bridge-types";
 import { TooltipLayer, type TooltipAnchor } from "../tooltip/TooltipLayer.js";
-import { TooltipChain } from "../tooltip/tooltip_chain.js";
+import {
+  MOUSE_BUTTON_LEFT,
+  MOUSE_BUTTON_MIDDLE,
+  TooltipChain,
+  type TooltipConfig,
+} from "../tooltip/tooltip_chain.js";
+import { PSEUDO_LOCALE, trUiText } from "../../l10n/index.js";
 import {
   fetchWindowTooltip,
   getCachedWindowTooltip,
   getWindowL10n,
+  getWindowRuntimeEpoch,
   navigateToWindow,
+  useWindowLocale,
 } from "./window_runtime.js";
 
 const chain = new TooltipChain<TooltipView>();
@@ -29,7 +36,24 @@ let pointerHit: { level: number; word: string; source: string; content: TooltipV
 let clockTimer: number | null = null;
 let lastClockMs = 0;
 const listeners = new Set<() => void>();
-let mountRefCount = 0;
+const ownerListeners = new Set<() => void>();
+const mountedOwners = new Set<symbol>();
+
+function getCurrentOwner(): symbol | null {
+  const first = mountedOwners.values().next();
+  return first.done ? null : first.value;
+}
+
+function notifyOwners(): void {
+  for (const listener of ownerListeners) {
+    listener();
+  }
+}
+
+/** Syncs live user tooltip timing/depth/lock settings into the shared window tooltip chain. */
+export function configureWindowTooltipChain(cfg: TooltipConfig): void {
+  chain.configure(cfg);
+}
 
 function notify(): void {
   for (const listener of listeners) {
@@ -37,30 +61,60 @@ function notify(): void {
   }
 }
 
-function makeLoadingTooltip(key: string): TooltipView {
+function resolvePortalLang() {
+  const loc = getWindowL10n().activeLocale();
+  if (loc === "vi" || loc === "zh_CN" || loc === PSEUDO_LOCALE) {
+    return loc;
+  }
+  return "en";
+}
+
+function makeLoadingTooltip(key: string): TooltipView & { readonly loading: true } {
+  const loc = getWindowL10n();
+  const lang = resolvePortalLang();
   return {
     key,
     title: key.replace(/[_:/-]+/g, " "),
-    subtitle: "Loading...",
+    subtitle: trUiText(lang, "Loading...", "Đang tải...", "加载中...", loc),
     body_markup: "",
     breakdown: null,
     wiki_slug: key,
+    loading: true,
   };
 }
 
-function makeUnavailableTooltip(key: string): TooltipView {
+function makeUnavailableTooltip(key: string): TooltipView & { readonly loading: false } {
+  const loc = getWindowL10n();
+  const lang = resolvePortalLang();
   return {
     key,
     title: key.replace(/[_:/-]+/g, " "),
-    subtitle: "Details unavailable",
+    subtitle: trUiText(lang, "Details unavailable", "Chưa có chi tiết", "暂无详情", loc),
     body_markup: "",
     breakdown: null,
     wiki_slug: key,
+    loading: false,
   };
+}
+
+function resetPointerHit(): void {
+  pointerHit = { level: -1, word: "", source: "", content: null };
+}
+
+/** Exposes current pointerHit snapshot for Wave 15 unit tests (`RC15-8A-P1-10`). */
+export function getWindowTooltipPointerHit(): { readonly level: number; readonly word: string; readonly source: string } {
+  return { level: pointerHit.level, word: pointerHit.word, source: pointerHit.source };
+}
+
+/** Updates pointerHit level directly (shared with TooltipLayer hover handlers & tests). */
+export function setWindowTooltipPointerLevel(level: number, word = ""): void {
+  pointerHit = { level, word, source: "", content: null };
 }
 
 function loadAndUpdate(key: string): void {
+  const startEpoch = getWindowRuntimeEpoch().worldResetEpoch;
   void fetchWindowTooltip(key).then((tip) => {
+    if (getWindowRuntimeEpoch().worldResetEpoch !== startEpoch) return;
     const resolved = tip ?? makeUnavailableTooltip(key);
     chain.updateLevelContent(key, resolved);
     if (pointerHit.level < 0 && pointerHit.source === key) {
@@ -97,7 +151,7 @@ function startClock(): void {
 }
 
 function stopClockIfIdle(): void {
-  if (mountRefCount <= 0 && clockTimer !== null && typeof window !== "undefined") {
+  if (mountedOwners.size <= 0 && clockTimer !== null && typeof window !== "undefined") {
     window.clearInterval(clockTimer);
     clockTimer = null;
   }
@@ -149,55 +203,162 @@ export function openWindowTooltipImmediate(
   }
 }
 
-/** Renders the shared `TooltipLayer` portal once per mounted window panel tree. */
+/** Returns whether the shared `WindowTooltipPortal` chain currently has an open tooltip. */
+export function isWindowTooltipOpen(): boolean {
+  return chain.isOpen();
+}
+
+/** Returns whether the shared `WindowTooltipPortal` chain is currently locked. */
+export function isWindowTooltipLocked(): boolean {
+  return chain.isLocked();
+}
+
+/** Unwinds one level from the shared `WindowTooltipPortal` chain (used by `EscRouter`). */
+export function closeWindowTooltipTop(): void {
+  if (chain.isOpen()) {
+    chain.closeTop();
+    if (!chain.isOpen() || pointerHit.level >= chain.levels.length) {
+      resetPointerHit();
+    }
+    notify();
+  }
+}
+
+/** Closes all levels in the shared `WindowTooltipPortal` chain (e.g. when a modal dismisses). */
+export function closeAllWindowTooltips(): void {
+  resetPointerHit();
+  if (chain.isOpen()) {
+    chain.closeAll();
+    notify();
+  }
+}
+
+/** Returns the active level-0 tooltip source key when open (`null` when closed), for `aria-describedby`. */
+export function useActiveWindowTooltipRootKey(): string | null {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    () => (chain.levels.length > 0 ? (chain.levels[0]?.source ?? null) : null),
+    () => null,
+  );
+}
+
+/** Renders the shared `TooltipLayer` portal once per app (duplicate mounts hand off ownership cleanly, `RC8A-P2-18`). */
 export function WindowTooltipPortal(): ReactNode {
+  useWindowLocale();
   const [, setTick] = useState(0);
+  const [ownerToken] = useState<symbol>(() => Symbol("window-tooltip-portal"));
+  const [isOwner, setIsOwner] = useState<boolean>(() => mountedOwners.size === 0);
 
   useEffect(() => {
-    mountRefCount += 1;
+    mountedOwners.add(ownerToken);
     startClock();
+    const syncOwner = (): void => {
+      setIsOwner(getCurrentOwner() === ownerToken);
+    };
+    ownerListeners.add(syncOwner);
+    notifyOwners();
+
     const onChange = (): void => setTick((t) => t + 1);
     listeners.add(onChange);
 
-    const onKeyDown = (ev: KeyboardEvent): void => {
-      if (ev.key === "Escape" && chain.isOpen()) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        chain.closeTop();
-        notify();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, { capture: true });
-
     return () => {
       listeners.delete(onChange);
-      window.removeEventListener("keydown", onKeyDown, { capture: true });
-      mountRefCount = Math.max(0, mountRefCount - 1);
+      ownerListeners.delete(syncOwner);
+      mountedOwners.delete(ownerToken);
+      if (mountedOwners.size === 0) {
+        pointerHit = { level: -1, word: "", source: "", content: null };
+      }
+      notifyOwners();
       stopClockIfIdle();
     };
-  }, []);
+  }, [ownerToken]);
 
-  if (typeof document === "undefined") {
+  // Attach capture outside-click / middle-click listener ONLY on the single active owner (`RC8A-P1-08`, `RC8A-P2-18`).
+  useEffect(() => {
+    if (!isOwner || typeof document === "undefined" || typeof window === "undefined") {
+      return undefined;
+    }
+    let swallowCleanup: (() => void) | null = null;
+    const clearSwallow = (): void => {
+      if (swallowCleanup !== null) {
+        swallowCleanup();
+        swallowCleanup = null;
+      }
+    };
+
+    const onOutsideMouseDown = (ev: MouseEvent): void => {
+      if (!chain.isOpen()) return;
+      const target = ev.target;
+      if (target instanceof Element && target.closest(".ttd-tooltip-popover") !== null) {
+        return;
+      }
+      if (ev.button !== 0 && ev.button !== 1) {
+        return;
+      }
+      const btn = ev.button === 1 ? MOUSE_BUTTON_MIDDLE : MOUSE_BUTTON_LEFT;
+      const sourceClickable =
+        target instanceof Element && target.closest("button, a, [role='button']") !== null;
+      const consumed = chain.click(btn, pointerHit, sourceClickable);
+      notify();
+      if (consumed) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        clearSwallow();
+        const swallowEventType = ev.button === 1 ? "auxclick" : "click";
+        let postUpTimer: number | null = null;
+        const swallow = (clickEv: MouseEvent): void => {
+          clickEv.preventDefault();
+          clickEv.stopPropagation();
+          clearSwallow();
+        };
+        const onMouseUp = (): void => {
+          if (postUpTimer !== null) window.clearTimeout(postUpTimer);
+          postUpTimer = window.setTimeout(clearSwallow, 0);
+        };
+        const safetyTimer = window.setTimeout(clearSwallow, 2000);
+        document.addEventListener(swallowEventType, swallow, true);
+        window.addEventListener("mouseup", onMouseUp, { capture: true, once: true });
+        swallowCleanup = () => {
+          window.clearTimeout(safetyTimer);
+          if (postUpTimer !== null) window.clearTimeout(postUpTimer);
+          document.removeEventListener(swallowEventType, swallow, true);
+          window.removeEventListener("mouseup", onMouseUp, true);
+        };
+      }
+    };
+    document.addEventListener("mousedown", onOutsideMouseDown, true);
+    return () => {
+      clearSwallow();
+      document.removeEventListener("mousedown", onOutsideMouseDown, true);
+    };
+  }, [isOwner]);
+
+  if (!isOwner || typeof document === "undefined") {
     return null;
   }
 
-  return createPortal(
+  return (
     <TooltipLayer
       chain={chain}
       version={chain.version}
       anchor={portalAnchor}
       l10n={getWindowL10n()}
+      idPrefix="ttd-win-tooltip-card"
       onPointerLevelChange={(level, word) => {
-        pointerHit = { level, word, source: "", content: null };
+        setWindowTooltipPointerLevel(level, word);
       }}
       onPressWord={(level, key, keyboard) => {
         const res = chain.pressWord(level, key, keyboard);
         if (res === "opened") {
-          loadAndUpdate(key);
+          // `chain.pressWord` invokes `chain.resolve(key)` which already triggers `loadAndUpdate(key)`.
           notify();
         } else if (res === "wiki") {
-          chain.closeAll();
-          notify();
+          closeAllWindowTooltips();
           navigateToWindow("wiki", key);
         }
       }}
@@ -206,15 +367,15 @@ export function WindowTooltipPortal(): ReactNode {
         notify();
       }}
       onCloseTop={() => {
-        chain.closeTop();
-        notify();
+        closeWindowTooltipTop();
+      }}
+      onCloseAll={() => {
+        closeAllWindowTooltips();
       }}
       onOpenWiki={(slug) => {
-        chain.closeAll();
-        notify();
+        closeAllWindowTooltips();
         navigateToWindow("wiki", slug);
       }}
-    />,
-    document.body,
+    />
   );
 }

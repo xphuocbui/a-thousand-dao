@@ -7,7 +7,9 @@
  * with strictly Song-Ming Rosewood CSS variables (zero raw `#hex`).
  */
 
-import { useEffect, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
+import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
 
 export type ToastKind = "achievement" | "notice" | "warning" | "milestone";
 
@@ -32,9 +34,20 @@ export interface ToastStackProps {
 export const MAX_VISIBLE_TOASTS = 3;
 export const DEFAULT_TOAST_MS = 3000;
 export const WARNING_TOAST_MS = 4500;
+const TRICKLE_STAGGER_MS = 250;
 
 const KIND_META: Readonly<
-  Record<ToastKind, { readonly border: string; readonly eyebrowVar: string; readonly icon: string; readonly labelEn: string; readonly labelVi: string }>
+  Record<
+    ToastKind,
+    {
+      readonly border: string;
+      readonly eyebrowVar: string;
+      readonly icon: string;
+      readonly labelEn: string;
+      readonly labelVi: string;
+      readonly labelZh: string;
+    }
+  >
 > = {
   achievement: {
     border: "var(--ttd-brass-bright)",
@@ -42,6 +55,7 @@ const KIND_META: Readonly<
     icon: "/assets/icons/ui/achievement_earned.png",
     labelEn: "Achievement Earned",
     labelVi: "Thành Tựu Mới",
+    labelZh: "达成成就",
   },
   notice: {
     border: "var(--ttd-brass-line)",
@@ -49,6 +63,7 @@ const KIND_META: Readonly<
     icon: "/assets/icons/ui/status_star.png",
     labelEn: "Notice",
     labelVi: "Thông báo",
+    labelZh: "提示",
   },
   warning: {
     border: "var(--ttd-cinnabar-light)",
@@ -56,6 +71,7 @@ const KIND_META: Readonly<
     icon: "/assets/icons/ui/badge_warn_brass.png",
     labelEn: "Warning",
     labelVi: "Cảnh báo",
+    labelZh: "警示",
   },
   milestone: {
     border: "var(--ttd-jade)",
@@ -63,10 +79,16 @@ const KIND_META: Readonly<
     icon: "/assets/icons/ui/medallion_breakthrough.png",
     labelEn: "Milestone",
     labelVi: "Cột mốc",
+    labelZh: "里程碑",
   },
 };
 
 const STACK_STYLE: CSSProperties = {
+  position: "fixed",
+  bottom: 108,
+  left: "50%",
+  transform: "translateX(-50%)",
+  zIndex: "var(--ttd-z-toast, 62)",
   display: "flex",
   flexDirection: "column",
   alignItems: "center",
@@ -97,18 +119,93 @@ export function ToastStack({
   locale = "en",
   onDismiss,
 }: ToastStackProps) {
-  const visible = deferred ? [] : toasts.slice(0, MAX_VISIBLE_TOASTS);
+  const timersRef = useRef<Map<string, number>>(new Map());
+  const onDismissRef = useRef(onDismiss);
+  onDismissRef.current = onDismiss;
+  const [staggerCap, setStaggerCap] = useState(MAX_VISIBLE_TOASTS);
+
+  // Deduplicate consecutive identical toasts (keeping all grouped IDs so dismiss clears the whole group, `RC608-P2-04`).
+  const deduped = useMemo(() => {
+    const out: Array<{ readonly toast: ToastItem; readonly ids: readonly string[]; readonly count: number }> = [];
+    for (const t of toasts) {
+      const prev = out[out.length - 1];
+      if (
+        prev !== undefined &&
+        prev.toast.kind === t.kind &&
+        prev.toast.title === t.title &&
+        (prev.toast.detail ?? "") === (t.detail ?? "")
+      ) {
+        out[out.length - 1] = { toast: t, ids: [...prev.ids, t.id], count: prev.count + 1 };
+        continue;
+      }
+      out.push({ toast: t, ids: [t.id], count: 1 });
+    }
+    return out;
+  }, [toasts]);
+
+  const dismissGroup = (ids: readonly string[]): void => {
+    for (const id of ids) {
+      onDismissRef.current(id);
+    }
+  };
 
   useEffect(() => {
-    if (deferred || visible.length === 0) return undefined;
-    const timers = visible.map((toast) => {
-      const ms = toast.durationMs ?? (toast.kind === "warning" ? WARNING_TOAST_MS : DEFAULT_TOAST_MS);
-      return window.setTimeout(() => onDismiss(toast.id), ms);
-    });
+    if (deferred) {
+      setStaggerCap(1);
+      return undefined;
+    }
+    if (staggerCap >= MAX_VISIBLE_TOASTS || deduped.length <= staggerCap) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      setStaggerCap((c) => Math.min(MAX_VISIBLE_TOASTS, c + 1));
+    }, TRICKLE_STAGGER_MS);
+    return () => window.clearTimeout(timer);
+  }, [deduped.length, deferred, staggerCap]);
+
+  const visibleEntries = useMemo(
+    () => (deferred ? [] : [...deduped].reverse().slice(0, Math.min(MAX_VISIBLE_TOASTS, staggerCap))),
+    [deduped, deferred, staggerCap],
+  );
+  const visibleEntriesRef = useRef(visibleEntries);
+  visibleEntriesRef.current = visibleEntries;
+  const visible = useMemo(() => visibleEntries.map((e) => e.toast), [visibleEntries]);
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    if (deferred) {
+      for (const timerId of timers.values()) window.clearTimeout(timerId);
+      timers.clear();
+      return;
+    }
+    const visibleIds = new Set(visible.map((t) => t.id));
+    for (const [id, timerId] of Array.from(timers.entries())) {
+      if (!visibleIds.has(id)) {
+        window.clearTimeout(timerId);
+        timers.delete(id);
+      }
+    }
+    for (const entry of visibleEntries) {
+      const { toast } = entry;
+      if (timers.has(toast.id)) continue;
+      const ms =
+        toast.durationMs ?? (toast.kind === "warning" ? WARNING_TOAST_MS : DEFAULT_TOAST_MS);
+      const timerId = window.setTimeout(() => {
+        timers.delete(toast.id);
+        const currentGroup = visibleEntriesRef.current.find((e) => e.toast.id === toast.id);
+        dismissGroup(currentGroup !== undefined ? currentGroup.ids : entry.ids);
+      }, ms);
+      timers.set(toast.id, timerId);
+    }
+  }, [deferred, visible, visibleEntries]);
+
+  useEffect(() => {
+    const timers = timersRef.current;
     return () => {
-      for (const id of timers) window.clearTimeout(id);
+      for (const timerId of timers.values()) window.clearTimeout(timerId);
+      timers.clear();
     };
-  }, [deferred, onDismiss, visible]);
+  }, []);
 
   if (visible.length === 0) {
     return null;
@@ -116,7 +213,7 @@ export function ToastStack({
 
   const width = compact ? 340 : 400;
 
-  return (
+  const stackNode = (
     <div
       style={STACK_STYLE}
       role="status"
@@ -124,7 +221,7 @@ export function ToastStack({
       aria-relevant="additions"
       data-testid="toast-stack"
     >
-      {visible.map((toast) => {
+      {visibleEntries.map(({ toast, ids, count }) => {
         const meta = KIND_META[toast.kind] ?? KIND_META.notice;
         return (
           <div
@@ -155,10 +252,17 @@ export function ToastStack({
                   color: meta.eyebrowVar,
                 }}
               >
-                {locale === "vi" ? meta.labelVi : meta.labelEn}
+                {locale === PSEUDO_LOCALE
+                  ? pseudoTransform(meta.labelEn)
+                  : locale === "vi"
+                    ? meta.labelVi
+                    : locale === "zh_CN"
+                      ? meta.labelZh
+                      : meta.labelEn}
               </div>
               <div style={{ fontSize: "var(--ttd-text-compact)", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {toast.title}
+                {count > 1 ? ` ×${count}` : ""}
               </div>
               {toast.detail !== undefined && toast.detail.length > 0 && (
                 <div style={{ fontSize: "var(--ttd-text-caption)", color: "var(--ttd-bone-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -168,8 +272,16 @@ export function ToastStack({
             </div>
             <button
               type="button"
-              onClick={() => onDismiss(toast.id)}
-              aria-label="Dismiss notification"
+              onClick={() => dismissGroup(ids)}
+              aria-label={
+                locale === PSEUDO_LOCALE
+                  ? pseudoTransform("Dismiss notification")
+                  : locale === "vi"
+                    ? "Đóng thông báo"
+                    : locale === "zh_CN"
+                      ? "关闭通知"
+                      : "Dismiss notification"
+              }
               style={{
                 background: "transparent",
                 border: "1px solid var(--ttd-brass-line)",
@@ -188,4 +300,9 @@ export function ToastStack({
       })}
     </div>
   );
+
+  if (typeof document !== "undefined") {
+    return createPortal(stackNode, document.body);
+  }
+  return stackNode;
 }

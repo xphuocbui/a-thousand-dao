@@ -184,10 +184,18 @@ test("Wave 3a Lane 3D: Fight P4a 17 GLSL shaders, live Y200 RunPracticeFight, <=
   });
 
   await page.getByTestId("btn-preset-foreseen").click();
-  await page.waitForTimeout(250);
+  await expect(page.getByTestId("formation-status")).toContainText("(foreseen)", {
+    timeout: 15_000,
+  });
   const diagramButtons = page.locator('[data-testid="formation-diagram-list"] button');
-  await diagramButtons.nth(1).click();
-  await page.waitForTimeout(250);
+  await expect(diagramButtons.nth(0)).toBeEnabled({ timeout: 10_000 });
+  await expect(diagramButtons.nth(1)).toBeDisabled();
+  const enabledDiagram = page
+    .locator('[data-testid="formation-diagram-list"] button:not([disabled])')
+    .first();
+  await enabledDiagram.click();
+  await expect(page.getByTestId("formation-node-0")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("btn-formation-place-art")).toBeEnabled({ timeout: 10_000 });
 
   // Place real combat art with condition into slot 0 and verify live SimHost roundtrip.
   await page.getByTestId("formation-node-0").click();

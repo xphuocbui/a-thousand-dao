@@ -2,9 +2,11 @@
 //! overrides, and arts (`build_compiler.hpp:680-2650`).
 
 use serde_json::Value;
+use sim_core::gmath;
 
-use super::index_of_name;
-use super::pack_expr::{j_bool, j_f64, j_i64, j_str, unpack_filter_key, unpack_status_spec};
+use super::pack_expr::{
+    j_bool, j_f64, j_i64, j_str, unpack_filter_key, unpack_status_spec, val_as_f64_or_bool,
+};
 pub use super::raw_art::{
     RawArtOpts, compile_raw_art_json, compile_raw_counter, compile_raw_effect,
     compile_raw_override, compile_raw_state,
@@ -13,13 +15,14 @@ use super::vocab::{
     compile_raw_read, is_filter_key, is_next_cost_filter_key, is_temp_mod_filter_key,
     parse_event_id, parse_mod_key, parse_raw_op, parse_verb_id,
 };
+use super::{index_of_name, parse_kind_is_buff, parse_side_foe, req_vocab_idx};
 use crate::types::{
     ActionDef, CondDef, Constants, EventId, FireArtWhich, LastActWindowSpec, ModKV, ModKeyId,
     TimerWhich, VerbId, WindowHit, fnv1a_64_nz,
 };
 
 /// Compiles a raw condition JSON object (`build_compiler.hpp::compile_raw_cond`).
-pub fn compile_raw_cond(k: &mut Constants, cv: &Value) -> Result<CondDef, String> {
+pub fn compile_raw_cond(k: &Constants, cv: &Value) -> Result<CondDef, String> {
     if !cv.is_object() {
         return Err("condition must be a Dictionary".to_owned());
     }
@@ -49,7 +52,7 @@ pub fn compile_raw_cond(k: &mut Constants, cv: &Value) -> Result<CondDef, String
 }
 
 /// Compiles a raw condition list JSON array.
-pub fn compile_raw_conds(k: &mut Constants, arr: &Value) -> Result<Vec<CondDef>, String> {
+pub fn compile_raw_conds(k: &Constants, arr: &Value) -> Result<Vec<CondDef>, String> {
     let Some(items) = arr.as_array() else {
         return Ok(Vec::new());
     };
@@ -62,7 +65,7 @@ pub fn compile_raw_conds(k: &mut Constants, arr: &Value) -> Result<Vec<CondDef>,
 
 /// Compiles a single raw `{ verb: arg }` action JSON object (`build_compiler.hpp::compile_raw_action`).
 pub fn compile_raw_action(
-    k: &mut Constants,
+    k: &Constants,
     av: &Value,
     mut bool_mod_indices_out: Option<&mut Vec<usize>>,
 ) -> Result<ActionDef, String> {
@@ -95,26 +98,17 @@ pub fn compile_raw_action(
                 } else if ks == "stack" {
                     out.mod_stack = v.as_bool().unwrap_or(false);
                 } else if is_filter_key(ks) {
-                    unpack_filter_key(k, ks, v, &mut out.mod_filt)?;
+                    unpack_filter_key(k, ks, v, out.mod_filt_mut())?;
                     if is_temp_mod_filter_key(ks) {
-                        unpack_filter_key(k, ks, v, &mut out.temp_mod_filt)?;
+                        unpack_filter_key(k, ks, v, out.temp_mod_filt_mut())?;
                     }
                     if is_next_cost_filter_key(ks) {
-                        unpack_filter_key(k, ks, v, &mut out.next_cost_filt)?;
+                        unpack_filter_key(k, ks, v, out.next_cost_filt_mut())?;
                     }
                 } else {
                     let mk = parse_mod_key(ks)
                         .ok_or_else(|| format!("mod key {ks} is not in the engine"))?;
-                    let mv = match v {
-                        Value::Bool(b) => {
-                            if *b {
-                                1.0
-                            } else {
-                                0.0
-                            }
-                        }
-                        _ => v.as_f64().unwrap_or(0.0),
-                    };
+                    let mv = val_as_f64_or_bool(v);
                     if mk == ModKeyId::CostRed && mv.abs() > 1.0 {
                         return Err("cost_red must be a share (|cost_red| <= 1.0)".to_owned());
                     }
@@ -135,6 +129,9 @@ pub fn compile_raw_action(
                     }
                     out.mod_entries.push(ModKV { key: mk, val: mv });
                 }
+            }
+            if !out.has_next_art_cost {
+                out.next_cost_filt = None;
             }
         }
         VerbId::GainQi => {
@@ -193,7 +190,7 @@ pub fn compile_raw_action(
                 out.has_dur = true;
                 out.dur = fv.as_f64().unwrap_or(0.0);
             }
-            out.side_foe = arg.get("side").and_then(Value::as_str).unwrap_or("foe") == "foe";
+            out.side_foe = parse_side_foe(arg, "foe", "stacks action")?;
             if let Some(ks) = arg.get("kind").and_then(Value::as_str) {
                 match ks {
                     "buff" => {
@@ -213,8 +210,8 @@ pub fn compile_raw_action(
             out.is_companion = j_bool(arg, "is_companion", false);
         }
         VerbId::Status => {
-            out.status_spec = unpack_status_spec(k, arg, true)?;
-            out.side_foe = arg.get("side").and_then(Value::as_str).unwrap_or("foe") == "foe";
+            out.status_spec = Some(Box::new(unpack_status_spec(k, arg, true)?));
+            out.side_foe = parse_side_foe(arg, "foe", "status action")?;
         }
         VerbId::Cleanse => {
             if let Some(ss) = arg
@@ -244,7 +241,7 @@ pub fn compile_raw_action(
                 .and_then(Value::as_str)
                 .filter(|s| !s.is_empty())
             {
-                out.el = index_of_name(&k.el_names, es);
+                out.el = req_vocab_idx(&k.el_names, es, "cleanse unknown element")?;
             }
         }
         VerbId::Refund => {
@@ -285,7 +282,7 @@ pub fn compile_raw_action(
                 0.0
             };
             let dt_s = arg.get("dtype").and_then(Value::as_str).unwrap_or("phys");
-            out.dtype = index_of_name(&k.dt_names, dt_s);
+            out.dtype = req_vocab_idx(&k.dt_names, dt_s, "self_hit unknown dtype")?;
         }
         VerbId::Emit => {
             let ev_s = arg
@@ -297,11 +294,15 @@ pub fn compile_raw_action(
                 .ok_or_else(|| format!("emit unknown event: {ev_s}"))?;
         }
         VerbId::Counter => {
-            out.side_foe = arg.get("side").and_then(Value::as_str).unwrap_or("own") == "foe";
+            out.side_foe = parse_side_foe(arg, "own", "counter action")?;
             out.own_counter_idx = -1;
-            if j_str(arg, "tag") == "growing" {
+            let tag_s = j_str(arg, "tag");
+            if tag_s == "growing" {
                 out.by_growing = true;
             } else {
+                if !tag_s.is_empty() {
+                    return Err(format!("counter unknown tag: {tag_s}"));
+                }
                 let cid = arg
                     .get("id")
                     .and_then(Value::as_str)
@@ -317,8 +318,11 @@ pub fn compile_raw_action(
         }
         VerbId::Bank => {}
         VerbId::Timer => {
-            out.side_foe =
-                has_arg_dict && arg.get("side").and_then(Value::as_str).unwrap_or("own") == "foe";
+            out.side_foe = if has_arg_dict {
+                parse_side_foe(arg, "own", "timer action")?
+            } else {
+                false
+            };
             out.by = if has_arg_dict {
                 j_f64(arg, "by", 0.0)
             } else {
@@ -357,10 +361,8 @@ pub fn compile_raw_action(
                 out.has_dur = true;
                 out.dur = v.as_f64().unwrap_or(0.0);
             }
-            out.dtype = index_of_name(
-                &k.dt_names,
-                arg.get("dtype").and_then(Value::as_str).unwrap_or("phys"),
-            );
+            let dt_s = arg.get("dtype").and_then(Value::as_str).unwrap_or("phys");
+            out.dtype = req_vocab_idx(&k.dt_names, dt_s, "summon unknown dtype")?;
         }
         VerbId::FireArt => {
             let ws = if has_arg_dict {
@@ -382,7 +384,7 @@ pub fn compile_raw_action(
                     .and_then(Value::as_str)
                 {
                     out.fire_art_which = FireArtWhich::LastElem;
-                    out.el = index_of_name(&k.el_names, es);
+                    out.el = req_vocab_idx(&k.el_names, es, "fire_art filter unknown element")?;
                 } else {
                     out.fire_art_which = FireArtWhich::Last;
                 }
@@ -392,12 +394,18 @@ pub fn compile_raw_action(
             }
         }
         VerbId::Consume => {
-            out.el = index_of_name(&k.el_names, j_str(arg, "el"));
-            out.side_foe = arg.get("side").and_then(Value::as_str).unwrap_or("foe") == "foe";
-            out.kind_is_buff =
-                arg.get("kind").and_then(Value::as_str).unwrap_or("debuff") == "buff";
+            let el_s = arg
+                .get("el")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "consume missing el".to_owned())?;
+            out.el = req_vocab_idx(&k.el_names, el_s, "consume unknown el")?;
+            out.side_foe = parse_side_foe(arg, "foe", "consume action")?;
+            out.kind_is_buff = parse_kind_is_buff(arg, "debuff", "consume action")?;
             out.n = j_f64(arg, "n", f64::from(1_i32 << 30));
             out.per = j_f64(arg, "per", 1.0);
+            if !out.per.is_finite() || out.per == 0.0 {
+                return Err("consume action per cannot be 0".to_owned());
+            }
             if let Some(arr) = arg.get("then").and_then(Value::as_array) {
                 for elem in arr {
                     out.then_actions.push(compile_raw_action(k, elem, None)?);
@@ -416,22 +424,21 @@ pub fn compile_raw_action(
                 .and_then(Value::as_str)
                 .filter(|s| !s.is_empty())
             {
-                out.el = index_of_name(&k.el_names, es);
+                out.el = req_vocab_idx(&k.el_names, es, "strip action unknown element")?;
             }
             out.steal = has_arg_dict && j_bool(arg, "steal", false);
             out.as_status = has_arg_dict && j_bool(arg, "as_status", false);
         }
         VerbId::Refresh => {
-            out.side_foe = arg.get("side").and_then(Value::as_str).unwrap_or("foe") == "foe";
-            out.kind_is_buff =
-                arg.get("kind").and_then(Value::as_str).unwrap_or("debuff") == "buff";
+            out.side_foe = parse_side_foe(arg, "foe", "refresh action")?;
+            out.kind_is_buff = parse_kind_is_buff(arg, "debuff", "refresh action")?;
             out.el = -1;
             if let Some(es) = arg
                 .get("el")
                 .and_then(Value::as_str)
                 .filter(|s| !s.is_empty())
             {
-                out.el = index_of_name(&k.el_names, es);
+                out.el = req_vocab_idx(&k.el_names, es, "refresh action unknown element")?;
             }
             out.hold = has_arg_dict && j_bool(arg, "hold", false);
             if let Some(al) = arg.get("at_least").filter(|x| !x.is_null()) {
@@ -440,7 +447,11 @@ pub fn compile_raw_action(
             }
         }
         VerbId::Protect => {
-            out.el = index_of_name(&k.el_names, j_str(arg, "el"));
+            let el_s = arg
+                .get("el")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "protect missing el".to_owned())?;
+            out.el = req_vocab_idx(&k.el_names, el_s, "protect action unknown element")?;
             if let Some(ff) = arg.get("for_first").filter(|x| !x.is_null()) {
                 out.has_for_first = true;
                 out.for_first = ff.as_f64().unwrap_or(0.0);
@@ -464,10 +475,8 @@ pub fn compile_raw_action(
             } else {
                 0.0
             };
-            out.dtype = index_of_name(
-                &k.dt_names,
-                arg.get("dtype").and_then(Value::as_str).unwrap_or("phys"),
-            );
+            let dt_s = arg.get("dtype").and_then(Value::as_str).unwrap_or("phys");
+            out.dtype = req_vocab_idx(&k.dt_names, dt_s, "return_damage unknown dtype")?;
         }
         VerbId::Cull => {
             out.share = arg
@@ -487,13 +496,11 @@ pub fn compile_raw_action(
             } else {
                 0.0
             };
-            out.dtype = index_of_name(
-                &k.dt_names,
-                arg.get("dtype").and_then(Value::as_str).unwrap_or("phys"),
-            );
+            let dt_s = arg.get("dtype").and_then(Value::as_str).unwrap_or("phys");
+            out.dtype = req_vocab_idx(&k.dt_names, dt_s, "last_act unknown dtype")?;
         }
         VerbId::StopClock => {
-            out.side_foe = arg.get("side").and_then(Value::as_str).unwrap_or("foe") == "foe";
+            out.side_foe = parse_side_foe(arg, "foe", "stop_clock action")?;
             out.dur = if has_arg_dict {
                 j_f64(arg, "seconds", 0.0)
             } else {
@@ -506,6 +513,9 @@ pub fn compile_raw_action(
                 every: j_f64(arg, "every", 1.0),
                 ..LastActWindowSpec::default()
             };
+            if !ws.every.is_finite() || ws.every <= 0.0 || gmath::ms(ws.every) <= 0 {
+                return Err("last_act_window every must be > 0".to_owned());
+            }
             if let Some(sp_s) = arg
                 .get("spend")
                 .and_then(Value::as_str)
@@ -516,16 +526,15 @@ pub fn compile_raw_action(
             }
             if let Some(hits) = arg.get("hits").and_then(Value::as_array) {
                 for elem in hits {
+                    let dt_s = elem.get("dtype").and_then(Value::as_str).unwrap_or("phys");
+                    let dtype = req_vocab_idx(&k.dt_names, dt_s, "last_act_window unknown dtype")?;
                     ws.hits.push(WindowHit {
                         c: j_f64(elem, "c", 0.0),
-                        dtype: index_of_name(
-                            &k.dt_names,
-                            elem.get("dtype").and_then(Value::as_str).unwrap_or("phys"),
-                        ),
+                        dtype,
                     });
                 }
             }
-            out.window_spec = ws;
+            out.window_spec = Some(Box::new(ws));
         }
         VerbId::BurnPill => {
             out.n = if has_arg_dict {
@@ -580,13 +589,11 @@ pub fn compile_raw_action(
                 .and_then(Value::as_str)
                 .filter(|s| !s.is_empty())
             {
-                out.el = index_of_name(&k.el_names, cs);
+                out.el = req_vocab_idx(&k.el_names, cs, "release_ward unknown consume element")?;
             }
             out.more_per_stack = j_f64(arg, "more_per_stack", 0.0);
-            out.dtype = index_of_name(
-                &k.dt_names,
-                arg.get("dtype").and_then(Value::as_str).unwrap_or("cold"),
-            );
+            let dt_s = arg.get("dtype").and_then(Value::as_str).unwrap_or("cold");
+            out.dtype = req_vocab_idx(&k.dt_names, dt_s, "release_ward unknown dtype")?;
         }
         VerbId::Decoy => {
             out.n = if has_arg_dict {
@@ -615,14 +622,15 @@ pub fn compile_raw_action(
             }
         }
         VerbId::RemoveArt => {
+            out.min_cd = j_f64(arg, "min_cd", 6.0);
             out.slot = j_i64(arg, "slot", -1) as i32;
-            out.refund_qi_share = j_f64(arg, "refund_qi_share", 0.0);
+            out.refund_qi_share = j_f64(arg, "refund_qi_share", 0.30);
         }
         VerbId::CopyFoeArt => {
             out.dmg_mult = if has_arg_dict {
-                j_f64(arg, "dmg_mult", 1.0)
+                j_f64(arg, "dmg_mult", 0.7)
             } else {
-                1.0
+                0.7
             };
             out.half_first_cd = j_bool(arg, "half_first_cd", false);
             out.free_cost_cap = j_f64(arg, "free_cost_cap", 0.0);

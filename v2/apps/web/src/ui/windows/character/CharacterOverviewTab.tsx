@@ -15,6 +15,7 @@ import {
   resolveElementIcon,
   type UiLang,
 } from "../../components/index.js";
+import { computeBacklashPreviewPct } from "./character_logic.js";
 import {
   ELEMENT_ROOT_SPECS,
   PARCHMENT_SUBHEAD_STYLE,
@@ -143,33 +144,42 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
     },
     {
       id: "vitality",
-      label: trChar(lang, "Vitality", "Sinh lực", "寿元余量"),
+      label: trChar(lang, "Lifespan", "Thọ nguyên", "寿元余量"),
       value: `${vitalityPct}%`,
-      sub: trChar(lang, "lifespan left", "thọ nguyên", "余寿"),
+      sub: trChar(lang, "remaining", "còn lại", "余寿"),
       subColor: "var(--ttd-ink-muted)",
     },
     {
       id: "dan_doc",
       label: trChar(lang, "Toxicity", "Đan độc", "丹毒"),
       value: formatNum(data.dan_doc, 0),
-      sub: trChar(
-        lang,
-        `${Math.round(Math.min(100, data.dan_doc))}% penalty`,
-        `${Math.round(Math.min(100, data.dan_doc))}% giảm đan`,
-        `药效-${Math.round(Math.min(100, data.dan_doc))}%`,
-      ),
+      sub: (() => {
+        const hasImmunity =
+          data.traits.some((tr) => tr.id.toLowerCase().includes("dan_doc_no_penalty")) ||
+          data.stats.some((st) => st.key.toLowerCase() === "dan_doc_no_penalty" && st.total > 0);
+        if (hasImmunity) {
+          return trChar(lang, "Exempt (dan_doc_no_penalty)", "Miễn nhiễm (0% phạt)", "免疫（无修炼惩罚）");
+        }
+        const pct = Math.round(Math.min(100, (data.dan_doc / 200) * 100));
+        return trChar(
+          lang,
+          `${pct}% cult. penalty`,
+          `${pct}% giảm tốc độ tu`,
+          `修炼速度-${pct}%`,
+        );
+      })(),
       subColor: data.dan_doc > 0 ? "var(--ttd-delta-neg)" : "var(--ttd-ink-muted)",
     },
     {
       id: "tam_ma",
       label: trChar(lang, "Heart demon", "Tâm ma", "心魔"),
       value: formatNum(data.tam_ma, 0),
-      sub: trChar(
-        lang,
-        `backlash ${Math.round(Math.min(100, data.tam_ma))}%`,
-        `phản phệ ${Math.round(Math.min(100, data.tam_ma))}%`,
-        `反噬${Math.round(Math.min(100, data.tam_ma))}%`,
-      ),
+      sub: (() => {
+        const daoTam = findStatTotal(data, "dao_tam") ?? 0;
+        const qiDevPct = findStatTotal(data, "qi_deviation_pct") ?? 0;
+        const net = computeBacklashPreviewPct(data.tam_ma, daoTam, qiDevPct);
+        return trChar(lang, `backlash ${net}%`, `phản phệ ${net}%`, `反噬${net}%`);
+      })(),
       subColor: data.tam_ma > 0 ? "var(--ttd-delta-neg)" : "var(--ttd-ink-muted)",
     },
   ];
@@ -196,7 +206,7 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
               border: "1px solid var(--ttd-brass-bright)",
               color: "var(--ttd-gold-tab)",
               fontFamily: "var(--ttd-font-body)",
-              fontSize: 12,
+              fontSize: "var(--ttd-text-compact)",
               fontWeight: 700,
               textAlign: "center",
               overflow: "hidden",
@@ -212,7 +222,7 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
 
         <section style={{ ...PANEL_CARD_STYLE, padding: "4px 5px", gap: 3 }}>
           <div style={PARCHMENT_SUBHEAD_STYLE}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11 }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--ttd-text-xs)" }}>
               <img
                 src="/assets/icons/ui/badge_star_dao.png"
                 alt=""
@@ -246,7 +256,7 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
                     </span>
                     <span
                       style={{
-                        fontSize: 10,
+                        fontSize: "var(--ttd-text-xs)",
                         fontWeight: 700,
                         color: "var(--ttd-ink-dark)",
                         whiteSpace: "nowrap",
@@ -256,11 +266,11 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
                     </span>
                   </div>
                   <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", width: "100%", paddingLeft: 1 }}>
-                    <span style={{ fontSize: 10.5, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: "var(--ttd-ink-dark)" }}>
+                    <span style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 700, fontVariantNumeric: "tabular-nums", color: "var(--ttd-ink-dark)" }}>
                       {displayVal !== null ? displayVal : "—"}
                     </span>
                     {grade !== null && (
-                      <span style={{ fontSize: 10, fontWeight: 700, color: grade.colorVar }}>
+                      <span style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 700, color: grade.colorVar }}>
                         {grade.label}
                       </span>
                     )}
@@ -281,7 +291,7 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
               <img src="/assets/icons/hud/res_cultivation.png" alt="" width={14} height={14} style={{ objectFit: "contain" }} />
               {trChar(lang, "CULTIVATION", "TU LUYỆN", "修炼")}
             </span>
-            <span style={{ fontSize: 10, fontFamily: "var(--ttd-font-body)", fontWeight: 600, color: "var(--ttd-ink-muted)", textTransform: "none", letterSpacing: 0 }}>
+            <span style={{ fontSize: "var(--ttd-text-xs)", fontFamily: "var(--ttd-font-body)", fontWeight: 600, color: "var(--ttd-ink-muted)", textTransform: "none", letterSpacing: 0 }}>
               Lv.{data.level}
             </span>
           </div>
@@ -291,10 +301,10 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
               <img src={realmIconUrl(data.realm_index)} alt="" width={28} height={28} style={{ objectFit: "contain" }} />
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--ttd-ink-dark)", lineHeight: 1.2 }}>
+              <div style={{ fontSize: "var(--ttd-text-small)", fontWeight: 700, color: "var(--ttd-ink-dark)", lineHeight: 1.2 }}>
                 {realmLabel} · {stageText} · {trChar(lang, "Layer", "Tầng", "层")} {Math.max(1, data.level)}
               </div>
-              <div style={{ fontSize: 11, color: "var(--ttd-ink-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {data.sect_name ?? trChar(lang, "Loose Cultivator", "Tán tu", "散修")} ·{" "}
                 {trChar(lang, "age", "tuổi", "岁")} {formatNum(data.age, 0)} / {formatNum(data.lifespan_max, 0)}
                 {data.location_name !== null ? ` · ${data.location_name}` : ""}
@@ -326,7 +336,7 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
             />
           </div>
 
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5, fontSize: 11, color: "var(--ttd-ink-dark)", fontVariantNumeric: "tabular-nums" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-dark)", fontVariantNumeric: "tabular-nums" }}>
             <img src="/assets/icons/hud/res_cultivation.png" alt="" width={13} height={13} style={{ objectFit: "contain" }} />
             <span>
               <strong>{trChar(lang, "Tu vi", "Tu vi", "修为")}</strong>{" "}
@@ -351,12 +361,12 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
 
         {/* 2. TRAITS */}
         <section style={{ ...PANEL_CARD_STYLE, padding: "5px 8px", flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700, letterSpacing: "0.04em", color: "var(--ttd-ink-dark)" }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--ttd-text-xs)", fontWeight: 700, letterSpacing: "0.04em", color: "var(--ttd-ink-dark)" }}>
             <img src="/assets/icons/ui/badge_star_dao.png" alt="" width={13} height={13} style={{ objectFit: "contain" }} />
             {trChar(lang, "TRAITS", "ĐẶC TÍNH", "特质")}
           </span>
           {data.traits.length === 0 ? (
-            <span style={{ fontSize: 10.5, fontStyle: "italic", color: "var(--ttd-ink-muted)" }}>
+            <span style={{ fontSize: "var(--ttd-text-xs)", fontStyle: "italic", color: "var(--ttd-ink-muted)" }}>
               · {trChar(lang, "none yet: deeds and fate give traits as your life goes on", "chưa có: hành trạng và cơ duyên sẽ ban đặc tính theo thời gian", "暂无：历经红尘机缘后渐得特质")}
             </span>
           ) : (
@@ -370,7 +380,7 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
                     border: "1px solid var(--ttd-sepia-line)",
                     backgroundColor: "var(--ttd-parchment-card)",
                     color: "var(--ttd-ink-dark)",
-                    fontSize: 10.5,
+                    fontSize: "var(--ttd-text-xs)",
                     fontWeight: 600,
                   }}
                   title={tr.category}
@@ -394,12 +404,12 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
           {/* Left: LINH CĂN */}
           <section style={{ ...PANEL_CARD_STYLE, padding: "6px 7px", gap: 5 }}>
             <div style={PARCHMENT_SUBHEAD_STYLE}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11.5 }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--ttd-text-compact)" }}>
                 <img src={resolveElementIcon("kim", isDocumentColorblind())} alt="" width={13} height={13} style={{ objectFit: "contain" }} />
                 {trChar(lang, "LINH CĂN", "LINH CĂN", "灵根")}
               </span>
               {hasLiveRoots && activeRoots.length > 0 && (
-                <span style={{ fontSize: 10, fontFamily: "var(--ttd-font-body)", fontWeight: 600, color: "var(--ttd-ink-muted)", textTransform: "none", letterSpacing: 0 }}>
+                <span style={{ fontSize: "var(--ttd-text-xs)", fontFamily: "var(--ttd-font-body)", fontWeight: 600, color: "var(--ttd-ink-muted)", textTransform: "none", letterSpacing: 0 }}>
                   {activeRoots.length} {trChar(lang, activeRoots.length === 1 ? "root" : "roots", "căn", "灵根")}
                 </span>
               )}
@@ -432,7 +442,7 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
                       gridTemplateColumns: "16px 30px minmax(0, 1fr) 58px",
                       alignItems: "center",
                       gap: 4,
-                      fontSize: 10.5,
+                      fontSize: "var(--ttd-text-xs)",
                     }}
                     title={
                       displayPurity !== null
@@ -466,7 +476,7 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
                     <span
                       style={{
                         textAlign: "right",
-                        fontSize: 10,
+                        fontSize: "var(--ttd-text-xs)",
                         color: matched ? "var(--ttd-ink-dark)" : "var(--ttd-ink-muted)",
                         fontVariantNumeric: "tabular-nums",
                         whiteSpace: "nowrap",
@@ -489,7 +499,7 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
                 );
               })}
             </div>
-            <div style={{ fontSize: 10, color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>
+            <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>
               {hasLiveRoots
                 ? activeRoots.length > 0
                   ? trChar(
@@ -506,7 +516,7 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
           {/* Right: VITALS 2-column icon grid */}
           <section style={{ ...PANEL_CARD_STYLE, padding: "6px 7px", gap: 5 }}>
             <div style={PARCHMENT_SUBHEAD_STYLE}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11.5 }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--ttd-text-compact)" }}>
                 <img src="/assets/icons/hud/res_lifespan.png" alt="" width={13} height={13} style={{ objectFit: "contain" }} />
                 {trChar(lang, "VITALS", "SINH MỆNH", "生命体征")}
               </span>
@@ -525,14 +535,14 @@ export function CharacterOverviewTab({ data, lang }: CharacterOverviewTabProps) 
                     />
                   </span>
                   <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
-                    <span style={{ fontSize: 10, fontWeight: 700, color: "var(--ttd-ink-dark)", lineHeight: 1.15 }}>
+                    <span style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 700, color: "var(--ttd-ink-dark)", lineHeight: 1.15 }}>
                       {vc.label}
                     </span>
-                    <span style={{ fontSize: 10, fontWeight: 700, color: "var(--ttd-ink-gilt)", fontVariantNumeric: "tabular-nums", lineHeight: 1.15 }}>
+                    <span style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 700, color: "var(--ttd-ink-gilt)", fontVariantNumeric: "tabular-nums", lineHeight: 1.15 }}>
                       {vc.value}
                     </span>
                     {vc.sub.length > 0 && (
-                      <span style={{ fontSize: 10, color: vc.subColor, lineHeight: 1.1 }}>
+                      <span style={{ fontSize: "var(--ttd-text-xs)", color: vc.subColor, lineHeight: 1.1 }}>
                         {vc.sub}
                       </span>
                     )}

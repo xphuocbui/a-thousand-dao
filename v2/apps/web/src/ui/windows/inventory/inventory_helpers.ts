@@ -6,6 +6,31 @@
 import type { ItemCardDto } from "@ttd/bridge-types";
 import type { ComparisonMetricRow, UiLang } from "../../components/index.js";
 import { formatLt, humanizeSlug, uiText } from "../../components/index.js";
+import {
+  ARTIFACT_KINDS,
+  canDiscardBoundArtifact,
+  canPawnInventoryItem,
+  classifySpecialInventoryItemHint,
+  classifyUseTargetKind,
+  extractInnateOwnedElements,
+  getAttunedWayId,
+  isCombatSlottableTalisman,
+  isUsableInventoryItem,
+  resolveSlotTalismanRecipeId,
+} from "./inventory_logic.js";
+
+export {
+  ARTIFACT_KINDS,
+  canDiscardBoundArtifact,
+  canPawnInventoryItem,
+  classifySpecialInventoryItemHint,
+  classifyUseTargetKind,
+  extractInnateOwnedElements,
+  getAttunedWayId,
+  isCombatSlottableTalisman,
+  isUsableInventoryItem,
+  resolveSlotTalismanRecipeId,
+};
 
 export interface InventoryCategoryTab {
   readonly id: string;
@@ -46,21 +71,21 @@ export const INVENTORY_CATEGORIES: readonly InventoryCategoryTab[] = [
   },
   {
     id: "material",
-    queryCategory: "material",
+    queryCategory: null,
     en: "Materials",
     vi: "Nguyên liệu",
     iconUrl: "/assets/icons/items/material_tinh_thiet.png",
   },
   {
     id: "talisman",
-    queryCategory: null,
+    queryCategory: "talisman",
     en: "Talismans",
     vi: "Phù lục",
     iconUrl: "/assets/icons/items/talisman_phu_bao.png",
   },
   {
     id: "treasure",
-    queryCategory: null,
+    queryCategory: "treasure",
     en: "Treasures",
     vi: "Bảo vật",
     iconUrl: "/assets/icons/items/treasure_dao_an.png",
@@ -126,27 +151,59 @@ function lowerToken(raw: string | null | undefined): string {
   return (raw ?? "").toLowerCase();
 }
 
+const MANUAL_KINDS: ReadonlySet<string> = new Set([
+  "manual",
+  "cong_phap",
+  "diagram",
+  "diagram_manual",
+  "blueprint",
+  "artifact_blueprint",
+  "pattern",
+  "talisman_pattern",
+]);
+const TALISMAN_KINDS: ReadonlySet<string> = new Set(["talisman", "phu_bao"]);
+const PILL_OR_HERB_KINDS: ReadonlySet<string> = new Set(["pill", "herb", "consumable"]);
+const MATERIAL_KINDS: ReadonlySet<string> = new Set([
+  "material",
+  "ore",
+  "beast_core",
+  "core",
+  "special",
+  "ingredient",
+  "egg",
+  "brood",
+  "beast_egg",
+  "insect_brood",
+]);
+const TREASURE_KINDS: ReadonlySet<string> = new Set(["treasure", "bao_vat"]);
+
+export type UseTargetKind = "element" | "way" | "retired_relic" | null;
+
+export function isArtifactItem(item: ItemCardDto): boolean {
+  return ARTIFACT_KINDS.has(lowerToken(item.kind));
+}
+
 export function isManualItem(item: ItemCardDto): boolean {
-  const hay = `${lowerToken(item.kind)} ${lowerToken(item.template_id)} ${lowerToken(item.name)}`;
-  return hay.includes("manual") || hay.includes("cong_phap") || hay.includes("diagram") || hay.includes("bi tich");
+  return MANUAL_KINDS.has(lowerToken(item.kind));
 }
 
 export function isTalismanItem(item: ItemCardDto): boolean {
-  const hay = `${lowerToken(item.kind)} ${lowerToken(item.template_id)}`;
-  return hay.includes("talisman") || hay.includes("phu");
+  return TALISMAN_KINDS.has(lowerToken(item.kind)) || item.is_phu_bao === true;
 }
 
 export function isPillOrHerbItem(item: ItemCardDto): boolean {
-  const hay = `${lowerToken(item.kind)} ${lowerToken(item.template_id)}`;
-  return hay.includes("pill") || hay.includes("dan") || hay.includes("herb") || hay.includes("thao") || hay.includes("sam") || hay.includes("lien");
+  return PILL_OR_HERB_KINDS.has(lowerToken(item.kind));
+}
+
+export function isMaterialItem(item: ItemCardDto): boolean {
+  return MATERIAL_KINDS.has(lowerToken(item.kind));
 }
 
 export function isTreasureItem(item: ItemCardDto): boolean {
-  const hay = `${lowerToken(item.kind)} ${lowerToken(item.template_id)}`;
-  return hay.includes("treasure") || hay.includes("relic") || hay.includes("bao_vat") || item.rarity >= 4;
+  return TREASURE_KINDS.has(lowerToken(item.kind));
 }
 
-/** Filters items for virtual sub-categories (`pill`, `talisman`, `treasure`) client-side. */
+/** Filters items strictly by exact `item.kind` allowlists (zero `"phu"`/`"dan"` substring collisions). */
 export function filterInventoryItems(
   items: readonly ItemCardDto[],
   categoryId: string,
@@ -154,7 +211,10 @@ export function filterInventoryItems(
 ): readonly ItemCardDto[] {
   const filtered = items.filter((item) => {
     if (categoryId === "all") return true;
+    if (categoryId === "artifact") return isArtifactItem(item);
+    if (categoryId === "manual") return isManualItem(item);
     if (categoryId === "pill") return isPillOrHerbItem(item);
+    if (categoryId === "material") return isMaterialItem(item);
     if (categoryId === "talisman") return isTalismanItem(item);
     if (categoryId === "treasure") return isTreasureItem(item);
     return true;
@@ -187,16 +247,16 @@ export function inferPaperdollSlotId(item: ItemCardDto): string {
   return "weapon";
 }
 
-/** Finds the currently equipped item occupying the same slot as `selected`. */
+/** Finds the currently equipped item occupying the same slot as `selected` (artifacts only; `RC8B-P2-09`). */
 export function findEquippedComparisonTarget(
   items: readonly ItemCardDto[],
   selected: ItemCardDto,
 ): ItemCardDto | null {
-  if (selected.equipped) return null;
+  if (selected.equipped || !isArtifactItem(selected)) return null;
   const targetSlot = inferPaperdollSlotId(selected);
   return (
-    items.find((it) => it.equipped && inferPaperdollSlotId(it) === targetSlot) ??
-    items.find((it) => it.equipped && it.kind === selected.kind) ??
+    items.find((it) => it.equipped && isArtifactItem(it) && inferPaperdollSlotId(it) === targetSlot) ??
+    items.find((it) => it.equipped && isArtifactItem(it) && it.kind === selected.kind) ??
     null
   );
 }

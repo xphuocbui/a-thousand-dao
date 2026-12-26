@@ -1,6 +1,8 @@
 //! Modifier folding (`always -> temp_mods -> active_states -> banked`), limit
 //! checks, marking, and held effect banking/spending.
 
+use std::sync::Arc;
+
 use sim_core::gmath;
 
 use super::{holds, is_cheap_rolled_empower_mod_effect, matches, scale};
@@ -52,55 +54,34 @@ pub fn mod_value(f: &mut Fight, side_idx: usize, key: ModKeyId, ctx: Option<&Con
                 let matched = {
                     let s = f.side(side_idx);
                     let a = &s.profile.effects[eff_idx].actions[act_idx];
-                    matches(&f.k, &a.mod_filt, ctx)
+                    a.matches_mod_filt(&f.k, ctx)
                 };
                 if matched {
                     tot += val;
                 }
             }
-            if !suppress_cond_l5 {
+            if !suppress_cond_l5 && sp.n_fixed < n_always {
                 let skip_cheap_emp = ctx.is_some_and(|c| c.is_cheap_rolled)
                     && f.side(side_idx).has_non_rolled_payoff;
-                for i in sp.n_fixed..n_always {
-                    let (eff_idx, act_idx, val, is_full_set, id_hash, has_conds, has_scale) = {
-                        let s = f.side(side_idx);
-                        let entry = s.profile.always_by_key[ki][i];
-                        let e = &s.profile.effects[entry.eff_idx];
-                        (
-                            entry.eff_idx,
-                            entry.act_idx,
-                            entry.val,
-                            e.is_full_set_bonus,
-                            e.id_hash,
-                            !e.conds.is_empty(),
-                            e.has_scale,
-                        )
-                    };
-                    if disable_full_set && is_full_set {
+                let profile = Arc::clone(&f.side(side_idx).profile);
+                for entry in &profile.always_by_key[ki][sp.n_fixed..n_always] {
+                    let e = &profile.effects[entry.eff_idx];
+                    if disable_full_set && e.is_full_set_bonus {
                         continue;
                     }
-                    if skip_cheap_emp && is_cheap_rolled_empower_mod_effect(id_hash) {
+                    if skip_cheap_emp && is_cheap_rolled_empower_mod_effect(e.id_hash) {
                         continue;
                     }
-                    if has_conds {
-                        let conds = f.side(side_idx).profile.effects[eff_idx].conds.clone();
-                        if !holds(f, side_idx, &conds, None) {
-                            continue;
-                        }
+                    if !e.conds.is_empty() && !holds(f, side_idx, &e.conds, None) {
+                        continue;
                     }
-                    let n = if has_scale {
-                        let eff_clone = f.side(side_idx).profile.effects[eff_idx].clone();
-                        scale(f, side_idx, &eff_clone, None)
+                    let n = if e.has_scale {
+                        scale(f, side_idx, e, None)
                     } else {
                         1.0
                     };
-                    let matched = {
-                        let s = f.side(side_idx);
-                        let a = &s.profile.effects[eff_idx].actions[act_idx];
-                        matches(&f.k, &a.mod_filt, ctx)
-                    };
-                    if matched {
-                        tot += val * n;
+                    if e.actions[entry.act_idx].matches_mod_filt(&f.k, ctx) {
+                        tot += entry.val * n;
                     }
                 }
             }
@@ -159,7 +140,7 @@ pub fn mod_value(f: &mut Fight, side_idx: usize, key: ModKeyId, ctx: Option<&Con
                     continue;
                 }
                 if let Some(kv) = a.mod_entries.iter().find(|kv| kv.key == key)
-                    && matches(&f.k, &a.mod_filt, ctx)
+                    && a.matches_mod_filt(&f.k, ctx)
                 {
                     tot += kv.val * b.n;
                 }
@@ -249,22 +230,14 @@ pub fn spend_banked(f: &mut Fight, side_idx: usize, ev_id: EventId, ev: &Context
     if f.side(side_idx).banked.is_empty() {
         return;
     }
+    let profile = Arc::clone(&f.side(side_idx).profile);
     let mut keep = Vec::with_capacity(f.side(side_idx).banked.len());
     let mut i = 0usize;
     while i < f.side(side_idx).banked.len() {
         let x = f.side(side_idx).banked[i];
-        let (held_until, e_opt) = {
-            let e = &f.side(side_idx).profile.effects[x.eff_idx];
-            if e.held_until == ev_id {
-                (e.held_until, Some(e.clone()))
-            } else {
-                (e.held_until, None)
-            }
-        };
-        if held_until == ev_id
-            && let Some(e) = e_opt
-        {
-            super::run(f, side_idx, &e, &e.actions, x.n, ev, true);
+        let e = &profile.effects[x.eff_idx];
+        if e.held_until == ev_id {
+            super::run(f, side_idx, e, &e.actions, x.n, ev, true);
         } else {
             keep.push(x);
         }

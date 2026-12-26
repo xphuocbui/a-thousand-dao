@@ -23,4 +23,8 @@ layer: number,
 /**
  * Element tags carried by the technique.
  */
-elements: Array<string>, };
+elements: Array<string>, 
+/**
+ * Canonical technique kind slug (`"main"`, `"aux"`, `"movement"`, ...) when known.
+ */
+tech_kind?: string | null, };

@@ -196,6 +196,14 @@ pub struct FilterDef {
     pub not_art_ids: Vec<u64>,
 }
 
+impl FilterDef {
+    /// Returns `true` when no filter clause is active.
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        !self.has_any
+    }
+}
+
 /// Compiled readable expression.
 #[derive(Debug, Clone)]
 pub struct ReadDef {
@@ -316,9 +324,9 @@ pub struct NextCostEntry {
 pub struct ActionDef {
     pub verb: VerbId,
     pub mod_entries: Vec<ModKV>,
-    pub mod_filt: FilterDef,
-    pub temp_mod_filt: FilterDef,
-    pub next_cost_filt: FilterDef,
+    pub mod_filt: Option<Box<FilterDef>>,
+    pub temp_mod_filt: Option<Box<FilterDef>>,
+    pub next_cost_filt: Option<Box<FilterDef>>,
     pub mod_dur: f64,
     pub mod_stack: bool,
     pub has_next_art_cost: bool,
@@ -346,7 +354,7 @@ pub struct ActionDef {
     pub kind_is_buff: bool,
     pub mark_tag: i32,
     pub is_companion: bool,
-    pub status_spec: StatusSpec,
+    pub status_spec: Option<Box<StatusSpec>>,
     pub cleanse_sid: i32,
     pub cleanse_curses: f64,
     pub has_refill: bool,
@@ -384,7 +392,7 @@ pub struct ActionDef {
     pub swap_buff: bool,
     pub has_every: bool,
     pub every: f64,
-    pub window_spec: LastActWindowSpec,
+    pub window_spec: Option<Box<LastActWindowSpec>>,
     pub belt_pill_mode: u8,
     pub belt_pill_val: f64,
     pub ground_tag_id: i32,
@@ -398,14 +406,45 @@ pub struct ActionDef {
     pub lock_one: bool,
 }
 
+impl ActionDef {
+    /// Returns a mutable reference to `mod_filt`, allocating on first use.
+    pub fn mod_filt_mut(&mut self) -> &mut FilterDef {
+        self.mod_filt.get_or_insert_with(Box::default)
+    }
+
+    /// Returns a mutable reference to `temp_mod_filt`, allocating on first use.
+    pub fn temp_mod_filt_mut(&mut self) -> &mut FilterDef {
+        self.temp_mod_filt.get_or_insert_with(Box::default)
+    }
+
+    /// Returns a mutable reference to `next_cost_filt`, allocating on first use.
+    pub fn next_cost_filt_mut(&mut self) -> &mut FilterDef {
+        self.next_cost_filt.get_or_insert_with(Box::default)
+    }
+
+    /// Returns `true` when `mod_filt` is absent or empty.
+    #[must_use]
+    pub fn mod_filt_is_empty(&self) -> bool {
+        self.mod_filt.as_deref().is_none_or(FilterDef::is_empty)
+    }
+
+    /// Evaluates `mod_filt` against `ctx` (returns `true` when no filter is attached).
+    #[must_use]
+    pub fn matches_mod_filt(&self, k: &super::constants::Constants, ctx: Option<&Context>) -> bool {
+        self.mod_filt
+            .as_deref()
+            .is_none_or(|fl| crate::effects::matches(k, fl, ctx))
+    }
+}
+
 impl Default for ActionDef {
     fn default() -> Self {
         Self {
             verb: VerbId::Bank,
             mod_entries: Vec::new(),
-            mod_filt: FilterDef::default(),
-            temp_mod_filt: FilterDef::default(),
-            next_cost_filt: FilterDef::default(),
+            mod_filt: None,
+            temp_mod_filt: None,
+            next_cost_filt: None,
             mod_dur: 0.0,
             mod_stack: false,
             has_next_art_cost: false,
@@ -433,7 +472,7 @@ impl Default for ActionDef {
             kind_is_buff: false,
             mark_tag: TAG_NONE,
             is_companion: false,
-            status_spec: StatusSpec::default(),
+            status_spec: None,
             cleanse_sid: -1,
             cleanse_curses: 0.0,
             has_refill: false,
@@ -471,7 +510,7 @@ impl Default for ActionDef {
             swap_buff: false,
             has_every: false,
             every: 0.0,
-            window_spec: LastActWindowSpec::default(),
+            window_spec: None,
             belt_pill_mode: 0,
             belt_pill_val: 0.0,
             ground_tag_id: TAG_NONE,
@@ -494,10 +533,10 @@ pub struct EffectDef {
     pub id_hash: u64,
     pub eff_state_idx: usize,
     pub on: EventId,
-    pub filter: FilterDef,
+    pub filter: Option<Box<FilterDef>>,
     pub conds: Vec<CondDef>,
     pub has_scale: bool,
-    pub scale: ScaleDef,
+    pub scale: Option<Box<ScaleDef>>,
     pub per_fight: i32,
     pub per_pulse: i32,
     pub cooldown: f64,
@@ -520,10 +559,10 @@ impl Default for EffectDef {
             id_hash: 0,
             eff_state_idx: 0,
             on: EventId::Always,
-            filter: FilterDef::default(),
+            filter: None,
             conds: Vec::new(),
             has_scale: false,
-            scale: ScaleDef::default(),
+            scale: None,
             per_fight: -1,
             per_pulse: -1,
             cooldown: -1.0,

@@ -23,4 +23,20 @@ score: number,
 /**
  * True when pinned within the 6/16 tie cap.
  */
-pinned: boolean, };
+pinned: boolean, 
+/**
+ * Counterparty age in years when known.
+ */
+age: number | null, 
+/**
+ * Counterparty realm index (`0..=4`) when known.
+ */
+realm_index: number | null, 
+/**
+ * Whether counterparty is living when known.
+ */
+alive: boolean | null, 
+/**
+ * Counterparty gender/sex token when known.
+ */
+sex: string | null, };

@@ -296,12 +296,7 @@ fn conquest_preserves_loyalists_then_drifts_over_seasons() {
     assert!(db.by_sect(s2).is_empty());
     for pid in pre_loyalists {
         let p = db.people.get(pid).unwrap();
-        assert_eq!(
-            p.extras
-                .get(&"former_sect_id".to_owned())
-                .and_then(Value::as_str),
-            Some("s2")
-        );
+        assert_eq!(p.former_sect_id.as_deref(), Some("s2"));
     }
     assert!(db.audit().is_ok());
 }
@@ -333,6 +328,7 @@ fn player_death_invokes_migrate_player_zero_ledger_gap() {
     )
     .expect("npc_death player -> heir");
     assert_eq!(db.ledger.player_id(), Some(heir_id));
+    assert_eq!(db.ledger.balance(&Holder::Npc(player_id)), 0.0);
     assert!(
         db.ledger_gap().abs() < 1e-9,
         "ledger gap leaked after player->heir transition: {}",
@@ -443,6 +439,7 @@ fn build_preflight_art_tag_grant_and_root_lacks_parity() {
             },
         ],
         active_companion_count: 0,
+        has_summon_art: false,
         has_dot_or_free_hit: false,
     };
 
@@ -493,7 +490,7 @@ fn rating_bg_compile_1t_2t_16t_bit_identical() -> Result<(), String> {
     let profiles: Vec<Profile> = (0..=4)
         .map(|r| {
             let b = minimal_build(&format!("typ_{r}"), r, 0.15, 0.10);
-            compile_sim_build_json(&mut k, &b).expect("compile profile")
+            compile_sim_build_json(&k, &b).expect("compile profile")
         })
         .collect();
     let typ_refs: Vec<&Profile> = profiles.iter().collect();
@@ -586,11 +583,35 @@ fn rating_bg_compile_1t_2t_16t_bit_identical() -> Result<(), String> {
     assert_eq!(r1.panel_outputs, r16.panel_outputs);
 
     let (mut db, _rng) = bootstrap_minimal_sect_world(11).expect("bootstrap");
+    db.ratings.insert(
+        "~season".to_owned(),
+        sim_data::RatingRecord {
+            id: "~season".to_owned(),
+            kd_ids: Some(vec!["p1".to_owned()]),
+            kd_year: Some(serde_json::json!(1200)),
+            ..sim_data::RatingRecord::default()
+        },
+    );
+    // Match v1 `rating_service.gd:1991-1993`: pair-fight actors already hold rating rows.
+    for id in ["p1", "p2", "p3", "p4"] {
+        let base = Some(1200.0);
+        let rec = sim_data::RatingRecord {
+            id: id.into(),
+            base,
+            realm: Some(1),
+            ..Default::default()
+        };
+        db.ratings.insert(id.into(), rec);
+    }
     let mut svc = RatingBgService::new(true, RatingBudgetConfig::default());
     svc.start_ratings_batch(&input);
     let ids: Vec<PersonId> = (1..=5).filter_map(PersonId::from_u32).collect();
     assert_eq!(svc.roll_ratings_into_db(&mut db, &ids), Some(4801));
-    assert!(db.ratings.contains_key(&"~season".to_owned()));
+    let srec = db.ratings.get(&"~season".to_owned()).expect("~season");
+    assert_eq!(srec.kd_ids.as_deref(), Some(&["p1".to_owned()][..]));
+    assert_eq!(srec.kd_year, Some(serde_json::json!(1200)));
+    let p4 = db.ratings.get("p4").expect("pair fighter p4");
+    assert!(p4.prev.is_some() || p4.prev_realm.is_some());
     Ok(())
 }
 

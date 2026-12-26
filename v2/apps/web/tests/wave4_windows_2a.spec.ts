@@ -19,9 +19,9 @@ const EXPECTED_WINDOWS = [
   { kind: "abode", surface: "full_screen", hotkey: "a" },
   { kind: "auction", surface: "full_screen", hotkey: "u" },
   { kind: "refining", surface: "full_screen", hotkey: "f" },
-  { kind: "talismans", surface: "full_screen", hotkey: "y" },
+  { kind: "talismans", surface: "full_screen", hotkey: "t" },
   { kind: "beasts", surface: "panel", hotkey: "b" },
-  { kind: "barter", surface: "panel", hotkey: "v" },
+  { kind: "barter", surface: "panel", hotkey: undefined },
 ] as const;
 
 const EXPECTED_OVERLAYS = [
@@ -404,7 +404,18 @@ test("Wave 4 Lane 4C: 6 windows + 4 overlays on single shared PortGameClient, li
   await assertNoMissingOrRawTokens(page, "window-abode", "en/abode");
   await page.waitForTimeout(250);
   await page.screenshot({ path: PNG_ABODE, fullPage: false, timeout: 20_000 });
-  await page.getByTestId("btn-abode-op-open").click();
+  const openCaveBtn = page.getByTestId("btn-abode-op-open");
+  await expect(openCaveBtn).toBeDisabled();
+  await page.locator("#abode-open-tile-input").fill("1,1");
+  await expect(openCaveBtn).toBeEnabled({ timeout: 10_000 });
+  await openCaveBtn.click();
+  await expect(openCaveBtn).toContainText("Confirm Open?", { timeout: 5_000 });
+  await expect(page.getByTestId("abode-command-status")).toContainText("1,1");
+  await openCaveBtn.click();
+  await expect(page.getByTestId("abode-command-status")).not.toContainText(
+    "Click again to confirm",
+    { timeout: 15_000 },
+  );
   await expect(page.getByTestId("abode-command-status")).toBeVisible({ timeout: 15_000 });
 
   await page.evaluate(() => window.__wave4c!.triggerF1Suspend());
@@ -431,8 +442,18 @@ test("Wave 4 Lane 4C: 6 windows + 4 overlays on single shared PortGameClient, li
   await assertNoMissingOrRawTokens(page, "window-auction", "en/auction");
   await page.waitForTimeout(250);
   await page.screenshot({ path: PNG_AUCTION, fullPage: false, timeout: 20_000 });
-  await page.getByTestId("btn-auction-claim-box").click();
-  await expect(page.getByTestId("auction-command-status")).toBeVisible({ timeout: 15_000 });
+  const claimBoxBtn = page.getByTestId("btn-auction-claim-box");
+  await expect(claimBoxBtn).toContainText("(0/0)");
+  await expect(claimBoxBtn).toBeDisabled();
+  const enterButtons = page.locator('[data-testid="auction-sessions-list"] button', { hasText: /^Enter$/ });
+  expect(await enterButtons.count()).toBeGreaterThan(0);
+  const enabledEnter = page.locator('[data-testid="auction-sessions-list"] button:not([disabled])', { hasText: /^Enter$/ });
+  if ((await enabledEnter.count()) > 0) {
+    await enabledEnter.first().click();
+    await expect(page.getByTestId("auction-command-status")).toBeVisible({ timeout: 15_000 });
+  } else {
+    await expect(enterButtons.first()).toBeDisabled();
+  }
 
   // 3) Refining full screen + tabs + material_picker integration.
   await page.evaluate(() => window.__wave4c!.openWindow("refining"));
@@ -454,12 +475,20 @@ test("Wave 4 Lane 4C: 6 windows + 4 overlays on single shared PortGameClient, li
   await expect(page.locator("#material-picker-search")).toHaveValue("Kiếm");
   await page.getByTestId("btn-picker-close").click();
 
-  // 4) Talismans full screen + safety latch command.
+  // 4) Talismans full screen + disabled unslotted Phù Bảo latches + tab switching (`RC8B-P1-12` / `W13-E2E-02`).
   await page.evaluate(() => window.__wave4c!.openWindow("talismans"));
   await expect(page.getByTestId("talismans-pattern-count")).toBeVisible({ timeout: 20_000 });
   await assertNoMissingOrRawTokens(page, "window-talismans", "en/talismans");
-  await page.getByTestId("btn-phu-bao-safety-latch").click();
-  await expect(page.getByTestId("talismans-command-status")).toBeVisible({ timeout: 15_000 });
+  const safetyLatchBtn = page.getByTestId("btn-phu-bao-safety-latch");
+  const autoArmBtn = page.getByTestId("btn-phu-bao-auto-arm");
+  await expect(safetyLatchBtn).toBeVisible();
+  await expect(safetyLatchBtn).toBeDisabled();
+  await expect(safetyLatchBtn).toHaveAttribute("title", /Phù Bảo/);
+  await expect(autoArmBtn).toBeVisible();
+  await expect(autoArmBtn).toBeDisabled();
+  await expect(autoArmBtn).toHaveAttribute("title", /Phù Bảo/);
+  await page.getByTestId("talismans-tab-arsenal").click();
+  await page.getByTestId("talismans-tab-guards").click();
   await page.evaluate(() => window.__wave4c!.closeWindow());
 
   // 5) Beasts & 6) Barter side panels.
@@ -485,12 +514,20 @@ test("Wave 4 Lane 4C: 6 windows + 4 overlays on single shared PortGameClient, li
   const savedSlotMatch = /Saved (slot_\d+)/.exec(savedStatusText);
   expect(savedSlotMatch, `Unexpected save status: ${savedStatusText}`).not.toBeNull();
   const savedSlotId = savedSlotMatch![1]!;
-  await page.getByTestId(`btn-load-slot-${savedSlotId}`).click();
-  await expect(page.getByTestId("game-menu-status")).toContainText(`Loaded ${savedSlotId}`, { timeout: 25_000 });
+  const loadSlotBtn = page.getByTestId(`btn-load-slot-${savedSlotId}`);
+  await loadSlotBtn.click();
+  await expect(loadSlotBtn).toContainText("Confirm Load?", { timeout: 5_000 });
+  await loadSlotBtn.click();
+  await expect(page.getByTestId("overlay-game_menu")).toHaveCount(0, { timeout: 25_000 });
+  await page.evaluate(() => window.__wave4c!.openOverlay("game_menu"));
+  await expect(page.getByTestId("overlay-game_menu")).toBeVisible({ timeout: 15_000 });
   await page.getByTestId("game-menu-tab-help").click();
   await page.getByTestId("game-menu-tab-credits").click();
   await page.getByTestId("game-menu-tab-saves").click();
-  await page.getByTestId(`btn-delete-slot-${savedSlotId}`).click();
+  const deleteSlotBtn = page.getByTestId(`btn-delete-slot-${savedSlotId}`);
+  await deleteSlotBtn.click();
+  await expect(deleteSlotBtn).toContainText("Confirm Delete?", { timeout: 5_000 });
+  await deleteSlotBtn.click();
   await expect(page.getByTestId("game-menu-status")).toContainText(`Deleted ${savedSlotId}`, { timeout: 10_000 });
   await page.getByTestId("btn-game-menu-return-title").click();
 

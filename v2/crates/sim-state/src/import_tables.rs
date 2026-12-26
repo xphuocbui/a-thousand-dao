@@ -3,7 +3,8 @@
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 use sim_core::{
-    AuctionId, EventId, ItemId, OrdMap, PersonId, RegionId, SectId, SimError, SimResult, TieId,
+    AuctionId, EventId, IdKey, ItemId, OrdMap, PersonId, RegionId, SectId, SimError, SimResult,
+    TieId,
 };
 use sim_data::{
     AuctionRecord, EventFlagRecord, EventFollowupRecord, EventMetaRecord, EventRecord,
@@ -12,14 +13,26 @@ use sim_data::{
     SectRecord, StandingRecord, TieRecord,
 };
 
+#[path = "import_tables_norm.rs"]
+mod norm;
+#[path = "import_tables_v1_compat.rs"]
+mod v1_compat;
+
 use crate::hydrate_godot::{CompactionPools, hydrate_event, hydrate_item, hydrate_person};
+use crate::import_json::{RawTable, RawTables};
 use crate::import_keys::{
     AUCTION_KEYS, EVENT_FLAG_KEYS, EVENT_FOLLOWUP_KEYS, EVENT_KEYS, EVENT_STORY_KEYS,
-    GREAT_PROJECT_KEYS, ITEM_KEYS, PERSON_KEYS, PLACE_KEYS, PROVINCE_KEYS, QUEST_BOARD_KEYS,
-    RATING_KEYS, REGION_KEYS, SECT_KEYS, STANDING_KEYS, TIE_KEYS, audit_unknown_keys,
+    GREAT_PROJECT_KEYS, ITEM_EXTRAS_KEYS, ITEM_KEYS, PERSON_EXTRAS_KEYS, PERSON_KEYS, PLACE_KEYS,
+    PROVINCE_KEYS, QUEST_BOARD_KEYS, RATING_KEYS, REGION_KEYS, SECT_KEYS, STANDING_KEYS, TIE_KEYS,
+    audit_object_keys, audit_unknown_keys,
 };
 use crate::ledger::{Holder, MarketKey};
 use crate::world_db::{WorldDb, parse_prefixed_id};
+use norm::{
+    check_id_bound, check_optional_id_str, check_record_id, currency, currency_map,
+    hydrate_world_ledgers_eras, insert_row, normalize_v1_market_classes,
+    normalize_v1_province_buildings, obj_to_ordmap,
+};
 
 pub fn decode_rec<T: DeserializeOwned>(
     table: &str,
@@ -31,9 +44,9 @@ pub fn decode_rec<T: DeserializeOwned>(
     })
 }
 
-pub fn import_money_table(
+pub(crate) fn import_money_table(
     db: &mut WorldDb,
-    table: Map<String, Value>,
+    table: RawTable,
     unconsumed: &mut Vec<String>,
 ) -> SimResult<()> {
     let mut season_start_m = 0.0;
@@ -49,25 +62,64 @@ pub fn import_money_table(
                 reason: format!("money[{key}] must be an object"),
             });
         };
+        check_optional_id_str("money", &key, obj.get("id"))?;
         if let Some(rest) = key.strip_prefix("pool:") {
-            let bal = obj.get("balance").and_then(Value::as_f64).unwrap_or(0.0);
+            if rest.is_empty() {
+                return Err(SimError::SaveCorrupt {
+                    reason: "money key 'pool:' has empty market key".to_owned(),
+                });
+            }
+            audit_object_keys(
+                obj,
+                &["id", "balance"],
+                &format!("db.tables.money.{key}"),
+                unconsumed,
+            );
+            let bal = currency(obj.get("balance"), &format!("money[{key}].balance"))?;
             db.ledger
                 .seed_balance(&Holder::Pool(MarketKey(rest.to_owned())), bal);
         } else if let Some(rest) = key.strip_prefix("stash:") {
-            let bal = obj.get("balance").and_then(Value::as_f64).unwrap_or(0.0);
+            if rest.is_empty() {
+                return Err(SimError::SaveCorrupt {
+                    reason: "money key 'stash:' has empty market key".to_owned(),
+                });
+            }
+            audit_object_keys(
+                obj,
+                &["id", "balance"],
+                &format!("db.tables.money.{key}"),
+                unconsumed,
+            );
+            let bal = currency(obj.get("balance"), &format!("money[{key}].balance"))?;
             db.ledger
                 .seed_balance(&Holder::Stash(MarketKey(rest.to_owned())), bal);
         } else if key == "m_books" {
-            season_start_m = obj
-                .get("season_start_m")
-                .and_then(Value::as_f64)
-                .unwrap_or(0.0);
-            player_net = obj.get("player_net").and_then(Value::as_f64).unwrap_or(0.0);
-            copy_f64_map(obj.get("minted"), &mut minted);
-            copy_f64_map(obj.get("burned"), &mut burned);
-            copy_f64_map(obj.get("moved"), &mut moved);
+            audit_object_keys(
+                obj,
+                &[
+                    "id",
+                    "season_start_m",
+                    "player_net",
+                    "minted",
+                    "burned",
+                    "moved",
+                ],
+                "db.tables.money.m_books",
+                unconsumed,
+            );
+            season_start_m = currency(obj.get("season_start_m"), "m_books.season_start_m")?;
+            player_net = currency(obj.get("player_net"), "m_books.player_net")?;
+            minted = currency_map(obj.get("minted"), "m_books.minted")?;
+            burned = currency_map(obj.get("burned"), "m_books.burned")?;
+            moved = currency_map(obj.get("moved"), "m_books.moved")?;
         } else if key == "m_stipends" {
-            copy_f64_map(obj.get("by_sect"), &mut stipends);
+            audit_object_keys(
+                obj,
+                &["id", "by_sect"],
+                "db.tables.money.m_stipends",
+                unconsumed,
+            );
+            stipends = currency_map(obj.get("by_sect"), "m_stipends.by_sect")?;
         } else {
             unconsumed.push(format!("db.tables.money.{key}"));
         }
@@ -78,31 +130,63 @@ pub fn import_money_table(
     Ok(())
 }
 
-pub fn import_people(
+pub(crate) fn import_people(
     db: &mut WorldDb,
-    table: Map<String, Value>,
+    table: RawTable,
     player_id: Option<PersonId>,
+    abs_season: i64,
     pools: &CompactionPools,
     unconsumed: &mut Vec<String>,
 ) -> SimResult<()> {
+    let mut tech_pool: OrdMap<
+        String,
+        Vec<std::sync::Arc<sim_data::records_entities::PersonTechDefRecord>>,
+    > = OrdMap::new();
     for (key, val) in table {
         let id: PersonId = key.parse()?;
+        check_id_bound(&key, id.get())?;
         let Value::Object(mut obj) = val else {
             return Err(SimError::SaveCorrupt {
                 reason: format!("people[{key}] must be an object"),
             });
         };
         hydrate_person(&mut obj, pools)?;
-        let lt = obj
-            .remove("linh_thach")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(0.0);
+        v1_compat::normalize_v1_agent_travel(&mut obj, abs_season);
+        let lt = currency(
+            obj.remove("linh_thach").as_ref(),
+            &format!("people[{key}].linh_thach"),
+        )?;
+        if !lt.is_finite() || lt < -1e-6 {
+            return Err(SimError::SaveCorrupt {
+                reason: format!("people[{key}].linh_thach must be finite and >= 0, got {lt}"),
+            });
+        }
+        let is_alive = match obj.get("alive") {
+            None => {
+                obj.insert("alive".to_owned(), Value::Bool(true));
+                true
+            }
+            Some(Value::Bool(b)) => *b,
+            Some(other) => {
+                return Err(SimError::SaveCorrupt {
+                    reason: format!("people[{key}].alive must be a bool, got {other}"),
+                });
+            }
+        };
         if player_id == Some(id) {
             db.ledger.seed_balance(&Holder::Player, lt);
-        } else {
+        } else if is_alive {
             db.ledger.seed_balance(&Holder::Npc(id), lt);
+        } else {
+            // Match v1 `money_in_world()` (`living_raw()`): dead prior-player/NPC history purses stay out of M.
+            db.ledger.seed_balance(&Holder::Npc(id), 0.0);
         }
         let mut extras = OrdMap::new();
+        for &ek in PERSON_EXTRAS_KEYS {
+            if let Some(v) = obj.remove(ek) {
+                extras.insert(ek.to_owned(), v);
+            }
+        }
         audit_unknown_keys(
             &obj,
             PERSON_KEYS,
@@ -111,28 +195,43 @@ pub fn import_people(
             unconsumed,
         );
         let mut rec: PersonRecord = decode_rec("people", &key, obj)?;
+        for (_, tv) in rec.techniques.iter_mut() {
+            if let Some(def) = tv.def.as_ref() {
+                if let Some(bucket) = tech_pool.get_mut(&def.tech_id) {
+                    if let Some(shared) = bucket.iter().find(|c| c.as_ref() == def.as_ref()) {
+                        tv.def = Some(std::sync::Arc::clone(shared));
+                    } else {
+                        bucket.push(std::sync::Arc::clone(def));
+                    }
+                } else {
+                    tech_pool.insert(def.tech_id.clone(), vec![std::sync::Arc::clone(def)]);
+                }
+            }
+        }
+        check_record_id("people", &key, &rec.id)?;
         rec.extras = extras;
-        db.people.insert_with_id(id, rec);
+        insert_row(&mut db.people, &key, id, rec)?;
     }
     Ok(())
 }
 
-pub fn import_sects(
+pub(crate) fn import_sects(
     db: &mut WorldDb,
-    table: Map<String, Value>,
+    table: RawTable,
     unconsumed: &mut Vec<String>,
 ) -> SimResult<()> {
     for (key, val) in table {
         let id: SectId = key.parse()?;
+        check_id_bound(&key, id.get())?;
         let Value::Object(mut obj) = val else {
             return Err(SimError::SaveCorrupt {
                 reason: format!("sects[{key}] must be an object"),
             });
         };
-        let treasury = obj
-            .remove("treasury")
-            .and_then(|v| v.as_f64())
-            .unwrap_or(0.0);
+        let treasury = currency(
+            obj.remove("treasury").as_ref(),
+            &format!("sects[{key}].treasury"),
+        )?;
         db.ledger.seed_balance(&Holder::Sect(id), treasury);
         let mut extras = OrdMap::new();
         audit_unknown_keys(
@@ -143,15 +242,16 @@ pub fn import_sects(
             unconsumed,
         );
         let mut rec: SectRecord = decode_rec("sects", &key, obj)?;
+        check_record_id("sects", &key, &rec.id)?;
         rec.extras = extras;
-        db.sects.insert_with_id(id, rec);
+        insert_row(&mut db.sects, &key, id, rec)?;
     }
     Ok(())
 }
 
-pub fn import_items(
+pub(crate) fn import_items(
     db: &mut WorldDb,
-    table: Map<String, Value>,
+    table: RawTable,
     pools: &CompactionPools,
     unconsumed: &mut Vec<String>,
 ) -> SimResult<()> {
@@ -162,8 +262,13 @@ pub fn import_items(
                 reason: format!("items[{key}] must be an object"),
             });
         };
-        hydrate_item(&mut obj, pools);
+        hydrate_item(&mut obj, pools)?;
         let mut extras = OrdMap::new();
+        for &ek in ITEM_EXTRAS_KEYS {
+            if let Some(v) = obj.remove(ek) {
+                extras.insert(ek.to_owned(), v);
+            }
+        }
         audit_unknown_keys(
             &obj,
             ITEM_KEYS,
@@ -172,15 +277,17 @@ pub fn import_items(
             unconsumed,
         );
         let mut rec: ItemRecord = decode_rec("items", &key, obj)?;
+        check_record_id("items", &key, &rec.id)?;
+        v1_compat::normalize_imported_item(&mut rec);
         rec.extras = extras;
-        db.items.insert_with_id(id, rec);
+        insert_row(&mut db.items, &key, id, rec)?;
     }
     Ok(())
 }
 
-pub fn import_places(
+pub(crate) fn import_places(
     db: &mut WorldDb,
-    table: Map<String, Value>,
+    table: RawTable,
     unconsumed: &mut Vec<String>,
 ) -> SimResult<()> {
     for (key, val) in table {
@@ -202,15 +309,16 @@ pub fn import_places(
             unconsumed,
         );
         let mut rec: PlaceRecord = decode_rec("places", &key, obj)?;
+        check_record_id("places", &key, &rec.id)?;
         rec.extras = extras;
-        db.places.insert_with_id(id, rec);
+        insert_row(&mut db.places, &key, id, rec)?;
     }
     Ok(())
 }
 
-pub fn import_regions(
+pub(crate) fn import_regions(
     db: &mut WorldDb,
-    table: Map<String, Value>,
+    table: RawTable,
     unconsumed: &mut Vec<String>,
 ) -> SimResult<()> {
     for (key, val) in table {
@@ -229,15 +337,16 @@ pub fn import_regions(
             unconsumed,
         );
         let mut rec: RegionRecord = decode_rec("regions", &key, obj)?;
+        check_record_id("regions", &key, &rec.id)?;
         rec.extras = extras;
-        db.regions.insert_with_id(id, rec);
+        insert_row(&mut db.regions, &key, id, rec)?;
     }
     Ok(())
 }
 
-pub fn import_provinces(
+pub(crate) fn import_provinces(
     db: &mut WorldDb,
-    table: Map<String, Value>,
+    table: RawTable,
     unconsumed: &mut Vec<String>,
 ) -> SimResult<()> {
     for (key, val) in table {
@@ -245,11 +354,12 @@ pub fn import_provinces(
             expected_prefix: "v",
             raw: key.clone(),
         })?;
-        let Value::Object(obj) = val else {
+        let Value::Object(mut obj) = val else {
             return Err(SimError::SaveCorrupt {
                 reason: format!("provinces[{key}] must be an object"),
             });
         };
+        normalize_v1_province_buildings(&mut obj);
         let mut extras = OrdMap::new();
         audit_unknown_keys(
             &obj,
@@ -259,15 +369,16 @@ pub fn import_provinces(
             unconsumed,
         );
         let mut rec: ProvinceRecord = decode_rec("provinces", &key, obj)?;
+        check_record_id("provinces", &key, &rec.id)?;
         rec.extras = extras;
-        db.provinces.insert_with_id(id, rec);
+        insert_row(&mut db.provinces, &key, id, rec)?;
     }
     Ok(())
 }
 
-pub fn import_ties(
+pub(crate) fn import_ties(
     db: &mut WorldDb,
-    table: Map<String, Value>,
+    table: RawTable,
     unconsumed: &mut Vec<String>,
 ) -> SimResult<()> {
     for (key, val) in table {
@@ -286,15 +397,16 @@ pub fn import_ties(
             unconsumed,
         );
         let mut rec: TieRecord = decode_rec("ties", &key, obj)?;
+        check_record_id("ties", &key, &rec.id)?;
         rec.extras = extras;
-        db.ties.insert_with_id(id, rec);
+        insert_row(&mut db.ties, &key, id, rec)?;
     }
     Ok(())
 }
 
-pub fn import_events(
+pub(crate) fn import_events(
     db: &mut WorldDb,
-    table: Map<String, Value>,
+    table: RawTable,
     ev_tk: &[Value],
     unconsumed: &mut Vec<String>,
 ) -> SimResult<()> {
@@ -305,7 +417,7 @@ pub fn import_events(
                 reason: format!("events[{key}] must be an object"),
             });
         };
-        hydrate_event(&mut obj, ev_tk);
+        hydrate_event(&mut obj, ev_tk)?;
         let mut extras = OrdMap::new();
         audit_unknown_keys(
             &obj,
@@ -315,15 +427,17 @@ pub fn import_events(
             unconsumed,
         );
         let mut rec: EventRecord = decode_rec("events", &key, obj)?;
+        check_record_id("events", &key, &rec.id)?;
         rec.extras = extras;
-        db.events.insert_with_id(id, rec);
+        insert_row(&mut db.events, &key, id, rec)?;
     }
     Ok(())
 }
 
-pub fn import_auctions(
+pub(crate) fn import_auctions(
     db: &mut WorldDb,
-    table: Map<String, Value>,
+    table: RawTable,
+    player_id: Option<PersonId>,
     unconsumed: &mut Vec<String>,
 ) -> SimResult<()> {
     for (key, val) in table {
@@ -345,15 +459,18 @@ pub fn import_auctions(
             unconsumed,
         );
         let mut rec: AuctionRecord = decode_rec("auctions", &key, obj)?;
+        check_record_id("auctions", &key, &rec.id)?;
+        v1_compat::dedup_imported_auction_lot_ids(&mut rec);
+        v1_compat::seed_imported_auction_escrow(db, &key, &mut rec, player_id)?;
         rec.extras = extras;
-        db.auctions.insert_with_id(id, rec);
+        insert_row(&mut db.auctions, &key, id, rec)?;
     }
     Ok(())
 }
 
-pub fn import_misc_tables(
+pub(crate) fn import_misc_tables(
     db: &mut WorldDb,
-    tables: &mut Map<String, Value>,
+    tables: &mut RawTables,
     unconsumed: &mut Vec<String>,
 ) -> SimResult<()> {
     for (key, val) in take_table(tables, "ratings")? {
@@ -371,6 +488,7 @@ pub fn import_misc_tables(
             unconsumed,
         );
         let mut rec: RatingRecord = decode_rec("ratings", &key, obj)?;
+        check_record_id("ratings", &key, &rec.id)?;
         rec.extras = extras;
         db.ratings.insert(key, rec);
     }
@@ -389,17 +507,40 @@ pub fn import_misc_tables(
             unconsumed,
         );
         let mut rec: StandingRecord = decode_rec("standing", &key, obj)?;
+        check_record_id("standing", &key, &rec.id)?;
         rec.extras = extras;
         db.standing.insert(key, rec);
     }
     for (key, val) in take_table(tables, "markets")? {
-        db.markets.insert(
-            key.clone(),
-            MarketRecord {
-                id: key,
-                fields: obj_to_ordmap(val),
-            },
-        );
+        let mut fields = obj_to_ordmap(val, &format!("markets[{key}]"))?;
+        check_optional_id_str("markets", &key, fields.get("id"))?;
+        if let Some(sid) = key.strip_prefix("mk:") {
+            if sid.is_empty() {
+                return Err(SimError::SaveCorrupt {
+                    reason: "markets key 'mk:' has empty market key".to_owned(),
+                });
+            }
+            normalize_v1_market_classes(&mut fields);
+            if let Some(floor_val) = fields.get("pool_reserve_floor")
+                && !floor_val.is_null()
+            {
+                let floor = currency(
+                    Some(floor_val),
+                    &format!("markets[{key}].pool_reserve_floor"),
+                )?;
+                if !floor.is_finite() || floor < 0.0 {
+                    return Err(SimError::SaveCorrupt {
+                        reason: format!(
+                            "markets[{key}].pool_reserve_floor must be finite and >= 0.0, got {floor}"
+                        ),
+                    });
+                }
+                db.ledger
+                    .set_pool_reserve_floor(MarketKey(sid.to_owned()), floor);
+            }
+        }
+        db.markets
+            .insert(key.clone(), MarketRecord { fields, id: key });
     }
     for (key, val) in take_table(tables, "great_projects")? {
         let Value::Object(obj) = val else {
@@ -416,6 +557,7 @@ pub fn import_misc_tables(
             unconsumed,
         );
         let mut rec: GreatProjectRecord = decode_rec("great_projects", &key, obj)?;
+        check_record_id("great_projects", &key, &rec.id)?;
         rec.extras = extras;
         db.great_projects.insert(key, rec);
     }
@@ -434,6 +576,7 @@ pub fn import_misc_tables(
             unconsumed,
         );
         let mut rec: EventFlagRecord = decode_rec("event_flags", &key, obj)?;
+        check_record_id("event_flags", &key, &rec.id)?;
         rec.extras = extras;
         db.event_store.flags.insert(key, rec);
     }
@@ -452,6 +595,7 @@ pub fn import_misc_tables(
             unconsumed,
         );
         let mut rec: EventFollowupRecord = decode_rec("event_followups", &key, obj)?;
+        check_record_id("event_followups", &key, &rec.id)?;
         rec.extras = extras;
         db.event_store.followups.insert(key, rec);
     }
@@ -470,26 +614,22 @@ pub fn import_misc_tables(
             unconsumed,
         );
         let mut rec: EventStoryRecord = decode_rec("event_stories", &key, obj)?;
+        check_record_id("event_stories", &key, &rec.id)?;
         rec.extras = extras;
         db.event_store.stories.insert(key, rec);
     }
     for (key, val) in take_table(tables, "event_meta")? {
-        db.event_store.meta.insert(
-            key.clone(),
-            EventMetaRecord {
-                id: key,
-                fields: obj_to_ordmap(val),
-            },
-        );
+        let fields = obj_to_ordmap(val, &format!("event_meta[{key}]"))?;
+        check_optional_id_str("event_meta", &key, fields.get("id"))?;
+        db.event_store
+            .meta
+            .insert(key.clone(), EventMetaRecord { fields, id: key });
     }
     for (key, val) in take_table(tables, "quests")? {
-        db.quests.insert(
-            key.clone(),
-            QuestRecord {
-                id: key,
-                fields: obj_to_ordmap(val),
-            },
-        );
+        let fields = obj_to_ordmap(val, &format!("quests[{key}]"))?;
+        check_optional_id_str("quests", &key, fields.get("id"))?;
+        db.quests
+            .insert(key.clone(), QuestRecord { fields, id: key });
     }
     for (key, val) in take_table(tables, "quest_boards")? {
         let Value::Object(obj) = val else {
@@ -506,53 +646,31 @@ pub fn import_misc_tables(
             unconsumed,
         );
         let mut rec: QuestBoardRecord = decode_rec("quest_boards", &key, obj)?;
+        check_record_id("quest_boards", &key, &rec.id)?;
         rec.extras = extras;
         db.quest_boards.insert(key, rec);
     }
     for (key, val) in take_table(tables, "quest_meta")? {
-        db.quest_meta.insert(
-            key.clone(),
-            QuestMetaRecord {
-                id: key,
-                fields: obj_to_ordmap(val),
-            },
-        );
+        let fields = obj_to_ordmap(val, &format!("quest_meta[{key}]"))?;
+        check_optional_id_str("quest_meta", &key, fields.get("id"))?;
+        db.quest_meta
+            .insert(key.clone(), QuestMetaRecord { fields, id: key });
     }
-    import_world_named(db, take_table(tables, "world")?, unconsumed);
-    Ok(())
+    import_world_named(db, take_table(tables, "world")?, unconsumed)
 }
 
-/// Applies persisted `db.next_ids` monotonic floors to every typed [`sim_core::Table`].
-pub fn apply_next_id_floors(db: &mut WorldDb) {
-    for (table, &floor) in db.next_ids.iter() {
-        match table.as_str() {
-            "people" => db.people.set_next_id_floor(floor),
-            "items" => db.items.set_next_id_floor(floor),
-            "sects" => db.sects.set_next_id_floor(floor),
-            "places" => db.places.set_next_id_floor(floor),
-            "regions" => db.regions.set_next_id_floor(floor),
-            "provinces" => db.provinces.set_next_id_floor(floor),
-            "events" => db.events.set_next_id_floor(floor),
-            "ties" => db.ties.set_next_id_floor(floor),
-            "auctions" => db.auctions.set_next_id_floor(floor),
-            _ => {}
-        }
-    }
+pub(crate) fn take_table(tables: &mut RawTables, name: &str) -> SimResult<RawTable> {
+    tables.take(name)
 }
 
-pub fn take_table(tables: &mut Map<String, Value>, name: &str) -> SimResult<Map<String, Value>> {
-    match tables.remove(name) {
-        Some(Value::Object(m)) => Ok(m),
-        None => Ok(Map::new()),
-        Some(_) => Err(SimError::SaveCorrupt {
-            reason: format!("db.tables.{name} must be an object"),
-        }),
-    }
-}
-
-fn import_world_named(db: &mut WorldDb, table: Map<String, Value>, unconsumed: &mut Vec<String>) {
+fn import_world_named(
+    db: &mut WorldDb,
+    table: RawTable,
+    unconsumed: &mut Vec<String>,
+) -> SimResult<()> {
     for (key, val) in table {
-        let m = obj_to_ordmap(val);
+        let mut m = obj_to_ordmap(val, &format!("world[{key}]"))?;
+        check_optional_id_str("world", &key, m.get("id"))?;
         match key.as_str() {
             "w_clock" => db.world.w_clock = Some(m),
             "w_meta" => db.world.w_meta = Some(m),
@@ -565,32 +683,28 @@ fn import_world_named(db: &mut WorldDb, table: Map<String, Value>, unconsumed: &
             "w_observer_state" => db.world.w_observer_state = Some(m),
             "w_storyteller_rules" => db.world.w_storyteller_rules = Some(m),
             "w_talent" => db.world.w_talent = Some(m),
-            "w_world_ledgers" => db.world.w_world_ledgers = Some(m),
+            "w_world_ledgers" => {
+                hydrate_world_ledgers_eras(&mut m);
+                db.world.w_world_ledgers = Some(m);
+            }
             "w_scripted_events" => db.world.w_scripted_events = Some(m),
+            "w_succession_escrow"
+            | "w_evergreen_cycles"
+            | "w_living_eras"
+            | "w_loans"
+            | "w_manual_leaks"
+            | "w_par_manuals"
+            | "w_ties"
+            | "w_codex"
+            | "w_lives"
+            | "w_followups" => {
+                db.world.extras.insert(key, m);
+            }
             other => {
                 unconsumed.push(format!("db.tables.world.{other}"));
                 db.world.extras.insert(other.to_owned(), m);
             }
         }
     }
-}
-
-fn obj_to_ordmap(val: Value) -> OrdMap<String, Value> {
-    let mut out = OrdMap::new();
-    if let Value::Object(map) = val {
-        for (k, v) in map {
-            out.insert(k, v);
-        }
-    }
-    out
-}
-
-fn copy_f64_map(val: Option<&Value>, dst: &mut OrdMap<String, f64>) {
-    if let Some(Value::Object(map)) = val {
-        for (k, v) in map {
-            if let Some(f) = v.as_f64() {
-                dst.insert(k.clone(), f);
-            }
-        }
-    }
+    Ok(())
 }

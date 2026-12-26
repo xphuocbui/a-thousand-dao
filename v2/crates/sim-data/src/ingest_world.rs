@@ -14,12 +14,14 @@ use crate::defs_world::{
     WorldHistoryDef, WorldMapConfigDef, WorldNamesDef,
 };
 use crate::ingest_util::{
-    opt_bool, opt_dataval, opt_dataval_map, opt_dataval_vec, opt_i32, opt_opt_i32, opt_opt_u32,
-    opt_u32_vec, parse_f64_map_clean, parse_tile_list, parse_tile_pair, parse_u32_map,
-    strip_doc_omit_map,
+    opt_bool, opt_dataval, opt_dataval_map, opt_dataval_vec, opt_i32, opt_opt_f64, opt_opt_i32,
+    opt_opt_str, opt_opt_u32, opt_u32_vec, parse_f64_map_clean, parse_tile_list, parse_tile_pair,
+    parse_u32_map, strip_doc_omit_map,
 };
 use crate::registry::GameData;
-use crate::registry_ingest::{opt_f64, opt_str, opt_str_vec, opt_u32, req_array};
+use crate::registry_ingest::{
+    opt_f64, opt_str, opt_str_vec, opt_u32, req_array, req_non_empty_str, req_object,
+};
 
 /// Parses `world_provinces.json` (`705` provinces) WITH full adjacency neighbours,
 /// passes, terrain, land qi shares, nested places, buildings, and stats.
@@ -27,6 +29,7 @@ pub fn ingest_world_provinces_full(data: &mut GameData, value: &Value) -> SimRes
     data.land_element_means = parse_f64_map_clean(value.get("land_element_means"));
     let arr = req_array(value, "provinces", "world_provinces")?;
     data.provinces = Interner::with_capacity(arr.len());
+    let mut seen_num_ids: OrdMap<u32, ()> = OrdMap::new();
     for item in arr {
         let id = item
             .get("id")
@@ -35,6 +38,14 @@ pub fn ingest_world_provinces_full(data: &mut GameData, value: &Value) -> SimRes
             .ok_or_else(|| SimError::Invariant {
                 reason: "world_provinces entry missing numeric id".to_owned(),
             })?;
+        if seen_num_ids.contains_key(&id) {
+            return Err(SimError::Invariant {
+                reason: format!(
+                    "duplicate numeric province id {id} in 'world_provinces.provinces'"
+                ),
+            });
+        }
+        seen_num_ids.insert(id, ());
         let key = opt_str(item, "key");
         let intern_key = if key.is_empty() {
             format!("v{id}")
@@ -105,31 +116,35 @@ pub fn ingest_world_provinces_full(data: &mut GameData, value: &Value) -> SimRes
                             .collect()
                     })
                     .unwrap_or_default();
+                let main_good_opt = opt_opt_str(st, "main_good");
+                let infrastructure_opt = opt_opt_f64(st, "infrastructure");
+                let access_opt = opt_opt_f64(st, "access");
                 ProvinceStatsDef {
                     population: opt_f64(st, "population"),
                     capacity: opt_f64(st, "capacity"),
                     production: parse_f64_map_clean(st.get("production")),
                     own_output: parse_f64_map_clean(st.get("own_output")),
-                    main_good: opt_str(st, "main_good"),
+                    main_good_opt,
                     secondary_goods: opt_str_vec(st, "secondary_goods"),
                     buildings,
                     slots: opt_u32(st, "slots"),
-                    infrastructure: opt_f64(st, "infrastructure"),
+                    infrastructure_opt,
                     infra_old: opt_f64(st, "infra_old"),
                     usage: opt_f64(st, "usage"),
-                    access: opt_f64(st, "access"),
+                    access_opt,
                     development: opt_u32(st, "development"),
                 }
             })
             .unwrap_or_default();
-        data.provinces.intern(
+        let seat_kind_opt = opt_opt_str(item, "seat_kind");
+        data.provinces.try_intern_unique(
             intern_key,
             StaticProvinceDef {
                 id,
                 key,
                 region_id: opt_u32(item, "region"),
                 kind: opt_str(item, "kind"),
-                seat_kind: opt_str(item, "seat_kind"),
+                seat_kind_opt,
                 seat_place: opt_opt_u32(item, "seat_place"),
                 name: opt_str(item, "name"),
                 name_han: opt_str(item, "name_han"),
@@ -150,7 +165,8 @@ pub fn ingest_world_provinces_full(data: &mut GameData, value: &Value) -> SimRes
                 passes_to,
                 neighbours,
             },
-        );
+            "world_provinces.provinces",
+        )?;
     }
     Ok(())
 }
@@ -158,233 +174,225 @@ pub fn ingest_world_provinces_full(data: &mut GameData, value: &Value) -> SimRes
 /// Parses `world_history.json` completely: sects, clans, fallen sects, 2,014 people,
 /// 1,011 events, 34 legendary items, territory anchors, 28 hidden slots, 80+14 tile
 /// secrets, 14 famous sites, 1,851 cast builds, 2,517 ties, and 44 beasts.
-pub fn ingest_world_history_full(data: &mut GameData, value: &Value) {
-    ingest_history_sects_and_clans(data, value);
+pub fn ingest_world_history_full(data: &mut GameData, value: &Value) -> SimResult<()> {
+    ingest_history_sects_and_clans(data, value)?;
     let mut wh = WorldHistoryDef {
         start_year: opt_i32(value, "start_year"),
         living_cast_by_realm: parse_u32_map(value.get("living_cast_by_realm")),
         depth_sects: opt_str_vec(value, "depth_sects"),
         ..WorldHistoryDef::default()
     };
-    if let Some(arr) = value.get("fallen_sects").and_then(Value::as_array) {
-        wh.fallen_sects = Interner::with_capacity(arr.len());
-        for s in arr {
-            let key = opt_str(s, "key");
-            if key.is_empty() {
-                continue;
-            }
-            wh.fallen_sects.intern(
-                key.clone(),
-                FallenSectDef {
-                    key,
-                    name: opt_str(s, "name"),
-                    name_han: opt_str(s, "name_han"),
-                    gloss: opt_str(s, "gloss"),
-                    founded: opt_i32(s, "founded"),
-                    fell: opt_i32(s, "fell"),
-                    cause: opt_str(s, "cause"),
-                    land: opt_u32_vec(s, "land"),
-                    ruin: opt_opt_u32(s, "ruin"),
-                    ruin_slot: opt_str(s, "ruin_slot"),
-                    last_head: opt_str(s, "last_head"),
-                    etymology_note: opt_str(s, "etymology_note"),
-                },
-            );
-        }
+    let arr = req_array(value, "fallen_sects", "world_history")?;
+    wh.fallen_sects = Interner::with_capacity(arr.len());
+    for s in arr {
+        let key = req_non_empty_str(s, "key", "world_history.fallen_sects")?;
+        wh.fallen_sects.try_intern_unique(
+            key.clone(),
+            FallenSectDef {
+                key,
+                name: opt_str(s, "name"),
+                name_han: opt_str(s, "name_han"),
+                gloss: opt_str(s, "gloss"),
+                founded: opt_i32(s, "founded"),
+                fell: opt_i32(s, "fell"),
+                cause: opt_str(s, "cause"),
+                land: opt_u32_vec(s, "land"),
+                ruin: opt_opt_u32(s, "ruin"),
+                ruin_slot: opt_str(s, "ruin_slot"),
+                last_head: opt_str(s, "last_head"),
+                etymology_note: opt_str(s, "etymology_note"),
+            },
+            "world_history.fallen_sects",
+        )?;
     }
-    if let Some(arr) = value.get("people").and_then(Value::as_array) {
-        data.history_people_count = arr.len();
-        wh.people = Interner::with_capacity(arr.len());
-        const P_OMIT: &[&str] = &[
-            "key",
-            "name",
-            "name_han",
-            "gloss",
-            "sex",
-            "born",
-            "died",
-            "alive",
-            "sect",
-            "rank",
-            "role",
-            "realm",
-            "peak_realm",
-            "stage",
-            "home",
-            "birthplace",
-            "clan_id",
-            "master",
-            "vassal_of",
-            "marital_status",
-            "tier",
-            "traits",
-        ];
-        for p in arr {
-            let key = opt_str(p, "key");
-            if key.is_empty() {
-                continue;
-            }
-            let (tier, tier_str) = parse_person_tier(p.get("tier"));
-            wh.people.intern(
-                key.clone(),
-                HistoryPersonDef {
-                    key,
-                    name: opt_str(p, "name"),
-                    name_han: opt_str(p, "name_han"),
-                    gloss: opt_str(p, "gloss"),
-                    sex: opt_str(p, "sex"),
-                    born: opt_i32(p, "born"),
-                    died: opt_opt_i32(p, "died"),
-                    alive: opt_bool(p, "alive"),
-                    sect: opt_str(p, "sect"),
-                    rank: opt_str(p, "rank"),
-                    role: opt_str(p, "role"),
-                    realm: opt_str(p, "realm"),
-                    peak_realm: opt_str(p, "peak_realm"),
-                    stage: opt_u32(p, "stage"),
-                    home: opt_opt_u32(p, "home"),
-                    birthplace: opt_dataval(p, "birthplace"),
-                    clan_id: opt_str(p, "clan_id"),
-                    master: opt_str(p, "master"),
-                    vassal_of: opt_str(p, "vassal_of"),
-                    marital_status: opt_str(p, "marital_status"),
-                    tier,
-                    tier_str,
-                    traits: opt_dataval_map(p, "traits"),
-                    extra: strip_doc_omit_map(p, P_OMIT),
-                },
-            );
-        }
+    let arr = req_array(value, "people", "world_history")?;
+    wh.people = Interner::with_capacity(arr.len());
+    const P_OMIT: &[&str] = &[
+        "key",
+        "name",
+        "name_han",
+        "gloss",
+        "sex",
+        "born",
+        "died",
+        "alive",
+        "sect",
+        "rank",
+        "role",
+        "realm",
+        "peak_realm",
+        "stage",
+        "home",
+        "birthplace",
+        "clan_id",
+        "master",
+        "vassal_of",
+        "marital_status",
+        "tier",
+        "traits",
+    ];
+    for p in arr {
+        let key = req_non_empty_str(p, "key", "world_history.people")?;
+        let (tier, tier_str) = parse_person_tier(p.get("tier"));
+        wh.people.try_intern_unique(
+            key.clone(),
+            HistoryPersonDef {
+                key,
+                name: opt_str(p, "name"),
+                name_han: opt_str(p, "name_han"),
+                gloss: opt_str(p, "gloss"),
+                sex: opt_str(p, "sex"),
+                born: opt_i32(p, "born"),
+                died: opt_opt_i32(p, "died"),
+                alive: opt_bool(p, "alive"),
+                sect: opt_str(p, "sect"),
+                rank: opt_str(p, "rank"),
+                role: opt_str(p, "role"),
+                realm: opt_str(p, "realm"),
+                peak_realm: opt_str(p, "peak_realm"),
+                stage: opt_u32(p, "stage"),
+                home: opt_opt_u32(p, "home"),
+                birthplace: opt_dataval(p, "birthplace"),
+                clan_id: opt_str(p, "clan_id"),
+                master: opt_str(p, "master"),
+                vassal_of: opt_str(p, "vassal_of"),
+                marital_status: opt_str(p, "marital_status"),
+                tier,
+                tier_str,
+                traits: opt_dataval_map(p, "traits"),
+                extra: strip_doc_omit_map(p, P_OMIT),
+            },
+            "world_history.people",
+        )?;
     }
-    ingest_history_world_records(&mut wh, value);
+    ingest_history_world_records(&mut wh, value)?;
     data.world_history = wh;
+    Ok(())
 }
 
-fn ingest_history_sects_and_clans(data: &mut GameData, value: &Value) {
-    if let Some(sects) = value.get("sects").and_then(Value::as_array) {
-        data.sects = Interner::with_capacity(sects.len());
-        const S_OMIT: &[&str] = &[
-            "key",
-            "name",
-            "name_han",
-            "kind",
-            "alignment",
-            "specialty",
-            "treasury",
-            "founded",
-            "leans",
-        ];
-        for s in sects {
-            let key = opt_str(s, "key");
-            if key.is_empty() {
-                continue;
-            }
-            data.sects.intern(
-                key.clone(),
-                SectTemplateDef {
-                    key,
-                    name: opt_str(s, "name"),
-                    name_han: opt_str(s, "name_han"),
-                    kind: opt_str(s, "kind"),
-                    alignment: opt_str(s, "alignment"),
-                    specialty: opt_str(s, "specialty"),
-                    initial_treasury: opt_f64(s, "treasury"),
-                    founded_year: opt_i32(s, "founded"),
-                    leans: opt_str_vec(s, "leans"),
-                    extra: strip_doc_omit_map(s, S_OMIT),
-                },
-            );
-        }
+fn ingest_history_sects_and_clans(data: &mut GameData, value: &Value) -> SimResult<()> {
+    let sects = req_array(value, "sects", "world_history")?;
+    data.sects = Interner::with_capacity(sects.len());
+    const S_OMIT: &[&str] = &[
+        "key",
+        "name",
+        "name_han",
+        "kind",
+        "alignment",
+        "specialty",
+        "treasury",
+        "founded",
+        "leans",
+    ];
+    for s in sects {
+        let key = req_non_empty_str(s, "key", "world_history.sects")?;
+        data.sects.try_intern_unique(
+            key.clone(),
+            SectTemplateDef {
+                key,
+                name: opt_str(s, "name"),
+                name_han: opt_str(s, "name_han"),
+                kind: opt_str(s, "kind"),
+                alignment: opt_str(s, "alignment"),
+                specialty: opt_str(s, "specialty"),
+                initial_treasury: opt_f64(s, "treasury"),
+                founded_year: opt_i32(s, "founded"),
+                leans: opt_str_vec(s, "leans"),
+                extra: strip_doc_omit_map(s, S_OMIT),
+            },
+            "world_history.sects",
+        )?;
     }
-    if let Some(clans) = value.get("clans").and_then(Value::as_array) {
-        data.clans = Interner::with_capacity(clans.len());
-        const C_OMIT: &[&str] = &["id", "name"];
-        for c in clans {
-            let id = opt_str(c, "id");
-            if id.is_empty() {
-                continue;
-            }
-            data.clans.intern(
-                id.clone(),
-                ClanTemplateDef {
-                    id,
-                    name: opt_str(c, "name"),
-                    extra: strip_doc_omit_map(c, C_OMIT),
-                },
-            );
-        }
+    let clans = req_array(value, "clans", "world_history")?;
+    data.clans = Interner::with_capacity(clans.len());
+    const C_OMIT: &[&str] = &["id", "name"];
+    for c in clans {
+        let id = req_non_empty_str(c, "id", "world_history.clans")?;
+        data.clans.try_intern_unique(
+            id.clone(),
+            ClanTemplateDef {
+                id,
+                name: opt_str(c, "name"),
+                extra: strip_doc_omit_map(c, C_OMIT),
+            },
+            "world_history.clans",
+        )?;
     }
+    Ok(())
 }
 
-fn ingest_history_world_records(wh: &mut WorldHistoryDef, value: &Value) {
-    if let Some(arr) = value.get("events").and_then(Value::as_array) {
-        const E_OMIT: &[&str] = &[
-            "id", "tier", "year", "kind", "people", "sects", "text_vi", "text_en", "place",
-            "famous",
-        ];
-        wh.events = arr
-            .iter()
-            .map(|e| {
-                let (tier, tier_str) = parse_event_tier(e.get("tier"));
-                let (famous, famous_label) = parse_event_famous(e.get("famous"));
-                HistoryEventDef {
-                    id: opt_str(e, "id"),
-                    tier,
-                    tier_str,
-                    year: opt_i32(e, "year"),
-                    kind: opt_str(e, "kind"),
-                    people: opt_str_vec(e, "people"),
-                    sects: opt_str_vec(e, "sects"),
-                    text_vi: opt_str(e, "text_vi"),
-                    text_en: opt_str(e, "text_en"),
-                    place: opt_opt_u32(e, "place"),
-                    famous,
-                    famous_label,
-                    extra: strip_doc_omit_map(e, E_OMIT),
-                }
-            })
-            .collect();
-    }
-    if let Some(arr) = value.get("legendary_items").and_then(Value::as_array) {
-        wh.legendary_items = Interner::with_capacity(arr.len());
-        const L_OMIT: &[&str] = &[
-            "key",
-            "kind",
-            "role",
-            "made_by",
-            "made_year",
-            "status",
-            "name",
-            "name_han",
-            "gloss",
-            "element",
-            "holder",
-            "story",
-        ];
-        for it in arr {
-            let key = opt_str(it, "key");
-            if key.is_empty() {
-                continue;
-            }
-            wh.legendary_items.intern(
-                key.clone(),
-                LegendaryItemDef {
-                    key,
-                    kind: opt_str(it, "kind"),
-                    role: opt_str(it, "role"),
-                    made_by: opt_str(it, "made_by"),
-                    made_year: opt_opt_i32(it, "made_year"),
-                    status: opt_str(it, "status"),
-                    name: opt_str(it, "name"),
-                    name_han: opt_str(it, "name_han"),
-                    gloss: opt_str(it, "gloss"),
-                    element: opt_str(it, "element"),
-                    holder: opt_str(it, "holder"),
-                    story: opt_str(it, "story"),
-                    extra: strip_doc_omit_map(it, L_OMIT),
-                },
-            );
+fn ingest_history_world_records(wh: &mut WorldHistoryDef, value: &Value) -> SimResult<()> {
+    let arr = req_array(value, "events", "world_history")?;
+    const E_OMIT: &[&str] = &[
+        "id", "tier", "year", "kind", "people", "sects", "text_vi", "text_en", "place", "famous",
+    ];
+    let mut seen_event_ids: OrdMap<String, ()> = OrdMap::new();
+    let mut events = Vec::with_capacity(arr.len());
+    for e in arr {
+        let id = req_non_empty_str(e, "id", "world_history.events")?;
+        if seen_event_ids.contains_key(&id) {
+            return Err(SimError::Invariant {
+                reason: format!("duplicate event id '{id}' in 'world_history.events'"),
+            });
         }
+        seen_event_ids.insert(id.clone(), ());
+        let (tier, tier_str) = parse_event_tier(e.get("tier"));
+        let (famous, famous_label) = parse_event_famous(e.get("famous"));
+        events.push(HistoryEventDef {
+            id,
+            tier,
+            tier_str,
+            year: opt_i32(e, "year"),
+            kind: opt_str(e, "kind"),
+            people: opt_str_vec(e, "people"),
+            sects: opt_str_vec(e, "sects"),
+            text_vi: opt_str(e, "text_vi"),
+            text_en: opt_str(e, "text_en"),
+            place: opt_opt_u32(e, "place"),
+            famous,
+            famous_label,
+            extra: strip_doc_omit_map(e, E_OMIT),
+        });
+    }
+    wh.events = events;
+    let arr = req_array(value, "legendary_items", "world_history")?;
+    wh.legendary_items = Interner::with_capacity(arr.len());
+    const L_OMIT: &[&str] = &[
+        "key",
+        "kind",
+        "role",
+        "made_by",
+        "made_year",
+        "status",
+        "name",
+        "name_han",
+        "gloss",
+        "element",
+        "holder",
+        "story",
+    ];
+    for it in arr {
+        let key = req_non_empty_str(it, "key", "world_history.legendary_items")?;
+        wh.legendary_items.try_intern_unique(
+            key.clone(),
+            LegendaryItemDef {
+                key,
+                kind: opt_str(it, "kind"),
+                role: opt_str(it, "role"),
+                made_by: opt_str(it, "made_by"),
+                made_by_opt: crate::ingest_util::opt_opt_str(it, "made_by"),
+                made_year: opt_opt_i32(it, "made_year"),
+                status: opt_str(it, "status"),
+                name: opt_str(it, "name"),
+                name_han: opt_str(it, "name_han"),
+                gloss: opt_str(it, "gloss"),
+                element: opt_str(it, "element"),
+                holder: opt_str(it, "holder"),
+                story: opt_str(it, "story"),
+                extra: strip_doc_omit_map(it, L_OMIT),
+            },
+            "world_history.legendary_items",
+        )?;
     }
     if let Some(t) = value.get("territory") {
         wh.territory = TerritoryHistoryDef {
@@ -396,51 +404,47 @@ fn ingest_history_world_records(wh: &mut WorldHistoryDef, value: &Value) {
             other_events: opt_dataval_vec(t, "other_events"),
         };
     }
-    if let Some(arr) = value.get("hidden_slots").and_then(Value::as_array) {
-        wh.hidden_slots = Interner::with_capacity(arr.len());
-        const H_OMIT: &[&str] = &[
-            "slot",
-            "kind",
-            "candidates",
-            "origin",
-            "hidden_h",
-            "owner",
-            "regions",
-            "name",
-            "name_han",
-            "lore",
-        ];
-        for h in arr {
-            let slot = opt_str(h, "slot");
-            if slot.is_empty() {
-                continue;
-            }
-            wh.hidden_slots.intern(
-                slot.clone(),
-                HiddenSlotDef {
-                    slot,
-                    kind: opt_str(h, "kind"),
-                    candidates: parse_tile_list(h.get("candidates")),
-                    origin: opt_str(h, "origin"),
-                    hidden_h: opt_f64(h, "hidden_h"),
-                    owner: opt_str(h, "owner"),
-                    regions: opt_u32_vec(h, "regions"),
-                    name: opt_str(h, "name"),
-                    name_han: opt_str(h, "name_han"),
-                    lore: opt_str(h, "lore"),
-                    extra: strip_doc_omit_map(h, H_OMIT),
-                },
-            );
-        }
+    let arr = req_array(value, "hidden_slots", "world_history")?;
+    wh.hidden_slots = Interner::with_capacity(arr.len());
+    const H_OMIT: &[&str] = &[
+        "slot",
+        "kind",
+        "candidates",
+        "origin",
+        "hidden_h",
+        "owner",
+        "regions",
+        "name",
+        "name_han",
+        "lore",
+    ];
+    for h in arr {
+        let slot = req_non_empty_str(h, "slot", "world_history.hidden_slots")?;
+        wh.hidden_slots.try_intern_unique(
+            slot.clone(),
+            HiddenSlotDef {
+                slot,
+                kind: opt_str(h, "kind"),
+                candidates: parse_tile_list(h.get("candidates")),
+                origin: opt_str(h, "origin"),
+                hidden_h: opt_f64(h, "hidden_h"),
+                owner: opt_str(h, "owner"),
+                regions: opt_u32_vec(h, "regions"),
+                name: opt_str(h, "name"),
+                name_han: opt_str(h, "name_han"),
+                lore: opt_str(h, "lore"),
+                extra: strip_doc_omit_map(h, H_OMIT),
+            },
+            "world_history.hidden_slots",
+        )?;
     }
-    if let Some(arr) = value.get("tile_secrets").and_then(Value::as_array) {
-        wh.tile_secrets = Interner::with_capacity(arr.len());
-        for s in arr {
-            let def = parse_tile_secret(s);
-            if !def.slot.is_empty() {
-                wh.tile_secrets.intern(def.slot.clone(), def);
-            }
-        }
+    let arr = req_array(value, "tile_secrets", "world_history")?;
+    wh.tile_secrets = Interner::with_capacity(arr.len());
+    for s in arr {
+        let slot = req_non_empty_str(s, "slot", "world_history.tile_secrets")?;
+        let def = parse_tile_secret(s);
+        wh.tile_secrets
+            .try_intern_unique(slot, def, "world_history.tile_secrets")?;
     }
     if let Some(obj) = value.get("legacy_tile_secrets").and_then(Value::as_object) {
         for (k, v) in obj {
@@ -448,80 +452,80 @@ fn ingest_history_world_records(wh: &mut WorldHistoryDef, value: &Value) {
                 .insert(k.clone(), parse_tile_secret(v));
         }
     }
-    if let Some(arr) = value.get("famous_sites").and_then(Value::as_array) {
-        const F_OMIT: &[&str] = &[
-            "name", "name_han", "gloss", "kind", "tile", "region", "holder", "element", "density",
-            "danger", "lore",
-        ];
-        wh.famous_sites = arr
-            .iter()
-            .map(|f| FamousSiteDef {
-                name: opt_str(f, "name"),
-                name_han: opt_str(f, "name_han"),
-                gloss: opt_str(f, "gloss"),
-                kind: opt_str(f, "kind"),
-                tile: parse_tile_pair(f.get("tile")),
-                region: opt_u32(f, "region"),
-                holder: opt_str(f, "holder"),
-                element: opt_str(f, "element"),
-                density: opt_f64(f, "density"),
-                danger: opt_f64(f, "danger"),
-                lore: opt_str(f, "lore"),
-                extra: strip_doc_omit_map(f, F_OMIT),
-            })
-            .collect();
-    }
-    if let Some(obj) = value.get("cast_builds").and_then(Value::as_object) {
-        for (k, v) in obj {
-            wh.cast_builds.insert(
-                k.clone(),
-                CastBuildDef {
-                    key: k.clone(),
-                    archetype: opt_str(v, "archetype"),
-                    stage: opt_u32(v, "stage"),
-                    fields: strip_doc_omit_map(v, &["archetype", "stage"]),
-                },
-            );
+    let arr = req_array(value, "famous_sites", "world_history")?;
+    const F_OMIT: &[&str] = &[
+        "name", "name_han", "gloss", "kind", "tile", "region", "holder", "element", "density",
+        "danger", "lore",
+    ];
+    wh.famous_sites = arr
+        .iter()
+        .map(|f| FamousSiteDef {
+            name: opt_str(f, "name"),
+            name_han: opt_str(f, "name_han"),
+            gloss: opt_str(f, "gloss"),
+            kind: opt_str(f, "kind"),
+            tile: parse_tile_pair(f.get("tile")),
+            region: opt_u32(f, "region"),
+            holder: opt_str(f, "holder"),
+            element: opt_str(f, "element"),
+            density: opt_f64(f, "density"),
+            danger: opt_f64(f, "danger"),
+            lore: opt_str(f, "lore"),
+            extra: strip_doc_omit_map(f, F_OMIT),
+        })
+        .collect();
+    let obj = req_object(value, "cast_builds", "world_history")?;
+    for (k, v) in obj {
+        if !v.is_object() {
+            return Err(SimError::Invariant {
+                reason: format!("world_history.cast_builds['{k}'] must be a JSON object"),
+            });
         }
+        wh.cast_builds.insert(
+            k.clone(),
+            CastBuildDef {
+                key: k.clone(),
+                archetype: opt_str(v, "archetype"),
+                stage: opt_u32(v, "stage"),
+                fields: strip_doc_omit_map(v, &["archetype", "stage"]),
+            },
+        );
     }
-    if let Some(arr) = value.get("ties").and_then(Value::as_array) {
-        wh.ties = arr
-            .iter()
-            .map(|t| HistoryTieDef {
-                a: opt_str(t, "a"),
-                b: opt_str(t, "b"),
-                kind: opt_str(t, "kind"),
-                relation: opt_str(t, "relation"),
-                s: opt_i32(t, "s"),
-            })
-            .collect();
+    let arr = req_array(value, "ties", "world_history")?;
+    wh.ties = arr
+        .iter()
+        .map(|t| HistoryTieDef {
+            a: opt_str(t, "a"),
+            b: opt_str(t, "b"),
+            kind: opt_str(t, "kind"),
+            relation: opt_str(t, "relation"),
+            s: opt_i32(t, "s"),
+        })
+        .collect();
+    let arr = req_array(value, "beasts", "world_history")?;
+    wh.beasts = Interner::with_capacity(arr.len());
+    const B_OMIT: &[&str] = &[
+        "key", "name_hv", "name_han", "species", "owner_id", "realm", "stage", "alive",
+    ];
+    for b in arr {
+        let key = req_non_empty_str(b, "key", "world_history.beasts")?;
+        wh.beasts.try_intern_unique(
+            key.clone(),
+            HistoryBeastDef {
+                key,
+                name_hv: opt_str(b, "name_hv"),
+                name_han: opt_str(b, "name_han"),
+                species: opt_str(b, "species"),
+                owner_id: opt_str(b, "owner_id"),
+                realm: opt_str(b, "realm"),
+                stage: opt_u32(b, "stage"),
+                alive: opt_bool(b, "alive"),
+                extra: strip_doc_omit_map(b, B_OMIT),
+            },
+            "world_history.beasts",
+        )?;
     }
-    if let Some(arr) = value.get("beasts").and_then(Value::as_array) {
-        wh.beasts = Interner::with_capacity(arr.len());
-        const B_OMIT: &[&str] = &[
-            "key", "name_hv", "name_han", "species", "owner_id", "realm", "stage", "alive",
-        ];
-        for b in arr {
-            let key = opt_str(b, "key");
-            if key.is_empty() {
-                continue;
-            }
-            wh.beasts.intern(
-                key.clone(),
-                HistoryBeastDef {
-                    key,
-                    name_hv: opt_str(b, "name_hv"),
-                    name_han: opt_str(b, "name_han"),
-                    species: opt_str(b, "species"),
-                    owner_id: opt_str(b, "owner_id"),
-                    realm: opt_str(b, "realm"),
-                    stage: opt_u32(b, "stage"),
-                    alive: opt_bool(b, "alive"),
-                    extra: strip_doc_omit_map(b, B_OMIT),
-                },
-            );
-        }
-    }
+    Ok(())
 }
 
 fn parse_tile_secret(v: &Value) -> TileSecretDef {
@@ -597,26 +601,33 @@ pub fn parse_world_generation(value: &Value) -> WorldGenerationDef {
 }
 
 /// Parses `world_place_lore.json` (`1,494` entries).
-pub fn ingest_world_place_lore(data: &mut GameData, value: &Value) {
+pub fn ingest_world_place_lore(data: &mut GameData, value: &Value) -> SimResult<()> {
+    data.w_meta.world_place_lore_status = opt_str(value, "status");
+    let obj = req_object(value, "places", "world_place_lore")?;
     let mut out = OrdMap::new();
-    if let Some(obj) = value.get("places").and_then(Value::as_object) {
-        for (k, v) in obj {
-            out.insert(
-                k.clone(),
-                PlaceLoreDef {
-                    id: k.clone(),
-                    name: opt_str(v, "name"),
-                    look: opt_str(v, "look"),
-                    lore: opt_str(v, "lore"),
-                    history: opt_str(v, "history"),
-                    special: opt_bool(v, "special"),
-                    levels: opt_dataval_vec(v, "levels"),
-                    projects: opt_dataval_vec(v, "projects"),
-                },
-            );
+    for (k, v) in obj {
+        if !v.is_object() {
+            return Err(SimError::Invariant {
+                reason: format!("world_place_lore.places['{k}'] must be a JSON object"),
+            });
         }
+        out.insert(
+            k.clone(),
+            PlaceLoreDef {
+                id: k.clone(),
+                name: opt_str(v, "name"),
+                look: opt_str(v, "look"),
+                lore: opt_str(v, "lore"),
+                history: opt_str(v, "history"),
+                special: opt_bool(v, "special"),
+                is_new: opt_bool(v, "new"),
+                levels: opt_dataval_vec(v, "levels"),
+                projects: opt_dataval_vec(v, "projects"),
+            },
+        );
     }
     data.place_lore = out;
+    Ok(())
 }
 
 /// Parses `world_map.json`.

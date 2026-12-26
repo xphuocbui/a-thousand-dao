@@ -6,6 +6,8 @@
 
 pub mod cloud_sync;
 pub mod input_actions;
+mod meta_json;
+mod sha256;
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -25,6 +27,8 @@ struct SteamState {
     overlay_cb: Option<CallbackHandle>,
     overlay_active: Arc<AtomicBool>,
     input_initialized: bool,
+    callbacks_in_flight: bool,
+    shutdown_pending: bool,
     callback_panics: u32,
     disabled: bool,
 }
@@ -41,6 +45,8 @@ fn with_state<R>(f: impl FnOnce(&mut SteamState) -> R) -> R {
         overlay_cb: None,
         overlay_active: Arc::new(AtomicBool::new(false)),
         input_initialized: false,
+        callbacks_in_flight: false,
+        shutdown_pending: false,
         callback_panics: 0,
         disabled: false,
     });
@@ -92,7 +98,7 @@ pub fn steam_init(app_id: Option<u32>) -> SteamInitResult {
                     reason: Some("steam disabled after repeated panics".to_owned()),
                 };
             }
-            if state.client.is_some() {
+            if state.client.is_some() || state.callbacks_in_flight {
                 return SteamInitResult {
                     initialized: true,
                     offline: false,
@@ -128,10 +134,19 @@ pub fn steam_init(app_id: Option<u32>) -> SteamInitResult {
         })
     }));
 
-    outcome.unwrap_or_else(|_| SteamInitResult {
-        initialized: false,
-        offline: true,
-        reason: Some("panic caught during steam_init".to_owned()),
+    outcome.unwrap_or_else(|_| {
+        with_state(|state| {
+            state.callback_panics = state.callback_panics.saturating_add(1);
+            if state.callback_panics >= MAX_STEAM_PANICS {
+                state.disabled = true;
+                clear_live_client_if_disabled(state);
+            }
+        });
+        SteamInitResult {
+            initialized: false,
+            offline: true,
+            reason: Some("panic caught during steam_init".to_owned()),
+        }
     })
 }
 
@@ -183,99 +198,217 @@ fn run_callback_with_circuit_breaker(
     }
 }
 
+fn shutdown_input_if_initialized(state: &mut SteamState) {
+    if state.input_initialized {
+        if let Some(ref c) = state.client {
+            let _ = catch_unwind(AssertUnwindSafe(|| {
+                c.input().shutdown();
+            }));
+        }
+        state.input_initialized = false;
+    }
+}
+
 fn clear_live_client_if_disabled(state: &mut SteamState) {
     if state.disabled {
-        state.overlay_cb = None;
         state.overlay_active.store(false, Ordering::Relaxed);
-        state.input_initialized = false;
-        state.client = None;
+        let cb = state.overlay_cb.take();
+        let _ = catch_unwind(AssertUnwindSafe(|| drop(cb)));
+        shutdown_input_if_initialized(state);
+        let client = state.client.take();
+        let _ = catch_unwind(AssertUnwindSafe(|| drop(client)));
     }
 }
 
 /// Pumps pending Steam callbacks (expected on a 33 ms main-process timer).
 #[napi]
 pub fn steam_run_callbacks() -> SteamCallbackResult {
-    with_state(|state| {
-        let client = state.client.take();
-        let has_client = client.is_some();
-        let result = run_callback_with_circuit_breaker(
-            &mut state.callback_panics,
-            &mut state.disabled,
-            has_client,
-            || {
-                if let Some(ref c) = client {
-                    c.run_callbacks();
-                }
-            },
-        );
+    let (client, prior_panics, prior_disabled) = with_state(|state| {
         if state.disabled {
-            clear_live_client_if_disabled(state);
-        } else {
-            state.client = client;
+            return (None, state.callback_panics, true);
         }
-        result
+        if state.callbacks_in_flight || state.client.is_none() {
+            return (None, state.callback_panics, false);
+        }
+        state.callbacks_in_flight = true;
+        (state.client.take(), state.callback_panics, false)
+    });
+    if prior_disabled {
+        return SteamCallbackResult {
+            active: false,
+            disabled: true,
+            panic_count: prior_panics,
+        };
+    }
+    let Some(live_client) = client else {
+        return SteamCallbackResult {
+            active: false,
+            disabled: false,
+            panic_count: prior_panics,
+        };
+    };
+    // Release STEAM_STATE across run_callbacks() FFI to prevent re-entrancy deadlocks.
+    let mut local_panics = prior_panics;
+    let mut local_disabled = false;
+    let cb_res =
+        run_callback_with_circuit_breaker(&mut local_panics, &mut local_disabled, true, || {
+            live_client.run_callbacks();
+        });
+    let panic_delta = local_panics.saturating_sub(prior_panics);
+    with_state(|state| {
+        state.callbacks_in_flight = false;
+        if panic_delta > 0 {
+            state.callback_panics = state.callback_panics.saturating_add(panic_delta);
+            if state.callback_panics >= MAX_STEAM_PANICS {
+                state.disabled = true;
+            }
+        }
+        state.client = Some(live_client);
+        if state.disabled || state.shutdown_pending {
+            state.shutdown_pending = false;
+            drop_client_handles(state);
+        }
+        SteamCallbackResult {
+            active: cb_res.active && !state.disabled && state.client.is_some(),
+            disabled: state.disabled,
+            panic_count: state.callback_panics,
+        }
     })
 }
 
-/// Verifies `.ttd2` save integrity via SHA-256 before exit / Steam Cloud sync.
-///
-/// Always validates local `.ttd2` files so blank or truncated saves are flagged
-/// before upload; when Steam is offline it returns cleanly with `offline: true`.
-#[napi]
-pub fn steam_cloud_verify_and_sync(saves_dir: String) -> CloudSyncReport {
+fn drop_client_handles(state: &mut SteamState) {
+    state.overlay_active.store(false, Ordering::Relaxed);
+    let cb = state.overlay_cb.take();
+    let _ = catch_unwind(AssertUnwindSafe(|| drop(cb)));
+    shutdown_input_if_initialized(state);
+    let client = state.client.take();
+    let _ = catch_unwind(AssertUnwindSafe(|| drop(client)));
+}
+
+/// Outcome of [`lease_client`]: whether a live Steam client could be checked out of
+/// `STEAM_STATE` for an FFI call made *without* holding the state mutex.
+enum Lease {
+    /// Steam was disabled by the panic circuit breaker.
+    Disabled,
+    /// Another leased FFI call (or `steam_run_callbacks`) is in flight.
+    Busy,
+    /// No live client (offline / NullSteam fallback).
+    Offline,
+    /// Live client, prior panic count, and prior `input_initialized` flag.
+    Live(Client, u32, bool),
+}
+
+/// Busy-flag take step (RC15-6-28): moves the client out of `STEAM_STATE` and marks
+/// `callbacks_in_flight` so the mutex is NOT held across Steamworks FFI, matching
+/// [`steam_run_callbacks`]. Pair every `Lease::Live` with [`release_client`].
+fn lease_client() -> Lease {
     with_state(|state| {
         if state.disabled {
-            return cloud_sync::disabled_report(&saves_dir, "steam disabled after repeated panics");
+            return Lease::Disabled;
         }
-        let client = state.client.take();
-        let offline = client.is_none();
-        let outcome = record_ffi_outcome(&mut state.callback_panics, &mut state.disabled, || {
-            let cloud_enabled = match client.as_ref() {
-                Some(c) => {
-                    let rs = c.remote_storage();
-                    rs.is_cloud_enabled_for_app() && rs.is_cloud_enabled_for_account()
-                }
-                None => false,
-            };
-            cloud_sync::verify_saves_dir(&saves_dir, offline, cloud_enabled)
-        });
-        if state.disabled {
-            clear_live_client_if_disabled(state);
-        } else {
-            state.client = client;
+        if state.callbacks_in_flight {
+            return Lease::Busy;
         }
-        outcome.unwrap_or_else(|| {
-            cloud_sync::disabled_report(
-                &saves_dir,
-                "panic caught during steam_cloud_verify_and_sync",
-            )
-        })
+        match state.client.take() {
+            None => Lease::Offline,
+            Some(client) => {
+                state.callbacks_in_flight = true;
+                Lease::Live(client, state.callback_panics, state.input_initialized)
+            }
+        }
     })
+}
+
+/// Relock step of the busy-flag pattern: returns the client, clears the in-flight flag, folds
+/// `panic_delta` caught during the FFI call into the circuit breaker and honours a
+/// `steam_shutdown` that arrived meanwhile.
+fn release_client(client: Client, panic_delta: u32, input_initialized: Option<bool>) {
+    with_state(|state| {
+        state.callbacks_in_flight = false;
+        if let Some(init) = input_initialized {
+            state.input_initialized = init;
+        }
+        if panic_delta > 0 {
+            state.callback_panics = state.callback_panics.saturating_add(panic_delta);
+            if state.callback_panics >= MAX_STEAM_PANICS {
+                state.disabled = true;
+            }
+        }
+        state.client = Some(client);
+        if state.disabled || state.shutdown_pending {
+            state.shutdown_pending = false;
+            drop_client_handles(state);
+        }
+    });
+}
+
+fn finalize_cloud_report(saves_dir: &str, status: Result<(bool, bool), &str>) -> CloudSyncReport {
+    match status {
+        Ok((offline, cloud_enabled)) => {
+            cloud_sync::verify_saves_dir(saves_dir, offline, cloud_enabled)
+        }
+        Err(disabled_reason) => {
+            let mut report = cloud_sync::verify_saves_dir(saves_dir, true, false);
+            report.ok = false;
+            report.reason = Some(match report.reason {
+                Some(file_reason) => format!("{file_reason}; {disabled_reason}"),
+                None => disabled_reason.to_owned(),
+            });
+            report
+        }
+    }
+}
+
+/// Verifies `.ttd2` save integrity via SHA-256 before exit / Steam Cloud Auto-Cloud sync.
+///
+/// Steam Auto-Cloud handles directory synchronization of `userData/saves/` on process exit
+/// after this verification pass (coupled with Electron main quarantining any `rejected_blank`
+/// files out of `userData/saves/` before exit); no duplicate `ISteamRemoteStorage::file_write`
+/// is issued unless remote-storage API mode is explicitly adopted. Always validates local
+/// `.ttd2` files even when Steam is disabled or panicked so corrupt saves are quarantined
+/// before upload.
+#[napi]
+pub fn steam_cloud_verify_and_sync(saves_dir: String) -> CloudSyncReport {
+    let status = match lease_client() {
+        Lease::Disabled => Err("steam disabled after repeated panics"),
+        Lease::Busy => Err("steam callbacks in flight"),
+        Lease::Offline => Ok((true, false)),
+        Lease::Live(client, prior_panics, _) => {
+            // STEAM_STATE is released across the remote-storage FFI calls.
+            let mut panics = prior_panics;
+            let mut disabled = false;
+            let outcome = record_ffi_outcome(&mut panics, &mut disabled, || {
+                let rs = client.remote_storage();
+                rs.is_cloud_enabled_for_app() && rs.is_cloud_enabled_for_account()
+            });
+            release_client(client, panics.saturating_sub(prior_panics), None);
+            match outcome {
+                Some(cloud_enabled) => Ok((false, cloud_enabled)),
+                None => Err("panic caught during steam_cloud_verify_and_sync"),
+            }
+        }
+    };
+    finalize_cloud_report(&saves_dir, status)
 }
 
 /// Polls all 14 named Steam Input actions, returning an empty offline snapshot when unavailable.
 #[napi]
 pub fn steam_input_poll() -> SteamInputSnapshot {
-    with_state(|state| {
-        if state.disabled {
-            return input_actions::offline_snapshot();
-        }
-        let client = state.client.take();
-        let Some(ref live) = client else {
-            return input_actions::offline_snapshot();
-        };
-        let mut input_init = state.input_initialized;
-        let outcome = record_ffi_outcome(&mut state.callback_panics, &mut state.disabled, || {
-            input_actions::poll_live(live, &mut input_init)
-        });
-        state.input_initialized = input_init;
-        if state.disabled {
-            clear_live_client_if_disabled(state);
-        } else {
-            state.client = client;
-        }
-        outcome.unwrap_or_else(input_actions::offline_snapshot)
-    })
+    let Lease::Live(client, prior_panics, mut input_init) = lease_client() else {
+        return input_actions::offline_snapshot();
+    };
+    // STEAM_STATE is released across the Steam Input FFI poll.
+    let mut panics = prior_panics;
+    let mut disabled = false;
+    let outcome = record_ffi_outcome(&mut panics, &mut disabled, || {
+        input_actions::poll_live(&client, &mut input_init)
+    });
+    release_client(
+        client,
+        panics.saturating_sub(prior_panics),
+        Some(input_init),
+    );
+    outcome.unwrap_or_else(input_actions::offline_snapshot)
 }
 
 /// Unlocks a Steam achievement by API name and stores stats; returns `false` offline or on failure.
@@ -284,36 +417,29 @@ pub fn steam_unlock_achievement(id: String) -> bool {
     if id.is_empty() || id.contains('\0') {
         return false;
     }
-    with_state(|state| {
-        if state.disabled {
+    let Lease::Live(client, prior_panics, _) = lease_client() else {
+        return false;
+    };
+    // STEAM_STATE is released across the achievement/stats FFI calls.
+    let mut panics = prior_panics;
+    let mut disabled = false;
+    let outcome = record_ffi_outcome(&mut panics, &mut disabled, || {
+        let stats = client.user_stats();
+        let set_ok = stats.achievement(&id).set().is_ok();
+        if !set_ok {
             return false;
         }
-        let client = state.client.take();
-        let Some(ref live) = client else {
-            return false;
-        };
-        let outcome = record_ffi_outcome(&mut state.callback_panics, &mut state.disabled, || {
-            let stats = live.user_stats();
-            let set_ok = stats.achievement(&id).set().is_ok();
-            if !set_ok {
-                return false;
-            }
-            stats.store_stats().is_ok()
-        });
-        if state.disabled {
-            clear_live_client_if_disabled(state);
-        } else {
-            state.client = client;
-        }
-        outcome.unwrap_or(false)
-    })
+        stats.store_stats().is_ok()
+    });
+    release_client(client, panics.saturating_sub(prior_panics), None);
+    outcome.unwrap_or(false)
 }
 
 /// Returns `true` when the Steam Overlay is currently active; safely returns `false` offline.
 #[napi]
 pub fn steam_is_overlay_active() -> bool {
     with_state(|state| {
-        if state.disabled || state.client.is_none() {
+        if state.disabled || (state.client.is_none() && !state.callbacks_in_flight) {
             return false;
         }
         record_ffi_outcome(&mut state.callback_panics, &mut state.disabled, || {
@@ -326,14 +452,13 @@ pub fn steam_is_overlay_active() -> bool {
 /// Shuts down Steamworks cleanly by dropping the held [`Client`] handle and callback.
 #[napi]
 pub fn steam_shutdown() {
-    let _ = catch_unwind(AssertUnwindSafe(|| {
-        with_state(|state| {
-            state.overlay_cb = None;
-            state.overlay_active.store(false, Ordering::Relaxed);
-            state.input_initialized = false;
-            state.client = None;
-        });
-    }));
+    with_state(|state| {
+        if state.callbacks_in_flight {
+            state.shutdown_pending = true;
+            return;
+        }
+        drop_client_handles(state);
+    });
 }
 
 #[cfg(test)]
@@ -422,6 +547,89 @@ mod tests {
     }
 
     #[test]
+    fn clear_live_client_resets_flags_only_when_disabled() {
+        let mut state = SteamState {
+            client: None,
+            overlay_cb: None,
+            overlay_active: Arc::new(AtomicBool::new(true)),
+            input_initialized: true,
+            callbacks_in_flight: false,
+            shutdown_pending: false,
+            callback_panics: 0,
+            disabled: false,
+        };
+        clear_live_client_if_disabled(&mut state);
+        assert!(state.input_initialized);
+        assert!(state.overlay_active.load(Ordering::Relaxed));
+
+        state.disabled = true;
+        clear_live_client_if_disabled(&mut state);
+        assert!(!state.input_initialized);
+        assert!(!state.overlay_active.load(Ordering::Relaxed));
+        assert!(state.overlay_cb.is_none());
+        assert!(state.client.is_none());
+    }
+
+    #[test]
+    fn cloud_verify_still_scans_and_flags_corrupt_saves_when_steam_disabled() {
+        use std::io::Write;
+        let dir = std::env::temp_dir().join(format!(
+            "ttd_napi_steam_disabled_scan_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("create temp saves dir");
+
+        let meta = br#"{"schema_version":1,"season":1,"seed":"11","label":"Year 1 Season 1"}"#;
+        let mut payload = vec![0x04, 0x22, 0x4D, 0x18];
+        payload.extend_from_slice(b"valid-lz4-body");
+        let mut hasher = sha256::Sha256::new();
+        hasher.update(&payload);
+        let hash = hasher.finalize_bytes();
+        let mut good = Vec::with_capacity(46 + meta.len() + payload.len());
+        good.extend_from_slice(cloud_sync::TTD2_MAGIC);
+        good.extend_from_slice(&cloud_sync::TTD2_FORMAT_VERSION.to_le_bytes());
+        good.extend_from_slice(&(meta.len() as u32).to_le_bytes());
+        good.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+        good.extend_from_slice(&hash);
+        good.extend_from_slice(meta);
+        good.extend_from_slice(&payload);
+
+        std::fs::File::create(dir.join("good.ttd2"))
+            .expect("create good.ttd2")
+            .write_all(&good)
+            .expect("write good.ttd2");
+        std::fs::File::create(dir.join("blank.ttd2"))
+            .expect("create blank.ttd2")
+            .write_all(&[0u8; 64])
+            .expect("write blank.ttd2");
+
+        let report = finalize_cloud_report(
+            &dir.to_string_lossy(),
+            Err("steam disabled after repeated panics"),
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+
+        assert!(!report.ok);
+        assert!(report.offline);
+        assert!(!report.cloud_enabled);
+        assert_eq!(report.verified_count, 1);
+        assert_eq!(report.rejected_count, 1);
+        let blank = report
+            .entries
+            .iter()
+            .find(|e| e.file_name == "blank.ttd2")
+            .expect("blank entry");
+        assert!(blank.rejected_blank);
+        assert!(
+            report
+                .reason
+                .as_deref()
+                .is_some_and(|r| r.contains("steam disabled"))
+        );
+    }
+
+    #[test]
     fn offline_exports_are_safe_noops() {
         assert!(!steam_is_overlay_active());
         assert!(!steam_unlock_achievement("ACH_FIRST_STEP".to_owned()));
@@ -429,5 +637,69 @@ mod tests {
         assert!(!steam_unlock_achievement("BAD\0ID".to_owned()));
         let snap = steam_input_poll();
         assert!(snap.offline && !snap.active && snap.digital.is_empty() && snap.analog.is_empty());
+    }
+
+    #[test]
+    fn callbacks_in_flight_blocks_reentrant_init_and_preserves_overlay_state() {
+        with_state(|state| {
+            state.callbacks_in_flight = true;
+            state.disabled = false;
+            state.overlay_active.store(true, Ordering::Relaxed);
+        });
+        let init = steam_init(Some(480));
+        assert!(init.initialized && !init.offline);
+        assert!(steam_is_overlay_active());
+        assert!(!steam_unlock_achievement("ACH_TEST".to_owned()));
+        let snap = steam_input_poll();
+        assert!(snap.offline && !snap.active);
+        let cloud = steam_cloud_verify_and_sync("__nonexistent_in_flight_dir__".to_owned());
+        assert!(!cloud.ok);
+        assert!(
+            cloud
+                .reason
+                .as_deref()
+                .is_some_and(|r| r.contains("callbacks in flight"))
+        );
+        with_state(|state| {
+            state.callbacks_in_flight = false;
+            state.overlay_active.store(false, Ordering::Relaxed);
+        });
+    }
+
+    #[test]
+    fn lease_client_reports_disabled_busy_and_offline_without_leaking_in_flight() {
+        // RC15-6-28: only a live client may flip `callbacks_in_flight`.
+        with_state(|state| {
+            state.disabled = false;
+            state.callbacks_in_flight = false;
+            state.client = None;
+        });
+        assert!(matches!(lease_client(), Lease::Offline));
+        assert!(!with_state(|state| state.callbacks_in_flight));
+
+        with_state(|state| state.callbacks_in_flight = true);
+        assert!(matches!(lease_client(), Lease::Busy));
+        assert!(with_state(|state| state.callbacks_in_flight));
+
+        with_state(|state| {
+            state.callbacks_in_flight = false;
+            state.disabled = true;
+        });
+        assert!(matches!(lease_client(), Lease::Disabled));
+        with_state(|state| state.disabled = false);
+    }
+
+    #[test]
+    fn leased_exports_do_not_hold_state_mutex_while_offline_or_busy() {
+        with_state(|state| {
+            state.callbacks_in_flight = true;
+            state.disabled = false;
+        });
+        // Busy lease must return immediately and leave the mutex re-lockable.
+        assert!(!steam_unlock_achievement("ACH_BUSY".to_owned()));
+        assert!(steam_input_poll().offline);
+        assert!(!steam_cloud_verify_and_sync("__busy_dir__".to_owned()).ok);
+        assert!(STEAM_STATE.try_lock().is_ok());
+        with_state(|state| state.callbacks_in_flight = false);
     }
 }

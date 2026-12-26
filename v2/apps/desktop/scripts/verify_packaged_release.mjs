@@ -3,67 +3,41 @@
 /**
  * Wave 5 Lane 5C — Packaged Desktop / Steam Release Verifier.
  *
- * Verifies the unpacked Electron build under `v2/apps/desktop/dist/packed/win-unpacked/`:
- *   1. `@electron/fuses` wire inspection directly on the executable binary
- *      (`RunAsNode=false`, `EnableNodeCliInspectArguments=false`, `OnlyLoadAppFromAsar=true`).
- *   2. Zero `steam_appid.txt` anywhere in the unpacked tree; zero `electron-updater`
- *      in `desktop/package.json`, `app.asar/package.json`, `app.asar` listing, or `resources/`.
- *   3. Runs packaged `Ten Thousand Daos.exe --smoke-exit` and asserts:
- *      `isPackaged=true`, `app://` 200, HTTP `206` Range audio streaming, local font `200`,
- *      `utilityProcess` `SimHost` roundtrip, `NullSteam` fallback, and pre-exit Steam Cloud
- *      SHA-256 verification (`cloudBeforeExit.ok === true`).
- *   4. Runs `measure_desktop_rss.mjs` (or reads existing report with `--reuse-rss-report`)
+ * Verifies the unpacked Electron build under `v2/apps/desktop/dist/packed/`:
+ *   1. `@electron/fuses` wire inspection directly on the executable binary.
+ *   2. Zero `steam_appid.txt` anywhere in the unpacked tree or `app.asar`; zero
+ *      `electron-updater` in `desktop/package.json`, `app.asar`, or `resources/`.
+ *   3. Runs packaged executable `--smoke-exit` and verifies `app://`, HTTP `206` Range,
+ *      `utilityProcess` `SimHost`, `NullSteam`, and pre-exit Steam Cloud SHA-256 verification.
+ *   4. Runs `measure_desktop_rss.mjs` (or validates existing report with `--reuse-rss-report`)
  *      and asserts real-GPU process-tree WorkingSet peak `<= 1,400 MiB`.
- *
- * Emits a JSON summary to stdout and exits `0` on PASS.
  *
  * Usage: node v2/apps/desktop/scripts/verify_packaged_release.mjs [--reuse-rss-report]
  */
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveElectronTool, resolvePackedPaths } from "./packed-paths.mjs";
+import { runOrReadRss } from "./release-rss-check.mjs";
+import { spawnWithTreeKill } from "./spawn-with-tree-kill.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const desktopRoot = path.resolve(__dirname, "..");
-const packedBase = path.join(desktopRoot, "dist", "packed");
-const unpackedName = process.platform === "win32" ? "win-unpacked" : `${process.platform}-unpacked`;
-const unpackedDir = path.join(packedBase, unpackedName);
-const exeName = process.platform === "win32" ? "Ten Thousand Daos.exe" : "Ten Thousand Daos";
-const exePath = path.join(unpackedDir, exeName);
-const resourcesDir = path.join(unpackedDir, "resources");
-const appAsarPath = path.join(resourcesDir, "app.asar");
-const manifestPath = path.join(packedBase, "build-manifest.json");
-const rssReportPath = path.join(packedBase, "rss-report.json");
+const packedPaths = resolvePackedPaths(desktopRoot);
+const {
+  unpackedDir,
+  exePath,
+  resourcesDir,
+  appAsarPath,
+  manifestPath,
+  requiredNativeFiles,
+} = packedPaths;
 const measureRssScript = path.join(__dirname, "measure_desktop_rss.mjs");
 const desktopPkgPath = path.join(desktopRoot, "package.json");
 
-const RSS_BUDGET_MIB = 1400.0;
 const FUSE_DISABLE_BYTE = 48; // ASCII '0'
 const FUSE_ENABLE_BYTE = 49; // ASCII '1'
-const REQUIRED_NATIVE_FILES =
-  process.platform === "win32"
-    ? ["napi-sim.node", "napi-steam.node", "steam_api64.dll"]
-    : process.platform === "darwin"
-      ? ["napi-sim.node", "napi-steam.node", "libsteam_api.dylib"]
-      : ["napi-sim.node", "napi-steam.node", "libsteam_api.so"];
-
-const SOFTWARE_GPU_RE = /swiftshader|basic render driver|llvmpipe|software/i;
-
-function resolveElectronTool(pkgName) {
-  const req = createRequire(import.meta.url);
-  try {
-    return req(pkgName);
-  } catch {
-    const builderEntry = req.resolve("electron-builder");
-    const builderReq = createRequire(builderEntry);
-    const appBuilderLib = builderReq.resolve("app-builder-lib");
-    const nestedReq = createRequire(appBuilderLib);
-    return nestedReq(pkgName);
-  }
-}
 
 function walkFiles(rootDir, matchFn) {
   const hits = [];
@@ -92,7 +66,12 @@ function pkgHasElectronUpdater(pkgObj) {
   if (typeof pkgObj !== "object" || pkgObj === null) {
     return hits;
   }
-  for (const field of ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"]) {
+  for (const field of [
+    "dependencies",
+    "devDependencies",
+    "optionalDependencies",
+    "peerDependencies",
+  ]) {
     const map = pkgObj[field];
     if (typeof map === "object" && map !== null && Object.hasOwn(map, "electron-updater")) {
       hits.push(`${field}.electron-updater`);
@@ -120,21 +99,30 @@ function decodeFuseByte(wire, index) {
 }
 
 async function inspectFuses(failures) {
-  const { getCurrentFuseWire, FuseV1Options } = resolveElectronTool("@electron/fuses");
+  const { getCurrentFuseWire, FuseV1Options } = resolveElectronTool(
+    "@electron/fuses",
+    import.meta.url,
+  );
   const wire = await getCurrentFuseWire(exePath);
   const runAsNode = decodeFuseByte(wire, FuseV1Options.RunAsNode);
   const inspectArgs = decodeFuseByte(wire, FuseV1Options.EnableNodeCliInspectArguments);
+  const nodeOptions = decodeFuseByte(wire, FuseV1Options.EnableNodeOptionsEnvironmentVariable);
   const onlyAsar = decodeFuseByte(wire, FuseV1Options.OnlyLoadAppFromAsar);
+  const fileExtra = decodeFuseByte(wire, FuseV1Options.GrantFileProtocolExtraPrivileges);
 
   const ok =
     runAsNode.value === false &&
     inspectArgs.value === false &&
-    onlyAsar.value === true;
+    nodeOptions.value === false &&
+    onlyAsar.value === true &&
+    fileExtra.value === false;
   if (!ok) {
     failures.push(
       `Electron fuses mismatch: RunAsNode=${runAsNode.value} (raw ${runAsNode.raw}), ` +
         `EnableNodeCliInspectArguments=${inspectArgs.value} (raw ${inspectArgs.raw}), ` +
-        `OnlyLoadAppFromAsar=${onlyAsar.value} (raw ${onlyAsar.raw})`,
+        `EnableNodeOptionsEnvironmentVariable=${nodeOptions.value} (raw ${nodeOptions.raw}), ` +
+        `OnlyLoadAppFromAsar=${onlyAsar.value} (raw ${onlyAsar.raw}), ` +
+        `GrantFileProtocolExtraPrivileges=${fileExtra.value} (raw ${fileExtra.raw})`,
     );
   }
   return {
@@ -142,12 +130,14 @@ async function inspectFuses(failures) {
     version: wire.version ?? null,
     RunAsNode: runAsNode.value,
     EnableNodeCliInspectArguments: inspectArgs.value,
+    EnableNodeOptionsEnvironmentVariable: nodeOptions.value,
     OnlyLoadAppFromAsar: onlyAsar.value,
+    GrantFileProtocolExtraPrivileges: fileExtra.value,
   };
 }
 
 function inspectPackageHygiene(failures) {
-  const asar = resolveElectronTool("@electron/asar");
+  const asar = resolveElectronTool("@electron/asar", import.meta.url);
   const desktopPkg = JSON.parse(fs.readFileSync(desktopPkgPath, "utf8"));
   const desktopUpdaterHits = pkgHasElectronUpdater(desktopPkg);
 
@@ -162,11 +152,15 @@ function inspectPackageHygiene(failures) {
 
   let asarPkgUpdaterHits = [];
   let asarUpdaterPaths = [];
+  let asarSteamAppIdHits = [];
   let asarEntryCount = 0;
   if (appAsarExists) {
     const entries = asar.listPackage(appAsarPath);
     asarEntryCount = entries.length;
     asarUpdaterPaths = entries.filter((p) => p.toLowerCase().includes("electron-updater"));
+    asarSteamAppIdHits = entries.filter(
+      (p) => path.posix.basename(p).toLowerCase() === "steam_appid.txt",
+    );
     const asarPkgBuf = asar.extractFile(appAsarPath, "package.json");
     const asarPkg = JSON.parse(asarPkgBuf.toString("utf8"));
     asarPkgUpdaterHits = pkgHasElectronUpdater(asarPkg);
@@ -179,12 +173,14 @@ function inspectPackageHygiene(failures) {
     unpackedDir,
     (_full, entry) => entry.isFile() && entry.name.toLowerCase() === "steam_appid.txt",
   );
-  const missingNative = REQUIRED_NATIVE_FILES.filter(
+  const missingNative = requiredNativeFiles.filter(
     (name) => !fs.existsSync(path.join(resourcesDir, "native", name)),
   );
 
-  if (steamAppIdHits.length > 0) {
-    failures.push(`forbidden steam_appid.txt found: ${steamAppIdHits.join(", ")}`);
+  if (steamAppIdHits.length > 0 || asarSteamAppIdHits.length > 0) {
+    failures.push(
+      `forbidden steam_appid.txt found: fs=${JSON.stringify(steamAppIdHits)} asar=${JSON.stringify(asarSteamAppIdHits)}`,
+    );
   }
   if (
     desktopUpdaterHits.length > 0 ||
@@ -205,9 +201,16 @@ function inspectPackageHygiene(failures) {
   const manifest = fs.existsSync(manifestPath)
     ? JSON.parse(fs.readFileSync(manifestPath, "utf8"))
     : null;
-  if (manifest !== null) {
+  if (manifest === null) {
+    failures.push(`missing build-manifest.json at ${manifestPath}`);
+  } else {
     if (manifest.steamAppIdTxtPresent !== false || manifest.electronUpdaterPresent !== false) {
       failures.push("build-manifest.json reports forbidden steam_appid.txt or electron-updater");
+    }
+    if (manifest.version !== desktopPkg.version) {
+      failures.push(
+        `build-manifest.json version (${String(manifest.version)}) != desktop package.json (${String(desktopPkg.version)})`,
+      );
     }
   }
 
@@ -217,6 +220,7 @@ function inspectPackageHygiene(failures) {
     asarEntryCount,
     defaultAsarExists,
     steamAppIdHits,
+    asarSteamAppIdHits,
     electronUpdater: {
       desktopPkg: desktopUpdaterHits,
       asarPkg: asarPkgUpdaterHits,
@@ -224,24 +228,26 @@ function inspectPackageHygiene(failures) {
       resources: resourceUpdaterHits,
     },
     missingNative,
-    nativeFiles: REQUIRED_NATIVE_FILES.filter((n) => !missingNative.includes(n)).map((name) => ({
-      name,
-      bytes: fs.statSync(path.join(resourcesDir, "native", name)).size,
-    })),
+    nativeFiles: requiredNativeFiles
+      .filter((n) => !missingNative.includes(n))
+      .map((name) => ({
+        name,
+        bytes: fs.statSync(path.join(resourcesDir, "native", name)).size,
+      })),
     manifest,
   };
 }
 
-function runPackagedSmoke(failures) {
+async function runPackagedSmoke(failures) {
   const env = { ...process.env };
   delete env["ELECTRON_RUN_AS_NODE"];
   env["ELECTRON_ENABLE_LOGGING"] = "1";
+  env["TTD_ALLOW_PACKAGED_SMOKE"] = "1";
 
-  const res = spawnSync(exePath, ["--smoke-exit"], {
+  const res = await spawnWithTreeKill(exePath, ["--smoke-exit"], {
     cwd: unpackedDir,
     env,
-    encoding: "utf8",
-    timeout: 60_000,
+    timeoutMs: 60_000,
   });
 
   if (res.error) {
@@ -277,6 +283,8 @@ function runPackagedSmoke(failures) {
     font200: probe.fontStatus === 200,
     utilityRoundtrip:
       smoke.simProcess?.addonLoaded === true &&
+      smoke.simProcess?.dataLoaded === true &&
+      (smoke.simProcess?.error ?? null) === null &&
       probe.transportText === "electron" &&
       typeof probe.simHashText === "string" &&
       probe.simHashText.trim().length > 0,
@@ -289,8 +297,7 @@ function runPackagedSmoke(failures) {
       steamDiag.extendedExportsPresent?.cloudVerify === true &&
       cloud.ok === true &&
       Number(cloud.rejectedCount ?? 0) === 0,
-    zeroConsoleErrors:
-      Array.isArray(smoke.consoleErrors) && smoke.consoleErrors.length === 0,
+    zeroConsoleErrors: Array.isArray(smoke.consoleErrors) && smoke.consoleErrors.length === 0,
   };
 
   for (const [key, passed] of Object.entries(checks)) {
@@ -327,147 +334,6 @@ function runPackagedSmoke(failures) {
   };
 }
 
-function runOrReadRss(reuseReport, failures) {
-  let freshlyMeasured = false;
-  let attempts = 0;
-  if (!reuseReport) {
-    freshlyMeasured = true;
-    const prevMtimeMs = fs.existsSync(rssReportPath)
-      ? fs.statSync(rssReportPath).mtimeMs
-      : 0;
-    let prevRunId = null;
-    if (fs.existsSync(rssReportPath)) {
-      try {
-        const prevReport = JSON.parse(fs.readFileSync(rssReportPath, "utf8"));
-        prevRunId = typeof prevReport.runId === "string" ? prevReport.runId : null;
-      } catch {
-        prevRunId = null;
-      }
-    }
-    const isFreshReport = () => {
-      if (!fs.existsSync(rssReportPath)) {
-        return false;
-      }
-      try {
-        const nextReport = JSON.parse(fs.readFileSync(rssReportPath, "utf8"));
-        if (typeof nextReport.runId === "string" && nextReport.runId.length > 0) {
-          return nextReport.runId !== prevRunId;
-        }
-      } catch {
-        return false;
-      }
-      return fs.statSync(rssReportPath).mtimeMs > prevMtimeMs;
-    };
-
-    let res = null;
-    while (attempts < 2) {
-      attempts += 1;
-      res = spawnSync(process.execPath, [measureRssScript, "--out", rssReportPath], {
-        cwd: path.resolve(desktopRoot, "../.."),
-        encoding: "utf8",
-        timeout: 180_000,
-      });
-      if (res.error) {
-        break;
-      }
-      const errOut = `${res.stdout ?? ""}\n${res.stderr ?? ""}`;
-      if (res.status === 0 && isFreshReport()) {
-        break;
-      }
-      const retryable =
-        errOut.includes("Execution context was destroyed") ||
-        (res.status === 0 && !isFreshReport());
-      if (!retryable || attempts >= 2) {
-        break;
-      }
-    }
-    if (res.error) {
-      failures.push(`measure_desktop_rss.mjs spawn error: ${res.error.message}`);
-      return { ok: false, freshlyMeasured, attempts, error: res.error.message };
-    }
-    const stdoutTail = (res.stdout ?? "").slice(-2000);
-    const stderrTail = (res.stderr ?? "").slice(-2000);
-    if (res.status !== 0) {
-      failures.push(
-        `measure_desktop_rss.mjs exited ${res.status}` +
-          (stderrTail.trim().length > 0 ? `: ${stderrTail.trim().slice(-400)}` : ""),
-      );
-      return {
-        ok: false,
-        freshlyMeasured,
-        attempts,
-        exitCode: res.status,
-        stderr: stderrTail,
-        stdout: stdoutTail,
-      };
-    }
-    if (!isFreshReport()) {
-      failures.push(
-        `measure_desktop_rss.mjs exited 0 without updating rss-report.json` +
-          ` (stdout=${JSON.stringify(stdoutTail.slice(-300))}, stderr=${JSON.stringify(stderrTail.slice(-300))})`,
-      );
-      return {
-        ok: false,
-        freshlyMeasured,
-        attempts,
-        exitCode: res.status,
-        error: "stale rss-report.json",
-        stdout: stdoutTail,
-        stderr: stderrTail,
-      };
-    }
-  }
-
-  if (!fs.existsSync(rssReportPath)) {
-    failures.push(`missing RSS report at ${rssReportPath}`);
-    return { ok: false, freshlyMeasured, error: "missing rss-report.json" };
-  }
-
-  const report = JSON.parse(fs.readFileSync(rssReportPath, "utf8"));
-  if (typeof report.error === "string" && report.error.length > 0) {
-    failures.push(`measure_desktop_rss.mjs failed: ${report.error}`);
-    return {
-      ok: false,
-      freshlyMeasured,
-      attempts,
-      reportPath: rssReportPath,
-      error: report.error,
-      stderr: report.stderrTail ?? "",
-      stdout: report.stdoutTail ?? "",
-      phaseTotalsMiB: Array.isArray(report.samples)
-        ? report.samples.map((s) => ({ phase: s.phase, totalMiB: s.totalMiB }))
-        : [],
-    };
-  }
-  const renderer = String(report.gpuInfo?.renderer ?? "");
-  const isRealGpu = renderer.length > 0 && !SOFTWARE_GPU_RE.test(renderer);
-  const peakMiB = Number(report.peakTotalMiB);
-  const withinBudget = Number.isFinite(peakMiB) && peakMiB <= RSS_BUDGET_MIB && report.ok === true;
-
-  if (!withinBudget) {
-    failures.push(`real-GPU process-tree RSS ${peakMiB} MiB exceeds budget ${RSS_BUDGET_MIB} MiB`);
-  }
-  if (!isRealGpu) {
-    failures.push(`RSS harness did not report a real hardware GPU renderer: "${renderer}"`);
-  }
-
-  return {
-    ok: withinBudget && isRealGpu,
-    freshlyMeasured,
-    attempts,
-    reportPath: rssReportPath,
-    runId: report.runId ?? null,
-    budgetMiB: RSS_BUDGET_MIB,
-    peakPhase: report.peakPhase ?? null,
-    peakTotalMiB: peakMiB,
-    isRealGpu,
-    gpuInfo: report.gpuInfo ?? null,
-    phaseTotalsMiB: Array.isArray(report.samples)
-      ? report.samples.map((s) => ({ phase: s.phase, totalMiB: s.totalMiB }))
-      : [],
-  };
-}
-
 async function main() {
   const reuseRssReport = process.argv.includes("--reuse-rss-report");
   const failures = [];
@@ -484,8 +350,13 @@ async function main() {
 
   const fuses = await inspectFuses(failures);
   const hygiene = inspectPackageHygiene(failures);
-  const smoke = runPackagedSmoke(failures);
-  const rss = runOrReadRss(reuseRssReport, failures);
+  const smoke = await runPackagedSmoke(failures);
+  const rss = await runOrReadRss({
+    paths: packedPaths,
+    measureRssScript,
+    reuseReport: reuseRssReport,
+    failures,
+  });
 
   const summary = {
     ok: failures.length === 0,
@@ -509,7 +380,7 @@ main().catch((err) => {
     JSON.stringify(
       {
         ok: false,
-        failures: [err instanceof Error ? err.stack ?? err.message : String(err)],
+        failures: [err instanceof Error ? (err.stack ?? err.message) : String(err)],
       },
       null,
       2,

@@ -238,7 +238,7 @@ export function toNfc(input: string): string {
     for (const m of marks) {
       const markCcc = ccc(m);
       const composed =
-        lastCcc === 0 || lastCcc < markCcc
+        (lastCcc === 0 || lastCcc < markCcc) && starter <= 0xffff && m <= 0xffff
           ? COMPOSE.get(((starter << 16) | m) >>> 0)
           : undefined;
       if (composed !== undefined) {

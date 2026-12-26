@@ -2,13 +2,38 @@
 //!
 //! Mirrors `src/gameplay/economy/market.gd`.
 
-use serde_json::{Value, json};
+#[path = "market_ops_quote.rs"]
+mod quote;
+#[path = "market_ops_telemetry.rs"]
+mod telemetry;
+
+use self::quote::{
+    ShopUnitPriceReq, consume_sold_item, effective_shop_unit_price, grant_bought_items,
+    make_bought_item, quote_sell_lots, record_sold_at,
+};
+pub(super) use self::quote::{lookup_market_price, place_demand, sold_at};
+pub(crate) use self::telemetry::market_for_place;
+use self::telemetry::{record_place_region_trade, record_sold_good};
+pub use self::telemetry::{record_player_trade, record_region_player_trade};
+
+use serde_json::Value;
 use sim_core::{ItemId, PersonId, PlaceId, gmath};
 use sim_data::ItemRecord;
 use sim_state::{Holder, MarketKey, MoneyCause, WorldDb, parse_prefixed_id};
 
 use super::economy_config;
-use super::world_economy::{kind_of_class, market_of_region};
+use super::goods::{
+    SPIRIT_STONE_ORE, goods_catalogue, is_crafted_class, item_class_key, item_template,
+};
+use super::market_eval::{
+    cargo_capacity, cargo_weight, is_non_fungible, item_base_value, item_weight_unit,
+};
+use super::outbound::{outbound_block, protected_item_ids, validate_outbound_item};
+
+/// Market field holding workshop (crafted) classes.
+const CRAFTED: &str = "crafted";
+/// Market field holding raw classes.
+const CLASSES: &str = "classes";
 
 /// Structured outcome of a market trade or access check.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,37 +70,62 @@ pub fn market_access_check(
     if place.market != Some(true) {
         return MarketTradeOutcome::fail("no_market");
     }
-    let holder_sid = place.holder.as_ref().and_then(Value::as_str).unwrap_or("");
-    if let Some(sid_str) = visitor_sect
-        && !sid_str.is_empty()
-        && !holder_sid.is_empty()
-        && holder_sid != sid_str
-        && let Ok(h_sid) = holder_sid.parse::<sim_core::SectId>()
-        && let Some(sect) = db.sects.get(h_sid)
+    if place.extras.get("closed").and_then(Value::as_bool) == Some(true)
+        || place.extras.get("destroyed").and_then(Value::as_bool) == Some(true)
+        || place
+            .extras
+            .get("destroyed_year")
+            .is_some_and(|v| !v.is_null())
     {
-        if sect.status.as_deref() != Some("active") {
-            return MarketTradeOutcome::fail("venue_closed");
+        return MarketTradeOutcome::fail("market_closed");
+    }
+    let mut check_sids: Vec<String> = Vec::with_capacity(3);
+    let mut push_sid = |s: &str| {
+        if !s.is_empty() && !check_sids.iter().any(|x| x == s) {
+            check_sids.push(s.to_owned());
         }
-        let at_war = sect
-            .relation
-            .as_ref()
-            .and_then(|r| r.get(sid_str))
-            .and_then(Value::as_str)
-            == Some("war");
-        if at_war {
-            return MarketTradeOutcome::fail("at_war");
+    };
+    if let Some(h) = place.holder.as_ref().and_then(Value::as_str) {
+        push_sid(h);
+    }
+    if let Some(ps) = place.sect_id.as_deref() {
+        push_sid(ps);
+    }
+    if let Some((_, msid)) = market_for_place(db, place_id) {
+        push_sid(&msid);
+    }
+    for sid_s in &check_sids {
+        let Ok(h_sid) = sid_s.parse::<sim_core::SectId>() else {
+            continue;
+        };
+        let Some(sect) = db.sects.get(h_sid) else {
+            continue;
+        };
+        if sect.status.as_deref() != Some("active") {
+            return MarketTradeOutcome::fail("market_closed");
         }
     }
-    if let Ok(h_sid) = holder_sid.parse::<sim_core::SectId>()
-        && let Some(sect) = db.sects.get(h_sid)
-    {
+    for sid_s in &check_sids {
+        let Ok(h_sid) = sid_s.parse::<sim_core::SectId>() else {
+            continue;
+        };
+        let Some(sect) = db.sects.get(h_sid) else {
+            continue;
+        };
+        if let Some(vis) = visitor_sect
+            && !vis.is_empty()
+            && vis != sid_s.as_str()
+            && super::world_economy_flows::sects_at_war(db, sid_s, vis)
+        {
+            return MarketTradeOutcome::fail("at_war");
+        }
         let open = sect
             .dials
             .as_ref()
             .and_then(|d| d.get("openness"))
             .and_then(Value::as_i64)
             .unwrap_or(2);
-        if open == 0 && visitor_sect != Some(holder_sid) {
+        if open == 0 && visitor_sect != Some(sid_s.as_str()) {
             return MarketTradeOutcome::fail("embargoed");
         }
     }
@@ -87,9 +137,19 @@ pub fn market_access_check(
     }
 }
 
-/// Buys `qty` units of bulk class or market item `good_id` from the regional market pool,
-/// debiting market stock, transferring stones via `MoneyLedger`, and granting real item(s)
-/// to `buyer_id`'s inventory.
+/// A resolved purchase: which stock bucket is debited, at what price index and base value.
+struct BuyTarget {
+    class_id: String,
+    bucket: &'static str,
+    price_index: f64,
+    stock: f64,
+    unit_value: f64,
+    template_id: String,
+}
+
+/// Buys `qty` units of a class (`"herb1"`, `"pill1"`) or a named good (`"ngung_khi_thao"`) from
+/// the regional market pool: debits real market stock, transfers stones via `MoneyLedger`, and
+/// grants the real item(s) to `buyer_id`.
 pub fn bulk_buy(
     db: &mut WorldDb,
     buyer_id: PersonId,
@@ -101,7 +161,24 @@ pub fn bulk_buy(
     if qty <= 0 {
         return MarketTradeOutcome::fail("invalid_qty");
     }
-    let visitor_sect = db.people.get(buyer_id).and_then(|p| p.sect_id.clone());
+    if good_id.is_empty() {
+        return MarketTradeOutcome::fail("invalid_good");
+    }
+    let Some((alive, buyer_loc, visitor_sect)) = db.people.get(buyer_id).map(|p| {
+        (
+            p.alive,
+            p.location_id.as_deref().unwrap_or(""),
+            p.sect_id.clone(),
+        )
+    }) else {
+        return MarketTradeOutcome::fail("no_player");
+    };
+    if !alive {
+        return MarketTradeOutcome::fail("dead");
+    }
+    if buyer_loc != place_id {
+        return MarketTradeOutcome::fail("wrong_place");
+    }
     let access = market_access_check(db, place_id, visitor_sect.as_deref());
     if !access.ok {
         return access;
@@ -109,37 +186,72 @@ pub fn bulk_buy(
     let Some((mkey, msid)) = market_for_place(db, place_id) else {
         return MarketTradeOutcome::fail("no_market");
     };
-    let (class_id, bucket_key, price_idx, avail_stock, eff_unit_val) =
-        match resolve_buy_target(db, &mkey, good_id, unit_base_value) {
-            Some(v) => v,
-            None => return MarketTradeOutcome::fail("not_for_sale"),
-        };
-    if avail_stock + 1e-6 < (qty as f64) {
+    let Some(t) = resolve_buy_target(db, &mkey, good_id, unit_base_value) else {
+        return MarketTradeOutcome::fail("not_for_sale");
+    };
+    let traded_value = (qty as f64) * t.unit_value;
+    if t.stock + 1e-6 < traded_value {
         return MarketTradeOutcome::fail("out_of_stock");
     }
-    let cfg = economy_config();
-    let place_kind = parse_prefixed_id::<PlaceId>("l", place_id)
-        .and_then(|pl| db.places.get(pl))
-        .and_then(|p| p.kind.as_deref())
-        .unwrap_or("market");
-    let mg = cfg
-        .shop
-        .mg_buy
-        .get(&place_kind.to_owned())
-        .copied()
-        .unwrap_or(1.05);
-    let bm = if bucket_key == "crafted" {
-        cfg.shop.bm_fin
+    // Enforce per-good seasonal pool cap on BOTH named and class-level raw buys (`RC6-03-P3-04`).
+    let track_pool_buy = t.bucket == CLASSES && t.template_id != SPIRIT_STONE_ORE;
+    if track_pool_buy
+        && let Some(m) = db.markets.get(&mkey)
+        && let Some(pool_obj) = m
+            .fields
+            .get(CLASSES)
+            .and_then(|c| c.get(&t.class_id))
+            .and_then(|cv| cv.get("pool"))
+            .and_then(Value::as_object)
+        && !pool_obj.is_empty()
+    {
+        let pool_avail = pool_obj
+            .get(&t.template_id)
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0);
+        let already = m
+            .fields
+            .get("player")
+            .and_then(|p| p.get("bought_g"))
+            .and_then(|b| b.get(&t.class_id))
+            .and_then(|c| c.get(&t.template_id))
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0);
+        if already + traded_value > pool_avail + 1e-6 {
+            return MarketTradeOutcome::fail("pool_exhausted");
+        }
+    }
+    let template = make_bought_item(&mkey, &t);
+    let weight = item_weight_unit(&template).saturating_mul(qty);
+    // Allow purchasing 0-weight storage rings even while over-encumbered.
+    if weight > 0
+        && cargo_weight(db, buyer_id).saturating_add(weight) > cargo_capacity(db, buyer_id)
+    {
+        return MarketTradeOutcome::fail("cargo_full");
+    }
+    let unit = if t.template_id == SPIRIT_STONE_ORE {
+        economy_config().shop.linh_thach_khoang_buy
     } else {
-        cfg.shop.bm_raw
+        effective_shop_unit_price(
+            db,
+            &ShopUnitPriceReq {
+                actor_id: Some(buyer_id),
+                place_id,
+                mkey: &mkey,
+                class_id: &t.class_id,
+                bucket: t.bucket,
+                p_idx: t.price_index,
+                unit_value: t.unit_value,
+                template_id: &t.template_id,
+                buy: true,
+            },
+        )
     };
-    let cost = gmath::ceili((qty as f64) * eff_unit_val * price_idx * bm * mg).max(1);
-    let payer = if db.ledger.player_id() == Some(buyer_id) {
-        Holder::Player
-    } else {
-        Holder::Npc(buyer_id)
-    };
-    if db.ledger.balance(&payer) + 1e-9 < (cost as f64) {
+    // Match v1 `market.gd:1857`: per-unit ceil prevents sub-1 LT bulk-buy / micro-sell arbitrage.
+    let unit_cost = gmath::ceili(unit - 1e-6).max(1);
+    let cost = unit_cost.saturating_mul(qty);
+    let payer = person_holder(db, buyer_id);
+    if db.ledger.balance(&payer) < (cost as f64) {
         return MarketTradeOutcome::fail("insufficient_stones");
     }
     if db
@@ -154,11 +266,28 @@ pub fn bulk_buy(
     {
         return MarketTradeOutcome::fail("ledger_error");
     }
-    // Decrement real market stock.
-    adjust_market_stock(db, &mkey, &bucket_key, &class_id, -(qty as f64));
-    // Grant purchased item(s) to buyer's inventory (stacking into matching bulk stack when possible).
-    grant_bought_items(db, buyer_id, &mkey, &class_id, qty as f64, eff_unit_val);
-    record_player_trade(db, &mkey, &class_id, qty as f64, 0.0, cost as f64);
+    if track_pool_buy && let Some(m) = db.markets.get_mut(&mkey) {
+        let mut root = m
+            .fields
+            .get("player")
+            .filter(|v| v.is_object())
+            .cloned()
+            .unwrap_or_else(|| serde_json::json!({}));
+        if !root["bought_g"][&t.class_id].is_object() {
+            if !root["bought_g"].is_object() {
+                root["bought_g"] = serde_json::json!({});
+            }
+            root["bought_g"][&t.class_id] = serde_json::json!({});
+        }
+        let prev = root["bought_g"][&t.class_id][&t.template_id]
+            .as_f64()
+            .unwrap_or(0.0);
+        root["bought_g"][&t.class_id][&t.template_id] = serde_json::json!(prev + traded_value);
+        m.fields.insert("player".to_owned(), root);
+    }
+    grant_bought_items(db, buyer_id, template, qty);
+    record_player_trade(db, &mkey, &t.class_id, traded_value, 0.0, cost as f64);
+    record_place_region_trade(db, &mkey, place_id, &t.class_id, traded_value, 0.0);
     MarketTradeOutcome {
         ok: true,
         reason: String::new(),
@@ -167,9 +296,9 @@ pub fn bulk_buy(
     }
 }
 
-/// Sells `qty` units of an owned item ID (`"i42"`) OR owned goods matching class ID (`"herb1"`),
-/// verifying real ownership, consuming the sold units, honoring `pool_reserve_floor`, and
-/// incrementing market stock.
+/// Sells `qty` units of an owned item ID (`"i42"`), a named good (`"ngung_khi_thao"`), or a class
+/// (`"herb1"`), verifying real ownership, consuming the sold units, honoring
+/// `pool_reserve_floor`, and returning the units to market stock.
 pub fn bulk_sell(
     db: &mut WorldDb,
     seller_id: PersonId,
@@ -181,7 +310,24 @@ pub fn bulk_sell(
     if qty <= 0 {
         return MarketTradeOutcome::fail("invalid_qty");
     }
-    let visitor_sect = db.people.get(seller_id).and_then(|p| p.sect_id.clone());
+    if good_id.is_empty() {
+        return MarketTradeOutcome::fail("invalid_good");
+    }
+    let Some((alive, seller_loc, visitor_sect)) = db.people.get(seller_id).map(|p| {
+        (
+            p.alive,
+            p.location_id.as_deref().unwrap_or(""),
+            p.sect_id.clone(),
+        )
+    }) else {
+        return MarketTradeOutcome::fail("no_player");
+    };
+    if !alive {
+        return MarketTradeOutcome::fail("dead");
+    }
+    if seller_loc != place_id {
+        return MarketTradeOutcome::fail("wrong_place");
+    }
     let access = market_access_check(db, place_id, visitor_sect.as_deref());
     if !access.ok {
         return access;
@@ -189,181 +335,342 @@ pub fn bulk_sell(
     let Some((mkey, msid)) = market_for_place(db, place_id) else {
         return MarketTradeOutcome::fail("no_market");
     };
-    let (class_id, matches, eff_unit_val) =
-        match resolve_sell_matches(db, seller_id, good_id, qty as f64, unit_base_value) {
-            Ok(v) => v,
-            Err(reason) => return MarketTradeOutcome::fail(reason),
-        };
-    let (bucket_key, price_idx) = lookup_market_price(db, &mkey, &class_id);
-    let cfg = economy_config();
-    let place_kind = parse_prefixed_id::<PlaceId>("l", place_id)
-        .and_then(|pl| db.places.get(pl))
-        .and_then(|p| p.kind.as_deref())
-        .unwrap_or("market");
-    let mg = cfg
-        .shop
-        .mg_sell
-        .get(&place_kind.to_owned())
-        .copied()
-        .unwrap_or(0.95);
-    let sr = if bucket_key == "crafted" {
-        cfg.shop.sr_fin
-    } else {
-        cfg.shop.sr_raw
+    let lots = match resolve_sell_lots(
+        db,
+        seller_id,
+        place_id,
+        good_id,
+        qty as f64,
+        unit_base_value,
+    ) {
+        Ok(v) => v,
+        Err(reason) => return MarketTradeOutcome::fail(&reason),
     };
-    let payout = gmath::floori((qty as f64) * eff_unit_val * price_idx * sr * mg).max(1);
+    let quote = quote_sell_lots(db, Some(seller_id), place_id, &mkey, &lots);
+    let payout = gmath::floori(quote + 1e-6);
+    if payout <= 0 {
+        return MarketTradeOutcome::fail("below_min_payout");
+    }
     let pool_key = MarketKey(msid);
     let pool_holder = Holder::Pool(pool_key.clone());
     let floor = db.ledger.pool_reserve_floor(&pool_key).max(0.0);
     let pool_bal = db.ledger.balance(&pool_holder);
-    if pool_bal - floor + 1e-9 < (payout as f64) {
+    let seller = person_holder(db, seller_id);
+    let is_player_seller =
+        matches!(seller, Holder::Player) || db.ledger.player_id() == Some(seller_id);
+    // Exact deliverable capacity check with ZERO slack so player floor-boundary transfers never dupe.
+    let head = (pool_bal - floor).max(0.0);
+    let can_pay = if is_player_seller {
+        gmath::floori(head) >= payout
+    } else {
+        head >= (payout as f64)
+    };
+    if !can_pay {
         return MarketTradeOutcome::fail("pool_shortfall");
     }
-    let seller = if db.ledger.player_id() == Some(seller_id) {
-        Holder::Player
-    } else {
-        Holder::Npc(seller_id)
-    };
-    let moved = match db.ledger.transfer_above_floor(
+    let moved = match db.ledger.transfer(
         &pool_holder,
         &seller,
         payout as f64,
-        floor,
         &MoneyCause::Moved("market_sell".to_owned()),
     ) {
-        Ok(m) if m + 1e-6 >= (payout as f64) => m,
+        Ok(m) if (m - (payout as f64)).abs() <= 1e-6 => m,
         _ => return MarketTradeOutcome::fail("pool_shortfall"),
     };
-    // Remove sold units strictly after payout succeeds.
-    consume_sold_items(db, &matches);
-    adjust_market_stock(db, &mkey, &bucket_key, &class_id, qty as f64);
-    record_player_trade(db, &mkey, &class_id, 0.0, qty as f64, moved);
+    // Remove sold units strictly after exact payout succeeds.
+    for lot in &lots {
+        consume_sold_item(db, seller_id, lot.item_id, lot.take);
+        if lot.class_id.is_empty() {
+            continue;
+        }
+        let (bucket, _) = lookup_market_price(db, &mkey, &lot.class_id);
+        let value = lot.take * lot.unit_value;
+        record_player_trade(db, &mkey, &lot.class_id, 0.0, value, 0.0);
+        record_place_region_trade(db, &mkey, place_id, &lot.class_id, 0.0, value);
+        if bucket == CLASSES && !lot.template_id.is_empty() && lot.template_id != SPIRIT_STONE_ORE {
+            record_sold_good(db, &mkey, &lot.class_id, &lot.template_id, value);
+        }
+        record_sold_at(db, &mkey, place_id, &lot.class_id, value);
+    }
     MarketTradeOutcome {
         ok: true,
         reason: String::new(),
-        total_stones: gmath::floori(moved + 1e-6).max(1),
+        total_stones: gmath::floori(moved + 1e-6),
         qty,
     }
+}
+
+/// True when `good_id` (class, named good, or item ID) can be bought at `place_id`'s market now
+/// or sold there by its owner.
+#[must_use]
+pub fn is_tradeable_good(db: &WorldDb, place_id: &str, good_id: &str) -> bool {
+    let Some((mkey, _)) = market_for_place(db, place_id) else {
+        return false;
+    };
+    good_id == SPIRIT_STONE_ORE
+        || good_id
+            .parse::<ItemId>()
+            .is_ok_and(|iid| db.items.get(iid).is_some())
+        || resolve_buy_target(db, &mkey, good_id, 0.0).is_some()
+        || is_crafted_class(good_id)
+        || goods_catalogue().is_some_and(|c| c.good(good_id).is_some())
+}
+
+/// Undiscounted price of one unit of `good_id` at `place_id` (`buy`: what a visitor pays, else
+/// what the market pays before slippage). `None` when the market does not trade it.
+#[must_use]
+pub fn market_unit_price(db: &WorldDb, place_id: &str, good_id: &str, buy: bool) -> Option<f64> {
+    let (mkey, _) = market_for_place(db, place_id)?;
+    let t = resolve_buy_target(db, &mkey, good_id, 0.0)?;
+    if t.template_id == SPIRIT_STONE_ORE {
+        return Some(if buy {
+            economy_config().shop.linh_thach_khoang_buy
+        } else {
+            economy_config().shop.linh_thach_khoang_sell
+        });
+    }
+    Some(effective_shop_unit_price(
+        db,
+        &ShopUnitPriceReq {
+            actor_id: None,
+            place_id,
+            mkey: &mkey,
+            class_id: &t.class_id,
+            bucket: t.bucket,
+            p_idx: t.price_index,
+            unit_value: t.unit_value,
+            template_id: &t.template_id,
+            buy,
+        },
+    ))
+}
+
+/// What `seller_id` would be paid for `qty` units of `good_id` at `place_id`, slippage included.
+pub fn market_sell_quote(
+    db: &WorldDb,
+    seller_id: PersonId,
+    place_id: &str,
+    good_id: &str,
+    qty: i64,
+) -> Result<i64, String> {
+    if qty <= 0 {
+        return Err("invalid_qty".to_owned());
+    }
+    let (mkey, _) = market_for_place(db, place_id).ok_or("no_market")?;
+    let lots = resolve_sell_lots(db, seller_id, place_id, good_id, qty as f64, 0.0)?;
+    let payout = gmath::floori(quote_sell_lots(db, Some(seller_id), place_id, &mkey, &lots) + 1e-6);
+    if payout <= 0 {
+        return Err("below_min_payout".to_owned());
+    }
+    Ok(payout)
+}
+
+fn person_holder(db: &WorldDb, pid: PersonId) -> Holder {
+    if db.ledger.player_id() == Some(pid) {
+        Holder::Player
+    } else {
+        Holder::Npc(pid)
+    }
+}
+
+fn place_kind(db: &WorldDb, place_id: &str) -> String {
+    parse_prefixed_id::<PlaceId>("l", place_id)
+        .and_then(|pl| db.places.get(pl))
+        .and_then(|p| p.kind.clone())
+        .unwrap_or_else(|| "market".to_owned())
+}
+
+/// Base shop spread times settlement margin (Formula G).
+fn shop_mult(db: &WorldDb, place_id: &str, bucket: &str, buy: bool) -> f64 {
+    let shop = &economy_config().shop;
+    let crafted = bucket == CRAFTED;
+    let kind = place_kind(db, place_id);
+    let (spread, margin, fallback) = match (buy, crafted) {
+        (true, true) => (shop.bm_fin, &shop.mg_buy, 1.05),
+        (true, false) => (shop.bm_raw, &shop.mg_buy, 1.05),
+        (false, true) => (shop.sr_fin, &shop.mg_sell, 0.95),
+        (false, false) => (shop.sr_raw, &shop.mg_sell, 0.95),
+    };
+    spread * margin.get(&kind).copied().unwrap_or(fallback)
+}
+
+fn class_entry<'a>(
+    db: &'a WorldDb,
+    mkey: &str,
+    class_id: &str,
+) -> Option<(&'static str, &'a serde_json::Map<String, Value>)> {
+    let m = db.markets.get(&mkey.to_owned())?;
+    let order: [&'static str; 2] = if is_crafted_class(class_id) {
+        [CRAFTED, CLASSES]
+    } else {
+        [CLASSES, CRAFTED]
+    };
+    order.into_iter().find_map(|bucket| {
+        let e = m
+            .fields
+            .get(&bucket.to_owned())?
+            .get(class_id)?
+            .as_object()?;
+        Some((bucket, e))
+    })
 }
 
 fn resolve_buy_target(
     db: &WorldDb,
     mkey: &str,
     good_id: &str,
-    unit_base_value: f64,
-) -> Option<(String, String, f64, f64, f64)> {
-    let m = db.markets.get(&mkey.to_owned())?;
-    for bucket in ["classes", "crafted"] {
-        if let Some(entry) = m
-            .fields
-            .get(&bucket.to_owned())
-            .and_then(|cs| cs.get(good_id))
-            .and_then(Value::as_object)
-        {
-            let p = entry.get("p").and_then(Value::as_f64).unwrap_or(1.0);
-            let s = entry.get("s").and_then(Value::as_f64).unwrap_or(0.0);
-            let v = if unit_base_value > 0.0 {
-                unit_base_value
-            } else {
-                entry.get("v_ref").and_then(Value::as_f64).unwrap_or(10.0)
-            };
-            return Some((good_id.to_owned(), bucket.to_owned(), p, s, v));
-        }
+    fallback_value: f64,
+) -> Option<BuyTarget> {
+    if good_id == SPIRIT_STONE_ORE {
+        let shop = &economy_config().shop;
+        return Some(BuyTarget {
+            class_id: String::new(),
+            bucket: CLASSES,
+            price_index: 1.0,
+            stock: f64::INFINITY,
+            unit_value: shop.linh_thach_khoang_buy,
+            template_id: SPIRIT_STONE_ORE.to_owned(),
+        });
     }
-    if let Ok(iid) = good_id.parse::<ItemId>()
-        && let Some(it) = db.items.get(iid)
-    {
-        let cls = item_class_key(it);
-        let (bucket, p) = lookup_market_price(db, mkey, &cls);
-        let s = m
-            .fields
-            .get(&bucket)
-            .and_then(|cs| cs.get(&cls))
-            .and_then(|c| c.get("s"))
+    let live_stock_of = |class_id: &str, raw_s: f64| -> f64 {
+        let pl = db
+            .markets
+            .get(&mkey.to_owned())
+            .and_then(|m| m.fields.get("player"));
+        let p_buy = pl
+            .and_then(|p| p.get("buy"))
+            .and_then(|b| b.get(class_id))
             .and_then(Value::as_f64)
             .unwrap_or(0.0);
-        let v = if unit_base_value > 0.0 {
-            unit_base_value
-        } else {
-            it.value.or(it.v_q0).unwrap_or(10.0)
-        };
-        return Some((cls, bucket, p, s, v));
+        let p_sell = pl
+            .and_then(|p| p.get("sell"))
+            .and_then(|s| s.get(class_id))
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0);
+        (raw_s - p_buy + p_sell).max(0.0)
+    };
+    let num = |e: &serde_json::Map<String, Value>, k: &str| e.get(k).and_then(Value::as_f64);
+    if let Some((bucket, e)) = class_entry(db, mkey, good_id) {
+        let good = goods_catalogue().and_then(|c| c.class_good(good_id));
+        if let Some(g) = good
+            && goods_catalogue().is_some_and(|c| c.is_breakthrough_main_herb(&g.template_id))
+        {
+            return None;
+        }
+        let unit_value = good
+            .map(|g| g.unit_value)
+            .or_else(|| num(e, "v_ref").filter(|&v| v > 0.0))
+            .or_else(|| (fallback_value > 0.0).then_some(fallback_value))
+            .unwrap_or(10.0);
+        let raw_s = num(e, "s").or_else(|| num(e, "stock")).unwrap_or(0.0);
+        return Some(BuyTarget {
+            class_id: good_id.to_owned(),
+            bucket,
+            price_index: num(e, "p").unwrap_or(1.0),
+            stock: live_stock_of(good_id, raw_s),
+            unit_value,
+            template_id: good.map_or_else(|| good_id.to_owned(), |g| g.template_id.clone()),
+        });
     }
-    None
+    if goods_catalogue().is_some_and(|c| c.is_breakthrough_main_herb(good_id)) {
+        return None;
+    }
+    let good = goods_catalogue()?.good(good_id)?;
+    if goods_catalogue().is_some_and(|c| c.is_breakthrough_main_herb(&good.template_id)) {
+        return None;
+    }
+    let (bucket, e) = class_entry(db, mkey, &good.class_id)?;
+    let raw_s = num(e, "s").or_else(|| num(e, "stock")).unwrap_or(0.0);
+    Some(BuyTarget {
+        class_id: good.class_id.clone(),
+        bucket,
+        price_index: num(e, "p").unwrap_or(1.0),
+        stock: live_stock_of(&good.class_id, raw_s),
+        unit_value: good.unit_value,
+        template_id: good.template_id.clone(),
+    })
 }
 
-type SellMatches = (String, Vec<(ItemId, f64)>, f64);
+/// One owned stack taking part in a sale.
+struct SellLot {
+    item_id: ItemId,
+    take: f64,
+    class_id: String,
+    template_id: String,
+    unit_value: f64,
+    fixed_price: Option<f64>,
+    origin_market: Option<String>,
+}
 
-fn resolve_sell_matches(
+fn sell_lot(iid: ItemId, it: &ItemRecord, take: f64, fallback_value: f64) -> SellLot {
+    let tpl = item_template(it);
+    let cat_val = goods_catalogue()
+        .and_then(|c| c.good(tpl))
+        .map(|g| g.unit_value);
+    let unit_value = item_base_value(it)
+        .or(cat_val)
+        .filter(|&v| v > 0.0)
+        .unwrap_or(fallback_value.max(0.01));
+    let fixed_price =
+        (tpl == SPIRIT_STONE_ORE).then_some(economy_config().shop.linh_thach_khoang_sell);
+    SellLot {
+        item_id: iid,
+        take,
+        class_id: item_class_key(it),
+        template_id: tpl.to_owned(),
+        unit_value,
+        fixed_price,
+        origin_market: it.origin_market.clone(),
+    }
+}
+
+fn resolve_sell_lots(
     db: &WorldDb,
     seller_id: PersonId,
+    place_id: &str,
     good_id: &str,
     want_qty: f64,
-    unit_base_value: f64,
-) -> Result<SellMatches, &'static str> {
-    let seller_key = seller_id.to_string();
-    let equipped: Vec<String> = db
-        .people
-        .get(seller_id)
-        .and_then(|p| p.equipped.as_ref())
-        .map(|eq| match eq {
-            Value::Array(arr) => arr
-                .iter()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect(),
-            Value::Object(map) => map
-                .values()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect(),
-            _ => Vec::new(),
-        })
-        .unwrap_or_default();
-
-    // Direct ItemId sale (`"i42"`).
+    fallback_value: f64,
+) -> Result<Vec<SellLot>, String> {
+    if good_id.is_empty() {
+        return Err("invalid_good".to_owned());
+    }
     if let Ok(iid) = good_id.parse::<ItemId>() {
-        let Some(it) = db.items.get(iid) else {
-            return Err("not_owned");
-        };
-        if it.owner_id.as_deref() != Some(seller_key.as_str()) {
-            return Err("not_owned");
+        validate_outbound_item(db, seller_id, place_id, iid, true)?;
+        let it = db.items.get(iid).ok_or("not_owned")?;
+        if is_non_fungible(it) {
+            return Err("tier2_use_pavilion".to_owned());
         }
-        if !is_sellable_item(it, &equipped) {
-            return Err("cannot_sell");
+        if it.qty.unwrap_or(1.0).max(0.0) + 1e-6 < want_qty {
+            return Err("insufficient_qty".to_owned());
         }
-        let have = it.qty.unwrap_or(1.0).max(0.0);
-        if have + 1e-6 < want_qty {
-            return Err("insufficient_qty");
-        }
-        let cls = item_class_key(it);
-        let eff_v = it
-            .value
-            .or(it.v_q0)
-            .filter(|&v| v > 0.0)
-            .unwrap_or(unit_base_value.max(1.0));
-        return Ok((cls, vec![(iid, want_qty)], eff_v));
+        return Ok(vec![sell_lot(iid, it, want_qty, fallback_value)]);
     }
 
-    // Class ID or template ID sale (`"herb1"`, `"artifact1"`, ...).
+    let (protected, is_player) = db
+        .people
+        .get(seller_id)
+        .map(|p| (protected_item_ids(p), p.is_player))
+        .unwrap_or_default();
     let mut rem = want_qty;
     let mut takes = Vec::new();
-    let mut val_sum = 0.0;
-    let mut qty_taken = 0.0;
-    for &iid in db.items_by_owner(&seller_key) {
+    let mut blocked: Option<&'static str> = None;
+    for &iid in db.items_by_owner(&seller_id.to_string()) {
         if rem <= 1e-6 {
             break;
         }
         let Some(it) = db.items.get(iid) else {
             continue;
         };
-        if !is_sellable_item(it, &equipped) {
+        if item_template(it) != good_id && item_class_key(it) != good_id {
             continue;
         }
-        let matches_cls = it.extras.get("market_class").and_then(Value::as_str) == Some(good_id)
-            || it.template_id.as_deref() == Some(good_id)
-            || item_class_key(it) == good_id;
-        if !matches_cls {
+        if is_non_fungible(it) {
+            blocked = blocked.or(Some("tier2_use_pavilion"));
+            continue;
+        }
+        if let Some(reason) = outbound_block(db, it, &protected, place_id, true, is_player) {
+            blocked = blocked.or(Some(reason));
             continue;
         }
         let have = it.qty.unwrap_or(1.0).max(0.0);
@@ -371,334 +678,15 @@ fn resolve_sell_matches(
             continue;
         }
         let take = have.min(rem);
-        let unit_v = if unit_base_value > 0.0 {
-            unit_base_value
-        } else {
-            it.value.or(it.v_q0).unwrap_or(10.0).max(1.0)
-        };
-        takes.push((iid, take));
-        val_sum += unit_v * take;
-        qty_taken += take;
+        takes.push(sell_lot(iid, it, take, fallback_value));
         rem -= take;
     }
     if rem > 1e-6 || takes.is_empty() {
-        return Err("not_owned");
+        return Err(blocked.unwrap_or("not_owned").to_owned());
     }
-    let avg_v = (val_sum / qty_taken.max(1e-6)).max(1.0);
-    Ok((good_id.to_owned(), takes, avg_v))
-}
-
-fn is_sellable_item(it: &ItemRecord, equipped: &[String]) -> bool {
-    it.bound != Some(true)
-        && it.reserved != Some(true)
-        && it.consigned != Some(true)
-        && it.extras.get("destroyed_year").is_none_or(Value::is_null)
-        && !equipped.contains(&it.id)
-}
-
-fn item_class_key(it: &ItemRecord) -> String {
-    if let Some(mc) = it
-        .extras
-        .get("market_class")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-    {
-        return mc.to_owned();
-    }
-    let kind = it.kind.as_deref().unwrap_or("special");
-    let band = it.tier.or(it.rarity).unwrap_or(1).clamp(1, 3);
-    format!("{kind}{band}")
-}
-
-fn lookup_market_price(db: &WorldDb, mkey: &str, class_id: &str) -> (String, f64) {
-    if let Some(m) = db.markets.get(&mkey.to_owned()) {
-        for bucket in ["classes", "crafted"] {
-            if let Some(p) = m
-                .fields
-                .get(&bucket.to_owned())
-                .and_then(|cs| cs.get(class_id))
-                .and_then(|c| c.get("p"))
-                .and_then(Value::as_f64)
-            {
-                return (bucket.to_owned(), p);
-            }
-        }
-    }
-    let kind = kind_of_class(class_id);
-    let bucket = if matches!(kind, "pill" | "talisman" | "artifact") {
-        "crafted"
-    } else {
-        "classes"
-    };
-    (bucket.to_owned(), 1.0)
-}
-
-fn adjust_market_stock(db: &mut WorldDb, mkey: &str, bucket: &str, class_id: &str, delta: f64) {
-    if let Some(m) = db.markets.get_mut(&mkey.to_owned())
-        && let Some(c_obj) = m
-            .fields
-            .get_mut(&bucket.to_owned())
-            .and_then(Value::as_object_mut)
-            .and_then(|b| b.get_mut(class_id))
-            .and_then(Value::as_object_mut)
-    {
-        let cur = c_obj.get("s").and_then(Value::as_f64).unwrap_or(0.0);
-        c_obj.insert("s".to_owned(), json!((cur + delta).max(0.0)));
-    }
-}
-
-fn grant_bought_items(
-    db: &mut WorldDb,
-    buyer_id: PersonId,
-    mkey: &str,
-    class_id: &str,
-    qty: f64,
-    unit_val: f64,
-) {
-    let buyer_key = buyer_id.to_string();
-    let existing = db.items_by_owner(&buyer_key).iter().copied().find(|&iid| {
-        db.items.get(iid).is_some_and(|it| {
-            it.bound != Some(true)
-                && it.reserved != Some(true)
-                && it.consigned != Some(true)
-                && it.extras.get("destroyed_year").is_none_or(Value::is_null)
-                && it.extras.get("market_class").and_then(Value::as_str) == Some(class_id)
-        })
-    });
-    if let Some(iid) = existing
-        && let Some(it) = db.items.get_mut(iid)
-    {
-        it.qty = Some(it.qty.unwrap_or(1.0) + qty);
-        return;
-    }
-    let Some(new_id) = ItemId::from_u32(db.alloc_id("items")) else {
-        return;
-    };
-    let kind = kind_of_class(class_id);
-    let band = class_id
-        .chars()
-        .last()
-        .and_then(|c| c.to_digit(10))
-        .unwrap_or(1) as i64;
-    let mut extras = sim_core::OrdMap::new();
-    extras.insert(
-        "market_class".to_owned(),
-        Value::String(class_id.to_owned()),
-    );
-    db.upsert_item(
-        new_id,
-        ItemRecord {
-            id: new_id.to_string(),
-            owner_id: Some(buyer_key),
-            kind: Some(kind.to_owned()),
-            template_id: Some(class_id.to_owned()),
-            name: Some(class_id.to_owned()),
-            tier: Some(band),
-            rarity: Some(band),
-            value: Some(unit_val),
-            v_q0: Some(unit_val),
-            qty: Some(qty),
-            origin_market: Some(mkey.to_owned()),
-            market_bought: Some(true),
-            extras,
-            ..ItemRecord::default()
-        },
-    );
-}
-
-fn consume_sold_items(db: &mut WorldDb, takes: &[(ItemId, f64)]) {
-    for &(iid, take) in takes {
-        let remove = if let Some(it) = db.items.get_mut(iid) {
-            let left = it.qty.unwrap_or(1.0) - take;
-            if left <= 1e-6 {
-                true
-            } else {
-                it.qty = Some(left);
-                false
-            }
-        } else {
-            false
-        };
-        if remove {
-            let _ = db.remove_item(iid);
-        }
-    }
-}
-
-/// Records player buy/sell volume and turnover on market record `mkey`.
-pub fn record_player_trade(
-    db: &mut WorldDb,
-    mkey: &str,
-    class_id: &str,
-    buy_qty: f64,
-    sell_qty: f64,
-    stones: f64,
-) {
-    let Some(m) = db.markets.get_mut(&mkey.to_owned()) else {
-        return;
-    };
-    let prev_tp = m
-        .fields
-        .get("turnover_player")
-        .and_then(Value::as_f64)
-        .unwrap_or(0.0);
-    m.fields
-        .insert("turnover_player".to_owned(), json!(prev_tp + stones));
-
-    let mut pl_obj = m
-        .fields
-        .get("player")
-        .and_then(Value::as_object)
-        .cloned()
-        .unwrap_or_default();
-    if buy_qty > 0.0 {
-        let mut buy_map = pl_obj
-            .get("buy")
-            .and_then(Value::as_object)
-            .cloned()
-            .unwrap_or_default();
-        let prev = buy_map.get(class_id).and_then(Value::as_f64).unwrap_or(0.0);
-        buy_map.insert(class_id.to_owned(), json!(prev + buy_qty));
-        pl_obj.insert("buy".to_owned(), Value::Object(buy_map));
-    }
-    if sell_qty > 0.0 {
-        let mut sell_map = pl_obj
-            .get("sell")
-            .and_then(Value::as_object)
-            .cloned()
-            .unwrap_or_default();
-        let prev = sell_map
-            .get(class_id)
-            .and_then(Value::as_f64)
-            .unwrap_or(0.0);
-        sell_map.insert(class_id.to_owned(), json!(prev + sell_qty));
-        pl_obj.insert("sell".to_owned(), Value::Object(sell_map));
-    }
-    m.fields.insert("player".to_owned(), Value::Object(pl_obj));
-}
-
-pub(crate) fn market_for_place(db: &WorldDb, place_id: &str) -> Option<(String, String)> {
-    let pl_id = parse_prefixed_id::<PlaceId>("l", place_id)?;
-    let region_id = db.places.get(pl_id)?.region_id.as_deref()?;
-    let mkey = market_of_region(db, region_id);
-    if mkey.is_empty() {
-        return None;
-    }
-    let msid = db
-        .markets
-        .get(&mkey)?
-        .fields
-        .get("sect_id")?
-        .as_str()?
-        .to_owned();
-    Some((mkey, msid))
+    Ok(takes)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use sim_core::{OrdMap, RegionId, SectId};
-    use sim_data::{MarketRecord, PersonRecord, PlaceRecord, RegionRecord, SectRecord};
-
-    #[test]
-    fn bulk_trade_kills_sell_nothing_exploit_moves_items_stock_and_enforces_floor() {
-        let mut db = WorldDb::new();
-        let r1: RegionId = "r1".parse().unwrap_or_else(|_| unreachable!());
-        let s1: SectId = "s1".parse().unwrap_or_else(|_| unreachable!());
-        let l1 = PlaceId::from_u32(1).unwrap_or_else(|| unreachable!());
-        let p1 = PersonId::from_u32(1).unwrap_or_else(|| unreachable!());
-        db.regions.insert_with_id(
-            r1,
-            RegionRecord {
-                id: "r1".to_owned(),
-                holder: Some(json!("s1")),
-                ..RegionRecord::default()
-            },
-        );
-        db.places.insert_with_id(
-            l1,
-            PlaceRecord {
-                id: "l1".to_owned(),
-                kind: Some("city".to_owned()),
-                region_id: Some("r1".to_owned()),
-                holder: Some(json!("s1")),
-                market: Some(true),
-                ..PlaceRecord::default()
-            },
-        );
-        db.upsert_sect(
-            s1,
-            SectRecord {
-                id: "s1".to_owned(),
-                status: Some("active".to_owned()),
-                ..SectRecord::default()
-            },
-        );
-        db.upsert_person(
-            p1,
-            PersonRecord {
-                id: "p1".to_owned(),
-                alive: true,
-                is_player: true,
-                location_id: Some("l1".to_owned()),
-                ..PersonRecord::default()
-            },
-        );
-        let mut mf = OrdMap::new();
-        mf.insert("id".to_owned(), json!("mk:s1"));
-        mf.insert("sect_id".to_owned(), json!("s1"));
-        mf.insert("regions".to_owned(), json!(["r1"]));
-        mf.insert(
-            "classes".to_owned(),
-            json!({"herb1": {"kind": "herb", "p": 1.0, "s": 10.0}}),
-        );
-        db.markets.insert(
-            "mk:s1".to_owned(),
-            MarketRecord {
-                id: "mk:s1".to_owned(),
-                fields: mf,
-            },
-        );
-        db.ledger.set_player_id_raw(Some(p1));
-        db.ledger.seed_balance(&Holder::Player, 500.0);
-        db.ledger
-            .seed_balance(&Holder::Pool(MarketKey("s1".to_owned())), 100.0);
-        db.ledger
-            .set_pool_reserve_floor(MarketKey("s1".to_owned()), 95.0);
-        db.next_ids.insert("items".to_owned(), 10);
-
-        // Selling with empty inventory MUST fail.
-        let exploit = bulk_sell(&mut db, p1, "l1", "herb1", 5, 10.0);
-        assert!(!exploit.ok);
-        assert_eq!(exploit.reason, "not_owned");
-
-        // Buying grants real items and reduces stock from 10 -> 6.
-        let buy = bulk_buy(&mut db, p1, "l1", "herb1", 4, 10.0);
-        assert!(buy.ok);
-        assert_eq!(db.items_by_owner("p1").len(), 1);
-        let stock_after_buy = db
-            .markets
-            .get("mk:s1")
-            .and_then(|m| m.fields.get("classes"))
-            .and_then(|cs| cs.get("herb1"))
-            .and_then(|c| c.get("s"))
-            .and_then(Value::as_f64);
-        assert_eq!(stock_after_buy, Some(6.0));
-
-        // Selling above pool_reserve_floor (95) must fail cleanly and keep items.
-        db.ledger
-            .set_pool_reserve_floor(MarketKey("s1".to_owned()), 140.0);
-        let blocked = bulk_sell(&mut db, p1, "l1", "herb1", 2, 10.0);
-        assert!(!blocked.ok);
-        assert_eq!(blocked.reason, "pool_shortfall");
-        assert_eq!(db.items_by_owner("p1").len(), 1);
-
-        // Lowering floor allows sale by item ID and consumes sold quantity.
-        db.ledger
-            .set_pool_reserve_floor(MarketKey("s1".to_owned()), 0.0);
-        let item_id_str = db.items_by_owner("p1")[0].to_string();
-        let sell = bulk_sell(&mut db, p1, "l1", &item_id_str, 4, 10.0);
-        assert!(sell.ok);
-        assert!(db.items_by_owner("p1").is_empty());
-    }
-}
+#[path = "market_ops_tests.rs"]
+mod tests;

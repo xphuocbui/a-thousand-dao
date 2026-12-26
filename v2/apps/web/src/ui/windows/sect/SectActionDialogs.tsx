@@ -1,11 +1,13 @@
 /**
- * Extracted Sect confirmation dialog (`P0-2`) and Diplomacy action tab
- * (keeps `sect/route.tsx` cleanly under 600 LOC).
+ * Extracted Sect confirmation dialog (`P0-2`), Diplomacy action tab, and leadership
+ * actions (`atone_sect_expulsion`, `challenge_sect_head`, `claim_sect_succession`,
+ * `use_sect_lever_vassal`, `use_sect_lever_petition_thien_xu`).
  *
  * Strictly zero raw `#hex` literals — uses CSS custom properties from `rosewood.css`.
  */
 
-import type { SectView } from "@ttd/bridge-types";
+import { useState } from "react";
+import type { SectView, SectWarDto } from "@ttd/bridge-types";
 import { PANEL_CARD_STYLE } from "../../components/panel_styles.js";
 import {
   EntityLink,
@@ -16,25 +18,21 @@ import {
   type UiLang,
   type WindowCommandResult,
 } from "../../components/index.js";
-import { trSect } from "./sect_helpers.js";
+import { isStrictElderRank, trSect } from "./sect_helpers.js";
 
 export interface SectLeaveConfirmDialogProps {
   readonly sectName: string;
-  readonly leaveMode: "amicable" | "desert";
   readonly busy: boolean;
   readonly lang: UiLang;
-  readonly onChangeMode: (mode: "amicable" | "desert") => void;
   readonly onCancel: () => void;
   readonly onConfirm: () => void;
 }
 
-/** 2-step confirmation dialog preventing 1-click sect expulsion (`C05 P0-2`). */
+/** 2-step confirmation dialog for voluntary penalty-free sect departure (`actions/sects.rs:68`). */
 export function SectLeaveConfirmDialog({
   sectName,
-  leaveMode,
   busy,
   lang,
-  onChangeMode,
   onCancel,
   onConfirm,
 }: SectLeaveConfirmDialogProps) {
@@ -45,41 +43,17 @@ export function SectLeaveConfirmDialog({
       aria-label={trSect(lang, "Confirm leaving sect", "Xác nhận rời tông môn", "确认离开宗门")}
       data-testid="sect-leave-confirm-dialog"
     >
-      <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: 13.5, color: "var(--ttd-delta-neg)" }}>
+      <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-small)", color: "var(--ttd-delta-neg)" }}>
         {trSect(lang, `Confirm leaving ${sectName}?`, `Xác nhận rời ${sectName}?`, `确认离开${sectName}？`)}
       </strong>
-      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11.5, cursor: "pointer" }}>
-        <input type="radio" name="sect-leave-mode" checked={leaveMode === "amicable"} onChange={() => onChangeMode("amicable")} />
-        <span>
-          {trSect(
-            lang,
-            "Leave on good terms (default · 0 standing penalty)",
-            "Thoái môn êm đẹp (mặc định · 0 trừ uy tín)",
-            "体面退出（默认 · 不扣声望）",
-          )}
-        </span>
-      </label>
-      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11.5, cursor: "pointer" }}>
-        <input type="radio" name="sect-leave-mode" checked={leaveMode === "desert"} onChange={() => onChangeMode("desert")} />
-        <span>
-          {trSect(
-            lang,
-            "Desert sect (−40 standing & expulsion mark)",
-            "Phản tông (−40 uy tín & bị trục xuất)",
-            "叛出宗门（-40声望并记为逐出）",
-          )}
-        </span>
-      </label>
-      {leaveMode === "amicable" && (
-        <div style={{ fontSize: 10.5, color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>
-          {trSect(
-            lang,
-            "Voluntary departure requested. Note: the current server command still marks departures as expulsion until the backend amicable flag is enabled.",
-            "Đã chọn thoái môn êm đẹp. Lưu ý: máy chủ hiện tại vẫn tính phạt trục xuất cho tới khi hỗ trợ cờ rời tông tự nguyện.",
-            "已选择体面退出。提示：当前服务端命令暂未区分和平退出标志，执行后仍可能记为逐出。",
-          )}
-        </div>
-      )}
+      <div style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-dark)" }}>
+        {trSect(
+          lang,
+          "Voluntary departure on good terms (0 standing penalty).",
+          "Thoái môn êm đẹp, tự nguyện (0 trừ uy tín).",
+          "体面退出宗门（不扣声望）。",
+        )}
+      </div>
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>
         <button type="button" className="ttd-btn ttd-btn-compact" data-testid="btn-sect-leave-cancel" onClick={onCancel}>
           {trSect(lang, "Cancel", "Hủy", "取消")}
@@ -98,74 +72,330 @@ export function SectLeaveConfirmDialog({
   );
 }
 
+export type ExtendedSectWarDto = SectWarDto;
+
 export interface SectDiplomacyTabProps {
   readonly data: SectView;
+  readonly playerPersonId?: string | null;
+  readonly playerRealmIndex?: number | null;
+  readonly playerRank?: string | null;
+  readonly playerRankId?: string | null;
+  readonly playerExpelled?: boolean;
+  readonly atSectSeat?: boolean;
+  readonly canDiplomacy: boolean;
+  readonly canRallyBanner?: boolean;
+  readonly canLeadSect: boolean;
   readonly busy: boolean;
+  readonly locked: boolean;
   readonly lang: UiLang;
   readonly onRunAction: (fn: () => Promise<WindowCommandResult>) => Promise<void>;
 }
 
-/** Wars & diplomacy relation list wired to live `sect_diplomacy` commands. */
+/**
+ * Filters Thiên Xu petition aggressor targets (`RC8C-P1-11`, `RC15-8C-P1-04`, `IC-W15-M4-04`):
+ * excludes self, Thiên Xu Tông, vassals, non-great sects (`sect_kind !== "great"`),
+ * and any target whose `compact_breach` is missing or strictly `< 1.5`.
+ */
+export function filterPetitionAggressors(
+  diplomacy: readonly ExtendedSectWarDto[],
+  currentSectId: string,
+): readonly ExtendedSectWarDto[] {
+  return diplomacy.filter((rel) => {
+    if (rel.sect_id === currentSectId) return false;
+    const key = (rel.sect_key ?? "").trim().toLowerCase();
+    if (key.length > 0) {
+      if (key === "thien_xu") return false;
+    } else if (rel.sect_id === "s1") {
+      return false;
+    }
+    const stLow = rel.status.toLowerCase();
+    if (rel.is_vassal || stLow === "vassal" || stLow === "tributary") return false;
+    if ((rel.sect_kind ?? "").trim().toLowerCase() !== "great") return false;
+    if ((rel.compact_breach ?? 0) < 1.5) return false;
+    return true;
+  });
+}
+
+/** Wars & diplomacy relation list wired to live `sect_diplomacy` and sect authority commands. */
 export function SectDiplomacyTab({
   data,
+  playerPersonId = null,
+  playerRealmIndex = null,
+  playerRank = null,
+  playerRankId = null,
+  playerExpelled,
+  atSectSeat = false,
+  canDiplomacy,
+  canRallyBanner,
+  canLeadSect,
   busy,
+  locked,
   lang,
   onRunAction,
 }: SectDiplomacyTabProps) {
+  const effectiveCanRally = canRallyBanner ?? canDiplomacy;
+  const anyActiveWar = data.diplomacy.some((r) => r.status.toLowerCase() === "war");
+  const isThienXu = data.key.toLowerCase() === "thien_xu" || (data.key.trim().length === 0 && data.sect_id === "s1");
+  const isLeader =
+    data.player_is_member &&
+    playerPersonId !== null &&
+    data.leader_id !== null &&
+    data.leader_id === playerPersonId;
+  const isStrictElder = data.player_is_member && isStrictElderRank(playerRank, playerRankId);
+  const seatVacant = data.leader_id === null || data.leader_id.trim().length === 0;
+  const minSuccessionRealm = data.sect_kind.toLowerCase() === "great" ? 3 : 2;
+  const meetsSuccessionRealm = playerRealmIndex === null || playerRealmIndex >= minSuccessionRealm;
+  const resolvedExpelled = playerExpelled ?? data.player_expelled;
+  const aggressorCandidates = filterPetitionAggressors(data.diplomacy as readonly ExtendedSectWarDto[], data.sect_id);
+  const [selectedAggressorId, setSelectedAggressorId] = useState<string>("");
+  const activeAggressorId =
+    selectedAggressorId.length > 0 && aggressorCandidates.some((c) => c.sect_id === selectedAggressorId)
+      ? selectedAggressorId
+      : (aggressorCandidates[0]?.sect_id ?? "");
+
+  const rankTip = !canDiplomacy
+    ? trSect(lang, "Only Elders, Supreme Elders, Retired Heads, Guest Elders, or the Sect Head may conduct diplomacy.", "Chỉ Trưởng Lão, Thái Thượng, Khách Khanh hoặc Tông Chủ mới được ngoại giao.", "仅长老、太上、客卿、退位宗主或宗主可执行外交。")
+    : undefined;
+  const rallyTip = !effectiveCanRally
+    ? trSect(lang, "Requires Inner Disciple rank or higher to rally the war banner.", "Cần chức vị Nội Môn trở lên để cổ vũ chiến kỳ.", "须内门弟子及以上职阶方可鼓舞战旗。")
+    : undefined;
+  const leadTip = !canLeadSect
+    ? trSect(lang, "Only Elders, Supreme Elders, Retired Heads, or the Sect Head may pull levers.", "Chỉ Trưởng Lão hoặc Tông Chủ mới có quyền dùng đòn bẩy.", "仅长老、太上、退位宗主或宗主可执行。")
+    : undefined;
+  const disabledAll = busy || locked;
+  const canPetition =
+    canLeadSect && !isThienXu && activeAggressorId.length > 0;
+  const petitionTip = isThienXu
+    ? trSect(lang, "Thiên Xu Tông cannot petition itself.", "Thiên Xu Tông không thể tự thỉnh cầu chính mình.", "天枢宗不能向自身请愿。")
+    : leadTip ?? (activeAggressorId.length === 0
+      ? trSect(lang, "Select an aggressor sect to petition against.", "Chọn tông môn xâm lược để thỉnh cầu.", "请选择要弹劾的敌对宗门。")
+      : undefined);
   return (
-    <section style={PANEL_CARD_STYLE}>
-      <div style={{ fontFamily: "var(--ttd-font-heading)", fontSize: 13.5, fontWeight: 700, borderBottom: "1px solid var(--ttd-sepia-line)", paddingBottom: 3 }}>
-        {trSect(lang, "WARS & DIPLOMACY", "CHIẾN SỰ & NGOẠI GIAO", "战事与外交")} ({data.diplomacy.length})
-      </div>
-      {data.diplomacy.length === 0 ? (
-        <div style={{ fontSize: 11.5, color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>
-          {trSect(lang, "No active treaties or conflicts recorded.", "Chưa có hiệp ước hay xung đột nào.", "暂无条约或冲突记录。")}
+    <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+      <section style={PANEL_CARD_STYLE}>
+        <div style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-small)", fontWeight: 700, borderBottom: "1px solid var(--ttd-sepia-line)", paddingBottom: 3 }}>
+          {trSect(lang, "WARS & DIPLOMACY", "CHIẾN SỰ & NGOẠI GIAO", "战事与外交")} ({data.diplomacy.length})
         </div>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 340, overflowY: "auto" }}>
-          {data.diplomacy.slice(0, 30).map((rel) => (
-            <div
-              key={rel.sect_id}
-              style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 6px", borderRadius: 3, border: "1px solid var(--ttd-parchment-border)", backgroundColor: "var(--ttd-parchment-recess)", fontSize: 11.5 }}
+        {!canDiplomacy && data.player_is_member && (
+          <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>{rankTip}</div>
+        )}
+        {data.diplomacy.length === 0 ? (
+          <div style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>
+            {trSect(lang, "No active treaties or conflicts recorded.", "Chưa có hiệp ước hay xung đột nào.", "暂无条约或冲突记录。")}
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 300, overflowY: "auto" }}>
+            {data.diplomacy.map((rel) => {
+              const stLow = rel.status.toLowerCase();
+              const isAtWar = stLow === "war";
+              const isAllied = stLow === "ally" || stLow === "allied" || stLow === "pact";
+              const isVassal = rel.is_vassal || stLow === "vassal" || stLow === "tributary";
+              return (
+                <div
+                  key={rel.sect_id}
+                  style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 5, padding: "4px 6px", borderRadius: 3, border: "1px solid var(--ttd-parchment-border)", backgroundColor: "var(--ttd-parchment-recess)", fontSize: "var(--ttd-text-compact)" }}
+                >
+                  <div style={{ flex: 1, minWidth: 110 }}>
+                    <EntityLink entityKey={rel.sect_id} label={rel.sect_name} targetKind="sect" />
+                  </div>
+                  <span style={{ color: diplomacyColorVar(rel.status), fontWeight: 600 }}>{humanizeSlug(rel.status)}</span>
+                  <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--ttd-ink-muted)", minWidth: 28, textAlign: "right" }}>
+                    {formatNum(rel.relation_score, 0)}
+                  </span>
+                  <button
+                    type="button"
+                    className="ttd-btn ttd-btn-compact"
+                    disabled={disabledAll || !canDiplomacy || anyActiveWar || isAllied}
+                    title={
+                      rankTip ??
+                      (anyActiveWar
+                        ? trSect(lang, "Resolve active sect wars before seeking a new alliance.", "Cần kết thúc mọi chiến sự đang diễn ra trước khi kết minh.", "须先结束当前所有战事方可结盟。")
+                        : isAllied
+                          ? trSect(lang, "Already allied.", "Đã kết minh.", "已结盟。")
+                          : undefined)
+                    }
+                    data-testid={`btn-sect-dip-ally-${rel.sect_id}`}
+                    onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "sect_diplomacy", target_sect_id: rel.sect_id, action: "ally" }))}
+                  >
+                    {trSect(lang, "Ally", "Kết minh", "结盟")}
+                  </button>
+                  <button
+                    type="button"
+                    className="ttd-btn ttd-btn-compact"
+                    disabled={disabledAll || !canDiplomacy || !isAtWar}
+                    title={rankTip ?? (!isAtWar ? trSect(lang, "Not currently at war.", "Chưa giao chiến.", "未处于战事中。") : undefined)}
+                    data-testid={`btn-sect-dip-truce-${rel.sect_id}`}
+                    onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "sect_diplomacy", target_sect_id: rel.sect_id, action: "truce" }))}
+                  >
+                    {trSect(lang, "Truce", "Hưu chiến", "停战")}
+                  </button>
+                  <button
+                    type="button"
+                    className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                    disabled={disabledAll || !effectiveCanRally || !isAtWar}
+                    title={rallyTip ?? (!isAtWar ? trSect(lang, "Rally War Banner requires an active war.", "Chỉ cổ vũ chiến kỳ khi đang giao chiến.", "须在交战中才可鼓舞战旗。") : undefined)}
+                    data-testid={`btn-sect-dip-war-${rel.sect_id}`}
+                    onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "sect_diplomacy", target_sect_id: rel.sect_id, action: "war" }))}
+                  >
+                    {trSect(lang, "Rally Banner", "Cổ vũ chiến kỳ", "鼓舞战旗")}
+                  </button>
+                  {isVassal && (
+                    <>
+                      <button
+                        type="button"
+                        className="ttd-btn ttd-btn-compact"
+                        disabled={disabledAll || !canLeadSect}
+                        title={leadTip}
+                        data-testid={`btn-sect-lever-vassal-tribute-${rel.sect_id}`}
+                        onClick={() =>
+                          void onRunAction(() =>
+                            dispatchWindowCommand({
+                              kind: "world_misc_op",
+                              op: "use_sect_lever_vassal",
+                              target_id: rel.sect_id,
+                              aux_id: "demand_tribute",
+                              flag: null,
+                            }),
+                          )
+                        }
+                      >
+                        {trSect(lang, "Demand Tribute", "Đòi triều cống", "索取贡赋")}
+                      </button>
+                      <button
+                        type="button"
+                        className="ttd-btn ttd-btn-compact"
+                        disabled={disabledAll || !canLeadSect}
+                        title={leadTip}
+                        data-testid={`btn-sect-lever-vassal-reassure-${rel.sect_id}`}
+                        onClick={() =>
+                          void onRunAction(() =>
+                            dispatchWindowCommand({
+                              kind: "world_misc_op",
+                              op: "use_sect_lever_vassal",
+                              target_id: rel.sect_id,
+                              aux_id: "reassure",
+                              flag: null,
+                            }),
+                          )
+                        }
+                      >
+                        {trSect(lang, "Reassure", "Vỗ về", "安抚")}
+                      </button>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section style={{ ...PANEL_CARD_STYLE, gap: 5 }} data-testid="sect-authority-actions">
+        <div style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-compact)", fontWeight: 700, borderBottom: "1px solid var(--ttd-sepia-line)", paddingBottom: 3 }}>
+          {trSect(lang, "SUCCESSION, ATONEMENT & PETITIONS", "TRUYỀN VỊ, CHUỘC TỘI & THỈNH CẦU", "传承、赎罪与请愿")}
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5 }}>
+          <button
+            type="button"
+            className="ttd-btn ttd-btn-compact"
+            disabled={disabledAll || !data.player_is_member || isLeader || seatVacant || !isStrictElder || !meetsSuccessionRealm}
+            title={
+              !data.player_is_member
+                ? trSect(lang, "Join this sect first.", "Cần gia nhập tông môn trước.", "须先拜入本宗。")
+                : isLeader
+                  ? trSect(lang, "You are already the Sect Head.", "Bạn hiện đã là Tông Chủ.", "你已是本宗宗主。")
+                  : seatVacant
+                    ? trSect(lang, "No incumbent Sect Head to challenge.", "Không có Tông Chủ đương nhiệm để khiêu chiến.", "当前宗主空缺，无可挑战。")
+                    : !isStrictElder
+                      ? trSect(lang, "Only sitting Elders (Trưởng Lão) may challenge the Sect Head.", "Chỉ Trưởng Lão đương nhiệm mới có thể khiêu chiến Tông Chủ.", "仅现任长老可挑战宗主。")
+                      : !meetsSuccessionRealm
+                        ? trSect(lang, `Requires realm tier ${minSuccessionRealm}+.`, `Cần cảnh giới ${minSuccessionRealm}+.`, `须达第 ${minSuccessionRealm} 境以上。`)
+                        : undefined
+            }
+            data-testid="btn-sect-challenge-head"
+            onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "challenge_sect_head", sect_id: data.sect_id }))}
+          >
+            {trSect(lang, "Challenge Head", "Khiêu chiến Tông Chủ", "挑战宗主")}
+          </button>
+          <button
+            type="button"
+            className="ttd-btn ttd-btn-compact"
+            disabled={disabledAll || !data.player_is_member || !seatVacant || !isStrictElder || !meetsSuccessionRealm}
+            title={
+              !data.player_is_member
+                ? trSect(lang, "Join this sect first.", "Cần gia nhập tông môn trước.", "须先拜入本宗。")
+                : !seatVacant
+                  ? trSect(lang, "Succession may only be claimed while the Sect Head seat is vacant.", "Chỉ có thể nhận vị khi ghế Tông Chủ đang trống.", "仅在宗主空缺时可请立宗主。")
+                  : !isStrictElder
+                    ? trSect(lang, "Only sitting Elders (Trưởng Lão) may claim succession.", "Chỉ Trưởng Lão đương nhiệm mới có thể nhận vị.", "仅现任长老可请立宗主。")
+                    : !meetsSuccessionRealm
+                      ? trSect(lang, `Requires realm tier ${minSuccessionRealm}+.`, `Cần cảnh giới ${minSuccessionRealm}+.`, `须达第 ${minSuccessionRealm} 境以上。`)
+                      : undefined
+            }
+            data-testid="btn-sect-claim-succession"
+            onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "claim_sect_succession", sect_id: data.sect_id }))}
+          >
+            {trSect(lang, "Claim Succession", "Nhận vị Tông Chủ", "请立宗主")}
+          </button>
+          <select
+            className="ttd-input"
+            style={{ flex: "none", width: 150, fontSize: "var(--ttd-text-xs)", padding: "2px 4px" }}
+            value={activeAggressorId}
+            disabled={disabledAll || isThienXu || aggressorCandidates.length === 0}
+            aria-label={trSect(lang, "Aggressor sect for Thiên Xu petition", "Tông môn bị thỉnh cầu", "被请愿弹劾宗门")}
+            data-testid="sect-petition-aggressor-select"
+            onChange={(ev) => setSelectedAggressorId(ev.currentTarget.value)}
+          >
+            {aggressorCandidates.length === 0 ? (
+              <option value="">{trSect(lang, "No rival sects", "Không có đối thủ", "无敌对宗门")}</option>
+            ) : (
+              aggressorCandidates.map((rel) => (
+                <option key={rel.sect_id} value={rel.sect_id}>
+                  {rel.sect_name}
+                </option>
+              ))
+            )}
+          </select>
+          <button
+            type="button"
+            className="ttd-btn ttd-btn-compact"
+            disabled={disabledAll || !canPetition}
+            title={petitionTip}
+            data-testid="btn-sect-petition-thien-xu"
+            onClick={() =>
+              void onRunAction(() =>
+                dispatchWindowCommand({
+                  kind: "world_misc_op",
+                  op: "use_sect_lever_petition_thien_xu",
+                  target_id: data.sect_id,
+                  aux_id: activeAggressorId,
+                  flag: null,
+                }),
+              )
+            }
+          >
+            {trSect(lang, "Petition Thiên Xu", "Thỉnh cầu Thiên Xu", "请愿天枢")}
+          </button>
+          {!data.player_is_member && (
+            <button
+              type="button"
+              className="ttd-btn ttd-btn-compact"
+              disabled={disabledAll || !resolvedExpelled || !atSectSeat}
+              title={
+                !resolvedExpelled
+                  ? trSect(lang, "You are not expelled from this sect.", "Bạn không bị trục xuất khỏi tông môn này.", "你未被此宗门逐出。")
+                  : !atSectSeat
+                    ? trSect(lang, "Travel to the sect seat or branch hall to atone for expulsion.", "Hãy tới sơn môn hoặc phân đường để chuộc tội.", "须前往宗门总坛或分堂方可赎罪。")
+                    : trSect(lang, "Atone for expulsion to seek reinstatement.", "Chuộc tội trục xuất để xin quay lại.", "赎罪以申请重返宗门。")
+              }
+              data-testid="btn-sect-atone-expulsion"
+              onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "atone_sect_expulsion", sect_id: data.sect_id }))}
             >
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <EntityLink entityKey={rel.sect_id} label={rel.sect_name} targetKind="sect" />
-              </div>
-              <span style={{ color: diplomacyColorVar(rel.status), fontWeight: 600 }}>{humanizeSlug(rel.status)}</span>
-              <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--ttd-ink-muted)", minWidth: 28, textAlign: "right" }}>
-                {formatNum(rel.relation_score, 0)}
-              </span>
-              <button
-                type="button"
-                className="ttd-btn ttd-btn-compact"
-                disabled={busy || !data.player_is_member}
-                data-testid={`btn-sect-dip-ally-${rel.sect_id}`}
-                onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "sect_diplomacy", target_sect_id: rel.sect_id, action: "ally" }))}
-              >
-                {trSect(lang, "Ally", "Kết minh", "结盟")}
-              </button>
-              <button
-                type="button"
-                className="ttd-btn ttd-btn-compact"
-                disabled={busy || !data.player_is_member}
-                data-testid={`btn-sect-dip-truce-${rel.sect_id}`}
-                onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "sect_diplomacy", target_sect_id: rel.sect_id, action: "truce" }))}
-              >
-                {trSect(lang, "Truce", "Hưu chiến", "停战")}
-              </button>
-              <button
-                type="button"
-                className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                disabled={busy || !data.player_is_member}
-                data-testid={`btn-sect-dip-war-${rel.sect_id}`}
-                onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "sect_diplomacy", target_sect_id: rel.sect_id, action: "war" }))}
-              >
-                {trSect(lang, "War", "Khai chiến", "宣战")}
-              </button>
-            </div>
-          ))}
+              {trSect(lang, "Atone Expulsion", "Chuộc tội hồi tông", "赎罪归宗")}
+            </button>
+          )}
         </div>
-      )}
-    </section>
+      </section>
+    </div>
   );
 }

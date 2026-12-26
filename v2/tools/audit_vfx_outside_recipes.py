@@ -364,13 +364,17 @@ def analyze(oracle_root: Path) -> dict[str, Any]:
         },
         "top_25_non_recipe_functions": top_outside,
         "migration_takeaway": (
-            "vfx_recipes.json holds the 28-archetype metadata table (668 arts, 57 wards, 27 talismans, "
-            "23 tribulation bosses), while 85.8% of fight_vfx_layer.gd function LOC sits outside the "
-            "thin recipe interpreter: parametric archetype choreography (1,461 LOC), parametric signature "
-            "attack choreography (336 LOC driven by path_style/volley_pattern/head_style/prop_id), bespoke "
-            "rig assemblies (support/curse/cleanse/temple bell), shader primitive builders, status/ward/companion "
-            "visuals, 229 Color() literals, and 56 layer-only assets/vfx paths. Wave 3 P4a must port these "
-            "choreography/rig builders into the 28-archetype + 1 beat-interpreter TS/WebGL layer."
+            f"vfx_recipes.json holds the {len(archetype_names)}-archetype metadata table "
+            f"({len(art_ids):,} arts, {len(ward_ids):,} wards, {len(talisman_ids):,} talismans, "
+            f"{len(boss_ids):,} tribulation bosses), while "
+            f"{round(100.0 * outside_recipe_func_loc / max(1, total_func_loc), 1)}% of fight_vfx_layer.gd "
+            f"function LOC sits outside the thin recipe interpreter: parametric archetype choreography "
+            f"({cat_loc.get('archetype_choreography', 0):,} LOC), parametric signature attack choreography "
+            f"({cat_loc.get('bespoke_signature_art', 0):,} LOC driven by {'/'.join(sig_param_keys[:4]) or 'sig params'}), "
+            f"bespoke rig assemblies (support/curse/cleanse/temple bell), shader primitive builders, "
+            f"status/ward/companion visuals, {color_outside_recipe:,} Color() literals, and "
+            f"{len(layer_only_vfx_assets):,} layer-only assets/vfx paths. Wave 3 P4a must port these "
+            f"choreography/rig builders into the {len(archetype_names)}-archetype + 1 beat-interpreter TS/WebGL layer."
         ),
     }
 
@@ -383,7 +387,7 @@ def main() -> int:
 
     report = analyze(args.oracle_root.resolve())
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    args.out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
     s = report["fight_vfx_layer_summary"]
     g = report["vfx_asset_paths_gap"]

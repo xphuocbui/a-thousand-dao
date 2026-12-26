@@ -27,4 +27,12 @@ sample_name: string,
 /**
  * True when at least one person in the cluster is watched/pinned.
  */
-has_watched: boolean, };
+has_watched: boolean, 
+/**
+ * Highest realm tier (`0..=4`) among travelers in this cluster when known.
+ */
+lead_realm_tier?: number | null, 
+/**
+ * Ordered travel path tiles `[x, y]` for active movement display.
+ */
+route_tiles: Array<[number, number]>, };

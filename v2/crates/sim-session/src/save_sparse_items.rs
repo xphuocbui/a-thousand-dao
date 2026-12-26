@@ -259,10 +259,28 @@ pub(crate) fn write_item(w: &mut Writer<'_>, it: &ItemRecord) {
 }
 
 pub(crate) fn read_item(r: &mut Reader<'_>) -> SimResult<ItemRecord> {
+    const N_FIELDS: usize = 76;
+    const { assert!(N_FIELDS <= 128) };
     let cnt = usize::from(r.u8()?);
+    if cnt > N_FIELDS {
+        return Err(corrupt("ItemRecord field count out of bounds"));
+    }
+    let mut seen = [0_u64; 2];
     let mut it = ItemRecord::default();
     for _ in 0..cnt {
         let idx = r.u8()?;
+        let i = usize::from(idx);
+        if i >= N_FIELDS {
+            return Err(corrupt("unknown ItemRecord field index"));
+        }
+        let Some(word) = seen.get_mut(i >> 6) else {
+            return Err(corrupt("unknown ItemRecord field index"));
+        };
+        let bit = 1_u64 << (i & 63);
+        if (*word & bit) != 0 {
+            return Err(corrupt("duplicate ItemRecord field index"));
+        }
+        *word |= bit;
         macro_rules! do_read {
             ($($fidx:literal $field:ident : $kind:ident,)*) => {
                 match idx {

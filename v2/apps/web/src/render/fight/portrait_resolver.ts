@@ -123,6 +123,8 @@ const BEAST_FAMILY_KEYWORDS: readonly (readonly [readonly string[], string])[] =
 ];
 
 let manifestPromise: Promise<LoadedManifest | null> | null = null;
+let manifestRetryAtMs = 0;
+const MANIFEST_RETRY_DELAY_MS = 15_000;
 
 function slugifyName(raw: string): string {
   return raw
@@ -233,14 +235,21 @@ export function normalizeAssetPortraitUrl(raw: string | null | undefined): strin
   return null;
 }
 
-/** Loads and caches `assets/portraits/portraits.json` once per session. */
+/** Loads and caches `assets/portraits/portraits.json` once per session, clearing transient failures (RC507-P3-13). */
 export function loadPortraitsManifest(): Promise<LoadedManifest | null> {
   if (manifestPromise !== null) return manifestPromise;
+  const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+  if (now < manifestRetryAtMs) return Promise.resolve(null);
   manifestPromise = fetch(PORTRAITS_MANIFEST_URL)
     .then(async (res) => {
-      if (!res.ok) return null;
+      if (!res.ok) {
+        manifestPromise = null;
+        manifestRetryAtMs = (typeof performance !== "undefined" ? performance.now() : Date.now()) + MANIFEST_RETRY_DELAY_MS;
+        return null;
+      }
       const raw = (await res.json()) as PortraitsManifest;
       const typeList = Array.isArray(raw.type) ? raw.type : [];
+      manifestRetryAtMs = 0;
       return {
         castSet: new Set(Array.isArray(raw.cast) ? raw.cast : []),
         typeList,
@@ -249,7 +258,11 @@ export function loadPortraitsManifest(): Promise<LoadedManifest | null> {
         tribulationSet: new Set(Array.isArray(raw.tribulation) ? raw.tribulation : []),
       };
     })
-    .catch(() => null);
+    .catch(() => {
+      manifestPromise = null;
+      manifestRetryAtMs = (typeof performance !== "undefined" ? performance.now() : Date.now()) + MANIFEST_RETRY_DELAY_MS;
+      return null;
+    });
   return manifestPromise;
 }
 

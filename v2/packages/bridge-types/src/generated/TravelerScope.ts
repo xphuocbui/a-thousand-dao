@@ -3,4 +3,4 @@
 /**
  * Valid traveler marker filter values for mortal and observer map views.
  */
-export type TravelerScope = "off" | "watched" | "all";
+export type TravelerScope = "off" | "watched" | "arc_leads" | "elites" | "all";

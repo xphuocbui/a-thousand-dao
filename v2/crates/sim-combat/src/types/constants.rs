@@ -435,13 +435,19 @@ impl Constants {
         self.supp.len().saturating_sub(1)
     }
 
+    /// Safe realm-suppression lookup returning `0.0` when `supp` is empty or `gap` is out of range.
+    #[must_use]
+    pub fn supp_at(&self, gap: usize) -> f64 {
+        self.supp.get(gap).copied().unwrap_or(0.0)
+    }
+
     /// Immutable tag interning matching `fc::Constants::intern_tag`.
     #[must_use]
     pub fn intern_tag(&self, s: &str) -> i32 {
         if s.is_empty() {
             return TAG_NONE;
         }
-        if let Some(id) = self.tag_index.get(&s.to_owned()) {
+        if let Some(id) = self.tag_index.get(s) {
             *id
         } else {
             fnv1a_neg_tag(s)
@@ -456,6 +462,50 @@ impl Constants {
         } else {
             ""
         }
+    }
+
+    /// Releases spare capacity across all vectors, strings, and ordered maps.
+    pub fn shrink_to_fit(&mut self) {
+        self.realm_def.shrink_to_fit();
+        self.u.shrink_to_fit();
+        self.supp.shrink_to_fit();
+        self.block_unit.shrink_to_fit();
+        self.realm_lifespan.shrink_to_fit();
+        self.body_as_l3_pts.shrink_to_fit();
+        for (_, ps) in self.prep_choices.iter_mut() {
+            for s in &mut ps.allowed_situations {
+                s.shrink_to_fit();
+            }
+            ps.allowed_situations.shrink_to_fit();
+            ps.life_val_key.shrink_to_fit();
+            ps.option_life_vals.shrink_to_fit();
+            for (_, v) in ps.option_mods.iter_mut() {
+                v.shrink_to_fit();
+            }
+            ps.option_mods.shrink_to_fit();
+            ps.per_pick_mods.shrink_to_fit();
+            ps.easy_trial_effect.shrink_to_fit();
+            ps.sets_life_value.shrink_to_fit();
+        }
+        self.prep_choices.shrink_to_fit();
+        for s in &mut self.dt_names {
+            s.shrink_to_fit();
+        }
+        self.dt_names.shrink_to_fit();
+        for s in &mut self.el_names {
+            s.shrink_to_fit();
+        }
+        self.el_names.shrink_to_fit();
+        for s in &mut self.tag_names {
+            s.shrink_to_fit();
+        }
+        self.tag_names.shrink_to_fit();
+        self.tag_index.shrink_to_fit();
+        for st in &mut self.status {
+            st.name.shrink_to_fit();
+            st.extra_tags.shrink_to_fit();
+        }
+        self.status.shrink_to_fit();
     }
 
     /// Populates all cached `tag_*` IDs from the current `tag_index`.

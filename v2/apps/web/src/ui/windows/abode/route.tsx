@@ -8,8 +8,8 @@
  * (`abode_heal` / `harvest` flipbooks + `spirit_array` backdrop), and audio cues.
  */
 
-import { useEffect, useRef, useState } from "react";
-import type { AbodeDetailView } from "@ttd/bridge-types";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { AbodeDetailView, SettingsView } from "@ttd/bridge-types";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { NonCombatFxController } from "../../../render/fx/non_combat_fx.js";
 import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
@@ -18,32 +18,33 @@ import { IllustratedFrame } from "../../components/IllustratedFrame.js";
 import {
   ERROR_NOTICE_STYLE,
   EntityLink,
-  FILTER_ROW_STYLE,
   KPI_BOX_STYLE,
   KPI_VALUE_STYLE,
   LIST_STACK_STYLE,
   NOTICE_STYLE,
   PILL_BADGE_STYLE,
   SUBTLE_LABEL_STYLE,
-  WindowTooltipPortal,
-  dispatchWindowCommand,
   formatLt,
   formatNum,
+  formatUserCommandError,
   humanizeSlug,
   uiText,
   useWindowLocale,
   useWindowQuery,
   type WindowCommandResult,
 } from "../../components/index.js";
+import { useEffectiveReducedMotion } from "../fight/reduced_motion.js";
 import {
   ABODE_EMBLEM_URL,
   ABODE_HUD_LT_URL,
   ABODE_HUD_QI_URL,
   ABODE_HUD_SECT_URL,
   ABODE_SCREEN_STYLE,
+  ABODE_SCROLL_STYLE,
   ABODE_TWO_COL_STYLE,
   resolveAbodePlacePlate,
 } from "./abode_helpers.js";
+import { AbodeHeaderActions } from "./AbodeHeaderActions.js";
 import { AbodePlotsSection } from "./AbodePlotsSection.js";
 import { AbodeWorksSection } from "./AbodeWorksSection.js";
 
@@ -54,15 +55,15 @@ export const route: WindowRouteMeta = {
   titleKey: "ui.abode.title",
 };
 
-function AbodeScreen(_props: WindowRouteProps) {
+function AbodeScreen(props: WindowRouteProps) {
   const lang = useWindowLocale();
   const fxStageRef = useRef<HTMLDivElement | null>(null);
   const fxRef = useRef<NonCombatFxController | null>(null);
   const [selectedHerb, setSelectedHerb] = useState<string>("");
   const [selectedRecipe, setSelectedRecipe] = useState<string>("");
   const [recipeIds, setRecipeIds] = useState<readonly string[]>([]);
-  const [residenceGrade, setResidenceGrade] = useState<number>(1);
-  const [confirmOpenCave, setConfirmOpenCave] = useState<boolean>(false);
+  const [recipeLoadError, setRecipeLoadError] = useState<string | null>(null);
+  const [recipeRetryTick, setRecipeRetryTick] = useState<number>(0);
   const [sleepSeasons, setSleepSeasons] = useState<number>(4);
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
@@ -71,13 +72,27 @@ function AbodeScreen(_props: WindowRouteProps) {
     "abode_detail",
     { kind: "abode_detail" },
   );
+  const settingsQuery = useWindowQuery<SettingsView & { readonly kind: "settings" }>(
+    "settings",
+    { kind: "settings" },
+  );
+  const reducedMotion = useEffectiveReducedMotion(settingsQuery.data?.reduced_motion);
 
   const data = query.data;
+  const isRented = data?.is_rented === true;
+
+  const reloadRecipes = useCallback(() => {
+    setRecipeRetryTick((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
+    setRecipeLoadError(null);
     void fetch("/assets/data/items_recipes.json")
-      .then((res) => (res.ok ? (res.json() as Promise<unknown>) : null))
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json() as Promise<unknown>;
+      })
       .then((raw) => {
         if (cancelled || typeof raw !== "object" || raw === null) return;
         const recs = (raw as { readonly recipes?: unknown }).recipes;
@@ -93,14 +108,18 @@ function AbodeScreen(_props: WindowRouteProps) {
         }
         if (ids.length > 0) setRecipeIds(ids);
       })
-      .catch(() => undefined);
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setRecipeLoadError(err instanceof Error ? err.message : String(err));
+        }
+      });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [recipeRetryTick]);
 
   useEffect(() => {
-    const controller = new NonCombatFxController(false);
+    const controller = new NonCombatFxController(reducedMotion);
     fxRef.current = controller;
     if (fxStageRef.current !== null) {
       controller.attachOverlay(fxStageRef.current);
@@ -111,6 +130,10 @@ function AbodeScreen(_props: WindowRouteProps) {
       fxRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    fxRef.current?.setReducedMotion(reducedMotion);
+  }, [reducedMotion]);
 
   useEffect(() => {
     if (data === null || fxRef.current === null) return;
@@ -131,8 +154,7 @@ function AbodeScreen(_props: WindowRouteProps) {
       if (sfxCue !== undefined) playGameSfx(sfxCue);
       else playUiCue("button_click");
       if (fxCue !== undefined && fxRef.current !== null) {
-        fxRef.current.trigger(fxCue, { intensity: 0.78, durationSec: 1.1 }, performance.now());
-        fxRef.current.advance(0.18);
+        fxRef.current.trigger(fxCue, { intensity: 0.78, durationSec: 1.1 });
       }
       query.refetch();
     } else {
@@ -140,17 +162,24 @@ function AbodeScreen(_props: WindowRouteProps) {
     }
   };
 
-  const activeHerb = selectedHerb.length > 0 ? selectedHerb : (data?.known_herbs[0] ?? "");
-  const activeRecipe = selectedRecipe.length > 0 ? selectedRecipe : (recipeIds[0] ?? "");
-  const qiPct = data !== null ? Math.max(8, Math.min(100, (data.qi_density / 4.0) * 100)) : 0;
+  const activeHerb =
+    selectedHerb.length > 0 && (data?.known_herbs.includes(selectedHerb) ?? false)
+      ? selectedHerb
+      : (data?.known_herbs[0] ?? "");
+  const activeRecipe =
+    selectedRecipe.length > 0 && recipeIds.includes(selectedRecipe)
+      ? selectedRecipe
+      : (recipeIds[0] ?? "");
+  const busyOrLocked = busyCmd || props.locked;
+  const qiPct = data !== null ? Math.max(0, Math.min(100, (data.qi_density / 4.0) * 100)) : 0;
 
   const preflightItems: PreflightBadgeItem[] = [];
   if (data !== null) {
     preflightItems.push({
       id: "abode_status",
       label: data.has_abode
-        ? uiText(lang, `Grade ${data.abode_grade} Sanctuary`, `Động Phủ Bậc ${data.abode_grade}`)
-        : uiText(lang, "Unclaimed Grounds", "Chưa Khai Phủ"),
+        ? uiText(lang, `Grade ${data.abode_grade} Sanctuary`, `Động Phủ Bậc ${data.abode_grade}`, `${data.abode_grade}阶洞府`)
+        : uiText(lang, "Unclaimed Grounds", "Chưa Khai Phủ", "尚未开辟"),
       tone: data.has_abode ? "ok" : "warn",
       icon: data.has_abode ? "ok" : "warn",
     });
@@ -158,8 +187,8 @@ function AbodeScreen(_props: WindowRouteProps) {
       id: "upkeep",
       label:
         data.unpaid_seasons > 0
-          ? uiText(lang, `${data.unpaid_seasons} Unpaid Seasons`, `Nợ ${data.unpaid_seasons} Quý`)
-          : uiText(lang, "Upkeep Current", "Không Nợ Phí"),
+          ? uiText(lang, `${data.unpaid_seasons} Unpaid Seasons`, `Nợ ${data.unpaid_seasons} Quý`, `欠费 ${data.unpaid_seasons} 季`)
+          : uiText(lang, "Upkeep Current", "Không Nợ Phí", "租金已清"),
       tone: data.unpaid_seasons > 0 ? "error" : "ok",
       icon: data.unpaid_seasons > 0 ? "lock" : "ok",
     });
@@ -167,7 +196,7 @@ function AbodeScreen(_props: WindowRouteProps) {
     if (ripe > 0) {
       preflightItems.push({
         id: "ripe_herbs",
-        label: uiText(lang, `${ripe} Ripe Plots`, `${ripe} Ruộng Đã Chín`),
+        label: uiText(lang, `${ripe} Ripe Plots`, `${ripe} Ruộng Đã Chín`, `${ripe} 块药田已成熟`),
         tone: "ok",
         icon: "ok",
       });
@@ -181,29 +210,50 @@ function AbodeScreen(_props: WindowRouteProps) {
       style={ABODE_SCREEN_STYLE}
       data-testid="window-abode"
     >
-      <WindowTooltipPortal />
-
-      <div style={{ ...LIST_STACK_STYLE, position: "relative", zIndex: 10 }}>
+      <div style={{ ...LIST_STACK_STYLE, ...ABODE_SCROLL_STYLE }}>
         {cmdStatus !== null && (
           <div
             style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE}
             role={cmdStatus.ok ? "status" : "alert"}
             data-testid="abode-command-status"
           >
-            {cmdStatus.errorCode !== null ? `${cmdStatus.errorCode}: ` : ""}
-            {cmdStatus.message}
+            {cmdStatus.ok ? cmdStatus.message : formatUserCommandError(cmdStatus, lang)}
           </div>
         )}
 
         {query.loading && data === null && (
           <div style={NOTICE_STYLE}>
-            {uiText(lang, "Loading Cave Abode...", "Đang tải Động Phủ...")}
+            {uiText(lang, "Loading Cave Abode...", "Đang tải Động Phủ...", "正在加载洞府...")}
           </div>
         )}
 
         {query.error !== null && (
           <div style={ERROR_NOTICE_STYLE} role="alert">
-            {query.error}
+            {formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}
+          </div>
+        )}
+
+        {recipeLoadError !== null && (
+          <div
+            style={{ ...NOTICE_STYLE, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}
+            role="status"
+            data-testid="abode-recipe-load-warning"
+          >
+            <span>
+              {uiText(
+                lang,
+                `Plant-plan recipe catalog failed to load (${recipeLoadError}).`,
+                `Không tải được danh mục đan phương gieo trồng (${recipeLoadError}).`,
+                `药田种植方案目录加载失败（${recipeLoadError}）。`,
+              )}
+            </span>
+            <button
+              type="button"
+              className="ttd-btn ttd-btn-compact"
+              onClick={reloadRecipes}
+            >
+              {uiText(lang, "Retry", "Thử lại", "重试")}
+            </button>
           </div>
         )}
 
@@ -215,6 +265,7 @@ function AbodeScreen(_props: WindowRouteProps) {
                 lang,
                 "Cultivate ambient spiritual qi, tend medicinal plots, and erect protective formations.",
                 "Tụ hội linh khí, chăm sóc dược viên và bố trí hộ phủ đại trận.",
+                "汇聚灵气，照料药田并布置护府大阵。",
               )}
               iconUrl={ABODE_EMBLEM_URL}
               realmTone={Math.max(0, data.abode_grade)}
@@ -222,147 +273,20 @@ function AbodeScreen(_props: WindowRouteProps) {
               badge={
                 <span style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-brass-bright)" }}>
                   {data.has_abode
-                    ? `${uiText(lang, "Grade", "Bậc")} ${data.abode_grade}`
-                    : uiText(lang, "Unclaimed", "Chưa khai phủ")}
+                    ? `${isRented ? uiText(lang, "Rented", "Thuê", "租住") : uiText(lang, "Cave", "Động Phủ", "洞府")} · ${uiText(lang, "Grade", "Bậc", "阶位")} ${data.abode_grade}`
+                    : uiText(lang, "Unclaimed", "Chưa khai phủ", "未开辟")}
                 </span>
               }
               headerAction={
-                <div style={FILTER_ROW_STYLE}>
-                  {data.has_abode && (
-                    <select
-                      className="ttd-input"
-                      style={{ flex: "none", width: 88 }}
-                      value={residenceGrade}
-                      aria-label={uiText(lang, "Residence grade", "Bậc động phủ")}
-                      data-testid="abode-residence-grade"
-                      onChange={(ev) => setResidenceGrade(Math.max(1, Math.min(4, Number(ev.target.value) || 1)))}
-                    >
-                      {[1, 2, 3, 4].map((g) => (
-                        <option key={g} value={g}>
-                          {uiText(lang, `Grade ${g}`, `Bậc ${g}`)}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  <button
-                    type="button"
-                    className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                    disabled={busyCmd}
-                    data-testid="btn-abode-open"
-                    onClick={() =>
-                      void runAction(
-                        () =>
-                          dispatchWindowCommand(
-                            data.has_abode
-                              ? {
-                                  kind: "abode_op",
-                                  op: "take_residence",
-                                  place_id: data.place_id,
-                                  work_id: null,
-                                  herb_id: null,
-                                  plot_index: null,
-                                  seasons: Math.max(1, Math.min(4, residenceGrade)),
-                                }
-                              : {
-                                  kind: "craft_action",
-                                  action: "claim_abode",
-                                  recipe_id: data.place_id ?? "",
-                                  qty: 1,
-                                  target_item_id: null,
-                                },
-                          ),
-                        "abode_heal",
-                      )
-                    }
-                  >
-                    {data.has_abode
-                      ? uiText(lang, `Take Residence (G${residenceGrade})`, `Nhập Trú (B${residenceGrade})`)
-                      : uiText(lang, "Claim Abode", "Khai Động Phủ")}
-                  </button>
-                  <button
-                    type="button"
-                    className="ttd-btn ttd-btn-compact"
-                    disabled={busyCmd}
-                    data-testid="btn-abode-raise"
-                    onClick={() =>
-                      void runAction(
-                        () =>
-                          dispatchWindowCommand({
-                            kind: "craft_action",
-                            action: "raise_abode",
-                            recipe_id: data.place_id ?? "",
-                            qty: 1,
-                            target_item_id: null,
-                          }),
-                        "abode_heal",
-                      )
-                    }
-                  >
-                    {uiText(lang, "Raise Grade", "Nâng Bậc")}
-                  </button>
-                  <button
-                    type="button"
-                    className="ttd-btn ttd-btn-compact"
-                    disabled={busyCmd}
-                    data-testid="btn-abode-inspect"
-                    onClick={() => {
-                      playUiCue("button_click");
-                      setConfirmOpenCave(false);
-                      query.refetch();
-                      setCmdStatus({
-                        ok: true,
-                        message: uiText(
-                          lang,
-                          `Inspected ${data.place_name} (Qi ${formatNum(data.qi_density, 2)}x, ${data.plots.length} plots).`,
-                          `Đã khảo sát ${data.place_name} (Linh khí ${formatNum(data.qi_density, 2)}x, ${data.plots.length} ô).`,
-                        ),
-                        errorCode: null,
-                      });
-                    }}
-                  >
-                    {uiText(lang, "Inspect Grounds", "Khảo Sát")}
-                  </button>
-                  <button
-                    type="button"
-                    className="ttd-btn ttd-btn-compact"
-                    disabled={busyCmd}
-                    data-testid="btn-abode-op-open"
-                    title={uiText(lang, "Opens a cave abode and costs 100 LT.", "Mở động phủ tốn 100 LT.")}
-                    onClick={() => {
-                      if (!confirmOpenCave) {
-                        setConfirmOpenCave(true);
-                        setCmdStatus({
-                          ok: true,
-                          message: uiText(
-                            lang,
-                            "Click again to confirm opening a cave abode (costs 100 LT).",
-                            "Nhấn lần nữa để xác nhận mở động phủ (tốn 100 LT).",
-                          ),
-                          errorCode: null,
-                        });
-                        return;
-                      }
-                      setConfirmOpenCave(false);
-                      void runAction(
-                        () =>
-                          dispatchWindowCommand({
-                            kind: "abode_op",
-                            op: "open_abode",
-                            place_id: data.place_id,
-                            work_id: null,
-                            herb_id: null,
-                            plot_index: null,
-                            seasons: null,
-                          }),
-                        "abode_heal",
-                      );
-                    }}
-                  >
-                    {confirmOpenCave
-                      ? uiText(lang, "Confirm (100 LT)?", "Xác Nhận (100 LT)?")
-                      : uiText(lang, "Open Cave (100 LT)", "Mở Phủ (100 LT)")}
-                  </button>
-                </div>
+                <AbodeHeaderActions
+                  data={data}
+                  lang={lang}
+                  subject={props.subject}
+                  busyOrLocked={busyOrLocked}
+                  onSetStatus={setCmdStatus}
+                  onRefetch={query.refetch}
+                  onRunAction={runAction}
+                />
               }
             >
               <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
@@ -403,8 +327,8 @@ function AbodeScreen(_props: WindowRouteProps) {
                     {data.place_id !== null && (
                       <EntityLink
                         entityKey={data.place_id}
-                        label={data.place_id}
-                        targetKind="provinces"
+                        label={data.place_name}
+                        targetKind="places"
                       />
                     )}
                   </div>
@@ -419,7 +343,7 @@ function AbodeScreen(_props: WindowRouteProps) {
                     <div style={KPI_BOX_STYLE}>
                       <span style={{ ...SUBTLE_LABEL_STYLE, display: "inline-flex", alignItems: "center", gap: 4 }}>
                         <img src={ABODE_HUD_QI_URL} alt="" aria-hidden="true" width={12} height={12} />
-                        {uiText(lang, "Qi Density", "Mật độ linh khí")}
+                        {uiText(lang, "Qi Density", "Mật độ linh khí", "灵气浓度")}
                       </span>
                       <span style={KPI_VALUE_STYLE} data-testid="abode-qi-density">
                         {formatNum(data.qi_density, 2)}x
@@ -428,15 +352,15 @@ function AbodeScreen(_props: WindowRouteProps) {
                     <div style={KPI_BOX_STYLE}>
                       <span style={{ ...SUBTLE_LABEL_STYLE, display: "inline-flex", alignItems: "center", gap: 4 }}>
                         <img src={ABODE_HUD_SECT_URL} alt="" aria-hidden="true" width={12} height={12} />
-                        {uiText(lang, "Tu Linh Array", "Tụ Linh Trận")}
+                        {uiText(lang, "Tu Linh Array", "Tụ Linh Trận", "聚灵阵")}
                       </span>
                       <span style={KPI_VALUE_STYLE} data-testid="abode-array-level">
-                        {uiText(lang, `Lv. ${data.array_level}`, `Cấp ${data.array_level}`)}
+                        {uiText(lang, `Lv. ${data.array_level}`, `Cấp ${data.array_level}`, `${data.array_level}级`)}
                       </span>
                     </div>
                     <div style={KPI_BOX_STYLE}>
                       <span style={SUBTLE_LABEL_STYLE}>
-                        {uiText(lang, "Unpaid Seasons", "Quý nợ thuê")}
+                        {uiText(lang, "Unpaid Seasons", "Quý nợ thuê", "欠费季数")}
                       </span>
                       <span
                         style={{
@@ -453,7 +377,7 @@ function AbodeScreen(_props: WindowRouteProps) {
                     <div style={KPI_BOX_STYLE}>
                       <span style={{ ...SUBTLE_LABEL_STYLE, display: "inline-flex", alignItems: "center", gap: 4 }}>
                         <img src={ABODE_HUD_LT_URL} alt="" aria-hidden="true" width={12} height={12} />
-                        {uiText(lang, "Player Balance", "Linh thạch")}
+                        {uiText(lang, "Player Balance", "Linh thạch", "灵石余额")}
                       </span>
                       <span style={KPI_VALUE_STYLE} data-testid="abode-balance">
                         {formatLt(data.player_balance)}
@@ -491,7 +415,7 @@ function AbodeScreen(_props: WindowRouteProps) {
                 recipeIds={recipeIds}
                 activeRecipe={activeRecipe}
                 onSelectRecipe={setSelectedRecipe}
-                busyCmd={busyCmd}
+                busyCmd={busyOrLocked}
                 onRunAction={runAction}
               />
               <AbodeWorksSection
@@ -499,7 +423,7 @@ function AbodeScreen(_props: WindowRouteProps) {
                 lang={lang}
                 sleepSeasons={sleepSeasons}
                 onChangeSleepSeasons={setSleepSeasons}
-                busyCmd={busyCmd}
+                busyCmd={busyOrLocked}
                 onRunAction={runAction}
               />
             </div>

@@ -363,7 +363,12 @@ pub fn defend(
 
     let dfn_g = f.side(dfn_idx).g;
     let drain_scale = f.k.drain_scale;
-    let mut bill = bill_share * dp_drain * drain_scale / dp_ward_layer / dfn_g * bill_up;
+    let safe_denom = dp_ward_layer > 0.0 && dfn_g > 0.0;
+    let mut bill = if safe_denom {
+        bill_share * dp_drain * drain_scale / dp_ward_layer / dfn_g * bill_up
+    } else {
+        0.0
+    };
     for i in 0..met.len() {
         let wi = met.ward_idx(i);
         let (model, w_drain) = {
@@ -374,7 +379,9 @@ pub fn defend(
         if model == WardModel::Drain && r > 0.0 && r_raw > 0.0 && prevented > 0.0 {
             let share = prevented * met.pts(i) / r_raw;
             bill_share += share;
-            bill += share * w_drain * drain_scale / dp_ward_layer / dfn_g * bill_up;
+            if safe_denom {
+                bill += share * w_drain * drain_scale / dp_ward_layer / dfn_g * bill_up;
+            }
         }
     }
     if bill > 0.0 {

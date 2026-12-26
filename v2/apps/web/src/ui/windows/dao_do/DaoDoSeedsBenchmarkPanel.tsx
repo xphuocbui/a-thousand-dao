@@ -11,34 +11,28 @@
  * Strictly zero raw `#hex` literals, zero `three` imports, `fontSize >= 10`.
  */
 
-import type { CharacterView, CommandEnvelope, WireReply, WireRequest } from "@ttd/bridge-types";
+import type { Locale } from "@ttd/bridge-types";
 import type { PortGameClient } from "../../../client/port_protocol.js";
-import { fnv1a32 } from "../../../l10n/text_norm.js";
 import { trUiText, type SupportedUiLocale } from "../../../l10n/ui_text.js";
 import { isDocumentColorblind, resolveElementIcon } from "../../components/asset_resolvers.js";
 import { getWindowL10n } from "../../components/window_runtime.js";
+import { notifySharedRevision } from "../../shell/shared_session.js";
+import {
+  BENCHMARK_SAMPLE_COUNT,
+  classifyBenchmarkWinCode,
+  fetchDaoSeedPurities,
+  runLiveDaoBenchmark as runLiveDaoBenchmarkCore,
+  type DaoBenchmarkBucket,
+  type DaoBenchmarkResult,
+} from "./dao_logic.js";
 
-export const BENCHMARK_SAMPLE_COUNT = 24;
-
-export interface DaoBenchmarkBucket {
-  readonly samples: number;
-  readonly wins: number;
-  readonly draws: number;
-  readonly losses: number;
-  readonly winPct: number;
-  readonly drawPct: number;
-  readonly scorePct: number;
-  readonly ciHalfPct: number;
-  readonly medianSec: number;
-  readonly oomPct: number;
-}
-
-export interface DaoBenchmarkResult {
-  readonly ok: boolean;
-  readonly samples: number;
-  readonly errorMessage: string | null;
-  readonly overall: DaoBenchmarkBucket | null;
-}
+export {
+  BENCHMARK_SAMPLE_COUNT,
+  classifyBenchmarkWinCode,
+  fetchDaoSeedPurities,
+  type DaoBenchmarkBucket,
+  type DaoBenchmarkResult,
+};
 
 interface BuildSeedSpec {
   readonly id: "kim" | "moc" | "thuy" | "hoa" | "tho" | "hon_don";
@@ -107,120 +101,24 @@ const SEED_CATALOG: Readonly<Record<BuildSeedSpec["id"], BuildSeedSpec>> = {
   },
 };
 
-function wilsonHalfWidthPct(wins: number, draws: number, n: number): number {
-  if (n <= 0) return 0;
-  const z = 1.96;
-  const p = Math.max(0, Math.min(1, (wins + 0.5 * draws) / n));
-  const denom = 1 + (z * z) / n;
-  const half = (z * Math.sqrt((p * (1 - p) + (z * z) / (4 * n)) / n)) / denom;
-  return half * 100;
-}
-
-function median(values: readonly number[]): number {
-  if (values.length === 0) return 0;
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  if (sorted.length % 2 === 1) return sorted[mid] ?? 0;
-  return ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
-}
-
-/** Fetches live `linh_can_*` spiritual root purities for ranking Build Seeds. */
-export async function fetchDaoSeedPurities(client: PortGameClient): Promise<Record<string, number>> {
-  const out: Record<string, number> = {};
-  try {
-    const req: WireRequest = { kind: "view", view: { kind: "character_detail", person_id: null }, locale: "en" };
-    const env: CommandEnvelope = { kind: req.kind, locale: "en", payloadJson: JSON.stringify(req) };
-    const res = await client.post(env, { timeoutMs: 15_000 });
-    if (!res.ok) return out;
-    const reply = JSON.parse(res.payloadJson) as WireReply;
-    if (reply.kind !== "character_detail") return out;
-    const charView = reply as CharacterView;
-    for (const row of charView.stats) {
-      if (row.key.startsWith("linh_can_") && Number.isFinite(row.total) && row.total > 0) {
-        out[row.key.slice("linh_can_".length)] = row.total;
-      }
-    }
-  } catch {
-    // Optional enrichment: panel falls back cleanly to kim/hoa/thuy seeds.
-  }
-  return out;
-}
-
-/** Runs `samples` live `run_practice_fight` bouts through `SimHost` and aggregates Wilson 95% CI stats. */
+/** Runs `samples` live `run_practice_fight` bouts through `SimHost` and bumps shared session revision on finish. */
 export async function runLiveDaoBenchmark(
   client: PortGameClient,
   samples: number,
   onProgress: (done: number, total: number) => void,
   shouldCancel: () => boolean,
+  opponentIds: readonly string[] = [],
+  locale: Locale = "en",
 ): Promise<DaoBenchmarkResult> {
-  const total = Math.max(1, Math.trunc(samples));
-  const baseSeed = fnv1a32(`dao_bench:${Date.now()}`);
-  let wins = 0;
-  let draws = 0;
-  let losses = 0;
-  let oomCount = 0;
-  const durationsSec: number[] = [];
-
-  for (let i = 0; i < total; i += 1) {
-    if (shouldCancel()) break;
-    const seed = String(((baseSeed + Math.imul(i + 1, 7919)) >>> 0) || 1);
-    const cmdReq: WireRequest = {
-      kind: "command",
-      command: { kind: "run_practice_fight", opponent_id: null, seed },
-      locale: "en",
-    };
-    const cmdRes = await client.post(
-      { kind: cmdReq.kind, locale: "en", payloadJson: JSON.stringify(cmdReq) },
-      { timeoutMs: 25_000 },
-    );
-    if (!cmdRes.ok) {
-      return { ok: false, samples: i, errorMessage: cmdRes.error.message, overall: null };
-    }
-    const cmdReply = JSON.parse(cmdRes.payloadJson) as WireReply;
-    if (cmdReply.kind === "error") {
-      return { ok: false, samples: i, errorMessage: cmdReply.error.message, overall: null };
-    }
-    const fbReq: WireRequest = { kind: "view", view: { kind: "fight_playback", fight_id: null }, locale: "en" };
-    const fbRes = await client.post(
-      { kind: fbReq.kind, locale: "en", payloadJson: JSON.stringify(fbReq) },
-      { timeoutMs: 25_000 },
-    );
-    if (fbRes.ok) {
-      const fbReply = JSON.parse(fbRes.payloadJson) as WireReply;
-      if (fbReply.kind === "fight_playback") {
-        const w = fbReply.win_code.toLowerCase();
-        if (w === "a") wins += 1;
-        else if (w === "draw" || w === "time" || w === "") draws += 1;
-        else losses += 1;
-        durationsSec.push(Math.max(0, fbReply.duration_ms / 1000));
-        if (
-          fbReply.log_rows.some((r) => r.kind.toLowerCase().includes("oom")) ||
-          fbReply.missed_casts.some((m) => m.first_reason.toLowerCase().includes("qi") || m.first_reason.toLowerCase().includes("oom"))
-        ) {
-          oomCount += 1;
-        }
-      }
-    }
-    onProgress(i + 1, total);
-  }
-
-  const completed = wins + draws + losses;
-  if (completed === 0) {
-    return { ok: false, samples: 0, errorMessage: "Benchmark cancelled or returned no bouts.", overall: null };
-  }
-  const overall: DaoBenchmarkBucket = {
-    samples: completed,
-    wins,
-    draws,
-    losses,
-    winPct: (wins / completed) * 100,
-    drawPct: (draws / completed) * 100,
-    scorePct: ((wins + 0.5 * draws) / completed) * 100,
-    ciHalfPct: wilsonHalfWidthPct(wins, draws, completed),
-    medianSec: median(durationsSec),
-    oomPct: (oomCount / completed) * 100,
-  };
-  return { ok: true, samples: completed, errorMessage: null, overall };
+  return runLiveDaoBenchmarkCore(
+    client,
+    samples,
+    onProgress,
+    shouldCancel,
+    opponentIds,
+    locale,
+    notifySharedRevision,
+  );
 }
 
 export interface DaoDoBuildSeedsPanelProps {
@@ -258,7 +156,7 @@ export function DaoDoBuildSeedsPanel({
       data-testid="dao-build-seeds-panel"
     >
       <div className="dao-popover-head">
-        <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: 16, color: "var(--ttd-brass-bright)" }}>
+        <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-large)", color: "var(--ttd-brass-bright)" }}>
           {trUiText(locale, "Build Seeds (Đạo Chủng)", "Đạo Chủng Gợi Ý", "道种指引", l10n)}
         </strong>
         <button type="button" className="ttd-btn ttd-btn-compact" onClick={onClose} aria-label="Close Build Seeds">×</button>
@@ -309,6 +207,7 @@ export interface DaoDoBenchmarkPanelProps {
   readonly total: number;
   readonly result: DaoBenchmarkResult | null;
   readonly locale: SupportedUiLocale;
+  readonly readOnly?: boolean;
   readonly onRerun: () => void;
   readonly onCancel: () => void;
   readonly onClose: () => void;
@@ -321,6 +220,7 @@ export function DaoDoBenchmarkPanel({
   total,
   result,
   locale,
+  readOnly = false,
   onRerun,
   onCancel,
   onClose,
@@ -335,7 +235,7 @@ export function DaoDoBenchmarkPanel({
       data-testid="dao-benchmark-panel"
     >
       <div className="dao-popover-head">
-        <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: 16, color: "var(--ttd-brass-bright)" }}>
+        <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-large)", color: "var(--ttd-brass-bright)" }}>
           {trUiText(locale, `Arena Benchmark (${total} Fights)`, `Đánh Giá Chiến Lực (${total} Trận)`, `演武评测 (${total} 场)`, l10n)}
         </strong>
         <button type="button" className="ttd-btn ttd-btn-compact" onClick={onClose} aria-label="Close Benchmark">×</button>
@@ -366,11 +266,31 @@ export function DaoDoBenchmarkPanel({
               {trUiText(locale, "Live Practice Benchmark", "Thực Chiến Chuẩn", "实战基准评测", l10n)} ({bucket.samples})
             </div>
             <div style={{ color: "var(--ttd-amber-wood)", fontVariantNumeric: "tabular-nums" }}>
-              Win {bucket.winPct.toFixed(1)}% · Draw {bucket.drawPct.toFixed(1)}% · Score {bucket.scorePct.toFixed(1)}% ± {bucket.ciHalfPct.toFixed(1)}% (95% Wilson CI)
+              {trUiText(locale, "Win", "Thắng", "胜", l10n)} {bucket.winPct.toFixed(1)}% ·{" "}
+              {trUiText(locale, "Draw", "Hòa", "平", l10n)} {bucket.drawPct.toFixed(1)}%
+              {bucket.flights > 0
+                ? ` · ${trUiText(locale, "Flight", "Độn tẩu", "遁走", l10n)} ${bucket.flightPct.toFixed(1)}%`
+                : ""}{" "}
+              · {trUiText(locale, "Score", "Điểm", "综合", l10n)} {bucket.scorePct.toFixed(1)}% ± {bucket.ciHalfPct.toFixed(1)}% (95% CI)
             </div>
             <div className="dao-muted" style={{ marginTop: 3, fontVariantNumeric: "tabular-nums" }}>
-              {bucket.wins}W / {bucket.draws}D / {bucket.losses}L · Median {bucket.medianSec.toFixed(1)}s · OOM {bucket.oomPct.toFixed(1)}%
+              {bucket.wins}W / {bucket.draws}D{bucket.flights > 0 ? ` / ${bucket.flights}F` : ""} / {bucket.losses}L ·{" "}
+              {trUiText(locale, "Median", "Trung vị", "中位时长", l10n)} {bucket.medianSec.toFixed(1)}s · OOM {bucket.oomPct.toFixed(1)}%
             </div>
+            {result !== null && result.failedBouts > 0 && (
+              <div
+                style={{ marginTop: 4, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-cinnabar-light)" }}
+                data-testid="dao-benchmark-failed-bouts"
+              >
+                {trUiText(
+                  locale,
+                  `${result.failedBouts} bout(s) dropped due to playback fetch errors.`,
+                  `${result.failedBouts} trận bị bỏ qua do lỗi tải diễn biến.`,
+                  `有 ${result.failedBouts} 场因回放拉取失败而未计入。`,
+                  l10n,
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -385,7 +305,13 @@ export function DaoDoBenchmarkPanel({
         </div>
 
         {!running && (
-          <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-active" onClick={onRerun} data-testid="btn-dao-benchmark-rerun">
+          <button
+            type="button"
+            className="ttd-btn ttd-btn-compact ttd-btn-active"
+            disabled={readOnly}
+            onClick={onRerun}
+            data-testid="btn-dao-benchmark-rerun"
+          >
             {trUiText(locale, `Run ${total} Fights`, `Chạy ${total} Trận`, `运行 ${total} 场`, l10n)}
           </button>
         )}

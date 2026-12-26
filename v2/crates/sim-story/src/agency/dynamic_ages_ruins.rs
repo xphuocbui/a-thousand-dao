@@ -7,7 +7,35 @@ use sim_state::{Holder, MarketKey, MoneyCause, WorldDb};
 
 use super::{DynamicAgesConfig, RuinDelveResult, RuinFormResult};
 
-/// Stamps a permanent ruin record and optionally diverts `divert_estate` into a conserved stash account.
+const SERIES_SUM_COLS: [&str; 6] = [
+    "births",
+    "deaths_nat",
+    "deaths_viol",
+    "high_bt_4s",
+    "gdp_turnover",
+    "auction_vol",
+];
+
+fn ruin_priority(kind: &str) -> u8 {
+    match kind {
+        "sect_fall" | "god_shatter" => 3,
+        "ht_fall" => 2,
+        _ => 1,
+    }
+}
+
+/// Optional metadata for [`form_ruin_with_cfg`].
+pub struct RuinFormSpec<'a> {
+    pub place_id: &'a str,
+    pub kind: &'a str,
+    pub year: i32,
+    pub season: u32,
+    pub source_person: Option<PersonId>,
+    pub divert_estate: f64,
+}
+
+/// Stamps a permanent ruin record honoring default caps and optionally diverting
+/// `divert_estate` into a conserved stash account.
 pub fn form_ruin(
     db: &mut WorldDb,
     place_id: &str,
@@ -17,25 +45,186 @@ pub fn form_ruin(
     source_person: Option<PersonId>,
     divert_estate: f64,
 ) -> RuinFormResult {
+    form_ruin_with_cfg(
+        db,
+        &RuinFormSpec {
+            place_id,
+            kind,
+            year,
+            season,
+            source_person,
+            divert_estate,
+        },
+        &DynamicAgesConfig::default(),
+    )
+}
+
+/// Config-aware variant of [`form_ruin`] enforcing `ruin_per_place_cap`, `ruin_map_cap`, and
+/// `ruin_ledger_cap` (`dynamic_ages.json`).
+pub fn form_ruin_with_cfg(
+    db: &mut WorldDb,
+    spec: &RuinFormSpec<'_>,
+    cfg: &DynamicAgesConfig,
+) -> RuinFormResult {
+    let place_id = spec.place_id;
+    let kind = spec.kind;
+    let year = spec.year;
+    let season = spec.season;
+    let source_person = spec.source_person;
+    let divert_estate = spec.divert_estate;
     let mut ledgers = ensure_ledgers(db);
     let mut ruins = ledgers
         .get("ruins")
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default();
-    let ruin_id = format!("ruin_{year}_{kind}_{}", ruins.len() + 1);
+
+    // Per-place active ruin cap: merge/deepen when incoming priority <= lowest active (`RC04-P1-33`).
+    let per_place_cap = cfg.ruin_per_place_cap.max(1);
+    let active_here: Vec<usize> = ruins
+        .iter()
+        .enumerate()
+        .filter(|(_, v)| {
+            v.get("map_active").and_then(Value::as_bool).unwrap_or(true)
+                && v.get("place_id").and_then(Value::as_str) == Some(place_id)
+        })
+        .map(|(i, _)| i)
+        .collect();
+    if active_here.len() >= per_place_cap
+        && let Some(&lowest_idx) = active_here.iter().min_by_key(|&&i| {
+            let rk = ruins[i]
+                .get("kind")
+                .and_then(Value::as_str)
+                .unwrap_or("mega_battle");
+            let ry = ruins[i].get("year").and_then(Value::as_i64).unwrap_or(0);
+            (ruin_priority(rk), ry)
+        })
+    {
+        let lowest_prio = ruin_priority(
+            ruins[lowest_idx]
+                .get("kind")
+                .and_then(Value::as_str)
+                .unwrap_or("mega_battle"),
+        );
+        if ruin_priority(kind) <= lowest_prio {
+            let existing_id = ruins[lowest_idx]
+                .get("id")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
+            let existing_stash = ruins[lowest_idx]
+                .get("stash_acct")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
+            let stash_clean = existing_stash
+                .strip_prefix("stash:")
+                .unwrap_or(&existing_stash)
+                .to_owned();
+            if divert_estate > 0.0
+                && !stash_clean.is_empty()
+                && let Some(pid) = source_person
+            {
+                let src_holder = if db.ledger.player_id() == Some(pid) {
+                    Holder::Player
+                } else {
+                    Holder::Npc(pid)
+                };
+                let move_amt = divert_estate.min(db.ledger.balance(&src_holder).max(0.0));
+                if move_amt > 0.0 {
+                    let _ = db.ledger.transfer(
+                        &src_holder,
+                        &Holder::Stash(MarketKey(stash_clean)),
+                        move_amt,
+                        &MoneyCause::Moved("ruin_stash".to_owned()),
+                    );
+                }
+            }
+            if let Some(obj) = ruins[lowest_idx].as_object_mut() {
+                let d = obj.get("depth").and_then(Value::as_u64).unwrap_or(1) + 1;
+                obj.insert("depth".to_owned(), json!(d));
+                obj.insert("salvage_eligible".to_owned(), Value::Bool(true));
+            }
+            ledgers.insert("ruins".to_owned(), Value::Array(ruins));
+            db.world.w_world_ledgers = Some(ledgers);
+            return RuinFormResult {
+                ok: true,
+                ruin_id: existing_id,
+                stash_acct: existing_stash,
+                event_id: None,
+            };
+        }
+        if let Some(obj) = ruins[lowest_idx].as_object_mut() {
+            obj.insert("map_active".to_owned(), Value::Bool(false));
+        }
+    }
+
+    // Monotonic `ruin_seq` seeded from max existing numeric suffix (`RC6-04-P2-28`).
+    let max_existing_seq = ruins
+        .iter()
+        .filter_map(|v| v.get("id").and_then(Value::as_str))
+        .filter_map(|id| id.rsplit('_').next()?.parse::<u64>().ok())
+        .max()
+        .unwrap_or(0);
+    let next_seq = ledgers
+        .get("ruin_seq")
+        .and_then(Value::as_u64)
+        .unwrap_or(0)
+        .max(max_existing_seq)
+        .max(ruins.len() as u64)
+        + 1;
+    ledgers.insert("ruin_seq".to_owned(), json!(next_seq));
+    let ruin_id = format!("ruin_{year}_{kind}_{next_seq}");
     let stash_key = format!("ruin:{ruin_id}");
+    let stash_acct = format!("stash:{stash_key}");
     if divert_estate > 0.0
         && let Some(pid) = source_person
     {
-        let move_amt = divert_estate.min(db.ledger.balance(&Holder::Npc(pid)));
+        let src_holder = if db.ledger.player_id() == Some(pid) {
+            Holder::Player
+        } else {
+            Holder::Npc(pid)
+        };
+        let move_amt = divert_estate.min(db.ledger.balance(&src_holder).max(0.0));
         if move_amt > 0.0 {
             let _ = db.ledger.transfer(
-                &Holder::Npc(pid),
+                &src_holder,
                 &Holder::Stash(MarketKey(stash_key.clone())),
                 move_amt,
                 &MoneyCause::Moved("ruin_stash".to_owned()),
             );
+        }
+    }
+    // Sync `place.extras["status"] = "ruined"` (or `"scarred_landmark"` when active sect HQ or
+    // last continental market, `RC6-04-P1-32`, oracle `dynamic_ages_engine.gd:1429-1497`).
+    if let Some(pl_id) = crate::data_cache::parse_place_id_any(place_id) {
+        let is_hq = db.sects.iter().any(|(_, s)| {
+            s.status.as_deref().unwrap_or("active") == "active"
+                && s.hq_place_id.as_deref() == Some(place_id)
+        });
+        let active_mk_cnt = db
+            .markets
+            .iter()
+            .filter(|(k, m)| {
+                k.starts_with("mk:")
+                    && m.fields.get("detached").and_then(Value::as_bool) != Some(true)
+            })
+            .count();
+        let is_last_mk = active_mk_cnt <= 1
+            && db.places.get(pl_id).is_some_and(|p| {
+                p.holder
+                    .as_ref()
+                    .and_then(Value::as_str)
+                    .is_some_and(|h| db.markets.contains_key(&format!("mk:{h}")))
+            });
+        if let Some(pl) = db.places.get_mut(pl_id) {
+            let status_tag = if is_hq || is_last_mk {
+                "scarred_landmark"
+            } else {
+                "ruined"
+            };
+            pl.extras
+                .insert("status".to_owned(), Value::String(status_tag.to_owned()));
         }
     }
     ruins.push(json!({
@@ -44,28 +233,96 @@ pub fn form_ruin(
         "kind": kind,
         "year": year,
         "season": season,
-        "stash_acct": stash_key,
+        "stash_acct": stash_acct,
         "salvage_eligible": true,
         "delve_count": 0,
+        "last_delve_season": -1,
         "map_active": true,
     }));
+
+    // Enforce global active map cap (`ruin_map_cap`) and total ledger cap (`ruin_ledger_cap`).
+    let map_cap = cfg.ruin_map_cap.max(1);
+    while ruins
+        .iter()
+        .filter(|v| v.get("map_active").and_then(Value::as_bool).unwrap_or(true))
+        .count()
+        > map_cap
+    {
+        let Some(evict_idx) = ruins
+            .iter()
+            .enumerate()
+            .filter(|(_, v)| v.get("map_active").and_then(Value::as_bool).unwrap_or(true))
+            .min_by_key(|(_, v)| {
+                let rk = v
+                    .get("kind")
+                    .and_then(Value::as_str)
+                    .unwrap_or("mega_battle");
+                let ry = v.get("year").and_then(Value::as_i64).unwrap_or(0);
+                (ruin_priority(rk), ry)
+            })
+            .map(|(i, _)| i)
+        else {
+            break;
+        };
+        if let Some(obj) = ruins[evict_idx].as_object_mut() {
+            obj.insert("map_active".to_owned(), Value::Bool(false));
+        }
+    }
+    let ledger_cap = cfg.ruin_ledger_cap.max(map_cap);
+    if ruins.len() > ledger_cap {
+        let mut to_drop = ruins.len() - ledger_cap;
+        let mut kept: Vec<Value> = Vec::with_capacity(ruins.len());
+        for v in ruins {
+            let active = v.get("map_active").and_then(Value::as_bool).unwrap_or(true);
+            if !active && to_drop > 0 {
+                let raw_st = v.get("stash_acct").and_then(Value::as_str).unwrap_or("");
+                let pl_s = v.get("place_id").and_then(Value::as_str).unwrap_or("");
+                let st_clean = raw_st.strip_prefix("stash:").unwrap_or(raw_st);
+                let bal = if st_clean.is_empty() {
+                    0.0
+                } else {
+                    db.ledger
+                        .balance(&Holder::Stash(MarketKey(st_clean.to_owned())))
+                        .max(0.0)
+                };
+                if bal > 0.0 {
+                    // Detached-aware regional/continental market fallback; retain row if zero active markets exist (`RC6-04-P1-32`).
+                    if let Some(mk) =
+                        crate::quests::stage_items::resolve_active_market_fallback(db, Some(pl_s))
+                    {
+                        let _ = db.ledger.transfer(
+                            &Holder::Stash(MarketKey(st_clean.to_owned())),
+                            &Holder::Pool(MarketKey(mk)),
+                            bal,
+                            &MoneyCause::Moved("ruin_ledger_sweep".to_owned()),
+                        );
+                        to_drop -= 1;
+                    } else {
+                        kept.push(v);
+                    }
+                } else {
+                    to_drop -= 1;
+                }
+            } else {
+                kept.push(v);
+            }
+        }
+        ruins = kept;
+    }
+
     ledgers.insert("ruins".to_owned(), Value::Array(ruins));
     db.world.w_world_ledgers = Some(ledgers);
-    let (text_vi, text_en) =
-        sim_rules::text::ProseComposer::compose_ruin_formed(place_id, kind, year);
-    let place_name = sim_state::parse_prefixed_id("l", place_id)
+
+    let place_name = crate::data_cache::parse_place_id_any(place_id)
         .and_then(|pl| db.places.get(pl))
         .map_or(place_id, |pl| pl.name.as_str());
-    let (text_vi, text_en) = if place_name == place_id {
-        (text_vi, text_en)
-    } else {
-        sim_rules::text::ProseComposer::compose_ruin_formed(place_name, kind, year)
-    };
+    let (text_vi, text_en) =
+        sim_rules::text::ProseComposer::compose_ruin_formed(place_name, kind, year);
     let event_id = log_shift_event_bilingual(db, year, "ruin_formed", &text_en, &text_vi);
     RuinFormResult {
         ok: true,
         ruin_id,
-        stash_acct: stash_key,
+        stash_acct,
         event_id,
     }
 }
@@ -79,6 +336,14 @@ pub fn resolve_ruin_delve(
     req_amt: f64,
     cfg: &DynamicAgesConfig,
 ) -> RuinDelveResult {
+    if !db.people.get(actor_id).is_some_and(|p| p.alive) {
+        return RuinDelveResult {
+            ok: false,
+            reason: "actor_dead".to_owned(),
+            ..RuinDelveResult::default()
+        };
+    }
+    let cur_season = crate::story_facts::abs_season_of_db(db);
     let mut ledgers = ensure_ledgers(db);
     let mut ruins = ledgers
         .get("ruins")
@@ -88,6 +353,12 @@ pub fn resolve_ruin_delve(
     let Some(idx) = ruins
         .iter()
         .position(|v| v.get("id").and_then(Value::as_str) == Some(ruin_id))
+        .or_else(|| {
+            ruins.iter().position(|v| {
+                v.get("place_id").and_then(Value::as_str) == Some(ruin_id)
+                    && v.get("map_active").and_then(Value::as_bool).unwrap_or(true)
+            })
+        })
     else {
         return RuinDelveResult {
             ok: false,
@@ -95,21 +366,68 @@ pub fn resolve_ruin_delve(
             ..RuinDelveResult::default()
         };
     };
-    let stash_key = ruins[idx]
+    let resolved_ruin_id = ruins[idx]
+        .get("id")
+        .and_then(Value::as_str)
+        .unwrap_or(ruin_id)
+        .to_owned();
+    let eligible = ruins[idx]
+        .get("salvage_eligible")
+        .and_then(Value::as_bool)
+        .unwrap_or(true);
+    let raw_stash_key = ruins[idx]
         .get("stash_acct")
         .and_then(Value::as_str)
-        .unwrap_or("")
+        .unwrap_or("");
+    // v1 saves store `"stash:ruin:<id>"`; `MoneyLedger` keys omit `"stash:"` (`RC04-P1-33`).
+    let stash_key = raw_stash_key
+        .strip_prefix("stash:")
+        .unwrap_or(raw_stash_key)
         .to_owned();
+    let stash_avail = if stash_key.is_empty() {
+        0.0
+    } else {
+        db.ledger
+            .balance(&Holder::Stash(MarketKey(stash_key.clone())))
+            .max(0.0)
+    };
+    // Oracle `dynamic_ages_engine.gd:1668-1678`: ALWAYS drain `stash_acct` first; `salvage_eligible`
+    // gates only supplemental regional market-pool salvage (`RC4B-P1-07`).
+    if !eligible && stash_avail <= 1e-9 {
+        return RuinDelveResult {
+            ok: false,
+            reason: "ruin_exhausted".to_owned(),
+            ruin_id: resolved_ruin_id,
+            ..RuinDelveResult::default()
+        };
+    }
+    let last_delve = ruins[idx]
+        .get("last_delve_season")
+        .and_then(Value::as_i64)
+        .unwrap_or(-999_999);
+    if last_delve >= cur_season {
+        return RuinDelveResult {
+            ok: false,
+            reason: "ruin_delve_cooldown".to_owned(),
+            ruin_id: resolved_ruin_id,
+            ..RuinDelveResult::default()
+        };
+    }
     let target = if db.ledger.player_id() == Some(actor_id) {
         Holder::Player
     } else {
         Holder::Npc(actor_id)
     };
+    let ruin_place_id = ruins[idx]
+        .get("place_id")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_owned();
     let capped = req_amt.clamp(0.0, cfg.ruin_delve_cap.max(0.0));
     let mut from_stash = 0.0;
-    if !stash_key.is_empty() && capped > 0.0 {
+    if !stash_key.is_empty() && capped > 0.0 && stash_avail > 0.0 {
         let stash = Holder::Stash(MarketKey(stash_key));
-        let take = capped.min(db.ledger.balance(&stash));
+        let take = capped.min(stash_avail);
         if take > 0.0
             && let Ok(m) = db.ledger.transfer(
                 &stash,
@@ -123,19 +441,33 @@ pub fn resolve_ruin_delve(
     }
     let mut from_pool = 0.0;
     let rem = (capped - from_stash).max(0.0);
-    if rem > 0.0
-        && let Some(mk_raw) = pool_market_key
-    {
-        let mk = MarketKey(mk_raw.to_owned());
-        let floor = db.ledger.pool_reserve_floor(&mk);
-        if let Ok(m) = db.ledger.transfer_above_floor(
-            &Holder::Pool(mk),
-            &target,
-            rem.min(cfg.ruin_pool_salvage_cap),
-            floor,
-            &MoneyCause::Moved("ruin_delve_salvage".to_owned()),
-        ) {
-            from_pool = m;
+    if eligible && rem > 0.0 {
+        let resolved_mk = pool_market_key
+            .map(|raw| raw.strip_prefix("mk:").unwrap_or(raw).to_owned())
+            .filter(|k| {
+                !k.is_empty()
+                    && db.markets.get(&format!("mk:{k}")).is_none_or(|m| {
+                        m.fields.get("detached").and_then(Value::as_bool) != Some(true)
+                    })
+            })
+            .or_else(|| {
+                crate::quests::stage_items::resolve_active_market_fallback(
+                    db,
+                    (!ruin_place_id.is_empty()).then_some(ruin_place_id.as_str()),
+                )
+            });
+        if let Some(mk_clean) = resolved_mk {
+            let mk = MarketKey(mk_clean);
+            let floor = db.ledger.pool_reserve_floor(&mk);
+            if let Ok(m) = db.ledger.transfer_above_floor(
+                &Holder::Pool(mk),
+                &target,
+                rem.min(cfg.ruin_pool_salvage_cap),
+                floor,
+                &MoneyCause::Moved("ruin_delve_salvage".to_owned()),
+            ) {
+                from_pool = m;
+            }
         }
     }
     if let Some(obj) = ruins[idx].as_object_mut() {
@@ -143,13 +475,14 @@ pub fn resolve_ruin_delve(
             "delve_count".to_owned(),
             Value::Number((obj.get("delve_count").and_then(Value::as_u64).unwrap_or(0) + 1).into()),
         );
+        obj.insert("last_delve_season".to_owned(), json!(cur_season));
     }
     ledgers.insert("ruins".to_owned(), Value::Array(ruins));
     db.world.w_world_ledgers = Some(ledgers);
     RuinDelveResult {
         ok: true,
         reason: String::new(),
-        ruin_id: ruin_id.to_owned(),
+        ruin_id: resolved_ruin_id,
         from_stash,
         from_pool,
         total_paid: from_stash + from_pool,
@@ -179,6 +512,10 @@ pub fn downsample_annual_series(
             break;
         };
         if annual_count < recent_annual + 5 || first + 4 >= res_arr.len() {
+            break;
+        }
+        // Only fold 5 consecutive single-year rows (`RC04-P2-18`).
+        if !(first..first + 5).all(|i| res_arr[i].as_i64().unwrap_or(1) == 1) {
             break;
         }
         fold_series_slice(series, first, 5);
@@ -234,29 +571,20 @@ pub fn log_shift_event_bilingual(
     Some(eid)
 }
 
-/// Appends one annual telemetry row into `series`.
+/// Appends one annual telemetry row into `series`, preserving all accumulated columns.
 pub fn push_series_row(series: &mut Map<String, Value>, year: i32, accum: &Map<String, Value>) {
+    let u64_of = |k: &str| accum.get(k).and_then(Value::as_u64).unwrap_or(0);
+    let f64_of = |k: &str, d: f64| accum.get(k).and_then(Value::as_f64).unwrap_or(d);
     for (k, v) in [
         ("years", json!(year)),
         ("resolution_years", json!(1)),
-        (
-            "deaths_viol",
-            json!(
-                accum
-                    .get("deaths_viol")
-                    .and_then(Value::as_u64)
-                    .unwrap_or(0)
-            ),
-        ),
-        (
-            "commons_min_cover",
-            json!(
-                accum
-                    .get("commons_min_cover")
-                    .and_then(Value::as_f64)
-                    .unwrap_or(2.0)
-            ),
-        ),
+        ("births", json!(u64_of("births"))),
+        ("deaths_nat", json!(u64_of("deaths_nat"))),
+        ("deaths_viol", json!(u64_of("deaths_viol"))),
+        ("high_bt_4s", json!(u64_of("high_bt_4s"))),
+        ("gdp_turnover", json!(f64_of("gdp_turnover", 0.0))),
+        ("auction_vol", json!(f64_of("auction_vol", 0.0))),
+        ("commons_min_cover", json!(f64_of("commons_min_cover", 2.0))),
     ] {
         if let Some(arr) = series.get_mut(k).and_then(Value::as_array_mut) {
             arr.push(v);
@@ -266,7 +594,37 @@ pub fn push_series_row(series: &mut Map<String, Value>, year: i32, accum: &Map<S
     }
 }
 
+fn left_pad_column(series: &mut Map<String, Value>, key: &str, target_len: usize, pad: &Value) {
+    if let Some(arr) = series.get_mut(key).and_then(Value::as_array_mut)
+        && arr.len() < target_len
+    {
+        let missing = target_len - arr.len();
+        let mut padded = vec![pad.clone(); missing];
+        padded.append(arr);
+        *arr = padded;
+    }
+}
+
 fn fold_series_slice(series: &mut Map<String, Value>, start: usize, count: usize) {
+    let years_len = series
+        .get("years")
+        .and_then(Value::as_array)
+        .map_or(0, Vec::len);
+    if years_len == 0 || start + count > years_len {
+        return;
+    }
+    // Left-pad shorter legacy columns to `years_len` before folding (`RC6-04-P3-11`).
+    left_pad_column(series, "resolution_years", years_len, &json!(1));
+    for col in SERIES_SUM_COLS {
+        let pad = if matches!(col, "gdp_turnover" | "auction_vol") {
+            json!(0.0)
+        } else {
+            json!(0)
+        };
+        left_pad_column(series, col, years_len, &pad);
+    }
+    left_pad_column(series, "commons_min_cover", years_len, &json!(2.0));
+
     if let Some(yrs) = series.get_mut("years").and_then(Value::as_array_mut)
         && start + count <= yrs.len()
     {
@@ -284,14 +642,26 @@ fn fold_series_slice(series: &mut Map<String, Value>, start: usize, count: usize
             .sum();
         res.splice(start..start + count, [json!(s)]);
     }
-    if let Some(dv) = series.get_mut("deaths_viol").and_then(Value::as_array_mut)
-        && start + count <= dv.len()
-    {
-        let s: u64 = dv[start..start + count]
-            .iter()
-            .map(|v| v.as_u64().unwrap_or(0))
-            .sum();
-        dv.splice(start..start + count, [json!(s)]);
+    for col in SERIES_SUM_COLS {
+        let is_float = matches!(col, "gdp_turnover" | "auction_vol");
+        if let Some(arr) = series.get_mut(col).and_then(Value::as_array_mut)
+            && start + count <= arr.len()
+        {
+            let replacement = if is_float {
+                let s: f64 = arr[start..start + count]
+                    .iter()
+                    .filter_map(Value::as_f64)
+                    .sum();
+                json!(s)
+            } else {
+                let s: u64 = arr[start..start + count]
+                    .iter()
+                    .map(|v| v.as_u64().unwrap_or(0))
+                    .sum();
+                json!(s)
+            };
+            arr.splice(start..start + count, [replacement]);
+        }
     }
     if let Some(cov) = series
         .get_mut("commons_min_cover")

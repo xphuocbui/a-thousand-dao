@@ -158,13 +158,14 @@ pub(crate) fn inherit_on_death(
         let mut taken = struck.clone();
         for &h in &heirs {
             let own = av_ids.contains(&h);
-            ties_ops::set_feud(
+            ties_ops::set_feud_at(
                 db,
                 h,
                 k,
                 !own,
                 0,
                 json!({"kind": if own { "kill" } else { "inherited" }, "death": payload}),
+                season,
             );
             touched.insert(h, ());
             taken.push(h);
@@ -182,6 +183,8 @@ pub(crate) fn inherit_on_death(
                     delta_units: cfg.inherit_enmity,
                     season,
                     outside_cap: true,
+                    deed: false,
+                    floor: true,
                     cause: json!({"kind": "inherited", "death": payload}),
                 },
             );
@@ -221,8 +224,19 @@ pub(crate) fn inherit_on_death(
                 .get("inherited")
                 .and_then(Value::as_bool)
                 .unwrap_or(false);
-            let cause2 = json!({"kind": "inherited", "death": payload, "generation": next_gen});
-            for h in heirs2 {
+            let origin = fd
+                .get("cause")
+                .and_then(Value::as_object)
+                .and_then(|c| c.get("origin").or_else(|| c.get("death")))
+                .cloned()
+                .unwrap_or_else(|| payload.clone());
+            let cause2 = json!({
+                "kind": "inherited",
+                "death": payload,
+                "origin": origin,
+                "generation": next_gen,
+            });
+            for &h in &heirs2 {
                 if already_inh {
                     ties_ops::write_soft(
                         cfg,
@@ -234,13 +248,38 @@ pub(crate) fn inherit_on_death(
                             delta_units: cfg.inherit_enmity,
                             season,
                             outside_cap: true,
+                            deed: false,
+                            floor: true,
                             cause: cause2.clone(),
                         },
                     );
                 } else {
-                    ties_ops::set_feud(db, h, target, true, next_gen, cause2.clone());
+                    ties_ops::set_feud_at(db, h, target, true, next_gen, cause2.clone(), season);
                 }
                 touched.insert(h, ());
+            }
+            // Match v1 `tie_tick.gd:625-642`: mourners2 receive inherited enmity on dead's feuds (`RC03-P2-09`).
+            let mut taken2 = struck2.clone();
+            taken2.extend_from_slice(&heirs2);
+            let mut mourners2 = Vec::new();
+            uniq_push(&mut mourners2, &mourn_order, &taken2, cfg.mourner_max);
+            for m in mourners2 {
+                ties_ops::write_soft(
+                    cfg,
+                    db,
+                    &SoftWrite {
+                        holder: m,
+                        other: target,
+                        kind: "enmity".to_owned(),
+                        delta_units: cfg.inherit_enmity,
+                        season,
+                        outside_cap: true,
+                        deed: false,
+                        floor: true,
+                        cause: cause2.clone(),
+                    },
+                );
+                touched.insert(m, ());
             }
             touched.insert(target, ());
         }
@@ -257,14 +296,17 @@ pub(crate) fn inherit_on_death(
                 uniq_push(&mut heirs3, &children, &struck3, cfg.inherit_feud_max);
                 uniq_push(&mut heirs3, &disciples, &struck3, cfg.inherit_feud_max);
                 for h in heirs3 {
-                    ties_ops::write_debt(
+                    ties_ops::write_debt_opts(
                         cfg,
                         db,
-                        target,
-                        h,
-                        s / 100,
-                        season,
-                        json!({"kind": "inherited", "death": payload}),
+                        &ties_ops::DebtWriteReq {
+                            debtor: target,
+                            creditor: h,
+                            delta_units: s / 100,
+                            season,
+                            cause: json!({"kind": "inherited", "death": payload}),
+                            floor: true,
+                        },
                     );
                     touched.insert(h, ());
                 }
@@ -273,12 +315,90 @@ pub(crate) fn inherit_on_death(
         }
     }
     for tid in tids {
+        let end_reason = db.ties.get(tid).map_or("partner_died", |rec| {
+            let Some(other) = ties_ops::other_endpoint(rec, did) else {
+                return "partner_died";
+            };
+            let is_killer = Some(other) == living_killer;
+            let did_feud = rec
+                .feud
+                .as_ref()
+                .and_then(Value::as_object)
+                .is_some_and(|f| f.contains_key(&did_s));
+            let other_s = other.to_string();
+            let other_feud = rec
+                .feud
+                .as_ref()
+                .and_then(Value::as_object)
+                .is_some_and(|f| f.contains_key(&other_s));
+            let other_enmity = rec
+                .soft
+                .as_ref()
+                .and_then(Value::as_object)
+                .and_then(|s| s.get("kind"))
+                .and_then(Value::as_str)
+                == Some("enmity")
+                && ties_ops::soft_s(cfg, rec, other, season) > 0;
+            let held = other_feud || other_enmity;
+            let killer_hates_did = living_killer.is_some_and(|k| {
+                db.tie_by_pair(k, did)
+                    .and_then(|kt| db.ties.get(kt))
+                    .is_some_and(|kr| {
+                        let k_s = k.to_string();
+                        kr.feud
+                            .as_ref()
+                            .and_then(Value::as_object)
+                            .is_some_and(|f| f.contains_key(&k_s))
+                            || (kr
+                                .soft
+                                .as_ref()
+                                .and_then(Value::as_object)
+                                .and_then(|s| s.get("kind"))
+                                .and_then(Value::as_str)
+                                == Some("enmity")
+                                && ties_ops::soft_s(cfg, kr, k, season) > 0)
+                    })
+            });
+            if held {
+                if living_killer.is_some() {
+                    if is_killer || killer_hates_did {
+                        "avenged"
+                    } else {
+                        "slain"
+                    }
+                } else {
+                    "target_died"
+                }
+            } else if did_feud
+                && let Some(TieOp::Death {
+                    killer: o_killer,
+                    known: o_known,
+                    ..
+                }) = dead_map.get(&other)
+            {
+                if *o_known && let Some(ok) = *o_killer {
+                    if ok == did {
+                        "avenged"
+                    } else if !dead_map.contains_key(&ok) {
+                        "slain"
+                    } else {
+                        "target_died"
+                    }
+                } else {
+                    "target_died"
+                }
+            } else if did_feud {
+                "holder_died"
+            } else {
+                "partner_died"
+            }
+        });
         if let Some(rec) = db.ties.get(tid)
             && let Some(o) = ties_ops::other_endpoint(rec, did)
         {
             touched.insert(o, ());
         }
-        ties_pin::end_record(db, tid, "partner_died", season);
+        ties_pin::end_record(db, tid, end_reason, season);
     }
 }
 

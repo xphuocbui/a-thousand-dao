@@ -2,281 +2,30 @@
 
 use serde_json::{Value, json};
 use sim_api::Reply;
-use sim_core::{IdKey, PersonId};
+use sim_combat::engine::run_fight;
+use sim_combat::types::{FightOptions, Setup};
+use sim_core::{PersonId, fnv1a_64_str};
 use sim_data::DataVal;
-use sim_state::MoneyCause;
-use sim_world::provinces::great_projects::{STANDING_INTACT, stage_upgrade_cost};
+use sim_state::{Holder, MoneyCause};
+use sim_story::evergreen::{
+    OPEN_TOURNAMENT_META_KEY, OPEN_TOURNAMENT_UNTIL_KEY,
+    resolve_player_tournament_challenge_with_claims,
+};
 
-use crate::actions::{ActionCtx, ack, err, parse_person_id, parse_place_id};
+use crate::actions::{
+    ActionCtx, ack, check_season_budget, commit_season_budget, err, parse_person_id, parse_sect_id,
+};
+use crate::views::fight::{
+    CompileGraphs, FightCompileContext, compile_person_profile_with_ctx,
+    get_or_compile_combat_env_arc,
+};
 
-use super::relocate_owned_beasts;
-use super::world_misc_auction::{SimpleItemSpec, grant_simple_item};
-
-pub(super) fn op_blink(pid: PersonId, target_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> Reply {
-    let has_mark = ctx
-        .db
-        .people
-        .get(pid)
-        .and_then(|p| p.extras.get("blink_mark"))
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
-    if !has_mark {
-        return err("no_blink_mark", "You hold no Blink Mark.");
-    }
-    let Some(lid) = target_id
-        .and_then(parse_place_id)
-        .filter(|&l| ctx.db.places.get(l).is_some())
-    else {
-        return err("invalid_place", "Unknown blink destination.");
-    };
-    let _ = ctx.db.set_person_location(pid, Some(lid));
-    relocate_owned_beasts(ctx, pid, lid);
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        let charges = p
-            .extras
-            .get("blink_mark_charges")
-            .and_then(Value::as_i64)
-            .unwrap_or(1)
-            - 1;
-        if charges <= 0 {
-            p.extras.shift_remove("blink_mark");
-            p.extras.shift_remove("blink_mark_charges");
-        } else {
-            p.extras
-                .insert("blink_mark_charges".to_owned(), json!(charges));
-        }
-    }
-    ack("blink", format!("blinked to l{}", lid.get()))
-}
-
-pub(super) fn op_teleport(
-    pid: PersonId,
-    target_id: Option<&str>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let Some(dest_lid) = target_id
-        .and_then(parse_place_id)
-        .filter(|&l| ctx.db.places.get(l).is_some())
-    else {
-        return err("invalid_place", "Unknown teleport destination.");
-    };
-    let Some(cur_lid) = ctx
-        .db
-        .people
-        .get(pid)
-        .and_then(|p| p.location_id.as_deref())
-        .and_then(parse_place_id)
-    else {
-        return err("no_location", "No current location.");
-    };
-    if cur_lid == dest_lid {
-        return err("already_there", "You are already at that array.");
-    }
-    let has_arr = |l| {
-        ctx.db
-            .places
-            .get(l)
-            .and_then(|pl| pl.array.as_ref())
-            .is_some_and(|v| v.get("teleport").and_then(Value::as_bool).unwrap_or(false))
-    };
-    if !has_arr(cur_lid) || !has_arr(dest_lid) {
-        return err(
-            "no_teleport_array",
-            "A jump needs a teleport array here and at the destination.",
-        );
-    }
-    let tile_of = |l| {
-        ctx.db
-            .places
-            .get(l)
-            .and_then(|pl| pl.tile.as_ref()?.as_array())
-            .map(|a| {
-                (
-                    a.first().and_then(Value::as_i64).unwrap_or(0),
-                    a.get(1).and_then(Value::as_i64).unwrap_or(0),
-                )
-            })
-            .unwrap_or((0, 0))
-    };
-    let (ax, ay) = tile_of(cur_lid);
-    let (bx, by) = tile_of(dest_lid);
-    let dist = (ax - bx).abs().max((ay - by).abs()) as f64;
-    let realm_idx = ctx
-        .db
-        .people
-        .get(pid)
-        .map_or(0, |p| p.realm_index.clamp(0, 4) as usize);
-    let tp_cfg = ctx
-        .game_data
-        .and_then(|gd| gd.travel_rules.config.get("teleport"));
-    let base_frac = tp_cfg
-        .and_then(|t| t.get("fee_base_frac"))
-        .and_then(DataVal::as_f64)
-        .unwrap_or(0.05);
-    let per_tile = tp_cfg
-        .and_then(|t| t.get("fee_per_tile_frac"))
-        .and_then(DataVal::as_f64)
-        .unwrap_or(0.0005);
-    let max_frac = tp_cfg
-        .and_then(|t| t.get("fee_frac_max"))
-        .and_then(DataVal::as_f64)
-        .unwrap_or(0.30);
-    let owner_mult = tp_cfg
-        .and_then(|t| t.get("owner_mult"))
-        .and_then(DataVal::as_f64)
-        .unwrap_or(1.0);
-    let jump_s = tp_cfg
-        .and_then(|t| t.get("jump_seasons"))
-        .and_then(DataVal::as_f64)
-        .unwrap_or(0.05);
-    let lt_max = [200.0, 1_500.0, 12_000.0, 90_000.0, 600_000.0][realm_idx];
-    let fee = (lt_max * (base_frac + per_tile * dist).min(max_frac) * owner_mult)
-        .round()
-        .max(1.0);
-    let payer = ctx.holder_of(pid);
-    if ctx.db.ledger.balance(&payer) + 1e-9 < fee {
-        return err(
-            "insufficient_stones",
-            format!("The array keepers ask {fee:.0} LT for this jump."),
-        );
-    }
-    let _ = ctx
-        .db
-        .ledger
-        .burn(&payer, fee, &MoneyCause::Custom("teleport_fee".to_owned()));
-    let _ = ctx.db.set_person_location(pid, Some(dest_lid));
-    relocate_owned_beasts(ctx, pid, dest_lid);
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.season_time_used = Some((p.season_time_used.unwrap_or(0.0) + jump_s).min(1.0));
-    }
-    ack(
-        "teleport",
-        format!("teleported to l{} (paid {fee:.0} LT)", dest_lid.get()),
-    )
-}
-
-pub(super) fn op_commission_gp(
-    pid: PersonId,
-    target_id: Option<&str>,
-    aux_id: Option<&str>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    if ctx
-        .db
-        .people
-        .get(pid)
-        .and_then(|p| p.abode_grade)
-        .unwrap_or(0)
-        < 4
-    {
-        return err("abode_requirements_not_met", "abode_requirements_not_met");
-    }
-    let place_id = target_id
-        .filter(|s| s.starts_with('l'))
-        .map(str::to_owned)
-        .or_else(|| ctx.db.people.get(pid).and_then(|p| p.home_id.clone()))
-        .unwrap_or_default();
-    if place_id.is_empty()
-        || parse_place_id(&place_id).is_none_or(|l| ctx.db.places.get(l).is_none())
-    {
-        return err(
-            "invalid_place",
-            "Valid place_id required for a great project.",
-        );
-    }
-    if ctx.db.great_projects.contains_key(&place_id) {
-        return err(
-            "project_exists",
-            "A great project already occupies this site.",
-        );
-    }
-    let kind = aux_id.unwrap_or("tu_linh_dai_tran").to_owned();
-    let cost = ctx
-        .game_data
-        .map_or(15_000.0, |gd| stage_upgrade_cost(gd, &kind, 1));
-    let down = (cost * 0.1).round().max(1.0);
-    let payer = ctx.holder_of(pid);
-    if ctx.db.ledger.balance(&payer) + 1e-9 < down {
-        return err(
-            "insufficient_stones",
-            format!("Need {down:.0} LT down payment to commission {kind}."),
-        );
-    }
-    let _ = ctx
-        .db
-        .ledger
-        .burn(&payer, down, &MoneyCause::BurnGreatProject);
-    ctx.db.great_projects.insert(
-        place_id.clone(),
-        sim_data::GreatProjectRecord {
-            id: place_id.clone(),
-            place_id: place_id.clone(),
-            kind,
-            stage: 1,
-            damaged_stage: 0,
-            refinement: 0,
-            standing_state: STANDING_INTACT.to_owned(),
-            work_phase: "building".to_owned(),
-            founder_sect_id: ctx.db.people.get(pid).and_then(|p| p.sect_id.clone()),
-            target_cost: cost,
-            pool_lt: down,
-            extras: sim_core::OrdMap::new(),
-            ..sim_data::GreatProjectRecord::default()
-        },
-    );
-    ack(
-        "commission_own_great_project",
-        format!("commissioned great project at {place_id} (down {down:.0} LT)"),
-    )
-}
-
-pub(super) fn op_toggle_gp_access(
-    pid: PersonId,
-    target_id: Option<&str>,
-    flag: Option<bool>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let gp_key = target_id.map(str::trim).unwrap_or("");
-    let p_sect = ctx.db.people.get(pid).and_then(|p| p.sect_id.clone());
-    let open = flag.unwrap_or(false);
-    if !open {
-        // Mirror v1 `GreatProjectsSim.toggle_player_access(..., false)`: pausing an access pass
-        // always succeeds without sect-founder gating.
-        if let Some(p) = ctx.db.people.get_mut(pid)
-            && let Some(Value::Object(toggles)) = p.extras.get_mut("gp_access_toggles")
-        {
-            toggles.remove(gp_key);
-        }
-        if let Some(rec) = ctx.db.great_projects.get_mut(&gp_key.to_owned())
-            && rec.founder_sect_id.is_some()
-            && rec.founder_sect_id == p_sect
-        {
-            rec.extras
-                .insert("public_access".to_owned(), Value::Bool(false));
-        }
-        return ack(
-            "toggle_great_project_access",
-            format!("{gp_key}: public_access=false"),
-        );
-    }
-    let Some(rec) = ctx.db.great_projects.get_mut(&gp_key.to_owned()) else {
-        return err(
-            "project_not_found",
-            format!("No great project at '{gp_key}'."),
-        );
-    };
-    if rec.founder_sect_id.is_some() && rec.founder_sect_id != p_sect {
-        return err("forbidden", "Only the founding sect may change access.");
-    }
-    rec.extras
-        .insert("public_access".to_owned(), Value::Bool(true));
-    ack(
-        "toggle_great_project_access",
-        format!("{gp_key}: public_access=true"),
-    )
-}
+#[path = "world_misc_leads.rs"]
+mod world_misc_leads;
+pub(super) use world_misc_leads::op_track_set_rumor;
 
 pub(super) fn op_corroborate_clue(
+    pid: PersonId,
     target_id: Option<&str>,
     aux_id: Option<&str>,
     ctx: &mut ActionCtx<'_>,
@@ -288,24 +37,151 @@ pub(super) fn op_corroborate_clue(
     if cid.is_empty() || aux.is_empty() {
         return err("missing_context", "missing_context");
     }
-    let mut found = false;
-    if let Some(Value::Array(arr)) = ctx.session.knowledge.get_mut("clues") {
-        for clue in arr.iter_mut() {
-            if clue.get("id").and_then(Value::as_str) == Some(cid)
-                && let Some(o) = clue.as_object_mut()
-            {
-                o.insert("corroborated".to_owned(), Value::Bool(true));
-                o.insert("corroborated_by".to_owned(), Value::String(aux.to_owned()));
-                found = true;
-            }
+    let Some(npc_id) = parse_person_id(aux) else {
+        return err("person_not_found", format!("Contact '{aux}' not found."));
+    };
+    if npc_id == pid {
+        return err(
+            "contact_unavailable",
+            "Cannot corroborate a clue with yourself.",
+        );
+    }
+    let p_loc = ctx
+        .db
+        .people
+        .get(pid)
+        .and_then(|p| p.location_id.as_deref());
+    let Some((contact_ok, npc_att)) = ctx.db.people.get(npc_id).map(|n| {
+        (
+            n.alive && !n.is_beast && n.location_id.as_deref() == p_loc,
+            n.attitude.as_ref().and_then(Value::as_i64).unwrap_or(0),
+        )
+    }) else {
+        return err("person_not_found", format!("Contact '{aux}' not found."));
+    };
+    if !contact_ok {
+        return err(
+            "not_colocated",
+            "Contact must be alive and at your location.",
+        );
+    }
+    let (lt_cost_cfg, season_cost, friendly_thresh, hostile_thresh) = ctx
+        .game_data
+        .and_then(|gd| gd.session_actions.sections.get("discovery"))
+        .map_or((5.0, 0.15, 30_i64, -30_i64), |disc| {
+            (
+                disc.get("corroborate_lt_cost")
+                    .and_then(DataVal::as_f64)
+                    .unwrap_or(5.0)
+                    .max(0.0),
+                disc.get("corroborate_season_cost")
+                    .and_then(DataVal::as_f64)
+                    .unwrap_or(0.15)
+                    .max(0.0),
+                disc.get("corroborate_friendly_threshold")
+                    .and_then(DataVal::as_i64)
+                    .unwrap_or(30),
+                disc.get("corroborate_hostile_threshold")
+                    .and_then(DataVal::as_i64)
+                    .unwrap_or(-30),
+            )
+        });
+    if npc_att <= hostile_thresh {
+        return err(
+            "contact_hostile",
+            "That contact is too hostile to share local records.",
+        );
+    }
+    let Some((checked, is_false)) = ctx
+        .session
+        .knowledge
+        .get("clues")
+        .and_then(Value::as_array)
+        .and_then(|arr| {
+            arr.iter()
+                .find(|c| c.get("id").and_then(Value::as_str) == Some(cid))
+        })
+        .map(|c| {
+            let flag = |k: &str| c.get(k).and_then(Value::as_bool) == Some(true);
+            (
+                flag("corroborated")
+                    || flag("debunked")
+                    || c.get("corroborated").is_some_and(Value::is_string),
+                flag("false"),
+            )
+        })
+    else {
+        return err("clue_not_found", format!("Clue '{cid}' not found."));
+    };
+    // RC15-5A-23: a clue is checked, and paid for, only once.
+    if checked {
+        return err(
+            "already_corroborated",
+            "That rumour has already been checked.",
+        );
+    }
+    // RC5A-P1-17 & RC5A-P1-03: Enforce season budget & configured LT fee before mutating clue.
+    let next_season = match check_season_budget(ctx, pid, season_cost) {
+        Ok(s) => s,
+        Err(r) => return *r,
+    };
+    let lt_cost = if npc_att >= friendly_thresh {
+        0.0
+    } else {
+        lt_cost_cfg
+    };
+    if lt_cost > 0.0 {
+        let payer = ctx.holder_of(pid);
+        if ctx.db.ledger.balance(&payer) < lt_cost {
+            return err(
+                "insufficient_stones",
+                format!("Corroborating this clue requires {lt_cost:.0} LT."),
+            );
+        }
+        if let Err(e) = ctx.db.ledger.transfer(
+            &payer,
+            &Holder::Npc(npc_id),
+            lt_cost,
+            &MoneyCause::Moved("corroborate_clue".to_owned()),
+        ) {
+            return err("ledger_error", e.to_string());
         }
     }
-    if !found {
-        return err("clue_not_found", format!("Clue '{cid}' not found."));
+    if let Some(Value::Array(arr)) = ctx.session.knowledge.get_mut("clues") {
+        if is_false {
+            arr.retain(|c| c.get("id").and_then(Value::as_str) != Some(cid));
+        } else if let Some(o) = arr
+            .iter_mut()
+            .find(|c| c.get("id").and_then(Value::as_str) == Some(cid))
+            .and_then(Value::as_object_mut)
+        {
+            let quality = o.get("quality").and_then(Value::as_f64).unwrap_or(0.7);
+            o.insert("corroborated".to_owned(), Value::Bool(true));
+            o.insert("corroborated_by".to_owned(), Value::String(aux.to_owned()));
+            o.insert("verdict".to_owned(), Value::String("verified".to_owned()));
+            o.insert(
+                "quality".to_owned(),
+                json!((quality + 0.15).clamp(0.0, 1.0)),
+            );
+        }
     }
+    commit_season_budget(ctx, pid, next_season);
+    let npc_name = ctx
+        .db
+        .people
+        .get(npc_id)
+        .map_or_else(|| aux.to_owned(), |n| n.name.clone());
     ack(
         "corroborate_discovery_clue",
-        format!("corroborated clue '{cid}'"),
+        if is_false {
+            format!(
+                "{npc_name} shows the rumour is false; you strike it out (paid {lt_cost:.0} LT)"
+            )
+        } else {
+            format!(
+                "{npc_name} confirms the rumour; you know better where to search (paid {lt_cost:.0} LT)"
+            )
+        },
     )
 }
 
@@ -327,164 +203,246 @@ pub(super) fn op_discard_clue(target_id: Option<&str>, ctx: &mut ActionCtx<'_>) 
     ack("discard_discovery_clue", format!("discarded clue '{cid}'"))
 }
 
-pub(super) fn op_track_set_rumor(target_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> Reply {
-    let set_id = target_id.map(str::trim).unwrap_or("");
-    let valid = !set_id.is_empty()
-        && !set_id.starts_with("r_missing")
-        && ctx.game_data.is_some_and(|gd| {
-            gd.combat_items.get_by_key(set_id).is_some()
-                || gd.items_sets.sets.get_by_key(set_id).is_some()
-        });
-    if !valid {
-        return err("unknown_set", "unknown_set");
-    }
-    ctx.session.knowledge.insert(
-        "tracked_set_rumor".to_owned(),
-        Value::String(set_id.to_owned()),
-    );
-    ack("track_set_rumor", format!("tracking set rumor '{set_id}'"))
-}
-
+/// Delegates region discovery search to `world_misc_travel::op_search_impl` (`RC14-5A-33`).
 pub(super) fn op_search(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
-    let loc = ctx
-        .db
-        .people
-        .get(pid)
-        .and_then(|p| p.location_id.clone())
-        .unwrap_or_default();
-    let Some(Value::Array(arr)) = ctx.session.knowledge.get_mut("clues") else {
-        return err("no_searchable_clues", "no_searchable_clues");
-    };
-    let mut hit = false;
-    for clue in arr.iter_mut() {
-        let here = clue
-            .get("place_id")
-            .and_then(Value::as_str)
-            .is_none_or(|p| p.is_empty() || p == loc);
-        if here
-            && let Some(obj) = clue.as_object_mut()
-            && obj.get("searched").and_then(Value::as_bool) != Some(true)
-        {
-            obj.insert("searched".to_owned(), Value::Bool(true));
-            hit = true;
-            break;
-        }
-    }
-    if !hit {
-        return err(
-            "no_searchable_clues",
-            "No unsearched clues at this location.",
-        );
-    }
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.season_time_used = Some((p.season_time_used.unwrap_or(0.0) + 0.25).min(1.0));
-    }
-    ack("search", "searched local clues".to_owned())
+    super::world_misc_travel::op_search_impl(pid, ctx)
 }
 
+/// Delegates ruin scavenging to `world_misc_travel::op_scavenge_ruin_impl` (`RC14-5A-35`).
 pub(super) fn op_scavenge_ruin(
     pid: PersonId,
     target_id: Option<&str>,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
-    let Some(lid) = target_id.and_then(parse_place_id) else {
-        return err("not_at_ruin", "not_at_ruin");
-    };
-    let player_loc = ctx
-        .db
-        .people
-        .get(pid)
-        .and_then(|p| p.location_id.as_deref())
-        .unwrap_or("");
-    let target_s = format!("l{}", lid.get());
-    if player_loc != target_s {
-        return err(
-            "not_at_ruin",
-            "You must be at the ancient ruin to scavenge it.",
-        );
-    }
-    let abs_s = ctx.abs_season();
-    let Some(pl) = ctx
-        .db
-        .places
-        .get(lid)
-        .filter(|p| p.kind.as_deref() == Some("ruin"))
-    else {
-        return err("not_at_ruin", "not_at_ruin");
-    };
-    let last_s = pl
-        .extras
-        .get("last_scavenged_season")
-        .and_then(Value::as_i64)
-        .unwrap_or(-999);
-    if abs_s - last_s < 4 {
-        return err(
-            "ruin_exhausted",
-            "This ruin was recently scavenged; return next year.",
-        );
-    }
-    if let Some(pm) = ctx.db.places.get_mut(lid) {
-        pm.extras
-            .insert("last_scavenged_season".to_owned(), json!(abs_s));
-    }
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.season_time_used = Some((p.season_time_used.unwrap_or(0.0) + 0.5).min(1.0));
-    }
-    let qty = 1 + ctx.rng.rand_bounded(2);
-    let (mid, mname, mval) = ctx
-        .game_data
-        .and_then(|gd| gd.items_materials.iter().next())
-        .map_or_else(
-            || ("tinh_thiet".to_owned(), "Tinh Thiết".to_owned(), 15.0),
-            |(_, _, m)| (m.id.clone(), m.name.clone(), m.base_value.max(5.0)),
-        );
-    grant_simple_item(
-        ctx,
-        pid,
-        SimpleItemSpec {
-            tpl: &mid,
-            name: &mname,
-            kind: "material",
-            qty: f64::from(qty),
-            tier: 1,
-            grade: 0,
-            value: mval,
-            extras: sim_core::OrdMap::new(),
-        },
-    );
-    ack("scavenge_ruin", format!("scavenged ruin ({qty}x {mname})"))
+    super::world_misc_travel::op_scavenge_ruin_impl(pid, target_id, ctx)
 }
 
+/// Reason the tournament cannot be settled right now, checked before any fee (`RC15-5A-33`).
+fn tournament_refusal(
+    ctx: &ActionCtx<'_>,
+    pid: PersonId,
+    meta: Option<&Value>,
+) -> Option<&'static str> {
+    let until = ctx.db.world.w_world_ledgers.as_ref().and_then(|l| {
+        l.get(OPEN_TOURNAMENT_UNTIL_KEY)
+            .or_else(|| l.get("open_tournament_expires"))
+            .and_then(Value::as_i64)
+    });
+    if until.is_some_and(|u| ctx.abs_season() >= u) {
+        return Some("window_expired");
+    }
+    let m = meta?;
+    if m.get("status").and_then(Value::as_str) == Some("settled")
+        || m.get("player_challenged").and_then(Value::as_bool) == Some(true)
+    {
+        return Some("tournament_already_settled");
+    }
+    let sid = m
+        .get("host_sect_id")
+        .and_then(Value::as_str)
+        .and_then(parse_sect_id)?;
+    if ctx
+        .db
+        .sects
+        .get(sid)
+        .is_none_or(|s| s.status.as_deref().unwrap_or("active") != "active")
+    {
+        return Some("host_sect_fallen");
+    }
+    ctx.db
+        .standing
+        .get(&sim_world::sects::members::standing_key(sid, pid))
+        .is_some_and(|st| {
+            st.standing <= -30.0
+                || st.extras.get("expelled_from_sect").and_then(Value::as_bool) == Some(true)
+        })
+        .then_some("hostile_to_host_sect")
+}
+
+/// Runs a non-lethal Great Sect Tournament duel against the incumbent as a pure arena: no
+/// consumables, preparations or laid formations, and nobody's saved meters change
+/// (`RC15-5A-25`, `RC15-5A-33`, `RC15-5A-49`, `RC15-5A-50`).
 pub(super) fn op_enter_tournament(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
-    let open = ctx
+    let Some((alive, loc, realm)) = ctx.db.people.get(pid).map(|p| {
+        (
+            p.alive,
+            p.location_id.clone().unwrap_or_default(),
+            p.realm_index,
+        )
+    }) else {
+        return err("no_player", "Must be a living cultivator to enter.");
+    };
+    if !alive {
+        return err("no_player", "Must be a living cultivator to enter.");
+    }
+    let (open, req_place, min_r, max_r, fee, meta_opt) = ctx
         .db
         .world
         .w_world_ledgers
         .as_ref()
-        .and_then(|l| l.get("open_tournament"))
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
+        .map_or((false, None, None, None, 0.0, None), |l| {
+            let meta = l.get(OPEN_TOURNAMENT_META_KEY).cloned();
+            let venue = l
+                .get("open_tournament_place_id")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+                .or_else(|| {
+                    meta.as_ref()
+                        .and_then(|m| m.get("place_id").and_then(Value::as_str))
+                        .filter(|s| !s.is_empty())
+                })
+                .map(str::to_owned);
+            (
+                l.get("open_tournament")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+                venue,
+                l.get("open_tournament_min_realm").and_then(Value::as_i64),
+                l.get("open_tournament_max_realm").and_then(Value::as_i64),
+                l.get("open_tournament_fee")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.0)
+                    .max(0.0),
+                meta,
+            )
+        });
     if !open {
-        return err("no_open_tournament", "no_open_tournament");
+        return err(
+            "no_open_tournament",
+            "No Great Sect Tournament is currently open.",
+        );
     }
-    let ledgers = ctx
+    if let Some(rp) = req_place
+        && rp != loc
+    {
+        return err(
+            "not_at_tournament",
+            format!("Travel to tournament venue '{rp}' to enter."),
+        );
+    }
+    if min_r.is_some_and(|mr| realm < mr) || max_r.is_some_and(|xr| realm > xr) {
+        return err(
+            "wrong_realm_bracket",
+            "Your realm does not qualify for this tournament bracket.",
+        );
+    }
+    let p_str = pid.to_string();
+    let already = ctx
         .db
         .world
         .w_world_ledgers
-        .get_or_insert_with(Default::default);
-    let mut parts = ledgers
-        .get("tournament_participants")
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-    let p_str = pid.to_string();
-    if !parts.iter().any(|v| v.as_str() == Some(p_str.as_str())) {
-        parts.push(Value::String(p_str));
+        .as_ref()
+        .and_then(|l| l.get("tournament_participants")?.as_array())
+        .is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some(p_str.as_str())));
+    if already {
+        return err(
+            "already_entered",
+            "You are already entered in this tournament.",
+        );
     }
-    ledgers.insert("tournament_participants".to_owned(), Value::Array(parts));
+    let inc_pid = meta_opt
+        .as_ref()
+        .and_then(|m| m.get("incumbent_id")?.as_str())
+        .and_then(parse_person_id)
+        .filter(|&id| id != pid && ctx.db.people.get(id).is_some_and(|p| p.alive))
+        .or_else(|| {
+            meta_opt
+                .as_ref()
+                .and_then(|m| m.get("contender_ids")?.as_array())
+                .and_then(|arr| {
+                    arr.iter()
+                        .filter_map(Value::as_str)
+                        .filter_map(parse_person_id)
+                        .find(|&id| id != pid && ctx.db.people.get(id).is_some_and(|p| p.alive))
+                })
+        });
+    if let Some(reason) = tournament_refusal(ctx, pid, meta_opt.as_ref()) {
+        return err(reason, format!("Tournament challenge refused ({reason})."));
+    }
+    let Some(oid) = inc_pid else {
+        return err(
+            "no_incumbent",
+            "No living incumbent is holding the tournament arena.",
+        );
+    };
+    let payer = ctx.holder_of(pid);
+    if fee > 0.0 && ctx.db.ledger.balance(&payer) + 1e-9 < fee {
+        return err(
+            "insufficient_stones",
+            format!("Tournament entry fee is {fee:.0} LT."),
+        );
+    }
+    let graphs = CompileGraphs {
+        dao_graph: ctx.dao_graph,
+        mastery_idx: ctx.mastery_idx,
+        way_catalog: ctx.way_catalog,
+        ..CompileGraphs::default()
+    };
+    let arena = FightCompileContext {
+        pure_arena: true,
+        ..FightCompileContext::default()
+    };
+    let bout = ctx.game_data.and_then(|gd| {
+        let (k, lib) = get_or_compile_combat_env_arc(gd).ok()?;
+        let compile = |id: PersonId| {
+            let rec = ctx.db.people.get(id)?;
+            compile_person_profile_with_ctx(rec, ctx.db, gd, &k, &lib, graphs, arena).ok()
+        };
+        let (pa, pb) = (compile(pid)?, compile(oid)?);
+        let seed = fnv1a_64_str(&format!(
+            "{}:tournament:{}:{pid}:{oid}",
+            ctx.seed,
+            ctx.abs_season()
+        ));
+        let opts = FightOptions {
+            fixed_order: true,
+            log_enabled: false,
+            track_telemetry: false,
+            setup: Setup::default(),
+        };
+        Some(run_fight(&pa, &pb, &k, seed, &opts).win_code() == "A")
+    });
+    let player_won = bout.unwrap_or_else(|| {
+        let power = |id| ctx.db.people.get(id).and_then(|p| p.power).unwrap_or(100.0);
+        power(pid) >= power(oid)
+    });
+    let abs_season = ctx.abs_season();
+    let outcome = resolve_player_tournament_challenge_with_claims(
+        ctx.db,
+        ctx.claims.as_deref_mut(),
+        pid,
+        player_won,
+        abs_season,
+    );
+    if !outcome.ok {
+        return err(
+            &outcome.reason,
+            format!("Tournament challenge refused ({}).", outcome.reason),
+        );
+    }
+    // The balance was checked above, so the fee is only ever taken from an accepted entry.
+    if fee > 0.0
+        && let Err(e) = ctx.db.ledger.burn(
+            &payer,
+            fee,
+            &MoneyCause::Custom("tournament_entry".to_owned()),
+        )
+    {
+        return err("ledger_error", e.to_string());
+    }
     ack(
         "enter_evergreen_tournament",
-        "entered tournament".to_owned(),
+        if outcome.player_won {
+            format!(
+                "won Great Sect Tournament (renown +{}, standing +{:.0}, contrib +{:.0}, prize {:.0} LT)",
+                outcome.renown_gained,
+                outcome.host_standing_delta,
+                outcome.host_contrib_gained,
+                outcome.prize_lt_gained
+            )
+        } else {
+            "fought bravely in the Great Sect Tournament but fell short of the title".to_owned()
+        },
     )
 }
 
@@ -508,8 +466,39 @@ pub(super) fn op_quest_ask_work(
             "No suitable work available from this person here.",
         );
     };
+    let board_key = if !offer.place_id.is_empty() {
+        offer.place_id.clone()
+    } else {
+        ctx.db
+            .people
+            .get(pid)
+            .and_then(|p| p.location_id.clone())
+            .unwrap_or_default()
+    };
+    if let Ok(offer_json) = serde_json::to_value(&offer) {
+        let mut board = ctx
+            .db
+            .quest_boards
+            .get(&board_key)
+            .cloned()
+            .unwrap_or_else(|| sim_data::QuestBoardRecord {
+                id: board_key.clone(),
+                place_id: board_key.clone(),
+                last_refresh_season: abs_s,
+                next_offer_idx: 0,
+                rumor_leads: Vec::new(),
+                slots: Vec::new(),
+                spent_pairs: Value::Object(serde_json::Map::new()),
+                extras: sim_core::OrdMap::new(),
+            });
+        if board.slots.len() >= 12 {
+            return err("board_full", "Quest board is full (12/12 offers).");
+        }
+        board.slots.push(offer_json);
+        ctx.db.quest_boards.insert(board_key, board);
+    }
     ack(
         "quest_ask_work",
-        format!("accepted quest '{}' ({})", offer.title, offer.id),
+        format!("offered quest '{}' ({})", offer.title, offer.id),
     )
 }

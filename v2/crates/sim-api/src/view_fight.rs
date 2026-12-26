@@ -82,6 +82,12 @@ pub struct FormationBoardView {
     pub slots: Vec<DiagramSlotDto>,
     /// Slottable arts available to the character.
     pub art_pool: Vec<DiagramArtPoolDto>,
+    /// Slotted pre-fight offensive talisman template ID.
+    #[serde(default)]
+    pub offense_talisman: Option<String>,
+    /// Slotted pre-fight defensive talisman template ID.
+    #[serde(default)]
+    pub defense_talisman: Option<String>,
 }
 
 /// Fighter visual look and starting caps for Fight P4a playback.
@@ -183,6 +189,7 @@ pub struct FightPlaybackView {
     /// Ordered timeline log rows.
     pub log_rows: Vec<LogRowDto>,
     /// Structured autopsy breakdowns for damage/defence/qi inspection.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_vec_breakdown")]
     pub autopsy: Vec<Breakdown>,
     /// Missed or refused art casts.
     pub missed_casts: Vec<MissedCastDto>,

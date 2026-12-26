@@ -17,6 +17,7 @@ pub struct StatSheetRowDto {
     /// Final quantized stat value.
     pub total: f64,
     /// Full calculation breakdown tree.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_breakdown")]
     pub breakdown: Breakdown,
 }
 
@@ -34,6 +35,10 @@ pub struct CongPhapSlotDto {
     pub layer: u32,
     /// Element tags carried by the technique.
     pub elements: Vec<String>,
+    /// Canonical technique kind slug (`"main"`, `"aux"`, `"movement"`, ...) when known.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub tech_kind: Option<String>,
 }
 
 /// Equipped item slot entry on a character sheet.
@@ -78,6 +83,18 @@ pub struct CharacterTieSummaryDto {
     pub score: f64,
     /// True when pinned within the 6/16 tie cap.
     pub pinned: bool,
+    /// Counterparty age in years when known.
+    #[serde(default)]
+    pub age: Option<f64>,
+    /// Counterparty realm index (`0..=4`) when known.
+    #[serde(default)]
+    pub realm_index: Option<i32>,
+    /// Whether counterparty is living when known.
+    #[serde(default)]
+    pub alive: Option<bool>,
+    /// Counterparty gender/sex token when known.
+    #[serde(default)]
+    pub sex: Option<String>,
 }
 
 /// Active combat formation summary attached to `CharacterView`.
@@ -152,6 +169,15 @@ pub struct CharacterView {
     pub ties: Vec<CharacterTieSummaryDto>,
     /// Active formation summary.
     pub formation: FormationSummaryDto,
+    /// Whether this character currently co-resides with the player's Dao Lu household.
+    #[serde(default)]
+    pub co_residing: bool,
+    /// Canonical sect rank identifier when affiliated.
+    #[serde(default)]
+    pub sect_rank_id: Option<String>,
+    /// Learned Cong Phap manuals eligible for slotting via `Command::SetCongPhapSlot`.
+    #[serde(default)]
+    pub known_manuals: Vec<CongPhapSlotDto>,
 }
 
 /// Paginated inventory item card DTO.
@@ -190,6 +216,56 @@ pub struct ItemCardDto {
     pub set_id: Option<String>,
     /// Primary stat lines rendered as compact label/value pairs.
     pub stat_labels: Vec<String>,
+    /// True when reserved for auction/sealing/work.
+    #[serde(default)]
+    pub reserved: bool,
+    /// True when currently consigned at an auction house.
+    #[serde(default)]
+    pub consigned: bool,
+    /// True when bound as a natal artifact.
+    #[serde(default)]
+    pub is_natal: bool,
+    /// True when this item is a Phu Bao talisman treasure.
+    #[serde(default)]
+    pub is_phu_bao: bool,
+    /// Bound Dao Way ID for attuned `dao_slip` / `dao_glimpse_slip` items.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub attuned_way_id: Option<String>,
+    /// True when this item is non-fungible (cannot stack or trade as a bulk commodity).
+    #[serde(default)]
+    pub is_non_fungible: bool,
+    /// True when eligible to be fenced at a black-market shadow desk.
+    #[serde(default)]
+    pub fence_eligible: bool,
+    /// True when eligible to be consigned into an auction house lot.
+    #[serde(default)]
+    pub consign_eligible: bool,
+    /// Remaining consumable/talisman charges when applicable (`IC-W15-M4-01`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub charges: Option<f64>,
+    /// Maximum charges when applicable.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub max_charges: Option<f64>,
+    /// Appraised valuation in Linh Thach when computed.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub appraised_lt: Option<f64>,
+    /// True when the item is marked lost/unclaimed.
+    #[serde(default)]
+    pub lost: bool,
+    /// True when the item is a planted herb currently growing in an abode plot.
+    #[serde(default)]
+    pub planted: bool,
+    /// True when the item is a breakthrough pill or breakthrough-relevant herb.
+    #[serde(default)]
+    pub is_bt: bool,
+    /// Cultivation or crafting tier when applicable.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub tier: Option<i32>,
 }
 
 /// Active equipment set bonus summary.

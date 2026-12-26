@@ -10,6 +10,8 @@ use std::collections::BinaryHeap;
 use sim_core::{GodotPcg32, OrdMap};
 use sim_data::{DataVal, GameData};
 
+pub use crate::dao::allocator_mastery::{NpcMasteryContext, allocate_npc_masteries_scored};
+
 use crate::dao::allocator_meta::{
     DynState, FilterCtx, build_node_alloc_meta, grant_cap_local, is_node_blocked, score_node,
 };
@@ -21,7 +23,7 @@ use crate::dao::allocator_tables::{
     PROF_HAS_BUILD_ARTS, PROF_HAS_COMPANION, PROF_HAS_CURSE, PROF_HAS_HEAL, PROF_HAS_RESERVE,
     PROF_HAS_STATUS, PROF_HAS_WARD, PROF_LIMIT_ONE_KEYSTONE, PROF_MULTI_COMPANION,
 };
-use crate::dao::mastery::{self, MasteryIndex};
+use crate::dao::mastery::MasteryIndex;
 use crate::dao::tree::{DaoDoGraph, NODE_FLAG_GATED, NodeIx, NodeKind};
 use crate::dao::{AllocPlan, RootState, VariantMeta, base_effect_name};
 
@@ -72,16 +74,61 @@ impl AllocatorConfig {
         }
         forbidden_effects.sort();
         known_effects.sort();
+        let nb = gd.world_generation.sections.get("npc_builds");
+        let mut kind_scores = DEFAULT_KIND_SCORES;
+        if let Some(m) = nb
+            .and_then(|v| v.get("tree_kind_scores"))
+            .and_then(DataVal::as_map)
+        {
+            for (i, k) in ["start", "road", "small", "notable", "keystone"]
+                .iter()
+                .enumerate()
+            {
+                if let Some(sc) = m.get(*k).and_then(DataVal::as_f64) {
+                    kind_scores[i] = sc;
+                }
+            }
+        }
+        let focus_weight = nb
+            .and_then(|v| v.get("tree_focus_weight"))
+            .and_then(DataVal::as_f64)
+            .unwrap_or(2.0);
+        let score_jitter = nb
+            .and_then(|v| v.get("tree_score_jitter"))
+            .and_then(DataVal::as_f64)
+            .unwrap_or(0.5);
+        let op_cap = nb
+            .and_then(|v| v.get("tree_alloc_max_pops"))
+            .and_then(DataVal::as_f64)
+            .map_or(DEFAULT_ALLOC_MAX_POPS, |v| v.max(0.0) as u32);
+        let cap_incompat = if gd.dao_do_capabilities.is_empty() {
+            CapIncompatTable::default()
+        } else {
+            let mut t = CapIncompatTable {
+                mask: [0; 64],
+                high: OrdMap::new(),
+            };
+            for (_, _, def) in gd.dao_do_capabilities.iter() {
+                for &rv in def
+                    .incompatible
+                    .iter()
+                    .chain(def.mutually_exclusive_with.iter())
+                {
+                    t.add_edge(def.id, rv);
+                }
+            }
+            t
+        };
         Self {
-            kind_scores: DEFAULT_KIND_SCORES,
-            focus_weight: 2.0,
-            score_jitter: 0.5,
-            op_cap: DEFAULT_ALLOC_MAX_POPS,
+            kind_scores,
+            focus_weight,
+            score_jitter,
+            op_cap,
             cap_realm_min: gd.dao_do_tree.cap_realm_min,
             road_purity: gd.dao_do_tree.road_purity,
             chaos_gate_purity: f64::from(gd.dao_do_tree.chaos_gate_purity),
             variant_meta: VariantMeta::from_game_data(gd),
-            cap_incompat: CapIncompatTable::default(),
+            cap_incompat,
             forbidden_effects,
             known_effects,
         }
@@ -284,17 +331,19 @@ pub fn allocate_npc(
     let mut parked: Vec<u32> = Vec::new();
     let mut heap: BinaryHeap<HeapItem> = BinaryHeap::new();
     let mut opened: Vec<u32> = Vec::new();
-    let mut new_caps: Vec<u32> = Vec::new();
-
-    let mut held_caps_mask = 0_u64;
-    let mut held_caps_high: Vec<u32> = Vec::new();
+    let mut dyn_state = DynState {
+        opened_keystones: 0,
+        held_caps_mask: 0,
+        held_caps_high: Vec::new(),
+        new_caps: Vec::new(),
+    };
     for &cid in &input.initial_caps {
         grant_cap_local(
             cid,
-            &mut held_caps_mask,
-            &mut held_caps_high,
+            &mut dyn_state.held_caps_mask,
+            &mut dyn_state.held_caps_high,
             false,
-            &mut new_caps,
+            &mut dyn_state.new_caps,
         );
     }
 
@@ -349,19 +398,10 @@ pub fn allocate_npc(
 
     let mut gate_open = graph.gate_open(&root, &cfg.variant_meta, cfg.chaos_gate_purity);
     let mut area_scales = graph.area_scales(&root, &cfg.variant_meta, cfg.chaos_gate_purity);
-    let mut opened_keystones_unused = 0_u32;
-    let _ = &mut opened_keystones_unused;
     let mut push_seq = 0_u32;
     let mut pushes = 0_u32;
     let mut pops = 0_u32;
     let mut op_cap_exceeded = false;
-
-    let mut dyn_state = DynState {
-        opened_keystones: 0,
-        held_caps_mask,
-        held_caps_high,
-        new_caps: Vec::new(),
-    };
 
     for &raw_id in &input.initial_open {
         if let Some(ix) = graph.to_dense(raw_id) {
@@ -572,8 +612,9 @@ pub fn allocate_npc(
     }
 }
 
-/// Deterministically allocates NPC Cluster Masteries up to `npc_budget_by_realm[realm_index]`
-/// whenever live JSON `dao_do_masteries.npc_use` is `true` (default live value: `true`, `[0,0,1,2,3]`).
+/// **Deprecated legacy wrapper** forwarding to [`allocate_npc_masteries_scored`] with a
+/// seed-derived tie-break `person_id` and default archetype/focus context.
+/// Prefer [`allocate_npc_masteries_scored`] directly when full [`NpcMasteryContext`] is available.
 #[must_use]
 pub fn allocate_npc_masteries(
     graph: &DaoDoGraph,
@@ -583,35 +624,10 @@ pub fn allocate_npc_masteries(
     realm_index: u32,
     rng: &mut GodotPcg32,
 ) -> OrdMap<u32, String> {
-    let mut out = OrdMap::new();
-    let budget = mastery::npc_points_total(realm_index, gd);
-    if budget == 0 {
-        return out;
-    }
-    let unlocked = mastery_idx.unlocked_clusters(graph, open_ids);
-    let mut taken: Vec<String> = Vec::new();
-    for cid in unlocked {
-        if out.len() >= budget as usize {
-            break;
-        }
-        let Some(gid) = mastery_idx.cluster_group(cid) else {
-            continue;
-        };
-        let Some(opts) = mastery_idx.option_ids_by_group.get(&gid.to_owned()) else {
-            continue;
-        };
-        let avail: Vec<&str> = opts
-            .iter()
-            .map(String::as_str)
-            .filter(|oid| !taken.iter().any(|t| t == oid))
-            .collect();
-        if avail.is_empty() {
-            continue;
-        }
-        let pick = rng.randi_range(0, (avail.len() as i32) - 1) as usize;
-        let chosen = avail[pick].to_owned();
-        taken.push(chosen.clone());
-        out.insert(cid, chosen);
-    }
-    out
+    let seed_id = format!("rng:{:016x}", rng.state());
+    let ctx = NpcMasteryContext {
+        person_id: &seed_id,
+        ..NpcMasteryContext::default()
+    };
+    allocate_npc_masteries_scored(graph, mastery_idx, gd, open_ids, realm_index, &ctx)
 }

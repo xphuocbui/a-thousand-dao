@@ -1,4 +1,5 @@
 @import "./kit_ornaments.css";
+@import "./rosewood_kit.css";
 
 @font-face {
   font-family: "Literata";
@@ -47,6 +48,44 @@
  * Source of truth: v1 rosewood_theme.gd, assets/ui/kit.json, Art Bible 7.x
  * ========================================================================= */
 
+:root {
+  /* --- Monotonic Modal & Overlay Z-Index Ladder (IC-M4-03 / RC608-P0-01 / RC15-8A-P1-07 / IC-W15-M4-INT-02) --- */
+  --ttd-z-hud-stack: 34;
+  --ttd-z-drawer: 40;
+  --ttd-z-map-lens: 44;
+  --ttd-z-fullscreen: 45;
+  --ttd-z-music-popover: 48;
+  --ttd-z-toast: 62;
+  --ttd-z-places: 66;
+  --ttd-z-observer-journal: 68;
+  --ttd-z-god-mode: 70;
+  --ttd-z-map-context: 71;
+  --ttd-z-perk-picker: 75;
+  --ttd-z-event-modal: 78;
+  --ttd-z-picker: 82;
+  --ttd-z-companion-picker: var(--ttd-z-picker);
+  --ttd-z-title-new-game: 84;
+  --ttd-z-game-menu: 86;
+  --ttd-z-settings-modal: 88;
+  --ttd-z-tooltip-base: 90;
+
+  /* --- Layout & Scale (must NOT be re-declared on `[data-theme="rosewood"]`, `RC15-8A-P1-01`) --- */
+  --ttd-ui-scale: 1;
+  --ttd-map-bottom-safe: 112px;
+
+  /* --- Typography (scaled by `--ttd-ui-scale`, `RC8A-P2-22`, `RC15-8A-P1-01`) --- */
+  --ttd-font-body: "Literata", "Noto Serif CJK SC", "Noto Symbols 2", Georgia, serif;
+  --ttd-font-heading: "Cormorant Garamond", "Noto Serif CJK SC", "Noto Symbols 2", Georgia, serif;
+  --ttd-text-xs: calc(11px * var(--ttd-ui-scale, 1));
+  --ttd-text-caption: calc(11px * var(--ttd-ui-scale, 1));
+  --ttd-text-compact: calc(12px * var(--ttd-ui-scale, 1));
+  --ttd-text-small: calc(14px * var(--ttd-ui-scale, 1));
+  --ttd-text-body: calc(16px * var(--ttd-ui-scale, 1));
+  --ttd-text-large: calc(18px * var(--ttd-ui-scale, 1));
+  --ttd-text-heading: calc(22px * var(--ttd-ui-scale, 1));
+  --ttd-text-title: calc(28px * var(--ttd-ui-scale, 1));
+}
+
 [data-theme="rosewood"] {
   /* --- Outer Lacquered Rosewood Chrome (HUD bar, Rail, Header, Dark Views) --- */
   --ttd-lacquer-deep: #23130c;
@@ -55,6 +94,8 @@
   --ttd-lacquer-elevated: #361e13;
   --ttd-lacquer-hover: #4e2d1d;
   --ttd-lacquer-translucent: rgba(35, 19, 12, 0.94);
+  --ttd-ribbon-scrim-start: rgba(35, 19, 12, 0.35);
+  --ttd-ribbon-scrim-end: rgba(35, 19, 12, 0.72);
   --ttd-brass-line: #8c6b3f;
   --ttd-brass-bright: #c8a258;
   --ttd-gold-text: #f3e6c8;
@@ -62,6 +103,8 @@
   --ttd-crimson-lacquer: #84191b;
   --ttd-crimson-hover: #9f2225;
   --ttd-crimson-edge: #d89b63;
+  --ttd-rail-glow-inner: #3a2316;
+  --ttd-rail-glow-outer: #1b0e08;
 
   /* --- Inner Warm Parchment Paper (ALL 16 Side-Panel Ledger Windows) --- */
   --ttd-parchment-light: #f5ecd7;
@@ -69,6 +112,7 @@
   --ttd-parchment-card: #e5d6b6;
   --ttd-parchment-recess: #d9c9a3;
   --ttd-parchment-tab: #d7c39c;
+  --ttd-parchment-hover: #cbb389;
   --ttd-parchment-border: #b5986a;
   --ttd-sepia-line: #7a5c38;
   --ttd-ink-dark: #26180f;
@@ -86,11 +130,13 @@
   --ttd-delta-pos-wood: #6be87d;
   --ttd-delta-neg-wood: #f07278;
   --ttd-cult-bar-fill: #36a864;
+  --ttd-placeholder-border: magenta;
+  --ttd-placeholder-stripe: hsl(300 100% 50% / 0.42);
 
   /* --- Art Bible §7.5 Element Chips & §4 Rarity Paper Ladder --- */
   --ttd-el-chip-bg: #0b0d10;
   --ttd-el-chip-border: #1e2227;
-  --ttd-el-metal: #d8c27a;
+  --ttd-el-metal: #ffffff;
   --ttd-el-wood: #22b07a;
   --ttd-el-water: #2a50e0;
   --ttd-el-fire: #ff7a1a;
@@ -107,6 +153,28 @@
   --ttd-rarity-3: #5e2a84;
   --ttd-rarity-4: #5e4316;
   --ttd-rarity-5: #7a1030;
+  --ttd-rarity-bar-0: #6b5b4a;
+  --ttd-rarity-bar-1: #1f7a54;
+  --ttd-rarity-bar-2: #2a5da8;
+  --ttd-rarity-bar-3: #7a3ca6;
+  --ttd-rarity-bar-4: #a67724;
+  --ttd-rarity-bar-5: #9b1b3b;
+  --ttd-bad-bar: #d94a4e;
+
+  /* --- Shared Overlay Alpha Tokens (used by rosewood_kit.css) --- */
+  --ttd-kit-well-bg: rgba(24, 12, 8, 0.86);
+  --ttd-kit-dev-bg: rgba(24, 12, 8, 0.94);
+  --ttd-kit-pill-bg: rgba(30, 17, 11, 0.94);
+  --ttd-kit-inset-brass: rgba(200, 162, 88, 0.35);
+  --ttd-kit-inset-brass-soft: rgba(200, 162, 88, 0.25);
+  --ttd-kit-inset-brass-glow: rgba(200, 162, 88, 0.55);
+  --ttd-kit-inset-gold: rgba(244, 226, 184, 0.2);
+  --ttd-kit-inset-dark: rgba(0, 0, 0, 0.55);
+  --ttd-kit-header-top: rgba(84, 30, 20, 0.86);
+  --ttd-kit-header-bot: rgba(46, 17, 11, 0.94);
+  --ttd-kit-cartouche-top: rgba(46, 25, 16, 0.86);
+  --ttd-kit-cartouche-bot: rgba(24, 12, 8, 0.96);
+  --ttd-kit-link-hover: rgba(132, 25, 27, 0.12);
 
   /* --- Default (Dark Lacquer) Legacy Token Mapping --- */
   --ttd-rosewood: #2a1a12;
@@ -152,24 +220,81 @@
   --ttd-surface-badge-fg: var(--ttd-gold-text);
   --ttd-surface-link: var(--ttd-cinnabar-light);
 
-  /* --- Typography --- */
-  --ttd-font-body: "Literata", "Noto Serif CJK SC", "Noto Symbols 2", Georgia, serif;
-  --ttd-font-heading: "Cormorant Garamond", "Noto Serif CJK SC", "Noto Symbols 2", Georgia, serif;
-  --ttd-text-xs: 10px;
-  --ttd-text-caption: 11px;
-  --ttd-text-compact: 12px;
-  --ttd-text-small: 14px;
-  --ttd-text-body: 16px;
-  --ttd-text-large: 18px;
-  --ttd-text-heading: 22px;
-  --ttd-text-title: 28px;
+  /* --- Layout --- */
+  --ttd-rail-width: 125px;
+}
+
+/* Okabe-Ito color-blind-safe semantic/element overrides (matches v1 rosewood_theme.gd:63-112, WCAG AA >= 4.5:1). */
+html[data-colorblind="true"],
+[data-theme="rosewood"][data-colorblind="true"] {
+  --ttd-delta-pos: #1b5a8c;
+  --ttd-delta-pos-bg: #d2e2ef;
+  --ttd-delta-neg: #8f3500;
+  --ttd-delta-warn: #6e4600;
+  --ttd-delta-pos-wood: #5ec2f5;
+  --ttd-delta-neg-wood: #ff9e44;
+  --ttd-amber-wood: #e8c268;
+  --ttd-amber-paper: #6e4600;
+  --ttd-cult-bar-fill: #2b7bba;
+  --ttd-bad-bar: #d55e00;
+  --ttd-el-metal: #ffffff;
+  --ttd-el-wood: #00b4d8;
+  --ttd-el-water: #3b6ef5;
+  --ttd-el-fire: #ff8c00;
+  --ttd-el-earth: #d4a359;
+  --ttd-el-ice: #d6f8ff;
+  --ttd-el-lightning: #f0e442;
+  --ttd-el-wind: #9ad0ec;
+  --ttd-el-light: #fffbe0;
+  --ttd-el-dark: #9b59d0;
+  --ttd-el-chaos: #e056b8;
+  --ttd-rarity-0: #2b2118;
+  --ttd-rarity-1: #1b5a8c;
+  --ttd-rarity-2: #2e3a87;
+  --ttd-rarity-3: #6c2b8a;
+  --ttd-rarity-4: #6e4600;
+  --ttd-rarity-5: #8f2600;
+  --ttd-rarity-bar-0: #63594e;
+  --ttd-rarity-bar-1: #2b7bba;
+  --ttd-rarity-bar-2: #1f4580;
+  --ttd-rarity-bar-3: #8e44ad;
+  --ttd-rarity-bar-4: #d99b26;
+  --ttd-rarity-bar-5: #b34700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Respect explicit reduced-motion preference across shell chrome, portals, and overlays. */
+html[data-reduced-motion="true"],
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after,
+[data-reduced-motion="true"],
+[data-reduced-motion="true"] *,
+[data-reduced-motion="true"] *::before,
+[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-reduced-motion="true"] .ttd-rail-btn:hover,
+[data-reduced-motion="true"] .ttd-rail-btn:hover {
+  transform: none;
 }
 
 /* =========================================================================
  * Scoped Warm Cream Parchment Surface for ALL Left-Docked Side Windows
- * Automatically shifts panel_styles AND legacy inline vars to dark ink on
- * warm cream paper while leaving dark celestial screens (Dao Do / Fight)
- * and outer lacquer HUD bars untouched.
  * ========================================================================= */
 
 .ttd-parchment-window {
@@ -189,7 +314,7 @@
   /* Remap legacy dark-theme vars inside side-panel windows for immediate v1 parity */
   --ttd-rosewood: var(--ttd-parchment-tab);
   --ttd-rosewood-elevated: var(--ttd-parchment-card);
-  --ttd-rosewood-hover: #cbb389;
+  --ttd-rosewood-hover: var(--ttd-parchment-hover);
   --ttd-recess: var(--ttd-parchment-recess);
   --ttd-recess-translucent: rgba(239, 228, 203, 0.9);
   --ttd-backdrop: rgba(229, 214, 182, 0.65);
@@ -227,7 +352,7 @@
 }
 
 .ttd-parchment-window .ttd-btn:hover:not(:disabled) {
-  background-color: #cbb389;
+  background-color: var(--ttd-parchment-hover);
   border-color: var(--ttd-ink-gilt);
 }
 
@@ -324,437 +449,3 @@ body,
   width: 100%;
   height: 100%;
 }
-
-/* =========================================================================
- * Song-Ming Rosewood Chrome: Top Bar, Window Frame, Icon Rail, Docks
- * ========================================================================= */
-
-.ttd-topbar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 52px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px 4px 12px;
-  background-color: var(--ttd-lacquer-deep);
-  background-image: url("/assets/ui/topbar/topbar_strip.png");
-  background-repeat: repeat-x;
-  background-size: auto 100%;
-  border-bottom: 2px solid var(--ttd-brass-bright);
-  box-shadow:
-    inset 0 1px 0 rgba(200, 162, 88, 0.35),
-    0 4px 14px var(--ttd-shadow);
-  z-index: 30;
-  pointer-events: auto;
-}
-
-.ttd-topbar-vital {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 3px 10px 3px 4px;
-  min-height: 32px;
-  border-radius: 4px;
-  background-color: rgba(24, 12, 8, 0.86);
-  border: 1px solid var(--ttd-brass-line);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
-  color: var(--ttd-gold-text);
-  font-size: var(--ttd-text-small);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.ttd-topbar-divider {
-  width: 2px;
-  height: 28px;
-  background: linear-gradient(
-    180deg,
-    transparent,
-    var(--ttd-brass-bright) 25%,
-    var(--ttd-brass-bright) 75%,
-    transparent
-  );
-  opacity: 0.72;
-  flex-shrink: 0;
-}
-
-.ttd-topbar-cartouche {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 14px 0 8px;
-  border-radius: 4px 4px 12px 12px;
-  background-color: var(--ttd-lacquer-deep);
-  background-image:
-    linear-gradient(180deg, rgba(46, 25, 16, 0.82), rgba(26, 13, 8, 0.94)),
-    url("/assets/ui/textures/tex_rosewood.png");
-  background-size: 256px 256px;
-  border: 1px solid var(--ttd-brass-bright);
-  box-shadow:
-    inset 0 0 0 1px rgba(200, 162, 88, 0.3),
-    0 3px 8px var(--ttd-shadow);
-  color: var(--ttd-gold-text);
-  font-family: var(--ttd-font-body);
-  font-size: var(--ttd-text-small);
-  font-weight: 500;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.ttd-topbar-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 4px;
-  background-color: var(--ttd-lacquer-bg);
-  background-image: url("/assets/ui/plaques/plaque_wood.png");
-  background-size: 100% 100%;
-  border: 1px solid var(--ttd-brass-bright);
-  color: var(--ttd-gold-text);
-  font-family: var(--ttd-font-body);
-  font-size: 16px;
-  line-height: 1;
-  cursor: pointer;
-  flex-shrink: 0;
-  box-shadow: 0 2px 6px var(--ttd-shadow);
-}
-
-.ttd-topbar-icon-btn:hover {
-  filter: brightness(1.16);
-}
-
-.ttd-topbar-icon-btn.ttd-btn-active {
-  box-shadow:
-    0 0 0 1px var(--ttd-gold-tab),
-    0 2px 8px rgba(200, 162, 88, 0.45);
-}
-
-.ttd-dev-strip {
-  position: absolute;
-  top: 52px;
-  left: 0;
-  right: 0;
-  min-height: 30px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 3px 12px;
-  background-color: rgba(24, 12, 8, 0.94);
-  border-bottom: 1px solid var(--ttd-brass-line);
-  color: var(--ttd-gold-text);
-  font-size: var(--ttd-text-xs);
-  font-variant-numeric: tabular-nums;
-  z-index: 29;
-  pointer-events: auto;
-}
-
-.ttd-window-frame {
-  display: flex;
-  flex-direction: column;
-  border-radius: 4px;
-  border: 3px solid var(--ttd-lacquer-deep);
-  outline: 1px solid var(--ttd-brass-bright);
-  background-color: var(--ttd-lacquer-deep);
-  box-shadow:
-    inset 0 0 0 1px var(--ttd-brass-line),
-    0 14px 36px rgba(0, 0, 0, 0.65);
-  pointer-events: auto;
-  overflow: hidden;
-}
-
-.ttd-window-keyfret {
-  height: 12px;
-  width: 100%;
-  background-color: var(--ttd-lacquer-deep);
-  background-image: url("/assets/ui/topbar/topbar_strip.png");
-  background-repeat: repeat-x;
-  background-size: auto 24px;
-  background-position: 0 -5px;
-  border-bottom: 1px solid var(--ttd-brass-line);
-  flex-shrink: 0;
-}
-
-.ttd-window-header {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  background-color: var(--ttd-lacquer-header);
-  background-image:
-    linear-gradient(180deg, rgba(84, 30, 20, 0.86), rgba(46, 17, 11, 0.94)),
-    url("/assets/ui/textures/tex_rosewood.png");
-  background-size: 256px 256px;
-  border-bottom: 2px solid var(--ttd-brass-bright);
-  color: var(--ttd-gold-text);
-  flex-shrink: 0;
-}
-
-.ttd-chrome-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border-radius: 3px;
-  background-color: var(--ttd-lacquer-deep);
-  border: 1px solid var(--ttd-brass-line);
-  color: var(--ttd-gold-text);
-  font-family: var(--ttd-font-body);
-  font-size: 13px;
-  line-height: 1;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.ttd-chrome-btn:hover:not(:disabled) {
-  background-color: var(--ttd-lacquer-hover);
-  border-color: var(--ttd-brass-bright);
-}
-
-.ttd-chrome-btn:disabled {
-  opacity: 0.42;
-  cursor: not-allowed;
-}
-
-.ttd-rail-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 3px;
-  border-radius: 5px;
-  background-color: var(--ttd-lacquer-deep);
-  background-image: radial-gradient(circle at 50% 40%, #3a2316, #1b0e08);
-  border: 1.5px solid var(--ttd-brass-bright);
-  box-shadow:
-    inset 0 0 0 1px rgba(244, 226, 184, 0.14),
-    0 3px 8px var(--ttd-shadow);
-  cursor: pointer;
-  transition: transform 0.08s ease, filter 0.12s ease;
-}
-
-.ttd-rail-btn:hover {
-  filter: brightness(1.18);
-  transform: translateY(-1px);
-}
-
-.ttd-rail-btn.ttd-rail-btn-active {
-  box-shadow:
-    0 0 0 2px var(--ttd-gold-tab),
-    0 0 10px rgba(200, 162, 88, 0.55);
-}
-
-.ttd-rail-hotkey {
-  position: absolute;
-  right: 1px;
-  bottom: 1px;
-  min-width: 14px;
-  height: 14px;
-  padding: 0 2px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 2px;
-  background-color: rgba(24, 12, 8, 0.94);
-  border: 1px solid var(--ttd-brass-line);
-  color: var(--ttd-gold-tab);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-  pointer-events: none;
-}
-
-.ttd-portrait-dock {
-  position: absolute;
-  bottom: 10px;
-  left: 12px;
-  width: 96px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background: transparent;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  z-index: 24;
-  pointer-events: auto;
-}
-
-.ttd-portrait-dock:hover .ttd-portrait-frame-box {
-  filter: brightness(1.08);
-}
-
-.ttd-portrait-frame-box {
-  position: relative;
-  width: 90px;
-  height: 112px;
-  border-radius: 4px;
-  background-color: var(--ttd-lacquer-deep);
-  border: 1.5px solid var(--ttd-brass-bright);
-  box-shadow: 0 6px 18px var(--ttd-shadow);
-  overflow: hidden;
-}
-
-.ttd-portrait-plaque {
-  margin-top: -3px;
-  width: 96px;
-  padding: 2px 6px;
-  text-align: center;
-  border-radius: 3px;
-  background-color: var(--ttd-lacquer-deep);
-  border: 1px solid var(--ttd-brass-bright);
-  box-shadow: 0 4px 10px var(--ttd-shadow);
-  color: var(--ttd-gold-text);
-  font-family: var(--ttd-font-body);
-  font-size: 12px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ttd-map-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 4px;
-  background-color: rgba(30, 17, 11, 0.94);
-  border: 1px solid var(--ttd-brass-line);
-  color: var(--ttd-gold-text);
-  font-family: var(--ttd-font-body);
-  font-size: 11px;
-  line-height: 1.25;
-  white-space: nowrap;
-  cursor: pointer;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-}
-
-.ttd-map-pill:hover:not(:disabled) {
-  background-color: var(--ttd-lacquer-hover);
-  border-color: var(--ttd-brass-bright);
-}
-
-.ttd-map-pill.ttd-map-pill-active {
-  background-color: var(--ttd-lacquer-elevated);
-  border-color: var(--ttd-brass-bright);
-  color: var(--ttd-gold-tab);
-  box-shadow: inset 0 0 0 1px rgba(200, 162, 88, 0.35);
-}
-
-.ttd-turn-dock {
-  position: absolute;
-  bottom: 10px;
-  right: 10px;
-  width: 282px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 7px 8px;
-  border-radius: 4px;
-  background-color: var(--ttd-lacquer-deep);
-  background-image:
-    linear-gradient(180deg, rgba(46, 25, 16, 0.92), rgba(24, 12, 8, 0.96)),
-    url("/assets/ui/textures/tex_rosewood.png");
-  background-size: 256px 256px;
-  border: 1.5px solid var(--ttd-brass-bright);
-  box-shadow:
-    inset 0 0 0 1px rgba(200, 162, 88, 0.2),
-    0 8px 22px var(--ttd-shadow);
-  z-index: 25;
-  pointer-events: auto;
-}
-
-.ttd-end-turn-btn {
-  width: 100%;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 6px 14px;
-  border-radius: 4px;
-  background-color: var(--ttd-crimson-lacquer);
-  background-image: url("/assets/ui/plaques/plaque_cinnabar.png");
-  background-size: 100% 100%;
-  border: 1.5px solid var(--ttd-brass-bright);
-  color: var(--ttd-gold-text);
-  font-family: var(--ttd-font-body);
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);
-  box-shadow:
-    inset 0 1px 0 rgba(244, 226, 184, 0.25),
-    0 3px 10px rgba(0, 0, 0, 0.55);
-  cursor: pointer;
-}
-
-.ttd-end-turn-btn:hover:not(:disabled) {
-  filter: brightness(1.14);
-}
-
-.ttd-end-turn-btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-/* =========================================================================
- * Tooltip Parchment Contrast & Anti-Obstruction Overrides
- * `card_tooltip.png` is cream parchment paper (`fill` 9-slice), so ink
- * tokens inside `.ttd-tooltip-popover .ttd-kit-tooltip-card` must use
- * dark espresso ink (matching `.ttd-parchment-window`) for crisp legibility.
- * ========================================================================= */
-
-.ttd-tooltip-popover .ttd-kit-tooltip-card {
-  --ttd-bone: var(--ttd-ink-dark);
-  --ttd-bone-muted: var(--ttd-ink-muted);
-  --ttd-parchment: var(--ttd-ink-dark);
-  --ttd-brass: var(--ttd-ink-gilt);
-  --ttd-amber-wood: var(--ttd-ink-gilt);
-  --ttd-gilt: var(--ttd-sepia-line);
-  --ttd-tile-edge: var(--ttd-parchment-border);
-  --ttd-cinnabar-light: var(--ttd-delta-neg);
-  background-color: var(--ttd-parchment-base);
-  color: var(--ttd-ink-dark);
-}
-
-.ttd-tooltip-popover .ttd-kit-tooltip-card[data-locked="false"] {
-  pointer-events: none;
-}
-
-.ttd-tooltip-popover .ttd-kit-tooltip-card .ttd-tooltip-link {
-  color: var(--ttd-ink-link);
-  border-bottom-color: var(--ttd-ink-link);
-}
-
-.ttd-tooltip-popover .ttd-kit-tooltip-card .ttd-tooltip-link:hover,
-.ttd-tooltip-popover .ttd-kit-tooltip-card .ttd-tooltip-link:focus-visible {
-  background-color: rgba(132, 25, 27, 0.12);
-  color: var(--ttd-ink-dark);
-}
-
-.ttd-tooltip-popover .ttd-kit-tooltip-card .ttd-btn {
-  background-color: var(--ttd-parchment-tab);
-  color: var(--ttd-ink-dark);
-  border: 1px solid var(--ttd-sepia-line);
-}
-
-.ttd-tooltip-popover .ttd-kit-tooltip-card .ttd-btn:hover:not(:disabled) {
-  background-color: var(--ttd-tab-active-bg);
-  border-color: var(--ttd-brass-bright);
-  color: var(--ttd-tab-active-fg);
-}
-

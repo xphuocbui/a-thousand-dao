@@ -102,9 +102,38 @@ pub fn choose_mercy(
                 reason: "insufficient_stones".to_owned(),
             };
         }
-        let cause = MoneyCause::Custom("mercy_cost".to_owned());
-        if let Ok(spent) = db.ledger.burn(&holder, offer.cost_stones, &cause) {
+        // Conserve stones by routing mercy payments to a LIVING counterparty NPC or local market
+        // pool (`RC4A-P0-01`), burning only when neither a live counterparty nor any market exists.
+        let payee = offer
+            .npc_id
+            .parse::<PersonId>()
+            .ok()
+            .filter(|&np| np != root_pid)
+            .and_then(|np| crate::events::effects_world::resolve_live_person_holder(db, np))
+            .or_else(|| {
+                let place_id = db
+                    .people
+                    .get(root_pid)
+                    .and_then(|p| p.location_id.as_deref())
+                    .unwrap_or("");
+                crate::events::effects_world::resolve_default_market_pool(db, place_id)
+                    .map(Holder::Pool)
+            });
+        if let Some(to) = payee
+            && to != holder
+            && let Ok(spent) = db.ledger.transfer(
+                &holder,
+                &to,
+                offer.cost_stones,
+                &MoneyCause::Moved("mercy_cost".to_owned()),
+            )
+        {
             paid = spent;
+        } else {
+            let cause = MoneyCause::Custom("mercy_cost".to_owned());
+            if let Ok(spent) = db.ledger.burn(&holder, offer.cost_stones, &cause) {
+                paid = spent;
+            }
         }
     }
     db.event_store.set_flag(EventFlagRecord {
@@ -155,6 +184,23 @@ pub fn apply_mercy_action(
             format!("unknown mercy action '{action}'"),
         );
     }
+    let target_alive = offer
+        .npc_id
+        .parse::<PersonId>()
+        .ok()
+        .and_then(|np| db.people.get(np))
+        .is_some_and(|p| p.alive);
+    if !target_alive {
+        return (
+            MercyOutcome {
+                ok: false,
+                granted: false,
+                paid: 0.0,
+                reason: "target_dead".to_owned(),
+            },
+            "target_dead".to_owned(),
+        );
+    }
     let out = choose_mercy(db, offer, action == "spare", abs_season);
     if !out.ok {
         return (out.clone(), out.reason);
@@ -163,32 +209,53 @@ pub fn apply_mercy_action(
     let npc_pid = offer.npc_id.parse::<PersonId>().ok();
     let msg = match action {
         "spare" => {
-            if let Some(np) = npc_pid
-                && let Some(p) = db.people.get_mut(np)
-            {
-                let cur = p.attitude.as_ref().and_then(Value::as_i64).unwrap_or(0);
-                p.attitude = Some(Value::Number((cur + 15).clamp(-100, 100).into()));
+            if let Some(np) = npc_pid {
+                db.event_store.set_flag(EventFlagRecord {
+                    id: format!("flag:{np}|spared_by"),
+                    kind: "flag".to_owned(),
+                    scope_id: np.to_string(),
+                    name: "spared_by".to_owned(),
+                    value: Value::String(offer.root_id.clone()),
+                    expires_season: Some(-1),
+                    ..EventFlagRecord::default()
+                });
+                if let Some(p) = db.people.get_mut(np) {
+                    let cur = crate::events::conditions_custom::attitude_of(p);
+                    p.attitude = Some(Value::Number((cur + 15).clamp(-100, 100).into()));
+                    let mut flags = p
+                        .interaction_flags
+                        .as_ref()
+                        .and_then(Value::as_object)
+                        .cloned()
+                        .unwrap_or_default();
+                    flags.insert("spared_by".to_owned(), Value::String(offer.root_id.clone()));
+                    p.interaction_flags = Some(Value::Object(flags));
+                }
             }
             format!("spared {} (paid={:.0})", offer.npc_id, out.paid)
         }
         "rob" => {
             let mut seized = 0.0;
             if let (Some(rp), Some(np)) = (root_pid, npc_pid) {
-                let from = holder_for_person(db, np);
-                let to = holder_for_person(db, rp);
-                let take = (db.ledger.balance(&from) * 0.4).floor().max(0.0);
-                if take > 0.0
-                    && let Ok(p) = db.ledger.transfer(
-                        &from,
-                        &to,
-                        take,
-                        &MoneyCause::Moved("mercy_rob".to_owned()),
-                    )
-                {
-                    seized = p;
+                if let (Some(from), Some(to)) = (
+                    crate::events::effects_world::resolve_live_person_holder(db, np),
+                    crate::events::effects_world::resolve_live_person_holder(db, rp),
+                ) {
+                    let take = (db.ledger.balance(&from) * 0.4).floor().max(0.0);
+                    if take > 0.0
+                        && from != to
+                        && let Ok(p) = db.ledger.transfer(
+                            &from,
+                            &to,
+                            take,
+                            &MoneyCause::Moved("mercy_rob".to_owned()),
+                        )
+                    {
+                        seized = p;
+                    }
                 }
                 if let Some(p) = db.people.get_mut(np) {
-                    let cur = p.attitude.as_ref().and_then(Value::as_i64).unwrap_or(0);
+                    let cur = crate::events::conditions_custom::attitude_of(p);
                     p.attitude = Some(Value::Number((cur - 25).clamp(-100, 100).into()));
                 }
                 enqueue_story_tie_op(db, "soft_enmity", np, rp, 40, abs_season, "mercy_rob");

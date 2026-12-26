@@ -278,7 +278,9 @@ impl Fight {
             if sd > 0.0 {
                 self.sides[args.att_idx & 1].dealt_soul = true;
                 let dfn = &mut self.sides[args.dfn_idx & 1];
-                dfn.soul_bar_share = (dfn.soul_bar_share - sd / dfn.hp_max).max(0.0);
+                if dfn.hp_max > 0.0 {
+                    dfn.soul_bar_share = (dfn.soul_bar_share - sd / dfn.hp_max).max(0.0);
+                }
             }
             let bsoak_soul = apply_body_soul_soak(self, args.dfn_idx, &mut sd, Some(ctx));
             if let Some(t) = tel {
@@ -290,7 +292,9 @@ impl Fight {
         if args.dtype == self.k.dt_soul && dealt > 0.0 {
             self.sides[args.att_idx & 1].dealt_soul = true;
             let dfn = &mut self.sides[args.dfn_idx & 1];
-            dfn.soul_bar_share = (dfn.soul_bar_share - dealt / dfn.hp_max).max(0.0);
+            if dfn.hp_max > 0.0 {
+                dfn.soul_bar_share = (dfn.soul_bar_share - dealt / dfn.hp_max).max(0.0);
+            }
         }
         if am && d_in > 0.0 && self.may_mod(args.att_idx, ModKeyId::SweepWards) {
             self.sweep_wards(args, d_in, ctx, dm);

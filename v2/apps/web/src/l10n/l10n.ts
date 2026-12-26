@@ -16,6 +16,7 @@ import {
   type PoCoverageDiff,
   type PoEntry,
 } from "./po_parser.js";
+import { buildReverseEnLookup } from "./reverse_lookup.js";
 
 /** Built-in deterministic QA pseudo-localization code (Formula F3). */
 export const PSEUDO_LOCALE = "en_PSEUDO";
@@ -193,6 +194,8 @@ export class L10nStore {
   private readonly pendingSources = new Map<string, string>();
   private readonly listeners = new Set<LocaleListener>();
   private reverseEnLookup: { readonly locale: string; readonly map: Map<string, string> } | null = null;
+  private readonly inFlightLoads = new Map<string, Promise<PoCatalog>>();
+  private readonly catalogGeneration = new Map<string, number>();
   private activeLocaleCode: string;
 
   constructor(config: L10nConfig = {}) {
@@ -241,9 +244,16 @@ export class L10nStore {
     return [...this.enabled];
   }
 
+  private bumpGeneration(code: string): number {
+    const next = (this.catalogGeneration.get(code) ?? 0) + 1;
+    this.catalogGeneration.set(code, next);
+    return next;
+  }
+
   /** Registers an already-parsed `PoCatalog` for `locale`. */
   registerCatalog(locale: string, catalog: PoCatalog): void {
     const code = locale.trim();
+    this.bumpGeneration(code);
     this.pendingSources.delete(code);
     this.catalogs.set(code, catalog);
     if (code === this.defaultFallback || this.reverseEnLookup?.locale === code) {
@@ -254,6 +264,7 @@ export class L10nStore {
   /** Registers raw `.po` text lazily (parsed on first access or switch). */
   registerPoSource(locale: string, source: string): void {
     const code = locale.trim();
+    this.bumpGeneration(code);
     this.catalogs.delete(code);
     this.pendingSources.set(code, source);
     if (code === this.defaultFallback || this.reverseEnLookup?.locale === code) {
@@ -287,6 +298,10 @@ export class L10nStore {
     if (existing !== null) {
       return existing;
     }
+    const inFlight = this.inFlightLoads.get(backing);
+    if (inFlight !== undefined && fetcher === undefined) {
+      return inFlight;
+    }
     const loader =
       fetcher ??
       (async (code: string): Promise<string> => {
@@ -296,13 +311,28 @@ export class L10nStore {
         }
         return res.text();
       });
-    const text = await loader(backing);
-    const parsed = parsePo(text);
-    this.catalogs.set(backing, parsed);
-    if (backing === this.defaultFallback || this.reverseEnLookup?.locale === backing) {
-      this.reverseEnLookup = null;
+    const startGen = this.catalogGeneration.get(backing) ?? 0;
+    const loadPromise = loader(backing)
+      .then((text) => {
+        const parsed = parsePo(text);
+        if ((this.catalogGeneration.get(backing) ?? 0) !== startGen) {
+          return this.getCatalog(backing) ?? parsed;
+        }
+        this.catalogs.set(backing, parsed);
+        if (backing === this.defaultFallback || this.reverseEnLookup?.locale === backing) {
+          this.reverseEnLookup = null;
+        }
+        return parsed;
+      })
+      .finally(() => {
+        if (this.inFlightLoads.get(backing) === loadPromise) {
+          this.inFlightLoads.delete(backing);
+        }
+      });
+    if (fetcher === undefined) {
+      this.inFlightLoads.set(backing, loadPromise);
     }
-    return parsed;
+    return loadPromise;
   }
 
   /** Switches active locale synchronously, clamping unknown codes to `defaultFallback`. */
@@ -345,13 +375,45 @@ export class L10nStore {
     return Math.abs(Math.abs(n) - 1.0) <= 1e-6 ? 0 : 1;
   }
 
-  /** Returns true if `(ctx, key)` resolves in the active backing or fallback catalog. */
+  /** Returns true if `(ctx, key)` exists with non-empty text in the active locale's own catalog (no fallback). */
+  hasExactKey(key: string, ctx: string = ""): boolean {
+    if (key.length === 0) {
+      return false;
+    }
+    const k = poEntryKey(ctx, key);
+    const backing = this.backingLocale();
+    const entry = this.getCatalog(backing)?.entries.get(k);
+    return entry !== undefined && this.entryHasText(entry);
+  }
+
+  /** Looks up `(ctx, key)` strictly in the active locale's own catalog without falling back to English. */
+  tExact(key: string, ctx: string = "", vars?: TranslationParams): string | null {
+    if (key.length === 0) {
+      return null;
+    }
+    const k = poEntryKey(ctx, key);
+    const backing = this.backingLocale();
+    const entry = this.getCatalog(backing)?.entries.get(k);
+    if (entry === undefined || !this.entryHasText(entry)) {
+      return null;
+    }
+    const template =
+      entry.msgidPlural !== null && entry.msgstrPlural.length > 0
+        ? (entry.msgstrPlural[0] ?? "")
+        : entry.msgstr;
+    return template.length > 0 ? this.finalizeTemplate(template, vars) : null;
+  }
+
+  /** Returns true if `(ctx, key)` resolves to a non-empty singular or plural entry. */
   hasKey(key: string, ctx: string = ""): boolean {
     if (key.length === 0) {
       return false;
     }
     const entry = this.lookupEntry(key, ctx);
-    return entry !== null;
+    return (
+      entry !== null &&
+      (entry.msgstr.length > 0 || entry.msgstrPlural.some((s) => s.length > 0))
+    );
   }
 
   /** Resolves a Tier-1 catalog string with Beta fallback to `defaultFallback`. */
@@ -360,10 +422,17 @@ export class L10nStore {
       return "";
     }
     const entry = this.lookupEntry(key, ctx);
-    if (entry === null || entry.msgstr.length === 0) {
+    if (entry === null) {
       return this.missingMarker(key, ctx);
     }
-    return this.finalizeTemplate(entry.msgstr, vars);
+    const template =
+      entry.msgidPlural !== null && entry.msgstrPlural.length > 0
+        ? (entry.msgstrPlural[0] ?? "")
+        : entry.msgstr;
+    if (template.length === 0) {
+      return this.missingMarker(key, ctx);
+    }
+    return this.finalizeTemplate(template, vars);
   }
 
   /** Resolves a pluralized Tier-1 catalog string with float-safe `pluralIndex`. */
@@ -433,28 +502,7 @@ export class L10nStore {
     if (baseCat === null || targetCat === null) {
       return null;
     }
-    const map = new Map<string, string>();
-    for (const [k, enEntry] of baseCat.entries) {
-      if (enEntry.msgidPlural !== null) {
-        continue;
-      }
-      const enVal = enEntry.msgstr.trim();
-      if (enVal.length === 0 || enVal.includes("{") || enVal.includes("\n")) {
-        continue;
-      }
-      const targetEntry = targetCat.entries.get(k);
-      if (targetEntry === undefined || targetEntry.msgidPlural !== null) {
-        continue;
-      }
-      const targetVal = targetEntry.msgstr.trim();
-      if (targetVal.length === 0 || targetVal.includes("{") || targetVal.includes("\n")) {
-        continue;
-      }
-      const norm = enVal.toLowerCase();
-      if (!map.has(norm)) {
-        map.set(norm, targetVal);
-      }
-    }
+    const map = buildReverseEnLookup(baseCat, targetCat);
     this.reverseEnLookup = { locale: targetLocale, map };
     return map;
   }

@@ -2,15 +2,22 @@
 
 use sim_api::Reply;
 use sim_world::sects::members::{
-    adopt_disciple, apply_sect_lever, atone_sect_expulsion, buy_sect_item, disciple_errand_params,
-    join_sect, learn_sect_manual, leave_sect, promote_member, promotion_step_from_gd, standing_key,
-    teaching_contrib_cost,
+    adopt_disciple, atone_sect_expulsion, disciple_errand_params, is_at_sect_seat_or_hall,
+    join_sect, leave_sect, promote_member, promotion_step_from_gd, standing_key,
 };
 use sim_world::sects::succession::{challenge_sect_head, claim_sect_succession};
-use sim_world::sects::wars::{DiplomacyAction, diplomacy_action};
 
 use crate::actions::{ActionCtx, ack, err, parse_person_id, parse_sect_id};
 use crate::views::resolve_person_id;
+
+#[path = "sects_politics.rs"]
+mod sects_politics;
+#[path = "sects_shop.rs"]
+mod sects_shop;
+pub use sects_politics::{diplomacy_cmd, lever_cmd};
+pub(crate) use sects_politics::{pick_sect_starter_companion, player_diplo_costs};
+pub(crate) use sects_shop::pavilion_diagram_terms;
+pub use sects_shop::{buy_item_cmd, learn_manual_cmd};
 
 pub fn join_sect_cmd(sect_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
@@ -33,15 +40,7 @@ pub fn join_sect_cmd(sect_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
             return err("already_in_sect", "You already belong to a sect.");
         }
         let loc = p.location_id.as_deref().unwrap_or("");
-        let at_seat = sect_hq.as_deref() == Some(loc)
-            || (!loc.is_empty()
-                && sim_state::parse_prefixed_id::<sim_core::PlaceId>("l", loc)
-                    .and_then(|lid| ctx.db.places.get(lid))
-                    .is_some_and(|pl| {
-                        pl.hall_of.as_ref().and_then(serde_json::Value::as_str)
-                            == ctx.db.sects.get(sid).map(|s| s.key.as_str())
-                    }));
-        if sect_hq.is_some() && !at_seat {
+        if sect_hq.is_some() && !is_at_sect_seat_or_hall(ctx.db, sid, loc) {
             return err(
                 "not_at_sect",
                 "You must travel to the sect's headquarters or hall to join.",
@@ -56,7 +55,7 @@ pub fn join_sect_cmd(sect_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
 }
 
 pub fn leave_sect_cmd(ctx: &mut ActionCtx<'_>) -> Reply {
-    if !ctx.session.pending_event.is_null() {
+    if crate::actions::story::has_real_pending_event(&ctx.session.pending_event) {
         return err("event_waiting", "event_waiting");
     }
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
@@ -108,10 +107,10 @@ pub fn promote_cmd(target_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> Reply {
     let step = if let Some(gd) = ctx.game_data {
         promotion_step_from_gd(gd, &cur_rank)
     } else {
+        // RC5A-P3-02: Align dataless promotion fallback with `promotion_step_from_gd`.
         let (next_rank, min_realm, cost_contrib, min_standing) = match cur_rank.as_str() {
-            "ngoai_mon" => ("noi_mon", 0, 20.0, 10.0),
-            "noi_mon" => ("chan_truyen", 1, 50.0, 25.0),
-            "chan_truyen" => ("truong_lao", 2, 100.0, 45.0),
+            "tap_dich" | "ngoai_mon" => ("noi_mon", 1, 400.0, 0.0),
+            "noi_mon" | "chap_su" | "chan_truyen" => ("truong_lao", 2, 3000.0, 40.0),
             _ => return err("max_rank", "Already at maximum promotable rank."),
         };
         Some(sim_world::sects::members::PromotionStep {
@@ -157,51 +156,248 @@ pub fn atone_cmd(sect_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
     if !expelled {
         return err("not_expelled", "not_expelled");
     }
-    match atone_sect_expulsion(ctx.db, sid, pid, 200.0) {
+    // RC14-5A-21: Unified seat/branch-hall presence check (`IC-W14-M2-04`).
+    if ctx
+        .db
+        .sects
+        .get(sid)
+        .is_some_and(|s| s.hq_place_id.is_some())
+    {
+        let loc = ctx
+            .db
+            .people
+            .get(pid)
+            .and_then(|p| p.location_id.as_deref())
+            .unwrap_or("");
+        if !is_at_sect_seat_or_hall(ctx.db, sid, loc) {
+            return err(
+                "not_at_sect",
+                "You must travel to the sect's headquarters to atone.",
+            );
+        }
+    }
+    let (stone_cost, cd_seasons) = {
+        let r_idx = ctx
+            .db
+            .people
+            .get(pid)
+            .map_or(0_usize, |p| p.realm_index.clamp(0, 4) as usize);
+        ctx.game_data
+            .and_then(|gd| gd.sects_members.config.get("enforcement"))
+            .map_or((500.0 * [1.0, 2.0, 4.0, 8.0, 16.0][r_idx], 8_i64), |enf| {
+                let base = enf
+                    .get("atonement_stone_cost_base")
+                    .and_then(sim_data::DataVal::as_f64)
+                    .unwrap_or(500.0);
+                let mult = enf
+                    .get("atonement_stone_realm_mult")
+                    .and_then(sim_data::DataVal::as_list)
+                    .and_then(|l| l.get(r_idx.min(l.len().saturating_sub(1))))
+                    .and_then(sim_data::DataVal::as_f64)
+                    .unwrap_or([1.0, 2.0, 4.0, 8.0, 16.0][r_idx]);
+                let cd = enf
+                    .get("atonement_cooldown_seasons")
+                    .and_then(sim_data::DataVal::as_i64)
+                    .unwrap_or(8);
+                ((base * mult).round().max(1.0), cd)
+            })
+    };
+    let unlock_s = ctx
+        .db
+        .standing
+        .get(&key)
+        .and_then(|s| {
+            s.extras
+                .get("atonement_unlock_season")
+                .and_then(serde_json::Value::as_i64)
+                .filter(|&v| v > 0)
+                .or_else(|| {
+                    s.extras
+                        .get("expelled_at_season")
+                        .and_then(serde_json::Value::as_i64)
+                        .map(|exp_s| exp_s + cd_seasons)
+                })
+        })
+        .unwrap_or(0);
+    if unlock_s > 0 && ctx.abs_season() < unlock_s {
+        return err(
+            "cooldown",
+            format!(
+                "Atonement locked for {} more season(s).",
+                unlock_s - ctx.abs_season()
+            ),
+        );
+    }
+    match atone_sect_expulsion(ctx.db, sid, pid, stone_cost) {
         Ok(res) if res.ok => ack("atone_sect_expulsion", format!("atoned with {sect_id}")),
         Ok(res) => err(&res.code, res.detail),
         Err(e) => err("sect_error", e.to_string()),
     }
 }
 
-pub fn diplomacy_cmd(target_sect_id: &str, action: &str, ctx: &mut ActionCtx<'_>) -> Reply {
-    let dip = match action {
-        "truce" | "propose_truce" => DiplomacyAction::ProposeTruce,
-        "rally" | "war" => DiplomacyAction::RallyWarBanner,
-        "envoy" | "ally" => DiplomacyAction::SendPactEnvoy,
-        _ => return err("unknown_diplomacy_action", "unknown_diplomacy_action"),
+fn validate_sect_seat_claim(
+    ctx: &ActionCtx<'_>,
+    pid: sim_core::PersonId,
+    sect_id: Option<&str>,
+) -> Result<sim_core::SectId, Box<Reply>> {
+    let Some(p) = ctx.db.people.get(pid) else {
+        return Err(Box::new(err("no_player", "no active character")));
     };
-    let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
-        return err("no_player", "no active character");
-    };
-    let Some(actor_sid) = ctx.db.people.get(pid).and_then(|p| p.parsed_sect_id()) else {
-        return err("not_in_sect", "not_in_sect");
-    };
-    let Some(target_sid) = parse_sect_id(target_sect_id) else {
-        return err("unknown_sect", "unknown target sect");
-    };
-    if ctx.db.sects.get(target_sid).is_none() {
-        return err("unknown_sect", "unknown target sect");
+    if !p.alive || p.is_beast {
+        return Err(Box::new(err(
+            "invalid_challenger",
+            "must be a living cultivator",
+        )));
     }
-    if diplomacy_action(ctx.db, actor_sid, target_sid, dip) {
-        ack("sect_diplomacy", format!("{action} -> {target_sect_id}"))
+    let Some(own_sid) = p.parsed_sect_id() else {
+        return Err(Box::new(err("not_in_sect", "not_in_sect")));
+    };
+    // R2-07 P0-1 / R3_N11 P1-4: reject bogus or foreign sect IDs immediately.
+    if let Some(raw_sid) = sect_id.filter(|s| !s.trim().is_empty()) {
+        let Some(req_sid) = parse_sect_id(raw_sid) else {
+            return Err(Box::new(err(
+                "unknown_sect",
+                format!("Unknown sect '{raw_sid}'."),
+            )));
+        };
+        if req_sid != own_sid {
+            return Err(Box::new(err(
+                "not_your_sect",
+                "You may only challenge or claim succession in your own sect.",
+            )));
+        }
+    }
+    let Some(sect) = ctx.db.sects.get(own_sid) else {
+        return Err(Box::new(err("unknown_sect", "sect missing")));
+    };
+    if sect.status.as_deref() != Some("active") {
+        return Err(Box::new(err(
+            "sect_fallen",
+            "Cannot claim a fallen or inactive sect.",
+        )));
+    }
+    let rank = p.sect_rank.as_deref().unwrap_or("ngoai_mon");
+    if rank == "tong_chu" || sect.leader_id.as_deref() == Some(p.id.as_str()) {
+        return Err(Box::new(err(
+            "already_head",
+            "You are already the Sect Head.",
+        )));
+    }
+    if rank != "truong_lao" {
+        return Err(Box::new(err(
+            "rank_too_low",
+            "Must hold Elder rank to contend for Sect Head.",
+        )));
+    }
+    let min_realm = if sect.kind.as_deref() == Some("great") {
+        3
     } else {
-        err("diplomacy_failed", "diplomacy action refused")
+        2
+    };
+    if p.realm_index < min_realm {
+        return Err(Box::new(err(
+            "realm_too_low",
+            format!("Requires realm {min_realm} to contend for Sect Head."),
+        )));
     }
+    let key = standing_key(own_sid, pid);
+    let (st_val, cp_val) = ctx
+        .db
+        .standing
+        .get(&key)
+        .map_or((0.0, 0.0), |s| (s.standing, s.contribution));
+    if st_val + 1e-9 < 60.0 {
+        return Err(Box::new(err(
+            "insufficient_standing",
+            "Requires standing >= 60.",
+        )));
+    }
+    if cp_val + 1e-9 < 1500.0 {
+        return Err(Box::new(err(
+            "insufficient_contribution",
+            "Requires contribution >= 1500.",
+        )));
+    }
+    Ok(own_sid)
 }
 
 pub fn challenge_head_cmd(sect_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> Reply {
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
-    let Some(sid) = sect_id
-        .and_then(parse_sect_id)
-        .or_else(|| ctx.db.people.get(pid).and_then(|p| p.parsed_sect_id()))
-    else {
-        return err("not_in_sect", "not_in_sect");
+    let sid = match validate_sect_seat_claim(ctx, pid, sect_id) {
+        Ok(s) => s,
+        Err(r) => return *r,
     };
+    let abs_s = ctx.abs_season();
+    let last_ch = ctx
+        .db
+        .people
+        .get(pid)
+        .and_then(|p| p.extras.get("last_head_challenge_season"))
+        .and_then(serde_json::Value::as_i64)
+        .unwrap_or(-999);
+    if abs_s - last_ch < 4 {
+        return err(
+            "cooldown",
+            "You must wait until next year before challenging the Sect Head again.",
+        );
+    }
+    let old_head_pid = ctx
+        .db
+        .sects
+        .get(sid)
+        .and_then(|s| s.leader_id.as_deref())
+        .and_then(parse_person_id);
+    // RC5A-P2-12: Require player to be at the sect HQ or co-located with the Sect Head.
+    if let Some(sect) = ctx.db.sects.get(sid)
+        && let Some(hq) = sect.hq_place_id.as_deref()
+    {
+        let my_loc = ctx
+            .db
+            .people
+            .get(pid)
+            .and_then(|p| p.location_id.as_deref())
+            .unwrap_or("");
+        let head_loc = old_head_pid
+            .and_then(|hid| ctx.db.people.get(hid))
+            .and_then(|h| h.location_id.as_deref());
+        if my_loc != hq && head_loc != Some(my_loc) {
+            return err(
+                "not_at_sect",
+                "You must be at your sect's headquarters or face the Sect Head to challenge.",
+            );
+        }
+    }
     match challenge_sect_head(ctx.db, sid, pid, ctx.year, ctx.season) {
-        Ok(res) => ack("challenge_sect_head", res.detail),
+        Ok(res) if res.ok && res.detail != "lost_challenge" && res.detail != "already_head" => {
+            if let Some(p) = ctx.db.people.get_mut(pid) {
+                p.extras.insert(
+                    "last_head_challenge_season".to_owned(),
+                    serde_json::json!(abs_s),
+                );
+            }
+            if let Some(defeated) = old_head_pid
+                && defeated != pid
+            {
+                let _ = sim_story::quests::stages::on_defeat_npc(ctx.db, pid, defeated);
+            }
+            ack("challenge_sect_head", res.detail)
+        }
+        Ok(res) if res.ok => {
+            if res.detail == "lost_challenge" {
+                if let Some(p) = ctx.db.people.get_mut(pid) {
+                    p.extras.insert(
+                        "last_head_challenge_season".to_owned(),
+                        serde_json::json!(abs_s),
+                    );
+                    p.vitality = (p.vitality - 0.15).max(0.1);
+                }
+                let _ = sim_world::sects::members::change_standing(ctx.db, sid, pid, -5.0, 0.0);
+            }
+            err(&res.detail, "Sect Head challenge failed.")
+        }
+        Ok(res) => err(&res.code, res.detail),
         Err(e) => err("sect_error", e.to_string()),
     }
 }
@@ -210,193 +406,15 @@ pub fn claim_succession_cmd(sect_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> R
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
-    let Some(sid) = sect_id
-        .and_then(parse_sect_id)
-        .or_else(|| ctx.db.people.get(pid).and_then(|p| p.parsed_sect_id()))
-    else {
-        return err("not_in_sect", "not_in_sect");
+    let sid = match validate_sect_seat_claim(ctx, pid, sect_id) {
+        Ok(s) => s,
+        Err(r) => return *r,
     };
     match claim_sect_succession(ctx.db, sid, pid, ctx.year, ctx.season) {
-        Ok(res) => ack("claim_sect_succession", res.detail),
-        Err(e) => err("sect_error", e.to_string()),
-    }
-}
-
-pub fn buy_item_cmd(item_id: &str, qty: u32, ctx: &mut ActionCtx<'_>) -> Reply {
-    let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
-        return err("no_player", "no active character");
-    };
-    let Some(sid) = ctx.db.people.get(pid).and_then(|p| p.parsed_sect_id()) else {
-        return err("not_in_sect", "not_in_sect");
-    };
-    let Some(gd) = ctx.game_data else {
-        return err("no_data", "game data not loaded");
-    };
-    let Some(sect_key) = ctx.db.sects.get(sid).map(|s| s.key.clone()) else {
-        return err("unknown_sect", "sect missing");
-    };
-    let q = qty.max(1);
-    let taught = gd.sects_teaching.sects.get(&sect_key).is_some_and(|list| {
-        list.iter().any(|e| {
-            e.get("id").and_then(sim_data::DataVal::as_str) == Some(item_id)
-                || e.get("item_id").and_then(sim_data::DataVal::as_str) == Some(item_id)
-        })
-    });
-    let (item_name, item_kind, unit_lt, unit_contrib) =
-        if let Some(r) = gd.items_recipes.recipes.get_by_key(item_id) {
-            (
-                r.name.clone(),
-                "pill",
-                r.price.max(20.0),
-                teaching_contrib_cost(gd, 0),
-            )
-        } else if let Some(h) = gd.items_herbs.herbs.get_by_key(item_id) {
-            (
-                h.name.clone(),
-                "herb",
-                h.base_value.max(10.0),
-                teaching_contrib_cost(gd, 0),
-            )
-        } else if let Some(ci) = gd.combat_items.get_by_key(item_id) {
-            (
-                ci.name.clone(),
-                "artifact",
-                50.0,
-                teaching_contrib_cost(gd, 1),
-            )
-        } else if let Some(d) = gd.crafting_diagrams.diagrams.get_by_key(item_id) {
-            if !taught {
-                return err(
-                    "not_in_catalog",
-                    format!("'{item_id}' is not offered by this sect."),
-                );
-            }
-            (
-                d.name.clone(),
-                "diagram_manual",
-                60.0,
-                teaching_contrib_cost(gd, d.grade as usize),
-            )
-        } else if let Some(cp) = gd.items_cong_phap.templates.get_by_key(item_id) {
-            (
-                cp.name.clone(),
-                "manual",
-                80.0,
-                teaching_contrib_cost(gd, 1),
-            )
-        } else if let Some(t) = gd.crafting_talismans.talismans.get_by_key(item_id) {
-            (
-                t.name_en.clone(),
-                "talisman",
-                25.0,
-                teaching_contrib_cost(gd, 0),
-            )
-        } else {
-            return err(
-                "not_in_catalog",
-                format!("Item '{item_id}' is not in the sect treasury catalog."),
-            );
-        };
-    let loc_ok = ctx.db.sects.get(sid).is_some_and(|s| {
-        let loc = ctx
-            .db
-            .people
-            .get(pid)
-            .and_then(|p| p.location_id.as_deref())
-            .unwrap_or("");
-        s.hq_place_id.is_none() || s.hq_place_id.as_deref() == Some(loc)
-    });
-    if !loc_ok {
-        return err(
-            "not_at_sect",
-            "You must be at your sect's headquarters to buy from the treasury.",
-        );
-    }
-    let cost_lt = unit_lt * f64::from(q);
-    let cost_contrib = unit_contrib * f64::from(q);
-    match buy_sect_item(ctx.db, sid, pid, cost_lt, cost_contrib) {
-        Ok(res) if res.ok => {
-            if let Some(iid) = sim_core::ItemId::from_u32(ctx.db.alloc_id("items")) {
-                ctx.db.upsert_item(
-                    iid,
-                    sim_data::ItemRecord {
-                        id: iid.to_string(),
-                        template_id: Some(item_id.to_owned()),
-                        name: Some(item_name.clone()),
-                        kind: Some(item_kind.to_owned()),
-                        owner_id: Some(pid.to_string()),
-                        qty: Some(f64::from(q)),
-                        value: Some(unit_lt),
-                        ..sim_data::ItemRecord::default()
-                    },
-                );
-            }
-            ack(
-                "sect_buy_item",
-                format!("bought {q}x {item_name} ({cost_lt:.0} LT, {cost_contrib:.0} contrib)"),
-            )
+        Ok(res) if res.ok && res.detail != "seat_occupied" => {
+            ack("claim_sect_succession", res.detail)
         }
-        Ok(res) => err(&res.code, res.detail),
-        Err(e) => err("sect_error", e.to_string()),
-    }
-}
-
-pub fn learn_manual_cmd(manual_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
-    let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
-        return err("no_player", "no active character");
-    };
-    let Some(sid) = ctx.db.people.get(pid).and_then(|p| p.parsed_sect_id()) else {
-        return err("not_in_sect", "not_in_sect");
-    };
-    let Some(gd) = ctx.game_data else {
-        return err("no_data", "game data not loaded");
-    };
-    let valid_manual = gd.items_cong_phap.templates.get_by_key(manual_id).is_some()
-        || gd.combat_arts.get_by_key(manual_id).is_some();
-    if !valid_manual {
-        return err(
-            "manual_not_found",
-            format!("Manual '{manual_id}' is not in the Scripture Pavilion."),
-        );
-    }
-    let cost_contrib = teaching_contrib_cost(gd, 1);
-    let res = learn_sect_manual(ctx.db, sid, pid, manual_id, cost_contrib);
-    if res.ok {
-        ack("sect_learn_manual", format!("learned {manual_id}"))
-    } else {
-        err(&res.code, res.detail)
-    }
-}
-
-pub fn lever_cmd(lever_id: &str, value: f64, ctx: &mut ActionCtx<'_>) -> Reply {
-    let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
-        return err("no_player", "no active character");
-    };
-    let Some(sid) = ctx.db.people.get(pid).and_then(|p| p.parsed_sect_id()) else {
-        return err("not_in_sect", "not_in_sect");
-    };
-    let rank_ok = ctx.db.people.get(pid).is_some_and(|p| {
-        matches!(
-            p.sect_rank.as_deref(),
-            Some("tong_chu" | "truong_lao" | "thai_thuong" | "retired_head")
-        )
-    });
-    if !rank_ok {
-        return err(
-            "insufficient_rank",
-            "Only elders or the sect head may pull sect levers.",
-        );
-    }
-    let delta = if value.is_finite() {
-        value.round().clamp(-10.0, 10.0) as i64
-    } else {
-        return err("invalid_value", "lever value must be finite");
-    };
-    if delta == 0 {
-        return err("invalid_value", "lever delta must be non-zero");
-    }
-    match apply_sect_lever(ctx.db, sid, lever_id, delta) {
-        Ok(res) if res.ok => ack("sect_lever", res.detail),
+        Ok(res) if res.ok => err("seat_occupied", "The Sect Head seat is already occupied."),
         Ok(res) => err(&res.code, res.detail),
         Err(e) => err("sect_error", e.to_string()),
     }
@@ -409,16 +427,73 @@ pub fn adopt_disciple_cmd(person_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
     let Some(target) = parse_person_id(person_id) else {
         return err("unknown_person", format!("unknown person '{person_id}'"));
     };
-    let too_old = ctx
-        .db
-        .people
-        .get(target)
-        .is_some_and(|p| p.age >= ctx.db.people.get(pid).map_or(0.0, |m| m.age));
-    if too_old {
+    if target == pid {
+        return err("invalid_target", "Cannot adopt yourself as a disciple.");
+    }
+    let Some((t_alive, t_beast, t_loc, t_age, t_sid)) = ctx.db.people.get(target).map(|p| {
+        (
+            p.alive,
+            p.is_beast,
+            p.location_id.clone(),
+            p.age,
+            p.parsed_sect_id(),
+        )
+    }) else {
+        return err("unknown_person", format!("unknown person '{person_id}'"));
+    };
+    if !t_alive || t_beast {
+        return err("invalid_target", "Target must be a living cultivator.");
+    }
+    let (my_loc, my_age, my_sid) = ctx.db.people.get(pid).map_or((None, 0.0, None), |m| {
+        (m.location_id.clone(), m.age, m.parsed_sect_id())
+    });
+    if my_loc != t_loc {
+        return err(
+            "not_colocated",
+            "Travel to the candidate before adopting them.",
+        );
+    }
+    if t_sid.is_some() && my_sid != t_sid {
+        return err(
+            "different_sect",
+            "Cannot adopt a disciple belonging to another sect.",
+        );
+    }
+    if t_age >= my_age {
         return err("child_too_old", "child_too_old");
+    }
+    let existing_conflict = ctx
+        .db
+        .tie_by_pair(pid, target)
+        .and_then(|tid| ctx.db.ties.get(tid))
+        .and_then(|t| t.pin.as_ref())
+        .and_then(serde_json::Value::as_object)
+        .is_some_and(|pin| {
+            pin.contains_key("dao_lu")
+                || pin.contains_key("ket_nghia")
+                || pin.contains_key("kin")
+                || pin.contains_key("su_do")
+        });
+    if existing_conflict {
+        return err(
+            "tie_conflict",
+            "Existing bond prevents forming a master-disciple tie.",
+        );
     }
     let res = adopt_disciple(ctx.db, pid, target, ctx.abs_season());
     if res.ok {
+        if let Some(tid) = ctx.db.tie_by_pair(pid, target)
+            && let Some(t) = ctx.db.ties.get_mut(tid)
+            && let Some(pin) = t
+                .pin
+                .get_or_insert_with(|| serde_json::json!({}))
+                .as_object_mut()
+        {
+            pin.insert(
+                "su_do".to_owned(),
+                serde_json::Value::String(pid.to_string()),
+            );
+        }
         ack("adopt_disciple", format!("adopted {person_id}"))
     } else {
         err(&res.code, res.detail)
@@ -432,13 +507,16 @@ pub fn dispatch_errand_cmd(disciple_id: &str, errand_kind: &str, ctx: &mut Actio
     let Some(did) = parse_person_id(disciple_id) else {
         return err("not_disciple", "not_disciple");
     };
+    let pid_str = pid.to_string();
     let is_disciple = ctx
         .db
         .tie_by_pair(pid, did)
         .and_then(|tid| ctx.db.ties.get(tid))
         .and_then(|t| t.pin.as_ref())
         .and_then(serde_json::Value::as_object)
-        .is_some_and(|pin| pin.contains_key("su_do"));
+        .is_some_and(|pin| {
+            pin.get("su_do").and_then(serde_json::Value::as_str) == Some(pid_str.as_str())
+        });
     if !is_disciple {
         return err("not_disciple", "not_disciple");
     }
@@ -462,7 +540,21 @@ pub fn dispatch_errand_cmd(disciple_id: &str, errand_kind: &str, ctx: &mut Actio
             format!("Unknown disciple errand '{clean_kind}'."),
         );
     }
-    let d_realm = ctx.db.people.get(did).map_or(0, |d| d.realm_index);
+    let Some(d) = ctx.db.people.get(did) else {
+        return err("not_disciple", "not_disciple");
+    };
+    if !d.alive || d.is_beast {
+        return err("invalid_disciple", "Disciple must be a living cultivator.");
+    }
+    if d.extras
+        .get("errand_seasons_left")
+        .and_then(serde_json::Value::as_i64)
+        .unwrap_or(0)
+        > 0
+    {
+        return err("already_on_errand", "Disciple is already on an errand.");
+    }
+    let d_realm = d.realm_index;
     let (_, _, seasons) = ctx.game_data.map_or((15.0, 8.0, 2), |gd| {
         disciple_errand_params(gd, d_realm, clean_kind)
     });

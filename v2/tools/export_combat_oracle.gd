@@ -3,21 +3,32 @@ extends SceneTree
 ##
 ## Run headless against the frozen oracle worktree:
 ##   TTD_DISABLE_DATA_CACHE=1 godot --headless --path ../my-game-oracle \
-##     --script C:/Users/xphuo/IdeaProjects/my-game/v2/tools/export_combat_oracle.gd \
-##     -- --out C:/Users/xphuo/IdeaProjects/my-game/v2/tests/sim-oracle-tests/fixtures/combat_vectors.json
+##     --script <repo>/v2/tools/export_combat_oracle.gd \
+##     -- --out <repo>/v2/tests/sim-oracle-tests/fixtures/combat_vectors.json
 
-const DEFAULT_OUT := "C:/Users/xphuo/IdeaProjects/my-game/v2/tests/sim-oracle-tests/fixtures/combat_vectors.json"
+const DEFAULT_OUT_REL := "../tests/sim-oracle-tests/fixtures/combat_vectors.json"
 const EXPECTED_DIR := "res://tests/parity/expected/"
 const TOL := 1e-6
 const MAX_JSON_BYTES := 5 * 1024 * 1024
 
 
+func _resolve_default_out() -> String:
+	var script_res: Script = get_script() as Script
+	if script_res != null and script_res.resource_path != "":
+		return script_res.resource_path.get_base_dir().path_join(DEFAULT_OUT_REL).simplify_path()
+	return ""
+
+
 func _initialize() -> void:
-	var out_path := DEFAULT_OUT
+	var out_path := _resolve_default_out()
 	var args := OS.get_cmdline_user_args()
 	for i in args.size():
 		if args[i] == "--out" and i + 1 < args.size():
 			out_path = args[i + 1]
+	if out_path == "":
+		printerr("export_combat_oracle: missing --out path (unable to resolve default relative to script)")
+		quit(1)
+		return
 
 	if not FightBackend.is_native_available():
 		printerr("export_combat_oracle: FightCore native GDExtension is not available!")
@@ -718,7 +729,7 @@ static func _export_not_run_skips(
 		var lines_empty: bool = not def.has("lines")
 		var has_unmod := false
 		for um in bfc.unmodelled:
-			if str(um).contains("not run"):
+			if str(um).contains(str(ek)) and str(um).contains("not run"):
 				has_unmod = true
 				break
 		var skipped_ok: bool = (

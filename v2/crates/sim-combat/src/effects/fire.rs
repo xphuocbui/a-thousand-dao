@@ -1,5 +1,7 @@
 //! Trigger event dispatch (`EffectRunner::fire`).
 
+use std::sync::Arc;
+
 use super::{
     allowed, bank, holds, is_cheap_rolled_empower_spend_effect, is_counter_safe_exempt_effect,
     is_musical_sequence_reset_effect, mark, matches, run, scale,
@@ -15,10 +17,10 @@ pub fn fire(f: &mut Fight, side_idx: usize, ev_id: EventId, ev: &Context) {
         return;
     }
     f.ev_count += 1;
-    let listeners = f.side(side_idx).profile.listeners[ev_id as usize].clone();
+    let profile = Arc::clone(&f.side(side_idx).profile);
     let is_down = ev_id == EventId::Down;
-    for eff_idx in listeners {
-        let e = f.side(side_idx).profile.effects[eff_idx].clone();
+    for &eff_idx in &profile.listeners[ev_id as usize] {
+        let e = &profile.effects[eff_idx];
         if is_down && e.is_down_special {
             continue;
         }
@@ -45,13 +47,16 @@ pub fn fire(f: &mut Fight, side_idx: usize, ev_id: EventId, ev: &Context) {
             continue;
         }
         if e.held {
-            bank(f, side_idx, eff_idx, &e, ev);
+            bank(f, side_idx, eff_idx, e, ev);
             continue;
         }
-        if e.filter.has_any && !matches(&f.k, &e.filter, Some(ev)) {
+        if let Some(fl) = e.filter.as_deref()
+            && fl.has_any
+            && !matches(&f.k, fl, Some(ev))
+        {
             continue;
         }
-        if !allowed(f, side_idx, &e) {
+        if !allowed(f, side_idx, e) {
             continue;
         }
         if !e.conds.is_empty() && !holds(f, side_idx, &e.conds, Some(ev)) {
@@ -63,7 +68,7 @@ pub fn fire(f: &mut Fight, side_idx: usize, ev_id: EventId, ev: &Context) {
         let mut n_fire = if !e.has_scale {
             1.0
         } else {
-            scale(f, side_idx, &e, Some(ev))
+            scale(f, side_idx, e, Some(ev))
         };
         if e.scale_per_pulse >= 0.0 {
             let used = f
@@ -80,12 +85,12 @@ pub fn fire(f: &mut Fight, side_idx: usize, ev_id: EventId, ev: &Context) {
                 *slot = used + n_fire;
             }
         }
-        mark(f, side_idx, &e);
+        mark(f, side_idx, e);
         if f.log_enabled {
             f.log_effect(LogKind::Effect, side_idx, &e.id, &[]);
         }
         f.depth += 1;
-        run(f, side_idx, &e, &e.actions, n_fire, ev, false);
+        run(f, side_idx, e, &e.actions, n_fire, ev, false);
         f.depth -= 1;
     }
 }

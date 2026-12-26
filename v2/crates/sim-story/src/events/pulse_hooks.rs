@@ -1,0 +1,560 @@
+//! Dry-run stage-0 pre-flight validation and hook-payload helpers extracted from
+//! `events::pulse` so `pulse.rs` stays well under 780 LOC.
+
+use serde_json::Value;
+use sim_core::{GodotPcg32, OrdMap, PersonId};
+use sim_state::WorldDb;
+use sim_world::tick_ctx::TickCtx;
+
+use crate::events::binding::{
+    BindRequest, BindResult, bind_npc_tracked, can_bind_ex, rollback_bind,
+};
+use crate::events::conditions::{ConditionEnv, evaluate_condition};
+use crate::events::engine::EventEngine;
+use crate::events::gates::{eligible_weight_with_payload, mark_template_fired, weighted_index};
+use crate::events::materialize::{MaterializeReq, materialize_event_with_vars};
+use crate::events::stories::{
+    EventTemplate, LiveEvent, StoryTemplate, build_env, materialize_event,
+};
+
+/// Result of read-only stage-0 validation before calling `engine.start_story`.
+pub(super) struct PreflightStage0 {
+    pub(super) stage_id: String,
+    pub(super) stage_npc: String,
+    pub(super) bound: Option<BindResult>,
+    pub(super) tpl: EventTemplate,
+}
+
+/// Validates that `st_def`'s stage 0 can materialize and pass conditions *without* calling
+/// `engine.start_story` (avoiding evicted stories or leaked `var:*` flags on failure).
+pub(super) fn preflight_stage0(
+    db: &mut WorldDb,
+    engine: &EventEngine,
+    st_def: &StoryTemplate,
+    root_id: &str,
+    npc_id: &str,
+    scopes: &OrdMap<String, String>,
+    ctx: &TickCtx,
+) -> Option<PreflightStage0> {
+    if st_def.once_per_world
+        && db
+            .event_store
+            .stories
+            .values()
+            .any(|s| s.story_id == st_def.id)
+    {
+        return None;
+    }
+    let first_stg = st_def.stages.first()?;
+    if first_stg.wait_seasons > 0 {
+        return None;
+    }
+    let tpl = engine.templates.get_event(&first_stg.event_id)?.clone();
+    let resolved_scopes =
+        crate::events::story_helpers::resolve_story_scopes(db, Some(st_def), scopes, root_id);
+    let anchor_other = resolved_scopes
+        .get("other")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_owned();
+    let other_for_env = if !anchor_other.is_empty() {
+        anchor_other.as_str()
+    } else {
+        npc_id
+    };
+    let mut stage_env: ConditionEnv<'_> = build_env(
+        db,
+        root_id,
+        other_for_env,
+        None,
+        ctx.year,
+        ctx.season,
+        ctx.abs_season,
+    );
+    // Populate initial variable values in memory so read-only evaluation matches seeded vars.
+    for (vk, spec) in st_def.variables.iter() {
+        let init_raw = crate::events::story_helpers::read_spec_int(spec, "init", 0);
+        let mn = crate::events::story_helpers::read_spec_int(spec, "min", i64::MIN / 4);
+        let mx = crate::events::story_helpers::read_spec_int(spec, "max", i64::MAX / 4).max(mn);
+        stage_env.vars.insert(vk.clone(), init_raw.clamp(mn, mx));
+    }
+    if !evaluate_condition(&first_stg.conditions, &stage_env, db) {
+        return None;
+    }
+    let stage_vars = stage_env.vars;
+    let mut stage_npc = other_for_env.to_owned();
+    let mut bound_rec = None;
+    if crate::events::story_helpers::has_explicit_npc_spec(&tpl) {
+        let mut lrng = GodotPcg32::keyed(
+            ctx.seed,
+            &format!("story0_bind:{}:{}:{}", st_def.id, root_id, first_stg.id),
+        );
+        let bound = bind_npc_tracked(
+            db,
+            &tpl.gates.npc,
+            BindRequest {
+                root_id,
+                bound_npc: &stage_npc,
+                allow_dead: tpl.allow_dead_other,
+                year: ctx.year,
+            },
+            &mut lrng,
+        )?;
+        if !bound.npc_id.is_empty() {
+            stage_npc = bound.npc_id.clone();
+        }
+        bound_rec = Some(bound);
+    }
+    if crate::events::stories::template_offers_dao_lu(&tpl)
+        && !stage_npc.is_empty()
+        && let (Some(r), Some(o)) = (
+            crate::events::materialize::person_by_str(db, root_id),
+            crate::events::materialize::person_by_str(db, &stage_npc),
+        )
+        && !crate::events::materialize::can_pair_dao_lu_ex(db, r, o, true)
+    {
+        if let Some(ref b) = bound_rec {
+            rollback_bind(db, b);
+        }
+        return None;
+    }
+    let dry_ev = materialize_event_with_vars(
+        db,
+        &tpl,
+        &MaterializeReq {
+            root_id,
+            npc_id: &stage_npc,
+            story_instance_id: "",
+            source: "story",
+            story_stage: &first_stg.id,
+        },
+        Some(&stage_vars),
+    );
+    if dry_ev.choices.is_empty() {
+        if let Some(ref b) = bound_rec {
+            rollback_bind(db, b);
+        }
+        return None;
+    }
+    Some(PreflightStage0 {
+        stage_id: first_stg.id.clone(),
+        stage_npc,
+        bound: bound_rec,
+        tpl,
+    })
+}
+
+/// Finalizes a preflighted story stage 0 event after `start_story` succeeds.
+pub(super) fn finalize_stage0(
+    db: &mut WorldDb,
+    instance_id: &str,
+    pf: &PreflightStage0,
+    root_id: &str,
+    abs_season: i64,
+) -> LiveEvent {
+    let ev = materialize_event(
+        db,
+        &pf.tpl,
+        root_id,
+        &pf.stage_npc,
+        instance_id,
+        "story",
+        &pf.stage_id,
+    );
+    if let Some(srec) = db.event_store.stories.get_mut(instance_id) {
+        srec.stage_fired = pf.stage_id.clone();
+    }
+    mark_template_fired(db, &pf.tpl, root_id, abs_season);
+    ev
+}
+
+enum NpcDrainCommit {
+    Followup {
+        fid: String,
+        tpl: EventTemplate,
+    },
+    Story {
+        inst_id: String,
+        stage: String,
+        tpl: EventTemplate,
+    },
+    Hook {
+        tpl: EventTemplate,
+    },
+}
+
+/// Drains due non-player `"followup"`, `"story"`, and `"hook"` queue entries off-screen
+/// transactionally: consumption (`remove_followup`, `stage_fired`, `mark_template_fired`) commits
+/// strictly AFTER verifying unlocked choices and `out.ok` (`RC15-4A-P1-06`).
+pub(super) fn drain_npc_queue_entries(
+    db: &mut WorldDb,
+    engine: &mut EventEngine,
+    player_s: &str,
+    ctx: &TickCtx,
+) {
+    let mut q = crate::events::validator::load_queue(db);
+    if q.is_empty() {
+        return;
+    }
+    let mut npc_entries = Vec::new();
+    let mut keep_entries = Vec::with_capacity(q.len());
+    for item in q.drain(..) {
+        if !item.root_id.is_empty() && item.root_id != player_s {
+            npc_entries.push(item);
+        } else {
+            keep_entries.push(item);
+        }
+    }
+    if npc_entries.is_empty() {
+        return;
+    }
+    crate::events::validator::save_queue(db, &keep_entries);
+    npc_entries.sort_by(|a, b| {
+        a.priority
+            .cmp(&b.priority)
+            .then_with(|| a.scheduled_at.cmp(&b.scheduled_at))
+            .then_with(|| a.root_id.cmp(&b.root_id))
+            .then_with(|| a.event_id.cmp(&b.event_id))
+    });
+    let story_rules = crate::data_cache::story_data();
+    for entry in npc_entries {
+        let Ok(root_pid) = entry.root_id.parse::<PersonId>() else {
+            continue;
+        };
+        if !db
+            .people
+            .get(root_pid)
+            .is_some_and(|p| p.alive && !p.is_player)
+        {
+            if entry.kind == "followup" {
+                db.event_store.remove_followup(&entry.followup_id);
+            }
+            continue;
+        }
+        let mut lrng = GodotPcg32::keyed(
+            ctx.seed,
+            &format!(
+                "npc_q:{}:{}:{}:{}:{}",
+                ctx.abs_season, entry.root_id, entry.kind, entry.event_id, entry.hook_id
+            ),
+        );
+        let mut bound_rec: Option<BindResult> = None;
+        let live_opt: Option<(LiveEvent, NpcDrainCommit)> = match entry.kind.as_str() {
+            "followup" => {
+                let Some(fu) = db.event_store.followups.get(&entry.followup_id).cloned() else {
+                    continue;
+                };
+                let Some(tpl) = engine.templates.get_event(&fu.event_id).cloned() else {
+                    db.event_store.remove_followup(&fu.id);
+                    continue;
+                };
+                if crate::events::validator::is_followup_other_dead(db, &fu, tpl.allow_dead_other) {
+                    db.event_store.remove_followup(&fu.id);
+                    continue;
+                }
+                let mut other_id = crate::events::validator::followup_other_id(&fu);
+                if other_id.is_empty() && crate::events::story_helpers::has_explicit_npc_spec(&tpl)
+                {
+                    let Some(bound) = bind_npc_tracked(
+                        db,
+                        &tpl.gates.npc,
+                        BindRequest {
+                            root_id: &entry.root_id,
+                            bound_npc: "",
+                            allow_dead: tpl.allow_dead_other,
+                            year: ctx.year,
+                        },
+                        &mut lrng,
+                    ) else {
+                        continue;
+                    };
+                    other_id = bound.npc_id.clone();
+                    bound_rec = Some(bound);
+                }
+                if crate::events::stories::template_offers_dao_lu(&tpl)
+                    && !crate::events::stories::can_pair_dao_lu(db, &entry.root_id, &other_id)
+                {
+                    if let Some(ref b) = bound_rec {
+                        rollback_bind(db, b);
+                    }
+                    db.event_store.remove_followup(&fu.id);
+                    continue;
+                }
+                let story_inst = (!fu.chain_id.is_empty())
+                    .then(|| {
+                        db.event_store
+                            .active_stories()
+                            .into_iter()
+                            .find(|s| s.chain_id == fu.chain_id)
+                            .map(|s| s.id.clone())
+                    })
+                    .flatten()
+                    .unwrap_or_default();
+                let mut ev =
+                    materialize_event(db, &tpl, &entry.root_id, &other_id, &story_inst, "npc", "");
+                ev.chain_id = fu.chain_id.clone();
+                Some((ev, NpcDrainCommit::Followup { fid: fu.id, tpl }))
+            }
+            "story" => {
+                let Some(srec) = db
+                    .event_store
+                    .stories
+                    .get(&entry.story_instance_id)
+                    .cloned()
+                else {
+                    continue;
+                };
+                if srec.status != "active" {
+                    continue;
+                }
+                let Some(tpl) = engine.templates.get_event(&entry.event_id).cloned() else {
+                    continue;
+                };
+                if let Some(st_def) = engine.templates.get_story(&srec.story_id) {
+                    let any_blocking_dead = st_def.required_living_scopes.iter().any(|sc| {
+                        let pid_s = srec.scopes.get(sc).and_then(Value::as_str).unwrap_or("");
+                        if pid_s.is_empty() || crate::events::validator::pid_is_alive(db, pid_s) {
+                            return false;
+                        }
+                        let is_death_stage = st_def.on_scope_death.get(sc).is_some_and(|ds| {
+                            !ds.is_empty() && ds != "fail" && ds != "failed" && srec.stage == *ds
+                        });
+                        !is_death_stage
+                    });
+                    if any_blocking_dead {
+                        continue;
+                    }
+                }
+                let mut other_id = srec
+                    .scopes
+                    .get("other")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned();
+                if crate::events::story_helpers::has_explicit_npc_spec(&tpl) {
+                    let Some(bound) = bind_npc_tracked(
+                        db,
+                        &tpl.gates.npc,
+                        BindRequest {
+                            root_id: &srec.root_id,
+                            bound_npc: &other_id,
+                            allow_dead: tpl.allow_dead_other,
+                            year: ctx.year,
+                        },
+                        &mut lrng,
+                    ) else {
+                        continue;
+                    };
+                    if !bound.npc_id.is_empty() {
+                        other_id = bound.npc_id.clone();
+                    }
+                    bound_rec = Some(bound);
+                }
+                if crate::events::stories::template_offers_dao_lu(&tpl)
+                    && !other_id.is_empty()
+                    && let (Some(r), Some(o)) = (
+                        crate::events::materialize::person_by_str(db, &srec.root_id),
+                        crate::events::materialize::person_by_str(db, &other_id),
+                    )
+                    && !crate::events::materialize::can_pair_dao_lu_ex(db, r, o, true)
+                {
+                    if let Some(ref b) = bound_rec {
+                        rollback_bind(db, b);
+                    }
+                    continue;
+                }
+                let mut ev = materialize_event(
+                    db,
+                    &tpl,
+                    &srec.root_id,
+                    &other_id,
+                    &srec.id,
+                    "npc",
+                    &srec.stage,
+                );
+                ev.chain_id = srec.chain_id.clone();
+                Some((
+                    ev,
+                    NpcDrainCommit::Story {
+                        inst_id: srec.id,
+                        stage: srec.stage,
+                        tpl,
+                    },
+                ))
+            }
+            "hook" => {
+                let borrowed_hp = entry
+                    .hook_payload
+                    .as_ref()
+                    .map(|p| p.as_gate_payload(&entry.hook_id));
+                let env = build_env(
+                    db,
+                    &entry.root_id,
+                    &entry.npc_id,
+                    None,
+                    ctx.year,
+                    ctx.season,
+                    ctx.abs_season,
+                );
+                let picked_tpl = if !entry.event_id.is_empty() {
+                    engine
+                        .templates
+                        .get_event(&entry.event_id)
+                        .filter(|t| {
+                            t.npc_capable
+                                && eligible_weight_with_payload(db, t, &env, borrowed_hp.as_ref())
+                                    > 0.0
+                        })
+                        .cloned()
+                } else if !entry.hook_id.is_empty() {
+                    let mut cands = Vec::new();
+                    let mut weights = Vec::new();
+                    for t in engine.templates.hook_pool(&entry.hook_id) {
+                        if !t.npc_capable {
+                            continue;
+                        }
+                        if let Some(root) = env.root
+                            && !can_bind_ex(
+                                db,
+                                &t.gates.npc,
+                                root,
+                                &entry.npc_id,
+                                t.allow_dead_other,
+                            )
+                        {
+                            continue;
+                        }
+                        let w = eligible_weight_with_payload(db, t, &env, borrowed_hp.as_ref());
+                        if w > 0.0 {
+                            cands.push(t);
+                            weights.push(w);
+                        }
+                    }
+                    weighted_index(&weights, f64::from(lrng.randf())).map(|i| cands[i].clone())
+                } else {
+                    None
+                };
+                let Some(tpl) = picked_tpl else {
+                    continue;
+                };
+                let mut other_id = entry.npc_id.clone();
+                if crate::events::story_helpers::has_explicit_npc_spec(&tpl) {
+                    let Some(bound) = bind_npc_tracked(
+                        db,
+                        &tpl.gates.npc,
+                        BindRequest {
+                            root_id: &entry.root_id,
+                            bound_npc: &entry.npc_id,
+                            allow_dead: tpl.allow_dead_other,
+                            year: ctx.year,
+                        },
+                        &mut lrng,
+                    ) else {
+                        continue;
+                    };
+                    if !bound.npc_id.is_empty() {
+                        other_id = bound.npc_id.clone();
+                    }
+                    bound_rec = Some(bound);
+                }
+                if crate::events::stories::template_offers_dao_lu(&tpl)
+                    && !crate::events::stories::can_pair_dao_lu(db, &entry.root_id, &other_id)
+                {
+                    if let Some(ref b) = bound_rec {
+                        rollback_bind(db, b);
+                    }
+                    continue;
+                }
+                let ev = materialize_event(
+                    db,
+                    &tpl,
+                    &entry.root_id,
+                    &other_id,
+                    "",
+                    "npc",
+                    &entry.hook_id,
+                );
+                Some((ev, NpcDrainCommit::Hook { tpl }))
+            }
+            _ => None,
+        };
+        let Some((live, commit)) = live_opt else {
+            continue;
+        };
+        let npc_bal = db.ledger.person_balance(root_pid);
+        let npc_person = db.people.get(root_pid);
+        let unlocked: Vec<(usize, f64)> = live
+            .choices
+            .iter()
+            .enumerate()
+            .filter_map(|(i, c)| {
+                if c.locked || (c.stone_cost > 0.0 && c.stone_cost > npc_bal) {
+                    return None;
+                }
+                let bias = 1.0
+                    + c.tags
+                        .iter()
+                        .filter(|t| {
+                            npc_person.is_some_and(|p| crate::story_facts::person_has_trait(p, t))
+                        })
+                        .count() as f64;
+                Some((i, bias))
+            })
+            .collect();
+        if unlocked.is_empty() {
+            if let Some(ref b) = bound_rec {
+                rollback_bind(db, b);
+            }
+            continue;
+        }
+        let uw: Vec<f64> = unlocked.iter().map(|(_, w)| *w).collect();
+        let ch_pos = weighted_index(&uw, f64::from(lrng.randf())).unwrap_or(0);
+        let ch_idx = unlocked[ch_pos].0;
+        let out = engine.resolve_event_with_gd(
+            db,
+            Some(&story_rules.facts.rules),
+            &mut lrng,
+            &live,
+            ch_idx,
+            ctx,
+        );
+        if !out.ok {
+            if let Some(ref b) = bound_rec {
+                rollback_bind(db, b);
+            }
+            continue;
+        }
+        match commit {
+            NpcDrainCommit::Followup { fid, tpl } => {
+                db.event_store.remove_followup(&fid);
+                mark_template_fired(db, &tpl, &entry.root_id, ctx.abs_season);
+            }
+            NpcDrainCommit::Story {
+                inst_id,
+                stage,
+                tpl,
+            } => {
+                if let Some(rec) = db.event_store.stories.get_mut(&inst_id) {
+                    rec.stage_fired = stage;
+                }
+                mark_template_fired(db, &tpl, &entry.root_id, ctx.abs_season);
+            }
+            NpcDrainCommit::Hook { tpl } => {
+                mark_template_fired(db, &tpl, &entry.root_id, ctx.abs_season);
+            }
+        }
+    }
+}
+
+/// True when `p` is in closed-door seclusion (`closed_door: true` or `turn_mode` in
+/// `"closed_door" | "be_quan"`), suppressing pulse and `on_season_start` hook delivery.
+pub(super) fn is_closed_door(p: &sim_data::PersonRecord) -> bool {
+    p.extras
+        .get("closed_door")
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+        || p.extras
+            .get("turn_mode")
+            .and_then(Value::as_str)
+            .is_some_and(|m| matches!(m, "closed_door" | "be_quan"))
+}

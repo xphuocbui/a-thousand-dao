@@ -5,6 +5,7 @@
  */
 
 import * as THREE from "three";
+import { playDaoAllocateCue, playDaoRespecCue, type DaoMarkKind } from "../../audio/dao_do_cues.js";
 import { ResourceScope } from "../resource_scope.js";
 import type { ManagedScene, WebGLHost } from "../webgl_host.js";
 import { DaoCameraController } from "./dao_camera.js";
@@ -21,7 +22,7 @@ import {
 import { createNodeMesh, type NodeMeshHandle } from "./node_mesh.js";
 import { createSkyLayer, type SkyLayerHandle } from "./sky_shader.js";
 import {
-  DEFAULT_OPEN_SCALE, NODE_KIND_START,
+  DEFAULT_OPEN_SCALE, NODE_KIND_KEYSTONE, NODE_KIND_NOTABLE, NODE_KIND_START,
   type DaoSceneCallbacks, type DaoSceneStats,
   type GraphScenePayload, type GraphStateOverlay, type ProjectedNodeLabel,
 } from "./types.js";
@@ -29,12 +30,23 @@ import { createVortexMesh, type VortexMeshHandle } from "./vortex_mesh.js";
 
 export { MAX_PROJECTED_LABELS };
 
+/** Redraw interval while search matches pulse; the scene is otherwise drawn strictly on demand. */
+const MATCH_PULSE_INTERVAL_MS = 100;
+const AWAKENING_PULSE_MS = 700;
+
 const DEFAULT_OVERLAY: GraphStateOverlay = {
   openIds: new Set(), startId: null, plannedIds: new Set(), routeIds: [],
   matchIds: null, filterActive: false, hoverRawId: null, selectedRawId: null,
   chaosGateOpen: false, activeMasteryClusters: new Set(), unlockedMasteryClusters: new Set(),
   hoveredClusterId: null, reducedMotion: false, colorblind: false, masteryMode: false,
 };
+
+/** True when `next` is `prev` with some marks given back, i.e. the result of a respec. */
+export function isRespecShrink(prev: GraphStateOverlay, next: GraphStateOverlay): boolean {
+  if (prev.openIds.size === 0 || next.openIds.size >= prev.openIds.size || next.startId !== prev.startId) return false;
+  for (const id of next.openIds) if (!prev.openIds.has(id)) return false;
+  return true;
+}
 
 export class DaoDoScene implements ManagedScene {
   private readonly cameraCtrl = new DaoCameraController();
@@ -46,6 +58,8 @@ export class DaoDoScene implements ManagedScene {
   private graphScope: ResourceScope | null = null;
   private graphGroup: THREE.Group | null = null;
   private fallbackTex: THREE.DataTexture | null = null;
+  /** Owns sheets & halos separately from the mount scope so a context restore can rebuild just them. */
+  private assetScope: ResourceScope | null = null;
   private atlasLoader: MedallionAtlasLoader | null = null;
   private haloCache: HaloTextureCache | null = null;
 
@@ -54,7 +68,7 @@ export class DaoDoScene implements ManagedScene {
   private onAtlasReadyCb: (() => void) | null = null;
   private atlasReadyNotified = false;
   private pulseRafId: number | null = null;
-  private pulseState: { wx: number; wy: number; t0: number; baseD: number } | null = null;
+  private pulseState: { wx: number; wy: number; t0: number | null; baseD: number } | null = null;
 
   private sky: SkyLayerHandle | null = null;
   private halos: HaloMeshHandle | null = null;
@@ -64,12 +78,16 @@ export class DaoDoScene implements ManagedScene {
 
   private payload: GraphScenePayload | null = null;
   private overlay: GraphStateOverlay = DEFAULT_OVERLAY;
+  private overlayPayload: GraphScenePayload | null = null;
+  private matchPulseTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly createdMs = performance.now();
   private lastStateUploadMs = 0;
   private renderCount = 0;
   private lastLabelCount = 0;
   private viewEmitQueued = false;
   private viewportWidth = 1280;
   private viewportHeight = 720;
+  private readonly viewportSize = new THREE.Vector2();
 
   constructor(callbacks: DaoSceneCallbacks = {}) { this.callbacks = callbacks; }
   attachHost(host: WebGLHost): void { this.host = host; }
@@ -87,22 +105,42 @@ export class DaoDoScene implements ManagedScene {
     }
   }
 
-  /** Triggers one brief hand-painted awakening pulse burst on allocation. */
-  triggerAwakening(rawNodeId: number): void {
+  /** Marks a successful allocation: the tier cue plus one brief hand-painted awakening pulse burst. */
+  triggerAwakening(rawNodeId: number, allocatedIds?: readonly number[]): void {
     const p = this.payload;
+    if (p !== null) {
+      const ids =
+        allocatedIds !== undefined && allocatedIds.length > 0
+          ? allocatedIds
+          : this.overlay.routeIds.length > 0
+            ? Array.from(new Set([...this.overlay.routeIds, rawNodeId]))
+            : [rawNodeId];
+      playDaoAllocateCue(ids.map((id) => this.markKind(p, id)));
+    }
     const url = this.haloCatalog?.awakeningPulseUrl ?? null;
     if (p === null || url === null || this.haloCache === null || this.overlay.reducedMotion) return;
     const dense = p.denseByRaw.get(rawNodeId);
     if (dense === undefined) return;
+    // Stamp `t0` only once the pulse texture is decoded so cold fetches never clip (RC507-P2-16).
     this.pulseState = {
       wx: p.posX[dense] ?? 0, wy: p.posY[dense] ?? 0,
-      t0: performance.now(), baseD: (p.kindCodes[dense] ?? 0) === NODE_KIND_START ? 1.79 : 1.02,
+      t0: null, baseD: (p.kindCodes[dense] ?? 0) === NODE_KIND_START ? 1.79 : 1.02,
     };
-    this.haloCache.request(url, this.host?.renderer ?? null, () => this.stepAwakeningPulse());
-    this.stepAwakeningPulse();
+    this.haloCache.pin("pulse", [url]);
+    // Fires synchronously when the art is cached, otherwise once it has loaded; unpins on failure.
+    this.haloCache.request(url, this.host?.renderer ?? null, this.stepAwakeningPulse, () => {
+      if (this.haloCache?.get(url) === null) this.stopAwakeningPulse();
+    });
+  }
+
+  private markKind(p: GraphScenePayload, rawId: number): DaoMarkKind {
+    const kc = p.kindCodes[p.denseByRaw.get(rawId) ?? -1];
+    if (kc === NODE_KIND_KEYSTONE || kc === NODE_KIND_START) return "keystone";
+    return kc === NODE_KIND_NOTABLE ? "notable" : "mark";
   }
 
   mount(scope: ResourceScope, scene: THREE.Scene, _camera: THREE.PerspectiveCamera): void {
+    this.disposeGraphScope();
     this.outerScope = scope;
     this.atlasReadyNotified = false;
     const rect = this.host?.canvas.getBoundingClientRect();
@@ -114,8 +152,12 @@ export class DaoDoScene implements ManagedScene {
     const fb = scope.createDataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
     fb.minFilter = THREE.NearestFilter; fb.magFilter = THREE.NearestFilter; fb.needsUpdate = true;
     this.fallbackTex = fb;
-    this.atlasLoader = new MedallionAtlasLoader(scope);
-    this.haloCache = new HaloTextureCache(scope);
+    this.openAssetScope();
+    const canvas = this.host?.canvas;
+    if (canvas !== undefined) {
+      canvas.addEventListener("webglcontextrestored", this.onContextRestored);
+      scope.onDispose(() => { canvas.removeEventListener("webglcontextrestored", this.onContextRestored); });
+    }
     this.sky = createSkyLayer(scope);
     scene.add(this.sky.mesh);
     this.graphGroup = new THREE.Group();
@@ -123,11 +165,12 @@ export class DaoDoScene implements ManagedScene {
     if (this.payload !== null) this.rebuildGraphMeshes(this.payload, false);
     this.kickstartAssetLoads();
     this.syncCameraUniforms();
+    this.syncMatchPulse();
     this.scheduleViewEmit();
   }
 
   /** Attaches capture-phase pointer & wheel listeners so `MapScene` never receives Dao Do events. */
-  bindCanvasEvents(canvas: HTMLCanvasElement, scope: ResourceScope): void {
+  bindCanvasEvents(canvas: HTMLCanvasElement, scope: ResourceScope, isInteractive?: () => boolean): void {
     bindDaoCanvasEvents(canvas, scope, {
       cameraCtrl: this.cameraCtrl, picker: this.picker, callbacks: this.callbacks,
       onViewport: (w, h) => this.updateViewport(w, h),
@@ -135,6 +178,7 @@ export class DaoDoScene implements ManagedScene {
       onFitView: () => this.fitView(),
       onZoomStep: (factor) => this.zoomStep(factor),
       onPanScreen: (dx, dy) => this.panByScreen(dx, dy),
+      ...(isInteractive !== undefined ? { isInteractive } : {}),
     });
   }
 
@@ -154,7 +198,14 @@ export class DaoDoScene implements ManagedScene {
   }
 
   setStateOverlay(overlay: GraphStateOverlay): void {
+    // Same graph, fewer marks: a respec went through (loads and tab switches bring a new payload).
+    if (this.payload !== null && this.overlayPayload === this.payload && isRespecShrink(this.overlay, overlay)) {
+      playDaoRespecCue();
+    }
+    this.overlayPayload = this.payload;
     this.overlay = overlay;
+    if (overlay.reducedMotion) this.stopAwakeningPulse();
+    this.syncMatchPulse();
     this.uploadAllStates();
     this.syncVortexAnchor();
     this.syncPaintedHalos();
@@ -236,19 +287,69 @@ export class DaoDoScene implements ManagedScene {
   update(_dtSeconds: number, _elapsedSeconds: number): void { /* strictly on-demand rendering */ }
 
   frame(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
-    const size = new THREE.Vector2();
-    renderer.getSize(size);
-    if (size.x > 0 && size.y > 0) { this.updateViewport(size.x, size.y); this.syncCameraUniforms(); }
+    renderer.getSize(this.viewportSize);
+    if (this.viewportSize.x > 0 && this.viewportSize.y > 0) {
+      this.updateViewport(this.viewportSize.x, this.viewportSize.y);
+      this.syncCameraUniforms();
+    }
+    const timeSec = (performance.now() - this.createdMs) / 1000;
+    for (const mat of [this.sky?.material, this.nodes?.material]) {
+      const uTime = mat?.uniforms["uTime"];
+      if (uTime !== undefined) uTime.value = timeSec;
+    }
     renderer.render(scene, camera);
     this.renderCount += 1;
   }
 
   dispose(): void {
-    if (this.pulseRafId !== null) { cancelAnimationFrame(this.pulseRafId); this.pulseRafId = null; }
-    this.pulseState = null;
+    this.stopAwakeningPulse();
+    if (this.matchPulseTimer !== null) { clearTimeout(this.matchPulseTimer); this.matchPulseTimer = null; }
     this.disposeGraphScope();
+    this.assetScope?.dispose(); this.assetScope = null;
     this.sky = null; this.graphGroup = null; this.fallbackTex = null;
     this.atlasLoader = null; this.haloCache = null; this.outerScope = null;
+  }
+
+  private openAssetScope(): void {
+    this.assetScope?.dispose();
+    const assets = new ResourceScope();
+    this.assetScope = assets;
+    this.atlasLoader = new MedallionAtlasLoader(assets);
+    this.haloCache = new HaloTextureCache(assets);
+  }
+
+  /** Sheets and halos live only on the GPU, so a context reset means fetching and uploading them again. */
+  private readonly onContextRestored = (): void => {
+    if (this.outerScope === null) return;
+    this.stopAwakeningPulse();
+    for (let s = 0; s < 4; s += 1) this.nodes?.bindSheetTexture(s, null);
+    this.openAssetScope();
+    this.atlasReadyNotified = false;
+    this.kickstartAssetLoads();
+    this.requestRender();
+  };
+
+  /** Keeps redrawing while highlighted search matches pulse. */
+  private syncMatchPulse(): void {
+    const wanted = (this.overlay.matchIds?.size ?? 0) > 0 && !this.overlay.reducedMotion;
+    if (!wanted) {
+      if (this.matchPulseTimer !== null) { clearTimeout(this.matchPulseTimer); this.matchPulseTimer = null; }
+      return;
+    }
+    if (this.matchPulseTimer !== null || this.outerScope === null) return;
+    this.matchPulseTimer = setTimeout(() => {
+      this.matchPulseTimer = null;
+      if (this.outerScope === null) return;
+      if (typeof document === "undefined" || !document.hidden) this.requestRender();
+      this.syncMatchPulse();
+    }, MATCH_PULSE_INTERVAL_MS);
+  }
+
+  private stopAwakeningPulse(): void {
+    if (this.pulseRafId !== null) { cancelAnimationFrame(this.pulseRafId); this.pulseRafId = null; }
+    this.pulseState = null;
+    this.vortex?.hidePulse();
+    this.haloCache?.pin("pulse", []);
   }
 
   private notifyCameraChanged(): void {
@@ -274,27 +375,30 @@ export class DaoDoScene implements ManagedScene {
         this.requestRender();
       })
       .then(() => { this.maybeNotifyAtlasReady(); });
+    const pulseUrl = this.haloCatalog?.awakeningPulseUrl ?? null;
+    if (pulseUrl !== null && !this.overlay.reducedMotion && this.haloCache !== null) {
+      this.haloCache.request(pulseUrl, this.host?.renderer ?? null, () => {}, this.onHaloSettled);
+    }
     this.syncVortexAnchor();
     this.syncPaintedHalos();
     this.maybeNotifyAtlasReady();
   }
 
-  private stepAwakeningPulse(): void {
+  private readonly stepAwakeningPulse = (): void => {
+    if (this.pulseRafId !== null) { cancelAnimationFrame(this.pulseRafId); this.pulseRafId = null; }
     const ps = this.pulseState;
     const url = this.haloCatalog?.awakeningPulseUrl ?? null;
     if (ps === null || url === null || this.vortex === null || this.haloCache === null) return;
     const tex = this.haloCache.get(url);
     if (tex === null) return;
-    const p = Math.min(1, (performance.now() - ps.t0) / 700);
-    if (p >= 1) {
-      this.vortex.hidePulse(); this.pulseState = null; this.pulseRafId = null; this.requestRender();
-      return;
-    }
+    if (ps.t0 === null) ps.t0 = performance.now();
+    const p = Math.min(1, (performance.now() - ps.t0) / AWAKENING_PULSE_MS);
+    if (p >= 1) { this.stopAwakeningPulse(); this.requestRender(); return; }
     const ease = 1 - Math.pow(1 - p, 2.4);
     this.vortex.showPulse(ps.wx, ps.wy, ps.baseD * (0.65 + ease * 2.15), 0.92 * Math.pow(1 - p, 1.5), ease * 0.35, tex);
     this.requestRender();
-    this.pulseRafId = requestAnimationFrame(() => this.stepAwakeningPulse());
-  }
+    this.pulseRafId = requestAnimationFrame(this.stepAwakeningPulse);
+  };
 
   private resolveStartDenseIndex(p: GraphScenePayload): number {
     if (this.overlay.startId !== null) {
@@ -326,6 +430,7 @@ export class DaoDoScene implements ManagedScene {
   }
 
   private disposeGraphScope(): void {
+    this.stopAwakeningPulse();
     if (this.graphGroup !== null) this.graphGroup.clear();
     if (this.graphScope !== null) { this.graphScope.dispose(); this.graphScope = null; }
     this.host?.renderer.renderLists.dispose();
@@ -377,10 +482,12 @@ export class DaoDoScene implements ManagedScene {
     if (this.payload.mode !== "main") {
       const wp = this.payload.wayMeta !== undefined ? resolveWayNodeHaloUrl(this.haloCatalog, this.payload.wayMeta, NODE_KIND_START) : null;
       this.vortex.setAnchor(0, 0, wp, null, false);
+      this.haloCache?.pin("vortex", []);
       return;
     }
     const sd = this.resolveStartDenseIndex(this.payload);
     const url = resolveNodeHaloUrl(this.haloCatalog, this.payload.rawIds[sd] ?? 69, NODE_KIND_START, this.payload.areas[sd] ?? "exact", this.payload.primaryStats?.[sd] || null);
+    this.haloCache?.pin("vortex", url !== null ? [url] : []);
     const tex = url !== null ? (this.haloCache?.get(url) ?? null) : null;
     this.vortex.setAnchor(this.payload.posX[sd] ?? 0, this.payload.posY[sd] ?? 0, url, tex, true);
     if (url !== null && tex === null && this.haloCache !== null) {
@@ -407,7 +514,7 @@ export class DaoDoScene implements ManagedScene {
       if (d !== undefined) routeDense.add(d);
     }
     if (this.nodes !== null) this.lastStateUploadMs = this.nodes.uploadState(p, this.overlay, frontierMask, routeDense);
-    this.edges?.uploadRouteEdges(p, this.overlay.routeIds);
+    this.edges?.uploadRouteEdges(p, this.overlay.routeIds, this.overlay.openIds);
     this.halos?.uploadClusters(p, this.overlay);
   }
 

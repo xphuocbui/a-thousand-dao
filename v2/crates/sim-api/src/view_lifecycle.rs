@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::U64Str;
+use crate::view_dao::DaoWayOfferDto;
 
 /// Playable origin summary displayed on the Title / New Game flow.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -58,7 +59,7 @@ pub struct TitleStateView {
     pub playthrough_mode: String,
     /// Current calendar year when a world is loaded.
     pub current_year: i32,
-    /// Current season index (`0..=3`).
+    /// Current season index (`0..=3` in imported/generated worlds; `u32` counter on fresh uninitialized skeleton hosts).
     pub current_season: u32,
     /// Active world seed encoded as decimal string.
     pub current_seed: U64Str,
@@ -128,6 +129,9 @@ pub struct HeirCandidateDto {
     pub sect_name: Option<String>,
     /// Inherited Linh Thach estimate.
     pub estate_lt: f64,
+    /// Karma required to succeed into this heir.
+    #[serde(default)]
+    pub karma_cost: i32,
 }
 
 /// Live Succession / Life-End summary view.
@@ -156,6 +160,15 @@ pub struct SuccessionDetailView {
     pub heirs: Vec<HeirCandidateDto>,
     /// True when detaching to observer mode is allowed.
     pub can_detach_observer: bool,
+    /// Total available succession/carryover Karma balance.
+    #[serde(default)]
+    pub karma_total: i32,
+    /// True when peaceful retirement is currently permitted.
+    #[serde(default)]
+    pub can_retire_peacefully: bool,
+    /// Active playthrough mode slug (`"mortal"`, `"observer"`, `"sandbox"`, ...).
+    #[serde(default)]
+    pub playthrough_mode: String,
 }
 
 /// Tribulation reward choice option shown after surviving a heavenly tribulation.
@@ -198,6 +211,9 @@ pub struct TribulationDetailView {
     pub rewards: Vec<TribulationRewardDto>,
     /// Preparation warning notes.
     pub prep_notes: Vec<String>,
+    /// Count of owned Pha Canh talismans available for breakthrough defense.
+    #[serde(default)]
+    pub pha_canh_count: u32,
 }
 
 /// Single Codex / Thien Thu entry row.
@@ -252,6 +268,9 @@ pub struct CodexStateView {
     pub entries: Vec<CodexEntryDto>,
     /// Chronicle of past lives.
     pub past_lives: Vec<PastLifeDto>,
+    /// Total number of achievements in the Codex catalog.
+    #[serde(default)]
+    pub achievements_total: u32,
 }
 
 /// Choice option attached to a pending narrative event modal.
@@ -326,6 +345,23 @@ pub enum PendingModalPayload {
         death_cause: String,
         /// True when sandbox resurrection/finalization applies.
         sandbox_active: bool,
+    },
+    /// Pending Dao Way glimpse choice modal (`kind: "way_glimpse"`).
+    WayGlimpse {
+        /// Candidate Dao Way offers presented to the player.
+        offers: Vec<DaoWayOfferDto>,
+        /// Optional pinned Way ID (for example from a bound `dao_glimpse_slip`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        way_id: Option<String>,
+    },
+    /// Pending post-tribulation reward picker modal (`kind: "tribulation_reward"`).
+    TribulationReward {
+        /// Breakthrough target realm index achieved.
+        #[serde(default)]
+        target_realm_index: i32,
+        /// Candidate post-tribulation reward offers.
+        rewards: Vec<TribulationRewardDto>,
     },
 }
 

@@ -196,7 +196,7 @@ fn minimal_art(
     a
 }
 
-fn run_sim_pair(k: &mut Constants, a: &Value, b: &Value, seed: u64) -> Result<FightResult, String> {
+fn run_sim_pair(k: &Constants, a: &Value, b: &Value, seed: u64) -> Result<FightResult, String> {
     let pa = compile_sim_build_json(k, a)?;
     let pb = compile_sim_build_json(k, b)?;
     let opt = FightOptions {
@@ -212,7 +212,7 @@ fn run_sim_pair(k: &mut Constants, a: &Value, b: &Value, seed: u64) -> Result<Fi
 fn mechanics_all_vectors() {
     let e = env().expect("env");
     let mech = &e.vectors["mechanics"];
-    let mut k = e.base_k.clone();
+    let k = e.base_k.clone();
     let mut errs = Vec::new();
 
     // 1. extra_elements_mask (7/7)
@@ -236,14 +236,14 @@ fn mechanics_all_vectors() {
         );
         let art_b = minimal_art("dummy", 0.1, 10.0, "phys", "", None);
         let r_off = run_sim_pair(
-            &mut k,
+            &k,
             &minimal_build("a_off", json!([art_a.clone()]), json!([]), None),
             &minimal_build("b", json!([art_b.clone()]), json!([]), None),
             1,
         )
         .expect("ee off");
         let r_on = run_sim_pair(
-            &mut k,
+            &k,
             &minimal_build("a_on", json!([art_a]), mod_eff, None),
             &minimal_build("b", json!([art_b]), json!([]), None),
             1,
@@ -267,7 +267,7 @@ fn mechanics_all_vectors() {
         .expect("defeat_check_phases");
     assert_eq!(dc.len(), 4);
     let cull_off = run_sim_pair(
-        &mut k,
+        &k,
         &minimal_build(
             "cull_off",
             json!([minimal_art("strike", 3.0, 1.5, "phys", "", None)]),
@@ -284,7 +284,7 @@ fn mechanics_all_vectors() {
     )
     .expect("cull off");
     let cull_on = run_sim_pair(
-        &mut k,
+        &k,
         &minimal_build(
             "cull_a",
             json!([minimal_art("strike", 3.0, 1.5, "phys", "", None)]),
@@ -327,12 +327,12 @@ fn mechanics_all_vectors() {
     );
     errs.extend(compare_full_result(
         "dc2:allowed",
-        &run_sim_pair(&mut k, &ref_a, &killer_b, 1).expect("dc2 allowed"),
+        &run_sim_pair(&k, &ref_a, &killer_b, 1).expect("dc2 allowed"),
         &dc[1]["allowed_result"],
     ));
     errs.extend(compare_full_result(
         "dc2:blocked",
-        &run_sim_pair(&mut k, &ref_a, &killer_block, 1).expect("dc2 blocked"),
+        &run_sim_pair(&k, &ref_a, &killer_block, 1).expect("dc2 blocked"),
         &dc[1]["blocked_result"],
     ));
 
@@ -348,7 +348,7 @@ fn mechanics_all_vectors() {
     );
     errs.extend(compare_full_result(
         "dc3:window",
-        &run_sim_pair(&mut k, &win_a, &killer_b, 1).expect("dc3 window"),
+        &run_sim_pair(&k, &win_a, &killer_b, 1).expect("dc3 window"),
         &dc[2]["result"],
     ));
 
@@ -386,12 +386,12 @@ fn mechanics_all_vectors() {
     );
     errs.extend(compare_full_result(
         "dc4:normal",
-        &run_sim_pair(&mut k, &flee_a, &alive_b, 1).expect("dc4 normal"),
+        &run_sim_pair(&k, &flee_a, &alive_b, 1).expect("dc4 normal"),
         &dc[3]["normal_flight"],
     ));
     errs.extend(compare_full_result(
         "dc4:fled_ko",
-        &run_sim_pair(&mut k, &flee_a, &self_ko_b, 1).expect("dc4 fled_ko"),
+        &run_sim_pair(&k, &flee_a, &self_ko_b, 1).expect("dc4 fled_ko"),
         &dc[3]["fled_with_foe_ko"],
     ));
 
@@ -426,7 +426,7 @@ fn mechanics_all_vectors() {
         json!([]),
         None,
     );
-    let open_r = run_sim_pair(&mut k, &open_a, &open_b, 1).expect("open_r");
+    let open_r = run_sim_pair(&k, &open_a, &open_b, 1).expect("open_r");
     let mut first_ms: OrdMap<String, i64> = OrdMap::new();
     for row in &open_r.log {
         if row.kind == LogKind::Art {
@@ -549,7 +549,7 @@ fn mechanics_all_vectors() {
 
     // 5. Multi-wave run_tribulation smoke verifying HP/Qi carry and zero panics
     let player_t = compile_sim_build_json(
-        &mut k,
+        &k,
         &minimal_build(
             "player",
             json!([minimal_art("slash", 3.5, 1.2, "phys", "", None)]),
@@ -559,7 +559,7 @@ fn mechanics_all_vectors() {
     )
     .expect("player");
     let boss_t = compile_sim_build_json(
-        &mut k,
+        &k,
         &minimal_build(
             "boss",
             json!([minimal_art("tap", 0.5, 3.0, "phys", "", None)]),
@@ -601,7 +601,7 @@ fn mechanics_all_vectors() {
 #[test]
 fn ranking_serial_vs_parallel_bit_identical() {
     let e = env().expect("env");
-    let mut k = e.base_k.clone();
+    let k = e.base_k.clone();
     let typical: Vec<Profile> = (0..=4)
         .map(|r| {
             let b = minimal_build(
@@ -610,7 +610,7 @@ fn ranking_serial_vs_parallel_bit_identical() {
                 json!([]),
                 Some(json!({"realm": r, "crit": 0.15, "evade": 0.10})),
             );
-            compile_sim_build_json(&mut k, &b).expect("compile typical")
+            compile_sim_build_json(&k, &b).expect("compile typical")
         })
         .collect();
     let typ_refs: Vec<&Profile> = typical.iter().collect();

@@ -201,7 +201,14 @@ impl Fight {
                 return (true, "");
             }
             Pool::ThanThuc => {
-                let share = cost / self.qi_max(side_idx);
+                let qm = self.qi_max(side_idx);
+                let share = if qm > 0.0 {
+                    cost / qm
+                } else if cost <= 0.0 {
+                    0.0
+                } else {
+                    1.0
+                };
                 let ds_p = self.side(side_idx).profile.divine_sense;
                 if ds_p * (1.0 - self.side(side_idx).ts_spent) <= share * ds_p {
                     return (false, "pool_empty");
@@ -232,7 +239,11 @@ impl Fight {
             (s.profile.hp_pay, s.hp_max, s.qi_base)
         };
         let mut qi_part = cost * (1.0 - hp_pay);
-        let mut hp_part = cost * hp_pay * (hp_max / qi_base);
+        let mut hp_part = if hp_pay != 0.0 && qi_base > 0.0 {
+            cost * hp_pay * (hp_max / qi_base)
+        } else {
+            0.0
+        };
         let x_hp = self.m(side_idx, ModKeyId::ArtCostHp, Some(&art.base.ctx));
         if x_hp > 0.0 {
             let shifted = qi_part - qi_part / (1.0 + x_hp / 100.0);

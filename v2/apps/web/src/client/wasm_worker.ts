@@ -6,7 +6,20 @@
  */
 
 import initWasm, { WasmSimHost } from "../../../../edge/sim-wasm/pkg/sim_wasm.js";
-import { encodeCommandFallback, isObjectRecord } from "./port_protocol.js";
+import {
+  NON_SIM_UI_COMMANDS,
+  READ_ONLY_COMMANDS,
+  encodeCommandFallback,
+  isObjectRecord,
+  isWorldReplaceCommand,
+} from "./port_protocol_helpers.js";
+import {
+  extractSimErrorMessage,
+  normalizeWasmWireError,
+  readEnvelopeMeta,
+  safeParseJson,
+  toUint8Array,
+} from "./wasm_worker_helpers.js";
 
 interface WorkerGlobalLike {
   readonly location?: { readonly search?: string };
@@ -25,7 +38,7 @@ interface ActiveStepRun {
 }
 
 const workerScope: WorkerGlobalLike = globalThis;
-const decoder = new TextDecoder();
+const encoder = new TextEncoder();
 
 let host: WasmSimHost | null = null;
 let initPromise: Promise<WasmSimHost> | null = null;
@@ -76,43 +89,38 @@ async function ensureHostLoaded(seedOverride?: string): Promise<WasmSimHost> {
   return initPromise;
 }
 
-function toUint8Array(value: unknown): Uint8Array | null {
-  if (value instanceof Uint8Array) {
-    return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+function cancelActiveRun(message: string): { readonly cancelled: boolean; readonly completedSteps: number } {
+  if (activeRun === null) {
+    return { cancelled: false, completedSteps: 0 };
   }
-  if (ArrayBuffer.isView(value)) {
-    return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+  const run = activeRun;
+  activeRun = null;
+  run.cancelled = true;
+  if (run.timer !== null) {
+    clearTimeout(run.timer);
+    run.timer = null;
   }
-  if (value instanceof ArrayBuffer) {
-    return new Uint8Array(value);
-  }
-  return null;
+  workerScope.postMessage({
+    op: "step",
+    reqId: run.reqId,
+    reply: {
+      ok: false,
+      cancelled: true,
+      completedSteps: run.completed,
+      season: lastSeason,
+      error: { code: "cancelled", message },
+    },
+  });
+  return { cancelled: true, completedSteps: run.completed };
 }
 
-function safeParseJson(bytes: Uint8Array): { text: string; value: Record<string, unknown> | null } {
-  try {
-    const text = decoder.decode(bytes);
-    const parsed: unknown = JSON.parse(text);
-    return { text, value: isObjectRecord(parsed) ? parsed : null };
-  } catch {
-    return { text: "", value: null };
-  }
-}
-
-function extractSimErrorMessage(value: Record<string, unknown> | null, fallback: string): string {
+function updateLastSeasonFromReply(value: Record<string, unknown> | null): void {
   if (value === null) {
-    return fallback;
+    return;
   }
-  if (value["kind"] === "sim_fault") {
-    return typeof value["reason"] === "string" && value["reason"].length > 0
-      ? value["reason"]
-      : "simulation fault";
+  if (typeof value["season"] === "number" && Number.isFinite(value["season"])) {
+    lastSeason = value["season"];
   }
-  const errObj = value["error"];
-  if (isObjectRecord(errObj) && typeof errObj["message"] === "string" && errObj["message"].length > 0) {
-    return errObj["message"];
-  }
-  return fallback;
 }
 
 async function handlePost(reqId: number, req: Record<string, unknown>): Promise<void> {
@@ -124,42 +132,75 @@ async function handlePost(reqId: number, req: Record<string, unknown>): Promise<
     if (disposed) {
       return;
     }
-    const isCommand = isObjectRecord(req["cmd"]) && req["cmd"]["kind"] === "command";
     const inputBytes = toUint8Array(req["bytes"]) ?? encodeCommandFallback(req["cmd"]);
+    const meta = readEnvelopeMeta(req["cmd"], inputBytes, req["commandKind"]);
+    const isCommand = meta.isCommand;
+    const cmdKind = meta.commandKind;
+    const isReadOnlyCommand = cmdKind !== null && READ_ONLY_COMMANDS.has(cmdKind);
+    const isUiCommand = cmdKind !== null && NON_SIM_UI_COMMANDS.has(cmdKind);
+    if (isCommand && activeRun !== null && !isReadOnlyCommand && !isUiCommand) {
+      if (isWorldReplaceCommand({ kind: cmdKind, op: meta.miscOp })) {
+        cancelActiveRun(`step run cancelled by ${cmdKind ?? "world_replace"}`);
+      } else if (req["rawBytes"] === true) {
+        const busyBytes = encoder.encode(
+          JSON.stringify({ kind: "error", error: { code: "busy", message: "multi-step run in progress" } }),
+        );
+        workerScope.postMessage({ op: "post", reqId, replyBytes: busyBytes });
+        return;
+      } else {
+        workerScope.postMessage({
+          op: "post",
+          reqId,
+          reply: { ok: false, error: { code: "busy", message: "multi-step run in progress" } },
+        });
+        return;
+      }
+    }
     const replyBytes = sim.post(inputBytes);
+    const { text, value } = safeParseJson(replyBytes);
+
+    if (value === null) {
+      workerScope.postMessage({
+        op: "post",
+        reqId,
+        reply: { ok: false, error: { code: "sim_fault", message: "corrupt JSON reply from wasm sim" } },
+      });
+      return;
+    }
+
+    const kind = value["kind"];
+    const isErr = kind === "error" || kind === "sim_fault";
 
     if (req["rawBytes"] === true) {
-      if (isCommand) {
+      if (isCommand && !isErr && !isReadOnlyCommand) {
         revision += 1;
+        updateLastSeasonFromReply(value);
       }
       workerScope.postMessage({ op: "post", reqId, replyBytes });
       return;
     }
 
-    const { text, value } = safeParseJson(replyBytes);
-    const kind = value?.["kind"];
-    if (kind === "error" || kind === "sim_fault") {
-      const code = kind === "sim_fault" ? "sim_fault" : "invalid_command";
-      const message = extractSimErrorMessage(value, "simulation error");
+    if (isErr) {
       workerScope.postMessage({
         op: "post",
         reqId,
-        reply: { ok: false, error: { code, message } },
+        reply: { ok: false, error: normalizeWasmWireError(value) },
       });
       return;
     }
 
-    if (isCommand) {
+    if (isCommand && !isReadOnlyCommand) {
       revision += 1;
     }
+    updateLastSeasonFromReply(value);
     workerScope.postMessage({
       op: "post",
       reqId,
       reply: {
         ok: true,
         revision,
-        simHash: typeof value?.["state_hash"] === "string" ? value["state_hash"] : "0",
-        rngState: typeof value?.["rng_state"] === "string" ? value["rng_state"] : "0",
+        simHash: typeof value["state_hash"] === "string" ? value["state_hash"] : "0",
+        rngState: typeof value["rng_state"] === "string" ? value["rng_state"] : "0",
         payloadJson: text,
       },
     });
@@ -180,31 +221,14 @@ function handleCancel(reqId: number, targetReqId: unknown): void {
   const startMs = Date.now();
   const hasTarget = typeof targetReqId === "number";
   if (activeRun !== null && (!hasTarget || activeRun.reqId === targetReqId)) {
-    const run = activeRun;
-    activeRun = null;
-    run.cancelled = true;
-    if (run.timer !== null) {
-      clearTimeout(run.timer);
-      run.timer = null;
-    }
-    workerScope.postMessage({
-      op: "step",
-      reqId: run.reqId,
-      reply: {
-        ok: false,
-        cancelled: true,
-        completedSteps: run.completed,
-        season: lastSeason,
-        error: { code: "cancelled", message: "step run cancelled" },
-      },
-    });
+    const res = cancelActiveRun("step run cancelled");
     workerScope.postMessage({
       op: "cancel",
       reqId,
       reply: {
         ok: true,
-        cancelled: true,
-        completedSteps: run.completed,
+        cancelled: res.cancelled,
+        completedSteps: res.completedSteps,
         elapsedMs: Date.now() - startMs,
       },
     });
@@ -228,8 +252,19 @@ async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
     return;
   }
   const startMs = Date.now();
-  const totalSteps =
-    typeof rawSteps === "number" && Number.isInteger(rawSteps) && rawSteps > 1 ? rawSteps : 1;
+  if (
+    rawSteps !== undefined &&
+    rawSteps !== null &&
+    (typeof rawSteps !== "number" || !Number.isInteger(rawSteps) || rawSteps <= 0)
+  ) {
+    workerScope.postMessage({
+      op: "step",
+      reqId,
+      reply: { ok: false, error: { code: "invalid_command", message: "steps must be a positive integer" } },
+    });
+    return;
+  }
+  const totalSteps = typeof rawSteps === "number" ? rawSteps : 1;
 
   let sim: WasmSimHost;
   try {
@@ -251,26 +286,7 @@ async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
   }
 
   if (totalSteps > 1) {
-    if (activeRun !== null) {
-      const prev = activeRun;
-      activeRun = null;
-      prev.cancelled = true;
-      if (prev.timer !== null) {
-        clearTimeout(prev.timer);
-        prev.timer = null;
-      }
-      workerScope.postMessage({
-        op: "step",
-        reqId: prev.reqId,
-        reply: {
-          ok: false,
-          cancelled: true,
-          completedSteps: prev.completed,
-          season: lastSeason,
-          error: { code: "cancelled", message: "step run superseded by new step request" },
-        },
-      });
-    }
+    cancelActiveRun("step run superseded by new step request");
     const run: ActiveStepRun = {
       reqId,
       remaining: totalSteps,
@@ -290,16 +306,17 @@ async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
         const { value } = safeParseJson(replyBytes);
         if (value === null || value["kind"] !== "hud_summary") {
           activeRun = null;
+          const wireErr =
+            value !== null && (value["kind"] === "error" || value["kind"] === "sim_fault")
+              ? normalizeWasmWireError(value)
+              : {
+                  code: "sim_fault",
+                  message: extractSimErrorMessage(value, "unexpected step reply from wasm-sim"),
+                };
           workerScope.postMessage({
             op: "step",
             reqId: run.reqId,
-            reply: {
-              ok: false,
-              error: {
-                code: "sim_fault",
-                message: extractSimErrorMessage(value, "unexpected step reply from wasm-sim"),
-              },
-            },
+            reply: { ok: false, error: wireErr },
           });
           return;
         }
@@ -307,7 +324,7 @@ async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
         lastSeason = typeof value["season"] === "number" ? value["season"] : lastSeason;
         run.completed += 1;
         run.remaining -= 1;
-        if (run.completed === 1 && run.remaining > 0) {
+        if (run.remaining > 0) {
           workerScope.postMessage({
             op: "step-progress",
             reqId: run.reqId,
@@ -349,6 +366,7 @@ async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
     return;
   }
 
+  cancelActiveRun("step run superseded by single step");
   try {
     const replyBytes = sim.step();
     const { value } = safeParseJson(replyBytes);
@@ -370,16 +388,17 @@ async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
       });
       return;
     }
+    const singleWireErr =
+      value !== null && (value["kind"] === "error" || value["kind"] === "sim_fault")
+        ? normalizeWasmWireError(value)
+        : {
+            code: "sim_fault",
+            message: extractSimErrorMessage(value, "unexpected step reply from wasm-sim"),
+          };
     workerScope.postMessage({
       op: "step",
       reqId,
-      reply: {
-        ok: false,
-        error: {
-          code: "sim_fault",
-          message: extractSimErrorMessage(value, "unexpected step reply from wasm-sim"),
-        },
-      },
+      reply: { ok: false, error: singleWireErr },
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
@@ -393,13 +412,7 @@ async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
 
 function handleDispose(reqId: number): void {
   disposed = true;
-  if (activeRun !== null) {
-    if (activeRun.timer !== null) {
-      clearTimeout(activeRun.timer);
-    }
-    activeRun.cancelled = true;
-    activeRun = null;
-  }
+  cancelActiveRun("worker disposed");
   if (host !== null) {
     host.free();
     host = null;

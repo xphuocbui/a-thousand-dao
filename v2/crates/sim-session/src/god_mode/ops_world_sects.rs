@@ -1,20 +1,26 @@
 //! Sect politics/treasury, storyteller presets, and creative-forge divine operations.
 
 use serde_json::{Value, json};
-use sim_core::{IdKey, ItemId, PersonId, SectId};
-use sim_data::{ItemRecord, PersonRecord, SectRecord};
+use sim_core::SectId;
 use sim_state::MoneyCause;
 use sim_world::sects::wars::{DiplomacyAction, WarRecord, diplomacy_action, open_war};
 
 use crate::SimHost;
-use crate::actions::observer::VALID_STORYTELLER_PRESETS;
 use crate::god_mode::{
-    GodModeArgs, VALID_SECT_POLITICS_ACTIONS, VALID_SECT_RELATIONS, abs_season,
-    capture_divine_checkpoint, log_divine_event, parse_living_person, parse_place, parse_sect,
-    place_key,
+    GodModeArgs, VALID_SECT_POLITICS_ACTIONS, VALID_SECT_RELATIONS, mark_sect_divine_touched,
+    parse_living_person, parse_sect,
 };
 
-use super::{divine_finish, person_loc};
+use super::divine_finish;
+
+#[path = "ops_world_forge.rs"]
+mod ops_world_forge;
+#[path = "ops_world_shatter.rs"]
+mod ops_world_shatter;
+pub(super) use ops_world_forge::{
+    op_bless_bloodline, op_create_cultivator, op_drop_relic_lure, op_set_storyteller_rules,
+};
+pub(super) use ops_world_shatter::{op_found_sect, op_shatter_sect};
 
 fn set_sect_rel_entry(host: &mut SimHost, sid: SectId, oid: SectId, rel: &str) {
     if let Some(s) = host.db.sects.get_mut(sid) {
@@ -29,10 +35,104 @@ fn set_sect_rel_entry(host: &mut SimHost, sid: SectId, oid: SectId, rel: &str) {
     }
 }
 
+fn ensure_sect_active(host: &SimHost, sid: SectId) -> Result<(), (&'static str, String)> {
+    if host
+        .db
+        .sects
+        .get(sid)
+        .is_none_or(|s| s.status.as_deref() != Some("active"))
+    {
+        return Err(("sect_fallen", format!("Sect '{sid}' is not active.")));
+    }
+    Ok(())
+}
+
+fn force_close_wars_between(host: &mut SimHost, sid: SectId, oid: SectId, outcome: &str) {
+    let a_s = sid.to_string();
+    let b_s = oid.to_string();
+    let mut closed = Vec::new();
+    if let Some(w_wars) = host.db.world.w_wars.as_mut()
+        && let Some(Value::Array(list)) = w_wars.get_mut("wars")
+    {
+        list.retain(|w| {
+            let wa = w
+                .get("a")
+                .or_else(|| w.get("attacker"))
+                .and_then(Value::as_str);
+            let wd = w
+                .get("d")
+                .or_else(|| w.get("defender"))
+                .and_then(Value::as_str);
+            let hit = (wa == Some(a_s.as_str()) && wd == Some(b_s.as_str()))
+                || (wa == Some(b_s.as_str()) && wd == Some(a_s.as_str()));
+            if hit {
+                closed.push(w.clone());
+                false
+            } else {
+                true
+            }
+        });
+    }
+    for (x, y_s) in [(sid, b_s.as_str()), (oid, a_s.as_str())] {
+        if let Some(s) = host.db.sects.get_mut(x)
+            && let Some(Value::Array(ws)) = s.wars.as_mut()
+        {
+            ws.retain(|v| v.as_str() != Some(y_s));
+        }
+    }
+    if !closed.is_empty() {
+        let wl = host
+            .db
+            .world
+            .w_world_ledgers
+            .get_or_insert_with(Default::default);
+        let mut hist = wl
+            .get("wars")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        for mut w in closed {
+            if let Some(obj) = w.as_object_mut() {
+                obj.insert("end_year".to_owned(), json!(host.year));
+                obj.insert("end_season".to_owned(), json!(host.season));
+                obj.insert("outcome".to_owned(), json!(outcome));
+            }
+            hist.push(w);
+        }
+        wl.insert("wars".to_owned(), Value::Array(hist));
+    }
+}
+
+fn sects_are_at_war(host: &SimHost, sid: SectId, oid: SectId) -> bool {
+    let a_s = sid.to_string();
+    let b_s = oid.to_string();
+    if let Some(w_wars) = host.db.world.w_wars.as_ref()
+        && let Some(Value::Array(list)) = w_wars.get("wars")
+        && list.iter().any(|w| {
+            let wa = w
+                .get("a")
+                .or_else(|| w.get("attacker"))
+                .and_then(Value::as_str);
+            let wd = w
+                .get("d")
+                .or_else(|| w.get("defender"))
+                .and_then(Value::as_str);
+            (wa == Some(a_s.as_str()) && wd == Some(b_s.as_str()))
+                || (wa == Some(b_s.as_str()) && wd == Some(a_s.as_str()))
+        })
+    {
+        return true;
+    }
+    host.db
+        .sects
+        .get(sid)
+        .and_then(|s| s.wars.as_ref()?.as_array())
+        .is_some_and(|ws| ws.iter().any(|v| v.as_str() == Some(b_s.as_str())))
+}
+
 pub(super) fn op_edit_sect_politics(
     host: &mut SimHost,
     args: &GodModeArgs<'_>,
-    take_checkpoint: bool,
 ) -> Result<String, (&'static str, String)> {
     let raw_text = args.text.map(str::trim).unwrap_or("");
     let (action, rel_opt) = match raw_text.split_once(':') {
@@ -43,12 +143,11 @@ pub(super) fn op_edit_sect_politics(
         return Err(("invalid_action", format!("Invalid sect action '{action}'.")));
     }
     let sid = parse_sect(host, args.target_id)?;
-    if take_checkpoint {
-        capture_divine_checkpoint(host, "edit_sect_politics");
-    }
+    ensure_sect_active(host, sid)?;
     match action {
         "set_relation" => {
             let oid = parse_sect(host, args.secondary_id)?;
+            ensure_sect_active(host, oid)?;
             if sid == oid {
                 return Err((
                     "invalid_args",
@@ -74,15 +173,41 @@ pub(super) fn op_edit_sect_politics(
                     },
                 ),
                 "truce" | "peace" => {
-                    let _ = diplomacy_action(&mut host.db, sid, oid, DiplomacyAction::ProposeTruce);
+                    let accepted =
+                        diplomacy_action(&mut host.db, sid, oid, DiplomacyAction::ProposeTruce);
+                    if !accepted {
+                        force_close_wars_between(host, sid, oid, "divine_peace");
+                    }
                 }
-                _ => {
+                "pact" => {
+                    force_close_wars_between(host, sid, oid, "divine_pact");
                     let _ =
                         diplomacy_action(&mut host.db, sid, oid, DiplomacyAction::SendPactEnvoy);
                 }
+                "feud" => {
+                    // RC14-5B-18: close any active war cleanly before setting relation = "feud".
+                    force_close_wars_between(host, sid, oid, "divine_feud");
+                    for (x, y) in [(sid, oid), (oid, sid)] {
+                        if let Some(s) = host.db.sects.get_mut(x) {
+                            let mut att = s
+                                .attitude
+                                .as_ref()
+                                .and_then(Value::as_object)
+                                .cloned()
+                                .unwrap_or_default();
+                            let y_s = y.to_string();
+                            let prev = att.get(&y_s).and_then(Value::as_f64).unwrap_or(0.0);
+                            att.insert(y_s, json!((prev - 40.0).clamp(-100.0, 100.0)));
+                            s.attitude = Some(Value::Object(att));
+                        }
+                    }
+                }
+                _ => {}
             }
             set_sect_rel_entry(host, sid, oid, &rel);
             set_sect_rel_entry(host, oid, sid, &rel);
+            mark_sect_divine_touched(host, sid);
+            mark_sect_divine_touched(host, oid);
             divine_finish(
                 host,
                 "divine_edit_sect_politics",
@@ -92,38 +217,139 @@ pub(super) fn op_edit_sect_politics(
             )
         }
         "force_succession" => {
-            let nl = args
+            let explicit = args
                 .secondary_id
-                .and_then(|s| s.parse::<PersonId>().ok())
-                .filter(|&p| host.db.people.get(p).is_some_and(|r| r.alive));
-            if let Some(s) = host.db.sects.get_mut(sid) {
-                s.leader_id = nl.map(|p| p.to_string());
+                .filter(|s| !s.trim().is_empty())
+                .map(|s| parse_living_person(host, Some(s)))
+                .transpose()?;
+            let srec = host.db.sects.get(sid);
+            let cur_leader = srec.and_then(|s| s.leader_id.as_deref());
+            // RC14-5B-18: reject naming the already-sitting leader as successor.
+            if let Some(e) = explicit
+                && cur_leader == Some(e.to_string().as_str())
+            {
+                return Err((
+                    "already_leader",
+                    format!("{e} is already the sitting leader of {sid}."),
+                ));
             }
+            let has_cand = explicit.is_some_and(|e| {
+                host.db
+                    .people
+                    .get(e)
+                    .is_some_and(|p| p.alive && !p.is_beast && p.parsed_sect_id() == Some(sid))
+            }) || (explicit.is_none()
+                && host.db.by_sect(sid).iter().any(|&pid| {
+                    cur_leader != Some(pid.to_string().as_str())
+                        && host
+                            .db
+                            .people
+                            .get(pid)
+                            .is_some_and(|p| p.alive && !p.is_beast)
+                }));
+            if !has_cand {
+                return Err((
+                    "succession_failed",
+                    format!("Sect '{sid}' has no eligible surviving successor."),
+                ));
+            }
+            let chosen = sim_world::sects::succession::force_succession(
+                &mut host.db,
+                sid,
+                explicit,
+                "divine_decree",
+                host.year,
+                host.season,
+            )
+            .map_err(|e| ("succession_failed", e.to_string()))?;
+            mark_sect_divine_touched(host, sid);
             divine_finish(
                 host,
                 "divine_edit_sect_politics",
-                nl.map(|p| vec![p.to_string()]).unwrap_or_default(),
+                chosen.map(|p| vec![p.to_string()]).unwrap_or_default(),
                 format!("Divine decree forced succession in {sid}."),
                 None,
             )
         }
         "force_rebellion" => {
+            let lord_sid = host
+                .db
+                .sects
+                .get(sid)
+                .and_then(|s| s.lord_id.as_deref())
+                .and_then(|s| s.parse::<SectId>().ok())
+                .ok_or((
+                    "not_a_vassal",
+                    format!("Sect '{sid}' has no overlord to rebel against."),
+                ))?;
+            ensure_sect_active(host, lord_sid)?;
+            if host
+                .db
+                .sects
+                .get(sid)
+                .and_then(|s| s.loyalty_state.as_ref()?.as_str())
+                == Some("rebelling")
+                || sects_are_at_war(host, sid, lord_sid)
+            {
+                return Err((
+                    "already_rebelling",
+                    format!("Sect '{sid}' is already rebelling against '{lord_sid}'."),
+                ));
+            }
             if let Some(s) = host.db.sects.get_mut(sid) {
                 s.loyalty_state = Some(json!("rebelling"));
             }
+            open_war(
+                &mut host.db,
+                &WarRecord {
+                    attacker: sid,
+                    defender: lord_sid,
+                    goal: "rebellion".to_owned(),
+                    target_region: None,
+                    warscore: 0,
+                    goal_threshold: 100,
+                    started_year: host.year,
+                    started_season: host.season,
+                },
+            );
+            // RC14-5B-18: set mutual `relation = "war"` on rebellion so `sect.relation` matches `w_wars`.
+            set_sect_rel_entry(host, sid, lord_sid, "war");
+            set_sect_rel_entry(host, lord_sid, sid, "war");
+            mark_sect_divine_touched(host, sid);
+            mark_sect_divine_touched(host, lord_sid);
             divine_finish(
                 host,
                 "divine_edit_sect_politics",
                 Vec::new(),
-                format!("Divine decree incited rebellion in {sid}."),
+                format!("Divine decree incited rebellion in {sid} against {lord_sid}."),
                 None,
             )
         }
         "set_vassal_loyalty" => {
-            let loy = args.amount.unwrap_or(50.0).clamp(0.0, 100.0);
+            if host
+                .db
+                .sects
+                .get(sid)
+                .and_then(|s| s.lord_id.as_deref())
+                .is_none_or(str::is_empty)
+            {
+                return Err((
+                    "not_a_vassal",
+                    format!("Sect '{sid}' is not a vassal sect."),
+                ));
+            }
+            let loy_raw = args.amount.unwrap_or(50.0);
+            if !loy_raw.is_finite() {
+                return Err((
+                    "invalid_amount",
+                    "vassal loyalty must be finite.".to_owned(),
+                ));
+            }
+            let loy = loy_raw.clamp(0.0, 100.0);
             if let Some(s) = host.db.sects.get_mut(sid) {
                 s.loyalty = Some(loy);
             }
+            mark_sect_divine_touched(host, sid);
             divine_finish(
                 host,
                 "divine_edit_sect_politics",
@@ -139,15 +365,12 @@ pub(super) fn op_edit_sect_politics(
 pub(super) fn op_edit_sect_treasury(
     host: &mut SimHost,
     args: &GodModeArgs<'_>,
-    take_checkpoint: bool,
 ) -> Result<String, (&'static str, String)> {
     let sid = parse_sect(host, args.target_id)?;
+    ensure_sect_active(host, sid)?;
     let delta = args.amount.unwrap_or(1_000.0);
-    if !delta.is_finite() || delta.abs() > 1_000_000_000.0 {
+    if !delta.is_finite() || delta == 0.0 || delta.abs() > 1_000_000.0 {
         return Err(("invalid_amount", format!("Invalid treasury delta {delta}.")));
-    }
-    if take_checkpoint {
-        capture_divine_checkpoint(host, "edit_sect_treasury");
     }
     let holder = sim_state::Holder::Sect(sid);
     if delta >= 0.0 {
@@ -171,6 +394,7 @@ pub(super) fn op_edit_sect_treasury(
                 .map_err(|e| ("ledger_error", e.to_string()))?;
         }
     }
+    mark_sect_divine_touched(host, sid);
     divine_finish(
         host,
         "divine_edit_sect_treasury",
@@ -178,329 +402,4 @@ pub(super) fn op_edit_sect_treasury(
         format!("Divine decree adjusted {sid} treasury by {delta:+.0} LT."),
         None,
     )
-}
-
-pub(super) fn op_set_storyteller_rules(
-    host: &mut SimHost,
-    args: &GodModeArgs<'_>,
-    take_checkpoint: bool,
-) -> Result<String, (&'static str, String)> {
-    let preset = args.text.or(args.target_id).map(str::trim).unwrap_or("");
-    if !VALID_STORYTELLER_PRESETS.contains(&preset) {
-        return Err((
-            "invalid_preset",
-            format!("Invalid storyteller preset '{preset}'."),
-        ));
-    }
-    if take_checkpoint {
-        capture_divine_checkpoint(host, "set_storyteller_rules");
-    }
-    host.storyteller_preset = preset.to_owned();
-    host.db
-        .world
-        .w_world_ledgers
-        .get_or_insert_with(Default::default)
-        .insert(
-            "storyteller_preset".to_owned(),
-            Value::String(preset.to_owned()),
-        );
-    divine_finish(
-        host,
-        "divine_storyteller_rules",
-        Vec::new(),
-        format!("Divine decree shifted storyteller preset to '{preset}'."),
-        None,
-    )
-}
-
-pub(super) fn op_create_cultivator(
-    host: &mut SimHost,
-    args: &GodModeArgs<'_>,
-    take_checkpoint: bool,
-) -> Result<String, (&'static str, String)> {
-    let lid = parse_place(host, args.secondary_id.or(args.target_id))?;
-    let name = args
-        .text
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .unwrap_or("Heaven-Born Wanderer");
-    if take_checkpoint {
-        capture_divine_checkpoint(host, "create_cultivator");
-    }
-    let raw_pid = host.db.alloc_id("people");
-    let Some(pid) = PersonId::from_raw(raw_pid) else {
-        return Err(("alloc_failed", "Person ID allocation failed.".to_owned()));
-    };
-    let realm = args
-        .amount
-        .map_or(0_i64, |r| (r.floor() as i64).clamp(0, 4));
-    let mut rec = PersonRecord {
-        id: pid.to_string(),
-        name: name.to_owned(),
-        alive: true,
-        age: 18.0,
-        realm_index: realm,
-        stage: 0,
-        level: (realm * 3 + 1).max(1),
-        level_peak: (realm * 3 + 1).max(1),
-        vitality: 1.0,
-        location_id: Some(place_key(lid)),
-        ..PersonRecord::default()
-    };
-    rec.extras
-        .insert("god_created".to_owned(), Value::Bool(true));
-    host.db.upsert_person(pid, rec);
-    let _ = host.db.set_person_location(pid, Some(lid));
-    let pk = place_key(lid);
-    divine_finish(
-        host,
-        "divine_create_cultivator",
-        vec![pid.to_string()],
-        format!("Divine decree birthed cultivator {name} ({pid}) at {pk}."),
-        Some(pk),
-    )
-}
-
-pub(super) fn op_drop_relic_lure(
-    host: &mut SimHost,
-    args: &GodModeArgs<'_>,
-    take_checkpoint: bool,
-) -> Result<String, (&'static str, String)> {
-    let lid = parse_place(host, args.target_id)?;
-    let name = args
-        .text
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .unwrap_or("Fallen Heaven Relic");
-    if take_checkpoint {
-        capture_divine_checkpoint(host, "drop_relic_lure");
-    }
-    let raw_iid = host.db.alloc_id("items");
-    let Some(iid) = ItemId::from_raw(raw_iid) else {
-        return Err(("alloc_failed", "Item ID allocation failed.".to_owned()));
-    };
-    let mut rec = ItemRecord {
-        id: iid.to_string(),
-        name: Some(name.to_owned()),
-        kind: Some("artifact".to_owned()),
-        owner_id: None,
-        tier: Some(args.amount.map_or(3, |t| (t.floor() as i64).clamp(1, 5))),
-        grade: Some(2),
-        unique: Some(true),
-        qty: Some(1.0),
-        value: Some(1_500.0),
-        ..ItemRecord::default()
-    };
-    rec.lost = Some(true);
-    rec.extras
-        .insert("place_id".to_owned(), Value::String(place_key(lid)));
-    rec.extras
-        .insert("relic_lure".to_owned(), Value::Bool(true));
-    host.db.upsert_item(iid, rec);
-    host.db
-        .world
-        .w_meta
-        .get_or_insert_with(Default::default)
-        .insert("has_relic_lure".to_owned(), Value::Bool(true));
-    let pk = place_key(lid);
-    divine_finish(
-        host,
-        "divine_relic_lure",
-        Vec::new(),
-        format!("A radiant relic '{name}' ({iid}) descended upon {pk}."),
-        Some(pk),
-    )
-}
-
-pub(super) fn op_found_sect(
-    host: &mut SimHost,
-    args: &GodModeArgs<'_>,
-    take_checkpoint: bool,
-) -> Result<String, (&'static str, String)> {
-    let lid = parse_place(host, args.secondary_id)?;
-    let founder_pid = parse_living_person(host, args.target_id)?;
-    let f_str = founder_pid.to_string();
-    let already_leads = host.db.sects.iter().any(|(_, s)| {
-        s.status.as_deref().unwrap_or("active") == "active"
-            && s.leader_id.as_deref() == Some(f_str.as_str())
-    });
-    if already_leads {
-        return Err((
-            "founder_already_sect_leader",
-            format!("{founder_pid} already leads an active sect."),
-        ));
-    }
-    let hq_key = place_key(lid);
-    let hq_occupied = host.db.sects.iter().any(|(_, s)| {
-        s.status.as_deref().unwrap_or("active") == "active"
-            && s.hq_place_id.as_deref() == Some(hq_key.as_str())
-    });
-    if hq_occupied {
-        return Err((
-            "hq_occupied",
-            format!("An active sect is already headquartered at {hq_key}."),
-        ));
-    }
-    let prev_sect = host
-        .db
-        .people
-        .get(founder_pid)
-        .and_then(|p| p.parsed_sect_id());
-    if let Some(old_sid) = prev_sect
-        && let Some(old_s) = host.db.sects.get_mut(old_sid)
-    {
-        old_s.members.retain(|m| m != &f_str);
-    }
-    let sect_name = args
-        .text
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .unwrap_or("Celestial Mandate Sect");
-    if take_checkpoint {
-        capture_divine_checkpoint(host, "found_sect");
-    }
-    let raw_sid = host.db.alloc_id("sects");
-    let Some(sid) = SectId::from_raw(raw_sid) else {
-        return Err(("alloc_failed", "Sect ID allocation failed.".to_owned()));
-    };
-    let s_str = sid.to_string();
-    let region_id = host.db.places.get(lid).and_then(|p| p.region_id.clone());
-    let sect = SectRecord {
-        id: s_str.clone(),
-        key: s_str.clone(),
-        name: sect_name.to_owned(),
-        status: Some("active".to_owned()),
-        kind: Some("minor".to_owned()),
-        alignment: Some("neutral".to_owned()),
-        hq_place_id: Some(place_key(lid)),
-        region_id,
-        leader_id: Some(f_str.clone()),
-        members: vec![f_str],
-        founded_year: Some(i64::from(host.year)),
-        ..SectRecord::default()
-    };
-    host.db.sects.insert_with_id(sid, sect);
-    let _ = host.db.set_person_sect(founder_pid, Some(sid));
-    if let Some(p) = host.db.people.get_mut(founder_pid) {
-        p.sect_rank = Some("tong_chu".to_owned());
-    }
-    if let Some(pl) = host.db.places.get_mut(lid) {
-        pl.holder = Some(Value::String(s_str.clone()));
-    }
-    let start_treasury = args.amount.unwrap_or(5_000.0).clamp(0.0, 1_000_000.0);
-    if start_treasury > 0.0 {
-        let _ = host.db.ledger.mint(
-            &sim_state::Holder::Sect(sid),
-            start_treasury,
-            &MoneyCause::Custom("god_mode".to_owned()),
-        );
-    }
-    let pk = place_key(lid);
-    divine_finish(
-        host,
-        "divine_found_sect",
-        vec![founder_pid.to_string()],
-        format!("Divine decree founded sect '{sect_name}' ({sid}) at {pk} led by {founder_pid}."),
-        Some(pk),
-    )
-}
-
-pub(super) fn op_shatter_sect(
-    host: &mut SimHost,
-    args: &GodModeArgs<'_>,
-    take_checkpoint: bool,
-) -> Result<String, (&'static str, String)> {
-    let sid = parse_sect(host, args.target_id)?;
-    let s_str = sid.to_string();
-    if take_checkpoint {
-        capture_divine_checkpoint(host, "shatter_sect");
-    }
-    let abs_s = abs_season(host);
-    let (hq, sect_name, held_regions, held_places) = if let Some(s) = host.db.sects.get_mut(sid) {
-        s.status = Some("fallen".to_owned());
-        s.fell_year = Some(i64::from(host.year));
-        s.extras.insert("fell_abs_season".to_owned(), json!(abs_s));
-        s.leader_id = None;
-        let regs = s.regions.clone();
-        let hq = s.hq_place_id.clone();
-        let nm = s.name.clone();
-        let pls: Vec<String> = host
-            .db
-            .places
-            .iter()
-            .filter(|(_, pl)| pl.holder.as_ref().and_then(Value::as_str) == Some(s_str.as_str()))
-            .map(|(_, pl)| pl.id.clone())
-            .collect();
-        (hq, nm, regs, pls)
-    } else {
-        (None, s_str.clone(), Vec::new(), Vec::new())
-    };
-    // Release held territories cleanly via `map_change::transfer` (fires `on_holder_changed`).
-    let mut transfer_all = |targets: Vec<String>| {
-        for t in targets {
-            let _ = sim_world::provinces::map_change::transfer(
-                &mut host.db,
-                &t,
-                "",
-                host.year,
-                host.season,
-                sim_world::provinces::map_change::CAUSE_GOD_SHATTER,
-            );
-        }
-    };
-    transfer_all(held_regions);
-    transfer_all(held_places);
-    // Close active wars referencing the shattered sect while preserving loyalist `sect_id` (Mutation Bug #6).
-    if let Some(w_wars) = host.db.world.w_wars.as_mut()
-        && let Some(Value::Array(list)) = w_wars.get_mut("wars")
-    {
-        list.retain(|w| {
-            w.get("a").and_then(Value::as_str) != Some(s_str.as_str())
-                && w.get("d").and_then(Value::as_str) != Some(s_str.as_str())
-        });
-    }
-    log_divine_event(
-        host,
-        "divine_shatter_sect",
-        Vec::new(),
-        format!("Divine wrath shattered {sect_name} ({sid})."),
-        hq,
-    );
-    Ok(format!("shattered sect {sid} ({sect_name})"))
-}
-
-pub(super) fn op_bless_bloodline(
-    host: &mut SimHost,
-    args: &GodModeArgs<'_>,
-    take_checkpoint: bool,
-) -> Result<String, (&'static str, String)> {
-    let pid = parse_living_person(host, args.target_id)?;
-    let lineage = args
-        .text
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .unwrap_or("Blessed Lineage");
-    if take_checkpoint {
-        capture_divine_checkpoint(host, "bless_bloodline");
-    }
-    if let Some(p) = host.db.people.get_mut(pid) {
-        p.extras.insert(
-            "blessed_bloodline".to_owned(),
-            json!({
-                "lineage_name": lineage,
-                "cult_bonus": 0.15,
-                "bt_bonus": 0.08,
-                "blessed_year": host.year,
-            }),
-        );
-    }
-    let loc = person_loc(host, pid);
-    log_divine_event(
-        host,
-        "divine_bless_bloodline",
-        vec![pid.to_string()],
-        format!("Divine decree blessed the bloodline '{lineage}' of {pid}."),
-        loc,
-    );
-    Ok(format!("blessed bloodline '{lineage}' on {pid}"))
 }

@@ -1,41 +1,23 @@
 //! `from_sim_build` profile compiler ported from `src/gameplay/combat/fight/fighter_profile_loader.gd`.
 
-use serde_json::{Map, Value};
-use sim_core::{OrdMap, gmath};
+use serde_json::Value;
+use sim_core::OrdMap;
 
 use super::build_compile::bind_all_indices;
 use super::index_of_name;
-use super::pack_expr::{j_bool, j_f64, j_i64, j_str, j_strings, unpack_status_spec};
-use super::raw_expr::{
-    compile_raw_conds, compile_raw_counter, compile_raw_effect, compile_raw_override,
-    compile_raw_state,
+use super::pack_expr::{j_bool, j_f64, j_i64, j_str, unpack_status_spec};
+use super::raw_expr::{compile_raw_conds, compile_raw_effect, compile_raw_override};
+use super::sim_build_helpers::{
+    compile_misc_fields, compile_stack_tables, compile_states_and_counters_dedup,
 };
-use super::vocab::parse_mod_key;
 use crate::types::{
     ArtBase, ArtDef, ArtEmpowerDef, ArtMovementDef, ArtStepDef, CompanionDef, Constants,
-    DT_LEAST_RESISTED, EffectDef, EventId, MAX_LAYERS, MeterDef, ModKV, PhuBaoDef, PhuBaoPart,
-    Pool, Profile, ShieldDef, TAG_NONE, TechLayerDef, WardDef, WardModel, apply_override,
-    fnv1a_64_nz, index_effects, life_key_hash, rebuild_art_ctx,
+    DT_LEAST_RESISTED, EffectDef, EventId, MAX_LAYERS, Pool, Profile, ShieldDef, TAG_NONE, WardDef,
+    WardModel, apply_override, fnv1a_64_nz, index_effects, rebuild_art_ctx,
 };
 
-fn stack_pct(tab: Option<&Map<String, Value>>, el: &str, kind: &str) -> f64 {
-    let Some(t) = tab else { return 0.0 };
-    let mut tot = 0.0;
-    for key in [
-        format!("{el}|{kind}"),
-        format!("{el}|*"),
-        format!("*|{kind}"),
-        "*|*".to_owned(),
-    ] {
-        if let Some(v) = t.get(&key).and_then(Value::as_f64) {
-            tot += v;
-        }
-    }
-    tot
-}
-
 /// Compiles a fighter dictionary in the GDScript `FighterProfileLoader.from_sim_build` format.
-pub fn compile_sim_build_json(k: &mut Constants, d: &Value) -> Result<Profile, String> {
+pub fn compile_sim_build_json(k: &Constants, d: &Value) -> Result<Profile, String> {
     if !d.is_object() {
         return Err("sim_build: expected JSON object".to_owned());
     }
@@ -45,10 +27,11 @@ pub fn compile_sim_build_json(k: &mut Constants, d: &Value) -> Result<Profile, S
         return Err(format!("sim_build: realm {realm} is not 0-{max_r}"));
     }
     let mut p = Profile {
+        id: j_str(d, "name").to_owned(),
         realm: realm as usize,
         m: j_f64(d, "M", 0.0),
-        n_body: j_f64(d, "n_body", 0.0),
-        n_qi: j_f64(d, "n_qi", 0.0),
+        n_body: j_f64(d, "n_body", 1.0),
+        n_qi: j_f64(d, "n_qi", 1.0),
         ward_pts: j_f64(d, "ward_pts", 0.0),
         drain: j_f64(d, "drain", 0.0),
         block: j_f64(d, "block", 0.0),
@@ -64,14 +47,14 @@ pub fn compile_sim_build_json(k: &mut Constants, d: &Value) -> Result<Profile, S
         basic_speed_pct: j_f64(d, "basic_speed_pct", 0.0),
         opening_haste_pct: j_f64(d, "opening_haste_pct", 0.0),
         basic_coef_add: j_f64(d, "basic_coef_add", 0.0),
-        ward_layer: j_f64(d, "ward_layer", 0.0),
+        ward_layer: j_f64(d, "ward_layer", 1.0),
         body_pts: j_f64(d, "body_pts", 0.0),
         body_block: j_f64(d, "body_block", 0.0),
         bs_mult: j_f64(d, "bs_mult", 1.0),
         ward_bill_pct: j_f64(d, "ward_bill_pct", 0.0),
         reserved: j_f64(d, "reserved", 0.0),
         crit: j_f64(d, "crit", 0.0),
-        crit_mult: j_f64(d, "crit_mult", 1.0),
+        crit_mult: j_f64(d, "crit_mult", 1.7),
         evade: j_f64(d, "evade", 0.0),
         acc: j_f64(d, "acc", 0.0),
         body_shield: j_f64(d, "body_shield", 0.0),
@@ -85,6 +68,7 @@ pub fn compile_sim_build_json(k: &mut Constants, d: &Value) -> Result<Profile, S
         stage_mult: j_f64(d, "stage_mult", 1.0),
         cleanse_pulse: j_i64(d, "cleanse_pulse", 0) as i32,
         boss: j_bool(d, "boss", false),
+        diagram_always: j_bool(d, "diagram_always", false),
         formation_standing: j_bool(d, "formation_standing", false),
         base_lifespan: j_f64(d, "base_lifespan", 0.0),
         refusals: j_i64(d, "refusals", 1) as i32,
@@ -96,6 +80,24 @@ pub fn compile_sim_build_json(k: &mut Constants, d: &Value) -> Result<Profile, S
         untaught_variant_elem: -1,
         ..Profile::default()
     };
+    if !p.ward_layer.is_finite() || p.ward_layer <= 0.0 {
+        return Err(format!(
+            "sim_build: ward_layer must be finite and > 0 (got {})",
+            p.ward_layer
+        ));
+    }
+    if !p.n_body.is_finite() || p.n_body <= 0.0 {
+        return Err(format!(
+            "sim_build: n_body must be finite and > 0 (got {})",
+            p.n_body
+        ));
+    }
+    if !p.n_qi.is_finite() || p.n_qi <= 0.0 {
+        return Err(format!(
+            "sim_build: n_qi must be finite and > 0 (got {})",
+            p.n_qi
+        ));
+    }
 
     let uv_s = j_str(d, "untaught_variant_elem");
     if !uv_s.is_empty() {
@@ -125,32 +127,7 @@ pub fn compile_sim_build_json(k: &mut Constants, d: &Value) -> Result<Profile, S
 
     compile_stack_tables(k, d, &mut p)?;
     compile_misc_fields(k, d, &mut p)?;
-
-    if let Some(states) = d.get("states").and_then(Value::as_array) {
-        for sv in states {
-            let (sd, is_start) = compile_raw_state(k, sv)?;
-            let idx = p.states.len();
-            p.states.push(sd);
-            if is_start {
-                if p.state_start_idx < 0 {
-                    p.state_start_idx = idx as i32;
-                }
-                p.state_start_indices.push(idx);
-            }
-        }
-    }
-    if let Some(counters) = d.get("counters").and_then(Value::as_array) {
-        for cv in counters {
-            if let Some(cid) = cv
-                .get("id")
-                .and_then(Value::as_str)
-                .filter(|s| !s.is_empty())
-            {
-                let _ = cid;
-                p.counter_defs.push(compile_raw_counter(cv)?);
-            }
-        }
-    }
+    compile_states_and_counters_dedup(k, d, &mut p)?;
 
     let empty_alias: OrdMap<String, EventId> = OrdMap::new();
     if let Some(effs) = d.get("effects").and_then(Value::as_array) {
@@ -271,220 +248,11 @@ pub fn compile_sim_build_json(k: &mut Constants, d: &Value) -> Result<Profile, S
         .iter()
         .chain(p.alt_arts.iter())
         .any(|a| a.base.soul_pct > 0.0 || a.base.soul_part > 0.0 || a.base.dtype == k.dt_soul);
-    let _ = (gmath::ms(0.0), parse_mod_key, ModKV::default());
+    p.shrink_to_fit();
     Ok(p)
 }
 
-fn compile_stack_tables(k: &Constants, d: &Value, p: &mut Profile) -> Result<(), String> {
-    let purity = d.get("purity").and_then(Value::as_object);
-    let stack_eff = d.get("stack_eff").and_then(Value::as_object);
-    let stack_dur = d.get("stack_dur").and_then(Value::as_object);
-
-    if let Some(pur) = purity {
-        for el_s in pur.keys() {
-            if index_of_name(&k.el_names, el_s) < 0 {
-                return Err(format!("sim_build: purity unknown element '{el_s}'"));
-            }
-        }
-    }
-    for (ki, kind) in ["buff", "debuff"].iter().enumerate() {
-        for e in 0..k.nel {
-            let el_name = &k.el_names[e];
-            let mut pur = purity
-                .and_then(|m| m.get(el_name))
-                .and_then(Value::as_f64)
-                .unwrap_or(0.0);
-            if e as i32 == k.el_water && k.el_ice >= 0 {
-                pur += k.water_ice_share
-                    * purity
-                        .and_then(|m| m.get(&k.el_names[k.el_ice as usize]))
-                        .and_then(Value::as_f64)
-                        .unwrap_or(0.0);
-            } else if e as i32 == k.el_ice && k.el_water >= 0 {
-                pur += k.water_ice_share
-                    * purity
-                        .and_then(|m| m.get(&k.el_names[k.el_water as usize]))
-                        .and_then(Value::as_f64)
-                        .unwrap_or(0.0);
-            }
-            let extra = stack_pct(stack_eff, el_name, kind);
-            p.stack_power[ki][e] = (1.0 + k.purity_stack_power * pur) * (1.0 + extra / 100.0);
-        }
-    }
-    if let Some(sd) = stack_dur.filter(|m| !m.is_empty()) {
-        p.stack_dur_has = true;
-        for (ki, kind) in ["buff", "debuff"].iter().enumerate() {
-            for e in 0..k.nel {
-                p.stack_dur_pct[ki][e] = stack_pct(Some(sd), &k.el_names[e], kind);
-            }
-        }
-    }
-    if let Some(al) = d.get("stack_alias").and_then(Value::as_object) {
-        for (el_s, lst) in al {
-            let e = index_of_name(&k.el_names, el_s);
-            if e < 0 {
-                return Err(format!("sim_build: stack_alias unknown element '{el_s}'"));
-            }
-            if let Some(arr) = lst.as_array() {
-                for ev in arr {
-                    let es2 = ev.as_str().unwrap_or("");
-                    let e2 = index_of_name(&k.el_names, es2);
-                    if e2 < 0 {
-                        return Err(format!("sim_build: stack_alias unknown element '{es2}'"));
-                    }
-                    p.alias[e as usize].push(e2 as usize);
-                    p.has_alias = true;
-                }
-            }
-        }
-    }
-    Ok(())
-}
-
-fn compile_misc_fields(k: &mut Constants, d: &Value, p: &mut Profile) -> Result<(), String> {
-    if let Some(td) = d.get("tech_layers").and_then(Value::as_object) {
-        for (tid, tv) in td {
-            p.tech_layers.push(TechLayerDef {
-                id_hash: fnv1a_64_nz(tid),
-                layer: tv.as_f64().unwrap_or(0.0),
-            });
-        }
-    }
-    if let Some(tv) = d.get("tags").and_then(Value::as_array) {
-        for elem in tv {
-            if let Some(ts) = elem.as_str().filter(|s| !s.is_empty()) {
-                let tid = k.intern_tag(ts);
-                if tid != TAG_NONE {
-                    p.tags.push(tid);
-                }
-            }
-        }
-    }
-    if let Some(ld) = d.get("life").and_then(Value::as_object) {
-        for (lk, lv) in ld {
-            p.life.push((life_key_hash(lk), lv.as_f64().unwrap_or(0.0)));
-        }
-    }
-    if let Some(md) = d.get("meters").and_then(Value::as_object) {
-        for (mid, mv) in md {
-            p.meters.push(MeterDef {
-                id: mid.clone(),
-                id_hash: fnv1a_64_nz(mid),
-                start: j_f64(mv, "start", 0.0),
-                p: j_f64(mv, "p", 0.0),
-            });
-        }
-    }
-    if let Some(_pd) = d
-        .get("pill")
-        .and_then(Value::as_object)
-        .filter(|o| !o.is_empty())
-    {
-        let pv = d.get("pill").unwrap_or(&Value::Null);
-        let pcount = j_i64(pv, "count", 1) as i32;
-        if pcount > 0 {
-            let pel = j_str(pv, "element");
-            let smoke_el = if pel == "water" {
-                k.el_ice
-            } else if pel.is_empty() {
-                k.el_wood
-            } else {
-                index_of_name(&k.el_names, pel)
-            };
-            p.has_pill = true;
-            p.pill_smoke_el = smoke_el;
-            p.pill_grade = j_i64(pv, "grade", 1) as i32;
-            p.pill_count = pcount;
-            p.pill_fail = j_f64(pv, "fail", 0.0);
-        }
-    }
-    if let Some(pb) = d
-        .get("phu_bao")
-        .filter(|x| x.is_object() && !x.as_object().is_some_and(Map::is_empty))
-    {
-        let mut pbd = PhuBaoDef {
-            present: true,
-            id: pb
-                .get("id")
-                .and_then(Value::as_str)
-                .unwrap_or("phu_bao")
-                .to_owned(),
-            tier: j_i64(pb, "tier", 2) as i32,
-            c_pb: j_f64(pb, "c_pb", 3.0),
-            m_pb: pb
-                .get("M_pb")
-                .and_then(Value::as_f64)
-                .unwrap_or_else(|| j_f64(pb, "m_pb", 45.0)),
-            armed: j_bool(pb, "armed", false),
-            unarmed_reason: pb
-                .get("unarmed_reason")
-                .and_then(Value::as_str)
-                .unwrap_or("Safety Latch SAFE")
-                .to_owned(),
-            ready_cd_ms: pb
-                .get("ready_cd_ms")
-                .and_then(Value::as_i64)
-                .unwrap_or_else(|| gmath::ms(j_f64(pb, "ready_cd", 2.5))),
-            windup_ms: j_i64(pb, "windup_ms", 0),
-            qi_share: j_f64(pb, "qi_share", 0.0),
-            blood_ratio: j_f64(pb, "blood_ratio", 0.50),
-            uses_per_fight: j_i64(pb, "uses_per_fight", 1) as i32,
-            neg_dmg_mult: j_f64(pb, "neg_dmg_mult", 1.0),
-            ..PhuBaoDef::default()
-        };
-        pbd.id_hash = fnv1a_64_nz(&pbd.id);
-        let dt = index_of_name(
-            &k.dt_names,
-            pb.get("dtype").and_then(Value::as_str).unwrap_or("phys"),
-        );
-        let el = index_of_name(&k.el_names, j_str(pb, "element"));
-        if let Some(pts) = pb
-            .get("parts")
-            .and_then(Value::as_array)
-            .filter(|a| !a.is_empty())
-        {
-            for pt in pts {
-                if let Some(arr) = pt.as_array()
-                    && arr.len() >= 3
-                {
-                    pbd.parts.push(PhuBaoPart {
-                        share: arr[0].as_f64().unwrap_or(0.0),
-                        dtype: index_of_name(&k.dt_names, arr[1].as_str().unwrap_or("")),
-                        element: index_of_name(&k.el_names, arr[2].as_str().unwrap_or("")),
-                    });
-                }
-            }
-        } else {
-            pbd.parts.push(PhuBaoPart {
-                share: 1.0,
-                dtype: dt,
-                element: el,
-            });
-        }
-        if let Some(tv) = pb.get("tags").filter(|x| !x.is_null()) {
-            for ts in j_strings(tv)? {
-                let tid = k.intern_tag(&ts);
-                if tid != TAG_NONE {
-                    pbd.tags.push(tid);
-                }
-            }
-        } else {
-            pbd.tags.push(k.intern_tag("talisman"));
-            pbd.tags.push(k.intern_tag("hit"));
-        }
-        if let Some(gs) = pb.get("guards").filter(|x| !x.is_null()) {
-            pbd.guards = compile_raw_conds(k, gs)?;
-        }
-        if let Some(gcs) = pb.get("gate_conds").filter(|x| !x.is_null()) {
-            pbd.gate_conds = compile_raw_conds(k, gcs)?;
-        }
-        p.has_phu_bao_conds = !pbd.guards.is_empty() || !pbd.gate_conds.is_empty();
-        p.phu_bao = pbd;
-    }
-    Ok(())
-}
-
-fn compile_sim_art(k: &mut Constants, d: &Value, p: &mut Profile) -> Result<ArtDef, String> {
+fn compile_sim_art(k: &Constants, d: &Value, p: &mut Profile) -> Result<ArtDef, String> {
     let id = j_str(d, "name");
     let el_s = j_str(d, "element");
     let element = index_of_name(&k.el_names, el_s);
@@ -573,7 +341,7 @@ fn compile_sim_art(k: &mut Constants, d: &Value, p: &mut Profile) -> Result<ArtD
             extra_elements_mask,
             dtype,
             m_mult: j_f64(d, "m_mult", 1.0),
-            charges: j_i64(d, "charges", 1).max(1) as i32,
+            charges: j_i64(d, "charges", 1) as i32,
             heal: j_f64(d, "heal", 0.0),
             qi_restore: j_f64(d, "qi_restore", 0.0),
             hp_cost: j_f64(d, "hp_cost", 0.0),
@@ -612,6 +380,7 @@ fn compile_sim_art(k: &mut Constants, d: &Value, p: &mut Profile) -> Result<ArtD
         },
         ..ArtDef::default()
     };
+    super::raw_art::validate_art_bounds(k, &art.base)?;
     if let Some(sp) = d.get("split").and_then(Value::as_array) {
         for v in sp {
             art.base.split.push(v.as_f64().unwrap_or(0.0));

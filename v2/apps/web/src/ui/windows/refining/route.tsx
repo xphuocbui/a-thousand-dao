@@ -8,8 +8,15 @@
  * (`heal_golden_furnace` / `craft_masterwork` flipbooks), and audio cues.
  */
 
-import { useEffect, useRef, useState } from "react";
-import type { InventoryView, RefiningDetailView } from "@ttd/bridge-types";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type {
+  InventoryView,
+  ItemCardDto,
+  RefiningDetailView,
+  SettingsView,
+  TalismanDetailView,
+} from "@ttd/bridge-types";
+import { fold } from "../../../l10n/text_norm.js";
 import { useSimSession } from "../../hud/use_world_session.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { NonCombatFxController } from "../../../render/fx/non_combat_fx.js";
@@ -24,18 +31,24 @@ import {
   LIST_STACK_STYLE,
   NOTICE_STYLE,
   SUBTLE_LABEL_STYLE,
-  WindowTooltipPortal,
   formatLt,
+  formatUserCommandError,
   uiText,
+  useResolvedSection,
   useWindowLocale,
   useWindowQuery,
+  useWindowRuntimeEpoch,
   type WindowCommandResult,
 } from "../../components/index.js";
+import { expandMaterialCounts, reconcileMaterialCounts } from "../beasts/beasts_logic.js";
+import { useEffectiveReducedMotion } from "../fight/reduced_motion.js";
+import { usePaginatedInventory } from "../inventory/use_paginated_inventory.js";
 import {
   REFINING_BANNER_ID,
   REFINING_FORGE_ICON,
   REFINING_LT_ICON,
   REFINING_SCREEN_STYLE,
+  REFINING_SCROLL_STYLE,
   REFINING_TABS,
   isAlchemyRecipe,
   type RefiningTabId,
@@ -43,6 +56,9 @@ import {
 import { RefiningRecipesTab } from "./RefiningRecipesTab.js";
 import { RefiningKilnAndNamedTab } from "./RefiningKilnAndNamedTab.js";
 import { RefiningItemsTab } from "./RefiningItemsTab.js";
+import { filterSealableCombatTalismans } from "./refining_logic.js";
+
+export { filterSealableCombatTalismans };
 
 export const route: WindowRouteMeta = {
   kind: "refining",
@@ -51,20 +67,40 @@ export const route: WindowRouteMeta = {
   titleKey: "ui.refining.title",
 };
 
-function RefiningScreen(_props: WindowRouteProps) {
+function resolveRefiningTab(section: string | undefined): RefiningTabId {
+  return section === "alchemy" || section === "items" || section === "kiln" || section === "recipes"
+    ? section
+    : "recipes";
+}
+
+function RefiningScreen(props: WindowRouteProps) {
   const lang = useWindowLocale();
   const { openOverlay } = useSimSession();
+  const { revision } = useWindowRuntimeEpoch();
+  const resolvedSection = useResolvedSection("refining", props.section);
   const fxStageRef = useRef<HTMLDivElement | null>(null);
   const fxRef = useRef<NonCombatFxController | null>(null);
-  const [tab, setTab] = useState<RefiningTabId>("recipes");
+  const [tab, setTab] = useState<RefiningTabId>(() => resolveRefiningTab(resolvedSection));
+
+  useEffect(() => {
+    if (resolvedSection.length > 0) {
+      setTab(resolveRefiningTab(resolvedSection));
+    }
+  }, [resolvedSection]);
   const [recipeFilterFolded, setRecipeFilterFolded] = useState("");
   const [customName, setCustomName] = useState("");
-  const [selectedMaterials, setSelectedMaterials] = useState<readonly string[]>([]);
+  const [selectedMaterialCounts, setSelectedMaterialCounts] = useState<Readonly<Record<string, number>>>({});
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
 
+  const settingsQuery = useWindowQuery<SettingsView & { readonly kind: "settings" }>(
+    "settings",
+    { kind: "settings" },
+  );
+  const reducedMotion = useEffectiveReducedMotion(settingsQuery.data?.reduced_motion);
+
   useEffect(() => {
-    const controller = new NonCombatFxController(false);
+    const controller = new NonCombatFxController(reducedMotion);
     fxRef.current = controller;
     if (fxStageRef.current !== null) controller.attachOverlay(fxStageRef.current);
     return () => {
@@ -73,14 +109,29 @@ function RefiningScreen(_props: WindowRouteProps) {
     };
   }, []);
 
+  useEffect(() => {
+    fxRef.current?.setReducedMotion(reducedMotion);
+  }, [reducedMotion]);
+
   const query = useWindowQuery<RefiningDetailView & { readonly kind: "refining_detail" }>(
     "refining_detail",
     { kind: "refining_detail" },
   );
   const invQuery = useWindowQuery<InventoryView & { readonly kind: "inventory" }>(
     "refining_blueprints_inv",
-    { kind: "inventory", filter: null, category: null, offset: 0, limit: 200 },
+    { kind: "inventory", filter: null, category: null, offset: 0, limit: 500 },
   );
+  const talQuery = useWindowQuery<TalismanDetailView & { readonly kind: "talisman_detail" }>(
+    "refining_talisman_detail",
+    { kind: "talisman_detail" },
+  );
+  const paginatedInv = usePaginatedInventory({
+    firstPageItems: invQuery.data?.items,
+    total: invQuery.data?.total ?? 0,
+    pageSize: 500,
+    category: null,
+    revision,
+  });
 
   const runAction = async (
     fn: () => Promise<WindowCommandResult>,
@@ -96,29 +147,78 @@ function RefiningScreen(_props: WindowRouteProps) {
       if (sfxCue !== undefined) playGameSfx(sfxCue);
       else playUiCue("button_click");
       if (fxCue !== undefined && fxRef.current !== null) {
-        fxRef.current.trigger(fxCue, { intensity: 0.85, durationSec: 1.2 }, performance.now());
-        fxRef.current.advance(0.18);
+        fxRef.current.trigger(fxCue, { intensity: 0.85, durationSec: 1.2 });
       }
       query.refetch();
       invQuery.refetch();
+      talQuery.refetch();
     } else {
       playGameSfx("sfx_refine_crack_fail");
     }
   };
 
+  const invItems = paginatedInv.items;
+  const itemById = useMemo(() => {
+    const map = new Map<string, ItemCardDto>();
+    for (const it of invItems) map.set(it.id, it);
+    return map;
+  }, [invItems]);
+
+  // Prune consumed/removed material IDs and clamp counts against live stack quantities.
+  useEffect(() => {
+    if (invQuery.data === null) return;
+    setSelectedMaterialCounts((prev) => reconcileMaterialCounts(prev, invItems));
+  }, [invQuery.data, invItems]);
+
+  const selectedMaterials = useMemo(
+    () => expandMaterialCounts(selectedMaterialCounts),
+    [selectedMaterialCounts],
+  );
+
+  const adjustMaterial = (id: string, delta: number): void => {
+    const maxQty = Math.max(1, Math.floor(itemById.get(id)?.qty ?? 1));
+    setSelectedMaterialCounts((prev) => {
+      const nextQty = Math.max(0, Math.min(maxQty, (prev[id] ?? 0) + delta));
+      if (nextQty <= 0) {
+        if (!(id in prev)) return prev;
+        const copy = { ...prev };
+        delete copy[id];
+        return copy;
+      }
+      if (prev[id] === nextQty) return prev;
+      return { ...prev, [id]: nextQty };
+    });
+  };
+
+  const removeMaterial = (id: string): void => {
+    setSelectedMaterialCounts((prev) => {
+      if (!(id in prev)) return prev;
+      const copy = { ...prev };
+      delete copy[id];
+      return copy;
+    });
+  };
+
+  const busyOrLocked = busyCmd || props.locked;
   const data = query.data;
-  const blueprintScrolls = (invQuery.data?.items ?? []).filter((it) =>
+  const blueprintScrolls = invItems.filter((it) =>
     it.kind.toLowerCase().includes("blueprint"),
   );
   const allRecipes = data?.recipes ?? [];
   const filteredRecipes = allRecipes.filter((r) => {
-    const tabMatches = tab === "alchemy" ? isAlchemyRecipe(r) : !isAlchemyRecipe(r);
-    if (!tabMatches && allRecipes.some((x) => (tab === "alchemy" ? isAlchemyRecipe(x) : !isAlchemyRecipe(x)))) {
-      return false;
-    }
+    const isAlch = isAlchemyRecipe(r);
+    const isNamedForge = r.category.trim().toLowerCase() === "named_forge";
+    const tabMatches = tab === "alchemy" ? isAlch : !isAlch && !isNamedForge;
+    if (!tabMatches) return false;
     if (recipeFilterFolded.length === 0) return true;
-    return `${r.name} ${r.category} ${r.recipe_id}`.toLowerCase().includes(recipeFilterFolded);
+    return fold(`${r.name} ${r.category} ${r.recipe_id}`).includes(recipeFilterFolded);
   });
+  const ownedTalismans = useMemo(
+    () => filterSealableCombatTalismans(talQuery.data?.talismans ?? []),
+    [talQuery.data?.talismans],
+  );
+  const activeJobLabel = data?.active_multi_job ?? null;
+  const isJobPaused = data?.active_multi_job_paused === true;
 
   const handlePickMaterial = (): void => {
     playUiCue("window_open");
@@ -126,7 +226,7 @@ function RefiningScreen(_props: WindowRouteProps) {
       mode: "material",
       title: uiText(lang, "Select Refining Material", "Chọn Nguyên Liệu Luyện Khí"),
       onSelect: (id: string) => {
-        setSelectedMaterials((prev) => (prev.includes(id) ? prev : [...prev, id]));
+        adjustMaterial(id, 1);
       },
     });
   };
@@ -171,17 +271,40 @@ function RefiningScreen(_props: WindowRouteProps) {
       style={REFINING_SCREEN_STYLE}
       data-testid="window-refining"
     >
-      <WindowTooltipPortal />
-
-      <div style={{ ...LIST_STACK_STYLE, position: "relative", zIndex: 10 }}>
+      <div style={{ ...LIST_STACK_STYLE, ...REFINING_SCROLL_STYLE }}>
         {cmdStatus !== null && (
           <div
             style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE}
             role={cmdStatus.ok ? "status" : "alert"}
             data-testid="refining-command-status"
           >
-            {cmdStatus.errorCode !== null ? `${cmdStatus.errorCode}: ` : ""}
-            {cmdStatus.message}
+            {cmdStatus.ok ? cmdStatus.message : formatUserCommandError(cmdStatus, lang)}
+          </div>
+        )}
+
+        {paginatedInv.pageError !== null && (
+          <div
+            style={{ ...ERROR_NOTICE_STYLE, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}
+            role="alert"
+            data-testid="refining-inv-page-error"
+          >
+            <span>
+              {uiText(
+                lang,
+                `Failed to load remaining workshop materials (${paginatedInv.pageError}).`,
+                `Không tải được phần nguyên liệu còn lại (${paginatedInv.pageError}).`,
+                `加载其余炼器材料失败（${paginatedInv.pageError}）。`,
+              )}
+            </span>
+            <button type="button" className="ttd-btn ttd-btn-compact" onClick={paginatedInv.retryPage}>
+              {uiText(lang, "Retry", "Thử lại", "重试")}
+            </button>
+          </div>
+        )}
+
+        {paginatedInv.loadingExtra && (
+          <div style={NOTICE_STYLE} data-testid="refining-inv-loading-extra">
+            {uiText(lang, "Loading remaining workshop inventory...", "Đang tải thêm vật phẩm luyện khí...", "正在加载其余炼器物品...")}
           </div>
         )}
 
@@ -193,7 +316,7 @@ function RefiningScreen(_props: WindowRouteProps) {
 
         {query.error !== null && (
           <div style={ERROR_NOTICE_STYLE} role="alert">
-            {query.error}
+            {formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}
           </div>
         )}
 
@@ -213,6 +336,7 @@ function RefiningScreen(_props: WindowRouteProps) {
                 <button
                   type="button"
                   className="ttd-btn ttd-btn-compact"
+                  disabled={busyOrLocked}
                   data-testid="btn-refining-pick-material"
                   onClick={handlePickMaterial}
                 >
@@ -249,7 +373,7 @@ function RefiningScreen(_props: WindowRouteProps) {
                 <div style={KPI_BOX_STYLE}>
                   <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Active Kiln Job", "Lò đang chạy")}</span>
                   <span style={KPI_VALUE_STYLE}>
-                    {data.active_multi_job ?? uiText(lang, "Idle", "Rảnh")}
+                    {activeJobLabel ?? uiText(lang, "Idle", "Rảnh")}
                   </span>
                 </div>
                 <div style={KPI_BOX_STYLE}>
@@ -291,13 +415,12 @@ function RefiningScreen(_props: WindowRouteProps) {
                 recipes={filteredRecipes}
                 blueprintScrolls={blueprintScrolls}
                 selectedMaterials={selectedMaterials}
-                onRemoveMaterial={(mid) =>
-                  setSelectedMaterials((prev) => prev.filter((x) => x !== mid))
-                }
+                itemById={itemById}
+                onRemoveMaterial={removeMaterial}
                 onFilterChange={setRecipeFilterFolded}
                 customName={customName}
                 onCustomNameCommit={setCustomName}
-                busyCmd={busyCmd}
+                busyCmd={busyOrLocked}
                 lang={lang}
                 onRunAction={runAction}
               />
@@ -306,14 +429,17 @@ function RefiningScreen(_props: WindowRouteProps) {
             {tab === "kiln" && (
               <RefiningKilnAndNamedTab
                 data={data}
+                ownedTalismans={ownedTalismans}
+                isJobPaused={isJobPaused}
                 selectedMaterials={selectedMaterials}
-                onRemoveMaterial={(mid) =>
-                  setSelectedMaterials((prev) => prev.filter((x) => x !== mid))
-                }
+                selectedMaterialCounts={selectedMaterialCounts}
+                itemById={itemById}
+                onRemoveMaterial={removeMaterial}
+                onAdjustMaterial={adjustMaterial}
                 onPickMaterial={handlePickMaterial}
                 customName={customName}
                 onCustomNameCommit={setCustomName}
-                busyCmd={busyCmd}
+                busyCmd={busyOrLocked}
                 lang={lang}
                 onRunAction={runAction}
               />
@@ -324,7 +450,7 @@ function RefiningScreen(_props: WindowRouteProps) {
                 items={data.items}
                 recipes={data.recipes}
                 selectedMaterials={selectedMaterials}
-                busyCmd={busyCmd}
+                busyCmd={busyOrLocked}
                 lang={lang}
                 onRunAction={runAction}
               />

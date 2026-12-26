@@ -11,10 +11,10 @@
  *         restarts exactly once (2nd crash does not loop), app:// malformed % -> 400,
  *         and 0 V8 External Memory Cage errors.
  */
-import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { spawnWithTreeKill } from "./spawn-with-tree-kill.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -38,12 +38,12 @@ const spawnEnv = { ...process.env };
 delete spawnEnv["ELECTRON_RUN_AS_NODE"];
 spawnEnv["ELECTRON_ENABLE_LOGGING"] = "1";
 
-const res = spawnSync(electronBin, [entry, "--spike"], {
-  cwd: desktopRoot,
-  env: spawnEnv,
-  encoding: "utf8",
-  timeout: 180000,
-});
+async function main() {
+  const res = await spawnWithTreeKill(electronBin, [entry, "--spike"], {
+    cwd: desktopRoot,
+    env: spawnEnv,
+    timeoutMs: 180_000,
+  });
 
 const combined = `${res.stdout ?? ""}\n${res.stderr ?? ""}`;
 
@@ -169,12 +169,18 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(
-  `\n[spike] PASS: S1 clean (mode=${report.steamStatus.mode}, ticks=${s1.callbacksRanCount}, restartExport=${s1.restartExportPresent}), ` +
-    `S2 ${s2.roundtrips}x${(s2.roundtripPayloadBytes / 1024).toFixed(0)}KB in ${s2.wallMs} ms ` +
-    `(p50=${s2.p50Ms} ms, p99=${s2.p99Ms} ms), ` +
-    `columnar ${(s2.columnarJsonBytes / 1024).toFixed(1)} KB parse p50=${s2.largeParseP50Ms} ms ` +
-    `p99=${s2.largeParseP99Ms} ms (<4ms budget: ${s2.under4msBudget}), ` +
-    `cancel=${s2.cancel.elapsedMs} ms, crashRestartCount=${crash.restartCount}, ` +
-    `malformedUrlStatus=${s2.malformedUrlStatus}, 0 V8 External Memory Cage errors.`,
-);
+  console.log(
+    `\n[spike] PASS: S1 clean (mode=${report.steamStatus.mode}, ticks=${s1.callbacksRanCount}, restartExport=${s1.restartExportPresent}), ` +
+      `S2 ${s2.roundtrips}x${(s2.roundtripPayloadBytes / 1024).toFixed(0)}KB in ${s2.wallMs} ms ` +
+      `(p50=${s2.p50Ms} ms, p99=${s2.p99Ms} ms), ` +
+      `columnar ${(s2.columnarJsonBytes / 1024).toFixed(1)} KB parse p50=${s2.largeParseP50Ms} ms ` +
+      `p99=${s2.largeParseP99Ms} ms (<4ms budget: ${s2.under4msBudget}), ` +
+      `cancel=${s2.cancel.elapsedMs} ms, crashRestartCount=${crash.restartCount}, ` +
+      `malformedUrlStatus=${s2.malformedUrlStatus}, 0 V8 External Memory Cage errors.`,
+  );
+}
+
+main().catch((err) => {
+  console.error("[spike] FAIL:", err instanceof Error ? (err.stack ?? err.message) : String(err));
+  process.exit(1);
+});

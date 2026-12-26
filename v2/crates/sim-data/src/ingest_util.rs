@@ -46,6 +46,11 @@ pub(crate) fn opt_opt_f64(value: &Value, field: &str) -> Option<f64> {
 }
 
 #[must_use]
+pub(crate) fn opt_opt_str(value: &Value, field: &str) -> Option<String> {
+    value.get(field).and_then(Value::as_str).map(str::to_owned)
+}
+
+#[must_use]
 pub(crate) fn opt_u32_vec(value: &Value, field: &str) -> Vec<u32> {
     value
         .get(field)
@@ -172,10 +177,18 @@ pub(crate) fn parse_tile_pair(value: Option<&Value>) -> [i32; 2] {
         return [0, 0];
     }
     let to_i32 = |v: &Value| -> i32 {
-        v.as_i64()
-            .and_then(|n| i32::try_from(n).ok())
-            .or_else(|| v.as_f64().map(|f| f as i32))
-            .unwrap_or(0)
+        if let Some(n) = v.as_i64() {
+            return i32::try_from(n).unwrap_or(0);
+        }
+        if let Some(f) = v.as_f64()
+            && f.is_finite()
+            && f.fract() == 0.0
+            && f >= f64::from(i32::MIN)
+            && f <= f64::from(i32::MAX)
+        {
+            return f as i32;
+        }
+        0
     };
     [to_i32(&arr[0]), to_i32(&arr[1])]
 }
@@ -262,7 +275,12 @@ pub(crate) fn opt_str_or_vec_non_empty(value: &Value, field: &str) -> Vec<String
     }
 }
 
-/// Parses a JSON string or array of strings into `(joined_text, lines)`.
+/// Parses a JSON string or array of strings into `(default_text, variants)`.
+///
+/// When JSON stores an array (for example in `events_templates.json`), each element is an
+/// alternative variant matching v1 `event_template_source.gd:1771-1778` (`_pick_raw_text`),
+/// so `default_text` is variant `0` and `variants` preserves every entry intact for callers
+/// to select deterministically via `keyed_index`.
 #[must_use]
 pub(crate) fn parse_text_and_lines(value: &Value, field: &str) -> (String, Vec<String>) {
     match value.get(field) {
@@ -280,7 +298,7 @@ pub(crate) fn parse_text_and_lines(value: &Value, field: &str) -> (String, Vec<S
                 .filter_map(Value::as_str)
                 .map(str::to_owned)
                 .collect();
-            (lines.join("\n"), lines)
+            (lines.first().cloned().unwrap_or_default(), lines)
         }
         _ => (String::new(), Vec::new()),
     }

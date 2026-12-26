@@ -48,8 +48,8 @@ function toneVars(tone: PreflightTone): {
   switch (tone) {
     case "error":
       return {
-        border: "var(--ttd-cinnabar-light)",
-        bg: "var(--ttd-cinnabar)",
+        border: "var(--ttd-crimson-edge)",
+        bg: "var(--ttd-crimson-lacquer)",
         fg: "var(--ttd-gold-text)",
       };
     case "warn":
@@ -111,7 +111,7 @@ export function BuildPreflightStrip({
       style={stripStyle}
       data-testid={testId}
       role="region"
-      aria-label={title ?? uiText(lang, "Preflight checks", "Kiểm tra trước")}
+      aria-label={title ?? uiText(lang, "Preflight checks", "Kiểm tra trước", "行前检查")}
     >
       <div
         style={{
@@ -122,7 +122,7 @@ export function BuildPreflightStrip({
         }}
       >
         <span style={SUBTLE_LABEL_STYLE}>
-          {title ?? uiText(lang, "Pre-Flight Check", "Kiểm Tra Chuẩn Bị")}
+          {title ?? uiText(lang, "Pre-Flight Check", "Kiểm Tra Chuẩn Bị", "战前准备检查")}
         </span>
         <span
           style={{
@@ -132,10 +132,10 @@ export function BuildPreflightStrip({
           }}
         >
           {errorCount > 0
-            ? `${errorCount} ${uiText(lang, "critical", "nguy cấp")}`
+            ? `${errorCount} ${uiText(lang, "critical", "nguy cấp", "严重")}`
             : warnCount > 0
-              ? `${warnCount} ${uiText(lang, "warning", "cảnh báo")}`
-              : uiText(lang, "Ready", "Sẵn sàng")}
+              ? `${warnCount} ${uiText(lang, "warning", "cảnh báo", "警告")}`
+              : uiText(lang, "Ready", "Sẵn sàng", "已就绪")}
         </span>
       </div>
 
@@ -157,7 +157,7 @@ export function BuildPreflightStrip({
             height={13}
             style={{ objectFit: "contain" }}
           />
-          {uiText(lang, "All readiness checks clear.", "Tất cả kiểm tra đều ổn.")}
+          {uiText(lang, "All readiness checks clear.", "Tất cả kiểm tra đều ổn.", "全部就绪检查已通过。")}
         </div>
       ) : (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
@@ -206,7 +206,7 @@ export function BuildPreflightStrip({
                   key={item.id}
                   type="button"
                   style={badgeStyle}
-                  title={item.detail ?? item.label}
+                  aria-label={item.detail ? `${item.label} — ${item.detail}` : item.label}
                   data-testid={`preflight-badge-${item.id}`}
                   data-tone={item.tone}
                   onClick={() => handleClick(item)}
@@ -220,7 +220,7 @@ export function BuildPreflightStrip({
               <span
                 key={item.id}
                 style={badgeStyle}
-                title={item.detail ?? item.label}
+                aria-label={item.detail ? `${item.label} — ${item.detail}` : item.label}
                 data-testid={`preflight-badge-${item.id}`}
                 data-tone={item.tone}
               >

@@ -24,30 +24,43 @@ export type WikiTabId =
   | "elements"
   | "ties"
   | "artifacts"
+  | "arts"
   | "formations"
+  | "effects"
   | "guides"
   | "dao_nodes"
+  | "dao_ways"
   | "sects";
 
 export type WikiBackendCategory =
   | "glossary"
   | "trait"
   | "realm"
+  | "element"
+  | "tie"
   | "item"
   | "art"
+  | "formation"
   | "effect"
   | "dao_node"
-  | "sect";
+  | "dao_way"
+  | "sect"
+  | "guide";
 
 export const WIKI_BACKEND_CATEGORIES: readonly WikiBackendCategory[] = [
   "glossary",
   "trait",
   "realm",
+  "element",
+  "tie",
   "item",
   "art",
+  "formation",
   "effect",
   "dao_node",
+  "dao_way",
   "sect",
+  "guide",
 ];
 
 export interface WikiTabSpec {
@@ -59,17 +72,20 @@ export interface WikiTabSpec {
   readonly icon: string;
 }
 
-/** Exact Wiki tabs mapped directly to canonical backend categories (no 500-entry truncation). */
+/** Exact Wiki tabs mapped directly to all 13 canonical backend categories (no client-side post-pagination slicing). */
 export const WIKI_TABS: readonly WikiTabSpec[] = [
   { id: "terms", backendCategory: "glossary", en: "Terms", vi: "Thuật ngữ", zh: "术语", icon: "/assets/icons/ui/win_wiki.png" },
   { id: "traits", backendCategory: "trait", en: "Traits", vi: "Đặc tính", zh: "特质", icon: "/assets/icons/traits/calm.png" },
   { id: "realms", backendCategory: "realm", en: "Realms", vi: "Cảnh giới", zh: "境界", icon: "/assets/icons/symbols/realm_truc_co.png" },
-  { id: "elements", backendCategory: "glossary", en: "Elements", vi: "Ngũ hành", zh: "五行", icon: "/assets/icons/symbols/elem_hoa.png" },
-  { id: "ties", backendCategory: "glossary", en: "Ties", vi: "Nhân duyên", zh: "羁绊", icon: "/assets/icons/ui/win_relationships.png" },
+  { id: "elements", backendCategory: "element", en: "Elements", vi: "Ngũ hành", zh: "五行", icon: "/assets/icons/symbols/elem_hoa.png" },
+  { id: "ties", backendCategory: "tie", en: "Ties", vi: "Nhân duyên", zh: "羁绊", icon: "/assets/icons/ui/win_relationships.png" },
   { id: "artifacts", backendCategory: "item", en: "Artifacts", vi: "Pháp bảo", zh: "法宝", icon: "/assets/icons/items/artifact_phi_kiem.png" },
-  { id: "formations", backendCategory: "art", en: "Formations", vi: "Trận & Thuật", zh: "阵与术", icon: "/assets/icons/items/diagram_manual.png" },
-  { id: "guides", backendCategory: "effect", en: "Guides", vi: "Hiệu ứng", zh: "效果", icon: "/assets/icons/buildings/scripture_pavilion.png" },
+  { id: "arts", backendCategory: "art", en: "Arts", vi: "Pháp thuật", zh: "法术", icon: "/assets/icons/arts/art_blade_sword_rain.png" },
+  { id: "formations", backendCategory: "formation", en: "Formations", vi: "Trận đồ", zh: "阵图", icon: "/assets/icons/items/diagram_manual.png" },
+  { id: "effects", backendCategory: "effect", en: "Effects", vi: "Hiệu ứng", zh: "效果", icon: "/assets/icons/ui/badge_star_dao.png" },
+  { id: "guides", backendCategory: "guide", en: "Guides", vi: "Hướng dẫn", zh: "指南", icon: "/assets/icons/buildings/scripture_pavilion.png" },
   { id: "dao_nodes", backendCategory: "dao_node", en: "Dao Nodes", vi: "Đạo Đồ", zh: "道图节点", icon: "/assets/icons/dao_do/_src/start_hon_don.webp" },
+  { id: "dao_ways", backendCategory: "dao_way", en: "Dao Ways", vi: "Đạo Lộ", zh: "道途", icon: "/assets/icons/dao_do/_src/idea_five_phases_cycle.webp" },
   { id: "sects", backendCategory: "sect", en: "Sects", vi: "Tông môn", zh: "宗门", icon: "/assets/icons/ui/win_sect.png" },
 ];
 
@@ -100,16 +116,64 @@ export function wikiSlugLeaf(slug: string): string {
   return (slug.includes("/") ? (slug.split("/").pop() ?? slug) : slug).trim().toLowerCase();
 }
 
-/** Strictly classifies a `WikiEntryDto` by backend `category` and exact slug sets (never `body_markup`). */
+/** Normalizes legacy Wiki deep-link prefixes (e.g. `dao_do/node_42` -> `dao_node/42`, `RC608-P2-35`). */
+export function normalizeWikiSubject(subject: string): string {
+  const trimmed = subject.trim();
+  const daoNodeMatch = /^dao_do\/node_(\d+)$/i.exec(trimmed);
+  if (daoNodeMatch !== null) {
+    return `dao_node/${daoNodeMatch[1]}`;
+  }
+  return trimmed;
+}
+
+/** Resolves a deep-link slug prefix (`"herb/foo"`, `"dao_way/am"`, `"guides/x"`) into a backend category. */
+export function resolveDeepLinkCategory(subject: string): WikiBackendCategory | null {
+  const normalized = normalizeWikiSubject(subject);
+  if (!normalized.includes("/")) return null;
+  const prefix = (normalized.split("/")[0] ?? "").trim().toLowerCase();
+  if (
+    prefix === "herb" ||
+    prefix === "material" ||
+    prefix === "named_item" ||
+    prefix === "item" ||
+    prefix === "items" ||
+    prefix === "recipe" ||
+    prefix === "talisman" ||
+    prefix === "treasure" ||
+    prefix === "artifact_base"
+  ) {
+    return "item";
+  }
+  if (prefix === "term" || prefix === "terms" || prefix === "glossary") return "glossary";
+  if (prefix === "realm" || prefix === "realms") return "realm";
+  if (prefix === "trait" || prefix === "traits") return "trait";
+  if (prefix === "element" || prefix === "elements") return "element";
+  if (prefix === "tie" || prefix === "ties") return "tie";
+  if (prefix === "art" || prefix === "arts") return "art";
+  if (prefix === "formation" || prefix === "formations") return "formation";
+  if (prefix === "effect" || prefix === "effects") return "effect";
+  if (prefix === "guide" || prefix === "guides") return "guide";
+  if (prefix === "dao_node" || prefix === "dao_nodes" || prefix === "dao_do") return "dao_node";
+  if (prefix === "dao_way" || prefix === "dao_ways" || prefix === "ways") return "dao_way";
+  if (prefix === "sect" || prefix === "sects") return "sect";
+  return null;
+}
+
+/** Strictly classifies a `WikiEntryDto` by all 13 canonical backend categories (never `body_markup`). */
 export function classifyWikiEntry(entry: WikiEntryDto): WikiTabId {
   const cat = entry.category.toLowerCase();
   const leaf = wikiSlugLeaf(entry.slug);
   if (cat === "trait") return "traits";
   if (cat === "realm") return "realms";
+  if (cat === "element") return "elements";
+  if (cat === "tie") return "ties";
   if (cat === "item" || cat === "named_item") return "artifacts";
-  if (cat === "art") return "formations";
-  if (cat === "effect") return "guides";
+  if (cat === "art") return "arts";
+  if (cat === "formation") return "formations";
+  if (cat === "effect") return "effects";
+  if (cat === "guide") return "guides";
   if (cat === "dao_node") return "dao_nodes";
+  if (cat === "dao_way") return "dao_ways";
   if (cat === "sect") return "sects";
   if (ELEMENT_GLOSSARY_SLUGS.has(leaf)) return "elements";
   if (TIE_GLOSSARY_SLUGS.has(leaf)) return "ties";
@@ -208,9 +272,14 @@ export function resolveWikiEntryIcon(
   const h = stableAssetHash(entry.slug);
   const cat = entry.category.toLowerCase();
   if (cat === "sect") return "/assets/icons/ui/win_sect.png";
-  if (cat === "dao_node") return DAO_DO_SRC_POOL[h % DAO_DO_SRC_POOL.length] ?? DAO_DO_SRC_POOL[0]!;
-  if (cat === "art") return ART_ICON_POOL[h % ART_ICON_POOL.length] ?? ART_ICON_POOL[0]!;
-  if (cat === "effect") return "/assets/icons/buildings/scripture_pavilion.png";
+  if (cat === "dao_node" || cat === "dao_way") {
+    return DAO_DO_SRC_POOL[h % DAO_DO_SRC_POOL.length] ?? "/assets/icons/dao_do/_src/start_hon_don.webp";
+  }
+  if (cat === "art") {
+    return ART_ICON_POOL[h % ART_ICON_POOL.length] ?? "/assets/icons/arts/art_blade_sword_rain.png";
+  }
+  if (cat === "formation") return "/assets/icons/items/diagram_manual.png";
+  if (cat === "effect" || cat === "guide") return "/assets/icons/buildings/scripture_pavilion.png";
 
   if (tabId === "realms") {
     const hit = REALM_ICON_BY_SLUG.find(([k]) => leaf.includes(k));
@@ -220,7 +289,9 @@ export function resolveWikiEntryIcon(
     const elKey = ELEMENT_GLOSSARY_SLUGS.has(leaf) && leaf !== "linh_can" ? leaf : "kim";
     return resolveElementIcon(elKey, colorblind);
   }
-  if (tabId === "traits") return TRAIT_POOL[h % TRAIT_POOL.length] ?? TRAIT_POOL[0]!;
+  if (tabId === "traits") {
+    return TRAIT_POOL[h % TRAIT_POOL.length] ?? "/assets/icons/traits/calm.png";
+  }
   if (tabId === "ties") {
     if (leaf.includes("su_phu") || leaf.includes("master")) return "/assets/icons/ties/master.png";
     if (leaf.includes("do_nhi") || leaf.includes("disciple")) return "/assets/icons/ties/disciple.png";
@@ -260,7 +331,7 @@ export const WIKI_JADE_PILL_STYLE: CSSProperties = {
   border: "1px solid var(--ttd-sepia-line)",
   backgroundColor: "var(--ttd-parchment-light)",
   color: "var(--ttd-ink-dark)",
-  fontSize: 11.5,
+  fontSize: "var(--ttd-text-compact)",
   fontWeight: 700,
   fontVariantNumeric: "tabular-nums",
   whiteSpace: "nowrap",

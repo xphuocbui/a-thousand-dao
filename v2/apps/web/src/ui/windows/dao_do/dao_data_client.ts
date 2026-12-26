@@ -11,6 +11,7 @@ import type {
   DaoDoTopologyView,
   DaoDoView,
   DaoWayGraphView,
+  Locale,
   WireReply,
   WireRequest,
 } from "@ttd/bridge-types";
@@ -65,6 +66,7 @@ export interface SideTreeCatalogEntry {
 
 export interface DaoNodeMetaEntry {
   readonly statKeys: readonly string[];
+  readonly mods?: ReadonlyArray<{ readonly stat: string; readonly value: number }>;
   readonly desc: string;
   readonly effect: string | null;
   readonly closes: string | null;
@@ -90,10 +92,10 @@ export interface DaoBootstrapBundle {
   readonly catalogs: DaoUiCatalogs;
 }
 
-function activeWireLocale(): "en" | "vi" | "zh_CN" {
+function activeWireLocale(): Locale {
   if (typeof document === "undefined") return "en";
   const attr = document.querySelector("[data-locale]")?.getAttribute("data-locale") ?? "en";
-  return attr === "vi" || attr === "zh_CN" ? attr : "en";
+  return attr === "vi" || attr === "zh_CN" || attr === "en_PSEUDO" ? attr : "en";
 }
 
 function makeEnvelope(req: WireRequest): CommandEnvelope {
@@ -210,6 +212,7 @@ function parseNodeMeta(rawText: string): Map<number, DaoNodeMetaEntry> {
     if (typeof id !== "number") continue;
     const mods = Array.isArray(rec["mods"]) ? rec["mods"] : [];
     const statKeys: string[] = [];
+    const modEntries: Array<{ readonly stat: string; readonly value: number }> = [];
     const descParts: string[] = [];
     for (const m of mods) {
       if (typeof m !== "object" || m === null) continue;
@@ -218,11 +221,13 @@ function parseNodeMeta(rawText: string): Map<number, DaoNodeMetaEntry> {
       const val = typeof mr["value"] === "number" ? mr["value"] : 0;
       if (stat.length > 0) {
         statKeys.push(stat);
+        modEntries.push({ stat, value: val });
         descParts.push(`${stat}: ${val >= 0 ? "+" : ""}${val}`);
       }
     }
     out.set(id, {
       statKeys,
+      mods: modEntries,
       desc: descParts.join(" · "),
       effect: typeof rec["effect"] === "string" && rec["effect"].length > 0 ? rec["effect"] : null,
       closes: typeof rec["closes"] === "string" && rec["closes"].length > 0 ? rec["closes"] : null,
@@ -257,6 +262,7 @@ function parseCapabilities(rawText: string): Map<number, { readonly name: string
 /** Connects Dao Do to the single shared `SimHost` session (zero duplicate Worker spawns). */
 export async function bootstrapDaoSession(
   onStatus: (msg: string) => void,
+  personId: string | null = null,
 ): Promise<DaoBootstrapBundle> {
   onStatus("Connecting shared SimHost session...");
   const rawClient = await waitForSharedClient();
@@ -293,7 +299,7 @@ export async function bootstrapDaoSession(
 
   onStatus("Fetching 8,066-node DaoDoTopology...");
   const topology = await fetchDaoTopology(client);
-  const state = await fetchDaoState(client);
+  const state = await fetchDaoState(client, personId);
 
   const catalogs: DaoUiCatalogs = {
     edgeStyles,
@@ -323,11 +329,14 @@ export async function fetchDaoTopology(client: PortGameClient): Promise<DaoDoTop
   return reply;
 }
 
-export async function fetchDaoState(client: PortGameClient): Promise<DaoDoView> {
+export async function fetchDaoState(
+  client: PortGameClient,
+  personId: string | null = null,
+): Promise<DaoDoView> {
   const res = await client.post(
     makeEnvelope({
       kind: "view",
-      view: { kind: "dao_do_state", person_id: null },
+      view: { kind: "dao_do_state", person_id: personId },
       locale: activeWireLocale(),
     }),
   );
@@ -342,11 +351,20 @@ export async function fetchDaoState(client: PortGameClient): Promise<DaoDoView> 
 export async function fetchWayGraph(
   client: PortGameClient,
   wayId: string,
+  personId: string | null = null,
 ): Promise<DaoWayGraphView> {
+  const viewPayload: {
+    readonly kind: "dao_way_graph";
+    readonly way_id: string;
+    readonly person_id?: string | null;
+  } =
+    personId !== null && personId.length > 0
+      ? { kind: "dao_way_graph", way_id: wayId, person_id: personId }
+      : { kind: "dao_way_graph", way_id: wayId };
   const res = await client.post(
     makeEnvelope({
       kind: "view",
-      view: { kind: "dao_way_graph", way_id: wayId },
+      view: viewPayload,
       locale: activeWireLocale(),
     }),
   );
@@ -380,7 +398,12 @@ export async function sendDaoCommand(
     return reply.message;
   }
   if (reply.kind === "error") {
-    throw new Error(reply.error.message);
+    const err = new Error(reply.error.message) as Error & { errorCode?: string };
+    err.errorCode = reply.error.code;
+    throw err;
+  }
+  if (reply.kind === "sim_fault") {
+    throw new Error(reply.reason);
   }
   notifySharedRevision();
   return "Done";

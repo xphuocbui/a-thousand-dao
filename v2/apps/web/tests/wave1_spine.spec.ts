@@ -57,7 +57,7 @@ test("Wave 1 Spine: WASM Worker imports real Y200 world, renders 5,112 living / 
   });
   await expect(page.getByTestId("stat-provinces")).toHaveText("705");
   await expect(page.getByTestId("stat-sects")).toHaveText("61");
-  await expect(page.getByTestId("province-page-info")).toHaveText("1–8 of 705");
+  await expect(page.getByTestId("province-page-info")).toHaveText("1–8 / 705");
 
   const hashBefore = (await page.getByTestId("stat-sim-hash").textContent())?.trim() ?? "";
   const lensBefore = (await page.getByTestId("stat-map-lens").textContent())?.trim() ?? "";
@@ -69,9 +69,9 @@ test("Wave 1 Spine: WASM Worker imports real Y200 world, renders 5,112 living / 
 
   // Trigger pagination Next -> confirms live ViewReq::ProvinceList offset advances.
   await page.getByTestId("btn-next-provinces").click();
-  await expect(page.getByTestId("province-page-info")).toHaveText("9–16 of 705");
+  await expect(page.getByTestId("province-page-info")).toHaveText("9–16 / 705");
   await page.getByTestId("btn-prev-provinces").click();
-  await expect(page.getByTestId("province-page-info")).toHaveText("1–8 of 705");
+  await expect(page.getByTestId("province-page-info")).toHaveText("1–8 / 705");
 
   // ADR-0007 check: UpdateFrontend via Cycle Lens mutates lens without changing sim_hash.
   await page.getByTestId("btn-cycle-lens").click();

@@ -11,8 +11,11 @@ import { useEffect, useState } from "react";
 import { PANEL_CARD_STYLE } from "../../components/panel_styles.js";
 import { formatNum, navigateToWindow, type UiLang } from "../../components/index.js";
 import {
+  evaluateMarketDetailBuy,
   formatPriceDelta,
+  isShowcaseLotBuyableHere,
   marketIconSocketStyle,
+  normalizeMarketNumber,
   trMarket,
   type MarketListing,
 } from "./market_helpers.js";
@@ -20,6 +23,8 @@ import {
 export interface MarketDetailPaneProps {
   readonly listing: MarketListing | null;
   readonly playerBalanceLt: number;
+  readonly playerLocationId?: string | null;
+  readonly isLocalMarket?: boolean;
   readonly busy: boolean;
   readonly marketLabel: string;
   readonly lang: UiLang;
@@ -30,6 +35,8 @@ export interface MarketDetailPaneProps {
 export function MarketDetailPane({
   listing,
   playerBalanceLt,
+  playerLocationId = null,
+  isLocalMarket = true,
   busy,
   marketLabel,
   lang,
@@ -46,19 +53,35 @@ export function MarketDetailPane({
   if (listing === null) {
     return (
       <aside style={{ ...PANEL_CARD_STYLE, padding: "12px 10px", justifyContent: "center", alignItems: "center", minHeight: 200 }}>
-        <span style={{ fontSize: 11.5, color: "var(--ttd-ink-muted)", fontStyle: "italic", textAlign: "center" }}>
+        <span style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)", fontStyle: "italic", textAlign: "center" }}>
           {trMarket(lang, "Select an item from the shelf to inspect pricing and stock.", "Chọn một vật phẩm để xem giá và tồn kho.", "请从货架选择物品查看价格与库存。")}
         </span>
       </aside>
     );
   }
 
-  const maxStock = listing.source === "showcase" ? 1 : Math.max(1, Math.min(99, Math.floor(listing.stock)));
-  const effectiveQty = listing.source === "showcase" ? 1 : Math.max(1, Math.min(maxStock, qty));
-  const rawTotal = listing.priceLt * effectiveQty;
-  const roundedTotal = Math.max(1, Math.ceil(rawTotal));
-  const deficit = Math.max(0, roundedTotal - playerBalanceLt);
-  const canAfford = deficit <= 0.001 && listing.stock > 0;
+  const fmtClean = (value: number, maxDigits = 0): string =>
+    formatNum(normalizeMarketNumber(value, maxDigits), maxDigits);
+  const safeStock = Math.max(0, normalizeMarketNumber(listing.stock, 0));
+  const {
+    estPoolUnits,
+    maxStock,
+    effectiveQty,
+    roundedTotal,
+    deficit,
+    outOfStock,
+    canAfford,
+  } = evaluateMarketDetailBuy(listing, playerBalanceLt, qty);
+  const showcaseHostBlocked =
+    listing.source === "showcase" &&
+    !isShowcaseLotBuyableHere({ place_id: listing.placeId ?? null }, playerLocationId, isLocalMarket);
+  const showcaseHostLabel = listing.placeName?.trim() || listing.placeId?.trim() || "";
+  const baseValue =
+    typeof listing.baseValueLt === "number" && listing.baseValueLt > 0
+      ? listing.baseValueLt
+      : listing.priceIndex > 0
+        ? listing.priceLt / listing.priceIndex
+        : listing.priceLt;
   const delta = formatPriceDelta(listing.priceIndex);
   const titleColor =
     listing.grade >= 2
@@ -86,7 +109,7 @@ export function MarketDetailPane({
           paddingBottom: 3,
           borderBottom: "1px solid var(--ttd-parchment-border)",
           fontFamily: "var(--ttd-font-heading)",
-          fontSize: 12,
+          fontSize: "var(--ttd-text-compact)",
           fontWeight: 700,
           letterSpacing: "0.05em",
           color: "var(--ttd-ink-dark)",
@@ -108,28 +131,31 @@ export function MarketDetailPane({
           />
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 13.5, fontWeight: 700, color: titleColor, lineHeight: 1.2 }}>
+          <div style={{ fontSize: "var(--ttd-text-small)", fontWeight: 700, color: titleColor, lineHeight: 1.2 }}>
             {listing.name}
           </div>
-          <div style={{ fontSize: 10.5, color: "var(--ttd-ink-muted)", marginTop: 2 }}>
+          <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", marginTop: 2 }}>
             {listing.subtitle}
           </div>
-          <div style={{ fontSize: 10.5, color: "var(--ttd-ink-dark)", marginTop: 1, fontVariantNumeric: "tabular-nums" }}>
-            {formatNum(listing.stock, 0)} {trMarket(lang, "stk", "tồn", "库存")} · {listing.unitWeight} wt
+          <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-dark)", marginTop: 1, fontVariantNumeric: "tabular-nums" }}>
+            {estPoolUnits !== null
+              ? `${trMarket(lang, "Pool", "Quỹ", "池")}: ${fmtClean(safeStock, 0)} LT (≈${fmtClean(Math.max(0, estPoolUnits), 0)} ${trMarket(lang, "est. units", "đv dự kiến", "约件")})`
+              : `${fmtClean(Math.max(0, listing.maxBuyQty ?? safeStock), 0)} ${trMarket(lang, "stk", "tồn", "库存")}`}{" "}
+            · {fmtClean(Math.max(0, listing.unitWeight), 1)} wt
           </div>
         </div>
       </div>
 
       {/* Unit price & Breakdown link */}
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, fontSize: 11.5, fontVariantNumeric: "tabular-nums" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, fontSize: "var(--ttd-text-compact)", fontVariantNumeric: "tabular-nums" }}>
         <span>{trMarket(lang, "Unit:", "Đơn giá:", "单价：")}</span>
         <img src="/assets/icons/hud/res_linh_thach.png" alt="" width={13} height={13} style={{ objectFit: "contain" }} />
-        <strong>{formatNum(listing.priceLt, listing.priceLt >= 100 ? 0 : 1)}</strong>
+        <strong>{fmtClean(Math.max(0, listing.priceLt), listing.priceLt >= 100 ? 0 : 1)}</strong>
         <button
           type="button"
           className="ttd-tooltip-link"
           onClick={() => setShowBreakdown((prev) => !prev)}
-          style={{ fontSize: 11 }}
+          style={{ fontSize: "var(--ttd-text-xs)" }}
         >
           ({trMarket(lang, "Breakdown", "Chi tiết", "明细")})
         </button>
@@ -142,7 +168,7 @@ export function MarketDetailPane({
             borderRadius: 3,
             border: "1px solid var(--ttd-parchment-border)",
             backgroundColor: "var(--ttd-parchment-recess)",
-            fontSize: 10.5,
+            fontSize: "var(--ttd-text-xs)",
             lineHeight: 1.35,
             color: "var(--ttd-ink-dark)",
             fontVariantNumeric: "tabular-nums",
@@ -154,7 +180,7 @@ export function MarketDetailPane({
           </div>
           <div>
             {trMarket(lang, "Base value", "Giá gốc", "基础价值")}:{" "}
-            {formatNum(listing.priceIndex > 0 ? listing.priceLt / listing.priceIndex : listing.priceLt, 1)} LT
+            {fmtClean(Math.max(0, baseValue), 1)} LT
           </div>
           <div style={{ color: "var(--ttd-ink-muted)" }}>{marketLabel}</div>
         </div>
@@ -163,23 +189,25 @@ export function MarketDetailPane({
       {/* Quantity controls capped to available stock */}
       {listing.source === "bulk" && (
         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-          <span style={{ fontSize: 10.5, color: "var(--ttd-ink-muted)" }}>
+          <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
             {trMarket(lang, "Qty:", "SL:", "数量：")}
           </span>
           <button
             type="button"
             className="ttd-btn ttd-btn-compact"
+            disabled={busy || outOfStock || effectiveQty <= 1}
             onClick={() => setQty((q) => Math.max(1, q - 1))}
             aria-label="Decrease quantity"
           >
             −
           </button>
-          <span style={{ minWidth: 22, textAlign: "center", fontSize: 11.5, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+          <span style={{ minWidth: 22, textAlign: "center", fontSize: "var(--ttd-text-compact)", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
             {effectiveQty}
           </span>
           <button
             type="button"
             className="ttd-btn ttd-btn-compact"
+            disabled={busy || outOfStock || effectiveQty >= maxStock}
             onClick={() => setQty((q) => Math.min(maxStock, q + 1))}
             aria-label="Increase quantity"
           >
@@ -188,6 +216,7 @@ export function MarketDetailPane({
           <button
             type="button"
             className="ttd-btn ttd-btn-compact"
+            disabled={busy || outOfStock}
             onClick={() => setQty(Math.min(10, maxStock))}
           >
             ×{Math.min(10, maxStock)}
@@ -195,22 +224,34 @@ export function MarketDetailPane({
         </div>
       )}
 
-      {/* Total cost line (matches Buy button rounded integer LT) */}
+      {/* Total cost line (matches Rust per-unit ceil; notes rising Formula G curve for bulk qty > 1) */}
       <div
         data-testid="market-total-cost"
-        style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11.5, fontWeight: 700, color: "var(--ttd-delta-neg)", fontVariantNumeric: "tabular-nums" }}
+        style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: "var(--ttd-text-compact)", fontWeight: 700, color: "var(--ttd-delta-neg)", fontVariantNumeric: "tabular-nums" }}
       >
-        <img src="/assets/icons/hud/res_linh_thach.png" alt="" width={13} height={13} style={{ objectFit: "contain" }} />
-        <span>
-          {trMarket(lang, "Total", "Tổng", "总计")}: {formatNum(roundedTotal, 0)} LT (+{formatNum(listing.unitWeight * effectiveQty, 1)} wt)
-        </span>
+        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <img src="/assets/icons/hud/res_linh_thach.png" alt="" width={13} height={13} style={{ objectFit: "contain" }} />
+          <span>
+            {trMarket(lang, "Est. Total", "Tổng ước tính", "预估总计")}: {fmtClean(roundedTotal, 0)} LT (+{fmtClean(Math.max(0, listing.unitWeight * effectiveQty), 1)} wt)
+          </span>
+        </div>
       </div>
 
       {/* Primary Buy button */}
       <button
         type="button"
-        className={`ttd-btn ${canAfford ? "ttd-btn-commit" : ""}`}
-        disabled={busy || !canAfford}
+        className={`ttd-btn ${canAfford && !showcaseHostBlocked ? "ttd-btn-commit" : ""}`}
+        disabled={busy || !canAfford || showcaseHostBlocked}
+        title={
+          showcaseHostBlocked
+            ? trMarket(
+                lang,
+                `Travel to ${showcaseHostLabel || "the host town"} to buy this showcase lot.`,
+                `Hãy tới ${showcaseHostLabel || "trấn trưng bày"} để mua vật phẩm Bảo Các này.`,
+                `请前往${showcaseHostLabel || "所在城镇"}购买此宝阁珍品。`,
+              )
+            : undefined
+        }
         onClick={() => onBuy(listing, effectiveQty)}
         data-testid="btn-market-buy-selected"
         style={{
@@ -218,17 +259,39 @@ export function MarketDetailPane({
           width: "100%",
           padding: "6px 10px",
           fontWeight: 700,
-          fontSize: 12,
+          fontSize: "var(--ttd-text-compact)",
         }}
       >
-        {trMarket(lang, `Buy (${formatNum(roundedTotal, 0)})`, `Mua (${formatNum(roundedTotal, 0)})`, `购买 (${formatNum(roundedTotal, 0)})`)}
+        {trMarket(lang, `Buy (${fmtClean(roundedTotal, 0)})`, `Mua (${fmtClean(roundedTotal, 0)})`, `购买 (${fmtClean(roundedTotal, 0)})`)}
       </button>
 
+      {showcaseHostBlocked && (
+        <div
+          data-testid="market-showcase-remote-host"
+          style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 600, color: "var(--ttd-ink-muted)" }}
+        >
+          {trMarket(
+            lang,
+            `Travel to ${showcaseHostLabel || "host town"} to purchase this showcase lot.`,
+            `Hãy tới ${showcaseHostLabel || "trấn chủ quản"} để mua vật phẩm trưng bày này.`,
+            `请前往${showcaseHostLabel || "陈列城镇"}购买此珍品。`,
+          )}
+        </div>
+      )}
+
       {!canAfford && (
-        <div style={{ fontSize: 11, fontWeight: 600, color: "var(--ttd-ink-gilt)", fontVariantNumeric: "tabular-nums" }}>
-          {listing.stock <= 0
-            ? trMarket(lang, "Out of stock", "Hết hàng", "已售罄")
-            : trMarket(lang, `Need ${formatNum(deficit, 0)} more`, `Cần thêm ${formatNum(deficit, 0)} LT`, `还需 ${formatNum(deficit, 0)} 灵石`)}
+        <div
+          data-testid="market-buy-disabled-reason"
+          style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 600, color: "var(--ttd-ink-gilt)", fontVariantNumeric: "tabular-nums" }}
+        >
+          {outOfStock || deficit <= 0.001
+            ? trMarket(lang, "Out of stock / insufficient pool", "Hết hàng / quỹ không đủ", "已售罄 / 池余额不足")
+            : trMarket(
+                lang,
+                `Need ${fmtClean(Math.ceil(deficit), 0)} more`,
+                `Cần thêm ${fmtClean(Math.ceil(deficit), 0)} LT`,
+                `还需 ${fmtClean(Math.ceil(deficit), 0)} 灵石`,
+              )}
         </div>
       )}
 
@@ -238,7 +301,7 @@ export function MarketDetailPane({
           marginTop: 2,
           paddingTop: 5,
           borderTop: "1px solid var(--ttd-parchment-border)",
-          fontSize: 10.5,
+          fontSize: "var(--ttd-text-xs)",
           color: "var(--ttd-ink-muted)",
           display: "flex",
           flexDirection: "column",
@@ -254,7 +317,7 @@ export function MarketDetailPane({
         <button
           type="button"
           className="ttd-tooltip-link"
-          style={{ textAlign: "left", fontSize: 10.5, padding: 0 }}
+          style={{ textAlign: "left", fontSize: "var(--ttd-text-xs)", padding: 0 }}
           onClick={() => navigateToWindow("economy")}
         >
           {trMarket(lang, "Compare prices in World Economy ›", "So sánh giá tại Kinh Tế ›", "在天下经济中比价 ›")}

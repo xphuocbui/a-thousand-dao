@@ -6,6 +6,10 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
 /// Deterministic map preserving insertion order across mutation and serde.
+///
+/// Note: derived [`PartialEq`] delegates to `IndexMap` and is order-insensitive
+/// (two maps with identical key-value pairs compare equal regardless of insertion order).
+/// Use [`Self::eq_ordered`] when insertion order must also match.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct OrdMap<K: Eq + Hash, V>(IndexMap<K, V>);
@@ -100,6 +104,15 @@ impl<K: Eq + Hash, V> OrdMap<K, V> {
         self.0.iter()
     }
 
+    /// Compares two maps for exact key, value, and insertion-order equality.
+    #[must_use]
+    pub fn eq_ordered(&self, other: &Self) -> bool
+    where
+        V: PartialEq,
+    {
+        self.len() == other.len() && self.iter().zip(other.iter()).all(|(a, b)| a == b)
+    }
+
     /// Iterates `(key, &mut value)` pairs in insertion order.
     pub fn iter_mut(&mut self) -> impl Iterator<Item = (&K, &mut V)> {
         self.0.iter_mut()
@@ -113,5 +126,35 @@ impl<K: Eq + Hash, V> OrdMap<K, V> {
     /// Iterates shared references to values in insertion order.
     pub fn values(&self) -> impl Iterator<Item = &V> {
         self.0.values()
+    }
+}
+
+impl<K: Eq + Hash, V> FromIterator<(K, V)> for OrdMap<K, V> {
+    fn from_iter<T: IntoIterator<Item = (K, V)>>(iter: T) -> Self {
+        Self(IndexMap::from_iter(iter))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::OrdMap;
+
+    #[test]
+    fn collect_preserves_insertion_order_and_overwrite_slot() {
+        let map: OrdMap<&str, i32> = [("b", 1), ("a", 2), ("c", 3), ("b", 4), ("d", 5)]
+            .into_iter()
+            .collect();
+        let pairs: Vec<(&str, i32)> = map.iter().map(|(&k, &v)| (k, v)).collect();
+        assert_eq!(pairs, vec![("b", 4), ("a", 2), ("c", 3), ("d", 5)]);
+    }
+
+    #[test]
+    fn eq_ordered_distinguishes_insertion_order() {
+        let ab: OrdMap<&str, i32> = [("a", 1), ("b", 2)].into_iter().collect();
+        let ba: OrdMap<&str, i32> = [("b", 2), ("a", 1)].into_iter().collect();
+        let ab2: OrdMap<&str, i32> = [("a", 1), ("b", 2)].into_iter().collect();
+        assert_eq!(ab, ba);
+        assert!(!ab.eq_ordered(&ba));
+        assert!(ab.eq_ordered(&ab2));
     }
 }

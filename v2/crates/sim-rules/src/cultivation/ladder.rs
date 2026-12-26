@@ -7,9 +7,9 @@ use sim_data::{DataVal, GameData, PersonRecord};
 pub const GREAT_PERFECTION: i64 = 3;
 
 const DEFAULT_BANDS: [[i64; 2]; 5] = [[1, 10], [11, 40], [41, 80], [81, 100], [101, 110]];
-const DEFAULT_CLIMB_TOTALS: [f64; 5] = [1025.0, 5600.0, 42000.0, 260000.0, 1850000.0];
+const DEFAULT_CLIMB_TOTALS: [f64; 5] = [1025.0, 5600.0, 42000.0, 276000.0, 1850000.0];
 const DEFAULT_CLIMB_GROWTH: [f64; 5] = [6.0, 3.0, 3.0, 3.0, 3.0];
-const DEFAULT_BAR_COSTS: [f64; 5] = [230.0, 2360.0, 14096.0, 88000.0, 0.0];
+const DEFAULT_BAR_COSTS: [f64; 5] = [230.0, 2360.0, 14096.0, 65821.0, 0.0];
 const DEFAULT_GREAT_BONUS: [i64; 4] = [30, 40, 61, 100];
 const DEFAULT_SMALL_BONUS: [[i64; 3]; 5] = [
     [13, 13, 14],
@@ -210,28 +210,28 @@ pub fn points_total(gd: &GameData, level: i64) -> i64 {
 
     for i in 0..count {
         if i > 0 && level >= band(gd, i as i64)[0] {
-            let bonus = great_cfg
-                .and_then(|arr| arr.get(i - 1))
-                .and_then(DataVal::as_i64)
-                .or_else(|| DEFAULT_GREAT_BONUS.get(i - 1).copied())
-                .unwrap_or(0);
+            let bonus = match great_cfg {
+                Some(arr) => arr.get(i - 1).and_then(DataVal::as_i64).unwrap_or(0),
+                None => DEFAULT_GREAT_BONUS.get(i - 1).copied().unwrap_or(0),
+            };
             total += bonus;
         }
         let starts = stage_starts(gd, i as i64);
         for (s, start_lv) in starts.iter().enumerate() {
             if level >= *start_lv {
-                let bonus = small_cfg
-                    .and_then(|rows| rows.get(i))
-                    .and_then(DataVal::as_list)
-                    .and_then(|row| row.get(s))
-                    .and_then(DataVal::as_i64)
-                    .or_else(|| {
-                        DEFAULT_SMALL_BONUS
-                            .get(i)
-                            .and_then(|row| row.get(s))
-                            .copied()
-                    })
-                    .unwrap_or(0);
+                let bonus = match small_cfg {
+                    Some(rows) => rows
+                        .get(i)
+                        .and_then(DataVal::as_list)
+                        .and_then(|row| row.get(s))
+                        .and_then(DataVal::as_i64)
+                        .unwrap_or(0),
+                    None => DEFAULT_SMALL_BONUS
+                        .get(i)
+                        .and_then(|row| row.get(s))
+                        .copied()
+                        .unwrap_or(0),
+                };
                 total += bonus;
             }
         }

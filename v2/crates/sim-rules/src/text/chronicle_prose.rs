@@ -4,7 +4,7 @@
 //!
 //! Zero external RNG draws and zero raw internal key strings (`coloc_bond:p491:p4859`, etc.).
 
-use super::prose::{ProseComposer, keyed_index};
+use super::prose::{ProseComposer, keyed_index, localize_dynamic_place_name};
 
 /// Composes genuine VI & EN Living Era chronicle text (`era_dao_congress`, etc.).
 #[must_use]
@@ -45,6 +45,7 @@ pub fn compose_living_era(
             (vi, en)
         }
         "era_spirit_vein_surge" => {
+            let subject_en = localize_dynamic_place_name(subject, true);
             let vi = match idx {
                 0 => format!("Linh mạch dưới chân {subject} bùng phát mãnh liệt trong năm {year}."),
                 1 => format!(
@@ -53,22 +54,31 @@ pub fn compose_living_era(
                 _ => format!("Năm {year}, địa mạch cổ tại {subject} thức tỉnh tuôn tràn tinh khí."),
             };
             let en = match idx {
-                0 => format!("{subject} felt spiritual veins surge beneath its peaks in {year}."),
-                1 => format!("{subject} glowed with mist as fresh qi welled up ({year})."),
-                _ => format!("{subject} awakened deep meridians, calling seekers in {year}."),
+                0 => {
+                    format!("{subject_en} felt spiritual veins surge beneath its peaks in {year}.")
+                }
+                1 => format!("{subject_en} glowed with mist as fresh qi welled up ({year})."),
+                _ => format!("{subject_en} awakened deep meridians, calling seekers in {year}."),
             };
             (vi, en)
         }
         _ => {
+            let subject_en = localize_dynamic_place_name(subject, true);
             let vi = match idx {
                 0 => format!("Bầu trời biên giới {subject} đỏ rực mây lạ trong năm {year}."),
                 1 => format!("Chiêm tinh gia tại {subject} báo điềm dị tượng năm {year}."),
                 _ => format!("Chuông cổ dọc biên cương {subject} tự ngân vang trong năm {year}."),
             };
             let en = match idx {
-                0 => format!("{subject} frontier skies burned with crimson clouds in {year}."),
-                1 => format!("{subject} star-readers traced strange omens overhead ({year})."),
-                _ => format!("{subject} ancient bells rang unbidden along the marches ({year})."),
+                0 => format!(
+                    "Across {subject_en}, frontier skies burned with crimson clouds in {year}."
+                ),
+                1 => {
+                    format!("Star-readers at {subject_en} traced strange omens overhead ({year}).")
+                }
+                _ => {
+                    format!("Ancient bells along {subject_en}'s marches rang unbidden ({year}).")
+                }
             };
             (vi, en)
         }
@@ -102,24 +112,94 @@ pub fn compose_evergreen(
 ) -> (String, String) {
     let idx = keyed_index(&format!("evg:{event_id}:{cycle_kind}:{year}"), 3).unwrap_or(0);
     match cycle_kind {
-        "secret_realm" => (
-            format!("{subject} khai mở bí cảnh năm {year}, vạn tu tranh nhau tiến nhập."),
-            format!("{subject} unsealed a secret realm in {year}, drawing seekers from afar."),
-        ),
-        "beast_tide" => (
-            format!("{subject} hứng chịu thú triều năm {year}, các tông phái khẩn cấp phòng thủ."),
-            format!(
-                "{subject} faced a sweeping beast tide in {year} as frontier defenses rallied."
+        "secret_realm" => {
+            let subject_en = localize_dynamic_place_name(subject, true);
+            match idx {
+                0 => (
+                    format!("{subject} khai mở bí cảnh năm {year}, vạn tu tranh nhau tiến nhập."),
+                    format!(
+                        "{subject_en} unsealed a secret realm in {year}, drawing seekers from afar."
+                    ),
+                ),
+                1 => (
+                    format!("Năm {year}, cổ cấm tại {subject} nứt mở, cơ duyên bí cảnh lộ thế."),
+                    format!(
+                        "Ancient wards at {subject_en} parted in {year}, exposing a hidden realm."
+                    ),
+                ),
+                _ => (
+                    format!(
+                        "Tin {subject} mở bí cảnh năm {year} khiến chư phương tán tu đổ xô tới."
+                    ),
+                    format!(
+                        "Word of a secret realm at {subject_en} in {year} drew cultivators from every march."
+                    ),
+                ),
+            }
+        }
+        "beast_tide" => {
+            let subject_en = localize_dynamic_place_name(subject, true);
+            match idx {
+                0 => (
+                    format!(
+                        "{subject} hứng chịu thú triều năm {year}, các tông phái khẩn cấp phòng thủ."
+                    ),
+                    format!(
+                        "{subject_en} faced a sweeping beast tide in {year} as frontier defenses rallied."
+                    ),
+                ),
+                1 => (
+                    format!(
+                        "Năm {year}, yêu thú tràn qua biên giới {subject}, trận tuyến căng thẳng."
+                    ),
+                    format!(
+                        "Spirit beasts surged across {subject_en} in {year}, testing border wards."
+                    ),
+                ),
+                _ => (
+                    format!(
+                        "Thú triều dâng trào quanh {subject} năm {year}, tu sĩ khắp nơi ứng chiến."
+                    ),
+                    format!(
+                        "A roaring beast tide swept {subject_en} in {year} before local sects held the line."
+                    ),
+                ),
+            }
+        }
+        "sect_tournament" => match idx {
+            0 => (
+                format!("{subject} đăng quang đại hội tông môn năm {year}."),
+                format!("{subject} claimed the Grand Sect Tournament crown in {year}."),
             ),
-        ),
-        "sect_tournament" => (
-            format!("{subject} đăng quang đại hội tông môn năm {year}."),
-            format!("{subject} claimed the Grand Sect Tournament crown in {year}."),
-        ),
-        "grand_auction" => (
-            format!("{subject} mở hội đấu giá toàn lục trong năm {year}."),
-            format!("{subject} hosted a Continental Grand Auction in {year}."),
-        ),
+            1 => (
+                format!("Năm {year}, đệ tử {subject} áp đảo quần hùng tại đại hội tông môn."),
+                format!(
+                    "Disciples of {subject} topped the Grand Sect Tournament tables in {year}."
+                ),
+            ),
+            _ => (
+                format!(
+                    "Đại hội tông môn năm {year} khép lại với danh tiếng vang dội của {subject}."
+                ),
+                format!("The {year} Grand Sect Tournament ended with {subject} standing foremost."),
+            ),
+        },
+        "grand_auction" => match idx {
+            0 => (
+                format!("{subject} mở hội đấu giá toàn lục trong năm {year}."),
+                format!("{subject} hosted a Continental Grand Auction in {year}."),
+            ),
+            1 => (
+                format!("Năm {year}, kỳ bảo tụ hội tại đại hội đấu giá do {subject} chủ trì."),
+                format!("Rare treasures changed hands at {subject}'s grand auction in {year}."),
+            ),
+            _ => (
+                format!("Hội đấu giá năm {year} của {subject} thu hút đông đảo đại năng khắp cõi."),
+                format!(
+                    "{subject}'s {year} auction drew elders and wealthy clans from across the realm."
+                ),
+            ),
+        },
         _ => match idx {
             0 => (
                 format!("Năm {year}, làn sóng kỳ tài nâng bước {subject} tân tinh ra ánh sáng."),
@@ -217,9 +297,9 @@ pub fn compose_colocation(
         place_name
     };
     let where_en = if place_name.is_empty() {
-        "a remote road"
+        "a remote road".to_owned()
     } else {
-        place_name
+        localize_dynamic_place_name(place_name, true)
     };
     match outcome {
         "lethal" => (
@@ -292,9 +372,9 @@ pub fn compose_ruin_formed(place_name: &str, kind: &str, year: i32) -> (String, 
         place_name
     };
     let where_en = if place_name.is_empty() {
-        "a desolate ridge"
+        "a desolate ridge".to_owned()
     } else {
-        place_name
+        localize_dynamic_place_name(place_name, true)
     };
     match kind {
         "ht_fall" => (

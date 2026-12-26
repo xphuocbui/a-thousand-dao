@@ -1,6 +1,6 @@
 //! Pure spirit beast (`linh thu`) and spirit insect colony (`linh trung`) stat providers.
 
-use sim_core::OrdMap;
+use sim_core::{OrdMap, gmath};
 use sim_data::{DataVal, GameData, PersonRecord};
 
 /// Lightweight immutable view of one owned spirit beast for pure stat/companion rules.
@@ -64,6 +64,10 @@ pub struct BeastTuViResult {
     pub stages_gained: i64,
     /// Whether the beast reached `max_stage`.
     pub at_cap: bool,
+    /// New level from `ladder::stage_first_level` when `stage` changed (`None` otherwise).
+    pub new_level: Option<i64>,
+    /// True when a hatched juvenile beast newly unlocked the `"mount"` tag on this update.
+    pub mount_unlocked: bool,
 }
 
 /// Minimum loyalty required for a beast to deploy in combat or grant mount travel speed.
@@ -89,17 +93,36 @@ pub fn loyalty_min_for(gd: &GameData, owner_realm: i64, beast: &BeastRecordView)
     }
 }
 
-/// Selects the single highest-bonus living, hatched, loyal `"mount"` beast (non-stacking).
+/// Selects the single highest-bonus living, loyal `"mount"` beast (non-stacking).
+///
+/// For injury filtering without breaking `BeastRecordView` literal constructors outside `sim-rules`,
+/// prefer [`mount_mod_with_injuries`].
 #[must_use]
 pub fn mount_mod(
     gd: &GameData,
     owner_realm: i64,
     beasts: &[BeastRecordView],
 ) -> Option<(String, f64)> {
+    mount_mod_with_injuries(gd, owner_realm, beasts, &OrdMap::new())
+}
+
+/// Selects the single highest-bonus living, loyal, uninjured `"mount"` beast
+/// (`injured_seasons > 0` grants no travel speed bonus, matching `beast_keeper.gd:1353-1354`;
+/// worldgen beasts may carry `hatched: false` because living records are never eggs).
+#[must_use]
+pub fn mount_mod_with_injuries(
+    gd: &GameData,
+    owner_realm: i64,
+    beasts: &[BeastRecordView],
+    injured_seasons: &OrdMap<String, i64>,
+) -> Option<(String, f64)> {
     let default_by_realm = mount_bonus_by_realm(gd);
-    let mut best: Option<(String, f64)> = None;
+    let mut best: Option<(&BeastRecordView, f64)> = None;
     for b in beasts {
-        if !b.alive || !b.hatched || !b.tags.iter().any(|t| t == "mount") {
+        if !b.alive || !b.tags.iter().any(|t| t == "mount") {
+            continue;
+        }
+        if injured_seasons.get(&b.id).copied().unwrap_or(0) > 0 {
             continue;
         }
         if (b.loyalty as i64) < loyalty_min_for(gd, owner_realm, b) {
@@ -115,19 +138,20 @@ pub fn mount_mod(
         if bonus <= 0.0 {
             continue;
         }
-        match &best {
-            None => best = Some((b.name.clone(), bonus)),
-            Some((_, prev)) if bonus > *prev => best = Some((b.name.clone(), bonus)),
-            Some((prev_name, prev)) if bonus == *prev && b.id < *prev_name => {
-                best = Some((b.name.clone(), bonus));
-            }
-            _ => {}
+        // Equal bonuses fall to the higher realm, then stage, then the lowest id, whatever the slice order.
+        let wins = best.is_none_or(|(cur, cur_bonus)| {
+            bonus > cur_bonus
+                || (bonus == cur_bonus
+                    && (b.realm_index, b.stage, &cur.id) > (cur.realm_index, cur.stage, &b.id))
+        });
+        if wins {
+            best = Some((b, bonus));
         }
     }
-    best
+    best.map(|(b, bonus)| (b.name.clone(), bonus))
 }
 
-/// Returns active living, hatched, loyal combat companions ordered by ID.
+/// Returns active living, loyal combat companions ordered by ID.
 #[must_use]
 pub fn active_companions<'a>(
     gd: &GameData,
@@ -138,7 +162,6 @@ pub fn active_companions<'a>(
         .iter()
         .filter(|b| {
             b.alive
-                && b.hatched
                 && b.active_in_combat
                 && (b.loyalty as i64) >= loyalty_min_for(gd, owner_realm, b)
         })
@@ -162,6 +185,55 @@ pub fn colony_slot_cap(gd: &GameData, has_active_pen: bool, bonus_slots: i64) ->
     (base + pen_bonus + bonus_slots).max(1)
 }
 
+/// Inputs of [`beast_slots_total`].
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub struct BeastSlotInput {
+    /// Effective soul strength (`than_hon`).
+    pub than_hon_eff: f64,
+    /// Sheet `beast_slots` total.
+    pub beast_slots_stat: f64,
+    /// Whether Capability #16 (Vạn Thú Đồng Tâm) is held.
+    pub has_cap16: bool,
+    /// Whether the Spirit Garden keystone is allocated (one beast only).
+    pub has_spirit_garden: bool,
+}
+
+/// Structural spirit beast slot ceiling with every source (`beast_keeper.gd` `capacity_breakdown`).
+#[must_use]
+pub fn beast_slots_total(gd: &GameData, input: &BeastSlotInput) -> i64 {
+    let cfg = &gd.creatures_linh_thu.config;
+    let base = cfg_f64(cfg, "max_beasts_base", 1.0) as i64;
+    let step = cfg_f64(cfg, "than_hon_per_extra_beast", 40.0).max(1.0);
+    let mut total = base
+        + gmath::floori(input.than_hon_eff / step).max(0)
+        + gmath::floori(input.beast_slots_stat).max(0);
+    if input.has_cap16 {
+        total += crate::dao::capability_param_f64(gd, 16, "extra_beasts", 2.0) as i64;
+    }
+    if input.has_spirit_garden {
+        total = total.min(1);
+    }
+    total.max(1)
+}
+
+/// Structural insect colony slot ceiling with every source (`insect_colony_keeper.gd`
+/// `colony_slots_breakdown`): base, Ngự thú levels, an active pen and Capability #16.
+#[must_use]
+pub fn colony_slots_total(
+    gd: &GameData,
+    ngu_thu_level: i64,
+    has_active_pen: bool,
+    has_cap16: bool,
+) -> i64 {
+    let cfg = &gd.creatures_linh_trung.config;
+    let per_levels = (cfg_f64(cfg, "colony_slots_per_skill_levels", 3.0) as i64).max(1);
+    let mut bonus = ngu_thu_level.max(0) / per_levels;
+    if has_cap16 {
+        bonus += crate::dao::capability_param_f64(gd, 16, "extra_colony_slots", 1.0) as i64;
+    }
+    colony_slot_cap(gd, has_active_pen, bonus)
+}
+
 /// Returns `true` when dormant insect colonies are still inside grace window (`<= 8` seasons)
 /// or protected by an active Spirit Beast Pen.
 #[must_use]
@@ -175,7 +247,7 @@ pub fn colony_dormancy_protected(
     }
     let grace = cfg_f64(
         &gd.creatures_linh_trung.config,
-        "dormancy_grace_seasons",
+        "dormant_grace_seasons",
         8.0,
     ) as u32;
     dormant_seasons <= grace
@@ -200,12 +272,58 @@ pub fn insect_colony_mods(colonies: &[ColonyRecordView]) -> Vec<(String, String,
     out
 }
 
-/// Advances a spirit beast's `tu_vi` and normalizes stage promotions (`0..=max_stage`).
+/// Infers the canonical beast `family_id` from `tags` via `creatures_linh_thu.json`'s
+/// `family_inference_order` and per-family `match_tags` (`companion_rules.gd:204-215`).
+#[must_use]
+pub fn infer_family(gd: &GameData, tags: &[String]) -> Option<String> {
+    let fams = gd
+        .creatures_linh_thu
+        .config
+        .get("beast_families")
+        .and_then(DataVal::as_map)?;
+    let order_owned: Vec<String>;
+    let order: Vec<&str> = if let Some(list) = gd
+        .creatures_linh_thu
+        .config
+        .get("family_inference_order")
+        .and_then(DataVal::as_list)
+        .filter(|l| !l.is_empty())
+    {
+        order_owned = list
+            .iter()
+            .filter_map(DataVal::as_str)
+            .map(str::to_owned)
+            .collect();
+        order_owned.iter().map(String::as_str).collect()
+    } else {
+        fams.keys().map(String::as_str).collect()
+    };
+    for fid in order {
+        let Some(fdef) = fams.get(fid) else {
+            continue;
+        };
+        let Some(match_tags) = fdef.get("match_tags").and_then(DataVal::as_list) else {
+            continue;
+        };
+        if match_tags
+            .iter()
+            .filter_map(DataVal::as_str)
+            .any(|mt| tags.iter().any(|t| t == mt))
+        {
+            return Some(fid.to_owned());
+        }
+    }
+    None
+}
+
+/// Advances a spirit beast's `tu_vi` and normalizes stage promotions (`0..=max_stage`),
+/// computing `new_level` and juvenile `mount_unlocked` matching `beast_keeper.gd:124-171`.
 #[must_use]
 pub fn advance_tu_vi(gd: &GameData, beast: &BeastRecordView, gain: f64) -> BeastTuViResult {
     let max_stage = cfg_f64(&gd.creatures_linh_thu.config, "max_stage", 3.0) as i64;
     let stage_req = cfg_f64(&gd.creatures_linh_thu.config, "stage_req", 100.0).max(1.0);
-    let mut stage = beast.stage.clamp(0, max_stage);
+    let prev_stage = beast.stage.clamp(0, max_stage);
+    let mut stage = prev_stage;
     let mut tv = (beast.tu_vi + gain.max(0.0)).max(0.0);
     let mut gained = 0_i64;
     while stage < max_stage && tv >= stage_req {
@@ -215,13 +333,53 @@ pub fn advance_tu_vi(gd: &GameData, beast: &BeastRecordView, gain: f64) -> Beast
     }
     if stage >= max_stage {
         stage = max_stage;
-        tv = tv.min(stage_req);
+        tv = 0.0;
     }
+    let new_level = (stage != prev_stage)
+        .then(|| crate::cultivation::ladder::stage_first_level(gd, beast.realm_index, stage));
+    let inferred_fam;
+    let fam_id = if !beast.family_id.is_empty() {
+        beast.family_id.as_str()
+    } else {
+        inferred_fam = infer_family(gd, &beast.tags);
+        inferred_fam.as_deref().unwrap_or("")
+    };
+    let mount_unlocked = beast.hatched
+        && !beast.tags.iter().any(|t| t == "mount")
+        && !fam_id.is_empty()
+        && gd
+            .creatures_linh_thu
+            .config
+            .get("beast_families")
+            .and_then(|fams| fams.get(fam_id))
+            .is_some_and(|fdef| {
+                if !fdef
+                    .get("mount_eligible")
+                    .and_then(DataVal::as_bool)
+                    .unwrap_or(false)
+                {
+                    return false;
+                }
+                let Some(unlock) = fdef.get("mount_unlock").and_then(DataVal::as_map) else {
+                    return false;
+                };
+                let min_r = unlock
+                    .get("min_realm")
+                    .and_then(DataVal::as_i64)
+                    .unwrap_or(0);
+                let min_s = unlock
+                    .get("min_stage")
+                    .and_then(DataVal::as_i64)
+                    .unwrap_or(0);
+                beast.realm_index >= min_r && stage >= min_s
+            });
     BeastTuViResult {
         stage,
         tu_vi: tv,
         stages_gained: gained,
         at_cap: stage >= max_stage,
+        new_level,
+        mount_unlocked,
     }
 }
 
@@ -265,6 +423,22 @@ fn parse_one_colony(val: &DataVal, fallback_id: Option<&str>) -> Option<ColonyRe
             }
         }
     }
+    let int = |live: &str, legacy: &str| {
+        map.get(live)
+            .or_else(|| map.get(legacy))
+            .and_then(DataVal::as_i64)
+    };
+    let flag = |key: &str| map.get(key).and_then(DataVal::as_bool);
+    // Live colonies carry `mode` (`breed`, `maintain`, `dormant`; anything else means `maintain`).
+    // Records written before that carry `active`/`dormant` flags.
+    let (active, dormant) = match map.get("mode").and_then(DataVal::as_str) {
+        Some(mode) => (mode != "dormant", mode == "dormant"),
+        None if map.contains_key("active") || map.contains_key("dormant") => (
+            flag("active").unwrap_or(false),
+            flag("dormant").unwrap_or(false),
+        ),
+        None => (true, false),
+    };
     Some(ColonyRecordView {
         id: id.to_owned(),
         species_id: map
@@ -272,23 +446,12 @@ fn parse_one_colony(val: &DataVal, fallback_id: Option<&str>) -> Option<ColonyRe
             .and_then(DataVal::as_str)
             .unwrap_or("")
             .to_owned(),
-        realm_index: map
-            .get("realm_index")
-            .and_then(DataVal::as_i64)
-            .unwrap_or(0),
-        population: map
-            .get("population")
-            .and_then(DataVal::as_i64)
-            .unwrap_or(0)
-            .max(0) as u32,
-        active: map
-            .get("active")
-            .and_then(DataVal::as_bool)
-            .unwrap_or(false),
-        dormant: map
-            .get("dormant")
-            .and_then(DataVal::as_bool)
-            .unwrap_or(false),
+        realm_index: int("tier", "realm_index").unwrap_or(0).max(0),
+        population: int("count", "population")
+            .unwrap_or(1)
+            .clamp(0, i64::from(u32::MAX)) as u32,
+        active,
+        dormant,
         dormant_seasons: map
             .get("dormant_seasons")
             .and_then(DataVal::as_i64)
@@ -303,7 +466,7 @@ fn mount_bonus_by_realm(gd: &GameData) -> Vec<f64> {
         if let Some(list) = gd
             .creatures_linh_thu
             .config
-            .get(&key.to_owned())
+            .get(key)
             .and_then(DataVal::as_list)
         {
             let parsed: Vec<f64> = list.iter().filter_map(DataVal::as_f64).collect();
@@ -316,7 +479,5 @@ fn mount_bonus_by_realm(gd: &GameData) -> Vec<f64> {
 }
 
 fn cfg_f64(cfg: &OrdMap<String, DataVal>, key: &str, default: f64) -> f64 {
-    cfg.get(&key.to_owned())
-        .and_then(DataVal::as_f64)
-        .unwrap_or(default)
+    cfg.get(key).and_then(DataVal::as_f64).unwrap_or(default)
 }

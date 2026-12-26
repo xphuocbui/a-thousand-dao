@@ -1,3 +1,6 @@
+# NOTE: `scripts/pack-dir.mjs` is the canonical offline deterministic packager;
+# keep file mappings and extraResources aligned between both files.
+# Test fixtures are omitted from retail config; pass `--with-smoke-fixtures` to `pack-dir.mjs` for smoke/RSS builds.
 appId: com.tenthousanddaos.game
 productName: Ten Thousand Daos
 copyright: Copyright (c) 2026 Ten Thousand Daos
@@ -11,7 +14,10 @@ directories:
 files:
   - dist/main/**/*
   - dist/preload/**/*
-  - web-dist/**/*
+  - from: ../web/dist
+    to: web-dist
+    filter:
+      - "**/*"
   - package.json
   - "!dist/packed/**"
   - "!native/**"

@@ -91,7 +91,7 @@ impl Tier2Renderer {
         let l_eff = if is_pseudo {
             "en"
         } else {
-            self.active_locale.as_str()
+            canonical_locale_key(&self.active_locale)
         };
 
         let mut hit = self.lookup_overlay_field(l_eff, domain, record_id, field);
@@ -132,7 +132,7 @@ impl Tier2Renderer {
         let l_eff = if is_pseudo {
             "en"
         } else {
-            self.active_locale.as_str()
+            canonical_locale_key(&self.active_locale)
         };
         let fb_dir = self.default_fallback.dir_name();
         let hit = self
@@ -163,7 +163,7 @@ impl Tier2Renderer {
         let l_eff = if is_pseudo {
             "en"
         } else {
-            self.active_locale.as_str()
+            canonical_locale_key(&self.active_locale)
         };
         let primary = self
             .overlays
@@ -185,7 +185,7 @@ impl Tier2Renderer {
         if fallback.is_empty() {
             return primary;
         }
-        merge_dialogue_overlay_doc(&primary, &fallback)
+        merge_dialogue_overlay_doc_for_locale(&primary, &fallback, l_eff.starts_with("zh"))
     }
 
     /// Renders a chronicle record with 6-step fallback and single-pass `{token}` substitution.
@@ -254,6 +254,26 @@ impl Tier2Renderer {
             .and_then(|v| v.as_str())
             .filter(|s| !s.is_empty())
             .map(str::to_owned)
+    }
+}
+
+/// Normalizes locale tag aliases (`"en-US"`, `"vi-VN"`, `"zh"`, `"zh-CN"`, etc.) to the
+/// canonical Tier-2 overlay keys (`"en"`, `"vi"`, `"zh_CN"`).
+#[must_use]
+pub fn canonical_locale_key(locale: &str) -> &str {
+    let trimmed = locale.trim();
+    if trimmed == PSEUDO_LOCALE {
+        return PSEUDO_LOCALE;
+    }
+    let low = trimmed.to_ascii_lowercase();
+    if low == "en" || low.starts_with("en-") || low.starts_with("en_") {
+        "en"
+    } else if low == "vi" || low.starts_with("vi-") || low.starts_with("vi_") {
+        "vi"
+    } else if low == "zh" || low.starts_with("zh-") || low.starts_with("zh_") {
+        "zh_CN"
+    } else {
+        trimmed
     }
 }
 
@@ -342,16 +362,64 @@ pub fn pseudo_transform(s: &str, expansion_pct: f64) -> String {
     out
 }
 
-/// Per-key merge for partial `npc_dialogue_lines` overlays (e.g. `zh_CN` Beta falling back to `en`).
+/// Per-key merge for partial `npc_dialogue_lines` overlays.
+///
+/// Non-empty `"relational"` or `zh_CN` overlays never receive English prose buckets — only
+/// structural `tone_by_trait` (canonicalized via `IC-W15-M1-01`) and empty
+/// `address_mode`/`fallback_empty` metadata are inherited.
 #[must_use]
 pub fn merge_dialogue_overlay_doc(
     primary: &OrdMap<String, DataVal>,
     fallback: &OrdMap<String, DataVal>,
 ) -> OrdMap<String, DataVal> {
+    let is_zh = primary
+        .get("locale")
+        .and_then(DataVal::as_str)
+        .is_some_and(|l| l.trim().to_ascii_lowercase().starts_with("zh"));
+    merge_dialogue_overlay_doc_for_locale(primary, fallback, is_zh)
+}
+
+/// Like [`merge_dialogue_overlay_doc`], accepting an explicit `is_zh` guard so partial `zh_CN`
+/// overlays stay structurally isolated even when optional `locale`/`address_mode` headers are absent.
+#[must_use]
+pub fn merge_dialogue_overlay_doc_for_locale(
+    primary: &OrdMap<String, DataVal>,
+    fallback: &OrdMap<String, DataVal>,
+    is_zh: bool,
+) -> OrdMap<String, DataVal> {
+    let is_relational = primary.get("address_mode").and_then(DataVal::as_str) == Some("relational");
+    if !primary.is_empty() && (is_relational || is_zh) {
+        return merge_dialogue_structural_only(primary, fallback);
+    }
     let mut out = primary.clone();
+    if out
+        .get("address_mode")
+        .and_then(DataVal::as_str)
+        .is_none_or(str::is_empty)
+        && let Some(fb_mode) = fallback.get("address_mode")
+    {
+        out.insert("address_mode".to_owned(), fb_mode.clone());
+    }
+    // Whole-row merge for `address_table` so EN `vocative*` keys never leak into ZH `relational` rows.
+    if let Some(DataVal::Map(fb_addr)) = fallback.get("address_table") {
+        let addr_key = "address_table".to_owned();
+        match out.get(&addr_key) {
+            Some(DataVal::Map(pr_addr)) => {
+                let mut merged = pr_addr.clone();
+                for (row_k, row_v) in fb_addr.iter() {
+                    if !merged.contains_key(row_k) {
+                        merged.insert(row_k.clone(), row_v.clone());
+                    }
+                }
+                out.insert(addr_key, DataVal::Map(merged));
+            }
+            _ => {
+                out.insert(addr_key, DataVal::Map(fb_addr.clone()));
+            }
+        }
+    }
     for key in [
         "tone_by_trait",
-        "address_table",
         "default_tokens",
         "person_lines",
         "lines",
@@ -370,6 +438,14 @@ pub fn merge_dialogue_overlay_doc(
             }
         }
     }
+    if let Some(DataVal::Map(tones)) = out.get("tone_by_trait").cloned() {
+        out.insert(
+            "tone_by_trait".to_owned(),
+            DataVal::Map(Box::new(sim_data::l10n::canonicalize_tone_by_trait_map(
+                *tones,
+            ))),
+        );
+    }
     for key in ["world_flag_lines", "bond_lines", "regional_rumours"] {
         let owned = key.to_owned();
         if let Some(DataVal::List(fb_list)) = fallback.get(&owned) {
@@ -378,7 +454,7 @@ pub fn merge_dialogue_overlay_doc(
                     let mut merged = pr_list.clone();
                     for item in fb_list {
                         let id = item.get("id").and_then(DataVal::as_str);
-                        let exists = id.is_some_and(|want| {
+                        let exists = id.filter(|s| !s.is_empty()).is_some_and(|want| {
                             merged
                                 .iter()
                                 .any(|cur| cur.get("id").and_then(DataVal::as_str) == Some(want))
@@ -394,6 +470,50 @@ pub fn merge_dialogue_overlay_doc(
                 }
             }
         }
+    }
+    if out
+        .get("fallback_empty")
+        .and_then(DataVal::as_str)
+        .is_none_or(str::is_empty)
+        && let Some(fb_empty) = fallback.get("fallback_empty")
+    {
+        out.insert("fallback_empty".to_owned(), fb_empty.clone());
+    }
+    out
+}
+
+fn merge_dialogue_structural_only(
+    primary: &OrdMap<String, DataVal>,
+    fallback: &OrdMap<String, DataVal>,
+) -> OrdMap<String, DataVal> {
+    let mut out = primary.clone();
+    if out
+        .get("address_mode")
+        .and_then(DataVal::as_str)
+        .is_none_or(str::is_empty)
+        && let Some(fb_mode) = fallback.get("address_mode")
+    {
+        out.insert("address_mode".to_owned(), fb_mode.clone());
+    }
+    if let Some(DataVal::Map(fb_tones)) = fallback.get("tone_by_trait") {
+        let key = "tone_by_trait".to_owned();
+        let merged = match out.get(&key) {
+            Some(DataVal::Map(pr_tones)) => merge_map_missing(pr_tones, fb_tones),
+            _ => (**fb_tones).clone(),
+        };
+        out.insert(
+            key,
+            DataVal::Map(Box::new(sim_data::l10n::canonicalize_tone_by_trait_map(
+                merged,
+            ))),
+        );
+    } else if let Some(DataVal::Map(pr_tones)) = out.get("tone_by_trait").cloned() {
+        out.insert(
+            "tone_by_trait".to_owned(),
+            DataVal::Map(Box::new(sim_data::l10n::canonicalize_tone_by_trait_map(
+                *pr_tones,
+            ))),
+        );
     }
     if out
         .get("fallback_empty")
@@ -445,11 +565,7 @@ fn merge_map_missing(
 }
 
 fn overlay_to_dataval_map(ov: &L10nOverlay) -> OrdMap<String, DataVal> {
-    let mut out = OrdMap::new();
-    for (k, v) in ov.entries.iter() {
-        out.insert(k.clone(), DataVal::from_json(v));
-    }
-    out
+    ov.entries.clone()
 }
 
 struct Span {

@@ -5,86 +5,59 @@ pub mod craft_abode;
 pub mod dao;
 pub mod fight;
 pub mod lifecycle;
+pub(crate) mod map_snapshot;
 pub mod observer_god;
+pub mod portraits;
 pub mod story;
+pub mod tooltips;
 pub mod world;
 
-use std::sync::OnceLock;
+pub use portraits::{resolve_portrait_path, resolve_portrait_path_with_data};
 
 use serde_json::Value;
-use sim_core::{IdKey, OrdMap, PersonId, PlaceId, SectId, fnv1a_32_str};
+use sim_core::{IdKey, OrdMap, PersonId, PlaceId, SectId};
 use sim_data::{GameData, PersonRecord};
 use sim_rules::dao::RootState;
 use sim_state::{SessionState, WorldDb, parse_prefixed_id};
 
-const PORTRAITS_JSON: &str = include_str!("../../../../../assets/portraits/portraits.json");
-
-const VERIFIED_BEAST_PORTRAITS: &[&str] = &[
-    "bach_ho_vuong",
-    "bich_lam_dieu",
-    "family_cattle_turtle",
-    "family_crane_raptor",
-    "family_lynx_tiger",
-    "family_sable_marten",
-    "family_seal_aquatic",
-    "family_spirit_bird",
-    "family_spirit_steed",
-    "family_wolf_hound",
-    "han_suong_lang",
-    "huyen_bang_quy",
-    "loi_van_ky",
-    "thanh_phong_bang",
-    "thuong_hai_giao",
-    "xich_diem_loan",
-];
-
-struct PortraitCatalog {
-    types: Vec<String>,
-    cast: OrdMap<String, ()>,
-    tribulation: OrdMap<String, ()>,
+/// Normalizes an active sect rank token or alias to its canonical lowercase slug (`RC505-P1-31`).
+/// Historical/retired tokens (`"founder"`, `"last_head"`, `"former_officer"`, `"war_marshal"`)
+/// remain distinct non-privileged slugs so retired roles never gain active Head/Elder UI actions.
+#[must_use]
+pub fn canonical_sect_rank_slug(raw: &str) -> String {
+    let trimmed = raw.trim();
+    match trimmed.to_ascii_lowercase().as_str() {
+        "tong_chu" | "head" | "leader" | "sect_head" => "tong_chu".to_owned(),
+        "pho_tong_chu" | "vice_head" | "deputy_head" => "pho_tong_chu".to_owned(),
+        "thai_thuong" | "supreme_elder" => "thai_thuong".to_owned(),
+        "retired_head" => "retired_head".to_owned(),
+        "truong_lao" | "elder" => "truong_lao".to_owned(),
+        "khach_khanh" | "guest_elder" => "khach_khanh".to_owned(),
+        "chan_truyen" | "core" | "core_disciple" => "chan_truyen".to_owned(),
+        "chap_su" | "steward" => "chap_su".to_owned(),
+        "noi_mon" | "inner" | "inner_disciple" => "noi_mon".to_owned(),
+        "ngoai_mon" | "outer" | "outer_disciple" => "ngoai_mon".to_owned(),
+        "tap_dich" | "servitor" | "servitor_disciple" => "tap_dich".to_owned(),
+        other => other.to_owned(),
+    }
 }
 
-fn portrait_catalog() -> &'static PortraitCatalog {
-    static CAT: OnceLock<PortraitCatalog> = OnceLock::new();
-    CAT.get_or_init(|| {
-        let mut types = Vec::new();
-        let mut cast = OrdMap::new();
-        let mut tribulation = OrdMap::new();
-        if let Ok(val) = serde_json::from_str::<Value>(PORTRAITS_JSON) {
-            if let Some(arr) = val.get("type").and_then(Value::as_array) {
-                for v in arr {
-                    if let Some(s) = v.as_str()
-                        && !s.is_empty()
-                    {
-                        types.push(s.to_owned());
-                    }
-                }
-            }
-            if let Some(arr) = val.get("cast").and_then(Value::as_array) {
-                for v in arr {
-                    if let Some(s) = v.as_str()
-                        && !s.is_empty()
-                    {
-                        cast.insert(s.to_owned(), ());
-                    }
-                }
-            }
-            if let Some(arr) = val.get("tribulation").and_then(Value::as_array) {
-                for v in arr {
-                    if let Some(s) = v.as_str()
-                        && !s.is_empty()
-                    {
-                        tribulation.insert(s.to_owned(), ());
-                    }
-                }
-            }
-        }
-        PortraitCatalog {
-            types,
-            cast,
-            tribulation,
-        }
-    })
+/// Returns `true` when a `sect.truce[other]` entry is still active at `abs_season` (`RC505-P1-31`).
+/// Numeric values are remaining countdown seasons (`1..=20` per `politics_war_ai.rs:7-55`);
+/// object records compare `expires_season`/`until_season`/`until` against `abs_season`.
+#[must_use]
+pub(crate) fn is_truce_active(val: &Value, abs_season: i64) -> bool {
+    match val {
+        Value::Bool(b) => *b,
+        Value::Number(n) => n.as_i64().is_some_and(|rem| rem > 0),
+        Value::Object(m) => m
+            .get("expires_season")
+            .or_else(|| m.get("until_season"))
+            .or_else(|| m.get("until"))
+            .and_then(Value::as_i64)
+            .is_none_or(|exp| exp > abs_season),
+        _ => false,
+    }
 }
 
 /// Maps an internal sect rank token onto its proper Vietnamese diacritic title (`sects_members.json`).
@@ -187,198 +160,37 @@ fn title_word(word: &str) -> String {
     out
 }
 
-/// Resolves a deterministic, verified portrait asset path under `assets/portraits/`.
-///
-/// Mirrors `portrait_picker.gd`: explicit verified path -> cast painting (aging phase aware) ->
-/// beast painting -> `type` cascade (`sex_look_dress_tier_variant`). Every returned path is
-/// verified against `assets/portraits/portraits.json` or the verified beast set.
+/// Computes the canonical absolute season counter using `w_clock` when present,
+/// guarding relative `0..=3` `season` fields when `season_i` is absent.
 #[must_use]
-pub fn resolve_portrait_path(person: &PersonRecord, db: &WorldDb) -> Option<String> {
-    let cat = portrait_catalog();
-
-    // 1. Honor existing explicit portrait_path only when verified inside our catalog.
-    if let Some(raw) = person.portrait_path.as_deref() {
-        let norm = raw.trim().trim_start_matches("res://");
-        if let Some(verified) = verify_portrait_rel_path(norm, cat) {
-            return Some(verified);
-        }
-    }
-
-    // 2. Spirit beast portraits.
-    if person.is_beast {
-        let key = person.species.as_deref().unwrap_or("").trim();
-        if VERIFIED_BEAST_PORTRAITS.contains(&key) {
-            return Some(format!("assets/portraits/beasts/{key}.webp"));
-        }
-        let fold = key.to_ascii_lowercase();
-        let picked = if fold.contains("tiger") || fold.contains("lynx") || fold.contains("ho") {
-            "family_lynx_tiger"
-        } else if fold.contains("bird") || fold.contains("loan") || fold.contains("dieu") {
-            "family_spirit_bird"
-        } else if fold.contains("crane") || fold.contains("bang") || fold.contains("raptor") {
-            "family_crane_raptor"
-        } else if fold.contains("turtle") || fold.contains("quy") || fold.contains("cattle") {
-            "family_cattle_turtle"
-        } else if fold.contains("seal") || fold.contains("giao") || fold.contains("aquatic") {
-            "family_seal_aquatic"
-        } else if fold.contains("steed") || fold.contains("horse") || fold.contains("ky") {
-            "family_spirit_steed"
-        } else if fold.contains("marten") || fold.contains("sable") {
-            "family_sable_marten"
-        } else {
-            "family_wolf_hound"
-        };
-        return Some(format!("assets/portraits/beasts/{picked}.webp"));
-    }
-
-    // 3. Authored cast portrait with aging stage variant (`__p2`, `__p1`).
-    if let Some(cast_key) = person
-        .cast_key
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-    {
-        let stage = portrait_age_stage(person);
-        if stage >= 2 {
-            let p2 = format!("{cast_key}__p2");
-            if cat.cast.contains_key(&p2) {
-                return Some(format!("assets/portraits/cast/{p2}.webp"));
-            }
-        }
-        if stage >= 1 {
-            let p1 = format!("{cast_key}__p1");
-            if cat.cast.contains_key(&p1) {
-                return Some(format!("assets/portraits/cast/{p1}.webp"));
-            }
-        }
-        if cat.cast.contains_key(&cast_key.to_owned()) {
-            return Some(format!("assets/portraits/cast/{cast_key}.webp"));
-        }
-    }
-
-    // 4. Deterministic generic type portrait cascade matching v1 `portrait_picker.gd`.
-    if cat.types.is_empty() {
-        return None;
-    }
-    let sex = match person
-        .gender
-        .as_deref()
-        .map(|s| s.trim().to_ascii_lowercase())
-        .as_deref()
-    {
-        Some("f" | "female" | "nu" | "nữ") => "f",
-        Some("m" | "male" | "nam") => "m",
-        _ => {
-            if fnv1a_32_str(&format!("{}:sex", person.id)).is_multiple_of(2) {
-                "m"
-            } else {
-                "f"
-            }
-        }
-    };
-    let look = match portrait_age_stage(person) {
-        0 => "youth",
-        2 => "elder",
-        _ => "prime",
-    };
-    let tier = if person.realm_index >= 2 {
-        "high"
-    } else {
-        "low"
-    };
-    let dress = portrait_dress_slug(person, db);
-    let prefixes = [
-        format!("{sex}_{look}_{dress}_{tier}_"),
-        format!("{sex}_{look}_loose_{tier}_"),
-        format!("{sex}_{look}_"),
-        format!("{sex}_"),
-    ];
-    let h = fnv1a_32_str(&person.id) as usize;
-    for prefix in &prefixes {
-        let hits: Vec<&str> = cat
-            .types
-            .iter()
-            .filter(|k| k.starts_with(prefix.as_str()))
-            .map(String::as_str)
-            .collect();
-        if !hits.is_empty() {
-            return Some(format!(
-                "assets/portraits/type/{}.webp",
-                hits[h % hits.len()]
-            ));
-        }
-    }
-    Some(format!(
-        "assets/portraits/type/{}.webp",
-        cat.types[h % cat.types.len()]
-    ))
-}
-
-fn verify_portrait_rel_path(norm: &str, cat: &PortraitCatalog) -> Option<String> {
-    let rest = norm.strip_prefix("assets/portraits/")?;
-    let stem = rest.strip_suffix(".webp")?;
-    if let Some(key) = stem.strip_prefix("beasts/") {
-        return VERIFIED_BEAST_PORTRAITS
-            .contains(&key)
-            .then(|| format!("assets/portraits/beasts/{key}.webp"));
-    }
-    if let Some(key) = stem.strip_prefix("cast/") {
-        return cat
-            .cast
-            .contains_key(&key.to_owned())
-            .then(|| format!("assets/portraits/cast/{key}.webp"));
-    }
-    if let Some(key) = stem.strip_prefix("tribulation/") {
-        return cat
-            .tribulation
-            .contains_key(&key.to_owned())
-            .then(|| format!("assets/portraits/tribulation/{key}.webp"));
-    }
-    if let Some(key) = stem.strip_prefix("type/") {
-        return cat
-            .types
-            .iter()
-            .any(|k| k == key)
-            .then(|| format!("assets/portraits/type/{key}.webp"));
-    }
-    None
-}
-
-fn portrait_age_stage(person: &PersonRecord) -> u8 {
-    if person.aged_old {
-        return 2;
-    }
-    if person.age < 24.0 { 0 } else { 1 }
-}
-
-fn portrait_dress_slug(person: &PersonRecord, db: &WorldDb) -> &'static str {
-    let Some(sid) = person
-        .sect_id
-        .as_deref()
-        .and_then(|s| s.parse::<SectId>().ok())
-    else {
-        return "loose";
-    };
-    let Some(sect) = db.sects.get(sid) else {
-        return "loose";
-    };
-    match sect.key.as_str() {
-        "bang_tam" => "bang_tam",
-        "lac_ha" => "lac_ha",
-        "phuong_minh" => "phuong_minh",
-        "thien_xu" => "thien_xu",
-        "thinh_vu" => "thinh_vu",
-        "thuy_vi" => "thuy_vi",
-        "tung_dao" => "tung_dao",
-        _ => match sect.alignment.as_deref().unwrap_or("trung") {
-            "chinh" => "minor_chinh",
-            "ma" => "minor_ma",
-            _ => "minor_trung",
-        },
+pub(crate) fn resolve_clock_abs_season(year: i32, season: u32, db: &WorldDb) -> i64 {
+    let clock = db.world.w_clock.as_ref();
+    let clock_year = clock
+        .and_then(|c| c.get("year"))
+        .and_then(Value::as_i64)
+        .unwrap_or_else(|| i64::from(year));
+    match (
+        clock.and_then(|c| c.get("season")).and_then(Value::as_i64),
+        clock
+            .and_then(|c| c.get("season_i"))
+            .and_then(Value::as_i64),
+    ) {
+        (Some(s), Some(_)) => s,
+        (Some(s), None) if s >= 4 => s,
+        (Some(s), None) => clock_year * 4 + s,
+        (None, Some(si)) => clock_year * 4 + si,
+        (None, None) => i64::from(year) * 4 + i64::from(season),
     }
 }
 
-/// Resolves an optional person ID string (falling back to player or first living NPC).
+/// Computes absolute season from `SessionState` + `WorldDb::world.w_clock`.
+#[must_use]
+pub(crate) fn resolve_abs_season(session: &SessionState, db: &WorldDb) -> i64 {
+    resolve_clock_abs_season(session.year as i32, session.season.max(0) as u32, db)
+}
+
+/// Resolves an optional person ID string (falling back to the active embodied player only;
+/// returns `None` when unembodied instead of hijacking an arbitrary NPC, `RC5C-P3-02`).
 #[must_use]
 pub fn resolve_person_id(
     requested: Option<&str>,
@@ -396,8 +208,283 @@ pub fn resolve_person_id(
     {
         return Some(pid);
     }
-    db.living().first().copied()
+    None
 }
+
+/// Returns `true` when `subject` and `other` have an active `dao_lu`/`spouse` bond AND an
+/// explicit co-residence flag (`extras["co_residing_with"]` or pinned legacy `extras["co_residing"]`),
+/// never plain town/home colocation (`IC-06`, `RC5C-P0-07`).
+#[must_use]
+pub(crate) fn is_co_residing(db: &WorldDb, subject: &PersonRecord, other: &PersonRecord) -> bool {
+    if subject.id == other.id {
+        return false;
+    }
+    let has_spouse_field = subject.spouse_id.as_deref() == Some(other.id.as_str())
+        || other.spouse_id.as_deref() == Some(subject.id.as_str());
+    let has_dao_lu_pin = subject.id.parse::<PersonId>().ok().is_some_and(|spid| {
+        db.ties_by_person(spid).iter().any(|&tid| {
+            let Some(tie) = db.ties.get(tid) else {
+                return false;
+            };
+            if !sim_world::ties::is_pinned(tie) {
+                return false;
+            }
+            let matches_pair = (tie.a == subject.id && tie.b == other.id)
+                || (tie.a == other.id && tie.b == subject.id);
+            if !matches_pair {
+                return false;
+            }
+            let Some(pin_obj) = tie.pin.as_ref().and_then(Value::as_object) else {
+                return false;
+            };
+            let is_pin_active = |key: &str| pin_obj.get(key).is_some_and(is_pin_entry_active);
+            is_pin_active("dao_lu") || is_pin_active("spouse")
+        })
+    });
+    if !has_spouse_field && !has_dao_lu_pin {
+        return false;
+    }
+
+    if other.extras.get("co_residing_with").and_then(Value::as_str) == Some(subject.id.as_str())
+        || subject
+            .extras
+            .get("co_residing_with")
+            .and_then(Value::as_str)
+            == Some(other.id.as_str())
+    {
+        return true;
+    }
+
+    let legacy_flag = |owner: &PersonRecord, target_id: &str| match owner.extras.get("co_residing")
+    {
+        Some(Value::Bool(true)) => true,
+        Some(Value::Object(map)) => map.get(target_id).and_then(Value::as_bool) == Some(true),
+        _ => false,
+    };
+    legacy_flag(other, &subject.id) || legacy_flag(subject, &other.id)
+}
+
+/// Canonical active predicate for a single entry inside `tie.pin` (`RC14-5C-44`).
+/// Rejects `false`, `null`, and object records carrying `"ended": true`.
+#[must_use]
+pub(crate) fn is_pin_entry_active(v: &Value) -> bool {
+    match v {
+        Value::Bool(b) => *b,
+        Value::Null => false,
+        Value::Object(m) => m.get("ended").and_then(Value::as_bool) != Some(true),
+        _ => true,
+    }
+}
+
+/// Resolves an item's template slug defensively from `template_id` with v1 `template` fallback
+/// (`RC14-5C-04`, `IC-W14-M3-04`).
+#[must_use]
+pub(crate) fn item_template_id(it: &sim_data::ItemRecord) -> Option<&str> {
+    it.template_id
+        .as_deref()
+        .filter(|s| !s.is_empty())
+        .or_else(|| {
+            it.template
+                .as_ref()
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+        })
+}
+
+/// True when `it` is neither marked `lost` nor stamped `destroyed_year` (`RC15-5C-20`).
+#[must_use]
+pub(crate) fn is_item_not_lost_or_destroyed(it: &sim_data::ItemRecord) -> bool {
+    it.lost != Some(true) && it.extras.get("destroyed_year").is_none_or(Value::is_null)
+}
+
+/// Locale family used for view text (`vi*`, `zh*`, otherwise English; `RC15-5C-22`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Lang {
+    /// Vietnamese (`vi`, `vi-VN`).
+    Vi,
+    /// Chinese (`zh_CN`, `zh-CN`, `zh-Hans`, ...).
+    Zh,
+    /// English / unknown locales.
+    En,
+}
+
+impl Lang {
+    /// Picks the text for this locale family.
+    #[must_use]
+    pub(crate) fn pick<'a>(self, en: &'a str, vi: &'a str, zh: &'a str) -> &'a str {
+        match self {
+            Self::Vi => vi,
+            Self::Zh => zh,
+            Self::En => en,
+        }
+    }
+
+    /// Normalizes any BCP-47 / POSIX locale tag onto a [`Lang`].
+    #[must_use]
+    pub(crate) fn of(locale: &str) -> Self {
+        let l = locale.trim().to_ascii_lowercase();
+        if l.starts_with("vi") {
+            Self::Vi
+        } else if l.starts_with("zh") {
+            Self::Zh
+        } else {
+            Self::En
+        }
+    }
+}
+
+/// Authored Chinese display name (`zh_cn` / `name_zh`), when the data row carries one.
+#[must_use]
+pub(crate) fn zh_name(fields: &OrdMap<String, sim_data::DataVal>) -> Option<&str> {
+    ["zh_cn", "name_zh"]
+        .iter()
+        .filter_map(|k| fields.get(*k).and_then(sim_data::DataVal::as_str))
+        .find(|s| !s.is_empty())
+}
+
+/// Resolves a spirit beast's loyalty using the canonical v1 default (`0.0`, `RC14-5C-39`).
+#[must_use]
+pub(crate) fn beast_loyalty(b: &PersonRecord) -> f64 {
+    b.loyalty.unwrap_or(0.0)
+}
+
+/// Returns `true` when `key` identifies a place in `session.knowledge` (`"place:..."` or `"l<digits>"`).
+fn is_place_knowledge_key(key: &str) -> bool {
+    if key.starts_with("place:") {
+        return true;
+    }
+    key.strip_prefix('l')
+        .is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// Returns `true` when `session.knowledge` actively tracks discovered places (ignoring non-place
+/// codex entries such as `"recipe:*"`, `"herb:*"`, or `"clues"`, `RC14-5C-01`, `RC14-5C-02`).
+#[must_use]
+pub(crate) fn has_place_knowledge(session: &SessionState) -> bool {
+    if let Some(places_val) = session.knowledge.get("places") {
+        let non_empty = match places_val {
+            Value::Object(m) => !m.is_empty(),
+            Value::Array(a) => !a.is_empty(),
+            _ => false,
+        };
+        if non_empty {
+            return true;
+        }
+    }
+    for bucket in ["known", "seen", "found"] {
+        let Some(val) = session.knowledge.get(bucket) else {
+            continue;
+        };
+        let has_place = match val {
+            Value::Object(m) => m
+                .iter()
+                .any(|(k, v)| v != &Value::Bool(false) && is_place_knowledge_key(k)),
+            Value::Array(arr) => arr
+                .iter()
+                .filter_map(Value::as_str)
+                .any(is_place_knowledge_key),
+            _ => false,
+        };
+        if has_place {
+            return true;
+        }
+    }
+    false
+}
+
+/// Returns `true` when `place_id` is present in `session.knowledge`'s place discovery buckets.
+#[must_use]
+pub(crate) fn mortal_knows_place(session: &SessionState, place_id: &str) -> bool {
+    let prefixed = format!("place:{place_id}");
+    for bucket in ["places", "known", "seen", "found"] {
+        let Some(val) = session.knowledge.get(bucket) else {
+            continue;
+        };
+        let hit = match val {
+            Value::Object(m) => m
+                .get(place_id)
+                .or_else(|| m.get(&prefixed))
+                .is_some_and(|v| v != &Value::Bool(false)),
+            Value::Array(arr) => arr
+                .iter()
+                .filter_map(Value::as_str)
+                .any(|s| s == place_id || s == prefixed),
+            _ => false,
+        };
+        if hit {
+            return true;
+        }
+    }
+    false
+}
+
+/// Canonical place visibility gate mirroring v1 `game_query.gd:_shown()` (`RC14-5C-01`):
+/// - Places with `hidden == Some(true)` (secret realms) are hidden in BOTH Mortal and Observer modes.
+/// - Non-hidden places are always visible in Observer mode or when no place-knowledge bucket exists.
+/// - In Mortal mode with populated place knowledge, visible iff player is here, owns home here,
+///   or `mortal_knows_place(session, &p.id)` holds.
+#[must_use]
+pub(crate) fn is_place_visible(
+    p: &sim_data::PlaceRecord,
+    session: Option<&SessionState>,
+    db: &WorldDb,
+    is_observer: bool,
+) -> bool {
+    if p.hidden == Some(true) {
+        return false;
+    }
+    if is_observer {
+        return true;
+    }
+    let Some(sess) = session else {
+        return true;
+    };
+    if !has_place_knowledge(sess) {
+        return true;
+    }
+    if let Ok(pid) = sess.player_id.parse::<PersonId>()
+        && let Some(player) = db.people.get(pid)
+        && (player.location_id.as_deref() == Some(p.id.as_str())
+            || player.home_id.as_deref() == Some(p.id.as_str()))
+    {
+        return true;
+    }
+    if mortal_knows_place(sess, &p.id) {
+        return true;
+    }
+    // RC15-5C-02: public baseline (`map_knowledge.gd::start`) stays visible even when the seeded
+    // `knowledge["places"]` set is missing or sparse, so one search discovery EXPANDS the map
+    // instead of collapsing it to a single pin.
+    if p.famous == Some(true)
+        || p.kind
+            .as_deref()
+            .is_some_and(|k| PUBLIC_BASELINE_KINDS.contains(&k))
+    {
+        return true;
+    }
+    p.region_id.as_deref().is_some_and(|rid| {
+        sess.player_id
+            .parse::<PersonId>()
+            .ok()
+            .and_then(|pid| db.people.get(pid))
+            .and_then(|pl| pl.home_id.as_deref())
+            .and_then(|hid| parse_prefixed_id::<PlaceId>("l", hid))
+            .and_then(|hid| db.places.get(hid))
+            .is_some_and(|home| home.region_id.as_deref() == Some(rid))
+    })
+}
+
+/// Place kinds every mortal knows from the start (`travel_rules.overview_kinds` defaults).
+const PUBLIC_BASELINE_KINDS: [&str; 8] = [
+    "city",
+    "great_seat",
+    "minor_seat",
+    "town",
+    "sect_hall",
+    "market",
+    "village",
+    "mine",
+];
 
 /// Resolves a place ID string (`"l123"`) to its display name.
 #[must_use]
@@ -603,11 +690,11 @@ pub fn equipped_slot_map(person: &PersonRecord) -> OrdMap<String, String> {
                     continue;
                 };
                 let slot = slots_map
-                    .and_then(|m| m.get(&item_id.to_owned()))
+                    .and_then(|m| m.get(item_id))
                     .map(String::as_str)
                     .filter(|s| !s.is_empty());
                 if let Some(s) = slot {
-                    if out.contains_key(&s.to_owned()) {
+                    if out.contains_key(s) {
                         out.insert(format!("{s}:{extra_idx}"), item_id.to_owned());
                         extra_idx += 1;
                     } else {
@@ -636,3 +723,10 @@ pub fn primary_element(person: &PersonRecord) -> String {
     }
     best.0
 }
+
+#[cfg(test)]
+#[path = "world_map_w13_tests.rs"]
+mod world_map_w13_tests;
+#[cfg(test)]
+#[path = "world_social_w13_tests.rs"]
+mod world_social_w13_tests;

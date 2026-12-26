@@ -8,6 +8,17 @@ use crate::ids::IdKey;
 /// Sentinel stored in `slot_of` when an ID slot is empty or tombstoned.
 const EMPTY_SLOT: u32 = u32::MAX;
 
+/// Highest ID a [`Table`] accepts.
+///
+/// IDs index a dense slot vector, so an absurd ID from a corrupt save would otherwise
+/// allocate gigabytes. A 200-year world uses about 16,000 item IDs; this allows 16.7 million.
+/// Inserting `id == MAX_TABLE_ID` legally advances `next_id` to `MAX_TABLE_ID + 1`, which is the
+/// valid exhausted-table `next_id` sentinel.
+pub const MAX_TABLE_ID: u32 = 1 << 24;
+
+/// Tombstones tolerated before [`Table::remove`] compacts the table.
+const MIN_TOMBSTONES_TO_COMPACT: usize = 1_024;
+
 /// Monotonic entity table indexed by a typed [`IdKey`].
 #[derive(Debug, Clone)]
 pub struct Table<Id: IdKey, T> {
@@ -68,12 +79,15 @@ impl<Id: IdKey, T> Table<Id, T> {
     }
 
     /// Allocates a fresh monotonic ID using `make_value` and appends it.
+    ///
+    /// Returns `None`, leaving the table unchanged, once IDs pass [`MAX_TABLE_ID`].
     pub fn alloc(&mut self, make_value: impl FnOnce(Id) -> T) -> Option<Id> {
         let raw = self.next_id;
+        if raw > MAX_TABLE_ID {
+            return None;
+        }
         let id = Id::from_raw(raw)?;
-        self.next_id = raw.checked_add(1)?;
-        let value = make_value(id);
-        self.insert_with_id(id, value);
+        self.try_insert_with_id(id, make_value(id)).ok()?;
         Some(id)
     }
 
@@ -85,26 +99,49 @@ impl<Id: IdKey, T> Table<Id, T> {
     /// Inserts `value` under an explicit `id`.
     ///
     /// Replaces in-place if `id` is already live; otherwise appends to the
-    /// insertion-order log and advances `next_id` past `id`.
+    /// insertion-order log and advances `next_id` past `id`. An `id` above
+    /// [`MAX_TABLE_ID`] is refused and `value` dropped; use [`Self::try_insert_with_id`]
+    /// for untrusted IDs.
     pub fn insert_with_id(&mut self, id: Id, value: T) -> Option<T> {
+        self.try_insert_with_id(id, value).ok().flatten()
+    }
+
+    /// Like [`Self::insert_with_id`], but hands `value` back as `Err` when `id` is
+    /// above [`MAX_TABLE_ID`] or the table is full.
+    pub fn try_insert_with_id(&mut self, id: Id, value: T) -> Result<Option<T>, T> {
+        if id.get() > MAX_TABLE_ID {
+            return Err(value);
+        }
         let idx = id.get() as usize;
+        let existing_slot = self.slot_of.get(idx).copied().unwrap_or(EMPTY_SLOT);
+        if existing_slot != EMPTY_SLOT {
+            return Ok(self.rows[existing_slot as usize].replace(value));
+        }
+        let Ok(slot_u32) = u32::try_from(self.rows.len()) else {
+            return Err(value);
+        };
         if self.slot_of.len() <= idx {
             self.slot_of.resize(idx + 1, EMPTY_SLOT);
         }
         if self.next_id <= id.get() {
             self.next_id = id.get().saturating_add(1);
         }
-        let existing_slot = self.slot_of[idx];
-        if existing_slot != EMPTY_SLOT {
-            return self.rows[existing_slot as usize].replace(value);
-        }
-        let slot = self.rows.len();
-        let slot_u32 = u32::try_from(slot).ok()?;
         self.rows.push(Some(value));
         self.keys.push(id);
         self.slot_of[idx] = slot_u32;
         self.live = self.live.saturating_add(1);
-        None
+        Ok(None)
+    }
+
+    /// Position of a live `id` in the insertion-order log.
+    ///
+    /// Only the relative order of two slots is meaningful: compaction renumbers them.
+    #[must_use]
+    pub fn order_slot(&self, id: Id) -> Option<u32> {
+        self.slot_of
+            .get(id.get() as usize)
+            .copied()
+            .filter(|&slot| slot != EMPTY_SLOT)
     }
 
     /// Returns a shared reference to the live row for `id`.
@@ -128,6 +165,8 @@ impl<Id: IdKey, T> Table<Id, T> {
     }
 
     /// Removes `id`, leaving a tombstone so remaining order is preserved.
+    ///
+    /// Compacts once tombstones outnumber live rows, so long runs do not grow without bound.
     pub fn remove(&mut self, id: Id) -> Option<T> {
         let slot_entry = self.slot_of.get_mut(id.get() as usize)?;
         let slot = *slot_entry;
@@ -138,6 +177,10 @@ impl<Id: IdKey, T> Table<Id, T> {
         let removed = self.rows.get_mut(slot as usize)?.take();
         if removed.is_some() {
             self.live = self.live.saturating_sub(1);
+        }
+        let tombstones = self.rows.len() - self.live as usize;
+        if tombstones > (self.live as usize).max(MIN_TOMBSTONES_TO_COMPACT) {
+            self.compact();
         }
         removed
     }
@@ -184,6 +227,12 @@ impl<Id: IdKey, T> Table<Id, T> {
         }
         self.rows = new_rows;
         self.keys = new_keys;
+        while self.slot_of.last().copied() == Some(EMPTY_SLOT) {
+            self.slot_of.pop();
+        }
+        if self.slot_of.capacity() > 4 * self.slot_of.len().max(1024) {
+            self.slot_of.shrink_to_fit();
+        }
     }
 }
 
@@ -225,6 +274,41 @@ mod tests {
     }
 
     #[test]
+    fn ids_above_the_ceiling_are_refused_without_allocating() {
+        let mut t: Table<PersonId, &str> = Table::new();
+        let huge = PersonId::from_u32(u32::MAX).unwrap();
+        assert_eq!(t.try_insert_with_id(huge, "x"), Err("x"));
+        assert_eq!(t.insert_with_id(huge, "x"), None);
+        assert!(t.is_empty() && !t.contains_key(huge));
+        assert_eq!(t.next_id(), 1);
+
+        t.set_next_id_floor(MAX_TABLE_ID + 1);
+        assert_eq!(t.alloc(|_| "never"), None);
+        assert!(t.is_empty());
+    }
+
+    #[test]
+    fn remove_compacts_tombstones_and_keeps_order() {
+        let mut t: Table<PersonId, u32> = Table::new();
+        for _ in 0..5_000 {
+            t.alloc(IdKey::get).unwrap();
+        }
+        for raw in 1..=4_990 {
+            assert_eq!(t.remove(PersonId::from_u32(raw).unwrap()), Some(raw));
+        }
+        assert!(t.rows.len() <= 10 + MIN_TOMBSTONES_TO_COMPACT + 1);
+        let live: Vec<u32> = t.iter().map(|(id, _)| id.get()).collect();
+        assert_eq!(live, (4_991..=5_000).collect::<Vec<_>>());
+        assert_eq!(t.next_id(), 5_001);
+        let (a, b) = (
+            PersonId::from_u32(4_991).unwrap(),
+            PersonId::from_u32(5_000).unwrap(),
+        );
+        assert!(t.order_slot(a) < t.order_slot(b));
+        assert_eq!(t.order_slot(PersonId::from_u32(1).unwrap()), None);
+    }
+
+    #[test]
     fn set_next_id_floor_is_monotonic_and_non_zero() {
         let mut t: Table<PersonId, &str> = Table::new();
         t.set_next_id_floor(0);
@@ -237,5 +321,20 @@ mod tests {
         t.set_next_id_floor(10);
         assert_eq!(t.next_id(), 10);
         assert_eq!(t.alloc(|_| "ten").unwrap().get(), 10);
+    }
+
+    #[test]
+    fn compact_trims_trailing_empty_slots_and_shrinks_slot_of() {
+        let mut t: Table<PersonId, u32> = Table::new();
+        let keep = t.alloc(IdKey::get).unwrap();
+        let high = PersonId::from_u32(20_000).unwrap();
+        t.insert_with_id(high, 20_000);
+        assert!(t.slot_of.len() > 20_000);
+        assert_eq!(t.remove(high), Some(20_000));
+        t.compact();
+        assert_eq!(t.slot_of.len(), 2);
+        assert!(t.slot_of.capacity() <= 4 * 1024);
+        assert_eq!(t.get(keep), Some(&1));
+        assert_eq!(t.next_id(), 20_001);
     }
 }

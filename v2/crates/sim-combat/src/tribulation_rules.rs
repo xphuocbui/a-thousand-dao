@@ -4,7 +4,7 @@
 //! `TribulationRunner.compile_boss` (`tribulation_runner.gd:6-36`).
 
 use serde_json::{Map, Value};
-use sim_core::GodotPcg32;
+use sim_core::{GodotPcg32, gmath};
 use sim_data::{DataVal, GameData, TribulationBossDef};
 
 use crate::compiler::compile_build_json;
@@ -28,6 +28,8 @@ pub struct TribulationStepConfig {
     pub bm_max: f64,
     pub m_cap: f64,
     pub rest_pulses: usize,
+    pub sanctuary_rest_pulse_scale: f64,
+    pub sanctuary_m_eff_floor: f64,
     pub is_ascension: bool,
     pub wave_slots: bool,
     pub required_level: i64,
@@ -36,10 +38,50 @@ pub struct TribulationStepConfig {
     pub tempered_buff_mods: Vec<(String, f64)>,
 }
 
+impl Default for TribulationStepConfig {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            from_realm: String::new(),
+            to_realm: String::new(),
+            from_realm_index: -1,
+            to_realm_index: 0,
+            name: "Heavenly Tribulation".to_owned(),
+            lore: String::new(),
+            wave_count: 3,
+            pool_ramp: 1.5,
+            bm_max: 1.5,
+            m_cap: 10.0,
+            rest_pulses: 8,
+            sanctuary_rest_pulse_scale: 10.0,
+            sanctuary_m_eff_floor: 0.5,
+            is_ascension: false,
+            wave_slots: false,
+            required_level: 0,
+            tempered_buff_source: "tribulation_tempered".to_owned(),
+            tempered_buff_label: "Tribulation-Tempered".to_owned(),
+            tempered_buff_mods: Vec::new(),
+        }
+    }
+}
+
+/// Computes bonus rest pulses granted by Sanctuary / Array preparation (`tribulation_rules.gd:237`).
+#[must_use]
+pub fn sanctuary_bonus_rest_pulses(sanctuary_prep_mult: f64, scale: f64) -> usize {
+    let eff_sanc = sanctuary_prep_mult.max(1.0);
+    let eff_scale = scale.max(0.0);
+    if eff_sanc > 1.0 + 1e-9 && eff_scale > 0.0 {
+        gmath::floori((eff_sanc - 1.0) * eff_scale + 1e-9).max(0) as usize
+    } else {
+        0
+    }
+}
+
 /// Reward choice extracted from a cleared or previewed tribulation boss definition.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TribulationRewardChoice {
     pub reward_id: String,
+    pub boss_id: String,
     pub kind: String,
     pub template: String,
     pub qty: u32,
@@ -71,6 +113,19 @@ pub fn realm_slug_index(gd: &GameData, slug: &str) -> Option<i64> {
         .find_map(|(i, (_, k, r))| (k == slug || r.id == slug).then_some(i as i64))
 }
 
+fn dv_i64(v: &DataVal) -> Option<i64> {
+    v.as_i64().or_else(|| {
+        v.as_f64()
+            .filter(|&f| {
+                f.is_finite()
+                    && f.fract() == 0.0
+                    && f >= i64::MIN as f64
+                    && f < 9_223_372_036_854_775_808.0
+            })
+            .map(|f| f as i64)
+    })
+}
+
 /// Returns the non-ascension tribulation step matching `from_realm_idx` (per `tribulation_rules.json`).
 #[must_use]
 pub fn step_for_realm(gd: &GameData, from_realm_idx: i64) -> Option<TribulationStepConfig> {
@@ -80,7 +135,10 @@ pub fn step_for_realm(gd: &GameData, from_realm_idx: i64) -> Option<TribulationS
         .get("tribulation_steps")
         .and_then(DataVal::as_list)?;
     for raw in steps {
-        if raw.get("is_ascension").and_then(DataVal::as_bool) == Some(true) {
+        let step_id = raw.get("id").and_then(DataVal::as_str).unwrap_or("");
+        if raw.get("is_ascension").and_then(DataVal::as_bool) == Some(true)
+            || step_id == "hoa_than_to_ascension"
+        {
             continue;
         }
         let from_slug = raw
@@ -152,14 +210,27 @@ pub fn compute_tribulation_id(
     compute_tribulation_id_with_setup(world_seed, char_id, step_id, abs_season, 0)
 }
 
-/// Deterministically draws `wave_count` distinct bosses weighted by `boss.weight`.
+/// Deterministically draws `wave_count` distinct bosses weighted by `boss.weight`
+/// (unslotted; mirrors `TribulationRules.draw_waves`).
 #[must_use]
-pub fn draw_waves_for_step<'a>(
+pub fn draw_waves<'a>(
     pool: &[&'a TribulationBossDef],
     wave_count: usize,
     tribulation_id: i64,
 ) -> Vec<&'a TribulationBossDef> {
     draw_waves_slotted(pool, wave_count, tribulation_id, false)
+}
+
+/// Deterministically draws `wave_count` distinct bosses for `step`, honoring `step.wave_slots`
+/// (e.g., 4-wave Ascension slot ordering; mirrors `TribulationRules.draw_waves_for_step`).
+#[must_use]
+pub fn draw_waves_for_step<'a>(
+    step: &TribulationStepConfig,
+    pool: &[&'a TribulationBossDef],
+    wave_count: usize,
+    tribulation_id: i64,
+) -> Vec<&'a TribulationBossDef> {
+    draw_waves_slotted(pool, wave_count, tribulation_id, step.wave_slots)
 }
 
 /// Deterministically draws `wave_count` distinct bosses, constraining wave `k` (1-based)
@@ -175,10 +246,7 @@ pub fn draw_waves_slotted<'a>(
         return Vec::new();
     }
     let mut rem: Vec<&'a TribulationBossDef> = pool.to_vec();
-    rem.sort_by(|a, b| a.id.cmp(&b.id));
-    let mut rng = GodotPcg32::from_seed(u64::from(stable_hash_32(&format!(
-        "tk_draw:{tribulation_id}"
-    ))));
+    let mut rng = GodotPcg32::from_seed(tribulation_id as u64);
     let mut out = Vec::with_capacity(wave_count.min(rem.len()));
     for wave_idx in 0..wave_count {
         if rem.is_empty() {
@@ -190,11 +258,7 @@ pub fn draw_waves_slotted<'a>(
                 .iter()
                 .enumerate()
                 .filter_map(|(i, b)| {
-                    let bs = b
-                        .fields
-                        .get("wave_slot")
-                        .and_then(DataVal::as_i64)
-                        .unwrap_or(0);
+                    let bs = b.fields.get("wave_slot").and_then(dv_i64).unwrap_or(0);
                     (bs == slot_k).then_some(i)
                 })
                 .collect();
@@ -206,22 +270,37 @@ pub fn draw_waves_slotted<'a>(
         } else {
             (0..rem.len()).collect()
         };
-        let total_w: f64 = cand_indices.iter().map(|&i| rem[i].weight.max(0.0)).sum();
-        let pick_pos = if total_w <= 0.0 {
-            (rng.randi() as usize) % cand_indices.len()
-        } else {
-            let mut pick = f64::from(rng.randf()) * total_w;
-            let mut hit = cand_indices.len() - 1;
-            for (pos, &i) in cand_indices.iter().enumerate() {
-                pick -= rem[i].weight.max(0.0);
-                if pick <= 0.0 {
-                    hit = pos;
-                    break;
-                }
+        let mut total_w = 0.0_f64;
+        let mut last_pos: Option<usize> = None;
+        let mut bad_w = false;
+        for (pos, &i) in cand_indices.iter().enumerate() {
+            let raw_w = rem[i].weight;
+            if !raw_w.is_finite() {
+                bad_w = true;
+                break;
             }
-            hit
+            let w = raw_w.max(0.0);
+            total_w += w;
+            if w > 0.0 {
+                last_pos = Some(pos);
+            }
+        }
+        let (Some(fallback_pos), false) = (last_pos, bad_w) else {
+            break;
         };
-        let rem_idx = cand_indices[pick_pos];
+        if total_w <= 0.0 || !total_w.is_finite() {
+            break;
+        }
+        let mut pick = f64::from(rng.randf()) * total_w;
+        let mut hit = fallback_pos;
+        for (pos, &i) in cand_indices.iter().enumerate() {
+            pick -= rem[i].weight.max(0.0);
+            if pick < 0.0 {
+                hit = pos;
+                break;
+            }
+        }
+        let rem_idx = cand_indices[hit];
         out.push(rem.remove(rem_idx));
     }
     out
@@ -232,9 +311,15 @@ pub fn compile_tribulation_boss(
     boss: &TribulationBossDef,
     dest_realm: usize,
     m_eff: f64,
-    k: &mut Constants,
+    k: &Constants,
     lib: &LibraryData,
 ) -> Result<Profile, String> {
+    if !m_eff.is_finite() || m_eff <= 0.0 {
+        return Err(format!(
+            "boss {}: m_eff must be finite and > 0 (got {m_eff})",
+            boss.id
+        ));
+    }
     let mut build_obj = match boss.fields.get("build").map(data_val_to_json) {
         Some(Value::Object(m)) => m,
         _ => Map::new(),
@@ -277,9 +362,12 @@ pub fn compile_tribulation_boss(
     prof.boss = true;
     prof.id.clone_from(&boss.id);
     for (dk, val) in resist_map {
-        if let Some(di) = k.dt_names.iter().position(|n| n == &dk)
-            && di < prof.resist.len()
-        {
+        let di = k
+            .dt_names
+            .iter()
+            .position(|n| n == &dk)
+            .ok_or_else(|| format!("boss {}: unknown resist dtype '{dk}'", boss.id))?;
+        if di < prof.resist.len() {
             prof.resist[di] = val;
         }
     }
@@ -303,18 +391,10 @@ pub fn reward_choices_from_bosses(bosses: &[&TribulationBossDef]) -> Vec<Tribula
         let kind = rval
             .get("kind")
             .and_then(DataVal::as_str)
-            .unwrap_or("treasure")
+            .unwrap_or("")
             .to_owned();
-        let qty = rval
-            .get("qty")
-            .and_then(DataVal::as_i64)
-            .unwrap_or(1)
-            .max(1) as u32;
-        let rarity = rval
-            .get("rarity")
-            .and_then(DataVal::as_i64)
-            .unwrap_or(3)
-            .max(0) as u32;
+        let qty = rval.get("qty").and_then(dv_i64).unwrap_or(1).max(1) as u32;
+        let rarity = rval.get("rarity").and_then(dv_i64).unwrap_or(1).max(0) as u32;
         let label = rval
             .get("label")
             .and_then(DataVal::as_str)
@@ -325,9 +405,9 @@ pub fn reward_choices_from_bosses(bosses: &[&TribulationBossDef]) -> Vec<Tribula
                 &template
             })
             .to_owned();
-        let quality = rval.get("quality").and_then(DataVal::as_i64);
-        let age = rval.get("age").and_then(DataVal::as_i64);
-        let tier = rval.get("tier").and_then(DataVal::as_i64);
+        let quality = rval.get("quality").and_then(dv_i64);
+        let age = rval.get("age").and_then(dv_i64);
+        let tier = rval.get("tier").and_then(dv_i64);
         let way_id = rval
             .get("way_id")
             .and_then(DataVal::as_str)
@@ -348,9 +428,16 @@ pub fn reward_choices_from_bosses(bosses: &[&TribulationBossDef]) -> Vec<Tribula
             continue;
         }
         seen.push(reward_id.clone());
+        let boss_id = rval
+            .get("boss_id")
+            .and_then(DataVal::as_str)
+            .filter(|s| !s.is_empty())
+            .unwrap_or(&b.id)
+            .to_owned();
         let summary = format!("{kind} x{qty} (rarity {rarity}) from {}", b.name);
         out.push(TribulationRewardChoice {
             reward_id,
+            boss_id,
             kind,
             template,
             qty,
@@ -368,12 +455,18 @@ pub fn reward_choices_from_bosses(bosses: &[&TribulationBossDef]) -> Vec<Tribula
 
 fn parse_step(gd: &GameData, raw: &DataVal) -> TribulationStepConfig {
     let cfg = &gd.tribulation_rules.config;
-    let top_f = |k: &str, d: f64| {
-        cfg.get(&k.to_owned())
-            .and_then(DataVal::as_f64)
-            .unwrap_or(d)
-    };
+    let top_f = |k: &str, d: f64| cfg.get(k).and_then(DataVal::as_f64).unwrap_or(d);
     let step_f = |k: &str, d: f64| raw.get(k).and_then(DataVal::as_f64).unwrap_or(d);
+    let step_id = raw
+        .get("id")
+        .and_then(DataVal::as_str)
+        .unwrap_or("")
+        .to_owned();
+    let is_ascension = raw
+        .get("is_ascension")
+        .and_then(DataVal::as_bool)
+        .unwrap_or(false)
+        || step_id == "hoa_than_to_ascension";
     let from_realm = raw
         .get("from_realm")
         .and_then(DataVal::as_str)
@@ -385,7 +478,14 @@ fn parse_step(gd: &GameData, raw: &DataVal) -> TribulationStepConfig {
         .unwrap_or("")
         .to_owned();
     let from_realm_index = realm_slug_index(gd, &from_realm).unwrap_or(-1);
-    let to_realm_index = realm_slug_index(gd, &to_realm).unwrap_or((from_realm_index + 1).max(0));
+    let max_realm = gd.realms.len().saturating_sub(1) as i64;
+    let to_realm_index = realm_slug_index(gd, &to_realm).unwrap_or_else(|| {
+        if is_ascension {
+            from_realm_index.clamp(0, max_realm)
+        } else {
+            (from_realm_index + 1).clamp(0, max_realm)
+        }
+    });
     let buff = raw.get("tempered_buff");
     let tempered_buff_source = buff
         .and_then(|b| b.get("source"))
@@ -412,11 +512,7 @@ fn parse_step(gd: &GameData, raw: &DataVal) -> TribulationStepConfig {
         .unwrap_or_default();
 
     TribulationStepConfig {
-        id: raw
-            .get("id")
-            .and_then(DataVal::as_str)
-            .unwrap_or("")
-            .to_owned(),
+        id: step_id,
         from_realm,
         to_realm,
         from_realm_index,
@@ -436,18 +532,14 @@ fn parse_step(gd: &GameData, raw: &DataVal) -> TribulationStepConfig {
         bm_max: step_f("bm_max", top_f("bm_max", 1.5)),
         m_cap: top_f("m_cap", 10.0),
         rest_pulses: step_f("rest_pulses", top_f("rest_pulses", 8.0)).max(0.0) as usize,
-        is_ascension: raw
-            .get("is_ascension")
-            .and_then(DataVal::as_bool)
-            .unwrap_or(false),
+        sanctuary_rest_pulse_scale: top_f("sanctuary_rest_pulse_scale", 10.0).max(0.0),
+        sanctuary_m_eff_floor: top_f("sanctuary_m_eff_floor", 0.5).max(0.0),
+        is_ascension,
         wave_slots: raw
             .get("wave_slots")
             .and_then(DataVal::as_bool)
             .unwrap_or(false),
-        required_level: raw
-            .get("required_level")
-            .and_then(DataVal::as_i64)
-            .unwrap_or(0),
+        required_level: raw.get("required_level").and_then(dv_i64).unwrap_or(0),
         tempered_buff_source,
         tempered_buff_label,
         tempered_buff_mods,

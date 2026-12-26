@@ -1,6 +1,8 @@
 //! Per-pulse processing (`Option B` DoT grouping, regen, fatigue, expiries,
 //! shield recharge, and `EV_PULSE`).
 
+use std::sync::Arc;
+
 use sim_core::gmath;
 
 use super::{DotBatchRef, DotGroupScratch, Fight};
@@ -311,11 +313,21 @@ impl Fight {
                 * nsum
                 * src_m
                 * (1.0 + dmg_buff)
-                * (1.0 - self.k.supp[gap] * (1.0 - (pierce / 100.0).clamp(0.0, self.k.pierce_cap)))
+                * (1.0
+                    - self.k.supp_at(gap)
+                        * (1.0
+                            - gmath::clamp_f64(pierce / 100.0, 0.0, self.k.pierce_cap.max(0.0))))
                 * g.power;
             let dt = self.k.tick_dt[g.el];
-            let el_name = self.k.el_names[g.el].clone();
-            self.tick(g.src_idx, side_idx, amount, dt, &el_name, g.el as i32);
+            let k = Arc::clone(&self.k);
+            self.tick(
+                g.src_idx,
+                side_idx,
+                amount,
+                dt,
+                &k.el_names[g.el],
+                g.el as i32,
+            );
         }
         self.dot_groups_scratch = groups;
         self.dot_batch_refs_scratch = refs;
@@ -335,25 +347,23 @@ impl Fight {
             let info = {
                 let stt = &self.side(side_idx).sts[su];
                 let d = &self.k.status[su];
-                (stt.present && d.is_tick && stt.stacks > 0.0).then(|| {
-                    (
-                        stt.src_idx,
-                        stt.stacks,
-                        d.qi_pct,
-                        d.c_tick,
-                        d.on_qi,
-                        d.dtype,
-                        d.name.clone(),
-                        d.has_standing,
-                        d.standing,
-                    )
-                })
+                (stt.present && d.is_tick && stt.stacks > 0.0).then_some((
+                    stt.src_idx,
+                    stt.stacks,
+                    d.qi_pct,
+                    d.c_tick,
+                    d.on_qi,
+                    d.dtype,
+                    d.has_standing,
+                    d.standing,
+                ))
             };
-            let Some((src2, stacks, qi_pct, c_tick, on_qi, dtype, name, has_standing, standing)) =
-                info
+            let Some((src2, stacks, qi_pct, c_tick, on_qi, dtype, has_standing, standing)) = info
             else {
                 continue;
             };
+            let k = Arc::clone(&self.k);
+            let name = &k.status[su].name;
             let amount2 = if qi_pct > 0.0 {
                 self.qi_max(side_idx) * qi_pct * stacks
             } else {
@@ -376,13 +386,13 @@ impl Fight {
                         LogKind::QiTick,
                         src2,
                         "",
-                        &name,
+                        name,
                         &[amount2, hp_l, qi_l],
                         None,
                     );
                 }
             } else {
-                self.tick(src2, side_idx, amount2, dtype, &name, -1);
+                self.tick(src2, side_idx, amount2, dtype, name, -1);
             }
             if has_standing && standing != 0.0 {
                 let fee = standing * self.qi_max(src2);
@@ -402,13 +412,18 @@ impl Fight {
         } else {
             1.0
         };
-        let stag = 1.0 + stag_n * self.k.stagnation_dampen * stag_sc / 100.0;
+        let stag = (1.0 + stag_n * self.k.stagnation_dampen * stag_sc / 100.0).max(0.01);
         let kk = self.k.regen_k;
         let base_rb = self.side(side_idx).profile.regen_bonus;
         let bonus =
             base_rb + self.bsum(side_idx, BKey::Regen) + self.m(side_idx, ModKeyId::Regen, None);
         let qm = self.qi_max(side_idx);
-        let mut regen = qm * (self.k.regen_base + kk * gmath::ln(1.0 + bonus.max(0.0) / kk)) / stag;
+        let reg_add = if kk > 0.0 {
+            kk * gmath::ln(1.0 + bonus.max(0.0) / kk)
+        } else {
+            bonus.max(0.0)
+        };
+        let mut regen = qm * (self.k.regen_base + reg_add) / stag;
         if self.m(side_idx, ModKeyId::NoRegen, None) > 0.0 {
             regen = 0.0;
         }
@@ -417,7 +432,7 @@ impl Fight {
         if regen > room && self.listens(side_idx, EventId::Overflow) {
             let oev = Context {
                 amount: regen - room,
-                share: (regen - room) / qm,
+                share: if qm > 0.0 { (regen - room) / qm } else { 0.0 },
                 ..Context::default()
             };
             self.fire_event(side_idx, EventId::Overflow, oev);
@@ -443,7 +458,7 @@ impl Fight {
             let mut j_cl: Option<usize> = None;
             let len = self.side(side_idx).debuffs.len();
             for ix in 0..len {
-                let batch = self.side(side_idx).debuffs[ix].clone();
+                let batch = self.side(side_idx).debuffs[ix];
                 if !self.held_fast(&batch) {
                     j_cl = Some(ix);
                     break;
@@ -467,11 +482,13 @@ impl Fight {
         }
         let share = self.side(side_idx).profile.cleanse_share;
         if share != 0.0 {
-            let old = std::mem::take(&mut self.sides[side_idx & 1].debuffs);
-            let mut kept = Vec::with_capacity(old.len());
-            for mut x in old {
+            let len = self.side(side_idx).debuffs.len();
+            let mut kept = Vec::with_capacity(len);
+            for i in 0..len {
+                let mut x = self.side(side_idx).debuffs[i];
                 if !self.held_fast(&x) {
                     x.n *= 1.0 - share;
+                    self.sides[side_idx & 1].debuffs[i].n = x.n;
                 }
                 if x.n >= self.k.cleanse_min_stacks {
                     kept.push(x);
@@ -539,11 +556,12 @@ impl Fight {
                     s.bc_ok = false;
                 }
             } else {
-                let old = std::mem::take(&mut self.sides[side_idx & 1].buffs);
-                let mut kept = Vec::with_capacity(old.len());
+                let len = self.side(side_idx).buffs.len();
+                let mut kept = Vec::with_capacity(len);
                 let mut ended: Vec<(usize, f64, i32)> = Vec::new();
                 let mut changed = false;
-                for mut x in old {
+                for i in 0..len {
+                    let mut x = self.side(side_idx).buffs[i];
                     if x.until == -1 || x.until > now_t {
                         kept.push(x);
                         continue;
@@ -572,6 +590,7 @@ impl Fight {
                             x.n.min(df)
                         };
                         x.n -= lost;
+                        self.sides[side_idx & 1].buffs[i] = x;
                         changed = true;
                         if lost > 0.0 {
                             ended.push((x.el, lost, x.mark));
@@ -586,9 +605,10 @@ impl Fight {
                         }
                     }
                 }
-                self.sides[side_idx & 1].buffs = kept;
                 if changed {
-                    self.sides[side_idx & 1].bc_ok = false;
+                    let s = &mut self.sides[side_idx & 1];
+                    s.buffs = kept;
+                    s.bc_ok = false;
                 }
                 if !ended.is_empty() && self.listens(side_idx, EventId::BatchEnded) {
                     for (el, lost, mark) in ended {

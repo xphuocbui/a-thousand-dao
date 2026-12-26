@@ -77,6 +77,15 @@ pub fn vitality_floor(gd: &GameData) -> f64 {
         .unwrap_or(0.05)
 }
 
+/// Unscaled `Thần thức` before `than_thuc_pct` (`Thần hồn(eff) * per_point * realm_mult * stage_mult`).
+#[must_use]
+pub fn than_thuc_unscaled(person: &PersonRecord, gd: &GameData, sheet: &StatSheet) -> f64 {
+    effective_talent(gd, person, sheet, "than_hon")
+        * derived_f64(gd, "than_thuc_per_than_hon", 1.0)
+        * realm_mult(gd, person.realm_index, "than_thuc_mult", 1.0)
+        * ladder::stage_mult(gd, person.stage)
+}
+
 /// `Thần thức = Thần hồn(eff) * per_point * realm_mult * stage_mult * (1 + than_thuc_pct / 100)`.
 #[must_use]
 pub fn than_thuc(person: &PersonRecord, gd: &GameData, sheet: &StatSheet) -> Breakdown {
@@ -173,6 +182,86 @@ pub fn resist_factor(gd: &GameData, resist_pct: f64) -> f64 {
     gmath::clamp_f64(1.0 - resist_pct / 100.0, lo, hi)
 }
 
+/// `amount` of heart demon after `tam_ma_resist_pct` (losses are not resisted).
+#[must_use]
+pub fn resisted_tam_ma(gd: &GameData, sheet: &StatSheet, amount: f64) -> f64 {
+    if amount > 0.0 {
+        amount * resist_factor(gd, sheet.total("tam_ma_resist_pct"))
+    } else {
+        amount
+    }
+}
+
+/// `Linh lực = realm_base * stage_mult * tech_power * (1 + linh_luc_pct)`,
+/// plus Capability #4's `linh_luc_conversion * khi_huyet_max` when held (`character_rules.gd:34-43`).
+#[must_use]
+pub fn linh_luc(person: &PersonRecord, gd: &GameData, sheet: &StatSheet) -> Breakdown {
+    let mut b = Breakdown::new("linh_luc");
+    let idx = person.realm_index.max(0) as usize;
+    const DEFAULT_LL_BASE: [f64; 5] = [100.0, 800.0, 6_000.0, 50_000.0, 400_000.0];
+    let ll_base = if !gd.realms.is_empty() {
+        let clamped = idx.min(gd.realms.len() - 1);
+        gd.realms
+            .iter()
+            .nth(clamped)
+            .map(|(_, _, r)| r.linh_luc_base)
+            .filter(|&v| v > 0.0)
+            .unwrap_or_else(|| DEFAULT_LL_BASE[idx.min(DEFAULT_LL_BASE.len() - 1)])
+    } else {
+        DEFAULT_LL_BASE[idx.min(DEFAULT_LL_BASE.len() - 1)]
+    };
+    b.base("realm_linh_luc_base", ll_base);
+    b.mul("stage_mult", ladder::stage_mult(gd, person.stage));
+    let ngo = effective_talent(gd, person, sheet, "ngo_tinh");
+    let cp_cfg = crate::cultivation::cong_phap::CongPhapConfig::from_game_data(gd);
+    let lc = LinhCan::from_person(person);
+    let tp = crate::cultivation::cong_phap::tech_power_with_gd(person, &lc, &cp_cfg, ngo, gd);
+    b.mul("tech_power", tp);
+    b.mul("linh_luc_pct", sheet.mult("linh_luc_pct"));
+    let has_cap4 = person.capabilities.as_ref().is_some_and(|raw| {
+        let v = DataVal::from_json(raw);
+        match v {
+            DataVal::List(list) => list.iter().any(|x| x.as_i64() == Some(4)),
+            DataVal::Map(m) => m.get("4").and_then(DataVal::as_bool).unwrap_or(false),
+            _ => false,
+        }
+    });
+    if has_cap4 {
+        let conv = derived_f64(gd, "linh_luc_conversion", 0.20);
+        b.add(
+            "huyet_ngu_linh",
+            conv * khi_huyet_max(person, gd, sheet).total,
+        );
+    }
+    b
+}
+
+/// Adds pill toxicity (`dan_doc`), reduced by `dan_doc_resist_pct` on positive gains,
+/// clamped to `[0, dan_doc_max]` (default `100.0`). Returns the resisted delta.
+pub fn add_dan_doc(
+    person: &mut PersonRecord,
+    gd: &GameData,
+    sheet: &StatSheet,
+    amount: f64,
+) -> f64 {
+    let applied = if amount > 0.0 {
+        amount * resist_factor(gd, sheet.total("dan_doc_resist_pct"))
+    } else {
+        amount
+    };
+    let max = derived_f64(gd, "dan_doc_max", 100.0);
+    person.dan_doc = gmath::clamp_f64(person.dan_doc + applied, 0.0, max);
+    applied
+}
+
+/// Adds heart demon after resistance, clamped to `[0, tam_ma_max]`. Returns the resisted amount.
+pub fn add_tam_ma(person: &mut PersonRecord, gd: &GameData, sheet: &StatSheet, amount: f64) -> f64 {
+    let applied = resisted_tam_ma(gd, sheet, amount);
+    let max = derived_f64(gd, "tam_ma_max", 100.0);
+    person.tam_ma = gmath::clamp_f64(person.tam_ma + applied, 0.0, max);
+    applied
+}
+
 fn derived_f64(gd: &GameData, key: &str, default: f64) -> f64 {
     gd.character_attributes
         .sections
@@ -185,7 +274,7 @@ fn derived_f64(gd: &GameData, key: &str, default: f64) -> f64 {
 fn element_fx_f64(gd: &GameData, key: &str, default: f64) -> f64 {
     gd.character_elements
         .element_effects
-        .get(&key.to_owned())
+        .get(key)
         .copied()
         .unwrap_or(default)
 }
@@ -205,12 +294,15 @@ fn realm_lifespan(gd: &GameData, realm_index: i64) -> f64 {
 
 fn realm_mult(gd: &GameData, realm_index: i64, field: &str, default: f64) -> f64 {
     let idx = realm_index.max(0) as usize;
-    if let Some((_, _, r)) = gd.realms.iter().nth(idx) {
-        if field == "than_thuc_mult" && r.than_thuc_mult > 0.0 {
-            return r.than_thuc_mult;
-        }
-        if field == "khi_huyet_mult" && r.khi_huyet_mult > 0.0 {
-            return r.khi_huyet_mult;
+    if !gd.realms.is_empty() {
+        let clamped = idx.min(gd.realms.len() - 1);
+        if let Some((_, _, r)) = gd.realms.iter().nth(clamped) {
+            if field == "than_thuc_mult" && r.than_thuc_mult > 0.0 {
+                return r.than_thuc_mult;
+            }
+            if field == "khi_huyet_mult" && r.khi_huyet_mult > 0.0 {
+                return r.khi_huyet_mult;
+            }
         }
     }
     if field == "than_thuc_mult" {

@@ -1,13 +1,14 @@
 /**
  * Auto-registered `news` panel backed by live `ViewReq::NewsFeed`.
  *
- * Song-Ming Imperial Gazette / World Chronicle with painted banner header,
- * category medallion filter tabs, search input, year/season grouping icons,
- * and safe clickable `[[key|shown]]` links via `RichMarkupText` + `EntityLink`.
+ * Fixes RC08-P1-43 (resets offset on search, avoids raw `p####` duplicate entity chips
+ * when `text_markup` already embeds `[[id|Name]]`, shows honest filtered-page count),
+ * RC08-P2-04 (`zh_CN`), and RC08-P3-09 (ARIA `tablist`/`tab` + removed redundant tooltip portal).
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { NewsRowDto, NewsView } from "@ttd/bridge-types";
+import { fold } from "../../../l10n/text_norm.js";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
@@ -21,8 +22,8 @@ import {
   RichMarkupText,
   SUBTLE_LABEL_STYLE,
   VirtualList,
-  WindowTooltipPortal,
   formatSeason,
+  formatUserCommandError,
   humanizeSlug,
   resolveBannerArt,
   uiText,
@@ -36,7 +37,7 @@ import {
 } from "../../components/panel_styles.js";
 import {
   NEWS_CATEGORIES,
-  matchesNewsSubCategory,
+  formatNewsEntityFallbackLabel,
   resolveNewsCategoryIcon,
   resolveSeasonIcon,
 } from "./news_helpers.js";
@@ -48,43 +49,71 @@ export const route: WindowRouteMeta = {
   titleKey: "ui.news.title",
 };
 
+type ExtendedNewsRowDto = NewsRowDto & {
+  readonly entity_labels?: Readonly<Record<string, string>>;
+};
+
 function NewsPanel(_props: WindowRouteProps) {
   const lang = useWindowLocale();
   const [category, setCategory] = useState<string>("all");
   const [searchFold, setSearchFold] = useState("");
+  const [offset, setOffset] = useState(0);
+  const PAGE_LIMIT = 250;
 
-  const activeCat = NEWS_CATEGORIES.find((c) => c.id === category) ?? NEWS_CATEGORIES[0]!;
+  const activeCat = NEWS_CATEGORIES.find((c) => c.id === category) ?? NEWS_CATEGORIES[0] ?? {
+    id: "all",
+    queryCategory: null,
+    en: "All",
+    vi: "Tất cả",
+    zh: "全部",
+    iconUrl: "/assets/icons/ui/win_news.png",
+  };
 
   const query = useWindowQuery<NewsView & { readonly kind: "news_feed" }>(
-    `news_feed:${activeCat.queryCategory ?? "all"}`,
+    `news_feed:${activeCat.queryCategory ?? "all"}:${offset}`,
     {
       kind: "news_feed",
       category: activeCat.queryCategory,
-      offset: 0,
-      limit: 250,
+      offset,
+      limit: PAGE_LIMIT,
     },
   );
 
   const data = query.data;
+  useEffect(() => {
+    if (data !== null && offset > 0 && offset >= data.total) {
+      const clamped = data.total <= 0 ? 0 : Math.floor((data.total - 1) / PAGE_LIMIT) * PAGE_LIMIT;
+      setOffset(clamped);
+    }
+  }, [data, offset]);
+
+  const isClientFiltered =
+    searchFold.length > 0 || (activeCat.queryCategory === null && category !== "all");
 
   const filteredRows = useMemo(() => {
-    if (data === null) return [];
-    return data.rows.filter((row) => {
-      if (!matchesNewsSubCategory(row.category, category)) return false;
+    if (data === null) return [] as readonly ExtendedNewsRowDto[];
+    return (data.rows as readonly ExtendedNewsRowDto[]).filter((row) => {
       if (searchFold.length === 0) return true;
+      const labelHay = row.entity_labels
+        ? Object.values(row.entity_labels).join(" ")
+        : "";
       return (
-        row.text_markup.toLowerCase().includes(searchFold) ||
-        row.category.toLowerCase().includes(searchFold) ||
-        row.entity_ids.some((e) => e.toLowerCase().includes(searchFold))
+        fold(row.text_markup).includes(searchFold) ||
+        fold(row.category).includes(searchFold) ||
+        fold(labelHay).includes(searchFold) ||
+        row.entity_ids.some((e) => fold(e).includes(searchFold))
       );
     });
-  }, [category, data, searchFold]);
+  }, [data, searchFold]);
 
-  const renderNewsRow = (row: NewsRowDto, index: number) => {
+  const renderNewsRow = (row: ExtendedNewsRowDto, index: number) => {
     const prev = index > 0 ? (filteredRows[index - 1] ?? null) : null;
     const isNewSeasonGroup = prev === null || prev.year !== row.year || prev.season !== row.season;
     const catIcon = resolveNewsCategoryIcon(row.category);
     const seasonIcon = resolveSeasonIcon(row.season);
+    const unlinkedEntities = row.entity_ids.filter(
+      (eid) => !row.text_markup.includes(`[[${eid}|`) && !row.text_markup.includes(`[[${eid}]]`),
+    );
 
     return (
       <article
@@ -141,10 +170,14 @@ function NewsPanel(_props: WindowRouteProps) {
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <RichMarkupText markup={row.text_markup} />
-            {row.entity_ids.length > 0 && (
+            {unlinkedEntities.length > 0 && (
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 3, fontSize: "var(--ttd-text-xs)" }}>
-                {row.entity_ids.slice(0, 4).map((eid) => (
-                  <EntityLink key={`${row.id}-${eid}`} entityKey={eid} label={eid} />
+                {unlinkedEntities.slice(0, 4).map((eid) => (
+                  <EntityLink
+                    key={`${row.id}-${eid}`}
+                    entityKey={eid}
+                    label={formatNewsEntityFallbackLabel(eid, row.entity_labels?.[eid], lang)}
+                  />
                 ))}
               </div>
             )}
@@ -156,8 +189,6 @@ function NewsPanel(_props: WindowRouteProps) {
 
   return (
     <div style={LIST_STACK_STYLE} data-testid="window-news">
-      <WindowTooltipPortal />
-
       <div
         style={{
           position: "relative",
@@ -188,15 +219,15 @@ function NewsPanel(_props: WindowRouteProps) {
           <img src="/assets/icons/ui/win_news.png" alt="" aria-hidden="true" width={28} height={28} style={{ objectFit: "contain" }} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-heading)", fontWeight: 600, color: "var(--ttd-gold-text)" }}>
-              {uiText(lang, "Imperial Gazette & Chronicle", "Thiên Hạ Nhật Báo")}
+              {uiText(lang, "Imperial Gazette & Chronicle", "Thiên Hạ Nhật Báo", "天下邸报与纪事")}
             </div>
             <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-gold-tab)" }}>
-              {uiText(lang, "Wars, breakthroughs, auctions, sects & eras", "Chiến sự, đột phá, đấu giá, tông môn và kỷ nguyên")}
+              {uiText(lang, "Wars, breakthroughs, auctions, sects & eras", "Chiến sự, đột phá, đấu giá, tông môn và kỷ nguyên", "战事、突破、拍卖、宗门与纪元")}
             </div>
           </div>
           {data !== null && (
             <span style={{ ...PILL_BADGE_STYLE, backgroundColor: "var(--ttd-lacquer-deep)", color: "var(--ttd-gold-tab)", borderColor: "var(--ttd-brass-bright)" }} data-testid="news-total">
-              {data.total}
+              {isClientFiltered ? `${filteredRows.length} / ${data.rows.length}` : data.total}
             </span>
           )}
         </div>
@@ -207,38 +238,76 @@ function NewsPanel(_props: WindowRouteProps) {
           id="news-search-input"
           className="ttd-input"
           type="search"
-          ariaLabel={uiText(lang, "Search chronicle", "Tìm kiếm tin tức")}
-          placeholder={uiText(lang, "Search events, people, sects...", "Tìm sự kiện, nhân vật, tông môn...")}
+          ariaLabel={uiText(lang, "Search chronicle", "Tìm kiếm tin tức", "搜索纪事")}
+          placeholder={uiText(lang, "Search events, people, sects...", "Tìm sự kiện, nhân vật, tông môn...", "搜索事件、人物、宗门...")}
           debounceMs={80}
-          onDebouncedChange={(_raw, folded) => setSearchFold(folded)}
+          onDebouncedChange={(_raw, folded) => {
+            setSearchFold(folded);
+            setOffset(0);
+          }}
         />
-        <div style={FILTER_ROW_STYLE}>
+        <div role="tablist" aria-label={uiText(lang, "News categories", "Danh mục tin", "邸报分类")} style={FILTER_ROW_STYLE}>
           {NEWS_CATEGORIES.map((cat) => (
             <button
               key={cat.id}
               type="button"
+              role="tab"
+              aria-selected={category === cat.id}
               style={category === cat.id ? PANEL_TAB_ACTIVE_STYLE : PANEL_TAB_STYLE}
               data-testid={`news-cat-${cat.id}`}
               onClick={() => {
                 setCategory(cat.id);
+                setOffset(0);
                 playUiCue("tab_switch");
               }}
             >
               <img src={cat.iconUrl} alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
-              {uiText(lang, cat.en, cat.vi)}
+              {uiText(lang, cat.en, cat.vi, cat.zh)}
             </button>
           ))}
         </div>
         <span style={SUBTLE_LABEL_STYLE}>
-          {uiText(lang, "Showing", "Hiển thị")} {filteredRows.length} · {uiText(lang, "click entity links to inspect", "nhấp liên kết để xem chi tiết")}
+          {isClientFiltered
+            ? uiText(lang, `Filtered ${filteredRows.length} on this page (${data?.total ?? 0} total)`, `Lọc ${filteredRows.length} trên trang này (${data?.total ?? 0} tổng)`, `本页筛选 ${filteredRows.length} 条（共 ${data?.total ?? 0} 条）`)
+            : `${uiText(lang, "Showing", "Hiển thị", "显示")} ${filteredRows.length} · ${uiText(lang, "click entity links to inspect", "nhấp liên kết để xem chi tiết", "点击词条查看详情")}`}
         </span>
       </section>
 
-      {query.loading && data === null && (
-        <div style={NOTICE_STYLE}>{uiText(lang, "Loading world chronicle...", "Đang tải tin tức thế giới...")}</div>
+      {data !== null && (offset > 0 || offset + PAGE_LIMIT < data.total) && (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+          <button
+            type="button"
+            className="ttd-btn ttd-btn-compact"
+            disabled={offset === 0}
+            data-testid="btn-news-prev-page"
+            onClick={() => setOffset((o) => Math.max(0, o - PAGE_LIMIT))}
+          >
+            {uiText(lang, "‹ Newer", "‹ Mới hơn", "‹ 较新")}
+          </button>
+          <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontVariantNumeric: "tabular-nums" }}>
+            {offset + 1}–{Math.min(offset + data.rows.length, data.total)} / {data.total}
+          </span>
+          <button
+            type="button"
+            className="ttd-btn ttd-btn-compact"
+            disabled={offset + PAGE_LIMIT >= data.total}
+            data-testid="btn-news-next-page"
+            onClick={() => setOffset((o) => o + PAGE_LIMIT)}
+          >
+            {uiText(lang, "Older ›", "Cũ hơn ›", "较旧 ›")}
+          </button>
+        </div>
       )}
 
-      {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{query.error}</div>}
+      {query.loading && data === null && (
+        <div style={NOTICE_STYLE}>{uiText(lang, "Loading world chronicle...", "Đang tải tin tức thế giới...", "正在载入天下纪事...")}</div>
+      )}
+
+      {query.error !== null && (
+        <div style={ERROR_NOTICE_STYLE} role="alert">
+          {formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}
+        </div>
+      )}
 
       {data !== null && (
         <div style={{ border: "1px solid var(--ttd-parchment-border)", borderRadius: 4, backgroundColor: "var(--ttd-parchment-card)", overflow: "hidden" }}>
@@ -249,8 +318,8 @@ function NewsPanel(_props: WindowRouteProps) {
             getItemKey={(row) => row.id}
             renderItem={(row, idx) => renderNewsRow(row, idx)}
             testId="news-virtual-list"
-            ariaLabel={uiText(lang, "Chronicle news feed", "Dòng tin tức")}
-            emptyState={uiText(lang, "No events match this filter.", "Không có sự kiện phù hợp.")}
+            ariaLabel={uiText(lang, "Chronicle news feed", "Dòng tin tức", "天下纪事列表")}
+            emptyState={uiText(lang, "No events match this filter.", "Không có sự kiện phù hợp.", "暂无匹配事件。")}
           />
         </div>
       )}

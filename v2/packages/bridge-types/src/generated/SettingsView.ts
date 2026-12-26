@@ -67,4 +67,32 @@ colorblind: boolean,
 /**
  * Fighter visual style (`"style_c"` or `"chibi"`).
  */
-fighter_style: string, };
+fighter_style: string, 
+/**
+ * Enable single-letter keyboard hotkeys (`IC-W15-M1-SETTINGS`).
+ */
+letter_hotkeys: boolean, 
+/**
+ * Enable vertical sync in the desktop/WebGL presentation loop.
+ */
+vsync: boolean, 
+/**
+ * Combat playback speed multiplier (`0.5`, `1.0`, `2.0`, or `4.0`).
+ */
+fight_speed: number, 
+/**
+ * Automatically pace combat rounds without pausing between exchanges.
+ */
+fight_auto_pace: boolean, 
+/**
+ * Spirit stone display format (`"plain"` or `"graded"`).
+ */
+spirit_stone_format: string, 
+/**
+ * Show contextual hints for new players.
+ */
+new_player_hints: boolean, 
+/**
+ * Presentation mode for quiet seasons (`"toast"` or `"modal"`).
+ */
+quiet_season_mode: string, };

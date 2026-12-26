@@ -41,10 +41,34 @@ affinity: number,
  */
 feud_score: number, 
 /**
- * Debt balance summary.
+ * Actual Linh Thach currency debt (`0.0` when absent).
  */
 debt_lt: number, 
 /**
  * True when counterparty is living.
  */
-alive: boolean, };
+alive: boolean, 
+/**
+ * True when currently co-residing with the subject person.
+ */
+co_residing: boolean, 
+/**
+ * Counterparty age in years when known.
+ */
+target_age: number | null, 
+/**
+ * True when counterparty is a disciple of the subject person.
+ */
+is_disciple: boolean, 
+/**
+ * Dimensionless favour/debt strength (`0.0..=100.0`, distinct from LT currency).
+ */
+debt_strength: number, 
+/**
+ * Counterparty's affiliated sect ID when known (`IC-W15-M4-06`).
+ */
+target_sect_id?: string | null, 
+/**
+ * True when pinning this tie conflicts with an existing pinned tie slot.
+ */
+has_conflicting_pin: boolean, };

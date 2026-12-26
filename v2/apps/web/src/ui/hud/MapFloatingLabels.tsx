@@ -7,10 +7,15 @@
  */
 
 import type { CSSProperties } from "react";
+import { computeSectHaloStrokePx } from "../../render/map/map_label_layout.js";
 import type { MapFloatingLabel } from "../../render/map/map_labels.js";
+
+export { computeSectHaloStrokePx };
 
 export interface MapFloatingLabelsProps {
   readonly labels: readonly MapFloatingLabel[];
+  /** Optional override for ivory-on-espresso great-sect polarity on dark analytical choropleths. */
+  readonly analyticalLens?: boolean;
 }
 
 const LAYER_STYLE: CSSProperties = {
@@ -26,7 +31,6 @@ const SECT_LABEL_STYLE: CSSProperties = {
   left: 0,
   top: 0,
   fontFamily: "var(--ttd-font-heading)",
-  fontSize: 21,
   fontWeight: 700,
   letterSpacing: "0.08em",
   textTransform: "uppercase",
@@ -44,7 +48,6 @@ const REGION_LABEL_STYLE: CSSProperties = {
   left: 0,
   top: 0,
   fontFamily: "var(--ttd-font-heading)",
-  fontSize: 14,
   fontWeight: 600,
   letterSpacing: "0.06em",
   textAlign: "center",
@@ -54,7 +57,6 @@ const REGION_LABEL_STYLE: CSSProperties = {
   textShadow: "0 1px 2px var(--ttd-parchment-light)",
   whiteSpace: "nowrap",
   lineHeight: 1.12,
-  opacity: 0.94,
 };
 
 const SEAT_LABEL_STYLE: CSSProperties = {
@@ -62,7 +64,6 @@ const SEAT_LABEL_STYLE: CSSProperties = {
   left: 0,
   top: 0,
   fontFamily: "var(--ttd-font-body)",
-  fontSize: "var(--ttd-text-caption)",
   fontWeight: 600,
   letterSpacing: "0.02em",
   textAlign: "center",
@@ -74,8 +75,8 @@ const SEAT_LABEL_STYLE: CSSProperties = {
   lineHeight: 1.15,
 };
 
-/** Renders box-free dark-ink calligraphic great-sect, region, and zoomed-in seat labels over the map. */
-export function MapFloatingLabels({ labels }: MapFloatingLabelsProps) {
+/** Renders box-free dark-ink (or ivory on analytical lenses) great-sect, region, and zoomed-in seat labels. */
+export function MapFloatingLabels({ labels, analyticalLens = false }: MapFloatingLabelsProps) {
   if (labels.length === 0) return null;
   return (
     <div style={LAYER_STYLE} aria-hidden="true" data-testid="map-floating-labels">
@@ -86,15 +87,28 @@ export function MapFloatingLabels({ labels }: MapFloatingLabelsProps) {
             : label.kind === "region"
               ? REGION_LABEL_STYLE
               : SEAT_LABEL_STYLE;
-        const strokeWidth = label.kind === "great_sect" ? `${Math.max(3.5, Math.min(7, label.fontSize * 0.24)).toFixed(1)}px` : undefined;
+        const isAnalyticalSect = label.kind === "great_sect" && (label.analytical === true || analyticalLens);
+        const strokeWidth =
+          label.kind === "great_sect"
+            ? `${computeSectHaloStrokePx(label.fontSize, isAnalyticalSect).toFixed(1)}px`
+            : undefined;
+        const haloToken = isAnalyticalSect ? "var(--ttd-recess)" : "var(--ttd-parchment-light)";
         return (
           <div
             key={label.id}
+            data-label-id={label.id}
             data-label-kind={label.kind}
             style={{
               ...base,
               fontSize: label.fontSize,
-              ...(strokeWidth !== undefined ? { WebkitTextStroke: `${strokeWidth} var(--ttd-parchment-light)` } : {}),
+              ...(label.opacity !== undefined ? { opacity: label.opacity } : {}),
+              ...(isAnalyticalSect
+                ? {
+                    color: "var(--ttd-parchment-light)",
+                    textShadow: `0 1px 3px ${haloToken}, 0 0 6px ${haloToken}`,
+                  }
+                : {}),
+              ...(strokeWidth !== undefined ? { WebkitTextStroke: `${strokeWidth} ${haloToken}` } : {}),
               transform: `translate(${label.screenX}px, ${label.screenY}px) translate(-50%, -50%)`,
             }}
           >

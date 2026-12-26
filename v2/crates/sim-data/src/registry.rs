@@ -65,11 +65,16 @@ use crate::ingest_world::{
     ingest_world_history_full, ingest_world_place_lore, ingest_world_provinces_full,
     parse_provinces_rules, parse_world_generation, parse_world_map, parse_world_names,
 };
+use crate::load_checks::{
+    check_cast_ratings_digest, check_file_shape, check_required_stems,
+    check_social_and_ages_configs,
+};
 use crate::loader::AssetSource;
 use crate::registry_ingest::{
-    ingest_realms, ingest_vfx_recipes, ingest_world_continent, opt_str, req_str, req_u32,
+    ingest_realms, ingest_vfx_recipes, ingest_world_continent, opt_str, req_str, req_strict_u32,
 };
 use crate::shard::{LoadedSourceKind, discover_active_stems, load_logical_stem};
+use crate::stem_shapes::check_stem_shape;
 
 /// Loaded static definition bundle with typed interned registries.
 #[derive(Debug, Default, Clone)]
@@ -164,10 +169,6 @@ pub struct GameData {
     pub vfx_recipes: Interner<VfxRecipeDef>,
     /// Observer and god mode configuration summary.
     pub observer_mode: ObserverModeDef,
-    /// Entry count validated from `cast_ratings.json` (`1,895`).
-    pub cast_ratings_count: usize,
-    /// People count validated from `world_history.json` (`2,014`).
-    pub history_people_count: usize,
     // --- Wave 7A-Pre full 85-stem typed additions (all additive, zero breaking changes) ---
     /// Full `cast_ratings.json` entries (`1,895`).
     pub cast_ratings: CastRatingsDef,
@@ -267,6 +268,8 @@ pub struct GameData {
     pub great_projects: GreatProjectsDef,
     /// Full `l10n_config.json` rules and locale profiles.
     pub l10n_config: L10nConfigDef,
+    /// Whether [`Self::release_template_library_duplicates`] has emptied duplicate narrative tables.
+    pub templates_released: bool,
     /// Loaded presentation/UI/audio stems (`audio_config`, `dao_do_edge_styles`, `dao_do_halos`, `sfx_recipes`, `tile_biome_art`, `ui_hud`, `ui_symbols`, `ui_terms`, `ui_windows`).
     pub presentation: PresentationConfigsDef,
 }
@@ -274,7 +277,8 @@ pub struct GameData {
 impl GameData {
     /// Releases event/story/scripted/cast-life/dialogue tables already materialized inside
     /// `TemplateLibrary` and `CachedStoryData` while preserving `active_files` metadata
-    /// (reclaims ~55–70 MiB in single-host desktop/WASM builds).
+    /// (reclaims ~55–70 MiB in single-host desktop/WASM builds) and sets
+    /// [`Self::templates_released`] so callers do not re-install emptied tables into caches.
     pub fn release_template_library_duplicates(&mut self) {
         self.stories = Interner::new();
         self.story_events = Interner::new();
@@ -284,6 +288,7 @@ impl GameData {
         self.scripted_events = Interner::new();
         self.cast_life_events = CastLifeEventsDef::default();
         self.npc_dialogue_lines = NpcDialogueLinesDef::default();
+        self.templates_released = true;
     }
 }
 
@@ -293,20 +298,64 @@ impl schemars::JsonSchema for GameData {
     }
 
     fn json_schema(generator: &mut schemars::SchemaGenerator) -> schemars::Schema {
-        GameDataSchemaStub::json_schema(generator)
+        GameDataSchemaSummary::json_schema(generator)
     }
 }
 
-#[derive(schemars::JsonSchema)]
-#[allow(dead_code)]
-struct GameDataSchemaStub {
-    version: String,
-    w_meta: WMetaAnchors,
-    active_file_count: usize,
-    active_files: Vec<ActiveFileSummary>,
+/// Top-level JSON schema summary matching [`GameData`]'s serialized metadata fields.
+#[derive(Debug, Clone, serde::Serialize, schemars::JsonSchema)]
+pub struct GameDataSchemaSummary {
+    /// Bundle version tag.
+    pub version: String,
+    /// Exact `w_meta` anchors validated against `data_summary.json`.
+    pub w_meta: WMetaAnchors,
+    /// Count of active top-level JSON stems loaded.
+    pub active_file_count: usize,
+    /// Summary of every active logical JSON loaded, keyed by logical stem.
+    pub active_files: std::collections::BTreeMap<String, ActiveFileSummary>,
 }
 
 impl GameData {
+    /// Returns a schema-aligned top-level metadata summary for diagnostics and schema tests.
+    #[must_use]
+    pub fn schema_summary(&self) -> GameDataSchemaSummary {
+        let active_files = self
+            .active_files
+            .iter()
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        GameDataSchemaSummary {
+            version: self.version.clone(),
+            w_meta: self.w_meta.clone(),
+            active_file_count: self.active_files.len(),
+            active_files,
+        }
+    }
+
+    /// Reorders `npc_dialogue_lines.tone_by_trait` into exact `traits.json["personality"]`
+    /// catalogue order (`IC-W14-M1-INT-02`), preventing `serde_json` `BTreeMap` alphabetical
+    /// ordering from altering dialogue tone resolution.
+    fn canonicalize_dialogue_tone_order(&mut self) {
+        if self.npc_dialogue_lines.tone_by_trait.is_empty() {
+            return;
+        }
+        let existing = std::mem::take(&mut self.npc_dialogue_lines.tone_by_trait);
+        let mut ordered = OrdMap::new();
+        for (_, _, trait_def) in self.traits.iter() {
+            if trait_def.category == "personality"
+                && let Some(tone) = existing.get(&trait_def.id)
+            {
+                ordered.insert(trait_def.id.clone(), tone.clone());
+            }
+        }
+        for (k, v) in existing.iter() {
+            if !ordered.contains_key(k) {
+                ordered.insert(k.clone(), v.clone());
+            }
+        }
+        self.npc_dialogue_lines.tone_by_trait = ordered;
+    }
+
     /// Returns an empty definition bundle for skeleton and unit tests.
     #[must_use]
     pub fn empty() -> Self {
@@ -320,6 +369,11 @@ impl GameData {
     ///
     /// Each file is parsed with duplicate-key rejection, typed into compact structs
     /// for all Wave 1 and Wave 2 registries, and its raw [`serde_json::Value`] is dropped immediately.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a non-object root, a `schema_version` below 1, an unknown stem, or a bundle that
+    /// lacks any of [`crate::REQUIRED_STEMS`].
     pub fn load(source: &dyn AssetSource) -> SimResult<Self> {
         let stems = discover_active_stems(source)?;
         let mut data = Self {
@@ -329,10 +383,25 @@ impl GameData {
 
         for stem in stems {
             let (value, kind, byte_len) = load_logical_stem(source, &stem)?;
+            check_file_shape(&stem, &value)?;
             let summary = summarize_file(&stem, kind, byte_len, &value);
             data.ingest_stem(&stem, value)?;
             data.active_files.insert(stem, summary);
         }
+        check_required_stems(|stem| data.active_files.get(&stem.to_owned()).is_some())?;
+        check_cast_ratings_digest(
+            &data.cast_ratings,
+            &data.w_meta.world_history_data_version,
+            data.w_meta.world_data_version,
+            &data.w_meta.cast_ratings_data_version,
+            &data.combat_rankings.data_version,
+        )?;
+        check_social_and_ages_configs(
+            &data.npc_agency,
+            &data.npc_emergent_arcs,
+            &data.dynamic_ages,
+        )?;
+        data.canonicalize_dialogue_tone_order();
 
         Ok(data)
     }
@@ -356,30 +425,31 @@ impl GameData {
     }
 
     fn ingest_stem(&mut self, stem: &str, value: Value) -> SimResult<()> {
+        check_stem_shape(stem, &value)?;
         match stem {
             // World, geography, history, names, lore, provinces & map configs.
             "provinces" => {
-                self.w_meta.provinces_version = req_u32(&value, "provinces_version", stem)?;
+                self.w_meta.provinces_version = req_strict_u32(&value, "provinces_version", stem)?;
                 self.provinces_rules = parse_provinces_rules(&value);
             }
             "world_continent" => {
                 self.w_meta.map_version = req_str(&value, "map_version", stem)?;
-                ingest_world_continent(self, &value);
+                ingest_world_continent(self, &value)?;
             }
             "world_provinces" => ingest_world_provinces_full(self, &value)?,
             "world_history" => {
-                self.w_meta.world_data_version = req_u32(&value, "world_data_version", stem)?;
+                self.w_meta.world_data_version =
+                    req_strict_u32(&value, "world_data_version", stem)?;
                 self.w_meta.world_history_data_version = req_str(&value, "data_version", stem)?;
-                ingest_world_history_full(self, &value);
+                ingest_world_history_full(self, &value)?;
             }
             "world_names" => self.world_names = parse_world_names(&value),
             "world_generation" => self.world_generation = parse_world_generation(&value),
-            "world_place_lore" => ingest_world_place_lore(self, &value),
+            "world_place_lore" => ingest_world_place_lore(self, &value)?,
             "world_map" => self.world_map_config = parse_world_map(&value),
             "cast_ratings" => {
                 self.w_meta.cast_ratings_data_version = opt_str(&value, "data_version");
-                self.cast_ratings = parse_cast_ratings(&value);
-                self.cast_ratings_count = self.cast_ratings.entries.len();
+                self.cast_ratings = parse_cast_ratings(&value)?;
             }
             // Combat & rankings.
             "combat_engine" => self.combat_engine = parse_combat_engine(&value),
@@ -395,22 +465,22 @@ impl GameData {
             "dao_do_tree" => self.dao_do_tree = parse_dao_do_tree(&value),
             "dao_do_masteries" => self.dao_do_masteries = parse_dao_do_masteries(&value),
             "dao_do_side_trees" => self.dao_do_side_trees = parse_dao_do_side_trees(&value),
-            "dao_do_capabilities" => ingest_dao_do_capabilities(self, &value),
+            "dao_do_capabilities" => ingest_dao_do_capabilities(self, &value)?,
             "dao" => ingest_dao(self, &value)?,
             // Items, equipment, crafting & alchemy.
-            "items_sets" => self.items_sets = parse_items_sets(&value),
+            "items_sets" => self.items_sets = parse_items_sets(&value)?,
             "items_named" => ingest_items_named(self, &value)?,
             "items_artifacts" => self.items_artifacts = parse_items_artifacts(&value),
-            "items_cong_phap" => self.items_cong_phap = parse_items_cong_phap(&value),
-            "items_herbs" => self.items_herbs = parse_items_herbs(&value),
-            "items_materials" => ingest_items_materials(self, &value),
-            "items_recipes" => self.items_recipes = parse_items_recipes(&value),
-            "items_treasures" => ingest_items_treasures(self, &value),
+            "items_cong_phap" => self.items_cong_phap = parse_items_cong_phap(&value)?,
+            "items_herbs" => self.items_herbs = parse_items_herbs(&value)?,
+            "items_materials" => ingest_items_materials(self, &value)?,
+            "items_recipes" => self.items_recipes = parse_items_recipes(&value)?,
+            "items_treasures" => ingest_items_treasures(self, &value)?,
             "items_rarity" => self.items_rarity = parse_items_rarity(&value),
-            "crafting_diagrams" => self.crafting_diagrams = parse_crafting_diagrams(&value),
-            "crafting_formations" => self.crafting_formations = parse_crafting_formations(&value),
+            "crafting_diagrams" => self.crafting_diagrams = parse_crafting_diagrams(&value)?,
+            "crafting_formations" => self.crafting_formations = parse_crafting_formations(&value)?,
             "crafting_refining" => self.crafting_refining = parse_crafting_refining(&value),
-            "crafting_talismans" => self.crafting_talismans = parse_crafting_talismans(&value),
+            "crafting_talismans" => self.crafting_talismans = parse_crafting_talismans(&value)?,
             // Character, traits, cultivation, tribulations & creatures.
             "character_attributes" => {
                 self.character_attributes = parse_character_attributes(&value);
@@ -420,13 +490,13 @@ impl GameData {
                 self.character_stat_labels = parse_character_stat_labels(&value);
             }
             "character_edges" => self.character_edges = parse_character_edges(&value),
-            "traits" => ingest_traits_full(self, &value),
+            "traits" => ingest_traits_full(self, &value)?,
             "cultivation_realms" => {
                 ingest_realms(self, &value)?;
                 self.cultivation_realms_meta = parse_cultivation_realms_meta(&value);
             }
             "tribulation_rules" => self.tribulation_rules = parse_tribulation_rules(&value),
-            "tribulation_bosses" => ingest_tribulation_bosses(self, &value),
+            "tribulation_bosses" => ingest_tribulation_bosses(self, &value)?,
             "creatures_linh_thu" => self.creatures_linh_thu = parse_creatures_config(&value),
             "creatures_linh_trung" => self.creatures_linh_trung = parse_creatures_config(&value),
             // Stories, events, scripted world events & cast life.
@@ -436,16 +506,16 @@ impl GameData {
             "events_cultivation" => self.events_cultivation = parse_events_cultivation(&value)?,
             "events_budgets" => self.events_budgets = parse_events_budgets(&value),
             "world_scripted_events" => ingest_scripted_events(self, &value)?,
-            "cast_life_events" => self.cast_life_events = parse_cast_life_events(&value),
+            "cast_life_events" => self.cast_life_events = parse_cast_life_events(&value)?,
             // Quests, interactions, dialogue, agency, arcs, relationships & ages.
             "quest_templates" => ingest_quest_templates(self, &value)?,
             "quest_rules" => self.quest_rules = parse_quest_rules(&value),
             "npc_interactions" => self.npc_interactions = parse_npc_interactions(&value)?,
             "npc_dialogue_lines" => self.npc_dialogue_lines = parse_npc_dialogue_lines(&value),
-            "npc_agency" => self.npc_agency = parse_npc_agency(&value),
-            "npc_emergent_arcs" => self.npc_emergent_arcs = parse_npc_emergent_arcs(&value),
+            "npc_agency" => self.npc_agency = parse_npc_agency(&value)?,
+            "npc_emergent_arcs" => self.npc_emergent_arcs = parse_npc_emergent_arcs(&value)?,
             "npc_relationships" => self.npc_relationships = parse_npc_relationships(&value),
-            "dynamic_ages" => self.dynamic_ages = parse_dynamic_ages(&value),
+            "dynamic_ages" => self.dynamic_ages = parse_dynamic_ages(&value)?,
             // Sects, economy, map production, abode, projects, travel, session & meta.
             "sects_members" => self.sects_members = parse_sects_members(&value),
             "sects_teaching" => self.sects_teaching = parse_sects_teaching(&value),
@@ -454,16 +524,16 @@ impl GameData {
             "map_resources" => self.map_resources = parse_map_resources(&value),
             "map_works" => self.map_works = parse_map_works(&value),
             "province_buildings" => self.province_buildings = parse_province_buildings(&value),
-            "great_projects" => self.great_projects = parse_great_projects(&value),
+            "great_projects" => self.great_projects = parse_great_projects(&value)?,
             "travel_rules" => self.travel_rules = parse_travel_rules(&value),
             "session_actions" => self.session_actions = parse_session_actions(&value),
             "session_advisor" => self.session_advisor = parse_session_advisor(&value),
             "observer_mode" => self.observer_mode = parse_observer_mode_full(&value),
-            "meta_achievements" => self.meta_achievements = parse_meta_achievements(&value),
+            "meta_achievements" => self.meta_achievements = parse_meta_achievements(&value)?,
             "meta_codex" => self.meta_codex = parse_meta_codex(&value),
-            "glossary" => ingest_glossary(self, &value),
+            "glossary" => ingest_glossary(self, &value)?,
             "l10n_config" => self.l10n_config = parse_l10n_config(&value),
-            "vfx_recipes" => ingest_vfx_recipes(self, &value),
+            "vfx_recipes" => ingest_vfx_recipes(self, &value)?,
             // Presentation / UI / audio configs (zero silent drops).
             "audio_config" | "dao_do_edge_styles" | "dao_do_halos" | "sfx_recipes"
             | "tile_biome_art" | "ui_hud" | "ui_symbols" | "ui_terms" | "ui_windows" => {

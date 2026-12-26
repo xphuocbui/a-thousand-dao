@@ -11,6 +11,7 @@ import { parseMarkup, type MarkupNode } from "../../l10n/index.js";
 import {
   hoverWindowTooltip,
   leaveWindowTooltip,
+  useActiveWindowTooltipRootKey,
 } from "./WindowTooltipPortal.js";
 import {
   inferWindowKindForEntity,
@@ -39,6 +40,9 @@ export function EntityLink({
   testId,
   onAfterNavigate,
 }: EntityLinkProps) {
+  const activeTooltipRoot = useActiveWindowTooltipRootKey();
+  const describedBy = activeTooltipRoot === entityKey.trim() ? "ttd-win-tooltip-card-0" : undefined;
+
   const handleMouseEnter = (ev: MouseEvent<HTMLButtonElement>): void => {
     const rect = ev.currentTarget.getBoundingClientRect();
     hoverWindowTooltip(entityKey, rect.left, rect.bottom, tooltipPreview);
@@ -48,7 +52,7 @@ export function EntityLink({
     ev.stopPropagation();
     const resolvedKind = targetKind ?? inferWindowKindForEntity(entityKey);
     const cleanedSubject = entityKey
-      .replace(/^(person|sect|prov|market):/, "")
+      .replace(/^(person|sect|prov|place|market|mk):/i, "")
       .trim();
     navigateToWindow(resolvedKind, cleanedSubject);
     onAfterNavigate?.();
@@ -61,6 +65,7 @@ export function EntityLink({
       style={style}
       data-entity-key={entityKey}
       data-testid={testId}
+      aria-describedby={describedBy}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={leaveWindowTooltip}
       onClick={handleClick}

@@ -23,6 +23,7 @@ export interface InventoryEquipmentStripProps {
   readonly items: readonly ItemCardDto[];
   readonly selectedItemId: string | null;
   readonly lang: UiLang;
+  readonly locked?: boolean;
   readonly onSelectItem: (item: ItemCardDto) => void;
   readonly onUnequipSlot: (item: ItemCardDto) => void;
   readonly busyItemId: string | null;
@@ -39,6 +40,7 @@ export function InventoryEquipmentStrip({
   items,
   selectedItemId,
   lang,
+  locked = false,
   onSelectItem,
   onUnequipSlot,
   busyItemId,
@@ -46,10 +48,13 @@ export function InventoryEquipmentStrip({
   const useCb = isDocumentColorblind();
   const equippedItems = items.filter((it) => it.equipped);
   const bySlot = new Map<string, ItemCardDto>();
+  const overflowItems: ItemCardDto[] = [];
   for (const eq of equippedItems) {
     const slotId = inferPaperdollSlotId(eq);
     if (!bySlot.has(slotId)) {
       bySlot.set(slotId, eq);
+    } else {
+      overflowItems.push(eq);
     }
   }
 
@@ -67,7 +72,8 @@ export function InventoryEquipmentStrip({
           {uiText(lang, "Equipped Loadout", "Trang Bị Đang Mang")}
         </span>
         <span style={SUBTLE_LABEL_STYLE}>
-          {equippedItems.length} / {PAPERDOLL_SLOTS.length}
+          {bySlot.size} / {PAPERDOLL_SLOTS.length}
+          {overflowItems.length > 0 ? ` (+${overflowItems.length})` : ""}
         </span>
       </div>
 
@@ -174,7 +180,7 @@ export function InventoryEquipmentStrip({
                 <button
                   type="button"
                   className="ttd-btn ttd-btn-compact"
-                  disabled={busyItemId === item.id}
+                  disabled={locked || busyItemId === item.id}
                   style={{ fontSize: "var(--ttd-text-xs)", padding: "2px 6px" }}
                   onClick={() => onUnequipSlot(item)}
                 >
@@ -185,6 +191,43 @@ export function InventoryEquipmentStrip({
           );
         })}
       </div>
+
+      {overflowItems.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4 }} data-testid="equip-overflow-list">
+          {overflowItems.map((extra) => (
+            <span
+              key={extra.id}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+                padding: "2px 6px",
+                borderRadius: 3,
+                border: `1px solid ${rarityColorVar(extra.rarity)}`,
+                backgroundColor: "var(--ttd-parchment-light)",
+                fontSize: "var(--ttd-text-xs)",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => onSelectItem(extra)}
+                style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer", color: "inherit", font: "inherit" }}
+              >
+                {extra.name}
+              </button>
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact"
+                disabled={locked || busyItemId === extra.id}
+                style={{ fontSize: "var(--ttd-text-xs)", padding: "1px 4px" }}
+                onClick={() => onUnequipSlot(extra)}
+              >
+                {uiText(lang, "Unequip", "Tháo")}
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

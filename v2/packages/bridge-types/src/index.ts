@@ -20,6 +20,7 @@ export type { AuctionSummaryDto } from "./generated/AuctionSummaryDto.js";
 export type { AutoPauseConfig } from "./generated/AutoPauseConfig.js";
 export type { BarterDetailView } from "./generated/BarterDetailView.js";
 export type { BarterItemDto } from "./generated/BarterItemDto.js";
+export type { BarterPeerDto } from "./generated/BarterPeerDto.js";
 export type { BeastDto } from "./generated/BeastDto.js";
 export type { BeastsDetailView } from "./generated/BeastsDetailView.js";
 export type { Breakdown } from "./generated/Breakdown.js";
@@ -54,6 +55,7 @@ export type { EquipSlotDto } from "./generated/EquipSlotDto.js";
 export type { EraTimelineEntryDto } from "./generated/EraTimelineEntryDto.js";
 export type { FightPlaybackView } from "./generated/FightPlaybackView.js";
 export type { FighterLookDto } from "./generated/FighterLookDto.js";
+export type { FocusBaselineDto } from "./generated/FocusBaselineDto.js";
 export type { FormationBoardView } from "./generated/FormationBoardView.js";
 export type { FormationSummaryDto } from "./generated/FormationSummaryDto.js";
 export type { FrontendBlock } from "./generated/FrontendBlock.js";
@@ -65,12 +67,15 @@ export type { InsectColonyDto } from "./generated/InsectColonyDto.js";
 export type { InventoryView } from "./generated/InventoryView.js";
 export type { ItemCardDto } from "./generated/ItemCardDto.js";
 export type { LegendPersonDto } from "./generated/LegendPersonDto.js";
+export type { LegendRelicDto } from "./generated/LegendRelicDto.js";
+export type { LegendWarDto } from "./generated/LegendWarDto.js";
 export type { LogRowDto } from "./generated/LogRowDto.js";
 export type { MapPlacePin } from "./generated/MapPlacePin.js";
 export type { MapProvinceCell } from "./generated/MapProvinceCell.js";
 export type { MapSnapshotView } from "./generated/MapSnapshotView.js";
 export type { MapTravelerCluster } from "./generated/MapTravelerCluster.js";
 export type { MarketPriceDto } from "./generated/MarketPriceDto.js";
+export type { MarketShadowLotDto } from "./generated/MarketShadowLotDto.js";
 export type { MarketShowcaseLotDto } from "./generated/MarketShowcaseLotDto.js";
 export type { MarketView } from "./generated/MarketView.js";
 export type { MissedCastDto } from "./generated/MissedCastDto.js";
@@ -78,8 +83,10 @@ export type { NewsRowDto } from "./generated/NewsRowDto.js";
 export type { NewsView } from "./generated/NewsView.js";
 export type { ObserverDashboardView } from "./generated/ObserverDashboardView.js";
 export type { ObserverWatchEntryDto } from "./generated/ObserverWatchEntryDto.js";
+export type { ObserverWatchlistItemDto } from "./generated/ObserverWatchlistItemDto.js";
 export type { OriginOptionDto } from "./generated/OriginOptionDto.js";
 export type { OutlinerEntry } from "./generated/OutlinerEntry.js";
+export type { OutlinerPinDto } from "./generated/OutlinerPinDto.js";
 export type { PastLifeDto } from "./generated/PastLifeDto.js";
 export type { PendingBlockerDto } from "./generated/PendingBlockerDto.js";
 export type { PendingChoiceDto } from "./generated/PendingChoiceDto.js";
@@ -87,6 +94,7 @@ export type { PendingModalPayload } from "./generated/PendingModalPayload.js";
 export type { PendingModalView } from "./generated/PendingModalView.js";
 export type { PerkOfferDto } from "./generated/PerkOfferDto.js";
 export type { PlaceDetailView } from "./generated/PlaceDetailView.js";
+export type { PlaceResidentSummaryDto } from "./generated/PlaceResidentSummaryDto.js";
 export type { ProvinceBuildingDto } from "./generated/ProvinceBuildingDto.js";
 export type { ProvinceDetailView } from "./generated/ProvinceDetailView.js";
 export type { ProvinceListView } from "./generated/ProvinceListView.js";
@@ -105,8 +113,11 @@ export type { Reply as WireReply } from "./generated/Reply.js";
 export type { RootOptionDto } from "./generated/RootOptionDto.js";
 export type { SaveSlotDto } from "./generated/SaveSlotDto.js";
 export type { SaveSlotsView } from "./generated/SaveSlotsView.js";
+export type { SealableArtDto } from "./generated/SealableArtDto.js";
 export type { SectLeverDto } from "./generated/SectLeverDto.js";
 export type { SectMemberRowDto } from "./generated/SectMemberRowDto.js";
+export type { SectShopItemDto } from "./generated/SectShopItemDto.js";
+export type { SectTreasuryRowDto } from "./generated/SectTreasuryRowDto.js";
 export type { SectView } from "./generated/SectView.js";
 export type { SectWarDto } from "./generated/SectWarDto.js";
 export type { SectWorkDto } from "./generated/SectWorkDto.js";
@@ -148,8 +159,6 @@ export type {
   ReplyErr,
   ReplyOk,
   SimError,
-  SimPortRequest,
-  SimPortResponse,
   SteamStatus,
   StepReply,
   StepReplyOk,

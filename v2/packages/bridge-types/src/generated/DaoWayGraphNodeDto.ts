@@ -17,7 +17,7 @@ x: number,
  */
 y: number, 
 /**
- * Single-character kind (`"S"`, `"R"`, `"s"`, `"N"`, `"K"`, ...).
+ * Normalized Way node kind (`"start"`, `"road"`, `"small"`, `"notable"`, `"keystone"`, `"capstone"`).
  */
 kind: string, 
 /**

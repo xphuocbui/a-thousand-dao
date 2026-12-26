@@ -3,19 +3,19 @@
 
 Creates a clean detached scratch git worktree from `HEAD` (default:
 `../my-game-rust-mutant-gate`), NEVER mutating the active repo checkout or
-`../my-game-oracle`, sets `CARGO_TARGET_DIR` to `v2/.targets/slot-2` and
-`CARGO_BUILD_JOBS=2`, injects 5 real independent Rust/TS mutants one-by-one
-(asserting non-empty `git diff` and resetting with `git checkout -- <file>`
-between each), runs the real `cargo nextest` / unit test commands, and removes
-the scratch worktree in `finally:` via `git worktree remove --force`.
+`../my-game-oracle`, verifies unmutated baseline tests pass first, injects
+5 real independent Rust/TS mutants one-by-one (asserting non-empty `git diff`
+and resetting with `git checkout -- <file>` between each), runs the real
+`cargo nextest` / unit test commands, and removes the scratch worktree in
+`finally:` via `git worktree remove --force`.
 
 Mutants:
-  RM1  MoneyLedger conservation bypass (`sim-state/src/ledger.rs`)
+  RM1  MoneyLedger conservation bypass (`sim-state/src/ledger/mod.rs`)
        -> `sim-session::adversarial_fuzz` must turn RED (test failure, not compile error)
   RM2  Auction post-clamp reserve re-check skip — Bug #5 (`sim-world/src/auctions/clearing_settle.rs`)
-       -> `sim-world::world_econ_prune` must turn RED
+       -> `sim-world::world_econ_auction_gp` must turn RED
   RM3  Sworn-sibling lethal guard flip — Bug #8 (`sim-story/src/agency/arcs.rs`)
-       -> `sim-story::story_engine` must turn RED
+       -> `sim-story::story_engine_events` must turn RED
   RM4  EscRouter branch priority flip (`v2/apps/web/src/ui/shell/esc_router.ts`)
        -> `web test:unit` (all 40,960 truth-table rows) must turn RED
   RM5  TTD2 SHA-256 verification bypass (`v2/crates/sim-session/src/save.rs`)
@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -41,9 +42,17 @@ V2_ROOT = TOOLS_DIR.parent
 REPO_ROOT = V2_ROOT.parent
 DEFAULT_ORACLE_ROOT = REPO_ROOT.parent / "my-game-oracle"
 DEFAULT_WORKTREE = REPO_ROOT.parent / "my-game-rust-mutant-gate"
-DEFAULT_TARGET_DIR = V2_ROOT / ".targets" / "slot-2"
+DEFAULT_TARGET_DIR = (
+    Path(os.environ["CARGO_TARGET_DIR"])
+    if os.environ.get("CARGO_TARGET_DIR")
+    else (V2_ROOT / ".targets" / "slot-mutant")
+)
 DEFAULT_BUILD_JOBS = 2
 CMD_TIMEOUT_S = 600
+RUST_COMPILE_ERROR_RE = re.compile(
+    r"(?m)(?:^error\[E\d+\]|^error:\s+(?:could not compile|aborting due to|failed to compile|"
+    r"no test target named|no bin target named)|linking with )"
+)
 
 
 def _read_exact(path: Path) -> str:
@@ -118,16 +127,16 @@ def _reset_file(wt_path: Path, rel_path: str) -> None:
 
 
 def _apply_rm1_ledger_mint(wt_path: Path) -> str:
-    fp = wt_path / "v2" / "crates" / "sim-state" / "src" / "ledger.rs"
+    fp = wt_path / "v2" / "crates" / "sim-state" / "src" / "ledger" / "mod.rs"
     txt = _read_exact(fp)
     mut = _replace_once(
         txt,
-        "        self.seed_balance(from, new_from);\n        self.seed_balance(to, new_to);",
-        "        self.seed_balance(from, new_from);\n        self.seed_balance(to, new_to + 10.0);",
+        "        self.set_balance(from, new_from);\n        self.set_balance(to, new_to);",
+        "        self.set_balance(from, new_from);\n        self.set_balance(to, new_to + 10.0);",
         "RM1_ledger_conservation_bypass",
     )
     _write_exact(fp, mut)
-    return "Injected silent +10.0 LT unbooked mint in MoneyLedger::transfer() (ledger.rs)"
+    return "Injected silent +10.0 LT unbooked mint in MoneyLedger::transfer() (ledger/mod.rs)"
 
 
 def _apply_rm2_auction_reserve(wt_path: Path) -> str:
@@ -148,8 +157,8 @@ def _apply_rm3_sworn_sibling_guard(wt_path: Path) -> str:
     txt = _read_exact(fp)
     mut = _replace_once(
         txt,
-        "    let lethal = if req.is_nonlethal_spar || loser_is_player || sworn_protected {",
-        "    let lethal = if req.is_nonlethal_spar || loser_is_player || !sworn_protected {",
+        "    let wants_lethal = if req.is_nonlethal_spar || loser_is_player || sworn_protected {",
+        "    let wants_lethal = if req.is_nonlethal_spar || loser_is_player || !sworn_protected {",
         "RM3_sworn_sibling_lethal_guard_flip",
     )
     _write_exact(fp, mut)
@@ -213,7 +222,7 @@ def _build_mutants() -> list[dict[str, Any]]:
     return [
         {
             "id": "RM1_ledger_conservation_bypass",
-            "file": "v2/crates/sim-state/src/ledger.rs",
+            "file": "v2/crates/sim-state/src/ledger/mod.rs",
             "apply": _apply_rm1_ledger_mint,
             "runner": "cargo_nextest",
             "cmd": [
@@ -226,7 +235,7 @@ def _build_mutants() -> list[dict[str, Any]]:
                 "adversarial_fuzz",
                 "conservation_fuzz_200_random_multi_season_chains",
             ],
-            "expect_failure_substr": "gap=",
+            "expect_failure_substrs": ("gap=",),
         },
         {
             "id": "RM2_auction_reserve_recheck_skip",
@@ -240,10 +249,10 @@ def _build_mutants() -> list[dict[str, Any]]:
                 "-p",
                 "sim-world",
                 "--test",
-                "world_econ_prune",
+                "world_econ_auction_gp",
                 "mutation_bug_5_rechecks_reserve_floor_at_settle_after_sect_clamp",
             ],
-            "expect_failure_substr": "unsold",
+            "expect_failure_substrs": ("unsold",),
         },
         {
             "id": "RM3_sworn_sibling_lethal_guard_flip",
@@ -257,10 +266,10 @@ def _build_mutants() -> list[dict[str, Any]]:
                 "-p",
                 "sim-story",
                 "--test",
-                "story_engine",
+                "story_engine_events",
                 "sworn_siblings_never_kill_each_other_in_arc_duels",
             ],
-            "expect_failure_substr": "sworn sibling killed",
+            "expect_failure_substrs": ("sworn sibling killed",),
         },
         {
             "id": "RM4_esc_router_branch_flip",
@@ -268,7 +277,7 @@ def _build_mutants() -> list[dict[str, Any]]:
             "apply": _apply_rm4_esc_router_flip,
             "runner": "web_test_unit",
             "cmd": ["node", "scripts/test-shell-units.mjs"],
-            "expect_failure_substr": "EscRouter mismatch",
+            "expect_failure_substrs": ("EscRouter mismatch",),
         },
         {
             "id": "RM5_ttd2_sha256_bypass",
@@ -285,34 +294,119 @@ def _build_mutants() -> list[dict[str, Any]]:
                 "spike_s4",
                 "ttd2_rejects_truncated_and_corrupted_archives",
             ],
-            "expect_failure_substr": "truncated archive must fail",
+            "expect_failure_substrs": (
+                "unexpected error: SaveCorrupt",
+                "bit-flipped body must fail checksum",
+            ),
         },
     ]
 
 
-def _extract_failure_line(output: str, preferred_substr: str) -> str:
+def _is_compile_error(runner: str, combined: str) -> bool:
+    if runner == "cargo_nextest":
+        return RUST_COMPILE_ERROR_RE.search(combined) is not None
+    if runner == "web_test_unit":
+        return "SyntaxError:" in combined or "ERR_MODULE_NOT_FOUND" in combined
+    return False
+
+
+def _extract_failure_line(output: str, preferred_substrs: tuple[str, ...]) -> str:
     lines = [line.strip() for line in output.splitlines() if line.strip()]
-    for line in lines:
-        if preferred_substr in line:
-            return line[:240]
-    for marker in ("FAIL", "AssertionError", "panicked at", "thread '", "error["):
+    for preferred in preferred_substrs:
+        for line in lines:
+            if preferred in line:
+                return line[:240]
+    for marker in ("FAIL", "AssertionError", "panicked at", "thread '", "error[", "error:"):
         for line in lines:
             if marker in line:
                 return line[:240]
     return lines[-1][:240] if lines else ""
 
 
+def _run_test_cmd(
+    wt_path: Path,
+    runner: str,
+    cmd: list[str],
+    env: dict[str, str],
+) -> tuple[subprocess.CompletedProcess[str], str]:
+    cwd = (wt_path / "v2") if runner == "cargo_nextest" else (wt_path / "v2" / "apps" / "web")
+    proc = subprocess.run(
+        cmd,
+        cwd=cwd,
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=CMD_TIMEOUT_S,
+        check=False,
+    )
+    return proc, f"{proc.stdout}\n{proc.stderr}"
+
+
 def _run_mutant(
     wt_path: Path,
     spec: dict[str, Any],
     env: dict[str, str],
+    baseline_cache: dict[tuple[str, tuple[str, ...]], bool],
+    verify_baseline: bool,
 ) -> dict[str, Any]:
     rel_file = str(spec["file"])
     apply_fn: Callable[[Path], str] = spec["apply"]
     runner = str(spec["runner"])
     cmd = list(spec["cmd"])
-    expected_substr = str(spec["expect_failure_substr"])
+    expected_substrs: tuple[str, ...] = tuple(spec["expect_failure_substrs"])
+    expected_label = " | ".join(expected_substrs)
     t0 = time.monotonic()
+
+    if verify_baseline:
+        cache_key = (runner, tuple(cmd))
+        if cache_key not in baseline_cache:
+            print(
+                f"[mutant-gate] verifying unmutated baseline for {spec['id']} ({' '.join(cmd)})...",
+                file=sys.stderr,
+                flush=True,
+            )
+            base_proc, base_combined = _run_test_cmd(wt_path, runner, cmd, env)
+            baseline_cache[cache_key] = base_proc.returncode == 0
+            if base_proc.returncode != 0:
+                base_evidence = _extract_failure_line(base_combined, expected_substrs)
+                print(
+                    f"[mutant-gate] {spec['id']}: BASELINE FAILED (rc={base_proc.returncode}) — {base_evidence}",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                return {
+                    "id": spec["id"],
+                    "file": rel_file,
+                    "description": "unmutated baseline test failed before mutation",
+                    "command": " ".join(cmd),
+                    "diffBytes": 0,
+                    "exitCode": base_proc.returncode,
+                    "compileError": _is_compile_error(runner, base_combined),
+                    "baselineFailed": True,
+                    "expectedFailureMatched": False,
+                    "expectedFailureSubstr": expected_label,
+                    "caught": False,
+                    "evidenceLine": base_evidence,
+                    "elapsedSeconds": round(time.monotonic() - t0, 2),
+                }
+        elif not baseline_cache[cache_key]:
+            return {
+                "id": spec["id"],
+                "file": rel_file,
+                "description": "unmutated baseline test failed before mutation",
+                "command": " ".join(cmd),
+                "diffBytes": 0,
+                "exitCode": -1,
+                "compileError": False,
+                "baselineFailed": True,
+                "expectedFailureMatched": False,
+                "expectedFailureSubstr": expected_label,
+                "caught": False,
+                "evidenceLine": "baseline command already failed",
+                "elapsedSeconds": round(time.monotonic() - t0, 2),
+            }
 
     description = ""
     diff_bytes = 0
@@ -324,27 +418,15 @@ def _run_mutant(
             raise RuntimeError(f"{spec['id']}: git diff was empty after applying mutation to {rel_file}")
         diff_bytes = len(diff_text.encode("utf-8"))
 
-        cwd = (wt_path / "v2") if runner == "cargo_nextest" else (wt_path / "v2" / "apps" / "web")
         print(f"[mutant-gate] running {spec['id']} ({' '.join(cmd)})...", file=sys.stderr, flush=True)
-        proc = subprocess.run(
-            cmd,
-            cwd=cwd,
-            env=env,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=CMD_TIMEOUT_S,
-            check=False,
-        )
-        combined = f"{proc.stdout}\n{proc.stderr}"
-        is_compile_error = runner == "cargo_nextest" and "error[E" in combined
-        has_expected = expected_substr in combined
+        proc, combined = _run_test_cmd(wt_path, runner, cmd, env)
+        is_compile_error = _is_compile_error(runner, combined)
+        has_expected = any(sub in combined for sub in expected_substrs)
         test_turned_red = proc.returncode != 0 and not is_compile_error
         caught = test_turned_red and has_expected
-        failure_evidence = _extract_failure_line(combined, expected_substr)
+        failure_evidence = _extract_failure_line(combined, expected_substrs)
         if test_turned_red and not has_expected:
-            tail = [l.strip() for l in combined.splitlines() if l.strip()][-12:]
+            tail = [ln.strip() for ln in combined.splitlines() if ln.strip()][-12:]
             print(f"[mutant-gate] {spec['id']} raw failure tail: {tail}", file=sys.stderr, flush=True)
         print(
             f"[mutant-gate] {spec['id']}: {'CAUGHT' if caught else 'MISSED'} "
@@ -361,8 +443,9 @@ def _run_mutant(
             "diffBytes": diff_bytes,
             "exitCode": proc.returncode,
             "compileError": is_compile_error,
+            "baselineFailed": False,
             "expectedFailureMatched": has_expected,
-            "expectedFailureSubstr": expected_substr,
+            "expectedFailureSubstr": expected_label,
             "caught": caught,
             "evidenceLine": failure_evidence,
             "elapsedSeconds": round(time.monotonic() - t0, 2),
@@ -378,6 +461,7 @@ def main() -> int:
     parser.add_argument("--target-dir", type=Path, default=DEFAULT_TARGET_DIR, help="CARGO_TARGET_DIR path.")
     parser.add_argument("--jobs", type=int, default=DEFAULT_BUILD_JOBS, help="CARGO_BUILD_JOBS cap.")
     parser.add_argument("--only", default="", help="Optional comma-separated mutant IDs to run.")
+    parser.add_argument("--skip-baseline", action="store_true", help="Skip unmutated baseline green checks.")
     parser.add_argument("--out", type=Path, default=None, help="Optional path to write JSON report.")
     args = parser.parse_args()
 
@@ -400,12 +484,15 @@ def main() -> int:
     else:
         mutants = all_mutants
     results: list[dict[str, Any]] = []
+    baseline_cache: dict[tuple[str, tuple[str, ...]], bool] = {}
     commit_sha = ""
+    created_worktree = False
     worktree_removed = False
     error_msg: str | None = None
 
     try:
         commit_sha = _create_scratch_worktree(wt_path, args.ref, DEFAULT_ORACLE_ROOT)
+        created_worktree = True
         print(
             f"[mutant-gate] created detached scratch worktree {wt_path} at {commit_sha[:9]} "
             f"(CARGO_TARGET_DIR={target_dir}, CARGO_BUILD_JOBS={env['CARGO_BUILD_JOBS']})",
@@ -413,18 +500,26 @@ def main() -> int:
             flush=True,
         )
         for spec in mutants:
-            results.append(_run_mutant(wt_path, spec, env))
+            results.append(_run_mutant(wt_path, spec, env, baseline_cache, not args.skip_baseline))
     except Exception as exc:  # noqa: BLE001
         error_msg = str(exc)
         print(f"[mutant-gate] ERROR: {error_msg}", file=sys.stderr, flush=True)
     finally:
-        _remove_scratch_worktree(wt_path)
-        worktree_removed = not wt_path.exists()
+        if created_worktree:
+            _remove_scratch_worktree(wt_path)
+            worktree_removed = not wt_path.exists()
 
     wt_list_proc = _git(REPO_ROOT, "worktree", "list")
     caught_count = sum(1 for r in results if r.get("caught") is True)
     total_count = len(mutants)
-    ok = error_msg is None and worktree_removed and caught_count == total_count
+    any_baseline_failed = any(r.get("baselineFailed") is True for r in results)
+    ok = (
+        error_msg is None
+        and created_worktree
+        and worktree_removed
+        and not any_baseline_failed
+        and caught_count == total_count
+    )
 
     report: dict[str, Any] = {
         "ok": ok,
@@ -434,6 +529,7 @@ def main() -> int:
         "scratchWorktreeRemoved": worktree_removed,
         "cargoTargetDir": str(target_dir),
         "cargoBuildJobs": int(max(1, args.jobs)),
+        "baselineFailed": any_baseline_failed,
         "caught": caught_count,
         "total": total_count,
         "elapsedSeconds": round(time.monotonic() - t_start, 2),

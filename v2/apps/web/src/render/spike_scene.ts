@@ -42,8 +42,8 @@ const FRAGMENT_SHADER = /* glsl */ `
     if (dist > 0.5) {
       discard;
     }
-    float ring = smoothstep(0.49, 0.36, dist) - smoothstep(0.32, 0.16, dist);
-    float core = smoothstep(0.26, 0.0, dist);
+    float ring = smoothstep(0.16, 0.32, dist) - smoothstep(0.36, 0.49, dist);
+    float core = 1.0 - smoothstep(0.0, 0.26, dist);
     float shimmer = 0.85 + 0.15 * sin(uTime * 2.0 + dist * 16.0);
     vec3 color = vTint * (core * 1.2 + ring * 0.9) * vPulse * shimmer;
     color += vec3(0.91, 0.85, 0.71) * core * 0.35;
@@ -232,7 +232,11 @@ export interface SpikeHostHandle {
 
 /** Attaches a persistent `WebGLHost` + `SpikeScene` and installs `window.__ttdRenderStats()`. */
 export function mountSpikeHost(container: HTMLElement): SpikeHostHandle {
-  const host = new WebGLHost(1280, 720);
+  const rect = container.getBoundingClientRect();
+  const host = new WebGLHost(
+    Math.max(1, Math.round(rect.width)),
+    Math.max(1, Math.round(rect.height)),
+  );
   host.attach(container);
   host.mountScene(new SpikeScene());
   host.startLoop();

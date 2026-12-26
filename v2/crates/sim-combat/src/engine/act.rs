@@ -3,6 +3,8 @@
 //! Exact port of `fc::Fight::{act, shape, step_health, pay, defend_ctx, defend}`
 //! (`native/fight_core/src/fight_engine.hpp:2784-3708`).
 
+use std::sync::Arc;
+
 use sim_core::gmath;
 
 use super::Fight;
@@ -53,6 +55,7 @@ impl Fight {
         };
         let held = self.caster_held(side_idx);
 
+        let profile = Arc::clone(&self.side(side_idx).profile);
         let n_arts = self.side(side_idx).arts().len();
         for i in 0..n_arts {
             if self.side(side_idx).art_removed.get(i).copied().unwrap_or(0) != 0 {
@@ -62,21 +65,33 @@ impl Fight {
                 continue;
             }
             let iter_loadout_gen = self.loadout_gen[side_idx & 1];
-            let slot_art = self.side(side_idx).arts()[i].clone();
+            let use_live = self.side(side_idx).use_live_arts;
+            let slot_art_owned = use_live
+                .then(|| self.side(side_idx).live_arts.get(i).cloned())
+                .flatten()
+                .map(Box::new);
+            let slot_art_ref = if use_live {
+                slot_art_owned.as_deref()
+            } else {
+                profile.arts.get(i)
+            };
+            let Some(slot_art) = slot_art_ref else {
+                continue;
+            };
             if self.side(side_idx).art_stock.get(i).copied().unwrap_or(-1) == 0 {
                 Self::add_unique_reason(
                     &mut self.sides[side_idx & 1].talisman_non_fire_reasons,
                     "Stock exhausted",
                 );
-                self.record_art_miss(side_idx, &slot_art, "stock_empty");
+                self.record_art_miss(side_idx, slot_art, "stock_empty");
                 continue;
             }
             if slot_art.base.escape != 0.0 && self.side(side_idx).channel_until >= 0 {
-                self.record_art_miss(side_idx, &slot_art, "channeling");
+                self.record_art_miss(side_idx, slot_art, "channeling");
                 continue;
             }
             if stopped {
-                self.record_art_miss(side_idx, &slot_art, "stopped");
+                self.record_art_miss(side_idx, slot_art, "stopped");
                 continue;
             }
             if held
@@ -84,19 +99,19 @@ impl Fight {
                     || slot_art.base.soul_pct != 0.0
                     || slot_art.base.soul_part != 0.0)
             {
-                self.record_art_miss(side_idx, &slot_art, "held");
+                self.record_art_miss(side_idx, slot_art, "held");
                 continue;
             }
             if self.is_art_suppressed(side_idx, slot_art.base.id_hash) {
-                self.record_art_miss(side_idx, &slot_art, "suppressed");
+                self.record_art_miss(side_idx, slot_art, "suppressed");
                 continue;
             }
-            if !slot_art.base.tags.is_empty() && self.is_art_silenced(side_idx, &slot_art) {
-                self.record_art_miss(side_idx, &slot_art, "silenced");
+            if !slot_art.base.tags.is_empty() && self.is_art_silenced(side_idx, slot_art) {
+                self.record_art_miss(side_idx, slot_art, "silenced");
                 continue;
             }
             if !slot_art.guards.is_empty() && !holds(self, side_idx, &slot_art.guards, None) {
-                self.record_art_miss(side_idx, &slot_art, "guard");
+                self.record_art_miss(side_idx, slot_art, "guard");
                 continue;
             }
             if self.is_in_held_rest(side_idx)
@@ -104,11 +119,11 @@ impl Fight {
                 && self.k.tag_song != TAG_NONE
                 && slot_art.base.tags.contains(&self.k.tag_song)
             {
-                self.record_art_miss(side_idx, &slot_art, "held_rest");
+                self.record_art_miss(side_idx, slot_art, "held_rest");
                 continue;
             }
-            if !slot_art.base.has_user_guard && self.blocked_by_ai_guard(side_idx, i, &slot_art) {
-                self.record_art_miss(side_idx, &slot_art, "ai_guard");
+            if !slot_art.base.has_user_guard && self.blocked_by_ai_guard(side_idx, i, slot_art) {
+                self.record_art_miss(side_idx, slot_art, "ai_guard");
                 continue;
             }
             if slot_art.base.soul_pct != 0.0 {
@@ -124,28 +139,29 @@ impl Fight {
                     self.side(side_idx).soul_ready
                 };
                 if self.t < sr_t {
-                    self.record_art_miss(side_idx, &slot_art, "soul_locked");
+                    self.record_art_miss(side_idx, slot_art, "soul_locked");
                     continue;
                 }
             }
             let state_ov_el = self.active_override_element(side_idx);
-            let pay_art = if state_ov_el >= 0 && slot_art.base.element != state_ov_el {
+            let pay_art_owned = if state_ov_el >= 0 && slot_art.base.element != state_ov_el {
                 let mut tmp = slot_art.copy_for_firing();
                 tmp.base.element = state_ov_el;
                 rebuild_art_ctx(&mut tmp, &self.k);
-                tmp
+                Some(tmp)
             } else {
-                slot_art.clone()
+                None
             };
-            if self.check_hesitate(side_idx, i, &slot_art, &pay_art) {
+            let pay_art: &ArtDef = pay_art_owned.as_ref().unwrap_or(slot_art);
+            if self.check_hesitate(side_idx, i, slot_art, pay_art) {
                 continue;
             }
-            let (paid, fail_reason) = self.pay(side_idx, &pay_art, false);
+            let (paid, fail_reason) = self.pay(side_idx, pay_art, false);
             if !paid {
                 if self.log_enabled {
                     self.record_art_miss(
                         side_idx,
-                        &slot_art,
+                        slot_art,
                         if fail_reason.is_empty() {
                             "oom"
                         } else {
@@ -167,23 +183,28 @@ impl Fight {
             }
             let swapped_in_pay = self.loadout_gen[side_idx & 1] != iter_loadout_gen;
             let base_id_hash = slot_art.base.id_hash;
-            let mut art = if !slot_art.steps.is_empty() || !slot_art.empower.is_empty() {
-                self.shape(side_idx, i, &slot_art, !swapped_in_pay)
+            let mut art_owned = if !slot_art.steps.is_empty() || !slot_art.empower.is_empty() {
+                Some(self.shape(side_idx, i, slot_art, !swapped_in_pay))
             } else {
-                slot_art.clone()
+                None
             };
             let swapped_in_shape = self.loadout_gen[side_idx & 1] != iter_loadout_gen;
             let post_ov_el = self.active_override_element(side_idx);
-            if post_ov_el >= 0 && art.base.element != post_ov_el {
-                art.base.element = post_ov_el;
-                rebuild_art_ctx(&mut art, &self.k);
+            let cur_el = art_owned
+                .as_ref()
+                .map_or(slot_art.base.element, |a| a.base.element);
+            if post_ov_el >= 0 && cur_el != post_ov_el {
+                let owned = art_owned.get_or_insert_with(|| slot_art.copy_for_firing());
+                owned.base.element = post_ov_el;
+                rebuild_art_ctx(owned, &self.k);
             }
+            let art: &ArtDef = art_owned.as_ref().unwrap_or(slot_art);
             self.fire_paid_art(super::act_fire::PaidArtArgs {
                 side_idx,
                 foe_idx,
                 i,
-                slot_art: &slot_art,
-                art: &art,
+                slot_art,
+                art,
                 base_id_hash,
                 speed_base,
                 swapped_in_shape,
@@ -213,7 +234,9 @@ impl Fight {
                 });
             }
             let bcd = self.basic_cd(side_idx) * self.slow(side_idx);
-            self.sides[side_idx & 1].basic_ready += gmath::ms(bcd);
+            let step_ms = gmath::ms(bcd).max(1);
+            self.sides[side_idx & 1].basic_ready =
+                self.sides[side_idx & 1].basic_ready.saturating_add(step_ms);
         }
 
         self.act_summons_and_companions(side_idx, foe_idx);
@@ -467,7 +490,9 @@ impl Fight {
                         .iter_mut()
                         .find(|x| x.id == sm_id)
                     {
-                        sm.next_ms += gmath::ms((base_cd / cs).max(self.k.cooldown_min));
+                        sm.next_ms = sm.next_ms.saturating_add(
+                            gmath::ms((base_cd / cs).max(self.k.cooldown_min)).max(1),
+                        );
                     } else {
                         break;
                     }
@@ -478,18 +503,8 @@ impl Fight {
                     .retain(|sm| sm.id != sm_id || now_t < sm.until_ms);
             }
         }
-        let n_comp = self.side(side_idx).profile.companions.len();
-        for j in 0..n_comp {
-            let (c_val, dtype, cd, comp_id, tags) = {
-                let comp = &self.side(side_idx).profile.companions[j];
-                (
-                    comp.c,
-                    comp.dtype,
-                    comp.cd,
-                    comp.comp_id.clone(),
-                    comp.tags.clone(),
-                )
-            };
+        let profile = Arc::clone(&self.side(side_idx).profile);
+        for (j, comp) in profile.companions.iter().enumerate() {
             while self.t >= self.side(side_idx).comp_ready[j] {
                 if self.side(side_idx).down {
                     break;
@@ -497,17 +512,18 @@ impl Fight {
                 self.hit(super::hit::HitSpec {
                     att_idx: side_idx,
                     dfn_idx: foe_idx,
-                    c: (c_val * cp_mult).max(0.0),
-                    dtype,
+                    c: (comp.c * cp_mult).max(0.0),
+                    dtype: comp.dtype,
                     art: None,
                     kind: HitKind::Companion,
                     trig: false,
-                    comp_id: Some(&comp_id),
+                    comp_id: Some(&comp.comp_id),
                     pass_shields: false,
-                    ctags: Some(&tags),
+                    ctags: Some(&comp.tags),
                 });
-                self.sides[side_idx & 1].comp_ready[j] +=
-                    gmath::ms((cd / cs).max(self.k.cooldown_min));
+                let step_ms = gmath::ms((comp.cd / cs).max(self.k.cooldown_min)).max(1);
+                self.sides[side_idx & 1].comp_ready[j] =
+                    self.sides[side_idx & 1].comp_ready[j].saturating_add(step_ms);
             }
         }
     }

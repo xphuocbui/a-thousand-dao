@@ -66,6 +66,8 @@ pub struct ItemEntryView {
     pub destroyed: bool,
     /// Current owner person ID (or `"claim:..."` escrow key).
     pub owner_id: String,
+    /// Whether the item is actively consigned in auction escrow.
+    pub consigned: bool,
     /// Optional consignor ID when held in auction escrow.
     pub consignor_id: Option<String>,
 }
@@ -160,8 +162,12 @@ pub fn resolve_tech_template_id<'a>(gd: &'a GameData, tech: &TechEntryView) -> O
     if let Some(bound) = st
         .tech_bindings
         .get(&tech.key)
-        .or_else(|| st.tech_bindings.get(&tech.tech_id))
-        && st.templates.contains_key(bound)
+        .filter(|b| st.templates.contains_key(*b))
+        .or_else(|| {
+            st.tech_bindings
+                .get(&tech.tech_id)
+                .filter(|b| st.templates.contains_key(*b))
+        })
     {
         return Some(bound.as_str());
     }
@@ -211,24 +217,39 @@ pub fn resolve_item_template_id<'a>(gd: &'a GameData, item: &ItemEntryView) -> O
         return Some(bound.as_str());
     }
     let is_named = !named_id.is_empty();
+    let named_def = if is_named {
+        gd.named_items.get_by_key(named_id)
+    } else {
+        None
+    };
     if !is_named && item.grade < st.min_item_grade_for_tree {
         return None;
     }
-    if !item.base.is_empty()
-        && let Some(bt) = st.item_base_templates.get(&item.base)
+    let base = if !item.base.is_empty() {
+        item.base.as_str()
+    } else {
+        named_def.map_or("", |d| d.base.as_str())
+    };
+    let family = if !item.family.is_empty() {
+        item.family.as_str()
+    } else {
+        named_def.map_or("", |d| d.family.as_str())
+    };
+    if !base.is_empty()
+        && let Some(bt) = st.item_base_templates.get(base)
         && (bt == "item_blade" || bt == "item_defence")
         && st.templates.contains_key(bt)
     {
         return Some(bt.as_str());
     }
-    if !item.family.is_empty()
-        && let Some(ft) = st.item_family_templates.get(&item.family)
+    if !family.is_empty()
+        && let Some(ft) = st.item_family_templates.get(family)
         && st.templates.contains_key(ft)
     {
         return Some(ft.as_str());
     }
-    if !item.base.is_empty()
-        && let Some(bt) = st.item_base_templates.get(&item.base)
+    if !base.is_empty()
+        && let Some(bt) = st.item_base_templates.get(base)
         && st.templates.contains_key(bt)
     {
         return Some(bt.as_str());
@@ -359,7 +380,18 @@ pub struct LoadoutView<'a> {
 #[must_use]
 pub fn trees_for(gd: &GameData, loadout: &LoadoutView<'_>) -> Vec<SideTreeDescriptor> {
     let mut out = Vec::new();
-    for tech in loadout.techs {
+    let mut sorted_techs: Vec<&TechEntryView> = loadout.techs.iter().collect();
+    sorted_techs.sort_by(|a, b| {
+        let pa = loadout.slotted_cong_phap.iter().position(|s| s == &a.key);
+        let pb = loadout.slotted_cong_phap.iter().position(|s| s == &b.key);
+        match (pa, pb) {
+            (Some(ia), Some(ib)) => ia.cmp(&ib),
+            (Some(_), None) => std::cmp::Ordering::Less,
+            (None, Some(_)) => std::cmp::Ordering::Greater,
+            (None, None) => a.key.cmp(&b.key),
+        }
+    });
+    for tech in sorted_techs {
         let Some(tmpl_id) = resolve_tech_template_id(gd, tech) else {
             continue;
         };
@@ -585,7 +617,7 @@ pub fn reconcile_orphaned_item_trees(
         let orphaned = match items.iter().find(|it| it.id == iid) {
             None => true,
             Some(it) => {
-                let in_escrow = it.consignor_id.as_deref() == Some(owner_id)
+                let in_escrow = (it.consigned && it.consignor_id.as_deref() == Some(owner_id))
                     || (it.owner_id.starts_with("claim:") && it.owner_id.ends_with(&claim_suffix));
                 it.destroyed || (it.owner_id != owner_id && !in_escrow)
             }

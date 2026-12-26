@@ -352,7 +352,7 @@ fn exec_strip(f: &mut Fight, side_idx: usize, foe_idx: usize, a: &ActionDef, n: 
                 left_s -= ks;
                 taken += ks;
                 if a.steal {
-                    stolen.push((foe.buffs[i].clone(), ks));
+                    stolen.push((foe.buffs[i], ks));
                 }
                 if foe.buffs[i].n <= 0.0 {
                     foe.buffs.remove(i);
@@ -619,7 +619,7 @@ fn exec_burn_pill(f: &mut Fight, side_idx: usize, foe_idx: usize, a: &ActionDef,
                     let ov_q = amt_q - room;
                     let oev = Context {
                         amount: ov_q,
-                        share: ov_q / q_max,
+                        share: if q_max > 0.0 { ov_q / q_max } else { 0.0 },
                         ..Context::default()
                     };
                     f.fire_event(side_idx, EventId::Overflow, oev);

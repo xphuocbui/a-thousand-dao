@@ -42,6 +42,7 @@ export interface MusicTrackDef {
   readonly id: string;
   readonly title: string;
   readonly titleVi: string;
+  readonly titleZh?: string;
   readonly file: string;
   readonly pools: readonly string[];
   readonly sectKey: string;
@@ -306,10 +307,12 @@ export function parseAudioConfig(raw: unknown): AudioConfig {
     if (id.length === 0 || file.length === 0) {
       continue;
     }
+    const titleZh = asString(t["title_zh"]);
     tracks.push({
       id,
       title: asString(t["title"], id),
       titleVi: asString(t["title_vi"]),
+      ...(titleZh.length > 0 ? { titleZh } : {}),
       file,
       pools: asStringArray(t["pools"]),
       sectKey: asString(t["sect_key"]).trim(),

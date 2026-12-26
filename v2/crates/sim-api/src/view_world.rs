@@ -1,5 +1,7 @@
 //! Typed DTOs for `SeasonReport`, `SectDetail`, `ProvinceDetail`, `Rankings`, and `MarketDetail` (zero `Value`).
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use sim_core::Breakdown;
 use ts_rs::TS;
@@ -32,6 +34,9 @@ pub struct NewsRowDto {
     pub text_markup: String,
     /// Associated entity IDs referenced by this event.
     pub entity_ids: Vec<String>,
+    /// Resolved display labels keyed by entity ID for linked chips.
+    #[serde(default)]
+    pub entity_labels: BTreeMap<String, String>,
 }
 
 /// Active sect war or diplomatic relation row.
@@ -46,6 +51,19 @@ pub struct SectWarDto {
     pub status: String,
     /// Relation score.
     pub relation_score: f64,
+    /// True when the counterparty sect is a vassal of this sect.
+    #[serde(default)]
+    pub is_vassal: bool,
+    /// Stable slug key of the counterparty sect.
+    #[serde(default)]
+    pub sect_key: String,
+    /// Compact breach score accrued against the Northern Star Compact (`IC-W15-M4-04`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub compact_breach: Option<f64>,
+    /// Counterparty sect kind (`"great"`, `"minor"`, ...).
+    #[serde(default)]
+    pub sect_kind: String,
 }
 
 /// Member row inside a sect roster.
@@ -96,6 +114,28 @@ pub struct SectLeverDto {
     pub max: f64,
 }
 
+/// Sect treasury shop item entry.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SectShopItemDto {
+    /// Shop item or template identifier.
+    pub item_id: String,
+    /// Display name.
+    pub name: String,
+    /// Price in Linh Thach.
+    pub cost_lt: f64,
+    /// Price in sect contribution points.
+    pub cost_contrib: f64,
+    /// Minimum sect rank slug required.
+    pub min_rank: String,
+    /// Remaining stock count (`null` when unlimited).
+    pub stock: Option<u32>,
+    /// Minimum realm index required (`0..=4`).
+    pub min_realm: i32,
+    /// Minimum skill level required.
+    pub min_skill: i32,
+}
+
 /// Live sect detail view.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -138,6 +178,20 @@ pub struct SectView {
     pub levers: Vec<SectLeverDto>,
     /// True when the active player belongs to this sect.
     pub player_is_member: bool,
+    /// Purchasable sect treasury shop catalog entries.
+    #[serde(default)]
+    pub treasury_shop: Vec<SectShopItemDto>,
+    /// True when the active player has been expelled from this sect.
+    #[serde(default)]
+    pub player_expelled: bool,
+    /// Active player's contribution points in this sect when applicable (`IC-W15-M4-04`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub player_contribution: Option<f64>,
+    /// Active player's standing score with this sect when applicable.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub player_standing: Option<f64>,
 }
 
 /// Place row inside a `ProvinceDetailView`.
@@ -158,6 +212,15 @@ pub struct ProvincePlaceDto {
     pub danger: f64,
     /// True when a market is present.
     pub has_market: bool,
+    /// True when marked famous.
+    #[serde(default)]
+    pub is_famous: bool,
+    /// Living people count residing at this place.
+    #[serde(default)]
+    pub resident_count: u32,
+    /// Optional Great Project ID anchored here.
+    #[serde(default)]
+    pub great_project_id: Option<String>,
 }
 
 /// Building slot summary inside a `ProvinceDetailView`.
@@ -190,6 +253,20 @@ pub struct GreatProjectSummaryDto {
     pub pool_lt: f64,
     /// Target cost in Linh Thach.
     pub target_cost_lt: f64,
+    /// True when this Great Project is open to public access.
+    #[serde(default)]
+    pub public_access: bool,
+    /// Hosting place ID (`IC-W15-M4-05`).
+    #[serde(default)]
+    pub place_id: String,
+    /// Owning player person ID when privately owned.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub owner_player_id: Option<String>,
+    /// Founding sect ID when sect-founded.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub founder_sect_id: Option<String>,
 }
 
 /// Full live province detail view.
@@ -223,7 +300,11 @@ pub struct ProvinceDetailView {
     /// Great Projects hosted in this province.
     pub great_projects: Vec<GreatProjectSummaryDto>,
     /// Detailed breakdowns (population, qi, tax).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_vec_breakdown")]
     pub breakdowns: Vec<Breakdown>,
+    /// Display name of the owning region.
+    #[serde(default)]
+    pub region_name: String,
 }
 
 /// One row on the `T-1` combat power rankings ladder.
@@ -250,6 +331,9 @@ pub struct RankingRowDto {
     pub prev_rating: Option<f64>,
     /// Sample match count.
     pub matches: u32,
+    /// Character age in years when known.
+    #[serde(default)]
+    pub age: Option<f64>,
 }
 
 /// Paginated `T-1` combat ratings ladder.
@@ -284,6 +368,12 @@ pub struct MarketPriceDto {
     pub price_index: f64,
     /// Available market stock estimate.
     pub stock: f64,
+    /// Maximum units purchasable in one transaction.
+    #[serde(default)]
+    pub max_buy_qty: u32,
+    /// Baseline unscaled unit value in Linh Thach.
+    #[serde(default)]
+    pub base_value_lt: f64,
 }
 
 /// Showcase item lot available in a regional market.
@@ -300,6 +390,14 @@ pub struct MarketShowcaseLotDto {
     pub grade: i32,
     /// Asking price in Linh Thach.
     pub price_lt: f64,
+    /// Hosting place ID for this showcase lot (`IC-W15-M4-03`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub place_id: Option<String>,
+    /// Hosting place display name for this showcase lot.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub place_name: Option<String>,
 }
 
 /// Active or upcoming periodic auction summary.
@@ -322,6 +420,26 @@ pub struct AuctionSummaryDto {
     pub is_great_seat: bool,
 }
 
+/// Shadow-market lot available at a black-market desk.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct MarketShadowLotDto {
+    /// Lot identifier passed to `buy_shadow_lot`.
+    pub lot_id: String,
+    /// Underlying item ID when present.
+    pub item_id: Option<String>,
+    /// Display name.
+    pub name: String,
+    /// Item kind slug.
+    pub kind: String,
+    /// Grade (`0..=5`).
+    pub grade: i32,
+    /// Asking price in Linh Thach.
+    pub price_lt: f64,
+    /// Heat/detection risk scalar (`0.0..=1.0`).
+    pub heat_risk: f64,
+}
+
 /// Live regional market and auction overview.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -342,4 +460,25 @@ pub struct MarketView {
     pub auctions: Vec<AuctionSummaryDto>,
     /// Active player purse balance from `MoneyLedger`.
     pub player_balance_lt: f64,
+    /// True when the active player is physically at this market.
+    #[serde(default)]
+    pub is_local_market: bool,
+    /// Current carried cargo weight.
+    #[serde(default)]
+    pub cargo_weight: f64,
+    /// Maximum carried cargo weight capacity.
+    #[serde(default)]
+    pub cargo_capacity: f64,
+    /// Unclaimed settled auction/market items waiting in claim box.
+    #[serde(default)]
+    pub claim_box_count: u32,
+    /// True when this market exposes a black-market shadow desk.
+    #[serde(default)]
+    pub has_shadow_desk: bool,
+    /// Fence buyback multiplier at this shadow desk.
+    #[serde(default)]
+    pub shadow_fence_mult: f64,
+    /// Available black-market shadow lots.
+    #[serde(default)]
+    pub shadow_lots: Vec<MarketShadowLotDto>,
 }

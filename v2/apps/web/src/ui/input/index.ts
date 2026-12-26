@@ -1,8 +1,11 @@
 export {
+  buildHigherSurfaceSelector,
   handleEscapeBlurFirst,
+  isCoveredByHigherSurface,
   isImeComposingEvent,
   isTextInputActive,
   isTextInputElement,
+  setRegisteredOverlayIds,
   shouldSuppressHotkey,
   type FocusElementLike,
   type KeyboardEventLike,

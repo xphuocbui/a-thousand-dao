@@ -31,4 +31,20 @@ pool_lt: number,
 /**
  * Target cost in Linh Thach.
  */
-target_cost_lt: number, };
+target_cost_lt: number, 
+/**
+ * True when this Great Project is open to public access.
+ */
+public_access: boolean, 
+/**
+ * Hosting place ID (`IC-W15-M4-05`).
+ */
+place_id: string, 
+/**
+ * Owning player person ID when privately owned.
+ */
+owner_player_id?: string | null, 
+/**
+ * Founding sect ID when sect-founded.
+ */
+founder_sect_id?: string | null, };

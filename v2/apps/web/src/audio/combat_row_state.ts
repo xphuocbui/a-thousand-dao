@@ -109,34 +109,105 @@ export interface WardHitOutcome {
   readonly drained: number;
 }
 
+interface WardBar {
+  left: number;
+  cap: number;
+  untilMs: number;
+  wardId: string;
+}
+
 interface SideTrack {
   wardLeft: number;
   wardCap: number;
   wardId: string;
+  wardBars: Map<string, WardBar>;
   hp: number;
   hpMax: number;
   qi: number;
   qiMax: number;
 }
 
-/** Tracks per-fight ward pool, logged HP/Qi snapshots, and climax pulse state. */
+function resolveWardBarKey(row: LogRowDto): string {
+  const clean = row.name.trim();
+  const low = clean.toLowerCase();
+  const rawTag = low.startsWith("ward_raise:") ? clean.slice("ward_raise:".length).trim() : "";
+  const rawLow = rawTag.toLowerCase();
+  const barIdRaw = row.values[2];
+  const hasBarId = barIdRaw !== undefined && Number.isFinite(barIdRaw);
+  if (rawLow.startsWith("standing:")) {
+    return `standing:${rawTag.slice("standing:".length).trim()}`;
+  }
+  if (rawLow === "standing") {
+    return `standing:${hasBarId ? Math.floor(barIdRaw) : 0}`;
+  }
+  if (rawLow.startsWith("sh:")) {
+    return `sh:${rawTag.slice("sh:".length).trim()}`;
+  }
+  if (hasBarId) {
+    return `bar:${Math.floor(barIdRaw)}`;
+  }
+  if (rawTag.length > 0) {
+    return `named:${rawLow}`;
+  }
+  return "standing:0";
+}
+
+function nonTalBarRank(key: string): readonly [number, number] {
+  if (key.startsWith("standing:")) {
+    const n = Number.parseInt(key.slice("standing:".length), 10);
+    return [Number.isFinite(n) ? n : 0, 0];
+  }
+  if (key.startsWith("sh:")) {
+    const n = Number.parseInt(key.slice("sh:".length), 10);
+    return [Number.isFinite(n) ? n : 1, 1];
+  }
+  if (key.startsWith("bar:")) {
+    const n = Number.parseInt(key.slice("bar:".length), 10);
+    return [Number.isFinite(n) ? n : 1, 2];
+  }
+  return [Number.MAX_SAFE_INTEGER, 3];
+}
+
+function recomputeSideWardTotals(st: SideTrack): void {
+  let totalLeft = 0;
+  let totalCap = 0;
+  let lastNamedId = "";
+  for (const bar of st.wardBars.values()) {
+    if (bar.left > 1e-6) {
+      totalLeft += bar.left;
+      totalCap += Math.max(bar.cap, bar.left);
+      if (bar.wardId.length > 0) {
+        lastNamedId = bar.wardId;
+      }
+    }
+  }
+  st.wardLeft = totalLeft;
+  st.wardCap = totalCap;
+  if (lastNamedId.length > 0) {
+    st.wardId = lastNamedId;
+  }
+}
+
+/** Tracks per-fight ward pool (multi-bar keyed by `standing:`/`sh:`/`tal:`), logged HP/Qi, and climax state. */
 export class CombatRowTracker {
   private readonly sides: Record<"A" | "B", SideTrack> = {
-    A: { wardLeft: 0, wardCap: 0, wardId: "", hp: 100, hpMax: 100, qi: 100, qiMax: 100 },
-    B: { wardLeft: 0, wardCap: 0, wardId: "", hp: 100, hpMax: 100, qi: 100, qiMax: 100 },
+    A: { wardLeft: 0, wardCap: 0, wardId: "", wardBars: new Map(), hp: 100, hpMax: 100, qi: 100, qiMax: 100 },
+    B: { wardLeft: 0, wardCap: 0, wardId: "", wardBars: new Map(), hp: 100, hpMax: 100, qi: 100, qiMax: 100 },
   };
   private climaxPlayed = false;
   private initializedFightId = "";
+  private talSeq = 0;
 
   reset(playback?: FightPlaybackView): void {
     this.climaxPlayed = false;
     this.initializedFightId = playback?.fight_id ?? "";
+    this.talSeq = 0;
     const hpA = Math.max(1, playback?.side_a.hp_max ?? 100);
     const qiA = Math.max(1, playback?.side_a.qi_max ?? 100);
     const hpB = Math.max(1, playback?.side_b.hp_max ?? 100);
     const qiB = Math.max(1, playback?.side_b.qi_max ?? 100);
-    this.sides.A = { wardLeft: 0, wardCap: 0, wardId: "", hp: hpA, hpMax: hpA, qi: qiA, qiMax: qiA };
-    this.sides.B = { wardLeft: 0, wardCap: 0, wardId: "", hp: hpB, hpMax: hpB, qi: qiB, qiMax: qiB };
+    this.sides.A = { wardLeft: 0, wardCap: 0, wardId: "", wardBars: new Map(), hp: hpA, hpMax: hpA, qi: qiA, qiMax: qiA };
+    this.sides.B = { wardLeft: 0, wardCap: 0, wardId: "", wardBars: new Map(), hp: hpB, hpMax: hpB, qi: qiB, qiMax: qiB };
   }
 
   ensureInitialized(playback: FightPlaybackView): void {
@@ -145,51 +216,107 @@ export class CombatRowTracker {
     }
   }
 
-  getSide(side: "A" | "B"): Readonly<SideTrack> {
+  getSide(side: "A" | "B"): Readonly<Omit<SideTrack, "wardBars">> {
     return this.sides[side];
   }
 
-  applyTalWard(side: "A" | "B", wardId: string, amount: number): void {
-    const st = this.sides[side];
-    const add = Number.isFinite(amount) && amount > 0 ? amount : 0;
-    st.wardLeft += add;
-    if (st.wardLeft > st.wardCap) st.wardCap = st.wardLeft;
-    if (wardId.length > 0) st.wardId = wardId;
+  /** Prunes timed ward bars whose `untilMs >= 0 && untilMs <= tMs` across both sides (`RC607-P1-17`). */
+  pruneExpiredWards(tMs: number): void {
+    if (!Number.isFinite(tMs)) return;
+    for (const side of ["A", "B"] as const) {
+      const st = this.sides[side];
+      let changed = false;
+      for (const [key, bar] of [...st.wardBars.entries()]) {
+        if (bar.untilMs >= 0 && bar.untilMs <= tMs) {
+          st.wardBars.delete(key);
+          changed = true;
+        }
+      }
+      if (changed) {
+        recomputeSideWardTotals(st);
+      }
+    }
   }
 
-  /** Applies `effect` row named `ward_raise:*` (`[left, -1, bar_id, cap, raised_flag]`). Returns true when freshly raised. */
+  applyTalWard(side: "A" | "B", wardId: string, amount: number, untilMs: number = -1, tMs?: number): void {
+    if (tMs !== undefined) this.pruneExpiredWards(tMs);
+    const st = this.sides[side];
+    const add = Number.isFinite(amount) && amount > 0 ? amount : 0;
+    if (add <= 0) return;
+    const safeUntil = Number.isFinite(untilMs) ? untilMs : -1;
+    if (tMs !== undefined && safeUntil >= 0 && safeUntil <= tMs) return;
+    // Match Rust `act_fire.rs:130` (`retain(|ts| ts.id_hash != art.base.id_hash)`): replace matching `wardId` rather than stacking.
+    const cleanId = wardId.trim().toLowerCase();
+    const key = cleanId.length > 0 ? `tal:${cleanId}` : `tal:#${++this.talSeq}`;
+    if (cleanId.length > 0) st.wardBars.delete(key);
+    st.wardBars.set(key, { left: add, cap: add, untilMs: safeUntil, wardId });
+    if (wardId.length > 0) st.wardId = wardId;
+    recomputeSideWardTotals(st);
+  }
+
+  /** Applies `effect` row named `ward_raise:*` (`[left, until_w, bar_id, cap, raised_flag]`). Returns true when freshly raised. */
   applyWardRaise(side: "A" | "B", row: LogRowDto): { readonly freshRaise: boolean; readonly wardId: string } {
+    this.pruneExpiredWards(row.t_ms);
     const st = this.sides[side];
     const left = row.values[0];
-    const cap = row.values[3];
+    const untilRaw = row.values[1];
+    const capRaw = row.values[3];
     const freshRaise = row.values.length < 5 || (row.values[4] ?? 0) >= 0.5;
-    if (left !== undefined && Number.isFinite(left)) {
-      st.wardLeft = Math.max(0, left);
-    }
-    if (cap !== undefined && Number.isFinite(cap) && cap > 0) {
-      st.wardCap = Math.max(cap, st.wardLeft);
-    } else if (st.wardLeft > st.wardCap) {
-      st.wardCap = st.wardLeft;
-    }
     const tag = parseWardRaiseTag(row.name);
+    const key = resolveWardBarKey(row);
+    const safeLeft = left !== undefined && Number.isFinite(left) ? Math.max(0, left) : 0;
+    const safeUntil = untilRaw !== undefined && Number.isFinite(untilRaw) ? untilRaw : -1;
+    const safeCap =
+      capRaw !== undefined && Number.isFinite(capRaw) && capRaw > 0
+        ? Math.max(capRaw, safeLeft)
+        : Math.max(st.wardBars.get(key)?.cap ?? 0, safeLeft);
+    if (safeLeft <= 1e-6 || (safeUntil >= 0 && safeUntil <= row.t_ms)) {
+      st.wardBars.delete(key);
+    } else {
+      st.wardBars.set(key, { left: safeLeft, cap: safeCap, untilMs: safeUntil, wardId: tag });
+    }
     if (tag.length > 0) st.wardId = tag;
+    recomputeSideWardTotals(st);
     return { freshRaise, wardId: st.wardId || tag };
   }
 
-  /** Reads `values[7]` (ward soak) and `values[9]` (ward drain) from a `hit` row on the defender. */
+  /**
+   * Reads `values[7]` (shield HP soaked) and `values[9]` (Qi drained by a Drain ward) from a `hit` row.
+   * Deducts ONLY `soaked` from active shield bars in FIFO order (`RC607-P1-16`, `RC607-P1-17`);
+   * `drained` triggers `"absorb"` ripple feedback without mutating shield HP.
+   */
   consumeHitWard(targetSide: "A" | "B", row: LogRowDto): WardHitOutcome {
+    this.pruneExpiredWards(row.t_ms);
     const st = this.sides[targetSide];
     const soaked = Math.max(0, row.values[7] ?? 0);
     const drained = Math.max(0, row.values[9] ?? 0);
-    const total = soaked + drained;
-    if (total <= 1e-6) {
+    if (soaked <= 1e-6 && drained <= 1e-6) {
       return { event: "none", wardId: st.wardId, soaked: 0, drained: 0 };
     }
     const wasActive = st.wardLeft > 1e-6;
-    if (wasActive) {
-      st.wardLeft = Math.max(0, st.wardLeft - total);
+    if (soaked > 1e-6 && wasActive) {
+      let rem = soaked;
+      // Match Rust `defence_shields.rs:208`: drain non-`tal:` bars in ascending `bar_id` order (`standing:0` before `sh:1`), then `tal:`.
+      const nonTal = [...st.wardBars.entries()]
+        .filter(([key]) => !key.startsWith("tal:"))
+        .sort(([a], [b]) => {
+          const [an, at] = nonTalBarRank(a);
+          const [bn, bt] = nonTalBarRank(b);
+          return an !== bn ? an - bn : at - bt;
+        });
+      const talOnly = [...st.wardBars.entries()].filter(([key]) => key.startsWith("tal:"));
+      for (const [key, bar] of [...nonTal, ...talOnly]) {
+        if (rem <= 1e-6) break;
+        const take = Math.min(bar.left, rem);
+        bar.left = Math.max(0, bar.left - take);
+        rem -= take;
+        if (bar.left <= 1e-6) {
+          st.wardBars.delete(key);
+        }
+      }
+      recomputeSideWardTotals(st);
     }
-    if (wasActive && st.wardLeft <= 1e-6) {
+    if (soaked > 1e-6 && wasActive && st.wardLeft <= 1e-6) {
       return { event: "shatter", wardId: st.wardId, soaked, drained };
     }
     return { event: "absorb", wardId: st.wardId, soaked, drained };
@@ -213,6 +340,7 @@ export class CombatRowTracker {
 
   /** Updates logged HP/Qi snapshots from `hit`, `tick`, `soul`, `art`, `qi_tick`, `reflect`, `return`, `fatigue`. */
   updateHpQi(row: LogRowDto): void {
+    this.pruneExpiredWards(row.t_ms);
     const actor: "A" | "B" = row.side === "B" ? "B" : "A";
     const other: "A" | "B" = row.other === "A" || row.other === "B" ? row.other : actor === "A" ? "B" : "A";
     switch (row.kind) {
@@ -265,5 +393,40 @@ export class CombatRowTracker {
       return true;
     }
     return false;
+  }
+
+  /**
+   * Silently replays state-mutating rows up to `tMs` (inclusive) without triggering SFX,
+   * returning the highest replayed `row.index` (`-1` if none; RC507-P1-16).
+   */
+  replayToTime(playback: FightPlaybackView, tMs: number): number {
+    this.reset(playback);
+    const eligible = playback.log_rows
+      .filter((row) => row.t_ms <= tMs)
+      .sort((a, b) => a.t_ms - b.t_ms || a.index - b.index);
+    let lastIdx = -1;
+    for (const row of eligible) {
+      if (row.index > lastIdx) lastIdx = row.index;
+      const actorSide: "A" | "B" = row.side === "B" ? "B" : "A";
+      const targetSide: "A" | "B" =
+        row.other === "A" || row.other === "B" ? row.other : actorSide === "A" ? "B" : "A";
+      const kind = row.kind.trim().toLowerCase();
+      const nameLow = row.name.trim().toLowerCase();
+      if (kind === "tal_ward") {
+        this.applyTalWard(actorSide, row.name, row.values[0] ?? 0, row.values[1], row.t_ms);
+      } else if (kind === "effect" && (nameLow === "ward_raise" || nameLow.startsWith("ward_raise:"))) {
+        this.applyWardRaise(actorSide, row);
+      } else if (kind === "hit") {
+        this.consumeHitWard(targetSide, row);
+      } else if (kind === "pulse") {
+        this.applyPulseAndCheckHeal(actorSide, row);
+      }
+      this.updateHpQi(row);
+      if (kind !== "down" && kind !== "cull") {
+        this.checkClimaxOnce();
+      }
+    }
+    this.pruneExpiredWards(tMs);
+    return lastIdx;
   }
 }

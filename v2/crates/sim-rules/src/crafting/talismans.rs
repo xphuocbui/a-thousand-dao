@@ -3,6 +3,7 @@
 use sim_core::{Breakdown, GodotPcg32, OrdMap, gmath};
 use sim_data::{DataVal, GameData};
 
+pub use super::talismans_sealable::{is_sealable_art, resolve_art_sealed_element};
 use super::{ConsumedItem, CraftPlan, OutputItemSpec};
 use crate::character::stat_sheet::StatSheet;
 
@@ -72,7 +73,14 @@ pub fn effective_difficulty(
     if is_phu_bao {
         let pb_base = pb_f64(gd, "base_difficulty", 55.0);
         let pb_off = pb_f64(gd, "diff_offset", 15.0);
-        let eff_t = tier.max(0) as f64;
+        let min_r = pb_f64(gd, "min_realm", 2.0) as i64;
+        let max_r = if gd.realms.is_empty() {
+            min_r.max(tier)
+        } else {
+            gd.realms.len() as i64 - 1
+        };
+        let raw_t = if tier < 0 { min_r } else { tier };
+        let eff_t = raw_t.clamp(0, max_r.max(0)) as f64;
         return pb_base + step * eff_t + pb_off;
     }
     if is_scaled {
@@ -164,7 +172,9 @@ pub fn ink_cost_full(
     talisman_ink_pct: f64,
 ) -> i64 {
     let frac = if is_phu_bao {
-        tal_f64(gd, "phu_bao_ink_frac", 1.25)
+        let pb_frac = tal_f64(gd, "phu_bao_ink_frac", 1.25);
+        // Phù Bảo sealing ink is strictly `ink_cut`-exempt (talismans.gd:1874-1878).
+        return ceil_pos((unit_value.max(1) as f64) * yield_base.max(1.0) * pb_frac);
     } else {
         tal_f64(gd, "ink_frac", 0.44)
     };
@@ -180,6 +190,7 @@ pub fn ink_cost_full(
         0.0
     };
     let penalty_mult = 1.0 + talisman_ink_pct.max(0.0) / 100.0;
+    // Defensive floor guard (`min_ink_mult` default `0.5`) keeps discount bounded even if config tunes `max_ink_cut > 0.5`.
     let min_mult = tal_f64(gd, "min_ink_mult", 0.5);
     let mult = (1.0 - discount).max(min_mult) * penalty_mult;
     ceil_pos((unit_value.max(1) as f64) * yield_base.max(1.0) * frac * mult)
@@ -206,12 +217,18 @@ pub fn ink_cost(
 }
 
 /// Bundled inputs for [`plan_draw`].
-#[derive(Debug, Clone)]
+#[derive(Debug, Default, Clone)]
 pub struct TalismanDrawInput<'a> {
     /// Talisman template ID.
     pub template_id: &'a str,
-    /// Target tier (`0..=4`).
+    /// Target tier (`0..=4`, or `-1` sentinel for `is_phu_bao`); ignored by fixed-tier templates.
     pub tier: i64,
+    /// Optional crafter realm index (`0..=4`); when `Some(r)`, scaled/Phù Bảo `tier > r` is refused (`realm_too_low`).
+    pub realm_index: Option<i64>,
+    /// Optional pattern knowledge flag for templates with `requires_pattern: true` (e.g. `suc_dia`).
+    pub known_pattern: Option<bool>,
+    /// Optional explicit game element override for Phù Bảo sealing (derives from `combat_arts` when empty).
+    pub sealed_element: &'a str,
     /// True when sealing a `phu_bao` rather than drawing a slip.
     pub is_phu_bao: bool,
     /// Current Phù Đạo skill level.
@@ -226,55 +243,136 @@ pub struct TalismanDrawInput<'a> {
     pub altar_level_eff: i64,
     /// Sheet `talisman_success` bonus (excluding altar).
     pub talisman_success_total: f64,
+    /// Part of `talisman_success_total` that comes from the sect Talisman Hall seat; the home altar
+    /// only adds what it gives beyond this.
+    pub seat_hall_success: f64,
+    /// Sheet `talisman_ink_pct` (negative is cheaper).
+    pub talisman_ink_pct: f64,
     /// Available stone balance in purse.
     pub purse_lt: i64,
     /// Consumed substrate/catalyst stacks.
     pub materials: Vec<ConsumedItem>,
 }
 
+/// Template facts [`plan_draw`] and the read-outs share.
+struct TemplateFacts {
+    difficulty: f64,
+    base_value: f64,
+    is_scaled: bool,
+    is_phu_bao: bool,
+    requires_pattern: bool,
+    fixed_tier: Option<i64>,
+    min_level: i64,
+    yield_base: i64,
+    element: String,
+}
+
+fn template_facts(gd: &GameData, template_id: &str, is_phu_bao: bool) -> Option<TemplateFacts> {
+    if is_phu_bao {
+        if template_id.trim().is_empty() {
+            return None;
+        }
+        let element = if !gd.combat_arts.is_empty() {
+            let art = gd.combat_arts.get_by_key(template_id)?;
+            resolve_art_sealed_element(art)
+        } else {
+            gd.crafting_talismans
+                .talismans
+                .get_by_key(template_id)
+                .map(|t| t.element.clone())
+                .unwrap_or_default()
+        };
+        return Some(TemplateFacts {
+            difficulty: pb_f64(gd, "base_difficulty", 55.0),
+            base_value: pb_f64(gd, "base_value", 60.0),
+            is_scaled: true,
+            is_phu_bao: true,
+            requires_pattern: true,
+            fixed_tier: None,
+            min_level: pb_f64(gd, "min_level", 5.0) as i64,
+            yield_base: pb_f64(gd, "charges", 3.0).max(1.0) as i64,
+            element,
+        });
+    }
+    let t = gd.crafting_talismans.talismans.get_by_key(template_id)?;
+    let num = |key: &str| t.fields.get(key).and_then(DataVal::as_f64);
+    let is_scaled = t
+        .fields
+        .get("tier_mode")
+        .and_then(DataVal::as_str)
+        .unwrap_or("scaled")
+        != "fixed";
+    let requires_pattern = t
+        .fields
+        .get("requires_pattern")
+        .and_then(DataVal::as_bool)
+        .unwrap_or(false);
+    Some(TemplateFacts {
+        difficulty: num("difficulty").unwrap_or(50.0),
+        base_value: num("base_value").unwrap_or(1.0),
+        is_scaled,
+        is_phu_bao: false,
+        requires_pattern,
+        fixed_tier: if is_scaled {
+            None
+        } else {
+            num("fixed_tier").map(|v| v as i64)
+        },
+        min_level: num("min_level").unwrap_or(0.0) as i64,
+        yield_base: num("yield_base")
+            .or_else(|| num("yield"))
+            .map_or(1, |v| (v as i64).max(1)),
+        element: t.element.clone(),
+    })
+}
+
+impl TemplateFacts {
+    fn resolve_tier(&self, gd: &GameData, tier: i64) -> i64 {
+        let max_tier = match gd.realms.len() {
+            0 => 4,
+            n => n as i64 - 1,
+        };
+        if self.is_phu_bao && tier < 0 {
+            let min_realm = pb_f64(gd, "min_realm", 2.0) as i64;
+            return min_realm.clamp(0, max_tier);
+        }
+        self.fixed_tier.unwrap_or(tier).clamp(0, max_tier)
+    }
+
+    fn unit_value(&self, gd: &GameData, tier: i64) -> i64 {
+        if !self.is_scaled {
+            return round_half_up(self.base_value).max(1);
+        }
+        let scales = tal_f64_vec(gd, "talisman_value_scale", &[1.0, 6.0, 35.0, 200.0, 1200.0]);
+        let idx = (tier.max(0) as usize).min(scales.len().saturating_sub(1));
+        round_half_up(self.base_value * scales[idx]).max(1)
+    }
+
+    fn required_level(&self, gd: &GameData, tier: i64) -> i64 {
+        if !self.is_scaled {
+            return self.min_level;
+        }
+        let by_tier = tal_f64_vec(gd, "min_level_by_tier", &[0.0, 2.0, 4.0, 6.0, 8.0]);
+        let idx = (tier.max(0) as usize).min(by_tier.len().saturating_sub(1));
+        self.min_level.max(by_tier[idx] as i64)
+    }
+}
+
+/// Home Spirit-Brush Altar success points beyond what a sect Talisman Hall seat already gives
+/// (`talismans.gd:376-386`: the two never stack).
+#[must_use]
+pub fn altar_success_bonus(gd: &GameData, altar_level_eff: i64, seat_hall_success: f64) -> f64 {
+    ((altar_level_eff.max(0) as f64) * tal_f64(gd, "altar_success_per_level", 4.0)
+        - seat_hall_success.max(0.0))
+    .max(0.0)
+}
+
 /// Pure plan for drawing a talisman slip or sealing a `phu_bao`.
 #[must_use]
 pub fn plan_draw(gd: &GameData, input: &TalismanDrawInput<'_>) -> CraftPlan {
     let template_id = input.template_id;
-    let tier = input.tier;
     let is_phu_bao = input.is_phu_bao;
-    let skill_lv = input.skill_lv;
-    let than_hon = input.than_hon;
-    let thuy_purity = input.thuy_purity;
-    let elem_match_purity = input.elem_match_purity;
-    let altar_level_eff = input.altar_level_eff;
-    let talisman_success_total = input.talisman_success_total;
-    let purse_lt = input.purse_lt;
-    let materials = input.materials.clone();
-    let (base_diff, base_val, is_scaled, element) = if let Some(tid) =
-        gd.crafting_talismans.talismans.id_of(template_id)
-        && let Some(t) = gd.crafting_talismans.talismans.get(tid)
-    {
-        let bd = t
-            .fields
-            .get("difficulty")
-            .and_then(DataVal::as_f64)
-            .unwrap_or(50.0);
-        let bv = t
-            .fields
-            .get("base_value")
-            .and_then(DataVal::as_f64)
-            .unwrap_or(10.0);
-        let scaled = t
-            .fields
-            .get("tier_mode")
-            .and_then(DataVal::as_str)
-            .unwrap_or("scaled")
-            == "scaled";
-        (bd, bv, scaled, t.element.clone())
-    } else if is_phu_bao {
-        (
-            pb_f64(gd, "base_difficulty", 55.0),
-            pb_f64(gd, "base_value", 60.0),
-            true,
-            String::new(),
-        )
-    } else {
+    let Some(facts) = template_facts(gd, template_id, is_phu_bao) else {
         return CraftPlan::refused(
             "unknown_talisman",
             format!("unknown talisman '{template_id}'"),
@@ -284,27 +382,116 @@ pub fn plan_draw(gd: &GameData, input: &TalismanDrawInput<'_>) -> CraftPlan {
             Breakdown::new("talisman_success_pct"),
         );
     };
+    let max_tier = match gd.realms.len() {
+        0 => 4,
+        n => n as i64 - 1,
+    };
+    if is_phu_bao {
+        let min_realm = pb_f64(gd, "min_realm", 2.0) as i64;
+        let pb_max_tier = max_tier.max(min_realm);
+        if let Some(realm_idx) = input.realm_index
+            && realm_idx < min_realm
+        {
+            return CraftPlan::refused(
+                "realm_too_low",
+                format!("Phù Bảo sealing requires realm {min_realm}+ (have {realm_idx})"),
+                0,
+                0,
+                false,
+                Breakdown::new("talisman_success_pct"),
+            );
+        }
+        if input.tier < min_realm || input.tier > pb_max_tier {
+            return CraftPlan::refused(
+                "invalid_tier",
+                format!(
+                    "Phù Bảo tier {} is outside {min_realm}..{pb_max_tier}",
+                    input.tier
+                ),
+                0,
+                0,
+                false,
+                Breakdown::new("talisman_success_pct"),
+            );
+        }
+    } else if facts.is_scaled && (input.tier < -1 || input.tier > max_tier) {
+        return CraftPlan::refused(
+            "invalid_tier",
+            format!("talisman tier {} is outside 0..{max_tier}", input.tier),
+            0,
+            0,
+            false,
+            Breakdown::new("talisman_success_pct"),
+        );
+    }
+    let tier = facts.resolve_tier(gd, input.tier);
+    if (is_phu_bao || facts.is_scaled)
+        && let Some(realm_idx) = input.realm_index
+        && tier > realm_idx
+    {
+        return CraftPlan::refused(
+            "realm_too_low",
+            format!("{template_id} tier {tier} requires realm {tier} (have {realm_idx})"),
+            0,
+            0,
+            false,
+            Breakdown::new("talisman_success_pct"),
+        );
+    }
 
-    let diff_eff = effective_difficulty(gd, base_diff, tier, is_scaled, is_phu_bao);
-    let altar_bonus = (altar_level_eff.max(0) as f64) * tal_f64(gd, "altar_success_per_level", 4.0);
+    let diff_eff = effective_difficulty(gd, facts.difficulty, tier, facts.is_scaled, is_phu_bao);
     let chance_bd = success_chance_from_inputs(
         gd,
         diff_eff,
-        skill_lv,
-        than_hon,
-        thuy_purity,
-        elem_match_purity,
-        talisman_success_total + altar_bonus,
+        input.skill_lv,
+        input.than_hon,
+        input.thuy_purity,
+        input.elem_match_purity,
+        input.talisman_success_total
+            + altar_success_bonus(gd, input.altar_level_eff, input.seat_hall_success),
     );
 
-    let scales = tal_f64_vec(gd, "talisman_value_scale", &[1.0, 6.0, 35.0, 200.0, 1200.0]);
-    let eff_t = tier.max(0) as usize;
-    let unit_val = if is_scaled {
-        round_half_up(base_val * scales[eff_t.min(scales.len().saturating_sub(1))]).max(1)
-    } else {
-        round_half_up(base_val).max(1)
-    };
-    let ink_lt = ink_cost(gd, unit_val, thuy_purity, altar_level_eff, is_phu_bao);
+    let ink_lt = ink_cost_full(
+        gd,
+        facts.unit_value(gd, tier),
+        input.thuy_purity,
+        input.altar_level_eff,
+        is_phu_bao,
+        facts.yield_base as f64,
+        input.talisman_ink_pct,
+    );
+    let req_lv = facts.required_level(gd, tier);
+    if input.skill_lv < req_lv {
+        return CraftPlan::refused(
+            "skill_too_low",
+            format!(
+                "{template_id} needs Phù Đạo level {req_lv} (have {})",
+                input.skill_lv
+            ),
+            0,
+            0,
+            false,
+            chance_bd,
+        );
+    }
+    if facts.requires_pattern && input.known_pattern != Some(true) {
+        return CraftPlan::refused(
+            "pattern_required",
+            format!("{template_id} requires learning its pattern first"),
+            0,
+            0,
+            false,
+            chance_bd,
+        );
+    }
+    if is_phu_bao
+        && !gd.combat_arts.is_empty()
+        && let Some(art) = gd.combat_arts.get_by_key(template_id)
+        && let Err((code, reason)) = is_sealable_art(art)
+    {
+        return CraftPlan::refused(code, reason, 0, 0, false, chance_bd);
+    }
+    let purse_lt = input.purse_lt;
     if purse_lt < ink_lt {
         return CraftPlan::refused(
             "insufficient_ink",
@@ -318,6 +505,10 @@ pub fn plan_draw(gd: &GameData, input: &TalismanDrawInput<'_>) -> CraftPlan {
 
     let mut meta = OrdMap::new();
     meta.insert("is_phu_bao".to_owned(), is_phu_bao.to_string());
+    if is_phu_bao {
+        meta.insert("charges".to_owned(), facts.yield_base.to_string());
+        meta.insert("max_charges".to_owned(), facts.yield_base.to_string());
+    }
     let output = OutputItemSpec {
         kind: if is_phu_bao {
             "phu_bao".to_owned()
@@ -325,13 +516,21 @@ pub fn plan_draw(gd: &GameData, input: &TalismanDrawInput<'_>) -> CraftPlan {
             "talisman".to_owned()
         },
         template_id: template_id.to_owned(),
-        tier: tier.max(0) as u32,
+        tier: tier as u32,
         grade: 0,
-        qty: 1,
-        element,
+        qty: if is_phu_bao {
+            1
+        } else {
+            facts.yield_base as u32
+        },
+        element: if is_phu_bao && !input.sealed_element.trim().is_empty() {
+            input.sealed_element.trim().to_owned()
+        } else {
+            facts.element
+        },
         meta,
     };
-    CraftPlan::approved(ink_lt, 0, false, materials, output, chance_bd)
+    CraftPlan::approved(ink_lt, 0, false, input.materials.clone(), output, chance_bd)
 }
 
 fn tal_f64(gd: &GameData, key: &str, default: f64) -> f64 {
@@ -384,37 +583,12 @@ pub fn talisman_tier_value_gd(
     tier: i64,
     is_phu_bao: bool,
 ) -> Option<i64> {
-    let (base_val, is_scaled) =
-        if let Some(t) = gd.crafting_talismans.talismans.get_by_key(template_id) {
-            let bv = t
-                .fields
-                .get("base_value")
-                .and_then(DataVal::as_f64)
-                .unwrap_or(10.0);
-            let scaled = t
-                .fields
-                .get("tier_mode")
-                .and_then(DataVal::as_str)
-                .unwrap_or("scaled")
-                == "scaled";
-            (bv, scaled)
-        } else if is_phu_bao {
-            (pb_f64(gd, "base_value", 60.0), true)
-        } else {
-            return None;
-        };
-    let scales = tal_f64_vec(gd, "talisman_value_scale", &[1.0, 6.0, 35.0, 200.0, 1200.0]);
-    let eff_t = tier.max(0) as usize;
-    let val = if is_scaled {
-        round_half_up(base_val * scales[eff_t.min(scales.len().saturating_sub(1))]).max(1)
-    } else {
-        round_half_up(base_val).max(1)
-    };
-    Some(val)
+    let facts = template_facts(gd, template_id, is_phu_bao)?;
+    Some(facts.unit_value(gd, facts.resolve_tier(gd, tier)))
 }
 
 /// Inputs for [`talisman_odds_gd`].
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct TalismanOddsInput<'a> {
     /// Talisman template ID.
     pub template_id: &'a str,
@@ -434,36 +608,22 @@ pub struct TalismanOddsInput<'a> {
     pub altar_level_eff: i64,
     /// Sheet `talisman_success` bonus (excluding altar).
     pub talisman_success_total: f64,
+    /// Part of `talisman_success_total` that comes from the sect Talisman Hall seat.
+    pub seat_hall_success: f64,
 }
 
 /// Computes F1 talisman draw/seal success odds [`Breakdown`] directly from `gd.crafting_talismans`.
 #[must_use]
 pub fn talisman_odds_gd(gd: &GameData, input: &TalismanOddsInput<'_>) -> Option<Breakdown> {
-    let (base_diff, is_scaled) = if let Some(t) = gd
-        .crafting_talismans
-        .talismans
-        .get_by_key(input.template_id)
-    {
-        let bd = t
-            .fields
-            .get("difficulty")
-            .and_then(DataVal::as_f64)
-            .unwrap_or(50.0);
-        let scaled = t
-            .fields
-            .get("tier_mode")
-            .and_then(DataVal::as_str)
-            .unwrap_or("scaled")
-            == "scaled";
-        (bd, scaled)
-    } else if input.is_phu_bao {
-        (pb_f64(gd, "base_difficulty", 55.0), true)
-    } else {
-        return None;
-    };
-    let diff_eff = effective_difficulty(gd, base_diff, input.tier, is_scaled, input.is_phu_bao);
-    let altar_bonus =
-        (input.altar_level_eff.max(0) as f64) * tal_f64(gd, "altar_success_per_level", 4.0);
+    let facts = template_facts(gd, input.template_id, input.is_phu_bao)?;
+    let diff_eff = effective_difficulty(
+        gd,
+        facts.difficulty,
+        facts.resolve_tier(gd, input.tier),
+        facts.is_scaled,
+        input.is_phu_bao,
+    );
+    let altar_bonus = altar_success_bonus(gd, input.altar_level_eff, input.seat_hall_success);
     Some(success_chance_from_inputs(
         gd,
         diff_eff,

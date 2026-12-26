@@ -186,8 +186,6 @@ pub struct CombatEffectDef {
     pub hosts: Vec<String>,
     /// Primary host domain string if present.
     pub host: Option<String>,
-    /// Optional primary host Dao Way ID (first element of `host_dao_list` for compatibility).
-    pub host_dao: Option<String>,
     /// All host Dao Way IDs from `combat_effects.json` (`5,468` entries).
     pub host_dao_list: Vec<String>,
     /// When `true`, effect compiles to `Inert` and is skipped in combat (`633` entries).
@@ -265,10 +263,10 @@ pub struct CombatStatusDef {
     pub dtype: String,
     /// Optional tick coefficient.
     pub c_tick: f64,
-    /// Base duration in seconds.
-    pub dur: f64,
-    /// Maximum stack count.
-    pub cap: u32,
+    /// Base duration in seconds (`None` means infinite until cleansed, e.g. `corpse_rot`).
+    pub dur: Option<f64>,
+    /// Maximum stack count (`None` means uncapped stacks, e.g. `stagnation`, `drunk`).
+    pub cap: Option<u32>,
     /// Whether stacks track independent timers.
     pub own_timers: bool,
     /// Full lossless status parameters for the combat engine.
@@ -399,8 +397,10 @@ pub struct CombatItemDef {
     pub arts: Vec<DataVal>,
     /// Reserve art definitions/references.
     pub reserve_arts: Vec<DataVal>,
-    /// Item art tags.
+    /// Item art tags (legacy flat view; empty for nested `list[list[str]]`, use `art_tags_groups`).
     pub art_tags: Vec<String>,
+    /// Grouped item art tags preserving `combat_library.json`'s `list[list[str]]` shape.
+    pub art_tags_groups: Vec<Vec<String>>,
     /// Attached effect names/definitions.
     pub effects: Vec<DataVal>,
     /// Attached ward definitions.

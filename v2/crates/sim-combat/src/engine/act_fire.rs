@@ -485,7 +485,7 @@ impl Fight {
             0.0
         };
         if damp_e != 0.0 {
-            d_echo /= 1.0 + damp_e;
+            d_echo /= (1.0 + damp_e).max(0.01);
         }
         self.hit_id += 1;
         let mut echo_ctx = Context {

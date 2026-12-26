@@ -15,7 +15,8 @@ import {
 } from "./audio_types.js";
 import { AudioBufferLruCache, VoicePool, type SfxBufferLike } from "./sfx_cache.js";
 
-export type SfxBufferLoader = (stem: string) => SfxBufferLike | null;
+/** Returns the cached buffer, or `null` after starting a background load that ends in `onReady`. */
+export type SfxBufferLoader = (stem: string, onReady?: (buf?: SfxBufferLike) => void) => SfxBufferLike | null;
 
 export interface VoicePlayEvent {
   readonly bus: "SFX" | "UI";
@@ -54,6 +55,8 @@ export class AudioCueRouter {
   private readonly cooldownUntilSec = new Map<string, number>();
   private clockSec = 0;
   private lastNowSec: number | null = null;
+  /** Wall time already applied since the last `step()`, so a stepped clock does not count it twice. */
+  private wallAdvancedSec = 0;
 
   constructor(
     cfg: AudioConfig,
@@ -113,7 +116,8 @@ export class AudioCueRouter {
     if (!Number.isFinite(deltaSec) || deltaSec <= 0) {
       return;
     }
-    this.advanceClock(deltaSec);
+    this.advanceClock(Math.max(0, deltaSec - this.wallAdvancedSec));
+    this.wallAdvancedSec = 0;
     if (this.nowFn !== undefined) {
       this.lastNowSec = this.nowFn();
     }
@@ -126,6 +130,7 @@ export class AudioCueRouter {
     const cur = this.nowFn();
     if (this.lastNowSec !== null && cur > this.lastNowSec) {
       this.advanceClock(cur - this.lastNowSec);
+      this.wallAdvancedSec += cur - this.lastNowSec;
     }
     this.lastNowSec = cur;
   }
@@ -145,6 +150,7 @@ export class AudioCueRouter {
     this.sfxVoices.stopAll();
     this.uiVoices.stopAll();
     this.cooldownUntilSec.clear();
+    this.wallAdvancedSec = 0;
     if (this.nowFn !== undefined) {
       this.lastNowSec = this.nowFn();
     }

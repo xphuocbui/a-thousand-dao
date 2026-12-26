@@ -5,10 +5,11 @@
  *
  * Guarantees:
  * - Fetches sheets 0..3 concurrently, prioritizing `di-sheet-3.webp` (79.1% of 8,066 nodes) first.
- * - Decodes sheets sequentially at `SHEET_SCALE_FACTOR` (`0.28x`) to bound RSS during upload.
- * - Decodes lazily loaded halos at `HALO_TARGET_SIZE` (`128x128`, true LRU cap `MAX_CACHED_HALOS = 32`).
+ * - Decodes sheets one at a time capped at `SHEET_MAX_SIDE_PX` (`2048px`, premultiplied alpha + mips).
+ * - Decodes lazily loaded halos at `HALO_TARGET_SIZE` (`256x256`, true LRU cap `MAX_CACHED_HALOS = 24`);
+ *   textures pinned by a visible owner (`pin`) are never evicted, and evicted texture handles are pooled
+ *   so `ResourceScope` never accumulates dead references.
  * - Closes every `ImageBitmap` immediately after `renderer.initTexture(tex)`.
- * - Registers every `THREE.Texture` strictly inside `ResourceScope` with abort guards.
  */
 
 import * as THREE from "three";
@@ -17,7 +18,7 @@ import {
   AREA_ATTACK_FAMILY, ATTACK_STATS, CATEGORY_FALLBACKS, CATEGORY_POOLS,
   DEFAULT_HOLE, DEFAULT_TINT_SRGB, ELEMENT_POOLS, ELEMENT_START_KEYS,
   HALO_TARGET_SIZE, HARD_FALLBACK_KEY, ICON_DIAMETER_BY_FRAME,
-  MAX_CACHED_HALOS, NOTABLE_STAT_FAMILY, SHEET_COUNT, SHEET_SCALE_FACTOR,
+  MAX_CACHED_HALOS, NOTABLE_STAT_FAMILY, SHEET_COUNT, SHEET_MAX_SIDE_PX,
   type AtlasRectEntry, type DaoHaloCatalog, type DaoIconsCatalog,
   type MedallionSpriteEntry, type NodeIconRecord, type SheetMeta, type WayIconContext,
 } from "./medallion_tables.js";
@@ -58,35 +59,31 @@ function frameKindFromCode(kc: number): string {
   return kc === NODE_KIND_ROAD ? "road" : "small";
 }
 
+function parseIconsCatalogRows(doc: Record<string, unknown>, sheets: SheetMeta[]): void {
+  if (!Array.isArray(doc["sheets"])) return;
+  for (const row of doc["sheets"]) {
+    if (!Array.isArray(row) || row.length < 3 || typeof row[0] !== "string") continue;
+    const w = Number(row[1]), h = Number(row[2]);
+    if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
+      sheets.push({ file: row[0], url: `/assets/icons/dao_do/game/${row[0]}`, width: w, height: h });
+    }
+  }
+}
+
 /** Parses `assets/icons/dao_do/game/icons.json` strictly without throwing on missing fields. */
 export function parseIconsCatalog(raw: unknown): DaoIconsCatalog {
   const sheets: SheetMeta[] = [];
   const holeByFrame: Record<string, number> = {};
   const atlas = new Map<string, AtlasRectEntry>();
   const nodes = new Map<number, NodeIconRecord>();
-  const keystones: string[] = [];
-  const effects: string[] = [];
-  const caps: string[] = [];
-  const notables: string[] = [];
-  const statc: string[] = [];
+  const keystones: string[] = [], effects: string[] = [], caps: string[] = [], notables: string[] = [], statc: string[] = [];
   if (typeof raw !== "object" || raw === null) {
     return { sheets, holeByFrame, atlas, nodes, keystones, effects, caps, notables, statc };
   }
   const doc = raw as Record<string, unknown>;
-  if (Array.isArray(doc["sheets"])) {
-    for (const row of doc["sheets"]) {
-      if (!Array.isArray(row) || row.length < 3 || typeof row[0] !== "string") continue;
-      const w = Number(row[1]);
-      const h = Number(row[2]);
-      if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
-        sheets.push({ file: row[0], url: `/assets/icons/dao_do/game/${row[0]}`, width: w, height: h });
-      }
-    }
-  }
+  parseIconsCatalogRows(doc, sheets);
   if (typeof doc["hole"] === "object" && doc["hole"] !== null) {
-    for (const [k, v] of Object.entries(doc["hole"])) {
-      if (typeof v === "number" && Number.isFinite(v)) holeByFrame[k] = v;
-    }
+    for (const [k, v] of Object.entries(doc["hole"])) if (typeof v === "number" && Number.isFinite(v)) holeByFrame[k] = v;
   }
   if (typeof doc["atlas"] === "object" && doc["atlas"] !== null) {
     for (const [key, val] of Object.entries(doc["atlas"])) {
@@ -108,11 +105,7 @@ export function parseIconsCatalog(raw: unknown): DaoIconsCatalog {
       if (!Number.isFinite(id) || !Array.isArray(val) || val.length < 3) continue;
       if (typeof val[0] !== "string" || typeof val[1] !== "string" || typeof val[2] !== "string") continue;
       const rgb = parseRuntimeRgbBytes(val[2]);
-      nodes.set(id, {
-        iconKey: val[0],
-        frameKind: val[1],
-        tintSrgb: rgb !== null ? [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255] : DEFAULT_TINT_SRGB,
-      });
+      nodes.set(id, { iconKey: val[0], frameKind: val[1], tintSrgb: rgb !== null ? [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255] : DEFAULT_TINT_SRGB });
     }
   }
   return { sheets, holeByFrame, atlas, nodes, keystones, effects, caps, notables, statc };
@@ -120,11 +113,8 @@ export function parseIconsCatalog(raw: unknown): DaoIconsCatalog {
 
 /** Parses `assets/data/dao_do_halos.json` strictly into web `/assets/...` URLs. */
 export function parseHaloCatalog(raw: unknown): DaoHaloCatalog {
-  const byNodeId = new Map<number, string>();
-  const byMasteryGroup = new Map<string, string>();
-  const byBorderArea = new Map<string, string>();
-  const notableByStatFamily = new Map<string, string>();
-  const byAreaFallback = new Map<string, string>();
+  const byNodeId = new Map<number, string>(), byMasteryGroup = new Map<string, string>(), byBorderArea = new Map<string, string>();
+  const notableByStatFamily = new Map<string, string>(), byAreaFallback = new Map<string, string>();
   let awakeningPulseUrl: string | null = null;
   if (typeof raw !== "object" || raw === null) {
     return { awakeningPulseUrl, byNodeId, byMasteryGroup, byBorderArea, notableByStatFamily, byAreaFallback };
@@ -140,15 +130,10 @@ export function parseHaloCatalog(raw: unknown): DaoHaloCatalog {
   }
   const copyMap = (src: unknown, dst: Map<string, string>): void => {
     if (typeof src !== "object" || src === null) return;
-    for (const [k, v] of Object.entries(src)) {
-      const url = typeof v === "string" ? resPathToWebUrl(v) : null;
-      if (url !== null) dst.set(k, url);
-    }
+    for (const [k, v] of Object.entries(src)) { const url = typeof v === "string" ? resPathToWebUrl(v) : null; if (url !== null) dst.set(k, url); }
   };
-  copyMap(doc["by_mastery_group"], byMasteryGroup);
-  copyMap(doc["by_border_area"], byBorderArea);
-  copyMap(doc["notable_by_stat_family"], notableByStatFamily);
-  copyMap(doc["by_area_fallback"], byAreaFallback);
+  copyMap(doc["by_mastery_group"], byMasteryGroup); copyMap(doc["by_border_area"], byBorderArea);
+  copyMap(doc["notable_by_stat_family"], notableByStatFamily); copyMap(doc["by_area_fallback"], byAreaFallback);
   return { awakeningPulseUrl, byNodeId, byMasteryGroup, byBorderArea, notableByStatFamily, byAreaFallback };
 }
 
@@ -162,8 +147,11 @@ function makeSpriteEntry(
   if (rect === undefined) return null;
   const sheet = catalog.sheets[rect.sheetIndex];
   if (sheet === undefined) return null;
-  // Inset by ~0.5 downscaled texel (1.0 original px) to avoid neighbor bleeding under LinearFilter.
-  const inset = 0.5 / SHEET_SCALE_FACTOR;
+  // Inset by half an uploaded GPU texel matching the power-of-two decode scale so LinearFilter stays inside the tile.
+  const maxDim = Math.max(sheet.width, sheet.height, 1);
+  let pow2 = 1;
+  while (maxDim / pow2 > SHEET_MAX_SIDE_PX) pow2 *= 2;
+  const inset = 0.5 * pow2;
   return {
     sheetIndex: rect.sheetIndex,
     u0: (rect.x + inset) / sheet.width,
@@ -295,72 +283,86 @@ export function resolveWayNodeHaloUrl(
   kindCode: number,
 ): string | null {
   if (catalog === null || (kindCode !== NODE_KIND_START && kindCode !== NODE_KIND_KEYSTONE)) return null;
-  const elem = wayMeta.element ?? (ELEMENT_START_KEYS[wayMeta.wayId] !== undefined ? wayMeta.wayId : null);
-  const key = elem === "hoa" || elem === "kim" || elem === "moc" || elem === "thuy" || elem === "tho"
-    ? `el:${elem}`
-    : elem === "loi" || elem === "quang" || elem === "am" || elem === "phong"
-      ? `var:${elem}`
-      : wayMeta.category === "heaven"
-        ? "var:quang"
-        : wayMeta.category === "soul" || wayMeta.category === "rules"
-          ? "var:am"
-          : wayMeta.category === "element"
-            ? "el:thuy"
-            : "exact";
+  const wid = wayMeta.wayId.trim().toLowerCase();
+  const elem = (wayMeta.element ?? (ELEMENT_START_KEYS[wid] !== undefined ? wid : null))?.trim().toLowerCase() ?? null;
+  const key =
+    elem === "hon_don" || elem === "chaos" || wid === "hon_don" || wid === "chaos"
+      ? "chaos"
+      : elem === "hoa" || elem === "kim" || elem === "moc" || elem === "thuy" || elem === "tho"
+        ? `el:${elem}`
+        : elem === "loi" || elem === "quang" || elem === "am" || elem === "phong"
+          ? `var:${elem}`
+          : wayMeta.category === "heaven"
+            ? "var:quang"
+            : wayMeta.category === "soul" || wayMeta.category === "rules"
+              ? "var:am"
+              : wayMeta.category === "element"
+                ? "el:thuy"
+                : "exact";
   return catalog.byAreaFallback.get(key) ?? catalog.byAreaFallback.get("exact") ?? null;
 }
 
-async function decodeDownscaledBitmap(blob: Blob, targetW: number, targetH: number): Promise<ImageBitmap> {
+/**
+ * Decodes `blob` premultiplied (avoiding straight-alpha dark rims), snapping any
+ * downsample to an exact power-of-two reciprocal with `"medium"` filtering so
+ * zero-gutter sheets (e.g. `di-sheet-0` 2048x4032 -> 1024x2016) keep integer tile seams (RC07-P2-13).
+ */
+async function decodeBitmap(blob: Blob, maxSidePx: number): Promise<ImageBitmap> {
+  const full = await createImageBitmap(blob, { premultiplyAlpha: "premultiply" });
+  const maxDim = Math.max(full.width, full.height, 1);
+  if (maxDim <= maxSidePx) return full;
+  let pow2 = 2;
+  while (maxDim / pow2 > maxSidePx) pow2 *= 2;
+  const ratio = 1 / pow2;
   try {
-    return await createImageBitmap(blob, {
-      resizeWidth: targetW,
-      resizeHeight: targetH,
-      resizeQuality: "high",
-      premultiplyAlpha: "none",
+    return await createImageBitmap(full, {
+      resizeWidth: Math.max(1, Math.round(full.width * ratio)),
+      resizeHeight: Math.max(1, Math.round(full.height * ratio)),
+      resizeQuality: "medium",
+      premultiplyAlpha: "premultiply",
     });
-  } catch {
-    const full = await createImageBitmap(blob, { premultiplyAlpha: "none" });
-    try {
-      if (typeof OffscreenCanvas !== "undefined") {
-        const oc = new OffscreenCanvas(targetW, targetH);
-        const ctx = oc.getContext("2d");
-        if (ctx !== null) {
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = "high";
-          ctx.drawImage(full, 0, 0, targetW, targetH);
-          return oc.transferToImageBitmap();
-        }
-      }
-      return full;
-    } finally {
-      if (typeof OffscreenCanvas !== "undefined") full.close();
-    }
+  } finally {
+    full.close();
   }
+}
+
+function closeBitmapSafe(bitmap: ImageBitmap | undefined): void {
+  if (bitmap === undefined) return;
+  try { bitmap.close(); } catch { /* already closed */ }
 }
 
 function uploadAndReleaseBitmap(
   scope: ResourceScope,
   renderer: THREE.WebGLRenderer | null,
   bitmap: ImageBitmap,
+  pendingBitmaps: Map<THREE.Texture, ImageBitmap>,
+  targetTex?: THREE.Texture,
+  colorSpace: THREE.ColorSpace = THREE.SRGBColorSpace,
 ): THREE.Texture {
-  const tex = scope.createTexture();
+  const tex = targetTex ?? scope.createTexture();
   tex.flipY = false;
   tex.premultiplyAlpha = false;
-  tex.generateMipmaps = false;
-  tex.minFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
   tex.wrapS = THREE.ClampToEdgeWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.colorSpace = colorSpace;
   tex.image = bitmap;
   tex.needsUpdate = true;
-  if (renderer !== null) {
-    renderer.initTexture(tex);
-    // Drop decoded CPU bitmap immediately so Electron renderer RSS does not double-buffer VRAM.
-    bitmap.close();
-    tex.image = null;
+  const ctxLost = renderer !== null && (renderer.getContext?.()?.isContextLost?.() ?? false);
+  if (renderer !== null && !ctxLost) {
+    try {
+      renderer.initTexture(tex);
+    } finally {
+      closeBitmapSafe(bitmap);
+      tex.image = null;
+    }
+    pendingBitmaps.delete(tex);
   } else {
-    scope.onDispose(() => { bitmap.close(); });
+    const prev = pendingBitmaps.get(tex);
+    if (prev !== undefined && prev !== bitmap) closeBitmapSafe(prev);
+    pendingBitmaps.set(tex, bitmap);
   }
   return tex;
 }
@@ -371,11 +373,14 @@ const SHEET_LOAD_ORDER: readonly number[] = [3, 0, 1, 2];
 /** Concurrent-fetch, priority-decoded medallion sheet loader owned strictly by a `ResourceScope`. */
 export class MedallionAtlasLoader {
   private readonly textures: Array<THREE.Texture | null> = [null, null, null, null];
+  private readonly pendingBitmaps = new Map<THREE.Texture, ImageBitmap>();
   private readonly abortCtrl = new AbortController();
   private readonly scope: ResourceScope;
   private disposed = false;
   private loading = false;
   private finished = false;
+  private settled = false;
+  private retryAfterMs = 0;
   private loadedCount = 0;
 
   constructor(scope: ResourceScope) {
@@ -383,6 +388,8 @@ export class MedallionAtlasLoader {
     scope.onDispose(() => {
       this.disposed = true;
       this.abortCtrl.abort();
+      for (const bm of this.pendingBitmaps.values()) closeBitmapSafe(bm);
+      this.pendingBitmaps.clear();
       for (let i = 0; i < this.textures.length; i += 1) this.textures[i] = null;
       this.loadedCount = 0;
     });
@@ -390,7 +397,7 @@ export class MedallionAtlasLoader {
 
   getTexture(sheetIndex: number): THREE.Texture | null { return this.textures[sheetIndex] ?? null; }
   getLoadedCount(): number { return this.loadedCount; }
-  isReady(): boolean { return this.loadedCount >= SHEET_COUNT || this.finished; }
+  isReady(): boolean { return this.loadedCount >= SHEET_COUNT || this.finished || this.settled; }
 
   /** Fetches sheets 0..3 concurrently and decodes/uploads sequentially starting with sheet 3. */
   async loadSheets(
@@ -399,13 +406,25 @@ export class MedallionAtlasLoader {
     onSheetReady: (sheetIndex: number, texture: THREE.Texture) => void,
   ): Promise<void> {
     if (this.loading || this.disposed || this.finished) return;
+    if (this.settled && Date.now() < this.retryAfterMs) return;
     this.loading = true;
+    const expectedCount = Math.min(catalog.sheets.length, SHEET_COUNT);
+    const fetchSheetBlob = async (url: string): Promise<Blob | null> => {
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        if (this.disposed) return null;
+        try {
+          const res = await fetch(url, { signal: this.abortCtrl.signal });
+          if (res.ok) return await res.blob();
+        } catch {
+          if (this.disposed || this.abortCtrl.signal.aborted) return null;
+        }
+      }
+      return null;
+    };
     try {
       const order: number[] = [];
       for (const idx of SHEET_LOAD_ORDER) {
-        if (idx < catalog.sheets.length && idx < SHEET_COUNT && this.textures[idx] === null) {
-          order.push(idx);
-        }
+        if (idx < catalog.sheets.length && idx < SHEET_COUNT && this.textures[idx] === null) order.push(idx);
       }
       for (let i = 0; i < catalog.sheets.length && i < SHEET_COUNT; i += 1) {
         if (!order.includes(i) && this.textures[i] === null) order.push(i);
@@ -413,47 +432,48 @@ export class MedallionAtlasLoader {
       const blobPromises = new Map<number, Promise<Blob | null>>();
       for (const idx of order) {
         const meta = catalog.sheets[idx];
-        if (meta === undefined) continue;
-        blobPromises.set(
-          idx,
-          fetch(meta.url, { signal: this.abortCtrl.signal })
-            .then((res) => (res.ok ? res.blob() : null))
-            .catch(() => null),
-        );
+        if (meta !== undefined) blobPromises.set(idx, fetchSheetBlob(meta.url));
       }
       for (const idx of order) {
         if (this.disposed || this.textures[idx] !== null) continue;
         const meta = catalog.sheets[idx];
         const blobPromise = blobPromises.get(idx);
         if (meta === undefined || blobPromise === undefined) continue;
-        const blob = await blobPromise;
-        if (this.disposed || blob === null) continue;
-        const tw = Math.max(1, Math.round(meta.width * SHEET_SCALE_FACTOR));
-        const th = Math.max(1, Math.round(meta.height * SHEET_SCALE_FACTOR));
-        const bitmap = await decodeDownscaledBitmap(blob, tw, th);
-        if (this.disposed) { bitmap.close(); return; }
-        const tex = uploadAndReleaseBitmap(this.scope, renderer, bitmap);
-        this.textures[idx] = tex;
-        this.loadedCount += 1;
-        onSheetReady(idx, tex);
+        try {
+          const blob = await blobPromise;
+          if (this.disposed || blob === null) continue;
+          const bitmap = await decodeBitmap(blob, Math.min(SHEET_MAX_SIDE_PX, renderer?.capabilities.maxTextureSize ?? SHEET_MAX_SIDE_PX));
+          if (this.disposed) { closeBitmapSafe(bitmap); return; }
+          const tex = uploadAndReleaseBitmap(this.scope, renderer, bitmap, this.pendingBitmaps, undefined, THREE.NoColorSpace);
+          this.textures[idx] = tex;
+          this.loadedCount += 1;
+          onSheetReady(idx, tex);
+        } catch (err: unknown) {
+          if (this.disposed || (err instanceof DOMException && err.name === "AbortError")) return;
+        }
       }
-    } catch (err: unknown) {
-      if (this.disposed || (err instanceof DOMException && err.name === "AbortError")) return;
     } finally {
       this.loading = false;
-      if (!this.disposed) this.finished = true;
+      if (!this.disposed) {
+        this.settled = true;
+        this.finished = this.loadedCount >= expectedCount;
+        if (!this.finished) this.retryAfterMs = Date.now() + 15_000;
+      }
     }
   }
 }
 
-/** Lazy on-demand true-LRU cache of `HALO_TARGET_SIZE` (`128x128`) additive halo textures. */
 interface HaloWaiter {
   readonly onReady: (url: string, texture: THREE.Texture) => void;
   readonly onSettled?: () => void;
 }
 
+/** Lazy on-demand LRU cache of `HALO_TARGET_SIZE` additive halo textures with per-owner pinning. */
 export class HaloTextureCache {
+  private readonly pinsByOwner = new Map<string, ReadonlySet<string>>();
   private readonly loaded = new Map<string, THREE.Texture>();
+  private readonly pendingBitmaps = new Map<THREE.Texture, ImageBitmap>();
+  private readonly freeTextures: THREE.Texture[] = [];
   private readonly inFlight = new Map<string, HaloWaiter[]>();
   private readonly abortCtrl = new AbortController();
   private readonly scope: ResourceScope;
@@ -466,17 +486,26 @@ export class HaloTextureCache {
     scope.onDispose(() => {
       this.disposed = true;
       this.abortCtrl.abort();
+      for (const bm of this.pendingBitmaps.values()) closeBitmapSafe(bm);
+      this.pendingBitmaps.clear();
       this.loaded.clear();
+      this.freeTextures.length = 0;
       this.inFlight.clear();
+      this.failedRetryAtMs.clear();
+      this.pinsByOwner.clear();
     });
   }
+
+  private readonly failedRetryAtMs = new Map<string, number>();
+  private static readonly FAILURE_RETRY_TTL_MS = 15_000;
+
+  /** Declares the halos `owner` has on screen (replacing its previous set); they are never evicted. */
+  pin(owner: string, urls: Iterable<string>): void { this.pinsByOwner.set(owner, new Set(urls)); }
 
   get(url: string): THREE.Texture | null {
     const tex = this.loaded.get(url);
     if (tex === undefined) return null;
-    // Refresh recency at the Map tail for true LRU eviction.
-    this.loaded.delete(url);
-    this.loaded.set(url, tex);
+    this.loaded.delete(url); this.loaded.set(url, tex);
     return tex;
   }
 
@@ -494,51 +523,70 @@ export class HaloTextureCache {
     if (this.disposed || url.length === 0) return;
     const existing = this.get(url);
     if (existing !== null) { onReady(url, existing); return; }
+    const retryAt = this.failedRetryAtMs.get(url);
+    if (retryAt !== undefined) {
+      if (Date.now() < retryAt) { onSettled?.(); return; }
+      this.failedRetryAtMs.delete(url);
+    }
     const waiter: HaloWaiter = onSettled !== undefined ? { onReady, onSettled } : { onReady };
     const queued = this.inFlight.get(url);
     if (queued !== undefined) {
-      if (!queued.some((w) => w.onReady === onReady && w.onSettled === onSettled)) {
-        queued.push(waiter);
-      }
+      if (!queued.some((w) => w.onReady === onReady && w.onSettled === onSettled)) queued.push(waiter);
       return;
     }
-    this.evictIfNeeded(this.maxEntries - 1 - this.inFlight.size);
     this.inFlight.set(url, [waiter]);
     void (async () => {
       let uploaded: THREE.Texture | null = null;
+      let recycled: THREE.Texture | undefined;
       try {
         const res = await fetch(url, { signal: this.abortCtrl.signal });
-        if (!res.ok) return;
+        if (!res.ok) { this.failedRetryAtMs.set(url, Date.now() + HaloTextureCache.FAILURE_RETRY_TTL_MS); return; }
         const blob = await res.blob();
         if (this.disposed) return;
-        const bitmap = await decodeDownscaledBitmap(blob, HALO_TARGET_SIZE, HALO_TARGET_SIZE);
-        if (this.disposed) { bitmap.close(); return; }
-        uploaded = uploadAndReleaseBitmap(this.scope, renderer, bitmap);
+        const bitmap = await decodeBitmap(blob, HALO_TARGET_SIZE);
+        if (this.disposed) { closeBitmapSafe(bitmap); return; }
+        this.evictIfNeeded(this.maxEntries - 1);
+        recycled = this.freeTextures.pop();
+        uploaded = uploadAndReleaseBitmap(this.scope, renderer, bitmap, this.pendingBitmaps, recycled);
+        recycled = undefined;
+        this.failedRetryAtMs.delete(url);
         this.loaded.set(url, uploaded);
         this.evictIfNeeded(this.maxEntries);
       } catch (err: unknown) {
+        if (recycled !== undefined && !this.disposed) this.freeTextures.push(recycled);
         if (this.disposed || (err instanceof DOMException && err.name === "AbortError")) return;
+        this.failedRetryAtMs.set(url, Date.now() + HaloTextureCache.FAILURE_RETRY_TTL_MS);
       } finally {
         const waiters = this.inFlight.get(url) ?? [];
         this.inFlight.delete(url);
-        if (!this.disposed) {
-          for (const w of waiters) {
-            if (uploaded !== null) w.onReady(url, uploaded);
-            w.onSettled?.();
-          }
-        }
+        if (!this.disposed) for (const w of waiters) { if (uploaded !== null) w.onReady(url, uploaded); w.onSettled?.(); }
       }
     })();
   }
 
   private evictIfNeeded(maxLoaded: number): void {
-    const target = Math.max(0, maxLoaded);
-    while (this.loaded.size > target) {
-      const oldestKey = this.loaded.keys().next().value;
-      if (oldestKey === undefined) break;
-      const tex = this.loaded.get(oldestKey);
-      this.loaded.delete(oldestKey);
-      tex?.dispose();
+    for (const [url, tex] of [...this.loaded]) {
+      if (this.loaded.size <= Math.max(0, maxLoaded)) break;
+      if (this.isPinned(url)) continue;
+      this.loaded.delete(url);
+      const pending = this.pendingBitmaps.get(tex);
+      this.pendingBitmaps.delete(tex);
+      if (pending !== undefined) {
+        closeBitmapSafe(pending);
+      } else {
+        const img: unknown = tex.image;
+        if (img !== null && typeof img === "object" && "close" in img && typeof (img as { close: unknown }).close === "function") {
+          (img as { close: () => void }).close();
+        }
+      }
+      tex.image = null;
+      tex.dispose();
+      this.freeTextures.push(tex);
     }
+  }
+
+  private isPinned(url: string): boolean {
+    for (const urls of this.pinsByOwner.values()) if (urls.has(url)) return true;
+    return false;
   }
 }

@@ -6,7 +6,7 @@ use sim_core::OrdMap;
 
 use super::{ItemAbilityEntry, ItemBonusEntry};
 
-/// Complete persisted record for an item instance (`72` census fields).
+/// Complete persisted record for an item instance (`75` census fields + `extras`).
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ItemRecord {
@@ -165,7 +165,7 @@ pub struct ItemRecord {
     pub extras: OrdMap<String, Value>,
 }
 
-/// Complete persisted record for a sect (`60` non-treasury census fields).
+/// Complete persisted record for a sect (`61` non-treasury census fields + `extras`).
 ///
 /// `treasury` is deliberately absent so all sect balances live strictly inside `MoneyLedger`.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
@@ -293,6 +293,7 @@ pub struct SectRecord {
     pub s0: Option<Value>,
     /// Legacy sect compact-breach scalar.
     pub compact_breach: Option<f64>,
+    // WIRE-ORDER FROZEN: keep `extras` strictly last for positional `rmp_serde` compatibility.
     /// Extension map for unexpected rare keys.
     #[serde(default, skip_serializing_if = "OrdMap::is_empty")]
     pub extras: OrdMap<String, Value>,

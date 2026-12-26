@@ -4,7 +4,7 @@
   "private": true,
   "main": "dist/main/index.js",
   "scripts": {
-    "build": "tsc -p tsconfig.json && node -e \"const fs=require('node:fs'); fs.mkdirSync('dist/main',{recursive:true}); fs.copyFileSync('src/main/sim-process.js','dist/main/sim-process.js');\"",
+    "build": "tsc -p tsconfig.json && node -e \"const fs=require('node:fs'); const path=require('node:path'); fs.mkdirSync('dist/main',{recursive:true}); for (const f of fs.readdirSync('src/main')) { if (f.startsWith('sim-') && f.endsWith('.js')) fs.copyFileSync(path.join('src/main',f), path.join('dist/main',f)); }\"",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "stage:native": "node scripts/stage-native.mjs",
     "pack:dir": "node scripts/pack-dir.mjs",

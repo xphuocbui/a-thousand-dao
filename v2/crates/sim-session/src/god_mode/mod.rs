@@ -6,26 +6,29 @@
 //! exact snapshot, rebuilds indices, clears every transient cache/pending slot, and verifies
 //! `WorldDb::audit()` and Formula H `|ledger_gap()| < 1e-5`.
 
+mod checkpoint;
 mod ops_npc;
 mod ops_world;
 mod seeds;
 
-use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, OnceLock};
-
 use serde_json::Value;
-use sim_api::{FightPlaybackView, Reply, StorySeedDto, U64Str, WireError};
-use sim_core::{EventId, GodotPcg32, IdKey, OrdMap, PersonId, PlaceId, SectId};
-use sim_state::{Holder, SessionState, WorldDb, parse_prefixed_id};
+use sim_api::{Reply, StorySeedDto, U64Str, WireError};
+use sim_core::{EventId, IdKey, PersonId, PlaceId, SectId};
+use sim_state::{Holder, parse_prefixed_id};
 
 use crate::SimHost;
-use crate::ticker::WorldTickerRuntime;
 
-/// Session baseline key storing the active in-memory divine checkpoint handle ID.
-const CHECKPOINT_TOKEN_KEY: &str = "__divine_checkpoint_id";
-/// Session baseline key storing the last divine operation summary string.
-const LAST_OP_SUMMARY_KEY: &str = "__divine_last_op_summary";
+pub use self::checkpoint::{
+    DivineCheckpoint, capture_divine_checkpoint, current_state_revision,
+    handle_rollback_divine_checkpoint, has_divine_checkpoint, last_op_summary,
+};
+use self::checkpoint::{
+    LAST_OP_SUMMARY_KEY, bump_state_revision, commit_divine_checkpoint, read_checkpoint_token,
+    restore_staged_checkpoint, stage_divine_checkpoint,
+};
+pub(crate) use self::checkpoint::{
+    alloc_host_uid, clear_checkpoints_for_host, strip_checkpoint_token,
+};
 
 /// Canonical list of all 25 supported `god_mode_op` verbs.
 pub const GOD_MODE_OPS: &[&str] = &[
@@ -111,113 +114,40 @@ pub struct GodModeArgs<'a> {
     pub flag: Option<bool>,
 }
 
-/// Deep pre-intervention snapshot enabling exact Mutation Bug #11 rollback.
-#[derive(Debug, Clone)]
-pub struct DivineCheckpoint {
-    year: i32,
-    season: u32,
-    seed: u64,
-    rng_state: u64,
-    observer_mode: bool,
-    storyteller_preset: String,
-    storyteller_overrides: BTreeMap<String, String>,
-    watched_targets: OrdMap<String, String>,
-    pinned_replays: Vec<String>,
-    active_diagram_preset: String,
-    last_fight: Option<FightPlaybackView>,
-    practice_fights: OrdMap<String, FightPlaybackView>,
-    next_fight_seq: u32,
-    session: SessionState,
-    db: WorldDb,
-    sim_hash: u64,
-    decree_label: String,
-}
-
-static NEXT_CHECKPOINT_ID: AtomicU64 = AtomicU64::new(1);
-
-fn checkpoint_store() -> &'static Mutex<BTreeMap<u64, DivineCheckpoint>> {
-    static STORE: OnceLock<Mutex<BTreeMap<u64, DivineCheckpoint>>> = OnceLock::new();
-    STORE.get_or_init(|| Mutex::new(BTreeMap::new()))
-}
-
-fn read_checkpoint_token(session: &SessionState) -> Option<u64> {
-    session
-        .heir_baselines
-        .get(&CHECKPOINT_TOKEN_KEY.to_owned())
-        .and_then(Value::as_u64)
-}
-
-/// Returns `true` when `session` references a live in-memory divine checkpoint.
-#[must_use]
-pub fn has_divine_checkpoint(session: &SessionState) -> bool {
-    let Some(token) = read_checkpoint_token(session) else {
-        return false;
-    };
-    checkpoint_store()
-        .lock()
-        .map(|g| g.contains_key(&token))
-        .unwrap_or(false)
-}
-
-/// Returns the last committed divine op summary recorded on `session`, if any.
-#[must_use]
-pub fn last_op_summary(session: &SessionState) -> Option<String> {
-    session
-        .heir_baselines
-        .get(&LAST_OP_SUMMARY_KEY.to_owned())
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-        .map(str::to_owned)
-}
-
-/// Returns metadata descriptors for all 10 curated narrative story seeds.
+/// Returns metadata descriptors for all 10 curated narrative story seeds (English).
 #[must_use]
 pub fn story_seed_catalog() -> Vec<StorySeedDto> {
     seeds::story_seed_catalog()
 }
 
-/// Captures a deep pre-intervention [`DivineCheckpoint`] for `host` (replacing any older token
-/// owned by this session so memory stays bounded to one checkpoint per host).
-pub fn capture_divine_checkpoint(host: &mut SimHost, decree_label: &str) {
-    let prev_token = read_checkpoint_token(&host.session);
-    // Store clean pre-intervention session without the checkpoint token inside the snapshot itself.
-    let mut clean_session = host.session.clone();
-    clean_session
-        .heir_baselines
-        .shift_remove(&CHECKPOINT_TOKEN_KEY.to_owned());
-    clean_session
-        .heir_baselines
-        .shift_remove(&LAST_OP_SUMMARY_KEY.to_owned());
+/// Returns locale-aware metadata descriptors for all 10 curated narrative story seeds (`en`, `vi`, `zh_CN`).
+#[must_use]
+pub fn story_seed_catalog_localized(locale: &str) -> Vec<StorySeedDto> {
+    seeds::story_seed_catalog_localized(locale)
+}
 
-    let snap = DivineCheckpoint {
-        year: host.year,
-        season: host.season,
-        seed: host.seed,
-        rng_state: host.rng.state(),
-        observer_mode: host.observer_mode,
-        storyteller_preset: host.storyteller_preset.clone(),
-        storyteller_overrides: host.storyteller_overrides.clone(),
-        watched_targets: host.watched_targets.clone(),
-        pinned_replays: host.pinned_replays.clone(),
-        active_diagram_preset: host.active_diagram_preset.clone(),
-        last_fight: host.last_fight.clone(),
-        practice_fights: host.practice_fights.clone(),
-        next_fight_seq: host.next_fight_seq,
-        session: clean_session,
-        db: host.db.clone(),
-        sim_hash: host.sim_hash(),
-        decree_label: decree_label.to_owned(),
-    };
-    let token = NEXT_CHECKPOINT_ID.fetch_add(1, Ordering::Relaxed);
-    if let Ok(mut store) = checkpoint_store().lock() {
-        if let Some(old) = prev_token {
-            store.remove(&old);
-        }
-        store.insert(token, snap);
+/// Stamps `divine_touched = true` on a person so `S11_prune` protects sculpted NPCs (`RC14-5B-27`).
+pub(super) fn mark_person_divine_touched(host: &mut SimHost, pid: PersonId) {
+    if let Some(p) = host.db.people.get_mut(pid) {
+        p.extras
+            .insert("divine_touched".to_owned(), Value::Bool(true));
     }
-    host.session
-        .heir_baselines
-        .insert(CHECKPOINT_TOKEN_KEY.to_owned(), Value::from(token));
+}
+
+/// Stamps `divine_touched = true` on an item so `S11_prune` protects divine items (`RC14-5B-27`).
+pub(super) fn mark_item_divine_touched(host: &mut SimHost, iid: sim_core::ItemId) {
+    if let Some(it) = host.db.items.get_mut(iid) {
+        it.extras
+            .insert("divine_touched".to_owned(), Value::Bool(true));
+    }
+}
+
+/// Stamps `divine_touched = true` on a sect (`RC14-5B-27`).
+pub(super) fn mark_sect_divine_touched(host: &mut SimHost, sid: SectId) {
+    if let Some(s) = host.db.sects.get_mut(sid) {
+        s.extras
+            .insert("divine_touched".to_owned(), Value::Bool(true));
+    }
 }
 
 /// Legacy single-arg entrypoint invoked by `host_commands.rs`.
@@ -243,11 +173,44 @@ pub fn handle_god_mode_op_full(host: &mut SimHost, args: &GodModeArgs<'_>) -> Re
             "Enable Sandbox mode before invoking divine operations.",
         );
     }
-    if is_stale_revision_request(args.text) {
+    if !host.observer_mode
+        && !host.session.player_id.is_empty()
+        && let Some(blocker) = crate::ticker::helpers::detect_blocker(
+            &host.session,
+            &host.db,
+            host.db.ledger.player_id(),
+        )
+    {
+        return err(
+            "pending_blocker",
+            format!(
+                "Resolve '{}' before invoking divine operations.",
+                blocker.title
+            ),
+        );
+    }
+    if let Some(a) = args.amount
+        && !a.is_finite()
+    {
+        return err("invalid_amount", "amount must be finite");
+    }
+    if is_stale_revision_request(host, args.text) {
         return err("stale_target", "State revision mismatch; refresh first.");
     }
-    match dispatch_god_op_unchecked(host, args, true) {
+    // RC14-5B-03: transactional staging — never evict prior checkpoint or leak partial mutations on Err.
+    let prev_token = read_checkpoint_token(&host.session);
+    let prev_summary = host
+        .session
+        .heir_baselines
+        .get(&LAST_OP_SUMMARY_KEY.to_owned())
+        .cloned();
+    let prev_hash = host.cached_sim_hash;
+    let staged = stage_divine_checkpoint(host, op);
+    match dispatch_god_op_unchecked(host, args) {
         Ok(msg) => {
+            commit_divine_checkpoint(host, staged);
+            bump_state_revision(host);
+            host.session.cheated = true;
             host.session
                 .heir_baselines
                 .insert(LAST_OP_SUMMARY_KEY.to_owned(), Value::String(msg.clone()));
@@ -259,7 +222,10 @@ pub fn handle_god_mode_op_full(host: &mut SimHost, args: &GodModeArgs<'_>) -> Re
                 audio_cues: Vec::new(),
             }
         }
-        Err((code, message)) => err(code, message),
+        Err((code, message)) => {
+            restore_staged_checkpoint(host, staged, prev_token, prev_summary, prev_hash);
+            err(code, message)
+        }
     }
 }
 
@@ -290,9 +256,32 @@ pub fn handle_run_story_seed_full(
             "Enable Sandbox mode before running story seeds.",
         );
     }
-    capture_divine_checkpoint(host, &format!("seed:{clean}"));
+    if !host.observer_mode
+        && !host.session.player_id.is_empty()
+        && let Some(blocker) = crate::ticker::helpers::detect_blocker(
+            &host.session,
+            &host.db,
+            host.db.ledger.player_id(),
+        )
+    {
+        return err(
+            "pending_blocker",
+            format!("Resolve '{}' before running story seeds.", blocker.title),
+        );
+    }
+    let prev_token = read_checkpoint_token(&host.session);
+    let prev_summary = host
+        .session
+        .heir_baselines
+        .get(&LAST_OP_SUMMARY_KEY.to_owned())
+        .cloned();
+    let prev_hash = host.cached_sim_hash;
+    let staged = stage_divine_checkpoint(host, &format!("seed:{clean}"));
     match seeds::execute_story_seed(host, clean, target_id) {
         Ok(summary) => {
+            commit_divine_checkpoint(host, staged);
+            bump_state_revision(host);
+            host.session.cheated = true;
             host.session.heir_baselines.insert(
                 LAST_OP_SUMMARY_KEY.to_owned(),
                 Value::String(summary.clone()),
@@ -306,94 +295,15 @@ pub fn handle_run_story_seed_full(
             }
         }
         Err((code, message)) => {
-            let _ = restore_latest_checkpoint(host);
+            restore_staged_checkpoint(host, staged, prev_token, prev_summary, prev_hash);
             err(code, message)
         }
     }
 }
 
-/// Restores the last divine checkpoint snapshot, rebuilds indices, clears every cached
-/// index/rating/replay/pending slot, and verifies `WorldDb::audit()` + Formula H.
-pub fn handle_rollback_divine_checkpoint(host: &mut SimHost) -> Reply {
-    match restore_latest_checkpoint(host) {
-        Ok((label, restored_hash)) => Reply::ActionAck {
-            action: "rollback_divine_checkpoint".to_owned(),
-            message: format!("Rolled back divine checkpoint '{label}'"),
-            state_hash: U64Str::from_u64(restored_hash),
-            audio_cues: Vec::new(),
-        },
-        Err((code, msg)) => err(code, msg),
-    }
-}
-
-/// Internal rollback helper returning `(decree_label, restored_sim_hash)`.
-fn restore_latest_checkpoint(host: &mut SimHost) -> Result<(String, u64), (&'static str, String)> {
-    let Some(token) = read_checkpoint_token(&host.session) else {
-        return Err(("no_checkpoint", "No divine checkpoint stored.".to_owned()));
-    };
-    let snap = checkpoint_store()
-        .lock()
-        .map_err(|_| {
-            (
-                "checkpoint_lock_error",
-                "Checkpoint store lock poisoned.".to_owned(),
-            )
-        })?
-        .remove(&token);
-    let Some(snap) = snap else {
-        host.session
-            .heir_baselines
-            .shift_remove(&CHECKPOINT_TOKEN_KEY.to_owned());
-        return Err(("no_checkpoint", "No divine checkpoint stored.".to_owned()));
-    };
-
-    let default_inc = GodotPcg32::from_seed(0).inc();
-    host.year = snap.year;
-    host.season = snap.season;
-    host.seed = snap.seed;
-    host.rng = GodotPcg32::from_raw(snap.rng_state, default_inc);
-    host.observer_mode = snap.observer_mode;
-    host.storyteller_preset = snap.storyteller_preset;
-    host.storyteller_overrides = snap.storyteller_overrides;
-    host.watched_targets = snap.watched_targets;
-    host.pinned_replays = snap.pinned_replays;
-    host.active_diagram_preset = snap.active_diagram_preset;
-    host.last_fight = snap.last_fight;
-    host.practice_fights = snap.practice_fights;
-    host.next_fight_seq = snap.next_fight_seq;
-    host.session = snap.session;
-    host.db = snap.db;
-
-    // Purge every derived secondary index, transient rating/claim/event cache, and recompute hash.
-    host.db.rebuild_indices();
-    let prev_engine = host.ticker_rt.event_engine.take();
-    host.ticker_rt = WorldTickerRuntime {
-        event_engine: prev_engine,
-        ..WorldTickerRuntime::default()
-    };
-    host.recompute_sim_hash();
-
-    if let Err(e) = host.db.audit() {
-        return Err((
-            "checkpoint_audit_failed",
-            format!("WorldDb audit failed after rollback: {e}"),
-        ));
-    }
-    let gap = host.db.ledger_gap();
-    if gap.abs() >= 1e-5 {
-        return Err((
-            "checkpoint_ledger_gap",
-            format!("MoneyLedger gap out of bounds after rollback: {gap:.12e}"),
-        ));
-    }
-    let _ = snap.sim_hash;
-    Ok((snap.decree_label, host.sim_hash()))
-}
-
 pub(super) fn dispatch_god_op_unchecked(
     host: &mut SimHost,
     args: &GodModeArgs<'_>,
-    take_checkpoint: bool,
 ) -> Result<String, (&'static str, String)> {
     match args.op.trim() {
         "grant_stones"
@@ -405,7 +315,7 @@ pub(super) fn dispatch_god_op_unchecked(
         | "restore_vitality"
         | "adjust_lifespan"
         | "edit_trait"
-        | "trigger_tribulation" => ops_npc::exec_npc_op(host, args, take_checkpoint),
+        | "trigger_tribulation" => ops_npc::exec_npc_op(host, args),
         "trigger_event"
         | "trigger_arc"
         | "edit_tie"
@@ -420,22 +330,24 @@ pub(super) fn dispatch_god_op_unchecked(
         | "drop_relic_lure"
         | "found_sect"
         | "shatter_sect"
-        | "bless_bloodline" => ops_world::exec_world_op(host, args, take_checkpoint),
+        | "bless_bloodline" => ops_world::exec_world_op(host, args),
         other => Err(("unknown_god_op", format!("Unknown god_mode_op '{other}'"))),
     }
 }
 
-fn is_stale_revision_request(text: Option<&str>) -> bool {
+fn is_stale_revision_request(host: &SimHost, text: Option<&str>) -> bool {
     let Some(raw) = text.map(str::trim) else {
         return false;
     };
     if raw == "stale_target" || raw == "expected_state_revision:-1" {
         return true;
     }
-    if let Some(rest) = raw.strip_prefix("expected_state_revision:")
-        && let Ok(v) = rest.trim().parse::<i64>()
-    {
-        return v < 0;
+    if let Some(rest) = raw.strip_prefix("expected_state_revision:") {
+        // RC15-5B-31: a malformed revision suffix is rejected as stale, never silently accepted.
+        return match rest.trim().parse::<i64>() {
+            Ok(v) => v != current_state_revision(host),
+            Err(_) => true,
+        };
     }
     false
 }
@@ -455,8 +367,12 @@ pub(super) fn parse_living_person(
 ) -> Result<PersonId, (&'static str, String)> {
     let pid = parse_person(raw)?;
     match host.db.people.get(pid) {
-        Some(p) if p.alive => Ok(pid),
-        Some(_) => Err(("dead_person", format!("Person '{pid}' is deceased."))),
+        Some(p) if !p.alive => Err(("dead_person", format!("Person '{pid}' is deceased."))),
+        Some(p) if p.is_beast => Err((
+            "target_is_beast",
+            format!("Target '{pid}' is a Spirit Beast."),
+        )),
+        Some(_) => Ok(pid),
         None => Err(("unknown_person", format!("Unknown person '{pid}'."))),
     }
 }
@@ -502,7 +418,20 @@ pub(super) fn place_key(lid: PlaceId) -> String {
 }
 
 pub(super) fn abs_season(host: &SimHost) -> i64 {
-    i64::from(host.year) * 4 + i64::from(host.season)
+    let spy = host
+        .game_data
+        .as_deref()
+        .and_then(|d| {
+            d.cultivation_realms_meta
+                .sections
+                .get("cultivation")
+                .and_then(sim_data::DataVal::as_map)
+                .and_then(|m| m.get("seasons_per_year"))
+                .and_then(sim_data::DataVal::as_i64)
+        })
+        .unwrap_or(4)
+        .max(1);
+    i64::from(host.year) * spy + i64::from(host.season)
 }
 
 pub(super) fn log_divine_event(
@@ -512,21 +441,35 @@ pub(super) fn log_divine_event(
     text: String,
     place_id: Option<String>,
 ) {
+    log_divine_event_with_data(host, kind, actors, text, place_id, None);
+}
+
+pub(super) fn log_divine_event_with_data(
+    host: &mut SimHost,
+    kind: &str,
+    actors: Vec<String>,
+    text: String,
+    place_id: Option<String>,
+    data: Option<Value>,
+) {
     let raw = host.db.alloc_id("events");
-    let Some(eid) = EventId::from_raw(raw) else {
+    let Some(eid) = EventId::from_u32(raw) else {
         return;
     };
     let mut rec = sim_data::EventRecord {
         id: eid.to_string(),
         year: i64::from(host.year),
         season: i64::from(host.season),
+        event_type: Some(kind.to_owned()),
         kind: Some(kind.to_owned()),
         text,
         people: actors.into_iter().map(Value::String).collect(),
+        data,
         news: Some(true),
         ..sim_data::EventRecord::default()
     };
     if let Some(pid_s) = place_id {
+        rec.places.push(Value::String(pid_s.clone()));
         rec.extras
             .insert("place_id".to_owned(), Value::String(pid_s));
     }

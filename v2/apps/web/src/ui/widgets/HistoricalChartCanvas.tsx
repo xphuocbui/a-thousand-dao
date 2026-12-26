@@ -1,17 +1,23 @@
 /**
  * Interactive multi-series historical chart widget ported from v1
- * `src/ui/widgets/historical_chart_canvas.gd` (for `WorldLegends` & `Economy`).
+ * `src/ui/widgets/historical_chart_canvas.gd` (ready for `WorldLegends` & `Economy`
+ * once time-series snapshots are exposed on their view DTOs).
  *
- * Features:
- * - High-DPI HTML5 `<canvas>` rendering with zero raw `#hex` literals (reads active
- *   CSS custom properties dynamically from `rosewood.css` via `getComputedStyle`).
- * - Dynamic Era background bands & 5-year downsampled bucket shading.
- * - Distinct stroke patterns (`solid`, `dashed`, `dotted`) + point markers (`circle`, `square`, `diamond`, `triangle`).
- * - Clickable legend toggles, linear/log scale toggle, mouse hover crosshair tooltip, and
- *   keyboard Left/Right scrub (`aria-label` + accessible readout).
+ * Zero raw `#hex` literals; reads active CSS custom properties dynamically and
+ * re-resolves palette when `data-colorblind` changes.
  */
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { isImeComposingEvent } from "../input/input_guards.js";
+import {
+  chartText,
+  computeLinearXTicks,
+  computeUniqueYTicks,
+  formatChartYear,
+  readCssColor,
+  toCssBgVar,
+  transformChartVal,
+} from "./historical_chart_helpers.js";
 
 export type ChartStrokeStyle = "solid" | "dashed" | "dotted";
 export type ChartMarkerStyle = "circle" | "square" | "diamond" | "triangle";
@@ -43,19 +49,6 @@ export interface HistoricalChartCanvasProps {
   readonly height?: number;
   readonly locale?: string;
   readonly onYearHover?: (year: number | null) => void;
-}
-
-function readCssColor(el: HTMLElement | null, varExpr: string, fallback: string): string {
-  if (el === null || typeof window === "undefined") return fallback;
-  const match = /var\((--[a-zA-Z0-9-]+)\)/.exec(varExpr);
-  const name = match !== null ? match[1]! : varExpr;
-  const resolved = window.getComputedStyle(el).getPropertyValue(name).trim();
-  return resolved.length > 0 ? resolved : fallback;
-}
-
-function transformVal(v: number, useLog: boolean): number {
-  if (!Number.isFinite(v)) return 0;
-  return useLog ? Math.log10(Math.max(0, v) + 1) : v;
 }
 
 const WRAP_STYLE: CSSProperties = {
@@ -105,25 +98,77 @@ export function HistoricalChartCanvas({
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
   const [useLogScale, setUseLogScale] = useState(false);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
-  const [containerW, setContainerW] = useState(640);
+  const [paletteTick, setPaletteTick] = useState(0);
+  const [containerW, setContainerW] = useState(480);
+  const [dpr, setDpr] = useState<number>(() =>
+    typeof window !== "undefined" ? Math.min(3, window.devicePixelRatio || 1) : 1,
+  );
+  const lastSizeRef = useRef<{ w: number; h: number; dpr: number }>({ w: 0, h: 0, dpr: 0 });
+  const numTag = locale === "vi" ? "vi-VN" : locale === "zh_CN" ? "zh-CN" : "en-US";
+  const seriesKey = useMemo(() => series.map((s) => s.id).join("|"), [series]);
+
+  // Reset hidden series when chart mode or series set changes (`RC508-P2-15`).
+  useEffect(() => {
+    setHiddenIds(new Set());
+  }, [seriesKey]);
+
+  // Clamp hover index whenever `years` shrinks (`RC608-P3-07`).
+  useEffect(() => {
+    if (hoverIdx !== null && (years.length === 0 || hoverIdx >= years.length)) {
+      setHoverIdx(null);
+      onYearHover?.(null);
+    }
+  }, [hoverIdx, onYearHover, years.length]);
+
+  const yearBounds = useMemo(() => {
+    if (years.length === 0) return { minY: 0, maxY: 0 };
+    let lo = years[0] ?? 0;
+    let hi = lo;
+    for (let i = 1; i < years.length; i += 1) {
+      const y = years[i] ?? lo;
+      if (y < lo) lo = y;
+      if (y > hi) hi = y;
+    }
+    return { minY: lo, maxY: hi };
+  }, [years]);
+
+  // Re-resolve CSS custom property colors when `data-colorblind` changes live (`RC508-P2-15`).
+  useEffect(() => {
+    if (typeof document === "undefined" || typeof MutationObserver === "undefined") return undefined;
+    const obs = new MutationObserver(() => setPaletteTick((t) => t + 1));
+    obs.observe(document.documentElement, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ["data-colorblind", "data-theme"],
+    });
+    return () => obs.disconnect();
+  }, []);
 
   const visibleSeries = useMemo(
     () => series.filter((s) => !hiddenIds.has(s.id)),
     [hiddenIds, series],
   );
+  const hasFiveYearBuckets = useMemo(() => resolutions.some((r) => r >= 5), [resolutions]);
 
   useEffect(() => {
     const el = wrapRef.current;
     if (el === null || typeof ResizeObserver === "undefined") return undefined;
     const ro = new ResizeObserver((entries) => {
-      const w = entries[0]?.contentRect.width ?? 640;
-      setContainerW(Math.max(280, Math.floor(w - 20)));
+      const w = entries[0]?.contentRect.width ?? 480;
+      setContainerW(Math.max(160, Math.floor(w)));
     });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
-  const padL = 52;
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const updateDpr = (): void => setDpr(Math.min(3, window.devicePixelRatio || 1));
+    window.addEventListener("resize", updateDpr);
+    return () => window.removeEventListener("resize", updateDpr);
+  }, []);
+
+  const padL = 56;
   const padR = 16;
   const padT = 22;
   const padB = 30;
@@ -136,10 +181,13 @@ export function HistoricalChartCanvas({
     let seeded = false;
     for (const s of visibleSeries) {
       for (let i = 0; i < years.length; i += 1) {
-        const tv = transformVal(s.values[i] ?? 0, useLogScale);
+        const raw = s.values[i];
+        if (raw === undefined) continue;
+        const tv = transformChartVal(raw, useLogScale);
+        if (tv === null) continue;
         if (!seeded) {
           minV = Math.min(0, tv);
-          maxV = Math.max(1, tv);
+          maxV = tv;
           seeded = true;
         } else {
           if (tv < minV) minV = tv;
@@ -147,107 +195,114 @@ export function HistoricalChartCanvas({
         }
       }
     }
+    if (maxV <= minV) maxV = minV + 1;
     const span = Math.max(1e-4, maxV - minV);
     return { minV, maxV: maxV + span * 0.08, span: span * 1.08 };
   }, [useLogScale, visibleSeries, years.length]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
+    if (canvas === null) return;
+    if (
+      lastSizeRef.current.w !== containerW ||
+      lastSizeRef.current.h !== height ||
+      lastSizeRef.current.dpr !== dpr
+    ) {
+      canvas.width = Math.round(containerW * dpr);
+      canvas.height = Math.round(height * dpr);
+      lastSizeRef.current = { w: containerW, h: height, dpr };
+    }
+  }, [containerW, dpr, height]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
     const wrap = wrapRef.current;
     if (canvas === null || wrap === null) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(containerW * dpr);
-    canvas.height = Math.round(height * dpr);
     const ctx = canvas.getContext("2d");
     if (ctx === null) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const bgColor = readCssColor(wrap, "--ttd-parchment-light", "ivory");
-    const axisInk = readCssColor(wrap, "--ttd-ink-dark", "black");
-    const mutedInk = readCssColor(wrap, "--ttd-ink-muted", "gray");
-    const bandFill = readCssColor(wrap, "--ttd-parchment-recess", "tan");
-    const borderInk = readCssColor(wrap, "--ttd-parchment-border", "saddlebrown");
-    const accentInk = readCssColor(wrap, "--ttd-ink-gilt", "darkgoldenrod");
+    const bgColor = readCssColor(wrap, "--ttd-parchment-light", "Canvas");
+    const axisInk = readCssColor(wrap, "--ttd-ink-dark", "CanvasText");
+    const mutedInk = readCssColor(wrap, "--ttd-ink-muted", "GrayText");
+    const bandFill = readCssColor(wrap, "--ttd-parchment-recess", "Canvas");
+    const borderInk = readCssColor(wrap, "--ttd-parchment-border", "GrayText");
+    const accentInk = readCssColor(wrap, "--ttd-ink-gilt", "CanvasText");
 
     ctx.clearRect(0, 0, containerW, height);
     ctx.fillStyle = bgColor;
     ctx.fillRect(padL, padT, plotW, plotH);
 
+    const fontFamily = readCssColor(wrap, "--ttd-font-body", "Georgia, serif");
     if (years.length === 0) {
       ctx.fillStyle = mutedInk;
-      ctx.font = "12px Georgia, serif";
+      ctx.font = `12px ${fontFamily}`;
       ctx.textAlign = "center";
-      ctx.fillText(locale === "vi" ? "Chưa có dữ liệu lịch sử" : "No historical data recorded", padL + plotW * 0.5, padT + plotH * 0.5);
+      ctx.fillText(
+        chartText(locale, "No historical data recorded", "Chưa có dữ liệu lịch sử", "暂无历史记录"),
+        padL + plotW * 0.5,
+        padT + plotH * 0.5,
+      );
       return;
     }
 
-    const xForIdx = (i: number): number =>
-      years.length <= 1 ? padL + plotW * 0.5 : padL + (i / (years.length - 1)) * plotW;
-    const yForVal = (v: number): number =>
-      padT + plotH - ((transformVal(v, useLogScale) - scale.minV) / scale.span) * plotH;
-
-    // 1. Era background bands
-    const minY = years[0] ?? 0;
-    const maxY = years[years.length - 1] ?? minY;
+    const { minY, maxY } = yearBounds;
     const yearSpan = Math.max(1, maxY - minY);
+    const xForYear = (y: number): number =>
+      years.length <= 1 ? padL + plotW * 0.5 : padL + ((y - minY) / yearSpan) * plotW;
+    const xForIdx = (i: number): number => xForYear(years[i] ?? minY);
+    const yForTransformed = (tv: number): number =>
+      padT + plotH - ((tv - scale.minV) / scale.span) * plotH;
+
     ctx.save();
+    ctx.beginPath();
+    ctx.rect(padL, padT, plotW, plotH);
+    ctx.clip();
+
     for (let eIdx = 0; eIdx < eras.length; eIdx += 1) {
       const era = eras[eIdx]!;
       const x0 = padL + Math.max(0, Math.min(1, (era.startYear - minY) / yearSpan)) * plotW;
       const x1 = padL + Math.max(0, Math.min(1, (era.endYear - minY) / yearSpan)) * plotW;
       if (x1 <= x0 + 1) continue;
+      ctx.save();
       ctx.globalAlpha = 0.22;
       ctx.fillStyle = era.colorVar ? readCssColor(wrap, era.colorVar, bandFill) : (eIdx % 2 === 0 ? bandFill : bgColor);
       ctx.fillRect(x0, padT, x1 - x0, plotH);
       ctx.globalAlpha = 0.85;
       ctx.fillStyle = accentInk;
-      ctx.font = "10px Georgia, serif";
+      ctx.font = `11px ${fontFamily}`;
       ctx.textAlign = "left";
-      ctx.fillText(era.label, x0 + 4, padT + 12);
+      const maxLabelW = Math.max(0, x1 - x0 - 6);
+      if (maxLabelW > 12) ctx.fillText(era.label, x0 + 4, padT + 13, maxLabelW);
+      ctx.restore();
     }
-    ctx.restore();
 
-    // 2. 5-year downsampled bucket shading
     if (resolutions.length > 0) {
       ctx.save();
       ctx.globalAlpha = 0.28;
       ctx.fillStyle = bandFill;
       for (let i = 0; i < years.length; i += 1) {
-        if ((resolutions[i] ?? 1) >= 5) {
+        const resYears = resolutions[i] ?? 1;
+        if (resYears >= 5) {
           const x = xForIdx(i);
-          const stepW = plotW / Math.max(1, years.length - 1);
+          const stepW = years.length <= 1 ? Math.min(24, plotW * 0.2) : (resYears / yearSpan) * plotW;
           ctx.fillRect(x - stepW * 0.5, padT, stepW, plotH);
         }
       }
       ctx.restore();
     }
 
-    // 3. Grid lines & axis ticks
     ctx.strokeStyle = borderInk;
     ctx.lineWidth = 0.8;
-    ctx.fillStyle = mutedInk;
-    ctx.font = "10px Georgia, serif";
-    ctx.textAlign = "right";
-    for (let g = 0; g <= 4; g += 1) {
-      const frac = g / 4;
-      const y = padT + plotH - frac * plotH;
-      const rawTv = scale.minV + frac * scale.span;
-      const labelNum = useLogScale ? Math.pow(10, rawTv) - 1 : rawTv;
+    const yTicks = computeUniqueYTicks(scale.minV, scale.span, useLogScale, locale, 4);
+    for (const tick of yTicks) {
+      const y = padT + plotH - tick.frac * plotH;
       ctx.beginPath();
       ctx.moveTo(padL, y);
       ctx.lineTo(padL + plotW, y);
       ctx.stroke();
-      ctx.fillText(Math.round(labelNum).toLocaleString("en-US"), padL - 6, y + 3);
     }
 
-    ctx.textAlign = "center";
-    const xTicks = Math.min(6, years.length);
-    for (let t = 0; t < xTicks; t += 1) {
-      const idx = xTicks <= 1 ? 0 : Math.round((t / (xTicks - 1)) * (years.length - 1));
-      ctx.fillText(`Y${years[idx]}`, xForIdx(idx), padT + plotH + 16);
-    }
-
-    // 4. Series lines & markers
     for (const s of visibleSeries) {
       const strokeCol = readCssColor(wrap, s.colorVar, axisInk);
       ctx.save();
@@ -258,20 +313,32 @@ export function HistoricalChartCanvas({
       else if (s.stroke === "dotted") ctx.setLineDash([2, 3]);
       else ctx.setLineDash([]);
       ctx.beginPath();
+      let penDown = false;
       for (let i = 0; i < years.length; i += 1) {
+        const raw = s.values[i];
+        const tv = raw === undefined ? null : transformChartVal(raw, useLogScale);
+        if (tv === null) {
+          penDown = false;
+          continue;
+        }
         const px = xForIdx(i);
-        const py = yForVal(s.values[i] ?? 0);
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
+        const py = yForTransformed(tv);
+        if (!penDown) {
+          ctx.moveTo(px, py);
+          penDown = true;
+        } else {
+          ctx.lineTo(px, py);
+        }
       }
       ctx.stroke();
       ctx.setLineDash([]);
 
-      const markerStep = Math.max(1, Math.floor(years.length / 24));
-      for (let i = 0; i < years.length; i += markerStep) {
+      const drawMarker = (i: number, r: number): void => {
+        const raw = s.values[i];
+        const tv = raw === undefined ? null : transformChartVal(raw, useLogScale);
+        if (tv === null) return;
         const px = xForIdx(i);
-        const py = yForVal(s.values[i] ?? 0);
-        const r = i === hoverIdx ? 4.5 : 2.6;
+        const py = yForTransformed(tv);
         ctx.beginPath();
         if (s.marker === "square") ctx.rect(px - r, py - r, r * 2, r * 2);
         else if (s.marker === "diamond") {
@@ -289,14 +356,16 @@ export function HistoricalChartCanvas({
           ctx.arc(px, py, r, 0, Math.PI * 2);
         }
         ctx.fill();
+      };
+      const markerStep = Math.max(1, Math.floor(years.length / 24));
+      for (let i = 0; i < years.length; i += markerStep) {
+        if (i !== hoverIdx) drawMarker(i, 2.6);
+      }
+      if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < years.length) {
+        drawMarker(hoverIdx, 4.8);
       }
       ctx.restore();
     }
-
-    // 5. Plot border + interactive crosshair
-    ctx.strokeStyle = axisInk;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(padL, padT, plotW, plotH);
 
     if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < years.length) {
       const hx = xForIdx(hoverIdx);
@@ -309,7 +378,25 @@ export function HistoricalChartCanvas({
       ctx.stroke();
       ctx.restore();
     }
-  }, [containerW, eras, height, hoverIdx, locale, plotH, plotW, resolutions, scale, useLogScale, visibleSeries, years]);
+    ctx.restore();
+
+    ctx.fillStyle = mutedInk;
+    ctx.font = `11px ${fontFamily}`;
+    ctx.textAlign = "right";
+    for (const tick of yTicks) {
+      const y = padT + plotH - tick.frac * plotH;
+      ctx.fillText(tick.label, padL - 6, y + 4);
+    }
+
+    ctx.textAlign = "center";
+    for (const yearVal of computeLinearXTicks(minY, maxY, 6)) {
+      ctx.fillText(formatChartYear(yearVal, locale), xForYear(yearVal), padT + plotH + 17);
+    }
+
+    ctx.strokeStyle = axisInk;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(padL, padT, plotW, plotH);
+  }, [containerW, dpr, eras, height, hoverIdx, locale, paletteTick, plotH, plotW, resolutions, scale, useLogScale, visibleSeries, yearBounds, years]);
 
   const toggleSeries = (id: string): void => {
     setHiddenIds((prev) => {
@@ -323,16 +410,31 @@ export function HistoricalChartCanvas({
   const handlePointerMove = (clientX: number): void => {
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect || years.length === 0) return;
+    const { minY, maxY } = yearBounds;
+    const yearSpan = Math.max(1, maxY - minY);
     const relX = clientX - rect.left - padL;
     const frac = Math.max(0, Math.min(1, relX / Math.max(1, plotW)));
-    const idx = Math.round(frac * (years.length - 1));
-    if (idx !== hoverIdx) {
-      setHoverIdx(idx);
-      onYearHover?.(years[idx] ?? null);
+    const targetYear = minY + frac * yearSpan;
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < years.length; i += 1) {
+      const d = Math.abs((years[i] ?? minY) - targetYear);
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = i;
+      }
+    }
+    if (bestIdx !== hoverIdx) {
+      setHoverIdx(bestIdx);
+      onYearHover?.(years[bestIdx] ?? null);
     }
   };
 
   const activeYear = hoverIdx !== null ? (years[hoverIdx] ?? null) : null;
+  const { minY, maxY } = yearBounds;
+  const yearFrac =
+    activeYear !== null && maxY > minY ? (activeYear - minY) / Math.max(1, maxY - minY) : 0;
+  const tooltipOnLeft = yearFrac > 0.55;
 
   return (
     <div ref={wrapRef} style={WRAP_STYLE} data-testid="historical-chart-canvas">
@@ -345,14 +447,16 @@ export function HistoricalChartCanvas({
         <div style={{ display: "flex", gap: 4, marginLeft: "auto" }}>
           <button
             type="button"
+            aria-pressed={!useLogScale}
             style={!useLogScale ? CTRL_BTN_ACTIVE_STYLE : CTRL_BTN_STYLE}
             onClick={() => setUseLogScale(false)}
             data-testid="chart-scale-linear"
           >
-            {locale === "vi" ? "Tuyến tính" : "Linear"}
+            {chartText(locale, "Linear", "Tuyến tính", "线性")}
           </button>
           <button
             type="button"
+            aria-pressed={useLogScale}
             style={useLogScale ? CTRL_BTN_ACTIVE_STYLE : CTRL_BTN_STYLE}
             onClick={() => setUseLogScale(true)}
             data-testid="chart-scale-log"
@@ -367,15 +471,15 @@ export function HistoricalChartCanvas({
           ref={canvasRef}
           tabIndex={0}
           role="img"
-          aria-label={title ?? "Historical Chart"}
-          style={{ width: containerW, height, display: "block", cursor: "crosshair", outline: "none" }}
+          aria-label={title ?? chartText(locale, "Historical Chart", "Biểu đồ lịch sử", "历史趋势图")}
+          style={{ width: "100%", height, display: "block", cursor: "crosshair", outlineOffset: 2 }}
           onMouseMove={(ev) => handlePointerMove(ev.clientX)}
           onMouseLeave={() => {
             setHoverIdx(null);
             onYearHover?.(null);
           }}
           onKeyDown={(ev) => {
-            if (years.length === 0) return;
+            if (isImeComposingEvent(ev.nativeEvent) || years.length === 0) return;
             if (ev.key === "ArrowLeft") {
               ev.preventDefault();
               const next = Math.max(0, (hoverIdx ?? years.length - 1) - 1);
@@ -395,7 +499,7 @@ export function HistoricalChartCanvas({
             style={{
               position: "absolute",
               top: 6,
-              right: 22,
+              ...(tooltipOnLeft ? { left: padL + 8 } : { right: 22 }),
               padding: "5px 8px",
               borderRadius: 3,
               backgroundColor: "var(--ttd-parchment-light)",
@@ -406,14 +510,17 @@ export function HistoricalChartCanvas({
             }}
           >
             <div style={{ fontWeight: 700, marginBottom: 2 }}>
-              {locale === "vi" ? `Năm ${activeYear}` : `Year ${activeYear}`}
+              {chartText(locale, `Year ${activeYear}`, `Năm ${activeYear}`, `${activeYear} 年`)}
             </div>
             {visibleSeries.map((s) => (
               <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 5 }}>
-                <span style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: s.colorVar, display: "inline-block" }} />
+                <span style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: toCssBgVar(s.colorVar), display: "inline-block" }} />
                 <span>{s.label}:</span>
                 <strong style={{ marginLeft: "auto" }}>
-                  {(s.values[hoverIdx] ?? 0).toLocaleString("en-US")}{s.unit ? ` ${s.unit}` : ""}
+                  {s.values[hoverIdx] !== undefined && Number.isFinite(s.values[hoverIdx])
+                    ? s.values[hoverIdx]!.toLocaleString(numTag)
+                    : "—"}
+                  {s.unit ? ` ${s.unit}` : ""}
                 </strong>
               </div>
             ))}
@@ -421,7 +528,7 @@ export function HistoricalChartCanvas({
         )}
       </div>
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
         {series.map((s) => {
           const hidden = hiddenIds.has(s.id);
           return (
@@ -439,11 +546,16 @@ export function HistoricalChartCanvas({
                 opacity: hidden ? 0.45 : 1,
               }}
             >
-              <span style={{ width: 10, height: 3, backgroundColor: s.colorVar, display: "inline-block" }} />
+              <span style={{ width: 10, height: 3, backgroundColor: toCssBgVar(s.colorVar), display: "inline-block" }} />
               <span>{s.label}</span>
             </button>
           );
         })}
+        {hasFiveYearBuckets && (
+          <span style={{ marginLeft: "auto", fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
+            {chartText(locale, "Shaded bands: 5-year buckets", "Vùng tô: mốc 5 năm", "阴影区：五年汇总")}
+          </span>
+        )}
       </div>
     </div>
   );

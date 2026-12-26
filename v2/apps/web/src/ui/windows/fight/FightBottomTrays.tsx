@@ -7,6 +7,8 @@
  */
 
 import type { CSSProperties } from "react";
+import type { SupportedUiLocale } from "../../../l10n/ui_text.js";
+import { useWindowLocale } from "../../components/window_runtime.js";
 import {
   KEYFRET_STRIP_URL,
   SYM_FORMATION_ICON,
@@ -15,6 +17,7 @@ import {
   type MiniFormationPreview,
   type TrayChip,
 } from "./fight_dashboard_data.js";
+import { trFight } from "./fight_l10n.js";
 
 export interface FightBottomTraysProps {
   readonly sideAName: string;
@@ -263,12 +266,14 @@ function MiniFormationCard({
   ownerName,
   side,
   qiLow,
+  lang,
   onClick,
 }: {
   readonly preview: MiniFormationPreview;
   readonly ownerName: string;
   readonly side: "A" | "B";
   readonly qiLow: boolean;
+  readonly lang: SupportedUiLocale;
   readonly onClick?: () => void;
 }) {
   const mirror = side === "B";
@@ -283,7 +288,7 @@ function MiniFormationCard({
       role={onClick ? "button" : undefined}
       tabIndex={onClick ? 0 : undefined}
       onKeyDown={onClick ? (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onClick(); } } : undefined}
-      title={`${ownerName} Formation — ${preview.name}`}
+      title={`${ownerName} — ${preview.name}`}
       data-testid={`mini-formation-${side.toLowerCase()}`}
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
@@ -298,7 +303,7 @@ function MiniFormationCard({
             textTransform: "uppercase",
           }}
         >
-          FORMATION · {preview.name} · {preview.fillPct}%
+          {trFight(lang, "FORMATION", "TRẬN ĐỒ", "阵图")} · {preview.name} · {preview.fillPct}%
         </span>
         {onClick && (
           <button
@@ -311,7 +316,7 @@ function MiniFormationCard({
             }}
             data-testid="btn-fight-formation"
           >
-            Edit
+            {trFight(lang, "Edit", "Sửa", "编辑")}
           </button>
         )}
       </div>
@@ -333,7 +338,7 @@ function MiniFormationCard({
             pointerEvents: "none",
           }}
         >
-          Formation Power +{preview.powerBonus}
+          {preview.badgeText}
         </div>
 
         <svg viewBox="0 0 240 100" style={{ width: "100%", height: "100%", display: "block" }} aria-hidden="true">
@@ -371,7 +376,7 @@ function MiniFormationCard({
 
           {preview.nodes.map((node, idx) => {
             const pos = miniNodePos(node.id, preview.nodes.length, mirror);
-            const ringColor = qiLow && idx === 0 ? "var(--ttd-cinnabar-light)" : node.polarity === "plus" ? "var(--ttd-jade)" : node.polarity === "minus" ? "var(--ttd-brass-bright)" : "var(--ttd-player-wood)";
+            const ringColor = qiLow && idx === 0 && node.artId !== null ? "var(--ttd-cinnabar-light)" : node.polarity === "plus" ? "var(--ttd-jade)" : node.polarity === "minus" ? "var(--ttd-brass-bright)" : "var(--ttd-player-wood)";
             return (
               <g key={node.id}>
                 <circle cx={pos.x} cy={pos.y} r={18} fill="var(--ttd-recess)" stroke={ringColor} strokeWidth={2} />
@@ -393,18 +398,22 @@ function MiniFormationCard({
                     {node.label}
                   </text>
                 )}
-                {qiLow && idx === 0 && (
+                {qiLow && idx === 0 && node.artId !== null && (
                   <g>
                     <rect x={pos.x - 22} y={pos.y + 9} width={44} height={14} rx={2} fill="var(--ttd-cinnabar)" stroke="var(--ttd-cinnabar-light)" strokeWidth={0.8} />
                     <text x={pos.x} y={pos.y + 19.5} textAnchor="middle" fill="var(--ttd-gold-text)" fontSize={10} fontWeight={700}>
-                      No Qi
+                      {trFight(lang, "No Qi", "Cạn Linh", "无灵")}
                     </text>
                   </g>
                 )}
-                <circle cx={pos.x + 13} cy={pos.y - 13} r={7.5} fill="var(--ttd-recess)" stroke={ringColor} strokeWidth={1.2} />
-                <text x={pos.x + 13} y={pos.y - 9.5} textAnchor="middle" fill={ringColor} fontSize={10} fontWeight={700}>
-                  {node.polarity === "plus" ? "+" : node.polarity === "minus" ? "−" : "·"}
-                </text>
+                {!preview.observedOnly && (
+                  <>
+                    <circle cx={pos.x + 13} cy={pos.y - 13} r={7.5} fill="var(--ttd-recess)" stroke={ringColor} strokeWidth={1.2} />
+                    <text x={pos.x + 13} y={pos.y - 9.5} textAnchor="middle" fill={ringColor} fontSize={10} fontWeight={700}>
+                      {node.polarity === "plus" ? "+" : node.polarity === "minus" ? "−" : "?"}
+                    </text>
+                  </>
+                )}
               </g>
             );
           })}
@@ -414,12 +423,12 @@ function MiniFormationCard({
   );
 }
 
-function StatStrip({ tray }: { readonly tray: FighterTraySummary }) {
+function StatStrip({ tray, lang }: { readonly tray: FighterTraySummary; readonly lang: SupportedUiLocale }) {
   const cells = [
-    ["Ward", String(tray.wardStat)],
-    ["Block", tray.blockStat.toFixed(2)],
-    ["Evade", `${tray.evadePct}%`],
-    ["Crit", `${tray.critPct}%`],
+    [trFight(lang, "Ward", "Hộ thuẫn", "护盾"), String(tray.wardStat)],
+    [trFight(lang, "Block", "Chặn", "格挡"), tray.blockStat.toFixed(2)],
+    [trFight(lang, "Evade", "Né", "闪避"), `${tray.evadePct}%`],
+    [trFight(lang, "Crit", "Bạo", "暴击"), `${tray.critPct}%`],
   ] as const;
   return (
     <div style={STAT_STRIP_STYLE}>
@@ -445,8 +454,13 @@ export function FightBottomTrays({
   qiLowB,
   onOpenFormationEditor,
 }: FightBottomTraysProps) {
+  const lang = useWindowLocale();
+  const lblWards = trFight(lang, "WARDS", "HỘ THUẪN", "护盾");
+  const lblItems = trFight(lang, "ITEMS", "VẬT PHẨM", "道具");
+  const lblBuffs = trFight(lang, "BUFFS", "TĂNG ÍCH", "增益");
+  const lblDebuffs = trFight(lang, "DEBUFFS", "BẤT LỢI", "减益");
   return (
-    <section style={DASHBOARD_STYLE} aria-label="Combat formations and trays" data-testid="fight-bottom-trays">
+    <section style={DASHBOARD_STYLE} aria-label={trFight(lang, "Combat formations and trays", "Trận đồ và khay chiến đấu", "阵图与斗法栏")} data-testid="fight-bottom-trays">
       <div style={KEYFRET_BAR_STYLE} aria-hidden="true" />
 
       {/* Left Side (Player / Side A): Outer Formation Board + Inner 2x2 Trays */}
@@ -456,16 +470,17 @@ export function FightBottomTrays({
           ownerName={sideAName}
           side="A"
           qiLow={qiLowA}
+          lang={lang}
           onClick={onOpenFormationEditor}
         />
         <div style={TRAY_STACK_STYLE}>
           <div style={TRAY_GRID_STYLE}>
-            <TrayCell title="WARDS" chips={trayA.wards} emptySlots={2} />
-            <TrayCell title="ITEMS" chips={trayA.items} emptySlots={2} />
-            <TrayCell title="BUFFS" chips={trayA.buffs} emptySlots={3} />
-            <TrayCell title="DEBUFFS" chips={trayA.debuffs} emptySlots={3} />
+            <TrayCell title={lblWards} chips={trayA.wards} emptySlots={2} />
+            <TrayCell title={lblItems} chips={trayA.items} emptySlots={2} />
+            <TrayCell title={lblBuffs} chips={trayA.buffs} emptySlots={3} />
+            <TrayCell title={lblDebuffs} chips={trayA.debuffs} emptySlots={3} />
           </div>
-          <StatStrip tray={trayA} />
+          <StatStrip tray={trayA} lang={lang} />
         </div>
       </div>
 
@@ -473,18 +488,19 @@ export function FightBottomTrays({
       <div style={HALF_GRID_RIGHT}>
         <div style={TRAY_STACK_STYLE}>
           <div style={TRAY_GRID_STYLE}>
-            <TrayCell title="ITEMS" chips={trayB.items} emptySlots={2} alignRight />
-            <TrayCell title="WARDS" chips={trayB.wards} emptySlots={2} alignRight />
-            <TrayCell title="DEBUFFS" chips={trayB.debuffs} emptySlots={3} alignRight />
-            <TrayCell title="BUFFS" chips={trayB.buffs} emptySlots={3} alignRight />
+            <TrayCell title={lblItems} chips={trayB.items} emptySlots={2} alignRight />
+            <TrayCell title={lblWards} chips={trayB.wards} emptySlots={2} alignRight />
+            <TrayCell title={lblDebuffs} chips={trayB.debuffs} emptySlots={3} alignRight />
+            <TrayCell title={lblBuffs} chips={trayB.buffs} emptySlots={3} alignRight />
           </div>
-          <StatStrip tray={trayB} />
+          <StatStrip tray={trayB} lang={lang} />
         </div>
         <MiniFormationCard
           preview={formationB}
           ownerName={sideBName}
           side="B"
           qiLow={qiLowB}
+          lang={lang}
         />
       </div>
     </section>

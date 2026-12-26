@@ -2,18 +2,14 @@
 
 use serde_json::Value;
 
-use super::index_of_name;
 use super::pack_expr::{j_bool, j_f64, j_f64_req, j_i64, j_str, j_strings, unpack_status_spec};
+use super::{index_of_name, req_vocab_idx};
 use crate::types::{
     ArtBase, ArtDef, ArtOverrideDef, Constants, DT_LEAST_RESISTED, OverrideFieldKind, OverrideOp,
     Pool, TAG_NONE, fnv1a_64_nz, rebuild_art_ctx,
 };
 
-pub fn unpack_override_field(
-    k: &mut Constants,
-    ks: &str,
-    val: &Value,
-) -> Result<OverrideOp, String> {
+pub fn unpack_override_field(k: &Constants, ks: &str, val: &Value) -> Result<OverrideOp, String> {
     let mut op = OverrideOp::default();
     match ks {
         "c_art" | "c" => {
@@ -69,11 +65,11 @@ pub fn unpack_override_field(
                         .get("to")
                         .or_else(|| val.get("convert_to"))
                         .and_then(Value::as_str)
-                        .unwrap_or("");
+                        .ok_or_else(|| "override convert missing to".to_owned())?;
                     op.int_val = if to_s == "least_resisted" {
                         DT_LEAST_RESISTED
                     } else {
-                        index_of_name(&k.dt_names, to_s)
+                        req_vocab_idx(&k.dt_names, to_s, "override convert unknown dtype")?
                     };
                 } else {
                     op.int_val = -1;
@@ -105,7 +101,8 @@ pub fn unpack_override_field(
         }
         "dtype" | "kind" => {
             op.kind = OverrideFieldKind::Dtype;
-            op.int_val = index_of_name(&k.dt_names, val.as_str().unwrap_or(""));
+            let ds = val.as_str().unwrap_or("");
+            op.int_val = req_vocab_idx(&k.dt_names, ds, "override unknown dtype")?;
         }
         "tags" => {
             op.kind = OverrideFieldKind::Tags;
@@ -122,7 +119,7 @@ pub fn unpack_override_field(
 }
 
 /// Unpacks an [`ArtOverrideDef`] from packed JSON (`pack_common.hpp::unpack_override`).
-pub fn unpack_override(k: &mut Constants, ovd: &Value) -> Result<ArtOverrideDef, String> {
+pub fn unpack_override(k: &Constants, ovd: &Value) -> Result<ArtOverrideDef, String> {
     let mut ov = ArtOverrideDef::default();
     if let Some(vals) = ovd
         .get("values")
@@ -142,6 +139,11 @@ pub fn unpack_override(k: &mut Constants, ovd: &Value) -> Result<ArtOverrideDef,
             }
         }
     } else if let Some(obj) = ovd.as_object() {
+        if let Some(keys_v) = ovd.get("keys").filter(|x| !x.is_null())
+            && !j_strings(keys_v)?.is_empty()
+        {
+            return Err("override has non-empty keys without values/fields Dictionary".to_owned());
+        }
         for (ks, v) in obj {
             if matches!(
                 ks.as_str(),
@@ -170,7 +172,7 @@ pub fn unpack_override(k: &mut Constants, ovd: &Value) -> Result<ArtOverrideDef,
 }
 
 /// Unpacks base [`ArtDef`] fields from packed JSON (`pack_common.hpp::unpack_art_base`).
-pub fn unpack_art_base(k: &mut Constants, ad: &Value) -> Result<ArtDef, String> {
+pub fn unpack_art_base(k: &Constants, ad: &Value) -> Result<ArtDef, String> {
     let id = ad
         .get("id")
         .and_then(Value::as_str)
@@ -206,11 +208,18 @@ pub fn unpack_art_base(k: &mut Constants, ad: &Value) -> Result<ArtDef, String> 
     }
     let convert_share = j_f64_req(ad, "convert_share")?;
     let convert_to = if convert_share != 0.0 {
-        let cto = j_str(ad, "convert_to");
+        let cto = ad
+            .get("convert_to")
+            .and_then(Value::as_str)
+            .ok_or_else(|| format!("art {id} missing convert_to"))?;
         if cto == "least_resisted" {
             DT_LEAST_RESISTED
         } else {
-            index_of_name(&k.dt_names, cto)
+            req_vocab_idx(
+                &k.dt_names,
+                cto,
+                &format!("art {id} converts to unknown type"),
+            )?
         }
     } else {
         -1
@@ -307,6 +316,7 @@ pub fn unpack_art_base(k: &mut Constants, ad: &Value) -> Result<ArtDef, String> 
             art.base.split.push(e.as_f64().unwrap_or(0.0));
         }
     }
+    super::raw_art::validate_art_bounds(k, &art.base)?;
     if let Some(sts) = ad.get("statuses").and_then(Value::as_array) {
         for elem in sts {
             art.base.statuses.push(unpack_status_spec(k, elem, false)?);

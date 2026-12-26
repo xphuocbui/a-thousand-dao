@@ -1,7 +1,7 @@
 /* =========================================================================
  * Song-Ming Rosewood Kit (assets/ui/kit.json) 9-Slice Frames & Ornaments
  * Covers all 9 remaining kit pieces + shared buttons/panels/inputs/tooltips
- * moved out of rosewood.css to keep rosewood.css <= 780 LOC.
+ * moved out of rosewood.css to keep rosewood.css <= 600 LOC.
  * ========================================================================= */
 
 /* 1. frame_board (655x452, margins 188, 55, 189, 14) */
@@ -59,7 +59,7 @@
   font-size: var(--ttd-text-compact);
   line-height: 1.45;
   pointer-events: auto;
-  z-index: 90;
+  z-index: var(--ttd-z-tooltip-base, 90);
 }
 
 .ttd-kit-tooltip-card[data-locked="true"] {
@@ -165,11 +165,13 @@
   border-radius: 2px;
   border: 1px solid var(--ttd-brass-line);
   border-image-source: url("/assets/ui/ornaments/rarity_ribbon_mask.png");
-  border-image-slice: 8 20 8 20;
+  border-image-slice: 8 20 8 20 fill;
+  border-image-width: 4px 10px 4px 10px;
   background-color: var(--ttd-lacquer-deep);
   background-blend-mode: overlay;
   background-size: 100% 100%;
   color: var(--ttd-gold-text);
+  text-shadow: 0 1px 2px var(--ttd-shadow);
   font-weight: 700;
   letter-spacing: 0.02em;
   line-height: 1.25;

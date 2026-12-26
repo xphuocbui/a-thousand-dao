@@ -11,7 +11,8 @@ import { MAP_GRID_HEIGHT, MAP_GRID_WIDTH } from "./map_camera.js";
 const PROVINCE_IDS_URL = "/assets/map/continent_11_province_ids.bin";
 const PROVINCES_JSON_URL = "/assets/map/continent_11_provinces.json";
 const OVERVIEW_MAP_URL = "/assets/map/map_paper_overview.jpg";
-const OVERVIEW_MAX_WIDTH = 2560;
+/** 7.6 px per tile, 45 MB on the GPU; the full 6480 px picture would take 112 MB. */
+export const OVERVIEW_MAX_WIDTH = 4096;
 
 export interface ProvinceStaticMeta {
   readonly id: number;
@@ -38,8 +39,6 @@ export interface MapStaticData {
 }
 
 let cachedStaticPromise: Promise<MapStaticData> | null = null;
-let cachedFarImgPromise: Promise<HTMLImageElement | null> | null = null;
-let cachedNearImgPromise: Promise<HTMLImageElement | null> | null = null;
 
 interface RawProvincesFile {
   readonly provinces?: ReadonlyArray<{
@@ -230,62 +229,41 @@ export function loadMapStaticData(): Promise<MapStaticData> {
   return cachedStaticPromise;
 }
 
+/** Size at which to decode a picture so it fits both the memory budget and the GPU's texture limit. */
+export function overviewDecodeSize(sourceW: number, sourceH: number, maxTextureSize: number): readonly [number, number] {
+  const width = Math.min(sourceW, OVERVIEW_MAX_WIDTH, maxTextureSize);
+  return [width, Math.max(1, Math.round((sourceH * width) / sourceW))];
+}
+
+const OVERVIEW_SOURCE_W = 6480;
+const OVERVIEW_SOURCE_H = 4320;
+
 /**
- * Decodes a painted map JPEG oriented bottom-up (`flipY`) for WebGL `ImageBitmap` upload
- * and downscaled to `maxWidth` (no permanent module cache).
+ * Loads the painted continent overview, decoded bottom-up for WebGL and scaled down in one step.
+ * Returns null when it cannot be loaded.
  */
-export async function loadDownscaledMapBitmap(
-  url: string,
-  maxWidth = OVERVIEW_MAX_WIDTH,
-): Promise<ImageBitmap | HTMLImageElement | null> {
-  if (typeof createImageBitmap === "function") {
-    try {
-      const res = await fetch(url);
-      if (!res.ok) return null;
-      const blob = await res.blob();
-      // Flip once at decode time to match WebGL bottom-up UV (`tex.flipY = false` for bitmaps).
-      const raw = await createImageBitmap(blob, { imageOrientation: "flipY" });
-      if (raw.width <= maxWidth) return raw;
-      const targetW = maxWidth;
-      const targetH = Math.max(1, Math.round((raw.height * maxWidth) / raw.width));
-      const resized = await createImageBitmap(raw, {
-        resizeWidth: targetW,
-        resizeHeight: targetH,
-        resizeQuality: "high",
-      });
-      raw.close();
-      return resized;
-    } catch {
-      return null;
-    }
+export async function loadOverviewBitmap(maxTextureSize: number): Promise<ImageBitmap | HTMLImageElement | null> {
+  if (typeof createImageBitmap !== "function") return loadImageElement(OVERVIEW_MAP_URL);
+  try {
+    const res = await fetch(OVERVIEW_MAP_URL);
+    if (!res.ok) return null;
+    const [resizeWidth, resizeHeight] = overviewDecodeSize(OVERVIEW_SOURCE_W, OVERVIEW_SOURCE_H, maxTextureSize);
+    return await createImageBitmap(await res.blob(), { imageOrientation: "flipY", resizeWidth, resizeHeight, resizeQuality: "high" });
+  } catch {
+    return null;
   }
-  return loadImageElement(url);
 }
 
-/** Loads the authentic v1 painted continent overview (`map_paper_overview.jpg`) capped at 4096px (~45 MB GPU). */
-export function loadFarMapBitmap(): Promise<ImageBitmap | HTMLImageElement | null> {
-  return loadDownscaledMapBitmap(OVERVIEW_MAP_URL, OVERVIEW_MAX_WIDTH);
-}
+const FALLBACK_SEA_STOPS: readonly (readonly [number, readonly [number, number, number]])[] = [
+  [0, [207 / 255, 224 / 255, 221 / 255]],
+  [0.55, [180 / 255, 205 / 255, 210 / 255]],
+  [1, [147 / 255, 178 / 255, 192 / 255]],
+];
+const FALLBACK_GRATICULE: readonly [number, number, number] = [62 / 255, 52 / 255, 38 / 255];
 
-/** Near relief layer is retired in v1 painted mode; close-up detail streams from `paper_hi/`. */
-export function loadNearMapBitmap(): Promise<ImageBitmap | HTMLImageElement | null> {
-  return Promise.resolve(null);
-}
-
-/** Loads and caches the painted continent overview image (`6480x4320`). */
-export function loadFarMapImage(): Promise<HTMLImageElement | null> {
-  if (cachedFarImgPromise === null) {
-    cachedFarImgPromise = loadImageElement(OVERVIEW_MAP_URL);
-  }
-  return cachedFarImgPromise;
-}
-
-/** Legacy alias pointing at the painted continent overview image (`map_paper_overview.jpg`). */
-export function loadNearMapImage(): Promise<HTMLImageElement | null> {
-  if (cachedNearImgPromise === null) {
-    cachedNearImgPromise = loadImageElement(OVERVIEW_MAP_URL);
-  }
-  return cachedNearImgPromise;
+function srgbStop(c: readonly [number, number, number], alpha?: number): string {
+  const base = `${c[0].toFixed(4)} ${c[1].toFixed(4)} ${c[2].toFixed(4)}`;
+  return alpha === undefined ? `color(srgb ${base})` : `color(srgb ${base} / ${alpha.toFixed(2)})`;
 }
 
 /** Creates a synchronous luminous Song ink-wash sea fallback canvas so frame 0 renders cleanly. */
@@ -299,14 +277,14 @@ export function buildParchmentFallbackCanvas(): HTMLCanvasElement {
   }
 
   const grad = ctx.createRadialGradient(256, 171, 24, 256, 171, 320);
-  grad.addColorStop(0, "rgb(207, 224, 221)");
-  grad.addColorStop(0.55, "rgb(180, 205, 210)");
-  grad.addColorStop(1, "rgb(147, 178, 192)");
+  for (const [offset, tone] of FALLBACK_SEA_STOPS) {
+    grad.addColorStop(offset, srgbStop(tone));
+  }
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   // Subtle cartographic graticule lines for immediate visual structure.
-  ctx.strokeStyle = "rgba(62, 52, 38, 0.14)";
+  ctx.strokeStyle = srgbStop(FALLBACK_GRATICULE, 0.14);
   ctx.lineWidth = 1;
   for (let x = 0; x <= canvas.width; x += 64) {
     ctx.beginPath();

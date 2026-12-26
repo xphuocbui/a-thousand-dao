@@ -17,6 +17,8 @@ pub mod statuses;
 pub mod statuses_cleanse;
 pub mod talismans_pb;
 
+use std::sync::Arc;
+
 use sim_core::{GodotPcg32, OrdMap};
 
 use crate::types::{
@@ -52,7 +54,7 @@ pub struct DotBatchRef {
 
 /// Reusable pure-Rust fight workspace matching `fc::Fight`.
 pub struct Fight {
-    pub k: Constants,
+    pub k: Arc<Constants>,
     pub sides: [Side; 2],
     pub t: i64,
     pub rng: GodotPcg32,
@@ -83,7 +85,19 @@ pub fn run_fight(
     seed: u64,
     opt: &FightOptions,
 ) -> FightResult {
-    let mut f = Fight::new(k.clone());
+    run_fight_arc(pa, pb, &Arc::new(k.clone()), seed, opt)
+}
+
+/// Convenience one-shot entrypoint sharing an existing `Arc<Constants>` without cloning.
+#[must_use]
+pub fn run_fight_arc(
+    pa: &Profile,
+    pb: &Profile,
+    k: &Arc<Constants>,
+    seed: u64,
+    opt: &FightOptions,
+) -> FightResult {
+    let mut f = Fight::new_arc(Arc::clone(k));
     f.init(pa, pb, seed, opt);
     f.run()
 }
@@ -92,6 +106,12 @@ impl Fight {
     /// Creates a reusable fight workspace bound to immutable `k`.
     #[must_use]
     pub fn new(k: Constants) -> Self {
+        Self::new_arc(Arc::new(k))
+    }
+
+    /// Creates a reusable fight workspace sharing an `Arc<Constants>`.
+    #[must_use]
+    pub fn new_arc(k: Arc<Constants>) -> Self {
         Self {
             k,
             sides: [Side::default(), Side::default()],
@@ -131,6 +151,11 @@ impl Fight {
 
     /// Initializes the workspace for a new fight between `pa` and `pb`.
     pub fn init(&mut self, pa: &Profile, pb: &Profile, seed: u64, opt: &FightOptions) {
+        self.init_arc(Arc::new(pa.clone()), Arc::new(pb.clone()), seed, opt);
+    }
+
+    /// Initializes the workspace sharing `Arc<Profile>` handles without deep-cloning profiles.
+    pub fn init_arc(&mut self, pa: Arc<Profile>, pb: Arc<Profile>, seed: u64, opt: &FightOptions) {
         self.sides[0].reset();
         self.sides[1].reset();
         self.t = 0;
@@ -162,8 +187,8 @@ impl Fight {
             || pa.has_phu_bao_conds
             || pb.has_phu_bao_conds;
 
-        self.init_side(0, pa.clone(), 'A');
-        self.init_side(1, pb.clone(), 'B');
+        self.init_side_arc(0, pa, 'A');
+        self.init_side_arc(1, pb, 'B');
         self.open(0);
         self.open(1);
 
@@ -287,7 +312,15 @@ impl Fight {
         let ki = key as usize;
         let w = ki >> 6;
         let bit = 1_u64 << (ki & 63);
-        let (has_always, has_live, all_unfilt_fixed, unfilt_sum, all_fixed, null_sum) = {
+        let (
+            has_always,
+            has_live,
+            has_full_set_bonus,
+            all_unfilt_fixed,
+            unfilt_sum,
+            all_fixed,
+            null_sum,
+        ) = {
             let s = self.side_mut(side_idx);
             let ha = (s.profile.always_mask[w] & bit) != 0;
             let hl = if !s.temp_mods.is_empty() || !s.banked.is_empty() || s.state_idx >= 0 {
@@ -300,6 +333,7 @@ impl Fight {
             (
                 ha,
                 hl,
+                s.profile.has_full_set_bonus,
                 sp.all_unfiltered_fixed,
                 sp.unfiltered_sum,
                 sp.all_fixed,
@@ -313,7 +347,11 @@ impl Fight {
                 0.0
             };
         }
-        if !has_live {
+        if !has_live
+            && (key == ModKeyId::DisableFullSet
+                || !has_full_set_bonus
+                || !self.may_mod(side_idx, ModKeyId::DisableFullSet))
+        {
             if all_unfilt_fixed {
                 return unfilt_sum;
             }
@@ -409,7 +447,7 @@ impl Fight {
 
     /// Returns the tag ID associated with `hk`.
     #[must_use]
-    pub const fn hit_kind_tag(&self, hk: HitKind) -> i32 {
+    pub fn hit_kind_tag(&self, hk: HitKind) -> i32 {
         match hk {
             HitKind::Art => self.k.tag_art,
             HitKind::Basic => self.k.tag_basic,

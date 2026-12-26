@@ -4,8 +4,10 @@
 pub mod fight_compile;
 
 pub use fight_compile::{
-    CompileGraphs, clear_combat_env_cache, compile_person_profile, compile_person_profile_with_env,
+    CompileGraphs, FightCompileContext, build_full_sheet, clear_combat_env_cache,
+    compile_person_profile, compile_person_profile_with_ctx, compile_person_profile_with_env,
     get_or_compile_combat_env, get_or_compile_combat_env_arc, person_to_sim_build_full,
+    person_to_sim_build_full_for_ranking, person_to_sim_build_full_with_ctx,
 };
 
 use sim_api::{
@@ -15,11 +17,19 @@ use sim_api::{
 use sim_combat::engine::run_fight;
 use sim_combat::types::{FightOptions, LogKind, Setup, SideEnd};
 use sim_core::{Breakdown, OrdMap, PersonId};
-use sim_data::{GameData, PersonRecord};
+use sim_data::{GameData, ItemRecord, PersonRecord};
+use sim_rules::dao::way::DaoWayCatalog;
 use sim_state::{SessionState, WorldDb};
 
+use self::fight_compile::fight_compile_extra::{
+    collect_character_art_pool_ids, diagram_entry_open, diagram_fuel_cost, diagram_level_eff,
+    diagram_node_list, diagram_open_node_count, diagram_reserve_share, diagram_slot_count_u32,
+    parse_known_diagrams, resolve_diagram_id, starter_diagram_id,
+};
+use super::dao::way_state_from_person;
 use super::{
-    humanize_stat_or_art_label, len_u32, primary_element, resolve_person_id, resolve_portrait_path,
+    equipped_slot_map, humanize_stat_or_art_label, len_u32, primary_element, resolve_person_id,
+    resolve_portrait_path_with_data,
 };
 
 /// Builds a live [`FormationBoardView`] exposing all 50 diagrams and live preset slots.
@@ -30,6 +40,26 @@ pub fn build_formation_board(
     session: &SessionState,
     db: &WorldDb,
     gd: Option<&GameData>,
+) -> Option<FormationBoardView> {
+    build_formation_board_with_graphs(
+        requested_person_id,
+        preset_slot,
+        session,
+        db,
+        gd,
+        CompileGraphs::default(),
+    )
+}
+
+/// Builds a live [`FormationBoardView`] reusing caller-provided cached Dao/Mastery/Way graphs.
+#[must_use]
+pub fn build_formation_board_with_graphs(
+    requested_person_id: Option<&str>,
+    preset_slot: &str,
+    session: &SessionState,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+    graphs: CompileGraphs<'_>,
 ) -> Option<FormationBoardView> {
     let pid = resolve_person_id(requested_person_id, session, db)?;
     let person = db.people.get(pid)?;
@@ -50,54 +80,101 @@ pub fn build_formation_board(
             .or(person.diagram.as_ref()),
         _ => person.diagram.as_ref(),
     };
-    let active_diagram_id = preset_val.and_then(|d| {
-        d.diagram_id
-            .clone()
-            .filter(|s| !s.is_empty())
-            .or_else(|| (!d.id.is_empty()).then(|| d.id.clone()))
-    });
+    let active_diagram_id = preset_val.and_then(|d| resolve_diagram_id(d).map(str::to_owned));
     let lay_mode = preset_val
         .and_then(|d| d.lay_mode.clone())
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| "auto".to_owned());
 
-    let mut known: OrdMap<String, ()> = OrdMap::new();
-    for v in &person.known_diagrams {
-        if let Some(id) = v.as_str() {
-            known.insert(id.to_owned(), ());
-        }
-    }
+    let known = parse_known_diagrams(person);
+    let starter = gd.map_or("truong_xa", starter_diagram_id);
 
     let mut diagrams = Vec::new();
     if let Some(data) = gd {
         for (_, did, def) in data.crafting_diagrams.diagrams.iter() {
-            let slot_count = diagram_node_list(def).map_or(3, |l| len_u32(l.len()));
+            let slot_count = diagram_slot_count_u32(def);
             diagrams.push(DiagramSummaryDto {
                 id: def.id.clone(),
                 name: def.name.clone(),
                 grade: def.grade,
                 realm_min: def.realm_min,
                 skill_min: def.skill_min,
-                unlocked: known.contains_key(&did.to_owned()) || def.grade <= 1,
+                unlocked: known.contains_key(did) || did == starter,
                 slot_count,
             });
         }
     }
-    let resolved_diag_id = active_diagram_id.or_else(|| diagrams.first().map(|d| d.id.clone()));
-
-    let slots = build_diagram_slots(preset_val, resolved_diag_id.as_deref(), gd);
-    let art_pool = build_art_pool(person, gd);
+    let resolved_diag_id = active_diagram_id.or_else(|| {
+        diagrams
+            .iter()
+            .find(|d| d.unlocked)
+            .or_else(|| diagrams.first())
+            .map(|d| d.id.clone())
+    });
 
     let diag_def = resolved_diag_id
         .as_deref()
         .and_then(|id| gd.and_then(|d| d.crafting_diagrams.diagrams.get_by_key(id)));
-    let stone_fuel_cost = diag_def.map_or(25.0, |d| f64::from(d.grade.max(1)) * 25.0);
-    let qi_reserve_share = diag_def
-        .and_then(|d| d.fields.get("reserve_share"))
-        .and_then(sim_data::DataVal::as_f64)
-        .unwrap_or_else(|| {
-            0.08 * (slots.iter().filter(|s| s.art_id.is_some()).count() as f64).min(4.0)
-        });
+    let raw_lv = preset_val
+        .map(|d| d.level.max(1))
+        .or_else(|| {
+            resolved_diag_id
+                .as_deref()
+                .and_then(|id| known.get(id).copied())
+        })
+        .unwrap_or(1);
+    let effective_lv = match (gd, diag_def) {
+        (Some(data), Some(def)) => diagram_level_eff(data, person, raw_lv, def),
+        _ => raw_lv,
+    };
+
+    let slots = build_diagram_slots(preset_val, resolved_diag_id.as_deref(), effective_lv, gd);
+    let art_pool = build_art_pool(person, db, gd, graphs);
+
+    let (stone_fuel_cost, qi_reserve_share) = match (gd, diag_def) {
+        (Some(data), Some(def)) => {
+            let open_n = diagram_open_node_count(def, effective_lv);
+            let sheet = build_full_sheet(person, db, data, graphs);
+            let reserve_eff = sheet.total("reserve_eff_pct");
+            (
+                diagram_fuel_cost(data, open_n, def.grade, effective_lv, person.realm_index),
+                diagram_reserve_share(def, reserve_eff),
+            )
+        }
+        _ => (0.0, 0.0),
+    };
+
+    let legacy_prep = |key: &str| -> Option<String> {
+        person
+            .extras
+            .get(key)
+            .or_else(|| person.extras.get("fight_prep").and_then(|fp| fp.get(key)))
+            .and_then(|v| {
+                v.as_str().or_else(|| {
+                    v.as_object().and_then(|m| {
+                        m.get("item_id")
+                            .or_else(|| m.get("template_id"))
+                            .or_else(|| m.get("template"))
+                            .and_then(serde_json::Value::as_str)
+                    })
+                })
+            })
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+    };
+    let offense_talisman = preset_val
+        .and_then(|d| d.offense_talisman.as_deref())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .or_else(|| legacy_prep("offense_prep"));
+    let defense_talisman = preset_val
+        .and_then(|d| d.defense_talisman.as_deref())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .or_else(|| legacy_prep("defense_prep"));
 
     Some(FormationBoardView {
         person_id: person.id.clone(),
@@ -109,6 +186,8 @@ pub fn build_formation_board(
         diagrams,
         slots,
         art_pool,
+        offense_talisman,
+        defense_talisman,
     })
 }
 
@@ -121,23 +200,38 @@ pub fn run_live_practice_fight(
     db: &WorldDb,
     gd: &GameData,
 ) -> Result<FightPlaybackView, String> {
-    let a_id = resolve_person_id(None, session, db).ok_or("no active fighter A in WorldDb")?;
+    run_live_practice_fight_with_graphs(
+        fight_id,
+        opponent_id,
+        seed,
+        session,
+        db,
+        gd,
+        CompileGraphs::default(),
+    )
+}
+
+/// Executes a deterministic practice duel reusing caller-provided cached Dao/Mastery/Way graphs
+/// while keeping `COMBAT_ENV_CACHE` warm across successive duels.
+pub fn run_live_practice_fight_with_graphs(
+    fight_id: String,
+    opponent_id: Option<&str>,
+    seed: u64,
+    session: &SessionState,
+    db: &WorldDb,
+    gd: &GameData,
+    graphs: CompileGraphs<'_>,
+) -> Result<FightPlaybackView, String> {
+    let a_id = resolve_person_id(None, session, db)
+        .or_else(|| db.living().first().copied())
+        .ok_or("no active fighter A in WorldDb")?;
     let a_rec = db.people.get(a_id).ok_or("fighter A missing")?;
     let b_id = resolve_opponent(opponent_id, a_id, db).ok_or("no living opponent in WorldDb")?;
     let b_rec = db.people.get(b_id).ok_or("fighter B missing")?;
 
     let (k, lib) = get_or_compile_combat_env_arc(gd)?;
-    let graphs = CompileGraphs::default();
-    let pa = compile_person_profile_with_env(a_rec, db, gd, &k, &lib, graphs);
-    let pb = compile_person_profile_with_env(b_rec, db, gd, &k, &lib, graphs);
-    let (pa, pb) = match (pa, pb) {
-        (Ok(a), Ok(b)) => (a, b),
-        (Err(e), _) | (_, Err(e)) => {
-            drop((k, lib));
-            clear_combat_env_cache();
-            return Err(e);
-        }
-    };
+    let pa = compile_person_profile_with_env(a_rec, db, gd, &k, &lib, graphs)?;
+    let pb = compile_person_profile_with_env(b_rec, db, gd, &k, &lib, graphs)?;
     let opt = FightOptions {
         fixed_order: true,
         log_enabled: true,
@@ -145,8 +239,6 @@ pub fn run_live_practice_fight(
         setup: Setup::default(),
     };
     let res = run_fight(&pa, &pb, &k, seed, &opt);
-    drop((k, lib));
-    clear_combat_env_cache();
 
     let mut vfx_set: OrdMap<String, ()> = OrdMap::new();
     let mut sfx_set: OrdMap<String, ()> = OrdMap::new();
@@ -202,8 +294,8 @@ pub fn run_live_practice_fight(
         win_code: res.win_code().to_owned(),
         ending: res.ending,
         duration_ms: res.t_ms as i32,
-        side_a: fighter_look("A", a_rec, &res.a_end, db),
-        side_b: fighter_look("B", b_rec, &res.b_end, db),
+        side_a: fighter_look("A", a_rec, &res.a_end, db, Some(gd)),
+        side_b: fighter_look("B", b_rec, &res.b_end, db, Some(gd)),
         log_rows,
         autopsy: vec![bd_a, bd_b],
         missed_casts,
@@ -222,13 +314,19 @@ fn resolve_opponent(requested: Option<&str>, a_id: PersonId, db: &WorldDb) -> Op
     db.living().iter().copied().find(|&id| id != a_id)
 }
 
-fn fighter_look(side: &str, p: &PersonRecord, end: &SideEnd, db: &WorldDb) -> FighterLookDto {
+fn fighter_look(
+    side: &str,
+    p: &PersonRecord,
+    end: &SideEnd,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+) -> FighterLookDto {
     FighterLookDto {
         side: side.to_owned(),
         person_id: Some(p.id.clone()),
         name: p.name.clone(),
         realm_index: p.realm_index as i32,
-        portrait_path: resolve_portrait_path(p, db),
+        portrait_path: resolve_portrait_path_with_data(p, db, gd),
         element: primary_element(p),
         hp_max: end.hp_max,
         qi_max: end.qi_max,
@@ -255,15 +353,8 @@ fn collect_missed_casts(side: &str, end: &SideEnd) -> Vec<MissedCastDto> {
         .collect()
 }
 
-fn diagram_node_list(def: &sim_data::DiagramDef) -> Option<&[sim_data::DataVal]> {
-    def.fields
-        .get("nodes")
-        .or_else(|| def.fields.get("slots"))
-        .and_then(sim_data::DataVal::as_list)
-}
-
 fn dataval_field<'a>(val: &'a sim_data::DataVal, key: &str) -> Option<&'a sim_data::DataVal> {
-    val.as_map()?.get(&key.to_owned())
+    val.as_map()?.get(key)
 }
 
 fn dataval_index_1based(val: Option<&sim_data::DataVal>) -> Option<usize> {
@@ -276,64 +367,67 @@ fn dataval_index_1based(val: Option<&sim_data::DataVal>) -> Option<usize> {
 fn build_diagram_slots(
     preset_val: Option<&sim_data::records_entities::PersonDiagramRecord>,
     diag_id: Option<&str>,
+    effective_lv: i64,
     gd: Option<&GameData>,
 ) -> Vec<DiagramSlotDto> {
     let saved_slots = preset_val.map(|d| d.slots.as_slice());
+    let saved_placement = preset_val.map(|d| d.placement.as_slice()).unwrap_or(&[]);
     let diag_def =
         diag_id.and_then(|id| gd.and_then(|d| d.crafting_diagrams.diagrams.get_by_key(id)));
     let nodes = diag_def.and_then(diagram_node_list);
     let slot_count = nodes
         .map(|l| l.len())
         .unwrap_or_else(|| {
-            saved_slots.map_or(3, <[sim_data::records_entities::DiagramSlotRecord]>::len)
+            saved_slots
+                .map_or(0, <[sim_data::records_entities::DiagramSlotRecord]>::len)
+                .max(saved_placement.len())
         })
         .max(1);
 
     let mut feeds: Vec<Vec<u32>> = vec![Vec::new(); slot_count];
-    let mut has_links = false;
     if let Some(links) = diag_def
         .and_then(|d| d.fields.get("links"))
         .and_then(sim_data::DataVal::as_list)
     {
-        has_links = !links.is_empty();
         for link in links {
+            if !diagram_entry_open(link, effective_lv) {
+                continue;
+            }
             let kind = dataval_field(link, "kind").and_then(sim_data::DataVal::as_str);
-            if kind == Some("feed") {
-                if let (Some(from_i), Some(to_i)) = (
+            // Strictly emit directional `kind == "feed"` links into `feeds_to`; never conflate `adj`.
+            if kind == Some("feed")
+                && let (Some(from_i), Some(to_i)) = (
                     dataval_index_1based(dataval_field(link, "from")),
                     dataval_index_1based(dataval_field(link, "to")),
-                ) && from_i < slot_count
-                    && to_i < slot_count
-                {
-                    let to_u = len_u32(to_i);
-                    if !feeds[from_i].contains(&to_u) {
-                        feeds[from_i].push(to_u);
-                    }
-                }
-            } else if kind == Some("adj")
-                && let (Some(a_i), Some(b_i)) = (
-                    dataval_index_1based(dataval_field(link, "a")),
-                    dataval_index_1based(dataval_field(link, "b")),
                 )
-                && a_i < slot_count
-                && b_i < slot_count
+                && from_i < slot_count
+                && to_i < slot_count
             {
-                let b_u = len_u32(b_i);
-                let a_u = len_u32(a_i);
-                if !feeds[a_i].contains(&b_u) {
-                    feeds[a_i].push(b_u);
-                }
-                if !feeds[b_i].contains(&a_u) {
-                    feeds[b_i].push(a_u);
+                let to_u = len_u32(to_i);
+                if !feeds[from_i].contains(&to_u) {
+                    feeds[from_i].push(to_u);
                 }
             }
         }
     }
 
+    let has_saved_slots = saved_slots.is_some_and(|arr| !arr.is_empty());
     (0..slot_count)
+        .filter(|&idx| {
+            nodes
+                .and_then(|ns| ns.get(idx))
+                .is_none_or(|n| diagram_entry_open(n, effective_lv))
+        })
         .map(|idx| {
             let entry = saved_slots.and_then(|arr| arr.get(idx));
-            let art_id = entry.and_then(|e| e.art_id.clone());
+            // When `!diag.slots.is_empty()`, treat `diag.slots` as authoritative (`RC14-5C-30`).
+            let art_id = if has_saved_slots {
+                entry
+                    .and_then(|e| e.art_id.clone())
+                    .filter(|s| !s.is_empty())
+            } else {
+                saved_placement.get(idx).filter(|s| !s.is_empty()).cloned()
+            };
             let art_name = art_id
                 .as_deref()
                 .and_then(|aid| gd.and_then(|d| d.combat_arts.get_by_key(aid)))
@@ -352,40 +446,61 @@ fn build_diagram_slots(
                     _ => "cond",
                 },
             };
-            let feeds_to = if has_links {
-                feeds[idx].clone()
-            } else if idx + 1 < slot_count {
-                vec![len_u32(idx + 1)]
-            } else {
-                Vec::new()
-            };
             DiagramSlotDto {
                 slot_index: len_u32(idx),
                 polarity: polarity.to_owned(),
                 condition: entry.and_then(|e| e.condition.clone()),
                 art_id,
                 art_name,
-                feeds_to,
+                feeds_to: feeds[idx].clone(),
             }
         })
         .collect()
 }
 
-fn build_art_pool(person: &PersonRecord, gd: Option<&GameData>) -> Vec<DiagramArtPoolDto> {
+fn build_art_pool(
+    person: &PersonRecord,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+    graphs: CompileGraphs<'_>,
+) -> Vec<DiagramArtPoolDto> {
     let Some(data) = gd else {
         return Vec::new();
     };
-    data.combat_arts
+    let owned_items: Vec<ItemRecord> = db
+        .items_by_owner(&person.id)
         .iter()
-        .map(|(_, _, art)| {
-            let guard_mode = person
-                .extras
-                .get(&format!("guard:{}", art.id))
-                .and_then(serde_json::Value::as_str)
-                .filter(|s| !s.is_empty())
-                .unwrap_or("auto")
-                .to_owned();
-            DiagramArtPoolDto {
+        .filter_map(|&iid| db.items.get(iid))
+        .filter(|it| super::is_item_not_lost_or_destroyed(it))
+        .cloned()
+        .collect();
+    let sheet = build_full_sheet(person, db, data, graphs);
+    let eq_ids: Vec<String> = equipped_slot_map(person).values().cloned().collect();
+    let used_ids: Vec<String> = sheet
+        .cached_control()
+        .map(|c| c.used.clone())
+        .unwrap_or(eq_ids);
+    let owned_wc = (graphs.way_catalog.is_none()
+        && person.way_nodes_open.is_some()
+        && !data.dao_ways.is_empty())
+    .then(|| DaoWayCatalog::from_game_data_unchecked(data));
+    let wc_ref = graphs.way_catalog.or(owned_wc.as_ref());
+    let way_state = way_state_from_person(person, db);
+    let allowed = collect_character_art_pool_ids(
+        person,
+        &owned_items,
+        &used_ids,
+        data,
+        wc_ref,
+        Some(&way_state),
+    );
+    allowed
+        .into_iter()
+        .filter_map(|aid| {
+            let art = data.combat_arts.get_by_key(&aid)?;
+            let guard_mode = fight_compile::fight_compile_gear::art_guard_mode(person, &art.id)
+                .unwrap_or_else(|| "auto".to_owned());
+            Some(DiagramArtPoolDto {
                 art_id: art.id.clone(),
                 name: if art.name.trim().is_empty() || art.name == art.id {
                     humanize_stat_or_art_label(&art.id)
@@ -396,7 +511,7 @@ fn build_art_pool(person: &PersonRecord, gd: Option<&GameData>) -> Vec<DiagramAr
                 cooldown_s: f64::from(art.cooldown),
                 group: art.group.clone(),
                 guard_mode,
-            }
+            })
         })
         .collect()
 }
@@ -444,3 +559,7 @@ fn sfx_for_kind(kind: LogKind) -> Option<&'static str> {
         _ => None,
     }
 }
+
+#[cfg(test)]
+#[path = "fight_w13_tests.rs"]
+mod fight_w13_tests;

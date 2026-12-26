@@ -4,14 +4,13 @@
  */
 
 import type { MapSnapshotView } from "@ttd/bridge-types";
-import { ResourceScope } from "../resource_scope.js";
 import {
   SPIKE_INSTANCE_COUNT,
   SpikeScene,
   type SpikeControls,
   type SpikeRenderStats,
 } from "../spike_scene.js";
-import { WebGLHost, type RenderStats } from "../webgl_host.js";
+import { WebGLHost, type ManagedScene, type RenderStats } from "../webgl_host.js";
 import { registerSharedWebGLHost, unregisterSharedWebGLHost } from "../webgl_context.js";
 import { MapScene, type MapSceneCallbacks, type MapSceneInfo } from "./map_scene.js";
 import type { AliveLayerStats } from "./map_alive_layer.js";
@@ -37,6 +36,7 @@ export interface MapControls {
   setBordersVisible: (visible: boolean) => void;
   setTravelersVisible: (visible: boolean) => void;
   setNamesVisible: (visible: boolean) => void;
+  pickContextMenuAtClient: (clientX: number, clientY: number) => void;
   runCycles: (cycles: number) => CycleReport;
 }
 
@@ -56,12 +56,111 @@ export interface MapHostHandle {
   setBordersVisible(visible: boolean): void;
   setTravelersVisible(visible: boolean): void;
   setNamesVisible(visible: boolean): void;
+  setPlayerPortraitUrl(url: string | null): void;
   setSelectedProvince(provinceId: number): void;
+  setLocale(locale: string): void;
+  setBottomSafeMargin(px: number): void;
+  /** Resets transient world-state ripple tracking on New Game / world reload (`IC-W15-M4-INT-04`). */
+  resetWorldEffects(): void;
+  /** Pauses or resumes the map RAF loop (e.g. behind opaque non-WebGL full-screen routes, `IC-M4-01` / `RC607-P2-10`). */
+  setLoopPaused(paused: boolean): void;
   focusTile(tile: readonly [number, number], zoomPx?: number): void;
   zoomIn(): void;
   zoomOut(): void;
   resetView(): void;
   dispose(): void;
+}
+
+export interface MapLoopHostPort {
+  isActiveScene(scene: ManagedScene): boolean;
+  startLoop(): void;
+  stopLoop(): void;
+  isLoopRunning(): boolean;
+  requestRender(): void;
+  mountScene(scene: ManagedScene): void;
+}
+
+export interface MapLoopCoordinator {
+  syncLoopState(drawOnStatic?: boolean): void;
+  requestDirtyRender(): void;
+  setReducedMotion(flag: boolean): void;
+  setLoopPaused(paused: boolean): void;
+  mountMap(): void;
+}
+
+/**
+ * Coordinates `MapScene` RAF lifecycle against the shared `WebGLHost` while enforcing active-scene
+ * ownership (`RC7A-P1-06`) and reduced-motion Arrow-key demand transitions (`RC7A-P1-07`).
+ */
+export function createMapLoopCoordinator(
+  host: MapLoopHostPort,
+  getMapScene: () => MapScene | null,
+  forceSpikeScene = false,
+  getSpikeScene?: () => ManagedScene | null,
+): MapLoopCoordinator {
+  let loopPaused = false;
+  let reducedMotion = false;
+
+  const isOwned = (): boolean => {
+    if (forceSpikeScene) {
+      const spike = getSpikeScene?.() ?? null;
+      return spike !== null && host.isActiveScene(spike);
+    }
+    const scene = getMapScene();
+    return scene !== null && host.isActiveScene(scene);
+  };
+
+  const syncLoopState = (drawOnStatic = false): void => {
+    if (!isOwned()) return;
+    if (loopPaused) {
+      host.stopLoop();
+      return;
+    }
+    if (forceSpikeScene) {
+      host.startLoop();
+      return;
+    }
+    const scene = getMapScene();
+    if (reducedMotion && scene !== null && !scene.needsContinuousLoop()) {
+      host.stopLoop();
+      if (drawOnStatic) host.requestRender();
+      return;
+    }
+    host.startLoop();
+  };
+
+  const requestDirtyRender = (): void => {
+    if (!isOwned() || loopPaused) return;
+    const scene = getMapScene();
+    if (reducedMotion && scene !== null && scene.needsContinuousLoop()) {
+      host.startLoop();
+      return;
+    }
+    if (!host.isLoopRunning()) {
+      host.requestRender();
+    }
+  };
+
+  return {
+    syncLoopState,
+    requestDirtyRender,
+    setReducedMotion: (flag: boolean) => {
+      reducedMotion = flag;
+      getMapScene()?.setReducedMotion(flag);
+      syncLoopState(true);
+    },
+    setLoopPaused: (paused: boolean) => {
+      loopPaused = paused;
+      if (paused) getMapScene()?.clearPressedKeys();
+      syncLoopState(true);
+    },
+    mountMap: () => {
+      const scene = getMapScene();
+      if (scene === null) return;
+      host.mountScene(scene);
+      syncLoopState(true);
+    },
+  };
 }
 
 /** Attaches the persistent `WebGLHost` to `container` and mounts `MapScene` (or `SpikeScene`). */
@@ -70,21 +169,49 @@ export function mountMapHost(
   callbacks: MapSceneCallbacks,
   forceSpikeScene = false,
 ): MapHostHandle {
-  const host = new WebGLHost(1280, 720);
+  const rect = container.getBoundingClientRect();
+  const initW = Math.max(Math.floor(rect.width || window.innerWidth || 1280), 320);
+  const initH = Math.max(Math.floor(rect.height || window.innerHeight || 720), 240);
+  const host = new WebGLHost(initW, initH);
   host.attach(container);
   registerSharedWebGLHost(host);
 
-  const mapScene = new MapScene(callbacks);
+  let mapSceneRef: MapScene | null = null;
+  let spikeSceneRef: SpikeScene | null = null;
+  const loopCtrl = createMapLoopCoordinator(
+    host,
+    () => mapSceneRef,
+    forceSpikeScene,
+    () => spikeSceneRef,
+  );
+
+  const mapScene = new MapScene({
+    ...callbacks,
+    onAssetReady: () => {
+      callbacks.onAssetReady?.();
+      loopCtrl.requestDirtyRender();
+    },
+    onRenderNeeded: () => {
+      callbacks.onRenderNeeded?.();
+      loopCtrl.requestDirtyRender();
+    },
+    onLoopDemandChanged: () => {
+      callbacks.onLoopDemandChanged?.();
+      loopCtrl.syncLoopState(false);
+    },
+  });
+  mapSceneRef = mapScene;
   mapScene.setRenderer(host.renderer);
-  const canvasEventScope = new ResourceScope();
-  mapScene.bindCanvasEvents(host.canvas, canvasEventScope);
+  // Bind input on MapScene's mount scope so Fight/Đạo Đồ swaps automatically detach map listeners (S15-P1-02).
+  mapScene.setCanvas(host.canvas);
 
   if (forceSpikeScene) {
-    host.mountScene(new SpikeScene());
+    spikeSceneRef = new SpikeScene();
+    host.mountScene(spikeSceneRef);
   } else {
     host.mountScene(mapScene);
   }
-  host.startLoop();
+  loopCtrl.syncLoopState(true);
 
   const getSpikeStats = (): SpikeRenderStats => ({
     ...host.stats(),
@@ -93,10 +220,12 @@ export function mountMapHost(
 
   const spikeControls: SpikeControls = {
     mount: () => {
-      host.mountScene(new SpikeScene());
+      spikeSceneRef = new SpikeScene();
+      host.mountScene(spikeSceneRef);
       return getSpikeStats();
     },
     unmount: () => {
+      spikeSceneRef = null;
       host.unmountScene();
       return getSpikeStats();
     },
@@ -111,12 +240,14 @@ export function mountMapHost(
       let afterMount = getSpikeStats();
       let afterUnmount = getSpikeStats();
       for (let i = 0; i < cycles; i += 1) {
-        host.mountScene(new SpikeScene());
+        spikeSceneRef = new SpikeScene();
+        host.mountScene(spikeSceneRef);
         host.renderOnce(1 / 60);
         afterMount = getSpikeStats();
         peakGeometries = Math.max(peakGeometries, afterMount.geometries);
         peakTextures = Math.max(peakTextures, afterMount.textures);
         host.unmountScene();
+        spikeSceneRef = null;
         afterUnmount = getSpikeStats();
       }
       return {
@@ -131,8 +262,7 @@ export function mountMapHost(
 
   const mapControls: MapControls = {
     mountMap: () => {
-      host.mountScene(mapScene);
-      host.startLoop();
+      loopCtrl.mountMap();
       return mapScene.info();
     },
     unmount: () => {
@@ -148,6 +278,7 @@ export function mountMapHost(
     setBordersVisible: (visible: boolean) => mapScene.setBordersVisible(visible),
     setTravelersVisible: (visible: boolean) => mapScene.setTravelersVisible(visible),
     setNamesVisible: (visible: boolean) => mapScene.setNamesVisible(visible),
+    pickContextMenuAtClient: (clientX: number, clientY: number) => mapScene.pickContextMenuAtClient(clientX, clientY),
     runCycles: (cycles: number) => {
       host.stopLoop();
       let peakGeometries = 0;
@@ -182,12 +313,17 @@ export function mountMapHost(
     webglHost: host,
     mapScene,
     setSnapshot: (snap) => mapScene.setSnapshot(snap),
-    setReducedMotion: (flag) => mapScene.setReducedMotion(flag),
+    setReducedMotion: (flag) => loopCtrl.setReducedMotion(flag),
     setColorblind: (flag) => mapScene.setColorblind(flag),
     setBordersVisible: (visible) => mapScene.setBordersVisible(visible),
     setTravelersVisible: (visible) => mapScene.setTravelersVisible(visible),
     setNamesVisible: (visible) => mapScene.setNamesVisible(visible),
+    setPlayerPortraitUrl: (url) => mapScene.setPlayerPortraitUrl(url),
     setSelectedProvince: (provinceId) => mapScene.setSelectedProvince(provinceId),
+    setLocale: (locale) => mapScene.setLocale(locale),
+    setBottomSafeMargin: (px) => mapScene.setBottomSafeMargin(px),
+    resetWorldEffects: () => mapScene.resetWorldEffects(),
+    setLoopPaused: (paused) => loopCtrl.setLoopPaused(paused),
     focusTile: (tile, zoomPx) => mapScene.focusTile(tile, zoomPx),
     zoomIn: () => mapScene.zoomStep(1.28),
     zoomOut: () => mapScene.zoomStep(1 / 1.28),
@@ -197,7 +333,6 @@ export function mountMapHost(
       delete window.__ttdSpikeControls;
       delete window.__ttdMapStats;
       delete window.__ttdMapControls;
-      canvasEventScope.dispose();
       unregisterSharedWebGLHost(host);
       host.dispose();
     },

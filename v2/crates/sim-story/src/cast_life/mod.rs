@@ -4,9 +4,15 @@
 //! `S9_traits`, `S10_news`) with zero `session.rng` draws in `S9_traits` and `S10_news`.
 
 pub mod arrivals;
+mod convert;
+mod courtship;
+mod courtship_ops;
 pub mod living_era;
 pub mod marriages;
+mod marriages_rules;
 pub mod natal_sync;
+mod scenario_effects;
+mod scenario_match;
 mod scenarios;
 
 pub use arrivals::{

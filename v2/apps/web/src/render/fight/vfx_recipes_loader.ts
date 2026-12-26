@@ -128,6 +128,11 @@ const SFX_RECIPES_URL = "/assets/data/sfx_recipes.json";
 let vfxRecipesPromise: Promise<VfxRecipesBundle> | null = null;
 let sfxRecipesPromise: Promise<SfxRecipes> | null = null;
 const imageCache = new Map<string, Promise<HTMLImageElement | null>>();
+const MAX_VFX_IMAGE_CACHE = 48;
+/** Failed image URL -> timestamp after which a new request is allowed. */
+const imageRetryAtMs = new Map<string, number>();
+/** Wait before a failed image is requested again (a missing file must not refetch every frame). */
+export const IMAGE_RETRY_DELAY_MS = 15_000;
 
 function normalizeLookupSlug(raw: string): string {
   return raw
@@ -171,30 +176,39 @@ export function lookupVfxRecipe(
   );
 }
 
+/** Exact ward recipe lookup (key / case-insensitive / slug only — no substring or style fallback; RC507-P2-13). */
+export function lookupWardRecipeExact(
+  bundle: VfxRecipesBundle | null,
+  wardId: string | null | undefined,
+): VfxWardRecipe | null {
+  if (bundle === null || wardId === null || wardId === undefined) return null;
+  const clean = wardId.trim();
+  if (clean.length === 0) return null;
+  const direct = bundle.wards[clean];
+  if (direct !== undefined) return direct;
+  const lower = clean.toLowerCase();
+  const slug = normalizeLookupSlug(clean);
+  for (const [key, entry] of Object.entries(bundle.wards)) {
+    if (key.toLowerCase() === lower || normalizeLookupSlug(key) === slug) {
+      return entry;
+    }
+  }
+  return null;
+}
+
 /** Looks up a ward recipe by exact key, case-insensitive name, slug match, or `style`. */
 export function lookupWardRecipe(
   bundle: VfxRecipesBundle | null,
   wardIdOrStyle: string | null | undefined,
 ): VfxWardRecipe | null {
+  const exact = lookupWardRecipeExact(bundle, wardIdOrStyle);
+  if (exact !== null) return exact;
   if (bundle === null || wardIdOrStyle === null || wardIdOrStyle === undefined) {
     return null;
   }
   const clean = wardIdOrStyle.trim();
-  if (clean.length === 0) {
-    return null;
-  }
-  const direct = bundle.wards[clean];
-  if (direct !== undefined) {
-    return direct;
-  }
+  if (clean.length === 0) return null;
   const lower = clean.toLowerCase();
-  const slug = normalizeLookupSlug(clean);
-  for (const [key, entry] of Object.entries(bundle.wards)) {
-    const keyLow = key.toLowerCase();
-    if (keyLow === lower || normalizeLookupSlug(key) === slug) {
-      return entry;
-    }
-  }
   for (const [key, entry] of Object.entries(bundle.wards)) {
     if (key.toLowerCase().includes(lower) || entry.style.toLowerCase() === lower) {
       return entry;
@@ -281,11 +295,28 @@ export function loadSfxRecipes(): Promise<SfxRecipes> {
   return sfxRecipesPromise;
 }
 
-/** Loads and caches a CPU-side `HTMLImageElement` (never a GPU `THREE.Texture`). */
+/** True while a failed image URL is still inside its retry delay. */
+export function isImageInRetryDelay(url: string, nowMs = performance.now()): boolean {
+  const retryAt = imageRetryAtMs.get(url);
+  if (retryAt === undefined) return false;
+  if (nowMs < retryAt) return true;
+  imageRetryAtMs.delete(url);
+  return false;
+}
+
+/** Loads and caches a CPU-side `HTMLImageElement` with bounded LRU eviction (never a GPU `THREE.Texture`; RC507-P2-15). */
 export function loadImageCached(url: string): Promise<HTMLImageElement | null> {
+  if (isImageInRetryDelay(url)) return Promise.resolve(null);
   const existing = imageCache.get(url);
   if (existing !== undefined) {
+    imageCache.delete(url);
+    imageCache.set(url, existing);
     return existing;
+  }
+  while (imageCache.size >= MAX_VFX_IMAGE_CACHE) {
+    const oldest = imageCache.keys().next().value;
+    if (oldest === undefined) break;
+    imageCache.delete(oldest);
   }
   const promise = new Promise<HTMLImageElement | null>((resolve) => {
     const img = new Image();
@@ -294,6 +325,7 @@ export function loadImageCached(url: string): Promise<HTMLImageElement | null> {
     img.onload = () => resolve(img);
     img.onerror = () => {
       imageCache.delete(url);
+      imageRetryAtMs.set(url, performance.now() + IMAGE_RETRY_DELAY_MS);
       resolve(null);
     };
     img.src = url;
@@ -302,9 +334,19 @@ export function loadImageCached(url: string): Promise<HTMLImageElement | null> {
   return promise;
 }
 
-/** Releases cached decoded VFX `HTMLImageElement` objects and parsed recipe JSON when FightScreen unmounts. */
+/** Releases one cached CPU `HTMLImageElement` after GPU texture upload completes (RC507-P2-15). */
+export function releaseVfxImage(url: string): void {
+  imageCache.delete(url);
+}
+
+/** Releases cached decoded VFX `HTMLImageElement` objects when FightScreen unmounts (keeps static recipe JSON caches; RC07-P2-12). */
 export function clearVfxImageCache(): void {
   imageCache.clear();
+  imageRetryAtMs.clear();
+}
+
+/** Clears cached parsed VFX/SFX recipe JSON bundles (for tests and hot-reload). */
+export function clearVfxRecipeCaches(): void {
   vfxRecipesPromise = null;
   sfxRecipesPromise = null;
 }

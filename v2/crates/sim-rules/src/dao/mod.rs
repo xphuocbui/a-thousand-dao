@@ -4,6 +4,7 @@
 //! `HashMap`/`HashSet`, and return plans/deltas so callers debit ledgers and mutate state.
 
 pub mod allocator;
+pub mod allocator_mastery;
 mod allocator_meta;
 pub mod allocator_tables;
 pub mod mastery;
@@ -12,7 +13,8 @@ pub mod tree;
 mod tree_ops;
 mod tree_path;
 pub mod way;
-mod way_glimpse;
+mod way_exclusions;
+pub mod way_glimpse;
 pub mod way_tables;
 
 use sim_core::{OrdMap, gmath};
@@ -273,6 +275,9 @@ impl RootState {
         for id in ids {
             prod *= self.purity(id);
         }
+        if prod <= 0.0 {
+            return 0.0;
+        }
         gmath::round(gmath::pow(prod, 1.0 / (ids.len() as f64)))
     }
 }
@@ -431,17 +436,6 @@ pub fn base_effect_name(raw: &str) -> &str {
     raw.split(" (").next().unwrap_or(raw).trim()
 }
 
-/// Extracts the parenthesized English name inside a Dao Way node label
-/// (e.g. `"Hóa Thân Hành Thế (The Avatar Walks)"` -> `Some("The Avatar Walks")`).
-#[must_use]
-pub fn extract_paren_effect(label: &str) -> Option<&str> {
-    let start = label.rfind('(')?;
-    let rest = &label[start + 1..];
-    let end = rest.rfind(')')?;
-    let inner = rest[..end].trim();
-    if inner.is_empty() { None } else { Some(inner) }
-}
-
 /// Returns `true` iff `template_id` is an accepted respec pill (`"tay_mach_dan"` only, never `"tay_tuy_dan"`).
 #[must_use]
 pub fn accepts_respec_pill(template_id: &str) -> bool {
@@ -463,7 +457,7 @@ pub fn capability_def(gd: &GameData, cap_id: u32) -> Option<&DaoDoCapabilityDef>
 #[must_use]
 pub fn capability_param_f64(gd: &GameData, cap_id: u32, key: &str, default: f64) -> f64 {
     capability_def(gd, cap_id)
-        .and_then(|c| c.params.get(&key.to_owned()))
+        .and_then(|c| c.params.get(key))
         .and_then(DataVal::as_f64)
         .unwrap_or(default)
 }

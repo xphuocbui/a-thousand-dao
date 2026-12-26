@@ -8,15 +8,20 @@
 use std::collections::VecDeque;
 
 use sim_core::{OrdMap, SimError, SimResult};
-use sim_data::{DaoNodeDef, DaoWayDef, GameData, ScopedModDef};
+use sim_data::{DaoNodeDef, DaoWayDef, DataVal, GameData, ScopedModDef};
 
 use crate::dao::tree::respec_unit_cost_lt;
-pub use crate::dao::way_glimpse::{BuildSignals, can_glimpse, glimpse_offers, glimpse_slot_key};
+use crate::dao::way_exclusions::{is_shared_minor, names_rival, rival_error};
+pub use crate::dao::way_exclusions::{rival_conflict, shared_minor_holder};
+pub use crate::dao::way_glimpse::{
+    BuildSignals, GlimpseDrawParams, ManualAffinity, can_glimpse, glimpse_offers,
+    glimpse_offers_with_manuals, glimpse_slot_key, meets_requirement, meets_requirement_with_techs,
+};
 use crate::dao::way_tables::{
     AVATAR_CAPSTONE_EFFECT, AVATAR_MAX_WAYS, AVATAR_STAT_SCALE, AVATAR_WAY_ID, BASE_MAX_WAYS,
     DEFAULT_WAY_RESPEC_MULT, TWO_GUARDS_EFFECT,
 };
-use crate::dao::{RESPEC_PILL_ID, RootState, ScaledMod, extract_paren_effect};
+use crate::dao::{RESPEC_PILL_ID, RootState, ScaledMod};
 
 /// Expected canonical number of Dao Ways.
 pub const CANONICAL_WAY_COUNT: usize = 301;
@@ -40,7 +45,7 @@ pub struct WayGraph {
     pub edge_count: usize,
     /// Decoded nodes indexed by dense local ID.
     pub nodes: Vec<DaoNodeDef>,
-    /// Extracted effect base name per node (from parenthesized English label).
+    /// Effect base name granted by each node (`None` for nodes that only carry a display gloss).
     pub node_effects: Vec<Option<String>>,
     /// Decoded `mods_pack` rows referenced by `DaoNodeDef::mod_row`.
     pub mod_rows: Vec<Vec<ScopedModDef>>,
@@ -52,6 +57,10 @@ pub struct WayGraph {
     pub theme_stats: Vec<String>,
     /// Distinct modifier scopes present in this Way (for dynamic affinity scoring).
     pub scopes: Vec<String>,
+    /// Spiritual root requirement to glimpse this Way (`req`; an empty map means none).
+    pub req: DataVal,
+    /// Deduplicated element/variant slugs named in `req.{elements, elements_any, variants, variant}`.
+    pub req_elems: Vec<String>,
 }
 
 impl WayGraph {
@@ -83,7 +92,7 @@ impl WayGraph {
         let node_effects: Vec<Option<String>> = def
             .nodes
             .iter()
-            .map(|nd| extract_paren_effect(&nd.label).map(str::to_owned))
+            .map(|nd| nd.effect.clone().filter(|e| !e.is_empty()))
             .collect();
 
         let mut scopes = Vec::new();
@@ -99,6 +108,36 @@ impl WayGraph {
         }
         scopes.sort();
 
+        let mut req_elems = Vec::new();
+        let mut push_req_el = |s: &str| {
+            let trimmed = s.trim();
+            if !trimmed.is_empty()
+                && !req_elems
+                    .iter()
+                    .any(|existing: &String| existing == trimmed)
+            {
+                req_elems.push(trimmed.to_owned());
+            }
+        };
+        for key in ["elements", "elements_any", "variants", "variant"] {
+            match def.req.get(key) {
+                Some(DataVal::Map(m)) => {
+                    for el in m.keys() {
+                        push_req_el(el);
+                    }
+                }
+                Some(DataVal::List(list)) => {
+                    for v in list {
+                        if let Some(el) = v.as_str() {
+                            push_req_el(el);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        req_elems.sort();
+
         Self {
             id: def.id.clone(),
             name: def.name.clone(),
@@ -112,6 +151,8 @@ impl WayGraph {
             adj_dst,
             theme_stats: def.theme_stats.clone(),
             scopes,
+            req: def.req.clone(),
+            req_elems,
         }
     }
 
@@ -131,6 +172,16 @@ impl WayGraph {
         self.node_effects
             .get(node_id as usize)
             .and_then(Option::as_deref)
+    }
+
+    /// Player-facing node name, or `#<id>` for unlabeled nodes.
+    #[must_use]
+    pub fn node_name(&self, node_id: u32) -> String {
+        self.nodes
+            .get(node_id as usize)
+            .map(|n| n.label.as_str())
+            .filter(|l| !l.is_empty())
+            .map_or_else(|| format!("#{node_id}"), str::to_owned)
     }
 
     /// Returns decoded modifiers attached to `node_id`.
@@ -255,6 +306,7 @@ impl DaoWayCatalog {
             ways.insert(wid.to_owned(), graph);
         }
         way_ids.sort();
+
         Self {
             way_ids,
             ways,
@@ -356,7 +408,11 @@ pub struct WayAllocPlan {
 /// Flat shared-point cost per Way node (`dao_node_cost`, default `2`).
 #[must_use]
 pub fn node_cost(gd: &GameData) -> u32 {
-    gd.dao_constants.dao_node_cost.max(1)
+    if gd.dao_constants.dao_node_cost > 0 {
+        gd.dao_constants.dao_node_cost
+    } else {
+        2
+    }
 }
 
 /// Multiplier applied to Dao Do node respec cost for within-Way respec (`way_respec_mult`, default `2`).
@@ -473,6 +529,9 @@ pub fn max_guards_per_art(catalog: &DaoWayCatalog, state: &WayCharState) -> u32 
 }
 
 /// Validates whether `node_ids` may be opened sequentially inside unlocked `way_id`.
+///
+/// Enforces capstone rival exclusion (`rival_locked`) and refuses a modifier-less node whose shared
+/// minor Effect another Way already grants (`duplicate_shared_minor`, AC-DAO-23).
 pub fn can_open(
     catalog: &DaoWayCatalog,
     state: &WayCharState,
@@ -513,10 +572,34 @@ pub fn can_open(
                 format!("Node #{nid} is not adjacent to an open node in {}.", w.name),
             ));
         }
-        sim_open.push(nid);
         if nd.kind == "K" {
+            let in_plan = capstones_bought.iter().find(|&&held| {
+                w.nodes
+                    .get(held as usize)
+                    .is_some_and(|h| names_rival(nd, way_id, h) || names_rival(h, way_id, nd))
+            });
+            let conflict = rival_conflict(catalog, state, way_id, nid)
+                .or_else(|| in_plan.map(|&held| (way_id.to_owned(), held)));
+            if let Some(rival) = conflict {
+                return Err(rival_error(catalog, w, nid, &rival));
+            }
             capstones_bought.push(nid);
         }
+        if is_shared_minor(nd)
+            && w.mods_of(nid).is_empty()
+            && let Some(eff) = nd.effect.as_deref()
+            && let Some((held_way, _)) = shared_minor_holder(catalog, state, eff)
+            && held_way != way_id
+        {
+            let held_name = catalog.way(&held_way).map_or("", |h| h.name.as_str());
+            return Err((
+                "duplicate_shared_minor",
+                format!(
+                    "Shared minor Effect '{eff}' is already held through {held_name} ({held_way})."
+                ),
+            ));
+        }
+        sim_open.push(nid);
     }
     let point_cost = (node_ids.len() as u32).saturating_mul(node_cost(gd));
     if point_cost > state.tree_points {

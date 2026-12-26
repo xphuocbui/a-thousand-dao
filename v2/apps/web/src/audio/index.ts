@@ -34,6 +34,8 @@ export {
   type WardSfxRecipe,
 } from "./audio_types.js";
 
+export { hasActiveRamp } from "./gain_schedule.js";
+
 export {
   AudioBusEngine,
   scheduleGainTarget,
@@ -77,7 +79,11 @@ export {
 
 export {
   CINEMA_CUE_SPECS,
+  CINEMA_OPENING_STEMS,
+  FIGHT_PRELOAD_MAX_BYTES,
   MECHANIC_CUE_SPECS,
+  TRIBULATION_LATE_STEMS,
+  TRIBULATION_OPENING_STEMS,
   TRIBULATION_TRANSITION_STEMS,
   collectFightPreloadStems,
   dispatchCombatRowAudio,
@@ -88,7 +94,9 @@ export {
   resolveTribulationBossSpec,
   resolveTribulationTransitionSpec,
   resolveWardEventSpec,
+  syncCombatAudioStateToTime,
   type CinemaCueName,
+  type CombatArtAudioMeta,
   type CombatAudioSink,
   type MechanicCueKind,
   type StemCueSpec,
@@ -155,6 +163,7 @@ export {
   createLiveCombatSfxMixer,
   deriveAudioContexts,
   getAudioRuntime,
+  peekAudioRuntime,
   resetAudioRuntime,
   sectIdToAudioKey,
   setRuntimeUserPaused,
@@ -170,3 +179,11 @@ export {
   MusicPlayerWidget,
   type MusicPlayerWidgetProps,
 } from "./MusicPlayerWidget.js";
+export {
+  playDaoActionCue,
+  playDaoAllocateCue,
+  playDaoRespecCue,
+  resolveDaoAllocateCue,
+  type DaoActionCue,
+  type DaoMarkKind,
+} from "./dao_do_cues.js";

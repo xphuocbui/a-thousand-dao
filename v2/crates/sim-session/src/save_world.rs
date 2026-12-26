@@ -10,7 +10,7 @@
 use serde::Deserialize;
 use sim_api::FrontendBlock;
 use sim_core::{SimError, SimResult};
-use sim_state::{SessionState, WorldDb};
+use sim_state::{SessionState, WorldDb, parse_godot_u64};
 
 use crate::save::{MAX_MSGPACK_DEPTH, SaveMeta, decompress_and_verify_ttd2, encode_ttd2_raw};
 
@@ -70,8 +70,264 @@ pub struct LoadedWorldSave {
     pub db: WorldDb,
 }
 
+fn check_rest_finiteness(session: &SessionState, db: &WorldDb) -> SimResult<()> {
+    if !session.season_time_used.is_finite() {
+        return Err(SimError::SaveCorrupt {
+            reason: format!(
+                "non-finite session.season_time_used: {}",
+                session.season_time_used
+            ),
+        });
+    }
+    for (k, st) in db.standing.iter() {
+        if !st.standing.is_finite() || !st.contribution.is_finite() {
+            return Err(SimError::SaveCorrupt {
+                reason: format!("non-finite standing record '{k}'"),
+            });
+        }
+    }
+    for (k, gp) in db.great_projects.iter() {
+        if !gp.target_cost.is_finite() || !gp.pool_lt.is_finite() {
+            return Err(SimError::SaveCorrupt {
+                reason: format!("non-finite great_project record '{k}'"),
+            });
+        }
+    }
+    for (id, sc) in db.sects.iter() {
+        for (field, val) in [
+            ("kind_due", sc.kind_due),
+            ("capacity", sc.capacity),
+            ("capacity_mult", sc.capacity_mult),
+            ("loyalty", sc.loyalty),
+            ("gross_income", sc.gross_income),
+            ("auction_fee_income", sc.auction_fee_income),
+            ("compact_breach", sc.compact_breach),
+        ] {
+            if val.is_some_and(|v| !v.is_finite()) {
+                return Err(SimError::SaveCorrupt {
+                    reason: format!("non-finite sect[{id}].{field}"),
+                });
+            }
+        }
+    }
+    for (id, reg) in db.regions.iter() {
+        for (field, val) in [("population", reg.population), ("pop_units", reg.pop_units)] {
+            if val.is_some_and(|v| !v.is_finite()) {
+                return Err(SimError::SaveCorrupt {
+                    reason: format!("non-finite region[{id}].{field}"),
+                });
+            }
+        }
+    }
+    Ok(())
+}
+
+fn check_f64(val: f64, kind: &str, id: &dyn std::fmt::Display, field: &str) -> SimResult<()> {
+    if val.is_finite() {
+        return Ok(());
+    }
+    Err(SimError::SaveCorrupt {
+        reason: format!("non-finite {kind}[{id}].{field}: {val}"),
+    })
+}
+
+fn check_opt_f64(
+    val: Option<f64>,
+    kind: &str,
+    id: &dyn std::fmt::Display,
+    field: &str,
+) -> SimResult<()> {
+    if let Some(v) = val {
+        check_f64(v, kind, id, field)?;
+    }
+    Ok(())
+}
+
+/// Validates every hot-table `f64` field on legacy Tag-2 (`rmp-serde`) decodes, which bypass
+/// Tag-3's streaming `Reader::f64` finiteness guard.
+fn check_hot_tables_finiteness(session: &SessionState, db: &WorldDb) -> SimResult<()> {
+    for (id, p) in db.people.iter() {
+        for (f, v) in [
+            ("age", p.age),
+            ("tu_vi", p.tu_vi),
+            ("vitality", p.vitality),
+            ("dan_doc", p.dan_doc),
+            ("tam_ma", p.tam_ma),
+            ("lifespan_bonus", p.lifespan_bonus),
+        ] {
+            check_f64(v, "person", &id, f)?;
+        }
+        for (f, v) in [
+            ("power", p.power),
+            ("loyalty", p.loyalty),
+            ("bond_years", p.bond_years),
+            ("prov", p.prov),
+            ("stone_boost", p.stone_boost),
+            ("advance_insight_pp", p.advance_insight_pp),
+            ("season_time_used", p.season_time_used),
+            ("natal_seasons", p.natal_seasons),
+            ("quest_gain_total_w", p.quest_gain_total_w),
+        ] {
+            check_opt_f64(v, "person", &id, f)?;
+        }
+        if let Some(tp) = &p.thien_phu {
+            for v in [
+                tp.ngo_tinh,
+                tp.can_cot,
+                tp.than_hon,
+                tp.khi_van,
+                tp.dao_tam,
+                tp.mi_luc,
+                tp.nghi_luc,
+            ] {
+                check_f64(v, "person", &id, "thien_phu")?;
+            }
+        }
+        if let Some(b) = &p.bond {
+            check_f64(b.since, "person", &id, "bond.since")?;
+        }
+        if let Some(skills) = &p.skills {
+            for (_, sk) in skills.iter() {
+                check_f64(sk.xp, "person", &id, "skills.xp")?;
+            }
+        }
+        for tr in &p.tie_rows {
+            check_f64(tr.value, "person", &id, "tie_rows.value")?;
+        }
+        for (_, tv) in p.techniques.iter() {
+            check_opt_f64(tv.mastery, "person", &id, "techniques.mastery")?;
+            if let Some(def) = &tv.def {
+                for a in &def.abilities {
+                    check_f64(a.unlock_layer, "person", &id, "tech.ability")?;
+                }
+                for b in &def.bonuses {
+                    check_f64(b.value, "person", &id, "tech.bonus")?;
+                }
+            }
+        }
+    }
+    for (id, it) in db.items.iter() {
+        for (f, v) in [
+            ("qty", it.qty),
+            ("age", it.age),
+            ("value", it.value),
+            ("v_q0", it.v_q0),
+            ("attack", it.attack),
+            ("defense", it.defense),
+            ("charges", it.charges),
+            ("max_charges", it.max_charges),
+        ] {
+            check_opt_f64(v, "item", &id, f)?;
+        }
+        if let Some(abs) = &it.abilities {
+            for a in abs {
+                check_f64(a.unlock_layer, "item", &id, "abilities")?;
+            }
+        }
+        if let Some(bons) = &it.bonuses {
+            for b in bons {
+                check_f64(b.value, "item", &id, "bonuses")?;
+            }
+        }
+    }
+    for (id, pl) in db.places.iter() {
+        for (f, v) in [
+            ("density", pl.density),
+            ("danger", pl.danger),
+            ("livability", pl.livability),
+            ("rain_mm", pl.rain_mm),
+            ("temp_c", pl.temp_c),
+        ] {
+            check_opt_f64(v, "place", &id, f)?;
+        }
+        if let Some(lived) = &pl.lived {
+            for &v in lived {
+                check_f64(v, "place", &id, "lived")?;
+            }
+        }
+        if let Some(hg) = &pl.herb_grounds {
+            for h in hg {
+                check_f64(h.fit, "place", &id, "herb_grounds.fit")?;
+            }
+        }
+        if let Some(hs) = &pl.herb_site {
+            for v in [hs.base_output, hs.reserve_max, hs.reserve, hs.last_output] {
+                check_f64(v, "place", &id, "herb_site")?;
+            }
+            for (_, &v) in hs.by_good.iter() {
+                check_f64(v, "place", &id, "herb_site.by_good")?;
+            }
+        }
+        if let Some(loc) = &pl.local {
+            for v in [loc.pop, loc.pop0, loc.s_top, loc.last_ore] {
+                check_opt_f64(v, "place", &id, "local")?;
+            }
+            for h in &loc.herbs {
+                check_f64(h.fit, "place", &id, "local.herbs.fit")?;
+            }
+        }
+        for lnk in &pl.links {
+            check_f64(lnk.seasons, "place", &id, "links.seasons")?;
+            check_f64(lnk.km, "place", &id, "links.km")?;
+        }
+    }
+    for (id, pv) in db.provinces.iter() {
+        for (f, v) in [
+            ("population", pv.population),
+            ("capacity", pv.capacity),
+            ("infra", pv.infra),
+            ("infra_old", pv.infra_old),
+            ("access", pv.access),
+            ("production_total", pv.production_total),
+        ] {
+            check_opt_f64(v, "province", &id, f)?;
+        }
+        for p in &pv.pass_to {
+            check_f64(p.share, "province", &id, "pass_to.share")?;
+        }
+        if let Some(m) = &pv.potential {
+            for (_, &v) in m.iter() {
+                check_f64(v, "province", &id, "potential")?;
+            }
+        }
+        if let Some(m) = &pv.production_class {
+            for (_, &v) in m.iter() {
+                check_f64(v, "province", &id, "production_class")?;
+            }
+        }
+    }
+    for (k, rt) in db.ratings.iter() {
+        for (f, v) in [("base", rt.base), ("offset", rt.offset), ("prev", rt.prev)] {
+            check_opt_f64(v, "rating", &k, f)?;
+        }
+    }
+    for (label, batch) in [
+        ("rating_pending", &session.rating_pending),
+        ("rating_current", &session.rating_current),
+    ] {
+        for p in &batch.panels {
+            check_opt_f64(p.result.base, label, &p.id, "panel.base")?;
+            for &(_, _, s) in &p.result.probes {
+                check_f64(s, label, &p.id, "panel.probe")?;
+            }
+        }
+        for (a, _, _, _, score, _) in &batch.pairs {
+            check_f64(*score, label, a, "pair.score")?;
+        }
+    }
+    Ok(())
+}
+
 /// Encodes the full live session + `WorldDb` into a verified `TTD2` archive.
 pub fn encode_world_ttd2(meta: &SaveMeta, input: &WorldSaveInput<'_>) -> SimResult<Vec<u8>> {
+    check_rest_finiteness(input.session, input.db)?;
+    input
+        .db
+        .audit_ledger_parity()
+        .map_err(|e| SimError::SaveCorrupt {
+            reason: e.to_string(),
+        })?;
+    crate::save_sparse::strict::verify_session_player_parity(input.session, input.db)?;
     let seed_str = input.seed.to_string();
     let rng_state_str = input.rng_state.to_string();
     let db = input.db;
@@ -111,63 +367,92 @@ pub fn encode_world_ttd2(meta: &SaveMeta, input: &WorldSaveInput<'_>) -> SimResu
 pub fn decode_world_ttd2(bytes: &[u8]) -> SimResult<(SaveMeta, LoadedWorldSave)> {
     let (meta, raw) = decompress_and_verify_ttd2(bytes)?;
 
-    let owned = if raw.len() >= 7 && raw[0] == 0x92 && raw[1] == WORLD_SAVE_TAG_SPARSE as u8 {
-        let (blob_len, hdr_end): (usize, usize) = match raw[2] {
-            0xc4 => (usize::from(raw[3]), 4),
-            0xc5 => (usize::from(u16::from_be_bytes([raw[3], raw[4]])), 5),
-            0xc6 => (
-                u32::from_be_bytes([raw[3], raw[4], raw[5], raw[6]]) as usize,
-                7,
-            ),
-            other => {
+    let (owned, is_tag2) =
+        if raw.len() >= 4 && raw[0] == 0x92 && raw[1] == WORLD_SAVE_TAG_SPARSE as u8 {
+            let (blob_len, hdr_end): (usize, usize) = match raw[2] {
+                0xc4 => (usize::from(raw[3]), 4),
+                0xc5 => {
+                    if raw.len() < 5 {
+                        return Err(SimError::SaveCorrupt {
+                            reason: "truncated tag-3 bin16 header".to_owned(),
+                        });
+                    }
+                    (usize::from(u16::from_be_bytes([raw[3], raw[4]])), 5)
+                }
+                0xc6 => {
+                    if raw.len() < 7 {
+                        return Err(SimError::SaveCorrupt {
+                            reason: "truncated tag-3 bin32 header".to_owned(),
+                        });
+                    }
+                    (
+                        u32::from_be_bytes([raw[3], raw[4], raw[5], raw[6]]) as usize,
+                        7,
+                    )
+                }
+                other => {
+                    return Err(SimError::SaveCorrupt {
+                        reason: format!("invalid tag-3 bin marker 0x{other:02x}"),
+                    });
+                }
+            };
+            let blob_end = hdr_end
+                .checked_add(blob_len)
+                .ok_or_else(|| SimError::SaveCorrupt {
+                    reason: "tag-3 payload length overflow".to_owned(),
+                })?;
+            if blob_end != raw.len() {
                 return Err(SimError::SaveCorrupt {
-                    reason: format!("invalid tag-3 bin marker 0x{other:02x}"),
+                    reason: format!(
+                        "tag-3 payload length mismatch: expected {blob_end}, got {}",
+                        raw.len()
+                    ),
                 });
             }
+            (
+                crate::save_sparse::decode_world_sparse(&raw[hdr_end..blob_end])?,
+                false,
+            )
+        } else {
+            crate::save_sparse::strict::validate_msgpack_strict(&raw, MAX_MSGPACK_DEPTH)?;
+            let mut cur = std::io::Cursor::new(raw.as_slice());
+            let mut de = rmp_serde::Deserializer::new(&mut cur);
+            de.set_max_depth(MAX_MSGPACK_DEPTH);
+            let decoded =
+                WorldSaveOwned::deserialize(&mut de).map_err(|err| SimError::SaveCorrupt {
+                    reason: format!("world msgpack decode failed: {err}"),
+                })?;
+            if cur.position() as usize != raw.len() {
+                return Err(SimError::SaveCorrupt {
+                    reason: "trailing bytes after tag-2 world msgpack payload".to_owned(),
+                });
+            }
+            if decoded.tag != WORLD_SAVE_TAG {
+                return Err(SimError::SaveCorrupt {
+                    reason: format!(
+                        "tag-2 world msgpack payload has unexpected tag {}",
+                        decoded.tag
+                    ),
+                });
+            }
+            (decoded, true)
         };
-        let blob_end = hdr_end
-            .checked_add(blob_len)
-            .ok_or_else(|| SimError::SaveCorrupt {
-                reason: "tag-3 payload length overflow".to_owned(),
-            })?;
-        if blob_end != raw.len() {
-            return Err(SimError::SaveCorrupt {
-                reason: format!(
-                    "tag-3 payload length mismatch: expected {blob_end}, got {}",
-                    raw.len()
-                ),
-            });
-        }
-        crate::save_sparse::decode_world_sparse(&raw[hdr_end..blob_end])?
-    } else {
-        let mut de = rmp_serde::Deserializer::from_read_ref(&raw);
-        de.set_max_depth(MAX_MSGPACK_DEPTH);
-        WorldSaveOwned::deserialize(&mut de).map_err(|err| SimError::SaveCorrupt {
-            reason: format!("world msgpack decode failed: {err}"),
-        })?
-    };
 
-    if owned.tag != WORLD_SAVE_TAG && owned.tag != WORLD_SAVE_TAG_SPARSE {
-        return Err(SimError::SaveCorrupt {
-            reason: format!("unexpected world save payload tag {}", owned.tag),
-        });
+    let seed = parse_godot_u64(&owned.seed).ok_or_else(|| SimError::SaveCorrupt {
+        reason: format!("invalid seed '{}'", owned.seed),
+    })?;
+    let rng_state = parse_godot_u64(&owned.rng_state).ok_or_else(|| SimError::SaveCorrupt {
+        reason: format!("invalid rng_state '{}'", owned.rng_state),
+    })?;
+    crate::save_sparse::strict::verify_world_save_meta(&meta, owned.year, owned.season, seed)?;
+
+    check_rest_finiteness(&owned.session, &owned.db)?;
+    if is_tag2 {
+        check_hot_tables_finiteness(&owned.session, &owned.db)?;
     }
-
-    let seed = owned
-        .seed
-        .parse::<u64>()
-        .map_err(|err| SimError::SaveCorrupt {
-            reason: format!("invalid seed '{}': {err}", owned.seed),
-        })?;
-    let rng_state = owned
-        .rng_state
-        .parse::<u64>()
-        .map_err(|err| SimError::SaveCorrupt {
-            reason: format!("invalid rng_state '{}': {err}", owned.rng_state),
-        })?;
-
-    // Secondary indices are rebuilt automatically inside `WorldDb::deserialize`.
-    owned.db.ledger.check_escrow_invariant()?;
+    // Secondary indices are rebuilt automatically inside `WorldDb::deserialize` / `decode_world_sparse`.
+    owned.db.audit_ledger_parity()?;
+    crate::save_sparse::strict::verify_session_player_parity(&owned.session, &owned.db)?;
     let total_held_fees = owned.db.ledger.total_held_fees();
     if !total_held_fees.is_finite() {
         return Err(SimError::Invariant {
@@ -215,17 +500,16 @@ mod tests {
             .expect("read y200_prestate.json");
         let imported = import_godot_json_save(&bytes).expect("import y200");
         let frontend = FrontendBlock::default();
-        let seed = imported
-            .session
-            .seed
-            .parse::<u64>()
-            .or_else(|_| imported.session.rng_seed.parse::<u64>())
+        let seed = parse_godot_u64(&imported.session.seed)
+            .or_else(|| parse_godot_u64(&imported.session.rng_seed))
             .unwrap_or(1);
-        let rng_state = imported.session.rng_state.parse::<u64>().unwrap_or(seed);
+        let rng_state = parse_godot_u64(&imported.session.rng_state).unwrap_or(seed);
+        assert_eq!(rng_state, 17_509_913_241_768_971_804_u64);
         let year = i32::try_from(imported.session.year).unwrap_or(0);
         let season = u32::try_from(imported.session.season.max(0)).unwrap_or(0);
         let meta = SaveMeta {
             schema_version: 1,
+            year,
             season,
             seed: seed.to_string(),
             label: "Y200 World Bench".to_owned(),
@@ -247,6 +531,224 @@ mod tests {
         assert_eq!(loaded.db.items.len(), imported.db.items.len());
         assert_eq!(loaded.db.people.next_id(), imported.db.people.next_id());
         assert_eq!(loaded.db.items.next_id(), imported.db.items.next_id());
+        assert_eq!(loaded.rng_state, 17_509_913_241_768_971_804_u64);
         assert!(!archive.is_empty());
+    }
+
+    #[test]
+    fn decode_world_ttd2_rejects_mismatched_session_player_id_and_non_finite_rest() {
+        use sim_core::PersonId;
+        use sim_data::PersonRecord;
+
+        let mut db = WorldDb::new();
+        let p1 = PersonId::from_u32(1).expect("p1");
+        db.upsert_person(
+            p1,
+            PersonRecord {
+                id: "p1".to_owned(),
+                alive: true,
+                is_player: true,
+                ..PersonRecord::default()
+            },
+        );
+        db.ledger.set_player_id_raw(Some(p1));
+        let frontend = FrontendBlock::default();
+        let meta = SaveMeta {
+            schema_version: 1,
+            year: 1,
+            season: 0,
+            seed: "7".to_owned(),
+            label: "mismatch".to_owned(),
+        };
+        let bad_session = SessionState {
+            version: 3,
+            player_id: "p2".to_owned(),
+            ..SessionState::default()
+        };
+        let bad_input = WorldSaveInput {
+            year: 1,
+            season: 0,
+            seed: 7,
+            rng_state: 9,
+            frontend: &frontend,
+            session: &bad_session,
+            db: &db,
+        };
+        assert!(matches!(
+            encode_world_ttd2(&meta, &bad_input),
+            Err(SimError::SaveCorrupt { ref reason }) if reason.contains("session.player_id")
+        ));
+        let mut raw_bad = vec![0x92, WORLD_SAVE_TAG_SPARSE as u8, 0xc6, 0, 0, 0, 0];
+        crate::save_sparse::encode_world_sparse(&mut raw_bad, &bad_input, "7", "9")
+            .expect("raw sparse encode");
+        let blob_len = u32::try_from(raw_bad.len() - 7).expect("blob len");
+        raw_bad[3..7].copy_from_slice(&blob_len.to_be_bytes());
+        let archive = encode_ttd2_raw(&meta, &raw_bad).expect("wrap raw ttd2");
+        let err = decode_world_ttd2(&archive).expect_err("mismatched session.player_id");
+        assert!(
+            matches!(err, SimError::SaveCorrupt { ref reason } if reason.contains("session.player_id")),
+            "unexpected error: {err:?}"
+        );
+
+        let nan_session = SessionState {
+            version: 3,
+            player_id: "p1".to_owned(),
+            season_time_used: f64::NAN,
+            ..SessionState::default()
+        };
+        assert!(
+            encode_world_ttd2(
+                &meta,
+                &WorldSaveInput {
+                    year: 1,
+                    season: 0,
+                    seed: 7,
+                    rng_state: 9,
+                    frontend: &frontend,
+                    session: &nan_session,
+                    db: &db,
+                },
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn parse_godot_u64_decodes_negative_y200_rng_state() {
+        assert_eq!(
+            parse_godot_u64("-936830831940579812"),
+            Some(17_509_913_241_768_971_804_u64)
+        );
+    }
+
+    #[test]
+    fn decode_and_encode_reject_non_finite_region_and_tag2_hot_tables() {
+        use sim_core::{PersonId, ProvinceId, RegionId};
+        use sim_data::{PersonRecord, ProvinceRecord, RegionRecord};
+
+        #[derive(serde::Serialize)]
+        struct Tag2WorldRef<'a> {
+            tag: u32,
+            year: i32,
+            season: u32,
+            seed: &'a str,
+            rng_state: &'a str,
+            frontend: &'a FrontendBlock,
+            session: &'a SessionState,
+            db: &'a WorldDb,
+        }
+
+        let frontend = FrontendBlock::default();
+        let meta = SaveMeta {
+            schema_version: 1,
+            year: 1,
+            season: 0,
+            seed: "7".to_owned(),
+            label: "finiteness".to_owned(),
+        };
+        let base_session = SessionState {
+            version: 3,
+            ..SessionState::default()
+        };
+
+        let wrap_tag3_raw = |db: &WorldDb| -> Vec<u8> {
+            let input = WorldSaveInput {
+                year: 1,
+                season: 0,
+                seed: 7,
+                rng_state: 9,
+                frontend: &frontend,
+                session: &base_session,
+                db,
+            };
+            let mut raw_msgpack = vec![0x92, WORLD_SAVE_TAG_SPARSE as u8, 0xc6, 0, 0, 0, 0];
+            crate::save_sparse::encode_world_sparse(&mut raw_msgpack, &input, "7", "9")
+                .expect("raw sparse encode");
+            let blob_len = u32::try_from(raw_msgpack.len() - 7).expect("blob len");
+            raw_msgpack[3..7].copy_from_slice(&blob_len.to_be_bytes());
+            encode_ttd2_raw(&meta, &raw_msgpack).expect("wrap ttd2")
+        };
+
+        // (a) Non-finite RegionRecord.population and pop_units rejected on encode + tampered Tag-3 decode.
+        for (pop, units) in [(Some(f64::NAN), None), (None, Some(f64::INFINITY))] {
+            let mut db = WorldDb::new();
+            let r1 = RegionId::from_u32(1).expect("r1");
+            db.regions.insert_with_id(
+                r1,
+                RegionRecord {
+                    id: "r1".to_owned(),
+                    population: pop,
+                    pop_units: units,
+                    ..RegionRecord::default()
+                },
+            );
+            let input = WorldSaveInput {
+                year: 1,
+                season: 0,
+                seed: 7,
+                rng_state: 9,
+                frontend: &frontend,
+                session: &base_session,
+                db: &db,
+            };
+            assert!(matches!(
+                encode_world_ttd2(&meta, &input),
+                Err(SimError::SaveCorrupt { .. })
+            ));
+            let tampered_tag3 = wrap_tag3_raw(&db);
+            assert!(matches!(
+                decode_world_ttd2(&tampered_tag3),
+                Err(SimError::SaveCorrupt { .. })
+            ));
+        }
+
+        // (b) Tag-2 archives with non-finite PersonRecord.age and ProvinceRecord.infra rejected on decode.
+        let encode_tag2 = |db: &WorldDb| -> Vec<u8> {
+            let raw = rmp_serde::encode::to_vec(&Tag2WorldRef {
+                tag: WORLD_SAVE_TAG,
+                year: 1,
+                season: 0,
+                seed: "7",
+                rng_state: "9",
+                frontend: &frontend,
+                session: &base_session,
+                db,
+            })
+            .expect("tag2 msgpack");
+            encode_ttd2_raw(&meta, &raw).expect("tag2 ttd2")
+        };
+
+        let mut db_person = WorldDb::new();
+        let p1 = PersonId::from_u32(1).expect("p1");
+        db_person.upsert_person(
+            p1,
+            PersonRecord {
+                id: "p1".to_owned(),
+                alive: true,
+                age: f64::NAN,
+                ..PersonRecord::default()
+            },
+        );
+        let tag2_person = encode_tag2(&db_person);
+        assert!(matches!(
+            decode_world_ttd2(&tag2_person),
+            Err(SimError::SaveCorrupt { .. })
+        ));
+
+        let mut db_prov = WorldDb::new();
+        let v1 = ProvinceId::from_u32(1).expect("v1");
+        db_prov.provinces.insert_with_id(
+            v1,
+            ProvinceRecord {
+                id: "v1".to_owned(),
+                infra: Some(f64::INFINITY),
+                ..ProvinceRecord::default()
+            },
+        );
+        let tag2_prov = encode_tag2(&db_prov);
+        assert!(matches!(
+            decode_world_ttd2(&tag2_prov),
+            Err(SimError::SaveCorrupt { .. })
+        ));
     }
 }

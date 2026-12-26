@@ -4,13 +4,15 @@
 use serde_json::Value;
 use sim_core::{OrdMap, gmath};
 
-use super::pack_expr::{j_bool, j_f64, j_i64, j_str, unpack_filter_key, unpack_status_spec};
+use super::pack_expr::{
+    j_bool, j_f64, j_i64, j_str, unpack_filter_key, unpack_status_spec, val_as_f64_or_bool,
+};
 pub use super::pack_override::{unpack_art_base, unpack_override, unpack_override_field};
 use super::vocab::{
     is_filter_key, is_next_cost_filter_key, is_temp_mod_filter_key, parse_event_id, parse_mod_key,
     parse_verb_id,
 };
-use super::{index_of_name, index_of_status};
+use super::{index_of_name, index_of_status, parse_kind_is_buff, parse_side_foe, req_vocab_idx};
 use crate::types::{
     ActionDef, Constants, EventId, FireArtWhich, LastActWindowSpec, ModKV, ModKeyId, TimerWhich,
     VerbId, WindowHit, fnv1a_64_nz,
@@ -18,7 +20,7 @@ use crate::types::{
 
 /// Unpacks an [`ActionDef`] from packed JSON (`pack_common.hpp::unpack_action`).
 pub fn unpack_action(
-    k: &mut Constants,
+    k: &Constants,
     counter_index: &OrdMap<String, i32>,
     state_index: &OrdMap<String, i32>,
     meter_index: &OrdMap<String, i32>,
@@ -51,17 +53,17 @@ pub fn unpack_action(
                 } else if ks == "stack" {
                     out.mod_stack = v.as_bool().unwrap_or(false);
                 } else if is_filter_key(ks) {
-                    unpack_filter_key(k, ks, v, &mut out.mod_filt)?;
+                    unpack_filter_key(k, ks, v, out.mod_filt_mut())?;
                     if is_temp_mod_filter_key(ks) {
-                        unpack_filter_key(k, ks, v, &mut out.temp_mod_filt)?;
+                        unpack_filter_key(k, ks, v, out.temp_mod_filt_mut())?;
                     }
                     if is_next_cost_filter_key(ks) {
-                        unpack_filter_key(k, ks, v, &mut out.next_cost_filt)?;
+                        unpack_filter_key(k, ks, v, out.next_cost_filt_mut())?;
                     }
                 } else {
                     let mk = parse_mod_key(ks)
                         .ok_or_else(|| format!("unknown or unported mod key: {ks}"))?;
-                    let mv = v.as_f64().unwrap_or(0.0);
+                    let mv = val_as_f64_or_bool(v);
                     if mk == ModKeyId::NextArtCost {
                         out.has_next_art_cost = true;
                         out.next_art_cost = mv;
@@ -74,6 +76,9 @@ pub fn unpack_action(
                     }
                     out.mod_entries.push(ModKV { key: mk, val: mv });
                 }
+            }
+            if !out.has_next_art_cost {
+                out.next_cost_filt = None;
             }
         }
         VerbId::GainQi => {
@@ -144,7 +149,7 @@ pub fn unpack_action(
             if arg_opt.is_none() {
                 return Err("status spec missing id".to_owned());
             }
-            out.status_spec = unpack_status_spec(k, arg, true)?;
+            out.status_spec = Some(Box::new(unpack_status_spec(k, arg, true)?));
             out.side_foe = match arg.get("side").and_then(Value::as_str).unwrap_or("foe") {
                 "foe" => true,
                 "own" => false,
@@ -228,7 +233,7 @@ pub fn unpack_action(
                 out.cid_hash = fnv1a_64_nz(cid);
                 out.own_counter_idx = if !out.side_foe {
                     *counter_index
-                        .get(&cid.to_owned())
+                        .get(cid)
                         .ok_or_else(|| format!("undefined own counter: {cid}"))?
                 } else {
                     -1
@@ -242,7 +247,7 @@ pub fn unpack_action(
         }
         VerbId::Bank | VerbId::SwapLoadout => {}
         VerbId::Timer => {
-            out.side_foe = arg.get("side").and_then(Value::as_str).unwrap_or("own") == "foe";
+            out.side_foe = parse_side_foe(arg, "own", "timer action")?;
             out.by = j_f64(arg, "by", 0.0);
             out.timer_which = match arg.get("which").and_then(Value::as_str).unwrap_or("all") {
                 "all" => TimerWhich::All,
@@ -260,7 +265,7 @@ pub fn unpack_action(
                 .filter(|s| !s.is_empty())
             {
                 out.state_idx = *state_index
-                    .get(&ss.to_owned())
+                    .get(ss)
                     .ok_or_else(|| format!("undefined state: {ss}"))?;
             }
             out.state_toggle = j_bool(arg, "toggle", false);
@@ -314,15 +319,14 @@ pub fn unpack_action(
                 .get("el")
                 .and_then(Value::as_str)
                 .ok_or_else(|| "consume missing el".to_owned())?;
-            out.el = index_of_name(&k.el_names, el_s);
-            if out.el < 0 {
-                return Err(format!("consume unknown el: {el_s}"));
-            }
-            out.side_foe = arg.get("side").and_then(Value::as_str).unwrap_or("foe") == "foe";
-            out.kind_is_buff =
-                arg.get("kind").and_then(Value::as_str).unwrap_or("debuff") == "buff";
+            out.el = req_vocab_idx(&k.el_names, el_s, "consume unknown el")?;
+            out.side_foe = parse_side_foe(arg, "foe", "consume action")?;
+            out.kind_is_buff = parse_kind_is_buff(arg, "debuff", "consume action")?;
             out.n = j_f64(arg, "n", f64::from(1_i32 << 30));
             out.per = j_f64(arg, "per", 1.0);
+            if !out.per.is_finite() || out.per == 0.0 {
+                return Err("consume action per cannot be 0".to_owned());
+            }
             if let Some(arr) = ad.get("then").and_then(Value::as_array) {
                 for elem in arr {
                     out.then_actions.push(unpack_action(
@@ -343,22 +347,21 @@ pub fn unpack_action(
                 .and_then(Value::as_str)
                 .filter(|s| !s.is_empty())
             {
-                out.el = index_of_name(&k.el_names, es);
+                out.el = req_vocab_idx(&k.el_names, es, "strip action unknown element")?;
             }
             out.steal = j_bool(arg, "steal", false);
             out.as_status = j_bool(arg, "as_status", false);
         }
         VerbId::Refresh => {
-            out.side_foe = arg.get("side").and_then(Value::as_str).unwrap_or("foe") == "foe";
-            out.kind_is_buff =
-                arg.get("kind").and_then(Value::as_str).unwrap_or("debuff") == "buff";
+            out.side_foe = parse_side_foe(arg, "foe", "refresh action")?;
+            out.kind_is_buff = parse_kind_is_buff(arg, "debuff", "refresh action")?;
             out.el = -1;
             if let Some(es) = arg
                 .get("el")
                 .and_then(Value::as_str)
                 .filter(|s| !s.is_empty())
             {
-                out.el = index_of_name(&k.el_names, es);
+                out.el = req_vocab_idx(&k.el_names, es, "refresh action unknown element")?;
             }
             out.hold = j_bool(arg, "hold", false);
             if let Some(al) = arg.get("at_least").filter(|x| !x.is_null()) {
@@ -371,7 +374,7 @@ pub fn unpack_action(
                 .get("el")
                 .and_then(Value::as_str)
                 .ok_or_else(|| "protect missing el".to_owned())?;
-            out.el = index_of_name(&k.el_names, el_s);
+            out.el = req_vocab_idx(&k.el_names, el_s, "protect action unknown element")?;
             if let Some(ff) = arg.get("for_first").filter(|x| !x.is_null()) {
                 out.has_for_first = true;
                 out.for_first = ff.as_f64().unwrap_or(0.0);
@@ -388,7 +391,7 @@ pub fn unpack_action(
         VerbId::ReturnDamage => {
             out.share = j_f64(arg, "share", 0.0);
             let dt_s = arg.get("dtype").and_then(Value::as_str).unwrap_or("phys");
-            out.dtype = index_of_name(&k.dt_names, dt_s);
+            out.dtype = req_vocab_idx(&k.dt_names, dt_s, "return_damage unknown dtype")?;
         }
         VerbId::Cull => {
             out.share = ad
@@ -400,10 +403,10 @@ pub fn unpack_action(
         VerbId::LastAct => {
             out.c = j_f64(arg, "c", 0.0);
             let dt_s = arg.get("dtype").and_then(Value::as_str).unwrap_or("phys");
-            out.dtype = index_of_name(&k.dt_names, dt_s);
+            out.dtype = req_vocab_idx(&k.dt_names, dt_s, "last_act unknown dtype")?;
         }
         VerbId::StopClock => {
-            out.side_foe = arg.get("side").and_then(Value::as_str).unwrap_or("foe") == "foe";
+            out.side_foe = parse_side_foe(arg, "foe", "stop_clock action")?;
             out.dur = j_f64(arg, "seconds", 0.0);
         }
         VerbId::LastActWindow => {
@@ -412,7 +415,7 @@ pub fn unpack_action(
                 every: j_f64(arg, "every", 1.0),
                 ..LastActWindowSpec::default()
             };
-            if ws.every <= 0.0 || gmath::ms(ws.every) <= 0 {
+            if !ws.every.is_finite() || ws.every <= 0.0 || gmath::ms(ws.every) <= 0 {
                 return Err("last_act_window every must be > 0".to_owned());
             }
             if let Some(sp_s) = arg
@@ -421,18 +424,19 @@ pub fn unpack_action(
                 .filter(|s| !s.is_empty())
             {
                 ws.spend_hash = fnv1a_64_nz(sp_s);
-                ws.spend_counter_idx = counter_index.get(&sp_s.to_owned()).copied().unwrap_or(-1);
+                ws.spend_counter_idx = counter_index.get(sp_s).copied().unwrap_or(-1);
             }
             if let Some(hits) = arg.get("hits").and_then(Value::as_array) {
                 for elem in hits {
                     let dt_s = elem.get("dtype").and_then(Value::as_str).unwrap_or("phys");
+                    let dtype = req_vocab_idx(&k.dt_names, dt_s, "last_act_window unknown dtype")?;
                     ws.hits.push(WindowHit {
                         c: j_f64(elem, "c", 0.0),
-                        dtype: index_of_name(&k.dt_names, dt_s),
+                        dtype,
                     });
                 }
             }
-            out.window_spec = ws;
+            out.window_spec = Some(Box::new(ws));
         }
         VerbId::BurnPill => {
             out.n = j_f64(arg, "stacks_per_grade", 4.0);
@@ -456,7 +460,7 @@ pub fn unpack_action(
         VerbId::Meter => {
             let mid = j_str(arg, "id");
             out.cid_hash = fnv1a_64_nz(mid);
-            out.meter_idx = meter_index.get(&mid.to_owned()).copied().unwrap_or(-1);
+            out.meter_idx = meter_index.get(mid).copied().unwrap_or(-1);
             if let Some(arr) = ad.get("then").and_then(Value::as_array) {
                 for elem in arr {
                     out.then_actions.push(unpack_action(
@@ -492,11 +496,11 @@ pub fn unpack_action(
                 .and_then(Value::as_str)
                 .filter(|s| !s.is_empty())
             {
-                out.el = index_of_name(&k.el_names, cs);
+                out.el = req_vocab_idx(&k.el_names, cs, "release_ward unknown consume element")?;
             }
             out.more_per_stack = j_f64(arg, "more_per_stack", 0.0);
             let dt_s = arg.get("dtype").and_then(Value::as_str).unwrap_or("cold");
-            out.dtype = index_of_name(&k.dt_names, dt_s);
+            out.dtype = req_vocab_idx(&k.dt_names, dt_s, "release_ward unknown dtype")?;
         }
         VerbId::Decoy => out.n = j_f64(arg, "n", 1.0),
         VerbId::GroundTag => {

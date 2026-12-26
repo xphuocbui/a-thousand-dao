@@ -9,10 +9,20 @@
  * Uses strictly painted art, CSS theme variables, and safe `RichMarkupText` parsing.
  */
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { PendingModalPayload, PendingModalView } from "@ttd/bridge-types";
 import { playGameSfx, playUiCue } from "../../audio/index.js";
+import { useSimSession } from "../hud/use_world_session.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
+import { useModalFocusTrap } from "./modal_focus.js";
+import { EventChoicesList, InlinePerkOffers } from "./EventModalSections.js";
+import {
+  inferEventBannerId,
+  isPendingModalPayload,
+  mercyOptionHint,
+  mercyOptionLabel,
+  resolveWireChoiceId,
+} from "./event_modal_helpers.js";
 import {
   getCachedPortraitManifest,
   loadPortraitManifest,
@@ -21,14 +31,11 @@ import {
 import {
   ERROR_NOTICE_STYLE,
   FILTER_ROW_STYLE,
-  LIST_STACK_STYLE,
   NOTICE_STYLE,
-  PILL_BADGE_STYLE,
   RichMarkupText,
   WATERMARK_BAGUA_URL,
-  WindowTooltipPortal,
   dispatchWindowCommand,
-  humanizeSlug,
+  formatUserCommandError,
   navigateToWindow,
   resolveBannerArt,
   resolvePortraitUrl,
@@ -51,7 +58,7 @@ const BACKDROP_STYLE: CSSProperties = {
   alignItems: "center",
   justifyContent: "center",
   padding: 12,
-  zIndex: 86,
+  zIndex: "var(--ttd-z-event-modal)",
   pointerEvents: "auto",
 };
 
@@ -89,70 +96,20 @@ const WATERMARK_STYLE: CSSProperties = {
   objectFit: "contain",
 };
 
-function isPendingModalPayload(raw: unknown): raw is PendingModalPayload {
-  if (typeof raw !== "object" || raw === null || !("kind" in raw)) return false;
-  const kind = (raw as { readonly kind: unknown }).kind;
-  return kind === "none" || kind === "event" || kind === "mercy" || kind === "perk_picker" || kind === "life_over";
-}
-
-function inferBannerId(p: PendingModalPayload): string {
-  if (p.kind === "mercy") return "event_ambush";
-  if (p.kind === "perk_picker") return "thien_dao_header";
-  if (p.kind === "life_over") return "observer_chronicle_header";
-  if (p.kind === "event") {
-    const text = `${p.event_id} ${p.title}`.toLowerCase();
-    if (text.includes("alchemy") || text.includes("pill") || text.includes("đan")) return "event_alchemy";
-    if (text.includes("ambush") || text.includes("duel") || text.includes("bandit") || text.includes("đấu")) return "event_ambush";
-    if (text.includes("hermit") || text.includes("cave") || text.includes("động")) return "event_hermitage";
-    if (text.includes("market") || text.includes("auction") || text.includes("thị")) return "event_market";
-    if (text.includes("ruin") || text.includes("tomb") || text.includes("di tích")) return "event_ruin";
-    if (text.includes("sect") || text.includes("elder") || text.includes("tông")) return "event_sect";
-    if (text.includes("vein") || text.includes("qi") || text.includes("linh mạch")) return "event_spirit_vein";
-    if (text.includes("tribul") || text.includes("storm") || text.includes("kiếp")) return "tribulation_storm";
-    return "event_road";
-  }
-  return "event_road";
-}
-
-function resolveWireChoiceId(rawId: string, idx: number): string {
-  const clean = rawId.trim();
-  if (/^\d+$/.test(clean) || /^choice_\d+$/.test(clean)) return clean;
-  const cMatch = /^c(\d+)$/.exec(clean);
-  if (cMatch !== null) return `choice_${cMatch[1]}`;
-  return `choice_${idx}`;
-}
-
-function mercyOptionLabel(opt: string, lang: "en" | "vi" | "zh_CN"): string {
-  if (opt === "spare") return uiText(lang, "Spare", "Tha Mạng");
-  if (opt === "rob") return uiText(lang, "Rob & Refuse", "Cướp Đoạt");
-  if (opt === "execute") return uiText(lang, "Execute", "Trảm Sát");
-  return humanizeSlug(opt);
-}
-
-function mercyOptionTitle(opt: string, lang: "en" | "vi" | "zh_CN"): string {
-  if (opt === "spare") return uiText(lang, "Grant mercy to the defeated foe.", "Tha mạng cho đối thủ thất bại.");
-  if (opt === "rob") return uiText(lang, "Seize spoils and refuse mercy (verb: rob).", "Tước đoạt chiến lợi phẩm, từ chối tha mạng (rob).");
-  if (opt === "execute") return uiText(lang, "Strike them down and refuse mercy (verb: execute).", "Kết liễu đối thủ, từ chối tha mạng (execute).");
-  return humanizeSlug(opt);
-}
-
-function parseHintChips(hint: string | null): readonly string[] {
-  if (hint === null || hint.trim().length === 0) return [];
-  return hint
-    .split(/[|·;]+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0)
-    .slice(0, 4);
-}
-
 function EventDialogueModal({ payload, onClose }: OverlayProps) {
   const lang = useWindowLocale();
+  const { openOverlay, activeOverlays } = useSimSession();
+  const activeOverlaysRef = useRef(activeOverlays);
+  activeOverlaysRef.current = activeOverlays;
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useModalFocusTrap(dialogRef);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [status, setStatus] = useState<WindowCommandResult | null>(null);
+  const [failedPortraitUrl, setFailedPortraitUrl] = useState<string | null>(null);
   const [manifest, setManifest] = useState<PortraitManifest | null>(() => getCachedPortraitManifest());
 
   useEffect(() => {
-    playGameSfx("event_open");
     if (manifest !== null) return undefined;
     let cancelled = false;
     void loadPortraitManifest().then((loaded) => {
@@ -171,7 +128,8 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
   );
 
   const activePayload: PendingModalPayload = overridePayload ?? query.data?.payload ?? { kind: "none" };
-  const bannerUrl = resolveBannerArt(inferBannerId(activePayload));
+  const bannerUrl = resolveBannerArt(inferEventBannerId(activePayload));
+  const isSquareSeal = activePayload.kind !== "mercy";
 
   const speakerPortraitUrl =
     activePayload.kind === "mercy"
@@ -196,42 +154,102 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
     activePayload.kind === "event"
       ? activePayload.title
       : activePayload.kind === "mercy"
-        ? uiText(lang, "Mercy Decision", "Định Đoạt Sinh Tử")
+        ? uiText(lang, "Mercy Decision", "Định Đoạt Sinh Tử", "生杀决断")
         : activePayload.kind === "perk_picker"
-          ? uiText(lang, "Destiny Perk Offer", "Cơ Duyên Khí Vận")
+          ? uiText(lang, "Destiny Perk Offer", "Cơ Duyên Khí Vận", "天命特质赐予")
           : activePayload.kind === "life_over"
-            ? uiText(lang, "A Life Concludes", "Một Đời Khép Lại")
-            : uiText(lang, "Event Ledger", "Nhật Ký Sự Kiện");
+            ? uiText(lang, "A Life Concludes", "Một Đời Khép Lại", "此生已尽")
+            : activePayload.kind === "way_glimpse"
+              ? uiText(lang, "Dao Way Glimpse", "Cảm Ngộ Đại Đạo", "大道感悟")
+              : activePayload.kind === "tribulation_reward"
+                ? uiText(lang, "Tribulation Reward", "Phần Thưởng Độ Kiếp", "渡劫机缘")
+                : uiText(lang, "Event Ledger", "Nhật Ký Sự Kiện", "事件录");
 
   const runAction = async (
     fn: () => Promise<WindowCommandResult>,
     sfxCue?: string,
     closeOnOk = false,
   ): Promise<void> => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setStatus(null);
     const res = await fn();
+    busyRef.current = false;
     setBusy(false);
     setStatus(res);
     if (res.ok) {
       if (sfxCue !== undefined) playGameSfx(sfxCue);
       else playUiCue("button_click");
-      if (closeOnOk) onClose();
-      else query.refetch();
+      if (closeOnOk) {
+        if (res.message.length > 0 && res.message !== "Updated") {
+          window.dispatchEvent(new CustomEvent("ttd:toast", { detail: { kind: "notice", title: res.message } }));
+        }
+        onClose();
+      } else {
+        query.refetch();
+      }
     } else {
       playUiCue("refusal");
     }
   };
+  const runActionRef = useRef(runAction);
+  runActionRef.current = runAction;
+
+  const isBlockingCard =
+    activePayload.kind === "event" ||
+    activePayload.kind === "mercy" ||
+    activePayload.kind === "perk_picker" ||
+    activePayload.kind === "life_over";
+
+  // Scoped `1`-`9` choice hotkeys gated on topmost overlay, IME, and form elements (`RC508-P0-01`).
+  useEffect(() => {
+    if (activePayload.kind !== "event" || busy) return undefined;
+    const onKey = (ev: KeyboardEvent): void => {
+      if (ev.isComposing || ev.keyCode === 229) return;
+      if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat) return;
+      const target = ev.target;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        (target instanceof HTMLElement && target.isContentEditable)
+      ) {
+        return;
+      }
+      if (document.querySelector('[data-testid="settings-modal"]') !== null) return;
+      const overlays = activeOverlaysRef.current;
+      const topOverlay = overlays[overlays.length - 1];
+      if (topOverlay !== undefined && topOverlay.id !== "event_modal") return;
+      const n = Number.parseInt(ev.key, 10);
+      if (!Number.isInteger(n) || n < 1 || n > 9) return;
+      const ch = activePayload.choices[n - 1];
+      if (ch === undefined || ch.disabled || busyRef.current) return;
+      ev.preventDefault();
+      void runActionRef.current(
+        () =>
+          dispatchWindowCommand({
+            kind: "resolve_event_choice",
+            event_id: activePayload.event_id,
+            choice_id: resolveWireChoiceId(ch.choice_id, n - 1),
+          }),
+        undefined,
+        true,
+      );
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activePayload, busy, lang, onClose, query]);
 
   return (
-    <div style={BACKDROP_STYLE} role="presentation" onClick={onClose} data-testid="overlay-event_modal-backdrop">
-      <WindowTooltipPortal />
+    <div style={BACKDROP_STYLE} role="presentation" onClick={isBlockingCard ? undefined : onClose} data-testid="overlay-event_modal-backdrop">
       <div
+        ref={dialogRef}
         className="ttd-kit-card-framed"
         style={SCROLL_FRAME_STYLE}
         role="dialog"
         aria-modal="true"
-        aria-label={uiText(lang, "Narrative Event", "Sự Kiện")}
+        aria-label={uiText(lang, "Narrative Event", "Sự Kiện", "叙事事件")}
         data-testid="overlay-event_modal"
         onClick={(ev) => ev.stopPropagation()}
       >
@@ -268,20 +286,28 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
               style={{ width: 52, height: 52, flexShrink: 0, border: "1.5px solid var(--ttd-brass-bright)" }}
             >
               <img
-                src={speakerPortraitUrl}
+                src={failedPortraitUrl === speakerPortraitUrl ? "/assets/icons/ui/win_character.png" : speakerPortraitUrl}
                 alt={titleText}
-                style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%", display: "block" }}
+                onError={() => setFailedPortraitUrl(speakerPortraitUrl)}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: isSquareSeal || failedPortraitUrl === speakerPortraitUrl ? "contain" : "cover",
+                  objectPosition: isSquareSeal || failedPortraitUrl === speakerPortraitUrl ? "center" : "top center",
+                  borderRadius: isSquareSeal || failedPortraitUrl === speakerPortraitUrl ? 4 : "50%",
+                  display: "block",
+                }}
               />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-amber-wood)", textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 700 }}>
                 {activePayload.kind === "event"
-                  ? uiText(lang, "Chronicle Event", "Biến Cố Nhân Gian")
+                  ? uiText(lang, "Chronicle Event", "Biến Cố Nhân Gian", "红尘事变")
                   : activePayload.kind === "mercy"
-                    ? uiText(lang, "Victor's Judgment", "Phán Quyết Thắng Trận")
+                    ? uiText(lang, "Victor's Judgment", "Phán Quyết Thắng Trận", "胜者裁决")
                     : activePayload.kind === "perk_picker"
-                      ? uiText(lang, "Heavenly Mandate", "Thiên Mệnh Ban Ân")
-                      : uiText(lang, "Scroll Record", "Trục Thư")}
+                      ? uiText(lang, "Heavenly Mandate", "Thiên Mệnh Ban Ân", "天命垂赐")
+                      : uiText(lang, "Scroll Record", "Trục Thư", "卷轴记载")}
               </div>
               <h2
                 style={{
@@ -296,15 +322,26 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
                 {titleText}
               </h2>
             </div>
-            <button
-              type="button"
-              className="ttd-chrome-btn"
-              onClick={onClose}
-              aria-label="Close"
-              data-testid="btn-event-close"
-            >
-              ×
-            </button>
+            {isBlockingCard ? (
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact"
+                onClick={() => openOverlay("game_menu")}
+                data-testid="btn-event-menu"
+              >
+                {uiText(lang, "Menu", "Thực đơn", "菜单")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="ttd-chrome-btn"
+                onClick={onClose}
+                aria-label={uiText(lang, "Close", "Đóng", "关闭")}
+                data-testid="btn-event-close"
+              >
+                ×
+              </button>
+            )}
           </div>
         </div>
 
@@ -321,13 +358,12 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
 
           {status !== null && (
             <div style={status.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE} role={status.ok ? "status" : "alert"} data-testid="event-modal-status">
-              {status.errorCode !== null ? `${status.errorCode}: ` : ""}
-              {status.message}
+              {status.ok ? status.message : formatUserCommandError(status, lang)}
             </div>
           )}
 
-          {query.loading && overridePayload === null && (
-            <div style={NOTICE_STYLE}>{uiText(lang, "Checking pending events...", "Đang kiểm tra sự kiện...")}</div>
+          {query.loading && overridePayload === null && activePayload.kind === "none" && (
+            <div style={NOTICE_STYLE}>{uiText(lang, "Checking pending events...", "Đang kiểm tra sự kiện...", "正在检查待处理事件...")}</div>
           )}
 
           {query.error !== null && overridePayload === null && (
@@ -341,11 +377,62 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
                   lang,
                   "No pending narrative events, mercy prompts, or perk offers at this moment.",
                   "Hiện không có sự kiện, lựa chọn tha mạng hay cơ duyên chờ xử lý.",
+                  "当前无待处理事件、宽恕抉择或天命特质。",
                 )}
               </div>
               <div>
                 <button type="button" className="ttd-btn ttd-btn-compact" onClick={onClose}>
-                  {uiText(lang, "Close", "Đóng")}
+                  {uiText(lang, "Close", "Đóng", "关闭")}
+                </button>
+              </div>
+            </section>
+          )}
+
+          {activePayload.kind === "way_glimpse" && (
+            <section style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", gap: 8 }} data-testid="event-payload-way-glimpse">
+              <div style={NOTICE_STYLE}>
+                {uiText(
+                  lang,
+                  "A Dao Way Glimpse awaits your selection in Đạo Đồ → The Way.",
+                  "Cơ duyên cảm ngộ Đại Đạo đang chờ lựa chọn tại Đạo Đồ → Đại Đạo.",
+                  "大道感悟正待您于道图 → 大道中抉择。",
+                )}
+              </div>
+              <div style={FILTER_ROW_STYLE}>
+                <button
+                  type="button"
+                  className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                  onClick={() => {
+                    onClose();
+                    navigateToWindow("dao_do", "", "the_way");
+                  }}
+                >
+                  {uiText(lang, "Open Đạo Đồ → The Way", "Mở Đạo Đồ → Đại Đạo", "打开道图 → 大道")}
+                </button>
+              </div>
+            </section>
+          )}
+
+          {activePayload.kind === "tribulation_reward" && (
+            <section style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", gap: 8 }} data-testid="event-payload-tribulation-reward">
+              <div style={NOTICE_STYLE}>
+                {uiText(
+                  lang,
+                  "Post-tribulation rewards await selection in the Tribulation sanctuary.",
+                  "Phần thưởng sau khi vượt Thiên Kiếp đang chờ chọn tại Thiên Kiếp.",
+                  "渡劫后机缘正待您于天劫界面领取。",
+                )}
+              </div>
+              <div style={FILTER_ROW_STYLE}>
+                <button
+                  type="button"
+                  className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                  onClick={() => {
+                    onClose();
+                    navigateToWindow("tribulation");
+                  }}
+                >
+                  {uiText(lang, "Open Tribulation", "Mở Thiên Kiếp", "打开天劫界面")}
                 </button>
               </div>
             </section>
@@ -366,82 +453,19 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
               >
                 <RichMarkupText markup={activePayload.body_markup} testId="event-body-markup" />
               </div>
-              <div style={LIST_STACK_STYLE}>
-                {activePayload.choices.map((ch, idx) => {
-                  const chips = parseHintChips(ch.hint);
-                  return (
-                    <button
-                      key={ch.choice_id}
-                      type="button"
-                      className="ttd-btn"
-                      disabled={busy || ch.disabled}
-                      style={{
-                        textAlign: "left",
-                        display: "flex",
-                        alignItems: "flex-start",
-                        gap: 10,
-                        padding: "9px 11px",
-                        borderRadius: 4,
-                        border: ch.disabled ? "1px solid var(--ttd-parchment-border)" : "1.5px solid var(--ttd-sepia-line)",
-                        backgroundColor: ch.disabled ? "var(--ttd-parchment-recess)" : "var(--ttd-parchment-light)",
-                      }}
-                      data-testid={`btn-event-choice-${ch.choice_id}`}
-                      onClick={() =>
-                        void runAction(
-                          () =>
-                            dispatchWindowCommand({
-                              kind: "resolve_event_choice",
-                              event_id: activePayload.event_id,
-                              choice_id: resolveWireChoiceId(ch.choice_id, idx),
-                            }),
-                          "button_click",
-                          true,
-                        )
-                      }
-                    >
-                      <span
-                        style={{
-                          width: 22,
-                          height: 22,
-                          borderRadius: 3,
-                          flexShrink: 0,
-                          display: "inline-flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          backgroundColor: ch.disabled ? "var(--ttd-parchment-tab)" : "var(--ttd-tab-active-bg)",
-                          color: ch.disabled ? "var(--ttd-ink-muted)" : "var(--ttd-gold-tab)",
-                          fontSize: "var(--ttd-text-caption)",
-                          fontWeight: 700,
-                        }}
-                      >
-                        {ch.disabled ? <img src="/assets/icons/ui/status_lock.png" alt="" width={12} height={12} /> : idx + 1}
-                      </span>
-                      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-                        <span style={{ fontWeight: 700, fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-dark)" }}>
-                          {ch.label}
-                        </span>
-                        {chips.length > 0 && (
-                          <span style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                            {chips.map((chip, cIdx) => (
-                              <span
-                                key={`${ch.choice_id}-chip-${cIdx}`}
-                                style={{
-                                  ...PILL_BADGE_STYLE,
-                                  borderColor: "var(--ttd-sepia-line)",
-                                  backgroundColor: "var(--ttd-parchment-card)",
-                                  color: "var(--ttd-ink-gilt)",
-                                }}
-                              >
-                                {chip}
-                              </span>
-                            ))}
-                          </span>
-                        )}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <EventChoicesList
+                payload={activePayload}
+                lang={lang}
+                busy={busy}
+                onClose={onClose}
+                onPickChoice={(eventId, choiceId) =>
+                  void runAction(
+                    () => dispatchWindowCommand({ kind: "resolve_event_choice", event_id: eventId, choice_id: choiceId }),
+                    undefined,
+                    true,
+                  )
+                }
+              />
             </section>
           )}
 
@@ -452,6 +476,7 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
                   lang,
                   `Defeated ${activePayload.opponent_name}. Decide their fate:`,
                   `Đã đánh bại ${activePayload.opponent_name}. Hãy quyết định số phận:`,
+                  `已击败 ${activePayload.opponent_name}，请裁决其命运：`,
                 )}
               </div>
               <div style={FILTER_ROW_STYLE}>
@@ -462,7 +487,7 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
                     className={`ttd-btn ttd-btn-compact ${opt === "execute" ? "ttd-btn-commit" : ""}`}
                     disabled={busy}
                     data-testid={`btn-mercy-${opt}`}
-                    title={mercyOptionTitle(opt, lang)}
+                    aria-label={`${mercyOptionLabel(opt, lang)} — ${mercyOptionHint(opt, lang)}`}
                     style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
                     onClick={() =>
                       void runAction(
@@ -486,50 +511,18 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
           )}
 
           {activePayload.kind === "perk_picker" && (
-            <section style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", gap: 8 }} data-testid="event-payload-perk">
-              <div style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)" }}>{activePayload.prompt}</div>
-              <div style={LIST_STACK_STYLE}>
-                {activePayload.offers.map((offer) => (
-                  <div
-                    key={offer.perk_id}
-                    style={{
-                      padding: "8px 10px",
-                      border: "1px solid var(--ttd-sepia-line)",
-                      borderRadius: 4,
-                      backgroundColor: "var(--ttd-parchment-light)",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      gap: 10,
-                    }}
-                  >
-                    <img src="/assets/icons/ui/medallion_breakthrough.png" alt="" width={28} height={28} style={{ objectFit: "contain", flexShrink: 0 }} />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                        <strong style={{ color: "var(--ttd-ink-gilt)" }}>{offer.title}</strong>
-                        <span style={PILL_BADGE_STYLE}>{humanizeSlug(offer.rarity)}</span>
-                      </div>
-                      <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-dark)" }}>{offer.summary}</div>
-                    </div>
-                    <button
-                      type="button"
-                      className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                      disabled={busy || /^perk_\d+$/.test(offer.perk_id)}
-                      title={
-                        /^perk_\d+$/.test(offer.perk_id)
-                          ? uiText(lang, "Host did not supply a canonical perk ID.", "Máy chủ chưa trả về mã thiên phú hợp lệ.")
-                          : undefined
-                      }
-                      onClick={() =>
-                        void runAction(() => dispatchWindowCommand({ kind: "commit_perk", perk_id: offer.perk_id }), "breakthrough", true)
-                      }
-                    >
-                      {uiText(lang, "Claim", "Chọn")}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </section>
+            <InlinePerkOffers
+              payload={activePayload}
+              lang={lang}
+              busy={busy}
+              onClaim={(perkId) =>
+                void runAction(
+                  () => dispatchWindowCommand({ kind: "commit_perk", perk_id: perkId }),
+                  "breakthrough",
+                  true,
+                )
+              }
+            />
           )}
 
           {activePayload.kind === "life_over" && (
@@ -544,9 +537,9 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
                     type="button"
                     className="ttd-btn ttd-btn-compact ttd-btn-commit"
                     disabled={busy}
-                    onClick={() => void runAction(() => dispatchWindowCommand({ kind: "finalize_sandbox_death" }), "button_click", true)}
+                    onClick={() => void runAction(() => dispatchWindowCommand({ kind: "finalize_sandbox_death" }), undefined, true)}
                   >
-                    {uiText(lang, "Finalize Sandbox Death", "Kết Thúc Kiếp Sandbox")}
+                    {uiText(lang, "Finalize Sandbox Death", "Kết Thúc Kiếp Sandbox", "结束沙盒身陨")}
                   </button>
                 )}
                 <button
@@ -554,10 +547,10 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
                   className="ttd-btn ttd-btn-compact ttd-btn-active"
                   onClick={() => {
                     onClose();
-                    navigateToWindow("succession");
+                    navigateToWindow("succession", "", "post_death");
                   }}
                 >
-                  {uiText(lang, "Proceed to Succession", "Chuyển Sang Truyền Thừa")}
+                  {uiText(lang, "Proceed to Succession", "Chuyển Sang Truyền Thừa", "进入传承界面")}
                 </button>
               </div>
             </section>

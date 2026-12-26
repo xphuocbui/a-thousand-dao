@@ -42,21 +42,27 @@ impl Fight {
             return;
         }
         let now_t = self.t;
-        let mut ws_breaks = 0i32;
-        for w in &mut self.sides[args.dfn_idx & 1].wshields {
-            if w.left <= 0.0 {
-                continue;
+        let n_ws = self.sides[args.dfn_idx & 1].wshields.len();
+        for wi in 0..n_ws {
+            if wi >= self.sides[args.dfn_idx & 1].wshields.len() {
+                break;
             }
-            let take = sw_amt.min(w.left);
-            w.left -= take;
-            w.quiet_since = now_t;
-            if w.left <= 1e-9 {
-                w.left = 0.0;
-                ws_breaks += 1;
-            }
-        }
-        for _ in 0..ws_breaks {
-            if self.listens(args.dfn_idx, EventId::ShieldBroken) {
+            let broke = {
+                let w = &mut self.sides[args.dfn_idx & 1].wshields[wi];
+                if w.left <= 0.0 {
+                    continue;
+                }
+                let take = sw_amt.min(w.left);
+                w.left -= take;
+                w.quiet_since = now_t;
+                if w.left <= 1e-9 {
+                    w.left = 0.0;
+                    true
+                } else {
+                    false
+                }
+            };
+            if broke && self.listens(args.dfn_idx, EventId::ShieldBroken) {
                 self.fire_event(args.dfn_idx, EventId::ShieldBroken, Context::default());
             }
         }
@@ -450,26 +456,48 @@ impl Fight {
             return 0.0;
         }
         let ds_att = self.side(att_idx).profile.divine_sense * (1.0 - self.side(att_idx).ts_spent);
-        let ds_def = self.side(dfn_idx).profile.divine_sense * (1.0 - self.side(dfn_idx).ts_spent);
-        let sr = self.soul_res(att_idx, dfn_idx);
-        let rho = if sr >= 0.0 {
-            ds_att / (ds_def * (1.0 + sr / 100.0))
-        } else {
-            ds_att * (1.0 + sr.abs() / 100.0) / ds_def
-        };
-        if rho < self.k.rho_min {
+        if ds_att.is_nan() || ds_att <= 0.0 {
             return 0.0;
         }
-        let hr = self.side(att_idx).held_rest_active_bonus;
-        let x_soul = self.side(att_idx).profile.x_soul
-            + self.m(att_idx, ModKeyId::XSoul, Some(&art.base.ctx));
-        let pierce = self.m(att_idx, ModKeyId::Pierce, None) / 100.0;
-        let pct = (art.base.soul_pct
-            * (1.0 + hr)
-            * (1.0 + x_soul / 100.0)
-            * gmath::pow(rho, self.k.soul_beta)
-            * self.supp(att_idx, dfn_idx, pierce))
-        .min(self.k.soul_cap);
+        let ds_def = self.side(dfn_idx).profile.divine_sense * (1.0 - self.side(dfn_idx).ts_spent);
+        let pct = if ds_def.is_nan() || ds_def <= 0.0 {
+            let hr = self.side(att_idx).held_rest_active_bonus;
+            let x_soul = self.side(att_idx).profile.x_soul
+                + self.m(att_idx, ModKeyId::XSoul, Some(&art.base.ctx));
+            let pierce = self.m(att_idx, ModKeyId::Pierce, None) / 100.0;
+            let supp = self.supp(att_idx, dfn_idx, pierce);
+            if art.base.soul_pct <= 0.0
+                || supp <= 0.0
+                || 1.0 + hr <= 0.0
+                || 1.0 + x_soul / 100.0 <= 0.0
+            {
+                return 0.0;
+            }
+            self.k.soul_cap
+        } else {
+            let sr = self.soul_res(att_idx, dfn_idx);
+            let rho = if sr >= 0.0 {
+                ds_att / (ds_def * (1.0 + sr / 100.0))
+            } else {
+                ds_att * (1.0 + sr.abs() / 100.0) / ds_def
+            };
+            if !rho.is_finite() || rho < self.k.rho_min {
+                return 0.0;
+            }
+            let hr = self.side(att_idx).held_rest_active_bonus;
+            let x_soul = self.side(att_idx).profile.x_soul
+                + self.m(att_idx, ModKeyId::XSoul, Some(&art.base.ctx));
+            let pierce = self.m(att_idx, ModKeyId::Pierce, None) / 100.0;
+            let raw_pct = art.base.soul_pct
+                * (1.0 + hr)
+                * (1.0 + x_soul / 100.0)
+                * gmath::pow(rho, self.k.soul_beta)
+                * self.supp(att_idx, dfn_idx, pierce);
+            if !raw_pct.is_finite() {
+                return 0.0;
+            }
+            raw_pct.min(self.k.soul_cap)
+        };
         let mut lh = pct * self.side(dfn_idx).hp_max;
         let mut lq = pct * self.qi_max(dfn_idx);
         if !self.side(dfn_idx).soul_charges.is_empty() {

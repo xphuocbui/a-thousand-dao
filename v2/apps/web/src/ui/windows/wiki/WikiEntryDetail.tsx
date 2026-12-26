@@ -25,9 +25,18 @@ export interface WikiEntryDetailProps {
   readonly lang: UiLang;
 }
 
+const FALLBACK_TAB_SPEC = WIKI_TABS[0] ?? {
+  id: "terms" as const,
+  backendCategory: "glossary" as const,
+  en: "Terms",
+  vi: "Thuật ngữ",
+  zh: "术语",
+  icon: "/assets/icons/ui/win_wiki.png",
+};
+
 /** Renders a selected Wiki entry inline on warm cream parchment with hero artwork. */
 export function WikiEntryDetail({ entry, tabId, onBack, lang }: WikiEntryDetailProps) {
-  const tabSpec = WIKI_TABS.find((t) => t.id === tabId) ?? WIKI_TABS[0]!;
+  const tabSpec = WIKI_TABS.find((t) => t.id === tabId) ?? FALLBACK_TAB_SPEC;
   const iconUrl = resolveWikiEntryIcon(entry, tabId);
 
   return (
@@ -78,7 +87,7 @@ export function WikiEntryDetail({ entry, tabId, onBack, lang }: WikiEntryDetailP
             borderRadius: 3,
             border: "1px solid var(--ttd-parchment-border)",
             backgroundColor: "var(--ttd-parchment-card)",
-            fontSize: 11,
+            fontSize: "var(--ttd-text-xs)",
             fontWeight: 600,
             color: "var(--ttd-ink-dark)",
           }}
@@ -103,7 +112,7 @@ export function WikiEntryDetail({ entry, tabId, onBack, lang }: WikiEntryDetailP
             style={{
               margin: 0,
               fontFamily: "var(--ttd-font-heading)",
-              fontSize: 22,
+              fontSize: "var(--ttd-text-heading)",
               fontWeight: 700,
               color: "var(--ttd-ink-dark)",
               lineHeight: 1.15,
@@ -122,7 +131,7 @@ export function WikiEntryDetail({ entry, tabId, onBack, lang }: WikiEntryDetailP
 
       <div
         style={{
-          fontSize: 13.5,
+          fontSize: "var(--ttd-text-small)",
           lineHeight: 1.6,
           color: "var(--ttd-ink-dark)",
           padding: "8px 10px",

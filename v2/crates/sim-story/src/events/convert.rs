@@ -1,7 +1,6 @@
 //! Converts typed `sim_data` story, event, hook, pulse, and cultivation definitions
 //! into full runtime [`StoryTemplate`], [`EventTemplate`], [`Condition`], and [`EventEffect`] trees.
 
-use serde_json::Value;
 use sim_core::OrdMap;
 use sim_data::{
     DataVal, EventCheckDef, EventChoiceDef, EventOutcomeDef, EventTemplateDef, GameData, StoryDef,
@@ -9,10 +8,16 @@ use sim_data::{
 };
 
 use crate::events::conditions::Condition;
+pub use crate::events::convert_effects::{convert_condition, convert_effect, dataval_to_json};
+use crate::events::convert_effects::{dv_i64, dv_str, dv_str_list, json_map};
+use crate::events::gates::{EventGates, NpcSpec, WeightMod};
 use crate::events::stories::{
-    ChoiceOutcome, EventCheck, EventChoice, EventEffect, EventTemplate, FollowupSpec, StoryStage,
+    ChoiceOutcome, EventCheck, EventChoice, EventEffect, EventTemplate, StoryStage, StoryStart,
     StoryTemplate, TemplateLibrary,
 };
+
+/// Cooldown used when neither the template nor `events_budgets.json` authors one.
+const DEFAULT_COOLDOWN_SEASONS: i64 = 8;
 
 /// Populates a [`TemplateLibrary`] from ALL `GameData` event registries:
 /// - `342` authored stories (`gd.stories`)
@@ -28,6 +33,8 @@ pub fn populate_template_library(gd: &GameData) -> TemplateLibrary {
         ..TemplateLibrary::default()
     };
 
+    let default_cooldown = default_cooldown_seasons(gd);
+
     for (_, id_key, s) in gd.stories.iter() {
         lib.stories.insert(id_key.to_owned(), convert_story(s));
     }
@@ -35,26 +42,41 @@ pub fn populate_template_library(gd: &GameData) -> TemplateLibrary {
         lib.events.insert(id_key.to_owned(), convert_story_event(e));
     }
     for (_, id_key, t) in gd.events_hooks.templates.iter() {
-        let tpl = convert_event_template(t, "events_hooks");
+        let tpl = convert_with_cooldown(t, "events_hooks", default_cooldown);
         if !t.hook.is_empty() {
-            lib.register_hook(&t.hook, &tpl.id);
+            lib.register_hook(&t.hook, id_key);
         }
         lib.hook_events.insert(id_key.to_owned(), tpl);
     }
     for (_, id_key, t) in gd.events_templates.templates.iter() {
+        // Mirror v1 `LEGACY_DEDICATED_HOOKS`: never leak pulse templates into `on_talk`/`interaction`.
+        if !t.hook.is_empty() && !matches!(t.hook.as_str(), "on_talk" | "interaction") {
+            lib.register_hook(&t.hook, id_key);
+        }
         lib.pulse_events.insert(
             id_key.to_owned(),
-            convert_event_template(t, "events_templates"),
+            convert_with_cooldown(t, "events_templates", default_cooldown),
         );
     }
     for (_, id_key, t) in gd.events_cultivation.templates.iter() {
         lib.cultivation_events.insert(
             id_key.to_owned(),
-            convert_event_template(t, "events_cultivation"),
+            convert_with_cooldown(t, "events_cultivation", default_cooldown),
         );
     }
 
     lib
+}
+
+/// `events_budgets.json["pacing"]["default_cooldown_seasons"]`, or `8` when absent.
+fn default_cooldown_seasons(gd: &GameData) -> i64 {
+    gd.events_budgets
+        .config
+        .get("pacing")
+        .and_then(|p| p.get("default_cooldown_seasons"))
+        .and_then(DataVal::as_i64)
+        .filter(|n| *n > 0)
+        .unwrap_or(DEFAULT_COOLDOWN_SEASONS)
 }
 
 /// Converts a single [`StoryDef`] into a full runtime [`StoryTemplate`].
@@ -72,6 +94,7 @@ pub fn convert_story(s: &StoryDef) -> StoryTemplate {
             event_id: st.event_id.clone(),
             conditions: convert_condition(&st.conditions),
             end_status,
+            wait_seasons: i64::from(st.wait_seasons.unwrap_or(0).max(0)),
         });
     }
     let mut on_scope_death = OrdMap::new();
@@ -99,11 +122,24 @@ pub fn convert_story(s: &StoryDef) -> StoryTemplate {
         once_per_world: s.once_per_world,
         npc_capable: s.npc_capable,
         timeout_seasons: i64::from(s.timeout_seasons),
+        budget_mult: s.budget_mult,
+        items_max: i64::from(s.items_max),
         fail_flags: s.fail_flags.clone(),
         required_living_scopes: s.required_living_scopes.clone(),
         on_scope_death,
         stages,
         end_logs,
+        start: StoryStart {
+            mode: dv_str(&s.start, "mode"),
+            hook: dv_str(&s.start, "hook"),
+            secondary_hooks: dv_str_list(s.start.get("secondary_hooks")),
+            conditions: s
+                .start
+                .get("conditions")
+                .map_or(Condition::Always, convert_condition),
+        },
+        scope_specs: json_map(&s.scopes),
+        variables: json_map(&s.variables),
     }
 }
 
@@ -117,6 +153,24 @@ pub fn convert_story_event(e: &StoryEventDef) -> EventTemplate {
         .map(|(idx, ch)| convert_choice(ch, idx))
         .collect();
     let offers_dao_lu = choices.iter().any(choice_has_dao_lu);
+    // Prefer `scopes["other"]` over `e.npc`, keeping cast metadata when `scopes.other` spawns `new`.
+    let scope_other = e.scopes.get("other");
+    let npc_src = scope_other.unwrap_or(&e.npc);
+    let mut npc_spec = parse_npc_spec(npc_src);
+    if scope_other.is_some() {
+        let base_npc = parse_npc_spec(&e.npc);
+        if npc_spec.name.is_empty() {
+            npc_spec.name = base_npc.name;
+        }
+        if npc_spec.gender.is_empty() {
+            npc_spec.gender = base_npc.gender;
+        }
+    }
+    let gates = EventGates {
+        place_kinds: e.place_kinds.clone(),
+        npc: npc_spec,
+        ..EventGates::default()
+    };
     EventTemplate {
         id: e.id.clone(),
         kind: if e.kind.is_empty() {
@@ -137,56 +191,61 @@ pub fn convert_story_event(e: &StoryEventDef) -> EventTemplate {
         requires_realm_min: 0,
         allow_dead_other: false,
         offers_dao_lu,
-        npc_capable: false,
+        npc_capable: e.npc_capable.unwrap_or(false),
         cooldown_seasons: 0,
         once_per_life: false,
         once_per_world: false,
         conditions: Condition::Always,
+        gates,
         choices,
+    }
+}
+
+fn parse_npc_spec(v: &DataVal) -> NpcSpec {
+    let mode = match v {
+        DataVal::Bool(true) => "existing_any".to_owned(),
+        DataVal::Str(s) => s.clone(),
+        other => dv_str(other, "mode"),
+    };
+    NpcSpec {
+        mode,
+        archetype: dv_str(v, "archetype"),
+        realm_offset: v.get("realm_offset").and_then(dv_i64).unwrap_or(0),
+        cast_key: match dv_str(v, "key") {
+            k if k.is_empty() => dv_str(v, "cast_key"),
+            k => k,
+        },
+        name: dv_str(v, "name"),
+        gender: dv_str(v, "gender"),
     }
 }
 
 /// Converts a single [`EventTemplateDef`] (hook/pulse/cultivation) into a full runtime [`EventTemplate`].
 #[must_use]
 pub fn convert_event_template(t: &EventTemplateDef, domain: &str) -> EventTemplate {
+    convert_with_cooldown(t, domain, DEFAULT_COOLDOWN_SEASONS)
+}
+
+fn convert_with_cooldown(
+    t: &EventTemplateDef,
+    domain: &str,
+    default_cooldown: i64,
+) -> EventTemplate {
     let choices: Vec<EventChoice> = t
         .choices
         .iter()
         .enumerate()
         .map(|(idx, ch)| convert_choice(ch, idx))
         .collect();
-    let requires_realm_min = t
-        .requires_realm_min
-        .as_ref()
-        .and_then(DataVal::as_i64)
-        .unwrap_or(0);
-    let allow_dead_other = t
-        .extra_requires
-        .get("allow_dead_other")
-        .and_then(DataVal::as_bool)
-        .unwrap_or(false);
-    let offers_dao_lu = t
-        .extra_requires
-        .get("requires_dao_lu_eligible")
-        .and_then(DataVal::as_bool)
-        .unwrap_or(false)
-        || choices.iter().any(choice_has_dao_lu);
-    let cooldown_seasons = t
-        .extra_requires
-        .get("cooldown_seasons")
-        .and_then(DataVal::as_i64)
-        .unwrap_or(0);
-    let once_per_life = t
-        .extra_requires
-        .get("once_per_life")
-        .or_else(|| t.extra_requires.get("once"))
-        .and_then(DataVal::as_bool)
-        .unwrap_or(false);
-    let once_per_world = t
-        .extra_requires
-        .get("once_per_world")
-        .and_then(DataVal::as_bool)
-        .unwrap_or(false);
+    let requires_realm_min = t.requires_realm_min.as_ref().and_then(dv_i64).unwrap_or(0);
+    let offers_dao_lu =
+        gate_flag(t, "requires_dao_lu_eligible") || choices.iter().any(choice_has_dao_lu);
+    // Prefer `cooldown_seasons_opt` so explicit 0 stays 0 while absent takes the pacing default.
+    let cooldown_seasons = match t.cooldown_seasons_opt {
+        Some(n) => i64::from(n.max(0)),
+        None if t.cooldown_seasons > 0 => i64::from(t.cooldown_seasons),
+        None => default_cooldown,
+    };
     EventTemplate {
         id: t.id.clone(),
         kind: t.kind.clone(),
@@ -197,18 +256,72 @@ pub fn convert_event_template(t: &EventTemplateDef, domain: &str) -> EventTempla
         } else {
             t.title.clone()
         },
-        text: t.text.clone(),
+        text: if t.text.is_empty() {
+            t.text_lines.join("\n\n")
+        } else {
+            t.text.clone()
+        },
         log: t.log.clone(),
         weight: f64::from(t.weight).max(0.0),
         requires_realm_min,
-        allow_dead_other,
+        allow_dead_other: gate_flag(t, "allow_dead_other"),
         offers_dao_lu,
         npc_capable: t.npc_capable,
         cooldown_seasons,
-        once_per_life,
-        once_per_world,
+        once_per_life: t.once_per_life || t.once,
+        once_per_world: t.once_per_world,
         conditions: convert_condition(&t.conditions),
+        gates: convert_gates(t),
         choices,
+    }
+}
+
+fn gate_flag(t: &EventTemplateDef, key: &str) -> bool {
+    t.extra_requires
+        .get(key)
+        .and_then(DataVal::as_bool)
+        .unwrap_or(false)
+}
+
+fn convert_gates(t: &EventTemplateDef) -> EventGates {
+    EventGates {
+        hook: t.hook.clone(),
+        situation: t.situation.clone(),
+        newsworthy: t.newsworthy,
+        place_kinds: t.place_kinds.clone(),
+        place_types: t.place_types.clone(),
+        tags: t.tags.clone(),
+        cast_keys: t.cast_keys.clone(),
+        npc: parse_npc_spec(&t.npc),
+        weight_mods: t
+            .weight_mods
+            .iter()
+            .map(|m| WeightMod {
+                conditions: m
+                    .get("conditions")
+                    .map_or(Condition::Always, convert_condition),
+                factor: m.get("factor").and_then(DataVal::as_f64).unwrap_or(1.0),
+            })
+            .collect(),
+        requires_sect: gate_flag(t, "requires_sect"),
+        requires_edge: gate_flag(t, "requires_edge"),
+        requires_bottleneck: gate_flag(t, "requires_bottleneck"),
+        requires_capped: gate_flag(t, "requires_capped"),
+        requires_tam_ma: t
+            .extra_requires
+            .get("requires_tam_ma")
+            .and_then(DataVal::as_f64)
+            .unwrap_or(0.0),
+        requires_past_ties: gate_flag(t, "requires_past_ties"),
+        requires_deserted_or_hostile: gate_flag(t, "requires_deserted_or_hostile"),
+        requires_npc_flags: dv_str_list(t.extra_requires.get("requires_npc_flags")),
+        secret_realm_name: t.secret_realm_name.clone(),
+        secret_realm_phase: t.secret_realm_phase.clone(),
+        secret_realm_slot: t.secret_realm_slot.clone(),
+        mercy_choice: match t.mercy_choice.as_ref() {
+            None | Some(DataVal::Null) => false,
+            Some(v) => v.as_bool().unwrap_or(true),
+        },
     }
 }
 
@@ -225,6 +338,8 @@ fn choice_has_dao_lu(ch: &EventChoice) -> bool {
 
 fn convert_choice(ch: &EventChoiceDef, idx: usize) -> EventChoice {
     let mut stone_cost = 0.0;
+    let mut stone_cost_source = String::new();
+    let mut stone_cost_sect = String::new();
     let mut cost_idx = None;
     for (ei, eff) in ch.always.iter().enumerate() {
         let ty = eff.get("type").and_then(DataVal::as_str).unwrap_or("");
@@ -233,6 +348,16 @@ fn convert_choice(ch: &EventChoiceDef, idx: usize) -> EventChoice {
             && amt < 0.0
         {
             stone_cost = -amt;
+            stone_cost_source = eff
+                .get("source")
+                .and_then(DataVal::as_str)
+                .unwrap_or("event_cost")
+                .to_owned();
+            stone_cost_sect = eff
+                .get("sect")
+                .and_then(DataVal::as_str)
+                .unwrap_or("")
+                .to_owned();
             cost_idx = Some(ei);
             break;
         }
@@ -254,6 +379,7 @@ fn convert_choice(ch: &EventChoiceDef, idx: usize) -> EventChoice {
         .always
         .iter()
         .chain(ch.success.effects.iter())
+        .chain(ch.failure.iter().flat_map(|f| f.effects.iter()))
         .any(is_dao_lu_effect_val);
     let show_cond = convert_condition(&ch.show_conditions);
     EventChoice {
@@ -267,11 +393,27 @@ fn convert_choice(ch: &EventChoiceDef, idx: usize) -> EventChoice {
         locked: false,
         offers_dao_lu,
         stone_cost,
-        check: convert_check(&ch.check),
+        stone_cost_source,
+        stone_cost_sect,
+        check: convert_check(&ch.check, &ch.label),
         always,
         on_success,
         on_failure,
         show_conditions: show_cond,
+        visible_when_locked: ch.visible_when_locked,
+        lock_hint_vi: ch.lock_hint_vi.clone(),
+        lock_hint_en: ch.lock_hint_en.clone(),
+        success_empty_text: ch.success.empty_text.clone(),
+        failure_empty_text: ch
+            .failure
+            .as_ref()
+            .map_or_else(String::new, |f| f.empty_text.clone()),
+        tags: ch
+            .tags
+            .iter()
+            .chain(ch.personality_tags.iter())
+            .cloned()
+            .collect(),
     }
 }
 
@@ -282,12 +424,97 @@ fn is_dao_lu_effect_val(v: &DataVal) -> bool {
             && v.get("kind").and_then(DataVal::as_str) == Some("dao_lu"))
 }
 
-fn convert_check(chk: &EventCheckDef) -> EventCheck {
+fn fold_vi_ascii_lower(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for ch in raw.chars() {
+        let mapped = match ch {
+            'a'..='z' | '0'..='9' | ' ' | '_' | '-' => ch,
+            'A'..='Z' => ch.to_ascii_lowercase(),
+            'à' | 'á' | 'ả' | 'ã' | 'ạ' | 'ă' | 'ằ' | 'ắ' | 'ẳ' | 'ẵ' | 'ặ' | 'â' | 'ầ' | 'ấ'
+            | 'ẩ' | 'ẫ' | 'ậ' | 'À' | 'Á' | 'Ả' | 'Ã' | 'Ạ' | 'Ă' | 'Ằ' | 'Ắ' | 'Ẳ' | 'Ẵ' | 'Ặ'
+            | 'Â' | 'Ầ' | 'Ấ' | 'Ẩ' | 'Ẫ' | 'Ậ' => 'a',
+            'đ' | 'Đ' => 'd',
+            'è' | 'é' | 'ẻ' | 'ẽ' | 'ẹ' | 'ê' | 'ề' | 'ế' | 'ể' | 'ễ' | 'ệ' | 'È' | 'É' | 'Ẻ'
+            | 'Ẽ' | 'Ẹ' | 'Ê' | 'Ề' | 'Ế' | 'Ể' | 'Ễ' | 'Ệ' => 'e',
+            'ì' | 'í' | 'ỉ' | 'ĩ' | 'ị' | 'Ì' | 'Í' | 'Ỉ' | 'Ĩ' | 'Ị' => 'i',
+            'ò' | 'ó' | 'ỏ' | 'õ' | 'ọ' | 'ô' | 'ồ' | 'ố' | 'ổ' | 'ỗ' | 'ộ' | 'ơ' | 'ờ' | 'ớ'
+            | 'ở' | 'ỡ' | 'ợ' | 'Ò' | 'Ó' | 'Ỏ' | 'Õ' | 'Ọ' | 'Ô' | 'Ồ' | 'Ố' | 'Ổ' | 'Ỗ' | 'Ộ'
+            | 'Ơ' | 'Ờ' | 'Ớ' | 'Ở' | 'Ỡ' | 'Ợ' => 'o',
+            'ù' | 'ú' | 'ủ' | 'ũ' | 'ụ' | 'ư' | 'ừ' | 'ứ' | 'ử' | 'ữ' | 'ự' | 'Ù' | 'Ú' | 'Ủ'
+            | 'Ũ' | 'Ụ' | 'Ư' | 'Ừ' | 'Ứ' | 'Ử' | 'Ữ' | 'Ự' => 'u',
+            'ỳ' | 'ý' | 'ỷ' | 'ỹ' | 'ỵ' | 'Ỳ' | 'Ý' | 'Ỷ' | 'Ỹ' | 'Ỵ' => 'y',
+            _ => ' ',
+        };
+        out.push(mapped);
+    }
+    out
+}
+
+fn convert_check(chk: &EventCheckDef, choice_label: &str) -> EventCheck {
     match chk.check_type.as_str() {
-        "stat" => EventCheck::Stat {
-            stat: chk.stat.clone(),
-            difficulty: chk.difficulty.unwrap_or(50.0),
-        },
+        "stat" => {
+            let flag = |k: &str| chk.extra.get(k).and_then(DataVal::as_bool).unwrap_or(false);
+            let is_hide = flag("hide") || flag("stealth") || flag("sneak");
+            let is_flee = flag("flee");
+            let is_evade = flag("evade");
+            let explicit_kind = chk
+                .extra
+                .get("evade_kind")
+                .or_else(|| chk.extra.get("check_kind"))
+                .or_else(|| chk.extra.get("kind"))
+                .and_then(DataVal::as_str)
+                .unwrap_or("")
+                .trim()
+                .to_ascii_lowercase();
+            let evade_kind = if matches!(explicit_kind.as_str(), "flee" | "escape" | "run") {
+                "flee".to_owned()
+            } else if matches!(
+                explicit_kind.as_str(),
+                "hide" | "sneak" | "stealth" | "conceal"
+            ) {
+                "hide".to_owned()
+            } else if !explicit_kind.is_empty() {
+                explicit_kind
+            } else if is_flee {
+                "flee".to_owned()
+            } else if is_hide {
+                "hide".to_owned()
+            } else if is_evade {
+                let folded = fold_vi_ascii_lower(choice_label);
+                let is_hide_lbl = [
+                    "an minh",
+                    "lan tranh",
+                    "lang le",
+                    "len ",
+                    " len",
+                    "hide",
+                    "sneak",
+                    "stealth",
+                    "conceal",
+                ]
+                .iter()
+                .any(|kw| folded.contains(kw))
+                    || folded.split_whitespace().any(|w| matches!(w, "an" | "len"));
+                if is_hide_lbl {
+                    "hide".to_owned()
+                } else if ["bo chay", "chay", "thoat", "flee", "escape", "run"]
+                    .iter()
+                    .any(|kw| folded.contains(kw))
+                {
+                    "flee".to_owned()
+                } else {
+                    "evade".to_owned()
+                }
+            } else {
+                String::new()
+            };
+            EventCheck::Stat {
+                stat: chk.stat.clone(),
+                difficulty: chk.difficulty.unwrap_or(50.0),
+                evade: is_evade,
+                evade_kind,
+            }
+        }
         "combat" => {
             let enemy_id = chk
                 .extra
@@ -301,9 +528,23 @@ fn convert_check(chk: &EventCheckDef) -> EventCheck {
                 .get("base_prob")
                 .and_then(DataVal::as_f64)
                 .unwrap_or(0.55);
+            let flag = |key: &str| {
+                chk.extra
+                    .get(key)
+                    .and_then(DataVal::as_bool)
+                    .unwrap_or(false)
+            };
             EventCheck::Combat {
                 enemy_id,
                 base_prob,
+                situation: chk
+                    .extra
+                    .get("situation")
+                    .and_then(DataVal::as_str)
+                    .unwrap_or("")
+                    .to_owned(),
+                mercy_allowed: flag("mercy_allowed"),
+                no_heal: flag("no_heal"),
             }
         }
         "realm" => EventCheck::RealmCheck {
@@ -319,299 +560,22 @@ fn convert_check(chk: &EventCheckDef) -> EventCheck {
 }
 
 fn convert_outcome(o: &EventOutcomeDef) -> ChoiceOutcome {
+    let mut effects: Vec<EventEffect> = o.effects.iter().filter_map(convert_effect).collect();
+    let has_bp = effects.iter().any(|e| {
+        matches!(
+            e,
+            EventEffect::Custom { effect_type, .. } if effect_type == "build_piece"
+        )
+    });
+    if !has_bp && let Some(piece) = o.build_piece.as_ref().filter(|b| b.as_map().is_some()) {
+        // Mirror v1 `event_resolver.gd:864-877`: run `build_piece` after authored effects if absent.
+        effects.push(EventEffect::Custom {
+            effect_type: "build_piece".to_owned(),
+            payload: dataval_to_json(piece),
+        });
+    }
     ChoiceOutcome {
         text: o.text.clone(),
-        effects: o.effects.iter().filter_map(convert_effect).collect(),
+        effects,
     }
-}
-
-/// Converts a single polymorphic `DataVal` condition tree into [`Condition`].
-#[must_use]
-pub fn convert_condition(dv: &DataVal) -> Condition {
-    let Some(map) = dv.as_map() else {
-        return Condition::Always;
-    };
-    if map.is_empty() {
-        return Condition::Always;
-    }
-    let cond_type = map.get("type").and_then(DataVal::as_str).unwrap_or("");
-    match cond_type {
-        "" => Condition::Always,
-        "all" => Condition::All {
-            items: map
-                .get("conditions")
-                .or_else(|| map.get("items"))
-                .and_then(DataVal::as_list)
-                .map(|arr| arr.iter().map(convert_condition).collect())
-                .unwrap_or_default(),
-        },
-        "any" => Condition::Any {
-            items: map
-                .get("conditions")
-                .or_else(|| map.get("items"))
-                .and_then(DataVal::as_list)
-                .map(|arr| arr.iter().map(convert_condition).collect())
-                .unwrap_or_default(),
-        },
-        "not" => {
-            let inner = map
-                .get("condition")
-                .or_else(|| map.get("item"))
-                .map_or(Condition::Always, convert_condition);
-            Condition::Not {
-                item: Box::new(inner),
-            }
-        }
-        "realm_min" => Condition::MinRealm {
-            value: map
-                .get("value")
-                .or_else(|| map.get("realm"))
-                .and_then(DataVal::as_i64)
-                .unwrap_or(0),
-        },
-        "realm_max" => Condition::MaxRealm {
-            value: map
-                .get("value")
-                .or_else(|| map.get("realm"))
-                .and_then(DataVal::as_i64)
-                .unwrap_or(4),
-        },
-        "has_flag" => Condition::HasFlag {
-            flag: str_field(map, "flag"),
-            scope: opt_str_field(map, "scope"),
-        },
-        "has_sect" => Condition::HasSect {
-            sect_id: opt_str_field(map, "sect"),
-        },
-        "sect_id" => Condition::HasSect {
-            sect_id: opt_str_field(map, "sect")
-                .or_else(|| opt_str_field(map, "value"))
-                .or_else(|| opt_str_field(map, "id")),
-        },
-        "linh_thach_min" => Condition::MinStones {
-            amount: map
-                .get("amount")
-                .or_else(|| map.get("value"))
-                .and_then(DataVal::as_f64)
-                .unwrap_or(0.0),
-        },
-        "age_min" => Condition::AgeRange {
-            min: map
-                .get("value")
-                .or_else(|| map.get("min"))
-                .and_then(DataVal::as_f64),
-            max: None,
-        },
-        "attitude_min" => {
-            if map.contains_key("cast_key") {
-                Condition::Custom {
-                    cond_type: "attitude_min".to_owned(),
-                    payload: dataval_to_json(dv),
-                }
-            } else {
-                Condition::MinAttitude {
-                    value: map.get("value").and_then(DataVal::as_i64).unwrap_or(0),
-                }
-            }
-        }
-        "person_alive" => {
-            if map.contains_key("cast_key") || map.contains_key("value") {
-                Condition::Custom {
-                    cond_type: "person_alive".to_owned(),
-                    payload: dataval_to_json(dv),
-                }
-            } else {
-                Condition::OtherAlive
-            }
-        }
-        other => Condition::Custom {
-            cond_type: other.to_owned(),
-            payload: dataval_to_json(dv),
-        },
-    }
-}
-
-/// Converts a single `DataVal` effect object into an executable [`EventEffect`].
-#[must_use]
-pub fn convert_effect(dv: &DataVal) -> Option<EventEffect> {
-    let map = dv.as_map()?;
-    let ty = map.get("type").and_then(DataVal::as_str)?;
-    match ty {
-        "linh_thach" => {
-            if let Some(amt) = map.get("amount").and_then(DataVal::as_f64) {
-                Some(EventEffect::StonesDelta {
-                    amount: amt,
-                    cause: str_field_or(map, "source", "event_reward"),
-                })
-            } else {
-                let (lo, hi) = parse_frac_range(map.get("budget_frac"));
-                Some(EventEffect::Custom {
-                    effect_type: "linh_thach_budget".to_owned(),
-                    payload: serde_json::json!({
-                        "lo": lo,
-                        "hi": hi,
-                        "source": str_field_or(map, "source", "event_reward"),
-                    }),
-                })
-            }
-        }
-        "tu_vi" => {
-            if let Some(amt) = map.get("amount").and_then(DataVal::as_f64) {
-                Some(EventEffect::TuViDelta { amount: amt })
-            } else {
-                let (lo, hi) = parse_frac_range(map.get("budget_frac"));
-                Some(EventEffect::Custom {
-                    effect_type: "tu_vi_budget".to_owned(),
-                    payload: serde_json::json!({ "lo": lo, "hi": hi }),
-                })
-            }
-        }
-        "tam_ma" => Some(EventEffect::TamMaDelta {
-            amount: map.get("amount").and_then(DataVal::as_f64).unwrap_or(0.0),
-        }),
-        "set_flag" => Some(EventEffect::SetFlag {
-            scope: str_field_or(map, "scope", "root"),
-            name: str_field(map, "flag"),
-            value: map.get("value").and_then(DataVal::as_bool).unwrap_or(true),
-            ttl_seasons: map.get("expires_seasons").and_then(DataVal::as_i64),
-        }),
-        "clear_flag" => Some(EventEffect::ClearFlag {
-            scope: str_field_or(map, "scope", "root"),
-            name: str_field(map, "flag"),
-        }),
-        "var_add" => Some(EventEffect::AddVar {
-            scope: str_field_or(map, "scope", "story"),
-            name: str_field(map, "var"),
-            delta: map.get("amount").and_then(DataVal::as_i64).unwrap_or(1),
-            min: i64::MIN / 4,
-            max: i64::MAX / 4,
-        }),
-        "story_stage" => Some(EventEffect::AdvanceStory {
-            next_stage: str_field(map, "stage"),
-        }),
-        "story_end" => Some(EventEffect::EndStory {
-            status: str_field_or(map, "status", "done"),
-        }),
-        "story_start" => Some(EventEffect::StartStory {
-            story_id: str_field(map, "story_id"),
-        }),
-        "schedule_followup" => {
-            let (delay_min, delay_max) = match map.get("delay_seasons").or_else(|| map.get("delay"))
-            {
-                Some(DataVal::List(list)) => {
-                    let lo = list.first().and_then(DataVal::as_i64).unwrap_or(1);
-                    let hi = list.get(1).and_then(DataVal::as_i64).unwrap_or(lo);
-                    (lo.max(0), hi.max(lo.max(0)))
-                }
-                Some(dv_int) => {
-                    let d = dv_int.as_i64().unwrap_or(1).max(0);
-                    (d, d)
-                }
-                None => (1, 1),
-            };
-            Some(EventEffect::ScheduleFollowup {
-                spec: FollowupSpec {
-                    event_id: str_field(map, "event_id"),
-                    delay_seasons: delay_min,
-                    delay_max_seasons: delay_max,
-                    target_root: str_field(map, "target_root"),
-                    wait_seasons: map
-                        .get("wait_seasons")
-                        .and_then(DataVal::as_i64)
-                        .unwrap_or(4),
-                    hook: str_field(map, "hook"),
-                    hook_place_id: str_field(map, "hook_place_id"),
-                    allow_dead_other: map
-                        .get("allow_dead_other")
-                        .and_then(DataVal::as_bool)
-                        .unwrap_or(false),
-                },
-            })
-        }
-        "pin_dao_lu" | "add_dao_lu" | "marry" => Some(EventEffect::OfferDaoLu),
-        "tie_add" | "tie_strengthen" => {
-            let kind = str_field(map, "kind");
-            if kind == "dao_lu" {
-                Some(EventEffect::OfferDaoLu)
-            } else {
-                let op = match kind.as_str() {
-                    "ket_nghia" => "pin_ket_nghia".to_owned(),
-                    "su_do" => "pin_su_do".to_owned(),
-                    "debt" => "debt".to_owned(),
-                    other => format!("soft_{other}"),
-                };
-                let raw_npc = opt_str_field(map, "npc_id")
-                    .or_else(|| opt_str_field(map, "npc"))
-                    .or_else(|| opt_str_field(map, "other"))
-                    .filter(|s| s != "event_npc");
-                Some(EventEffect::TieOp {
-                    op,
-                    other_id: raw_npc,
-                    strength: map
-                        .get("delta")
-                        .or_else(|| map.get("amount"))
-                        .and_then(DataVal::as_i64)
-                        .unwrap_or(10),
-                })
-            }
-        }
-        other => Some(EventEffect::Custom {
-            effect_type: other.to_owned(),
-            payload: dataval_to_json(dv),
-        }),
-    }
-}
-
-/// Converts a [`DataVal`] tree into a [`serde_json::Value`].
-#[must_use]
-pub fn dataval_to_json(dv: &DataVal) -> Value {
-    match dv {
-        DataVal::Null => Value::Null,
-        DataVal::Bool(b) => Value::Bool(*b),
-        DataVal::Int(i) => Value::Number((*i).into()),
-        DataVal::Float(f) => serde_json::Number::from_f64(*f).map_or(Value::Null, Value::Number),
-        DataVal::Str(s) => Value::String(s.clone()),
-        DataVal::List(items) => Value::Array(items.iter().map(dataval_to_json).collect()),
-        DataVal::Map(m) => {
-            let mut obj = serde_json::Map::new();
-            for (k, v) in m.iter() {
-                obj.insert(k.clone(), dataval_to_json(v));
-            }
-            Value::Object(obj)
-        }
-    }
-}
-
-fn parse_frac_range(dv: Option<&DataVal>) -> (f64, f64) {
-    if let Some(DataVal::List(list)) = dv {
-        let lo = list.first().and_then(DataVal::as_f64).unwrap_or(0.15);
-        let hi = list.get(1).and_then(DataVal::as_f64).unwrap_or(lo);
-        (lo, hi.max(lo))
-    } else if let Some(f) = dv.and_then(DataVal::as_f64) {
-        (f, f)
-    } else {
-        (0.15, 0.25)
-    }
-}
-
-fn str_field(map: &OrdMap<String, DataVal>, key: &str) -> String {
-    map.get(&key.to_owned())
-        .and_then(DataVal::as_str)
-        .unwrap_or("")
-        .to_owned()
-}
-
-fn str_field_or(map: &OrdMap<String, DataVal>, key: &str, default: &str) -> String {
-    map.get(&key.to_owned())
-        .and_then(DataVal::as_str)
-        .filter(|s| !s.is_empty())
-        .unwrap_or(default)
-        .to_owned()
-}
-
-fn opt_str_field(map: &OrdMap<String, DataVal>, key: &str) -> Option<String> {
-    map.get(&key.to_owned())
-        .and_then(DataVal::as_str)
-        .filter(|s| !s.is_empty())
-        .map(str::to_owned)
 }

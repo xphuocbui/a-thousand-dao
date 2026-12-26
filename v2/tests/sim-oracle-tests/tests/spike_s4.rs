@@ -19,6 +19,7 @@ use sim_session::{
 fn sample_meta() -> SaveMeta {
     SaveMeta {
         schema_version: 1,
+        year: 1200,
         season: 200,
         seed: "20261223".to_owned(),
         label: "Y200 Spike".to_owned(),
@@ -46,6 +47,7 @@ fn sample_payload() -> SavePayload {
                 observer: TravelerScope::All,
             },
             observer_map_lens: "sect_realms".to_owned(),
+            ..FrontendBlock::default()
         },
     }
 }

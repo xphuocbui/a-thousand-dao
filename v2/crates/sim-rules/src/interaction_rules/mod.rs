@@ -41,10 +41,20 @@ pub fn attitude_band<'a>(attitude: i64, custom_bands: Option<&'a [(i64, &'a str)
     chosen
 }
 
-/// Numeric rank (`0..=5`) for an attitude band label (defaults to `2` for `"neutral"`).
+/// Numeric rank (`0..=5`) for an attitude band label, or `None` when `band` is unknown.
+#[must_use]
+pub fn try_band_rank(band: &str) -> Option<usize> {
+    BAND_ORDER.iter().position(|&b| b == band)
+}
+
+/// Numeric rank (`0..=5`) for an attitude band label (defaults to `2` for legacy callers;
+/// prefer [`try_band_rank`] so unknown bands are rejected).
+#[deprecated(
+    note = "use try_band_rank so unknown attitude bands are not silently defaulted to neutral"
+)]
 #[must_use]
 pub fn band_rank(band: &str) -> usize {
-    BAND_ORDER.iter().position(|&b| b == band).unwrap_or(2)
+    try_band_rank(band).unwrap_or(2)
 }
 
 /// Multiplier and clamping options for [`haggle_prices`].
@@ -176,9 +186,8 @@ pub fn trade_item_tier(kind: &str, rarity: i64, median_rarity: f64) -> &'static 
 /// Returns `true` when `current_band` unlocks trading items of `required_band`.
 #[must_use]
 pub fn can_trade_item(current_band: &str, required_band: &str) -> bool {
-    let rank = band_rank(current_band);
-    if current_band == "hostile" || current_band == "cold" {
-        return false;
-    }
-    rank >= band_rank(required_band)
+    matches!(
+        (try_band_rank(current_band), try_band_rank(required_band)),
+        (Some(rank), Some(req)) if rank >= 2 && rank >= req
+    )
 }

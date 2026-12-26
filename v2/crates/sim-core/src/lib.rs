@@ -25,4 +25,4 @@ pub use ids::{
 };
 pub use ord_map::OrdMap;
 pub use rng::{GodotPcg32, fnv1a_32, fnv1a_32_str, fnv1a_64, fnv1a_64_str};
-pub use table::Table;
+pub use table::{MAX_TABLE_ID, Table};

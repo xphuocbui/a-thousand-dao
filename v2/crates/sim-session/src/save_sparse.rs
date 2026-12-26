@@ -8,18 +8,25 @@
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use sim_api::FrontendBlock;
-use sim_core::{AuctionId, IdKey, ItemId, OrdMap, PersonId, RegionId, SectId, SimResult, Table};
+use sim_core::{
+    AuctionId, IdKey, ItemId, MAX_TABLE_ID, OrdMap, PersonId, RegionId, SectId, SimResult, Table,
+};
 use sim_data::records_entities::PersonTechDefRecord;
 use sim_data::{
     AuctionRecord, GreatProjectRecord, MarketRecord, QuestBoardRecord, QuestMetaRecord,
     QuestRecord, RegionRecord, SectRecord, StandingRecord,
 };
-use sim_state::{EventStore, FrontendState, MoneyLedger, RatingBatchState, SessionState, WorldDb};
+use sim_state::{EventStore, MoneyLedger, WorldDb};
+
+#[path = "save_sparse_session.rs"]
+mod save_sparse_session;
+#[path = "save_sparse_strict.rs"]
+pub(crate) mod strict;
+use save_sparse_session::{SessionLightOwned, SessionLightRef};
 
 use crate::save::MAX_MSGPACK_DEPTH;
-use crate::save_sparse_io::{Reader, Writer, corrupt};
+use crate::save_sparse_io::{Reader, Writer, corrupt, safe_cap};
 use crate::save_sparse_items::{read_item, write_item};
 use crate::save_sparse_people::{read_person, write_person};
 use crate::save_sparse_world::{
@@ -28,184 +35,6 @@ use crate::save_sparse_world::{
     write_tie, write_world_named,
 };
 use crate::save_world::{WorldSaveInput, WorldSaveOwned};
-
-#[derive(Serialize)]
-struct SessionLightRef<'a> {
-    version: i64,
-    seed: &'a str,
-    rng_state: &'a str,
-    rng_seed: &'a str,
-    year: i64,
-    season: i64,
-    player_id: &'a str,
-    pending_event: &'a Value,
-    pending_meta: &'a Value,
-    pending_mercy: &'a Value,
-    pending_perk_offer: &'a [Value],
-    pending_perk_context: &'a str,
-    pending_way_glimpse: &'a Value,
-    life_over: bool,
-    epitaph: &'a str,
-    cheated: bool,
-    edge: bool,
-    co_duyen_used: &'a OrdMap<String, Value>,
-    season_time_used: f64,
-    playthrough_mode: &'a str,
-    playthrough_id: &'a str,
-    playthrough_status: &'a str,
-    karma: i64,
-    k_new_this_life: i64,
-    start_realm_this_life: i64,
-    is_heir_life: bool,
-    continue_generation: i64,
-    fated_continue_generation: i64,
-    heir_baselines: &'a OrdMap<String, Value>,
-    death_reloaded: bool,
-    past_ties: &'a [Value],
-    recognition_used: i64,
-    tribulation_enabled: bool,
-    pending_tribulation_reward: &'a Value,
-    retreat_wake_prefs: &'a OrdMap<String, bool>,
-    last_death: &'a OrdMap<String, Value>,
-    frontend: &'a FrontendState,
-}
-
-impl<'a> SessionLightRef<'a> {
-    fn from_session(s: &'a SessionState) -> Self {
-        Self {
-            version: s.version,
-            seed: &s.seed,
-            rng_state: &s.rng_state,
-            rng_seed: &s.rng_seed,
-            year: s.year,
-            season: s.season,
-            player_id: &s.player_id,
-            pending_event: &s.pending_event,
-            pending_meta: &s.pending_meta,
-            pending_mercy: &s.pending_mercy,
-            pending_perk_offer: &s.pending_perk_offer,
-            pending_perk_context: &s.pending_perk_context,
-            pending_way_glimpse: &s.pending_way_glimpse,
-            life_over: s.life_over,
-            epitaph: &s.epitaph,
-            cheated: s.cheated,
-            edge: s.edge,
-            co_duyen_used: &s.co_duyen_used,
-            season_time_used: s.season_time_used,
-            playthrough_mode: &s.playthrough_mode,
-            playthrough_id: &s.playthrough_id,
-            playthrough_status: &s.playthrough_status,
-            karma: s.karma,
-            k_new_this_life: s.k_new_this_life,
-            start_realm_this_life: s.start_realm_this_life,
-            is_heir_life: s.is_heir_life,
-            continue_generation: s.continue_generation,
-            fated_continue_generation: s.fated_continue_generation,
-            heir_baselines: &s.heir_baselines,
-            death_reloaded: s.death_reloaded,
-            past_ties: &s.past_ties,
-            recognition_used: s.recognition_used,
-            tribulation_enabled: s.tribulation_enabled,
-            pending_tribulation_reward: &s.pending_tribulation_reward,
-            retreat_wake_prefs: &s.retreat_wake_prefs,
-            last_death: &s.last_death,
-            frontend: &s.frontend,
-        }
-    }
-}
-
-#[derive(Deserialize)]
-struct SessionLightOwned {
-    version: i64,
-    seed: String,
-    rng_state: String,
-    rng_seed: String,
-    year: i64,
-    season: i64,
-    player_id: String,
-    pending_event: Value,
-    pending_meta: Value,
-    pending_mercy: Value,
-    pending_perk_offer: Vec<Value>,
-    pending_perk_context: String,
-    pending_way_glimpse: Value,
-    life_over: bool,
-    epitaph: String,
-    cheated: bool,
-    edge: bool,
-    co_duyen_used: OrdMap<String, Value>,
-    season_time_used: f64,
-    playthrough_mode: String,
-    playthrough_id: String,
-    playthrough_status: String,
-    karma: i64,
-    k_new_this_life: i64,
-    start_realm_this_life: i64,
-    is_heir_life: bool,
-    continue_generation: i64,
-    fated_continue_generation: i64,
-    heir_baselines: OrdMap<String, Value>,
-    death_reloaded: bool,
-    past_ties: Vec<Value>,
-    recognition_used: i64,
-    tribulation_enabled: bool,
-    pending_tribulation_reward: Value,
-    retreat_wake_prefs: OrdMap<String, bool>,
-    last_death: OrdMap<String, Value>,
-    frontend: FrontendState,
-}
-
-impl SessionLightOwned {
-    fn into_session(
-        self,
-        knowledge: OrdMap<String, Value>,
-        rating_pending: RatingBatchState,
-        rating_current: RatingBatchState,
-    ) -> SessionState {
-        SessionState {
-            version: self.version,
-            seed: self.seed,
-            rng_state: self.rng_state,
-            rng_seed: self.rng_seed,
-            year: self.year,
-            season: self.season,
-            player_id: self.player_id,
-            pending_event: self.pending_event,
-            pending_meta: self.pending_meta,
-            pending_mercy: self.pending_mercy,
-            pending_perk_offer: self.pending_perk_offer,
-            pending_perk_context: self.pending_perk_context,
-            pending_way_glimpse: self.pending_way_glimpse,
-            life_over: self.life_over,
-            epitaph: self.epitaph,
-            cheated: self.cheated,
-            edge: self.edge,
-            co_duyen_used: self.co_duyen_used,
-            season_time_used: self.season_time_used,
-            knowledge,
-            rating_pending,
-            rating_current,
-            playthrough_mode: self.playthrough_mode,
-            playthrough_id: self.playthrough_id,
-            playthrough_status: self.playthrough_status,
-            karma: self.karma,
-            k_new_this_life: self.k_new_this_life,
-            start_realm_this_life: self.start_realm_this_life,
-            is_heir_life: self.is_heir_life,
-            continue_generation: self.continue_generation,
-            fated_continue_generation: self.fated_continue_generation,
-            heir_baselines: self.heir_baselines,
-            death_reloaded: self.death_reloaded,
-            past_ties: self.past_ties,
-            recognition_used: self.recognition_used,
-            tribulation_enabled: self.tribulation_enabled,
-            pending_tribulation_reward: self.pending_tribulation_reward,
-            retreat_wake_prefs: self.retreat_wake_prefs,
-            last_death: self.last_death,
-            frontend: self.frontend,
-        }
-    }
-}
 
 #[derive(Serialize)]
 struct RestRef<'a> {
@@ -233,7 +62,10 @@ struct TableRef<'a, Id: IdKey, T>(&'a Table<Id, T>);
 
 impl<Id: IdKey, T: Serialize> Serialize for TableRef<'_, Id, T> {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let entries: Vec<(u32, &T)> = self.0.iter().map(|(id, v)| (id.get(), v)).collect();
+        let mut entries = Vec::with_capacity(self.0.len());
+        for (id, v) in self.0.iter() {
+            entries.push((id.get(), v));
+        }
         (self.0.next_id(), entries).serialize(serializer)
     }
 }
@@ -260,11 +92,65 @@ struct RestOwned {
     next_ids: OrdMap<String, u32>,
 }
 
-fn fill_table<Id: IdKey, T>(raw: (u32, Vec<(u32, T)>)) -> SimResult<Table<Id, T>> {
+const MAX_TOP_PREALLOC: usize = 65_536;
+
+/// Zero-allocation canonical match check equivalent to `rec_id == id.to_string()`.
+#[inline]
+pub(crate) fn id_matches<Id: IdKey>(id: Id, rec_id: &str) -> bool {
+    let Some(digits) = rec_id.strip_prefix(Id::PREFIX) else {
+        return false;
+    };
+    let bytes = digits.as_bytes();
+    if bytes.is_empty() || bytes.len() > 10 || bytes[0] == b'0' {
+        return false;
+    }
+    let mut acc: u64 = 0;
+    for &b in bytes {
+        let d = b.wrapping_sub(b'0');
+        if d > 9 {
+            return false;
+        }
+        acc = acc * 10 + u64::from(d);
+    }
+    acc == u64::from(id.get())
+}
+
+fn check_next_id(next_id: u32) -> SimResult<()> {
+    let max_next = MAX_TABLE_ID + 1;
+    if next_id > max_next {
+        return Err(corrupt(&format!(
+            "next_id {next_id} exceeds exhausted sentinel ({max_next})"
+        )));
+    }
+    Ok(())
+}
+
+#[inline]
+fn check_rec_id<Id: IdKey>(label: &str, id: Id, rec_id: &str) -> SimResult<()> {
+    if id_matches(id, rec_id) {
+        return Ok(());
+    }
+    Err(corrupt(&format!(
+        "{label}[{id}].id '{rec_id}' does not match key '{id}'"
+    )))
+}
+
+fn fill_table<Id: IdKey, T>(
+    label: &str,
+    raw: (u32, Vec<(u32, T)>),
+    id_of: impl Fn(&T) -> &str,
+) -> SimResult<Table<Id, T>> {
+    check_next_id(raw.0)?;
     let mut table = Table::new();
     for (id_u32, val) in raw.1 {
         let id = Id::from_raw(id_u32).ok_or_else(|| corrupt("zero id in sparse table"))?;
-        table.insert_with_id(id, val);
+        if table.contains_key(id) {
+            return Err(corrupt(&format!("duplicate table id {id_u32}")));
+        }
+        check_rec_id(label, id, id_of(&val))?;
+        table
+            .try_insert_with_id(id, val)
+            .map_err(|_| corrupt(&format!("table id {id_u32} exceeds MAX_TABLE_ID")))?;
     }
     table.set_next_id_floor(raw.0);
     Ok(table)
@@ -279,43 +165,50 @@ pub(crate) fn encode_world_sparse(
 ) -> SimResult<()> {
     let db = input.db;
     let mut pool: Vec<&PersonTechDefRecord> = Vec::new();
-    let mut pool_by_key: OrdMap<String, Vec<u32>> = OrdMap::new();
-    let mut person_def_indices: Vec<Vec<(String, Option<u32>)>> =
-        Vec::with_capacity(db.people.len());
+    let mut pool_by_ptr: OrdMap<usize, u32> = OrdMap::new();
+    let mut pool_by_key: OrdMap<&str, Vec<u32>> = OrdMap::new();
+    let mut flat_def_indices: Vec<Option<u32>> =
+        Vec::with_capacity(db.people.len().saturating_mul(2));
 
     for (_, p) in db.people.iter() {
-        let mut refs = Vec::with_capacity(p.techniques.len());
-        for (tk, tv) in p.techniques.iter() {
-            let idx_opt = if let Some(def) = tv.def.as_deref() {
-                let mut found = None;
-                if let Some(cands) = pool_by_key.get(&def.tech_id) {
-                    for &cidx in cands {
-                        if pool[cidx as usize] == def {
-                            found = Some(cidx);
-                            break;
+        for (_, tv) in p.techniques.iter() {
+            let idx_opt = if let Some(arc) = tv.def.as_ref() {
+                let ptr = Arc::as_ptr(arc) as usize;
+                let chosen = if let Some(&cached) = pool_by_ptr.get(&ptr) {
+                    cached
+                } else {
+                    let def = arc.as_ref();
+                    let mut found = None;
+                    if let Some(cands) = pool_by_key.get(def.tech_id.as_str()) {
+                        for &cidx in cands {
+                            if pool[cidx as usize] == def {
+                                found = Some(cidx);
+                                break;
+                            }
                         }
                     }
-                }
-                let chosen = if let Some(existing) = found {
-                    existing
-                } else {
-                    let ni =
-                        u32::try_from(pool.len()).map_err(|_| corrupt("tech pool overflow"))?;
-                    pool.push(def);
-                    if let Some(cands) = pool_by_key.get_mut(&def.tech_id) {
-                        cands.push(ni);
+                    let ni = if let Some(existing) = found {
+                        existing
                     } else {
-                        pool_by_key.insert(def.tech_id.clone(), vec![ni]);
-                    }
+                        let ni =
+                            u32::try_from(pool.len()).map_err(|_| corrupt("tech pool overflow"))?;
+                        pool.push(def);
+                        if let Some(cands) = pool_by_key.get_mut(def.tech_id.as_str()) {
+                            cands.push(ni);
+                        } else {
+                            pool_by_key.insert(def.tech_id.as_str(), vec![ni]);
+                        }
+                        ni
+                    };
+                    pool_by_ptr.insert(ptr, ni);
                     ni
                 };
                 Some(chosen)
             } else {
                 None
             };
-            refs.push((tk.clone(), idx_opt));
+            flat_def_indices.push(idx_opt);
         }
-        person_def_indices.push(refs);
     }
 
     let mut w = Writer::new(out);
@@ -326,7 +219,11 @@ pub(crate) fn encode_world_sparse(
 
     w.put_u32(db.people.next_id());
     w.put_usize(db.people.len());
-    for ((id, p), refs) in db.people.iter().zip(person_def_indices.iter()) {
+    let mut tech_offset = 0_usize;
+    for (id, p) in db.people.iter() {
+        let end = tech_offset + p.techniques.len();
+        let refs = &flat_def_indices[tech_offset..end];
+        tech_offset = end;
         w.put_u32(id.get());
         write_person(&mut w, p, refs);
     }
@@ -410,6 +307,7 @@ pub(crate) fn encode_world_sparse(
     let rest_len = u32::try_from(w.out.len() - rest_start - 4)
         .map_err(|_| corrupt("rest payload exceeds u32::MAX"))?;
     w.out[rest_start..rest_start + 4].copy_from_slice(&rest_len.to_le_bytes());
+    w.check_ok()?;
     Ok(())
 }
 
@@ -417,75 +315,149 @@ pub(crate) fn encode_world_sparse(
 pub(crate) fn decode_world_sparse(blob: &[u8]) -> SimResult<WorldSaveOwned> {
     let mut r = Reader::new(blob);
     let pool_len = r.len()?;
-    let mut pool: Vec<Arc<PersonTechDefRecord>> = Vec::with_capacity(pool_len);
+    let mut pool: Vec<Arc<PersonTechDefRecord>> =
+        Vec::with_capacity(safe_cap(pool_len, 14, r.remaining(), MAX_TOP_PREALLOC));
     for _ in 0..pool_len {
         pool.push(Arc::new(r.tech_def()?));
     }
 
     let people_floor = r.u32()?;
+    check_next_id(people_floor)?;
     let people_len = r.len()?;
     let mut people = Table::new();
     for _ in 0..people_len {
         let raw_id = r.u32()?;
-        let pid = PersonId::from_raw(raw_id).ok_or_else(|| corrupt("zero person id"))?;
+        if raw_id > MAX_TABLE_ID {
+            return Err(corrupt(&format!("person id {raw_id} exceeds MAX_TABLE_ID")));
+        }
+        let pid = PersonId::from_u32(raw_id).ok_or_else(|| corrupt("zero person id"))?;
+        if people.contains_key(pid) {
+            return Err(corrupt(&format!("duplicate person id {raw_id}")));
+        }
         let p = read_person(&mut r, &pool)?;
-        people.insert_with_id(pid, p);
+        check_rec_id("people", pid, &p.id)?;
+        people
+            .try_insert_with_id(pid, p)
+            .map_err(|_| corrupt(&format!("person id {raw_id} exceeds MAX_TABLE_ID")))?;
     }
     people.set_next_id_floor(people_floor);
 
     let items_floor = r.u32()?;
+    check_next_id(items_floor)?;
     let items_len = r.len()?;
     let mut items = Table::new();
     for _ in 0..items_len {
         let raw_id = r.u32()?;
-        let iid = ItemId::from_raw(raw_id).ok_or_else(|| corrupt("zero item id"))?;
+        if raw_id > MAX_TABLE_ID {
+            return Err(corrupt(&format!("item id {raw_id} exceeds MAX_TABLE_ID")));
+        }
+        let iid = ItemId::from_u32(raw_id).ok_or_else(|| corrupt("zero item id"))?;
+        if items.contains_key(iid) {
+            return Err(corrupt(&format!("duplicate item id {raw_id}")));
+        }
         let it = read_item(&mut r)?;
-        items.insert_with_id(iid, it);
+        check_rec_id("items", iid, &it.id)?;
+        items
+            .try_insert_with_id(iid, it)
+            .map_err(|_| corrupt(&format!("item id {raw_id} exceeds MAX_TABLE_ID")))?;
     }
     items.set_next_id_floor(items_floor);
 
     let places_floor = r.u32()?;
+    check_next_id(places_floor)?;
     let places_len = r.len()?;
     let mut places = Table::new();
     for _ in 0..places_len {
-        let id = sim_core::PlaceId::from_raw(r.u32()?).ok_or_else(|| corrupt("zero place id"))?;
-        places.insert_with_id(id, read_place(&mut r)?);
+        let raw_id = r.u32()?;
+        if raw_id > MAX_TABLE_ID {
+            return Err(corrupt(&format!("place id {raw_id} exceeds MAX_TABLE_ID")));
+        }
+        let id = sim_core::PlaceId::from_u32(raw_id).ok_or_else(|| corrupt("zero place id"))?;
+        if places.contains_key(id) {
+            return Err(corrupt(&format!("duplicate place id {raw_id}")));
+        }
+        let pl = read_place(&mut r)?;
+        check_rec_id("places", id, &pl.id)?;
+        places
+            .try_insert_with_id(id, pl)
+            .map_err(|_| corrupt(&format!("place id {raw_id} exceeds MAX_TABLE_ID")))?;
     }
     places.set_next_id_floor(places_floor);
 
     let provs_floor = r.u32()?;
+    check_next_id(provs_floor)?;
     let provs_len = r.len()?;
     let mut provinces = Table::new();
     for _ in 0..provs_len {
+        let raw_id = r.u32()?;
+        if raw_id > MAX_TABLE_ID {
+            return Err(corrupt(&format!(
+                "province id {raw_id} exceeds MAX_TABLE_ID"
+            )));
+        }
         let id =
-            sim_core::ProvinceId::from_raw(r.u32()?).ok_or_else(|| corrupt("zero province id"))?;
-        provinces.insert_with_id(id, read_province(&mut r)?);
+            sim_core::ProvinceId::from_u32(raw_id).ok_or_else(|| corrupt("zero province id"))?;
+        if provinces.contains_key(id) {
+            return Err(corrupt(&format!("duplicate province id {raw_id}")));
+        }
+        let pv = read_province(&mut r)?;
+        check_rec_id("provinces", id, &pv.id)?;
+        provinces
+            .try_insert_with_id(id, pv)
+            .map_err(|_| corrupt(&format!("province id {raw_id} exceeds MAX_TABLE_ID")))?;
     }
     provinces.set_next_id_floor(provs_floor);
 
     let evs_floor = r.u32()?;
+    check_next_id(evs_floor)?;
     let evs_len = r.len()?;
     let mut events = Table::new();
     for _ in 0..evs_len {
-        let id = sim_core::EventId::from_raw(r.u32()?).ok_or_else(|| corrupt("zero event id"))?;
-        events.insert_with_id(id, read_event(&mut r)?);
+        let raw_id = r.u32()?;
+        if raw_id > MAX_TABLE_ID {
+            return Err(corrupt(&format!("event id {raw_id} exceeds MAX_TABLE_ID")));
+        }
+        let id = sim_core::EventId::from_u32(raw_id).ok_or_else(|| corrupt("zero event id"))?;
+        if events.contains_key(id) {
+            return Err(corrupt(&format!("duplicate event id {raw_id}")));
+        }
+        let ev = read_event(&mut r)?;
+        check_rec_id("events", id, &ev.id)?;
+        events
+            .try_insert_with_id(id, ev)
+            .map_err(|_| corrupt(&format!("event id {raw_id} exceeds MAX_TABLE_ID")))?;
     }
     events.set_next_id_floor(evs_floor);
 
     let ties_floor = r.u32()?;
+    check_next_id(ties_floor)?;
     let ties_len = r.len()?;
     let mut ties = Table::new();
     for _ in 0..ties_len {
-        let id = sim_core::TieId::from_raw(r.u32()?).ok_or_else(|| corrupt("zero tie id"))?;
-        ties.insert_with_id(id, read_tie(&mut r)?);
+        let raw_id = r.u32()?;
+        if raw_id > MAX_TABLE_ID {
+            return Err(corrupt(&format!("tie id {raw_id} exceeds MAX_TABLE_ID")));
+        }
+        let id = sim_core::TieId::from_u32(raw_id).ok_or_else(|| corrupt("zero tie id"))?;
+        if ties.contains_key(id) {
+            return Err(corrupt(&format!("duplicate tie id {raw_id}")));
+        }
+        let t = read_tie(&mut r)?;
+        check_rec_id("ties", id, &t.id)?;
+        ties.try_insert_with_id(id, t)
+            .map_err(|_| corrupt(&format!("tie id {raw_id} exceeds MAX_TABLE_ID")))?;
     }
     ties.set_next_id_floor(ties_floor);
 
     let ratings_len = r.len()?;
-    let mut ratings = OrdMap::new();
+    let mut ratings =
+        OrdMap::with_capacity(safe_cap(ratings_len, 8, r.remaining(), MAX_TOP_PREALLOC));
     for _ in 0..ratings_len {
         let k = r.str()?;
-        ratings.insert(k, read_rating(&mut r)?);
+        let rec = read_rating(&mut r)?;
+        if ratings.insert(k, rec).is_some() {
+            return Err(corrupt("duplicate map key"));
+        }
     }
 
     let world = read_world_named(&mut r)?;
@@ -494,9 +466,20 @@ pub(crate) fn decode_world_sparse(blob: &[u8]) -> SimResult<WorldSaveOwned> {
     let rating_current = read_rating_batch(&mut r)?;
 
     let dirty_len = r.len()?;
-    let mut dirty = Vec::with_capacity(dirty_len);
+    let cap_dirty = safe_cap(dirty_len, 1, r.remaining(), MAX_TOP_PREALLOC);
+    let mut dirty = Vec::with_capacity(cap_dirty);
+    let mut seen_dirty: OrdMap<PersonId, ()> = OrdMap::with_capacity(cap_dirty);
     for _ in 0..dirty_len {
-        let pid = PersonId::from_raw(r.u32()?).ok_or_else(|| corrupt("zero dirty person id"))?;
+        let raw_pid = r.u32()?;
+        if raw_pid > MAX_TABLE_ID {
+            return Err(corrupt(&format!(
+                "dirty person id {raw_pid} exceeds MAX_TABLE_ID ({MAX_TABLE_ID})"
+            )));
+        }
+        let pid = PersonId::from_u32(raw_pid).ok_or_else(|| corrupt("zero dirty person id"))?;
+        if seen_dirty.insert(pid, ()).is_some() {
+            return Err(corrupt(&format!("duplicate dirty person id {raw_pid}")));
+        }
         dirty.push(pid);
     }
 
@@ -511,21 +494,26 @@ pub(crate) fn decode_world_sparse(blob: &[u8]) -> SimResult<WorldSaveOwned> {
         return Err(corrupt("trailing bytes after sparse world payload"));
     }
 
-    let mut de = rmp_serde::Deserializer::from_read_ref(rest_slice);
+    strict::validate_msgpack_strict(rest_slice, MAX_MSGPACK_DEPTH)?;
+    let mut cur = std::io::Cursor::new(rest_slice);
+    let mut de = rmp_serde::Deserializer::new(&mut cur);
     de.set_max_depth(MAX_MSGPACK_DEPTH);
     let rest = RestOwned::deserialize(&mut de)
         .map_err(|e| corrupt(&format!("rest msgpack decode failed: {e}")))?;
+    if cur.position() as usize != rest_slice.len() {
+        return Err(corrupt("trailing bytes after rest msgpack payload"));
+    }
 
     let mut db = WorldDb::new();
     db.people = people;
     db.items = items;
-    db.sects = fill_table(rest.sects)?;
+    db.sects = fill_table("sects", rest.sects, |r| r.id.as_str())?;
     db.places = places;
-    db.regions = fill_table(rest.regions)?;
+    db.regions = fill_table("regions", rest.regions, |r| r.id.as_str())?;
     db.provinces = provinces;
     db.events = events;
     db.ties = ties;
-    db.auctions = fill_table(rest.auctions)?;
+    db.auctions = fill_table("auctions", rest.auctions, |r| r.id.as_str())?;
     db.ratings = ratings;
     db.standing = rest.standing;
     db.markets = rest.markets;
@@ -536,8 +524,13 @@ pub(crate) fn decode_world_sparse(blob: &[u8]) -> SimResult<WorldSaveOwned> {
     db.quest_meta = rest.quest_meta;
     db.great_projects = rest.great_projects;
     db.world = world;
+    for &nxt in rest.next_ids.values() {
+        check_next_id(nxt)?;
+    }
     db.next_ids = rest.next_ids;
+    db.apply_next_id_floors();
     db.restore_hook_dirty(dirty);
+    db.verify_non_table_map_ids()?;
     db.rebuild_indices();
 
     Ok(WorldSaveOwned {
@@ -552,4 +545,30 @@ pub(crate) fn decode_world_sparse(blob: &[u8]) -> SimResult<WorldSaveOwned> {
             .into_session(knowledge, rating_pending, rating_current),
         db,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sparse_readers_reject_oversized_counts_and_duplicate_field_indices() {
+        let mut buf = vec![178_u8];
+        assert!(read_person(&mut Reader::new(&buf), &[]).is_err());
+
+        buf = vec![2_u8, 4_u8, 1_u8, 4_u8, 0_u8];
+        assert!(read_person(&mut Reader::new(&buf), &[]).is_err());
+
+        buf = vec![77_u8];
+        assert!(read_item(&mut Reader::new(&buf)).is_err());
+
+        buf = vec![2_u8, 0_u8, 2_u8, b'i', b'1', 0_u8, 2_u8, b'i', b'1'];
+        assert!(read_item(&mut Reader::new(&buf)).is_err());
+
+        buf = vec![11_u8];
+        assert!(read_tie(&mut Reader::new(&buf)).is_err());
+
+        buf = vec![2_u8, 0_u8, 2_u8, b't', b'1', 0_u8, 2_u8, b't', b'1'];
+        assert!(read_tie(&mut Reader::new(&buf)).is_err());
+    }
 }

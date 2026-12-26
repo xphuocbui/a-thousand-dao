@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use serde_json::Value;
-use sim_combat::compiler::{unpack_constants_json, unpack_profile_json, unpack_setup_json};
+use sim_combat::compiler::{unpack_profile_json, unpack_setup_json};
 use sim_combat::engine::run_fight;
 use sim_combat::types::{FightOptions, SideEnd};
 
@@ -172,11 +172,10 @@ fn combat_dll_fuzz_200_exact_parity() {
 
     for (idx, line) in lines.iter().enumerate() {
         let rec: Value = serde_json::from_str(line).expect("parse jsonl line");
-        let mut k = base_k.clone();
-        let _ = unpack_constants_json;
-        let pa = unpack_profile_json(&mut k, &rec["a"]).expect("unpack profile a");
-        let pb = unpack_profile_json(&mut k, &rec["b"]).expect("unpack profile b");
-        let setup = unpack_setup_json(&mut k, &rec["setup"]);
+        let k = base_k.clone();
+        let pa = unpack_profile_json(&k, &rec["a"]).expect("unpack profile a");
+        let pb = unpack_profile_json(&k, &rec["b"]).expect("unpack profile b");
+        let setup = unpack_setup_json(&k, &rec["setup"]);
         let fixed_order = rec["order"].as_str().unwrap_or("fixed") == "fixed";
         let seed = rec["seed"].as_u64().unwrap_or(0);
 

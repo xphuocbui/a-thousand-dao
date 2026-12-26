@@ -3,6 +3,8 @@
 //!
 //! Exact port of `native/fight_core/src/fight_engine.hpp:4910-5390`.
 
+use std::sync::Arc;
+
 use sim_core::gmath;
 
 use super::Fight;
@@ -66,9 +68,10 @@ impl Fight {
                 cnt += 1;
             }
         }
-        let debuffs = self.side(side_idx).debuffs.clone();
-        for x in &debuffs {
-            if x.n >= 1.0 - 1e-9 && !self.debuff_cleanse_locked(x) {
+        let n_debuffs = self.side(side_idx).debuffs.len();
+        for i in 0..n_debuffs {
+            let x = self.side(side_idx).debuffs[i];
+            if x.n >= 1.0 - 1e-9 && !self.debuff_cleanse_locked(&x) {
                 cnt += 1;
             }
         }
@@ -113,7 +116,7 @@ impl Fight {
                 let gap =
                     (r_src as i32 - tier as i32).clamp(0, self.k.max_supp_gap() as i32) as usize;
                 let cr_c = self.status_cleanse_resist(side_idx, sid_c);
-                let sp = (1.0 - self.k.supp[gap]) * (1.0 - cr_c);
+                let sp = (1.0 - self.k.supp_at(gap)) * (1.0 - cr_c);
                 if sp > 1e-9 && (sp >= 1.0 - 1e-9 || self.roll_randf() < sp) {
                     self.end_status(side_idx, sid_c, true);
                     total_removed += 1.0;
@@ -123,9 +126,10 @@ impl Fight {
 
         if share > 0.0 {
             let mut entries: Vec<(String, i64, usize, u8, i32)> = Vec::new();
-            let debuffs_snap = self.side(side_idx).debuffs.clone();
-            for (idx, x) in debuffs_snap.iter().enumerate() {
-                if x.n < 1.0 - 1e-9 || self.debuff_cleanse_locked(x) {
+            let n_debuffs = self.side(side_idx).debuffs.len();
+            for idx in 0..n_debuffs {
+                let x = self.side(side_idx).debuffs[idx];
+                if x.n < 1.0 - 1e-9 || self.debuff_cleanse_locked(&x) {
                     continue;
                 }
                 let started = if x.until != -1 && x.length != -1 {
@@ -162,7 +166,7 @@ impl Fight {
                     };
                     let gap = (r_src as i32 - tier as i32).clamp(0, self.k.max_supp_gap() as i32)
                         as usize;
-                    let sp2 = 1.0 - self.k.supp[gap];
+                    let sp2 = 1.0 - self.k.supp_at(gap);
                     let xv = share * sp2 * cur_n;
                     let fl = gmath::floori(xv + 1e-9);
                     let frac = (xv - fl as f64).max(0.0);
@@ -192,7 +196,7 @@ impl Fight {
                     let gap = (r_src as i32 - tier as i32).clamp(0, self.k.max_supp_gap() as i32)
                         as usize;
                     let cr_t = self.status_cleanse_resist(side_idx, sid);
-                    let sp3 = (1.0 - self.k.supp[gap]) * (1.0 - cr_t);
+                    let sp3 = (1.0 - self.k.supp_at(gap)) * (1.0 - cr_t);
                     let xv2 = share * sp3 * stacks;
                     let fl2 = gmath::floori(xv2 + 1e-9);
                     let frac2 = (xv2 - fl2 as f64).max(0.0);
@@ -265,7 +269,7 @@ impl Fight {
         let s = self.side(side_idx);
         if s.down || s.fled || self.pb_curse_blocked(side_idx) {
             let now_t = self.t;
-            let pb_id = s.profile.phu_bao.id.clone();
+            let profile = Arc::clone(&s.profile);
             let cd = s.pb_ready_cd_ms;
             let s_mut = &mut self.sides[side_idx & 1];
             s_mut.pb_windup_until = -1;
@@ -273,7 +277,14 @@ impl Fight {
             self.record_pb_reason(side_idx, "Interrupted during windup");
             if self.log_enabled {
                 let pb_r = self.side(side_idx).pb_ready as f64;
-                self.log_row(LogKind::PbInterrupt, side_idx, "", &pb_id, &[pb_r], None);
+                self.log_row(
+                    LogKind::PbInterrupt,
+                    side_idx,
+                    "",
+                    &profile.phu_bao.id,
+                    &[pb_r],
+                    None,
+                );
             }
             return true;
         }
@@ -302,26 +313,16 @@ impl Fight {
 
     /// Attempts to start a Phù Bảo cast or instant strike.
     pub fn try_start_pb(&mut self, side_idx: usize, foe_idx: usize) {
-        let (pb_ready, gate_conds, guards, qi_share, blood_ratio, windup_ms, pb_id) = {
-            let s = self.side(side_idx);
-            let pb = &s.profile.phu_bao;
-            (
-                s.pb_ready,
-                pb.gate_conds.clone(),
-                pb.guards.clone(),
-                pb.qi_share,
-                pb.blood_ratio,
-                pb.windup_ms,
-                pb.id.clone(),
-            )
-        };
+        let pb_ready = self.side(side_idx).pb_ready;
         if pb_ready < 0 || self.t < pb_ready {
             return;
         }
-        if !gate_conds.is_empty() && !holds(self, side_idx, &gate_conds, None) {
+        let profile = Arc::clone(&self.side(side_idx).profile);
+        let pb = &profile.phu_bao;
+        if !pb.gate_conds.is_empty() && !holds(self, side_idx, &pb.gate_conds, None) {
             return;
         }
-        if !guards.is_empty() && !holds(self, side_idx, &guards, None) {
+        if !pb.guards.is_empty() && !holds(self, side_idx, &pb.guards, None) {
             return;
         }
         if self.pb_curse_blocked(side_idx) {
@@ -330,16 +331,16 @@ impl Fight {
         }
         let mut qi_paid = 0.0;
         let mut hp_need = 0.0;
-        if qi_share > 0.0 {
+        if pb.qi_share > 0.0 {
             let qi_u = self.qi_use(side_idx);
-            let qi_cost = qi_share * qi_u;
+            let qi_cost = pb.qi_share * qi_u;
             let s = self.side(side_idx);
             qi_paid = s.qi.max(0.0).min(qi_cost);
             let shortfall = (qi_cost - qi_paid).max(0.0);
             hp_need = if shortfall <= 1e-6 {
                 0.0
             } else {
-                blood_ratio * (shortfall / qi_u.max(1e-6)) * s.hp_max
+                pb.blood_ratio * (shortfall / qi_u.max(1e-6)) * s.hp_max
             };
             if shortfall > 1e-6 && (s.hp - 1.0) < (hp_need - 1e-6) {
                 self.record_pb_reason(
@@ -356,7 +357,7 @@ impl Fight {
                 s_mut.pb_blood_hp_paid += hp_need;
             }
         }
-        if windup_ms <= 0 {
+        if pb.windup_ms <= 0 {
             self.fire_phu_bao_strike(side_idx, foe_idx);
             let now_t = self.t;
             let s = &mut self.sides[side_idx & 1];
@@ -368,14 +369,14 @@ impl Fight {
                 -1
             };
         } else {
-            let until = self.t + windup_ms;
+            let until = self.t + pb.windup_ms;
             self.sides[side_idx & 1].pb_windup_until = until;
             if self.log_enabled {
                 self.log_row(
                     LogKind::PbStart,
                     side_idx,
                     "",
-                    &pb_id,
+                    &pb.id,
                     &[qi_paid, hp_need, until as f64],
                     None,
                 );
@@ -388,12 +389,13 @@ impl Fight {
         if self.side(dfn_idx).window_on {
             return 0.0;
         }
-        let pb = self.side(att_idx).profile.phu_bao.clone();
+        let profile = Arc::clone(&self.side(att_idx).profile);
+        let pb = &profile.phu_bao;
         let pb_tier = pb.tier;
         let neg_mult = pb.neg_dmg_mult.max(0.50);
         let gap = (self.side(dfn_idx).profile.realm as i32 - pb_tier)
             .clamp(0, self.k.max_supp_gap() as i32) as usize;
-        let sp = 1.0 - self.k.supp[gap];
+        let sp = 1.0 - self.k.supp_at(gap);
         let base = self.k.u.get(pb_tier as usize).copied().unwrap_or(0.0) * pb.c_pb;
         let dm = self.has_mods(dfn_idx);
         let mut total_dealt = 0.0;
@@ -435,8 +437,11 @@ impl Fight {
                 let d_ev = self.dsum(dfn_idx, crate::types::DKey::EvadeDown);
                 let st_ev = self.status_evade_down(dfn_idx);
                 let st_fa = self.status_foe_acc_down(dfn_idx);
-                p_ev = (dfn_ev + w_ev + b_ev + ev_m / 100.0 - d_ev - st_ev + st_fa)
-                    .clamp(0.0, self.k.evade_cap);
+                p_ev = gmath::clamp_f64(
+                    dfn_ev + w_ev + b_ev + ev_m / 100.0 - d_ev - st_ev + st_fa,
+                    0.0,
+                    self.k.evade_cap.max(0.0),
+                );
             }
             if p_ev > 0.0 && self.roll_randf() < p_ev {
                 let now_t = self.t;
@@ -480,7 +485,7 @@ impl Fight {
                 0.0
             };
             if damp != 0.0 {
-                d /= 1.0 + damp;
+                d /= (1.0 + damp).max(0.01);
             }
             let d_in = d;
             self.hit_id += 1;

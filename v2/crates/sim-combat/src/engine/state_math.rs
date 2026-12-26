@@ -109,7 +109,8 @@ impl Fight {
         let gap = (self.side(dfn_idx).profile.realm as i32
             - self.side(att_idx).profile.realm as i32)
             .clamp(0, self.k.max_supp_gap() as i32) as usize;
-        1.0 - self.k.supp[gap] * (1.0 - pierce.clamp(0.0, self.k.pierce_cap))
+        1.0 - self.k.supp_at(gap)
+            * (1.0 - gmath::clamp_f64(pierce, 0.0, self.k.pierce_cap.max(0.0)))
     }
 
     /// Effective evade chance for `dfn_idx` against `att_idx`.
@@ -151,7 +152,7 @@ impl Fight {
             - (att_acc + acc_m / 100.0 + self.bsum(att_idx, BKey::Acc)
                 - self.dsum(att_idx, DKey::AccDown))
             + st_acc_down;
-        p_ev.clamp(0.0, self.k.evade_cap)
+        gmath::clamp_f64(p_ev, 0.0, self.k.evade_cap.max(0.0))
     }
 
     /// Effective crit chance for `att_idx` against `dfn_idx`.

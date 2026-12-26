@@ -4,23 +4,28 @@
 //! and conquest loyalist drift (Mutation Bug #6, commit `64b8fa496`).
 
 pub mod economy;
+pub mod economy_treasury;
+mod economy_treasury_cfg;
 pub mod members;
 pub mod politics;
 pub mod succession;
 pub mod wars;
+mod wars_ledger;
 pub mod works;
+pub mod works_eval;
 
 use sim_core::{SectId, SimError, SimResult};
 use sim_state::{Holder, MoneyCause, WorldDb};
 
 pub use economy::{
-    SECT_TRACKS, SectEconomyConfig, effective_level, free_levels_all, free_levels_by_sect,
-    invest_track, level_cost, level_of, season_upkeep_and_tribute, seed_investment, total_cost,
-    upkeep,
+    SECT_TRACKS, SectEconomyConfig, TreasuryStockEntry, effective_level, free_levels_all,
+    free_levels_by_sect, invest_track, level_cost, level_of, season_upkeep_and_tribute,
+    seed_investment, total_cost, treasury_stock_for, upkeep,
 };
 pub use members::{
-    SectActionResult, adopt_disciple, apply_sect_lever, atone_sect_expulsion, buy_sect_item,
-    change_standing, dispatch_disciple_errand, join_sect, learn_sect_manual, leave_sect,
+    PavilionManualTerms, SectActionResult, adopt_disciple, apply_sect_lever, apply_sect_lever_at,
+    atone_sect_expulsion, buy_sect_item, change_standing, dispatch_disciple_errand,
+    is_at_sect_seat_or_hall, join_sect, learn_sect_manual, leave_sect, pavilion_manual_terms,
     promote_member, standing_key, sync_rank_transition,
 };
 pub use politics::{
@@ -34,11 +39,14 @@ pub use succession::{
     record_sect_succession_change,
 };
 pub use wars::{
-    DiplomacyAction, WarRecord, check_fall, conclude_war, diplomacy_action, effective_war_odds,
-    open_war, resolve_wars, war_defense_mult,
+    DiplomacyAction, WarRecord, check_fall, conclude_war, conclude_war_failed, diplomacy_action,
+    diplomacy_action_gated, diplomacy_action_gated_with_gd, diplomacy_action_with_gd,
+    effective_war_odds, open_war, open_war_with_backer, resolve_wars,
+    resolve_wars_with_stats_cfg_seeded, war_defense_mult,
 };
 pub use works::{
-    SectWorkResult, apply_work_action, build_best, free_level, upkeep_works, work_max,
+    SectWorkResult, WorkBuildCtx, WorkBuildOutcome, apply_work_action, build_best,
+    build_best_with_gd, free_level, upkeep_works, upkeep_works_with_goods_frac, work_max,
 };
 
 /// Applies a narrative/event effect to `sect_id`, routing treasury deltas strictly via `MoneyLedger`.

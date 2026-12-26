@@ -30,6 +30,9 @@ pub struct CharacterFinderRowDto {
     pub location_id: Option<String>,
     /// Cached combat rating score when ranked.
     pub rating: Option<f64>,
+    /// True when this entity is a spirit beast rather than a human cultivator.
+    #[serde(default)]
+    pub is_beast: bool,
 }
 
 /// Paginated virtualized NPC directory view (supports 5,000+ cultivators).
@@ -96,6 +99,45 @@ pub struct LegendPersonDto {
     pub death_year: Option<i32>,
     /// Cause of death or epitaph.
     pub epitaph: String,
+    /// Age at death or current age when known.
+    #[serde(default)]
+    pub age: Option<f64>,
+}
+
+/// Notable historical or active war row inside `WorldLegendsView`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct LegendWarDto {
+    /// War record identifier.
+    pub war_id: String,
+    /// Attacking sect ID.
+    pub attacker_id: String,
+    /// Attacking sect display name.
+    pub attacker_name: String,
+    /// Defending sect ID.
+    pub defender_id: String,
+    /// Defending sect display name.
+    pub defender_name: String,
+    /// War status token (`"active"`, `"ended"`, ...).
+    pub status: String,
+    /// Calendar start year.
+    pub start_year: i32,
+}
+
+/// Notable legendary relic row inside `WorldLegendsView`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct LegendRelicDto {
+    /// Relic/item identifier.
+    pub relic_id: String,
+    /// Display name.
+    pub name: String,
+    /// Current holder display name when known.
+    pub holder_name: Option<String>,
+    /// Current holder person or sect ID when known.
+    pub holder_id: Option<String>,
+    /// Item grade (`0..=5`).
+    pub grade: i32,
 }
 
 /// Live World Legends & Dynamic Eras view.
@@ -114,6 +156,18 @@ pub struct WorldLegendsView {
     pub eras: Vec<EraTimelineEntryDto>,
     /// Notable living and fallen legends.
     pub legends: Vec<LegendPersonDto>,
+    /// Total notable living/historical legends count.
+    #[serde(default)]
+    pub legends_total: u32,
+    /// Total fallen legends count.
+    #[serde(default)]
+    pub fallen_legends_total: u32,
+    /// Notable active and historical wars.
+    #[serde(default)]
+    pub wars: Vec<LegendWarDto>,
+    /// Notable legendary relics and current holders.
+    #[serde(default)]
+    pub relics: Vec<LegendRelicDto>,
 }
 
 /// Watchlist entry displayed inside Observer Dashboard.
@@ -128,6 +182,20 @@ pub struct ObserverWatchEntryDto {
     pub label: String,
     /// Optional status detail.
     pub detail: String,
+}
+
+/// Compact starred watchlist entry for tracked arcs or fallen memorials in Observer Dashboard.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ObserverWatchlistItemDto {
+    /// Canonical arc or person ID.
+    pub id: String,
+    /// Primary display name.
+    pub name: String,
+    /// Secondary detail or epitaph line.
+    pub subtitle: String,
+    /// Priority star tier (`1` or `2`).
+    pub star_level: u8,
 }
 
 /// Live Observer Dashboard, Watchlist & Storyteller summary view.
@@ -150,6 +218,25 @@ pub struct ObserverDashboardView {
     pub pinned_replays: Vec<String>,
     /// Recent notable chronicle lines.
     pub recent_headlines: Vec<String>,
+    /// True when sandbox / god-mode powers are enabled in this run.
+    #[serde(default)]
+    pub sandbox_enabled: bool,
+    /// Unlocked observer journal milestone IDs.
+    #[serde(default)]
+    pub milestones: Vec<String>,
+    /// Tracked emergent NPC arcs.
+    #[serde(default)]
+    pub arcs: Vec<ObserverWatchlistItemDto>,
+    /// Fallen watched-character memorial entries.
+    #[serde(default)]
+    pub memorials: Vec<ObserverWatchlistItemDto>,
+    /// Total chronicle/world events recorded so far (cursor for incremental observers).
+    #[serde(default)]
+    pub total_events_count: u32,
+    /// Active dynamic era identifier when known.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub active_era_id: Option<String>,
 }
 
 /// Story seed descriptor shown in the God Mode drawer.

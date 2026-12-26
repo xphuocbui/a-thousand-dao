@@ -73,6 +73,12 @@ pub struct DaoSideTreeDto {
     pub points_spent: u32,
     /// Free mastery points spent (not charged to shared pool).
     pub free_spent: u32,
+    /// Remaining free mastery ranks available on this side-tree.
+    #[serde(default)]
+    pub free_remaining: u32,
+    /// Total free mastery ranks granted to this side-tree.
+    #[serde(default)]
+    pub free_available: u32,
     /// Ordered template nodes with live ranks.
     pub nodes: Vec<DaoSideTreeNodeDto>,
 }
@@ -149,6 +155,18 @@ pub struct DaoDoView {
     pub build_deltas: Vec<DaoBuildDeltaDto>,
     /// Whether Dao Do static definitions are loaded.
     pub topology_loaded: bool,
+    /// Whether a Dao Way glimpse choice is currently pending resolution.
+    #[serde(default)]
+    pub has_pending_glimpse: bool,
+    /// Optional pinned Way ID for the pending glimpse (e.g. from a `dao_glimpse_slip`).
+    #[serde(default)]
+    pub pending_glimpse_way_id: Option<String>,
+    /// True when `person_id` is the active player character.
+    #[serde(default)]
+    pub is_player: bool,
+    /// Unlocked Dao Do capability IDs granted by open nodes.
+    #[serde(default)]
+    pub capabilities: Vec<u32>,
 }
 
 /// Columnar static topology for all 8,066 Dao Do v5 nodes, 8,933 edges, and cluster hulls.
@@ -209,7 +227,7 @@ pub struct DaoWayGraphNodeDto {
     pub x: f32,
     /// Layout Y coordinate.
     pub y: f32,
-    /// Single-character kind (`"S"`, `"R"`, `"s"`, `"N"`, `"K"`, ...).
+    /// Normalized Way node kind (`"start"`, `"road"`, `"small"`, `"notable"`, `"keystone"`, `"capstone"`).
     pub kind: String,
     /// Display label.
     pub label: String,
@@ -255,4 +273,8 @@ pub struct DaoWayGraphView {
     pub edges: Vec<DaoWayGraphEdgeDto>,
     /// Local node IDs currently open on the active character.
     pub open_nodes: Vec<u32>,
+    /// Primary elemental affinity slug of this Dao Way when applicable.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub element: Option<String>,
 }

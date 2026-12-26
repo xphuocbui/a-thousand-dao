@@ -5,27 +5,55 @@
  * `post` / `step` / `cancel` / `dispose` request-response framing.
  */
 
-import type {
-  CommandEnvelope,
-  GameClient,
-  Reply,
-  ReplyErr,
-  SimError,
-  StepReply,
-} from "@ttd/bridge-types";
+import type { CommandEnvelope, GameClient, Reply, SimError, StepReply } from "@ttd/bridge-types";
+import {
+  DEFAULT_DISPOSE_TIMEOUT_MS,
+  DEFAULT_RPC_TIMEOUT_MS,
+  NON_SIM_UI_COMMANDS,
+  READ_ONLY_COMMANDS,
+  WORLD_REPLACE_COMMANDS,
+  WORLD_REPLACE_MISC_OPS,
+  decodeRawPostReplyBytes,
+  encodeCommandEnvelope,
+  encodeCommandFallback,
+  extractCommandKindFromEnvelope,
+  isObjectRecord,
+  isWorldReplaceCommand,
+  makeReplyErr,
+  normalizeSimError,
+  type SimErrorWithDomain,
+  type WireTransportError,
+} from "./port_protocol_helpers.js";
 
-/** Default per-request RPC timeout when callers omit `timeoutMs`. */
-export const DEFAULT_RPC_TIMEOUT_MS = 30_000;
+export {
+  DEFAULT_DISPOSE_TIMEOUT_MS,
+  DEFAULT_RPC_TIMEOUT_MS,
+  NON_SIM_UI_COMMANDS,
+  READ_ONLY_COMMANDS,
+  WORLD_REPLACE_COMMANDS,
+  WORLD_REPLACE_MISC_OPS,
+  decodeRawPostReplyBytes,
+  encodeCommandEnvelope,
+  encodeCommandFallback,
+  extractCommandKindFromEnvelope,
+  isObjectRecord,
+  isWorldReplaceCommand,
+  makeReplyErr,
+  normalizeSimError,
+  type SimErrorWithDomain,
+  type WireTransportError,
+};
 
-/** Grace window while waiting for the transport to acknowledge `dispose`. */
-export const DEFAULT_DISPOSE_TIMEOUT_MS = 1_000;
+/** Wire command envelope augmented with optional `commandKind` hint for large payloads. */
+export type WireCommandEnvelope = CommandEnvelope & { readonly commandKind?: string };
 
 /** Request frame sent over either Electron `MessagePort` or Web `Worker`. */
 export type SimPortWireRequest =
   | {
       readonly op: "post";
       readonly reqId: number;
-      readonly cmd: CommandEnvelope;
+      readonly cmd: WireCommandEnvelope;
+      readonly commandKind?: string;
       readonly bytes?: Uint8Array;
       readonly rawBytes?: boolean;
     }
@@ -43,12 +71,6 @@ export type SimPortWireRequest =
       readonly op: "dispose";
       readonly reqId: number;
     };
-
-/** Wire error payload emitted by `sim-process.js` (includes `"cancelled"` on aborted step runs). */
-export interface WireTransportError {
-  readonly code?: string;
-  readonly message?: string;
-}
 
 /** Response returned for an explicit `cancel` control frame. */
 export interface CancelReplyPayload {
@@ -133,64 +155,9 @@ export interface MessageEndpoint {
   close?(): void;
 }
 
-const textEncoder = new TextEncoder();
-
-/** Normalizes transport error codes onto `@ttd/bridge-types` `SimError["code"]`. */
-export function normalizeSimError(raw: WireTransportError | undefined): SimError {
-  const code = raw?.code;
-  const message =
-    typeof raw?.message === "string" && raw.message.length > 0
-      ? raw.message
-      : "simulation transport error";
-  if (code === "invalid_command" || code === "busy" || code === "sim_fault" || code === "transport_closed" || code === "aborted") {
-    return { code, message };
-  }
-  if (code === "cancelled") {
-    return { code: "aborted", message };
-  }
-  return { code: "sim_fault", message };
-}
-
-/** Checks whether an unknown value is a plain object record. */
-export function isObjectRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
-/** Encodes a `CommandEnvelope` identically to `sim-process.js` fallback encoding. */
-export function encodeCommandFallback(cmd: unknown): Uint8Array {
-  if (!isObjectRecord(cmd)) {
-    return textEncoder.encode(
-      JSON.stringify({ kind: "view", view: { kind: "hud_summary" }, locale: null }),
-    );
-  }
-  if (cmd["kind"] === "command" || cmd["kind"] === "view") {
-    return textEncoder.encode(JSON.stringify(cmd));
-  }
-  const kind = cmd["kind"];
-  const locale = typeof cmd["locale"] === "string" ? cmd["locale"] : null;
-  const command =
-    kind === "ping"
-      ? { kind: "ping", nonce: cmd["nonce"] ?? null }
-      : cmd;
-  return textEncoder.encode(JSON.stringify({ kind: "command", command, locale }));
-}
-
-/** Encodes a `CommandEnvelope` into UTF-8 JSON bytes, honoring explicit `payloadJson`. */
-export function encodeCommandEnvelope(cmd: CommandEnvelope): Uint8Array {
-  if (typeof cmd.payloadJson === "string" && cmd.payloadJson.length > 0) {
-    return textEncoder.encode(cmd.payloadJson);
-  }
-  return encodeCommandFallback(cmd);
-}
-
-/** Constructs a typed `ReplyErr` packet. */
-export function makeReplyErr(code: SimError["code"], message: string): ReplyErr {
-  return { ok: false, error: { code, message } };
-}
-
 interface PendingEntry {
   readonly op: "post" | "step" | "cancel" | "dispose";
-  readonly settle: (response: SimPortWireResponse | null, err: SimError | null) => void;
+  readonly settle: (response: SimPortWireResponse | null, err: SimErrorWithDomain | null) => void;
   readonly timer: ReturnType<typeof setTimeout> | null;
   readonly onProgress: ((completedSteps: number, season: number) => void) | undefined;
   readonly cleanupAbort: (() => void) | undefined;
@@ -202,16 +169,22 @@ function isWireResponse(value: unknown): value is SimPortWireResponse {
   }
   const op = value["op"];
   const reqId = value["reqId"];
-  if (typeof reqId !== "number") {
+  if (typeof reqId !== "number" || !Number.isFinite(reqId)) {
     return false;
   }
-  return (
-    op === "post" ||
-    op === "step" ||
-    op === "step-progress" ||
-    op === "cancel" ||
-    op === "dispose"
-  );
+  if (op === "post") {
+    return isObjectRecord(value["reply"]) || value["replyBytes"] instanceof Uint8Array;
+  }
+  if (op === "step" || op === "cancel") {
+    return isObjectRecord(value["reply"]);
+  }
+  if (op === "step-progress") {
+    return typeof value["completedSteps"] === "number" && typeof value["season"] === "number";
+  }
+  if (op === "dispose") {
+    return value["ok"] === true;
+  }
+  return false;
 }
 
 /**
@@ -261,17 +234,24 @@ export class PortRpcSession {
     }
     const reqId = this.nextReqId++;
     const bytes = encodeCommandEnvelope(cmd);
+    const commandKind = extractCommandKindFromEnvelope(cmd, bytes);
     // Strip duplicate `payloadJson` once UTF-8 bytes are encoded so large payloads
     // (85-file `load_game_data_files`, Y200 save) are never cloned twice.
-    const wireCmd: CommandEnvelope =
+    const wireCmd: WireCommandEnvelope =
       typeof cmd.payloadJson === "string" && cmd.payloadJson.length > 0
         ? {
             kind: cmd.kind,
             ...(cmd.locale !== undefined ? { locale: cmd.locale } : {}),
+            ...(commandKind !== undefined ? { commandKind } : {}),
             payloadJson: "",
           }
-        : cmd;
-    const frame: SimPortWireRequest = { op: "post", reqId, cmd: wireCmd, bytes };
+        : commandKind !== undefined
+          ? { ...cmd, commandKind }
+          : cmd;
+    const frame: SimPortWireRequest =
+      commandKind !== undefined
+        ? { op: "post", reqId, cmd: wireCmd, commandKind, bytes }
+        : { op: "post", reqId, cmd: wireCmd, bytes };
     const transfer: Transferable[] | undefined =
       this.allowTransfer &&
       bytes.byteOffset === 0 &&
@@ -287,8 +267,20 @@ export class PortRpcSession {
           resolve({ ok: false, error: err });
           return;
         }
-        if (res === null || res.op !== "post" || res.reply === undefined) {
+        if (res === null || res.op !== "post") {
           resolve(makeReplyErr("sim_fault", "unexpected response frame for post"));
+          return;
+        }
+        if (res.reply === undefined) {
+          if (res.replyBytes instanceof Uint8Array) {
+            resolve(decodeRawPostReplyBytes(res.replyBytes));
+            return;
+          }
+          resolve(makeReplyErr("sim_fault", "unexpected response frame for post"));
+          return;
+        }
+        if (!res.reply.ok) {
+          resolve({ ok: false, error: normalizeSimError(res.reply.error) });
           return;
         }
         resolve(res.reply);
@@ -380,8 +372,29 @@ export class PortRpcSession {
     }
   }
 
+  /** Synchronously detaches listeners, fails pending calls, and closes a dead endpoint without waiting for ack. */
+  closeImmediately(): void {
+    if (this.disposed) {
+      return;
+    }
+    this.disposed = true;
+    this.disposePromise = Promise.resolve();
+    this.endpoint.removeEventListener("message", this.messageHandler);
+    this.failAll("transport_closed", "simulation client closed");
+    try {
+      this.endpoint.close?.();
+    } catch {
+      // Endpoint may already be terminated.
+    }
+    this.onClose();
+  }
+
   /** Idempotently sends `dispose`, settles remaining requests, and closes the endpoint. */
-  dispose(): Promise<void> {
+  dispose(options?: { readonly waitForAck?: boolean }): Promise<void> {
+    if (options?.waitForAck === false) {
+      this.closeImmediately();
+      return this.disposePromise ?? Promise.resolve();
+    }
     if (this.disposePromise !== null) {
       return this.disposePromise;
     }
@@ -459,6 +472,7 @@ export class PortRpcSession {
             entry.settle(null, {
               code: "aborted",
               message: `${op} request timed out after ${timeoutMs}ms`,
+              domainCode: "timeout",
             });
           }, timeoutMs)
         : null;

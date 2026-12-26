@@ -4,8 +4,8 @@
  * allocated Notables, committed Mastery clusters, and 301-Way Start/Capstone nodes.
  *
  * Uses one tiny `clusterTex` RGBA `DataTexture`, one shared quad `BufferGeometry`,
- * `THREE.AdditiveBlending`, `#include <colorspace_fragment>`, and lazy 256x256
- * textures registered solely inside `ResourceScope`.
+ * `THREE.AdditiveBlending`, `#include <colorspace_fragment>`, and lazy
+ * 256x256 textures registered solely inside `ResourceScope`.
  */
 
 import * as THREE from "three";
@@ -29,7 +29,8 @@ import {
   type WorldRect,
 } from "./types.js";
 
-const MAX_PAINTED_HALOS = 24;
+// Kept at 20 so MAX_PAINTED_HALOS (20) + vortex (1) + pulse (1) = 22 <= MAX_CACHED_HALOS (24).
+const MAX_PAINTED_HALOS = 20;
 
 const HALO_VERT = /* glsl */ `
 attribute vec2 aClusterPos;
@@ -125,7 +126,7 @@ void main() {
     ringAlpha = max(ringAlpha, exp(-abs(d - 0.88) * 24.0) * 0.72);
   }
 
-  float softDisc = pow(1.0 - d, 2.4) * baseAlpha;
+  float softDisc = pow(max(1.0 - d, 0.0), 2.4) * baseAlpha;
   float faintRing = exp(-abs(d - 0.88) * 38.0) * (isKeystone > 0.5 ? 0.18 : 0.08);
   float zoomFade = smoothstep(0.6, 2.8, uScale) * (1.0 - 0.55 * smoothstep(22.0, 40.0, uScale) * (stateCode > 1.5 || isHover > 0.5 ? 0.0 : 1.0));
   float a = (softDisc + faintRing + ringAlpha) * zoomFade;
@@ -167,18 +168,37 @@ uniform sampler2D uHaloTex;
 uniform float uAlpha;
 uniform float uScale;
 
+float srgbToLin1(float s) {
+  float c = clamp(s, 0.0, 1.0);
+  return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4);
+}
+
 void main() {
+  // Sampled before any discard so the mipmap derivatives stay defined.
+  vec3 art = texture2D(uHaloTex, vUv).rgb;
   float r = length(vUv * 2.0 - 1.0);
   if (r > 1.0) discard;
   float zoomFade = smoothstep(2.0, 9.0, uScale);
-  float edgeMask = smoothstep(1.0, 0.85, r);
-  vec3 rgb = texture2D(uHaloTex, vUv).rgb * (uAlpha * zoomFade * edgeMask);
+  float edgeMask = 1.0 - smoothstep(0.85, 1.0, r);
+  // Linearize scalar opacity so <colorspace_fragment> matches v1 sRGB additive blending (RC07-P1-15 / P3-10).
+  float k = clamp(uAlpha * zoomFade * edgeMask, 0.0, 1.0);
+  vec3 rgb = art * srgbToLin1(k);
   float peak = max(rgb.r, max(rgb.g, rgb.b));
-  if (peak < 0.004) discard;
+  if (peak < 0.00005) discard;
   gl_FragColor = vec4(rgb, 1.0);
   #include <colorspace_fragment>
 }
 `;
+
+function setUniformValue<T>(mat: THREE.ShaderMaterial, key: string, value: T): void {
+  const u = mat.uniforms[key];
+  if (u !== undefined) u.value = value;
+}
+
+function setUniformVec2(mat: THREE.ShaderMaterial, key: string, x: number, y: number): void {
+  const u = mat.uniforms[key];
+  if (u !== undefined && u.value instanceof THREE.Vector2) u.value.set(x, y);
+}
 
 interface PaintedCandidate {
   readonly priority: number;
@@ -287,7 +307,7 @@ export function createHaloMesh(
     clusterMesh.renderOrder = 1;
   }
 
-  // Fixed pool of 24 lightweight additive quads sharing 1 single BufferGeometry.
+  // Fixed pool of lightweight additive quads sharing 1 single BufferGeometry.
   const paintedGroup = new THREE.Group();
   const sharedQuad = scope.createBufferGeometry();
   sharedQuad.setAttribute(
@@ -351,16 +371,17 @@ export function createHaloMesh(
     masteryMode: boolean,
   ): void => {
     if (clusterMat !== null) {
-      (clusterMat.uniforms["uCenter"]!.value as THREE.Vector2).set(cx, cy);
-      clusterMat.uniforms["uScale"]!.value = scale;
-      (clusterMat.uniforms["uViewSize"]!.value as THREE.Vector2).set(vw, vh);
-      clusterMat.uniforms["uMasteryMode"]!.value = masteryMode ? 1 : 0;
+      setUniformVec2(clusterMat, "uCenter", cx, cy);
+      setUniformValue(clusterMat, "uScale", scale);
+      setUniformVec2(clusterMat, "uViewSize", vw, vh);
+      setUniformValue(clusterMat, "uMasteryMode", masteryMode ? 1 : 0);
     }
     for (let i = 0; i < slots.length; i += 1) {
-      const s = slots[i]!;
-      (s.material.uniforms["uCenter"]!.value as THREE.Vector2).set(cx, cy);
-      s.material.uniforms["uScale"]!.value = scale;
-      (s.material.uniforms["uViewSize"]!.value as THREE.Vector2).set(vw, vh);
+      const s = slots[i];
+      if (s === undefined) continue;
+      setUniformVec2(s.material, "uCenter", cx, cy);
+      setUniformValue(s.material, "uScale", scale);
+      setUniformVec2(s.material, "uViewSize", vw, vh);
     }
   };
 
@@ -374,8 +395,9 @@ export function createHaloMesh(
     onLoaded: () => void,
     onSettled?: () => void,
   ): void => {
-    for (let i = 0; i < slots.length; i += 1) {
-      slots[i]!.mesh.visible = false;
+    for (const slot of slots) {
+      slot.mesh.visible = false;
+      setUniformValue(slot.material, "uHaloTex", fallbackTex);
     }
     if (haloCatalog === null || haloCache === null) return;
 
@@ -409,7 +431,7 @@ export function createHaloMesh(
           });
         }
       }
-      // 2. Allocated notables/keystones + subtle ambient aura on visible unallocated keystones.
+      // 2. Allocated notables/keystones/starts only (matches v1 `dao_do_canvas.gd:4141`).
       for (let i = 0; i < graph.nodeCount; i += 1) {
         const rawId = graph.rawIds[i] ?? -1;
         const kc = graph.kindCodes[i] ?? 0;
@@ -419,8 +441,8 @@ export function createHaloMesh(
         const wy = graph.posY[i] ?? 0;
         if (wx < minX || wx > maxX || wy < minY || wy > maxY) continue;
         const isOpen = overlay.openIds.has(rawId);
+        if (!isOpen) continue;
         const isMajor = kc === NODE_KIND_START || kc === NODE_KIND_KEYSTONE;
-        if (!isOpen && !isMajor) continue;
         const url = resolveNodeHaloUrl(
           haloCatalog,
           rawId,
@@ -436,11 +458,11 @@ export function createHaloMesh(
               ? (ICON_DIAMETER_BY_FRAME["keystone"] ?? 1.62)
               : (ICON_DIAMETER_BY_FRAME["notable"] ?? 1.02);
         candidates.push({
-          priority: isOpen ? (isMajor ? 1 : 2) : 3,
+          priority: isMajor ? 1 : 2,
           wx,
           wy,
-          radiusWorld: baseD * (isMajor ? (isOpen ? 3.05 : 2.65) : 2.05) * 0.5,
-          alpha: (isOpen ? (isMajor ? 0.92 : 0.85) : 0.42) * masteryDim,
+          radiusWorld: baseD * (isMajor ? 3.05 : 2.05) * 0.5,
+          alpha: (isMajor ? 0.92 : 0.85) * masteryDim,
           rot: ((i % 7) - 3) * 0.14,
           url,
         });
@@ -473,9 +495,11 @@ export function createHaloMesh(
 
     candidates.sort((a, b) => a.priority - b.priority);
     const limit = Math.min(candidates.length, MAX_PAINTED_HALOS);
+    haloCache.pin("painted", candidates.slice(0, limit).map((c) => c.url));
     const requestedUrls = new Set<string>();
     for (let i = 0; i < limit; i += 1) {
-      const c = candidates[i]!;
+      const c = candidates[i];
+      if (c === undefined) continue;
       const tex = haloCache.get(c.url);
       if (tex === null) {
         if (!requestedUrls.has(c.url)) {
@@ -484,13 +508,14 @@ export function createHaloMesh(
         }
         continue;
       }
-      const slot = slots[i]!;
+      const slot = slots[i];
+      if (slot === undefined) continue;
       slot.mesh.visible = true;
-      (slot.material.uniforms["uHaloWorld"]!.value as THREE.Vector2).set(c.wx, c.wy);
-      slot.material.uniforms["uHaloRadius"]!.value = c.radiusWorld;
-      slot.material.uniforms["uRotation"]!.value = c.rot;
-      slot.material.uniforms["uHaloTex"]!.value = tex;
-      slot.material.uniforms["uAlpha"]!.value = c.alpha;
+      setUniformVec2(slot.material, "uHaloWorld", c.wx, c.wy);
+      setUniformValue(slot.material, "uHaloRadius", c.radiusWorld);
+      setUniformValue(slot.material, "uRotation", c.rot);
+      setUniformValue(slot.material, "uHaloTex", tex);
+      setUniformValue(slot.material, "uAlpha", c.alpha);
     }
   };
 

@@ -68,7 +68,7 @@ float fbm(vec2 p) {
 vec3 nebulaContrib(vec2 wp, vec2 c, float radius, vec3 tint, float strength, float cloudMod) {
   float d = length(wp - c) / radius;
   if (d >= 1.0) return vec3(0.0);
-  float baseEnv = pow(1.0 - d, 1.85);
+  float baseEnv = pow(max(1.0 - d, 0.0), 1.85);
   float innerCore = exp(-d * d * 3.8) * 0.35;
   return tint * ((mix(baseEnv * cloudMod, baseEnv, 0.28) + innerCore) * strength);
 }
@@ -131,6 +131,8 @@ void main() {
   vec3 woodTint = cb ? vec3(0.34, 0.71, 0.91) : vec3(0.29, 0.70, 0.42);
   float spread = 1.30;
 
+  float voidMask = 0.0;
+  float gateF = clamp(uGateOpen, 0.0, 1.0);
   if (uIsWayMode < 0.5) {
     vec3 neb = vec3(0.0);
     neb += nebulaContrib(wp, vec2(0.0, 54.0) * spread, 62.0, fireTint, 0.09, cloudMod);
@@ -144,11 +146,16 @@ void main() {
     col += neb;
 
     float rWorld = length(wp);
-    float gateF = clamp(uGateOpen, 0.0, 1.0);
-    float voidMask = 1.0 - smoothstep(30.5, 42.2, rWorld);
+    voidMask = 1.0 - smoothstep(30.5, 42.2, rWorld);
     if (voidMask > 0.001) {
-      float wellDepth = mix(0.82, 0.50, gateF) * voidMask;
+      // Ported v1 ink_turb & mist_ring inside the Chaos ink-void well (RC07-P3-13).
+      float inkTurb = fbm(wp * 0.048 + (warp - 0.5) * 1.15 - vec2(drift * 0.8, drift * 0.5));
+      float wellDepth = mix(0.82, 0.50, gateF) * voidMask * mix(0.82, 1.0, inkTurb);
       col = mix(col, vec3(0.007, 0.011, 0.025), clamp(wellDepth, 0.0, 0.90));
+      float mistRing = smoothstep(0.38, 0.78, wisp)
+        * (1.0 - smoothstep(19.0 * spread, 32.5 * spread, rWorld))
+        * smoothstep(5.5 * spread, 18.0 * spread, rWorld);
+      col += vec3(0.56, 0.63, 0.75) * (mistRing * mix(0.042, 0.032, gateF));
     }
 
     float pxW = 1.0 / safeScale;
@@ -161,11 +168,14 @@ void main() {
       float sealInner = aaLine(abs(rWorld - 30.85 * spread), thinW, pxW) * 0.14;
       float angBagua = atan(wp.y, wp.x);
       float arc8 = abs(fract(angBagua * 8.0 / tau + 0.5) - 0.5) * (tau / 8.0) * max(rWorld, 0.001);
+      float arc24 = abs(fract(angBagua * 24.0 / tau + 0.5) - 0.5) * (tau / 24.0) * max(rWorld, 0.001);
       float bandSeal = 1.0 - smoothstep(1.6, 2.3, abs(rWorld - 31.32 * spread));
-      float sealA = max(max(sealOuter, sealInner), aaLine(arc8, halfW, pxW) * bandSeal * 0.19) * mix(1.0, 0.52, gateF) * ringFade;
+      float bandSealMin = 1.0 - smoothstep(0.45, 0.72, abs(rWorld - 31.32 * spread));
+      float sealTicks = max(aaLine(arc8, halfW, pxW) * bandSeal * 0.19, aaLine(arc24, thinW, pxW) * bandSealMin * 0.08);
+      float sealA = max(max(sealOuter, sealInner), sealTicks) * mix(1.0, 0.52, gateF) * ringFade;
       col = mix(col, vec3(0.76, 0.78, 0.84), clamp(sealA, 0.0, 0.28));
 
-      // Sweeping orbital astrolabe rings visible both zoomed-in (03_dao_do.png diagonal silver arcs) and zoomed-out.
+      // Sweeping orbital astrolabe rings + 60 fine degree ticks (RC07-P3-13).
       float orbitA = max(
         aaLine(abs(rWorld - 24.5 * spread), thinW * 1.1, pxW) * 0.12,
         aaLine(abs(rWorld - 44.0 * spread), thinW * 1.1, pxW) * 0.10
@@ -174,19 +184,29 @@ void main() {
         aaLine(abs(rWorld - 68.0 * spread), halfW, pxW) * 0.18,
         aaLine(abs(rWorld - 94.0 * spread), halfW, pxW) * 0.18
       );
-      rA = max(rA, aaLine(abs(rWorld - 132.0 * spread), thinW, pxW) * 0.10);
-      rA = max(rA, orbitA);
+      float ringAll = max(rA, aaLine(abs(rWorld - 95.8 * spread), thinW, pxW) * 0.042);
+      ringAll = max(ringAll, aaLine(abs(rWorld - 132.0 * spread), thinW, pxW) * 0.10);
+      ringAll = max(ringAll, orbitA);
       float ang = angBagua - 1.5707963;
       float arc5 = abs(fract(ang * 5.0 / tau + 0.5) - 0.5) * (tau / 5.0) * max(rWorld, 0.001);
+      float arc60 = abs(fract(ang * 60.0 / tau + 0.5) - 0.5) * (tau / 60.0) * max(rWorld, 0.001);
+      float band68Maj = 1.0 - smoothstep(2.1, 2.5, abs(rWorld - 68.0 * spread));
+      float band94Maj = 1.0 - smoothstep(2.2, 2.6, abs(rWorld - 94.0 * spread));
+      float band68Min = 1.0 - smoothstep(0.85, 1.15, abs(rWorld - 68.0 * spread));
+      float band94Min = 1.0 - smoothstep(0.95, 1.25, abs(rWorld - 94.0 * spread));
+      ringAll = max(ringAll, aaLine(arc5, halfW, pxW) * max(band68Maj, band94Maj) * 0.11);
+      ringAll = max(ringAll, aaLine(arc60, thinW, pxW) * max(band68Min, band94Min) * 0.068);
       float merMask = smoothstep(20.0 * spread, 26.0 * spread, rWorld) * (1.0 - smoothstep(138.0 * spread, 156.0 * spread, rWorld));
-      rA = max(rA, aaLine(arc5, thinW, pxW) * merMask * 0.11);
-      col = mix(col, vec3(0.72, 0.78, 0.88), clamp(rA * ringFade, 0.0, 0.24));
+      ringAll = max(ringAll, aaLine(arc5, thinW, pxW) * merMask * 0.11);
+      // Antique brass tint matching v1 dao_do_sky.gdshader (RC507-P3-11).
+      col = mix(col, vec3(0.84, 0.64, 0.34), clamp(ringAll * ringFade, 0.0, 0.24));
     }
   } else {
-    // 301-Way subtle brass meridian compass centered on the constellation.
-    float rWorld = length(wp - uCenter);
+    // 301-Way subtle brass meridian compass pinned in world space (RC507-P3-11).
+    float rWorld = length(wp);
     float pxW = 1.0 / safeScale;
-    float haloGlow = exp(-pow(length((vUv - 0.5) * 1.9), 2.0) * 1.8) * 0.14;
+    vec2 haloOff = (vUv - 0.5) * 1.9;
+    float haloGlow = exp(-dot(haloOff, haloOff) * 1.8) * 0.14;
     col += vec3(0.79, 0.64, 0.35) * haloGlow;
     float ringA = max(
       aaLine(abs(rWorld - 18.0), 0.5 * pxW, pxW) * 0.08,
@@ -196,8 +216,9 @@ void main() {
   }
 
   vec2 panPx = uCenter * safeScale;
-  col += starLayer(localPx + panPx * 0.03, 38.0, 0.36, 0.95, 0.38, motion, 3.7);
-  col += starLayer(localPx + panPx * 0.07, 84.0, 0.24, 1.55, 0.62, motion, 19.1);
+  float starVeil = 1.0 - voidMask * mix(0.45, 0.22, gateF);
+  col += (starLayer(localPx + panPx * 0.03, 38.0, 0.36, 0.95, 0.38, motion, 3.7)
+    + starLayer(localPx + panPx * 0.07, 84.0, 0.24, 1.55, 0.62, motion, 19.1)) * starVeil;
 
   gl_FragColor = vec4(col, 1.0);
 }

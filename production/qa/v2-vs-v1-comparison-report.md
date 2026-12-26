@@ -1,6 +1,6 @@
-# Ten Thousand Daos — Live v1 vs v2 Comparison Report (Wave 6 Final Integration)
+# Ten Thousand Daos — Live v1 vs v2 Comparison Report
 
-- **Generated:** `2026-12-24T12:12:48Z` by `v2/tools/compare_v1_v2.py`
+- **Generated:** `2026-12-26T19:12:22Z` by `v2/tools/compare_v1_v2.py`
 - **Evidence Root:** `C:\Users\xphuo\IdeaProjects\my-game\production\qa\evidence\v1-vs-v2`
 - **Oracle:** `oracle-ref-v1` (`ec1fde9a9`) · clean=`True` · deviations=`0`
 
@@ -12,18 +12,18 @@
 |---|---:|---|---:|---:|
 | `WorldTicker` mean tick | `181.49 ms` | `reports\rebench_w10_clean_800s.json` (Y1200–Y1400, seed 11) | `19.029 ms` (`perf_ratchet` Y1202×40s, ok=`False`) | **9.5×** |
 | `WorldTicker` p99 tick | `333.68 ms` | `reports\rebench_w10_clean_800s.json` | `23.354 ms` (`perf_ratchet` Y1202×40s, ok=`False`) | **14.3×** |
-| 800-season soak (`ratings=off`) | `—` | Not run standalone in `rebench_w10_clean_800s.json` | `9.995 s` (mean `12.385 ms/s`, RSS `78.9 MiB`) | — |
-| 800-season soak (`ratings=compact`) | `—` | Not run standalone in `rebench_w10_clean_800s.json` | `11.601 s` (mean `14.403 ms/s`, RSS `86.2 MiB`) | — |
-| 800-season soak (`ratings=full @ 2,400`) | `—` | Not run standalone in `rebench_w10_clean_800s.json` | `13.084 s` (mean `16.257 ms/s`, RSS `85.9 MiB`) | — |
-| 800-season soak (`ratings=full @ 6,000`) | `322.08 s` | `reports\rebench_w10_clean_800s.json` (`ticker=145.2s`, `harness=128.7s`) | `10.810 s` (mean `13.392 ms/s`, RSS `84.9 MiB`, checks `35/35`) | **29.8×** |
+| 800-season soak (`ratings=off`) | `—` | Not run standalone in `rebench_w10_clean_800s.json` | `9.995 s` (mean `12.385 ms/s`, RSS `78.9 MiB`, checks `35/35`, ok=`True`) | — |
+| 800-season soak (`ratings=compact`) | `—` | Not run standalone in `rebench_w10_clean_800s.json` | `11.601 s` (mean `14.403 ms/s`, RSS `86.2 MiB`, checks `35/35`, ok=`True`) | — |
+| 800-season soak (`ratings=full @ 2,400`) | `—` | Not run standalone in `rebench_w10_clean_800s.json` | `13.084 s` (mean `16.257 ms/s`, RSS `85.9 MiB`, checks `35/35`, ok=`True`) | — |
+| 800-season soak (`ratings=full @ 6,000`) | `322.08 s` | `reports\rebench_w10_clean_800s.json` (`ticker=145.2s`, `harness=128.7s`) | `10.810 s` (mean `13.392 ms/s`, RSS `84.9 MiB`, checks `35/35`, ok=`True`) | **29.8×** |
 | Y200 save encode (`TTD2` vs `TTDB`) | `2334 ms` | `reports\rebench_w10_clean_800s.json` (`Y200_s800`) | `66.39 ms` (`sim-cli import-save --ttd2-bench`, Y1202) | **35.2×** |
 | Y200 save load (`TTD2` vs `TTDB`) | `1216.9 ms` | `reports\rebench_w10_clean_800s.json` (`Y200_s800`) | `106.95 ms` (`sim-cli import-save --ttd2-bench`, Y1202) | **11.4×** |
 | Y200 save size | `4.648 MiB` (`zstd`) | `reports\rebench_w10_clean_800s.json` (`Y200_s800`, `16.0 MiB` UTF-8) | `4.843 MiB` (`lz4_flex`, `11.94 MiB` msgpack) | `+0.195 MiB` |
 | 88-JSON data load (`validate-data`) | `7.25 s` (full worldgen) | `reports\rebench_w10_clean_800s.json` | `305.6 ms` (`88` stems, 0 dupes) | — |
-| 200-fight batch (core engine, warm) | `1.38 ms` (`145180 f/s`, pack `2.1 ms`) | Live `fight_core_py.dll` (`ctypes`, 1T) | Serial: `11.61 ms` · Parallel: `6.52 ms` (exact match `200/200`) | 0.21× (slower) (par) |
+| 200-fight batch (core engine, warm) | `1.38 ms` (`145180 f/s`, pack `2.1 ms`, total `3.45 ms`) | Live `fight_core_py.dll` (`ctypes`, 1T) | Serial: `11.61 ms` · Parallel: `6.52 ms` (incl. compile) (exact match `200/200`) | 0.53× (slower) (par incl. compile) |
 | Headless peak RSS (`sim-cli` / `perf_ratchet`) | `—` | Not logged in `rebench_w10_clean_800s.json` | `415.4 MiB` (40s live) / `43.4 MiB` (end) | — |
-| Desktop tree RSS (real GPU) | `1637.93 MiB` | `production/plans/v2-arch/ARCHITECTURE-BLUEPRINT.md §7 (Y1400 desktop tree)` | `1571.86 MiB` (peak `fight`, `ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)`) | `-66.07 MiB` |
-| Full test suite wall time | `458.4 s` | `production/plans/v2-arch/ARCHITECTURE-BLUEPRINT.md §7 (471 GdUnit4 suites)` | `62.38 s` (`252/252` `cargo nextest` warm) | **7.3×** |
+| Desktop tree RSS (real GPU) | `1637.93 MiB` | `production/plans/v2-arch/ARCHITECTURE-BLUEPRINT.md §7 (Y1400 desktop tree)` | **FAIL** `1571.86 MiB` (peak `fight`, `ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)`) | `-66.07 MiB` |
+| Full test suite wall time | `458.4 s` | `production/plans/v2-arch/ARCHITECTURE-BLUEPRINT.md §7 (471 GdUnit4 suites)` | `62.38 s` (`252/252` `cargo nextest` warm, ok=`True`) | **7.3×** |
 | Web core bundle (gzip) | N/A (Godot desktop) | — | `3.435 MiB` (budget `5.000 MiB`) | PASS=True |
 
 ## 2. Parity & Correctness Scorecard
@@ -47,13 +47,14 @@
 
 | Screen | Contact Sheet | v1 Bytes | v2 Bytes | v2 Lum σ | v2 Overflow X |
 |---|---|---:|---:|---:|---|
-| Map + Rosewood HUD | [map_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/map_v1_vs_v2.png) | `1,443,844` | `1,443,151` | `55.34` | `False` |
-| Character / StatSheet | [character_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/character_v1_vs_v2.png) | `967,854` | `1,162,840` | `70.79` | `False` |
-| Dao Do (8,066-node Constellation) | [dao_do_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/dao_do_v1_vs_v2.png) | `482,005` | `294,542` | `23.51` | `False` |
-| Combat / Fight P4a + Formation | [combat_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/combat_v1_vs_v2.png) | `648,082` | `710,587` | `43.49` | `False` |
-| Sect Overview & Roster | [sect_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/sect_v1_vs_v2.png) | `962,622` | `1,122,020` | `69.27` | `False` |
-| Local Market | [market_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/market_v1_vs_v2.png) | `930,909` | `1,126,059` | `71.58` | `False` |
-| Wiki / Dao Codex (F1) | [wiki_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/wiki_v1_vs_v2.png) | `943,864` | `1,102,317` | `72.43` | `False` |
+| Map + Rosewood HUD | [map_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/map_v1_vs_v2.png) | `1,467,096` | `1,426,388` | `58.26` | `False` |
+| Character / StatSheet | [character_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/character_v1_vs_v2.png) | `967,695` | `867,615` | `77.63` | `False` |
+| Dao Do (8,066-node Constellation) | [dao_do_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/dao_do_v1_vs_v2.png) | `482,277` | `448,828` | `39.98` | `False` |
+| Combat / Fight P4a + Formation | [combat_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/combat_v1_vs_v2.png) | `633,540` | `632,306` | `31.99` | `False` |
+| Sect Overview & Roster | [sect_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/sect_v1_vs_v2.png) | `962,795` | `831,819` | `74.72` | `False` |
+| Local Market | [market_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/market_v1_vs_v2.png) | `930,844` | `835,790` | `77.68` | `False` |
+| Wiki / Dao Codex (F1) | [wiki_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/wiki_v1_vs_v2.png) | `943,860` | `812,319` | `78.7` | `False` |
 
 - **v2 Console errors:** `0` · **Page errors:** `0` · **WebGL warnings:** `0`
 - **v1 Godot clean after capture:** `True`
+

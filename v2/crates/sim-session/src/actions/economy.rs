@@ -10,17 +10,22 @@ use sim_world::auctions::{
 use sim_world::economy::barter::barter_commit;
 use sim_world::economy::market_ops::{bulk_buy, bulk_sell};
 use sim_world::economy::pavilion::{buy_showcase, pawn_item_desk};
-use sim_world::provinces::cave_abode::{claim_abode, raise_abode};
+use sim_world::provinces::cave_abode::claim_abode;
 
 use crate::actions::{ActionCtx, ack, err, parse_item_id, parse_person_id, parse_place_id};
 use crate::views::resolve_person_id;
 
 #[path = "economy_craft.rs"]
 mod economy_craft;
-use economy_craft::{
-    handle_craft, handle_harvest_herb, handle_plant_herb, handle_set_beast_active,
-    handle_slot_talisman, handle_tier_raise, is_player_at,
+#[path = "economy_herbs.rs"]
+mod economy_herbs;
+#[path = "economy_talisman.rs"]
+mod economy_talisman;
+use economy_craft::{handle_craft, handle_tier_raise};
+use economy_herbs::{
+    handle_harvest_herb, handle_plant_herb, handle_set_beast_active, is_player_at,
 };
+use economy_talisman::handle_slot_talisman;
 
 pub fn market_trade(
     market_id: &str,
@@ -32,26 +37,43 @@ pub fn market_trade(
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
-    let place_id = resolve_market_place(ctx, market_id);
+    let place_id = resolve_market_place(ctx, pid, market_id);
     let Some(place_id) = place_id else {
         return err("no_market", format!("market '{market_id}' not found"));
     };
     if !is_player_at(ctx, pid, &place_id) {
         return err("not_at_market", "You must be at this market to trade.");
     }
-    let known_good = ctx
-        .db
-        .markets
-        .get(&market_id.to_owned())
-        .and_then(|m| m.fields.get("classes"))
-        .and_then(|cs| cs.get(good_id))
-        .is_some();
-    if !known_good {
+    let trade_ok = if side == "sell" {
+        if let Some(iid) = parse_item_id(good_id) {
+            if let Err(reason) =
+                sim_world::economy::validate_outbound_item(ctx.db, pid, &place_id, iid, true)
+            {
+                return err(&reason, reason.clone());
+            }
+            true
+        } else {
+            sim_world::economy::market_ops::is_tradeable_good(ctx.db, &place_id, good_id)
+                || ctx.db.items_by_owner(&pid.to_string()).iter().any(|&iid| {
+                    ctx.db.items.get(iid).is_some_and(|it| {
+                        it.template_id.as_deref() == Some(good_id)
+                            || it.extras.get("market_class").and_then(Value::as_str)
+                                == Some(good_id)
+                    })
+                })
+        }
+    } else if side == "buy" {
+        sim_world::economy::market_ops::is_tradeable_good(ctx.db, &place_id, good_id)
+    } else {
+        return err("invalid_side", format!("invalid side '{side}'"));
+    };
+    if !trade_ok {
         return err("not_for_sale", format!("good '{good_id}' not_for_sale"));
     }
+    // R2-05 P0-5 / S19-P0-2: pass 0.0 so `market_ops` uses real catalogue/item prices (never 10.0).
     let out = match side {
-        "buy" => bulk_buy(ctx.db, pid, &place_id, good_id, i64::from(qty), 10.0),
-        "sell" => bulk_sell(ctx.db, pid, &place_id, good_id, i64::from(qty), 10.0),
+        "buy" => bulk_buy(ctx.db, pid, &place_id, good_id, i64::from(qty), 0.0),
+        "sell" => bulk_sell(ctx.db, pid, &place_id, good_id, i64::from(qty), 0.0),
         _ => return err("invalid_side", format!("invalid side '{side}'")),
     };
     if out.ok {
@@ -71,7 +93,7 @@ pub fn market_buy_showcase(market_id: &str, item_id: &str, ctx: &mut ActionCtx<'
     let Some(iid) = parse_item_id(item_id) else {
         return err("not_in_showcase", "not_in_showcase");
     };
-    let Some(place_id) = resolve_market_place(ctx, market_id) else {
+    let Some(place_id) = resolve_market_place(ctx, pid, market_id) else {
         return err("no_market", "no_market");
     };
     if !is_player_at(ctx, pid, &place_id) {
@@ -98,7 +120,7 @@ pub fn pawn_item(market_id: &str, item_id: &str, ctx: &mut ActionCtx<'_>) -> Rep
     let Some(iid) = parse_item_id(item_id) else {
         return err("not_owned", "not_owned");
     };
-    let Some(place_id) = resolve_market_place(ctx, market_id) else {
+    let Some(place_id) = resolve_market_place(ctx, pid, market_id) else {
         return err("no_market", "no_market");
     };
     if !is_player_at(ctx, pid, &place_id) {
@@ -108,6 +130,9 @@ pub fn pawn_item(market_id: &str, item_id: &str, ctx: &mut ActionCtx<'_>) -> Rep
         );
     }
     if let Some(it) = ctx.db.items.get(iid) {
+        if it.lost == Some(true) {
+            return err("not_owned", "That item is lost.");
+        }
         if it.bound == Some(true) {
             return err("item_bound", "Bound items cannot be pawned.");
         }
@@ -129,10 +154,28 @@ pub fn pawn_item(market_id: &str, item_id: &str, ctx: &mut ActionCtx<'_>) -> Rep
     }
 }
 
+const MAX_SAFE_LT_F64: f64 = 9_007_199_254_740_991.0;
+
+fn parse_nonneg_lt(val: f64) -> Option<i64> {
+    if !val.is_finite() || val < 0.0 || val > MAX_SAFE_LT_F64 || (val > 0.0 && val < 1.0) {
+        return None;
+    }
+    Some(val.floor() as i64)
+}
+
+fn parse_positive_lt(val: f64) -> Option<i64> {
+    if !val.is_finite() || val < 1.0 || val > MAX_SAFE_LT_F64 {
+        return None;
+    }
+    Some(val.floor() as i64)
+}
+
 pub fn barter_commit_cmd(
     partner_id: &str,
     give_item_ids: &[String],
     take_item_ids: &[String],
+    player_boot_lt: f64,
+    npc_boot_lt: f64,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
@@ -141,16 +184,43 @@ pub fn barter_commit_cmd(
     let Some(npc_id) = parse_person_id(partner_id) else {
         return err("invalid_npc", format!("unknown partner '{partner_id}'"));
     };
-    let give: Vec<_> = give_item_ids
-        .iter()
-        .filter_map(|s| parse_item_id(s))
-        .collect();
-    let take: Vec<_> = take_item_ids
-        .iter()
-        .filter_map(|s| parse_item_id(s))
-        .collect();
-    let out = barter_commit(ctx.db, pid, npc_id, &give, &take, 0, 0);
+    let (Some(p_boot), Some(n_boot)) = (
+        parse_nonneg_lt(player_boot_lt),
+        parse_nonneg_lt(npc_boot_lt),
+    ) else {
+        return err(
+            "invalid_boot",
+            "Barter spirit stone boot values must be finite whole amounts (0 or 1..=2^53-1).",
+        );
+    };
+    let mut give = Vec::with_capacity(give_item_ids.len());
+    for s in give_item_ids {
+        let Some(id) = parse_item_id(s) else {
+            return err("invalid_item", format!("Invalid offered item '{s}'."));
+        };
+        give.push(id);
+    }
+    let mut take = Vec::with_capacity(take_item_ids.len());
+    for s in take_item_ids {
+        let Some(id) = parse_item_id(s) else {
+            return err("invalid_item", format!("Invalid requested item '{s}'."));
+        };
+        take.push(id);
+    }
+    let out = barter_commit(ctx.db, pid, npc_id, &give, &take, p_boot, n_boot);
     if out.ok {
+        // RC5A-P1-11: ensure Đạo Đồ item side-tree points are refunded for every item leaving player.
+        let pid_str = pid.to_string();
+        for &iid in &give {
+            let still_owned = ctx
+                .db
+                .items
+                .get(iid)
+                .is_some_and(|it| it.owner_id.as_deref() == Some(pid_str.as_str()));
+            if !still_owned {
+                sim_world::economy::outbound::refund_departed_item_tree(ctx.db, pid, iid);
+            }
+        }
         ack(
             "barter_commit",
             format!(
@@ -178,34 +248,43 @@ pub fn auction_enter_cmd(auction_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
 
 pub fn auction_bid_cmd(
     auction_id: &str,
-    _lot_id: &str,
+    lot_id: &str,
     bid_lt: f64,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
-    if !bid_lt.is_finite() || bid_lt <= 0.0 {
-        return err("invalid_bid", "bid must be positive");
+    let Some(bid) = parse_positive_lt(bid_lt) else {
+        return err(
+            "invalid_bid",
+            "Bid must be a finite amount of at least 1 LT (<= 2^53 - 1).",
+        );
+    };
+    if !lot_id.trim().is_empty() && !matches_live_lot(ctx, auction_id, lot_id) {
+        return err(
+            "wrong_lot",
+            format!("Lot '{lot_id}' is not currently live."),
+        );
     }
-    let out = auction_bid(
-        ctx.db,
-        pid,
-        auction_id,
-        bid_lt.floor() as i64,
-        ctx.abs_season(),
-    );
+    let out = auction_bid(ctx.db, pid, auction_id, bid, ctx.abs_season());
     if out.ok {
-        ack("auction_bid", format!("bid {bid_lt:.0} LT on {auction_id}"))
+        ack("auction_bid", format!("bid {bid} LT on {auction_id}"))
     } else {
         err(&out.reason, out.reason.clone())
     }
 }
 
-pub fn auction_pass_cmd(auction_id: &str, _lot_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
+pub fn auction_pass_cmd(auction_id: &str, lot_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
+    if !lot_id.trim().is_empty() && !matches_live_lot(ctx, auction_id, lot_id) {
+        return err(
+            "wrong_lot",
+            format!("Lot '{lot_id}' is not currently live."),
+        );
+    }
     let out = auction_pass(ctx.db, pid, auction_id, ctx.abs_season());
     if out.ok {
         ack("auction_pass", format!("passed lot on {auction_id}"))
@@ -235,6 +314,12 @@ pub fn auction_consign_cmd(
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
+    let Some(reserve) = parse_positive_lt(reserve_lt) else {
+        return err(
+            "invalid_reserve",
+            "Reserve price must be a finite amount of at least 1 LT (<= 2^53 - 1).",
+        );
+    };
     let Some(iid) = parse_item_id(item_id) else {
         return err("unknown_item", "unknown_item");
     };
@@ -250,7 +335,7 @@ pub fn auction_consign_cmd(
         &place_id,
         auction_id,
         iid,
-        reserve_lt.floor().max(1.0) as i64,
+        reserve,
         ctx.abs_season(),
     );
     if out.ok {
@@ -285,29 +370,114 @@ pub fn auction_cancel_consign_cmd(
     }
 }
 
+pub(crate) fn plant_herb_from_plan(
+    pid: sim_core::PersonId,
+    herb_id: &str,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
+    handle_plant_herb(pid, herb_id, None, ctx)
+}
+
 pub fn collect_claim_box_cmd(auction_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> Reply {
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
-    let place_id = auction_id
-        .and_then(|aid| {
-            if aid.starts_with('l') {
-                Some(aid.to_owned())
-            } else {
-                sim_state::parse_prefixed_id::<sim_core::AuctionId>("c", aid)
-                    .and_then(|id| ctx.db.auctions.get(id))
-                    .map(|a| a.place_id.clone())
-            }
-        })
-        .or_else(|| ctx.db.people.get(pid).and_then(|p| p.location_id.clone()))
-        .unwrap_or_default();
-    match collect_claim_box(ctx.db, pid, &place_id, &[]) {
-        Ok(ids) => ack(
-            "collect_claim_box",
-            format!("collected {} item(s)", ids.len()),
-        ),
-        Err(reason) => err(reason, reason),
+    if let Some(raw) = auction_id.map(str::trim).filter(|s| !s.is_empty()) {
+        let place_id = if raw.starts_with('l') {
+            raw.to_owned()
+        } else {
+            sim_state::parse_prefixed_id::<sim_core::AuctionId>("c", raw)
+                .and_then(|id| ctx.db.auctions.get(id))
+                .map(|a| a.place_id.clone())
+                .unwrap_or_default()
+        };
+        return match collect_claim_box(ctx.db, pid, &place_id, &[]) {
+            Ok(ids) => ack(
+                "collect_claim_box",
+                format!("collected {} item(s)", ids.len()),
+            ),
+            Err(reason) => err(reason, reason),
+        };
     }
+    // IC-03 / RC5A-P0-08: collect ONLY local `claim:<loc>:<pid>` (and legacy `claim:<pid>` matching
+    // current place) — never remote places; enforce real `item_weight_unit * qty` cargo weight.
+    let loc = ctx
+        .db
+        .people
+        .get(pid)
+        .and_then(|p| p.location_id.as_deref())
+        .unwrap_or("")
+        .to_owned();
+    if loc.is_empty() {
+        return err("wrong_place", "No current place to collect claim box.");
+    }
+    let pid_str = pid.to_string();
+    let local_bucket = format!("claim:{loc}:{pid_str}");
+    let legacy_bucket = format!("claim:{pid_str}");
+    let mut wanted: Vec<sim_core::ItemId> = ctx
+        .db
+        .items_by_owner(&local_bucket)
+        .iter()
+        .chain(ctx.db.items_by_owner(&legacy_bucket).iter())
+        .copied()
+        .filter(|&iid| {
+            ctx.db.items.get(iid).is_some_and(|it| {
+                if it
+                    .extras
+                    .get("destroyed_year")
+                    .is_some_and(|v| !v.is_null())
+                    || it.lost == Some(true)
+                {
+                    return false;
+                }
+                if it.owner_id.as_deref() == Some(legacy_bucket.as_str()) {
+                    let place_tag = it
+                        .extras
+                        .get("claim_place_id")
+                        .or_else(|| it.extras.get("place_id"))
+                        .and_then(Value::as_str);
+                    place_tag.is_none_or(|p| p.is_empty() || p == loc)
+                } else {
+                    true
+                }
+            })
+        })
+        .collect();
+    if wanted.is_empty() {
+        return err("claim_box_empty", "claim_box_empty");
+    }
+    wanted.sort_by_key(|id| id.as_u32());
+    wanted.dedup();
+    let add_wt: i64 = wanted
+        .iter()
+        .filter_map(|&iid| ctx.db.items.get(iid))
+        .map(|it| {
+            let uw = sim_world::economy::market_eval::item_weight_unit(it);
+            if uw <= 0 {
+                return 0;
+            }
+            let q = it.qty.map_or(1, |q| {
+                if q > 0.0 {
+                    sim_core::gmath::ceili(q).max(1)
+                } else {
+                    0
+                }
+            });
+            uw.saturating_mul(q)
+        })
+        .sum();
+    let cur_wt = sim_world::economy::market_eval::cargo_weight(ctx.db, pid);
+    let cap_wt = sim_world::economy::market_eval::cargo_capacity(ctx.db, pid);
+    if add_wt > 0 && cap_wt > 0 && cur_wt.saturating_add(add_wt) > cap_wt {
+        return err("cargo_full", "cargo_full");
+    }
+    for &iid in &wanted {
+        let _ = ctx.db.set_item_owner(iid, Some(pid_str.clone()));
+    }
+    ack(
+        "collect_claim_box",
+        format!("collected {} item(s)", wanted.len()),
+    )
 }
 
 /// Handles core crafting (`craft`, `slot_talisman`, `tier_raise`), abode (`claim_abode`,
@@ -323,46 +493,56 @@ pub fn craft_action_cmd(
         return err("no_player", "no active character");
     };
     match action {
-        "craft" => handle_craft(pid, recipe_id, qty.max(1), ctx),
+        "craft" => {
+            if qty == 0 {
+                return err("invalid_qty", "Craft quantity must be at least 1.");
+            }
+            handle_craft(pid, recipe_id, qty, ctx)
+        }
         "slot_talisman" => handle_slot_talisman(pid, recipe_id, target_item_id, ctx),
         "tier_raise" => handle_tier_raise(pid, target_item_id.unwrap_or(recipe_id), ctx),
         "claim_abode" => {
-            if !ctx.session.pending_event.is_null() {
+            if crate::actions::story::has_real_pending_event(&ctx.session.pending_event) {
                 return err("event_waiting", "event_waiting");
             }
-            let place = if recipe_id.starts_with('l') {
-                recipe_id.to_owned()
-            } else {
-                ctx.db
-                    .people
-                    .get(pid)
-                    .and_then(|p| p.location_id.clone())
-                    .unwrap_or_default()
-            };
-            match claim_abode(ctx.db, pid, &place) {
-                Ok(fee) => ack(
-                    "claim_abode",
-                    format!("claimed abode at {place} (fee={fee})"),
-                ),
-                Err(e) => err("abode_refused", e.to_string()),
-            }
-        }
-        "raise_abode" => {
-            let place = ctx
+            let loc = ctx
                 .db
                 .people
                 .get(pid)
-                .and_then(|p| p.home_id.clone())
+                .and_then(|p| p.location_id.clone())
                 .unwrap_or_default();
-            match raise_abode(ctx.db, pid, &place) {
-                Ok(fee) => ack(
-                    "raise_abode",
-                    format!("raised abode at {place} (fee={fee})"),
-                ),
+            let place = if recipe_id.starts_with('l') {
+                if recipe_id != loc {
+                    return err(
+                        "not_at_place",
+                        "You must travel to that place to claim its abode.",
+                    );
+                }
+                recipe_id.to_owned()
+            } else {
+                loc
+            };
+            let next_season = match crate::actions::check_season_budget(ctx, pid, 1.0) {
+                Ok(v) => v,
+                Err(r) => return *r,
+            };
+            match claim_abode(ctx.db, pid, &place) {
+                Ok(fee) => {
+                    crate::actions::abode_beasts::sync_person_home_works(ctx.db, pid);
+                    crate::actions::commit_season_budget(ctx, pid, next_season);
+                    ack(
+                        "claim_abode",
+                        format!("claimed abode at {place} (fee={fee})"),
+                    )
+                }
                 Err(e) => err("abode_refused", e.to_string()),
             }
         }
-        "plant" => handle_plant_herb(pid, recipe_id, ctx),
+        "raise_abode" => crate::actions::abode_beasts::op_raise_abode(pid, ctx),
+        "plant" => {
+            let plot_idx = target_item_id.and_then(|s| s.trim().parse::<usize>().ok());
+            handle_plant_herb(pid, recipe_id, plot_idx, ctx)
+        }
         "harvest" => handle_harvest_herb(pid, target_item_id.unwrap_or(recipe_id), ctx),
         "set_beast_active" => {
             handle_set_beast_active(pid, target_item_id.unwrap_or(recipe_id), qty > 0, ctx)
@@ -374,9 +554,67 @@ pub fn craft_action_cmd(
     }
 }
 
-fn resolve_market_place(ctx: &ActionCtx<'_>, market_id: &str) -> Option<String> {
+pub(crate) fn matches_live_lot(ctx: &ActionCtx<'_>, auction_id: &str, lot_id: &str) -> bool {
+    let Some(aid) = sim_state::parse_prefixed_id::<sim_core::AuctionId>("c", auction_id) else {
+        return false;
+    };
+    let Some(a) = ctx.db.auctions.get(aid) else {
+        return false;
+    };
+    let Some(lv) = a.live_state.as_ref().and_then(Value::as_object) else {
+        return false;
+    };
+    let active = lv.get("active").and_then(Value::as_bool).unwrap_or(false);
+    if !active {
+        return false;
+    }
+    let idx = lv.get("lot_idx").and_then(Value::as_u64).unwrap_or(0) as usize;
+    let Some(lot) = a.lots.get(idx) else {
+        return false;
+    };
+    let target = lot_id.trim();
+    let canonical = lot
+        .get("lot_id")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .or_else(|| {
+            lot.get("id")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+        });
+    match canonical {
+        Some(id) => id == target,
+        None => format!("lot_{}", idx + 1) == target,
+    }
+}
+
+fn resolve_market_place(
+    ctx: &ActionCtx<'_>,
+    pid: sim_core::PersonId,
+    market_id: &str,
+) -> Option<String> {
     if market_id.starts_with('l') && parse_place_id(market_id).is_some() {
         return Some(market_id.to_owned());
+    }
+    if !ctx.db.markets.contains_key(&market_id.to_owned()) {
+        return None;
+    }
+    if let Some(loc_s) = ctx
+        .db
+        .people
+        .get(pid)
+        .and_then(|p| p.location_id.as_deref())
+        && let Some(pl_id) = parse_place_id(loc_s)
+        && let Some(pl) = ctx.db.places.get(pl_id)
+        && (ctx.db.markets.contains_key(&loc_s.to_owned())
+            || (pl.market == Some(true)
+                && pl.region_id.as_deref().is_some_and(|rid| {
+                    sim_world::economy::market_of_region(ctx.db, rid) == market_id
+                })))
+    {
+        return Some(loc_s.to_owned());
     }
     let msid = ctx
         .db
@@ -390,3 +628,7 @@ fn resolve_market_place(ctx: &ActionCtx<'_>, market_id: &str) -> Option<String> 
     let _ = MarketKey(msid);
     hq
 }
+
+#[cfg(test)]
+#[path = "craft_econ_tests_b.rs"]
+mod craft_econ_tests_b;

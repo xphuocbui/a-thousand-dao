@@ -13,7 +13,7 @@ pub struct QuestStageDef {
     pub kind: String,
     /// Stage title.
     pub title: String,
-    /// Stage description text (joined with `\n` when authored as an array).
+    /// Stage description text (variant `0` when authored as an array; see [`Self::text_lines`]).
     pub text: String,
     /// All stage description lines (`853/853` stages in `quest_templates.json`).
     pub text_lines: Vec<String>,
@@ -259,6 +259,8 @@ pub struct NpcDialogueLinesDef {
 /// Complete `npc_agency.json` configuration.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct NpcAgencyDef {
+    /// File version (`1..=999`).
+    pub version: u32,
     /// Full lossless agency tuning knobs, colocation tables, formula_b, mortality, and aliases.
     pub config: OrdMap<String, DataVal>,
     /// Milestone definitions (`10`).
@@ -299,10 +301,10 @@ pub struct ArcFamilyDef {
     pub roles: DataVal,
     /// Minimum realm index.
     pub min_realm: u32,
-    /// Requires tie or hostility flag.
-    pub requires_tie_or_hostility: bool,
-    /// Allows same sect flag.
-    pub allows_same_sect: bool,
+    /// Requires tie or hostility flag (`None` when omitted in JSON).
+    pub requires_tie_or_hostility: Option<bool>,
+    /// Allows same sect flag (`None` when omitted in JSON).
+    pub allows_same_sect: Option<bool>,
     /// Romance flag.
     pub is_romance: bool,
     /// Respects celibate traits flag.
@@ -320,6 +322,8 @@ pub struct ArcFamilyDef {
 /// Complete `npc_emergent_arcs.json` bundle (`21` config knobs, `8` families).
 #[derive(Debug, Default, Clone)]
 pub struct NpcEmergentArcsDef {
+    /// File version (`1..=999`).
+    pub version: u32,
     /// Arc pacing and cap config (`21`).
     pub config: OrdMap<String, DataVal>,
     /// Interned arc families (`8`).
@@ -336,6 +340,8 @@ pub struct NpcRelationshipsDef {
 /// Complete `dynamic_ages.json` rules and era archetypes.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct DynamicAgesDef {
+    /// File version (`1..=999`).
+    pub version: u32,
     /// Initial era identifier (`"great_compact"`).
     pub initial_era_id: String,
     /// Era archetypes (`6`) with modifier maps.

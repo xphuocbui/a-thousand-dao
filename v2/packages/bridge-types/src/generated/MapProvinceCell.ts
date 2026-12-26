@@ -27,4 +27,8 @@ metric_norm: number,
 /**
  * Display name.
  */
-name: string, };
+name: string, 
+/**
+ * Controlling sect ID of the owning region when claimed.
+ */
+region_holder_id?: string | null, };

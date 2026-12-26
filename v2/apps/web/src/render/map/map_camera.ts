@@ -9,6 +9,8 @@ export const MAP_WORLD_SCALE = 0.05;
 export const MAP_WORLD_WIDTH = MAP_GRID_WIDTH * MAP_WORLD_SCALE;
 export const MAP_WORLD_HEIGHT = MAP_GRID_HEIGHT * MAP_WORLD_SCALE;
 export const DRAG_THRESHOLD_PX = 10;
+/** Unified bottom HUD clearance clearing the ~100-106 px 3-row `MapBottomBar` (`RC607-P1-09`). */
+export const MAP_BOTTOM_SAFE_MARGIN_PX = 112;
 
 const CAMERA_FOV_DEG = 45;
 const TAN_HALF_FOV = Math.tan((CAMERA_FOV_DEG * Math.PI) / 360);
@@ -53,8 +55,22 @@ export class MapCameraController {
   private pxPerTile = 1.55;
   private viewportWidth = 1280;
   private viewportHeight = 720;
+  private bottomSafeMarginPx = MAP_BOTTOM_SAFE_MARGIN_PX;
 
-  /** Computes v1's HUD-safe area (`l=16, t=90, r=131, b=72`) giving ~1.55 px/tile at 720p & ~2.55 at 1080p. */
+  /** Updates dynamic bottom HUD safe margin (e.g. from `MapBottomBar` `ResizeObserver`, `RC607-P1-09`). */
+  setSafeMargins(margins: { readonly bottom?: number }): void {
+    if (margins.bottom !== undefined && Number.isFinite(margins.bottom)) {
+      this.bottomSafeMarginPx = Math.max(MAP_BOTTOM_SAFE_MARGIN_PX, Math.round(margins.bottom));
+      this.clamp();
+    }
+  }
+
+  /** Returns the active bottom HUD safe margin in CSS px (`>= 112`). */
+  getBottomSafeMarginPx(): number {
+    return this.bottomSafeMarginPx;
+  }
+
+  /** Computes HUD-safe area (`l=16, t=90, r=131, b=bottomSafeMarginPx`) clearing the 3-row bottom bar. */
   private safe(): {
     readonly w: number;
     readonly h: number;
@@ -63,7 +79,7 @@ export class MapCameraController {
   } {
     const l = 16;
     const t = 90;
-    const b = 72;
+    const b = this.bottomSafeMarginPx;
     const r = 131;
     const w = Math.max(64, this.viewportWidth - l - r);
     const h = Math.max(64, this.viewportHeight - t - b);
@@ -103,7 +119,7 @@ export class MapCameraController {
     this.clamp();
   }
 
-  /** Pans camera by tile units (for keyboard WASD / arrow panning). */
+  /** Pans camera by tile units (for keyboard arrow panning). */
   panByTiles(dxTiles: number, dyTiles: number): void {
     this.centerTileX += dxTiles;
     this.centerTileY += dyTiles;
@@ -181,9 +197,16 @@ export class MapCameraController {
   private clamp(): void {
     const minZ = this.fitZoomPx();
     this.pxPerTile = Math.min(MAX_ZOOM_PX, Math.max(minZ, this.pxPerTile));
-    const marginX = MAP_GRID_WIDTH * 0.12;
-    const marginY = MAP_GRID_HEIGHT * 0.12;
-    this.centerTileX = Math.min(MAP_GRID_WIDTH - marginX, Math.max(marginX, this.centerTileX));
-    this.centerTileY = Math.min(MAP_GRID_HEIGHT - marginY, Math.max(marginY, this.centerTileY));
+    const s = this.safe();
+    const halfW = (s.w * 0.5) / this.pxPerTile;
+    const halfH = (s.h * 0.5) / this.pxPerTile;
+    // Match v1 map_view.gd:_clamp_center so edge places remain reachable at near zoom
+    // while axes that fit inside the HUD-safe rect stay pinned at the continent center.
+    this.centerTileX = MAP_GRID_WIDTH <= halfW * 2
+      ? MAP_GRID_WIDTH * 0.5
+      : Math.min(MAP_GRID_WIDTH - halfW, Math.max(halfW, this.centerTileX));
+    this.centerTileY = MAP_GRID_HEIGHT <= halfH * 2
+      ? MAP_GRID_HEIGHT * 0.5
+      : Math.min(MAP_GRID_HEIGHT - halfH, Math.max(halfH, this.centerTileY));
   }
 }

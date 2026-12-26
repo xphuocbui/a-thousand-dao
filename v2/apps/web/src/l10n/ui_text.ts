@@ -7,9 +7,23 @@
  * and finally falls back to English only when no translation exists.
  */
 
-import type { L10nStore } from "./l10n.js";
+import { PSEUDO_LOCALE, pseudoTransform, type L10nStore } from "./l10n.js";
+import { ZH_UI_DICT_A } from "./zh_ui_dict_a.js";
+import { ZH_UI_DICT_B } from "./zh_ui_dict_b.js";
 
-export type SupportedUiLocale = "en" | "vi" | "zh_CN";
+export type SupportedUiLocale = "en" | "vi" | "zh_CN" | typeof PSEUDO_LOCALE;
+
+let defaultUiL10nStore: L10nStore | null = null;
+
+/** Registers the shared `L10nStore` consulted by `trUiText` when callers omit `store`. */
+export function setDefaultUiL10nStore(store: L10nStore | null): void {
+  defaultUiL10nStore = store;
+}
+
+/** Returns the shared `L10nStore` registered for `trUiText`, if any. */
+export function getDefaultUiL10nStore(): L10nStore | null {
+  return defaultUiL10nStore;
+}
 
 const ZH_CORE_GLOSSARY: Readonly<Record<string, string>> = {
   // Common navigation & chrome
@@ -189,6 +203,19 @@ const ZH_CORE_GLOSSARY: Readonly<Record<string, string>> = {
   "top-end realm foe": "同境强敌",
 };
 
+function lookupZhDictionary(norm: string): string | undefined {
+  if (Object.hasOwn(ZH_CORE_GLOSSARY, norm)) {
+    return ZH_CORE_GLOSSARY[norm];
+  }
+  if (Object.hasOwn(ZH_UI_DICT_A, norm)) {
+    return ZH_UI_DICT_A[norm];
+  }
+  if (Object.hasOwn(ZH_UI_DICT_B, norm)) {
+    return ZH_UI_DICT_B[norm];
+  }
+  return undefined;
+}
+
 /**
  * Resolves localized copy for `en`, `vi`, and `zh_CN`.
  * Never falls back to Vietnamese when `zh_CN` is selected.
@@ -200,6 +227,9 @@ export function trUiText(
   zh?: string,
   store?: L10nStore,
 ): string {
+  if (lang === PSEUDO_LOCALE) {
+    return pseudoTransform(en);
+  }
   if (lang === "vi") {
     return vi;
   }
@@ -207,11 +237,13 @@ export function trUiText(
     if (zh !== undefined && zh.length > 0) {
       return zh;
     }
-    const fromPo = store?.translateByEnglish(en, "zh_CN") ?? null;
+    const resolvedStore = store ?? defaultUiL10nStore;
+    const fromPo = resolvedStore?.translateByEnglish(en, "zh_CN") ?? null;
     if (fromPo !== null && fromPo.length > 0) {
       return fromPo;
     }
-    const mapped = ZH_CORE_GLOSSARY[en.trim().toLowerCase()];
+    const norm = en.trim().toLowerCase();
+    const mapped = lookupZhDictionary(norm);
     if (mapped !== undefined) {
       return mapped;
     }

@@ -73,7 +73,7 @@ era_shift: boolean,
  */
 great_power_shift: boolean, 
 /**
- * Preset identifier (`"story"` default, `"quiet"`, `"custom"`).
+ * Preset identifier (`"story"` default, `"quiet"`, `"everything"`, `"custom"`).
  */
 preset: string, 
 /**

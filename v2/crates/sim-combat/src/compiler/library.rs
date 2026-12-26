@@ -107,14 +107,14 @@ pub struct ArtTagGrantRule {
 #[derive(Debug, Default, Clone)]
 pub struct LibEffectBody {
     pub lines_static: Vec<StaticModLine>,
-    pub lines_passive: Option<EffectDef>,
+    pub lines_passive: Option<Box<EffectDef>>,
     pub pool_more_body: f64,
     pub pool_more_qi: f64,
     pub stack_alias: Vec<(usize, Vec<usize>)>,
     pub no_ward: bool,
     pub diagram_always: bool,
     pub only_tag: i32,
-    pub count_spec: Option<LibCountSpec>,
+    pub count_spec: Option<Box<LibCountSpec>>,
     pub records: Vec<LibEffectRecord>,
     pub counters: Vec<CounterDef>,
     pub states: Vec<(StateDef, bool)>,
@@ -122,7 +122,7 @@ pub struct LibEffectBody {
     pub reserve: f64,
     pub is_pptb: bool,
     pub is_sky_array: bool,
-    pub free_slots: OrdMap<String, i32>,
+    pub free_slots: Option<Box<OrdMap<String, i32>>>,
     pub free_slots_min_cd: f64,
     pub body_as_l3: bool,
     pub unscoped_to_scope: f64,
@@ -234,21 +234,30 @@ pub struct LibraryData {
     pub sets: Vec<LibSetEntry>,
 }
 
+pub(super) fn compute_offence_m(
+    x: &[f64; 5],
+    layer_caps: &[f64; 5],
+    l1_soft: &[f64; 2],
+    file_l1_floor: f64,
+) -> f64 {
+    let x1 = x[0].max(file_l1_floor);
+    let x1e = if x1 <= l1_soft[0] {
+        x1
+    } else {
+        l1_soft[0] + l1_soft[1] * (x1 - l1_soft[0])
+    };
+    let mut m = 1.0 + x1e.min(layer_caps[0]) / 100.0;
+    for i in 1..5 {
+        m *= 1.0 + x[i].max(0.0).min(layer_caps[i]) / 100.0;
+    }
+    m
+}
+
 impl LibraryData {
     /// Computes the 5-layer offence multiplier matching `build_compiler.hpp::offence_m`.
     #[must_use]
     pub fn offence_m(&self, x: &[f64; 5]) -> f64 {
-        let x1 = x[0].max(self.file_l1_floor);
-        let x1e = if x1 <= self.l1_soft[0] {
-            x1
-        } else {
-            self.l1_soft[0] + self.l1_soft[1] * (x1 - self.l1_soft[0])
-        };
-        let mut m = 1.0 + x1e.min(self.layer_caps[0]) / 100.0;
-        for i in 1..5 {
-            m *= 1.0 + x[i].max(0.0).min(self.layer_caps[i]) / 100.0;
-        }
-        m
+        compute_offence_m(x, &self.layer_caps, &self.l1_soft, self.file_l1_floor)
     }
 
     /// Computes the 4-layer defence multiplier matching `build_compiler.hpp::defence_layers`.
@@ -294,7 +303,12 @@ pub fn compile_library(k: &mut Constants, gd: &GameData) -> Result<LibraryData, 
         water_ice_share: k.water_ice_share,
         body_as_l3_pts: k.body_as_l3_pts.clone(),
         carried_ground_shares: k.carried_ground_shares,
-        node_cost_min_pct: -50.0,
+        node_cost_min_pct: gd
+            .crafting_diagrams
+            .config
+            .get("node_cost_min_pct")
+            .and_then(DataVal::as_f64)
+            .unwrap_or(-50.0),
         set_bonus_min_pieces: gd.items_sets.set_bonus_min_pieces as i32,
         ..LibraryData::default()
     };
@@ -326,6 +340,8 @@ pub fn compile_library(k: &mut Constants, gd: &GameData) -> Result<LibraryData, 
     load_items(k, gd, &mut lib)?;
     load_effects(k, gd, &mut lib)?;
     load_sets(k, gd, &mut lib)?;
+    lib.shrink_to_fit();
+    k.shrink_to_fit();
     Ok(lib)
 }
 
@@ -412,18 +428,16 @@ fn load_library_constants(gd: &GameData, lib: &mut LibraryData) {
     let meta = &gd.combat_library_meta;
     let c = &meta.constants;
     let get_f = |m: &sim_core::OrdMap<String, DataVal>, key: &str, d: f64| {
-        m.get(&key.to_owned())
-            .and_then(DataVal::as_f64)
-            .unwrap_or(d)
+        m.get(key).and_then(DataVal::as_f64).unwrap_or(d)
     };
     let get_fv = |m: &sim_core::OrdMap<String, DataVal>, key: &str| -> Vec<f64> {
-        m.get(&key.to_owned())
+        m.get(key)
             .and_then(DataVal::as_list)
             .map(|l| l.iter().filter_map(DataVal::as_f64).collect())
             .unwrap_or_default()
     };
     let get_iv = |m: &sim_core::OrdMap<String, DataVal>, key: &str| -> Vec<i32> {
-        m.get(&key.to_owned())
+        m.get(key)
             .and_then(DataVal::as_list)
             .map(|l| {
                 l.iter()
@@ -540,16 +554,15 @@ fn load_library_constants(gd: &GameData, lib: &mut LibraryData) {
 
 /// Parses modifier lines JSON array into `(static_lines, optional_always_passive)`.
 pub fn parse_modifier_lines(
-    k: &mut Constants,
+    k: &Constants,
     lib: &LibraryData,
     lines_arr: &Value,
     effect_id: &str,
 ) -> Result<(Vec<StaticModLine>, Option<EffectDef>), String> {
-    let mut statics = Vec::new();
-    let mut passive_acts = Vec::new();
     let Some(items) = lines_arr.as_array() else {
-        return Ok((statics, None));
+        return Ok((Vec::new(), None));
     };
+    let mut owned: Vec<(&str, f64, Vec<String>)> = Vec::with_capacity(items.len());
     for ln in items {
         let Some(key) = ln.get("key").and_then(Value::as_str) else {
             continue;
@@ -565,10 +578,32 @@ pub fn parse_modifier_lines(
                     .collect()
             })
             .unwrap_or_default();
-        if let Some(&sk) = lib.static_mods.get(&key.to_owned()) {
+        owned.push((key, val, scope));
+    }
+    parse_modifier_lines_iter(
+        k,
+        lib,
+        owned
+            .iter()
+            .map(|(key, val, sc)| (*key, *val, sc.as_slice())),
+        effect_id,
+    )
+}
+
+/// Zero-JSON modifier line parser used by [`load_items`] and [`load_effects`].
+pub(super) fn parse_modifier_lines_iter<'a>(
+    k: &Constants,
+    lib: &LibraryData,
+    lines: impl Iterator<Item = (&'a str, f64, &'a [String])>,
+    effect_id: &str,
+) -> Result<(Vec<StaticModLine>, Option<EffectDef>), String> {
+    let mut statics = Vec::new();
+    let mut passive_acts = Vec::new();
+    for (key, val, scope) in lines {
+        if let Some(&sk) = lib.static_mods.get(key) {
             let (mut el_idx, mut kind_idx) = (MAXEL, 2usize);
             if matches!(sk, StaticModKind::StackEff | StaticModKind::StackDur) {
-                for t in &scope {
+                for t in scope {
                     if let Some(&ei) = lib.scope_element.get(t)
                         && el_idx == MAXEL
                     {
@@ -609,10 +644,15 @@ pub fn parse_modifier_lines(
             }
             continue;
         }
-        let Some(spec) = lib.passive_mods.get(&key.to_owned()) else {
+        let Some(spec) = lib.passive_mods.get(key) else {
             continue;
         };
         let mv = val * spec.factor;
+        if spec.mk == ModKeyId::CostRed && mv.abs() > 1.0 {
+            return Err(format!(
+                "passive {effect_id}: cost_red out of range (> 1.0)"
+            ));
+        }
         let mut act = ActionDef {
             verb: VerbId::Mod,
             mod_entries: vec![ModKV {
@@ -632,15 +672,7 @@ pub fn parse_modifier_lines(
             act.curse_reflect = mv;
         }
         if !scope.is_empty() && spec.is_ctx {
-            apply_scope_to_filters(
-                k,
-                lib,
-                spec.mk,
-                &scope,
-                &mut act.mod_filt,
-                &mut act.temp_mod_filt,
-                &mut act.next_cost_filt,
-            );
+            apply_scope_to_filters(k, lib, spec.mk, scope, act.mod_filt_mut());
         }
         passive_acts.push(act);
     }
@@ -655,45 +687,34 @@ pub fn parse_modifier_lines(
 }
 
 pub(super) fn apply_scope_to_filters(
-    k: &mut Constants,
+    k: &Constants,
     lib: &LibraryData,
     mk: ModKeyId,
     scope: &[String],
     f1: &mut FilterDef,
-    f2: &mut FilterDef,
-    f3: &mut FilterDef,
 ) {
     for tag in scope {
         if let Some(&ei) = lib.scope_element.get(tag) {
-            for f in [&mut *f1, &mut *f2, &mut *f3] {
-                f.has_element = true;
-                f.element = ei;
-                f.has_any = true;
-            }
+            f1.has_element = true;
+            f1.element = ei;
+            f1.has_any = true;
         } else if let Some(&di) = lib.scope_dtype.get(tag) {
-            for f in [&mut *f1, &mut *f2, &mut *f3] {
-                f.has_dtype = true;
-                f.dtype = di;
-                f.has_any = true;
-            }
+            f1.has_dtype = true;
+            f1.dtype = di;
+            f1.has_any = true;
         } else if (tag == "buff" || tag == "debuff") && mk == ModKeyId::StackGrant {
-            let ck = if tag == "buff" {
+            f1.has_kind = true;
+            f1.kind = if tag == "buff" {
                 CtxKind::Buff
             } else {
                 CtxKind::Debuff
             };
-            for f in [&mut *f1, &mut *f2] {
-                f.has_kind = true;
-                f.kind = ck;
-                f.has_any = true;
-            }
+            f1.has_any = true;
         } else {
             let tid = k.intern_tag(tag);
-            for f in [&mut *f1, &mut *f2, &mut *f3] {
-                f.has_tags = true;
-                f.has_any = true;
-                f.tags.push(tid);
-            }
+            f1.has_tags = true;
+            f1.has_any = true;
+            f1.tags.push(tid);
         }
     }
 }

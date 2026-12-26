@@ -156,7 +156,7 @@ pub(crate) fn apply_wshields(
     let dt_soul = f.k.dt_soul;
     let n_ws = f.side(dfn_idx).wshields.len();
     for wi in 0..n_ws {
-        if *rest <= 0.0 {
+        if *rest <= 0.0 || wi >= f.side(dfn_idx).wshields.len() {
             break;
         }
         let (stop_init, has_ticks, ticks, floor_share, size, pieces, left, qi_base) = {
@@ -194,7 +194,6 @@ pub(crate) fn apply_wshields(
             continue;
         }
         let part = *rest * stop;
-        let mut broke = false;
         let soak = if left <= 0.0 {
             part * eff_floor
         } else {
@@ -202,23 +201,29 @@ pub(crate) fn apply_wshields(
             let cap = if pieces > 1 { piece } else { left };
             let sk = part.min(left).min(cap);
             if !no_wear {
-                let w = &mut f.side_mut(dfn_idx).wshields[wi];
-                w.left -= sk;
-                if w.left <= 1e-9 {
-                    w.left = 0.0;
-                    broke = true;
+                let broke = {
+                    let w = &mut f.side_mut(dfn_idx).wshields[wi];
+                    w.left -= sk;
+                    if w.left <= 1e-9 {
+                        w.left = 0.0;
+                        true
+                    } else {
+                        false
+                    }
+                };
+                if broke && f.listens(dfn_idx, EventId::ShieldBroken) {
+                    f.fire_event(dfn_idx, EventId::ShieldBroken, Context::default());
                 }
             }
             sk
         };
-        f.side_mut(dfn_idx).wshields[wi].quiet_since = now_t;
+        if wi < f.side(dfn_idx).wshields.len() {
+            f.side_mut(dfn_idx).wshields[wi].quiet_since = now_t;
+        }
         *rest -= soak;
         *ward_took += soak;
         if let Some(t) = tel.as_deref_mut() {
             t.ward_sh += soak;
-        }
-        if broke && f.listens(dfn_idx, EventId::ShieldBroken) {
-            f.fire_event(dfn_idx, EventId::ShieldBroken, Context::default());
         }
     }
 }

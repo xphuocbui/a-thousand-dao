@@ -6,7 +6,7 @@ use super::constants::ShieldDef;
 use super::enums::{ClockKind, LogKind, MAX_CTX_TAGS, TAG_NONE};
 
 /// Active buff or debuff stack batch.
-#[derive(Debug, Default, Clone)]
+#[derive(Debug, Default, Clone, Copy)]
 pub struct StackBatch {
     pub id: u64,
     pub el: usize,

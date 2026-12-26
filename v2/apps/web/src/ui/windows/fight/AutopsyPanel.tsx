@@ -10,6 +10,7 @@
 
 import { useMemo, useState, type CSSProperties } from "react";
 import type { FightPlaybackView } from "@ttd/bridge-types";
+import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
 import { BreakdownTable } from "../../tooltip/BreakdownTable.js";
 import {
   SEAL_JADE_URL,
@@ -17,9 +18,13 @@ import {
   buildVerdictSummary,
   elementIconUrl,
 } from "./fight_dashboard_data.js";
+import { trFight } from "./fight_l10n.js";
 
 export interface AutopsyPanelProps {
   readonly playback: FightPlaybackView | null;
+  readonly isPlayerA?: boolean;
+  readonly locked?: boolean;
+  readonly busy?: boolean;
   readonly onClose: () => void;
   readonly onOpenFightLog: () => void;
   readonly onBackToMap: () => void;
@@ -89,17 +94,22 @@ const CHIP_STYLE: CSSProperties = {
 /** Centered Song-Ming Verdict Card & full Combat Autopsy inspector. */
 export function AutopsyPanel({
   playback,
+  isPlayerA = true,
+  locked = false,
+  busy = false,
   onClose,
   onOpenFightLog,
   onBackToMap,
   onNewDuel,
 }: AutopsyPanelProps) {
+  const lang = useWindowLocale();
+  const l10n = getWindowL10n();
   const [activeTab, setActiveTab] = useState<"verdict" | "details">("verdict");
-  const verdict = useMemo(() => buildVerdictSummary(playback), [playback]);
+  const verdict = useMemo(() => buildVerdictSummary(playback, isPlayerA, lang), [isPlayerA, lang, playback]);
   const sealUrl = verdict.won && !verdict.draw ? SEAL_JADE_URL : SEAL_VERMILION_URL;
 
   return (
-    <aside style={CARD_STYLE} data-testid="fight-autopsy-panel" aria-label="Fight Verdict and Autopsy">
+    <aside style={CARD_STYLE} data-testid="fight-autopsy-panel" aria-label={trFight(lang, "Fight Verdict and Autopsy", "Kết Quả & Phân Tích Trận Đấu", "战果与复盘")}>
       <div style={HEAD_STYLE}>
         <img src={sealUrl} alt="" width={22} height={22} style={{ objectFit: "contain", flexShrink: 0 }} />
         <strong
@@ -121,7 +131,7 @@ export function AutopsyPanel({
           className="ttd-chrome-btn"
           style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", width: 22, height: 22 }}
           onClick={onClose}
-          aria-label="Close verdict"
+          aria-label={trFight(lang, "Close verdict", "Đóng bảng kết quả", "关闭战果")}
         >
           ×
         </button>
@@ -134,7 +144,7 @@ export function AutopsyPanel({
           onClick={() => setActiveTab("verdict")}
           data-testid="btn-autopsy-tab-verdict"
         >
-          Verdict &amp; Turning Points
+          {trFight(lang, "Verdict & Turning Points", "Kết Quả & Bước Ngoặt", "胜负与转折点")}
         </button>
         <button
           type="button"
@@ -142,14 +152,14 @@ export function AutopsyPanel({
           onClick={() => setActiveTab("details")}
           data-testid="btn-autopsy-tab-details"
         >
-          Damage, Incoming &amp; Qi
+          {trFight(lang, "Damage, Incoming & Qi", "Sát Thương & Linh Lực", "伤害、承伤与灵力")}
         </button>
       </div>
 
       <div style={{ flex: 1, overflowY: "auto", padding: "6px 14px", display: "flex", flexDirection: "column", gap: 8 }}>
         {playback === null && (
           <div style={{ color: "var(--ttd-bone-muted)", fontSize: "var(--ttd-text-small)", textAlign: "center", padding: 12 }}>
-            Run a practice fight to inspect verdict &amp; breakdowns.
+            {trFight(lang, "Run a practice fight to inspect verdict & breakdowns.", "Chạy trận tỷ thí để xem kết quả và phân tích.", "运行演武以查看胜负与明细。")}
           </div>
         )}
 
@@ -170,15 +180,14 @@ export function AutopsyPanel({
             >
               <li style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
                 <span>1.</span>
-                <span>{verdict.bulletOne.split(" ").slice(0, -1).join(" ")}</span>
                 <img
                   src={elementIconUrl(verdict.bulletOneElem)}
                   alt=""
                   width={13}
                   height={13}
-                  style={{ objectFit: "contain" }}
+                  style={{ objectFit: "contain", flexShrink: 0 }}
                 />
-                <span>{verdict.bulletOne.split(" ").slice(-1)[0]}</span>
+                <span>{verdict.bulletOne}</span>
               </li>
               <li>2. {verdict.bulletTwo}</li>
               <li>3. {verdict.bulletThree}</li>
@@ -186,13 +195,17 @@ export function AutopsyPanel({
 
             <div style={{ display: "flex", gap: 8 }}>
               <div style={{ ...STAT_PLATE_STYLE, borderColor: "var(--ttd-player-wood)" }}>
-                <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>Qi Exhaustion</span>
+                <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
+                  {trFight(lang, "Qi Exhaustion", "Hao Kiệt Linh Lực", "灵力耗竭")}
+                </span>
                 <strong style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-player-wood)" }}>
                   {verdict.qiExhaustLabel}
                 </strong>
               </div>
               <div style={STAT_PLATE_STYLE}>
-                <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>Ward Qi Spent</span>
+                <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
+                  {trFight(lang, "Ward Qi Spent", "Linh Lực Hộ Thuẫn", "护盾耗灵")}
+                </span>
                 <strong style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-amber-wood)" }}>
                   {verdict.wardQiSpent.toLocaleString()}
                 </strong>
@@ -209,7 +222,7 @@ export function AutopsyPanel({
                   padding: "0 8px 6px 8px",
                 }}
               >
-                <BreakdownTable breakdown={bd} />
+                <BreakdownTable breakdown={bd} l10n={l10n} />
               </div>
             ))}
           </>
@@ -218,22 +231,25 @@ export function AutopsyPanel({
         {playback !== null && activeTab === "details" && (
           <>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: "var(--ttd-text-xs)", color: "var(--ttd-parchment)" }}>
-              <span>Turning Point: <strong style={{ color: "var(--ttd-amber-wood)" }}>{verdict.turningPoint}</strong></span>
-              <span>Rows: {playback.log_rows.length}</span>
-              <span>Seed: {playback.seed}</span>
+              <span>
+                {trFight(lang, "Turning Point:", "Bước Ngoặt:", "转折点：")}{" "}
+                <strong style={{ color: "var(--ttd-amber-wood)" }}>{verdict.turningPoint}</strong>
+              </span>
+              <span>{trFight(lang, "Rows:", "Dòng:", "条数：")} {playback.log_rows.length}</span>
+              <span>{trFight(lang, "Seed:", "Hạt giống:", "种子：")} {playback.seed}</span>
             </div>
 
             {playback.autopsy.map((bd, i) => (
-              <BreakdownTable key={`${bd.label_key}-${i}`} breakdown={bd} />
+              <BreakdownTable key={`${bd.label_key}-${i}`} breakdown={bd} l10n={l10n} />
             ))}
 
             <section>
               <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-brass)", textTransform: "uppercase", marginBottom: 4 }}>
-                Missed Casts ({playback.missed_casts.length})
+                {trFight(lang, "Missed Casts", "Pháp Thuật Lỡ Nhịp", "未施展法术")} ({playback.missed_casts.length})
               </div>
               {playback.missed_casts.length === 0 ? (
                 <div style={{ color: "var(--ttd-bone-muted)", fontSize: "var(--ttd-text-xs)" }}>
-                  None — all scheduled arts fired cleanly.
+                  {trFight(lang, "None — all scheduled arts fired cleanly.", "Không có — mọi pháp thuật đều thi triển trơn tru.", "无——所有排程法术均顺利施展。")}
                 </div>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
@@ -263,7 +279,7 @@ export function AutopsyPanel({
 
             <section>
               <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-brass)", textTransform: "uppercase", marginBottom: 4 }}>
-                VFX Recipes ({playback.vfx_recipe_keys.length}) &amp; SFX ({playback.sfx_cue_keys.length})
+                {trFight(lang, "VFX Recipes", "Hiệu Ứng", "特效")} ({playback.vfx_recipe_keys.length}) &amp; SFX ({playback.sfx_cue_keys.length})
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
                 {playback.vfx_recipe_keys.slice(0, 12).map((k) => (
@@ -294,16 +310,17 @@ export function AutopsyPanel({
           onClick={onOpenFightLog}
           data-testid="btn-verdict-open-log"
         >
-          Open Fight Log (L)
+          {trFight(lang, "Open Fight Log (L)", "Mở Nhật Ký Đấu (L)", "打开战报 (L)")}
         </button>
-        {onNewDuel !== undefined && (
+        {onNewDuel !== undefined && !locked && (
           <button
             type="button"
             className="ttd-btn ttd-btn-compact"
+            disabled={locked || busy}
             onClick={onNewDuel}
             data-testid="btn-fight-new"
           >
-            Rematch
+            {trFight(lang, "Rematch", "Đấu Lại", "再战")}
           </button>
         )}
         <button
@@ -312,7 +329,7 @@ export function AutopsyPanel({
           onClick={onBackToMap}
           data-testid="btn-verdict-back-map"
         >
-          Back to the map (Esc)
+          {trFight(lang, "Back to the map (Esc)", "Về Bản Đồ (Esc)", "返回大地图 (Esc)")}
         </button>
       </div>
     </aside>

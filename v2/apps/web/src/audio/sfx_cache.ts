@@ -1,5 +1,5 @@
 /**
- * Byte-counted decoded-PCM LRU cache (`<= 48 MiB`) and hard-capped voice pools
+ * Byte-counted decoded-PCM LRU cache (`<= 6 MiB`) and hard-capped voice pools
  * (`8` SFX, `4` UI, `6` combat) shared by `AudioCueRouter` and `CombatSfxMixer`.
  */
 
@@ -14,13 +14,16 @@ export interface SfxBufferLike {
 
 /** Exact decoded PCM byte cost (`length * channels * 4 bytes` float32). */
 export function audioBufferBytes(buf: SfxBufferLike): number {
-  return Math.max(0, buf.length * buf.numberOfChannels * 4);
+  const raw = buf.length * buf.numberOfChannels * 4;
+  return Number.isFinite(raw) && raw > 0 ? Math.trunc(raw) : 0;
 }
 
-/** Byte-counted LRU cache strictly enforcing `maxBytes` (`<= 48 MiB` default). */
+/** Byte-counted LRU cache strictly enforcing `maxBytes` (`<= 6 MiB` default) with eviction-exempt pins. */
 export class AudioBufferLruCache<T extends SfxBufferLike = SfxBufferLike> {
   private readonly maxBytes: number;
   private readonly entries = new Map<string, { value: T; bytes: number }>();
+  private readonly pinnedKeys = new Set<string>();
+  private readonly pinnedPrefixes = new Set<string>();
   private bytesUsed = 0;
   private hitCount = 0;
   private missCount = 0;
@@ -28,6 +31,30 @@ export class AudioBufferLruCache<T extends SfxBufferLike = SfxBufferLike> {
 
   constructor(maxBytes: number = SFX_CACHE_MAX_BYTES) {
     this.maxBytes = Math.max(0, Math.min(maxBytes, SFX_CACHE_MAX_BYTES));
+  }
+
+  /** Exempts an exact key from LRU eviction (`RC607-P1-18`). */
+  pin(key: string): void {
+    if (key.length > 0) this.pinnedKeys.add(key);
+  }
+
+  /** Removes an exact key pin. */
+  unpin(key: string): void {
+    this.pinnedKeys.delete(key);
+  }
+
+  /** Exempts all keys starting with `prefix` (e.g. `"ui/"`) from LRU eviction (`RC607-P1-18`). */
+  pinPrefix(prefix: string): void {
+    if (prefix.length > 0) this.pinnedPrefixes.add(prefix);
+  }
+
+  /** Returns true if `key` is exempt from LRU eviction. */
+  isPinned(key: string): boolean {
+    if (this.pinnedKeys.has(key)) return true;
+    for (const prefix of this.pinnedPrefixes) {
+      if (key.startsWith(prefix)) return true;
+    }
+    return false;
   }
 
   get(key: string): T | null {
@@ -47,18 +74,35 @@ export class AudioBufferLruCache<T extends SfxBufferLike = SfxBufferLike> {
     if (bytes > this.maxBytes) {
       return false;
     }
+    // Atomic pinned-byte pre-check: never delete existing `key` or evict unpinned entries if pins leave no room (RC7B-P2-02).
+    let pinnedBytes = 0;
+    for (const [k, entry] of this.entries) {
+      if (k !== key && this.isPinned(k)) {
+        pinnedBytes += entry.bytes;
+      }
+    }
+    if (pinnedBytes + bytes > this.maxBytes) {
+      return false;
+    }
     const existing = this.entries.get(key);
     if (existing !== undefined) {
       this.bytesUsed -= existing.bytes;
       this.entries.delete(key);
     }
     while (this.bytesUsed + bytes > this.maxBytes) {
-      const oldestKey = this.entries.keys().next().value;
-      if (oldestKey === undefined) {
-        break;
+      let victimKey: string | undefined;
+      for (const candidate of this.entries.keys()) {
+        if (!this.isPinned(candidate)) {
+          victimKey = candidate;
+          break;
+        }
       }
-      const oldest = this.entries.get(oldestKey);
-      this.entries.delete(oldestKey);
+      if (victimKey === undefined) {
+        // Cannot evict pinned entries (e.g. `ui/*`); refuse insert rather than blowing cap or evicting pins.
+        return false;
+      }
+      const oldest = this.entries.get(victimKey);
+      this.entries.delete(victimKey);
       if (oldest !== undefined) {
         this.bytesUsed -= oldest.bytes;
       }
@@ -149,10 +193,14 @@ export interface VoiceSlot {
 export class VoicePool {
   readonly capacity: number;
   private readonly slots: VoiceSlot[];
+  private readonly handles: Array<number | null>;
+  private readonly onSteal: ((handle: number) => void) | undefined;
   private seq = 0;
 
-  constructor(capacity: number) {
+  constructor(capacity: number, onSteal?: (handle: number) => void) {
     this.capacity = Math.max(1, Math.floor(capacity));
+    this.onSteal = onSteal;
+    this.handles = Array.from({ length: this.capacity }, () => null);
     this.slots = Array.from({ length: this.capacity }, () => ({
       active: false,
       remainingSec: 0,
@@ -170,6 +218,7 @@ export class VoicePool {
   acquire(
     priority: number,
     meta: Omit<VoiceSlot, "active" | "priority" | "startedSeq">,
+    onStealOverride?: (handle: number) => void,
   ): number {
     let slotIdx = -1;
     for (let i = 0; i < this.slots.length; i += 1) {
@@ -203,6 +252,13 @@ export class VoicePool {
     if (target === undefined) {
       return -1;
     }
+    if (target.active) {
+      const stolen = this.handles[slotIdx] ?? null;
+      this.handles[slotIdx] = null;
+      if (stolen !== null) {
+        (onStealOverride ?? this.onSteal)?.(stolen);
+      }
+    }
     this.seq += 1;
     target.active = true;
     target.remainingSec = Math.max(0.01, meta.remainingSec);
@@ -214,29 +270,65 @@ export class VoicePool {
     target.pitchScale = meta.pitchScale;
     target.gainDb = meta.gainDb;
     target.lowpassHz = meta.lowpassHz;
+    this.handles[slotIdx] = null;
     return slotIdx;
+  }
+
+  /** Associates a live audio voice handle with `slotIdx` if still owned by `expectedSeq` (RC7B-P2-09). */
+  setHandle(slotIdx: number, expectedSeq: number, handle: number | null): void {
+    const s = this.slots[slotIdx];
+    if (s !== undefined && s.active && expectedSeq > 0 && s.startedSeq === expectedSeq) {
+      this.handles[slotIdx] = handle;
+    }
+  }
+
+  /** Returns the active handle bound to `slotIdx`, or `null`. */
+  getHandle(slotIdx: number): number | null {
+    return this.handles[slotIdx] ?? null;
+  }
+
+  /** Returns the monotonic sequence ID currently occupying `slotIdx` (`0` if inactive). */
+  slotSeq(slotIdx: number): number {
+    const s = this.slots[slotIdx];
+    return s !== undefined && s.active ? s.startedSeq : 0;
+  }
+
+  /** Extends `slotIdx` duration if still active and owned by `expectedSeq` (RC507-P2-10). */
+  refreshIfOwned(slotIdx: number, expectedSeq: number, remainingSec: number): boolean {
+    const s = this.slots[slotIdx];
+    if (s === undefined || !s.active || expectedSeq <= 0 || s.startedSeq !== expectedSeq) {
+      return false;
+    }
+    s.remainingSec = Math.max(0.01, remainingSec);
+    return true;
   }
 
   step(deltaSec: number): void {
     if (!Number.isFinite(deltaSec) || deltaSec <= 0) {
       return;
     }
-    for (const s of this.slots) {
-      if (!s.active) {
+    for (let i = 0; i < this.slots.length; i += 1) {
+      const s = this.slots[i];
+      if (s === undefined || !s.active) {
         continue;
       }
       s.remainingSec -= deltaSec;
       if (s.remainingSec <= 0) {
         s.active = false;
         s.remainingSec = 0;
+        this.handles[i] = null;
       }
     }
   }
 
   stopAll(): void {
-    for (const s of this.slots) {
-      s.active = false;
-      s.remainingSec = 0;
+    for (let i = 0; i < this.slots.length; i += 1) {
+      const s = this.slots[i];
+      if (s !== undefined) {
+        s.active = false;
+        s.remainingSec = 0;
+      }
+      this.handles[i] = null;
     }
   }
 

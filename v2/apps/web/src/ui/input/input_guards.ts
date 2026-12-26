@@ -21,20 +21,38 @@ export interface KeyboardEventLike {
 /** Minimal DOM element shape for focus/blur text-input guards (Node-testable). */
 export interface FocusElementLike {
   readonly tagName?: string;
+  readonly type?: string;
   readonly isContentEditable?: boolean;
   readonly contentEditable?: string;
   blur?: () => void;
   getAttribute?: (name: string) => string | null;
 }
 
-/** Returns true when `el` is an `<input>`, `<textarea>`, or `contentEditable` element. */
+const NON_TEXT_INPUT_TYPES: ReadonlySet<string> = new Set([
+  "checkbox",
+  "radio",
+  "range",
+  "button",
+  "submit",
+  "reset",
+  "image",
+  "file",
+  "color",
+  "hidden",
+]);
+
+/** Returns true when `el` is a text-entry `<input>`, `<textarea>`, or `contentEditable` element (`RC608-P1-03`). */
 export function isTextInputElement(el: FocusElementLike | null | undefined): boolean {
   if (el === null || el === undefined) {
     return false;
   }
   const tag = (el.tagName ?? "").toUpperCase();
-  if (tag === "INPUT" || tag === "TEXTAREA") {
+  if (tag === "TEXTAREA") {
     return true;
+  }
+  if (tag === "INPUT") {
+    const rawType = (el.type ?? el.getAttribute?.("type") ?? "text").trim().toLowerCase();
+    return !NON_TEXT_INPUT_TYPES.has(rawType);
   }
   if (el.isContentEditable === true) {
     return true;
@@ -44,6 +62,117 @@ export function isTextInputElement(el: FocusElementLike | null | undefined): boo
     return true;
   }
   return false;
+}
+
+/** Canonical overlay IDs covering background popovers (synced dynamically from `overlayRegistry` at runtime). */
+const DEFAULT_HIGHER_OVERLAY_IDS: readonly string[] = [
+  "game_menu",
+  "title_new_game",
+  "event_modal",
+  "material_picker",
+  "god_mode",
+  "observer_journal",
+  "perk_picker",
+  "places_panel",
+  "map_context",
+];
+
+let registeredHigherOverlayIds: readonly string[] = DEFAULT_HIGHER_OVERLAY_IDS;
+
+/** Syncs the active `overlayRegistry` IDs into the Node-safe `isCoveredByHigherSurface()` selector (`RC8A-P1-02`). */
+export function setRegisteredOverlayIds(ids: readonly string[]): void {
+  const merged = new Set<string>(DEFAULT_HIGHER_OVERLAY_IDS);
+  for (const id of ids) {
+    const clean = id.trim();
+    if (clean.length > 0) merged.add(clean);
+  }
+  registeredHigherOverlayIds = Array.from(merged);
+}
+
+/** Builds the CSS selector for surfaces that cover background popovers (`RC8A-P1-02`, `RC8A-P3-03`, `RC15-8A-P1-08`). */
+export function buildHigherSurfaceSelector(): string {
+  const parts = [
+    '[data-testid="tooltip-layer"]',
+    '[data-testid="settings-modal"]',
+    '[data-testid="map-lens-popover"]',
+    '[data-testid="full-screen-host"]',
+    '[data-testid="window-host-drawer"]',
+    '[data-testid="season-pause-banner"]',
+    '[data-testid="season-pause-banner-pill"]',
+    ...registeredHigherOverlayIds.map((id) => `[data-testid="overlay-${id}"]`),
+  ];
+  return parts.join(", ");
+}
+
+interface HudPopoverEscEntry {
+  readonly id: string;
+  readonly zRank: number;
+  readonly openSeq: number;
+  readonly close?: () => void;
+}
+
+const hudPopoverEscRegistry = new Map<string, HudPopoverEscEntry>();
+let nextHudPopoverEscSeq = 1;
+
+function pickTopHudPopoverEsc(): HudPopoverEscEntry | null {
+  let best: HudPopoverEscEntry | null = null;
+  for (const entry of hudPopoverEscRegistry.values()) {
+    if (
+      best === null ||
+      entry.zRank > best.zRank ||
+      (entry.zRank === best.zRank && entry.openSeq > best.openSeq)
+    ) {
+      best = entry;
+    }
+  }
+  return best;
+}
+
+/** Registers an open HUD popover for z-order / LIFO Escape arbitration (`RC15-8A-P1-08`). */
+export function registerHudPopoverEsc(
+  id: string,
+  zRank: number,
+  close?: () => void,
+): () => void {
+  const openSeq = nextHudPopoverEscSeq++;
+  const entry: HudPopoverEscEntry = close !== undefined ? { id, zRank, openSeq, close } : { id, zRank, openSeq };
+  hudPopoverEscRegistry.set(id, entry);
+  return () => {
+    if (hudPopoverEscRegistry.get(id)?.openSeq === openSeq) {
+      hudPopoverEscRegistry.delete(id);
+    }
+  };
+}
+
+/** Returns true when `id` is the highest-z / most-recently-opened HUD popover (`RC15-8A-P1-08`). */
+export function isTopHudPopoverEsc(id: string): boolean {
+  const top = pickTopHudPopoverEsc();
+  return top === null || top.id === id;
+}
+
+/** Closes the topmost registered HUD popover when not covered by a higher surface (for tests/imperative unwind). */
+export function dismissTopHudPopoverEsc(): boolean {
+  if (isCoveredByHigherSurface()) {
+    return false;
+  }
+  const top = pickTopHudPopoverEsc();
+  if (top === null) {
+    return false;
+  }
+  hudPopoverEscRegistry.delete(top.id);
+  top.close?.();
+  return true;
+}
+
+/**
+ * Returns true when a higher-priority modal, Z7 overlay, full-screen route, or open tooltip layer covers
+ * background popovers (`RC8A-P1-02`) so local popovers never steal `Escape`.
+ */
+export function isCoveredByHigherSurface(): boolean {
+  if (typeof document === "undefined") {
+    return false;
+  }
+  return document.querySelector(buildHigherSurfaceSelector()) !== null;
 }
 
 /** Returns true when the keyboard event belongs to an active IME composition pass. */
@@ -115,20 +244,18 @@ export function handleEscapeBlurFirst(
   if (ev.key !== "Escape") {
     return false;
   }
-  let consumed = false;
+  // Mid-IME composition: notify caller and let the OS/IME cancel the preedit without ripping focus (`RC608-P1-04`).
   if (isImeComposingEvent(ev)) {
     onCancelComposition?.();
-    consumed = true;
+    return true;
   }
   const target = resolveActiveElement(activeElement);
   if (isTextInputElement(target)) {
     if (typeof target?.blur === "function") {
       target.blur();
     }
-    consumed = true;
-  }
-  if (consumed) {
     ev.preventDefault?.();
+    return true;
   }
-  return consumed;
+  return false;
 }

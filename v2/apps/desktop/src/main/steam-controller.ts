@@ -25,6 +25,8 @@ export interface CloudSaveDigest {
   sha256Hex: string;
   validHeader: boolean;
   rejectedBlank: boolean;
+  /** Set by `cloud_sync.rs` when the file could not be read; such entries are never quarantined. */
+  ioError?: boolean;
 }
 
 export interface CloudSyncReport {
@@ -91,7 +93,7 @@ export interface SteamDiagnostics {
 }
 
 export interface SteamController {
-  status: SteamStatus;
+  readonly status: SteamStatus;
   startPump: () => void;
   dispose: () => void;
   verifyCloudSaves: (savesDir: string) => CloudSyncReport;
@@ -110,9 +112,9 @@ const EMPTY_INPUT_SNAPSHOT: SteamInputSnapshot = {
   analog: [],
 };
 
-function makeOfflineCloudReport(savesDir: string, reason: string): CloudSyncReport {
+function makeOfflineCloudReport(savesDir: string, reason: string, ok = false): CloudSyncReport {
   return {
-    ok: true,
+    ok,
     offline: true,
     cloudEnabled: false,
     savesDir,
@@ -140,11 +142,21 @@ function isNativeSteamAddon(candidate: unknown): candidate is NativeSteamAddon {
 }
 
 function resolveSteamAddonPath(): string | null {
-  const candidates = [
-    path.join(process.resourcesPath ?? "", "native", "napi-steam.node"),
+  if (app.isPackaged) {
+    if (typeof process.resourcesPath !== "string" || process.resourcesPath.length === 0) {
+      return null;
+    }
+    const packagedCandidate = path.join(process.resourcesPath, "native", "napi-steam.node");
+    return fs.existsSync(packagedCandidate) ? packagedCandidate : null;
+  }
+  const candidates: string[] = [];
+  if (typeof process.resourcesPath === "string" && process.resourcesPath.length > 0) {
+    candidates.push(path.join(process.resourcesPath, "native", "napi-steam.node"));
+  }
+  candidates.push(
     path.resolve(__dirname, "../../native/napi-steam.node"),
-    path.resolve(__dirname, "../../../edge/napi-steam/napi-steam.node"),
-  ];
+    path.resolve(__dirname, "../../../../edge/napi-steam/napi-steam.node"),
+  );
   for (const candidate of candidates) {
     if (candidate.length > 0 && fs.existsSync(candidate)) {
       return candidate;
@@ -226,6 +238,7 @@ export function initSteamBeforeReady(appId: number, forceTimerInOffline: boolean
     try {
       if (loaded.steamRestartAppIfNecessary(appId)) {
         app.exit(0);
+        return emptyDiag("restarting via Steam");
       }
     } catch {
       // Continue into steamInit below when Steam client is absent.
@@ -241,6 +254,7 @@ export function initSteamBeforeReady(appId: number, forceTimerInOffline: boolean
   }
 
   let timer: ReturnType<typeof setInterval> | null = null;
+  let jsPanicCount = 0;
   let panicCount = 0;
   let disposed = false;
   let callbacksRanCount = 0;
@@ -248,7 +262,12 @@ export function initSteamBeforeReady(appId: number, forceTimerInOffline: boolean
   let callbacksRanCleanly = false;
 
   const isLive = initResult.initialized && !initResult.offline;
-  const status: SteamStatus = isLive
+  const mutableStatus: {
+    available: boolean;
+    mode: SteamStatus["mode"];
+    appId: number;
+    reason: string | null;
+  } = isLive
     ? {
         available: true,
         mode: "steam",
@@ -262,16 +281,24 @@ export function initSteamBeforeReady(appId: number, forceTimerInOffline: boolean
         reason: initResult.reason ?? "Steam client unavailable",
       };
 
+  const disableStatus = (reason: string): void => {
+    mutableStatus.available = false;
+    mutableStatus.mode = "offline_fallback";
+    mutableStatus.reason = reason;
+  };
+
   const runCallbacksOnce = (): void => {
     const res = loaded.steamRunCallbacks();
     lastCallbackResult = res;
     callbacksRanCount += 1;
-    callbacksRanCleanly = !res.disabled && res.panicCount === 0;
-    panicCount = res.panicCount;
+    panicCount = jsPanicCount + res.panicCount;
+    callbacksRanCleanly = !res.disabled && panicCount === 0;
   };
 
   return {
-    status,
+    get status(): SteamStatus {
+      return { ...mutableStatus };
+    },
     startPump: () => {
       if (timer !== null || disposed) {
         return;
@@ -279,9 +306,14 @@ export function initSteamBeforeReady(appId: number, forceTimerInOffline: boolean
       try {
         runCallbacksOnce();
       } catch (err: unknown) {
-        panicCount += 1;
+        jsPanicCount += 1;
+        panicCount = jsPanicCount + (lastCallbackResult?.panicCount ?? 0);
         callbacksRanCleanly = false;
         console.error("[steam] initial callback error:", err);
+      }
+      if (lastCallbackResult?.disabled || panicCount >= STEAM_MAX_CALLBACK_PANICS) {
+        disableStatus("Steam disabled after repeated callback errors");
+        return;
       }
       if (!isLive && !forceTimerInOffline) {
         return;
@@ -292,24 +324,30 @@ export function initSteamBeforeReady(appId: number, forceTimerInOffline: boolean
         }
         try {
           runCallbacksOnce();
-          if (lastCallbackResult?.disabled && timer !== null) {
+          if ((lastCallbackResult?.disabled || panicCount >= STEAM_MAX_CALLBACK_PANICS) && timer !== null) {
             clearInterval(timer);
             timer = null;
+            disableStatus("Steam disabled after repeated callback errors");
             console.error("[steam] disabled for session after repeated callback errors");
           }
         } catch (err: unknown) {
-          panicCount += 1;
+          jsPanicCount += 1;
+          panicCount = jsPanicCount + (lastCallbackResult?.panicCount ?? 0);
           callbacksRanCleanly = false;
           console.error("[steam] callback error:", err);
           if (panicCount >= STEAM_MAX_CALLBACK_PANICS && timer !== null) {
             clearInterval(timer);
             timer = null;
+            disableStatus("Steam disabled after repeated callback errors");
             console.error("[steam] disabled for session after repeated callback errors");
           }
         }
       }, STEAM_CALLBACK_INTERVAL_MS);
     },
     verifyCloudSaves: (savesDir: string): CloudSyncReport => {
+      if (disposed) {
+        return makeOfflineCloudReport(savesDir, "Steam shut down");
+      }
       if (typeof loaded.steamCloudVerifyAndSync !== "function") {
         return makeOfflineCloudReport(savesDir, "steamCloudVerifyAndSync export unavailable");
       }
@@ -317,11 +355,11 @@ export function initSteamBeforeReady(appId: number, forceTimerInOffline: boolean
         return loaded.steamCloudVerifyAndSync(savesDir);
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err);
-        return makeOfflineCloudReport(savesDir, `cloud verify threw: ${message}`);
+        return makeOfflineCloudReport(savesDir, `cloud verify threw: ${message}`, false);
       }
     },
     pollInput: (): SteamInputSnapshot => {
-      if (typeof loaded.steamInputPoll !== "function") {
+      if (disposed || !mutableStatus.available || typeof loaded.steamInputPoll !== "function") {
         return EMPTY_INPUT_SNAPSHOT;
       }
       try {
@@ -331,7 +369,11 @@ export function initSteamBeforeReady(appId: number, forceTimerInOffline: boolean
       }
     },
     unlockAchievement: (id: string): boolean => {
-      if (typeof loaded.steamUnlockAchievement !== "function") {
+      if (
+        disposed ||
+        !mutableStatus.available ||
+        typeof loaded.steamUnlockAchievement !== "function"
+      ) {
         return false;
       }
       try {
@@ -341,7 +383,11 @@ export function initSteamBeforeReady(appId: number, forceTimerInOffline: boolean
       }
     },
     isOverlayActive: (): boolean => {
-      if (typeof loaded.steamIsOverlayActive !== "function") {
+      if (
+        disposed ||
+        !mutableStatus.available ||
+        typeof loaded.steamIsOverlayActive !== "function"
+      ) {
         return false;
       }
       try {
@@ -355,6 +401,7 @@ export function initSteamBeforeReady(appId: number, forceTimerInOffline: boolean
         return;
       }
       disposed = true;
+      disableStatus("Steam shut down");
       if (timer !== null) {
         clearInterval(timer);
         timer = null;

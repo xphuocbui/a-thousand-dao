@@ -9,7 +9,7 @@
 use serde_json::{Map, Value};
 use sim_core::{OrdMap, SimError, SimResult};
 
-use crate::loader::{AssetSource, parse_json_strict};
+use crate::loader::{AssetSource, parse_json_strict, strip_json_suffix_ci, validate_stem};
 
 /// Subdirectories always skipped during active data discovery.
 pub const IGNORED_TOP_LEVEL_DIRS: &[&str] = &["l10n", "archive"];
@@ -56,46 +56,89 @@ pub struct ShardManifest {
     pub shards: Vec<String>,
 }
 
+fn is_ignored_top_level(name: &str) -> bool {
+    IGNORED_TOP_LEVEL_DIRS
+        .iter()
+        .any(|d| d.eq_ignore_ascii_case(name))
+}
+
 /// Discovers all active logical stems under the asset source root.
 ///
-/// Rejects dual-existence where both `<stem>.json` and `<stem>/_shard_manifest.json` exist.
+/// Rejects dual-existence where both `<stem>.json` and `<stem>/_shard_manifest.json` exist
+/// within the same root layer (case-insensitively to match Windows NTFS), while allowing an
+/// override root to replace a base monolith with a shard directory or vice versa.
 pub fn discover_active_stems(source: &dyn AssetSource) -> SimResult<Vec<String>> {
-    let mut monoliths: OrdMap<String, ()> = OrdMap::new();
-    for file_name in source.list_json_files("")? {
-        if let Some(stem) = file_name.strip_suffix(".json") {
-            monoliths.insert(stem.to_owned(), ());
+    let layers = match source.discover_layers()? {
+        Some(layers) => layers,
+        None => {
+            let mut shard_dirs = Vec::new();
+            for dir_name in source.list_subdirs("")? {
+                if is_ignored_top_level(&dir_name) {
+                    continue;
+                }
+                let manifest_path = format!("{dir_name}/{SHARD_MANIFEST_FILE}");
+                if source.try_exists(&manifest_path)? {
+                    shard_dirs.push(dir_name);
+                }
+            }
+            vec![crate::loader::AssetRootLayer {
+                json_files: source.list_json_files("")?,
+                shard_dirs,
+            }]
+        }
+    };
+
+    let mut all_by_lower: OrdMap<String, String> = OrdMap::new();
+    for layer in layers {
+        let mut monoliths: OrdMap<String, String> = OrdMap::new();
+        for file_name in layer.json_files {
+            if let Some(stem) = strip_json_suffix_ci(&file_name)
+                && !stem.is_empty()
+                && !is_ignored_top_level(stem)
+            {
+                let low = stem.to_ascii_lowercase();
+                if monoliths.contains_key(&low) {
+                    return Err(SimError::Invariant {
+                        reason: format!("case-colliding monolith stem '{stem}.json'"),
+                    });
+                }
+                monoliths.insert(low, stem.to_owned());
+            }
+        }
+
+        let mut shard_dirs: OrdMap<String, String> = OrdMap::new();
+        for dir_name in layer.shard_dirs {
+            if dir_name.is_empty() || is_ignored_top_level(&dir_name) {
+                continue;
+            }
+            let low = dir_name.to_ascii_lowercase();
+            if shard_dirs.contains_key(&low) {
+                return Err(SimError::Invariant {
+                    reason: format!("case-colliding shard directory '{dir_name}'"),
+                });
+            }
+            shard_dirs.insert(low, dir_name);
+        }
+
+        for (low, stem) in shard_dirs.iter() {
+            if let Some(mono_stem) = monoliths.get(low) {
+                return Err(SimError::Invariant {
+                    reason: format!(
+                        "dual-existence error: both '{mono_stem}.json' and '{stem}/{SHARD_MANIFEST_FILE}' exist"
+                    ),
+                });
+            }
+        }
+
+        for (low, stem) in monoliths.iter() {
+            all_by_lower.insert(low.clone(), stem.clone());
+        }
+        for (low, stem) in shard_dirs.iter() {
+            all_by_lower.insert(low.clone(), stem.clone());
         }
     }
 
-    let mut shard_dirs: OrdMap<String, ()> = OrdMap::new();
-    for dir_name in source.list_subdirs("")? {
-        if IGNORED_TOP_LEVEL_DIRS.contains(&dir_name.as_str()) {
-            continue;
-        }
-        let manifest_path = format!("{dir_name}/{SHARD_MANIFEST_FILE}");
-        if source.exists(&manifest_path) {
-            shard_dirs.insert(dir_name, ());
-        }
-    }
-
-    for (stem, ()) in shard_dirs.iter() {
-        if monoliths.get(stem).is_some() {
-            return Err(SimError::Invariant {
-                reason: format!(
-                    "dual-existence error: both '{stem}.json' and '{stem}/{SHARD_MANIFEST_FILE}' exist"
-                ),
-            });
-        }
-    }
-
-    let mut all: OrdMap<String, ()> = OrdMap::new();
-    for (stem, ()) in monoliths.iter() {
-        all.insert(stem.clone(), ());
-    }
-    for (stem, ()) in shard_dirs.iter() {
-        all.insert(stem.clone(), ());
-    }
-    let mut stems: Vec<String> = all.iter().map(|(s, ())| s.clone()).collect();
+    let mut stems: Vec<String> = all_by_lower.values().cloned().collect();
     stems.sort();
     Ok(stems)
 }
@@ -107,36 +150,28 @@ pub fn load_logical_stem(
     source: &dyn AssetSource,
     stem: &str,
 ) -> SimResult<(Value, LoadedSourceKind, u64)> {
-    if IGNORED_TOP_LEVEL_DIRS.contains(&stem) {
+    let (mono_path, manifest_path) = validate_stem(stem)?;
+    if is_ignored_top_level(stem) {
         return Err(SimError::InvalidRequest {
             reason: format!("ignored directory '{stem}' cannot be loaded as an active stem"),
         });
     }
-    let mono_path = format!("{stem}.json");
-    let manifest_path = format!("{stem}/{SHARD_MANIFEST_FILE}");
-    let has_mono = source.exists(&mono_path);
-    let has_shard = source.exists(&manifest_path);
-
-    if has_mono && has_shard {
-        return Err(SimError::Invariant {
-            reason: format!("dual-existence error: both '{mono_path}' and '{manifest_path}' exist"),
-        });
+    match source.resolve_stem_kind(stem)? {
+        Some(LoadedSourceKind::Monolith) => {
+            let bytes = source.read_bytes(&mono_path)?;
+            let len = bytes.len() as u64;
+            let value = parse_json_strict(&bytes, &mono_path)?;
+            Ok((value, LoadedSourceKind::Monolith, len))
+        }
+        Some(LoadedSourceKind::Sharded) => {
+            let (value, total_bytes) = load_sharded_stem(source, stem, &manifest_path)?;
+            Ok((value, LoadedSourceKind::Sharded, total_bytes))
+        }
+        None => Err(SimError::NotFound {
+            kind: "active_data_stem",
+            id: stem.to_owned(),
+        }),
     }
-    if has_mono {
-        let bytes = source.read_bytes(&mono_path)?;
-        let len = bytes.len() as u64;
-        let value = parse_json_strict(&bytes, &mono_path)?;
-        return Ok((value, LoadedSourceKind::Monolith, len));
-    }
-    if has_shard {
-        let (value, total_bytes) = load_sharded_stem(source, stem, &manifest_path)?;
-        return Ok((value, LoadedSourceKind::Sharded, total_bytes));
-    }
-
-    Err(SimError::NotFound {
-        kind: "active_data_stem",
-        id: stem.to_owned(),
-    })
 }
 
 fn load_sharded_stem(
@@ -144,45 +179,65 @@ fn load_sharded_stem(
     stem: &str,
     manifest_path: &str,
 ) -> SimResult<(Value, u64)> {
-    let manifest_bytes = source.read_bytes(manifest_path)?;
+    let manifest_is_override = source.try_is_override_path(manifest_path)?;
+    let read_layer = |path: &str| {
+        if manifest_is_override {
+            source.read_bytes_in_override(path)
+        } else {
+            source.read_bytes_in_base(path)
+        }
+    };
+    let manifest_bytes = read_layer(manifest_path)?;
     let mut total_bytes = manifest_bytes.len() as u64;
     let manifest_val = parse_json_strict(&manifest_bytes, manifest_path)?;
     let manifest = parse_manifest(stem, manifest_val, manifest_path)?;
 
     let mut merged = Map::new();
     let meta_path = format!("{stem}/{SHARD_META_FILE}");
-    if source.exists(&meta_path) {
-        let meta_bytes = source.read_bytes(&meta_path)?;
-        total_bytes = total_bytes.saturating_add(meta_bytes.len() as u64);
-        let meta_val = parse_json_strict(&meta_bytes, &meta_path)?;
-        let meta_obj = meta_val.as_object().ok_or_else(|| SimError::Invariant {
-            reason: format!("shard meta '{meta_path}' must be a JSON object"),
-        })?;
-        for (k, v) in meta_obj {
-            if let Some(strat) = manifest.merge.get(k)
-                && !matches!(strat, MergeStrategy::Scalar)
-            {
-                return Err(SimError::Invariant {
-                    reason: format!("shard meta '{meta_path}' defines non-scalar key '{k}'"),
-                });
+    let meta_res = read_layer(&meta_path);
+    match meta_res {
+        Ok(meta_bytes) => {
+            total_bytes = total_bytes.saturating_add(meta_bytes.len() as u64);
+            let meta_val = parse_json_strict(&meta_bytes, &meta_path)?;
+            let meta_obj = meta_val.as_object().ok_or_else(|| SimError::Invariant {
+                reason: format!("shard meta '{meta_path}' must be a JSON object"),
+            })?;
+            for (k, v) in meta_obj {
+                if k != "schema_version" && !k.starts_with('_') && manifest.merge.get(k).is_none() {
+                    return Err(SimError::Invariant {
+                        reason: format!(
+                            "undeclared top-level key '{k}' in shard meta '{meta_path}' (not listed in manifest.merge)"
+                        ),
+                    });
+                }
+                if let Some(strat) = manifest.merge.get(k)
+                    && !matches!(strat, MergeStrategy::Scalar)
+                {
+                    return Err(SimError::Invariant {
+                        reason: format!("shard meta '{meta_path}' defines non-scalar key '{k}'"),
+                    });
+                }
+                merged.insert(k.clone(), v.clone());
             }
-            merged.insert(k.clone(), v.clone());
         }
+        Err(SimError::NotFound { .. }) => {}
+        Err(err) => return Err(err),
     }
 
     let mut seen_list_keys: OrdMap<String, OrdMap<String, ()>> = OrdMap::new();
     let mut seen_shards: OrdMap<String, ()> = OrdMap::new();
 
     for shard_file in &manifest.shards {
-        if seen_shards.get(shard_file).is_some() {
+        let dedup_key = shard_file.to_ascii_lowercase();
+        if seen_shards.get(&dedup_key).is_some() {
             return Err(SimError::Invariant {
                 reason: format!("duplicate shard entry '{shard_file}' in '{manifest_path}'"),
             });
         }
-        seen_shards.insert(shard_file.clone(), ());
+        seen_shards.insert(dedup_key, ());
 
         let shard_path = format!("{stem}/{shard_file}");
-        let shard_bytes = source.read_bytes(&shard_path)?;
+        let shard_bytes = read_layer(&shard_path)?;
         total_bytes = total_bytes.saturating_add(shard_bytes.len() as u64);
         let shard_val = parse_json_strict(&shard_bytes, &shard_path)?;
         let shard_obj = shard_val.as_object().ok_or_else(|| SimError::Invariant {
@@ -190,21 +245,30 @@ fn load_sharded_stem(
         })?;
 
         for (k, v) in shard_obj {
-            let strategy = manifest
-                .merge
-                .get(k)
-                .cloned()
-                .unwrap_or(MergeStrategy::Scalar);
+            let strategy = match manifest.merge.get(k) {
+                Some(s) => s.clone(),
+                None if k == "schema_version" || k.starts_with('_') => MergeStrategy::Scalar,
+                None => {
+                    return Err(SimError::Invariant {
+                        reason: format!(
+                            "undeclared top-level key '{k}' in shard '{shard_path}' (not listed in manifest.merge)"
+                        ),
+                    });
+                }
+            };
             match strategy {
                 MergeStrategy::Scalar => {
-                    if merged.contains_key(k) {
+                    if k == "_doc" {
+                        merged.insert(k.clone(), v.clone());
+                    } else if merged.contains_key(k) {
                         return Err(SimError::Invariant {
                             reason: format!(
                                 "duplicate scalar/meta key '{k}' in shard '{shard_path}'"
                             ),
                         });
+                    } else {
+                        merged.insert(k.clone(), v.clone());
                     }
-                    merged.insert(k.clone(), v.clone());
                 }
                 MergeStrategy::ConcatList { ref unique_key } => {
                     let src_arr = v.as_array().ok_or_else(|| SimError::Invariant {
@@ -233,9 +297,12 @@ fn load_sharded_stem(
                             let id_val = item
                                 .as_object()
                                 .and_then(|obj| obj.get(uk))
+                                .filter(|v| {
+                                    !v.is_null() && !matches!(v, Value::String(s) if s.is_empty())
+                                })
                                 .ok_or_else(|| SimError::Invariant {
                                     reason: format!(
-                                        "shard '{shard_path}' key '{k}' item missing unique_key '{uk}'"
+                                        "shard '{shard_path}' key '{k}' item missing non-empty unique_key '{uk}'"
                                     ),
                                 })?;
                             let id_token = canonical_unique_token(id_val);
@@ -290,7 +357,27 @@ fn load_sharded_stem(
 fn canonical_unique_token(val: &Value) -> String {
     match val {
         Value::String(s) => format!("s:{s}"),
-        Value::Number(n) => format!("n:{n}"),
+        Value::Number(n) => {
+            if let Some(i) = n.as_i64() {
+                format!("n:{i}")
+            } else if let Some(u) = n.as_u64() {
+                format!("n:{u}")
+            } else if let Some(f) = n.as_f64() {
+                if f == 0.0 {
+                    "n:0".to_owned()
+                } else if f.is_finite()
+                    && f.fract() == 0.0
+                    && f >= (i64::MIN as f64)
+                    && f < 9_223_372_036_854_775_808.0
+                {
+                    format!("n:{}", f as i64)
+                } else {
+                    format!("n:{f}")
+                }
+            } else {
+                format!("n:{n}")
+            }
+        }
         Value::Bool(b) => format!("b:{b}"),
         other => format!("j:{other}"),
     }
@@ -357,12 +444,28 @@ fn parse_manifest(expected_stem: &str, value: Value, path: &str) -> SimResult<Sh
             .ok_or_else(|| SimError::Invariant {
                 reason: format!("shard manifest '{path}' missing shards array"),
             })?;
+    if shards_arr.is_empty() {
+        return Err(SimError::Invariant {
+            reason: format!("shard manifest '{path}' must list at least one shard"),
+        });
+    }
     let mut shards = Vec::with_capacity(shards_arr.len());
     for entry in shards_arr {
-        let name = entry.as_str().ok_or_else(|| SimError::Invariant {
+        let raw_name = entry.as_str().ok_or_else(|| SimError::Invariant {
             reason: format!("shard manifest '{path}' contains non-string shard entry"),
         })?;
-        shards.push(name.to_owned());
+        let name = crate::loader::validate_logical_path(raw_name)?;
+        let base = name.rsplit('/').next().unwrap_or(&name);
+        if base.eq_ignore_ascii_case(SHARD_META_FILE)
+            || base.eq_ignore_ascii_case(SHARD_MANIFEST_FILE)
+        {
+            return Err(SimError::Invariant {
+                reason: format!(
+                    "shard manifest '{path}' lists reserved file '{raw_name}' as a shard"
+                ),
+            });
+        }
+        shards.push(name);
     }
 
     Ok(ShardManifest {
@@ -386,6 +489,16 @@ fn parse_merge_strategy(rule: &Value, key: &str, path: &str) -> SimResult<MergeS
         };
     }
     if let Some(obj) = rule.as_object() {
+        let key_count = usize::from(obj.contains_key("strategy"))
+            + usize::from(obj.contains_key("kind"))
+            + usize::from(obj.contains_key("type"));
+        if key_count > 1 {
+            return Err(SimError::Invariant {
+                reason: format!(
+                    "merge rule for key '{key}' in '{path}' must specify only one of 'strategy', 'kind', or 'type'"
+                ),
+            });
+        }
         let kind = obj
             .get("strategy")
             .or_else(|| obj.get("kind"))
@@ -394,14 +507,32 @@ fn parse_merge_strategy(rule: &Value, key: &str, path: &str) -> SimResult<MergeS
             .ok_or_else(|| SimError::Invariant {
                 reason: format!("object merge rule for key '{key}' in '{path}' missing strategy"),
             })?;
+        for field in obj.keys() {
+            let allowed = matches!(field.as_str(), "strategy" | "kind" | "type")
+                || (field == "unique_key" && kind == "concat_list");
+            if !allowed {
+                return Err(SimError::Invariant {
+                    reason: format!(
+                        "unexpected merge-rule field '{field}' for strategy '{kind}' on key '{key}' in '{path}'"
+                    ),
+                });
+            }
+        }
         return match kind {
             "scalar" | "meta" => Ok(MergeStrategy::Scalar),
             "merge_dict" => Ok(MergeStrategy::MergeDict),
             "concat_list" => {
-                let unique_key = obj
-                    .get("unique_key")
-                    .and_then(Value::as_str)
-                    .map(str::to_owned);
+                let unique_key = match obj.get("unique_key") {
+                    None => None,
+                    Some(Value::String(field)) if !field.is_empty() => Some(field.clone()),
+                    Some(_) => {
+                        return Err(SimError::Invariant {
+                            reason: format!(
+                                "unique_key for key '{key}' in '{path}' must be a non-empty string"
+                            ),
+                        });
+                    }
+                };
                 Ok(MergeStrategy::ConcatList { unique_key })
             }
             other => Err(SimError::Invariant {

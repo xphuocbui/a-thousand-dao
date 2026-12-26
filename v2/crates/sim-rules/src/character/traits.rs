@@ -22,6 +22,24 @@ pub const ALL_KINDS: &[&str] = &[
     "coping",
 ];
 
+/// Returns the v1 Vietnamese `KIND_LABELS` prefix for trait category `kind` (`npc_traits.gd:14-25`).
+#[must_use]
+pub fn kind_label(kind: &str) -> &'static str {
+    match kind {
+        "personality" => "Tính tình",
+        "callings" => "Nghề nghiệp",
+        "fate" => "Bẩm sinh",
+        "gained" => "Hậu thiên",
+        "upbringing" => "Xuất thân",
+        "talent" => "Thiên phú",
+        "path" => "Tu hành",
+        "lifestyle" => "Thú vui",
+        "health" => "Thương bệnh",
+        "coping" => "Ứng phó",
+        _ => "Đặc tính",
+    }
+}
+
 /// Single pre-parsed stat modifier attached to a trait definition or tier.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TraitModDef {
@@ -36,7 +54,7 @@ pub struct TraitModDef {
 /// Resolved trait stat row emitted into a [`super::stat_sheet::StatSheet`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct TraitRow {
-    /// Human/source label (`"Trait: <name>"`).
+    /// Human/source label (`"<KIND_LABEL>: <name>"`, e.g. `"Tính tình: <name>"`).
     pub source: String,
     /// Stat key.
     pub stat: String,
@@ -51,10 +69,14 @@ pub struct TraitRow {
 pub struct TraitEffects {
     /// Trait ID -> display name.
     pub names: OrdMap<String, String>,
+    /// Trait ID -> category kind slug (`"personality"`, `"talent"`, etc.).
+    pub kinds: OrdMap<String, String>,
     /// Trait ID -> plain/scoped modifiers (non-tiered traits).
     pub mods: OrdMap<String, Vec<TraitModDef>>,
     /// Trait ID -> tier index (`0..`) -> modifiers (tiered talent traits).
     pub talent_tiers: OrdMap<String, Vec<Vec<TraitModDef>>>,
+    /// Trait ID -> tier index (`0..`) -> localized display name (tiered talent traits).
+    pub talent_tier_names: OrdMap<String, Vec<String>>,
     /// Symmetric opposed trait pairs `(a, b)`.
     pub opposed_pairs: Vec<(String, String)>,
 }
@@ -130,14 +152,15 @@ pub fn held_traits(person: &PersonRecord) -> Vec<(String, Option<usize>)> {
         {
             out.push((c.id.clone(), None));
         }
-    }
-    for raw in &person.traits {
-        let val = DataVal::from_json(raw);
-        if let Some(id) = val.as_str()
-            && !id.is_empty()
-            && !out.iter().any(|(existing, _)| existing == id)
-        {
-            out.push((id.to_owned(), None));
+    } else {
+        for raw in &person.traits {
+            let val = DataVal::from_json(raw);
+            if let Some(id) = val.as_str()
+                && !id.is_empty()
+                && !out.iter().any(|(existing, _)| existing == id)
+            {
+                out.push((id.to_owned(), None));
+            }
         }
     }
     out
@@ -151,6 +174,8 @@ pub fn held_traits(person: &PersonRecord) -> Vec<(String, Option<usize>)> {
 pub fn effects_from_game_data(gd: &GameData) -> TraitEffects {
     let mut out = TraitEffects::default();
     let mut seen_opposed: Vec<(String, String)> = Vec::new();
+    let mut personality_sets: OrdMap<i64, Vec<String>> = OrdMap::new();
+    let mut fate_pairs: OrdMap<String, Vec<String>> = OrdMap::new();
     let push_opposed = |pairs: &mut Vec<(String, String)>, a: &str, b: &str| {
         if a.is_empty() || b.is_empty() || a == b {
             return;
@@ -164,14 +189,17 @@ pub fn effects_from_game_data(gd: &GameData) -> TraitEffects {
     };
 
     for (_, _, t) in gd.traits.iter() {
-        let display = if !t.name.is_empty() {
-            t.name.clone()
-        } else if !t.name_vi.is_empty() {
+        let display = if !t.name_vi.is_empty() {
             t.name_vi.clone()
+        } else if !t.name.is_empty() {
+            t.name.clone()
         } else {
             t.id.clone()
         };
         out.names.insert(t.id.clone(), display);
+        if !t.category.is_empty() {
+            out.kinds.insert(t.id.clone(), t.category.clone());
+        }
 
         if t.category == "talent" {
             if let Some(tiers_val) = t.fields.get("tiers").and_then(DataVal::as_list) {
@@ -194,15 +222,24 @@ pub fn effects_from_game_data(gd: &GameData) -> TraitEffects {
                     if let Some(rows) = tv.get("rows").and_then(DataVal::as_list) {
                         parse_mod_rows(rows, &mut tier_mods);
                     }
-                    if let Some(boon) = tv.get("boon").and_then(DataVal::as_list) {
-                        parse_mod_rows(boon, &mut tier_mods);
-                    }
-                    if let Some(cost) = tv.get("cost").and_then(DataVal::as_list) {
-                        parse_mod_rows(cost, &mut tier_mods);
-                    }
                     parsed_tiers.push(tier_mods);
                 }
                 out.talent_tiers.insert(t.id.clone(), parsed_tiers);
+            }
+            if let Some(names_val) = t
+                .fields
+                .get("tier_names_vi")
+                .or_else(|| t.fields.get("tier_names"))
+                .and_then(DataVal::as_list)
+            {
+                let tier_names: Vec<String> = names_val
+                    .iter()
+                    .filter_map(DataVal::as_str)
+                    .map(str::to_owned)
+                    .collect();
+                if !tier_names.is_empty() {
+                    out.talent_tier_names.insert(t.id.clone(), tier_names);
+                }
             }
         } else {
             let mut mods = Vec::new();
@@ -220,6 +257,56 @@ pub fn effects_from_game_data(gd: &GameData) -> TraitEffects {
 
         for opp in &t.opposed {
             push_opposed(&mut seen_opposed, &t.id, opp);
+        }
+        if t.category == "personality"
+            && let Some(set_id) = t.fields.get("set").and_then(DataVal::as_i64)
+            && set_id >= 0
+        {
+            match personality_sets.get_mut(&set_id) {
+                Some(ids) => {
+                    if !ids.iter().any(|x| x == &t.id) {
+                        ids.push(t.id.clone());
+                    }
+                }
+                None => {
+                    personality_sets.insert(set_id, vec![t.id.clone()]);
+                }
+            }
+        }
+        if t.category == "fate"
+            && let Some(pair_key) = t.fields.get("pair").and_then(DataVal::as_str)
+            && !pair_key.is_empty()
+        {
+            let pk = pair_key.to_owned();
+            match fate_pairs.get_mut(&pk) {
+                Some(ids) => {
+                    if !ids.iter().any(|x| x == &t.id) {
+                        ids.push(t.id.clone());
+                    }
+                }
+                None => {
+                    fate_pairs.insert(pk, vec![t.id.clone()]);
+                }
+            }
+        }
+    }
+
+    for (_, ids) in personality_sets.iter() {
+        for i in 0..ids.len() {
+            for j in (i + 1)..ids.len() {
+                let (a, b) = (ids[i].as_str(), ids[j].as_str());
+                if (a == "callous" && b == "cruel") || (a == "cruel" && b == "callous") {
+                    continue;
+                }
+                push_opposed(&mut seen_opposed, a, b);
+            }
+        }
+    }
+    for (_, ids) in fate_pairs.iter() {
+        for i in 0..ids.len() {
+            for j in (i + 1)..ids.len() {
+                push_opposed(&mut seen_opposed, &ids[i], &ids[j]);
+            }
         }
     }
 
@@ -304,20 +391,46 @@ pub fn add_mods(
     let mut rows = Vec::new();
     let top_el = own_top_element(lc);
     for (tid, tier) in held_traits(person) {
-        let label = resolve_trait_name(gd, effects, &tid);
-        let source = format!("Trait: {label}");
+        let clamped_tier = tier.map(|ti| {
+            effects
+                .talent_tiers
+                .get(&tid)
+                .map_or(ti, |tiers| ti.min(tiers.len().saturating_sub(1)))
+        });
+        let label = clamped_tier
+            .and_then(|ti| {
+                effects
+                    .talent_tier_names
+                    .get(&tid)
+                    .and_then(|names| names.get(ti))
+                    .filter(|s| !s.is_empty())
+                    .cloned()
+            })
+            .unwrap_or_else(|| resolve_trait_name(gd, effects, &tid));
+        let kind_str = if tier.is_some() {
+            "talent"
+        } else {
+            effects
+                .kinds
+                .get(&tid)
+                .map(String::as_str)
+                .unwrap_or_else(|| resolve_trait_kind(gd, &tid))
+        };
+        let source = format!("{}: {label}", kind_label(kind_str));
         let defs = match tier {
             Some(ti) => effects
                 .talent_tiers
                 .get(&tid)
-                .and_then(|tiers| tiers.get(ti)),
+                .and_then(|tiers| tiers.get(ti.min(tiers.len().saturating_sub(1)))),
             None => effects.mods.get(&tid),
         };
         let Some(defs) = defs else {
             continue;
         };
         for m in defs {
-            let scope = resolve_scope(&m.scope, top_el);
+            let Some(scope) = resolve_scope(&m.scope, top_el) else {
+                continue;
+            };
             rows.push(TraitRow {
                 source: source.clone(),
                 stat: m.stat.clone(),
@@ -343,22 +456,28 @@ pub fn add_mods_numeric(
             Some(ti) => effects
                 .talent_tiers
                 .get(&tid)
-                .and_then(|tiers| tiers.get(ti)),
+                .and_then(|tiers| tiers.get(ti.min(tiers.len().saturating_sub(1)))),
             None => effects.mods.get(&tid),
         };
         let Some(defs) = defs else {
             continue;
         };
         for m in defs {
-            out.push((m.stat.clone(), m.value, resolve_scope(&m.scope, top_el)));
+            if let Some(scope) = resolve_scope(&m.scope, top_el) {
+                out.push((m.stat.clone(), m.value, scope));
+            }
         }
     }
     out
 }
 
-fn resolve_scope(raw: &[String], top_el: Option<&'static str>) -> Vec<String> {
+/// Resolves `own_top_element` in a trait row's scope.
+///
+/// Returns `None` when the row names it but the root has no base element (pure variant roots):
+/// the row is omitted, never widened to an unscoped bonus (rule 7, AC-NT-54).
+fn resolve_scope(raw: &[String], top_el: Option<&'static str>) -> Option<Vec<String>> {
     raw.iter()
-        .filter_map(|tag| {
+        .map(|tag| {
             if tag == "own_top_element" {
                 top_el.map(str::to_owned)
             } else {
@@ -369,21 +488,29 @@ fn resolve_scope(raw: &[String], top_el: Option<&'static str>) -> Vec<String> {
 }
 
 fn resolve_trait_name(gd: &GameData, effects: &TraitEffects, tid: &str) -> String {
-    if let Some(name) = effects.names.get(&tid.to_owned())
+    if let Some(name) = effects.names.get(tid)
         && !name.is_empty()
     {
         return name.clone();
     }
-    if let Some(id) = gd.traits.id_of(tid)
-        && let Some(t) = gd.traits.get(id)
-        && !t.name.is_empty()
-    {
-        return t.name.clone();
-    }
     for (_, _, t) in gd.traits.iter() {
-        if t.id == tid && !t.name.is_empty() {
-            return t.name.clone();
+        if t.id == tid {
+            if !t.name_vi.is_empty() {
+                return t.name_vi.clone();
+            }
+            if !t.name.is_empty() {
+                return t.name.clone();
+            }
         }
     }
     tid.to_owned()
+}
+
+fn resolve_trait_kind<'a>(gd: &'a GameData, tid: &str) -> &'a str {
+    for (_, _, t) in gd.traits.iter() {
+        if t.id == tid && !t.category.is_empty() {
+            return t.category.as_str();
+        }
+    }
+    ""
 }

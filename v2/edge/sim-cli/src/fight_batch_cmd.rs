@@ -6,8 +6,31 @@ use serde_json::{Value, json};
 use sim_data::{FsAssetSource, GameData};
 use sim_session::soak_runner::{FightBatchRequest, run_fight_batch};
 
-/// Executes a JSONL batch of fighter pairs and writes JSONL outcomes.
+#[allow(clippy::disallowed_methods)]
+fn read_text_fs(path: &Path) -> Result<String, String> {
+    std::fs::read_to_string(path).map_err(|err| format!("failed to read {}: {err}", path.display()))
+}
+
+#[allow(clippy::disallowed_methods)]
+fn write_text_fs(out_path: &Path, content: &str) -> Result<(), String> {
+    if let Some(parent) = out_path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent)
+            .map_err(|err| format!("failed to create {}: {err}", parent.display()))?;
+    }
+    std::fs::write(out_path, content)
+        .map_err(|err| format!("failed to write {}: {err}", out_path.display()))
+}
+
 #[allow(clippy::disallowed_types, clippy::disallowed_methods)]
+fn measure_elapsed_ms<T>(f: impl FnOnce() -> T) -> (T, f64) {
+    let start = std::time::Instant::now();
+    let value = f();
+    (value, start.elapsed().as_secs_f64() * 1000.0)
+}
+
+/// Executes a JSONL batch of fighter pairs and writes JSONL outcomes.
 pub fn run_fight_batch_cmd(
     data_dir: &Path,
     input_path: &Path,
@@ -17,8 +40,7 @@ pub fn run_fight_batch_cmd(
     let source = FsAssetSource::new(data_dir, None);
     let gd = GameData::load(&source).map_err(|err| format!("GameData::load failed: {err}"))?;
 
-    let raw = std::fs::read_to_string(input_path)
-        .map_err(|err| format!("failed to read {}: {err}", input_path.display()))?;
+    let raw = read_text_fs(input_path)?;
     let mut requests = Vec::new();
     for (idx, line) in raw.lines().enumerate() {
         let trimmed = line.trim();
@@ -30,17 +52,17 @@ pub fn run_fight_batch_cmd(
         requests.push(req);
     }
 
-    let t0 = std::time::Instant::now();
-    let results = run_fight_batch(&gd, &requests, parallel)
-        .map_err(|err| format!("fight batch failed: {err}"))?;
-    let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
-
-    if let Some(parent) = out_path.parent()
-        && !parent.as_os_str().is_empty()
-    {
-        std::fs::create_dir_all(parent)
-            .map_err(|err| format!("failed to create {}: {err}", parent.display()))?;
+    let (results_res, elapsed_ms) =
+        measure_elapsed_ms(|| run_fight_batch(&gd, &requests, parallel));
+    let results = results_res.map_err(|err| format!("fight batch failed: {err}"))?;
+    if results.len() != requests.len() {
+        return Err(format!(
+            "fight batch returned {} results for {} requests",
+            results.len(),
+            requests.len()
+        ));
     }
+
     let mut buf = String::new();
     for row in &results {
         let line = serde_json::to_string(row)
@@ -48,8 +70,7 @@ pub fn run_fight_batch_cmd(
         buf.push_str(&line);
         buf.push('\n');
     }
-    std::fs::write(out_path, buf)
-        .map_err(|err| format!("failed to write {}: {err}", out_path.display()))?;
+    write_text_fs(out_path, &buf)?;
 
     Ok(json!({
         "ok": true,

@@ -47,8 +47,6 @@ export const VALID_ARTIFACT_BASES: readonly string[] = [
 
 export const MULTI_JOB_KINDS: readonly string[] = [
   "seal_phu_bao",
-  "forge_artifact",
-  "refine_batch",
 ];
 
 export const REFINING_FORGE_ICON = resolveBuildingIcon("artifact_forge");
@@ -94,10 +92,9 @@ export const REFINING_TABS: ReadonlyArray<{
   },
 ];
 
-/** Returns true when a recipe belongs to the Alchemy workshop tab. */
+/** Returns true only for exact Alchemy category recipes (avoids `"dan"`/`"pill"` collisions on 24 artifacts). */
 export function isAlchemyRecipe(rec: Pick<RefiningRecipeDto, "category" | "recipe_id" | "name">): boolean {
-  const hay = `${rec.category} ${rec.recipe_id} ${rec.name}`.toLowerCase();
-  return hay.includes("alch") || hay.includes("pill") || hay.includes("dan");
+  return rec.category.trim().toLowerCase() === "alchemy";
 }
 
 /** Resolves a verified painted icon for a refining recipe row. */
@@ -107,6 +104,13 @@ export function resolveRecipeIcon(rec: Pick<RefiningRecipeDto, "recipe_id" | "ca
 
 export const REFINING_SCREEN_STYLE: CSSProperties = {
   position: "relative",
+  height: "100%",
+  overflow: "hidden",
+};
+
+export const REFINING_SCROLL_STYLE: CSSProperties = {
+  position: "relative",
+  zIndex: 10,
   height: "100%",
   overflowY: "auto",
   overflowX: "hidden",

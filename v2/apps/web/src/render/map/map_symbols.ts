@@ -1,321 +1,176 @@
 /**
- * Complete v1 hand-painted monument, mine, spirit-vein, Great Project, and bespoke place
- * symbol atlas (ALL 81 verified PNGs under `/assets/map/symbols/` packed in a `9x9` CPU atlas
- * uploaded into ONE `ResourceScope`-owned GPU `Texture`).
+ * Place icons, plinths, and diamonds of the campaign map: one `9x9` atlas of all 81 pictures under
+ * `/assets/map/symbols/`, drawn as two instanced meshes. `map_place_marks.ts` decides what each place gets.
  *
- * Strictly caches ONLY the CPU offscreen `HTMLCanvasElement` across mounts — never
- * `THREE.Texture` GPU objects (`Δtextures === 0` across 30+ mount/unmount cycles).
+ * The packed atlas is 21 MB, so the CPU canvas is only held weakly once the GPU has it.
  */
 
 import * as THREE from "three";
-import type { MapPlacePin } from "@ttd/bridge-types";
 import type { ResourceScope } from "../resource_scope.js";
-import { loadImageElement, type MapStaticData } from "./map_assets.js";
+import { loadImageElement } from "./map_assets.js";
 import { MAP_WORLD_SCALE, tileToWorld } from "./map_camera.js";
-import { SYMBOL_FRAG, SYMBOL_VERT } from "./map_shaders.js";
+import { createUnitQuadGeometry } from "./map_geometry.js";
+import { MAP_RENDER_ORDER } from "./map_layers.js";
+import { ALL_SYMBOL_URLS, isAtTile, placeMarks, type MapPlace } from "./map_place_marks.js";
+import { GROUND_MARK, GROUND_MARK_FRAG, GROUND_MARK_VERT, SYMBOL_FRAG, SYMBOL_VERT } from "./map_shaders.js";
+import { configureArtTexture, uploadPicture } from "./map_texture_upload.js";
 
 const ATLAS_GRID = 9;
-const CELL_PX = 128;
-const CELL_PAD_PX = 4;
+export const CELL_PX = 256;
+export const CELL_PAD_PX = 4;
 const ATLAS_SIZE_PX = ATLAS_GRID * CELL_PX;
-const MAX_SYMBOL_INSTANCES = 900;
+const MAX_ICONS = 1800;
+const MAX_MARKS = 3600;
 
-/** All 18 top-level `assets/map/symbols/*.png` + all 63 `assets/map/symbols/places/*.png` = 81. */
-const PLACE_SYMBOL_IDS: readonly string[] = [
-  "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16",
-  "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "184",
-  "193", "214", "230", "260", "263", "284", "302", "330", "337", "359", "361", "364",
-  "367", "372", "376", "406", "423", "427", "441", "449", "519", "527", "537", "558",
-  "565", "874", "948", "1013", "1063", "1105", "1110", "1262", "1328",
-];
+let pendingAtlas: Promise<HTMLCanvasElement | null> | null = null;
+let recentAtlas: WeakRef<HTMLCanvasElement> | null = null;
 
-const TOP_SYMBOL_URLS: readonly string[] = [
-  "/assets/map/symbols/great_seat.png", // 0
-  "/assets/map/symbols/minor_seat.png", // 1
-  "/assets/map/symbols/sect_hall.png", // 2
-  "/assets/map/symbols/city.png", // 3
-  "/assets/map/symbols/market.png", // 4
-  "/assets/map/symbols/town.png", // 5
-  "/assets/map/symbols/village.png", // 6
-  "/assets/map/symbols/mine.png", // 7
-  "/assets/map/symbols/gp_dan_lo.png", // 8
-  "/assets/map/symbols/gp_hai_de.png", // 9
-  "/assets/map/symbols/gp_ho_thanh_dai_tran.png", // 10
-  "/assets/map/symbols/gp_linh_dien.png", // 11
-  "/assets/map/symbols/gp_linh_mach_cu.png", // 12
-  "/assets/map/symbols/gp_tang_kinh_cac.png", // 13
-  "/assets/map/symbols/gp_thien_the.png", // 14
-  "/assets/map/symbols/gp_thuong_hoi_quan.png", // 15
-  "/assets/map/symbols/gp_tinh_that.png", // 16
-  "/assets/map/symbols/gp_tu_linh_dai_tran.png", // 17
-];
-
-export const ALL_SYMBOL_URLS: readonly string[] = [
-  ...TOP_SYMBOL_URLS,
-  ...PLACE_SYMBOL_IDS.map((id) => `/assets/map/symbols/places/${id}.png`),
-];
-
-const PLACE_SLOT_OFFSET = TOP_SYMBOL_URLS.length;
-const BESPOKE_SLOT_BY_PLACE_ID: Readonly<Record<string, number>> = Object.fromEntries(
-  PLACE_SYMBOL_IDS.map((id, idx) => [id, PLACE_SLOT_OFFSET + idx]),
-);
-
-let cachedAtlasPromise: Promise<HTMLCanvasElement | null> | null = null;
-
-/** Loads and packs all 81 real v1 painted symbol PNGs into a single CPU `1152x1152` canvas once. */
-export function loadSymbolAtlasCanvas(): Promise<HTMLCanvasElement | null> {
-  if (cachedAtlasPromise !== null) {
-    return cachedAtlasPromise;
-  }
-  cachedAtlasPromise = (async (): Promise<HTMLCanvasElement | null> => {
-    const images = await Promise.all(ALL_SYMBOL_URLS.map((url) => loadImageElement(url)));
-    if (!images.some((img) => img !== null)) {
-      return null;
-    }
-    const canvas = document.createElement("canvas");
-    canvas.width = ATLAS_SIZE_PX;
-    canvas.height = ATLAS_SIZE_PX;
-    const ctx = canvas.getContext("2d");
-    if (ctx === null) {
-      return null;
-    }
-    ctx.clearRect(0, 0, ATLAS_SIZE_PX, ATLAS_SIZE_PX);
-    const drawSide = CELL_PX - CELL_PAD_PX * 2;
-    for (let slot = 0; slot < ALL_SYMBOL_URLS.length; slot += 1) {
-      const img = images[slot];
-      if (img === null || img === undefined) continue;
-      const col = slot % ATLAS_GRID;
-      const row = Math.floor(slot / ATLAS_GRID);
-      const dx = col * CELL_PX + CELL_PAD_PX;
-      const dy = row * CELL_PX + CELL_PAD_PX;
-      ctx.drawImage(img, dx, dy, drawSide, drawSide);
-    }
-    return canvas;
-  })().catch(() => {
-    cachedAtlasPromise = null;
-    return null;
+async function packAtlas(): Promise<HTMLCanvasElement | null> {
+  const images = await Promise.all(ALL_SYMBOL_URLS.map((url) => loadImageElement(url)));
+  if (!images.some((img) => img !== null)) return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = ATLAS_SIZE_PX;
+  canvas.height = ATLAS_SIZE_PX;
+  const ctx = canvas.getContext("2d");
+  if (ctx === null) return null;
+  ctx.imageSmoothingQuality = "high";
+  const side = CELL_PX - CELL_PAD_PX * 2;
+  images.forEach((img, slot) => {
+    if (img === null) return;
+    const x = (slot % ATLAS_GRID) * CELL_PX + CELL_PAD_PX;
+    const y = Math.floor(slot / ATLAS_GRID) * CELL_PX + CELL_PAD_PX;
+    ctx.drawImage(img, x, y, side, side);
   });
-  return cachedAtlasPromise;
+  return canvas;
 }
 
-interface SymbolRecord {
-  readonly tileX: number;
-  readonly tileY: number;
-  readonly slot: number;
-  readonly farPx: number;
-  readonly nearPx: number;
-  readonly minZoom: number;
-  readonly opacity: number;
-  readonly priority: number;
-  readonly isMonument: boolean;
-}
-
-function bespokeSlotFor(placeId: string | undefined, fallback: number): number {
-  if (placeId === undefined) return fallback;
-  const numMatch = /(\d+)$/.exec(placeId);
-  const bespoke = numMatch !== null ? BESPOKE_SLOT_BY_PLACE_ID[numMatch[1] ?? ""] : undefined;
-  return bespoke ?? fallback;
-}
-
-/**
- * Resolves v1 `map_view.gd:_place_reveal_px` zoom gating and sprite sizing from `kind`.
- * Bespoke art overrides only the atlas slot — never size or reveal threshold.
- */
-function slotForKind(
-  kind: string,
-  hasMarket: boolean,
-  fitPx: number,
-  placeId?: string,
-): {
-  readonly slot: number;
-  readonly farPx: number;
-  readonly nearPx: number;
-  readonly minZoom: number;
-  readonly opacity: number;
-  readonly priority: number;
-} | null {
-  const midReveal = fitPx * 1.35;
-  const townReveal = Math.min(6.6, fitPx * 1.65);
-  switch (kind) {
-    case "great_seat":
-      return { slot: bespokeSlotFor(placeId, 0), farPx: 40, nearPx: 74, minZoom: 0, opacity: 1.0, priority: 100 };
-    case "minor_seat":
-      return { slot: bespokeSlotFor(placeId, 1), farPx: 58, nearPx: 58, minZoom: midReveal, opacity: 0.98, priority: 80 };
-    case "sect_hall":
-      return { slot: bespokeSlotFor(placeId, 2), farPx: 50, nearPx: 50, minZoom: midReveal, opacity: 0.96, priority: 68 };
-    case "city":
-      return { slot: bespokeSlotFor(placeId, 3), farPx: 64, nearPx: 64, minZoom: midReveal, opacity: 0.98, priority: 74 };
-    case "market":
-      return { slot: bespokeSlotFor(placeId, 4), farPx: 48, nearPx: 48, minZoom: townReveal, opacity: 0.96, priority: 64 };
-    case "town":
-      return { slot: bespokeSlotFor(placeId, 5), farPx: 46, nearPx: 46, minZoom: townReveal, opacity: 0.92, priority: 44 };
-    case "village":
-      return { slot: bespokeSlotFor(placeId, 6), farPx: 32, nearPx: 32, minZoom: 10.5, opacity: 0.85, priority: 20 };
-    case "mine":
-      // v1 never draws a silhouette sprite for mines (revealed only as understated landmarks close up).
-      return null;
-    case "spirit_vein":
-      return { slot: bespokeSlotFor(placeId, 12), farPx: 28, nearPx: 38, minZoom: 8.0, opacity: 0.94, priority: 58 };
-    default:
-      if (hasMarket) {
-        return { slot: bespokeSlotFor(placeId, 4), farPx: 48, nearPx: 48, minZoom: townReveal, opacity: 0.92, priority: 55 };
-      }
-      return null;
-  }
-}
-
-/** Owns the single instanced painted landmark mesh & 81-slot atlas texture inside `MapScene`. */
-export class MapSymbolLayers {
-  private readonly dummy = new THREE.Object3D();
-  private readonly mesh: THREE.InstancedMesh;
-  private readonly material: THREE.ShaderMaterial;
-  private readonly slots = new Float32Array(MAX_SYMBOL_INSTANCES);
-  private readonly pxRanges = new Float32Array(MAX_SYMBOL_INSTANCES * 2);
-  private readonly minZooms = new Float32Array(MAX_SYMBOL_INSTANCES);
-  private readonly opacities = new Float32Array(MAX_SYMBOL_INSTANCES);
-  private readonly slotAttr: THREE.InstancedBufferAttribute;
-  private readonly pxAttr: THREE.InstancedBufferAttribute;
-  private readonly minZoomAttr: THREE.InstancedBufferAttribute;
-  private readonly opacityAttr: THREE.InstancedBufferAttribute;
-  private emphasizeMonuments = false;
-
-  constructor(scope: ResourceScope, scene: THREE.Scene, pxPerTile: number) {
-    const geom = scope.createBufferGeometry();
-    geom.setAttribute(
-      "position",
-      new THREE.BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3),
-    );
-    geom.setAttribute("uv", new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2));
-    geom.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1));
-
-    this.slotAttr = new THREE.InstancedBufferAttribute(this.slots, 1);
-    this.pxAttr = new THREE.InstancedBufferAttribute(this.pxRanges, 2);
-    this.minZoomAttr = new THREE.InstancedBufferAttribute(this.minZooms, 1);
-    this.opacityAttr = new THREE.InstancedBufferAttribute(this.opacities, 1);
-    geom.setAttribute("aAtlasSlot", this.slotAttr);
-    geom.setAttribute("aPxRange", this.pxAttr);
-    geom.setAttribute("aMinZoom", this.minZoomAttr);
-    geom.setAttribute("aOpacity", this.opacityAttr);
-
-    const placeholder = scope.createDataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
-    placeholder.needsUpdate = true;
-
-    this.material = scope.createShaderMaterial({
-      vertexShader: SYMBOL_VERT,
-      fragmentShader: SYMBOL_FRAG,
-      transparent: true,
-      depthWrite: false,
-      uniforms: {
-        uAtlasTex: { value: placeholder },
-        uHasAtlas: { value: 0 },
-        uPxPerTile: { value: pxPerTile },
-        uWorldScale: { value: MAP_WORLD_SCALE },
-        uAtlasGrid: { value: ATLAS_GRID },
-      },
+/** Packs all 81 place pictures into one canvas; a failed load is tried again on the next mount. */
+export function loadSymbolAtlasCanvas(): Promise<HTMLCanvasElement | null> {
+  const recent = recentAtlas?.deref();
+  if (recent !== undefined) return Promise.resolve(recent);
+  pendingAtlas ??= packAtlas()
+    .catch(() => null)
+    .then((canvas) => {
+      pendingAtlas = null;
+      recentAtlas = canvas === null ? null : new WeakRef(canvas);
+      return canvas;
     });
+  return pendingAtlas;
+}
 
-    this.mesh = scope.own(new THREE.InstancedMesh(geom, this.material, MAX_SYMBOL_INSTANCES));
+/** Instanced attribute buffers of one mesh, written row by row. */
+class InstanceTable {
+  readonly mesh: THREE.InstancedMesh;
+  private readonly attributes: readonly THREE.InstancedBufferAttribute[];
+  private readonly matrix = new THREE.Matrix4();
+  private rows = 0;
+
+  constructor(scope: ResourceScope, scene: THREE.Scene, material: THREE.ShaderMaterial, capacity: number, renderOrder: number, layout: Readonly<Record<string, number>>) {
+    const geom = createUnitQuadGeometry(scope);
+    this.attributes = Object.entries(layout).map(([name, size]) => {
+      const attribute = new THREE.InstancedBufferAttribute(new Float32Array(capacity * size), size);
+      geom.setAttribute(name, attribute);
+      return attribute;
+    });
+    this.mesh = scope.own(new THREE.InstancedMesh(geom, material, capacity));
     this.mesh.count = 0;
-    this.mesh.position.z = 0.055;
     this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 4;
+    this.mesh.renderOrder = renderOrder;
     scene.add(this.mesh);
   }
 
-  /** Uploads the pre-packed CPU 81-slot atlas canvas into a `ResourceScope`-owned GPU texture. */
-  attachAtlasCanvas(scope: ResourceScope, atlasCanvas: HTMLCanvasElement): void {
-    const tex = scope.createTexture();
-    tex.image = atlasCanvas;
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.generateMipmaps = true;
-    tex.minFilter = THREE.LinearMipmapLinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-    tex.anisotropy = 4;
-    tex.needsUpdate = true;
+  begin(): void {
+    this.rows = 0;
+  }
 
-    const uTex = this.material.uniforms["uAtlasTex"];
-    const uHas = this.material.uniforms["uHasAtlas"];
+  /** Adds an instance at a tile; `values` follow the layout's attribute order. */
+  add(tileX: number, tileY: number, values: readonly (readonly number[])[]): void {
+    if (this.rows >= this.mesh.instanceMatrix.count) return;
+    const [x, y] = tileToWorld(tileX, tileY);
+    this.mesh.setMatrixAt(this.rows, this.matrix.makeTranslation(x, y, 0));
+    this.attributes.forEach((attribute, i) => {
+      (attribute.array as Float32Array).set(values[i] ?? [], this.rows * attribute.itemSize);
+    });
+    this.rows += 1;
+  }
+
+  end(): void {
+    this.mesh.count = this.rows;
+    this.mesh.instanceMatrix.needsUpdate = true;
+    for (const attribute of this.attributes) attribute.needsUpdate = true;
+  }
+}
+
+export interface SymbolUpdate {
+  readonly places: readonly MapPlace[];
+  readonly fitPx: number;
+  readonly allNames: boolean;
+  readonly playerTile: readonly [number, number] | null;
+}
+
+/** Owns the icon and ground-mark meshes of one `MapScene` mount. */
+export class MapSymbolLayers {
+  private readonly icons: InstanceTable;
+  private readonly marks: InstanceTable;
+  private readonly iconMaterial: THREE.ShaderMaterial;
+  private readonly pxPerTile = { value: 1 };
+  private emphasizeMonuments = false;
+
+  constructor(scope: ResourceScope, scene: THREE.Scene, pxPerTile: number) {
+    this.pxPerTile.value = pxPerTile;
+    const placeholder = scope.createDataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
+    placeholder.needsUpdate = true;
+    const flat = { transparent: true, depthTest: false, depthWrite: false } as const;
+    this.iconMaterial = scope.createShaderMaterial({
+      ...flat, vertexShader: SYMBOL_VERT, fragmentShader: SYMBOL_FRAG,
+      uniforms: {
+        uAtlasTex: { value: placeholder }, uHasAtlas: { value: 0 }, uPxPerTile: this.pxPerTile,
+        uWorldScale: { value: MAP_WORLD_SCALE }, uAtlasGrid: { value: ATLAS_GRID }, uCellInset: { value: CELL_PAD_PX / ATLAS_SIZE_PX },
+      },
+    });
+    const markMaterial = scope.createShaderMaterial({
+      ...flat, vertexShader: GROUND_MARK_VERT, fragmentShader: GROUND_MARK_FRAG,
+      uniforms: { uPxPerTile: this.pxPerTile, uWorldScale: { value: MAP_WORLD_SCALE } },
+    });
+    this.marks = new InstanceTable(scope, scene, markMaterial, MAX_MARKS, MAP_RENDER_ORDER.diamonds, { aMark: 4, aFade: 2 });
+    this.icons = new InstanceTable(scope, scene, this.iconMaterial, MAX_ICONS, MAP_RENDER_ORDER.symbols, { aIcon: 4, aFade: 3, aTint: 3 });
+  }
+
+  /** Uploads the packed atlas as premultiplied display colour (see `SYMBOL_FRAG`). */
+  attachAtlasCanvas(scope: ResourceScope, canvas: HTMLCanvasElement, renderer: THREE.WebGLRenderer | null): void {
+    const tex = scope.createTexture();
+    configureArtTexture(tex);
+    tex.colorSpace = THREE.NoColorSpace;
+    tex.premultiplyAlpha = true;
+    uploadPicture(tex, canvas, renderer, scope);
+    const uTex = this.iconMaterial.uniforms["uAtlasTex"];
+    const uHas = this.iconMaterial.uniforms["uHasAtlas"];
     if (uTex !== undefined) uTex.value = tex;
     if (uHas !== undefined) uHas.value = 1;
   }
 
   setPxPerTile(pxPerTile: number): void {
-    const uPx = this.material.uniforms["uPxPerTile"];
-    if (uPx !== undefined) uPx.value = pxPerTile;
+    this.pxPerTile.value = pxPerTile;
   }
 
   setEmphasizeMonuments(flag: boolean): void {
     this.emphasizeMonuments = flag;
   }
 
-  /** Rebuilds instance transforms & sprite slots strictly from live place pins with v1 `fitPx` LOD gating. */
-  update(_staticData: MapStaticData | null, livePlaces: readonly MapPlacePin[], fitPx = 1.55): void {
-    const placed: SymbolRecord[] = [];
-    const boost = this.emphasizeMonuments ? 1.28 : 1.0;
-
-    // Pass 1: Place all 7 live Great Sect capitals at their TRUE coordinates & exact bespoke art (never stale provinces).
-    for (const p of livePlaces) {
-      if (p.kind !== "great_seat") continue;
-      placed.push({
-        tileX: p.tile[0] + 0.5,
-        tileY: p.tile[1] + 0.5,
-        slot: bespokeSlotFor(String(p.id), 0),
-        farPx: 40 * boost,
-        nearPx: 74 * boost,
-        minZoom: 0,
-        opacity: 1.0,
-        priority: 100,
-        isMonument: true,
-      });
+  /** Rebuilds every place from the live pins, north to south so nearer icons overlap those behind. */
+  update({ places, fitPx, allNames, playerTile }: SymbolUpdate): void {
+    const seat = (p: MapPlace): number => (p.kind === "great_seat" ? 1 : 0);
+    const sorted = [...places].sort((a, b) => a.tile[1] - b.tile[1] || seat(a) - seat(b) || a.id - b.id);
+    this.icons.begin();
+    this.marks.begin();
+    for (const place of sorted) {
+      const look = placeMarks(place, { fitPx, allNames, isPlayerPlace: isAtTile(place, playerTile), emphasizeMonuments: this.emphasizeMonuments });
+      const x = place.tile[0] + 0.5;
+      const y = place.tile[1] + 0.5;
+      for (const m of look.marks) this.marks.add(x, y, [[GROUND_MARK[m.shape], m.farPx, m.nearPx, look.revealPx], [m.farAlpha, m.nearAlpha]]);
+      for (const i of look.icons) this.icons.add(x, y, [[i.slot, i.farPx, i.nearPx, look.revealPx], [i.farAlpha, i.nearAlpha, i.anchor], i.tint]);
     }
-
-    // Pass 2: Place all other live places strictly gated behind v1 fitPx-relative zoom thresholds (no culling).
-    const candidates: SymbolRecord[] = [];
-    for (const p of livePlaces) {
-      if (p.kind === "great_seat") continue;
-      const spec = slotForKind(p.kind, p.has_market, fitPx, String(p.id));
-      if (spec === null) continue;
-      candidates.push({
-        tileX: p.tile[0] + 0.5,
-        tileY: p.tile[1] + 0.5,
-        slot: spec.slot,
-        farPx: spec.farPx,
-        nearPx: spec.nearPx,
-        minZoom: spec.minZoom,
-        opacity: this.emphasizeMonuments ? spec.opacity * 0.62 : spec.opacity,
-        priority: spec.priority + (p.is_famous ? 12 : 0) + (p.is_seat ? 6 : 0),
-        isMonument: false,
-      });
-    }
-
-    candidates.sort((a, b) => b.priority - a.priority);
-    for (const c of candidates) {
-      if (placed.length >= MAX_SYMBOL_INSTANCES) break;
-      placed.push(c);
-    }
-
-    placed.sort((a, b) => a.tileY - b.tileY);
-
-    const count = Math.min(placed.length, MAX_SYMBOL_INSTANCES);
-    for (let i = 0; i < count; i += 1) {
-      const rec = placed[i]!;
-      const [wx, wy] = tileToWorld(rec.tileX, rec.tileY);
-      this.dummy.position.set(wx, wy, i * 0.00004);
-      this.dummy.scale.setScalar(1);
-      this.dummy.updateMatrix();
-      this.mesh.setMatrixAt(i, this.dummy.matrix);
-      this.slots[i] = rec.slot;
-      this.pxRanges[i * 2] = rec.farPx;
-      this.pxRanges[i * 2 + 1] = rec.nearPx;
-      this.minZooms[i] = rec.minZoom;
-      this.opacities[i] = rec.opacity;
-    }
-
-    this.mesh.count = count;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.slotAttr.needsUpdate = true;
-    this.pxAttr.needsUpdate = true;
-    this.minZoomAttr.needsUpdate = true;
-    this.opacityAttr.needsUpdate = true;
+    this.icons.end();
+    this.marks.end();
   }
 }

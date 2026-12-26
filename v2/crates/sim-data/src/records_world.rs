@@ -189,7 +189,7 @@ pub struct ProvinceRecord {
     pub extras: OrdMap<String, Value>,
 }
 
-/// Persisted record for a place (`world_db.tables.places`, `57` fields).
+/// Persisted record for a place (`world_db.tables.places`, `58` typed fields + `extras`).
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct PlaceRecord {
@@ -349,6 +349,7 @@ pub struct RegionRecord {
     pub production: Option<Value>,
     /// Production value breakdown map.
     pub production_value: Option<Value>,
+    // WIRE-ORDER FROZEN: keep `extras` strictly last for positional `rmp_serde` compatibility.
     /// Extension map.
     #[serde(default, skip_serializing_if = "OrdMap::is_empty")]
     pub extras: OrdMap<String, Value>,
@@ -376,6 +377,7 @@ pub struct TieRecord {
     pub favour: Option<Value>,
     /// Outside-cap marker.
     pub outside_cap: Option<Value>,
+    // WIRE-ORDER FROZEN: keep `extras` strictly last for positional `rmp_serde` compatibility.
     /// Extension map.
     #[serde(default, skip_serializing_if = "OrdMap::is_empty")]
     pub extras: OrdMap<String, Value>,
@@ -418,6 +420,7 @@ pub struct EventRecord {
     pub places: Vec<Value>,
     /// Event payload dict (hydrated!).
     pub data: Option<Value>,
+    // WIRE-ORDER FROZEN: keep `extras` strictly last for positional `rmp_serde` compatibility.
     /// Extension map.
     #[serde(default, skip_serializing_if = "OrdMap::is_empty")]
     pub extras: OrdMap<String, Value>,

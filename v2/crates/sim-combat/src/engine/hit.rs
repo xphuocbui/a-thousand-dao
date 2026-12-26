@@ -88,7 +88,7 @@ impl Fight {
         if !ignore_taken {
             let ht = self.m(side_idx, ModKeyId::HealTaken, None) / 100.0;
             amount *= (1.0 - self.k.curse_heal_taken_max).max(1.0 + ht);
-            amount /= 1.0 + self.dsum(side_idx, DKey::HealTakenDown);
+            amount /= (1.0 + self.dsum(side_idx, DKey::HealTakenDown)).max(0.01);
         }
         if self.side(side_idx).st(self.k.sid_withering) > 0.0 {
             let sid_w = self.k.sid_withering;
@@ -124,7 +124,7 @@ impl Fight {
                     Context::default()
                 };
                 ev.amount = got;
-                ev.share = got / hp_max;
+                ev.share = if hp_max > 0.0 { got / hp_max } else { 0.0 };
                 ev.overflow = ov.max(0.0);
                 if !source.is_empty() {
                     ev.source_hash = fnv1a_64_nz(source);
@@ -139,7 +139,7 @@ impl Fight {
                 Context::default()
             };
             ev_ov.amount = ov;
-            ev_ov.share = ov / hp_max;
+            ev_ov.share = if hp_max > 0.0 { ov / hp_max } else { 0.0 };
             if !source.is_empty() {
                 ev_ov.source_hash = fnv1a_64_nz(source);
             }
@@ -547,7 +547,7 @@ impl Fight {
                 0.0
             };
             if damp != 0.0 {
-                d /= 1.0 + damp;
+                d /= (1.0 + damp).max(0.01);
             }
         }
         if !trig

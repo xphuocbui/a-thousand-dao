@@ -1,5 +1,5 @@
 //! Auction season tick (`S7b_auctions`), pre-tick auto-resolve (`S0_auctions`),
-//! and auction-wide NPC-only resolution.
+//! and auction-wide NPC-only resolution preserving active `live_state` leads.
 
 use serde_json::{Value, json};
 use sim_core::{AuctionId, PersonId};
@@ -7,14 +7,17 @@ use sim_state::{WorldDb, parse_prefixed_id};
 
 use crate::economy::economy_config;
 
-use super::bidding::{clear_npc_only, create_announced_auction, select_lot_finalists_from_pool};
+use super::bidding::{
+    Finalist, clear_npc_only, create_announced_auction, select_lot_finalists_from_pool,
+};
+use super::bidding_lots::finish_active_lot;
 use super::cancel_auction;
 pub use super::clearing_settle::{LotSettleCtx, settle_lot};
 use super::pool::{
     AuctionNewsSpec, auction_has_player_lot, build_region_bidder_pool_for,
     build_region_market_sect_map, effective_stagger_mod, init_sect_auction_budgets,
     is_scheduled_season, is_venue_closed, is_venue_closed_fast, log_auction_news,
-    sweep_dead_npc_lots,
+    log_auction_news_with_data, sweep_dead_npc_lots,
 };
 
 /// Result of settling a single lot.
@@ -115,14 +118,13 @@ pub fn tick_world_season(
 
     let target_fire = s_abs + announce_lead;
     let region_market_sects = build_region_market_sect_map(db);
+    // Match v1: periodic auctions run at `great_seat` and `city` venues only (never `"market"`).
     let venue_places: Vec<String> = db
         .places
         .iter()
         .filter(|(_, p)| {
-            matches!(
-                p.kind.as_deref(),
-                Some("great_seat") | Some("city") | Some("market")
-            ) && p.market == Some(true)
+            matches!(p.kind.as_deref(), Some("great_seat") | Some("city"))
+                && p.market == Some(true)
                 && is_scheduled_season(&p.id, target_fire, stagger_mod)
                 && !is_venue_closed_fast(db, p, &region_market_sects)
         })
@@ -164,11 +166,12 @@ pub fn tick_world_season(
         }
     }
 
+    // Use `<=` so skipped/jumped seasons cannot trap announced auctions and escrow forever (`RC03-P3-09`).
     let mut to_open: Vec<(AuctionId, String)> = surviving
         .into_iter()
         .filter_map(|aid| {
             let a = db.auctions.get(aid)?;
-            (a.status == "announced" && a.fire_season == s_abs).then(|| (aid, a.id.clone()))
+            (a.status == "announced" && a.fire_season <= s_abs).then(|| (aid, a.id.clone()))
         })
         .collect();
     to_open.sort_by(|a, b| a.1.cmp(&b.1));
@@ -196,7 +199,7 @@ pub fn tick_world_season(
                 .filter(|s| s.status == "sold")
                 .count();
             let total_h: i64 = resolved.settled_lots.iter().map(|s| s.hammer).sum();
-            log_auction_news(
+            log_auction_news_with_data(
                 db,
                 &AuctionNewsSpec {
                     year,
@@ -211,6 +214,7 @@ pub fn tick_world_season(
                         resolved.settled_lots.len()
                     ),
                 },
+                &[("total_hammer", json!(total_h))],
             );
             report.settled_headless += 1;
         } else {
@@ -265,7 +269,36 @@ pub fn auto_resolve_open_auctions(
     out
 }
 
-/// Resolves all remaining pending lots sequentially using per-lot escrow release and clearing.
+fn refresh_npc_pool_cash(db: &WorldDb, region_pool: &mut Vec<(PersonId, i64)>, npc_id_s: &str) {
+    let Ok(pid) = npc_id_s.parse::<PersonId>() else {
+        return;
+    };
+    let Some(p) = db.people.get(pid) else {
+        if let Some(pos) = region_pool.iter().position(|(id, _)| *id == pid) {
+            region_pool.remove(pos);
+        }
+        return;
+    };
+    if !p.alive || p.is_player || p.is_beast {
+        return;
+    }
+    let updated = crate::economy::npc_cash_max(db, p);
+    let is_elder = matches!(p.sect_rank.as_deref(), Some("truong_lao" | "tong_chu"))
+        && p.sect_id.as_deref().is_some_and(|s| !s.is_empty());
+    if let Some(pos) = region_pool.iter().position(|(id, _)| *id == pid) {
+        if updated > 0 || is_elder {
+            region_pool[pos].1 = updated;
+        } else {
+            region_pool.remove(pos);
+        }
+    } else if updated > 0 || is_elder {
+        region_pool.push((pid, updated));
+    }
+    region_pool.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp_lex(b.0)));
+}
+
+/// Resolves all remaining pending lots sequentially using per-lot escrow release and clearing,
+/// preserving an active `live_state` English bidding lead (`RC03-P0-06`).
 pub fn resolve_auction_npc_only(
     db: &mut WorldDb,
     aid: AuctionId,
@@ -274,21 +307,48 @@ pub fn resolve_auction_npc_only(
     player_present: bool,
 ) -> AuctionResolveReport {
     let _ = sweep_dead_npc_lots(db, aid);
-    let (auc_id_s, region_id, is_gs, n_lots) = match db.auctions.get(aid) {
-        Some(a) => (
-            a.id.clone(),
-            a.region_id.clone(),
-            a.is_great_seat,
-            a.lots.len(),
-        ),
+    let (auc_id_s, region_id, is_gs, n_lots, saved_budgets, active_ls) = match db.auctions.get(aid)
+    {
+        Some(a) => {
+            let ls_opt = a
+                .live_state
+                .as_ref()
+                .and_then(Value::as_object)
+                .filter(|ls| ls.get("active").and_then(Value::as_bool).unwrap_or(false));
+            let sb = ls_opt.map(super::bidding_lots::read_budgets_from_ls);
+            let act = ls_opt.map(|ls| {
+                let lidx = ls.get("lot_idx").and_then(Value::as_u64).unwrap_or(0) as usize;
+                let leader = ls
+                    .get("leader_id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned();
+                let cur_bid = ls.get("current_bid").and_then(Value::as_i64).unwrap_or(0);
+                let bidders: Vec<Finalist> = ls
+                    .get("bidders")
+                    .cloned()
+                    .and_then(|v| serde_json::from_value(v).ok())
+                    .unwrap_or_default();
+                (lidx, leader, cur_bid, bidders)
+            });
+            (
+                a.id.clone(),
+                a.region_id.clone(),
+                a.is_great_seat,
+                a.lots.len(),
+                sb,
+                act,
+            )
+        }
         None => return AuctionResolveReport::default(),
     };
-    let mut budgets = init_sect_auction_budgets(db, is_gs);
-    let region_pool = build_region_bidder_pool_for(db, &region_id);
+    let mut budgets = saved_budgets.unwrap_or_else(|| init_sect_auction_budgets(db, is_gs));
+    let mut region_pool = build_region_bidder_pool_for(db, &region_id);
     let mut settled = Vec::new();
+    let pid_str = player_id.map(|p| p.to_string()).unwrap_or_default();
 
     for idx in 0..n_lots {
-        let (pending, reserve, finalists) = match db.auctions.get(aid) {
+        let (pending, reserve, consignor_s, lot_val, finalists) = match db.auctions.get(aid) {
             Some(auc) => {
                 let Some(lot) = auc.lots.get(idx) else {
                     continue;
@@ -306,16 +366,49 @@ pub fn resolve_auction_npc_only(
                     .and_then(Value::as_i64)
                     .unwrap_or(1)
                     .max(1);
-                let fins = select_lot_finalists_from_pool(db, lot, &region_pool, &budgets);
-                (true, res, fins)
+                let cons = lot
+                    .get("consignor_id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned();
+                let fins = select_lot_finalists_from_pool(
+                    db,
+                    lot,
+                    &region_pool,
+                    &budgets,
+                    &auc.market_sect_id,
+                    &auc.holder_sect_id,
+                );
+                (true, res, cons, lot.clone(), fins)
             }
-            None => (false, 1, Vec::new()),
+            None => (false, 1, String::new(), Value::Null, Vec::new()),
         };
         if !pending {
             continue;
         }
-        let (winner, hammer) = clear_npc_only(&finalists, reserve);
-        settled.push(settle_lot(
+        // Match v1 `market_auctions_clearing.gd:1032-1055`: preserve active live_state leader/bid.
+        let (winner, hammer) = if let Some((act_idx, ref leader_id, cur_bid, ref ls_bidders)) =
+            active_ls
+            && idx == act_idx
+            && !leader_id.is_empty()
+            && cur_bid >= reserve
+            && ((!pid_str.is_empty() && leader_id == &pid_str)
+                || ls_bidders.iter().any(|b| b.npc_id == *leader_id))
+        {
+            let mut b_copy = ls_bidders.clone();
+            finish_active_lot(
+                db,
+                player_id,
+                &mut b_copy,
+                &lot_val,
+                reserve,
+                leader_id.clone(),
+                cur_bid,
+            )
+        } else {
+            clear_npc_only(&finalists, reserve)
+        };
+        let res = settle_lot(
             db,
             aid,
             idx,
@@ -327,12 +420,26 @@ pub fn resolve_auction_npc_only(
                 player_id,
                 player_present,
             },
-        ));
+        );
+        if res.status == "sold" {
+            refresh_npc_pool_cash(db, &mut region_pool, &res.winner_id);
+            if !consignor_s.is_empty() {
+                refresh_npc_pool_cash(db, &mut region_pool, &consignor_s);
+            }
+        }
+        settled.push(res);
     }
 
     if let Some(auc) = db.auctions.get_mut(aid) {
+        let total_h: i64 = auc
+            .lots
+            .iter()
+            .map(|l| l.get("hammer").and_then(Value::as_i64).unwrap_or(0))
+            .sum();
         auc.status = "settled".to_owned();
         auc.settled_season = Some(s_abs);
+        auc.extras.insert("settled_season".to_owned(), json!(s_abs));
+        auc.extras.insert("total_hammer".to_owned(), json!(total_h));
         let b_json: serde_json::Map<String, Value> = budgets
             .iter()
             .map(|(k, &v)| (k.clone(), json!(v)))

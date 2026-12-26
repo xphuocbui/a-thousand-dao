@@ -1,0 +1,410 @@
+"use strict";
+
+/**
+ * Wire-protocol constants, envelope classification (with `commandKind` fast path +
+ * bounded tail scan for `> 16 KiB` payloads), and `SimError` code normalization
+ * shared by `sim-process.js`.
+ */
+
+const decoder = new TextDecoder();
+const encoder = new TextEncoder();
+
+// Canonical lifecycle set minus `load_from_slot` (RC15-6-26): Rust `lifecycle.rs` always answers it
+// with `host_storage_required` and never replaces the world, so it must not flush an outgoing autosave.
+const WORLD_REPLACE_COMMANDS = new Set([
+  "new_game",
+  "import_godot_json",
+  "load_ttd2",
+  "rollback_divine_checkpoint",
+  "succeed_life",
+  "set_observer_mode",
+  "possess_npc",
+  "end_playthrough",
+  "finalize_sandbox_death",
+]);
+const WORLD_REPLACE_MISC_OPS = new Set(["retire_peacefully", "end_playthrough"]);
+// World replacements whose resulting world is already on disk / ended (RC15-6-02): stay clean after the
+// command. Every other replacement (`new_game`, `succeed_life`, `possess_npc`, ...) yields unsaved state.
+const LOAD_FROM_DISK_COMMANDS = new Set(["load_ttd2", "end_playthrough"]);
+const END_PLAYTHROUGH_OP_RE = /"op"\s*:\s*"end_playthrough"/;
+const SEASON_ADVANCE_COMMANDS = new Set([
+  "pass_season",
+  "run_turn_verb",
+  "attempt_breakthrough",
+  "meditate_heart_demon",
+  "choose_tribulation_reward",
+]);
+const READ_ONLY_COMMANDS = new Set(["ping", "save_snapshot", "replay_spectator_fight"]);
+const NON_SIM_UI_COMMANDS = new Set(["update_settings", "update_frontend", "set_frontend_block"]);
+const NON_WORLD_DIRTY_COMMANDS = new Set([
+  ...READ_ONLY_COMMANDS,
+  ...NON_SIM_UI_COMMANDS,
+  ...WORLD_REPLACE_COMMANDS,
+  "load_from_slot",
+  "load_game_data_files",
+]);
+const STANDARD_SIM_ERROR_CODES = new Set([
+  "invalid_command",
+  "busy",
+  "sim_fault",
+  "transport_closed",
+  "aborted",
+]);
+
+const SMALL_JSON_PARSE_LIMIT = 16 * 1024;
+const PREFIX_PEEK_BYTES = 512;
+const COMMAND_KIND_PREFIX_RE = /"command"\s*:\s*\{\s*"kind"\s*:\s*"([^"]+)"/;
+const COMMAND_KIND_TRAILING_RE = /,\s*"kind"\s*:\s*"([^"]+)"\s*\}/;
+const ENVELOPE_KIND_PREFIX_RE = /^\s*\{\s*(?:"locale"\s*:\s*(?:"[^"]*"|null)\s*,\s*)?"kind"\s*:\s*"(command|view)"/;
+const ENVELOPE_KIND_TAIL_RE =
+  /"kind"\s*:\s*"(command|view)"(?:\s*,\s*"locale"\s*:\s*(?:"[^"]*"|null))?\s*\}\s*$/;
+const ENVELOPE_KIND_ANY_RE = /"kind"\s*:\s*"(command|view)"/;
+const FAULT_PREFIX_RE = /^\s*\{\s*"kind"\s*:\s*"(sim_fault|error)"/;
+const NON_FAULT_REPLY_KIND_RE =
+  /"kind"\s*:\s*"(?:world_summary|hud_summary|season_report|save_snapshot|pong|action_ack|settings|frontend_state)"/;
+const REPLY_SUMMARY_KIND_RE = /"kind"\s*:\s*"(?:world_summary|hud_summary|season_report)"/;
+const REPLY_YEAR_PREFIX_RE = /"year"\s*:\s*(-?\d+)/;
+const REPLY_SEASON_PREFIX_RE = /"season"\s*:\s*(\d+)/;
+const ABODE_OP_FORMATION_BUILD_RE = /"op"\s*:\s*"formation_build"/;
+const WORLD_MISC_REPLACE_OP_RE = /"op"\s*:\s*"(?:retire_peacefully|end_playthrough)"/;
+
+function toUint8Array(value) {
+  if (value instanceof Uint8Array) {
+    return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+  }
+  if (ArrayBuffer.isView(value)) {
+    return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+  }
+  if (value instanceof ArrayBuffer) {
+    return new Uint8Array(value);
+  }
+  return null;
+}
+
+function encodeCommandFallback(cmd) {
+  if (!cmd || typeof cmd !== "object") {
+    return encoder.encode(
+      JSON.stringify({ kind: "view", view: { kind: "hud_summary" }, locale: null }),
+    );
+  }
+  if (cmd.kind === "command" || cmd.kind === "view") {
+    return encoder.encode(JSON.stringify(cmd));
+  }
+  const wireReq = {
+    kind: "command",
+    command: cmd.kind === "ping" ? { kind: "ping", nonce: cmd.nonce ?? null } : cmd,
+    locale: typeof cmd.locale === "string" ? cmd.locale : null,
+  };
+  return encoder.encode(JSON.stringify(wireReq));
+}
+
+function safeParseJson(bytes) {
+  try {
+    const text = decoder.decode(bytes);
+    return { text, value: JSON.parse(text) };
+  } catch {
+    return { text: "", value: null };
+  }
+}
+
+function scanTailForCommandKind(inputBytes) {
+  const start = Math.max(0, inputBytes.byteLength - PREFIX_PEEK_BYTES);
+  const tail = decoder.decode(inputBytes.subarray(start));
+  const envMatch = ENVELOPE_KIND_TAIL_RE.exec(tail) || ENVELOPE_KIND_ANY_RE.exec(tail);
+  const cmdMatch = COMMAND_KIND_PREFIX_RE.exec(tail) || COMMAND_KIND_TRAILING_RE.exec(tail);
+  return {
+    envKind: envMatch ? envMatch[1] : null,
+    cmdKind: cmdMatch ? cmdMatch[1] : null,
+  };
+}
+
+function readEnvelopeMeta(cmdObj, inputBytes, hintCommandKind) {
+  if (typeof hintCommandKind === "string" && hintCommandKind.length > 0) {
+    return { isCommand: true, cmdKind: hintCommandKind };
+  }
+  if (cmdObj && typeof cmdObj.commandKind === "string" && cmdObj.commandKind.length > 0) {
+    return { isCommand: true, cmdKind: cmdObj.commandKind };
+  }
+  if (
+    cmdObj &&
+    typeof cmdObj === "object" &&
+    (cmdObj.kind === "command" || cmdObj.kind === "view")
+  ) {
+    if (cmdObj.kind !== "command") {
+      return { isCommand: false, cmdKind: null };
+    }
+    const cmdKind =
+      cmdObj.command && typeof cmdObj.command.kind === "string" ? cmdObj.command.kind : null;
+    if (cmdKind !== null) {
+      return { isCommand: true, cmdKind };
+    }
+    if (inputBytes && inputBytes.byteLength > 0) {
+      const head = decoder.decode(
+        inputBytes.subarray(0, Math.min(inputBytes.byteLength, PREFIX_PEEK_BYTES)),
+      );
+      const km = COMMAND_KIND_PREFIX_RE.exec(head);
+      if (km) {
+        return { isCommand: true, cmdKind: km[1] };
+      }
+      if (inputBytes.byteLength <= SMALL_JSON_PARSE_LIMIT) {
+        try {
+          const parsed = JSON.parse(decoder.decode(inputBytes));
+          if (
+            parsed &&
+            typeof parsed === "object" &&
+            parsed.command &&
+            typeof parsed.command.kind === "string"
+          ) {
+            return { isCommand: true, cmdKind: parsed.command.kind };
+          }
+        } catch {
+          // Handled downstream by SimHost.
+        }
+      } else {
+        const tailInfo = scanTailForCommandKind(inputBytes);
+        if (tailInfo.cmdKind !== null) {
+          return { isCommand: true, cmdKind: tailInfo.cmdKind };
+        }
+      }
+    }
+    return { isCommand: true, cmdKind: null };
+  }
+  if (!inputBytes || inputBytes.byteLength === 0) {
+    return { isCommand: false, cmdKind: null };
+  }
+  const head = decoder.decode(
+    inputBytes.subarray(0, Math.min(inputBytes.byteLength, PREFIX_PEEK_BYTES)),
+  );
+  const envMatch = ENVELOPE_KIND_PREFIX_RE.exec(head);
+  if (envMatch) {
+    if (envMatch[1] === "view") {
+      return { isCommand: false, cmdKind: null };
+    }
+    const km = COMMAND_KIND_PREFIX_RE.exec(head);
+    if (km) {
+      return { isCommand: true, cmdKind: km[1] };
+    }
+    if (inputBytes.byteLength > SMALL_JSON_PARSE_LIMIT) {
+      const tailInfo = scanTailForCommandKind(inputBytes);
+      return { isCommand: true, cmdKind: tailInfo.cmdKind };
+    }
+  } else if (inputBytes.byteLength > SMALL_JSON_PARSE_LIMIT) {
+    const tailInfo = scanTailForCommandKind(inputBytes);
+    if (tailInfo.envKind === "view") {
+      return { isCommand: false, cmdKind: null };
+    }
+    if (tailInfo.envKind === "command") {
+      const headCmd = COMMAND_KIND_PREFIX_RE.exec(head);
+      return { isCommand: true, cmdKind: headCmd ? headCmd[1] : tailInfo.cmdKind };
+    }
+    return { isCommand: false, cmdKind: null };
+  }
+  try {
+    const parsed = JSON.parse(decoder.decode(inputBytes));
+    if (parsed && typeof parsed === "object") {
+      const isCommand = parsed.kind === "command";
+      const cmdKind =
+        isCommand && parsed.command && typeof parsed.command.kind === "string"
+          ? parsed.command.kind
+          : null;
+      return { isCommand, cmdKind };
+    }
+  } catch {
+    // Unparseable JSON handled downstream by SimHost.
+  }
+  return { isCommand: false, cmdKind: null };
+}
+
+function shouldMarkWorldDirty(cmdKind) {
+  return cmdKind === null || !NON_WORLD_DIRTY_COMMANDS.has(cmdKind);
+}
+
+function normalizeWireError(value) {
+  if (value.kind === "sim_fault") {
+    return {
+      code: "sim_fault",
+      message: String(value.reason || "simulation fault"),
+    };
+  }
+  const message = String((value.error && value.error.message) || "simulation error");
+  const rawCode =
+    typeof (value.error && value.error.code) === "string" && value.error.code.length > 0
+      ? value.error.code
+      : "invalid_command";
+  if (STANDARD_SIM_ERROR_CODES.has(rawCode)) {
+    return { code: rawCode, message };
+  }
+  return {
+    code: "invalid_command",
+    domainCode: rawCode,
+    message,
+  };
+}
+
+function isWorldReplaceCommand(cmdKind, cmdObj, inputBytes) {
+  if (cmdKind === null) {
+    return false;
+  }
+  if (WORLD_REPLACE_COMMANDS.has(cmdKind)) {
+    return true;
+  }
+  if (cmdKind !== "world_misc_op") {
+    return false;
+  }
+  if (
+    cmdObj &&
+    typeof cmdObj === "object" &&
+    cmdObj.command &&
+    typeof cmdObj.command === "object" &&
+    typeof cmdObj.command.op === "string"
+  ) {
+    return WORLD_REPLACE_MISC_OPS.has(cmdObj.command.op);
+  }
+  if (!inputBytes || inputBytes.byteLength === 0) {
+    return false;
+  }
+  const head = decoder.decode(
+    inputBytes.subarray(0, Math.min(inputBytes.byteLength, PREFIX_PEEK_BYTES)),
+  );
+  if (WORLD_MISC_REPLACE_OP_RE.test(head)) {
+    return true;
+  }
+  if (inputBytes.byteLength <= SMALL_JSON_PARSE_LIMIT) {
+    try {
+      const parsed = JSON.parse(decoder.decode(inputBytes));
+      return Boolean(
+        parsed &&
+          typeof parsed === "object" &&
+          parsed.command &&
+          typeof parsed.command.op === "string" &&
+          WORLD_REPLACE_MISC_OPS.has(parsed.command.op),
+      );
+    } catch {
+      return false;
+    }
+  }
+  const tail = decoder.decode(
+    inputBytes.subarray(Math.max(0, inputBytes.byteLength - PREFIX_PEEK_BYTES)),
+  );
+  return WORLD_MISC_REPLACE_OP_RE.test(tail);
+}
+
+/** `true` when a world-replacing command leaves the world identical to what is already on disk. */
+function isCleanWorldReplace(cmdKind, cmdObj, inputBytes) {
+  if (LOAD_FROM_DISK_COMMANDS.has(cmdKind)) {
+    return true;
+  }
+  if (cmdKind !== "world_misc_op") {
+    return false;
+  }
+  const op = cmdObj && cmdObj.command && cmdObj.command.op;
+  if (typeof op === "string") {
+    return op === "end_playthrough";
+  }
+  if (!inputBytes || inputBytes.byteLength === 0) {
+    return false;
+  }
+  const head = decoder.decode(
+    inputBytes.subarray(0, Math.min(inputBytes.byteLength, PREFIX_PEEK_BYTES)),
+  );
+  return END_PLAYTHROUGH_OP_RE.test(head);
+}
+
+function isSeasonAdvancingCommand(cmdKind, cmdObj, inputBytes) {
+  if (cmdKind === null) {
+    return false;
+  }
+  if (SEASON_ADVANCE_COMMANDS.has(cmdKind)) {
+    return true;
+  }
+  if (cmdKind !== "abode_op") {
+    return false;
+  }
+  if (
+    cmdObj &&
+    typeof cmdObj === "object" &&
+    cmdObj.command &&
+    typeof cmdObj.command === "object" &&
+    typeof cmdObj.command.op === "string"
+  ) {
+    return cmdObj.command.op === "formation_build";
+  }
+  if (!inputBytes || inputBytes.byteLength === 0) {
+    return false;
+  }
+  const head = decoder.decode(
+    inputBytes.subarray(0, Math.min(inputBytes.byteLength, PREFIX_PEEK_BYTES)),
+  );
+  if (ABODE_OP_FORMATION_BUILD_RE.test(head)) {
+    return true;
+  }
+  if (inputBytes.byteLength <= SMALL_JSON_PARSE_LIMIT) {
+    try {
+      const parsed = JSON.parse(decoder.decode(inputBytes));
+      return Boolean(
+        parsed &&
+          typeof parsed === "object" &&
+          parsed.command &&
+          parsed.command.op === "formation_build",
+      );
+    } catch {
+      return false;
+    }
+  }
+  const tail = decoder.decode(
+    inputBytes.subarray(Math.max(0, inputBytes.byteLength - PREFIX_PEEK_BYTES)),
+  );
+  return ABODE_OP_FORMATION_BUILD_RE.test(tail);
+}
+
+function extractReplyYearSeasonFromPrefix(replyPrefix) {
+  if (!REPLY_SUMMARY_KIND_RE.test(replyPrefix)) {
+    return { year: null, season: null };
+  }
+  const ym = REPLY_YEAR_PREFIX_RE.exec(replyPrefix);
+  const sm = REPLY_SEASON_PREFIX_RE.exec(replyPrefix);
+  return {
+    year: ym ? Number.parseInt(ym[1], 10) : null,
+    season: sm ? Number.parseInt(sm[1], 10) : null,
+  };
+}
+
+/** Season gap between two absolute season counters (1 when the reply carries no usable calendar). */
+function computeSeasonDelta(prevAbs, year, season) {
+  if (
+    typeof year === "number" &&
+    Number.isFinite(year) &&
+    typeof season === "number" &&
+    Number.isFinite(season)
+  ) {
+    const nextAbs = year * 4 + season;
+    if (prevAbs !== null && nextAbs > prevAbs) {
+      return nextAbs - prevAbs;
+    }
+  }
+  return 1;
+}
+
+module.exports = {
+  decoder,
+  computeSeasonDelta,
+  encoder,
+  WORLD_REPLACE_COMMANDS,
+  WORLD_REPLACE_MISC_OPS,
+  SEASON_ADVANCE_COMMANDS,
+  READ_ONLY_COMMANDS,
+  NON_SIM_UI_COMMANDS,
+  LOAD_FROM_DISK_COMMANDS,
+  FAULT_PREFIX_RE,
+  NON_FAULT_REPLY_KIND_RE,
+  toUint8Array,
+  encodeCommandFallback,
+  safeParseJson,
+  readEnvelopeMeta,
+  shouldMarkWorldDirty,
+  isWorldReplaceCommand,
+  isCleanWorldReplace,
+  isSeasonAdvancingCommand,
+  normalizeWireError,
+  extractReplyYearSeasonFromPrefix,
+};

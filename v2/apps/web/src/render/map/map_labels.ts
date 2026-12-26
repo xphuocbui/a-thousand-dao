@@ -2,36 +2,58 @@
  * Pure screen-space projected floating label calculator for the campaign atlas.
  *
  * Ports v1 `map_view.gd:_compute_realm_anchors` (2-pass Manhattan distance-to-boundary
- * transform + horizontal/vertical run spans on a 2x-downsampled grid) so all 7 Great Sect
- * names sit squarely inside their true territory landmass with zero hand-tuned offsets.
+ * transform + horizontal/vertical run spans on a 2x-downsampled grid) and delegates
+ * layout/collision/fade math to `./map_label_layout.ts`.
  * Strictly zero DOM, zero React, zero Three.js.
  */
 
 import type { MapSnapshotView } from "@ttd/bridge-types";
 import type { MapStaticData } from "./map_assets.js";
-import { MAP_GRID_HEIGHT, MAP_GRID_WIDTH, type MapCameraController } from "./map_camera.js";
+import {
+  MAP_BOTTOM_SAFE_MARGIN_PX,
+  MAP_GRID_HEIGHT,
+  MAP_GRID_WIDTH,
+  type MapCameraController,
+} from "./map_camera.js";
+import {
+  MAX_SECT_FONT_PX,
+  buildSeatObstacles,
+  estimateBox,
+  labelFadeOpacity,
+  overlapArea,
+  placeGreatSect,
+  placeLabelFontSize,
+  rectFromCenter,
+  smoothstep,
+  splitTwoLines,
+  type LabelAnchor,
+  type MapFloatingLabel,
+  type MapLabelKind,
+  type PlacedRect,
+} from "./map_label_layout.js";
+import { isAtTile, placeRevealPx, projectIconSlot, type MapPlace } from "./map_place_marks.js";
 
-export type MapLabelKind = "great_sect" | "region" | "seat";
+export type { LabelAnchor, MapFloatingLabel, MapLabelKind };
 
-export interface MapFloatingLabel {
-  readonly id: string;
-  readonly text: string;
-  readonly lines: readonly string[];
-  readonly kind: MapLabelKind;
-  readonly screenX: number;
-  readonly screenY: number;
-  readonly fontSize: number;
-}
-
-/** Canonical slot (1..=7) -> uppercase wrapped display lines matching v1 `01_map.png`. */
-const SLOT_SECT_META: Readonly<Record<number, { readonly key: string; readonly lines: readonly string[] }>> = {
-  1: { key: "thien_xu", lines: ["THIÊN XU TÔNG"] },
-  2: { key: "tung_dao", lines: ["TÙNG ĐÀO CUNG"] },
-  3: { key: "lac_ha", lines: ["LẠC HÀ TÔNG"] },
-  4: { key: "thinh_vu", lines: ["THÍNH VŨ LÂU"] },
-  5: { key: "bang_tam", lines: ["BĂNG TÂM", "CÁC"] },
-  6: { key: "thuy_vi", lines: ["THÚY VI TÔNG"] },
-  7: { key: "phuong_minh", lines: ["PHƯỢNG MINH", "CUNG"] },
+/** Canonical slot (1..=7) -> key, Hán-Việt lines (EN/VI per `han-viet-terminology.md`), and Hanzi `name_han` (`zh_CN`, `RC607-P1-10`). */
+const SLOT_SECT_META: Readonly<
+  Record<
+    number,
+    {
+      readonly key: string;
+      readonly lines: readonly string[];
+      readonly twoLines: readonly string[];
+      readonly han: string;
+    }
+  >
+> = {
+  1: { key: "thien_xu", lines: ["THIÊN XU TÔNG"], twoLines: ["THIÊN XU", "TÔNG"], han: "天樞宗" },
+  2: { key: "tung_dao", lines: ["TÙNG ĐÀO CUNG"], twoLines: ["TÙNG ĐÀO", "CUNG"], han: "松濤宮" },
+  3: { key: "lac_ha", lines: ["LẠC HÀ TÔNG"], twoLines: ["LẠC HÀ", "TÔNG"], han: "落霞宗" },
+  4: { key: "thinh_vu", lines: ["THÍNH VŨ LÂU"], twoLines: ["THÍNH VŨ", "LÂU"], han: "聽雨樓" },
+  5: { key: "bang_tam", lines: ["BĂNG TÂM", "CÁC"], twoLines: ["BĂNG TÂM", "CÁC"], han: "冰心閣" },
+  6: { key: "thuy_vi", lines: ["THÚY VI TÔNG"], twoLines: ["THÚY VI", "TÔNG"], han: "翠微宗" },
+  7: { key: "phuong_minh", lines: ["PHƯỢNG MINH", "CUNG"], twoLines: ["PHƯỢNG MINH", "CUNG"], han: "鳳鳴宮" },
 };
 
 /** Default region (1..=20) -> canonical Great Sect slot (1..=7) matching `world_continent.json`. */
@@ -55,28 +77,46 @@ const REGION_DISPLAY_NAMES: Readonly<Record<number, string>> = {
   17: "Triêu Dương Nguyên", 18: "Tiêu Vũ Lâm", 19: "Kinh Trập Sơn", 20: "Đan Huyệt Châu",
 };
 
-export interface LabelAnchor {
-  readonly id: string;
-  readonly text: string;
-  readonly lines: readonly string[];
-  readonly kind: MapLabelKind;
-  readonly tileX: number;
-  readonly tileY: number;
-  readonly widthTiles: number;
-  readonly priority: number;
+/** Exact `name_han` region labels from `assets/data/world_continent.json` for `zh_CN` (`RC607-P1-10`). */
+const REGION_HAN_NAMES: Readonly<Record<number, string>> = {
+  1: "冷月林", 2: "雪火角", 3: "青巒嶺", 4: "深松海",
+  5: "九曲川", 6: "瑤光嶺", 7: "玉壺山", 8: "孤煙漠",
+  9: "寒霜洲", 10: "孤鶩島", 11: "長天原", 12: "秋水灣",
+  13: "漁歌川", 14: "天璇原", 15: "玉衡山", 16: "棲梧嶺",
+  17: "朝陽原", 18: "蕉雨林", 19: "驚蟄山", 20: "丹穴洲",
+};
+
+const CJK_DETECT_RE = /[\u3000-\u9fff\uf900-\ufaff]/;
+
+function isZhLocale(locale: string): boolean {
+  const norm = locale.trim().toLowerCase();
+  return norm === "zh_cn" || norm === "zh-cn" || norm.startsWith("zh");
 }
 
-interface PlacedRect {
-  readonly x0: number;
-  readonly y0: number;
-  readonly x1: number;
-  readonly y1: number;
+function formatGreatSectLines(
+  rawName: string,
+): { readonly text: string; readonly lines: readonly string[]; readonly twoLines: readonly string[] } {
+  const trimmed = rawName.trim();
+  const display = CJK_DETECT_RE.test(trimmed) ? trimmed : trimmed.toLocaleUpperCase();
+  const twoLines = splitTwoLines(display);
+  return { text: display, lines: [display], twoLines };
 }
 
-/** Ports v1 `_compute_realm_anchors` on a 2x-downsampled ownership grid. */
+export interface MapLabelProjectOptions {
+  /** When false (default, v1 parity), hides only permanent `village`/`mine` labels. */
+  readonly allNames?: boolean;
+  /** World tile centres (`tile + 0.5`) of `great_seat` icons treated as occupied obstacle boxes. */
+  readonly seatTiles?: readonly (readonly [number, number])[];
+  /** When true (non-political analytical choropleth), great-sect headers use ivory-on-espresso polarity. */
+  readonly analyticalLens?: boolean;
+  /** Bottom HUD safe margin clearance in CSS px (defaults to `cameraCtrl.getBottomSafeMarginPx()` / `112`, `RC607-P1-09`). */
+  readonly bottomSafePx?: number;
+}
+
+/** Ports v1 `_compute_realm_anchors` on a 2x-downsampled per-province ownership grid. */
 function computeRealmAnchors(
   staticData: MapStaticData,
-  regionSlot: ReadonlyMap<number, number>,
+  provinceSlot: ReadonlyMap<number, number>,
 ): Map<number, { readonly tileX: number; readonly tileY: number; readonly widthTiles: number }> {
   const step = 2;
   const gw = Math.floor(MAP_GRID_WIDTH / step);
@@ -90,9 +130,7 @@ function computeRealmAnchors(
     for (let gx = 0; gx < gw; gx += 1) {
       const provId = staticData.idGrid[srcRow + gx * step] ?? 0;
       if (provId <= 0) continue;
-      const meta = staticData.provinceById.get(provId);
-      if (meta === undefined) continue;
-      const slot = regionSlot.get(meta.region) ?? 0;
+      const slot = provinceSlot.get(provId) ?? 0;
       if (slot >= 1 && slot <= 7) own[dstRow + gx] = slot;
     }
   }
@@ -163,23 +201,54 @@ function computeRealmAnchors(
   return out;
 }
 
-/** Precomputes deterministic atlas label anchors matching v1's landmass interior algorithm. */
+function placePriority(kind: string, alwaysShow: boolean, hasProject: boolean): number {
+  if (alwaysShow) return 115;
+  if (hasProject) return 105;
+  switch (kind) {
+    case "great_seat": return 100;
+    case "minor_seat": return 90;
+    case "city": return 80;
+    case "sect_hall": return 70;
+    case "town": return 60;
+    case "market": return 55;
+    case "village":
+    case "mine": return 30;
+    default: return 45;
+  }
+}
+
+/** Snapshot shape tolerated by `buildMapLabelAnchors` (allows older fixtures omitting `sect_labels`/`region_labels`). */
+export type MapLabelSnapshotInput = Omit<MapSnapshotView, "sect_labels" | "region_labels"> & {
+  readonly sect_labels?: MapSnapshotView["sect_labels"] | undefined;
+  readonly region_labels?: MapSnapshotView["region_labels"] | undefined;
+};
+
+/** Precomputes deterministic, locale-aware atlas label anchors (`IC-X01` / `RC607-P1-10`). */
 export function buildMapLabelAnchors(
   staticData: MapStaticData,
-  snapshot: MapSnapshotView | null,
+  snapshot: MapLabelSnapshotInput | null,
+  fitPx = 1.55,
+  locale = "en",
 ): readonly LabelAnchor[] {
   const anchors: LabelAnchor[] = [];
-  const regionSlot = new Map<number, number>();
+  const provinceSlot = new Map<number, number>();
+  const slotSectIds = new Map<number, string>();
   const regionSums = new Map<number, { x: number; y: number; count: number }>();
 
-  for (const [rid, slot] of Object.entries(DEFAULT_REGION_SLOT)) {
-    regionSlot.set(Number(rid), slot);
-  }
-  if (snapshot !== null) {
+  if (snapshot !== null && snapshot.provinces.length > 0) {
     for (const cell of snapshot.provinces) {
-      if (cell.region_id > 0 && cell.color_slot >= 1 && cell.color_slot <= 7) {
-        regionSlot.set(cell.region_id, cell.color_slot);
+      const slot = cell.color_slot >= 1 && cell.color_slot <= 7 ? cell.color_slot : 0;
+      provinceSlot.set(cell.id, slot);
+      if (slot >= 1 && !slotSectIds.has(slot)) {
+        const sid =
+          (cell.region_holder_id != null && cell.region_holder_id.length > 0 ? cell.region_holder_id : null) ??
+          (cell.owner_sect_id != null && cell.owner_sect_id.length > 0 ? cell.owner_sect_id : null);
+        if (sid !== null) slotSectIds.set(slot, sid);
       }
+    }
+  } else {
+    for (const prov of staticData.provinces) {
+      provinceSlot.set(prov.id, DEFAULT_REGION_SLOT[prov.region] ?? 0);
     }
   }
 
@@ -191,33 +260,64 @@ export function buildMapLabelAnchors(
     regionSums.set(prov.region, sum);
   }
 
-  const realmAnchors = computeRealmAnchors(staticData, regionSlot);
+  const realmAnchors = computeRealmAnchors(staticData, provinceSlot);
   const liveSeats: Array<{ readonly x: number; readonly y: number }> = [];
   if (snapshot !== null) {
     for (const p of snapshot.places) {
-      if (p.kind === "great_seat") {
-        liveSeats.push({ x: p.tile[0] + 0.5, y: p.tile[1] + 0.5 });
-      }
+      if (p.kind === "great_seat") liveSeats.push({ x: p.tile[0] + 0.5, y: p.tile[1] + 0.5 });
     }
   }
+
+  const zh = isZhLocale(locale);
+  const sectLabels = snapshot?.sect_labels;
+  const regionLabels = snapshot?.region_labels;
 
   for (const [slot, pos] of realmAnchors.entries()) {
     const meta = SLOT_SECT_META[slot];
     if (meta === undefined) continue;
-    // Nudge slightly clear of a live seat directly overlapping the landmass anchor (v1 collision polish).
     const tx = pos.tileX;
     let ty = pos.tileY;
     for (const seat of liveSeats) {
       const dx = tx - seat.x;
       const dy = ty - seat.y;
-      if (Math.abs(dx) < 30 && Math.abs(dy) < 16) {
-        ty += dy >= 0 ? 18 : -18;
-      }
+      if (Math.abs(dx) < 30 && Math.abs(dy) < 16) ty += dy >= 0 ? 18 : -18;
+    }
+    const holderId = slotSectIds.get(slot);
+    const liveOverride =
+      sectLabels?.[meta.key] ??
+      (holderId !== undefined ? sectLabels?.[holderId] : undefined) ??
+      sectLabels?.[`s${slot}`];
+    const trimmedOverride = liveOverride?.trim() ?? "";
+    const canonicalSectName = meta.lines.join(" ").toLocaleLowerCase();
+    // Reject stale cross-locale default names symmetrically on `en/vi <-> zh_CN` switches (`RC7A-P1-09`, `RC15-7A-P2-03`).
+    const useOverride =
+      trimmedOverride.length > 0 &&
+      (zh
+        ? CJK_DETECT_RE.test(trimmedOverride) || trimmedOverride.toLocaleLowerCase() !== canonicalSectName
+        : trimmedOverride !== meta.han);
+    let text: string;
+    let lines: readonly string[];
+    let twoLines: readonly string[];
+    if (useOverride) {
+      const formatted = formatGreatSectLines(trimmedOverride);
+      text = formatted.text;
+      lines = formatted.lines;
+      twoLines = formatted.twoLines;
+    } else if (zh) {
+      const formatted = formatGreatSectLines(meta.han);
+      text = formatted.text;
+      lines = formatted.lines;
+      twoLines = formatted.twoLines;
+    } else {
+      text = meta.lines.join(" ");
+      lines = meta.lines;
+      twoLines = meta.twoLines;
     }
     anchors.push({
       id: `sect:${meta.key}`,
-      text: meta.lines.join(" "),
-      lines: meta.lines,
+      text,
+      lines,
+      twoLines,
       kind: "great_sect",
       tileX: tx,
       tileY: ty,
@@ -227,8 +327,23 @@ export function buildMapLabelAnchors(
   }
 
   for (const [regionId, sum] of regionSums.entries()) {
-    const name = REGION_DISPLAY_NAMES[regionId];
-    if (name === undefined || sum.count === 0) continue;
+    if (sum.count === 0) continue;
+    const liveRegion =
+      regionLabels?.[String(regionId)] ?? regionLabels?.[`r${regionId}`];
+    const trimmedRegion = liveRegion?.trim() ?? "";
+    const canonicalRegionName = (REGION_DISPLAY_NAMES[regionId] ?? "").toLocaleLowerCase();
+    // Reject stale cross-locale default region names symmetrically on `en/vi <-> zh_CN` switches (`RC7A-P1-09`, `RC15-7A-P2-03`).
+    const useLiveRegion =
+      trimmedRegion.length > 0 &&
+      (zh
+        ? CJK_DETECT_RE.test(trimmedRegion) || trimmedRegion.toLocaleLowerCase() !== canonicalRegionName
+        : trimmedRegion !== REGION_HAN_NAMES[regionId]);
+    const name = useLiveRegion
+      ? trimmedRegion
+      : zh
+        ? REGION_HAN_NAMES[regionId]
+        : REGION_DISPLAY_NAMES[regionId];
+    if (name === undefined) continue;
     anchors.push({
       id: `region:r${regionId}`,
       text: name,
@@ -242,17 +357,29 @@ export function buildMapLabelAnchors(
   }
 
   if (snapshot !== null) {
-    for (const p of snapshot.places) {
-      if (p.kind !== "minor_seat" && p.kind !== "city") continue;
+    const playerTile = snapshot.player_tile;
+    for (const rawPlace of snapshot.places) {
+      const p = rawPlace as MapPlace;
+      const isPlayerPlace = isAtTile(p, playerTile);
+      const hasProject = projectIconSlot(p) !== null;
+      const isCompletedProject = hasProject && p.project_completed === true;
+      const alwaysShow = isPlayerPlace || isCompletedProject;
+      const baseReveal = placeRevealPx(p, fitPx, isPlayerPlace);
+      const revealPx = isCompletedProject ? 0 : hasProject ? Math.min(baseReveal, 6.6) : baseReveal;
       anchors.push({
         id: `seat:${p.id}`,
         text: p.name,
         lines: [p.name],
         kind: "seat",
+        placeKind: p.kind,
         tileX: p.tile[0] + 0.5,
-        tileY: p.tile[1] + 0.5 + 8,
+        tileY: p.tile[1] + 0.5,
         widthTiles: 30,
-        priority: p.kind === "minor_seat" ? 90 : 75,
+        priority: placePriority(p.kind, alwaysShow, hasProject),
+        revealPx,
+        alwaysShow,
+        hasProject,
+        isCompletedProject,
       });
     }
   }
@@ -261,81 +388,107 @@ export function buildMapLabelAnchors(
   return anchors;
 }
 
-function fitSectFontSize(lines: readonly string[], spanPx: number): number {
-  const longest = lines.reduce((acc, ln) => Math.max(acc, ln.length), 1);
-  const raw = (spanPx * 0.86) / (longest * 0.72);
-  return Math.round(Math.max(11, Math.min(40, raw)));
-}
-
-function estimateBox(lines: readonly string[], kind: MapLabelKind, fontSize: number): readonly [number, number] {
-  const longest = lines.reduce((acc, ln) => Math.max(acc, ln.length), 0);
-  const charW = kind === "great_sect" ? fontSize * 0.68 : fontSize * 0.56;
-  const lineH = fontSize * 1.16;
-  return [Math.max(48, longest * charW + 8), lines.length * lineH + 4];
-}
-
-function overlaps(a: PlacedRect, b: PlacedRect): boolean {
-  return a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
-}
-
-/** Projects and greedily collision-declutters atlas labels matching v1 zoom thresholds. */
+/**
+ * Projects and declutters atlas labels with separate `headerPlaced` (`great_sect`/`region`) and
+ * `seatPlaced` (`seat`) sets so fading headers never occlude zoomed seat nameplates (`RC07-P2-02`).
+ */
 export function projectMapLabels(
   anchors: readonly LabelAnchor[],
   cameraCtrl: MapCameraController,
+  options: MapLabelProjectOptions = {},
 ): readonly MapFloatingLabel[] {
   const cam = cameraCtrl.snapshot();
+  const allNames = options.allNames ?? false;
+  const analytical = options.analyticalLens ?? false;
+  const seatObsList = buildSeatObstacles(options.seatTiles ?? [], cameraCtrl, cam.pxPerTile);
+  const seatRects = seatObsList.map((o) => o.rect);
+  const nearFit = cam.pxPerTile <= cam.fitZoomPx * 1.35;
+
+  const bottomSafePx = options.bottomSafePx ?? cameraCtrl.getBottomSafeMarginPx?.() ?? MAP_BOTTOM_SAFE_MARGIN_PX;
   const minX = 18;
   const maxX = cam.viewportWidth - 136;
   const minY = 92;
-  const maxY = cam.viewportHeight - 78;
-  const maxCount = cam.pxPerTile >= 6.6 ? 32 : cam.pxPerTile >= 5.0 ? 20 : 7;
+  const maxY = cam.viewportHeight - bottomSafePx;
+  const regionCap = cam.pxPerTile >= 8.1 ? 24 : 20;
+  const seatCap = cam.pxPerTile >= 8.1 ? 48 : 16;
 
-  const placed: PlacedRect[] = [];
+  const headerPlaced: PlacedRect[] = [];
+  const seatPlaced: PlacedRect[] = [];
   const out: MapFloatingLabel[] = [];
 
+  // Phase 1: all 7 great-sect headers below 9.6 px/tile (smooth fade 6.6..9.6).
+  if (cam.pxPerTile < 9.6) {
+    const sectOpacity = Number((1 - smoothstep(6.6, 9.6, cam.pxPerTile)).toFixed(3));
+    for (const anchor of anchors) {
+      if (anchor.kind !== "great_sect") continue;
+      const [sx, sy] = cameraCtrl.tileToScreen(anchor.tileX, anchor.tileY);
+      if (!nearFit) {
+        const [ew, eh] = estimateBox(anchor.lines, "great_sect", MAX_SECT_FONT_PX);
+        if (sx + ew * 0.5 < 0 || sx - ew * 0.5 > cam.viewportWidth || sy + eh * 0.5 < 0 || sy - eh * 0.5 > maxY) continue;
+      }
+      const result = placeGreatSect(
+        anchor, sx, sy, cam.pxPerTile, cam.viewportWidth, cam.viewportHeight,
+        nearFit, sectOpacity, analytical, headerPlaced, seatRects, bottomSafePx,
+      );
+      if (!nearFit && result.rect.y1 > maxY) continue;
+      headerPlaced.push(result.rect);
+      out.push(result.label);
+    }
+  }
+
+  // Phase 2a: region labels (5.0..9.6) collide only with headerPlaced and seat obstacles.
+  if (cam.pxPerTile >= 5.0 && cam.pxPerTile < 9.6) {
+    const regionOpacity = labelFadeOpacity("region", cam.pxPerTile, false);
+    if (regionOpacity > 0.01) {
+      let regionsPlaced = 0;
+      for (const anchor of anchors) {
+        if (anchor.kind !== "region") continue;
+        if (regionsPlaced >= regionCap) break;
+        const fontSize = placeLabelFontSize("region");
+        const [sx, sy] = cameraCtrl.tileToScreen(anchor.tileX, anchor.tileY);
+        const [w, h] = estimateBox(anchor.lines, "region", fontSize);
+        const rect = rectFromCenter(sx, sy, w, h, 6, 4);
+        if (rect.x0 < minX || rect.x1 > maxX || rect.y0 < minY || rect.y1 > maxY) continue;
+        if (headerPlaced.some((prev) => overlapArea(rect, prev) > 0)) continue;
+        if (seatObsList.some((obs) => overlapArea(rect, obs.rect) > 0)) continue;
+        headerPlaced.push(rect);
+        regionsPlaced += 1;
+        out.push({
+          id: anchor.id, text: anchor.text, lines: anchor.lines, kind: "region",
+          screenX: Math.round(sx), screenY: Math.round(sy), fontSize, opacity: regionOpacity,
+        });
+      }
+    }
+  }
+
+  // Phase 2b: seat nameplates collide only with seatPlaced and other seats' icon obstacles.
+  let seatsPlaced = 0;
   for (const anchor of anchors) {
-    // v1 parity: continent fit shows ONLY the 7 Great Sect names; regions 5.0..9.6; seats >= 6.6.
-    if (anchor.kind === "region" && (cam.pxPerTile < 5.0 || cam.pxPerTile >= 9.6)) continue;
-    if (anchor.kind === "seat" && cam.pxPerTile < 6.6) continue;
-    if (out.length >= maxCount) break;
+    if (anchor.kind !== "seat") continue;
+    const isMinor = anchor.placeKind === "village" || anchor.placeKind === "mine";
+    const hasProject = anchor.hasProject === true;
+    const isCompletedProject = anchor.isCompletedProject === true;
+    if (seatsPlaced >= seatCap && anchor.alwaysShow !== true && !hasProject) continue;
+    if (isMinor && !allNames && anchor.alwaysShow !== true && !hasProject) continue;
+    if (!isCompletedProject && !hasProject && anchor.alwaysShow !== true && cam.pxPerTile < 8.1) continue;
+    if (cam.pxPerTile < (anchor.revealPx ?? 0) && anchor.alwaysShow !== true) continue;
 
-    const fontSize =
-      anchor.kind === "great_sect"
-        ? fitSectFontSize(anchor.lines, anchor.widthTiles * cam.pxPerTile)
-        : anchor.kind === "region"
-          ? 14
-          : 11;
-
+    const fontSize = placeLabelFontSize("seat", anchor.placeKind);
     const [sx, sy] = cameraCtrl.tileToScreen(anchor.tileX, anchor.tileY);
-    const [w, h] = estimateBox(anchor.lines, anchor.kind, fontSize);
-    const rect: PlacedRect = {
-      x0: sx - w * 0.5 - 6,
-      y0: sy - h * 0.5 - 4,
-      x1: sx + w * 0.5 + 6,
-      y1: sy + h * 0.5 + 4,
-    };
+    const [w, h] = estimateBox(anchor.lines, "seat", fontSize);
+    const cy = sy + h * 0.5 + (anchor.placeKind === "great_seat" ? 12 : 6);
+    const rect = rectFromCenter(sx, cy, w, h, 6, 4);
+    if (rect.x0 < minX || rect.x1 > maxX || rect.y0 < minY || rect.y1 > maxY) continue;
+    if (seatPlaced.some((prev) => overlapArea(rect, prev) > 0)) continue;
+    if (seatObsList.some((obs) => Math.hypot(obs.tileX - anchor.tileX, obs.tileY - anchor.tileY) >= 0.01 && overlapArea(rect, obs.rect) > 0)) continue;
 
-    if (
-      anchor.kind !== "great_sect" &&
-      (rect.x0 < minX || rect.x1 > maxX || rect.y0 < minY || rect.y1 > maxY)
-    ) {
-      continue;
-    }
-    if (rect.x1 < 0 || rect.x0 > cam.viewportWidth || rect.y1 < 50 || rect.y0 > cam.viewportHeight - 10) {
-      continue;
-    }
-
-    if (placed.some((prev) => overlaps(rect, prev))) continue;
-
-    placed.push(rect);
+    const isFarLandmark = isCompletedProject || hasProject || anchor.alwaysShow === true;
+    seatPlaced.push(rect);
+    seatsPlaced += 1;
     out.push({
-      id: anchor.id,
-      text: anchor.text,
-      lines: anchor.lines,
-      kind: anchor.kind,
-      screenX: Math.round(sx),
-      screenY: Math.round(sy),
-      fontSize,
+      id: anchor.id, text: anchor.text, lines: anchor.lines, kind: "seat",
+      screenX: Math.round(sx), screenY: Math.round(cy), fontSize,
+      opacity: labelFadeOpacity("seat", cam.pxPerTile, isFarLandmark),
     });
   }
 

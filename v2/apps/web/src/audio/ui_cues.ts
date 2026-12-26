@@ -49,6 +49,14 @@ export const UI_CUE_PATHS = {
 
 export type UiCueId = keyof typeof UI_CUE_PATHS;
 
+/** Friendly UI cue aliases mapping shorthand names onto canonical `audio_config.json` UI cues. */
+export const UI_CUE_ALIASES = {
+  confirm: "save_ok",
+} as const satisfies Readonly<Record<string, UiCueId>>;
+
+export type UiCueAliasId = keyof typeof UI_CUE_ALIASES;
+export type UiCueKey = UiCueId | UiCueAliasId;
+
 /** All 37 verified non-combat gameplay SFX cues under `assets/audio/sfx/`. */
 export const GAME_SFX_PATHS = {
   achievement_unlock: "audio/sfx/achievement_unlock/achievement_unlock.ogg",
@@ -105,6 +113,8 @@ export const GAME_SFX_ALIASES = {
   dao_bond: "sfx_dao_companion_guzheng",
   way_unlock: "sfx_way_unlock_guqin",
   refine_fail: "sfx_refine_crack_fail",
+  sfx_dao_allocate: "sfx_daodo_mark_allocate",
+  sfx_dao_respec: "sfx_respec_meridian_clear",
 } as const satisfies Readonly<Record<string, GameSfxId>>;
 
 export type GameSfxAliasId = keyof typeof GAME_SFX_ALIASES;
@@ -129,9 +139,13 @@ export const AUDIO_CONTEXT_EVENT = "ttd:audio-context";
 /** Resolves canonical UI cue ID (`null` when unknown). */
 export function resolveUiCueId(cue: string): UiCueId | null {
   const clean = cue.trim();
-  return Object.prototype.hasOwnProperty.call(UI_CUE_PATHS, clean)
-    ? (clean as UiCueId)
-    : null;
+  if (Object.prototype.hasOwnProperty.call(UI_CUE_PATHS, clean)) {
+    return clean as UiCueId;
+  }
+  if (Object.prototype.hasOwnProperty.call(UI_CUE_ALIASES, clean)) {
+    return UI_CUE_ALIASES[clean as UiCueAliasId];
+  }
+  return null;
 }
 
 /** Resolves a UI cue ID to its asset-relative path under `assets/` (`null` when unknown). */
@@ -221,7 +235,7 @@ export const ALL_UI_CUE_IDS: readonly UiCueId[] = Object.keys(UI_CUE_PATHS) as U
 export const ALL_GAME_SFX_IDS: readonly GameSfxId[] = Object.keys(GAME_SFX_PATHS) as GameSfxId[];
 
 export interface CueRuntimeHandler {
-  playUi(cue: UiCueId | string, opts?: PlayCueOptions): boolean;
+  playUi(cue: UiCueKey | string, opts?: PlayCueOptions): boolean;
   playSfx(cue: GameSfxCueKey | string, opts?: PlayCueOptions): boolean;
 }
 
@@ -233,7 +247,7 @@ export function registerCueRuntimeHandler(handler: CueRuntimeHandler | null): vo
 }
 
 /** Plays a UI feedback cue (`window_open`, `window_close`, `tab_switch`, `save_ok`, ...). */
-export function playUiCue(cue: UiCueId | string, opts?: PlayCueOptions): boolean {
+export function playUiCue(cue: UiCueKey | string, opts?: PlayCueOptions): boolean {
   const id = resolveUiCueId(cue);
   if (id === null || activeHandler === null) {
     return false;

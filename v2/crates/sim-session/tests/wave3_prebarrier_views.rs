@@ -94,6 +94,7 @@ fn all_wave3a_live_views_and_practice_fight_run_on_real_y200()
         &mut host,
         ViewReq::DaoWayGraph {
             way_id: "am".to_owned(),
+            person_id: None,
         },
     )? {
         Reply::DaoWayGraph(way) => {
@@ -213,6 +214,8 @@ fn all_wave3a_live_views_and_practice_fight_run_on_real_y200()
         ViewReq::WikiIndex {
             query: Some("dao".to_owned()),
             category: None,
+            offset: None,
+            limit: None,
         },
     )? {
         Reply::WikiIndex(wiki) => assert!(wiki.total > 0),

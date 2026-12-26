@@ -8,7 +8,7 @@
  * - Bottom quick-links bar: Inventory › · Đạo Đồ › · Rankings › · Companions › · Ascend to Observer View.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { CharacterView } from "@ttd/bridge-types";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { PANEL_TAB_STYLE } from "../../components/panel_styles.js";
@@ -16,10 +16,11 @@ import {
   ERROR_NOTICE_STYLE,
   EntityLink,
   NOTICE_STYLE,
-  WindowTooltipPortal,
   dispatchWindowCommand,
   formatNum,
+  formatUserCommandError,
   navigateToWindow,
+  useResolvedSection,
   useResolvedSubject,
   useWindowLocale,
   useWindowQuery,
@@ -32,6 +33,7 @@ import {
   formatCombatRating,
   formatStageLabel,
   realmIconUrl,
+  resolveCharacterTab,
   trChar,
   type CharacterTabId,
 } from "./character_helpers.js";
@@ -51,13 +53,24 @@ export const route: WindowRouteMeta = {
   titleKey: "ui.character.title",
 };
 
-function CharacterPanel({ subject }: WindowRouteProps) {
+export { resolveCharacterTab };
+
+function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
   const lang = useWindowLocale();
   const sim = useSimSession();
   const resolvedPersonId = useResolvedSubject("character", subject);
-  const [activeTab, setActiveTab] = useState<CharacterTabId>("overview");
+  const resolvedSection = useResolvedSection("character", section);
+  const [activeTab, setActiveTab] = useState<CharacterTabId>(() => resolveCharacterTab(resolvedSection) ?? "overview");
+  const [autoSelectedForId, setAutoSelectedForId] = useState<string>("");
   const [observerBusy, setObserverBusy] = useState(false);
   const [observerStatus, setObserverStatus] = useState<WindowCommandResult | null>(null);
+  const [armedPossess, setArmedPossess] = useState(false);
+
+  useEffect(() => {
+    const requested = resolveCharacterTab(resolvedSection);
+    if (requested !== null) setActiveTab(requested);
+    setArmedPossess(false);
+  }, [resolvedSection, resolvedPersonId]);
 
   const query = useWindowQuery<CharacterView & { readonly kind: "character_detail" }>(
     `character_detail:${resolvedPersonId || "player"}`,
@@ -68,6 +81,13 @@ function CharacterPanel({ subject }: WindowRouteProps) {
   );
 
   const data = query.data;
+  useEffect(() => {
+    if (data === null || data.person_id === autoSelectedForId) return;
+    setAutoSelectedForId(data.person_id);
+    if (resolveCharacterTab(resolvedSection) === null) {
+      setActiveTab(data.is_player ? "overview" : "interact");
+    }
+  }, [autoSelectedForId, data, resolvedSection]);
   const visibleTabs =
     data?.is_player === true
       ? CHARACTER_TABS.filter((t) => t.id !== "interact")
@@ -75,12 +95,15 @@ function CharacterPanel({ subject }: WindowRouteProps) {
   const effectiveTab: CharacterTabId =
     data?.is_player === true && activeTab === "interact" ? "overview" : activeTab;
 
-  const quickLinks = [
+  const allQuickLinks = [
     { id: "inventory", label: trChar(lang, "Inventory", "Hành trang", "行囊"), icon: "/assets/icons/ui/win_inventory.png", target: "inventory" },
     { id: "dao_do", label: lang === "zh_CN" ? "道图" : "Đạo Đồ", icon: "/assets/icons/ui/win_dao_do.png", target: "dao_do", testId: "btn-character-dao-do" },
     { id: "rankings", label: trChar(lang, "Rankings", "Bảng xếp hạng", "榜单"), icon: "/assets/icons/ui/win_rankings.png", target: "rankings" },
     { id: "ties", label: trChar(lang, "Companions", "Nhân duyên", "亲友"), icon: "/assets/icons/ui/win_relationships.png", target: "relationships" },
   ] as const;
+  const quickLinks = data?.is_player === true
+    ? allQuickLinks
+    : allQuickLinks.filter((ql) => ql.id !== "inventory");
 
   const handleAscendObserver = async (): Promise<void> => {
     if (data === null || observerBusy) return;
@@ -98,6 +121,28 @@ function CharacterPanel({ subject }: WindowRouteProps) {
     }
   };
 
+  const handlePossessNpc = async (): Promise<void> => {
+    if (data === null || observerBusy || !sim.observerModeActive || data.is_player || !data.alive) return;
+    if (!armedPossess) {
+      setArmedPossess(true);
+      return;
+    }
+    setArmedPossess(false);
+    setObserverBusy(true);
+    setObserverStatus(null);
+    const res = await dispatchWindowCommand({
+      kind: "possess_npc",
+      person_id: data.person_id,
+    });
+    setObserverBusy(false);
+    setObserverStatus(res);
+    if (res.ok) {
+      query.refetch();
+      sim.setObserverModeActive(false);
+      sim.bumpRevision();
+    }
+  };
+
   const ratingInfo = data !== null ? formatCombatRating(data.combat_rating, lang, 0) : null;
 
   return (
@@ -106,12 +151,10 @@ function CharacterPanel({ subject }: WindowRouteProps) {
       data-testid="window-character"
       data-person-id={data?.person_id ?? ""}
     >
-      <WindowTooltipPortal />
 
       {observerStatus !== null && !observerStatus.ok && (
         <div style={ERROR_NOTICE_STYLE} role="alert" data-testid="character-observer-status">
-          {observerStatus.errorCode !== null ? `${observerStatus.errorCode}: ` : ""}
-          {observerStatus.message}
+          {formatUserCommandError(observerStatus, lang)}
         </div>
       )}
 
@@ -123,7 +166,7 @@ function CharacterPanel({ subject }: WindowRouteProps) {
 
       {query.error !== null && (
         <div style={ERROR_NOTICE_STYLE} role="alert" data-testid="character-error">
-          {query.error}
+          {formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}
         </div>
       )}
 
@@ -140,7 +183,7 @@ function CharacterPanel({ subject }: WindowRouteProps) {
               borderRadius: 3,
               border: "1px solid var(--ttd-parchment-border)",
               backgroundColor: "var(--ttd-parchment-card)",
-              fontSize: 11,
+              fontSize: "var(--ttd-text-xs)",
               color: "var(--ttd-ink-dark)",
               fontVariantNumeric: "tabular-nums",
             }}
@@ -203,7 +246,7 @@ function CharacterPanel({ subject }: WindowRouteProps) {
                       : "var(--ttd-parchment-tab)",
                     color: active ? "var(--ttd-tab-active-fg)" : "var(--ttd-ink-dark)",
                     padding: "4px 8px",
-                    fontSize: 11.5,
+                    fontSize: "var(--ttd-text-compact)",
                   }}
                 >
                   <img src={tab.icon} alt="" width={14} height={14} style={{ objectFit: "contain" }} />
@@ -218,14 +261,19 @@ function CharacterPanel({ subject }: WindowRouteProps) {
             <CharacterInteractTab
               data={data}
               lang={lang}
+              locked={locked}
               onOpenBiography={() => setActiveTab("biography")}
               onRefetch={query.refetch}
             />
           )}
           {effectiveTab === "overview" && <CharacterOverviewTab data={data} lang={lang} />}
           {effectiveTab === "biography" && <CharacterBiographyTab data={data} lang={lang} />}
-          {effectiveTab === "combat" && <CharacterCombatTab data={data} lang={lang} />}
-          {effectiveTab === "equipment" && <CharacterEquipmentTab data={data} lang={lang} />}
+          {effectiveTab === "combat" && (
+            <CharacterCombatTab data={data} lang={lang} locked={locked} onRefetch={query.refetch} />
+          )}
+          {effectiveTab === "equipment" && (
+            <CharacterEquipmentTab data={data} lang={lang} locked={locked} onRefetch={query.refetch} />
+          )}
           {effectiveTab === "fate" && <CharacterFateTab data={data} lang={lang} />}
 
           {/* Bottom quick-links bar matching 02_character.png */}
@@ -255,7 +303,7 @@ function CharacterPanel({ subject }: WindowRouteProps) {
                   background: "transparent",
                   color: "var(--ttd-ink-dark)",
                   fontFamily: "var(--ttd-font-body)",
-                  fontSize: 11,
+                  fontSize: "var(--ttd-text-xs)",
                   fontWeight: 600,
                   cursor: "pointer",
                   whiteSpace: "nowrap",
@@ -266,9 +314,48 @@ function CharacterPanel({ subject }: WindowRouteProps) {
               </button>
             ))}
 
+            {sim.observerModeActive && !data.is_player && data.alive && (
+              <>
+                <button
+                  type="button"
+                  disabled={observerBusy || locked}
+                  data-testid="btn-character-possess-npc"
+                  onClick={() => void handlePossessNpc()}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 4,
+                    padding: "3px 8px",
+                    borderRadius: 3,
+                    border: "1px solid var(--ttd-cinnabar-light)",
+                    backgroundColor: armedPossess ? "var(--ttd-crimson-lacquer)" : "var(--ttd-tab-active-bg)",
+                    color: "var(--ttd-gold-tab)",
+                    fontFamily: "var(--ttd-font-body)",
+                    fontSize: "var(--ttd-text-xs)",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {armedPossess
+                    ? trChar(lang, "Confirm Possess?", "Xác nhận nhập xác?", "确认附身？")
+                    : trChar(lang, "Possess Cultivator", "Đoạt Xá / Nhập Xác", "附身此修")}
+                </button>
+                {armedPossess && (
+                  <button
+                    type="button"
+                    className="ttd-btn ttd-btn-compact"
+                    onClick={() => setArmedPossess(false)}
+                  >
+                    {trChar(lang, "Cancel", "Hủy", "取消")}
+                  </button>
+                )}
+              </>
+            )}
+
             <button
               type="button"
-              disabled={observerBusy}
+              disabled={observerBusy || locked}
               data-testid="btn-character-observer-mode"
               onClick={() => void handleAscendObserver()}
               style={{
@@ -282,7 +369,7 @@ function CharacterPanel({ subject }: WindowRouteProps) {
                 backgroundColor: "var(--ttd-tab-active-bg)",
                 color: "var(--ttd-gold-tab)",
                 fontFamily: "var(--ttd-font-body)",
-                fontSize: 11,
+                fontSize: "var(--ttd-text-xs)",
                 fontWeight: 600,
                 cursor: "pointer",
                 whiteSpace: "nowrap",

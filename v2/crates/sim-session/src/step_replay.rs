@@ -1,6 +1,6 @@
 //! Step-replay oracle harness parsing `step_replay_deltas.json` and auditing all 32 hooks.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sim_core::GodotPcg32;
 use sim_core::rng::fnv1a_64_continue;
 use sim_data::GameData;
@@ -141,6 +141,7 @@ pub struct RecordingObserver {
     pub records: Vec<StepReplayRecord>,
     prev_rng: Option<u64>,
     prev_counts: Option<StepCounts>,
+    prev_next_person_id: Option<u32>,
 }
 
 impl RecordingObserver {
@@ -202,18 +203,28 @@ impl StepObserver for RecordingObserver {
         let gap = db.ledger.ledger_gap(&people_order, &sect_order);
         let cur_rng = rng.state();
         let rc = self.prev_rng.is_some_and(|prev| prev != cur_rng);
+        let cur_next_pid = db.people.next_id();
+        let (mint, burn) = extract_ledger_mint_burn(&db.ledger);
+        let pnet = db.ledger.player_net();
         let d = match self.prev_counts {
-            Some(prev) => StepDeltas {
-                b: 0,
-                die: c.dead as i64 - prev.dead as i64,
-                ev: c.ev as i64 - prev.ev as i64,
-                ti: c.ti as i64 - prev.ti as i64,
-                ar: c.ar as i64 - prev.ar as i64,
-                wr: c.wr as i64 - prev.wr as i64,
-                au: c.au as i64 - prev.au as i64,
-                it: c.it as i64 - prev.it as i64,
-                rc,
-            },
+            Some(prev) => {
+                let births = self
+                    .prev_next_person_id
+                    .map_or(0, |p_next| cur_next_pid.saturating_sub(p_next) as i64);
+                // S11_prune removes dead person records, never creating negative deaths (`RC14-5B-19`).
+                let die = (c.dead as i64 - prev.dead as i64).max(0);
+                StepDeltas {
+                    b: births,
+                    die,
+                    ev: c.ev as i64 - prev.ev as i64,
+                    ti: c.ti as i64 - prev.ti as i64,
+                    ar: c.ar as i64 - prev.ar as i64,
+                    wr: c.wr as i64 - prev.wr as i64,
+                    au: c.au as i64 - prev.au as i64,
+                    it: c.it as i64 - prev.it as i64,
+                    rc,
+                }
+            }
             None => StepDeltas {
                 b: 0,
                 die: 0,
@@ -242,15 +253,16 @@ impl StepObserver for RecordingObserver {
             c,
             m: StepMoney {
                 now,
-                mint: 0.0,
-                burn: 0.0,
-                pnet: 0.0,
+                mint,
+                burn,
+                pnet,
                 gap,
             },
             d,
         });
         self.prev_rng = Some(cur_rng);
         self.prev_counts = Some(c);
+        self.prev_next_person_id = Some(cur_next_pid);
     }
 }
 
@@ -363,13 +375,27 @@ pub fn verify_observer_inertness(
 fn count_snapshot(db: &WorldDb) -> StepCounts {
     let total_p = db.people.len();
     let liv = db.living().len();
+    // Count only active (`SEEDED`/`STAGE_ACTIVE`) arcs from canonical `"active"` with legacy `"arcs"` fallback (`RC14-5B-19`).
     let ar = db
         .world
         .w_npc_arcs
         .as_ref()
-        .and_then(|m| m.get("arcs"))
-        .and_then(|v| v.as_array().map(Vec::len))
-        .unwrap_or(0);
+        .and_then(|m| {
+            m.get("active")
+                .and_then(serde_json::Value::as_array)
+                .or_else(|| m.get("arcs").and_then(serde_json::Value::as_array))
+        })
+        .map_or(0, |arr| {
+            arr.iter()
+                .filter(|v| {
+                    let st = v
+                        .get("state")
+                        .and_then(serde_json::Value::as_str)
+                        .unwrap_or("STAGE_ACTIVE");
+                    st == "SEEDED" || st == "STAGE_ACTIVE"
+                })
+                .count()
+        });
     let wr = db
         .world
         .w_wars
@@ -390,6 +416,297 @@ fn count_snapshot(db: &WorldDb) -> StepCounts {
         qu: db.quests.len(),
         ar,
         wr,
+    }
+}
+
+/// Zero-allocation extraction of season `(minted_sum, burned_sum)` from `MoneyLedger::serialize`
+/// (`RC14-5B-19`, skipping large balance vectors in a single serializer pass).
+fn extract_ledger_mint_burn(ledger: &sim_state::MoneyLedger) -> (f64, f64) {
+    let mut state = FlowState::default();
+    let _ = ledger.serialize(FlowSer {
+        state: &mut state,
+        mode: FlowMode::Root,
+    });
+    (state.minted, state.burned)
+}
+
+#[derive(Debug)]
+struct FlowErr;
+impl std::fmt::Display for FlowErr {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("flow")
+    }
+}
+impl std::error::Error for FlowErr {}
+impl serde::ser::Error for FlowErr {
+    fn custom<T: std::fmt::Display>(_: T) -> Self {
+        Self
+    }
+}
+
+#[derive(Default)]
+struct FlowState {
+    minted: f64,
+    burned: f64,
+}
+
+#[derive(Clone, Copy)]
+enum FlowMode {
+    Root,
+    Ignore,
+    MintMap,
+    BurnMap,
+    AddMint,
+    AddBurn,
+}
+
+struct FlowSer<'a> {
+    state: &'a mut FlowState,
+    mode: FlowMode,
+}
+
+impl serde::ser::SerializeSeq for FlowSer<'_> {
+    type Ok = ();
+    type Error = FlowErr;
+    fn serialize_element<T: ?Sized + Serialize>(&mut self, _: &T) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn end(self) -> Result<(), FlowErr> {
+        Ok(())
+    }
+}
+impl serde::ser::SerializeTuple for FlowSer<'_> {
+    type Ok = ();
+    type Error = FlowErr;
+    fn serialize_element<T: ?Sized + Serialize>(&mut self, _: &T) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn end(self) -> Result<(), FlowErr> {
+        Ok(())
+    }
+}
+impl serde::ser::SerializeTupleStruct for FlowSer<'_> {
+    type Ok = ();
+    type Error = FlowErr;
+    fn serialize_field<T: ?Sized + Serialize>(&mut self, _: &T) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn end(self) -> Result<(), FlowErr> {
+        Ok(())
+    }
+}
+impl serde::ser::SerializeTupleVariant for FlowSer<'_> {
+    type Ok = ();
+    type Error = FlowErr;
+    fn serialize_field<T: ?Sized + Serialize>(&mut self, _: &T) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn end(self) -> Result<(), FlowErr> {
+        Ok(())
+    }
+}
+impl serde::ser::SerializeMap for FlowSer<'_> {
+    type Ok = ();
+    type Error = FlowErr;
+    fn serialize_key<T: ?Sized + Serialize>(&mut self, _: &T) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn serialize_value<T: ?Sized + Serialize>(&mut self, value: &T) -> Result<(), FlowErr> {
+        let next = match self.mode {
+            FlowMode::MintMap => FlowMode::AddMint,
+            FlowMode::BurnMap => FlowMode::AddBurn,
+            _ => return Ok(()),
+        };
+        value.serialize(FlowSer {
+            state: self.state,
+            mode: next,
+        })
+    }
+    fn end(self) -> Result<(), FlowErr> {
+        Ok(())
+    }
+}
+impl serde::ser::SerializeStruct for FlowSer<'_> {
+    type Ok = ();
+    type Error = FlowErr;
+    fn serialize_field<T: ?Sized + Serialize>(
+        &mut self,
+        key: &'static str,
+        value: &T,
+    ) -> Result<(), FlowErr> {
+        if !matches!(self.mode, FlowMode::Root) {
+            return Ok(());
+        }
+        let next = match key {
+            "minted" => FlowMode::MintMap,
+            "burned" => FlowMode::BurnMap,
+            _ => return Ok(()),
+        };
+        value.serialize(FlowSer {
+            state: self.state,
+            mode: next,
+        })
+    }
+    fn end(self) -> Result<(), FlowErr> {
+        Ok(())
+    }
+}
+impl serde::ser::SerializeStructVariant for FlowSer<'_> {
+    type Ok = ();
+    type Error = FlowErr;
+    fn serialize_field<T: ?Sized + Serialize>(
+        &mut self,
+        _: &'static str,
+        _: &T,
+    ) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn end(self) -> Result<(), FlowErr> {
+        Ok(())
+    }
+}
+impl<'a> serde::Serializer for FlowSer<'a> {
+    type Ok = ();
+    type Error = FlowErr;
+    type SerializeSeq = Self;
+    type SerializeTuple = Self;
+    type SerializeTupleStruct = Self;
+    type SerializeTupleVariant = Self;
+    type SerializeMap = Self;
+    type SerializeStruct = Self;
+    type SerializeStructVariant = Self;
+    fn serialize_f64(self, v: f64) -> Result<(), FlowErr> {
+        if v.is_finite() {
+            match self.mode {
+                FlowMode::AddMint => self.state.minted += v,
+                FlowMode::AddBurn => self.state.burned += v,
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+    fn serialize_f32(self, v: f32) -> Result<(), FlowErr> {
+        self.serialize_f64(f64::from(v))
+    }
+    fn serialize_bool(self, _: bool) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn serialize_i8(self, _: i8) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn serialize_i16(self, _: i16) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn serialize_i32(self, _: i32) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn serialize_i64(self, _: i64) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn serialize_u8(self, _: u8) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn serialize_u16(self, _: u16) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn serialize_u32(self, _: u32) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn serialize_u64(self, _: u64) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn serialize_char(self, _: char) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn serialize_str(self, _: &str) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn serialize_bytes(self, _: &[u8]) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn serialize_none(self) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn serialize_some<T: ?Sized + Serialize>(self, _: &T) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn serialize_unit(self) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn serialize_unit_struct(self, _: &'static str) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn serialize_unit_variant(
+        self,
+        _: &'static str,
+        _: u32,
+        _: &'static str,
+    ) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn serialize_newtype_struct<T: ?Sized + Serialize>(
+        self,
+        _: &'static str,
+        _: &T,
+    ) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn serialize_newtype_variant<T: ?Sized + Serialize>(
+        self,
+        _: &'static str,
+        _: u32,
+        _: &'static str,
+        _: &T,
+    ) -> Result<(), FlowErr> {
+        Ok(())
+    }
+    fn serialize_seq(self, _: Option<usize>) -> Result<Self, FlowErr> {
+        Ok(FlowSer {
+            state: self.state,
+            mode: FlowMode::Ignore,
+        })
+    }
+    fn serialize_tuple(self, _: usize) -> Result<Self, FlowErr> {
+        Ok(FlowSer {
+            state: self.state,
+            mode: FlowMode::Ignore,
+        })
+    }
+    fn serialize_tuple_struct(self, _: &'static str, _: usize) -> Result<Self, FlowErr> {
+        Ok(FlowSer {
+            state: self.state,
+            mode: FlowMode::Ignore,
+        })
+    }
+    fn serialize_tuple_variant(
+        self,
+        _: &'static str,
+        _: u32,
+        _: &'static str,
+        _: usize,
+    ) -> Result<Self, FlowErr> {
+        Ok(FlowSer {
+            state: self.state,
+            mode: FlowMode::Ignore,
+        })
+    }
+    fn serialize_map(self, _: Option<usize>) -> Result<Self, FlowErr> {
+        Ok(self)
+    }
+    fn serialize_struct(self, _: &'static str, _: usize) -> Result<Self, FlowErr> {
+        Ok(self)
+    }
+    fn serialize_struct_variant(
+        self,
+        _: &'static str,
+        _: u32,
+        _: &'static str,
+        _: usize,
+    ) -> Result<Self, FlowErr> {
+        Ok(FlowSer {
+            state: self.state,
+            mode: FlowMode::Ignore,
+        })
     }
 }
 

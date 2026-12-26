@@ -4,7 +4,12 @@ pub mod alchemy;
 pub mod formations;
 pub mod herbs;
 pub mod refinery;
+pub mod refinery_affixes;
+mod refinery_fuel;
 pub mod talismans;
+pub mod talismans_sealable;
+
+pub use talismans_sealable::{is_sealable_art, resolve_art_sealed_element};
 
 use sim_core::{Breakdown, OrdMap};
 

@@ -5,7 +5,7 @@
 
 use serde_json::Value;
 use sim_core::{OrdMap, PersonId, SectId};
-use sim_data::{PersonRecord, SectRecord};
+use sim_data::{DataVal, GameData, PersonRecord, SectRecord};
 
 const BASE_ELEMENTS: &[&str] = &["kim", "moc", "thuy", "hoa", "tho"];
 const EXEMPT_RANKS: &[&str] = &["khach_khanh", "tap_dich"];
@@ -31,8 +31,48 @@ impl Default for AdmissionConfig {
             variant_bonus: 100.0,
             kin_bonus: 1000.0,
             home_bonus: 500.0,
-            convergence_variants: Vec::new(),
+            convergence_variants: vec!["loi".to_owned(), "am".to_owned(), "hon_don".to_owned()],
         }
+    }
+}
+
+impl AdmissionConfig {
+    /// Loads admission thresholds and `convergence_variants` from `sects_members.json:admission`.
+    #[must_use]
+    pub fn from_game_data(gd: &GameData) -> Self {
+        let mut cfg = Self::default();
+        let Some(adm) = gd.sects_members.config.get("admission") else {
+            return cfg;
+        };
+        if let Some(v) = adm.get("admit_min").and_then(DataVal::as_f64) {
+            cfg.admit_min = v;
+        }
+        if let Some(v) = adm.get("admit_core").and_then(DataVal::as_f64) {
+            cfg.admit_core = v;
+        }
+        if let Some(v) = adm.get("head_min").and_then(DataVal::as_f64) {
+            cfg.head_min = v;
+        }
+        if let Some(v) = adm.get("variant_bonus").and_then(DataVal::as_f64) {
+            cfg.variant_bonus = v;
+        }
+        if let Some(v) = adm.get("kin_bonus").and_then(DataVal::as_f64) {
+            cfg.kin_bonus = v;
+        }
+        if let Some(v) = adm.get("home_bonus").and_then(DataVal::as_f64) {
+            cfg.home_bonus = v;
+        }
+        if let Some(DataVal::List(list)) = adm.get("convergence_variants") {
+            let parsed: Vec<String> = list
+                .iter()
+                .filter_map(DataVal::as_str)
+                .map(str::to_owned)
+                .collect();
+            if !parsed.is_empty() {
+                cfg.convergence_variants = parsed;
+            }
+        }
+        cfg
     }
 }
 
@@ -43,13 +83,62 @@ pub struct AdmissionResult {
     pub loose: Vec<PersonId>,
 }
 
-/// Returns canonical lineage elements of `sect` (`lineage_elements` first, then `leans`).
+fn normalize_elem_id(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    match trimmed.to_ascii_lowercase().as_str() {
+        "wood" | "moc" => "moc".to_owned(),
+        "fire" | "hoa" => "hoa".to_owned(),
+        "earth" | "tho" => "tho".to_owned(),
+        "metal" | "kim" => "kim".to_owned(),
+        "water" | "thuy" => "thuy".to_owned(),
+        "wind" | "phong" => "phong".to_owned(),
+        "thunder" | "loi" => "loi".to_owned(),
+        "darkness" | "shadow" | "poison" | "am" => "am".to_owned(),
+        "light" | "quang" => "quang".to_owned(),
+        "ice" | "bang" => "bang".to_owned(),
+        "chaos" | "primordial chaos" | "hon_don" => "hon_don".to_owned(),
+        other => other.to_owned(),
+    }
+}
+
+fn collect_norm_elems<'a>(iter: impl Iterator<Item = &'a str>) -> Vec<String> {
+    let mut out = Vec::new();
+    for raw in iter {
+        let id = normalize_elem_id(raw);
+        if !id.is_empty() && !out.contains(&id) {
+            out.push(id);
+        }
+    }
+    out
+}
+
+/// Returns canonical lineage elements of `sect` (`lineage_elements` first — even when explicitly
+/// empty in `sect.extras["lineage_elements"]` — then `lineage.elements`, then `leans`; `RC6-03-P2-27`).
 #[must_use]
 pub fn elements_of(sect: &SectRecord) -> Vec<String> {
     if !sect.lineage_elements.is_empty() {
-        return sect.lineage_elements.clone();
+        return collect_norm_elems(sect.lineage_elements.iter().map(String::as_str));
     }
-    sect.leans.clone()
+    if let Some(Value::Array(arr)) = sect.extras.get("lineage_elements") {
+        return collect_norm_elems(arr.iter().filter_map(Value::as_str));
+    }
+    if let Some(Value::Array(arr)) = sect
+        .extras
+        .get("lineage")
+        .and_then(Value::as_object)
+        .and_then(|m| m.get("elements"))
+    {
+        return collect_norm_elems(arr.iter().filter_map(Value::as_str));
+    }
+    collect_norm_elems(sect.leans.iter().map(String::as_str))
+}
+
+/// Returns canonical normalized `accepted_variants` of `sect` (`RC3B-P2-09`).
+fn accepted_variants_of(sect: &SectRecord) -> Vec<String> {
+    collect_norm_elems(sect.accepted_variants.iter().map(String::as_str))
 }
 
 /// Returns `true` when `sect` has no lineage restriction (rule 20d).
@@ -69,11 +158,13 @@ pub fn owned_purity(person: &PersonRecord, id: &str) -> f64 {
         .and_then(Value::as_object)
         .and_then(|m| m.get(id))
         .and_then(Value::as_f64)
+        .filter(|&v| v > 0.0)
         .or_else(|| {
             lc.get("variants")
                 .and_then(Value::as_object)
                 .and_then(|m| m.get(id))
                 .and_then(Value::as_f64)
+                .filter(|&v| v > 0.0)
         });
     let Some(owned) = base else {
         return 0.0;
@@ -112,8 +203,8 @@ fn admits_outer_elems(
             return true;
         }
     }
-    for av in &sect.accepted_variants {
-        if owned_purity(person, av) > 0.0 {
+    for av in accepted_variants_of(sect) {
+        if owned_purity(person, &av) > 0.0 {
             return true;
         }
     }
@@ -159,7 +250,7 @@ pub fn admits_core(
     if passed {
         return true;
     }
-    sect.accepted_variants
+    accepted_variants_of(sect)
         .iter()
         .any(|av| owned_purity(person, av) >= var_min)
 }
@@ -200,6 +291,7 @@ pub fn refusal_reason(
         return String::new();
     }
     let elems = elements_of(sect);
+    let acc_vars = accepted_variants_of(sect);
     let min_p = if rank == "ngoai_mon" {
         cfg.admit_min as i64
     } else if rank == "tong_chu" {
@@ -207,17 +299,58 @@ pub fn refusal_reason(
     } else {
         cfg.admit_core as i64
     };
-    let mut parts = Vec::with_capacity(elems.len() + sect.accepted_variants.len());
-    for e in &elems {
-        if BASE_ELEMENTS.contains(&e.as_str()) || rank == "tong_chu" {
-            parts.push(format!("{e} {min_p}"));
-        } else {
-            parts.push(e.clone());
+    let mut parts = Vec::with_capacity(elems.len() + acc_vars.len());
+    if rank == "ngoai_mon" || rank == "tap_dich" || rank == "khach_khanh" {
+        for e in &elems {
+            if BASE_ELEMENTS.contains(&e.as_str()) {
+                parts.push(format!("{e} {min_p}"));
+            } else {
+                parts.push(e.clone());
+            }
         }
-    }
-    for av in &sect.accepted_variants {
-        if !elems.contains(av) {
-            parts.push(av.clone());
+        for av in &acc_vars {
+            if !elems.contains(av) {
+                parts.push(av.clone());
+            }
+        }
+    } else {
+        // Mirror `sect_admission.gd:178-193`: include `b1` only when `vars` is empty or `v1` is a
+        // convergence variant, and append all non-duplicate `accepted_variants`.
+        let is_head = rank == "tong_chu";
+        let bases: Vec<&String> = elems
+            .iter()
+            .filter(|e| BASE_ELEMENTS.contains(&e.as_str()))
+            .collect();
+        let vars: Vec<&String> = elems
+            .iter()
+            .filter(|e| !BASE_ELEMENTS.contains(&e.as_str()))
+            .collect();
+        let b1 = bases.first().copied();
+        if vars.is_empty() {
+            if let Some(b) = b1 {
+                parts.push(format!("{b} {min_p}"));
+            }
+        } else {
+            let v1 = vars[0];
+            if cfg.convergence_variants.iter().any(|cv| cv == v1)
+                && let Some(b) = b1
+            {
+                parts.push(format!("{b} {min_p}"));
+            }
+            if is_head {
+                parts.push(format!("{v1} {min_p}"));
+            } else {
+                parts.push(v1.clone());
+            }
+        }
+        for av in &acc_vars {
+            if vars.is_empty() || vars[0] != av {
+                if is_head {
+                    parts.push(format!("{av} {min_p}"));
+                } else {
+                    parts.push(av.clone());
+                }
+            }
         }
     }
     format!("root: needs {}", parts.join(" or "))
@@ -253,9 +386,10 @@ fn candidate_q_elems(
             .and_then(|tp| tp.get(talent))
             .unwrap_or(0.0);
     }
+    let acc_vars = accepted_variants_of(sect);
     let mut best_v = f64::MIN;
     let mut has_v = false;
-    for e in elems.iter().chain(sect.accepted_variants.iter()) {
+    for e in elems.iter().chain(acc_vars.iter()) {
         if !BASE_ELEMENTS.contains(&e.as_str()) {
             let p = owned_purity(person, e);
             if p > 0.0 && (!has_v || p > best_v) {
@@ -322,13 +456,51 @@ pub fn allocate_claims(
     claims: &OrdMap<SectId, usize>,
     pool: &[(PersonId, &PersonRecord)],
 ) -> AdmissionResult {
+    allocate_claims_with_world(cfg, sects, claims, pool, None)
+}
+
+/// Allocates seasonal intake claims using optional `WorldDb` context for territory-based
+/// `is_home` and full `kin`-tie checks (`RC03-P2-12`).
+#[must_use]
+pub fn allocate_claims_with_world(
+    cfg: &AdmissionConfig,
+    sects: &[(SectId, &SectRecord)],
+    claims: &OrdMap<SectId, usize>,
+    pool: &[(PersonId, &PersonRecord)],
+    world_db: Option<&sim_state::WorldDb>,
+) -> AdmissionResult {
     let mut taken = vec![false; pool.len()];
     let mut admitted: OrdMap<SectId, Vec<PersonId>> = OrdMap::new();
+    let mut place_holder: OrdMap<String, String> = OrdMap::new();
+    let mut place_region: OrdMap<String, String> = OrdMap::new();
+    if let Some(db) = world_db {
+        for (_, pl) in db.places.iter() {
+            if let Some(h) = pl
+                .holder
+                .as_ref()
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+            {
+                place_holder.insert(pl.id.clone(), h.to_owned());
+            } else if let Some(t) = pl
+                .territory
+                .as_ref()
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+            {
+                place_holder.insert(pl.id.clone(), t.to_owned());
+            }
+            if let Some(rid) = pl.region_id.as_deref().filter(|s| !s.is_empty()) {
+                place_region.insert(pl.id.clone(), rid.to_owned());
+            }
+        }
+    }
 
     for &(sid, srec) in sects {
         let want = claims.get(&sid).copied().unwrap_or(0);
         let mut picked = Vec::new();
         if want > 0 {
+            let sid_s = sid.to_string();
             let elems = elements_of(srec);
             let rec_kin = srec
                 .recruit_by
@@ -342,8 +514,41 @@ pub fn allocate_claims(
                 if taken[idx] || !admits_outer_elems(cfg, srec, &elems, prec) {
                     continue;
                 }
-                let is_home = srec.hq_place_id.is_some() && srec.hq_place_id == prec.home_id;
-                let is_kin = prec.parent_id.is_some();
+                let p_home = prec.home_id.as_deref().or(prec.location_id.as_deref());
+                let is_home = (srec.hq_place_id.is_some() && srec.hq_place_id == prec.home_id)
+                    || p_home.is_some_and(|hp| {
+                        place_holder.get(hp).is_some_and(|h| h == &sid_s)
+                            || place_region
+                                .get(hp)
+                                .is_some_and(|r| srec.regions.iter().any(|sr| sr == r))
+                    });
+                let direct_kin = prec
+                    .parent_id
+                    .as_deref()
+                    .is_some_and(|par| srec.members.iter().any(|m| m == par))
+                    || prec
+                        .co_parent_id
+                        .as_deref()
+                        .is_some_and(|par| srec.members.iter().any(|m| m == par));
+                let tie_kin = !direct_kin
+                    && world_db.is_some_and(|db| {
+                        db.ties_by_person(pid).iter().any(|&tid| {
+                            db.ties.get(tid).is_some_and(|t| {
+                                let is_k = t
+                                    .pin
+                                    .as_ref()
+                                    .and_then(Value::as_object)
+                                    .is_some_and(|p| p.contains_key("kin"));
+                                is_k && crate::ties::ties_ops::other_endpoint(t, pid).is_some_and(
+                                    |o| {
+                                        let os = o.to_string();
+                                        srec.members.iter().any(|m| m == &os)
+                                    },
+                                )
+                            })
+                        })
+                    });
+                let is_kin = direct_kin || tie_kin;
                 let sc = candidate_score_elems(cfg, srec, &elems, rec_kin, prec, is_kin, is_home);
                 ranked.push((sc, pid, idx));
             }

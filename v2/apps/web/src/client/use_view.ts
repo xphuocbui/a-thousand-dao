@@ -6,11 +6,11 @@
  * and suppresses stale out-of-order responses via `AbortController` + sequence IDs.
  */
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CommandEnvelope, Locale, Reply, SimError } from "@ttd/bridge-types";
 import type { PostOptions } from "./port_protocol.js";
 
-const DEFAULT_MAX_CACHE_ENTRIES = 12;
+const DEFAULT_MAX_CACHE_ENTRIES = 64;
 
 /** Minimal client contract required by `useView` (satisfied by `GameClient` and `PortGameClient`). */
 export interface ViewClient {
@@ -42,13 +42,46 @@ export interface UseViewOptions<T> {
 interface CacheEntry {
   readonly data: unknown;
   readonly revision: number;
+  readonly epoch: number;
 }
 
-const exactCache = new Map<string, CacheEntry>();
-const lastGoodByRequest = new Map<string, CacheEntry>();
+interface ErrorCacheEntry {
+  readonly error: SimError;
+  readonly epoch: number;
+}
+
+interface InFlightEntry {
+  readonly promise: Promise<Reply>;
+  readonly controller: AbortController;
+  refs: number;
+}
+
+interface ClientCache {
+  readonly exactCache: Map<string, CacheEntry>;
+  readonly lastGoodByRequest: Map<string, CacheEntry>;
+  readonly errorByKey: Map<string, ErrorCacheEntry>;
+  readonly inFlightByExactKey: Map<string, InFlightEntry>;
+}
+
+const clientCaches = new WeakMap<ViewClient, ClientCache>();
 const listeners = new Set<() => void>();
-const slotSeq = new Map<string, number>();
 let snapshotVersion = 0;
+let invalidationEpoch = 0;
+let clearEpoch = 0;
+
+function getClientCache(client: ViewClient): ClientCache {
+  let cache = clientCaches.get(client);
+  if (cache === undefined) {
+    cache = {
+      exactCache: new Map(),
+      lastGoodByRequest: new Map(),
+      errorByKey: new Map(),
+      inFlightByExactKey: new Map(),
+    };
+    clientCaches.set(client, cache);
+  }
+  return cache;
+}
 
 function makeExactKey(revision: number, locale: Locale, requestKey: string): string {
   return `${revision}::${locale}::${requestKey}`;
@@ -90,29 +123,61 @@ function setBounded(map: Map<string, CacheEntry>, key: string, entry: CacheEntry
   }
 }
 
-const errorByKey = new Map<string, SimError>();
-
-function setBoundedError(key: string, err: SimError): void {
-  if (errorByKey.has(key)) {
-    errorByKey.delete(key);
+function setBoundedError(map: Map<string, ErrorCacheEntry>, key: string, err: SimError, epoch: number): void {
+  if (map.has(key)) {
+    map.delete(key);
   }
-  errorByKey.set(key, err);
-  while (errorByKey.size > DEFAULT_MAX_CACHE_ENTRIES) {
-    const oldest = errorByKey.keys().next();
+  map.set(key, { error: err, epoch });
+  while (map.size > DEFAULT_MAX_CACHE_ENTRIES) {
+    const oldest = map.keys().next();
     if (oldest.done) {
       break;
     }
-    errorByKey.delete(oldest.value);
+    map.delete(oldest.value);
   }
 }
 
-/** Clears cached view entries (for New Game / Load / test isolation). */
-export function clearViewCache(): void {
-  exactCache.clear();
-  lastGoodByRequest.clear();
-  slotSeq.clear();
-  errorByKey.clear();
+/** Invalidates cached exact entries & errors while retaining `lastGoodByRequest` (stale-while-revalidate). */
+export function invalidateViewCache(): void {
+  invalidationEpoch += 1;
   emitChange();
+}
+
+/** Clears all cached view entries including last-good snapshots (for New Game / Load / Import / test isolation). */
+export function clearViewCache(): void {
+  invalidationEpoch += 1;
+  clearEpoch = invalidationEpoch;
+  emitChange();
+}
+
+function getFreshExact(cache: ClientCache, exactKey: string): CacheEntry | undefined {
+  const entry = cache.exactCache.get(exactKey);
+  if (entry === undefined) return undefined;
+  if (entry.epoch < invalidationEpoch) {
+    cache.exactCache.delete(exactKey);
+    return undefined;
+  }
+  return entry;
+}
+
+function getFreshLastGood(cache: ClientCache, slotKey: string): CacheEntry | undefined {
+  const entry = cache.lastGoodByRequest.get(slotKey);
+  if (entry === undefined) return undefined;
+  if (entry.epoch < clearEpoch) {
+    cache.lastGoodByRequest.delete(slotKey);
+    return undefined;
+  }
+  return entry;
+}
+
+function getFreshError(cache: ClientCache, exactKey: string): SimError | null {
+  const entry = cache.errorByKey.get(exactKey);
+  if (entry === undefined) return null;
+  if (entry.epoch < invalidationEpoch) {
+    cache.errorByKey.delete(exactKey);
+    return null;
+  }
+  return entry.error;
 }
 
 function isGonePayload(data: unknown): boolean {
@@ -136,73 +201,153 @@ export function useView<T>(options: UseViewOptions<T>): ViewSnapshot<T> {
     decode,
   } = options;
 
+  const decodeRef = useRef(decode);
+  decodeRef.current = decode;
+  const requestRef = useRef(request);
+  requestRef.current = request;
+  const [retryState, setRetryState] = useState<{ readonly key: string; readonly count: number }>({
+    key: "",
+    count: 0,
+  });
+
   useSyncExternalStore(subscribe, getVersion, getVersion);
 
   const exactKey = makeExactKey(revision, locale, requestKey);
   const slotKey = makeSlotKey(locale, requestKey);
+  const fetchEpoch = invalidationEpoch;
+  const retryKey = `${fetchEpoch}::${exactKey}`;
+  const retryCount = retryState.key === retryKey ? retryState.count : 0;
+  const cache = client !== null ? getClientCache(client) : null;
+  const freshExact = cache !== null ? getFreshExact(cache, exactKey) : undefined;
+  const freshError = cache !== null ? getFreshError(cache, exactKey) : null;
+  const needsFetch =
+    enabled &&
+    client !== null &&
+    !isBusy &&
+    freshExact === undefined &&
+    freshError === null;
 
   useEffect(() => {
-    if (!enabled || client === null || isBusy) {
+    if (!needsFetch || client === null || cache === null) {
       return undefined;
     }
-    if (exactCache.has(exactKey)) {
+    if (getFreshExact(cache, exactKey) !== undefined || getFreshError(cache, exactKey) !== null) {
       return undefined;
     }
 
-    const seq = (slotSeq.get(slotKey) ?? 0) + 1;
-    slotSeq.set(slotKey, seq);
-    const controller = new AbortController();
+    const activeEpoch = fetchEpoch;
+    let disposed = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    const reqKeyWithEpoch = `${activeEpoch}::${exactKey}`;
+    let flight = cache.inFlightByExactKey.get(reqKeyWithEpoch);
+    if (flight === undefined) {
+      const controller = new AbortController();
+      const promise = client.post(requestRef.current, { signal: controller.signal });
+      flight = { promise, controller, refs: 0 };
+      cache.inFlightByExactKey.set(reqKeyWithEpoch, flight);
+      const cleanupFlight = (): void => {
+        if (cache.inFlightByExactKey.get(reqKeyWithEpoch) === flight) {
+          cache.inFlightByExactKey.delete(reqKeyWithEpoch);
+        }
+      };
+      void promise.then(cleanupFlight, cleanupFlight);
+    }
+    flight.refs += 1;
 
-    void client.post(request, { signal: controller.signal }).then((reply) => {
-      if (controller.signal.aborted || slotSeq.get(slotKey) !== seq) {
-        return;
-      }
-      if (!reply.ok) {
-        if (reply.error.code === "aborted" || reply.error.code === "busy") {
+    void flight.promise
+      .then((reply) => {
+        if (disposed || activeEpoch !== invalidationEpoch) {
           return;
         }
-        setBoundedError(exactKey, reply.error);
-        emitChange();
-        return;
-      }
-
-      try {
-        const parsed = decode ? decode(reply.payloadJson) : defaultDecode<T>(reply.payloadJson);
-        const entry: CacheEntry = { data: parsed, revision: reply.revision };
-        errorByKey.delete(exactKey);
-        setBounded(exactCache, exactKey, entry);
-        setBounded(exactCache, makeExactKey(reply.revision, locale, requestKey), entry);
-        if (!isGonePayload(parsed)) {
-          setBounded(lastGoodByRequest, slotKey, entry);
+        if (!reply.ok) {
+          if (reply.error.code === "aborted" && flight.controller.signal.aborted) {
+            return;
+          }
+          if (reply.error.code === "busy") {
+            if (retryCount < 3) {
+              retryTimer = setTimeout(() => {
+                if (!disposed && activeEpoch === invalidationEpoch) {
+                  setRetryState({ key: retryKey, count: retryCount + 1 });
+                }
+              }, 150);
+            } else {
+              setBoundedError(cache.errorByKey, exactKey, reply.error, activeEpoch);
+              emitChange();
+            }
+            return;
+          }
+          setBoundedError(cache.errorByKey, exactKey, reply.error, activeEpoch);
+          emitChange();
+          return;
         }
-        emitChange();
-      } catch (err: unknown) {
+
+        try {
+          const activeDecode = decodeRef.current;
+          const parsed = activeDecode
+            ? activeDecode(reply.payloadJson)
+            : defaultDecode<T>(reply.payloadJson);
+          const entry: CacheEntry = { data: parsed, revision: reply.revision, epoch: activeEpoch };
+          cache.errorByKey.delete(exactKey);
+          setBounded(cache.exactCache, exactKey, entry);
+          if (isGonePayload(parsed)) {
+            cache.lastGoodByRequest.delete(slotKey);
+          } else {
+            setBounded(cache.lastGoodByRequest, slotKey, entry);
+          }
+          emitChange();
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : String(err);
+          setBoundedError(cache.errorByKey, exactKey, { code: "sim_fault", message }, activeEpoch);
+          emitChange();
+        }
+      })
+      .catch((err: unknown) => {
+        if (disposed || activeEpoch !== invalidationEpoch) {
+          return;
+        }
         const message = err instanceof Error ? err.message : String(err);
-        setBoundedError(exactKey, { code: "sim_fault", message });
+        setBoundedError(cache.errorByKey, exactKey, { code: "sim_fault", message }, activeEpoch);
         emitChange();
-      }
-    });
+      });
 
     return () => {
-      controller.abort();
+      disposed = true;
+      if (retryTimer !== null) {
+        clearTimeout(retryTimer);
+      }
+      flight.refs -= 1;
+      if (flight.refs <= 0 && cache.inFlightByExactKey.get(reqKeyWithEpoch) === flight) {
+        cache.inFlightByExactKey.delete(reqKeyWithEpoch);
+        flight.controller.abort();
+      }
     };
-  }, [client, decode, enabled, exactKey, isBusy, locale, request, requestKey, slotKey]);
+  }, [cache, client, exactKey, fetchEpoch, locale, needsFetch, requestKey, retryCount, retryKey, revision, slotKey]);
 
-  const exact = exactCache.get(exactKey);
-  if (exact !== undefined) {
-    const data = exact.data as T;
+  if (!enabled) {
+    return {
+      data: null,
+      error: null,
+      isLoading: false,
+      isStale: false,
+      gone: false,
+      revision: null,
+    };
+  }
+
+  if (freshExact !== undefined) {
+    const data = freshExact.data as T;
     return {
       data,
       error: null,
       isLoading: false,
       isStale: false,
       gone: isGonePayload(data),
-      revision: exact.revision,
+      revision: freshExact.revision,
     };
   }
 
-  const lastGood = lastGoodByRequest.get(slotKey);
-  const error = errorByKey.get(exactKey) ?? null;
+  const lastGood = cache !== null ? getFreshLastGood(cache, slotKey) : undefined;
+  const error = freshError;
 
   if (isBusy && lastGood !== undefined) {
     return {

@@ -43,4 +43,8 @@ prev_rating: number | null,
 /**
  * Sample match count.
  */
-matches: number, };
+matches: number, 
+/**
+ * Character age in years when known.
+ */
+age: number | null, };

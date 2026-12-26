@@ -23,4 +23,12 @@ grade: number,
 /**
  * True when bound as natal artifact.
  */
-is_natal: boolean, };
+is_natal: boolean, 
+/**
+ * Optional crafting/artifact base or named template ID.
+ */
+template_id: string | null, 
+/**
+ * Count of rolled affixes currently present on this artifact (`IC-W15-M4-02`).
+ */
+affix_count: number, };

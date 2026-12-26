@@ -12,7 +12,7 @@ use crate::types::{
 };
 
 pub(super) fn unpack_full_art(
-    k: &mut Constants,
+    k: &Constants,
     ad: &Value,
     counter_index: &OrdMap<String, i32>,
     state_index: &OrdMap<String, i32>,
@@ -190,7 +190,7 @@ pub(super) fn unpack_full_art(
 }
 
 pub(super) fn unpack_effects_list(
-    k: &mut Constants,
+    k: &Constants,
     d: &Value,
     counter_index: &OrdMap<String, i32>,
     state_index: &OrdMap<String, i32>,
@@ -213,7 +213,7 @@ pub(super) fn unpack_effects_list(
             .ok_or_else(|| "effect missing on".to_owned())?;
         let on =
             parse_event_id(on_s).ok_or_else(|| format!("effect {eid}: unknown event {on_s}"))?;
-        let eff_state_idx = match eid_to_idx.get(&eid.to_owned()) {
+        let eff_state_idx = match eid_to_idx.get(eid) {
             Some(&idx) => idx,
             None => {
                 let idx = eid_to_idx.len() as u32;
@@ -236,9 +236,10 @@ pub(super) fn unpack_effects_list(
             ..EffectDef::default()
         };
         if let Some(fv) = ed.get("filter").filter(|x| x.is_object()) {
-            e.filter = unpack_filter(k, fv)?;
+            e.filter = Some(Box::new(unpack_filter(k, fv)?));
         }
         if let Some(cs) = ed.get("conds").and_then(Value::as_array) {
+            e.conds.reserve_exact(cs.len());
             for cv in cs {
                 e.conds.push(unpack_cond(k, counter_index, cv)?);
             }
@@ -252,7 +253,7 @@ pub(super) fn unpack_effects_list(
                 })
             });
         if has_sc && let Some(sc_v) = ed.get("scale").filter(|x| x.is_object()) {
-            e.scale = unpack_scale(k, counter_index, sc_v)?;
+            e.scale = Some(Box::new(unpack_scale(k, counter_index, sc_v)?));
             e.has_scale = true;
         }
         if e.held {
@@ -263,14 +264,14 @@ pub(super) fn unpack_effects_list(
             e.held_cap = j_f64(ed, "held_cap", -1.0);
         }
         if let Some(acts) = ed.get("actions").and_then(Value::as_array) {
+            e.actions.reserve_exact(acts.len());
             for av in acts {
-                e.actions.push(unpack_action(
-                    k,
-                    counter_index,
-                    state_index,
-                    meter_index,
-                    av,
-                )?);
+                let mut act = unpack_action(k, counter_index, state_index, meter_index, av)?;
+                if e.on == EventId::Always {
+                    act.temp_mod_filt = None;
+                    act.next_cost_filt = None;
+                }
+                e.actions.push(act);
             }
         }
         p.effects.push(e);

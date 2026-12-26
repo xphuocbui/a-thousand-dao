@@ -4,7 +4,7 @@
 //! full observer_mode, and presentation configs.
 
 use serde_json::Value;
-use sim_core::OrdMap;
+use sim_core::{OrdMap, SimError, SimResult};
 
 use crate::def_id::Interner;
 use crate::defs::{ObserverModeDef, TraitDef};
@@ -25,11 +25,14 @@ use crate::ingest_util::{
     strip_doc_map, strip_doc_omit_map,
 };
 use crate::registry::GameData;
-use crate::registry_ingest::{opt_f64, opt_str, opt_str_vec, opt_u32};
+use crate::registry_ingest::{
+    opt_f64, opt_opt_nonneg_f64, opt_str, opt_str_vec, opt_u32, req_array, req_non_empty_str,
+    req_object, req_strict_u32, req_u32,
+};
 
 /// Parses `traits.json` across all list categories WITH full modifiers, exclusions,
 /// weights, and metadata tables.
-pub fn ingest_traits_full(data: &mut GameData, value: &Value) {
+pub fn ingest_traits_full(data: &mut GameData, value: &Value) -> SimResult<()> {
     const CATEGORIES: &[&str] = &[
         "personality",
         "callings",
@@ -43,37 +46,41 @@ pub fn ingest_traits_full(data: &mut GameData, value: &Value) {
         "coping",
     ];
     for cat in CATEGORIES {
-        if let Some(arr) = value.get(*cat).and_then(Value::as_array) {
-            for t in arr {
-                let id = opt_str(t, "id");
-                if id.is_empty() {
-                    continue;
-                }
-                let key = format!("{cat}:{id}");
-                let opposed = opt_str_or_vec_non_empty(t, "opposed");
-                let tags = opt_dataval(t, "tags");
-                let fields = strip_doc_omit_map(t, &["id", "name", "name_vi", "weight"]);
-                data.traits.intern(
-                    key,
-                    TraitDef {
-                        id,
-                        category: (*cat).to_owned(),
-                        name: opt_str(t, "name"),
-                        name_vi: opt_str(t, "name_vi"),
-                        weight: opt_f64(t, "weight") as f32,
-                        boon: opt_dataval_vec(t, "boon"),
-                        cost: opt_dataval_vec(t, "cost"),
-                        rows: opt_dataval_vec(t, "rows"),
-                        tags,
-                        regard: opt_dataval_map(t, "regard"),
-                        pulls: opt_dataval_map(t, "pulls"),
-                        opens: opt_str_vec(t, "opens"),
-                        likes: opt_str_vec(t, "likes"),
-                        dislikes: opt_str_vec(t, "dislikes"),
-                        opposed,
-                        fields,
-                    },
-                );
+        let arr = req_array(value, cat, "traits")?;
+        for t in arr {
+            let id = req_non_empty_str(t, "id", &format!("traits.{cat}"))?;
+            let key = format!("{cat}:{id}");
+            let opposed = opt_str_or_vec_non_empty(t, "opposed");
+            let tags = opt_dataval(t, "tags");
+            let fields = strip_doc_omit_map(t, &["id", "name", "name_vi", "weight"]);
+            let weight = opt_opt_nonneg_f64(t, "weight", &format!("traits.{cat}['{id}']"))?
+                .map(|v| v as f32);
+            let def_id = data.traits.try_intern_unique(
+                key,
+                TraitDef {
+                    id: id.clone(),
+                    category: (*cat).to_owned(),
+                    name: opt_str(t, "name"),
+                    name_vi: opt_str(t, "name_vi"),
+                    weight,
+                    boon: opt_dataval_vec(t, "boon"),
+                    cost: opt_dataval_vec(t, "cost"),
+                    rows: opt_dataval_vec(t, "rows"),
+                    tags,
+                    regard: opt_dataval_map(t, "regard"),
+                    pulls: opt_dataval_map(t, "pulls"),
+                    opens: opt_str_vec(t, "opens"),
+                    likes: opt_str_vec(t, "likes"),
+                    dislikes: opt_str_vec(t, "dislikes"),
+                    opposed,
+                    fields,
+                },
+                "traits",
+            )?;
+            if !data.traits.alias(id.clone(), def_id) {
+                return Err(SimError::Invariant {
+                    reason: format!("duplicate bare trait id '{id}' in 'traits'"),
+                });
             }
         }
     }
@@ -123,6 +130,7 @@ pub fn ingest_traits_full(data: &mut GameData, value: &Value) {
         verb_hooks: opt_dataval_vec(value, "verb_hooks"),
         config: strip_doc_omit_map(value, OMIT),
     };
+    Ok(())
 }
 
 /// Parses `observer_mode.json` completely (IDs + full clock/ratings/caps/interventions/rules).
@@ -330,60 +338,84 @@ pub fn parse_combat_reference_fighters(value: &Value) -> CombatReferenceFighters
     CombatReferenceFightersDef { fighters }
 }
 
-/// Parses `cast_ratings.json` (`1,895` precomputed entries).
-#[must_use]
-pub fn parse_cast_ratings(value: &Value) -> CastRatingsDef {
+/// Parses `cast_ratings.json` (`1,895` precomputed entries) strictly, failing closed on
+/// malformed entry shapes or non-numeric/out-of-range fields.
+pub fn parse_cast_ratings(value: &Value) -> SimResult<CastRatingsDef> {
+    let entries_obj = req_object(value, "entries", "cast_ratings")?;
     let mut entries = OrdMap::new();
-    if let Some(obj) = value.get("entries").and_then(Value::as_object) {
-        for (k, v) in obj {
-            entries.insert(
-                k.clone(),
-                CastRatingEntryDef {
-                    base: opt_f64(v, "base"),
-                    fights: opt_u32(v, "fights"),
-                    realm: opt_u32(v, "realm"),
-                    sig: opt_str(v, "sig"),
-                },
-            );
+    for (k, v) in entries_obj {
+        if !v.is_object() {
+            return Err(SimError::Invariant {
+                reason: format!("cast_ratings.entries['{k}'] must be a JSON object"),
+            });
         }
+        let ctx = format!("cast_ratings.entries['{k}']");
+        let base = v
+            .get("base")
+            .and_then(Value::as_f64)
+            .filter(|x| x.is_finite())
+            .ok_or_else(|| SimError::Invariant {
+                reason: format!("{ctx}.base must be a finite number"),
+            })?;
+        let fights = req_u32(v, "fights", &ctx)?;
+        let realm = req_u32(v, "realm", &ctx)?;
+        if realm > 4 {
+            return Err(SimError::Invariant {
+                reason: format!("{ctx}.realm {realm} out of 0..=4"),
+            });
+        }
+        let sig = req_non_empty_str(v, "sig", &ctx)?;
+        entries.insert(
+            k.clone(),
+            CastRatingEntryDef {
+                base,
+                fights,
+                realm,
+                sig,
+            },
+        );
     }
-    CastRatingsDef {
+    Ok(CastRatingsDef {
+        schema_version: req_strict_u32(value, "schema_version", "cast_ratings")?,
+        data_version: opt_str(value, "data_version"),
         asset_digest: opt_str(value, "asset_digest"),
         world_history_version: opt_str(value, "world_history_version"),
-        beast_count: opt_u32(value, "beast_count"),
-        cast_count: opt_u32(value, "cast_count"),
+        world_data_version: req_strict_u32(value, "world_data_version", "cast_ratings")?,
+        count: req_u32(value, "count", "cast_ratings")?,
+        beast_count: req_u32(value, "beast_count", "cast_ratings")?,
+        cast_count: req_u32(value, "cast_count", "cast_ratings")?,
         precompute_seed: opt_u32(value, "precompute_seed"),
         entries,
-    }
+    })
 }
 
 /// Parses `dao_do_capabilities.json` (`25` capabilities).
-pub fn ingest_dao_do_capabilities(data: &mut GameData, value: &Value) {
-    if let Some(arr) = value.get("capabilities").and_then(Value::as_array) {
-        data.dao_do_capabilities = Interner::with_capacity(arr.len());
-        for c in arr {
-            let id = opt_u32(c, "id");
-            data.dao_do_capabilities.intern(
-                id.to_string(),
-                DaoDoCapabilityDef {
-                    id,
-                    name: opt_str(c, "name"),
-                    name_en: opt_str(c, "name_en"),
-                    tier: opt_str(c, "tier"),
-                    npc_effect: opt_dataval_map(c, "npc_effect"),
-                    params: opt_dataval_map(c, "params"),
-                    desc: opt_str(c, "desc"),
-                    incompatible: opt_u32_vec(c, "incompatible"),
-                    mutually_exclusive_with: opt_u32_vec(c, "mutually_exclusive_with"),
-                },
-            );
-        }
+pub fn ingest_dao_do_capabilities(data: &mut GameData, value: &Value) -> SimResult<()> {
+    let arr = req_array(value, "capabilities", "dao_do_capabilities")?;
+    data.dao_do_capabilities = Interner::with_capacity(arr.len());
+    for c in arr {
+        let id = req_u32(c, "id", "dao_do_capabilities.capabilities")?;
+        data.dao_do_capabilities.try_intern_unique(
+            id.to_string(),
+            DaoDoCapabilityDef {
+                id,
+                name: opt_str(c, "name"),
+                name_en: opt_str(c, "name_en"),
+                tier: opt_str(c, "tier"),
+                npc_effect: opt_dataval_map(c, "npc_effect"),
+                params: opt_dataval_map(c, "params"),
+                desc: opt_str(c, "desc"),
+                incompatible: opt_u32_vec(c, "incompatible"),
+                mutually_exclusive_with: opt_u32_vec(c, "mutually_exclusive_with"),
+            },
+            "dao_do_capabilities.capabilities",
+        )?;
     }
+    Ok(())
 }
 
 /// Parses `meta_achievements.json` (`6` categories, `50` achievements).
-#[must_use]
-pub fn parse_meta_achievements(value: &Value) -> MetaAchievementsDef {
+pub fn parse_meta_achievements(value: &Value) -> SimResult<MetaAchievementsDef> {
     let categories = value
         .get("categories")
         .and_then(Value::as_array)
@@ -396,32 +428,28 @@ pub fn parse_meta_achievements(value: &Value) -> MetaAchievementsDef {
                 .collect()
         })
         .unwrap_or_default();
-    let mut achievements = Interner::new();
-    if let Some(arr) = value.get("achievements").and_then(Value::as_array) {
-        achievements = Interner::with_capacity(arr.len());
-        for a in arr {
-            let id = opt_str(a, "id");
-            if id.is_empty() {
-                continue;
-            }
-            achievements.intern(
-                id.clone(),
-                AchievementDef {
-                    id,
-                    category: opt_str(a, "category"),
-                    name: opt_str(a, "name"),
-                    desc: opt_str(a, "desc"),
-                    condition: opt_dataval_map(a, "condition"),
-                    one_life: opt_bool(a, "one_life"),
-                    requires_tribulation: opt_bool(a, "requires_tribulation"),
-                },
-            );
-        }
+    let arr = req_array(value, "achievements", "meta_achievements")?;
+    let mut achievements = Interner::with_capacity(arr.len());
+    for a in arr {
+        let id = req_non_empty_str(a, "id", "meta_achievements.achievements")?;
+        achievements.try_intern_unique(
+            id.clone(),
+            AchievementDef {
+                id,
+                category: opt_str(a, "category"),
+                name: opt_str(a, "name"),
+                desc: opt_str(a, "desc"),
+                condition: opt_dataval_map(a, "condition"),
+                one_life: opt_bool(a, "one_life"),
+                requires_tribulation: opt_bool(a, "requires_tribulation"),
+            },
+            "meta_achievements.achievements",
+        )?;
     }
-    MetaAchievementsDef {
+    Ok(MetaAchievementsDef {
         categories,
         achievements,
-    }
+    })
 }
 
 /// Parses `meta_codex.json`.
@@ -515,31 +543,29 @@ pub fn parse_cave_abode(value: &Value) -> CaveAbodeDef {
 }
 
 /// Parses `great_projects.json` with full 2–5 stage perk catalogue (replaces `include_str!`).
-#[must_use]
-pub fn parse_great_projects(value: &Value) -> GreatProjectsDef {
-    let mut kinds = Interner::new();
-    if let Some(obj) = value.get("kinds").and_then(Value::as_object) {
-        kinds = Interner::with_capacity(obj.len());
-        const K_OMIT: &[&str] = &[
-            "key", "name", "name_en", "name_vi", "desc", "desc_en", "desc_vi", "stages", "perk",
-        ];
-        for (k, v) in obj {
-            kinds.intern(
-                k.clone(),
-                GreatProjectKindDef {
-                    key: opt_str(v, "key"),
-                    name: opt_str(v, "name"),
-                    name_en: opt_str(v, "name_en"),
-                    name_vi: opt_str(v, "name_vi"),
-                    desc: opt_str(v, "desc"),
-                    desc_en: opt_str(v, "desc_en"),
-                    desc_vi: opt_str(v, "desc_vi"),
-                    stages: opt_dataval_vec(v, "stages"),
-                    perk: opt_dataval(v, "perk"),
-                    fields: strip_doc_omit_map(v, K_OMIT),
-                },
-            );
-        }
+pub fn parse_great_projects(value: &Value) -> SimResult<GreatProjectsDef> {
+    let obj = req_object(value, "kinds", "great_projects")?;
+    let mut kinds = Interner::with_capacity(obj.len());
+    const K_OMIT: &[&str] = &[
+        "key", "name", "name_en", "name_vi", "desc", "desc_en", "desc_vi", "stages", "perk",
+    ];
+    for (k, v) in obj {
+        kinds.try_intern_unique(
+            k.clone(),
+            GreatProjectKindDef {
+                key: opt_str(v, "key"),
+                name: opt_str(v, "name"),
+                name_en: opt_str(v, "name_en"),
+                name_vi: opt_str(v, "name_vi"),
+                desc: opt_str(v, "desc"),
+                desc_en: opt_str(v, "desc_en"),
+                desc_vi: opt_str(v, "desc_vi"),
+                stages: opt_dataval_vec(v, "stages"),
+                perk: opt_dataval(v, "perk"),
+                fields: strip_doc_omit_map(v, K_OMIT),
+            },
+            "great_projects.kinds",
+        )?;
     }
     let starting_projects = value
         .get("starting_projects")
@@ -559,13 +585,13 @@ pub fn parse_great_projects(value: &Value) -> GreatProjectsDef {
                 .collect()
         })
         .unwrap_or_default();
-    GreatProjectsDef {
+    Ok(GreatProjectsDef {
         constants: opt_dataval_map(value, "constants"),
         kind_order: opt_str_vec(value, "kind_order"),
         kinds,
         place_overrides: parse_str_vec_map(value.get("place_overrides")),
         starting_projects,
-    }
+    })
 }
 
 /// Stores one presentation/UI/audio config stem into [`PresentationConfigsDef`].

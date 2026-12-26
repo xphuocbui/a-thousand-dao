@@ -1,11 +1,16 @@
 //! Story/event templates, library backed by `sim_data::GameData`, and Dao Companion gating.
 
 use serde::{Deserialize, Serialize};
-use sim_core::{EventId, OrdMap, PersonId};
-use sim_data::{GameData, PersonRecord};
-use sim_state::WorldDb;
+use serde_json::Value;
+use sim_core::{EventId, OrdMap};
+use sim_data::GameData;
 
-use crate::events::conditions::{Condition, ConditionEnv, render_text};
+use crate::events::conditions::Condition;
+use crate::events::gates::EventGates;
+pub use crate::events::materialize::{
+    build_env, can_pair_dao_lu, count_season_events, find_stage, is_dao_lu_eligible_for_template,
+    materialize_event,
+};
 
 /// Realm-matched pulse templates (`realm_min >= 1 && <= player_realm`) receive 3× weight.
 pub const REALM_MATCHED_PULSE_WEIGHT_MULT: f64 = 3.0;
@@ -44,7 +49,7 @@ impl Default for EventEngineConfig {
             stories_active_max_player: 3,
             stories_active_max_npc: 1,
             default_wait_seasons: 4,
-            npc_events_per_season_max: 4,
+            npc_events_per_season_max: 40,
         }
     }
 }
@@ -89,9 +94,6 @@ pub struct StoryStartResult {
     /// Refusal code when `ok == false`.
     pub reason: String,
 }
-
-/// Marital statuses permanently barred from Dao Companion (`dao_lu`) oath offers.
-const DAO_LU_MARITAL_BLOCKS: &[&str] = &["married", "vowed_widow", "vowed", "solitary"];
 
 /// Follow-up event scheduled after a choice resolves.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
@@ -150,6 +152,15 @@ pub enum EventEffect {
         op: String,
         other_id: Option<String>,
         strength: i64,
+        /// `"player"` when the root holds the tie; anything else means the counterpart holds it.
+        #[serde(default)]
+        holder: String,
+        /// Whether this pinned tie is an authored/story bond (bypasses Rule 6 notable gate).
+        #[serde(default)]
+        authored: bool,
+        /// Whether this `dao_lu` pin may override an existing celibacy/widow vow.
+        #[serde(default)]
+        allow_vow_break: bool,
     },
     /// Record a memory entry on the root actor via `sim_world::memories::record_memory`.
     RecordMemory { tag: String, detail: String },
@@ -199,9 +210,28 @@ pub enum EventCheck {
         per_realm_delta: f64,
     },
     /// Combat check delegating outcome odds to caller-supplied rating/power or fallback chance.
-    Combat { enemy_id: String, base_prob: f64 },
+    Combat {
+        enemy_id: String,
+        base_prob: f64,
+        /// `"foreseen"` or `"ambush"`.
+        #[serde(default)]
+        situation: String,
+        /// True when victory opens a spare / rob / execute prompt.
+        #[serde(default)]
+        mercy_allowed: bool,
+        /// True when no healing is allowed during the fight.
+        #[serde(default)]
+        no_heal: bool,
+    },
     /// Character attribute check (`thien_phu[stat]` vs `difficulty`).
-    Stat { stat: String, difficulty: f64 },
+    Stat {
+        stat: String,
+        difficulty: f64,
+        #[serde(default)]
+        evade: bool,
+        #[serde(default)]
+        evade_kind: String,
+    },
 }
 
 /// Effects applied on success or failure of a choice.
@@ -229,6 +259,12 @@ pub struct EventChoice {
     pub offers_dao_lu: bool,
     /// Optional spirit stone cost charged before executing outcome.
     pub stone_cost: f64,
+    /// Optional cause/payee routing (`"other_purse"`, `"sect"`, `"commons"`, etc.) for `stone_cost`.
+    #[serde(default)]
+    pub stone_cost_source: String,
+    /// Optional explicit sect key/ID receiving `stone_cost` when routed to a sect.
+    #[serde(default)]
+    pub stone_cost_sect: String,
     /// Check definition.
     pub check: EventCheck,
     /// Effects executed unconditionally before evaluating check pass/fail.
@@ -241,6 +277,24 @@ pub struct EventChoice {
     /// Visibility/availability gate for this choice.
     #[serde(default)]
     pub show_conditions: Condition,
+    /// When `false`, choices failing `show_conditions` are omitted instead of shown locked.
+    #[serde(default)]
+    pub visible_when_locked: bool,
+    /// Optional Vietnamese lock hint when shown locked.
+    #[serde(default)]
+    pub lock_hint_vi: String,
+    /// Optional English lock hint when shown locked.
+    #[serde(default)]
+    pub lock_hint_en: String,
+    /// Text shown instead of the success text when every promised grant came out empty.
+    #[serde(default)]
+    pub success_empty_text: String,
+    /// Text shown instead of the failure text when every promised grant came out empty.
+    #[serde(default)]
+    pub failure_empty_text: String,
+    /// Behaviour tags matched against NPC traits when an NPC picks (`"bold"`, `"merciful"`, ...).
+    #[serde(default)]
+    pub tags: Vec<String>,
 }
 
 /// Full runtime event template matching `events_stories.json` / `events_templates.json`.
@@ -283,6 +337,9 @@ pub struct EventTemplate {
     pub once_per_world: bool,
     /// Optional gating condition tree.
     pub conditions: Condition,
+    /// Authored gates, weight modifiers and counterpart binding beyond `conditions`.
+    #[serde(default)]
+    pub gates: EventGates,
     /// Selectable choices.
     pub choices: Vec<EventChoice>,
 }
@@ -298,6 +355,22 @@ pub struct StoryStage {
     pub conditions: Condition,
     /// Non-empty when completing this stage automatically ends the story with this status.
     pub end_status: String,
+    /// Seasons to wait after entering this stage before its event may fire.
+    #[serde(default)]
+    pub wait_seasons: i64,
+}
+
+/// How a story starts (`start` in `events_stories.json`).
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
+pub struct StoryStart {
+    /// Start mode (`"hook"` or `"event"`).
+    pub mode: String,
+    /// Primary hook slug.
+    pub hook: String,
+    /// Further hooks that may start the story while its anchor lives.
+    pub secondary_hooks: Vec<String>,
+    /// Start conditions.
+    pub conditions: Condition,
 }
 
 /// Full runtime story arc definition matching `events_stories.json`.
@@ -315,6 +388,12 @@ pub struct StoryTemplate {
     pub npc_capable: bool,
     /// Timeout in seasons (`0` means no timeout).
     pub timeout_seasons: i64,
+    /// Reward budget multiplier across this story (`0.0` falls back to `m_story_max`).
+    #[serde(default)]
+    pub budget_mult: f64,
+    /// Maximum item drops across this story (`0` falls back to `story_items_max`).
+    #[serde(default)]
+    pub items_max: i64,
     /// Flags that immediately fail this story when set.
     pub fail_flags: Vec<String>,
     /// Scope keys whose bound actors must remain alive (e.g. `["other"]`).
@@ -325,6 +404,15 @@ pub struct StoryTemplate {
     pub stages: Vec<StoryStage>,
     /// Completion log templates keyed by status (`"done"`, `"failed"`, `"timed_out"`).
     pub end_logs: OrdMap<String, String>,
+    /// Start trigger.
+    #[serde(default)]
+    pub start: StoryStart,
+    /// Authored scope specs (`{"other": {"mode": "cast_key", "key": ...}}`).
+    #[serde(default)]
+    pub scope_specs: OrdMap<String, Value>,
+    /// Initial story variables.
+    #[serde(default)]
+    pub variables: OrdMap<String, Value>,
 }
 
 /// Materialized event instance ready for choice resolution or player presentation.
@@ -340,12 +428,18 @@ pub struct LiveEvent {
     pub root_id: String,
     /// Bound counterpart NPC ID when present.
     pub npc_id: String,
+    /// Owning story anchor ID (`srec.scopes["other"]`), kept distinct from stage cameo `npc_id`.
+    #[serde(default)]
+    pub story_anchor_id: String,
     /// Bound place ID.
     pub place_id: String,
     /// Bound sect ID.
     pub sect_id: String,
     /// Owning story instance ID when materialized from an active story.
     pub story_instance_id: String,
+    /// Shared reward budget chain ID (non-story follow-up chains or active story chain).
+    #[serde(default)]
+    pub chain_id: String,
     /// Owning story template ID.
     pub story_id: String,
     /// Current story stage ID.
@@ -363,6 +457,15 @@ pub struct LiveEvent {
     pub offers_dao_lu: bool,
     /// Substitution map used for localization and log rendering.
     pub subs: OrdMap<String, String>,
+    /// Combat situation of the event (`"foreseen"` / `"ambush"`).
+    #[serde(default)]
+    pub situation: String,
+    /// True when a third-person line about this event belongs in world news.
+    #[serde(default)]
+    pub newsworthy: bool,
+    /// True when template-level `mercy_choice: true` opens a mercy prompt on victory.
+    #[serde(default)]
+    pub mercy_choice: bool,
     /// Available choices.
     pub choices: Vec<EventChoice>,
 }
@@ -392,8 +495,22 @@ impl TemplateLibrary {
     /// `1` cultivation template, and `events_budgets`. Also refreshes [`crate::data_cache`].
     #[must_use]
     pub fn from_game_data(gd: &GameData) -> Self {
+        if gd.templates_released
+            && let Some(cached) = crate::data_cache::get_cached_template_library()
+        {
+            return cached;
+        }
         crate::data_cache::install_from_game_data(gd);
-        crate::events::convert::populate_template_library(gd)
+        let lib = crate::events::convert::populate_template_library(gd);
+        if !lib.stories.is_empty()
+            || !lib.events.is_empty()
+            || !lib.hook_events.is_empty()
+            || !lib.pulse_events.is_empty()
+            || !lib.cultivation_events.is_empty()
+        {
+            crate::data_cache::install_template_library(&lib);
+        }
+        lib
     }
 
     /// Inserts or replaces an event template and keeps hook indices up to date.
@@ -412,6 +529,27 @@ impl TemplateLibrary {
         } else {
             self.hooks.insert(key, vec![event_id.to_owned()]);
         }
+    }
+
+    /// Seasonal pulse templates across every file: hookless entries of kind `"pulse"`.
+    ///
+    /// The storage maps follow the JSON files, which mix pulses into `events_hooks.json` and hooks
+    /// into `events_templates.json`, so callers must draw from here instead of `pulse_events`.
+    pub fn pulse_pool(&self) -> impl Iterator<Item = &EventTemplate> {
+        self.pulse_events
+            .values()
+            .chain(self.hook_events.values())
+            .chain(self.cultivation_events.values())
+            .filter(|t| t.gates.hook.is_empty() && matches!(t.kind.as_str(), "pulse" | ""))
+    }
+
+    /// Hook templates registered for `hook_id`, in authored order.
+    pub fn hook_pool<'a>(&'a self, hook_id: &str) -> impl Iterator<Item = &'a EventTemplate> {
+        self.hooks
+            .get(hook_id)
+            .into_iter()
+            .flatten()
+            .filter_map(|id| self.get_event(id))
     }
 
     /// Inserts or replaces a story template.
@@ -442,218 +580,19 @@ impl TemplateLibrary {
 pub fn choice_offers_dao_lu(choice: &EventChoice) -> bool {
     choice.offers_dao_lu
         || choice
-            .on_success
-            .effects
+            .always
             .iter()
-            .any(|e| matches!(e, EventEffect::OfferDaoLu))
-        || choice
-            .on_failure
-            .effects
-            .iter()
-            .any(|e| matches!(e, EventEffect::OfferDaoLu))
+            .chain(choice.on_success.effects.iter())
+            .chain(choice.on_failure.effects.iter())
+            .any(|e| match e {
+                EventEffect::OfferDaoLu => true,
+                EventEffect::TieOp { op, .. } => matches!(op.as_str(), "pin_dao_lu" | "dao_lu"),
+                _ => false,
+            })
 }
 
 /// Returns `true` when `tpl` offers a Dao Companion oath directly or via any choice.
 #[must_use]
 pub fn template_offers_dao_lu(tpl: &EventTemplate) -> bool {
     tpl.offers_dao_lu || tpl.choices.iter().any(choice_offers_dao_lu)
-}
-
-/// Returns `true` when both `root` and `other` remain eligible for a Dao Companion oath.
-#[must_use]
-pub fn is_dao_lu_eligible_for_template(root: &PersonRecord, other: &PersonRecord) -> bool {
-    if !root.alive || !other.alive || root.is_beast || other.is_beast || root.id == other.id {
-        return false;
-    }
-    for rec in [root, other] {
-        if rec.spouse_id.as_deref().is_some_and(|s| !s.is_empty()) {
-            return false;
-        }
-        if let Some(ms) = rec.marital_status.as_deref()
-            && DAO_LU_MARITAL_BLOCKS
-                .iter()
-                .any(|&b| b.eq_ignore_ascii_case(ms.trim()))
-        {
-            return false;
-        }
-    }
-    true
-}
-
-/// Builds a [`ConditionEnv`] referencing `root_id`, optional `other_id`, and `story_instance_id`.
-#[must_use]
-pub fn build_env<'a>(
-    db: &'a WorldDb,
-    root_id: &str,
-    other_id: &str,
-    story_instance_id: Option<&str>,
-    year: i32,
-    season: u32,
-    abs_season: i64,
-) -> ConditionEnv<'a> {
-    let root_pid = root_id.parse::<PersonId>().ok();
-    let other_pid = other_id.parse::<PersonId>().ok();
-    let other_rec = other_pid.and_then(|id| db.people.get(id));
-    let attitude = other_rec
-        .and_then(|p| p.attitude.as_ref())
-        .and_then(serde_json::Value::as_i64)
-        .unwrap_or(0);
-    ConditionEnv {
-        root_id: root_id.to_owned(),
-        root: root_pid.and_then(|id| db.people.get(id)),
-        other_id: (!other_id.is_empty()).then(|| other_id.to_owned()),
-        other: other_rec,
-        story_instance_id: story_instance_id.map(str::to_owned),
-        root_stones: root_pid.map_or(0.0, |id| db.ledger.person_balance(id)),
-        year,
-        season,
-        abs_season,
-        attitude,
-        vars: OrdMap::new(),
-    }
-}
-
-/// Returns `true` when both `root_id` and `other_id` satisfy Dao Companion eligibility.
-#[must_use]
-pub fn can_pair_dao_lu(db: &WorldDb, root_id: &str, other_id: &str) -> bool {
-    let (Some(rp), Some(op)) = (
-        root_id
-            .parse::<PersonId>()
-            .ok()
-            .and_then(|id| db.people.get(id)),
-        other_id
-            .parse::<PersonId>()
-            .ok()
-            .and_then(|id| db.people.get(id)),
-    ) else {
-        return false;
-    };
-    is_dao_lu_eligible_for_template(rp, op)
-}
-
-/// Finds a stage inside `st_def` by stage ID.
-#[must_use]
-pub fn find_stage<'a>(st_def: &'a StoryTemplate, stage_id: &str) -> Option<&'a StoryStage> {
-    st_def.stages.iter().find(|s| s.id == stage_id)
-}
-
-/// Materializes an [`EventTemplate`] into a [`LiveEvent`] with rendered substitution strings.
-#[must_use]
-pub fn materialize_event(
-    db: &WorldDb,
-    tpl: &EventTemplate,
-    root_id: &str,
-    npc_id: &str,
-    story_instance_id: &str,
-    source: &str,
-    story_stage: &str,
-) -> LiveEvent {
-    let root = root_id
-        .parse::<PersonId>()
-        .ok()
-        .and_then(|id| db.people.get(id));
-    let other = npc_id
-        .parse::<PersonId>()
-        .ok()
-        .and_then(|id| db.people.get(id));
-    let mut subs = OrdMap::new();
-    let root_name = root.map_or("", |p| p.name.as_str()).to_owned();
-    let other_name = other.map_or("", |p| p.name.as_str()).to_owned();
-    let place_id = root.and_then(|p| p.location_id.clone()).unwrap_or_default();
-    let place_rec = sim_state::parse_prefixed_id("l", &place_id).and_then(|pl| db.places.get(pl));
-    let place_name = place_rec.map_or("", |p| p.name.as_str()).to_owned();
-    let region_name = place_rec
-        .and_then(|p| p.region_id.as_deref())
-        .and_then(|rid| db.regions.iter().find(|(_, r)| r.id == rid))
-        .map_or("", |(_, r)| r.name.as_str())
-        .to_owned();
-    let sect_id = root.and_then(|p| p.sect_id.clone()).unwrap_or_default();
-    let sect_name = root
-        .and_then(PersonRecord::parsed_sect_id)
-        .and_then(|sid| db.sects.get(sid))
-        .map_or("", |s| s.name.as_str())
-        .to_owned();
-    subs.insert("root".to_owned(), root_name.clone());
-    subs.insert("player".to_owned(), root_name);
-    subs.insert("other".to_owned(), other_name.clone());
-    subs.insert("npc".to_owned(), other_name);
-    subs.insert("place".to_owned(), place_name);
-    subs.insert("region".to_owned(), region_name);
-    subs.insert("sect".to_owned(), sect_name);
-    let clock_year = db
-        .world
-        .w_clock
-        .as_ref()
-        .and_then(|c| c.get("year"))
-        .and_then(serde_json::Value::as_i64)
-        .unwrap_or(1200);
-    let clock_season = db
-        .world
-        .w_clock
-        .as_ref()
-        .and_then(|c| c.get("season"))
-        .and_then(serde_json::Value::as_i64)
-        .unwrap_or(0);
-    let abs_season = clock_year * 4 + clock_season;
-    let env = build_env(
-        db,
-        root_id,
-        npc_id,
-        (!story_instance_id.is_empty()).then_some(story_instance_id),
-        clock_year as i32,
-        clock_season.max(0) as u32,
-        abs_season,
-    );
-    let mut choices = tpl.choices.clone();
-    for (idx, ch) in choices.iter_mut().enumerate() {
-        if ch.id.is_empty() {
-            ch.id = format!("choice_{idx}");
-        }
-        ch.label = render_text(&ch.label, &subs);
-        if !matches!(ch.show_conditions, Condition::Always)
-            && !crate::events::conditions::evaluate_condition(&ch.show_conditions, &env, db)
-        {
-            ch.locked = true;
-        }
-    }
-    LiveEvent {
-        template_id: tpl.id.clone(),
-        source: source.to_owned(),
-        source_domain: tpl.source_domain.clone(),
-        root_id: root_id.to_owned(),
-        npc_id: npc_id.to_owned(),
-        place_id,
-        sect_id,
-        story_instance_id: story_instance_id.to_owned(),
-        story_id: tpl.story_id.clone(),
-        story_stage: story_stage.to_owned(),
-        title: render_text(&tpl.title, &subs),
-        text: render_text(&tpl.text, &subs),
-        log: render_text(&tpl.log, &subs),
-        hook: if source == "hook" {
-            story_stage.to_owned()
-        } else {
-            String::new()
-        },
-        offers_dao_lu: template_offers_dao_lu(tpl),
-        subs,
-        choices,
-    }
-}
-
-/// Counts `"story"` events already logged for `root_id` during `(year, season)`.
-#[must_use]
-pub fn count_season_events(db: &WorldDb, root_id: &str, year: i32, season: u32) -> usize {
-    db.events
-        .iter()
-        .filter(|(_, ev)| {
-            ev.year == i64::from(year)
-                && ev.season == i64::from(season)
-                && ev.event_type.as_deref() == Some("story")
-                && ev
-                    .people
-                    .iter()
-                    .any(|p| p.as_str().is_some_and(|s| s == root_id))
-        })
-        .count()
 }

@@ -5,6 +5,9 @@
  * ornate realm-matched brass/rosewood borders (`frame_portrait_realm_{0..4}.png`) layered with
  * `vfx_portrait_juice` GLSL rim & directional impact glints, lunge/recoil/hitstop motion,
  * and KO shatter break-apart.
+ *
+ * Colour: every shader here computes on sRGB-encoded values (as v1 did) and writes them unconverted,
+ * so all textures are tagged `NoColorSpace`; an sRGB tag would make the GPU darken the art.
  */
 
 import * as THREE from "three";
@@ -169,9 +172,9 @@ const PORTRAIT_CARD_FRAG = /* glsl */ `
     } else {
       uv.x = (uv.x - 0.5) * ratio + 0.5;
     }
+    // Hoist texture sample above non-uniform per-shard discard for GLSL ES 3.00 derivative safety (RC7B-P3-03).
+    vec4 tex = texture2D(uTexture, clamp(uv, vec2(0.0), vec2(1.0)));
     if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
-
-    vec4 tex = texture2D(uTexture, uv);
     float fade = mix(1.0, 0.72, smoothstep(0.25 + rnd * 0.35, 0.95 + rnd * 0.05, uShatter));
     float desat = clamp(uShatter * 0.45 + uDefeated * 0.38, 0.0, 0.72);
     float lum = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
@@ -198,8 +201,11 @@ const FRAME_OVERLAY_FRAG = /* glsl */ `
 
   void main() {
     if (uHasFrame > 0.5) {
+      // Uploaded premultiplied: the PNG border texels are transparent BLACK, so filtering straight
+      // alpha would bleed that black into the rail edge. Undo the multiply after filtering.
       vec4 tex = texture2D(uTexture, vUv);
-      vec3 col = mix(tex.rgb, mix(tex.rgb, uDefeatedRim, 0.42), uDefeated);
+      vec3 art = min(tex.rgb / max(tex.a, 0.0039), vec3(1.0));
+      vec3 col = mix(art, mix(art, uDefeatedRim, 0.42), uDefeated);
       gl_FragColor = vec4(col, tex.a * uOpacity);
     } else {
       float dx = min(vUv.x, 1.0 - vUv.x);
@@ -222,12 +228,15 @@ export class PortraitCardVisual implements FighterVisual {
   private cardMat: THREE.ShaderMaterial | null = null;
   private frameMat: THREE.ShaderMaterial | null = null;
   private rimMat: THREE.ShaderMaterial | null = null;
+  private rimMesh: THREE.Mesh | null = null;
+  private readonly portraits = new Map<string, { readonly tex: THREE.Texture; readonly aspect: number }>();
   private offsetX = 0;
   private offsetY = 0;
   private scaleCur = 1;
   private facing: 1 | -1 = 1;
   private disposed = false;
   private loadToken = 0;
+  private portraitToken = 0;
 
   constructor(basePos: Vec2, zOrder = 1.0) {
     this.basePos = basePos;
@@ -251,11 +260,12 @@ export class PortraitCardVisual implements FighterVisual {
     this.loadToken += 1;
     const token = this.loadToken;
     this.facing = art.side === "A" ? 1 : -1;
+    this.portraits.clear();
 
     const pal = resolveElementPalette(art.element);
     const backingTex = scope.createTexture();
     backingTex.image = buildWarmBackingCanvas(art);
-    backingTex.colorSpace = THREE.SRGBColorSpace;
+    backingTex.colorSpace = THREE.NoColorSpace;
     backingTex.needsUpdate = true;
 
     const cardGeom = createUnitQuad(scope, PORTRAIT_CARD_W, PORTRAIT_CARD_H);
@@ -302,7 +312,7 @@ export class PortraitCardVisual implements FighterVisual {
     this.frameMat = frameMat;
     this.group.add(frameMesh);
 
-    const rimGeom = createUnitQuad(scope, PORTRAIT_CARD_W * 1.055, PORTRAIT_CARD_H * 1.055);
+    const rimGeom = createUnitQuad(scope, PORTRAIT_CARD_W, PORTRAIT_CARD_H);
     const rimMat = scope.createShaderMaterial({
       vertexShader: FIGHT_QUAD_VERT,
       fragmentShader: VFX_PORTRAIT_JUICE_FRAG,
@@ -311,7 +321,7 @@ export class PortraitCardVisual implements FighterVisual {
       uniforms: {
         uTime: { value: 0 },
         uRimColor: { value: new THREE.Vector3(pal.mid[0], pal.mid[1], pal.mid[2]) },
-        uRimStrength: { value: 0.45 },
+        uRimStrength: { value: 0 },
         uFlashColor: { value: new THREE.Vector3(pal.core[0], pal.core[1], pal.core[2]) },
         uFlashAmount: { value: 0 },
         uImpactSide: { value: 0 },
@@ -322,7 +332,9 @@ export class PortraitCardVisual implements FighterVisual {
     const rimMesh = new THREE.Mesh(rimGeom, rimMat);
     rimMesh.position.z = 0.05;
     rimMesh.renderOrder = 8;
+    rimMesh.visible = false;
     this.rimMat = rimMat;
+    this.rimMesh = rimMesh;
     this.group.add(rimMesh);
 
     // Load ornate realm portrait frame + real painted portrait in parallel.
@@ -333,7 +345,8 @@ export class PortraitCardVisual implements FighterVisual {
       }
       const frameTex = scope.createTexture();
       frameTex.image = img;
-      frameTex.colorSpace = THREE.SRGBColorSpace;
+      frameTex.colorSpace = THREE.NoColorSpace;
+      frameTex.premultiplyAlpha = true;
       frameTex.needsUpdate = true;
       if (this.frameMat !== null) {
         const uTex = this.frameMat.uniforms["uTexture"];
@@ -343,29 +356,34 @@ export class PortraitCardVisual implements FighterVisual {
       }
     });
 
-    const portraitTask = resolveFighterPortraitCandidates(art).then(async (candidates) => {
-      for (const url of candidates) {
-        const img = await loadImageCached(url);
-        if (this.disposed || this.loadToken !== token) {
-          return;
-        }
-        if (img !== null && img.naturalWidth > 0 && img.naturalHeight > 0) {
-          const portraitTex = scope.createTexture();
-          portraitTex.image = img;
-          portraitTex.colorSpace = THREE.SRGBColorSpace;
-          portraitTex.needsUpdate = true;
-          if (this.cardMat !== null) {
-            const uTex = this.cardMat.uniforms["uTexture"];
-            const uAsp = this.cardMat.uniforms["uImgAspect"];
-            if (uTex !== undefined) uTex.value = portraitTex;
-            if (uAsp !== undefined) uAsp.value = img.naturalWidth / img.naturalHeight;
-          }
-          return;
-        }
-      }
-    });
+    await Promise.all([frameTask, this.swapPortrait(art, scope)]);
+  }
 
-    await Promise.all([frameTask, portraitTask]);
+  /** Shows `art`'s portrait on the existing card (used on load and on tribulation phase change). */
+  async swapPortrait(art: FighterLook, scope: ResourceScope): Promise<void> {
+    this.portraitToken += 1;
+    const token = this.portraitToken;
+    const isCurrent = () => !this.disposed && this.portraitToken === token;
+    for (const url of await resolveFighterPortraitCandidates(art)) {
+      if (!isCurrent()) return;
+      let entry = this.portraits.get(url);
+      if (entry === undefined) {
+        const img = await loadImageCached(url);
+        if (!isCurrent()) return;
+        if (img === null || img.naturalWidth <= 0 || img.naturalHeight <= 0) continue;
+        const tex = scope.createTexture();
+        tex.image = img;
+        tex.colorSpace = THREE.NoColorSpace;
+        tex.needsUpdate = true;
+        entry = { tex, aspect: img.naturalWidth / img.naturalHeight };
+        this.portraits.set(url, entry);
+      }
+      const uTex = this.cardMat?.uniforms["uTexture"];
+      const uAsp = this.cardMat?.uniforms["uImgAspect"];
+      if (uTex !== undefined) uTex.value = entry.tex;
+      if (uAsp !== undefined) uAsp.value = entry.aspect;
+      return;
+    }
   }
 
   pose(p: Pose, t01: number): void {
@@ -408,7 +426,7 @@ export class PortraitCardVisual implements FighterVisual {
       dx = -p.facing * 0.08 * motion;
       scale = 0.99;
     } else if (p.kind === "ko") {
-      shatter = Math.min(0.45, t * 0.55);
+      shatter = p.reducedMotion ? 0 : Math.min(0.45, t * 0.55);
       dy = -0.14 * shatter * motion;
       rotZ = -p.facing * 0.04 * shatter * motion;
       scale = 1 - 0.04 * shatter * motion;
@@ -426,15 +444,16 @@ export class PortraitCardVisual implements FighterVisual {
     this.group.scale.setScalar(scale * this.baseScale);
 
     const pal = resolveElementPalette(p.element);
+    const effFlash = p.reducedMotion ? 0 : p.flashAmount;
     if (this.cardMat !== null) {
       const uShatter = this.cardMat.uniforms["uShatter"];
       const uFlash = this.cardMat.uniforms["uTintFlash"];
       const uDef = this.cardMat.uniforms["uDefeated"];
       const uAccent = this.cardMat.uniforms["uAccent"];
       if (uShatter !== undefined) uShatter.value = shatter;
-      if (uFlash !== undefined) uFlash.value = p.reducedMotion ? 0 : p.flashAmount;
+      if (uFlash !== undefined) uFlash.value = effFlash;
       if (uDef !== undefined) uDef.value = defeated;
-      if (uAccent !== undefined) uAccent.value = new THREE.Vector3(pal.core[0], pal.core[1], pal.core[2]);
+      if (uAccent !== undefined) (uAccent.value as THREE.Vector3).set(pal.core[0], pal.core[1], pal.core[2]);
     }
     if (this.frameMat !== null) {
       const uDef = this.frameMat.uniforms["uDefeated"];
@@ -449,10 +468,12 @@ export class PortraitCardVisual implements FighterVisual {
       const uImp = this.rimMat.uniforms["uImpactSide"];
       const uRm = this.rimMat.uniforms["uReducedMotion"];
       if (uTime !== undefined) uTime.value = p.reducedMotion ? 0 : p.elapsedSeconds;
-      if (uRimC !== undefined) uRimC.value = new THREE.Vector3(pal.mid[0], pal.mid[1], pal.mid[2]);
-      if (uRimS !== undefined) uRimS.value = defeated > 0.5 ? 0.25 : p.rimStrength;
-      if (uFlashC !== undefined) uFlashC.value = new THREE.Vector3(pal.core[0], pal.core[1], pal.core[2]);
-      if (uFlashA !== undefined) uFlashA.value = p.flashAmount;
+      if (uRimC !== undefined) (uRimC.value as THREE.Vector3).set(pal.mid[0], pal.mid[1], pal.mid[2]);
+      const rim = defeated > 0.5 ? 0.25 : p.rimStrength;
+      if (uRimS !== undefined) uRimS.value = rim;
+      if (this.rimMesh !== null) this.rimMesh.visible = rim > 0 || effFlash > 0;
+      if (uFlashC !== undefined) (uFlashC.value as THREE.Vector3).set(pal.core[0], pal.core[1], pal.core[2]);
+      if (uFlashA !== undefined) uFlashA.value = effFlash;
       if (uImp !== undefined) uImp.value = p.impactSide;
       if (uRm !== undefined) uRm.value = p.reducedMotion ? 1 : 0;
     }
@@ -477,9 +498,12 @@ export class PortraitCardVisual implements FighterVisual {
   dispose(): void {
     this.disposed = true;
     this.loadToken += 1;
+    this.portraitToken += 1;
+    this.portraits.clear();
     this.group.clear();
     this.cardMat = null;
     this.frameMat = null;
     this.rimMat = null;
+    this.rimMesh = null;
   }
 }

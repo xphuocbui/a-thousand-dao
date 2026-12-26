@@ -77,7 +77,20 @@ pub fn max_level(tran_phap_skill: i64, cap15_extra_levels: i64) -> i64 {
     tran_phap_skill.max(0) + 1 + cap15_extra_levels.max(0)
 }
 
-/// Yearly formation upkeep after Earth-purity discount (and optional over-cap multiplier).
+/// Great Project `tu_linh_dai_tran` Layer-1 `tu_linh` upkeep discount inputs (`formations.gd:163-194`).
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub struct TuLinhUpkeepDiscount {
+    /// True when the Layer-1 `tu_linh_dai_tran` discount applies at this abode.
+    pub active: bool,
+    /// Upkeep multiplier applied after Earth-purity reduction.
+    pub mult: f64,
+    /// Minimum billed upkeep (usually `1` LT).
+    pub min_upkeep: i64,
+}
+
+/// Yearly formation upkeep after Earth-purity discount (without `tu_linh_dai_tran` discount).
+/// Enables Capability #15's over-cap surcharge whenever `cap15_upkeep_mult > 1.0 + 1e-9`.
+/// Prefer [`upkeep_with_gp`] when explicit `has_cap15` or `tu_linh_dai_tran` applies.
 #[must_use]
 pub fn upkeep(
     gd: &GameData,
@@ -86,6 +99,30 @@ pub fn upkeep(
     cap_lv: i64,
     cap15_upkeep_mult: f64,
 ) -> i64 {
+    let has_cap15 = cap15_upkeep_mult > 1.0 + 1e-9;
+    upkeep_with_gp(
+        gd,
+        levels,
+        tho_purity,
+        cap_lv,
+        cap15_upkeep_mult,
+        has_cap15,
+        None,
+    )
+}
+
+/// Yearly formation upkeep matching `formations.gd:162-194`, guarding the over-cap surcharge
+/// behind `has_cap15` and applying optional `tu_linh_dai_tran` Layer-1 `tu_linh` discount.
+#[must_use]
+pub fn upkeep_with_gp(
+    gd: &GameData,
+    levels: &OrdMap<String, i64>,
+    tho_purity: f64,
+    cap_lv: i64,
+    cap15_upkeep_mult: f64,
+    has_cap15: bool,
+    tu_linh_gp: Option<TuLinhUpkeepDiscount>,
+) -> i64 {
     let per_pur = gd
         .crafting_formations
         .config
@@ -93,7 +130,9 @@ pub fn upkeep(
         .and_then(DataVal::as_f64)
         .unwrap_or(0.004);
     let cut = gmath::clamp_f64(tho_purity.max(0.0) * per_pur, 0.0, 0.9);
-    let mut total = 0.0;
+    let gp = tu_linh_gp.filter(|d| d.active);
+    let mut total_other = 0.0;
+    let mut tu_linh_raw = 0.0;
     for (id, &lv) in levels.iter() {
         if lv <= 0 {
             continue;
@@ -109,12 +148,30 @@ pub fn upkeep(
             .get("upkeep_lt_per_level")
             .and_then(DataVal::as_f64)
             .unwrap_or(0.0);
-        let over = (lv - cap_lv).max(0);
+        let over = if has_cap15 {
+            (lv - cap_lv.max(0)).clamp(0, lv)
+        } else {
+            0
+        };
         let normal = lv - over;
-        total += per * (normal as f64)
+        let part = per * (normal as f64)
             + per * (over as f64) * (if over > 0 { cap15_upkeep_mult } else { 1.0 });
+        if id == "tu_linh" && gp.is_some() {
+            tu_linh_raw += part;
+        } else {
+            total_other += part;
+        }
     }
-    gmath::roundf(total * (1.0 - cut)) as i64
+    let Some(gp) = gp.filter(|_| tu_linh_raw > 0.0) else {
+        return gmath::roundf((total_other + tu_linh_raw) * (1.0 - cut)) as i64;
+    };
+    let tl_after_tho = tu_linh_raw * (1.0 - cut);
+    let tl_billed = if tl_after_tho > 0.0 {
+        gmath::floori(tl_after_tho * gp.mult + 0.5).max(gp.min_upkeep)
+    } else {
+        0
+    };
+    (gmath::roundf(total_other * (1.0 - cut)) as i64) + tl_billed
 }
 
 /// Formations F5 protective array trigger result.
@@ -250,6 +307,7 @@ pub fn plan_build(gd: &GameData, input: &FormationBuildInput<'_>) -> CraftPlan {
         element: String::new(),
         meta,
     };
+    // `CraftPlan.fee_lt` carries the formation build/upgrade LT cost (`fuel_lt` stays `0`).
     CraftPlan::approved(0, cost.lt, false, Vec::<ConsumedItem>::new(), output, bd)
 }
 
@@ -263,19 +321,16 @@ pub fn all_formation_ids_gd(gd: &GameData) -> Vec<String> {
         .collect()
 }
 
-/// Resolves the highest legal level for `formation_id` respecting both skill cap and data `max_level`.
+/// Resolves the highest legal level for a standing array: Trận pháp skill + 1 plus Capability #15's levels.
+///
+/// The data `max_level` never caps a standing array (`formations.gd:74-81`, user decision 2026-11-24);
+/// `_gd` and `_formation_id` stay in the signature for callers.
 #[must_use]
 pub fn formation_max_level_gd(
-    gd: &GameData,
-    formation_id: &str,
+    _gd: &GameData,
+    _formation_id: &str,
     tran_phap_skill: i64,
     cap15_extra_levels: i64,
 ) -> i64 {
-    let skill_cap = max_level(tran_phap_skill, cap15_extra_levels);
-    match gd.crafting_formations.formations.get_by_key(formation_id) {
-        Some(f) if f.max_level > 0 => {
-            skill_cap.min(i64::from(f.max_level) + cap15_extra_levels.max(0))
-        }
-        _ => skill_cap,
-    }
+    max_level(tran_phap_skill, cap15_extra_levels)
 }

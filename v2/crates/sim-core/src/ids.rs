@@ -60,7 +60,7 @@ fn write_u32_ascii(mut val: u32, buf: &mut [u8; 10]) -> &[u8] {
 }
 
 macro_rules! define_id {
-    ($(#[$meta:meta])* $name:ident, prefix = $prefix:literal) => {
+    ($(#[$meta:meta])* $name:ident, prefix = $prefix:literal $(, legacy = $legacy:literal)?) => {
         $(#[$meta])*
         #[derive(Clone, Copy, PartialEq, Eq, Hash)]
         pub struct $name(NonZeroU32);
@@ -129,10 +129,13 @@ macro_rules! define_id {
             type Err = SimError;
 
             fn from_str(raw: &str) -> Result<Self, Self::Err> {
-                let digits = raw.strip_prefix($prefix).ok_or_else(|| SimError::InvalidId {
-                    expected_prefix: $prefix,
-                    raw: raw.to_owned(),
-                })?;
+                let digits = raw
+                    .strip_prefix($prefix)
+                    $(.or_else(|| raw.strip_prefix($legacy)))?
+                    .ok_or_else(|| SimError::InvalidId {
+                        expected_prefix: $prefix,
+                        raw: raw.to_owned(),
+                    })?;
                 if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
                     return Err(SimError::InvalidId {
                         expected_prefix: $prefix,
@@ -183,9 +186,10 @@ define_id!(
     prefix = "s"
 );
 define_id!(
-    /// Identifier for a province (`"prov123"`). Does not implement `Ord`.
+    /// Identifier for a province (`"v123"`, also parses `"prov123"`). Does not implement `Ord`.
     ProvinceId,
-    prefix = "prov"
+    prefix = "v",
+    legacy = "prov"
 );
 define_id!(
     /// Identifier for a region (`"r123"`). Does not implement `Ord`.
@@ -193,9 +197,10 @@ define_id!(
     prefix = "r"
 );
 define_id!(
-    /// Identifier for a place/location (`"pl123"`). Does not implement `Ord`.
+    /// Identifier for a place/location (`"l123"`, also parses `"pl123"`). Does not implement `Ord`.
     PlaceId,
-    prefix = "pl"
+    prefix = "l",
+    legacy = "pl"
 );
 define_id!(
     /// Identifier for a clan (`"cl123"`). Does not implement `Ord`.
@@ -233,9 +238,9 @@ define_id!(
     prefix = "t"
 );
 define_id!(
-    /// Identifier for an auction record (`"a123"`). Does not implement `Ord`.
+    /// Identifier for an auction record (`"c123"`). Does not implement `Ord`.
     AuctionId,
-    prefix = "a"
+    prefix = "c"
 );
 define_id!(
     /// Identifier for a sect/regional war record (`"war123"`). Does not implement `Ord`.
@@ -270,5 +275,33 @@ mod tests {
         );
         assert_eq!("arc3".parse::<ArcId>().unwrap().to_string(), "arc3");
         assert_eq!("war12".parse::<WarId>().unwrap().to_string(), "war12");
+    }
+
+    #[test]
+    fn province_place_auction_use_save_prefixes_and_accept_legacy() {
+        for (canonical, legacy) in [("v12", "prov12"), ("v705", "prov705")] {
+            assert_eq!(
+                canonical.parse::<ProvinceId>().unwrap().to_string(),
+                canonical
+            );
+            assert_eq!(legacy.parse::<ProvinceId>().unwrap().to_string(), canonical);
+        }
+        assert_eq!("l220".parse::<PlaceId>().unwrap().to_string(), "l220");
+        assert_eq!("pl220".parse::<PlaceId>().unwrap().to_string(), "l220");
+        assert_eq!("c7".parse::<AuctionId>().unwrap().to_string(), "c7");
+        assert!(
+            "a7".parse::<AuctionId>().is_err(),
+            "legacy 'a' prefix collides with event_stories"
+        );
+        assert_eq!(
+            (ProvinceId::PREFIX, PlaceId::PREFIX, AuctionId::PREFIX),
+            ("v", "l", "c")
+        );
+
+        for bad in ["l0", "l03", "cl3", "p3", "l", "pl"] {
+            assert!(bad.parse::<PlaceId>().is_err(), "{bad} must not parse");
+        }
+        assert!("cl3".parse::<AuctionId>().is_err());
+        assert!("arc3".parse::<AuctionId>().is_err());
     }
 }

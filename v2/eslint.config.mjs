@@ -177,15 +177,20 @@ export default tseslint.config(
   {
     files: ["apps/desktop/src/main/**/*.js"],
     languageOptions: {
+      sourceType: "commonjs",
       globals: {
         process: "readonly",
         console: "readonly",
         Buffer: "readonly",
         setTimeout: "readonly",
         clearTimeout: "readonly",
+        __dirname: "readonly",
+        TextDecoder: "readonly",
+        TextEncoder: "readonly",
       },
     },
     rules: {
+      "@typescript-eslint/no-require-imports": "off",
       "no-restricted-syntax": ["error", ...BANNED_SYNTAX],
     },
   },

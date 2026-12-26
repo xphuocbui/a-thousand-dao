@@ -36,6 +36,8 @@ export interface UncontrolledTextInputProps {
   readonly maxLengthCommit?: number;
   readonly inputRef?: RefObject<HTMLInputElement | null>;
   readonly onCommit?: (nfcValue: string) => void;
+  readonly onEnterCommit?: (nfcValue: string) => void;
+  readonly onRawInput?: (rawValue: string) => void;
   readonly onDebouncedChange?: (rawValue: string, foldedValue: string) => void;
   readonly onEscapeBlur?: () => void;
 }
@@ -67,11 +69,14 @@ export function UncontrolledTextInput({
   maxLengthCommit,
   inputRef,
   onCommit,
+  onEnterCommit,
+  onRawInput,
   onDebouncedChange,
   onEscapeBlur,
 }: UncontrolledTextInputProps) {
   const internalRef = useRef<HTMLInputElement | null>(null);
   const composingRef = useRef(false);
+  const skipNextBlurCommitRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const targetRef = inputRef ?? internalRef;
 
@@ -135,31 +140,54 @@ export function UncontrolledTextInput({
     }
   };
 
+  const handleFocus = (): void => {
+    skipNextBlurCommitRef.current = false;
+  };
+
   const handleInput = (): void => {
+    skipNextBlurCommitRef.current = false;
     const el = targetRef.current;
     if (el !== null) {
+      onRawInput?.(el.value);
       scheduleDebouncedEmit(el.value);
     }
   };
 
   const handleBlur = (ev: FocusEvent<HTMLInputElement>): void => {
     composingRef.current = false;
+    if (skipNextBlurCommitRef.current) {
+      skipNextBlurCommitRef.current = false;
+      clearDebounce();
+      return;
+    }
     commitValue(ev.currentTarget);
   };
 
   const handleKeyDown = (ev: KeyboardEvent<HTMLInputElement>): void => {
     if (ev.key === "Escape") {
+      if (composingRef.current || isImeComposingEvent(ev.nativeEvent)) {
+        // Cancel IME composition without blurring or committing preedit text (`RC15-8A-P1-08`).
+        ev.preventDefault();
+        ev.stopPropagation();
+        composingRef.current = false;
+        return;
+      }
+      // Prevent blur triggered by Escape from firing `onCommit` mutation (`RC608-P1-04`).
+      skipNextBlurCommitRef.current = true;
       const consumed = handleEscapeBlurFirst(ev.nativeEvent, ev.currentTarget, () => {
         composingRef.current = false;
       });
       if (consumed) {
         ev.stopPropagation();
         onEscapeBlur?.();
+      } else {
+        skipNextBlurCommitRef.current = false;
       }
       return;
     }
     if (ev.key === "Enter" && !composingRef.current && !isImeComposingEvent(ev.nativeEvent)) {
-      commitValue(ev.currentTarget);
+      const normalized = commitValue(ev.currentTarget);
+      onEnterCommit?.(normalized);
     }
   };
 
@@ -179,6 +207,7 @@ export function UncontrolledTextInput({
       spellCheck={false}
       onCompositionStart={handleCompositionStart}
       onCompositionEnd={handleCompositionEnd}
+      onFocus={handleFocus}
       onInput={handleInput}
       onBlur={handleBlur}
       onKeyDown={handleKeyDown}

@@ -9,7 +9,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { RichMarkupText } from "./EntityLink.js";
 import { WATERMARK_BAGUA_URL } from "./asset_resolvers.js";
-import { SECTION_STYLE, SECTION_TITLE_STYLE, SUBTLE_LABEL_STYLE } from "./panel_styles.js";
+import { SECTION_STYLE, SECTION_TITLE_STYLE, SUBTLE_LABEL_STYLE, uiText } from "./panel_styles.js";
+import { useWindowLocale } from "./window_runtime.js";
 
 export interface TextPanelSection {
   readonly id: string;
@@ -36,11 +37,14 @@ export function TextPanel({
   markup,
   sections,
   maxHeight = 280,
-  emptyText = "No chronicle text recorded.",
+  emptyText,
   footer,
   testId = "text-panel",
   style,
 }: TextPanelProps) {
+  const lang = useWindowLocale();
+  const resolvedEmpty =
+    emptyText ?? uiText(lang, "No chronicle text recorded.", "Chưa có văn bản ghi chép.", "暂无记载。");
   const hasMarkup = markup !== undefined && markup.trim().length > 0;
   const hasSections = sections !== undefined && sections.length > 0;
 
@@ -113,7 +117,7 @@ export function TextPanel({
         }}
       >
         {!hasMarkup && !hasSections && (
-          <div style={{ color: "var(--ttd-surface-muted)", fontStyle: "italic" }}>{emptyText}</div>
+          <div style={{ color: "var(--ttd-surface-muted)", fontStyle: "italic" }}>{resolvedEmpty}</div>
         )}
 
         {hasMarkup && (

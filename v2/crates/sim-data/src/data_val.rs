@@ -23,7 +23,8 @@ pub enum DataVal {
     Str(String),
     /// JSON array preserving element order.
     List(Vec<DataVal>),
-    /// JSON object preserving insertion order via [`OrdMap`].
+    /// JSON object with keys canonically sorted alphabetically (via `serde_json::Map` `BTreeMap`)
+    /// and stored deterministically in [`OrdMap`].
     Map(Box<OrdMap<String, DataVal>>),
 }
 

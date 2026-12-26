@@ -50,10 +50,10 @@ static func _load_legacy_save(in_path: String) -> Dictionary:
 	var raw_json_text: String = ""
 	if _SaveStore.is_ttdb_bytes(raw):
 		format = "ttdb"
-		var dec: Dictionary = _SaveBinaryCodec.decode(raw, _SaveStore.MAX_DECOMPRESSED_READ_BYTES)
-		if not bool(dec.get("ok", false)):
-			return {"ok": false, "error": "TTDB decode failed: %s" % str(dec.get("error", "unknown"))}
-		data = dec.get("data", null)
+		var dec: Variant = _SaveBinaryCodec.decode(raw, _SaveStore.MAX_DECOMPRESSED_READ_BYTES)
+		if typeof(dec) != TYPE_DICTIONARY:
+			return {"ok": false, "error": "TTDB decode failed (corrupt, unsupported, or exceeded 256 MiB cap)"}
+		data = dec
 	elif _SaveStore.is_gzip_bytes(raw):
 		format = "gzip"
 		var inflated: PackedByteArray = raw.decompress_dynamic(
@@ -100,7 +100,10 @@ func _run(args: PackedStringArray) -> int:
 	)
 	var out_dir: String = out_path.get_base_dir()
 	if not out_dir.is_empty():
-		DirAccess.make_dir_recursive_absolute(out_dir)
+		var mk_err: int = DirAccess.make_dir_recursive_absolute(out_dir)
+		if mk_err != OK:
+			printerr("[export_godot_save_to_json] ERROR: cannot create output dir %s (err=%d)" % [out_dir, mk_err])
+			return 1
 	var wf: FileAccess = FileAccess.open(out_path, FileAccess.WRITE)
 	if wf == null:
 		printerr("[export_godot_save_to_json] ERROR: cannot open output: %s" % out_path)

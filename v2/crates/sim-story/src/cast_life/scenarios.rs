@@ -1,71 +1,81 @@
 //! Autonomous featured-cast scenarios (`154` entries in `cast_life_events.json`).
 //!
-//! Runs zero-`session.rng` deterministic scenario selection and applies weighted outcome
+//! Runs zero-`session.rng` deterministic scenario selection (supporting both `cast_keys` and
+//! filter-based actor slots), rotates scenario order per season, fills `{place}`/`{a}`/`{b}`/
+//! `{sect_a}`/`{sect_b}` in both EN & VI headlines/body text, and applies weighted outcome
 //! effects (`ties_add`, `set_world_flags`, `grant_gear`, `grant_traits`, `market_shock`,
-//! `sect_relations`) with genuine VI & EN headlines.
+//! `sect_relations`) honoring `actor_idx`, `a_idx`, and `b_idx`.
 
 use crate::cast_life::arrivals::CLAIM_OWNER;
-use crate::data_cache::enqueue_story_tie_op;
+use crate::cast_life::scenario_effects::apply_scenario_effects;
+use crate::cast_life::scenario_match::{
+    ScenarioSearchCtx, SeasonMatchCache, actor_pair_key, resolve_scenario_actors,
+};
 use crate::events::conditions::has_flag_active;
-use crate::events::convert::dataval_to_json;
 use serde_json::{Value, json};
-use sim_core::{EventId, GodotPcg32, IdKey, ItemId, OrdMap, PersonId};
-use sim_data::{CastLifeScenarioDef, DataVal, EventFlagRecord, EventRecord, ItemRecord};
+use sim_core::{EventId, GodotPcg32, OrdMap, PersonId};
+use sim_data::{CastLifeScenarioDef, DataVal, EventRecord};
 use sim_state::WorldDb;
 use sim_world::tick_ctx::{ActorClaims, NewsEntry, TickCtx};
 
-/// Executes up to `max_per_season` autonomous featured-cast scenarios from `cast_life_events.json`.
+/// Bundled immutable inputs for [`tick_scenarios`].
+pub(super) struct ScenarioTickInput<'a> {
+    pub(super) scenarios: &'a [&'a CastLifeScenarioDef],
+    pub(super) cast_index: &'a OrdMap<String, Vec<PersonId>>,
+    pub(super) all_cast_sorted: &'a [PersonId],
+    pub(super) max_per_season: u32,
+}
+
+/// Executes up to `input.max_per_season` autonomous featured-cast scenarios from `cast_life_events.json`.
 pub(super) fn tick_scenarios(
     db: &mut WorldDb,
-    scenarios: &[&CastLifeScenarioDef],
-    cast_index: &OrdMap<String, Vec<PersonId>>,
-    max_per_season: u32,
+    input: &ScenarioTickInput<'_>,
     state: &mut OrdMap<String, Value>,
     claims: &mut ActorClaims,
     ctx: &mut TickCtx,
 ) -> (Vec<EventId>, bool) {
+    let scenarios = input.scenarios;
+    let cast_index = input.cast_index;
+    let all_cast_sorted = input.all_cast_sorted;
     let mut event_ids = Vec::new();
     if scenarios.is_empty() {
         return (event_ids, false);
     }
-    let cap = usize::try_from(max_per_season.max(1)).unwrap_or(4);
-    let mut history = state
-        .get("scenario_history")
-        .and_then(Value::as_object)
-        .cloned()
-        .unwrap_or_default();
-    let has_war = db
-        .world
-        .w_wars
-        .as_ref()
-        .and_then(|m| m.get("wars"))
-        .and_then(Value::as_array)
-        .is_some_and(|w| !w.is_empty());
-    let has_shock = db
-        .world
-        .extras
-        .get("w_market_shocks")
-        .and_then(|m| m.get("items"))
-        .and_then(Value::as_array)
-        .is_some_and(|s| {
-            s.iter().any(|x| {
-                x.get("expires_season")
-                    .and_then(Value::as_i64)
-                    .is_some_and(|e| e > ctx.abs_season)
-            })
-        });
+    let cap = usize::try_from(input.max_per_season).unwrap_or(0);
+    if cap == 0 {
+        return (event_ids, false);
+    }
+    let history = state.get("scenario_history").and_then(Value::as_object);
+    let mut pending_hist: Vec<(String, Value)> = Vec::new();
+    let mut war_pairs = active_war_pairs(db);
+    let mut match_cache = SeasonMatchCache::build(db, ctx.abs_season, &war_pairs);
+    let mut has_shock = has_active_market_shock(db, ctx.abs_season);
 
+    let n = scenarios.len();
+    // Rotate starting offset deterministically so early-indexed scenarios never starve later ones (R2-06 P2-9).
+    let rot_h = {
+        let mut h = sim_core::rng::FNV1A_32_OFFSET_BASIS;
+        h = sim_core::rng::fnv1a_32_continue(h, b"cl_sc_rot:");
+        h = crate::agency::ambition::hash_u64_dec(h, ctx.seed);
+        h = sim_core::rng::fnv1a_32_continue(h, b":");
+        crate::agency::ambition::hash_i64_dec(h, ctx.abs_season)
+    };
+    let rot = (rot_h as usize) % n;
     let mut fired_n = 0usize;
     let mut dirty = false;
+    let mut scratch_pos_by_pid: Vec<u32> = Vec::new();
+    let mut claim_ref = String::with_capacity(64);
+    let mut pairs_done: Vec<String> = Vec::new();
 
-    for sc in scenarios {
+    for off in 0..n {
         if fired_n >= cap {
             break;
         }
+        let sc = scenarios[(rot + off) % n];
         if ctx.year < sc.year_min || (sc.year_max > 0 && ctx.year > sc.year_max) {
             continue;
         }
-        if sc.requires_sect_war && !has_war {
+        if sc.requires_sect_war && war_pairs.is_empty() {
             continue;
         }
         if sc.requires_market_shock && !has_shock {
@@ -86,9 +96,11 @@ pub(super) fn tick_scenarios(
             continue;
         }
 
-        let prev = history.get(&sc.id).and_then(Value::as_object);
+        let prev = history
+            .and_then(|h| h.get(&sc.id))
+            .and_then(Value::as_object);
         let fire_count = prev
-            .and_then(|m| m.get("count"))
+            .and_then(|m| m.get("fires").or_else(|| m.get("count")))
             .and_then(Value::as_u64)
             .unwrap_or(0) as u32;
         if sc.max_fires > 0 && fire_count >= sc.max_fires {
@@ -102,46 +114,162 @@ pub(super) fn tick_scenarios(
             continue;
         }
 
-        let actors = resolve_scenario_actors(db, sc, cast_index, claims);
+        pairs_done.clear();
+        if let Some(arr) = prev
+            .and_then(|m| m.get("pairs_done"))
+            .and_then(Value::as_array)
+        {
+            for v in arr {
+                if let Some(s) = v.as_str() {
+                    pairs_done.push(s.to_owned());
+                }
+            }
+        }
+        claim_ref.clear();
+        claim_ref.push_str(CLAIM_OWNER);
+        claim_ref.push(':');
+        claim_ref.push_str(&sc.id);
+        let cand_rot = {
+            let mut h = sim_core::rng::FNV1A_32_OFFSET_BASIS;
+            h = sim_core::rng::fnv1a_32_continue(h, b"cl_cand:");
+            h = crate::agency::ambition::hash_u64_dec(h, ctx.seed);
+            h = sim_core::rng::fnv1a_32_continue(h, b":");
+            h = crate::agency::ambition::hash_i64_dec(h, ctx.abs_season);
+            h = sim_core::rng::fnv1a_32_continue(h, b":");
+            sim_core::rng::fnv1a_32_continue(h, sc.id.as_bytes()) as usize
+        };
+        let sctx = ScenarioSearchCtx {
+            sc,
+            cast_index,
+            all_cast_sorted,
+            cache: &match_cache,
+            claims,
+            abs_season: ctx.abs_season,
+            pairs_done: &pairs_done,
+            cand_rot,
+            claim_ref: &claim_ref,
+        };
+        let actors = resolve_scenario_actors(db, &sctx, &mut scratch_pos_by_pid);
         if actors.len() != sc.actors.len() || actors.is_empty() || sc.outcomes.is_empty() {
             continue;
         }
+        let pair_key = actor_pair_key(db, &actors);
 
+        // Match v1 `cast_life_engine.gd:1893-1935`: `min_avg_realm` gate, `"triumph"` bonus,
+        // and `pair_key` mixed into the deterministic RNG sub-key.
+        let n_p = (actors.len().max(1)) as f64;
+        let (sum_realm, sum_kv) = actors.iter().fold((0.0, 0.0), |(sr, sk), &pid| {
+            let Some(p) = db.people.get(pid) else {
+                return (sr, sk);
+            };
+            let kv = p.thien_phu.as_ref().map_or(50.0, |tp| tp.khi_van);
+            (sr + p.realm_index as f64, sk + kv)
+        });
+        let avg_realm = sum_realm / n_p;
+        let avg_kv = sum_kv / n_p;
+        let mut eligible: Vec<_> = sc
+            .outcomes
+            .iter()
+            .filter(|o| {
+                let min_r = o
+                    .effects
+                    .get("min_avg_realm")
+                    .and_then(DataVal::as_f64)
+                    .unwrap_or(0.0);
+                avg_realm + 1e-6 >= min_r
+            })
+            .collect();
+        if eligible.is_empty() {
+            eligible = sc.outcomes.iter().collect();
+        }
+        let mut weights = Vec::with_capacity(eligible.len());
+        let mut total_w = 0.0;
+        for o in &eligible {
+            let mut w = o.weight.max(0.0);
+            if o.id == "triumph" && w > 0.0 {
+                let bonus = ((avg_realm - 1.0) * 0.08 + (avg_kv - 50.0) * 0.005).clamp(-0.2, 0.4);
+                w *= 1.0 + bonus;
+            }
+            weights.push(w);
+            total_w += w;
+        }
         let mut lrng = GodotPcg32::keyed(
             ctx.seed,
-            &format!("cl_sc:{}:{}:{}", sc.id, ctx.year, ctx.season),
+            &format!("cl_out:{}:{}:{}:{pair_key}", ctx.year, ctx.season, sc.id),
         );
-        if lrng.randf() >= 0.35 {
-            continue;
-        }
-        let total_w: f64 = sc.outcomes.iter().map(|o| o.weight.max(0.0)).sum();
-        let mut chosen = &sc.outcomes[0];
+        let mut chosen = eligible[0];
         if total_w > 0.0 {
-            let pick = f64::from(lrng.randf()) * total_w;
-            let mut acc = 0.0;
-            for o in &sc.outcomes {
-                acc += o.weight.max(0.0);
-                if pick <= acc {
+            let mut pick = f64::from(lrng.randf()) * total_w;
+            for (i, o) in eligible.iter().enumerate() {
+                pick -= weights[i];
+                if pick < 0.0 {
                     chosen = o;
                     break;
                 }
             }
         }
 
-        apply_scenario_effects(db, &actors, &chosen.effects, ctx.abs_season);
-        let text = if !chosen.headline_en.is_empty() {
-            chosen.headline_en.clone()
-        } else if !chosen.headline_vi.is_empty() {
-            chosen.headline_vi.clone()
+        let subs = build_scenario_subs(db, &actors);
+        apply_scenario_effects(
+            db,
+            &actors,
+            &chosen.effects,
+            ctx.year,
+            ctx.season,
+            ctx.abs_season,
+        );
+        if chosen.effects.contains_key("market_shock") {
+            has_shock = has_active_market_shock(db, ctx.abs_season);
+        }
+        if chosen.effects.contains_key("sect_relations") {
+            war_pairs = active_war_pairs(db);
+            match_cache.rebuild_war_enemies(&war_pairs);
+        }
+        let head_en = fill_subs(&chosen.headline_en, &subs);
+        let head_vi = fill_subs(&chosen.headline_vi, &subs);
+        let body_en = fill_subs(&chosen.text_en, &subs);
+        let body_vi = fill_subs(&chosen.text_vi, &subs);
+        let text = if !head_en.is_empty() {
+            head_en.clone()
+        } else if !head_vi.is_empty() {
+            head_vi.clone()
         } else {
             format!("cast_scenario:{}:{}", sc.id, chosen.id)
         };
         let mut text_params = OrdMap::new();
-        if !chosen.headline_vi.is_empty() {
-            text_params.insert("vi".to_owned(), Value::String(chosen.headline_vi.clone()));
+        if !head_vi.is_empty() {
+            text_params.insert("vi".to_owned(), Value::String(head_vi));
         }
-        if !chosen.headline_en.is_empty() {
-            text_params.insert("en".to_owned(), Value::String(chosen.headline_en.clone()));
+        if !head_en.is_empty() {
+            text_params.insert("en".to_owned(), Value::String(head_en));
+        }
+        if !body_vi.is_empty() {
+            text_params.insert("body_vi".to_owned(), Value::String(body_vi));
+        }
+        if !body_en.is_empty() {
+            text_params.insert("body_en".to_owned(), Value::String(body_en));
+        }
+        let place_id = actors
+            .first()
+            .and_then(|&id| db.people.get(id))
+            .and_then(|p| p.location_id.clone())
+            .filter(|s| !s.is_empty());
+        let mut people_refs: Vec<Value> = actors
+            .iter()
+            .map(|p| Value::String(p.to_string()))
+            .collect();
+        for &pid in &actors {
+            if let Some(sid) = db
+                .people
+                .get(pid)
+                .and_then(|p| p.sect_id.as_deref())
+                .filter(|s| !s.is_empty())
+            {
+                let sv = Value::String(sid.to_owned());
+                if !people_refs.contains(&sv) {
+                    people_refs.push(sv);
+                }
+            }
         }
         let raw_eid = db.alloc_id("events");
         if let Some(eid) = EventId::from_u32(raw_eid) {
@@ -156,11 +284,13 @@ pub(super) fn tick_scenarios(
                     text: text.clone(),
                     text_params: (!text_params.is_empty()).then_some(text_params),
                     news: Some(true),
-                    people: actors
-                        .iter()
-                        .map(|p| Value::String(p.to_string()))
-                        .collect(),
-                    data: Some(json!({ "scenario_id": sc.id, "outcome_id": chosen.id })),
+                    people: people_refs,
+                    places: place_id.into_iter().map(Value::String).collect(),
+                    data: Some(json!({
+                        "scenario_id": sc.id,
+                        "outcome_id": chosen.id,
+                        "pair_key": pair_key,
+                    })),
                     ..EventRecord::default()
                 },
             );
@@ -172,261 +302,183 @@ pub(super) fn tick_scenarios(
             });
         }
 
-        history.insert(
+        if !pairs_done.iter().any(|p| p == &pair_key) {
+            pairs_done.push(pair_key);
+        }
+        pending_hist.push((
             sc.id.clone(),
-            json!({ "count": fire_count + 1, "last_season": ctx.abs_season }),
-        );
-        let claim_ref = format!("{CLAIM_OWNER}:{}", sc.id);
+            json!({
+                "fires": fire_count + 1,
+                "last_season": ctx.abs_season,
+                "pairs_done": pairs_done.clone(),
+            }),
+        ));
+        // Single-season synced claim visible to both `ActorClaims` and `w_npc_arcs.actor_claims` (`RC4A-P1-09`).
         for &pid in &actors {
-            let _ = claims.try_claim(pid, &claim_ref, ctx.abs_season + 1);
+            let _ = crate::events::validator::try_claim_actor_synced(
+                db,
+                claims,
+                pid,
+                CLAIM_OWNER,
+                &claim_ref,
+                ctx.abs_season,
+                ctx.abs_season,
+            );
+            match_cache.note_claim(pid, &claim_ref);
         }
         fired_n += 1;
         dirty = true;
     }
 
     if dirty {
-        state.insert("scenario_history".to_owned(), Value::Object(history));
+        if !matches!(state.get("scenario_history"), Some(Value::Object(_))) {
+            state.insert(
+                "scenario_history".to_owned(),
+                Value::Object(serde_json::Map::new()),
+            );
+        }
+        if let Some(Value::Object(hist_map)) = state.get_mut("scenario_history") {
+            for (k, v) in pending_hist {
+                hist_map.insert(k, v);
+            }
+        }
     }
     (event_ids, dirty)
 }
 
-fn resolve_scenario_actors(
-    db: &WorldDb,
-    sc: &CastLifeScenarioDef,
-    cast_index: &OrdMap<String, Vec<PersonId>>,
-    claims: &ActorClaims,
-) -> Vec<PersonId> {
-    let mut picked = Vec::with_capacity(sc.actors.len());
-    let mut first_region: Option<String> = None;
-    for slot in &sc.actors {
-        let keys: Vec<&str> = slot
-            .get("cast_keys")
-            .and_then(DataVal::as_list)
-            .map(|list| list.iter().filter_map(DataVal::as_str).collect())
-            .unwrap_or_default();
-        if keys.is_empty() {
-            return Vec::new();
-        }
-        let mut found: Option<PersonId> = None;
-        for &ck in &keys {
-            let Some(pids) = cast_index.get(ck) else {
-                continue;
-            };
-            for &pid in pids {
-                if picked.contains(&pid) || claims.is_claimed(pid, None) {
-                    continue;
-                }
-                let Some(p) = db.people.get(pid) else {
-                    continue;
-                };
-                if !p.alive || p.is_player {
-                    continue;
-                }
-                let reg = p
-                    .location_id
-                    .as_deref()
-                    .and_then(|lid| sim_state::parse_prefixed_id("l", lid))
-                    .and_then(|pl| db.places.get(pl))
-                    .and_then(|pl| pl.region_id.as_deref());
-                if !sc.regions.is_empty() {
-                    let matches_reg = reg.is_some_and(|r| {
-                        let r_num = r.strip_prefix('r').and_then(|d| d.parse::<i64>().ok());
-                        sc.regions
-                            .iter()
-                            .any(|want| r_num == Some(i64::from(*want)))
-                    });
-                    if !matches_reg {
-                        continue;
-                    }
-                }
-                if sc.same_region
-                    && let Some(ref fr) = first_region
-                    && reg != Some(fr.as_str())
-                {
-                    continue;
-                }
-                found = Some(pid);
-                break;
-            }
-            if found.is_some() {
-                break;
-            }
-        }
-        let Some(pid) = found else {
-            return Vec::new();
-        };
-        if first_region.is_none() {
-            first_region = db
-                .people
-                .get(pid)
-                .and_then(|p| p.location_id.as_deref())
-                .and_then(|lid| sim_state::parse_prefixed_id("l", lid))
-                .and_then(|pl| db.places.get(pl))
-                .and_then(|pl| pl.region_id.clone());
-        }
-        picked.push(pid);
+fn fill_subs(raw: &str, subs: &[(&str, String)]) -> String {
+    let mut s = raw.to_owned();
+    for (k, v) in subs {
+        s = s.replace(k, v);
     }
-    picked
+    s
 }
 
-fn apply_scenario_effects(
-    db: &mut WorldDb,
-    actors: &[PersonId],
-    effects: &OrdMap<String, DataVal>,
-    abs_season: i64,
-) {
-    if let Some(DataVal::List(flags)) = effects.get("set_world_flags") {
-        for f in flags.iter().filter_map(DataVal::as_str) {
-            db.event_store.set_flag(EventFlagRecord {
-                id: format!("flag:world|{f}"),
-                kind: "flag".to_owned(),
-                scope_id: "world".to_owned(),
-                name: f.to_owned(),
-                value: Value::Bool(true),
-                expires_season: Some(-1),
-                ..EventFlagRecord::default()
-            });
+fn build_scenario_subs(db: &WorldDb, actors: &[PersonId]) -> Vec<(&'static str, String)> {
+    let p_at = |i: usize| actors.get(i).and_then(|&id| db.people.get(id));
+    let name_of = |i: usize| p_at(i).map_or_else(String::new, |p| p.name.clone());
+    let sect_of = |i: usize| {
+        p_at(i)
+            .and_then(sim_data::PersonRecord::parsed_sect_id)
+            .and_then(|sid| db.sects.get(sid))
+            .map_or_else(String::new, |s| s.name.clone())
+    };
+    let place = p_at(0)
+        .and_then(|p| p.location_id.as_deref())
+        .and_then(crate::data_cache::parse_place_id_any)
+        .and_then(|pl| db.places.get(pl))
+        .map_or_else(String::new, |pl| pl.name.clone());
+    vec![
+        ("{a}", name_of(0)),
+        ("{b}", name_of(1)),
+        ("{c}", name_of(2)),
+        ("{sect_a}", sect_of(0)),
+        ("{sect_b}", sect_of(1)),
+        ("{place}", place),
+    ]
+}
+
+fn active_war_pairs(db: &WorldDb) -> Vec<(String, String)> {
+    let mut pairs: Vec<(String, String)> = Vec::new();
+    let is_sect_active = |id_s: &str| {
+        id_s.parse::<sim_core::SectId>()
+            .ok()
+            .and_then(|sid| db.sects.get(sid))
+            .is_some_and(|s| s.status.as_deref().unwrap_or("active") == "active")
+    };
+    let mut push = |a: &str, b: &str| {
+        if a.is_empty() || b.is_empty() || a == b || !is_sect_active(a) || !is_sect_active(b) {
+            return;
         }
-    }
-    if let Some(DataVal::List(traits)) = effects.get("grant_traits")
-        && let Some(&first) = actors.first()
-        && let Some(p) = db.people.get_mut(first)
-    {
-        for tr in traits.iter().filter_map(DataVal::as_str) {
-            let v = Value::String(tr.to_owned());
-            if !p.traits.contains(&v) {
-                p.traits.push(v);
-            }
-        }
-    }
-    if let Some(gear) = effects.get("grant_gear")
-        && let Some(&first) = actors.first()
-        && db.items_by_owner(&first.to_string()).len() < 64
-        && let Some(iid) = ItemId::from_raw(db.alloc_id("items"))
-    {
-        let gv = dataval_to_json(gear);
-        let name_en = gv.get("name_en").and_then(Value::as_str).map(str::to_owned);
-        let name_vi = gv.get("name_vi").and_then(Value::as_str).map(str::to_owned);
-        let display = name_en
-            .clone()
-            .or_else(|| name_vi.clone())
-            .unwrap_or_else(|| "Cast Relic".to_owned());
-        let grade = gv.get("grade").and_then(Value::as_i64).or(Some(1));
-        db.upsert_item(
-            iid,
-            ItemRecord {
-                id: iid.to_string(),
-                owner_id: Some(first.to_string()),
-                kind: Some("artifact".to_owned()),
-                base: gv.get("base").and_then(Value::as_str).map(str::to_owned),
-                element: gv.get("element").and_then(Value::as_str).map(str::to_owned),
-                grade,
-                tier: grade.map(|g| (g + 1).clamp(1, 5)),
-                name: Some(display),
-                name_en,
-                name_vi,
-                authored_scripted: Some(true),
-                qty: Some(1.0),
-                value: Some(120.0),
-                ..ItemRecord::default()
-            },
-        );
-    }
-    if let Some(DataVal::List(ties)) = effects.get("ties_add") {
-        for t in ties {
-            let delta = t.get("delta").and_then(DataVal::as_i64).unwrap_or(10);
-            let kind = t.get("kind").and_then(DataVal::as_str).unwrap_or("friend");
-            if actors.len() >= 2 {
-                enqueue_story_tie_op(
-                    db,
-                    kind,
-                    actors[0],
-                    actors[1],
-                    delta,
-                    abs_season,
-                    "cast_scenario",
-                );
-            }
-        }
-    }
-    if let Some(shock) = effects.get("market_shock") {
-        let sv = dataval_to_json(shock);
-        let key = "w_market_shocks".to_owned();
-        let mut entry = db.world.extras.get(&key).cloned().unwrap_or_default();
-        let mut list = entry
-            .get("items")
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default();
-        let push_one = |mut obj_val: Value, list: &mut Vec<Value>| {
-            if let Some(obj) = obj_val.as_object_mut() {
-                let dur = obj
-                    .get("duration_seasons")
-                    .and_then(Value::as_i64)
-                    .unwrap_or(6);
-                obj.insert("expires_season".to_owned(), json!(abs_season + dur));
-            }
-            list.push(obj_val);
-        };
-        if let Some(arr) = sv.as_array() {
-            for item in arr {
-                push_one(item.clone(), &mut list);
-            }
+        let pair = if a < b {
+            (a.to_owned(), b.to_owned())
         } else {
-            push_one(sv, &mut list);
+            (b.to_owned(), a.to_owned())
+        };
+        if !pairs.contains(&pair) {
+            pairs.push(pair);
         }
-        entry.insert("items".to_owned(), Value::Array(list));
-        db.world.extras.insert(key, entry);
+    };
+    if let Some(wars_val) = db.world.w_wars.as_ref().and_then(|m| m.get("wars")) {
+        let entries: Vec<&Value> = match wars_val {
+            Value::Array(a) => a.iter().collect(),
+            Value::Object(m) => m.values().collect(),
+            _ => Vec::new(),
+        };
+        for w in entries {
+            if w.get("status").and_then(Value::as_str).unwrap_or("active") != "active" {
+                continue;
+            }
+            let a = w
+                .get("a")
+                .or_else(|| w.get("attacker"))
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            let d = w
+                .get("d")
+                .or_else(|| w.get("defender"))
+                .or_else(|| w.get("b"))
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            push(a, d);
+        }
     }
-    if let Some(DataVal::List(rels)) = effects.get("sect_relations") {
-        for r in rels {
-            let a_key = r.get("a").and_then(DataVal::as_str).unwrap_or("");
-            let b_key = r.get("b").and_then(DataVal::as_str).unwrap_or("");
-            let delta = r.get("delta").and_then(DataVal::as_f64);
-            let st = r
-                .get("state")
-                .or_else(|| r.get("relation"))
-                .and_then(DataVal::as_str);
-            let sa = db
-                .sects
-                .iter()
-                .find(|(_, s)| s.key == a_key || s.id == a_key)
-                .map(|(i, _)| i);
-            let sb = db
-                .sects
-                .iter()
-                .find(|(_, s)| s.key == b_key || s.id == b_key)
-                .map(|(i, _)| i);
-            if let (Some(a), Some(b)) = (sa, sb)
-                && a != b
-            {
-                let (as_, bs_) = (a.to_string(), b.to_string());
-                for (src, dst) in [(a, bs_), (b, as_)] {
-                    if let Some(sec) = db.sects.get_mut(src) {
-                        if let Some(d) = delta {
-                            let mut att = sec
-                                .attitude
-                                .as_ref()
-                                .and_then(Value::as_object)
-                                .cloned()
-                                .unwrap_or_default();
-                            let cur = att.get(&dst).and_then(Value::as_f64).unwrap_or(0.0);
-                            att.insert(dst.clone(), json!((cur + d).clamp(-100.0, 100.0)));
-                            sec.attitude = Some(Value::Object(att));
-                        }
-                        if let Some(state_str) = st {
-                            let mut m = sec
-                                .relation
-                                .as_ref()
-                                .and_then(Value::as_object)
-                                .cloned()
-                                .unwrap_or_default();
-                            m.insert(dst, Value::String(state_str.to_owned()));
-                            sec.relation = Some(Value::Object(m));
-                        }
-                    }
+    for (sid, s) in db.sects.iter() {
+        if s.status.as_deref().unwrap_or("active") != "active" {
+            continue;
+        }
+        let sid_s = sid.to_string();
+        match s.wars.as_ref() {
+            Some(Value::Array(arr)) => {
+                for opp in arr.iter().filter_map(Value::as_str) {
+                    push(&sid_s, opp);
+                }
+            }
+            Some(Value::Object(map)) => {
+                for opp in map.keys() {
+                    push(&sid_s, opp);
+                }
+            }
+            _ => {}
+        }
+        if let Some(rel) = s.relation.as_ref().and_then(Value::as_object) {
+            for (opp, st) in rel {
+                if st.as_str() == Some("war") {
+                    push(&sid_s, opp);
                 }
             }
         }
     }
+    pairs
+}
+
+fn has_active_market_shock(db: &WorldDb, abs_season: i64) -> bool {
+    if db
+        .world
+        .extras
+        .get("w_market_shocks")
+        .and_then(|m| m.get("items"))
+        .and_then(Value::as_array)
+        .is_some_and(|s| {
+            s.iter().any(|x| {
+                x.get("expires_season")
+                    .and_then(Value::as_i64)
+                    .is_some_and(|e| e > abs_season)
+            })
+        })
+    {
+        return true;
+    }
+    db.markets.iter().any(|(_, m)| {
+        m.fields
+            .get("event_shocks")
+            .and_then(Value::as_array)
+            .is_some_and(|arr| {
+                arr.iter().any(|x| {
+                    x.get("expires_season")
+                        .and_then(Value::as_i64)
+                        .is_some_and(|e| e > abs_season)
+                })
+            })
+    })
 }

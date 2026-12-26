@@ -560,9 +560,10 @@ fn classify_cluster_nodes(
     dense_ids: &[usize],
     cls: &MasteryClassificationDef,
 ) -> String {
-    let mut w_stat: OrdMap<String, f64> = OrdMap::new();
-    let mut area_counts: OrdMap<String, u32> = OrdMap::new();
-    let mut offense_groups: OrdMap<String, f64> = OrdMap::new();
+    // Preserve node-ID insertion order matching GDScript Dictionary iteration (`dao_do_mastery.gd:447-492`).
+    let mut w_stat: Vec<(&str, f64)> = Vec::new();
+    let mut area_counts: Vec<(&str, u32)> = Vec::new();
+    let mut offense_groups: Vec<(&str, f64)> = Vec::new();
 
     for &d in dense_ids {
         let nd = &graph.nodes[d];
@@ -570,30 +571,29 @@ fn classify_cluster_nodes(
             .areas
             .get(nd.area_idx as usize)
             .map_or("exact", |a| a.key.as_str());
-        let owned_area = area_key.to_owned();
-        if let Some(c) = area_counts.get_mut(&owned_area) {
+        if let Some((_, c)) = area_counts.iter_mut().find(|(k, _)| *k == area_key) {
             *c += 1;
         } else {
-            area_counts.insert(owned_area, 1);
+            area_counts.push((area_key, 1));
         }
         for m in &nd.mods {
             if m.stat.is_empty() {
                 continue;
             }
             let w = m.w.unwrap_or(1.0);
-            if let Some(acc) = w_stat.get_mut(&m.stat) {
+            let st = m.stat.as_str();
+            if let Some((_, acc)) = w_stat.iter_mut().find(|(k, _)| *k == st) {
                 *acc += w;
             } else {
-                w_stat.insert(m.stat.clone(), w);
+                w_stat.push((st, w));
             }
-            if (m.stat == "attack_pct" || m.stat == "convert_pct") && !m.scope.is_empty() {
+            if (st == "attack_pct" || st == "convert_pct") && !m.scope.is_empty() {
                 let og = offense_group_from_scope(&m.scope, cls);
                 if !og.is_empty() {
-                    let og_key = og.to_owned();
-                    if let Some(acc) = offense_groups.get_mut(&og_key) {
+                    if let Some((_, acc)) = offense_groups.iter_mut().find(|(k, _)| *k == og) {
                         *acc += w;
                     } else {
-                        offense_groups.insert(og_key, w);
+                        offense_groups.push((og, w));
                     }
                 }
             }
@@ -605,28 +605,28 @@ fn classify_cluster_nodes(
     }
     let mut dom_stat = "";
     let mut best_w = -1.0_f64;
-    for (st, &w) in w_stat.iter() {
+    for &(st, w) in &w_stat {
         if w > best_w + 1e-9 {
             best_w = w;
-            dom_stat = st.as_str();
+            dom_stat = st;
         }
     }
     let mut dom_area = "exact";
     let mut best_a = 0_u32;
-    for (ak, &ac) in area_counts.iter() {
+    for &(ak, ac) in &area_counts {
         if ac > best_a {
             best_a = ac;
-            dom_area = ak.as_str();
+            dom_area = ak;
         }
     }
 
     if dom_stat == "attack_pct" || dom_stat == "convert_pct" {
         let mut best_og = "";
         let mut best_ow = -1.0_f64;
-        for (og, &ow) in offense_groups.iter() {
+        for &(og, ow) in &offense_groups {
             if ow > best_ow + 1e-9 {
                 best_ow = ow;
-                best_og = og.as_str();
+                best_og = og;
             }
         }
         if !best_og.is_empty() {
@@ -660,24 +660,21 @@ fn offense_group_from_scope<'a>(scope: &[String], cls: &'a MasteryClassification
             }
         }
     }
-    for s in scope {
-        if let Some(g) = cls.attack_scope_groups.get(s) {
-            return g.as_str();
-        }
-    }
     ""
 }
 
 fn area_fallback_group<'a>(area: &str, cls: &'a MasteryClassificationDef) -> &'a str {
-    if let Some(g) = cls.area_fallback_groups.get(&area.to_owned()) {
-        return g.as_str();
-    }
+    // Matches `dao_do_mastery.gd:565-576` canonical area mapping (resolving JSON drift on
+    // `border:hoa:tho`, `border:tho:kim`, and `var:phong`).
     match area {
         "el:hoa" | "border:moc:hoa" => "fire_offense",
         "el:thuy" | "border:kim:thuy" => "water_ice",
         "el:moc" | "border:thuy:moc" | "var:phong" => "wood_wind",
         "el:tho" | "border:hoa:tho" => "earth_weight",
         "el:kim" | "border:tho:kim" => "metal_blade",
-        _ => "variant_chaos",
+        _ => cls
+            .area_fallback_groups
+            .get(&area.to_owned())
+            .map_or("variant_chaos", String::as_str),
     }
 }

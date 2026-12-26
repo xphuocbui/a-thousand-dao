@@ -5,16 +5,25 @@
 
 pub mod dialogue_voice;
 mod reqs;
+mod season_tick;
 pub mod service;
+mod verb_effects;
+mod verb_effects_ext;
+mod verb_favour;
+mod verb_loans;
+mod verb_lore;
+mod verb_manuals;
+mod verb_prevalidate;
 pub mod verbs;
 
 pub use dialogue_voice::{
     BilingualLineInput, DialogueLine, HaggleQuoteReq, VoiceProfile, haggle_quote,
     npc_attitude_band, resolve_voice_profile, select_dialogue_line_bilingual, select_greeting_line,
 };
+pub use season_tick::{compute_npc_opinion, yearly_attitude_drift};
 pub use service::{
     InteractionOutcome, InteractionVerb, S8InteractionResult, call_sworn_sibling_help,
-    co_reside_dao_lu, interact_npc, tick_s8_interaction,
+    co_reside_dao_lu, interact_npc, interact_npc_with_locale, separate_dao_lu, tick_s8_interaction,
 };
 pub use verbs::{
     InteractMeta, VerbExecReq, canonical_verb_id, exec_verb_from_data, interact_npc_with_gd,

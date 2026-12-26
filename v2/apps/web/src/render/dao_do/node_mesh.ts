@@ -26,7 +26,6 @@ const NODE_VERT = /* glsl */ `
 attribute vec2 aNodePos;
 attribute float aNodeRadius;
 attribute float aNodeKind;
-attribute float aNodeGlyph;
 attribute float aNodeIndex;
 attribute vec4 aIconUvRect;
 attribute vec4 aIconMeta;
@@ -40,7 +39,6 @@ uniform vec2 uStateTexSize;
 
 varying vec2 vLocal;
 varying float vKind;
-varying float vGlyph;
 varying vec4 vState;
 varying float vRadiusPx;
 varying vec4 vIconUvRect;
@@ -68,7 +66,6 @@ void main() {
 
   vLocal = position.xy * quadScale;
   vKind = aNodeKind;
-  vGlyph = aNodeGlyph;
   vState = st;
   vRadiusPx = radPx;
   vIconUvRect = aIconUvRect;
@@ -85,7 +82,6 @@ precision highp float;
 
 varying vec2 vLocal;
 varying float vKind;
-varying float vGlyph;
 varying vec4 vState;
 varying float vRadiusPx;
 varying vec4 vIconUvRect;
@@ -105,7 +101,14 @@ uniform sampler2D uSheet3;
 uniform vec4 uSheetLoaded;
 
 float hasBit(float mask, float bitVal) { return step(0.5, mod(floor(mask / bitVal), 2.0)); }
-vec3 toLin(vec3 srgb) { return pow(max(srgb, vec3(0.0)), vec3(2.2)); }
+float srgbToLin1(float s) {
+  float c = clamp(s, 0.0, 1.0);
+  return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4);
+}
+vec3 toLin(vec3 srgb) {
+  vec3 c = clamp(srgb, vec3(0.0), vec3(1.0));
+  return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+}
 float sdDiamond(vec2 p, float r) { return (abs(p.x) + abs(p.y)) * 0.70710678 - r; }
 
 float isSheetReady(float si) {
@@ -116,11 +119,12 @@ float isSheetReady(float si) {
   return si < 3.5 ? uSheetLoaded.w : 0.0;
 }
 
-vec4 sampleAtlas(float si, vec2 uv) {
-  if (si < 0.5) return texture2D(uSheet0, uv);
-  if (si < 1.5) return texture2D(uSheet1, uv);
-  if (si < 2.5) return texture2D(uSheet2, uv);
-  return texture2D(uSheet3, uv);
+// Explicit gradients: the sheet is chosen in non-uniform control flow, where implicit ones are undefined.
+vec4 sampleAtlas(float si, vec2 uv, vec2 dx, vec2 dy) {
+  if (si < 0.5) return texture2DGradEXT(uSheet0, uv, dx, dy);
+  if (si < 1.5) return texture2DGradEXT(uSheet1, uv, dx, dy);
+  if (si < 2.5) return texture2DGradEXT(uSheet2, uv, dx, dy);
+  return texture2DGradEXT(uSheet3, uv, dx, dy);
 }
 
 vec3 fallbackAreaColor(float areaIdx) {
@@ -139,6 +143,13 @@ vec3 fallbackAreaColor(float areaIdx) {
 }
 
 void main() {
+  // Scaled by 2^-0.5 (mip bias -0.5) and capped safely inside integer-snapped tile grid (RC07-P3-11).
+  vec2 atlasUv = mix(vIconUvRect.xy, vIconUvRect.zw, vLocal * 0.5 + 0.5);
+  vec2 tileSpan = abs(vIconUvRect.zw - vIconUvRect.xy);
+  vec2 maxGrad = max(tileSpan * 0.125, vec2(0.0001));
+  vec2 atlasDx = clamp(dFdx(atlasUv) * 0.7071, -maxGrad, maxGrad);
+  vec2 atlasDy = clamp(dFdy(atlasUv) * 0.7071, -maxGrad, maxGrad);
+
   float stCode = floor(vState.r * 255.0 + 0.5);
   float hiMask = floor(vState.g * 255.0 + 0.5);
   float areaIdx = floor(vState.b * 255.0 + 0.5);
@@ -201,18 +212,20 @@ void main() {
   float isPlanned = step(1.5, stCode) * (1.0 - isOpen) + step(0.5, isRoute) * (1.0 - isOpen);
   float isFrontier = step(0.5, stCode) * step(stCode, 1.5) * (1.0 - step(0.5, isRoute));
   float stateBrightSrgb = isOpen > 0.5 ? 1.0 : (isPlanned > 0.5 ? 0.95 : (isFrontier > 0.5 ? 0.82 : 0.68));
-  float stateBrightLin = pow(stateBrightSrgb, 2.2);
+  float stateBrightLin = srgbToLin1(stateBrightSrgb);
 
   vec3 medRgb = vec3(0.0);
   float medAlpha = 0.0;
   if (ready > 0.5) {
     vec2 uv01 = vLocal * 0.5 + 0.5;
     if (step(0.0, uv01.x) * step(uv01.x, 1.0) * step(0.0, uv01.y) * step(uv01.y, 1.0) > 0.5) {
-      vec4 texCol = sampleAtlas(sheetIdx, mix(vIconUvRect.xy, vIconUvRect.zw, clamp(uv01, 0.0, 1.0)));
+      vec4 texCol = sampleAtlas(sheetIdx, atlasUv, atlasDx, atlasDy);
+      // Sheets upload as NoColorSpace premultiplied sRGB: un-premultiply in sRGB first, then linearize (RC07-P1-14).
+      vec3 unpremul = toLin(min(texCol.rgb / max(texCol.a, 0.0039), vec3(1.0)));
       vec3 tintMul = (isGated > 0.5 && isOpen < 0.5)
         ? vec3(stateBrightLin * 0.88, stateBrightLin * 0.90, stateBrightLin * 0.98)
         : vec3(stateBrightLin);
-      medRgb = texCol.rgb * tintMul;
+      medRgb = unpremul * tintMul;
       medAlpha = texCol.a;
     }
     float holeR = vIconMeta.y * 2.0;
@@ -368,7 +381,6 @@ export function createNodeMesh(
   const posBuf = new Float32Array(n * 2);
   const radBuf = new Float32Array(n);
   const kindBuf = new Float32Array(n);
-  const glyphBuf = new Float32Array(n);
   const idxBuf = new Float32Array(n);
   const uvRectBuf = new Float32Array(n * 4);
   const metaBuf = new Float32Array(n * 4);
@@ -382,7 +394,6 @@ export function createNodeMesh(
     posBuf[inst * 2 + 1] = payload.posY[i] ?? 0;
     radBuf[inst] = sp !== null ? sp.diameter * 0.5 : nodeWorldRadius(kc);
     kindBuf[inst] = kc;
-    glyphBuf[inst] = payload.glyphCodes[i] ?? 0;
     idxBuf[inst] = i;
     const uo = inst * 4;
     if (sp !== null) {
@@ -398,7 +409,6 @@ export function createNodeMesh(
   geom.setAttribute("aNodePos", new THREE.InstancedBufferAttribute(posBuf, 2));
   geom.setAttribute("aNodeRadius", new THREE.InstancedBufferAttribute(radBuf, 1));
   geom.setAttribute("aNodeKind", new THREE.InstancedBufferAttribute(kindBuf, 1));
-  geom.setAttribute("aNodeGlyph", new THREE.InstancedBufferAttribute(glyphBuf, 1));
   geom.setAttribute("aNodeIndex", new THREE.InstancedBufferAttribute(idxBuf, 1));
   geom.setAttribute("aIconUvRect", new THREE.InstancedBufferAttribute(uvRectBuf, 4));
   geom.setAttribute("aIconMeta", new THREE.InstancedBufferAttribute(metaBuf, 4));

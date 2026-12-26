@@ -3,19 +3,21 @@
 use serde_json::Value;
 use sim_core::OrdMap;
 
-use super::index_of_name;
 use super::pack_action::unpack_override_field;
-use super::pack_expr::{j_bool, j_f64, j_i64, j_str, j_strings, unpack_status_spec};
+use super::pack_expr::{
+    j_bool, j_f64, j_i64, j_str, j_strings, unpack_status_spec, val_as_f64_or_bool,
+};
 use super::raw_expr::{compile_raw_action, compile_raw_cond, compile_raw_conds};
 use super::vocab::{compile_raw_read, parse_event_id, parse_mod_key};
+use super::{index_of_name, req_vocab_idx};
 use crate::types::{
     ArtBase, ArtDef, ArtEmpowerDef, ArtMovementDef, ArtOverrideDef, ArtStepDef, Constants,
-    CounterDef, DT_LEAST_RESISTED, EffectDef, EventId, ModKV, OverrideFieldKind, OverrideOp, Pool,
-    ScaleDef, StateDef, TAG_NONE, apply_override, fnv1a_64_nz, rebuild_art_ctx,
+    CounterDef, DT_LEAST_RESISTED, EffectDef, EventId, ModKV, ModKeyId, OverrideFieldKind,
+    OverrideOp, Pool, ScaleDef, StateDef, TAG_NONE, apply_override, fnv1a_64_nz, rebuild_art_ctx,
 };
 
 pub fn compile_raw_effect(
-    k: &mut Constants,
+    k: &Constants,
     event_alias: &OrdMap<String, EventId>,
     ed: &Value,
     mut bool_mod_pos_out: Option<&mut Vec<(usize, usize)>>,
@@ -27,7 +29,7 @@ pub fn compile_raw_effect(
     let fixed = j_bool(ed, "fixed", false);
     let on_s = j_str(ed, "on");
     let on = event_alias
-        .get(&on_s.to_owned())
+        .get(on_s)
         .copied()
         .or_else(|| parse_event_id(on_s))
         .ok_or_else(|| format!("Effect {eid}: event {on_s} is not in the engine"))?;
@@ -39,7 +41,7 @@ pub fn compile_raw_effect(
         ..EffectDef::default()
     };
     if let Some(fv) = ed.get("filter").filter(|x| x.is_object()) {
-        out.filter = super::pack_expr::unpack_filter(k, fv)?;
+        out.filter = Some(Box::new(super::pack_expr::unpack_filter(k, fv)?));
     }
     if let Some(iv) = ed.get("if").filter(|x| x.is_array()) {
         out.conds = compile_raw_conds(k, iv)?;
@@ -51,13 +53,13 @@ pub fn compile_raw_effect(
             return Err(format!("Effect {eid}: scale per cannot be 0"));
         }
         out.has_scale = true;
-        out.scale = ScaleDef {
+        out.scale = Some(Box::new(ScaleDef {
             read,
             per,
             do_floor: j_bool(sc, "floor", true),
             has_cap: sc.get("cap").is_some_and(|v| !v.is_null()),
             cap: j_f64(sc, "cap", 0.0),
-        };
+        }));
     }
     if let Some(lim) = ed.get("limit").filter(|x| x.is_object()) {
         if lim.get("per_fight").is_some_and(|x| !x.is_null()) {
@@ -80,7 +82,7 @@ pub fn compile_raw_effect(
         out.held = true;
         let hu_s = j_str(held, "until");
         out.held_until = event_alias
-            .get(&hu_s.to_owned())
+            .get(hu_s)
             .copied()
             .or_else(|| parse_event_id(hu_s))
             .filter(|&e| e != EventId::Always)
@@ -90,9 +92,10 @@ pub fn compile_raw_effect(
         }
     }
     if let Some(arr) = ed.get("do").and_then(Value::as_array) {
+        out.actions.reserve_exact(arr.len());
         for av in arr {
             let mut bpos = Vec::new();
-            let act = compile_raw_action(
+            let mut act = compile_raw_action(
                 k,
                 av,
                 if bool_mod_pos_out.is_some() {
@@ -101,6 +104,10 @@ pub fn compile_raw_effect(
                     None
                 },
             )?;
+            if out.on == EventId::Always {
+                act.temp_mod_filt = None;
+                act.next_cost_filt = None;
+            }
             let aidx = out.actions.len();
             if let Some(ref mut dst) = bool_mod_pos_out {
                 for mi in bpos {
@@ -123,11 +130,19 @@ pub fn compile_raw_counter(cd: &Value) -> Result<CounterDef, String> {
     let cap = if has_cap { j_f64(cd, "cap", 0.0) } else { 0.0 };
     let (has_upkeep, upkeep_is_qi, upkeep_per_stack) =
         match cd.get("upkeep").and_then(Value::as_object) {
-            Some(up) if !up.is_empty() => (
-                true,
-                up.get("pool").and_then(Value::as_str).unwrap_or("qi") == "qi",
-                j_f64(cd.get("upkeep").unwrap_or(&Value::Null), "per_stack", 0.0),
-            ),
+            Some(up) if !up.is_empty() => {
+                let pool_s = up.get("pool").and_then(Value::as_str).unwrap_or("qi");
+                let is_qi = match pool_s {
+                    "qi" => true,
+                    "hp" => false,
+                    other => return Err(format!("counter {id}: unknown upkeep pool '{other}'")),
+                };
+                (
+                    true,
+                    is_qi,
+                    j_f64(cd.get("upkeep").unwrap_or(&Value::Null), "per_stack", 0.0),
+                )
+            }
             _ => (false, false, 0.0),
         };
     Ok(CounterDef {
@@ -147,7 +162,7 @@ pub fn compile_raw_counter(cd: &Value) -> Result<CounterDef, String> {
 }
 
 /// Compiles a raw state definition JSON, returning `(state, is_start)`.
-pub fn compile_raw_state(k: &mut Constants, sd: &Value) -> Result<(StateDef, bool), String> {
+pub fn compile_raw_state(k: &Constants, sd: &Value) -> Result<(StateDef, bool), String> {
     let id = j_str(sd, "id");
     if id.is_empty() {
         return Err("state has no id".to_owned());
@@ -176,7 +191,12 @@ pub fn compile_raw_state(k: &mut Constants, sd: &Value) -> Result<(StateDef, boo
     if let Some(sm) = sd.get("mods").and_then(Value::as_object) {
         for (ks, mv) in sm {
             let mk = parse_mod_key(ks).ok_or_else(|| format!("state {id}: unknown mod {ks}"))?;
-            let v = mv.as_f64().unwrap_or(0.0);
+            let v = val_as_f64_or_bool(mv);
+            if mk == ModKeyId::CostRed && v.abs() > 1.0 {
+                return Err(format!(
+                    "state {id}: cost_red must be a share (|cost_red| <= 1.0)"
+                ));
+            }
             st.mods.push(ModKV { key: mk, val: v });
             let ki = mk as usize;
             st.mod_mask[ki >> 6] |= 1_u64 << (ki & 63);
@@ -189,7 +209,11 @@ pub fn compile_raw_state(k: &mut Constants, sd: &Value) -> Result<(StateDef, boo
     }
     let ov_el = j_str(sd, "override_element");
     if !ov_el.is_empty() {
-        st.override_element = index_of_name(&k.el_names, ov_el);
+        st.override_element = req_vocab_idx(
+            &k.el_names,
+            ov_el,
+            &format!("state {id}: unknown override_element"),
+        )?;
     }
     let sg = j_str(sd, "stance_group");
     if !sg.is_empty() {
@@ -221,7 +245,7 @@ pub fn compile_raw_state(k: &mut Constants, sd: &Value) -> Result<(StateDef, boo
 
 /// Compiles a raw override dict used in `steps` or `empower`.
 pub fn compile_raw_override(
-    k: &mut Constants,
+    k: &Constants,
     spec: &Value,
     is_step: bool,
 ) -> Result<ArtOverrideDef, String> {
@@ -263,6 +287,21 @@ pub fn compile_raw_override(
     Ok(ov)
 }
 
+/// Enforces compile-time R11 `soul_part`, `charges`, and `talisman_tier` bounds
+/// matching `build_compiler.hpp:2269-2327`.
+pub(super) fn validate_art_bounds(k: &Constants, base: &ArtBase) -> Result<(), String> {
+    if base.charges < 1 {
+        return Err(format!("{}: charges must be at least 1", base.id));
+    }
+    if base.soul_part > 0.30 + 1e-9 {
+        return Err(format!("{}: added Soul part is over 0.30 (R11)", base.id));
+    }
+    if base.talisman_tier < -1 || (k.max_realm() >= 0 && base.talisman_tier > k.max_realm()) {
+        return Err(format!("{}: talisman_tier out of range", base.id));
+    }
+    Ok(())
+}
+
 /// Context options for [`compile_raw_art_json`].
 pub struct RawArtOpts<'a> {
     pub default_id: &'a str,
@@ -277,7 +316,7 @@ pub struct RawArtOpts<'a> {
 
 /// Compiles a raw authored art JSON entry (used by both `library.rs` and `build_compile.rs`).
 pub fn compile_raw_art_json(
-    k: &mut Constants,
+    k: &Constants,
     ad: &Value,
     opts: &RawArtOpts<'_>,
     offence_m_fn: impl Fn(&[f64; 5]) -> f64,
@@ -347,14 +386,16 @@ pub fn compile_raw_art_json(
             let sh = cv.get("share").and_then(Value::as_f64).unwrap_or(0.0);
             if sh != 0.0 {
                 let cto = cv.get("to").and_then(Value::as_str).unwrap_or("");
-                (
-                    sh,
-                    if cto == "least_resisted" {
-                        DT_LEAST_RESISTED
-                    } else {
-                        index_of_name(&k.dt_names, cto)
-                    },
-                )
+                let dt_to = if cto == "least_resisted" {
+                    DT_LEAST_RESISTED
+                } else {
+                    req_vocab_idx(
+                        &k.dt_names,
+                        cto,
+                        &format!("{id}: convert to is not a damage type"),
+                    )?
+                };
+                (sh, dt_to)
             } else {
                 (0.0, -1)
             }
@@ -366,9 +407,10 @@ pub fn compile_raw_art_json(
         for ev in arr {
             if let Some(es) = ev.as_str().filter(|s| !s.is_empty()) {
                 let eel = index_of_name(&k.el_names, es);
-                if (0..32).contains(&eel) {
-                    extra_elements_mask |= 1_u32 << (eel as u32);
+                if !(0..32).contains(&eel) {
+                    return Err(format!("{id}: unknown extra_element '{es}'"));
                 }
+                extra_elements_mask |= 1_u32 << (eel as u32);
             }
         }
     }
@@ -453,6 +495,7 @@ pub fn compile_raw_art_json(
         },
         ..ArtDef::default()
     };
+    validate_art_bounds(k, &art.base)?;
     if let Some(arr) = ad.get("split").and_then(Value::as_array) {
         for e in arr {
             art.base.split.push(e.as_f64().unwrap_or(0.0));

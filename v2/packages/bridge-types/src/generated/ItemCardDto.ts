@@ -67,4 +67,64 @@ set_id: string | null,
 /**
  * Primary stat lines rendered as compact label/value pairs.
  */
-stat_labels: Array<string>, };
+stat_labels: Array<string>, 
+/**
+ * True when reserved for auction/sealing/work.
+ */
+reserved: boolean, 
+/**
+ * True when currently consigned at an auction house.
+ */
+consigned: boolean, 
+/**
+ * True when bound as a natal artifact.
+ */
+is_natal: boolean, 
+/**
+ * True when this item is a Phu Bao talisman treasure.
+ */
+is_phu_bao: boolean, 
+/**
+ * Bound Dao Way ID for attuned `dao_slip` / `dao_glimpse_slip` items.
+ */
+attuned_way_id?: string | null, 
+/**
+ * True when this item is non-fungible (cannot stack or trade as a bulk commodity).
+ */
+is_non_fungible: boolean, 
+/**
+ * True when eligible to be fenced at a black-market shadow desk.
+ */
+fence_eligible: boolean, 
+/**
+ * True when eligible to be consigned into an auction house lot.
+ */
+consign_eligible: boolean, 
+/**
+ * Remaining consumable/talisman charges when applicable (`IC-W15-M4-01`).
+ */
+charges?: number | null, 
+/**
+ * Maximum charges when applicable.
+ */
+max_charges?: number | null, 
+/**
+ * Appraised valuation in Linh Thach when computed.
+ */
+appraised_lt?: number | null, 
+/**
+ * True when the item is marked lost/unclaimed.
+ */
+lost: boolean, 
+/**
+ * True when the item is a planted herb currently growing in an abode plot.
+ */
+planted: boolean, 
+/**
+ * True when the item is a breakthrough pill or breakthrough-relevant herb.
+ */
+is_bt: boolean, 
+/**
+ * Cultivation or crafting tier when applicable.
+ */
+tier?: number | null, };

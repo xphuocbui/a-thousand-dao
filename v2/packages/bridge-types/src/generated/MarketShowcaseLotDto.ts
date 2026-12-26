@@ -23,4 +23,12 @@ grade: number,
 /**
  * Asking price in Linh Thach.
  */
-price_lt: number, };
+price_lt: number, 
+/**
+ * Hosting place ID for this showcase lot (`IC-W15-M4-03`).
+ */
+place_id?: string | null, 
+/**
+ * Hosting place display name for this showcase lot.
+ */
+place_name?: string | null, };

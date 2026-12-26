@@ -17,7 +17,7 @@ export const UI_OUTLINER_PINS_MAX = 12;
 /** Duration (seconds) a transient refusal note stays visible. */
 export const UI_REFUSAL_SECONDS = 2.0;
 
-/** All 12 per-kind width override ratios from `assets/data/ui_windows.json`. */
+/** All per-kind width override ratios from `assets/data/ui_windows.json` (plus `economy: 0.68`). */
 export const UI_WIDTH_OVERRIDE_KINDS: Readonly<Record<string, number>> = {
   character: 0.62,
   sect: 0.62,
@@ -31,23 +31,22 @@ export const UI_WIDTH_OVERRIDE_KINDS: Readonly<Record<string, number>> = {
   beasts: 0.62,
   market: 0.62,
   barter: 0.62,
+  economy: 0.68,
 };
 
 /**
  * Computes responsive `WindowHost` drawer width in pixels, respecting
  * `compact_width: 1500`, `panel_share: 0.33`, and `UI_WIDTH_OVERRIDE_KINDS`.
- *
- * Preserves v1 flagship drawer widths (`~780-794px` at `1280px+`) while capping
- * against `viewportWidth - 140` so right-rail chrome and map margin stay visible.
  */
 export function computePanelDrawerWidthPx(viewportWidth: number, kind: string): number {
   const safeViewport = Number.isFinite(viewportWidth) && viewportWidth > 0 ? viewportWidth : 1280;
   const override = UI_WIDTH_OVERRIDE_KINDS[kind];
   const share = override ?? UI_PANEL_SHARE;
+  const maxShare = Math.max(0.62, Math.min(0.68, share));
   const maxAllowed = Math.max(420, safeViewport - 140);
   if (safeViewport < UI_COMPACT_WIDTH) {
-    const compactShare = Math.min(0.62, Math.max(UI_PANEL_SHARE, share));
+    const compactShare = Math.min(maxShare, Math.max(UI_PANEL_SHARE, share));
     return Math.round(Math.min(maxAllowed, Math.max(420, safeViewport * compactShare)));
   }
-  return Math.round(Math.min(maxAllowed, Math.max(440, safeViewport * Math.min(0.62, share))));
+  return Math.round(Math.min(maxAllowed, Math.max(440, safeViewport * Math.min(maxShare, share))));
 }

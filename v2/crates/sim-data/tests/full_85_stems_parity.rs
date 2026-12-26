@@ -1,4 +1,4 @@
-//! Full Wave 7A-Pre parity verification for all 85 active JSON stems in `assets/data/`.
+//! Full Wave 7A-Pre parity verification for all 85 required / 88 active JSON stems in `assets/data/`.
 //!
 //! Confirms zero silent `_ => {}` drops, full nested story/choice/history/province/item/
 //! quest/interaction/dialogue/meta payloads (never header-only), exact counts matching
@@ -410,9 +410,16 @@ fn all_85_active_stems_load_full_typed_payloads_with_exact_counts() {
 #[test]
 fn unknown_stem_fails_explicitly_instead_of_silent_drop() {
     let mut mem = MemoryAssetSource::new();
-    mem.insert("mystery_unregistered.json", br#"{"foo": 1}"#.to_vec());
+    mem.insert(
+        "mystery_unregistered.json",
+        br#"{"schema_version": 1, "foo": 1}"#.to_vec(),
+    );
     let err = GameData::load(&mem).expect_err("unhandled stem must error");
-    assert!(err.to_string().contains("mystery_unregistered"));
+    assert!(
+        err.to_string().contains("unhandled active asset stem")
+            && err.to_string().contains("mystery_unregistered"),
+        "{err}"
+    );
 }
 
 #[test]
@@ -458,13 +465,7 @@ fn wave8_f2_all_p0_and_p1_schema_drops_fixed() {
     let eff_cnt = |f: fn(&sim_data::CombatEffectDef) -> bool| {
         data.combat_effects.iter().filter(|(_, _, e)| f(e)).count()
     };
-    assert_eq!(
-        (
-            eff_cnt(|e| !e.host_dao_list.is_empty()),
-            eff_cnt(|e| e.host_dao.is_some())
-        ),
-        (5_468, 5_468)
-    );
+    assert_eq!(eff_cnt(|e| !e.host_dao_list.is_empty()), 5_468);
 
     // P0-4: traits gained[].opposed string & array parsing.
     let opp = |k: &str| data.traits.get_by_key(k).expect(k).opposed.clone();
@@ -488,7 +489,10 @@ fn wave8_f2_all_p0_and_p1_schema_drops_fixed() {
             .filter(|e| e.tier_str == s && e.tier == r)
             .count()
     };
-    assert_eq!((pp("A", 3), pp("B", 2), pp("C", 1)), (209, 405, 1_380));
+    assert_eq!(
+        (pp("A", 3), pp("B", 2), pp("C", 1), pp("", 0)),
+        (209, 405, 1_380, 20)
+    );
     assert_eq!(
         (ev("landmark", 3), ev("annal", 2), ev("hidden", 1)),
         (250, 756, 5)

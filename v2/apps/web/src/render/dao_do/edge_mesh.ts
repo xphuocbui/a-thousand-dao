@@ -1,7 +1,7 @@
 /**
  * Single instanced curved-arc ribbon mesh rendering all 8,933 Dao Do v5 edges (or 301-Way edges).
  *
- * Uses a 6-segment strip per instance so all 5,274 circular arc constellation paths sweep smoothly
+ * Uses a 10-segment strip per instance (`EDGE_SEGMENTS = 10`) so all 5,274 circular arc constellation paths sweep smoothly
  * in 1 single draw call, rendered as luminous white/ivory/gold silk-thread paths over midnight ink.
  */
 
@@ -190,7 +190,12 @@ export interface EdgeMeshHandle {
   readonly material: THREE.ShaderMaterial;
   readonly edgeTex: THREE.DataTexture;
   readonly edgeBytes: Uint8Array;
-  uploadRouteEdges(payload: GraphScenePayload, routeRawIds: readonly number[]): void;
+  uploadRouteEdges(payload: GraphScenePayload, routeRawIds: readonly number[], openIds: ReadonlySet<number>): void;
+}
+
+/** Direction-free key of the edge between two raw node ids. */
+function stepKey(a: number, b: number): string {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
 }
 
 /** Builds a subdivided strip geometry (`EDGE_SEGMENTS` quads) along `t in [0, 1]`. */
@@ -308,14 +313,25 @@ export function createEdgeMesh(
   mesh.frustumCulled = false;
   mesh.renderOrder = 2;
 
-  const uploadRouteEdges = (graph: GraphScenePayload, routeRawIds: readonly number[]): void => {
-    const routeSet = new Set<number>(routeRawIds);
+  const uploadRouteEdges = (
+    graph: GraphScenePayload,
+    routeRawIds: readonly number[],
+    openIds: ReadonlySet<number>,
+  ): void => {
+    // Only the steps actually walked: consecutive route nodes, never a chord between two of them.
+    const steps = new Set<string>();
+    for (let i = 1; i < routeRawIds.length; i += 1) steps.add(stepKey(routeRawIds[i - 1] ?? -1, routeRawIds[i] ?? -1));
+    const first = routeRawIds[0];
+    let rootEdgePending = first !== undefined && !openIds.has(first);
     for (let i = 0; i < graph.edgeCount; i += 1) {
       const da = graph.edgeFromDense[i] ?? -1;
       const db = graph.edgeToDense[i] ?? -1;
       const ra = graph.rawIds[da] ?? -1;
       const rb = graph.rawIds[db] ?? -1;
-      const onRoute = routeSet.size >= 2 && routeSet.has(ra) && routeSet.has(rb);
+      // The route starts one step out from an open node; light that single joining edge as well.
+      const isRootEdge = rootEdgePending && ((ra === first && openIds.has(rb)) || (rb === first && openIds.has(ra)));
+      if (isRootEdge) rootEdgePending = false;
+      const onRoute = isRootEdge || steps.has(stepKey(ra, rb));
       const fl = baseFlags[i] ?? 0;
       edgeBytes[i * 4 + 3] = onRoute ? fl | EDGE_FLAG_ROUTE : fl;
     }

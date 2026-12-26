@@ -7,6 +7,16 @@
 use sim_core::{GodotPcg32, OrdMap};
 use sim_data::{DataVal, L10nOverlay};
 
+use super::prose_tables::{
+    COMBAT_AFTERMATH_MARTIAL_CODA_INDICES, COMBAT_DUEL_COMP_IDS,
+    DRAWN_WAR_EXCLUDED_MARTIAL_CODA_LEADS, HEALING_PILL_MARTIAL_CODA_IDX,
+    IMPERSONAL_MACRO_COMP_IDS, MEMORY_EXCLUDED_GENERAL_OPENINGS, NON_DUEL_GUARDED_CODA_INDICES,
+    NON_DUEL_GUARDED_CODA_LEAD_INDICES, PERSONAL_BOND_OR_DUEL_COMP_IDS,
+    PERSONAL_EXCLUDED_LOC_INLINE_INDICES, PERSONAL_EXCLUDED_LOC_LEAD_INDICES,
+    PERSONAL_EXCLUDED_SECT_INLINE_INDICES, SCORCHED_EARTH_MARTIAL_CODA_IDX,
+    SECT_ELDERS_INLINE_INDICES, SECT_ELDERS_LEAD_INDICES, VI_DYNAMIC_PLACE_SUFFIXES,
+    is_drawn_war_outcome,
+};
 use super::tier2::{
     DEFAULT_PSEUDO_EXPANSION_PCT, PSEUDO_LOCALE, pseudo_transform, substitute_tokens,
 };
@@ -162,6 +172,12 @@ pub struct ProseFilterContext {
     pub is_alchemy: bool,
     /// True when the event is a non-fatal betrayal.
     pub non_fatal_betrayal: bool,
+    /// True when the beat is a ruin delve, pilgrimage, or seclusion (excludes elder sect wrappers).
+    pub exclude_sect_elders: bool,
+    /// True when the event is lethal (`slots["lethal"] == "true"` or lethal outcome/comp).
+    pub lethal: bool,
+    /// Optional `winner_sect_id` slot from `war_ended` (empty string means drawn war, non-empty means decisive win).
+    pub winner_sect_id: Option<String>,
 }
 
 /// Slot-selection result preserving the original pool index prior to filtering.
@@ -207,6 +223,28 @@ pub fn is_violent_comp(comp_id: &str) -> bool {
     VIOLENT_COMP_IDS.contains(&comp_id)
 }
 
+fn is_violent_beat(ctx: &ProseFilterContext) -> bool {
+    is_violent_comp(&ctx.comp_id)
+        || (ctx.comp_id == "war_ended" && ctx.outcome != "truce")
+        || (ctx.comp_id == "great_power_shift"
+            && matches!(ctx.kind.as_str(), "sect_shattered" | "sect_fall"))
+        || (ctx.comp_id == "memory_entry"
+            && matches!(
+                ctx.kind.as_str(),
+                "death_duel" | "great_war" | "betrayal" | "duel_win" | "duel_loss" | "duel_defeat"
+            ))
+        || (ctx.comp_id == "sect_succession"
+            && matches!(
+                ctx.kind.as_str(),
+                "violent" | "coup" | "duel" | "rebellion" | "revolt" | "slain" | "combat" | "war"
+            ))
+        || ctx.lethal
+        || matches!(
+            ctx.outcome.as_str(),
+            "lethal" | "actor_died" | "death" | "slain"
+        )
+}
+
 /// Returns the allowed original indices for `slot_name` after applying all exclusion banks.
 ///
 /// Falls back to the full `0..pool_len` range only if filtering would leave zero elements.
@@ -215,14 +253,14 @@ pub fn allowed_indices(pool_len: usize, slot_name: &str, ctx: &ProseFilterContex
     let mut excluded: Vec<usize> = Vec::new();
     match slot_name {
         "open" | "general_open" => {
+            if ctx.comp_id == "memory_entry" {
+                extend_unique(&mut excluded, MEMORY_EXCLUDED_GENERAL_OPENINGS);
+            }
             if ctx.sky_scene {
                 extend_unique(&mut excluded, SKY_GENERAL_OPENING_INDICES);
             }
-            if is_violent_comp(&ctx.comp_id) {
+            if is_violent_beat(ctx) {
                 extend_unique(&mut excluded, CALM_LULL_GENERAL_OPENING_INDICES);
-            }
-            if ctx.is_alchemy {
-                extend_unique(&mut excluded, NON_ALCHEMY_CRAFT_OPENING_INDICES);
             }
             if ctx.impersonal_macro {
                 extend_unique(&mut excluded, PERSONAL_ONLY_GENERAL_OPENING_INDICES);
@@ -231,16 +269,55 @@ pub fn allowed_indices(pool_len: usize, slot_name: &str, ctx: &ProseFilterContex
                 extend_unique(&mut excluded, WATER_GENERAL_OPENING_INDICES);
             }
         }
+        "craft_open" => {
+            if ctx.is_alchemy {
+                extend_unique(&mut excluded, NON_ALCHEMY_CRAFT_OPENING_INDICES);
+            }
+        }
         "loc_inline" => {
             if ctx.sky_scene {
                 extend_unique(&mut excluded, SKY_LOC_INLINE_INDICES);
+            }
+            if PERSONAL_BOND_OR_DUEL_COMP_IDS.contains(&ctx.comp_id.as_str()) {
+                extend_unique(&mut excluded, PERSONAL_EXCLUDED_LOC_INLINE_INDICES);
+            }
+        }
+        "loc_lead" => {
+            if PERSONAL_BOND_OR_DUEL_COMP_IDS.contains(&ctx.comp_id.as_str()) {
+                extend_unique(&mut excluded, PERSONAL_EXCLUDED_LOC_LEAD_INDICES);
+            }
+        }
+        "sect_inline" => {
+            if PERSONAL_BOND_OR_DUEL_COMP_IDS.contains(&ctx.comp_id.as_str()) {
+                extend_unique(&mut excluded, PERSONAL_EXCLUDED_SECT_INLINE_INDICES);
+            }
+            if ctx.exclude_sect_elders {
+                extend_unique(&mut excluded, SECT_ELDERS_INLINE_INDICES);
+            }
+        }
+        "sect_lead" => {
+            if ctx.exclude_sect_elders {
+                extend_unique(&mut excluded, SECT_ELDERS_LEAD_INDICES);
             }
         }
         "somber_coda" => {
             if ctx.is_mourning {
                 extend_unique(&mut excluded, NON_MOURNING_SOMBER_CODA_INDICES);
             }
-            if ctx.non_personal_ruin_or_fall {
+            let is_lethal = ctx.lethal
+                || matches!(
+                    ctx.outcome.as_str(),
+                    "lethal" | "actor_died" | "death" | "slain"
+                )
+                || matches!(ctx.comp_id.as_str(), "duel_lethal" | "tick_duel_kill");
+            let is_non_lethal_non_death = !is_lethal
+                && !ctx.is_mourning
+                && !(ctx.comp_id == "memory_entry"
+                    && matches!(
+                        ctx.kind.as_str(),
+                        "death" | "death_duel" | "kin_slain" | "master_slain" | "disciple_slain"
+                    ));
+            if ctx.non_personal_ruin_or_fall || is_non_lethal_non_death {
                 extend_unique(&mut excluded, PERSONAL_MORTALITY_SOMBER_CODA_INDICES);
             }
             if ctx.non_fatal_betrayal {
@@ -253,8 +330,54 @@ pub fn allowed_indices(pool_len: usize, slot_name: &str, ctx: &ProseFilterContex
             }
         }
         "martial_coda" => {
-            if DRAWN_WAR_OUTCOMES.contains(&ctx.outcome.as_str()) {
+            if is_drawn_war_outcome(&ctx.comp_id, &ctx.outcome, ctx.winner_sect_id.as_deref()) {
                 extend_unique(&mut excluded, DRAWN_WAR_EXCLUDED_MARTIAL_CODAS);
+            }
+            if pool_len > 2 {
+                let is_lethal = ctx.lethal
+                    || matches!(
+                        ctx.outcome.as_str(),
+                        "lethal" | "actor_died" | "death" | "slain"
+                    );
+                let allow_battle = matches!(
+                    ctx.comp_id.as_str(),
+                    "war_declared" | "sect_shattered" | "ruin_formed"
+                ) || (matches!(
+                    ctx.comp_id.as_str(),
+                    "coloc_duel" | "duel_lethal" | "tick_duel_kill"
+                ) && (is_lethal
+                    || matches!(ctx.comp_id.as_str(), "duel_lethal" | "tick_duel_kill")));
+                if !allow_battle {
+                    extend_unique(
+                        &mut excluded,
+                        &[
+                            SCORCHED_EARTH_MARTIAL_CODA_IDX,
+                            HEALING_PILL_MARTIAL_CODA_IDX,
+                        ],
+                    );
+                }
+                let allow_aftermath = !matches!(
+                    ctx.comp_id.as_str(),
+                    "artifact_chronicle" | "coloc_betrayal" | "betrayal"
+                );
+                if !allow_aftermath {
+                    extend_unique(&mut excluded, COMBAT_AFTERMATH_MARTIAL_CODA_INDICES);
+                }
+            }
+        }
+        "martial_coda_lead" => {
+            if is_drawn_war_outcome(&ctx.comp_id, &ctx.outcome, ctx.winner_sect_id.as_deref()) {
+                extend_unique(&mut excluded, DRAWN_WAR_EXCLUDED_MARTIAL_CODA_LEADS);
+            }
+        }
+        "guarded_coda" => {
+            if COMBAT_DUEL_COMP_IDS.contains(&ctx.comp_id.as_str()) {
+                extend_unique(&mut excluded, NON_DUEL_GUARDED_CODA_INDICES);
+            }
+        }
+        "guarded_coda_lead" => {
+            if COMBAT_DUEL_COMP_IDS.contains(&ctx.comp_id.as_str()) {
+                extend_unique(&mut excluded, NON_DUEL_GUARDED_CODA_LEAD_INDICES);
             }
         }
         "frame" | "public_frame" => {
@@ -294,7 +417,8 @@ pub fn pick_clause(
     })
 }
 
-/// Renders one event using deterministic FNV-1a template picking, exclusion banks,
+/// Renders one event using deterministic FNV-1a template picking over the live `prose_composer`
+/// overlay banks (themes, moods, frames, place and sect phrases), exclusion banks,
 /// single-pass `{token}` substitution, and optional Formula F3 `en_PSEUDO` transform.
 #[must_use]
 pub fn render_event(
@@ -304,33 +428,137 @@ pub fn render_event(
     locale: &str,
     overlay: Option<&L10nOverlay>,
 ) -> String {
+    render_event_with_peer(event_id, comp_id, slots, locale, overlay, None)
+}
+
+/// Like [`render_event`], accepting an optional peer-locale overlay (typically `en` when
+/// rendering `vi`, or `vi` when rendering `en`) so fronted-clause stripping, redundant-ruin
+/// filtering, and participle-leaving coda filtering stay 100% index-symmetric across locales
+/// (`RC2A-P2-05`, `prose_composer.gd:1197, 1595`).
+#[must_use]
+pub fn render_event_with_peer(
+    event_id: &str,
+    comp_id: &str,
+    slots: &OrdMap<String, String>,
+    locale: &str,
+    overlay: Option<&L10nOverlay>,
+    peer_overlay: Option<&L10nOverlay>,
+) -> String {
     let is_pseudo = locale == PSEUDO_LOCALE;
-    let is_en = locale == "en" || is_pseudo;
-    let kind = slots.get("kind").map(String::as_str).unwrap_or("");
+    let is_en = locale.starts_with("en")
+        || is_pseudo
+        || overlay.is_some_and(|ov| ov.resolved == sim_data::Locale::En);
+    let raw_kind = slots.get("kind").map(String::as_str).unwrap_or("");
+    let mem_kind = slots.get("mem_kind").map(String::as_str).unwrap_or("");
+    let kind = if comp_id == "memory_entry" && !mem_kind.is_empty() {
+        mem_kind
+    } else {
+        raw_kind
+    };
     let outcome = slots.get("outcome").map(String::as_str).unwrap_or("");
-    let ctx = ProseFilterContext {
-        comp_id: comp_id.to_owned(),
-        kind: kind.to_owned(),
-        outcome: outcome.to_owned(),
-        sky_scene: kind.contains("holy") || kind.contains("sky") || kind.contains("pilgrimage"),
-        inland_scene: kind.contains("gate") || kind.contains("mountain") || kind.contains("abode"),
-        impersonal_macro: comp_id.starts_with("war_") || comp_id.starts_with("sect_"),
-        is_mourning: matches!(
-            kind,
+    let is_mourn_tok = |k: &str| {
+        matches!(
+            k,
             "bereavement"
                 | "kin_slain"
                 | "master_slain"
                 | "disciple_slain"
                 | "spouse_died"
                 | "widowed"
-        ),
-        non_personal_ruin_or_fall: matches!(comp_id, "sect_fall" | "sect_shattered" | "place_ruin"),
-        is_alchemy: kind.contains("alchemy") || kind.contains("concoction"),
-        non_fatal_betrayal: (comp_id == "betrayal" || comp_id == "coloc_betrayal")
-            && !matches!(outcome, "lethal" | "actor_died" | "death" | "slain"),
+        )
+    };
+    let actor = slots
+        .get("actor")
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| slots.get("actor_name"))
+        .map(String::as_str)
+        .unwrap_or("");
+    let lethal = super::prose_core_select::slot_truthy(slots, "lethal")
+        || matches!(outcome, "lethal" | "actor_died" | "death" | "slain")
+        || matches!(comp_id, "duel_lethal" | "tick_duel_kill");
+    let ctx = ProseFilterContext {
+        comp_id: comp_id.to_owned(),
+        kind: kind.to_owned(),
+        outcome: outcome.to_owned(),
+        sky_scene: outcome == "holy_pilgrimage"
+            || kind == "pilgrimage_holy_peak"
+            || mem_kind == "holy_pilgrimage",
+        inland_scene: kind.contains("gate") || kind.contains("mountain") || kind.contains("abode"),
+        impersonal_macro: IMPERSONAL_MACRO_COMP_IDS.contains(&comp_id)
+            || (comp_id == "sect_succession"
+                && super::prose_core_select::normalize_succession_kind(kind, outcome, actor)
+                    == "vacant"),
+        is_mourning: comp_id == "tie_end"
+            || (comp_id == "memory_entry" && is_mourn_tok(mem_kind))
+            || (comp_id != "memory_entry" && is_mourn_tok(raw_kind)),
+        non_personal_ruin_or_fall: matches!(comp_id, "ruin_formed" | "sect_shattered")
+            || (comp_id == "great_power_shift"
+                && matches!(
+                    raw_kind,
+                    "sect_shattered" | "sect_fall" | "sect_dissolution"
+                )),
+        is_alchemy: {
+            let is_alch = |s: &str| {
+                matches!(
+                    s,
+                    "alchemy_grand_concoction"
+                        | "grand_concoction"
+                        | "cauldron_ruined"
+                        | "alchemy_setback"
+                ) || s.contains("alchemy")
+                    || s.contains("concoction")
+            };
+            is_alch(kind) || is_alch(outcome) || is_alch(mem_kind)
+        },
+        non_fatal_betrayal: !lethal
+            && (matches!(comp_id, "betrayal" | "coloc_betrayal")
+                || (comp_id == "memory_entry"
+                    && matches!(mem_kind, "betrayal" | "mentor_betrayal"))),
+        exclude_sect_elders: matches!(comp_id, "ruin_formed" | "ruin_deepened")
+            || (matches!(
+                comp_id,
+                "milestone_intent" | "milestone_outcome" | "milestone_complete"
+            ) && (matches!(
+                kind,
+                "ruin_pilgrimage"
+                    | "pilgrimage_holy_peak"
+                    | "holy_pilgrimage"
+                    | "seclusion_trial"
+                    | "seclusion_insight"
+                    | "seclusion_breakthrough"
+            ) || matches!(
+                outcome,
+                "ruin_pilgrimage"
+                    | "pilgrimage_holy_peak"
+                    | "holy_pilgrimage"
+                    | "seclusion_insight"
+                    | "seclusion_breakthrough"
+                    | "enlightened"
+            )))
+            || (comp_id == "memory_entry"
+                && matches!(
+                    mem_kind,
+                    "ruin_pilgrimage"
+                        | "pilgrimage_holy_peak"
+                        | "holy_pilgrimage"
+                        | "seclusion_trial"
+                        | "seclusion_insight"
+                        | "seclusion_breakthrough"
+                        | "enlightened"
+                        | "pilgrimage_insight"
+                )),
+        lethal,
+        winner_sect_id: slots.get("winner_sect_id").cloned(),
     };
 
     let mut resolved_slots = slots.clone();
+    if resolved_slots
+        .get("actor")
+        .is_none_or(|s| s.trim().is_empty())
+        && !actor.trim().is_empty()
+    {
+        resolved_slots.insert("actor".to_owned(), actor.to_owned());
+    }
     if is_en && let Some(place) = resolved_slots.get("place").cloned() {
         resolved_slots.insert(
             "place".to_owned(),
@@ -338,27 +566,27 @@ pub fn render_event(
         );
     }
 
-    let template = if let Some(ov) = overlay {
-        pick_overlay_template(ov, event_id, comp_id, &ctx)
-    } else {
-        None
-    };
-
+    let template = overlay.and_then(|ov| {
+        super::prose_overlay::assemble(ov, peer_overlay, event_id, comp_id, &ctx, &resolved_slots)
+    });
     match template {
         Some(tpl) => {
-            let mut merged = resolved_slots;
             if let Some(ov) = overlay {
-                fill_overlay_clauses(ov, event_id, comp_id, &ctx, &mut merged);
+                super::prose_overlay::fill_default_slots(
+                    ov,
+                    comp_id,
+                    &ctx,
+                    &tpl,
+                    &mut resolved_slots,
+                );
             }
-            if is_non_bereavement_kind(&ctx.kind) {
-                merged.shift_remove("somber_coda");
-            }
-            let base_tpl = if is_pseudo {
+            let tpl = if is_pseudo {
                 pseudo_transform(&tpl, DEFAULT_PSEUDO_EXPANSION_PCT)
             } else {
                 tpl
             };
-            substitute_tokens(&base_tpl, &merged)
+            let text = substitute_tokens(&tpl, &resolved_slots);
+            super::prose_overlay::sanitize(&text, is_pseudo)
         }
         None => {
             let core = resolved_slots
@@ -395,73 +623,20 @@ pub fn localize_dynamic_place_name(raw_name: &str, is_en: bool) -> String {
             }
         }
     }
-    raw_name.to_owned()
-}
-
-fn pick_overlay_template(
-    ov: &L10nOverlay,
-    event_id: &str,
-    comp_id: &str,
-    ctx: &ProseFilterContext,
-) -> Option<String> {
-    let records = ov.entries.get("records")?;
-    let grammars = records.get("grammars")?;
-    let key = if is_private_event(comp_id) {
-        "private"
-    } else if comp_id.starts_with("war_") || comp_id.starts_with("sect_") {
-        "macro"
-    } else {
-        "base"
-    };
-    let arr = grammars
-        .get(key)
-        .or_else(|| grammars.get("base"))
-        .and_then(|v| v.as_array())?;
-    let pool: Vec<String> = arr
-        .iter()
-        .filter_map(|v| v.as_str().map(str::to_owned))
-        .collect();
-    pick_clause(&pool, event_id, comp_id, "grammar", ctx).map(|c| c.text)
-}
-
-fn fill_overlay_clauses(
-    ov: &L10nOverlay,
-    event_id: &str,
-    comp_id: &str,
-    ctx: &ProseFilterContext,
-    slots: &mut OrdMap<String, String>,
-) {
-    let Some(records) = ov.entries.get("records") else {
-        return;
-    };
-    for slot_name in [
-        "open",
-        "frame",
-        "coda",
-        "somber_coda",
-        "martial_coda",
-        "loc_inline",
-        "inflect",
-    ] {
-        if slots.contains_key(&slot_name.to_owned()) {
-            continue;
-        }
-        if slot_name == "frame" && is_private_event(comp_id) {
-            continue;
-        }
-        if slot_name == "somber_coda" && is_non_bereavement_kind(&ctx.kind) {
-            continue;
-        }
-        if let Some(arr) = records.get(slot_name).and_then(|v| v.as_array()) {
-            let pool: Vec<String> = arr
-                .iter()
-                .filter_map(|v| v.as_str().map(str::to_owned))
-                .collect();
-            if let Some(picked) = pick_clause(&pool, event_id, comp_id, slot_name, ctx) {
-                slots.insert(slot_name.to_owned(), picked.text);
+    for &(vi_suf, en_suf) in VI_DYNAMIC_PLACE_SUFFIXES {
+        if low.ends_with(vi_suf) {
+            let keep_len = trimmed
+                .chars()
+                .count()
+                .saturating_sub(vi_suf.chars().count());
+            let head: String = trimmed.chars().take(keep_len).collect();
+            let head = head.trim();
+            if !head.is_empty() {
+                return format!("{head}{en_suf}");
             }
         }
     }
+    raw_name.to_owned()
 }
 
 fn extend_unique(dst: &mut Vec<usize>, src: &[usize]) {

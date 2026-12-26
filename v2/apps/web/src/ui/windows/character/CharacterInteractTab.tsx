@@ -5,7 +5,7 @@
  * Strictly zero raw `#hex` literals — uses CSS custom properties from `rosewood.css`.
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CharacterView } from "@ttd/bridge-types";
 import { fnv1a32 } from "../../../l10n/text_norm.js";
 import { PANEL_CARD_STYLE, PANEL_SECTION_STYLE } from "../../components/panel_styles.js";
@@ -15,6 +15,7 @@ import {
   NOTICE_STYLE,
   dispatchWindowCommand,
   formatNum,
+  formatUserCommandError,
   humanizeSlug,
   navigateToWindow,
   resolveTieIcon,
@@ -29,6 +30,13 @@ import {
   trChar,
 } from "./character_helpers.js";
 import { formatSectRank } from "../sect/sect_helpers.js";
+import {
+  INTERACT_VERB_CATEGORIES,
+  NPC_INTERACTION_CATALOG,
+  buildInteractNpcCommand,
+  type InteractVerbCategoryId,
+  type NpcInteractVerbEntry,
+} from "./character_interact_catalog.js";
 
 let duelCounter = 0;
 
@@ -42,121 +50,46 @@ function computeDuelSeed(data: CharacterView): string {
 export interface CharacterInteractTabProps {
   readonly data: CharacterView;
   readonly lang: UiLang;
+  readonly locked?: boolean;
   readonly onOpenBiography: () => void;
   readonly onRefetch: () => void;
 }
 
-interface InteractVerbSpec {
+interface SpecialActionSpec {
   readonly id: string;
   readonly en: string;
   readonly vi: string;
-  readonly hintEn: string;
-  readonly hintVi: string;
+  readonly zh: string;
   readonly icon: string;
   readonly danger?: boolean;
-  readonly run: (data: CharacterView) => Promise<WindowCommandResult>;
   readonly openFightOnSuccess?: boolean;
+  readonly run: (data: CharacterView, coResiding: boolean) => Promise<WindowCommandResult>;
 }
 
-const INTERACT_VERBS: readonly InteractVerbSpec[] = [
-  {
-    id: "greet",
-    en: "Greet",
-    vi: "Chào hỏi",
-    hintEn: "Exchange formal cultivation courtesies",
-    hintVi: "Hành lễ vấn an đạo hữu",
-    icon: "/assets/icons/ui/bubble_people.png",
-    run: (d) => dispatchWindowCommand({ kind: "interact_npc", target_id: d.person_id, verb: "greet", note: null }),
-  },
-  {
-    id: "talk",
-    en: "Discuss Dao",
-    vi: "Đàm đạo",
-    hintEn: "Share Dao insights and build rapport",
-    hintVi: "Luận đạo tăng thiện cảm",
-    icon: "/assets/icons/ui/badge_biography_scroll.png",
-    run: (d) => dispatchWindowCommand({ kind: "interact_npc", target_id: d.person_id, verb: "talk", note: null }),
-  },
-  {
-    id: "news",
-    en: "Ask Rumors",
-    vi: "Hỏi tin tức",
-    hintEn: "Gather regional news and leads",
-    hintVi: "Nghe ngóng phong thanh trong vùng",
-    icon: "/assets/icons/ui/badge_search_lens.png",
-    run: (d) => dispatchWindowCommand({ kind: "interact_npc", target_id: d.person_id, verb: "news", note: null }),
-  },
-  {
-    id: "gift_10",
-    en: "Gift 10 LT",
-    vi: "Tặng 10 LT",
-    hintEn: "Offer 10 Spirit Stones in goodwill",
-    hintVi: "Tặng 10 linh thạch kết giao",
-    icon: "/assets/icons/hud/res_linh_thach.png",
-    run: (d) => dispatchWindowCommand({ kind: "interact_npc", target_id: d.person_id, verb: "gift", note: "10" }),
-  },
-  {
-    id: "gift_50",
-    en: "Gift 50 LT",
-    vi: "Tặng 50 LT",
-    hintEn: "Generous gift to warm relations",
-    hintVi: "Hậu lễ tăng mạnh hảo cảm",
-    icon: "/assets/icons/items/treasure_dao_an.png",
-    run: (d) => dispatchWindowCommand({ kind: "interact_npc", target_id: d.person_id, verb: "gift", note: "50" }),
-  },
-  {
-    id: "inspect",
-    en: "Inspect Relation",
-    vi: "Xem quan hệ",
-    hintEn: "Assess current attitude and bond",
-    hintVi: "Kiểm tra hảo cảm và nhân duyên",
-    icon: "/assets/icons/ui/badge_observer_eye.png",
-    run: (d) => dispatchWindowCommand({ kind: "interact_npc", target_id: d.person_id, verb: "inspect", note: null }),
-  },
-  {
-    id: "spar",
-    en: "Spar",
-    vi: "Luận võ",
-    hintEn: "Friendly martial exchange",
-    hintVi: "Tỷ thí hữu nghị",
-    icon: "/assets/icons/ui/badge_combat_jian.png",
-    run: (d) => dispatchWindowCommand({ kind: "interact_npc", target_id: d.person_id, verb: "spar", note: null }),
-  },
+const SPECIAL_ACTIONS: readonly SpecialActionSpec[] = [
   {
     id: "duel",
-    en: "Challenge Duel",
-    vi: "Khiêu chiến",
-    hintEn: "Launch a live combat bout",
-    hintVi: "Khai chiến trực tiếp",
+    en: "Practice Duel",
+    vi: "Tỷ thí (Mẫu)",
+    zh: "演武比试",
     icon: "/assets/icons/ui/medallion_battle_clash.png",
     danger: true,
     openFightOnSuccess: true,
     run: (d) => dispatchWindowCommand({ kind: "run_practice_fight", opponent_id: d.person_id, seed: computeDuelSeed(d) }),
   },
   {
-    id: "sworn",
-    en: "Swear Brotherhood",
-    vi: "Kết nghĩa",
-    hintEn: "Propose a sworn sibling oath (Kết Nghĩa)",
-    hintVi: "Đề nghị kết nghĩa kim lan",
-    icon: "/assets/icons/ties/ket_nghia.png",
-    run: (d) => dispatchWindowCommand({ kind: "interact_npc", target_id: d.person_id, verb: "sworn", note: null }),
-  },
-  {
-    id: "dao_lu",
+    id: "dao_lu_coreside",
     en: "Co-Reside (Đạo Lữ)",
     vi: "Đồng cư Đạo Lữ",
-    hintEn: "Propose or toggle Dao companion co-residence",
-    hintVi: "Đề nghị đồng tu song cư cùng Đạo Lữ",
+    zh: "道侣同居",
     icon: "/assets/icons/ties/dao_lu.png",
-    run: (d) => dispatchWindowCommand({ kind: "co_reside_dao_lu", target_id: d.person_id, enable: true }),
+    run: (d, coResiding) => dispatchWindowCommand({ kind: "co_reside_dao_lu", target_id: d.person_id, enable: !coResiding }),
   },
   {
     id: "mentor",
-    en: "Recruit Disciple",
+    en: "Adopt Disciple",
     vi: "Thu đồ đệ",
-    hintEn: "Adopt this cultivator as your disciple",
-    hintVi: "Thu nhận làm đệ tử chân truyền",
+    zh: "收为弟子",
     icon: "/assets/icons/ties/disciple.png",
     run: (d) => dispatchWindowCommand({ kind: "adopt_disciple", person_id: d.person_id }),
   },
@@ -164,8 +97,7 @@ const INTERACT_VERBS: readonly InteractVerbSpec[] = [
     id: "ask_work",
     en: "Ask for Work",
     vi: "Hỏi ủy thác",
-    hintEn: "Request local commissions or errands",
-    hintVi: "Hỏi thăm nhiệm vụ hoặc sai vặt",
+    zh: "询问差事",
     icon: "/assets/icons/ui/win_quests.png",
     run: (d) => dispatchWindowCommand({ kind: "world_misc_op", op: "quest_ask_work", target_id: d.person_id, aux_id: null, flag: null }),
   },
@@ -173,36 +105,72 @@ const INTERACT_VERBS: readonly InteractVerbSpec[] = [
     id: "sworn_help",
     en: "Call Sworn Help",
     vi: "Cầu viện kết nghĩa",
-    hintEn: "Summon a sworn sibling's aid",
-    hintVi: "Gọi huynh đệ kết nghĩa trợ giúp",
+    zh: "向义兄弟求援",
     icon: "/assets/icons/ties/companion.png",
     run: (d) => dispatchWindowCommand({ kind: "call_sworn_sibling_help", target_id: d.person_id, reason: "support" }),
   },
 ];
 
-/** Warm-parchment Interact tab restoring v1 cultivator dialogue/social/combat verbs. */
+/** Warm-parchment Interact tab exposing all 36 `npc_interactions.json` verbs & special actions (`RC15-8B-P2-01`). */
 export function CharacterInteractTab({
   data,
   lang,
+  locked = false,
   onOpenBiography,
   onRefetch,
 }: CharacterInteractTabProps) {
+  const [activeCategory, setActiveCategory] = useState<"all" | InteractVerbCategoryId>("all");
+  const [armedVerbId, setArmedVerbId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [status, setStatus] = useState<WindowCommandResult | null>(null);
-
-  const runVerb = async (verb: InteractVerbSpec): Promise<void> => {
-    setBusyId(verb.id);
+  const [coResideOverride, setCoResideOverride] = useState<boolean | null>(null);
+  const activePersonIdRef = useRef(data.person_id);
+  activePersonIdRef.current = data.person_id;
+  useEffect(() => {
+    setBusyId(null);
     setStatus(null);
-    const res = await verb.run(data);
+    setCoResideOverride(null);
+    setArmedVerbId(null);
+  }, [data.person_id]);
+
+  const liveCoResiding = coResideOverride ?? data.co_residing;
+
+  const runSpecial = async (act: SpecialActionSpec): Promise<void> => {
+    const reqPersonId = data.person_id;
+    setBusyId(act.id);
+    setStatus(null);
+    const res = await act.run(data, liveCoResiding);
+    if (activePersonIdRef.current !== reqPersonId) return;
     setBusyId(null);
     setStatus(res);
     if (res.ok) {
+      if (act.id === "dao_lu_coreside") setCoResideOverride(!liveCoResiding);
       onRefetch();
-      if (verb.openFightOnSuccess) {
-        navigateToWindow("fight", data.person_id, "fight");
-      }
+      if (act.openFightOnSuccess) navigateToWindow("fight", "", "playback");
+    } else if (act.id === "dao_lu_coreside" && (res.errorCode === "already_co_residing" || res.message.toLowerCase().includes("already co-residing"))) {
+      setCoResideOverride(true);
+    } else if (act.id === "dao_lu_coreside" && (res.errorCode === "not_co_residing" || res.message.toLowerCase().includes("not co-residing"))) {
+      setCoResideOverride(false);
     }
   };
+
+  const runCatalogVerb = async (verb: NpcInteractVerbEntry): Promise<void> => {
+    const reqPersonId = data.person_id;
+    setBusyId(verb.id);
+    setArmedVerbId(null);
+    setStatus(null);
+    const res = await dispatchWindowCommand(
+      buildInteractNpcCommand(data.person_id, verb.id, verb.defaultNote ?? null),
+    );
+    if (activePersonIdRef.current !== reqPersonId) return;
+    setBusyId(null);
+    setStatus(res);
+    if (res.ok) onRefetch();
+  };
+
+  const visibleVerbs = activeCategory === "all"
+    ? NPC_INTERACTION_CATALOG
+    : NPC_INTERACTION_CATALOG.filter((v) => v.category === activeCategory);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }} data-testid="character-interact-tab">
@@ -212,8 +180,7 @@ export function CharacterInteractTab({
           role={status.ok ? "status" : "alert"}
           data-testid="character-interact-status"
         >
-          {status.errorCode !== null ? `${status.errorCode}: ` : ""}
-          {status.message}
+          {status.ok ? status.message : formatUserCommandError(status, lang)}
         </div>
       )}
 
@@ -229,13 +196,13 @@ export function CharacterInteractTab({
             className="ttd-tooltip-link"
             onClick={onOpenBiography}
             data-testid="btn-interact-open-bio"
-            style={{ fontSize: 10.5 }}
+            style={{ fontSize: "var(--ttd-text-xs)" }}
           >
             {trChar(lang, "Full Biography ›", "Xem Tiểu sử ›", "查看生平 ›")}
           </button>
         </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px", fontSize: 11.5 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px", fontSize: "var(--ttd-text-compact)" }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
             <img src={realmIconUrl(data.realm_index)} alt="" aria-hidden="true" width={14} height={14} />
             <strong>{formatCharRealm(data.realm_index, lang)}</strong>
@@ -265,17 +232,17 @@ export function CharacterInteractTab({
             <img src="/assets/icons/ui/win_relationships.png" alt="" aria-hidden="true" width={14} height={14} />
             {trChar(lang, "KNOWN TIES", "NHÂN DUYÊN HIỆN TẠI", "已知羁绊")}
           </span>
-          <span style={{ fontSize: 10, color: "var(--ttd-ink-muted)" }}>{data.ties.length}</span>
+          <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>{data.ties.length}</span>
         </div>
         {data.ties.length === 0 ? (
-          <div style={{ fontSize: 11.5, fontStyle: "italic", color: "var(--ttd-ink-muted)" }}>
+          <div style={{ fontSize: "var(--ttd-text-compact)", fontStyle: "italic", color: "var(--ttd-ink-muted)" }}>
             {trChar(lang, "No recorded ties yet.", "Chưa có nhân duyên được ghi lại.", "尚无记录的羁绊。")}
           </div>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 4 }}>
-            {data.ties.slice(0, 8).map((tie) => (
+            {data.ties.slice(0, 8).map((tie, idx) => (
               <div
-                key={`${tie.target_id}-${tie.relation}`}
+                key={`${tie.target_id}-${tie.relation}-${idx}`}
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -284,7 +251,7 @@ export function CharacterInteractTab({
                   borderRadius: 3,
                   border: "1px solid var(--ttd-parchment-border)",
                   backgroundColor: "var(--ttd-parchment-light)",
-                  fontSize: 11,
+                  fontSize: "var(--ttd-text-xs)",
                 }}
               >
                 <span style={iconSocketStyle(22)}>
@@ -292,7 +259,7 @@ export function CharacterInteractTab({
                 </span>
                 <div style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   <EntityLink entityKey={tie.target_id} label={tie.target_name} targetKind="character" />
-                  <div style={{ fontSize: 10, color: "var(--ttd-ink-muted)" }}>
+                  <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
                     {humanizeSlug(tie.relation)} · {formatNum(tie.score, 0)}
                   </div>
                 </div>
@@ -307,16 +274,16 @@ export function CharacterInteractTab({
         <div style={PARCHMENT_SUBHEAD_STYLE}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
             <img src="/assets/icons/ui/bubble_people.png" alt="" aria-hidden="true" width={14} height={14} />
-            {trChar(lang, "INTERACTION VERBS", "HÀNH ĐỘNG TƯƠNG TÁC", "互动选项")}
+            {trChar(lang, "INTERACTION VERBS", "HÀNH ĐỘNG TƯƠNG TÁC", "互动选项")} ({NPC_INTERACTION_CATALOG.length})
           </span>
         </div>
 
         {!data.alive ? (
-          <div style={{ fontSize: 12, fontStyle: "italic", color: "var(--ttd-ink-muted)" }}>
+          <div style={{ fontSize: "var(--ttd-text-compact)", fontStyle: "italic", color: "var(--ttd-ink-muted)" }}>
             {trChar(lang, "They have passed from this realm.", "Đạo hữu này đã quy tiên.", "此人已陨落。")}
           </div>
         ) : data.is_player ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 11.5 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: "var(--ttd-text-compact)" }}>
             <div style={{ color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>
               {trChar(
                 lang,
@@ -343,32 +310,95 @@ export function CharacterInteractTab({
             </div>
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 5 }}>
-            {INTERACT_VERBS.map((verb) => (
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+              {SPECIAL_ACTIONS.map((act) => {
+                const label =
+                  act.id === "dao_lu_coreside"
+                    ? liveCoResiding
+                      ? trChar(lang, "End Co-Residence", "Tạm phân cư", "结束同居")
+                      : trChar(lang, "Co-Reside (Đạo Lữ)", "Đồng cư Đạo Lữ", "道侣同居")
+                    : trChar(lang, act.en, act.vi, act.zh);
+                return (
+                  <button
+                    key={act.id}
+                    type="button"
+                    className={`ttd-btn ttd-btn-compact ${act.danger ? "ttd-btn-commit" : ""}`}
+                    disabled={locked || busyId !== null}
+                    data-testid={`btn-interact-${act.id}`}
+                    onClick={() => void runSpecial(act)}
+                    style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--ttd-text-xs)" }}
+                  >
+                    <img src={act.icon} alt="" aria-hidden="true" width={13} height={13} />
+                    <span>{busyId === act.id ? "..." : label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }} role="tablist" aria-label="Interaction categories">
               <button
-                key={verb.id}
                 type="button"
-                className={`ttd-btn ttd-btn-compact ${verb.danger ? "ttd-btn-commit" : ""}`}
-                disabled={busyId !== null}
-                title={trChar(lang, verb.hintEn, verb.hintVi)}
-                data-testid={`btn-interact-${verb.id}`}
-                onClick={() => void runVerb(verb)}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "flex-start",
-                  gap: 6,
-                  padding: "5px 7px",
-                  fontSize: 11,
-                  textAlign: "left",
-                }}
+                className={`ttd-btn ttd-btn-compact ${activeCategory === "all" ? "ttd-btn-active" : ""}`}
+                style={{ fontSize: "var(--ttd-text-xs)" }}
+                onClick={() => setActiveCategory("all")}
               >
-                <img src={verb.icon} alt="" aria-hidden="true" width={15} height={15} style={{ flexShrink: 0, objectFit: "contain" }} />
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {busyId === verb.id ? "..." : trChar(lang, verb.en, verb.vi)}
-                </span>
+                {trChar(lang, "All", "Tất cả", "全部")} ({NPC_INTERACTION_CATALOG.length})
               </button>
-            ))}
+              {INTERACT_VERB_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className={`ttd-btn ttd-btn-compact ${activeCategory === cat.id ? "ttd-btn-active" : ""}`}
+                  style={{ fontSize: "var(--ttd-text-xs)" }}
+                  data-testid={`btn-interact-cat-${cat.id}`}
+                  onClick={() => setActiveCategory(cat.id)}
+                >
+                  {trChar(lang, cat.en, cat.vi, cat.zh)}
+                </button>
+              ))}
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 5 }}>
+              {visibleVerbs.map((verb) => {
+                const isArmed = armedVerbId === verb.id;
+                const label = trChar(lang, verb.en, verb.vi, verb.zh);
+                return (
+                  <button
+                    key={verb.id}
+                    type="button"
+                    className={`ttd-btn ttd-btn-compact ${isArmed || verb.danger ? "ttd-btn-commit" : ""}`}
+                    disabled={locked || busyId !== null}
+                    data-testid={`btn-interact-${verb.id}`}
+                    onClick={() => {
+                      if (verb.confirm && !isArmed) {
+                        setArmedVerbId(verb.id);
+                        return;
+                      }
+                      void runCatalogVerb(verb);
+                    }}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "flex-start",
+                      gap: 6,
+                      padding: "5px 7px",
+                      fontSize: "var(--ttd-text-xs)",
+                      textAlign: "left",
+                    }}
+                  >
+                    <img src={verb.icon} alt="" aria-hidden="true" width={15} height={15} style={{ flexShrink: 0, objectFit: "contain" }} />
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {busyId === verb.id
+                        ? "..."
+                        : isArmed
+                          ? trChar(lang, `Confirm ${label}?`, `Xác nhận ${label}?`, `确认${label}？`)
+                          : label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
       </section>

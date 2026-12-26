@@ -282,6 +282,64 @@ pub struct ArtDef {
 }
 
 impl ArtDef {
+    /// Releases spare capacity on nested strings, vectors, conditions, and actions.
+    pub fn shrink_to_fit(&mut self) {
+        self.base.id.shrink_to_fit();
+        self.base.group.shrink_to_fit();
+        self.base.split.shrink_to_fit();
+        self.base.statuses.shrink_to_fit();
+        self.base.tags.shrink_to_fit();
+        self.base.talisman_template.shrink_to_fit();
+        self.base.free_slot_kind.shrink_to_fit();
+        self.base.movement_counter.shrink_to_fit();
+        for c in &mut self.guards {
+            c.shrink_to_fit();
+        }
+        self.guards.shrink_to_fit();
+        for s in &mut self.steps {
+            for c in &mut s.conds {
+                c.shrink_to_fit();
+            }
+            s.conds.shrink_to_fit();
+            for a in &mut s.pay {
+                a.shrink_to_fit();
+            }
+            s.pay.shrink_to_fit();
+            s.pay_effect.shrink_to_fit();
+            if let Some(sub) = s.art.as_deref_mut() {
+                sub.shrink_to_fit();
+            }
+        }
+        self.steps.shrink_to_fit();
+        for em in &mut self.empower {
+            for c in &mut em.conds {
+                c.shrink_to_fit();
+            }
+            em.conds.shrink_to_fit();
+            for a in &mut em.pay {
+                a.shrink_to_fit();
+            }
+            em.pay.shrink_to_fit();
+            em.pay_effect.shrink_to_fit();
+            for op in &mut em.ov.ops {
+                op.split.shrink_to_fit();
+                op.statuses.shrink_to_fit();
+                op.tags.shrink_to_fit();
+            }
+            em.ov.ops.shrink_to_fit();
+            em.ov.add_statuses.shrink_to_fit();
+        }
+        self.empower.shrink_to_fit();
+        for mv in &mut self.movements {
+            for a in &mut mv.actions {
+                a.shrink_to_fit();
+            }
+            mv.actions.shrink_to_fit();
+            mv.pseudo_effect.shrink_to_fit();
+        }
+        self.movements.shrink_to_fit();
+    }
+
     /// Returns a shallow firing copy with guards/steps/empower/movements cleared.
     #[must_use]
     pub fn copy_for_firing(&self) -> Self {

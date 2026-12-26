@@ -28,6 +28,7 @@ import {
   notifySharedRevision,
   waitForSharedClient,
 } from "../../hud/use_world_session.js";
+import { activeFightLocale } from "./fight_playback_helpers.js";
 
 export interface FightSessionHandle {
   readonly client: PortGameClient;
@@ -36,7 +37,7 @@ export interface FightSessionHandle {
   dispose(): Promise<void>;
 }
 
-function makeEnvelope(req: WireRequest, locale: Locale = "en"): CommandEnvelope {
+function makeEnvelope(req: WireRequest, locale: Locale = activeFightLocale()): CommandEnvelope {
   return { kind: req.kind, locale, payloadJson: JSON.stringify(req) };
 }
 
@@ -46,12 +47,15 @@ export async function postFightWire(
   req: WireRequest,
   timeoutMs = 30_000,
 ): Promise<WireReply> {
-  const res = await client.post(makeEnvelope(req), { timeoutMs });
+  const loc = req.locale === "vi" || req.locale === "zh_CN" || req.locale === "en_PSEUDO" || req.locale === "en"
+    ? req.locale
+    : activeFightLocale();
+  const res = await client.post(makeEnvelope(req, loc), { timeoutMs });
   if (!res.ok) {
     throw new Error(res.error.message);
   }
   const reply = JSON.parse(res.payloadJson) as WireReply;
-  if (req.kind === "command" && reply.kind !== "error") {
+  if (req.kind === "command" && reply.kind !== "error" && reply.kind !== "sim_fault") {
     notifySharedRevision();
   }
   return reply;
@@ -83,16 +87,36 @@ export async function bootstrapFightSession(
   };
 }
 
+/** Queries an existing stored fight playback (or latest duel/replay when `fightId` is `null`). */
+export async function fetchFightPlaybackLive(
+  client: PortGameClient,
+  fightId: string | null = null,
+  locale: Locale = activeFightLocale(),
+): Promise<FightPlaybackView> {
+  const reply = await postFightWire(client, {
+    kind: "view",
+    view: { kind: "fight_playback", fight_id: fightId },
+    locale,
+  });
+  if (reply.kind !== "fight_playback") {
+    throw new Error(
+      reply.kind === "error" ? reply.error.message : `Unexpected reply kind: ${reply.kind}`,
+    );
+  }
+  return reply;
+}
+
 /** Runs a live deterministic `sim-combat` practice fight on `SimHost`. */
 export async function runPracticeFightLive(
   client: PortGameClient,
   seed: string,
   opponentId: string | null = null,
+  locale: Locale = activeFightLocale(),
 ): Promise<FightPlaybackView> {
   const reply = await postFightWire(client, {
     kind: "command",
     command: { kind: "run_practice_fight", opponent_id: opponentId, seed },
-    locale: "en",
+    locale,
   });
   if (reply.kind !== "fight_playback") {
     throw new Error(
@@ -107,11 +131,12 @@ export async function fetchFormationBoardLive(
   client: PortGameClient,
   presetSlot: string,
   personId: string | null = null,
+  locale: Locale = activeFightLocale(),
 ): Promise<FormationBoardView> {
   const reply = await postFightWire(client, {
     kind: "view",
     view: { kind: "formation_board", person_id: personId, preset_slot: presetSlot },
-    locale: "en",
+    locale,
   });
   if (reply.kind !== "formation_board") {
     throw new Error(

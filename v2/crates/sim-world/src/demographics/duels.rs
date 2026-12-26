@@ -2,13 +2,16 @@
 //! underdog trait tracking, lethal chance calculation, and zero-RNG spectator replay capture.
 
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use sim_combat::engine::run_fight;
 use sim_combat::types::{Constants, FightOptions, Profile};
 use sim_core::{GodotPcg32, PersonId, gmath};
 use sim_state::WorldDb;
 
-use crate::demographics::{DeathRequest, npc_death};
-use crate::ties::enqueue_tie_op;
+use crate::demographics::death_events::log_tick_duel_kill;
+use crate::demographics::traits_grant::{DEFAULT_GAINED_FADE_SEASONS, grant_gained_trait};
+use crate::demographics::{DeathRequest, npc_death_deferred_silent};
+use crate::ties::{TiesConfig, enqueue_tie_op};
 
 /// Default observer replay ring buffer capacity (`observer_mode.json:caps.replay_ring`).
 pub const DEFAULT_REPLAY_RING_CAP: usize = 32;
@@ -23,19 +26,102 @@ pub struct DuelConfig {
     pub rival_gap: f64,
     pub rival_power_ratio: f64,
     pub replay_ring_cap: usize,
+    pub health_elo: f64,
+    pub injured_power_floor: f64,
+    pub khi_van_per_point: f64,
+    pub min_win_chance: f64,
+    pub max_win_chance: f64,
 }
 
 impl Default for DuelConfig {
     fn default() -> Self {
         Self {
-            event_chance_per_season: 0.15,
+            event_chance_per_season: 0.6,
             duel_kill_p: 0.05,
             duel_kill_p_max: 0.25,
             elo_kill_scale: 800.0,
             rival_gap: 100.0,
             rival_power_ratio: 0.85,
             replay_ring_cap: DEFAULT_REPLAY_RING_CAP,
+            health_elo: 2207.449,
+            injured_power_floor: 0.4,
+            khi_van_per_point: 0.001,
+            min_win_chance: 0.02,
+            max_win_chance: 0.98,
         }
+    }
+}
+
+impl DuelConfig {
+    /// Loads duel tuning knobs from `world_generation.json:tick`, `combat_rankings.json`,
+    /// and `combat_rules.json:duel`.
+    #[must_use]
+    pub fn from_game_data(gd: &sim_data::GameData) -> Self {
+        let mut cfg = Self::default();
+        if let Some(tick) = gd.world_generation.sections.get("tick") {
+            if let Some(v) = tick
+                .get("event_chance_per_season")
+                .and_then(sim_data::DataVal::as_f64)
+            {
+                cfg.event_chance_per_season = v;
+            }
+            if let Some(v) = tick.get("duel_kill_p").and_then(sim_data::DataVal::as_f64) {
+                cfg.duel_kill_p = v;
+            }
+            if let Some(v) = tick
+                .get("duel_kill_p_max")
+                .and_then(sim_data::DataVal::as_f64)
+            {
+                cfg.duel_kill_p_max = v;
+            }
+            if let Some(v) = tick
+                .get("elo_kill_scale")
+                .and_then(sim_data::DataVal::as_f64)
+            {
+                cfg.elo_kill_scale = v;
+            }
+        }
+        if gd.combat_rankings.health_elo.is_finite() && gd.combat_rankings.health_elo > 0.0 {
+            cfg.health_elo = gd.combat_rankings.health_elo;
+        }
+        if let Some(v) = gd
+            .combat_rules
+            .duel
+            .get("injured_power_floor")
+            .and_then(sim_data::DataVal::as_f64)
+            && v.is_finite()
+            && v > 0.0
+        {
+            cfg.injured_power_floor = v;
+        }
+        if let Some(v) = gd
+            .combat_rules
+            .duel
+            .get("khi_van_per_point")
+            .and_then(sim_data::DataVal::as_f64)
+            && v.is_finite()
+        {
+            cfg.khi_van_per_point = v;
+        }
+        if let Some(v) = gd
+            .combat_rules
+            .duel
+            .get("min_win_chance")
+            .and_then(sim_data::DataVal::as_f64)
+            && v.is_finite()
+        {
+            cfg.min_win_chance = v.clamp(0.0, 0.5);
+        }
+        if let Some(v) = gd
+            .combat_rules
+            .duel
+            .get("max_win_chance")
+            .and_then(sim_data::DataVal::as_f64)
+            && v.is_finite()
+        {
+            cfg.max_win_chance = v.clamp(cfg.min_win_chance, 1.0);
+        }
+        cfg
     }
 }
 
@@ -128,8 +214,46 @@ pub struct ReplayCapture<'a> {
     pub seed: u64,
 }
 
+fn build_replay_fighter_snapshot(db: &WorldDb, pid: PersonId) -> (Value, String) {
+    let snap = if let Some(p) = db.people.get(pid) {
+        let mut tech_rows: Vec<(String, i64)> = p
+            .techniques
+            .iter()
+            .map(|(k, t)| (k.clone(), t.layer.unwrap_or(0)))
+            .collect();
+        tech_rows.sort_by(|a, b| a.0.cmp(&b.0));
+        json!({
+            "id": p.id,
+            "name": p.name,
+            "realm_index": p.realm_index,
+            "stage": p.stage,
+            "level": p.level,
+            "power": p.power.unwrap_or(0.0),
+            "canonical_dao": p.canonical_dao,
+            "dao_facet": p.dao_facet,
+            "sect_id": p.sect_id,
+            "equipped": p.equipped,
+            "techniques": tech_rows,
+            "beasts": p.beasts,
+        })
+    } else {
+        json!({ "id": pid.to_string() })
+    };
+    let canonical = serde_json::to_string(&snap).unwrap_or_default();
+    let digest = Sha256::digest(canonical.as_bytes());
+    let mut fp = String::with_capacity(64);
+    for b in digest {
+        use std::fmt::Write as _;
+        let _ = write!(fp, "{b:02x}");
+    }
+    (snap, fp)
+}
+
 /// Captures an immutable pre-settlement spectator replay descriptor into
 /// `db.world.w_observer_state.replay_descriptors` (capped ring buffer, 0 RNG draws).
+///
+/// Includes ADR-0017 Decision 4 fields (`replay_kind`, `build_a`, `build_b`,
+/// `build_fp_a`, `build_fp_b`, `cause_ref`, `RC3B-P2-08`).
 pub fn capture_spectator_replay(db: &mut WorldDb, cap: usize, req: &ReplayCapture<'_>) -> Value {
     let key = format!(
         "{}|{}|{}|{}|{}|{}",
@@ -142,8 +266,11 @@ pub fn capture_spectator_replay(db: &mut WorldDb, cap: usize, req: &ReplayCaptur
         req.season,
         sim_core::fnv1a_32_str(&format!("replay_id:{key}"))
     );
+    let (build_a, build_fp_a) = build_replay_fighter_snapshot(db, req.a_id);
+    let (build_b, build_fp_b) = build_replay_fighter_snapshot(db, req.b_id);
     let desc = json!({
         "replay_id": replay_id,
+        "replay_kind": "reenactment",
         "situation": req.situation,
         "a_id": req.a_id.to_string(),
         "b_id": req.b_id.to_string(),
@@ -155,6 +282,11 @@ pub fn capture_spectator_replay(db: &mut WorldDb, cap: usize, req: &ReplayCaptur
         "chance": req.chance,
         "roll": req.roll,
         "fight_seed": fight_seed,
+        "build_a": build_a,
+        "build_b": build_b,
+        "build_fp_a": build_fp_a,
+        "build_fp_b": build_fp_b,
+        "cause_ref": "",
     });
     let obs = db
         .world
@@ -174,7 +306,14 @@ pub fn capture_spectator_replay(db: &mut WorldDb, cap: usize, req: &ReplayCaptur
     desc
 }
 
-/// Executes the `S5_duels` season hook.
+/// Optional combat profile bundle for [`run_s5_duels_with_profiles`].
+#[derive(Debug, Clone, Copy)]
+pub struct DuelProfiles<'a> {
+    pub profiles: &'a sim_core::OrdMap<PersonId, Profile>,
+    pub constants: &'a Constants,
+}
+
+/// Executes the `S5_duels` season hook using the power-ratio fallback.
 pub fn run_s5_duels(
     db: &mut WorldDb,
     cfg: &DuelConfig,
@@ -183,7 +322,25 @@ pub fn run_s5_duels(
     seed: u64,
     rng: &mut GodotPcg32,
 ) -> DuelTickResult {
-    if f64::from(rng.randf()) >= cfg.event_chance_per_season {
+    run_s5_duels_with_profiles(db, cfg, year, season, seed, rng, None)
+}
+
+/// Executes the `S5_duels` season hook, invoking `sim_combat::engine::run_fight` when compiled
+/// fighter profiles and constants are supplied.
+pub fn run_s5_duels_with_profiles(
+    db: &mut WorldDb,
+    cfg: &DuelConfig,
+    year: i32,
+    season: u32,
+    seed: u64,
+    rng: &mut GodotPcg32,
+    combat: Option<DuelProfiles<'_>>,
+) -> DuelTickResult {
+    // ADR-0002 Decision 6: non-finite / zero / one probabilities consume 0 RNG draws (`RC15-3B-P2-07`).
+    if !cfg.event_chance_per_season.is_finite() || cfg.event_chance_per_season <= 0.0 {
+        return DuelTickResult::default();
+    }
+    if cfg.event_chance_per_season < 1.0 && f64::from(rng.randf()) >= cfg.event_chance_per_season {
         return DuelTickResult::default();
     }
     let fighters: Vec<PersonId> = db
@@ -199,19 +356,76 @@ pub fn run_s5_duels(
     if fighters.len() < 2 {
         return DuelTickResult::default();
     }
-    let ia = rng.randi_range(0, (fighters.len() - 1) as i32) as usize;
-    let mut ib = rng.randi_range(0, (fighters.len() - 2) as i32) as usize;
-    if ib >= ia {
-        ib += 1;
+    let mut a = fighters[0];
+    let mut b_opt: Option<PersonId> = None;
+    let tries = if fighters.len() >= 20 { 8 } else { 1 };
+    for _ in 0..tries {
+        let ia = rng.randi_range(0, (fighters.len() - 1) as i32) as usize;
+        a = fighters[ia];
+        let (a_loc, a_realm) = db
+            .people
+            .get(a)
+            .map_or((None, 0), |p| (p.location_id.as_deref(), p.realm_index));
+        let local_cands: Vec<PersonId> = fighters
+            .iter()
+            .copied()
+            .filter(|&pid| {
+                pid != a
+                    && db.people.get(pid).is_some_and(|p| {
+                        a_loc.is_some()
+                            && p.location_id.as_deref() == a_loc
+                            && (p.realm_index - a_realm).abs() <= 1
+                    })
+            })
+            .collect();
+        if !local_cands.is_empty() {
+            b_opt = Some(local_cands[rng.randi_range(0, (local_cands.len() - 1) as i32) as usize]);
+            break;
+        }
+        if fighters.len() < 20 {
+            let mut ib = rng.randi_range(0, (fighters.len() - 2) as i32) as usize;
+            if ib >= ia {
+                ib += 1;
+            }
+            b_opt = Some(fighters[ib]);
+            break;
+        }
     }
-    let a = fighters[ia];
-    let b = fighters[ib];
+    let Some(b) = b_opt else {
+        return DuelTickResult::default();
+    };
     let pow_a = db.people.get(a).and_then(|p| p.power).unwrap_or(1.0);
     let pow_b = db.people.get(b).and_then(|p| p.power).unwrap_or(1.0);
     let duel_seed = u64::from(sim_core::fnv1a_32_str(&format!(
         "s5_duel:{seed}:{year}:{season}:{a}:{b}"
     )));
-    let res = resolve_duel_combat(None, None, None, pow_a, pow_b, duel_seed, rng);
+    let rated_elo = |pid: PersonId| -> Option<f64> {
+        let rec = db.ratings.get(&pid.to_string())?;
+        if rec.state.as_deref() == Some("gone") {
+            return None;
+        }
+        Some(rec.base? + rec.offset.unwrap_or(0.0))
+    };
+    let (pa_prof, pb_prof, constants) = match combat {
+        Some(c) => (c.profiles.get(&a), c.profiles.get(&b), Some(c.constants)),
+        None => (None, None, None),
+    };
+    let res = if pa_prof.is_some() && pb_prof.is_some() && constants.is_some() {
+        resolve_duel_combat(pa_prof, pb_prof, constants, pow_a, pow_b, duel_seed, rng)
+    } else if let (Some(ea), Some(eb)) = (rated_elo(a), rated_elo(b)) {
+        // Formula F world-fight Elo probability with vitality (`health_elo`) and `khi_van`
+        // (`rating_service.gd:2273-2295`, `RC15-3B-P2-07`).
+        let chance = formula_f_elo_win_chance(db, a, b, ea, eb, cfg);
+        let roll = f64::from(rng.randf());
+        DuelResult {
+            a_won: roll < chance,
+            chance,
+            roll,
+            elo_gap: (ea - eb).abs(),
+        }
+    } else {
+        resolve_duel_combat(None, None, None, pow_a, pow_b, duel_seed, rng)
+    };
     let (winner, loser, w_pow, l_pow) = if res.a_won {
         (a, b, pow_a, pow_b)
     } else {
@@ -222,32 +436,41 @@ pub fn run_s5_duels(
         .get(a)
         .and_then(|p| p.location_id.clone())
         .unwrap_or_default();
-    let kp = duel_kill_chance(w_pow, l_pow, false, cfg);
+    let (w_elo, l_elo, use_elo) = match (rated_elo(winner), rated_elo(loser)) {
+        (Some(we), Some(le)) => (we, le, true),
+        _ => (w_pow, l_pow, false),
+    };
+    let kp = duel_kill_chance(w_elo, l_elo, use_elo, cfg);
     let mut is_lethal = kp > 0.0
         && !db.people.get(loser).is_some_and(|p| p.is_player)
-        && f64::from(rng.randf()) < kp;
+        && (kp >= 1.0 || f64::from(rng.randf()) < kp);
     if is_lethal && is_protected_bond_pair(db, winner, loser) {
         is_lethal = false;
     }
-    let _ = capture_spectator_replay(
-        db,
-        cfg.replay_ring_cap,
-        &ReplayCapture {
-            a_id: a,
-            b_id: b,
-            place_id: &place,
-            year,
-            season,
-            winner_id: winner,
-            lethal: is_lethal,
-            chance: res.chance,
-            roll: res.roll,
-            situation: "world_duel",
-            seed,
-        },
-    );
+    // Only record spectator replays for player-adjacent or observer-watched duels (`RC6-03-P1-34`).
+    let is_watched = is_duelist_watched(db, a) || is_duelist_watched(db, b);
+    if is_watched {
+        let _ = capture_spectator_replay(
+            db,
+            cfg.replay_ring_cap,
+            &ReplayCapture {
+                a_id: a,
+                b_id: b,
+                place_id: &place,
+                year,
+                season,
+                winner_id: winner,
+                lethal: is_lethal,
+                chance: res.chance,
+                roll: res.roll,
+                situation: "world_duel",
+                seed,
+            },
+        );
+    }
+    let is_underdog = duel_is_underdog(w_elo, l_elo);
     if is_lethal {
-        let _ = npc_death(
+        let _ = npc_death_deferred_silent(
             db,
             &DeathRequest {
                 person_id: loser,
@@ -260,22 +483,56 @@ pub fn run_s5_duels(
                 next_player_id: None,
             },
         );
+        log_tick_duel_kill(db, winner, loser, year, season, &place, is_underdog);
     }
-    if duel_is_underdog(w_pow, l_pow) {
+    let rival_delta = TiesConfig::default().delta_close_fight_rival;
+    if is_underdog {
+        let abs_season = i64::from(year) * 4 + i64::from(season);
+        if !is_lethal && let Some(lp) = db.people.get_mut(loser) {
+            let _ = grant_gained_trait(lp, "humbled", "", abs_season, DEFAULT_GAINED_FADE_SEASONS);
+        }
+        if let Some(wp) = db.people.get_mut(winner) {
+            let _ = grant_gained_trait(wp, "renowned", "", abs_season, DEFAULT_GAINED_FADE_SEASONS);
+        }
+        if !is_lethal {
+            let _ = crate::bilingual::log_bilingual(
+                db,
+                crate::bilingual::BilingualEvent {
+                    year: i64::from(year),
+                    season: i64::from(season),
+                    event_type: "tick_duel".to_owned(),
+                    en: format!("{winner} upset {loser} in a duel."),
+                    vi: format!("{winner} vượt cấp đánh bại {loser}."),
+                    people: vec![winner.to_string(), loser.to_string()],
+                    places: if place.is_empty() {
+                        Vec::new()
+                    } else {
+                        vec![place.clone()]
+                    },
+                    data: json!({"upset": true, "lethal": false})
+                        .as_object()
+                        .cloned()
+                        .unwrap_or_default(),
+                    news: false,
+                },
+            );
+        }
         enqueue_tie_op(
             db,
             "soft",
             winner,
             loser,
-            json!({"sk": "rival", "delta": 30, "cause": {"kind": "underdog_duel"}}),
+            json!({"sk": "rival", "delta": rival_delta, "cause": {"kind": "underdog_duel"}}),
         );
-    } else if w_pow.min(l_pow) >= cfg.rival_power_ratio * w_pow.max(l_pow) {
+    } else if (use_elo && (w_elo - l_elo).abs() <= cfg.rival_gap)
+        || (!use_elo && w_elo.min(l_elo) >= cfg.rival_power_ratio * w_elo.max(l_elo))
+    {
         enqueue_tie_op(
             db,
             "soft",
             a,
             b,
-            json!({"sk": "rival", "delta": 30, "cause": {"kind": "close_fight"}}),
+            json!({"sk": "rival", "delta": rival_delta, "cause": {"kind": "close_fight"}}),
         );
     }
     DuelTickResult {
@@ -286,6 +543,84 @@ pub fn run_s5_duels(
     }
 }
 
+/// Formula F world-fight Elo win probability including `health_elo` vitality scaling and
+/// `khi_van` fortune offset (`rating_service.gd:2273-2295`, `RC15-3B-P2-07`).
+#[must_use]
+pub fn formula_f_elo_win_chance(
+    db: &WorldDb,
+    a: PersonId,
+    b: PersonId,
+    ea: f64,
+    eb: f64,
+    cfg: &DuelConfig,
+) -> f64 {
+    let floor_v = cfg.injured_power_floor.max(1e-6);
+    let vit_of = |pid: PersonId| -> f64 {
+        let raw = db.people.get(pid).map_or(1.0, |p| p.vitality);
+        // Default PersonRecord has vitality == 0.0 when unset in synthetic fixtures; treat 0.0 as healthy 1.0
+        // only when `injured_seasons` is absent, otherwise honor explicit injury vitality!
+        let eff = if raw <= 0.0
+            && db
+                .people
+                .get(pid)
+                .is_none_or(|p| p.injured_seasons.unwrap_or(0) <= 0)
+        {
+            1.0
+        } else {
+            raw
+        };
+        eff.max(floor_v)
+    };
+    let kv_of = |pid: PersonId| -> f64 {
+        db.people
+            .get(pid)
+            .and_then(|p| p.thien_phu.as_ref())
+            .map_or(50.0, |tp| tp.khi_van)
+    };
+    let roll_a = ea + cfg.health_elo * gmath::ln(vit_of(a)) / std::f64::consts::LN_10;
+    let roll_b = eb + cfg.health_elo * gmath::ln(vit_of(b)) / std::f64::consts::LN_10;
+    let base_exp = 1.0 / (1.0 + gmath::pow(10.0, (roll_b - roll_a) / 400.0));
+    let raw_chance = base_exp + (kv_of(a) - kv_of(b)) * cfg.khi_van_per_point;
+    raw_chance.clamp(cfg.min_win_chance, cfg.max_win_chance)
+}
+
+fn watch_container_contains(val: Option<&Value>, ps: &str) -> bool {
+    let entry_matches = |v: &Value| {
+        v.as_str() == Some(ps)
+            || v.get("pid").and_then(Value::as_str) == Some(ps)
+            || v.get("id").and_then(Value::as_str) == Some(ps)
+    };
+    match val {
+        Some(Value::Array(arr)) => arr.iter().any(entry_matches),
+        Some(Value::Object(map)) => map.contains_key(ps) || map.values().any(entry_matches),
+        _ => false,
+    }
+}
+
+/// Returns `true` when `pid` is the player or observer-watched via typed `observer_watched`,
+/// `w_meta["watch_ids"]`, or `w_observer_state["watchlist_npcs" | "memorials"]` (handling both
+/// `Array` and `Object` containers, `RC6-03-P1-34`, `RC3B-P2-08`).
+#[must_use]
+pub fn is_duelist_watched(db: &WorldDb, pid: PersonId) -> bool {
+    if db
+        .people
+        .get(pid)
+        .is_some_and(|p| p.is_player || p.observer_watched == Some(true))
+    {
+        return true;
+    }
+    let ps = pid.to_string();
+    let in_meta = watch_container_contains(
+        db.world.w_meta.as_ref().and_then(|m| m.get("watch_ids")),
+        &ps,
+    );
+    let in_obs = db.world.w_observer_state.as_ref().is_some_and(|m| {
+        watch_container_contains(m.get("watchlist_npcs"), &ps)
+            || watch_container_contains(m.get("memorials"), &ps)
+    });
+    in_meta || in_obs
+}
+
 fn is_protected_bond_pair(db: &WorldDb, a: PersonId, b: PersonId) -> bool {
     let Some(tid) = db.tie_by_pair(a, b) else {
         return false;
@@ -294,5 +629,10 @@ fn is_protected_bond_pair(db: &WorldDb, a: PersonId, b: PersonId) -> bool {
         .get(tid)
         .and_then(|t| t.pin.as_ref())
         .and_then(Value::as_object)
-        .is_some_and(|pin| pin.contains_key("ket_nghia") || pin.contains_key("su_do"))
+        .is_some_and(|pin| {
+            pin.contains_key("ket_nghia")
+                || pin.contains_key("su_do")
+                || pin.contains_key("dao_lu")
+                || pin.contains_key("kin")
+        })
 }

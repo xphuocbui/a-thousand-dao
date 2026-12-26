@@ -1,8 +1,8 @@
 /**
  * Single virtualized directory row for the Song-Ming Character Finder (`character_finder`).
  *
- * Displays painted portrait (`resolvePortraitUrl`), realm badge, sect badge, age/stage,
- * power rating, and quick Watch (`observer_watch`) / Inspect / Interact actions.
+ * Fixes RC08-P3-10 (moves `person_id` out of visible inline text), RC08-P1-47 (`locked`),
+ * and RC08-P2-04 (`zh_CN`).
  */
 
 import type { CharacterFinderRowDto } from "@ttd/bridge-types";
@@ -20,6 +20,7 @@ export interface FinderRowProps {
   readonly row: CharacterFinderRowDto;
   readonly lang: UiLang;
   readonly watched: boolean;
+  readonly locked?: boolean;
   readonly onToggleWatch: (personId: string) => void;
 }
 
@@ -28,6 +29,7 @@ export function FinderRow({
   row,
   lang,
   watched,
+  locked = false,
   onToggleWatch,
 }: FinderRowProps) {
   const portrait = resolvePortraitUrl({
@@ -42,6 +44,7 @@ export function FinderRow({
   return (
     <div
       data-testid={`finder-row-${row.person_id}`}
+      data-person-id={row.person_id}
       style={{
         width: "100%",
         height: 52,
@@ -59,6 +62,7 @@ export function FinderRow({
     >
       <button
         type="button"
+        aria-label={`${row.name} (${row.person_id})`}
         onClick={() => navigateToWindow("character", row.person_id)}
         style={{
           flex: 1,
@@ -93,7 +97,7 @@ export function FinderRow({
             alt={row.name}
             width={36}
             height={36}
-            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+            style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", display: "block" }}
           />
         </span>
 
@@ -109,12 +113,9 @@ export function FinderRow({
             >
               {row.name}
             </strong>
-            <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
-              {row.person_id}
-            </span>
             {!row.alive && (
               <span style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-cinnabar-light)", color: "var(--ttd-cinnabar-light)" }}>
-                {uiText(lang, "Fallen", "Đã mất")}
+                {uiText(lang, "Fallen", "Đã mất", "已故")}
               </span>
             )}
           </span>
@@ -140,13 +141,14 @@ export function FinderRow({
         <button
           type="button"
           className={`ttd-btn ttd-btn-compact ${watched ? "ttd-btn-active" : ""}`}
-          title={uiText(lang, "Toggle Watchlist", "Theo dõi")}
+          disabled={locked}
+          title={uiText(lang, "Toggle Watchlist", "Theo dõi", "切换关注")}
           onClick={() => onToggleWatch(row.person_id)}
           style={{ padding: "3px 6px" }}
         >
           <img
             src={watched ? "/assets/icons/ui/badge_watch_star_double.png" : "/assets/icons/ui/badge_watch_star.png"}
-            alt={uiText(lang, "Watch", "Theo dõi")}
+            alt={uiText(lang, "Watch", "Theo dõi", "关注")}
             width={13}
             height={13}
             style={{ objectFit: "contain", display: "block" }}
@@ -155,13 +157,13 @@ export function FinderRow({
         <button
           type="button"
           className="ttd-btn ttd-btn-compact"
-          title={uiText(lang, "Social ties", "Nhân duyên")}
+          title={uiText(lang, "Social ties", "Nhân duyên", "人情羁绊")}
           onClick={() => navigateToWindow("relationships", row.person_id)}
           style={{ padding: "3px 6px" }}
         >
           <img
             src="/assets/icons/ui/bubble_people.png"
-            alt={uiText(lang, "Interact", "Giao hảo")}
+            alt={uiText(lang, "Interact", "Giao hảo", "结交")}
             width={13}
             height={13}
             style={{ objectFit: "contain", display: "block" }}

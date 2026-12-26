@@ -234,11 +234,12 @@ export function sampleRigParticles(
       y += Math.sin(ang) * rad * 0.65;
       scale = 0.26 * (1 - t * 0.4);
     } else if (spec.preset === "ward_shatter") {
-      const burst = t * 2.6 * motion;
+      const shatterMotion = reducedMotion ? 0 : motion;
+      const burst = t * 2.6 * shatterMotion;
       x += Math.cos(ang) * burst;
-      y += Math.sin(ang) * burst - t * t * 0.9 * motion;
-      scale = 0.22 * (1 - t * 0.35);
-      rotZ = ang + t * 5.2 * motion;
+      y += Math.sin(ang) * burst - t * t * 0.9 * shatterMotion;
+      scale = reducedMotion ? 0 : 0.22 * (1 - t * 0.35 * shatterMotion);
+      rotZ = ang + t * 5.2 * shatterMotion;
     } else {
       const spiral = ang + t * 4.5 * motion;
       const rad = (1.6 - t * 0.9 * motion) * (0.7 + 0.3 * Math.sin(f * 11));
@@ -248,6 +249,7 @@ export function sampleRigParticles(
       rotZ = spiral;
     }
 
+    const suppressCalmShatter = spec.preset === "ward_shatter" && reducedMotion;
     const mixT = i % 2 === 0 ? 0.2 : 0.75;
     out.push({
       x,
@@ -258,7 +260,7 @@ export function sampleRigParticles(
       r: pal.mid[0] * (1 - mixT) + pal.core[0] * mixT,
       g: pal.mid[1] * (1 - mixT) + pal.core[1] * mixT,
       b: pal.mid[2] * (1 - mixT) + pal.core[2] * mixT,
-      a: env * (reducedMotion ? 0.42 : 0.85),
+      a: suppressCalmShatter ? 0 : env * (reducedMotion ? 0.42 : 0.85),
       phase: f,
       propUrl,
     });

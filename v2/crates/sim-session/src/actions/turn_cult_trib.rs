@@ -1,47 +1,152 @@
-//! Tribulation execution, ascension, and reward materialization helpers for `turn_cult`.
+//! Tribulation execution and ascension orchestration for `turn_cult`.
 
 use serde_json::{Value, json};
 use sim_api::Reply;
 use sim_combat::tribulation::{
-    TribulationBossWave, TribulationRunParams, effective_pool_mult, run_tribulation,
+    TalismanSettleInput, TribulationBossWave, TribulationRunParams,
+    effective_pool_mult_with_sanctuary, run_tribulation, settle_talismans,
 };
 use sim_combat::tribulation_rules::{
     TribulationStepConfig, bosses_for_step, compile_tribulation_boss,
-    compute_tribulation_id_with_setup, draw_waves_slotted, reward_choices_from_bosses, step_by_id,
+    compute_tribulation_id_with_setup, draw_waves_slotted, reward_choices_from_bosses,
+    sanctuary_bonus_rest_pulses, step_by_id,
 };
-use sim_core::{IdKey, ItemId, PersonId};
-use sim_data::{DataVal, GameData, ItemRecord, PersonRecord};
+use sim_core::{ItemId, PersonId};
+use sim_data::{DataVal, GameData, PersonRecord};
 
-use crate::actions::{ActionCtx, ack, err};
+use super::turn_cult_death::end_player_life;
+use super::turn_cult_equip::{clear_exhausted_prep_slot, resolve_fight_prep_slot};
+use super::{PavilionQuote, is_item_available, pay_pavilion_fee, tinh_that_pavilion_quote};
+use crate::actions::combat_settle::has_slotted_shield_ward;
+use crate::actions::story::has_real_pending_event;
+use crate::actions::{ActionCtx, ack, err, parse_item_id};
 use crate::views::fight::{
-    CompileGraphs, compile_person_profile_with_env, get_or_compile_combat_env,
+    CompileGraphs, FightCompileContext, compile_person_profile_with_ctx,
+    get_or_compile_combat_env_arc,
 };
 use crate::views::resolve_person_id;
+
+/// Oracle `tribulation_rules.gd::setup_hash` (Rule 4, AC-TK-17/21): FNV-1a 32-bit hash of the
+/// compiled profile's canonical stat text plus the locked foreseen prep (`RC15-5A-67`).
+fn setup_hash(prof: &sim_combat::types::profile::Profile, prep: &str) -> i64 {
+    let res: Vec<String> = prof.resist.iter().map(|r| format!("{r:.6}")).collect();
+    let text = format!(
+        "r={};sm={:.6};m={:.6};nb={:.6};nq={:.6}|w={:.6},{:.6},{:.6},{:.6};b={:.6},{:.6},{:.6},{:.6}|c={:.6},{:.6},{:.6},{:.6};rg={:.6},{:.6},{:.6},{:.6},{:.6}|res={}|prep={prep}",
+        prof.realm,
+        prof.stage_mult,
+        prof.m,
+        prof.n_body,
+        prof.n_qi,
+        prof.ward_pts,
+        prof.ward_layer,
+        prof.drain,
+        prof.block,
+        prof.body_pts,
+        prof.body_block,
+        prof.bs_mult,
+        prof.body_shield,
+        prof.crit,
+        prof.crit_mult,
+        prof.evade,
+        prof.acc,
+        prof.regen_bonus,
+        prof.hregen,
+        prof.healing,
+        prof.cost_red,
+        prof.reserved,
+        res.join(","),
+    );
+    let mut h: u32 = 0x811c_9dc5;
+    for b in text.bytes() {
+        h ^= u32::from(b);
+        h = h.wrapping_mul(0x0100_0193);
+    }
+    i64::from(h)
+}
+
+fn has_held_effect(person: &PersonRecord, ctx: &ActionCtx<'_>, target: &str) -> bool {
+    let matches_target = |ef: &str| sim_rules::dao::base_effect_name(ef) == target;
+    if let Some(g) = ctx.dao_graph
+        && g.held_effects(&person.tree_nodes)
+            .iter()
+            .any(|ef| matches_target(ef))
+    {
+        return true;
+    }
+    if let Some(mi) = ctx.mastery_idx {
+        let mut active: sim_core::OrdMap<u32, String> = sim_core::OrdMap::new();
+        if let Some(m) = person.dao_do_masteries.as_ref().and_then(Value::as_object) {
+            for (k, v) in m {
+                if let (Ok(cid), Some(mid)) = (k.parse::<u32>(), v.as_str()) {
+                    active.insert(cid, mid.to_owned());
+                }
+            }
+        }
+        if mi.held_effects(&active).iter().any(|ef| matches_target(ef)) {
+            return true;
+        }
+    }
+    if let Some(wc) = ctx.way_catalog {
+        let wstate = crate::views::dao::way_state_from_person(person, ctx.db);
+        if sim_rules::dao::way::held_effects(wc, &wstate)
+            .iter()
+            .any(|ef| matches_target(ef))
+        {
+            return true;
+        }
+    }
+    false
+}
 
 pub(super) fn run_tribulation_step(
     pid: PersonId,
     person: &PersonRecord,
     step: &TribulationStepConfig,
     gd: &GameData,
+    set_pending_reward: bool,
+    prepaid_sanctuary: Option<bool>,
     ctx: &mut ActionCtx<'_>,
 ) -> Result<bool, (&'static str, String)> {
     let pool = bosses_for_step(gd, &step.id);
-    let tk_id = compute_tribulation_id_with_setup(
-        ctx.seed as i64,
-        &person.id,
-        &step.id,
-        ctx.abs_season(),
-        0,
-    );
-    let drawn = draw_waves_slotted(&pool, step.wave_count, tk_id, step.wave_slots);
-    if drawn.is_empty() {
-        return Err((
-            "tribulation_compile_failed",
-            format!("No bosses available for '{}'.", step.id),
-        ));
-    }
-    let (k, lib) = get_or_compile_combat_env(gd).map_err(|e| ("tribulation_compile_failed", e))?;
-    let player_prof = compile_person_profile_with_env(
+    let pav = person
+        .location_id
+        .as_deref()
+        .map_or(PavilionQuote::inactive(), |loc| {
+            tinh_that_pavilion_quote(gd, ctx.db, person, loc)
+        });
+    let player_holder = ctx.holder_of(pid);
+    // RC5A-P1-16: apply sanctuary mitigation ONLY when fee is already paid, owner-exempt, or affordable & collected.
+    // RC15-5A-15: ordinary realm tribulations pass `Some(false)` (sanctuary is Ascension-only).
+    let (sanctuary_active, charge_sanctuary_here) = match prepaid_sanctuary {
+        Some(already_active) => (already_active && pav.active, false),
+        None => {
+            let affordable = pav.active
+                && (pav.fee_lt <= 0.0 || ctx.db.ledger.balance(&player_holder) >= pav.fee_lt);
+            (affordable, affordable && pav.fee_lt > 0.0)
+        }
+    };
+    // RC15-5A-32: debit the sanctuary fee BEFORE compiling so formation-lay affordability is
+    // judged against the post-fee purse; refunded on any compile failure below.
+    let sanctuary_paid = if charge_sanctuary_here {
+        pay_pavilion_fee(ctx.db, &player_holder, pav.fee_lt, pav.holding_sect)
+    } else {
+        None
+    };
+    let refund = |ctx: &mut ActionCtx<'_>| {
+        if let Some((paid, sect_opt)) = sanctuary_paid {
+            super::refund_pavilion_fee(ctx.db, &player_holder, paid, sect_opt);
+        }
+    };
+    let (k, lib) = match get_or_compile_combat_env_arc(gd) {
+        Ok(env) => env,
+        Err(e) => {
+            refund(ctx);
+            return Err(("tribulation_compile_failed", e));
+        }
+    };
+    // RC15-5A-13 / RC15-5A-52 (`IC-W15-M3-INT-03`): tribulations never compile combat belt pills
+    // and always resolve fight prep from the `"foreseen"` preset (v1 `game_session.gd:8903-8925`).
+    let player_prof = match compile_person_profile_with_ctx(
         person,
         ctx.db,
         gd,
@@ -53,32 +158,228 @@ pub(super) fn run_tribulation_step(
             way_catalog: ctx.way_catalog,
             ..CompileGraphs::default()
         },
-    )
-    .map_err(|e| ("tribulation_compile_failed", e))?;
+        FightCompileContext {
+            exclude_belt_pills: true,
+            prep_preset_override: Some("foreseen"),
+            ..FightCompileContext::default()
+        },
+    ) {
+        Ok(p) => p,
+        Err(e) => {
+            refund(ctx);
+            return Err(("tribulation_compile_failed", e));
+        }
+    };
+    let prep_key = person
+        .diagram_preset_foreseen
+        .as_ref()
+        .map(|d| {
+            format!(
+                "{}/{}",
+                d.offense_talisman.as_deref().unwrap_or(""),
+                d.defense_talisman.as_deref().unwrap_or("")
+            )
+        })
+        .unwrap_or_default();
+    let setup_h = person
+        .extras
+        .get("fight_prep")
+        .and_then(|fp| fp.get("setup_h"))
+        .and_then(Value::as_i64)
+        .unwrap_or_else(|| setup_hash(&player_prof, &prep_key));
+    let tk_id = compute_tribulation_id_with_setup(
+        ctx.seed as i64,
+        &person.id,
+        &step.id,
+        ctx.abs_season(),
+        setup_h,
+    );
+    let drawn = draw_waves_slotted(&pool, step.wave_count, tk_id, step.wave_slots);
+    if drawn.is_empty() {
+        refund(ctx);
+        return Err((
+            "tribulation_compile_failed",
+            format!("No bosses available for '{}'.", step.id),
+        ));
+    }
+    let sheet = crate::views::fight::fight_compile::build_full_sheet(
+        person,
+        ctx.db,
+        gd,
+        CompileGraphs {
+            dao_graph: ctx.dao_graph,
+            mastery_idx: ctx.mastery_idx,
+            way_catalog: ctx.way_catalog,
+            ..CompileGraphs::default()
+        },
+    );
+    let sanctuary_prep_mult = if sanctuary_active {
+        (1.0 + (1.0 - pav.backlash_mult)).clamp(1.0, 1.5)
+    } else {
+        1.0
+    };
+    let sanctuary_m_eff_floor = gd
+        .tribulation_rules
+        .config
+        .get("sanctuary_m_eff_floor")
+        .and_then(DataVal::as_f64)
+        .unwrap_or(step.sanctuary_m_eff_floor);
     let mut waves = Vec::with_capacity(drawn.len());
+    let mut wave_raw_m_eff = Vec::with_capacity(drawn.len());
     for (idx, bdef) in drawn.iter().enumerate() {
-        let (m_eff, _, _) =
-            effective_pool_mult(bdef.boss_pool_mult, step.pool_ramp, idx + 1, step.m_cap);
-        let mut kb = k.clone();
-        let bp = compile_tribulation_boss(
+        let (raw_m, _, _) = sim_combat::tribulation::effective_pool_mult(
+            bdef.boss_pool_mult,
+            step.pool_ramp,
+            idx + 1,
+            step.m_cap,
+        );
+        wave_raw_m_eff.push(raw_m);
+        let (m_eff, _, _) = effective_pool_mult_with_sanctuary(
+            bdef.boss_pool_mult,
+            step.pool_ramp,
+            idx + 1,
+            step.m_cap,
+            sanctuary_prep_mult,
+            sanctuary_m_eff_floor,
+        );
+        let kb = (*k).clone();
+        let bp = match compile_tribulation_boss(
             bdef,
             step.to_realm_index.max(0) as usize,
             m_eff,
-            &mut kb,
+            &kb,
             &lib,
-        )
-        .map_err(|e| ("tribulation_compile_failed", e))?;
+        ) {
+            Ok(bp) => bp,
+            Err(e) => {
+                refund(ctx);
+                return Err(("tribulation_compile_failed", e));
+            }
+        };
         waves.push(TribulationBossWave {
             boss_id: bdef.id.clone(),
             profile: bp,
         });
     }
     if waves.len() != drawn.len() {
+        refund(ctx);
         return Err((
             "tribulation_compile_failed",
             "Failed to compile all tribulation waves.".to_owned(),
         ));
     }
+
+    // Commit point: charge formation lay fuel AFTER profile + boss waves compile cleanly.
+    // RC15-5A-68: `diagram_always` is a StatSheet FLAG, not a held effect name.
+    let has_diagram_always = sheet.has_flag("diagram_always");
+    let _ = crate::actions::observer::charge_formation_lay_fuel(
+        ctx.db,
+        gd,
+        pid,
+        false,
+        has_diagram_always,
+    );
+
+    // RC14-5A-17 (`IC-W14-M1-05`): Key per-tier talisman stock strictly by `tal:<tpl>:t<tier>`
+    // so Tier-0 stacks can never replenish slotted Tier-4 talismans across waves.
+    let mut stock: sim_core::OrdMap<String, i32> = sim_core::OrdMap::new();
+    let mut run_remaining: sim_core::OrdMap<String, i32> = sim_core::OrdMap::new();
+    let p_str = pid.to_string();
+    // RC5A-P1-16: align foreseen Phù Bảo armed/latch semantics strictly with `fight_compile_phu_bao.rs`.
+    let mut pb_item_opt: Option<(ItemId, i32)> = None;
+    if let Some(pb_slot) = person.slotted_phu_bao.as_ref().and_then(Value::as_object)
+        && let Some(pb_id_str) = pb_slot
+            .get("item_id")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+        && let Some(pb_iid) = parse_item_id(pb_id_str)
+        && let Some(pb_it) = ctx.db.items.get(pb_iid)
+        && is_item_available(pb_it, &p_str)
+        && pb_it.is_phu_bao == Some(true)
+    {
+        let safety_latch = person
+            .extras
+            .get("phu_bao_safety_latch")
+            .and_then(Value::as_bool)
+            .unwrap_or(true);
+        let explicit_armed = person
+            .extras
+            .get("phu_bao_armed")
+            .or_else(|| pb_slot.get("armed"))
+            .and_then(Value::as_bool);
+        let armed = explicit_armed.unwrap_or(!safety_latch);
+        let ch = pb_it.charges.unwrap_or(0.0).max(0.0) as i32;
+        if armed && ch > 0 {
+            pb_item_opt = Some((pb_iid, ch));
+        }
+    }
+    for &iid in ctx.db.items_by_owner(&p_str) {
+        let Some(it) = ctx.db.items.get(iid) else {
+            continue;
+        };
+        if !is_item_available(it, &p_str) {
+            continue;
+        }
+        if it.is_phu_bao != Some(true) && it.kind.as_deref().is_some_and(|k| k.contains("talisman"))
+        {
+            let tpl = crate::actions::item_template_id(it);
+            if tpl.is_empty() {
+                continue;
+            }
+            let tier = it.tier.unwrap_or(0).max(0);
+            let q = it.qty.unwrap_or(1.0).max(0.0) as i32;
+            if q > 0 {
+                let tier_key = format!("tal:{tpl}:t{tier}");
+                let prev = run_remaining.get(&tier_key).copied().unwrap_or(0);
+                let next_q = prev.saturating_add(q);
+                run_remaining.insert(tier_key.clone(), next_q);
+                stock.insert(tier_key, next_q);
+            }
+        }
+    }
+
+    // RC5A-P1-16: compute `sanctuary_bonus_rest_pulses` from config & `sanctuary_prep_mult`.
+    let rest_scale = gd
+        .tribulation_rules
+        .config
+        .get("sanctuary_rest_pulse_scale")
+        .and_then(DataVal::as_f64)
+        .unwrap_or(step.sanctuary_rest_pulse_scale);
+    let computed_bonus_pulses = sanctuary_bonus_rest_pulses(sanctuary_prep_mult, rest_scale);
+    let bonus_rest_pulses = person
+        .extras
+        .get("sanctuary_bonus_rest_pulses")
+        .or_else(|| person.extras.get("tribulation_bonus_rest_pulses"))
+        .and_then(Value::as_u64)
+        .map_or(computed_bonus_pulses, |v| {
+            (v as usize).max(computed_bonus_pulses)
+        });
+
+    // RC5A-P1-16: compute `fight_stock_cap` from sheet `talisman_stock` (+ World in a Sleeve).
+    let extra_stock = i64::from(has_held_effect(person, ctx, "World in a Sleeve"));
+    let fight_stock_cap = (sim_rules::crafting::talismans::fight_stock_cap(Some(&sheet), gd)
+        + extra_stock)
+        .clamp(1, i64::from(i32::MAX)) as i32;
+
+    let pb_charges_init = pb_item_opt.map_or(0, |(_, c)| c);
+    let pb_armed = pb_item_opt.is_some();
+    let keep_half_k = gd
+        .crafting_talismans
+        .config
+        .get("keep_half_k")
+        .and_then(DataVal::as_f64)
+        .unwrap_or(100.0);
+
+    // RC15-5A-52: settle fight-prep talismans from the SAME `"foreseen"` preset used to compile.
+    let active_preset = "foreseen".to_owned();
+    let has_ward = has_slotted_shield_ward(person, ctx.db, gd);
+    let off_resolved = resolve_fight_prep_slot(person, &active_preset, ctx.db, gd, true, has_ward);
+    let def_resolved = resolve_fight_prep_slot(person, &active_preset, ctx.db, gd, false, has_ward);
+    let off_iid = off_resolved.as_ref().and_then(|(_, id)| *id);
+    let def_iid = def_resolved.as_ref().and_then(|(_, id)| *id);
+    let offense_prep = off_resolved.map(|(u, _)| u);
+    let defense_prep = def_resolved.map(|(u, _)| u);
+
     let tk_res = run_tribulation(
         &player_prof,
         &waves,
@@ -87,10 +388,137 @@ pub(super) fn run_tribulation_step(
             tribulation_id: tk_id,
             start_vitality: person.vitality,
             rest_pulses: step.rest_pulses,
+            bonus_rest_pulses,
+            sanctuary_prep_mult,
+            sanctuary_m_eff_floor,
+            wave_raw_m_eff,
+            sanctuary_already_applied: true,
+            fight_stock_cap,
+            pb_armed,
+            run_pb_charges: pb_charges_init,
+            stock,
+            run_remaining,
             ..TribulationRunParams::default()
         },
         &k,
     );
+    let settle_plan = settle_talismans(&TalismanSettleInput {
+        world_seed: ctx.seed as i64,
+        tribulation_id: tk_id,
+        talisman_keep_pct: sheet.total("talisman_keep_pct").max(0.0),
+        keep_half_k,
+        phu_bao_charges_initial: if pb_armed { pb_charges_init } else { -1 },
+        phu_bao_charges_used: tk_res.phu_bao_charges_used,
+        offense_prep,
+        defense_prep,
+        slotted_combat: tk_res.slotted_talisman_usages.clone(),
+        legacy_stock: tk_res.legacy_spent_stock.clone(),
+    });
+    // RC5A-P1-16 (`IC-20`): `settle_talismans` returns `phu_bao_charges_left == -1` when `pb_used == 0`.
+    // When burned (0 charges left), unslot `slotted_phu_bao` and remove the burned Phù Bảo item.
+    if let Some((pb_iid, _)) = pb_item_opt
+        && settle_plan.phu_bao_charges_used > 0
+        && settle_plan.phu_bao_charges_left >= 0
+    {
+        if settle_plan.phu_bao_burned || settle_plan.phu_bao_charges_left <= 0 {
+            let _ = ctx.db.remove_item(pb_iid);
+            if let Some(p) = ctx.db.people.get_mut(pid) {
+                p.slotted_phu_bao = None;
+            }
+        } else if let Some(it) = ctx.db.items.get_mut(pb_iid) {
+            it.charges = Some(f64::from(settle_plan.phu_bao_charges_left));
+        }
+    }
+    for ded in &settle_plan.deductions {
+        let mut rem = ded.deducted.max(0) as f64;
+        let preferred = match ded.source {
+            "offense_prep" => off_iid,
+            "defense_prep" => def_iid,
+            _ => None,
+        };
+        let mut ids: Vec<ItemId> = Vec::new();
+        if let Some(piid) = preferred {
+            ids.push(piid);
+        }
+        for &iid in ctx.db.items_by_owner(&p_str) {
+            if !ids.contains(&iid) {
+                ids.push(iid);
+            }
+        }
+        for iid in ids {
+            if rem <= 1e-6 {
+                break;
+            }
+            let matches = ctx.db.items.get(iid).is_some_and(|it| {
+                is_item_available(it, &p_str)
+                    && it.is_phu_bao != Some(true)
+                    && it.kind.as_deref().is_some_and(|k| k.contains("talisman"))
+                    && crate::actions::item_template_id(it) == ded.template.as_str()
+                    && (ded.tier < 0 || it.tier.unwrap_or(0) as i32 == ded.tier)
+            });
+            if !matches {
+                continue;
+            }
+            let q = ctx.db.items.get(iid).and_then(|it| it.qty).unwrap_or(1.0);
+            if q <= rem + 1e-6 {
+                let _ = ctx.db.remove_item(iid);
+                rem -= q;
+            } else if let Some(it) = ctx.db.items.get_mut(iid) {
+                it.qty = Some(q - rem);
+                rem = 0.0;
+            }
+        }
+    }
+    clear_exhausted_prep_slot(ctx.db, pid, &active_preset, true);
+    clear_exhausted_prep_slot(ctx.db, pid, &active_preset, false);
+
+    // RC14-5A-45 (`IC-W14-M1-05`): Persist `end_meters` into `person.fight_meters` and apply
+    // F6 companion injury / swarm attrition outcomes (`beast_keeper.gd:2296`).
+    if !tk_res.end_meters.is_empty()
+        && let Some(p) = ctx.db.people.get_mut(pid)
+    {
+        let mut fm = p
+            .fight_meters
+            .as_ref()
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        for (mk, mv) in tk_res.end_meters.iter() {
+            if mv.is_finite() {
+                fm.insert(mk.clone(), json!(mv));
+            }
+        }
+        p.fight_meters = Some(Value::Object(fm));
+    }
+    let end_hp_frac = tk_res
+        .waves
+        .last()
+        .map_or(if tk_res.survived { 1.0 } else { 0.0 }, |w| {
+            if w.health_max > 0.0 {
+                (w.health_end / w.health_max).clamp(0.0, 1.0)
+            } else {
+                0.0
+            }
+        });
+    super::turn_cult_rewards::apply_tribulation_companion_outcomes(
+        &super::turn_cult_rewards::TribCompanionOutcomeArgs {
+            gd,
+            pid,
+            sheet: &sheet,
+            game_seed: ctx.seed as i64,
+            tk_id,
+            survived: tk_res.survived,
+            end_hp_frac,
+        },
+        ctx.db,
+    );
+
+    let last_boss_id = if !tk_res.fatal_boss_id.is_empty() {
+        tk_res.fatal_boss_id.clone()
+    } else {
+        drawn.last().map(|b| b.id.clone()).unwrap_or_default()
+    };
+    // RC5A-P1-16: never emit an unstored `trib_*` replay_fight_id.
     let summary = json!({
         "step_id": step.id,
         "survived": tk_res.survived,
@@ -98,38 +526,65 @@ pub(super) fn run_tribulation_step(
         "wave_count": tk_res.wave_count,
         "fatal_wave": tk_res.fatal_wave,
         "fatal_boss_id": tk_res.fatal_boss_id,
+        "boss_id": last_boss_id,
+        "replay_fight_id": Value::Null,
+        "sanctuary_prep_mult": sanctuary_prep_mult,
+        "bonus_rest_pulses": bonus_rest_pulses,
+        "fight_stock_cap": fight_stock_cap,
     });
     if !tk_res.survived {
         if let Some(p) = ctx.db.people.get_mut(pid) {
-            p.alive = false;
-            p.vitality = 0.0;
-            p.death_cause = Some(format!(
-                "Thiên Kiếp ({}, đợt {} — {})",
-                step.name, tk_res.fatal_wave, tk_res.fatal_boss_id
-            ));
             p.extras
                 .insert("last_tribulation_result".to_owned(), summary);
         }
-        ctx.db.rebuild_indices();
+        let boss_name = drawn
+            .iter()
+            .find(|b| b.id == tk_res.fatal_boss_id)
+            .map_or(tk_res.fatal_boss_id.as_str(), |b| b.name.as_str());
+        let cause = format!(
+            "Thiên Kiếp ({}, đợt {} — {boss_name})",
+            step.name, tk_res.fatal_wave
+        );
+        end_player_life(
+            ctx,
+            pid,
+            cause,
+            Some(&tk_res.fatal_boss_id),
+            "player_tribulation_failed",
+            false,
+        );
         return Ok(false);
     }
-    let choices = reward_choices_from_bosses(&drawn);
-    ctx.session.pending_tribulation_reward = json!({
-        "step_id": step.id,
-        "choices": choices.iter().map(|c| json!({
-            "reward_id": c.reward_id,
-            "kind": c.kind,
-            "template": c.template,
-            "qty": c.qty,
-            "rarity": c.rarity,
-            "quality": c.quality,
-            "age": c.age,
-            "tier": c.tier,
-            "way_id": c.way_id,
-            "label": c.label,
-            "summary": c.summary,
-        })).collect::<Vec<_>>(),
-    });
+    if set_pending_reward {
+        let choices = reward_choices_from_bosses(&drawn);
+        if choices.is_empty() {
+            ctx.session.pending_tribulation_reward = Value::Null;
+        } else {
+            ctx.session.pending_tribulation_reward = json!({
+                "step_id": step.id,
+                "choices": choices.iter().map(|c| json!({
+                    "reward_id": c.reward_id,
+                    "kind": c.kind,
+                    "template": c.template,
+                    "qty": c.qty,
+                    "rarity": c.rarity,
+                    "quality": c.quality,
+                    "age": c.age,
+                    "tier": c.tier,
+                    "way_id": c.way_id,
+                    "label": c.label,
+                    "summary": c.summary,
+                })).collect::<Vec<_>>(),
+            });
+        }
+    } else {
+        ctx.session.pending_tribulation_reward = Value::Null;
+        // RC14-5A-45: Escrow up to 2 distinct highest-wave Ascension rewards as heirlooms in Continue mode
+        // (`game_session.gd:9208-9254`, read by `sim-story/src/succession/estate.rs:103`).
+        if step.id == "hoa_than_to_ascension" && ctx.session.playthrough_mode == "continue" {
+            super::turn_cult_rewards::escrow_ascension_victory_rewards(pid, &drawn, ctx);
+        }
+    }
     if let Some(p) = ctx.db.people.get_mut(pid) {
         let mods: Vec<Value> = step
             .tempered_buff_mods
@@ -152,6 +607,9 @@ pub(super) fn run_tribulation_step(
         p.tribulation_buffs = Some(Value::Array(buffs));
         p.extras
             .insert("last_tribulation_result".to_owned(), summary);
+        // RC15-5A-53: one-shot marker so the host raises `on_tribulation_end`.
+        p.extras
+            .insert("tribulation_completed".to_owned(), Value::Bool(true));
         let ms = p.player_milestones.get_or_insert_with(|| json!({}));
         if let Some(mobj) = ms.as_object_mut() {
             mobj.insert("player_tribulation_survived".to_owned(), Value::Bool(true));
@@ -164,12 +622,18 @@ pub(super) fn attempt_ascension_inner(ctx: &mut ActionCtx<'_>) -> Reply {
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
+    if has_real_pending_event(&ctx.session.pending_event) {
+        return err("event_waiting", "event_waiting");
+    }
     let Some(gd) = ctx.game_data else {
         return err("game_data_not_loaded", "ascension requires GameData");
     };
     let Some(person) = ctx.db.people.get(pid).cloned() else {
         return err("no_player", "character missing");
     };
+    if person.extras.get("ascended").and_then(Value::as_bool) == Some(true) {
+        return err("already_ascended", "You have already ascended.");
+    }
     let Some(step) = step_by_id(gd, "hoa_than_to_ascension") else {
         return err(
             "ascension_unavailable",
@@ -182,18 +646,35 @@ pub(super) fn attempt_ascension_inner(ctx: &mut ActionCtx<'_>) -> Reply {
             "Must reach Hóa Thần Lv 110 to attempt ascension.",
         );
     }
-    match run_tribulation_step(pid, &person, &step, gd, ctx) {
+    if !ctx.session.tribulation_enabled
+        || !sim_combat::tribulation_rules::is_tribulation_enabled(gd)
+    {
+        end_player_life(
+            ctx,
+            pid,
+            "Ascended peacefully beyond the mortal realm.".to_owned(),
+            None,
+            "player_ascended",
+            true,
+        );
+        return ack(
+            "attempt_ascension",
+            "Ascended beyond the mortal realm!".to_owned(),
+        );
+    }
+    match run_tribulation_step(pid, &person, &step, gd, false, None, ctx) {
         Ok(true) => {
-            if let Some(p) = ctx.db.people.get_mut(pid) {
-                p.extras.insert("ascended".to_owned(), Value::Bool(true));
-                p.extras.insert(
-                    "ending_kind".to_owned(),
-                    Value::String("ascension".to_owned()),
-                );
-            }
+            end_player_life(
+                ctx,
+                pid,
+                "Ascended through the Heavenly Tribulation!".to_owned(),
+                None,
+                "player_ascended",
+                true,
+            );
             ack(
                 "attempt_ascension",
-                "Ascension tribulation survived!".to_owned(),
+                "Ascension tribulation survived! You have ascended.".to_owned(),
             )
         }
         Ok(false) => ack(
@@ -201,331 +682,5 @@ pub(super) fn attempt_ascension_inner(ctx: &mut ActionCtx<'_>) -> Reply {
             "Ascension tribulation claimed your life.".to_owned(),
         ),
         Err((code, msg)) => err(code, msg),
-    }
-}
-
-pub(super) fn choose_tribulation_reward_inner(reward_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
-    if ctx.session.pending_tribulation_reward.is_null() {
-        return err("no_tribulation_reward", "No tribulation reward is waiting.");
-    }
-    let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
-        return err("no_player", "no active character");
-    };
-    let pending = ctx.session.pending_tribulation_reward.clone();
-    let Some(arr) = pending.get("choices").and_then(Value::as_array) else {
-        return err(
-            "invalid_reward",
-            "Pending tribulation reward has no choices.",
-        );
-    };
-    if arr.is_empty() {
-        return err(
-            "invalid_reward",
-            "Pending tribulation reward has no choices.",
-        );
-    }
-    let chosen = if let Ok(idx) = reward_id.trim().parse::<usize>() {
-        arr.get(idx).cloned()
-    } else {
-        arr.iter()
-            .find(|c| {
-                c.get("reward_id").and_then(Value::as_str) == Some(reward_id)
-                    || c.get("template").and_then(Value::as_str) == Some(reward_id)
-            })
-            .cloned()
-    };
-    let Some(choice) = chosen else {
-        return err(
-            "invalid_reward",
-            format!("Unknown tribulation reward '{reward_id}'."),
-        );
-    };
-    let (tpl, resolved_name, qty) =
-        match materialize_tribulation_reward(pid, reward_id, &choice, ctx) {
-            Ok(res) => res,
-            Err((code, msg)) => return err(code, msg),
-        };
-    ctx.session.pending_tribulation_reward = Value::Null;
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.extras
-            .insert("last_trib_reward".to_owned(), Value::String(tpl));
-    }
-    ack(
-        "choose_tribulation_reward",
-        format!("claimed tribulation reward {resolved_name} x{qty:.0}"),
-    )
-}
-
-fn materialize_tribulation_reward(
-    pid: PersonId,
-    reward_id: &str,
-    choice: &Value,
-    ctx: &mut ActionCtx<'_>,
-) -> Result<(String, String, f64), (&'static str, String)> {
-    let kind = choice
-        .get("kind")
-        .and_then(Value::as_str)
-        .unwrap_or("treasure");
-    let tpl = choice
-        .get("template")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-        .unwrap_or(reward_id);
-    let qty = choice
-        .get("qty")
-        .and_then(Value::as_u64)
-        .unwrap_or(1)
-        .max(1) as f64;
-    let rarity = choice.get("rarity").and_then(Value::as_i64).unwrap_or(3);
-    let quality = choice.get("quality").and_then(Value::as_i64);
-    let age = choice.get("age").and_then(Value::as_f64);
-    let tier = choice.get("tier").and_then(Value::as_i64);
-    let label = choice
-        .get("label")
-        .and_then(Value::as_str)
-        .unwrap_or(tpl)
-        .to_owned();
-
-    let Some(gd) = ctx.game_data else {
-        return Err((
-            "game_data_not_loaded",
-            "reward materialization requires GameData".to_owned(),
-        ));
-    };
-    let mut item = ItemRecord {
-        owner_id: Some(pid.to_string()),
-        kind: Some(kind.to_owned()),
-        template_id: Some(tpl.to_owned()),
-        qty: Some(qty),
-        rarity: Some(rarity),
-        ..ItemRecord::default()
-    };
-    match kind {
-        "treasure" => {
-            let Some(t) = gd.items_treasures.get_by_key(tpl) else {
-                return Err((
-                    "unknown_reward_template",
-                    format!("Unknown treasure template '{tpl}'."),
-                ));
-            };
-            item.name = Some(t.name.clone());
-            item.value = Some(t.base_value);
-        }
-        "material" => {
-            let Some(m) = gd.items_materials.get_by_key(tpl) else {
-                return Err((
-                    "unknown_reward_template",
-                    format!("Unknown material template '{tpl}'."),
-                ));
-            };
-            item.name = Some(m.name.clone());
-            item.value = Some(m.base_value);
-            if !m.element.is_empty() {
-                item.element = Some(m.element.clone());
-            }
-        }
-        "herb" => {
-            let Some(h) = gd.items_herbs.herbs.get_by_key(tpl) else {
-                return Err((
-                    "unknown_reward_template",
-                    format!("Unknown herb template '{tpl}'."),
-                ));
-            };
-            item.name = Some(h.name.clone());
-            item.value = Some(h.base_value);
-            item.age = Some(age.unwrap_or(h.mature_years));
-            if !h.element.is_empty() {
-                item.element = Some(h.element.clone());
-            }
-        }
-        "pill" => {
-            let Some(r) = gd.items_recipes.recipes.get_by_key(tpl) else {
-                return Err((
-                    "unknown_reward_template",
-                    format!("Unknown pill template '{tpl}'."),
-                ));
-            };
-            item.name = Some(r.name.clone());
-            item.value = Some(r.price);
-            item.quality = Some(json!(quality.unwrap_or(0)));
-        }
-        "talisman" => {
-            let found = gd
-                .crafting_talismans
-                .config
-                .get("talismans")
-                .and_then(DataVal::as_list)
-                .and_then(|l| {
-                    l.iter()
-                        .find(|t| t.get("id").and_then(DataVal::as_str) == Some(tpl))
-                });
-            let Some(tdef) = found else {
-                return Err((
-                    "unknown_reward_template",
-                    format!("Unknown talisman template '{tpl}'."),
-                ));
-            };
-            item.name = Some(
-                tdef.get("name")
-                    .and_then(DataVal::as_str)
-                    .unwrap_or(&label)
-                    .to_owned(),
-            );
-            item.value = Some(
-                tdef.get("base_value")
-                    .and_then(DataVal::as_f64)
-                    .unwrap_or(100.0),
-            );
-            item.tier = tier.or_else(|| tdef.get("fixed_tier").and_then(DataVal::as_i64));
-        }
-        "artifact" => {
-            let Some(n) = gd.named_items.get_by_key(tpl) else {
-                return Err((
-                    "unknown_reward_template",
-                    format!("Unknown artifact template '{tpl}'."),
-                ));
-            };
-            item.name = Some(n.name.clone());
-            item.named = Some(n.id.clone());
-            item.base = Some(n.base.clone());
-            item.grade = Some(i64::from(n.grade));
-            item.tier = tier.or(Some(i64::from(n.grade)));
-            if !n.element.is_empty() {
-                item.element = Some(n.element.clone());
-            }
-            item.value = Some(800.0 * (i64::from(n.grade).max(1) as f64));
-        }
-        _ => {
-            return Err((
-                "unknown_reward_kind",
-                format!("Unknown reward kind '{kind}'."),
-            ));
-        }
-    }
-    let resolved_name = item.name.clone().unwrap_or(label);
-    let raw_iid = ctx.db.alloc_id("items");
-    if let Some(iid) = ItemId::from_raw(raw_iid) {
-        item.id = iid.to_string();
-        ctx.db.upsert_item(iid, item);
-    }
-    Ok((tpl.to_owned(), resolved_name, qty))
-}
-
-pub(super) fn build_tech_def_from_template(
-    tpl: &sim_data::CongPhapTemplateDef,
-    adapted_copy: bool,
-) -> sim_data::records_entities::PersonTechDefRecord {
-    use sim_combat::compiler::constants::data_val_to_json;
-    let names = tpl
-        .names
-        .as_list()
-        .map(|l| {
-            l.iter()
-                .filter_map(DataVal::as_str)
-                .map(str::to_owned)
-                .collect()
-        })
-        .unwrap_or_default();
-    let layers = tpl.layers.as_i64().unwrap_or(6).max(1);
-    let abilities = tpl
-        .abilities
-        .iter()
-        .filter_map(|ab| {
-            let aid = ab.get("ability_id").and_then(DataVal::as_str)?.to_owned();
-            let ul = ab
-                .get("unlock_layer")
-                .and_then(DataVal::as_f64)
-                .unwrap_or(1.0);
-            Some(sim_data::records_entities::ItemAbilityEntry {
-                ability_id: aid,
-                unlock_layer: ul,
-            })
-        })
-        .collect();
-    let bonuses = tpl
-        .bonuses
-        .iter()
-        .filter_map(|bn| {
-            let stat = bn.get("stat").and_then(DataVal::as_str)?.to_owned();
-            let value = bn.get("value").and_then(DataVal::as_f64).unwrap_or(0.0);
-            Some(sim_data::records_entities::ItemBonusEntry { stat, value })
-        })
-        .collect();
-    let passives =
-        (!tpl.passives.is_empty()).then(|| tpl.passives.iter().map(data_val_to_json).collect());
-    sim_data::records_entities::PersonTechDefRecord {
-        tech_id: tpl.id.clone(),
-        name: tpl.name.clone(),
-        tier: i64::from(tpl.tier),
-        tier_name: String::new(),
-        tech_kind: tpl.tech_kind.clone(),
-        layers,
-        names,
-        origin: "manual".to_owned(),
-        adapted_copy,
-        abilities,
-        bonuses,
-        effects: tpl.effects.iter().map(data_val_to_json).collect(),
-        passives,
-        seal_clusters: tpl.seal_clusters.iter().map(data_val_to_json).collect(),
-    }
-}
-
-pub(super) fn check_realm_condition(person: &PersonRecord, gd: &GameData) -> Result<(), String> {
-    let next_idx = (person.realm_index + 1).max(0) as usize;
-    let Some(cond) = gd
-        .realms
-        .iter()
-        .nth(next_idx)
-        .and_then(|(_, _, r)| r.entry_requirement.as_ref())
-        .and_then(|er| er.get("condition"))
-    else {
-        return Ok(());
-    };
-    let ctype = cond.get("type").and_then(DataVal::as_str).unwrap_or("");
-    let cval = cond.get("value").and_then(DataVal::as_f64).unwrap_or(0.0);
-    match ctype {
-        "tam_ma_max" if person.tam_ma > cval => Err(format!(
-            "Heart demon (tam_ma {:.0}) must be <= {cval:.0}.",
-            person.tam_ma
-        )),
-        "density_min" => {
-            let density = person
-                .extras
-                .get("local_density")
-                .and_then(Value::as_f64)
-                .unwrap_or(cval);
-            if density < cval {
-                Err(format!(
-                    "Local linh khí density ({density:.2}) must be >= {cval:.2}."
-                ))
-            } else {
-                Ok(())
-            }
-        }
-        _ => Ok(()),
-    }
-}
-
-pub(super) fn find_pha_canh_talisman(pid: PersonId, ctx: &ActionCtx<'_>) -> Option<ItemId> {
-    let p_str = pid.to_string();
-    ctx.db.items_by_owner(&p_str).iter().copied().find(|&iid| {
-        ctx.db.items.get(iid).is_some_and(|it| {
-            it.kind.as_deref() == Some("talisman")
-                && it.extras.get("destroyed_year").is_none_or(Value::is_null)
-                && !it.reserved.unwrap_or(false)
-                && !it.consigned.unwrap_or(false)
-                && (it.template_id.as_deref() == Some("pha_canh")
-                    || it.template.as_ref().and_then(Value::as_str) == Some("pha_canh"))
-        })
-    })
-}
-
-pub(super) fn consume_one_item(ctx: &mut ActionCtx<'_>, iid: ItemId) {
-    let qty = ctx.db.items.get(iid).and_then(|it| it.qty).unwrap_or(1.0);
-    if qty <= 1.0 {
-        let _ = ctx.db.remove_item(iid);
-    } else if let Some(it) = ctx.db.items.get_mut(iid) {
-        it.qty = Some(qty - 1.0);
     }
 }

@@ -122,16 +122,16 @@ pub fn ceil(x: f64) -> f64 {
     libm::ceil(x)
 }
 
-/// Rounds half away from zero, matching Godot's `roundf`.
+/// Rounds half away from zero using `libm::round`, matching Godot's `roundf`.
 #[must_use]
 pub fn round(x: f64) -> f64 {
-    x.round()
+    libm::round(x)
 }
 
-/// Rounds half away from zero, matching Godot's `roundf`.
+/// Rounds half away from zero using `libm::round`, matching Godot's `roundf`.
 #[must_use]
 pub fn roundf(x: f64) -> f64 {
-    x.round()
+    libm::round(x)
 }
 
 /// Truncates `x` toward zero to `i64`, matching GDScript `int(x)`.
@@ -162,13 +162,10 @@ pub fn ms(sec: f64) -> i64 {
 
 /// Positive integer modulo matching GDScript's `posmod(a, b)`.
 ///
-/// Returns `0` when `y == 0` to stay panic-free.
+/// Returns `0` when `y == 0` to stay panic-free (`i64::MIN % -1` is also `0`).
 #[must_use]
 pub fn posmod(x: i64, y: i64) -> i64 {
-    if y == 0 {
-        return 0;
-    }
-    let mut value = x % y;
+    let mut value = x.checked_rem(y).unwrap_or(0);
     if (value < 0 && y > 0) || (value > 0 && y < 0) {
         value += y;
     }
@@ -210,14 +207,29 @@ pub fn norm_zero(x: f64) -> f64 {
     if x == 0.0 { 0.0 } else { x }
 }
 
-/// Clamps `x` to `[lo, hi]` without panicking if bounds are unordered.
+/// Clamps `x` to `[min(lo, hi), max(lo, hi)]` without panicking if bounds are unordered.
 #[must_use]
 pub fn clamp_f64(x: f64, lo: f64, hi: f64) -> f64 {
+    let (lo, hi) = if lo > hi { (hi, lo) } else { (lo, hi) };
     if x < lo {
         lo
     } else if x > hi {
         hi
     } else {
         x
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn posmod_never_panics_and_follows_divisor_sign() {
+        assert_eq!(posmod(i64::MIN, -1), 0);
+        assert_eq!(posmod(7, 0), 0);
+        assert_eq!(posmod(-1, 4), 3);
+        assert_eq!(posmod(1, -4), -3);
+        assert_eq!(posmod(i64::MIN, i64::MAX), i64::MAX - 1);
     }
 }

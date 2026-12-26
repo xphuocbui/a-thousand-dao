@@ -48,6 +48,13 @@ export function resolveAbodePlacePlate(placeId: string | null | undefined): stri
 export const ABODE_SCREEN_STYLE: CSSProperties = {
   position: "relative",
   height: "100%",
+  overflow: "hidden",
+};
+
+export const ABODE_SCROLL_STYLE: CSSProperties = {
+  position: "relative",
+  zIndex: 10,
+  height: "100%",
   overflowY: "auto",
   overflowX: "hidden",
   padding: 14,

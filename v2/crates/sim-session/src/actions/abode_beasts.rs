@@ -2,50 +2,51 @@
 
 use serde_json::{Value, json};
 use sim_api::Reply;
-use sim_core::{IdKey, PersonId};
+use sim_core::PersonId;
 use sim_state::MoneyCause;
-use sim_world::provinces::cave_abode::raise_abode;
 
-use crate::actions::{ActionCtx, ack, err};
-use crate::views::resolve_person_id;
+use crate::actions::{ActionCtx, ack, err, parse_place_id, strict_player_id};
 
+#[path = "abode_formations.rs"]
+mod abode_formations;
+use abode_formations::{op_formation_build, op_fund_building};
+#[path = "abode_herbs.rs"]
+mod abode_herbs;
+use abode_herbs::{op_apply_plant_plan, op_harvest_and_replant};
+#[path = "abode_ops.rs"]
+mod abode_ops;
+pub(crate) use abode_ops::op_raise_abode;
+use abode_ops::{op_leave_abode, op_take_residence};
+#[path = "abode_open.rs"]
+mod abode_open;
+pub(crate) use abode_open::ABODE_TRIP_KEY;
+use abode_open::op_open_abode;
+#[path = "abode_works.rs"]
+mod abode_works;
+use abode_works::op_build_work;
 #[path = "beasts_colonies.rs"]
 mod beasts_colonies;
 use beasts_colonies::{
     op_advance_beast, op_beast_mut, op_colony_mut, op_disband_colony, op_evolve_swarm,
-    op_feed_beast_core, op_hatch_egg, op_release_beast, op_reorder_colony, set_beast_flag,
+    op_feed_beast_core, op_hatch_egg, op_release_beast, op_reorder_colony, op_tend_beast,
 };
+#[path = "beasts_active.rs"]
+mod beasts_active;
+pub(crate) use beasts_active::set_beast_active_checked;
+use beasts_active::{apply_natal_severance, set_beast_flag};
+#[path = "abode_cfg.rs"]
+mod abode_cfg;
+use abode_cfg::{cfg_f, cfg_i, cfg_list_f, cfg_list_i, cfg_str_list};
 
-const VALID_ABODE_WORKS: &[&str] = &[
-    "spirit_grove",
-    "qi_channel",
-    "vein_dressing",
-    "sect_array",
-    "worked_mine",
-    "tended_abode",
-    "private_spring",
-    "focus_array",
-    "earth_fire_furnace",
-    "talisman_altar",
-    "beast_pen",
-    "herb_garden",
-];
-const VALID_FORMATIONS: &[&str] = &[
-    "tu_linh",
-    "thanh_moc",
-    "ho_son",
-    "dia_hoa_dan",
-    "linh_cham_bao",
-    "thanh_mac_phu",
-    "tinh_tam_tran",
-    "thanh_tuyen_tran",
-    "an_vu_tran",
-    "ngu_thu_vien",
-    "dan_coc",
-];
-const VALID_COLONY_MODES: &[&str] = &["breed", "dormant", "harvest", "guard", "combat"];
+#[cfg(test)]
+#[path = "abode_misc_tests.rs"]
+mod abode_misc_tests;
 
-/// Dispatches all 9 `Command::AbodeOp` verbs (`claim_abode`, `plant`, `harvest` live in `economy.rs`).
+// IC-15: Keep `"combat"` so `InsectsTab` dormant wake (`set_colony_mode("combat")`) charges
+// `wake_fee` and wakes/deploys cleanly.
+const VALID_COLONY_MODES: &[&str] = &["breed", "maintain", "dormant", "harvest", "guard", "combat"];
+
+/// Dispatches all 10 `Command::AbodeOp` verbs (`claim_abode`, `plant`, `harvest` live in `economy.rs`).
 pub fn handle_abode_op(
     op: &str,
     place_id: Option<&str>,
@@ -55,15 +56,16 @@ pub fn handle_abode_op(
     seasons: Option<u32>,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
-    let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
+    let Some(pid) = strict_player_id(ctx) else {
         return err("no_player", "no active character");
     };
     match op.trim() {
         "open_abode" => op_open_abode(pid, place_id, seasons.unwrap_or(0), ctx),
+        "leave_abode" => op_leave_abode(pid, ctx),
         "raise_abode" => op_raise_abode(pid, ctx),
         "take_residence" => op_take_residence(pid, seasons.unwrap_or(0), ctx),
-        "abode_sleep" => op_abode_sleep(pid, work_id, ctx),
-        "build_work" => op_build_work(pid, work_id, ctx),
+        "abode_sleep" => op_abode_sleep(pid, work_id, herb_id, ctx),
+        "build_work" => op_build_work(pid, work_id, herb_id, ctx),
         "fund_building" => op_fund_building(pid, place_id, work_id, ctx),
         "formation_build" => op_formation_build(pid, work_id, ctx),
         "apply_plant_plan" => op_apply_plant_plan(pid, herb_id.or(work_id), ctx),
@@ -79,10 +81,10 @@ pub fn handle_beast_colony_op(
     target_id: Option<&str>,
     value_i32: Option<i32>,
     value_bool: Option<bool>,
-    _material_ids: &[String],
+    material_ids: &[String],
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
-    let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
+    let Some(pid) = strict_player_id(ctx) else {
         return err("no_player", "no active character");
     };
     match op.trim() {
@@ -92,21 +94,13 @@ pub fn handle_beast_colony_op(
         "unbind_natal_beast" => {
             set_beast_flag(pid, entity_id, "unbind_natal_beast", true, false, ctx)
         }
-        "tend_beast" => op_beast_mut(
-            pid,
-            entity_id,
-            "tend_beast",
-            |b| {
-                b.loyalty = Some((b.loyalty.unwrap_or(50.0) + 5.0).clamp(0.0, 100.0));
-                "tended beast".to_owned()
-            },
-            ctx,
-        ),
+        "tend_beast" => op_tend_beast(pid, entity_id, ctx),
         "rename_beast" => {
-            let nm = target_id
-                .map(str::trim)
-                .unwrap_or("Spirit Beast")
-                .to_owned();
+            let trimmed = target_id.map(str::trim).unwrap_or("");
+            if trimmed.is_empty() {
+                return err("invalid_name", "Beast name cannot be empty.");
+            }
+            let nm: String = trimmed.chars().take(40).collect();
             op_beast_mut(
                 pid,
                 entity_id,
@@ -126,7 +120,7 @@ pub fn handle_beast_colony_op(
             value_bool.unwrap_or(true),
             ctx,
         ),
-        "advance_beast" => op_advance_beast(pid, entity_id, ctx),
+        "advance_beast" => op_advance_beast(pid, entity_id, material_ids, ctx),
         "feed_beast_core" => {
             op_feed_beast_core(pid, entity_id, target_id, value_i32.unwrap_or(1), ctx)
         }
@@ -136,14 +130,32 @@ pub fn handle_beast_colony_op(
         }
         "set_colony_deploy" => {
             let d = value_i32.unwrap_or(0).max(0);
+            let abs_s = ctx.abs_season();
             op_colony_mut(
                 pid,
                 entity_id,
                 "set_colony_deploy",
                 move |c, _, _| {
-                    c.insert("deployed".to_owned(), Value::Bool(d > 0));
-                    c.insert("deploy_count".to_owned(), json!(d));
-                    Ok(format!("set deploy={d}"))
+                    let pop = c
+                        .get("population")
+                        .or_else(|| c.get("count"))
+                        .and_then(Value::as_i64)
+                        .unwrap_or(0)
+                        .max(0);
+                    let capped = i64::from(d).min(pop);
+                    let on = capped > 0;
+                    let was_dormant = c.get("dormant").and_then(Value::as_bool).unwrap_or(false)
+                        || c.get("mode").and_then(Value::as_str) == Some("dormant");
+                    if on && was_dormant {
+                        return Err("colony_dormant");
+                    }
+                    c.insert("deployed".to_owned(), Value::Bool(on));
+                    c.insert("active".to_owned(), Value::Bool(on));
+                    c.insert("deploy_count".to_owned(), json!(capped));
+                    if on {
+                        c.insert("wake_locked_season".to_owned(), json!(abs_s));
+                    }
+                    Ok(format!("set deploy={capped}"))
                 },
                 ctx,
             )
@@ -166,6 +178,65 @@ pub fn handle_beast_colony_op(
             if !VALID_COLONY_MODES.contains(&mode) {
                 return err("invalid_mode", format!("invalid colony mode '{mode}'"));
             }
+            let abs_s = ctx.abs_season();
+            // RC14-5A-08 (`insect_colony_keeper.gd:541-635`): heirloom/realm lock + data-driven
+            // `maintain_feed = ceil(maintain_feed_frac * swarm_feed_season - 1e-9)` recorded in `prepaid_feed_lt`.
+            let wake_fee_opt = ctx.db.people.get(pid).and_then(|p| {
+                let arr = p.insect_colonies.as_ref()?.as_array()?;
+                let c = arr
+                    .iter()
+                    .find(|v| v.get("id").and_then(Value::as_str) == Some(entity_id))?;
+                let is_dorm = c.get("dormant").and_then(Value::as_bool).unwrap_or(false)
+                    || c.get("mode").and_then(Value::as_str) == Some("dormant");
+                let lock_s = c
+                    .get("wake_locked_season")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(-1);
+                let prepaid = c
+                    .get("prepaid_feed_lt")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.0);
+                if mode == "dormant" && (lock_s == abs_s || prepaid > 0.0) {
+                    return Some(Err((
+                        "wake_locked",
+                        "A colony awakened this season cannot re-hibernate until next season.",
+                    )));
+                }
+                if is_dorm && mode != "dormant" {
+                    let col_tier = c
+                        .get("tier")
+                        .or_else(|| c.get("realm_index"))
+                        .and_then(Value::as_i64)
+                        .unwrap_or(0)
+                        .clamp(0, 4);
+                    let heirloom_locked = c
+                        .get("heirloom_locked")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false);
+                    if heirloom_locked || col_tier > p.realm_index + 1 {
+                        return Some(Err((
+                            "heirloom_locked",
+                            "This heirloom colony exceeds your realm and cannot be woken yet.",
+                        )));
+                    }
+                    let fee = colony_maintain_feed_lt(ctx, p, c, col_tier);
+                    return Some(Ok(fee));
+                }
+                None
+            });
+            match wake_fee_opt {
+                Some(Err((code, msg))) => return err(code, msg),
+                Some(Ok(fee)) => {
+                    if let Some(r) = try_burn_lt(ctx, pid, fee, MoneyCause::CraftFuel) {
+                        return r;
+                    }
+                }
+                None => {}
+            }
+            let woke_fee = match wake_fee_opt {
+                Some(Ok(fee)) => Some(fee),
+                _ => None,
+            };
             let ms = mode.to_owned();
             op_colony_mut(
                 pid,
@@ -174,10 +245,24 @@ pub fn handle_beast_colony_op(
                 move |c, _, _| {
                     c.insert("mode".to_owned(), Value::String(ms.clone()));
                     c.insert("dormant".to_owned(), Value::Bool(ms == "dormant"));
-                    c.insert(
-                        "active".to_owned(),
-                        Value::Bool(matches!(ms.as_str(), "combat" | "guard")),
-                    );
+                    if let Some(fee) = woke_fee {
+                        c.insert("wake_locked_season".to_owned(), json!(abs_s));
+                        c.insert("prepaid_feed_lt".to_owned(), json!(fee as i64));
+                    }
+                    let on = matches!(ms.as_str(), "combat" | "guard");
+                    c.insert("active".to_owned(), Value::Bool(on));
+                    c.insert("deployed".to_owned(), Value::Bool(on));
+                    if !on {
+                        c.insert("deploy_count".to_owned(), json!(0));
+                    } else if c.get("deploy_count").and_then(Value::as_i64).unwrap_or(0) <= 0 {
+                        let pop = c
+                            .get("population")
+                            .or_else(|| c.get("count"))
+                            .and_then(Value::as_i64)
+                            .unwrap_or(0)
+                            .max(0);
+                        c.insert("deploy_count".to_owned(), json!(pop));
+                    }
                     Ok(format!("set mode={ms}"))
                 },
                 ctx,
@@ -196,22 +281,31 @@ pub fn handle_beast_colony_op(
                 ctx,
             )
         }
-        "evolve_swarm" => op_evolve_swarm(pid, entity_id, ctx),
+        "evolve_swarm" => op_evolve_swarm(pid, entity_id, material_ids, ctx),
         "cull_colony" => {
-            let qty = value_i32.unwrap_or(1).max(1) as u64;
+            // Strict `1 <= keep < pop` (no zombie 0-pop colonies or no-op acks; `RC505-P1-09`).
+            let raw_keep = value_i32.unwrap_or(0);
             op_colony_mut(
                 pid,
                 entity_id,
                 "cull_colony",
                 move |c, _, _| {
-                    let next = c
+                    let pop = c
                         .get("population")
                         .or_else(|| c.get("count"))
-                        .and_then(Value::as_u64)
-                        .unwrap_or(0)
-                        .saturating_sub(qty);
-                    c.insert("population".to_owned(), json!(next));
-                    Ok(format!("culled {qty} insects ({next} left)"))
+                        .and_then(Value::as_i64)
+                        .unwrap_or(0);
+                    let keep = i64::from(raw_keep);
+                    if keep < 1 || keep >= pop {
+                        return Err("invalid_keep");
+                    }
+                    c.insert("population".to_owned(), json!(keep));
+                    c.insert("count".to_owned(), json!(keep));
+                    let cur_dep = c.get("deploy_count").and_then(Value::as_i64).unwrap_or(0);
+                    if cur_dep > keep {
+                        c.insert("deploy_count".to_owned(), json!(keep));
+                    }
+                    Ok(format!("culled colony to {keep} insect(s) (from {pop})"))
                 },
                 ctx,
             )
@@ -224,6 +318,361 @@ pub fn handle_beast_colony_op(
     }
 }
 
+/// Clears or re-derives denormalized `abode_works`, `abode_work_levels`, and `formations` from
+/// `places[home_id]` on every `home_id` transition (`RC14-5A-30`).
+pub(crate) fn sync_person_home_works(db: &mut sim_state::WorldDb, pid: PersonId) {
+    let home_id = db
+        .people
+        .get(pid)
+        .and_then(|p| p.home_id.clone())
+        .unwrap_or_default();
+    let pid_str = pid.to_string();
+    let (mut works, mut levels, mut forms) =
+        (Vec::new(), serde_json::Map::new(), serde_json::Map::new());
+    if let Some(lid) = parse_place_id(&home_id)
+        && let Some(pl) = db.places.get(lid)
+        && let Some(qi) = pl.qi.as_ref()
+    {
+        if let Some(mine) = qi
+            .get("layer1")
+            .and_then(|l1| l1.get(&pid_str))
+            .and_then(Value::as_object)
+        {
+            // RC15-5A-05: rented residences keep their formations beside the works.
+            if pl.kind.as_deref() != Some("abode")
+                && let Some(fm) = mine.get("formations").and_then(Value::as_object)
+            {
+                for (fid, v) in fm {
+                    if let Some(lv) = v.as_i64().filter(|&l| l > 0) {
+                        forms.insert(fid.clone(), json!(lv));
+                    }
+                }
+            }
+            for (wid, entry) in mine {
+                if !entry.get("left").and_then(Value::as_bool).unwrap_or(false)
+                    && let Some(lv) = entry
+                        .get("level")
+                        .and_then(Value::as_i64)
+                        .filter(|&l| l > 0)
+                {
+                    works.push(Value::String(wid.clone()));
+                    levels.insert(wid.clone(), json!(lv));
+                }
+            }
+        }
+        if pl.kind.as_deref() == Some("abode")
+            && let Some(ab) = qi.get("abode").and_then(Value::as_object)
+            && ab.get("owner").and_then(Value::as_str) == Some(pid_str.as_str())
+            && let Some(fm) = ab.get("formations").and_then(Value::as_object)
+        {
+            for (fid, v) in fm {
+                let lv = v
+                    .as_i64()
+                    .or_else(|| v.get("level").and_then(Value::as_i64))
+                    .unwrap_or(0);
+                if lv > 0 {
+                    forms.insert(fid.clone(), json!(lv));
+                }
+            }
+        }
+    }
+    if let Some(p) = db.people.get_mut(pid) {
+        if works.is_empty() {
+            p.extras.shift_remove("abode_works");
+            p.extras.shift_remove("abode_work_levels");
+        } else {
+            p.extras
+                .insert("abode_works".to_owned(), Value::Array(works));
+            p.extras
+                .insert("abode_work_levels".to_owned(), Value::Object(levels));
+        }
+        p.formations = (!forms.is_empty()).then_some(Value::Object(forms));
+    }
+}
+
+fn key_matches_work(k: &str, q: &str) -> bool {
+    k == q || k.strip_prefix("w:") == Some(q) || k.strip_prefix("f:") == Some(q)
+}
+
+fn swap_dormant_slot(
+    dormant: &mut Vec<String>,
+    held_keys: &[String],
+    order: &[String],
+    target: &str,
+    wake_explicit: Option<&str>,
+) -> Result<(String, String), (&'static str, String)> {
+    if dormant.is_empty() {
+        return Err((
+            "no_dormant_work",
+            "No work is currently dormant.".to_owned(),
+        ));
+    }
+    let Some(sleep_key) = held_keys
+        .iter()
+        .find(|k| key_matches_work(k, target))
+        .cloned()
+    else {
+        return Err((
+            "not_active",
+            format!("'{target}' is not an active work here."),
+        ));
+    };
+    if dormant
+        .iter()
+        .any(|d| key_matches_work(d, &sleep_key) || key_matches_work(d, target))
+    {
+        return Err(("not_active", format!("'{target}' is already dormant.")));
+    }
+    let wake_idx = if let Some(want_wake) = wake_explicit {
+        let Some(idx) = dormant.iter().position(|d| key_matches_work(d, want_wake)) else {
+            return Err(("not_dormant", format!("Work '{want_wake}' is not dormant.")));
+        };
+        idx
+    } else {
+        order
+            .iter()
+            .find_map(|ok| dormant.iter().position(|d| key_matches_work(d, ok)))
+            .unwrap_or(0)
+    };
+    let woke_key = dormant.remove(wake_idx);
+    dormant.push(sleep_key.clone());
+    Ok((sleep_key, woke_key))
+}
+
+/// Rule 9 (`cave_abode.gd:189-210`, `RC14-5A-07`): swaps an active work/formation into dormancy
+/// in exchange for waking the earliest dormant entry (or explicit `wake_opt`).
+fn op_abode_sleep(
+    pid: PersonId,
+    work_opt: Option<&str>,
+    wake_opt: Option<&str>,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
+    let raw_target = work_opt.map(str::trim).unwrap_or("");
+    let (target, wake_explicit) = match raw_target.split_once('|') {
+        Some((a, b)) => (a.trim(), Some(b.trim()).filter(|s| !s.is_empty())),
+        None => (
+            raw_target,
+            wake_opt.map(str::trim).filter(|s| !s.is_empty()),
+        ),
+    };
+    if target.is_empty() {
+        return err("not_active", "Specify an active work to put to sleep.");
+    }
+    let Some((home_id, at_home)) = ctx.db.people.get(pid).map(|p| {
+        let h = p.home_id.clone().unwrap_or_default();
+        (
+            h.clone(),
+            !h.is_empty() && p.location_id.as_deref() == Some(h.as_str()),
+        )
+    }) else {
+        return err("no_player", "character missing");
+    };
+    if !at_home {
+        return err("not_at_abode", "You choose sleeping works at your home.");
+    }
+    let pid_str = pid.to_string();
+    let mut held_keys: Vec<String> = Vec::new();
+    let mut push_key = |k: String| {
+        if !held_keys.contains(&k) {
+            held_keys.push(k);
+        }
+    };
+    if let Some(p) = ctx.db.people.get(pid) {
+        for v in p
+            .extras
+            .get("abode_works")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            if let Some(w) = v.as_str() {
+                push_key(if w.contains(':') {
+                    w.to_owned()
+                } else {
+                    format!("w:{w}")
+                });
+            }
+        }
+        for (f, lv) in p
+            .formations
+            .as_ref()
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+        {
+            if lv.as_i64().unwrap_or(0) > 0 {
+                push_key(if f.contains(':') {
+                    f.clone()
+                } else {
+                    format!("f:{f}")
+                });
+            }
+        }
+    }
+    if let Some(lid) = parse_place_id(&home_id)
+        && let Some(qi) = ctx.db.places.get(lid).and_then(|pl| pl.qi.as_ref())
+    {
+        for (w, entry) in qi
+            .get("layer1")
+            .and_then(|l1| l1.get(&pid_str))
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+        {
+            if !entry.get("left").and_then(Value::as_bool).unwrap_or(false)
+                && entry.get("level").and_then(Value::as_i64).unwrap_or(0) > 0
+            {
+                push_key(format!("w:{w}"));
+            }
+        }
+        for (f, v) in qi
+            .get("abode")
+            .and_then(|a| a.get("formations"))
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+        {
+            if v.as_i64().unwrap_or(0) > 0 {
+                push_key(format!("f:{f}"));
+            }
+        }
+    }
+    let to_str_vec = |v: Option<&Value>| -> Vec<String> {
+        v.and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    if let Some(lid) = parse_place_id(&home_id)
+        && let Some(ab) = ctx.db.places.get_mut(lid).and_then(|pl| {
+            pl.qi
+                .as_mut()?
+                .as_object_mut()?
+                .get_mut("abode")?
+                .as_object_mut()
+        })
+    {
+        let mut dormant = to_str_vec(ab.get("dormant"));
+        let order = to_str_vec(ab.get("order"));
+        let (sleep_key, woke_key) =
+            match swap_dormant_slot(&mut dormant, &held_keys, &order, target, wake_explicit) {
+                Ok(pair) => pair,
+                Err((code, msg)) => return err(code, msg),
+            };
+        ab.insert(
+            "dormant".to_owned(),
+            Value::Array(dormant.into_iter().map(Value::String).collect()),
+        );
+        return ack(
+            "abode_sleep",
+            format!("put '{sleep_key}' to sleep; woke '{woke_key}'"),
+        );
+    }
+    let Some(p) = ctx.db.people.get_mut(pid) else {
+        return err("no_player", "character missing");
+    };
+    let mut dormant = to_str_vec(p.extras.get("dormant_works"));
+    let (sleep_key, woke_key) =
+        match swap_dormant_slot(&mut dormant, &held_keys, &[], target, wake_explicit) {
+            Ok(pair) => pair,
+            Err((code, msg)) => return err(code, msg),
+        };
+    p.extras.insert(
+        "dormant_works".to_owned(),
+        Value::Array(dormant.into_iter().map(Value::String).collect()),
+    );
+    ack(
+        "abode_sleep",
+        format!("put '{sleep_key}' to sleep; woke '{woke_key}'"),
+    )
+}
+
+/// Computes oracle `maintain_feed = max(1, ceil(maintain_feed_frac * swarm_feed_season - 1e-9))`
+/// (`insect_colony_keeper.gd:499-530`, `companion_rules.gd:157-180`, `RC14-5A-08`).
+pub(super) fn colony_maintain_feed_lt(
+    ctx: &ActionCtx<'_>,
+    owner: &sim_data::PersonRecord,
+    col: &Value,
+    col_tier: i64,
+) -> f64 {
+    let lt_cfg = ctx.game_data.map(|gd| &gd.creatures_linh_trung.config);
+    let beast_cfg = ctx.game_data.map(|gd| &gd.creatures_linh_thu.config);
+    let t = col_tier.clamp(0, 4) as usize;
+    let fpr = cfg_list_f(
+        lt_cfg,
+        "feed_per_ref",
+        t,
+        [3.0, 15.0, 110.0, 750.0, 5500.0][t],
+    );
+    let nref = cfg_list_f(lt_cfg, "n_ref", t, [50.0, 120.0, 300.0, 750.0, 1800.0][t]).max(1.0);
+    let cnt = col
+        .get("count")
+        .or_else(|| col.get("population"))
+        .and_then(Value::as_f64)
+        .unwrap_or(1.0)
+        .max(1.0);
+    let cross_mult = if col_tier > owner.realm_index {
+        cfg_f(lt_cfg, "cross_realm_feed_mult", 2.0)
+    } else {
+        1.0
+    };
+    let moc = owner
+        .linh_can
+        .as_ref()
+        .and_then(|lc| lc.get("elements")?.get("moc")?.as_f64())
+        .unwrap_or(0.0)
+        .max(0.0);
+    let at_home = owner
+        .home_id
+        .as_deref()
+        .is_some_and(|h| !h.is_empty() && owner.location_id.as_deref() == Some(h));
+    let pen_lv = if at_home {
+        owner
+            .extras
+            .get("abode_work_levels")
+            .and_then(|m| m.get("beast_pen"))
+            .and_then(Value::as_i64)
+            .unwrap_or(0)
+            .max(0) as f64
+    } else {
+        0.0
+    };
+    let has_craft_beasts = owner.npc_traits.as_ref().is_some_and(|nt| {
+        let is_cb = |s: &str| matches!(s, "beast_tamer" | "beast_bonded" | "wild_raised");
+        nt.calling.as_deref().is_some_and(is_cb)
+            || nt.upbringing.as_deref().is_some_and(is_cb)
+            || nt.lifestyle.as_deref().is_some_and(is_cb)
+            || nt.personality.iter().any(|s| is_cb(s))
+            || nt.fate.iter().any(|s| is_cb(s))
+            || nt.path.iter().any(|s| is_cb(s))
+            || nt.gained.iter().any(|g| is_cb(&g.id))
+    });
+    let cut_raw = (moc * cfg_f(beast_cfg, "feed_cut_moc_per_purity", 0.0025)
+        + pen_lv * cfg_f(beast_cfg, "feed_cut_pen_per_level", 0.03)
+        + if has_craft_beasts {
+            cfg_f(beast_cfg, "feed_cut_craft_beasts", 0.20)
+        } else {
+            0.0
+        })
+    .max(0.0);
+    let cut = if cut_raw > 0.0 {
+        let asym = cfg_f(beast_cfg, "feed_cut_asym", 0.45);
+        let half = cfg_f(beast_cfg, "feed_cut_half", 0.45).max(1e-9);
+        asym * cut_raw / (cut_raw + half)
+    } else {
+        0.0
+    };
+    let swarm_feed = (fpr * (cnt / nref) * cross_mult * (1.0 - cut) - 1e-9)
+        .ceil()
+        .max(1.0);
+    let frac = cfg_f(lt_cfg, "maintain_feed_frac", 0.35);
+    (frac * swarm_feed - 1e-9).ceil().max(1.0)
+}
+
 pub(super) fn try_burn_lt(
     ctx: &mut ActionCtx<'_>,
     pid: PersonId,
@@ -231,576 +680,63 @@ pub(super) fn try_burn_lt(
     cause: MoneyCause,
 ) -> Option<Reply> {
     let holder = ctx.holder_of(pid);
-    if ctx.db.ledger.balance(&holder) + 1e-9 < cost {
+    if !cost.is_finite() || cost < 0.0 {
+        return Some(err("invalid_cost", "invalid spirit-stone cost"));
+    }
+    if ctx.db.ledger.balance(&holder) < cost {
         return Some(err(
             "insufficient_stones",
             format!("insufficient stones (need {cost:.0} LT)"),
         ));
     }
-    let _ = ctx.db.ledger.burn(&holder, cost, &cause);
+    if let Err(e) = ctx.db.ledger.burn(&holder, cost, &cause) {
+        return Some(err("insufficient_stones", e.to_string()));
+    }
     None
 }
 
-fn op_open_abode(
-    pid: PersonId,
-    tile_str: Option<&str>,
-    _grade: u32,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let raw = tile_str.map(str::trim).unwrap_or("");
-    let Some((tx_s, ty_s)) = raw.split_once(',') else {
-        return err(
-            "not_open_wilderness",
-            "Expected wilderness coordinates 'x,y'.",
-        );
-    };
-    let (Ok(tx), Ok(ty)) = (tx_s.trim().parse::<i32>(), ty_s.trim().parse::<i32>()) else {
-        return err(
-            "not_open_wilderness",
-            format!("Invalid tile coordinates '{raw}'."),
-        );
-    };
-    if tx <= 0 || ty <= 0 || (tx == 0 && ty == 0) {
-        return err(
-            "not_open_wilderness",
-            format!("Tile {raw} is not open wilderness."),
-        );
+pub(super) fn realm_lt_max_for(gd_opt: Option<&sim_data::GameData>, realm_idx: i64) -> f64 {
+    const FALLBACK: [f64; 5] = [80.0, 600.0, 5_000.0, 40_000.0, 300_000.0];
+    let idx = realm_idx.clamp(0, 4) as usize;
+    if let Some(gd) = gd_opt {
+        let from_id = gd
+            .realms
+            .iter()
+            .nth(idx)
+            .and_then(|(_, _, rdef)| gd.events_budgets.per_realm.get(&rdef.id));
+        let entry = from_id.or_else(|| gd.events_budgets.per_realm.get(&idx.to_string()));
+        if let Some(v) = entry
+            .and_then(|m| m.get("linh_thach_max"))
+            .and_then(sim_data::DataVal::as_f64)
+        {
+            return v.max(1.0);
+        }
     }
-    let (gw, gh) = ctx.game_data.map_or((540, 360), |gd| {
-        (
-            gd.world_map_meta.grid[0].max(1) as i32,
-            gd.world_map_meta.grid[1].max(1) as i32,
-        )
-    });
-    if tx >= gw || ty >= gh {
-        return err(
-            "not_open_wilderness",
-            format!("Tile {raw} lies outside the continent."),
-        );
-    }
-    let occupied = ctx.db.places.iter().any(|(_, pl)| {
-        pl.tile.as_ref().and_then(Value::as_array).is_some_and(|a| {
-            a.first().and_then(Value::as_i64) == Some(i64::from(tx))
-                && a.get(1).and_then(Value::as_i64) == Some(i64::from(ty))
-        })
-    });
-    if occupied {
-        return err(
-            "not_open_wilderness",
-            format!("A place already stands at tile {raw}."),
-        );
-    }
-    let realm_idx = ctx.db.people.get(pid).map_or(0, |p| p.realm_index);
-    let cost = sim_world::provinces::cave_abode::grade_cost(1, realm_idx).max(100) as f64;
-    if let Some(r) = try_burn_lt(ctx, pid, cost, MoneyCause::Abode) {
-        return r;
-    }
-    let Some(new_lid) = sim_core::PlaceId::from_raw(ctx.db.alloc_id("places")) else {
-        return err("alloc_failed", "abode place ID allocation failed");
-    };
-    let pid_s = format!("l{}", new_lid.get());
-    ctx.db.places.insert_with_id(
-        new_lid,
-        sim_data::PlaceRecord {
-            id: pid_s.clone(),
-            name: format!("Cave Abode ({tx},{ty})"),
-            kind: Some("cave_abode".to_owned()),
-            tile: Some(json!([tx, ty])),
-            density: Some(1.15),
-            ..sim_data::PlaceRecord::default()
-        },
-    );
-    let _ = ctx.db.set_person_location(pid, Some(new_lid));
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.home_id = Some(pid_s.clone());
-        p.abode_grade = Some(1);
-    }
-    ack(
-        "open_abode",
-        format!("opened cave abode {pid_s} at tile {raw} (paid {cost:.0} LT)"),
-    )
+    FALLBACK[idx]
 }
 
-fn op_take_residence_inner(pid: PersonId, grade: u32, ctx: &mut ActionCtx<'_>) -> Reply {
-    if grade == 0 || grade > 4 {
-        return err(
-            "invalid_residence_grade",
-            "Residences at this settlement are grade 1 to 4.",
-        );
-    }
-    let Some(loc) = ctx.db.people.get(pid).and_then(|p| p.location_id.clone()) else {
-        return err("no_location", "You must be at a settlement.");
-    };
-    let cost = 50.0 * f64::from(grade);
-    if let Some(r) = try_burn_lt(ctx, pid, cost, MoneyCause::Abode) {
-        return r;
-    }
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.home_id = Some(loc.clone());
-        p.abode_grade = Some(i64::from(grade));
-    }
-    ack(
-        "take_residence",
-        format!("took grade-{grade} residence at {loc}"),
-    )
+pub(super) fn is_planted_herb(it: &sim_data::ItemRecord) -> bool {
+    it.plot.as_ref().is_some_and(|v| {
+        v.as_i64().is_some_and(|n| n >= 0)
+            || v.as_u64().is_some()
+            || v.as_f64().is_some_and(|f| f.is_finite() && f >= 0.0)
+    })
 }
 
-fn op_raise_abode(pid: sim_core::PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
-    let Some(home) = ctx
-        .db
-        .people
-        .get(pid)
-        .and_then(|p| p.home_id.clone())
+pub(super) fn item_tpl_key(it: &sim_data::ItemRecord) -> &str {
+    it.template_id
+        .as_deref()
         .filter(|s| !s.is_empty())
-    else {
-        return err(
-            "residence_fixed_grade",
-            "The residence's grade is fixed: rent or buy a better one, or open a cave abode.",
-        );
-    };
-    let is_fixed = ctx.db.people.get(pid).and_then(|p| p.abode_grade).is_none();
-    if is_fixed {
-        return err(
-            "residence_fixed_grade",
-            "The residence's grade is fixed: rent or buy a better one, or open a cave abode.",
-        );
-    }
-    match raise_abode(ctx.db, pid, &home) {
-        Ok(g) => ack("raise_abode", format!("raised abode to grade {g}")),
-        Err(e) => err("abode_refused", e.to_string()),
-    }
+        .or_else(|| it.template.as_ref().and_then(Value::as_str))
+        .unwrap_or("")
 }
 
-fn op_take_residence(pid: sim_core::PersonId, grade: u32, ctx: &mut ActionCtx<'_>) -> Reply {
-    op_take_residence_inner(pid, grade, ctx)
-}
-
-fn op_abode_sleep(
-    pid: sim_core::PersonId,
-    work_opt: Option<&str>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let target = work_opt.map(str::trim).unwrap_or("");
-    let Some(p) = ctx.db.people.get_mut(pid) else {
-        return err("no_player", "character missing");
-    };
-    let has_dormant = p
-        .extras
-        .get("dormant_works")
-        .and_then(Value::as_array)
-        .is_some_and(|a| !a.is_empty());
-    if !has_dormant {
-        return err(
-            "no_dormant_work",
-            "No work is dormant: a work sleeps only when a lost slot forces it (rule 9).",
-        );
-    }
-    p.extras.insert(
-        "abode_sleep_target".to_owned(),
-        Value::String(target.to_owned()),
-    );
-    ack("abode_sleep", format!("updated sleeping work '{target}'"))
-}
-
-fn op_build_work(
-    pid: sim_core::PersonId,
-    work_opt: Option<&str>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let work_id = work_opt.map(str::trim).unwrap_or("");
-    if !VALID_ABODE_WORKS.contains(&work_id) {
-        return err("unknown_work", format!("No work '{work_id}'."));
-    }
-    let Some((home_ok, grade, spent, cur_lv)) = ctx.db.people.get(pid).map(|p| {
-        let lv = p
-            .extras
-            .get("abode_work_levels")
-            .and_then(|m| m.get(work_id))
-            .and_then(Value::as_i64)
-            .unwrap_or(0);
-        (
-            p.home_id.as_deref().is_some_and(|s| !s.is_empty()),
-            p.abode_grade.unwrap_or(0),
-            p.season_time_used.unwrap_or(0.0),
-            lv,
-        )
-    }) else {
-        return err("no_player", "character missing");
-    };
-    if !home_ok {
-        return err("no_abode", "Open or claim an abode first.");
-    }
-    if spent + 1e-9 >= 1.0 {
-        return err("season_spent", "Building abode work takes a season.");
-    }
-    let max_lv = grade.clamp(1, 5);
-    if cur_lv >= max_lv {
-        return err(
-            "max_level",
-            format!("Work '{work_id}' is already at max level {max_lv} for this abode grade."),
-        );
-    }
-    let next_lv = cur_lv + 1;
-    let cost = ctx
-        .game_data
-        .and_then(|gd| sim_world::provinces::cave_abode::work_cost_lt(gd, work_id, next_lv))
-        .unwrap_or(100.0 * next_lv as f64);
-    if let Some(r) = try_burn_lt(ctx, pid, cost, MoneyCause::Works) {
-        return r;
-    }
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        let mut levels = p
-            .extras
-            .get("abode_work_levels")
-            .and_then(Value::as_object)
-            .cloned()
-            .unwrap_or_default();
-        levels.insert(work_id.to_owned(), json!(next_lv));
-        p.extras
-            .insert("abode_work_levels".to_owned(), Value::Object(levels));
-        let mut works = p
-            .extras
-            .get("abode_works")
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default();
-        let entry = Value::String(work_id.to_owned());
-        if !works.contains(&entry) {
-            works.push(entry);
-        }
-        p.extras
-            .insert("abode_works".to_owned(), Value::Array(works));
-        p.season_time_used = Some((spent + 1.0).min(1.0));
-    }
-    ack(
-        "build_work",
-        format!("built abode work '{work_id}' Lv.{next_lv} (paid {cost:.0} LT)"),
-    )
-}
-
-fn op_fund_building(
-    pid: sim_core::PersonId,
-    place_opt: Option<&str>,
-    building_opt: Option<&str>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let Some(sid) = ctx.db.people.get(pid).and_then(|p| p.parsed_sect_id()) else {
-        return err(
-            "no_sect",
-            "Province buildings are funded through a sect, and you belong to none.",
-        );
-    };
-    let bid = building_opt.map(str::trim).unwrap_or("");
-    let cfg = sim_world::provinces::buildings::building_config();
-    if bid.is_empty() || !cfg.kinds.contains_key(&bid.to_owned()) {
-        return err("unknown_building", format!("Unknown building '{bid}'."));
-    }
-    let prov_id_opt = place_opt
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .and_then(|s| {
-            if s.starts_with('v') {
-                Some(s.to_owned())
-            } else {
-                sim_state::parse_prefixed_id::<sim_core::PlaceId>("l", s)
-                    .and_then(|lid| ctx.db.places.get(lid))
-                    .and_then(|pl| pl.province_id.clone())
-            }
-        })
-        .or_else(|| {
-            ctx.db
-                .people
-                .get(pid)
-                .and_then(|p| p.location_id.as_deref())
-                .and_then(|s| sim_state::parse_prefixed_id::<sim_core::PlaceId>("l", s))
-                .and_then(|lid| ctx.db.places.get(lid))
-                .and_then(|pl| pl.province_id.clone())
-        });
-    let Some(prov_id_s) = prov_id_opt else {
-        return err("no_province", "No province found to fund this building.");
-    };
-    let Some(prid) = sim_state::parse_prefixed_id::<sim_core::ProvinceId>("v", &prov_id_s) else {
-        return err("no_province", format!("Invalid province '{prov_id_s}'."));
-    };
-    let Some(next_lv) = ctx.db.provinces.get(prid).map(|prov| {
-        prov.buildings
-            .as_ref()
-            .and_then(|b| b.get(bid)?.get("level")?.as_i64())
-            .unwrap_or(0)
-            + 1
-    }) else {
-        return err(
-            "no_province",
-            format!("Province '{prov_id_s}' does not exist."),
-        );
-    };
-    let cost = sim_world::provinces::buildings::building_cost(bid, next_lv).max(50.0);
-    if let Some(r) = try_burn_lt(ctx, pid, cost, MoneyCause::Works) {
-        return r;
-    }
-    if let Some(prov) = ctx.db.provinces.get_mut(prid) {
-        let mut map = prov
-            .buildings
-            .as_ref()
-            .and_then(Value::as_object)
-            .cloned()
-            .unwrap_or_default();
-        let def_opt = cfg.kinds.get(&bid.to_owned());
-        map.insert(bid.to_owned(), json!({
-            "kind": bid, "level": next_lv, "ruined": false, "unpaid": 0,
-            "infra": def_opt.map_or(0.0, |d| d.infra), "cap_b": def_opt.map_or(0.0, |d| d.cap_b),
-            "funded_by_sect": sid.to_string(),
-        }));
-        prov.buildings = Some(Value::Object(map));
-    }
-    ack(
-        "fund_building",
-        format!("funded building '{bid}' Lv.{next_lv} in {prov_id_s} (paid {cost:.0} LT)"),
-    )
-}
-
-fn op_formation_build(
-    pid: sim_core::PersonId,
-    form_opt: Option<&str>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let fid = form_opt.map(str::trim).unwrap_or("");
-    let known = VALID_FORMATIONS.contains(&fid)
-        || ctx
-            .game_data
-            .is_some_and(|gd| gd.crafting_formations.formations.get_by_key(fid).is_some());
-    if !known {
-        return err(
-            "unknown_formation",
-            format!("Cannot build: unknown formation '{fid}'"),
-        );
-    }
-    let cost = ctx
-        .game_data
-        .and_then(|gd| {
-            gd.crafting_formations
-                .formations
-                .get_by_key(fid)?
-                .fields
-                .get("cost_lt")?
-                .as_f64()
-        })
-        .unwrap_or(80.0);
-    if let Some(r) = try_burn_lt(ctx, pid, cost, MoneyCause::Abode) {
-        return r;
-    }
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        let mut forms = p
-            .extras
-            .get("abode_formations")
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default();
-        forms.push(Value::String(fid.to_owned()));
-        p.extras
-            .insert("abode_formations".to_owned(), Value::Array(forms));
-    }
-    ack("formation_build", format!("built formation '{fid}'"))
-}
-
-fn op_apply_plant_plan(
-    pid: sim_core::PersonId,
-    plan_opt: Option<&str>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let plan = plan_opt.map(str::trim).unwrap_or("");
-    let valid = !plan.is_empty()
-        && !plan.starts_with("__")
-        && ctx
-            .game_data
-            .is_some_and(|gd| gd.combat_items.get_by_key(plan).is_some());
-    if !valid {
-        return err("no_recipe", "no_recipe");
-    }
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.extras
-            .insert("plant_plan".to_owned(), Value::String(plan.to_owned()));
-    }
-    ack("apply_plant_plan", format!("applied plant plan '{plan}'"))
-}
-
-fn op_harvest_and_replant(
-    pid: sim_core::PersonId,
-    plot_index: u32,
-    herb_opt: Option<&str>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let Some(gd) = ctx.game_data else {
-        return err("no_data", "game data not loaded");
-    };
-    let requested_herb = herb_opt
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(str::to_owned);
-    let idx = plot_index as usize;
-    let p_str = pid.to_string();
-
-    // Primary v1 path: planted herbs stored in `db.items` with `kind == "herb"` and `plot == plot_index`.
-    let item_plot_match = ctx
-        .db
-        .items_by_owner(&p_str)
-        .iter()
-        .copied()
-        .find_map(|iid| {
-            let it = ctx.db.items.get(iid)?;
-            if it.kind.as_deref() != Some("herb") {
-                return None;
-            }
-            let matches_plot = it.plot.as_ref().and_then(|v| {
-                v.as_u64()
-                    .or_else(|| v.as_i64().and_then(|n| u64::try_from(n).ok()))
-            }) == Some(u64::from(plot_index));
-            if !matches_plot {
-                return None;
-            }
-            let tpl = it
-                .template_id
-                .as_deref()
-                .or_else(|| it.template.as_ref().and_then(Value::as_str))
-                .unwrap_or("ngung_khi_thao")
-                .to_owned();
-            Some((iid, tpl, it.age.unwrap_or(0.0)))
-        });
-    if let Some((planted_iid, old_herb, age_years)) = item_plot_match {
-        let old_hdef = gd.items_herbs.herbs.get_by_key(&old_herb);
-        let mature_years = old_hdef.map_or(1.0, |h| h.mature_years.max(0.25));
-        if age_years + 1e-9 < mature_years {
-            return err(
-                "not_mature",
-                format!("Plot {idx} ({old_herb}) is not mature yet."),
-            );
-        }
-        let replant_herb = requested_herb.unwrap_or_else(|| old_herb.clone());
-        let Some(hdef) = gd.items_herbs.herbs.get_by_key(&replant_herb) else {
-            return err("unknown_herb", format!("Unknown herb '{replant_herb}'."));
-        };
-        let owned_seed_iid = ctx.db.items_by_owner(&p_str).iter().copied().find(|&iid| {
-            ctx.db.items.get(iid).is_some_and(|it| {
-                it.kind.as_deref() == Some("seed")
-                    && (it.template_id.as_deref() == Some(replant_herb.as_str())
-                        || it.template.as_ref().and_then(Value::as_str)
-                            == Some(replant_herb.as_str()))
-            })
-        });
-        if owned_seed_iid.is_none() {
-            let seed_cost = hdef.seed_price.max(0.0);
-            if seed_cost > 0.0
-                && let Some(r) = try_burn_lt(
-                    ctx,
-                    pid,
-                    seed_cost,
-                    MoneyCause::Custom("herb_seed".to_owned()),
-                )
-            {
-                return r;
-            }
-        }
-        if let Some(seed_iid) = owned_seed_iid {
-            let rem = ctx
-                .db
-                .items
-                .get(seed_iid)
-                .and_then(|it| it.qty)
-                .unwrap_or(1.0)
-                - 1.0;
-            if rem <= 1e-6 {
-                let _ = ctx.db.remove_item(seed_iid);
-            } else if let Some(it) = ctx.db.items.get_mut(seed_iid) {
-                it.qty = Some(rem);
-            }
-        }
-        if let Some(it) = ctx.db.items.get_mut(planted_iid) {
-            it.plot = None;
-        }
-        if let Some(new_iid) = sim_core::ItemId::from_raw(ctx.db.alloc_id("items")) {
-            ctx.db.upsert_item(
-                new_iid,
-                sim_data::ItemRecord {
-                    id: new_iid.to_string(),
-                    template_id: Some(replant_herb.clone()),
-                    template: Some(Value::String(replant_herb.clone())),
-                    name: Some(hdef.name.clone()),
-                    kind: Some("herb".to_owned()),
-                    owner_id: Some(p_str),
-                    plot: Some(json!(plot_index)),
-                    age: Some(0.0),
-                    qty: Some(1.0),
-                    value: Some(hdef.base_value.max(1.0)),
-                    ..sim_data::ItemRecord::default()
-                },
-            );
-        }
-        return ack(
-            "harvest_and_replant",
-            format!("harvested & replanted plot {plot_index} with {replant_herb}"),
-        );
-    }
-
-    let replant_herb = requested_herb.unwrap_or_else(|| "ngung_khi_thao".to_owned());
-    let Some(hdef) = gd.items_herbs.herbs.get_by_key(&replant_herb) else {
-        return err("unknown_herb", format!("Unknown herb '{replant_herb}'."));
-    };
-    let (old_herb, age, mature) = {
-        let Some(p) = ctx.db.people.get(pid) else {
-            return err("no_player", "character missing");
-        };
-        let Some(plots) = p.extras.get("herb_plots").and_then(Value::as_array) else {
-            return err("invalid_plot", format!("Plot {idx} does not exist."));
-        };
-        let Some(slot) = plots.get(idx) else {
-            return err("invalid_plot", format!("Plot {idx} does not exist."));
-        };
-        (
-            slot.get("herb_id")
-                .and_then(Value::as_str)
-                .unwrap_or("ngung_khi_thao")
-                .to_owned(),
-            slot.get("age").and_then(Value::as_f64).unwrap_or(0.0),
-            slot.get("mature_age")
-                .and_then(Value::as_f64)
-                .unwrap_or(4.0),
-        )
-    };
-    if age < mature {
-        return err(
-            "not_mature",
-            format!("Plot {idx} ({old_herb}) is not mature yet."),
-        );
-    }
-    let mature_age = (hdef.mature_years * 4.0).max(1.0);
-    if let Some(p) = ctx.db.people.get_mut(pid)
-        && let Some(Value::Array(plots)) = p.extras.get_mut("herb_plots")
-        && idx < plots.len()
-    {
-        plots[idx] =
-            json!({"herb_id": replant_herb, "age": 0.0, "mature_age": mature_age, "ripe": false});
-    }
-    if let Some(iid) = sim_core::ItemId::from_raw(ctx.db.alloc_id("items")) {
-        let (hname, hval) = gd.items_herbs.herbs.get_by_key(&old_herb).map_or_else(
-            || (old_herb.clone(), 12.0),
-            |h| (h.name.clone(), h.base_value.max(1.0)),
-        );
-        ctx.db.upsert_item(
-            iid,
-            sim_data::ItemRecord {
-                id: iid.to_string(),
-                template_id: Some(old_herb),
-                name: Some(hname),
-                kind: Some("herb".to_owned()),
-                owner_id: Some(pid.to_string()),
-                qty: Some(1.0),
-                value: Some(hval),
-                ..sim_data::ItemRecord::default()
-            },
-        );
-    }
-    ack(
-        "harvest_and_replant",
-        format!("harvested & replanted plot {plot_index} with {replant_herb}"),
-    )
+pub(super) fn item_is_available(it: &sim_data::ItemRecord, owner: &str) -> bool {
+    it.owner_id.as_deref() == Some(owner)
+        && it.qty.unwrap_or(1.0) > 0.0
+        && !it.bound.unwrap_or(false)
+        && !it.reserved.unwrap_or(false)
+        && !it.consigned.unwrap_or(false)
+        && !it.lost.unwrap_or(false)
+        && it.extras.get("destroyed_year").is_none_or(Value::is_null)
 }

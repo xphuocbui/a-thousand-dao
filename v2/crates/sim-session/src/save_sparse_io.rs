@@ -1,31 +1,33 @@
-//! Low-level safe binary writer/reader primitives with an insert-once key dictionary for tag-3 `TTD2`.
+//! Low-level safe binary writer with an insert-once 2048-entry key dictionary for tag-3 `TTD2`.
 
-use std::sync::Arc;
-
-use serde_json::{Map, Number, Value};
-use sim_core::{OrdMap, SimError, SimResult};
+use serde_json::Value;
+use sim_core::{OrdMap, SimError};
 use sim_data::records_entities::{
     ItemAbilityEntry, ItemBonusEntry, PersonTechDefRecord, PersonTechRecord,
 };
 
 use crate::save::MAX_MSGPACK_DEPTH;
 
-const V_NULL: u8 = 0xc0;
-const V_FALSE: u8 = 0xc1;
-const V_TRUE: u8 = 0xc2;
-const V_I64: u8 = 0xc3;
-const V_U64: u8 = 0xc4;
-const V_F64: u8 = 0xc5;
-const V_STR: u8 = 0xc6;
-const V_ARR: u8 = 0xc7;
-const V_MAP: u8 = 0xc8;
-const V_STR_REF: u8 = 0xc9;
-const V_STR_ADD: u8 = 0xca;
+#[path = "save_sparse_io_reader.rs"]
+mod save_sparse_io_reader;
+pub(crate) use save_sparse_io_reader::{Reader, read_techniques, safe_cap};
 
-const DICT_MAX_ENTRIES: usize = 2048;
+pub(super) const V_NULL: u8 = 0xc0;
+pub(super) const V_FALSE: u8 = 0xc1;
+pub(super) const V_TRUE: u8 = 0xc2;
+pub(super) const V_I64: u8 = 0xc3;
+pub(super) const V_U64: u8 = 0xc4;
+pub(super) const V_F64: u8 = 0xc5;
+pub(super) const V_STR: u8 = 0xc6;
+pub(super) const V_ARR: u8 = 0xc7;
+pub(super) const V_MAP: u8 = 0xc8;
+pub(super) const V_STR_REF: u8 = 0xc9;
+pub(super) const V_STR_ADD: u8 = 0xca;
+
+pub(super) const DICT_MAX_ENTRIES: usize = 2048;
 const DICT_HASH_LEN: usize = 4096;
 const DICT_HASH_MASK: usize = DICT_HASH_LEN - 1;
-const DICT_MAX_KEY_BYTES: usize = 32;
+pub(super) const DICT_MAX_KEY_BYTES: usize = 32;
 
 #[derive(Clone)]
 struct DictEntry {
@@ -57,12 +59,13 @@ pub(crate) fn corrupt(reason: &str) -> SimError {
     }
 }
 
-/// Safe binary writer with a zero-eviction insert-once 512-entry key/token dictionary.
+/// Safe binary writer with a zero-eviction insert-once 2048-entry key/token dictionary.
 pub(crate) struct Writer<'a> {
     pub(crate) out: &'a mut Vec<u8>,
     dict_hash: Vec<u16>,
     dict_entries: Vec<DictEntry>,
     dict_len: usize,
+    error: Option<SimError>,
 }
 
 impl<'a> Writer<'a> {
@@ -72,6 +75,15 @@ impl<'a> Writer<'a> {
             dict_hash: vec![u16::MAX; DICT_HASH_LEN],
             dict_entries: vec![DictEntry::EMPTY; DICT_MAX_ENTRIES],
             dict_len: 0,
+            error: None,
+        }
+    }
+
+    /// Returns the first latched encode error (such as a non-finite `f64`), if any.
+    pub(crate) fn check_ok(self) -> Result<(), SimError> {
+        match self.error {
+            Some(err) => Err(err),
+            None => Ok(()),
         }
     }
 
@@ -154,6 +166,9 @@ impl<'a> Writer<'a> {
 
     #[inline]
     pub(crate) fn put_f64(&mut self, v: f64) {
+        if !v.is_finite() && self.error.is_none() {
+            self.error = Some(corrupt("non-finite f64 on sparse encode"));
+        }
         self.out.extend_from_slice(&v.to_le_bytes());
     }
 
@@ -193,6 +208,16 @@ impl<'a> Writer<'a> {
 
     #[inline]
     pub(crate) fn put_val(&mut self, v: &Value) {
+        self.put_val_depth(v, MAX_MSGPACK_DEPTH);
+    }
+
+    fn put_val_depth(&mut self, v: &Value, depth: usize) {
+        if depth == 0 {
+            if self.error.is_none() {
+                self.error = Some(corrupt("value nesting exceeded max depth on sparse encode"));
+            }
+            return;
+        }
         match v {
             Value::Null => self.out.push(V_NULL),
             Value::Bool(false) => self.out.push(V_FALSE),
@@ -250,7 +275,7 @@ impl<'a> Writer<'a> {
                     self.put_usize(n);
                 }
                 for item in arr {
-                    self.put_val(item);
+                    self.put_val_depth(item, depth - 1);
                 }
             }
             Value::Object(map) => {
@@ -263,7 +288,7 @@ impl<'a> Writer<'a> {
                 }
                 for (k, val) in map {
                     self.put_key(k);
-                    self.put_val(val);
+                    self.put_val_depth(val, depth - 1);
                 }
             }
         }
@@ -341,10 +366,10 @@ impl<'a> Writer<'a> {
     pub(crate) fn put_techniques(
         &mut self,
         techs: &OrdMap<String, PersonTechRecord>,
-        refs: &[(String, Option<u32>)],
+        refs: &[Option<u32>],
     ) {
         self.put_usize(techs.len());
-        for ((k, tv), (_, def_idx)) in techs.iter().zip(refs.iter()) {
+        for ((k, tv), &def_idx) in techs.iter().zip(refs.iter()) {
             self.put_key(k);
             let mut mask = 0_u8;
             if tv.id.is_some() {
@@ -381,7 +406,7 @@ impl<'a> Writer<'a> {
             if let Some(s) = &tv.source {
                 self.put_key(s);
             }
-            if let Some(i) = *def_idx {
+            if let Some(i) = def_idx {
                 self.put_u32(i);
             }
             if let Some(v) = tv.layer {
@@ -400,391 +425,72 @@ impl<'a> Writer<'a> {
     }
 }
 
-/// Safe binary reader paired with [`Writer`]'s insert-once 512-entry key dictionary.
-pub(crate) struct Reader<'a> {
-    input: &'a [u8],
-    pub(crate) pos: usize,
-    dict: Vec<String>,
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-impl<'a> Reader<'a> {
-    pub(crate) fn new(input: &'a [u8]) -> Self {
-        Self {
-            input,
-            pos: 0,
-            dict: Vec::with_capacity(DICT_MAX_ENTRIES),
+    #[test]
+    fn writer_put_val_enforces_max_depth_and_reader_rejects_duplicate_map_keys() {
+        let mut deep = Value::Null;
+        for _ in 0..=MAX_MSGPACK_DEPTH {
+            deep = Value::Array(vec![deep]);
         }
-    }
-    #[inline]
-    pub(crate) fn input_len(&self) -> usize {
-        self.input.len()
-    }
-    #[inline]
-    pub(crate) fn remaining(&self) -> usize {
-        self.input.len().saturating_sub(self.pos)
-    }
-    #[inline]
-    fn dict_get(&self, idx: usize) -> SimResult<String> {
-        self.dict
-            .get(idx)
-            .cloned()
-            .ok_or_else(|| corrupt("invalid dictionary key reference"))
-    }
-    #[inline]
-    pub(crate) fn u8(&mut self) -> SimResult<u8> {
-        let Some(&b) = self.input.get(self.pos) else {
-            return Err(corrupt("unexpected EOF"));
-        };
-        self.pos += 1;
-        Ok(b)
-    }
-    #[inline]
-    pub(crate) fn slice(&mut self, len: usize) -> SimResult<&'a [u8]> {
-        let end = self
-            .pos
-            .checked_add(len)
-            .ok_or_else(|| corrupt("slice overflow"))?;
-        let Some(s) = self.input.get(self.pos..end) else {
-            return Err(corrupt("unexpected EOF in slice"));
-        };
-        self.pos = end;
-        Ok(s)
-    }
-    #[inline]
-    pub(crate) fn varint(&mut self) -> SimResult<u64> {
-        let Some(&b0) = self.input.get(self.pos) else {
-            return Err(corrupt("unexpected EOF"));
-        };
-        self.pos += 1;
-        if b0 < 0x80 {
-            return Ok(u64::from(b0));
-        }
-        self.varint_slow(b0)
-    }
-    #[cold]
-    fn varint_slow(&mut self, b0: u8) -> SimResult<u64> {
-        let mut out = u64::from(b0 & 0x7f);
-        let mut shift = 7_u32;
-        loop {
-            let b = self.u8()?;
-            if shift == 63 && b > 1 {
-                return Err(corrupt("varint overflow"));
-            }
-            out |= u64::from(b & 0x7f) << shift;
-            if (b & 0x80) == 0 {
-                return Ok(out);
-            }
-            shift += 7;
-            if shift >= 70 {
-                return Err(corrupt("varint overflow"));
-            }
-        }
-    }
-    #[inline]
-    pub(crate) fn len(&mut self) -> SimResult<usize> {
-        let n = self.varint()?;
-        let l = usize::try_from(n).map_err(|_| corrupt("length overflow"))?;
-        if l > self.remaining() {
-            return Err(corrupt("length exceeds remaining payload bytes"));
-        }
-        Ok(l)
-    }
-    #[inline]
-    pub(crate) fn u32(&mut self) -> SimResult<u32> {
-        u32::try_from(self.varint()?).map_err(|_| corrupt("u32 range"))
-    }
-    #[inline]
-    pub(crate) fn i64(&mut self) -> SimResult<i64> {
-        let u = self.varint()?;
-        Ok(((u >> 1) as i64) ^ (-((u & 1) as i64)))
-    }
-    #[inline]
-    pub(crate) fn f64(&mut self) -> SimResult<f64> {
-        if self.remaining() < 8 {
-            return Err(corrupt("short f64"));
-        }
-        let b = &self.input[self.pos..self.pos + 8];
-        self.pos += 8;
-        Ok(f64::from_le_bytes([
-            b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7],
-        ]))
-    }
-    #[inline]
-    pub(crate) fn bool(&mut self) -> SimResult<bool> {
-        match self.u8()? {
-            0 => Ok(false),
-            1 => Ok(true),
-            _ => Err(corrupt("invalid bool byte")),
-        }
-    }
-    /// Plain uncached string read (zero dictionary overhead or eviction).
-    #[inline]
-    pub(crate) fn str(&mut self) -> SimResult<String> {
-        let l = self.len()?;
-        let bytes = self.slice(l)?;
-        Ok(std::str::from_utf8(bytes)
-            .map_err(|_| corrupt("invalid utf-8"))?
-            .to_owned())
-    }
-    /// Insert-once dictionary string read paired with [`Writer::put_key`].
-    #[inline]
-    pub(crate) fn key(&mut self) -> SimResult<String> {
-        let code = self.varint()?;
-        if code == 0 {
-            return Ok(String::new());
-        }
-        let kind = code & 3;
-        if kind == 1 {
-            return self.dict_get((code >> 2) as usize);
-        }
-        let l = usize::try_from(code >> 2).map_err(|_| corrupt("key length overflow"))?;
-        if l > self.remaining() {
-            return Err(corrupt("key length exceeds remaining payload bytes"));
-        }
-        let bytes = self.slice(l)?;
-        let s = std::str::from_utf8(bytes)
-            .map_err(|_| corrupt("invalid utf-8"))?
-            .to_owned();
-        if kind == 2 {
-            if self.dict.len() >= DICT_MAX_ENTRIES {
-                return Err(corrupt("key dictionary overflow"));
-            }
-            self.dict.push(s.clone());
-        } else if kind != 0 {
-            return Err(corrupt("invalid key code tag"));
-        }
-        Ok(s)
-    }
-    #[inline]
-    pub(crate) fn bytes(&mut self) -> SimResult<&'a [u8]> {
-        let l = self.len()?;
-        self.slice(l)
-    }
-    #[inline]
-    pub(crate) fn val(&mut self, depth: usize) -> SimResult<Value> {
-        if depth == 0 {
-            return Err(corrupt("value nesting exceeded max depth"));
-        }
-        let tag = self.u8()?;
-        match tag {
-            0x00..=0x7f => Ok(Value::Number(Number::from(u64::from(tag)))),
-            0x80 => Ok(Value::String(String::new())),
-            0x81..=0x9f => {
-                let l = usize::from(tag & 0x1f);
-                let s = std::str::from_utf8(self.slice(l)?)
-                    .map_err(|_| corrupt("invalid utf-8"))?
-                    .to_owned();
-                Ok(Value::String(s))
-            }
-            0xa0..=0xaf => {
-                let n = usize::from(tag & 0x0f);
-                let mut arr = Vec::with_capacity(n);
-                for _ in 0..n {
-                    arr.push(self.val(depth - 1)?);
-                }
-                Ok(Value::Array(arr))
-            }
-            0xb0..=0xbf => {
-                let n = usize::from(tag & 0x0f);
-                let mut map = Map::new();
-                for _ in 0..n {
-                    let k = self.key()?;
-                    let v = self.val(depth - 1)?;
-                    map.insert(k, v);
-                }
-                Ok(Value::Object(map))
-            }
-            V_NULL => Ok(Value::Null),
-            V_FALSE => Ok(Value::Bool(false)),
-            V_TRUE => Ok(Value::Bool(true)),
-            V_I64 => Ok(Value::Number(Number::from(self.i64()?))),
-            V_U64 => Ok(Value::Number(Number::from(self.varint()?))),
-            V_F64 => {
-                let f = self.f64()?;
-                Ok(Number::from_f64(f).map_or(Value::Null, Value::Number))
-            }
-            V_STR => Ok(Value::String(self.str()?)),
-            V_STR_REF => {
-                let idx = self.u32()? as usize;
-                Ok(Value::String(self.dict_get(idx)?))
-            }
-            V_STR_ADD => {
-                let s = self.str()?;
-                if self.dict.len() >= DICT_MAX_ENTRIES {
-                    return Err(corrupt("value dictionary overflow"));
-                }
-                self.dict.push(s.clone());
-                Ok(Value::String(s))
-            }
-            V_ARR => {
-                let n = self.len()?;
-                let mut arr = Vec::with_capacity(n);
-                for _ in 0..n {
-                    arr.push(self.val(depth - 1)?);
-                }
-                Ok(Value::Array(arr))
-            }
-            V_MAP => {
-                let n = self.len()?;
-                let mut map = Map::new();
-                for _ in 0..n {
-                    let k = self.key()?;
-                    let v = self.val(depth - 1)?;
-                    map.insert(k, v);
-                }
-                Ok(Value::Object(map))
-            }
-            other => Err(corrupt(&format!("unknown value tag 0x{other:02x}"))),
-        }
-    }
-    pub(crate) fn vec_str(&mut self) -> SimResult<Vec<String>> {
-        let n = self.len()?;
-        let mut out = Vec::with_capacity(n);
-        for _ in 0..n {
-            out.push(self.str()?);
-        }
-        Ok(out)
-    }
-    pub(crate) fn vec_val(&mut self) -> SimResult<Vec<Value>> {
-        let n = self.len()?;
-        let mut out = Vec::with_capacity(n);
-        for _ in 0..n {
-            out.push(self.val(MAX_MSGPACK_DEPTH)?);
-        }
-        Ok(out)
-    }
-    pub(crate) fn ordmap_val(&mut self) -> SimResult<OrdMap<String, Value>> {
-        let n = self.len()?;
-        let mut out = OrdMap::new();
-        for _ in 0..n {
-            let k = self.key()?;
-            let v = self.val(MAX_MSGPACK_DEPTH)?;
-            out.insert(k, v);
-        }
-        Ok(out)
-    }
-    pub(crate) fn ordmap_str(&mut self) -> SimResult<OrdMap<String, String>> {
-        let n = self.len()?;
-        let mut out = OrdMap::new();
-        for _ in 0..n {
-            let k = self.key()?;
-            let v = self.str()?;
-            out.insert(k, v);
-        }
-        Ok(out)
-    }
-    pub(crate) fn abilities(&mut self) -> SimResult<Vec<ItemAbilityEntry>> {
-        let n = self.len()?;
-        let mut out = Vec::with_capacity(n);
-        for _ in 0..n {
-            out.push(ItemAbilityEntry {
-                ability_id: self.key()?,
-                unlock_layer: self.f64()?,
-            });
-        }
-        Ok(out)
-    }
-    pub(crate) fn bonuses(&mut self) -> SimResult<Vec<ItemBonusEntry>> {
-        let n = self.len()?;
-        let mut out = Vec::with_capacity(n);
-        for _ in 0..n {
-            out.push(ItemBonusEntry {
-                stat: self.key()?,
-                value: self.f64()?,
-            });
-        }
-        Ok(out)
-    }
-    pub(crate) fn tech_def(&mut self) -> SimResult<PersonTechDefRecord> {
-        Ok(PersonTechDefRecord {
-            tech_id: self.str()?,
-            name: self.str()?,
-            tier: self.i64()?,
-            tier_name: self.key()?,
-            tech_kind: self.key()?,
-            layers: self.i64()?,
-            names: self.vec_str()?,
-            origin: self.key()?,
-            adapted_copy: self.bool()?,
-            abilities: self.abilities()?,
-            bonuses: self.bonuses()?,
-            effects: self.vec_val()?,
-            passives: if self.bool()? {
-                Some(self.vec_val()?)
-            } else {
-                None
-            },
-            seal_clusters: self.vec_val()?,
-        })
-    }
-}
+        let mut buf = Vec::new();
+        let mut w = Writer::new(&mut buf);
+        w.put_val(&deep);
+        assert!(w.check_ok().is_err());
 
-pub(crate) fn read_techniques(
-    r: &mut Reader<'_>,
-    pool: &[Arc<PersonTechDefRecord>],
-) -> SimResult<OrdMap<String, PersonTechRecord>> {
-    let n = r.len()?;
-    let mut out = OrdMap::new();
-    for _ in 0..n {
-        let k = r.key()?;
-        let mask = r.u8()?;
-        let id = if (mask & 1) != 0 {
-            Some(r.str()?)
-        } else {
-            None
-        };
-        let level = if (mask & 2) != 0 {
-            Some(r.i64()?)
-        } else {
-            None
-        };
-        let source = if (mask & 4) != 0 {
-            Some(r.key()?)
-        } else {
-            None
-        };
-        let def = if (mask & 8) != 0 {
-            let idx = r.u32()? as usize;
-            let arc = pool
-                .get(idx)
-                .ok_or_else(|| corrupt("tech_def_pool index out of bounds"))?;
-            Some(Arc::clone(arc))
-        } else {
-            None
-        };
-        let layer = if (mask & 16) != 0 {
-            Some(r.i64()?)
-        } else {
-            None
-        };
-        let mastery = if (mask & 32) != 0 {
-            Some(r.f64()?)
-        } else {
-            None
-        };
-        let seal_seasons = if (mask & 64) != 0 {
-            Some(r.i64()?)
-        } else {
-            None
-        };
-        let adapted_copy = if (mask & 128) != 0 {
-            Some(r.bool()?)
-        } else {
-            None
-        };
-        out.insert(
-            k,
-            PersonTechRecord {
-                id,
-                level,
-                source,
-                def,
-                layer,
-                mastery,
-                seal_seasons,
-                adapted_copy,
-            },
-        );
+        let mut dup_buf = Vec::new();
+        {
+            let mut dw = Writer::new(&mut dup_buf);
+            dw.push(0xb2);
+            dw.put_key("a");
+            dw.push(1);
+            dw.put_key("a");
+            dw.push(2);
+        }
+        assert!(Reader::new(&dup_buf).val(MAX_MSGPACK_DEPTH).is_err());
     }
-    Ok(out)
+
+    #[test]
+    fn reader_rejects_out_of_bounds_dict_keys_values_and_non_finite_f64() {
+        let mut buf = Vec::new();
+        {
+            let mut w = Writer::new(&mut buf);
+            w.put_varint(2); // kind=2, len=0
+        }
+        assert!(Reader::new(&buf).key().is_err());
+
+        buf.clear();
+        {
+            let mut w = Writer::new(&mut buf);
+            w.put_varint(((DICT_MAX_KEY_BYTES as u64 + 1) << 2) | 2);
+            w.extend(&[b'a'; DICT_MAX_KEY_BYTES + 1]);
+        }
+        assert!(Reader::new(&buf).key().is_err());
+
+        buf.clear();
+        {
+            let mut w = Writer::new(&mut buf);
+            w.push(V_STR_ADD);
+            w.put_str("");
+        }
+        assert!(Reader::new(&buf).val(MAX_MSGPACK_DEPTH).is_err());
+
+        buf.clear();
+        {
+            let mut w = Writer::new(&mut buf);
+            w.push(V_STR_ADD);
+            w.put_str(&"x".repeat(DICT_MAX_KEY_BYTES + 1));
+        }
+        assert!(Reader::new(&buf).val(MAX_MSGPACK_DEPTH).is_err());
+
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            buf.clear();
+            let mut w = Writer::new(&mut buf);
+            w.put_f64(bad);
+            assert!(w.check_ok().is_err());
+            assert!(Reader::new(&buf).f64().is_err());
+        }
+    }
 }

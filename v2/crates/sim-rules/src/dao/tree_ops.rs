@@ -16,6 +16,7 @@ use crate::dao::{
     RootState, VariantMeta,
 };
 
+/// Request parameters for [`DaoDoGraph::plan_allocate`].
 #[derive(Debug, Clone, Copy)]
 pub struct AllocateRequest<'a> {
     /// Currently allocated raw node IDs.
@@ -52,6 +53,8 @@ pub struct RespecRequest<'a> {
 }
 
 impl DaoDoGraph {
+    /// Plans allocating `req.node_id` against `req.open_ids`, shared points, realm gate, Chaos gate, and rival capabilities.
+    #[must_use]
     pub fn plan_allocate(&self, req: &AllocateRequest<'_>, gd: &GameData) -> AllocatePlan {
         let node_id = req.node_id;
         let reject = |code: &str, msg: String| AllocatePlan {
@@ -103,7 +106,7 @@ impl DaoDoGraph {
         }
         if let Some(cap_id) = nd.cap
             && cap_id > 0
-            && let Some(rival) = rival_cap_conflict(cap_id, req.held_caps)
+            && let Some(rival) = rival_cap_conflict_gd(gd, cap_id, req.held_caps)
         {
             return reject(
                 "cap_conflict",
@@ -234,8 +237,20 @@ impl DaoDoGraph {
                 Vec::new(),
             );
         }
-        let orphaned =
-            find_orphaned_clusters(self, &visited_bs, req.active_masteries, req.mastery_idx);
+        let orphaned = if let Some(midx) = req.mastery_idx {
+            if req.active_masteries.is_empty() {
+                Vec::new()
+            } else {
+                let remaining_open: Vec<u32> = open_ids
+                    .iter()
+                    .copied()
+                    .filter(|&raw| self.to_dense(raw).is_some_and(|ix| visited_bs.contains(ix)))
+                    .collect();
+                midx.orphaned_clusters(self, &remaining_open, req.active_masteries)
+            }
+        } else {
+            find_orphaned_clusters(self, &visited_bs, req.active_masteries)
+        };
         if !orphaned.is_empty() {
             if !req.unallocate_orphaned_masteries {
                 return reject(
@@ -415,8 +430,16 @@ pub fn subtree_respec_pill_cost(pruned_nodes: usize, gd: Option<&GameData>) -> u
         (DEFAULT_RESPEC_PILL_KNEE, DEFAULT_RESPEC_PILL_LOG_DIV),
         |g| {
             let st = &g.dao_do_side_trees;
-            let pk = st.respec_subtree_pill_knee.max(4);
-            let pld = st.respec_subtree_pill_log_div.max(1e-6);
+            let pk = if st.respec_subtree_pill_knee > 0 {
+                st.respec_subtree_pill_knee.max(4)
+            } else {
+                DEFAULT_RESPEC_PILL_KNEE
+            };
+            let pld = if st.respec_subtree_pill_log_div > 1e-6 {
+                st.respec_subtree_pill_log_div
+            } else {
+                DEFAULT_RESPEC_PILL_LOG_DIV
+            };
             (pk, pld)
         },
     );
@@ -434,7 +457,6 @@ fn find_orphaned_clusters(
     graph: &DaoDoGraph,
     visited_bs: &DaoDoBitset,
     active_masteries: &OrdMap<u32, String>,
-    mastery_idx: Option<&MasteryIndex>,
 ) -> Vec<u32> {
     if active_masteries.is_empty() {
         return Vec::new();
@@ -452,11 +474,33 @@ fn find_orphaned_clusters(
     let mut orphaned: Vec<u32> = active_masteries
         .keys()
         .copied()
-        .filter(|cid| {
-            let valid = mastery_idx.is_none_or(|idx| idx.cluster_group(*cid).is_some());
-            valid && !surviving_notable_clusters.contains(cid)
-        })
+        .filter(|cid| !surviving_notable_clusters.contains(cid))
         .collect();
     orphaned.sort();
     orphaned
+}
+
+pub(crate) fn rival_cap_conflict_gd(gd: &GameData, cap_id: u32, held_caps: &[u32]) -> Option<u32> {
+    if gd.dao_do_capabilities.is_empty() {
+        return rival_cap_conflict(cap_id, held_caps);
+    }
+    if let Some(def) = crate::dao::capability_def(gd, cap_id)
+        && let Some(rid) = def
+            .mutually_exclusive_with
+            .iter()
+            .chain(def.incompatible.iter())
+            .copied()
+            .find(|&rid| rid > 0 && held_caps.contains(&rid))
+    {
+        return Some(rid);
+    }
+    held_caps.iter().copied().find(|&held| {
+        held > 0
+            && crate::dao::capability_def(gd, held).is_some_and(|hdef| {
+                hdef.mutually_exclusive_with
+                    .iter()
+                    .chain(hdef.incompatible.iter())
+                    .any(|&x| x == cap_id)
+            })
+    })
 }

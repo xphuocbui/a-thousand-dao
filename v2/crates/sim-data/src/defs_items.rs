@@ -30,8 +30,8 @@ pub struct NamedItemDef {
     pub legendary_key: String,
     /// Optional initial holder key.
     pub holder: String,
-    /// Optional associated NPC key.
-    pub npc: String,
+    /// Authored boolean `npc` flag; `Some(false)` means NPCs never receive this item.
+    pub npc_allowed: Option<bool>,
     /// Optional place ID/name.
     pub place: DataVal,
     /// Status string.
@@ -73,6 +73,8 @@ pub struct ItemsArtifactsDef {
     pub element_match_bonus_pct: f64,
     /// Equipment slot rules.
     pub equip: OrdMap<String, DataVal>,
+    /// Canonical `equip.base_slots` iteration order matching v1 `equip_slots.gd` JSON order.
+    pub base_slots_order: Vec<String>,
     /// Named relic spawn/return rules.
     pub named: OrdMap<String, DataVal>,
     /// Per-tier affix scaling factors (`5`).
@@ -102,7 +104,7 @@ pub struct CongPhapTemplateDef {
     pub seal_clusters: Vec<DataVal>,
     /// Origin metadata.
     pub origin: DataVal,
-    /// Passive stat modifiers (`257` templates).
+    /// Passive stat modifiers (`257` key-present / `256` non-empty templates).
     pub passives: Vec<DataVal>,
     /// Unlocked passive/active effect definitions (`35` templates).
     pub effects: Vec<DataVal>,

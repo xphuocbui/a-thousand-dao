@@ -23,6 +23,7 @@ import {
   ABODE_MONUMENT_URL,
   resolveAbodeWorkIcon,
 } from "./abode_helpers.js";
+import { computeAbodeWorkDisplay } from "./abode_logic.js";
 
 export interface AbodeWorksSectionProps {
   readonly data: AbodeDetailView;
@@ -59,9 +60,16 @@ export function AbodeWorksSection({
               height={18}
               style={{ objectFit: "contain" }}
             />
-            {uiText(lang, "Abode Works & Formations", "Công Trình & Trận Pháp")}
+            {uiText(lang, "Abode Works & Formations", "Công Trình & Trận Pháp", "洞府营建与阵法")}
           </span>
-          <span style={SUBTLE_LABEL_STYLE}>{data.works.length}</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            {data.price_mult !== 1 && (
+              <span style={PILL_BADGE_STYLE} data-testid="abode-works-price-mult">
+                {data.price_mult.toFixed(2)}×
+              </span>
+            )}
+            <span style={SUBTLE_LABEL_STYLE}>{data.works.length}</span>
+          </span>
         </h3>
 
         <div
@@ -76,7 +84,7 @@ export function AbodeWorksSection({
         >
           <img
             src={ABODE_MONUMENT_URL}
-            alt={uiText(lang, "Sanctuary Grand Formation", "Hộ Phủ Đại Trận")}
+            alt={uiText(lang, "Sanctuary Grand Formation", "Hộ Phủ Đại Trận", "护府大阵")}
             style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
           />
           <div
@@ -93,8 +101,8 @@ export function AbodeWorksSection({
               fontSize: "var(--ttd-text-xs)",
             }}
           >
-            <strong>{uiText(lang, "Tu Linh Grand Formation", "Tụ Linh Đại Trận")}</strong>
-            <span>{uiText(lang, `Array Lv. ${data.array_level}`, `Trận cấp ${data.array_level}`)}</span>
+            <strong>{uiText(lang, "Tu Linh Grand Formation", "Tụ Linh Đại Trận", "聚灵大阵")}</strong>
+            <span>{uiText(lang, `Array Lv. ${data.array_level}`, `Trận cấp ${data.array_level}`, `阵法 ${data.array_level} 级`)}</span>
           </div>
         </div>
 
@@ -106,8 +114,11 @@ export function AbodeWorksSection({
                 : work.category === "building"
                   ? "fund_building"
                   : "build_work";
-            const pct =
-              work.cost_lt > 0 ? Math.min(100, Math.round((work.saved_lt / work.cost_lt) * 100)) : 0;
+            const { costLt, pct } = computeAbodeWorkDisplay(work, data.price_mult);
+            const curLevel = work.level > 0 || work.built ? Math.max(work.level, work.built ? 1 : 0) : 0;
+            const hasExplicitMax = work.max_level > 0;
+            const maxLevel = hasExplicitMax ? work.max_level : null;
+            const isMaxed = maxLevel !== null && curLevel >= maxLevel;
             return (
               <div key={work.work_id} style={ABODE_CARD_STYLE} data-testid={`abode-work-${work.work_id}`}>
                 <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
@@ -132,7 +143,7 @@ export function AbodeWorksSection({
                       {work.name}
                     </strong>
                     <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
-                      {humanizeSlug(work.category)} · {formatLt(work.saved_lt)} / {formatLt(work.cost_lt)}
+                      {humanizeSlug(work.category)} · Lv. {curLevel}{maxLevel !== null ? `/${maxLevel}` : ""} · {formatLt(work.saved_lt)} / {formatLt(costLt)}
                     </div>
                   </div>
                   <span
@@ -142,13 +153,15 @@ export function AbodeWorksSection({
                       color: work.built ? "var(--ttd-jade)" : "var(--ttd-ink-muted)",
                     }}
                   >
-                    {work.built
-                      ? uiText(lang, "Active", "Đã dựng")
-                      : uiText(lang, "Unbuilt", "Chưa dựng")}
+                    {isMaxed && maxLevel !== null
+                      ? uiText(lang, `Max Lv.${maxLevel}`, `Tối đa C${maxLevel}`, `满级 ${maxLevel}`)
+                      : work.built
+                        ? uiText(lang, `Lv.${curLevel}`, `C${curLevel}`, `${curLevel}级`)
+                        : uiText(lang, "Unbuilt", "Chưa dựng", "未建")}
                   </span>
                 </div>
 
-                {!work.built && work.cost_lt > 0 && (
+                {!isMaxed && costLt > 0 && (
                   <div className="ttd-kit-bar-trough" style={{ height: 9 }}>
                     <div
                       style={{
@@ -164,11 +177,11 @@ export function AbodeWorksSection({
                 <div style={FILTER_ROW_STYLE}>
                   <button
                     type="button"
-                    className={`ttd-btn ttd-btn-compact ${work.built ? "" : "ttd-btn-commit"}`}
-                    disabled={busyCmd || work.built}
+                    className={`ttd-btn ttd-btn-compact ${isMaxed ? "" : "ttd-btn-commit"}`}
+                    disabled={busyCmd || isMaxed}
                     title={
-                      work.built
-                        ? uiText(lang, "Already constructed; work upgrades are not yet available.", "Đã xây dựng; chưa hỗ trợ nâng cấp riêng.")
+                      isMaxed && maxLevel !== null
+                        ? uiText(lang, `Already at max level ${maxLevel} for this abode grade.`, `Đã đạt cấp tối đa ${maxLevel}.`, `已达当前洞府阶位最高等级 ${maxLevel}。`)
                         : undefined
                     }
                     onClick={() =>
@@ -187,9 +200,11 @@ export function AbodeWorksSection({
                       )
                     }
                   >
-                    {work.built
-                      ? uiText(lang, "Constructed", "Đã Dựng")
-                      : uiText(lang, "Construct", "Xây dựng")}
+                    {isMaxed && maxLevel !== null
+                      ? uiText(lang, `Max Lv.${maxLevel}`, `Tối đa C${maxLevel}`, `满级 ${maxLevel}`)
+                      : work.built
+                        ? uiText(lang, `Upgrade to Lv.${curLevel + 1}`, `Nâng cấp C${curLevel + 1}`, `升至 ${curLevel + 1} 级`)
+                        : uiText(lang, "Construct", "Xây dựng", "修建")}
                   </button>
                 </div>
               </div>
@@ -209,7 +224,7 @@ export function AbodeWorksSection({
               height={18}
               style={{ objectFit: "contain" }}
             />
-            {uiText(lang, "Closed-Door Sleep / Retreat", "Bế Quan Nghỉ Ngơi")}
+            {uiText(lang, "Closed-Door Sleep / Retreat", "Bế Quan Nghỉ Ngơi", "闭关静修")}
           </span>
         </h3>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -222,7 +237,7 @@ export function AbodeWorksSection({
             }}
           >
             <span style={{ color: "var(--ttd-surface-muted)" }}>
-              {uiText(lang, "Seasons:", "Số quý:")}
+              {uiText(lang, "Seasons:", "Số quý:", "季数：")}
             </span>
             <input
               type="number"
@@ -255,7 +270,7 @@ export function AbodeWorksSection({
               )
             }
           >
-            {uiText(lang, "Enter Retreat", "Bế Quan")}
+            {uiText(lang, "Enter Retreat", "Bế Quan", "开始闭关")}
           </button>
         </div>
       </section>

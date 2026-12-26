@@ -34,7 +34,7 @@ pub fn audit_object_keys(
     }
 }
 
-/// All 9 top-level `frontend` keys plus legacy `map_lens` alias and onboarding flags.
+/// All 12 top-level `frontend` keys (9 base + legacy `map_lens` alias + 2 onboarding flags).
 pub const FRONTEND_KEYS: &[&str] = &[
     "outliner_pins",
     "focus_baselines",
@@ -73,7 +73,45 @@ pub const AUTO_PAUSE_KEYS: &[&str] = &[
     "spoiler_safe_duels",
 ];
 
-/// All 165 non-currency/compacted `people` keys (`linh_thach` already extracted to ledger).
+/// All 11 `rating_pending` / `rating_current` batch keys.
+pub const RATING_BATCH_KEYS: &[&str] = &[
+    "game_seed",
+    "season",
+    "budget",
+    "panel_budget",
+    "waiting",
+    "panel_fights",
+    "pair_fights",
+    "mirror_fights",
+    "panels",
+    "pairs",
+    "mirrors",
+];
+
+/// All 10 `rating_*.panels[*]` entry keys.
+pub const RATING_PANEL_KEYS: &[&str] = &[
+    "id",
+    "realm",
+    "coarse",
+    "warm",
+    "start_k",
+    "sig",
+    "panels_before",
+    "counts",
+    "result",
+    "max_fights",
+];
+
+/// All 3 `rating_*.panels[*].result` keys.
+pub const RATING_PANEL_RESULT_KEYS: &[&str] = &["base", "probes", "fights"];
+
+/// Runtime person keys routed into `PersonRecord.extras` without failing unconsumed audit.
+pub const PERSON_EXTRAS_KEYS: &[&str] = &["_pending_auction_refund"];
+
+/// Legacy hydrated item keys routed into `ItemRecord.extras` without failing unconsumed audit.
+pub const ITEM_EXTRAS_KEYS: &[&str] = &["def"];
+
+/// All 176 non-currency/compacted `people` keys (`linh_thach` already extracted to ledger).
 pub const PERSON_KEYS: &[&str] = &[
     "abode_grade",
     "abode_slot",
@@ -90,6 +128,7 @@ pub const PERSON_KEYS: &[&str] = &[
     "attitude",
     "authored_rank",
     "aux_tech",
+    "avatar_way_id",
     "background",
     "bare_attempts",
     "beasts",
@@ -98,6 +137,7 @@ pub const PERSON_KEYS: &[&str] = &[
     "blink_year",
     "bond",
     "bond_years",
+    "bonus_mastery_points",
     "born_year",
     "breakthrough_ages",
     "bt_fate",
@@ -130,7 +170,9 @@ pub const PERSON_KEYS: &[&str] = &[
     "family_id",
     "fight_meters",
     "formations",
+    "former_sect_id",
     "gender",
+    "gp_access_toggles",
     "gp_st_raw_used",
     "gp_st_season",
     "has_edge",
@@ -175,6 +217,7 @@ pub const PERSON_KEYS: &[&str] = &[
     "memories",
     "met_list",
     "met_player",
+    "milestone_founded_clan",
     "name",
     "natal_anchor_season",
     "natal_base_seasons",
@@ -194,6 +237,7 @@ pub const PERSON_KEYS: &[&str] = &[
     "player_milestones",
     "portrait_path",
     "power",
+    "prep_choice_presets",
     "prov",
     "quest_boons",
     "quest_gain_total_w",
@@ -212,7 +256,9 @@ pub const PERSON_KEYS: &[&str] = &[
     "sect_id",
     "sect_rank",
     "served_under",
+    "si_chosen_tag",
     "side_tree_ranks",
+    "signature_forged_item_name",
     "skills",
     "slotted_phu_bao",
     "slotted_talismans",
@@ -220,6 +266,7 @@ pub const PERSON_KEYS: &[&str] = &[
     "spouse_id",
     "stage",
     "stone_boost",
+    "stored_jade_art",
     "su_mon_lineage_id",
     "sun_dao_tam_realm_gained",
     "tags",
@@ -244,7 +291,7 @@ pub const PERSON_KEYS: &[&str] = &[
     "ways_unlocked",
 ];
 
-/// All 72 `items` keys.
+/// All 75 `items` keys.
 pub const ITEM_KEYS: &[&str] = &[
     "abilities",
     "adapted_copy",
@@ -323,7 +370,7 @@ pub const ITEM_KEYS: &[&str] = &[
     "wards",
 ];
 
-/// All 60 non-treasury `sects` keys (`treasury` already extracted to ledger).
+/// All 61 non-treasury `sects` keys (`treasury` already extracted to ledger).
 pub const SECT_KEYS: &[&str] = &[
     "_hegemony_rank_season",
     "accepted_variants",
@@ -426,7 +473,7 @@ pub const PROVINCE_KEYS: &[&str] = &[
     "usage",
 ];
 
-/// All 57 `places` keys.
+/// All 58 `places` keys.
 pub const PLACE_KEYS: &[&str] = &[
     "array",
     "bounties",

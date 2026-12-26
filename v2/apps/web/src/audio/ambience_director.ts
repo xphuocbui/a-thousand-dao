@@ -7,6 +7,7 @@ import {
   DEFAULT_AUDIO_ASSET_PREFIX,
   MIN_DB,
   clampNum,
+  createPrivateRng,
   dbToGain,
   normalizeAssetUrl,
   type AmbienceConfig,
@@ -14,6 +15,7 @@ import {
   type AudioConfig,
 } from "./audio_types.js";
 import type { AudioBusEngine } from "./audio_engine.js";
+import { PauseableTimeout } from "./music_timers.js";
 import {
   createHtmlAudioStreamDeck,
   type StreamDeckFactory,
@@ -114,15 +116,18 @@ export class AmbienceDirector {
   private activePath = "";
   private rotationElapsedSec = 0;
   private rotationCount = 0;
-  private fadeOutTimer: ReturnType<typeof setTimeout> | null = null;
+  private paused = false;
+  private pendingCrossfade: { readonly filePath: string; readonly targetDb: number } | null = null;
+  private readonly fadeOutTimer: PauseableTimeout;
 
   constructor(options: AmbienceDirectorOptions) {
     this.cfg = options.config.ambience;
     this.engine = options.engine;
     this.assetPrefix = options.assetPrefix ?? DEFAULT_AUDIO_ASSET_PREFIX;
-    this.rng = options.rng ?? Math.random;
+    this.rng = options.rng ?? createPrivateRng(0x9e3779b9);
     this.poolFiles = options.poolFiles ?? {};
     this.useTimers = options.useTimers ?? typeof setTimeout === "function";
+    this.fadeOutTimer = new PauseableTimeout(this.useTimers);
     const factory: StreamDeckFactory =
       options.deckFactory ?? ((bus) => createHtmlAudioStreamDeck(options.engine, bus));
     this.decks = [factory("Ambience", 0), factory("Ambience", 1)];
@@ -170,34 +175,12 @@ export class AmbienceDirector {
     }
     const fadeSec = this.cfg.fadeSec || DEFAULT_AMBIENCE_FADE_SEC;
     if (target.length === 0 || this.cfg.pools[target] === undefined) {
-      this.clearFadeOutTimer();
-      this.activePool = "";
-      this.activePath = "";
-      this.rotationElapsedSec = 0;
-      this.decks[0].setGain(0, fadeSec);
-      this.decks[1].setGain(0, fadeSec);
-      if (fadeSec <= 0.001) {
-        this.decks[0].pause();
-        this.decks[1].pause();
-      } else if (this.useTimers) {
-        this.fadeOutTimer = setTimeout(() => {
-          this.fadeOutTimer = null;
-          if (this.activePool.length === 0) {
-            this.decks[0].pause();
-            this.decks[1].pause();
-          }
-        }, Math.round(fadeSec * 1000) + 50);
-        if (typeof this.fadeOutTimer === "object" && "unref" in this.fadeOutTimer) {
-          this.fadeOutTimer.unref();
-        }
-      }
+      this.fadeOutAll(fadeSec);
       return false;
     }
     const files = this.poolFiles[target] ?? [];
     if (files.length === 0) {
-      this.activePool = target;
-      this.activePath = "";
-      this.rotationElapsedSec = 0;
+      this.fadeOutAll(fadeSec);
       return false;
     }
     const pick = files[Math.floor(this.rng() * files.length)] ?? files[0] ?? "";
@@ -215,9 +198,9 @@ export class AmbienceDirector {
     return pool;
   }
 
-  /** Advances the `120 s` rotation timer deterministically. */
+  /** Advances the `120 s` rotation timer deterministically (no-op while paused; RC607-P2-11). */
   stepRotation(deltaSec: number): boolean {
-    if (!Number.isFinite(deltaSec) || deltaSec <= 0 || this.activePool.length === 0) {
+    if (this.paused || !Number.isFinite(deltaSec) || deltaSec <= 0 || this.activePool.length === 0) {
       return false;
     }
     const period = this.cfg.rotateSec > 0 ? this.cfg.rotateSec : DEFAULT_AMBIENCE_ROTATE_SEC;
@@ -231,7 +214,7 @@ export class AmbienceDirector {
 
   /** Crossfades to a different track inside the active ambience pool when `>= 2` files exist. */
   rotateNow(): boolean {
-    if (this.activePool.length === 0) {
+    if (this.paused || this.activePool.length === 0) {
       return false;
     }
     const files = this.poolFiles[this.activePool] ?? [];
@@ -256,26 +239,73 @@ export class AmbienceDirector {
 
   /** Restarts the active ambience deck after first user gesture if autoplay blocked initial play. */
   unlockPlayback(): void {
+    if (this.paused) return;
     const active = this.decks[this.activeSlot];
     if (this.activePool.length > 0 && active.src.length > 0 && active.paused) {
       void active.play();
     }
   }
 
+  /** Pauses or resumes active ambience decks and crossfade teardown timers cleanly (RC507-P3-20 / RC607-P2-11). */
+  setPaused(paused: boolean): void {
+    this.paused = paused;
+    if (paused) {
+      this.fadeOutTimer.pause();
+      for (const deck of this.decks) deck.pause();
+    } else {
+      this.fadeOutTimer.resume();
+      const pending = this.pendingCrossfade;
+      if (pending !== null) {
+        this.pendingCrossfade = null;
+        this.crossfadeTo(pending.filePath, pending.targetDb);
+        return;
+      }
+      const active = this.decks[this.activeSlot];
+      if (this.activePool.length > 0 && active.src.length > 0 && active.paused) {
+        void active.play();
+      }
+    }
+  }
+
   dispose(): void {
+    this.pendingCrossfade = null;
     this.clearFadeOutTimer();
     this.decks[0].dispose();
     this.decks[1].dispose();
   }
 
-  private clearFadeOutTimer(): void {
-    if (this.fadeOutTimer !== null) {
-      clearTimeout(this.fadeOutTimer);
-      this.fadeOutTimer = null;
+  private fadeOutAll(fadeSec: number): void {
+    this.pendingCrossfade = null;
+    this.clearFadeOutTimer();
+    this.activePool = "";
+    this.activePath = "";
+    this.rotationElapsedSec = 0;
+    this.decks[0].setGain(0, fadeSec);
+    this.decks[1].setGain(0, fadeSec);
+    if (fadeSec <= 0.001) {
+      this.decks[0].pause();
+      this.decks[1].pause();
+    } else if (this.useTimers) {
+      this.fadeOutTimer.arm(Math.round(fadeSec * 1000) + 50, () => {
+        if (this.activePool.length === 0) {
+          this.decks[0].pause();
+          this.decks[1].pause();
+        }
+      }, this.paused);
     }
   }
 
+  private clearFadeOutTimer(): void {
+    this.fadeOutTimer.clear();
+  }
+
   private crossfadeTo(filePath: string, targetDb: number): void {
+    if (this.paused) {
+      this.clearFadeOutTimer();
+      this.pendingCrossfade = { filePath, targetDb };
+      return;
+    }
+    this.pendingCrossfade = null;
     this.clearFadeOutTimer();
     const fadeSec = Math.max(0, this.cfg.fadeSec || DEFAULT_AMBIENCE_FADE_SEC);
     const oldSlot: 0 | 1 = this.activeSlot;
@@ -292,15 +322,11 @@ export class AmbienceDirector {
     if (fadeSec <= 0.001) {
       oldDeck.pause();
     } else if (this.useTimers) {
-      this.fadeOutTimer = setTimeout(() => {
-        this.fadeOutTimer = null;
+      this.fadeOutTimer.arm(Math.round(fadeSec * 1000) + 50, () => {
         if (this.activeSlot !== oldSlot) {
           oldDeck.pause();
         }
-      }, Math.round(fadeSec * 1000) + 50);
-      if (typeof this.fadeOutTimer === "object" && "unref" in this.fadeOutTimer) {
-        this.fadeOutTimer.unref();
-      }
+      }, this.paused);
     }
   }
 }

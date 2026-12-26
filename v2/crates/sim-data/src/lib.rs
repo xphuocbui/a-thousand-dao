@@ -18,6 +18,7 @@ pub mod defs_story;
 pub mod defs_world;
 mod ingest_combat;
 mod ingest_dao;
+mod ingest_dao_pack;
 mod ingest_domain;
 mod ingest_items;
 mod ingest_meta;
@@ -26,13 +27,17 @@ mod ingest_story;
 mod ingest_util;
 mod ingest_world;
 pub mod l10n;
+mod load_checks;
 pub mod loader;
+#[cfg(not(target_arch = "wasm32"))]
+mod loader_fs;
 pub mod records;
 pub mod records_entities;
 pub mod records_world;
 pub mod registry;
 mod registry_ingest;
 pub mod shard;
+mod stem_shapes;
 
 pub use data_val::DataVal;
 pub use def_id::{DefId, Interner};
@@ -85,17 +90,26 @@ pub use defs_world::{
     TerritoryHistoryDef, TileSecretDef, WorldGenerationDef, WorldHistoryDef, WorldMapConfigDef,
     WorldNamesDef,
 };
-pub use l10n::{L10nOverlay, L10nOverlayLoader, Locale};
+pub use l10n::{
+    CANONICAL_PERSONALITY_ORDER, L10nOverlay, L10nOverlayLoader, Locale,
+    canonicalize_tone_by_trait_map,
+};
+pub use load_checks::REQUIRED_STEMS;
 #[cfg(not(target_arch = "wasm32"))]
 pub use loader::FsAssetSource;
 pub use loader::{
-    AssetSource, MemoryAssetSource, StrictValue, parse_json_strict, validate_logical_path,
+    AssetRootLayer, AssetSource, MemoryAssetSource, StrictValue, parse_json_strict,
+    validate_logical_path,
 };
 pub use records::{
-    AuctionRecord, EventFlagRecord, EventFollowupRecord, EventMetaRecord, EventRecord,
-    EventStoryRecord, GreatProjectRecord, ItemRecord, MarketRecord, PersonRecord, PlaceRecord,
-    ProvinceRecord, QuestBoardRecord, QuestMetaRecord, QuestRecord, RatingRecord, RegionRecord,
-    SectRecord, StandingRecord, TieRecord, WorldNamedRecords,
+    AuctionRecord, BtFateRecord, CopingTraitRecord, DiagramSlotRecord, EventFlagRecord,
+    EventFollowupRecord, EventMetaRecord, EventRecord, EventStoryRecord, GainedTraitRecord,
+    GreatProjectRecord, HerbGroundEntry, ItemAbilityEntry, ItemBonusEntry, ItemRecord,
+    MarketRecord, NpcTraitsRecord, PersonBondRecord, PersonDiagramRecord, PersonRecord,
+    PersonTechDefRecord, PersonTechRecord, PlaceLocalRecord, PlaceRecord, ProvinceRecord,
+    QuestBoardRecord, QuestMetaRecord, QuestRecord, RatingRecord, RegionRecord, SectRecord,
+    SkillEntryRecord, StandingRecord, TalentTraitRecord, ThienPhuRecord, TieRecord, TieRowRecord,
+    WorldNamedRecords,
 };
 pub use registry::GameData;
 pub use shard::{

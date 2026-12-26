@@ -4,13 +4,12 @@
 //! - Y200 40-season mean tick `<= 10.0 ms` and p99 `<= 20.0 ms` (in `--release`)
 //! - `WorldDb::audit() == Ok(())` after every season
 //! - `|ledger_gap()| < 1e-5` after every season
-//! - Y200 `TTD2` encode/decode latency & headless peak RSS (`<= 300 MiB`).
-
-#![allow(clippy::disallowed_types, clippy::disallowed_methods)]
+//! - Y200 post-40s `TTD2` encode/decode latency (`<= 100.0 ms`) & headless peak RSS (`<= 300 MiB`).
 
 use std::io::Read;
 use std::path::PathBuf;
 use std::sync::Arc;
+#[allow(clippy::disallowed_types)]
 use std::time::Instant;
 
 use sim_api::{Command, FrontendBlock, Reply, WireRequest};
@@ -20,29 +19,29 @@ use sim_session::{SaveMeta, SimHost, WorldSaveInput, decode_world_ttd2, encode_w
 use sim_state::WorldDb;
 use sim_world::{StepName, StepObserver, TickCtx};
 
+#[allow(clippy::disallowed_types)]
 struct TimingObserver {
     last: Instant,
     totals_ms: [f64; 32],
     counts: [u32; 32],
-    first_step_seen: bool,
 }
 
+#[allow(clippy::disallowed_types, clippy::disallowed_methods)]
 impl TimingObserver {
     fn new() -> Self {
         Self {
             last: Instant::now(),
             totals_ms: [0.0; 32],
             counts: [0; 32],
-            first_step_seen: false,
         }
     }
 
     fn begin_season(&mut self) {
         self.last = Instant::now();
-        self.first_step_seen = false;
     }
 }
 
+#[allow(clippy::disallowed_types, clippy::disallowed_methods)]
 impl StepObserver for TimingObserver {
     fn on_step(&mut self, step: StepName, _db: &WorldDb, _rng: &GodotPcg32, _ctx: &TickCtx) {
         let now = Instant::now();
@@ -53,7 +52,6 @@ impl StepObserver for TimingObserver {
             self.totals_ms[idx] += dt_ms;
             self.counts[idx] += 1;
         }
-        self.first_step_seen = true;
     }
 }
 
@@ -69,14 +67,15 @@ fn load_y200_and_gd() -> Result<(Arc<GameData>, String), Box<dyn std::error::Err
 }
 
 #[cfg(target_os = "windows")]
-fn current_rss_mib() -> Option<f64> {
-    // Query process working set via PowerShell without unsafe code.
+#[allow(clippy::disallowed_methods)]
+fn peak_rss_mib() -> Option<f64> {
+    // Query process peak working set via PowerShell without unsafe code.
     let pid = std::process::id();
     let out = std::process::Command::new("powershell")
         .args([
             "-NoProfile",
             "-Command",
-            &format!("(Get-Process -Id {pid}).WorkingSet64"),
+            &format!("(Get-Process -Id {pid}).PeakWorkingSet64"),
         ])
         .output()
         .ok()?;
@@ -84,11 +83,12 @@ fn current_rss_mib() -> Option<f64> {
     Some((bytes as f64) / (1024.0 * 1024.0))
 }
 
-#[cfg(not(target_os = "windows"))]
-fn current_rss_mib() -> Option<f64> {
+#[cfg(target_os = "linux")]
+#[allow(clippy::disallowed_methods)]
+fn peak_rss_mib() -> Option<f64> {
     let status = std::fs::read_to_string("/proc/self/status").ok()?;
     for line in status.lines() {
-        if let Some(rest) = line.strip_prefix("VmRSS:") {
+        if let Some(rest) = line.strip_prefix("VmHWM:") {
             let kb: u64 = rest.split_whitespace().next()?.parse().ok()?;
             return Some((kb as f64) / 1024.0);
         }
@@ -96,43 +96,27 @@ fn current_rss_mib() -> Option<f64> {
     None
 }
 
+#[cfg(not(any(target_os = "windows", target_os = "linux")))]
+fn peak_rss_mib() -> Option<f64> {
+    None
+}
+
 #[test]
+#[allow(clippy::disallowed_types, clippy::disallowed_methods)]
 fn perf_ratchet_y200_40_seasons() -> Result<(), Box<dyn std::error::Error>> {
     let (gd, y200_json) = load_y200_and_gd()?;
-    let rss_gd = current_rss_mib().unwrap_or(0.0);
     let mut host = SimHost::new(20_261_223);
     host.attach_game_data(gd);
 
-    let archive = {
+    {
         let import_req = serde_json::to_vec(&WireRequest::Command {
             command: Command::ImportGodotJson { json: y200_json },
             locale: Some("en".to_owned()),
         })?;
         let reply: Reply = serde_json::from_slice(&host.post(&import_req))?;
         assert!(matches!(reply, Reply::WorldSummary(_)));
-        drop(import_req);
-        drop(reply);
         host.db().audit()?;
-
-        let meta = SaveMeta {
-            schema_version: 1,
-            season: host.season(),
-            seed: host.seed().to_string(),
-            label: "PerfRatchet Y200".to_owned(),
-        };
-        let fe = FrontendBlock::default();
-        let input = WorldSaveInput {
-            year: host.year(),
-            season: host.season(),
-            seed: host.seed(),
-            rng_state: host.rng_state(),
-            frontend: &fe,
-            session: host.session(),
-            db: host.db(),
-        };
-        encode_world_ttd2(&meta, &input)?
-    };
-    let rss_after_import = current_rss_mib().unwrap_or(0.0);
+    }
 
     // Warm up 2 seasons then profile 40 seasons.
     for _ in 0..2 {
@@ -160,11 +144,11 @@ fn perf_ratchet_y200_40_seasons() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let living_end = host.db().living().len();
-    let rss_after_40s = current_rss_mib().unwrap_or(0.0);
 
-    // Measure Y200 TTD2 encode/decode latency without holding a duplicate live WorldDb.
+    // Measure post-40-season Y200 TTD2 encode/decode latency on the SAME `encoded_end` buffer.
     let meta = SaveMeta {
         schema_version: 1,
+        year: host.year(),
         season: host.season(),
         seed: host.seed().to_string(),
         label: "PerfRatchet Y200".to_owned(),
@@ -186,14 +170,14 @@ fn perf_ratchet_y200_40_seasons() -> Result<(), Box<dyn std::error::Error>> {
     let enc_ms = t_enc.elapsed().as_secs_f64() * 1000.0;
     let archive_len = encoded_end.len();
     drop(host);
-    drop(encoded_end);
     let t_dec = Instant::now();
-    let (_m, loaded) = decode_world_ttd2(&archive)?;
+    let (_m, loaded) = decode_world_ttd2(&encoded_end)?;
     let dec_ms = t_dec.elapsed().as_secs_f64() * 1000.0;
     assert!(loaded.db.ledger_gap().abs() < 1e-5);
     drop(loaded);
-    drop(archive);
-    let rss_mib = current_rss_mib().unwrap_or(0.0);
+    drop(encoded_end);
+    // PeakWorkingSet64 / VmHWM is a monotonic high-water mark: 1 query suffices (`RC05-P3-13`).
+    let max_rss_mib = peak_rss_mib();
 
     let sum_ms: f64 = times_ms.iter().sum();
     let mean_ms = sum_ms / (SEASONS as f64);
@@ -209,7 +193,8 @@ fn perf_ratchet_y200_40_seasons() -> Result<(), Box<dyn std::error::Error>> {
     eprintln!(
         "[perf_ratchet] Y200 x{SEASONS} (observer): mean={mean_ms:.3}ms p50={p50_ms:.3}ms \
          p99={p99_ms:.3}ms max={max_ms:.3}ms | TTD2 enc={enc_ms:.2}ms dec={dec_ms:.2}ms \
-         size={archive_len}B | RSS(gd={rss_gd:.1},imp={rss_after_import:.1},40s={rss_after_40s:.1},end={rss_mib:.1})MiB | living={living_end}",
+         size={archive_len}B | PeakRSS={:.1}MiB | living={living_end}",
+        max_rss_mib.unwrap_or(-1.0),
     );
     let mut rows: Vec<(f64, &'static str)> = StepName::ALL
         .iter()
@@ -239,10 +224,20 @@ fn perf_ratchet_y200_40_seasons() -> Result<(), Box<dyn std::error::Error>> {
             p99_ms <= 20.0,
             "Y200 p99 tick {p99_ms:.3}ms exceeded 20.0ms ratchet!"
         );
-        if rss_mib > 0.0 {
+        assert!(
+            enc_ms <= 100.0,
+            "Y200 TTD2 encode {enc_ms:.2}ms exceeded 100.0ms ratchet!"
+        );
+        assert!(
+            dec_ms <= 100.0,
+            "Y200 TTD2 decode {dec_ms:.2}ms exceeded 100.0ms ratchet!"
+        );
+        #[cfg(any(target_os = "windows", target_os = "linux"))]
+        {
+            let measured = max_rss_mib.ok_or("peak RSS measurement unavailable on supported OS")?;
             assert!(
-                rss_mib <= 300.0,
-                "Headless RSS {rss_mib:.1}MiB exceeded 300.0MiB budget!"
+                measured <= 300.0,
+                "Peak headless RSS {measured:.1}MiB exceeded 300.0MiB budget!"
             );
         }
     }

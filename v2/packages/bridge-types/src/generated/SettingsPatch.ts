@@ -3,70 +3,98 @@
 /**
  * Partial settings update accepted by `Command::UpdateSettings`.
  *
- * Any `null` field preserves its existing value; numeric fields are clamped to valid bounds.
+ * Any `null` or omitted field preserves its existing value; numeric fields are clamped to valid bounds.
  */
 export type SettingsPatch = { 
 /**
  * Active UI locale (`"en"`, `"vi"`, `"zh_CN"`, or dev `"en_PSEUDO"`).
  */
-locale: string | null, 
+locale?: string | null, 
 /**
  * Global audio mute toggle.
  */
-audio_mute: boolean | null, 
+audio_mute?: boolean | null, 
 /**
  * Master bus volume (`0..=100`).
  */
-audio_master: number | null, 
+audio_master?: number | null, 
 /**
  * Music bus volume (`0..=100`).
  */
-audio_music: number | null, 
+audio_music?: number | null, 
 /**
  * Ambience bus volume (`0..=100`).
  */
-audio_ambience: number | null, 
+audio_ambience?: number | null, 
 /**
  * SFX bus volume (`0..=100`).
  */
-audio_sfx: number | null, 
+audio_sfx?: number | null, 
 /**
  * UI bus volume (`0..=100`).
  */
-audio_ui: number | null, 
+audio_ui?: number | null, 
 /**
  * Hover delay before root tooltip opens, in seconds.
  */
-tooltip_delay: number | null, 
+tooltip_delay?: number | null, 
 /**
  * Rest timer delay before tooltip locks, in seconds.
  */
-tooltip_lock_delay: number | null, 
+tooltip_lock_delay?: number | null, 
 /**
  * Grace window before unlocked tooltip closes on exit, in seconds.
  */
-tooltip_close_grace: number | null, 
+tooltip_close_grace?: number | null, 
 /**
  * Warm window where re-hovering skips root delay, in seconds.
  */
-tooltip_warm_window: number | null, 
+tooltip_warm_window?: number | null, 
 /**
  * Maximum nested tooltip depth (`1..=5`).
  */
-tooltip_depth_max: number | null, 
+tooltip_depth_max?: number | null, 
 /**
  * Enabled tooltip lock gestures.
  */
-tooltip_lock: Array<string> | null, 
+tooltip_lock?: Array<string> | null, 
 /**
  * Reduced motion accessibility toggle.
  */
-reduced_motion: boolean | null, 
+reduced_motion?: boolean | null, 
 /**
  * Color-blind palette accessibility toggle.
  */
-colorblind: boolean | null, 
+colorblind?: boolean | null, 
 /**
  * Fighter visual style (`"style_c"` or `"chibi"`).
  */
-fighter_style: string | null, };
+fighter_style?: string | null, 
+/**
+ * Enable single-letter keyboard hotkeys.
+ */
+letter_hotkeys?: boolean | null, 
+/**
+ * Enable vertical sync.
+ */
+vsync?: boolean | null, 
+/**
+ * Combat playback speed multiplier (`0.5`, `1.0`, `2.0`, or `4.0`).
+ */
+fight_speed?: number | null, 
+/**
+ * Automatically pace combat rounds.
+ */
+fight_auto_pace?: boolean | null, 
+/**
+ * Spirit stone display format (`"plain"` or `"graded"`).
+ */
+spirit_stone_format?: string | null, 
+/**
+ * Show contextual hints for new players.
+ */
+new_player_hints?: boolean | null, 
+/**
+ * Presentation mode for quiet seasons (`"toast"` or `"modal"`).
+ */
+quiet_season_mode?: string | null, };

@@ -43,4 +43,16 @@ has_market: boolean,
 /**
  * True when marked famous.
  */
-is_famous: boolean, };
+is_famous: boolean, 
+/**
+ * Great project under way or finished here, when there is one.
+ */
+project_key: string | null, 
+/**
+ * Current stage of that project.
+ */
+project_stage: number | null, 
+/**
+ * Whether that project is finished.
+ */
+project_completed: boolean | null, };

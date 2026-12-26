@@ -58,36 +58,42 @@ export class SpatialGridPicker {
 
     const minHitWorld = 11.0 / Math.max(scalePxPerUnit, 0.25);
     const searchRadius = Math.max(minHitWorld, 1.35);
-    const cellSpan = Math.max(1, Math.min(4, Math.ceil(searchRadius / this.cellSize)));
-    const ccx = Math.floor(worldX / this.cellSize);
-    const ccy = Math.floor(worldY / this.cellSize);
+    const rawCellSpan = Math.max(1, Math.ceil(searchRadius / this.cellSize));
 
     let bestDense = -1;
     let bestScore = Number.POSITIVE_INFINITY;
 
-    for (let dy = -cellSpan; dy <= cellSpan; dy += 1) {
-      for (let dx = -cellSpan; dx <= cellSpan; dx += 1) {
-        const bucket = this.cells.get(packCellKey(ccx + dx, ccy + dy));
-        if (bucket === undefined) {
-          continue;
+    const considerDense = (dense: number): void => {
+      if (dense < 0) return;
+      const nx = payload.posX[dense] ?? 0;
+      const ny = payload.posY[dense] ?? 0;
+      const dist = Math.hypot(worldX - nx, worldY - ny);
+      const kindCode = payload.kindCodes[dense] ?? 0;
+      const hitR = Math.max(nodeWorldRadius(kindCode) * 1.15, minHitWorld);
+      if (dist <= hitR) {
+        // Normalized distance so larger keystones/notables win ties cleanly.
+        const score = dist / hitR;
+        if (score < bestScore) {
+          bestScore = score;
+          bestDense = dense;
         }
-        for (let bi = 0; bi < bucket.length; bi += 1) {
-          const dense = bucket[bi] ?? -1;
-          if (dense < 0) {
-            continue;
-          }
-          const nx = payload.posX[dense] ?? 0;
-          const ny = payload.posY[dense] ?? 0;
-          const dist = Math.hypot(worldX - nx, worldY - ny);
-          const kindCode = payload.kindCodes[dense] ?? 0;
-          const hitR = Math.max(nodeWorldRadius(kindCode) * 1.15, minHitWorld);
-          if (dist <= hitR) {
-            // Normalized distance so larger keystones/notables win ties cleanly.
-            const score = dist / hitR;
-            if (score < bestScore) {
-              bestScore = score;
-              bestDense = dense;
-            }
+      }
+    };
+
+    if (rawCellSpan > 4) {
+      // At very low zoom scales (`searchRadius > 16`), fall back to exact linear scan so hit radii never clip.
+      for (let dense = 0; dense < payload.nodeCount; dense += 1) {
+        considerDense(dense);
+      }
+    } else {
+      const ccx = Math.floor(worldX / this.cellSize);
+      const ccy = Math.floor(worldY / this.cellSize);
+      for (let dy = -rawCellSpan; dy <= rawCellSpan; dy += 1) {
+        for (let dx = -rawCellSpan; dx <= rawCellSpan; dx += 1) {
+          const bucket = this.cells.get(packCellKey(ccx + dx, ccy + dy));
+          if (bucket === undefined) continue;
+          for (let bi = 0; bi < bucket.length; bi += 1) {
+            considerDense(bucket[bi] ?? -1);
           }
         }
       }

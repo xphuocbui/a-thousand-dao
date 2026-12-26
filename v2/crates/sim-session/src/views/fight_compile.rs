@@ -1,114 +1,79 @@
 //! Real v1-faithful `PersonRecord` -> `sim-combat` `Profile` compiler (`fighter_compiler.gd`).
+//! Sheet-only building and `COMBAT_ENV_CACHE` live in [`fight_compile_sheet`] (`RC505-P2-13`).
 
 #[path = "fight_companions.rs"]
-mod fight_companions;
+pub(crate) mod fight_companions;
+#[path = "fight_compile_beast.rs"]
+pub(crate) mod fight_compile_beast;
+#[path = "fight_compile_extra.rs"]
+pub(crate) mod fight_compile_extra;
+#[path = "fight_compile_gear.rs"]
+pub(crate) mod fight_compile_gear;
+#[path = "fight_compile_loadout.rs"]
+pub(crate) mod fight_compile_loadout;
+#[path = "fight_compile_phu_bao.rs"]
+pub(crate) mod fight_compile_phu_bao;
+#[path = "fight_compile_sheet.rs"]
+pub(crate) mod fight_compile_sheet;
+#[path = "fight_compile_slots.rs"]
+pub(crate) mod fight_compile_slots;
+#[path = "fight_compile_talismans.rs"]
+pub(crate) mod fight_compile_talismans;
 
-use std::sync::{Arc, Mutex};
+pub use fight_compile_sheet::{
+    CompileGraphs, build_full_sheet, build_full_sheet_with_items, clear_combat_env_cache,
+    get_or_compile_combat_env, get_or_compile_combat_env_arc,
+};
+pub use fight_compile_slots::FightCompileContext;
 
 use serde_json::{Value, json};
 use sim_combat::compiler::constants::data_val_to_json;
-use sim_combat::compiler::{
-    LibraryData, compile_build_json, compile_library, compile_sim_build_json,
-    constants_from_game_data,
-};
+use sim_combat::compiler::{LibraryData, compile_build_json, compile_sim_build_json};
 use sim_combat::types::{Constants, Profile};
 use sim_core::{OrdMap, gmath};
 use sim_data::{DataVal, GameData, ItemRecord, PersonRecord};
 use sim_rules::character::linh_can::LinhCan;
 use sim_rules::character::rules::khi_huyet_max;
-use sim_rules::character::stat_sheet::{
-    ModKind, ModSource, SheetContext, StatSheet, build_with_context, chunk_combat_kv,
-};
-use sim_rules::character::traits::{TraitEffects, effects_from_game_data as trait_effects_from_gd};
+use sim_rules::character::stat_sheet::{ModKind, StatSheet, chunk_combat_kv};
 use sim_rules::cultivation::cong_phap::{self, CongPhapConfig};
 use sim_rules::cultivation::ladder;
-use sim_rules::dao::mastery::MasteryIndex;
 use sim_rules::dao::person_capabilities;
-use sim_rules::dao::tree::DaoDoGraph;
-use sim_rules::dao::way::{
-    DaoWayCatalog, WayCharState, add_mods as way_add_mods, held_effects as way_held_effects,
-};
-use sim_rules::items::EquipConfig;
+use sim_rules::dao::way::{DaoWayCatalog, WayCharState};
 use sim_state::WorldDb;
 
 use self::fight_companions::{
-    SCOPE_TO_ENGINE, character_mod_keys, collect_companions_json, collect_side_tree_mods,
-    collect_tree_and_mastery_mods, merge_effects, push_lib_art, slotted_tech_keys,
+    character_mod_keys, collect_companions_json, merge_effects, scaled_artifact_numbers,
     weapon_element_art_override,
 };
-use super::super::dao::way_state_from_person;
-use super::super::{
-    equipped_slot_map, extract_open_tree_nodes, extract_root_state, primary_element,
+use self::fight_compile_extra::{
+    DiagramPayloadCtx, TechCompileOut, build_diagram_panel_payload, compile_slotted_techniques,
 };
+use self::fight_compile_gear::{
+    build_counts_tags_life_meters, cap16_inline_effect, collect_art_guards_json,
+    compile_beast_build_file,
+};
+use self::fight_compile_loadout::{
+    BeltPillCtx, BuildExtras, TalismanCompileCtx, append_combat_belt_pills,
+    append_slotted_talismans, apply_npc_pill_belt, apply_sheet_convert_tags, collect_phu_bao_json,
+    finalize_build_json_extras, is_combat_worn_gear, minimal_sim_build_json, npc_power_mult,
+    resolve_compile_now_season, strip_body_as_l3_if_worn,
+};
+use self::fight_compile_phu_bao::{append_way_arts, build_purity_map, compute_own_l2};
+use self::fight_compile_sheet::compute_full_sheet_bundle;
+use self::fight_compile_slots::{
+    ArtPushCtx, FreeSlotTracker, TrackCPreCtx, apply_track_c_post_json, apply_track_c_pre_json,
+    prune_companion_hooks, push_lib_art_with_free, resolve_fight_mode, scan_effect_flags,
+};
+use self::fight_compile_talismans::count_ordinary_arts;
 
-type CombatEnvCacheEntry = (String, Arc<Constants>, Arc<LibraryData>);
-
-static COMBAT_ENV_CACHE: Mutex<Option<CombatEnvCacheEntry>> = Mutex::new(None);
-
-/// Optional pre-built Dao/Mastery/Way graphs and rule configs passed during fighter compilation.
-#[derive(Clone, Copy, Default)]
-pub struct CompileGraphs<'a> {
-    pub dao_graph: Option<&'a DaoDoGraph>,
-    pub mastery_idx: Option<&'a MasteryIndex>,
-    pub way_catalog: Option<&'a DaoWayCatalog>,
-    pub equip_config: Option<&'a EquipConfig>,
-    pub cong_phap_config: Option<&'a CongPhapConfig>,
-    pub trait_effects: Option<&'a TraitEffects>,
-}
-
-/// Loads or reuses the shared `Arc`-wrapped `(Constants, LibraryData)` pair (zero deep clone).
-pub fn get_or_compile_combat_env_arc(
-    gd: &GameData,
-) -> Result<(Arc<Constants>, Arc<LibraryData>), String> {
-    let sig = format!(
-        "{}:{}:{}:{}:{}:{}:{}:{}",
-        gd.version,
-        gd.combat_effects.len(),
-        gd.combat_arts.len(),
-        gd.combat_items.len(),
-        gd.items_sets.sets.len(),
-        gd.combat_engine.mod_keys.len(),
-        gd.combat_engine.k.len(),
-        gd.combat_rules.fighter_pools.len(),
-    );
-    if let Ok(guard) = COMBAT_ENV_CACHE.lock()
-        && let Some((cached_sig, k, lib)) = guard.as_ref()
-        && *cached_sig == sig
-    {
-        return Ok((Arc::clone(k), Arc::clone(lib)));
-    }
-    let mut k = constants_from_game_data(gd)?;
-    let lib = compile_library(&mut k, gd)?;
-    let k_arc = Arc::new(k);
-    let lib_arc = Arc::new(lib);
-    if let Ok(mut guard) = COMBAT_ENV_CACHE.lock() {
-        *guard = Some((sig, Arc::clone(&k_arc), Arc::clone(&lib_arc)));
-    }
-    Ok((k_arc, lib_arc))
-}
-
-/// Drops the static compiled `(Constants, LibraryData)` cache to reclaim ~60 MiB native RAM
-/// after one-shot interactive practice fights.
-pub fn clear_combat_env_cache() {
-    if let Ok(mut guard) = COMBAT_ENV_CACHE.lock() {
-        *guard = None;
-    }
-}
-
-/// Loads or reuses the compiled `(Constants, LibraryData)` pair for `gd`.
-pub fn get_or_compile_combat_env(gd: &GameData) -> Result<(Constants, LibraryData), String> {
-    let (k, lib) = get_or_compile_combat_env_arc(gd)?;
-    Ok(((*k).clone(), (*lib).clone()))
-}
-
-/// Compiles a real [`PersonRecord`] into a `sim-combat` [`Profile`] using cached env.
+/// Compiles a real [`PersonRecord`] into a `sim-combat` [`Profile`] using cached `Arc` env.
 pub fn compile_person_profile(
     person: &PersonRecord,
     db: &WorldDb,
     gd: &GameData,
     graphs: CompileGraphs<'_>,
 ) -> Result<Profile, String> {
-    let (k, lib) = get_or_compile_combat_env(gd)?;
+    let (k, lib) = get_or_compile_combat_env_arc(gd)?;
     compile_person_profile_with_env(person, db, gd, &k, &lib, graphs)
 }
 
@@ -121,13 +86,57 @@ pub fn compile_person_profile_with_env(
     lib: &LibraryData,
     graphs: CompileGraphs<'_>,
 ) -> Result<Profile, String> {
-    let mut k_local = k.clone();
+    compile_person_profile_with_env_for_ranking(person, db, gd, k, lib, graphs, false)
+}
+
+/// Compiles a real [`PersonRecord`] with an explicit [`FightCompileContext`] (`RC14-5C-21`).
+pub fn compile_person_profile_with_ctx(
+    person: &PersonRecord,
+    db: &WorldDb,
+    gd: &GameData,
+    k: &Constants,
+    lib: &LibraryData,
+    graphs: CompileGraphs<'_>,
+    ctx: FightCompileContext<'_>,
+) -> Result<Profile, String> {
+    let k_local = k.clone();
+    let caps = person_capabilities(person);
+    if caps.contains(&16) && caps.contains(&17) {
+        return Err(
+            "Capabilities #16 (Vạn Thú Đồng Tâm) and #17 (Thú Hồn Hợp Thể) are mutually exclusive."
+                .to_owned(),
+        );
+    }
     if gd.combat_arts.is_empty() {
         let fallback = minimal_sim_build_json(person, gd);
-        return compile_sim_build_json(&mut k_local, &fallback);
+        return compile_sim_build_json(&k_local, &fallback);
     }
-    let bf = person_to_sim_build_full(person, db, gd, graphs);
-    compile_build_json(&mut k_local, lib, &bf)
+    let bf = person_to_sim_build_full_with_ctx(person, db, gd, graphs, ctx);
+    compile_build_json(&k_local, lib, &bf)
+}
+
+/// Compiles a real [`PersonRecord`] with an explicit `for_ranking` flag (`RC14-5C-05`, `RC14-5B-06`).
+pub(crate) fn compile_person_profile_with_env_for_ranking(
+    person: &PersonRecord,
+    db: &WorldDb,
+    gd: &GameData,
+    k: &Constants,
+    lib: &LibraryData,
+    graphs: CompileGraphs<'_>,
+    for_ranking: bool,
+) -> Result<Profile, String> {
+    compile_person_profile_with_ctx(
+        person,
+        db,
+        gd,
+        k,
+        lib,
+        graphs,
+        FightCompileContext {
+            for_ranking,
+            ..FightCompileContext::default()
+        },
+    )
 }
 
 /// Builds the full v1-faithful `character_build_file` JSON for `person`.
@@ -138,136 +147,74 @@ pub fn person_to_sim_build_full(
     gd: &GameData,
     graphs: CompileGraphs<'_>,
 ) -> Value {
+    person_to_sim_build_full_with_ctx(person, db, gd, graphs, FightCompileContext::default())
+}
+
+/// Builds the full v1-faithful `character_build_file` JSON with explicit `for_ranking` override
+/// (`RC14-5C-05`).
+#[must_use]
+pub fn person_to_sim_build_full_for_ranking(
+    person: &PersonRecord,
+    db: &WorldDb,
+    gd: &GameData,
+    graphs: CompileGraphs<'_>,
+    for_ranking: bool,
+) -> Value {
+    person_to_sim_build_full_with_ctx(
+        person,
+        db,
+        gd,
+        graphs,
+        FightCompileContext {
+            for_ranking,
+            ..FightCompileContext::default()
+        },
+    )
+}
+
+/// Builds the full v1-faithful `character_build_file` JSON with explicit [`FightCompileContext`]
+/// overrides (`RC14-5C-21`).
+#[must_use]
+pub fn person_to_sim_build_full_with_ctx(
+    person: &PersonRecord,
+    db: &WorldDb,
+    gd: &GameData,
+    graphs: CompileGraphs<'_>,
+    compile_ctx: FightCompileContext<'_>,
+) -> Value {
     let owned_items: Vec<ItemRecord> = db
         .items_by_owner(&person.id)
         .iter()
         .filter_map(|&iid| db.items.get(iid))
-        .filter(|it| it.extras.get("destroyed_year").is_none_or(Value::is_null))
+        .filter(|it| crate::views::is_item_not_lost_or_destroyed(it))
         .cloned()
         .collect();
-    let eq_map = equipped_slot_map(person);
-    let equipped_ids: Vec<String> = eq_map.values().cloned().collect();
-    let root = extract_root_state(person);
-    let open_nodes = extract_open_tree_nodes(person);
-
-    let owned_graph = if graphs.dao_graph.is_none()
-        && (!open_nodes.is_empty() || person.dao_do_masteries.is_some())
-        && !gd.dao_do_map.nodes.is_empty()
-    {
-        DaoDoGraph::from_map(&gd.dao_do_map).ok()
-    } else {
-        None
-    };
-    let graph_ref = graphs.dao_graph.or(owned_graph.as_ref());
-    let owned_mi = if graphs.mastery_idx.is_none() && person.dao_do_masteries.is_some() {
-        graph_ref.map(|g| MasteryIndex::build(g, &gd.dao_do_masteries))
-    } else {
-        None
-    };
-    let mi_ref = graphs.mastery_idx.or(owned_mi.as_ref());
-    let owned_wc = if graphs.way_catalog.is_none()
-        && person.way_nodes_open.is_some()
-        && !gd.dao_ways.is_empty()
-    {
-        Some(DaoWayCatalog::from_game_data_unchecked(gd))
-    } else {
-        None
-    };
-    let wc_ref = graphs.way_catalog.or(owned_wc.as_ref());
-
-    let mut held_effects: Vec<String> = Vec::new();
-    let (dao_do_mods, mastery_mods) = collect_tree_and_mastery_mods(
-        person,
-        gd,
-        &root,
-        &open_nodes,
-        graph_ref,
-        mi_ref,
-        &mut held_effects,
-    );
-    let way_state = way_state_from_person(person, db);
-    let way_mods: Vec<ModSource> = wc_ref
-        .map(|wc| {
-            merge_effects(&mut held_effects, &way_held_effects(wc, &way_state));
-            way_add_mods(wc, &way_state)
-                .into_iter()
-                .map(|m| ModSource::scoped(m.source, m.stat, m.value, ModKind::Way, m.scope))
-                .collect()
-        })
-        .unwrap_or_default();
-
-    let owned_eq_cfg;
-    let eq_cfg = match graphs.equip_config {
+    let bundle = compute_full_sheet_bundle(person, db, gd, owned_items, graphs);
+    let wc_ref = graphs.way_catalog.or(bundle.owned_wc.as_ref());
+    let fallback_cp_cfg;
+    let cp_cfg = match graphs.cong_phap_config.or(bundle.cp_cfg_owned.as_ref()) {
         Some(cfg) => cfg,
         None => {
-            owned_eq_cfg = EquipConfig::from_game_data(gd);
-            &owned_eq_cfg
+            fallback_cp_cfg = CongPhapConfig::from_game_data(gd);
+            &fallback_cp_cfg
         }
     };
-    let owned_cp_cfg;
-    let cp_cfg = match graphs.cong_phap_config {
-        Some(cfg) => cfg,
-        None => {
-            owned_cp_cfg = CongPhapConfig::from_game_data(gd);
-            &owned_cp_cfg
-        }
-    };
-    let owned_trait_fx;
-    let trait_fx = match graphs.trait_effects {
-        Some(fx) => Some(fx),
-        None if !gd.traits.is_empty() => {
-            owned_trait_fx = trait_effects_from_gd(gd);
-            Some(&owned_trait_fx)
-        }
-        None => None,
-    };
-
-    // Pre-item sheet supplies real than_thuc/artifact_slots/single_artifact for side-tree gating.
-    let pre_ctx = SheetContext {
-        dao_do_mods: &dao_do_mods,
-        mastery_mods: &mastery_mods,
-        way_mods: &way_mods,
-        held_effects: &held_effects,
-        trait_effects: trait_fx,
-        equip_config: Some(eq_cfg),
-        cong_phap_config: Some(cp_cfg),
-        ..SheetContext::default()
-    };
-    let pre_sheet = build_with_context(gd, person, &pre_ctx, &[]);
-    let (side_tech_mods, side_item_mods) =
-        collect_side_tree_mods(person, gd, &owned_items, &equipped_ids, eq_cfg, &pre_sheet);
-
-    let sheet_ctx = SheetContext {
-        items: &owned_items,
-        equipped_ids: &equipped_ids,
-        dao_do_mods: &dao_do_mods,
-        side_tree_tech_mods: &side_tech_mods,
-        mastery_mods: &mastery_mods,
-        way_mods: &way_mods,
-        side_tree_item_mods: &side_item_mods,
-        held_effects: &held_effects,
-        trait_effects: trait_fx,
-        equip_config: Some(eq_cfg),
-        cong_phap_config: Some(cp_cfg),
-        ..SheetContext::default()
-    };
-    let sheet = build_with_context(gd, person, &sheet_ctx, &[]);
-    let used_ids: Vec<String> = sheet
-        .cached_control()
-        .map(|c| c.used.clone())
-        .unwrap_or(equipped_ids);
+    let mut combined_held = bundle.held_effects;
+    merge_effects(&mut combined_held, &bundle.way_held_effects);
 
     assemble_build_file_json(&BuildBundle {
         person,
         db,
         gd,
-        sheet: &sheet,
-        owned_items: &owned_items,
-        used_ids: &used_ids,
-        held_effects: &held_effects,
+        sheet: &bundle.sheet,
+        owned_items: &bundle.owned_items,
+        equipped_ids: &bundle.equipped_ids,
+        used_ids: &bundle.used_ids,
+        held_effects: &combined_held,
         way_catalog: wc_ref,
-        way_state: &way_state,
+        way_state: &bundle.way_state,
         cp_cfg,
+        compile_ctx,
     })
 }
 
@@ -277,11 +224,13 @@ struct BuildBundle<'a> {
     gd: &'a GameData,
     sheet: &'a StatSheet,
     owned_items: &'a [ItemRecord],
+    equipped_ids: &'a [String],
     used_ids: &'a [String],
     held_effects: &'a [String],
     way_catalog: Option<&'a DaoWayCatalog>,
     way_state: &'a WayCharState,
     cp_cfg: &'a CongPhapConfig,
+    compile_ctx: FightCompileContext<'a>,
 }
 
 fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
@@ -291,15 +240,21 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
         gd,
         sheet,
         owned_items,
+        equipped_ids,
         used_ids,
         held_effects,
         way_catalog,
         way_state,
         cp_cfg,
+        compile_ctx,
     } = *b;
-    let r = person.realm_index.clamp(0, 4) as usize;
-    let stage_m = ladder::stage_mult(gd, person.stage);
+    let max_r = gd.realms.len().saturating_sub(1) as i64;
+    let r = person.realm_index.clamp(0, max_r) as usize;
     let typ_val = gd.combat_library_meta.typical.get(r).map(data_val_to_json);
+    if person.is_beast {
+        return compile_beast_build_file(person, gd, typ_val.as_ref(), r);
+    }
+    let stage_m_unscaled = ladder::stage_mult(gd, person.stage);
     let mut layers = vec![0.0; 5];
     if let Some(arr) = typ_val
         .as_ref()
@@ -315,14 +270,14 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
     let fp = |k: &str, d: f64| {
         gd.combat_rules
             .fighter_pools
-            .get(&k.to_owned())
+            .get(k)
             .and_then(DataVal::as_f64)
             .unwrap_or(d)
     };
     let fg = |k: &str, d: f64| {
         gd.combat_rules
             .fighter_gear
-            .get(&k.to_owned())
+            .get(k)
             .and_then(DataVal::as_f64)
             .unwrap_or(d)
     };
@@ -343,10 +298,17 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
     let ref_tech_pow = fp("ref_tech_power", 1.0).max(0.1);
     let n_min = fp("n_min", 0.25);
     let n_max = fp("n_max", 8.0);
-    let body_pool = (sheet.effective("can_cot", person) * per_cc * kh_mult * stage_m).max(1.0);
+    let body_pool =
+        (sheet.effective("can_cot", person) * per_cc * kh_mult * stage_m_unscaled).max(1.0);
     let mut qi_pool = ll_base
-        * stage_m
-        * cong_phap::tech_power(person, &lc, cp_cfg, sheet.effective("ngo_tinh", person));
+        * stage_m_unscaled
+        * cong_phap::tech_power_with_gd(
+            person,
+            &lc,
+            cp_cfg,
+            sheet.effective("ngo_tinh", person),
+            gd,
+        );
     if person_capabilities(person).contains(&4) {
         let conv = attr_d("linh_luc_conversion", 0.0) * khi_huyet_max(person, gd, sheet).total;
         let pct_mult = sheet.mult("linh_luc_pct");
@@ -354,9 +316,12 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
             qi_pool += conv / pct_mult;
         }
     }
-    let n_body = (body_pool / (ref_talent * per_cc * kh_mult).max(1.0)).clamp(n_min, n_max);
+    let n_body_unscaled =
+        (body_pool / (ref_talent * per_cc * kh_mult).max(1.0)).clamp(n_min, n_max);
     let n_qi = (qi_pool / (ll_base * ref_tech_pow).max(1.0)).clamp(n_min, n_max);
-    let n_body_eff = n_body * sheet.mult("khi_huyet_pct");
+    // Compute `n_body_eff`, `unit`, gear L3, ward, and body using UNSCALED `stage_m`/`n_body`
+    // before applying NPC `m_way` multiplier (`fighter_compiler.gd:832-847`, `RC505-P1-29`).
+    let n_body_eff = n_body_unscaled * sheet.mult("khi_huyet_pct");
 
     let owned_keys = character_mod_keys(gd);
     let combat_keys: Vec<&str> = owned_keys.iter().map(String::as_str).collect();
@@ -366,6 +331,7 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
     }
     let mut scoped_agg: OrdMap<(String, Vec<String>), f64> = OrdMap::new();
     for m in sheet.scoped_lines() {
+        // Keep `ModKind::ItemSideTree` (only raw worn `ModKind::Item` lines are excluded).
         if m.kind != ModKind::Item && combat_keys.contains(&m.stat.as_str()) {
             let key = (m.stat.clone(), m.scope.clone());
             let prev = scoped_agg.get(&key).copied().unwrap_or(0.0);
@@ -392,8 +358,10 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
         .and_then(DataVal::as_i64)
         .unwrap_or(3 + r as i64)
         .max(1) as usize;
-    let bonus_slots = gmath::floori(sheet.total("bonus_slots")).max(0) as usize;
-    let art_cap = max_art_slots + bonus_slots;
+    let bonus_slots = sheet.total("bonus_slots").round() as i64;
+    let art_cap = (max_art_slots as i64 + bonus_slots).max(1) as usize;
+    let mut free_tracker =
+        FreeSlotTracker::from_sheet_and_sources(sheet, gd, held_effects, owned_items, used_ids);
 
     let mut arts = Vec::new();
     let mut art_seen = Vec::new();
@@ -405,103 +373,62 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
     let mut def_w = 0.0_f64;
     let mut def_b = 0.0_f64;
 
-    if let Some(diag) = person.diagram.as_ref().filter(|d| d.lay) {
-        for slot in &diag.slots {
-            if let Some(aid) = slot.art_id.as_deref() {
-                push_lib_art(gd, aid, false, art_cap, &mut art_seen, &mut arts, None);
-            }
-        }
-    }
-    for key in slotted_tech_keys(person) {
-        let Some(entry) = person.techniques.get(&key) else {
-            continue;
-        };
-        let Some(tview) = cong_phap::technique_entry(person, &key) else {
-            continue;
-        };
-        if !cong_phap::usable(&lc, &tview) {
-            continue;
-        }
-        let is_adapted = cong_phap::is_adapted_bypass(&lc, &tview);
-        let layer = entry.layer.unwrap_or(entry.level.unwrap_or(1)).max(1);
-        let tid = entry
-            .def
-            .as_deref()
-            .map_or_else(|| key.clone(), |d| d.tech_id.clone());
-        tech_layers.insert(tid.clone(), json!(layer));
-        if let Some(def) = &entry.def {
-            for ab in &def.abilities {
-                if (layer as f64) >= ab.unlock_layer {
-                    let extra = is_adapted.then(|| json!({"adapted_copy": true}));
-                    push_lib_art(
-                        gd,
-                        &ab.ability_id,
-                        false,
-                        art_cap,
-                        &mut art_seen,
-                        &mut arts,
-                        extra,
-                    );
-                }
-            }
-            if let Some(passives) = &def.passives {
-                for pl in passives {
-                    let mut p = pl.clone();
-                    if is_adapted && let Some(v) = p.get("value").and_then(Value::as_f64) {
-                        p["value"] = json!(v * 0.90);
-                    }
-                    modifiers.push(p);
-                }
-            }
-            if !def.effects.is_empty() {
-                for ef in &def.effects {
-                    let ul = ef.get("unlock_layer").and_then(Value::as_i64).unwrap_or(1);
-                    if layer >= ul
-                        && let Some(nm) = ef
-                            .get("name")
-                            .and_then(Value::as_str)
-                            .or_else(|| ef.as_str())
-                        && !tech_effects.iter().any(|x| x.as_str() == Some(nm))
-                    {
-                        tech_effects.push(Value::String(nm.to_owned()));
-                    }
-                }
-            } else if let Some(lib_te) = gd.combat_library_meta.tech_effects.get(&tid) {
-                for ef in lib_te {
-                    if layer >= i64::from(ef.unlock_layer)
-                        && !tech_effects
-                            .iter()
-                            .any(|x| x.as_str() == Some(ef.name.as_str()))
-                    {
-                        tech_effects.push(Value::String(ef.name.clone()));
-                    }
-                }
-            }
-        }
-    }
+    compile_slotted_techniques(
+        person,
+        gd,
+        &lc,
+        &mut TechCompileOut {
+            art_cap,
+            art_seen: &mut art_seen,
+            arts: &mut arts,
+            modifiers: &mut modifiers,
+            tech_layers: &mut tech_layers,
+            tech_effects: &mut tech_effects,
+            free_tracker: &mut free_tracker,
+        },
+    );
 
+    let now_season = resolve_compile_now_season(db, person);
+    let mut has_worn_gear = false;
+    let mut base_counts: OrdMap<String, usize> = OrdMap::new();
+    for iid in equipped_ids {
+        if let Some(it) = owned_items.iter().find(|x| &x.id == iid)
+            && let Some(bk) = it.base.as_deref().filter(|s| !s.is_empty())
+        {
+            let prev = base_counts.get(bk).copied().unwrap_or(0);
+            base_counts.insert(bk.to_owned(), prev + 1);
+        }
+    }
+    let ctrl_slot_of = sheet.cached_control().map(|c| &c.slot_of);
+    let eq_slot_lookup = person.equip_slots.as_ref();
     for iid in used_ids {
         let Some(it) = owned_items.iter().find(|x| &x.id == iid) else {
             continue;
         };
-        if it
-            .extras
-            .get("destroyed_year")
-            .is_some_and(|v| !v.is_null())
+        if !crate::views::is_item_not_lost_or_destroyed(it)
             || it.reserved.unwrap_or(false)
             || it.consigned.unwrap_or(false)
         {
             continue;
         }
+        if is_combat_worn_gear(gd, it) {
+            has_worn_gear = true;
+        }
         let base_id = it.base.as_deref().unwrap_or("");
         let bdef = gd.combat_bases.get_by_key(base_id);
         let roles: &[String] = bdef.map_or(&[], |bd| bd.roles.as_slice());
         let is_body = roles.iter().any(|rl| rl == "body_gear");
-        atk_total += it.attack.unwrap_or(0.0).max(0.0);
+        let slot_name = ctrl_slot_of
+            .and_then(|m| m.get(iid))
+            .or_else(|| eq_slot_lookup.and_then(|m| m.get(iid)))
+            .map(String::as_str);
+        let (s_atk, s_def) =
+            scaled_artifact_numbers(person, gd, sheet, it, slot_name, &base_counts, now_season);
+        atk_total += s_atk;
         if is_body {
-            def_b += it.defense.unwrap_or(0.0).max(0.0);
+            def_b += s_def;
         } else {
-            def_w += it.defense.unwrap_or(0.0).max(0.0);
+            def_w += s_def;
         }
 
         if let Some(named) = it.named.as_deref().filter(|s| !s.is_empty()) {
@@ -509,7 +436,19 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
                 named_items.push(Value::String(named.to_owned()));
                 for av in &c_it.arts {
                     if let Some(aid) = av.as_str() {
-                        push_lib_art(gd, aid, false, art_cap, &mut art_seen, &mut arts, None);
+                        push_lib_art_with_free(
+                            &mut ArtPushCtx {
+                                gd,
+                                cap: art_cap,
+                                seen: &mut art_seen,
+                                arts: &mut arts,
+                                free_tracker: Some(&mut free_tracker),
+                            },
+                            aid,
+                            false,
+                            true,
+                            None,
+                        );
                     }
                 }
             }
@@ -537,7 +476,19 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
         if let Some(raw_arts) = it.arts.as_ref().and_then(Value::as_array) {
             for rv in raw_arts {
                 if let Some(aid) = rv.as_str() {
-                    push_lib_art(gd, aid, false, art_cap, &mut art_seen, &mut arts, None);
+                    push_lib_art_with_free(
+                        &mut ArtPushCtx {
+                            gd,
+                            cap: art_cap,
+                            seen: &mut art_seen,
+                            arts: &mut arts,
+                            free_tracker: Some(&mut free_tracker),
+                        },
+                        aid,
+                        false,
+                        true,
+                        None,
+                    );
                 }
             }
         }
@@ -546,7 +497,19 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
                 && let Some(ca) = bd.common_art.as_deref()
             {
                 let ov = weapon_element_art_override(gd, it, ca);
-                push_lib_art(gd, ca, true, art_cap, &mut art_seen, &mut arts, ov);
+                push_lib_art_with_free(
+                    &mut ArtPushCtx {
+                        gd,
+                        cap: art_cap,
+                        seen: &mut art_seen,
+                        arts: &mut arts,
+                        free_tracker: Some(&mut free_tracker),
+                    },
+                    ca,
+                    true,
+                    true,
+                    ov,
+                );
             }
             if let Some(r0) = roles.first()
                 && (r0 == "body_gear" || r0 == "ward_gear")
@@ -564,57 +527,22 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
             }
         }
     }
-    if let Some(wc) = way_catalog {
-        for (wid, open) in way_state.way_nodes_open.iter() {
-            let Some(wg) = wc.way(wid) else { continue };
-            for &nid in open {
-                if let Some(aid) = wg.nodes.get(nid as usize).and_then(|n| n.art_id.as_deref()) {
-                    push_lib_art(gd, aid, false, art_cap, &mut art_seen, &mut arts, None);
-                }
-            }
-        }
-    }
-    // Typical kit fallback ONLY when character has zero custom arts.
-    if arts.is_empty()
-        && let Some(typ_arts) = typ_val
-            .as_ref()
-            .and_then(|v| v.get("arts"))
-            .and_then(Value::as_array)
-    {
-        for ta in typ_arts.iter().take(art_cap) {
-            arts.push(ta.clone());
-        }
-    }
-
-    // F15: Deduct own unscoped damage_more from typical L2 so L2 is never double-counted.
-    let mut own_l2 = 0.0_f64;
-    for mv in &modifiers {
-        let is_unscoped = mv
-            .get("scope")
-            .and_then(Value::as_array)
-            .is_none_or(Vec::is_empty);
-        if is_unscoped && mv.get("key").and_then(Value::as_str) == Some("damage_more") {
-            own_l2 += mv.get("value").and_then(Value::as_f64).unwrap_or(0.0);
-        }
-    }
-    for n_id in &named_items {
-        if let Some(nid) = n_id.as_str()
-            && let Some(cit) = gd.combat_items.get_by_key(nid)
-        {
-            for cm in &cit.modifiers {
-                if cm.key == "damage_more" && cm.scope.is_empty() {
-                    own_l2 += cm.value;
-                }
-            }
-        }
-    }
-    layers[1] = (layers[1] - own_l2).max(0.0);
+    append_way_arts(
+        way_catalog,
+        way_state,
+        gd,
+        art_cap,
+        &mut art_seen,
+        &mut arts,
+        &mut free_tracker,
+    );
+    layers[1] = (layers[1] - compute_own_l2(&modifiers, &named_items, gd)).max(0.0);
 
     let power_base = realm_def
         .map(|rm| rm.power_base)
         .filter(|&v| v > 0.0)
         .unwrap_or_else(|| 10.0 * gmath::pow(4.0, r as f64));
-    let unit = (power_base * gmath::sqrt(stage_m.max(1e-9))).max(1.0);
+    let unit = (power_base * gmath::sqrt(stage_m_unscaled.max(1e-9))).max(1.0);
     let a_w = def_w / unit;
     let a_b = def_b / unit;
     layers[2] = 100.0 * atk_total / unit;
@@ -634,20 +562,139 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
     let ws = 100.0 * fg("ward_gear_scale", 0.30) * a_w;
     let ward_block = fg("flesh_block", 4.4) * n_body_eff + fg("gear_block", 12.0) * a_w.min(1.0);
 
-    let mut purity = serde_json::Map::new();
-    let root = extract_root_state(person);
-    for (el, val) in root
-        .elements
-        .iter()
-        .chain(root.variants.iter())
-        .chain(root.road.iter())
+    let mut stage_m = stage_m_unscaled;
+    let mut n_body = n_body_unscaled;
+    let way_mult = npc_power_mult(person, gd);
+    if (way_mult - 1.0).abs() > 1e-9 {
+        let m_way = gmath::sqrt(way_mult.max(0.01));
+        stage_m *= m_way;
+        n_body *= m_way;
+    }
+
+    let purity = build_purity_map(person);
+    let mut held_effects = held_effects.to_vec();
+    strip_body_as_l3_if_worn(has_worn_gear, gd, &mut tech_effects, &mut held_effects);
+
+    let mut inline_effects: Vec<Value> = Vec::new();
+    let mut ward_obj = json!({
+        "ws_base": ws,
+        "we": ws,
+        "layers": w_layers,
+        "block": ward_block,
+    });
+    let mut body_opt = (a_b > 0.0).then(|| {
+        json!({
+            "block": fg("gear_block", 12.0) * a_b,
+            "layers": [0.0, 100.0 * fg("layer_gear_scale", 0.47) * a_b, 0.0, 0.0],
+        })
+    });
+    let (is_blind, extras_for_ranking, situation) = resolve_fight_mode(
+        person,
+        compile_ctx.prep_preset_override.or(compile_ctx.situation),
+    );
+    // `pure_arena` (tournaments) suppresses every consumable like ranking mode, and carries the
+    // diagram without laying it (`IC-W15-M3-INT-03`, `game_session.gd:12750`).
+    let pure_arena = compile_ctx.pure_arena;
+    let for_ranking = compile_ctx.for_ranking || extras_for_ranking;
+    let no_consumables = for_ranking || pure_arena;
+    let eff_flags = scan_effect_flags(gd, &held_effects, &tech_effects, owned_items, used_ids);
+    let diagram_always = eff_flags.diagram_always
+        || person
+            .extras
+            .get("diagram_always")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+    // Capture own-art presence BEFORE appending consumable talismans (`RC14-5C-22`, `fighter_compiler.gd:1000`).
+    let had_own_arts = !arts.is_empty();
+    if !no_consumables {
+        append_slotted_talismans(TalismanCompileCtx {
+            person,
+            owned_items,
+            used_ids,
+            gd,
+            sheet,
+            held_effects: &held_effects,
+            w_layers: &w_layers,
+            ws_base: ws,
+            stage_m,
+            art_cap,
+            free_talisman_slots: free_tracker.total("talisman"),
+            is_blind,
+            ward_obj: &mut ward_obj,
+            body_opt: &mut body_opt,
+            arts: &mut arts,
+            art_seen: &mut art_seen,
+            inline_effects: &mut inline_effects,
+        });
+    }
+    // Typical kit fallback when character has zero own arts (`RC14-5C-22`), filling `art_cap - ord_count`.
+    if !had_own_arts
+        && let Some(typ_arts) = typ_val
+            .as_ref()
+            .and_then(|v| v.get("arts"))
+            .and_then(Value::as_array)
     {
-        if let Some((_, eng)) = SCOPE_TO_ENGINE.iter().find(|(vi, _)| *vi == el.as_str())
-            && *val > 0.0
-        {
-            purity.insert((*eng).to_owned(), json!(root.purity(el)));
+        let rem_cap = art_cap.saturating_sub(count_ordinary_arts(&arts));
+        for ta in typ_arts.iter().take(rem_cap) {
+            if let Some(id) = ta.get("id").and_then(Value::as_str)
+                && art_seen.iter().any(|s| s == id)
+            {
+                continue;
+            }
+            arts.push(ta.clone());
         }
     }
+    apply_sheet_convert_tags(&mut arts, sheet, gd);
+
+    let (counts, tags, mut life, meters) =
+        build_counts_tags_life_meters(person, gd, sheet, owned_items, used_ids, &tech_effects);
+    let (mut comps, mut comp_effects) = collect_companions_json(person, db, gd, sheet);
+    let caps = person_capabilities(person);
+    let max_companions = caps.contains(&17).then(|| {
+        sim_rules::dao::capability_param_f64(gd, 17, "max_combat_companions", 1.0).max(0.0) as usize
+    });
+    if let Some(mc) = max_companions
+        && comps.len() > mc
+    {
+        comps.truncate(mc);
+        prune_companion_hooks(&comps, &mut comp_effects);
+    }
+    inline_effects.extend(comp_effects);
+    if caps.contains(&16) {
+        inline_effects.push(cap16_inline_effect(gd));
+    }
+    append_combat_belt_pills(
+        BeltPillCtx {
+            person,
+            owned_items,
+            gd,
+            sheet,
+            belt_cap: 1 + free_tracker.total("pill"),
+            explicit_belt_pills: compile_ctx.belt_pills,
+            is_blind,
+            for_ranking: no_consumables || compile_ctx.exclude_belt_pills,
+        },
+        &mut inline_effects,
+    );
+    let art_guards = collect_art_guards_json(person);
+    let free_slots = free_tracker.to_json();
+    let phu_bao = (!no_consumables)
+        .then(|| collect_phu_bao_json(person, owned_items, gd, sheet, is_blind))
+        .flatten();
+    apply_track_c_pre_json(
+        TrackCPreCtx {
+            person,
+            gd,
+            eff_flags,
+            situation,
+            carried_l4_override: compile_ctx.carried_l4_pts,
+            for_ranking: no_consumables,
+        },
+        &mut layers,
+        &mut life,
+        &mut arts,
+    );
+
     let mut out = json!({
         "name": if person.name.is_empty() { person.id.as_str() } else { person.name.as_str() },
         "realm": r,
@@ -656,12 +703,7 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
         "n_qi": n_qi,
         "stage_mult": stage_m,
         "bonus_slots": bonus_slots,
-        "ward": {
-            "ws_base": ws,
-            "we": ws,
-            "layers": w_layers,
-            "block": ward_block,
-        },
+        "ward": ward_obj,
         "modifiers": modifiers,
         "items": named_items,
         "arts": arts,
@@ -671,30 +713,47 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
         "tech_effects": tech_effects,
         "tree_effects": held_effects,
         "tree_lines_on_sheet": true,
-        "companions": collect_companions_json(person, db, gd),
+        "counts": counts,
+        "life": life,
+        "companions": comps,
     });
-    if a_b > 0.0 {
-        out["body"] = json!({
-            "block": fg("gear_block", 12.0) * a_b,
-            "layers": [0.0, 100.0 * fg("layer_gear_scale", 0.47) * a_b, 0.0, 0.0],
-        });
+    finalize_build_json_extras(
+        &mut out,
+        BuildExtras {
+            has_worn_gear,
+            tags,
+            meters,
+            inline_effects,
+            free_slots,
+            phu_bao,
+            max_companions,
+            art_guards,
+        },
+    );
+    apply_track_c_post_json(person, gd, situation, diagram_always, &mut out);
+    if pure_arena && let Some(obj) = out.as_object_mut() {
+        obj.remove("prep_choices");
+    }
+    // RC15-5C-14: the NPC pill belt is applied in ranking mode too (`fighter_compiler.gd:720-769`);
+    // only blind fights, tribulations (`exclude_belt_pills`), and pure arenas skip it.
+    if !(is_blind || pure_arena || compile_ctx.exclude_belt_pills) {
+        apply_npc_pill_belt(person, &held_effects, &tech_effects, r, &mut out);
+    }
+    if let Some(diag_pay) = build_diagram_panel_payload(DiagramPayloadCtx {
+        person,
+        db,
+        gd,
+        sheet,
+        slots_cap: art_cap,
+        has_diagram_always_effect: diagram_always,
+        situation,
+        for_ranking,
+        pure_arena,
+    }) {
+        out["diagram"] = diag_pay;
+    }
+    if let Some(body_obj) = body_opt {
+        out["body"] = body_obj;
     }
     out
-}
-
-fn minimal_sim_build_json(person: &PersonRecord, gd: &GameData) -> Value {
-    let elem = primary_element(person);
-    let realm = person.realm_index.clamp(0, 4);
-    let sheet = build_with_context(gd, person, &SheetContext::default(), &[]);
-    json!({
-        "name": person.name,
-        "realm": realm,
-        "M": 3.0 + realm as f64,
-        "n_body": (1.0 + (person.level.max(0) as f64) * 0.02 + sheet.total("khi_huyet_pct") * 0.01).max(0.25),
-        "n_qi": (1.0 + (person.level.max(0) as f64) * 0.02 + sheet.total("linh_luc_pct") * 0.01).max(0.25),
-        "crit": (0.05 + sheet.total("crit_chance_pct") * 0.01).clamp(0.0, 0.9),
-        "evade": (sheet.total("evade_pct") * 0.01).clamp(0.0, 0.75),
-        "stage_mult": ladder::stage_mult(gd, person.stage),
-        "arts": [{ "name": "basic_strike", "c": 1.2, "cost": 0.02, "cd": 1.5, "element": elem, "dtype": "phys" }],
-    })
 }

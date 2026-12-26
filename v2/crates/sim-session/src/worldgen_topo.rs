@@ -3,25 +3,23 @@
 
 use serde_json::{Map, Value, json};
 use sim_core::{IdKey, OrdMap, PlaceId, ProvinceId, RegionId, SectId};
-use sim_data::records_world::{HerbSiteRecord, ProvinceNeighbourEntry, ProvincePassEntry};
+use sim_data::records_world::{ProvinceNeighbourEntry, ProvincePassEntry};
 use sim_data::{DataVal, GameData, PlaceRecord, ProvinceRecord, RegionRecord, SectRecord};
 use sim_state::{Holder, WorldDb};
 use sim_world::economy::data_val_to_json;
 
 #[path = "worldgen_links.rs"]
-mod worldgen_links;
+pub(super) mod worldgen_links;
+#[path = "worldgen_sites.rs"]
+pub(super) mod worldgen_sites;
 use worldgen_links::wire_place_links_from_provinces;
 pub(super) use worldgen_links::wire_sect_hqs_and_markets;
+use worldgen_sites::{derive_place_climate, starting_dials_for_sect};
 
-const ELEMENTS: [&str; 5] = ["kim", "moc", "thuy", "hoa", "tho"];
-pub(super) const MARKET_CLASSES: [&str; 7] = [
-    "herb1",
-    "ore1",
-    "beast1",
-    "special1",
-    "pill1",
-    "talisman1",
-    "artifact1",
+pub(super) const ELEMENTS: [&str; 5] = ["kim", "moc", "thuy", "hoa", "tho"];
+// R2-05 P0-4: crafted classes live ONLY in `markets["crafted"]`, never empty `classes` shadows.
+pub(super) const MARKET_CLASSES: [&str; 9] = [
+    "herb1", "herb2", "herb3", "ore1", "ore2", "beast1", "beast2", "special1", "special2",
 ];
 
 pub(super) struct SeededTopo {
@@ -52,22 +50,34 @@ pub(super) fn push_map_vec<K: Eq + std::hash::Hash, V>(map: &mut OrdMap<K, Vec<V
 /// Seeds all 50 active sects AND all 11 `fallen_sects` into `db.sects` (61 total, matching v1).
 pub(super) fn seed_sects(gd: &GameData, db: &mut WorldDb) -> OrdMap<String, SectId> {
     let mut key_to_id = OrdMap::new();
-    let cap_i = gd
+    let sect_cap_cfg = gd
         .world_generation
         .sections
-        .get("sects")
-        .and_then(|s| s.get("capacity_per_institution_level"))
+        .get("continent")
+        .and_then(|c| c.get("sect_capacity"));
+    let cap_i = sect_cap_cfg
+        .and_then(|s| s.get("i"))
         .and_then(DataVal::as_f64)
-        .unwrap_or(0.2);
+        .unwrap_or(0.25);
+    let cap_great = sect_cap_cfg
+        .and_then(|s| s.get("cap_base")?.get("great")?.as_f64())
+        .unwrap_or(160.0);
+    let cap_minor = sect_cap_cfg
+        .and_then(|s| s.get("cap_base")?.get("minor")?.as_f64())
+        .unwrap_or(25.0);
 
     for (_, _, st) in gd.sects.iter() {
         let Some(sid) = SectId::from_u32(db.alloc_id("sects")) else {
             continue;
         };
         let is_great = st.kind == "great";
-        let treasury = st
-            .initial_treasury
-            .max(if is_great { 60_000.0 } else { 25_000.0 });
+        let treasury = if st.initial_treasury > 0.0 {
+            st.initial_treasury
+        } else if is_great {
+            60_000.0
+        } else {
+            25_000.0
+        };
         let lv = if is_great { 6 } else { 3 };
         let levels = st.extra.get("levels").map(data_val_to_json).unwrap_or_else(
             || json!({"holdings": lv, "institutions": lv, "military": lv, "trade": lv}),
@@ -82,8 +92,8 @@ pub(super) fn seed_sects(gd: &GameData, db: &mut WorldDb) -> OrdMap<String, Sect
             .and_then(DataVal::as_f64)
             .unwrap_or(1.0)
             .max(0.1);
-        let base_cap = if is_great { 180.0 } else { 55.0 };
-        let capacity = (base_cap * (1.0 + cap_i * inst_lv) * cap_mult).round();
+        let base_cap = if is_great { cap_great } else { cap_minor };
+        let capacity = (base_cap * cap_mult * (1.0 + cap_i * inst_lv)).floor();
 
         let accepted_variants: Vec<String> = st
             .extra
@@ -159,9 +169,7 @@ pub(super) fn seed_sects(gd: &GameData, db: &mut WorldDb) -> OrdMap<String, Sect
                     .or(Some(75.0)),
                 capacity: Some(capacity),
                 levels: Some(levels),
-                dials: Some(
-                    json!({"tax": 2, "expansion": 2, "openness": 2, "war_readiness": 2, "recruitment": 2}),
-                ),
+                dials: Some(starting_dials_for_sect(gd, &st.key)),
                 attitude: Some(Value::Object(Map::new())),
                 relation: Some(Value::Object(Map::new())),
                 extras,
@@ -201,12 +209,6 @@ pub(super) fn seed_sects(gd: &GameData, db: &mut WorldDb) -> OrdMap<String, Sect
         if !fs.gloss.is_empty() {
             extras.insert("gloss".to_owned(), Value::String(fs.gloss.clone()));
         }
-        if !fs.cause.is_empty() {
-            extras.insert("cause".to_owned(), Value::String(fs.cause.clone()));
-        }
-        if !fs.ruin_slot.is_empty() {
-            extras.insert("ruin_slot".to_owned(), Value::String(fs.ruin_slot.clone()));
-        }
         if !fs.last_head.is_empty() {
             extras.insert("last_head".to_owned(), Value::String(fs.last_head.clone()));
         }
@@ -224,6 +226,8 @@ pub(super) fn seed_sects(gd: &GameData, db: &mut WorldDb) -> OrdMap<String, Sect
                 state: Some("fallen".to_owned()),
                 founded_year: Some(i64::from(fs.founded)),
                 fell_year: Some(i64::from(fs.fell)),
+                cause: (!fs.cause.is_empty()).then(|| fs.cause.clone()),
+                ruin_slot: (!fs.ruin_slot.is_empty()).then(|| Value::String(fs.ruin_slot.clone())),
                 hq_place_id: fs.ruin.map(|cid| format!("l{cid}")),
                 extras,
                 ..SectRecord::default()
@@ -256,6 +260,7 @@ pub(super) fn seed_regions(
                 name_han: (!rdef.name_han.is_empty()).then(|| rdef.name_han.clone()),
                 gloss: (!rdef.gloss.is_empty()).then(|| rdef.gloss.clone()),
                 continent_id: Some(i64::from(rdef.id)),
+                centre_tile: Some(json!([rdef.centre_tile[0], rdef.centre_tile[1]])),
                 holder: holder_sid.map(|s| json!(s.to_string())),
                 price_index: Some(pi.clone()),
                 ..RegionRecord::default()
@@ -270,21 +275,7 @@ pub(super) fn seed_regions(
     (reg_ids, holder_map)
 }
 
-fn dominant_element(qi_map: &OrdMap<String, f64>) -> &'static str {
-    ELEMENTS
-        .iter()
-        .copied()
-        .max_by(|a, b| {
-            qi_map
-                .get(&(*a).to_owned())
-                .copied()
-                .unwrap_or(0.0)
-                .total_cmp(&qi_map.get(&(*b).to_owned()).copied().unwrap_or(0.0))
-        })
-        .unwrap_or("tho")
-}
-
-fn ore_for_element(gd: &GameData, elem: &str) -> String {
+pub(super) fn ore_for_element(gd: &GameData, elem: &str) -> String {
     gd.map_resources
         .config
         .get("ore_by_element")
@@ -309,7 +300,8 @@ fn ore_for_element(gd: &GameData, elem: &str) -> String {
 }
 
 /// Seeds all 705 provinces and 1,494 places using the AUTHORITATIVE `world_provinces.json`
-/// `provinces[].places[].id` mapping (zero round-robin corruption!).
+/// `provinces[].places[].id` mapping (zero round-robin corruption!). `site`, `herb_*` and `local`
+/// are filled later by `worldgen_land::derive_land_products`, once `qi.layer3` is known.
 pub(super) fn seed_places_and_provinces(
     gd: &GameData,
     db: &mut WorldDb,
@@ -405,22 +397,26 @@ pub(super) fn seed_places_and_provinces(
                 name: pdef.name.clone(),
                 region_id: format!("r{}", pdef.region_id),
                 kind: Some(pdef.kind.clone()),
-                seat_kind: Some(pdef.seat_kind.clone()),
+                seat_kind: pdef.seat_kind_opt.clone(),
                 seat_place: pdef.seat_place.map(|sp| format!("l{sp}")),
                 neighbours,
                 pass_to,
                 population: Some(pop),
                 capacity: Some(cap),
-                infra: Some(pdef.stats.infrastructure.max(100.0)),
-                infra_old: Some(pdef.stats.infra_old.max(0.0)),
-                access: Some(pdef.stats.access.clamp(0.1, 1.0)),
+                infra: Some(pdef.stats.infrastructure_opt.unwrap_or(0.0).max(0.0)),
+                infra_old: Some(pdef.stats.infra_old),
+                access: Some(pdef.stats.access_opt.unwrap_or(1.0).clamp(0.0, 1.0)),
                 coast: Some(Value::Bool(pdef.coast)),
                 river_tiles: Some(i64::from(pdef.river_tiles)),
                 road_tiles: Some(i64::from(pdef.road_tiles)),
                 slots: Some(json!(pdef.stats.slots)),
                 buildings: (!blds.is_empty()).then_some(Value::Object(blds)),
-                main_good: (!pdef.stats.main_good.is_empty())
-                    .then(|| Value::String(pdef.stats.main_good.clone())),
+                main_good: pdef
+                    .stats
+                    .main_good_opt
+                    .as_deref()
+                    .filter(|s| !s.is_empty())
+                    .map(|s| Value::String(s.to_owned())),
                 secondary_goods: (!pdef.stats.secondary_goods.is_empty())
                     .then(|| pdef.stats.secondary_goods.clone()),
                 own_value: f64_map_to_json(&pdef.stats.own_output, true),
@@ -451,6 +447,29 @@ pub(super) fn seed_places_and_provinces(
         })
         .unwrap_or_else(|| vec![42, 35, 1064]);
 
+    let kinds_cfg = gd
+        .world_generation
+        .sections
+        .get("continent")
+        .and_then(|c| c.get("kinds"))
+        .and_then(DataVal::as_map);
+    let settled_kinds = gd
+        .map_works
+        .config
+        .get("settled_kinds")
+        .and_then(DataVal::as_list);
+    let settled_cap_kinds = gd
+        .map_works
+        .config
+        .get("settled_cap_kinds")
+        .and_then(DataVal::as_list)
+        .or(settled_kinds);
+    let prebuilt_cfg = gd
+        .map_works
+        .config
+        .get("prebuilt_density")
+        .and_then(DataVal::as_map);
+
     let mut topo = SeededTopo {
         all_place_ids: Vec::with_capacity(gd.places.len()),
         place_cid_to_id: OrdMap::new(),
@@ -468,21 +487,84 @@ pub(super) fn seed_places_and_provinces(
             .or_else(|| seat_to_prov.get(&pldef.id).copied())
             .or_else(|| prov_first_by_reg.get(&pldef.region_id).copied());
         let qi_src = prov_id_opt.and_then(|prid| prov_qi_by_id.get(&prid));
-        let mut shares = Map::new();
-        for el in ELEMENTS {
-            shares.insert(
-                el.to_owned(),
-                json!(
-                    qi_src
-                        .and_then(|m| m.get(&el.to_owned()).copied())
-                        .unwrap_or(20.0)
-                ),
-            );
+        // Preserve full authored `pldef.qi` (shares, variants, land_density, part, part_biome, land_danger).
+        let mut qi_obj: Map<String, Value> = pldef
+            .qi
+            .iter()
+            .map(|(k, v)| (k.clone(), data_val_to_json(v)))
+            .collect();
+        let has_shares = qi_obj
+            .get("shares")
+            .and_then(Value::as_object)
+            .is_some_and(|m| !m.is_empty());
+        if !has_shares {
+            let mut shares = Map::new();
+            for el in ELEMENTS {
+                shares.insert(
+                    el.to_owned(),
+                    json!(
+                        qi_src
+                            .and_then(|m| m.get(&el.to_owned()).copied())
+                            .unwrap_or(20.0)
+                    ),
+                );
+            }
+            qi_obj.insert("shares".to_owned(), Value::Object(shares));
         }
-        let dom_el = qi_src.map_or("tho", dominant_element);
-        let density_v = f64::from(pldef.density).max(0.5);
-        let is_market = matches!(pldef.kind.as_str(), "great_seat" | "city" | "market");
-        let (site, herb_site) = derive_real_sites(gd, pldef.kind.as_str(), dom_el, density_v);
+        let density_v = f64::from(pldef.density);
+        let land_density = pldef
+            .qi
+            .get("land_density")
+            .and_then(DataVal::as_f64)
+            .unwrap_or(density_v);
+        qi_obj
+            .entry("land_density".to_owned())
+            .or_insert_with(|| json!(land_density));
+        let in_settled = settled_kinds
+            .is_some_and(|l| l.iter().any(|v| v.as_str() == Some(pldef.kind.as_str())));
+        if !qi_obj.is_empty() && in_settled {
+            if settled_cap_kinds
+                .is_some_and(|l| l.iter().any(|v| v.as_str() == Some(pldef.kind.as_str())))
+            {
+                qi_obj.insert("settled".to_owned(), Value::Bool(true));
+            }
+            let prebuilt = prebuilt_cfg
+                .and_then(|m| m.get(&pldef.kind))
+                .and_then(DataVal::as_f64)
+                .unwrap_or(0.0);
+            qi_obj.insert("prebuilt".to_owned(), json!(prebuilt));
+        }
+        let no_site = pldef
+            .extra
+            .get("no_site")
+            .and_then(DataVal::as_bool)
+            .unwrap_or(false);
+        let site_grade_ov = pldef
+            .extra
+            .get("site_grade")
+            .and_then(DataVal::as_str)
+            .filter(|s| !s.is_empty());
+        let site_kind_ov = pldef
+            .extra
+            .get("site_kind")
+            .and_then(DataVal::as_str)
+            .filter(|s| !s.is_empty());
+        let res_ov = (!pldef.resource.is_empty()).then_some(pldef.resource.as_str());
+        let kind_entry = kinds_cfg.and_then(|m| m.get(&pldef.kind));
+        let place_type = kind_entry
+            .and_then(|k| k.get("type")?.as_str())
+            .map(str::to_owned);
+        let is_market = kind_entry
+            .and_then(|k| k.get("market")?.as_bool())
+            .unwrap_or(matches!(
+                pldef.kind.as_str(),
+                "great_seat" | "city" | "market"
+            ));
+        let has_bounties = kind_entry
+            .and_then(|k| k.get("bounties")?.as_bool())
+            .unwrap_or(is_market || pldef.kind == "town");
+        let (temp_c, rain_mm) =
+            derive_place_climate(gd, pldef.region_id, pldef.elevation_km, &pldef.extra);
         let mut extras = OrdMap::new();
         extras.insert("base_density".to_owned(), json!(density_v));
         if bm_hub_cids.contains(&pldef.id) {
@@ -509,6 +591,7 @@ pub(super) fn seed_places_and_provinces(
                 name: pldef.name.clone(),
                 gloss: (!pldef.gloss.is_empty()).then(|| pldef.gloss.clone()),
                 former_name: (!pldef.former_name.is_empty()).then(|| pldef.former_name.clone()),
+                place_type,
                 kind: Some(pldef.kind.clone()),
                 region_id: Some(format!("r{}", pldef.region_id)),
                 province_id: prov_id_opt.map(|pr| format!("v{}", pr.get())),
@@ -517,6 +600,8 @@ pub(super) fn seed_places_and_provinces(
                 density: Some(density_v),
                 danger: Some(f64::from(pldef.danger).max(0.1)),
                 livability: Some(f64::from(pldef.livability)),
+                rain_mm: Some(rain_mm),
+                temp_c: Some(temp_c),
                 river: Some(Value::Bool(pldef.river)),
                 coast: Some(Value::Bool(pldef.coast)),
                 port: Some(Value::Bool(pldef.port)),
@@ -528,13 +613,15 @@ pub(super) fn seed_places_and_provinces(
                     .map(|s| json!(s.to_string())),
                 hall_of: (!pldef.hall_of.is_empty()).then(|| json!(pldef.hall_of)),
                 market: Some(is_market),
-                bounties: Some(is_market || pldef.kind == "town"),
+                bounties: Some(has_bounties),
                 array: pldef
                     .array
                     .then(|| json!({"teleport": true, "density_bonus": 0.25})),
-                qi: Some(json!({"land_density": density_v, "shares": Value::Object(shares)})),
-                site,
-                herb_site,
+                qi: Some(Value::Object(qi_obj)),
+                no_site: no_site.then_some(true),
+                site_grade: site_grade_ov.map(|s| Value::String(s.to_owned())),
+                site_kind: site_kind_ov.map(|s| Value::String(s.to_owned())),
+                resource: res_ov.map(|s| Value::String(s.to_owned())),
                 lore: lore_val,
                 extras,
                 ..PlaceRecord::default()
@@ -559,60 +646,46 @@ pub(super) fn seed_places_and_provinces(
         }
     }
 
-    wire_place_links_from_provinces(gd, db);
+    wire_place_links_from_provinces(gd, db, &topo.place_cid_to_id);
     topo
 }
 
-fn site_json(kind: &str, resource: &str, base: f64, res_max: f64) -> Value {
-    json!({
-        "kind": kind, "resource": resource, "base_output": base.round(),
-        "last_output": base.round(), "reserve": res_max.round(), "reserve_max": res_max.round(),
-        "worked": true, "scar": 1.0,
-    })
+pub(super) fn site_grade_for_density(gd: &GameData, density: f64) -> &'static str {
+    if let Some(list) = gd
+        .map_resources
+        .config
+        .get("grade_by_density")
+        .and_then(DataVal::as_list)
+    {
+        for row in list {
+            if let Some(pair) = row.as_list()
+                && pair.len() >= 2
+                && let (Some(min_d), Some(g)) = (pair[0].as_f64(), pair[1].as_str())
+                && density >= min_d
+            {
+                return match g {
+                    "large" => "large",
+                    "medium" => "medium",
+                    "minor" => "minor",
+                    _ => "small",
+                };
+            }
+        }
+    }
+    if density >= 1.5 {
+        "large"
+    } else if density >= 1.2 {
+        "medium"
+    } else {
+        "small"
+    }
 }
 
-fn derive_real_sites(
-    gd: &GameData,
-    kind: &str,
-    dom_el: &str,
-    density: f64,
-) -> (Option<Value>, Option<HerbSiteRecord>) {
-    let gs = density.clamp(0.6, 3.0);
-    let site = match kind {
-        "mine" => Some(("ore", ore_for_element(gd, dom_el), 14.0, 1_000.0)),
-        "spirit_vein" => Some(("linh_thach", "linh_thach".to_owned(), 200.0, 4_500.0)),
-        "beast_lair" => Some(("beast", "yeu_cot".to_owned(), 12.0, 800.0)),
-        "hot_spring" | "lava_vent" | "lightning_wood" | "volcano" => {
-            let res = if kind == "lightning_wood" {
-                "loi_kich_moc"
-            } else {
-                "dia_hoa_tinh"
-            };
-            Some(("special", res.to_owned(), 8.0, 600.0))
-        }
-        _ => None,
-    }
-    .map(|(sk, res, b, rm)| site_json(sk, &res, b * gs, rm * gs));
-    let herb_site =
-        matches!(kind, "forest" | "peak" | "gorge" | "hot_spring" | "lake").then(|| {
-            let h = gd
-                .items_herbs
-                .herbs
-                .iter()
-                .find(|(_, _, x)| x.element == dom_el)
-                .map_or_else(|| "ngung_khi_thao".to_owned(), |(_, _, x)| x.id.clone());
-            let base = (12.0 * gs).round();
-            HerbSiteRecord {
-                resource: "herb".to_owned(),
-                kind: "herb".to_owned(),
-                main_herb: Some(h),
-                base_output: base,
-                last_output: base,
-                reserve: (800.0 * gs).round(),
-                reserve_max: (800.0 * gs).round(),
-                worked: true,
-                ..HerbSiteRecord::default()
-            }
-        });
-    (site, herb_site)
+pub(super) fn map_res_f64(gd: &GameData, section: &str, key: &str, fallback: f64) -> f64 {
+    gd.map_resources
+        .config
+        .get(section)
+        .and_then(|m| m.get(key))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(fallback)
 }

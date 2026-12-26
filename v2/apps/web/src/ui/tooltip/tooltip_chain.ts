@@ -81,8 +81,10 @@ export class TooltipChain<TContent = Record<string, unknown>> {
   /** Active stack of open levels, root first. */
   levels: TooltipLevel<TContent>[] = [];
 
-  /** Monotonic version incremented on every open, close, or lock mutation. */
+  /** Monotonic version incremented on structural open, close, lock, or content mutations. */
   version = 0;
+  /** Lightweight counter incremented on hover-rest progress ticks (decoupled from `version`, `RC608-P2-12`). */
+  progressVersion = 0;
 
   private candId = "";
   private candT = 0;
@@ -149,12 +151,23 @@ export class TooltipChain<TContent = Record<string, unknown>> {
         continue;
       }
       if (i === lvl) {
+        const prevRest = levelObj.rest;
         levelObj.rest += dt;
         if (this.lockTimer && !levelObj.locked && levelObj.rest >= this.lockDelay - TOOLTIP_EPS) {
           this.lock(i);
+        } else if (
+          this.lockTimer &&
+          !levelObj.locked &&
+          this.lockDelay > 0 &&
+          levelObj.rest > prevRest
+        ) {
+          this.progressVersion += 1;
         }
-      } else {
+      } else if (levelObj.rest > 0) {
         levelObj.rest = 0;
+        if (this.lockTimer && !levelObj.locked) {
+          this.progressVersion += 1;
+        }
       }
     }
 

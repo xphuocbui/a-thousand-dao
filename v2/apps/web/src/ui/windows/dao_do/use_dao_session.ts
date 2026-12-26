@@ -1,0 +1,261 @@
+/**
+ * Session bootstrap, subject-switch state reset, readOnly guard, root-element sync,
+ * and bubble-phase keyboard handler extracted from `DaoDoScreen.tsx`
+ * (`RC608-P0-02`, `RC608-P1-19`, `RC608-P1-29`, mandatory pre-edit LOC split).
+ */
+
+import { useEffect, type Dispatch, type MutableRefObject, type RefObject, type SetStateAction } from "react";
+import type { DaoDoView, DaoWayGraphView, Locale } from "@ttd/bridge-types";
+import type { GraphScenePayload } from "../../../render/dao_do/types.js";
+import { buildMainGraphPayload, buildWayGraphPayload } from "../../../render/dao_do/way_graph.js";
+import { trUiText } from "../../../l10n/ui_text.js";
+import type { SupportedUiLocale } from "../../../l10n/ui_text.js";
+import { getWindowL10n, syncFullScreenBackVisible } from "../../components/window_runtime.js";
+import { isImeComposingEvent } from "../../input/input_guards.js";
+import { shouldIgnoreWindowEscape } from "../fight/escape_guard.js";
+import {
+  bootstrapDaoSession,
+  fetchDaoState,
+  fetchWayGraph,
+  type DaoBootstrapBundle,
+} from "./dao_data_client.js";
+import {
+  fetchPlayerRootElements,
+  readPendingGlimpse,
+  resolveInitialWayId,
+} from "./dao_screen_helpers.js";
+import { computeDaoReadOnly } from "./dao_logic.js";
+import type { DaoTabId } from "./DaoDoToolbar.js";
+
+export { computeDaoReadOnly };
+
+export interface UseDaoSessionParams {
+  readonly subjectPersonId: string | null;
+  readonly locale: SupportedUiLocale;
+  readonly searchInputRef: RefObject<HTMLInputElement | null>;
+  readonly bundleRef: MutableRefObject<DaoBootstrapBundle | null>;
+  readonly mainPayloadRef: MutableRefObject<GraphScenePayload | null>;
+  readonly wayPayloadRef: MutableRefObject<GraphScenePayload | null>;
+  readonly lastFramedWayIdRef: MutableRefObject<string | null>;
+  readonly benchCancelRef: MutableRefObject<boolean>;
+  readonly bundle: DaoBootstrapBundle | null;
+  readonly masteryPopoverCluster: number | null;
+  readonly seedsOpen: boolean;
+  readonly benchOpen: boolean;
+  readonly setBundle: Dispatch<SetStateAction<DaoBootstrapBundle | null>>;
+  readonly setDaoState: Dispatch<SetStateAction<DaoDoView | null>>;
+  readonly setPlayerPersonId: Dispatch<SetStateAction<string | null>>;
+  readonly setPendingGlimpseLocal: Dispatch<SetStateAction<boolean>>;
+  readonly setActiveTab: Dispatch<SetStateAction<DaoTabId>>;
+  readonly setActiveWay: Dispatch<SetStateAction<DaoWayGraphView | null>>;
+  readonly setSelectedNodeId: Dispatch<SetStateAction<number | null>>;
+  readonly setSelectedWayNodeId: Dispatch<SetStateAction<number | null>>;
+  readonly setPlannedRoute: Dispatch<SetStateAction<number[]>>;
+  readonly setMasteryPopoverCluster: Dispatch<SetStateAction<number | null>>;
+  readonly setSeedsOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setBenchOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setGlimpseModalOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setGlimpseModalSlot: Dispatch<SetStateAction<number | null>>;
+  readonly setRootElements: Dispatch<SetStateAction<readonly string[]>>;
+  readonly setLoadingMsg: Dispatch<SetStateAction<string>>;
+  readonly setErrorMsg: Dispatch<SetStateAction<string | null>>;
+  readonly setStatusMsg: Dispatch<SetStateAction<string>>;
+  readonly onResetTooltips: () => void;
+}
+
+/** Manages Dao Do session bootstrap, subject resets, locale root sync, and safe keyboard events. */
+export function useDaoSession(params: UseDaoSessionParams): void {
+  const {
+    subjectPersonId,
+    locale,
+    searchInputRef,
+    bundleRef,
+    mainPayloadRef,
+    wayPayloadRef,
+    lastFramedWayIdRef,
+    benchCancelRef,
+    bundle,
+    masteryPopoverCluster,
+    seedsOpen,
+    benchOpen,
+    setBundle,
+    setDaoState,
+    setPlayerPersonId,
+    setPendingGlimpseLocal,
+    setActiveTab,
+    setActiveWay,
+    setSelectedNodeId,
+    setSelectedWayNodeId,
+    setPlannedRoute,
+    setMasteryPopoverCluster,
+    setSeedsOpen,
+    setBenchOpen,
+    setGlimpseModalOpen,
+    setGlimpseModalSlot,
+    setRootElements,
+    setLoadingMsg,
+    setErrorMsg,
+    setStatusMsg,
+    onResetTooltips,
+  } = params;
+
+  // Keep FullScreenHost back-button visibility explicitly tagged with `"dao_do"` (`IC-W14-M4-INT-03`).
+  useEffect(() => {
+    syncFullScreenBackVisible(true, "dao_do");
+    return () => syncFullScreenBackVisible(true, "dao_do");
+  }, []);
+
+  // Reset all subject-scoped UI state cleanly on subjectPersonId switch (`RC608-P0-02`, `RC8B-P1-10`).
+  useEffect(() => {
+    setDaoState(null);
+    setPendingGlimpseLocal(false);
+    setActiveTab("dao_do");
+    setActiveWay(null);
+    wayPayloadRef.current = null;
+    lastFramedWayIdRef.current = null;
+    setSelectedNodeId(null);
+    setSelectedWayNodeId(null);
+    setPlannedRoute([]);
+    setMasteryPopoverCluster(null);
+    setSeedsOpen(false);
+    setBenchOpen(false);
+    setGlimpseModalOpen(false);
+    setGlimpseModalSlot(null);
+    setErrorMsg(null);
+    setStatusMsg("");
+    onResetTooltips();
+  }, [
+    lastFramedWayIdRef,
+    onResetTooltips,
+    setActiveTab,
+    setActiveWay,
+    setBenchOpen,
+    setDaoState,
+    setErrorMsg,
+    setGlimpseModalOpen,
+    setGlimpseModalSlot,
+    setMasteryPopoverCluster,
+    setPendingGlimpseLocal,
+    setPlannedRoute,
+    setSeedsOpen,
+    setSelectedNodeId,
+    setSelectedWayNodeId,
+    setStatusMsg,
+    subjectPersonId,
+    wayPayloadRef,
+  ]);
+
+  // Bootstrap session + always fetch player person_id as defense-in-depth + auto-open pending glimpse (`RC608-P0-02`, `RC608-P1-19`).
+  useEffect(() => {
+    let cancelled = false;
+    const l10n = getWindowL10n();
+    void bootstrapDaoSession((msg) => { if (!cancelled) setLoadingMsg(msg); }, subjectPersonId).then(
+      (loaded) => {
+        if (cancelled) { void loaded.client.dispose(); return; }
+        const statHints = new Map<number, string>();
+        for (const [id, meta] of loaded.catalogs.nodeMetaById) {
+          const firstStat = meta.statKeys[0];
+          if (firstStat !== undefined) statHints.set(id, firstStat);
+        }
+        mainPayloadRef.current = buildMainGraphPayload(
+          loaded.topology,
+          loaded.catalogs.edgeStyles,
+          statHints,
+        );
+        bundleRef.current = loaded;
+        setBundle(loaded);
+        setDaoState(loaded.state);
+        if (subjectPersonId === null || loaded.state.is_player) {
+          setPlayerPersonId(loaded.state.person_id);
+        } else {
+          void fetchDaoState(loaded.client, null)
+            .then((playerView) => {
+              if (!cancelled) setPlayerPersonId(playerView.person_id);
+            })
+            .catch(() => undefined);
+        }
+        const pending = readPendingGlimpse(loaded.state);
+        setPendingGlimpseLocal(pending);
+        if (pending && (subjectPersonId === null || loaded.state.is_player)) {
+          setActiveTab("the_way");
+          const initialWayId = resolveInitialWayId(loaded.state, loaded.catalogs);
+          if (initialWayId.length > 0) {
+            void fetchWayGraph(loaded.client, initialWayId, subjectPersonId)
+              .then((way) => {
+                if (cancelled) return;
+                wayPayloadRef.current = buildWayGraphPayload(way);
+                setActiveWay(way);
+                setSelectedWayNodeId(way.start_id);
+              })
+              .catch(() => undefined);
+          }
+        }
+        setLoadingMsg(trUiText(locale, "Loading painted Dao Do medallions...", "Đang tải huy hiệu Đạo Đồ...", "正在加载道图徽记...", l10n));
+      },
+      (err: unknown) => {
+        if (!cancelled) { setErrorMsg(err instanceof Error ? err.message : String(err)); setLoadingMsg(""); }
+      },
+    );
+    return () => {
+      cancelled = true;
+      benchCancelRef.current = true;
+      const b = bundleRef.current;
+      bundleRef.current = null;
+      if (b !== null) void b.client.dispose();
+    };
+  }, [
+    benchCancelRef,
+    bundleRef,
+    mainPayloadRef,
+    setActiveTab,
+    setActiveWay,
+    setBundle,
+    setDaoState,
+    setErrorMsg,
+    setLoadingMsg,
+    setPendingGlimpseLocal,
+    setPlayerPersonId,
+    setSelectedWayNodeId,
+    subjectPersonId,
+    wayPayloadRef,
+  ]);
+
+  // Separate locale-reactive root-elements sync (`RC608-P0-02`).
+  useEffect(() => {
+    if (bundle === null) return undefined;
+    let cancelled = false;
+    const wireLocale: Locale = locale === "vi" || locale === "zh_CN" || locale === "en_PSEUDO" ? locale : "en";
+    void fetchPlayerRootElements(bundle.client, subjectPersonId, wireLocale).then((els) => {
+      if (!cancelled) setRootElements(els);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [bundle, locale, setRootElements, subjectPersonId]);
+
+  // Bubble-phase Ctrl+F and guarded Escape (zero capture-phase hijacks; `RC608-P1-29`).
+  useEffect(() => {
+    const onKeyDown = (ev: KeyboardEvent): void => {
+      if (isImeComposingEvent(ev)) return;
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "f") {
+        const input = searchInputRef.current;
+        if (input !== null) { ev.preventDefault(); input.focus(); input.select(); }
+        return;
+      }
+      if (shouldIgnoreWindowEscape(ev)) return;
+      if (masteryPopoverCluster !== null) {
+        ev.preventDefault();
+        setMasteryPopoverCluster(null);
+      } else if (seedsOpen) {
+        ev.preventDefault();
+        setSeedsOpen(false);
+      } else if (benchOpen) {
+        ev.preventDefault();
+        benchCancelRef.current = true;
+        setBenchOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [benchCancelRef, benchOpen, masteryPopoverCluster, searchInputRef, seedsOpen, setBenchOpen, setMasteryPopoverCluster, setSeedsOpen]);
+}

@@ -4,17 +4,21 @@
 
 pub mod bidding;
 mod bidding_lots;
+mod bidding_wtp;
 pub mod clearing;
+mod clearing_deliver;
 mod clearing_settle;
+mod house_lots;
 pub mod pool;
+mod pool_refund;
+pub(crate) mod pool_visitors;
 
 use serde_json::{Value, json};
-use sim_core::{AuctionId, ItemId, PersonId, gmath};
+use sim_core::{AuctionId, ItemId, PersonId};
 use sim_state::{FeeLotKey, Holder, WorldDb, parse_prefixed_id};
 
 use crate::economy::{
-    cargo_capacity, cargo_weight, economy_config, is_non_fungible, is_t2_low_grade_junk,
-    item_weight_unit, split_single_unit, v_appraised,
+    economy_config, is_non_fungible, is_t2_low_grade_junk, split_single_unit, v_appraised,
 };
 
 pub use bidding::{
@@ -26,6 +30,7 @@ pub use clearing::{
     AuctionResolveReport, AuctionTickReport, LotSettleCtx, LotSettlement,
     auto_resolve_open_auctions, resolve_auction_npc_only, settle_lot, tick_world_season,
 };
+pub use clearing_deliver::{claim_box_items, cleanup_for_detach, collect_claim_box};
 pub use pool::{
     AUCTION_OWNER_PREFIX, AuctionNewsSpec, CLAIM_OWNER_PREFIX, PENDING_REFUND_KEY,
     active_holder_and_market_sect, auction_has_player_lot, auction_owner, bid_step, claim_owner,
@@ -34,6 +39,7 @@ pub use pool::{
     player_reserve_max_of, refund_person_deposit, regional_bidder_pool, s_spend_paused_regions,
     sweep_dead_npc_lots,
 };
+pub use pool_visitors::great_seat_bidder_pool;
 
 /// Outcome of consigning or cancelling a player auction lot.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -88,6 +94,23 @@ pub fn consign_auction_item(
     let Some(aid) = parse_prefixed_id::<AuctionId>("c", auction_id) else {
         return ConsignOutcome::fail("unknown_auction");
     };
+    let Some(auc_place_id) = db.auctions.get(aid).map(|a| a.place_id.clone()) else {
+        return ConsignOutcome::fail("unknown_auction");
+    };
+    let Some((alive, loc_ok)) = db.people.get(consignor_id).map(|p| {
+        (
+            p.alive,
+            p.location_id.as_deref() == Some(auc_place_id.as_str()),
+        )
+    }) else {
+        return ConsignOutcome::fail("no_player");
+    };
+    if !alive {
+        return ConsignOutcome::fail("dead");
+    }
+    if !loc_ok {
+        return ConsignOutcome::fail("wrong_place");
+    }
     let consignor_str = consignor_id.to_string();
     let max_lots = economy_config().auction.consign_max_lots.max(1);
     let (auc_place, status, fire_s, cur_lots, next_seq) = {
@@ -120,20 +143,21 @@ pub fn consign_auction_item(
         return ConsignOutcome::fail("consign_limit_reached");
     }
 
-    let (owned, tier2, junk, v_app) = {
+    if let Err(reason) =
+        crate::economy::validate_outbound_item(db, consignor_id, place_id, item_id, true)
+    {
+        return ConsignOutcome::fail(&reason);
+    }
+    let (tier2, junk, v_app) = {
         let Some(it) = db.items.get(item_id) else {
             return ConsignOutcome::fail("item_not_found");
         };
         (
-            it.owner_id.as_deref() == Some(consignor_str.as_str()),
             is_non_fungible(it),
             is_t2_low_grade_junk(it),
             v_appraised(it),
         )
     };
-    if !owned {
-        return ConsignOutcome::fail("not_owned");
-    }
     if !tier2 {
         return ConsignOutcome::fail("not_tier2");
     }
@@ -173,6 +197,10 @@ pub fn consign_auction_item(
         return ConsignOutcome::fail("escrow_hold_failed");
     }
     let lot_item_str = lot_item_id.to_string();
+    if lot_item_id == item_id {
+        crate::economy::release_outbound_refs(db, consignor_id, lot_item_id);
+        crate::economy::outbound::refund_departed_item_tree(db, consignor_id, lot_item_id);
+    }
     if let Some(it) = db.items.get_mut(lot_item_id) {
         it.consigned = Some(true);
         it.consignor_id = Some(consignor_str.clone());
@@ -218,39 +246,97 @@ pub fn consign_auction_item(
 }
 
 /// Cancels a pending consignment before the auction opens (`0` penalty, releases escrow fee).
+///
+/// Matches the 4th argument against either `lot["item_id"]` (matching v1) or `lot["lot_id"]`
+/// so both item-keyed and lot-keyed callers work cleanly.
 pub fn cancel_consignment(
     db: &mut WorldDb,
     consignor_id: PersonId,
     auction_id: &str,
-    item_id: &str,
+    item_or_lot_id: &str,
 ) -> ConsignOutcome {
     let Some(aid) = parse_prefixed_id::<AuctionId>("c", auction_id) else {
         return ConsignOutcome::fail("unknown_auction");
     };
+    let Some(auc_place_id) = db.auctions.get(aid).map(|a| a.place_id.clone()) else {
+        return ConsignOutcome::fail("unknown_auction");
+    };
+    let Some((alive, loc_ok)) = db.people.get(consignor_id).map(|p| {
+        (
+            p.alive,
+            p.location_id.as_deref() == Some(auc_place_id.as_str()),
+        )
+    }) else {
+        return ConsignOutcome::fail("no_player");
+    };
+    if !alive {
+        return ConsignOutcome::fail("dead");
+    }
+    if !loc_ok {
+        return ConsignOutcome::fail("wrong_place");
+    }
     let consignor_str = consignor_id.to_string();
-    let (status, removed_lot) = {
+    let removed_lot = {
         let Some(auc) = db.auctions.get_mut(aid) else {
             return ConsignOutcome::fail("unknown_auction");
         };
         if auc.status != "announced" {
             return ConsignOutcome::fail("auction_already_open");
         }
+        let m_sid = auc.market_sect_id.clone();
+        let h_sid = auc.holder_sect_id.clone();
         let pos = auc.lots.iter().position(|l| {
-            l.get("item_id").and_then(Value::as_str) == Some(item_id)
+            let matches_key = l.get("item_id").and_then(Value::as_str) == Some(item_or_lot_id)
+                || l.get("lot_id").and_then(Value::as_str) == Some(item_or_lot_id);
+            matches_key
                 && l.get("consignor_id").and_then(Value::as_str) == Some(consignor_str.as_str())
                 && l.get("status").and_then(Value::as_str).unwrap_or("pending") == "pending"
         });
         let Some(idx) = pos else {
             return ConsignOutcome::fail("lot_not_found");
         };
-        (auc.status.clone(), auc.lots.remove(idx))
+        let lot = auc.lots[idx].clone();
+        let rfee = lot
+            .get("reserved_listing_fee")
+            .and_then(Value::as_i64)
+            .unwrap_or(0);
+        let escrow_held = lot
+            .get("escrow_held")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let lot_id = lot
+            .get("lot_id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned();
+        if rfee > 0 && escrow_held {
+            let fee_key = FeeLotKey(format!("{auction_id}:{lot_id}"));
+            let Ok(hold) = db.ledger.release_fee(&fee_key) else {
+                return ConsignOutcome::fail("escrow_release_failed");
+            };
+            if let Some(auc_m) = db.auctions.get_mut(aid) {
+                auc_m.lots.remove(idx);
+            }
+            (lot, hold.whole_stones, m_sid, h_sid)
+        } else {
+            if let Some(auc_m) = db.auctions.get_mut(aid) {
+                auc_m.lots.remove(idx);
+            }
+            (lot, 0, m_sid, h_sid)
+        }
     };
-    let _ = status;
+    let (removed_lot, escrow_refunded, market_sid, holder_sid) = removed_lot;
 
     let lot_id = removed_lot
         .get("lot_id")
         .and_then(Value::as_str)
         .unwrap_or("")
+        .to_owned();
+    let actual_item_id = removed_lot
+        .get("item_id")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(item_or_lot_id)
         .to_owned();
     let rfee = removed_lot
         .get("reserved_listing_fee")
@@ -260,18 +346,14 @@ pub fn cancel_consignment(
         .get("escrow_held")
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    let mut refunded = 0i64;
-    if rfee > 0 {
-        if escrow_held {
-            let fee_key = FeeLotKey(format!("{auction_id}:{lot_id}"));
-            if let Ok(hold) = db.ledger.release_fee(&fee_key) {
-                refunded = hold.whole_stones;
-            }
-        } else {
-            refunded = refund_person_deposit(db, consignor_id, rfee);
-        }
-    }
-    if let Ok(iid) = item_id.parse::<ItemId>() {
+    let refunded = if rfee > 0 && escrow_held {
+        escrow_refunded
+    } else if rfee > 0 {
+        pool::refund_person_deposit_scoped(db, consignor_id, rfee, &market_sid, &holder_sid)
+    } else {
+        0
+    };
+    if let Ok(iid) = actual_item_id.parse::<ItemId>() {
         clear_consigned_flags(db, iid);
         let _ = db.set_item_owner(iid, Some(consignor_str));
     }
@@ -281,7 +363,7 @@ pub fn cancel_consignment(
         reason: String::new(),
         auction_id: auction_id.to_owned(),
         lot_id,
-        item_id: item_id.to_owned(),
+        item_id: actual_item_id,
         v_appraised: 0,
         reserve: 0,
         listing_fee: 0,
@@ -294,20 +376,113 @@ pub fn cancel_auction(db: &mut WorldDb, auction_id: &str, reason: &str) -> (i64,
     let Some(aid) = parse_prefixed_id::<AuctionId>("c", auction_id) else {
         return (0, Vec::new());
     };
-    let (place_id, lots_snapshot) = {
+    let (place_id, market_sid, holder_sid, lots_snapshot) = {
         let Some(auc) = db.auctions.get(aid) else {
             return (0, Vec::new());
         };
         if auc.status == "settled" || auc.status == "cancelled" {
             return (0, Vec::new());
         }
-        (auc.place_id.clone(), auc.lots.clone())
+        (
+            auc.place_id.clone(),
+            auc.market_sect_id.clone(),
+            auc.holder_sect_id.clone(),
+            auc.lots.clone(),
+        )
     };
 
     let mut total_refund = 0i64;
     let mut returned = Vec::new();
     let mut updated_lots = lots_snapshot;
 
+    // Phase 1 (`RC6-03-P2-19`): pre-validate non-escrow consignors and atomically release ALL
+    // escrow holds BEFORE mutating any lot or item; roll back earlier releases if any fails.
+    for lot in &updated_lots {
+        if lot
+            .get("status")
+            .and_then(Value::as_str)
+            .unwrap_or("pending")
+            != "pending"
+        {
+            continue;
+        }
+        let cid = lot
+            .get("consignor_id")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        let rfee = lot
+            .get("reserved_listing_fee")
+            .and_then(Value::as_i64)
+            .unwrap_or(0);
+        let escrow_held = lot
+            .get("escrow_held")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        if rfee > 0 && !cid.is_empty() && !escrow_held && cid.parse::<PersonId>().is_err() {
+            return (0, Vec::new());
+        }
+    }
+
+    let mut released_escrows: Vec<(FeeLotKey, String, i64)> = Vec::new();
+    for lot in &updated_lots {
+        if lot
+            .get("status")
+            .and_then(Value::as_str)
+            .unwrap_or("pending")
+            != "pending"
+        {
+            continue;
+        }
+        let cid = lot
+            .get("consignor_id")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        let rfee = lot
+            .get("reserved_listing_fee")
+            .and_then(Value::as_i64)
+            .unwrap_or(0);
+        let escrow_held = lot
+            .get("escrow_held")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        if rfee > 0 && !cid.is_empty() && escrow_held {
+            let lot_id = lot.get("lot_id").and_then(Value::as_str).unwrap_or("");
+            let fk = FeeLotKey(format!("{auction_id}:{lot_id}"));
+            match db.ledger.release_fee(&fk) {
+                Ok(hold) => {
+                    released_escrows.push((fk, hold.payer, hold.whole_stones));
+                }
+                Err(_) => {
+                    for (rb_fk, rb_payer, rb_amt) in released_escrows.into_iter().rev() {
+                        let holder = if rb_payer == "player" {
+                            Some(Holder::Player)
+                        } else {
+                            rb_payer.parse::<PersonId>().ok().map(Holder::Npc)
+                        };
+                        if let Some(h) = holder {
+                            let _ = db.ledger.hold_fee(rb_fk, &h, rb_amt);
+                        }
+                    }
+                    return (0, Vec::new());
+                }
+            }
+        }
+    }
+    for (_, payer, amt) in released_escrows {
+        if payer == "player" {
+            total_refund += amt;
+        } else if let Ok(pid) = payer.parse::<PersonId>() {
+            if db.ledger.player_id() == Some(pid) || db.people.get(pid).is_some_and(|p| p.alive) {
+                total_refund += amt;
+            } else {
+                pool::settle_dead_npc_balance_if_needed(db, pid);
+            }
+        } else {
+            total_refund += amt;
+        }
+    }
+
+    // Phase 2: all escrows released cleanly — apply non-escrow refunds, item returns & lot cancels.
     for lot in &mut updated_lots {
         if lot
             .get("status")
@@ -317,11 +492,6 @@ pub fn cancel_auction(db: &mut WorldDb, auction_id: &str, reason: &str) -> (i64,
         {
             continue;
         }
-        let lot_id = lot
-            .get("lot_id")
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .to_owned();
         let cid = lot
             .get("consignor_id")
             .and_then(Value::as_str)
@@ -342,13 +512,9 @@ pub fn cancel_auction(db: &mut WorldDb, auction_id: &str, reason: &str) -> (i64,
             .unwrap_or(false);
 
         if rfee > 0 && !cid.is_empty() {
-            if escrow_held {
-                let fk = FeeLotKey(format!("{auction_id}:{lot_id}"));
-                if let Ok(hold) = db.ledger.release_fee(&fk) {
-                    total_refund += hold.whole_stones;
-                }
-            } else if let Ok(cpid) = cid.parse::<PersonId>() {
-                total_refund += refund_person_deposit(db, cpid, rfee);
+            if !escrow_held && let Ok(cpid) = cid.parse::<PersonId>() {
+                total_refund +=
+                    pool::refund_person_deposit_scoped(db, cpid, rfee, &market_sid, &holder_sid);
             }
             if let Some(obj) = lot.as_object_mut() {
                 obj.insert("reserved_listing_fee".to_owned(), json!(0));
@@ -406,166 +572,27 @@ pub fn cancel_auction(db: &mut WorldDb, auction_id: &str, reason: &str) -> (i64,
     (total_refund, returned)
 }
 
-/// Drains deferred auction refunds queued on `person_id` into `MoneyLedger`.
+/// Drains deferred auction refunds queued on `person_id` into `MoneyLedger`,
+/// re-queuing only unpaid remainders.
 pub fn reconcile_player_refunds(db: &mut WorldDb, person_id: PersonId) -> i64 {
-    let delta = db
-        .people
-        .get_mut(person_id)
-        .and_then(|p| p.extras.shift_remove(&PENDING_REFUND_KEY.to_owned()))
-        .and_then(|v| v.as_i64())
-        .unwrap_or(0)
-        .max(0);
-    if delta > 0 {
-        return refund_person_deposit(db, person_id, delta);
-    }
-    delta
-}
-
-/// Returns non-destroyed items in `person_id`'s Claim Box at `place_id`.
-#[must_use]
-pub fn claim_box_items(db: &WorldDb, place_id: &str, person_id: &str) -> Vec<ItemId> {
-    let owner = claim_owner(place_id, person_id);
-    db.items_by_owner(&owner)
-        .iter()
-        .copied()
-        .filter(|&iid| {
-            db.items
-                .get(iid)
-                .is_some_and(|it| it.extras.get("destroyed_year").is_none_or(Value::is_null))
-        })
-        .collect()
-}
-
-/// Collects items from `"claim:<place_id>:<person_id>"` into inventory (respecting carry capacity).
-pub fn collect_claim_box(
-    db: &mut WorldDb,
-    person_id: PersonId,
-    place_id: &str,
-    requested: &[ItemId],
-) -> Result<Vec<ItemId>, &'static str> {
-    let loc = db
-        .people
-        .get(person_id)
-        .and_then(|p| p.location_id.as_deref())
-        .unwrap_or("");
-    if loc != place_id {
-        return Err("wrong_place");
-    }
-    let person_key = person_id.to_string();
-    let avail = claim_box_items(db, place_id, &person_key);
-    if avail.is_empty() {
-        return Err("claim_box_empty");
-    }
-    let wanted: Vec<ItemId> = if requested.is_empty() {
-        avail
-    } else {
-        for &id in requested {
-            if !avail.contains(&id) {
-                return Err("item_not_in_claim_box");
-            }
-        }
-        requested.to_vec()
-    };
-    let add_wt: i64 = wanted
-        .iter()
-        .filter_map(|&iid| db.items.get(iid))
-        .map(|it| item_weight_unit(it) * gmath::floori(it.qty.unwrap_or(1.0)).max(1))
-        .sum();
-    if cargo_weight(db, person_id) + add_wt > cargo_capacity(db, person_id) {
-        return Err("cargo_full");
-    }
-    for &iid in &wanted {
-        let _ = db.set_item_owner(iid, Some(person_key.clone()));
-    }
-    Ok(wanted)
-}
-
-/// Pre-detach / pre-death cleanup: cancels all pending consigned lots and sweeps Claim Boxes.
-///
-/// MUST be called strictly BEFORE `db.ledger.migrate_player(...)`!
-pub fn cleanup_for_detach(db: &mut WorldDb, person_id: PersonId) -> i64 {
-    let mut refunded = reconcile_player_refunds(db, person_id);
-    let pid_str = person_id.to_string();
-    let auc_ids: Vec<AuctionId> = db
-        .auctions
-        .iter()
-        .filter(|(_, a)| a.status == "announced" || a.status == "open")
-        .map(|(id, _)| id)
-        .collect();
-    for aid in auc_ids {
-        let (auc_id_str, lots) = match db.auctions.get(aid) {
-            Some(a) => (a.id.clone(), a.lots.clone()),
-            None => continue,
-        };
-        let mut updated = lots;
-        let mut changed = false;
-        for lot in &mut updated {
-            if lot.get("consignor_id").and_then(Value::as_str) != Some(pid_str.as_str())
-                || lot
-                    .get("status")
-                    .and_then(Value::as_str)
-                    .unwrap_or("pending")
-                    != "pending"
-            {
-                continue;
-            }
-            let lot_id = lot
-                .get("lot_id")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_owned();
-            let rfee = lot
-                .get("reserved_listing_fee")
-                .and_then(Value::as_i64)
-                .unwrap_or(0);
-            let escrow_held = lot
-                .get("escrow_held")
-                .and_then(Value::as_bool)
-                .unwrap_or(false);
-            if rfee > 0 {
-                if escrow_held {
-                    let fk = FeeLotKey(format!("{auc_id_str}:{lot_id}"));
-                    if let Ok(hold) = db.ledger.release_fee(&fk) {
-                        refunded += hold.whole_stones;
-                    }
-                } else {
-                    refunded += refund_person_deposit(db, person_id, rfee);
-                }
-            }
-            if let Some(iid_s) = lot.get("item_id").and_then(Value::as_str)
-                && let Ok(iid) = iid_s.parse::<ItemId>()
-            {
-                clear_consigned_flags(db, iid);
-                let _ = db.set_item_owner(iid, Some(pid_str.clone()));
-            }
-            if let Some(obj) = lot.as_object_mut() {
-                obj.insert("reserved_listing_fee".to_owned(), json!(0));
-                obj.insert("escrow_held".to_owned(), json!(false));
-                obj.insert("status".to_owned(), Value::String("cancelled".to_owned()));
-            }
-            changed = true;
-        }
-        if changed && let Some(auc) = db.auctions.get_mut(aid) {
-            auc.lots = updated;
+    let entries = pool_refund::take_pending_refund_entries(db, person_id);
+    let mut paid = 0i64;
+    for entry in entries {
+        if entry.allow_stash_fallback
+            || (entry.market_sect_id.is_empty() && entry.holder_sect_id.is_empty())
+        {
+            paid += refund_person_deposit(db, person_id, entry.amount);
+        } else {
+            paid += pool_refund::refund_person_deposit_scoped(
+                db,
+                person_id,
+                entry.amount,
+                &entry.market_sect_id,
+                &entry.holder_sect_id,
+            );
         }
     }
-
-    // Sweep all `"claim:*:<person_id>"` items back to `person_id`.
-    let suffix = format!(":{pid_str}");
-    let claim_items: Vec<ItemId> = db
-        .items
-        .iter()
-        .filter(|(_, it)| {
-            it.owner_id
-                .as_deref()
-                .is_some_and(|o| o.starts_with(CLAIM_OWNER_PREFIX) && o.ends_with(&suffix))
-        })
-        .map(|(id, _)| id)
-        .collect();
-    for iid in claim_items {
-        let _ = db.set_item_owner(iid, Some(pid_str.clone()));
-    }
-    refunded
+    paid
 }
 
 pub(crate) fn clear_consigned_flags(db: &mut WorldDb, iid: ItemId) {

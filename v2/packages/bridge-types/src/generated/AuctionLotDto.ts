@@ -33,6 +33,10 @@ current_bid_lt: number,
  */
 leader_id: string | null, 
 /**
+ * Current high bidder display name when known.
+ */
+leader_name: string | null, 
+/**
  * True when player is watching this lot.
  */
 watched: boolean, 

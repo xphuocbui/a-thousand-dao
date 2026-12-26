@@ -22,13 +22,14 @@ export const LEGENDS_TABS: ReadonlyArray<{
   readonly id: LegendsTabId;
   readonly en: string;
   readonly vi: string;
+  readonly zh: string;
   readonly testId: string;
 }> = [
-  { id: "eras", en: "Eras", vi: "Kỷ nguyên", testId: "legends-tab-eras" },
-  { id: "wars", en: "Great Wars", vi: "Đại chiến", testId: "legends-tab-wars" },
-  { id: "relics", en: "Relics", vi: "Thần bảo", testId: "legends-tab-relics" },
-  { id: "immortals", en: "Immortals", vi: "Tiên bảng", testId: "legends-tab-immortals" },
-  { id: "ledger", en: "Ledger", vi: "Sử liệu", testId: "legends-tab-ledger" },
+  { id: "eras", en: "Eras", vi: "Kỷ nguyên", zh: "纪元", testId: "legends-tab-eras" },
+  { id: "wars", en: "Great Wars", vi: "Đại chiến", zh: "大战", testId: "legends-tab-wars" },
+  { id: "relics", en: "Relics", vi: "Thần bảo", zh: "神宝", testId: "legends-tab-relics" },
+  { id: "immortals", en: "Immortals", vi: "Tiên bảng", zh: "仙榜", testId: "legends-tab-immortals" },
+  { id: "ledger", en: "Ledger", vi: "Sử liệu", zh: "史料", testId: "legends-tab-ledger" },
 ];
 
 /** Returns a verified rank medal icon for hegemony ranks 1..3. */

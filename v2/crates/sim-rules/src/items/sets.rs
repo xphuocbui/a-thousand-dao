@@ -5,7 +5,6 @@ use std::collections::BTreeSet;
 use sim_data::GameData;
 
 use crate::character::stat_sheet::{ModKind, ModSource};
-use crate::items::stats::is_artifact_local;
 
 /// One active set bonus modifier generated from worn named items.
 #[derive(Debug, Clone, PartialEq)]
@@ -108,8 +107,10 @@ pub fn active_bonuses(gd: &GameData, worn_named: &[String]) -> Vec<SetBonusLine>
 }
 
 /// Converts active set bonuses directly into sheet-ready [`ModSource`] entries,
-/// skipping [`ARTIFACT_LOCAL_STATS`](crate::items::stats::ARTIFACT_LOCAL_STATS) and,
-/// when `include_fight_only` is `false`, `fight_only` labels from `character_stat_labels`.
+/// skipping `fight_only` labels from `character_stat_labels` when `include_fight_only` is `false`.
+///
+/// Mirrors `StatSheet._add_set_lines` (`stat_sheet.gd:950-1011`), which never strips
+/// `ARTIFACT_LOCAL_STATS` on set bonuses (e.g. `tb-xich-kim-furnace` `+6% artifact_attack_pct`).
 #[must_use]
 pub fn active_mod_sources(
     gd: &GameData,
@@ -122,9 +123,6 @@ pub fn active_mod_sources(
         .into_iter()
         .map(|line| line.mod_source)
         .filter(|m| {
-            if is_artifact_local(&m.stat) {
-                return false;
-            }
             if !include_fight_only && has_labels {
                 match labels.get(&m.stat) {
                     Some(lbl) => !lbl.fight_only,

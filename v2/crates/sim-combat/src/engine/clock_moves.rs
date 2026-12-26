@@ -1,6 +1,8 @@
 //! Clock stopping/restarting, debuff transfer, formation feeds, loadout swap,
 //! art removal, and copy-foe-art mechanics.
 
+use std::sync::Arc;
+
 use sim_core::gmath;
 
 use super::Fight;
@@ -12,10 +14,10 @@ use crate::types::{
 impl Fight {
     /// Formation feed reducing target cooldowns floored at `cooldown_min_ms`.
     pub fn feed(&mut self, side_idx: usize, i: usize) {
-        let feeds = self.side(side_idx).profile.feeds.clone();
+        let profile = Arc::clone(&self.side(side_idx).profile);
         let now_t = self.t;
         let cd_min_ms = self.k.cooldown_min_ms;
-        for fd in feeds {
+        for fd in &profile.feeds {
             if fd.from_slot != i {
                 continue;
             }
@@ -67,8 +69,12 @@ impl Fight {
     pub fn swap_loadout(&mut self, side_idx: usize) {
         {
             let s = &mut self.sides[side_idx & 1];
-            let arts_snap: Vec<ArtDef> = s.arts().to_vec();
-            for (i, art) in arts_snap.iter().enumerate() {
+            let arts: &[ArtDef] = if s.use_live_arts {
+                &s.live_arts
+            } else {
+                &s.profile.arts
+            };
+            for (i, art) in arts.iter().enumerate() {
                 if !art.base.is_talisman {
                     continue;
                 }
@@ -147,16 +153,25 @@ impl Fight {
             s.art_half_first_cd.resize(n, 0);
             s.has_talisman_cleanse = false;
         }
+        let profile = Arc::clone(&self.side(side_idx).profile);
         let sl = self.slow(side_idx);
         let n = self.side(side_idx).arts().len();
         for i in 0..n {
-            let art = self.side(side_idx).arts()[i].clone();
-            let spd = self.art_speed(side_idx, &art);
+            let owned_art;
+            let art: &ArtDef = if !self.side(side_idx).use_live_arts {
+                &profile.arts[i]
+            } else if self.side(side_idx).using_alt_loadout && !profile.alt_arts.is_empty() {
+                &profile.alt_arts[i]
+            } else {
+                owned_art = self.side(side_idx).live_arts[i].clone();
+                &owned_art
+            };
+            let spd = self.art_speed(side_idx, art);
             let mut cd = (art.base.cd / spd).max(self.k.cooldown_min) * sl;
             if art.base.is_talisman && art.base.talisman_cost_cd_mult != 1.0 {
                 cd *= art.base.talisman_cost_cd_mult;
             }
-            cd = self.maybe_snap_cd(side_idx, &art, cd);
+            cd = self.maybe_snap_cd(side_idx, art, cd);
             let now_t = self.t;
             let s = &mut self.sides[side_idx & 1];
             s.charges[i] = art.base.charges;

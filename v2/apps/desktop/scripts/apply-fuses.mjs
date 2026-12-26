@@ -8,6 +8,7 @@
  */
 import { createRequire } from "node:module";
 import path from "node:path";
+import process from "node:process";
 
 function loadFusesModule() {
   const req = createRequire(import.meta.url);
@@ -27,12 +28,15 @@ export async function applyProductionFuses(exePath) {
   const { flipFuses, FuseVersion, FuseV1Options } = loadFusesModule();
   await flipFuses(exePath, {
     version: FuseVersion.V1,
+    resetAdHocDarwinSignature: process.platform === "darwin",
     [FuseV1Options.RunAsNode]: false,
     [FuseV1Options.EnableNodeCliInspectArguments]: false,
+    [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
     [FuseV1Options.OnlyLoadAppFromAsar]: true,
+    [FuseV1Options.GrantFileProtocolExtraPrivileges]: false,
   });
   console.log(
-    `[fuses] applied RunAsNode=false, EnableNodeCliInspectArguments=false, OnlyLoadAppFromAsar=true -> ${path.basename(exePath)}`,
+    `[fuses] applied RunAsNode=false, EnableNodeCliInspectArguments=false, EnableNodeOptionsEnvironmentVariable=false, OnlyLoadAppFromAsar=true, GrantFileProtocolExtraPrivileges=false -> ${path.basename(exePath)}`,
   );
 }
 

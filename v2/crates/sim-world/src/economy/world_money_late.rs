@@ -1,14 +1,18 @@
-//! Late `S7a_money` stages (Stage 5 market income / upkeep / heads draw / compact dues,
-//! Stage 6 treasury invest rule) and `settle_death`.
+//! Late `S7a_money` stages (Stage 5 market income / upkeep / heads draw / compact dues).
 
 use serde_json::{Value, json};
-use sim_core::{OrdMap, PersonId, PlaceId, SectId};
-use sim_state::{Holder, MarketKey, MoneyCause, WorldDb, parse_prefixed_id};
+use sim_core::{OrdMap, PersonId, SectId};
+use sim_state::{Holder, MarketKey, MoneyCause, WorldDb};
 
-use crate::provinces::{ProvEconCache, great_projects};
+use crate::provinces::{ProvEconCache, great_projects_sim};
 
 use super::EconomyConfig;
-use super::world_economy::{kind_of_class, trade_mult};
+use super::world_economy::trade_mult;
+use super::world_money::MoneyRegionIdx;
+
+#[path = "world_money_shares.rs"]
+mod shares;
+use self::shares::v_own_shares_all;
 
 pub(super) fn run_market_income(
     db: &mut WorldDb,
@@ -16,12 +20,14 @@ pub(super) fn run_market_income(
     market_sects: &[(String, String, Vec<String>)],
     reserve_floors: &OrdMap<String, f64>,
     prov_cache: Option<&ProvEconCache>,
+    money_idx: &MoneyRegionIdx<'_>,
 ) -> f64 {
     let mut total = 0.0;
     let tax_cause = MoneyCause::Moved("market_tax".to_owned());
     let goods_cause = MoneyCause::Moved("goods_sold".to_owned());
+    let shares_by_ms = v_own_shares_all(db, market_sects, money_idx);
 
-    for (mkey, msid, regs) in market_sects {
+    for (ms_idx, (mkey, msid, regs)) in market_sects.iter().enumerate() {
         let Ok(sid) = msid.parse::<SectId>() else {
             continue;
         };
@@ -65,20 +71,26 @@ pub(super) fn run_market_income(
             .unwrap_or(0.0);
         let tax =
             (cfg.money.tf0 + cfg.money.tf_step * tax_dial) * trade_mult(cfg, lv_trade) * turnover;
-        if tax > 0.0
-            && let Ok(got) = db.ledger.transfer_above_floor(
-                &pool_holder,
-                &Holder::Sect(sid),
-                tax,
-                floor,
-                &tax_cause,
-            )
-        {
-            total += got;
-            if got > 0.0
-                && let Some(s) = db.sects.get_mut(sid)
-            {
-                s.gross_income = Some(s.gross_income.unwrap_or(0.0) + got);
+        if tax > 0.0 {
+            for &(share_sid, frac) in &shares_by_ms[ms_idx] {
+                let want = tax * frac;
+                if want <= 0.0 {
+                    continue;
+                }
+                if let Ok(got) = db.ledger.transfer_above_floor(
+                    &pool_holder,
+                    &Holder::Sect(share_sid),
+                    want,
+                    floor,
+                    &tax_cause,
+                ) {
+                    total += got;
+                    if got > 0.0
+                        && let Some(s) = db.sects.get_mut(share_sid)
+                    {
+                        s.gross_income = Some(s.gross_income.unwrap_or(0.0) + got);
+                    }
+                }
             }
         }
 
@@ -92,7 +104,6 @@ pub(super) fn run_market_income(
             let regs_obj = mkt.fields.get("regions").and_then(Value::as_object);
             for (cid, cv) in cs {
                 let price = cv.get("p").and_then(Value::as_f64).unwrap_or(1.0);
-                let _ = kind_of_class(cid);
                 // Key by exact class ID (never double-count kind across rarity bands!), scaled by region access.
                 let reached: f64 = regs
                     .iter()
@@ -102,10 +113,28 @@ pub(super) fn run_market_income(
                             .and_then(|v| v.get("acc"))
                             .and_then(Value::as_f64)
                             .unwrap_or(1.0);
-                        let raw = prov_cache
-                            .and_then(|pc| pc.reg_val_by_class.get(rid))
-                            .and_then(|m| m.get(cid).copied())
-                            .unwrap_or(0.0);
+                        let raw = if let Some(pc) = prov_cache {
+                            pc.reg_val_by_class
+                                .get(rid)
+                                .and_then(|m| m.get(cid).copied())
+                                .unwrap_or(0.0)
+                        } else {
+                            rid.parse::<sim_core::RegionId>()
+                                .ok()
+                                .and_then(|r_id| db.regions.get(r_id))
+                                .and_then(|r| r.production_value.as_ref())
+                                .and_then(Value::as_object)
+                                .map_or(0.0, |pv| {
+                                    pv.iter()
+                                        .filter(|(g, _)| {
+                                            crate::provinces::provinces_season::classify_good_class_ref(
+                                                g,
+                                            ) == cid.as_str()
+                                        })
+                                        .map(|(_, v)| v.as_f64().unwrap_or(0.0))
+                                        .sum()
+                                })
+                        };
                         raw * acc
                     })
                     .sum();
@@ -138,40 +167,24 @@ pub(super) fn run_market_income(
     total
 }
 
-pub(super) fn run_works_upkeep(db: &mut WorldDb) -> f64 {
-    let by_payer = crate::provinces::provinces_by_payer(db);
-    let mut total = 0.0;
-    for (&sid, provs) in by_payer.iter() {
-        let mut upkeep = 0.0;
-        for &pid in provs {
-            if let Some(prov) = db.provinces.get(pid)
-                && let Some(blds) = prov.buildings.as_ref().and_then(Value::as_object)
-            {
-                for (bkind, bval) in blds {
-                    if bval.get("ruined").and_then(Value::as_bool).unwrap_or(false) {
-                        continue;
-                    }
-                    let lv = bval.get("level").and_then(Value::as_i64).unwrap_or(0);
-                    upkeep += crate::provinces::building_upkeep(bkind, lv);
-                }
-            }
-        }
-        if upkeep <= 0.0 {
-            continue;
-        }
-        let holder = Holder::Sect(sid);
-        let actual = upkeep.min(db.ledger.balance(&holder));
-        if actual > 0.0
-            && let Ok(burned) = db.ledger.burn(&holder, actual, &MoneyCause::WorksUpkeep)
-        {
-            total += burned;
-            if let Some(s) = db.sects.get_mut(sid) {
-                let prev = s.cash_costs.as_ref().and_then(Value::as_f64).unwrap_or(0.0);
-                s.cash_costs = Some(json!(prev + burned));
-            }
-        }
-    }
-    total
+/// Track upkeep and vassal tribute (v1 `SectEconomy.season`), after the season's income is in.
+pub(super) fn run_sect_season(db: &mut WorldDb, cfg: &EconomyConfig) -> (f64, f64) {
+    let eco = crate::sects::economy::sect_economy_config_current();
+    crate::sects::economy::season_upkeep_and_tribute(&eco, db, cfg.demand.goods_frac)
+        .unwrap_or((0.0, 0.0))
+}
+
+/// Upkeep of province buildings and Great Projects (`IC-W14-M2-02`, `RC3A-P0-01`).
+///
+/// Delegates all active sect province buildings (priorities 0..3, preserving `state == "building"`,
+/// pro-rata settlement, `s.works_due`) and Priority-4 sect Great Projects (`pb_full` gated) to the
+/// SSOT `sects::works::upkeep_works_with_goods_frac`, then bills non-sect / player own-ground
+/// monuments via `great_projects_sim::pay_player_own_ground_upkeep`.
+pub(super) fn run_works_upkeep(db: &mut WorldDb, cfg: &EconomyConfig) -> f64 {
+    let sect_paid =
+        crate::sects::works::upkeep_works_with_goods_frac(db, cfg.demand.goods_frac).unwrap_or(0.0);
+    let own_ground_paid = great_projects_sim::pay_player_own_ground_upkeep(db);
+    sect_paid + own_ground_paid
 }
 
 pub(super) fn run_heads_draw(db: &mut WorldDb, cfg: &EconomyConfig) -> f64 {
@@ -180,23 +193,26 @@ pub(super) fn run_heads_draw(db: &mut WorldDb, cfg: &EconomyConfig) -> f64 {
     let mut total = 0.0;
     let sect_ids: Vec<SectId> = db.sects.iter().map(|(id, _)| id).collect();
     for sid in sect_ids {
-        let leader_id = db.sects.get(sid).and_then(|s| {
-            if s.status.as_deref() != Some("active") {
-                return None;
+        let (leader_id, draw_mult) = match db.sects.get(sid) {
+            Some(s) if s.status.as_deref() == Some("active") => {
+                let lid = s
+                    .leader_id
+                    .as_deref()
+                    .and_then(|l| l.parse::<PersonId>().ok());
+                let dm = super::leader_pulls(db, s, cfg.money.inv_frac).0;
+                (lid, dm)
             }
-            s.leader_id.as_deref()?.parse::<PersonId>().ok()
-        });
+            _ => continue,
+        };
         let Some(lid) = leader_id else {
             continue;
         };
-        let Some(rl) = db
-            .people
-            .get(lid)
-            .and_then(|p| (p.alive && !p.is_player).then_some(p.realm_index.max(0) as usize))
-        else {
+        let Some(rl) = db.people.get(lid).and_then(|p| {
+            (p.alive && !p.is_player && !p.is_beast).then_some(p.realm_index.max(0) as usize)
+        }) else {
             continue;
         };
-        let due = cfg.money.stipend[rl.min(stip_max)];
+        let due = cfg.money.stipend[rl.min(stip_max)] * draw_mult;
         let actual = due.min(db.ledger.balance(&Holder::Sect(sid)));
         if actual > 0.0
             && let Ok(moved) =
@@ -232,8 +248,9 @@ pub(super) fn run_compact_dues(db: &mut WorldDb, stip_by_sect: &OrdMap<String, f
     }
     keepers.sort_by(|a, b| a.cmp_lex(*b));
     payers.sort_by(|a, b| a.cmp_lex(*b));
-    // Match `sects_members.json:politics.compact_keeper.compact_dues_rate` (`0.025`).
-    let rate = 0.025;
+    let extra = super::sect_econ_extra();
+    let rate = extra.compact_dues_rate;
+    let res_mult = extra.compact_dues_reserve_mult;
     let cause = MoneyCause::Moved("compact_dues".to_owned());
     let mut total = 0.0;
     for oid in payers {
@@ -247,13 +264,37 @@ pub(super) fn run_compact_dues(db: &mut WorldDb, stip_by_sect: &OrdMap<String, f
             continue;
         }
         let stip = stip_by_sect.get(&oid.to_string()).copied().unwrap_or(0.0);
-        let avail = (db.ledger.balance(&Holder::Sect(oid)) - stip).max(0.0);
+        let avail = (db.ledger.balance(&Holder::Sect(oid)) - stip * res_mult).max(0.0);
         let due_total = (rate * gross).min(avail);
         if due_total <= 0.0 {
             continue;
         }
-        let per_k = due_total / (keepers.len() as f64);
-        for &kid in &keepers {
+        let oid_s = oid.to_string();
+        let elig_keepers: Vec<SectId> = keepers
+            .iter()
+            .copied()
+            .filter(|&kid| {
+                let kid_s = kid.to_string();
+                let rel_ok = db
+                    .sects
+                    .get(oid)
+                    .and_then(|s| s.relation.as_ref())
+                    .and_then(|r| r.get(&kid_s))
+                    .and_then(Value::as_str);
+                let rel_ko = db
+                    .sects
+                    .get(kid)
+                    .and_then(|s| s.relation.as_ref())
+                    .and_then(|r| r.get(&oid_s))
+                    .and_then(Value::as_str);
+                !matches!(rel_ok, Some("war" | "feud")) && !matches!(rel_ko, Some("war" | "feud"))
+            })
+            .collect();
+        if elig_keepers.is_empty() {
+            continue;
+        }
+        let per_k = due_total / (elig_keepers.len() as f64);
+        for kid in elig_keepers {
             if let Ok(moved) =
                 db.ledger
                     .transfer(&Holder::Sect(oid), &Holder::Sect(kid), per_k, &cause)
@@ -274,198 +315,4 @@ pub(super) fn run_compact_dues(db: &mut WorldDb, stip_by_sect: &OrdMap<String, f
         }
     }
     total
-}
-
-pub(super) fn run_treasury_rule(
-    db: &mut WorldDb,
-    cfg: &EconomyConfig,
-    stip_by_sect: &OrdMap<String, f64>,
-) -> f64 {
-    let mut total = 0.0;
-    let miss_cause = MoneyCause::Moved("treasury_mission".to_owned());
-    let m_base = cfg.money.mission_base;
-    let m_max = cfg.money.mission_scale.len().saturating_sub(1);
-    let sect_ids: Vec<SectId> = db.sects.iter().map(|(id, _)| id).collect();
-
-    for sid in sect_ids {
-        let (active, cash_costs) = match db.sects.get(sid) {
-            Some(s) if s.status.as_deref() == Some("active") => (
-                true,
-                s.cash_costs.as_ref().and_then(Value::as_f64).unwrap_or(0.0),
-            ),
-            _ => continue,
-        };
-        if !active {
-            continue;
-        }
-        let tr_bal = db.ledger.balance(&Holder::Sect(sid));
-        let stip_s = stip_by_sect.get(&sid.to_string()).copied().unwrap_or(0.0);
-        // Formula H: R = (1 + reserve_mult) * (stipends + cash_costs)
-        let reserve_v = (1.0 + cfg.money.reserve_mult) * (stip_s + cash_costs);
-        if tr_bal <= reserve_v {
-            continue;
-        }
-        let inv_v = (tr_bal - reserve_v) * cfg.money.inv_frac;
-        if inv_v <= 0.0 {
-            continue;
-        }
-        let miss_v = inv_v * cfg.money.inv_miss;
-        let track_v = inv_v - miss_v;
-        let track_cash_v = track_v * (1.0 - cfg.demand.goods_frac);
-        let track_kind_v = track_v - track_cash_v;
-
-        let members: Vec<(PersonId, f64)> = db
-            .by_sect(sid)
-            .iter()
-            .filter_map(|&pid| {
-                let p = db.people.get(pid)?;
-                if !p.alive || p.is_player || p.is_beast {
-                    return None;
-                }
-                let rl = (p.realm_index.max(0) as usize).min(m_max);
-                Some((pid, m_base * cfg.money.mission_scale[rl]))
-            })
-            .collect();
-        let want: f64 = members.iter().map(|(_, a)| *a).sum();
-        let paid_miss = if want > 0.0 && miss_v > 0.0 {
-            let f = (miss_v / want.max(1e-9)).min(1.0);
-            let scaled: Vec<(PersonId, f64)> =
-                members.into_iter().map(|(pid, a)| (pid, a * f)).collect();
-            db.ledger
-                .pay_out_npcs(&Holder::Sect(sid), &scaled, &miss_cause)
-                .unwrap_or(0.0)
-        } else {
-            0.0
-        };
-
-        let avail_after = db.ledger.balance(&Holder::Sect(sid));
-        let cash_burn = track_cash_v.min(avail_after).max(0.0);
-        let gp_plan = great_projects::plan_sect_allocation(
-            db,
-            sid,
-            track_v,
-            cash_burn,
-            cfg.demand.goods_frac,
-        );
-        let mut burned_total = 0.0;
-        if gp_plan.gp_cash > 0.0
-            && let Ok(b) = db.ledger.burn(
-                &Holder::Sect(sid),
-                gp_plan.gp_cash,
-                &MoneyCause::BurnGreatProject,
-            )
-        {
-            // Credit allocated cash directly to the target project(s)' `pool_lt` (never burn into void!).
-            great_projects::credit_sect_allocation(db, sid, b);
-            burned_total += b;
-        }
-        let works_burn = (cash_burn - gp_plan.gp_cash).max(0.0);
-        if works_burn > 0.0 {
-            let sect_eco = crate::sects::economy::sect_economy_config();
-            let target_track = db.sects.get(sid).map_or("holdings", |s| {
-                crate::sects::economy::invest_track(sect_eco, s)
-            });
-            if let Ok(wr) =
-                crate::sects::works::build_best(sect_eco, db, sid, target_track, works_burn)
-            {
-                burned_total += wr.spent;
-            }
-        }
-        if let Some(s) = db.sects.get_mut(sid) {
-            s.kind_due = Some(s.kind_due.unwrap_or(0.0) + track_kind_v);
-        }
-        total += paid_miss + burned_total;
-    }
-
-    total
-}
-
-/// Settles a dead NPC's purse (heir -> active sect treasury -> lost_frac burn + stash transfer).
-pub fn settle_death(
-    db: &mut WorldDb,
-    cfg: &EconomyConfig,
-    dead_id: PersonId,
-    heir_id: Option<PersonId>,
-    defer_ht_estate: bool,
-) -> f64 {
-    let who = if db.ledger.player_id() == Some(dead_id) {
-        Holder::Player
-    } else {
-        Holder::Npc(dead_id)
-    };
-    let purse = db.ledger.balance(&who);
-    if purse <= 0.0 {
-        return 0.0;
-    }
-    let cause = MoneyCause::Moved("inheritance".to_owned());
-    if let Some(hid) = heir_id
-        && db.people.get(hid).is_some_and(|p| p.alive)
-    {
-        let heir_holder = if db.ledger.player_id() == Some(hid) {
-            Holder::Player
-        } else {
-            Holder::Npc(hid)
-        };
-        if let Ok(moved) = db.ledger.transfer(&who, &heir_holder, purse, &cause) {
-            return moved;
-        }
-    }
-    let rem = db.ledger.balance(&who);
-    if rem <= 0.0 {
-        return 0.0;
-    }
-    let (sect_opt, is_beast, realm_idx, loc_opt) =
-        db.people.get(dead_id).map_or((None, false, 0, None), |p| {
-            (
-                p.parsed_sect_id(),
-                p.is_beast,
-                p.realm_index,
-                p.location_id.clone(),
-            )
-        });
-    if let Some(sid) = sect_opt
-        && db
-            .sects
-            .get(sid)
-            .is_some_and(|s| s.status.as_deref() == Some("active"))
-    {
-        return db
-            .ledger
-            .transfer(&who, &Holder::Sect(sid), rem, &cause)
-            .unwrap_or(0.0);
-    }
-    if defer_ht_estate && !is_beast && realm_idx >= 4 {
-        if let Some(dead) = db.people.get_mut(dead_id) {
-            dead.extras
-                .insert("_ht_heirless_estate".to_owned(), json!(rem));
-        }
-        return 0.0;
-    }
-    let heirless = MoneyCause::Custom("heirless".to_owned());
-    let _ = db.ledger.burn(&who, rem * cfg.money.lost_frac, &heirless);
-    let left = db.ledger.balance(&who);
-    if left <= 0.0 {
-        return rem;
-    }
-    let msid = loc_opt
-        .as_deref()
-        .and_then(|s| parse_prefixed_id::<PlaceId>("l", s))
-        .and_then(|pl| db.places.get(pl))
-        .and_then(|pl| pl.region_id.as_deref())
-        .map(|rid| super::world_economy::market_of_region(db, rid))
-        .and_then(|mk| {
-            db.markets
-                .get(&mk)
-                .and_then(|m| m.fields.get("sect_id"))
-                .and_then(Value::as_str)
-                .map(str::to_owned)
-        });
-    if let Some(ms) = msid {
-        let _ = db
-            .ledger
-            .transfer(&who, &Holder::Stash(MarketKey(ms)), left, &heirless);
-    } else {
-        let _ = db.ledger.burn(&who, left, &heirless);
-    }
-    rem
 }

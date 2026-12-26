@@ -8,9 +8,13 @@ use sim_core::{AuctionId, GodotPcg32, OrdMap, PersonId, PlaceId, fnv1a_64_str, g
 use sim_data::AuctionRecord;
 use sim_state::{WorldDb, parse_prefixed_id};
 
-use crate::economy::{economy_config, npc_cash_max};
+use crate::economy::{economy_config, market_access_check, npc_cash_max};
 
-use super::bidding_lots::{populate_auction_lots, read_budgets_from_ls, step_one_npc_response};
+use super::bidding_lots::{
+    PopulateLotsCtx, advance_live_lot, finish_active_lot, populate_auction_lots,
+    read_active_lot_for_leave, read_open_lot, step_one_npc_response, write_budgets_to_ls,
+};
+pub(crate) use super::bidding_wtp::select_lot_finalists_from_pool;
 use super::pool::{
     active_holder_and_market_sect, auction_owner, bid_step, init_sect_auction_budgets,
     regional_bidder_pool, sweep_dead_npc_lots,
@@ -52,11 +56,11 @@ impl BidOutcome {
 #[must_use]
 pub fn compute_jump_bid(current_bid: i64, reserve: i64, leader_id: &str, jump_pct: f64) -> i64 {
     if leader_id.is_empty() {
-        let boosted = gmath::ceili((reserve as f64) * (1.0 + jump_pct.max(0.0)));
+        let boosted = gmath::ceili((reserve as f64) * (1.0 + jump_pct.max(0.0)) - 1e-9);
         return boosted.max(reserve);
     }
     let min_raise = current_bid + bid_step(current_bid);
-    let boosted = gmath::ceili((current_bid as f64) * (1.0 + jump_pct.max(0.0)));
+    let boosted = gmath::ceili((current_bid as f64) * (1.0 + jump_pct.max(0.0)) - 1e-9);
     boosted.max(min_raise)
 }
 
@@ -96,68 +100,29 @@ pub fn select_lot_finalists(
     sect_budgets_rem: &OrdMap<String, i64>,
 ) -> Vec<Finalist> {
     let candidates = regional_bidder_pool(db, &auc.region_id, None);
-    let pairs: Vec<(PersonId, i64)> = candidates
+    let mut pairs: Vec<(PersonId, i64)> = candidates
         .into_iter()
         .filter_map(|pid| {
             let p = db.people.get(pid)?;
             Some((pid, npc_cash_max(db, p)))
         })
         .collect();
-    select_lot_finalists_from_pool(db, lot, &pairs, sect_budgets_rem)
-}
-
-/// Selects up to `K_bidders` finalists from a precomputed sorted `(PersonId, cash_max)` pool.
-pub(crate) fn select_lot_finalists_from_pool(
-    db: &WorldDb,
-    lot: &Value,
-    sorted_pool: &[(PersonId, i64)],
-    sect_budgets_rem: &OrdMap<String, i64>,
-) -> Vec<Finalist> {
-    let cfg = &economy_config();
-    let k_max = cfg.auction.k_bidders.max(1);
-    let bid_cap = cfg.appraisal.auction_bid_cap;
-    let consignor_id = lot
-        .get("consignor_id")
-        .and_then(Value::as_str)
-        .and_then(|s| s.parse::<PersonId>().ok());
-    let v_app = lot
-        .get("v_appraised")
-        .and_then(Value::as_i64)
-        .unwrap_or(1)
-        .max(1);
-    let wtp_cap = gmath::floori((v_app as f64) * bid_cap);
-    let mut finalists = Vec::with_capacity(k_max);
-    for &(pid, cash_max) in sorted_pool {
-        if Some(pid) == consignor_id {
-            continue;
-        }
-        let Some(p) = db.people.get(pid) else {
-            continue;
-        };
-        let sect_id = p.sect_id.as_deref().unwrap_or("");
-        let sect_support = if sect_id.is_empty() {
-            0
-        } else {
-            sect_budgets_rem
-                .get(&sect_id.to_owned())
-                .copied()
-                .unwrap_or(0)
-        };
-        let wtp_eff = wtp_cap.min(cash_max.saturating_add(sect_support));
-        if wtp_eff > 0 {
-            finalists.push(Finalist {
-                npc_id: pid.to_string(),
-                sect_id: sect_id.to_owned(),
-                cash_max,
-                wtp_eff,
-                passed: false,
-            });
-            if finalists.len() >= k_max {
-                break;
-            }
-        }
+    if auc.is_great_seat && !auc.region_id.is_empty() {
+        super::pool_visitors::append_great_seat_visitors(
+            db,
+            &auc.region_id,
+            Some(&auc.market_sect_id),
+            &mut pairs,
+        );
     }
-    finalists
+    select_lot_finalists_from_pool(
+        db,
+        lot,
+        &pairs,
+        sect_budgets_rem,
+        &auc.market_sect_id,
+        &auc.holder_sect_id,
+    )
 }
 
 /// Announces a new staggered periodic auction at `place_id` for `target_fire_season`.
@@ -170,7 +135,7 @@ pub fn create_announced_auction(
     game_seed: u64,
 ) -> Option<String> {
     let pl_id = parse_prefixed_id::<PlaceId>("l", place_id)?;
-    let (place_name, place_kind, region_id, is_great_seat) = {
+    let (place_name, place_kind, region_id, is_great_seat, venue_match) = {
         let p = db.places.get(pl_id)?;
         let kind = p.kind.clone().unwrap_or_else(|| "market".to_owned());
         (
@@ -178,6 +143,7 @@ pub fn create_announced_auction(
             kind.clone(),
             p.region_id.clone().unwrap_or_default(),
             kind == "great_seat",
+            super::pool::grand_venue_for_place(p),
         )
     };
     let (holder_id, market_sect_id) = active_holder_and_market_sect(db, place_id);
@@ -198,14 +164,19 @@ pub fn create_announced_auction(
         .saturating_add(1)
         .max(1) as u32;
     let n_lots = cfg.min_lots + (local_rng.next_u32() % span) as usize;
+    let (grand_venue_id, specialty_categories, sealed_screen) =
+        venue_match.unwrap_or((-1, Vec::new(), is_great_seat));
     let owner_key = auction_owner(&auc_id_str);
     let lots = populate_auction_lots(
         db,
-        place_id,
-        &auc_id_str,
-        &owner_key,
-        is_great_seat,
-        n_lots,
+        &PopulateLotsCtx {
+            place_id,
+            auc_id_str: &auc_id_str,
+            owner_key: &owner_key,
+            is_great_seat,
+            specialty_categories: &specialty_categories,
+            n_lots,
+        },
         &mut local_rng,
     );
 
@@ -226,10 +197,13 @@ pub fn create_announced_auction(
             region_id,
             market_sect_id,
             holder_sect_id: holder_id,
-            grand_venue_id: -1,
+            grand_venue_id,
             is_great_seat,
-            sealed_screen: is_great_seat,
-            specialty_categories: Vec::new(),
+            sealed_screen,
+            specialty_categories: specialty_categories
+                .into_iter()
+                .map(Value::String)
+                .collect(),
             _next_lot_seq: lots.len() as i64,
             eval_cache: None,
             live_state: Some(json!({})),
@@ -256,13 +230,17 @@ pub fn auction_enter(db: &mut WorldDb, player_id: PersonId, auction_id: &str) ->
     if status != "open" {
         return BidOutcome::fail("auction_not_open");
     }
-    let player_loc = db
+    let (player_loc, player_sect) = db
         .people
         .get(player_id)
-        .and_then(|p| p.location_id.as_deref())
-        .unwrap_or("");
+        .map(|p| (p.location_id.as_deref().unwrap_or(""), p.sect_id.clone()))
+        .unwrap_or(("", None));
     if player_loc != place_id {
         return BidOutcome::fail("wrong_place");
+    }
+    let access = market_access_check(db, &place_id, player_sect.as_deref());
+    if !access.ok {
+        return BidOutcome::fail(&access.reason);
     }
     sweep_dead_npc_lots(db, aid);
     let budgets = init_sect_auction_budgets(db, is_gs);
@@ -273,7 +251,7 @@ pub fn auction_enter(db: &mut WorldDb, player_id: PersonId, auction_id: &str) ->
             .collect::<serde_json::Map<String, Value>>(),
     )
     .unwrap_or_else(|_| json!({}));
-    let (already, first_lot, auc_clone) = match db.auctions.get(aid) {
+    let (already, s_abs_cur) = match db.auctions.get(aid) {
         Some(auc) => {
             let act = auc
                 .live_state
@@ -281,21 +259,11 @@ pub fn auction_enter(db: &mut WorldDb, player_id: PersonId, auction_id: &str) ->
                 .and_then(|ls| ls.get("active"))
                 .and_then(Value::as_bool)
                 .unwrap_or(false);
-            (
-                act,
-                auc.lots.first().cloned().unwrap_or(Value::Null),
-                auc.clone(),
-            )
+            (act, auc.fire_season)
         }
         None => return BidOutcome::fail("unknown_auction"),
     };
     if !already {
-        let fins = if first_lot.is_null() {
-            Vec::new()
-        } else {
-            select_lot_finalists(db, &auc_clone, &first_lot, &budgets)
-        };
-        let fins_json = serde_json::to_value(&fins).unwrap_or_else(|_| json!([]));
         if let Some(a_mut) = db.auctions.get_mut(aid) {
             a_mut.live_state = Some(json!({
                 "active": true,
@@ -304,10 +272,11 @@ pub fn auction_enter(db: &mut WorldDb, player_id: PersonId, auction_id: &str) ->
                 "leader_id": "",
                 "current_bid": 0,
                 "player_passed": false,
-                "bidders": fins_json,
+                "bidders": [],
                 "log": [],
             }));
         }
+        advance_live_lot(db, aid, 0, s_abs_cur);
     }
     BidOutcome {
         ok: true,
@@ -315,6 +284,37 @@ pub fn auction_enter(db: &mut WorldDb, player_id: PersonId, auction_id: &str) ->
         lot_settled: false,
         leader_id: String::new(),
         current_bid: 0,
+    }
+}
+
+fn prune_dead_live_bidders(
+    db: &WorldDb,
+    bidders: &mut Vec<Finalist>,
+    player_id: PersonId,
+    leader_id: &mut String,
+    current_bid: &mut i64,
+) {
+    let pid_str = player_id.to_string();
+    bidders.retain(|f| {
+        if f.npc_id == pid_str {
+            return true;
+        }
+        f.npc_id
+            .parse::<PersonId>()
+            .ok()
+            .and_then(|pid| db.people.get(pid))
+            .is_some_and(|p| p.alive && !p.is_beast)
+    });
+    if !leader_id.is_empty()
+        && *leader_id != pid_str
+        && !leader_id
+            .parse::<PersonId>()
+            .ok()
+            .and_then(|pid| db.people.get(pid))
+            .is_some_and(|p| p.alive && !p.is_beast)
+    {
+        leader_id.clear();
+        *current_bid = 0;
     }
 }
 
@@ -330,6 +330,9 @@ pub fn auction_bid(
     let Some(aid) = parse_prefixed_id::<AuctionId>("c", auction_id) else {
         return BidOutcome::fail("unknown_auction");
     };
+    if db.auctions.get(aid).is_some_and(|a| a.status == "open") {
+        sweep_dead_npc_lots(db, aid);
+    }
     let pid_str = player_id.to_string();
     let max_affordable = gmath::floori(db.ledger.person_balance(player_id).max(0.0));
     if bid_amount > max_affordable {
@@ -338,8 +341,8 @@ pub fn auction_bid(
     let (
         lot_idx,
         reserve,
-        leader_id,
-        current_bid,
+        mut leader_id,
+        mut current_bid,
         consignor_id,
         passed,
         mut bidders,
@@ -350,6 +353,17 @@ pub fn auction_bid(
         let Some(auc) = db.auctions.get(aid) else {
             return BidOutcome::fail("unknown_auction");
         };
+        if auc.status != "open" {
+            return BidOutcome::fail("auction_not_open");
+        }
+        let loc = db
+            .people
+            .get(player_id)
+            .and_then(|p| p.location_id.as_deref())
+            .unwrap_or("");
+        if loc != auc.place_id {
+            return BidOutcome::fail("wrong_place");
+        }
         let Some(ls) = auc.live_state.as_ref().and_then(Value::as_object) else {
             return BidOutcome::fail("not_entered");
         };
@@ -360,12 +374,20 @@ pub fn auction_bid(
         let Some(lot) = auc.lots.get(idx) else {
             return BidOutcome::fail("lot_closed");
         };
+        if lot
+            .get("status")
+            .and_then(Value::as_str)
+            .unwrap_or("pending")
+            != "pending"
+        {
+            return BidOutcome::fail("lot_closed");
+        }
         let b_vec: Vec<Finalist> = ls
             .get("bidders")
             .cloned()
             .and_then(|v| serde_json::from_value(v).ok())
             .unwrap_or_default();
-        let b_rem = read_budgets_from_ls(ls);
+        let b_rem = super::bidding_lots::read_budgets_from_ls(ls);
         let log_arr = ls
             .get("log")
             .and_then(Value::as_array)
@@ -401,6 +423,13 @@ pub fn auction_bid(
     if passed {
         return BidOutcome::fail("already_passed");
     }
+    prune_dead_live_bidders(
+        db,
+        &mut bidders,
+        player_id,
+        &mut leader_id,
+        &mut current_bid,
+    );
     let min_raise = current_bid
         + if leader_id.is_empty() {
             0
@@ -585,6 +614,9 @@ pub fn auction_proxy_bid(
             break;
         }
         if cur_leader == pid_str {
+            if last_res.reason == "not_entered" {
+                return BidOutcome::fail("already_leader");
+            }
             break;
         }
         let next_min = if cur_leader.is_empty() {
@@ -621,62 +653,32 @@ pub fn auction_pass(
     let Some(aid) = parse_prefixed_id::<AuctionId>("c", auction_id) else {
         return BidOutcome::fail("unknown_auction");
     };
+    if db.auctions.get(aid).is_some_and(|a| a.status == "open") {
+        sweep_dead_npc_lots(db, aid);
+    }
     let (lot_idx, reserve, mut bidders, mut budgets, mut cur_leader, mut cur_bid, lot_val) =
-        match db.auctions.get(aid) {
-            Some(auc) => {
-                let Some(ls) = auc.live_state.as_ref().and_then(Value::as_object) else {
-                    return BidOutcome::fail("not_entered");
-                };
-                let idx = ls.get("lot_idx").and_then(Value::as_u64).unwrap_or(0) as usize;
-                let lot = auc.lots.get(idx).cloned().unwrap_or(Value::Null);
-                let res = lot
-                    .get("reserve")
-                    .and_then(Value::as_i64)
-                    .unwrap_or(1)
-                    .max(1);
-                let b: Vec<Finalist> = ls
-                    .get("bidders")
-                    .cloned()
-                    .and_then(|v| serde_json::from_value(v).ok())
-                    .unwrap_or_default();
-                let b_rem = read_budgets_from_ls(ls);
-                let lid = ls
-                    .get("leader_id")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_owned();
-                let cb = ls.get("current_bid").and_then(Value::as_i64).unwrap_or(0);
-                (idx, res, b, b_rem, lid, cb, lot)
-            }
-            None => return BidOutcome::fail("unknown_auction"),
+        match read_open_lot(db, aid, player_id, false) {
+            Ok(v) => v,
+            Err(r) => return BidOutcome::fail(r),
         };
-    let pid_str = player_id.to_string();
-    let (winner, hammer) = if cur_leader.is_empty() && cur_bid <= 0 {
-        clear_npc_only(&bidders, reserve)
-    } else {
-        for _ in 0..10_000 {
-            if let Some((nid, next_b, _)) =
-                step_one_npc_response(db, &mut bidders, &lot_val, reserve, &cur_leader, cur_bid)
-            {
-                cur_leader = nid;
-                cur_bid = next_b;
-            } else {
-                break;
-            }
-        }
-        let win = if cur_leader == pid_str {
-            Some(Finalist {
-                npc_id: pid_str,
-                sect_id: String::new(),
-                cash_max: gmath::floori(db.ledger.person_balance(player_id).max(0.0)),
-                wtp_eff: cur_bid,
-                passed: false,
-            })
-        } else {
-            bidders.iter().find(|f| f.npc_id == cur_leader).cloned()
-        };
-        (win, cur_bid)
-    };
+    prune_dead_live_bidders(db, &mut bidders, player_id, &mut cur_leader, &mut cur_bid);
+    if let Some(ls) = db
+        .auctions
+        .get_mut(aid)
+        .and_then(|a| a.live_state.as_mut())
+        .and_then(Value::as_object_mut)
+    {
+        ls.insert("player_passed".to_owned(), Value::Bool(true));
+    }
+    let (winner, hammer) = finish_active_lot(
+        db,
+        Some(player_id),
+        &mut bidders,
+        &lot_val,
+        reserve,
+        cur_leader,
+        cur_bid,
+    );
     let settled = super::clearing::settle_lot(
         db,
         aid,
@@ -701,7 +703,8 @@ pub fn auction_pass(
     }
 }
 
-/// Leaves an open auction early, clearing remaining pending lots via NPC-only clearing.
+/// Leaves an open auction early: accepts any `"open"` auction even when unentered or away,
+/// finishing the active lot only when `live_state.active`, then clears remaining pending lots.
 pub fn auction_leave(
     db: &mut WorldDb,
     player_id: PersonId,
@@ -711,6 +714,57 @@ pub fn auction_leave(
     let Some(aid) = parse_prefixed_id::<AuctionId>("c", auction_id) else {
         return BidOutcome::fail("unknown_auction");
     };
+    if db.auctions.get(aid).is_some_and(|a| a.status == "open") {
+        sweep_dead_npc_lots(db, aid);
+    }
+    let active_lot = match read_active_lot_for_leave(db, aid) {
+        Ok(v) => v,
+        Err("unknown_auction") => return BidOutcome::fail("unknown_auction"),
+        Err(_) => {
+            return BidOutcome {
+                ok: true,
+                reason: String::new(),
+                lot_settled: false,
+                leader_id: String::new(),
+                current_bid: 0,
+            };
+        }
+    };
+    if let Some((
+        lot_idx,
+        reserve,
+        mut bidders,
+        mut budgets,
+        mut cur_leader,
+        mut cur_bid,
+        lot_val,
+    )) = active_lot
+    {
+        prune_dead_live_bidders(db, &mut bidders, player_id, &mut cur_leader, &mut cur_bid);
+        let (winner, hammer) = finish_active_lot(
+            db,
+            Some(player_id),
+            &mut bidders,
+            &lot_val,
+            reserve,
+            cur_leader,
+            cur_bid,
+        );
+        let _ = super::clearing::settle_lot(
+            db,
+            aid,
+            lot_idx,
+            winner.as_ref(),
+            hammer,
+            &mut super::clearing::LotSettleCtx {
+                s_abs,
+                sect_budgets_rem: &mut budgets,
+                player_id: Some(player_id),
+                player_present: false,
+            },
+        );
+        write_budgets_to_ls(db, aid, &budgets);
+    }
     let _ = super::clearing::resolve_auction_npc_only(db, aid, s_abs, Some(player_id), false);
     BidOutcome {
         ok: true,
@@ -718,63 +772,5 @@ pub fn auction_leave(
         lot_settled: true,
         leader_id: String::new(),
         current_bid: 0,
-    }
-}
-
-fn write_budgets_to_ls(db: &mut WorldDb, aid: AuctionId, budgets: &OrdMap<String, i64>) {
-    let b_json: serde_json::Map<String, Value> = budgets
-        .iter()
-        .map(|(k, &v)| (k.clone(), json!(v)))
-        .collect();
-    if let Some(auc) = db.auctions.get_mut(aid)
-        && let Some(ls) = auc.live_state.as_mut().and_then(Value::as_object_mut)
-    {
-        ls.insert("sect_budgets_rem".to_owned(), Value::Object(b_json));
-    }
-}
-
-fn advance_live_lot(db: &mut WorldDb, aid: AuctionId, mut next_idx: usize, s_abs: i64) {
-    let (auc_clone, budgets) = match db.auctions.get(aid) {
-        Some(a) => {
-            let b = a
-                .live_state
-                .as_ref()
-                .and_then(Value::as_object)
-                .map(read_budgets_from_ls)
-                .unwrap_or_default();
-            (a.clone(), b)
-        }
-        None => return,
-    };
-    while next_idx < auc_clone.lots.len()
-        && auc_clone.lots[next_idx]
-            .get("status")
-            .and_then(Value::as_str)
-            .unwrap_or("pending")
-            != "pending"
-    {
-        next_idx += 1;
-    }
-    if next_idx >= auc_clone.lots.len() {
-        if let Some(auc) = db.auctions.get_mut(aid) {
-            auc.status = "settled".to_owned();
-            auc.settled_season = Some(s_abs);
-            auc.live_state =
-                Some(json!({ "active": false, "lot_idx": auc_clone.lots.len(), "bidders": [] }));
-        }
-        return;
-    }
-    let next_lot = &auc_clone.lots[next_idx];
-    let fins = select_lot_finalists(db, &auc_clone, next_lot, &budgets);
-    let fins_json = serde_json::to_value(&fins).unwrap_or_else(|_| json!([]));
-    if let Some(auc) = db.auctions.get_mut(aid)
-        && let Some(ls) = auc.live_state.as_mut().and_then(Value::as_object_mut)
-    {
-        ls.insert("lot_idx".to_owned(), json!(next_idx));
-        ls.insert("leader_id".to_owned(), json!(""));
-        ls.insert("current_bid".to_owned(), json!(0));
-        ls.insert("player_passed".to_owned(), json!(false));
-        ls.insert("bidders".to_owned(), fins_json);
-        ls.insert("log".to_owned(), json!([]));
     }
 }

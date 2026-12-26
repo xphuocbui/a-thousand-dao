@@ -23,4 +23,8 @@ death_year: number | null,
 /**
  * Cause of death or epitaph.
  */
-epitaph: string, };
+epitaph: string, 
+/**
+ * Age at death or current age when known.
+ */
+age: number | null, };

@@ -33,6 +33,8 @@ pub struct DaoFacetDef {
 /// Global tuning constants from `dao.json`.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct DaoConstantsDef {
+    /// Top-level `dao.json` baseline identifier (e.g., `"v5"`).
+    pub baseline: String,
     /// Base point cost per Dao Way node.
     pub dao_node_cost: u32,
     /// Premium multiplier.

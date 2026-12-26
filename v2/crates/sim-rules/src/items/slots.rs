@@ -43,8 +43,15 @@ impl EquipConfig {
         }
         let mut base_slots: Vec<(String, u32)> = Vec::new();
         if let Some(bs) = eq.get("base_slots").and_then(DataVal::as_map) {
+            for k in &gd.items_artifacts.base_slots_order {
+                if let Some(cap) = bs.get(k).and_then(DataVal::as_i64) {
+                    base_slots.push((k.clone(), cap.max(0) as u32));
+                }
+            }
             for (k, v) in bs.iter() {
-                if let Some(cap) = v.as_i64() {
+                if !base_slots.iter().any(|(existing, _)| existing == k)
+                    && let Some(cap) = v.as_i64()
+                {
                     base_slots.push((k.clone(), cap.max(0) as u32));
                 }
             }
@@ -95,6 +102,13 @@ impl EquipConfig {
             .get("sense_ref_talent")
             .and_then(DataVal::as_f64)
             .unwrap_or(45.0);
+        let tt_per_th = gd
+            .character_attributes
+            .sections
+            .get("derived")
+            .and_then(|d| d.get("than_thuc_per_than_hon"))
+            .and_then(DataVal::as_f64)
+            .unwrap_or(1.0);
         let ds_ref_by_realm: Vec<f64> = if !gd.realms.is_empty() {
             gd.realms
                 .iter()
@@ -103,14 +117,14 @@ impl EquipConfig {
         } else {
             vec![1.0, 3.0, 10.0, 30.0, 100.0]
         };
-        let cap2_slots = crate::dao::capability_param_f64(gd, 2, "extra_slots", 1.0) as i64;
-        let cap3_slots = crate::dao::capability_param_f64(gd, 3, "extra_slots", 1.0) as i64;
+        let cap2_slots = crate::dao::capability_param_f64(gd, 2, "slots", 1.0) as i64;
+        let cap3_slots = crate::dao::capability_param_f64(gd, 3, "slots", 1.0) as i64;
         Self {
             base_slots,
             slot_roles,
             base_roles,
             extra_slots_by_realm,
-            artifact_slot_sense_step: sense_step_base * sense_ref_talent,
+            artifact_slot_sense_step: sense_step_base * sense_ref_talent * tt_per_th,
             ds_ref_by_realm,
             cap2_slots,
             cap3_slots,
@@ -121,38 +135,10 @@ impl EquipConfig {
 impl Default for EquipConfig {
     fn default() -> Self {
         let mut slot_roles = OrdMap::new();
-        slot_roles.insert(
-            "weapon".to_owned(),
-            vec![
-                "attack".to_owned(),
-                "offense".to_owned(),
-                "weapon".to_owned(),
-            ],
-        );
-        slot_roles.insert(
-            "armour".to_owned(),
-            vec![
-                "defense".to_owned(),
-                "armour".to_owned(),
-                "guard".to_owned(),
-            ],
-        );
-        slot_roles.insert(
-            "ring".to_owned(),
-            vec![
-                "utility".to_owned(),
-                "ring".to_owned(),
-                "support".to_owned(),
-            ],
-        );
-        slot_roles.insert(
-            "necklace".to_owned(),
-            vec![
-                "utility".to_owned(),
-                "necklace".to_owned(),
-                "soul".to_owned(),
-            ],
-        );
+        slot_roles.insert("weapon".to_owned(), vec!["weapon".to_owned()]);
+        slot_roles.insert("armour".to_owned(), vec!["body_gear".to_owned()]);
+        slot_roles.insert("ring".to_owned(), vec!["ring".to_owned()]);
+        slot_roles.insert("necklace".to_owned(), vec!["necklace".to_owned()]);
         Self {
             base_slots: vec![
                 ("weapon".to_owned(), 1),
@@ -162,8 +148,8 @@ impl Default for EquipConfig {
             ],
             slot_roles,
             base_roles: OrdMap::new(),
-            extra_slots_by_realm: vec![0, 1, 2, 3, 4],
-            artifact_slot_sense_step: 100.0,
+            extra_slots_by_realm: vec![2, 3, 4, 5, 6],
+            artifact_slot_sense_step: 78.75,
             ds_ref_by_realm: vec![1.0, 3.0, 10.0, 30.0, 100.0],
             cap2_slots: 1,
             cap3_slots: 1,
@@ -196,13 +182,24 @@ pub fn can_equip_in_slot(item: &ItemRecord, slot: &str, cfg: &EquipConfig) -> bo
     if slot == EXTRA_SLOT {
         return true;
     }
-    let Some(accepted) = cfg.slot_roles.get(&slot.to_owned()) else {
+    let Some(accepted) = cfg.slot_roles.get(slot) else {
         return false;
     };
+    if let Some(roles_dv) = item.extras.get("roles").map(DataVal::from_json)
+        && let Some(list) = roles_dv.as_list()
+    {
+        return list
+            .iter()
+            .filter_map(DataVal::as_str)
+            .any(|r| accepted.iter().any(|a| a == r));
+    }
     if let Some(base) = item.base.as_deref()
-        && let Some(roles) = cfg.base_roles.get(&base.to_owned())
+        && let Some(roles) = cfg.base_roles.get(base)
     {
         return roles.iter().any(|r| accepted.iter().any(|a| a == r));
+    }
+    if !cfg.base_roles.is_empty() {
+        return false;
     }
     if let Some(kind) = item.kind.as_deref() {
         if kind == slot {
@@ -240,21 +237,61 @@ pub struct ControlOptions<'a> {
     pub cfg: &'a EquipConfig,
 }
 
+/// Extra parameters controlling [`controlled_linear`] with exact linear `than_thuc_pct` summing.
+#[derive(Debug, Clone)]
+pub struct LinearControlOptions<'a> {
+    /// Unscaled `than_thuc` BEFORE `than_thuc_pct` (`than_hon_eff * per_point * realm_mult * stage_mult`).
+    pub raw_than_thuc: f64,
+    /// Non-item `than_thuc_pct` total (`sheet.total_except_kind("than_thuc_pct", ModKind::Item)`).
+    pub non_item_than_thuc_pct: f64,
+    /// Sheet-level `artifact_slots` bonus (excluding extra-slot pieces).
+    pub extra_artifact_slots: i64,
+    /// Whether `single_artifact` limits the wearer to 1 active extra piece.
+    pub single_artifact: bool,
+    /// Slot & scaling configuration.
+    pub cfg: &'a EquipConfig,
+}
+
 /// Resolves equipped item slot assignments and extra-slot control limits.
 ///
-/// Matches `EquipSlots` invariants:
-/// - Base-slot grants of `artifact_slots` and `than_thuc_pct` count toward `limit`.
-/// - Extra-slot grants NEVER count toward `limit` (no item opens its own slot).
-/// - `single_artifact` (if `true`) caps controlled extra slots to `0` and leaves at most 1 piece active.
+/// Legacy wrapper around [`controlled_linear`]; callers holding a [`crate::character::stat_sheet::StatSheet`]
+/// should call [`controlled_linear`] with `(than_thuc_unscaled, total_except_kind("than_thuc_pct", ModKind::Item))`
+/// so base-slot `than_thuc_pct` adds linearly instead of multiplying onto pre-scaled `base_than_thuc`.
 #[must_use]
 pub fn controlled(
     person: &PersonRecord,
-    _gd: &GameData,
+    gd: &GameData,
     items: &[ItemRecord],
     equipped_ids: &[String],
     opts: &ControlOptions<'_>,
 ) -> ControlResult {
-    let base_than_thuc = opts.base_than_thuc;
+    controlled_linear(
+        person,
+        gd,
+        items,
+        equipped_ids,
+        &LinearControlOptions {
+            raw_than_thuc: opts.base_than_thuc,
+            non_item_than_thuc_pct: 0.0,
+            extra_artifact_slots: opts.extra_artifact_slots,
+            single_artifact: opts.single_artifact,
+            cfg: opts.cfg,
+        },
+    )
+}
+
+/// Resolves equipped item slot assignments with v1 linear `than_thuc_pct` summing
+/// (`equip_slots.gd:204-210, 275-282`).
+#[must_use]
+pub fn controlled_linear(
+    person: &PersonRecord,
+    _gd: &GameData,
+    items: &[ItemRecord],
+    equipped_ids: &[String],
+    opts: &LinearControlOptions<'_>,
+) -> ControlResult {
+    let raw_than_thuc = opts.raw_than_thuc;
+    let non_item_than_thuc_pct = opts.non_item_than_thuc_pct;
     let extra_artifact_slots = opts.extra_artifact_slots;
     let single_artifact = opts.single_artifact;
     let cfg = opts.cfg;
@@ -278,31 +315,18 @@ pub fn controlled(
     let mut base_slot_bonus_slots = 0_i64;
     let mut base_slot_than_thuc_pct = 0.0_f64;
 
-    let mut ordered_ids: Vec<String> = if equipped_ids.is_empty() {
-        extract_equipped_ids(person)
-    } else {
-        equipped_ids.to_vec()
-    };
-    ordered_ids.retain(|id| {
-        by_id.get(id).is_some_and(|it| {
+    let mut ordered_ids: Vec<String> = Vec::with_capacity(equipped_ids.len());
+    for id in equipped_ids {
+        if ordered_ids.iter().any(|seen| seen == id) {
+            continue;
+        }
+        if by_id.get(id).is_some_and(|it| {
             it.extras.get("destroyed_year").is_none_or(|v| v.is_null())
                 && !it.reserved.unwrap_or(false)
                 && !it.consigned.unwrap_or(false)
-        })
-    });
-
-    if single_artifact {
-        if let Some(first_id) = ordered_ids.first() {
-            result.slot_of.insert(first_id.clone(), "weapon".to_owned());
-            result.base_used.push(first_id.clone());
-            result.used.push(first_id.clone());
+        }) {
+            ordered_ids.push(id.clone());
         }
-        for id in ordered_ids.into_iter().skip(1) {
-            result.unslotted.push(id);
-        }
-        result.limit = 0;
-        result.than_thuc_used = base_than_thuc;
-        return result;
     }
 
     // Pass 1: honor explicit pins to fitting base slots.
@@ -358,7 +382,7 @@ pub fn controlled(
             result.slot_of.insert(id.clone(), slot.clone());
             result.base_used.push(id.clone());
             result.used.push(id.clone());
-            base_slot_bonus_slots += gmath::floori(stats::total(item, "artifact_slots"));
+            base_slot_bonus_slots += stats::total(item, "artifact_slots") as i64;
             base_slot_than_thuc_pct += stats::total(item, "than_thuc_pct");
         }
     }
@@ -373,11 +397,19 @@ pub fn controlled(
         .ds_ref_by_realm
         .get(r_idx.min(cfg.ds_ref_by_realm.len().saturating_sub(1)))
         .copied()
-        .unwrap_or(1.0)
-        .max(1e-6);
-    let eff_than_thuc = (base_than_thuc * (1.0 + base_slot_than_thuc_pct / 100.0)).max(0.0);
-    let sense_step = (cfg.artifact_slot_sense_step * ds_ref).max(1e-6);
-    let sense_slots = gmath::floori(eff_than_thuc / sense_step).max(0);
+        .unwrap_or(1.0);
+    let tt_mult = 1.0 + (non_item_than_thuc_pct + base_slot_than_thuc_pct) / 100.0;
+    let eff_than_thuc = if tt_mult <= 0.0 {
+        0.0
+    } else {
+        (raw_than_thuc * tt_mult).max(0.0)
+    };
+    let sense_step = cfg.artifact_slot_sense_step * ds_ref;
+    let sense_slots = if tt_mult <= 0.0 || sense_step <= 0.0 {
+        0
+    } else {
+        gmath::floori(eff_than_thuc / sense_step + 1e-9).max(0)
+    };
     let has_natal = person
         .natal_item_id
         .as_deref()
@@ -392,9 +424,8 @@ pub fn controlled(
         0
     });
 
-    let limit =
-        (realm_extra + sense_slots + extra_artifact_slots + base_slot_bonus_slots + cap_slots)
-            .max(0);
+    let base_limit = (realm_extra + sense_slots + extra_artifact_slots + cap_slots).max(0);
+    let limit = (base_limit + base_slot_bonus_slots).max(0);
     result.limit = limit;
     result.than_thuc_used = eff_than_thuc;
 
@@ -406,9 +437,10 @@ pub fn controlled(
         pending_extra.insert(0, natal);
     }
 
+    let usable_extra = if single_artifact { limit.min(1) } else { limit };
     for (idx, id) in pending_extra.into_iter().enumerate() {
-        if (idx as i64) < limit {
-            result.slot_of.insert(id.clone(), EXTRA_SLOT.to_owned());
+        result.slot_of.insert(id.clone(), EXTRA_SLOT.to_owned());
+        if (idx as i64) < usable_extra {
             result.extra.push(id.clone());
             result.used.push(id);
         } else {

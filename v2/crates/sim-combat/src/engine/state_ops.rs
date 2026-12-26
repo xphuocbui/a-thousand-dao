@@ -429,7 +429,7 @@ impl Fight {
         let Some(a) = art else {
             return 0.0;
         };
-        if cap <= 0.0 || a.base.cd <= 0.0 {
+        if cap <= 0.0 || a.base.cd <= 0.0 || self.k.cooldown_min <= 0.0 {
             return 0.0;
         }
         let clipped = (self.art_speed(side_idx, a) - a.base.cd / self.k.cooldown_min) * 100.0;
@@ -440,7 +440,8 @@ impl Fight {
     pub fn basic_cd(&mut self, side_idx: usize) -> f64 {
         let base = self.side(side_idx).profile.basic_speed_pct;
         let mod_s = self.m(side_idx, ModKeyId::BasicSpeed, None);
-        (self.k.basic_cooldown / (1.0 + (base + mod_s) / 100.0)).max(self.k.cooldown_min)
+        let denom = (1.0 + (base + mod_s) / 100.0).max(0.01);
+        (self.k.basic_cooldown / denom).max(self.k.cooldown_min)
     }
 
     /// Returns time-slow multiplier applied to cooldowns.
@@ -453,7 +454,8 @@ impl Fight {
             .st(self.k.sid_slowed)
             .min(f64::from(self.k.slowed_cap));
         let tr_base = self.side(side_idx).profile.timer_resist;
-        let resist = 1.0 - (tr_base + self.m(side_idx, ModKeyId::TimerResist, None)) / 100.0;
+        let resist =
+            (1.0 - (tr_base + self.m(side_idx, ModKeyId::TimerResist, None)) / 100.0).max(0.0);
         let cs = if n > 0.0 {
             self.curse_scale(side_idx, self.k.sid_slowed)
         } else {
@@ -467,7 +469,7 @@ impl Fight {
                 out += self.k.status[self.k.sid_drunk as usize].slow_per_stack * dk * dcs * resist;
             }
         }
-        out
+        out.max(0.01)
     }
 
     /// Reads pre-cap layer total `L1..=L5` with per-layer re-entrancy protection.

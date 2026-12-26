@@ -6,7 +6,7 @@ use sim_data::{DataVal, GameData};
 use super::constants::data_val_to_json;
 use super::library::{
     ArtTagGrantRule, CompiledEffect, LibArtEntry, LibCountSpec, LibEffectBody, LibEffectRecord,
-    LibItemEntry, LibraryData, parse_lib_ward, parse_modifier_lines,
+    LibItemEntry, LibraryData, parse_lib_ward, parse_modifier_lines, parse_modifier_lines_iter,
 };
 use super::library_tables::cond_def_to_json;
 use super::raw_expr::{
@@ -15,13 +15,18 @@ use super::raw_expr::{
 use super::{index_of_name, split_effect_short, to_ascii_lower};
 use crate::types::{Constants, TAG_NONE};
 
-pub(super) fn load_arts(
-    k: &mut Constants,
-    gd: &GameData,
-    lib: &mut LibraryData,
-) -> Result<(), String> {
-    let scope_el = lib.scope_element.clone();
-    let event_alias = lib.event_alias.clone();
+pub(super) fn load_arts(k: &Constants, gd: &GameData, lib: &mut LibraryData) -> Result<(), String> {
+    let cost_scale = lib.cost_scale;
+    let file_cost_share = lib.file_cost_share;
+    let file_cooldown = lib.file_cooldown;
+    let layer_caps = lib.layer_caps;
+    let l1_soft = lib.l1_soft;
+    let file_l1_floor = lib.file_l1_floor;
+    let offence_m =
+        |x: &[f64; 5]| super::library::compute_offence_m(x, &layer_caps, &l1_soft, file_l1_floor);
+    let scope_el = &lib.scope_element;
+    let event_alias = &lib.event_alias;
+    let arts_out = &mut lib.arts;
     for (_, _, ad) in gd.combat_arts.iter() {
         let mut obj = Map::new();
         for (fk, fv) in ad.fields.iter() {
@@ -35,10 +40,14 @@ pub(super) fn load_arts(
             .or_insert_with(|| Value::from(ad.kind.as_str()));
         obj.entry("group".to_owned())
             .or_insert_with(|| Value::from(ad.group.as_str()));
-        obj.entry("cooldown".to_owned())
-            .or_insert_with(|| Value::from(f64::from(ad.cooldown)));
-        obj.entry("cost_share".to_owned())
-            .or_insert_with(|| Value::from(f64::from(ad.cost_share)));
+        if ad.cooldown != 0.0 {
+            obj.entry("cooldown".to_owned())
+                .or_insert_with(|| Value::from(f64::from(ad.cooldown)));
+        }
+        if ad.cost_share != 0.0 {
+            obj.entry("cost_share".to_owned())
+                .or_insert_with(|| Value::from(f64::from(ad.cost_share)));
+        }
         if !ad.tags.is_empty() {
             obj.entry("tags".to_owned()).or_insert_with(|| {
                 Value::Array(ad.tags.iter().cloned().map(Value::from).collect())
@@ -84,7 +93,7 @@ pub(super) fn load_arts(
         let mut effects = Vec::new();
         if let Some(arr) = val.get("effects").and_then(Value::as_array) {
             for ev in arr {
-                effects.push(compile_raw_effect(k, &event_alias, ev, None)?.0);
+                effects.push(compile_raw_effect(k, event_alias, ev, None)?.0);
             }
         }
         let (art, raw_c_art, raw_cost_share, _) = compile_raw_art_json(
@@ -93,16 +102,16 @@ pub(super) fn load_arts(
             &super::raw_expr::RawArtOpts {
                 default_id: &ad.id,
                 default_mov_counter: &first_cid,
-                scope_element: &scope_el,
-                cost_scale: lib.cost_scale,
-                file_cost_share: lib.file_cost_share,
-                file_cooldown: lib.file_cooldown,
+                scope_element: scope_el,
+                cost_scale,
+                file_cost_share,
+                file_cooldown,
                 base_x: None,
                 base_m: 0.0,
             },
-            |x| lib.offence_m(x),
+            offence_m,
         )?;
-        lib.arts.insert(
+        arts_out.insert(
             ad.id.clone(),
             LibArtEntry {
                 art,
@@ -120,22 +129,25 @@ pub(super) fn load_arts(
 }
 
 pub(super) fn load_items(
-    k: &mut Constants,
+    k: &Constants,
     gd: &GameData,
     lib: &mut LibraryData,
 ) -> Result<(), String> {
     for (_, _, it) in gd.combat_items.iter() {
         let is_armour = it.role == "body_gear";
-        let mods_json = Value::Array(
+        let (static_lines, passive) = parse_modifier_lines_iter(
+            k,
+            lib,
             it.modifiers
                 .iter()
-                .map(|m| serde_json::json!({ "key": m.key, "value": m.value, "scope": m.scope }))
-                .collect(),
-        );
-        let (static_lines, passive) =
-            parse_modifier_lines(k, lib, &mods_json, &format!("item:{}", it.id))?;
+                .map(|m| (m.key.as_str(), m.value, m.scope.as_slice())),
+            &format!("item:{}", it.id),
+        )?;
         let mut wards = Vec::new();
         for w in &it.wards {
+            if w.fields.is_empty() {
+                continue;
+            }
             let mut fobj = Map::new();
             for (fk, fv) in w.fields.iter() {
                 fobj.insert(fk.clone(), data_val_to_json(fv));
@@ -144,7 +156,8 @@ pub(super) fn load_items(
                 k,
                 &Value::Object(Map::from_iter([("fields".to_owned(), Value::Object(fobj))])),
                 Some(is_armour),
-            );
+            )
+            .map_err(|e| format!("item {}: {e}", it.id))?;
             if lw.has_fields {
                 wards.push(lw);
             }
@@ -173,10 +186,12 @@ pub(super) fn load_items(
                 effect_shorts.push(sh);
             }
         }
-        let art_tags = if it.art_tags.is_empty() {
-            Vec::new()
-        } else {
+        let art_tags = if !it.art_tags_groups.is_empty() {
+            it.art_tags_groups.clone()
+        } else if !it.art_tags.is_empty() {
             vec![it.art_tags.clone()]
+        } else {
+            Vec::new()
         };
         lib.items.insert(
             it.id.clone(),
@@ -199,11 +214,10 @@ pub(super) fn load_items(
 
 /// Compiles all authored combat effects from [`GameData::combat_effects`].
 pub(super) fn load_effects(
-    k: &mut Constants,
+    k: &Constants,
     gd: &GameData,
     lib: &mut LibraryData,
 ) -> Result<(), String> {
-    let event_alias = lib.event_alias.clone();
     for (_, _, ef) in gd.combat_effects.iter() {
         if ef.not_run || ef.not_run_reason.as_ref().is_some_and(|s| !s.is_empty()) {
             lib.effects.insert(ef.key.clone(), CompiledEffect::Inert);
@@ -222,17 +236,19 @@ pub(super) fn load_effects(
             reserve: ef.reserve.as_ref().and_then(DataVal::as_f64).unwrap_or(0.0),
             is_pptb: ef.key == "Playing Past the Break",
             is_sky_array: ef.key == "The Sky Is Your Array",
-            count_spec: ef.count.as_ref().map(|c| LibCountSpec {
-                has_of: c.of.is_some(),
-                of: c.of.clone().unwrap_or_default(),
-                has_cap: c.cap.is_some(),
-                cap: c.cap.unwrap_or(0.0),
-                has_exact: c.exact.is_some(),
-                exact_val: c.exact.unwrap_or(0.0),
-                has_role: c.role.is_some(),
-                role: c.role.clone().unwrap_or_default(),
-                art_tag: c.art_tag.clone().unwrap_or_default(),
-                minus: c.minus,
+            count_spec: ef.count.as_ref().map(|c| {
+                Box::new(LibCountSpec {
+                    has_of: c.of.is_some(),
+                    of: c.of.clone().unwrap_or_default(),
+                    has_cap: c.cap.is_some(),
+                    cap: c.cap.unwrap_or(0.0),
+                    has_exact: c.exact.is_some(),
+                    exact_val: c.exact.unwrap_or(0.0),
+                    has_role: c.role.is_some(),
+                    role: c.role.clone().unwrap_or_default(),
+                    art_tag: c.art_tag.clone().unwrap_or_default(),
+                    minus: c.minus,
+                })
             }),
             free_slots_min_cd: ef.free_slots_min_cd.unwrap_or(0.0),
             body_as_l3: ef.body_as_l3,
@@ -245,31 +261,31 @@ pub(super) fn load_effects(
             disable_full_set: ef.disable_full_set,
             ..LibEffectBody::default()
         };
-        let lines_v = Value::Array(
+        let (sl, lp) = parse_modifier_lines_iter(
+            k,
+            lib,
             ef.lines
                 .iter()
-                .map(|l| serde_json::json!({ "key": l.key, "value": l.value, "scope": l.scope }))
-                .collect(),
-        );
-        let (sl, lp) = parse_modifier_lines(k, lib, &lines_v, &format!("lines:{}", ef.key))?;
+                .map(|l| (l.key.as_str(), l.value, l.scope.as_slice())),
+            &format!("lines:{}", ef.key),
+        )?;
         body.lines_static = sl;
-        body.lines_passive = lp;
+        body.lines_passive = lp.map(Box::new);
         if !ef.static_mods.is_empty() {
-            let st_v = Value::Array(
+            body.static_lines = parse_modifier_lines_iter(
+                k,
+                lib,
                 ef.static_mods
                     .iter()
-                    .map(
-                        |l| serde_json::json!({ "key": l.key, "value": l.value, "scope": l.scope }),
-                    )
-                    .collect(),
-            );
-            body.static_lines =
-                parse_modifier_lines(k, lib, &st_v, &format!("static:{}", ef.key))?.0;
+                    .map(|l| (l.key.as_str(), l.value, l.scope.as_slice())),
+                &format!("static:{}", ef.key),
+            )?
+            .0;
         }
         for (el_n, tgts) in ef.stack_alias.iter() {
             let ei = index_of_name(&k.el_names, el_n);
             if ei >= 0 {
-                let mut tvec = Vec::new();
+                let mut tvec = Vec::with_capacity(tgts.len());
                 for t in tgts {
                     let ti = index_of_name(&k.el_names, t);
                     if ti >= 0 {
@@ -279,8 +295,12 @@ pub(super) fn load_effects(
                 body.stack_alias.push((ei as usize, tvec));
             }
         }
-        for (fk, &fv) in ef.free_slots.iter() {
-            body.free_slots.insert(fk.clone(), fv as i32);
+        if !ef.free_slots.is_empty() {
+            let mut fs = sim_core::OrdMap::with_capacity(ef.free_slots.len());
+            for (fk, &fv) in ef.free_slots.iter() {
+                fs.insert(fk.clone(), fv as i32);
+            }
+            body.free_slots = Some(Box::new(fs));
         }
         for atg in &ef.art_tag_grant {
             if atg.if_tag.is_empty() {
@@ -310,7 +330,7 @@ pub(super) fn load_effects(
                     if e >= 0 {
                         e
                     } else {
-                        lib.scope_element.get(&s.to_owned()).copied().unwrap_or(-1)
+                        lib.scope_element.get(s).copied().unwrap_or(-1)
                     }
                 });
             body.art_tag_grants.push(ArtTagGrantRule {
@@ -341,9 +361,9 @@ pub(super) fn load_effects(
             if let Some(u) = &cd.upkeep {
                 obj.insert("upkeep".to_owned(), data_val_to_json(u));
             }
-            if let Ok(c) = compile_raw_counter(&Value::Object(obj)) {
-                body.counters.push(c);
-            }
+            let c = compile_raw_counter(&Value::Object(obj))
+                .map_err(|e| format!("effect '{}' counter '{}': {e}", ef.key, cd.id))?;
+            body.counters.push(c);
         }
         for sd in &ef.states {
             let mut obj = Map::new();
@@ -355,14 +375,20 @@ pub(super) fn load_effects(
             if let Some(sg) = &sd.stance_group {
                 obj.insert("stance_group".to_owned(), Value::from(sg.as_str()));
             }
-            if !sd.mods.is_empty()
-                && let Some(Value::Object(m)) = sd.mods.first().map(data_val_to_json)
-            {
-                obj.insert("mods".to_owned(), Value::Object(m));
+            if !sd.mods.is_empty() {
+                let mut merged = Map::new();
+                for md in &sd.mods {
+                    if let Value::Object(m) = data_val_to_json(md) {
+                        merged.extend(m);
+                    }
+                }
+                if !merged.is_empty() {
+                    obj.insert("mods".to_owned(), Value::Object(merged));
+                }
             }
-            if let Ok(st) = compile_raw_state(k, &Value::Object(obj)) {
-                body.states.push(st);
-            }
+            let st = compile_raw_state(k, &Value::Object(obj))
+                .map_err(|e| format!("effect '{}' state '{}': {e}", ef.key, sd.id))?;
+            body.states.push(st);
         }
         for rec in &ef.records {
             let mut robj = Map::new();
@@ -457,15 +483,14 @@ pub(super) fn load_effects(
                 ),
             );
             let mut bpos = Vec::new();
-            if let Ok((def, fixed)) =
-                compile_raw_effect(k, &event_alias, &Value::Object(robj), Some(&mut bpos))
-            {
-                body.records.push(LibEffectRecord {
-                    def,
-                    fixed,
-                    bool_mod_pos: bpos,
-                });
-            }
+            let (def, fixed) =
+                compile_raw_effect(k, &lib.event_alias, &Value::Object(robj), Some(&mut bpos))
+                    .map_err(|e| format!("effect '{}' record '{}': {e}", ef.key, rec.id))?;
+            body.records.push(LibEffectRecord {
+                def,
+                fixed,
+                bool_mod_pos: bpos,
+            });
         }
         lib.effects
             .insert(ef.key.clone(), CompiledEffect::Active(Box::new(body)));

@@ -18,7 +18,7 @@ const v2Root = path.resolve(desktopRoot, "../..");
 const nativeDir = path.join(desktopRoot, "native");
 
 const isRelease = process.argv.includes("--release");
-const profile = isRelease ? "release" : "debug";
+const profile = isRelease ? "release-node" : "debug";
 const targetDir = process.env["CARGO_TARGET_DIR"]
   ? path.resolve(process.env["CARGO_TARGET_DIR"])
   : path.join(v2Root, ".targets", "slot-0");
@@ -70,7 +70,7 @@ function findNewestSteamRuntime(profileDir, fileName) {
 
 const cargoArgs = ["build", "-p", "napi-sim", "-p", "napi-steam"];
 if (isRelease) {
-  cargoArgs.push("--release");
+  cargoArgs.push("--profile", "release-node");
 }
 
 console.log(`[stage-native] CARGO_TARGET_DIR=${targetDir}`);
@@ -120,6 +120,11 @@ if (steamLibSrc !== null) {
   fs.copyFileSync(steamLibSrc, steamLibDest);
   const size = fs.statSync(steamLibDest).size;
   console.log(`[stage-native] staged ${steamLibSrc} -> ${steamLibDest} (${size} bytes)`);
+} else if (process.argv.includes("--allow-missing-steam-dll")) {
+  console.warn(`[stage-native] warning: ${steamLibName} not found under ${profileDir}/build/steamworks-sys (--allow-missing-steam-dll set)`);
 } else {
-  console.warn(`[stage-native] warning: ${steamLibName} not found under ${profileDir}/build/steamworks-sys`);
+  console.error(
+    `[stage-native] error: ${steamLibName} not found under ${profileDir}/build/steamworks-sys (pass --allow-missing-steam-dll to bypass)`,
+  );
+  process.exit(1);
 }

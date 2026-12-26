@@ -1,6 +1,7 @@
 /**
  * Pure GPU layer application helpers for `FightScene`:
  * - `uploadOwnedImageTexture` (uploads `ImageBitmap` via `renderer.initTexture` and calls `bitmap.close()`)
+ * - `resetBankTextures` (rebinds the blank texel everywhere before a WebGL context-restore reload)
  * - `applyFlipbookMeshes` (activates `fbNormMesh` when `additive === false`, `fbMesh` when `additive === true`)
  * - `applyParticleBuffer` (binds `p.propUrl` and flips `uHasTexture = 1` + per-instance `aUseTex`)
  * - `applyBoltSprites` (all 4 projectile sprite meshes `bolts[0..3]`)
@@ -19,51 +20,129 @@ import {
   type FightMeshBank,
 } from "./fight_mesh_bank.js";
 import type { Vec2 } from "./fighter_visual.js";
+import { resolveElementPalette, type Rgb } from "./palette.js";
+import { resolveCompanionElement } from "./persistent_layer.js";
 import type { FightFrameState } from "./vfx_timeline.js";
 
 export type TextureResolver = (url: string | null) => THREE.Texture | null;
 
 /**
+ * How a fight texture is sampled:
+ * - `raw`: consumed by the ported Godot `ShaderMaterial`s. Like v1 they work directly on sRGB-encoded
+ *   values (art, palette uniforms and output alike), so the GPU must NOT decode the texture to linear.
+ * - `srgb`: consumed by `MeshBasicMaterial`, which decodes on sample and re-encodes in
+ *   `<colorspace_fragment>`; art and tint must both be tagged sRGB for that round trip to be neutral.
+ */
+export type FightTextureMode = "raw" | "srgb";
+
+/** Three.js colour-space tag for a fight texture of the given sampling mode. */
+export function fightTextureColorSpace(mode: FightTextureMode): THREE.ColorSpace {
+  return mode === "raw" ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+}
+
+/** Tints a sprite so that on-screen `rgb = art.rgb * tint.rgb` in sRGB space, exactly like v1 `modulate`. */
+export function setSpriteTint(mat: THREE.MeshBasicMaterial, tint: Rgb): void {
+  mat.color.setRGB(tint[0], tint[1], tint[2], THREE.SRGBColorSpace);
+}
+
+/** Palette blend used by v1 tribulation sprites (`primary.lerp(core, weight)`). */
+function mixRgb(a: Rgb, b: Rgb, w: number): Rgb {
+  return [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w];
+}
+
+/** Rebinds the blank texel to every textured slot and hides sprites until their art is uploaded again. */
+export function resetBankTextures(bank: FightMeshBank): void {
+  for (const mat of [...bank.mats.values(), ...bank.projSpriteMats, bank.particleMat, bank.xianxiaRigMat]) {
+    for (const name of ["uTexture", "uShellTex"]) {
+      const u = mat.uniforms[name];
+      if (u !== undefined) u.value = bank.blankTex;
+    }
+  }
+  for (const mat of [
+    ...bank.statusAuraMats.A, ...bank.statusAuraMats.B,
+    bank.companionMat, bank.tribVortexMat, bank.tribPillarMat, bank.tribSealMat,
+  ]) {
+    mat.map = bank.blankTex;
+  }
+}
+
+/**
  * Creates a `ResourceScope`-owned `THREE.Texture` from a decoded image, converting via
  * `createImageBitmap` and releasing the CPU bitmap immediately after WebGL upload.
+ * When `premultiply` is true, pixels are premultiplied during decode (so `NormalBlending`
+ * shaders/materials with `premultipliedAlpha: true` avoid straight-alpha dark fringes).
  */
 export async function uploadOwnedImageTexture(
   scope: ResourceScope,
   renderer: THREE.WebGLRenderer | null,
   img: HTMLImageElement,
   isStillAlive: () => boolean,
-): Promise<{ readonly texture: THREE.Texture; readonly aspect: number } | null> {
+  mode: FightTextureMode,
+  premultiply = false,
+): Promise<{
+  readonly texture: THREE.Texture;
+  readonly aspect: number;
+  readonly width: number;
+  readonly height: number;
+  readonly usedBitmapUpload: boolean;
+} | null> {
   if (!isStillAlive()) return null;
-  const aspect =
-    img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : 1;
+  const width = img.naturalWidth > 0 ? img.naturalWidth : 1;
+  const height = img.naturalHeight > 0 ? img.naturalHeight : 1;
+  const aspect = width / height;
 
   if (typeof createImageBitmap === "function" && renderer !== null) {
+    let bitmap: ImageBitmap | null = null;
     try {
-      const bitmap = await createImageBitmap(img, { imageOrientation: "flipY" });
+      bitmap = await createImageBitmap(img, {
+        imageOrientation: "flipY",
+        premultiplyAlpha: premultiply ? "premultiply" : "none",
+      });
+    } catch {
+      bitmap = null;
+    }
+    if (bitmap !== null) {
       if (!isStillAlive()) {
         bitmap.close();
         return null;
       }
       const tex = scope.createTexture();
       tex.flipY = false;
-      tex.colorSpace = THREE.SRGBColorSpace;
+      // ImageBitmap already encodes premultiplied state; keep WebGL unpack flag off to avoid double-multiply.
+      tex.premultiplyAlpha = false;
+      tex.colorSpace = fightTextureColorSpace(mode);
       tex.image = bitmap;
       tex.needsUpdate = true;
-      renderer.initTexture(tex);
-      bitmap.close();
-      tex.image = null;
-      return { texture: tex, aspect };
-    } catch {
-      // Fall through cleanly if the runtime rejects `imageOrientation: "flipY"`.
+      const ctxLost = renderer.getContext?.()?.isContextLost?.() ?? false;
+      let usedBitmapUpload = false;
+      if (!ctxLost) {
+        try {
+          renderer.initTexture(tex);
+          bitmap.close();
+          tex.image = null;
+          usedBitmapUpload = true;
+        } catch {
+          bitmap.close();
+          // Reuse registered `tex` backed by `img` so neither `bitmap` nor a second texture leaks (RC7B-P2-06).
+          tex.flipY = true;
+          tex.premultiplyAlpha = premultiply;
+          tex.image = img;
+          tex.needsUpdate = true;
+        }
+      } else {
+        scope.onDispose(() => { bitmap.close(); });
+      }
+      return { texture: tex, aspect, width, height, usedBitmapUpload };
     }
   }
 
   if (!isStillAlive()) return null;
   const tex = scope.createTexture();
   tex.image = img;
-  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.premultiplyAlpha = premultiply;
+  tex.colorSpace = fightTextureColorSpace(mode);
   tex.needsUpdate = true;
-  return { texture: tex, aspect };
+  return { texture: tex, aspect, width, height, usedBitmapUpload: false };
 }
 
 /** Activates either `vfx_flipbook_add` (`additive === true`) or `vfx_flipbook` (`additive === false`). */
@@ -72,25 +151,27 @@ export function applyFlipbookMeshes(
   f: FightFrameState,
   ensureTexture: TextureResolver,
   koActive: boolean,
+  reducedMotion: boolean = f.poseA.reducedMotion || f.poseB.reducedMotion,
 ): void {
   const fbTex = f.flipbook.active ? ensureTexture(f.flipbook.url) : null;
   const fbAddMesh = bank.meshes.get("flipbookAdd");
   const fbAddMat = bank.mats.get("flipbookAdd");
   const fbNormMesh = bank.meshes.get("flipbook");
   const fbNormMat = bank.mats.get("flipbook");
-  const showAdd = f.flipbook.active && f.flipbook.additive && fbTex !== null;
+  // Defensive photosensitive guard: additive flipbooks are suppressed under Calm/reducedMotion or flash cap denial.
+  const showAdd = !reducedMotion && f.flashAdmitted !== false && f.flipbook.active && f.flipbook.additive && fbTex !== null;
   const showNorm = f.flipbook.active && !f.flipbook.additive && fbTex !== null;
 
   if (fbAddMesh !== undefined) {
     fbAddMesh.visible = showAdd;
     if (showAdd) {
       fbAddMesh.position.set(f.flipbook.x, f.flipbook.y, koActive ? -0.02 : 2.08);
-      fbAddMesh.renderOrder = koActive ? 5 : 15;
+      fbAddMesh.renderOrder = koActive ? 5 : 23;
       fbAddMesh.scale.setScalar(f.flipbook.scale);
       if (fbAddMat?.uniforms["uTexture"] !== undefined) fbAddMat.uniforms["uTexture"].value = fbTex;
-      setF(fbAddMat, "uOpacity", koActive ? 0.36 : 0.85);
+      setF(fbAddMat, "uOpacity", f.flipbook.opacity);
       setF(fbAddMat, "uProgress", f.flipbook.progress);
-      setV3(fbAddMat, "uTintColor", f.flipbook.palette.core);
+      setV3(fbAddMat, "uTintColor", [1, 1, 1]);
     }
   }
 
@@ -98,24 +179,25 @@ export function applyFlipbookMeshes(
     fbNormMesh.visible = showNorm;
     if (showNorm) {
       fbNormMesh.position.set(f.flipbook.x, f.flipbook.y, koActive ? -0.02 : 2.06);
-      fbNormMesh.renderOrder = koActive ? 5 : 14;
+      fbNormMesh.renderOrder = koActive ? 5 : 22;
       fbNormMesh.scale.setScalar(f.flipbook.scale);
       if (fbNormMat?.uniforms["uTexture"] !== undefined) fbNormMat.uniforms["uTexture"].value = fbTex;
-      setF(fbNormMat, "uOpacity", koActive ? 0.42 : 0.90);
-      setF(fbNormMat, "uProgress", f.flipbook.progress);
+      setF(fbNormMat, "uOpacity", reducedMotion ? Math.min(f.flipbook.opacity, 0.35) : f.flipbook.opacity);
+      setF(fbNormMat, "uProgress", reducedMotion ? 0.48 : f.flipbook.progress);
       setF(fbNormMat, "uBlackKey", 1);
-      setV3(fbNormMat, "uTintColor", f.flipbook.palette.core);
+      setV3(fbNormMat, "uTintColor", [1, 1, 1]);
     }
   }
 }
 
-/** Updates all 4 pooled projectile energy bolts and their paired textured projectile sprites. */
+/** Updates all pooled projectile energy bolts and their paired textured projectile sprites. */
 export function applyBoltSprites(
   bank: FightMeshBank,
   f: FightFrameState,
   ensureTexture: TextureResolver,
   elapsedSeconds: number,
   rm: number,
+  aspectOf?: (url: string | null) => number,
 ): void {
   for (let i = 0; i < BOLT_POOL_SIZE; i += 1) {
     const cmd = f.bolts[i];
@@ -147,8 +229,17 @@ export function applyBoltSprites(
         if (psMat.uniforms["uTexture"] !== undefined) psMat.uniforms["uTexture"].value = psTex;
         psMesh.position.set(cmd.x, cmd.y, 1.92 + i * 0.01);
         psMesh.rotation.z = cmd.angle;
-        psMesh.scale.set(cmd.scale * 1.3, cmd.scale * 0.85, 1);
+        // Preserve native 2:1 `proj_*.webp` aspect ratio instead of squashing 24% (RC507-P2-14).
+        const rawAsp = aspectOf !== undefined ? aspectOf(cmd.spriteUrl) : 2.0;
+        const asp = Number.isFinite(rawAsp) && rawAsp > 0 ? rawAsp : 2.0;
+        const h = cmd.scale * 0.80;
+        psMesh.scale.set(h * asp, h, 1);
         setF(psMat, "uTime", elapsedSeconds);
+        const flashAllowedF = rm < 0.5 && f.flashAdmitted !== false ? 1 : 0;
+        if (psMat.uniforms["uReducedMotion"] !== undefined) psMat.uniforms["uReducedMotion"].value = rm;
+        else psMat.uniforms["uReducedMotion"] = { value: rm };
+        if (psMat.uniforms["uFlashAllowed"] !== undefined) psMat.uniforms["uFlashAllowed"].value = flashAllowedF;
+        else psMat.uniforms["uFlashAllowed"] = { value: flashAllowedF };
         setV3(psMat, "uPrimaryColor", cmd.palette.mid);
         setV3(psMat, "uCoreColor", cmd.palette.core);
         setV3(psMat, "uAccentColor", cmd.palette.ink);
@@ -235,7 +326,8 @@ export function applyStatusAurasAndCompanion(
         const pulse = reducedMotion ? 1 : 1 + 0.05 * Math.sin(elapsedSeconds * 2.4 + i * 1.3);
         mat.opacity = Math.min(0.72, st.intensity * 0.62);
         mesh.position.set(base.x, base.y + (i - 0.5) * 0.16, 0.36 + i * 0.01);
-        mesh.rotation.z = reducedMotion ? 0 : (side === "A" ? 1 : -1) * elapsedSeconds * (0.22 + i * 0.08);
+        // Keep `512x682` portrait status aura frames upright so the empty center oval stays over the face.
+        mesh.rotation.z = 0;
         mesh.scale.set(2.9 * cardScale * pulse, 3.6 * cardScale * pulse, 1);
       }
     }
@@ -250,8 +342,11 @@ export function applyStatusAurasAndCompanion(
       bank.companionMat.needsUpdate = true;
     }
     bank.companionMat.opacity = Math.sin(Math.min(1, Math.max(0, comp.progress)) * Math.PI) * 0.92;
+    const compPal = resolveElementPalette(resolveCompanionElement(comp.companionKey));
+    setSpriteTint(bank.companionMat, mixRgb(compPal.mid, compPal.core, 0.55));
     bank.companionMesh.position.set(comp.x, comp.y, 1.68);
-    bank.companionMesh.scale.setScalar(2.25);
+    // Shipped `comp_*.webp` sprites are 2:1 (`512x256`); flip side B horizontally matching v1.
+    bank.companionMesh.scale.set(3.2 * (comp.side === "B" ? -1 : 1), 1.6, 1);
     bank.companionMesh.rotation.z = comp.side === "A" ? -0.08 : 0.08;
   }
 }
@@ -261,20 +356,25 @@ export function applyXianxiaAndTribulation(
   bank: FightMeshBank,
   f: FightFrameState,
   ensureTexture: TextureResolver,
+  ensureRigTexture: TextureResolver = ensureTexture,
+  aspectOf?: (url: string | null) => number,
 ): void {
   const rig = f.xianxiaRig;
-  const rigTex = rig.active ? ensureTexture(rig.textureUrl) : null;
+  const rigTex = rig.active ? ensureRigTexture(rig.textureUrl) : null;
   bank.xianxiaRigMesh.visible = rig.active && rigTex !== null;
   if (rig.active && rigTex !== null) {
-    if (bank.xianxiaRigMat.map !== rigTex) {
-      bank.xianxiaRigMat.map = rigTex;
-      bank.xianxiaRigMat.needsUpdate = true;
+    if (bank.xianxiaRigMat.uniforms["uTexture"] !== undefined) {
+      bank.xianxiaRigMat.uniforms["uTexture"].value = rigTex;
     }
-    bank.xianxiaRigMat.opacity = rig.opacity;
-    bank.xianxiaRigMat.color.setRGB(rig.palette.core[0], rig.palette.core[1], rig.palette.core[2]);
+    setF(bank.xianxiaRigMat, "uOpacity", rig.opacity);
+    setV3(bank.xianxiaRigMat, "uTint", rig.palette.core);
     bank.xianxiaRigMesh.position.set(rig.x, rig.y, 1.62);
     bank.xianxiaRigMesh.rotation.z = rig.rotZ;
-    bank.xianxiaRigMesh.scale.setScalar(rig.scale);
+    const rawAspect = aspectOf !== undefined ? aspectOf(rig.textureUrl) : 1;
+    const aspect = Number.isFinite(rawAspect) && rawAspect > 0 ? rawAspect : 1;
+    const scaleX = aspect >= 1 ? rig.scale : rig.scale * aspect;
+    const scaleY = aspect >= 1 ? rig.scale / aspect : rig.scale;
+    bank.xianxiaRigMesh.scale.set(scaleX, scaleY, 1);
   }
 
   const trib = f.tribulation;
@@ -286,21 +386,23 @@ export function applyXianxiaAndTribulation(
       bank.tribVortexMat.needsUpdate = true;
     }
     bank.tribVortexMat.opacity = trib.vortexOpacity;
-    bank.tribVortexMat.color.setRGB(trib.primary[0], trib.primary[1], trib.primary[2]);
+    setSpriteTint(bank.tribVortexMat, mixRgb(trib.primary, trib.core, trib.phase === 2 ? 0.45 : 0.25));
     bank.tribVortexMesh.position.set(trib.vortexX, trib.vortexY, -0.8);
     bank.tribVortexMesh.rotation.z = trib.vortexAngle;
     bank.tribVortexMesh.scale.setScalar(trib.vortexScale);
   }
 
   const pillarTex = trib.active ? ensureTexture(trib.pillarUrl) : null;
-  bank.tribPillarMesh.visible = trib.active && pillarTex !== null && trib.pillarOpacity > 0.01;
+  const reducedMotion = f.poseA.reducedMotion || f.poseB.reducedMotion;
+  const pillarOpacity = !reducedMotion && f.flashAdmitted !== false ? trib.pillarOpacity : 0;
+  bank.tribPillarMesh.visible = trib.active && pillarTex !== null && pillarOpacity > 0.01;
+  bank.tribPillarMat.opacity = pillarOpacity;
   if (bank.tribPillarMesh.visible && pillarTex !== null) {
     if (bank.tribPillarMat.map !== pillarTex) {
       bank.tribPillarMat.map = pillarTex;
       bank.tribPillarMat.needsUpdate = true;
     }
-    bank.tribPillarMat.opacity = trib.pillarOpacity;
-    bank.tribPillarMat.color.setRGB(trib.core[0], trib.core[1], trib.core[2]);
+    setSpriteTint(bank.tribPillarMat, mixRgb(trib.primary, trib.core, 0.42));
     bank.tribPillarMesh.position.set(trib.pillarX, trib.pillarY, 1.78);
     bank.tribPillarMesh.scale.set(trib.pillarScaleX, trib.pillarScaleY, 1);
   }
@@ -313,7 +415,7 @@ export function applyXianxiaAndTribulation(
       bank.tribSealMat.needsUpdate = true;
     }
     bank.tribSealMat.opacity = trib.sealOpacity;
-    bank.tribSealMat.color.setRGB(trib.primary[0], trib.primary[1], trib.primary[2]);
+    setSpriteTint(bank.tribSealMat, mixRgb(trib.primary, trib.core, 0.35));
     bank.tribSealMesh.position.set(trib.sealX, trib.sealY, 1.80);
     bank.tribSealMesh.scale.setScalar(trib.sealScale);
   }

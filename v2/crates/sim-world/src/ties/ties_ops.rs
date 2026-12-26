@@ -5,117 +5,16 @@ use sim_core::{PersonId, TieId};
 use sim_data::TieRecord;
 use sim_state::WorldDb;
 
-/// Configuration matching `assets/data/npc_relationships.json`.
-#[derive(Debug, Clone)]
-pub struct TiesConfig {
-    pub pin_kin: f64,
-    pub pin_su_do: f64,
-    pub pin_ket_nghia: f64,
-    pub pin_dao_lu: f64,
-    pub pin_companion: f64,
-    pub feud_weight: f64,
-    pub soft_friend: f64,
-    pub soft_rival: f64,
-    pub soft_enmity: f64,
-    pub debt_debtor: f64,
-    pub debt_creditor: f64,
-    pub rate_friend: i64,
-    pub rate_rival: i64,
-    pub rate_enmity: i64,
-    pub rate_debt: i64,
-    pub cap_ordinary: usize,
-    pub cap_notable: usize,
-    pub soft_reserve_ordinary: usize,
-    pub soft_reserve_notable: usize,
-    pub met_notable_max: usize,
-    pub feud_threshold: i64,
-    pub inherit_feud_max: usize,
-    pub inherit_enmity: i64,
-    pub inherit_debt: f64,
-    pub mourner_max: usize,
-    pub master_cult_pct: f64,
-    pub daolu_cult_pct: f64,
-    pub hook_slice_k: usize,
-    pub rival_gap: f64,
-    pub rival_power_ratio: f64,
-    pub delta_betrayal_enmity: i64,
-    pub delta_repay_friend: i64,
-    pub delta_close_fight_rival: i64,
-}
+#[path = "ties_cfg.rs"]
+mod ties_cfg;
+#[path = "ties_ops_debt_feud.rs"]
+mod ties_ops_debt_feud;
 
-impl Default for TiesConfig {
-    fn default() -> Self {
-        Self {
-            pin_kin: 30.0,
-            pin_su_do: 30.0,
-            pin_ket_nghia: 40.0,
-            pin_dao_lu: 50.0,
-            pin_companion: 20.0,
-            feud_weight: -60.0,
-            soft_friend: 25.0,
-            soft_rival: -10.0,
-            soft_enmity: -50.0,
-            debt_debtor: 30.0,
-            debt_creditor: 10.0,
-            rate_friend: 100,
-            rate_rival: 100,
-            rate_enmity: 50,
-            rate_debt: 25,
-            cap_ordinary: 6,
-            cap_notable: 16,
-            soft_reserve_ordinary: 2,
-            soft_reserve_notable: 4,
-            met_notable_max: 500,
-            feud_threshold: 90,
-            inherit_feud_max: 3,
-            inherit_enmity: 50,
-            inherit_debt: 0.5,
-            mourner_max: 5,
-            master_cult_pct: 5.0,
-            daolu_cult_pct: 8.0,
-            hook_slice_k: 32,
-            rival_gap: 100.0,
-            rival_power_ratio: 0.85,
-            delta_betrayal_enmity: 70,
-            delta_repay_friend: 30,
-            delta_close_fight_rival: 30,
-        }
-    }
-}
-
-impl TiesConfig {
-    /// Returns the fade rate (in hundredths per season) for `rate_key`.
-    #[must_use]
-    pub fn fade_rate(&self, rate_key: &str) -> i64 {
-        match rate_key {
-            "friend" => self.rate_friend,
-            "rival" => self.rate_rival,
-            "enmity" => self.rate_enmity,
-            "debt" => self.rate_debt,
-            _ => 100,
-        }
-    }
-
-    fn pin_weight(&self, kind: &str) -> f64 {
-        match kind {
-            "kin" => self.pin_kin,
-            "su_do" => self.pin_su_do,
-            "ket_nghia" => self.pin_ket_nghia,
-            "dao_lu" => self.pin_dao_lu,
-            "companion" => self.pin_companion,
-            _ => 0.0,
-        }
-    }
-
-    fn soft_weight(&self, kind: &str) -> f64 {
-        match kind {
-            "friend" => self.soft_friend,
-            "rival" => self.soft_rival,
-            "enmity" => self.soft_enmity,
-            _ => 0.0,
-        }
-    }
-}
+pub use ties_cfg::TiesConfig;
+pub use ties_ops_debt_feud::{
+    DebtWriteReq, ensure_tie_record, set_feud, set_feud_at, try_ensure_tie_record, write_debt,
+    write_debt_opts,
+};
 
 /// Input for [`write_soft`].
 #[derive(Debug, Clone)]
@@ -126,6 +25,8 @@ pub struct SoftWrite {
     pub delta_units: i64,
     pub season: i64,
     pub outside_cap: bool,
+    pub deed: bool,
+    pub floor: bool,
     pub cause: Value,
 }
 
@@ -382,13 +283,17 @@ pub fn notable(db: &WorldDb, pid: PersonId) -> bool {
     let Some(p) = db.people.get(pid) else {
         return false;
     };
+    let is_notable_rank = |rk: Option<&str>| {
+        matches!(
+            rk,
+            Some("truong_lao" | "tong_chu" | "thai_thuong" | "retired_head" | "khach_khanh")
+        )
+    };
     if p.is_player
         || p.realm_index >= 3
         || p.cast_key.as_deref().is_some_and(|s| !s.is_empty())
-        || matches!(
-            p.sect_rank.as_deref(),
-            Some("truong_lao" | "tong_chu" | "thai_thuong" | "retired_head" | "khach_khanh")
-        )
+        || is_notable_rank(p.authored_rank.as_deref())
+        || is_notable_rank(p.sect_rank.as_deref())
     {
         return true;
     }
@@ -426,17 +331,44 @@ pub fn soft_only(db: &WorldDb, pid: PersonId) -> Vec<TieId> {
         if is_pinned(rec) {
             continue;
         }
-        let outside = rec
-            .outside_cap
-            .as_ref()
-            .and_then(Value::as_str)
-            .is_some_and(|s| s == pid_s);
+        let outside = is_outside_cap(rec.outside_cap.as_ref(), &pid_s);
         if !outside {
             out.push(tid);
         }
     }
     out.sort_by(|a, b| a.cmp_numeric(*b));
     out
+}
+
+fn is_outside_cap(val: Option<&Value>, pid_s: &str) -> bool {
+    match val {
+        Some(Value::String(s)) => s == pid_s,
+        Some(Value::Array(arr)) => arr.iter().any(|v| v.as_str() == Some(pid_s)),
+        _ => false,
+    }
+}
+
+fn add_outside_cap(field: &mut Option<Value>, pid_s: String) {
+    match field.take() {
+        Some(Value::String(existing)) if !existing.is_empty() && existing != pid_s => {
+            *field = Some(Value::Array(vec![
+                Value::String(existing),
+                Value::String(pid_s),
+            ]));
+        }
+        Some(Value::String(existing)) if existing == pid_s => {
+            *field = Some(Value::String(existing));
+        }
+        Some(Value::Array(mut arr)) => {
+            if !arr.iter().any(|v| v.as_str() == Some(pid_s.as_str())) {
+                arr.push(Value::String(pid_s));
+            }
+            *field = Some(Value::Array(arr));
+        }
+        _ => {
+            *field = Some(Value::String(pid_s));
+        }
+    }
 }
 
 /// Rule 5 soft-only cap: `max(soft_reserve, cap - pinned_count)`.
@@ -459,24 +391,6 @@ pub fn soft_limit(cfg: &TiesConfig, db: &WorldDb, pid: PersonId) -> usize {
         .filter(|&&tid| db.ties.get(tid).is_some_and(is_pinned))
         .count();
     reserve.max(c.saturating_sub(pinned_cnt))
-}
-
-/// Ensures a canonical tie record exists between `(a, b)` ordered numerically.
-pub fn ensure_tie_record(db: &mut WorldDb, a: PersonId, b: PersonId) -> TieId {
-    if let Some(tid) = db.tie_by_pair(a, b) {
-        return tid;
-    }
-    let (lo, hi) = ordered_pair(a, b);
-    let raw = db.alloc_id("ties");
-    let tid = TieId::from_u32(raw).unwrap_or(TieId::new(std::num::NonZeroU32::MIN));
-    let rec = TieRecord {
-        id: tid.to_string(),
-        a: lo.to_string(),
-        b: hi.to_string(),
-        ..TieRecord::default()
-    };
-    db.upsert_tie(tid, rec);
-    tid
 }
 
 /// Sweeps faded soft and debt parts on `pid`'s ties, deleting empty records.
@@ -542,11 +456,72 @@ pub fn sweep_tie_id(cfg: &TiesConfig, db: &mut WorldDb, tid: TieId, season: i64)
     }
 }
 
-/// Writes or increments a soft relation (`friend`, `rival`, `enmity`) on `(holder, other)`.
+pub(super) fn tie_set_season(rec: &TieRecord) -> i64 {
+    rec.soft
+        .as_ref()
+        .and_then(Value::as_object)
+        .and_then(|s| {
+            s.get("set").and_then(Value::as_i64).or_else(|| {
+                s.get("dir").and_then(Value::as_object).and_then(|d| {
+                    d.values()
+                        .filter_map(|e| e.get("set").and_then(Value::as_i64))
+                        .max()
+                })
+            })
+        })
+        .or_else(|| {
+            rec.debt
+                .as_ref()
+                .and_then(|d| d.get("set"))
+                .and_then(Value::as_i64)
+        })
+        .unwrap_or(0)
+}
+
+pub(super) fn collect_evict_candidates(
+    cfg: &TiesConfig,
+    db: &WorldDb,
+    who: PersonId,
+    entry_s: i64,
+    season: i64,
+) -> Option<Vec<TieId>> {
+    let mine = soft_only(db, who);
+    let limit = soft_limit(cfg, db, who);
+    if mine.len() < limit {
+        return Some(Vec::new());
+    }
+    let need = if limit == 0 {
+        return None;
+    } else {
+        (mine.len() + 1).saturating_sub(limit)
+    };
+    let mut ranked: Vec<(i64, i64, u32, TieId)> = mine
+        .into_iter()
+        .filter_map(|t| {
+            let r = db.ties.get(t)?;
+            let ev_s = evict_s(cfg, r, season);
+            let set_s = tie_set_season(r);
+            let other_id = other_endpoint(r, who).map_or(0, sim_core::IdKey::get);
+            Some((ev_s, set_s, other_id, t))
+        })
+        .collect();
+    ranked.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
+    if ranked.len() < need {
+        return None;
+    }
+    let max_evicted_s = ranked[need - 1].0;
+    if entry_s <= max_evicted_s {
+        return None;
+    }
+    Some(ranked.into_iter().take(need).map(|x| x.3).collect())
+}
+
+/// Writes or increments (or weakens when `delta_units < 0`) a soft relation (`friend`, `rival`,
+/// `enmity`) on `(holder, other)`.
 pub fn write_soft(cfg: &TiesConfig, db: &mut WorldDb, req: &SoftWrite) {
     let holder = req.holder;
     let other = req.other;
-    if holder == other || req.delta_units <= 0 {
+    if holder == other || req.delta_units == 0 {
         return;
     }
     let norm_kind = match req.kind.as_str() {
@@ -554,13 +529,76 @@ pub fn write_soft(cfg: &TiesConfig, db: &mut WorldDb, req: &SoftWrite) {
         "acquaintance" | "bond" => "friend",
         other_k => other_k,
     };
-    let tid = ensure_tie_record(db, holder, other);
+    let delta_h = req.delta_units.saturating_mul(100);
+    let entry_s = delta_h.clamp(0, 10_000);
+    let existing_tid = db.tie_by_pair(holder, other);
+    let is_new = existing_tid.is_none();
+    let holder_s = holder.to_string();
+    let other_s = other.to_string();
+
+    if existing_tid.is_none() {
+        if req.delta_units < 0 {
+            return;
+        }
+        // `outside_cap` exempts only `other`; `holder`'s cap is always enforced (`ties_fast.gd:643-648`).
+        let mut to_evict: Vec<TieId> = Vec::new();
+        let owners: &[PersonId] = if req.outside_cap {
+            &[holder]
+        } else {
+            &[holder, other]
+        };
+        for &who in owners {
+            let Some(picked) = collect_evict_candidates(cfg, db, who, entry_s, req.season) else {
+                return;
+            };
+            for etid in picked {
+                if !to_evict.contains(&etid) {
+                    to_evict.push(etid);
+                }
+            }
+        }
+        for etid in to_evict {
+            crate::ties::ties_pin::end_record(db, etid, "evicted", req.season);
+        }
+    }
+    let Some(tid) = existing_tid.or_else(|| try_ensure_tie_record(db, holder, other)) else {
+        return;
+    };
     let Some(mut rec) = db.ties.get(tid).cloned() else {
         return;
     };
-    let delta_h = req.delta_units.saturating_mul(100);
+    // Match v1 `ties.gd:931-934`: check active feud BEFORE calling `end_part("replaced")`.
+    if norm_kind == "enmity"
+        && rec
+            .feud
+            .as_ref()
+            .and_then(Value::as_object)
+            .is_some_and(|f| f.contains_key(&holder_s))
+    {
+        return;
+    }
+    let cur_kind = rec
+        .soft
+        .as_ref()
+        .and_then(Value::as_object)
+        .and_then(|m| m.get("kind"))
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_owned();
+    if req.delta_units < 0 && cur_kind != norm_kind {
+        return;
+    }
+    // Match v1 `ties.gd:955-961`: symmetric replacement check bypassed when `req.deed == true`.
+    if !cur_kind.is_empty() && cur_kind != norm_kind {
+        let cur_lv = soft_level(cfg, &rec, req.season);
+        if cur_lv > 0 && !req.deed && delta_h <= cur_lv {
+            return;
+        }
+        if cur_lv > 0 {
+            crate::ties::ties_pin::end_part(db, holder, other, &cur_kind, "replaced", req.season);
+        }
+    }
     if norm_kind == "enmity" {
-        let holder_s = holder.to_string();
         let mut soft = match rec.soft.take() {
             Some(Value::Object(m)) if m.get("kind").and_then(Value::as_str) == Some("enmity") => m,
             _ => {
@@ -577,113 +615,83 @@ pub fn write_soft(cfg: &TiesConfig, db: &mut WorldDb, req: &SoftWrite) {
             .get(&holder_s)
             .and_then(Value::as_object)
             .map_or(0, |m| s_now(cfg, "enmity", m, req.season));
-        let next_s = (prev + delta_h).min(10_000);
-        dir.insert(
-            holder_s.clone(),
-            json!({"s": next_s, "set": req.season, "cause": req.cause}),
-        );
-        soft.insert("dir".to_owned(), Value::Object(dir));
-        rec.soft = Some(Value::Object(soft));
-        if req.outside_cap {
-            rec.outside_cap = Some(Value::String(holder_s));
-        }
-    } else {
-        // Never wipe active directional `enmity` with a lower-priority `friend`/`rival` write.
-        let has_active_enmity = rec
-            .soft
-            .as_ref()
-            .and_then(Value::as_object)
-            .filter(|m| m.get("kind").and_then(Value::as_str) == Some("enmity"))
-            .and_then(|m| m.get("dir"))
-            .and_then(Value::as_object)
-            .is_some_and(|dir| {
-                dir.values().any(|entry| {
-                    entry
-                        .as_object()
-                        .is_some_and(|em| s_now(cfg, "enmity", em, req.season) > 0)
-                })
-            });
-        if has_active_enmity {
+        if req.delta_units < 0 && prev <= 0 {
             return;
         }
+        let next_s = if req.delta_units < 0 {
+            (prev + delta_h).max(0)
+        } else if req.floor {
+            prev.max(delta_h)
+        } else {
+            prev + delta_h
+        }
+        .min(10_000);
+        if next_s <= 0 {
+            dir.remove(&holder_s);
+            if !dir.is_empty() {
+                soft.insert("dir".to_owned(), Value::Object(dir));
+                rec.soft = Some(Value::Object(soft));
+            } else {
+                rec.soft = None;
+            }
+        } else {
+            dir.insert(
+                holder_s,
+                json!({"s": next_s, "set": req.season, "cause": req.cause}),
+            );
+            soft.insert("dir".to_owned(), Value::Object(dir));
+            rec.soft = Some(Value::Object(soft));
+        }
+        // Store `other` (killer) in `outside_cap` only on newly created tie records (`ties.gd:992-996`),
+        // never retrofitting onto pre-existing ties (`RC3B-P3-04`). Non-`outside_cap` writes clear
+        // `outside_cap` (`RC6-03-P2-28`).
+        if is_new && req.outside_cap && next_s > 0 {
+            add_outside_cap(&mut rec.outside_cap, other_s);
+        } else if !req.outside_cap {
+            rec.outside_cap = None;
+        }
+    } else {
         let prev = rec
             .soft
             .as_ref()
             .and_then(Value::as_object)
             .filter(|m| m.get("kind").and_then(Value::as_str) == Some(norm_kind))
             .map_or(0, |m| s_now(cfg, norm_kind, m, req.season));
-        let next_s = (prev + delta_h).min(10_000);
-        rec.soft = Some(json!({
-            "kind": norm_kind,
-            "s": next_s,
-            "set": req.season,
-            "cause": req.cause,
-        }));
+        if req.delta_units < 0 && prev <= 0 {
+            return;
+        }
+        let next_s = if req.delta_units < 0 {
+            (prev + delta_h).max(0)
+        } else if req.floor {
+            prev.max(delta_h)
+        } else {
+            prev + delta_h
+        }
+        .min(10_000);
+        if next_s <= 0 {
+            rec.soft = None;
+        } else {
+            rec.soft = Some(json!({
+                "kind": norm_kind,
+                "s": next_s,
+                "set": req.season,
+                "cause": req.cause,
+            }));
+        }
+        if !req.outside_cap {
+            rec.outside_cap = None;
+        }
     }
-    db.upsert_tie(tid, rec);
+    if is_empty_record(&rec) {
+        let _ = db.remove_tie(tid);
+    } else {
+        db.upsert_tie(tid, rec);
+    }
     db.mark_hook_dirty(holder);
     db.mark_hook_dirty(other);
 }
 
-/// Writes or increments a debt (`debtor` owes `creditor`).
-pub fn write_debt(
-    cfg: &TiesConfig,
-    db: &mut WorldDb,
-    debtor: PersonId,
-    creditor: PersonId,
-    delta_units: i64,
-    season: i64,
-    cause: Value,
-) {
-    if debtor == creditor || delta_units <= 0 {
-        return;
-    }
-    let tid = ensure_tie_record(db, debtor, creditor);
-    let Some(mut rec) = db.ties.get(tid).cloned() else {
-        return;
-    };
-    let prev = debt_s(cfg, &rec, season);
-    let next_s = (prev + delta_units.saturating_mul(100)).min(10_000);
-    rec.debt = Some(json!({
-        "debtor": debtor.to_string(),
-        "s": next_s,
-        "set": season,
-        "cause": cause,
-    }));
-    db.upsert_tie(tid, rec);
-}
-
-/// Marks a directed blood feud (`holder -> target`).
-pub fn set_feud(
-    db: &mut WorldDb,
-    holder: PersonId,
-    target: PersonId,
-    inherited: bool,
-    generation: i64,
-    cause: Value,
-) {
-    if holder == target {
-        return;
-    }
-    let tid = ensure_tie_record(db, holder, target);
-    let Some(mut rec) = db.ties.get(tid).cloned() else {
-        return;
-    };
-    let mut feud = match rec.feud.take() {
-        Some(Value::Object(m)) => m,
-        _ => Map::new(),
-    };
-    feud.insert(
-        holder.to_string(),
-        json!({"inherited": inherited, "generation": generation, "cause": cause}),
-    );
-    rec.feud = Some(Value::Object(feud));
-    db.upsert_tie(tid, rec);
-    db.mark_hook_dirty(holder);
-    db.mark_hook_dirty(target);
-}
-
-fn is_empty_record(rec: &TieRecord) -> bool {
+pub(super) fn is_empty_record(rec: &TieRecord) -> bool {
     let no_pin = !rec
         .pin
         .as_ref()
@@ -694,8 +702,14 @@ fn is_empty_record(rec: &TieRecord) -> bool {
         .as_ref()
         .and_then(Value::as_object)
         .is_some_and(|m| !m.is_empty());
-    let no_soft = rec.soft.is_none();
-    let no_debt = rec.debt.is_none();
+    let no_soft = !rec
+        .soft
+        .as_ref()
+        .is_some_and(|v| !matches!(v, Value::Null) && v.as_object().is_none_or(|m| !m.is_empty()));
+    let no_debt = !rec
+        .debt
+        .as_ref()
+        .is_some_and(|v| !matches!(v, Value::Null) && v.as_object().is_none_or(|m| !m.is_empty()));
     let no_fav = match rec.favour.as_ref() {
         Some(Value::String(s)) => s.is_empty(),
         Some(Value::Object(m)) => m.is_empty(),

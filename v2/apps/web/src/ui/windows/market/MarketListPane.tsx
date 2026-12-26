@@ -45,7 +45,7 @@ function ListingSectionHeader({
         padding: "3px 4px",
         borderBottom: "1px solid var(--ttd-sepia-line)",
         fontFamily: "var(--ttd-font-heading)",
-        fontSize: 12,
+        fontSize: "var(--ttd-text-compact)",
         fontWeight: 700,
         letterSpacing: "0.04em",
         textTransform: "uppercase",
@@ -131,7 +131,7 @@ export function MarketListPane({
                 <div
                   style={{
                     fontWeight: 700,
-                    fontSize: 11.5,
+                    fontSize: "var(--ttd-text-compact)",
                     color: nameColor,
                     overflow: "hidden",
                     textOverflow: "ellipsis",
@@ -140,7 +140,7 @@ export function MarketListPane({
                 >
                   {item.name}
                 </div>
-                <div style={{ fontSize: 10, color: "var(--ttd-ink-muted)" }}>
+                <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
                   {item.subtitle}
                 </div>
               </div>
@@ -158,7 +158,7 @@ export function MarketListPane({
                     display: "inline-flex",
                     alignItems: "center",
                     gap: 3,
-                    fontSize: 11.5,
+                    fontSize: "var(--ttd-text-compact)",
                     fontWeight: 700,
                     color: "var(--ttd-delta-neg)",
                     fontVariantNumeric: "tabular-nums",
@@ -175,7 +175,7 @@ export function MarketListPane({
                 </span>
                 <span
                   style={{
-                    fontSize: 10,
+                    fontSize: "var(--ttd-text-xs)",
                     fontWeight: 700,
                     padding: "0 4px",
                     borderRadius: 2,
@@ -211,7 +211,7 @@ export function MarketListPane({
           backgroundColor: "var(--ttd-parchment-card)",
         }}
       >
-        <div style={{ minWidth: 0, fontSize: 10.5, lineHeight: 1.3 }}>
+        <div style={{ minWidth: 0, fontSize: "var(--ttd-text-xs)", lineHeight: 1.3 }}>
           <div style={{ fontWeight: 700, color: readyRoutes > 0 ? "var(--ttd-delta-pos)" : "var(--ttd-ink-muted)" }}>
             {trMarket(
               lang,
@@ -240,7 +240,7 @@ export function MarketListPane({
             backgroundColor: "var(--ttd-tab-active-bg)",
             color: "var(--ttd-gold-tab)",
             fontFamily: "var(--ttd-font-body)",
-            fontSize: 10,
+            fontSize: "var(--ttd-text-xs)",
             fontWeight: 600,
             cursor: "pointer",
             whiteSpace: "nowrap",
@@ -266,7 +266,7 @@ export function MarketListPane({
             style={{
               padding: "16px 10px",
               textAlign: "center",
-              fontSize: 11.5,
+              fontSize: "var(--ttd-text-compact)",
               color: "var(--ttd-ink-muted)",
               border: "1px solid var(--ttd-parchment-border)",
               borderRadius: 3,

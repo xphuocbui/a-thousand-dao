@@ -1,13 +1,18 @@
 //! `S4b_beasts` (reserved AC-LW-19 slot, strictly 0 RNG draws) and `S6_beasts`
 //! (`BeastKeeper` + `InsectColonyKeeper` seasonal lifecycle).
 
+#[path = "beasts_upkeep.rs"]
+mod upkeep;
+
 use serde_json::{Map, Value};
 use sim_core::{GodotPcg32, IdKey, OrdMap, PersonId};
 use sim_data::{DataVal, GameData, PersonRecord};
 use sim_rules::character::beasts::{
     BeastRecordView, ColonyRecordView, advance_tu_vi, colony_dormancy_protected,
 };
-use sim_state::WorldDb;
+use sim_state::{Holder, WorldDb};
+
+use self::upkeep::{NpcBeastFeedTables, burn_npc_feed_above_reserve};
 
 /// Target wild spirit beast bounds mirroring v1 `world_ticker_demographics.gd`.
 pub const WILD_BEAST_TARGET: usize = 48;
@@ -17,7 +22,22 @@ pub const WILD_BEAST_CAP: usize = 60;
 pub const WILD_BEAST_MAX_PER_PASS: usize = 4;
 /// Minimum world places required before automatic wild replenishment fires.
 pub const WILD_BEAST_MIN_PLACES: usize = 20;
-const WILD_PLACE_KINDS: &[&str] = &["beast_lair", "forest", "volcano", "ruin"];
+const WILD_PLACE_PREFERRED: &[&str] = &["beast_lair", "forest", "volcano", "ruin"];
+const WILD_PLACE_KINDS: &[&str] = &[
+    "beast_lair",
+    "forest",
+    "volcano",
+    "ruin",
+    "mine",
+    "spirit_vein",
+    "lava_vent",
+    "hot_spring",
+    "gorge",
+    "peak",
+    "lightning_wood",
+    "lake",
+    "island",
+];
 
 /// Summary of one `S6_beasts` seasonal tick.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -79,23 +99,27 @@ pub fn run_s4b_beasts_with_data(
     let should_refill =
         place_count >= WILD_BEAST_MIN_PLACES && (dirty || abs_season.rem_euclid(4) == 0);
     if should_refill && living_wild < WILD_BEAST_TARGET.min(WILD_BEAST_CAP) {
-        let mut wild_places: Vec<String> = Vec::new();
+        let mut wild_places: Vec<(String, u32)> = Vec::new();
         for (_, pl) in db.places.iter() {
-            if pl
-                .kind
-                .as_deref()
-                .is_some_and(|k| WILD_PLACE_KINDS.contains(&k))
+            if let Some(k) = pl.kind.as_deref()
+                && WILD_PLACE_KINDS.contains(&k)
             {
-                wild_places.push(pl.id.clone());
+                let w = if WILD_PLACE_PREFERRED.contains(&k) {
+                    3_u32
+                } else {
+                    1_u32
+                };
+                wild_places.push((pl.id.clone(), w));
             }
         }
         if wild_places.is_empty() {
             for (_, pl) in db.places.iter() {
-                wild_places.push(pl.id.clone());
+                wild_places.push((pl.id.clone(), 1_u32));
             }
         }
-        wild_places.sort();
-        if !wild_places.is_empty() {
+        wild_places.sort_by(|a, b| a.0.cmp(&b.0));
+        let total_w: u32 = wild_places.iter().map(|(_, w)| *w).sum();
+        if !wild_places.is_empty() && total_w > 0 {
             let to_spawn =
                 (WILD_BEAST_TARGET.min(WILD_BEAST_CAP) - living_wild).min(WILD_BEAST_MAX_PER_PASS);
             let (fam_ids, fam_tags, lifespans, prefixes, bases) = beast_spawn_tables(gd);
@@ -110,8 +134,15 @@ pub fn run_s4b_beasts_with_data(
                 let Some(raw_bid) = PersonId::from_raw(db.alloc_id("people")) else {
                     break;
                 };
-                let place_idx = (brng.randi() as usize) % wild_places.len();
-                let loc_id = wild_places[place_idx].clone();
+                let mut roll_w = brng.rand_bounded(total_w);
+                let mut loc_id = wild_places[0].0.clone();
+                for (pid_s, w) in &wild_places {
+                    if roll_w < *w {
+                        loc_id = pid_s.clone();
+                        break;
+                    }
+                    roll_w -= *w;
+                }
                 let r_roll = brng.randf();
                 let r_idx: i64 = if r_roll >= 0.96 {
                     3
@@ -133,7 +164,7 @@ pub fn run_s4b_beasts_with_data(
                 let fid = if fam_ids.is_empty() {
                     String::new()
                 } else {
-                    fam_ids[(brng.randi() as usize) % fam_ids.len()].clone()
+                    fam_ids[brng.rand_bounded(fam_ids.len() as u32) as usize].clone()
                 };
                 let tags = fam_tags
                     .get(&fid)
@@ -142,14 +173,28 @@ pub fn run_s4b_beasts_with_data(
                     .into_iter()
                     .map(Value::String)
                     .collect();
-                let pref = prefixes[(brng.randi() as usize) % prefixes.len()].clone();
-                let base_n = bases[(brng.randi() as usize) % bases.len()].clone();
+                let pref = prefixes[brng.rand_bounded(prefixes.len() as u32) as usize].clone();
+                let base_n = bases[brng.rand_bounded(bases.len() as u32) as usize].clone();
+                let born_yr = abs_season.div_euclid(4) - (age as i64);
+                let beast_pow = gd
+                    .and_then(|d| d.realms.iter().nth(r_idx.clamp(0, 4) as usize))
+                    .map(|(_, _, r)| r.power_base)
+                    .filter(|&v| v > 0.0)
+                    .unwrap_or(match r_idx.clamp(0, 4) {
+                        0 => 100.0,
+                        1 => 1_000.0,
+                        2 => 10_000.0,
+                        3 => 100_000.0,
+                        _ => 1_000_000.0,
+                    });
                 let rec = PersonRecord {
                     id: raw_bid.to_string(),
                     name: format!("{pref} {base_n}"),
                     alive: true,
                     is_beast: true,
                     age,
+                    born_year: Some(born_yr),
+                    power: Some(beast_pow),
                     species: (!fid.is_empty()).then_some(fid.clone()),
                     family_id: (!fid.is_empty()).then_some(fid),
                     location_id: Some(loc_id),
@@ -166,6 +211,7 @@ pub fn run_s4b_beasts_with_data(
                     ..PersonRecord::default()
                 };
                 db.upsert_person(raw_bid, rec);
+                db.ledger.seed_balance(&Holder::Npc(raw_bid), 0.0);
                 spawned += 1;
             }
         }
@@ -196,7 +242,7 @@ type BeastTables = (
 fn beast_spawn_tables(gd: Option<&GameData>) -> BeastTables {
     let mut fam_ids = Vec::new();
     let mut fam_tags: OrdMap<String, Vec<String>> = OrdMap::new();
-    let mut lifespans = vec![150.0, 300.0, 650.0, 1_400.0, 2_600.0];
+    let mut lifespans = vec![150.0, 260.0, 650.0, 1_400.0, 3_000.0];
     let mut prefixes = vec![
         "Hắc Phong".to_owned(),
         "Xích Mục".to_owned(),
@@ -283,28 +329,47 @@ pub fn run_s6_beasts(db: &mut WorldDb, gd: &GameData, npc_beasts: &[PersonId]) -
     let mut sorted_beasts = npc_beasts.to_vec();
     sorted_beasts.sort_by(|a, b| a.cmp_numeric(*b));
 
+    let base_tu_vi = gd
+        .creatures_linh_thu
+        .config
+        .get("beast_base_tu_vi")
+        .and_then(DataVal::as_f64)
+        .unwrap_or(10.0)
+        .max(0.0);
+    let feed_tbl = NpcBeastFeedTables::from_game_data(gd);
+    let reserves = crate::economy::reserve_by_realm();
     for bid in sorted_beasts {
-        let Some((alive, owner_opt, realm_index, stage, tu_vi, loyalty, hatched, tags)) =
-            db.people.get(bid).map(|b| {
-                let tags = b
-                    .tags
-                    .iter()
-                    .filter_map(Value::as_str)
-                    .map(str::to_owned)
-                    .collect::<Vec<_>>();
-                (
-                    b.alive,
-                    b.owner_id
-                        .as_deref()
-                        .and_then(|s| s.parse::<PersonId>().ok()),
-                    b.realm_index,
-                    b.stage,
-                    b.tu_vi,
-                    b.loyalty.unwrap_or(50.0),
-                    b.hatched.unwrap_or(true),
-                    tags,
-                )
-            })
+        let Some((
+            alive,
+            owner_opt,
+            realm_index,
+            stage,
+            tu_vi,
+            loyalty,
+            hatched,
+            active_in_combat,
+            tags,
+        )) = db.people.get(bid).map(|b| {
+            let tags = b
+                .tags
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect::<Vec<_>>();
+            (
+                b.alive,
+                b.owner_id
+                    .as_deref()
+                    .and_then(|s| s.parse::<PersonId>().ok()),
+                b.realm_index,
+                b.stage,
+                b.tu_vi,
+                b.loyalty.unwrap_or(50.0),
+                b.hatched.unwrap_or(true),
+                b.active_in_combat.unwrap_or(false),
+                tags,
+            )
+        })
         else {
             continue;
         };
@@ -312,7 +377,25 @@ pub fn run_s6_beasts(db: &mut WorldDb, gd: &GameData, npc_beasts: &[PersonId]) -
             continue;
         }
         res.beasts_processed += 1;
-        let owner_alive = owner_opt.is_some_and(|oid| db.people.get(oid).is_some_and(|o| o.alive));
+        let Some(oid) = owner_opt else {
+            // Wild beasts (`owner_id == None`) are not orphaned pets.
+            continue;
+        };
+        let Some((owner_alive, owner_is_player, owner_realm)) = db.people.get(oid).map(|o| {
+            (
+                o.alive,
+                o.is_player || db.ledger.player_id() == Some(oid),
+                o.realm_index,
+            )
+        }) else {
+            if let Some(b) = db.people.get_mut(bid) {
+                b.owner_id = None;
+                b.is_natal = Some(false);
+                b.bond_years = Some(0.0);
+            }
+            res.beasts_orphaned += 1;
+            continue;
+        };
         if !owner_alive {
             if let Some(b) = db.people.get_mut(bid) {
                 b.owner_id = None;
@@ -322,10 +405,31 @@ pub fn run_s6_beasts(db: &mut WorldDb, gd: &GameData, npc_beasts: &[PersonId]) -
             res.beasts_orphaned += 1;
             continue;
         }
-        if !hatched || loyalty < 20.0 {
+        if !hatched {
+            // Advance egg incubation toward hatching instead of bond_years (`RC03-P2-15`).
             if let Some(b) = db.people.get_mut(bid) {
-                b.bond_years = Some(b.bond_years.unwrap_or(0.0) + 0.25);
+                let rem = b
+                    .extras
+                    .get("hatch_seasons_left")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(4)
+                    - 1;
+                if rem <= 0 {
+                    b.hatched = Some(true);
+                    b.extras.shift_remove("hatch_seasons_left");
+                } else {
+                    b.extras
+                        .insert("hatch_seasons_left".to_owned(), Value::from(rem));
+                }
             }
+            continue;
+        }
+        // Conserved NPC beast seasonal feed upkeep strictly above `reserve_by_realm` (`RC3B-P2-07`).
+        if !owner_is_player {
+            let feed_cost = feed_tbl.beast_feed_cost(realm_index, owner_realm);
+            burn_npc_feed_above_reserve(db, oid, owner_realm, reserves, feed_cost);
+        }
+        if loyalty < 20.0 {
             continue;
         }
         let view = BeastRecordView {
@@ -334,7 +438,7 @@ pub fn run_s6_beasts(db: &mut WorldDb, gd: &GameData, npc_beasts: &[PersonId]) -
             family_id: String::new(),
             alive,
             hatched,
-            active_in_combat: true,
+            active_in_combat,
             realm_index,
             stage,
             tu_vi,
@@ -342,83 +446,263 @@ pub fn run_s6_beasts(db: &mut WorldDb, gd: &GameData, npc_beasts: &[PersonId]) -
             tags,
             mount_bonus_pct: None,
         };
-        let next = advance_tu_vi(gd, &view, 5.0);
+        let next = advance_tu_vi(gd, &view, base_tu_vi);
+        let stage_changed = next.stage != stage || next.stages_gained > 0;
+        let synced_lv = if stage_changed {
+            Some(sim_rules::cultivation::ladder::stage_first_level(
+                gd,
+                realm_index,
+                next.stage,
+            ))
+        } else {
+            None
+        };
         if let Some(b) = db.people.get_mut(bid) {
             b.stage = next.stage;
             b.tu_vi = next.tu_vi;
-            b.bond_years = Some(b.bond_years.unwrap_or(0.0) + 0.25);
+            if let Some(lv) = synced_lv {
+                b.level = lv;
+                b.level_peak = b.level_peak.max(lv);
+            }
+            if b.is_natal == Some(true) {
+                b.bond_years = Some(b.bond_years.unwrap_or(0.0) + 0.25);
+            }
             if next.stages_gained > 0 {
                 res.beasts_advanced += 1;
             }
         }
     }
 
-    // Tick insect colonies on all living people with colonies (grace window <= 8 seasons or active pen).
+    // Tick insect colonies on all living people with colonies (both Array and Object shapes,
+    // grace window <= 8 seasons or active pen, `RC15-3B-P1-02`).
     let living: Vec<PersonId> = db.living().to_vec();
     for pid in living {
-        let has_colonies = db.people.get(pid).is_some_and(
-            |p| matches!(p.insect_colonies.as_ref(), Some(Value::Array(a)) if !a.is_empty()),
-        );
+        let (has_colonies, home_id_opt, owner_is_player, owner_realm) =
+            db.people.get(pid).map_or((false, None, false, 0_i64), |p| {
+                let has = match p.insect_colonies.as_ref() {
+                    Some(Value::Array(a)) => !a.is_empty(),
+                    Some(Value::Object(m)) => !m.is_empty(),
+                    _ => false,
+                };
+                (
+                    has,
+                    p.home_id.clone(),
+                    p.is_player || db.ledger.player_id() == Some(pid),
+                    p.realm_index,
+                )
+            });
         if !has_colonies {
             continue;
         }
-        let Some(p) = db.people.get_mut(pid) else {
-            continue;
-        };
-        let has_pen = p.abode_grade.unwrap_or(0) >= 2;
-        if let Some(Value::Array(cols)) = p.insect_colonies.as_mut() {
-            for raw in cols.iter_mut() {
-                let Some(obj) = raw.as_object_mut() else {
-                    continue;
-                };
-                res.colonies_ticked += 1;
-                let cv = colony_view(obj);
-                let heirloom_locked = obj
-                    .get("heirloom_locked")
+        let has_pen = owner_has_active_beast_pen(db, pid, home_id_opt.as_deref());
+        // Extract colonies to avoid borrowing `db.people` across `db.ledger` feed burns.
+        let mut colonies_val = db
+            .people
+            .get_mut(pid)
+            .and_then(|p| p.insect_colonies.take());
+        let decay_frac = gd
+            .creatures_linh_trung
+            .config
+            .get("dormant_decay_frac")
+            .and_then(DataVal::as_f64)
+            .unwrap_or(0.05)
+            .clamp(0.0, 1.0);
+        let mut tick_one_colony = |obj: &mut Map<String, Value>| {
+            res.colonies_ticked += 1;
+            if obj
+                .get("hatched_this_season")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+                || obj
+                    .get("evolved_this_season")
                     .and_then(Value::as_bool)
-                    .unwrap_or(false);
-                if cv.dormant {
-                    let next_ds = cv.dormant_seasons.saturating_add(1);
-                    obj.insert("dormant_seasons".to_owned(), Value::from(next_ds));
-                    if !heirloom_locked
-                        && !colony_dormancy_protected(gd, has_pen, next_ds)
-                        && cv.population > 0
-                    {
-                        let decay_frac = gd
-                            .creatures_linh_trung
-                            .config
-                            .get("dormant_decay_frac")
-                            .and_then(DataVal::as_f64)
-                            .unwrap_or(0.05)
-                            .clamp(0.0, 1.0);
-                        let decay = ((cv.population as f64) * decay_frac).ceil().max(1.0) as u32;
-                        let next_pop = cv.population.saturating_sub(decay);
-                        obj.insert("population".to_owned(), Value::from(next_pop));
-                        obj.insert("count".to_owned(), Value::from(next_pop));
-                        obj.insert("mode".to_owned(), Value::String("dormant".to_owned()));
+                    .unwrap_or(false)
+            {
+                obj.insert("hatched_this_season".to_owned(), Value::Bool(false));
+                obj.insert("evolved_this_season".to_owned(), Value::Bool(false));
+                return;
+            }
+            let cv = colony_view(obj);
+            let heirloom_locked = obj
+                .get("heirloom_locked")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            if cv.dormant {
+                let next_ds = cv.dormant_seasons.saturating_add(1);
+                obj.insert("dormant_seasons".to_owned(), Value::from(next_ds));
+                if !heirloom_locked
+                    && !colony_dormancy_protected(gd, has_pen, next_ds)
+                    && cv.population > 1
+                {
+                    let old_pop = cv.population.max(1);
+                    let next_pop =
+                        (((old_pop as f64) * (1.0 - decay_frac) + 1e-9).floor() as u32).max(1);
+                    obj.insert("population".to_owned(), Value::from(next_pop));
+                    obj.insert("count".to_owned(), Value::from(next_pop));
+                    let deploy =
+                        obj.get("deploy_count").and_then(Value::as_u64).unwrap_or(0) as u32;
+                    obj.insert("deploy_count".to_owned(), Value::from(deploy.min(next_pop)));
+                    obj.insert("mode".to_owned(), Value::String("dormant".to_owned()));
+                    if next_pop < old_pop {
                         res.colonies_decayed += 1;
                     }
-                } else {
-                    obj.insert("dormant_seasons".to_owned(), Value::from(0_u32));
-                    let mode = obj
-                        .get("mode")
-                        .and_then(Value::as_str)
-                        .unwrap_or("maintain");
-                    if mode == "breed" && cv.population > 0 {
-                        let next_pop = cv.population.saturating_add((cv.population / 10).max(1));
+                }
+            } else {
+                obj.insert("dormant_seasons".to_owned(), Value::from(0_u32));
+                let mode = obj
+                    .get("mode")
+                    .and_then(Value::as_str)
+                    .unwrap_or("maintain")
+                    .to_owned();
+                let mut paid_full = true;
+                if !owner_is_player && cv.population > 0 {
+                    let due = feed_tbl.colony_feed_cost(
+                        cv.realm_index,
+                        owner_realm,
+                        cv.population,
+                        &mode,
+                    );
+                    if due > 0.0 {
+                        let paid = burn_npc_feed_above_reserve(db, pid, owner_realm, reserves, due);
+                        paid_full = paid + 1e-6 >= due;
+                        if !paid_full && mode == "breed" {
+                            let next_mode = if paid > 0.0 { "maintain" } else { "dormant" };
+                            obj.insert("mode".to_owned(), Value::String(next_mode.to_owned()));
+                            if next_mode == "dormant" {
+                                obj.insert("dormant".to_owned(), Value::Bool(true));
+                            }
+                        }
+                    }
+                }
+                // Gate NPC `+10%` breed growth strictly on paid feed (`RC15-3B-P1-02`).
+                if !owner_is_player && paid_full && mode == "breed" && cv.population > 0 {
+                    let max_pop = obj
+                        .get("max_population")
+                        .and_then(Value::as_u64)
+                        .unwrap_or(100_000)
+                        .min(u64::from(u32::MAX)) as u32;
+                    let target_cap = obj
+                        .get("breed_target")
+                        .and_then(Value::as_u64)
+                        .filter(|&t| t > 0)
+                        .map(|t| t.min(u64::from(u32::MAX)) as u32);
+                    let eff_cap = target_cap.map_or(max_pop, |t| max_pop.min(t));
+                    if cv.population < eff_cap {
+                        let next_pop = cv
+                            .population
+                            .saturating_add((cv.population / 10).max(1))
+                            .min(eff_cap);
                         obj.insert("population".to_owned(), Value::from(next_pop));
                         obj.insert("count".to_owned(), Value::from(next_pop));
-                    } else if obj.get("population").is_none() {
-                        obj.insert("population".to_owned(), Value::from(cv.population));
-                    } else if obj.get("count").is_none() {
-                        obj.insert("count".to_owned(), Value::from(cv.population));
+                    }
+                } else if obj.get("population").is_none() {
+                    obj.insert("population".to_owned(), Value::from(cv.population));
+                } else if obj.get("count").is_none() {
+                    obj.insert("count".to_owned(), Value::from(cv.population));
+                }
+            }
+        };
+        match colonies_val.as_mut() {
+            Some(Value::Array(cols)) => {
+                for raw in cols.iter_mut() {
+                    if let Some(obj) = raw.as_object_mut() {
+                        tick_one_colony(obj);
                     }
                 }
             }
+            Some(Value::Object(map)) => {
+                let mut keys: Vec<String> = map.keys().cloned().collect();
+                keys.sort();
+                for k in keys {
+                    if let Some(obj) = map.get_mut(&k).and_then(Value::as_object_mut) {
+                        tick_one_colony(obj);
+                    }
+                }
+            }
+            _ => {}
+        }
+        if let Some(p) = db.people.get_mut(pid) {
+            p.insect_colonies = colonies_val;
         }
     }
 
     res
+}
+
+/// Returns `true` iff `pid` has an active (`level >= 1`, not left/ruined/dormant) `"beast_pen"`
+/// work at `home_id` (`IC-M2-10` / `RC6-03-P1-30`). Never checks `"w:beast_pen"` as the work key
+/// and never falls back to `abode_grade >= 2`.
+#[must_use]
+pub fn owner_has_active_beast_pen(db: &WorldDb, pid: PersonId, home_id: Option<&str>) -> bool {
+    let Some(hid) = home_id.filter(|s| !s.is_empty()) else {
+        return false;
+    };
+    let Some(pl_id) = sim_state::parse_prefixed_id::<sim_core::PlaceId>("l", hid) else {
+        return false;
+    };
+    let Some(pl) = db.places.get(pl_id) else {
+        return false;
+    };
+    let Some(qi) = pl.qi.as_ref().and_then(Value::as_object) else {
+        return false;
+    };
+    let pid_s = pid.to_string();
+    let abode_obj = qi.get("abode").and_then(Value::as_object);
+    let abode_for_pid = abode_obj.filter(|ab| {
+        let owner = ab
+            .get("owner")
+            .or_else(|| ab.get("owner_id"))
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        let state = ab.get("state").and_then(Value::as_str).unwrap_or("open");
+        (owner.is_empty() || owner == pid_s) && matches!(state, "open" | "claimed")
+    });
+    let res_for_pid = qi
+        .get("residences")
+        .and_then(Value::as_object)
+        .and_then(|r| r.get(&pid_s))
+        .and_then(Value::as_object);
+    let pen_entry = qi
+        .get("layer1")
+        .and_then(Value::as_object)
+        .and_then(|l1| l1.get(&pid_s))
+        .and_then(Value::as_object)
+        .and_then(|m| m.get("beast_pen"))
+        .or_else(|| {
+            let works = qi.get("works").and_then(Value::as_object)?;
+            if let Some(per_pid) = works.get(&pid_s).and_then(Value::as_object)
+                && let Some(entry) = per_pid.get("beast_pen")
+            {
+                return Some(entry);
+            }
+            if abode_obj.is_some() && abode_for_pid.is_none() {
+                return None;
+            }
+            works.get("beast_pen")
+        });
+    let Some(wv) = pen_entry.and_then(Value::as_object) else {
+        return false;
+    };
+    let level = wv.get("level").and_then(Value::as_i64).unwrap_or(0);
+    if level < 1 {
+        return false;
+    }
+    let left = wv.get("left").and_then(Value::as_bool).unwrap_or(false);
+    let ruined = wv.get("ruined").and_then(Value::as_bool).unwrap_or(false);
+    let st = wv.get("state").and_then(Value::as_str).unwrap_or("");
+    if left || ruined || matches!(st, "ruined" | "cancelled") {
+        return false;
+    }
+    let is_dormant_in = |holder: Option<&Map<String, Value>>| {
+        holder
+            .and_then(|h| h.get("dormant"))
+            .and_then(Value::as_array)
+            .is_some_and(|arr| {
+                arr.iter()
+                    .any(|v| matches!(v.as_str(), Some("beast_pen" | "w:beast_pen")))
+            })
+    };
+    !(is_dormant_in(abode_for_pid) || is_dormant_in(res_for_pid) || is_dormant_in(Some(qi)))
 }
 
 fn colony_view(obj: &Map<String, Value>) -> ColonyRecordView {
@@ -450,7 +734,11 @@ fn colony_view(obj: &Map<String, Value>) -> ColonyRecordView {
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_owned(),
-        realm_index: obj.get("realm_index").and_then(Value::as_i64).unwrap_or(0),
+        realm_index: obj
+            .get("tier")
+            .or_else(|| obj.get("realm_index"))
+            .and_then(Value::as_i64)
+            .unwrap_or(0),
         population,
         active,
         dormant,

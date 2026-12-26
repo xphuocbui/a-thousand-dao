@@ -1,16 +1,18 @@
 //! Pure spiritual root (`LinhCan`) affinity, purity, variant lines, and Dao Do area-scale rules.
 
-use sim_core::{OrdMap, gmath};
+use sim_core::{GodotPcg32, OrdMap, gmath};
 use sim_data::{DataVal, GameData, PersonRecord};
 
 /// Dao Do area scaling kinds matching `dao_do_tree.gd`.
 pub const AREA_EXACT: u8 = 0;
-/// Dao Do area tied to one base or variant element.
+/// Dao Do area tied to one base element.
 pub const AREA_ELEMENT: u8 = 1;
+/// Dao Do area tied to one variant element.
+pub const AREA_VARIANT: u8 = 2;
 /// Dao Do border area averaging two elements.
-pub const AREA_BORDER: u8 = 2;
+pub const AREA_BORDER: u8 = 3;
 /// Dao Do primordial chaos area.
-pub const AREA_CHAOS: u8 = 3;
+pub const AREA_CHAOS: u8 = 4;
 
 /// Default five-element generating cycle used when `GameData::empty()` has no cycle loaded.
 pub const DEFAULT_ELEMENT_CYCLE: &[&str] = &["moc", "hoa", "tho", "kim", "thuy"];
@@ -182,6 +184,180 @@ impl LinhCan {
         }
         sum / (ids.len() as f64)
     }
+
+    /// Returns `true` if a derived variant's required base elements are all owned
+    /// (`false` for innate or unknown variants; matches `linh_can.gd:261-269`).
+    #[must_use]
+    pub fn requirement_met(&self, gd: &GameData, variant_id: &str) -> bool {
+        let Some(vdef) = variant_def(gd, variant_id) else {
+            return false;
+        };
+        if vdef.get("origin").and_then(DataVal::as_str) == Some("innate") {
+            return false;
+        }
+        for e in variant_requires(gd, variant_id) {
+            if !self.elements.contains_key(&e) {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// Formulas D1: probability that `variant_id` forms at current purities (`linh_can.gd:273-286`).
+    #[must_use]
+    pub fn variant_chance(&self, gd: &GameData, variant_id: &str) -> f64 {
+        let Some(vdef) = variant_def(gd, variant_id) else {
+            return 0.0;
+        };
+        let origin = vdef.get("origin").and_then(DataVal::as_str).unwrap_or("");
+        if origin == "innate" {
+            return gd
+                .character_attributes
+                .sections
+                .get("linh_can")
+                .and_then(|lc| lc.get("innate_chance"))
+                .and_then(|ic| ic.get(variant_id))
+                .and_then(DataVal::as_f64)
+                .unwrap_or(0.0);
+        }
+        let req = variant_requires(gd, variant_id);
+        let factor = if origin == "convergence" {
+            if req.len() > 2 {
+                linh_can_cfg_f64(gd, "chaos_factor", 5.0)
+            } else {
+                linh_can_cfg_f64(gd, "convergence_factor", 0.6)
+            }
+        } else {
+            linh_can_cfg_f64(gd, "transmutation_factor", 0.12)
+        };
+        let mut chance = factor;
+        for e in &req {
+            chance *= self.purity(e) / 100.0;
+        }
+        chance.min(1.0)
+    }
+
+    /// Formulas D2: derived variant purity from current base element purities, roads included
+    /// (`linh_can.gd:291-303`).
+    #[must_use]
+    pub fn derived_purity(&self, gd: &GameData, variant_id: &str) -> f64 {
+        let has_vp = gd
+            .character_attributes
+            .sections
+            .get("linh_can")
+            .and_then(|lc| lc.get("variant_parents"))
+            .and_then(DataVal::as_map)
+            .is_some_and(|vp| vp.contains_key(variant_id));
+        if has_vp {
+            return parent_purity(self, gd, variant_id).max(1.0);
+        }
+        let req = variant_requires(gd, variant_id);
+        if req.is_empty() {
+            return 0.0;
+        }
+        let mut product = 1.0_f64;
+        for e in &req {
+            product *= self.purity(e);
+        }
+        let mean = if product <= 0.0 {
+            0.0
+        } else {
+            gmath::pow(product, 1.0 / (req.len() as f64))
+        };
+        let factor = linh_can_cfg_f64(gd, "variant_purity_factor", 0.8);
+        gmath::roundf(factor * mean).max(1.0)
+    }
+
+    /// Recomputes every owned derived variant after element or road purity changes, and raises
+    /// innate variants to `max(current, parent_purity)` (`linh_can.gd:351-356`).
+    pub fn recompute_derived(&mut self, gd: &GameData) {
+        let ids: Vec<String> = self.variants.keys().cloned().collect();
+        for id in ids {
+            if variant_origin(gd, &id) != Some("innate") {
+                let dp = self.derived_purity(gd, &id);
+                self.variants.insert(id, dp);
+            } else {
+                let cur = self.variants.get(&id).copied().unwrap_or(0.0);
+                let pp = parent_purity(self, gd, &id);
+                self.variants.insert(id, cur.max(pp));
+            }
+        }
+    }
+
+    /// Capability #24 Mutation Awakening (`IC-W15-M1-C02B`, `linh_can.gd:336-346`):
+    /// rolls once for every derived variant that is not owned, not declined, and whose base
+    /// element requirements are met, in catalogue order. Returns newly formed variant IDs.
+    pub fn awakening_pass(&mut self, gd: &GameData, rng: &mut GodotPcg32) -> Vec<String> {
+        let mut formed = Vec::new();
+        for vdef in &gd.character_elements.variants {
+            let Some(id) = vdef.get("id").and_then(DataVal::as_str) else {
+                continue;
+            };
+            if self.variants.contains_key(id)
+                || self.declined.iter().any(|d| d == id)
+                || !self.requirement_met(gd, id)
+            {
+                continue;
+            }
+            if !self.rolled.iter().any(|r| r == id) {
+                self.rolled.push(id.to_owned());
+            }
+            if f64::from(rng.randf()) < self.variant_chance(gd, id) {
+                let dp = self.derived_purity(gd, id);
+                self.variants.insert(id.to_owned(), dp);
+                formed.push(id.to_owned());
+            }
+        }
+        formed
+    }
+
+    /// Serializes this [`LinhCan`] into the canonical [`DataVal`] map shape (`linh_can.gd:502-510`).
+    #[must_use]
+    pub fn to_dataval(&self) -> DataVal {
+        let f64_map = |src: &OrdMap<String, f64>| {
+            let mut m = OrdMap::with_capacity(src.len());
+            for (k, &v) in src.iter() {
+                let clean = if v.is_finite() { v } else { 0.0 };
+                m.insert(k.clone(), DataVal::Float(clean));
+            }
+            DataVal::Map(Box::new(m))
+        };
+        let str_list =
+            |src: &[String]| DataVal::List(src.iter().cloned().map(DataVal::Str).collect());
+        let mut root = OrdMap::with_capacity(5);
+        root.insert("elements".to_owned(), f64_map(&self.elements));
+        root.insert("variants".to_owned(), f64_map(&self.variants));
+        root.insert("road".to_owned(), f64_map(&self.road));
+        root.insert("rolled".to_owned(), str_list(&self.rolled));
+        root.insert("declined".to_owned(), str_list(&self.declined));
+        DataVal::Map(Box::new(root))
+    }
+
+    /// Serializes this [`LinhCan`] into a deterministic JSON object string matching `to_dict()`.
+    #[must_use]
+    pub fn to_json_string(&self) -> String {
+        let mut out = String::from("{");
+        out.push_str("\"elements\":");
+        write_f64_map_json(&mut out, &self.elements);
+        out.push_str(",\"variants\":");
+        write_f64_map_json(&mut out, &self.variants);
+        out.push_str(",\"road\":");
+        write_f64_map_json(&mut out, &self.road);
+        out.push_str(",\"rolled\":");
+        write_str_list_json(&mut out, &self.rolled);
+        out.push_str(",\"declined\":");
+        write_str_list_json(&mut out, &self.declined);
+        out.push('}');
+        out
+    }
+
+    /// Writes this [`LinhCan`] back onto [`PersonRecord::linh_can`] (`IC-W15-M1-C02B`).
+    pub fn write_to_person(&self, person: &mut PersonRecord) {
+        let raw = self.to_json_string();
+        if let Ok(val) = sim_data::parse_json_strict(raw.as_bytes(), "linh_can") {
+            person.linh_can = Some(val);
+        }
+    }
 }
 
 /// Active element generating cycle from `GameData`, falling back to [`DEFAULT_ELEMENT_CYCLE`].
@@ -210,7 +386,7 @@ pub fn generating_pairs(lc: &LinhCan, gd: &GameData) -> Vec<GeneratingPair> {
     for i in 0..len {
         let a = cycle[i];
         let b = cycle[(i + 1) % len];
-        if lc.elements.contains_key(&a.to_owned()) && lc.elements.contains_key(&b.to_owned()) {
+        if lc.elements.contains_key(a) && lc.elements.contains_key(b) {
             out.push(GeneratingPair {
                 from: a.to_owned(),
                 to: b.to_owned(),
@@ -231,7 +407,7 @@ pub fn purity(lc: &LinhCan, id: &str) -> f64 {
 pub fn weakest_element(lc: &LinhCan, gd: &GameData) -> Option<String> {
     let mut best: Option<(String, f64)> = None;
     for el in element_cycle(gd) {
-        if lc.elements.contains_key(&el.to_owned()) {
+        if lc.elements.contains_key(el) {
             let p = lc.purity(el);
             match &best {
                 None => best = Some((el.to_owned(), p)),
@@ -306,7 +482,7 @@ pub fn all_variant_lines(lc: &LinhCan, gd: &GameData) -> Vec<(String, VariantSta
         let Some(id) = vdef.get("id").and_then(DataVal::as_str) else {
             continue;
         };
-        if lc.variants.contains_key(&id.to_owned()) {
+        if lc.variants.contains_key(id) {
             let name = vdef.get("name").and_then(DataVal::as_str).unwrap_or(id);
             for line in variant_lines(lc, gd, id) {
                 out.push((name.to_owned(), line));
@@ -316,7 +492,7 @@ pub fn all_variant_lines(lc: &LinhCan, gd: &GameData) -> Vec<(String, VariantSta
     out
 }
 
-/// Dao Do v5 node area scale (`AREA_EXACT`, `AREA_ELEMENT`, `AREA_BORDER`, `AREA_CHAOS`).
+/// Dao Do v5 node area scale (`AREA_EXACT`, `AREA_ELEMENT`, `AREA_VARIANT`, `AREA_BORDER`, `AREA_CHAOS`).
 ///
 /// Mirrors `dao_do_tree.gd` lines 446-521:
 /// - `AREA_EXACT` => `1.0`
@@ -351,6 +527,14 @@ pub fn area_scales(
         AREA_ELEMENT => elements.first().map_or(1.0, |el| {
             element_area_scale(lc, gd, el, base_owned, base_absent)
         }),
+        AREA_VARIANT => elements.first().map_or(1.0, |el| {
+            let base = if lc.variants.contains_key(*el) {
+                base_owned
+            } else {
+                base_absent
+            };
+            base + lc.purity(el) / 100.0
+        }),
         AREA_BORDER => {
             if elements.len() < 2 {
                 return elements.first().map_or(1.0, |el| {
@@ -368,7 +552,8 @@ pub fn area_scales(
                 let p = weakest_element(lc, gd).map_or(0.0, |el| lc.purity(&el));
                 base_owned + p / 100.0
             } else {
-                base_absent
+                // A closed gate still pays the road purity (v1 `dao_do_tree.gd:521-528`).
+                base_absent + lc.purity("hon_don") / 100.0
             }
         }
         _ => 1.0,
@@ -397,7 +582,7 @@ fn element_area_scale(
     let mut best = lc.purity(el);
     for vdef in &gd.character_elements.variants {
         if let Some(vid) = vdef.get("id").and_then(DataVal::as_str)
-            && lc.variants.contains_key(&vid.to_owned())
+            && lc.variants.contains_key(vid)
             && variant_parents(gd, vid).iter().any(|p| p == el)
         {
             owned = true;
@@ -419,7 +604,7 @@ pub fn pair_bonus_pct(gd: &GameData) -> f64 {
 pub fn element_name<'a>(gd: &'a GameData, id: &'a str) -> &'a str {
     gd.character_elements
         .elements
-        .get(&id.to_owned())
+        .get(id)
         .and_then(|v| v.get("name"))
         .and_then(DataVal::as_str)
         .unwrap_or(id)
@@ -443,13 +628,73 @@ pub fn variant_parents(gd: &GameData, variant_id: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
+fn variant_def<'a>(gd: &'a GameData, variant_id: &str) -> Option<&'a DataVal> {
+    gd.character_elements
+        .variants
+        .iter()
+        .find(|v| v.get("id").and_then(DataVal::as_str) == Some(variant_id))
+}
+
+fn variant_requires(gd: &GameData, variant_id: &str) -> Vec<String> {
+    variant_def(gd, variant_id)
+        .and_then(|v| v.get("requires"))
+        .and_then(DataVal::as_list)
+        .map(|list| {
+            list.iter()
+                .filter_map(DataVal::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 fn variant_origin<'a>(gd: &'a GameData, variant_id: &str) -> Option<&'a str> {
-    for vdef in &gd.character_elements.variants {
-        if vdef.get("id").and_then(DataVal::as_str) == Some(variant_id) {
-            return vdef.get("origin").and_then(DataVal::as_str);
+    variant_def(gd, variant_id).and_then(|v| v.get("origin").and_then(DataVal::as_str))
+}
+
+fn push_json_str(out: &mut String, s: &str) {
+    out.push('"');
+    for ch in s.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => {
+                use std::fmt::Write;
+                let _ = write!(out, "\\u{:04x}", c as u32);
+            }
+            c => out.push(c),
         }
     }
-    None
+    out.push('"');
+}
+
+fn write_f64_map_json(out: &mut String, map: &OrdMap<String, f64>) {
+    use std::fmt::Write;
+    out.push('{');
+    for (idx, (k, &v)) in map.iter().enumerate() {
+        if idx > 0 {
+            out.push(',');
+        }
+        push_json_str(out, k);
+        out.push(':');
+        let clean = if v.is_finite() && v != 0.0 { v } else { 0.0 };
+        let _ = write!(out, "{clean}");
+    }
+    out.push('}');
+}
+
+fn write_str_list_json(out: &mut String, list: &[String]) {
+    out.push('[');
+    for (idx, item) in list.iter().enumerate() {
+        if idx > 0 {
+            out.push(',');
+        }
+        push_json_str(out, item);
+    }
+    out.push(']');
 }
 
 fn linh_can_cfg_f64(gd: &GameData, key: &str, default: f64) -> f64 {

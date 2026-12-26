@@ -148,7 +148,10 @@ test("Wave 2 Map Shell: 705-province WebGL map, TooltipChain, Outliner/Lens ADR-
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("tooltip-card-0")).toHaveCount(0);
 
-  // Open Outliner from the top-bar icon button (closed by default on clean v1 map), then pin `v1` -> invariant sim_hash!
+  // Outliner starts open by default (Wave 15 RC15-8A-P3-01 / IC-W15-M1-SETTINGS); exercise top-bar toggle close -> re-open, then pin `v1` -> invariant sim_hash!
+  await expect(page.getByTestId("outliner-panel")).toBeVisible();
+  await page.getByTestId("btn-toggle-outliner-bar").click();
+  await expect(page.getByTestId("outliner-panel")).toHaveCount(0);
   await page.getByTestId("btn-toggle-outliner-bar").click();
   await expect(page.getByTestId("outliner-panel")).toBeVisible();
   await page.getByLabel("Pin ID").fill("v1");

@@ -8,7 +8,8 @@
 
 import type { CSSProperties } from "react";
 import type { ProvinceListView, ProvinceRow } from "@ttd/bridge-types";
-import type { L10nStore } from "../../l10n/index.js";
+import { PSEUDO_LOCALE, pseudoTransform, trUiText, type L10nStore } from "../../l10n/index.js";
+import { numericProvId } from "../shell/shared_session.js";
 
 export const PROVINCE_PAGE_SIZE = 8;
 
@@ -52,11 +53,6 @@ function formatCompact(n: number): string {
   return n >= 100 ? n.toFixed(0) : n.toFixed(1);
 }
 
-function numericProvId(rawId: string): number {
-  const m = /^v?(\d+)$/.exec(rawId.trim());
-  return m !== null ? Number.parseInt(m[1] ?? "0", 10) : 0;
-}
-
 /** Compact collapsible province table wired straight to live `WorldDb::provinces`. */
 export function ProvinceLedgerPanel({
   open,
@@ -65,7 +61,7 @@ export function ProvinceLedgerPanel({
   busy,
   selectedProvinceId,
   pinnedIds,
-  l10n: _l10n,
+  l10n,
   onPage,
   onSelectProvince,
   onTogglePin,
@@ -74,6 +70,10 @@ export function ProvinceLedgerPanel({
   if (!open) {
     return null;
   }
+  const rawLoc = l10n?.activeLocale() ?? "en";
+  const uiLoc = rawLoc === "vi" || rawLoc === "zh_CN" || rawLoc === PSEUDO_LOCALE ? rawLoc : "en";
+  const tx = (en: string, vi: string, zh: string): string =>
+    uiLoc === PSEUDO_LOCALE ? pseudoTransform(en) : trUiText(uiLoc, en, vi, zh, l10n);
   const pageEnd =
     provinces !== null ? Math.min(provinces.offset + provinces.rows.length, provinces.total) : 0;
 
@@ -81,7 +81,7 @@ export function ProvinceLedgerPanel({
     <section
       className="ttd-panel"
       style={PANEL_STYLE}
-      aria-label="Live World Provinces"
+      aria-label={tx("Live World Provinces", "Danh sách châu quận", "世界州郡列表")}
       data-testid="province-ledger-panel"
     >
       <div
@@ -96,12 +96,12 @@ export function ProvinceLedgerPanel({
           style={{
             margin: 0,
             fontFamily: "var(--ttd-font-heading)",
-            fontSize: 16,
+            fontSize: "var(--ttd-text-body)",
             color: "var(--ttd-brass)",
             whiteSpace: "nowrap",
           }}
         >
-          Provinces
+          {tx("Provinces", "Châu quận", "州郡")}
         </h2>
         <span
           style={{
@@ -113,14 +113,14 @@ export function ProvinceLedgerPanel({
           data-testid="province-page-info"
         >
           {provinces !== null && provinces.total > 0
-            ? `${provinces.offset + 1}–${pageEnd} of ${provinces.total}`
-            : "0 provinces"}
+            ? `${provinces.offset + 1}–${pageEnd} / ${provinces.total}`
+            : tx("0 provinces", "0 châu quận", "0 州郡")}
         </span>
         <button
           type="button"
           className="ttd-btn ttd-btn-compact"
           style={{ padding: "1px 6px" }}
-          aria-label="Close provinces ledger"
+          aria-label={tx("Close", "Đóng", "关闭")}
           onClick={onClose}
           data-testid="btn-toggle-ledger"
         >
@@ -135,10 +135,10 @@ export function ProvinceLedgerPanel({
         <thead>
           <tr style={{ color: "var(--ttd-brass)", borderBottom: "1px solid var(--ttd-brass)" }}>
             <th style={CELL_STYLE}>ID</th>
-            <th style={CELL_STYLE}>Name</th>
-            <th style={{ ...CELL_STYLE, textAlign: "right" }}>Pop</th>
-            <th style={{ ...CELL_STYLE, textAlign: "right" }}>Qi</th>
-            <th style={{ ...CELL_STYLE, textAlign: "center", width: 24 }}>★</th>
+            <th style={CELL_STYLE}>{tx("Name", "Tên", "名称")}</th>
+            <th style={{ ...CELL_STYLE, textAlign: "right" }}>{tx("Pop", "Dân", "人口")}</th>
+            <th style={{ ...CELL_STYLE, textAlign: "right" }}>{tx("Qi", "Linh", "灵气")}</th>
+            <th style={{ ...CELL_STYLE, textAlign: "center", width: 24 }}>◆</th>
           </tr>
         </thead>
         <tbody>
@@ -150,11 +150,19 @@ export function ProvinceLedgerPanel({
               return (
                 <tr
                   key={row.id}
+                  tabIndex={0}
                   style={{
                     cursor: "pointer",
                     backgroundColor: isSelected ? "var(--ttd-parchment-dim)" : "transparent",
                   }}
                   onClick={(ev) => onSelectProvince(row, ev.clientX, ev.clientY)}
+                  onKeyDown={(ev) => {
+                    if (ev.key === "Enter" || ev.key === " ") {
+                      ev.preventDefault();
+                      const rect = ev.currentTarget.getBoundingClientRect();
+                      onSelectProvince(row, rect.right, rect.top);
+                    }
+                  }}
                 >
                   <td style={{ ...CELL_STYLE, color: "var(--ttd-amber-wood)" }}>{row.id}</td>
                   <td
@@ -178,15 +186,15 @@ export function ProvinceLedgerPanel({
                     <button
                       type="button"
                       className="ttd-tooltip-link"
-                      style={{ borderBottom: "none", fontSize: 12 }}
-                      aria-label={isPinned ? `Unpin ${row.name}` : `Pin ${row.name}`}
+                      style={{ borderBottom: "none", fontSize: "var(--ttd-text-compact)" }}
+                      aria-label={isPinned ? `${tx("Unpin", "Bỏ ghim", "取消固定")} ${row.name}` : `${tx("Pin", "Ghim", "固定")} ${row.name}`}
                       data-testid={`btn-pin-${row.id}`}
                       onClick={(ev) => {
                         ev.stopPropagation();
                         onTogglePin(row.id);
                       }}
                     >
-                      {isPinned ? "★" : "☆"}
+                      {isPinned ? "◆" : "◇"}
                     </button>
                   </td>
                 </tr>
@@ -203,7 +211,7 @@ export function ProvinceLedgerPanel({
                   padding: "10px 4px",
                 }}
               >
-                Import Y200 World to load 705 provinces.
+                {tx("Import Y200 World to load 705 provinces.", "Nhập thế giới Y200 để tải 705 châu quận.", "导入 Y200 世界以加载 705 个州郡。")}
               </td>
             </tr>
           )}
@@ -219,7 +227,7 @@ export function ProvinceLedgerPanel({
           onClick={() => onPage(-PROVINCE_PAGE_SIZE)}
           data-testid="btn-prev-provinces"
         >
-          Prev
+          {tx("Prev", "Trước", "上一页")}
         </button>
         <button
           type="button"
@@ -233,7 +241,7 @@ export function ProvinceLedgerPanel({
           onClick={() => onPage(PROVINCE_PAGE_SIZE)}
           data-testid="btn-next-provinces"
         >
-          Next
+          {tx("Next", "Sau", "下一页")}
         </button>
       </div>
     </section>

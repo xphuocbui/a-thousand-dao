@@ -11,14 +11,60 @@ use serde::{Deserialize, Deserializer};
 use serde_json::{Map, Number, Value};
 use sim_core::{OrdMap, SimError, SimResult};
 
+/// Snapshot of top-level monolith `.json` files and shard manifest directories within one root.
+#[derive(Debug, Clone, Default)]
+pub struct AssetRootLayer {
+    /// Monolith `.json` filenames directly under the root layer.
+    pub json_files: Vec<String>,
+    /// Immediate subdirectory names containing `_shard_manifest.json` within this root layer.
+    pub shard_dirs: Vec<String>,
+}
+
 /// Abstract read-only asset provider decoupling `sim-data` from filesystem I/O.
 pub trait AssetSource {
     /// Reads UTF-8 bytes for a logical data path (for example `"provinces.json"`).
     fn read_bytes(&self, logical_path: &str) -> SimResult<Vec<u8>>;
 
+    /// Returns `true` when `logical_path` resolves from an override layer separate from base.
+    fn is_override_path(&self, _logical_path: &str) -> bool {
+        false
+    }
+
+    /// Fallible variant of [`Self::is_override_path`] that propagates security invariants
+    /// (such as escaping or dangling symlinks) instead of flattening them to `false`.
+    fn try_is_override_path(&self, logical_path: &str) -> SimResult<bool> {
+        Ok(self.is_override_path(logical_path))
+    }
+
+    /// Returns `true` when `logical_path` exists strictly inside the override layer.
+    fn exists_in_override(&self, logical_path: &str) -> bool {
+        self.is_override_path(logical_path)
+    }
+
+    /// Fallible variant of [`Self::exists_in_override`] that propagates security invariants.
+    fn try_exists_in_override(&self, logical_path: &str) -> SimResult<bool> {
+        self.try_is_override_path(logical_path)
+    }
+
+    /// Reads bytes strictly from the override layer (falling back to `read_bytes` when single-layer).
+    fn read_bytes_in_override(&self, logical_path: &str) -> SimResult<Vec<u8>> {
+        self.read_bytes(logical_path)
+    }
+
+    /// Reads bytes strictly from the base layer (falling back to `read_bytes` when single-layer).
+    fn read_bytes_in_base(&self, logical_path: &str) -> SimResult<Vec<u8>> {
+        self.read_bytes(logical_path)
+    }
+
     /// Returns `true` when `logical_path` exists in the source or its override.
     fn exists(&self, logical_path: &str) -> bool {
         self.read_bytes(logical_path).is_ok()
+    }
+
+    /// Fallible variant of [`Self::exists`] that propagates security invariants instead of
+    /// flattening them to `false`.
+    fn try_exists(&self, logical_path: &str) -> SimResult<bool> {
+        Ok(self.exists(logical_path))
     }
 
     /// Lists filenames (relative to `dir`, or root when `dir` is `""`) matching `*.json`.
@@ -30,23 +76,133 @@ pub trait AssetSource {
     fn list_subdirs(&self, _dir: &str) -> SimResult<Vec<String>> {
         Ok(Vec::new())
     }
+
+    /// Returns per-root layer snapshots ordered base-then-override so dual-existence checks run
+    /// within a single root while an override root cleanly switches monolith <-> sharded form.
+    fn discover_layers(&self) -> SimResult<Option<Vec<AssetRootLayer>>> {
+        Ok(None)
+    }
+
+    /// Resolves whether `stem` comes from a monolith or shard directory, honoring override
+    /// layer precedence when the source separates base and override roots.
+    fn resolve_stem_kind(&self, stem: &str) -> SimResult<Option<crate::shard::LoadedSourceKind>> {
+        let (mono_path, manifest_path) = validate_stem(stem)?;
+        let has_mono = self.try_exists(&mono_path)?;
+        let has_shard = self.try_exists(&manifest_path)?;
+        if has_mono && has_shard {
+            return Err(SimError::Invariant {
+                reason: format!(
+                    "dual-existence error: both '{mono_path}' and '{manifest_path}' exist"
+                ),
+            });
+        }
+        if has_mono {
+            return Ok(Some(crate::shard::LoadedSourceKind::Monolith));
+        }
+        if has_shard {
+            return Ok(Some(crate::shard::LoadedSourceKind::Sharded));
+        }
+        Ok(None)
+    }
+}
+
+fn is_windows_reserved_device_name(seg: &str) -> bool {
+    let base = seg.split('.').next().unwrap_or(seg).trim_end_matches(' ');
+    let upper = base.to_ascii_uppercase();
+    matches!(
+        upper.as_str(),
+        "CON"
+            | "PRN"
+            | "AUX"
+            | "NUL"
+            | "CONIN$"
+            | "CONOUT$"
+            | "COM1"
+            | "COM2"
+            | "COM3"
+            | "COM4"
+            | "COM5"
+            | "COM6"
+            | "COM7"
+            | "COM8"
+            | "COM9"
+            | "LPT1"
+            | "LPT2"
+            | "LPT3"
+            | "LPT4"
+            | "LPT5"
+            | "LPT6"
+            | "LPT7"
+            | "LPT8"
+            | "LPT9"
+    )
+}
+
+/// Strips `suffix` ASCII case-insensitively on a UTF-8 char boundary.
+#[must_use]
+pub(crate) fn strip_suffix_ci<'a>(s: &'a str, suffix: &str) -> Option<&'a str> {
+    let cut = s.len().checked_sub(suffix.len())?;
+    if s.is_char_boundary(cut) && s[cut..].eq_ignore_ascii_case(suffix) {
+        Some(&s[..cut])
+    } else {
+        None
+    }
+}
+
+/// Strips a trailing `.json` suffix ASCII case-insensitively.
+#[must_use]
+pub(crate) fn strip_json_suffix_ci(name: &str) -> Option<&str> {
+    strip_suffix_ci(name, ".json")
+}
+
+fn strip_prefix_ci<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
+    if s.len() >= prefix.len()
+        && s.is_char_boundary(prefix.len())
+        && s[..prefix.len()].eq_ignore_ascii_case(prefix)
+    {
+        Some(&s[prefix.len()..])
+    } else {
+        None
+    }
 }
 
 /// Validates that a logical relative path does not escape its asset root.
+///
+/// `:` is refused everywhere: on Windows `C:/x` and `C:x` replace the root when joined.
+/// Trailing dots/spaces and Windows reserved device names are also refused cross-platform.
 pub fn validate_logical_path(path: &str) -> SimResult<String> {
     let normalized = path.replace('\\', "/");
     if normalized.is_empty()
         || normalized.starts_with('/')
-        || normalized.contains('\0')
-        || normalized
-            .split('/')
-            .any(|seg| seg.is_empty() || seg == "." || seg == "..")
+        || normalized.contains(['\0', ':'])
+        || normalized.split('/').any(|seg| {
+            seg.is_empty()
+                || seg == "."
+                || seg == ".."
+                || seg.ends_with('.')
+                || seg.ends_with(' ')
+                || is_windows_reserved_device_name(seg)
+        })
     {
         return Err(SimError::InvalidRequest {
             reason: format!("invalid logical asset path '{path}'"),
         });
     }
     Ok(normalized)
+}
+
+/// Validates a single-segment logical stem name and returns its validated
+/// `(monolith_path, manifest_path)` pair.
+pub(crate) fn validate_stem(stem: &str) -> SimResult<(String, String)> {
+    if stem.is_empty() || stem == "." || stem == ".." || stem.contains(['/', '\\', ':', '\0']) {
+        return Err(SimError::InvalidRequest {
+            reason: format!("invalid active data stem '{stem}'"),
+        });
+    }
+    let mono_path = validate_logical_path(&format!("{stem}.json"))?;
+    let manifest_path =
+        validate_logical_path(&format!("{stem}/{}", crate::shard::SHARD_MANIFEST_FILE))?;
+    Ok((mono_path, manifest_path))
 }
 
 /// In-memory [`AssetSource`] suitable for WASM bundles and deterministic unit tests.
@@ -64,23 +220,46 @@ impl MemoryAssetSource {
     }
 
     /// Inserts or replaces a base asset at `logical_path`.
+    ///
+    /// Path validation is deferred until read/exists calls so callers can populate fixtures directly.
     pub fn insert(&mut self, logical_path: impl Into<String>, bytes: Vec<u8>) {
         let key = logical_path.into().replace('\\', "/");
         self.files.insert(key, bytes);
     }
 
     /// Inserts or replaces a whole-file override at `logical_path`.
+    ///
+    /// Path validation is deferred until read/exists calls so callers can populate fixtures directly.
     pub fn insert_override(&mut self, logical_path: impl Into<String>, bytes: Vec<u8>) {
         let key = logical_path.into().replace('\\', "/");
         self.override_files.insert(key, bytes);
     }
 
-    fn lookup(&self, key: &str) -> Option<&[u8]> {
-        let owned = key.to_owned();
-        if let Some(bytes) = self.override_files.get(&owned) {
-            return Some(bytes.as_slice());
+    fn find_unique_ci<'a>(
+        map: &'a OrdMap<String, Vec<u8>>,
+        key: &str,
+    ) -> SimResult<Option<&'a [u8]>> {
+        let mut found: Option<(&'a str, &'a [u8])> = None;
+        for (k, v) in map.iter() {
+            if k.eq_ignore_ascii_case(key) {
+                if let Some((prev_k, _)) = found {
+                    return Err(SimError::Invariant {
+                        reason: format!(
+                            "case-colliding asset paths '{prev_k}' and '{k}' in same memory layer"
+                        ),
+                    });
+                }
+                found = Some((k.as_str(), v.as_slice()));
+            }
         }
-        self.files.get(&owned).map(Vec::as_slice)
+        Ok(found.map(|(_, bytes)| bytes))
+    }
+
+    fn lookup(&self, key: &str) -> SimResult<Option<&[u8]>> {
+        if let Some(bytes) = Self::find_unique_ci(&self.override_files, key)? {
+            return Ok(Some(bytes));
+        }
+        Self::find_unique_ci(&self.files, key)
     }
 
     fn collect_keys(&self) -> Vec<String> {
@@ -100,7 +279,44 @@ impl MemoryAssetSource {
 impl AssetSource for MemoryAssetSource {
     fn read_bytes(&self, logical_path: &str) -> SimResult<Vec<u8>> {
         let key = validate_logical_path(logical_path)?;
-        self.lookup(&key)
+        self.lookup(&key)?
+            .map(<[u8]>::to_vec)
+            .ok_or(SimError::NotFound {
+                kind: "asset",
+                id: key,
+            })
+    }
+
+    fn is_override_path(&self, logical_path: &str) -> bool {
+        self.try_is_override_path(logical_path).unwrap_or(false)
+    }
+
+    fn try_is_override_path(&self, logical_path: &str) -> SimResult<bool> {
+        let key = validate_logical_path(logical_path)?;
+        Ok(Self::find_unique_ci(&self.override_files, &key)?.is_some())
+    }
+
+    fn exists_in_override(&self, logical_path: &str) -> bool {
+        self.is_override_path(logical_path)
+    }
+
+    fn try_exists_in_override(&self, logical_path: &str) -> SimResult<bool> {
+        self.try_is_override_path(logical_path)
+    }
+
+    fn read_bytes_in_override(&self, logical_path: &str) -> SimResult<Vec<u8>> {
+        let key = validate_logical_path(logical_path)?;
+        Self::find_unique_ci(&self.override_files, &key)?
+            .map(<[u8]>::to_vec)
+            .ok_or(SimError::NotFound {
+                kind: "asset",
+                id: key,
+            })
+    }
+
+    fn read_bytes_in_base(&self, logical_path: &str) -> SimResult<Vec<u8>> {
+        let key = validate_logical_path(logical_path)?;
+        Self::find_unique_ci(&self.files, &key)?
             .map(<[u8]>::to_vec)
             .ok_or(SimError::NotFound {
                 kind: "asset",
@@ -109,9 +325,12 @@ impl AssetSource for MemoryAssetSource {
     }
 
     fn exists(&self, logical_path: &str) -> bool {
-        validate_logical_path(logical_path)
-            .ok()
-            .is_some_and(|key| self.lookup(&key).is_some())
+        self.try_exists(logical_path).unwrap_or(false)
+    }
+
+    fn try_exists(&self, logical_path: &str) -> SimResult<bool> {
+        let key = validate_logical_path(logical_path)?;
+        Ok(self.lookup(&key)?.is_some())
     }
 
     fn list_json_files(&self, dir: &str) -> SimResult<Vec<String>> {
@@ -122,10 +341,10 @@ impl AssetSource for MemoryAssetSource {
         };
         let mut out = Vec::new();
         for key in self.collect_keys() {
-            let Some(rest) = key.strip_prefix(&prefix) else {
+            let Some(rest) = strip_prefix_ci(&key, &prefix) else {
                 continue;
             };
-            if !rest.contains('/') && rest.ends_with(".json") {
+            if !rest.contains('/') && strip_json_suffix_ci(rest).is_some() {
                 out.push(rest.to_owned());
             }
         }
@@ -141,7 +360,7 @@ impl AssetSource for MemoryAssetSource {
         };
         let mut seen: OrdMap<String, ()> = OrdMap::new();
         for key in self.collect_keys() {
-            let Some(rest) = key.strip_prefix(&prefix) else {
+            let Some(rest) = strip_prefix_ci(&key, &prefix) else {
                 continue;
             };
             if let Some((first, _)) = rest.split_once('/') {
@@ -152,141 +371,68 @@ impl AssetSource for MemoryAssetSource {
         out.sort();
         Ok(out)
     }
-}
 
-/// Filesystem-backed [`AssetSource`] (non-WASM only) with optional whole-file override dir.
-#[cfg(not(target_arch = "wasm32"))]
-#[derive(Debug, Clone)]
-pub struct FsAssetSource {
-    base_dir: std::path::PathBuf,
-    override_dir: Option<std::path::PathBuf>,
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-impl FsAssetSource {
-    /// Creates a filesystem asset source rooted at `base_dir` with optional `override_dir`.
-    #[must_use]
-    pub fn new(
-        base_dir: impl Into<std::path::PathBuf>,
-        override_dir: Option<std::path::PathBuf>,
-    ) -> Self {
-        Self {
-            base_dir: base_dir.into(),
-            override_dir,
-        }
-    }
-
-    fn resolve_read_path(&self, normalized: &str) -> Option<std::path::PathBuf> {
-        if let Some(ov) = &self.override_dir {
-            let candidate = ov.join(normalized);
-            if candidate.is_file() {
-                return Some(candidate);
+    fn discover_layers(&self) -> SimResult<Option<Vec<AssetRootLayer>>> {
+        let layer_of = |map: &OrdMap<String, Vec<u8>>| -> AssetRootLayer {
+            let mut json_files = Vec::new();
+            let mut shard_seen: OrdMap<String, ()> = OrdMap::new();
+            let manifest_suffix = format!("/{}", crate::shard::SHARD_MANIFEST_FILE);
+            for key in map.keys() {
+                if !key.contains('/') && strip_json_suffix_ci(key).is_some() {
+                    json_files.push(key.clone());
+                } else if let Some(dir) = strip_suffix_ci(key, &manifest_suffix)
+                    && !dir.contains('/')
+                    && !dir.is_empty()
+                {
+                    shard_seen.insert(dir.to_owned(), ());
+                }
             }
-        }
-        let candidate = self.base_dir.join(normalized);
-        candidate.is_file().then_some(candidate)
-    }
-
-    fn dir_candidates(&self, dir: &str) -> SimResult<Vec<std::path::PathBuf>> {
-        let mut dirs = Vec::new();
-        if dir.is_empty() {
-            dirs.push(self.base_dir.clone());
-            if let Some(ov) = &self.override_dir {
-                dirs.push(ov.clone());
+            json_files.sort();
+            let mut shard_dirs: Vec<String> = shard_seen.keys().cloned().collect();
+            shard_dirs.sort();
+            AssetRootLayer {
+                json_files,
+                shard_dirs,
             }
-        } else {
-            let normalized = validate_logical_path(dir)?;
-            dirs.push(self.base_dir.join(&normalized));
-            if let Some(ov) = &self.override_dir {
-                dirs.push(ov.join(&normalized));
-            }
-        }
-        Ok(dirs)
-    }
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-impl AssetSource for FsAssetSource {
-    fn read_bytes(&self, logical_path: &str) -> SimResult<Vec<u8>> {
-        use std::io::Read;
-
-        let normalized = validate_logical_path(logical_path)?;
-        let Some(full_path) = self.resolve_read_path(&normalized) else {
-            return Err(SimError::NotFound {
-                kind: "asset",
-                id: normalized,
-            });
         };
-        let mut file = std::fs::File::open(&full_path).map_err(|err| SimError::Invariant {
-            reason: format!("failed to open asset '{normalized}': {err}"),
-        })?;
-        let mut bytes = Vec::new();
-        file.read_to_end(&mut bytes)
-            .map_err(|err| SimError::Invariant {
-                reason: format!("failed to read asset '{normalized}': {err}"),
-            })?;
-        Ok(bytes)
-    }
-
-    fn exists(&self, logical_path: &str) -> bool {
-        validate_logical_path(logical_path)
-            .ok()
-            .is_some_and(|norm| self.resolve_read_path(&norm).is_some())
-    }
-
-    fn list_json_files(&self, dir: &str) -> SimResult<Vec<String>> {
-        let mut seen: OrdMap<String, ()> = OrdMap::new();
-        for root in self.dir_candidates(dir)? {
-            if !root.is_dir() {
-                continue;
-            }
-            let entries = std::fs::read_dir(&root).map_err(|err| SimError::Invariant {
-                reason: format!("failed to read asset dir '{dir}': {err}"),
-            })?;
-            for entry in entries {
-                let entry = entry.map_err(|err| SimError::Invariant {
-                    reason: format!("failed to iterate asset dir '{dir}': {err}"),
-                })?;
-                let path = entry.path();
-                if path.is_file()
-                    && let Some(name) = path.file_name().and_then(|n| n.to_str())
-                    && name.ends_with(".json")
-                {
-                    seen.insert(name.to_owned(), ());
-                }
-            }
+        let mut layers = vec![layer_of(&self.files)];
+        if !self.override_files.is_empty() {
+            layers.push(layer_of(&self.override_files));
         }
-        let mut out: Vec<String> = seen.iter().map(|(k, ())| k.clone()).collect();
-        out.sort();
-        Ok(out)
+        Ok(Some(layers))
     }
 
-    fn list_subdirs(&self, dir: &str) -> SimResult<Vec<String>> {
-        let mut seen: OrdMap<String, ()> = OrdMap::new();
-        for root in self.dir_candidates(dir)? {
-            if !root.is_dir() {
-                continue;
+    fn resolve_stem_kind(&self, stem: &str) -> SimResult<Option<crate::shard::LoadedSourceKind>> {
+        let (mono_path, manifest_path) = validate_stem(stem)?;
+        let check_map = |map: &OrdMap<String, Vec<u8>>| {
+            let has_mono = Self::find_unique_ci(map, &mono_path)?.is_some();
+            let has_shard = Self::find_unique_ci(map, &manifest_path)?.is_some();
+            if has_mono && has_shard {
+                Err(SimError::Invariant {
+                    reason: format!(
+                        "dual-existence error: both '{mono_path}' and '{manifest_path}' exist"
+                    ),
+                })
+            } else if has_mono {
+                Ok(Some(crate::shard::LoadedSourceKind::Monolith))
+            } else if has_shard {
+                Ok(Some(crate::shard::LoadedSourceKind::Sharded))
+            } else {
+                Ok(None)
             }
-            let entries = std::fs::read_dir(&root).map_err(|err| SimError::Invariant {
-                reason: format!("failed to read asset dir '{dir}': {err}"),
-            })?;
-            for entry in entries {
-                let entry = entry.map_err(|err| SimError::Invariant {
-                    reason: format!("failed to iterate asset dir '{dir}': {err}"),
-                })?;
-                let path = entry.path();
-                if path.is_dir()
-                    && let Some(name) = path.file_name().and_then(|n| n.to_str())
-                {
-                    seen.insert(name.to_owned(), ());
-                }
-            }
-        }
-        let mut out: Vec<String> = seen.iter().map(|(k, ())| k.clone()).collect();
-        out.sort();
-        Ok(out)
+        };
+        let ov_kind = if !self.override_files.is_empty() {
+            check_map(&self.override_files)?
+        } else {
+            None
+        };
+        let base_kind = check_map(&self.files)?;
+        Ok(ov_kind.or(base_kind))
     }
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+pub use crate::loader_fs::{FsAssetSource, MAX_ASSET_FILE_BYTES};
 
 /// Wrapper around [`serde_json::Value`] whose deserializer rejects duplicate object keys.
 #[derive(Debug, Clone)]

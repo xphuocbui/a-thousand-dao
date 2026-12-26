@@ -403,7 +403,7 @@ export async function auditLayout(
 
     const isPureIcon = (txt: string): boolean => {
       const trimmed = txt.trim();
-      return trimmed.length === 0 || /^[✕×▾▸←→★☆−+0…·—\-▸•]+$/u.test(trimmed);
+      return trimmed.length === 0 || /^[✕×▾▸←→◆◇✦◈★☆−+0…·—\-▸•]+$/u.test(trimmed);
     };
 
     for (const sel of selectors) {
@@ -548,8 +548,32 @@ export async function closeAllShellSurfaces(page: Page): Promise<void> {
     await page.getByTestId("btn-window-close").click({ timeout: 10_000 });
     await expect(page.getByTestId("window-host-drawer")).toHaveCount(0, { timeout: 10_000 });
   }
-  if ((await page.getByTestId("btn-fullscreen-back").count()) > 0) {
-    await page.getByTestId("btn-fullscreen-back").click({ timeout: 10_000 });
-    await expect(page.getByTestId("full-screen-host")).toHaveCount(0, { timeout: 10_000 });
+
+  const fullHost = page.getByTestId("full-screen-host");
+  for (let attempt = 0; attempt < 10 && (await fullHost.count()) > 0; attempt += 1) {
+    const leaveBtn = page.getByTestId("btn-fullscreen-leave");
+    const backBtn = page.getByTestId("btn-fullscreen-back");
+    const fightBackBtn = page.getByTestId("btn-fight-back-map");
+    const verdictBackBtn = page.getByTestId("btn-verdict-back-map");
+
+    if ((await leaveBtn.count()) > 0 && (await leaveBtn.isVisible())) {
+      await leaveBtn.click({ timeout: 10_000 });
+    } else if ((await backBtn.count()) > 0 && (await backBtn.isVisible())) {
+      await backBtn.click({ timeout: 10_000 });
+    } else if ((await fightBackBtn.count()) > 0 && (await fightBackBtn.isVisible())) {
+      await fightBackBtn.click({ timeout: 10_000 });
+    } else if ((await verdictBackBtn.count()) > 0 && (await verdictBackBtn.isVisible())) {
+      await verdictBackBtn.click({ timeout: 10_000 });
+    } else {
+      // Never press Escape blindly on a live FightScreen (`use_shell_hotkeys` routes it to Settings).
+      const kind = await fullHost.getAttribute("data-fullscreen-kind");
+      if (kind !== "fight") {
+        await page.keyboard.press("Escape");
+      }
+    }
+
+    if ((await fullHost.count()) === 0) break;
+    await page.waitForTimeout(100);
   }
+  await expect(fullHost).toHaveCount(0, { timeout: 10_000 });
 }

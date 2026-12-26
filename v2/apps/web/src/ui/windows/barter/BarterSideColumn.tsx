@@ -12,7 +12,6 @@ import {
   formatLt,
   humanizeSlug,
   resolveItemIcon,
-  uiText,
   type UiLang,
 } from "../../components/index.js";
 
@@ -31,7 +30,7 @@ export function BarterSideColumn({
   items,
   selectedIds,
   emptyText,
-  lang,
+  lang: _lang,
   sideTestId,
   onToggle,
 }: BarterSideColumnProps) {
@@ -153,7 +152,7 @@ export function BarterSideColumn({
           height={240}
           getItemKey={(it) => it.item_id}
           renderItem={(it) => renderRow(it)}
-          emptyState={uiText(lang, emptyText, emptyText)}
+          emptyState={emptyText}
         />
       ) : items.length === 0 ? (
         <div style={{ ...NOTICE_STYLE, border: "none", borderRadius: 0 }}>{emptyText}</div>

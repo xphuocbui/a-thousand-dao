@@ -2,19 +2,20 @@
 //!
 //! Mirrors `src/gameplay/economy/market_auctions_pool.gd`.
 
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use sim_core::{ItemId, OrdMap, PersonId, PlaceId, SectId, fnv1a_32_str, gmath};
-use sim_data::EventRecord;
-use sim_state::{Holder, MoneyCause, WorldDb, parse_prefixed_id};
+use sim_state::{FeeLotKey, Holder, WorldDb, parse_prefixed_id};
 
+use crate::bilingual::{BilingualEvent, log_bilingual};
 use crate::economy::{economy_config, market_of_region, npc_cash_max};
+
+pub(crate) use super::pool_refund::refund_person_deposit_scoped;
+pub use super::pool_refund::{PENDING_REFUND_KEY, refund_person_deposit};
 
 /// Item owner prefix for lots held by an active auction.
 pub const AUCTION_OWNER_PREFIX: &str = "auction:";
 /// Item owner prefix for a player's non-decaying Place Claim Box.
 pub const CLAIM_OWNER_PREFIX: &str = "claim:";
-/// Deferred fallen-sect refund key queued on `person.extras`.
-pub const PENDING_REFUND_KEY: &str = "_pending_auc_refund";
 
 /// Owner key for items held in escrow by `auction_id`.
 #[must_use]
@@ -92,6 +93,55 @@ pub fn player_reserve_max_of(v_app: i64) -> i64 {
     listing_fee_of(v_app).max(gmath::floori(max_mult * (v_app.max(1) as f64)))
 }
 
+/// Looks up `(grand_venue_id, specialty_categories, sealed_screen)` for `place` from `economy.json`,
+/// matching `continent_id`, then numeric `id`, then case-insensitive `name` (`market_auctions.gd:287-333`).
+pub(crate) fn grand_venue_for_place(
+    place: &sim_data::PlaceRecord,
+) -> Option<(i64, Vec<String>, bool)> {
+    let venues = &economy_config().grand_auctions.venues;
+    if venues.is_empty() {
+        return None;
+    }
+    let mut best_idx = usize::MAX;
+    let p_cid = place.continent_id.filter(|&c| c >= 0);
+    if let Some(cid) = p_cid
+        && let Some((idx, _)) = venues.iter().enumerate().find(|(_, v)| v.place_id == cid)
+    {
+        best_idx = idx;
+    }
+    if let Some(pid_num) = place
+        .id
+        .strip_prefix('l')
+        .unwrap_or(&place.id)
+        .trim()
+        .parse::<i64>()
+        .ok()
+        .filter(|&n| n >= 0 && Some(n) != p_cid)
+        && let Some((idx, _)) = venues
+            .iter()
+            .enumerate()
+            .find(|(_, v)| v.place_id == pid_num)
+        && idx < best_idx
+    {
+        best_idx = idx;
+    }
+    if best_idx > 0 {
+        let p_name_l = place.name.trim().to_lowercase();
+        if !p_name_l.is_empty()
+            && let Some((idx, _)) = venues
+                .iter()
+                .enumerate()
+                .find(|(_, v)| v.place_name.trim().to_lowercase() == p_name_l)
+            && idx < best_idx
+        {
+            best_idx = idx;
+        }
+    }
+    let venue = venues.get(best_idx)?;
+    let sealed = venue.flagship || venue.co_host_sect == "thien_bao";
+    Some((venue.place_id, venue.specialty_categories.clone(), sealed))
+}
+
 /// Returns regions whose Great Seat currently holds an `"announced"` auction (pausing `s_spend` for realm >= 2).
 #[must_use]
 pub fn s_spend_paused_regions(db: &WorldDb) -> OrdMap<String, ()> {
@@ -152,11 +202,57 @@ pub fn active_holder_and_market_sect(db: &WorldDb, place_id: &str) -> (String, S
     (holder_id, market_sect_id)
 }
 
-/// True when a venue's holding sect has fallen (both holder and market sect inactive).
+fn sect_is_active(db: &WorldDb, sid_s: &str) -> bool {
+    sid_s
+        .parse::<SectId>()
+        .ok()
+        .and_then(|sid| db.sects.get(sid))
+        .is_some_and(|s| s.status.as_deref() == Some("active"))
+}
+
+fn place_explicitly_closed(place: &sim_data::PlaceRecord) -> bool {
+    place.extras.get("closed").and_then(Value::as_bool) == Some(true)
+        || place.extras.get("destroyed").and_then(Value::as_bool) == Some(true)
+        || place
+            .extras
+            .get("destroyed_year")
+            .is_some_and(|v| !v.is_null())
+}
+
+/// True when a venue is closed, matching v1 `market_auctions.gd:411-440`:
+/// checks `holder`/`sect_id` first, else regional `market_sect_id`, else `false` (open).
 #[must_use]
 pub fn is_venue_closed(db: &WorldDb, place_id: &str) -> bool {
-    let (h, m) = active_holder_and_market_sect(db, place_id);
-    h.is_empty() && m.is_empty()
+    let Some(pl_id) = parse_prefixed_id::<PlaceId>("l", place_id) else {
+        return true;
+    };
+    let Some(place) = db.places.get(pl_id) else {
+        return true;
+    };
+    if place_explicitly_closed(place) {
+        return true;
+    }
+    for sid_opt in [
+        place.holder.as_ref().and_then(Value::as_str),
+        place.sect_id.as_deref(),
+    ] {
+        if let Some(sid_s) = sid_opt.filter(|s| !s.is_empty()) {
+            return !sect_is_active(db, sid_s);
+        }
+    }
+    if let Some(rid) = place.region_id.as_deref() {
+        let mk = market_of_region(db, rid);
+        if let Some(msid) = db
+            .markets
+            .get(&mk)
+            .and_then(|m| m.fields.get("sect_id"))
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+        {
+            return !sect_is_active(db, msid);
+        }
+    }
+    false
 }
 
 /// True when `auc` contains any pending lot consigned by `player_id`.
@@ -172,16 +268,22 @@ pub fn auction_has_player_lot(auc: &sim_data::AuctionRecord, player_id: Option<P
     })
 }
 
-/// Initializes per-sect surplus auction support budgets (`sect_support_frac * max(0, Tr - reserve)`).
+/// Initializes per-sect surplus auction support budgets at Great Seats (`market_auctions_pool.gd`).
 #[must_use]
 pub fn init_sect_auction_budgets(db: &WorldDb, is_great_seat: bool) -> OrdMap<String, i64> {
-    let cfg = economy_config();
-    let frac = cfg.auction.sect_support_frac * if is_great_seat { 1.5 } else { 1.0 };
-    let rmult = 1.0 + cfg.money.reserve_mult;
-    let stipends = db.ledger.stipends_by_sect();
     let mut out = OrdMap::new();
+    if !is_great_seat {
+        return out;
+    }
+    let cfg = economy_config();
+    let frac = cfg.auction.sect_support_frac;
+    // Match v1 `market_auctions_pool.gd`: `reserve_mult` (`8x`), not `1.0 + reserve_mult` (`9x`).
+    let rmult = cfg.money.reserve_mult;
+    let stipends = db.ledger.stipends_by_sect();
     for (sid, s) in db.sects.iter() {
-        if s.status.as_deref() != Some("active") {
+        if s.status.as_deref() != Some("active")
+            || matches!(s.state.as_deref(), Some("strained" | "collapsing"))
+        {
             continue;
         }
         let sid_s = sid.to_string();
@@ -197,13 +299,14 @@ pub fn init_sect_auction_budgets(db: &WorldDb, is_great_seat: bool) -> OrdMap<St
     out
 }
 
-/// Collects candidate living NPC bidders in `region_id` sorted deterministically by cash desc then ID asc.
+/// Collects candidate living NPC bidders across the venue's market regions sorted deterministically by cash desc then ID asc.
 #[must_use]
 pub fn regional_bidder_pool(
     db: &WorldDb,
     region_id: &str,
     exclude_id: Option<PersonId>,
 ) -> Vec<PersonId> {
+    let mkt_regs = market_regions_for(db, region_id);
     let mut pool: Vec<(PersonId, i64)> = Vec::new();
     for &pid in db.living() {
         if Some(pid) == exclude_id {
@@ -222,11 +325,13 @@ pub fn regional_bidder_pool(
             .and_then(|pl| db.places.get(pl))
             .and_then(|pl| pl.region_id.as_deref())
             .unwrap_or("");
-        if !region_id.is_empty() && p_reg != region_id {
+        if !region_id.is_empty() && !mkt_regs.iter().any(|r| r == p_reg) {
             continue;
         }
         let cash = npc_cash_max(db, p);
-        if cash > 0 {
+        let is_elder = matches!(p.sect_rank.as_deref(), Some("truong_lao" | "tong_chu"))
+            && p.sect_id.as_deref().is_some_and(|s| !s.is_empty());
+        if cash > 0 || is_elder {
             pool.push((pid, cash));
         }
     }
@@ -234,12 +339,41 @@ pub fn regional_bidder_pool(
     pool.into_iter().map(|(pid, _)| pid).collect()
 }
 
-/// Builds a per-region sorted bidder pool in one pass over `db.living()` using dense place lookups.
+fn market_regions_for(db: &WorldDb, region_id: &str) -> Vec<String> {
+    if region_id.is_empty() {
+        return Vec::new();
+    }
+    let mk = market_of_region(db, region_id);
+    if !mk.is_empty()
+        && let Some(rec) = db.markets.get(&mk)
+    {
+        let regs: Vec<String> = match rec.fields.get("regions") {
+            Some(Value::Object(m)) => m.keys().cloned().collect(),
+            Some(Value::Array(arr)) => arr
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect(),
+            _ => Vec::new(),
+        };
+        if !regs.is_empty() {
+            return regs;
+        }
+    }
+    vec![region_id.to_owned()]
+}
+
+/// Builds a per-market sorted bidder pool in one pass over `db.living()` using dense place lookups.
 pub(crate) fn build_region_bidder_pool_for(db: &WorldDb, region_id: &str) -> Vec<(PersonId, i64)> {
+    let mkt_regs = market_regions_for(db, region_id);
     let mut match_place = vec![false; db.places.next_id() as usize + 1];
     if !region_id.is_empty() {
         for (pl_id, pl) in db.places.iter() {
-            if pl.region_id.as_deref() == Some(region_id) {
+            if pl
+                .region_id
+                .as_deref()
+                .is_some_and(|r| mkt_regs.iter().any(|mr| mr == r))
+            {
                 let idx = pl_id.as_u32() as usize;
                 if idx < match_place.len() {
                     match_place[idx] = true;
@@ -272,15 +406,27 @@ pub(crate) fn build_region_bidder_pool_for(db: &WorldDb, region_id: &str) -> Vec
         let idx = (p.realm_index.max(0) as usize).min(max_rl);
         let reserve = reserves.get(idx).copied().unwrap_or(0.0);
         let cash = gmath::floori((bal - reserve).max(0.0)).max(0);
-        if cash > 0 {
+        let is_elder = matches!(p.sect_rank.as_deref(), Some("truong_lao" | "tong_chu"))
+            && p.sect_id.as_deref().is_some_and(|s| !s.is_empty());
+        if cash > 0 || is_elder {
             pool.push((pid, cash));
         }
     }
     pool.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp_lex(b.0)));
+    if !region_id.is_empty()
+        && let Some(msid) = db.auctions.iter().find_map(|(_, a)| {
+            (a.is_great_seat
+                && a.region_id == region_id
+                && matches!(a.status.as_str(), "open" | "announced"))
+            .then(|| a.market_sect_id.clone())
+        })
+    {
+        super::pool_visitors::append_great_seat_visitors(db, region_id, Some(&msid), &mut pool);
+    }
     pool
 }
 
-/// Builds a fast region_id -> active market_sect_id lookup table once per tick.
+/// Builds a fast `region_id -> raw_market_sect_id` lookup table once per tick.
 pub(crate) fn build_region_market_sect_map(db: &WorldDb) -> OrdMap<String, String> {
     let mut out = OrdMap::new();
     for mk in crate::economy::sorted_market_keys(db) {
@@ -292,13 +438,7 @@ pub(crate) fn build_region_market_sect_map(db: &WorldDb) -> OrdMap<String, Strin
             .get("sect_id")
             .and_then(Value::as_str)
             .unwrap_or("");
-        let active = !msid.is_empty()
-            && msid
-                .parse::<SectId>()
-                .ok()
-                .and_then(|sid| db.sects.get(sid))
-                .is_some_and(|s| s.status.as_deref() == Some("active"));
-        if !active {
+        if msid.is_empty() {
             continue;
         }
         match rec.fields.get("regions") {
@@ -325,32 +465,99 @@ pub(crate) fn build_region_market_sect_map(db: &WorldDb) -> OrdMap<String, Strin
     out
 }
 
-/// Fast venue-closed check using a precomputed `region_market_sects` table.
+/// Fast venue-closed check matching v1 `market_auctions.gd:411-440`.
 pub(crate) fn is_venue_closed_fast(
     db: &WorldDb,
     place: &sim_data::PlaceRecord,
     region_market_sects: &OrdMap<String, String>,
 ) -> bool {
-    let holder_raw = place.holder.as_ref().and_then(Value::as_str).unwrap_or("");
-    let holder_active = !holder_raw.is_empty()
-        && holder_raw
-            .parse::<SectId>()
-            .ok()
-            .and_then(|sid| db.sects.get(sid))
-            .is_some_and(|s| s.status.as_deref() == Some("active"));
-    if holder_active {
-        return false;
+    if place_explicitly_closed(place) {
+        return true;
     }
-    !place
-        .region_id
-        .as_deref()
-        .is_some_and(|rid| region_market_sects.contains_key(&rid.to_owned()))
+    for sid_opt in [
+        place.holder.as_ref().and_then(Value::as_str),
+        place.sect_id.as_deref(),
+    ] {
+        if let Some(sid_s) = sid_opt.filter(|s| !s.is_empty()) {
+            return !sect_is_active(db, sid_s);
+        }
+    }
+    if let Some(rid) = place.region_id.as_deref()
+        && let Some(msid) = region_market_sects.get(&rid.to_owned())
+    {
+        return !sect_is_active(db, msid);
+    }
+    false
 }
 
-/// Cancels pending lots belonging to dead NPC consignors or destroyed items inside `auc_id`.
+/// Immediately settles any stray ledger balance on a dead non-player NPC so escrow release
+/// never breaches `dead_non_player_lt_nz == 0` (`RC3A-P0-02`, `IC-W14-M2-07`).
+pub(super) fn settle_dead_npc_balance_if_needed(db: &mut WorldDb, pid: PersonId) {
+    if db.ledger.player_id() == Some(pid) {
+        return;
+    }
+    if db.people.get(pid).is_some_and(|p| p.alive) {
+        return;
+    }
+    if db.ledger.balance(&Holder::Npc(pid)) > 0.0 {
+        let _ = crate::economy::settle_death(db, economy_config(), pid, None, false);
+    }
+}
+
+struct LotDepositRelease<'a> {
+    auc_id: &'a str,
+    lot_id: &'a str,
+    cid_s: &'a str,
+    rfee: i64,
+    escrow_held: bool,
+    market_sid: &'a str,
+    holder_sid: &'a str,
+}
+
+/// Releases a lot's `FeeLotKey` escrow (immediately settling dead non-player purses through
+/// `economy::settle_death`) or refunds a legacy non-escrow deposit strictly for living/player
+/// consignors (`RC3A-P0-02`, `IC-W14-M2-07`).
+fn release_or_settle_lot_deposit(db: &mut WorldDb, req: &LotDepositRelease<'_>) -> bool {
+    if req.rfee <= 0 {
+        return true;
+    }
+    let cpid = req.cid_s.parse::<PersonId>().ok();
+    if req.escrow_held {
+        let fk = FeeLotKey(format!("{}:{}", req.auc_id, req.lot_id));
+        let Ok(hold) = db.ledger.release_fee(&fk) else {
+            return false;
+        };
+        let payer_pid = if hold.payer == "player" {
+            None
+        } else {
+            hold.payer.parse::<PersonId>().ok().or(cpid)
+        };
+        if let Some(pid) = payer_pid {
+            settle_dead_npc_balance_if_needed(db, pid);
+        }
+        return true;
+    }
+    if let Some(pid) = cpid {
+        let is_player = db.ledger.player_id() == Some(pid);
+        let alive = db.people.get(pid).is_some_and(|p| p.alive);
+        if is_player || alive {
+            let _ = refund_person_deposit_scoped(db, pid, req.rfee, req.market_sid, req.holder_sid);
+        }
+    }
+    true
+}
+
+/// Cancels pending lots belonging to dead NPC consignors or destroyed items inside `aid`,
+/// releasing any held `FeeLotKey` escrow and settling dead-NPC purses before clearing lot flags.
 pub fn sweep_dead_npc_lots(db: &mut WorldDb, aid: sim_core::AuctionId) -> usize {
-    let (place_id, lots) = match db.auctions.get(aid) {
-        Some(a) => (a.place_id.clone(), a.lots.clone()),
+    let (auc_id_s, place_id, market_sid, holder_sid, lots) = match db.auctions.get(aid) {
+        Some(a) => (
+            a.id.clone(),
+            a.place_id.clone(),
+            a.market_sect_id.clone(),
+            a.holder_sect_id.clone(),
+            a.lots.clone(),
+        ),
         None => return 0,
     };
     let mut updated = lots;
@@ -364,11 +571,29 @@ pub fn sweep_dead_npc_lots(db: &mut WorldDb, aid: sim_core::AuctionId) -> usize 
         {
             continue;
         }
+        let lot_id = lot
+            .get("lot_id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned();
         let iid_s = lot
             .get("item_id")
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_owned();
+        let cid_s = lot
+            .get("consignor_id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned();
+        let rfee = lot
+            .get("reserved_listing_fee")
+            .and_then(Value::as_i64)
+            .unwrap_or(0);
+        let escrow_held = lot
+            .get("escrow_held")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
         let item_destroyed = iid_s.parse::<ItemId>().ok().is_none_or(|iid| {
             db.items.get(iid).is_none_or(|it| {
                 it.extras
@@ -377,17 +602,28 @@ pub fn sweep_dead_npc_lots(db: &mut WorldDb, aid: sim_core::AuctionId) -> usize 
             })
         });
         if item_destroyed {
-            if let Some(obj) = lot.as_object_mut() {
-                obj.insert("status".to_owned(), Value::String("cancelled".to_owned()));
+            let released = release_or_settle_lot_deposit(
+                db,
+                &LotDepositRelease {
+                    auc_id: &auc_id_s,
+                    lot_id: &lot_id,
+                    cid_s: &cid_s,
+                    rfee,
+                    escrow_held,
+                    market_sid: &market_sid,
+                    holder_sid: &holder_sid,
+                },
+            );
+            if released {
+                if let Some(obj) = lot.as_object_mut() {
+                    obj.insert("status".to_owned(), Value::String("cancelled".to_owned()));
+                    obj.insert("reserved_listing_fee".to_owned(), json!(0));
+                    obj.insert("escrow_held".to_owned(), json!(false));
+                }
+                swept += 1;
             }
-            swept += 1;
             continue;
         }
-        let cid_s = lot
-            .get("consignor_id")
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .to_owned();
         if cid_s.is_empty() {
             continue;
         }
@@ -397,19 +633,33 @@ pub fn sweep_dead_npc_lots(db: &mut WorldDb, aid: sim_core::AuctionId) -> usize 
             .and_then(|pid| db.people.get(pid))
             .is_some_and(|p| p.alive);
         if !consignor_alive {
-            if let Some(obj) = lot.as_object_mut() {
-                obj.insert("status".to_owned(), Value::String("cancelled".to_owned()));
-                obj.insert("reserved_listing_fee".to_owned(), json!(0));
-                obj.insert("escrow_held".to_owned(), json!(false));
-            }
-            if let Ok(iid) = iid_s.parse::<ItemId>() {
-                super::clear_consigned_flags(db, iid);
-                let _ = db.set_item_owner(iid, Some(place_id.clone()));
-                if let Some(it) = db.items.get_mut(iid) {
-                    it.lost = Some(true);
+            let released = release_or_settle_lot_deposit(
+                db,
+                &LotDepositRelease {
+                    auc_id: &auc_id_s,
+                    lot_id: &lot_id,
+                    cid_s: &cid_s,
+                    rfee,
+                    escrow_held,
+                    market_sid: &market_sid,
+                    holder_sid: &holder_sid,
+                },
+            );
+            if released {
+                if let Some(obj) = lot.as_object_mut() {
+                    obj.insert("status".to_owned(), Value::String("cancelled".to_owned()));
+                    obj.insert("reserved_listing_fee".to_owned(), json!(0));
+                    obj.insert("escrow_held".to_owned(), json!(false));
                 }
+                if let Ok(iid) = iid_s.parse::<ItemId>() {
+                    super::clear_consigned_flags(db, iid);
+                    let _ = db.set_item_owner(iid, Some(place_id.clone()));
+                    if let Some(it) = db.items.get_mut(iid) {
+                        it.lost = Some(true);
+                    }
+                }
+                swept += 1;
             }
-            swept += 1;
         }
     }
     if swept > 0
@@ -418,74 +668,6 @@ pub fn sweep_dead_npc_lots(db: &mut WorldDb, aid: sim_core::AuctionId) -> usize 
         auc.lots = updated;
     }
     swept
-}
-
-/// Refunds a non-escrow deposit to `person_id` from a real funded market pool or sect treasury
-/// (NEVER from a phantom stash and NEVER via `mint()`), returning the actual moved amount.
-pub fn refund_person_deposit(db: &mut WorldDb, person_id: PersonId, amount: i64) -> i64 {
-    if amount <= 0 {
-        return 0;
-    }
-    let want = amount as f64;
-    let source = find_funded_refund_source(db, person_id, want);
-    let Some(src) = source else {
-        let marked_player = db.ledger.player_id() == Some(person_id)
-            || db.people.get(person_id).is_some_and(|p| p.is_player);
-        if marked_player && let Some(p) = db.people.get_mut(person_id) {
-            let prev = p
-                .extras
-                .get(&PENDING_REFUND_KEY.to_owned())
-                .and_then(Value::as_i64)
-                .unwrap_or(0);
-            p.extras
-                .insert(PENDING_REFUND_KEY.to_owned(), json!(prev + amount));
-        }
-        return 0;
-    };
-    let dest = if db.ledger.player_id() == Some(person_id) {
-        Holder::Player
-    } else {
-        Holder::Npc(person_id)
-    };
-    db.ledger
-        .transfer(
-            &src,
-            &dest,
-            want,
-            &MoneyCause::Custom("auction_refund".to_owned()),
-        )
-        .map_or(0, |moved| gmath::floori(moved + 1e-6))
-}
-
-fn find_funded_refund_source(db: &WorldDb, person_id: PersonId, want: f64) -> Option<Holder> {
-    if let Some(sid) = db.people.get(person_id).and_then(|p| p.parsed_sect_id()) {
-        let h = Holder::Sect(sid);
-        if db.ledger.balance(&h) + 1e-9 >= want {
-            return Some(h);
-        }
-    }
-    for (mk, m) in db.markets.iter() {
-        if !mk.starts_with("mk:") {
-            continue;
-        }
-        if let Some(msid) = m.fields.get("sect_id").and_then(Value::as_str)
-            && !msid.is_empty()
-        {
-            let h = Holder::Pool(sim_state::MarketKey(msid.to_owned()));
-            if db.ledger.balance(&h) + 1e-9 >= want {
-                return Some(h);
-            }
-        }
-    }
-    for (sid, s) in db.sects.iter() {
-        if s.status.as_deref() == Some("active") {
-            let h = Holder::Sect(sid);
-            if db.ledger.balance(&h) + 1e-9 >= want {
-                return Some(h);
-            }
-        }
-    }
-    None
 }
 
 /// Parameters for recording an auction news event.
@@ -501,39 +683,64 @@ pub struct AuctionNewsSpec<'a> {
     pub text: &'a str,
 }
 
-/// Logs an auction news `EventRecord` in `db.events`.
+/// Logs a bilingual auction news `EventRecord` in `db.events`.
 pub fn log_auction_news(db: &mut WorldDb, spec: &AuctionNewsSpec<'_>) {
-    let raw = db.alloc_id("events");
-    let Some(eid) = sim_core::EventId::from_u32(raw) else {
-        return;
+    log_auction_news_with_data(db, spec, &[]);
+}
+
+/// Logs a bilingual auction news `EventRecord` with extra `data` fields (e.g. `total_hammer`
+/// on `auction_settled`, `IC-W14-M2-06`).
+pub(crate) fn log_auction_news_with_data(
+    db: &mut WorldDb,
+    spec: &AuctionNewsSpec<'_>,
+    extra: &[(&str, Value)],
+) {
+    let vi = match spec.ev_type {
+        "auction_announced" => format!("{} công bố Đấu Giá Hội sắp khai mạc.", spec.place_name),
+        "auction_opened" => format!("Đấu Giá Hội tại {} đã khai mạc mùa này.", spec.place_name),
+        "auction_settled" => format!("Đấu Giá Hội tại {} đã bế mạc.", spec.place_name),
+        "auction_cancelled" => format!(
+            "Đấu Giá Hội tại {} bị hủy bỏ sau biến cố tông môn.",
+            spec.place_name
+        ),
+        _ => spec.text.to_owned(),
     };
-    db.upsert_event(
-        eid,
-        EventRecord {
-            id: eid.to_string(),
+    let mut data = Map::new();
+    data.insert("news".to_owned(), json!(true));
+    data.insert("auction_id".to_owned(), json!(spec.auc_id));
+    data.insert("place_id".to_owned(), json!(spec.place_id));
+    data.insert("fire_season".to_owned(), json!(spec.fire_season));
+    for (k, v) in extra {
+        data.insert((*k).to_owned(), v.clone());
+    }
+    data.insert(
+        "text_key".to_owned(),
+        json!(format!("news.{}", spec.ev_type)),
+    );
+    data.insert(
+        "text_params".to_owned(),
+        json!({
+            "place": spec.place_name,
+            "auction_id": spec.auc_id,
+            "fire_season": spec.fire_season,
+        }),
+    );
+    let _ = log_bilingual(
+        db,
+        BilingualEvent {
             year: i64::from(spec.year),
             season: i64::from(spec.season),
-            event_type: Some(spec.ev_type.to_owned()),
-            text: spec.text.to_owned(),
-            news: Some(true),
+            event_type: spec.ev_type.to_owned(),
+            en: spec.text.to_owned(),
+            vi,
             places: if spec.place_id.is_empty() {
                 Vec::new()
             } else {
-                vec![Value::String(spec.place_id.to_owned())]
+                vec![spec.place_id.to_owned()]
             },
-            data: Some(json!({
-                "news": true,
-                "auction_id": spec.auc_id,
-                "place_id": spec.place_id,
-                "fire_season": spec.fire_season,
-                "text_key": format!("news.{}", spec.ev_type),
-                "text_params": {
-                    "place": spec.place_name,
-                    "auction_id": spec.auc_id,
-                    "fire_season": spec.fire_season,
-                },
-            })),
-            ..EventRecord::default()
+            data,
+            news: true,
+            ..BilingualEvent::default()
         },
     );
 }

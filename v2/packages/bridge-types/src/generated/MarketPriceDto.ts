@@ -23,4 +23,12 @@ price_index: number,
 /**
  * Available market stock estimate.
  */
-stock: number, };
+stock: number, 
+/**
+ * Maximum units purchasable in one transaction.
+ */
+max_buy_qty: number, 
+/**
+ * Baseline unscaled unit value in Linh Thach.
+ */
+base_value_lt: number, };

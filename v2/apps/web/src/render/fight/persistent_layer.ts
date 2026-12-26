@@ -10,6 +10,7 @@
  */
 
 import type { FighterAnchorName, Vec2 } from "./fighter_visual.js";
+import type { Rgb } from "./palette.js";
 import { COMPANION_TEXTURE_PATHS, STATUS_AURA_PATHS, WARD_SHELL_PATHS } from "./archetypes.js";
 
 /** Stance badge matching `fight_vfx_layer.gd` `sync_stance_state`. */
@@ -28,6 +29,9 @@ export interface WardVisualState {
   readonly hitUv: readonly [number, number];
   readonly rippleProgress: number;
   readonly rippleStrength: number;
+  readonly tintRgb: Rgb;
+  readonly coreRgb: Rgb;
+  readonly rotationRadPerSec: number;
 }
 
 /** One active lingering status aura icon/ring on a fighter. */
@@ -76,17 +80,50 @@ export function resolveFighterStance(
   return "neutral";
 }
 
+/** Exact v1-parity status ID map (`fight_vfx_layer.gd:10949-10971` + `combat_engine.json`). */
+const EXACT_STATUS_AURA_KEYS: Readonly<Record<string, string>> = {
+  burn: "burn",
+  ghost_fire: "burn",
+  bleed: "bleed",
+  frost: "frost",
+  slowed_time: "frost",
+  poison: "poison",
+  corpse_rot: "poison",
+  sealed: "sealed",
+  sealed_bound: "sealed",
+  sealed_meridian: "sealed",
+  sealed_qi: "sealed",
+  silence: "sealed",
+  bound: "sealed",
+  stagnation: "sealed",
+  sundered: "sealed",
+  curse: "curse",
+  shadow_curse: "curse",
+  afraid: "curse",
+  slackened_soul: "curse",
+  withering: "curse",
+  regen: "regen",
+  regen_vitality: "regen",
+  empowered: "empowered",
+  leaking_ward: "",
+};
+
 /** Maps a status name to one of the 8 real status aura textures (`assets/vfx/status_auras/`). */
 export function resolveStatusAuraUrl(statusName: string): string {
-  const s = statusName.trim().toLowerCase();
-  if (s.includes("burn") || s.includes("hoa") || s.includes("ignite")) return STATUS_AURA_PATHS["burn"] ?? "";
-  if (s.includes("bleed") || s.includes("huyet") || s.includes("wound")) return STATUS_AURA_PATHS["bleed"] ?? "";
-  if (s.includes("frost") || s.includes("ice") || s.includes("cold") || s.includes("freeze")) return STATUS_AURA_PATHS["frost"] ?? "";
-  if (s.includes("poison") || s.includes("doc") || s.includes("venom")) return STATUS_AURA_PATHS["poison"] ?? "";
-  if (s.includes("seal") || s.includes("bind") || s.includes("stun") || s.includes("silence")) return STATUS_AURA_PATHS["sealed"] ?? "";
-  if (s.includes("regen") || s.includes("heal") || s.includes("vital")) return STATUS_AURA_PATHS["regen"] ?? "";
-  if (s.includes("curse") || s.includes("hex") || s.includes("shadow") || s.includes("wither") || s.includes("rot") || s.includes("stagnat") || s.includes("sunder") || s.includes("expose") || s.includes("heavy") || s.includes("slow")) return STATUS_AURA_PATHS["curse"] ?? "";
-  if (s.includes("empower") || s.includes("buff") || s.includes("haste") || s.includes("might") || s.includes("surge") || s.includes("focus") || s.includes("ward") || s.includes("shield")) return STATUS_AURA_PATHS["empowered"] ?? "";
+  const s = statusName.trim().toLowerCase().replace(/[-\s]+/g, "_");
+  if (s.length === 0) return "";
+  if (s in EXACT_STATUS_AURA_KEYS) {
+    const mapped = EXACT_STATUS_AURA_KEYS[s] ?? "";
+    return mapped.length > 0 ? (STATUS_AURA_PATHS[mapped] ?? "") : "";
+  }
+  if (s.includes("burn") || s.includes("ignite") || s.includes("scorch") || s.includes("fire") || s.includes("hoa") || s.includes("flame")) return STATUS_AURA_PATHS["burn"] ?? "";
+  if (s.includes("bleed") || s.includes("hemorrhage") || s.includes("rend") || s.includes("huyet") || s.includes("blood") || s.includes("wound")) return STATUS_AURA_PATHS["bleed"] ?? "";
+  if (s.includes("frost") || s.includes("chill") || s.includes("freeze") || s.includes("rime") || s.includes("slow") || s.includes("cold") || s.includes("ice") || s.includes("bang")) return STATUS_AURA_PATHS["frost"] ?? "";
+  if (s.includes("poison") || s.includes("canker") || s.includes("blight") || s.includes("toxic") || s.includes("doc") || s.includes("venom") || s.includes("rot")) return STATUS_AURA_PATHS["poison"] ?? "";
+  if (s.includes("shadow") || s.includes("afraid") || s.includes("heart_demon") || s.includes("curse") || s.includes("soul_shaken") || s.includes("slackened") || s.includes("dark") || s.includes("tam_ma") || s.includes("fear") || s.includes("wither") || s.includes("hex")) return STATUS_AURA_PATHS["curse"] ?? "";
+  if (s.includes("silence") || s.includes("seal") || s.includes("bound") || s.includes("bind") || s.includes("stun") || s.includes("root") || s.includes("lock") || s.includes("stagnat") || s.includes("sunder")) return STATUS_AURA_PATHS["sealed"] ?? "";
+  if (s.includes("empower") || s.includes("bank") || s.includes("pressing") || s.includes("surge") || s.includes("buff") || s.includes("haste") || s.includes("might") || s.includes("focus")) return STATUS_AURA_PATHS["empowered"] ?? "";
+  if (s.includes("regen") || s.includes("heal") || s.includes("cleanse") || s.includes("composed") || s.includes("vital") || s.includes("hot")) return STATUS_AURA_PATHS["regen"] ?? "";
   return "";
 }
 
@@ -96,15 +133,76 @@ export function resolveWardShellUrl(style: string): string {
   return WARD_SHELL_PATHS[key] ?? WARD_SHELL_PATHS["porcelain"] ?? "/assets/vfx/wards/ward_spirit_barrier.webp";
 }
 
-/** Maps a companion key to one of the 8 real companion strike textures. */
-export function resolveCompanionUrl(key: string): string {
+const COMPANION_KEY_KEYWORDS: readonly (readonly [string, readonly string[]])[] = [
+  ["insect_swarm", [
+    "insect", "swarm", "colony", "cicada", "scorpion", "bee", "wasp", "hornet",
+    "centipede", "silkworm", "worm", "spider", "beetle", "scarab", "locust",
+    "moth", "linh nga", "gnat", "leech", "bich_doc", "han_tam", "loi_cham", "thiet_khai",
+    "huyet_sat", "xich_diem", "thon_linh", "u_anh",
+  ]],
+  ["dragon_claw", [
+    "dragon", "wyrm", "serpent", "flood_dragon", "loong", "jiao", "water_dragon",
+    "carp", "linh ngư", "linh lý", "linh giao", "giao",
+  ]],
+  ["phoenix_dive", [
+    "phoenix", "luan", "loan", "fire_bird", "vermilion", "roc",
+    "tieu_loan", "xich_quan", "tieu_vi", "wutong",
+  ]],
+  ["tiger_fang", [
+    "tiger", "lynx", "lion", "leopard", "white_tiger", "bach_ho",
+    "tiem_anh", "jade_tiger", "linh hổ", "linh miêu",
+  ]],
+  ["wolf_frost_lunge", [
+    "wolf", "hound", "frost_wolf", "han_tich", "bat_phe", "tuyết lang", "linh lang",
+  ]],
+  ["tortoise_stomp", [
+    "tortoise", "turtle", "cattle", "cow", "steed", "horse", "mare",
+    "stone_warden", "bear", "ox", "dap_van", "hong_tong", "lao_hoang",
+    "linh quy", "linh mã", "linh kỳ",
+  ]],
+  ["crane_gale", [
+    "crane", "eagle", "hawk", "spirit_bird", "raptor", "wind", "stormcloud",
+    "sparrow", "drongo", "magpie", "kingfisher", "swallow", "petrel", "jay", "bird",
+    "han_vu", "bat_phi", "thanh_dien", "thuong_muc", "que_tuoc", "mac_vu", "quy_thuoc", "ngu_cau",
+    "linh điểu", "linh tước", "yến đàn", "hạc",
+  ]],
+  ["spirit_fox_wisp", [
+    "fox", "marten", "sable", "seal_aquatic", "seal", "ngoc_dieu", "ngan_ti",
+    "lang_nhi", "tiem_nhi", "linh điêu", "thanh điêu",
+  ]],
+];
+
+const COMPANION_DEFAULT_ELEMENTS: Readonly<Record<string, string>> = {
+  dragon_claw: "water",
+  phoenix_dive: "fire",
+  tiger_fang: "metal",
+  wolf_frost_lunge: "ice",
+  tortoise_stomp: "earth",
+  insect_swarm: "wood",
+  crane_gale: "wind",
+  spirit_fox_wisp: "soul",
+};
+
+/** Classifies a companion ID/name deterministically matching v1 `_resolve_companion_sprite_key`. */
+export function resolveCompanionSpriteKey(key: string): string {
   const clean = key.trim().toLowerCase();
-  if (clean in COMPANION_TEXTURE_PATHS) {
-    return COMPANION_TEXTURE_PATHS[clean] ?? "";
+  if (clean in COMPANION_TEXTURE_PATHS) return clean;
+  for (const [spriteKey, kws] of COMPANION_KEY_KEYWORDS) {
+    if (kws.some((kw) => clean.includes(kw))) return spriteKey;
   }
-  const entries = Object.values(COMPANION_TEXTURE_PATHS);
-  const hash = clean.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-  return entries[hash % entries.length] ?? "/assets/vfx/companions/comp_dragon_claw.webp";
+  return "spirit_fox_wisp";
+}
+
+/** Resolves a companion's default element for sprite tinting (matching v1 `_default_element_for_companion_key`). */
+export function resolveCompanionElement(key: string): string {
+  const spriteKey = resolveCompanionSpriteKey(key);
+  return COMPANION_DEFAULT_ELEMENTS[spriteKey] ?? "metal";
+}
+
+/** Maps a companion key deterministically to one of the 8 real companion strike textures (RC07-P2-11). */
+export function resolveCompanionUrl(key: string): string {
+  const spriteKey = resolveCompanionSpriteKey(key);
+  return COMPANION_TEXTURE_PATHS[spriteKey] ?? "/assets/vfx/companions/comp_spirit_fox_wisp.webp";
 }
 
 /** Projects a Duel Scroll plane coordinate (`worldZ = 0`) to normalized `[0..1]` overlay coords. */

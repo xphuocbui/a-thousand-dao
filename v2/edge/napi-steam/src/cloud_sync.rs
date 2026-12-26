@@ -4,15 +4,28 @@
 //! `napi-steam` remains dependency-minimal and strictly compliant with `v2/clippy.toml`.
 
 use std::fs::{self, File};
-use std::io::Read;
+use std::io::{ErrorKind, Read};
 use std::path::Path;
 
 use napi_derive::napi;
 
+use crate::meta_json::is_valid_save_meta_json;
+use crate::sha256::Sha256;
+
 /// Magic prefix of every valid `TTD2` save file (Blueprint §2.6).
 pub const TTD2_MAGIC: &[u8; 4] = b"TTD2";
+/// LZ4 frame magic bytes required at the start of every `TTD2` compressed body.
+pub const LZ4_FRAME_MAGIC: &[u8; 4] = &[0x04, 0x22, 0x4D, 0x18];
+/// Supported `TTD2` binary header format version.
+pub const TTD2_FORMAT_VERSION: u16 = 1;
 /// Minimum header length: 4 magic + 2 format + 4 meta_len + 4 raw_len + 32 SHA-256.
 pub const TTD2_MIN_HEADER_BYTES: u64 = 46;
+/// Maximum allowed total `TTD2` file size (`64 MiB`).
+pub const MAX_TTD2_FILE_BYTES: u64 = 64 * 1024 * 1024;
+/// Maximum allowed uncompressed metadata JSON size (`4 MiB`).
+pub const MAX_TTD2_META_BYTES: u64 = 4 * 1024 * 1024;
+/// Maximum allowed uncompressed MessagePack payload size (`256 MiB`).
+pub const MAX_TTD2_RAW_BYTES: u32 = 256 * 1024 * 1024;
 /// Streaming buffer size for SHA-256 computation (64 KiB).
 const HASH_BUF_BYTES: usize = 64 * 1024;
 
@@ -30,6 +43,8 @@ pub struct CloudSaveDigest {
     pub valid_header: bool,
     /// `true` when the file looks blank, zero-filled, or truncated (unsafe for Steam Cloud).
     pub rejected_blank: bool,
+    /// `true` when reading the file hit a transient I/O error (valid file must NOT be quarantined).
+    pub io_error: bool,
 }
 
 /// Summary returned by [`steam_cloud_verify_and_sync`].
@@ -56,224 +71,36 @@ pub struct CloudSyncReport {
     pub reason: Option<String>,
 }
 
-const SHA256_K: [u32; 64] = [
-    0x428a_2f98,
-    0x7137_4491,
-    0xb5c0_fbcf,
-    0xe9b5_dba5,
-    0x3956_c25b,
-    0x59f1_11f1,
-    0x923f_82a4,
-    0xab1c_5ed5,
-    0xd807_aa98,
-    0x1283_5b01,
-    0x2431_85be,
-    0x550c_7dc3,
-    0x72be_5d74,
-    0x80de_b1fe,
-    0x9bdc_06a7,
-    0xc19b_f174,
-    0xe49b_69c1,
-    0xefbe_4786,
-    0x0fc1_9dc6,
-    0x240c_a1cc,
-    0x2de9_2c6f,
-    0x4a74_84aa,
-    0x5cb0_a9dc,
-    0x76f9_88da,
-    0x983e_5152,
-    0xa831_c66d,
-    0xb003_27c8,
-    0xbf59_7fc7,
-    0xc6e0_0bf3,
-    0xd5a7_9147,
-    0x06ca_6351,
-    0x1429_2967,
-    0x27b7_0a85,
-    0x2e1b_2138,
-    0x4d2c_6dfc,
-    0x5338_0d13,
-    0x650a_7354,
-    0x766a_0abb,
-    0x81c2_c92e,
-    0x9272_2c85,
-    0xa2bf_e8a1,
-    0xa81a_664b,
-    0xc24b_8b70,
-    0xc76c_51a3,
-    0xd192_e819,
-    0xd699_0624,
-    0xf40e_3585,
-    0x106a_a070,
-    0x19a4_c116,
-    0x1e37_6c08,
-    0x2748_774c,
-    0x34b0_bcb5,
-    0x391c_0cb3,
-    0x4ed8_aa4a,
-    0x5b9c_ca4f,
-    0x682e_6ff3,
-    0x748f_82ee,
-    0x78a5_636f,
-    0x84c8_7814,
-    0x8cc7_0208,
-    0x90be_fffa,
-    0xa450_6ceb,
-    0xbef9_a3f7,
-    0xc671_78f2,
-];
-
-/// Streaming FIPS 180-4 SHA-256 hasher.
-struct Sha256 {
-    state: [u32; 8],
-    buf: [u8; 64],
-    buf_len: usize,
-    total_bits: u128,
-}
-
-impl Sha256 {
-    fn new() -> Self {
-        Self {
-            state: [
-                0x6a09_e667,
-                0xbb67_ae85,
-                0x3c6e_f372,
-                0xa54f_f53a,
-                0x510e_527f,
-                0x9b05_688c,
-                0x1f83_d9ab,
-                0x5be0_cd19,
-            ],
-            buf: [0u8; 64],
-            buf_len: 0,
-            total_bits: 0,
-        }
-    }
-
-    fn compress(&mut self, block: &[u8; 64]) {
-        let mut w = [0u32; 64];
-        for (i, word) in w.iter_mut().take(16).enumerate() {
-            let base = i * 4;
-            *word = u32::from_be_bytes([
-                block[base],
-                block[base + 1],
-                block[base + 2],
-                block[base + 3],
-            ]);
-        }
-        for i in 16..64 {
-            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
-            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16]
-                .wrapping_add(s0)
-                .wrapping_add(w[i - 7])
-                .wrapping_add(s1);
-        }
-
-        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut h] = self.state;
-        for (wi, ki) in w.iter().zip(SHA256_K.iter()) {
-            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-            let ch = (e & f) ^ ((!e) & g);
-            let temp1 = h
-                .wrapping_add(s1)
-                .wrapping_add(ch)
-                .wrapping_add(*ki)
-                .wrapping_add(*wi);
-            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
-            let maj = (a & b) ^ (a & c) ^ (b & c);
-            let temp2 = s0.wrapping_add(maj);
-
-            h = g;
-            g = f;
-            f = e;
-            e = d.wrapping_add(temp1);
-            d = c;
-            c = b;
-            b = a;
-            a = temp1.wrapping_add(temp2);
-        }
-
-        self.state[0] = self.state[0].wrapping_add(a);
-        self.state[1] = self.state[1].wrapping_add(b);
-        self.state[2] = self.state[2].wrapping_add(c);
-        self.state[3] = self.state[3].wrapping_add(d);
-        self.state[4] = self.state[4].wrapping_add(e);
-        self.state[5] = self.state[5].wrapping_add(f);
-        self.state[6] = self.state[6].wrapping_add(g);
-        self.state[7] = self.state[7].wrapping_add(h);
-    }
-
-    fn update(&mut self, mut data: &[u8]) {
-        self.total_bits = self.total_bits.wrapping_add((data.len() as u128) * 8);
-        if self.buf_len > 0 {
-            let take = data.len().min(64 - self.buf_len);
-            self.buf[self.buf_len..self.buf_len + take].copy_from_slice(&data[..take]);
-            self.buf_len += take;
-            data = &data[take..];
-            if self.buf_len == 64 {
-                let block = self.buf;
-                self.compress(&block);
-                self.buf_len = 0;
-            }
-        }
-        while data.len() >= 64 {
-            let mut block = [0u8; 64];
-            block.copy_from_slice(&data[..64]);
-            self.compress(&block);
-            data = &data[64..];
-        }
-        if !data.is_empty() {
-            self.buf[..data.len()].copy_from_slice(data);
-            self.buf_len = data.len();
-        }
-    }
-
-    fn finalize_hex(mut self) -> String {
-        let bit_len = self.total_bits as u64;
-        self.buf[self.buf_len] = 0x80;
-        self.buf_len += 1;
-        if self.buf_len > 56 {
-            for byte in self.buf.iter_mut().skip(self.buf_len) {
-                *byte = 0;
-            }
-            let block = self.buf;
-            self.compress(&block);
-            self.buf_len = 0;
-        }
-        for byte in self
-            .buf
-            .iter_mut()
-            .skip(self.buf_len)
-            .take(56 - self.buf_len)
-        {
-            *byte = 0;
-        }
-        self.buf[56..64].copy_from_slice(&bit_len.to_be_bytes());
-        let block = self.buf;
-        self.compress(&block);
-
-        let mut out = String::with_capacity(64);
-        for word in self.state {
-            for byte in word.to_be_bytes() {
-                let hi = (byte >> 4) as usize;
-                let lo = (byte & 0x0f) as usize;
-                const HEX: &[u8; 16] = b"0123456789abcdef";
-                out.push(HEX[hi] as char);
-                out.push(HEX[lo] as char);
-            }
-        }
-        out
-    }
-}
-
 fn inspect_save_file(file_name: String, path: &Path) -> std::io::Result<CloudSaveDigest> {
-    let mut file = File::open(path)?;
-    let mut hasher = Sha256::new();
+    let file = File::open(path)?;
+    let initial_len = file.metadata()?.len();
+    if initial_len > MAX_TTD2_FILE_BYTES {
+        return Ok(CloudSaveDigest {
+            file_name,
+            size_bytes: initial_len.to_string(),
+            sha256_hex: String::new(),
+            valid_header: false,
+            rejected_blank: true,
+            io_error: false,
+        });
+    }
+
+    let mut file = file;
+    let mut file_hasher = Sha256::new();
+    let mut body_hasher = Sha256::new();
     let mut buf = vec![0u8; HASH_BUF_BYTES];
-    let mut header = [0u8; 4];
+    let mut header = [0u8; 46];
     let mut header_len = 0usize;
     let mut size_bytes = 0u64;
-    let mut any_nonzero = false;
+    let mut meta_expected_len: Option<u32> = None;
+    let mut meta_end: Option<u64> = None;
+    let mut meta_bytes: Vec<u8> = Vec::new();
+    let mut expected_hash = [0u8; 32];
+    let mut header_struct_ok = false;
+    let mut body_has_bytes = false;
+    let mut body_magic = [0u8; 4];
+    let mut body_magic_len = 0usize;
+    let mut too_large = false;
 
     loop {
         let n = file.read(&mut buf)?;
@@ -281,28 +108,91 @@ fn inspect_save_file(file_name: String, path: &Path) -> std::io::Result<CloudSav
             break;
         }
         let chunk = &buf[..n];
-        if header_len < 4 {
-            let take = (4 - header_len).min(chunk.len());
+        let chunk_start = size_bytes;
+        size_bytes = size_bytes.saturating_add(n as u64);
+        if size_bytes > MAX_TTD2_FILE_BYTES {
+            too_large = true;
+            break;
+        }
+        file_hasher.update(chunk);
+
+        if header_len < 46 {
+            let take = (46 - header_len).min(chunk.len());
             header[header_len..header_len + take].copy_from_slice(&chunk[..take]);
             header_len += take;
+            if header_len == 46 {
+                let magic_ok = &header[0..4] == TTD2_MAGIC;
+                let format = u16::from_le_bytes([header[4], header[5]]);
+                let meta_len = u32::from_le_bytes([header[6], header[7], header[8], header[9]]);
+                let raw_len = u32::from_le_bytes([header[10], header[11], header[12], header[13]]);
+                expected_hash.copy_from_slice(&header[14..46]);
+                if magic_ok
+                    && format == TTD2_FORMAT_VERSION
+                    && meta_len >= 2
+                    && u64::from(meta_len) <= MAX_TTD2_META_BYTES
+                    && raw_len > 0
+                    && raw_len <= MAX_TTD2_RAW_BYTES
+                {
+                    meta_end = TTD2_MIN_HEADER_BYTES.checked_add(u64::from(meta_len));
+                    meta_expected_len = Some(meta_len);
+                    header_struct_ok = meta_end.is_some();
+                }
+            }
         }
-        if !any_nonzero && chunk.iter().any(|&b| b != 0) {
-            any_nonzero = true;
+
+        if header_struct_ok && let Some(body_offset) = meta_end {
+            if chunk_start < body_offset && size_bytes > TTD2_MIN_HEADER_BYTES {
+                let meta_start_in_chunk =
+                    TTD2_MIN_HEADER_BYTES.saturating_sub(chunk_start) as usize;
+                let meta_end_in_chunk = body_offset
+                    .saturating_sub(chunk_start)
+                    .min(chunk.len() as u64) as usize;
+                if meta_end_in_chunk > meta_start_in_chunk {
+                    meta_bytes.extend_from_slice(&chunk[meta_start_in_chunk..meta_end_in_chunk]);
+                }
+            }
+            if size_bytes > body_offset {
+                let start_in_chunk = body_offset.saturating_sub(chunk_start) as usize;
+                let body_slice = &chunk[start_in_chunk..];
+                if !body_slice.is_empty() {
+                    body_has_bytes = true;
+                    if body_magic_len < 4 {
+                        let take = (4 - body_magic_len).min(body_slice.len());
+                        body_magic[body_magic_len..body_magic_len + take]
+                            .copy_from_slice(&body_slice[..take]);
+                        body_magic_len += take;
+                    }
+                    body_hasher.update(body_slice);
+                }
+            }
         }
-        size_bytes = size_bytes.saturating_add(n as u64);
-        hasher.update(chunk);
     }
 
-    let valid_magic = header_len == 4 && &header == TTD2_MAGIC;
-    let valid_header = any_nonzero && size_bytes >= TTD2_MIN_HEADER_BYTES && valid_magic;
+    let meta_ok = !too_large
+        && meta_expected_len.is_some_and(|exp| meta_bytes.len() == exp as usize)
+        && is_valid_save_meta_json(&meta_bytes);
+    let body_magic_ok = body_magic_len == 4 && &body_magic == LZ4_FRAME_MAGIC;
+    let body_hash_matches = !too_large
+        && header_len == 46
+        && header_struct_ok
+        && meta_ok
+        && body_has_bytes
+        && body_magic_ok
+        && body_hasher.finalize_bytes() == expected_hash;
+    let valid_header = body_hash_matches;
     let rejected_blank = !valid_header;
 
     Ok(CloudSaveDigest {
         file_name,
         size_bytes: size_bytes.to_string(),
-        sha256_hex: hasher.finalize_hex(),
+        sha256_hex: if too_large {
+            String::new()
+        } else {
+            file_hasher.finalize_hex()
+        },
         valid_header,
         rejected_blank,
+        io_error: false,
     })
 }
 
@@ -313,9 +203,9 @@ pub fn verify_saves_dir(saves_dir: &str, offline: bool, cloud_enabled: bool) -> 
     let dir_path = Path::new(saves_dir);
     let mut manifest_hasher = Sha256::new();
 
-    if saves_dir.trim().is_empty() || !dir_path.exists() {
+    if saves_dir.trim().is_empty() {
         return CloudSyncReport {
-            ok: true,
+            ok: false,
             offline,
             cloud_enabled,
             saves_dir: saves_dir.to_owned(),
@@ -323,12 +213,56 @@ pub fn verify_saves_dir(saves_dir: &str, offline: bool, cloud_enabled: bool) -> 
             rejected_count: 0,
             manifest_sha256: manifest_hasher.finalize_hex(),
             entries: Vec::new(),
-            reason: Some(if offline {
-                "offline fallback; saves directory absent (no-op)".to_owned()
-            } else {
-                "saves directory absent (no-op)".to_owned()
-            }),
+            reason: Some("saves_dir is empty".to_owned()),
         };
+    }
+
+    match fs::symlink_metadata(dir_path) {
+        Ok(meta) => {
+            if meta.file_type().is_symlink() && !dir_path.exists() {
+                return CloudSyncReport {
+                    ok: false,
+                    offline,
+                    cloud_enabled,
+                    saves_dir: saves_dir.to_owned(),
+                    verified_count: 0,
+                    rejected_count: 0,
+                    manifest_sha256: manifest_hasher.finalize_hex(),
+                    entries: Vec::new(),
+                    reason: Some("saves_dir is a dangling symlink".to_owned()),
+                };
+            }
+        }
+        Err(err) if err.kind() == ErrorKind::NotFound => {
+            return CloudSyncReport {
+                ok: true,
+                offline,
+                cloud_enabled,
+                saves_dir: saves_dir.to_owned(),
+                verified_count: 0,
+                rejected_count: 0,
+                manifest_sha256: manifest_hasher.finalize_hex(),
+                entries: Vec::new(),
+                reason: Some(if offline {
+                    "offline fallback; saves directory absent (no-op)".to_owned()
+                } else {
+                    "saves directory absent (no-op)".to_owned()
+                }),
+            };
+        }
+        Err(err) => {
+            return CloudSyncReport {
+                ok: false,
+                offline,
+                cloud_enabled,
+                saves_dir: saves_dir.to_owned(),
+                verified_count: 0,
+                rejected_count: 0,
+                manifest_sha256: manifest_hasher.finalize_hex(),
+                entries: Vec::new(),
+                reason: Some(format!("failed to stat saves_dir: {err}")),
+            };
+        }
     }
 
     if !dir_path.is_dir() {
@@ -363,12 +297,31 @@ pub fn verify_saves_dir(saves_dir: &str, offline: bool, cloud_enabled: bool) -> 
     };
 
     let mut save_files = Vec::new();
+    let mut stale_tmp_count = 0u32;
+    let mut rejected_count = 0u32;
+    let mut first_error: Option<String> = None;
     for entry_res in read_dir {
-        let Ok(entry) = entry_res else {
-            continue;
+        let entry = match entry_res {
+            Ok(e) => e,
+            Err(err) => {
+                rejected_count = rejected_count.saturating_add(1);
+                if first_error.is_none() {
+                    first_error = Some(format!("failed to read saves_dir entry: {err}"));
+                }
+                continue;
+            }
         };
+        let is_regular_file = entry.file_type().map(|ft| ft.is_file()).unwrap_or(false);
+        if !is_regular_file {
+            continue;
+        }
         let path = entry.path();
-        if !path.is_file() {
+        if path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("tmp"))
+        {
+            stale_tmp_count = stale_tmp_count.saturating_add(1);
             continue;
         }
         let is_ttd2 = path
@@ -378,28 +331,35 @@ pub fn verify_saves_dir(saves_dir: &str, offline: bool, cloud_enabled: bool) -> 
         if !is_ttd2 {
             continue;
         }
-        if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
-            save_files.push((name.to_owned(), path));
+        match path.file_name().and_then(|n| n.to_str()) {
+            Some(name) => save_files.push((name.to_owned(), path)),
+            None => {
+                rejected_count = rejected_count.saturating_add(1);
+                if first_error.is_none() {
+                    first_error = Some("rejected non-UTF-8 .ttd2 filename".to_owned());
+                }
+            }
         }
     }
     save_files.sort_by(|a, b| a.0.cmp(&b.0));
 
     let mut entries = Vec::with_capacity(save_files.len());
     let mut verified_count = 0u32;
-    let mut rejected_count = 0u32;
-    let mut first_error: Option<String> = None;
+    let mut io_error_count = 0u32;
 
     for (name, path) in save_files {
         match inspect_save_file(name.clone(), &path) {
             Ok(digest) => {
                 if digest.valid_header {
                     verified_count = verified_count.saturating_add(1);
-                    manifest_hasher.update(digest.file_name.as_bytes());
-                    manifest_hasher.update(b":");
-                    manifest_hasher.update(digest.size_bytes.as_bytes());
-                    manifest_hasher.update(b":");
-                    manifest_hasher.update(digest.sha256_hex.as_bytes());
-                    manifest_hasher.update(b"\n");
+                    for field in [
+                        digest.file_name.as_bytes(),
+                        digest.size_bytes.as_bytes(),
+                        digest.sha256_hex.as_bytes(),
+                    ] {
+                        manifest_hasher.update(&(field.len() as u64).to_le_bytes());
+                        manifest_hasher.update(field);
+                    }
                 } else {
                     rejected_count = rejected_count.saturating_add(1);
                     if first_error.is_none() {
@@ -412,23 +372,26 @@ pub fn verify_saves_dir(saves_dir: &str, offline: bool, cloud_enabled: bool) -> 
                 entries.push(digest);
             }
             Err(err) => {
-                rejected_count = rejected_count.saturating_add(1);
+                io_error_count = io_error_count.saturating_add(1);
                 if first_error.is_none() {
-                    first_error = Some(format!("failed to hash '{name}': {err}"));
+                    first_error = Some(format!("transient I/O error reading '{name}': {err}"));
                 }
                 entries.push(CloudSaveDigest {
                     file_name: name,
                     size_bytes: "0".to_owned(),
                     sha256_hex: String::new(),
                     valid_header: false,
-                    rejected_blank: true,
+                    rejected_blank: false,
+                    io_error: true,
                 });
             }
         }
     }
 
-    let ok = rejected_count == 0;
-    let reason = if let Some(err) = first_error {
+    let ok = rejected_count == 0 && io_error_count == 0;
+    let tmp_note =
+        (stale_tmp_count > 0).then(|| format!("{stale_tmp_count} stale .tmp file(s) present"));
+    let base_reason = if let Some(err) = first_error {
         Some(err)
     } else if offline {
         Some("steam offline; local .ttd2 SHA-256 verification completed".to_owned())
@@ -436,6 +399,12 @@ pub fn verify_saves_dir(saves_dir: &str, offline: bool, cloud_enabled: bool) -> 
         Some("steam cloud disabled; local .ttd2 SHA-256 verification completed".to_owned())
     } else {
         None
+    };
+    let reason = match (base_reason, tmp_note) {
+        (Some(base), Some(note)) => Some(format!("{base}; {note}")),
+        (Some(base), None) => Some(base),
+        (None, Some(note)) => Some(note),
+        (None, None) => None,
     };
 
     CloudSyncReport {
@@ -451,10 +420,10 @@ pub fn verify_saves_dir(saves_dir: &str, offline: bool, cloud_enabled: bool) -> 
     }
 }
 
-/// Builds a safe empty/offline report when Steam has been disabled by the circuit breaker.
+/// Builds a fail-closed report when Steam has been disabled by the circuit breaker or panicked.
 pub fn disabled_report(saves_dir: &str, reason: &str) -> CloudSyncReport {
     CloudSyncReport {
-        ok: true,
+        ok: false,
         offline: true,
         cloud_enabled: false,
         saves_dir: saves_dir.to_owned(),
@@ -492,38 +461,54 @@ mod tests {
         file.flush().expect("flush fixture file");
     }
 
-    fn make_valid_ttd2(payload: &[u8]) -> Vec<u8> {
-        let mut bytes = Vec::with_capacity(46 + payload.len());
+    const SAMPLE_META: &[u8] =
+        br#"{"schema_version":1,"season":1,"seed":"11","label":"Year 1 Season 1"}"#;
+
+    fn make_ttd2_with_meta(meta: &[u8], raw_len: u32, payload: &[u8]) -> Vec<u8> {
+        let mut body_hasher = Sha256::new();
+        body_hasher.update(payload);
+        let body_hash = body_hasher.finalize_bytes();
+        let mut bytes = Vec::with_capacity(46 + meta.len() + payload.len());
         bytes.extend_from_slice(TTD2_MAGIC);
-        bytes.extend_from_slice(&1u16.to_le_bytes());
-        bytes.extend_from_slice(&0u32.to_le_bytes());
-        bytes.extend_from_slice(&(payload.len() as u32).to_le_bytes());
-        bytes.extend_from_slice(&[0xABu8; 32]);
+        bytes.extend_from_slice(&TTD2_FORMAT_VERSION.to_le_bytes());
+        bytes.extend_from_slice(&(meta.len() as u32).to_le_bytes());
+        bytes.extend_from_slice(&raw_len.to_le_bytes());
+        bytes.extend_from_slice(&body_hash);
+        bytes.extend_from_slice(meta);
         bytes.extend_from_slice(payload);
         bytes
     }
 
+    fn make_valid_ttd2(payload: &[u8]) -> Vec<u8> {
+        let mut framed = Vec::with_capacity(LZ4_FRAME_MAGIC.len() + payload.len());
+        framed.extend_from_slice(LZ4_FRAME_MAGIC);
+        framed.extend_from_slice(payload);
+        make_ttd2_with_meta(SAMPLE_META, framed.len() as u32, &framed)
+    }
+
     #[test]
-    fn sha256_matches_nist_vectors() {
-        let empty = Sha256::new().finalize_hex();
-        assert_eq!(
-            empty,
-            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-        );
+    fn cloud_verify_rejects_non_lz4_body_empty_dir_and_warns_stale_tmp() {
+        let empty_dir_report = verify_saves_dir("   ", true, false);
+        assert!(!empty_dir_report.ok);
+        assert!(empty_dir_report.reason.as_deref() == Some("saves_dir is empty"));
 
-        let mut abc = Sha256::new();
-        abc.update(b"abc");
-        assert_eq!(
-            abc.finalize_hex(),
-            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        let dir = make_temp_dir("lz4_and_tmp");
+        write_bytes(
+            &dir.join("non_lz4.ttd2"),
+            &make_ttd2_with_meta(SAMPLE_META, 16, b"not-lz4-frame-bytes"),
         );
-
-        let mut multi = Sha256::new();
-        multi.update(b"abcdbcdecdefdefgefghfghighijhijk");
-        multi.update(b"ijkljklmklmnlmnomnopnopq");
-        assert_eq!(
-            multi.finalize_hex(),
-            "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+        write_bytes(&dir.join("good.ttd2"), &make_valid_ttd2(b"ok"));
+        write_bytes(&dir.join("autosave.ttd2.1.2.3.tmp"), b"orphan");
+        let report = verify_saves_dir(&dir.to_string_lossy(), true, false);
+        let _ = fs::remove_dir_all(&dir);
+        assert!(!report.ok);
+        assert_eq!(report.verified_count, 1);
+        assert_eq!(report.rejected_count, 1);
+        assert!(
+            report
+                .reason
+                .as_deref()
+                .is_some_and(|r| r.contains("stale .tmp"))
         );
     }
 
@@ -562,6 +547,9 @@ mod tests {
         let dir = make_temp_dir("reject");
         write_bytes(&dir.join("empty.ttd2"), b"");
         write_bytes(&dir.join("zeros.ttd2"), &[0u8; 128]);
+        let mut magic_zeros = Vec::from(*TTD2_MAGIC);
+        magic_zeros.extend_from_slice(&[0u8; 42]);
+        write_bytes(&dir.join("magic_zeros.ttd2"), &magic_zeros);
         write_bytes(&dir.join("truncated.ttd2"), b"TTD2short");
         write_bytes(&dir.join("bad_magic.ttd2"), &[0x55u8; 64]);
         write_bytes(&dir.join("good.ttd2"), &make_valid_ttd2(b"ok"));
@@ -572,7 +560,7 @@ mod tests {
 
         assert!(!report.ok);
         assert_eq!(report.verified_count, 1);
-        assert_eq!(report.rejected_count, 4);
+        assert_eq!(report.rejected_count, 5);
         assert!(report.reason.is_some());
         for entry in &report.entries {
             if entry.file_name == "good.ttd2" {
@@ -581,6 +569,66 @@ mod tests {
                 assert!(!entry.valid_header && entry.rejected_blank);
             }
         }
+    }
+
+    #[test]
+    fn cloud_verify_rejects_bad_checksum_format_and_bounds() {
+        let dir = make_temp_dir("bounds");
+        let mut flipped = make_valid_ttd2(b"compressed-payload");
+        let last = flipped.len() - 1;
+        flipped[last] ^= 0x01;
+        write_bytes(&dir.join("flipped.ttd2"), &flipped);
+        let mut bad_fmt = make_valid_ttd2(b"ok");
+        bad_fmt[4..6].copy_from_slice(&2u16.to_le_bytes());
+        write_bytes(&dir.join("bad_fmt.ttd2"), &bad_fmt);
+        let mut bad_meta = make_valid_ttd2(b"ok");
+        bad_meta[6..10].copy_from_slice(&((MAX_TTD2_META_BYTES as u32) + 1).to_le_bytes());
+        write_bytes(&dir.join("bad_meta.ttd2"), &bad_meta);
+        let mut bad_raw = make_valid_ttd2(b"ok");
+        bad_raw[10..14].copy_from_slice(&(MAX_TTD2_RAW_BYTES + 1).to_le_bytes());
+        write_bytes(&dir.join("bad_raw.ttd2"), &bad_raw);
+        write_bytes(
+            &dir.join("empty_body.ttd2"),
+            &make_ttd2_with_meta(SAMPLE_META, 4, b""),
+        );
+        let report = verify_saves_dir(&dir.to_string_lossy(), true, false);
+        let _ = fs::remove_dir_all(&dir);
+        assert!(!report.ok && report.verified_count == 0 && report.rejected_count == 5);
+    }
+
+    #[test]
+    fn cloud_verify_rejects_zero_or_corrupt_meta_and_zero_raw_len() {
+        let dir = make_temp_dir("meta_raw");
+        write_bytes(
+            &dir.join("zero_meta.ttd2"),
+            &make_ttd2_with_meta(b"", 8, b"p"),
+        );
+        write_bytes(
+            &dir.join("corrupt_meta.ttd2"),
+            &make_ttd2_with_meta(b"not-json", 8, b"p"),
+        );
+        write_bytes(
+            &dir.join("missing_keys.ttd2"),
+            &make_ttd2_with_meta(br#"{"label":"x"}"#, 8, b"p"),
+        );
+        write_bytes(
+            &dir.join("zero_raw.ttd2"),
+            &make_ttd2_with_meta(SAMPLE_META, 0, b"p"),
+        );
+        write_bytes(
+            &dir.join("bad_utf8.ttd2"),
+            &make_ttd2_with_meta(&[0xff, 0xfe, 0xfd, 0xfc], 8, b"p"),
+        );
+        let report = verify_saves_dir(&dir.to_string_lossy(), true, false);
+        let _ = fs::remove_dir_all(&dir);
+        assert!(!report.ok && report.verified_count == 0 && report.rejected_count == 5);
+    }
+
+    #[test]
+    fn disabled_report_fails_closed() {
+        let report = disabled_report("saves", "panic");
+        assert!(!report.ok);
+        assert!(report.offline);
     }
 
     #[test]
@@ -594,5 +642,23 @@ mod tests {
         assert_eq!(report.verified_count, 0);
         assert_eq!(report.rejected_count, 0);
         assert!(report.entries.is_empty());
+    }
+
+    #[test]
+    fn io_error_flag_is_false_for_readable_valid_and_corrupt_saves() {
+        let dir = make_temp_dir("io_err_flag");
+        write_bytes(&dir.join("good.ttd2"), &make_valid_ttd2(b"ok"));
+        write_bytes(&dir.join("bad.ttd2"), &[0u8; 64]);
+        let report = verify_saves_dir(&dir.to_string_lossy(), true, false);
+        let _ = fs::remove_dir_all(&dir);
+        assert!(!report.ok);
+        assert_eq!(report.verified_count, 1);
+        assert_eq!(report.rejected_count, 1);
+        for entry in &report.entries {
+            assert!(!entry.io_error);
+        }
+        let missing =
+            inspect_save_file("missing.ttd2".to_owned(), Path::new("__nonexistent_ttd2__"));
+        assert!(missing.is_err());
     }
 }

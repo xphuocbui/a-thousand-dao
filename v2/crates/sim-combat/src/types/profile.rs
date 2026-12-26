@@ -1,9 +1,9 @@
-//! Compiled fighter [Profile], companion/natal specs, and effect indexing.
+//! Compiled fighter [Profile], companion specs, and effect indexing.
 
 use super::art::{ArtDef, FeedDef, MeterDef, PhuBaoDef, TechLayerDef};
 use super::constants::{Constants, ShieldDef, WardDef};
 use super::enums::{
-    CtxKind, EV_COUNT, EventId, MAX_LAYERS, MAXDT, MAXEL, MK_COUNT, ModKeyId, VerbId, WardModel,
+    CtxKind, EV_COUNT, EventId, MAX_LAYERS, MAXDT, MAXEL, MK_COUNT, ModKeyId, VerbId,
 };
 use super::expr::{AlwaysModEntry, CounterDef, CullEntry, EffectDef, ModSplitMeta, StateDef};
 
@@ -15,66 +15,6 @@ pub struct CompanionDef {
     pub cd: f64,
     pub comp_id: String,
     pub tags: Vec<i32>,
-}
-
-/// Extra ward metadata retained for natal artifact fast-patching.
-#[derive(Debug, Clone)]
-pub struct NatalPatchExtraWard {
-    pub model: WardModel,
-    pub payload_all: f64,
-    pub payload: [f64; MAXDT],
-    pub block: f64,
-    pub shield: f64,
-    pub has_cost: bool,
-    pub cost: f64,
-    pub drain_base: f64,
-}
-
-impl Default for NatalPatchExtraWard {
-    fn default() -> Self {
-        Self {
-            model: WardModel::Drain,
-            payload_all: 0.0,
-            payload: [0.0; MAXDT],
-            block: 0.0,
-            shield: 0.0,
-            has_cost: false,
-            cost: 0.0,
-            drain_base: 0.0,
-        }
-    }
-}
-
-/// Natal artifact fast-patch state stored on a [`Profile`].
-#[derive(Debug, Clone)]
-pub struct NatalPatchState {
-    pub can_patch: bool,
-    pub has_body_layers: bool,
-    pub ward_layers: [f64; 4],
-    pub ward_shield_prep_pts: f64,
-    pub ward_payload: f64,
-    pub ward_drain_base: f64,
-    pub body_layers: [f64; 4],
-    pub sm_defense_vals: Vec<f64>,
-    pub sm_ward_eff_vals: Vec<f64>,
-    pub extra_wards: Vec<NatalPatchExtraWard>,
-}
-
-impl Default for NatalPatchState {
-    fn default() -> Self {
-        Self {
-            can_patch: false,
-            has_body_layers: false,
-            ward_layers: [40.0, 40.0, 20.0, 10.0],
-            ward_shield_prep_pts: 0.0,
-            ward_payload: 0.0,
-            ward_drain_base: 0.0,
-            body_layers: [0.0; 4],
-            sm_defense_vals: Vec::new(),
-            sm_ward_eff_vals: Vec::new(),
-            extra_wards: Vec::new(),
-        }
-    }
 }
 
 /// Complete immutable compiled fighter profile matching `fc::Profile`.
@@ -177,7 +117,71 @@ pub struct Profile {
     pub has_any_always: bool,
     pub listeners: [Vec<usize>; EV_COUNT],
     pub listener_mask: u64,
-    pub natal_patch: NatalPatchState,
+}
+
+impl Profile {
+    /// Releases spare capacity across all nested strings, vectors, arts, and effects.
+    pub fn shrink_to_fit(&mut self) {
+        self.id.shrink_to_fit();
+        self.shields.shrink_to_fit();
+        self.wards.shrink_to_fit();
+        for v in &mut self.alias {
+            v.shrink_to_fit();
+        }
+        for a in &mut self.arts {
+            a.shrink_to_fit();
+        }
+        self.arts.shrink_to_fit();
+        for a in &mut self.alt_arts {
+            a.shrink_to_fit();
+        }
+        self.alt_arts.shrink_to_fit();
+        self.feeds.shrink_to_fit();
+        for c in &mut self.companions {
+            c.comp_id.shrink_to_fit();
+            c.tags.shrink_to_fit();
+        }
+        self.companions.shrink_to_fit();
+        for m in &mut self.meters {
+            m.id.shrink_to_fit();
+        }
+        self.meters.shrink_to_fit();
+        self.tech_layers.shrink_to_fit();
+        self.phu_bao.id.shrink_to_fit();
+        self.phu_bao.unarmed_reason.shrink_to_fit();
+        self.phu_bao.parts.shrink_to_fit();
+        self.phu_bao.tags.shrink_to_fit();
+        for c in &mut self.phu_bao.guards {
+            c.shrink_to_fit();
+        }
+        self.phu_bao.guards.shrink_to_fit();
+        for c in &mut self.phu_bao.gate_conds {
+            c.shrink_to_fit();
+        }
+        self.phu_bao.gate_conds.shrink_to_fit();
+        for cd in &mut self.counter_defs {
+            cd.shrink_to_fit();
+        }
+        self.counter_defs.shrink_to_fit();
+        for st in &mut self.states {
+            st.shrink_to_fit();
+        }
+        self.states.shrink_to_fit();
+        self.state_start_indices.shrink_to_fit();
+        for ef in &mut self.effects {
+            ef.shrink_to_fit();
+        }
+        self.effects.shrink_to_fit();
+        self.culls.shrink_to_fit();
+        self.tags.shrink_to_fit();
+        self.life.shrink_to_fit();
+        for list in &mut self.always_by_key {
+            list.shrink_to_fit();
+        }
+        for list in &mut self.listeners {
+            list.shrink_to_fit();
+        }
+    }
 }
 
 impl Default for Profile {
@@ -280,7 +284,6 @@ impl Default for Profile {
             has_any_always: false,
             listeners: std::array::from_fn(|_| Vec::new()),
             listener_mask: 0,
-            natal_patch: NatalPatchState::default(),
         }
     }
 }
@@ -346,7 +349,10 @@ pub fn index_effects(k: &Constants, p: &mut Profile) {
             p.listener_mask |= 1_u64 << evi;
             if e.on == EventId::BatchEnded {
                 p.has_batch_ended_listener = true;
-                if e.filter.has_kind && e.filter.kind == CtxKind::Buff {
+                if e.filter
+                    .as_deref()
+                    .is_some_and(|fl| fl.has_kind && fl.kind == CtxKind::Buff)
+                {
                     p.has_buff_batch_ended_listener = true;
                 }
             }
@@ -368,12 +374,12 @@ pub fn index_effects(k: &Constants, p: &mut Profile) {
             if e.conds.is_empty() && !e.has_scale {
                 n_fixed += 1;
                 let a = &e.actions[entry.act_idx];
-                if a.mod_filt.has_any {
+                if !a.mod_filt_is_empty() {
                     all_unfilt = false;
                 } else {
                     unfilt_sum += entry.val;
                 }
-                if crate::effects::matches(k, &a.mod_filt, None) {
+                if a.matches_mod_filt(k, None) {
                     null_sum += entry.val;
                 }
             } else {

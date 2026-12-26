@@ -3,32 +3,32 @@
 use sim_core::gmath;
 use sim_data::{DataVal, GameData, PersonRecord};
 
-use crate::character::linh_can::{LinhCan, element_cycle, variant_parents};
+use crate::character::linh_can::{LinhCan, element_cycle};
 
 /// Configuration parameters for `CongPhap` formulas (defaults match `items_cong_phap.json`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct CongPhapConfig {
-    /// Comprehension mean (`50.0`).
+    /// Comprehension at which a technique runs at full strength.
     pub strength_comp_mean: f64,
-    /// Comprehension divisor (`100.0`).
+    /// Comprehension divisor of technique strength.
     pub strength_comp_divisor: f64,
-    /// Share of comprehension bonus applied to body techniques (`0.5`).
+    /// Share of comprehension bonus applied to body techniques.
     pub strength_comp_body_share: f64,
-    /// Layer depth floor for stat bonuses (`0.5`).
+    /// Layer depth floor for stat bonuses.
     pub bonus_layer_floor: f64,
-    /// Maximum body factor (`2.0`).
+    /// Maximum body factor.
     pub body_factor_cap: f64,
-    /// Power multiplier with no main technique (`0.5`).
+    /// Power multiplier with no main technique.
     pub no_tech_power: f64,
-    /// Layer depth floor for technique power (`0.5`).
+    /// Layer depth floor for technique power.
     pub power_layer_floor: f64,
-    /// Second main slot speed weight (`0.3`).
+    /// Second main slot speed weight.
     pub second_main_mult: f64,
-    /// Harmony neutral factor (`1.0`).
+    /// Harmony neutral factor.
     pub harmony_neutral: f64,
-    /// Harmony factor when main generates auxiliary (`1.15`).
+    /// Harmony factor when main generates auxiliary.
     pub harmony_main_generates: f64,
-    /// Harmony factor on overcoming clash (`0.8`).
+    /// Harmony factor on overcoming clash.
     pub harmony_overcoming: f64,
     /// Tier power multipliers indexed by tier rank (`0..`).
     pub tier_power_mult: Vec<f64>,
@@ -48,6 +48,26 @@ pub struct CongPhapConfig {
     pub count_gain: [f64; 5],
     /// Qi Refining 5-element root gain.
     pub count_gain_qr_5: f64,
+    /// Mastery gained per cultivation season before comprehension.
+    pub mastery_base: f64,
+    /// Comprehension divisor of the mastery gain.
+    pub mastery_comp_divisor: f64,
+    /// Mastery share gained in a season spent on something else.
+    pub mastery_idle_frac: f64,
+    /// Mastery share gained by the second main slot.
+    pub second_main_mastery: f64,
+    /// Mastery cost of each realm's three layers together.
+    pub trio_cost: [f64; 5],
+    /// Share of a trio's cost taken by its first, second, and third layer.
+    pub layer_weights: [f64; 3],
+    /// Cost multiplier for layers below the current realm.
+    pub catchup_mult: f64,
+    /// Layer cost multipliers indexed by tier rank (`0..`).
+    pub tier_layer_cost_mult: Vec<f64>,
+    /// Auxiliary slot count.
+    pub aux_slots: usize,
+    /// Dao Do capability that opens the second main slot.
+    pub second_main_capability: u32,
 }
 
 impl CongPhapConfig {
@@ -59,26 +79,29 @@ impl CongPhapConfig {
             return Self::default();
         }
         let d = Self::default();
-        let cfg_f = |k: &str, fb: f64| -> f64 {
-            icp.config
-                .get(&k.to_owned())
-                .and_then(DataVal::as_f64)
-                .unwrap_or(fb)
-        };
+        let cfg_f =
+            |k: &str, fb: f64| -> f64 { icp.config.get(k).and_then(DataVal::as_f64).unwrap_or(fb) };
         let mut tier_power_mult = Vec::new();
         let mut tier_speed_mult = Vec::new();
         let mut tier_max_realm = Vec::new();
-        for t in &icp.tiers {
+        let mut tier_layer_cost_mult = Vec::new();
+        for (tier_idx, t) in icp.tiers.iter().enumerate() {
             tier_power_mult.push(t.get("power_mult").and_then(DataVal::as_f64).unwrap_or(1.0));
             tier_speed_mult.push(t.get("speed_mult").and_then(DataVal::as_f64).unwrap_or(1.0));
+            tier_layer_cost_mult.push(
+                t.get("layer_cost_mult")
+                    .and_then(DataVal::as_f64)
+                    .unwrap_or(1.0),
+            );
+            let fallback_mr = d.tier_max_realm.get(tier_idx).copied().unwrap_or(0);
             let mr = match t.get("max_realm") {
                 Some(DataVal::Int(n)) => *n,
                 Some(DataVal::Str(slug)) => gd
                     .realms
                     .iter()
                     .position(|(_, id, _)| id == slug)
-                    .map_or(0, |i| i as i64),
-                _ => 0,
+                    .map_or(fallback_mr, |i| i as i64),
+                _ => fallback_mr,
             };
             tier_max_realm.push(mr);
         }
@@ -86,15 +109,16 @@ impl CongPhapConfig {
             tier_power_mult = d.tier_power_mult.clone();
             tier_speed_mult = d.tier_speed_mult.clone();
             tier_max_realm = d.tier_max_realm.clone();
+            tier_layer_cost_mult = d.tier_layer_cost_mult.clone();
         }
         let mut count_gain = d.count_gain;
-        if let Some(list) = icp.config.get("count_gain").and_then(DataVal::as_list) {
-            for (i, v) in list.iter().take(5).enumerate() {
-                if let Some(f) = v.as_f64() {
-                    count_gain[i] = f;
-                }
-            }
-        }
+        fill_from_list(&mut count_gain, icp.config.get("count_gain"));
+        let mut trio_cost = d.trio_cost;
+        fill_from_list(&mut trio_cost, icp.config.get("trio_cost"));
+        let mut layer_weights = d.layer_weights;
+        fill_from_list(&mut layer_weights, icp.config.get("layer_weights"));
+        let cfg_i =
+            |k: &str, fb: i64| -> i64 { icp.config.get(k).and_then(DataVal::as_i64).unwrap_or(fb) };
         let harmony_neutral = icp
             .harmony
             .get("neutral")
@@ -131,33 +155,70 @@ impl CongPhapConfig {
             beyond_realm_mult: cfg_f("beyond_realm_mult", d.beyond_realm_mult),
             count_gain,
             count_gain_qr_5: cfg_f("count_gain_qr_5", d.count_gain_qr_5),
+            mastery_base: cfg_f("mastery_base", d.mastery_base),
+            mastery_comp_divisor: cfg_f("mastery_comp_divisor", d.mastery_comp_divisor),
+            mastery_idle_frac: cfg_f("mastery_idle_frac", d.mastery_idle_frac),
+            second_main_mastery: cfg_f("second_main_mastery", d.second_main_mastery),
+            trio_cost,
+            layer_weights,
+            catchup_mult: cfg_f("catchup_mult", d.catchup_mult),
+            tier_layer_cost_mult,
+            aux_slots: cfg_i("aux_slots", d.aux_slots as i64).max(0) as usize,
+            second_main_capability: u32::try_from(cfg_i(
+                "second_main_capability",
+                i64::from(d.second_main_capability),
+            ))
+            .unwrap_or(d.second_main_capability),
+        }
+    }
+}
+
+/// Overwrites leading entries of `out` with the numeric entries of a config list.
+fn fill_from_list(out: &mut [f64], list: Option<&DataVal>) {
+    for (slot, v) in out
+        .iter_mut()
+        .zip(list.and_then(DataVal::as_list).unwrap_or_default())
+    {
+        if let Some(f) = v.as_f64() {
+            *slot = f;
         }
     }
 }
 
 impl Default for CongPhapConfig {
+    /// The shipped `items_cong_phap.json` values, used when no data file is loaded.
     fn default() -> Self {
         Self {
-            strength_comp_mean: 50.0,
-            strength_comp_divisor: 100.0,
+            strength_comp_mean: 45.0,
+            strength_comp_divisor: 200.0,
             strength_comp_body_share: 0.5,
-            bonus_layer_floor: 0.5,
-            body_factor_cap: 2.0,
+            bonus_layer_floor: 0.3,
+            body_factor_cap: 1.5,
             no_tech_power: 0.5,
-            power_layer_floor: 0.5,
-            second_main_mult: 0.3,
+            power_layer_floor: 0.6,
+            second_main_mult: 0.5,
             harmony_neutral: 1.0,
             harmony_main_generates: 1.15,
-            harmony_overcoming: 0.8,
-            tier_power_mult: vec![1.0, 1.25, 1.6, 2.0, 2.5],
-            tier_speed_mult: vec![1.0, 1.25, 1.5, 1.85, 2.25],
-            tier_max_realm: vec![0, 1, 2, 3, 4],
-            tech_norm: 1.0,
-            layer_speed_penalty: 0.08,
-            layer_speed_floor: 0.4,
-            beyond_realm_mult: 0.5,
-            count_gain: [1.0, 1.2, 1.4, 1.6, 1.8],
-            count_gain_qr_5: 1.0,
+            harmony_overcoming: 0.6,
+            tier_power_mult: vec![1.0, 1.3, 1.7, 2.2],
+            tier_speed_mult: vec![1.0, 1.15, 1.3, 1.45],
+            tier_max_realm: vec![1, 2, 3, 4],
+            tech_norm: 2.0,
+            layer_speed_penalty: 0.06,
+            layer_speed_floor: 0.7,
+            beyond_realm_mult: 0.25,
+            count_gain: [1.0, 1.22, 1.33, 1.41, 1.46],
+            count_gain_qr_5: 1.27,
+            mastery_base: 1.0,
+            mastery_comp_divisor: 100.0,
+            mastery_idle_frac: 0.5,
+            second_main_mastery: 1.0,
+            trio_cost: [60.0, 84.0, 118.0, 165.0, 231.0],
+            layer_weights: [0.25, 0.33, 0.42],
+            catchup_mult: 0.25,
+            tier_layer_cost_mult: vec![1.0, 1.2, 1.4, 1.6],
+            aux_slots: 2,
+            second_main_capability: 6,
         }
     }
 }
@@ -197,34 +258,34 @@ pub struct TechniqueEntryView {
 }
 
 /// Extracts a typed [`TechniqueEntryView`] for `key` from `person.techniques`.
+///
+/// Fails closed (`None`) when `val.def` is absent (`IC-W15-M1-02`); callers accepting
+/// unhydrated template keys must use [`technique_entry_with_gd`].
 #[must_use]
 pub fn technique_entry(person: &PersonRecord, key: &str) -> Option<TechniqueEntryView> {
-    let val = person.techniques.get(&key.to_owned())?;
-    let def = val.def.as_deref();
-    let name = def
-        .map(|d| d.name.as_str())
-        .filter(|s| !s.is_empty())
-        .unwrap_or(key)
-        .to_owned();
-    let tech_kind = def
-        .map(|d| d.tech_kind.as_str())
-        .filter(|s| !s.is_empty())
-        .unwrap_or("main")
-        .to_owned();
-    let tier = def.map_or(0, |d| d.tier.max(0) as usize);
-    let layer = val.layer.unwrap_or(1).max(1);
-    let layers = def.map_or(1, |d| d.layers.max(1));
-    let names = def.map(|d| d.names.clone()).unwrap_or_default();
-    let adapted_copy = def.is_some_and(|d| d.adapted_copy) || val.adapted_copy.unwrap_or(false);
+    let val = person.techniques.get(key)?;
+    let def = val.def.as_deref()?;
+    let name = if def.name.is_empty() {
+        key.to_owned()
+    } else {
+        def.name.clone()
+    };
+    let tech_kind = if def.tech_kind.is_empty() {
+        "main".to_owned()
+    } else {
+        def.tech_kind.clone()
+    };
+    let tier = def.tier.max(0) as usize;
+    let layer = val.layer.or(val.level).unwrap_or(1).max(1);
+    let layers = def.layers.max(1);
+    let names = def.names.clone();
+    let adapted_copy = def.adapted_copy || val.adapted_copy.unwrap_or(false);
     let bonuses = def
-        .map(|d| {
-            d.bonuses
-                .iter()
-                .filter(|b| !b.stat.is_empty())
-                .map(|b| (b.stat.clone(), b.value))
-                .collect()
-        })
-        .unwrap_or_default();
+        .bonuses
+        .iter()
+        .filter(|b| !b.stat.is_empty())
+        .map(|b| (b.stat.clone(), b.value))
+        .collect();
     Some(TechniqueEntryView {
         key: key.to_owned(),
         name,
@@ -234,6 +295,63 @@ pub fn technique_entry(person: &PersonRecord, key: &str) -> Option<TechniqueEntr
         layers,
         names,
         adapted_copy,
+        bonuses,
+    })
+}
+
+/// Like [`technique_entry`], falling back to `gd.items_cong_phap.templates` when `val.def` is `None`.
+#[must_use]
+pub fn technique_entry_with_gd(
+    person: &PersonRecord,
+    key: &str,
+    gd: &GameData,
+) -> Option<TechniqueEntryView> {
+    let val = person.techniques.get(key)?;
+    if val.def.is_some() {
+        return technique_entry(person, key);
+    }
+    let tpl = gd.items_cong_phap.templates.get_by_key(key)?;
+    let layer = val.layer.or(val.level).unwrap_or(1).max(1);
+    let layers = match &tpl.layers {
+        DataVal::List(list) => (list.len() as i64).max(1),
+        other => other.as_i64().unwrap_or(1).max(1),
+    };
+    let names = tpl
+        .names
+        .as_list()
+        .map(|list| {
+            list.iter()
+                .filter_map(DataVal::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
+    let bonuses = tpl
+        .bonuses
+        .iter()
+        .filter_map(|b| {
+            let stat = b.get("stat").and_then(DataVal::as_str)?;
+            let value = b.get("value").and_then(DataVal::as_f64)?;
+            (!stat.is_empty()).then(|| (stat.to_owned(), value))
+        })
+        .collect();
+    Some(TechniqueEntryView {
+        key: key.to_owned(),
+        name: if tpl.name.is_empty() {
+            key.to_owned()
+        } else {
+            tpl.name.clone()
+        },
+        tech_kind: if tpl.tech_kind.is_empty() {
+            "main".to_owned()
+        } else {
+            tpl.tech_kind.clone()
+        },
+        tier: tpl.tier as usize,
+        layer,
+        layers,
+        names,
+        adapted_copy: val.adapted_copy.unwrap_or(false),
         bonuses,
     })
 }
@@ -278,18 +396,68 @@ pub fn main_entry(person: &PersonRecord, lc: &LinhCan) -> Option<TechniqueEntryV
     }
 }
 
-/// Returns all slotted technique IDs in canonical order (main, second if main usable, aux).
+/// Like [`main_entry`], falling back to `gd.items_cong_phap.templates` when `val.def` is `None`.
+#[must_use]
+pub fn main_entry_with_gd(
+    person: &PersonRecord,
+    lc: &LinhCan,
+    gd: &GameData,
+) -> Option<TechniqueEntryView> {
+    let key = person.main_tech.as_deref()?;
+    if key.is_empty() {
+        return None;
+    }
+    let entry = technique_entry_with_gd(person, key, gd)?;
+    if usable(lc, &entry) {
+        Some(entry)
+    } else {
+        None
+    }
+}
+
+/// Returns all slotted technique IDs in canonical order (main, second if Cap #6 held and main usable, aux).
 #[must_use]
 pub fn slotted(person: &PersonRecord, lc: &LinhCan) -> Vec<String> {
+    slotted_with_cap(person, lc, 6, None)
+}
+
+/// Like [`slotted`], checking `cfg.second_main_capability` for the second main slot.
+#[must_use]
+pub fn slotted_with_cfg(person: &PersonRecord, lc: &LinhCan, cfg: &CongPhapConfig) -> Vec<String> {
+    slotted_with_cap(person, lc, cfg.second_main_capability, None)
+}
+
+/// Like [`slotted_with_cfg`], resolving unhydrated `main_tech` via `gd.items_cong_phap.templates`.
+#[must_use]
+pub fn slotted_with_gd(
+    person: &PersonRecord,
+    lc: &LinhCan,
+    cfg: &CongPhapConfig,
+    gd: &GameData,
+) -> Vec<String> {
+    slotted_with_cap(person, lc, cfg.second_main_capability, Some(gd))
+}
+
+fn slotted_with_cap(
+    person: &PersonRecord,
+    lc: &LinhCan,
+    second_cap: u32,
+    gd: Option<&GameData>,
+) -> Vec<String> {
     let mut out = Vec::new();
     if let Some(m) = person.main_tech.as_deref()
         && !m.is_empty()
     {
         out.push(m.to_owned());
     }
+    let has_main = gd.map_or_else(
+        || main_entry(person, lc).is_some(),
+        |g| main_entry_with_gd(person, lc, g).is_some(),
+    );
     if let Some(sec) = person.second_tech.as_deref()
         && !sec.is_empty()
-        && main_entry(person, lc).is_some()
+        && has_main
+        && crate::dao::person_capabilities(person).contains(&second_cap)
     {
         out.push(sec.to_owned());
     }
@@ -386,7 +554,28 @@ pub fn harmony(
 /// Technique power multiplier (Formulas C).
 #[must_use]
 pub fn tech_power(person: &PersonRecord, lc: &LinhCan, cfg: &CongPhapConfig, comp: f64) -> f64 {
-    let Some(me) = main_entry(person, lc) else {
+    tech_power_of_main(main_entry(person, lc).as_ref(), lc, cfg, comp)
+}
+
+/// Like [`tech_power`], falling back to `gd.items_cong_phap.templates` when `val.def` is `None`.
+#[must_use]
+pub fn tech_power_with_gd(
+    person: &PersonRecord,
+    lc: &LinhCan,
+    cfg: &CongPhapConfig,
+    comp: f64,
+    gd: &GameData,
+) -> f64 {
+    tech_power_of_main(main_entry_with_gd(person, lc, gd).as_ref(), lc, cfg, comp)
+}
+
+fn tech_power_of_main(
+    main: Option<&TechniqueEntryView>,
+    lc: &LinhCan,
+    cfg: &CongPhapConfig,
+    comp: f64,
+) -> f64 {
+    let Some(me) = main else {
         return cfg.no_tech_power;
     };
     let t_mult = cfg
@@ -401,7 +590,7 @@ pub fn tech_power(person: &PersonRecord, lc: &LinhCan, cfg: &CongPhapConfig, com
     };
     let power = t_mult * (cfg.power_layer_floor + (1.0 - cfg.power_layer_floor) * depth);
     let eff = (power * comp_strength(cfg, comp)).max(cfg.no_tech_power);
-    if is_adapted_bypass(lc, &me) {
+    if is_adapted_bypass(lc, me) {
         (eff * 0.90).max(cfg.no_tech_power)
     } else {
         eff
@@ -420,11 +609,11 @@ pub fn bonus_lines(
 ) -> Vec<CongPhapBonusLine> {
     let art_strength = comp_strength(cfg, comp);
     let body_strength = body_comp_strength(cfg, comp);
-    let main = main_entry(person, lc);
+    let main = main_entry_with_gd(person, lc, gd);
     let main_names: Vec<String> = main.as_ref().map_or_else(Vec::new, |m| m.names.clone());
     let mut out = Vec::new();
-    for key in slotted(person, lc) {
-        let Some(entry) = technique_entry(person, &key) else {
+    for key in slotted_with_gd(person, lc, cfg, gd) {
+        let Some(entry) = technique_entry_with_gd(person, &key, gd) else {
             continue;
         };
         if !usable(lc, &entry) {
@@ -479,99 +668,27 @@ pub fn add_bonus_mods_numeric(
 }
 
 /// Cultivation speed multiplier contributed by the main (and optional second) technique.
-#[must_use]
-pub fn speed_factor(
-    person: &PersonRecord,
-    lc: &LinhCan,
-    no_cong_phap_mult: f64,
-    cfg: &CongPhapConfig,
-) -> (f64, String) {
-    let best = lc.strongest_element().map_or(0.0, |el| lc.purity(el));
-    let crude = no_cong_phap_mult * best.max(1.0) / 100.0;
-    let Some(main) = main_entry(person, lc) else {
-        return (crude, "No main method (crude)".to_owned());
-    };
-    let one = tech_one(person, lc, &main, cfg);
-    let mut mult = one.max(crude);
-    let mut label = if one < crude {
-        format!(
-            "{} (layer {}/{}) [crude floor]",
-            main.name, main.layer, main.layers
-        )
-    } else {
-        format!("{} (layer {}/{})", main.name, main.layer, main.layers)
-    };
-    if let Some(sec_key) = person.second_tech.as_deref()
-        && let Some(sec) = technique_entry(person, sec_key)
-        && usable(lc, &sec)
-    {
-        mult += cfg.second_main_mult * tech_one(person, lc, &sec, cfg);
-        label.push_str(&format!(" + {}", sec.name));
-    }
-    (mult, label)
-}
+pub use super::cong_phap_progress::{speed_factor, speed_factor_with_gd};
 
-fn tech_one(
-    person: &PersonRecord,
-    lc: &LinhCan,
-    entry: &TechniqueEntryView,
-    cfg: &CongPhapConfig,
-) -> f64 {
-    let r = person.realm_index + 1;
-    let max_r = cfg
-        .tier_max_realm
-        .get(entry.tier.min(cfg.tier_max_realm.len().saturating_sub(1)))
-        .copied()
-        .unwrap_or(0)
-        + 1;
-    let cap = (3 * r).min(entry.layers);
-    let d = (cap - entry.layer).max(0);
-    let l = (1.0 - cfg.layer_speed_penalty * (d as f64)).max(cfg.layer_speed_floor);
-    let par_tier = cfg
-        .tier_max_realm
-        .iter()
-        .position(|&mr| mr >= person.realm_index)
-        .unwrap_or(cfg.tier_max_realm.len().saturating_sub(1));
-    let par_speed = cfg
-        .tier_speed_mult
-        .get(par_tier)
-        .copied()
-        .unwrap_or(1.0)
-        .max(1e-6);
-    let own_speed = cfg.tier_speed_mult.get(entry.tier).copied().unwrap_or(1.0);
-    let (edge, beyond) = if r <= max_r {
-        (own_speed / par_speed, 1.0)
-    } else {
-        (1.0, cfg.beyond_realm_mult)
-    };
-    let n = lc.base_count().clamp(1, 5);
-    let g = if n == 5 && person.realm_index == 0 {
-        cfg.count_gain_qr_5
-    } else {
-        cfg.count_gain[n - 1]
-    };
-    let match_v = avg_purity(lc, entry) / 100.0;
-    cfg.tech_norm / g.max(1e-6) * edge * match_v * l * beyond * efficiency_mult(lc, entry)
-}
-
+/// Base elements `id` counts as for harmony: itself, or a derived variant's `requires`.
+///
+/// Innate variants (`phong`, ...) require nothing and so are neutral to every element, even
+/// though they have `variant_parents` (v1 `cong_phap.gd:368-371`).
 fn harmony_elements(gd: &GameData, id: &str) -> Vec<String> {
-    if gd.character_elements.elements.contains_key(&id.to_owned()) {
+    if gd.character_elements.elements.contains_key(id) || element_cycle(gd).contains(&id) {
         return vec![id.to_owned()];
     }
-    let parents = variant_parents(gd, id);
-    if !parents.is_empty() {
-        return parents;
-    }
-    for vdef in &gd.character_elements.variants {
-        if vdef.get("id").and_then(DataVal::as_str) == Some(id)
-            && let Some(reqs) = vdef.get("requires").and_then(DataVal::as_list)
-        {
-            return reqs
-                .iter()
+    gd.character_elements
+        .variants
+        .iter()
+        .find(|v| v.get("id").and_then(DataVal::as_str) == Some(id))
+        .and_then(|v| v.get("requires"))
+        .and_then(DataVal::as_list)
+        .map(|reqs| {
+            reqs.iter()
                 .filter_map(DataVal::as_str)
                 .map(str::to_owned)
-                .collect();
-        }
-    }
-    vec![id.to_owned()]
+                .collect()
+        })
+        .unwrap_or_default()
 }

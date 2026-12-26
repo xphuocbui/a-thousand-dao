@@ -5,9 +5,11 @@
 //! so Winter NEVER stamps `cast_compacted = true` before Spring can stub `compacted = true`.
 
 use serde_json::{Value, json};
-use sim_core::{OrdMap, PersonId, fnv1a_32_str};
+use sim_core::{IdKey, OrdMap, PersonId, fnv1a_32_str};
 use sim_data::PersonRecord;
 use sim_state::WorldDb;
+
+use crate::demographics::s2_people::fast_parse_person_id;
 
 /// Default cast/history retention window in years.
 pub const DEAD_CAST_RETAIN_YEARS: i64 = 20;
@@ -34,6 +36,28 @@ pub fn pid_shard_bucket(pid: &str, shard_count: usize) -> usize {
     (fnv1a_32_str(pid) as usize) % shard_count
 }
 
+const STUB_KEEP_EXTRA_KEYS: &[&str] = &[
+    "cast_id",
+    "fixed",
+    "realm",
+    "peak_realm_index",
+    "died_year",
+    "death_season",
+    "died_season",
+    "killer_id",
+    "killer",
+    "heir_id",
+    "heir",
+    "death_place_id",
+];
+
+const DEAD_CAST_STRIP_EXTRA_KEYS: &[&str] = &[
+    "max_tu_vi",
+    "milestone_cult_bonus",
+    "milestone_forged",
+    "natal_seasons",
+];
+
 /// Spring S11 pass: stubs eligible dead strangers (`compacted = true`) and drops their ratings.
 pub fn compact_dead_strangers(
     db: &mut WorldDb,
@@ -41,6 +65,33 @@ pub fn compact_dead_strangers(
     player_id: Option<PersonId>,
     retain_full_years: i64,
     protected_ids: &OrdMap<PersonId, ()>,
+) -> usize {
+    compact_dead_strangers_impl(db, year, player_id, retain_full_years, |pid| {
+        protected_ids.get(&pid).is_some()
+    })
+}
+
+pub(crate) fn compact_dead_strangers_bits(
+    db: &mut WorldDb,
+    year: i32,
+    player_id: Option<PersonId>,
+    retain_full_years: i64,
+    protected_bits: &[bool],
+) -> usize {
+    compact_dead_strangers_impl(db, year, player_id, retain_full_years, |pid| {
+        protected_bits
+            .get(pid.get() as usize)
+            .copied()
+            .unwrap_or(false)
+    })
+}
+
+fn compact_dead_strangers_impl(
+    db: &mut WorldDb,
+    year: i32,
+    player_id: Option<PersonId>,
+    retain_full_years: i64,
+    is_protected: impl Fn(PersonId) -> bool,
 ) -> usize {
     if retain_full_years <= 0 {
         return 0;
@@ -53,12 +104,18 @@ pub fn compact_dead_strangers(
             || p.cast_compacted == Some(true)
             || p.is_player
             || Some(pid) == player_id
-            || protected_ids.get(&pid).is_some()
+            || p.observer_watched == Some(true)
+            || is_protected(pid)
             || is_prior_or_divine(p)
             || is_cast_or_history(p)
             || p.met_player == Some(true)
             || has_durable_milestones(p)
             || attitude_nonzero(p)
+            || p.agent
+                .as_ref()
+                .and_then(|a| a.get("arc_id"))
+                .and_then(Value::as_str)
+                .is_some_and(|s| !s.trim().is_empty())
         {
             continue;
         }
@@ -68,7 +125,7 @@ pub fn compact_dead_strangers(
         if cur_y - dy <= retain_full_years {
             continue;
         }
-        if has_living_tie(db, pid) {
+        if !db.ties_by_person(pid).is_empty() {
             continue;
         }
         to_stub.push(pid);
@@ -77,6 +134,12 @@ pub fn compact_dead_strangers(
     let count = to_stub.len();
     for pid in to_stub {
         if let Some(old) = db.people.get(pid).cloned() {
+            let mut kept_extras = OrdMap::new();
+            for &ek in STUB_KEEP_EXTRA_KEYS {
+                if let Some(v) = old.extras.get(ek) {
+                    kept_extras.insert(ek.to_owned(), v.clone());
+                }
+            }
             let stub = PersonRecord {
                 id: old.id,
                 name: old.name,
@@ -111,6 +174,7 @@ pub fn compact_dead_strangers(
                 player_milestones: old.player_milestones,
                 has_ledger_or_biography_milestone: old.has_ledger_or_biography_milestone,
                 compacted: Some(true),
+                extras: kept_extras,
                 ..PersonRecord::default()
             };
             db.upsert_person(pid, stub);
@@ -132,26 +196,131 @@ pub fn compact_dead_cast_records(
     shard_idx: Option<usize>,
     shard_count: usize,
 ) -> usize {
+    let empty: OrdMap<PersonId, ()> = OrdMap::new();
+    compact_dead_cast_records_protected(
+        db,
+        year,
+        player_id,
+        retain_cast_years,
+        shard_idx,
+        shard_count,
+        &empty,
+    )
+}
+
+/// Winter S11 pass with explicit protected-person exemptions (consignors, Claim Boxes, arcs, quests).
+pub fn compact_dead_cast_records_protected(
+    db: &mut WorldDb,
+    year: i32,
+    player_id: Option<PersonId>,
+    retain_cast_years: i64,
+    shard_idx: Option<usize>,
+    shard_count: usize,
+    protected_ids: &OrdMap<PersonId, ()>,
+) -> usize {
+    compact_dead_cast_records_impl(
+        db,
+        year,
+        player_id,
+        retain_cast_years,
+        shard_idx,
+        shard_count,
+        |pid| protected_ids.get(&pid).is_some(),
+    )
+}
+
+pub(crate) fn compact_dead_cast_records_bits(
+    db: &mut WorldDb,
+    year: i32,
+    player_id: Option<PersonId>,
+    retain_cast_years: i64,
+    shard_idx: Option<usize>,
+    shard_count: usize,
+    protected_bits: &[bool],
+) -> usize {
+    compact_dead_cast_records_impl(
+        db,
+        year,
+        player_id,
+        retain_cast_years,
+        shard_idx,
+        shard_count,
+        |pid| {
+            protected_bits
+                .get(pid.get() as usize)
+                .copied()
+                .unwrap_or(false)
+        },
+    )
+}
+
+fn compact_dead_cast_records_impl(
+    db: &mut WorldDb,
+    year: i32,
+    player_id: Option<PersonId>,
+    retain_cast_years: i64,
+    shard_idx: Option<usize>,
+    shard_count: usize,
+    is_protected: impl Fn(PersonId) -> bool,
+) -> usize {
     if retain_cast_years <= 0 {
         return 0;
     }
     let cur_y = i64::from(year);
-    let mut to_slim: Vec<(PersonId, bool)> = Vec::new();
+    // CRITICAL ADR-0002/0017 (`RC6_03:SUB-FP-01`): Winter `compact_dead_cast_records` MUST NEVER
+    // read `p.observer_watched` or `w_observer_state`. Blockers use protected history events,
+    // recursive `w_world_ledgers`, and dead-to-dead ties (`world_ticker_pruning.gd:1271-1295`).
+    let player_str = player_id.map(|p| p.to_string()).unwrap_or_default();
+    let mut blocked_event_bits = vec![false; db.people.next_id() as usize + 1];
+    for (_, ev) in db.events.iter() {
+        if crate::pruning::events_auctions::is_chronicle_or_bio_blocker(ev, &player_str) {
+            for pv in &ev.people {
+                if let Some(pid) = pv.as_str().and_then(fast_parse_person_id)
+                    && (pid.get() as usize) < blocked_event_bits.len()
+                {
+                    blocked_event_bits[pid.get() as usize] = true;
+                }
+            }
+            if let Some(data) = ev.data.as_ref().and_then(Value::as_object) {
+                for &dk in crate::pruning::events_auctions::EVENT_ACTOR_DATA_KEYS {
+                    if let Some(pid) = data
+                        .get(dk)
+                        .and_then(Value::as_str)
+                        .and_then(fast_parse_person_id)
+                        && (pid.get() as usize) < blocked_event_bits.len()
+                    {
+                        blocked_event_bits[pid.get() as usize] = true;
+                    }
+                }
+            }
+        }
+    }
+    let ledger_raw_bits = crate::pruning::collect_world_ledger_person_bits(db);
+    let mut to_slim: Vec<(PersonId, bool, bool)> = Vec::new();
     for (pid, p) in db.people.iter() {
+        if p.alive
+            || p.compacted == Some(true)
+            || p.cast_compacted == Some(true)
+            || p.is_player
+            || Some(pid) == player_id
+        {
+            continue;
+        }
         if let Some(s_idx) = shard_idx
             && shard_count > 1
             && pid_shard_bucket(&p.id, shard_count) != s_idx
         {
             continue;
         }
-        if p.alive
-            || p.compacted == Some(true)
-            || p.cast_compacted == Some(true)
-            || p.is_player
-            || Some(pid) == player_id
+        if is_protected(pid)
             || is_prior_or_divine(p)
             || p.met_player == Some(true)
             || attitude_nonzero(p)
+            || p.agent
+                .as_ref()
+                .and_then(|a| a.get("arc_id"))
+                .and_then(Value::as_str)
+                .is_some_and(|s| !s.trim().is_empty())
         {
             continue;
         }
@@ -181,20 +350,26 @@ pub fn compact_dead_cast_records(
         if cur_y - dy <= eff_retain {
             continue;
         }
-        // Defer any unblocked non-cast dead stranger to Spring `compact_dead_strangers`!
-        if is_long_dead_noncast && !has_living_tie(db, pid) {
+        let live_tie = has_living_tie(db, pid);
+        if live_tie {
             continue;
         }
-        if has_living_tie(db, pid) {
+        // Defer unblocked non-cast dead strangers to Spring `compact_dead_strangers`,
+        // but slim event-, world-ledger-, or dead-tie-blocked non-cast dead records in Winter!
+        let pidx = pid.get() as usize;
+        let has_blocker = blocked_event_bits.get(pidx).copied().unwrap_or(false)
+            || ledger_raw_bits.get(pidx).copied().unwrap_or(false)
+            || !db.ties_by_person(pid).is_empty();
+        if is_long_dead_noncast && !has_blocker {
             continue;
         }
-        to_slim.push((pid, is_true_cast));
+        to_slim.push((pid, is_true_cast, is_long_dead_noncast));
     }
 
     let count = to_slim.len();
-    for (pid, is_true_cast) in to_slim {
+    for (pid, is_true_cast, is_long_dead_noncast) in to_slim {
         if let Some(p) = db.people.get_mut(pid) {
-            strip_heavy_dead_cast_fields(p, is_true_cast);
+            strip_heavy_dead_cast_fields(p, is_true_cast, is_long_dead_noncast);
             p.cast_compacted = Some(true);
         }
         db.ratings.shift_remove(&pid.to_string());
@@ -202,7 +377,11 @@ pub fn compact_dead_cast_records(
     count
 }
 
-fn strip_heavy_dead_cast_fields(p: &mut PersonRecord, is_true_cast: bool) {
+fn strip_heavy_dead_cast_fields(
+    p: &mut PersonRecord,
+    is_true_cast: bool,
+    is_long_dead_noncast: bool,
+) {
     p.techniques = OrdMap::new();
     p.main_tech = None;
     p.aux_tech.clear();
@@ -247,6 +426,44 @@ fn strip_heavy_dead_cast_fields(p: &mut PersonRecord, is_true_cast: bool) {
     p.wants = None;
     p.secret = None;
     p.secrets = None;
+    p.natal_item_id = None;
+    p.natal_paused = None;
+    p.natal_base_seasons = None;
+    p.natal_anchor_season = None;
+    p.natal_seasons = None;
+    p.vitality = 0.0;
+    p.home_id = None;
+    p.dan_doc = 0.0;
+    p.tam_ma = 0.0;
+    p.lifespan_bonus = 0.0;
+    p.level_peak = 0;
+    p.dao_do_masteries = None;
+    p.bare_attempts = 0;
+    p.failed_pills = 0;
+    p.talisman_used = None;
+    p.has_insight = None;
+    p.cap_used = None;
+    p.fight_meters = None;
+    p.interaction_buffs = None;
+    p.tribulation_buffs = None;
+    p.quest_boons = None;
+    p.active_visits = None;
+    p.interaction_flags = None;
+    p.heart_demon_used = None;
+    p.season_time_used = None;
+    p.last_talk_season = None;
+    p.blink_year = None;
+    p.quest_gain_total_w = None;
+    p.milestone_founded_clan = None;
+    p.last_trait_shift_season = None;
+    p.quest_tree_points_used = None;
+    p.gp_st_season = None;
+    p.gp_st_raw_used = None;
+    p.gp_access_toggles = None;
+    p.sealing_exhaustion_seasons = 0;
+    for &ek in DEAD_CAST_STRIP_EXTRA_KEYS {
+        p.extras.shift_remove(ek);
+    }
     if is_true_cast {
         if p.memories.len() > DEAD_CAST_MAX_MEMORIES {
             let start = p.memories.len() - DEAD_CAST_MAX_MEMORIES;
@@ -257,16 +474,71 @@ fn strip_heavy_dead_cast_fields(p: &mut PersonRecord, is_true_cast: bool) {
             .iter()
             .filter_map(|m| {
                 let obj = m.as_object()?;
-                Some(json!({
-                    "yr": obj.get("yr").and_then(Value::as_i64).unwrap_or(0),
-                    "s": obj.get("s").and_then(Value::as_i64).unwrap_or(0),
-                    "kind": obj.get("kind").and_then(Value::as_str).unwrap_or(""),
-                }))
+                let mut sm = serde_json::Map::new();
+                sm.insert(
+                    "yr".to_owned(),
+                    json!(
+                        obj.get("yr")
+                            .or_else(|| obj.get("year"))
+                            .and_then(Value::as_i64)
+                            .unwrap_or(0)
+                    ),
+                );
+                sm.insert(
+                    "s".to_owned(),
+                    json!(
+                        obj.get("s")
+                            .or_else(|| obj.get("season"))
+                            .and_then(Value::as_i64)
+                            .unwrap_or(0)
+                    ),
+                );
+                sm.insert(
+                    "kind".to_owned(),
+                    json!(obj.get("kind").and_then(Value::as_str).unwrap_or("")),
+                );
+                if let Some(rid) = obj
+                    .get("ref_id")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+                {
+                    sm.insert("ref_id".to_owned(), json!(rid));
+                }
+                if let Some(pd) = obj.get("params").and_then(Value::as_object) {
+                    let mut kept_p = serde_json::Map::new();
+                    if let Some(cn) = pd
+                        .get("created_name")
+                        .and_then(Value::as_str)
+                        .filter(|s| !s.is_empty())
+                    {
+                        kept_p.insert("created_name".to_owned(), json!(cn));
+                    }
+                    if let Some(np) = pd
+                        .get("name_parts")
+                        .and_then(Value::as_object)
+                        .filter(|o| !o.is_empty())
+                    {
+                        kept_p.insert("name_parts".to_owned(), Value::Object(np.clone()));
+                    }
+                    if let Some(lp) = pd
+                        .get("lineage_parts")
+                        .and_then(Value::as_object)
+                        .filter(|o| !o.is_empty())
+                    {
+                        kept_p.insert("lineage_parts".to_owned(), Value::Object(lp.clone()));
+                    }
+                    if !kept_p.is_empty() {
+                        sm.insert("params".to_owned(), Value::Object(kept_p));
+                    }
+                }
+                Some(Value::Object(sm))
             })
             .collect();
     } else {
         p.memories.clear();
-        p.life_ledger.clear();
+        if is_long_dead_noncast {
+            p.life_ledger.clear();
+        }
     }
 }
 
@@ -276,7 +548,7 @@ fn is_prior_or_divine(p: &PersonRecord) -> bool {
     }
     ["prior_player", "prior_life", "was_player", "divine_touched"]
         .iter()
-        .any(|k| p.extras.get(&(*k).to_owned()).and_then(Value::as_bool) == Some(true))
+        .any(|k| p.extras.get(*k).and_then(Value::as_bool) == Some(true))
 }
 
 fn is_cast_or_history(p: &PersonRecord) -> bool {
@@ -315,13 +587,11 @@ fn has_living_tie(db: &WorldDb, pid: PersonId) -> bool {
         let Some(t) = db.ties.get(tid) else {
             return false;
         };
-        let other = match t.a.parse::<PersonId>().ok() {
+        let other = match fast_parse_person_id(&t.a) {
             Some(pa) if pa == pid => &t.b,
             _ => &t.a,
         };
-        other
-            .parse::<PersonId>()
-            .ok()
+        fast_parse_person_id(other)
             .and_then(|op| db.people.get(op))
             .is_some_and(|op| op.alive)
     })

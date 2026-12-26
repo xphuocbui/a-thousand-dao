@@ -92,8 +92,11 @@ pub struct EventTemplateDef {
     pub weight: f32,
     /// Weight modifier rules.
     pub weight_mods: Vec<DataVal>,
-    /// Per-template cooldown in seasons.
+    /// Per-template cooldown in seasons (`0` when absent; see `cooldown_seasons_opt`).
     pub cooldown_seasons: i32,
+    /// Authored cooldown, or `None` when the template relies on
+    /// `events_budgets.pacing.default_cooldown_seasons`.
+    pub cooldown_seasons_opt: Option<i32>,
     /// Once flag (templates).
     pub once: bool,
     /// Once-per-life flag.
@@ -130,7 +133,7 @@ pub struct EventTemplateDef {
     pub extra_requires: OrdMap<String, DataVal>,
     /// Event title.
     pub title: String,
-    /// Event body prose (joined with `\n` when authored as an array).
+    /// Event body prose (variant `0` when authored as an array; see [`Self::text_lines`]).
     pub text: String,
     /// All body prose lines (`4/224` list-text templates preserved losslessly).
     pub text_lines: Vec<String>,
@@ -226,8 +229,10 @@ pub struct ScriptedEventDef {
     pub season: u32,
     /// Primary cast key.
     pub cast_key: String,
-    /// Optional fallback actor key.
+    /// First fallback actor role (empty when none); see `fallback_actors`.
     pub fallback_actor: String,
+    /// Every fallback actor role, in the order they should be tried.
+    pub fallback_actors: Vec<String>,
     /// Optional owning sect key.
     pub sect: String,
     /// Cast keys that must be alive.
@@ -343,7 +348,7 @@ pub struct ScenarioOutcomeDef {
 }
 
 /// Cast life scenario (`cast_life_events.json`, `154` entries).
-#[derive(Debug, Default, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct CastLifeScenarioDef {
     /// Scenario identifier.
     pub id: String,
@@ -355,7 +360,7 @@ pub struct CastLifeScenarioDef {
     pub year_max: i32,
     /// Cooldown in seasons.
     pub cooldown_seasons: i32,
-    /// Max fires across the run.
+    /// Max fires across the run (v1 omitted default `1`; explicit `0` = unlimited).
     pub max_fires: u32,
     /// Required world flags.
     pub requires_flags: Vec<String>,
@@ -367,6 +372,12 @@ pub struct CastLifeScenarioDef {
     pub requires_market_shock: bool,
     /// Requires actors in same region.
     pub same_region: bool,
+    /// Requires actors in same sect (v1 omitted default `false`).
+    pub same_sect: bool,
+    /// Specific season gate `0..=3`, or `-1` for any season (v1 omitted default `-1`).
+    pub season: i32,
+    /// Whether this scenario may fire at most once per actor pair.
+    pub once_per_pair: bool,
     /// Allowed region IDs.
     pub regions: Vec<u32>,
     /// Participating actor selectors.
@@ -375,12 +386,36 @@ pub struct CastLifeScenarioDef {
     pub outcomes: Vec<ScenarioOutcomeDef>,
 }
 
+impl Default for CastLifeScenarioDef {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            category: String::new(),
+            year_min: 0,
+            year_max: 0,
+            cooldown_seasons: 0,
+            max_fires: 1,
+            requires_flags: Vec::new(),
+            forbidden_flags: Vec::new(),
+            requires_sect_war: false,
+            requires_market_shock: false,
+            same_region: false,
+            same_sect: false,
+            season: -1,
+            once_per_pair: false,
+            regions: Vec::new(),
+            actors: Vec::new(),
+            outcomes: Vec::new(),
+        }
+    }
+}
+
 /// Complete `cast_life_events.json` bundle (`246` cast profiles, `16` arrivals, `12` courtships, `154` scenarios).
-#[derive(Debug, Default, Clone)]
+#[derive(Debug, Clone)]
 pub struct CastLifeEventsDef {
-    /// Max scenarios triggered per season.
+    /// Max scenarios triggered per season (v1 omitted default `4`; explicit `0` = disabled).
     pub max_scenarios_per_season: u32,
-    /// Max courtship advancements per season.
+    /// Max courtship advancements per season (v1 omitted default `2`; explicit `0` = disabled).
     pub max_courtships_per_season: u32,
     /// Featured cast keys (`246`).
     pub featured_cast: Vec<String>,
@@ -390,4 +425,17 @@ pub struct CastLifeEventsDef {
     pub courtship_arcs: Vec<CourtshipArcDef>,
     /// Interned cast life scenarios (`154`).
     pub scenarios: Interner<CastLifeScenarioDef>,
+}
+
+impl Default for CastLifeEventsDef {
+    fn default() -> Self {
+        Self {
+            max_scenarios_per_season: 4,
+            max_courtships_per_season: 2,
+            featured_cast: Vec::new(),
+            timed_arrivals: Vec::new(),
+            courtship_arcs: Vec::new(),
+            scenarios: Interner::new(),
+        }
+    }
 }

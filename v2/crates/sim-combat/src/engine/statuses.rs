@@ -141,7 +141,7 @@ impl Fight {
                 },
                 ..Context::default()
             };
-            n += gmath::floor(self.m(src_idx, ModKeyId::StackGrant, Some(&sctx)));
+            n += (self.m(src_idx, ModKeyId::StackGrant, Some(&sctx)) as i64) as f64;
         }
         if dur >= 0.0 && self.side(src_idx).profile.stack_dur_has {
             let pct = self.side(src_idx).profile.stack_dur_pct[ki]
@@ -356,8 +356,10 @@ impl Fight {
                     until: -1,
                     ..StatusState::default()
                 };
-                tgt.order[tgt.n_order] = sid;
-                tgt.n_order += 1;
+                if tgt.n_order < tgt.order.len() {
+                    tgt.order[tgt.n_order] = sid;
+                    tgt.n_order += 1;
+                }
             }
             tgt.sts[sid_u].every = every;
             return true;
@@ -425,8 +427,11 @@ impl Fight {
                 self.m(target_idx, ModKeyId::StatusResist, Some(&sctx)) / 100.0
             };
             if !(chance >= 1.0 && resist <= 0.0) {
-                let p = (chance * (1.0 - resist))
-                    .clamp(self.k.status_chance_min, self.k.status_chance_max);
+                let p = gmath::clamp_f64(
+                    chance * (1.0 - resist),
+                    self.k.status_chance_min,
+                    self.k.status_chance_max.max(self.k.status_chance_min),
+                );
                 if self.roll_randf() >= p {
                     return false;
                 }
@@ -476,7 +481,7 @@ impl Fight {
             dur *= 1.0 + self.m(src_idx, ModKeyId::StatusDur, Some(&sctx)) / 100.0;
         }
         if has_dur && is_curse {
-            dur = dur.clamp(1.0, self.k.curse_duration_max);
+            dur = gmath::clamp_f64(dur, 1.0, self.k.curse_duration_max.max(1.0));
         }
         if has_dur && d_falloff {
             let now_t = self.t;
@@ -530,7 +535,7 @@ impl Fight {
         };
 
         let mut need_clock_stop = false;
-        {
+        let (was_present, prev_until) = {
             let tgt = &mut self.sides[target_idx & 1];
             let was_present = tgt.sts[sid_u].present;
             let prev_until = tgt.sts[sid_u].until;
@@ -546,8 +551,10 @@ impl Fight {
                     seq,
                     ..StatusState::default()
                 };
-                tgt.order[tgt.n_order] = sid;
-                tgt.n_order += 1;
+                if tgt.n_order < tgt.order.len() {
+                    tgt.order[tgt.n_order] = sid;
+                    tgt.n_order += 1;
+                }
             }
             let stt = &mut tgt.sts[sid_u];
             stt.src_idx = src_idx;
@@ -647,7 +654,8 @@ impl Fight {
             if spec.has_no_lockout {
                 stt3.no_lockout = spec.no_lockout;
             }
-        }
+            (was_present, prev_until)
+        };
         if (sid == self.k.sid_silence || sid == self.k.sid_charmed || sid == self.k.sid_sleep)
             && self.side(target_idx).pb_windup_until >= 0
         {
@@ -657,7 +665,7 @@ impl Fight {
             let clk = self.stop_clock(target_idx, gmath::ms(dur));
             let stt = &mut self.sides[target_idx & 1].sts[sid_u];
             stt.clock = clk;
-            stt.until = calc_until(false, -1);
+            stt.until = calc_until(was_present, prev_until);
         }
         if self.log_enabled {
             let (stacks, until) = {

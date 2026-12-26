@@ -10,7 +10,10 @@
  * - Zero raw `#hex` literals (uses `rosewood.css` custom properties exclusively).
  */
 
-import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
+import { hoverWindowTooltip, leaveWindowTooltip } from "../components/WindowTooltipPortal.js";
+import { isImeComposingEvent } from "../input/input_guards.js";
 
 export type LineageFilterMode = "all" | "blood" | "su_mon";
 export type LineageBranch = "blood" | "su_mon" | "subject";
@@ -57,6 +60,7 @@ const CARD_W = 132;
 const CARD_H = 62;
 const COL_GAP = 16;
 const ROW_STRIDE = 92;
+const MAX_VISIBLE_PER_ROW = 8;
 
 const WRAP_STYLE: CSSProperties = {
   display: "flex",
@@ -89,9 +93,14 @@ const CTRL_BTN_ACTIVE_STYLE: CSSProperties = {
   color: "var(--ttd-tab-active-fg)",
 };
 
-function defaultPortraitFor(node: LineageNode): string {
+function lineageText(locale: string, en: string, vi: string, zh: string): string {
+  if (locale === "vi") return vi;
+  if (locale === "zh_CN") return zh;
+  return locale === PSEUDO_LOCALE ? pseudoTransform(en) : en;
+}
+
+function fallbackIconFor(node: LineageNode): string {
   if (!node.alive) return "/assets/icons/ui/badge_memorial_tablet.png";
-  if (node.portraitUrl !== undefined && node.portraitUrl.length > 0) return node.portraitUrl;
   if (node.branch === "su_mon") {
     return node.generation === "parent" || node.generation === "grand"
       ? "/assets/icons/ui/tie_master.png"
@@ -100,7 +109,12 @@ function defaultPortraitFor(node: LineageNode): string {
   return "/assets/icons/ui/tie_kin.png";
 }
 
-/** Interactive Blood & Master-Disciple lineage tree with pan/zoom and click-to-inspect. */
+function defaultPortraitFor(node: LineageNode): string {
+  if (node.portraitUrl !== undefined && node.portraitUrl.length > 0) return node.portraitUrl;
+  return fallbackIconFor(node);
+}
+
+/** Interactive Blood & Master-Disciple lineage tree with pan/zoom, wheel zoom, keyboard pan, and tooltips. */
 export function LineageTreeCanvas({
   nodes,
   edges = [],
@@ -108,10 +122,17 @@ export function LineageTreeCanvas({
   height = 320,
   onSelectPerson,
 }: LineageTreeCanvasProps) {
+  const viewportRef = useRef<HTMLDivElement | null>(null);
   const [filter, setFilter] = useState<LineageFilterMode>("all");
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [expandedGens, setExpandedGens] = useState<ReadonlySet<LineageGeneration>>(() => new Set());
+  const [failedPortraits, setFailedPortraits] = useState<ReadonlySet<string>>(() => new Set());
   const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
+  const subjectId = useMemo(
+    () => nodes.find((n) => n.isSubject)?.id ?? nodes[0]?.id ?? "",
+    [nodes],
+  );
 
   const filteredNodes = useMemo(
     () =>
@@ -130,10 +151,23 @@ export function LineageTreeCanvas({
     }
 
     const activeGens = GENERATION_ORDER.filter((g) => (byGen.get(g)?.length ?? 0) > 0);
+    const overflowBadges: Array<{ readonly gen: LineageGeneration; readonly x: number; readonly y: number; readonly count: number }> = [];
+    const rowSlices = new Map<LineageGeneration, LineageNode[]>();
     let maxRowWidth = 360;
     for (const gen of activeGens) {
-      const len = byGen.get(gen)?.length ?? 0;
-      const rw = len * CARD_W + Math.max(0, len - 1) * COL_GAP + 48;
+      const all = byGen.get(gen) ?? [];
+      const expanded = expandedGens.has(gen);
+      let shown = all;
+      if (!expanded && all.length > MAX_VISIBLE_PER_ROW) {
+        const subjectIdx = all.findIndex((n) => n.isSubject);
+        shown = all.slice(0, MAX_VISIBLE_PER_ROW);
+        if (subjectIdx >= MAX_VISIBLE_PER_ROW) {
+          shown[MAX_VISIBLE_PER_ROW - 1] = all[subjectIdx]!;
+        }
+      }
+      rowSlices.set(gen, shown);
+      const extraSlots = !expanded && all.length > shown.length ? 1 : 0;
+      const rw = (shown.length + extraSlots) * CARD_W + Math.max(0, shown.length + extraSlots - 1) * COL_GAP + 48;
       if (rw > maxRowWidth) maxRowWidth = rw;
     }
 
@@ -141,8 +175,11 @@ export function LineageTreeCanvas({
     const totalH = Math.max(200, activeGens.length * ROW_STRIDE + 32);
 
     activeGens.forEach((gen, rowIdx) => {
-      const rowNodes = byGen.get(gen) ?? [];
-      const rw = rowNodes.length * CARD_W + Math.max(0, rowNodes.length - 1) * COL_GAP;
+      const all = byGen.get(gen) ?? [];
+      const rowNodes = rowSlices.get(gen) ?? [];
+      const hiddenCount = Math.max(0, all.length - rowNodes.length);
+      const slotCount = rowNodes.length + (hiddenCount > 0 ? 1 : 0);
+      const rw = slotCount * CARD_W + Math.max(0, slotCount - 1) * COL_GAP;
       const xStart = (maxRowWidth - rw) * 0.5;
       const yTop = 20 + rowIdx * ROW_STRIDE;
       rowNodes.forEach((node, colIdx) => {
@@ -152,6 +189,14 @@ export function LineageTreeCanvas({
           node,
         });
       });
+      if (hiddenCount > 0) {
+        overflowBadges.push({
+          gen,
+          x: xStart + rowNodes.length * (CARD_W + COL_GAP),
+          y: yTop,
+          count: hiddenCount,
+        });
+      }
     });
 
     const visibleEdges = edges.filter((e) => {
@@ -159,8 +204,54 @@ export function LineageTreeCanvas({
       return positions.has(e.fromId) && positions.has(e.toId);
     });
 
-    return { width: maxRowWidth, height: totalH, positions, visibleEdges };
-  }, [edges, filter, filteredNodes]);
+    return { width: maxRowWidth, height: totalH, positions, visibleEdges, overflowBadges };
+  }, [edges, expandedGens, filter, filteredNodes]);
+
+  // Keep latest layout readable by the reset effect without re-centering on filter/expand toggles.
+  const layoutRef = useRef(layout);
+  useEffect(() => {
+    layoutRef.current = layout;
+  }, [layout]);
+
+  const centerOnSubject = useCallback((): void => {
+    const currentLayout = layoutRef.current;
+    setZoom(1);
+    const vpW = viewportRef.current?.clientWidth || 420;
+    const vpH = viewportRef.current?.clientHeight || height;
+    const subjPos = currentLayout.positions.get(subjectId);
+    if (subjPos !== undefined) {
+      const cx = vpW * 0.5 - (subjPos.x + CARD_W * 0.5);
+      const cy = vpH * 0.5 - (subjPos.y + CARD_H * 0.5);
+      const maxPanX = currentLayout.width * 0.75;
+      const maxPanY = currentLayout.height * 0.75;
+      setPan({
+        x: Math.max(-maxPanX, Math.min(maxPanX, cx)),
+        y: Math.max(-maxPanY, Math.min(maxPanY, cy)),
+      });
+    } else {
+      setPan({ x: 0, y: 0 });
+    }
+  }, [height, subjectId]);
+
+  // Center initial pan on subject node and reset pan/zoom on character switch (`RC508-P2-17`).
+  useEffect(() => {
+    setExpandedGens(new Set());
+    setFailedPortraits(new Set());
+    centerOnSubject();
+  }, [centerOnSubject]);
+
+  // Native non-passive wheel listener so `preventDefault()` stops outer scroll without console errors (`RC608-P2-09`).
+  useEffect(() => {
+    const vp = viewportRef.current;
+    if (vp === null) return undefined;
+    const onWheel = (ev: WheelEvent): void => {
+      ev.preventDefault();
+      const delta = ev.deltaY < 0 ? 0.12 : -0.12;
+      setZoom((z) => Math.max(0.55, Math.min(1.6, Number((z + delta).toFixed(2)))));
+    };
+    vp.addEventListener("wheel", onWheel, { passive: false });
+    return () => vp.removeEventListener("wheel", onWheel);
+  }, []);
 
   return (
     <div style={WRAP_STYLE} data-testid="lineage-tree-canvas">
@@ -168,14 +259,15 @@ export function LineageTreeCanvas({
         <div style={{ display: "flex", gap: 4 }}>
           {(
             [
-              ["all", locale === "vi" ? "Tất cả" : "All"],
-              ["blood", locale === "vi" ? "Huyết mạch" : "Blood"],
-              ["su_mon", locale === "vi" ? "Sư môn" : "Master-Disciple"],
+              ["all", lineageText(locale, "All", "Tất cả", "全部")],
+              ["blood", lineageText(locale, "Blood", "Huyết mạch", "血脉")],
+              ["su_mon", lineageText(locale, "Master-Disciple", "Sư môn", "师门")],
             ] as const
           ).map(([id, label]) => (
             <button
               key={id}
               type="button"
+              aria-pressed={filter === id}
               style={filter === id ? CTRL_BTN_ACTIVE_STYLE : CTRL_BTN_STYLE}
               onClick={() => setFilter(id)}
               data-testid={`lineage-filter-${id}`}
@@ -186,29 +278,39 @@ export function LineageTreeCanvas({
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-          <button type="button" style={CTRL_BTN_STYLE} onClick={() => setZoom((z) => Math.max(0.55, Number((z - 0.15).toFixed(2))))}>
+          <button
+            type="button"
+            style={CTRL_BTN_STYLE}
+            aria-label={lineageText(locale, "Zoom out", "Thu nhỏ", "缩小")}
+            onClick={() => setZoom((z) => Math.max(0.55, Number((z - 0.15).toFixed(2))))}
+          >
             −
           </button>
           <span style={{ fontSize: "var(--ttd-text-xs)", minWidth: 38, textAlign: "center" }}>
             {Math.round(zoom * 100)}%
           </span>
-          <button type="button" style={CTRL_BTN_STYLE} onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))))}>
+          <button
+            type="button"
+            style={CTRL_BTN_STYLE}
+            aria-label={lineageText(locale, "Zoom in", "Phóng to", "放大")}
+            onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))))}
+          >
             +
           </button>
           <button
             type="button"
             style={CTRL_BTN_STYLE}
-            onClick={() => {
-              setZoom(1);
-              setPan({ x: 0, y: 0 });
-            }}
+            onClick={centerOnSubject}
           >
-            {locale === "vi" ? "Đặt lại" : "Reset"}
+            {lineageText(locale, "Reset", "Đặt lại", "重置")}
           </button>
         </div>
       </div>
 
       <div
+        ref={viewportRef}
+        tabIndex={0}
+        aria-label={lineageText(locale, "Lineage tree viewport (use arrow keys to pan, wheel to zoom)", "Khung gia phả (phím mũi tên để kéo, cuộn để thu phóng)", "谱系视图（方向键平移，滚轮缩放）")}
         style={{
           position: "relative",
           height,
@@ -218,27 +320,58 @@ export function LineageTreeCanvas({
           border: "1px solid var(--ttd-parchment-border)",
           cursor: "grab",
         }}
+        onKeyDown={(ev) => {
+          if (isImeComposingEvent(ev.nativeEvent)) return;
+          const step = 48;
+          const clampScale = Math.max(1, zoom);
+          const maxPanX = layout.width * 0.75 * clampScale;
+          const maxPanY = layout.height * 0.75 * clampScale;
+          if (ev.key === "ArrowLeft") {
+            ev.preventDefault();
+            setPan((p) => ({ ...p, x: Math.min(maxPanX, p.x + step) }));
+          } else if (ev.key === "ArrowRight") {
+            ev.preventDefault();
+            setPan((p) => ({ ...p, x: Math.max(-maxPanX, p.x - step) }));
+          } else if (ev.key === "ArrowUp") {
+            ev.preventDefault();
+            setPan((p) => ({ ...p, y: Math.min(maxPanY, p.y + step) }));
+          } else if (ev.key === "ArrowDown") {
+            ev.preventDefault();
+            setPan((p) => ({ ...p, y: Math.max(-maxPanY, p.y - step) }));
+          } else if (ev.key === "+" || ev.key === "=") {
+            ev.preventDefault();
+            setZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))));
+          } else if (ev.key === "-") {
+            ev.preventDefault();
+            setZoom((z) => Math.max(0.55, Number((z - 0.15).toFixed(2))));
+          }
+        }}
         onPointerDown={(ev) => {
           if ((ev.target as HTMLElement).closest("button")) return;
+          ev.currentTarget.setPointerCapture?.(ev.pointerId);
           dragRef.current = { startX: ev.clientX, startY: ev.clientY, origX: pan.x, origY: pan.y };
         }}
         onPointerMove={(ev) => {
           if (dragRef.current === null) return;
-          setPan({
-            x: dragRef.current.origX + (ev.clientX - dragRef.current.startX),
-            y: dragRef.current.origY + (ev.clientY - dragRef.current.startY),
-          });
+          const clampScale = Math.max(1, zoom);
+          const maxPanX = layout.width * 0.75 * clampScale;
+          const maxPanY = layout.height * 0.75 * clampScale;
+          const nextX = Math.max(-maxPanX, Math.min(maxPanX, dragRef.current.origX + (ev.clientX - dragRef.current.startX)));
+          const nextY = Math.max(-maxPanY, Math.min(maxPanY, dragRef.current.origY + (ev.clientY - dragRef.current.startY)));
+          setPan({ x: nextX, y: nextY });
         }}
-        onPointerUp={() => {
+        onPointerUp={(ev) => {
+          ev.currentTarget.releasePointerCapture?.(ev.pointerId);
           dragRef.current = null;
         }}
-        onPointerLeave={() => {
+        onPointerCancel={(ev) => {
+          ev.currentTarget.releasePointerCapture?.(ev.pointerId);
           dragRef.current = null;
         }}
       >
         {filteredNodes.length === 0 ? (
           <div style={{ padding: 20, textAlign: "center", fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)" }}>
-            {locale === "vi" ? "Chưa có dữ liệu gia phả." : "No lineage entries recorded."}
+            {lineageText(locale, "No lineage entries recorded.", "Chưa có dữ liệu gia phả.", "暂无谱系记录。")}
           </div>
         ) : (
           <div
@@ -286,13 +419,30 @@ export function LineageTreeCanvas({
                 : node.alive
                   ? "var(--ttd-parchment-base)"
                   : "var(--ttd-parchment-recess)";
+              const openNodeTooltip = (el: HTMLElement): void => {
+                const rect = el.getBoundingClientRect();
+                hoverWindowTooltip(node.id, rect.right, rect.top, {
+                  key: node.id,
+                  title: node.name,
+                  subtitle: `${node.roleLabel}${node.realmLabel ? ` · ${node.realmLabel}` : ""}`,
+                  body_markup: node.alive
+                    ? lineageText(locale, "Living", "Còn sống", "在世")
+                    : lineageText(locale, "Deceased", "Đã mất", "已故"),
+                  breakdown: null,
+                  wiki_slug: null,
+                });
+              };
               return (
                 <button
                   key={node.id}
                   type="button"
                   data-testid={`lineage-node-${node.id}`}
                   onClick={() => onSelectPerson(node.id)}
-                  title={`${node.name} — ${node.roleLabel}${node.realmLabel ? ` (${node.realmLabel})` : ""}`}
+                  onMouseEnter={(ev) => openNodeTooltip(ev.currentTarget)}
+                  onMouseLeave={leaveWindowTooltip}
+                  onFocus={(ev) => openNodeTooltip(ev.currentTarget)}
+                  onBlur={leaveWindowTooltip}
+                  aria-label={`${node.name} — ${node.roleLabel}${node.realmLabel ? ` (${node.realmLabel})` : ""}`}
                   style={{
                     position: "absolute",
                     left: x,
@@ -313,20 +463,33 @@ export function LineageTreeCanvas({
                   }}
                 >
                   <div style={{ position: "relative", flexShrink: 0 }}>
-                    <img
-                      src={defaultPortraitFor(node)}
-                      alt=""
-                      width={34}
-                      height={34}
-                      style={{
-                        objectFit: "cover",
-                        borderRadius: "50%",
-                        border: `2px solid ${realmRing}`,
-                        display: "block",
-                        filter: node.alive ? "none" : "grayscale(0.75)",
-                      }}
-                    />
-                    {!node.alive && (
+                    {(() => {
+                      const resolvedUrl = defaultPortraitFor(node);
+                      return (
+                        <img
+                          src={failedPortraits.has(resolvedUrl) ? fallbackIconFor(node) : resolvedUrl}
+                          alt=""
+                          width={34}
+                          height={34}
+                          onError={() => {
+                            setFailedPortraits((prev) => {
+                              if (prev.has(resolvedUrl)) return prev;
+                              const next = new Set(prev);
+                              next.add(resolvedUrl);
+                              return next;
+                            });
+                          }}
+                          style={{
+                            objectFit: "cover",
+                            borderRadius: "50%",
+                            border: `2px solid ${realmRing}`,
+                            display: "block",
+                            filter: node.alive ? "none" : "grayscale(0.75)",
+                          }}
+                        />
+                      );
+                    })()}
+                    {!node.alive && Boolean(node.portraitUrl && node.portraitUrl.length > 0) && (
                       <img
                         src="/assets/icons/ui/badge_memorial_tablet.png"
                         alt=""
@@ -352,6 +515,35 @@ export function LineageTreeCanvas({
                 </button>
               );
             })}
+            {layout.overflowBadges.map((badge) => (
+              <button
+                key={`overflow-${badge.gen}`}
+                type="button"
+                data-testid={`lineage-overflow-${badge.gen}`}
+                onClick={() => {
+                  setExpandedGens((prev) => {
+                    const next = new Set(prev);
+                    next.add(badge.gen);
+                    return next;
+                  });
+                }}
+                style={{
+                  position: "absolute",
+                  left: badge.x,
+                  top: badge.y,
+                  width: CARD_W,
+                  height: CARD_H,
+                  borderRadius: 4,
+                  border: "1.5px dashed var(--ttd-sepia-line)",
+                  backgroundColor: "var(--ttd-parchment-tab)",
+                  color: "var(--ttd-ink-gilt)",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                +{badge.count} {lineageText(locale, "more", "nữa", "更多")}
+              </button>
+            ))}
           </div>
         )}
       </div>

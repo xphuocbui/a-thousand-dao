@@ -3,6 +3,7 @@
  */
 
 import type { CharacterView } from "@ttd/bridge-types";
+import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
 
 export interface RealmCurveSpec {
   readonly id: string;
@@ -10,6 +11,7 @@ export interface RealmCurveSpec {
   readonly stage_names: readonly string[];
   readonly levels: readonly [number, number];
   readonly climb_total: number;
+  readonly climb_growth?: number;
   readonly base_rate: number;
 }
 
@@ -17,20 +19,20 @@ export interface TurnFocusOption {
   readonly id: string;
   readonly labelEn: string;
   readonly labelVi: string;
+  readonly labelZh: string;
 }
 
+/** Parameterless HUD focus verbs matching v1 `turn_controller.gd` (excludes target-requiring verbs). */
 export const TURN_FOCUS_OPTIONS: readonly TurnFocusOption[] = [
-  { id: "cultivate", labelEn: "Cultivate", labelVi: "Tu luyện" },
-  { id: "closed_door", labelEn: "Closed-Door", labelVi: "Bế quan" },
-  { id: "explore", labelEn: "Explore", labelVi: "Thám hiểm" },
-  { id: "mission", labelEn: "Mission", labelVi: "Nhiệm vụ" },
-  { id: "travel", labelEn: "Travel", labelVi: "Du hành" },
-  { id: "draw_talisman", labelEn: "Talisman", labelVi: "Chế phù" },
-  { id: "retreat_until_ripe", labelEn: "Retreat", labelVi: "Tĩnh tu" },
+  { id: "cultivate", labelEn: "Cultivate", labelVi: "Tu luyện", labelZh: "修炼" },
+  { id: "closed_door", labelEn: "Closed-Door", labelVi: "Bế quan", labelZh: "闭关" },
+  { id: "explore", labelEn: "Explore", labelVi: "Thám hiểm", labelZh: "探索" },
+  { id: "mission", labelEn: "Mission", labelVi: "Nhiệm vụ", labelZh: "历练" },
 ];
 
 const SEASON_FULL_EN = ["Spring", "Summer", "Autumn", "Winter"] as const;
 const SEASON_FULL_VI = ["Xuân", "Hạ", "Thu", "Đông"] as const;
+const SEASON_FULL_ZH = ["春", "夏", "秋", "冬"] as const;
 const SEASON_ICONS = [
   "/assets/icons/hud/season_spring.png",
   "/assets/icons/hud/season_summer.png",
@@ -41,9 +43,9 @@ const SEASON_ICONS = [
 const REALM_EN = [
   "Qi Refining",
   "Foundation Establishment",
-  "Golden Core",
+  "Core Formation",
   "Nascent Soul",
-  "Spirit Severing",
+  "Deity Transformation",
 ] as const;
 const REALM_VI = [
   "Luyện Khí",
@@ -52,14 +54,28 @@ const REALM_VI = [
   "Nguyên Anh",
   "Hóa Thần",
 ] as const;
+const REALM_ZH = [
+  "炼气",
+  "筑基",
+  "结丹",
+  "元婴",
+  "化神",
+] as const;
 const STAGE_EN = ["Early", "Mid", "Late", "Peak"] as const;
 const STAGE_VI = ["Sơ kỳ", "Trung kỳ", "Hậu kỳ", "Đại viên mãn"] as const;
+const STAGE_ZH = ["初期", "中期", "后期", "大圆满"] as const;
 
-/** Formats calendar readout cleanly like v1: `"Spring, year 1200"` / `"Xuân, năm 1200"`. */
+/** Formats calendar readout cleanly like v1: `"Spring, year 1200"` / `"Xuân, năm 1200"` / `"1200年 · 春"`. */
 export function formatDateLong(year: number, season: number, locale: string): string {
   const idx = ((Math.trunc(season) % 4) + 4) % 4;
+  if (locale === PSEUDO_LOCALE) {
+    return pseudoTransform(`${SEASON_FULL_EN[idx] ?? "Spring"}, year ${year}`);
+  }
   if (locale === "vi") {
     return `${SEASON_FULL_VI[idx] ?? "Xuân"}, năm ${year}`;
+  }
+  if (locale === "zh_CN") {
+    return `${year}年 · ${SEASON_FULL_ZH[idx] ?? "春"}`;
   }
   return `${SEASON_FULL_EN[idx] ?? "Spring"}, year ${year}`;
 }
@@ -76,26 +92,53 @@ export function formatStoneCount(amount: number, locale: string): string {
     return "0";
   }
   const whole = Math.floor(amount);
-  return whole.toLocaleString(locale === "vi" ? "vi-VN" : "en-US");
+  const tag = locale === "vi" ? "vi-VN" : locale === "zh_CN" ? "zh-CN" : "en-US";
+  return whole.toLocaleString(tag);
 }
 
-/** Formats remaining lifespan matching v1 HUD readout (`"104y left"`). */
+export type LifespanSeverity = "normal" | "warn" | "urgent";
+
+/** Formats remaining lifespan matching v1 HUD readout (`"104y left"`) with two-tier severity. */
 export function formatLifespanLeft(
   age: number,
   lifespanMax: number,
   locale: string,
-): { readonly text: string; readonly warning: boolean } {
+): { readonly text: string; readonly warning: boolean; readonly severity: LifespanSeverity } {
   const safeMax = Number.isFinite(lifespanMax) && lifespanMax > 0 ? lifespanMax : 0;
   const safeAge = Number.isFinite(age) ? age : 0;
-  const left = Math.max(0, Math.floor(safeMax - safeAge));
-  const warning = safeMax > 0 && (safeMax - safeAge) / safeMax <= 0.1;
+  const rawLeft = safeMax - safeAge;
+  const left = Math.max(0, Math.floor(rawLeft));
+  const frac = safeMax > 0 ? rawLeft / safeMax : 0;
+  const severity: LifespanSeverity =
+    safeMax <= 0 || rawLeft <= 0 || frac <= 0.03 || rawLeft <= 5
+      ? "urgent"
+      : frac <= 0.1
+        ? "warn"
+        : "normal";
+  const text =
+    locale === PSEUDO_LOCALE
+      ? pseudoTransform(`${left}y left`)
+      : locale === "vi"
+        ? `Còn ${left}n`
+        : locale === "zh_CN"
+          ? `剩余 ${left} 年`
+          : `${left}y left`;
   return {
-    text: locale === "vi" ? `Còn ${left}n` : `${left}y left`,
-    warning,
+    text,
+    warning: severity !== "normal",
+    severity,
   };
 }
 
-/** Computes live cultivation progress percentage & label from `CharacterView` + data curve. */
+function findStatValue(player: CharacterView, statKey: string): number | null {
+  const row = player.stats.find((s) => s.key === statKey);
+  if (row === undefined || !Number.isFinite(row.total)) {
+    return null;
+  }
+  return row.total;
+}
+
+/** Computes live cultivation progress percentage & label from backend `tu_vi_req`/`tu_vi_rate_season`. */
 export function formatCultivationHud(
   player: CharacterView | null,
   realms: readonly RealmCurveSpec[],
@@ -107,7 +150,14 @@ export function formatCultivationHud(
 } {
   if (player === null) {
     return {
-      label: locale === "vi" ? "Chưa nhập thế giới" : "Awaiting world",
+      label:
+        locale === PSEUDO_LOCALE
+          ? pseudoTransform("Awaiting world")
+          : locale === "vi"
+            ? "Chưa nhập thế giới"
+            : locale === "zh_CN"
+              ? "等待世界载入"
+              : "Awaiting world",
       pct: 0,
       deltaText: "",
     };
@@ -116,26 +166,65 @@ export function formatCultivationHud(
   const realmWord =
     locale === "vi"
       ? (REALM_VI[realmIdx] ?? player.realm_name)
-      : (REALM_EN[realmIdx] ?? player.realm_name);
+      : locale === "zh_CN"
+        ? (REALM_ZH[realmIdx] ?? player.realm_name)
+        : (REALM_EN[realmIdx] ?? player.realm_name);
   const stageIdx = Math.max(0, Math.min(3, Math.trunc(player.stage)));
   const stageWord =
-    locale === "vi" ? (STAGE_VI[stageIdx] ?? "Sơ kỳ") : (STAGE_EN[stageIdx] ?? "Early");
-  const spec = realms[Math.max(0, Math.min(realms.length - 1, Math.trunc(player.realm_index)))];
-  let pct = 0;
-  let deltaText = "";
-  if (spec !== undefined && spec.climb_total > 0) {
-    const levelSpan = Math.max(1, spec.levels[1] - spec.levels[0] + 1);
-    const perLevel = spec.climb_total / levelSpan;
-    if (perLevel > 0) {
-      pct = Math.max(0, Math.min(100, Math.floor(((player.tu_vi % perLevel) / perLevel) * 100)));
-      const estRate = spec.base_rate / perLevel;
-      if (Number.isFinite(estRate) && estRate > 0) {
-        deltaText = `+${(estRate * 100).toFixed(1)}%`;
+    locale === "vi"
+      ? (STAGE_VI[stageIdx] ?? "Sơ kỳ")
+      : locale === "zh_CN"
+        ? (STAGE_ZH[stageIdx] ?? "初期")
+        : (STAGE_EN[stageIdx] ?? "Early");
+
+  const backendReq = findStatValue(player, "tu_vi_req");
+  const backendRate = findStatValue(player, "tu_vi_rate_season");
+  let req = backendReq;
+  let rate = backendRate;
+  if (req === null) {
+    const spec = realms[Math.max(0, Math.min(realms.length - 1, realmIdx))];
+    if (spec !== undefined && spec.climb_total > 0) {
+      const m = Math.max(1, Math.trunc(spec.levels[1]) - Math.trunc(spec.levels[0]));
+      const growth =
+        spec.climb_growth !== undefined && Number.isFinite(spec.climb_growth) && spec.climb_growth > 0
+          ? spec.climb_growth
+          : 1;
+      if (m <= 1) {
+        req = spec.climb_total;
+      } else if (growth <= 0 || Math.abs(growth - 1) <= 1e-6) {
+        req = spec.climb_total / m;
+      } else {
+        const ratio = Math.pow(growth, 1 / (m - 1));
+        const denom = Math.pow(ratio, m) - 1;
+        if (Math.abs(ratio - 1) <= 1e-6 || Math.abs(denom) <= 1e-6) {
+          req = spec.climb_total / m;
+        } else {
+          const subIdx = Math.max(0, Math.min(m - 1, Math.trunc(player.level) - Math.trunc(spec.levels[0])));
+          const c0 = (spec.climb_total * (ratio - 1)) / denom;
+          req = c0 * Math.pow(ratio, subIdx);
+        }
+      }
+      if (rate === null) {
+        rate = spec.base_rate;
       }
     }
   }
+
+  let pct = 0;
+  let deltaText = "";
+  if (req !== null) {
+    if (req <= 0) {
+      pct = 100;
+    } else {
+      pct = Math.max(0, Math.min(100, Math.floor((player.tu_vi / req) * 100)));
+      if (rate !== null && Number.isFinite(rate) && rate > 0 && pct < 100) {
+        deltaText = `+${((rate / req) * 100).toFixed(1)}%`;
+      }
+    }
+  }
+  const rawLabel = `${realmWord} · ${stageWord} ${pct}%`;
   return {
-    label: `${realmWord} · ${stageWord} ${pct}%`,
+    label: locale === PSEUDO_LOCALE ? pseudoTransform(rawLabel) : rawLabel,
     pct,
     deltaText,
   };
@@ -165,6 +254,9 @@ export function parseRealmCurves(raw: unknown): readonly RealmCurveSpec[] {
         : [],
       levels: [Number(lv[0] ?? 1), Number(lv[1] ?? 10)],
       climb_total: Number(r["climb_total"] ?? 0),
+      ...(typeof r["climb_growth"] === "number" && Number.isFinite(r["climb_growth"])
+        ? { climb_growth: r["climb_growth"] }
+        : {}),
       base_rate: Number(r["base_rate"] ?? 0),
     });
   }
@@ -177,5 +269,8 @@ export function turnFocusLabel(focusId: string, locale: string): string {
   if (found === undefined) {
     return "Cultivate";
   }
-  return locale === "vi" ? found.labelVi : found.labelEn;
+  if (locale === PSEUDO_LOCALE) return pseudoTransform(found.labelEn);
+  if (locale === "vi") return found.labelVi;
+  if (locale === "zh_CN") return found.labelZh;
+  return found.labelEn;
 }

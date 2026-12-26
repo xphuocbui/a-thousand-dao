@@ -20,6 +20,7 @@ export const VFX_AURA_COLUMN_FRAG = /* glsl */ `
   uniform float uModAlpha;
   varying vec2 vUv;
 
+  float sq(float x) { return x * x; }
   float hash12(vec2 p) {
     vec3 p3 = fract(vec3(p.xyx) * 0.1031);
     p3 += dot(p3, p3.yzx + 33.33);
@@ -45,8 +46,8 @@ export const VFX_AURA_COLUMN_FRAG = /* glsl */ `
     float sideFrame = smoothstep(0.14, 0.62, xAbs) * (1.0 - smoothstep(0.78, 0.97, xAbs));
     float vertCol = smoothstep(0.05, 0.28, 1.0 - uv.y) * smoothstep(0.04, 0.22, uv.y);
     float groundHalo = pow(max(clamp(1.0 - length(vec2(p.x * 0.96, (uv.y - 0.82) * 3.4)), 0.0, 1.0), 0.0), 1.85) * (0.76 + 0.24 * sA);
-    float surge1 = exp(-pow((uv.y - mix(0.94, 0.10, pow(max(prog, 0.0), 0.78))) * 5.0, 2.0)) * (0.56 + 0.44 * sideFrame);
-    float surge2 = exp(-pow((uv.y - mix(1.02, 0.22, pow(max(prog, 0.0), 1.15))) * 6.4, 2.0)) * (0.42 + 0.58 * sideFrame) * 0.65;
+    float surge1 = exp(-sq((uv.y - mix(0.94, 0.10, pow(max(prog, 0.0), 0.78))) * 5.0)) * (0.56 + 0.44 * sideFrame);
+    float surge2 = exp(-sq((uv.y - mix(1.02, 0.22, pow(max(prog, 0.0), 1.15))) * 6.4)) * (0.42 + 0.58 * sideFrame) * 0.65;
     float midW = ribbons * (sideFrame * 1.18 + (1.0 - smoothstep(0.0, 0.86, xAbs)) * 0.36) * vertCol + groundHalo * 1.12 + (surge1 + surge2) * 0.72;
     float coreW = pow(max(ribbons, 0.0), 1.9) * sideFrame * vertCol * 0.96 + pow(max(smoothstep(0.46, 0.88, sB), 0.0), 1.6) * sideFrame * vertCol * 0.52 + groundHalo * 0.62 + (surge1 + surge2) * 0.74;
     return (mix(uInkColor, mix(uMidColor, uCoreColor, 0.38), 0.88) * midW * 1.16 + uCoreColor * coreW * 1.08) * env;
@@ -60,8 +61,8 @@ export const VFX_AURA_COLUMN_FRAG = /* glsl */ `
     float cB = fbm2(vec2(waveX * 9.4 - s * 1.43, uv.y * 3.8 + tUp * 1.45));
     float mist = smoothstep(0.20, 0.82, cA * 0.68 + cB * 0.32);
     float dew = pow(max(0.5 + 0.5 * sin(uv.y * 17.5 + tUp * 2.9 + cA * 4.4 + s), 0.0), 5.0) * smoothstep(0.30, 0.78, cB);
-    float bokeh = pow(max(smoothstep(0.58, 0.92, fbm2(vec2(uv.x * 8.5 + s, uv.y * 6.5 + tUp * 1.3))), 0.0), 2.0);
-    float sweep = (exp(-pow((uv.y - mix(0.90, 0.12, pow(max(prog, 0.0), 0.86))) * 3.8, 2.0)) + 0.62 * exp(-pow((uv.y - mix(0.98, 0.28, pow(max(prog, 0.0), 1.18))) * 4.8, 2.0))) * (0.68 + 0.32 * cA);
+    float bokeh = sq(max(smoothstep(0.58, 0.92, fbm2(vec2(uv.x * 8.5 + s, uv.y * 6.5 + tUp * 1.3))), 0.0));
+    float sweep = (exp(-sq((uv.y - mix(0.90, 0.12, pow(max(prog, 0.0), 0.86))) * 3.8)) + 0.62 * exp(-sq((uv.y - mix(0.98, 0.28, pow(max(prog, 0.0), 1.18))) * 4.8))) * (0.68 + 0.32 * cA);
     float bodyEnv = pow(max(clamp(1.0 - length(vec2(p.x * 0.92, p.y * 0.86)), 0.0, 1.0), 0.0), 0.68);
     float rimAcc = smoothstep(0.22, 0.74, abs(p.x)) * (1.0 - smoothstep(0.80, 0.97, abs(p.x)));
     float baseSpr = pow(max(clamp(1.0 - length(vec2(p.x * 0.95, (uv.y - 0.84) * 3.6)), 0.0, 1.0), 0.0), 1.9) * (0.72 + 0.28 * cB);
@@ -77,7 +78,7 @@ export const VFX_AURA_COLUMN_FRAG = /* glsl */ `
     float tA = fbm3(vec2(driftX * 6.4 + s * 1.27, uv.y * 2.9 - tDn * 1.35));
     float tB = fbm2(vec2(driftX * 13.2 - s * 2.11, uv.y * 4.8 - tDn * 1.95));
     float tendrils = pow(max(smoothstep(0.24, 0.82, tA * 0.62 + tB * 0.38), 0.0), 1.22);
-    float sinkBand = exp(-pow((uv.y - mix(0.08, 0.90, pow(max(prog, 0.0), 0.84))) * 4.6, 2.0));
+    float sinkBand = exp(-sq((uv.y - mix(0.08, 0.90, pow(max(prog, 0.0), 0.84))) * 4.6));
     float octD = max(max(abs(p.x), abs(p.y * 0.92)), (abs(p.x) + abs(p.y * 0.92)) * 0.7071);
     float hex1 = (1.0 - smoothstep(0.010, 0.072, abs(octD - mix(0.90, 0.28, pow(max(prog, 0.0), 0.86))))) * (0.72 + 0.28 * tB);
     float hex2 = (1.0 - smoothstep(0.008, 0.056, abs(octD - mix(0.72, 0.18, pow(max(prog, 0.0), 1.05))))) * (0.64 + 0.36 * tA) * 0.78;
@@ -109,9 +110,9 @@ export const VFX_AURA_COLUMN_FRAG = /* glsl */ `
     float xN = (uv.x - 0.5) * 2.0;
     float xAbs = abs(xN);
     float arcY = 0.80 - 0.055 * (xN * xN);
-    float hTaper = smoothstep(0.98, 0.22, xAbs);
-    float poolBand = exp(-pow((uv.y - arcY) / 0.125, 2.0)) * hTaper;
-    float poolCore = exp(-pow((uv.y - arcY) / 0.052, 2.0)) * smoothstep(0.92, 0.16, xAbs);
+    float hTaper = 1.0 - smoothstep(0.22, 0.98, xAbs);
+    float poolBand = exp(-sq((uv.y - arcY) / 0.125)) * hTaper;
+    float poolCore = exp(-sq((uv.y - arcY) / 0.052)) * (1.0 - smoothstep(0.16, 0.92, xAbs));
     float nA = fbm3(vec2(uv.x * 5.6 + s * 1.19, uv.y * 2.8 + tUp * 1.15));
     float nB = fbm2(vec2(uv.x * 11.2 - s * 1.73, uv.y * 5.0 + tUp * 1.75));
     float wisps = pow(max(smoothstep(0.24, 0.84, nA * 0.64 + nB * 0.36), 0.0), 1.20) * smoothstep(0.08, 0.58, uv.y) * (1.0 - smoothstep(0.84, 0.96, uv.y)) * hTaper * (0.64 + 0.56 * smoothstep(0.16, 0.70, xAbs));
@@ -128,7 +129,7 @@ export const VFX_AURA_COLUMN_FRAG = /* glsl */ `
     float tierS = smoothstep(0.64, 1.02, inten);
     vec2 c = uv - vec2(0.5, 0.54);
     float r = length(vec2(c.x * 1.08, c.y * 0.94));
-    float topRise = smoothstep(0.58, 0.12, uv.y);
+    float topRise = 1.0 - smoothstep(0.12, 0.58, uv.y);
     float outerReach = mix(0.41, 0.49, clamp(inten, 0.0, 1.15)) + topRise * mix(0.06, 0.15, clamp(inten, 0.0, 1.15));
     float radEnv = smoothstep(0.17, 0.27, r) * (1.0 - smoothstep(outerReach * 0.62, outerReach, r));
     float swayX = uv.x + sin(uv.y * 6.4 + tMist * 1.35 + s * 0.7) * 0.032;
@@ -136,8 +137,8 @@ export const VFX_AURA_COLUMN_FRAG = /* glsl */ `
     float mB = fbm2(vec2(swayX * 9.8 - s * 1.63, uv.y * 4.4 + tMist * 1.32));
     float pN = fbm3(vec2(swayX * 7.6 + mA * 0.45 - s * 0.89, uv.y * 3.4 + tMist * 1.68));
     float plumes = pow(max(smoothstep(0.32, 0.88, pN * 0.68 + mB * 0.32), 0.0), 1.35) * (0.45 + 0.95 * topRise) * tierB;
-    float corona = exp(-pow((r - 0.285) / 0.052, 2.0)) * (0.65 + 0.55 * mB) * (0.28 + 0.88 * tierS);
-    float crown = pow(max(smoothstep(0.42, 0.90, pN), 0.0), 1.65) * smoothstep(0.52, 0.10, uv.y) * smoothstep(0.42, 0.08, abs(c.x)) * tierS;
+    float corona = exp(-sq((r - 0.285) / 0.052)) * (0.65 + 0.55 * mB) * (0.28 + 0.88 * tierS);
+    float crown = pow(max(smoothstep(0.42, 0.90, pN), 0.0), 1.65) * (1.0 - smoothstep(0.10, 0.52, uv.y)) * (1.0 - smoothstep(0.08, 0.42, abs(c.x))) * tierS;
     float breath = mix(0.89 + 0.11 * sin(tMist * 2.25 + s), 0.93, reduced);
     vec3 mistCol = mix(uInkColor, uMidColor, 0.88);
     vec3 plumeCol = mix(uMidColor, uCoreColor, 0.44 + 0.28 * tierS);
@@ -185,6 +186,7 @@ export const VFX_EARTH_FISSURE_FRAG = /* glsl */ `
     p3 += dot(p3, p3.yzx + 33.33);
     return fract((p3.xx + p3.yz) * p3.zy);
   }
+  float sq(float x) { return x * x; }
   float hash12(vec2 p) {
     vec3 p3 = fract(vec3(p.xyx) * 0.1031);
     p3 += dot(p3, p3.yzx + 33.33);
@@ -341,6 +343,7 @@ export const VFX_IMPACT_BLOOM_FRAG = /* glsl */ `
 
   const float PI_VAL = 3.14159265;
 
+  float sq(float x) { return x * x; }
   float hash12(vec2 p) {
     vec3 p3 = fract(vec3(p.xyx) * 0.1031);
     p3 += dot(p3, p3.yzx + 33.33);

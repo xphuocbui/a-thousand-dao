@@ -6,11 +6,11 @@
  */
 
 import type { CSSProperties } from "react";
-import type { L10nStore } from "../../l10n/index.js";
+import { PSEUDO_LOCALE, pseudoTransform, type L10nStore } from "../../l10n/index.js";
 import { TURN_FOCUS_OPTIONS, turnFocusLabel } from "../hud/hud_format.js";
 
-export type ObserverSpeed = "1x" | "2x" | "4x";
-export const OBSERVER_SPEEDS: readonly ObserverSpeed[] = ["1x", "2x", "4x"];
+export type ObserverSpeed = "1x" | "4x" | "10x";
+export const OBSERVER_SPEEDS: readonly ObserverSpeed[] = ["1x", "4x", "10x"];
 
 export interface TurnControlsProps {
   readonly running: boolean;
@@ -103,9 +103,16 @@ const HOVER_STYLE: CSSProperties = {
 
 function label(l10n: L10nStore | undefined, key: string, fallback: string): string {
   if (l10n !== undefined) {
-    const out = l10n.t(key);
-    if (!out.startsWith("[MISSING:")) {
-      return out;
+    const exact = l10n.tExact(key);
+    if (exact !== null) {
+      return exact;
+    }
+    const loc = l10n.activeLocale();
+    if (loc === "en" || loc === PSEUDO_LOCALE) {
+      const out = l10n.t(key);
+      if (!out.startsWith("[MISSING:")) {
+        return out;
+      }
     }
   }
   return fallback;
@@ -125,11 +132,15 @@ export function TurnControls({
   onToggleRunning,
   onSelectSpeed,
 }: TurnControlsProps) {
+  const isPseudo = locale === PSEUDO_LOCALE;
+  const uiLang = locale === "vi" ? "vi" : locale === "zh_CN" ? "zh_CN" : "en";
+  const txTurn = (en: string, vi: string, zh: string): string =>
+    isPseudo ? pseudoTransform(en) : uiLang === "vi" ? vi : uiLang === "zh_CN" ? zh : en;
   const focusText = turnFocusLabel(focus, locale);
   const endTurnPrefix = label(
     l10n,
     "ui.hud.end_turn",
-    locale === "vi" ? "Kết thúc lượt" : "End turn",
+    txTurn("End turn", "Kết thúc mùa", "结束本季"),
   );
 
   const cycleSpeed = (): void => {
@@ -141,7 +152,7 @@ export function TurnControls({
     <div
       className="ttd-turn-dock"
       role="region"
-      aria-label="Turn and Focus Controls"
+      aria-label={isPseudo ? pseudoTransform("Turn and Focus Controls") : uiLang === "vi" ? "Điều khiển lượt và trọng tâm" : uiLang === "zh_CN" ? "回合与修行重心控制" : "Turn and Focus Controls"}
       data-testid="turn-controls"
     >
       {hoverLabel.length > 0 && (
@@ -160,18 +171,18 @@ export function TurnControls({
             style={{ objectFit: "contain", flexShrink: 0 }}
           />
           <span style={{ color: "var(--ttd-bone-muted)", whiteSpace: "nowrap" }}>
-            {locale === "vi" ? "Trọng tâm:" : "Focus:"}
+            {txTurn("Focus:", "Trọng tâm:", "重心：")}
           </span>
           <select
             value={focus}
             onChange={(ev) => onChangeFocus(ev.target.value)}
             style={FOCUS_SELECT_STYLE}
-            aria-label={locale === "vi" ? "Trọng tâm tu luyện" : "Turn focus"}
+            aria-label={txTurn("Turn focus", "Trọng tâm tu luyện", "修行重心")}
             data-testid="select-turn-focus"
           >
             {TURN_FOCUS_OPTIONS.map((opt) => (
               <option key={opt.id} value={opt.id} style={OPTION_STYLE}>
-                {locale === "vi" ? opt.labelVi : opt.labelEn}
+                {txTurn(opt.labelEn, opt.labelVi, opt.labelZh)}
               </option>
             ))}
           </select>
@@ -189,14 +200,16 @@ export function TurnControls({
             ev.preventDefault();
             onToggleRunning();
           }}
-          title={
-            locale === "vi"
-              ? `Tốc độ ${speed.replace("x", "×")} (nhấp để đổi, chuột phải để tự động)`
-              : `Speed ${speed.replace("x", "×")} (click to cycle)`
-          }
+          title={txTurn(
+            `Speed ${speed.replace("x", "×")} (click to cycle, right-click for auto-advance)`,
+            `Tốc độ ${speed.replace("x", "×")} (nhấp để đổi, chuột phải để tự động)`,
+            `速度 ${speed.replace("x", "×")}（点击切换，右键自动推进）`,
+          )}
           data-testid={`btn-speed-${speed}`}
         >
-          <span aria-hidden="true">⌛</span>
+          <svg width={13} height={13} viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4 2h8M4 14h8M5 2v3l3 3 3-3V2M5 14v-3l3-3 3 3v3" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinejoin="round" />
+          </svg>
           <span>{speed.replace("x", "×")}</span>
         </button>
 
@@ -210,11 +223,28 @@ export function TurnControls({
           }}
           onClick={onToggleRunning}
           aria-pressed={running}
-          aria-label={running ? "Pause auto-turn" : "Start auto-turn"}
-          title={running ? "Pause" : "Auto-advance"}
+          aria-label={
+            running
+              ? txTurn("Pause auto-turn", "Tạm dừng tự động", "暂停自动推进")
+              : txTurn("Start auto-turn", "Bắt đầu tự động", "开始自动推进")
+          }
+          title={
+            running
+              ? txTurn("Pause", "Tạm dừng", "暂停")
+              : txTurn("Auto-advance", "Tự động", "自动推进")
+          }
           data-testid="btn-observer-play"
         >
-          {running ? "❚❚" : "▶"}
+          {running ? (
+            <svg width={12} height={12} viewBox="0 0 12 12" aria-hidden="true">
+              <rect x={2} y={2} width={3} height={8} rx={0.5} fill="currentColor" />
+              <rect x={7} y={2} width={3} height={8} rx={0.5} fill="currentColor" />
+            </svg>
+          ) : (
+            <svg width={12} height={12} viewBox="0 0 12 12" aria-hidden="true">
+              <polygon points="3,1.8 10.2,6 3,10.2" fill="currentColor" />
+            </svg>
+          )}
         </button>
       </div>
 

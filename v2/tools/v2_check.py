@@ -9,6 +9,10 @@
     python -I v2/tools/v2_check.py --sync-code-map          regenerate v2/code-map.md from v2/code-map.json
     python -I v2/tools/v2_check.py --list                   list available gates
 
+Split modules:
+  - `v2_check_scanners.py`: Rust/JS/TOML comment, string, regex-literal, and `#[cfg(test)]` scanners
+  - `v2_check_codemap.py`: `v2/code-map.json` validation & `v2/code-map.md` rendering
+
 Exit codes: 0 all selected gates passed/skipped, 1 a gate failed, 2 bad usage.
 """
 from __future__ import annotations
@@ -26,12 +30,17 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Optional
 
+_TOOLS_DIR = Path(__file__).resolve().parent
+if str(_TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(_TOOLS_DIR))
+
+from v2_check_codemap import CODE_MAP_JSON, CODE_MAP_MD, render_code_map_md, sync_code_map, validate_code_map
+from v2_check_scanners import scan_rust, strip_js_comments_and_strings, strip_rust_cfg_test, strip_toml_comments
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 V2_ROOT = REPO_ROOT / "v2"
-CODE_MAP_JSON = V2_ROOT / "code-map.json"
-CODE_MAP_MD = V2_ROOT / "code-map.md"
-GODOT_CODE_MAP_JSON = REPO_ROOT / "docs" / "code-map.json"
 GENERATED_BRIDGE_REL = "v2/packages/bridge-types/src/generated/"
+BRIDGE_TYPES_DIR = V2_ROOT / "packages" / "bridge-types"
 
 PASS, FAIL, SKIP = "PASS", "FAIL", "SKIP"
 
@@ -55,10 +64,13 @@ SKIP_DIRS = frozenset({
     "native",
 })
 SIZE_EXTS = frozenset({".rs", ".ts", ".tsx", ".css"})
+DESKTOP_SRC_JS_PREFIX = "v2/apps/desktop/src/"
 JS_EXTS = frozenset({".ts", ".tsx", ".js", ".mjs", ".cjs"})
 TS_EXTS = frozenset({".ts", ".tsx"})
 LOC_WAIVER_RE = re.compile(r"(?://|/\*)\s*LOC-WAIVER:\s*(\S.*?)(?:\*/|$)")
 
+# Note: Superset of the 4 core paths listed in `v2/AGENTS.md` §5 to additionally protect
+# Cargo manifests, parity manifests, mutation gates, and checker scripts.
 LOCKED_PATTERNS = (
     "v2/tests/sim-oracle-tests/**",
     "v2/Cargo.toml",
@@ -66,31 +78,47 @@ LOCKED_PATTERNS = (
     "v2/edge/*/Cargo.toml",
     "v2/tools/oracle*.py",
     "v2/tools/run_mutation_gate.py",
+    "v2/tools/run_rust_mutation_gate.py",
+    "v2/tools/v2_check*.py",
     "v2/parity/**",
     "v2/clippy.toml",
     "v2/eslint.config.mjs",
 )
 
-# Exact (repo-relative posix path, clippy lint name) pairs approved for #[allow(clippy::...)] in v2/crates/.
 APPROVED_CLIPPY_ALLOWS: frozenset[tuple[str, str]] = frozenset({
     ("v2/crates/sim-session/tests/perf_ratchet.rs", "disallowed_types"),
     ("v2/crates/sim-session/tests/perf_ratchet.rs", "disallowed_methods"),
     ("v2/crates/sim-session/tests/soak_35_checks.rs", "disallowed_types"),
     ("v2/crates/sim-session/tests/soak_35_checks.rs", "disallowed_methods"),
+    ("v2/edge/sim-cli/src/fight_batch_cmd.rs", "disallowed_types"),
+    ("v2/edge/sim-cli/src/fight_batch_cmd.rs", "disallowed_methods"),
+    ("v2/edge/sim-cli/src/main.rs", "disallowed_types"),
+    ("v2/edge/sim-cli/src/main.rs", "disallowed_methods"),
+    ("v2/edge/sim-cli/src/rate_cast_cmd.rs", "disallowed_types"),
+    ("v2/edge/sim-cli/src/rate_cast_cmd.rs", "disallowed_methods"),
+    ("v2/edge/sim-cli/src/soak_cmd.rs", "disallowed_types"),
+    ("v2/edge/sim-cli/src/soak_cmd.rs", "disallowed_methods"),
 })
 
 SLOTMAP_RE = re.compile(r"\bslotmap\b")
-STD_HASHMAP_RE = re.compile(r"\bstd::collections::(?:HashMap\b|\{[^}]*\bHashMap\b)")
+DENY_TOML_CRATE_RE = re.compile(
+    r"(?m)^\s*(zstd(?:-safe|-sys)?|openssl(?:-sys)?|getrandom|rand|tsify(?:-next)?|tokio|chrono)\s*="
+    r"|\bpackage\s*=\s*\"(zstd(?:-safe|-sys)?|openssl(?:-sys)?|getrandom|rand|tsify(?:-next)?|tokio|chrono)\""
+)
+STD_HASH_TYPE_RE = re.compile(r"\bstd::collections::(?:Hash(?:Map|Set)\b|\{[^}]*\bHash(?:Map|Set)\b)")
 BUFFER_FROM_EXT_RE = re.compile(r"\bBuffer::from_external\b")
-SEND_SYNC_RE = re.compile(r"\bipcRenderer\.sendSync\b")
-ATTR_IGNORE_RE = re.compile(r"#\[\s*ignore(?:\s*=\s*\"[^\"]*\")?\s*\]")
-ALLOW_CLIPPY_RE = re.compile(r"#!?\[\s*allow\s*\(([^)]*)\)")
+SEND_SYNC_RE = re.compile(r"\.\s*sendSync\s*\(")
+SHARED_ARRAY_BUFFER_RE = re.compile(r"\bSharedArrayBuffer\b")
+NODE_INTEGRATION_TRUE_RE = re.compile(r"\bnodeIntegration\s*:\s*true\b")
+ATTR_IGNORE_RE = re.compile(r"#\[\s*ignore(?:\s*=\s*[^\]]*)?\s*\]")
+ALLOW_OR_EXPECT_RE = re.compile(r"#!?\[\s*(allow|expect)\s*\(([^)]*)\)")
+CFG_ATTR_ALLOW_RE = re.compile(r"#!?\[\s*cfg_attr\s*\([^]]*\b(allow|expect)\s*\(([^)]*)\)")
 CLIPPY_LINT_RE = re.compile(r"\bclippy::([a-z0-9_]+)\b")
+UNSAFE_OR_WARNINGS_RE = re.compile(r"\b(unsafe_code|warnings)\b")
 AS_ANY_RE = re.compile(r"\bas\s+any\b")
+AS_UNKNOWN_AS_RE = re.compile(r"\bas\s+unknown\s+as\b")
 TS_IGNORE_RE = re.compile(r"@ts-ignore\b")
-
-REQUIRED_CRATE_KEYS = ("name", "kind", "layer", "path", "direct_deps", "owns", "godot_systems", "notes")
-REQUIRED_JS_KEYS = ("name", "kind", "path", "owns", "godot_systems", "notes")
+TS_NOCHECK_RE = re.compile(r"@ts-nocheck\b")
 
 
 @dataclasses.dataclass
@@ -117,8 +145,6 @@ class GateResult:
         return payload
 
 
-# --- path & source scanning helpers -------------------------------------------------------------------------------
-
 def _rel_posix(path: Path) -> str:
     return path.resolve().relative_to(REPO_ROOT.resolve()).as_posix()
 
@@ -134,7 +160,6 @@ def _is_exempt_generated_or_fixture(rel_path: str) -> bool:
 
 
 def _iter_v2_files(root: Path = V2_ROOT) -> list[Path]:
-    """Walk v2/ deterministically while pruning build/vendor caches."""
     if not root.is_dir():
         return []
     found: list[Path] = []
@@ -149,506 +174,9 @@ def _read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace")
 
 
-def _blank_keeping_newlines(chars: list[str], start: int, end: int) -> None:
-    for idx in range(start, end):
-        if chars[idx] != "\n":
-            chars[idx] = " "
-
-
-def _rust_raw_string_hashes(text: str, pos: int) -> Optional[tuple[int, int]]:
-    """If text[pos:] starts a Rust raw string (r#\"...\"#), return (content_start, hashes)."""
-    n = len(text)
-    i = pos
-    if i < n and text[i] in ("b", "c") and i + 1 < n and text[i + 1] == "r":
-        i += 2
-    elif i < n and text[i] == "r":
-        i += 1
-    else:
-        return None
-    if pos > 0 and (text[pos - 1].isalnum() or text[pos - 1] == "_"):
-        return None
-    hashes = 0
-    while i < n and text[i] == "#":
-        hashes += 1
-        i += 1
-    if i < n and text[i] == '"':
-        return (i + 1, hashes)
-    return None
-
-
-def _scan_rust(text: str, blank_comments: bool = True, blank_strings: bool = False) -> str:
-    """Return a same-length view of Rust source with comments (and optionally strings) blanked."""
-    out = list(text)
-    n = len(text)
-    i = 0
-    while i < n:
-        ch = text[i]
-        nxt = text[i + 1] if i + 1 < n else ""
-        if ch == "/" and nxt == "/":
-            end = text.find("\n", i + 2)
-            end = n if end == -1 else end
-            if blank_comments:
-                _blank_keeping_newlines(out, i, end)
-            i = end
-            continue
-        if ch == "/" and nxt == "*":
-            depth = 1
-            j = i + 2
-            while j < n and depth > 0:
-                if text[j] == "/" and j + 1 < n and text[j + 1] == "*":
-                    depth += 1
-                    j += 2
-                elif text[j] == "*" and j + 1 < n and text[j + 1] == "/":
-                    depth -= 1
-                    j += 2
-                else:
-                    j += 1
-            if blank_comments:
-                _blank_keeping_newlines(out, i, j)
-            i = j
-            continue
-        raw = _rust_raw_string_hashes(text, i)
-        if raw is not None:
-            content_start, hashes = raw
-            closer = '"' + ("#" * hashes)
-            end_pos = text.find(closer, content_start)
-            j = n if end_pos == -1 else end_pos + len(closer)
-            if blank_strings:
-                _blank_keeping_newlines(out, i, j)
-            i = j
-            continue
-        if ch == '"' or (ch in ("b", "c") and nxt == '"' and (i == 0 or not (text[i - 1].isalnum() or text[i - 1] == "_"))):
-            j = i + (2 if ch in ("b", "c") else 1)
-            while j < n:
-                if text[j] == "\\":
-                    j += 2
-                elif text[j] == '"':
-                    j += 1
-                    break
-                else:
-                    j += 1
-            if blank_strings:
-                _blank_keeping_newlines(out, i, j)
-            i = j
-            continue
-        if ch == "'":
-            if i + 1 < n and text[i + 1] == "\\":
-                search_from = i + 3 if (i + 2 < n and text[i + 2] == "'") else i + 2
-                end_q = text.find("'", search_from)
-                if end_q != -1 and end_q - i <= 12:
-                    if blank_strings:
-                        _blank_keeping_newlines(out, i, end_q + 1)
-                    i = end_q + 1
-                    continue
-            elif i + 2 < n and text[i + 2] == "'" and text[i + 1] != "\n":
-                if blank_strings:
-                    _blank_keeping_newlines(out, i, i + 3)
-                i += 3
-                continue
-        i += 1
-    return "".join(out)
-
-
-def _strip_js_comments_and_strings(text: str, blank_strings: bool = True) -> str:
-    """Return a same-length view of JS/TS source with comments (and optionally strings) blanked."""
-    out = list(text)
-    n = len(text)
-    i = 0
-    while i < n:
-        ch = text[i]
-        nxt = text[i + 1] if i + 1 < n else ""
-        if ch == "/" and nxt == "/":
-            end = text.find("\n", i + 2)
-            end = n if end == -1 else end
-            _blank_keeping_newlines(out, i, end)
-            i = end
-            continue
-        if ch == "/" and nxt == "*":
-            end = text.find("*/", i + 2)
-            j = n if end == -1 else end + 2
-            _blank_keeping_newlines(out, i, j)
-            i = j
-            continue
-        if ch in ('"', "'", "`"):
-            quote = ch
-            j = i + 1
-            while j < n:
-                if text[j] == "\\":
-                    j += 2
-                elif text[j] == quote:
-                    j += 1
-                    break
-                else:
-                    j += 1
-            if blank_strings:
-                _blank_keeping_newlines(out, i, j)
-            i = j
-            continue
-        i += 1
-    return "".join(out)
-
-
-def _strip_toml_comments(text: str) -> str:
-    lines: list[str] = []
-    for line in text.splitlines():
-        in_single = False
-        in_double = False
-        escaped = False
-        cut = len(line)
-        for idx, ch in enumerate(line):
-            if escaped:
-                escaped = False
-                continue
-            if in_double and ch == "\\":
-                escaped = True
-                continue
-            if ch == '"' and not in_single:
-                in_double = not in_double
-            elif ch == "'" and not in_double:
-                in_single = not in_single
-            elif ch == "#" and not in_single and not in_double:
-                cut = idx
-                break
-        lines.append(line[:cut])
-    return "\n".join(lines)
-
-
-def _strip_rust_cfg_test(text: str) -> str:
-    """Remove #[cfg(test)] items and #![cfg(test)] files from Rust source for LOC counting."""
-    masked = _scan_rust(text, blank_comments=True, blank_strings=True)
-    if re.search(r"#!\[\s*cfg\s*\(\s*test\s*\)\s*\]", masked):
-        return ""
-    lines = text.splitlines()
-    masked_lines = masked.splitlines()
-    excluded = [False] * len(lines)
-    attr_re = re.compile(r"#\[\s*cfg\s*\(\s*test\s*\)\s*\]")
-    n = len(masked)
-    line_starts = [0]
-    for idx, ch in enumerate(masked):
-        if ch == "\n":
-            line_starts.append(idx + 1)
-
-    def offset_to_line(offset: int) -> int:
-        lo, hi = 0, len(line_starts) - 1
-        while lo < hi:
-            mid = (lo + hi + 1) // 2
-            if line_starts[mid] <= offset:
-                lo = mid
-            else:
-                hi = mid - 1
-        return lo
-
-    pos = 0
-    while True:
-        match = attr_re.search(masked, pos)
-        if match is None:
-            break
-        start_line = offset_to_line(match.start())
-        j = match.end()
-        brace_depth = 0
-        entered_block = False
-        end_pos = j
-        while j < n:
-            ch = masked[j]
-            if ch == "{":
-                brace_depth += 1
-                entered_block = True
-            elif ch == "}" and entered_block:
-                brace_depth -= 1
-                if brace_depth == 0:
-                    end_pos = j
-                    break
-            elif ch == ";" and not entered_block:
-                end_pos = j
-                break
-            j += 1
-        else:
-            end_pos = n - 1
-        end_line = min(len(lines) - 1, offset_to_line(max(0, end_pos)))
-        for ln in range(start_line, end_line + 1):
-            excluded[ln] = True
-        pos = end_pos + 1
-
-    # Ensure line_starts matches masked_lines cleanly when trailing newline absent.
-    _ = masked_lines
-    kept = [line for idx, line in enumerate(lines) if not excluded[idx]]
-    return "\n".join(kept)
-
-
 def _line_of_offset(text: str, offset: int) -> int:
     return text.count("\n", 0, offset) + 1
 
-
-# --- code-map validation & generator ------------------------------------------------------------------------------
-
-def _is_non_empty_str(val: Any) -> bool:
-    return isinstance(val, str) and bool(val.strip())
-
-
-def _is_str_list(val: Any) -> bool:
-    return isinstance(val, list) and all(_is_non_empty_str(x) for x in val)
-
-
-def _load_active_godot_system_ids() -> set[str]:
-    if not GODOT_CODE_MAP_JSON.is_file():
-        return set()
-    data = json.loads(_read_text(GODOT_CODE_MAP_JSON))
-    cut = set()
-    if CODE_MAP_JSON.is_file():
-        v2_data = json.loads(_read_text(CODE_MAP_JSON))
-        if isinstance(v2_data.get("cut_systems"), dict):
-            cut = set(v2_data["cut_systems"].keys())
-    return {
-        s["id"]
-        for s in data.get("systems", [])
-        if isinstance(s, dict) and _is_non_empty_str(s.get("id")) and s["id"] not in cut
-    }
-
-
-def validate_code_map(data: Any) -> list[str]:
-    """Validate v2/code-map.json structure and cross-references (no AST parsing)."""
-    errors: list[str] = []
-    if not isinstance(data, dict):
-        return ["v2/code-map.json root must be a JSON object"]
-    if data.get("schema_version") != 1:
-        errors.append(f"schema_version must be 1, got {data.get('schema_version')!r}")
-
-    crates = data.get("crates")
-    js_packages = data.get("js_packages")
-    godot_systems = data.get("godot_systems")
-    cut_systems = data.get("cut_systems", {})
-
-    if not isinstance(crates, list) or not crates:
-        errors.append("crates must be a non-empty list")
-        return errors
-    if not isinstance(js_packages, list) or not js_packages:
-        errors.append("js_packages must be a non-empty list")
-        return errors
-    if not isinstance(godot_systems, dict) or not godot_systems:
-        errors.append("godot_systems must be a non-empty object")
-        return errors
-    if not isinstance(cut_systems, dict):
-        errors.append("cut_systems must be an object when present")
-        cut_systems = {}
-
-    known_targets: set[str] = set()
-    crate_names: set[str] = set()
-    lib_count = 0
-    leaf_count = 0
-    crate_sys_refs: list[tuple[str, str]] = []
-
-    for idx, entry in enumerate(crates):
-        if not isinstance(entry, dict):
-            errors.append(f"crates[{idx}] must be an object")
-            continue
-        for key in REQUIRED_CRATE_KEYS:
-            if key not in entry:
-                errors.append(f"crates[{idx}] missing key '{key}'")
-        name = entry.get("name")
-        if not _is_non_empty_str(name):
-            errors.append(f"crates[{idx}].name must be a non-empty string")
-            continue
-        if name in known_targets:
-            errors.append(f"duplicate target name '{name}'")
-        known_targets.add(name)
-        crate_names.add(name)
-        kind = entry.get("kind")
-        if kind == "lib":
-            lib_count += 1
-        elif kind == "leaf":
-            leaf_count += 1
-        else:
-            errors.append(f"crate '{name}' kind must be 'lib' or 'leaf', got {kind!r}")
-        if not _is_non_empty_str(entry.get("path")) or not str(entry["path"]).startswith("v2/"):
-            errors.append(f"crate '{name}' path must start with 'v2/'")
-        if not _is_str_list(entry.get("direct_deps")):
-            errors.append(f"crate '{name}' direct_deps must be a list of strings")
-        if not _is_str_list(entry.get("owns")):
-            errors.append(f"crate '{name}' owns must be a list of strings")
-        if not _is_str_list(entry.get("godot_systems")):
-            errors.append(f"crate '{name}' godot_systems must be a list of strings")
-        else:
-            for sys_id in entry["godot_systems"]:
-                crate_sys_refs.append((name, sys_id))
-
-    if lib_count != 9 or leaf_count != 5:
-        errors.append(f"expected 9 lib crates and 5 leaf crates, got {lib_count} libs and {leaf_count} leaves")
-
-    for entry in crates:
-        if not isinstance(entry, dict) or not _is_non_empty_str(entry.get("name")):
-            continue
-        for dep in entry.get("direct_deps", []):
-            if dep not in crate_names:
-                errors.append(f"crate '{entry['name']}' references unknown direct_dep '{dep}'")
-        if entry["name"] == "napi-steam" and entry.get("direct_deps"):
-            errors.append("napi-steam must have zero sim-* / crate dependencies")
-
-    for idx, entry in enumerate(js_packages):
-        if not isinstance(entry, dict):
-            errors.append(f"js_packages[{idx}] must be an object")
-            continue
-        for key in REQUIRED_JS_KEYS:
-            if key not in entry:
-                errors.append(f"js_packages[{idx}] missing key '{key}'")
-        name = entry.get("name")
-        if not _is_non_empty_str(name):
-            errors.append(f"js_packages[{idx}].name must be a non-empty string")
-            continue
-        if name in known_targets:
-            errors.append(f"duplicate target name '{name}'")
-        known_targets.add(name)
-        if entry.get("kind") not in ("app", "package"):
-            errors.append(f"js package '{name}' kind must be 'app' or 'package'")
-        if not _is_non_empty_str(entry.get("path")) or not str(entry["path"]).startswith("v2/"):
-            errors.append(f"js package '{name}' path must start with 'v2/'")
-        if not _is_str_list(entry.get("godot_systems")):
-            errors.append(f"js package '{name}' godot_systems must be a list of strings")
-        else:
-            for sys_id in entry["godot_systems"]:
-                crate_sys_refs.append((name, sys_id))
-
-    sys_keys = list(godot_systems.keys())
-    if sys_keys != sorted(sys_keys):
-        errors.append("godot_systems keys must be sorted alphabetically")
-
-    for owner, sys_id in crate_sys_refs:
-        if sys_id not in godot_systems:
-            errors.append(f"target '{owner}' references unmapped godot system '{sys_id}'")
-        elif isinstance(godot_systems[sys_id], list) and owner not in godot_systems[sys_id]:
-            errors.append(f"target '{owner}' lists godot system '{sys_id}', but godot_systems['{sys_id}'] omits '{owner}'")
-
-    for sys_id, targets in godot_systems.items():
-        if sys_id in cut_systems:
-            errors.append(f"godot system '{sys_id}' cannot be in both godot_systems and cut_systems")
-        if not _is_str_list(targets) or not targets:
-            errors.append(f"godot_systems['{sys_id}'] must be a non-empty list of target names")
-            continue
-        if targets != sorted(set(targets)):
-            errors.append(f"godot_systems['{sys_id}'] must be unique and sorted")
-        for target in targets:
-            if target not in known_targets:
-                errors.append(f"godot_systems['{sys_id}'] references unknown target '{target}'")
-
-    active_godot = _load_active_godot_system_ids()
-    if active_godot:
-        missing = sorted(active_godot - set(godot_systems.keys()))
-        extra = sorted(set(godot_systems.keys()) - active_godot)
-        if missing:
-            errors.append(f"missing active Godot system ID(s): {', '.join(missing)}")
-        if extra:
-            errors.append(f"unknown Godot system ID(s) vs docs/code-map.json: {', '.join(extra)}")
-
-    return errors
-
-
-def _md_codes(items: list[str], empty: str = "—") -> str:
-    return ", ".join(f"`{item}`" for item in items) if items else empty
-
-
-def _esc_md(text: str) -> str:
-    return text.replace("|", "\\|").replace("\n", " ").strip()
-
-
-def render_code_map_md(data: dict[str, Any]) -> str:
-    """Deterministically render v2/code-map.md from v2/code-map.json."""
-    crates = data["crates"]
-    js_packages = data["js_packages"]
-    godot_systems = data["godot_systems"]
-    cut_systems = data.get("cut_systems", {})
-    libs = sum(1 for c in crates if c["kind"] == "lib")
-    leaves = sum(1 for c in crates if c["kind"] == "leaf")
-
-    lines = [
-        "# v2 Code Map",
-        "",
-        "<!-- Generated from v2/code-map.json by `python -I v2/tools/v2_check.py --sync-code-map`. Do not edit by hand. -->",
-        "",
-        "Machine-readable source of truth: [`code-map.json`](code-map.json).",
-        "",
-        f"- **Rust workspace:** {libs} lib crates + {leaves} thin leaves = {len(crates)} members",
-        f"- **JS workspace:** {len(js_packages)} apps/packages",
-        f"- **Active Godot systems mapped:** {len(godot_systems)} ({len(cut_systems)} cut/parked)",
-        "- **Regenerate:** `python -I v2/tools/v2_check.py --sync-code-map`",
-        "",
-        "## Rust Workspace (9 Lib Crates + 5 Thin Leaves)",
-        "",
-        "| Crate | Layer | Path | Direct Deps | Owns | Godot Systems | Notes |",
-        "|---|---|---|---|---|---|---|",
-    ]
-    for c in crates:
-        flags = []
-        if c.get("pure"):
-            flags.append("PURE")
-        if c.get("locked"):
-            flags.append("LOCKED")
-        if c.get("default_member") is False:
-            flags.append("excluded-default")
-        note = c["notes"]
-        if flags:
-            note = f"[{', '.join(flags)}] {note}"
-        lines.append(
-            f"| `{_esc_md(c['name'])}` | {_esc_md(c['layer'])} | `{_esc_md(c['path'])}` "
-            f"| {_md_codes(c['direct_deps'])} | {_md_codes(c['owns'])} "
-            f"| {_md_codes(c['godot_systems'])} | {_esc_md(note)} |"
-        )
-
-    lines.extend([
-        "",
-        "## JS Workspace (Apps & Packages)",
-        "",
-        "| Name | Kind | Path | Owns | Godot Systems | Notes |",
-        "|---|---|---|---|---|---|",
-    ])
-    for p in js_packages:
-        lines.append(
-            f"| `{_esc_md(p['name'])}` | {_esc_md(p['kind'])} | `{_esc_md(p['path'])}` "
-            f"| {_md_codes(p['owns'])} | {_md_codes(p['godot_systems'])} | {_esc_md(p['notes'])} |"
-        )
-
-    lines.extend([
-        "",
-        "## Active Godot System ID -> v2 Target Mapping",
-        "",
-        "| Godot System ID | v2 Targets |",
-        "|---|---|",
-    ])
-    for sys_id in sorted(godot_systems.keys()):
-        lines.append(f"| `{_esc_md(sys_id)}` | {_md_codes(godot_systems[sys_id])} |")
-
-    if cut_systems:
-        lines.extend([
-            "",
-            "## Cut / Parked Systems",
-            "",
-            "| Godot System ID | Reason |",
-            "|---|---|",
-        ])
-        for sys_id in sorted(cut_systems.keys()):
-            lines.append(f"| `{_esc_md(sys_id)}` | {_esc_md(str(cut_systems[sys_id]))} |")
-
-    return "\n".join(lines) + "\n"
-
-
-def sync_code_map() -> int:
-    if not CODE_MAP_JSON.is_file():
-        print(f"ERROR: missing {CODE_MAP_JSON}", file=sys.stderr)
-        return 1
-    try:
-        data = json.loads(_read_text(CODE_MAP_JSON))
-    except json.JSONDecodeError as exc:
-        print(f"ERROR: invalid JSON in v2/code-map.json: {exc}", file=sys.stderr)
-        return 1
-    errors = validate_code_map(data)
-    if errors:
-        for err in errors:
-            print(f"ERROR: {err}", file=sys.stderr)
-        return 1
-    CODE_MAP_MD.write_text(render_code_map_md(data), encoding="utf-8", newline="\n")
-    print(f"Synced {_rel_posix(CODE_MAP_MD)} from {_rel_posix(CODE_MAP_JSON)}")
-    return 0
-
-
-# --- gates --------------------------------------------------------------------------------------------------------
 
 def gate_sizes() -> GateResult:
     started = time.monotonic()
@@ -656,9 +184,10 @@ def gate_sizes() -> GateResult:
     errors: list[str] = []
     checked = 0
     for path in _iter_v2_files():
-        if path.suffix not in SIZE_EXTS:
-            continue
         rel = _rel_posix(path)
+        is_desktop_src_js = path.suffix == ".js" and rel.startswith(DESKTOP_SRC_JS_PREFIX)
+        if path.suffix not in SIZE_EXTS and not is_desktop_src_js:
+            continue
         if _is_exempt_generated_or_fixture(rel):
             continue
         checked += 1
@@ -666,7 +195,7 @@ def gate_sizes() -> GateResult:
         header = "\n".join(text.splitlines()[:WAIVER_HEADER_LINES])
         waiver_match = LOC_WAIVER_RE.search(header)
         waived = waiver_match is not None and bool(waiver_match.group(1).strip())
-        countable = _strip_rust_cfg_test(text) if path.suffix == ".rs" else text
+        countable = strip_rust_cfg_test(text) if path.suffix == ".rs" else text
         loc = len(countable.splitlines()) if countable else 0
         if waived:
             if loc > WAIVER_LOC_LIMIT:
@@ -697,15 +226,19 @@ def gate_banned() -> GateResult:
         checked += 1
         raw = _read_text(path)
         in_crates = rel.startswith("v2/crates/")
+        in_edge = rel.startswith("v2/edge/")
 
         if is_cargo_toml:
-            clean = _strip_toml_comments(raw)
+            clean = strip_toml_comments(raw)
             for m in SLOTMAP_RE.finditer(clean):
                 errors.append(f"{rel}:{_line_of_offset(clean, m.start())}: banned dependency 'slotmap'")
+            for m in DENY_TOML_CRATE_RE.finditer(clean):
+                crate_name = m.group(1) or m.group(2)
+                errors.append(f"{rel}:{_line_of_offset(clean, m.start())}: banned deny.toml dependency '{crate_name}'")
             continue
 
         if path.suffix == ".rs":
-            code = _scan_rust(raw, blank_comments=True, blank_strings=False)
+            code = scan_rust(raw, blank_comments=True, blank_strings=True)
             for m in SLOTMAP_RE.finditer(code):
                 errors.append(f"{rel}:{_line_of_offset(code, m.start())}: banned pattern 'slotmap'")
             for m in BUFFER_FROM_EXT_RE.finditer(code):
@@ -713,25 +246,42 @@ def gate_banned() -> GateResult:
             for m in ATTR_IGNORE_RE.finditer(code):
                 errors.append(f"{rel}:{_line_of_offset(code, m.start())}: banned test suppression '#[ignore]'")
             if in_crates:
-                for m in STD_HASHMAP_RE.finditer(code):
-                    errors.append(f"{rel}:{_line_of_offset(code, m.start())}: banned 'std::collections::HashMap' in crates/")
-                for m in ALLOW_CLIPPY_RE.finditer(code):
-                    line = _line_of_offset(code, m.start())
-                    for lint_m in CLIPPY_LINT_RE.finditer(m.group(1)):
-                        lint = lint_m.group(1)
-                        if (rel, lint) not in APPROVED_CLIPPY_ALLOWS:
-                            errors.append(f"{rel}:{line}: unapproved '#[allow(clippy::{lint})]' in crates/")
+                for m in STD_HASH_TYPE_RE.finditer(code):
+                    errors.append(
+                        f"{rel}:{_line_of_offset(code, m.start())}: banned 'std::collections::{m.group(0).split('::')[-1]}' in crates/"
+                    )
+            if in_crates or in_edge:
+                scope = "crates/" if in_crates else "edge/"
+                for attr_re in (ALLOW_OR_EXPECT_RE, CFG_ATTR_ALLOW_RE):
+                    for m in attr_re.finditer(code):
+                        attr_kind = m.group(1)
+                        inner = m.group(2)
+                        line = _line_of_offset(code, m.start())
+                        for lint_m in CLIPPY_LINT_RE.finditer(inner):
+                            lint = lint_m.group(1)
+                            if (rel, lint) not in APPROVED_CLIPPY_ALLOWS:
+                                errors.append(f"{rel}:{line}: unapproved '#[{attr_kind}(clippy::{lint})]' in {scope}")
+                        for bad_m in UNSAFE_OR_WARNINGS_RE.finditer(inner):
+                            lint = bad_m.group(1)
+                            errors.append(f"{rel}:{line}: unapproved '#[{attr_kind}({lint})]' in {scope}")
             continue
 
-        # JS/TS files
         for m in TS_IGNORE_RE.finditer(raw):
             errors.append(f"{rel}:{_line_of_offset(raw, m.start())}: banned '@ts-ignore'")
-        code = _strip_js_comments_and_strings(raw, blank_strings=True)
+        for m in TS_NOCHECK_RE.finditer(raw):
+            errors.append(f"{rel}:{_line_of_offset(raw, m.start())}: banned '@ts-nocheck'")
+        code = strip_js_comments_and_strings(raw, blank_strings=True)
         for m in SEND_SYNC_RE.finditer(code):
-            errors.append(f"{rel}:{_line_of_offset(code, m.start())}: banned 'ipcRenderer.sendSync'")
+            errors.append(f"{rel}:{_line_of_offset(code, m.start())}: banned '.sendSync('")
+        for m in SHARED_ARRAY_BUFFER_RE.finditer(code):
+            errors.append(f"{rel}:{_line_of_offset(code, m.start())}: banned 'SharedArrayBuffer'")
+        for m in NODE_INTEGRATION_TRUE_RE.finditer(code):
+            errors.append(f"{rel}:{_line_of_offset(code, m.start())}: banned 'nodeIntegration: true'")
         if path.suffix in TS_EXTS:
             for m in AS_ANY_RE.finditer(code):
                 errors.append(f"{rel}:{_line_of_offset(code, m.start())}: banned 'as any'")
+            for m in AS_UNKNOWN_AS_RE.finditer(code):
+                errors.append(f"{rel}:{_line_of_offset(code, m.start())}: banned 'as unknown as'")
 
     status = FAIL if errors else PASS
     note = f"{checked} file(s) scanned, {len(errors)} violation(s)"
@@ -753,12 +303,32 @@ def gate_code_map() -> GateResult:
         expected = render_code_map_md(data)
         if not CODE_MAP_MD.is_file():
             errors.append("missing v2/code-map.md (run --sync-code-map)")
-        else:
-            actual = CODE_MAP_MD.read_text(encoding="utf-8")
-            if actual != expected:
-                errors.append("v2/code-map.md is out of sync with v2/code-map.json (run --sync-code-map)")
+        elif CODE_MAP_MD.read_text(encoding="utf-8") != expected:
+            errors.append("v2/code-map.md is out of sync with v2/code-map.json (run --sync-code-map)")
     note = "in sync" if not errors else f"{len(errors)} issue(s)"
     return GateResult("code-map", FAIL if errors else PASS, time.monotonic() - started, note, errors=errors)
+
+
+def gate_bridge_types_dist() -> GateResult:
+    """Detects stale or missing `v2/packages/bridge-types/dist/` outputs vs `src/`."""
+    started = time.monotonic()
+    src_dir = BRIDGE_TYPES_DIR / "src"
+    dist_dir = BRIDGE_TYPES_DIR / "dist"
+    if not src_dir.is_dir():
+        return GateResult("bridge-types-dist", SKIP, time.monotonic() - started, "missing bridge-types/src")
+    if not dist_dir.is_dir():
+        msg = "missing v2/packages/bridge-types/dist (run pnpm --dir v2 --filter @ttd/bridge-types build)"
+        return GateResult("bridge-types-dist", FAIL, time.monotonic() - started, msg, errors=[msg])
+    errors: list[str] = []
+    for src_file in sorted(src_dir.rglob("*.ts")):
+        rel = src_file.relative_to(src_dir)
+        dist_dts = (dist_dir / rel).with_suffix(".d.ts")
+        if not dist_dts.is_file():
+            errors.append(f"missing {dist_dts.relative_to(REPO_ROOT).as_posix()}")
+        elif src_file.stat().st_mtime > dist_dts.stat().st_mtime + 1.0:
+            errors.append(f"stale {dist_dts.relative_to(REPO_ROOT).as_posix()} older than src/{rel.as_posix()}")
+    note = "up to date" if not errors else f"{len(errors)} stale/missing declaration(s)"
+    return GateResult("bridge-types-dist", FAIL if errors else PASS, time.monotonic() - started, note, errors=errors)
 
 
 def _matches_locked(rel_path: str) -> bool:
@@ -791,12 +361,13 @@ def gate_locks() -> GateResult:
     try:
         rc1, staged, err1 = _git_lines("diff", "--cached", "--name-only")
         rc2, unstaged, err2 = _git_lines("diff", "--name-only")
+        rc3, untracked, err3 = _git_lines("ls-files", "--others", "--exclude-standard")
     except (OSError, subprocess.TimeoutExpired) as exc:
         return GateResult("locks", FAIL, time.monotonic() - started, f"git failed: {exc}", errors=[str(exc)])
-    if rc1 != 0 or rc2 != 0:
-        msg = err1 or err2 or "git diff failed"
+    if rc1 != 0 or rc2 != 0 or rc3 != 0:
+        msg = err1 or err2 or err3 or "git diff/ls-files failed"
         return GateResult("locks", FAIL, time.monotonic() - started, msg, errors=[msg])
-    touched = sorted({p for p in (*staged, *unstaged) if _matches_locked(p)})
+    touched = sorted({p for p in (*staged, *unstaged, *untracked) if _matches_locked(p)})
     if not touched:
         return GateResult("locks", PASS, time.monotonic() - started, "no locked paths modified")
     if os.environ.get("ALLOW_LOCK_EDIT") == "1":
@@ -834,16 +405,9 @@ def _run_cmd(name: str, cmd: list[str], cwd: Path, missing_msg: Optional[str] = 
         return GateResult(name, FAIL, 0.0, missing_msg, errors=[missing_msg])
     try:
         proc = subprocess.run(
-            cmd,
-            cwd=cwd,
-            env=env,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=CMD_TIMEOUT_S,
+            cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, encoding="utf-8", errors="replace", timeout=CMD_TIMEOUT_S,
         )
     except subprocess.TimeoutExpired:
         msg = f"timed out after {CMD_TIMEOUT_S} s"
@@ -869,8 +433,7 @@ def _require_tool(tool: str, name: str, ci: bool) -> tuple[Optional[str], Option
 
 def gate_cargo_fast(crate: Optional[str], ci: bool) -> GateResult:
     if not (V2_ROOT / "Cargo.toml").is_file():
-        msg = "v2/Cargo.toml not scaffolded yet"
-        return GateResult("cargo", FAIL if ci else SKIP, 0.0, msg, errors=[msg] if ci else [])
+        return GateResult("cargo", FAIL if ci else SKIP, 0.0, "v2/Cargo.toml not scaffolded yet")
     cargo, err = _require_tool("cargo", "cargo", ci)
     if err is not None or cargo is None:
         return err or GateResult("cargo", FAIL if ci else SKIP, 0.0, "cargo not found on PATH")
@@ -891,53 +454,22 @@ def gate_cargo_fast(crate: Optional[str], ci: bool) -> GateResult:
     return res
 
 
-def gate_cargo_fmt(ci: bool) -> GateResult:
+def gate_cargo_simple(name: str, args: list[str], ci: bool, require_nextest: bool = False) -> GateResult:
     if not (V2_ROOT / "Cargo.toml").is_file():
-        msg = "v2/Cargo.toml not found"
-        return GateResult("cargo-fmt", FAIL if ci else SKIP, 0.0, msg, errors=[msg] if ci else [])
-    cargo, err = _require_tool("cargo", "cargo-fmt", ci)
+        return GateResult(name, FAIL if ci else SKIP, 0.0, "v2/Cargo.toml not found")
+    cargo, err = _require_tool("cargo", name, ci)
     if err is not None or cargo is None:
-        return err or GateResult("cargo-fmt", FAIL if ci else SKIP, 0.0, "cargo not found on PATH")
-    return _run_cmd("cargo-fmt", [cargo, "fmt", "--check"], V2_ROOT, env=_cargo_env())
-
-
-def gate_cargo_clippy(ci: bool) -> GateResult:
-    if not (V2_ROOT / "Cargo.toml").is_file():
-        msg = "v2/Cargo.toml not found"
-        return GateResult("cargo-clippy", FAIL if ci else SKIP, 0.0, msg, errors=[msg] if ci else [])
-    cargo, err = _require_tool("cargo", "cargo-clippy", ci)
-    if err is not None or cargo is None:
-        return err or GateResult("cargo-clippy", FAIL if ci else SKIP, 0.0, "cargo not found on PATH")
-    return _run_cmd("cargo-clippy", [cargo, "clippy", "--workspace", "--all-targets", "--", "-D", "warnings"], V2_ROOT, env=_cargo_env())
-
-
-def gate_cargo_nextest(ci: bool) -> GateResult:
-    if not (V2_ROOT / "Cargo.toml").is_file():
-        msg = "v2/Cargo.toml not found"
-        return GateResult("cargo-nextest", FAIL if ci else SKIP, 0.0, msg, errors=[msg] if ci else [])
-    cargo, err = _require_tool("cargo", "cargo-nextest", ci)
-    if err is not None or cargo is None:
-        return err or GateResult("cargo-nextest", FAIL if ci else SKIP, 0.0, "cargo not found on PATH")
-    nextest, err2 = _require_tool("cargo-nextest", "cargo-nextest", ci)
-    if err2 is not None or nextest is None:
-        return err2 or GateResult("cargo-nextest", FAIL if ci else SKIP, 0.0, "cargo-nextest not found on PATH")
-    return _run_cmd("cargo-nextest", [cargo, "nextest", "run", "--workspace"], V2_ROOT, env=_cargo_env())
-
-
-def gate_wasm_check(ci: bool) -> GateResult:
-    if not (V2_ROOT / "Cargo.toml").is_file():
-        msg = "v2/Cargo.toml not found"
-        return GateResult("wasm-check", FAIL if ci else SKIP, 0.0, msg, errors=[msg] if ci else [])
-    cargo, err = _require_tool("cargo", "wasm-check", ci)
-    if err is not None or cargo is None:
-        return err or GateResult("wasm-check", FAIL if ci else SKIP, 0.0, "cargo not found on PATH")
-    return _run_cmd("wasm-check", [cargo, "check", "-p", "sim-wasm", "--target", "wasm32-unknown-unknown"], V2_ROOT, env=_cargo_env())
+        return err or GateResult(name, FAIL if ci else SKIP, 0.0, "cargo not found on PATH")
+    if require_nextest:
+        _, err2 = _require_tool("cargo-nextest", name, ci)
+        if err2 is not None:
+            return err2
+    return _run_cmd(name, [cargo, *args], V2_ROOT, env=_cargo_env())
 
 
 def gate_pnpm(name: str, script: str, ci: bool) -> GateResult:
     if not (V2_ROOT / "pnpm-workspace.yaml").is_file() and not (V2_ROOT / "package.json").is_file():
-        msg = "v2 JS workspace not scaffolded yet"
-        return GateResult(name, FAIL if ci else SKIP, 0.0, msg, errors=[msg] if ci else [])
+        return GateResult(name, FAIL if ci else SKIP, 0.0, "v2 JS workspace not scaffolded yet")
     exe = shutil.which("pnpm")
     if not exe:
         msg = "pnpm not found on PATH"
@@ -954,39 +486,111 @@ def gate_ts_rs_drift(ci: bool) -> GateResult:
     if err is not None or cargo is None:
         return err or GateResult("ts-rs-drift", FAIL if ci else SKIP, 0.0, "cargo not found on PATH")
     started = time.monotonic()
-    # Run from V2_ROOT so v2/.cargo/config.toml sets TS_RS_EXPORT_DIR and TS_RS_LARGE_INT.
-    regen = _run_cmd(
-        "ts-rs-drift",
-        [cargo, "test", "-p", "sim-api", "-p", "sim-core", "--lib", "export_bindings"],
-        V2_ROOT,
-        env=_cargo_env(),
-    )
+    regen = _run_cmd("ts-rs-drift", [cargo, "test", "-p", "sim-api", "-p", "sim-core", "--lib", "export_bindings"], V2_ROOT, env=_cargo_env())
     if regen.status == FAIL:
         regen.seconds = time.monotonic() - started
         return regen
-    diff = _run_cmd(
-        "ts-rs-drift",
-        ["git", "diff", "--exit-code", "--", "packages/bridge-types/src/generated/"],
-        V2_ROOT,
-    )
+    diff = _run_cmd("ts-rs-drift", ["git", "diff", "--exit-code", "--", "packages/bridge-types/src/generated/"], V2_ROOT)
+    if diff.status == FAIL:
+        diff.seconds = time.monotonic() - started
+        return diff
+    rc_u, untracked, err_u = _git_lines("ls-files", "--others", "--exclude-standard", "--", GENERATED_BRIDGE_REL)
+    if rc_u != 0:
+        return GateResult("ts-rs-drift", FAIL, time.monotonic() - started, err_u or "git ls-files failed", errors=[err_u or "git ls-files failed"])
+    if untracked:
+        return GateResult("ts-rs-drift", FAIL, time.monotonic() - started, f"{len(untracked)} untracked generated binding file(s)", errors=[f"untracked generated binding: {p}" for p in untracked])
     diff.seconds = time.monotonic() - started
     return diff
 
 
+def gate_perf_release(ci: bool) -> GateResult:
+    if not (V2_ROOT / "Cargo.toml").is_file():
+        return GateResult("perf-release", FAIL if ci else SKIP, 0.0, "v2/Cargo.toml not found")
+    cargo, err = _require_tool("cargo", "perf-release", ci)
+    if err is not None or cargo is None:
+        return err or GateResult("perf-release", FAIL if ci else SKIP, 0.0, "cargo not found on PATH")
+    started = time.monotonic()
+    last: Optional[GateResult] = None
+    for attempt in range(1, 4):
+        res = _run_cmd("perf-release", [cargo, "test", "--release", "-p", "sim-session", "--test", "perf_ratchet", "--", "--nocapture"], V2_ROOT, env=_cargo_env())
+        last = res
+        if res.status == PASS:
+            res.seconds = time.monotonic() - started
+            res.note = f"passed on attempt {attempt}/3"
+            return res
+    assert last is not None
+    last.seconds = time.monotonic() - started
+    last.note = "failed all 3 attempts"
+    return last
+
+
+def gate_cargo_deny(ci: bool) -> GateResult:
+    if not (V2_ROOT / "Cargo.toml").is_file():
+        return GateResult("cargo-deny", FAIL if ci else SKIP, 0.0, "v2/Cargo.toml not found")
+    cargo, err = _require_tool("cargo", "cargo-deny", ci)
+    if err is not None or cargo is None:
+        return err or GateResult("cargo-deny", FAIL if ci else SKIP, 0.0, "cargo not found on PATH")
+    _, err2 = _require_tool("cargo-deny", "cargo-deny", ci)
+    if err2 is not None:
+        return err2
+    return _run_cmd("cargo-deny", [cargo, "deny", "check"], V2_ROOT, env=_cargo_env())
+
+
+def gate_validate_data(ci: bool) -> GateResult:
+    data_dir = REPO_ROOT / "assets" / "data"
+    if not data_dir.is_dir():
+        msg = "missing assets/data directory"
+        return GateResult("validate-data", FAIL if ci else SKIP, 0.0, msg, errors=[msg] if ci else [])
+    env = _cargo_env()
+    target_dir = Path(env["CARGO_TARGET_DIR"])
+    exe_name = "sim-cli.exe" if sys.platform == "win32" else "sim-cli"
+    for profile in ("release", "debug"):
+        cand = target_dir / profile / exe_name
+        if cand.is_file():
+            return _run_cmd("validate-data", [str(cand), "validate-data", "--data-dir", str(data_dir)], V2_ROOT, env=env)
+    cargo, err = _require_tool("cargo", "validate-data", ci)
+    if err is not None or cargo is None:
+        return err or GateResult("validate-data", FAIL if ci else SKIP, 0.0, "cargo not found on PATH")
+    return _run_cmd(
+        "validate-data",
+        [cargo, "run", "--quiet", "-p", "sim-cli", "--", "validate-data", "--data-dir", str(data_dir)],
+        V2_ROOT,
+        env=env,
+    )
+
+
+def gate_node_script(name: str, rel_script: str, ci: bool) -> GateResult:
+    script_path = V2_ROOT / rel_script
+    if not script_path.is_file():
+        msg = f"missing v2/{rel_script}"
+        return GateResult(name, FAIL if ci else SKIP, 0.0, msg, errors=[msg] if ci else [])
+    node, err = _require_tool("node", name, ci)
+    if err is not None or node is None:
+        return err or GateResult(name, FAIL if ci else SKIP, 0.0, "node not found on PATH")
+    return _run_cmd(name, [node, str(script_path)], V2_ROOT)
+
+
 def build_gate_registry(crate: Optional[str], ci: bool) -> dict[str, tuple[str, Callable[[], GateResult]]]:
     return {
-        "sizes": ("file-size caps (<=800 warn / <=1200 fail; 1500 LOC-WAIVER; excludes #[cfg(test)])", gate_sizes),
-        "banned": ("banned patterns (slotmap, HashMap in crates/, sendSync, Buffer::from_external, #[ignore], clippy allow, as any, @ts-ignore)", gate_banned),
+        "sizes": ("file-size caps (<=800 warn / <=1200 fail; 1500 LOC-WAIVER; excludes #[cfg(test)]; includes desktop src .js)", gate_sizes),
+        "banned": ("banned patterns (slotmap, deny.toml crates, HashMap/HashSet in crates/, .sendSync(, SharedArrayBuffer, nodeIntegration:true, Buffer::from_external, #[ignore], allow/expect/cfg_attr clippy/unsafe_code/warnings, as any, as unknown as, @ts-ignore, @ts-nocheck)", gate_banned),
         "code-map": ("validate v2/code-map.json and verify v2/code-map.md sync", gate_code_map),
+        "bridge-types-dist": ("verify v2/packages/bridge-types/dist/ declarations match src/", gate_bridge_types_dist),
         "locks": ("verify no locked paths touched without ALLOW_LOCK_EDIT=1", gate_locks),
         "cargo": ("fast cargo check (or check+clippy when --crate is set)", lambda: gate_cargo_fast(crate, ci)),
-        "cargo-fmt": ("cargo fmt --check (CI)", lambda: gate_cargo_fmt(ci)),
-        "cargo-clippy": ("cargo clippy --workspace --all-targets -- -D warnings (CI)", lambda: gate_cargo_clippy(ci)),
-        "cargo-nextest": ("cargo nextest run (CI)", lambda: gate_cargo_nextest(ci)),
-        "wasm-check": ("cargo check -p sim-wasm --target wasm32-unknown-unknown (CI)", lambda: gate_wasm_check(ci)),
+        "cargo-fmt": ("cargo fmt --check (CI)", lambda: gate_cargo_simple("cargo-fmt", ["fmt", "--check"], ci)),
+        "cargo-clippy": ("cargo clippy --workspace --all-targets -- -D warnings (CI)", lambda: gate_cargo_simple("cargo-clippy", ["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"], ci)),
+        "cargo-deny": ("cargo deny check (CI)", lambda: gate_cargo_deny(ci)),
+        "cargo-nextest": ("cargo nextest run (CI)", lambda: gate_cargo_simple("cargo-nextest", ["nextest", "run", "--workspace"], ci, require_nextest=True)),
+        "validate-data": ("sim-cli validate-data 88-JSON roundtrip (CI)", lambda: gate_validate_data(ci)),
+        "wasm-check": ("cargo check -p sim-wasm --target wasm32-unknown-unknown (CI)", lambda: gate_cargo_simple("wasm-check", ["check", "-p", "sim-wasm", "--target", "wasm32-unknown-unknown"], ci)),
         "pnpm-typecheck": ("pnpm typecheck (CI)", lambda: gate_pnpm("pnpm-typecheck", "typecheck", ci)),
         "pnpm-lint": ("pnpm lint (CI)", lambda: gate_pnpm("pnpm-lint", "lint", ci)),
         "ts-rs-drift": (f"regen ts-rs bindings + git diff --exit-code {GENERATED_BRIDGE_REL} (CI)", lambda: gate_ts_rs_drift(ci)),
+        "perf-release": ("release perf_ratchet best-of-3 (<=10ms mean, <=20ms p99, <=100ms TTD2, <=300MiB RSS)", lambda: gate_perf_release(ci)),
+        "bundle-budget": ("web gzip core bundle budget (<=5.0 MiB)", lambda: gate_node_script("bundle-budget", "apps/web/scripts/check_bundle_budget.mjs", ci)),
+        "smoke-wasm": ("headless browser WASM parity smoke", lambda: gate_node_script("smoke-wasm", "apps/web/scripts/smoke_3browser_wasm.mjs", ci)),
+        "desktop-rss": ("packaged real-GPU desktop RSS incl. 8 live seasons (<=1400 MiB)", lambda: gate_node_script("desktop-rss", "apps/desktop/scripts/measure_desktop_rss.mjs", ci)),
     }
 
 
@@ -995,6 +599,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--crate", help="Scope fast cargo check+clippy to a single crate name.")
     parser.add_argument("--check-locks", action="store_true", help="Run the write-lock guard check.")
     parser.add_argument("--ci", action="store_true", help="Run full CI gate suite.")
+    parser.add_argument("--budgets", action="store_true", help="Run release budget & live smoke gates.")
     parser.add_argument("--only", help="Comma-separated list of gate names to run.")
     parser.add_argument("--json", action="store_true", dest="as_json", help="Emit a single JSON report to stdout.")
     parser.add_argument("--sync-code-map", action="store_true", help="Regenerate v2/code-map.md from v2/code-map.json.")
@@ -1004,11 +609,11 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.sync_code_map:
         return sync_code_map()
 
-    registry = build_gate_registry(args.crate, args.ci)
+    registry = build_gate_registry(args.crate, args.ci or args.budgets)
 
     if args.list:
         for name, (desc, _) in registry.items():
-            print(f"{name:16s} {desc}")
+            print(f"{name:18s} {desc}")
         return 0
 
     if args.only:
@@ -1019,19 +624,13 @@ def main(argv: Optional[list[str]] = None) -> int:
             return 2
         if args.check_locks and "locks" not in selected:
             selected.append("locks")
+    elif args.budgets:
+        selected = ["perf-release", "bundle-budget", "smoke-wasm", "desktop-rss"]
     elif args.ci:
         selected = [
-            "sizes",
-            "banned",
-            "code-map",
-            "locks",
-            "cargo-fmt",
-            "cargo-clippy",
-            "cargo-nextest",
-            "wasm-check",
-            "pnpm-typecheck",
-            "pnpm-lint",
-            "ts-rs-drift",
+            "sizes", "banned", "code-map", "bridge-types-dist", "locks",
+            "cargo-fmt", "cargo-clippy", "cargo-deny", "cargo-nextest",
+            "validate-data", "wasm-check", "pnpm-typecheck", "pnpm-lint", "ts-rs-drift",
         ]
     else:
         selected = ["sizes", "banned", "code-map", "cargo"]
@@ -1044,14 +643,14 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.as_json:
         payload = {
             "ok": not failed,
-            "mode": "ci" if args.ci else ("only" if args.only else "fast"),
+            "mode": "budgets" if args.budgets else ("ci" if args.ci else ("only" if args.only else "fast")),
             "gates": [r.to_dict() for r in results],
         }
         print(json.dumps(payload, indent=2))
     else:
         for r in results:
             suffix = f" ({r.note})" if r.note else ""
-            print(f"[{r.status:4s}] {r.name:16s} {r.seconds:5.2f}s{suffix}")
+            print(f"[{r.status:4s}] {r.name:18s} {r.seconds:5.2f}s{suffix}")
             for w in r.warnings:
                 print(f"  WARN: {w}")
             for e in r.errors:

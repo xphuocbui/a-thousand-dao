@@ -31,4 +31,36 @@ active: boolean,
 /**
  * Guard condition expression.
  */
-guard_rule: string | null, };
+guard_rule: string | null, 
+/**
+ * Talisman usage category (`"combat"`, `"utility"`, `"breakthrough"`, ...).
+ */
+use_kind: string, 
+/**
+ * Active utility contexts in which this talisman is toggled on.
+ */
+active_contexts: Array<string>, 
+/**
+ * Optional talisman template/pattern ID.
+ */
+template_id: string | null, 
+/**
+ * True when currently slotted into a combat talisman or Phu Bao pouch.
+ */
+slotted: boolean, 
+/**
+ * Zero-based combat pouch slot index when slotted.
+ */
+slot_index: number | null, 
+/**
+ * True when reserved for an active auction, sealing job, or work.
+ */
+reserved: boolean, 
+/**
+ * True when currently consigned at an auction house.
+ */
+consigned: boolean, 
+/**
+ * Stack quantity (`1` default for legacy payloads).
+ */
+qty: number, };

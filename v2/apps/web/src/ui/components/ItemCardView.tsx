@@ -10,12 +10,13 @@ import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import type { ItemCardDto, TooltipView } from "@ttd/bridge-types";
 import {
   RARITY_RIBBON_URL,
-  isDocumentColorblind,
   resolveElementIcon,
   resolveItemIcon,
+  useDocumentColorblind,
 } from "./asset_resolvers.js";
 import {
   formatLt,
+  formatNum,
   humanizeSlug,
   PILL_BADGE_STYLE,
   rarityColorVar,
@@ -40,9 +41,10 @@ function buildItemTooltip(item: ItemCardDto, lang: UiLang): TooltipView {
   const statLines =
     item.stat_labels.length > 0
       ? item.stat_labels.join(" · ")
-      : uiText(lang, "No bonus lines", "Không có dòng chỉ số");
+      : uiText(lang, "No bonus lines", "Không có dòng chỉ số", "无附加词条");
+  const setLabel = uiText(lang, "Set", "Bộ", "套装");
   const setTag =
-    item.set_id !== null ? ` · Set: [[${item.set_id}|${humanizeSlug(item.set_id)}]]` : "";
+    item.set_id !== null ? ` · ${setLabel}: [[${item.set_id}|${humanizeSlug(item.set_id)}]]` : "";
   return {
     key: `item:${item.id}`,
     title: item.name,
@@ -62,7 +64,8 @@ export function ItemCardView({
   colorblind,
 }: ItemCardViewProps) {
   const borderVar = rarityColorVar(item.rarity);
-  const useCb = colorblind ?? isDocumentColorblind();
+  const docColorblind = useDocumentColorblind();
+  const useCb = colorblind ?? docColorblind;
   const iconUrl = resolveItemIcon(
     item.template_id ?? item.id,
     item.kind,
@@ -160,7 +163,6 @@ export function ItemCardView({
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap",
               }}
-              title={item.name}
             >
               {item.name}
             </strong>
@@ -168,9 +170,11 @@ export function ItemCardView({
               className="ttd-rarity-ribbon"
               style={{
                 borderColor: borderVar,
+                borderLeftWidth: 3,
                 color: "var(--ttd-gold-text)",
                 fontSize: "var(--ttd-text-xs)",
-                backgroundImage: `linear-gradient(90deg, ${borderVar}, var(--ttd-lacquer-deep)), url("${RARITY_RIBBON_URL}")`,
+                backgroundColor: borderVar,
+                backgroundImage: `linear-gradient(90deg, var(--ttd-ribbon-scrim-start), var(--ttd-ribbon-scrim-end)), url("${RARITY_RIBBON_URL}")`,
               }}
             >
               {rarityLabel(item.rarity, lang)}
@@ -189,7 +193,7 @@ export function ItemCardView({
           >
             <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {humanizeSlug(item.kind)} · G{item.grade}
-              {item.qty > 1 ? ` ×${item.qty.toLocaleString("en-US", { maximumFractionDigits: 1 })}` : ""}
+              {item.qty > 1 ? ` ×${formatNum(item.qty, 1, lang)}` : ""}
               {item.element !== null ? ` · ${humanizeSlug(item.element)}` : ""}
             </span>
             <span
@@ -211,7 +215,7 @@ export function ItemCardView({
                 height={12}
                 style={{ objectFit: "contain" }}
               />
-              {formatLt(item.value_lt)}
+              {formatLt(item.value_lt, lang)}
             </span>
           </div>
         </div>
@@ -226,8 +230,8 @@ export function ItemCardView({
           }}
         >
           {item.controlled
-            ? uiText(lang, "Controlled", "Khống chế")
-            : uiText(lang, "Uncontrolled", "Chưa khống chế")}
+            ? uiText(lang, "Controlled", "Khống chế", "已御使")
+            : uiText(lang, "Uncontrolled", "Chưa khống chế", "未御使")}
         </span>
         {item.overflow && (
           <span
@@ -237,7 +241,7 @@ export function ItemCardView({
               color: "var(--ttd-cinnabar-light)",
             }}
           >
-            {uiText(lang, "Overflow", "Vượt trần")}
+            {uiText(lang, "Overflow", "Vượt trần", "超载")}
           </span>
         )}
         {item.equipped && (
@@ -248,7 +252,7 @@ export function ItemCardView({
               color: "var(--ttd-amber-wood)",
             }}
           >
-            {uiText(lang, "Equipped", "Đang dùng")}
+            {uiText(lang, "Equipped", "Đang dùng", "已装备")}
             {item.equipped_slot !== null ? `: ${humanizeSlug(item.equipped_slot)}` : ""}
           </span>
         )}
@@ -260,7 +264,7 @@ export function ItemCardView({
               color: "var(--ttd-brass)",
             }}
           >
-            {uiText(lang, "Bound", "Bản mệnh")}
+            {uiText(lang, "Bound", "Bản mệnh", "本命绑定")}
           </span>
         )}
         {item.set_id !== null && (
@@ -271,7 +275,7 @@ export function ItemCardView({
               color: "var(--ttd-player-wood)",
             }}
           >
-            {uiText(lang, "Set", "Bộ")}: {humanizeSlug(item.set_id)}
+            {uiText(lang, "Set", "Bộ", "套装")}: {humanizeSlug(item.set_id)}
           </span>
         )}
       </div>

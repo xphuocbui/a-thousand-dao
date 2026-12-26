@@ -1,5 +1,7 @@
 //! Wire request envelope, view requests, and typed replies.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use sim_core::Breakdown;
 use ts_rs::TS;
@@ -48,7 +50,8 @@ pub enum ViewReq {
     },
     /// Returns the live 705-province map snapshot for the requested lens.
     MapSnapshot {
-        /// Active lens ID (`"sect_realms"`, `"qi_density"`, `"population"`, `"tax_base"`).
+        /// Active lens ID (canonical map renderer slugs such as `"sect_realms"`, `"qi_density"`,
+        /// `"population"`, `"tax_base"`, plus any additional lens supported by the live renderer).
         lens: String,
     },
     /// Returns structured rich tooltip details for a glossary, stat, entity, or effect key.
@@ -85,6 +88,10 @@ pub enum ViewReq {
     DaoWayGraph {
         /// Canonical Dao Way ID.
         way_id: String,
+        /// Optional target person ID whose open Way nodes are highlighted (defaults to player).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        person_id: Option<String>,
     },
     /// Returns the 50-diagram Formation Board state and art pool.
     FormationBoard {
@@ -144,6 +151,14 @@ pub enum ViewReq {
         query: Option<String>,
         /// Optional category filter (`"glossary"`, `"trait"`, `"realm"`, `"art"`, `"effect"`).
         category: Option<String>,
+        /// Number of matching entries to skip.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        offset: Option<u32>,
+        /// Maximum number of entries to return.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        limit: Option<u32>,
     },
 
     // --- Wave 4 Lifecycle / Craft / Abode / Directory / Observer / God Mode ---
@@ -162,7 +177,12 @@ pub enum ViewReq {
     /// Returns Cave Abode plots, qi density, array, and available works.
     AbodeDetail,
     /// Returns live Auction House sessions, active lots, escrow, and claim box counts.
-    AuctionDetail,
+    AuctionDetail {
+        /// Auction session to open (`"c12"`), or `null` for the default one.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        auction_id: Option<String>,
+    },
     /// Returns Refining / Alchemy recipes, multi-step kiln status, and eligible items.
     RefiningDetail,
     /// Returns Talisman & Phu Bao patterns, owned items, toggles, and sealing status.
@@ -170,7 +190,12 @@ pub enum ViewReq {
     /// Returns owned spirit beasts, insect colonies, and feed candidates.
     BeastsDetail,
     /// Returns peer-to-peer barter appraisal view.
-    BarterDetail,
+    BarterDetail {
+        /// Person to barter with (`"p123"`), or `null` for the default partner.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        partner_id: Option<String>,
+    },
     /// Returns regional price spreads and MoneyLedger conservation view.
     EconomyDetail,
     /// Returns single-place overview powering `places_panel` and `PlaceLandPlate`.
@@ -192,6 +217,14 @@ pub enum ViewReq {
         offset: u32,
         /// Maximum rows to return.
         limit: u32,
+        /// Optional exact person ID allowlist filter.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        person_ids: Option<Vec<String>>,
+        /// Optional exact place/location ID filter.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        location_filter: Option<String>,
     },
     /// Returns great powers, dynamic eras timeline, and fallen legends.
     WorldLegends,
@@ -201,13 +234,21 @@ pub enum ViewReq {
     GodModeState,
 }
 
+fn default_true() -> bool {
+    true
+}
+
+fn default_retreat_max_seasons() -> u32 {
+    20
+}
+
 /// Real live world summary DTO backed by `SessionState`, `WorldDb`, and `MoneyLedger`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct WorldSummaryView {
     /// Current calendar year.
     pub year: i32,
-    /// Current season index (`0..=3` in imported saves, `1+` in fresh hosts).
+    /// Current season index (`0..=3` in imported/generated worlds; `u32` counter on fresh uninitialized skeleton hosts).
     pub season: u32,
     /// Living people count from `WorldDb::living()`.
     pub living_count: u32,
@@ -241,6 +282,39 @@ pub struct WorldSummaryView {
     pub data_loaded: bool,
     /// Number of active logical JSON stems loaded in `GameData`.
     pub active_json_count: u32,
+    /// Whether the player's sect is currently involved in an active war (drives war music).
+    #[serde(default)]
+    pub player_at_war: bool,
+    /// Whether a world calamity / crisis cycle is currently active (drives calamity music).
+    #[serde(default)]
+    pub in_calamity: bool,
+    /// Whether the host is currently running in observer mode (independent of `player_id`).
+    #[serde(default)]
+    pub observer_mode: bool,
+    /// Active playthrough lifecycle status (`"active"`, `"dead"`, `"retired"`, ...).
+    #[serde(default)]
+    pub playthrough_status: String,
+    /// Current player location biome slug when known.
+    #[serde(default)]
+    pub biome: Option<String>,
+    /// Current player location region display name when known.
+    #[serde(default)]
+    pub region_name: Option<String>,
+    /// Current player location climate band slug when known.
+    #[serde(default)]
+    pub climate_band: Option<String>,
+    /// Current player location ambient temperature in Celsius when known.
+    #[serde(default)]
+    pub temp_c: Option<f64>,
+    /// Wake automatically from multi-season retreat when a narrative event fires.
+    #[serde(default = "default_true")]
+    pub retreat_wake_on_event: bool,
+    /// Wake automatically from retreat when `retreat_max_seasons` is reached.
+    #[serde(default = "default_true")]
+    pub retreat_wake_on_season_cap: bool,
+    /// Maximum consecutive seasons per retreat run (`1..=200`, default `20`).
+    #[serde(default = "default_retreat_max_seasons")]
+    pub retreat_max_seasons: u32,
 }
 
 /// Paginated province summary row extracted from `WorldDb`.
@@ -297,6 +371,10 @@ pub struct MapProvinceCell {
     pub metric_norm: f64,
     /// Display name.
     pub name: String,
+    /// Controlling sect ID of the owning region when claimed.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub region_holder_id: Option<String>,
 }
 
 /// Map pin metadata for a world place (`WorldDb` + `GameData`).
@@ -323,6 +401,15 @@ pub struct MapPlacePin {
     pub has_market: bool,
     /// True when marked famous.
     pub is_famous: bool,
+    /// Great project under way or finished here, when there is one.
+    #[serde(default)]
+    pub project_key: Option<String>,
+    /// Current stage of that project.
+    #[serde(default)]
+    pub project_stage: Option<i32>,
+    /// Whether that project is finished.
+    #[serde(default)]
+    pub project_completed: Option<bool>,
 }
 
 /// Clustered living traveler marker placed on a continent tile.
@@ -341,6 +428,13 @@ pub struct MapTravelerCluster {
     pub sample_name: String,
     /// True when at least one person in the cluster is watched/pinned.
     pub has_watched: bool,
+    /// Highest realm tier (`0..=4`) among travelers in this cluster when known.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub lead_realm_tier: Option<u8>,
+    /// Ordered travel path tiles `[x, y]` for active movement display.
+    #[serde(default)]
+    pub route_tiles: Vec<[i32; 2]>,
 }
 
 /// Outliner rail entry resolved from persisted `FrontendBlock::outliner_pins`.
@@ -381,6 +475,12 @@ pub struct MapSnapshotView {
     pub abode_tile: Option<[i32; 2]>,
     /// Resolved outliner rail entries (capped at `12`).
     pub outliner_items: Vec<OutlinerEntry>,
+    /// Resolved sect display labels keyed by sect ID (`"s1"` -> name).
+    #[serde(default)]
+    pub sect_labels: BTreeMap<String, String>,
+    /// Resolved region display labels keyed by region ID (`"r1"` -> name).
+    #[serde(default)]
+    pub region_labels: BTreeMap<String, String>,
 }
 
 /// Rich tooltip payload supporting `[[key|shown]]` cross-links and optional [`Breakdown`].
@@ -396,6 +496,7 @@ pub struct TooltipView {
     /// Body text containing `[[key|shown]]` tokens for nested tooltip links.
     pub body_markup: String,
     /// Optional structured numeric calculation breakdown.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_opt_breakdown")]
     pub breakdown: Option<Breakdown>,
     /// Optional wiki/codex slug when depth exceeds `tooltip_depth_max`.
     pub wiki_slug: Option<String>,
@@ -581,6 +682,10 @@ pub enum Reply {
     SimFault {
         /// Sanitized fault reason.
         reason: String,
+        /// Whether the host instance is poisoned and must be recreated before further calls.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        poisoned: Option<bool>,
     },
     /// Structured domain or decode error.
     Error {
@@ -588,3 +693,15 @@ pub enum Reply {
         error: WireError,
     },
 }
+
+#[cfg(test)]
+#[path = "view_tests.rs"]
+mod tests;
+
+#[cfg(test)]
+#[path = "view_w14_tests.rs"]
+mod w14_tests;
+
+#[cfg(test)]
+#[path = "view_w15_tests.rs"]
+mod w15_tests;

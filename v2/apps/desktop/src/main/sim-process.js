@@ -1,5 +1,3 @@
-/* global require, __dirname, TextDecoder, TextEncoder */
-/* eslint-disable @typescript-eslint/no-require-imports */
 "use strict";
 
 /**
@@ -9,27 +7,70 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const {
+  decoder,
+  encoder,
+  READ_ONLY_COMMANDS,
+  NON_SIM_UI_COMMANDS,
+  FAULT_PREFIX_RE,
+  NON_FAULT_REPLY_KIND_RE,
+  toUint8Array,
+  encodeCommandFallback,
+  safeParseJson,
+  readEnvelopeMeta,
+  shouldMarkWorldDirty,
+  isWorldReplaceCommand,
+  isCleanWorldReplace,
+  isSeasonAdvancingCommand,
+  normalizeWireError,
+  extractReplyYearSeasonFromPrefix,
+  computeSeasonDelta,
+} = require("./sim-protocol.js");
+const { isPoisonedFault, saveRecoverySnapshot } = require("./sim-persistence.js");
+const { createParentMessageHandler, handleStepOp } = require("./sim-control.js");
 
-const decoder = new TextDecoder();
-const encoder = new TextEncoder();
 const ALLOW_TEST_CRASH = process.argv.includes("--allow-test-crash");
+const RECOVERY_SAVE_INTERVAL_SEASONS = 4;
 
 let port = null;
 let sim = null;
 let addonPath = null;
 let dataPreloaded = false;
+let dataLoadError = null;
 let y200FixturePath = null;
+let recoveryTtd2Path = null;
+let savesDir = null;
+let hasLoadedWorld = false;
+let worldDirtySinceAutosave = false;
+let worldDirtySeq = 0;
+let inFlightAutosaveDirtySeq = null;
+let shuttingDown = false;
+let isPackagedFlag = null;
+let restartScheduled = false;
+let seasonsSinceRecoverySave = 0;
+let deferredSnapshotTimer = null;
+let deferredSnapshotAlsoAutosave = false;
 let revision = 0;
+let lastYear = null;
 let lastSeason = 0;
+let lastAbsSeason = null;
 let activeRun = null;
 
 function resolveSimAddonPath() {
+  const isPackagedAsar = isPackagedFlag !== null ? isPackagedFlag : __dirname.includes("app.asar");
+  if (isPackagedAsar) {
+    if (typeof process.resourcesPath !== "string" || process.resourcesPath.length === 0) {
+      return null;
+    }
+    const packagedCandidate = path.join(process.resourcesPath, "native", "napi-sim.node");
+    return fs.existsSync(packagedCandidate) ? packagedCandidate : null;
+  }
   const candidates = [];
   if (typeof process.resourcesPath === "string" && process.resourcesPath.length > 0) {
     candidates.push(path.join(process.resourcesPath, "native", "napi-sim.node"));
   }
   candidates.push(path.resolve(__dirname, "../../native/napi-sim.node"));
-  candidates.push(path.resolve(__dirname, "../../../edge/napi-sim/napi-sim.node"));
+  candidates.push(path.resolve(__dirname, "../../../../edge/napi-sim/napi-sim.node"));
   for (const candidate of candidates) {
     if (candidate.length > 0 && fs.existsSync(candidate)) {
       return candidate;
@@ -60,46 +101,209 @@ function ensureSimLoaded(seedDecimal) {
   addonPath = resolved;
 }
 
-function toUint8Array(value) {
-  if (value instanceof Uint8Array) {
-    return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+function syncCalendar(year, season) {
+  const hasExplicitYear = typeof year === "number" && Number.isFinite(year);
+  const hasSeason = typeof season === "number" && Number.isFinite(season);
+  const nextSeason = hasSeason ? season : lastSeason;
+  let nextYear = hasExplicitYear ? year : lastYear;
+  if (!hasExplicitYear && hasSeason && lastYear !== null && nextSeason < lastSeason) {
+    nextYear = lastYear + 1;
   }
-  if (ArrayBuffer.isView(value)) {
-    return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+  lastYear = nextYear;
+  lastSeason = nextSeason;
+  if (nextYear !== null && typeof nextSeason === "number") {
+    const candidateAbs = nextYear * 4 + nextSeason;
+    if (lastAbsSeason === null || candidateAbs >= lastAbsSeason || hasExplicitYear) {
+      lastAbsSeason = candidateAbs;
+    }
   }
-  if (value instanceof ArrayBuffer) {
-    return new Uint8Array(value);
-  }
-  return null;
 }
 
-function encodeCommandFallback(cmd) {
-  if (!cmd || typeof cmd !== "object") {
-    return encoder.encode(JSON.stringify({ kind: "view", view: { kind: "hud_summary" }, locale: null }));
+function maybeRestartIfPoisoned(value) {
+  if (!restartScheduled && isPoisonedFault(value)) {
+    restartScheduled = true;
+    // Let Electron main run its clean restart + crash-recovery flow instead of staying bricked.
+    setTimeout(() => process.exit(70), 25);
   }
-  if (cmd.kind === "command" || cmd.kind === "view") {
-    return encoder.encode(JSON.stringify(cmd));
-  }
-  const wireReq = {
-    kind: "command",
-    command: cmd.kind === "ping" ? { kind: "ping", nonce: cmd.nonce ?? null } : cmd,
-    locale: typeof cmd.locale === "string" ? cmd.locale : null,
-  };
-  return encoder.encode(JSON.stringify(wireReq));
 }
 
-function safeParseJson(bytes) {
-  try {
-    const text = decoder.decode(bytes);
-    return { text, value: JSON.parse(text) };
-  } catch {
-    return { text: "", value: null };
+function markWorldDirty() {
+  // A mutating `post` on the default `SimHost::new(seed)` world must still be flushed on quit (RC15-6-02).
+  hasLoadedWorld = true;
+  worldDirtySinceAutosave = true;
+  worldDirtySeq += 1;
+}
+
+/**
+ * Post-`sim.post` bookkeeping for a successful world-replacing command. Loads from disk /
+ * ended playthroughs stay clean; `new_game`, `succeed_life`, `possess_npc`, `set_observer_mode`,
+ * `finalize_sandbox_death` keep the new world dirty so a clean quit rotates an autosave for it
+ * (`crash-recovery.ttd2` alone is deleted on clean exit).
+ */
+function applyWorldReplace(cmdKind, cmdObj, inputBytes) {
+  hasLoadedWorld = true;
+  seasonsSinceRecoverySave = 0;
+  cancelDeferredRecoverySnapshot();
+  if (isCleanWorldReplace(cmdKind, cmdObj, inputBytes)) {
+    worldDirtySinceAutosave = false;
+  } else {
+    markWorldDirty();
+  }
+  writeCrashRecoverySnapshot({ alsoWriteAutosave: false });
+}
+
+/** Marks a season-advancing command dirty and fires the periodic recovery + autosave snapshot. */
+function applySeasonAdvance(prevAbs, year, season) {
+  markWorldDirty();
+  seasonsSinceRecoverySave += computeSeasonDelta(prevAbs, year, season);
+  if (seasonsSinceRecoverySave >= RECOVERY_SAVE_INTERVAL_SEASONS) {
+    seasonsSinceRecoverySave = 0;
+    cancelDeferredRecoverySnapshot();
+    writeCrashRecoverySnapshot({ alsoWriteAutosave: true });
+  }
+}
+
+function writeCrashRecoverySnapshot(options = {}) {
+  const alsoWriteAutosave = Boolean(options && options.alsoWriteAutosave === true);
+  const skipRecovery = Boolean(options && options.skipRecovery === true);
+  const snapshotDirtySeq = worldDirtySeq;
+  if (alsoWriteAutosave) {
+    inFlightAutosaveDirtySeq = snapshotDirtySeq;
+  }
+  const started = saveRecoverySnapshot({
+    sim,
+    recoveryTtd2Path,
+    savesDir,
+    alsoWriteAutosave,
+    skipRecovery,
+    onPoisoned: maybeRestartIfPoisoned,
+    onAutosaveSaved: alsoWriteAutosave
+      ? () => {
+          if (inFlightAutosaveDirtySeq === snapshotDirtySeq) {
+            inFlightAutosaveDirtySeq = null;
+          }
+          if (worldDirtySeq === snapshotDirtySeq) {
+            worldDirtySinceAutosave = false;
+          }
+        }
+      : null,
+    onAutosaveFailed: alsoWriteAutosave
+      ? () => {
+          if (inFlightAutosaveDirtySeq === snapshotDirtySeq) {
+            inFlightAutosaveDirtySeq = null;
+          }
+          worldDirtySinceAutosave = true;
+        }
+      : null,
+  });
+  if (!started && alsoWriteAutosave && inFlightAutosaveDirtySeq === snapshotDirtySeq) {
+    inFlightAutosaveDirtySeq = null;
+  }
+}
+
+function flushOutgoingAutosaveBeforeReplace() {
+  cancelDeferredRecoverySnapshot();
+  if (hasLoadedWorld && worldDirtySinceAutosave && inFlightAutosaveDirtySeq !== worldDirtySeq) {
+    writeCrashRecoverySnapshot({ skipRecovery: true, alsoWriteAutosave: true });
+  }
+}
+
+function flushAutosaveOnShutdown() {
+  cancelDeferredRecoverySnapshot();
+  if (!hasLoadedWorld || !worldDirtySinceAutosave) {
+    return;
+  }
+  if (inFlightAutosaveDirtySeq === worldDirtySeq) {
+    return;
+  }
+  writeCrashRecoverySnapshot({ skipRecovery: true, alsoWriteAutosave: true });
+}
+
+function cancelDeferredRecoverySnapshot() {
+  if (deferredSnapshotTimer !== null) {
+    clearTimeout(deferredSnapshotTimer);
+    deferredSnapshotTimer = null;
+  }
+  deferredSnapshotAlsoAutosave = false;
+}
+
+function scheduleDeferredRecoverySnapshot(alsoWriteAutosave) {
+  deferredSnapshotAlsoAutosave = deferredSnapshotAlsoAutosave || alsoWriteAutosave;
+  if (deferredSnapshotTimer !== null) {
+    return;
+  }
+  deferredSnapshotTimer = setTimeout(() => {
+    const writeAuto = deferredSnapshotAlsoAutosave;
+    deferredSnapshotTimer = null;
+    deferredSnapshotAlsoAutosave = false;
+    if (worldDirtySinceAutosave) {
+      writeCrashRecoverySnapshot({ alsoWriteAutosave: writeAuto });
+    }
+  }, 0);
+}
+
+function flushDeferredRecoverySnapshot() {
+  if (deferredSnapshotTimer === null) {
+    return;
+  }
+  const writeAuto = deferredSnapshotAlsoAutosave;
+  cancelDeferredRecoverySnapshot();
+  if (hasLoadedWorld && worldDirtySinceAutosave) {
+    writeCrashRecoverySnapshot({ alsoWriteAutosave: writeAuto });
+  }
+}
+
+function cancelActiveRun(message, options = {}) {
+  if (activeRun === null) {
+    return { cancelled: false, completedSteps: 0 };
+  }
+  const run = activeRun;
+  activeRun = null;
+  run.cancelled = true;
+  if (run.timer !== null) {
+    clearTimeout(run.timer);
+    run.timer = null;
+  }
+  if (port !== null) {
+    try {
+      port.postMessage({
+        op: "step",
+        reqId: run.reqId,
+        reply: {
+          ok: false,
+          cancelled: true,
+          completedSteps: run.completed,
+          season: lastSeason,
+          error: { code: "cancelled", message },
+        },
+      });
+    } catch {
+      // Old port may already be closing.
+    }
+  }
+  if (!options.skipSnapshot && run.completed > 0 && worldDirtySinceAutosave) {
+    seasonsSinceRecoverySave = 0;
+    scheduleDeferredRecoverySnapshot(true);
+  }
+  return { cancelled: true, completedSteps: run.completed };
+}
+
+function recordStepCompletion(value) {
+  revision += 1;
+  syncCalendar(value.year, value.season);
+  hasLoadedWorld = true;
+  markWorldDirty();
+  seasonsSinceRecoverySave += 1;
+  if (seasonsSinceRecoverySave >= RECOVERY_SAVE_INTERVAL_SEASONS) {
+    seasonsSinceRecoverySave = 0;
+    cancelDeferredRecoverySnapshot();
+    writeCrashRecoverySnapshot({ alsoWriteAutosave: true });
   }
 }
 
 function handlePortMessage(event) {
   const req = event.data;
-  if (!req || typeof req !== "object" || typeof req.reqId !== "number" || port === null) {
+  if (shuttingDown || !req || typeof req !== "object" || typeof req.reqId !== "number" || port === null) {
     return;
   }
 
@@ -107,10 +311,81 @@ function handlePortMessage(event) {
     try {
       ensureSimLoaded();
       const inputBytes = toUint8Array(req.bytes) || encodeCommandFallback(req.cmd);
-      const replyBytes = sim.post(inputBytes);
-      revision += 1;
+      const { isCommand, cmdKind } = readEnvelopeMeta(req.cmd, inputBytes, req.commandKind);
+      const isWorldReplace = isCommand && isWorldReplaceCommand(cmdKind, req.cmd, inputBytes);
+      if (
+        isCommand &&
+        activeRun !== null &&
+        (cmdKind === null ||
+          (!NON_SIM_UI_COMMANDS.has(cmdKind) && !READ_ONLY_COMMANDS.has(cmdKind)))
+      ) {
+        if (isWorldReplace) {
+          cancelActiveRun(`step run cancelled by ${cmdKind}`, { skipSnapshot: true });
+        } else if (req.rawBytes === true) {
+          const busyBytes = encoder.encode(
+            JSON.stringify({
+              kind: "error",
+              error: { code: "busy", message: "multi-step run in progress" },
+            }),
+          );
+          port.postMessage({ op: "post", reqId: req.reqId, replyBytes: busyBytes });
+          return;
+        } else {
+          port.postMessage({
+            op: "post",
+            reqId: req.reqId,
+            reply: {
+              ok: false,
+              error: { code: "busy", message: "multi-step run in progress" },
+            },
+          });
+          return;
+        }
+      }
 
+      // IC-W14-M3-02: flush outgoing dirty world to rotating autosave BEFORE world replacement.
+      if (isWorldReplace) {
+        flushOutgoingAutosaveBeforeReplace();
+      }
+
+      const replyBytes = sim.post(inputBytes);
+
+      // Fast path for `rawBytes === true`: avoid full JSON.parse on 64-256 KiB payloads.
       if (req.rawBytes === true) {
+        const head = decoder.decode(replyBytes.subarray(0, Math.min(replyBytes.byteLength, 256)));
+        const looksLikeFault =
+          FAULT_PREFIX_RE.test(head) ||
+          (/"kind"\s*:\s*"(sim_fault|error)"/.test(head) && !NON_FAULT_REPLY_KIND_RE.test(head)) ||
+          (!/"kind"\s*:/.test(head) &&
+            /"kind"\s*:\s*"(sim_fault|error)"/.test(
+              decoder.decode(replyBytes.subarray(Math.max(0, replyBytes.byteLength - 512))),
+            ));
+        let isFaultReply = false;
+        if (looksLikeFault) {
+          const { value: faultVal } = safeParseJson(replyBytes);
+          maybeRestartIfPoisoned(faultVal);
+          // RC15-6-20: a regex false-positive on a valid reply kind must still get command bookkeeping.
+          isFaultReply =
+            faultVal === null || faultVal.kind === "error" || faultVal.kind === "sim_fault";
+        }
+        if (!isFaultReply && isCommand) {
+          if (cmdKind === null || !READ_ONLY_COMMANDS.has(cmdKind)) {
+            revision += 1;
+          }
+          if (!isWorldReplace && shouldMarkWorldDirty(cmdKind)) {
+            markWorldDirty();
+          }
+          const prevAbs = lastAbsSeason;
+          const cal = extractReplyYearSeasonFromPrefix(head);
+          if (cal.year !== null || cal.season !== null) {
+            syncCalendar(cal.year, cal.season);
+          }
+          if (isWorldReplace) {
+            applyWorldReplace(cmdKind, req.cmd, inputBytes);
+          } else if (isSeasonAdvancingCommand(cmdKind, req.cmd, inputBytes)) {
+            applySeasonAdvance(prevAbs, cal.year, cal.season);
+          }
+        }
         port.postMessage({
           op: "post",
           reqId: req.reqId,
@@ -120,27 +395,48 @@ function handlePortMessage(event) {
       }
 
       const { text, value } = safeParseJson(replyBytes);
-      const isFault =
-        value !== null &&
-        typeof value === "object" &&
-        (value.kind === "error" || value.kind === "sim_fault");
-      if (isFault) {
-        const message =
-          value.kind === "sim_fault"
-            ? String(value.reason || "simulation fault")
-            : String((value.error && value.error.message) || "simulation error");
+      if (value === null || typeof value !== "object") {
         port.postMessage({
           op: "post",
           reqId: req.reqId,
           reply: {
             ok: false,
-            error: {
-              code: value.kind === "sim_fault" ? "sim_fault" : "invalid_command",
-              message,
-            },
+            error: { code: "sim_fault", message: "corrupt or unparseable reply from napi-sim" },
           },
         });
         return;
+      }
+      const isFault = value.kind === "error" || value.kind === "sim_fault";
+
+      if (isFault) {
+        maybeRestartIfPoisoned(value);
+        port.postMessage({
+          op: "post",
+          reqId: req.reqId,
+          reply: {
+            ok: false,
+            error: normalizeWireError(value),
+          },
+        });
+        return;
+      }
+
+      if (isCommand) {
+        const prevAbs = lastAbsSeason;
+        if (typeof value.year === "number" || typeof value.season === "number") {
+          syncCalendar(value.year, value.season);
+        }
+        if (cmdKind === null || !READ_ONLY_COMMANDS.has(cmdKind)) {
+          revision += 1;
+        }
+        if (!isWorldReplace && shouldMarkWorldDirty(cmdKind)) {
+          markWorldDirty();
+        }
+        if (isWorldReplace) {
+          applyWorldReplace(cmdKind, req.cmd, inputBytes);
+        } else if (isSeasonAdvancingCommand(cmdKind, req.cmd, inputBytes)) {
+          applySeasonAdvance(prevAbs, value.year, value.season);
+        }
       }
 
       port.postMessage({
@@ -149,8 +445,8 @@ function handlePortMessage(event) {
         reply: {
           ok: true,
           revision,
-          simHash: value && typeof value.state_hash === "string" ? value.state_hash : "0",
-          rngState: value && typeof value.rng_state === "string" ? value.rng_state : "0",
+          simHash: typeof value.state_hash === "string" ? value.state_hash : "0",
+          rngState: typeof value.rng_state === "string" ? value.rng_state : "0",
           payloadJson: text,
         },
       });
@@ -170,47 +466,19 @@ function handlePortMessage(event) {
 
   if (req.op === "cancel") {
     const startMs = Date.now();
-    if (
+    const shouldCancel =
       activeRun !== null &&
-      (req.targetReqId === undefined || activeRun.reqId === req.targetReqId)
-    ) {
-      const run = activeRun;
-      activeRun = null;
-      run.cancelled = true;
-      if (run.timer !== null) {
-        clearTimeout(run.timer);
-        run.timer = null;
-      }
-      port.postMessage({
-        op: "step",
-        reqId: run.reqId,
-        reply: {
-          ok: false,
-          cancelled: true,
-          completedSteps: run.completed,
-          season: lastSeason,
-          error: { code: "cancelled", message: "step run cancelled" },
-        },
-      });
-      port.postMessage({
-        op: "cancel",
-        reqId: req.reqId,
-        reply: {
-          ok: true,
-          cancelled: true,
-          completedSteps: run.completed,
-          elapsedMs: Date.now() - startMs,
-        },
-      });
-      return;
-    }
+      (req.targetReqId === undefined || activeRun.reqId === req.targetReqId);
+    const res = shouldCancel
+      ? cancelActiveRun("step run cancelled")
+      : { cancelled: false, completedSteps: 0 };
     port.postMessage({
       op: "cancel",
       reqId: req.reqId,
       reply: {
         ok: true,
-        cancelled: false,
-        completedSteps: 0,
+        cancelled: res.cancelled,
+        completedSteps: res.completedSteps,
         elapsedMs: Date.now() - startMs,
       },
     });
@@ -222,307 +490,102 @@ function handlePortMessage(event) {
   }
 
   if (req.op === "step") {
-    const startMs = Date.now();
-    const totalSteps =
-      typeof req.steps === "number" && Number.isInteger(req.steps) && req.steps > 1
-        ? req.steps
-        : 1;
-
-    if (totalSteps > 1) {
-      try {
+    handleStepOp(req, {
+      getPort: () => port,
+      ensureSimLoaded: () => {
         ensureSimLoaded();
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        port.postMessage({
-          op: "step",
-          reqId: req.reqId,
-          reply: {
-            ok: false,
-            error: { code: "sim_fault", message },
-          },
-        });
-        return;
-      }
-      const run = {
-        reqId: req.reqId,
-        remaining: totalSteps,
-        completed: 0,
-        cancelled: false,
-        startMs,
-        timer: null,
-      };
-      activeRun = run;
-
-      const tick = () => {
-        if (run.cancelled || activeRun !== run || port === null) {
-          return;
-        }
-        try {
-          const replyBytes = sim.step();
-          revision += 1;
-          const { value } = safeParseJson(replyBytes);
-          if (!value || value.kind !== "hud_summary") {
-            activeRun = null;
-            port.postMessage({
-              op: "step",
-              reqId: run.reqId,
-              reply: {
-                ok: false,
-                error: {
-                  code: "sim_fault",
-                  message:
-                    value && typeof value.reason === "string"
-                      ? value.reason
-                      : "unexpected step reply from napi-sim",
-                },
-              },
-            });
-            return;
-          }
-          lastSeason = typeof value.season === "number" ? value.season : lastSeason;
-          run.completed += 1;
-          run.remaining -= 1;
-          if (run.completed === 1 && run.remaining > 0) {
-            port.postMessage({
-              op: "step-progress",
-              reqId: run.reqId,
-              completedSteps: run.completed,
-              season: lastSeason,
-            });
-          }
-          if (run.remaining <= 0) {
-            activeRun = null;
-            port.postMessage({
-              op: "step",
-              reqId: run.reqId,
-              reply: {
-                ok: true,
-                revision,
-                season: lastSeason,
-                completedSteps: run.completed,
-                simHash: typeof value.state_hash === "string" ? value.state_hash : "0",
-                rngState: typeof value.rng_state === "string" ? value.rng_state : "0",
-                done: true,
-                elapsedMs: Date.now() - run.startMs,
-              },
-            });
-            return;
-          }
-          run.timer = setTimeout(tick, 0);
-        } catch (err) {
-          activeRun = null;
-          const message = err instanceof Error ? err.message : String(err);
-          port.postMessage({
-            op: "step",
-            reqId: run.reqId,
-            reply: {
-              ok: false,
-              error: { code: "sim_fault", message },
-            },
-          });
-        }
-      };
-
-      run.timer = setTimeout(tick, 0);
-      return;
-    }
-
-    try {
-      ensureSimLoaded();
-      const replyBytes = sim.step();
-      revision += 1;
-      const { value } = safeParseJson(replyBytes);
-      if (value && value.kind === "hud_summary") {
-        lastSeason = typeof value.season === "number" ? value.season : lastSeason;
-        port.postMessage({
-          op: "step",
-          reqId: req.reqId,
-          reply: {
-            ok: true,
-            revision,
-            season: lastSeason,
-            simHash: typeof value.state_hash === "string" ? value.state_hash : "0",
-            rngState: typeof value.rng_state === "string" ? value.rng_state : "0",
-            done: true,
-            elapsedMs: Date.now() - startMs,
-          },
-        });
-        return;
-      }
-      port.postMessage({
-        op: "step",
-        reqId: req.reqId,
-        reply: {
-          ok: false,
-          error: {
-            code: "sim_fault",
-            message:
-              value && typeof value.reason === "string"
-                ? value.reason
-                : "unexpected step reply from napi-sim",
-          },
-        },
-      });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      port.postMessage({
-        op: "step",
-        reqId: req.reqId,
-        reply: {
-          ok: false,
-          error: { code: "sim_fault", message },
-        },
-      });
-    }
+        return sim;
+      },
+      cancelActiveRun,
+      maybeRestartIfPoisoned,
+      getActiveRun: () => activeRun,
+      setActiveRun: (run) => {
+        activeRun = run;
+      },
+      recordStepCompletion,
+      getRevision: () => revision,
+      getLastSeason: () => lastSeason,
+    });
     return;
   }
 
   if (req.op === "dispose") {
+    cancelActiveRun("port disposed");
     port.postMessage({ op: "dispose", reqId: req.reqId, ok: true });
     port.close();
+    port = null;
   }
 }
 
-process.parentPort.on("message", (event) => {
-  const msg = event.data;
-  if (!msg || typeof msg !== "object") {
-    return;
-  }
-  if (msg.type === "init-port" && Array.isArray(event.ports) && event.ports[0]) {
-    if (port) {
-      port.close();
-    }
-    try {
-      ensureSimLoaded(msg.seed);
-      if (typeof msg.y200Path === "string" && msg.y200Path.length > 0) {
-        y200FixturePath = msg.y200Path;
-      }
-      if (
-        !dataPreloaded &&
-        typeof msg.dataDir === "string" &&
-        msg.dataDir.length > 0 &&
-        typeof sim.loadGameDataDir === "function"
-      ) {
-        const resBytes = sim.loadGameDataDir(msg.dataDir);
-        const { value } = safeParseJson(resBytes);
-        if (value && value.ok === true) {
-          dataPreloaded = true;
-        } else {
-          console.error(
-            "[sim-process] native loadGameDataDir failed:",
-            value && (value.error || value.reason),
-          );
-        }
-      }
-      process.parentPort.postMessage({
-        type: "sim-ready",
-        addonLoaded: true,
-        addonPath,
-      });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      console.error("[sim-process] failed to load napi-sim.node:", message);
-      process.parentPort.postMessage({
-        type: "sim-ready",
-        addonLoaded: false,
-        addonPath: null,
-        error: message,
-      });
-    }
-    port = event.ports[0];
-    port.on("message", handlePortMessage);
-    port.start();
-    return;
-  }
-  if (msg.type === "import-y200") {
-    const reqId = typeof msg.reqId === "number" ? msg.reqId : 0;
-    const targetPath =
-      typeof msg.filePath === "string" && msg.filePath.length > 0
-        ? msg.filePath
-        : y200FixturePath;
-    if (!targetPath) {
-      process.parentPort.postMessage({
-        type: "import-y200-reply",
-        reqId,
-        result: { ok: false, error: "y200 fixture path not configured" },
-      });
-      return;
-    }
-    try {
-      ensureSimLoaded();
-      const rawTtd2Path = path.join(path.dirname(targetPath), "y200_prestate.ttd2");
-      const b64Ttd2Path = path.join(path.dirname(targetPath), "y200_prestate.ttd2.b64");
-      let value = null;
-      if (typeof sim.loadTtd2Bytes === "function" && fs.existsSync(rawTtd2Path)) {
-        const rawTtd2 = fs.readFileSync(rawTtd2Path);
-        const resBytes = sim.loadTtd2Bytes(rawTtd2);
-        value = safeParseJson(resBytes).value;
-      } else if (fs.existsSync(b64Ttd2Path)) {
-        const b64 = fs.readFileSync(b64Ttd2Path, "utf8");
-        const loadReq = encoder.encode(
-          JSON.stringify({
-            kind: "command",
-            command: { kind: "load_ttd2", base64_bytes: b64 },
-            locale: "en",
-          }),
-        );
-        const resBytes = sim.post(loadReq);
-        const parsed = safeParseJson(resBytes);
-        value =
-          parsed.value && parsed.value.kind === "world_summary"
-            ? { ok: true }
-            : {
-                ok: false,
-                error: String(
-                  (parsed.value &&
-                    ((parsed.value.error && parsed.value.error.message) || parsed.value.reason)) ||
-                    "ttd2 load failed",
-                ),
-              };
-      } else {
-        if (typeof sim.importGodotJsonBytes !== "function") {
-          process.parentPort.postMessage({
-            type: "import-y200-reply",
-            reqId,
-            result: { ok: false, error: "napi-sim lacks importGodotJsonBytes" },
-          });
-          return;
-        }
-        const rawBuf = fs.readFileSync(targetPath);
-        const resBytes = sim.importGodotJsonBytes(rawBuf);
-        value = safeParseJson(resBytes).value;
-      }
+process.parentPort.on(
+  "message",
+  createParentMessageHandler({
+    allowTestCrash: ALLOW_TEST_CRASH,
+    cancelActiveRun,
+    maybeRestartIfPoisoned,
+    syncCalendar,
+    ensureSimLoaded: (seedDecimal) => {
+      ensureSimLoaded(seedDecimal);
+      return sim;
+    },
+    isDataPreloaded: () => dataPreloaded,
+    getDataLoadError: () => dataLoadError,
+    setDataLoadState: (loaded, err) => {
+      dataPreloaded = loaded;
+      dataLoadError = err;
+    },
+    getAddonPath: () => addonPath,
+    getY200FixturePath: () => y200FixturePath,
+    setY200FixturePath: (p) => {
+      y200FixturePath = p;
+    },
+    getRecoveryTtd2Path: () => recoveryTtd2Path,
+    setRecoveryTtd2Path: (p) => {
+      recoveryTtd2Path = p;
+    },
+    setSavesDir: (dir) => {
+      savesDir = dir;
+    },
+    setIsPackaged: (flag) => {
+      isPackagedFlag = flag;
+    },
+    markShuttingDown: () => {
+      shuttingDown = true;
+    },
+    markWorldLoaded: () => {
+      hasLoadedWorld = true;
+    },
+    bumpRevision: () => {
       revision += 1;
-      process.parentPort.postMessage({
-        type: "import-y200-reply",
-        reqId,
-        result:
-          value && value.ok === true
-            ? { ok: true }
-            : { ok: false, error: String((value && (value.error || value.reason)) || "import failed") },
-      });
-    } catch (err) {
-      process.parentPort.postMessage({
-        type: "import-y200-reply",
-        reqId,
-        result: { ok: false, error: err instanceof Error ? err.message : String(err) },
-      });
-    }
-    return;
-  }
-  if (msg.type === "test-crash" && ALLOW_TEST_CRASH) {
-    process.exit(137);
-  }
-  if (msg.type === "shutdown") {
-    if (activeRun !== null && activeRun.timer !== null) {
-      clearTimeout(activeRun.timer);
-      activeRun = null;
-    }
-    if (port) {
-      port.close();
-      port = null;
-    }
-    sim = null;
-    process.exit(0);
-  }
-});
+    },
+    resetRecoveryCounterAndSave: () => {
+      worldDirtySinceAutosave = false;
+      seasonsSinceRecoverySave = 0;
+      cancelDeferredRecoverySnapshot();
+      writeCrashRecoverySnapshot({ alsoWriteAutosave: false });
+    },
+    cancelDeferredRecoverySnapshot,
+    flushDeferredRecoverySnapshot,
+    flushOutgoingAutosaveBeforeReplace,
+    flushAutosaveOnShutdown,
+    flushAutosaveIfDirty: () => {
+      if (hasLoadedWorld && worldDirtySinceAutosave) {
+        writeCrashRecoverySnapshot({ alsoWriteAutosave: true });
+      }
+    },
+    attachPort: (nextPort) => {
+      port = nextPort;
+      port.on("message", handlePortMessage);
+      port.start();
+    },
+    closePort: () => {
+      if (port) {
+        port.close();
+        port = null;
+      }
+    },
+    disposeSim: () => {
+      sim = null;
+    },
+  }),
+);

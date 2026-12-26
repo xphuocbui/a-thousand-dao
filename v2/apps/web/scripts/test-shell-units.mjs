@@ -300,7 +300,17 @@ function testFullScreenHostReducer() {
   state = fullScreenHostReducer(state, { type: "request_back" });
   assert.equal(state.visible, true);
 
-  // Non-post-death Succession preview shows Back button.
+  // Re-opening succession with postDeathSuccession=false while post-death is active stays locked (fail-closed).
+  state = fullScreenHostReducer(state, {
+    type: "open",
+    kind: "succession",
+    postDeathSuccession: false,
+  });
+  assert.equal(isFullScreenBackVisible(state), false);
+  assert.equal(state.active.postDeathSuccession, true);
+
+  // Non-post-death Succession preview opened from a closed state shows Back button.
+  state = fullScreenHostReducer(state, { type: "close" });
   state = fullScreenHostReducer(state, {
     type: "open",
     kind: "succession",

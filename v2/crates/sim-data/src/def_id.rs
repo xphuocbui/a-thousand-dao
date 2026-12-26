@@ -7,7 +7,7 @@ use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::marker::PhantomData;
 
-use sim_core::OrdMap;
+use sim_core::{OrdMap, SimError, SimResult};
 
 /// Non-serializable typed handle to an immutable definition inside [`crate::GameData`].
 pub struct DefId<T> {
@@ -66,6 +66,7 @@ pub struct Interner<T> {
     entries: Vec<T>,
     keys: Vec<String>,
     by_key: OrdMap<String, u32>,
+    aliases: OrdMap<String, u32>,
 }
 
 impl<T> Default for Interner<T> {
@@ -82,6 +83,7 @@ impl<T> Interner<T> {
             entries: Vec::new(),
             keys: Vec::new(),
             by_key: OrdMap::new(),
+            aliases: OrdMap::new(),
         }
     }
 
@@ -92,12 +94,15 @@ impl<T> Interner<T> {
             entries: Vec::with_capacity(capacity),
             keys: Vec::with_capacity(capacity),
             by_key: OrdMap::new(),
+            aliases: OrdMap::new(),
         }
     }
 
-    /// Inserts `value` under `key`, replacing in-place if `key` already exists.
+    /// Inserts `value` under `key`, replacing in-place only if `key` is already a canonical key.
     ///
-    /// Returns `None` only if the table overflows `u32::MAX`.
+    /// Aliases are stored separately so a later canonical `intern` can never overwrite an aliased
+    /// entry; any shadowed alias matching `key` is removed. Returns `None` only if the table
+    /// overflows `u32::MAX`.
     pub fn intern(&mut self, key: String, value: T) -> Option<DefId<T>> {
         if let Some(&idx) = self.by_key.get(&key) {
             if let Some(slot) = self.entries.get_mut(idx as usize) {
@@ -106,10 +111,31 @@ impl<T> Interner<T> {
             return Some(DefId::new(idx));
         }
         let idx = u32::try_from(self.entries.len()).ok()?;
+        let _ = self.aliases.shift_remove(&key);
         self.entries.push(value);
         self.keys.push(key.clone());
         self.by_key.insert(key, idx);
         Some(DefId::new(idx))
+    }
+
+    /// Inserts `value` under canonical `key`, rejecting duplicate canonical keys in `stem`.
+    ///
+    /// Any shadowed alias matching `key` is removed via `shift_remove` so the new canonical entry
+    /// takes ownership of `key`.
+    pub fn try_intern_unique(&mut self, key: String, value: T, stem: &str) -> SimResult<DefId<T>> {
+        if self.by_key.contains_key(&key) {
+            return Err(SimError::Invariant {
+                reason: format!("duplicate id '{key}' in '{stem}'"),
+            });
+        }
+        let idx = u32::try_from(self.entries.len()).map_err(|_| SimError::Invariant {
+            reason: format!("interner overflow in '{stem}'"),
+        })?;
+        let _ = self.aliases.shift_remove(&key);
+        self.entries.push(value);
+        self.keys.push(key.clone());
+        self.by_key.insert(key, idx);
+        Ok(DefId::new(idx))
     }
 
     /// Registers an additional lookup `alias` pointing to an existing [`DefId<T>`]
@@ -117,10 +143,13 @@ impl<T> Interner<T> {
     ///
     /// Existing keys and aliases are preserved (first writer wins).
     pub fn alias(&mut self, alias: String, id: DefId<T>) -> bool {
-        if (id.index() as usize) >= self.entries.len() || self.by_key.contains_key(&alias) {
+        if (id.index() as usize) >= self.entries.len()
+            || self.by_key.contains_key(&alias)
+            || self.aliases.contains_key(&alias)
+        {
             return false;
         }
-        self.by_key.insert(alias, id.index());
+        self.aliases.insert(alias, id.index());
         true
     }
 
@@ -136,10 +165,14 @@ impl<T> Interner<T> {
         self.keys.get(id.index() as usize).map(String::as_str)
     }
 
-    /// Resolves a string key to its dense [`DefId<T>`].
+    /// Resolves a string key (canonical key or alias) to its dense [`DefId<T>`].
     #[must_use]
     pub fn id_of(&self, key: &str) -> Option<DefId<T>> {
-        self.by_key.get(&key.to_owned()).copied().map(DefId::new)
+        self.by_key
+            .get(key)
+            .or_else(|| self.aliases.get(key))
+            .copied()
+            .map(DefId::new)
     }
 
     /// Resolves a string key directly to its typed definition.
@@ -171,5 +204,43 @@ impl<T> Interner<T> {
                     .ok()
                     .map(|idx| (DefId::new(idx), k.as_str(), v))
             })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Interner;
+
+    #[test]
+    fn intern_after_alias_collision_does_not_corrupt_original_entry() {
+        let mut interner = Interner::new();
+        let a = interner.intern("canon_a".to_owned(), 10).expect("a");
+        assert!(interner.alias("shared".to_owned(), a));
+        assert!(!interner.alias("shared".to_owned(), a));
+        assert_eq!(interner.get_by_key("shared"), Some(&10));
+
+        let b = interner.intern("shared".to_owned(), 20).expect("b");
+        assert_ne!(a, b);
+        assert_eq!(interner.get(a), Some(&10));
+        assert_eq!(interner.get(b), Some(&20));
+        assert_eq!(interner.key_of(a), Some("canon_a"));
+        assert_eq!(interner.key_of(b), Some("shared"));
+        assert_eq!(interner.key_of(super::DefId::new(99)), None);
+        assert_eq!(interner.get_by_key("shared"), Some(&20));
+        assert_eq!(interner.len(), 2);
+    }
+
+    #[test]
+    fn try_intern_unique_rejects_duplicate_canonical_keys() {
+        let mut interner = Interner::new();
+        let id = interner
+            .try_intern_unique("alpha".to_owned(), 1, "demo")
+            .expect("first");
+        assert_eq!(interner.key_of(id), Some("alpha"));
+        let err = interner
+            .try_intern_unique("alpha".to_owned(), 2, "demo")
+            .expect_err("duplicate must fail");
+        assert!(err.to_string().contains("duplicate id 'alpha' in 'demo'"));
+        assert_eq!(interner.get(id), Some(&1));
     }
 }

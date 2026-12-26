@@ -40,7 +40,12 @@ pub fn read(f: &mut Fight, side_idx: usize, r: &ReadDef, ev: Option<&Context>) -
     let x_idx = if r.side == 0 { side_idx } else { 1 - side_idx };
     match r.key {
         ReadKeyId::HpShare => {
-            let hp_sh = f.side(x_idx).hp.max(0.0) / f.side(x_idx).hp_max;
+            let hp_max = f.side(x_idx).hp_max;
+            let hp_sh = if hp_max > 0.0 {
+                f.side(x_idx).hp.max(0.0) / hp_max
+            } else {
+                0.0
+            };
             let s = f.side(side_idx);
             if r.side == 1 && (s.dealt_soul || s.profile.has_soul_art) {
                 let x = f.side(x_idx);
@@ -51,7 +56,12 @@ pub fn read(f: &mut Fight, side_idx: usize, r: &ReadDef, ev: Option<&Context>) -
             }
         }
         ReadKeyId::HpMissingShare => {
-            let hp_sh = f.side(x_idx).hp.max(0.0) / f.side(x_idx).hp_max;
+            let hp_max = f.side(x_idx).hp_max;
+            let hp_sh = if hp_max > 0.0 {
+                f.side(x_idx).hp.max(0.0) / hp_max
+            } else {
+                0.0
+            };
             let s = f.side(side_idx);
             if r.side == 1 && (s.dealt_soul || s.profile.has_soul_art) {
                 let x = f.side(x_idx);
@@ -63,11 +73,15 @@ pub fn read(f: &mut Fight, side_idx: usize, r: &ReadDef, ev: Option<&Context>) -
         }
         ReadKeyId::QiShare => {
             let qm = f.qi_max(x_idx);
-            f.side(x_idx).qi / qm
+            if qm > 0.0 { f.side(x_idx).qi / qm } else { 0.0 }
         }
         ReadKeyId::QiMissingShare => {
             let qm = f.qi_max(x_idx);
-            1.0 - f.side(x_idx).qi / qm
+            if qm > 0.0 {
+                1.0 - f.side(x_idx).qi / qm
+            } else {
+                1.0
+            }
         }
         ReadKeyId::Buff => read_buff(f, x_idx, r.el),
         ReadKeyId::Debuff => count_batches(&f.side(x_idx).debuffs, r.el),
@@ -139,19 +153,32 @@ pub fn read(f: &mut Fight, side_idx: usize, r: &ReadDef, ev: Option<&Context>) -
             .map_or(0.0, |tl| tl.layer),
         ReadKeyId::WardPaid => {
             let wp = f.side(x_idx).ward_paid;
-            wp / f.qi_max(x_idx)
+            let qm = f.qi_max(x_idx);
+            if qm > 0.0 { wp / qm } else { 0.0 }
         }
         ReadKeyId::BodyShieldShare => {
             let x = f.side(x_idx);
-            x.body_bar / x.hp_max
+            if x.hp_max > 0.0 {
+                x.body_bar / x.hp_max
+            } else {
+                0.0
+            }
         }
         ReadKeyId::WardShare => {
             let x = f.side(x_idx);
-            x.sward / x.hp_max
+            if x.hp_max > 0.0 {
+                x.sward / x.hp_max
+            } else {
+                0.0
+            }
         }
         ReadKeyId::WardPeak => {
             let x = f.side(x_idx);
-            x.sward_peak / x.hp_max
+            if x.hp_max > 0.0 {
+                x.sward_peak / x.hp_max
+            } else {
+                0.0
+            }
         }
         ReadKeyId::WardOfPeak => {
             let x = f.side(x_idx);
@@ -180,7 +207,11 @@ pub fn read(f: &mut Fight, side_idx: usize, r: &ReadDef, ev: Option<&Context>) -
         ReadKeyId::HpMaxLead => {
             let own_m = f.side(x_idx).hp_max;
             let foe_m = f.side(1 - x_idx).hp_max;
-            (own_m / foe_m - 1.0).max(0.0)
+            if foe_m > 0.0 {
+                (own_m / foe_m - 1.0).max(0.0)
+            } else {
+                0.0
+            }
         }
         ReadKeyId::StateAny => {
             if f.side(x_idx).n_active_states > 0 {

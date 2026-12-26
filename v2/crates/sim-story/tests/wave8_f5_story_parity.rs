@@ -15,7 +15,7 @@ use sim_story::cast_life::{can_pair_marry, convert_cast_life, tick_s8_cast_life}
 use sim_story::data_cache::enqueue_story_tie_op;
 use sim_story::events::conditions::{Condition, evaluate_condition};
 use sim_story::events::convert::convert_effect;
-use sim_story::events::resolver::{MercyChoice, apply_mercy_action, resolve_choice};
+use sim_story::events::resolver::{MercyChoice, apply_mercy_action};
 use sim_story::events::stories::{
     ChoiceOutcome, EventChoice, EventEffect, EventEngineConfig, EventTemplate, TemplateLibrary,
     build_env,
@@ -209,10 +209,12 @@ fn tie_ops_round_trip_through_s8b_ties_and_mercy_actions_differ() -> Res {
 
 #[test]
 fn conditions_event_delivery_and_followup_schema_fixes() -> Res {
+    let gd = load_gd()?;
+    let _ = TemplateLibrary::from_game_data(&gd);
     let mut db = base_db()?;
     let p1 = must(PersonId::from_u32(1), "p1")?;
     let p1_rec = must(db.people.get_mut(p1), "p1")?;
-    p1_rec.ways_unlocked = Some(json!({"arms_sword": true}));
+    p1_rec.ways_unlocked = Some(json!({"kiem": true}));
     p1_rec.tam_ma = 15.0;
     let env = build_env(&db, "p1", "p2", None, 1200, 0, 4800);
     assert_eq!(env.attitude, 30);
@@ -330,7 +332,6 @@ fn conditions_event_delivery_and_followup_schema_fixes() -> Res {
         has_pending_event_in_world(&db),
         "player choice event must be stored in db.world.extras['pending_event']"
     );
-    let _ = resolve_choice;
     Ok(())
 }
 
@@ -339,6 +340,20 @@ fn scripted_arrays_region_scope_busy_defer_and_cast_life_scenarios() -> Res {
     let gd = load_gd()?;
     let _ = TemplateLibrary::from_game_data(&gd);
     let mut db = base_db()?;
+    db.markets.insert(
+        "mk:s1".to_owned(),
+        sim_data::MarketRecord {
+            id: "mk:s1".to_owned(),
+            fields: {
+                let mut m = OrdMap::new();
+                m.insert(
+                    "classes".to_owned(),
+                    json!({ "pill": { "kind": "pill", "p": 1.0 } }),
+                );
+                m
+            },
+        },
+    );
     let p1 = must(PersonId::from_u32(1), "p1")?;
     let p2 = must(PersonId::from_u32(2), "p2")?;
     let p3 = must(PersonId::from_u32(3), "p3")?;
@@ -373,6 +388,7 @@ fn scripted_arrays_region_scope_busy_defer_and_cast_life_scenarios() -> Res {
             mutations: muts,
             ..ScriptedBranch::default()
         }],
+        ..ScriptedEventDef::default()
     };
 
     let mut rng = GodotPcg32::from_seed(7);
@@ -427,13 +443,7 @@ fn scripted_arrays_region_scope_busy_defer_and_cast_life_scenarios() -> Res {
         Some(10.0)
     );
     assert!(must(db.sects.get(s1), "s1")?.relation.is_none());
-    assert_eq!(
-        must(db.sects.get(s2), "s2")?
-            .extras
-            .get(&"loyalty".to_owned())
-            .and_then(serde_json::Value::as_f64),
-        Some(44.0)
-    );
+    assert_eq!(must(db.sects.get(s2), "s2")?.loyalty, Some(54.0));
     let shocks = must(db.world.extras.get(&"w_market_shocks".to_owned()), "shocks")?;
     let items = must(
         shocks
@@ -467,11 +477,36 @@ fn quests_interactions_travel_colocation_evergreen_and_succession_parity() -> Re
     let pl1 = must(PlaceId::from_u32(1), "pl1")?;
 
     let templates = templates_from_game_data(&gd);
-    let _offered = must(ask_work(&mut db, &gd, p1, p2, 11, 4800), "ask_work offer")?;
-    assert!(
-        db.quests.is_empty(),
-        "ask_work must return offer without auto-accepting"
+    let offered = must(ask_work(&mut db, &gd, p1, p2, 11, 4800), "ask_work offer")?;
+    assert_eq!(
+        db.quests.len(),
+        1,
+        "ask_work must persist one offered quest"
     );
+    assert_eq!(
+        db.quests
+            .get(&offered.id)
+            .and_then(|q| q.fields.get("status"))
+            .and_then(serde_json::Value::as_str),
+        Some("offered")
+    );
+    let active_after_offer = db
+        .quests
+        .values()
+        .filter(|q| q.fields.get("status").and_then(serde_json::Value::as_str) == Some("active"))
+        .count();
+    assert_eq!(active_after_offer, 0);
+    let acc_out = sim_story::quests::execute_quest_action(
+        &mut db,
+        p1,
+        &sim_story::quests::QuestAction::Accept {
+            place_id: offered.place_id.clone(),
+            quest_id: offered.id.clone(),
+        },
+        4800,
+    );
+    assert!(acc_out.ok && acc_out.status == "active");
+    db.quests.clear();
 
     for i in 0..4 {
         let q = must(
@@ -488,6 +523,7 @@ fn quests_interactions_travel_colocation_evergreen_and_succession_parity() -> Re
                     abs_season: 4800,
                     offer_idx: i as i64,
                     exclude_template_ids: &[],
+                    spent_pairs: &[],
                 },
             ),
             "offer",
@@ -500,7 +536,13 @@ fn quests_interactions_travel_colocation_evergreen_and_succession_parity() -> Re
         }
     }
     let first_qid = must(db.quests.iter().next(), "first q")?.0.clone();
-    must(db.quests.get_mut(&first_qid), "q mut")?
+    let first_q = must(db.quests.get_mut(&first_qid), "q mut")?;
+    // Preserve typed `stages` array instead of stripping it (`RC6-04-P2-21`).
+    first_q.fields.insert(
+        "stages".to_owned(),
+        json!([{ "kind": "mission", "seasons_required": 1, "seasons_done": 0 }]),
+    );
+    first_q
         .fields
         .insert("stage_kinds".to_owned(), json!(["mission"]));
     assert_eq!(
@@ -566,10 +608,34 @@ fn quests_interactions_travel_colocation_evergreen_and_succession_parity() -> Re
             json!([{ "cycle_id": "beast_tide", "region_id": "r1" }]),
         );
     let _ = tick_s8_evergreen(&mut db, &mut claims, &mut ctx);
-    assert_eq!(must(db.places.get(pl1), "pl1")?.danger, Some(1.5));
+    let r1 = must(RegionId::from_u32(1), "r1")?;
+    assert_eq!(must(db.places.get(pl1), "pl1")?.danger, Some(0.5));
+    assert!(
+        must(db.regions.get(r1), "r1")?
+            .extras
+            .get("crisis_pressure")
+            .is_some()
+    );
+    assert_eq!(
+        db.event_store
+            .get_flag("flag:world|evergreen_beast_tide_region_r1")
+            .and_then(|f| f.expires_season),
+        Some(4808)
+    );
     ctx.abs_season += 10;
     let _ = tick_s8_evergreen(&mut db, &mut claims, &mut ctx);
     assert_eq!(must(db.places.get(pl1), "pl1")?.danger, Some(0.5));
+    assert!(
+        must(db.regions.get(r1), "r1")?
+            .extras
+            .get("crisis_pressure")
+            .is_none()
+    );
+    assert!(
+        db.event_store
+            .get_flag("flag:world|evergreen_beast_tide_region_r1")
+            .is_none()
+    );
 
     assert_eq!(heir_karma_cost(0), 0);
     assert_eq!(heir_karma_cost(2), 3);
@@ -583,6 +649,7 @@ fn quests_interactions_travel_colocation_evergreen_and_succession_parity() -> Re
                 id: iid.to_string(),
                 owner_id: Some("p1".to_owned()),
                 kind: Some("artifact".to_owned()),
+                named: Some(format!("relic_{i}")),
                 rarity: Some(2),
                 value: Some(100.0 + i as f64),
                 ..ItemRecord::default()
@@ -603,11 +670,25 @@ fn quests_interactions_travel_colocation_evergreen_and_succession_parity() -> Re
             },
         );
     }
+    db.markets.insert(
+        "mk:s1".to_owned(),
+        sim_data::MarketRecord {
+            id: "mk:s1".to_owned(),
+            fields: OrdMap::new(),
+        },
+    );
+    db.ledger
+        .seed_balance(&Holder::Pool(sim_state::MarketKey("s1".to_owned())), 0.0);
     let st = settle_heir_estate(&mut db, p1, p3);
     assert_eq!(st.heirlooms_moved, DEFAULT_HEIRLOOM_MAX);
     assert_eq!(st.misc_moved, DEFAULT_MISC_ITEM_CAP);
     assert_eq!(st.heir_purse_received, 200.0);
     assert_eq!(st.taxed_to_sink, 4_800.0);
+    assert!(
+        db.ledger
+            .balance(&Holder::Pool(sim_state::MarketKey("s1".to_owned())))
+            >= 4_800.0
+    );
     assert!(!must(db.people.get(p1), "p1")?.is_player);
     assert!(
         must(db.people.get(p1), "p1")?

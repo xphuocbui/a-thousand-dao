@@ -6784,6 +6784,9 @@ msgstr "Must be at home or your sect with enough lifespan."
 msgid "ui.map.names"
 msgstr "Names"
 
+msgid "ui.map.names_hint"
+msgstr "Show all village and mine labels"
+
 msgid "ui.map.needs_contribution_have"
 msgstr "needs {p0} contribution (have {p1})"
 
@@ -25779,3 +25782,459 @@ msgstr "Y{year} {season}"
 
 msgid "ui.char.unrated"
 msgstr "Unrated"
+
+msgid "ui.map.lens.dialog_label"
+msgstr "Map Lens Selector"
+
+msgid "ui.map.lens.title"
+msgstr "Map Lens"
+
+msgid "ui.map.lens.travelers_heading"
+msgstr "Traveler Markers"
+
+msgid "ui.map.lens.sect_realms.label"
+msgstr "Political / Sects"
+
+msgid "ui.map.lens.sect_realms.hint"
+msgstr "Sect territories & borders"
+
+msgid "ui.map.lens.geography.label"
+msgstr "Geography"
+
+msgid "ui.map.lens.geography.hint"
+msgstr "Elevation, rivers & relief"
+
+msgid "ui.map.lens.qi_density.label"
+msgstr "Qi Density"
+
+msgid "ui.map.lens.qi_density.hint"
+msgstr "Spiritual qi across land"
+
+msgid "ui.map.lens.population.label"
+msgstr "Population"
+
+msgid "ui.map.lens.population.hint"
+msgstr "Living demographic heat map"
+
+msgid "ui.map.lens.tax_base.label"
+msgstr "Prosperity / Tax"
+
+msgid "ui.map.lens.tax_base.hint"
+msgstr "Provincial economic output"
+
+msgid "ui.map.lens.great_projects.label"
+msgstr "Great Projects"
+
+msgid "ui.map.lens.great_projects.hint"
+msgstr "Monuments & active builds"
+
+msgid "ui.map.lens.danger_beasts.label"
+msgstr "Danger & Beasts"
+
+msgid "ui.map.lens.danger_beasts.hint"
+msgstr "Beast danger tiers & threats"
+
+msgid "ui.map.lens.trade_routes.label"
+msgstr "Trade Routes"
+
+msgid "ui.map.lens.trade_routes.hint"
+msgstr "Caravan roads & trade hubs"
+
+msgid "ui.map.lens.diplomatic.label"
+msgstr "Diplomatic"
+
+msgid "ui.map.lens.diplomatic.hint"
+msgstr "Sect relations & alignment"
+
+msgid "ui.map.lens.traveler.off"
+msgstr "Off"
+
+msgid "ui.map.lens.traveler.watched"
+msgstr "Watched"
+
+msgid "ui.map.lens.traveler.arc_leads"
+msgstr "Arc Leads"
+
+msgid "ui.map.lens.traveler.elites"
+msgstr "Elites & Masters"
+
+msgid "ui.map.lens.traveler.all"
+msgstr "All"
+
+msgid "ui.map.lens.travelers_short"
+msgstr "Travelers"
+
+msgid "ui.tooltip.character_record"
+msgstr "Character details"
+
+msgid "ui.tooltip.sect_record"
+msgstr "Sect details"
+
+msgid "ui.tooltip.province_record"
+msgstr "Province details"
+
+msgid "ui.tooltip.place_record"
+msgstr "Place details"
+
+msgid "ui.tooltip.market_record"
+msgstr "Market details"
+
+msgid "ui.tooltip.unavailable"
+msgstr "Details unavailable"
+
+msgid "ui.tooltip.no_extra_details"
+msgstr "No additional details recorded yet."
+
+msgid "ui.settings.title"
+msgstr "Settings"
+
+msgid "ui.map.lens.legend_lowland"
+msgstr "Lowlands"
+
+msgid "ui.map.lens.legend_highland"
+msgstr "Highlands"
+
+msgid "ui.map.lens.legend_rivers_coast"
+msgstr "Rivers & Coast"
+
+msgid "ui.map.lens.legend_calm_era"
+msgstr "Calm Era"
+
+msgid "ui.map.lens.legend_calamity_scarred"
+msgstr "Calamity Scarred"
+
+msgid "ui.map.lens.legend_active_calamity"
+msgstr "Active Calamity"
+
+msgid "ui.map.lens.legend_safe"
+msgstr "Safe"
+
+msgid "ui.map.lens.legend_neutral"
+msgstr "Neutral"
+
+msgid "ui.map.lens.legend_modest"
+msgstr "Modest"
+
+msgid "ui.map.lens.legend_standard_land"
+msgstr "Standard Land"
+
+msgid "ui.map.bottom_bar.label"
+msgstr "Map Controls & Lenses"
+
+msgid "ui.map.place_names_on_the_map"
+msgstr "Toggle village and mine place names"
+
+msgid "ui.map.lens.traveler.elites_short"
+msgstr "Elites"
+
+msgid "ui.map.lens.calamity.label"
+msgstr "Calamity & Era"
+
+msgid "ui.map.lens.calamity.hint"
+msgstr "World calamities & scarred provinces"
+
+msgid "ui.map.context.already_here"
+msgstr "Already at this location."
+
+msgid "ui.map.context.blink"
+msgstr "Blink (Mark)"
+
+msgid "ui.map.context.blink_requires_mark"
+msgstr "Requires holding a Blink Mark and selecting another place."
+
+msgid "ui.map.context.claim_abode"
+msgstr "Claim Abode"
+
+msgid "ui.map.context.explore_places"
+msgstr "Explore / Places Atlas"
+
+msgid "ui.map.context.inspect_prefix"
+msgstr "Inspect"
+
+msgid "ui.map.context.inspect_province"
+msgstr "Inspect Province"
+
+msgid "ui.map.context.menu_label"
+msgstr "Map context menu"
+
+msgid "ui.map.context.observer_disabled"
+msgstr "Unavailable in detached Observer Mode."
+
+msgid "ui.map.context.open_abode"
+msgstr "Open Abode"
+
+msgid "ui.map.context.open_market"
+msgstr "Open Market"
+
+msgid "ui.map.context.open_sect"
+msgstr "Open Sect"
+
+msgid "ui.map.context.pin"
+msgstr "Pin to Outliner"
+
+msgid "ui.map.context.pin_limit_reached"
+msgstr "Pin limit reached (12/12). Unpin an item first."
+
+msgid "ui.map.context.site_fallback"
+msgstr "Map Site"
+
+msgid "ui.map.context.teleport"
+msgstr "Teleport (Array)"
+
+msgid "ui.map.context.teleport_requires_array"
+msgstr "Requires standing at a Teleport Array and selecting another array."
+
+msgid "ui.map.context.tile_details"
+msgstr "Tile Details"
+
+msgid "ui.map.context.travel_invalid"
+msgstr "Select a specific distant place site to travel."
+
+msgid "ui.map.context.unpin"
+msgstr "Unpin from Outliner"
+
+msgid "ui.map.context.watch_invalid"
+msgstr "Select a specific place site or sect to watch."
+
+msgid "ui.map.context.watch_observer"
+msgstr "Watch in Observer"
+
+msgid "ui.map.context.watch_traveler"
+msgstr "Watch Traveler"
+
+msgid "ui.map.context.wild_tile"
+msgstr "Wilderness Tile"
+
+msgid "ui.error.verb_on_cooldown"
+msgstr "That action is on cooldown."
+
+msgid "ui.error.not_same_place"
+msgstr "You must be at the same location."
+
+msgid "ui.error.not_colocated"
+msgstr "You must be at that location first."
+
+msgid "ui.error.pin_cap"
+msgstr "Outliner pin limit reached."
+
+msgid "ui.error.insufficient_funds"
+msgstr "Insufficient Spirit Stones."
+
+msgid "ui.error.missing_materials"
+msgstr "Required materials are missing."
+
+msgid "ui.error.not_cave_abode"
+msgstr "Only an owned cave abode can be vacated."
+
+msgid "ui.error.no_phu_bao"
+msgstr "Requires a charged, slotted Phù Bảo."
+
+msgid "ui.error.invalid_tier"
+msgstr "Selected tier is not valid for this craft."
+
+msgid "ui.error.glimpse_waiting"
+msgstr "Resolve your pending Dao Way Glimpse first."
+
+msgid "ui.error.tribulation_reward_waiting"
+msgstr "Claim your pending Tribulation reward first."
+
+msgid "ui.error.pending_event"
+msgstr "Resolve the active event first."
+
+msgid "ui.error.busy"
+msgstr "Simulation is busy — please wait a moment."
+
+msgid "ui.error.transport_closed"
+msgstr "Simulation connection closed."
+
+msgid "ui.error.sim_fault"
+msgstr "Simulation encountered an internal error."
+
+msgid "ui.error.unknown_region"
+msgstr "Selected region was not found."
+
+msgid "ui.error.unsupported_npc_event"
+msgstr "This event template targets the player only."
+
+msgid "ui.error.quest_already_complete"
+msgstr "This quest stage is already complete."
+
+msgid "ui.error.stage_not_deliver"
+msgstr "Current quest stage does not accept item delivery."
+
+msgid "ui.error.not_elder"
+msgstr "Requires Elder rank in the sect."
+
+msgid "ui.map.lens.legend_sparse_pop"
+msgstr "Low Density"
+
+msgid "ui.tooltip.opens_in_wiki"
+msgstr "Opens in Wiki"
+
+msgid "ui.tooltip.inspect_details"
+msgstr "Inspect details"
+
+msgid "ui.error.insufficient_stones"
+msgstr "Insufficient Spirit Stones."
+
+msgid "ui.error.not_at_market"
+msgstr "You must be at a market town."
+
+msgid "ui.error.item_not_in_showcase"
+msgstr "That item is no longer in this town's showcase."
+
+msgid "ui.error.phu_bao_spent"
+msgstr "A spent Phù Bảo has no remaining charges."
+
+msgid "ui.error.cargo_full"
+msgstr "Your cargo capacity is full."
+
+msgid "ui.error.pool_shortfall"
+msgstr "The local market pool lacks sufficient Spirit Stones."
+
+msgid "ui.error.pawn_cap_exhausted"
+msgstr "Seasonal Pavilion Pawn limit reached."
+
+msgid "ui.error.not_black_market"
+msgstr "Requires access to a Shadow Desk / Black Market."
+
+msgid "ui.error.fence_season_cap"
+msgstr "Seasonal Shadow Desk limit reached."
+
+msgid "ui.error.npc_boot_exceeds_cap"
+msgstr "Requested Spirit Stone boot exceeds counterparty cap."
+
+msgid "ui.error.insufficient_offer"
+msgstr "Your offer is below the counterparty's valuation."
+
+msgid "ui.error.attitude_too_low"
+msgstr "Their attitude is too low for this action."
+
+msgid "ui.error.attitude_too_low_unique"
+msgstr "Higher trust is required to trade a unique treasure."
+
+msgid "ui.error.not_tier2"
+msgstr "Only unique Tier-2 items are eligible here."
+
+msgid "ui.error.not_at_project"
+msgstr "You must be at the Great Project site."
+
+msgid "ui.error.child_too_old"
+msgstr "Target is too old to be adopted as a disciple."
+
+msgid "ui.error.not_great_sect"
+msgstr "Requires a Great Sect."
+
+msgid "ui.error.insufficient_breach"
+msgstr "Compact breach is not severe enough to petition."
+
+msgid "ui.error.season_spent"
+msgstr "No seasonal action budget remaining."
+
+msgid "ui.error.not_at_sect"
+msgstr "You must be at your sect's headquarters."
+
+msgid "ui.error.insufficient_contribution"
+msgstr "Insufficient sect contribution."
+
+msgid "ui.error.insufficient_standing"
+msgstr "Insufficient sect standing."
+
+msgid "ui.error.rank_too_low"
+msgstr "Your sect rank is too low for this action."
+
+msgid "ui.error.wrong_place"
+msgstr "Cannot perform this action at the current location."
+
+msgid "ui.error.quest_cap_full"
+msgstr "Active quest slots are full."
+
+msgid "ui.error.no_work_available"
+msgstr "No work offers are currently available here."
+
+msgid "ui.error.board_full"
+msgstr "The local mission board is full."
+
+msgid "ui.error.consign_ineligible"
+msgstr "This item cannot be consigned to auction."
+
+msgid "ui.error.not_at_auction"
+msgstr "You must be at the auction venue."
+
+msgid "ui.error.slots_full"
+msgstr "All slots are currently occupied."
+
+msgid "ui.error.missing_prereq"
+msgstr "Prerequisite requirement is not met."
+
+msgid "ui.error.forbidden"
+msgstr "This action is forbidden under current rules."
+
+msgid "ui.error.natal_slot_occupied"
+msgstr "Unbind your current natal companion first."
+
+msgid "ui.error.already_attuned"
+msgstr "This artifact is already attuned as natal."
+
+msgid "ui.error.art_not_known"
+msgstr "You have not learned this combat art yet."
+
+msgid "ui.error.art_not_sealable"
+msgstr "This art cannot be sealed into a Phù Bảo."
+
+msgid "ui.error.not_monster_core"
+msgstr "Only compatible spirit beast cores can be used."
+
+msgid "ui.error.planted_herb"
+msgstr "Harvest the planted herb before trading or using it."
+
+msgid "ui.error.element_mismatch"
+msgstr "Element affinity does not match."
+
+msgid "ui.error.wrong_talisman_context"
+msgstr "This talisman cannot be used in that slot context."
+
+msgid "ui.error.invalid_residence_grade"
+msgstr "Selected residence grade is unavailable here."
+
+msgid "ui.error.no_affixes"
+msgstr "This item has no affixes to temper."
+
+msgid "ui.error.grade_too_low"
+msgstr "Item grade is too low for this operation."
+
+msgid "ui.error.bare_cap_reached"
+msgstr "Bare breakthrough capacity has been reached."
+
+msgid "ui.error.not_at_bottleneck"
+msgstr "You are not currently at a realm bottleneck."
+
+msgid "ui.error.claim_box_empty"
+msgstr "There are no unclaimed auction items here."
+
+msgid "ui.error.different_sect"
+msgstr "Target belongs to a different sect."
+
+msgid "ui.error.tie_conflict"
+msgstr "This relationship conflicts with an existing bond."
+
+msgid "ui.error.not_owned"
+msgstr "You do not own the required item."
+
+msgid "ui.error.unknown_building"
+msgstr "Selected building type was not recognized."
+
+msgid "ui.error.clue_not_found"
+msgstr "Discovery clue was not found."
+
+msgid "ui.error.unknown_set"
+msgstr "Selected relic set was not found."
+
+msgid "ui.error.contact_hostile"
+msgstr "That contact is too hostile to cooperate."
+
+msgid "ui.error.contact_unavailable"
+msgstr "Choose another living cultivator at this location."
+
+msgid "ui.error.missing_context"
+msgstr "Select a clue and contact first."

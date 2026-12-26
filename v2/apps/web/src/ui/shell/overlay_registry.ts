@@ -8,8 +8,8 @@
 
 import type { ComponentType } from "react";
 
-/** Stacking layer honored by `EscRouter` (`modal_open` vs `z7_open`). */
-export type OverlayZLayer = "modal" | "z7";
+/** Stacking layer honored by `EscRouter` (`modal_open` vs `z7_open` vs `places_open`). */
+export type OverlayZLayer = "modal" | "z7" | "places";
 
 /** Props injected by `ShellWindowHosts` into every mounted overlay component. */
 export interface OverlayProps {
@@ -49,7 +49,7 @@ const FILENAME_TO_OVERLAY_ID: Readonly<Record<string, { readonly id: string; rea
   GodModeDrawer: { id: "god_mode", zLayer: "modal" },
   ObserverJournalOverlay: { id: "observer_journal", zLayer: "modal" },
   PerkPickerOverlay: { id: "perk_picker", zLayer: "z7" },
-  PlacesPanelOverlay: { id: "places_panel", zLayer: "modal" },
+  PlacesPanelOverlay: { id: "places_panel", zLayer: "places" },
   MapContextMenu: { id: "map_context", zLayer: "modal" },
 };
 

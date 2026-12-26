@@ -1,0 +1,619 @@
+//! Formation building and sect province building funding split from `abode_beasts.rs`.
+
+use serde_json::{Value, json};
+use sim_api::Reply;
+use sim_core::{ItemId, PersonId};
+use sim_data::DataVal;
+use sim_state::MoneyCause;
+
+use crate::actions::{ActionCtx, ack, check_season_budget, commit_season_budget, err};
+
+const VALID_FORMATIONS: &[&str] = &[
+    "tu_linh",
+    "thanh_moc",
+    "ho_son",
+    "dia_hoa_dan",
+    "linh_cham_bao",
+    "thanh_mac_phu",
+    "tinh_tam_tran",
+    "thanh_tuyen_tran",
+    "an_vu_tran",
+    "ngu_thu_vien",
+    "dan_van_tran",
+    "ngu_hanh_dinh",
+];
+
+pub(super) fn op_formation_build(
+    pid: PersonId,
+    form_opt: Option<&str>,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
+    let fid = form_opt.map(str::trim).unwrap_or("");
+    let fdef = ctx
+        .game_data
+        .and_then(|gd| gd.crafting_formations.formations.get_by_key(fid));
+    if ctx.game_data.is_some() {
+        if fdef.is_none() {
+            return err(
+                "unknown_formation",
+                format!("Cannot build: unknown formation '{fid}'"),
+            );
+        }
+    } else if !VALID_FORMATIONS.contains(&fid) {
+        return err(
+            "unknown_formation",
+            format!("Cannot build: unknown formation '{fid}'"),
+        );
+    }
+    let Some(p) = ctx.db.people.get(pid) else {
+        return err("no_player", "character missing");
+    };
+    let home_id = p.home_id.clone().unwrap_or_default();
+    let at_home = !home_id.is_empty() && p.location_id.as_deref() == Some(home_id.as_str());
+    if !at_home && !sim_rules::dao::person_capabilities(p).contains(&14) {
+        return err(
+            "not_at_abode",
+            "Formations can only be laid at your động phủ.",
+        );
+    }
+    let season_cost = fdef
+        .and_then(|f| f.fields.get("season_cost"))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(0.5)
+        .clamp(0.25, 1.0);
+    let next_season = match check_season_budget(ctx, pid, season_cost) {
+        Ok(s) => s,
+        Err(r) => return *r,
+    };
+    let cur_lv = p
+        .formations
+        .as_ref()
+        .and_then(|v| v.get(fid))
+        .and_then(Value::as_i64)
+        .unwrap_or(0);
+    let target_lv = cur_lv + 1;
+    let skill_key = ctx
+        .game_data
+        .and_then(|gd| gd.crafting_formations.config.get("skill"))
+        .and_then(DataVal::as_str)
+        .unwrap_or("tran_phap")
+        .to_owned();
+    let skill_lv = p
+        .skills
+        .as_ref()
+        .and_then(|m| m.get(&skill_key))
+        .map_or(0, |s| s.level);
+    let cap15_bonus = if sim_rules::dao::person_capabilities(p).contains(&15) {
+        ctx.game_data
+            .map_or(2_i64, |gd| {
+                sim_rules::dao::capability_param_f64(gd, 15, "extra_levels", 2.0)
+                    .round()
+                    .max(0.0) as i64
+            })
+            .max(1)
+    } else {
+        0
+    };
+    // Exact v1 formula: no static max_level=5; cap is skill + 1 + cap15.extra_levels.
+    let max_lv = sim_rules::crafting::formations::max_level(skill_lv, cap15_bonus);
+    if target_lv > max_lv {
+        return err(
+            "skill_too_low",
+            format!(
+                "Level {target_lv} needs Trận pháp level {} (have {skill_lv}).",
+                target_lv - 1
+            ),
+        );
+    }
+    // Resolve authoritative abode grade from `home.qi["abode"]["grade"]`, falling back to person/residence.
+    let home_place_id = sim_state::parse_prefixed_id::<sim_core::PlaceId>("l", &home_id);
+    let abode_grade = home_place_id
+        .and_then(|lid| ctx.db.places.get(lid))
+        .and_then(|pl| pl.qi.as_ref())
+        .and_then(|q| q.get("abode"))
+        .and_then(|a| a.get("grade"))
+        .and_then(Value::as_i64)
+        .or(p.abode_grade)
+        .or_else(|| p.extras.get("residence_grade").and_then(Value::as_i64))
+        .unwrap_or(0);
+    // Enforce slot cap even at grade 0 / rented residences (`RC505-P1-10`).
+    let cap_slots = sim_world::provinces::cave_abode::slots(abode_grade.max(1));
+    let used_slots = p
+        .formations
+        .as_ref()
+        .and_then(Value::as_object)
+        .map_or(0_i64, |m| {
+            m.iter()
+                .filter(|(k, v)| k.as_str() != fid && v.as_i64().unwrap_or(0) > 0)
+                .count() as i64
+        })
+        + p.extras
+            .get("abode_works")
+            .and_then(Value::as_array)
+            .map_or(0_i64, |a| a.len() as i64);
+    if cur_lv == 0 && used_slots >= cap_slots {
+        return err(
+            "abode_slots_full",
+            format!(
+                "Abode grade {} only supports {cap_slots} work/formation slot(s).",
+                abode_grade.max(1)
+            ),
+        );
+    }
+    let base_lt = fdef
+        .and_then(|f| f.fields.get("cost_lt"))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(150.0);
+    let growth = fdef
+        .and_then(|f| f.fields.get("cost_growth"))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(2.5);
+    let price_mult = if abode_grade > 0 {
+        sim_world::provinces::cave_abode::price_mult(abode_grade, target_lv)
+    } else {
+        1.0
+    };
+    let cost = sim_core::gmath::round(
+        base_lt
+            * sim_core::gmath::pow(growth, f64::from((target_lv - 1).max(0) as i32))
+            * price_mult,
+    );
+    let mat_need = (fdef
+        .and_then(|f| f.fields.get("materials_per_level"))
+        .and_then(DataVal::as_i64)
+        .unwrap_or(0)
+        * target_lv)
+        .max(0) as usize;
+    let mat_rarity = fdef
+        .and_then(|f| f.fields.get("material_rarity"))
+        .and_then(DataVal::as_i64)
+        .unwrap_or(1);
+    let p_str = pid.to_string();
+    let mat_plan = collect_formation_materials(ctx, pid, mat_rarity, mat_need);
+    if mat_plan.is_none() && mat_need > 0 {
+        return err(
+            "missing_materials",
+            format!("Needs {mat_need} material(s) of rarity >= {mat_rarity}."),
+        );
+    }
+    if let Some(r) = super::try_burn_lt(ctx, pid, cost, MoneyCause::Abode) {
+        return r;
+    }
+    if let Some(plan) = mat_plan {
+        for (iid, take) in plan {
+            let left = ctx.db.items.get(iid).and_then(|it| it.qty).unwrap_or(1.0) - take;
+            if left <= 1e-6 {
+                let _ = ctx.db.remove_item(iid);
+            } else if let Some(it) = ctx.db.items.get_mut(iid) {
+                it.qty = Some(left);
+            }
+        }
+    }
+    let (xp_per_lv_built, xp_per_lv, max_skill_lv) =
+        ctx.game_data.map_or((40.0, 100.0, 9_i64), |gd| {
+            let cfg = &gd.crafting_formations.config;
+            (
+                cfg.get("xp_per_level_built")
+                    .and_then(DataVal::as_f64)
+                    .unwrap_or(40.0),
+                cfg.get("xp_per_level")
+                    .and_then(DataVal::as_f64)
+                    .unwrap_or(100.0)
+                    .max(1.0),
+                cfg.get("max_skill_level")
+                    .and_then(DataVal::as_i64)
+                    .unwrap_or(9),
+            )
+        });
+    if let Some(pm) = ctx.db.people.get_mut(pid) {
+        let map = pm.formations.get_or_insert_with(|| json!({}));
+        if let Some(obj) = map.as_object_mut() {
+            obj.insert(fid.to_owned(), json!(target_lv));
+        }
+        let sk_map = pm.skills.get_or_insert_with(sim_core::OrdMap::new);
+        if !sk_map.contains_key(&skill_key) {
+            sk_map.insert(
+                skill_key.clone(),
+                sim_data::records_entities::SkillEntryRecord { level: 0, xp: 0.0 },
+            );
+        }
+        if let Some(entry) = sk_map.get_mut(&skill_key) {
+            entry.xp += xp_per_lv_built * f64::from(target_lv as u32);
+            while entry.level < max_skill_lv {
+                if entry.xp + 1e-6 < xp_per_lv {
+                    break;
+                }
+                entry.xp = (entry.xp - xp_per_lv).max(0.0);
+                entry.level += 1;
+            }
+        }
+    }
+    commit_season_budget(ctx, pid, next_season);
+    // RC5A-P0-09: ONLY write `qi["abode"]` on true cave abodes (`kind == "abode"`) using `"owner"`
+    // (NEVER corrupt non-abode towns and NEVER write `"owner_id"`!).
+    if let Some(lid) = home_place_id
+        && let Some(pl) = ctx.db.places.get_mut(lid)
+        && pl.kind.as_deref() == Some("abode")
+    {
+        let qi = pl.qi.get_or_insert_with(|| json!({}));
+        if let Some(qobj) = qi.as_object_mut() {
+            let abode_entry = qobj.entry("abode".to_owned()).or_insert_with(|| {
+                json!({
+                    "owner": p_str,
+                    "grade": abode_grade.max(1),
+                    "unpaid": 0,
+                    "pending": 0,
+                    "state": "open",
+                    "order": [],
+                    "dormant": [],
+                })
+            });
+            if !abode_entry.is_object() {
+                let owner_s = abode_entry
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| p_str.clone());
+                *abode_entry = json!({
+                    "owner": owner_s,
+                    "grade": abode_grade.max(1),
+                    "unpaid": 0,
+                    "pending": 0,
+                    "state": "open",
+                    "order": [],
+                    "dormant": [],
+                });
+            }
+            if let Some(aobj) = abode_entry.as_object_mut() {
+                let fm = aobj
+                    .entry("formations".to_owned())
+                    .or_insert_with(|| json!({}));
+                if let Some(fobj) = fm.as_object_mut() {
+                    fobj.insert(fid.to_owned(), json!(target_lv));
+                }
+            }
+        }
+    }
+    // RC15-5A-05: a rented residence keeps its formations under the renter's layer-1 record.
+    if let Some(lid) = home_place_id
+        && let Some(pl) = ctx.db.places.get_mut(lid)
+        && pl.kind.as_deref() != Some("abode")
+    {
+        store_residence_formation(pl, &p_str, fid, target_lv);
+    }
+    ack(
+        "formation_build",
+        format!("built formation '{fid}' Lv.{target_lv} (paid {cost:.0} LT)"),
+    )
+}
+
+/// Records formation `fid` at `level` in `qi.layer1[pid]["formations"]` of a rented residence.
+fn store_residence_formation(pl: &mut sim_data::PlaceRecord, pid_str: &str, fid: &str, level: i64) {
+    if let Some(fobj) = pl
+        .qi
+        .get_or_insert_with(|| json!({}))
+        .as_object_mut()
+        .and_then(|q| {
+            q.entry("layer1".to_owned())
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+        })
+        .and_then(|l1| {
+            l1.entry(pid_str.to_owned())
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+        })
+        .and_then(|mine| {
+            mine.entry("formations".to_owned())
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+        })
+    {
+        fobj.insert(fid.to_owned(), json!(level));
+    }
+}
+
+/// Backfills the residence record from `p.formations` for saves written before formations were
+/// persisted per residence (`RC15-5A-05`).
+pub(super) fn backfill_residence_formations(
+    db: &mut sim_state::WorldDb,
+    pid: PersonId,
+    home: sim_core::PlaceId,
+) {
+    let forms: Vec<(String, i64)> = db
+        .people
+        .get(pid)
+        .and_then(|p| p.formations.as_ref()?.as_object())
+        .map(|m| {
+            m.iter()
+                .filter_map(|(k, v)| Some((k.clone(), v.as_i64().filter(|&l| l > 0)?)))
+                .collect()
+        })
+        .unwrap_or_default();
+    if let Some(pl) = db.places.get_mut(home)
+        && pl.kind.as_deref() != Some("abode")
+    {
+        for (fid, lv) in &forms {
+            store_residence_formation(pl, &pid.to_string(), fid, *lv);
+        }
+    }
+}
+
+fn collect_formation_materials(
+    ctx: &ActionCtx<'_>,
+    pid: PersonId,
+    min_rarity: i64,
+    need: usize,
+) -> Option<Vec<(ItemId, f64)>> {
+    if need == 0 {
+        return Some(Vec::new());
+    }
+    let person = ctx.db.people.get(pid)?;
+    let mut rem = need as f64;
+    let mut out = Vec::new();
+    for &iid in ctx.db.items_by_owner(&pid.to_string()) {
+        if rem <= 1e-6 {
+            break;
+        }
+        let Some(it) = ctx.db.items.get(iid) else {
+            continue;
+        };
+        if !crate::actions::is_spendable_raw_material(person, it)
+            || !matches!(
+                it.kind.as_deref(),
+                Some("material" | "ore" | "beast_material" | "special")
+            )
+        {
+            continue;
+        }
+        let tpl = crate::actions::item_template_id(it);
+        let eff_rarity = it.rarity.unwrap_or_else(|| {
+            ctx.game_data
+                .and_then(|gd| gd.items_materials.get_by_key(tpl))
+                .map_or(1, |m| i64::from(m.rarity))
+        });
+        if eff_rarity < min_rarity {
+            continue;
+        }
+        let avail = it.qty.unwrap_or(1.0).max(0.0);
+        if avail <= 1e-6 {
+            continue;
+        }
+        let take = avail.min(rem);
+        out.push((iid, take));
+        rem -= take;
+    }
+    (rem <= 1e-6).then_some(out)
+}
+
+/// Level of a province building entry, stored either as a bare integer or as `{level, ..}`.
+fn building_level(e: &Value) -> i64 {
+    e.as_i64()
+        .or_else(|| e.get("level").and_then(Value::as_i64))
+        .unwrap_or(0)
+}
+
+pub(super) fn op_fund_building(
+    pid: PersonId,
+    place_opt: Option<&str>,
+    building_opt: Option<&str>,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
+    let Some(sid) = ctx.db.people.get(pid).and_then(|p| p.parsed_sect_id()) else {
+        return err(
+            "no_sect",
+            "Province buildings are funded through a sect, and you belong to none.",
+        );
+    };
+    // IC-W15-M4-05: `ProvinceBuildingDto.id` may carry a `#idx` suffix.
+    let bid = building_opt
+        .map(|s| s.split('#').next().unwrap_or("").trim())
+        .unwrap_or("");
+    // The first season tick seeds this table; funding may come before any tick ran.
+    if let Some(gd) = ctx.game_data {
+        sim_world::provinces::buildings::init_building_config_from_gd(gd);
+    }
+    let cfg = sim_world::provinces::buildings::building_config();
+    if bid.is_empty() || !cfg.kinds.contains_key(&bid.to_owned()) {
+        return err("unknown_building", format!("Unknown building '{bid}'."));
+    }
+    let prov_id_opt = place_opt
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .and_then(|s| {
+            if s.starts_with('v') {
+                Some(s.to_owned())
+            } else {
+                sim_state::parse_prefixed_id::<sim_core::PlaceId>("l", s)
+                    .and_then(|lid| ctx.db.places.get(lid))
+                    .and_then(|pl| pl.province_id.clone())
+            }
+        })
+        .or_else(|| {
+            ctx.db
+                .people
+                .get(pid)
+                .and_then(|p| p.location_id.as_deref())
+                .and_then(|s| sim_state::parse_prefixed_id::<sim_core::PlaceId>("l", s))
+                .and_then(|lid| ctx.db.places.get(lid))
+                .and_then(|pl| pl.province_id.clone())
+        });
+    let Some(prov_id_s) = prov_id_opt else {
+        return err("no_province", "No province found to fund this building.");
+    };
+    let Some(prid) = sim_state::parse_prefixed_id::<sim_core::ProvinceId>("v", &prov_id_s) else {
+        return err("no_province", format!("Invalid province '{prov_id_s}'."));
+    };
+    let rank_ok = ctx.db.people.get(pid).is_some_and(|p| {
+        matches!(
+            p.sect_rank.as_deref(),
+            Some("tong_chu" | "truong_lao" | "thai_thuong" | "retired_head")
+        )
+    });
+    if !rank_ok {
+        return err(
+            "insufficient_rank",
+            "Only Elders or the Sect Head may fund province buildings.",
+        );
+    }
+    // RC15-5A-35: an expelled or ill-regarded member funds nothing in the sect's name.
+    let refused = ctx
+        .db
+        .standing
+        .get(&sim_world::sects::members::standing_key(sid, pid))
+        .is_some_and(|st| {
+            st.standing < 0.0
+                || st
+                    .extras
+                    .get("expelled_from_sect")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false)
+        });
+    if refused {
+        return err(
+            "hostile_standing",
+            "Your sect does not accept your funding while your standing is negative.",
+        );
+    }
+    let next_season = match check_season_budget(ctx, pid, 0.5) {
+        Ok(s) => s,
+        Err(r) => return *r,
+    };
+    let sid_s = sid.to_string();
+    let Some(def) = cfg.kinds.get(bid) else {
+        return err("unknown_building", format!("Unknown building '{bid}'."));
+    };
+    let (next_lv, cur_ruined, slots_used, slots_cap, has_prereq) = match ctx.db.provinces.get(prid)
+    {
+        Some(prov) => {
+            let seat_holder = prov
+                .seat_place
+                .as_deref()
+                .and_then(|sp| sim_state::parse_prefixed_id::<sim_core::PlaceId>("l", sp))
+                .and_then(|lid| ctx.db.places.get(lid))
+                .and_then(|pl| pl.holder.as_ref())
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty());
+            let holder = seat_holder
+                .or_else(|| {
+                    prov.region_id
+                        .parse::<sim_core::RegionId>()
+                        .ok()
+                        .and_then(|rid| ctx.db.regions.get(rid))
+                        .and_then(|r| r.holder.as_ref())
+                        .and_then(Value::as_str)
+                        .filter(|s| !s.is_empty())
+                })
+                .unwrap_or("");
+            if holder != sid_s {
+                return err(
+                    "forbidden",
+                    format!("Your sect does not control province '{prov_id_s}'."),
+                );
+            }
+            let b_entry = prov.buildings.as_ref().and_then(|b| b.get(bid));
+            let cur_lv = b_entry.map_or(0, building_level);
+            let ruined = b_entry
+                .and_then(|e| e.get("ruined"))
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let used = sim_world::provinces::buildings::building_slots_used(prov);
+            let cap = sim_world::provinces::buildings::building_slots_cap(prov);
+            let prereq_ok = def.needs.is_empty()
+                || prov
+                    .buildings
+                    .as_ref()
+                    .and_then(|b| b.get(&def.needs))
+                    .map_or(0, building_level)
+                    > 0;
+            (
+                if ruined { cur_lv.max(1) } else { cur_lv + 1 },
+                ruined,
+                used,
+                cap,
+                prereq_ok,
+            )
+        }
+        None => {
+            return err("no_province", format!("Invalid province '{prov_id_s}'."));
+        }
+    };
+    if !has_prereq {
+        return err(
+            "missing_prereq",
+            format!("Building '{bid}' requires '{}' in {prov_id_s}.", def.needs),
+        );
+    }
+    if next_lv == 1 && !cur_ruined && slots_used >= slots_cap {
+        return err(
+            "slots_full",
+            format!(
+                "Province '{prov_id_s}' has no free building slots ({slots_used}/{slots_cap})."
+            ),
+        );
+    }
+    // RC5A-P2-02: Remove fabricated `max_level = 5` cap; only enforce if data authors a positive cap.
+    if let Some(max_lv) = ctx
+        .game_data
+        .and_then(|gd| gd.province_buildings.kinds.get(bid))
+        .and_then(|k| k.get("max_level"))
+        .and_then(DataVal::as_i64)
+        .filter(|&m| m > 0)
+        && !cur_ruined
+        && next_lv > max_lv
+    {
+        return err(
+            "max_level",
+            format!("Building '{bid}' is already at max level {max_lv}."),
+        );
+    }
+    let track_mult = if def.track == "specialty" || def.track == "grand" {
+        1.25
+    } else {
+        1.0
+    };
+    let repair_mult = if cur_ruined { 0.5 } else { 1.0 };
+    let cost = (sim_world::provinces::buildings::building_cost(bid, next_lv).max(50.0)
+        * track_mult
+        * repair_mult)
+        .round();
+    // Debit personal purse (`Holder::Player`) so players cannot farm personal standing/contrib
+    // from sect treasury (`RC505-P0-07`).
+    let payer = ctx.holder_of(pid);
+    if ctx.db.ledger.balance(&payer) < cost {
+        return err(
+            "insufficient_stones",
+            format!("Need {cost:.0} LT from your purse to fund '{bid}'."),
+        );
+    }
+    if let Err(e) = ctx.db.ledger.burn(&payer, cost, &MoneyCause::Works) {
+        return err("insufficient_stones", e.to_string());
+    }
+    if let Some(prov) = ctx.db.provinces.get_mut(prid) {
+        let mut map = prov
+            .buildings
+            .as_ref()
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        map.insert(
+            bid.to_owned(),
+            json!({
+                "kind": bid, "level": next_lv, "ruined": false, "unpaid": 0,
+                "infra": def.infra, "cap_b": def.cap_b,
+                "funded_by_sect": sid.to_string(),
+            }),
+        );
+        prov.buildings = Some(Value::Object(map));
+    }
+    commit_season_budget(ctx, pid, next_season);
+    // Cap contribution gain to avoid infinite free contribution farming.
+    let contrib_gain = (cost / 20.0).clamp(5.0, 250.0).round();
+    let _ = sim_world::sects::members::change_standing(ctx.db, sid, pid, 2.0, contrib_gain);
+    ack(
+        "fund_building",
+        format!(
+            "funded building '{bid}' Lv.{next_lv} in {prov_id_s} (paid {cost:.0} LT, +{contrib_gain:.0} contrib)"
+        ),
+    )
+}

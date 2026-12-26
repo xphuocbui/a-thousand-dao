@@ -159,10 +159,13 @@ impl GodotPcg32 {
         lo.wrapping_add(offset as i32)
     }
 
-    /// Returns a float in `[0.0, 1.0)`, bit-identical to Godot's `RandomPCG::randf()`.
+    /// Returns a float in `[0.0, 1.0]` (inclusive), bit-identical to Godot's `RandomPCG::randf()`.
     ///
     /// Draws `proto_exp_offset` first (returning `0.0` immediately on zero), then draws
-    /// the significand word with top and bottom bits forced to `1`.
+    /// the significand word with top and bottom bits forced to `1`. For the 64 largest odd
+    /// significands (`0xFFFF_FF81..=0xFFFF_FFFF`) with `leading_zeros() == 0`, IEEE-754
+    /// single-precision rounding yields `1.0_f32`, so callers must not assume `< 1.0`
+    /// without clamping.
     pub fn randf(&mut self) -> f32 {
         let proto_exp_offset = self.next_u32();
         if proto_exp_offset == 0 {

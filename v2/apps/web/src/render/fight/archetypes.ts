@@ -319,7 +319,7 @@ export function normalizeVfxUrl(raw: string | undefined): string | null {
   if (clean.startsWith("res://assets/")) {
     return `/assets/${clean.slice("res://assets/".length)}`;
   }
-  if (clean.startsWith("/assets/") || clean.startsWith("http")) {
+  if (clean.startsWith("/assets/") || clean.startsWith("http://") || clean.startsWith("https://")) {
     return clean;
   }
   return null;

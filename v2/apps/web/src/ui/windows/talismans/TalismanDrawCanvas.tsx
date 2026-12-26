@@ -27,6 +27,7 @@ import {
   TALISMAN_SOCKET_STYLE,
   resolveTalismanIcon,
 } from "./talisman_helpers.js";
+import { formatTalismanTierLabel } from "./TalismanArsenalTab.js";
 
 export interface TalismanDrawCanvasProps {
   readonly patterns: readonly TalismanPatternDto[];
@@ -38,6 +39,7 @@ export interface TalismanDrawCanvasProps {
     fn: () => Promise<WindowCommandResult>,
     fxCue?: "seal_glow" | "talisman",
     sfxCue?: "craft_talisman" | "sfx_talisman_brush_seal",
+    opts?: { readonly verifyDrawCount?: boolean },
   ) => Promise<void>;
 }
 
@@ -89,6 +91,9 @@ export function TalismanDrawCanvas({
   };
 
   useEffect(() => {
+    setStrokeCount(0);
+    setInkLength(0);
+    lastPtRef.current = null;
     paintPaperGuide();
   }, [activePattern?.pattern_id]);
 
@@ -111,6 +116,7 @@ export function TalismanDrawCanvas({
 
   const handlePointerDown = (ev: React.PointerEvent<HTMLCanvasElement>): void => {
     drawingRef.current = true;
+    try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch { /* noop */ }
     const pt = getCanvasPoint(ev);
     lastPtRef.current = pt;
     setStrokeCount((c) => c + 1);
@@ -140,7 +146,10 @@ export function TalismanDrawCanvas({
     setInkLength((len) => len + Math.round(dist));
   };
 
-  const finishStroke = (): void => {
+  const finishStroke = (ev?: React.PointerEvent<HTMLCanvasElement>): void => {
+    if (ev !== undefined) {
+      try { ev.currentTarget.releasePointerCapture(ev.pointerId); } catch { /* noop */ }
+    }
     drawingRef.current = false;
     lastPtRef.current = null;
   };
@@ -209,8 +218,9 @@ export function TalismanDrawCanvas({
             }}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
-            onPointerUp={finishStroke}
-            onPointerLeave={finishStroke}
+            onPointerUp={(ev) => finishStroke(ev)}
+            onPointerCancel={(ev) => finishStroke(ev)}
+            onPointerLeave={(ev) => finishStroke(ev)}
           />
         </div>
 
@@ -252,7 +262,7 @@ export function TalismanDrawCanvas({
                     width={14}
                     height={14}
                   />
-                  <span>{humanizeSlug(activePattern.element)} · T{activePattern.tier}</span>
+                  <span>{humanizeSlug(activePattern.element)} · {formatTalismanTierLabel(activePattern.tier)}</span>
                 </div>
               </div>
             </div>
@@ -270,7 +280,7 @@ export function TalismanDrawCanvas({
             >
               {patterns.map((pat) => (
                 <option key={pat.pattern_id} value={pat.pattern_id}>
-                  {pat.name} (T{pat.tier})
+                  {pat.name} ({formatTalismanTierLabel(pat.tier)})
                 </option>
               ))}
             </select>
@@ -285,7 +295,7 @@ export function TalismanDrawCanvas({
               <div
                 style={{
                   height: "100%",
-                  width: `${Math.max(8, flowPct)}%`,
+                  width: `${flowPct}%`,
                   backgroundColor: "var(--ttd-crimson-lacquer)",
                   borderRadius: 2,
                 }}
@@ -293,29 +303,44 @@ export function TalismanDrawCanvas({
             </div>
           </div>
 
+          <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
+            {activePattern !== null && activePattern.is_phu_bao
+              ? uiText(lang, "Phù Bảo cannot be drawn here — use Seal Phù Bảo (requires Core Formation+).", "Phù Bảo không thể họa ở đây — hãy dùng Phong Ấn Phù Bảo (cần Kết Đan+).")
+              : activePattern !== null && !activePattern.known
+                ? uiText(lang, "Study this pattern scroll in the Arsenal tab before inscribing.", "Hãy lĩnh ngộ phù đồ này trong tab Phù Khố trước.")
+                : uiText(lang, "Inscribing spends 1 season and ink spirit stones.", "Khắc phù tiêu tốn 1 quý và linh thạch mua chu sa.")}
+          </div>
+
           <div style={FILTER_ROW_STYLE}>
             <button
               type="button"
               className="ttd-btn ttd-btn-compact ttd-btn-commit"
-              disabled={busyCmd || activePattern === null}
+              disabled={busyCmd || activePattern === null || !activePattern.known || activePattern.is_phu_bao}
+              title={
+                activePattern !== null && activePattern.is_phu_bao
+                  ? uiText(lang, "Seal Phù Bảo in the workshop instead.", "Dùng nút Phong Ấn Phù Bảo.")
+                  : activePattern !== null && !activePattern.known
+                    ? uiText(lang, "Pattern is not yet known.", "Chưa lĩnh ngộ phù đồ này.")
+                    : uiText(lang, "Costs 1 season.", "Tốn 1 quý.")
+              }
               data-testid="btn-talisman-inscribe"
               onClick={() => {
                 if (activePattern === null) return;
                 void onRunAction(
                   () =>
                     dispatchWindowCommand({
-                      kind: "craft_action",
-                      action: "craft",
-                      recipe_id: activePattern.pattern_id,
-                      qty: 1,
-                      target_item_id: null,
+                      kind: "run_turn_verb",
+                      verb: { kind: "draw_talisman" },
+                      count: 1,
+                      target_id: activePattern.pattern_id,
                     }),
                   "seal_glow",
                   "sfx_talisman_brush_seal",
+                  { verifyDrawCount: true },
                 );
               }}
             >
-              {uiText(lang, "Inscribe & Seal", "Khắc Ấn Thành Phù")}
+              {uiText(lang, "Inscribe & Seal (1s)", "Khắc Ấn (1 quý)")}
             </button>
             <button
               type="button"

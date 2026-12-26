@@ -7,6 +7,7 @@ pub mod stats;
 pub use sets::{SetBonusLine, active_bonuses, active_mod_sources, has_any_set_piece};
 pub use slots as equip_slots;
 pub use slots::{
-    ControlOptions, ControlResult, EXTRA_SLOT, EquipConfig, can_equip_in_slot, controlled,
+    ControlOptions, ControlResult, EXTRA_SLOT, EquipConfig, LinearControlOptions,
+    can_equip_in_slot, controlled, controlled_linear, extract_equipped_ids,
 };
 pub use stats::{ARTIFACT_LOCAL_STATS, ItemStatLine, all_lines, is_artifact_local, lines, total};

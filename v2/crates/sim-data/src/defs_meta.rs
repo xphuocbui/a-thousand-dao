@@ -144,10 +144,18 @@ pub struct CastRatingEntryDef {
 /// Complete `cast_ratings.json` bundle (`1,895` entries).
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct CastRatingsDef {
+    /// File schema version (must be `1`).
+    pub schema_version: u32,
+    /// Rankings/ratings data version string (`data_version` in `cast_ratings.json`).
+    pub data_version: String,
     /// Asset digest hash.
     pub asset_digest: String,
     /// World history digest hash.
     pub world_history_version: String,
+    /// `world_history.json` schema/data version this precompute targets.
+    pub world_data_version: u32,
+    /// Total precomputed entry count (`1,895`).
+    pub count: u32,
     /// Precomputed beast count (`44`).
     pub beast_count: u32,
     /// Precomputed cast count (`1,851`).

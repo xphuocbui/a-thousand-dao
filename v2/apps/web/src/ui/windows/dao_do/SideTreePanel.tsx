@@ -11,12 +11,14 @@
 import { useMemo, useState } from "react";
 import type { DaoDoView, DaoSideTreeDto } from "@ttd/bridge-types";
 import { fold } from "../../../l10n/text_norm.js";
+import { trUiText } from "../../../l10n/ui_text.js";
 import {
   WATERMARK_BAGUA_URL,
   isDocumentColorblind,
   resolveElementIcon,
   resolveItemIcon,
 } from "../../components/asset_resolvers.js";
+import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import type { SideTreeCatalogEntry } from "./dao_data_client.js";
 
@@ -25,6 +27,7 @@ export interface SideTreePanelProps {
   readonly catalog: readonly SideTreeCatalogEntry[];
   readonly payWithPill: boolean;
   readonly busy: boolean;
+  readonly readOnly?: boolean;
   readonly onApply: (treeId: string, nodeId: string) => void;
   readonly onUnallocate: (treeId: string, nodeId: string) => void;
   readonly onTogglePill: (val: boolean) => void;
@@ -35,10 +38,13 @@ export function SideTreePanel({
   catalog,
   payWithPill,
   busy,
+  readOnly = false,
   onApply,
   onUnallocate,
   onTogglePill,
 }: SideTreePanelProps) {
+  const locale = useWindowLocale();
+  const l10n = getWindowL10n();
   const [foldedQuery, setFoldedQuery] = useState("");
   const [selectedTreeId, setSelectedTreeId] = useState<string | null>(
     state.side_trees[0]?.tree_id ?? null,
@@ -53,9 +59,9 @@ export function SideTreePanel({
   }, [catalog, foldedQuery]);
 
   const activeTree: DaoSideTreeDto | null =
-    state.side_trees.find((t) => t.tree_id === selectedTreeId) ??
-    state.side_trees[0] ??
-    null;
+    selectedTreeId !== null
+      ? (state.side_trees.find((t) => t.tree_id === selectedTreeId) ?? null)
+      : (state.side_trees[0] ?? null);
 
   const activeTemplate: SideTreeCatalogEntry | null =
     activeTree === null
@@ -77,10 +83,10 @@ export function SideTreePanel({
       <div className="dao-row" style={{ justifyContent: "space-between" }}>
         <div>
           <h2 className="dao-card-title" style={{ marginBottom: 2 }}>
-            Side-Trees (Techniques &amp; Artifacts)
+            {trUiText(locale, "Side-Trees (Techniques & Artifacts)", "Nhánh Phụ (Công Pháp & Pháp Bảo)", "支脉（功法与法宝）", l10n)}
           </h2>
           <div className="dao-muted">
-            Shared budget spent: {state.budget.side} · Unspent: {state.budget.unspent}
+            {trUiText(locale, `Shared budget spent: ${state.budget.side} · Unspent: ${state.budget.unspent}`, `Điểm nhánh phụ: ${state.budget.side} · Còn lại: ${state.budget.unspent}`, `已用支脉点数：${state.budget.side} · 未分配：${state.budget.unspent}`, l10n)}
           </div>
         </div>
         <label className="dao-pill-toggle dao-pill-chip">
@@ -89,7 +95,7 @@ export function SideTreePanel({
             checked={payWithPill}
             onChange={(ev) => onTogglePill(ev.target.checked)}
           />
-          Respec with tay_mach_dan
+          {trUiText(locale, "Respec with Tẩy Mạch Đan", "Tẩy điểm bằng Tẩy Mạch Đan", "使用洗脉丹洗点", l10n)}
         </label>
       </div>
 
@@ -108,13 +114,13 @@ export function SideTreePanel({
           className="dao-card"
           style={{ display: "flex", flexDirection: "column", gap: 8, overflowY: "auto" }}
         >
-          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--ttd-brass-bright)", textTransform: "uppercase" }}>
-            Active Held Trees ({state.side_trees.length})
+          <div style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 700, color: "var(--ttd-brass-bright)", textTransform: "uppercase" }}>
+            {trUiText(locale, "Active Held Trees", "Nhánh Đang Sở Hữu", "已持有支脉", l10n)} ({state.side_trees.length})
           </div>
 
           {state.side_trees.length === 0 ? (
             <div className="dao-muted" style={{ fontStyle: "italic" }}>
-              Equip a technique or artifact with a side-tree to allocate ranks.
+              {trUiText(locale, "Equip a technique or artifact with a side-tree to allocate ranks.", "Trang bị công pháp hoặc pháp bảo có nhánh phụ để phân bổ điểm.", "装备附带支脉的功法或法宝后即可分配点数。", l10n)}
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -164,14 +170,14 @@ export function SideTreePanel({
               gap: 6,
             }}
           >
-            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--ttd-brass-bright)", textTransform: "uppercase" }}>
-              Template Catalog ({filteredCatalog.length})
+            <div style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 700, color: "var(--ttd-brass-bright)", textTransform: "uppercase" }}>
+              {trUiText(locale, "Template Catalog", "Thư Viện Mẫu", "支脉图鉴", l10n)} ({filteredCatalog.length})
             </div>
             <UncontrolledTextInput
               type="search"
               className="ttd-input"
-              placeholder="Filter templates..."
-              ariaLabel="Filter side-tree templates"
+              placeholder={trUiText(locale, "Filter templates...", "Lọc mẫu nhánh phụ...", "筛选支脉模板...", l10n)}
+              ariaLabel={trUiText(locale, "Filter side-tree templates", "Lọc mẫu nhánh phụ", "筛选支脉模板", l10n)}
               onDebouncedChange={(_raw, folded) => setFoldedQuery(folded)}
             />
             <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 280, overflowY: "auto" }}>
@@ -308,11 +314,11 @@ export function SideTreePanel({
                     >
                       <div className="dao-row" style={{ justifyContent: "space-between", width: "100%" }}>
                         <span className="dao-muted">Tier {Math.floor(idx / 3) + 1}</span>
-                        <span style={{ fontSize: 11, fontWeight: 700, color: nd.rank > 0 ? "var(--ttd-amber-wood)" : "var(--ttd-bone-muted)" }}>
+                        <span style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 700, color: nd.rank > 0 ? "var(--ttd-amber-wood)" : "var(--ttd-bone-muted)" }}>
                           {nd.rank}/{nd.max_rank}
                         </span>
                       </div>
-                      <strong style={{ fontSize: 13 }}>{nd.name}</strong>
+                      <strong style={{ fontSize: "var(--ttd-text-small)" }}>{nd.name}</strong>
                       <div className="ttd-kit-bar-trough" style={{ height: 8, width: "100%" }}>
                         <div
                           style={{
@@ -347,29 +353,49 @@ export function SideTreePanel({
                   data-testid="sidetree-node-inspector"
                 >
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <strong style={{ color: "var(--ttd-amber-wood)", fontSize: 14 }}>
-                      {activeNode.name} · Rank {activeNode.rank}/{activeNode.max_rank}
+                    <strong style={{ color: "var(--ttd-amber-wood)", fontSize: "var(--ttd-text-small)" }}>
+                      {activeNode.name} · {trUiText(locale, "Rank", "Bậc", "等级", l10n)} {activeNode.rank}/{activeNode.max_rank}
                     </strong>
                     <div className="dao-muted" style={{ marginTop: 2 }}>{activeNode.desc}</div>
                   </div>
                   <div className="dao-row">
-                    <button
-                      type="button"
-                      className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                      data-testid="btn-sidetree-apply"
-                      disabled={busy || activeNode.rank >= activeNode.max_rank || state.budget.unspent <= 0}
-                      onClick={() => onApply(activeTree.tree_id, activeNode.id)}
-                    >
-                      + Allocate Rank
-                    </button>
+                    {(() => {
+                      const freeRemaining = Math.max(
+                        0,
+                        activeTree.free_remaining ?? activeTree.free_available ?? 0,
+                      );
+                      const noPoints = state.budget.unspent <= 0 && freeRemaining <= 0;
+                      return (
+                        <button
+                          type="button"
+                          className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                          data-testid="btn-sidetree-apply"
+                          disabled={busy || readOnly || activeNode.rank >= activeNode.max_rank || noPoints}
+                          title={
+                            readOnly
+                              ? trUiText(locale, "Read-only inspection.", "Chỉ xem (không thể chỉnh sửa).", "只读查看。", l10n)
+                              : freeRemaining > 0
+                                ? trUiText(locale, `${freeRemaining} free rank(s) available.`, `Còn ${freeRemaining} điểm miễn phí.`, `尚有 ${freeRemaining} 点免费等级。`, l10n)
+                                : state.budget.unspent <= 0
+                                  ? trUiText(locale, "No unspent points in shared pool.", "Không còn điểm chưa phân bổ.", "共享点数池已用尽。", l10n)
+                                  : undefined
+                          }
+                          onClick={() => onApply(activeTree.tree_id, activeNode.id)}
+                        >
+                          {freeRemaining > 0
+                            ? trUiText(locale, `+ Allocate (Free: ${freeRemaining})`, `+ Phân bổ (Miễn phí: ${freeRemaining})`, `+ 分配（免费：${freeRemaining}）`, l10n)
+                            : trUiText(locale, "+ Allocate Rank", "+ Tăng Bậc", "+ 分配等级", l10n)}
+                        </button>
+                      );
+                    })()}
                     <button
                       type="button"
                       className="ttd-btn ttd-btn-compact"
                       data-testid="btn-sidetree-respec"
-                      disabled={busy || activeNode.rank <= 0}
+                      disabled={busy || readOnly || activeNode.rank <= 0}
                       onClick={() => onUnallocate(activeTree.tree_id, activeNode.id)}
                     >
-                      − Respec
+                      {trUiText(locale, "− Respec", "− Tẩy điểm", "− 洗点", l10n)}
                     </button>
                   </div>
                 </div>
@@ -378,7 +404,7 @@ export function SideTreePanel({
           ) : (
             <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 8 }}>
               <h3 className="dao-card-title">
-                {activeTemplate !== null ? activeTemplate.title : "Side-Tree Preview"}
+                {activeTemplate !== null ? activeTemplate.title : trUiText(locale, "Side-Tree Preview", "Xem Trước Nhánh Phụ", "副树预览", l10n)}
               </h3>
               {activeTemplate !== null ? (
                 <>
@@ -392,14 +418,21 @@ export function SideTreePanel({
                       style={{ objectFit: "contain" }}
                     />
                     <span className="dao-muted">
-                      {activeTemplate.kind} {activeTemplate.element ? `· ${activeTemplate.element}` : ""} · {activeTemplate.nodeCount} authored nodes
+                      {activeTemplate.kind} {activeTemplate.element ? `· ${activeTemplate.element}` : ""} ·{" "}
+                      {trUiText(locale, `${activeTemplate.nodeCount} authored nodes`, `${activeTemplate.nodeCount} nút`, `${activeTemplate.nodeCount} 个节点`, l10n)}
                     </span>
                   </div>
                   {activeTemplate.subtitle && <div>{activeTemplate.subtitle}</div>}
                 </>
               ) : (
                 <div className="dao-muted">
-                  Select a side-tree or template from the left switcher to inspect its nodes.
+                  {trUiText(
+                    locale,
+                    "Select a side-tree or template from the left switcher to inspect its nodes.",
+                    "Chọn một nhánh phụ hoặc bản mẫu bên trái để xem các nút.",
+                    "请从左侧列表选择一个副树或模板以查看节点。",
+                    l10n,
+                  )}
                 </div>
               )}
             </div>

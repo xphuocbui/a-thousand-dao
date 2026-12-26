@@ -295,15 +295,15 @@ fn parity_fixtures_62_of_62() {
 
     for f in fixtures {
         let name = f["name"].as_str().unwrap_or("?");
-        let mut k = e.base_k.clone();
-        let pa = match compile_sim_build_json(&mut k, &f["a"]) {
+        let k = e.base_k.clone();
+        let pa = match compile_sim_build_json(&k, &f["a"]) {
             Ok(p) => p,
             Err(err) => {
                 failures.push(format!("{name} compile A: {err}"));
                 continue;
             }
         };
-        let pb = match compile_sim_build_json(&mut k, &f["b"]) {
+        let pb = match compile_sim_build_json(&k, &f["b"]) {
             Ok(p) => p,
             Err(err) => {
                 failures.push(format!("{name} compile B: {err}"));
@@ -312,7 +312,7 @@ fn parity_fixtures_62_of_62() {
         };
         let setup = f
             .get("setup")
-            .map(|s| unpack_setup_json(&mut k, s))
+            .map(|s| unpack_setup_json(&k, s))
             .unwrap_or_default();
 
         if f["chance_free"].as_bool().unwrap_or(false) {
@@ -445,8 +445,8 @@ fn dao_do_effects_70_of_70() {
     assert_eq!(effects.len(), 70);
 
     let probes = &e.vectors["probe_builds"];
-    let mut k = e.base_k.clone();
-    let foe = compile_build_json(&mut k, &e.lib, &probes["rich_b"]).expect("compile rich_b");
+    let k = e.base_k.clone();
+    let foe = compile_build_json(&k, &e.lib, &probes["rich_b"]).expect("compile rich_b");
 
     let mut ok_count = 0usize;
     let mut failures = Vec::new();
@@ -465,7 +465,7 @@ fn dao_do_effects_70_of_70() {
         let probe_name = entry["probe"].as_str().unwrap_or("rich_a");
         let mut build = probes[probe_name].clone();
         build["tree_effects"] = json!([key]);
-        let pa = match compile_build_json(&mut k, &e.lib, &build) {
+        let pa = match compile_build_json(&k, &e.lib, &build) {
             Ok(p) => p,
             Err(err) => {
                 failures.push(format!("dao_do '{key}' compile error: {err}"));
@@ -511,11 +511,11 @@ fn trigger_action_pairs_379_of_379() {
 
     let probes = &e.vectors["probe_builds"];
     let seed = tp["control_seed"].as_u64().unwrap_or(77);
-    let mut k = e.base_k.clone();
-    let foe = compile_build_json(&mut k, &e.lib, &probes["rich_b"]).expect("compile rich_b");
+    let k = e.base_k.clone();
+    let foe = compile_build_json(&k, &e.lib, &probes["rich_b"]).expect("compile rich_b");
 
     // Control match check
-    let ctrl_a = compile_build_json(&mut k, &e.lib, &probes["rich_a"]).expect("compile rich_a");
+    let ctrl_a = compile_build_json(&k, &e.lib, &probes["rich_a"]).expect("compile rich_a");
     let opt = FightOptions {
         fixed_order: true,
         log_enabled: true,
@@ -537,7 +537,7 @@ fn trigger_action_pairs_379_of_379() {
         let eid = entry["example_effect_id"].as_str().unwrap_or("?");
         let mut build = probes["rich_a"].clone();
         build["tree_effects"] = json!([eid]);
-        let pa = match compile_build_json(&mut k, &e.lib, &build) {
+        let pa = match compile_build_json(&k, &e.lib, &build) {
             Ok(p) => p,
             Err(err) => {
                 failures.push(format!("pair {pkey} ({eid}) compile error: {err}"));
@@ -592,13 +592,12 @@ fn not_run_skips_633_of_633() {
     assert_eq!(inert_ok, 633);
 
     let probes = &e.vectors["probe_builds"];
-    let mut k = e.base_k.clone();
-    let foe = compile_build_json(&mut k, &e.lib, &probes["rich_b"]).expect("compile rich_b");
-    let ctrl_a = compile_build_json(&mut k, &e.lib, &probes["rich_a"]).expect("compile rich_a");
+    let k = e.base_k.clone();
+    let foe = compile_build_json(&k, &e.lib, &probes["rich_b"]).expect("compile rich_b");
+    let ctrl_a = compile_build_json(&k, &e.lib, &probes["rich_a"]).expect("compile rich_a");
     let mut with_all_b = probes["rich_a"].clone();
     with_all_b["tree_effects"] = Value::Array(nr_ids);
-    let all_a =
-        compile_build_json(&mut k, &e.lib, &with_all_b).expect("compile rich_a + 633 not_run");
+    let all_a = compile_build_json(&k, &e.lib, &with_all_b).expect("compile rich_a + 633 not_run");
     assert_eq!(all_a.effects.len(), ctrl_a.effects.len());
     assert_eq!(all_a.counter_defs.len(), ctrl_a.counter_defs.len());
     assert_eq!(all_a.states.len(), ctrl_a.states.len());

@@ -12,7 +12,8 @@
   },
   "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "fix-generated": "node scripts/fix_generated_extensions.mjs",
+    "build": "node scripts/fix_generated_extensions.mjs && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {

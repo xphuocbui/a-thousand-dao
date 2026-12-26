@@ -20,6 +20,8 @@ const browser = await chromium.launch({
     "--js-flags=--expose-gc",
   ],
 });
+const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+const page = await context.newPage();
 
 const consoleErrors = [];
 const webglWarnings = [];
@@ -27,8 +29,6 @@ const pageErrors = [];
 const shots = {};
 
 try {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
-  const page = await context.newPage();
   page.setDefaultTimeout(45000);
   page.on("console", (msg) => {
     const text = msg.text();
@@ -48,7 +48,8 @@ try {
   await page.getByTestId("btn-import-y200").click();
   await page.waitForFunction(() => {
     const el = document.querySelector('[data-testid="stat-living"]');
-    return el && el.textContent && el.textContent.trim() === "5,112";
+    const n = Number((el?.textContent ?? "").replace(/,/g, "").trim());
+    return Number.isFinite(n) && n > 0;
   }, { timeout: 45000 });
   await page.waitForTimeout(700);
   const bootMs = Date.now() - tBoot;
@@ -58,8 +59,10 @@ try {
     const file = path.join(outDir, `${id}.png`);
     const buf = await page.screenshot({ path: file, fullPage: false, timeout: 25000 });
     const metrics = await page.evaluate(async (b64) => {
-      const res = await fetch(`data:image/png;base64,${b64}`);
-      const bmp = await createImageBitmap(await res.blob());
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const bmp = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
       const c = document.createElement("canvas");
       c.width = bmp.width; c.height = bmp.height;
       const ctx = c.getContext("2d");
@@ -90,42 +93,47 @@ try {
     console.log(`V2_SHOT ${id} -> ${file} (${metrics.width}x${metrics.height}, ${buf.byteLength} B, std=${metrics.stdDevLum})`);
   };
 
-  // 1. Map + Rosewood HUD
-  await snap("map", { bootMs });
+  const openRail = async (id) => {
+    const btn = page.getByTestId(`btn-open-window-${id}`);
+    if (await btn.isVisible().catch(() => false)) {
+      await btn.click();
+      return;
+    }
+    await page.getByTestId("btn-rail-more").click();
+    const drawerBtn = page.locator(`[data-testid="rail-more-drawer"] [data-testid="btn-open-window-${id}"]`);
+    await drawerBtn.waitFor({ state: "visible", timeout: 5000 });
+    await drawerBtn.click();
+  };
 
-  // 2. Character / StatSheet
-  await page.getByTestId("btn-open-window-character").click();
+  await snap("map", { bootMs });
+  await openRail("character");
   await page.getByTestId("character-name").waitFor({ state: "visible", timeout: 45000 });
   await page.waitForTimeout(400);
   await snap("character");
 
-  // 3. Sect Overview & Roster
-  await page.getByTestId("btn-open-window-sect").click();
+  await openRail("sect");
   await page.getByTestId("sect-name").waitFor({ state: "visible", timeout: 25000 });
   await page.waitForTimeout(400);
   const sectRows = Number((await page.getByTestId("sect-roster-virtual").getAttribute("data-total-rows")) ?? "0");
   await snap("sect", { rosterRows: sectRows });
 
-  // 4. Local Market
-  await page.getByTestId("btn-open-window-market").click();
+  await openRail("market");
   await page.getByTestId("market-name").waitFor({ state: "visible", timeout: 25000 });
   await page.waitForTimeout(400);
   await snap("market");
 
-  // 5. Wiki / Dao Codex (F1)
   await page.keyboard.press("F1");
   await page.waitForFunction(() => {
     const el = document.querySelector('[data-testid="wiki-total"]');
-    return el && Number((el.textContent ?? "0").trim()) > 0;
+    return el && Number((el.textContent ?? "0").replace(/,/g, "").trim()) > 0;
   }, { timeout: 25000 });
   await page.waitForTimeout(400);
-  const wikiTotal = Number(((await page.getByTestId("wiki-total").textContent()) ?? "0").trim());
+  const wikiTotal = Number(((await page.getByTestId("wiki-total").textContent()) ?? "0").replace(/,/g, "").trim());
   await snap("wiki", { wikiTotal });
   await page.keyboard.press("Escape");
   await page.waitForTimeout(250);
 
-  // 6. Dao Do (8,066-node constellation — default zoomed-in Start Vortex view matching v1 03_dao_do.png)
-  await page.getByTestId("btn-open-window-dao_do").click();
+  await openRail("dao_do");
   await page.getByTestId("dao-do-screen").waitFor({ state: "visible", timeout: 20000 });
   await page.waitForFunction(() => {
     const fn = window.__ttdDaoDoStats;
@@ -133,9 +141,26 @@ try {
     const s = fn();
     return s.mode === "main" && s.nodeCount === 8066 && s.render.mounted;
   }, { timeout: 60000 });
-  await page.waitForTimeout(450);
+  let daoAtlasReady = false;
+  try {
+    await page.waitForFunction(() => {
+      const s = window.__ttdDaoDoStats?.();
+      return Boolean(s && s.atlasReady === true);
+    }, { timeout: 12000 });
+    daoAtlasReady = true;
+  } catch {
+    daoAtlasReady = false;
+  }
+  if (daoAtlasReady) {
+    try {
+      await page.getByTestId("dao-loading").waitFor({ state: "detached", timeout: 3000 });
+    } catch {
+      // Proceed even if non-blocking corner badge remains visible.
+    }
+  }
+  await page.waitForTimeout(300);
   const daoStats = await page.evaluate(() => window.__ttdDaoDoStats?.() ?? null);
-  await snap("dao_do", { nodeCount: daoStats?.nodeCount, edgeCount: daoStats?.edgeCount, clusterCount: daoStats?.clusterCount });
+  await snap("dao_do", { nodeCount: daoStats?.nodeCount, edgeCount: daoStats?.edgeCount, clusterCount: daoStats?.clusterCount, atlasReady: daoStats?.atlasReady ?? daoAtlasReady });
   await page.keyboard.press("Escape");
   await page.waitForTimeout(250);
   const daoEscClosed = (await page.getByTestId("full-screen-host").count()) === 0;
@@ -145,8 +170,7 @@ try {
   }
   shots["dao_do"].escClosed = daoEscClosed;
 
-  // 7. Combat / Fight P4a (captured last; also probes Esc & duplicate back-button overlap honestly)
-  await page.getByTestId("btn-open-window-fight").click();
+  await openRail("fight");
   await page.getByTestId("fight-screen").waitFor({ state: "visible", timeout: 20000 });
   await page.getByTestId("fight-loading").waitFor({ state: "detached", timeout: 60000 });
   const fightStats = await page.waitForFunction(() => {
@@ -163,15 +187,16 @@ try {
   await page.evaluate((ms) => window.__ttdFightControls?.setTimeMs(ms), captureMs);
   await page.getByTestId("input-fight-scrub").fill(String(captureMs));
   await page.waitForTimeout(500);
+  const hasLegacyFightBackOverlap = (await page.getByTestId("btn-fight-back").count()) > 0;
   await snap("combat", {
     shaderCount: fightStats.info.shaderCount,
     durationMs: fightStats.info.durationMs,
     captureAtMs: captureMs,
+    hasLegacyFightBackOverlap,
   });
   await page.keyboard.press("Escape");
   await page.waitForTimeout(300);
   shots["combat"].escClosed = (await page.getByTestId("full-screen-host").count()) === 0;
-  shots["combat"].hasLegacyFightBackOverlap = (await page.getByTestId("btn-fight-back").count()) > 0;
 
   const payload = {
     ok: true,

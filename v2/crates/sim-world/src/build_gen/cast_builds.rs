@@ -51,19 +51,32 @@ pub fn apply_cast_build_to_person(
     if !entry.aux_tech.is_empty() {
         person.aux_tech.clone_from(&entry.aux_tech);
     }
-    let mut els = serde_json::Map::new();
-    for (k, &v) in entry.elements.iter() {
-        els.insert(k.clone(), Value::from(v));
+    let mut lc = match person.linh_can.take() {
+        Some(Value::Object(m)) => m,
+        _ => serde_json::Map::new(),
+    };
+    if !entry.elements.is_empty() {
+        let mut els = serde_json::Map::new();
+        for (k, &v) in entry.elements.iter() {
+            els.insert(k.clone(), Value::from(v));
+        }
+        lc.insert("elements".to_owned(), Value::Object(els));
+    } else if !lc.contains_key("elements") {
+        lc.insert("elements".to_owned(), json!({}));
     }
-    let mut vars = serde_json::Map::new();
-    for (k, &v) in entry.variants.iter() {
-        vars.insert(k.clone(), Value::from(v));
+    if !entry.variants.is_empty() {
+        let mut vars = serde_json::Map::new();
+        for (k, &v) in entry.variants.iter() {
+            vars.insert(k.clone(), Value::from(v));
+        }
+        lc.insert("variants".to_owned(), Value::Object(vars));
+    } else if !lc.contains_key("variants") {
+        lc.insert("variants".to_owned(), json!({}));
     }
-    person.linh_can = Some(json!({
-        "elements": els,
-        "variants": vars,
-        "road": {},
-    }));
+    if !lc.contains_key("road") {
+        lc.insert("road".to_owned(), json!({}));
+    }
+    person.linh_can = Some(Value::Object(lc));
     person.tree_nodes.clone_from(&entry.open_tree_nodes);
     if !entry.capabilities.is_empty() {
         person.capabilities = Some(Value::Array(
@@ -71,6 +84,7 @@ pub fn apply_cast_build_to_person(
         ));
     }
     person.build_source = Some("cast_build".to_owned());
+    db.mark_hook_dirty(person_id);
     true
 }
 

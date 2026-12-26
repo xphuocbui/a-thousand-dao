@@ -31,9 +31,9 @@ export function PlaceholderArt({
     width,
     height,
     borderRadius: 3,
-    border: "1px solid magenta",
+    border: "1px solid var(--ttd-placeholder-border)",
     backgroundImage:
-      "repeating-linear-gradient(-45deg, hsl(300 100% 50% / 0.42) 0px, hsl(300 100% 50% / 0.42) 5px, var(--ttd-recess) 5px, var(--ttd-recess) 10px)",
+      "repeating-linear-gradient(-45deg, var(--ttd-placeholder-stripe) 0px, var(--ttd-placeholder-stripe) 5px, var(--ttd-recess) 5px, var(--ttd-recess) 10px)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -45,7 +45,7 @@ export function PlaceholderArt({
     padding: "1px 3px",
     borderRadius: 2,
     backgroundColor: "var(--ttd-recess-translucent)",
-    border: "1px solid magenta",
+    border: "1px solid var(--ttd-placeholder-border)",
     color: "var(--ttd-bone)",
     fontSize: "var(--ttd-text-xs)",
     fontWeight: 700,
@@ -64,7 +64,6 @@ export function PlaceholderArt({
       style={frameStyle}
       role="img"
       aria-label={title ?? label}
-      title={title ?? label}
       data-testid={testId}
       data-placeholder-art="true"
     >

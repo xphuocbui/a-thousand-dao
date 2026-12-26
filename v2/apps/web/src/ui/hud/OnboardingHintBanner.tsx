@@ -8,6 +8,7 @@
  */
 
 import type { CSSProperties } from "react";
+import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
 
 export interface OnboardingHintDescriptor {
   readonly id: string;
@@ -104,9 +105,10 @@ export function OnboardingHintBanner({
     return null;
   }
 
-  const badgeLabel = locale === "vi" ? "Gợi ý" : "Hint";
-  const wikiLabel = locale === "vi" ? "Bách khoa (F1)" : "Wiki (F1)";
-  const gotItLabel = locale === "vi" ? "Đã hiểu" : "Got it";
+  const isPseudo = locale === PSEUDO_LOCALE;
+  const badgeLabel = isPseudo ? pseudoTransform("Hint") : locale === "vi" ? "Gợi ý" : locale === "zh_CN" ? "提示" : "Hint";
+  const wikiLabel = isPseudo ? pseudoTransform("Wiki (F1)") : locale === "vi" ? "Bách khoa (F1)" : locale === "zh_CN" ? "百科 (F1)" : "Wiki (F1)";
+  const gotItLabel = isPseudo ? pseudoTransform("Got it") : locale === "vi" ? "Đã hiểu" : locale === "zh_CN" ? "知道了" : "Got it";
 
   return (
     <aside
@@ -115,6 +117,7 @@ export function OnboardingHintBanner({
       aria-label={`${badgeLabel}: ${hint.text}`}
       data-testid="onboarding-hint-banner"
       data-hint-id={hint.id}
+      data-wiki-target={hint.wikiTarget ?? ""}
       style={{
         ...CONTAINER_STYLE,
         padding: compact ? "3px 8px" : "5px 10px",

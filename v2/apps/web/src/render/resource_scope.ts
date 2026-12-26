@@ -77,17 +77,29 @@ export class ResourceScope {
     return this.own(new THREE.WebGLRenderTarget(width, height, options));
   }
 
-  /** Releases every owned resource in reverse (LIFO) order. Safe to call repeatedly. */
+  /** Releases every owned resource in reverse (LIFO) order, continuing even if one throws. */
   dispose(): void {
     if (this.disposed) {
       return;
     }
     this.disposed = true;
+    let hasError = false;
+    let firstError: unknown;
     while (this.disposers.length > 0) {
       const cleanup = this.disposers.pop();
       if (cleanup !== undefined) {
-        cleanup();
+        try {
+          cleanup();
+        } catch (err: unknown) {
+          if (!hasError) {
+            hasError = true;
+            firstError = err;
+          }
+        }
       }
+    }
+    if (hasError) {
+      throw firstError;
     }
   }
 

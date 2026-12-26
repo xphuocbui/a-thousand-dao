@@ -31,4 +31,8 @@ sect_name: string | null,
 /**
  * Inherited Linh Thach estimate.
  */
-estate_lt: number, };
+estate_lt: number, 
+/**
+ * Karma required to succeed into this heir.
+ */
+karma_cost: number, };

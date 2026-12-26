@@ -17,7 +17,6 @@ import {
   NON_COMBAT_FX_SPECS,
   computeFlipbookFrame,
   resolveNonCombatFxSpec,
-  rgbTupleToCss,
   sampleSparkMotes,
   type FlipbookFrameSample,
   type LegacyNonCombatFxKind,
@@ -28,6 +27,15 @@ import {
   type RgbTuple,
   type SparkMoteSample,
 } from "./non_combat_catalog.js";
+import {
+  createFxDom,
+  mountFxBackdrop,
+  syncFxDomNode,
+  type BackdropLook,
+  type BackdropMode,
+  type PooledFxDom,
+} from "./non_combat_fx_dom.js";
+import { releaseFlipbookCanvasCache, retainFlipbookCanvasCache } from "./non_combat_fx_canvas.js";
 
 export {
   NON_COMBAT_FLIPBOOKS,
@@ -94,21 +102,19 @@ export interface FxEnvelopeSample {
 export const MAX_FLASHES_PER_SECOND = 3;
 export const FLASH_WINDOW_MS = 1000;
 export const MIN_FLASH_GAP_MS = 340;
-
-type BackdropMode = "storm_sky" | "spirit_array" | "samsara";
-
-interface PooledFxDom {
-  readonly root: HTMLElement;
-  readonly bloom: HTMLElement;
-  readonly ring: HTMLElement;
-  readonly aura: HTMLElement | null;
-  readonly flipbook: HTMLElement | null;
-  readonly sparks: readonly HTMLElement[];
-}
+/** v1 `non_combat_vfx_fx.gd`: stricter photosensitive rate cap for `divine_ripple`. */
+export const DIVINE_RIPPLE_MAX_PER_SEC = 2;
+export const DIVINE_RIPPLE_MIN_GAP_MS = 500;
+const MAX_ACTIVE_FX = 12;
+const DEFAULT_BACKDROP_OPACITY = 0.28;
 
 function clamp01(value: number): number {
   if (!Number.isFinite(value)) return 0;
   return value <= 0 ? 0 : value >= 1 ? 1 : value;
+}
+
+function wallNowMs(): number {
+  return typeof performance === "undefined" ? Date.now() : performance.now();
 }
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
@@ -146,12 +152,20 @@ export class NonCombatFxController {
   private nextId = 1;
   private disposed = false;
   private reducedMotionDefault: boolean;
+  /** Monotonic flash clock. Every caller time base (wall, explicit, `advance`) maps onto it. */
   private clockMs = 0;
+  private wallOffsetMs = -wallNowMs();
+  private explicitOffsetMs: number | null = null;
   private readonly flashTimestampsMs: number[] = [];
+  private readonly divineRippleTimestampsMs: number[] = [];
   private readonly active: ActiveFxInstance[] = [];
-  private overlayRoot: HTMLElement | null = null;
+  private backdropRoot: HTMLElement | null = null;
+  private fxLayerRoot: HTMLElement | null = null;
+  private overlayCleanup: (() => void) | null = null;
   private backdropNode: HTMLElement | null = null;
   private backdropMode: BackdropMode | null = null;
+  /** Backdrop owned by the screen itself; cue backdrops borrow the layer and hand it back. */
+  private attachedBackdrop: BackdropLook | null = null;
   private readonly domById = new Map<number, PooledFxDom>();
   private readonly autoAnimate: boolean;
   private rafId: number | null = null;
@@ -161,45 +175,110 @@ export class NonCombatFxController {
     this.reducedMotionDefault = reducedMotion;
     this.autoAnimate =
       options.autoAnimate ?? (typeof requestAnimationFrame === "function" && typeof cancelAnimationFrame === "function");
+    retainFlipbookCanvasCache();
   }
 
   setReducedMotion(enabled: boolean): void {
     this.reducedMotionDefault = enabled;
+    if (this.attachedBackdrop !== null) {
+      this.attachedBackdrop = { ...this.attachedBackdrop, reducedMotion: enabled };
+    }
+    if (enabled) {
+      for (let i = 0; i < this.active.length; i += 1) {
+        const fx = this.active[i];
+        if (fx === undefined || fx.reducedMotion) continue;
+        const calmed: ActiveFxInstance = { ...fx, reducedMotion: true, flipbookUrl: null };
+        this.active[i] = calmed;
+        const dom = this.domById.get(fx.id);
+        if (dom !== undefined) {
+          dom.root.setAttribute("data-reduced-motion", "true");
+          dom.root.removeAttribute("data-fx-flipbook");
+          if (dom.flipbook !== null) {
+            dom.flipbook.getContext?.("2d")?.clearRect(0, 0, dom.flipbook.width, dom.flipbook.height);
+            dom.flipbook.remove();
+            this.domById.set(fx.id, { ...dom, flipbook: null });
+          }
+        }
+        this.syncDom(calmed);
+      }
+    }
+    this.refreshBackdrop();
   }
 
   getReducedMotion(): boolean {
     return this.reducedMotionDefault;
   }
 
-  /** Attaches a non-interactive (`pointer-events: none`) container for visual FX layers. */
+  /**
+   * Attaches two non-interactive (`pointer-events: none`) sibling layers so persistent
+   * backdrops sit strictly behind `zIndex: 10` route content (`zIndex: 1`, first child)
+   * while foreground FX bursts sit strictly above it (`zIndex: 25`, last child; RC07-P0-01).
+   */
   attachOverlay(parent: HTMLElement): void {
     if (this.disposed) return;
     this.detachOverlay();
-    const el = parent.ownerDocument.createElement("div");
-    el.setAttribute("data-non-combat-fx", "true");
-    el.style.position = "absolute";
-    el.style.inset = "0";
-    el.style.overflow = "hidden";
-    el.style.pointerEvents = "none";
-    el.style.zIndex = "5";
-    parent.appendChild(el);
-    this.overlayRoot = el;
+    const doc = parent.ownerDocument;
+    const backdropEl = doc.createElement("div");
+    backdropEl.setAttribute("data-non-combat-fx-backdrop", "true");
+    backdropEl.style.position = "absolute";
+    backdropEl.style.inset = "0";
+    backdropEl.style.overflow = "hidden";
+    backdropEl.style.pointerEvents = "none";
+    backdropEl.style.zIndex = "1";
+    parent.insertBefore(backdropEl, parent.firstChild);
+
+    const fxEl = doc.createElement("div");
+    fxEl.setAttribute("data-non-combat-fx", "true");
+    fxEl.style.position = "absolute";
+    fxEl.style.inset = "0";
+    fxEl.style.overflow = "hidden";
+    fxEl.style.pointerEvents = "none";
+    fxEl.style.zIndex = "25";
+    parent.appendChild(fxEl);
+
+    this.backdropRoot = backdropEl;
+    this.fxLayerRoot = fxEl;
+    // Pin overlay slices to visible viewport when attached onto a scrollable route (RC507-P1-10).
+    const syncViewportSlice = (): void => {
+      const scrollable = parent.scrollHeight > parent.clientHeight + 1;
+      const topCss = scrollable ? `${parent.scrollTop}px` : "0";
+      const heightCss = scrollable ? `${parent.clientHeight}px` : "100%";
+      backdropEl.style.top = topCss;
+      backdropEl.style.bottom = scrollable ? "auto" : "0";
+      backdropEl.style.height = heightCss;
+      fxEl.style.top = topCss;
+      fxEl.style.bottom = scrollable ? "auto" : "0";
+      fxEl.style.height = heightCss;
+    };
+    syncViewportSlice();
+    parent.addEventListener("scroll", syncViewportSlice, { passive: true });
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver === "function") {
+      ro = new ResizeObserver(syncViewportSlice);
+      ro.observe(parent);
+    }
+    this.overlayCleanup = () => {
+      parent.removeEventListener("scroll", syncViewportSlice);
+      ro?.disconnect();
+    };
+    this.refreshBackdrop();
+    for (const fx of this.active) {
+      this.syncDom(fx);
+    }
   }
 
   detachOverlay(): void {
-    for (const dom of this.domById.values()) {
-      dom.root.remove();
-    }
+    this.overlayCleanup?.();
+    this.overlayCleanup = null;
+    for (const dom of this.domById.values()) dom.root.remove();
     this.domById.clear();
-    if (this.backdropNode !== null) {
-      this.backdropNode.remove();
-      this.backdropNode = null;
-      this.backdropMode = null;
-    }
-    if (this.overlayRoot !== null) {
-      this.overlayRoot.remove();
-      this.overlayRoot = null;
-    }
+    this.backdropNode?.remove();
+    this.backdropNode = null;
+    this.backdropMode = null;
+    this.backdropRoot?.remove();
+    this.backdropRoot = null;
+    this.fxLayerRoot?.remove();
+    this.fxLayerRoot = null;
   }
 
   /** Triggers any legacy FX kind or screen cue while enforcing `<= 3 flash/s`. */
@@ -208,12 +287,21 @@ export class NonCombatFxController {
     options: NonCombatFxOptions = {},
     nowMs?: number,
   ): FxTriggerResult {
-    if (this.disposed) {
-      return { triggered: false, id: null, reason: "disposed" };
-    }
+    if (this.disposed) return { triggered: false, id: null, reason: "disposed" };
     const spec = resolveNonCombatFxSpec(kind);
-    const ts = nowMs ?? this.clockMs;
-    if (spec.flashClass) {
+    const reducedMotion = options.reducedMotion ?? this.reducedMotionDefault;
+    const ts = this.syncClock(nowMs);
+    if (kind === "divine_ripple" && !reducedMotion) {
+      this.pruneWindow(this.divineRippleTimestampsMs, ts);
+      const lastRippleTs = this.divineRippleTimestampsMs[this.divineRippleTimestampsMs.length - 1];
+      if (
+        this.divineRippleTimestampsMs.length >= DIVINE_RIPPLE_MAX_PER_SEC ||
+        (lastRippleTs !== undefined && ts - lastRippleTs < DIVINE_RIPPLE_MIN_GAP_MS)
+      ) {
+        return { triggered: false, id: null, reason: "flash_rate_limit" };
+      }
+    }
+    if (spec.flashClass && !reducedMotion) {
       this.pruneFlashWindow(ts);
       const lastTs = this.flashTimestampsMs[this.flashTimestampsMs.length - 1];
       if (
@@ -224,10 +312,20 @@ export class NonCombatFxController {
       }
       this.flashTimestampsMs.push(ts);
     }
+    if (kind === "divine_ripple" && !reducedMotion) this.divineRippleTimestampsMs.push(ts);
+
+    let evictedBackdrop = false;
+    while (this.active.length >= MAX_ACTIVE_FX) {
+      const evicted = this.active.shift();
+      if (evicted !== undefined) {
+        if (resolveNonCombatFxSpec(evicted.kind).persistentBackdrop !== "none") evictedBackdrop = true;
+        const evictedDom = this.domById.get(evicted.id);
+        if (evictedDom !== undefined) { evictedDom.root.remove(); this.domById.delete(evicted.id); }
+      }
+    }
 
     const id = this.nextId;
     this.nextId += 1;
-    const reducedMotion = options.reducedMotion ?? this.reducedMotionDefault;
     const durationSec = Math.max(
       0.1,
       options.durationSec ?? (reducedMotion ? Math.min(0.45, spec.durationSec) : spec.durationSec),
@@ -241,7 +339,7 @@ export class NonCombatFxController {
       reducedMotion,
       centerXNorm: clamp01(options.centerXNorm ?? spec.centerXNorm),
       centerYNorm: clamp01(options.centerYNorm ?? spec.centerYNorm),
-      flipbookUrl: options.flipbookUrl !== undefined ? options.flipbookUrl : spec.flipbookUrl,
+      flipbookUrl: reducedMotion ? null : (options.flipbookUrl !== undefined ? options.flipbookUrl : spec.flipbookUrl),
       cols: spec.cols,
       rows: spec.rows,
       additive: spec.additive,
@@ -252,9 +350,7 @@ export class NonCombatFxController {
       coreRgb: spec.coreRgb,
     };
     this.active.push(instance);
-    if (spec.persistentBackdrop !== "none") {
-      this.mountBackdrop(spec.persistentBackdrop, instance.accentRgb, reducedMotion);
-    }
+    if (evictedBackdrop || spec.persistentBackdrop !== "none") this.refreshBackdrop();
     this.syncDom(instance);
     this.ensureRafRunning();
     return { triggered: true, id, reason: "ok" };
@@ -272,17 +368,17 @@ export class NonCombatFxController {
   /** Mounts or updates the storm-sky backdrop for Heavenly Tribulation screens. */
   attachStormSkyBackdrop(reducedMotion?: boolean): void {
     const spec = resolveNonCombatFxSpec("tribulation");
-    this.mountBackdrop("storm_sky", spec.accentRgb, reducedMotion ?? this.reducedMotionDefault);
+    this.setAttachedBackdrop("storm_sky", spec.accentRgb, reducedMotion);
   }
 
   /** Mounts or updates the rotating Cave Abode spirit-array layer (`tierLevel: 1..5`). */
   attachSpiritArrayLayer(tierLevel = 1, reducedMotion?: boolean): void {
     const spec = resolveNonCombatFxSpec("spirit_array");
     const clampedTier = Math.min(5, Math.max(1, Math.floor(tierLevel)));
-    this.mountBackdrop(
+    this.setAttachedBackdrop(
       "spirit_array",
       spec.accentRgb,
-      reducedMotion ?? this.reducedMotionDefault,
+      reducedMotion,
       0.18 + 0.038 * (clampedTier - 1),
     );
   }
@@ -290,7 +386,13 @@ export class NonCombatFxController {
   /** Mounts or updates the slow Samsara succession backdrop. */
   attachSamsaraBackdrop(reducedMotion?: boolean): void {
     const spec = resolveNonCombatFxSpec("samsara_backdrop");
-    this.mountBackdrop("samsara", spec.accentRgb, reducedMotion ?? this.reducedMotionDefault, 0.22);
+    this.setAttachedBackdrop("samsara", spec.accentRgb, reducedMotion, 0.22);
+  }
+
+  /** Removes the screen-owned backdrop; a running cue keeps its own until it ends. */
+  clearBackdrop(): void {
+    this.attachedBackdrop = null;
+    this.refreshBackdrop();
   }
 
   /** Fires a single rate-limited tribulation lightning flash using `imp_thunder_cloud.webp`. */
@@ -316,14 +418,22 @@ export class NonCombatFxController {
     if (this.disposed) return;
     const dt = Math.max(0, Number.isFinite(dtSeconds) ? dtSeconds : 0);
     this.clockMs += dt * 1000;
-    this.pruneFlashWindow(this.clockMs);
+    // A caller stepping time by hand moves ahead of the wall clock: carry on from there.
+    this.wallOffsetMs = Math.max(this.wallOffsetMs, this.clockMs - wallNowMs());
+    this.stepActive(dt);
+  }
 
+  private stepActive(dt: number): void {
+    this.pruneFlashWindow(this.clockMs);
+    this.pruneWindow(this.divineRippleTimestampsMs, this.clockMs);
+    let expired = false;
     for (let i = this.active.length - 1; i >= 0; i -= 1) {
       const current = this.active[i];
       if (current === undefined) continue;
       const nextElapsed = current.elapsedSec + dt;
       if (nextElapsed >= current.durationSec) {
         this.active.splice(i, 1);
+        expired = true;
         const dom = this.domById.get(current.id);
         if (dom !== undefined) {
           dom.root.remove();
@@ -335,9 +445,25 @@ export class NonCombatFxController {
         this.syncDom(updated);
       }
     }
+    if (expired) this.refreshBackdrop();
     if (this.active.length === 0) {
       this.stopRaf();
     }
+  }
+
+  /**
+   * Moves the flash clock to "now" and returns it. The first explicit `nowMs` anchors the
+   * caller's time base to the clock, so mixing explicit and omitted times stays consistent.
+   */
+  private syncClock(nowMs?: number): number {
+    if (this.autoAnimate) {
+      this.clockMs = Math.max(this.clockMs, wallNowMs() + this.wallOffsetMs);
+    }
+    if (nowMs !== undefined && Number.isFinite(nowMs)) {
+      this.explicitOffsetMs ??= this.clockMs - nowMs;
+      this.clockMs = Math.max(this.clockMs, nowMs + this.explicitOffsetMs);
+    }
+    return this.clockMs;
   }
 
   private ensureRafRunning(): void {
@@ -355,7 +481,8 @@ export class NonCombatFxController {
       this.lastRafMs = tsMs;
       if (prev !== null) {
         const dtSec = Math.min(0.1, Math.max(0, (tsMs - prev) / 1000));
-        this.advance(dtSec);
+        this.syncClock();
+        this.stepActive(dtSec);
       }
       if (!this.disposed && this.active.length > 0) {
         this.rafId = requestAnimationFrame(tick);
@@ -381,148 +508,79 @@ export class NonCombatFxController {
   }
 
   getRecentFlashCount(nowMs?: number): number {
-    this.pruneFlashWindow(nowMs ?? this.clockMs);
+    this.pruneFlashWindow(this.syncClock(nowMs));
     return this.flashTimestampsMs.length;
   }
 
   /** Releases all active instances and removes all overlay/backdrop DOM nodes cleanly. */
   dispose(): void {
+    if (this.disposed) return;
     this.disposed = true;
+    this.attachedBackdrop = null;
     this.stopRaf();
     this.active.length = 0;
     this.flashTimestampsMs.length = 0;
+    this.divineRippleTimestampsMs.length = 0;
     this.detachOverlay();
+    releaseFlipbookCanvasCache();
+  }
+
+  private pruneWindow(list: number[], nowMs: number): void {
+    while (list.length > 0 && nowMs - (list[0] ?? 0) >= FLASH_WINDOW_MS) {
+      list.shift();
+    }
   }
 
   private pruneFlashWindow(nowMs: number): void {
-    while (
-      this.flashTimestampsMs.length > 0 &&
-      nowMs - (this.flashTimestampsMs[0] ?? 0) >= FLASH_WINDOW_MS
-    ) {
-      this.flashTimestampsMs.shift();
-    }
+    this.pruneWindow(this.flashTimestampsMs, nowMs);
   }
 
-  private mountBackdrop(
+  private setAttachedBackdrop(
     mode: BackdropMode,
     accentRgb: RgbTuple,
-    reducedMotion: boolean,
-    opacity = 0.28,
+    reducedMotion = this.reducedMotionDefault,
+    opacity = DEFAULT_BACKDROP_OPACITY,
   ): void {
-    this.backdropMode = mode;
-    if (this.overlayRoot === null) return;
-    const doc = this.overlayRoot.ownerDocument;
-    if (this.backdropNode === null) {
-      const node = doc.createElement("div");
-      node.setAttribute("data-fx-backdrop", mode);
-      node.style.position = "absolute";
-      node.style.inset = "0";
-      node.style.pointerEvents = "none";
-      node.style.zIndex = "0";
-      this.overlayRoot.insertBefore(node, this.overlayRoot.firstChild);
-      this.backdropNode = node;
+    if (this.disposed) return;
+    this.attachedBackdrop = { mode, accentRgb, reducedMotion, opacity };
+    this.refreshBackdrop();
+  }
+
+  /** Shows the newest running cue's backdrop, else the screen's own, else none. */
+  private refreshBackdrop(): void {
+    let look = this.attachedBackdrop;
+    for (const fx of this.active) {
+      const mode = resolveNonCombatFxSpec(fx.kind).persistentBackdrop;
+      if (mode === "none") continue;
+      if (mode === this.attachedBackdrop?.mode) {
+        if (fx.reducedMotion && look !== null && !look.reducedMotion) look = { ...look, reducedMotion: true };
+        continue;
+      }
+      const { accentRgb, reducedMotion } = fx;
+      look = { mode, accentRgb, reducedMotion, opacity: DEFAULT_BACKDROP_OPACITY };
     }
-    this.backdropNode.setAttribute("data-fx-backdrop", mode);
-    this.backdropNode.setAttribute("data-reduced-motion", reducedMotion ? "true" : "false");
-    const c1 = rgbTupleToCss(accentRgb, mode === "storm_sky" ? 0.30 : opacity);
-    const c0 = rgbTupleToCss([0.06, 0.05, 0.09], mode === "storm_sky" ? 0.72 : 0.08);
-    this.backdropNode.style.background = `radial-gradient(circle at 50% 45%, ${c1} 0%, ${c0} 72%)`;
+    if (look !== null) {
+      this.mountBackdrop(look);
+      return;
+    }
+    this.backdropNode?.remove();
+    this.backdropNode = null;
+    this.backdropMode = null;
+  }
+
+  private mountBackdrop(look: BackdropLook): void {
+    this.backdropMode = look.mode;
+    if (this.backdropRoot === null) return;
+    this.backdropNode = mountFxBackdrop(this.backdropRoot, this.backdropNode, look);
   }
 
   private syncDom(fx: ActiveFxInstance): void {
-    if (this.overlayRoot === null) return;
-    const doc = this.overlayRoot.ownerDocument;
+    if (this.fxLayerRoot === null) return;
     let dom = this.domById.get(fx.id);
     if (dom === undefined) {
-      const root = doc.createElement("div");
-      root.setAttribute("data-fx-kind", fx.kind);
-      root.setAttribute("data-reduced-motion", fx.reducedMotion ? "true" : "false");
-      if (fx.flipbookUrl !== null) root.setAttribute("data-fx-flipbook", fx.flipbookUrl);
-      root.style.position = "absolute";
-      root.style.left = `${(fx.centerXNorm * 100).toFixed(1)}%`;
-      root.style.top = `${(fx.centerYNorm * 100).toFixed(1)}%`;
-      root.style.width = `${fx.sizePx}px`;
-      root.style.height = `${fx.sizePx}px`;
-      root.style.pointerEvents = "none";
-      root.style.transformOrigin = "center center";
-
-      let aura: HTMLElement | null = null;
-      if (fx.auraColumn) {
-        aura = doc.createElement("div");
-        aura.style.position = "absolute";
-        aura.style.inset = "-24% 18%";
-        aura.style.background = `linear-gradient(0deg, ${rgbTupleToCss(fx.accentRgb, 0)} 0%, ${rgbTupleToCss(fx.accentRgb, 0.34)} 50%, ${rgbTupleToCss(fx.coreRgb, 0)} 100%)`;
-        aura.style.mixBlendMode = "screen";
-        root.appendChild(aura);
-      }
-
-      const bloom = doc.createElement("div");
-      bloom.style.position = "absolute";
-      bloom.style.inset = "0";
-      bloom.style.borderRadius = "50%";
-      bloom.style.background = `radial-gradient(circle, ${rgbTupleToCss(fx.coreRgb, 0.52)} 0%, ${rgbTupleToCss(fx.accentRgb, 0.28)} 42%, ${rgbTupleToCss(fx.accentRgb, 0)} 74%)`;
-      bloom.style.mixBlendMode = "screen";
-      root.appendChild(bloom);
-
-      const ring = doc.createElement("div");
-      ring.style.position = "absolute";
-      ring.style.inset = "8%";
-      ring.style.borderRadius = "50%";
-      ring.style.border = `2px solid ${rgbTupleToCss(fx.accentRgb, 0.85)}`;
-      root.appendChild(ring);
-
-      let flipbook: HTMLElement | null = null;
-      if (!fx.reducedMotion && fx.flipbookUrl !== null) {
-        flipbook = doc.createElement("div");
-        flipbook.style.position = "absolute";
-        flipbook.style.inset = "0";
-        flipbook.style.backgroundImage = `url("${fx.flipbookUrl}")`;
-        flipbook.style.backgroundRepeat = "no-repeat";
-        flipbook.style.backgroundSize = `${fx.cols * 100}% ${fx.rows * 100}%`;
-        flipbook.style.mixBlendMode = fx.additive ? "screen" : "normal";
-        root.appendChild(flipbook);
-      }
-
-      const sparks: HTMLElement[] = [];
-      for (let i = 0; i < fx.sparkCount; i += 1) {
-        const dot = doc.createElement("div");
-        dot.style.position = "absolute";
-        dot.style.left = "50%";
-        dot.style.top = "50%";
-        dot.style.borderRadius = "50%";
-        dot.style.backgroundColor = rgbTupleToCss(fx.coreRgb, 0.9);
-        dot.style.boxShadow = `0 0 8px ${rgbTupleToCss(fx.accentRgb, 0.65)}`;
-        root.appendChild(dot);
-        sparks.push(dot);
-      }
-
-      this.overlayRoot.appendChild(root);
-      dom = { root, bloom, ring, aura, flipbook, sparks };
+      dom = createFxDom(this.fxLayerRoot, fx);
       this.domById.set(fx.id, dom);
     }
-
-    const env = sampleFxEnvelope(fx);
-    const t = clamp01(fx.elapsedSec / Math.max(0.05, fx.durationSec));
-    dom.root.style.opacity = env.alpha.toFixed(3);
-    dom.root.style.transform = `translate(-50%, -50%) scale(${env.scale.toFixed(3)})`;
-    dom.ring.style.transform = `scale(${(0.75 + 0.5 * t).toFixed(3)})`;
-    if (dom.flipbook !== null) {
-      const frame = computeFlipbookFrame(t, fx.cols, fx.rows);
-      dom.flipbook.style.backgroundPosition = `${frame.bgPosXPercent.toFixed(2)}% ${frame.bgPosYPercent.toFixed(2)}%`;
-      dom.flipbook.style.opacity = frame.opacity.toFixed(3);
-    }
-    const motes = sampleSparkMotes(fx.id * 1.73, dom.sparks.length, t, fx.reducedMotion);
-    for (let i = 0; i < dom.sparks.length; i += 1) {
-      const dot = dom.sparks[i];
-      const m = motes[i];
-      if (dot === undefined || m === undefined) continue;
-      const d = m.radiusPx * 2;
-      dot.style.width = `${d.toFixed(1)}px`;
-      dot.style.height = `${d.toFixed(1)}px`;
-      dot.style.opacity = m.alpha.toFixed(3);
-      const pxX = (m.xOffsetPct / 100) * fx.sizePx;
-      const pxY = (m.yOffsetPct / 100) * fx.sizePx;
-      dot.style.transform = `translate(${pxX.toFixed(1)}px, ${pxY.toFixed(1)}px)`;
-    }
+    syncFxDomNode(dom, fx, sampleFxEnvelope(fx));
   }
 }

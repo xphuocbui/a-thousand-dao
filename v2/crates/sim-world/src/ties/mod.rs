@@ -16,11 +16,15 @@ pub use families::{Families, apply_widow_transition};
 pub use tie_inherit::{CloseTies, close_ties};
 pub use tie_tick::{TieOp, TieTickResult, harden, hook_pass, run_s8b_ties};
 pub use ties_ops::{
-    SoftWrite, TiesConfig, cap, dao_lu_of, debt_s, enmity_value, evict_s, has_pin, is_pinned,
-    master_of, notable, set_feud, soft_level, soft_limit, soft_only, soft_s, sweep_person,
-    tie_value, write_debt, write_soft,
+    DebtWriteReq, SoftWrite, TiesConfig, cap, dao_lu_of, debt_s, enmity_value, evict_s, has_pin,
+    is_pinned, master_of, notable, set_feud, set_feud_at, soft_level, soft_limit, soft_only,
+    soft_s, sweep_person, tie_value, try_ensure_tie_record, write_debt, write_debt_opts,
+    write_soft,
 };
-pub use ties_pin::{add_pinned, end_part, end_record, pin_dao_lu};
+pub use ties_pin::{
+    add_pinned, add_pinned_checked, add_pinned_opts, end_part, end_record, pin_dao_lu,
+    pin_dao_lu_checked, pin_dao_lu_full,
+};
 
 /// Enqueues a deferred relationship tie operation into `db.world.w_tie_queue`.
 pub fn enqueue_tie_op(db: &mut WorldDb, op_kind: &str, a: PersonId, b: PersonId, payload: Value) {
@@ -56,6 +60,7 @@ mod tests {
                 name: format!("N{raw}"),
                 alive: true,
                 age: 25.0,
+                realm_index: 3,
                 ..PersonRecord::default()
             },
         );

@@ -177,17 +177,47 @@ impl ActorClaims {
         Self::default()
     }
 
-    /// Removes claims that have expired on or before `current_season`.
+    /// Removes claims that have expired strictly before `current_season` (inclusive `expires_season`,
+    /// matching `events/validator.rs` and `w_npc_arcs["actor_claims"]` under `IC-W14-M1-03`).
     pub fn cleanup_stale(&mut self, current_season: i64) -> usize {
         let stale: Vec<PersonId> = self
             .claims
             .iter()
-            .filter_map(|(&pid, claim)| (claim.expires_season <= current_season).then_some(pid))
+            .filter_map(|(&pid, claim)| (claim.expires_season < current_season).then_some(pid))
             .collect();
         for pid in &stale {
             self.claims.shift_remove(pid);
         }
         stale.len()
+    }
+
+    /// Unconditionally inserts or refreshes a claim hydrated from persisted `WorldDb` state
+    /// (`w_npc_arcs["actor_claims"]`, active arcs, or milestones; `IC-W14-M1-03`).
+    pub fn upsert_from_db(&mut self, person_id: PersonId, owner: &str, expires_season: i64) {
+        self.claims.insert(
+            person_id,
+            ActorClaim {
+                owner: owner.to_owned(),
+                expires_season,
+            },
+        );
+    }
+
+    /// Clears all in-memory claims (used before re-hydrating from persisted `WorldDb`).
+    pub fn clear(&mut self) {
+        self.claims.clear();
+    }
+
+    /// Returns the number of active claims currently tracked in memory.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.claims.len()
+    }
+
+    /// Returns `true` when no in-memory claims are currently tracked.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.claims.is_empty()
     }
 
     /// Returns `true` when `person_id` holds an active claim not owned by `ignore_owner`.
@@ -199,12 +229,65 @@ impl ActorClaims {
         }
     }
 
+    /// Returns `true` when `person_id` holds an unexpired claim (`expires_season >= abs_season`)
+    /// not owned by `ignore_owner` (`IC-W15-M2-06`).
+    #[must_use]
+    pub fn is_claimed_at(
+        &self,
+        person_id: PersonId,
+        ignore_owner: Option<&str>,
+        abs_season: i64,
+    ) -> bool {
+        match self.claims.get(&person_id) {
+            Some(claim) if claim.expires_season >= abs_season => {
+                ignore_owner.is_none_or(|o| claim.owner != o)
+            }
+            _ => false,
+        }
+    }
+
+    /// Returns the active claim owner for `person_id` at `abs_season`, or `None` if unclaimed
+    /// or expired (`IC-W15-M2-06`).
+    #[must_use]
+    pub fn owner_of_at(&self, person_id: PersonId, abs_season: i64) -> Option<&str> {
+        self.claims
+            .get(&person_id)
+            .filter(|claim| claim.expires_season >= abs_season)
+            .map(|claim| claim.owner.as_str())
+    }
+
     /// Attempts to claim `person_id` for `owner` until `expires_season`.
     pub fn try_claim(&mut self, person_id: PersonId, owner: &str, expires_season: i64) -> bool {
         if let Some(existing) = self.claims.get(&person_id)
             && existing.owner != owner
         {
             return false;
+        }
+        self.claims.insert(
+            person_id,
+            ActorClaim {
+                owner: owner.to_owned(),
+                expires_season,
+            },
+        );
+        true
+    }
+
+    /// Attempts to claim `person_id` for `owner` until `expires_season`, evicting any expired
+    /// existing claim (`expires_season < abs_season`) inline (`IC-W15-M2-06`).
+    pub fn try_claim_at(
+        &mut self,
+        person_id: PersonId,
+        owner: &str,
+        expires_season: i64,
+        abs_season: i64,
+    ) -> bool {
+        if let Some(existing) = self.claims.get(&person_id) {
+            if existing.expires_season < abs_season {
+                self.claims.shift_remove(&person_id);
+            } else if existing.owner != owner {
+                return false;
+            }
         }
         self.claims.insert(
             person_id,

@@ -4,14 +4,14 @@
 //! `src/gameplay/tribulation/tribulation_rules.gd`, and `Talismans.{keep_chance, roll_keep}`
 //! (`src/gameplay/crafting/talismans.gd:1670-1700`).
 
-use sim_core::{GodotPcg32, OrdMap, gmath};
+use std::sync::Arc;
 
-use crate::engine::run_fight;
+use sim_core::{OrdMap, gmath};
+
+use crate::engine::run_fight_arc;
 use crate::ranking::fnv1a_32_update;
+pub use crate::tribulation_settle::*;
 use crate::types::{Constants, FightOptions, FightResult, Profile, Setup};
-
-/// Default dampened preservation half-saturation constant (`talismans.json:keep_half_k`).
-pub const DEFAULT_KEEP_HALF_K: f64 = 100.0;
 
 /// FNV-1a 32-bit hash matching Godot `RngUtils.stable_hash(text)`.
 #[must_use]
@@ -21,40 +21,10 @@ pub fn stable_hash_32(text: &str) -> u32 {
     h
 }
 
-/// Deterministic seed for the isolated post-run talisman preservation roll stream.
-#[must_use]
-pub fn talisman_keep_seed(world_seed: i64, tribulation_id: i64) -> u32 {
-    stable_hash_32(&format!("talisman_keep:{world_seed}:{tribulation_id}"))
-}
-
 /// Deterministic per-wave fight seed derived from `tribulation_id` and 1-based `wave_k`.
 #[must_use]
 pub fn wave_seed(tribulation_id: i64, wave_k: usize) -> u32 {
     stable_hash_32(&format!("tk_wave:{tribulation_id}:{wave_k}"))
-}
-
-/// Dampened talisman preservation probability `p_keep = keep_raw / (keep_raw + keep_half_k)`.
-#[must_use]
-pub fn keep_chance(talisman_keep_pct: f64, keep_half_k: f64) -> f64 {
-    let keep_raw = talisman_keep_pct.max(0.0);
-    if keep_raw <= 0.0 {
-        0.0
-    } else {
-        keep_raw / (keep_raw + keep_half_k.max(1e-6))
-    }
-}
-
-/// Draws a single `p_keep` preservation roll matching `RngUtils.chance(rng, p_keep)`
-/// (consumes **0** RNG draws when `p_keep <= 0.0`).
-#[must_use]
-pub fn roll_keep(p_keep: f64, rng: &mut GodotPcg32) -> bool {
-    if p_keep <= 0.0 {
-        return false;
-    }
-    if p_keep >= 1.0 {
-        return true;
-    }
-    f64::from(rng.randf()) < p_keep
 }
 
 /// Wave pool ramp multiplier `w_k = pool_ramp ^ (k - 1)` for 1-based wave `k`.
@@ -78,30 +48,85 @@ pub fn effective_pool_mult(
     (m_eff, capped, raw)
 }
 
+/// Applies wave pool ramp and sanctuary attenuation (`m_eff = max(floor, m_eff / mult)`).
+#[must_use]
+pub fn effective_pool_mult_with_sanctuary(
+    boss_pool_mult: f64,
+    pool_ramp: f64,
+    k: usize,
+    m_cap: f64,
+    sanctuary_prep_mult: f64,
+    sanctuary_m_eff_floor: f64,
+) -> (f64, bool, f64) {
+    let (m_eff, capped, raw) = effective_pool_mult(boss_pool_mult, pool_ramp, k, m_cap);
+    (
+        apply_sanctuary_m_eff(m_eff, sanctuary_prep_mult, sanctuary_m_eff_floor),
+        capped,
+        raw,
+    )
+}
+
+/// Applies sanctuary array attenuation (`m_eff = max(floor, m_eff / mult)` when `mult > 1`).
+#[must_use]
+pub fn apply_sanctuary_m_eff(
+    m_eff: f64,
+    sanctuary_prep_mult: f64,
+    sanctuary_m_eff_floor: f64,
+) -> f64 {
+    if !m_eff.is_finite() {
+        return 0.0;
+    }
+    if sanctuary_prep_mult.is_finite() && sanctuary_prep_mult > 1.0 + 1e-9 {
+        let floor = if sanctuary_m_eff_floor.is_finite() {
+            sanctuary_m_eff_floor.max(0.0)
+        } else {
+            0.0
+        };
+        (m_eff / sanctuary_prep_mult).max(floor)
+    } else {
+        m_eff
+    }
+}
+
 /// Computes carry-over `(h_next, q_next)` shares between cleared tribulation waves.
 #[must_use]
 pub fn carry_over_shares(params: &CarryOverParams) -> (f64, f64) {
+    let clamp01 = |v: f64| if v.is_nan() { 0.0 } else { v.clamp(0.0, 1.0) };
     let h_eff = if params.double_ko_win {
         1.0
     } else {
         params.health_end
     };
-    let h_next = if params.health_max > 0.0 {
-        (h_eff / params.health_max).clamp(0.0, 1.0)
+    let h_next = if params.health_max.is_finite() && params.health_max > 0.0 && h_eff.is_finite() {
+        clamp01(h_eff / params.health_max)
     } else {
         0.0
     };
-    let bonus = params.regen_bonus.max(0.0);
-    let per_pulse = params.regen_base
-        + if params.regen_k > 0.0 {
+    let bonus = if params.regen_bonus.is_finite() {
+        params.regen_bonus.max(0.0)
+    } else {
+        0.0
+    };
+    let reg_base = if params.regen_base.is_finite() {
+        params.regen_base
+    } else {
+        0.0
+    };
+    let per_pulse = reg_base
+        + if params.regen_k.is_finite() && params.regen_k > 0.0 {
             params.regen_k * gmath::ln(1.0 + bonus / params.regen_k)
         } else {
             bonus
         };
     let pulses = params.rest_pulses as f64;
-    let qi_rec = (params.qi_end.max(0.0) + pulses * params.qi_max * per_pulse).min(params.qi_max);
-    let q_next = if params.qi_max > 0.0 {
-        (qi_rec / params.qi_max).clamp(0.0, 1.0)
+    let qi_end = if params.qi_end.is_finite() {
+        params.qi_end.max(0.0)
+    } else {
+        0.0
+    };
+    let q_next = if params.qi_max.is_finite() && params.qi_max > 0.0 && per_pulse.is_finite() {
+        let qi_rec = (qi_end + pulses * params.qi_max * per_pulse).min(params.qi_max);
+        clamp01(qi_rec / params.qi_max)
     } else {
         0.0
     };
@@ -122,221 +147,6 @@ pub struct CarryOverParams {
     pub double_ko_win: bool,
 }
 
-/// One pre-fight preparation talisman use (`offense_prep` or `defense_prep`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PrepTalismanUse {
-    pub template: String,
-    pub tier: i32,
-}
-
-/// Aggregated slotted combat talisman usage carried across waves.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TalismanUsage {
-    pub slot: usize,
-    pub free_slot: bool,
-    pub art_id: String,
-    pub template: String,
-    pub tier: i32,
-    pub fired: i32,
-}
-
-/// Inputs to [`settle_talismans`].
-#[derive(Debug, Clone)]
-pub struct TalismanSettleInput {
-    pub world_seed: i64,
-    pub tribulation_id: i64,
-    pub talisman_keep_pct: f64,
-    pub keep_half_k: f64,
-    pub phu_bao_charges_initial: i32,
-    pub phu_bao_charges_used: i32,
-    pub offense_prep: Option<PrepTalismanUse>,
-    pub defense_prep: Option<PrepTalismanUse>,
-    pub slotted_combat: Vec<TalismanUsage>,
-    pub legacy_stock: OrdMap<String, i32>,
-}
-
-/// One preservation draw record in exact RNG draw order.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TalismanDrawRecord {
-    pub source: &'static str,
-    pub slot: Option<usize>,
-    pub free_slot: Option<bool>,
-    pub template: String,
-    pub tier: i32,
-    pub index: i32,
-    pub kept: bool,
-}
-
-/// One stack deduction instruction produced by [`settle_talismans`].
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TalismanDeduction {
-    pub source: &'static str,
-    pub template: String,
-    pub tier: i32,
-    pub deducted: i32,
-}
-
-/// Pure settlement output matching `TribulationRunner.settle_talismans`.
-#[derive(Debug, Clone, PartialEq)]
-pub struct TalismanSettlePlan {
-    pub keep_seed: u32,
-    pub p_keep: f64,
-    pub kept_count: i32,
-    pub consumed_count: i32,
-    pub phu_bao_charges_used: i32,
-    pub phu_bao_charges_left: i32,
-    pub phu_bao_burned: bool,
-    pub draw_order: Vec<TalismanDrawRecord>,
-    pub deductions: Vec<TalismanDeduction>,
-}
-
-/// Computes the deterministic post-run talisman & Phù Bảo settlement plan.
-///
-/// Order matches `tribulation_runner.gd:500-630`:
-/// 1. Phù Bảo charges commit unconditionally (never roll `p_keep`).
-/// 2. `offense_prep`
-/// 3. `defense_prep`
-/// 4. `slotted_combat` (non-free before free, ascending `slot`, firing `1..=fired`)
-/// 5. Sorted `legacy_stock` keys not already settled via `slotted_combat`.
-#[must_use]
-pub fn settle_talismans(input: &TalismanSettleInput) -> TalismanSettlePlan {
-    let keep_seed = talisman_keep_seed(input.world_seed, input.tribulation_id);
-    let mut keep_rng = GodotPcg32::from_seed(u64::from(keep_seed));
-    let p_keep = keep_chance(input.talisman_keep_pct, input.keep_half_k);
-
-    let pb_used = input.phu_bao_charges_used.max(0);
-    let pb_left = if input.phu_bao_charges_initial >= 0 && pb_used > 0 {
-        (input.phu_bao_charges_initial - pb_used).max(0)
-    } else if input.phu_bao_charges_initial >= 0 {
-        input.phu_bao_charges_initial
-    } else {
-        -1
-    };
-    let pb_burned = pb_used > 0 && pb_left == 0;
-
-    let mut plan = TalismanSettlePlan {
-        keep_seed,
-        p_keep,
-        kept_count: 0,
-        consumed_count: 0,
-        phu_bao_charges_used: pb_used,
-        phu_bao_charges_left: pb_left,
-        phu_bao_burned: pb_burned,
-        draw_order: Vec::new(),
-        deductions: Vec::new(),
-    };
-
-    for (source, prep_opt) in [
-        ("offense_prep", input.offense_prep.as_ref()),
-        ("defense_prep", input.defense_prep.as_ref()),
-    ] {
-        let Some(prep) = prep_opt else {
-            continue;
-        };
-        if prep.template.is_empty() {
-            continue;
-        }
-        let kept = roll_keep(p_keep, &mut keep_rng);
-        plan.draw_order.push(TalismanDrawRecord {
-            source,
-            slot: None,
-            free_slot: None,
-            template: prep.template.clone(),
-            tier: prep.tier,
-            index: 1,
-            kept,
-        });
-        if kept {
-            plan.kept_count += 1;
-        } else {
-            plan.consumed_count += 1;
-            plan.deductions.push(TalismanDeduction {
-                source,
-                template: prep.template.clone(),
-                tier: prep.tier,
-                deducted: 1,
-            });
-        }
-    }
-
-    let mut settled_keys: Vec<String> = Vec::new();
-    let mut usages = input.slotted_combat.clone();
-    usages.sort_by_key(|u| (u.free_slot, u.slot));
-    for u in &usages {
-        if !u.art_id.is_empty() {
-            settled_keys.push(u.art_id.clone());
-        }
-        if !u.template.is_empty() {
-            settled_keys.push(u.template.clone());
-        }
-        if u.fired <= 0 || u.template.is_empty() {
-            continue;
-        }
-        let mut unkept = 0;
-        for fi in 0..u.fired {
-            let kept = roll_keep(p_keep, &mut keep_rng);
-            plan.draw_order.push(TalismanDrawRecord {
-                source: "slotted_combat",
-                slot: Some(u.slot),
-                free_slot: Some(u.free_slot),
-                template: u.template.clone(),
-                tier: u.tier,
-                index: fi + 1,
-                kept,
-            });
-            if kept {
-                plan.kept_count += 1;
-            } else {
-                unkept += 1;
-            }
-        }
-        if unkept > 0 {
-            plan.consumed_count += unkept;
-            plan.deductions.push(TalismanDeduction {
-                source: "slotted_combat",
-                template: u.template.clone(),
-                tier: u.tier,
-                deducted: unkept,
-            });
-        }
-    }
-
-    for (key, &cnt) in input.legacy_stock.iter() {
-        if settled_keys.iter().any(|s| s == key) || cnt <= 0 {
-            continue;
-        }
-        let mut unkept = 0;
-        for fi in 0..cnt {
-            let kept = roll_keep(p_keep, &mut keep_rng);
-            plan.draw_order.push(TalismanDrawRecord {
-                source: "legacy_stock",
-                slot: None,
-                free_slot: None,
-                template: key.clone(),
-                tier: -1,
-                index: fi + 1,
-                kept,
-            });
-            if kept {
-                plan.kept_count += 1;
-            } else {
-                unkept += 1;
-            }
-        }
-        if unkept > 0 {
-            plan.consumed_count += unkept;
-            plan.deductions.push(TalismanDeduction {
-                source: "legacy_stock",
-                template: key.clone(),
-                tier: -1,
-                deducted: unkept,
-            });
-        }
-    }
-
-    plan
-}
-
 /// One compiled boss wave input to [`run_tribulation`].
 #[derive(Debug, Clone)]
 pub struct TribulationBossWave {
@@ -351,7 +161,25 @@ pub struct TribulationRunParams {
     pub tribulation_id: i64,
     pub start_vitality: f64,
     pub injured_power_floor: f64,
+    /// Un-boosted step base rest pulses (`step.rest_pulses`).
+    /// [`bonus_rest_pulses`](Self::bonus_rest_pulses) is added once between waves
+    /// (`rest_pulses.saturating_add(bonus_rest_pulses)`).
     pub rest_pulses: usize,
+    /// Extra rest pulses granted by Sanctuary / Array preparation (`sanctuary_bonus_rest_pulses`).
+    /// Callers must pass the un-boosted step base in [`rest_pulses`](Self::rest_pulses).
+    pub bonus_rest_pulses: usize,
+    pub sanctuary_prep_mult: f64,
+    /// Minimum pool multiplier floor used by [`apply_sanctuary_m_eff`] (default `0.5`).
+    pub sanctuary_m_eff_floor: f64,
+    /// Optional per-wave pre-sanctuary `m_eff` values used to compute exact
+    /// `apply_sanctuary_m_eff(raw_m_eff, sanctuary_prep_mult, floor) / raw_m_eff` ratios.
+    /// When omitted (or non-positive / non-finite), [`run_tribulation`] falls back to
+    /// `apply_sanctuary_m_eff(1.0, sanctuary_prep_mult, floor.min(1.0))`. Callers that
+    /// pre-apply [`effective_pool_mult_with_sanctuary`] should set `sanctuary_already_applied: true`.
+    pub wave_raw_m_eff: Vec<f64>,
+    /// Set `true` when bosses were already compiled with
+    /// [`effective_pool_mult_with_sanctuary`] so [`run_tribulation`] skips post-scaling.
+    pub sanctuary_already_applied: bool,
     pub fight_stock_cap: i32,
     pub pb_armed: bool,
     pub pb_uses_per_wave: i32,
@@ -370,6 +198,11 @@ impl Default for TribulationRunParams {
             start_vitality: 1.0,
             injured_power_floor: 0.4,
             rest_pulses: 8,
+            bonus_rest_pulses: 0,
+            sanctuary_prep_mult: 1.0,
+            sanctuary_m_eff_floor: 0.5,
+            wave_raw_m_eff: Vec::new(),
+            sanctuary_already_applied: false,
             fight_stock_cap: 3,
             pb_armed: false,
             pb_uses_per_wave: 1,
@@ -416,10 +249,12 @@ pub struct TribulationRunResult {
     pub run_pb_charges: i32,
     pub phu_bao_charges_used: i32,
     pub slotted_talisman_usages: Vec<TalismanUsage>,
+    /// Legacy non-`is_talisman` tagged talisman spend accumulated in Step 3 across waves.
+    pub legacy_spent_stock: OrdMap<String, i32>,
     pub end_meters: OrdMap<String, f64>,
 }
 
-/// Runs a multi-wave Heavenly Tribulation sequentially using [`run_fight`].
+/// Runs a multi-wave Heavenly Tribulation sequentially using [`run_fight_arc`].
 ///
 /// Enforces `no_heal: true`, carries HP, Qi (after `rest_pulses`), `run_remaining`
 /// (capped per wave at `fight_stock_cap`), `run_pb_charges` (`Phù Bảo`), and `meters`.
@@ -430,10 +265,23 @@ pub fn run_tribulation(
     params: &TribulationRunParams,
     k: &Constants,
 ) -> TribulationRunResult {
+    run_tribulation_arc(player_base, waves_in, params, &Arc::new(k.clone()))
+}
+
+/// Runs a multi-wave Heavenly Tribulation reusing one shared `Arc<Constants>` across all waves.
+#[must_use]
+pub fn run_tribulation_arc(
+    player_base: &Profile,
+    waves_in: &[TribulationBossWave],
+    params: &TribulationRunParams,
+    k: &Arc<Constants>,
+) -> TribulationRunResult {
     let fight_stock_cap = params.fight_stock_cap.max(1);
     let mut stock = params.stock.clone();
     let mut run_remaining = params.run_remaining.clone();
-    let mut slotted_fired: OrdMap<String, TalismanUsage> = OrdMap::new();
+    let mut slotted_fired: OrdMap<(String, bool, usize), TalismanUsage> = OrdMap::new();
+    let mut slotted_templates: Vec<(String, String)> = Vec::new();
+    let mut legacy_spent_stock: OrdMap<String, i32> = OrdMap::new();
 
     for (ai, art) in player_base.arts.iter().enumerate() {
         if !art.base.is_talisman {
@@ -445,6 +293,7 @@ pub fn run_tribulation(
         } else {
             art.base.talisman_template.clone()
         };
+        slotted_templates.push((aid.clone(), tpl.clone()));
         if run_remaining.get(&aid).is_none() {
             let init_rem = stock
                 .get(&aid)
@@ -455,7 +304,7 @@ pub fn run_tribulation(
             run_remaining.insert(aid.clone(), init_rem);
         }
         slotted_fired.insert(
-            aid.clone(),
+            (aid.clone(), art.base.talisman_free_slot, ai),
             TalismanUsage {
                 slot: ai,
                 free_slot: art.base.talisman_free_slot,
@@ -493,7 +342,10 @@ pub fn run_tribulation(
     for (idx, bw) in waves_in.iter().enumerate() {
         let k_wave = idx + 1;
         let mut wave_player = player_base.clone();
-        for art in &mut wave_player.arts {
+        let mut kept_arts = Vec::with_capacity(wave_player.arts.len());
+        let mut index_map: Vec<Option<usize>> = Vec::with_capacity(wave_player.arts.len());
+        let mut orig_slot_by_wave_slot: Vec<usize> = Vec::with_capacity(wave_player.arts.len());
+        for (orig_ai, mut art) in wave_player.arts.drain(..).enumerate() {
             if art.base.is_talisman {
                 let aid = &art.base.id;
                 let tpl = if art.base.talisman_template.is_empty() {
@@ -501,14 +353,57 @@ pub fn run_tribulation(
                 } else {
                     &art.base.talisman_template
                 };
-                let rem = run_remaining
-                    .get(aid)
-                    .copied()
-                    .or_else(|| stock.get(tpl).copied())
-                    .unwrap_or(art.base.talisman_stock)
-                    .max(0);
+                let rem = match (
+                    run_remaining.get(aid).copied(),
+                    stock.get(aid).or_else(|| stock.get(tpl)).copied(),
+                ) {
+                    (Some(r), Some(s)) => r.min(s),
+                    (Some(r), None) => r,
+                    (None, Some(s)) => s,
+                    (None, None) => art.base.talisman_stock,
+                }
+                .max(0);
                 art.base.talisman_stock = rem.min(fight_stock_cap);
+                index_map.push(Some(kept_arts.len()));
+                orig_slot_by_wave_slot.push(orig_ai);
+                kept_arts.push(art);
+            } else if art.base.has_talisman_tag
+                && stock.get(&art.base.id).is_some_and(|&cnt| cnt <= 0)
+            {
+                index_map.push(None);
+            } else {
+                index_map.push(Some(kept_arts.len()));
+                orig_slot_by_wave_slot.push(orig_ai);
+                kept_arts.push(art);
             }
+        }
+        wave_player.arts = kept_arts;
+        if !wave_player.feeds.is_empty() {
+            let mut pruned_feeds = Vec::with_capacity(wave_player.feeds.len());
+            for fd in wave_player.feeds.drain(..) {
+                let (Some(&Some(fi)), Some(&Some(ti))) =
+                    (index_map.get(fd.from_slot), index_map.get(fd.to_slot))
+                else {
+                    continue;
+                };
+                let fi_empty = wave_player
+                    .arts
+                    .get(fi)
+                    .is_some_and(|a| a.base.is_talisman && a.base.talisman_stock <= 0);
+                let ti_empty = wave_player
+                    .arts
+                    .get(ti)
+                    .is_some_and(|a| a.base.is_talisman && a.base.talisman_stock <= 0);
+                if fi_empty || ti_empty {
+                    continue;
+                }
+                pruned_feeds.push(crate::types::FeedDef {
+                    from_slot: fi,
+                    to_slot: ti,
+                    ms: fd.ms,
+                });
+            }
+            wave_player.feeds = pruned_feeds;
         }
         if wave_player.phu_bao.present {
             wave_player.phu_bao.armed = params.pb_armed;
@@ -517,6 +412,11 @@ pub fn run_tribulation(
             } else {
                 0
             };
+            if run_pb_charges <= 0 {
+                wave_player.phu_bao.unarmed_reason = "Out of charges".to_owned();
+            } else if !params.pb_armed {
+                wave_player.phu_bao.unarmed_reason = "Safety Latch SAFE".to_owned();
+            }
         }
         for mdef in &mut wave_player.meters {
             if let Some(&mv) = carried_meters.get(&mdef.id) {
@@ -534,44 +434,90 @@ pub fn run_tribulation(
                 tags: params.ground_tags.clone(),
             },
         };
-        if opt.setup.tags.is_empty() {
-            let tid = k.intern_tag("tribulation");
-            if tid != crate::types::TAG_NONE {
-                opt.setup.tags.push(tid);
-            }
+        let trib_tid = k.intern_tag("tribulation");
+        if trib_tid != crate::types::TAG_NONE && !opt.setup.tags.contains(&trib_tid) {
+            opt.setup.tags.push(trib_tid);
         }
         let f_seed = u64::from(wave_seed(params.tribulation_id, k_wave));
-        let res = run_fight(&wave_player, &bw.profile, k, f_seed, &opt);
+        let boss_prof_scaled;
+        let boss_prof = if !params.sanctuary_already_applied
+            && params.sanctuary_prep_mult.is_finite()
+            && params.sanctuary_prep_mult > 1.0 + 1e-9
+        {
+            let safe_floor = if params.sanctuary_m_eff_floor.is_finite() {
+                params.sanctuary_m_eff_floor.max(0.0)
+            } else {
+                0.0
+            };
+            let scale = if let Some(raw) = params
+                .wave_raw_m_eff
+                .get(idx)
+                .copied()
+                .filter(|&m| m.is_finite() && m > 1e-9)
+            {
+                let att = apply_sanctuary_m_eff(raw, params.sanctuary_prep_mult, safe_floor);
+                att / raw
+            } else {
+                apply_sanctuary_m_eff(1.0, params.sanctuary_prep_mult, safe_floor.min(1.0))
+            };
+            let mut bp = bw.profile.clone();
+            bp.n_body *= scale;
+            bp.n_qi *= scale;
+            boss_prof_scaled = bp;
+            &boss_prof_scaled
+        } else {
+            &bw.profile
+        };
+        let res = run_fight_arc(&wave_player, boss_prof, k, f_seed, &opt);
 
+        let mut handled_aids: Vec<String> = Vec::new();
         for u in &res.a_end.talisman_usages {
             if u.fired <= 0 {
                 continue;
             }
             let tpl = if u.tpl.is_empty() { &u.art_id } else { &u.tpl };
-            let rem = run_remaining
-                .get(&u.art_id)
-                .copied()
-                .or_else(|| stock.get(tpl).copied())
-                .unwrap_or(u.fired);
+            let rem = match (
+                run_remaining.get(&u.art_id).copied(),
+                stock.get(&u.art_id).or_else(|| stock.get(tpl)).copied(),
+            ) {
+                (Some(r), Some(s)) => r.min(s),
+                (Some(r), None) => r,
+                (None, Some(s)) => s,
+                (None, None) => u.fired,
+            };
             let take = u.fired.min(rem.max(0).min(fight_stock_cap));
             if take <= 0 {
                 continue;
             }
+            handled_aids.push(u.art_id.clone());
             if let Some(rr) = run_remaining.get_mut(&u.art_id) {
                 *rr = (*rr - take).max(0);
             }
-            if let Some(st) = stock.get_mut(tpl) {
+            if let Some(st) = stock.get_mut(&u.art_id) {
                 *st = (*st - take).max(0);
-            } else if let Some(st) = stock.get_mut(&u.art_id) {
+            } else if let Some(st) = stock.get_mut(tpl) {
                 *st = (*st - take).max(0);
+                let new_s = *st;
+                for (sib_aid, sib_tpl) in &slotted_templates {
+                    if sib_tpl == tpl
+                        && let Some(rr) = run_remaining.get_mut(sib_aid)
+                    {
+                        *rr = (*rr).min(new_s);
+                    }
+                }
             }
-            if let Some(rec) = slotted_fired.get_mut(&u.art_id) {
+            let canonical_slot = orig_slot_by_wave_slot
+                .get(u.slot as usize)
+                .copied()
+                .unwrap_or(u.slot as usize);
+            let slot_key = (u.art_id.clone(), u.free_slot, canonical_slot);
+            if let Some(rec) = slotted_fired.get_mut(&slot_key) {
                 rec.fired += take;
             } else {
                 slotted_fired.insert(
-                    u.art_id.clone(),
+                    slot_key,
                     TalismanUsage {
-                        slot: u.slot as usize,
+                        slot: canonical_slot,
                         free_slot: u.free_slot,
                         art_id: u.art_id.clone(),
                         template: tpl.clone(),
@@ -579,6 +525,24 @@ pub fn run_tribulation(
                         fired: take,
                     },
                 );
+            }
+        }
+        // Step 3 (v1 _apply_wave_stock_spend): decrement legacy non-is_talisman tagged arts.
+        for (art, &fired_cnt) in wave_player.arts.iter().zip(res.a_end.fired.iter()) {
+            if art.base.is_talisman || !art.base.has_talisman_tag {
+                continue;
+            }
+            let aid = &art.base.id;
+            if handled_aids.iter().any(|h| h == aid) {
+                continue;
+            }
+            if let Some(cur) = stock.get_mut(aid) {
+                let take = fired_cnt.max(0).min((*cur).max(0));
+                if take > 0 {
+                    *cur = (*cur - take).max(0);
+                    let prev = legacy_spent_stock.get(aid).copied().unwrap_or(0);
+                    legacy_spent_stock.insert(aid.clone(), prev + take);
+                }
             }
         }
 
@@ -635,7 +599,7 @@ pub fn run_tribulation(
                 health_max: hp_max,
                 qi_end,
                 qi_max,
-                rest_pulses: params.rest_pulses,
+                rest_pulses: params.rest_pulses.saturating_add(params.bonus_rest_pulses),
                 regen_base: k.regen_base,
                 regen_k: k.regen_k,
                 regen_bonus: player_base.regen_bonus,
@@ -662,6 +626,7 @@ pub fn run_tribulation(
         run_pb_charges,
         phu_bao_charges_used: total_pb_fired,
         slotted_talisman_usages: usages,
+        legacy_spent_stock,
         end_meters: carried_meters,
     }
 }

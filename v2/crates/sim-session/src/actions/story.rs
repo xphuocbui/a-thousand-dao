@@ -2,34 +2,49 @@
 
 use serde_json::{Value, json};
 use sim_api::Reply;
-use sim_core::EventId;
-use sim_data::EventRecord;
 use sim_story::events::pulse::{is_empty_pending_event, match_choice_index};
-use sim_story::events::resolver::{
-    MercyChoice, PerkOffer, apply_mercy_action, commit_perk, resolve_choice_with_gd,
-};
-use sim_story::events::stories::{
-    ChoiceOutcome, EventChoice, LiveEvent, TemplateLibrary, find_stage, materialize_event,
-};
+use sim_story::events::resolver::{MercyChoice, apply_mercy_action, resolve_choice_with_gd};
+use sim_story::events::stories::{LiveEvent, TemplateLibrary, find_stage, materialize_event};
 use sim_story::events::{EventEngine, EventEngineConfig, StartStoryRequest};
-use sim_story::interaction::service::{
-    InteractionVerb, call_sworn_sibling_help, co_reside_dao_lu, interact_npc,
-};
-use sim_story::interaction::verbs::{InteractMeta, interact_npc_with_gd};
-use sim_story::quests::service::{QuestAction, execute_quest_action};
-use sim_story::succession::{
-    heir_karma_cost, inherit_abode, is_eligible_heir, list_eligible_heirs, settle_heir_estate,
-};
-use sim_world::auctions::cleanup_for_detach;
 use sim_world::memories::record_memory;
-use sim_world::provinces::great_projects::contribute_project;
 
-use crate::actions::{ActionCtx, ack, err, parse_person_id};
-use crate::views::resolve_person_id;
+use crate::actions::{ActionCtx, ack, err, parse_person_id, push_story_event};
+
+#[path = "story_life.rs"]
+mod story_life;
+#[path = "story_ops.rs"]
+mod story_ops;
+pub use story_life::{
+    call_sworn_sibling_help_cmd, co_reside_dao_lu_cmd, great_project_action_cmd, succeed_life_cmd,
+};
+pub use story_ops::{commit_perk_cmd, interact_npc_cmd, quest_action_cmd};
+
+/// Returns `true` when `val` represents an active pending event (a JSON object with a non-empty
+/// `event_id`, `id`, or `template_id`, or a non-empty `choices` array).
+/// Empty `{}` objects and metadata-only shells without an identifier or choices return `false`.
+#[must_use]
+pub(crate) fn has_real_pending_event(val: &Value) -> bool {
+    let Some(obj) = val.as_object() else {
+        return false;
+    };
+    if obj.is_empty() {
+        return false;
+    }
+    let has_id = ["event_id", "id", "template_id"].iter().any(|key| {
+        obj.get(*key)
+            .and_then(Value::as_str)
+            .is_some_and(|s| !s.trim().is_empty())
+    });
+    let has_choices = obj
+        .get("choices")
+        .and_then(Value::as_array)
+        .is_some_and(|arr| !arr.is_empty());
+    has_id || has_choices
+}
 
 pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
-    // Treat empty `{}` from imported v1 saves as None (C05 P1-10).
-    if is_empty_pending_event(&ctx.session.pending_event) {
+    // Treat empty `{}` or shell objects lacking an id/choices as None (C05 P1-10).
+    if !has_real_pending_event(&ctx.session.pending_event) {
         ctx.session.pending_event = Value::Null;
         if let Some(ev_map) = ctx
             .db
@@ -37,7 +52,7 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
             .extras
             .get(&sim_story::events::PENDING_EVENT_EXTRAS_KEY.to_owned())
             && let Some(ev_val) = ev_map.get("event")
-            && !is_empty_pending_event(ev_val)
+            && has_real_pending_event(ev_val)
         {
             ctx.session.pending_event = ev_val.clone();
         } else {
@@ -45,11 +60,9 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
         }
     }
     let pending = std::mem::replace(&mut ctx.session.pending_event, Value::Null);
-    ctx.db
-        .world
-        .extras
-        .shift_remove(&sim_story::events::PENDING_EVENT_EXTRAS_KEY.to_owned());
-    let _meta = std::mem::replace(&mut ctx.session.pending_meta, Value::Null);
+    let saved_ext_key = sim_story::events::PENDING_EVENT_EXTRAS_KEY.to_owned();
+    let saved_ext = ctx.db.world.extras.shift_remove(&saved_ext_key);
+    let saved_meta = std::mem::replace(&mut ctx.session.pending_meta, Value::Null);
 
     let root_id = pending
         .get("root_id")
@@ -72,18 +85,34 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_owned();
-    let target_ev_id = if event_id.is_empty() {
-        pending
-            .get("template_id")
-            .or_else(|| pending.get("id"))
-            .and_then(Value::as_str)
-            .unwrap_or("")
-    } else {
-        event_id
-    };
+    let expected_id = ["template_id", "id", "event_id"]
+        .iter()
+        .find_map(|key| {
+            pending
+                .get(*key)
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+        })
+        .unwrap_or("")
+        .to_owned();
+    if !event_id.is_empty() && !expected_id.is_empty() && event_id != expected_id {
+        ctx.session.pending_event = pending;
+        ctx.session.pending_meta = saved_meta;
+        if let Some(ext) = saved_ext {
+            ctx.db.world.extras.insert(saved_ext_key, ext);
+        }
+        return err(
+            "event_mismatch",
+            format!("Expected pending event '{expected_id}', got '{event_id}'."),
+        );
+    }
+    let target_ev_id = expected_id.as_str();
 
     let owned_lib = if ctx.template_lib.is_none() {
-        ctx.game_data.map(TemplateLibrary::from_game_data)
+        ctx.game_data
+            .filter(|gd| !gd.stories.is_empty() || !gd.story_events.is_empty())
+            .map(TemplateLibrary::from_game_data)
     } else {
         None
     };
@@ -94,9 +123,23 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
         story_instance_id.as_str(),
         story_stage.as_str(),
     );
-    let live = build_live_event(&pending, target_ev_id, ids, lib, ctx);
+    let Some(live) = build_live_event(&pending, target_ev_id, ids, lib, ctx) else {
+        ctx.session.pending_event = pending;
+        ctx.session.pending_meta = saved_meta;
+        if let Some(ext) = saved_ext {
+            ctx.db.world.extras.insert(saved_ext_key, ext);
+        }
+        return err(
+            "unknown_event_template",
+            format!("Unknown event template '{target_ev_id}'."),
+        );
+    };
     let Some(choice_idx) = match_choice_index(&live, choice_id) else {
         ctx.session.pending_event = pending;
+        ctx.session.pending_meta = saved_meta;
+        if let Some(ext) = saved_ext {
+            ctx.db.world.extras.insert(saved_ext_key, ext);
+        }
         return err("unknown_choice", format!("unknown choice '{choice_id}'"));
     };
 
@@ -111,10 +154,14 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
     );
     if !out.ok {
         ctx.session.pending_event = pending;
+        ctx.session.pending_meta = saved_meta;
+        if let Some(ext) = saved_ext {
+            ctx.db.world.extras.insert(saved_ext_key, ext);
+        }
         return err(&out.reason, out.reason.clone());
     }
 
-    // Surface pending mercy & perk offers generated by the resolved choice.
+    // Surface pending mercy, perk, Dao glimpse, unseal, lethal, and ascension outcomes (`RC505-P0-05`).
     if let Some(ref mercy) = out.mercy_offer {
         ctx.session.pending_mercy = serde_json::to_value(mercy).unwrap_or(Value::Null);
     }
@@ -123,34 +170,92 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
     {
         ctx.session.pending_perk_offer.push(pv);
     }
+    if let Some(pid) = parse_person_id(&root_id) {
+        let glimpse_opt = ctx
+            .db
+            .people
+            .get_mut(pid)
+            .and_then(|p| p.extras.shift_remove("pending_dao_glimpse"));
+        if let Some(mut glimpse) = glimpse_opt
+            && !is_empty_pending_event(&glimpse)
+        {
+            // IC-08: Ensure canonical `offers` + `way_id` keys exist on `pending_way_glimpse`.
+            if let Some(obj) = glimpse.as_object_mut() {
+                if !obj.contains_key("offers") {
+                    if let Some(arr) = obj.get("offer").and_then(Value::as_array).cloned() {
+                        obj.insert("offers".to_owned(), Value::Array(arr));
+                    } else if let Some(wid) = obj
+                        .get("way_id")
+                        .or_else(|| obj.get("pinned_way_id"))
+                        .and_then(Value::as_str)
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_owned)
+                    {
+                        obj.insert("offers".to_owned(), json!([wid]));
+                    }
+                }
+                if !obj.contains_key("way_id")
+                    && let Some(first) = obj
+                        .get("offers")
+                        .and_then(Value::as_array)
+                        .and_then(|a| a.first())
+                        .and_then(Value::as_str)
+                        .map(str::to_owned)
+                {
+                    obj.insert("way_id".to_owned(), Value::String(first));
+                }
+            }
+            ctx.session.pending_way_glimpse = glimpse;
+        }
+    }
+    let unseal_note = if out.pending_unseal.is_some() {
+        Some("The seal finds nothing to open: the Đạo Đồ has no hidden clusters (rule 6, retired).")
+    } else {
+        None
+    };
 
     // Record world chronicle event & player memory.
-    let summary_text = if !out.text.is_empty() {
+    let mut summary_text = if !out.text.is_empty() {
         out.text.clone()
     } else {
         format!("{} ({})", live.title, out.lines.join(", "))
     };
-    if let Some(eid) = EventId::from_u32(ctx.db.alloc_id("events")) {
-        let mut people = vec![Value::String(root_id.clone())];
-        if !npc_id.is_empty() {
-            people.push(Value::String(npc_id.clone()));
-        }
-        ctx.db.upsert_event(
-            eid,
-            EventRecord {
-                id: eid.to_string(),
-                year: i64::from(ctx.year),
-                season: i64::from(ctx.season),
-                event_type: Some("story".to_owned()),
-                kind: Some(live.template_id.clone()),
-                text: summary_text.clone(),
-                news: Some(true),
-                people,
-                ..EventRecord::default()
-            },
-        );
+    if let Some(note) = unseal_note {
+        summary_text.push(' ');
+        summary_text.push_str(note);
     }
+    let mut people = vec![Value::String(root_id.clone())];
+    if !npc_id.is_empty() {
+        people.push(Value::String(npc_id.clone()));
+    }
+    push_story_event(
+        ctx,
+        "story",
+        Some(&live.template_id),
+        summary_text.clone(),
+        true,
+        people,
+        Vec::new(),
+    );
+    let choice_had_combat_win = out.success
+        && out.mercy_offer.is_none()
+        && live.choices.get(choice_idx).is_some_and(|ch| {
+            ch.tags
+                .iter()
+                .any(|t| matches!(t.as_str(), "combat" | "duel" | "fight"))
+        });
     if let Some(pid) = parse_person_id(&root_id) {
+        // Scope event-quest progress to the matching quest/template so unrelated events cannot advance every quest.
+        let quest_hint = pending
+            .get("quest_id")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .unwrap_or(&live.template_id);
+        let _ = sim_story::quests::stages::on_event_resolved(ctx.db, pid, Some(quest_hint));
+        // Only fire `on_defeat_npc` here on real non-mercy combat wins (avoid double-fire with `choose_mercy_cmd`).
+        if choice_had_combat_win && let Some(defeated) = parse_person_id(&npc_id) {
+            let _ = sim_story::quests::stages::on_defeat_npc(ctx.db, pid, defeated);
+        }
         record_memory(
             ctx.db,
             pid,
@@ -162,6 +267,38 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
                 "ok": out.success,
             }),
         );
+    }
+    if let Some(pid) = parse_person_id(&root_id)
+        && pid.to_string() == ctx.session.player_id
+    {
+        if out.pending_ascension {
+            crate::actions::turn_cult::end_player_life(
+                ctx,
+                pid,
+                format!("Ascended through event '{}'.", live.title),
+                None,
+                "player_ascended",
+                true,
+            );
+            return ack("resolve_event_choice", summary_text);
+        }
+        if out.root_lethal {
+            let cause = if !out.text.is_empty() {
+                out.text.clone()
+            } else {
+                format!("Perished in event '{}'.", live.title)
+            };
+            let killer = (!npc_id.is_empty()).then_some(npc_id.as_str());
+            crate::actions::turn_cult::end_player_life(
+                ctx,
+                pid,
+                cause,
+                killer,
+                "player_event_death",
+                false,
+            );
+            return ack("resolve_event_choice", summary_text);
+        }
     }
 
     // Start any follow-on stories requested by `story_start` effects (H05 P1-1).
@@ -189,13 +326,31 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
         }
     }
 
-    // Advance stage unconditionally for every entry in `advance_stages`, chaining event when present.
+    // Advance stage for `advance_stages`, gating on wait_seasons, conditions, living scopes, and pacing.
+    let mut chained_event = false;
+    // RC15-5A-01: defer chaining a zero-wait stage event behind a freshly opened higher modal;
+    // the stage stays armed (`stage_fired` cleared) so the story pulse fires it once modals close.
+    let higher_modal_open = crate::actions::has_pending_value(&ctx.session.pending_mercy)
+        || !ctx.session.pending_perk_offer.is_empty()
+        || crate::actions::has_pending_value(&ctx.session.pending_way_glimpse)
+        || crate::actions::has_pending_value(&ctx.session.pending_tribulation_reward);
+    let abs_s = ctx.abs_season();
     for next_stage_id in &out.advance_stages {
+        let mut story_scopes_other = String::new();
         if let Some(rec) = ctx.db.event_store.stories.get_mut(&story_instance_id) {
             rec.stage = next_stage_id.clone();
             rec.stage_fired.clear();
+            story_scopes_other = rec
+                .scopes
+                .get("other")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
         }
-        if let Some(tlib) = lib {
+        if !chained_event
+            && !higher_modal_open
+            && let Some(tlib) = lib
+        {
             let st_id = if !live.story_id.is_empty() {
                 live.story_id.clone()
             } else {
@@ -207,23 +362,74 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
             };
             if let Some(st_def) = tlib.get_story(&st_id)
                 && let Some(stg) = find_stage(st_def, next_stage_id)
+                && stg.wait_seasons <= 0
                 && !stg.event_id.is_empty()
                 && let Some(next_tpl) = tlib.get_event(&stg.event_id)
             {
-                if let Some(rec) = ctx.db.event_store.stories.get_mut(&story_instance_id) {
-                    rec.stage_fired = next_stage_id.clone();
-                }
-                let next_live = materialize_event(
+                let eff_npc = if !story_scopes_other.is_empty() {
+                    story_scopes_other.as_str()
+                } else {
+                    npc_id.as_str()
+                };
+                let other_alive_ok = next_tpl.allow_dead_other
+                    || eff_npc.is_empty()
+                    || parse_person_id(eff_npc)
+                        .and_then(|oid| ctx.db.people.get(oid))
+                        .is_some_and(|o| o.alive);
+                let root_rec = parse_person_id(&root_id).and_then(|pid| ctx.db.people.get(pid));
+                let other_rec = parse_person_id(eff_npc).and_then(|oid| ctx.db.people.get(oid));
+                let root_stones = parse_person_id(&root_id)
+                    .map_or(0.0, |pid| ctx.db.ledger.balance(&ctx.holder_of(pid)));
+                let env = sim_story::events::conditions::ConditionEnv {
+                    root_id: root_id.clone(),
+                    root: root_rec,
+                    other_id: (!eff_npc.is_empty()).then(|| eff_npc.to_owned()),
+                    other: other_rec,
+                    story_instance_id: (!story_instance_id.is_empty())
+                        .then(|| story_instance_id.clone()),
+                    root_stones,
+                    year: ctx.year,
+                    season: ctx.season,
+                    abs_season: abs_s,
+                    attitude: 0,
+                    vars: sim_core::OrdMap::new(),
+                    place_id: root_rec
+                        .and_then(|r| r.location_id.clone())
+                        .unwrap_or_default(),
+                    npc: other_rec,
+                    edge: ctx.session.edge,
+                    co_duyen_left: 0,
+                    data: sim_story::data_cache::get_cached_story_data(),
+                };
+                let cond_ok = sim_story::events::conditions::evaluate_condition(
+                    &stg.conditions,
+                    &env,
                     ctx.db,
-                    next_tpl,
-                    &root_id,
-                    &npc_id,
-                    &story_instance_id,
-                    "story",
-                    next_stage_id,
                 );
-                ctx.session.pending_event =
-                    sim_story::events::live_event_to_pending_json(&next_live);
+                let pacing_ok =
+                    sim_story::events::gates::pacing_allows(ctx.db, next_tpl, &root_id, abs_s);
+                if other_alive_ok && cond_ok && pacing_ok {
+                    if let Some(rec) = ctx.db.event_store.stories.get_mut(&story_instance_id) {
+                        rec.stage_fired = next_stage_id.clone();
+                    }
+                    sim_story::events::gates::mark_template_fired(
+                        ctx.db, next_tpl, &root_id, abs_s,
+                    );
+                    sim_story::events::gates::note_season_event(ctx.db, &root_id, abs_s);
+                    let next_live = materialize_event(
+                        ctx.db,
+                        next_tpl,
+                        &root_id,
+                        eff_npc,
+                        &story_instance_id,
+                        "story",
+                        next_stage_id,
+                    );
+                    sim_story::events::pulse::store_pending_event(ctx.db, &next_live);
+                    ctx.session.pending_event =
+                        sim_story::events::live_event_to_pending_json(&next_live);
+                    chained_event = true;
+                }
             }
         }
     }
@@ -250,17 +456,17 @@ fn build_live_event(
     ids: (&str, &str, &str, &str),
     lib: Option<&TemplateLibrary>,
     ctx: &ActionCtx<'_>,
-) -> LiveEvent {
+) -> Option<LiveEvent> {
     let (root_id, npc_id, story_instance_id, story_stage) = ids;
     if let Ok(parsed) = serde_json::from_value::<LiveEvent>(pending.clone())
         && !parsed.choices.is_empty()
     {
-        return parsed;
+        return Some(parsed);
     }
     if let Some(tlib) = lib
         && let Some(tpl) = tlib.get_event(target_ev_id)
     {
-        return materialize_event(
+        let mut live = materialize_event(
             ctx.db,
             tpl,
             root_id,
@@ -269,68 +475,41 @@ fn build_live_event(
             &tpl.kind,
             story_stage,
         );
-    }
-    let choices: Vec<EventChoice> = pending
-        .get("choices")
-        .and_then(Value::as_array)
-        .map(|arr| {
-            arr.iter()
-                .enumerate()
-                .map(|(idx, c)| EventChoice {
-                    label: c
-                        .get("label")
-                        .or_else(|| c.get("id"))
-                        .and_then(Value::as_str)
-                        .unwrap_or("continue")
-                        .to_owned(),
-                    orig_idx: idx,
-                    on_success: ChoiceOutcome {
-                        text: format!(
-                            "Resolved {}",
-                            c.get("label").and_then(Value::as_str).unwrap_or("choice")
-                        ),
-                        effects: Vec::new(),
-                    },
-                    ..EventChoice::default()
-                })
-                .collect()
-        })
-        .unwrap_or_else(|| {
-            vec![EventChoice {
-                label: "accept".to_owned(),
-                orig_idx: 0,
-                ..EventChoice::default()
-            }]
-        });
-    LiveEvent {
-        template_id: target_ev_id.to_owned(),
-        source: pending
-            .get("source")
-            .and_then(Value::as_str)
-            .unwrap_or("event")
-            .to_owned(),
-        root_id: root_id.to_owned(),
-        npc_id: npc_id.to_owned(),
-        story_instance_id: story_instance_id.to_owned(),
-        story_stage: story_stage.to_owned(),
-        title: pending
+        // Preserve already-rendered v1 pending event title/text when falling back.
+        if let Some(t) = pending
             .get("title")
             .and_then(Value::as_str)
-            .unwrap_or(target_ev_id)
-            .to_owned(),
-        text: pending
+            .filter(|s| !s.is_empty())
+        {
+            live.title = t.to_owned();
+        }
+        if let Some(body) = pending
             .get("text")
             .and_then(Value::as_str)
-            .unwrap_or("")
-            .to_owned(),
-        choices,
-        ..LiveEvent::default()
+            .filter(|s| !s.is_empty())
+        {
+            live.text = body.to_owned();
+        }
+        return Some(live);
     }
+    None
 }
 
-pub fn choose_mercy_cmd(_fight_id: &str, action: &str, ctx: &mut ActionCtx<'_>) -> Reply {
+pub fn choose_mercy_cmd(fight_id: &str, action: &str, ctx: &mut ActionCtx<'_>) -> Reply {
     if is_empty_pending_event(&ctx.session.pending_mercy) {
         return err("no_mercy_waiting", "No mercy decision is waiting.");
+    }
+    let expected_fid = ctx
+        .session
+        .pending_mercy
+        .get("fight_id")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    if !fight_id.trim().is_empty() && !expected_fid.is_empty() && fight_id.trim() != expected_fid {
+        return err(
+            "fight_mismatch",
+            format!("Expected mercy fight '{expected_fid}', got '{fight_id}'."),
+        );
     }
     let mercy_val = std::mem::replace(&mut ctx.session.pending_mercy, Value::Null);
     let offer = MercyChoice {
@@ -364,6 +543,25 @@ pub fn choose_mercy_cmd(_fight_id: &str, action: &str, ctx: &mut ActionCtx<'_>) 
         ctx.abs_season(),
     );
     if out.ok {
+        if let (Some(rp), Some(np)) = (
+            parse_person_id(&offer.root_id),
+            parse_person_id(&offer.npc_id),
+        ) {
+            let _ = sim_story::quests::stages::on_defeat_npc(ctx.db, rp, np);
+            // RC15-5A-24 (`game_session.gd:11160-11215`): only a WITNESSED same-sect kill is
+            // sect murder; a victim-initiated duel costs `-15` standing, otherwise expulsion.
+            if action == "execute" {
+                let victim_sect = ctx.db.people.get(np).and_then(|v| v.parsed_sect_id());
+                let killer_sect = ctx.db.people.get(rp).and_then(|k| k.parsed_sect_id());
+                if let Some(vs) = victim_sect
+                    && killer_sect == Some(vs)
+                    && is_sect_murder_witnessed(ctx.db, rp, np, vs)
+                {
+                    let victim_initiated = is_victim_initiated_duel(&mercy_val, &offer.npc_id);
+                    enforce_sect_murder(ctx, vs, rp, victim_initiated);
+                }
+            }
+        }
         ack("choose_mercy", msg)
     } else {
         ctx.session.pending_mercy = mercy_val;
@@ -371,406 +569,136 @@ pub fn choose_mercy_cmd(_fight_id: &str, action: &str, ctx: &mut ActionCtx<'_>) 
     }
 }
 
-pub fn commit_perk_cmd(perk_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
-    let Some(offer_val) = ctx.session.pending_perk_offer.first().cloned() else {
-        return err("no_perk_offer", "No destiny perk offer waiting.");
+/// v1 `_is_sect_murder_witnessed`: the killer stands at a place the victim's sect holds, or a
+/// living non-beast member of the victim's sect (other than killer/victim) stands there too.
+fn is_sect_murder_witnessed(
+    db: &sim_state::WorldDb,
+    killer: sim_core::PersonId,
+    victim: sim_core::PersonId,
+    victim_sect: sim_core::SectId,
+) -> bool {
+    let Some(loc) = db
+        .people
+        .get(killer)
+        .and_then(|k| k.location_id.clone())
+        .filter(|l| !l.is_empty())
+    else {
+        return false;
     };
-    let offer_id = offer_val
-        .get("offer_id")
-        .and_then(Value::as_str)
-        .unwrap_or("offer_0")
-        .to_owned();
-    let root_id = offer_val
-        .get("root_id")
-        .and_then(Value::as_str)
-        .unwrap_or(&ctx.session.player_id)
-        .to_owned();
-    let options: Vec<String> = offer_val
-        .get("options")
-        .and_then(Value::as_array)
-        .map(|arr| {
-            arr.iter()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect()
+    let vs = victim_sect.to_string();
+    let place_held = crate::actions::parse_place_id(&loc)
+        .and_then(|lid| db.places.get(lid))
+        .is_some_and(|pl| {
+            pl.sect_id.as_deref() == Some(vs.as_str())
+                || pl.holder.as_ref().and_then(Value::as_str) == Some(vs.as_str())
+        });
+    place_held
+        || db.people.iter().any(|(wid, w)| {
+            wid != killer
+                && wid != victim
+                && w.alive
+                && !w.is_beast
+                && w.parsed_sect_id() == Some(victim_sect)
+                && w.location_id.as_deref() == Some(loc.as_str())
         })
-        .unwrap_or_default();
-    let resolved_perk = if options.iter().any(|o| o == perk_id) {
-        perk_id.to_owned()
-    } else if let Some(idx) = perk_id
-        .strip_prefix("perk_")
-        .and_then(|s| s.parse::<usize>().ok())
-        && let Some(real) = options.get(idx)
-    {
-        real.clone()
-    } else {
-        perk_id.to_owned()
-    };
-    let offer = PerkOffer {
-        offer_id,
-        root_id,
-        options,
-    };
-    let out = commit_perk(ctx.db, &offer, &resolved_perk);
-    if out.ok {
-        ctx.session.pending_perk_offer.clear();
-        ack("commit_perk", format!("committed perk {}", out.perk_id))
-    } else {
-        err(&out.reason, out.reason.clone())
-    }
 }
 
-pub fn quest_action_cmd(quest_id: &str, action: &str, ctx: &mut ActionCtx<'_>) -> Reply {
-    let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
-        return err("no_player", "no active character");
-    };
-    let place_id = ctx
-        .db
-        .people
-        .get(pid)
-        .and_then(|p| p.location_id.clone())
-        .unwrap_or_default();
-    let qa = match action {
-        "accept" => QuestAction::Accept {
-            place_id,
-            quest_id: quest_id.to_owned(),
-        },
-        "stage" | "advance" => QuestAction::AdvanceStage {
-            quest_id: quest_id.to_owned(),
-        },
-        "deliver" => QuestAction::Deliver {
-            quest_id: quest_id.to_owned(),
-        },
-        "abandon" | "drop" | "decline" => QuestAction::Abandon {
-            quest_id: quest_id.to_owned(),
-        },
-        _ => return err("unknown_quest_action", format!("unknown action '{action}'")),
-    };
-    let out = execute_quest_action(ctx.db, pid, &qa, ctx.abs_season());
-    if out.ok {
-        ack(
-            "quest_action",
-            format!(
-                "{action} {quest_id} -> {} (stage {})",
-                out.status, out.stage
-            ),
-        )
-    } else {
-        err(&out.reason, out.reason.clone())
+/// v1 `_is_victim_initiated_duel` over the stored mercy payload (top-level or nested `event`).
+fn is_victim_initiated_duel(mercy: &Value, victim_id: &str) -> bool {
+    let ev = mercy
+        .get("event")
+        .filter(|e| e.is_object())
+        .unwrap_or(mercy);
+    let flag = |k: &str| ev.get(k).and_then(Value::as_bool) == Some(true);
+    if flag("victim_initiated") || flag("self_defense") {
+        return true;
     }
-}
-
-pub fn interact_npc_cmd(
-    target_id: &str,
-    verb: &str,
-    note: Option<&str>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
-        return err("no_player", "no active character");
-    };
-    let Some(npc_id) = parse_person_id(target_id) else {
-        return err("person_not_found", format!("unknown npc '{target_id}'"));
-    };
-    let out = if let Some(gd) = ctx.game_data
-        && !gd.npc_interactions.verbs.is_empty()
-    {
-        interact_npc_with_gd(
-            ctx.db,
-            gd,
-            pid,
-            npc_id,
-            verb,
-            &InteractMeta {
-                param: note,
-                year: ctx.year,
-                season: ctx.season,
-                abs_season: ctx.abs_season(),
-                locale: ctx.locale,
-            },
-        )
-    } else {
-        let parsed_verb = match verb {
-            "greet" => InteractionVerb::Greet,
-            "talk" | "chat" => InteractionVerb::Chat,
-            "news" | "ask_news" => InteractionVerb::AskNews,
-            "gift" => {
-                let amt = note.and_then(|s| s.parse::<f64>().ok()).unwrap_or(10.0);
-                InteractionVerb::GiftStones { amount: amt }
-            }
-            "sworn" | "brotherhood" => InteractionVerb::ProposeSwornBond,
-            "spar" => InteractionVerb::RequestSpar,
-            "inspect" | "about" => InteractionVerb::InspectRelation,
-            other => InteractionVerb::Named {
-                verb_id: other.to_owned(),
-                param: note.map(str::to_owned),
-            },
-        };
-        interact_npc(
-            ctx.db,
-            pid,
-            npc_id,
-            &parsed_verb,
-            ctx.year,
-            ctx.season,
-            ctx.abs_season(),
-        )
-    };
-    if out.ok {
-        let speech = out
-            .line
-            .as_ref()
-            .filter(|l| !l.text.is_empty())
-            .map_or_else(String::new, |l| format!(" — \"{}\"", l.text));
-        ack(
-            "interact_npc",
-            format!(
-                "{verb} {target_id}: att={} (Δ{}){speech}",
-                out.new_attitude, out.attitude_delta
-            ),
-        )
-    } else {
-        err(&out.reason, out.reason.clone())
-    }
-}
-
-pub fn co_reside_dao_lu_cmd(target_id: &str, enable: bool, ctx: &mut ActionCtx<'_>) -> Reply {
-    let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
-        return err("no_player", "no active character");
-    };
-    let Some(spouse_id) = parse_person_id(target_id) else {
-        return err("not_dao_lu", "not_dao_lu");
-    };
-    if !enable {
-        if let Some(sp) = ctx.db.people.get_mut(spouse_id) {
-            sp.extras
-                .insert("co_residing".to_owned(), Value::Bool(false));
-        }
-        return ack("co_reside_dao_lu", format!("separated from {target_id}"));
-    }
-    let out = co_reside_dao_lu(ctx.db, pid, spouse_id, ctx.year, ctx.season);
-    if out.ok {
-        ack("co_reside_dao_lu", format!("co-residing with {target_id}"))
-    } else {
-        err(&out.reason, out.reason.clone())
-    }
-}
-
-pub fn call_sworn_sibling_help_cmd(
-    target_id: &str,
-    _reason: &str,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
-        return err("no_player", "no active character");
-    };
-    let Some(sib_id) = parse_person_id(target_id) else {
-        return err("not_ket_nghia", "not_ket_nghia");
-    };
-    let out = call_sworn_sibling_help(ctx.db, pid, sib_id, ctx.abs_season(), 50.0);
-    if out.ok {
-        ack("call_sworn_sibling_help", format!("called {target_id}"))
-    } else {
-        let code = if out.reason == "not_sworn_sibling" {
-            "not_ket_nghia"
-        } else {
-            &out.reason
-        };
-        err(code, code)
-    }
-}
-
-pub fn great_project_action_cmd(
-    project_id: &str,
-    action: &str,
-    amount_lt: f64,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
-        return err("no_player", "no active character");
-    };
-    if ctx.db.great_projects.get(&project_id.to_owned()).is_none() {
-        return err("missing_place", "missing_place");
-    }
-    let (verb, name_arg) = match action.split_once(':') {
-        Some((v, rest)) => (v.trim(), Some(rest.trim())),
-        None => (action.trim(), None),
-    };
-    match verb {
-        "pledge" | "fund" | "repair" => {
-            if !amount_lt.is_finite() || amount_lt <= 0.0 {
-                return err("invalid_amount", "amount must be positive");
-            }
-            let holder = ctx.holder_of(pid);
-            if ctx.db.ledger.balance(&holder) + 1e-9 < amount_lt {
-                return err("insufficient_stones", "insufficient stones");
-            }
-            match contribute_project(ctx.db, project_id, pid, amount_lt) {
-                Ok(added) => ack(
-                    "great_project_action",
-                    format!("{verb} {project_id}: +{added:.0} LT"),
-                ),
-                Err(e) => err("project_error", e.to_string()),
-            }
-        }
-        "name" => {
-            let pending_name = ctx
-                .db
-                .people
-                .get(pid)
-                .and_then(|p| p.extras.get("pending_project_name"))
-                .and_then(Value::as_str)
-                .map(str::to_owned);
-            let chosen_name = name_arg
-                .filter(|s| !s.is_empty())
-                .map(str::to_owned)
-                .or(pending_name)
-                .unwrap_or_else(|| format!("Monument {project_id}"));
-            if let Some(rec) = ctx.db.great_projects.get_mut(&project_id.to_owned()) {
-                rec.custom_name_en = Some(chosen_name.clone());
-                rec.custom_name_vi = Some(chosen_name.clone());
-                rec.extras
-                    .insert("custom_name".to_owned(), Value::String(chosen_name.clone()));
-            }
-            if let Some(eid) = EventId::from_u32(ctx.db.alloc_id("events")) {
-                ctx.db.upsert_event(
-                    eid,
-                    EventRecord {
-                        id: eid.to_string(),
-                        year: i64::from(ctx.year),
-                        season: i64::from(ctx.season),
-                        event_type: Some("great_project_named".to_owned()),
-                        text: format!("Great Project {project_id} named '{chosen_name}'."),
-                        people: vec![Value::String(pid.to_string())],
-                        places: vec![Value::String(project_id.to_owned())],
-                        ..EventRecord::default()
-                    },
-                );
-            }
-            ack(
-                "great_project_action",
-                format!("named {project_id} -> '{chosen_name}'"),
-            )
-        }
-        _ => err("invalid_work_mode", "invalid_work_mode"),
-    }
-}
-
-pub fn succeed_life_cmd(heir_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> Reply {
-    if !ctx.session.life_over {
-        return err("life_not_over", "Succession is only available after death.");
-    }
-    let Some(old_pid) = parse_person_id(&ctx.session.player_id) else {
-        return err("no_player", "No predecessor player record.");
-    };
-    let known_killer = ctx
-        .db
-        .people
-        .get(old_pid)
-        .and_then(|p| p.extras.get("last_death_killer"))
+    let init = ev
+        .get("duel_initiator")
+        .or_else(|| ev.get("initiator_id"))
         .and_then(Value::as_str)
-        .and_then(parse_person_id);
-    let next_pid = match heir_id.filter(|s| !s.is_empty()) {
-        Some(raw) => {
-            let Some(cid) = parse_person_id(raw) else {
-                return err("ineligible_heir", "Invalid heir ID.");
-            };
-            if !is_eligible_heir(ctx.db, old_pid, cid, known_killer) {
-                return err(
-                    "ineligible_heir",
-                    format!("'{raw}' is not an eligible heir."),
-                );
-            }
-            cid
-        }
-        None => match list_eligible_heirs(ctx.db, old_pid, known_killer)
-            .into_iter()
-            .next()
-        {
-            Some(cid) => cid,
-            None => return err("no_heir", "No eligible living heir available."),
-        },
+        .unwrap_or("");
+    if !init.is_empty() && init == victim_id {
+        return true;
+    }
+    ev.get("tags")
+        .and_then(Value::as_array)
+        .is_some_and(|tags| {
+            tags.iter()
+                .filter_map(Value::as_str)
+                .any(|t| matches!(t, "self_defense" | "victim_initiated" | "ambush"))
+        })
+}
+
+/// Enforcement Hall verdict for a witnessed sect murder (`sect_members.gd::evaluate_enforcement`):
+/// a victim-initiated duel costs `-15` standing (expelling below `expulsion_standing`); an
+/// unprovoked murder always expels.
+fn enforce_sect_murder(
+    ctx: &mut ActionCtx<'_>,
+    sect: sim_core::SectId,
+    killer: sim_core::PersonId,
+    victim_initiated: bool,
+) {
+    let expel_line = ctx
+        .game_data
+        .and_then(|gd| gd.sects_members.config.get("enforcement"))
+        .and_then(|e| e.get("expulsion_standing"))
+        .and_then(sim_data::DataVal::as_f64)
+        .unwrap_or(-50.0);
+    let expel = if victim_initiated {
+        sim_world::sects::members::change_standing(ctx.db, sect, killer, -15.0, 0.0) < expel_line
+    } else {
+        true
     };
-    let heir_realm = ctx.db.people.get(next_pid).map_or(0, |p| p.realm_index);
-    let karma_cost = heir_karma_cost(heir_realm);
-    if ctx.session.karma < karma_cost {
-        return err(
-            "insufficient_karma",
-            format!("Need {karma_cost} Karma (have {}).", ctx.session.karma),
+    if !expel {
+        return;
+    }
+    let reason = if victim_initiated {
+        "standing_breach"
+    } else {
+        "witnessed_sect_murder"
+    };
+    let _ = sim_world::sects::members::leave_sect(ctx.db, sect, killer, false);
+    let key = sim_world::sects::members::standing_key(sect, killer);
+    let abs = ctx.abs_season();
+    if let Some(rec) = ctx.db.standing.get_mut(&key) {
+        rec.extras
+            .insert("expelled_from_sect".to_owned(), Value::Bool(true));
+        rec.extras
+            .insert("expelled_at_season".to_owned(), Value::from(abs));
+        rec.extras.insert(
+            "expulsion_reason".to_owned(),
+            Value::String(reason.to_owned()),
         );
     }
-    ctx.session.karma -= karma_cost;
+}
 
-    let _ = cleanup_for_detach(ctx.db, old_pid);
-    let settlement = settle_heir_estate(ctx.db, old_pid, next_pid);
-    let inherited_abode_grade = inherit_abode(ctx.db, old_pid, next_pid);
-    let (prev_realm, prev_name) = ctx
-        .db
-        .people
-        .get(old_pid)
-        .map_or((0, String::new()), |p| (p.realm_index, p.name.clone()));
-    let inherited_tree_pts = (prev_realm.max(0) + 1).min(5);
-    ctx.session.past_ties.push(json!({
-        "kind": "lineage",
-        "from_id": old_pid.to_string(),
-        "from_name": prev_name,
-        "to_id": next_pid.to_string(),
-        "year": ctx.year,
-    }));
-    ctx.db.ledger.migrate_player(Some(old_pid), Some(next_pid));
-    if let Some(p) = ctx.db.people.get_mut(next_pid) {
-        p.is_player = true;
-        if inherited_tree_pts > 0 {
-            p.tree_points = Some(p.tree_points.unwrap_or(0) + inherited_tree_pts);
-        }
-    }
-    ctx.session.player_id = next_pid.to_string();
-    ctx.session.life_over = false;
-    ctx.session.is_heir_life = true;
-    ctx.session.epitaph.clear();
-    ctx.session.continue_generation = ctx.session.continue_generation.saturating_add(1);
-    let b = &mut ctx.session.heir_baselines;
-    b.insert("from".to_owned(), json!(old_pid.to_string()));
-    b.insert("heir_id".to_owned(), json!(next_pid.to_string()));
-    b.insert(
-        "heirlooms_count".to_owned(),
-        json!(settlement.heirlooms_moved),
-    );
-    b.insert("misc_count".to_owned(), json!(settlement.misc_moved));
-    b.insert("taxed_lt".to_owned(), json!(settlement.taxed_to_sink));
-    b.insert("karma_spent".to_owned(), json!(karma_cost));
-    b.insert("abode_grade".to_owned(), json!(inherited_abode_grade));
-    b.insert(
-        "inherited_tree_points".to_owned(),
-        json!(inherited_tree_pts),
-    );
+#[cfg(test)]
+mod tests {
+    use super::has_real_pending_event;
+    use serde_json::json;
 
-    if let Some(eid) = EventId::from_u32(ctx.db.alloc_id("events")) {
-        ctx.db.upsert_event(
-            eid,
-            EventRecord {
-                id: eid.to_string(),
-                year: i64::from(ctx.year),
-                season: i64::from(ctx.season),
-                event_type: Some("heir_succession".to_owned()),
-                text: format!(
-                    "Heir {next_pid} inherited {} heirloom(s), {} misc item(s), {:.0} LT (tax {:.0}), abode grade {inherited_abode_grade}, +{inherited_tree_pts} Dao point(s).",
-                    settlement.heirlooms_moved,
-                    settlement.misc_moved,
-                    settlement.heir_purse_received,
-                    settlement.taxed_to_sink,
-                ),
-                news: Some(true),
-                people: vec![Value::String(next_pid.to_string())],
-                ..EventRecord::default()
-            },
-        );
+    #[test]
+    fn empty_or_shell_pending_event_is_not_blocking() {
+        assert!(!has_real_pending_event(&json!(null)));
+        assert!(!has_real_pending_event(&json!({})));
+        assert!(!has_real_pending_event(&json!([])));
+        assert!(!has_real_pending_event(&json!("")));
+        assert!(!has_real_pending_event(
+            &json!({"title": "Pending Event", "body_markup": "", "choices": []})
+        ));
+        assert!(!has_real_pending_event(
+            &json!({"event_id": "", "id": "  ", "template_id": "", "choices": []})
+        ));
     }
-    ack(
-        "succeed_life",
-        format!(
-            "succeeded to {next_pid} (heirlooms={}, misc={}, abode={inherited_abode_grade}, karma_spent={karma_cost}, legacy_pts={inherited_tree_pts})",
-            settlement.heirlooms_moved, settlement.misc_moved,
-        ),
-    )
+
+    #[test]
+    fn real_pending_event_with_id_or_choices_blocks() {
+        assert!(has_real_pending_event(&json!({"id": "st_1"})));
+        assert!(has_real_pending_event(&json!({"event_id": "st_1"})));
+        assert!(has_real_pending_event(&json!({"template_id": "st_1"})));
+        assert!(has_real_pending_event(
+            &json!({"choices": [{"id": "choice_0", "label": "Continue"}]})
+        ));
+    }
 }

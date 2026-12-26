@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 
 use serde_json::Value;
-use sim_core::{PersonId, gmath};
+use sim_core::PersonId;
 use sim_state::{Holder, SessionState, WorldDb};
 
 struct ByteCountWriter(usize);
@@ -73,7 +73,11 @@ pub(crate) fn living_realm_ids(db: &WorldDb, realm: i64) -> BTreeSet<u32> {
     db.living()
         .iter()
         .copied()
-        .filter(|&pid| db.people.get(pid).is_some_and(|p| p.realm_index == realm))
+        .filter(|&pid| {
+            db.people
+                .get(pid)
+                .is_some_and(|p| !p.is_beast && p.realm_index == realm)
+        })
         .map(PersonId::as_u32)
         .collect()
 }
@@ -124,32 +128,11 @@ pub(crate) fn measure_annual_series_bytes(db: &WorldDb) -> (usize, usize) {
         .get("years")
         .and_then(Value::as_array)
         .map_or(0, Vec::len);
-    let raw = serde_json::to_vec(series).unwrap_or_default();
-    (lz4_flex::compress_prepend_size(&raw).len(), points)
-}
-
-/// Returns `(timeout_pct_opt, total_arcs)`. `None` means no arcs existed to measure honestly.
-pub(crate) fn compute_arc_timeout_pct(db: &WorldDb) -> (Option<f64>, usize) {
-    let Some(arcs) = db
-        .world
-        .w_npc_arcs
-        .as_ref()
-        .and_then(|m| m.get("arcs"))
-        .and_then(Value::as_array)
-    else {
-        return (None, 0);
+    let raw = match serde_json::to_vec(series) {
+        Ok(bytes) => bytes,
+        Err(_) => return (0, points),
     };
-    if arcs.is_empty() {
-        return (None, 0);
-    }
-    let timed_out = arcs
-        .iter()
-        .filter(|v| v.get("state").and_then(Value::as_str) == Some("FALLBACK_RESOLVED"))
-        .count();
-    (
-        Some((timed_out as f64) * 100.0 / (arcs.len() as f64)),
-        arcs.len(),
-    )
+    (lz4_flex::compress_prepend_size(&raw).len(), points)
 }
 
 fn median(vals: &mut [usize]) -> f64 {
@@ -241,45 +224,6 @@ pub(crate) fn compute_cast_pacing_stats(
     (p50, gaps_yr[p95_idx])
 }
 
-/// Returns `(normalized_entropy, exact_dup_ratio, top10_stem_ratio, distinct_stems)`.
-pub(crate) fn compute_headline_stats(headlines: &[String]) -> (f64, f64, f64, usize) {
-    if headlines.is_empty() {
-        return (0.0, 0.0, 0.0, 0);
-    }
-    let mut exact: BTreeMap<&str, usize> = BTreeMap::new();
-    let mut stems: BTreeMap<String, usize> = BTreeMap::new();
-    for line in headlines {
-        *exact.entry(line.as_str()).or_insert(0) += 1;
-        let stem: String = line
-            .split_whitespace()
-            .take(3)
-            .collect::<Vec<_>>()
-            .join(" ");
-        *stems.entry(stem).or_insert(0) += 1;
-    }
-    let total = headlines.len() as f64;
-    let dup_count: usize = exact.values().map(|&c| c.saturating_sub(1)).sum();
-    let exact_dup_ratio = (dup_count as f64) / total;
-    let mut entropy = 0.0_f64;
-    for &cnt in stems.values() {
-        let p = (cnt as f64) / total;
-        if p > 0.0 {
-            entropy -= p * gmath::ln(p);
-        }
-    }
-    let max_ent = gmath::ln(stems.len().max(2) as f64);
-    let norm_entropy = if max_ent > 0.0 {
-        (entropy / max_ent).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
-    let mut stem_counts: Vec<usize> = stems.values().copied().collect();
-    stem_counts.sort_by(|a, b| b.cmp(a));
-    let top10: usize = stem_counts.into_iter().take(10).sum();
-    let top10_ratio = (top10 as f64) / total;
-    (norm_entropy, exact_dup_ratio, top10_ratio, stems.len())
-}
-
 fn is_raw_machine_key(s: &str) -> bool {
     let Some((prefix, _)) = s.trim().split_once(':') else {
         return false;
@@ -342,13 +286,20 @@ fn has_vi_diacritic(s: &str) -> bool {
     })
 }
 
+fn has_whole_word_ci(s: &str, word: &str) -> bool {
+    s.split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+        .any(|tok| tok.eq_ignore_ascii_case(word))
+}
+
 fn line_clean(s: &str) -> bool {
     !s.is_empty()
         && !s.contains("NaN")
-        && !s.contains("undefined")
+        && !has_whole_word_ci(s, "undefined")
         && !s.contains("TODO")
         && !s.contains("%s")
         && !s.contains("{{")
+        && !s.contains("  ")
+        && !has_whole_word_ci(s, "null")
         && !is_raw_machine_key(s)
         && s.chars().filter(|&c| c == '[').count() == s.chars().filter(|&c| c == ']').count()
 }
@@ -395,8 +346,14 @@ impl HeadlineBufs {
 
     /// Computes `(war_ended_in_top50, war_decl_repeat_max)` over the exact v1
     /// `phase4_gate2_soak.gd:_audit_world_headlines_y1350_1400(limit=50, sort="importance")` window.
-    pub(crate) fn top50_war_stats(&self, end_year: i32, seasons_run: u32) -> (bool, usize) {
-        let min_year = if seasons_run >= 200 {
+    pub(crate) fn top50_war_stats(
+        &self,
+        end_year: i32,
+        seasons_run: u32,
+        spy: u32,
+    ) -> (bool, usize) {
+        let win_seasons = spy.saturating_mul(50).max(1);
+        let min_year = if seasons_run >= win_seasons {
             i64::from(end_year - 50)
         } else {
             i64::MIN
@@ -411,6 +368,10 @@ impl HeadlineBufs {
                 .then_with(|| b.0.cmp(&a.0))
                 .then_with(|| b.2.cmp(&a.2))
         });
+        let war_ended_total_in_window = window
+            .iter()
+            .filter(|(_, _, _, kind, _)| kind == "war_ended")
+            .count();
         let mut has_war_ended = false;
         let mut decl_counts: BTreeMap<&str, usize> = BTreeMap::new();
         for (_, _, _, kind, pair_key) in window.into_iter().take(50) {
@@ -421,7 +382,9 @@ impl HeadlineBufs {
             }
         }
         let max_rep = decl_counts.values().copied().max().unwrap_or(0);
-        (has_war_ended, max_rep)
+        // Oracle `phase4_gate2_soak.gd:8425`: `y1350_war_ended_count == 0 || top50_war_ended >= 1`.
+        let war_ok = war_ended_total_in_window == 0 || has_war_ended;
+        (war_ok, max_rep)
     }
 }
 
@@ -486,9 +449,8 @@ pub(crate) fn collect_vi_en_events(
                 | "realm_opened"
                 | "realm_closed"
         );
-        if !tracked {
-            continue;
-        }
+        // RC15-5B-23: audit EVERY `news == true` headline (oracle `_audit_world_headlines`);
+        // only tracked kinds carry authored VI text, so VI accounting stays scoped to them.
         bufs.en.push(line_en.to_owned());
         let imp: u8 = match et {
             "dynamic_era_shift" | "sect_fallen" | "ruin_formed" => 4,
@@ -510,9 +472,11 @@ pub(crate) fn collect_vi_en_events(
         };
         bufs.top50_entries
             .push((ev.year, imp, seq, et.to_owned(), war_pair_key));
-        match real_vi {
-            Some(v) => bufs.vi.push(v),
-            None => bufs.missing_vi_count += 1,
+        if tracked {
+            match real_vi {
+                Some(v) => bufs.vi.push(v),
+                None => bufs.missing_vi_count += 1,
+            }
         }
         match et {
             "war_declared" => {
@@ -533,12 +497,23 @@ pub(crate) fn collect_vi_en_events(
 }
 
 pub(crate) fn count_relationship_violations(db: &WorldDb) -> usize {
+    let mut violations = 0usize;
     let mut pair_flags: BTreeMap<(u32, u32), u8> = BTreeMap::new();
+    let mut living_dao_lu_count: BTreeMap<u32, usize> = BTreeMap::new();
     for (_, t) in db.ties.iter() {
         let (Some(a), Some(b)) = (
             sim_state::parse_prefixed_id::<PersonId>("p", &t.a),
             sim_state::parse_prefixed_id::<PersonId>("p", &t.b),
         ) else {
+            violations += 1;
+            continue;
+        };
+        if a == b {
+            violations += 1;
+            continue;
+        }
+        let (Some(pa), Some(pb)) = (db.people.get(a), db.people.get(b)) else {
+            violations += 1;
             continue;
         };
         let key = if a.as_u32() <= b.as_u32() {
@@ -552,6 +527,10 @@ pub(crate) fn count_relationship_violations(db: &WorldDb) -> usize {
         let mut mask = 0_u8;
         if pin_obj.contains_key("dao_lu") {
             mask |= 1;
+            if pa.alive && pb.alive {
+                *living_dao_lu_count.entry(a.as_u32()).or_insert(0) += 1;
+                *living_dao_lu_count.entry(b.as_u32()).or_insert(0) += 1;
+            }
         }
         if pin_obj.contains_key("su_do") {
             mask |= 2;
@@ -566,10 +545,14 @@ pub(crate) fn count_relationship_violations(db: &WorldDb) -> usize {
             *pair_flags.entry(key).or_insert(0) |= mask;
         }
     }
-    pair_flags
-        .values()
-        .filter(|&&m| (m & 1) != 0 && (m & (2 | 4 | 8)) != 0)
-        .count()
+    violations
+        + pair_flags
+            .values()
+            .filter(|&&m| {
+                ((m & 1) != 0 && (m & (2 | 4 | 8)) != 0) || ((m & 2) != 0 && (m & 4) != 0)
+            })
+            .count()
+        + living_dao_lu_count.values().filter(|&&cnt| cnt > 1).count()
 }
 
 fn strip_nulls_deep(v: &mut Value) {
@@ -596,55 +579,98 @@ fn write_sparse_json<T: serde::Serialize>(w: &mut ByteCountWriter, val: &T) {
     }
 }
 
-/// Measures the REAL deep-sparse serialized UTF-8 JSON size across all `WorldDb` tables + `session`.
+/// Measures the REAL deep-sparse serialized UTF-8 JSON size across all `WorldDb` tables + `session`
+/// including outer table keys and structural JSON delimiters (`RC5B-P2-05`).
 pub(crate) fn measure_save_utf8_bytes(db: &WorldDb, session: &SessionState) -> usize {
-    let mut w = ByteCountWriter(0);
-    for (_, p) in db.people.iter() {
-        write_sparse_json(&mut w, p);
+    let mut w = ByteCountWriter(2); // outer `{}`
+    let mut write_table = |key: &str, count: usize, f: &mut dyn FnMut(&mut ByteCountWriter)| {
+        // `"<key>":[...],` wrapper overhead + per-record comma separators.
+        w.0 += key.len() + 6 + count.saturating_sub(1);
+        f(&mut w);
+    };
+    write_table("people", db.people.len(), &mut |bw| {
+        for (_, p) in db.people.iter() {
+            write_sparse_json(bw, p);
+        }
+    });
+    write_table("items", db.items.len(), &mut |bw| {
+        for (_, it) in db.items.iter() {
+            write_sparse_json(bw, it);
+        }
+    });
+    write_table("places", db.places.len(), &mut |bw| {
+        for (_, pl) in db.places.iter() {
+            write_sparse_json(bw, pl);
+        }
+    });
+    write_table("provinces", db.provinces.len(), &mut |bw| {
+        for (_, pr) in db.provinces.iter() {
+            write_sparse_json(bw, pr);
+        }
+    });
+    write_table("sects", db.sects.len(), &mut |bw| {
+        for (_, s) in db.sects.iter() {
+            write_sparse_json(bw, s);
+        }
+    });
+    write_table("regions", db.regions.len(), &mut |bw| {
+        for (_, r) in db.regions.iter() {
+            write_sparse_json(bw, r);
+        }
+    });
+    write_table("ties", db.ties.len(), &mut |bw| {
+        for (_, t) in db.ties.iter() {
+            write_sparse_json(bw, t);
+        }
+    });
+    write_table("events", db.events.len(), &mut |bw| {
+        for (_, ev) in db.events.iter() {
+            write_sparse_json(bw, ev);
+        }
+    });
+    write_table("ratings", db.ratings.len(), &mut |bw| {
+        for (_, rt) in db.ratings.iter() {
+            write_sparse_json(bw, rt);
+        }
+    });
+    write_table("markets", db.markets.len(), &mut |bw| {
+        for (_, mk) in db.markets.iter() {
+            write_sparse_json(bw, mk);
+        }
+    });
+    write_table("great_projects", db.great_projects.len(), &mut |bw| {
+        for (_, gp) in db.great_projects.iter() {
+            write_sparse_json(bw, gp);
+        }
+    });
+    write_table("auctions", db.auctions.len(), &mut |bw| {
+        for (_, auc) in db.auctions.iter() {
+            write_sparse_json(bw, auc);
+        }
+    });
+    write_table("standing", db.standing.len(), &mut |bw| {
+        for (_, st) in db.standing.iter() {
+            write_sparse_json(bw, st);
+        }
+    });
+    for (k, val_fn) in [
+        (
+            "world",
+            (&|bw: &mut ByteCountWriter| write_sparse_json(bw, &db.world))
+                as &dyn Fn(&mut ByteCountWriter),
+        ),
+        ("ledger", &|bw| write_sparse_json(bw, &db.ledger)),
+        ("event_store", &|bw| write_sparse_json(bw, &db.event_store)),
+        ("quests", &|bw| write_sparse_json(bw, &db.quests)),
+        ("quest_boards", &|bw| {
+            write_sparse_json(bw, &db.quest_boards)
+        }),
+        ("quest_meta", &|bw| write_sparse_json(bw, &db.quest_meta)),
+        ("next_ids", &|bw| write_sparse_json(bw, &db.next_ids)),
+        ("session", &|bw| write_sparse_json(bw, session)),
+    ] {
+        w.0 += k.len() + 4;
+        val_fn(&mut w);
     }
-    for (_, it) in db.items.iter() {
-        write_sparse_json(&mut w, it);
-    }
-    for (_, pl) in db.places.iter() {
-        write_sparse_json(&mut w, pl);
-    }
-    for (_, pr) in db.provinces.iter() {
-        write_sparse_json(&mut w, pr);
-    }
-    for (_, s) in db.sects.iter() {
-        write_sparse_json(&mut w, s);
-    }
-    for (_, r) in db.regions.iter() {
-        write_sparse_json(&mut w, r);
-    }
-    for (_, t) in db.ties.iter() {
-        write_sparse_json(&mut w, t);
-    }
-    for (_, ev) in db.events.iter() {
-        write_sparse_json(&mut w, ev);
-    }
-    for (_, rt) in db.ratings.iter() {
-        write_sparse_json(&mut w, rt);
-    }
-    for (_, mk) in db.markets.iter() {
-        write_sparse_json(&mut w, mk);
-    }
-    for (_, gp) in db.great_projects.iter() {
-        write_sparse_json(&mut w, gp);
-    }
-    for (_, auc) in db.auctions.iter() {
-        write_sparse_json(&mut w, auc);
-    }
-    for (_, st) in db.standing.iter() {
-        write_sparse_json(&mut w, st);
-    }
-    write_sparse_json(&mut w, &db.world);
-    write_sparse_json(&mut w, &db.ledger);
-    write_sparse_json(&mut w, &db.event_store);
-    write_sparse_json(&mut w, &db.quests);
-    write_sparse_json(&mut w, &db.quest_boards);
-    write_sparse_json(&mut w, &db.quest_meta);
-    write_sparse_json(&mut w, &db.next_ids);
-    write_sparse_json(&mut w, session);
     w.0
 }

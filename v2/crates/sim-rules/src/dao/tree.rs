@@ -641,15 +641,21 @@ impl DaoDoGraph {
     pub fn rival_cap_conflict(cap_id: u32, held_caps: &[u32]) -> Option<u32> {
         rival_cap_conflict(cap_id, held_caps)
     }
+
+    /// Returns the conflicting rival capability ID for `cap_id` from `gd.dao_do_capabilities`
+    /// (`mutually_exclusive_with` + `incompatible`), falling back to `16 <-> 17` when unloaded.
+    #[must_use]
+    pub fn rival_cap_conflict_gd(gd: &GameData, cap_id: u32, held_caps: &[u32]) -> Option<u32> {
+        crate::dao::tree_ops::rival_cap_conflict_gd(gd, cap_id, held_caps)
+    }
 }
 
 pub(crate) fn rival_cap_conflict(cap_id: u32, held_caps: &[u32]) -> Option<u32> {
-    let rival = match cap_id {
-        16 => Some(17),
-        17 => Some(16),
+    match cap_id {
+        16 => held_caps.contains(&17).then_some(17),
+        17 => held_caps.contains(&16).then_some(16),
         _ => None,
-    }?;
-    held_caps.contains(&rival).then_some(rival)
+    }
 }
 
 fn lookup_dense(

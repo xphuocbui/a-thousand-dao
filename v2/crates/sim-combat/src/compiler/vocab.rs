@@ -431,7 +431,7 @@ pub fn is_next_cost_filter_key(s: &str) -> bool {
 }
 
 /// Compiles a raw readable string into [`ReadDef`] (`build_compiler.hpp:415-678`).
-pub fn compile_raw_read(k: &mut Constants, key: &str) -> Result<ReadDef, String> {
+pub fn compile_raw_read(k: &Constants, key: &str) -> Result<ReadDef, String> {
     let mut out = ReadDef::default();
     if key == "time" {
         out.side = 2;

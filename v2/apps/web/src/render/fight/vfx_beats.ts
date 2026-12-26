@@ -47,6 +47,8 @@ export interface BeatLayerMix {
   readonly strikeStyle: string;
   readonly hasImpact: boolean;
   readonly impactProgress: number;
+  readonly impactElapsedMs: number;
+  readonly impactDurationMs: number;
   readonly impactIntensity: number;
   readonly hasAfterglow: boolean;
   readonly afterglowProgress: number;
@@ -65,6 +67,8 @@ export interface TribulationVfxState {
   readonly primary: Rgb;
   readonly core: Rgb;
   readonly shadow: Rgb;
+  readonly backdropPrimary: Rgb;
+  readonly backdropShadow: Rgb;
   readonly vortexX: number;
   readonly vortexY: number;
   readonly vortexAngle: number;
@@ -103,6 +107,8 @@ export function evalActiveBeats(
 ): BeatLayerMix {
   const beats = recipe?.beats ?? [];
   if (beats.length === 0) {
+    const fallbackDurMs = Math.max(260, recipe?.duration_ms ?? 640);
+    const hasImp = fallbackLocalT >= 0.4;
     return {
       activeBeats: [],
       primaryKind: "strike",
@@ -120,8 +126,10 @@ export function evalActiveBeats(
       strikeRotationRad: 0,
       strikeScale: recipe?.scale ?? 1,
       strikeStyle: "qi_arc",
-      hasImpact: fallbackLocalT >= 0.4,
+      hasImpact: hasImp,
       impactProgress: clamp01((fallbackLocalT - 0.4) / 0.6),
+      impactElapsedMs: hasImp ? (fallbackLocalT - 0.4) * fallbackDurMs : 0,
+      impactDurationMs: Math.max(180, fallbackDurMs * 0.6),
       impactIntensity: 1,
       hasAfterglow: fallbackLocalT >= 0.65,
       afterglowProgress: clamp01((fallbackLocalT - 0.65) / 0.35),
@@ -145,6 +153,8 @@ export function evalActiveBeats(
   let strikeStyle = "qi_arc";
   let hasImpact = false;
   let impactProgress = 0;
+  let impactElapsedMs = 0;
+  let impactDurationMs = 0;
   let impactIntensity = 0;
   let hasAfterglow = false;
   let afterglowProgress = 0;
@@ -206,6 +216,8 @@ export function evalActiveBeats(
       case "impact":
         hasImpact = true;
         impactProgress = localT;
+        impactElapsedMs = Math.max(0, elapsedMs - b.delay_ms);
+        impactDurationMs = dur;
         impactIntensity = Math.max(impactIntensity, b.intensity);
         break;
       case "afterglow":
@@ -236,6 +248,8 @@ export function evalActiveBeats(
     strikeStyle,
     hasImpact,
     impactProgress,
+    impactElapsedMs,
+    impactDurationMs,
     impactIntensity,
     hasAfterglow,
     afterglowProgress,
@@ -254,6 +268,8 @@ export function resolveTribulationVfxState(
   elapsedSec: number,
   fallbackPalette: ElementPalette,
   reducedMotion: boolean,
+  isBossStrikeTurn: boolean = active,
+  flashAdmitted: boolean = true,
 ): TribulationVfxState {
   if (!active) {
     return {
@@ -268,6 +284,8 @@ export function resolveTribulationVfxState(
       primary: fallbackPalette.mid,
       core: fallbackPalette.core,
       shadow: fallbackPalette.ink,
+      backdropPrimary: fallbackPalette.mid,
+      backdropShadow: fallbackPalette.ink,
       vortexX: bossAnchor.x,
       vortexY: bossAnchor.y,
       vortexAngle: 0,
@@ -291,15 +309,19 @@ export function resolveTribulationVfxState(
   const primary = rgbFromHex(rec?.primary, fallbackPalette.mid);
   const core = rgbFromHex(rec?.core, fallbackPalette.core);
   const shadow = rgbFromHex(rec?.shadow, fallbackPalette.ink);
+  const backdropPrimary = rgbFromHex(rec?.backdrop_primary ?? rec?.primary, fallbackPalette.mid);
+  const backdropShadow = rgbFromHex(rec?.backdrop_shadow ?? rec?.shadow, fallbackPalette.ink);
   const vortexUrl = normalizeVfxUrl(rec?.vortex_tex) ?? TRIBULATION_TEXTURE_PATHS.vortexHalo;
   const sealUrl = normalizeVfxUrl(rec?.seal_tex) ?? TRIBULATION_TEXTURE_PATHS.phase2Seal;
   const pillarUrl = normalizeVfxUrl(rec?.pillar_tex) ?? TRIBULATION_TEXTURE_PATHS.boltPillar;
   const flipbookUrl = normalizeVfxUrl(rec?.flipbook);
   const secondaryProjectileUrl = normalizeVfxUrl(rec?.secondary_projectile);
 
-  const strikeEnv = Math.sin(clamp01(localT) * Math.PI);
+  // Pillar & Phase-1 strike seal fire strictly on boss turns; suppress pillar pulse under Calm or flash denial (`RC15-7B-P0-01`).
+  const strikeEnv = isBossStrikeTurn ? Math.sin(clamp01(localT) * Math.PI) : 0;
+  const effStrikeEnv = reducedMotion || !flashAdmitted ? 0 : strikeEnv;
   const pulse = reducedMotion ? 1 : 1 + 0.045 * Math.sin(elapsedSec * 3.1);
-  const sealEnv = phase === 2 ? Math.max(0.28, strikeEnv) : strikeEnv * 0.45;
+  const sealEnv = phase === 2 ? Math.max(0.28, effStrikeEnv) : effStrikeEnv * 0.45;
   return {
     active: true,
     bossId: found?.id ?? (bossIdHint ?? "tk_kim_loi_ton"),
@@ -312,6 +334,8 @@ export function resolveTribulationVfxState(
     primary,
     core,
     shadow,
+    backdropPrimary,
+    backdropShadow,
     vortexX: bossAnchor.x,
     vortexY: bossAnchor.y + 0.15,
     vortexAngle: reducedMotion ? 0 : elapsedSec * (phase === 2 ? 0.58 : 0.28),
@@ -321,7 +345,7 @@ export function resolveTribulationVfxState(
     pillarY: 0.75,
     pillarScaleX: phase === 2 ? 2.8 : 2.2,
     pillarScaleY: 7.4,
-    pillarOpacity: Math.min(0.92, strikeEnv * (reducedMotion ? 0.42 : 0.9)),
+    pillarOpacity: reducedMotion || !flashAdmitted ? 0 : Math.min(0.92, strikeEnv * 0.9),
     sealX: phase === 2 ? bossAnchor.x : targetAnchor.x,
     sealY: phase === 2 ? bossAnchor.y : targetAnchor.y,
     sealScale: phase === 2 ? 3.9 + localT * 1.1 : 3.2,

@@ -430,6 +430,9 @@ fn ccc(cp: u32) -> u8 {
 }
 
 fn compose_pair(starter: u32, mark: u32) -> Option<u32> {
+    if starter > 0xFFFF || mark > 0xFFFF {
+        return None;
+    }
     let key = (starter << 16) | mark;
     COMPOSE
         .binary_search_by_key(&key, |&(k, _)| k)
@@ -629,5 +632,12 @@ mod tests {
         assert_eq!(fold("Đạo Đồ"), "dao do");
         assert_eq!(safe_slot_stem("Còn", 64), "slot_con");
         assert_eq!(safe_slot_stem("万道长生", 64), "save_bbc3e254");
+    }
+
+    #[test]
+    fn non_bmp_starters_do_not_collide_in_compose_pair() {
+        assert_eq!(to_nfc("\u{20041}\u{0300}"), "\u{20041}\u{0300}");
+        assert_eq!(to_nfc("\u{10041}\u{0300}"), "\u{10041}\u{0300}");
+        assert_eq!(fold("\u{20041}\u{0300}"), "\u{20041}");
     }
 }

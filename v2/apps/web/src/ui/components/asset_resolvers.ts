@@ -7,12 +7,16 @@
  * variants, and optional runtime manifest hydration for `portraits.json`.
  */
 
+import { useSyncExternalStore } from "react";
 import {
+  REALM_FRAME_APERTURES,
   getCachedPortraitManifest,
   resolveCharacterPortraitUrl,
   type CharacterPortraitInput,
   type PortraitManifest,
 } from "../windows/character/portrait_resolver.js";
+
+export { REALM_FRAME_APERTURES };
 
 /** FNV-1a 32-bit deterministic string hash for stable visual mapping across renders. */
 export function stableAssetHash(input: string): number {
@@ -44,6 +48,27 @@ export const WATERMARK_BAGUA_URL = "/assets/ui/ornaments/watermark_bagua.png";
 
 /** Exact verified `assets/ui/ornaments/rarity_ribbon_mask.png` kit piece path. */
 export const RARITY_RIBBON_URL = "/assets/ui/ornaments/rarity_ribbon_mask.png";
+
+/** Returns inset CSS percentages clipping a portrait strictly inside the realm frame's inner aperture. */
+export function realmApertureInsetStyle(realmIndex: number): {
+  readonly position: "absolute";
+  readonly left: string;
+  readonly top: string;
+  readonly right: string;
+  readonly bottom: string;
+  readonly overflow: "hidden";
+} {
+  const idx = Math.max(0, Math.min(REALM_FRAME_APERTURES.length - 1, Math.trunc(realmIndex)));
+  const [l, t, r, b] = REALM_FRAME_APERTURES[idx] ?? [0.066, 0.047, 0.931, 0.948];
+  return {
+    position: "absolute",
+    left: `${(l * 100).toFixed(2)}%`,
+    top: `${(t * 100).toFixed(2)}%`,
+    right: `${((1 - r) * 100).toFixed(2)}%`,
+    bottom: `${((1 - b) * 100).toFixed(2)}%`,
+    overflow: "hidden",
+  };
+}
 
 const TRADE_GOOD_SET: ReadonlySet<string> = new Set([
   "anh_tam_lien", "bach_kim_hoa", "bang_tam_thao", "class_beast1", "class_beast2",
@@ -224,7 +249,12 @@ function resolveCongPhapByElement(element: string | null | undefined): string {
   return "/assets/icons/items/cong_phap_kim.png";
 }
 
-/** Resolves a guaranteed-existing painted icon URL for any item, good, art, technique, or insect. */
+const WORD_TRAN_RE = /(?:^|_)tran(?:$|_)/;
+const WORD_ART_RE = /(?:^|_)art(?:s)?(?:$|_)/;
+const WORD_DAN_RE = /(?:^|_)dan(?:$|_)/;
+const WORD_HO_RE = /(?:^|_)ho(?:$|_)/;
+
+/** Resolves a guaranteed-existing painted icon URL for any item, good, art, technique, or insect (`RC8A-P2-20`). */
 export function resolveItemIcon(
   itemId: string | null | undefined,
   kind?: string | null,
@@ -244,46 +274,62 @@ export function resolveItemIcon(
     }
   }
 
+  // Evaluate authoritative `kindSlug` first before falling back to `idSlug` substrings (`RC8A-P2-20`).
+  const matchSlug = (slug: string): string | null => {
+    if (slug.length === 0) return null;
+    if (slug.includes("insect") || slug.includes("co_trung")) {
+      const keys = [...INSECT_SET];
+      return `/assets/icons/insects/${keys[stableAssetHash(idSlug || kindSlug) % keys.length] ?? "bich_doc"}.png`;
+    }
+    if (slug.includes("diagram") || slug.includes("formation") || WORD_TRAN_RE.test(slug)) {
+      return "/assets/icons/items/diagram_manual.png";
+    }
+    if (slug.includes("cong_phap") || slug.includes("manual")) {
+      return resolveCongPhapByElement(element);
+    }
+    if (slug.includes("technique") || slug.includes("tech")) {
+      return VERIFIED_TECH_POOL[stableAssetHash(idSlug || element || "t") % VERIFIED_TECH_POOL.length] ?? VERIFIED_TECH_POOL[0]!;
+    }
+    if (WORD_ART_RE.test(slug) && !slug.includes("artifact")) {
+      return VERIFIED_ART_POOL[stableAssetHash(idSlug || element || "a") % VERIFIED_ART_POOL.length] ?? VERIFIED_ART_POOL[0]!;
+    }
+    if (slug.includes("pill") || WORD_DAN_RE.test(slug)) {
+      return (rarity ?? 0) >= 3
+        ? "/assets/icons/items/pill_hoa_than_dan.png"
+        : (rarity ?? 0) >= 1
+          ? "/assets/icons/items/pill_truc_co_dan.png"
+          : "/assets/icons/items/pill_tu_khi_dan.png";
+    }
+    if (slug.includes("talisman") || slug.includes("phu_bao") || slug.includes("phu_luc")) {
+      if (slug.includes("phu_bao")) return "/assets/icons/items/talisman_phu_bao.png";
+      if (slug.includes("an_than")) return "/assets/icons/items/talisman_an_than.png";
+      if (slug.includes("suc_dia")) return "/assets/icons/items/talisman_suc_dia.png";
+      return "/assets/icons/items/talisman_pha_canh.png";
+    }
+    if (slug.includes("herb") || slug.includes("thao") || slug.includes("sam") || slug.includes("lien")) {
+      return "/assets/icons/items/herb_ngung_khi_thao.png";
+    }
+    if (slug.includes("treasure") || slug.includes("bao_vat") || slug.includes("relic")) {
+      return "/assets/icons/items/treasure_dao_an.png";
+    }
+    if (slug.includes("material") || slug.includes("ore") || slug.includes("thiet") || slug.includes("thach")) {
+      return "/assets/icons/items/material_tinh_thiet.png";
+    }
+    if (slug.includes("beast") || slug.includes("yeu_")) return "/assets/icons/trade_goods/class_beast1.png";
+    return null;
+  };
+
+  const fromKind = matchSlug(kindSlug);
+  if (fromKind !== null) return fromKind;
+  const fromId = matchSlug(idSlug);
+  if (fromId !== null) return fromId;
+
   const hay = `${kindSlug} ${idSlug}`;
-  if (hay.includes("insect") || hay.includes("co_trung")) {
-    const keys = [...INSECT_SET];
-    return `/assets/icons/insects/${keys[stableAssetHash(idSlug || kindSlug) % keys.length] ?? "bich_doc"}.png`;
-  }
-  if (hay.includes("diagram") || hay.includes("formation") || hay.includes("tran")) {
-    return "/assets/icons/items/diagram_manual.png";
-  }
-  if (hay.includes("cong_phap") || hay.includes("manual")) {
-    return resolveCongPhapByElement(element);
-  }
-  if (hay.includes("technique") || hay.includes("tech")) {
-    return VERIFIED_TECH_POOL[stableAssetHash(idSlug || element || "t") % VERIFIED_TECH_POOL.length] ?? VERIFIED_TECH_POOL[0]!;
-  }
-  if (hay.includes("art") && !hay.includes("artifact")) {
-    return VERIFIED_ART_POOL[stableAssetHash(idSlug || element || "a") % VERIFIED_ART_POOL.length] ?? VERIFIED_ART_POOL[0]!;
-  }
-  if (hay.includes("pill") || hay.includes("dan")) {
-    return (rarity ?? 0) >= 3
-      ? "/assets/icons/items/pill_hoa_than_dan.png"
-      : (rarity ?? 0) >= 1
-        ? "/assets/icons/items/pill_truc_co_dan.png"
-        : "/assets/icons/items/pill_tu_khi_dan.png";
-  }
-  if (hay.includes("talisman") || hay.includes("phu")) {
-    if (hay.includes("phu_bao")) return "/assets/icons/items/talisman_phu_bao.png";
+  if (hay.includes("phu")) {
     if (hay.includes("an_than")) return "/assets/icons/items/talisman_an_than.png";
     if (hay.includes("suc_dia")) return "/assets/icons/items/talisman_suc_dia.png";
     return "/assets/icons/items/talisman_pha_canh.png";
   }
-  if (hay.includes("herb") || hay.includes("thao") || hay.includes("sam") || hay.includes("lien")) {
-    return "/assets/icons/items/herb_ngung_khi_thao.png";
-  }
-  if (hay.includes("treasure") || hay.includes("bao_vat") || hay.includes("relic")) {
-    return "/assets/icons/items/treasure_dao_an.png";
-  }
-  if (hay.includes("material") || hay.includes("ore") || hay.includes("thiet") || hay.includes("thach")) {
-    return "/assets/icons/items/material_tinh_thiet.png";
-  }
-  if (hay.includes("beast") || hay.includes("yeu_")) return "/assets/icons/trade_goods/class_beast1.png";
   if (hay.includes("robe") || hay.includes("bao") || hay.includes("giap") || hay.includes("armor")) {
     return "/assets/icons/items/artifact_dao_bao.png";
   }
@@ -371,23 +417,23 @@ export function resolvePortraitUrl(
   return "/assets/icons/ui/win_character.png";
 }
 
-/** Resolves a verified `/assets/portraits/beasts/*.webp` portrait URL. */
+/** Resolves a verified `/assets/portraits/beasts/*.webp` portrait URL (`RC8A-P2-20`). */
 export function resolveBeastIcon(beastId: string | null | undefined): string {
   const s = normSlug(beastId);
   if (BEAST_PORTRAIT_SET.has(s)) return `/assets/portraits/beasts/${s}.webp`;
+  if (s.includes("steed") || s.includes("horse") || /(?:^|_)ky(?:$|_)/.test(s)) return "/assets/portraits/beasts/family_spirit_steed.webp";
   if (s.includes("wolf") || s.includes("lang") || s.includes("hound")) return "/assets/portraits/beasts/family_wolf_hound.webp";
-  if (s.includes("tiger") || s.includes("ho") || s.includes("lynx")) return "/assets/portraits/beasts/family_lynx_tiger.webp";
+  if (s.includes("tiger") || WORD_HO_RE.test(s) || s.includes("lynx")) return "/assets/portraits/beasts/family_lynx_tiger.webp";
   if (s.includes("turtle") || s.includes("quy") || s.includes("cattle")) return "/assets/portraits/beasts/family_cattle_turtle.webp";
   if (s.includes("crane") || s.includes("raptor") || s.includes("bang")) return "/assets/portraits/beasts/family_crane_raptor.webp";
   if (s.includes("bird") || s.includes("dieu") || s.includes("loan")) return "/assets/portraits/beasts/family_spirit_bird.webp";
-  if (s.includes("steed") || s.includes("ky") || s.includes("horse")) return "/assets/portraits/beasts/family_spirit_steed.webp";
   if (s.includes("seal") || s.includes("giao") || s.includes("aqua")) return "/assets/portraits/beasts/family_seal_aquatic.webp";
   return "/assets/portraits/beasts/family_spirit_bird.webp";
 }
 
-/** Resolves a verified `/assets/icons/buildings/*.png` icon URL. */
+/** Resolves a verified `/assets/icons/buildings/*.png` icon URL (stripping `#idx` instance suffixes, `RC15-8A-P3-01`). */
 export function resolveBuildingIcon(buildingId: string | null | undefined): string {
-  const s = normSlug(buildingId);
+  const s = normSlug((buildingId ?? "").replace(/#\d+$/, ""));
   if (BUILDING_SET.has(s)) return `/assets/icons/buildings/${s}.png`;
   if (s.includes("alchemy") || s.includes("dan")) return "/assets/icons/buildings/alchemy_hall.png";
   if (s.includes("forge") || s.includes("refine")) return "/assets/icons/buildings/artifact_forge.png";
@@ -439,5 +485,44 @@ export function isDocumentColorblind(): boolean {
   return (
     document.documentElement.getAttribute("data-colorblind") === "true" ||
     document.querySelector('[data-colorblind="true"]') !== null
+  );
+}
+
+const colorblindListeners = new Set<() => void>();
+let colorblindObserver: MutationObserver | null = null;
+
+function subscribeDocumentColorblind(listener: () => void): () => void {
+  colorblindListeners.add(listener);
+  if (
+    colorblindObserver === null &&
+    typeof document !== "undefined" &&
+    typeof MutationObserver !== "undefined"
+  ) {
+    colorblindObserver = new MutationObserver(() => {
+      for (const fn of colorblindListeners) {
+        fn();
+      }
+    });
+    colorblindObserver.observe(document.documentElement, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ["data-colorblind"],
+    });
+  }
+  return () => {
+    colorblindListeners.delete(listener);
+    if (colorblindListeners.size === 0 && colorblindObserver !== null) {
+      colorblindObserver.disconnect();
+      colorblindObserver = null;
+    }
+  };
+}
+
+/** Reactive hook tracking `data-colorblind` mutations live across overlays and item cards (`RC608-P2-15`). */
+export function useDocumentColorblind(): boolean {
+  return useSyncExternalStore(
+    subscribeDocumentColorblind,
+    isDocumentColorblind,
+    () => false,
   );
 }

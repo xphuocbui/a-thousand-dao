@@ -1,0 +1,453 @@
+/* =========================================================================
+ * Song-Ming Rosewood Chrome: Top Bar, Window Frame, Icon Rail, Docks,
+ * and Tooltip Parchment Contrast Overrides (split from rosewood.css <= 600 LOC)
+ * ========================================================================= */
+
+.ttd-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 4px 12px;
+  background-color: var(--ttd-lacquer-deep);
+  background-image: url("/assets/ui/topbar/topbar_strip.png");
+  background-repeat: repeat-x;
+  background-size: auto 100%;
+  border-bottom: 2px solid var(--ttd-brass-bright);
+  box-shadow:
+    inset 0 1px 0 var(--ttd-kit-inset-brass),
+    0 4px 14px var(--ttd-shadow);
+  z-index: 30;
+  pointer-events: auto;
+}
+
+.ttd-topbar-vital {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px 3px 4px;
+  min-height: 32px;
+  border-radius: 4px;
+  background-color: var(--ttd-kit-well-bg);
+  border: 1px solid var(--ttd-brass-line);
+  box-shadow: inset 0 1px 3px var(--ttd-kit-inset-dark);
+  color: var(--ttd-gold-text);
+  font-size: var(--ttd-text-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ttd-topbar-divider {
+  width: 2px;
+  height: 28px;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    var(--ttd-brass-bright) 25%,
+    var(--ttd-brass-bright) 75%,
+    transparent
+  );
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+
+.ttd-topbar-cartouche {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px 0 8px;
+  border-radius: 4px 4px 12px 12px;
+  background-color: var(--ttd-lacquer-deep);
+  background-image:
+    linear-gradient(180deg, var(--ttd-kit-cartouche-top), var(--ttd-kit-cartouche-bot)),
+    url("/assets/ui/textures/tex_rosewood.png");
+  background-size: 256px 256px;
+  border: 1px solid var(--ttd-brass-bright);
+  box-shadow:
+    inset 0 0 0 1px var(--ttd-kit-inset-brass-soft),
+    0 3px 8px var(--ttd-shadow);
+  color: var(--ttd-gold-text);
+  font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-small);
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ttd-topbar-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 4px;
+  background-color: var(--ttd-lacquer-bg);
+  background-image: url("/assets/ui/plaques/plaque_wood.png");
+  background-size: 100% 100%;
+  border: 1px solid var(--ttd-brass-bright);
+  color: var(--ttd-gold-text);
+  font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-body);
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px var(--ttd-shadow);
+}
+
+.ttd-topbar-icon-btn:hover {
+  filter: brightness(1.16);
+}
+
+.ttd-topbar-icon-btn.ttd-btn-active {
+  box-shadow:
+    0 0 0 1px var(--ttd-gold-tab),
+    0 2px 8px var(--ttd-kit-inset-brass-glow);
+}
+
+.ttd-dev-strip {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  right: 0;
+  min-height: 30px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 12px;
+  background-color: var(--ttd-kit-dev-bg);
+  border-bottom: 1px solid var(--ttd-brass-line);
+  color: var(--ttd-gold-text);
+  font-size: var(--ttd-text-xs);
+  font-variant-numeric: tabular-nums;
+  z-index: 29;
+  pointer-events: auto;
+}
+
+.ttd-window-frame {
+  display: flex;
+  flex-direction: column;
+  border-radius: 4px;
+  border: 3px solid var(--ttd-lacquer-deep);
+  outline: 1px solid var(--ttd-brass-bright);
+  background-color: var(--ttd-lacquer-deep);
+  box-shadow:
+    inset 0 0 0 1px var(--ttd-brass-line),
+    0 14px 36px var(--ttd-shadow);
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+.ttd-window-keyfret {
+  height: 12px;
+  width: 100%;
+  background-color: var(--ttd-lacquer-deep);
+  background-image: url("/assets/ui/topbar/topbar_strip.png");
+  background-repeat: repeat-x;
+  background-size: auto 24px;
+  background-position: 0 -5px;
+  border-bottom: 1px solid var(--ttd-brass-line);
+  flex-shrink: 0;
+}
+
+.ttd-window-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background-color: var(--ttd-lacquer-header);
+  background-image:
+    linear-gradient(180deg, var(--ttd-kit-header-top), var(--ttd-kit-header-bot)),
+    url("/assets/ui/textures/tex_rosewood.png");
+  background-size: 256px 256px;
+  border-bottom: 2px solid var(--ttd-brass-bright);
+  color: var(--ttd-gold-text);
+  flex-shrink: 0;
+}
+
+.ttd-chrome-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 3px;
+  background-color: var(--ttd-lacquer-deep);
+  border: 1px solid var(--ttd-brass-line);
+  color: var(--ttd-gold-text);
+  font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-compact);
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ttd-chrome-btn:hover:not(:disabled) {
+  background-color: var(--ttd-lacquer-hover);
+  border-color: var(--ttd-brass-bright);
+}
+
+.ttd-chrome-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.ttd-rail-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 38px;
+  padding: 3px;
+  border-radius: 5px;
+  background-color: var(--ttd-lacquer-deep);
+  background-image: radial-gradient(
+    circle at 50% 40%,
+    var(--ttd-rail-glow-inner),
+    var(--ttd-rail-glow-outer)
+  );
+  border: 1.5px solid var(--ttd-brass-bright);
+  box-shadow:
+    inset 0 0 0 1px var(--ttd-kit-inset-gold),
+    0 3px 8px var(--ttd-shadow);
+  cursor: pointer;
+  transition: transform 0.08s ease, filter 0.12s ease;
+}
+
+.ttd-rail-btn:hover {
+  filter: brightness(1.18);
+  transform: translateY(-1px);
+}
+
+[data-reduced-motion="true"] .ttd-rail-btn:hover {
+  transform: none;
+}
+
+.ttd-rail-btn.ttd-rail-btn-active {
+  box-shadow:
+    0 0 0 2px var(--ttd-gold-tab),
+    0 0 10px var(--ttd-kit-inset-brass-glow);
+}
+
+.ttd-rail-hotkey {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  min-width: 17px;
+  height: 16px;
+  padding: 0 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  background-color: var(--ttd-lacquer-deep);
+  border: 1px solid var(--ttd-brass-bright);
+  color: var(--ttd-gold-tab);
+  font-size: var(--ttd-text-xs);
+  font-weight: 700;
+  line-height: 14px;
+  pointer-events: none;
+}
+
+.ttd-portrait-dock {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  width: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  z-index: 24;
+  pointer-events: auto;
+}
+
+.ttd-portrait-dock:hover .ttd-portrait-frame-box {
+  filter: brightness(1.08);
+}
+
+.ttd-portrait-frame-box {
+  position: relative;
+  width: 90px;
+  height: 120px;
+  border-radius: 4px;
+  background-color: var(--ttd-lacquer-deep);
+  border: 1.5px solid var(--ttd-brass-bright);
+  box-shadow: 0 6px 18px var(--ttd-shadow);
+  overflow: hidden;
+}
+
+.ttd-portrait-frame-box > img:first-child {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.ttd-portrait-plaque {
+  margin-top: -3px;
+  width: 96px;
+  padding: 2px 6px;
+  text-align: center;
+  border-radius: 3px;
+  background-color: var(--ttd-lacquer-deep);
+  border: 1px solid var(--ttd-brass-bright);
+  box-shadow: 0 4px 10px var(--ttd-shadow);
+  color: var(--ttd-gold-text);
+  font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-compact);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ttd-map-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 4px;
+  background-color: var(--ttd-kit-pill-bg);
+  border: 1px solid var(--ttd-brass-line);
+  color: var(--ttd-gold-text);
+  font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-xs);
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 2px 6px var(--ttd-shadow);
+}
+
+.ttd-map-pill:hover:not(:disabled) {
+  background-color: var(--ttd-lacquer-hover);
+  border-color: var(--ttd-brass-bright);
+}
+
+.ttd-map-pill.ttd-map-pill-active {
+  background-color: var(--ttd-lacquer-elevated);
+  border-color: var(--ttd-brass-bright);
+  color: var(--ttd-gold-tab);
+  box-shadow: inset 0 0 0 1px var(--ttd-kit-inset-brass);
+}
+
+.ttd-turn-dock {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  width: 282px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px 8px;
+  border-radius: 4px;
+  background-color: var(--ttd-lacquer-deep);
+  background-image:
+    linear-gradient(180deg, var(--ttd-kit-cartouche-top), var(--ttd-kit-cartouche-bot)),
+    url("/assets/ui/textures/tex_rosewood.png");
+  background-size: 256px 256px;
+  border: 1.5px solid var(--ttd-brass-bright);
+  box-shadow:
+    inset 0 0 0 1px var(--ttd-kit-inset-brass-soft),
+    0 8px 22px var(--ttd-shadow);
+  z-index: 25;
+  pointer-events: auto;
+}
+
+.ttd-end-turn-btn {
+  width: 100%;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 4px;
+  background-color: var(--ttd-crimson-lacquer);
+  background-image: url("/assets/ui/plaques/plaque_cinnabar.png");
+  background-size: 100% 100%;
+  border: 1.5px solid var(--ttd-brass-bright);
+  color: var(--ttd-gold-text);
+  font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-body);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 3px var(--ttd-kit-inset-dark);
+  box-shadow:
+    inset 0 1px 0 var(--ttd-kit-inset-gold),
+    0 3px 10px var(--ttd-shadow);
+  cursor: pointer;
+}
+
+.ttd-end-turn-btn:hover:not(:disabled) {
+  filter: brightness(1.14);
+}
+
+.ttd-end-turn-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* =========================================================================
+ * Tooltip Parchment Contrast Overrides
+ * Cards stay pointer-interactive even when unlocked so lock timers,
+ * middle/left-click locking, and nested links always work (ADR-0005).
+ * ========================================================================= */
+
+.ttd-tooltip-popover .ttd-kit-tooltip-card {
+  --ttd-bone: var(--ttd-ink-dark);
+  --ttd-bone-muted: var(--ttd-ink-muted);
+  --ttd-parchment: var(--ttd-ink-dark);
+  --ttd-brass: var(--ttd-ink-gilt);
+  --ttd-amber-wood: var(--ttd-ink-gilt);
+  --ttd-gilt: var(--ttd-sepia-line);
+  --ttd-tile-edge: var(--ttd-parchment-border);
+  --ttd-cinnabar-light: var(--ttd-delta-neg);
+  background-color: var(--ttd-parchment-base);
+  color: var(--ttd-ink-dark);
+  pointer-events: auto;
+}
+
+.ttd-tooltip-popover .ttd-kit-tooltip-card .ttd-tooltip-link {
+  color: var(--ttd-ink-link);
+  border-bottom-color: var(--ttd-ink-link);
+}
+
+.ttd-tooltip-popover .ttd-kit-tooltip-card .ttd-tooltip-link:hover,
+.ttd-tooltip-popover .ttd-kit-tooltip-card .ttd-tooltip-link:focus-visible {
+  background-color: var(--ttd-kit-link-hover);
+  color: var(--ttd-ink-dark);
+}
+
+.ttd-tooltip-popover .ttd-kit-tooltip-card .ttd-btn {
+  background-color: var(--ttd-parchment-tab);
+  color: var(--ttd-ink-dark);
+  border: 1px solid var(--ttd-sepia-line);
+}
+
+.ttd-tooltip-popover .ttd-kit-tooltip-card .ttd-btn:hover:not(:disabled) {
+  background-color: var(--ttd-tab-active-bg);
+  border-color: var(--ttd-brass-bright);
+  color: var(--ttd-tab-active-fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ttd-rail-btn {
+    transition: none;
+  }
+  .ttd-rail-btn:hover {
+    transform: none;
+  }
+}

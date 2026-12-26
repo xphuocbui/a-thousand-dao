@@ -2,26 +2,34 @@
 
 use serde_json::{Value, json};
 use sim_api::Reply;
-use sim_core::{OrdMap, PersonId};
-use sim_data::PersonRecord;
+use sim_core::OrdMap;
 use sim_rules::cultivation::ladder;
 use sim_rules::dao::mastery::{self, MasteryAllocState};
 use sim_rules::dao::side_tree::{
     META_FREE_SPENT, plan_allocate as side_tree_plan_alloc,
     preview_respec as side_tree_preview_respec,
 };
-use sim_rules::dao::tree::{AllocateRequest, DaoDoGraph, RespecRequest};
+use sim_rules::dao::tree::{AllocateRequest, RespecRequest};
 use sim_rules::dao::way::{
-    can_glimpse as way_can_glimpse, can_open as way_can_open, glimpse_offers as way_glimpse_offers,
-    glimpse_slot_key, max_ways as way_max_ways, preview_respec as way_preview_respec,
+    GlimpseDrawParams, ManualAffinity, can_glimpse as way_can_glimpse, can_open as way_can_open,
+    glimpse_offers_with_manuals, glimpse_slot_key, max_ways as way_max_ways,
+    meets_requirement_with_techs as way_meets_requirement_with_techs,
+    preview_respec as way_preview_respec,
 };
 use sim_rules::dao::way_tables::AVATAR_GLIMPSE_KEY;
-use sim_rules::dao::{RESPEC_PILL_ID, VariantMeta, capability_def, person_capabilities};
-use sim_state::{Holder, MoneyCause, WorldDb};
+use sim_rules::dao::{VariantMeta, capability_def, person_capabilities};
+use sim_state::{Holder, MoneyCause};
+
+#[path = "dao_helpers.rs"]
+mod dao_helpers;
+use dao_helpers::{
+    consume_respec_pills, encode_way_nodes_open, mark_glimpse_slot_used, resolve_glimpse_slot_key,
+};
+pub(crate) use dao_helpers::{encode_side_tree_ranks, parse_side_tree_ranks};
 
 use crate::actions::{ActionCtx, ack, err};
 use crate::views::dao::{
-    apply_road_delta_to_person, build_side_tree_inputs, build_signals_from_person,
+    apply_road_delta_to_person, build_side_tree_inputs_with_data, build_signals_from_person,
     way_state_from_person,
 };
 use crate::views::{
@@ -42,23 +50,27 @@ pub fn choose_start(start_id: u32, ctx: &mut ActionCtx<'_>) -> Reply {
             "Cannot change start node after allocating Dao Do marks; respec first.",
         );
     }
-    if let Some(g) = ctx.dao_graph {
-        if !g.start_of.contains_key(&start_id) {
+    let Some(g) = ctx.dao_graph else {
+        return err(
+            "game_data_not_loaded",
+            "Dao Do graph requires loaded GameData",
+        );
+    };
+    if !g.start_of.contains_key(&start_id) {
+        return err(
+            "invalid_start",
+            format!("node {start_id} is not a start node"),
+        );
+    }
+    if let Some(gd) = ctx.game_data {
+        let root = extract_root_state(person);
+        let meta = VariantMeta::from_game_data(gd);
+        let allowed = g.starts_for(&root, &meta);
+        if !allowed.is_empty() && !allowed.contains(&start_id) {
             return err(
-                "invalid_start",
-                format!("node {start_id} is not a start node"),
+                "invalid_start_for_root",
+                format!("start node {start_id} is not permitted by current spiritual root"),
             );
-        }
-        if let Some(gd) = ctx.game_data {
-            let root = extract_root_state(person);
-            let meta = VariantMeta::from_game_data(gd);
-            let allowed = g.starts_for(&root, &meta);
-            if !allowed.is_empty() && !allowed.contains(&start_id) {
-                return err(
-                    "invalid_start_for_root",
-                    format!("start node {start_id} is not permitted by current spiritual root"),
-                );
-            }
         }
     }
     if let Some(person) = ctx.db.people.get_mut(pid) {
@@ -108,12 +120,6 @@ pub fn allocate_plan(node_ids: &[u32], ctx: &mut ActionCtx<'_>) -> Reply {
         if let Some(c) = plan.cap_granted {
             if !gd.dao_do_capabilities.is_empty() && capability_def(gd, c).is_none() {
                 return err("unknown_capability", format!("unknown capability #{c}"));
-            }
-            if let Some(conflict) = DaoDoGraph::rival_cap_conflict(c, &caps) {
-                return err(
-                    "rival_capability",
-                    format!("capability #{c} conflicts with held capability #{conflict}"),
-                );
             }
             if !caps.contains(&c) {
                 caps.push(c);
@@ -226,6 +232,11 @@ pub fn respec_subtree(root_node_id: u32, pay_with_pill: bool, ctx: &mut ActionCt
             .filter(|c| !plan.caps_removed.contains(c))
             .collect();
         person.capabilities = Some(json!(next_caps));
+        let second_cap = sim_rules::cultivation::cong_phap::CongPhapConfig::from_game_data(gd)
+            .second_main_capability;
+        if plan.caps_removed.contains(&second_cap) {
+            person.second_tech = None;
+        }
     }
     if !plan.orphaned_mastery_clusters.is_empty()
         && let Some(Value::Object(map)) = person.dao_do_masteries.as_mut()
@@ -253,19 +264,31 @@ pub fn apply_mastery(cluster_id: u32, mastery_id: &str, ctx: &mut ActionCtx<'_>)
             "Cluster Mastery validation requires loaded GameData, graph, and index",
         );
     };
-    let (open, active, realm, peak_lv) = {
+    let (open, active, realm, peak_lv, bonus_pts) = {
         let Some(person) = ctx.db.people.get(pid) else {
             return err("no_player", "character missing");
         };
+        let bonus = person
+            .bonus_mastery_points
+            .map(|v| v.max(0) as u32)
+            .or_else(|| {
+                person
+                    .extras
+                    .get("bonus_mastery_points")
+                    .and_then(Value::as_u64)
+                    .map(|v| v as u32)
+            })
+            .unwrap_or(0);
         (
             extract_open_tree_nodes(person),
             extract_masteries(person),
             person.realm_index.max(0) as u32,
             person.level_peak.max(person.level),
+            bonus,
         )
     };
     let peak_realm = ladder::realm_of_level(gd, peak_lv).max(0) as u32;
-    let points_total = mastery::points_total(peak_realm, 0, gd);
+    let points_total = mastery::points_total(peak_realm, bonus_pts, gd);
     let state = MasteryAllocState {
         open_ids: &open,
         active_masteries: &active,
@@ -372,7 +395,7 @@ pub fn side_tree_apply(tree_id: &str, node_id: &str, ctx: &mut ActionCtx<'_>) ->
     let Some(person) = ctx.db.people.get(pid).cloned() else {
         return err("no_player", "character missing");
     };
-    let (techs, items) = build_side_tree_inputs(&person, ctx.db);
+    let (techs, items) = build_side_tree_inputs_with_data(&person, ctx.db, Some(gd));
     let mut all_ranks = parse_side_tree_ranks(&person);
     let pts = person.tree_points.unwrap_or(0).max(0) as u32;
     let plan = match side_tree_plan_alloc(
@@ -416,7 +439,7 @@ pub fn side_tree_unallocate(
     let Some(person) = ctx.db.people.get(pid).cloned() else {
         return err("no_player", "character missing");
     };
-    let (techs, items) = build_side_tree_inputs(&person, ctx.db);
+    let (techs, items) = build_side_tree_inputs_with_data(&person, ctx.db, Some(gd));
     let mut all_ranks = parse_side_tree_ranks(&person);
     let realm = person.realm_index.max(0) as u32;
     let plan =
@@ -470,6 +493,9 @@ pub fn side_tree_unallocate(
 }
 
 pub fn way_glimpse(slot_index: u32, ctx: &mut ActionCtx<'_>) -> Reply {
+    if crate::actions::has_pending_value(&ctx.session.pending_way_glimpse) {
+        return dao_helpers::reroll_pending_way_glimpse(slot_index, ctx);
+    }
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
@@ -484,16 +510,51 @@ pub fn way_glimpse(slot_index: u32, ctx: &mut ActionCtx<'_>) -> Reply {
         return err("glimpse_unavailable", "glimpse_unavailable");
     }
     let signals = build_signals_from_person(person, ctx.db, Some(gd), ctx.mastery_idx);
-    let offers = way_glimpse_offers(cat, &state, &signals, gd, &ctx.seed.to_string(), 0, "");
-    let Some(primary) = offers.first().cloned() else {
-        return err("glimpse_unavailable", "glimpse_unavailable");
+    let manuals = ManualAffinity::from_person(person, gd);
+    // RC14-5A-46: Thread `dao_focus_category` and `dao_offer_bonus` matching `views/dao_helpers.rs`.
+    let focus_category = person
+        .extras
+        .get("dao_focus_category")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or("");
+    let offer_bonus = person
+        .extras
+        .get("dao_offer_bonus")
+        .and_then(Value::as_u64)
+        .map_or(0_u32, |n| n.min(u64::from(u32::MAX)) as u32);
+    let offers = glimpse_offers_with_manuals(
+        cat,
+        &state,
+        &signals,
+        &manuals,
+        gd,
+        &GlimpseDrawParams {
+            game_seed: &ctx.seed.to_string(),
+            offer_bonus,
+            focus_category,
+        },
+    );
+    let Some(primary) = offers.get(slot_index as usize).cloned() else {
+        return err(
+            "invalid_slot_index",
+            format!(
+                "Glimpse slot {slot_index} is out of bounds (available: {}).",
+                offers.len()
+            ),
+        );
     };
-    let slot_key = glimpse_slot_key(cat, &state, gd).unwrap_or_else(|| slot_index.to_string());
+    let slot_key =
+        glimpse_slot_key(cat, &state, gd).unwrap_or_else(|| person.realm_index.to_string());
     ctx.session.pending_way_glimpse = json!({
         "slot_index": slot_index,
         "slot_key": slot_key,
+        "realm": person.realm_index,
         "way_id": primary,
+        "offer": offers,
         "offers": offers,
+        "rerolls_used": 0,
+        "focus_category": focus_category,
     });
     ack(
         "way_glimpse",
@@ -508,6 +569,21 @@ pub fn way_apply(way_id: &str, node_id: u32, ctx: &mut ActionCtx<'_>) -> Reply {
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
+    let way_key = way_id.trim();
+    // R3_C02 P0-01 / v1 GS:10220-10255: decline path prevents soft-lock at 0 tree points or Way cap.
+    if way_key.is_empty() || way_key == "decline" {
+        if !crate::actions::has_pending_value(&ctx.session.pending_way_glimpse) {
+            return err("no_pending_way_glimpse", "No Way Glimpse offer is waiting.");
+        }
+        let fallback = ctx.db.people.get(pid).map(|p| p.realm_index);
+        let sk = resolve_glimpse_slot_key(&ctx.session.pending_way_glimpse, fallback)
+            .unwrap_or_else(|| "0".to_owned());
+        ctx.session.pending_way_glimpse = Value::Null;
+        if let Some(p) = ctx.db.people.get_mut(pid) {
+            mark_glimpse_slot_used(p, &sk, AVATAR_GLIMPSE_KEY, None);
+        }
+        return ack("way_apply", format!("declined Way glimpse (slot {sk})"));
+    }
     let (Some(cat), Some(gd)) = (ctx.way_catalog, ctx.game_data) else {
         return err(
             "game_data_not_loaded",
@@ -517,101 +593,105 @@ pub fn way_apply(way_id: &str, node_id: u32, ctx: &mut ActionCtx<'_>) -> Reply {
     let Some(person) = ctx.db.people.get(pid).cloned() else {
         return err("no_player", "character missing");
     };
-    if !cat.ways.contains_key(&way_id.to_owned()) {
-        return err("unknown_way", format!("unknown Dao Way '{way_id}'"));
+    if !cat.ways.contains_key(&way_key.to_owned()) {
+        return err("unknown_way", format!("unknown Dao Way '{way_key}'"));
     }
     let mut state = way_state_from_person(&person, ctx.db);
     let mut consumed_glimpse = false;
-    if !state.ways_unlocked.iter().any(|w| w == way_id) {
+    if !state.ways_unlocked.iter().any(|w| w == way_key) {
         let offered = ctx
             .session
             .pending_way_glimpse
-            .get("offers")
+            .get("offer")
+            .or_else(|| ctx.session.pending_way_glimpse.get("offers"))
             .and_then(Value::as_array)
-            .is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some(way_id)))
+            .is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some(way_key)))
             || ctx
                 .session
                 .pending_way_glimpse
                 .get("way_id")
                 .and_then(Value::as_str)
-                == Some(way_id);
+                == Some(way_key);
         if !offered {
             return err(
                 "not_glimpsed",
-                format!("Way '{way_id}' has not been glimpsed."),
+                format!("Way '{way_key}' has not been glimpsed."),
             );
         }
         if state.ways_unlocked.len() >= way_max_ways(cat, &state) {
             return err("max_ways", "Maximum number of Dao Ways already unlocked.");
         }
-        state.ways_unlocked.push(way_id.to_owned());
-        consumed_glimpse = true;
-    }
-    let plan = match way_can_open(cat, &state, gd, way_id, &[node_id]) {
-        Ok(pl) => pl,
-        Err((code, msg)) => return err(code, msg),
-    };
-    // Enforce rival node exclusions declared on the target DaoNodeDef.
-    if let Some(wg) = cat.way(way_id)
-        && let Some(nd) = wg.nodes.get(node_id as usize)
-    {
-        for rival in &nd.rivals {
-            if let Some((r_way, r_id_s)) = rival.split_once(':')
-                && let Ok(r_nid) = r_id_s.parse::<u32>()
-                && state
-                    .way_nodes_open
-                    .get(&r_way.to_owned())
-                    .is_some_and(|list| list.contains(&r_nid))
-            {
+        if let Some(wg) = cat.way(way_key) {
+            let root = extract_root_state(&person);
+            let manuals = ManualAffinity::from_person(&person, gd);
+            if !way_meets_requirement_with_techs(wg, &root, gd, &manuals.tech_kinds) {
                 return err(
-                    "rival_node",
-                    format!("Node #{node_id} conflicts with rival node {rival}."),
+                    "requirement_not_met",
+                    format!("Spiritual root does not meet requirement for Way '{way_key}'."),
                 );
             }
         }
+        state.ways_unlocked.push(way_key.to_owned());
+        consumed_glimpse = true;
+    } else if crate::actions::has_pending_value(&ctx.session.pending_way_glimpse) {
+        return err("glimpse_waiting", "Resolve your pending Way glimpse first.");
     }
-    let mut open_map = state.way_nodes_open;
-    let key = way_id.to_owned();
-    if let Some(list) = open_map.get_mut(&key) {
-        list.push(node_id);
+    let start_id = cat.way(way_key).map_or(0, |w| w.start_id);
+    // Picking a glimpsed Way auto-opens its start node at 0 tree points (even when targeting an adjacent node).
+    let (point_cost, capstones_len, open_node_opt) = if consumed_glimpse && node_id == start_id {
+        (0_u32, 0_usize, Some(start_id))
     } else {
-        open_map.insert(key, vec![node_id]);
+        let mut check_state = state.clone();
+        if consumed_glimpse {
+            let k = way_key.to_owned();
+            let mut open_list = check_state
+                .way_nodes_open
+                .get(&k)
+                .cloned()
+                .unwrap_or_default();
+            if !open_list.contains(&start_id) {
+                open_list.push(start_id);
+            }
+            check_state.way_nodes_open.insert(k, open_list);
+        }
+        let plan = match way_can_open(cat, &check_state, gd, way_key, &[node_id]) {
+            Ok(pl) => pl,
+            Err((code, msg)) => return err(code, msg),
+        };
+        (plan.point_cost, plan.capstones_bought.len(), Some(node_id))
+    };
+    let mut open_map = state.way_nodes_open;
+    let key = way_key.to_owned();
+    let entry = open_map.get(&key).cloned().unwrap_or_default();
+    let mut list = entry;
+    if consumed_glimpse && !list.contains(&start_id) {
+        list.push(start_id);
     }
-    let mut obj = serde_json::Map::new();
-    for (k, v) in open_map.iter() {
-        obj.insert(k.clone(), json!(v));
+    if let Some(nid) = open_node_opt
+        && !list.contains(&nid)
+    {
+        list.push(nid);
     }
+    open_map.insert(key, list);
+    let encoded_open = encode_way_nodes_open(&open_map);
     if consumed_glimpse {
-        let sk = ctx
-            .session
-            .pending_way_glimpse
-            .get("slot_key")
-            .and_then(Value::as_str)
-            .map(str::to_owned);
+        let fallback = ctx.db.people.get(pid).map(|p| p.realm_index);
+        let sk = resolve_glimpse_slot_key(&ctx.session.pending_way_glimpse, fallback);
         ctx.session.pending_way_glimpse = Value::Null;
         if let Some(p) = ctx.db.people.get_mut(pid)
             && let Some(slot_k) = sk
         {
-            p.extras
-                .insert(format!("way_glimpse_used:{slot_k}"), Value::Bool(true));
-            if slot_k == AVATAR_GLIMPSE_KEY {
-                p.extras
-                    .insert("avatar_way_id".to_owned(), Value::String(way_id.to_owned()));
-            }
+            mark_glimpse_slot_used(p, &slot_k, AVATAR_GLIMPSE_KEY, Some(way_key));
         }
     }
     if let Some(p) = ctx.db.people.get_mut(pid) {
         p.ways_unlocked = Some(json!(state.ways_unlocked));
-        p.way_nodes_open = Some(Value::Object(obj));
-        p.tree_points = Some(i64::from(state.tree_points.saturating_sub(plan.point_cost)));
+        p.way_nodes_open = Some(encoded_open);
+        p.tree_points = Some(i64::from(state.tree_points.saturating_sub(point_cost)));
     }
     ack(
         "way_apply",
-        format!(
-            "opened {way_id}:{node_id} (cost={}, capstones={})",
-            plan.point_cost,
-            plan.capstones_bought.len()
-        ),
+        format!("opened {way_key}:{node_id} (cost={point_cost}, capstones={capstones_len})"),
     )
 }
 
@@ -656,12 +736,8 @@ pub fn way_unallocate(
     if let Some(list) = open_map.get_mut(&way_id.to_owned()) {
         list.retain(|&id| id != node_id);
     }
-    let mut obj = serde_json::Map::new();
-    for (k, v) in open_map.iter() {
-        obj.insert(k.clone(), json!(v));
-    }
     if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.way_nodes_open = Some(Value::Object(obj));
+        p.way_nodes_open = Some(encode_way_nodes_open(&open_map));
         p.tree_points = Some(p.tree_points.unwrap_or(0) + i64::from(plan.refunded_points));
     }
     ack(
@@ -671,82 +747,4 @@ pub fn way_unallocate(
             plan.refunded_points
         ),
     )
-}
-
-fn consume_respec_pills(db: &mut WorldDb, pid: PersonId, needed: u32) -> Result<(), String> {
-    let p_str = pid.to_string();
-    let mut stacks: Vec<(sim_core::ItemId, f64)> = db
-        .items_by_owner(&p_str)
-        .iter()
-        .copied()
-        .filter_map(|iid| {
-            let it = db.items.get(iid)?;
-            if it.reserved.unwrap_or(false) || it.consigned.unwrap_or(false) {
-                return None;
-            }
-            let tpl = it
-                .template_id
-                .as_deref()
-                .filter(|s| !s.is_empty())
-                .or_else(|| it.template.as_ref().and_then(Value::as_str))
-                .unwrap_or("");
-            if it.kind.as_deref() == Some("pill") && tpl == RESPEC_PILL_ID {
-                Some((iid, it.qty.unwrap_or(1.0).max(0.0)))
-            } else {
-                None
-            }
-        })
-        .collect();
-    let avail: f64 = stacks.iter().map(|(_, q)| *q).sum();
-    if avail + 1e-9 < f64::from(needed) {
-        return Err(format!(
-            "Requires {needed} {RESPEC_PILL_ID} pill(s); you hold {avail:.0}."
-        ));
-    }
-    let mut rem = f64::from(needed);
-    for (iid, qty) in stacks.drain(..) {
-        if rem <= 1e-9 {
-            break;
-        }
-        if qty <= rem + 1e-9 {
-            let _ = db.remove_item(iid);
-            rem -= qty;
-        } else if let Some(it) = db.items.get_mut(iid) {
-            it.qty = Some(qty - rem);
-            rem = 0.0;
-        }
-    }
-    Ok(())
-}
-
-fn parse_side_tree_ranks(person: &PersonRecord) -> OrdMap<String, OrdMap<String, u32>> {
-    let mut out = OrdMap::new();
-    let Some(obj) = person.side_tree_ranks.as_ref().and_then(Value::as_object) else {
-        return out;
-    };
-    for (tid, nv) in obj {
-        let Some(nodes) = nv.as_object() else {
-            continue;
-        };
-        let mut inner = OrdMap::new();
-        for (nid, rv) in nodes {
-            if let Some(rk) = rv.as_u64() {
-                inner.insert(nid.clone(), rk as u32);
-            }
-        }
-        out.insert(tid.clone(), inner);
-    }
-    out
-}
-
-fn encode_side_tree_ranks(ranks: &OrdMap<String, OrdMap<String, u32>>) -> Value {
-    let mut outer = serde_json::Map::new();
-    for (tid, nodes) in ranks.iter() {
-        let mut inner = serde_json::Map::new();
-        for (nid, &rk) in nodes.iter() {
-            inner.insert(nid.clone(), json!(rk));
-        }
-        outer.insert(tid.clone(), Value::Object(inner));
-    }
-    Value::Object(outer)
 }

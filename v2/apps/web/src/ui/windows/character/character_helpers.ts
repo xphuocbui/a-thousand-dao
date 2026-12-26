@@ -10,8 +10,19 @@ import type { CharacterView } from "@ttd/bridge-types";
 import { trUiText } from "../../../l10n/ui_text.js";
 import type { UiLang } from "../../components/panel_styles.js";
 import { getWindowL10n, navigateToWindow } from "../../components/window_runtime.js";
+import { resolveTieIcon } from "../../components/asset_resolvers.js";
 
 export type CharacterTabId = "overview" | "biography" | "combat" | "equipment" | "fate" | "interact";
+
+/** Normalizes a character route section token (including v1 `"fight"` -> `"combat"` alias). */
+export function resolveCharacterTab(section: string | undefined): CharacterTabId | null {
+  if (section === undefined) return null;
+  const norm = section.trim().toLowerCase();
+  if (norm === "fight") return "combat";
+  return norm === "overview" || norm === "biography" || norm === "combat" || norm === "equipment" || norm === "fate" || norm === "interact"
+    ? norm
+    : null;
+}
 
 export interface CharacterTabSpec {
   readonly id: CharacterTabId;
@@ -103,9 +114,15 @@ export function loadRealmLadderSpecs(): Promise<readonly RealmLadderSpec[]> {
   if (realmSpecsPromise !== null) return realmSpecsPromise;
   realmSpecsPromise = fetch("/assets/data/cultivation_realms.json")
     .then(async (res) => {
-      if (!res.ok) return [];
+      if (!res.ok) {
+        realmSpecsPromise = null;
+        return [];
+      }
       const json = (await res.json()) as { realms?: unknown };
-      if (!Array.isArray(json.realms)) return [];
+      if (!Array.isArray(json.realms)) {
+        realmSpecsPromise = null;
+        return [];
+      }
       const parsed: RealmLadderSpec[] = [];
       for (const item of json.realms) {
         if (typeof item !== "object" || item === null) continue;
@@ -122,7 +139,10 @@ export function loadRealmLadderSpecs(): Promise<readonly RealmLadderSpec[]> {
       cachedRealmSpecs = parsed;
       return parsed;
     })
-    .catch(() => []);
+    .catch(() => {
+      realmSpecsPromise = null;
+      return [];
+    });
   return realmSpecsPromise;
 }
 
@@ -179,7 +199,7 @@ export function formatCharRealm(realmIndex: number, lang: UiLang): string {
   if (lang === "zh_CN") {
     return (["练气", "筑基", "结丹", "元婴", "化神"] as const)[idx] ?? `第${idx}境`;
   }
-  return (["Qi Refining", "Foundation Establishment", "Golden Core", "Nascent Soul", "Spirit Severing"] as const)[idx] ?? `Realm ${idx}`;
+  return (["Qi Refining", "Foundation Establishment", "Golden Core", "Nascent Soul", "Deity Transformation"] as const)[idx] ?? `Realm ${idx}`;
 }
 
 /** Returns concise Early/Mid/Late/Peak stage text matching active locale. */
@@ -222,6 +242,12 @@ export function qualityGrade(value: number, lang: UiLang = "vi"): { readonly lab
     if (value >= 30) return { label: "中", colorVar: "var(--ttd-ink-muted)" };
     return { label: "下", colorVar: "var(--ttd-ink-muted)" };
   }
+  if (lang === "en") {
+    if (value >= 85) return { label: "Apex", colorVar: "var(--ttd-rarity-4)" };
+    if (value >= 60) return { label: "High", colorVar: "var(--ttd-delta-pos)" };
+    if (value >= 30) return { label: "Mid", colorVar: "var(--ttd-ink-muted)" };
+    return { label: "Low", colorVar: "var(--ttd-ink-muted)" };
+  }
   if (value >= 85) return { label: "Cực", colorVar: "var(--ttd-rarity-4)" };
   if (value >= 60) return { label: "Thượng", colorVar: "var(--ttd-delta-pos)" };
   if (value >= 30) return { label: "Trung", colorVar: "var(--ttd-ink-muted)" };
@@ -234,29 +260,9 @@ export function findStatTotal(data: CharacterView, key: string): number | null {
   return row !== undefined && Number.isFinite(row.total) ? row.total : null;
 }
 
-/**
- * Opens the Fight screen directly on its Formation/Diagram Editor tab.
- * Clicks `[data-testid="btn-tab-formation"]` once mounted since `FightScreen`
- * currently defaults its local tab state to `"fight"`.
- */
-export function openFormationBoard(personId: string): void {
-  navigateToWindow("fight", personId, "formation");
-  if (typeof document === "undefined" || typeof window === "undefined") return;
-  let attempts = 0;
-  const activate = (): void => {
-    const btn = document.querySelector<HTMLButtonElement>('[data-testid="btn-tab-formation"]');
-    if (btn !== null) {
-      if (!btn.classList.contains("ttd-btn-active")) {
-        btn.click();
-      }
-      return;
-    }
-    attempts += 1;
-    if (attempts < 30) {
-      window.setTimeout(activate, 60);
-    }
-  };
-  window.setTimeout(activate, 40);
+/** Opens the Fight screen directly on its Formation/Diagram Editor tab without triggering a duel. */
+export function openFormationBoard(): void {
+  navigateToWindow("fight", "", "formation");
 }
 
 /** Resolves a verified painted gear/equipment icon URL from slot and item name. */
@@ -301,14 +307,9 @@ export function resolveCongPhapIconUrl(elements: readonly string[]): string {
   return "/assets/icons/items/cong_phap_kim.png";
 }
 
-/** Resolves a verified painted relationship tie icon URL. */
+/** Resolves a verified painted relationship tie icon URL via shared `resolveTieIcon` (`RC608-P2-27`). */
 export function resolveTieIconUrl(relation: string): string {
-  const rel = relation.trim().toLowerCase();
-  if (rel.includes("feud")) return "/assets/icons/ties/feud.png";
-  if (rel.includes("rival") || rel.includes("enmity")) return "/assets/icons/ties/rival.png";
-  if (rel.includes("master")) return "/assets/icons/ties/master.png";
-  if (rel.includes("dao_lu") || rel.includes("partner")) return "/assets/icons/ties/dao_lu.png";
-  return "/assets/icons/ties/friend.png";
+  return resolveTieIcon(relation);
 }
 
 /** Shared dark-wood brass-rimmed icon socket matching v1 parchment panels. */
@@ -351,7 +352,7 @@ export const PARCHMENT_SUBHEAD_STYLE: CSSProperties = {
   paddingBottom: 3,
   borderBottom: "1px solid var(--ttd-parchment-border)",
   fontFamily: "var(--ttd-font-heading)",
-  fontSize: 13,
+  fontSize: "var(--ttd-text-small)",
   fontWeight: 700,
   letterSpacing: "0.04em",
   textTransform: "uppercase",

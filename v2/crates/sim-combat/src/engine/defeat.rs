@@ -2,6 +2,8 @@
 //!
 //! Exact port of `native/fight_core/src/fight_engine.hpp:5390-5580`.
 
+use std::sync::Arc;
+
 use sim_core::gmath;
 
 use super::Fight;
@@ -40,10 +42,13 @@ impl Fight {
                     let realm_diff =
                         self.side(i).profile.realm as i32 - self.side(o_idx).profile.realm as i32;
                     let esc_mod = self.m(i, ModKeyId::Escape, None) / 100.0;
-                    let p = (chan_e + self.k.escape_realm_step * f64::from(realm_diff)
-                        - self.k.escape_lock_penalty * lock
-                        + esc_mod)
-                        .clamp(self.k.escape_min, self.k.escape_max);
+                    let p = gmath::clamp_f64(
+                        chan_e + self.k.escape_realm_step * f64::from(realm_diff)
+                            - self.k.escape_lock_penalty * lock
+                            + esc_mod,
+                        self.k.escape_min,
+                        self.k.escape_max.max(self.k.escape_min),
+                    );
                     ok = self.roll_randf() < p;
                 }
             }
@@ -73,11 +78,11 @@ impl Fight {
     pub fn defeat_check(&mut self) {
         // Phase 1: culls
         for i in 0..2 {
-            if self.sides[i].hp > 0.0 {
+            if self.sides[i].hp > 0.0 && !self.side(1 - i).profile.culls.is_empty() {
                 let foe_idx = 1 - i;
-                let culls = self.side(foe_idx).profile.culls.clone();
-                for ce in culls {
-                    let eff = self.side(foe_idx).profile.effects[ce.eff_idx].clone();
+                let foe_profile = Arc::clone(&self.side(foe_idx).profile);
+                for ce in &foe_profile.culls {
+                    let eff = &foe_profile.effects[ce.eff_idx];
                     let cur_hp = self.side(i).hp;
                     let max_hp = self.side(i).hp_max;
                     if cur_hp <= ce.threshold * max_hp
@@ -106,23 +111,15 @@ impl Fight {
             let foe_idx = 1 - i;
             let empty_ev = Context::default();
 
+            let profile = Arc::clone(&self.side(i).profile);
             let mut refuse_idx: Option<usize> = None;
-            let n_eff = self.side(i).profile.effects.len();
-            for ei in 0..n_eff {
-                let (on_ev, conds, has_refuse) = {
-                    let e = &self.side(i).profile.effects[ei];
-                    (
-                        e.on,
-                        e.conds.clone(),
-                        e.actions.iter().any(|a| a.verb == VerbId::RefuseDown),
-                    )
-                };
-                if !has_refuse || on_ev != EventId::Down {
+            for (ei, e) in profile.effects.iter().enumerate() {
+                if e.on != EventId::Down || !e.actions.iter().any(|a| a.verb == VerbId::RefuseDown)
+                {
                     continue;
                 }
-                let eff_copy = self.side(i).profile.effects[ei].clone();
-                if allowed(self, i, &eff_copy)
-                    && (conds.is_empty() || holds(self, i, &conds, Some(&empty_ev)))
+                if allowed(self, i, e)
+                    && (e.conds.is_empty() || holds(self, i, &e.conds, Some(&empty_ev)))
                 {
                     refuse_idx = Some(ei);
                     break;
@@ -137,8 +134,8 @@ impl Fight {
                 && self.side(i).refusals_left > 0
                 && !foe_blocks_refusal
             {
-                let refuse = self.side(i).profile.effects[rei].clone();
-                mark(self, i, &refuse);
+                let refuse = &profile.effects[rei];
+                mark(self, i, refuse);
                 self.sides[i].refusals_left -= 1;
                 let mut share_rd = 0.0;
                 let mut found_rd = false;
@@ -163,8 +160,8 @@ impl Fight {
                 }
                 if has_rest {
                     self.depth += 1;
-                    let sc = scale(self, i, &refuse, Some(&empty_ev));
-                    run(self, i, &refuse, &refuse.actions, sc, &empty_ev, false);
+                    let sc = scale(self, i, refuse, Some(&empty_ev));
+                    run(self, i, refuse, &refuse.actions, sc, &empty_ev, false);
                     self.depth -= 1;
                 }
                 fire(self, i, EventId::Refused, &empty_ev);
@@ -173,11 +170,13 @@ impl Fight {
 
             let mut win_found: Option<(usize, crate::types::LastActWindowSpec)> = None;
             if !self.side(i).window_used {
-                for ei in 0..n_eff {
-                    let eff_copy = self.side(i).profile.effects[ei].clone();
-                    for ad in &eff_copy.actions {
-                        if ad.verb == VerbId::LastActWindow && allowed(self, i, &eff_copy) {
-                            win_found = Some((ei, ad.window_spec.clone()));
+                for (ei, e) in profile.effects.iter().enumerate() {
+                    for ad in &e.actions {
+                        if ad.verb == VerbId::LastActWindow
+                            && let Some(ws) = ad.window_spec.as_deref()
+                            && allowed(self, i, e)
+                        {
+                            win_found = Some((ei, ws.clone()));
                             break;
                         }
                     }
@@ -189,8 +188,8 @@ impl Fight {
             if let Some((wei, wspec)) = win_found
                 && gmath::ms(wspec.every) > 0
             {
-                let win_e = self.side(i).profile.effects[wei].clone();
-                mark(self, i, &win_e);
+                let win_e = &profile.effects[wei];
+                mark(self, i, win_e);
                 let every_ms = gmath::ms(wspec.every);
                 let now_t = self.t;
                 let s = &mut self.sides[i];
@@ -206,11 +205,10 @@ impl Fight {
                 continue;
             }
 
-            for ei in 0..n_eff {
-                let eff_copy = self.side(i).profile.effects[ei].clone();
-                for ad in &eff_copy.actions {
-                    if ad.verb == VerbId::LastAct && allowed(self, i, &eff_copy) {
-                        mark(self, i, &eff_copy);
+            for e in &profile.effects {
+                for ad in &e.actions {
+                    if ad.verb == VerbId::LastAct && allowed(self, i, e) {
+                        mark(self, i, e);
                         self.hit(super::hit::HitSpec {
                             att_idx: i,
                             dfn_idx: foe_idx,

@@ -6,7 +6,7 @@ use sim_core::gmath;
 use sim_data::{DataVal, GameData};
 
 use super::index_of_name;
-use super::pack_expr::{j_bool, j_f64, j_i64, j_str, j_strings};
+use super::pack_expr::{j_bool, j_f64, j_i64, j_str, j_strings, val_as_f64_or_bool};
 use super::vocab::{parse_buff_key, parse_debuff_key, parse_mod_key};
 use crate::types::{
     Constants, MAX_LAYERS, MAXDT, MAXEL, MAXST, ModKV, PrepChoiceSpec, StatusDef, TAG_NONE,
@@ -58,13 +58,18 @@ pub fn constants_from_game_data(gd: &GameData) -> Result<Constants, String> {
     for (k, v) in ce.k.iter() {
         d.insert(k.clone(), data_val_to_json(v));
     }
-    let pulse = j_f64(&Value::Object(d.clone()), "pulse", 0.5);
-    let time_limit = j_f64(&Value::Object(d.clone()), "time_limit", 60.0);
-    let fatigue_start = j_f64(&Value::Object(d.clone()), "fatigue_start", 30.0);
-    let cooldown_min = j_f64(&Value::Object(d.clone()), "cooldown_min", 0.5);
-    let recharge_delay = j_f64(&Value::Object(d.clone()), "recharge_delay", 2.0);
-    let soul_lockout = j_f64(&Value::Object(d.clone()), "soul_lockout", 10.0);
-    let escape_channel = j_f64(&Value::Object(d.clone()), "escape_channel", 2.0);
+    let map_f64 = |key: &str, default: f64| -> f64 {
+        d.get(key)
+            .and_then(|x| x.as_f64().or_else(|| x.as_i64().map(|i| i as f64)))
+            .unwrap_or(default)
+    };
+    let pulse = map_f64("pulse", 0.5);
+    let time_limit = map_f64("time_limit", 60.0);
+    let fatigue_start = map_f64("fatigue_start", 30.0);
+    let cooldown_min = map_f64("cooldown_min", 0.5);
+    let recharge_delay = map_f64("recharge_delay", 2.0);
+    let soul_lockout = map_f64("soul_lockout", 10.0);
+    let escape_channel = map_f64("escape_channel", 2.0);
     d.insert("pulse_ms".to_owned(), Value::from(gmath::ms(pulse)));
     d.insert(
         "time_limit_ms".to_owned(),
@@ -275,10 +280,34 @@ pub fn unpack_constants_json(d: &Value) -> Result<Constants, String> {
         c_comp_cap: j_f64(d, "c_comp_cap", 1.0),
         ..Constants::default()
     };
+    if k.pulse_ms <= 0 {
+        return Err("pulse_ms must be > 0".to_owned());
+    }
+    if !k.cooldown_min.is_finite() || k.cooldown_min <= 0.0 {
+        return Err("cooldown_min must be finite and > 0".to_owned());
+    }
+    if !k.regen_k.is_finite() || k.regen_k <= 0.0 {
+        return Err("regen_k must be finite and > 0".to_owned());
+    }
+    if !k.cost_scale.is_finite() || k.cost_scale <= 0.0 {
+        return Err("cost_scale must be finite and > 0".to_owned());
+    }
     k.u = read_f64_vec(d, "u");
+    if k.u.is_empty() || k.u.iter().any(|&v| !v.is_finite() || v <= 0.0) {
+        return Err("bad u (must have >= 1 finite positive realm entry)".to_owned());
+    }
     k.realm_def = read_f64_vec(d, "realm_def");
     k.supp = read_f64_vec(d, "supp");
     k.block_unit = read_f64_vec(d, "block_unit");
+    if k.realm_def.len() != k.u.len()
+        || k.supp.len() != k.u.len()
+        || k.block_unit.len() != k.u.len()
+    {
+        return Err("realm curves (u, realm_def, supp, block_unit) length mismatch".to_owned());
+    }
+    if k.realm_def.iter().any(|&v| !v.is_finite() || v <= 0.0) {
+        return Err("realm_def entries must be finite and > 0".to_owned());
+    }
     k.realm_lifespan = read_f64_vec(d, "realm_lifespan");
     if let Some(arr) = d.get("layer_caps").and_then(Value::as_array) {
         for i in 0..MAX_LAYERS.min(arr.len()) {
@@ -339,12 +368,15 @@ pub fn unpack_constants_json(d: &Value) -> Result<Constants, String> {
     k.el_wind = index_of_name(&k.el_names, "wind");
     k.el_light = index_of_name(&k.el_names, "light");
     k.el_dark = index_of_name(&k.el_names, "dark");
+    if k.dt_phys < 0 || k.dt_elem < 0 || k.dt_chaos < 0 || k.dt_soul < 0 {
+        return Err("dtypes lacks phys, elem, chaos or soul".to_owned());
+    }
 
     for key in ["tags", "request_tags"] {
         if let Some(arr) = d.get(key).and_then(Value::as_array) {
             for ev in arr {
                 if let Some(ts) = ev.as_str().filter(|s| !s.is_empty())
-                    && k.tag_index.get(&ts.to_owned()).is_none()
+                    && !k.tag_index.contains_key(ts)
                 {
                     let id = k.tag_names.len() as i32;
                     k.tag_names.push(ts.to_owned());
@@ -399,18 +431,25 @@ pub fn unpack_constants_json(d: &Value) -> Result<Constants, String> {
         for (el_name, dt_v) in tt {
             let e = index_of_name(&k.el_names, el_name);
             let dt = index_of_name(&k.dt_names, dt_v.as_str().unwrap_or(""));
-            if e >= 0 && dt >= 0 {
-                k.tick_dt[e as usize] = dt;
+            if e < 0 || dt < 0 {
+                return Err("TICK_TYPE names an unknown element or type".to_owned());
             }
+            k.tick_dt[e as usize] = dt;
         }
     }
     if let Some(et) = d.get("elem_type").and_then(Value::as_object) {
         for (el_name, dt_v) in et {
             let e = index_of_name(&k.el_names, el_name);
             let dt = index_of_name(&k.dt_names, dt_v.as_str().unwrap_or(""));
-            if e >= 0 && dt >= 0 {
-                k.elem_dt[e as usize] = dt;
+            if e < 0 || dt < 0 {
+                return Err("ELEM_TYPE names an unknown element or type".to_owned());
             }
+            k.elem_dt[e as usize] = dt;
+        }
+    }
+    for e in 0..k.nel {
+        if k.tick_c[e] != 0.0 && k.tick_dt[e] < 0 {
+            return Err("an element ticks but has no TICK_TYPE".to_owned());
         }
     }
     if let Some(status) = d.get("status").and_then(Value::as_object) {
@@ -418,7 +457,14 @@ pub fn unpack_constants_json(d: &Value) -> Result<Constants, String> {
             return Err("too many statuses".to_owned());
         }
         for (sname, sd) in status {
-            let kind = j_str(sd, "kind");
+            let kind = sd
+                .get("kind")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+                .ok_or_else(|| format!("status {sname} missing kind"))?;
+            if !matches!(kind, "tick" | "curse" | "buff") {
+                return Err(format!("status {sname} has unknown kind: {kind}"));
+            }
             let mut s = StatusDef {
                 name: sname.clone(),
                 name_hash: fnv1a_64_nz(sname),
@@ -522,8 +568,15 @@ pub fn unpack_constants_json(d: &Value) -> Result<Constants, String> {
                     s.extra_tags.push(tid);
                 }
             }
-            if let Some(ds) = sd.get("dtype").and_then(Value::as_str) {
-                s.dtype = index_of_name(&k.dt_names, ds);
+            if let Some(dv) = sd.get("dtype").filter(|v| !v.is_null()) {
+                let ds = dv
+                    .as_str()
+                    .ok_or_else(|| format!("status {sname} dtype must be string"))?;
+                let dt = index_of_name(&k.dt_names, ds);
+                if dt < 0 {
+                    return Err(format!("status {sname} has an unknown dtype: {ds}"));
+                }
+                s.dtype = dt;
             }
             k.status.push(s);
         }
@@ -557,6 +610,21 @@ pub fn unpack_constants_json(d: &Value) -> Result<Constants, String> {
     k.sid_sleep = super::index_of_status(&k, "sleep");
     k.sid_charmed = super::index_of_status(&k, "charmed");
     k.sid_drunk = super::index_of_status(&k, "drunk");
+    if k.sid_sundered < 0
+        || k.sid_exposed < 0
+        || k.sid_leaking < 0
+        || k.sid_heavy < 0
+        || k.sid_stagnation < 0
+        || k.sid_withering < 0
+        || k.sid_slackened < 0
+        || k.sid_slowed < 0
+        || k.sid_silence < 0
+        || k.sid_sealed < 0
+        || k.sid_off_guard < 0
+        || k.sid_bound < 0
+    {
+        return Err("the status catalogue lacks a status the engine reads".to_owned());
+    }
 
     // Copy status scalar caches if not already present on top-level packed JSON
     if k.sundered_res_pts == 0.0 && k.sid_sundered >= 0 {
@@ -595,6 +663,7 @@ pub fn unpack_constants_json(d: &Value) -> Result<Constants, String> {
             k.slackened_soul_res = j_f64(ss, "soul_res", 0.0);
         }
     }
+    k.shrink_to_fit();
     Ok(k)
 }
 
@@ -673,7 +742,7 @@ pub fn unpack_prep_choices_map(
                             .ok_or_else(|| format!("prep_choices {src_id}.{ok}: unknown {mks}"))?;
                         kvs.push(ModKV {
                             key: mk,
-                            val: mv.as_f64().unwrap_or(0.0),
+                            val: val_as_f64_or_bool(mv),
                         });
                     }
                     ps.option_mods.insert(ok.clone(), kvs);
@@ -686,7 +755,7 @@ pub fn unpack_prep_choices_map(
                     .ok_or_else(|| format!("prep_choices {src_id}: unknown {mks}"))?;
                 ps.per_pick_mods.push(ModKV {
                     key: mk,
-                    val: mv.as_f64().unwrap_or(0.0),
+                    val: val_as_f64_or_bool(mv),
                 });
             }
         }

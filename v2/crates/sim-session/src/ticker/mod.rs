@@ -3,20 +3,26 @@
 //! Executes every hook in exact [`StepName::ALL`] order (`S0_auctions` -> `S0_pre_tick` ->
 //! `S1..S11_prune`). `S8_3_agency` takes zero `session.rng` draws (compile-time ADR-0017).
 
-mod gd_bridge;
-mod helpers;
-mod helpers_cycles;
+pub(crate) mod gd_bridge;
+pub(crate) mod helpers;
+pub(crate) mod helpers_cycles;
+pub(crate) mod helpers_state;
+mod runtime;
 pub(crate) mod turn_verbs;
 
 use gd_bridge::{
-    build_live_ratings_batch, build_static_ratings_ladder, cast_life_from_gd, run_s9_traits,
-    run_s10_news, scripted_defs_from_gd, warm_combat_env,
+    build_live_ratings_batch, observer_rating_stride, push_event_news, run_s9_traits, run_s10_news,
+    run_s10b_dynamic_ages, select_live_ratings_batch_ids,
 };
+pub use gd_bridge::{build_static_ratings_ladder, slice_gd_combat_ladders};
 use helpers::{
     PostTickArgs, abs_season, active_player_id, build_season_audio_cues, collect_new_event_ids,
     collect_npc_beast_ids, detect_blocker, mortal_pre_tick, news_to_dtos, reconcile_post_tick,
     run_s4_admission, seasons_per_year,
 };
+use helpers_state::{bump_state_revision, canonicalize_rating_seed_counts};
+pub use runtime::WorldTickerRuntime;
+use runtime::{ensure_way_catalog_for_people, runtime_graphs};
 
 use std::sync::Arc;
 
@@ -24,177 +30,30 @@ use serde_json::{Value, json};
 use sim_api::{AudioCue, NewsRowDto, PendingBlockerDto};
 use sim_core::{EventId, GodotPcg32, PersonId};
 use sim_data::GameData;
-use sim_rules::character::traits::{TraitEffects, effects_from_game_data as trait_effects_from_gd};
-use sim_rules::cultivation::cong_phap::CongPhapConfig;
-use sim_rules::dao::mastery::MasteryIndex;
-use sim_rules::dao::tree::DaoDoGraph;
-use sim_rules::dao::way::DaoWayCatalog;
-use sim_rules::items::EquipConfig;
 use sim_state::SessionState;
 use sim_state::WorldDb;
-use sim_story::agency::{
-    AgencyConfig, DynamicAgesConfig, SeasonStatsInput, TravelCostMatrix, accumulate_season,
-    collect_season_stats_and_ht_falls, config_loader, tick_annual_spring,
-    tick_s8_3_agency_with_matrix,
-};
+use sim_story::agency::{SeasonStatsInput, TravelCostMatrix, tick_s8_3_agency_with_matrix};
 use sim_story::cast_life::{
-    CastArrivalDef, CourtshipArcDef, tick_s8_cast_life, tick_s8_living_era, tick_s8_marriages,
-    tick_s8_natal_sync,
+    tick_s8_cast_life, tick_s8_living_era, tick_s8_marriages, tick_s8_natal_sync,
 };
-use sim_story::events::{EventEngine, tick_s8_claims_prepass, tick_s8_event_engine};
+use sim_story::events::{tick_s8_claims_prepass, tick_s8_event_engine};
 use sim_story::evergreen::tick_s8_evergreen;
 use sim_story::interaction::tick_s8_interaction;
-use sim_story::scripted::{ScriptedEventDef, tick_s8_scripted};
+use sim_story::scripted::tick_s8_scripted;
 use sim_world::auctions::{auto_resolve_open_auctions, tick_world_season};
-use sim_world::demographics::admission::AdmissionConfig;
-use sim_world::demographics::apply_s2_build_growth;
+use sim_world::demographics::apply_s2_build_growth_cached;
 use sim_world::demographics::beasts::{run_s4b_beasts_with_data, run_s6_beasts};
-use sim_world::demographics::duels::{DuelConfig, run_s5_duels};
-use sim_world::demographics::s2_people::{S2Config, run_s2_people};
-use sim_world::economy::{
-    EconomyConfig, economy_config, economy_config_from_gd, init_economy_from_gd, s1_begin_season,
-    s7_economy, s7a_money,
-};
+use sim_world::demographics::duels::run_s5_duels;
+use sim_world::demographics::s2_people::run_s2_people_with_gd;
+use sim_world::economy::{economy_config, s1_begin_season, s7_economy, s7a_money};
 use sim_world::provinces::{
-    cave_abode, init_province_configs_from_gd, map_change::s6_map_change,
-    map_production::s6_map_prod, provinces_season::s6_provinces, s2_spring,
+    cave_abode, map_change::s6_map_change, map_production::s6_map_prod,
+    provinces_season::s6_provinces, s2_spring,
 };
-use sim_world::pruning::{PruneConfig, s11_prune};
-use sim_world::rating_bg_compile::{RatingBgService, RatingBudgetConfig};
-use sim_world::sects::politics::{S3Config, run_s3_sects};
+use sim_world::pruning::s11_prune;
+use sim_world::sects::politics::run_s3_sects;
 use sim_world::ties::tie_tick::run_s8b_ties;
-use sim_world::ties::ties_ops::TiesConfig;
 pub use sim_world::{ActorClaims, NewsEntry, StepName, StepObserver, TickCtx};
-
-/// Persistent transient runtime caches held by `SimHost` across seasonal ticks.
-#[derive(Debug, Clone)]
-pub struct WorldTickerRuntime {
-    pub claims: ActorClaims,
-    pub rating_service: RatingBgService,
-    pub event_engine: Option<EventEngine>,
-    pub s2_cfg: S2Config,
-    pub s3_cfg: S3Config,
-    pub adm_cfg: AdmissionConfig,
-    pub duel_cfg: DuelConfig,
-    pub agency_cfg: AgencyConfig,
-    pub da_cfg: DynamicAgesConfig,
-    pub ties_cfg: TiesConfig,
-    pub prune_cfg: PruneConfig,
-    pub auction_mult: f64,
-    pub last_panel_ids: Vec<PersonId>,
-    pub cached_econ_cfg: Option<EconomyConfig>,
-    pub cached_scripted_defs: Vec<ScriptedEventDef>,
-    pub cached_cast_arrivals: Vec<CastArrivalDef>,
-    pub cached_cast_courtships: Vec<CourtshipArcDef>,
-    pub cached_dao_graph: Option<Arc<DaoDoGraph>>,
-    pub cached_mastery_idx: Option<Arc<MasteryIndex>>,
-    pub cached_way_catalog: Option<Arc<DaoWayCatalog>>,
-    pub cached_equip_config: Option<Arc<EquipConfig>>,
-    pub cached_cong_phap_config: Option<Arc<CongPhapConfig>>,
-    pub cached_trait_effects: Option<Arc<TraitEffects>>,
-    pub cached_travel_matrix: Option<Arc<TravelCostMatrix>>,
-    pub cached_travel_matrix_sig: (u32, usize),
-    pub cached_combat_env: Option<(
-        Arc<sim_combat::types::Constants>,
-        Arc<sim_combat::compiler::LibraryData>,
-    )>,
-    pub cached_ratings_ladder: Option<Arc<sim_combat::ranking::LadderData>>,
-    pub caches_initialized: bool,
-}
-
-impl Default for WorldTickerRuntime {
-    fn default() -> Self {
-        Self {
-            claims: ActorClaims::new(),
-            rating_service: RatingBgService::new(true, RatingBudgetConfig::default()),
-            event_engine: None,
-            s2_cfg: S2Config::default(),
-            s3_cfg: S3Config::default(),
-            adm_cfg: AdmissionConfig::default(),
-            duel_cfg: DuelConfig::default(),
-            agency_cfg: AgencyConfig::default(),
-            da_cfg: DynamicAgesConfig::default(),
-            ties_cfg: TiesConfig::default(),
-            prune_cfg: PruneConfig::default(),
-            auction_mult: 1.0,
-            last_panel_ids: Vec::new(),
-            cached_econ_cfg: None,
-            cached_scripted_defs: Vec::new(),
-            cached_cast_arrivals: Vec::new(),
-            cached_cast_courtships: Vec::new(),
-            cached_dao_graph: None,
-            cached_mastery_idx: None,
-            cached_way_catalog: None,
-            cached_equip_config: None,
-            cached_cong_phap_config: None,
-            cached_trait_effects: None,
-            cached_travel_matrix: None,
-            cached_travel_matrix_sig: (0, 0),
-            cached_combat_env: None,
-            cached_ratings_ladder: None,
-            caches_initialized: false,
-        }
-    }
-}
-
-impl WorldTickerRuntime {
-    fn ensure_gd_caches(&mut self, gd: &GameData) {
-        if self.caches_initialized {
-            return;
-        }
-        init_economy_from_gd(gd);
-        init_province_configs_from_gd(gd);
-        if !gd.economy.sections.is_empty() {
-            self.cached_econ_cfg = Some(economy_config_from_gd(gd));
-        }
-        if !gd.scripted_events.is_empty() {
-            self.cached_scripted_defs = scripted_defs_from_gd(gd);
-        } else if let Some(cached) = sim_story::data_cache::get_cached_story_data() {
-            self.cached_scripted_defs = cached.scripted_events.clone();
-        }
-        if !gd.cast_life_events.timed_arrivals.is_empty()
-            || !gd.cast_life_events.courtship_arcs.is_empty()
-        {
-            let (arr, court) = cast_life_from_gd(gd);
-            self.cached_cast_arrivals = arr;
-            self.cached_cast_courtships = court;
-        } else if let Some(cached) = sim_story::data_cache::get_cached_story_data() {
-            self.cached_cast_arrivals = cached.cast_arrivals.clone();
-            self.cached_cast_courtships = cached.courtship_arcs.clone();
-        }
-        if !gd.dao_do_map.nodes.is_empty()
-            && let Ok(g) = DaoDoGraph::from_map(&gd.dao_do_map)
-        {
-            self.cached_mastery_idx = Some(Arc::new(MasteryIndex::build(&g, &gd.dao_do_masteries)));
-            self.cached_dao_graph = Some(Arc::new(g));
-        }
-        if !gd.dao_ways.is_empty() {
-            self.cached_way_catalog = Some(Arc::new(DaoWayCatalog::from_game_data_unchecked(gd)));
-        }
-        if !gd.npc_agency.ambitions.is_empty() || !gd.npc_agency.config.is_empty() {
-            self.agency_cfg = config_loader::agency_config_from_game_data(gd);
-        }
-        if !gd.dynamic_ages.config.is_empty() {
-            self.da_cfg = config_loader::dynamic_ages_config_from_game_data(gd);
-        }
-        if self.cached_equip_config.is_none() {
-            self.cached_equip_config = Some(Arc::new(EquipConfig::from_game_data(gd)));
-        }
-        if self.cached_cong_phap_config.is_none() {
-            self.cached_cong_phap_config = Some(Arc::new(CongPhapConfig::from_game_data(gd)));
-        }
-        if self.cached_trait_effects.is_none() && !gd.traits.is_empty() {
-            self.cached_trait_effects = Some(Arc::new(trait_effects_from_gd(gd)));
-        }
-        if self.cached_combat_env.is_none() {
-            self.cached_combat_env = warm_combat_env(gd);
-        }
-        if self.cached_ratings_ladder.is_none() {
-            self.cached_ratings_ladder = build_static_ratings_ladder(gd).map(Arc::new);
-        }
-        self.caches_initialized = true;
-    }
-}
 
 /// Borrowed inputs for advancing one complete 32-hook season.
 pub struct SeasonAdvance<'a, 'g, 'm, 'o> {
@@ -235,6 +94,11 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
     // Ensure GameData-backed runtime caches are warmed once (zero include_str! bypasses).
     if let Some(data) = req.game_data {
         req.runtime.ensure_gd_caches(data);
+        if !req.observer_only
+            && let Some(pid) = player_id
+        {
+            ensure_way_catalog_for_people(req.runtime, data, req.db, &[pid]);
+        }
     }
 
     // 1. Mortal pre-tick (techniques -> cultivation -> herbs/abode/errands/stipends/travel -> aging).
@@ -242,6 +106,7 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
     if !req.observer_only
         && let Some(pid) = player_id
     {
+        let graphs = runtime_graphs(req.runtime);
         hit_pinnacle = mortal_pre_tick(
             req.db,
             req.game_data,
@@ -252,6 +117,10 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
                 year: *req.year,
                 season: *req.season,
                 seed: req.seed,
+                session_time_used: req.session.season_time_used,
+                graphs,
+                da_cfg: &req.runtime.da_cfg,
+                session: &mut *req.session,
             },
         );
     }
@@ -358,17 +227,21 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
         req.db.mark_hook_dirty(pid);
     }
 
-    // Roll T-1 lag ratings batch into db.ratings.
-    let _ = req
+    // Roll T-1 lag ratings batch into db.ratings and clear persisted `session.rating_pending` (`IC-W14-M1-03`).
+    if req
         .runtime
         .rating_service
-        .roll_ratings_into_db(req.db, &req.runtime.last_panel_ids);
+        .roll_ratings_into_db(req.db, &req.runtime.last_panel_ids)
+        .is_some()
+    {
+        let rolled = std::mem::take(&mut req.session.rating_pending);
+        canonicalize_rating_seed_counts(req.db, &rolled);
+    }
 
-    // 4. S0_pre_tick.
+    // 4. S0_pre_tick (preserve S0_auctions `pre_news` instead of clearing it, S12-P1-02).
     tctx.year = cur_year;
     tctx.season = cur_season;
     tctx.abs_season = cur_abs;
-    tctx.news.clear();
     if let Some(obs) = req.observer.as_deref_mut() {
         obs.on_step(StepName::S0PreTick, req.db, req.rng, &tctx);
     }
@@ -385,8 +258,28 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
     );
     let _ = s8_events;
 
+    // R2-06 P0-A / R2-09 P0-1: mirror `db.world.extras["pending_event"]` into `session.pending_event`
+    // only in mortal/embodied play with a living player (never leak onto observer mode).
+    if !req.observer_only
+        && player_id.is_some()
+        && sim_story::events::pulse::is_empty_pending_event(&req.session.pending_event)
+    {
+        // RC15-5B-37: in-memory "no event" is `Null` like `post_load_normalize`, so `sim_hash`
+        // survives a reload; `handle_save_to_slot` writes the v1 `{}` shape.
+        req.session.pending_event = Value::Null;
+        if let Some(ev) = sim_story::events::pulse::deliver_pending_event(req.db) {
+            req.session.pending_event = ev;
+        }
+    }
+
     // 6. Post-tick reconciliation (mortal vs observer parity).
     let mut died = false;
+    let graphs = runtime_graphs(req.runtime);
+    let econ_cfg = req
+        .runtime
+        .cached_econ_cfg
+        .as_ref()
+        .unwrap_or_else(|| economy_config());
     reconcile_post_tick(
         PostTickArgs {
             db: req.db,
@@ -396,18 +289,30 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
             year: cur_year,
             season: cur_season,
             abs_s: cur_abs,
+            spy,
             seed: req.seed,
             seed_str: &seed_str,
             observer_only: req.observer_only,
+            graphs,
+            ties_cfg: &req.runtime.ties_cfg,
+            econ_cfg,
         },
         &mut died,
     );
 
-    // 7. Record T+1 ratings panel IDs and trigger incremental T-1 lag ratings batch in Winter
-    //    (off Spring's annual pruning/production peak).
-    if cur_abs % 4 == 3
-        && let Some(data) = req.game_data
-    {
+    // 7. Record T+1 ratings panel IDs and trigger the incremental T-1 lag ratings batch: every
+    //    season in mortal mode, every `observer_rating_stride` seasons (Winter) in observer-only
+    //    mode (`game_session.gd:1853,13164-13181`, `RC15-5B-19`).
+    let stride = req.game_data.map_or(4, observer_rating_stride);
+    let ratings_due = !req.observer_only || cur_abs % stride == stride - 1;
+    let period = if req.observer_only {
+        u32::try_from(stride).unwrap_or(1)
+    } else {
+        1
+    };
+    if ratings_due && let Some(data) = req.game_data {
+        // R2-03 N23 / R2-05 P1-8: include ALL living non-beast fighters (player & cast first)
+        // without truncating past 2,400 before rotating.
         let mut panel_ids: Vec<PersonId> = req
             .db
             .living()
@@ -420,9 +325,31 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
                     .is_some_and(|p| p.alive && !p.is_beast)
             })
             .collect();
-        panel_ids.sort_by(|a, b| a.cmp_numeric(*b));
-        panel_ids.truncate(req.runtime.rating_service.budget().live_budget);
+        panel_ids.sort_by(|&a, &b| {
+            let prio = |id: PersonId| {
+                req.db.people.get(id).map_or(2u8, |p| {
+                    if p.is_player {
+                        0
+                    } else if p.cast_key.is_some() {
+                        1
+                    } else {
+                        2
+                    }
+                })
+            };
+            prio(a).cmp(&prio(b)).then_with(|| a.cmp_numeric(b))
+        });
         req.runtime.last_panel_ids = panel_ids;
+        let batch_ids = select_live_ratings_batch_ids(
+            req.db,
+            data,
+            &req.runtime.last_panel_ids,
+            cur_abs,
+            period,
+        );
+        if !batch_ids.is_empty() {
+            ensure_way_catalog_for_people(req.runtime, data, req.db, &batch_ids);
+        }
         if let Some(batch) = build_live_ratings_batch(
             req.db,
             data,
@@ -440,24 +367,33 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
                 equip_config: req.runtime.cached_equip_config.as_deref(),
                 cong_phap_config: req.runtime.cached_cong_phap_config.as_deref(),
                 trait_effects: req.runtime.cached_trait_effects.as_deref(),
+                observer_mode: req.observer_only,
             },
             req.seed,
             cur_abs,
+            period,
         ) {
-            req.runtime.rating_service.start_ratings_batch(&batch);
+            // IC-W14-M1-03 / RC14-5B-06 & RC14-5B-16: capture T-1 snapshot metadata and persist pending batch.
+            req.runtime
+                .rating_service
+                .start_ratings_batch_with_db(req.db, &batch);
+            req.session.rating_pending = req.runtime.rating_service.export_pending_batch();
         }
     }
 
     // Update session RNG mirror.
     req.session.rng_state = req.rng.state().to_string();
+    // RC15-5B-12: every completed season advances the monotonic `state_revision`.
+    bump_state_revision(req.db);
 
     let money_gap = req.db.ledger_gap();
     let blocker = if req.observer_only {
         None
     } else {
-        detect_blocker(req.session, req.db, player_id)
+        // RC15-5B-14: `player_id` is living-only, so a corpse is looked up from the session itself.
+        detect_blocker(req.session, req.db, req.session.player_id.parse().ok())
     };
-    let highlights = news_to_dtos(cur_year, cur_season, &tctx.news);
+    let highlights = news_to_dtos(cur_year, cur_season, &tctx.news, req.db);
     let audio_cues = build_season_audio_cues(cur_season, year_rolled, died, &blocker);
 
     SeasonOutcome {
@@ -510,17 +446,66 @@ fn run_world_ticker_steps(
     if let Some(data) = gd {
         let _ = s2_spring(data, db, rng, ctx);
     }
+    if season == 0 {
+        // R2-05 P1-9: restock Treasure Pavilion showcases each Spring.
+        let _ = sim_world::economy::curate_showcase_yearly(db, year, seed_str);
+    }
     notify!(StepName::S2Spring);
 
     // #5 S2_people + incremental build_gen on_stage_up / on_breakthrough
-    let s2_out = run_s2_people(db, &rt.s2_cfg, year, season, seed, rng);
+    // Apply `DynamicAges` era modifiers and live `world:w_storyteller_rules` multipliers to
+    // `s2_cfg` without mutating cached base or folding `qi_mult` into `cult_mult` (`RC505-P1-20`).
+    let mut s2_cfg = rt.s2_cfg.clone();
+    let era_cult = sim_story::agency::active_era_modifier(db, "cult_mult", &rt.da_cfg);
+    let era_bt = sim_story::agency::active_era_modifier(db, "bt_mult", &rt.da_cfg);
+    s2_cfg.cult_mult = (s2_cfg.cult_mult * era_cult).clamp(0.1, 4.0);
+    s2_cfg.breakthrough_mult = (s2_cfg.breakthrough_mult * era_bt).clamp(0.1, 4.0);
+    if let Some(rules) = db.world.w_storyteller_rules.as_ref() {
+        if let Some(m) = rules.get("mortality_mult").and_then(Value::as_f64)
+            && m.is_finite()
+        {
+            s2_cfg.mortality_mult = (s2_cfg.mortality_mult * m).clamp(0.1, 4.0);
+        }
+        if let Some(b) = rules.get("breakthrough_mult").and_then(Value::as_f64)
+            && b.is_finite()
+        {
+            s2_cfg.breakthrough_mult = (s2_cfg.breakthrough_mult * b).clamp(0.1, 4.0);
+        }
+        if let Some(bc) = rules.get("bypass_caps").and_then(Value::as_bool) {
+            s2_cfg.bypass_caps = bc;
+        }
+    }
+    let s2_out = run_s2_people_with_gd(db, gd, &s2_cfg, year, season, seed, rng);
     if let (Some(data), Some(graph)) = (gd, rt.cached_dao_graph.as_deref()) {
-        let _ = apply_s2_build_growth(db, data, graph, &s2_out, seed, cur_abs, 2);
+        if let Some(bg_cache) = rt.cached_build_gen.as_deref() {
+            let env = sim_world::build_gen::BuildGenEnv {
+                graph,
+                gd: data,
+                cache: bg_cache,
+            };
+            let refreshed = apply_s2_build_growth_cached(db, env, &s2_out, seed, cur_abs, 2);
+            // R2-05 P1-3: refresh combat power with Dao Do graph for every advancing NPC not already refreshed.
+            for &pid in s2_out.stage_ups.iter().chain(&s2_out.breakthroughs) {
+                if !refreshed.contains(&pid) {
+                    let _ = sim_world::build_gen::generator::refresh_power_with_cache(
+                        db, pid, graph, data, bg_cache,
+                    );
+                }
+            }
+        } else {
+            let _ = sim_world::demographics::apply_s2_build_growth(
+                db, data, graph, &s2_out, seed, cur_abs, 2,
+            );
+            for &pid in s2_out.stage_ups.iter().chain(&s2_out.breakthroughs) {
+                let _ =
+                    sim_world::build_gen::generator::refresh_power_with_graph(db, pid, graph, data);
+            }
+        }
     }
     notify!(StepName::S2People);
 
     // #6 S3_sects
-    let _s3_out = run_s3_sects(
+    let s3_out = run_s3_sects(
         db,
         &rt.s3_cfg,
         &s2_out.sect_realm_counts,
@@ -529,8 +514,7 @@ fn run_world_ticker_steps(
         seed,
         rng,
     );
-    // `S3Outputs` does not yet track combat `war_deaths` separately from `wars_concluded`.
-    let war_deaths = 0_u64;
+    let war_deaths = s3_out.as_ref().map_or(0, |o| o.war_deaths);
     notify!(StepName::S3Sects);
 
     // #7 S4_admission
@@ -560,12 +544,9 @@ fn run_world_ticker_steps(
     }
     notify!(StepName::S6Abode);
 
-    // #13 S6_beasts
+    // #13 S6_beasts (RC5B-P1-11: always filter player beasts & include `S4b_beasts` spawns).
     if let Some(data) = gd {
-        let mut npc_beasts = s2_out.npc_beasts.clone();
-        if npc_beasts.is_empty() {
-            npc_beasts = collect_npc_beast_ids(db, player_id);
-        }
+        let npc_beasts = collect_npc_beast_ids(db, player_id);
         let _ = run_s6_beasts(db, data, &npc_beasts);
     }
     notify!(StepName::S6Beasts);
@@ -583,6 +564,17 @@ fn run_world_ticker_steps(
     let _ = s7a_money(db, econ_cfg, year, season, Some(&prov_rep.econ_cache));
     notify!(StepName::S7aMoney);
 
+    // Refresh auction cadence multiplier independently of `crisis_freq_mult` (`RC505-P1-20`).
+    let era_auc = sim_story::agency::active_era_modifier(db, "auction_mult", &rt.da_cfg);
+    let st_auc = db
+        .world
+        .w_storyteller_rules
+        .as_ref()
+        .and_then(|rules| rules.get("auction_mult"))
+        .and_then(Value::as_f64)
+        .filter(|v| v.is_finite() && *v > 0.0)
+        .unwrap_or(1.0);
+    rt.auction_mult = (era_auc * st_auc).clamp(0.25, 4.0);
     // #17 S7b_auctions (never auto-resolves player-involved open auctions)
     let _ = tick_world_season(db, year, season, seed, player_id, rt.auction_mult);
     notify!(StepName::S7bAuctions);
@@ -639,11 +631,13 @@ fn run_world_ticker_steps(
     // #26 S8_3_agency (compile-time ZERO session.rng draws per ADR-0017!)
     let mut agency_deaths = 0_u64;
     if gd.is_some() {
-        let sig = (db.places.next_id(), db.places.len());
-        if rt.cached_travel_matrix.is_none() || rt.cached_travel_matrix_sig != sig {
+        let tile_epoch = db.places_tile_epoch();
+        if rt.cached_travel_matrix.is_none() || rt.cached_travel_matrix_epoch != tile_epoch {
             rt.cached_travel_matrix = Some(Arc::new(TravelCostMatrix::from_db(db)));
-            rt.cached_travel_matrix_sig = sig;
+            rt.cached_travel_matrix_epoch = tile_epoch;
         }
+        // RC14-5B-05 (`IC-W14-M2-05`): `sim-story/src/agency/arcs.rs` is the sole owner of
+        // `arc_tempo_mult`; pass `&rt.agency_cfg` unscaled to avoid squaring (`arc_tempo_mult^2`).
         let ag_res = tick_s8_3_agency_with_matrix(
             db,
             &mut rt.claims,
@@ -663,8 +657,8 @@ fn run_world_ticker_steps(
     let _ = run_s8b_ties(db, &rt.ties_cfg, cur_abs);
     notify!(StepName::S8bTies);
 
-    // #29 S9_traits (trait opposed/milestone drift, 0 session.rng draws)
-    let _ = run_s9_traits(db, gd, year);
+    // #29 S9_traits (timed trait fade + opposed-trait exclusions, 0 session.rng draws)
+    let _ = run_s9_traits(db, gd, cur_abs);
     notify!(StepName::S9Traits);
 
     // #30 S10_news (structured season headlines, 0 session.rng draws)
@@ -673,7 +667,7 @@ fn run_world_ticker_steps(
 
     // #31 S10b_dynamic_ages
     let season_eids = collect_new_event_ids(db, prev_event_max);
-    let collected = collect_season_stats_and_ht_falls(
+    let s10b_eids = run_s10b_dynamic_ages(
         db,
         &SeasonStatsInput {
             year,
@@ -683,11 +677,10 @@ fn run_world_ticker_steps(
             agency_deaths,
             season_event_ids: &season_eids,
         },
+        seed,
+        &rt.da_cfg,
     );
-    accumulate_season(db, &collected.stats);
-    if season == 0 {
-        let _ = tick_annual_spring(db, year, seed, &rt.da_cfg);
-    }
+    push_event_news(db, &s10b_eids, ctx);
     notify!(StepName::S10bDynamicAges);
 
     // #32 S11_prune (4-season staggered Spring/Summer/Autumn/Winter)

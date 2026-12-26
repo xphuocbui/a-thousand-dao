@@ -11,8 +11,9 @@ use sim_core::{GodotPcg32, OrdMap, PersonId, PlaceId, SimError, SimResult, fnv1a
 use sim_data::{DataVal, GameData, PlaceRecord, RealmDef};
 use sim_state::{Holder, MoneyCause, WorldDb, parse_prefixed_id};
 
-use super::great_projects::effective_max_grade;
 use crate::economy::ord_map_to_json;
+
+pub use super::cave_abode_npc::npc_season;
 
 /// Parsed `assets/data/cave_abode.json` configuration.
 #[derive(Debug, Clone, Deserialize)]
@@ -35,11 +36,11 @@ pub struct CaveAbodeConfig {
 
 /// Default `map_works.json` parameters needed by `CaveAbode`.
 #[derive(Debug, Clone, Deserialize)]
-struct MapWorksSubset {
+pub(super) struct MapWorksSubset {
     #[serde(default = "default_abode_cost_frac")]
-    abode_cost_frac: f64,
+    pub(super) abode_cost_frac: f64,
     #[serde(default = "default_tho_cut")]
-    tho_upkeep_cut_per_purity: f64,
+    pub(super) tho_upkeep_cut_per_purity: f64,
 }
 
 const fn default_abode_cost_frac() -> f64 {
@@ -138,7 +139,7 @@ pub fn cave_abode_config() -> &'static CaveAbodeConfig {
         .unwrap_or_else(|| FALLBACK.get_or_init(default_cave_abode_config))
 }
 
-fn map_works_subset() -> &'static MapWorksSubset {
+pub(super) fn map_works_subset() -> &'static MapWorksSubset {
     static FALLBACK: MapWorksSubset = MapWorksSubset {
         abode_cost_frac: 0.05,
         tho_upkeep_cut_per_purity: 0.004,
@@ -168,7 +169,11 @@ pub fn work_cost_lt(gd: &GameData, work_id: &str, level: i64) -> Option<f64> {
 /// Realm wealth budgets (`linh_thach_max`) matching `assets/data/events_budgets.json:per_realm`.
 const REALM_LT_BUDGET_FALLBACK: [f64; 5] = [80.0, 600.0, 5_000.0, 40_000.0, 300_000.0];
 
-fn realm_budget_max(gd: Option<&GameData>, realms: &[&RealmDef], realm_index: i64) -> f64 {
+pub(super) fn realm_budget_max(
+    gd: Option<&GameData>,
+    realms: &[&RealmDef],
+    realm_index: i64,
+) -> f64 {
     let idx = realm_index.max(0) as usize;
     if let Some(data) = gd {
         if let Some(rdef) = realms.get(idx)
@@ -330,34 +335,73 @@ pub fn claim_abode(db: &mut WorldDb, person_id: PersonId, place_id_str: &str) ->
             expected_prefix: "l",
             raw: place_id_str.to_owned(),
         })?;
-    let realm_idx = db
-        .people
-        .get(person_id)
-        .ok_or_else(|| SimError::NotFound {
+    let (realm_idx, alive, loc_id, prev_home_id) = {
+        let p = db.people.get(person_id).ok_or_else(|| SimError::NotFound {
             kind: "person",
             id: person_id.to_string(),
-        })?
-        .realm_index;
-    let (grade_before, existing_density) = {
+        })?;
+        (
+            p.realm_index,
+            p.alive,
+            p.location_id.clone(),
+            p.home_id.clone(),
+        )
+    };
+    if !alive {
+        return Err(SimError::Invariant {
+            reason: format!("{person_id} is not alive"),
+        });
+    }
+    if loc_id.as_deref() != Some(place_id_str) {
+        return Err(SimError::Invariant {
+            reason: format!("{person_id} must be present at {place_id_str} to claim abode"),
+        });
+    }
+    let (grade_before, existing_density, existing_owner, existing_state) = {
         let place = db.places.get(pl_id).ok_or_else(|| SimError::NotFound {
             kind: "place",
             id: place_id_str.to_owned(),
         })?;
-        let g = place
-            .qi
-            .as_ref()
-            .and_then(|q| q.get("abode"))
+        let ab = place.qi.as_ref().and_then(|q| q.get("abode"));
+        let g = ab
             .and_then(|ab| ab.get("grade"))
             .and_then(Value::as_i64)
             .unwrap_or(1);
-        (g, home_array_density(place))
+        let owner = ab
+            .and_then(|ab| ab.get("owner"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned();
+        let state = ab
+            .and_then(|ab| ab.get("state"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned();
+        (g, home_array_density(place), owner, state)
     };
+    if !matches!(existing_state.as_str(), "left" | "ruin") {
+        return Err(SimError::Invariant {
+            reason: format!("place {place_id_str} is not a claimable left/ruin abode"),
+        });
+    }
+    if existing_state == "ruin" && existing_owner == person_id.to_string() {
+        return Err(SimError::Invariant {
+            reason: format!("cannot reclaim own ruin at {place_id_str}"),
+        });
+    }
     let fee = claim_fee(realm_idx) as f64;
     let holder = person_holder(db, person_id);
     if fee > 0.0 {
         db.ledger.burn(&holder, fee, &MoneyCause::Abode)?;
     }
+    if let Some(old_home) = prev_home_id.as_deref()
+        && !old_home.is_empty()
+        && old_home != place_id_str
+    {
+        leave_abode(db, person_id, old_home);
+    }
     let next_g = grade_after(grade_before, realm_idx);
+    let pid_str = person_id.to_string();
     if let Some(place) = db.places.get_mut(pl_id) {
         let mut qi_obj = place
             .qi
@@ -365,17 +409,44 @@ pub fn claim_abode(db: &mut WorldDb, person_id: PersonId, place_id_str: &str) ->
             .and_then(Value::as_object)
             .cloned()
             .unwrap_or_default();
+        let mut ab_obj = qi_obj
+            .get("abode")
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        // Migrate existing layer-1 works from previous owner -> claimant and clear `arrays_left`.
+        let mut layer1 = qi_obj
+            .get("layer1")
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        let mut kept = layer1
+            .remove(&existing_owner)
+            .and_then(|v| v.as_object().cloned())
+            .unwrap_or_default();
+        for work_v in kept.values_mut() {
+            if let Some(w_obj) = work_v.as_object_mut() {
+                w_obj.remove("left");
+            }
+        }
+        layer1.insert(pid_str.clone(), Value::Object(kept));
+        qi_obj.insert("layer1".to_owned(), Value::Object(layer1));
+        if let Some(al) = qi_obj.get_mut("arrays_left").and_then(Value::as_object_mut) {
+            al.remove(&existing_owner);
+        }
         qi_obj.insert("home_array_density".to_owned(), json!(existing_density));
-        qi_obj.insert(
-            "abode".to_owned(),
-            json!({
-                "owner": person_id.to_string(),
-                "grade": next_g,
-                "state": "claimed",
-                "home_array_density": existing_density,
-            }),
-        );
+        ab_obj.insert("owner".to_owned(), json!(pid_str));
+        ab_obj.insert("grade".to_owned(), json!(next_g));
+        ab_obj.insert("state".to_owned(), json!("claimed"));
+        ab_obj.insert("unpaid".to_owned(), json!(0));
+        ab_obj.insert("pending".to_owned(), json!(0));
+        ab_obj.insert("claim_season".to_owned(), Value::Bool(true));
+        ab_obj.insert("order".to_owned(), json!([]));
+        ab_obj.insert("dormant".to_owned(), json!([]));
+        ab_obj.insert("home_array_density".to_owned(), json!(existing_density));
+        qi_obj.insert("abode".to_owned(), Value::Object(ab_obj));
         place.qi = Some(Value::Object(qi_obj));
+        place.owner_key = Some(Value::String(pid_str));
     }
     if let Some(person) = db.people.get_mut(person_id) {
         person.abode_grade = Some(next_g);
@@ -385,16 +456,85 @@ pub fn claim_abode(db: &mut WorldDb, person_id: PersonId, place_id_str: &str) ->
     Ok(next_g)
 }
 
-/// Raises a person's abode by 1 grade, respecting `effective_max_grade` and charging `MoneyLedger`.
+/// Raises a person's abode by 1 grade, respecting `effective_max_grade`, presence, and single
+/// `pending == 0` guard (`RC6-03-P1-01`), charging `MoneyLedger`.
 pub fn raise_abode(db: &mut WorldDb, person_id: PersonId, place_id_str: &str) -> SimResult<i64> {
-    let (cur_g, realm_idx) = {
+    let (cur_g, realm_idx, home_id, loc_id, alive) = {
         let p = db.people.get(person_id).ok_or_else(|| SimError::NotFound {
             kind: "person",
             id: person_id.to_string(),
         })?;
-        (p.abode_grade.unwrap_or(1).max(1), p.realm_index)
+        (
+            p.abode_grade.unwrap_or(1).max(1),
+            p.realm_index,
+            p.home_id.clone(),
+            p.location_id.clone(),
+            p.alive,
+        )
     };
-    let max_g = effective_max_grade(db, place_id_str).min(top_grade(realm_idx));
+    if !alive {
+        return Err(SimError::Invariant {
+            reason: format!("{person_id} is not alive"),
+        });
+    }
+    if loc_id.as_deref() != Some(place_id_str) {
+        return Err(SimError::Invariant {
+            reason: "wrong_place".to_owned(),
+        });
+    }
+    if home_id.as_deref() != Some(place_id_str) {
+        return Err(SimError::Invariant {
+            reason: format!("abode at {place_id_str} is not owned by {person_id}"),
+        });
+    }
+    let Some(pl_id) = parse_prefixed_id::<PlaceId>("l", place_id_str) else {
+        return Err(SimError::InvalidId {
+            expected_prefix: "l",
+            raw: place_id_str.to_owned(),
+        });
+    };
+    let (is_cave_abode, owner_opt, pending_g, place_grade_opt) = db
+        .places
+        .get(pl_id)
+        .map(|pl| {
+            let ab = pl.qi.as_ref().and_then(|q| q.get("abode"));
+            let owner = ab
+                .and_then(|a| a.get("owner"))
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned);
+            let pending = ab
+                .and_then(|a| a.get("pending"))
+                .and_then(Value::as_i64)
+                .unwrap_or(0);
+            let grade = ab
+                .and_then(|a| a.get("grade"))
+                .and_then(Value::as_i64)
+                .filter(|&g| g >= 1);
+            (pl.kind.as_deref() == Some("abode"), owner, pending, grade)
+        })
+        .unwrap_or((false, None, 0, None));
+    let cur_g = place_grade_opt.unwrap_or(cur_g);
+    if !is_cave_abode {
+        return Err(SimError::Invariant {
+            reason: "not_cave_abode".to_owned(),
+        });
+    }
+    if let Some(owner) = owner_opt
+        && owner != person_id.to_string()
+    {
+        return Err(SimError::Invariant {
+            reason: format!("abode at {place_id_str} is owned by {owner}"),
+        });
+    }
+    if pending_g > 0 {
+        return Err(SimError::Invariant {
+            reason: "already_pending".to_owned(),
+        });
+    }
+    // Cave abodes (`kind == "abode"`) are bounded strictly by `top_grade(realm_idx).min(5)`
+    // (`cave_abode.gd:245`), never by settlement `effective_max_grade` (`RC3A-P1-03`).
+    let max_g = top_grade(realm_idx).min(5);
     if cur_g >= max_g {
         return Err(SimError::Invariant {
             reason: format!("abode already at max grade {max_g}"),
@@ -406,22 +546,50 @@ pub fn raise_abode(db: &mut WorldDb, person_id: PersonId, place_id_str: &str) ->
     if cost > 0.0 {
         db.ledger.burn(&holder, cost, &MoneyCause::Abode)?;
     }
+    // Queue pending upgrade to take effect next season (matching v1 `cave_abode.gd`).
     if let Some(p) = db.people.get_mut(person_id) {
-        p.abode_grade = Some(next_g);
         p.abode_unpaid = Some(0);
     }
     if let Some(pl_id) = parse_prefixed_id::<PlaceId>("l", place_id_str)
         && let Some(place) = db.places.get_mut(pl_id)
-        && let Some(qi) = place.qi.as_mut().and_then(Value::as_object_mut)
-        && let Some(ab) = qi.get_mut("abode").and_then(Value::as_object_mut)
     {
-        ab.insert("grade".to_owned(), json!(next_g));
+        let keep_d = home_array_density(place);
+        let mut qi = place
+            .qi
+            .as_ref()
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        let mut ab = qi
+            .get("abode")
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        ab.insert("pending".to_owned(), json!(next_g));
+        ab.entry("grade".to_owned()).or_insert_with(|| json!(cur_g));
+        ab.entry("owner".to_owned())
+            .or_insert_with(|| json!(person_id.to_string()));
+        ab.entry("state".to_owned())
+            .or_insert_with(|| json!("claimed"));
+        ab.insert("home_array_density".to_owned(), json!(keep_d));
+        qi.insert("abode".to_owned(), Value::Object(ab));
+        qi.insert("home_array_density".to_owned(), json!(keep_d));
+        place.qi = Some(Value::Object(qi));
     }
     Ok(next_g)
 }
 
-/// Vacates a person's abode, keeping `home_array_density` intact for future claimants.
+/// Vacates a person's abode, keeping `abode.owner` intact for `layer1` migration,
+/// migrating `person.formations` into `qi["arrays_left"][pid]`, clearing `abode_works`/
+/// `abode_work_levels`, and preserving `home_array_density` (`cave_abode.gd:411-432`, `IC-W14-M2-06`).
 pub fn leave_abode(db: &mut WorldDb, person_id: PersonId, place_id_str: &str) {
+    let pid_str = person_id.to_string();
+    let formations_snapshot = db
+        .people
+        .get(person_id)
+        .and_then(|p| p.formations.as_ref())
+        .and_then(Value::as_object)
+        .cloned();
     if let Some(pl_id) = parse_prefixed_id::<PlaceId>("l", place_id_str)
         && let Some(place) = db.places.get_mut(pl_id)
     {
@@ -429,178 +597,63 @@ pub fn leave_abode(db: &mut WorldDb, person_id: PersonId, place_id_str: &str) {
         if let Some(qi) = place.qi.as_mut().and_then(Value::as_object_mut) {
             qi.insert("home_array_density".to_owned(), json!(keep_density));
             if let Some(ab) = qi.get_mut("abode").and_then(Value::as_object_mut) {
-                ab.insert("state".to_owned(), json!("abandoned"));
-                ab.insert("owner".to_owned(), json!(""));
+                ab.insert("state".to_owned(), json!("left"));
+                ab.insert("unpaid".to_owned(), json!(0));
+                ab.insert("pending".to_owned(), json!(0));
+                ab.insert("dormant".to_owned(), json!([]));
                 ab.insert("home_array_density".to_owned(), json!(keep_density));
             }
-        }
-    }
-    if let Some(person) = db.people.get_mut(person_id)
-        && person.home_id.as_deref() == Some(place_id_str)
-    {
-        person.home_id = None;
-    }
-}
-
-/// Executes `S6_abode` (`CaveAbode.npc_season`), routing every upkeep and upgrade burn through `MoneyLedger`.
-pub fn npc_season(gd: &sim_data::GameData, db: &mut WorldDb, seed_s: &str, abs_season: i64) -> f64 {
-    let cfg = cave_abode_config();
-    let mw = map_works_subset();
-    let realms: Vec<&RealmDef> = gd.realms.iter().map(|(_, _, r)| r).collect();
-    let max_rl = realms.len().saturating_sub(1) as i64;
-
-    // Clean stale/dead tracked high-grade hermits in `w_abode_npcs`.
-    let mut tracked_map: OrdMap<String, i64> = OrdMap::new();
-    if let Some(w_rec) = db.world.w_abode_npcs.as_ref()
-        && let Some(tr) = w_rec.get("tracked").and_then(Value::as_object)
-    {
-        for (pid_s, gv) in tr {
-            let g = gv.as_i64().unwrap_or(1);
-            let keep = pid_s
-                .parse::<PersonId>()
-                .ok()
-                .and_then(|pid| db.people.get(pid))
-                .is_some_and(|p| {
-                    p.alive
-                        && !p.is_player
-                        && !p.is_beast
-                        && p.sect_id.as_deref().is_none_or(str::is_empty)
-                });
-            if keep {
-                tracked_map.insert(pid_s.clone(), g);
-            } else if g >= cfg.ruin_min_grade
-                && let Some(home_s) = pid_s
-                    .parse::<PersonId>()
-                    .ok()
-                    .and_then(|pid| db.people.get(pid))
-                    .and_then(|p| p.home_id.clone())
-                && let Some(pl_id) = parse_prefixed_id::<PlaceId>("l", &home_s)
-                && let Some(place) = db.places.get_mut(pl_id)
+            if let Some(my_works) = qi
+                .get_mut("layer1")
+                .and_then(Value::as_object_mut)
+                .and_then(|l1| l1.get_mut(&pid_str))
+                .and_then(Value::as_object_mut)
             {
-                let keep_d = home_array_density(place);
-                let mut qi = place
-                    .qi
-                    .as_ref()
-                    .and_then(Value::as_object)
-                    .cloned()
-                    .unwrap_or_default();
-                qi.insert("home_array_density".to_owned(), json!(keep_d));
-                qi.insert(
-                    "abode".to_owned(),
-                    json!({"owner": "", "grade": g, "state": "ruin", "home_array_density": keep_d}),
-                );
-                place.qi = Some(Value::Object(qi));
+                for work_v in my_works.values_mut() {
+                    if let Some(w_obj) = work_v.as_object_mut() {
+                        w_obj.insert("left".to_owned(), Value::Bool(true));
+                    }
+                }
+            }
+            if let Some(fmap) = formations_snapshot.as_ref().filter(|m| !m.is_empty()) {
+                let arrays_left = qi
+                    .entry("arrays_left".to_owned())
+                    .or_insert_with(|| Value::Object(serde_json::Map::new()));
+                if !arrays_left.is_object() {
+                    *arrays_left = Value::Object(serde_json::Map::new());
+                }
+                if let Some(al_obj) = arrays_left.as_object_mut() {
+                    let entry = al_obj
+                        .entry(pid_str.clone())
+                        .or_insert_with(|| Value::Object(serde_json::Map::new()));
+                    if !entry.is_object() {
+                        *entry = Value::Object(serde_json::Map::new());
+                    }
+                    if let Some(left_obj) = entry.as_object_mut() {
+                        for (fid, fval) in fmap {
+                            let lv = fval
+                                .as_i64()
+                                .or_else(|| fval.get("level").and_then(Value::as_i64))
+                                .unwrap_or(1)
+                                .max(1);
+                            left_obj.insert(fid.clone(), json!({"level": lv, "unpaid": 0}));
+                        }
+                    }
+                }
             }
         }
+        place.owner_key = None;
     }
-
-    let living_ids: Vec<PersonId> = db.living().to_vec();
-    let mut total_burned = 0.0;
-    let fade = cfg.grade_fade_seasons.max(1);
-    let min_g = cfg.ruin_min_grade;
-
-    for pid in living_ids {
-        let Some((pid_s, prev_g, prev_u, realm_idx, tho)) = db.people.get(pid).and_then(|p| {
-            if !p.alive
-                || p.is_player
-                || p.is_beast
-                || p.sect_id.as_deref().is_some_and(|s| !s.is_empty())
-            {
-                return None;
-            }
-            let tho_val = p
-                .linh_can
-                .as_ref()
-                .and_then(|lc| lc.get("elements"))
-                .and_then(|el| el.get("tho"))
-                .and_then(Value::as_f64)
-                .unwrap_or(0.0);
-            Some((
-                p.id.clone(),
-                p.abode_grade.unwrap_or(1).max(1),
-                p.abode_unpaid.unwrap_or(0).max(0),
-                p.realm_index.clamp(0, max_rl),
-                tho_val,
-            ))
-        }) else {
-            continue;
-        };
-
-        let bud = realm_budget_max(Some(gd), &realms, realm_idx);
-        let purse = db.ledger.balance(&Holder::Npc(pid));
-        let mut g = prev_g;
-        let mut raise_cost = 0.0;
-
-        if g < top_grade(realm_idx) {
-            let frac = cfg
-                .grade_cost_frac
-                .get(&(g + 1).to_string())
-                .copied()
-                .unwrap_or(0.0);
-            let next_cost = gmath::round(bud * frac);
-            if purse >= next_cost * cfg.npc_reserve_mult
-                && npc_roll(seed_s, &pid_s, abs_season) < cfg.npc_raise_p
-            {
-                raise_cost = next_cost;
-            }
+    if let Some(person) = db.people.get_mut(person_id) {
+        if person.home_id.as_deref() == Some(place_id_str) {
+            person.home_id = None;
         }
-
-        let cut = gmath::clamp_f64(tho * mw.tho_upkeep_cut_per_purity, 0.0, 0.9);
-        let u_idx = (g.clamp(1, cfg.upkeep_frac.len() as i64) - 1) as usize;
-        let up = gmath::ceil(gmath::snappedf(
-            bud * cfg.upkeep_frac[u_idx] * (1.0 - cut),
-            0.000_001,
-        ))
-        .max(1.0);
-
-        let mut pay = raise_cost;
-        let mut new_u = 0i64;
-        if purse - raise_cost >= up {
-            pay += up;
-        } else {
-            new_u = prev_u + 1;
-            if g > 1 && new_u >= fade {
-                g -= 1;
-                new_u = 0;
-            }
+        if formations_snapshot.is_some() {
+            person.formations = None;
         }
-        if raise_cost > 0.0 {
-            g += 1;
-        }
-
-        if let Some(p_mut) = db.people.get_mut(pid) {
-            p_mut.abode_grade = Some(g);
-            p_mut.abode_unpaid = Some(new_u);
-        }
-        if g >= min_g {
-            tracked_map.insert(pid_s, g);
-        } else {
-            tracked_map.shift_remove(&pid_s);
-        }
-
-        if pay > 0.0 {
-            let actual = pay.min(purse);
-            if actual > 0.0
-                && let Ok(burned) = db
-                    .ledger
-                    .burn(&Holder::Npc(pid), actual, &MoneyCause::Abode)
-            {
-                total_burned += burned;
-            }
-        }
+        person.extras.shift_remove("abode_works");
+        person.extras.shift_remove("abode_work_levels");
     }
-
-    // Write back tracked hermits capped strictly at `cfg.ruin_cap` (deterministic ordering).
-    let mut tracked_json = serde_json::Map::new();
-    for (k, v) in tracked_map.iter().take(cfg.ruin_cap.max(1)) {
-        tracked_json.insert(k.clone(), json!(*v));
-    }
-    let mut w_rec = db.world.w_abode_npcs.take().unwrap_or_default();
-    w_rec.insert("id".to_owned(), Value::String("w_abode_npcs".to_owned()));
-    w_rec.insert("tracked".to_owned(), Value::Object(tracked_json));
-    db.world.w_abode_npcs = Some(w_rec);
-
-    total_burned
 }
 
 fn person_holder(db: &WorldDb, pid: PersonId) -> Holder {

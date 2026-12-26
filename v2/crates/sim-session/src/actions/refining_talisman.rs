@@ -1,61 +1,155 @@
-//! Artifact upgrades, natal attunement, talisman ops, and stepped multi-season jobs.
+//! Artifact upgrades, commissions, masterwork art re-attunement, natal attunement, and helpers.
 
 use serde_json::{Value, json};
 use sim_api::Reply;
-use sim_core::PersonId;
+use sim_core::{OrdMap, PersonId};
 use sim_data::DataVal;
-use sim_rules::crafting::refinery::{OP_COMMISSION, OP_TEMPER_A, OP_TEMPER_B, OP_TIER_RAISE};
-
-use crate::actions::{ActionCtx, ack, err, parse_item_id};
-
-use super::{
-    RefineOddsArgs, VALID_MULTI_KINDS, VALID_UTILITY_CONTEXTS, active_kiln_quote,
-    compute_refine_odds, consume_material_units, debit_kiln_quote, refiner_stats,
-    require_owned_item, validate_materials,
+use sim_rules::crafting::refinery::{
+    OP_COMMISSION, OP_REATTUNE_ART, OP_TEMPER_A, OP_TEMPER_B, OP_TIER_RAISE, RefineRequest,
+    artifact_affix_count_for_grade, commission_success_chance, compute_fuel, grade_cap,
+    grade_power_mults_from_gd, required_v_struct, roll_weighted_affixes_gd, tier_raise_fuel_base,
+    tier_value_scales_from_gd,
 };
 
-pub(super) fn op_artifact_upgrade(
+#[path = "refining_talisman_guards.rs"]
+mod refining_talisman_guards;
+#[path = "refining_talisman_ops.rs"]
+mod refining_talisman_ops;
+use refining_talisman_guards::require_owned_item;
+pub(crate) use refining_talisman_guards::{clear_slotted_talismans, remove_slotted_talisman_at};
+pub(super) use refining_talisman_guards::{
+    is_item_equipped, op_attune_natal, op_learn_scroll, op_set_phu_bao_flag, op_set_talisman_guard,
+    op_toggle_utility_talisman, op_unslot_talisman,
+};
+pub(crate) use refining_talisman_ops::auto_pick_tier_raise_materials;
+pub(super) use refining_talisman_ops::{
+    auto_pick_structural_materials, catalyst_elements_for, consume_material_units,
+    grant_refining_xp_for_op, is_material_kind, material_rarity_val_elem, validate_materials,
+};
+
+use crate::actions::{ActionCtx, ack, err};
+
+use super::artifact_rarity;
+use super::refining_commission::{
+    debit_commission_fee, masterwork_art_pool, masterwork_art_tag, masterwork_authored_art,
+    validate_commission_seat,
+};
+use super::refining_quotes::{
+    RefineReqInput, artifact_base_def, artifact_base_roles, artifact_base_value,
+    artifact_stats_and_value, debit_kiln_quote, furnace_level_for, make_refine_req,
+    quote_refine_req, refiner_info, required_khi_dao_level, resolve_custom_element_and_weights,
+    weighted_avg_rarity,
+};
+
+fn resolve_temper_lock(
+    old_affixes: &[Value],
+    extra_key: Option<&str>,
+) -> Result<Option<(usize, String)>, Box<Reply>> {
+    let Some(req_lock) = extra_key.map(str::trim).filter(|s| !s.is_empty()) else {
+        return Ok(None);
+    };
+    if old_affixes.len() <= 1 {
+        return Err(Box::new(err(
+            "cannot_lock_only_affix",
+            "Locking the only affix leaves nothing to re-roll.",
+        )));
+    }
+    if let Ok(idx) = req_lock.parse::<usize>() {
+        if idx < old_affixes.len() {
+            let aid = old_affixes[idx]
+                .get("id")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
+            return Ok(Some((idx, aid)));
+        }
+        return Err(Box::new(err(
+            "invalid_lock_affix",
+            format!("lock_index {idx} out of range"),
+        )));
+    }
+    for (idx, a) in old_affixes.iter().enumerate() {
+        if a.get("id").and_then(Value::as_str) == Some(req_lock) {
+            return Ok(Some((idx, req_lock.to_owned())));
+        }
+    }
+    Err(Box::new(err(
+        "invalid_lock_affix",
+        format!("Affix '{req_lock}' is not present on item."),
+    )))
+}
+
+/// Handles personal `tier_raise`, commissioned `commission_tier_raise`, `temper_affixes`, and
+/// `elevate_grade` (`RC14-5A-04`, `RC14-5A-28`, `RC14-5A-42`, `RC14-5A-56`).
+pub(crate) fn op_artifact_upgrade(
     pid: PersonId,
     item_opt: Option<&str>,
     action: &str,
     commission: bool,
     material_ids: &[String],
+    extra_key: Option<&str>,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
     let (iid, raw, cur_tier, cur_grade) = match require_owned_item(ctx, pid, item_opt, true) {
         Ok(v) => v,
         Err(r) => return *r,
     };
-    let (realm_idx, skill_lv, hoa, kim, ngo) = refiner_stats(ctx, pid);
+    let info = refiner_info(ctx, pid);
     let is_tier = matches!(action, "tier_raise" | "commission_tier_raise");
     let is_grade = action == "elevate_grade";
-    if is_tier && cur_tier >= 5 {
-        return err("max_tier", "Artifact is already at maximum tier 5.");
-    }
-    if is_tier && !commission && cur_tier > realm_idx {
-        return err(
-            "realm_too_low",
-            format!("Raising past tier {cur_tier} requires realm {cur_tier}."),
-        );
-    }
-    if is_grade && cur_grade >= 3 {
-        return err("max_grade", "Artifact is already at maximum grade.");
-    }
-    let mats = match validate_materials(ctx, pid, material_ids, 1) {
-        Ok(m) => m,
-        Err(r) => return *r,
+    let is_temper = !is_tier && !is_grade;
+
+    let (item_base, item_elem, old_affixes, temper_count) = match ctx.db.items.get(iid) {
+        Some(it) => {
+            if (is_temper || is_grade)
+                && (it.named.as_deref().is_some_and(|s| !s.is_empty())
+                    || it.unique == Some(true)
+                    || it.extras.get("unique").and_then(Value::as_bool) == Some(true))
+            {
+                return err(
+                    "named_item",
+                    "Named or unique artifacts cannot be tempered or elevated.",
+                );
+            }
+            let base = it.base.as_deref().unwrap_or("").trim().to_owned();
+            if base.is_empty() {
+                return err("invalid_base", "Artifact has no valid base.");
+            }
+            if let Some(gd) = ctx.game_data {
+                let Some(bdef) = artifact_base_def(gd, &base) else {
+                    return err(
+                        "invalid_base",
+                        format!("Artifact has unknown base '{base}'."),
+                    );
+                };
+                if is_tier
+                    && bdef.get("attack").and_then(DataVal::as_f64).unwrap_or(0.0) <= 0.0
+                    && bdef.get("defense").and_then(DataVal::as_f64).unwrap_or(0.0) <= 0.0
+                {
+                    return err(
+                        "zero_stat_jewellery",
+                        "This artifact has no base attack or defense to scale by tier.",
+                    );
+                }
+            }
+            let affs = it
+                .affixes
+                .as_ref()
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
+            let cnt = it
+                .extras
+                .get("temper_count")
+                .and_then(Value::as_i64)
+                .unwrap_or(0);
+            (base, it.element.clone().unwrap_or_default(), affs, cnt)
+        }
+        None => return err("not_owned", format!("artifact '{raw}' is not owned")),
     };
-    let avg_rarity = mats.iter().map(|m| m.1).sum::<f64>() / (mats.len() as f64);
-    let base_cost = if commission {
-        160 * cur_tier.max(1)
-    } else {
-        100 * cur_tier.max(1)
-    };
-    let quote = active_kiln_quote(pid, base_cost, ctx);
-    if let Some(reply) = debit_kiln_quote(pid, quote, action, ctx) {
-        return reply;
+    if is_tier && cur_tier >= 4 {
+        return err("max_tier", "Artifact is already at maximum tier.");
     }
-    consume_material_units(ctx, &mats);
     let op_slug = if commission {
         OP_COMMISSION
     } else if is_tier {
@@ -66,478 +160,559 @@ pub(super) fn op_artifact_upgrade(
         OP_TEMPER_A
     };
     let target_tier_idx = if is_tier {
-        cur_tier as usize
+        (cur_tier.max(0) + 1).min(4) as usize
     } else {
-        cur_tier.saturating_sub(1) as usize
+        cur_tier.clamp(0, 4) as usize
     };
-    let odds = compute_refine_odds(
+    let grade_idx = cur_grade.max(0) as usize;
+    if (target_tier_idx as i64) > info.realm_idx {
+        return err(
+            "realm_too_low",
+            format!("Tier {target_tier_idx} refining requires realm {target_tier_idx}."),
+        );
+    }
+    let seat_opt = if commission {
+        match validate_commission_seat(ctx.db, ctx.game_data, pid, target_tier_idx as i64) {
+            Ok(s) => Some(s),
+            Err(r) => return *r,
+        }
+    } else {
+        let nom_lv = required_khi_dao_level(ctx.game_data, target_tier_idx, op_slug, grade_idx);
+        let stretch_min = (nom_lv - 1).max(0);
+        if info.skill_lv < stretch_min {
+            return err(
+                "skill_too_low",
+                format!(
+                    "Needs Khí Đạo level {nom_lv} (stretch min {stretch_min}, have {}).",
+                    info.skill_lv
+                ),
+            );
+        }
+        None
+    };
+    let grades_max = ctx.game_data.map_or(4_i64, |gd| {
+        gd.items_artifacts.grades.len().saturating_sub(1).min(4) as i64
+    });
+    let tier_grade_ceil = grades_max.min(cur_tier.max(0) + 2);
+    if is_grade {
+        if cur_grade >= grades_max {
+            return err(
+                "max_grade",
+                format!("Artifact is already at maximum grade {grades_max}."),
+            );
+        }
+        if cur_grade >= tier_grade_ceil {
+            return err(
+                "grade_cap_reached",
+                format!("Grade cap for tier {cur_tier} is {tier_grade_ceil}."),
+            );
+        }
+    }
+    let lock_info = if is_temper {
+        if old_affixes.is_empty() {
+            return err("no_affixes", "No affixes to temper — elevate grade first.");
+        }
+        match resolve_temper_lock(&old_affixes, extra_key) {
+            Ok(v) => v,
+            Err(r) => return *r,
+        }
+    } else {
+        None
+    };
+    let next_season = match crate::actions::check_season_budget(ctx, pid, 1.0) {
+        Ok(v) => v,
+        Err(r) => return *r,
+    };
+    let vm = match validate_materials(
         ctx,
-        &RefineOddsArgs {
-            op: op_slug,
-            base_id: "phi_kiem",
-            tier_idx: target_tier_idx,
-            grade: cur_grade.max(0) as usize,
-            avg_rarity,
-            skill_lv,
-            hoa,
-            kim,
-            ngo,
-            quote: &quote,
+        pid,
+        material_ids,
+        target_tier_idx,
+        op_slug,
+        grade_idx,
+        if is_tier { item_elem.as_str() } else { "" },
+    ) {
+        Ok(m) => m,
+        Err(r) => return *r,
+    };
+    let avg_rarity = weighted_avg_rarity(&vm.structural);
+    let v_req = ctx.game_data.map_or(30.0, |gd| {
+        required_v_struct(gd, target_tier_idx, op_slug, grade_idx).max(1) as f64
+    });
+    let rho = (vm.v_struct / v_req).max(1.0);
+    if is_grade && let Some(gd) = ctx.game_data {
+        let cap = grade_cap(gd, target_tier_idx, info.skill_lv, avg_rarity, info.rgc) as i64;
+        if cur_grade >= cap {
+            return err(
+                "grade_cap_reached",
+                format!("Grade cap for this tier/skill is {cap}."),
+            );
+        }
+    }
+    let furn_lv = furnace_level_for(ctx, pid);
+    let (_, mut affix_weights) = ctx.game_data.map_or_else(
+        || (String::new(), OrdMap::new()),
+        |gd| {
+            resolve_custom_element_and_weights(
+                ctx,
+                gd,
+                &item_base,
+                &vm.structural,
+                Some(&item_elem),
+            )
         },
     );
-    if !commission && f64::from(ctx.rng.randf()) * 100.0 > odds {
+    let (odds, paid_total_lt) = if let Some(seat) = seat_opt {
+        let (fuel_base, fuel_total) = match ctx.game_data {
+            Some(gd) => {
+                let scales = tier_value_scales_from_gd(gd);
+                let mults = grade_power_mults_from_gd(gd);
+                let bv = artifact_base_value(gd, &item_base);
+                let from_t = cur_tier.clamp(0, 3) as usize;
+                let fb = tier_raise_fuel_base(gd, bv, from_t, grade_idx.min(4), &scales, &mults);
+                let req = RefineRequest {
+                    op: OP_COMMISSION.to_owned(),
+                    base_id: item_base.clone(),
+                    base_value: bv,
+                    tier: target_tier_idx.min(4),
+                    from_tier: from_t,
+                    grade: grade_idx.min(4),
+                    rho,
+                    tier_value_scales: scales,
+                    grade_power_mults: mults,
+                    ..RefineRequest::default()
+                };
+                (fb, compute_fuel(gd, &req, 1.0).max(fb))
+            }
+            None => (100 * (cur_tier.max(0) + 1), 150 * (cur_tier.max(0) + 1)),
+        };
+        if let Some(reply) = debit_commission_fee(
+            ctx,
+            pid,
+            fuel_base,
+            (fuel_total - fuel_base).max(0),
+            seat.payee,
+        ) {
+            return reply;
+        }
+        let od = ctx.game_data.map_or(65.0, |gd| {
+            commission_success_chance(gd, target_tier_idx, seat.forge_level, rho).total
+        });
+        (od, fuel_total)
+    } else {
+        let mut req = make_refine_req(
+            ctx.game_data,
+            &info,
+            &RefineReqInput {
+                op: op_slug,
+                base_id: &item_base,
+                tier_idx: target_tier_idx,
+                from_tier: cur_tier.clamp(0, 3) as usize,
+                grade: grade_idx,
+                bound: is_tier || is_grade,
+                locked: lock_info.is_some(),
+                rho,
+                avg_rarity,
+                furn_lv,
+            },
+        );
+        let (od, quote, _) = quote_refine_req(pid, &mut req, ctx);
+        if let Some(reply) = debit_kiln_quote(pid, quote, action, ctx) {
+            return reply;
+        }
+        (od, quote.total_lt)
+    };
+    consume_material_units(ctx, &vm.all_units);
+    crate::actions::commit_season_budget(ctx, pid, next_season);
+    if f64::from(ctx.rng.randf()) * 100.0 >= odds {
+        if !commission {
+            grant_refining_xp_for_op(ctx, pid, target_tier_idx, op_slug, false);
+        }
         return ack(
             action,
+            format!("{action} on {raw} failed (odds {odds:.1}%, paid {paid_total_lt} LT)"),
+        );
+    }
+    if is_temper {
+        let lock_idx = lock_info.as_ref().map(|(i, _)| *i);
+        if let Some((_, ref lock_id)) = lock_info
+            && !lock_id.is_empty()
+        {
+            affix_weights.insert(lock_id.clone(), 0.0);
+        }
+        let roll_cnt = old_affixes
+            .len()
+            .saturating_sub(usize::from(lock_idx.is_some()));
+        let rolled = roll_weighted_affixes_count_json(
+            ctx,
+            &item_base,
+            target_tier_idx,
+            roll_cnt,
+            &item_elem,
+            &affix_weights,
+        );
+        let mut next_affs = Vec::with_capacity(old_affixes.len());
+        let mut r_iter = rolled.into_iter();
+        for (i, orig) in old_affixes.iter().enumerate() {
+            if Some(i) == lock_idx {
+                next_affs.push(orig.clone());
+            } else {
+                // RC15-5A-62: a short reroll keeps the original affix instead of dropping it.
+                next_affs.push(r_iter.next().unwrap_or_else(|| orig.clone()));
+            }
+        }
+        if let Some(it) = ctx.db.items.get_mut(iid) {
+            if !next_affs.is_empty() {
+                it.affixes = Some(Value::Array(next_affs));
+            }
+            it.extras
+                .insert("temper_count".to_owned(), json!(temper_count + 1));
+        }
+        grant_refining_xp_for_op(ctx, pid, target_tier_idx, op_slug, true);
+        return ack(
+            action,
+            format!("{action} re-tempered {raw} (paid {paid_total_lt} LT, odds {odds:.1}%)"),
+        );
+    }
+    let next_grade = (cur_grade + 1).min(tier_grade_ceil) as usize;
+    let added = if is_grade {
+        for a in &old_affixes {
+            if let Some(aid) = a
+                .get("id")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+            {
+                affix_weights.insert(aid.to_owned(), 0.0);
+            }
+        }
+        roll_weighted_affixes_count_json(
+            ctx,
+            &item_base,
+            target_tier_idx,
+            1,
+            &item_elem,
+            &affix_weights,
+        )
+        .into_iter()
+        .next()
+    } else {
+        None
+    };
+    let final_tier = if is_tier {
+        target_tier_idx
+    } else {
+        cur_tier.clamp(0, 4) as usize
+    };
+    let final_grade = if is_grade { next_grade } else { grade_idx };
+    let recomputed = ctx
+        .game_data
+        .map(|gd| artifact_stats_and_value(gd, &item_base, final_tier, final_grade));
+    let next_rarity = is_grade.then(|| artifact_rarity(ctx.game_data, final_grade));
+    if let Some(it) = ctx.db.items.get_mut(iid) {
+        if is_tier {
+            it.tier = Some(final_tier as i64);
+            it.bound = Some(true);
+        } else {
+            it.grade = Some(final_grade as i64);
+            it.bound = Some(true);
+            if let Some(r) = next_rarity {
+                it.rarity = Some(r);
+            }
+            if let Some(aff) = added {
+                let mut affs = old_affixes;
+                affs.push(aff);
+                it.affixes = Some(Value::Array(affs));
+            }
+        }
+        if let Some((atk, def, val)) = recomputed {
+            it.attack = (atk > 0.0).then_some(atk);
+            it.defense = (def > 0.0).then_some(def);
+            it.value = Some(val);
+            if is_grade
+                && final_grade >= 3
+                && (atk > 0.0 || def > 0.0)
+                && let Some(gd) = ctx.game_data
+            {
+                let cur_affs = it
+                    .affixes
+                    .as_ref()
+                    .and_then(Value::as_array)
+                    .map(Vec::as_slice)
+                    .unwrap_or(&[]);
+                let tag =
+                    masterwork_art_tag(&item_base, final_tier, final_grade, &item_elem, cur_affs);
+                let cur_arts = it
+                    .arts
+                    .as_ref()
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                if cur_arts.is_empty() {
+                    if let Some(mw) = masterwork_authored_art(
+                        gd,
+                        &item_base,
+                        &item_elem,
+                        final_tier,
+                        final_grade,
+                        &tag,
+                    ) {
+                        it.arts = Some(Value::Array(vec![Value::String(mw)]));
+                    }
+                } else if final_grade >= 4 {
+                    let upgraded: Vec<Value> = cur_arts
+                        .iter()
+                        .enumerate()
+                        .map(|(ai, v)| {
+                            let aid = v.as_str().unwrap_or("");
+                            let is_common = gd
+                                .combat_arts
+                                .get_by_key(aid)
+                                .and_then(|a| a.fields.get("source"))
+                                .and_then(DataVal::as_str)
+                                == Some("part_common");
+                            if is_common {
+                                Value::String(
+                                    masterwork_authored_art(
+                                        gd,
+                                        &item_base,
+                                        &item_elem,
+                                        final_tier,
+                                        4,
+                                        &format!("{tag}:elev4:{ai}"),
+                                    )
+                                    .unwrap_or_else(|| aid.to_owned()),
+                                )
+                            } else {
+                                v.clone()
+                            }
+                        })
+                        .collect();
+                    it.arts = Some(Value::Array(upgraded));
+                }
+            }
+        }
+    }
+    if !commission {
+        grant_refining_xp_for_op(ctx, pid, target_tier_idx, op_slug, true);
+    }
+    ack(
+        action,
+        format!("{action} applied to {raw} (paid {paid_total_lt} LT, odds {odds:.1}%)"),
+    )
+}
+
+/// Mode-A Masterwork Art Re-Attunement (`RC14-5A-05`, `RC14-5A-56`): validates `masterwork_art_pool`
+/// and ALL season/material/fuel gates BEFORE any RNG draw; the art itself is always rolled.
+pub(super) fn op_reattune_masterwork_art(
+    pid: PersonId,
+    item_opt: Option<&str>,
+    material_ids: &[String],
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
+    let (iid, raw, cur_tier, cur_grade) = match require_owned_item(ctx, pid, item_opt, true) {
+        Ok(v) => v,
+        Err(r) => return *r,
+    };
+    let Some(gd) = ctx.game_data else {
+        return err("no_data", "game data not loaded");
+    };
+    let (base_id, cur_art, item_elem) = match ctx.db.items.get(iid) {
+        Some(it) => {
+            if it.named.as_deref().is_some_and(|s| !s.is_empty())
+                || it.unique == Some(true)
+                || it.extras.get("unique").and_then(Value::as_bool) == Some(true)
+            {
+                return err(
+                    "named_item",
+                    "Named or unique artifacts cannot re-attune their masterwork art.",
+                );
+            }
+            let base = it.base.as_deref().unwrap_or("").trim().to_owned();
+            let Some(bdef) = artifact_base_def(gd, &base) else {
+                return err("invalid_base", "Artifact has no valid base.");
+            };
+            if bdef.get("attack").and_then(DataVal::as_f64).unwrap_or(0.0) <= 0.0
+                && bdef.get("defense").and_then(DataVal::as_f64).unwrap_or(0.0) <= 0.0
+            {
+                return err(
+                    "zero_stat_jewellery",
+                    "Only combat-statted masterwork artifacts carry a masterwork art.",
+                );
+            }
+            let ca = it
+                .arts
+                .as_ref()
+                .and_then(Value::as_array)
+                .and_then(|a| a.first())
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
+            (base, ca, it.element.clone().unwrap_or_default())
+        }
+        None => return err("not_owned", format!("artifact '{raw}' is not owned")),
+    };
+    if cur_grade < 3 {
+        return err(
+            "grade_too_low",
+            "Masterwork art re-attunement requires Grade 3 (Thượng phẩm) or higher.",
+        );
+    }
+    let (grade_idx, tier_idx) = (cur_grade.min(4) as usize, cur_tier.clamp(0, 4) as usize);
+    let info = refiner_info(ctx, pid);
+    if (tier_idx as i64) > info.realm_idx {
+        return err(
+            "realm_too_low",
             format!(
-                "{action} on {raw} failed (odds {odds:.1}%, paid {} LT)",
+                "Tier {} re-attunement requires realm {tier_idx}.",
+                tier_idx + 1
+            ),
+        );
+    }
+    let nom_lv = required_khi_dao_level(Some(gd), tier_idx, OP_REATTUNE_ART, grade_idx);
+    let stretch_min = (nom_lv - 1).max(0);
+    if info.skill_lv < stretch_min {
+        return err(
+            "skill_too_low",
+            format!(
+                "Needs Khí Đạo level {nom_lv} (stretch min {stretch_min}, have {}).",
+                info.skill_lv
+            ),
+        );
+    }
+    let mut pool = masterwork_art_pool(gd, &base_id, &item_elem, grade_idx);
+    if pool.is_empty() {
+        return err(
+            "no_masterwork_arts",
+            "No eligible masterwork arts for this artifact.",
+        );
+    }
+    if pool.len() > 1 && !cur_art.is_empty() {
+        pool.retain(|a| a != &cur_art);
+    }
+    let next_season = match crate::actions::check_season_budget(ctx, pid, 1.0) {
+        Ok(v) => v,
+        Err(r) => return *r,
+    };
+    let vm = if material_ids.is_empty() {
+        match auto_pick_structural_materials(ctx, pid, tier_idx, OP_REATTUNE_ART, grade_idx) {
+            Ok(m) => m,
+            Err(r) => return *r,
+        }
+    } else {
+        match validate_materials(
+            ctx,
+            pid,
+            material_ids,
+            tier_idx,
+            OP_REATTUNE_ART,
+            grade_idx,
+            "",
+        ) {
+            Ok(m) => m,
+            Err(r) => return *r,
+        }
+    };
+    let avg_rarity = weighted_avg_rarity(&vm.structural);
+    let v_req = required_v_struct(gd, tier_idx, OP_REATTUNE_ART, grade_idx).max(1) as f64;
+    let rho = (vm.v_struct / v_req).max(1.0);
+    let furn_lv = furnace_level_for(ctx, pid);
+    let mut req = make_refine_req(
+        Some(gd),
+        &info,
+        &RefineReqInput {
+            op: OP_REATTUNE_ART,
+            base_id: &base_id,
+            tier_idx,
+            from_tier: 0,
+            grade: grade_idx,
+            bound: true,
+            locked: false,
+            rho,
+            avg_rarity,
+            furn_lv,
+        },
+    );
+    let (odds, quote, _) = quote_refine_req(pid, &mut req, ctx);
+    if let Some(reply) = debit_kiln_quote(pid, quote, "reattune_masterwork_art", ctx) {
+        return reply;
+    }
+    consume_material_units(ctx, &vm.all_units);
+    crate::actions::commit_season_budget(ctx, pid, next_season);
+    if f64::from(ctx.rng.randf()) * 100.0 >= odds {
+        grant_refining_xp_for_op(ctx, pid, tier_idx, OP_REATTUNE_ART, false);
+        return ack(
+            "reattune_masterwork_art",
+            format!(
+                "reattune on {raw} failed (odds {odds:.1}%, paid {} LT)",
                 quote.total_lt
             ),
         );
     }
+    // RC15-5A-46: the new art is always rolled; it can never be chosen.
+    let pick_i = ctx.rng.randi_range(0, (pool.len() - 1) as i32) as usize;
+    let art_id = pool[pick_i].clone();
     if let Some(it) = ctx.db.items.get_mut(iid) {
-        match action {
-            "tier_raise" | "commission_tier_raise" => {
-                it.tier = Some((cur_tier + 1).min(5));
-                it.value = Some((it.value.unwrap_or(100.0) * 1.4).round());
-            }
-            "elevate_grade" => {
-                it.grade = Some((cur_grade + 1).min(3));
-                it.value = Some((it.value.unwrap_or(100.0) * 1.35).round());
-            }
-            _ => {
-                let mut mods = it
-                    .extras
-                    .get("modifiers")
-                    .and_then(Value::as_array)
-                    .cloned()
-                    .unwrap_or_default();
-                let mut boosted = false;
-                for m in &mut mods {
-                    if let Some(obj) = m.as_object_mut()
-                        && let Some(v) = obj.get("value").and_then(Value::as_f64)
-                    {
-                        obj.insert("value".to_owned(), json!((v * 1.12).round()));
-                        boosted = true;
-                    }
-                }
-                if !boosted {
-                    mods.push(json!({"stat": "artifact_attack_pct", "op": "add", "value": 5.0 * cur_tier.max(1) as f64}));
-                }
-                it.extras.insert("modifiers".to_owned(), Value::Array(mods));
-                it.value = Some((it.value.unwrap_or(100.0) * 1.15).round());
-            }
+        let mut arts = it
+            .arts
+            .as_ref()
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        if arts.is_empty() {
+            arts.push(Value::String(art_id.clone()));
+        } else {
+            arts[0] = Value::String(art_id.clone());
         }
+        it.arts = Some(Value::Array(arts));
     }
+    grant_refining_xp_for_op(ctx, pid, tier_idx, OP_REATTUNE_ART, true);
     ack(
-        action,
+        "reattune_masterwork_art",
         format!(
-            "{action} applied to {raw} (paid {} LT, odds {odds:.1}%)",
+            "reattuned {raw} to {art_id} (odds {odds:.1}%, paid {} LT)",
             quote.total_lt
         ),
     )
 }
 
-pub(super) fn op_reattune_masterwork_art(
-    pid: PersonId,
-    item_opt: Option<&str>,
-    extra_key: Option<&str>,
+pub(super) fn roll_weighted_affixes_json(
     ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let (iid, raw, _, _) = match require_owned_item(ctx, pid, item_opt, true) {
-        Ok(v) => v,
-        Err(r) => return *r,
+    base_id: &str,
+    tier_idx: usize,
+    grade: usize,
+    element: &str,
+    affix_weights: &OrdMap<String, f64>,
+) -> Vec<Value> {
+    let Some(gd) = ctx.game_data else {
+        return Vec::new();
     };
-    let art_id = extra_key.map(str::trim).unwrap_or("");
-    if art_id.is_empty() {
-        return err("unknown_art", "reattune_masterwork_art requires an art ID");
-    }
-    if let Some(gd) = ctx.game_data
-        && gd.combat_arts.get_by_key(art_id).is_none()
-        && gd
-            .items_artifacts
-            .affixes
-            .iter()
-            .all(|a| a.get("id").and_then(DataVal::as_str) != Some(art_id))
-    {
-        return err("unknown_art", format!("unknown masterwork art '{art_id}'"));
-    }
-    if let Some(it) = ctx.db.items.get_mut(iid) {
-        it.extras.insert(
-            "masterwork_art".to_owned(),
-            Value::String(art_id.to_owned()),
-        );
-    }
-    ack(
-        "reattune_masterwork_art",
-        format!("reattuned {raw} to {art_id}"),
+    roll_weighted_affixes_count_json(
+        ctx,
+        base_id,
+        tier_idx,
+        artifact_affix_count_for_grade(gd, grade),
+        element,
+        affix_weights,
     )
 }
 
-pub(super) fn op_attune_natal(
-    pid: PersonId,
-    item_opt: Option<&str>,
-    verb: &str,
+fn roll_weighted_affixes_count_json(
     ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let (iid, raw, _, _) = match require_owned_item(ctx, pid, item_opt, true) {
-        Ok(v) => v,
-        Err(r) => return *r,
+    base_id: &str,
+    tier_idx: usize,
+    count: usize,
+    element: &str,
+    affix_weights: &OrdMap<String, f64>,
+) -> Vec<Value> {
+    let Some(gd) = ctx.game_data else {
+        return Vec::new();
     };
-    let Some(p) = ctx.db.people.get(pid) else {
-        return err("no_player", "character missing");
-    };
-    if p.natal_item_id.as_deref() == Some(raw.as_str()) {
-        return err(
-            "already_natal",
-            "That artifact is already attuned as your natal treasure.",
-        );
+    if count == 0 {
+        return Vec::new();
     }
-    let spent = p.season_time_used.unwrap_or(0.0);
-    if spent + 1e-9 >= 1.0 {
-        return err(
-            "season_spent",
-            "Attuning a natal artifact takes a full season.",
-        );
-    }
-    if let Some(it) = ctx.db.items.get_mut(iid) {
-        it.bound = Some(true);
-    }
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.natal_item_id = Some(iid.to_string());
-        p.season_time_used = Some((spent + 1.0).min(1.0));
-    }
-    ack(verb, format!("attuned natal artifact {raw}"))
-}
-
-pub(super) fn op_learn_scroll(
-    pid: PersonId,
-    item_opt: Option<&str>,
-    is_talisman: bool,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let raw = item_opt.map(str::trim).unwrap_or("");
-    let (label, action) = if is_talisman {
-        ("talisman pattern", "learn_talisman_pattern")
-    } else {
-        ("artifact blueprint", "learn_blueprint")
-    };
-    let Some(iid) = parse_item_id(raw) else {
-        return err("not_owned", format!("item '{raw}' is not an owned {label}"));
-    };
-    let p_str = pid.to_string();
-    let id_val = match ctx.db.items.get(iid) {
-        Some(it)
-            if it.owner_id.as_deref() == Some(p_str.as_str())
-                && if is_talisman {
-                    matches!(it.kind.as_deref(), Some("pattern" | "talisman_pattern"))
-                } else {
-                    matches!(it.kind.as_deref(), Some("blueprint" | "artifact_blueprint"))
-                } =>
-        {
-            it.template_id.clone().unwrap_or_else(|| it.id.clone())
-        }
-        _ => return err("not_owned", format!("item '{raw}' is not an owned {label}")),
-    };
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        let v = Value::String(id_val.clone());
-        let list = if is_talisman {
-            &mut p.known_talisman_patterns
-        } else {
-            &mut p.known_blueprints
-        };
-        if !list.contains(&v) {
-            list.push(v);
-        }
-    }
-    ack(action, format!("learned {label} {id_val}"))
-}
-
-pub(super) fn op_cancel_sealing_job(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
-    let Some(p) = ctx.db.people.get_mut(pid) else {
-        return err("no_player", "character missing");
-    };
-    if !p
-        .sealing_job
-        .as_ref()
-        .is_some_and(|v| v.as_object().is_some_and(|m| !m.is_empty()))
-    {
-        return err("no_sealing_job", "no active sealing job");
-    }
-    p.sealing_job = None;
-    ack(
-        "cancel_sealing_job",
-        "cancelled active sealing job".to_owned(),
-    )
-}
-
-pub(super) fn op_set_talisman_guard(
-    pid: PersonId,
-    item_opt: Option<&str>,
-    guard_opt: Option<&str>,
-    slot_index: Option<u32>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let gs = guard_opt.map(str::trim).unwrap_or("");
-    if gs.is_empty() {
-        return err("missing_guard_spec", "missing guard_spec or guard_text");
-    }
-    if let Some(raw) = item_opt.map(str::trim).filter(|s| !s.is_empty()) {
-        let Some(iid) = parse_item_id(raw) else {
-            return err("not_owned", format!("item '{raw}' is not owned"));
-        };
-        let p_str = pid.to_string();
-        let Some(it) = ctx
-            .db
-            .items
-            .get_mut(iid)
-            .filter(|i| i.owner_id.as_deref() == Some(p_str.as_str()))
-        else {
-            return err("not_owned", format!("item '{raw}' is not owned"));
-        };
-        it.default_guard = Some(Value::String(gs.to_owned()));
-    }
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.extras.insert(
-            format!("talisman_guard:{}", slot_index.unwrap_or(0)),
-            Value::String(gs.to_owned()),
-        );
-    }
-    ack("set_talisman_guard", format!("set guard '{gs}'"))
-}
-
-pub(super) fn op_toggle_utility_talisman(
-    pid: PersonId,
-    context_opt: Option<&str>,
-    item_opt: Option<&str>,
-    flag: Option<bool>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let context = context_opt.map(str::trim).unwrap_or("");
-    if !VALID_UTILITY_CONTEXTS.contains(&context) {
-        return err(
-            "unknown_utility_context",
-            format!("Unknown utility talisman context '{context}'."),
-        );
-    }
-    if let Some(raw) = item_opt.map(str::trim).filter(|s| !s.is_empty()) {
-        let Some(iid) = parse_item_id(raw) else {
-            return err("not_owned", format!("talisman '{raw}' is not owned"));
-        };
-        let p_str = pid.to_string();
-        if ctx
-            .db
-            .items
-            .get(iid)
-            .is_none_or(|i| i.owner_id.as_deref() != Some(p_str.as_str()))
-        {
-            return err("not_owned", format!("talisman '{raw}' is not owned"));
-        }
-    }
-    let enabled = flag.unwrap_or(true);
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.extras
-            .insert(format!("utility_talisman:{context}"), Value::Bool(enabled));
-        if let Some(raw) = item_opt.map(str::trim).filter(|s| !s.is_empty()) {
-            p.extras.insert(
-                format!("utility_talisman_item:{context}"),
-                Value::String(raw.to_owned()),
-            );
-        }
-    }
-    ack(
-        "toggle_utility_talisman",
-        format!("{context}: enabled={enabled}"),
-    )
-}
-
-pub(super) fn op_set_phu_bao_flag(
-    pid: PersonId,
-    key: &str,
-    flag: Option<bool>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let ok = ctx
-        .db
-        .items_by_owner(&pid.to_string())
-        .iter()
-        .filter_map(|i| ctx.db.items.get(*i))
-        .any(|it| it.is_phu_bao == Some(true));
-    if !ok {
-        return err("no_phu_bao", "no Phù Bảo slotted");
-    }
-    let val = flag.unwrap_or(true);
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.extras.insert(key.to_owned(), Value::Bool(val));
-    }
-    ack(key, format!("{key}={val}"))
-}
-
-pub(super) fn op_multi_begin(
-    pid: PersonId,
-    kind_opt: Option<&str>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let kind = kind_opt.map(str::trim).unwrap_or("");
-    if !VALID_MULTI_KINDS.contains(&kind) {
-        return err(
-            "invalid_multi_kind",
-            format!("Unsupported multi-season job kind '{kind}'."),
-        );
-    }
-    let Some(p) = ctx.db.people.get(pid) else {
-        return err("no_player", "character missing");
-    };
-    if kind == "seal_phu_bao" {
-        if p.realm_index < 2 {
-            return err(
-                "realm_too_low",
-                "Phù Bảo sealing requires Core Formation (realm 2+)",
-            );
-        }
-        let p_str = pid.to_string();
-        let has_talisman = ctx
-            .db
-            .items_by_owner(&p_str)
-            .iter()
-            .filter_map(|i| ctx.db.items.get(*i))
-            .any(|it| it.kind.as_deref() == Some("talisman") && it.is_phu_bao != Some(true));
-        if !has_talisman {
-            return err(
-                "missing_talisman",
-                "Requires an owned talisman to seal into a Phù Bảo.",
-            );
-        }
-    }
-    if kind == "retreat_until_ripe" {
-        let has_unripe = p
-            .extras
-            .get("herb_plots")
-            .and_then(Value::as_array)
-            .is_some_and(|arr| {
-                arr.iter()
-                    .any(|pl| pl.get("ripe").and_then(Value::as_bool) != Some(true))
-            });
-        if !has_unripe {
-            return err("no_unripe_herb", "No planted unripe herb plot to wait for.");
-        }
-    }
-    if let Some(pm) = ctx.db.people.get_mut(pid) {
-        pm.extras.insert(
-            "multi_job".to_owned(),
-            json!({"kind": kind, "step": 0, "max_steps": 4, "paused": false}),
-        );
-    }
-    ack("multi_begin", format!("started multi-season job '{kind}'"))
-}
-
-pub(super) fn op_multi_step(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
-    let (kind, step, max_steps) = {
-        let Some(p) = ctx.db.people.get_mut(pid) else {
-            return err("no_player", "character missing");
-        };
-        let Some(mut job) = p
-            .extras
-            .get("multi_job")
-            .and_then(Value::as_object)
-            .cloned()
-        else {
-            return err("no_multi_run", "no active stepped multi-season run");
-        };
-        if job.get("paused").and_then(Value::as_bool) == Some(true) {
-            return err("job_paused", "multi-season job is paused");
-        }
-        let kind = job
-            .get("kind")
-            .and_then(Value::as_str)
-            .unwrap_or("closed_door")
-            .to_owned();
-        let step = job.get("step").and_then(Value::as_u64).unwrap_or(0) + 1;
-        let max_steps = job.get("max_steps").and_then(Value::as_u64).unwrap_or(4);
-        p.age += 0.25;
-        p.season_time_used = Some(1.0);
-        let mut done = step >= max_steps;
-        if kind == "closed_door" || kind == "retreat_until_ripe" {
-            p.tu_vi += 10.0 * (1.0 + p.realm_index.max(0) as f64 * 0.5);
-        }
-        if kind == "retreat_until_ripe"
-            && let Some(Value::Array(plots)) = p.extras.get_mut("herb_plots")
-        {
-            let mut any_ripe = false;
-            for slot in plots.iter_mut() {
-                if let Some(o) = slot.as_object_mut() {
-                    let next_age = o.get("age").and_then(Value::as_f64).unwrap_or(0.0) + 1.0;
-                    let mat = o.get("mature_age").and_then(Value::as_f64).unwrap_or(4.0);
-                    o.insert("age".to_owned(), json!(next_age));
-                    o.insert("ripe".to_owned(), Value::Bool(next_age >= mat));
-                    if next_age >= mat {
-                        any_ripe = true;
-                    }
-                }
-            }
-            if any_ripe {
-                done = true;
-            }
-        }
-        if done {
-            p.extras.shift_remove("multi_job");
-        } else {
-            job.insert("step".to_owned(), json!(step));
-            p.extras.insert("multi_job".to_owned(), Value::Object(job));
-        }
-        (kind, step, if done { step } else { max_steps })
-    };
-    if kind == "seal_phu_bao" && step >= max_steps {
-        let p_str = pid.to_string();
-        let src_id = ctx.db.items_by_owner(&p_str).iter().copied().find(|&id| {
-            ctx.db.items.get(id).is_some_and(|it| {
-                it.kind.as_deref() == Some("talisman") && it.is_phu_bao != Some(true)
-            })
-        });
-        if let Some(iid) = src_id {
-            if let Some(it) = ctx.db.items.get_mut(iid) {
-                it.is_phu_bao = Some(true);
-                it.kind = Some("phu_bao".to_owned());
-                it.bound = Some(true);
-            }
-            return ack(
-                "multi_step",
-                format!("completed seal_phu_bao ({step}/{max_steps}), sealed {iid}"),
-            );
-        }
-    }
-    if step >= max_steps {
-        ack(
-            "multi_step",
-            format!("completed multi-season job '{kind}' ({step}/{max_steps})"),
-        )
-    } else {
-        ack(
-            "multi_step",
-            format!("stepped multi-season job '{kind}' ({step}/{max_steps})"),
-        )
-    }
-}
-
-pub(super) fn op_multi_continue(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
-    let Some(p) = ctx.db.people.get_mut(pid) else {
-        return err("no_player", "character missing");
-    };
-    let Some(mut job) = p
-        .extras
-        .get("multi_job")
-        .and_then(Value::as_object)
-        .cloned()
-    else {
-        return err("no_paused_job", "no paused multi-season job to continue");
-    };
-    job.insert("paused".to_owned(), Value::Bool(false));
-    p.extras.insert("multi_job".to_owned(), Value::Object(job));
-    ack("multi_continue", "resumed multi-season job".to_owned())
-}
-
-pub(super) fn op_multi_end(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.extras.shift_remove("multi_job");
-    }
-    ack("multi_end", "ended multi-season job".to_owned())
+    let roles = artifact_base_roles(gd, base_id);
+    roll_weighted_affixes_gd(gd, tier_idx.min(4), &roles, element, count, affix_weights, ctx.rng)
+        .into_iter()
+        .map(|a| json!({"id": a.id, "word": a.word, "stat": a.stat, "op": "add", "value": a.value, "scope": a.scope}))
+        .collect()
 }

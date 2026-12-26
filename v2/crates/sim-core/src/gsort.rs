@@ -26,13 +26,15 @@ pub fn cmp_id_str_lex(a: &str, b: &str) -> Ordering {
     a.cmp(b)
 }
 
-/// Splits an entity ID string into its non-digit prefix and trailing digit slice.
-fn split_id_prefix_digits(id: &str) -> (&str, &str) {
-    let idx = id
-        .bytes()
-        .position(|b| b.is_ascii_digit())
-        .unwrap_or(id.len());
-    id.split_at(idx)
+/// Splits an entity ID string into its non-digit prefix, first digit run, and remainder.
+fn split_id_parts(id: &str) -> (&str, &str, &str) {
+    let start = id.find(|c: char| c.is_ascii_digit()).unwrap_or(id.len());
+    let (prefix, tail) = id.split_at(start);
+    let end = tail
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(tail.len());
+    let (digits, rest) = tail.split_at(end);
+    (prefix, digits, rest)
 }
 
 /// Compares decimal digit strings numerically without overflowing `u64`.
@@ -50,12 +52,22 @@ fn cmp_digits_numeric(a: &str, b: &str) -> Ordering {
 /// Numeric comparison on entity ID strings (`"p2" < "p10" < "p100"`).
 ///
 /// Matches the oracle rule: compare non-digit prefixes lexicographically first,
-/// then compare the numeric suffix value (missing suffix treated as `0`).
+/// then compare the numeric value (missing digits treated as `0`). Anything after the
+/// digits only breaks ties, compared the same way (`"p9_sub1" < "p9_sub10" < "p10"`).
 #[must_use]
 pub fn cmp_id_str_numeric(a: &str, b: &str) -> Ordering {
-    let (pa, da) = split_id_prefix_digits(a);
-    let (pb, db) = split_id_prefix_digits(b);
-    pa.cmp(pb).then_with(|| cmp_digits_numeric(da, db))
+    let (mut a, mut b) = (a, b);
+    loop {
+        let (prefix_a, digits_a, rest_a) = split_id_parts(a);
+        let (prefix_b, digits_b, rest_b) = split_id_parts(b);
+        let ord = prefix_a
+            .cmp(prefix_b)
+            .then_with(|| cmp_digits_numeric(digits_a, digits_b));
+        if ord != Ordering::Equal || (rest_a.is_empty() && rest_b.is_empty()) {
+            return ord;
+        }
+        (a, b) = (rest_a, rest_b);
+    }
 }
 
 /// Stable-sorts typed entity IDs in numeric order (`p2 < p10`).
@@ -81,5 +93,13 @@ mod tests {
         let mut lex = vec!["p2", "p10", "p100"];
         by_stable(&mut lex, |a, b| cmp_id_str_lex(a, b));
         assert_eq!(lex, vec!["p10", "p100", "p2"]);
+    }
+
+    #[test]
+    fn numeric_ordering_uses_suffix_only_as_tiebreak() {
+        let mut ids = vec!["p10", "p9_sub10", "p9", "p9_sub2", "p9_sub1"];
+        by_total(&mut ids, |a, b| cmp_id_str_numeric(a, b));
+        assert_eq!(ids, vec!["p9", "p9_sub1", "p9_sub2", "p9_sub10", "p10"]);
+        assert_eq!(cmp_id_str_numeric("p", "p0"), Ordering::Equal);
     }
 }

@@ -2,16 +2,31 @@
 
 use serde_json::{Value, json};
 use sim_core::{OrdMap, PersonId};
-use sim_data::{DataVal, GameData, ItemRecord};
+use sim_data::{DataVal, GameData, ItemRecord, PersonRecord};
 use sim_rules::character::linh_can::{LinhCan, element_cycle, weakest_element};
 use sim_rules::cultivation::ladder;
 
-use super::turn_cult_items::{apply_tu_vi_gain, base_talent_of, raise_base_talent};
+use super::turn_cult_items::{
+    apply_dao_glimpse_slip, apply_tu_vi_gain, base_talent_of, raise_base_talent,
+};
 use crate::actions::ActionCtx;
+
+fn sync_derived_variants(p: &mut PersonRecord, gd: &GameData) {
+    let mut rs = crate::views::extract_root_state(p);
+    let meta = sim_rules::dao::VariantMeta::from_game_data(gd);
+    rs.recompute_derived(&meta);
+    let mut vmap = serde_json::Map::new();
+    for (vk, &vv) in rs.variants.iter() {
+        vmap.insert(vk.clone(), json!(vv));
+    }
+    if let Some(Value::Object(root)) = p.linh_can.as_mut() {
+        root.insert("variants".to_owned(), Value::Object(vmap));
+    }
+}
 
 pub(super) fn apply_real_treasure_effect(
     pid: PersonId,
-    _item: &ItemRecord,
+    item: &ItemRecord,
     tpl_id: &str,
     target_id: Option<&str>,
     gd: &GameData,
@@ -46,7 +61,8 @@ pub(super) fn apply_real_treasure_effect(
         "unseal_item" => {
             return Err((
                 "unseal_requires_target",
-                format!("{} is used to unseal a sealed relic.", tdef.name),
+                "The seal finds nothing to open: the Đạo Đồ has no hidden clusters (rule 6, retired)."
+                    .to_owned(),
             ));
         }
         "dao_tea" => {
@@ -198,6 +214,7 @@ pub(super) fn apply_real_treasure_effect(
                 p.tam_ma = (p.tam_ma + tm_delta).max(0.0);
             }
             if can_reset && let Some(map) = p.pill_uses.as_mut().and_then(Value::as_object_mut) {
+                // RC14-5A-43: Ease EVERY capped elixir by `reset_n` (`treasure_effects.gd:468`).
                 for rk in &reset_keys {
                     let cur = map.get(rk).and_then(Value::as_i64).unwrap_or(0);
                     map.insert(rk.clone(), json!((cur - reset_n).max(0)));
@@ -247,6 +264,7 @@ pub(super) fn apply_real_treasure_effect(
             {
                 elems.insert(el.to_owned(), json!(next_p));
             }
+            sync_derived_variants(p, gd);
             format!(
                 "consumed {}: raised {el} root {cur:.0} -> {next_p:.0}",
                 tdef.name
@@ -260,13 +278,19 @@ pub(super) fn apply_real_treasure_effect(
                 .map(str::to_owned)
                 .collect();
             let raise = fx.get("raise").and_then(DataVal::as_f64).unwrap_or(8.0);
-            let Some(p) = ctx.db.people.get_mut(pid) else {
-                return Err(("no_player", "character missing".to_owned()));
-            };
             if missing.is_empty() {
                 let target = weakest_element(&lc, gd).unwrap_or_else(|| "moc".to_owned());
                 let cur = lc.elements.get(&target).copied().unwrap_or(0.0);
-                let next_p = cur + raise;
+                if cur >= 100.0 {
+                    return Err((
+                        "already_max",
+                        format!("All roots are already at maximum purity ({target} = {cur:.0})."),
+                    ));
+                }
+                let next_p = (cur + raise).clamp(0.0, 100.0);
+                let Some(p) = ctx.db.people.get_mut(pid) else {
+                    return Err(("no_player", "character missing".to_owned()));
+                };
                 if let Some(elems) = p
                     .linh_can
                     .get_or_insert_with(|| json!({"elements": {}}))
@@ -275,19 +299,23 @@ pub(super) fn apply_real_treasure_effect(
                 {
                     elems.insert(target.clone(), json!(next_p));
                 }
+                sync_derived_variants(p, gd);
                 format!(
                     "consumed {}: deepened {target} root {cur:.0} -> {next_p:.0}",
                     tdef.name
                 )
             } else {
-                let chosen = target_id
+                // RC14-5A-58: Require caller to pick a missing base element (`treasure_effects.gd:71`).
+                let Some(chosen) = target_id
                     .map(str::trim)
                     .filter(|s| missing.iter().any(|m| m == *s))
                     .map(str::to_owned)
-                    .unwrap_or_else(|| {
-                        let idx = (ctx.rng.randf() * missing.len() as f32) as usize;
-                        missing[idx.min(missing.len() - 1)].clone()
-                    });
+                else {
+                    return Err((
+                        "needs_element",
+                        format!("{} requires choosing a missing base element.", tdef.name),
+                    ));
+                };
                 let (lo, hi) = match fx.get("purity").and_then(DataVal::as_list) {
                     Some(arr) if arr.len() >= 2 => {
                         (arr[0].as_i64().unwrap_or(20), arr[1].as_i64().unwrap_or(35))
@@ -296,6 +324,9 @@ pub(super) fn apply_real_treasure_effect(
                 };
                 let span = (hi - lo + 1).max(1);
                 let rolled = lo + ((ctx.rng.randf() * span as f32) as i64).min(span - 1);
+                let Some(p) = ctx.db.people.get_mut(pid) else {
+                    return Err(("no_player", "character missing".to_owned()));
+                };
                 if let Some(elems) = p
                     .linh_can
                     .get_or_insert_with(|| json!({"elements": {}}))
@@ -304,61 +335,172 @@ pub(super) fn apply_real_treasure_effect(
                 {
                     elems.insert(chosen.clone(), json!(rolled));
                 }
+                sync_derived_variants(p, gd);
                 format!("consumed {}: grew new root {chosen} ({rolled})", tdef.name)
             }
         }
         "variant_catalyst" => {
+            // RC14-5A-44: Port oracle `_apply_variant_catalyst` (`treasure_effects.gd:268-333`):
+            // enforce `void_max_elements` for `hu_khong`, and boost weakest parent base element +
+            // `sync_derived_variants` for derived variants (`bang`/`loi`) so purity sticks.
             let vid = fx.get("variant").and_then(DataVal::as_str).unwrap_or("");
-            if vid.is_empty() {
+            let vmeta = sim_rules::dao::VariantMeta::from_game_data(gd);
+            let Some(vdef) = (!vid.is_empty()).then(|| vmeta.defs.get(vid)).flatten() else {
                 return Err((
                     "invalid_catalyst",
-                    format!("{} has no variant target.", tdef.name),
+                    format!("{} has no valid variant target.", tdef.name),
                 ));
-            }
+            };
+            let is_innate = vdef.is_innate;
             let lc = LinhCan::from_person(&person_snap);
+            let raise = fx.get("raise").and_then(DataVal::as_f64).unwrap_or(10.0);
             let req_parents = fx
                 .get("require_parents")
                 .and_then(DataVal::as_bool)
-                .unwrap_or(false);
-            if req_parents && !lc.variants.contains_key(&vid.to_owned()) {
-                let parents = sim_rules::character::linh_can::variant_parents(gd, vid);
-                if !parents.is_empty() && !parents.iter().all(|par| lc.elements.contains_key(par)) {
-                    return Err((
-                        "missing_parent_roots",
-                        format!("{} requires parent root(s) for {vid}.", tdef.name),
-                    ));
-                }
-            }
-            let raise = fx.get("raise").and_then(DataVal::as_f64).unwrap_or(10.0);
-            let next_p = if let Some(&cur) = lc.variants.get(&vid.to_owned()) {
-                (cur + raise).clamp(0.0, 100.0)
-            } else {
-                let (lo, hi) = match fx.get("purity").and_then(DataVal::as_list) {
-                    Some(arr) if arr.len() >= 2 => {
-                        (arr[0].as_i64().unwrap_or(25), arr[1].as_i64().unwrap_or(45))
+                .unwrap_or(true);
+            if let Some(&cur) = lc.variants.get(&vid.to_owned()) {
+                if is_innate {
+                    if cur >= 100.0 {
+                        return Err((
+                            "already_max",
+                            format!("{vid} variant root is already at maximum purity."),
+                        ));
                     }
-                    _ => (25, 45),
-                };
-                let span = (hi - lo + 1).max(1);
-                (lo + ((ctx.rng.randf() * span as f32) as i64).min(span - 1)) as f64
-            };
-            let Some(p) = ctx.db.people.get_mut(pid) else {
-                return Err(("no_player", "character missing".to_owned()));
-            };
-            let root = p
-                .linh_can
-                .get_or_insert_with(|| json!({"elements": {}, "variants": {}}));
-            if let Some(obj) = root.as_object_mut() {
-                let vars = obj
-                    .entry("variants".to_owned())
-                    .or_insert_with(|| json!({}));
-                if let Some(vm) = vars.as_object_mut() {
-                    vm.insert(vid.to_owned(), json!(next_p));
+                    let next_p = (cur + raise).clamp(0.0, 100.0);
+                    let Some(p) = ctx.db.people.get_mut(pid) else {
+                        return Err(("no_player", "character missing".to_owned()));
+                    };
+                    if let Some(vm) = p
+                        .linh_can
+                        .get_or_insert_with(|| json!({"elements": {}, "variants": {}}))
+                        .as_object_mut()
+                        .and_then(|o| {
+                            o.entry("variants".to_owned())
+                                .or_insert_with(|| json!({}))
+                                .as_object_mut()
+                        })
+                    {
+                        vm.insert(vid.to_owned(), json!(next_p));
+                    }
+                    sync_derived_variants(p, gd);
+                    format!("absorbed {}: {vid} variant purity {next_p:.0}", tdef.name)
+                } else {
+                    let parents_src = if !vdef.requires.is_empty() {
+                        &vdef.requires
+                    } else {
+                        &vdef.parents
+                    };
+                    let weakest_p = parents_src
+                        .iter()
+                        .filter(|re| lc.elements.contains_key(*re))
+                        .min_by(|a, b| lc.purity(a).total_cmp(&lc.purity(b)).then_with(|| a.cmp(b)))
+                        .cloned();
+                    let Some(wp) = weakest_p else {
+                        return Err((
+                            "requirement_unmet",
+                            format!("{} finds no parent root to temper.", tdef.name),
+                        ));
+                    };
+                    let cur_base = lc.elements.get(&wp).copied().unwrap_or(0.0);
+                    let next_base = cur_base + raise;
+                    let Some(p) = ctx.db.people.get_mut(pid) else {
+                        return Err(("no_player", "character missing".to_owned()));
+                    };
+                    if let Some(elems) = p
+                        .linh_can
+                        .get_or_insert_with(|| json!({"elements": {}, "variants": {}}))
+                        .as_object_mut()
+                        .and_then(|o| {
+                            o.entry("elements".to_owned())
+                                .or_insert_with(|| json!({}))
+                                .as_object_mut()
+                        })
+                    {
+                        elems.insert(wp.clone(), json!(next_base));
+                    }
+                    sync_derived_variants(p, gd);
+                    format!(
+                        "absorbed {}: deepened {wp} root {cur_base:.0} -> {next_base:.0} for {vid}",
+                        tdef.name
+                    )
                 }
+            } else {
+                if req_parents {
+                    if is_innate {
+                        let void_max = gd
+                            .character_attributes
+                            .sections
+                            .get("linh_can")
+                            .and_then(|s| s.get("void_max_elements"))
+                            .and_then(DataVal::as_i64)
+                            .unwrap_or(2);
+                        if vid == "hu_khong" && (lc.elements.len() as i64) > void_max {
+                            return Err((
+                                "requirement_unmet",
+                                format!(
+                                    "{} requires {void_max} or fewer base roots to awaken {vid}.",
+                                    tdef.name
+                                ),
+                            ));
+                        }
+                    } else {
+                        let reqs = if !vdef.requires.is_empty() {
+                            &vdef.requires
+                        } else {
+                            &vdef.parents
+                        };
+                        if !reqs.is_empty() && !reqs.iter().all(|par| lc.elements.contains_key(par))
+                        {
+                            return Err((
+                                "missing_parent_roots",
+                                format!("{} requires parent root(s) for {vid}.", tdef.name),
+                            ));
+                        }
+                    }
+                }
+                let init_p = if is_innate {
+                    let (lo, hi) = match fx.get("purity").and_then(DataVal::as_list) {
+                        Some(arr) if arr.len() >= 2 => {
+                            (arr[0].as_i64().unwrap_or(25), arr[1].as_i64().unwrap_or(45))
+                        }
+                        _ => (25, 45),
+                    };
+                    let span = (hi - lo + 1).max(1);
+                    let rolled =
+                        (lo + ((ctx.rng.randf() * span as f32) as i64).min(span - 1)) as f64;
+                    rolled.max(sim_rules::character::linh_can::parent_purity(&lc, gd, vid))
+                } else {
+                    1.0
+                };
+                let Some(p) = ctx.db.people.get_mut(pid) else {
+                    return Err(("no_player", "character missing".to_owned()));
+                };
+                if let Some(vm) = p
+                    .linh_can
+                    .get_or_insert_with(|| json!({"elements": {}, "variants": {}}))
+                    .as_object_mut()
+                    .and_then(|o| {
+                        o.entry("variants".to_owned())
+                            .or_insert_with(|| json!({}))
+                            .as_object_mut()
+                    })
+                {
+                    vm.insert(vid.to_owned(), json!(init_p));
+                }
+                sync_derived_variants(p, gd);
+                let final_p = p
+                    .linh_can
+                    .as_ref()
+                    .and_then(|v| v.get("variants"))
+                    .and_then(|vm| vm.get(vid))
+                    .and_then(Value::as_f64)
+                    .unwrap_or(init_p);
+                format!("absorbed {}: {vid} variant purity {final_p:.0}", tdef.name)
             }
-            format!("absorbed {}: {vid} variant purity {next_p:.0}", tdef.name)
         }
         "abode_vein_core" => {
+            // RC14-5A-19: Anchor vein core directly into home `place.qi["layer3"]` (read by
+            // `ticker/helpers_player.rs:151`) and verify owned cave abode (`treasure_effects.gd:516`).
             let Some(home_id) = person_snap.home_id.as_deref().filter(|s| !s.is_empty()) else {
                 return Err((
                     "no_home",
@@ -371,6 +513,13 @@ pub(super) fn apply_real_treasure_effect(
                     format!("{} must be anchored while at your cave abode.", tdef.name),
                 ));
             }
+            let Some(home_lid) = sim_state::parse_prefixed_id::<sim_core::PlaceId>("l", home_id)
+            else {
+                return Err((
+                    "no_home",
+                    format!("{} finds no valid home place.", tdef.name),
+                ));
+            };
             let el = target_id
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
@@ -381,21 +530,92 @@ pub(super) fn apply_real_treasure_effect(
                     format!("{} requires selecting a base element.", tdef.name),
                 ));
             }
+            let Some(home_place) = ctx.db.places.get(home_lid) else {
+                return Err((
+                    "no_home_qi",
+                    format!("{} finds no spirit vein at your abode.", tdef.name),
+                ));
+            };
+            let abode_rec = home_place.qi.as_ref().and_then(|q| q.get("abode"));
+            let owns_abode = abode_rec.is_some_and(|ab| {
+                ab.get("owner").and_then(Value::as_str) == Some(person_snap.id.as_str())
+                    && ab.get("state").and_then(Value::as_str) != Some("ruin")
+            }) || (abode_rec.is_none()
+                && person_snap.abode_grade.unwrap_or(0) >= 1);
+            if !owns_abode {
+                return Err((
+                    "not_an_abode",
+                    format!("{} requires your own established cave abode.", tdef.name),
+                ));
+            }
+            let abode_grade = abode_rec
+                .and_then(|ab| ab.get("grade"))
+                .and_then(Value::as_i64)
+                .or(person_snap.abode_grade)
+                .unwrap_or(1)
+                .max(1);
+            let max_cores = if max_uses > 0 {
+                max_uses as usize
+            } else {
+                abode_grade as usize
+            };
+            let existing_l3 = home_place
+                .qi
+                .as_ref()
+                .and_then(|q| q.get("layer3"))
+                .and_then(Value::as_array);
+            let existing_vein_count = existing_l3.map_or(0, |list| {
+                list.iter()
+                    .filter(|c| {
+                        c.get("source").and_then(Value::as_str) == Some("abode_vein_core")
+                            || c.get("name").and_then(Value::as_str) == Some(tdef.name.as_str())
+                    })
+                    .count()
+            });
+            if existing_vein_count >= max_cores {
+                return Err((
+                    "vein_core_cap",
+                    format!("Your cave abode cannot hold more than {max_cores} vein core(s)."),
+                ));
+            }
+            if existing_l3.is_some_and(|list| {
+                list.iter().any(|c| {
+                    (c.get("source").and_then(Value::as_str) == Some("abode_vein_core")
+                        || c.get("name").and_then(Value::as_str) == Some(tdef.name.as_str()))
+                        && (c.get("element").and_then(Value::as_str) == Some(el)
+                            || c.get("push")
+                                .and_then(Value::as_object)
+                                .is_some_and(|pm| pm.contains_key(el)))
+                })
+            }) {
+                return Err((
+                    "duplicate_vein_core",
+                    format!("Your cave abode already holds a vein core of element '{el}'."),
+                ));
+            }
             let d_val = fx.get("density").and_then(DataVal::as_f64).unwrap_or(0.25);
             let push_amt = fx
                 .get("push_amount")
                 .and_then(DataVal::as_f64)
                 .unwrap_or(20.0);
-            if let Some(p) = ctx.db.people.get_mut(pid) {
-                let key = "abode_vein_cores".to_owned();
-                if !p.extras.contains_key(&key) {
-                    p.extras.insert(key.clone(), json!([]));
+            if let Some(pl) = ctx.db.places.get_mut(home_lid) {
+                let qi = pl.qi.get_or_insert_with(|| json!({}));
+                if let Some(qobj) = qi.as_object_mut() {
+                    let l3 = qobj
+                        .entry("layer3".to_owned())
+                        .or_insert_with(|| Value::Array(Vec::new()));
+                    if let Some(arr) = l3.as_array_mut() {
+                        arr.push(json!({
+                            "name": tdef.name,
+                            "source": "abode_vein_core",
+                            "active": true,
+                            "dD": d_val,
+                            "element": el,
+                            "push": { el: push_amt },
+                        }));
+                    }
                 }
-                if let Some(list) = p.extras.get_mut(&key).and_then(Value::as_array_mut) {
-                    list.push(
-                        json!({"name": tdef.name, "element": el, "dD": d_val, "push": push_amt}),
-                    );
-                }
+                pl.density = Some(pl.density.unwrap_or(1.0) + d_val);
             }
             format!(
                 "anchored {}: +{d_val:.2} density, +{push_amt:.0} {el}",
@@ -429,7 +649,7 @@ pub(super) fn apply_real_treasure_effect(
                 let mut entry = skills
                     .get(&sk_key)
                     .cloned()
-                    .unwrap_or(sim_data::records_entities::SkillEntryRecord { level: 1, xp: 0.0 });
+                    .unwrap_or(sim_data::records_entities::SkillEntryRecord { level: 0, xp: 0.0 });
                 entry.xp += xp_v;
                 while entry.level < 9 && entry.xp >= 100.0 {
                     entry.xp -= 100.0;
@@ -448,48 +668,7 @@ pub(super) fn apply_real_treasure_effect(
                 tdef.name
             )
         }
-        "dao_glimpse_slip" => {
-            let way_id = target_id
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .unwrap_or("");
-            let unlocked = crate::views::extract_unlocked_ways(&person_snap);
-            if !way_id.is_empty() && unlocked.iter().any(|w| w == way_id) {
-                let tv_frac = fx
-                    .get("repeat_tu_vi_frac")
-                    .and_then(DataVal::as_f64)
-                    .unwrap_or(0.15);
-                let tm_delta = fx
-                    .get("repeat_tam_ma_delta")
-                    .and_then(DataVal::as_f64)
-                    .unwrap_or(-5.0);
-                let tv_gain = tv_frac
-                    * ladder::stage_total_cost(gd, person_snap.realm_index, person_snap.stage);
-                let Some(p) = ctx.db.people.get_mut(pid) else {
-                    return Err(("no_player", "character missing".to_owned()));
-                };
-                if tv_gain > 0.0 {
-                    let _ = apply_tu_vi_gain(p, gd, tv_gain);
-                }
-                p.tam_ma = (p.tam_ma + tm_delta).max(0.0);
-                format!(
-                    "absorbed repeat {}: +{tv_gain:.0} tu_vi, tam_ma {tm_delta:.0}",
-                    tdef.name
-                )
-            } else if !way_id.is_empty() && gd.dao_ways.get_by_key(way_id).is_some() {
-                ctx.session.pending_way_glimpse = json!({
-                    "slot_key": format!("dao_slip_res:{way_id}"),
-                    "way_id": way_id,
-                    "offers": [way_id],
-                });
-                format!("unsealed {} resonance for Way '{way_id}'", tdef.name)
-            } else {
-                return Err((
-                    "needs_way",
-                    format!("{} requires selecting a valid Way ID.", tdef.name),
-                ));
-            }
-        }
+        "dao_glimpse_slip" => apply_dao_glimpse_slip(pid, item, &person_snap, tdef, fx, gd, ctx)?,
         _ => {
             return Err((
                 "unsupported_treasure",

@@ -1,8 +1,11 @@
 //! Live Wave 3 command dispatcher covering every `Command` family with zero `wave3c_pending` stubs.
 
 pub mod abode_beasts;
+mod combat_settle;
 pub mod dao;
 pub mod economy;
+mod guards;
+mod land_density;
 pub mod observer;
 pub mod refining;
 pub mod sects;
@@ -10,6 +13,14 @@ pub mod story;
 pub mod turn_cult;
 pub mod world_misc;
 
+#[cfg(test)]
+#[path = "host_obs_story_sects_tests.rs"]
+mod host_obs_story_sects_tests;
+#[cfg(test)]
+#[path = "host_obs_story_sects_tests_b.rs"]
+mod host_obs_story_sects_tests_b;
+
+use guards::guard_wave3_command;
 use sim_api::{AudioCue, Command, Reply, U64Str, WireError};
 use sim_core::{GodotPcg32, OrdMap, PersonId, PlaceId, SectId};
 use sim_data::GameData;
@@ -38,6 +49,9 @@ pub struct ActionCtx<'a> {
     pub watched_targets: &'a mut OrdMap<String, String>,
     pub pinned_replays: &'a mut Vec<String>,
     pub active_diagram_preset: &'a mut String,
+    pub known_replay_ids: Vec<String>,
+    /// Live actor-claim table released by tournament settlement (`IC-W15-M2-06`).
+    pub claims: Option<&'a mut sim_world::ActorClaims>,
 }
 
 impl ActionCtx<'_> {
@@ -58,8 +72,12 @@ impl ActionCtx<'_> {
     }
 }
 
-/// Dispatches all Wave 3 domain commands (zero `wave3c_pending` stubs).
+/// Dispatches all Wave 3 domain commands (zero `wave3c_pending` stubs) behind v1's centralized
+/// `_guard` allow-list (`S11-P0-3`, `R2-03 N2`, `R2-06 P1-1`).
 pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply {
+    if let Some(blocked) = guard_wave3_command(&command, ctx) {
+        return blocked;
+    }
     match command {
         // --- Observer & Formation Board ---
         Command::SetObserverMode { enabled, detach } => {
@@ -157,7 +175,14 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
         Command::AttemptBreakthrough {
             pill_item_id,
             use_talisman,
-        } => turn_cult::attempt_breakthrough(pill_item_id.as_deref(), use_talisman, ctx),
+            burn_life,
+        } => turn_cult::attempt_breakthrough_with(
+            pill_item_id.as_deref(),
+            use_talisman,
+            burn_life.unwrap_or(false),
+            ctx,
+        ),
+        Command::AttemptAscension => turn_cult::attempt_ascension(ctx),
         Command::MeditateHeartDemon => turn_cult::meditate_heart_demon(ctx),
         Command::ChooseTribulationReward { reward_id } => {
             turn_cult::choose_tribulation_reward(&reward_id, ctx)
@@ -207,7 +232,16 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
             partner_id,
             give_item_ids,
             take_item_ids,
-        } => economy::barter_commit_cmd(&partner_id, &give_item_ids, &take_item_ids, ctx),
+            player_boot_lt,
+            npc_boot_lt,
+        } => economy::barter_commit_cmd(
+            &partner_id,
+            &give_item_ids,
+            &take_item_ids,
+            player_boot_lt,
+            npc_boot_lt,
+            ctx,
+        ),
         Command::AuctionEnter { auction_id } => economy::auction_enter_cmd(&auction_id, ctx),
         Command::AuctionBid {
             auction_id,
@@ -301,6 +335,7 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
             tier,
             material_ids,
             extra_key,
+            variant_elem,
         } => refining::handle_refining_op(
             &refining::RefiningArgs {
                 op: &op,
@@ -309,6 +344,7 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
                 tier,
                 material_ids: &material_ids,
                 extra_key: extra_key.as_deref(),
+                variant_elem: variant_elem.as_deref(),
             },
             ctx,
         ),
@@ -379,6 +415,153 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
     }
 }
 
+/// Returns `true` when a pending modal value is genuinely active (ignores `null`, `{}`, `[]`, `""`).
+#[must_use]
+pub(crate) fn has_pending_value(val: &serde_json::Value) -> bool {
+    if sim_story::events::pulse::is_empty_pending_event(val) {
+        return false;
+    }
+    match val {
+        serde_json::Value::Array(arr) => !arr.is_empty(),
+        serde_json::Value::String(s) => !s.trim().is_empty(),
+        _ => true,
+    }
+}
+
+/// Read-only check of whether `pid` has at least `cost` season time left (returns next total).
+pub(crate) fn check_season_budget(
+    ctx: &ActionCtx<'_>,
+    pid: PersonId,
+    cost: f64,
+) -> Result<f64, Box<Reply>> {
+    let Some(person) = ctx.db.people.get(pid) else {
+        return Err(Box::new(err("no_player", "character missing")));
+    };
+    let cur = person
+        .season_time_used
+        .unwrap_or(ctx.session.season_time_used);
+    if cur + cost > 1.0 + 1e-9 {
+        return Err(Box::new(err(
+            "season_spent",
+            "Not enough season time remaining for this action.",
+        )));
+    }
+    Ok((cur + cost).min(1.0))
+}
+
+/// Commits an already-checked season budget total to both `person.season_time_used` and
+/// `ctx.session.season_time_used` (`RC5A-P1-03`).
+pub(crate) fn commit_season_budget(ctx: &mut ActionCtx<'_>, pid: PersonId, next: f64) {
+    let clamped = next.clamp(0.0, 1.0);
+    if let Some(person) = ctx.db.people.get_mut(pid) {
+        person.season_time_used = Some(clamped);
+    }
+    ctx.session.season_time_used = clamped;
+}
+
+/// Resolves the strictly embodied player ID without falling back to any NPC (`RC5A-P0-10`).
+#[must_use]
+pub(crate) fn strict_player_id(ctx: &ActionCtx<'_>) -> Option<PersonId> {
+    if ctx.session.player_id.is_empty() {
+        return None;
+    }
+    let pid = parse_person_id(&ctx.session.player_id)?;
+    let p = ctx.db.people.get(pid)?;
+    (p.is_player || ctx.db.ledger.player_id() == Some(pid)).then_some(pid)
+}
+
+/// Returns `true` when `count` fresh IDs can still be allocated in `table` (`RC15-5A-63`), so
+/// handlers can refuse BEFORE committing any debit.
+#[must_use]
+pub(crate) fn can_alloc_table_ids(db: &WorldDb, table: &str, count: u32) -> bool {
+    let table_floor = match table {
+        "people" => db.people.next_id(),
+        "items" => db.items.next_id(),
+        "sects" => db.sects.next_id(),
+        "places" => db.places.next_id(),
+        "events" => db.events.next_id(),
+        "auctions" => db.auctions.next_id(),
+        _ => 1,
+    };
+    let floor = db.next_ids.get(table).copied().unwrap_or(1);
+    let first = u64::from(table_floor.max(floor).max(1));
+    first + u64::from(count.max(1)) - 1 <= u64::from(sim_core::MAX_TABLE_ID)
+}
+
+/// Parses a Godot JSON coordinate accepting both integer and finite float tokens (`RC14-5A-24`).
+#[must_use]
+pub(crate) fn value_to_tile_i32(v: &serde_json::Value) -> Option<i32> {
+    v.as_i64().and_then(|n| i32::try_from(n).ok()).or_else(|| {
+        v.as_f64()
+            .filter(|f| f.is_finite())
+            .map(|f| f.round() as i32)
+    })
+}
+
+/// Returns the canonical template slug of an [`sim_data::ItemRecord`] with defensive v1 fallback.
+#[must_use]
+pub(crate) fn item_template_id(it: &sim_data::ItemRecord) -> &str {
+    it.template_id
+        .as_deref()
+        .filter(|s| !s.is_empty())
+        .or_else(|| it.template.as_ref().and_then(serde_json::Value::as_str))
+        .unwrap_or("")
+}
+
+/// Shared craft-material eligibility predicate excluding `linh_thach_khoang` & unavailable stacks (`RC14-5A-52`).
+#[must_use]
+pub(crate) fn is_usable_craft_material(it: &sim_data::ItemRecord) -> bool {
+    if it.reserved.unwrap_or(false)
+        || it.consigned.unwrap_or(false)
+        || it.lost == Some(true)
+        || it
+            .extras
+            .get("destroyed_year")
+            .is_some_and(|v| !v.is_null())
+        || it.qty.unwrap_or(1.0) <= 0.0
+    {
+        return false;
+    }
+    let tpl = item_template_id(it);
+    tpl != "linh_thach_khoang" && it.base.as_deref() != Some("linh_thach_khoang")
+}
+
+/// Raw stack `person` may freely consume as a build material (`RC15-5A-04`): usable, unbound, not
+/// unique, not worn, not the natal treasure, and not standing in a field plot.
+#[must_use]
+pub(crate) fn is_spendable_raw_material(
+    person: &sim_data::PersonRecord,
+    it: &sim_data::ItemRecord,
+) -> bool {
+    let worn = match person.equipped.as_ref() {
+        Some(serde_json::Value::Array(a)) => a.iter().any(|v| v.as_str() == Some(it.id.as_str())),
+        Some(serde_json::Value::Object(m)) => {
+            m.values().any(|v| v.as_str() == Some(it.id.as_str()))
+        }
+        _ => false,
+    };
+    let planted = it
+        .plot
+        .as_ref()
+        .and_then(serde_json::Value::as_f64)
+        .is_some_and(|p| p >= 0.0);
+    is_usable_craft_material(it)
+        && it.bound != Some(true)
+        && it.unique != Some(true)
+        && !worn
+        && !planted
+        && person.natal_item_id.as_deref() != Some(it.id.as_str())
+}
+
+/// Shared talisman / Phù Bảo pattern validator used by both `learn_manual` and `op_learn_scroll` (`RC14-5A-57`).
+#[must_use]
+pub(crate) fn is_known_talisman_or_phu_bao_pattern(gd: &GameData, pat_id: &str) -> bool {
+    pat_id == "phu_bao"
+        || pat_id.starts_with("phu_bao_t")
+        || pat_id.starts_with("pb_t")
+        || gd.crafting_talismans.talismans.get_by_key(pat_id).is_some()
+}
+
 /// Parses a prefixed `"i123"` item ID cleanly.
 pub(crate) fn parse_item_id(raw: &str) -> Option<sim_core::ItemId> {
     parse_prefixed_id("i", raw.trim())
@@ -418,5 +601,34 @@ pub(crate) fn err(code: &str, message: impl Into<String>) -> Reply {
             code: code.to_owned(),
             message: message.into(),
         },
+    }
+}
+
+/// Inserts a timestamped chronicle [`sim_data::EventRecord`] into `ctx.db`.
+pub(crate) fn push_story_event(
+    ctx: &mut ActionCtx<'_>,
+    event_type: &str,
+    kind: Option<&str>,
+    text: String,
+    news: bool,
+    people: Vec<serde_json::Value>,
+    places: Vec<serde_json::Value>,
+) {
+    if let Some(eid) = sim_core::EventId::from_u32(ctx.db.alloc_id("events")) {
+        ctx.db.upsert_event(
+            eid,
+            sim_data::EventRecord {
+                id: eid.to_string(),
+                year: i64::from(ctx.year),
+                season: i64::from(ctx.season),
+                event_type: Some(event_type.to_owned()),
+                kind: kind.map(str::to_owned),
+                text,
+                news: news.then_some(true),
+                people,
+                places,
+                ..sim_data::EventRecord::default()
+            },
+        );
     }
 }

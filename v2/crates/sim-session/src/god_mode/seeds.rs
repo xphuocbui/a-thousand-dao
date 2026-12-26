@@ -7,79 +7,149 @@ use crate::SimHost;
 
 use super::{GodModeArgs, dispatch_god_op_unchecked, place_key};
 
-/// Returns metadata descriptors for all 10 curated narrative story seeds.
+/// Returns metadata descriptors for all 10 curated narrative story seeds (English).
 #[must_use]
 pub fn story_seed_catalog() -> Vec<StorySeedDto> {
-    const SEEDS: &[(&str, &str, &str, bool)] = &[
+    story_seed_catalog_localized("en")
+}
+
+/// Returns locale-aware metadata descriptors for all 10 curated narrative story seeds (`en`, `vi`, `zh_CN`).
+#[must_use]
+pub fn story_seed_catalog_localized(locale: &str) -> Vec<StorySeedDto> {
+    type SeedRow = (
+        &'static str,
+        &'static str,
+        &'static str,
+        &'static str,
+        &'static str,
+        &'static str,
+        &'static str,
+        bool,
+    );
+    const SEEDS: &[SeedRow] = &[
         (
             "anoint_underdog",
             "Anoint Underdog",
             "Empower a struggling cultivator into a rising protagonist.",
+            "Sắc Phong Hàn Sĩ",
+            "Nâng đỡ một tán tu khốn khó thành thiên kiêu quật khởi.",
+            "敕封寒士",
+            "扶持一位困顿修士崛起为天骄。",
             true,
         ),
         (
             "spark_great_war",
             "Spark Great War",
             "Ignite conflict between two major sects.",
+            "Khơi Mào Đại Chiến",
+            "Châm ngòi chiến hỏa giữa hai đại tông môn.",
+            "点燃大战",
+            "挑起两大宗门间的烽火。",
             false,
         ),
         (
             "awaken_rival_prodigies",
             "Awaken Rival Prodigies",
             "Spawn competing geniuses across the continent.",
+            "Thiên Kiêu Tranh Phong",
+            "Giáng sinh các thiên tài cạnh tranh khắp đại lục.",
+            "天骄争锋",
+            "令竞争天骄现世于大陆。",
             false,
         ),
         (
             "ancient_relic_awakening",
             "Ancient Relic Awakening",
             "Reveal a legendary relic tempting local powers.",
+            "Cổ Bảo Xuất Thế",
+            "Hé lộ dị bảo thượng cổ khiến quần hùng tranh đoạt.",
+            "古宝出世",
+            "显现上古遗宝，引动各方争夺。",
             false,
         ),
         (
             "heavenly_tribulation_storm",
             "Tribulation Storm",
             "Accelerate breakthrough crises across top realms.",
+            "Thiên Kiếp Bão Táp",
+            "Đẩy nhanh kiếp nạn đột phá nơi các cao thủ cảnh giới cao.",
+            "天劫风暴",
+            "在高境修士间引发连续天劫危机。",
             false,
         ),
         (
             "spark_coalition",
             "Spark Coalition",
             "Form a defensive pact among pressured sects.",
+            "Liên Minh Phòng Thủ",
+            "Lập minh ước phòng vệ giữa các tông môn chịu áp lực.",
+            "缔结同盟",
+            "促成受压宗门结成守望同盟。",
             false,
         ),
         (
             "rise_of_new_dynasty",
             "Rise of New Dynasty",
             "Catalyze a minor sect into an ascending power.",
+            "Tân Triều Quật Khởi",
+            "Thúc đẩy tiểu tông môn trỗi dậy thành thế lực mới.",
+            "新朝崛起",
+            "催化小宗门跃升为新兴势力。",
             false,
         ),
         (
             "shatter_the_hegemon",
             "Shatter the Hegemon",
             "Fracture the leading sect with internal strife.",
+            "Phá Vỡ Bá Chủ",
+            "Làm tan rã đại tông đứng đầu bởi biến cố nội bộ.",
+            "瓦解霸主",
+            "以内乱与天威动摇顶尖宗门。",
             false,
         ),
         (
             "relic_bloodbath",
             "Relic Bloodbath",
             "Trigger high-stakes contention around a treasure site.",
+            "Huyết Chiến Đoạt Bảo",
+            "Khơi dậy tranh đoạt đẫm máu quanh dị bảo xuất thế.",
+            "血战夺宝",
+            "围绕宝地触发生死角逐。",
             false,
         ),
         (
             "age_of_cataclysm",
             "Age of Cataclysm",
             "Shift the continent into a turbulent era.",
+            "Thời Đại Đại Kiếp",
+            "Đẩy toàn đại lục bước vào kỷ nguyên loạn thế.",
+            "大劫时代",
+            "将整片大陆推入动荡纪元。",
             false,
         ),
     ];
+    let lc = locale.trim().to_ascii_lowercase();
+    let is_vi = lc.starts_with("vi");
+    let is_zh = lc.starts_with("zh");
     SEEDS
         .iter()
-        .map(|&(seed_id, title, summary, requires_target)| StorySeedDto {
-            seed_id: seed_id.to_owned(),
-            title: title.to_owned(),
-            summary: summary.to_owned(),
-            requires_target,
-        })
+        .map(
+            |&(seed_id, t_en, s_en, t_vi, s_vi, t_zh, s_zh, requires_target)| {
+                let (title, summary) = if is_vi {
+                    (t_vi, s_vi)
+                } else if is_zh {
+                    (t_zh, s_zh)
+                } else {
+                    (t_en, s_en)
+                };
+                StorySeedDto {
+                    seed_id: seed_id.to_owned(),
+                    title: title.to_owned(),
+                    summary: summary.to_owned(),
+                    requires_target,
+                }
+            },
+        )
         .collect()
 }
 
@@ -145,7 +215,6 @@ pub(super) fn execute_story_seed(
                 text: txt,
                 flag: fl,
             },
-            false,
         )
     };
 
@@ -190,6 +259,7 @@ pub(super) fn execute_story_seed(
             4
         }
         "spark_great_war" => {
+            let mut count = 0usize;
             if sect_a != sect_b {
                 run(
                     host,
@@ -200,6 +270,7 @@ pub(super) fn execute_story_seed(
                     Some("set_relation:war"),
                     None,
                 )?;
+                count += 1;
             }
             run(
                 host,
@@ -210,6 +281,7 @@ pub(super) fn execute_story_seed(
                 None,
                 None,
             )?;
+            count += 1;
             run(
                 host,
                 "edit_sect_treasury",
@@ -219,7 +291,8 @@ pub(super) fn execute_story_seed(
                 None,
                 None,
             )?;
-            3
+            count += 1;
+            count
         }
         "awaken_rival_prodigies" => {
             run(
@@ -282,26 +355,31 @@ pub(super) fn execute_story_seed(
             3
         }
         "heavenly_tribulation_storm" => {
+            let player_id = host.db.ledger.player_id();
+            let gd_opt = host.game_data.as_deref();
+            let eligible_trib = |p: &sim_data::PersonRecord| {
+                p.alive
+                    && !p.is_beast
+                    && !p.is_player
+                    && gd_opt.is_some_and(|gd| {
+                        sim_combat::tribulation_rules::step_for_realm(gd, p.realm_index.max(0))
+                            .is_some()
+                    })
+            };
             let mut trib_candidates: Vec<PersonId> = host
                 .db
                 .living()
                 .iter()
                 .copied()
                 .filter(|&pid| {
-                    host.db
-                        .people
-                        .get(pid)
-                        .is_some_and(|p| !p.is_beast && p.realm_index >= 1)
+                    Some(pid) != player_id && host.db.people.get(pid).is_some_and(eligible_trib)
                 })
                 .collect();
             trib_candidates.sort_by(|a, b| a.cmp_numeric(*b));
             let mut picked: Vec<String> = Vec::with_capacity(2);
             if let Ok(req_pid) = primary_npc.parse::<PersonId>()
-                && host
-                    .db
-                    .people
-                    .get(req_pid)
-                    .is_some_and(|p| p.alive && !p.is_beast && p.realm_index >= 1)
+                && Some(req_pid) != player_id
+                && host.db.people.get(req_pid).is_some_and(eligible_trib)
             {
                 picked.push(primary_npc.clone());
             }
@@ -317,7 +395,7 @@ pub(super) fn execute_story_seed(
             if picked.is_empty() {
                 return Err((
                     "no_tribulation_candidate",
-                    "No living cultivator at realm >= 1 for tribulation storm.".to_owned(),
+                    "No living cultivator at a tribulation realm for tribulation storm.".to_owned(),
                 ));
             }
             for target in &picked {
@@ -343,6 +421,7 @@ pub(super) fn execute_story_seed(
             picked.len() + 1
         }
         "spark_coalition" => {
+            let mut count = 0usize;
             if sect_a != sect_b {
                 run(
                     host,
@@ -353,6 +432,7 @@ pub(super) fn execute_story_seed(
                     Some("set_relation:pact"),
                     None,
                 )?;
+                count += 1;
             }
             if sect_b != sect_c {
                 run(
@@ -364,8 +444,9 @@ pub(super) fn execute_story_seed(
                     Some("set_relation:pact"),
                     None,
                 )?;
+                count += 1;
             }
-            2
+            count
         }
         "rise_of_new_dynasty" => {
             run(
@@ -411,6 +492,7 @@ pub(super) fn execute_story_seed(
             2
         }
         "relic_bloodbath" => {
+            let mut count = 2usize;
             run(
                 host,
                 "drop_relic_lure",
@@ -448,10 +530,12 @@ pub(super) fn execute_story_seed(
                     None,
                     None,
                 )?;
+                count += 2;
             }
-            4
+            count
         }
         "age_of_cataclysm" => {
+            let mut count = 0usize;
             run(
                 host,
                 "set_storyteller_rules",
@@ -461,6 +545,7 @@ pub(super) fn execute_story_seed(
                 Some("turbulent_jianghu"),
                 None,
             )?;
+            count += 1;
             run(
                 host,
                 "trigger_world_cycle",
@@ -470,6 +555,7 @@ pub(super) fn execute_story_seed(
                 Some("beast_tide"),
                 None,
             )?;
+            count += 1;
             if sect_a != sect_b {
                 run(
                     host,
@@ -480,8 +566,9 @@ pub(super) fn execute_story_seed(
                     Some("set_relation:war"),
                     None,
                 )?;
+                count += 1;
             }
-            3
+            count
         }
         other => {
             return Err((
@@ -494,23 +581,56 @@ pub(super) fn execute_story_seed(
 }
 
 fn pick_living_npcs(host: &SimHost, limit: usize) -> Vec<PersonId> {
+    let player_id = host.db.ledger.player_id();
     host.db
         .living()
         .iter()
         .copied()
-        .filter(|&pid| host.db.people.get(pid).is_some_and(|p| !p.is_beast))
+        .filter(|&pid| {
+            Some(pid) != player_id
+                && host
+                    .db
+                    .people
+                    .get(pid)
+                    .is_some_and(|p| !p.is_beast && !p.is_player)
+        })
         .take(limit)
         .collect()
 }
 
 fn pick_active_sects(host: &SimHost, limit: usize) -> Vec<SectId> {
-    host.db
+    // Rank active sects by strength proxy (great bonus + realm-weighted roster) descending (`RC05-P3-08`).
+    let mut ranked: Vec<(i64, SectId)> = host
+        .db
         .sects
         .iter()
         .filter(|(_, s)| s.status.as_deref().unwrap_or("active") == "active")
-        .map(|(sid, _)| sid)
-        .take(limit)
-        .collect()
+        .map(|(sid, s)| {
+            let great_bonus = if s.kind.as_deref() == Some("great") {
+                10_000_i64
+            } else {
+                0
+            };
+            let member_score: i64 = host
+                .db
+                .by_sect(sid)
+                .iter()
+                .filter_map(|&pid| {
+                    let p = host.db.people.get(pid)?;
+                    (p.alive && !p.is_beast).then_some(match p.realm_index {
+                        4 => 3_000,
+                        3 => 400,
+                        2 => 60,
+                        1 => 8,
+                        _ => 1,
+                    })
+                })
+                .sum();
+            (great_bonus + member_score, sid)
+        })
+        .collect();
+    ranked.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp_numeric(b.1)));
+    ranked.into_iter().take(limit).map(|(_, sid)| sid).collect()
 }
 
 fn pick_places(host: &SimHost, limit: usize) -> Vec<PlaceId> {

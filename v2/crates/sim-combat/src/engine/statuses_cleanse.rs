@@ -14,7 +14,7 @@ impl Fight {
         sort_by_until(&mut self.sides[side_idx & 1].debuffs);
         let mut i = 0usize;
         while left > 0.0 && i < self.side(side_idx).debuffs.len() {
-            let x = self.side(side_idx).debuffs[i].clone();
+            let x = self.side(side_idx).debuffs[i];
             if el >= 0 && x.el != el as usize {
                 i += 1;
                 continue;
@@ -124,6 +124,11 @@ impl Fight {
                 if self.side(side_idx).qi + 1e-9 < cost {
                     continue;
                 }
+                {
+                    let s = &mut self.sides[side_idx & 1];
+                    s.qi -= cost;
+                    s.spent += cost;
+                }
                 let scale_w =
                     (1.0 + self.m(side_idx, ModKeyId::CastWardDur, None) / 100.0).max(0.0);
                 let dur_ms = if w_up < w_cd {
@@ -133,8 +138,6 @@ impl Fight {
                 };
                 let now_t = self.t;
                 let s = &mut self.sides[side_idx & 1];
-                s.qi -= cost;
-                s.spent += cost;
                 s.xwards[wi].up = true;
                 s.xwards[wi].until = now_t + dur_ms.max(0);
                 s.xwards[wi].ready = now_t + gmath::ms(w_cd);

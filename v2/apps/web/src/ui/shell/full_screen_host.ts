@@ -50,6 +50,13 @@ export interface FullScreenHostState<TState = unknown> {
   readonly hasUncommittedEdits: boolean;
 }
 
+/** Full-screen kinds that block `F1` Wiki escapes while mounted. */
+export const FULL_SCREEN_F1_LOCKED_KINDS: ReadonlySet<string> = new Set([
+  "auction",
+  "tribulation",
+  "fight",
+]);
+
 /** Actions handled by `fullScreenHostReducer`. */
 export type FullScreenHostAction<TState = unknown> =
   | {
@@ -70,7 +77,9 @@ export type FullScreenHostAction<TState = unknown> =
   | { readonly type: "suspend_for_wiki"; readonly wikiOpened?: boolean }
   | { readonly type: "resume_from_wiki" }
   | { readonly type: "dismiss_suspended_for_window"; readonly windowKind: string }
-  | { readonly type: "set_back_visible"; readonly visible: boolean }
+  | { readonly type: "clear_wiki_suspension" }
+  | { readonly type: "set_back_visible"; readonly visible: boolean; readonly kind?: HostedFullScreenKind }
+  | { readonly type: "clear_post_death" }
   | { readonly type: "set_confirm_armed"; readonly armed: boolean }
   | { readonly type: "set_uncommitted_edits"; readonly dirty: boolean }
   | { readonly type: "set_scroll"; readonly scrollY: number }
@@ -124,8 +133,14 @@ export function fullScreenHostReducer<TState = unknown>(
       if (action.isBusy) {
         return state;
       }
+      // Block cross-kind escapes while locked (preserves same-kind succession preview transition).
+      if (isFullScreenLocked(state) && action.kind !== state.active?.kind) {
+        return state;
+      }
       const isPostDeathSuccession =
-        action.kind === "succession" && (action.postDeathSuccession ?? true);
+        action.kind === "succession" &&
+        ((action.postDeathSuccession ?? true) ||
+          (state.visible && state.active?.kind === "succession" && state.active.postDeathSuccession));
       return {
         visible: true,
         active: {
@@ -161,14 +176,22 @@ export function fullScreenHostReducer<TState = unknown>(
     }
 
     case "suspend_for_wiki": {
-      // Only suspend after Wiki successfully opens so a failed open never strands a hidden screen.
-      if (action.wikiOpened === false || !state.visible || state.active === null) {
+      // Only suspend after Wiki successfully opens, and never allow escaping a locked or F1-locked screen.
+      if (
+        action.wikiOpened === false ||
+        !state.visible ||
+        state.active === null ||
+        !state.backVisible ||
+        state.active.postDeathSuccession ||
+        FULL_SCREEN_F1_LOCKED_KINDS.has(state.active.kind)
+      ) {
         return state;
       }
       return {
         ...state,
         visible: false,
         wikiSuspendedFull: true,
+        confirmArmed: false,
       };
     }
 
@@ -187,14 +210,74 @@ export function fullScreenHostReducer<TState = unknown>(
     }
 
     case "dismiss_suspended_for_window": {
-      if (action.windowKind === "wiki" || !state.wikiSuspendedFull) {
+      if (
+        action.windowKind === "wiki" ||
+        !state.wikiSuspendedFull ||
+        !state.backVisible ||
+        state.active?.postDeathSuccession === true
+      ) {
+        return state;
+      }
+      return closedState<TState>();
+    }
+
+    case "clear_wiki_suspension": {
+      if (!state.wikiSuspendedFull) {
+        return state;
+      }
+      if (state.active?.postDeathSuccession === true || !state.backVisible) {
         return state;
       }
       return closedState<TState>();
     }
 
     case "set_back_visible": {
-      return state.backVisible === action.visible ? state : { ...state, backVisible: action.visible };
+      if (state.active === null) {
+        return state;
+      }
+      // Guard by `kind` so unmounting another full screen cannot unlock a locked screen or mutate preview succession (`RC8A-P1-04`, `RC15-8A-P2-04`).
+      if (action.kind !== undefined && state.active.kind !== action.kind) {
+        return state;
+      }
+      if (
+        action.kind === undefined &&
+        (!state.backVisible || state.active.postDeathSuccession || state.active.kind === "succession")
+      ) {
+        return state;
+      }
+      const nextPostDeath =
+        state.active.kind === "succession"
+          ? action.visible
+            ? action.kind === "succession"
+              ? false
+              : state.active.postDeathSuccession
+            : true
+          : state.active.postDeathSuccession;
+      const nextActive =
+        nextPostDeath !== state.active.postDeathSuccession
+          ? { ...state.active, postDeathSuccession: nextPostDeath }
+          : state.active;
+      if (state.backVisible === action.visible && nextActive === state.active) {
+        return state;
+      }
+      return { ...state, backVisible: action.visible, active: nextActive };
+    }
+
+    case "clear_post_death": {
+      if (state.active === null) {
+        return state.backVisible ? state : { ...state, backVisible: true };
+      }
+      // Only unlock when active screen is `"succession"` so locked Fight/Tribulation/Auction cannot be unlocked (`RC15-8A-P2-04`).
+      if (state.active.kind !== "succession") {
+        return state;
+      }
+      return {
+        ...state,
+        backVisible: true,
+        active: state.active.postDeathSuccession
+          ? { ...state.active, postDeathSuccession: false }
+          : state.active,
+      };
     }
 
     case "set_confirm_armed": {
@@ -224,6 +307,9 @@ export function fullScreenHostReducer<TState = unknown>(
     case "escape": {
       if (!state.visible || state.active === null) {
         return state;
+      }
+      if (state.pendingLeaveDecision) {
+        return { ...state, pendingLeaveDecision: false };
       }
       if (state.confirmArmed) {
         return { ...state, confirmArmed: false };
@@ -272,4 +358,34 @@ export function hasSuspendedFullScreen<TState>(state: FullScreenHostState<TState
 /** Returns true when the top-left `← Back to map` control should be visible. */
 export function isFullScreenBackVisible<TState>(state: FullScreenHostState<TState>): boolean {
   return state.visible && state.backVisible && state.active?.postDeathSuccession !== true;
+}
+
+/** Returns true when the active full-screen surface is locked and must not be escaped via F1/Wiki/Back. */
+export function isFullScreenLocked<TState>(state: FullScreenHostState<TState>): boolean {
+  return state.visible && (!state.backVisible || state.active?.postDeathSuccession === true);
+}
+
+/** Pure post-await predicate gating `F1` / Wiki navigation across all 3 shell entry points (`RC15-8A-P2-04`). */
+export function canPushWikiForState<TState>(
+  fs: FullScreenHostState<TState>,
+  settingsOpen: boolean,
+  lensMenuOpen: boolean,
+  hasBlockingOverlay: boolean,
+): boolean {
+  if (settingsOpen || lensMenuOpen || hasBlockingOverlay) return false;
+  if (
+    typeof document !== "undefined" &&
+    (document.querySelector('[data-testid="settings-modal"]') !== null ||
+      document.querySelector('[data-testid="map-lens-popover"]') !== null)
+  ) {
+    return false;
+  }
+  if (isFullScreenLocked(fs)) return false;
+  if (
+    fs.visible &&
+    (!isFullScreenBackVisible(fs) || FULL_SCREEN_F1_LOCKED_KINDS.has(fs.active?.kind ?? ""))
+  ) {
+    return false;
+  }
+  return true;
 }

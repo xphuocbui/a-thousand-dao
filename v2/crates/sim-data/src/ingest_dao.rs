@@ -1,18 +1,29 @@
 //! Ingestion helpers for Dao Do v5 map, Dao Ways, rule constants, Cluster Masteries, and Side-Trees.
 
 use serde_json::Value;
-use sim_core::{OrdMap, SimResult};
+use sim_core::{OrdMap, SimError, SimResult};
 
 use crate::def_id::Interner;
 use crate::defs::{
     DaoConstantsDef, DaoDoEdge, DaoDoMapDef, DaoDoMasteriesDef, DaoDoNodeDef, DaoDoSideTreesDef,
-    DaoDoTreeDef, DaoFacetDef, DaoNodeDef, DaoWayDef, MasteryClassificationDef, MasteryGroupDef,
+    DaoDoTreeDef, DaoFacetDef, DaoWayDef, MasteryClassificationDef, MasteryGroupDef,
     MasteryOptionDef, ScopedModDef, SideTreeNodeDef, SideTreeTemplateDef, StartTargetsDef,
 };
+use crate::ingest_dao_pack::{parse_dao_edges_pack, parse_dao_mods_pack, parse_dao_nodes_pack};
 use crate::registry::GameData;
 use crate::registry_ingest::{
-    opt_f64, opt_str, opt_str_ref, opt_str_vec, opt_u32, req_array, req_str,
+    opt_f64, opt_str, opt_str_vec, opt_u32, req_array, req_f64, req_object, req_str, req_u32,
 };
+
+fn opt_req_str_ref<'a>(value: &'a Value, field: &str, ctx: &str) -> SimResult<&'a str> {
+    match value.get(field) {
+        None => Ok(""),
+        Some(Value::String(s)) => Ok(s.as_str()),
+        Some(_) => Err(SimError::Invariant {
+            reason: format!("'{ctx}' field '{field}' must be a string when present"),
+        }),
+    }
+}
 
 /// Parses a JSON array of `{stat, value, w?, scope?}` entries into [`ScopedModDef`].
 pub(crate) fn parse_scoped_mods(value: Option<&Value>) -> Vec<ScopedModDef> {
@@ -43,12 +54,27 @@ pub(crate) fn parse_scoped_mods(value: Option<&Value>) -> Vec<ScopedModDef> {
     out
 }
 
-/// Parses `dao_do_map.json` (`8,066` nodes / `8,933` edges) including node mods, grants, cluster, cap, effect, closes, pending.
+/// Parses `dao_do_map.json` (`8,066` nodes / `8,933` edges) including node mods, grants, cluster, cap, effect, and closes.
 pub fn parse_dao_do_map(value: &Value) -> SimResult<DaoDoMapDef> {
     let nodes_arr = req_array(value, "nodes", "dao_do_map")?;
     let edges_arr = req_array(value, "edges", "dao_do_map")?;
     let mut nodes = Vec::with_capacity(nodes_arr.len());
-    for n in nodes_arr {
+    let mut seen_ids: OrdMap<u32, ()> = OrdMap::new();
+    for (node_idx, n) in nodes_arr.iter().enumerate() {
+        if !n.is_object() {
+            return Err(SimError::Invariant {
+                reason: format!("dao_do_map.nodes[{node_idx}] must be a JSON object"),
+            });
+        }
+        let id = req_u32(n, "id", "dao_do_map.nodes")?;
+        if seen_ids.contains_key(&id) {
+            return Err(SimError::Invariant {
+                reason: format!("duplicate node id {id} in 'dao_do_map.nodes'"),
+            });
+        }
+        seen_ids.insert(id, ());
+        let x = req_f64(n, "x", &format!("dao_do_map.nodes[{id}]"))? as f32;
+        let y = req_f64(n, "y", &format!("dao_do_map.nodes[{id}]"))? as f32;
         let cluster = n
             .get("cluster")
             .and_then(Value::as_u64)
@@ -76,15 +102,10 @@ pub fn parse_dao_do_map(value: &Value) -> SimResult<DaoDoMapDef> {
             .and_then(Value::as_str)
             .filter(|s| !s.is_empty())
             .map(str::to_owned);
-        let pending = match n.get("pending") {
-            Some(Value::Bool(b)) => *b,
-            Some(Value::Array(arr)) => !arr.is_empty(),
-            _ => false,
-        };
         nodes.push(DaoDoNodeDef {
-            id: opt_u32(n, "id"),
-            x: opt_f64(n, "x") as f32,
-            y: opt_f64(n, "y") as f32,
+            id,
+            x,
+            y,
             kind: opt_str(n, "kind"),
             name: opt_str(n, "name"),
             area: opt_str(n, "area"),
@@ -95,28 +116,61 @@ pub fn parse_dao_do_map(value: &Value) -> SimResult<DaoDoMapDef> {
             cap,
             effect,
             closes,
-            pending,
         });
     }
-    let mut edges = Vec::with_capacity(edges_arr.len());
-    for e in edges_arr {
-        if let Some(pair) = e.as_array()
-            && pair.len() >= 2
-            && let (Some(a), Some(b)) = (pair[0].as_u64(), pair[1].as_u64())
-            && let (Ok(from), Ok(to)) = (u32::try_from(a), u32::try_from(b))
+    let parse_edge_id = |v: &Value, ctx: &str| -> SimResult<u32> {
+        if let Some(u) = v.as_u64() {
+            return u32::try_from(u).map_err(|_| SimError::Invariant {
+                reason: format!("{ctx} overflows u32: {u}"),
+            });
+        }
+        if let Some(f) = v.as_f64()
+            && f.is_finite()
+            && f.fract() == 0.0
+            && f >= 0.0
+            && f <= f64::from(u32::MAX)
         {
-            edges.push(DaoDoEdge { from, to });
+            return Ok(f as u32);
         }
+        Err(SimError::Invariant {
+            reason: format!("{ctx} must be a non-negative integer u32"),
+        })
+    };
+    let mut edges = Vec::with_capacity(edges_arr.len());
+    for (edge_idx, e) in edges_arr.iter().enumerate() {
+        let pair = e.as_array().ok_or_else(|| SimError::Invariant {
+            reason: format!("dao_do_map.edges[{edge_idx}] must be a [from, to] array"),
+        })?;
+        if pair.len() != 2 {
+            return Err(SimError::Invariant {
+                reason: format!("dao_do_map.edges[{edge_idx}] must contain exactly 2 node IDs"),
+            });
+        }
+        let from = parse_edge_id(&pair[0], &format!("dao_do_map.edges[{edge_idx}][0]"))?;
+        let to = parse_edge_id(&pair[1], &format!("dao_do_map.edges[{edge_idx}][1]"))?;
+        if !seen_ids.contains_key(&from) || !seen_ids.contains_key(&to) {
+            return Err(SimError::Invariant {
+                reason: format!(
+                    "dao_do_map.edges[{edge_idx}] references unknown node ({from} -> {to})"
+                ),
+            });
+        }
+        edges.push(DaoDoEdge { from, to });
     }
+    let starts_obj = req_object(value, "starts", "dao_do_map")?;
     let mut starts = OrdMap::new();
-    if let Some(obj) = value.get("starts").and_then(Value::as_object) {
-        for (k, v) in obj {
-            if let Some(idx) = v.as_u64().and_then(|n| u32::try_from(n).ok()) {
-                starts.insert(k.clone(), idx);
-            }
+    for (k, v) in starts_obj {
+        let idx = parse_edge_id(v, &format!("dao_do_map.starts['{k}']"))?;
+        if !seen_ids.contains_key(&idx) {
+            return Err(SimError::Invariant {
+                reason: format!("dao_do_map.starts['{k}'] references unknown node id {idx}"),
+            });
         }
+        starts.insert(k.clone(), idx);
     }
     Ok(DaoDoMapDef {
+        map: opt_str(value, "map"),
+        layout: opt_str(value, "layout"),
         baseline: opt_str(value, "baseline"),
         map_sha256: opt_str(value, "map_sha256"),
         layout_sha256: opt_str(value, "layout_sha256"),
@@ -129,7 +183,7 @@ pub fn parse_dao_do_map(value: &Value) -> SimResult<DaoDoMapDef> {
 
 /// Parses `dao.json` (`301` Ways / `44,599` nodes / `60,251` edges), decoding `mods_pack` and retaining `constants`, `theme_stats`, and `facets`.
 pub fn ingest_dao(data: &mut GameData, value: &Value) -> SimResult<()> {
-    data.dao_constants = parse_dao_constants(value.get("constants"));
+    data.dao_constants = parse_dao_constants(value.get("constants"), opt_str(value, "baseline"));
     if let Some(prep) = value.get("prep_choices").and_then(Value::as_array) {
         data.dao_prep_choices = prep
             .iter()
@@ -140,12 +194,103 @@ pub fn ingest_dao(data: &mut GameData, value: &Value) -> SimResult<()> {
     data.dao_ways = Interner::with_capacity(ways.len());
     for w in ways {
         let id = req_str(w, "id", "dao.ways")?;
-        let nodes = parse_dao_nodes_pack(opt_str_ref(w, "nodes_pack"));
-        let edges = parse_dao_edges_pack(opt_str_ref(w, "edges_pack"));
-        let mods = parse_dao_mods_pack(opt_str_ref(w, "mods_pack"));
+        if id.trim().is_empty() {
+            return Err(SimError::Invariant {
+                reason: "'dao.ways' entry has empty id".to_owned(),
+            });
+        }
+        let way_ctx = format!("dao.ways['{id}']");
+        let edges = parse_dao_edges_pack(opt_req_str_ref(w, "edges_pack", &way_ctx)?, &id)?;
+        let mods = parse_dao_mods_pack(opt_req_str_ref(w, "mods_pack", &way_ctx)?, &id)?;
         let mod_row_count = u16::try_from(mods.len()).unwrap_or(u16::MAX);
         let facets = parse_dao_facets(w.get("facets"));
-        data.dao_ways.intern(
+        let road_name = opt_str(w, "road_name");
+        let nodes = parse_dao_nodes_pack(
+            opt_req_str_ref(w, "nodes_pack", &way_ctx)?,
+            &road_name,
+            &facets,
+            &id,
+        )?;
+        let start_id = req_u32(w, "start_id", &format!("dao.ways['{id}']"))?;
+        if (!nodes.is_empty() && (start_id as usize) >= nodes.len())
+            || (nodes.is_empty() && start_id > 0)
+        {
+            return Err(SimError::Invariant {
+                reason: format!(
+                    "dao way '{id}' start_id {start_id} out of range for {} nodes",
+                    nodes.len()
+                ),
+            });
+        }
+        for edge in &edges {
+            if (edge.from as usize) >= nodes.len() || (edge.to as usize) >= nodes.len() {
+                return Err(SimError::Invariant {
+                    reason: format!(
+                        "dao way '{id}' edge ({} -> {}) out of range for {} nodes",
+                        edge.from,
+                        edge.to,
+                        nodes.len()
+                    ),
+                });
+            }
+        }
+        for node in &nodes {
+            if let Some(mr) = node.mod_row
+                && usize::from(mr) >= mods.len()
+            {
+                return Err(SimError::Invariant {
+                    reason: format!(
+                        "dao way '{id}' node {} mod_row {mr} out of range for {} mod rows",
+                        node.local_id,
+                        mods.len()
+                    ),
+                });
+            }
+            if let Some(fi) = node.facet
+                && usize::from(fi) >= facets.len()
+            {
+                return Err(SimError::Invariant {
+                    reason: format!(
+                        "dao way '{id}' node {} facet {fi} out of range for {} facets",
+                        node.local_id,
+                        facets.len()
+                    ),
+                });
+            }
+        }
+        let node_count = if w.get("node_count").is_some() {
+            let nc = req_u32(w, "node_count", &format!("dao.ways['{id}']"))?;
+            if nc as usize != nodes.len() {
+                return Err(SimError::Invariant {
+                    reason: format!(
+                        "dao way '{id}' node_count {nc} != parsed nodes.len() {}",
+                        nodes.len()
+                    ),
+                });
+            }
+            nc
+        } else {
+            u32::try_from(nodes.len()).map_err(|_| SimError::Invariant {
+                reason: format!("dao way '{id}' nodes.len() overflows u32"),
+            })?
+        };
+        let edge_count = if w.get("edge_count").is_some() {
+            let ec = req_u32(w, "edge_count", &format!("dao.ways['{id}']"))?;
+            if ec as usize != edges.len() {
+                return Err(SimError::Invariant {
+                    reason: format!(
+                        "dao way '{id}' edge_count {ec} != parsed edges.len() {}",
+                        edges.len()
+                    ),
+                });
+            }
+            ec
+        } else {
+            u32::try_from(edges.len()).map_err(|_| SimError::Invariant {
+                reason: format!("dao way '{id}' edges.len() overflows u32"),
+            })?
+        };
+        data.dao_ways.try_intern_unique(
             id.clone(),
             DaoWayDef {
                 id,
@@ -153,7 +298,7 @@ pub fn ingest_dao(data: &mut GameData, value: &Value) -> SimResult<()> {
                 title: opt_str(w, "title"),
                 gloss: opt_str(w, "gloss"),
                 summary: opt_str(w, "summary"),
-                road_name: opt_str(w, "road_name"),
+                road_name,
                 dao_quote: opt_str(w, "dao_quote"),
                 req: w.get("req").map_or(
                     crate::data_val::DataVal::Null,
@@ -164,22 +309,32 @@ pub fn ingest_dao(data: &mut GameData, value: &Value) -> SimResult<()> {
                 facets,
                 category: opt_str(w, "category"),
                 accent: opt_str(w, "accent"),
-                start_id: opt_u32(w, "start_id"),
-                node_count: opt_u32(w, "node_count"),
-                edge_count: opt_u32(w, "edge_count"),
+                start_id,
+                node_count,
+                edge_count,
                 nodes,
                 edges,
                 mods,
                 mod_row_count,
             },
-        );
+            "dao.ways",
+        )?;
     }
     Ok(())
 }
 
-fn parse_dao_constants(value: Option<&Value>) -> DaoConstantsDef {
-    let Some(obj) = value.and_then(Value::as_object) else {
-        return DaoConstantsDef::default();
+fn parse_dao_constants(value: Option<&Value>, baseline: String) -> DaoConstantsDef {
+    let Some(val) = value else {
+        return DaoConstantsDef {
+            baseline,
+            ..DaoConstantsDef::default()
+        };
+    };
+    let Some(obj) = val.as_object() else {
+        return DaoConstantsDef {
+            baseline,
+            ..DaoConstantsDef::default()
+        };
     };
     let mut raw = OrdMap::new();
     for (k, v) in obj {
@@ -187,28 +342,28 @@ fn parse_dao_constants(value: Option<&Value>) -> DaoConstantsDef {
             raw.insert(k.clone(), num);
         }
     }
-    let val = Value::Object(obj.clone());
     DaoConstantsDef {
-        dao_node_cost: opt_u32(&val, "dao_node_cost"),
-        dao_premium: opt_f64(&val, "dao_premium"),
-        dao_node_count: opt_u32(&val, "dao_node_count"),
-        dao_node_min: opt_u32(&val, "dao_node_min"),
-        dao_node_max: opt_u32(&val, "dao_node_max"),
-        dao_keystone_min: opt_u32(&val, "dao_keystone_min"),
-        dao_keystone_max: opt_u32(&val, "dao_keystone_max"),
-        dao_capstone_depth: opt_u32(&val, "dao_capstone_depth"),
-        dao_node_tol: opt_f64(&val, "dao_node_tol"),
-        dao_rate_cap_pct: opt_f64(&val, "dao_rate_cap_pct"),
-        dao_req_purity_min: opt_u32(&val, "dao_req_purity_min"),
-        dao_shared_minor_max: opt_u32(&val, "dao_shared_minor_max"),
-        dao_art_share_max: opt_f64(&val, "dao_art_share_max"),
-        dao_two_art_max: opt_u32(&val, "dao_two_art_max"),
-        dao_glimpses_per_realm: opt_u32(&val, "dao_glimpses_per_realm"),
-        dao_glimpse_realm_min: opt_u32(&val, "dao_glimpse_realm_min"),
-        dao_offer_size: opt_u32(&val, "dao_offer_size"),
-        dao_open_min: opt_u32(&val, "dao_open_min"),
-        npc_dao_chance: opt_f64(&val, "npc_dao_chance"),
-        npc_dao_share: opt_f64(&val, "npc_dao_share"),
+        baseline,
+        dao_node_cost: opt_u32(val, "dao_node_cost"),
+        dao_premium: opt_f64(val, "dao_premium"),
+        dao_node_count: opt_u32(val, "dao_node_count"),
+        dao_node_min: opt_u32(val, "dao_node_min"),
+        dao_node_max: opt_u32(val, "dao_node_max"),
+        dao_keystone_min: opt_u32(val, "dao_keystone_min"),
+        dao_keystone_max: opt_u32(val, "dao_keystone_max"),
+        dao_capstone_depth: opt_u32(val, "dao_capstone_depth"),
+        dao_node_tol: opt_f64(val, "dao_node_tol"),
+        dao_rate_cap_pct: opt_f64(val, "dao_rate_cap_pct"),
+        dao_req_purity_min: opt_u32(val, "dao_req_purity_min"),
+        dao_shared_minor_max: opt_u32(val, "dao_shared_minor_max"),
+        dao_art_share_max: opt_f64(val, "dao_art_share_max"),
+        dao_two_art_max: opt_u32(val, "dao_two_art_max"),
+        dao_glimpses_per_realm: opt_u32(val, "dao_glimpses_per_realm"),
+        dao_glimpse_realm_min: opt_u32(val, "dao_glimpse_realm_min"),
+        dao_offer_size: opt_u32(val, "dao_offer_size"),
+        dao_open_min: opt_u32(val, "dao_open_min"),
+        npc_dao_chance: opt_f64(val, "npc_dao_chance"),
+        npc_dao_share: opt_f64(val, "npc_dao_share"),
         raw,
     }
 }
@@ -226,149 +381,6 @@ fn parse_dao_facets(value: Option<&Value>) -> Vec<DaoFacetDef> {
             small_name: opt_str(f, "small_name"),
         })
         .collect()
-}
-
-fn parse_dao_mods_pack(pack: &str) -> Vec<Vec<ScopedModDef>> {
-    if pack.is_empty() {
-        return Vec::new();
-    }
-    pack.lines()
-        .map(|line| {
-            if line.is_empty() {
-                return Vec::new();
-            }
-            line.split(';')
-                .filter_map(|part| {
-                    if part.is_empty() {
-                        return None;
-                    }
-                    let mut cols = part.split(':');
-                    let stat = cols.next()?.to_owned();
-                    let value = cols.next().and_then(|s| s.parse::<f64>().ok())?;
-                    let w = cols.next().and_then(|s| s.parse::<f64>().ok());
-                    let scope = cols
-                        .next()
-                        .map(|sc| {
-                            sc.split(',')
-                                .filter(|s| !s.is_empty())
-                                .map(str::to_owned)
-                                .collect()
-                        })
-                        .unwrap_or_default();
-                    Some(ScopedModDef {
-                        stat,
-                        value,
-                        w,
-                        scope,
-                    })
-                })
-                .collect()
-        })
-        .collect()
-}
-
-fn parse_dao_nodes_pack(pack: &str) -> Vec<DaoNodeDef> {
-    if pack.is_empty() {
-        return Vec::new();
-    }
-    let mut nodes = Vec::new();
-    for (idx, line) in pack.lines().enumerate() {
-        let Ok(local_id) = u32::try_from(idx) else {
-            break;
-        };
-        let cols_all: Vec<&str> = line.split('\t').collect();
-        let head = cols_all.first().copied().unwrap_or("");
-        let label = cols_all.get(1).copied().unwrap_or("").to_owned();
-        let mut cols = head.split(',');
-        let x = cols
-            .next()
-            .and_then(|s| s.parse::<f32>().ok())
-            .unwrap_or(0.0);
-        let y = cols
-            .next()
-            .and_then(|s| s.parse::<f32>().ok())
-            .unwrap_or(0.0);
-        let kind = cols.next().unwrap_or("").to_owned();
-        let facet = cols.next().and_then(|s| s.parse::<u8>().ok());
-        let mod_row = cols.next().and_then(|s| s.parse::<u16>().ok());
-        let opt_nonempty = |idx: usize| -> Option<String> {
-            cols_all
-                .get(idx)
-                .copied()
-                .filter(|s| !s.is_empty())
-                .map(str::to_owned)
-        };
-        let split_csv = |s: &str| -> Vec<String> {
-            s.split(',')
-                .filter(|part| !part.is_empty())
-                .map(str::to_owned)
-                .collect()
-        };
-        let effect = opt_nonempty(2);
-        let effect_tier = opt_nonempty(3).map(|tc| {
-            match tc.as_str() {
-                "M" => "major",
-                "m" => "minor",
-                "K" => "keystone",
-                "E" => "enabler",
-                other => other,
-            }
-            .to_owned()
-        });
-        let host_dao = cols_all.get(4).copied().map_or_else(Vec::new, split_csv);
-        let closes = opt_nonempty(5);
-        let rivals = cols_all.get(6).copied().map_or_else(Vec::new, split_csv);
-        let (closes_tags, requires_tags) = match cols_all.get(7).copied().filter(|s| !s.is_empty())
-        {
-            Some(tag_s) => {
-                let mut parts = tag_s.splitn(2, '|');
-                let ct = parts.next().map_or_else(Vec::new, split_csv);
-                let rt = parts.next().map_or_else(Vec::new, split_csv);
-                (ct, rt)
-            }
-            None => (Vec::new(), Vec::new()),
-        };
-        let art_id = opt_nonempty(8);
-        nodes.push(DaoNodeDef {
-            local_id,
-            x,
-            y,
-            kind,
-            facet,
-            mod_row,
-            label,
-            effect,
-            effect_tier,
-            host_dao,
-            closes,
-            rivals,
-            closes_tags,
-            requires_tags,
-            art_id,
-        });
-    }
-    nodes
-}
-
-fn parse_dao_edges_pack(pack: &str) -> Vec<DaoDoEdge> {
-    if pack.is_empty() {
-        return Vec::new();
-    }
-    let mut edges = Vec::new();
-    for (src_idx, group) in pack.split(';').enumerate() {
-        if group.is_empty() {
-            continue;
-        }
-        let Ok(from) = u32::try_from(src_idx) else {
-            break;
-        };
-        for tok in group.split(',') {
-            if let Ok(to) = tok.parse::<u32>() {
-                edges.push(DaoDoEdge { from, to });
-            }
-        }
-    }
-    edges
 }
 
 /// Parses `dao_do_tree.json` rule constants.

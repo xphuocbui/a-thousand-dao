@@ -6,8 +6,9 @@
 const F32_BUF = new Float32Array(1);
 const U32_VIEW = new Uint32Array(F32_BUF.buffer);
 
-/** Converts a finite JS number into an IEEE-754 binary16 bit pattern (`Uint16`). */
+/** Converts a JS number into an IEEE-754 binary16 bit pattern (`Uint16`) with round-to-nearest-even. */
 export function floatToHalf(value: number): number {
+  if (Number.isNaN(value)) return 0x7e00;
   F32_BUF[0] = value;
   const x = U32_VIEW[0] ?? 0;
   const sign = (x >> 16) & 0x8000;
@@ -17,12 +18,12 @@ export function floatToHalf(value: number): number {
   if (exp <= 0) {
     if (exp < -10) return sign;
     mant = (mant | 0x00800000) >> (1 - exp);
-    return sign | ((mant + 0x00001000) >> 13);
+    return sign | ((mant + 0x00000fff + ((mant >> 13) & 1)) >> 13);
   }
   if (exp >= 31) {
     return sign | 0x7c00;
   }
-  return sign | (exp << 10) | ((mant + 0x00001000) >> 13);
+  return sign | ((exp << 10) + ((mant + 0x00000fff + ((mant >> 13) & 1)) >> 13));
 }
 
 /** Packs `2160x1440` raw float32 signed coastal distance (`coast.bin`) into `R16F`. */

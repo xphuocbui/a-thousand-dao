@@ -5,7 +5,7 @@
  * real painted portraits (`portraits/beasts/*.webp`) and insect icons (`icons/insects/*.png`).
  */
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { BeastDto, BeastsDetailView, InventoryView } from "@ttd/bridge-types";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
@@ -15,11 +15,13 @@ import {
   LIST_STACK_STYLE,
   NOTICE_STYLE,
   SUBTLE_LABEL_STYLE,
-  WindowTooltipPortal,
   dispatchWindowCommand,
+  formatUserCommandError,
   uiText,
+  useResolvedSection,
   useWindowLocale,
   useWindowQuery,
+  useWindowRuntimeEpoch,
   type WindowCommandResult,
 } from "../../components/index.js";
 import {
@@ -27,8 +29,16 @@ import {
   PANEL_TAB_ACTIVE_STYLE,
   PANEL_TAB_STYLE,
 } from "../../components/panel_styles.js";
+import { usePaginatedInventory } from "../inventory/use_paginated_inventory.js";
 import { BeastsTab } from "./BeastsTab.js";
 import { InsectsTab } from "./InsectsTab.js";
+import {
+  filterBeastFeedCoreIds,
+  filterCompanionAdvanceMaterials,
+  filterHatchableItems,
+} from "./beasts_logic.js";
+
+export { filterBeastFeedCoreIds, filterHatchableItems };
 
 export const route: WindowRouteMeta = {
   kind: "beasts",
@@ -39,12 +49,22 @@ export const route: WindowRouteMeta = {
 
 type BeastsTabId = "beasts" | "insects";
 
-function BeastsPanel(_props: WindowRouteProps) {
+function BeastsPanel(props: WindowRouteProps) {
   const lang = useWindowLocale();
-  const [activeTab, setActiveTab] = useState<BeastsTabId>("beasts");
+  const { revision } = useWindowRuntimeEpoch();
+  const resolvedSection = useResolvedSection("beasts", props.section);
+  const [activeTab, setActiveTab] = useState<BeastsTabId>(
+    resolvedSection === "insects" ? "insects" : "beasts",
+  );
+  useEffect(() => {
+    if (resolvedSection === "insects" || resolvedSection === "beasts") {
+      setActiveTab(resolvedSection);
+    }
+  }, [resolvedSection]);
   const [selectedFeedItem, setSelectedFeedItem] = useState<string>("");
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
+  const busyRef = useRef(false);
 
   const query = useWindowQuery<BeastsDetailView & { readonly kind: "beasts_detail" }>(
     "beasts_detail",
@@ -52,32 +72,63 @@ function BeastsPanel(_props: WindowRouteProps) {
   );
   const invQuery = useWindowQuery<InventoryView & { readonly kind: "inventory" }>(
     "beasts_inventory_eggs",
-    { kind: "inventory", filter: null, category: null, offset: 0, limit: 200 },
+    { kind: "inventory", filter: null, category: null, offset: 0, limit: 500 },
   );
 
-  const runAction = async (fn: () => Promise<WindowCommandResult>): Promise<void> => {
+  const runAction = async (fn: () => Promise<WindowCommandResult>): Promise<boolean> => {
+    if (busyRef.current) return false;
+    busyRef.current = true;
     setBusyCmd(true);
     setCmdStatus(null);
-    const res = await fn();
-    setBusyCmd(false);
-    setCmdStatus(res);
-    playUiCue(res.ok ? "button_click" : "refusal");
-    if (res.ok) {
-      query.refetch();
-      invQuery.refetch();
+    try {
+      const res = await fn();
+      setCmdStatus(res);
+      playUiCue(res.ok ? "button_click" : "refusal");
+      if (res.ok) {
+        query.refetch();
+        invQuery.refetch();
+      }
+      return res.ok;
+    } finally {
+      busyRef.current = false;
+      setBusyCmd(false);
     }
   };
 
   const data = query.data;
-  const eggItems = (invQuery.data?.items ?? []).filter((it) => it.kind.toLowerCase().includes("egg"));
-  const broodItems = (invQuery.data?.items ?? []).filter((it) => it.kind.toLowerCase().includes("brood"));
+  const paginatedInv = usePaginatedInventory({
+    firstPageItems: invQuery.data?.items,
+    total: invQuery.data?.total ?? 0,
+    pageSize: 500,
+    category: null,
+    revision,
+  });
+  const allInvItems = paginatedInv.items;
+  const itemNamesById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const it of allInvItems) map.set(it.id, it.name);
+    return map;
+  }, [allInvItems]);
+  const itemKindById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const it of allInvItems) map.set(it.id, it.kind.toLowerCase());
+    return map;
+  }, [allInvItems]);
+  const eggItems = useMemo(() => filterHatchableItems(allInvItems, "egg"), [allInvItems]);
+  const broodItems = useMemo(() => filterHatchableItems(allInvItems, "brood"), [allInvItems]);
+  const advanceMaterials = useMemo(() => filterCompanionAdvanceMaterials(allInvItems), [allInvItems]);
+  const feedIds = useMemo(
+    () => filterBeastFeedCoreIds(data?.feed_item_ids ?? [], itemKindById, allInvItems),
+    [allInvItems, data?.feed_item_ids, itemKindById],
+  );
   const activeFeed =
-    selectedFeedItem.length > 0 ? selectedFeedItem : (data?.feed_item_ids[0] ?? "");
+    selectedFeedItem.length > 0 && feedIds.includes(selectedFeedItem)
+      ? selectedFeedItem
+      : (feedIds[0] ?? "");
+  const busyOrLocked = busyCmd || props.locked;
 
   return (
     <div style={LIST_STACK_STYLE} data-testid="window-beasts">
-      <WindowTooltipPortal />
-
       <header
         className="ttd-kit-header-ribbon"
         style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 10px" }}
@@ -101,8 +152,33 @@ function BeastsPanel(_props: WindowRouteProps) {
           role={cmdStatus.ok ? "status" : "alert"}
           data-testid="beasts-command-status"
         >
-          {cmdStatus.errorCode !== null ? `${cmdStatus.errorCode}: ` : ""}
-          {cmdStatus.message}
+          {cmdStatus.ok ? cmdStatus.message : formatUserCommandError(cmdStatus, lang)}
+        </div>
+      )}
+
+      {paginatedInv.pageError !== null && (
+        <div
+          style={{ ...ERROR_NOTICE_STYLE, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}
+          role="alert"
+          data-testid="beasts-inv-page-error"
+        >
+          <span>
+            {uiText(
+              lang,
+              `Failed to load remaining satchel items (${paginatedInv.pageError}).`,
+              `Không tải được phần vật phẩm hành trang còn lại (${paginatedInv.pageError}).`,
+              `加载其余行囊物品失败（${paginatedInv.pageError}）。`,
+            )}
+          </span>
+          <button type="button" className="ttd-btn ttd-btn-compact" onClick={paginatedInv.retryPage}>
+            {uiText(lang, "Retry", "Thử lại", "重试")}
+          </button>
+        </div>
+      )}
+
+      {paginatedInv.loadingExtra && (
+        <div style={NOTICE_STYLE} data-testid="beasts-inv-loading-extra">
+          {uiText(lang, "Loading remaining satchel items...", "Đang tải thêm vật phẩm hành trang...", "正在加载其余行囊物品...")}
         </div>
       )}
 
@@ -112,7 +188,11 @@ function BeastsPanel(_props: WindowRouteProps) {
         </div>
       )}
 
-      {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{query.error}</div>}
+      {query.error !== null && (
+        <div style={ERROR_NOTICE_STYLE} role="alert">
+          {formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}
+        </div>
+      )}
 
       {data !== null && (
         <>
@@ -132,7 +212,7 @@ function BeastsPanel(_props: WindowRouteProps) {
             <div style={PANEL_KPI_STYLE}>
               <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Feed Cores", "Yêu đan")}</span>
               <strong style={{ color: "var(--ttd-ink-gilt)", fontSize: "var(--ttd-text-small)" }}>
-                {data.feed_item_ids.length}
+                {feedIds.length}
               </strong>
             </div>
           </div>
@@ -168,13 +248,15 @@ function BeastsPanel(_props: WindowRouteProps) {
             <BeastsTab
               beasts={data.beasts}
               eggItems={eggItems}
-              feedItemIds={data.feed_item_ids}
+              feedItemIds={feedIds}
+              advanceMaterials={advanceMaterials}
+              itemNamesById={itemNamesById}
               selectedFeed={activeFeed}
               lang={lang}
-              busy={busyCmd}
+              busy={busyOrLocked}
               onSelectFeed={setSelectedFeedItem}
               onBeastOp={(op, entityId, targetId = null, valueBool = null, materialIds = []) =>
-                void runAction(() =>
+                runAction(() =>
                   dispatchWindowCommand({
                     kind: "beast_colony_op",
                     op,
@@ -204,9 +286,10 @@ function BeastsPanel(_props: WindowRouteProps) {
             <InsectsTab
               colonies={data.colonies}
               broodItems={broodItems}
+              advanceMaterials={advanceMaterials}
               lang={lang}
-              busy={busyCmd}
-              onColonyOp={(op, colonyId, targetId = null, valueI32 = null, valueBool = null) =>
+              busy={busyOrLocked}
+              onColonyOp={(op, colonyId, targetId = null, valueI32 = null, valueBool = null, materialIds = []) =>
                 void runAction(() =>
                   dispatchWindowCommand({
                     kind: "beast_colony_op",
@@ -215,7 +298,7 @@ function BeastsPanel(_props: WindowRouteProps) {
                     target_id: targetId,
                     value_i32: valueI32,
                     value_bool: valueBool,
-                    material_ids: [],
+                    material_ids: [...materialIds],
                   }),
                 )
               }

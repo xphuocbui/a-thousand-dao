@@ -87,6 +87,9 @@ enum Commands {
         /// Derive a fresh base seed from wall-clock entropy.
         #[arg(long)]
         random_seed: bool,
+        /// Worker thread count (`0` = auto up to 8; use `1` for uncontended latency measurements).
+        #[arg(long, default_value_t = 0)]
+        workers: usize,
     },
     /// Runs deterministic cast ratings calibration (optionally verifying `1T == NT`).
     RateCast {
@@ -133,7 +136,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             out.write_all(b"\n")?;
         }
         Commands::Post { seed } => {
-            run_post(seed, &mut out);
+            run_post(seed, &mut out)?;
         }
         Commands::ValidateData { data_dir } => {
             let report = run_validate_data(&data_dir)?;
@@ -177,6 +180,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             out: out_path,
             seed,
             random_seed,
+            workers,
         } => {
             let report = run_soak_cmd(&SoakArgs {
                 data_dir,
@@ -187,6 +191,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 out: out_path,
                 seed,
                 random_seed,
+                workers,
             })?;
             let ok = report.get("ok").and_then(serde_json::Value::as_bool) == Some(true);
             out.write_all(serde_json::to_string(&report)?.as_bytes())?;
@@ -233,29 +238,56 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn run_post(seed: Option<u64>, out: &mut std::io::StdoutLock<'_>) {
+fn is_step_request(trimmed: &str) -> bool {
+    // RC15-6-27: cheap pre-filter only; `command`/`view` substrings may legally appear inside
+    // string values, so the parsed object keys below decide.
+    if !trimmed.contains("\"step\"") {
+        return false;
+    }
+    let Ok(val) = serde_json::from_str::<serde_json::Value>(trimmed) else {
+        return false;
+    };
+    val.as_object().is_some_and(|obj| {
+        obj.get("kind").and_then(serde_json::Value::as_str) == Some("step")
+            && !obj.contains_key("command")
+            && !obj.contains_key("view")
+    })
+}
+
+fn parse_godot_u64(raw: &str, field: &str) -> Result<u64, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(0);
+    }
+    sim_state::parse_godot_u64(trimmed)
+        .ok_or_else(|| format!("invalid {field} integer '{trimmed}'"))
+}
+
+fn run_post(seed: Option<u64>, out: &mut std::io::StdoutLock<'_>) -> Result<(), String> {
     let mut host = match seed {
         Some(s) => SimHost::new(s),
         None => SimHost::default(),
     };
     let stdin = std::io::stdin().lock();
     for line_res in stdin.lines() {
-        let Ok(line) = line_res else {
-            break;
-        };
+        let line = line_res.map_err(|err| format!("failed reading stdin: {err}"))?;
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
         }
-        let reply = if trimmed == r#"{"kind":"step"}"# {
+        let reply = if is_step_request(trimmed) {
             host.step()
         } else {
             host.post(trimmed.as_bytes())
         };
-        if out.write_all(&reply).is_err() || out.write_all(b"\n").is_err() || out.flush().is_err() {
-            break;
-        }
+        out.write_all(&reply)
+            .map_err(|err| format!("failed writing stdout reply: {err}"))?;
+        out.write_all(b"\n")
+            .map_err(|err| format!("failed writing stdout newline: {err}"))?;
+        out.flush()
+            .map_err(|err| format!("failed flushing stdout: {err}"))?;
     }
+    Ok(())
 }
 
 fn run_validate_data(data_dir: &std::path::Path) -> Result<serde_json::Value, String> {
@@ -326,8 +358,33 @@ fn run_validate_data(data_dir: &std::path::Path) -> Result<serde_json::Value, St
 }
 
 #[allow(clippy::disallowed_methods)]
+fn create_dir_all_fs(path: &std::path::Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(path)
+}
+
+#[allow(clippy::disallowed_methods)]
+fn write_bytes_fs(path: &std::path::Path, content: &[u8]) -> std::io::Result<()> {
+    std::fs::write(path, content)
+}
+
+#[allow(clippy::disallowed_methods)]
+fn read_bytes_fs(path: &std::path::Path) -> std::io::Result<Vec<u8>> {
+    std::fs::read(path)
+}
+
+#[allow(clippy::disallowed_types, clippy::disallowed_methods)]
+fn measure_elapsed_ms<T>(f: impl FnOnce() -> T) -> (T, f64) {
+    let start = std::time::Instant::now();
+    let value = f();
+    (value, start.elapsed().as_secs_f64() * 1000.0)
+}
+
+/// Exports metadata wrapper schemas (`GameData`, `WMetaAnchors`, `ActiveFileSummary`).
+///
+/// Full per-stem schemas for all 88 active data JSON files require `schemars::JsonSchema`
+/// derives on typed DTO structs inside `sim-data` (tracked separately outside `v2/edge/`).
 fn run_export_schemas(out_dir: &std::path::Path) -> Result<serde_json::Value, String> {
-    std::fs::create_dir_all(out_dir)
+    create_dir_all_fs(out_dir)
         .map_err(|err| format!("failed to create schema output dir: {err}"))?;
 
     let schemas = [
@@ -350,22 +407,22 @@ fn run_export_schemas(out_dir: &std::path::Path) -> Result<serde_json::Value, St
         let content = serde_json::to_string_pretty(&schema)
             .map_err(|err| format!("schema serialize failed for {file_name}: {err}"))?;
         let dest = out_dir.join(file_name);
-        std::fs::write(&dest, format!("{content}\n"))
+        write_bytes_fs(&dest, format!("{content}\n").as_bytes())
             .map_err(|err| format!("failed to write {}: {err}", dest.display()))?;
         written.push(file_name);
     }
 
     Ok(json!({
         "ok": true,
+        "scope": "metadata_wrappers_only",
         "out_dir": out_dir.display().to_string(),
         "schemas": written,
     }))
 }
 
-#[allow(clippy::disallowed_types, clippy::disallowed_methods)]
 fn run_import_save(input: &std::path::Path, ttd2_bench: bool) -> Result<serde_json::Value, String> {
     let json_bytes =
-        std::fs::read(input).map_err(|err| format!("failed to read {}: {err}", input.display()))?;
+        read_bytes_fs(input).map_err(|err| format!("failed to read {}: {err}", input.display()))?;
     let imported =
         import_godot_json_save(&json_bytes).map_err(|err| format!("import failed: {err}"))?;
 
@@ -374,7 +431,7 @@ fn run_import_save(input: &std::path::Path, ttd2_bench: bool) -> Result<serde_js
         .audit()
         .map_err(|err| format!("WorldDb::audit failed: {err}"))?;
     let gap = imported.db.ledger_gap();
-    if gap.abs() >= 1e-5 {
+    if !gap.is_finite() || gap.abs() >= 1e-5 {
         return Err(format!("Formula H ledger gap out of bounds: {gap:.12e}"));
     }
 
@@ -402,17 +459,22 @@ fn run_import_save(input: &std::path::Path, ttd2_bench: bool) -> Result<serde_js
     });
 
     if ttd2_bench {
-        let seed = imported
-            .session
-            .seed
-            .parse::<u64>()
-            .or_else(|_| imported.session.rng_seed.parse::<u64>())
-            .unwrap_or(20_261_223);
-        let rng_state = imported.session.rng_state.parse::<u64>().unwrap_or(0);
+        let seed_raw = if imported.session.seed.trim().is_empty() {
+            imported.session.rng_seed.as_str()
+        } else {
+            imported.session.seed.as_str()
+        };
+        let seed = if seed_raw.trim().is_empty() {
+            20_261_223
+        } else {
+            parse_godot_u64(seed_raw, "seed")?
+        };
+        let rng_state = parse_godot_u64(&imported.session.rng_state, "rng_state")?;
         let year = i32::try_from(imported.session.year).unwrap_or(0);
         let season = u32::try_from(imported.session.season.max(0)).unwrap_or(0);
         let meta = SaveMeta {
             schema_version: 1,
+            year,
             season,
             seed: seed.to_string(),
             label: format!("Year {year} Season {season}"),
@@ -430,10 +492,8 @@ fn run_import_save(input: &std::path::Path, ttd2_bench: bool) -> Result<serde_js
             session: &imported.session,
             db: &imported.db,
         };
-        let t_enc = std::time::Instant::now();
-        let archive =
-            encode_world_ttd2(&meta, &input).map_err(|err| format!("TTD2 encode failed: {err}"))?;
-        let encode_ms = t_enc.elapsed().as_secs_f64() * 1000.0;
+        let (archive_res, encode_ms) = measure_elapsed_ms(|| encode_world_ttd2(&meta, &input));
+        let archive = archive_res.map_err(|err| format!("TTD2 encode failed: {err}"))?;
 
         let raw_len = if archive.len() >= 14 {
             u32::from_le_bytes([archive[10], archive[11], archive[12], archive[13]])
@@ -441,19 +501,35 @@ fn run_import_save(input: &std::path::Path, ttd2_bench: bool) -> Result<serde_js
             0
         };
 
-        let t_dec = std::time::Instant::now();
-        let (_meta_out, loaded) =
-            decode_world_ttd2(&archive).map_err(|err| format!("TTD2 decode failed: {err}"))?;
-        let decode_ms = t_dec.elapsed().as_secs_f64() * 1000.0;
+        let (loaded_res, decode_ms) = measure_elapsed_ms(|| decode_world_ttd2(&archive));
+        let (_meta_out, loaded) = loaded_res.map_err(|err| format!("TTD2 decode failed: {err}"))?;
 
-        if loaded.db.living().len() != imported.report.living_count
+        loaded
+            .db
+            .audit()
+            .map_err(|err| format!("TTD2 roundtrip audit failed: {err}"))?;
+        if loaded.db.people.len() != imported.report.people_count
+            || loaded.db.living().len() != imported.report.living_count
+            || loaded.db.items.len() != imported.report.items_count
             || loaded.db.provinces.len() != imported.report.provinces_count
             || loaded.db.sects.len() != imported.report.sects_count
+            || loaded.db.places.len() != imported.report.places_count
+            || loaded.db.regions.len() != imported.report.regions_count
+            || loaded.db.ties.len() != imported.report.ties_count
+            || loaded.db.events.len() != imported.report.events_count
+            || loaded.db.auctions.len() != imported.report.auctions_count
+            || loaded.db.ratings.len() != imported.report.ratings_count
         {
             return Err("TTD2 roundtrip count mismatch".to_owned());
         }
 
+        let under_100ms_encode = encode_ms <= 100.0;
+        let under_100ms_decode = decode_ms <= 100.0;
         if let Some(obj) = report.as_object_mut() {
+            obj.insert(
+                "ok".to_owned(),
+                json!(under_100ms_encode && under_100ms_decode),
+            );
             obj.insert(
                 "ttd2_bench".to_owned(),
                 json!({
@@ -461,12 +537,45 @@ fn run_import_save(input: &std::path::Path, ttd2_bench: bool) -> Result<serde_js
                     "archive_bytes": archive.len(),
                     "encode_ms": (encode_ms * 1000.0).round() / 1000.0,
                     "decode_ms": (decode_ms * 1000.0).round() / 1000.0,
-                    "under_100ms_encode": encode_ms <= 100.0,
-                    "under_100ms_decode": decode_ms <= 100.0,
+                    "under_100ms_encode": under_100ms_encode,
+                    "under_100ms_decode": under_100ms_decode,
                 }),
             );
         }
     }
 
     Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_step_request;
+
+    #[test]
+    fn plain_step_request_is_detected() {
+        assert!(is_step_request(r#"{"kind":"step"}"#));
+    }
+
+    #[test]
+    fn step_request_with_command_or_view_substring_in_string_value_still_detected() {
+        // RC15-6-27: substrings inside string values must not defeat the parsed-key check.
+        assert!(is_step_request(
+            r#"{"kind":"step","note":"\"command\" and \"view\""}"#
+        ));
+    }
+
+    #[test]
+    fn step_request_with_command_or_view_keys_is_not_a_bare_step() {
+        assert!(!is_step_request(
+            r#"{"kind":"step","command":{"kind":"x"}}"#
+        ));
+        assert!(!is_step_request(r#"{"kind":"step","view":{"kind":"x"}}"#));
+    }
+
+    #[test]
+    fn non_step_or_invalid_json_is_rejected() {
+        assert!(!is_step_request(r#"{"kind":"command"}"#));
+        assert!(!is_step_request(r#"{"kind":"query","q":"step"}"#));
+        assert!(!is_step_request(r#""step" not json"#));
+    }
 }

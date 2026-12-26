@@ -9,6 +9,13 @@ use crate::U64Str;
 use crate::frontend_block::FrontendBlock;
 use crate::settings::SettingsPatch;
 
+fn deserialize_f64_or_null<'de, D>(deserializer: D) -> Result<f64, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(Option::<f64>::deserialize(deserializer)?.unwrap_or(0.0))
+}
+
 /// Turn verbs supported by [`Command::RunTurnVerb`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -45,7 +52,8 @@ pub enum Command {
         /// Whether to execute in observer-only mode (`_pass_world_only_season`).
         observer_only: bool,
     },
-    /// Updates the persisted ADR-0007 frontend preference block.
+    /// Deprecated legacy alias for [`Command::UpdateFrontend`]; updates the persisted ADR-0007
+    /// frontend preference block without altering `sim_hash`. Prefer `Command::UpdateFrontend`.
     SetFrontendBlock {
         /// Validated UI preference state stored alongside saves.
         frontend: FrontendBlock,
@@ -162,7 +170,13 @@ pub enum Command {
         pill_item_id: Option<String>,
         /// Whether to expend a breakthrough talisman.
         use_talisman: bool,
+        /// Optional Cap #23 Burn Life opt-in (`IC-W15-M1-C02A`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        burn_life: Option<bool>,
     },
+    /// Attempts the final ascension beyond the highest realm.
+    AttemptAscension,
     /// Meditates to reduce heart demon (`tam_ma`).
     MeditateHeartDemon,
     /// Selects a reward following a heavenly tribulation.
@@ -404,6 +418,14 @@ pub enum Command {
         give_item_ids: Vec<String>,
         /// Requested item IDs.
         take_item_ids: Vec<String>,
+        /// Spirit stone boot offered by the player in Linh Thach (wire-safe `f64`).
+        #[serde(default, deserialize_with = "deserialize_f64_or_null")]
+        #[ts(as = "Option<f64>", optional = nullable)]
+        player_boot_lt: f64,
+        /// Spirit stone boot requested from the counterparty in Linh Thach (wire-safe `f64`).
+        #[serde(default, deserialize_with = "deserialize_f64_or_null")]
+        #[ts(as = "Option<f64>", optional = nullable)]
+        npc_boot_lt: f64,
     },
     /// Enters an active auction venue.
     AuctionEnter {
@@ -592,6 +614,10 @@ pub enum Command {
         material_ids: Vec<String>,
         /// Optional auxiliary key (affix, art, or option token).
         extra_key: Option<String>,
+        /// Optional variant element override for variant-attuned refining (`IC-W15-M1-C02C`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        variant_elem: Option<String>,
     },
     /// Executes a talisman or Phu Bao workshop operation.
     TalismanOp {
