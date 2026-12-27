@@ -9,6 +9,7 @@
 import type { CSSProperties } from "react";
 import type { ProvinceListView, ProvinceRow } from "@ttd/bridge-types";
 import { PSEUDO_LOCALE, pseudoTransform, trUiText, type L10nStore } from "../../l10n/index.js";
+import { InlineSymbol } from "../components/index.js";
 import { numericProvId } from "../shell/shared_session.js";
 
 export const PROVINCE_PAGE_SIZE = 8;
@@ -138,7 +139,9 @@ export function ProvinceLedgerPanel({
             <th style={CELL_STYLE}>{tx("Name", "Tên", "名称")}</th>
             <th style={{ ...CELL_STYLE, textAlign: "right" }}>{tx("Pop", "Dân", "人口")}</th>
             <th style={{ ...CELL_STYLE, textAlign: "right" }}>{tx("Qi", "Linh", "灵气")}</th>
-            <th style={{ ...CELL_STYLE, textAlign: "center", width: 24 }}>◆</th>
+            <th style={{ ...CELL_STYLE, textAlign: "center", width: 24 }}>
+              <InlineSymbol id="star_on" size={14} />
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -159,6 +162,7 @@ export function ProvinceLedgerPanel({
                   onKeyDown={(ev) => {
                     if (ev.key === "Enter" || ev.key === " ") {
                       ev.preventDefault();
+                      ev.stopPropagation();
                       const rect = ev.currentTarget.getBoundingClientRect();
                       onSelectProvince(row, rect.right, rect.top);
                     }
@@ -194,7 +198,7 @@ export function ProvinceLedgerPanel({
                         onTogglePin(row.id);
                       }}
                     >
-                      {isPinned ? "◆" : "◇"}
+                      <InlineSymbol id={isPinned ? "star_on" : "star_off"} size={14} />
                     </button>
                   </td>
                 </tr>

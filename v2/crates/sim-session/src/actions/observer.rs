@@ -12,9 +12,13 @@ use crate::views::resolve_person_id;
 
 #[path = "observer_diagrams.rs"]
 mod observer_diagrams;
+#[path = "observer_fuel.rs"]
+mod observer_fuel;
 pub use observer_diagrams::{
     place_diagram_art, raise_diagram, set_diagram, set_diagram_lay, set_fight_prep,
 };
+pub use observer_fuel::charge_formation_lay_fuel;
+pub(crate) use observer_fuel::charge_formation_lay_fuel_with_sheet;
 
 const VALID_GUARD_MODES: &[&str] = &[
     "auto",
@@ -50,10 +54,39 @@ fn sync_observer_state_to_db(ctx: &mut ActionCtx<'_>) {
         .w_observer_state
         .get_or_insert_with(Default::default);
     let mut wt_obj = serde_json::Map::new();
+    let mut npcs: Vec<Value> = obs
+        .get("watchlist_npcs")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let mut sects: Vec<Value> = obs
+        .get("watchlist_sects")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let mut arcs: Vec<Value> = obs
+        .get("watchlist_arcs")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let push_uniq = |dst: &mut Vec<Value>, id: &str| {
+        if !dst.iter().any(|v| entry_matches_id(v, id)) {
+            dst.push(Value::String(id.to_owned()));
+        }
+    };
     for (k, v) in ctx.watched_targets.iter() {
         wt_obj.insert(k.clone(), Value::String(v.clone()));
+        match v.as_str() {
+            "person" => push_uniq(&mut npcs, k),
+            "sect" => push_uniq(&mut sects, k),
+            "arc" => push_uniq(&mut arcs, k),
+            _ => {}
+        }
     }
     obs.insert("watched_targets".to_owned(), Value::Object(wt_obj));
+    obs.insert("watchlist_npcs".to_owned(), Value::Array(npcs));
+    obs.insert("watchlist_sects".to_owned(), Value::Array(sects));
+    obs.insert("watchlist_arcs".to_owned(), Value::Array(arcs));
     obs.insert(
         "pinned_replays".to_owned(),
         Value::Array(
@@ -63,6 +96,54 @@ fn sync_observer_state_to_db(ctx: &mut ActionCtx<'_>) {
                 .collect(),
         ),
     );
+}
+
+fn entry_matches_id(v: &Value, clean_id: &str) -> bool {
+    if v.as_str() == Some(clean_id) {
+        return true;
+    }
+    let Some(obj) = v.as_object() else {
+        return false;
+    };
+    ["id", "person_id", "pid", "sect_id", "arc_id", "target_id"]
+        .iter()
+        .any(|k| obj.get(*k).and_then(Value::as_str) == Some(clean_id))
+}
+
+/// Removes `clean_id` from all legacy v1 observer watchlist/memorial arrays (`RC16-5A-15`).
+fn prune_unwatched_from_db(ctx: &mut ActionCtx<'_>, clean_id: &str) {
+    let Some(obs) = ctx.db.world.w_observer_state.as_mut() else {
+        return;
+    };
+    for key in [
+        "watchlist_npcs",
+        "watchlist_sects",
+        "watchlist_arcs",
+        "memorials",
+    ] {
+        if let Some(Value::Array(arr)) = obs.get_mut(key) {
+            arr.retain(|v| !entry_matches_id(v, clean_id));
+        }
+    }
+    if let Some(Value::Object(stars)) = obs.get_mut("watchlist_stars") {
+        stars.remove(clean_id);
+    }
+}
+
+/// Returns `true` when sandbox/God Mode actions are authorized (`playthrough_mode == "sandbox"`
+/// or imported v1 `w_observer_state["sandbox_latched"] == true`, `RC16-5A-30`).
+pub(crate) fn has_sandbox_consent(
+    session: &sim_state::SessionState,
+    db: &sim_state::WorldDb,
+) -> bool {
+    session.playthrough_mode == "sandbox"
+        || db
+            .world
+            .w_observer_state
+            .as_ref()
+            .and_then(|m| m.get("sandbox_latched"))
+            .and_then(Value::as_bool)
+            == Some(true)
 }
 
 fn observer_cap(ctx: &ActionCtx<'_>, key: &str, fallback: usize) -> usize {
@@ -108,18 +189,56 @@ pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -
         if let Some(pid) = parse_person_id(&ctx.session.player_id)
             && let Some(p) = ctx.db.people.get(pid)
         {
-            let has_multi = p
+            // RC16-5A-32 (`game_session.gd:15188-15241`): active Phù Bảo `sealing_job` is
+            // auto-cancelled cleanly during living detach; only non-sealing multi-season jobs block.
+            let has_non_seal_multi = p
                 .extras
                 .get("multi_job")
-                .is_some_and(|v| v.as_object().is_some_and(|m| !m.is_empty()));
-            let has_seal = p
-                .sealing_job
-                .as_ref()
-                .is_some_and(|v| v.as_object().is_some_and(|m| !m.is_empty()));
-            if has_multi || has_seal {
+                .and_then(Value::as_object)
+                .is_some_and(|m| {
+                    !m.is_empty() && m.get("kind").and_then(Value::as_str) != Some("seal_phu_bao")
+                });
+            if has_non_seal_multi {
                 return err(
                     "multi_action_active",
                     "Finish or cancel the active multi-season action before detaching.",
+                );
+            }
+        }
+    }
+    // RC16-5A-32: enforce the 32-NPC watchlist cap BEFORE committing a living detach when the
+    // detached player is not already watched (`game_session.gd:15189-15199`).
+    let prev_opt_pre = if detach {
+        ctx.db
+            .ledger
+            .player_id()
+            .or_else(|| parse_person_id(&ctx.session.player_id))
+    } else {
+        None
+    };
+    let was_dead = detach
+        && (ctx.session.life_over
+            || prev_opt_pre
+                .and_then(|prev| ctx.db.people.get(prev))
+                .is_some_and(|p| !p.alive));
+    if detach
+        && !was_dead
+        && let Some(prev) = prev_opt_pre
+    {
+        let prev_key = prev.to_string();
+        if !ctx.watched_targets.contains_key(&prev_key) {
+            let cap = observer_cap(ctx, "watchlist_npcs", 32);
+            let watched_npcs = ctx
+                .watched_targets
+                .values()
+                .filter(|k| k.as_str() == "person")
+                .count();
+            if watched_npcs >= cap {
+                return err(
+                    "watchlist_full",
+                    format!(
+                        "Watchlist cap ({cap}) reached; remove a watched cultivator before detaching."
+                    ),
                 );
             }
         }
@@ -133,12 +252,7 @@ pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -
             ctx.session.pending_way_glimpse = Value::Null;
             ctx.session.pending_tribulation_reward = Value::Null;
         }
-        let prev_opt = ctx
-            .db
-            .ledger
-            .player_id()
-            .or_else(|| parse_person_id(&ctx.session.player_id));
-        if let Some(prev) = prev_opt {
+        if let Some(prev) = prev_opt_pre {
             let is_dead =
                 ctx.session.life_over || ctx.db.people.get(prev).is_some_and(|p| !p.alive);
             if is_dead {
@@ -161,6 +275,18 @@ pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -
             } else {
                 let _ = crate::actions::refining::cancel_sealing_job_inner(ctx.db, prev);
                 let _ = cleanup_for_detach(ctx.db, prev);
+                // RC16-5A-32 (`game_session.gd:15230-15241`): re-anchor nourished Natal Treasure.
+                let abs_s = ctx.abs_season();
+                if let Some(p) = ctx.db.people.get_mut(prev)
+                    && p.natal_item_id.as_deref().is_some_and(|s| !s.is_empty())
+                {
+                    let cur_seasons = p.natal_seasons.unwrap_or(0.0).round().max(0.0) as i64;
+                    let paused = p.natal_paused.unwrap_or(false)
+                        || p.extras.get("natal_paused").and_then(Value::as_bool) == Some(true);
+                    p.natal_base_seasons = Some(cur_seasons);
+                    p.natal_anchor_season = Some(if paused { -1 } else { abs_s });
+                    p.natal_seasons = Some(0.0);
+                }
             }
             ctx.watched_targets
                 .insert(prev.to_string(), "person".to_owned());
@@ -173,8 +299,25 @@ pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -
             }
         }
         ctx.session.player_id.clear();
+        // RC16-5A-04 (`IC-W16-M4-01`): clear `life_over` & `epitaph` on detach so Observer mode
+        // is never trapped behind a permanent `LifeOver` modal.
+        ctx.session.life_over = false;
+        ctx.session.epitaph.clear();
         // Preserve original `playthrough_mode` (`one_life` / `continue` / `sandbox`).
         ctx.session.playthrough_status = "observer".to_owned();
+        let origin_str = if was_dead { "post_death" } else { "living" };
+        let obs = ctx
+            .db
+            .world
+            .w_observer_state
+            .get_or_insert_with(Default::default);
+        obs.insert(
+            "detached_origin".to_owned(),
+            Value::String(origin_str.to_owned()),
+        );
+        // IC-W16-M3-INT-03: synchronize canonical ADR-0017 session_mode & readonly_observer.
+        crate::lifecycle::sync_observer_session_mode(ctx.db, ctx.session, true);
+        crate::ticker::helpers::bump_state_revision(ctx.db);
     } else {
         // Preserve `one_life` / `continue` / `sandbox` instead of overwriting with `"mortal"`.
         if ctx.session.playthrough_mode.is_empty() {
@@ -193,7 +336,27 @@ pub fn set_observer_mode(enabled: bool, detach: bool, ctx: &mut ActionCtx<'_>) -
             ctx.session.cheated = true;
             ctx.session.playthrough_mode = "sandbox".to_owned();
         }
-        ctx.session.playthrough_status = if eff_enabled { "observer" } else { "active" }.to_owned();
+        let has_player = !ctx.session.player_id.trim().is_empty();
+        if has_player {
+            // RC18-5A-01 (`IC-W18-M3-01`): non-detached peek on a living playthrough must never
+            // overwrite `playthrough_status` to `"observer"` or flip `session_mode` to readonly.
+            if ctx.session.playthrough_status.is_empty()
+                || ctx.session.playthrough_status == "observer"
+            {
+                ctx.session.playthrough_status = "active".to_owned();
+            }
+            if ctx.db.world.w_observer_state.is_some() {
+                crate::lifecycle::sync_observer_session_mode(ctx.db, ctx.session, false);
+                crate::ticker::helpers::bump_state_revision(ctx.db);
+            }
+        } else {
+            ctx.session.playthrough_status =
+                if eff_enabled { "observer" } else { "active" }.to_owned();
+            if ctx.db.world.w_observer_state.is_some() || eff_enabled {
+                crate::lifecycle::sync_observer_session_mode(ctx.db, ctx.session, eff_enabled);
+                crate::ticker::helpers::bump_state_revision(ctx.db);
+            }
+        }
     }
     ack(
         "set_observer_mode",
@@ -245,7 +408,28 @@ pub fn observer_watch(
         }),
         _ => false,
     };
-    if !exists {
+    let in_watchlist = ctx.watched_targets.contains_key(clean_id)
+        || ctx.db.world.w_observer_state.as_ref().is_some_and(|obs| {
+            ["watchlist_npcs", "watchlist_sects", "watchlist_arcs"]
+                .iter()
+                .any(|k| {
+                    obs.get(*k)
+                        .and_then(Value::as_array)
+                        .is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some(clean_id)))
+                })
+                || obs
+                    .get("memorials")
+                    .and_then(Value::as_array)
+                    .is_some_and(|arr| {
+                        arr.iter().any(|v| {
+                            v.get("person_id")
+                                .or_else(|| v.get("id"))
+                                .and_then(Value::as_str)
+                                == Some(clean_id)
+                        })
+                    })
+        });
+    if !exists && (watched || !in_watchlist) {
         return err("not_found", format!("watch target '{clean_id}' not found"));
     }
     if watched {
@@ -284,12 +468,24 @@ pub fn observer_watch(
         {
             p.observer_watched = None;
         }
+        prune_unwatched_from_db(ctx, clean_id);
     }
     sync_observer_state_to_db(ctx);
+    if !watched {
+        prune_unwatched_from_db(ctx, clean_id);
+    }
     ack("observer_watch", format!("{clean_id}: watched={watched}"))
 }
 
-/// Pins or unpins a combat replay ID, persisting into `db.world.w_observer_state` (`RC5A-P1-21`).
+fn descriptor_replay_id(v: &Value) -> Option<&str> {
+    v.get("replay_id")
+        .or_else(|| v.get("id"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+}
+
+/// Pins or unpins a combat replay ID, persisting into `db.world.w_observer_state` (`RC5A-P1-21`, `RC17-5A-04`).
 pub fn observer_pin_replay(replay_id: &str, pinned: bool, ctx: &mut ActionCtx<'_>) -> Reply {
     let clean_id = replay_id.trim();
     if clean_id.is_empty() {
@@ -307,9 +503,20 @@ pub fn observer_pin_replay(replay_id: &str, pinned: bool, ctx: &mut ActionCtx<'_
             .and_then(Value::as_array)
             .is_some_and(|arr| {
                 arr.iter()
-                    .any(|v| v.get("id").and_then(Value::as_str) == Some(clean_id))
+                    .any(|v| descriptor_replay_id(v) == Some(clean_id))
             });
-        if !key_present && !in_host && !in_db {
+        let found_desc = ctx.db.world.w_observer_state.as_ref().and_then(|obs| {
+            ["replay_descriptors", "pinned_replay_descriptors"]
+                .iter()
+                .find_map(|key| {
+                    obs.get(*key)
+                        .and_then(Value::as_array)?
+                        .iter()
+                        .find(|v| descriptor_replay_id(v) == Some(clean_id))
+                        .cloned()
+                })
+        });
+        if !key_present && !in_host && !in_db && found_desc.is_none() {
             return err("replay_not_found", format!("replay '{clean_id}' not found"));
         }
         if !key_present {
@@ -322,8 +529,35 @@ pub fn observer_pin_replay(replay_id: &str, pinned: bool, ctx: &mut ActionCtx<'_
             }
             ctx.pinned_replays.push(clean_id.to_owned());
         }
+        if let Some(desc) = found_desc {
+            let obs = ctx
+                .db
+                .world
+                .w_observer_state
+                .get_or_insert_with(Default::default);
+            let mut archived = obs
+                .get("pinned_replay_descriptors")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
+            if !archived
+                .iter()
+                .any(|v| descriptor_replay_id(v) == Some(clean_id))
+            {
+                archived.push(desc);
+                obs.insert(
+                    "pinned_replay_descriptors".to_owned(),
+                    Value::Array(archived),
+                );
+            }
+        }
     } else {
         ctx.pinned_replays.retain(|r| r != clean_id);
+        if let Some(obs) = ctx.db.world.w_observer_state.as_mut()
+            && let Some(Value::Array(archived)) = obs.get_mut("pinned_replay_descriptors")
+        {
+            archived.retain(|v| descriptor_replay_id(v) != Some(clean_id));
+        }
     }
     sync_observer_state_to_db(ctx);
     ack(
@@ -332,8 +566,9 @@ pub fn observer_pin_replay(replay_id: &str, pinned: bool, ctx: &mut ActionCtx<'_
     )
 }
 
-/// Configures storyteller preset/dials while blocking `bypass_caps`/`sandbox` in Mortal mode
-/// and marking `session.cheated = true` on post-startup/custom mortal mutations (`RC5A-P1-12`).
+/// Configures storyteller preset/dials while gating `bypass_caps`/`sandbox` strictly on sandbox
+/// consent (`playthrough_mode == "sandbox" || sandbox_latched`), whitelisting dial override keys,
+/// and monotonically latching `sandbox_latched` + `cheated` (`RC5A-P1-12`, `RC16-5A-30`).
 pub fn set_storyteller_rules(
     preset: &str,
     overrides: std::collections::BTreeMap<String, String>,
@@ -345,22 +580,68 @@ pub fn set_storyteller_rules(
             format!("invalid storyteller preset '{preset}'"),
         );
     };
-    let is_sandbox = ctx.session.playthrough_mode == "sandbox";
-    // RC15-5A-02: only a DETACHED observer (no embodied player) escapes the mortal rules; an
-    // embodied mortal temporarily viewing in observer mode stays subject to them.
+    let sandbox_consent = has_sandbox_consent(ctx.session, ctx.db);
+    // RC15-5A-02 / RC16-5A-30: Read-Only Observer (no sandbox consent) cannot activate sandbox/bypass_caps.
     let is_observer = ctx.session.player_id.trim().is_empty()
         && (*ctx.observer_mode || ctx.session.playthrough_mode == "observer");
     let wants_bypass = canon == "sandbox"
         || overrides
             .get("bypass_caps")
             .is_some_and(|v| matches!(v.trim(), "true" | "1"));
-    if wants_bypass && !is_sandbox && !is_observer {
-        return err(
-            "forbidden_in_mortal",
-            "Storyteller sandbox/bypass_caps rules are forbidden in Mortal mode.",
-        );
+    if wants_bypass && !sandbox_consent {
+        return if is_observer {
+            err(
+                "needs_sandbox_consent",
+                "Enable sandbox mode before activating bypass_caps or sandbox storyteller rules.",
+            )
+        } else {
+            err(
+                "forbidden_in_mortal",
+                "Storyteller sandbox/bypass_caps rules are forbidden in Mortal mode.",
+            )
+        };
     }
-    if !is_sandbox && !is_observer {
+    // RC16-5A-30: Whitelist storyteller dial keys against `gd.observer_mode.storyteller_rules["bounds"]`
+    // (fallback canonical set) so unknown bogus keys never pollute `w_storyteller_rules`.
+    let gd_bounds = ctx
+        .game_data
+        .and_then(|gd| gd.observer_mode.storyteller_rules.get("bounds"))
+        .and_then(DataVal::as_map);
+    const FALLBACK_DIALS: &[&str] = &[
+        "mortality_mult",
+        "breakthrough_mult",
+        "qi_mult",
+        "war_mult",
+        "arc_tempo_mult",
+        "crisis_freq_mult",
+        "bt_chance_mult",
+        "trib_lethality_mult",
+        "econ_mult",
+    ];
+    for k in overrides.keys() {
+        if k == "bypass_caps" {
+            continue;
+        }
+        let known = gd_bounds.map_or_else(
+            || FALLBACK_DIALS.contains(&k.as_str()),
+            |b| b.contains_key(k) || FALLBACK_DIALS.contains(&k.as_str()),
+        );
+        if !known {
+            return err(
+                "invalid_override_key",
+                format!("Unknown storyteller override key '{k}'."),
+            );
+        }
+    }
+    if wants_bypass {
+        ctx.session.cheated = true;
+        let obs = ctx
+            .db
+            .world
+            .w_observer_state
+            .get_or_insert_with(Default::default);
+        obs.insert("sandbox_latched".to_owned(), Value::Bool(true));
+    } else if !sandbox_consent && !is_observer {
         let start_year = ctx
             .db
             .world
@@ -384,7 +665,8 @@ pub fn set_storyteller_rules(
         }
     }
 
-    let mut rules = crate::ticker::helpers_cycles::storyteller_rules_for_preset(canon);
+    let mut rules =
+        crate::ticker::helpers_cycles::storyteller_rules_for_preset_with_gd(ctx.game_data, canon);
     for (k, v) in &overrides {
         let trimmed = v.trim();
         if k == "bypass_caps" {
@@ -393,10 +675,13 @@ pub fn set_storyteller_rules(
         } else if let Ok(num) = trimmed.parse::<f64>()
             && num.is_finite()
         {
-            let (lo, hi) = match k.as_str() {
-                "arc_tempo_mult" | "crisis_freq_mult" => (0.5, 2.5),
-                _ => (0.5, 2.0),
-            };
+            let (lo, hi) = gd_bounds
+                .and_then(|b| b.get(k)?.as_list())
+                .and_then(|arr| Some((arr.first()?.as_f64()?, arr.get(1)?.as_f64()?)))
+                .unwrap_or(match k.as_str() {
+                    "arc_tempo_mult" | "crisis_freq_mult" => (0.5, 2.5),
+                    _ => (0.5, 2.0),
+                });
             rules.insert(k.clone(), json!(num.clamp(lo, hi)));
         }
     }
@@ -470,107 +755,4 @@ pub fn set_art_guard(art_id: &str, guard_mode: &str, ctx: &mut ActionCtx<'_>) ->
         );
     }
     ack("set_art_guard", format!("{art_id}: guard={guard_mode}"))
-}
-
-/// Burns formation lay fuel (`MoneyCause::Custom("burn_formation")`) for `pid` at live combat
-/// entry (`RC14-5A-25`, paired with `RC14-5C-07`). Call AFTER compiling the combat build so
-/// `build_diagram_panel_payload` evaluates affordability against the pre-burn purse; returns
-/// `true` iff fuel was paid (or `0` needed) for a laid formation, `false` otherwise.
-pub(crate) fn charge_formation_lay_fuel(
-    db: &mut sim_state::WorldDb,
-    gd: &sim_data::GameData,
-    pid: sim_core::PersonId,
-    is_blind: bool,
-    force_diagram_always: bool,
-) -> bool {
-    use crate::views::fight::fight_compile::fight_compile_extra::{
-        diagram_fuel_cost, diagram_level_eff, diagram_open_node_count, parse_known_diagrams,
-        resolve_diagram_id, starter_diagram_id,
-    };
-    use sim_state::{Holder, MoneyCause};
-
-    let Some(person) = db.people.get(pid).cloned() else {
-        return false;
-    };
-    let eff_blind = is_blind
-        || person
-            .extras
-            .get("diagram_blind")
-            .or_else(|| person.extras.get("fight_blind"))
-            .and_then(Value::as_bool)
-            .unwrap_or(false)
-        || person
-            .extras
-            .get("fight_situation")
-            .and_then(Value::as_str)
-            .is_some_and(|s| s.eq_ignore_ascii_case("blind"));
-    let diagram_always = force_diagram_always
-        || person
-            .extras
-            .get("diagram_always")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
-    let diag = if person.is_player {
-        let primary = if eff_blind {
-            person.diagram_preset_ambush.as_ref()
-        } else {
-            person.diagram_preset_foreseen.as_ref()
-        };
-        let secondary = if eff_blind {
-            person.diagram_preset_foreseen.as_ref()
-        } else {
-            person.diagram_preset_ambush.as_ref()
-        };
-        primary
-            .filter(|d| resolve_diagram_id(d).is_some())
-            .or_else(|| secondary.filter(|d| resolve_diagram_id(d).is_some()))
-            .or(person.diagram.as_ref())
-    } else {
-        person
-            .diagram
-            .as_ref()
-            .filter(|d| resolve_diagram_id(d).is_some())
-            .or(person.diagram_preset_foreseen.as_ref())
-            .or(person.diagram_preset_ambush.as_ref())
-    };
-    let Some(diag) = diag else {
-        return false;
-    };
-    let Some(did) = resolve_diagram_id(diag) else {
-        return false;
-    };
-    let Some(def) = gd.crafting_diagrams.diagrams.get_by_key(did) else {
-        return false;
-    };
-    if person.is_player {
-        let known = parse_known_diagrams(&person);
-        if !known.contains_key(did) && did != starter_diagram_id(gd) {
-            return false;
-        }
-    }
-    let laid = diag.lay && (diagram_always || !eff_blind);
-    if !laid {
-        return false;
-    }
-    let level_eff = diagram_level_eff(gd, &person, diag.level.max(1), def);
-    let open_n = diagram_open_node_count(def, level_eff);
-    let need = diagram_fuel_cost(gd, open_n, def.grade, level_eff, person.realm_index);
-    if need <= 0.0 {
-        return true;
-    }
-    let holder = if db.ledger.player_id() == Some(pid) {
-        Holder::Player
-    } else {
-        Holder::Npc(pid)
-    };
-    if db.ledger.balance(&holder) + 1e-9 < need {
-        return false;
-    }
-    db.ledger
-        .burn(
-            &holder,
-            need,
-            &MoneyCause::Custom("burn_formation".to_owned()),
-        )
-        .is_ok()
 }

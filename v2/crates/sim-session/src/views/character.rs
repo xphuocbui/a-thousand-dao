@@ -6,14 +6,18 @@ mod character_inventory;
 #[path = "character_sheet.rs"]
 mod character_sheet;
 
-pub use character_inventory::{InventoryQuery, build_inventory, build_inventory_with_graphs};
+pub(crate) use character_inventory::format_item_stat_labels;
+pub use character_inventory::{
+    InventoryQuery, build_inventory, build_inventory_with_graphs,
+    build_inventory_with_graphs_for_locale,
+};
 pub(crate) use character_sheet::build_full_character_sheet_with_graphs;
 use character_sheet::{build_known_manuals, compute_cultivation_land_factors};
 
 use serde_json::Value;
 use sim_api::{
     CharacterTieSummaryDto, CharacterView, CongPhapSlotDto, EquipSlotDto, FormationSummaryDto,
-    StatSheetRowDto, TraitRowDto,
+    PlainArtEntryDto, StatSheetRowDto, TraitRowDto,
 };
 use sim_core::{Breakdown, OrdMap, PersonId, PlaceId};
 use sim_data::{GameData, ItemRecord, PersonRecord};
@@ -22,7 +26,7 @@ use sim_rules::character::{
     khi_huyet_max, lifespan_max, linh_luc, than_thuc,
 };
 use sim_rules::cultivation::cong_phap::CongPhapConfig;
-use sim_rules::cultivation::ladder::{level_cap, level_cost};
+use sim_rules::cultivation::ladder::{level_cap, level_cost, rating_power_number};
 use sim_rules::cultivation::rules::cultivation_rate;
 use sim_state::{SessionState, WorldDb, parse_prefixed_id};
 
@@ -133,43 +137,54 @@ pub fn build_character_detail_with_graphs(
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(str::to_owned);
-    // RC15-5C-37: secret-realm defense in depth; another character's hidden location never leaks.
+    // RC15-5C-37 & RC16-5C-15: secret-realm defense in depth; never leak hidden location or
+    // compute `tu_vi_rate_season` from a hidden place's density/shares.
     let loc_hidden = !person.is_player
         && clean_loc_id
             .as_deref()
             .and_then(|s| parse_prefixed_id::<PlaceId>("l", s))
             .and_then(|lid| db.places.get(lid))
             .is_some_and(|pl| pl.hidden == Some(true));
-    let (local_density, divine_qi_mult) = clean_loc_id
-        .as_deref()
-        .or_else(|| person.home_id.as_deref().filter(|s| !s.trim().is_empty()))
-        .and_then(|s| parse_prefixed_id::<PlaceId>("l", s))
-        .and_then(|lid| db.places.get(lid))
-        .map_or((1.0, 1.0), |pl| {
-            let d = pl
-                .qi
-                .as_ref()
-                .and_then(|q| q.get("land_density"))
-                .and_then(Value::as_f64)
-                .or(pl.density)
-                .unwrap_or(1.0);
-            let dq = pl
-                .extras
-                .get("qi_mult_divine")
-                .or_else(|| pl.qi.as_ref().and_then(|q| q.get("divine_qi_mult")))
-                .and_then(Value::as_f64)
-                .unwrap_or(1.0)
-                .clamp(0.25, 5.0);
-            (d, dq)
-        });
-    let at_home = person
-        .home_id
-        .as_deref()
-        .filter(|s| !s.trim().is_empty())
-        .is_some_and(|hid| clean_loc_id.as_deref() == Some(hid));
-    let (abode_work_density, land_match_mult) =
-        compute_cultivation_land_factors(person, db, gd, &linh_can, at_home);
-    let eff_density = (local_density * divine_qi_mult + abode_work_density).max(0.1);
+    let at_home = !loc_hidden
+        && person
+            .home_id
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .is_some_and(|hid| clean_loc_id.as_deref() == Some(hid));
+    let (eff_density, land_match_mult) = if loc_hidden {
+        (1.0, 1.0)
+    } else {
+        let (abode_work_density, lm) =
+            compute_cultivation_land_factors(person, db, gd, &linh_can, at_home);
+        let d = if game_data.is_some() {
+            crate::actions::land_density::stacked_density(db, gd, person, &sheet).max(0.1)
+        } else {
+            let (local_density, divine_qi_mult) = clean_loc_id
+                .as_deref()
+                .or_else(|| person.home_id.as_deref().filter(|s| !s.trim().is_empty()))
+                .and_then(|s| parse_prefixed_id::<PlaceId>("l", s))
+                .and_then(|lid| db.places.get(lid))
+                .map_or((1.0, 1.0), |pl| {
+                    let ld = pl
+                        .qi
+                        .as_ref()
+                        .and_then(|q| q.get("land_density"))
+                        .and_then(Value::as_f64)
+                        .or(pl.density)
+                        .unwrap_or(1.0);
+                    let dq = pl
+                        .extras
+                        .get("qi_mult_divine")
+                        .or_else(|| pl.qi.as_ref().and_then(|q| q.get("divine_qi_mult")))
+                        .and_then(Value::as_f64)
+                        .unwrap_or(1.0)
+                        .clamp(0.25, 5.0);
+                    (ld, dq)
+                });
+            (local_density * divine_qi_mult + abode_work_density).max(0.1)
+        };
+        (d, lm)
+    };
     let stats = collect_stat_rows(
         gd,
         person,
@@ -207,12 +222,13 @@ pub fn build_character_detail_with_graphs(
     let ties = build_tie_summaries(pid, db, game_data, abs_season);
     let formation = build_formation_summary(person, gd);
 
-    // Exclude retired/departed `"gone"` ratings (`RC505-P1-37`).
+    // Exclude retired/departed `"gone"` ratings (`RC505-P1-37`) and emit `power_number` (`RC18-5C-01`).
     let combat_rating = db
         .ratings
         .get(&person.id)
         .filter(|r| r.state.as_deref() != Some("gone"))
-        .and_then(|r| r.base.map(|b| b + r.offset.unwrap_or(0.0)).or(r.prev));
+        .and_then(|r| r.base.map(|b| b + r.offset.unwrap_or(0.0)).or(r.prev))
+        .map(|raw| game_data.map_or(raw, |d| rating_power_number(d, raw) as f64));
     let max_life = if game_data.is_some() {
         lifespan_max(person, gd, &sheet).total
     } else {
@@ -231,6 +247,29 @@ pub fn build_character_detail_with_graphs(
         .and_then(|ppid| db.people.get(ppid))
         .is_some_and(|player| super::is_co_residing(db, player, person));
     let known_manuals = build_known_manuals(person, gd);
+    let plain_arts: Vec<PlainArtEntryDto> = game_data
+        .map(|d| {
+            super::fight::fight_compile::regular_combat_art_ids_for_person(person, db, d, graphs)
+                .into_iter()
+                .map(|(art_id, name)| PlainArtEntryDto { art_id, name })
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut qualified_variant_elems: Vec<String> = linh_can
+        .variants
+        .iter()
+        .filter(|(vid, pur)| **pur > 0.0 || linh_can.purity(vid) > 0.0)
+        .map(|(vid, _)| vid.clone())
+        .collect();
+    for v in ["loi", "am", "hon_don", "bang", "quang", "phong"] {
+        if linh_can.has(v) {
+            qualified_variant_elems.push(v.to_owned());
+        }
+    }
+    qualified_variant_elems.sort();
+    qualified_variant_elems.dedup();
+    let sex = person.gender.clone();
+    let portrait_path = super::resolve_portrait_path_with_data(person, db, game_data);
 
     Some(CharacterView {
         person_id: person.id.clone(),
@@ -263,6 +302,10 @@ pub fn build_character_detail_with_graphs(
         co_residing,
         sect_rank_id,
         known_manuals,
+        plain_arts,
+        qualified_variant_elems,
+        sex,
+        portrait_path,
     })
 }
 
@@ -419,6 +462,36 @@ fn collect_stat_rows(
             breakdown,
         });
     }
+    // RC16-5C-10 (`R9_H19-14`): surface owned/qualified variant spiritual roots alongside base roots.
+    for (vid, &base_val) in linh_can.variants.iter() {
+        let road_purity = linh_can.road.get(vid).copied().unwrap_or(0.0);
+        let total = (base_val + road_purity).max(0.0);
+        if total <= 0.0 {
+            continue;
+        }
+        let key = format!("linh_can_{vid}");
+        let vname = gd
+            .character_elements
+            .variants
+            .iter()
+            .find(|v| v.get("id").and_then(sim_data::DataVal::as_str) == Some(vid.as_str()))
+            .and_then(|v| v.get("name").and_then(sim_data::DataVal::as_str))
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+            .unwrap_or_else(|| humanize_stat_or_art_label(vid));
+        let mut breakdown = Breakdown::new(&key);
+        breakdown.base("variant", base_val);
+        if road_purity != 0.0 {
+            breakdown.add("dao_do_road", road_purity);
+        }
+        rows.push(StatSheetRowDto {
+            key,
+            label: format!("Linh căn · {vname}"),
+            unit: "flat".to_owned(),
+            total,
+            breakdown,
+        });
+    }
 
     rows
 }
@@ -441,7 +514,7 @@ fn build_cong_phap_slots(person: &PersonRecord, gd: &GameData) -> Vec<CongPhapSl
             .or_else(|| tpl.map(|d| d.name.as_str()).filter(|s| !s.is_empty()))
             .map(str::to_owned)
             .or_else(|| clean_tid.map(humanize_stat_or_art_label))
-            .unwrap_or_else(|| "Empty".to_owned());
+            .unwrap_or_default();
         let layer = tech.and_then(|t| t.layer.or(t.level)).unwrap_or(0).max(0) as u32;
         let elements = tech
             .and_then(|t| t.def.as_deref())
@@ -672,10 +745,11 @@ fn build_formation_summary(person: &PersonRecord, gd: &GameData) -> FormationSum
             || diagram_id.clone().unwrap_or_else(|| "None".to_owned()),
             |d| d.name.clone(),
         );
+    // RC16-5C-16: check schema presence (`!d.slots.is_empty()`), never falling back to stale
+    // `d.placement` when all explicit `d.slots` have been cleared.
     let slotted_arts = diag.map_or(0, |d| {
-        let from_slots = d.slots.iter().filter(|s| s.art_id.is_some()).count();
-        if from_slots > 0 {
-            from_slots as u32
+        if !d.slots.is_empty() {
+            d.slots.iter().filter(|s| s.art_id.is_some()).count() as u32
         } else {
             d.placement.iter().filter(|s| !s.is_empty()).count() as u32
         }

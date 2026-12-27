@@ -56,12 +56,12 @@ describe("Wave 13 8A RC608-P0-01: portals outside inert & monotonic z-index ladd
   it("defines the complete monotonic CSS z-index ladder in rosewood.css", () => {
     const css = fs.readFileSync(path.join(SRC, "theme/rosewood.css"), "utf8");
     const expectedVars = [
-      // HUD stack sits below the window drawer and map lens popover (`IC-W15-M4-INT-02`).
+      // HUD stack sits below the window drawer and map lens popover (`IC-W15-M4-INT-02`, `IC-W16-M4-INT-03`).
       ["--ttd-z-hud-stack", 34],
       ["--ttd-z-drawer", 40],
+      ["--ttd-z-music-popover", 43],
       ["--ttd-z-map-lens", 44],
       ["--ttd-z-fullscreen", 45],
-      ["--ttd-z-music-popover", 48],
       ["--ttd-z-toast", 62],
       ["--ttd-z-places", 66],
       ["--ttd-z-observer-journal", 68],

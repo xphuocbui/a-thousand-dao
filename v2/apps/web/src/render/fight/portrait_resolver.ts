@@ -38,6 +38,30 @@ const ARENA_SECT_URL = "/assets/art/ui_banners/arena_sect_courtyard.png";
 const ARENA_PINE_URL = "/assets/art/ui_banners/arena_pine_ridge.png";
 const ARENA_TRIBULATION_URL = "/assets/art/ui_banners/arena_tribulation_sky.png";
 
+/** Curated disk-verified `1536x864` place paintings matching v1 `_place_backdrop` (`assets/art/places/*.webp`). */
+export const CURATED_PLACE_BACKDROP_URLS: readonly string[] = [
+  "/assets/art/places/1.webp",
+  "/assets/art/places/10.webp",
+  "/assets/art/places/100.webp",
+  "/assets/art/places/1000.webp",
+  "/assets/art/places/1001.webp",
+  "/assets/art/places/1002.webp",
+  "/assets/art/places/1003.webp",
+  "/assets/art/places/1004.webp",
+  "/assets/art/places/1005.webp",
+  "/assets/art/places/1006.webp",
+  "/assets/art/places/1007.webp",
+  "/assets/art/places/1008.webp",
+];
+
+export type ArenaBackdropMode = "tribulation" | "place" | "arena";
+
+export interface ArenaBackdropSpec {
+  readonly url: string;
+  readonly mode: ArenaBackdropMode;
+  readonly fallbackUrl: string;
+}
+
 /** Static safe fallbacks verified to exist on disk. */
 const HARD_FALLBACK_TYPE_A = "/assets/portraits/type/m_youth_loose_low_0.webp";
 const HARD_FALLBACK_TYPE_B = "/assets/portraits/type/m_prime_phuong_minh_high_0.webp";
@@ -336,8 +360,43 @@ export function resolvePortraitFrameUrl(realmIndex: number): string {
   return `/assets/ui/ornaments/frame_portrait_realm_${clamped}.png`;
 }
 
-/** Selects the painted Song-Ming arena backdrop PNG matching fight type and seed. */
-export function resolveArenaBackdropUrl(isTribulation: boolean, fightSeed: string): string {
-  if (isTribulation) return ARENA_TRIBULATION_URL;
+/** Selects the fallback painted arena PNG (`arena_sect_courtyard` / `arena_pine_ridge`). */
+export function resolveArenaFallbackUrl(fightSeed: string): string {
   return stableHash(fightSeed || "default") % 3 === 0 ? ARENA_PINE_URL : ARENA_SECT_URL;
+}
+
+/**
+ * Resolves the primary Duel Scroll backdrop URL and shader mode:
+ * - Tribulation -> procedural storm sky (`mode: "tribulation"`)
+ * - Active place `continentId` or seeded curated `1536x864` place painting (`mode: "place"`)
+ * - Fallback -> `arena_sect_courtyard.png` / `arena_pine_ridge.png` (`mode: "arena"`)
+ */
+export function resolveArenaBackdropSpec(
+  isTribulation: boolean,
+  fightSeed: string,
+  placeContinentId?: number | null,
+): ArenaBackdropSpec {
+  const fallbackUrl = resolveArenaFallbackUrl(fightSeed);
+  if (isTribulation) {
+    return { url: ARENA_TRIBULATION_URL, mode: "tribulation", fallbackUrl };
+  }
+  if (
+    typeof placeContinentId === "number" &&
+    Number.isInteger(placeContinentId) &&
+    placeContinentId > 0
+  ) {
+    return {
+      url: `/assets/art/places/${placeContinentId}.webp`,
+      mode: "place",
+      fallbackUrl,
+    };
+  }
+  const idx = stableHash(fightSeed || "default") % CURATED_PLACE_BACKDROP_URLS.length;
+  const placeUrl = CURATED_PLACE_BACKDROP_URLS[idx] ?? CURATED_PLACE_BACKDROP_URLS[0]!;
+  return { url: placeUrl, mode: "place", fallbackUrl };
+}
+
+/** Selects the painted Song-Ming arena backdrop URL matching fight type and seed. */
+export function resolveArenaBackdropUrl(isTribulation: boolean, fightSeed: string): string {
+  return resolveArenaBackdropSpec(isTribulation, fightSeed).url;
 }

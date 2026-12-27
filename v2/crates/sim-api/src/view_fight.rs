@@ -53,11 +53,40 @@ pub struct DiagramArtPoolDto {
     /// Element slug.
     pub element: String,
     /// Cooldown in seconds.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub cooldown_s: f64,
     /// Art group slug.
     pub group: String,
     /// Active guard mode token.
     pub guard_mode: String,
+}
+
+/// Pre-fight effect prep choice option surfaced on [`FormationBoardView`] (`IC-W16-M1-03`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PrepChoiceDto {
+    /// Owning combat effect identifier.
+    pub effect_id: String,
+    /// Localized choice label.
+    pub label: String,
+    /// Choice mode token (`"select"`, `"slider"`, `"multi"`, ...).
+    #[serde(default)]
+    pub mode: String,
+    /// Minimum numeric selection value when applicable.
+    #[serde(default)]
+    pub min: i32,
+    /// Maximum numeric selection value when applicable.
+    #[serde(default)]
+    pub max: i32,
+    /// Maximum picks allowed when multi-select applies.
+    #[serde(default)]
+    pub max_picks: u32,
+    /// Currently selected choice token or serialized preset value.
+    #[serde(default)]
+    pub selected_choice: String,
+    /// Available choice option keys.
+    #[serde(default)]
+    pub options: Vec<String>,
 }
 
 /// Complete Formation Board view covering all 50 diagrams and live preset state.
@@ -73,8 +102,10 @@ pub struct FormationBoardView {
     /// Active lay mode (`"auto"`, `"always"`, `"save"`).
     pub lay_mode: String,
     /// Estimated spirit stone fuel per activation.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub stone_fuel_cost: f64,
     /// Estimated qi reservation fraction (`0.0..=1.0`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub qi_reserve_share: f64,
     /// All 50 formation diagrams.
     pub diagrams: Vec<DiagramSummaryDto>,
@@ -84,10 +115,25 @@ pub struct FormationBoardView {
     pub art_pool: Vec<DiagramArtPoolDto>,
     /// Slotted pre-fight offensive talisman template ID.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub offense_talisman: Option<String>,
     /// Slotted pre-fight defensive talisman template ID.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub defense_talisman: Option<String>,
+    /// Armed combat belt pill item IDs (`IC-W16-M1-03`).
+    #[serde(default)]
+    pub armed_belt_pills: Vec<String>,
+    /// Chosen Situational Insight (`si`) tag when selected (`IC-W16-M1-03`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub si_chosen_tag: Option<String>,
+    /// Available Situational Insight (`si`) tags (`IC-W16-M1-03`).
+    #[serde(default)]
+    pub si_available_tags: Vec<String>,
+    /// Configurable pre-fight effect prep choices (`IC-W16-M1-03`).
+    #[serde(default)]
+    pub prep_choices: Vec<PrepChoiceDto>,
 }
 
 /// Fighter visual look and starting caps for Fight P4a playback.
@@ -107,18 +153,25 @@ pub struct FighterLookDto {
     /// Primary element slug for palette/aura styling.
     pub element: String,
     /// Maximum HP.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub hp_max: f64,
     /// Maximum Qi.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub qi_max: f64,
     /// Final HP after combat.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub hp_end: f64,
     /// Final Qi after combat.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub qi_end: f64,
     /// Total damage dealt.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub dealt: f64,
     /// Total healing performed.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub healed: f64,
     /// Total ward shield damage absorbed.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub ward_paid: f64,
     /// True if knocked down at fight end.
     pub down: bool,
@@ -145,6 +198,7 @@ pub struct LogRowDto {
     /// Art/status/effect identifier or name.
     pub name: String,
     /// Numeric row parameters.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_vec_finite_f64")]
     pub values: Vec<f64>,
     /// Optional resolved VFX recipe key from `vfx_recipes.json`.
     pub vfx_recipe_key: Option<String>,

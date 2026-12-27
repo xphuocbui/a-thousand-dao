@@ -80,8 +80,9 @@ describe("Wave 13 8B RC608-P1-25 Talismans unslot, slot_index, guards & tier", (
     assert.ok((VALID_UTILITY_CONTEXTS as readonly string[]).includes("evade"));
     assert.ok((VALID_UTILITY_CONTEXTS as readonly string[]).includes("conceal"));
     const arsenalSrc = fs.readFileSync(path.join(TAL_DIR, "TalismanArsenalTab.tsx"), "utf8");
+    const sealBarSrc = fs.readFileSync(path.join(TAL_DIR, "TalismanSealControlBar.tsx"), "utf8");
     const routeSrc = fs.readFileSync(path.join(TAL_DIR, "route.tsx"), "utf8");
     assert.ok(!arsenalSrc.includes("TalismanItemExt"));
-    assert.ok(routeSrc.includes("talismans-seal-source-select") || arsenalSrc.includes("talismans-seal-source-select"));
+    assert.ok(routeSrc.includes("talismans-seal-source-select") || arsenalSrc.includes("talismans-seal-source-select") || sealBarSrc.includes("talismans-seal-source-select"));
   });
 });

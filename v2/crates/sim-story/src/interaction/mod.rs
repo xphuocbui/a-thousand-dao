@@ -18,7 +18,8 @@ pub mod verbs;
 
 pub use dialogue_voice::{
     BilingualLineInput, DialogueLine, HaggleQuoteReq, VoiceProfile, haggle_quote,
-    npc_attitude_band, resolve_voice_profile, select_dialogue_line_bilingual, select_greeting_line,
+    is_npc_haggled_this_season, npc_attitude_band, resolve_su_do_seniority, resolve_voice_profile,
+    select_dialogue_line_bilingual, select_greeting_line,
 };
 pub use season_tick::{compute_npc_opinion, yearly_attitude_drift};
 pub use service::{

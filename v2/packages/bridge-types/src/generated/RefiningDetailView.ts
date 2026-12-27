@@ -42,4 +42,8 @@ active_multi_job_paused: boolean,
 /**
  * Sealable combat arts known by the player (`IC-W15-M4-02`).
  */
-sealable_arts: Array<SealableArtDto>, };
+sealable_arts: Array<SealableArtDto>, 
+/**
+ * Variant elements the player qualifies to attune during refining (`IC-W16-M1-04`).
+ */
+qualified_variant_elems: Array<string>, };

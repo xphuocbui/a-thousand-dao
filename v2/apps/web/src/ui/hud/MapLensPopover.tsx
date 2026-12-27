@@ -104,8 +104,8 @@ export const MAP_LENS_OPTIONS: readonly LensOption[] = [
     label: "Diplomatic",
     labelVi: "Ngoại giao",
     labelZh: "外交势力",
-    hint: "Sect wars, feuds & alliances",
-    hintVi: "Chiến tranh, thù oán và đồng minh",
+    hint: "Sect relations & alignment",
+    hintVi: "Quan hệ và thế lực tông môn",
     hintZh: "宗门战事、仇怨与邦交",
   },
   {
@@ -149,11 +149,11 @@ const POPOVER_STYLE: CSSProperties = {
   bottom: `var(--ttd-map-bottom-safe, ${MAP_BOTTOM_SAFE_MARGIN_PX}px)`,
   left: "50%",
   transform: "translateX(-50%)",
-  width: 396,
+  width: 440,
   maxWidth: "calc(100vw - 24px)",
   maxHeight: "calc(100vh - 180px)",
   overflowY: "auto",
-  padding: 10,
+  padding: 12,
   zIndex: "var(--ttd-z-map-lens, 44)",
 };
 
@@ -305,13 +305,23 @@ export function MapLensPopover({
               title={shortcutHint}
               data-testid={`lens-option-${opt.id}`}
               className={`ttd-btn ttd-btn-compact ${isActive ? "ttd-btn-active" : ""}`}
-              style={{ textAlign: "left", padding: "5px 8px" }}
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "flex-start",
+                gap: 2,
+                textAlign: "left",
+                padding: "6px 9px",
+                minWidth: 0,
+                whiteSpace: "normal",
+                lineHeight: 1.25,
+              }}
               onClick={() => onSelectLens(opt.id)}
             >
-              <div style={{ fontWeight: isActive ? 700 : 500 }}>
+              <div style={{ fontWeight: isActive ? 700 : 500, whiteSpace: "normal" }}>
                 {localized(l10n, locale, `ui.map.lens.${opt.id}.label`, opt.label, opt.labelVi, opt.labelZh)}
               </div>
-              <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
+              <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)", whiteSpace: "normal", overflowWrap: "break-word", lineHeight: 1.3 }}>
                 {localized(l10n, locale, `ui.map.lens.${opt.id}.hint`, opt.hint, opt.hintVi, opt.hintZh)}
               </div>
             </button>

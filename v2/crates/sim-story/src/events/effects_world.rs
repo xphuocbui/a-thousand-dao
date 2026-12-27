@@ -135,24 +135,13 @@ pub(super) fn resolve_strict_local_market(
     active.then(|| sim_state::MarketKey(sid.to_owned()))
 }
 
-/// Returns the active local market pool key for `place_id`, falling back to the first
-/// non-detached `mk:*` market in `db.markets` (or `None` only when `db.markets.is_empty()`).
+/// Returns the active local market pool key strictly for `place_id`'s own region (`RC16-4A-P1-06`).
+/// Never falls back to an unrelated market in another region when a place's region is unmarketed.
 pub(super) fn resolve_default_market_pool(
     db: &WorldDb,
     place_id: &str,
 ) -> Option<sim_state::MarketKey> {
-    if let Some(local) = resolve_strict_local_market(db, place_id) {
-        return Some(local);
-    }
-    for (k, m) in db.markets.iter() {
-        if let Some(sid) = k.strip_prefix("mk:")
-            && !sid.is_empty()
-            && m.fields.get("detached").and_then(Value::as_bool) != Some(true)
-        {
-            return Some(sim_state::MarketKey(sid.to_owned()));
-        }
-    }
-    None
+    resolve_strict_local_market(db, place_id)
 }
 
 /// Computes flag expiry preserving `-1` as the permanent sentinel (`RC04-P1-10`).
@@ -212,15 +201,21 @@ pub(super) fn charge_event_stones(
             .and_then(|p| p.location_id.as_deref())
             .unwrap_or("")
     };
+    let explicit_named_payee =
+        !sect_spec.is_empty() || matches!(cause_s, "other_purse" | "victim" | "sect");
     let payee = resolve_payee_holder(db, event, cause_s, sect_spec, true)
         .filter(|to| {
             *to != *from
                 && !matches!(to, Holder::Npc(np) if !db.people.get(*np).is_some_and(|p| p.alive))
         })
         .or_else(|| {
-            resolve_default_market_pool(db, place_ref)
-                .map(Holder::Pool)
-                .filter(|to| *to != *from)
+            (!explicit_named_payee)
+                .then(|| {
+                    resolve_default_market_pool(db, place_ref)
+                        .map(Holder::Pool)
+                        .filter(|to| *to != *from)
+                })
+                .flatten()
         });
     if let Some(to) = payee
         && let Ok(paid) =
@@ -365,27 +360,14 @@ pub(super) fn resolve_payee_holder(
             .unwrap_or("")
     };
     if !sect_spec.is_empty() {
-        return active_sect_id(db, sect_spec).map(Holder::Sect).or_else(|| {
-            is_charge
-                .then(|| resolve_default_market_pool(db, place_ref).map(Holder::Pool))
-                .flatten()
-        });
+        return active_sect_id(db, sect_spec).map(Holder::Sect);
     }
     match source {
-        "other_purse" | "victim" => {
-            let live = event
-                .npc_id
-                .parse::<PersonId>()
-                .ok()
-                .and_then(|pid| resolve_live_person_holder(db, pid));
-            if live.is_some() {
-                live
-            } else if is_charge {
-                resolve_default_market_pool(db, place_ref).map(Holder::Pool)
-            } else {
-                None
-            }
-        }
+        "other_purse" | "victim" => event
+            .npc_id
+            .parse::<PersonId>()
+            .ok()
+            .and_then(|pid| resolve_live_person_holder(db, pid)),
         "sect" => {
             let sid = active_sect_id(db, &event.sect_id)
                 .or_else(|| {
@@ -412,8 +394,11 @@ pub(super) fn resolve_payee_holder(
                                 })
                         })
                 });
-            sid.map(Holder::Sect)
-                .or_else(|| resolve_default_market_pool(db, place_ref).map(Holder::Pool))
+            sid.map(Holder::Sect).or_else(|| {
+                (!is_charge && event.source == "npc")
+                    .then(|| resolve_default_market_pool(db, place_ref).map(Holder::Pool))
+                    .flatten()
+            })
         }
         "stash" => resolve_default_market_pool(db, place_ref).map(Holder::Stash),
         // Default/omitted/"event_reward"/"event_cost"/"commons"/unknown route to local market pool.
@@ -484,17 +469,24 @@ pub(super) fn apply_dao_glimpse(
     if let Some(slot_key) = slot_and_ok
         && let Some(p) = db.people.get_mut(ctx.root_pid)
     {
-        p.extras.insert(
-            "pending_dao_glimpse".to_owned(),
-            json!({
-                "slot_key": slot_key,
-                "category": if cat.is_empty() { "any" } else { cat },
-                "way_id": way,
-                "preferred_ways": pref_ways,
-                "bonus": bonus,
-                "source_event": ctx.event.template_id,
-            }),
+        let mut g_obj = serde_json::Map::new();
+        g_obj.insert("slot_key".to_owned(), Value::String(slot_key));
+        g_obj.insert(
+            "category".to_owned(),
+            Value::String(if cat.is_empty() { "any" } else { cat }.to_owned()),
         );
+        g_obj.insert("focus_category".to_owned(), Value::String(cat.to_owned()));
+        if !way.is_empty() {
+            g_obj.insert("way_id".to_owned(), Value::String(way.to_owned()));
+        }
+        g_obj.insert("preferred_ways".to_owned(), json!(pref_ways));
+        g_obj.insert("bonus".to_owned(), json!(bonus));
+        g_obj.insert(
+            "source_event".to_owned(),
+            Value::String(ctx.event.template_id.clone()),
+        );
+        p.extras
+            .insert("pending_dao_glimpse".to_owned(), Value::Object(g_obj));
         out.lines.push(format!(
             "dao_glimpse:{}:+{bonus}",
             if cat.is_empty() { "any" } else { cat }
@@ -559,6 +551,35 @@ pub(super) fn apply_ascend_or_unseal(
     out: &mut ResolveOutcome,
 ) {
     if effect_type == "ascend_upper_realm" {
+        let cached = crate::data_cache::story_data();
+        let trib_on = ctx
+            .gd
+            .and_then(|d| d.tribulation_rules.config.get("tribulation_enabled"))
+            .or_else(|| {
+                cached
+                    .facts
+                    .rules
+                    .tribulation_rules
+                    .config
+                    .get("tribulation_enabled")
+            })
+            .and_then(sim_data::DataVal::as_bool)
+            .unwrap_or(true);
+        let already_cleared = db.people.get(ctx.root_pid).is_some_and(|p| {
+            p.extras.get("ascended").and_then(Value::as_bool) == Some(true)
+                || p.player_milestones
+                    .as_ref()
+                    .and_then(|ms| ms.get("ascension_tribulation_cleared"))
+                    .and_then(Value::as_bool)
+                    == Some(true)
+        });
+        if trib_on && !already_cleared {
+            out.pending_ascension_tribulation = true;
+            out.pending_ascension = false;
+            out.lines
+                .push("ascend_upper_realm:requires_tribulation".to_owned());
+            return;
+        }
         if let Some(p) = db.people.get_mut(ctx.root_pid) {
             let mut ms = p
                 .player_milestones

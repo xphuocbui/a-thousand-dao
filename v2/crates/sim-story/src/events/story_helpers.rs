@@ -156,33 +156,115 @@ pub(super) fn read_var_bounds(
     (0, fallback_min, fallback_max.max(fallback_min))
 }
 
-/// Renders the authored completion/failure/timeout log for `status` when present.
-pub(super) fn render_story_end_log(
+/// Bilingual story-end chronicle log bundle (`RC18-4A-01` / `IC-W18-M2-03`).
+pub(super) struct StoryEndLogBundle {
+    pub(super) text_vi: String,
+    pub(super) text_en: String,
+    pub(super) l10n_field: String,
+    pub(super) l10n_subs: Map<String, Value>,
+}
+
+/// Renders bilingual completion/failure/timeout logs (`VI` base + `EN` Tier-2 overlay)
+/// together with oracle `l10n_*` metadata fields.
+pub(super) fn render_story_end_log_bilingual(
     db: &WorldDb,
     st_def: Option<&StoryTemplate>,
+    story_id: &str,
     story_name: &str,
     root_id: &str,
+    other_id: &str,
     status: &str,
-) -> String {
-    let Some(raw) = st_def.and_then(|d| d.end_logs.get(status)) else {
-        return format!("{story_name} ({status})");
-    };
+) -> StoryEndLogBundle {
     let mut subs = OrdMap::new();
     subs.insert("story_name".to_owned(), story_name.to_owned());
-    if let Some(root_name) = root_id
+    if let Some(root) = root_id
         .parse::<PersonId>()
         .ok()
         .and_then(|pid| db.people.get(pid))
-        .map(|p| p.name.clone())
     {
-        subs.insert("root".to_owned(), root_name.clone());
-        subs.insert("player".to_owned(), root_name);
+        subs.insert("root".to_owned(), root.name.clone());
+        subs.insert("player".to_owned(), root.name.clone());
+        if let Some(place_name) = root
+            .location_id
+            .as_deref()
+            .and_then(crate::data_cache::parse_place_id_any)
+            .and_then(|pl| db.places.get(pl))
+            .map(|p| p.name.clone())
+            .filter(|s| !s.is_empty())
+        {
+            subs.insert("place".to_owned(), place_name);
+        }
+        if let Some(sect_name) = root
+            .parsed_sect_id()
+            .and_then(|sid| db.sects.get(sid))
+            .map(|s| s.name.clone())
+            .filter(|s| !s.is_empty())
+        {
+            subs.insert("sect".to_owned(), sect_name);
+        }
     }
-    let rendered = render_text(raw, &subs);
-    if rendered.trim().is_empty() {
-        format!("{story_name} ({status})")
-    } else {
-        rendered
+    if !other_id.is_empty()
+        && let Some(other_name) = other_id
+            .parse::<PersonId>()
+            .ok()
+            .and_then(|pid| db.people.get(pid))
+            .map(|p| p.name.clone())
+            .filter(|s| !s.is_empty())
+    {
+        subs.insert("other".to_owned(), other_name.clone());
+        subs.insert("npc".to_owned(), other_name);
+    }
+
+    let mut l10n_subs = Map::new();
+    for (k, v) in subs.iter() {
+        l10n_subs.insert(k.clone(), Value::String(v.clone()));
+    }
+
+    let l10n_field = match status {
+        "timed_out" | "timeout" => "log_timeout".to_owned(),
+        other => format!("log_{other}"),
+    };
+
+    let raw_vi = st_def.and_then(|d| {
+        d.end_logs.get(status).or_else(|| {
+            (status == "timeout")
+                .then(|| d.end_logs.get("timed_out"))
+                .flatten()
+        })
+    });
+    let text_vi = raw_vi
+        .map(|raw| render_text(raw, &subs))
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| format!("{story_name} ({status})"));
+
+    let cached = crate::data_cache::story_data();
+    let store = &cached.l10n_overlays;
+    let mut subs_en = subs;
+    crate::events::l10n_overlay::localize_event_subs(&mut subs_en, "en");
+    if !story_id.is_empty()
+        && let Some(en_name) = store.resolve_str("en", "events_stories", story_id, "name")
+    {
+        subs_en.insert("story_name".to_owned(), en_name.to_owned());
+    }
+    let text_en = (!story_id.is_empty())
+        .then(|| store.resolve_str("en", "events_stories", story_id, &l10n_field))
+        .flatten()
+        .map(|raw| render_text(raw, &subs_en))
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| {
+            if raw_vi.is_some() {
+                text_vi.clone()
+            } else {
+                let en_story = subs_en.get("story_name").map_or(story_name, String::as_str);
+                format!("{en_story} ({status})")
+            }
+        });
+
+    StoryEndLogBundle {
+        text_vi,
+        text_en,
+        l10n_field,
+        l10n_subs,
     }
 }
 

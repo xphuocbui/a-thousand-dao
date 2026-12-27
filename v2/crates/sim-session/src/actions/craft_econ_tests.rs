@@ -610,7 +610,12 @@ fn phu_bao_sealing_schema_tradable_and_multi_end_cancel() {
             > 0
     );
     assert!(pb.v_q0.unwrap_or(0.0) > 0.0 && pb.value.unwrap_or(0.0) > 0.0);
-    assert_eq!(h_ok.db().items.get(i40).and_then(|i| i.qty), Some(1.0));
+    // RC16-5A-14: Phù Bảo sealing preserves source item (`qty` stays `2.0`, unreserved).
+    assert_eq!(h_ok.db().items.get(i40).and_then(|i| i.qty), Some(2.0));
+    assert_eq!(
+        h_ok.db().items.get(i40).and_then(|i| i.reserved),
+        Some(false)
+    );
     assert_eq!(
         validate_outbound_item(h_ok.db(), pid, "l1", pb_id, false),
         Ok(())

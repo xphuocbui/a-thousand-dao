@@ -7,7 +7,9 @@ use sim_data::{DataVal, GameData, ItemRecord, PersonRecord};
 use sim_rules::character::stat_sheet::StatSheet;
 
 use super::fight_companions::SCOPE_TO_ENGINE;
-use super::fight_compile_extra::resolve_diagram_id;
+use super::fight_compile_extra::{
+    is_usable_talisman, resolve_combat_talisman_tier, resolve_diagram_id, sum_talisman_stack_qty,
+};
 pub(super) use super::fight_compile_phu_bao::{
     GuardLookup, PrepApplyCtx, PrepDef, PrepOff, apply_fight_prep_effects, collect_phu_bao_json,
     has_slotted_shield_ward, parse_default_guard_text, resolve_slot_guards, tal_f, tal_f_vec,
@@ -28,32 +30,12 @@ pub(super) struct TalismanCompileCtx<'a> {
     pub art_cap: usize,
     pub free_talisman_slots: usize,
     pub is_blind: bool,
+    pub situation: &'a str,
     pub ward_obj: &'a mut Value,
     pub body_opt: &'a mut Option<Value>,
     pub arts: &'a mut Vec<Value>,
     pub art_seen: &'a mut Vec<String>,
     pub inline_effects: &'a mut Vec<Value>,
-}
-
-fn is_usable_talisman(x: &ItemRecord) -> bool {
-    x.kind.as_deref().is_none_or(|k| k == "talisman")
-        && x.is_phu_bao != Some(true)
-        && !x.reserved.unwrap_or(false)
-        && !x.consigned.unwrap_or(false)
-        && crate::views::is_item_not_lost_or_destroyed(x)
-        && x.qty.unwrap_or(0.0) > 0.0
-}
-
-fn sum_talisman_stack_qty(owned_items: &[ItemRecord], tpl: &str, tier: i64, max_r: i64) -> i64 {
-    owned_items
-        .iter()
-        .filter(|x| {
-            is_usable_talisman(x)
-                && item_template_id(x) == Some(tpl)
-                && x.tier.or(x.grade).unwrap_or(0).clamp(0, max_r) == tier
-        })
-        .map(|x| gmath::floori(x.qty.unwrap_or(0.0)).max(0))
-        .sum()
 }
 
 pub(super) fn count_ordinary_arts(arts: &[Value]) -> usize {
@@ -89,6 +71,7 @@ pub(super) fn append_slotted_talismans(ctx: TalismanCompileCtx<'_>) {
         art_cap,
         free_talisman_slots,
         is_blind,
+        situation,
         ward_obj,
         body_opt,
         arts,
@@ -122,8 +105,14 @@ pub(super) fn append_slotted_talismans(ctx: TalismanCompileCtx<'_>) {
     );
     // RC15-5C-07: the shield-ward gate applies to players too (`fighter_compiler.gd:2104`).
     let has_shield_ward = has_slotted_shield_ward(person, owned_items, used_ids, gd);
-    let (mut off_prep, mut def_prep) =
-        read_fight_prep(person, owned_items, gd, max_r, (is_blind, has_shield_ward));
+    let (mut off_prep, mut def_prep) = read_fight_prep(
+        person,
+        owned_items,
+        gd,
+        max_r,
+        (is_blind, has_shield_ward),
+        situation,
+    );
     let pouch_ctx = PouchScanCtx {
         person,
         owned_items,
@@ -343,8 +332,12 @@ pub(super) fn append_slotted_talismans(ctx: TalismanCompileCtx<'_>) {
                 continue;
             };
             let t_tier_raw = it.tier.or(it.grade).unwrap_or(0).clamp(0, max_r);
-            // RC15-5C-07: scaled combat talismans never exceed the wielder's realm tier.
-            let t_tier = t_tier_raw.min(person.realm_index.max(0));
+            // RC16-5C-05: reject over-realm scaled talismans (never clamp); preserve `fixed_tier`.
+            let Some(t_tier) =
+                resolve_combat_talisman_tier(tdef, t_tier_raw, person.realm_index.max(0), max_r)
+            else {
+                continue;
+            };
             let summed_qty = sum_talisman_stack_qty(owned_items, tpl, t_tier_raw, max_r);
             if summed_qty <= 0 {
                 continue;
@@ -428,6 +421,7 @@ fn read_fight_prep(
     gd: &GameData,
     max_r: i64,
     (is_blind, has_shield_ward): (bool, bool),
+    situation: &str,
 ) -> (PrepOff, PrepDef) {
     if is_blind {
         return (None, None);
@@ -456,19 +450,25 @@ fn read_fight_prep(
         }
         !person.is_player || sum_talisman_stack_qty(owned_items, tpl, tier as i64, max_r) > 0
     };
+    let has_preset_content = |d: &&sim_data::records_entities::PersonDiagramRecord| {
+        d.offense_talisman
+            .as_deref()
+            .is_some_and(|s| !s.trim().is_empty())
+            || d.defense_talisman
+                .as_deref()
+                .is_some_and(|s| !s.trim().is_empty())
+            || resolve_diagram_id(d).is_some()
+    };
+    // RC16-5C-21: select `diagram_preset_ambush` in `"ambush"` fights and `diagram_preset_foreseen`
+    // in `"foreseen"` fights rather than hardcoding foreseen.
     let active_preset = if person.is_player {
-        person
-            .diagram_preset_foreseen
-            .as_ref()
-            .filter(|d| {
-                d.offense_talisman
-                    .as_deref()
-                    .is_some_and(|s| !s.trim().is_empty())
-                    || d.defense_talisman
-                        .as_deref()
-                        .is_some_and(|s| !s.trim().is_empty())
-                    || resolve_diagram_id(d).is_some()
-            })
+        let sit_preset = if situation.eq_ignore_ascii_case("ambush") {
+            person.diagram_preset_ambush.as_ref()
+        } else {
+            person.diagram_preset_foreseen.as_ref()
+        };
+        sit_preset
+            .filter(has_preset_content)
             .or(person.diagram.as_ref())
     } else {
         person
@@ -646,7 +646,7 @@ fn collect_npc_pouch(
             continue;
         };
         let ptpl = item_template_id(pit).unwrap_or("");
-        let ptier = pit.tier.or(pit.grade).unwrap_or(0).clamp(0, ctx.max_r);
+        let ptier_raw = pit.tier.or(pit.grade).unwrap_or(0).clamp(0, ctx.max_r);
         let Some(ptdef) = ctx.gd.crafting_talismans.talismans.get_by_key(ptpl) else {
             continue;
         };
@@ -656,45 +656,56 @@ fn collect_npc_pouch(
                 .get("requires_pattern")
                 .and_then(DataVal::as_bool)
                 .unwrap_or(false)
-            || ptier > ctx.person.realm_index
         {
             continue;
         }
+        let Some(ptier) = resolve_combat_talisman_tier(
+            ptdef,
+            ptier_raw,
+            ctx.person.realm_index.max(0),
+            ctx.max_r,
+        ) else {
+            continue;
+        };
         let pcat = ptdef
             .fields
             .get("category")
             .and_then(DataVal::as_str)
             .unwrap_or("");
-        if pcat == "fight_prep" && !ctx.is_blind {
-            let puse = ptdef
-                .fields
-                .get("use")
-                .and_then(DataVal::as_str)
-                .unwrap_or("");
-            if puse == "prep_offense" && off_prep.is_none() {
-                let scope = ptdef
+        // RC16-5C-05: nest `if !ctx.is_blind` inside `pcat == "fight_prep"` so `fight_prep`
+        // talismans never fall through into `dual_use_combat` on blind fights.
+        if pcat == "fight_prep" {
+            if !ctx.is_blind {
+                let puse = ptdef
                     .fields
-                    .get("fight_payload")
-                    .and_then(|fp| fp.get("scope"))
-                    .and_then(DataVal::as_list)
-                    .map(|l| {
-                        l.iter()
-                            .filter_map(DataVal::as_str)
-                            .map(str::to_owned)
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                *off_prep = Some((ptpl.to_owned(), ptier as usize, scope));
-            } else if puse == "prep_defense" && def_prep.is_none() {
-                // Gate `huyen_thuan_phu` defense prep on `has_slotted_shield_ward` (`RC14-5C-40`, `fighter_compiler.gd:2104`).
-                let scope_gate = ptdef
-                    .fields
-                    .get("fight_payload")
-                    .and_then(|fp| fp.get("scope_gate"))
+                    .get("use")
                     .and_then(DataVal::as_str)
                     .unwrap_or("");
-                if scope_gate != "has_slotted_shield_ward" || ctx.has_slotted_shield_ward {
-                    *def_prep = Some((ptpl.to_owned(), ptier as usize));
+                if puse == "prep_offense" && off_prep.is_none() {
+                    let scope = ptdef
+                        .fields
+                        .get("fight_payload")
+                        .and_then(|fp| fp.get("scope"))
+                        .and_then(DataVal::as_list)
+                        .map(|l| {
+                            l.iter()
+                                .filter_map(DataVal::as_str)
+                                .map(str::to_owned)
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    *off_prep = Some((ptpl.to_owned(), ptier as usize, scope));
+                } else if puse == "prep_defense" && def_prep.is_none() {
+                    // Gate `huyen_thuan_phu` defense prep on `has_slotted_shield_ward` (`RC14-5C-40`, `fighter_compiler.gd:2104`).
+                    let scope_gate = ptdef
+                        .fields
+                        .get("fight_payload")
+                        .and_then(|fp| fp.get("scope_gate"))
+                        .and_then(DataVal::as_str)
+                        .unwrap_or("");
+                    if scope_gate != "has_slotted_shield_ward" || ctx.has_slotted_shield_ward {
+                        *def_prep = Some((ptpl.to_owned(), ptier as usize));
+                    }
                 }
             }
         } else if pcat == "slotted_combat"

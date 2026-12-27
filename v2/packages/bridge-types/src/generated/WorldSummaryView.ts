@@ -97,19 +97,19 @@ playthrough_status: string,
 /**
  * Current player location biome slug when known.
  */
-biome: string | null, 
+biome?: string | null, 
 /**
  * Current player location region display name when known.
  */
-region_name: string | null, 
+region_name?: string | null, 
 /**
  * Current player location climate band slug when known.
  */
-climate_band: string | null, 
+climate_band?: string | null, 
 /**
  * Current player location ambient temperature in Celsius when known.
  */
-temp_c: number | null, 
+temp_c?: number | null, 
 /**
  * Wake automatically from multi-season retreat when a narrative event fires.
  */

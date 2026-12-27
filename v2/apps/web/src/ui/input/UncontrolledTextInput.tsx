@@ -166,8 +166,7 @@ export function UncontrolledTextInput({
   const handleKeyDown = (ev: KeyboardEvent<HTMLInputElement>): void => {
     if (ev.key === "Escape") {
       if (composingRef.current || isImeComposingEvent(ev.nativeEvent)) {
-        // Cancel IME composition without blurring or committing preedit text (`RC15-8A-P1-08`).
-        ev.preventDefault();
+        // Let OS IME cancel composition preedit natively without closing enclosing modals (`RC16-8A-P1-02`).
         ev.stopPropagation();
         composingRef.current = false;
         return;

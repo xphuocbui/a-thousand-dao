@@ -7,6 +7,8 @@
 
 import type { CSSProperties } from "react";
 import type { TalismanItemDto } from "@ttd/bridge-types";
+import type { SupportedUiLocale } from "../../../l10n/ui_text.js";
+import { trFight } from "./fight_l10n.js";
 
 export const PRESETS = ["default", "foreseen", "ambush"] as const;
 /** Canonical lay modes accepted by Rust `actions/observer.rs:set_diagram_lay` (`RC608-P2-23`). */
@@ -102,20 +104,76 @@ export function filterPrepTalismans<
   T extends Pick<
     TalismanItemDto,
     "item_id" | "name" | "template_id" | "use_kind" | "charges" | "is_phu_bao" | "reserved" | "consigned"
-  >,
+  > & { readonly tier?: number },
 >(
   talismans: readonly T[],
   useMap: ReadonlyMap<string, string>,
   slot: "prep_offense" | "prep_defense",
+  playerRealmIndex?: number | null,
 ): readonly T[] {
+  const maxTier =
+    typeof playerRealmIndex === "number" && Number.isFinite(playerRealmIndex)
+      ? Math.trunc(playerRealmIndex)
+      : null;
   return talismans.filter(
     (t) =>
       t.charges > 0 &&
       !t.is_phu_bao &&
       !t.reserved &&
       !t.consigned &&
+      (maxTier === null || typeof t.tier !== "number" || t.tier <= maxTier) &&
       resolveTalismanUseKind(t, useMap).trim().toLowerCase() === slot,
   );
+}
+
+/** Localized human-readable label for a Formation preset slot (`W21-06-10`). */
+export function formatPresetLabel(preset: string, lang: SupportedUiLocale): string {
+  switch (preset.trim().toLowerCase()) {
+    case "default": return trFight(lang, "Default", "Mặc định", "默认");
+    case "foreseen": return trFight(lang, "Foreseen", "Đã liệu trước", "预见");
+    case "ambush": return trFight(lang, "Ambush", "Phục kích", "伏击");
+    default: return preset;
+  }
+}
+
+/** Localized human-readable label for a Formation lay mode (`W21-06-10`). */
+export function formatLayModeLabel(mode: string, lang: SupportedUiLocale): string {
+  switch (mode.trim().toLowerCase()) {
+    case "auto": return trFight(lang, "Auto", "Tự động", "自动");
+    case "always": return trFight(lang, "Always", "Luôn bố trận", "始终布阵");
+    case "foreseen": return trFight(lang, "Foreseen", "Khi liệu trước", "预见时");
+    case "ambush": return trFight(lang, "Ambush", "Khi phục kích", "伏击时");
+    case "manual": return trFight(lang, "Manual", "Thủ công", "手动");
+    case "off": return trFight(lang, "Off", "Tắt", "关闭");
+    default: return mode;
+  }
+}
+
+/** Localized human-readable label for a Formation slot condition trigger (`W21-06-10`). */
+export function formatConditionLabel(cond: string, lang: SupportedUiLocale): string {
+  switch (cond.trim().toLowerCase()) {
+    case "": return trFight(lang, "Always (open)", "Luôn thi triển", "常开（无条件）");
+    case "hp_le_50": return trFight(lang, "HP ≤ 50%", "Khí huyết ≤ 50%", "气血 ≤ 50%");
+    case "hp_le_30": return trFight(lang, "HP ≤ 30%", "Khí huyết ≤ 30%", "气血 ≤ 30%");
+    case "hp_lt_50": return trFight(lang, "HP < 50%", "Khí huyết < 50%", "气血 < 50%");
+    case "hp_lt_25": return trFight(lang, "HP < 25%", "Khí huyết < 25%", "气血 < 25%");
+    case "qi_ge_25": return trFight(lang, "Qi ≥ 25%", "Linh lực ≥ 25%", "灵力 ≥ 25%");
+    case "qi_ge_40": return trFight(lang, "Qi ≥ 40%", "Linh lực ≥ 40%", "灵力 ≥ 40%");
+    case "qi_ge_65": return trFight(lang, "Qi ≥ 65%", "Linh lực ≥ 65%", "灵力 ≥ 65%");
+    case "foe_hp_le_35": return trFight(lang, "Foe HP ≤ 35%", "Địch ≤ 35% huyết", "敌气血 ≤ 35%");
+    case "cleanse_any": return trFight(lang, "When debuffed", "Khi dính bất lợi", "受负面状态时");
+    case "after_6s": return trFight(lang, "After 6 s", "Sau 6 giây", "开战 6 秒后");
+    default: return cond;
+  }
+}
+
+/** Localized human-readable label for an Art guard mode (`W21-06-10`). */
+export function formatGuardModeLabel(guard: string, lang: SupportedUiLocale): string {
+  const norm = guard.trim().toLowerCase();
+  if (norm === "auto") return trFight(lang, "Auto", "Tự động", "自动");
+  if (norm === "always") return trFight(lang, "Always", "Luôn dùng", "始终施放");
+  if (norm === "manual") return trFight(lang, "Manual", "Thủ công", "手动");
+  return formatConditionLabel(norm, lang);
 }
 
 export function polarityGlyph(pol: string): string {

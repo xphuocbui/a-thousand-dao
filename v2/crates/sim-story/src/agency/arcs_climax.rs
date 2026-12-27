@@ -351,6 +351,41 @@ pub(super) struct ClimaxInput<'a> {
     pub early_buf_span_years: f64,
 }
 
+/// Applies Stage-1 entry beat side effects (`tie_effect` and optional `ripple_family`)
+/// when a new emergent arc is seeded (`RC16-4B-P2-02`, oracle `npc_arc_engine.gd:2607-2636`).
+pub(super) fn apply_stage1_seed_beat(
+    db: &mut WorldDb,
+    pa: PersonId,
+    pb: PersonId,
+    family: &str,
+    arc_id: &str,
+    spec: &StageBeatSpec,
+    ctx: &sim_world::tick_ctx::TickCtx,
+) {
+    let both_alive =
+        db.people.get(pa).is_some_and(|p| p.alive) && db.people.get(pb).is_some_and(|p| p.alive);
+    if both_alive && !spec.tie_effect.is_empty() {
+        apply_stage_tie_effect(db, pa, pb, family, &spec.tie_effect, ctx.abs_season);
+    }
+    if !spec.ripple_family.is_empty() && spec.ripple_chance > 0.0 {
+        let mut rrng = sim_core::GodotPcg32::keyed(
+            ctx.seed,
+            &format!("arc_ripple:{arc_id}:{}:1", ctx.abs_season),
+        );
+        if f64::from(rrng.randf()) < spec.ripple_chance
+            && let Some(p) = db.people.get_mut(pa)
+            && p.alive
+            && !p.is_player
+            && !p.extras.contains_key("forced_arc_family")
+        {
+            p.extras.insert(
+                "forced_arc_family".to_owned(),
+                Value::String(spec.ripple_family.clone()),
+            );
+        }
+    }
+}
+
 /// Resolves any emergent arc stage beat (`stage 1..=4`): optional duel (including stage-3 duels),
 /// intermediate/climax `tie_effect`, vendetta on kill, and causal ripple queuing (`RC4B-P2-25`).
 pub(super) fn resolve_stage_beat(

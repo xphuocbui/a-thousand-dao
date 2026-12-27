@@ -9,6 +9,10 @@ use sim_state::WorldDb;
 
 #[path = "dynamic_ages_gp.rs"]
 mod gp;
+#[path = "dynamic_ages_gp_ops.rs"]
+mod gp_ops;
+#[path = "dynamic_ages_metrics.rs"]
+mod metrics;
 #[path = "dynamic_ages_ruins.rs"]
 mod ruins;
 #[path = "dynamic_ages_score.rs"]
@@ -16,6 +20,7 @@ mod score;
 #[path = "dynamic_ages_telemetry.rs"]
 mod telemetry;
 
+pub use metrics::{avg_market_price_idx, avg_world_qi_ratio};
 pub use ruins::{
     RuinFormSpec, downsample_annual_series, form_ruin, form_ruin_with_cfg, resolve_ruin_delve,
 };
@@ -25,7 +30,6 @@ pub use score::{
     compute_coalition_friction_with_war_mult, compute_power_score, era_transition_margin,
     evaluate_era_scores,
 };
-pub use telemetry::avg_world_qi_ratio;
 
 /// Canonical 6 Dynamic Age archetype IDs in deterministic evaluation order.
 pub const ARCHETYPE_IDS: [&str; 6] = [
@@ -126,8 +130,8 @@ impl Default for DynamicAgesConfig {
             hegemon_overext_ratio: 2.0,
             hegemon_overext_region_share: 0.45,
             hegemon_overext_tenure_years: 40,
-            hegemon_overext_extra_friction: 18.0,
-            hegemon_overext_friction_cap: 55,
+            hegemon_overext_extra_friction: 24.0,
+            hegemon_overext_friction_cap: 68,
             ruin_map_cap: 64,
             ruin_ledger_cap: 128,
             ruin_per_place_cap: 2,
@@ -339,7 +343,7 @@ pub fn tick_annual_spring(
             .or_else(|| ledgers.get("prev_closed_era_id").and_then(Value::as_str))
             .unwrap_or("")
             .to_owned();
-        let war_metrics = telemetry::collect_war_metrics(db, year, Some(&ledgers));
+        let war_metrics = metrics::collect_war_metrics(db, year, Some(&ledgers));
         let (mut living_ht, mut living_na) = (0usize, 0usize);
         for &pid in db.living() {
             if let Some(p) = db.people.get(pid)
@@ -397,7 +401,7 @@ pub fn tick_annual_spring(
                 }
             }
         }
-        let pact_count = telemetry::count_unique_pacts(db);
+        let pact_count = metrics::count_unique_pacts(db);
         let (qi_tide_ebb, qi_tide_surge) = telemetry::qi_tide_terms(year, seed);
         let input = EraScoreInput {
             active_wars: war_metrics.active_wars,
@@ -417,7 +421,8 @@ pub fn tick_annual_spring(
                 .get("auction_vol")
                 .and_then(Value::as_f64)
                 .unwrap_or(0.0),
-            active_crises: eg_crises.max(collapsing_sects).min(4),
+            // `RC16-4B-P2-01`: active crises reflect Evergreen crisis cycles only (no `collapsing_sects` double-count).
+            active_crises: eg_crises.min(4),
             collapsing_sects,
             recent_ruins_10y,
             total_ruins,
@@ -428,8 +433,8 @@ pub fn tick_annual_spring(
                 .get("commons_min_cover")
                 .and_then(Value::as_f64)
                 .unwrap_or(2.0),
-            avg_qi_ratio: telemetry::avg_world_qi_ratio(db),
-            avg_price_idx: telemetry::avg_market_price_idx(db),
+            avg_qi_ratio: metrics::avg_world_qi_ratio(db),
+            avg_price_idx: metrics::avg_market_price_idx(db),
             qi_tide_ebb,
             qi_tide_surge,
             world_seed: seed,
@@ -442,7 +447,7 @@ pub fn tick_annual_spring(
         let (mut best_aid, mut best_sc) = (String::new(), -1.0_f64);
         for aid in ARCHETYPE_IDS {
             if aid != cur_era {
-                let fatigue = telemetry::era_fatigue_mult(&ledgers, aid, cfg);
+                let fatigue = telemetry::era_fatigue_mult(&ledgers, aid, &prev_closed, cfg);
                 let sc = scores.get(&aid.to_owned()).copied().unwrap_or(0.0) * fatigue;
                 if sc > best_sc {
                     best_sc = sc;
@@ -450,15 +455,60 @@ pub fn tick_annual_spring(
                 }
             }
         }
-        let late_fatigue = if age_years > cfg.era_late_fatigue_start_years {
-            f64::from(age_years - cfg.era_late_fatigue_start_years) * cfg.era_late_fatigue_per_year
+        // `RC16-4B-P2-01`: exact oracle `eff_cur_score` fatigue + `early_inertia` + clamped late fatigue.
+        let mut eff_soft_y = score::effective_soft_min_years(seed, start_year_prev, &cur_era, cfg);
+        let dyn_eras_len = ledgers
+            .get("dynamic_eras")
+            .and_then(Value::as_array)
+            .map_or(0, Vec::len);
+        let st_war = input
+            .storyteller_steering
+            .get("war_mult")
+            .copied()
+            .unwrap_or(1.0);
+        let st_crisis = input
+            .storyteller_steering
+            .get("crisis_freq_mult")
+            .copied()
+            .unwrap_or(1.0);
+        let chaos_idx = 0.5 * st_war + 0.5 * st_crisis;
+        let chaotic_opening = cur_era == "great_compact" && dyn_eras_len <= 1 && chaos_idx >= 1.25;
+        if chaotic_opening {
+            let preset_s = db
+                .world
+                .w_storyteller_rules
+                .as_ref()
+                .and_then(|m| m.get("preset"))
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            let chaos_off =
+                (sim_core::fnv1a_32_str(&format!("era_chaos_open:{seed}:{preset_s}")) % 7) as i32;
+            eff_soft_y = (cfg.era_min_years + 2 + chaos_off)
+                .clamp(cfg.era_min_years + 2, cfg.era_min_years + 8);
+        }
+        let fatigue_max = cfg.era_fatigue_max.clamp(0.0, 0.70);
+        let fatigue_t = (f64::from(age_years - eff_soft_y)
+            / f64::from((cfg.era_max_years - eff_soft_y).max(1)))
+        .clamp(0.0, 1.0);
+        let mut eff_cur_score = cur_sc * (1.0 - fatigue_max * fatigue_t);
+        if chaotic_opening {
+            eff_cur_score *= 0.55;
+        }
+        let late_start = cfg.era_late_fatigue_start_years.max(cfg.era_min_years);
+        let late_rate = cfg.era_late_fatigue_per_year.max(0.0);
+        if age_years > late_start && late_rate > 0.0 {
+            eff_cur_score =
+                (eff_cur_score - late_rate * f64::from(age_years - late_start)).max(0.0);
+        }
+        let margin = score::era_transition_margin_for(age_years, eff_soft_y, cfg);
+        let early_inertia = if age_years < eff_soft_y {
+            0.65 * f64::from(eff_soft_y - age_years) / 10.0
         } else {
             0.0
         };
-        let soft_y = score::effective_soft_min_years(seed, start_year_prev, &cur_era, cfg);
         let threshold = cfg
             .era_score_floor
-            .max(cur_sc + score::era_transition_margin_for(age_years, soft_y, cfg) - late_fatigue);
+            .max(eff_cur_score + margin + early_inertia);
         if !best_aid.is_empty() && (age_years >= cfg.era_max_years || best_sc >= threshold) {
             let mut visited = ledgers
                 .get("visited_era_counts")

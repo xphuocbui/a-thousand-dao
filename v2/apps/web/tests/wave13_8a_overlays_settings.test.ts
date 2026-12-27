@@ -219,11 +219,12 @@ describe("Wave 13 8A RC608-P1-15: authoritative Desktop IPC saves, playthrough_s
     }
 
     const menuSrc = fs.readFileSync(path.join(SRC, "ui/overlays/GameMenuOverlay.tsx"), "utf8");
+    const menuStorageSrc = fs.readFileSync(path.join(SRC, "ui/overlays/game_menu_storage.ts"), "utf8");
     const titleSrc = fs.readFileSync(path.join(SRC, "ui/overlays/TitleNewGameModal.tsx"), "utf8");
     assert.ok(menuSrc.includes('playthrough_status === "ended"'));
     assert.ok(menuSrc.includes("byte_len > 0"));
-    assert.ok(menuSrc.includes("Q / F2"));
-    assert.ok(titleSrc.includes("openOverlay(\"game_menu\")"));
+    assert.ok(menuSrc.includes("Q / F2") || menuStorageSrc.includes("Q / F2"));
+    assert.ok(titleSrc.includes('openOverlay("game_menu"'));
   });
 });
 
@@ -247,9 +248,10 @@ describe("Wave 13 8A RC608-P1-16 / Wave 14 IC-W14-M1-01: Settings defaults 80/80
     assert.equal(merged.colorblind, true);
 
     const settingsSrc = fs.readFileSync(path.join(SRC, "ui/settings/SettingsModal.tsx"), "utf8");
+    const retreatSrc = fs.readFileSync(path.join(SRC, "ui/settings/SettingsRetreatSection.tsx"), "utf8");
     assert.ok(settingsSrc.includes("set_retreat_wake_prefs"));
     assert.ok(settingsSrc.includes("extractRetreatWakePrefs"));
-    assert.ok(settingsSrc.includes("max={200}"));
+    assert.ok(settingsSrc.includes("max={200}") || retreatSrc.includes("max={200}"));
     assert.ok(settingsSrc.includes("committedSlidersRef"));
   });
 });
@@ -257,10 +259,11 @@ describe("Wave 13 8A RC608-P1-16 / Wave 14 IC-W14-M1-01: Settings defaults 80/80
 describe("Wave 13 8A RC608-P1-18: PlacesPanelOverlay case-insensitive IDs, sync fund ref, & residents", () => {
   it("normalizes place:L12 -> l12, validates positive finite fund amounts from ref, and renders residents", () => {
     const src = fs.readFileSync(path.join(SRC, "ui/overlays/PlacesPanelOverlay.tsx"), "utf8");
+    const gpSrc = fs.readFileSync(path.join(SRC, "ui/overlays/places_discovery_section.tsx"), "utf8");
     assert.ok(src.includes("/^place:/i"));
     assert.ok(src.includes("toLowerCase()"));
-    assert.ok(src.includes("fundInputRef"));
-    assert.ok(src.includes("!Number.isFinite(amt) || amt <= 0"));
+    assert.ok(src.includes("fundInputRef") || gpSrc.includes("fundInputRef"));
+    assert.ok(src.includes("!Number.isFinite(amt) || amt <= 0") || gpSrc.includes("!Number.isFinite(amt) || amt <= 0"));
     assert.ok(src.includes("data.residents.map("));
     assert.ok(src.includes("<EntityLink"));
   });

@@ -97,6 +97,7 @@ fn compact_dead_strangers_impl(
         return 0;
     }
     let cur_y = i64::from(year);
+    let readonly_obs = crate::pruning::is_readonly_observer_mode(db);
     let mut to_stub: Vec<PersonId> = Vec::new();
     for (pid, p) in db.people.iter() {
         if p.alive
@@ -104,7 +105,7 @@ fn compact_dead_strangers_impl(
             || p.cast_compacted == Some(true)
             || p.is_player
             || Some(pid) == player_id
-            || p.observer_watched == Some(true)
+            || (!readonly_obs && p.observer_watched == Some(true))
             || is_protected(pid)
             || is_prior_or_divine(p)
             || is_cast_or_history(p)
@@ -168,6 +169,7 @@ fn compact_dead_strangers_impl(
                 co_parent_id: old.co_parent_id,
                 master_id: old.master_id,
                 dao_lineage_id: old.dao_lineage_id,
+                su_mon_lineage_id: old.su_mon_lineage_id,
                 breakthrough_ages: old.breakthrough_ages,
                 hoa_than_root_tier: old.hoa_than_root_tier,
                 ever_joined_sect: old.ever_joined_sect,

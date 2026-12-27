@@ -5,7 +5,7 @@ use sim_core::OrdMap;
 
 use super::pack_action::unpack_override_field;
 use super::pack_expr::{
-    j_bool, j_f64, j_i64, j_str, j_strings, unpack_status_spec, val_as_f64_or_bool,
+    j_bool, j_f64, j_i64, j_str, j_strings, unpack_raw_status_spec, val_as_f64_or_bool,
 };
 use super::raw_expr::{compile_raw_action, compile_raw_cond, compile_raw_conds};
 use super::vocab::{compile_raw_read, parse_event_id, parse_mod_key};
@@ -16,15 +16,41 @@ use crate::types::{
     OverrideOp, Pool, ScaleDef, StateDef, TAG_NONE, apply_override, fnv1a_64_nz, rebuild_art_ctx,
 };
 
+fn is_allowed_effect_key(key: &str, allow_fixed: bool) -> bool {
+    matches!(
+        key,
+        "id" | "on"
+            | "filter"
+            | "if"
+            | "scale"
+            | "limit"
+            | "chance"
+            | "held"
+            | "do"
+            | "name"
+            | "text"
+            | "source"
+    ) || (allow_fixed && key == "fixed")
+}
+
 pub fn compile_raw_effect(
     k: &Constants,
     event_alias: &OrdMap<String, EventId>,
     ed: &Value,
     mut bool_mod_pos_out: Option<&mut Vec<(usize, usize)>>,
 ) -> Result<(EffectDef, bool), String> {
+    let Some(ed_obj) = ed.as_object() else {
+        return Err("effect entry must be a Dictionary".to_owned());
+    };
     let eid = j_str(ed, "id");
     if eid.is_empty() {
         return Err("an Effect has no id".to_owned());
+    }
+    let allow_fixed = bool_mod_pos_out.is_some();
+    for ks in ed_obj.keys() {
+        if !is_allowed_effect_key(ks, allow_fixed) {
+            return Err(format!("Effect {eid}: unknown Effect field {ks}"));
+        }
     }
     let fixed = j_bool(ed, "fixed", false);
     let on_s = j_str(ed, "on");
@@ -265,14 +291,14 @@ pub fn compile_raw_override(
         } else if ks == "add_statuses" {
             if let Some(arr) = val.as_array() {
                 for elem in arr {
-                    ov.add_statuses.push(unpack_status_spec(k, elem, true)?);
+                    ov.add_statuses.push(unpack_raw_status_spec(k, elem)?);
                 }
             }
         } else if ks == "statuses" {
             let mut sts = Vec::new();
             if let Some(arr) = val.as_array() {
                 for elem in arr {
-                    sts.push(unpack_status_spec(k, elem, true)?);
+                    sts.push(unpack_raw_status_spec(k, elem)?);
                 }
             }
             ov.ops.push(OverrideOp {
@@ -503,7 +529,7 @@ pub fn compile_raw_art_json(
     }
     if let Some(sts) = ad.get("statuses").and_then(Value::as_array) {
         for elem in sts {
-            art.base.statuses.push(unpack_status_spec(k, elem, true)?);
+            art.base.statuses.push(unpack_raw_status_spec(k, elem)?);
         }
     }
     if let Some(gs) = ad.get("guards").and_then(Value::as_array) {

@@ -2,7 +2,7 @@
 //! combat rules/rankings/reference fighters, cast ratings, Dao Do capabilities,
 //! achievements, codex, economy, l10n config, and presentation configs.
 
-use sim_core::OrdMap;
+use sim_core::{OrdMap, SimError, SimResult};
 
 use crate::data_val::DataVal;
 use crate::def_id::Interner;
@@ -148,8 +148,10 @@ pub struct CastRatingsDef {
     pub schema_version: u32,
     /// Rankings/ratings data version string (`data_version` in `cast_ratings.json`).
     pub data_version: String,
-    /// Asset digest hash.
+    /// Asset digest hash recorded inside `cast_ratings.json`.
     pub asset_digest: String,
+    /// Deterministic 16-hex SHA-256 content digest computed from the loaded combat/build stems.
+    pub computed_asset_digest: String,
     /// World history digest hash.
     pub world_history_version: String,
     /// `world_history.json` schema/data version this precompute targets.
@@ -164,6 +166,38 @@ pub struct CastRatingsDef {
     pub precompute_seed: u32,
     /// Rating entries keyed by cast/beast key (`1,895`).
     pub entries: OrdMap<String, CastRatingEntryDef>,
+}
+
+impl CastRatingsDef {
+    /// Returns `true` when [`Self::computed_asset_digest`] is a populated 16-hex SHA-256
+    /// digest matching `expected_v2_digest`.
+    #[must_use]
+    pub fn matches_computed_digest(&self, expected_v2_digest: &str) -> bool {
+        self.computed_asset_digest.len() == 16
+            && self
+                .computed_asset_digest
+                .bytes()
+                .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+            && self.computed_asset_digest == expected_v2_digest
+    }
+
+    /// Strictly verifies that [`Self::asset_digest`] matches [`Self::computed_asset_digest`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SimError::Invariant`] if `computed_asset_digest` is invalid or differs from
+    /// `asset_digest`.
+    pub fn verify_cast_asset_digest_strict(&self) -> SimResult<()> {
+        if !self.matches_computed_digest(&self.asset_digest) {
+            return Err(SimError::Invariant {
+                reason: format!(
+                    "cast_ratings.asset_digest '{}' does not match computed SHA-256 content digest '{}'",
+                    self.asset_digest, self.computed_asset_digest
+                ),
+            });
+        }
+        Ok(())
+    }
 }
 
 /// Single Dao Do capability definition from `dao_do_capabilities.json` (`25` entries).

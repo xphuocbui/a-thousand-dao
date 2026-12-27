@@ -1,9 +1,9 @@
 {
   "locale": "en",
   "mode": "mortal",
-  "ok": false,
-  "resolution": "1280x720",
-  "run_id": "capture_screen-20261226T191118Z-d66058",
+  "ok": true,
+  "resolution": "1920x1080",
+  "run_id": "capture_screen-20261227T122716Z-fa8336",
   "scene": "res://src/ui/greybox/map_screen.tscn",
   "schema": "ttd.layout_audit.v1",
   "seed": 7,
@@ -87,25 +87,14 @@
           "count": 0,
           "samples": []
         },
-        "finding_count": 2,
+        "finding_count": 0,
         "offscreen_controls": {
           "count": 0,
           "samples": []
         },
         "overlapping_buttons": {
-          "count": 2,
-          "samples": [
-            {
-              "a": "FoeBay(PanelContainer)/@VBoxContainer@83(VBoxContainer)/BaySplitB(HBoxContainer)/FormationPaneB(VBoxContainer)/FormationBoard(Control)/Node_4(Button)",
-              "b": "FoeBay(PanelContainer)/@VBoxContainer@83(VBoxContainer)/BaySplitB(HBoxContainer)/FormationPaneB(VBoxContainer)/FormationBoard(Control)/Node_3(Button)",
-              "intersection": "[1108,535,3x15]"
-            },
-            {
-              "a": "FoeBay(PanelContainer)/@VBoxContainer@83(VBoxContainer)/BaySplitB(HBoxContainer)/FormationPaneB(VBoxContainer)/FormationBoard(Control)/Node_4(Button)",
-              "b": "FoeBay(PanelContainer)/@VBoxContainer@83(VBoxContainer)/BaySplitB(HBoxContainer)/FormationPaneB(VBoxContainer)/FormationBoard(Control)/Node_2(Button)",
-              "intersection": "[1137,535,3x15]"
-            }
-          ]
+          "count": 0,
+          "samples": []
         },
         "untranslated_keys": {
           "count": 0,
@@ -191,9 +180,9 @@
   "totals": {
     "blank_frames": 0,
     "clipped_labels": 0,
-    "finding_count": 2,
+    "finding_count": 0,
     "offscreen_controls": 0,
-    "overlapping_buttons": 2,
+    "overlapping_buttons": 0,
     "shots_audited": 7,
     "untranslated_keys": 0
   }

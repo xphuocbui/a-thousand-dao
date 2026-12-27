@@ -189,8 +189,11 @@ impl Fight {
         }
         match art.base.pool {
             Pool::TamMa => {
-                let need = cost / self.qi_max(side_idx) * 100.0;
-                if self.side(side_idx).tam_ma < need {
+                let Some(share) = safe_qi_share(cost, self.qi_max(side_idx)) else {
+                    return (false, "pool_empty");
+                };
+                let need = share * 100.0;
+                if !need.is_finite() || self.side(side_idx).tam_ma < need {
                     return (false, "pool_empty");
                 }
                 if !dry_run {
@@ -201,14 +204,7 @@ impl Fight {
                 return (true, "");
             }
             Pool::ThanThuc => {
-                let qm = self.qi_max(side_idx);
-                let share = if qm > 0.0 {
-                    cost / qm
-                } else if cost <= 0.0 {
-                    0.0
-                } else {
-                    1.0
-                };
+                let share = safe_qi_share(cost, self.qi_max(side_idx)).unwrap_or(1.0);
                 let ds_p = self.side(side_idx).profile.divine_sense;
                 if ds_p * (1.0 - self.side(side_idx).ts_spent) <= share * ds_p {
                     return (false, "pool_empty");
@@ -337,7 +333,7 @@ impl Fight {
             if ice > 0.0 {
                 let d_cu = self.dsum(side_idx, DKey::CostUp);
                 let fev = Context {
-                    amount: qi_part * ice / (1.0 + d_cu),
+                    amount: qi_part * ice / (1.0 + d_cu).max(0.01),
                     ..Context::default()
                 };
                 self.fire_event(foe_idx, EventId::FoeCostExtra, fev);
@@ -360,5 +356,16 @@ impl Fight {
             call.amount *= 0.65;
         }
         crate::defence::defend(self, call, ctx, tel)
+    }
+}
+
+fn safe_qi_share(cost: f64, qm: f64) -> Option<f64> {
+    if qm > 0.0 {
+        let share = cost / qm;
+        share.is_finite().then_some(share)
+    } else if cost.is_finite() && cost <= 0.0 {
+        Some(0.0)
+    } else {
+        None
     }
 }

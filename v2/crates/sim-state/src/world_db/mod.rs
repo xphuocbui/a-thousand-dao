@@ -701,6 +701,11 @@ impl<'de> Deserialize<'de> for WorldDb {
                     "hook_dirty_people id '{pid}' exceeds {MAX_TABLE_ID}"
                 )));
             }
+            if raw.people.get(pid).is_none() {
+                return Err(serde::de::Error::custom(format!(
+                    "hook_dirty_people id '{pid}' not found in people"
+                )));
+            }
         }
         let mut db = Self {
             people: raw.people,

@@ -4,7 +4,7 @@ use serde_json::{Map, Value, json};
 use sim_core::{ItemId, PersonId};
 use sim_data::{DataVal, GameData, ItemRecord};
 use sim_rules::character::{
-    beasts::colony_slots_total,
+    beasts::{BeastSlotInput, beast_slots_total, colony_slots_total},
     linh_can::LinhCan,
     rules::field_plots,
     stat_sheet::{SheetContext, build_numeric},
@@ -90,11 +90,14 @@ pub fn inherit_abode(db: &mut WorldDb, old_pid: PersonId, new_pid: PersonId) -> 
             .insert("abode_reattune_needed".to_owned(), json!(true));
         heir.extras
             .insert("abode_reattune_seasons".to_owned(), json!(1));
-        heir.extras
-            .insert("abode_inherited_from".to_owned(), Value::String(old_str));
+        heir.extras.insert(
+            "abode_inherited_from".to_owned(),
+            Value::String(old_str.clone()),
+        );
         transferred = true;
     }
     if transferred {
+        let new_str = new_pid.to_string();
         if let Some(old) = db.people.get_mut(old_pid) {
             old.abode_grade = Some(0);
             old.abode_slot = None;
@@ -104,13 +107,16 @@ pub fn inherit_abode(db: &mut WorldDb, old_pid: PersonId, new_pid: PersonId) -> 
         if let Some(old_h) = heir_old_home.as_deref()
             && prev_home.as_deref() != Some(old_h)
         {
-            let _ = release_place_abode_if_owned(db, old_h, &new_pid.to_string());
+            let _ = release_place_abode_if_owned(db, old_h, &new_str);
         }
-        // Sync `places[home_id].qi["abode"]` owner & grade (`RC04-P0-11`).
+        // Sync `places[home_id]` owner_key, `qi["abode"]` (`owner`, `grade`, `state = "claimed"`),
+        // and migrate `qi["layer1"][old_pid]` works onto `qi["layer1"][new_pid]` stripping `"left"`
+        // (`RC04-P0-11`, `RC16-4B-P1-02`).
         if let Some(home_s) = prev_home.as_deref()
             && let Some(pl_id) = crate::data_cache::parse_place_id_any(home_s)
             && let Some(pl) = db.places.get_mut(pl_id)
         {
+            pl.owner_key = Some(Value::String(new_str.clone()));
             let mut qi = pl
                 .qi
                 .as_ref()
@@ -122,9 +128,29 @@ pub fn inherit_abode(db: &mut WorldDb, old_pid: PersonId, new_pid: PersonId) -> 
                 .and_then(Value::as_object)
                 .cloned()
                 .unwrap_or_default();
-            abode.insert("owner".to_owned(), Value::String(new_pid.to_string()));
+            abode.insert("owner".to_owned(), Value::String(new_str.clone()));
             abode.insert("grade".to_owned(), json!(inherited));
+            abode.insert("state".to_owned(), Value::String("claimed".to_owned()));
             qi.insert("abode".to_owned(), Value::Object(abode));
+            if let Some(layer1) = qi.get_mut("layer1").and_then(Value::as_object_mut)
+                && let Some(Value::Object(old_works)) = layer1.remove(&old_str)
+            {
+                let mut new_works = layer1
+                    .get(&new_str)
+                    .and_then(Value::as_object)
+                    .cloned()
+                    .unwrap_or_default();
+                for (wkey, mut wval) in old_works {
+                    if wkey == "left" {
+                        continue;
+                    }
+                    if let Some(wobj) = wval.as_object_mut() {
+                        wobj.remove("left");
+                    }
+                    new_works.insert(wkey, wval);
+                }
+                layer1.insert(new_str, Value::Object(new_works));
+            }
             pl.qi = Some(Value::Object(qi));
         }
         inherited
@@ -187,7 +213,7 @@ fn release_place_abode_if_owned(db: &mut WorldDb, home_s: &str, owner_str: &str)
     {
         ab.insert("owner".to_owned(), Value::String(String::new()));
         ab.insert("grade".to_owned(), json!(0));
-        ab.insert("state".to_owned(), Value::String("ruined".to_owned()));
+        ab.insert("state".to_owned(), Value::String("ruin".to_owned()));
     }
     if pl.owner_key.as_ref().and_then(Value::as_str) == Some(owner_str) {
         pl.owner_key = None;
@@ -226,12 +252,98 @@ pub(super) fn heir_plot_cap(db: &WorldDb, heir_pid: PersonId, eq_ids: &[String])
     field_plots(&lc, gd, &sheet, base_plots).total.max(1.0) as usize
 }
 
+fn person_has_cap16(h: &sim_data::PersonRecord) -> bool {
+    sim_rules::dao::has_capability(h, 16)
+        || h.extras
+            .get("capabilities")
+            .and_then(Value::as_array)
+            .is_some_and(|arr| {
+                arr.iter()
+                    .any(|v| v.as_i64() == Some(16) || v.as_str() == Some("16"))
+            })
+        || h.extras
+            .get("has_cap16")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+}
+
+fn person_has_spirit_garden(
+    h: &sim_data::PersonRecord,
+    gd: &GameData,
+    sheet: &sim_rules::character::stat_sheet::StatSheet,
+) -> bool {
+    if sheet.has_held_effect("Spirit Garden")
+        || sheet.has_flag("spirit_garden")
+        || h.extras
+            .get("has_spirit_garden")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+    {
+        return true;
+    }
+    if h.tree_nodes.is_empty() || gd.dao_do_map.nodes.is_empty() {
+        return false;
+    }
+    gd.dao_do_map.nodes.iter().any(|nd| {
+        h.tree_nodes.contains(&nd.id)
+            && nd.effect.as_deref().is_some_and(|e| {
+                let base = e.split(" (").next().unwrap_or(e).trim();
+                base == "Spirit Garden"
+            })
+    })
+}
+
+/// Computes heir spirit beast slot ceiling via canonical [`beast_slots_total`] (`RC16-4B-P2-09`, `IC-W16-M2-03`).
+pub(super) fn heir_beast_slots_cap(db: &WorldDb, heir_pid: PersonId, eq_ids: &[String]) -> usize {
+    let Some(heir) = db.people.get(heir_pid) else {
+        return 1;
+    };
+    let default_gd = GameData::default();
+    let cached = crate::data_cache::get_cached_story_data();
+    let gd = cached.as_ref().map_or(&default_gd, |c| &c.facts.rules);
+    let items: Vec<ItemRecord> = eq_ids
+        .iter()
+        .filter_map(|s| s.parse::<ItemId>().ok())
+        .filter_map(|id| db.items.get(id).cloned())
+        .collect();
+    let sctx = SheetContext {
+        items: &items,
+        equipped_ids: eq_ids,
+        ..SheetContext::default()
+    };
+    let sheet = build_numeric(heir, gd, &sctx);
+    let bonus_slots = heir
+        .extras
+        .get("bonus_beast_slots")
+        .and_then(Value::as_i64)
+        .unwrap_or(0)
+        .max(0) as f64;
+    let input = BeastSlotInput {
+        than_hon_eff: sheet.effective("than_hon", heir),
+        beast_slots_stat: sheet.total("beast_slots") + bonus_slots,
+        has_cap16: person_has_cap16(heir),
+        has_spirit_garden: person_has_spirit_garden(heir, gd, &sheet),
+    };
+    beast_slots_total(gd, &input).max(1) as usize
+}
+
 /// Scans global `ascension_ids`, `w_succession_escrow["ascension_heirlooms"]`, and ownerless
-/// `ascension_heirloom == true` items (`RC15-4B-P3-10`).
-pub(super) fn collect_global_ascension_item_ids(db: &WorldDb) -> Vec<ItemId> {
+/// `ascension_heirloom == true` items (`RC15-4B-P3-10`, `RC16-4B-P1-03`).
+/// Never steals items currently owned by another living person, place, or sect.
+pub(super) fn collect_global_ascension_item_ids(db: &WorldDb, old_str: &str) -> Vec<ItemId> {
     let mut ids: Vec<ItemId> = Vec::new();
+    let is_claimable = |iid: ItemId| -> bool {
+        db.items.get(iid).is_some_and(|it| {
+            !it.lost.unwrap_or(false)
+                && it
+                    .owner_id
+                    .as_deref()
+                    .is_none_or(|o| o.is_empty() || o == old_str)
+        })
+    };
     let mut push_id = |raw: &str| {
         if let Ok(iid) = raw.trim().parse::<ItemId>()
+            && is_claimable(iid)
             && !ids.contains(&iid)
         {
             ids.push(iid);
@@ -275,6 +387,17 @@ pub(super) fn collect_global_ascension_item_ids(db: &WorldDb) -> Vec<ItemId> {
     ids
 }
 
+/// Clears global ascension heirloom escrow keys after succession consumption (`RC16-4B-P1-03`).
+pub(super) fn clear_ascension_escrow(db: &mut WorldDb) {
+    db.world.extras.shift_remove("ascension_ids");
+    if let Some(esc) = db.world.extras.get_mut("w_succession_escrow") {
+        esc.shift_remove("ascension_heirlooms");
+        if esc.is_empty() {
+            db.world.extras.shift_remove("w_succession_escrow");
+        }
+    }
+}
+
 fn extract_colony_objects(raw: Option<Value>) -> Vec<Map<String, Value>> {
     match raw {
         Some(Value::Array(arr)) => arr
@@ -296,6 +419,42 @@ fn extract_colony_objects(raw: Option<Value>) -> Vec<Map<String, Value>> {
             .collect(),
         _ => Vec::new(),
     }
+}
+
+fn has_beast_pen_in_value(raw: Option<&Value>) -> bool {
+    match raw {
+        Some(Value::Array(arr)) => arr
+            .iter()
+            .any(|v| matches!(v.as_str(), Some("beast_pen" | "linh_thu_vien"))),
+        Some(Value::Object(w)) => {
+            w.get("beast_pen")
+                .or_else(|| w.get("linh_thu_vien"))
+                .and_then(|v| {
+                    v.as_i64()
+                        .or_else(|| v.get("level").and_then(Value::as_i64))
+                })
+                .unwrap_or(0)
+                > 0
+        }
+        _ => false,
+    }
+}
+
+fn has_beast_pen_in_layer1(raw: Option<&Value>) -> bool {
+    let Some(w) = raw.and_then(Value::as_object) else {
+        return false;
+    };
+    ["beast_pen", "linh_thu_vien"].iter().any(|k| {
+        w.get(*k).is_some_and(|entry| match entry {
+            Value::Object(m) => {
+                m.get("left").and_then(Value::as_bool) != Some(true)
+                    && m.get("level").and_then(Value::as_i64).unwrap_or(1) > 0
+            }
+            Value::Number(n) => n.as_i64().unwrap_or(0) > 0,
+            Value::Bool(b) => *b,
+            _ => false,
+        })
+    })
 }
 
 fn colony_species(cd: &Map<String, Value>) -> Option<&str> {
@@ -330,38 +489,19 @@ pub(super) fn inherit_insect_colonies(
             .map(|v| v.level)
             .or_else(|| h.extras.get("ngu_thu_level").and_then(Value::as_i64))
             .unwrap_or(0);
-        let has_pen = h
-            .extras
-            .get("abode_works")
-            .and_then(Value::as_object)
-            .is_some_and(|w| {
-                w.get("beast_pen")
-                    .or_else(|| w.get("linh_thu_vien"))
-                    .and_then(Value::as_i64)
-                    .unwrap_or(0)
-                    > 0
-            })
+        let heir_str = heir_pid.to_string();
+        let has_pen = has_beast_pen_in_value(h.extras.get("abode_works"))
+            || has_beast_pen_in_value(h.extras.get("abode_work_levels"))
             || h.home_id
                 .as_deref()
                 .and_then(crate::data_cache::parse_place_id_any)
                 .and_then(|pid| db.places.get(pid))
-                .and_then(|pl| pl.qi.as_ref()?.get("abode")?.get("works")?.as_object())
-                .is_some_and(|w| {
-                    w.get("beast_pen")
-                        .or_else(|| w.get("linh_thu_vien"))
-                        .and_then(Value::as_i64)
-                        .unwrap_or(0)
-                        > 0
+                .and_then(|pl| pl.qi.as_ref())
+                .is_some_and(|qi| {
+                    has_beast_pen_in_layer1(qi.get("layer1").and_then(|l| l.get(&heir_str)))
+                        || has_beast_pen_in_value(qi.get("abode").and_then(|a| a.get("works")))
                 });
-        let has_cap16 = h
-            .extras
-            .get("capabilities")
-            .and_then(Value::as_array)
-            .is_some_and(|arr| arr.iter().any(|v| v.as_i64() == Some(16)))
-            || h.extras
-                .get("has_cap16")
-                .and_then(Value::as_bool)
-                .unwrap_or(false);
+        let has_cap16 = person_has_cap16(h);
         colony_slots_total(gd, ngu_thu, has_pen, has_cap16).max(1) as usize
     };
 

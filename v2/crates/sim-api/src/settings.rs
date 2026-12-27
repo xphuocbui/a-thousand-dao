@@ -2,8 +2,62 @@
 //!
 //! Strictly excludes simulation state: applying [`SettingsPatch`] never alters `sim_hash` (ADR-0007).
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, de};
 use ts_rs::TS;
+
+fn default_true() -> bool {
+    true
+}
+
+/// Deserializes an optional `u8` slider value from any finite JSON number (`i64`/`u64`/`f64`),
+/// rounding via `sim_core::gmath::round` and saturatingly clamping to `0..=255` (`RC16-1A-P3-02`).
+fn deserialize_clamped_opt_u8<'de, D>(deserializer: D) -> Result<Option<u8>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    struct ClampedOptU8Visitor;
+
+    impl<'de> de::Visitor<'de> for ClampedOptU8Visitor {
+        type Value = Option<u8>;
+
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("null or a finite number")
+        }
+
+        fn visit_none<E: de::Error>(self) -> Result<Self::Value, E> {
+            Ok(None)
+        }
+
+        fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
+            Ok(None)
+        }
+
+        fn visit_some<D2: Deserializer<'de>>(
+            self,
+            deserializer: D2,
+        ) -> Result<Self::Value, D2::Error> {
+            deserializer.deserialize_any(self)
+        }
+
+        fn visit_i64<E: de::Error>(self, v: i64) -> Result<Self::Value, E> {
+            Ok(Some(v.clamp(0, 255) as u8))
+        }
+
+        fn visit_u64<E: de::Error>(self, v: u64) -> Result<Self::Value, E> {
+            Ok(Some(v.min(255) as u8))
+        }
+
+        fn visit_f64<E: de::Error>(self, v: f64) -> Result<Self::Value, E> {
+            if !v.is_finite() {
+                return Err(E::custom("non-finite slider number"));
+            }
+            let rounded = sim_core::gmath::round(v);
+            Ok(Some(rounded.clamp(0.0, 255.0) as u8))
+        }
+    }
+
+    deserializer.deserialize_option(ClampedOptU8Visitor)
+}
 
 /// Full settings snapshot returned by `ViewReq::Settings` and `Command::UpdateSettings`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -25,12 +79,16 @@ pub struct SettingsView {
     /// UI bus volume (`0..=100`).
     pub audio_ui: u8,
     /// Hover delay before root tooltip opens, in seconds (default `0.3`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub tooltip_delay: f64,
     /// Rest timer delay before tooltip locks, in seconds (default `1.0`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub tooltip_lock_delay: f64,
     /// Grace window before unlocked tooltip closes on exit, in seconds (default `0.3`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub tooltip_close_grace: f64,
     /// Warm window where re-hovering skips root delay, in seconds (default `0.5`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub tooltip_warm_window: f64,
     /// Maximum nested tooltip depth before routing to wiki (`1..=5`, default `5`).
     pub tooltip_depth_max: u8,
@@ -47,6 +105,7 @@ pub struct SettingsView {
     /// Enable vertical sync in the desktop/WebGL presentation loop.
     pub vsync: bool,
     /// Combat playback speed multiplier (`0.5`, `1.0`, `2.0`, or `4.0`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub fight_speed: f64,
     /// Automatically pace combat rounds without pausing between exchanges.
     pub fight_auto_pace: bool,
@@ -56,6 +115,18 @@ pub struct SettingsView {
     pub new_player_hints: bool,
     /// Presentation mode for quiet seasons (`"toast"` or `"modal"`).
     pub quiet_season_mode: String,
+    /// Show province/realm border overlays on the world map (`IC-W16-M1-13`).
+    #[serde(default = "default_true")]
+    #[ts(optional = nullable)]
+    pub borders: bool,
+    /// Show the formation diagram overlay during fight playback (`IC-W16-M1-13`).
+    #[serde(default = "default_true")]
+    #[ts(optional = nullable)]
+    pub fight_formation_diagram: bool,
+    /// Start the HUD outliner rail expanded (`IC-W16-M1-13`).
+    #[serde(default = "default_true")]
+    #[ts(optional = nullable)]
+    pub outliner_open: bool,
 }
 
 impl Default for SettingsView {
@@ -84,6 +155,9 @@ impl Default for SettingsView {
             spirit_stone_format: "plain".to_owned(),
             new_player_hints: true,
             quiet_season_mode: "toast".to_owned(),
+            borders: true,
+            fight_formation_diagram: true,
+            outliner_open: true,
         }
     }
 }
@@ -102,33 +176,43 @@ pub struct SettingsPatch {
     #[ts(optional = nullable)]
     pub audio_mute: Option<bool>,
     /// Master bus volume (`0..=100`).
+    #[serde(default, deserialize_with = "deserialize_clamped_opt_u8")]
     #[ts(optional = nullable)]
     pub audio_master: Option<u8>,
     /// Music bus volume (`0..=100`).
+    #[serde(default, deserialize_with = "deserialize_clamped_opt_u8")]
     #[ts(optional = nullable)]
     pub audio_music: Option<u8>,
     /// Ambience bus volume (`0..=100`).
+    #[serde(default, deserialize_with = "deserialize_clamped_opt_u8")]
     #[ts(optional = nullable)]
     pub audio_ambience: Option<u8>,
     /// SFX bus volume (`0..=100`).
+    #[serde(default, deserialize_with = "deserialize_clamped_opt_u8")]
     #[ts(optional = nullable)]
     pub audio_sfx: Option<u8>,
     /// UI bus volume (`0..=100`).
+    #[serde(default, deserialize_with = "deserialize_clamped_opt_u8")]
     #[ts(optional = nullable)]
     pub audio_ui: Option<u8>,
     /// Hover delay before root tooltip opens, in seconds.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
     #[ts(optional = nullable)]
     pub tooltip_delay: Option<f64>,
     /// Rest timer delay before tooltip locks, in seconds.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
     #[ts(optional = nullable)]
     pub tooltip_lock_delay: Option<f64>,
     /// Grace window before unlocked tooltip closes on exit, in seconds.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
     #[ts(optional = nullable)]
     pub tooltip_close_grace: Option<f64>,
     /// Warm window where re-hovering skips root delay, in seconds.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
     #[ts(optional = nullable)]
     pub tooltip_warm_window: Option<f64>,
     /// Maximum nested tooltip depth (`1..=5`).
+    #[serde(default, deserialize_with = "deserialize_clamped_opt_u8")]
     #[ts(optional = nullable)]
     pub tooltip_depth_max: Option<u8>,
     /// Enabled tooltip lock gestures.
@@ -150,6 +234,7 @@ pub struct SettingsPatch {
     #[ts(optional = nullable)]
     pub vsync: Option<bool>,
     /// Combat playback speed multiplier (`0.5`, `1.0`, `2.0`, or `4.0`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
     #[ts(optional = nullable)]
     pub fight_speed: Option<f64>,
     /// Automatically pace combat rounds.
@@ -164,6 +249,18 @@ pub struct SettingsPatch {
     /// Presentation mode for quiet seasons (`"toast"` or `"modal"`).
     #[ts(optional = nullable)]
     pub quiet_season_mode: Option<String>,
+    /// Show province/realm border overlays on the world map (`IC-W16-M1-13`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub borders: Option<bool>,
+    /// Show the formation diagram overlay during fight playback (`IC-W16-M1-13`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub fight_formation_diagram: Option<bool>,
+    /// Start the HUD outliner rail expanded (`IC-W16-M1-13`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub outliner_open: Option<bool>,
 }
 
 impl SettingsView {
@@ -274,6 +371,15 @@ impl SettingsView {
             if matches!(trimmed, "toast" | "modal") {
                 self.quiet_season_mode = trimmed.to_owned();
             }
+        }
+        if let Some(v) = patch.borders {
+            self.borders = v;
+        }
+        if let Some(v) = patch.fight_formation_diagram {
+            self.fight_formation_diagram = v;
+        }
+        if let Some(v) = patch.outliner_open {
+            self.outliner_open = v;
         }
     }
 }

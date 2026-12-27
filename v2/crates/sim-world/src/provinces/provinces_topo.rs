@@ -1,76 +1,24 @@
 //! Province topology for `S6_provinces`: which settlements each wilderness province feeds.
 
 use std::collections::VecDeque;
-use std::sync::{Arc, Mutex};
 
 use sim_core::{ProvinceId, RegionId};
 use sim_state::{WorldDb, parse_prefixed_id};
 
 /// Settlement flags and each wilderness province's nearest settlements, by province index.
 pub(super) struct CachedProvTopo {
-    sig: u64,
-    max_pid: usize,
     pub is_settlement: Vec<bool>,
     pub wild_hits: Vec<Vec<ProvinceId>>,
 }
 
-static PROV_TOPO_CACHE: Mutex<Option<Arc<CachedProvTopo>>> = Mutex::new(None);
-
-fn province_topo_sig(db: &WorldDb, max_hops: usize) -> u64 {
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    let mix = |h: &mut u64, v: u64| {
-        *h ^= v;
-        *h = h.wrapping_mul(0x0000_0100_0000_01b3);
-    };
-    let mix_bytes = |h: &mut u64, bytes: &[u8]| {
-        let (chunks, rem) = bytes.as_chunks::<8>();
-        for chunk in chunks {
-            *h ^= u64::from_le_bytes(*chunk);
-            *h = h.wrapping_mul(0x0000_0100_0000_01b3);
-        }
-        for &b in rem {
-            *h ^= u64::from(b);
-            *h = h.wrapping_mul(0x0000_0100_0000_01b3);
-        }
-    };
-    mix(&mut h, db.provinces.len() as u64);
-    mix(&mut h, u64::from(db.provinces.next_id()));
-    mix(&mut h, max_hops as u64);
-    for (pid, prov) in db.provinces.iter() {
-        mix(&mut h, u64::from(pid.as_u32()));
-        mix_bytes(&mut h, prov.id.as_bytes());
-        mix(&mut h, 0x3b);
-        mix(
-            &mut h,
-            u64::from(prov.kind.as_deref() == Some("settlement")),
-        );
-        mix(&mut h, prov.neighbours.len() as u64);
-        for nb in &prov.neighbours {
-            mix_bytes(&mut h, nb.province.as_bytes());
-            mix(&mut h, 0x2c);
-        }
-        mix_bytes(&mut h, prov.region_id.as_bytes());
-        mix(&mut h, 0x7c);
-    }
-    h
-}
-
-/// Cached province topology, rebuilt when provinces, regions, or borders change.
+/// Computes province settlement flags and nearest-settlement wilderness hops cleanly per tick
+/// without any process-global mutable cache (`RC16-3A-P3-02`).
 pub(super) fn province_topo(
     db: &WorldDb,
     max_hops: usize,
     prov_ids: &[ProvinceId],
-) -> Arc<CachedProvTopo> {
+) -> CachedProvTopo {
     let max_pid = db.provinces.next_id() as usize + 1;
-    let sig = province_topo_sig(db, max_hops);
-    let cached_hit: Option<Arc<CachedProvTopo>> = PROV_TOPO_CACHE.lock().ok().and_then(|g| {
-        g.as_ref()
-            .filter(|c| c.sig == sig && c.max_pid == max_pid)
-            .cloned()
-    });
-    if let Some(hit) = cached_hit {
-        return hit;
-    }
     let mut adj: Vec<Vec<ProvinceId>> = vec![Vec::new(); max_pid];
     let mut reg_of: Vec<u32> = vec![0; max_pid];
     let mut is_set: Vec<bool> = vec![false; max_pid];
@@ -117,16 +65,10 @@ pub(super) fn province_topo(
             w_hits[widx] = bfs_hits.clone();
         }
     }
-    let built = Arc::new(CachedProvTopo {
-        sig,
-        max_pid,
+    CachedProvTopo {
         is_settlement: is_set,
         wild_hits: w_hits,
-    });
-    if let Ok(mut g) = PROV_TOPO_CACHE.lock() {
-        *g = Some(Arc::clone(&built));
     }
-    built
 }
 
 struct BfsSettlementCtx<'a> {

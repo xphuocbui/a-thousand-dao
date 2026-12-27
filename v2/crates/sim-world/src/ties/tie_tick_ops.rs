@@ -112,27 +112,7 @@ pub(super) fn apply_repay(
     rec.debt = None;
     rec.outside_cap = None;
     ties_pin::end_part(db, debtor, creditor, "debt", "repaid", season);
-    let _ = crate::bilingual::log_bilingual(
-        db,
-        crate::bilingual::BilingualEvent {
-            year: season / 4,
-            season: season.rem_euclid(4),
-            event_type: "tie_end".to_owned(),
-            en: format!("{debtor} repaid a debt of gratitude to {creditor}."),
-            vi: format!("{debtor} đã trả xong ân tình cho {creditor}."),
-            people: vec![debtor.to_string(), creditor.to_string()],
-            data: serde_json::json!({
-                "part": "debt",
-                "reason": "repaid",
-                "news": "debt_repaid",
-            })
-            .as_object()
-            .cloned()
-            .unwrap_or_default(),
-            news: false,
-            ..crate::bilingual::BilingualEvent::default()
-        },
-    );
+    crate::demographics::death_events::log_debt_repaid(db, debtor, creditor, season);
     // Match `tie_tick.gd:263`: treat `None` AND empty JSON object `Some({})` as empty soft (`RC6-03-P2-29`).
     let is_friend_or_empty = rec
         .soft

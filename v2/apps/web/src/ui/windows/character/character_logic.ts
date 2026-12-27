@@ -14,10 +14,11 @@ export interface ManualOption {
 
 const BASE_ROOTS: ReadonlySet<string> = new Set(["kim", "moc", "thuy", "hoa", "tho"]);
 
-function fallbackTitle(slug: string): string {
+/** Unicode-safe title-case formatter for fallback manual slugs (`RC18-8B-03`). */
+export function fallbackTitle(slug: string): string {
   return slug
     .replace(/[_-]+/g, " ")
-    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+    .replace(/(^|[\s/(-])(\p{L})/gu, (_m, sep: string, ch: string) => `${sep}${ch.toLocaleUpperCase("vi")}`);
 }
 
 /** Resolves canonical manual slot kind from authoritative `CongPhapSlotDto.tech_kind`, falling back to `slot` (`RC8B-P1-04`). */

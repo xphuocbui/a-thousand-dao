@@ -443,7 +443,7 @@ fn rc14_5b_17_standalone_sites_ledger_storyteller_observer_and_mode() -> TestRes
         .ok_or("w_observer_state")?;
     assert_eq!(
         obs.get("session_mode").and_then(Value::as_str),
-        Some("OBSERVER")
+        Some("OBSERVER_READONLY")
     );
     assert_eq!(
         obs.get("sandbox_latched").and_then(Value::as_bool),

@@ -43,7 +43,7 @@ const SEASON_ICONS = [
 const REALM_EN = [
   "Qi Refining",
   "Foundation Establishment",
-  "Core Formation",
+  "Golden Core",
   "Nascent Soul",
   "Deity Transformation",
 ] as const;
@@ -80,18 +80,57 @@ export function formatDateLong(year: number, season: number, locale: string): st
   return `${SEASON_FULL_EN[idx] ?? "Spring"}, year ${year}`;
 }
 
+const CAST_P1_PORTRAIT_RE = /(\/assets\/portraits\/cast\/[^/]+)__p1\.webp$/i;
+
+/** Strips packaged-desktop excluded `__p1.webp` stage suffix to the guaranteed shipped base cast `.webp` (`IC-W16-M4-03`). */
+export function normalizeCastPortraitUrl(url: string | null): string | null {
+  if (url === null) return null;
+  return CAST_P1_PORTRAIT_RE.test(url) ? url.replace(CAST_P1_PORTRAIT_RE, "$1.webp") : url;
+}
+
+/** Returns true when `url` points at a packaged-desktop excluded cast `__p1.webp` asset (`IC-W16-M4-03`). */
+export function isCastP1PortraitUrl(url: string | null): boolean {
+  return url !== null && CAST_P1_PORTRAIT_RE.test(url);
+}
+
 /** Returns the real v1 painted season icon path for season `0..=3`. */
 export function seasonIconUrl(season: number): string {
   const idx = ((Math.trunc(season) % 4) + 4) % 4;
   return SEASON_ICONS[idx] ?? "/assets/icons/hud/season_spring.png";
 }
 
-/** Formats Spirit Stone purse balance with thousands separators matching v1 HUD readout. */
-export function formatStoneCount(amount: number, locale: string): string {
+/** Formats Spirit Stone purse balance in `"plain"` or Oracle Formula F5 `"graded"` denominations (`RC16-8A-P1-04`). */
+export function formatStoneCount(
+  amount: number,
+  locale: string,
+  formatMode: string = "plain",
+): string {
   if (!Number.isFinite(amount)) {
     return "0";
   }
   const whole = Math.floor(amount);
+  if (formatMode === "graded") {
+    const sign = whole < 0 ? "-" : "";
+    const mag = Math.abs(whole);
+    const units =
+      locale === "vi"
+        ? (["Hạ", "Trung", "Thượng", "Cực"] as const)
+        : locale === "zh_CN"
+          ? (["下品", "中品", "上品", "极品"] as const)
+          : (["Lower", "Mid", "High", "Supreme"] as const);
+    const sep = locale === "zh_CN" ? "" : " ";
+    const supreme = Math.floor(mag / 1_000_000);
+    const high = Math.floor((mag % 1_000_000) / 10_000);
+    const mid = Math.floor((mag % 10_000) / 100);
+    const lower = mag % 100;
+    const parts: string[] = [];
+    if (supreme > 0) parts.push(`${supreme}${sep}${units[3]}`);
+    if (high > 0) parts.push(`${high}${sep}${units[2]}`);
+    if (mid > 0) parts.push(`${mid}${sep}${units[1]}`);
+    if (lower > 0 || parts.length === 0) parts.push(`${lower}${sep}${units[0]}`);
+    const out = `${sign}${parts.join(" ")}`;
+    return locale === PSEUDO_LOCALE ? pseudoTransform(out) : out;
+  }
   const tag = locale === "vi" ? "vi-VN" : locale === "zh_CN" ? "zh-CN" : "en-US";
   return whole.toLocaleString(tag);
 }

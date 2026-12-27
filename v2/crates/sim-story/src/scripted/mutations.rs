@@ -6,7 +6,6 @@
 
 use serde_json::{Value, json};
 use sim_core::{GodotPcg32, OrdMap, PersonId, SectId};
-use sim_data::records_entities::CopingTraitRecord;
 use sim_data::{DataVal, GameData, ScriptedEventDef as DataScripted};
 use sim_state::WorldDb;
 
@@ -303,14 +302,11 @@ pub(super) fn apply_branch_mutations_ctx(
         if let Some(traits) = mutations.get("grant_traits").and_then(Value::as_array) {
             for tv in traits {
                 let (target_pid, tr_str, permanent, ttl) = match tv {
-                    Value::String(s) => (Some(pid), Some(s.as_str()), true, None),
+                    Value::String(s) => (Some(pid), Some(s.as_str()), None, None),
                     Value::Object(obj) => {
                         let idx =
                             obj.get("actor_idx").and_then(Value::as_u64).unwrap_or(0) as usize;
-                        let perm = obj
-                            .get("permanent")
-                            .and_then(Value::as_bool)
-                            .unwrap_or(true);
+                        let perm = obj.get("permanent").and_then(Value::as_bool);
                         let ttl = obj
                             .get("expires_seasons")
                             .or_else(|| obj.get("ttl_seasons"))
@@ -322,13 +318,15 @@ pub(super) fn apply_branch_mutations_ctx(
                             ttl,
                         )
                     }
-                    _ => (None, None, true, None),
+                    _ => (None, None, None, None),
                 };
                 if let (Some(tpid), Some(ts)) = (target_pid, tr_str)
                     && !ts.is_empty()
                     && let Some(p) = db.people.get_mut(tpid)
                 {
-                    crate::data_cache::grant_person_trait(p, ts, permanent, ttl, abs_season);
+                    crate::data_cache::grant_person_trait_with_gd(
+                        p, None, ts, permanent, ttl, abs_season,
+                    );
                 }
             }
         }
@@ -336,7 +334,7 @@ pub(super) fn apply_branch_mutations_ctx(
             && let Some(p) = db.people.get_mut(pid)
         {
             let rules = &crate::data_cache::story_data().facts.rules;
-            grant_coping_trait(p, rules, coping, abs_season);
+            crate::data_cache::grant_coping_trait(p, rules, coping, abs_season);
         }
         if let Some(dao_val) = mutations.get("awaken_dao") {
             let (way_opt, facet_opt) = match dao_val {
@@ -444,71 +442,6 @@ pub(super) fn apply_branch_mutations_ctx(
     rm_out
 }
 
-/// Applies coping trait duration, refresh-to-harden threshold, and hardened-refusal rules
-/// matching v1 `npc_traits.gd:1895-1925` (`RC4A-P2-13` / `IC-W14-M2-06`).
-pub(crate) fn grant_coping_trait(
-    p: &mut sim_data::PersonRecord,
-    gd: &GameData,
-    coping_id: &str,
-    abs_season: i64,
-) {
-    if coping_id.is_empty() {
-        return;
-    }
-    if !gd.traits.is_empty() {
-        let valid = gd
-            .traits
-            .get_by_key(coping_id)
-            .is_some_and(|t| t.category == "coping");
-        if !valid {
-            return;
-        }
-    }
-    let roll_v2 = gd.traits_meta.config.get("roll_v2");
-    let fade_c = roll_v2
-        .and_then(|r| r.get("coping_fade_seasons"))
-        .and_then(DataVal::as_i64)
-        .filter(|&v| v > 0)
-        .unwrap_or(20);
-    let harden_n = roll_v2
-        .and_then(|r| r.get("coping_harden_refreshes"))
-        .and_then(DataVal::as_i64)
-        .filter(|&v| v > 0)
-        .unwrap_or(3);
-    let nt = p.npc_traits.get_or_insert_with(Default::default);
-    match nt.coping.as_mut() {
-        None => {
-            nt.coping = Some(CopingTraitRecord {
-                id: coping_id.to_owned(),
-                expires: abs_season + fade_c,
-                refreshes: 0,
-                hardened: false,
-            });
-        }
-        Some(cur) if cur.id == coping_id => {
-            if !cur.hardened {
-                cur.refreshes += 1;
-                if cur.refreshes >= harden_n {
-                    cur.hardened = true;
-                    cur.expires = -1;
-                } else {
-                    cur.expires = abs_season + fade_c;
-                }
-            }
-        }
-        Some(cur) => {
-            if !cur.hardened {
-                *cur = CopingTraitRecord {
-                    id: coping_id.to_owned(),
-                    expires: abs_season + fade_c,
-                    refreshes: 0,
-                    hardened: false,
-                };
-            }
-        }
-    }
-}
-
 pub(super) fn grant_scripted_gear(
     db: &mut WorldDb,
     pid: PersonId,
@@ -599,6 +532,7 @@ pub(super) fn apply_ties_add(
                 allow_taboo,
                 authored: true,
                 allow_vow_break,
+                deed: t.get("deed").and_then(Value::as_bool).unwrap_or(false),
             },
         );
     }

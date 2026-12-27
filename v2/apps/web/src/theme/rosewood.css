@@ -1,5 +1,6 @@
 @import "./kit_ornaments.css";
 @import "./rosewood_kit.css";
+@import "./panel_v1_clone.css";
 
 @font-face {
   font-family: "Literata";
@@ -37,7 +38,7 @@
 @font-face {
   font-family: "Noto Symbols 2";
   src: url("/fonts/noto_symbols2_subset.ttf") format("truetype");
-  font-weight: 400;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+2190-21FF, U+2500-27BF, U+2900-2BFF;
@@ -45,16 +46,16 @@
 
 /* =========================================================================
  * Dual-Surface Song-Ming Rosewood + Warm Parchment Design System
- * Source of truth: v1 rosewood_theme.gd, assets/ui/kit.json, Art Bible 7.x
+ * Source of truth: v1 rosewood_theme.gd, illustrated.gd, ui_hud.json, kit.json
  * ========================================================================= */
 
 :root {
   /* --- Monotonic Modal & Overlay Z-Index Ladder (IC-M4-03 / RC608-P0-01 / RC15-8A-P1-07 / IC-W15-M4-INT-02) --- */
   --ttd-z-hud-stack: 34;
   --ttd-z-drawer: 40;
+  --ttd-z-music-popover: 43;
   --ttd-z-map-lens: 44;
   --ttd-z-fullscreen: 45;
-  --ttd-z-music-popover: 48;
   --ttd-z-toast: 62;
   --ttd-z-places: 66;
   --ttd-z-observer-journal: 68;
@@ -72,13 +73,29 @@
   /* --- Layout & Scale (must NOT be re-declared on `[data-theme="rosewood"]`, `RC15-8A-P1-01`) --- */
   --ttd-ui-scale: 1;
   --ttd-map-bottom-safe: 112px;
+  --ttd-topbar-bottom: 72px;
+  --ttd-window-top: 84px;
+  --ttd-dev-strip-offset: 0px;
+  --ttd-rail-width: 222px;
+
+  /* --- UI Motion Tokens (ported from v1 ui_motion.gd:11-28) --- */
+  --ttd-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ttd-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ttd-dur-enter: 140ms;
+  --ttd-dur-exit: 100ms;
+  --ttd-dur-press: 100ms;
+  --ttd-dur-release: 160ms;
+  --ttd-dur-popover: 150ms;
+  --ttd-press-scale: 0.97;
+  --ttd-popover-from-scale: 0.96;
+  --ttd-settle-px: 8px;
 
   /* --- Typography (scaled by `--ttd-ui-scale`, `RC8A-P2-22`, `RC15-8A-P1-01`) --- */
   --ttd-font-body: "Literata", "Noto Serif CJK SC", "Noto Symbols 2", Georgia, serif;
   --ttd-font-heading: "Cormorant Garamond", "Noto Serif CJK SC", "Noto Symbols 2", Georgia, serif;
-  --ttd-text-xs: calc(11px * var(--ttd-ui-scale, 1));
-  --ttd-text-caption: calc(11px * var(--ttd-ui-scale, 1));
-  --ttd-text-compact: calc(12px * var(--ttd-ui-scale, 1));
+  --ttd-text-xs: max(10px, calc(11px * var(--ttd-ui-scale, 1)));
+  --ttd-text-caption: max(10px, calc(11px * var(--ttd-ui-scale, 1)));
+  --ttd-text-compact: max(10px, calc(12px * var(--ttd-ui-scale, 1)));
   --ttd-text-small: calc(14px * var(--ttd-ui-scale, 1));
   --ttd-text-body: calc(16px * var(--ttd-ui-scale, 1));
   --ttd-text-large: calc(18px * var(--ttd-ui-scale, 1));
@@ -86,41 +103,87 @@
   --ttd-text-title: calc(28px * var(--ttd-ui-scale, 1));
 }
 
+.ttd-shell-dev,
+[data-dev-strip="true"] {
+  --ttd-dev-strip-offset: 32px;
+}
+
+:root[data-observer-mode="true"],
+[data-observer-mode="true"] {
+  --ttd-window-top: 122px;
+}
+
+@keyframes ttd-drawer-enter {
+  from { opacity: 0; transform: translateX(calc(-1 * var(--ttd-settle-px))); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ttd-fullscreen-enter {
+  from { opacity: 0; transform: translateY(var(--ttd-settle-px)); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ttd-modal-enter {
+  from { opacity: 0; transform: translateY(var(--ttd-settle-px)) scale(var(--ttd-popover-from-scale)); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ttd-scrim-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ttd-popover-enter {
+  from { opacity: 0; transform: scale(var(--ttd-popover-from-scale)); }
+  to { opacity: 1; transform: none; }
+}
+
+.ttd-drawer-enter { animation: ttd-drawer-enter var(--ttd-dur-enter) var(--ttd-ease-out); }
+.ttd-fullscreen-enter { animation: ttd-fullscreen-enter var(--ttd-dur-enter) var(--ttd-ease-out); }
+.ttd-modal-enter { animation: ttd-modal-enter var(--ttd-dur-enter) var(--ttd-ease-out); }
+.ttd-popover-enter { animation: ttd-popover-enter var(--ttd-dur-popover) var(--ttd-ease-out); }
+
 [data-theme="rosewood"] {
-  /* --- Outer Lacquered Rosewood Chrome (HUD bar, Rail, Header, Dark Views) --- */
+  /* --- Outer Lacquered Rosewood Chrome (v1 ui_hud.json:750-767) --- */
   --ttd-lacquer-deep: #23130c;
-  --ttd-lacquer-bg: #2e1910;
-  --ttd-lacquer-header: #3e1912;
+  --ttd-lacquer-bg: #2a1a12;
+  --ttd-lacquer-header: #24150e;
   --ttd-lacquer-elevated: #361e13;
-  --ttd-lacquer-hover: #4e2d1d;
+  --ttd-lacquer-hover: #52321a;
   --ttd-lacquer-translucent: rgba(35, 19, 12, 0.94);
   --ttd-ribbon-scrim-start: rgba(35, 19, 12, 0.35);
   --ttd-ribbon-scrim-end: rgba(35, 19, 12, 0.72);
-  --ttd-brass-line: #8c6b3f;
-  --ttd-brass-bright: #c8a258;
-  --ttd-gold-text: #f3e6c8;
-  --ttd-gold-tab: #f4e2b8;
-  --ttd-crimson-lacquer: #84191b;
-  --ttd-crimson-hover: #9f2225;
-  --ttd-crimson-edge: #d89b63;
+  --ttd-brass-line: #8a6d3b;
+  --ttd-brass-bright: #c9a25a;
+  --ttd-brass-dim: #8a6d3b;
+  --ttd-gold-text: #e8d9b5;
+  --ttd-gold-tab: #fff4d8;
+  --ttd-crimson-lacquer: #8a1a1c;
+  --ttd-crimson-hover: #a12325;
+  --ttd-crimson-edge: #dfb967;
   --ttd-rail-glow-inner: #3a2316;
   --ttd-rail-glow-outer: #1b0e08;
 
-  /* --- Inner Warm Parchment Paper (ALL 16 Side-Panel Ledger Windows) --- */
-  --ttd-parchment-light: #f5ecd7;
-  --ttd-parchment-base: #efe4cb;
-  --ttd-parchment-card: #e5d6b6;
-  --ttd-parchment-recess: #d9c9a3;
+  /* --- Inner Warm Matte Parchment (v1 illustrated.gd:11-19: PAPER lighter than GROUND) --- */
+  --ttd-parchment-light: #e8d9b5;
+  --ttd-parchment-base: #d9c9a3;
+  --ttd-parchment-card: #e3d4ae;
+  --ttd-parchment-recess: #d4c39b;
+  --ttd-row-paper: #e5d7b4;
+  --ttd-row-paper-sel: #efe2be;
+  --ttd-parchment-well: #d4c39b;
+  --ttd-parchment-region: #d4c299;
   --ttd-parchment-tab: #d7c39c;
   --ttd-parchment-hover: #cbb389;
-  --ttd-parchment-border: #b5986a;
+  --ttd-parchment-border: #a88f62;
   --ttd-sepia-line: #7a5c38;
-  --ttd-ink-dark: #26180f;
+  --ttd-ink-sepia: #7a5c38;
+  --ttd-ink-dark: #2b2118;
   --ttd-ink-muted: #5e4733;
   --ttd-ink-gilt: #5e4316;
   --ttd-ink-link: #84191b;
-  --ttd-tab-active-bg: #361e13;
-  --ttd-tab-active-fg: #f4e2b8;
+  --ttd-tab-active-bg: #4d301c;
+  --ttd-tab-active-fg: #fff4d8;
 
   /* --- Semantic Polarity & Cultivation --- */
   --ttd-delta-pos: #14523b;
@@ -132,6 +195,14 @@
   --ttd-cult-bar-fill: #36a864;
   --ttd-placeholder-border: magenta;
   --ttd-placeholder-stripe: hsl(300 100% 50% / 0.42);
+
+  /* --- Map Lens Legend Swatches (`IC-W16-M4-INT-02`, aligned to map_palettes.ts) --- */
+  --ttd-lens-rich-qi: #38c29e;
+  --ttd-lens-ally: #38a370;
+  --ttd-lens-war: #c72e33;
+  --ttd-lens-feud: #d68f2e;
+  --ttd-lens-pop-high: #b85738;
+  --ttd-lens-trade-hub: #dba83d;
 
   /* --- Art Bible §7.5 Element Chips & §4 Rarity Paper Ladder --- */
   --ttd-el-chip-bg: #0b0d10;
@@ -165,31 +236,30 @@
   --ttd-kit-well-bg: rgba(24, 12, 8, 0.86);
   --ttd-kit-dev-bg: rgba(24, 12, 8, 0.94);
   --ttd-kit-pill-bg: rgba(30, 17, 11, 0.94);
-  --ttd-kit-inset-brass: rgba(200, 162, 88, 0.35);
-  --ttd-kit-inset-brass-soft: rgba(200, 162, 88, 0.25);
-  --ttd-kit-inset-brass-glow: rgba(200, 162, 88, 0.55);
+  --ttd-kit-inset-brass: rgba(201, 162, 90, 0.35);
+  --ttd-kit-inset-brass-soft: rgba(201, 162, 90, 0.25);
+  --ttd-kit-inset-brass-glow: rgba(201, 162, 90, 0.55);
   --ttd-kit-inset-gold: rgba(244, 226, 184, 0.2);
   --ttd-kit-inset-dark: rgba(0, 0, 0, 0.55);
-  --ttd-kit-header-top: rgba(84, 30, 20, 0.86);
-  --ttd-kit-header-bot: rgba(46, 17, 11, 0.94);
-  --ttd-kit-cartouche-top: rgba(46, 25, 16, 0.86);
-  --ttd-kit-cartouche-bot: rgba(24, 12, 8, 0.96);
+  --ttd-kit-header-top: rgba(58, 30, 18, 0.9);
+  --ttd-kit-header-bot: rgba(36, 21, 14, 0.96);
+  --ttd-kit-cartouche-top: rgba(42, 26, 18, 0.9);
+  --ttd-kit-cartouche-bot: rgba(21, 13, 9, 0.96);
   --ttd-kit-link-hover: rgba(132, 25, 27, 0.12);
 
   /* --- Default (Dark Lacquer) Legacy Token Mapping --- */
   --ttd-rosewood: #2a1a12;
   --ttd-rosewood-elevated: #361e13;
-  --ttd-rosewood-hover: #4c3020;
-  --ttd-brass: #c8a258;
-  --ttd-brass-dim: rgba(200, 162, 88, 0.35);
-  --ttd-parchment: #efe4cb;
-  --ttd-parchment-dim: rgba(239, 228, 203, 0.14);
-  --ttd-ink: #26180f;
-  --ttd-bone: #f3e6c8;
-  --ttd-bone-muted: rgba(243, 230, 200, 0.74);
-  --ttd-cinnabar: #84191b;
+  --ttd-rosewood-hover: #52321a;
+  --ttd-brass: #c9a25a;
+  --ttd-parchment: #e3d4ae;
+  --ttd-parchment-dim: rgba(227, 212, 174, 0.16);
+  --ttd-ink: #2b2118;
+  --ttd-bone: #e8d9b5;
+  --ttd-bone-muted: rgba(232, 217, 181, 0.76);
+  --ttd-cinnabar: #8a1a1c;
   --ttd-cinnabar-light: #e88a78;
-  --ttd-gilt: #8c6b3f;
+  --ttd-gilt: #8a6d3b;
   --ttd-jade: #36a864;
   --ttd-jade-dim: rgba(54, 168, 100, 0.22);
   --ttd-player-paper: #284177;
@@ -197,13 +267,13 @@
   --ttd-player-wood: #a8d0ff;
   --ttd-foe-wood: #ffb890;
   --ttd-tile-edge: #1a100b;
-  --ttd-recess: #1c100a;
-  --ttd-recess-translucent: rgba(30, 17, 11, 0.92);
-  --ttd-backdrop: rgba(12, 7, 4, 0.72);
-  --ttd-shadow: rgba(0, 0, 0, 0.56);
-  --ttd-amber-wood: #e8c268;
+  --ttd-recess: #150d09;
+  --ttd-recess-translucent: rgba(21, 13, 9, 0.92);
+  --ttd-backdrop: rgba(10, 5, 3, 0.60);
+  --ttd-shadow: rgba(0, 0, 0, 0.58);
+  --ttd-amber-wood: #e0a040;
   --ttd-amber-paper: #6e4600;
-  --ttd-focus-outer: #f3e6c8;
+  --ttd-focus-outer: #e8d9b5;
   --ttd-focus-inner: #1c120c;
 
   /* --- Context-Aware Surface Tokens (Dark Lacquer Default) --- */
@@ -219,9 +289,6 @@
   --ttd-surface-badge-bg: var(--ttd-recess);
   --ttd-surface-badge-fg: var(--ttd-gold-text);
   --ttd-surface-link: var(--ttd-cinnabar-light);
-
-  /* --- Layout --- */
-  --ttd-rail-width: 125px;
 }
 
 /* Okabe-Ito color-blind-safe semantic/element overrides (matches v1 rosewood_theme.gd:63-112, WCAG AA >= 4.5:1). */
@@ -233,9 +300,10 @@ html[data-colorblind="true"],
   --ttd-delta-warn: #6e4600;
   --ttd-delta-pos-wood: #5ec2f5;
   --ttd-delta-neg-wood: #ff9e44;
-  --ttd-amber-wood: #e8c268;
+  --ttd-amber-wood: #e0a040;
   --ttd-amber-paper: #6e4600;
   --ttd-cult-bar-fill: #2b7bba;
+  --ttd-cult-gold: #2b7bba;
   --ttd-bad-bar: #d55e00;
   --ttd-el-metal: #ffffff;
   --ttd-el-wood: #00b4d8;
@@ -260,20 +328,54 @@ html[data-colorblind="true"],
   --ttd-rarity-bar-3: #8e44ad;
   --ttd-rarity-bar-4: #d99b26;
   --ttd-rarity-bar-5: #b34700;
+  --ttd-lens-rich-qi: #2e94db;
+  --ttd-lens-ally: #2985d6;
+  --ttd-lens-war: #d63d14;
+  --ttd-lens-feud: #e69e00;
+  --ttd-lens-pop-high: #4d61bd;
+  --ttd-lens-trade-hub: #3d85c2;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --ttd-dur-enter: 0ms;
+    --ttd-dur-exit: 0ms;
+    --ttd-dur-press: 0ms;
+    --ttd-dur-release: 0ms;
+    --ttd-dur-popover: 0ms;
+    --ttd-press-scale: 1;
+    --ttd-popover-from-scale: 1;
+    --ttd-settle-px: 0px;
+  }
+
   *,
   *::before,
   *::after {
+    animation-name: none !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+
+  *:active {
+    transform: none !important;
+  }
 }
 
 /* Respect explicit reduced-motion preference across shell chrome, portals, and overlays. */
+html[data-reduced-motion="true"],
+[data-reduced-motion="true"] {
+  --ttd-dur-enter: 0ms;
+  --ttd-dur-exit: 0ms;
+  --ttd-dur-press: 0ms;
+  --ttd-dur-release: 0ms;
+  --ttd-dur-popover: 0ms;
+  --ttd-press-scale: 1;
+  --ttd-popover-from-scale: 1;
+  --ttd-settle-px: 0px;
+}
+
 html[data-reduced-motion="true"],
 html[data-reduced-motion="true"] *,
 html[data-reduced-motion="true"] *::before,
@@ -282,25 +384,28 @@ html[data-reduced-motion="true"] *::after,
 [data-reduced-motion="true"] *,
 [data-reduced-motion="true"] *::before,
 [data-reduced-motion="true"] *::after {
+  animation-name: none !important;
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
 
+html[data-reduced-motion="true"] *:active,
+[data-reduced-motion="true"] *:active,
 html[data-reduced-motion="true"] .ttd-rail-btn:hover,
 [data-reduced-motion="true"] .ttd-rail-btn:hover {
   transform: none;
 }
 
 /* =========================================================================
- * Scoped Warm Cream Parchment Surface for ALL Left-Docked Side Windows
+ * Scoped Warm Matte Parchment Surface (un-tinted 512x512 tex_parchment.png)
  * ========================================================================= */
 
 .ttd-parchment-window {
   --ttd-surface-bg: var(--ttd-parchment-base);
   --ttd-surface-card: var(--ttd-parchment-card);
-  --ttd-surface-recess: var(--ttd-parchment-recess);
+  --ttd-surface-recess: var(--ttd-parchment-well);
   --ttd-surface-border: var(--ttd-parchment-border);
   --ttd-surface-divider: var(--ttd-parchment-border);
   --ttd-surface-ink: var(--ttd-ink-dark);
@@ -311,13 +416,13 @@ html[data-reduced-motion="true"] .ttd-rail-btn:hover,
   --ttd-surface-badge-fg: var(--ttd-ink-dark);
   --ttd-surface-link: var(--ttd-ink-link);
 
-  /* Remap legacy dark-theme vars inside side-panel windows for immediate v1 parity */
+  /* Remap legacy dark-theme vars inside side-panel windows for v1 parity */
   --ttd-rosewood: var(--ttd-parchment-tab);
   --ttd-rosewood-elevated: var(--ttd-parchment-card);
   --ttd-rosewood-hover: var(--ttd-parchment-hover);
-  --ttd-recess: var(--ttd-parchment-recess);
-  --ttd-recess-translucent: rgba(239, 228, 203, 0.9);
-  --ttd-backdrop: rgba(229, 214, 182, 0.65);
+  --ttd-recess: var(--ttd-parchment-well);
+  --ttd-recess-translucent: rgba(227, 212, 174, 0.92);
+  --ttd-backdrop: rgba(10, 5, 3, 0.60);
   --ttd-bone: var(--ttd-ink-dark);
   --ttd-bone-muted: var(--ttd-ink-muted);
   --ttd-parchment: var(--ttd-ink-dark);
@@ -331,52 +436,85 @@ html[data-reduced-motion="true"] .ttd-rail-btn:hover,
   --ttd-player-wood: var(--ttd-player-paper);
   --ttd-foe-wood: var(--ttd-foe-paper);
 
-  background-color: var(--ttd-parchment-base);
-  background-image:
-    linear-gradient(180deg, rgba(245, 236, 215, 0.72), rgba(239, 228, 203, 0.88)),
-    url("/assets/ui/textures/tex_parchment.png");
+  background-color: var(--ttd-parchment-card);
+  background-image: url("/assets/ui/textures/tex_parchment.png");
   background-repeat: repeat;
-  background-size: 384px 384px;
+  background-size: 512px 512px;
   color: var(--ttd-ink-dark);
-  box-shadow:
-    inset 0 0 0 1px var(--ttd-parchment-border),
-    inset 0 2px 10px rgba(94, 67, 22, 0.18);
-  scrollbar-color: var(--ttd-brass-line) var(--ttd-parchment-recess);
+  box-shadow: inset 0 2px 12px rgba(94, 67, 22, 0.22);
+  scrollbar-width: thin;
+  scrollbar-color: var(--ttd-brass-line) var(--ttd-parchment-well);
 }
 
-.ttd-parchment-window .ttd-btn {
-  background-color: var(--ttd-parchment-tab);
-  color: var(--ttd-ink-dark);
-  border: 1px solid var(--ttd-sepia-line);
-  box-shadow: inset 0 1px 0 rgba(245, 236, 215, 0.55);
+/* Cross-browser antique-brass scrollbars on parchment & dark-lacquer surfaces */
+.ttd-parchment-window * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ttd-brass-line) var(--ttd-parchment-well);
 }
+.ttd-parchment-window::-webkit-scrollbar,
+.ttd-parchment-window *::-webkit-scrollbar { width: 8px; height: 8px; }
+.ttd-parchment-window::-webkit-scrollbar-track,
+.ttd-parchment-window *::-webkit-scrollbar-track { background: var(--ttd-parchment-well); border-radius: 4px; }
+.ttd-parchment-window::-webkit-scrollbar-thumb,
+.ttd-parchment-window *::-webkit-scrollbar-thumb {
+  background: var(--ttd-brass-line);
+  border: 1px solid var(--ttd-parchment-border);
+  border-radius: 4px;
+}
+.ttd-parchment-window::-webkit-scrollbar-thumb:hover,
+.ttd-parchment-window *::-webkit-scrollbar-thumb:hover { background: var(--ttd-brass-bright); }
 
-.ttd-parchment-window .ttd-btn:hover:not(:disabled) {
-  background-color: var(--ttd-parchment-hover);
-  border-color: var(--ttd-ink-gilt);
+[data-variant="dark"], [data-variant="dark"] *,
+.ttd-right-rail-plate, .ttd-right-rail-plate *,
+.ttd-panel, .ttd-panel *,
+.ttd-places-dock, .ttd-places-dock * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ttd-brass-line) var(--ttd-lacquer-deep);
+}
+[data-variant="dark"]::-webkit-scrollbar, [data-variant="dark"] *::-webkit-scrollbar,
+.ttd-right-rail-plate::-webkit-scrollbar, .ttd-right-rail-plate *::-webkit-scrollbar,
+.ttd-panel::-webkit-scrollbar, .ttd-panel *::-webkit-scrollbar,
+.ttd-places-dock::-webkit-scrollbar, .ttd-places-dock *::-webkit-scrollbar { width: 8px; height: 8px; }
+[data-variant="dark"]::-webkit-scrollbar-track, [data-variant="dark"] *::-webkit-scrollbar-track,
+.ttd-right-rail-plate::-webkit-scrollbar-track, .ttd-right-rail-plate *::-webkit-scrollbar-track,
+.ttd-panel::-webkit-scrollbar-track, .ttd-panel *::-webkit-scrollbar-track,
+.ttd-places-dock::-webkit-scrollbar-track, .ttd-places-dock *::-webkit-scrollbar-track {
+  background: var(--ttd-lacquer-deep);
+  border-radius: 4px;
+}
+[data-variant="dark"]::-webkit-scrollbar-thumb, [data-variant="dark"] *::-webkit-scrollbar-thumb,
+.ttd-right-rail-plate::-webkit-scrollbar-thumb, .ttd-right-rail-plate *::-webkit-scrollbar-thumb,
+.ttd-panel::-webkit-scrollbar-thumb, .ttd-panel *::-webkit-scrollbar-thumb,
+.ttd-places-dock::-webkit-scrollbar-thumb, .ttd-places-dock *::-webkit-scrollbar-thumb {
+  background: var(--ttd-brass-line);
+  border: 1px solid var(--ttd-lacquer-deep);
+  border-radius: 4px;
+}
+[data-variant="dark"]::-webkit-scrollbar-thumb:hover, [data-variant="dark"] *::-webkit-scrollbar-thumb:hover,
+.ttd-right-rail-plate::-webkit-scrollbar-thumb:hover, .ttd-right-rail-plate *::-webkit-scrollbar-thumb:hover,
+.ttd-panel::-webkit-scrollbar-thumb:hover, .ttd-panel *::-webkit-scrollbar-thumb:hover,
+.ttd-places-dock::-webkit-scrollbar-thumb:hover, .ttd-places-dock *::-webkit-scrollbar-thumb:hover {
+  background: var(--ttd-brass-bright);
 }
 
 .ttd-parchment-window .ttd-btn-active {
+  border-image-source: none;
   background-color: var(--ttd-tab-active-bg);
-  border-color: var(--ttd-brass-bright);
+  border: 1px solid var(--ttd-brass-bright);
+  border-top: 2px solid var(--ttd-gold-underline);
+  border-bottom: 2px solid var(--ttd-gold-underline);
   color: var(--ttd-tab-active-fg);
-  box-shadow: inset 0 1px 0 rgba(200, 162, 88, 0.25);
-}
-
-.ttd-parchment-window .ttd-btn-commit {
-  background-color: var(--ttd-crimson-lacquer);
-  border-color: var(--ttd-brass-bright);
-  color: var(--ttd-gold-text);
-}
-
-.ttd-parchment-window .ttd-btn-commit:hover:not(:disabled) {
-  background-color: var(--ttd-crimson-hover);
 }
 
 .ttd-parchment-window .ttd-input {
   background-color: var(--ttd-parchment-light);
   color: var(--ttd-ink-dark);
   border: 1px solid var(--ttd-sepia-line);
+}
+
+.ttd-parchment-window .ttd-input::placeholder {
+  color: var(--ttd-ink-muted);
+  opacity: 0.85;
 }
 
 .ttd-parchment-window .ttd-tooltip-link {
@@ -386,7 +524,7 @@ html[data-reduced-motion="true"] .ttd-rail-btn:hover,
 
 .ttd-parchment-window .ttd-tooltip-link:hover,
 .ttd-parchment-window .ttd-tooltip-link:focus-visible {
-  background-color: rgba(132, 25, 27, 0.12);
+  background-color: var(--ttd-kit-link-hover);
   color: var(--ttd-ink-dark);
 }
 
@@ -412,6 +550,8 @@ body,
   color: var(--ttd-gold-text);
   font-family: var(--ttd-font-body);
   font-size: var(--ttd-text-body);
+  font-variant-numeric: tabular-nums;
+  text-rendering: optimizeLegibility;
 }
 
 .ttd-sr-only {

@@ -278,9 +278,9 @@ export class AudioRuntime {
     this.tracker.stopByOrigin("cue");
   }
 
-  /** Plays a verified UI cue (normalizing aliases via `resolveUiCueId`; RC07-P2-15). */
+  /** Plays a verified UI cue (normalizing aliases via `resolveUiCueId`; RC07-P2-15, RC16-7B-P3-01). */
   playUi(cueId: string, opts?: PlayCueOptions): boolean {
-    if (this.disposed || this.cueRouter === null) return false;
+    if (this.disposed || this.cueRouter === null || this.engine.isMasterMuted()) return false;
     const canonical = resolveUiCueId(cueId) ?? cueId;
     const stem = `ui/${canonical}`;
     const alreadyCached = this.cache.get(stem) !== null;
@@ -295,16 +295,10 @@ export class AudioRuntime {
     return this.musicDirector?.triggerSpecialStinger(preferredTrackId, durationSec, followUpTrackId) ?? false;
   }
 
-  /** Plays a verified non-combat gameplay SFX cue (normalizing aliases; RC07-P2-15). */
-  playSfx(cueId: string, opts?: PlayCueOptions): boolean {
-    if (this.disposed || this.cueRouter === null) return false;
-    const canonical = resolveGameSfxId(cueId) ?? cueId;
-    const stem = `sfx/${canonical}`;
-    const alreadyCached = this.cache.get(stem) !== null;
-    const res = this.cueRouter.playSfx(canonical, opts?.cooldownMs, opts?.pitchMult, opts?.volumeOffsetDb);
-    if (res.played && canonical === "breakthrough_success") {
+  private applySfxStateTransition(canonical: string): void {
+    if (canonical === "breakthrough_success") {
       this.triggerSpecialStinger("dawn_of_a_new_realm");
-    } else if (res.played && canonical === "tribulation_pass") {
+    } else if (canonical === "tribulation_pass") {
       this.shellCtx = { ...this.shellCtx, inTribulation: false, tribulationSurvived: true };
       // Exit tribulation_storm ambience immediately without pre-evaluating `after_the_tribulation_rain` over the stinger (`RC607-P1-11`).
       const derived = deriveAudioContexts(this.shellCtx, this.worldCtx);
@@ -319,11 +313,29 @@ export class AudioRuntime {
       if (!this.triggerSpecialStinger("dawn_of_a_new_realm", 24.0, "after_the_tribulation_rain")) {
         this.musicDirector?.evaluateContext(postTribMusic);
       }
-    } else if (res.played && canonical === "tribulation_start" && this.shellCtx.tribulationSurvived === true) {
+    } else if (canonical === "tribulation_start" && this.shellCtx.tribulationSurvived === true) {
       this.shellCtx = { ...this.shellCtx, inTribulation: true, tribulationSurvived: false };
       this.evaluateAll();
     }
-    if (res.played && !alreadyCached) this.playCueWithLateLoad("SFX", stem, res.pitchScale, res.gainDb);
+  }
+
+  /** Plays a verified non-combat gameplay SFX cue (normalizing aliases; RC07-P2-15, RC16-7B-P3-01). */
+  playSfx(cueId: string, opts?: PlayCueOptions): boolean {
+    if (this.disposed || this.cueRouter === null) return false;
+    const canonical = resolveGameSfxId(cueId) ?? cueId;
+    if (this.engine.isMasterMuted()) {
+      if (canonical === "tribulation_pass" || canonical === "tribulation_start") {
+        this.applySfxStateTransition(canonical);
+      }
+      return false;
+    }
+    const stem = `sfx/${canonical}`;
+    const alreadyCached = this.cache.get(stem) !== null;
+    const res = this.cueRouter.playSfx(canonical, opts?.cooldownMs, opts?.pitchMult, opts?.volumeOffsetDb);
+    if (res.played) {
+      this.applySfxStateTransition(canonical);
+      if (!alreadyCached) this.playCueWithLateLoad("SFX", stem, res.pitchScale, res.gainDb);
+    }
     return res.played;
   }
 
@@ -416,8 +428,9 @@ export class AudioRuntime {
     this.engine.stepDuck(deltaSec, deltaSec);
   }
 
-  /** Evicts decoded combat/non-UI SFX buffers so desktop renderer RAM drops after leaving FightScreen. */
+  /** Evicts decoded combat/non-UI SFX buffers and invalidates in-flight combat decodes (`RC16-7B-P3-01`). */
   clearCombatSfxCache(): void {
+    this.loader.invalidateCombatLoads();
     this.cache.deleteMatching((key) => !key.startsWith("ui/"));
   }
 

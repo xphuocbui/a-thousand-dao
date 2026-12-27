@@ -688,7 +688,15 @@ fn m18_one_life_ends_without_heirs_or_karma() -> TestRes {
     retire_with_children(&mut host, &kids)?;
     let s = host.session();
     assert_eq!((s.playthrough_status.as_str(), s.karma), ("ended", 0));
-    refuse(&mut host, succeed(None), "continue_not_enabled")
+    // RC16-5B-01: ending a one_life playthrough detaches cleanly to POST_DEATH_OBSERVER
+    // (`life_over = false`, `observer_mode = true`), blocking SucceedLife as `observer_mode`.
+    assert!(!s.life_over && s.player_id.is_empty());
+    refuse(&mut host, succeed(None), "observer_mode")?;
+    // Before detaching (`life_over = true` in one_life mode), SucceedLife still returns
+    // `continue_not_enabled`.
+    let mut dead_host = load_host("one_life")?;
+    dead_host.session_mut().life_over = true;
+    refuse(&mut dead_host, succeed(None), "continue_not_enabled")
 }
 
 /// From `world_chronicle_and_ascension_checks_test`.

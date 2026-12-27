@@ -6,7 +6,7 @@
  */
 
 import type { SuccessionDetailView } from "@ttd/bridge-types";
-import { resolveItemIcon, resolvePortraitUrl } from "../../components/index.js";
+import { resolveItemIcon, resolvePortraitUrl, uiText, type UiLang } from "../../components/index.js";
 import type { LineageEdge, LineageNode } from "../../widgets/LineageTreeCanvas.js";
 import type { PortraitManifest } from "../character/portrait_resolver.js";
 
@@ -25,12 +25,15 @@ export function resolveRealmRingFrame(realmIndex: number): string {
 export function buildSuccessionLineageGraph(
   data: SuccessionDetailView,
   manifest: PortraitManifest | null,
+  lang: UiLang = "en",
 ): { readonly nodes: readonly LineageNode[]; readonly edges: readonly LineageEdge[] } {
   const subjectId = data.person_id ?? "subject";
   const subjectNode: LineageNode = {
     id: subjectId,
     name: data.person_name,
-    roleLabel: data.post_death ? "Ancestor" : "Current Head",
+    roleLabel: data.post_death
+      ? uiText(lang, "Ancestor", "Tổ Tiên", "先祖")
+      : uiText(lang, "Current Head", "Đương Nhiệm", "现任家主"),
     realmIndex: data.peak_realm_index,
     alive: !data.post_death,
     branch: "subject",
@@ -72,6 +75,8 @@ export function buildSuccessionLineageGraph(
           realm_index: heir.realm_index,
           sect_id: null,
           sect_name: heir.sect_name,
+          sex: heir.sex ?? null,
+          portrait_path: heir.portrait_path ?? null,
         },
         manifest,
       ),

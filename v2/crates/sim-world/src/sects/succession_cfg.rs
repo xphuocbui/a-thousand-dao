@@ -114,20 +114,19 @@ impl SuccessionConfig {
     }
 }
 
-static SUCCESSION_CFG_LATEST: Mutex<Option<(usize, SuccessionConfig)>> = Mutex::new(None);
+static SUCCESSION_CFG_LATEST: Mutex<Option<SuccessionConfig>> = Mutex::new(None);
 
-/// Seeds cached [`SuccessionConfig`] from loaded [`GameData`] (keyed by `gd` identity, `RC15-3B-P3-05`).
+/// Seeds cached [`SuccessionConfig`] from loaded [`GameData`] (`RC16-3B-P3-01`).
 pub fn init_succession_config_from_gd(gd: &GameData) {
-    let key = std::ptr::from_ref(gd) as usize;
     let cfg = SuccessionConfig::from_game_data(gd);
     if let Ok(mut guard) = SUCCESSION_CFG_LATEST.lock() {
-        *guard = Some((key, cfg));
+        *guard = Some(cfg);
     }
 }
 
 pub(super) fn current_cfg() -> SuccessionConfig {
     if let Ok(guard) = SUCCESSION_CFG_LATEST.lock()
-        && let Some((_, ref cfg)) = *guard
+        && let Some(ref cfg) = *guard
     {
         return cfg.clone();
     }

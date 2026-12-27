@@ -326,7 +326,7 @@ fn rc3a_p1_04_player_bulk_trades_settled_once_no_phantom_stock() {
     );
     m.fields.insert(
         "crafted".to_owned(),
-        json!({"pill1": {"kind": "pill", "p": 1.0, "s": 100.0, "stock": 999.0, "plan": 20.0, "out": 20.0, "d": 20.0, "d_min": 20.0, "cover": 2.0}}),
+        json!({"pill1": {"kind": "pill", "p": 1.0, "s": 100.0, "stock": 999.0, "supply_last": 20.0, "plan": 20.0, "out": 20.0, "d": 20.0, "d_min": 20.0, "cover": 2.0}}),
     );
     db_a.markets.insert(
         "mk_calibration".to_owned(),

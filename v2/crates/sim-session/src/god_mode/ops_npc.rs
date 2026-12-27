@@ -19,7 +19,7 @@ use crate::worldgen::worldgen_cast_builds::{
 mod ops_npc_trib;
 
 use super::{
-    GodModeArgs, abs_season, holder_of, log_divine_event, mark_item_divine_touched,
+    GodModeArgs, GodOpOutcome, abs_season, holder_of, log_divine_event, mark_item_divine_touched,
     mark_person_divine_touched, parse_living_person,
 };
 
@@ -28,18 +28,20 @@ const MAX_STONES_OP: f64 = 1_000_000.0;
 pub(super) fn exec_npc_op(
     host: &mut SimHost,
     args: &GodModeArgs<'_>,
-) -> Result<String, (&'static str, String)> {
+) -> Result<GodOpOutcome, (&'static str, String)> {
     match args.op.trim() {
-        "grant_stones" => op_grant_stones(host, args),
+        "grant_stones" => op_grant_stones(host, args).map(GodOpOutcome::Applied),
         "drain_stones" => op_drain_stones(host, args),
-        "spawn_item" => op_spawn_item(host, args),
-        "transfer_artifact" => op_transfer_artifact(host, args),
+        "spawn_item" => op_spawn_item(host, args).map(GodOpOutcome::Applied),
+        "transfer_artifact" => op_transfer_artifact(host, args).map(GodOpOutcome::Applied),
         "advance_realm" => op_advance_realm(host, args),
         "grant_technique" => op_grant_technique(host, args),
-        "restore_vitality" => op_restore_vitality(host, args),
-        "adjust_lifespan" => op_adjust_lifespan(host, args),
-        "edit_trait" => op_edit_trait(host, args),
-        "trigger_tribulation" => ops_npc_trib::op_trigger_tribulation(host, args),
+        "restore_vitality" => op_restore_vitality(host, args).map(GodOpOutcome::Applied),
+        "adjust_lifespan" => op_adjust_lifespan(host, args).map(GodOpOutcome::Applied),
+        "edit_trait" => op_edit_trait(host, args).map(GodOpOutcome::Applied),
+        "trigger_tribulation" => {
+            ops_npc_trib::op_trigger_tribulation(host, args).map(GodOpOutcome::Applied)
+        }
         other => Err(("unknown_god_op", format!("Unknown NPC op '{other}'."))),
     }
 }
@@ -86,7 +88,7 @@ fn op_grant_stones(
 fn op_drain_stones(
     host: &mut SimHost,
     args: &GodModeArgs<'_>,
-) -> Result<String, (&'static str, String)> {
+) -> Result<GodOpOutcome, (&'static str, String)> {
     let pid = parse_living_person(host, args.target_id)?;
     let req_amt = args.amount.unwrap_or(10.0);
     if !req_amt.is_finite() || req_amt <= 0.0 || req_amt > MAX_STONES_OP {
@@ -95,14 +97,16 @@ fn op_drain_stones(
     let holder = holder_of(host, pid);
     let bal = host.db.ledger.balance(&holder).max(0.0);
     let amt = req_amt.min(bal);
-    let burned = if amt > 0.0 {
-        host.db
-            .ledger
-            .burn(&holder, amt, &MoneyCause::Custom("god_mode".to_owned()))
-            .map_err(|e| ("ledger_error", e.to_string()))?
-    } else {
-        0.0
-    };
+    if amt <= 0.0 {
+        return Ok(GodOpOutcome::NoOp(format!(
+            "{pid} already has 0 LT (no-op)"
+        )));
+    }
+    let burned = host
+        .db
+        .ledger
+        .burn(&holder, amt, &MoneyCause::Custom("god_mode".to_owned()))
+        .map_err(|e| ("ledger_error", e.to_string()))?;
     mark_person_divine_touched(host, pid);
     log_divine_event(
         host,
@@ -111,7 +115,9 @@ fn op_drain_stones(
         format!("Divine decree drained {burned:.0} spirit stones from {pid}."),
         host.db.people.get(pid).and_then(|p| p.location_id.clone()),
     );
-    Ok(format!("drained {burned:.0} LT from {pid}"))
+    Ok(GodOpOutcome::Applied(format!(
+        "drained {burned:.0} LT from {pid}"
+    )))
 }
 
 fn op_spawn_item(
@@ -130,7 +136,8 @@ fn op_spawn_item(
     if !qty_raw.is_finite() {
         return Err(("invalid_amount", "qty must be finite.".to_owned()));
     }
-    let qty = qty_raw.clamp(1.0, 99.0);
+    // RC16-5B-15: truncate to integer quantity and clamp non-stackable items to 1.
+    let qty = qty_raw.floor().clamp(1.0, 99.0);
     let Some(gd) = host.game_data.clone() else {
         return Err((
             "unknown_template",
@@ -163,7 +170,7 @@ fn op_spawn_item(
     let Some(iid) = ItemId::from_u32(raw_iid) else {
         return Err(("alloc_failed", "Item ID allocation failed.".to_owned()));
     };
-    let rec: ItemRecord = if let Some(ref n) = named_def {
+    let mut rec: ItemRecord = if let Some(ref n) = named_def {
         let mut r = build_named_item_record(
             &gd,
             iid,
@@ -187,6 +194,13 @@ fn op_spawn_item(
             format!("Unknown item template '{template}'."),
         ));
     };
+    if matches!(
+        rec.kind.as_deref(),
+        Some("artifact" | "cong_phap" | "diagram_manual" | "egg" | "storage")
+    ) {
+        rec.qty = Some(1.0);
+    }
+    let eff_qty = rec.qty.unwrap_or(1.0);
     let item_name = rec.name.clone().unwrap_or_else(|| template.to_owned());
     host.db.upsert_item(iid, rec);
     mark_item_divine_touched(host, iid);
@@ -195,10 +209,12 @@ fn op_spawn_item(
         host,
         "divine_spawn_item",
         vec![pid.to_string()],
-        format!("Divine decree manifested {qty:.0}x {item_name} for {pid}."),
+        format!("Divine decree manifested {eff_qty:.0}x {item_name} for {pid}."),
         host.db.people.get(pid).and_then(|p| p.location_id.clone()),
     );
-    Ok(format!("spawned {iid} ({template} x{qty:.0}) for {pid}"))
+    Ok(format!(
+        "spawned {iid} ({template} x{eff_qty:.0}) for {pid}"
+    ))
 }
 
 fn op_transfer_artifact(
@@ -358,6 +374,8 @@ fn op_transfer_artifact(
     }
     if let Some(it) = host.db.items.get_mut(iid) {
         it.lost = Some(false);
+        it.bound = Some(false);
+        it.plot = None;
         it.extras.shift_remove("place_id");
     }
     host.db
@@ -388,7 +406,7 @@ fn op_transfer_artifact(
 fn op_advance_realm(
     host: &mut SimHost,
     args: &GodModeArgs<'_>,
-) -> Result<String, (&'static str, String)> {
+) -> Result<GodOpOutcome, (&'static str, String)> {
     let pid = parse_living_person(host, args.target_id)?;
     let max_realm = host
         .game_data
@@ -407,6 +425,12 @@ fn op_advance_realm(
                 "Cannot downgrade {pid} from realm {cur_realm} to {target_realm} without allow_downgrade."
             ),
         ));
+    }
+    // RC16-5B-11: same-realm request is a clean no-op (no checkpoint eviction, no misleading event).
+    if target_realm == cur_realm {
+        return Ok(GodOpOutcome::NoOp(format!(
+            "{pid} is already at realm {cur_realm} (no-op)"
+        )));
     }
     let first_lvl = host
         .game_data
@@ -517,13 +541,15 @@ fn op_advance_realm(
         format!("Divine decree elevated {pid} to realm {target_realm}."),
         host.db.people.get(pid).and_then(|p| p.location_id.clone()),
     );
-    Ok(format!("advanced {pid} to realm {target_realm}"))
+    Ok(GodOpOutcome::Applied(format!(
+        "advanced {pid} to realm {target_realm}"
+    )))
 }
 
 fn op_grant_technique(
     host: &mut SimHost,
     args: &GodModeArgs<'_>,
-) -> Result<String, (&'static str, String)> {
+) -> Result<GodOpOutcome, (&'static str, String)> {
     let pid = parse_living_person(host, args.target_id)?;
     let tech_id = args.text.map(str::trim).unwrap_or("");
     if tech_id.is_empty() {
@@ -549,14 +575,16 @@ fn op_grant_technique(
             format!("Unknown cong_phap technique '{tech_id}'."),
         ));
     };
-    // RC14-5B-14: no-op if already owned (never wipe mastered level/layer/mastery).
+    // RC14-5B-14 & RC16-5B-11: no-op if already owned (never wipe mastered level or evict checkpoint).
     if host
         .db
         .people
         .get(pid)
         .is_some_and(|p| p.techniques.contains_key(tech_id))
     {
-        return Ok(format!("{pid} already owns technique {tech_id} (no-op)"));
+        return Ok(GodOpOutcome::NoOp(format!(
+            "{pid} already owns technique {tech_id} (no-op)"
+        )));
     }
     if let Some(p) = host.db.people.get_mut(pid) {
         if p.main_tech.as_deref().is_none_or(str::is_empty) {
@@ -586,7 +614,9 @@ fn op_grant_technique(
         format!("Divine decree bestowed technique {tech_id} upon {pid}."),
         host.db.people.get(pid).and_then(|p| p.location_id.clone()),
     );
-    Ok(format!("granted technique {tech_id} to {pid}"))
+    Ok(GodOpOutcome::Applied(format!(
+        "granted technique {tech_id} to {pid}"
+    )))
 }
 
 fn op_restore_vitality(

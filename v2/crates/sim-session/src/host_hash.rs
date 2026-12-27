@@ -135,11 +135,18 @@ impl SimHost {
             h = mix_u64(h, b);
         }
         h = mix_f64(h, s.season_time_used);
+        // RC19-5A-04: exclude view-only living-player Observer Peek from `sim_hash` so toggling
+        // Peek is hash-pure and Save/Load round-trip preserves `sim_hash` bit-for-bit.
+        let canonical_obs = self.observer_mode
+            && (s.player_id.is_empty()
+                || s.playthrough_status == "observer"
+                || s.playthrough_status == "ended"
+                || s.playthrough_mode == "observer");
         h = mix_u64(
             h,
             u64::from(s.cheated)
                 | (u64::from(s.life_over) << 1)
-                | (u64::from(self.observer_mode) << 2)
+                | (u64::from(canonical_obs) << 2)
                 | (u64::from(s.edge) << 3)
                 | (u64::from(s.is_heir_life) << 4)
                 | (u64::from(s.death_reloaded) << 5)
@@ -162,14 +169,8 @@ impl SimHost {
         for (k, v) in &self.storyteller_overrides {
             h = hash_opt_str(hash_opt_str(h, Some(k)), Some(v));
         }
-        h = hash_len_tag(h, 8, self.watched_targets.len());
-        for (k, v) in self.watched_targets.iter() {
-            h = hash_opt_str(hash_opt_str(h, Some(k)), Some(v));
-        }
-        h = hash_len_tag(h, 19, self.pinned_replays.len());
-        for rid in &self.pinned_replays {
-            h = hash_opt_str(h, Some(rid));
-        }
+        // RC16-5A-15 (`IC-W16-M2-04`): observer watch targets & pinned replays are strictly
+        // excluded from `sim_hash` so Read-Only Observer inspection never alters simulation state.
         for pv in [
             &s.pending_event,
             &s.pending_meta,
@@ -219,10 +220,33 @@ impl SimHost {
         ] {
             h = hash_opt_ord_json(h, blk);
         }
-        // Board #420: `state_revision` is a non-persisted cache key (v1 `game_session.gd:239`).
+        // Board #420 & RC16-5A-15/35 (`IC-W16-M2-04`): exclude cache & observer-only keys so
+        // Read-Only Observer watches, stars, milestones, replays, and archives are hash-pure.
+        const OBSERVER_EXCLUDED_KEYS: &[&str] = &[
+            "state_revision",
+            "watched_targets",
+            "watchlist_npcs",
+            "watchlist_sects",
+            "watchlist_arcs",
+            "watchlist_stars",
+            "pinned_replays",
+            "replay_descriptors",
+            "pinned_replay_descriptors",
+            "archived_events",
+            "memorials",
+            "milestones",
+            "observer_milestones",
+        ];
+        let kept_obs_count = w.w_observer_state.as_ref().map_or(0, |m| {
+            m.keys()
+                .filter(|k| !OBSERVER_EXCLUDED_KEYS.contains(&k.as_str()))
+                .count()
+        });
         h = match w.w_observer_state.as_ref() {
-            Some(m) => hash_ord_json_skipping(mix_u64(h, 1), m, &["state_revision"], ""),
-            None => mix_u64(h, 0),
+            Some(m) if kept_obs_count > 0 => {
+                hash_ord_json_skipping(mix_u64(h, 1), m, OBSERVER_EXCLUDED_KEYS, "")
+            }
+            _ => mix_u64(h, 0),
         };
         for blk in [
             w.w_storyteller_rules.as_ref(),

@@ -3,8 +3,8 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sim_core::{EventId, GodotPcg32, ItemId, OrdMap, PersonId, SectId};
-use sim_data::{EventFlagRecord, EventRecord, ItemRecord};
+use sim_core::{EventId, GodotPcg32, OrdMap, PersonId, SectId};
+use sim_data::{EventFlagRecord, EventRecord};
 use sim_rules::text::ProseComposer;
 use sim_state::{Holder, MarketKey, MoneyCause, WorldDb};
 use sim_world::{
@@ -17,7 +17,10 @@ use super::select::{
     claim_evergreen_actor, pick_host_sect, pick_tournament_contenders, release_evergreen_actor,
     release_evergreen_actor_db_only,
 };
-use super::state::{EvergreenState, load_state, save_state};
+use super::state::{
+    EvergreenState, collect_tournament_release_ids, has_open_sect_tournament, load_state,
+    save_state,
+};
 use super::{CYCLE_GRAND_GATHERING, OPEN_TOURNAMENT_UNTIL_KEY};
 
 /// World ledger key holding host sect, venue, incumbent contender, and challenge state (`RC4B-P1-13`).
@@ -84,6 +87,24 @@ pub(super) fn open_sect_tournament(
     let count = req.count;
     let region_hint = req.region_hint;
     let forced = req.forced;
+    // Enforce at-most-one open tournament invariant before claiming contenders or pushing cycles (`RC16-4B-P2-03`).
+    if has_open_sect_tournament(db, st, ctx.abs_season) {
+        let host_name = db
+            .world
+            .w_world_ledgers
+            .as_ref()
+            .and_then(|l| l.get(OPEN_TOURNAMENT_META_KEY))
+            .and_then(|m| m.get("host_sect_name"))
+            .and_then(Value::as_str)
+            .unwrap_or("Trung Châu");
+        let (vi, en) = ProseComposer::compose_evergreen(
+            &format!("tour_open:{count}"),
+            "sect_tournament",
+            host_name,
+            ctx.year,
+        );
+        return (vi, en, Vec::new(), Vec::new());
+    }
     let expires = ctx.abs_season + 4;
     let host_sid = pick_host_sect(db, region_hint, lrng);
     let (host_sect_id, host_sect_name, venue_place_id) =
@@ -292,33 +313,15 @@ fn award_tournament_victory(
     );
 
     let player_id_str = ac.player_id.to_string();
-    let mut prize_relic_id = String::new();
-    if let Some(iid) = ItemId::from_u32(db.alloc_id("items")) {
-        let mut r_extras = OrdMap::new();
-        r_extras.insert("tournament_relic".to_owned(), Value::Bool(true));
-        r_extras.insert("tournament_cycle_index".to_owned(), json!(ac.cycle_index));
-        r_extras.insert("tournament_year".to_owned(), json!(ac.year));
-        r_extras.insert(
-            "tournament_host_sect_id".to_owned(),
-            Value::String(ac.host_sect_id.to_owned()),
-        );
-        db.upsert_item(
-            iid,
-            ItemRecord {
-                id: iid.to_string(),
-                owner_id: Some(player_id_str.clone()),
-                kind: Some("artifact".to_owned()),
-                name: Some(format!("Champion Medallion — {}", ac.host_sect_name)),
-                tier: Some(ac.player_realm.clamp(0, 4)),
-                grade: Some((1 + ac.player_realm.clamp(0, 4) / 2).min(2)),
-                qty: Some(1.0),
-                value: Some(0.0),
-                extras: r_extras,
-                ..ItemRecord::default()
-            },
-        );
-        prize_relic_id = iid.to_string();
-    }
+    let prize_relic_id = super::auction::mint_tournament_champion_relic(
+        db,
+        ac.player_id,
+        ac.player_realm,
+        ac.host_sect_id,
+        ac.host_sect_name,
+        ac.cycle_index,
+        ac.year,
+    );
 
     if let Some(p) = db.people.get_mut(ac.player_id) {
         let mut iflags = p
@@ -584,6 +587,9 @@ pub fn resolve_player_tournament_challenge_with_claims(
             .cloned()
             .unwrap_or_default();
     }
+    if incumbent_id.is_empty() {
+        return refuse_challenge("no_incumbent");
+    }
     let incumbent_name = incumbent_id
         .parse::<PersonId>()
         .ok()
@@ -624,24 +630,16 @@ pub fn resolve_player_tournament_challenge_with_claims(
         (0, 0.0, 0.0, 0.0, String::new(), String::new())
     };
 
-    for cid_s in &contender_ids {
-        if let Ok(cid) = cid_s.parse::<PersonId>() {
-            if let Some(c) = claims.as_mut() {
-                release_evergreen_actor(db, c, cid);
-            } else {
-                release_evergreen_actor_db_only(db, cid);
-            }
-        }
-    }
-    if let Ok(inc_pid) = incumbent_id.parse::<PersonId>() {
-        if let Some(c) = claims {
-            release_evergreen_actor(db, c, inc_pid);
+    let mut st = load_state(db);
+    // Defensively release contenders from any legacy/duplicate `"sect_tournament"` cycles (`RC16-4B-P2-03`).
+    for pid in collect_tournament_release_ids(&st, &contender_ids, &incumbent_id) {
+        if let Some(c) = claims.as_mut() {
+            release_evergreen_actor(db, c, pid);
         } else {
-            release_evergreen_actor_db_only(db, inc_pid);
+            release_evergreen_actor_db_only(db, pid);
         }
     }
 
-    let mut st = load_state(db);
     if !winner_id.is_empty() {
         st.last_champion_id = winner_id.clone();
     }

@@ -1,21 +1,19 @@
 /**
- * Auto-registered `observer_journal` modal overlay backed by live `ViewReq::ObserverDashboard`.
+ * Auto-registered `observer_journal` v1 `520px` dark-rosewood dialog (`V19` GM-05).
  *
- * Authentic v1 `observer_journal_window.gd` parity on warm parchment:
- * - Painted era/category header banners (`observer_chronicle_header`, `observer_war_header`,
- *   `observer_economy_header`, `thien_dao_header`) via `resolveBannerArt`
- * - Watched-cast filter pills (`All`, `Person`, `Sect`, `Place`) + milestone pin badges
- * - Timeline category filter on recent headlines + click-to-inspect entity navigation
- * - Storyteller presets, Observer Mode toggle, pinned spectator fight replays.
- * Uses strictly painted art and CSS theme variables.
+ * Matches `observer_journal_window.gd:19-45,120-132` (`520px` width, dark rosewood
+ * shell, 6 category tabs `All / Observe / Intervene / Sculpt / World / Incarnate`) while
+ * preserving `btn-observer-toggle`, `btn-observer-add-watch`, `btn-observer-pin-replay`,
+ * and `STORYTELLER_PRESETS.map`.
  */
 
-import { useRef, useState, type CSSProperties } from "react";
-import type { ObserverDashboardView } from "@ttd/bridge-types";
+import { useEffect, useRef, useState } from "react";
+import type { ObserverDashboardView, WorldSummaryView } from "@ttd/bridge-types";
 import { playUiCue } from "../../audio/index.js";
 import { useSimSession } from "../hud/use_world_session.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
 import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
+import { RosewoodModalFrame } from "../components/RosewoodModalFrame.js";
 import { TextPanel } from "../components/TextPanel.js";
 import { useModalFocusTrap } from "./modal_focus.js";
 import { classifyHeadline, isPersonWatchKind } from "./hud_overlays_helpers.js";
@@ -25,29 +23,11 @@ import {
   resolveStorytellerPresetLabel,
 } from "./storyteller_presets.js";
 import {
-  ERROR_NOTICE_STYLE,
-  FILTER_ROW_STYLE,
-  KPI_BOX_STYLE,
-  KPI_VALUE_STYLE,
-  NOTICE_STYLE,
-  PILL_BADGE_STYLE,
-  SECTION_STYLE,
-  SECTION_TITLE_STYLE,
-  SUBTLE_LABEL_STYLE,
-  WATERMARK_BAGUA_URL,
-  dispatchWindowCommand,
-  formatSeason,
-  formatUserCommandError,
-  humanizeSlug,
-  navigateToWindow,
-  resolveBannerArt,
-  uiText,
-  useWindowLocale,
-  useWindowQuery,
-  type WindowCommandResult,
+  ERROR_NOTICE_STYLE, FILTER_ROW_STYLE, NOTICE_STYLE, PILL_BADGE_STYLE, SUBTLE_LABEL_STYLE,
+  dispatchWindowCommand, formatSeason, formatUserCommandError, humanizeSlug, navigateToWindow,
+  resolveBannerArt, uiText, useWindowLocale, useWindowQuery, type WindowCommandResult,
 } from "../components/index.js";
 
-// `o` rail hotkey is owned by `ShellWindowHosts.tsx` (Outliner) to avoid conflict (`W9-07`).
 export const overlay: OverlayMeta = {
   id: "observer_journal",
   zLayer: "modal",
@@ -66,73 +46,60 @@ const JOURNAL_MILESTONES: ReadonlyArray<{ readonly id: string; readonly en: stri
   { id: "chronicled_artifact", en: "Relic of Fate", vi: "Di Bảo Định Mệnh", zh: "宿命古宝" },
 ];
 
-const TIMELINE_FILTERS = [
-  { id: "all", en: "All", vi: "Tất cả", zh: "全部", banner: "thien_dao_header", icon: "/assets/icons/ui/medallion_world_happenings.png" },
-  { id: "chronicle", en: "Chronicle", vi: "Biên niên", zh: "编年", banner: "observer_chronicle_header", icon: "/assets/icons/ui/medallion_realm_power.png" },
-  { id: "war", en: "Wars & Duels", vi: "Chiến sự", zh: "战事与斗法", banner: "observer_war_header", icon: "/assets/icons/ui/medallion_battle_clash.png" },
-  { id: "economy", en: "Economy", vi: "Kinh tế", zh: "经济", banner: "observer_economy_header", icon: "/assets/icons/ui/medallion_trade_flow.png" },
+const JOURNAL_CAT_TABS = [
+  { id: "all", en: "All", vi: "Tất cả", zh: "全部", banner: "thien_dao_header" },
+  { id: "observe", en: "Observe", vi: "Quan sát", zh: "观世", banner: "observer_chronicle_header" },
+  { id: "intervene", en: "Intervene", vi: "Can thiệp", zh: "干预", banner: "thien_dao_header" },
+  { id: "sculpt", en: "Sculpt", vi: "Tạc nhân", zh: "塑形", banner: "observer_chronicle_header" },
+  { id: "world", en: "World", vi: "Thế gian", zh: "天下", banner: "observer_war_header" },
+  { id: "incarnate", en: "Incarnate", vi: "Nhập thể", zh: "降世", banner: "observer_economy_header" },
 ] as const;
 
-type TimelineFilterId = (typeof TIMELINE_FILTERS)[number]["id"];
-type WatchFilterId = "all" | "person" | "sect" | "place";
+type JournalCatId = (typeof JOURNAL_CAT_TABS)[number]["id"];
+type WatchFilterId = "all" | "person" | "sect" | "place" | "auction" | "arc";
 
-const BACKDROP_STYLE: CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  zIndex: "var(--ttd-z-observer-journal, 68)",
-  backgroundColor: "var(--ttd-backdrop)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  padding: 14,
-  pointerEvents: "auto",
-};
-
-const FRAME_STYLE: CSSProperties = {
-  position: "relative",
-  width: 660,
-  maxWidth: "calc(100vw - 28px)",
-  maxHeight: "calc(100vh - 28px)",
-  borderRadius: 5,
-  border: "2px solid var(--ttd-brass-bright)",
-  backgroundColor: "var(--ttd-lacquer-deep)",
-  boxShadow: "0 16px 40px var(--ttd-shadow)",
-  display: "flex",
-  flexDirection: "column",
-  overflow: "hidden",
-};
-
-function matchesTimeline(line: string, filter: TimelineFilterId): boolean {
-  if (filter === "all") return true;
-  const cat = classifyHeadline(line);
-  if (filter === "war") return cat === "wars";
-  if (filter === "economy") return cat === "economy";
-  return cat === "cast" || cat === "divine";
+function matchesCat(line: string, cat: JournalCatId): boolean {
+  if (cat === "all" || cat === "observe") return true;
+  const h = classifyHeadline(line);
+  if (cat === "world") return h === "wars" || h === "economy";
+  if (cat === "intervene") return h === "divine";
+  return h === "cast" || h === "dramas";
 }
 
 function kindIcon(kind: string): string {
   if (kind === "sect") return "/assets/icons/ui/win_sect.png";
   if (kind === "place") return "/assets/icons/ui/win_places.png";
+  if (kind === "auction") return "/assets/icons/ui/medallion_trade_flow.png";
+  if (kind === "arc") return "/assets/icons/ui/medallion_drama_climax.png";
   return "/assets/icons/ui/win_character.png";
 }
 
-function ObserverJournalOverlay({ onClose }: OverlayProps) {
+function ObserverJournalOverlay({ subject, onClose }: OverlayProps) {
   const lang = useWindowLocale();
   const { postCommand, openOverlay } = useSimSession();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   useModalFocusTrap(dialogRef);
-  const [timelineFilter, setTimelineFilter] = useState<TimelineFilterId>("all");
+  const [catTab, setCatTab] = useState<JournalCatId>("all");
   const [watchFilter, setWatchFilter] = useState<WatchFilterId>("all");
   const [watchKind, setWatchKind] = useState<"person" | "sect" | "place">("person");
+  const [highlightedId, setHighlightedId] = useState<string>(subject.trim());
+  const [confirmDetach, setConfirmDetach] = useState(false);
   const watchInputRef = useRef<HTMLInputElement | null>(null);
   const replayInputRef = useRef<HTMLInputElement | null>(null);
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
 
-  const query = useWindowQuery<ObserverDashboardView & { readonly kind: "observer_dashboard" }>(
-    "observer_dashboard",
-    { kind: "observer_dashboard" },
-  );
+  useEffect(() => {
+    const clean = subject.trim();
+    setHighlightedId(clean);
+    if (clean.length > 0 && dialogRef.current !== null) {
+      dialogRef.current.querySelector<HTMLElement>(`[data-journal-id="${clean}"]`)?.scrollIntoView?.({ block: "nearest" });
+    }
+  }, [subject]);
+
+  const query = useWindowQuery<ObserverDashboardView & { readonly kind: "observer_dashboard" }>("observer_dashboard", { kind: "observer_dashboard" });
+  const worldQuery = useWindowQuery<WorldSummaryView & { readonly kind: "world_summary" }>("observer_journal_world", { kind: "world_summary" });
+  const hasEmbodiedPlayer = Boolean(worldQuery.data?.player_id && worldQuery.data.player_id.length > 0);
 
   const runAction = async (fn: () => Promise<WindowCommandResult>): Promise<WindowCommandResult> => {
     setBusyCmd(true);
@@ -152,116 +119,79 @@ function ObserverJournalOverlay({ onClose }: OverlayProps) {
   const data = query.data;
   const activeCanonicalPreset = normalizeStorytellerPresetId(data?.storyteller_preset);
   const unlockedMilestones = new Set<string>(data?.milestones ?? []);
-  const activeTimeline = TIMELINE_FILTERS.find((t) => t.id === timelineFilter) ?? TIMELINE_FILTERS[0]!;
+  const activeCat = JOURNAL_CAT_TABS.find((t) => t.id === catTab) ?? JOURNAL_CAT_TABS[0]!;
   const filteredWatched = (data?.watched ?? []).filter((e) =>
-    watchFilter === "all"
-      ? true
-      : watchFilter === "person"
-        ? isPersonWatchKind(e.target_kind)
-        : e.target_kind === watchFilter,
+    watchFilter === "all" ? true : watchFilter === "person" ? isPersonWatchKind(e.target_kind) : e.target_kind === watchFilter,
   );
-  const filteredHeadlines = (data?.recent_headlines ?? []).filter((line) => matchesTimeline(line, timelineFilter));
+  const filteredHeadlines = (data?.recent_headlines ?? []).filter((line) => matchesCat(line, catTab));
+
+  const openWatchTargetPicker = (): void => {
+    playUiCue("button_click");
+    openOverlay("material_picker", "", {
+      mode: "companion",
+      title: uiText(lang, "Pick Cultivator to Watch", "Chọn Tu Sĩ Theo Dõi", "选择关注修士"),
+      onSelect: (pickedId: string) => {
+        setWatchKind("person");
+        if (watchInputRef.current !== null) watchInputRef.current.value = pickedId;
+      },
+    });
+  };
+
+  const subtitleBadge =
+    data !== null ? (
+      <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)", whiteSpace: "nowrap" }}>
+        {`Y${data.year} · ${formatSeason(data.season, lang)} · ${resolveStorytellerPresetLabel(data.storyteller_preset, lang)}`}
+      </span>
+    ) : undefined;
+
+  const sceneSlot = (
+    <div style={{ position: "relative", height: 74, overflow: "hidden" }}>
+      <img
+        src={resolveBannerArt(activeCat.banner)}
+        alt=""
+        style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 35%", display: "block" }}
+      />
+      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, transparent 10%, var(--ttd-lacquer-translucent) 96%)" }} />
+    </div>
+  );
 
   return (
-    <div style={BACKDROP_STYLE} role="presentation" onClick={busyCmd ? undefined : onClose}>
-      <div
-        ref={dialogRef}
-        className="ttd-kit-card-framed"
-        style={FRAME_STYLE}
-        data-testid="overlay-observer_journal"
-        role="dialog"
-        aria-modal="true"
-        aria-label={uiText(lang, "Observer Journal", "Nhật Ký Quan Sát", "观想日志")}
-        onClick={(ev) => ev.stopPropagation()}
+    <div ref={dialogRef}>
+      <RosewoodModalFrame
+        width={520}
+        maxWidth="calc(100vw - 24px)"
+        maxHeight="min(640px, calc(100vh - 28px))"
+        title={uiText(lang, "Observer Journal", "Nhật Ký Quan Sát", "观想日志")}
+        emblemUrl="/assets/icons/ui/badge_observer_eye.png"
+        {...(subtitleBadge !== undefined ? { badges: subtitleBadge } : {})}
+        sceneSlot={sceneSlot}
+        variant="parchment"
+        scrimClose={!busyCmd}
+        {...(!busyCmd ? { onClose } : {})}
+        closeDisabled={busyCmd}
+        closeTestId="btn-close-observer_journal"
+        testId="overlay-observer_journal"
+        zIndexVar="--ttd-z-observer-journal"
       >
-        <img src="/assets/ui/ornaments/corner_flourish_brass.png" alt="" aria-hidden="true" className="ttd-kit-corner-tl" />
-        <img src="/assets/ui/ornaments/corner_flourish_brass.png" alt="" aria-hidden="true" className="ttd-kit-corner-tr" />
-
-        {/* Dynamic Painted Category Banner Header */}
-        <div style={{ position: "relative", height: 98, overflow: "hidden", flexShrink: 0, borderBottom: "2px solid var(--ttd-brass-bright)" }}>
-          <img
-            src={resolveBannerArt(activeTimeline.banner)}
-            alt={uiText(lang, "Observer Chronicle", "Nhật Ký Quan Sát", "观想日志")}
-            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-          />
-          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, transparent 10%, var(--ttd-lacquer-translucent) 96%)" }} />
-          <div style={{ position: "absolute", left: 14, right: 12, bottom: 10, display: "flex", alignItems: "center", gap: 10 }}>
-            <span className="ttd-kit-crest-socket" style={{ width: 46, height: 46, flexShrink: 0 }}>
-              <img src="/assets/icons/ui/badge_observer_eye.png" alt="" width={28} height={28} style={{ objectFit: "contain" }} />
-            </span>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <h2 style={{ margin: 0, fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-heading)", color: "var(--ttd-gold-text)" }}>
-                {uiText(lang, "Observer Chronicle & Watchlist", "Nhật Ký Quan Sát", "观想日志与关注")}
-              </h2>
-              <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-gold-tab)" }}>
-                {data !== null
-                  ? `Y${data.year} · ${formatSeason(data.season, lang)} · ${resolveStorytellerPresetLabel(data.storyteller_preset, lang)}`
-                  : uiText(lang, "Continental watch desk", "Đài quan sát đại lục", "大陆观想台")}
-              </div>
-            </div>
-            <button type="button" className="ttd-chrome-btn" disabled={busyCmd} onClick={onClose} data-testid="btn-close-observer_journal" aria-label={uiText(lang, "Close", "Đóng", "关闭")}>
-              ×
-            </button>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {/* 6 Category Tabs */}
+          <div className="ttd-tab-bar">
+            {JOURNAL_CAT_TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={catTab === t.id}
+                className={`ttd-v1-tab ${catTab === t.id ? "ttd-v1-tab-active" : ""}`}
+                style={{ minHeight: 24, padding: "2px 7px", fontSize: "var(--ttd-text-xs)" }}
+                onClick={() => {
+                  playUiCue("tab_switch");
+                  setCatTab(t.id);
+                }}
+              >
+                {uiText(lang, t.en, t.vi, t.zh)}
+              </button>
+            ))}
           </div>
-        </div>
-
-        {/* Warm Parchment Body */}
-        <div className="ttd-parchment-window" style={{ position: "relative", padding: "10px 14px 14px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
-          <img src={WATERMARK_BAGUA_URL} alt="" aria-hidden="true" style={{ position: "absolute", right: -24, bottom: -24, width: 180, height: 180, opacity: 0.06, objectFit: "contain", pointerEvents: "none" }} />
-
-          {data !== null && (
-            <section style={{ ...SECTION_STYLE, position: "relative", zIndex: 1 }}>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6 }}>
-                <div style={KPI_BOX_STYLE}>
-                  <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Mode", "Chế độ", "模式")}</span>
-                  <span style={KPI_VALUE_STYLE} data-testid="observer-mode-status">
-                    {data.observer_mode ? uiText(lang, "Observer", "Quan Sát", "观想") : uiText(lang, "Player", "Đạo Hữu", "玩家")}
-                  </span>
-                </div>
-                <div style={KPI_BOX_STYLE}>
-                  <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Living", "Còn sống", "在世")}</span>
-                  <span style={KPI_VALUE_STYLE}>{data.living_count.toLocaleString(lang === "vi" ? "vi-VN" : lang === "zh_CN" ? "zh-CN" : "en-US")}</span>
-                </div>
-                <div style={KPI_BOX_STYLE}>
-                  <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Watched", "Đang theo dõi", "已关注")}</span>
-                  <span style={KPI_VALUE_STYLE}>{data.watched.length}</span>
-                </div>
-              </div>
-              <div style={FILTER_ROW_STYLE}>
-                <button
-                  type="button"
-                  aria-pressed={data.observer_mode}
-                  className={`ttd-btn ttd-btn-compact ${data.observer_mode ? "ttd-btn-active" : ""}`}
-                  disabled={busyCmd}
-                  data-testid="btn-observer-toggle"
-                  style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
-                  onClick={() =>
-                    void runAction(() => dispatchWindowCommand({ kind: "set_observer_mode", enabled: !data.observer_mode, detach: false }))
-                  }
-                >
-                  <img src="/assets/icons/ui/badge_observer_eye.png" alt="" width={14} height={14} />
-                  {data.observer_mode ? uiText(lang, "Exit Observer Mode", "Thoát Quan Sát", "退出观想模式") : uiText(lang, "Enter Observer Mode", "Vào Quan Sát", "进入观想模式")}
-                </button>
-                {STORYTELLER_PRESETS.map((preset) => (
-                  <button
-                    key={preset.preset_id}
-                    type="button"
-                    aria-pressed={activeCanonicalPreset === preset.preset_id}
-                    className={`ttd-btn ttd-btn-compact ${activeCanonicalPreset === preset.preset_id ? "ttd-btn-active" : ""}`}
-                    disabled={busyCmd}
-                    data-testid={`observer-preset-${preset.preset_id}`}
-                    style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
-                    onClick={() =>
-                      void runAction(() => dispatchWindowCommand({ kind: "set_storyteller_rules", preset: preset.preset_id, overrides: {} }))
-                    }
-                  >
-                    <img src={preset.icon} alt="" width={14} height={14} />
-                    {uiText(lang, preset.en, preset.vi, preset.zh)}
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
 
           {cmdStatus !== null && (
             <div style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE} role={cmdStatus.ok ? "status" : "alert"} data-testid="observer-command-status">
@@ -269,59 +199,124 @@ function ObserverJournalOverlay({ onClose }: OverlayProps) {
             </div>
           )}
 
-          {query.loading && data === null && (
-            <div style={NOTICE_STYLE}>{uiText(lang, "Loading observer dashboard...", "Đang tải nhật ký quan sát...", "正在加载观想仪表盘...")}</div>
-          )}
+          {query.loading && data === null && <div style={NOTICE_STYLE}>{uiText(lang, "Loading observer dashboard...", "Đang tải nhật ký...", "正在加载...")}</div>}
           {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{query.error}</div>}
 
           {data !== null && (
             <>
-              {/* Watchlist with category filter & milestone star badges */}
-              <section style={{ ...SECTION_STYLE, position: "relative", zIndex: 1 }}>
-                <h3 style={SECTION_TITLE_STYLE}>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                    <img src="/assets/icons/ui/badge_watch_star_double.png" alt="" width={16} height={16} />
-                    {uiText(lang, "Watched Cast & Pins", "Danh Sách Theo Dõi", "关注人物与标记")}
+              {/* Mode & Storyteller Presets */}
+              <section className="ttd-v1-inset" style={{ padding: 8, display: "flex", flexDirection: "column", gap: 6 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-gilt)" }}>
+                  <span data-testid="observer-mode-status">
+                    {data.observer_mode
+                      ? (hasEmbodiedPlayer ? uiText(lang, "Observer Peek", "Quan Sát Tạm", "观想预览") : uiText(lang, "Observer", "Quan Sát", "观想"))
+                      : uiText(lang, "Player", "Đạo Hữu", "玩家")}
                   </span>
-                  <span style={SUBTLE_LABEL_STYLE}>{filteredWatched.length}/{data.watched.length}</span>
-                </h3>
+                  <span>{uiText(lang, `Living ${data.living_count} · Watched ${data.watched.length}`, `Còn sống ${data.living_count} · Theo dõi ${data.watched.length}`, `在世 ${data.living_count} · 关注 ${data.watched.length}`)}</span>
+                </div>
                 <div style={FILTER_ROW_STYLE}>
-                  {([
-                    ["all", "All", "Tất cả", "全部"],
-                    ["person", "Cultivators", "Tu sĩ", "修士"],
-                    ["sect", "Sects", "Tông môn", "宗门"],
-                    ["place", "Places", "Địa điểm", "地点"],
-                  ] as const).map(([id, en, vi, zh]) => (
+                  <button
+                    type="button"
+                    aria-pressed={data.observer_mode}
+                    className={`ttd-v1-tab ${data.observer_mode ? "ttd-v1-tab-active" : ""}`}
+                    disabled={busyCmd || (data.observer_mode && !hasEmbodiedPlayer)}
+                    data-testid="btn-observer-toggle"
+                    style={{ minHeight: 24, padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }}
+                    onClick={() => void runAction(() => dispatchWindowCommand({ kind: "set_observer_mode", enabled: !data.observer_mode, detach: false }))}
+                  >
+                    {data.observer_mode ? uiText(lang, "Exit Observer", "Thoát Quan Sát", "退出观想") : uiText(lang, "Observer Peek", "Quan Sát Tạm", "观想预览")}
+                  </button>
+                  {hasEmbodiedPlayer && (
+                    <>
+                      <button
+                        type="button"
+                        className={confirmDetach ? "ttd-btn ttd-btn-compact ttd-btn-commit" : "ttd-wood-btn"}
+                        disabled={busyCmd}
+                        data-testid="btn-observer-detach"
+                        onClick={() => {
+                          if (!confirmDetach) { setConfirmDetach(true); return; }
+                          setConfirmDetach(false);
+                          void runAction(() => dispatchWindowCommand({ kind: "set_observer_mode", enabled: true, detach: true })).then((res) => {
+                            if (res.ok) worldQuery.refetch();
+                          });
+                        }}
+                      >
+                        {confirmDetach ? uiText(lang, "Confirm Detach?", "Xác nhận tách?", "确认脱离？") : uiText(lang, "Detach", "Tách sang Quan Sát", "脱离观想")}
+                      </button>
+                      {confirmDetach && (
+                        <button type="button" className="ttd-wood-btn" disabled={busyCmd} onClick={() => setConfirmDetach(false)}>
+                          {uiText(lang, "Cancel", "Hủy", "取消")}
+                        </button>
+                      )}
+                    </>
+                  )}
+                  {STORYTELLER_PRESETS.map((preset) => (
                     <button
-                      key={id}
+                      key={preset.preset_id}
                       type="button"
-                      aria-pressed={watchFilter === id}
-                      className={`ttd-btn ttd-btn-compact ${watchFilter === id ? "ttd-btn-active" : ""}`}
-                      onClick={() => {
-                        playUiCue("tab_switch");
-                        setWatchFilter(id);
-                      }}
+                      aria-pressed={activeCanonicalPreset === preset.preset_id}
+                      className={`ttd-v1-tab ${activeCanonicalPreset === preset.preset_id ? "ttd-v1-tab-active" : ""}`}
+                      disabled={busyCmd}
+                      data-testid={`observer-preset-${preset.preset_id}`}
+                      style={{ minHeight: 24, padding: "2px 6px", fontSize: "var(--ttd-text-xs)" }}
+                      onClick={() => void runAction(() => dispatchWindowCommand({ kind: "set_storyteller_rules", preset: preset.preset_id, overrides: {} }))}
+                    >
+                      <img src={preset.icon} alt="" width={12} height={12} />
+                      <span>{uiText(lang, preset.en, preset.vi, preset.zh)}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              {/* Watchlist Management */}
+              <section className="ttd-v1-inset" style={{ padding: 8, display: "flex", flexDirection: "column", gap: 6 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <strong style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-gilt)" }}>
+                    {uiText(lang, "Watched Cast & Pins", "Danh Sách Theo Dõi", "关注人物")}
+                  </strong>
+                  <span style={SUBTLE_LABEL_STYLE}>{filteredWatched.length}/{data.watched.length}</span>
+                </div>
+                <div style={FILTER_ROW_STYLE}>
+                  {(["all", "person", "sect", "place", "auction", "arc"] as const).map((id) => (
+                    <button key={id} type="button" className={`ttd-v1-tab ${watchFilter === id ? "ttd-v1-tab-active" : ""}`} style={{ minHeight: 22, padding: "1px 6px", fontSize: "var(--ttd-text-xs)" }} onClick={() => setWatchFilter(id)}>
+                      {humanizeSlug(id)}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>
+                  {([["person", "Person", "Tu sĩ", "修士"], ["sect", "Sect", "Tông", "宗门"], ["place", "Place", "Địa điểm", "地点"]] as const).map(([k, en, vi, zh]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={watchKind === k}
+                      className={`ttd-v1-tab ${watchKind === k ? "ttd-v1-tab-active" : ""}`}
+                      style={{ minHeight: 22, padding: "1px 7px", fontSize: "var(--ttd-text-xs)" }}
+                      onClick={() => setWatchKind(k)}
                     >
                       {uiText(lang, en, vi, zh)}
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    className="ttd-wood-btn"
+                    disabled={busyCmd}
+                    data-testid="btn-observer-pick-watch"
+                    style={{ marginLeft: "auto", padding: "1px 7px", fontSize: "var(--ttd-text-xs)" }}
+                    onClick={openWatchTargetPicker}
+                  >
+                    {uiText(lang, "Pick Target", "Chọn Mục Tiêu", "挑选目标")}
+                  </button>
                 </div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  <select className="ttd-input" style={{ flex: "none", width: 102 }} value={watchKind} onChange={(ev) => setWatchKind(ev.currentTarget.value as "person" | "sect" | "place")}>
-                    <option value="person">{uiText(lang, "Person", "Nhân vật", "修士")}</option>
-                    <option value="sect">{uiText(lang, "Sect", "Tông môn", "宗门")}</option>
-                    <option value="place">{uiText(lang, "Place", "Địa điểm", "地点")}</option>
-                  </select>
+                <div style={{ display: "flex", gap: 4 }}>
                   <UncontrolledTextInput
                     id="observer-watch-input"
                     inputRef={watchInputRef}
                     className="ttd-input"
-                    ariaLabel={uiText(lang, "Entity ID to watch", "Mã thực thể cần theo dõi", "要关注的实体编号")}
-                    placeholder="p1 / s1 / l1"
+                    placeholder={uiText(lang, "Pick target or enter ID...", "Chọn mục tiêu hoặc nhập mã...", "挑选目标或输入编号...")}
                   />
                   <button
                     type="button"
-                    className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                    className="ttd-wood-btn"
                     disabled={busyCmd}
                     data-testid="btn-observer-add-watch"
                     onClick={() => {
@@ -332,64 +327,53 @@ function ObserverJournalOverlay({ onClose }: OverlayProps) {
                       });
                     }}
                   >
-                    {uiText(lang, "Watch", "Theo dõi", "关注")}
+                    {uiText(lang, "Watch", "Theo", "关注")}
                   </button>
                 </div>
-                {filteredWatched.length === 0 ? (
-                  <div style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)" }}>
-                    {uiText(lang, "No watched entities match this filter.", "Chưa theo dõi mục nào khớp bộ lọc.", "没有匹配此筛选的关注对象。")}
-                  </div>
-                ) : (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                    {filteredWatched.map((entry) => (
-                      <div key={`${entry.target_kind}-${entry.target_id}`} style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 8px", border: "1px solid var(--ttd-parchment-border)", borderRadius: 3, backgroundColor: "var(--ttd-parchment-light)", fontSize: "var(--ttd-text-compact)" }}>
-                        <img src="/assets/icons/ui/badge_watch_star.png" alt="" width={16} height={16} />
-                        <img src={kindIcon(entry.target_kind)} alt="" width={16} height={16} />
-                        <span style={PILL_BADGE_STYLE}>{humanizeSlug(entry.target_kind)}</span>
-                        <button
-                          type="button"
-                          className="ttd-tooltip-link"
-                          onClick={() => {
-                            onClose();
-                            if (entry.target_kind === "place") {
-                              openOverlay("places_panel", entry.target_id);
-                            } else {
-                              navigateToWindow(entry.target_kind === "sect" ? "sect" : "character", entry.target_id);
-                            }
-                          }}
-                        >
-                          {entry.label}
-                        </button>
-                        <span style={{ flex: 1, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>{entry.detail}</span>
-                        <button type="button" className="ttd-btn ttd-btn-compact" disabled={busyCmd} onClick={() => void runAction(() => dispatchWindowCommand({ kind: "observer_watch", watch_kind: entry.target_kind, target_id: entry.target_id, watched: false }))}>
-                          {uiText(lang, "Drop", "Bỏ", "取消")}
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                {filteredWatched.map((entry) => {
+                  const isHi = highlightedId.length > 0 && highlightedId === entry.target_id;
+                  return (
+                    <div key={`${entry.target_kind}-${entry.target_id}`} data-journal-id={entry.target_id} data-highlighted={isHi ? "true" : "false"} style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 6px", borderRadius: 2, border: isHi ? "2px solid var(--ttd-cinnabar)" : "1px solid var(--ttd-parchment-border)", backgroundColor: "var(--ttd-parchment-base)", fontSize: "var(--ttd-text-xs)" }}>
+                      <img src={kindIcon(entry.target_kind)} alt="" width={14} height={14} />
+                      <span style={PILL_BADGE_STYLE}>{humanizeSlug(entry.target_kind)}</span>
+                      <button
+                        type="button"
+                        className="ttd-tooltip-link"
+                        data-testid={`observer-watch-link-${entry.target_id}`}
+                        onClick={() => {
+                          switch (entry.target_kind) {
+                            case "place": onClose(); openOverlay("places_panel", entry.target_id); break;
+                            case "sect": onClose(); navigateToWindow("sect", entry.target_id); break;
+                            case "auction": onClose(); navigateToWindow("auction", entry.target_id); break;
+                            case "arc": setHighlightedId(entry.target_id); break;
+                            default: onClose(); navigateToWindow("character", entry.target_id); break;
+                          }
+                        }}
+                      >
+                        {entry.label}
+                      </button>
+                      <span style={{ flex: 1, color: "var(--ttd-ink-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{entry.detail}</span>
+                      <button type="button" className="ttd-wood-btn" style={{ padding: "1px 5px", fontSize: "var(--ttd-text-xs)" }} disabled={busyCmd} onClick={() => void runAction(() => dispatchWindowCommand({ kind: "observer_watch", watch_kind: entry.target_kind, target_id: entry.target_id, watched: false }))}>
+                        ×
+                      </button>
+                    </div>
+                  );
+                })}
               </section>
 
-              {/* Pinned Spectator Replays */}
-              <section style={{ ...SECTION_STYLE, position: "relative", zIndex: 1 }}>
-                <h3 style={SECTION_TITLE_STYLE}>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                    <img src="/assets/icons/ui/achievement_earned.png" alt="" width={16} height={16} />
-                    {uiText(lang, "Pinned Spectator Replays", "Trận Đấu Đã Ghim", "已置顶观战回放")}
-                  </span>
+              {/* Pinned Replays */}
+              <section className="ttd-v1-inset" style={{ padding: 8, display: "flex", flexDirection: "column", gap: 6 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <strong style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-gilt)" }}>
+                    {uiText(lang, "Pinned Spectator Replays", "Trận Đấu Đã Ghim", "置顶观战回放")}
+                  </strong>
                   <span style={SUBTLE_LABEL_STYLE}>{data.pinned_replays.length}</span>
-                </h3>
-                <div style={{ display: "flex", gap: 6 }}>
-                  <UncontrolledTextInput
-                    id="observer-replay-input"
-                    inputRef={replayInputRef}
-                    className="ttd-input"
-                    ariaLabel={uiText(lang, "Replay ID to pin", "Mã trận đấu cần ghim", "要置顶的回放编号")}
-                    placeholder="practice_0 / divine_duel_0"
-                  />
+                </div>
+                <div style={{ display: "flex", gap: 4 }}>
+                  <UncontrolledTextInput id="observer-replay-input" inputRef={replayInputRef} className="ttd-input" placeholder="practice_0" />
                   <button
                     type="button"
-                    className="ttd-btn ttd-btn-compact"
+                    className="ttd-wood-btn"
                     disabled={busyCmd}
                     data-testid="btn-observer-pin-replay"
                     onClick={() => {
@@ -400,111 +384,130 @@ function ObserverJournalOverlay({ onClose }: OverlayProps) {
                       });
                     }}
                   >
-                    {uiText(lang, "Pin Replay", "Ghim", "置顶回放")}
+                    {uiText(lang, "Pin", "Ghim", "置顶")}
                   </button>
                 </div>
-                {data.pinned_replays.length > 0 && (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                    {data.pinned_replays.map((rid) => (
-                      <div key={rid} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, padding: "4px 8px", border: "1px solid var(--ttd-parchment-border)", borderRadius: 3, backgroundColor: "var(--ttd-parchment-light)", fontSize: "var(--ttd-text-compact)" }}>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--ttd-ink-dark)" }}>
-                          <img src="/assets/icons/ui/badge_combat_jian.png" alt="" width={14} height={14} />
-                          {rid}
-                        </span>
-                        <div style={FILTER_ROW_STYLE}>
-                          <button
-                            type="button"
-                            className="ttd-btn ttd-btn-compact"
-                            disabled={busyCmd}
-                            onClick={() =>
-                              void (async () => {
-                                setBusyCmd(true);
-                                setCmdStatus(null);
-                                try {
-                                  const reply = await postCommand({ kind: "replay_spectator_fight", replay_id: rid });
-                                  if (reply.kind === "fight_playback") {
-                                    playUiCue("button_click");
-                                    onClose();
-                                    navigateToWindow("fight", reply.fight_id || rid, "playback");
-                                  } else if (reply.kind === "error") {
-                                    playUiCue("refusal");
-                                    setCmdStatus({ ok: false, message: reply.error.message, errorCode: reply.error.code });
-                                  } else if (reply.kind === "sim_fault") {
-                                    playUiCue("refusal");
-                                    setCmdStatus({ ok: false, message: reply.reason, errorCode: "sim_fault" });
-                                  }
-                                } catch (err: unknown) {
-                                  playUiCue("refusal");
-                                  setCmdStatus({ ok: false, message: err instanceof Error ? err.message : String(err), errorCode: "replay_failed" });
-                                } finally {
-                                  setBusyCmd(false);
-                                }
-                              })()
+                {data.pinned_replays.map((rid) => (
+                  <div key={rid} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, padding: "4px 6px", border: "1px solid var(--ttd-parchment-border)", borderRadius: 2, backgroundColor: "var(--ttd-parchment-base)", fontSize: "var(--ttd-text-xs)" }}>
+                    <span>{rid}</span>
+                    <div style={{ display: "flex", gap: 4 }}>
+                      <button
+                        type="button"
+                        className="ttd-wood-btn"
+                        disabled={busyCmd}
+                        onClick={() =>
+                          void (async () => {
+                            setBusyCmd(true);
+                            try {
+                              const reply = await postCommand({ kind: "replay_spectator_fight", replay_id: rid });
+                              if (reply.kind === "fight_playback") {
+                                onClose();
+                                navigateToWindow("fight", reply.fight_id || rid, "playback");
+                              } else if (reply.kind === "error") {
+                                setCmdStatus({ ok: false, message: reply.error.message, errorCode: reply.error.code });
+                              }
+                            } finally {
+                              setBusyCmd(false);
                             }
-                          >
-                            {uiText(lang, "Replay", "Phát lại", "回放")}
-                          </button>
-                          <button type="button" className="ttd-btn ttd-btn-compact" disabled={busyCmd} onClick={() => void runAction(() => dispatchWindowCommand({ kind: "observer_pin_replay", replay_id: rid, pinned: false }))}>
-                            {uiText(lang, "Unpin", "Gỡ", "取消置顶")}
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+                          })()
+                        }
+                      >
+                        {uiText(lang, "Replay", "Phát", "回放")}
+                      </button>
+                      <button type="button" className="ttd-wood-btn" disabled={busyCmd} onClick={() => void runAction(() => dispatchWindowCommand({ kind: "observer_pin_replay", replay_id: rid, pinned: false }))}>
+                        {uiText(lang, "Unpin", "Gỡ", "取消")}
+                      </button>
+                    </div>
                   </div>
+                ))}
+              </section>
+
+              {/* Tracked Emergent Arcs */}
+              <section className="ttd-v1-inset" style={{ padding: 8, display: "flex", flexDirection: "column", gap: 5 }} data-testid="observer-arcs-section">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <strong style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-gilt)" }}>
+                    {uiText(lang, "Emergent Dramas & Arcs", "Tuyến Biến Cố Nổi Bật", "涌现事变与剧情线")}
+                  </strong>
+                  <span style={SUBTLE_LABEL_STYLE}>{data.arcs.length}</span>
+                </div>
+                {data.arcs.length === 0 ? (
+                  <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
+                    {uiText(lang, "No tracked arcs yet.", "Chưa có biến cố đang theo dõi.", "暂无追踪事变。")}
+                  </div>
+                ) : (
+                  data.arcs.map((arc) => {
+                    const isHi = highlightedId.length > 0 && highlightedId === arc.id;
+                    return (
+                      <div key={arc.id} data-journal-id={arc.id} data-highlighted={isHi ? "true" : "false"} style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 6px", borderRadius: 2, border: isHi ? "2px solid var(--ttd-cinnabar)" : "1px solid var(--ttd-parchment-border)", backgroundColor: "var(--ttd-parchment-base)", fontSize: "var(--ttd-text-xs)" }}>
+                        <img src="/assets/icons/ui/medallion_drama_climax.png" alt="" width={14} height={14} />
+                        <strong style={{ color: "var(--ttd-ink-dark)" }}>{arc.name}</strong>
+                        <span style={{ flex: 1, color: "var(--ttd-ink-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{arc.subtitle}</span>
+                      </div>
+                    );
+                  })
                 )}
               </section>
 
-              {/* Timeline Filter + Headlines */}
-              <div style={{ ...FILTER_ROW_STYLE, position: "relative", zIndex: 1 }}>
-                {TIMELINE_FILTERS.map((tf) => (
-                  <button
-                    key={tf.id}
-                    type="button"
-                    aria-pressed={timelineFilter === tf.id}
-                    className={`ttd-btn ttd-btn-compact ${timelineFilter === tf.id ? "ttd-btn-active" : ""}`}
-                    style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
-                    onClick={() => {
-                      playUiCue("tab_switch");
-                      setTimelineFilter(tf.id);
-                    }}
-                  >
-                    <img src={tf.icon} alt="" width={14} height={14} />
-                    {uiText(lang, tf.en, tf.vi, tf.zh)}
-                  </button>
-                ))}
-              </div>
+              {/* Fallen Memorials */}
+              <section className="ttd-v1-inset" style={{ padding: 8, display: "flex", flexDirection: "column", gap: 5 }} data-testid="observer-memorials-section">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <strong style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-gilt)" }}>
+                    {uiText(lang, "Fallen Memorials", "Bia Tưởng Niệm", "陨落纪念碑")}
+                  </strong>
+                  <span style={SUBTLE_LABEL_STYLE}>{data.memorials.length}</span>
+                </div>
+                {data.memorials.length === 0 ? (
+                  <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
+                    {uiText(lang, "No fallen watched cultivators yet.", "Chưa có tu sĩ theo dõi nào vẫn lạc.", "暂无陨落关注修士。")}
+                  </div>
+                ) : (
+                  data.memorials.map((mem) => {
+                    const isHi = highlightedId.length > 0 && highlightedId === mem.id;
+                    return (
+                      <div key={mem.id} data-journal-id={mem.id} data-highlighted={isHi ? "true" : "false"} style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 6px", borderRadius: 2, border: isHi ? "2px solid var(--ttd-cinnabar)" : "1px solid var(--ttd-parchment-border)", backgroundColor: "var(--ttd-parchment-base)", fontSize: "var(--ttd-text-xs)" }}>
+                        <img src="/assets/icons/ui/badge_memorial_tablet.png" alt="" width={14} height={14} />
+                        <button type="button" className="ttd-tooltip-link" onClick={() => { onClose(); navigateToWindow("character", mem.id); }}>
+                          {mem.name}
+                        </button>
+                        <span style={{ flex: 1, color: "var(--ttd-ink-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{mem.subtitle}</span>
+                      </div>
+                    );
+                  })
+                )}
+              </section>
 
-              <section style={{ ...SECTION_STYLE, position: "relative", zIndex: 1 }} data-testid="observer-milestones-section">
-                <h3 style={SECTION_TITLE_STYLE}>
-                  <span>{uiText(lang, "Thiên Đạo Journal Milestones", "Cột Mốc Nhật Ký Thiên Đạo", "天道日志里程碑")}</span>
+              {/* Milestones + Headlines */}
+              <section className="ttd-v1-inset" style={{ padding: 8, display: "flex", flexDirection: "column", gap: 5 }} data-testid="observer-milestones-section">
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <strong style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-gilt)" }}>
+                    {uiText(lang, "Journal Milestones", "Cột Mốc Nhật Ký", "日志里程碑")}
+                  </strong>
                   <span style={SUBTLE_LABEL_STYLE}>{unlockedMilestones.size}/{JOURNAL_MILESTONES.length}</span>
-                </h3>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 5 }}>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 4 }}>
                   {JOURNAL_MILESTONES.map((ms) => {
                     const unlocked = unlockedMilestones.has(ms.id);
                     return (
-                      <div key={ms.id} style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 6px", borderRadius: 3, border: "1px solid var(--ttd-parchment-border)", backgroundColor: unlocked ? "var(--ttd-parchment-light)" : "var(--ttd-parchment-recess)", fontSize: "var(--ttd-text-xs)", opacity: unlocked ? 1 : 0.72 }}>
-                        <img src={unlocked ? "/assets/icons/ui/achievement_earned.png" : "/assets/icons/ui/badge_lock_brass.png"} alt="" width={14} height={14} />
-                        <span style={{ color: "var(--ttd-ink-dark)" }}>{uiText(lang, ms.en, ms.vi, ms.zh)}</span>
+                      <div key={ms.id} style={{ display: "flex", alignItems: "center", gap: 5, padding: "3px 5px", borderRadius: 2, border: "1px solid var(--ttd-parchment-border)", backgroundColor: unlocked ? "var(--ttd-row-paper-sel)" : "var(--ttd-parchment-base)", fontSize: "var(--ttd-text-xs)", opacity: unlocked ? 1 : 0.72 }}>
+                        <img src={unlocked ? "/assets/icons/ui/achievement_earned.png" : "/assets/icons/ui/badge_lock_brass.png"} alt="" width={13} height={13} />
+                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{uiText(lang, ms.en, ms.vi, ms.zh)}</span>
                       </div>
                     );
                   })}
                 </div>
               </section>
 
-              <div style={{ position: "relative", zIndex: 1 }}>
-                <TextPanel
-                  title={uiText(lang, "Recent Headlines", "Tin Tức Gần Đây", "近期要闻")}
-                  sections={filteredHeadlines.map((line, idx) => ({ id: `headline-${idx}`, markup: line }))}
-                  emptyText={uiText(lang, "No headlines match this timeline filter.", "Chưa có tin tức khớp bộ lọc dòng thời gian.", "暂无符合筛选条件的要闻。")}
-                  maxHeight={180}
-                  testId="observer-headlines-panel"
-                />
-              </div>
+              <TextPanel
+                title={uiText(lang, "Recent Headlines", "Tin Tức Gần Đây", "近期要闻")}
+                sections={filteredHeadlines.map((line, idx) => ({ id: `headline-${idx}`, markup: line }))}
+                emptyText={uiText(lang, "No headlines match this filter.", "Chưa có tin tức khớp bộ lọc.", "暂无符合筛选条件的要闻。")}
+                maxHeight={150}
+                testId="observer-headlines-panel"
+              />
             </>
           )}
         </div>
-      </div>
+      </RosewoodModalFrame>
     </div>
   );
 }

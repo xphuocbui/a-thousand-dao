@@ -39,19 +39,25 @@ export function borderKind(
   const regB = regionByProvId.get(line.b) ?? 0;
   if (regA <= 0 || regB <= 0) return 1;
   // Check sovereign holder difference BEFORE intra-region check so contested intra-region
-  // borders stay rendered as double sovereign lines (`RC7A-P2-09`).
+  // borders stay double sovereign lines (`RC7A-P2-09`), while unclaimed sibling enclaves
+  // inside the same region downgrade cleanly to thin province borders (v1 V04 F04 parity).
   if (holderByProvId !== undefined) {
-    const hA = holderByProvId.get(line.a);
-    const hB = holderByProvId.get(line.b);
-    if ((hA !== undefined || hB !== undefined) && (hA ?? "") !== (hB ?? "")) {
+    const hA = holderByProvId.get(line.a) ?? "";
+    const hB = holderByProvId.get(line.b) ?? "";
+    if (regA === regB) {
+      return hA.length > 0 && hB.length > 0 && hA !== hB ? 2 : 1;
+    }
+    if ((hA.length > 0 || hB.length > 0) && hA !== hB) {
       return 2;
     }
-    if (regA === regB) return 1;
-    if (hA !== undefined || hB !== undefined) return 0;
+    if (hA.length > 0 || hB.length > 0) return 0;
   } else if (regA === regB) {
     return 1;
   }
-  return (slotByProvId.get(line.a) ?? 0) !== (slotByProvId.get(line.b) ?? 0) ? 2 : 0;
+  const sA = slotByProvId.get(line.a) ?? 0;
+  const sB = slotByProvId.get(line.b) ?? 0;
+  if (regA === regB && (sA === 0 || sB === 0)) return 1;
+  return sA !== sB ? 2 : 0;
 }
 
 /** Line points without repeats, as world coordinates. */

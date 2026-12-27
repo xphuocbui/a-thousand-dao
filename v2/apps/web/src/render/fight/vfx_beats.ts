@@ -317,11 +317,13 @@ export function resolveTribulationVfxState(
   const flipbookUrl = normalizeVfxUrl(rec?.flipbook);
   const secondaryProjectileUrl = normalizeVfxUrl(rec?.secondary_projectile);
 
-  // Pillar & Phase-1 strike seal fire strictly on boss turns; suppress pillar pulse under Calm or flash denial (`RC15-7B-P0-01`).
+  // Pillar & Phase-1 strike seal fire strictly on boss turns; suppress pillar & seal burst under Calm or flash denial (`RC16-7B-P0-01`).
   const strikeEnv = isBossStrikeTurn ? Math.sin(clamp01(localT) * Math.PI) : 0;
   const effStrikeEnv = reducedMotion || !flashAdmitted ? 0 : strikeEnv;
   const pulse = reducedMotion ? 1 : 1 + 0.045 * Math.sin(elapsedSec * 3.1);
   const sealEnv = phase === 2 ? Math.max(0.28, effStrikeEnv) : effStrikeEnv * 0.45;
+  const sealOpacity =
+    reducedMotion || !flashAdmitted ? (phase === 2 ? 0.12 : 0) : Math.min(0.92, sealEnv * 0.9);
   return {
     active: true,
     bossId: found?.id ?? (bossIdHint ?? "tk_kim_loi_ton"),
@@ -348,7 +350,7 @@ export function resolveTribulationVfxState(
     pillarOpacity: reducedMotion || !flashAdmitted ? 0 : Math.min(0.92, strikeEnv * 0.9),
     sealX: phase === 2 ? bossAnchor.x : targetAnchor.x,
     sealY: phase === 2 ? bossAnchor.y : targetAnchor.y,
-    sealScale: phase === 2 ? 3.9 + localT * 1.1 : 3.2,
-    sealOpacity: Math.min(0.92, sealEnv * (reducedMotion ? 0.45 : 0.9)),
+    sealScale: phase === 2 ? (reducedMotion ? 3.9 : 3.9 + localT * 1.1) : 3.2,
+    sealOpacity,
   };
 }

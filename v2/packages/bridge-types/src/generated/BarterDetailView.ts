@@ -41,8 +41,12 @@ peers: Array<BarterPeerDto>,
 /**
  * Selected counterparty age in years when known.
  */
-partner_age: number | null, 
+partner_age?: number | null, 
 /**
  * Selected counterparty realm index (`0..=4`) when known.
  */
-partner_realm_index: number | null, };
+partner_realm_index?: number | null, 
+/**
+ * Maximum Linh Thach boot the selected counterparty can pay (`IC-W16-M1-04`).
+ */
+partner_cash_max: number, };

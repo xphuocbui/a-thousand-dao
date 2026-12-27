@@ -192,17 +192,28 @@ impl Fight {
         self.open(0);
         self.open(1);
 
-        if opt.setup.start_health_share != 1.0 || opt.setup.start_qi_share != 1.0 {
+        let h_share = if opt.setup.start_health_share.is_finite() {
+            opt.setup.start_health_share.clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
+        let q_share = if opt.setup.start_qi_share.is_finite() {
+            opt.setup.start_qi_share.clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
+        if h_share != 1.0 || q_share != 1.0 {
             let hp_max = self.sides[0].hp_max;
             let q_use = self.qi_use(0);
-            self.sides[0].hp = hp_max * opt.setup.start_health_share;
-            self.sides[0].qi = q_use * opt.setup.start_qi_share;
+            self.sides[0].hp = hp_max * h_share;
+            self.sides[0].qi = q_use * q_share;
         }
     }
 
     /// Executes the main fight loop until flight, down, or `time_limit_ms`.
     pub fn run(&mut self) -> FightResult {
-        let mut next_pulse = self.k.pulse_ms;
+        let pulse_step = self.k.pulse_ms.max(1);
+        let mut next_pulse = pulse_step;
         let limit = self.k.time_limit_ms;
         if self.fx {
             let start_ev = Context::default();
@@ -233,7 +244,7 @@ impl Fight {
                     self.maybe_log_rhythm(0);
                     self.maybe_log_rhythm(1);
                 }
-                next_pulse += self.k.pulse_ms;
+                next_pulse = next_pulse.saturating_add(pulse_step);
             }
             if self.a_first() {
                 self.act(0);

@@ -6,39 +6,42 @@
 //! (`RC15-3A-P1-04`, `RC15-3A-P1-06`).
 
 use serde_json::{Map, Value, json};
-use sim_core::{OrdMap, PersonId, RegionId, SectId, gmath};
-use sim_data::MarketRecord;
-use sim_state::{WorldDb, parse_prefixed_id};
-
-use crate::bilingual::{BilingualEvent, log_bilingual};
+use sim_core::OrdMap;
+use sim_state::WorldDb;
 
 use super::EconomyConfig;
 use super::world_economy::kind_of_class;
 use super::world_economy_flows::PreRawClass;
 use super::world_economy_local::collect_market_craft_bonuses;
 
-const SET_W: f64 = 50.0;
-const MACRO_SUB_EFF: f64 = 0.85;
-const SHORTAGE_STREAK_SEASONS: i64 = 4;
-const SHORTAGE_COOLDOWN_SEASONS: i64 = 8;
+const HERB_BAND_ORDER: [&str; 3] = ["herb3", "herb2", "herb1"];
 
 /// Formula C raw kind subsistence floor (`assets/data/economy.json:classes.sub_floor`).
 #[must_use]
-pub(super) fn kind_sub_floor(kind: &str) -> f64 {
-    match kind {
-        "herb" | "beast" => 0.5,
-        _ => 0.0,
-    }
+pub(super) fn kind_sub_floor(cfg: &EconomyConfig, kind: &str) -> f64 {
+    cfg.classes
+        .sub_floor
+        .get(kind)
+        .copied()
+        .unwrap_or(match kind {
+            "herb" | "beast" => 0.5,
+            _ => 0.0,
+        })
 }
 
 /// Military demand share for crafted kinds (`assets/data/economy.json:demand.mix.military`).
 #[must_use]
-pub(super) fn military_crafted_share(kind: &str) -> f64 {
-    match kind {
-        "artifact" => 0.20,
-        "talisman" => 0.10,
-        _ => 0.0,
-    }
+pub(super) fn military_crafted_share(cfg: &EconomyConfig, kind: &str) -> f64 {
+    cfg.demand
+        .mix
+        .get("military")
+        .and_then(|m| m.get(kind))
+        .copied()
+        .unwrap_or(match kind {
+            "artifact" => 0.20,
+            "talisman" => 0.10,
+            _ => 0.0,
+        })
 }
 
 /// Computes settlement labour weights (`wset_by_region`) from non-hidden settlement places that
@@ -73,7 +76,31 @@ pub(super) fn collect_region_wset(db: &WorldDb, cfg: &EconomyConfig) -> OrdMap<S
     out
 }
 
-/// Computes per-region Formula C raw-kind need (`set_w * wset + sum(heads * basket * max(fill, sub_floor))`).
+/// Computes one region's Formula C raw-kind need (`set_w * wset + sum(heads * basket * max(fill, sub_floor))`).
+#[must_use]
+pub(super) fn region_need_for_kind(
+    cfg: &EconomyConfig,
+    rid: &str,
+    reg_heads_by_realm: &OrdMap<String, Vec<usize>>,
+    wset_by_region: &OrdMap<String, f64>,
+    fill_vec: &[f64],
+    kind: &str,
+) -> f64 {
+    let sub_fl = kind_sub_floor(cfg, kind);
+    let mut total = cfg.demand.set_w * wset_by_region.get(rid).copied().unwrap_or(0.0);
+    if let Some(heads) = reg_heads_by_realm.get(rid) {
+        for (rl, &cnt) in heads.iter().enumerate() {
+            if cnt == 0 || rl >= cfg.demand.basket.len() {
+                continue;
+            }
+            let fill_rl = fill_vec.get(rl).copied().unwrap_or(1.0).max(sub_fl);
+            total += (cnt as f64) * cfg.demand.basket[rl] * fill_rl;
+        }
+    }
+    total
+}
+
+/// Computes per-market Formula C raw-kind need summed across all market regions.
 #[must_use]
 pub(super) fn market_need_for_kind(
     cfg: &EconomyConfig,
@@ -83,24 +110,15 @@ pub(super) fn market_need_for_kind(
     fill_vec: &[f64],
     kind: &str,
 ) -> f64 {
-    let sub_fl = kind_sub_floor(kind);
-    let mut total = 0.0_f64;
-    for (rid, _) in regs_with_acc {
-        total += SET_W * wset_by_region.get(rid).copied().unwrap_or(0.0);
-        if let Some(heads) = reg_heads_by_realm.get(rid) {
-            for (rl, &cnt) in heads.iter().enumerate() {
-                if cnt == 0 || rl >= cfg.demand.basket.len() {
-                    continue;
-                }
-                let fill_rl = fill_vec.get(rl).copied().unwrap_or(1.0).max(sub_fl);
-                total += (cnt as f64) * cfg.demand.basket[rl] * fill_rl;
-            }
-        }
-    }
-    total
+    regs_with_acc
+        .iter()
+        .map(|(rid, _)| {
+            region_need_for_kind(cfg, rid, reg_heads_by_realm, wset_by_region, fill_vec, kind)
+        })
+        .sum()
 }
 
-fn sect_mil_spend_mean(s: &sim_data::SectRecord) -> f64 {
+pub(super) fn sect_mil_spend_mean(s: &sim_data::SectRecord) -> f64 {
     if let Some(hist) = s
         .mil_hist
         .as_ref()
@@ -224,13 +242,45 @@ pub(super) fn sect_class_demand(
     reg_d + share_other * w_tot
 }
 
+/// `crafting_refining.json:min_rarity` for refining tiers `0..=4` (`artifact2..artifact6`).
+const REFINING_MIN_RARITY: [u32; 5] = [1, 2, 3, 4, 4];
+
 fn tier_of_cid(cid: &str) -> i64 {
     let digits: String = cid.chars().skip_while(|c| !c.is_ascii_digit()).collect();
     digits.parse::<i64>().unwrap_or(1).max(1)
 }
 
-fn band_for_tier(tier: i64) -> i64 {
-    ((tier.max(1) + 1) / 2).clamp(1, 3)
+/// Maps a crafted class (`pill*`, `talisman*`, `artifact*`) to its target raw-input rarity band.
+pub(super) fn raw_band_for_crafted(kind: &str, cid: &str) -> i64 {
+    let tier = tier_of_cid(cid);
+    if kind == "artifact" {
+        let ti = (tier - 2).clamp(0, (REFINING_MIN_RARITY.len() - 1) as i64) as usize;
+        i64::from(super::goods::band_of(REFINING_MIN_RARITY[ti]))
+    } else {
+        ((tier.max(1) + 1) / 2).clamp(1, 3)
+    }
+}
+
+/// Resolves `raw_k` at `band`, falling back via `.rfind(...)` over sorted matching keys to the
+/// highest existing band `<= band` (or the highest available band of `raw_k`).
+pub(super) fn resolve_raw_band_key<'a>(
+    keys: impl IntoIterator<Item = &'a str>,
+    raw_k: &str,
+    band: i64,
+) -> Option<String> {
+    let mut matching: Vec<&'a str> = keys
+        .into_iter()
+        .filter(|k| kind_of_class(k) == raw_k)
+        .collect();
+    if matching.is_empty() {
+        return None;
+    }
+    matching.sort_by(|a, b| tier_of_cid(a).cmp(&tier_of_cid(b)).then_with(|| a.cmp(b)));
+    matching
+        .iter()
+        .rfind(|&&k| tier_of_cid(k) <= band)
+        .or_else(|| matching.last())
+        .map(|&s| s.to_owned())
 }
 
 /// Maps a crafted class to its raw input class weights (`pill -> herb`, `artifact -> ore`,
@@ -240,13 +290,13 @@ pub(super) fn crafted_input_specs(
     kind: &str,
     raw_row: &OrdMap<String, PreRawClass>,
 ) -> Vec<(String, f64)> {
-    let band = band_for_tier(tier_of_cid(cid));
+    let band = raw_band_for_crafted(kind, cid);
     let resolve_kind = |raw_k: &str| -> Option<String> {
         let exact = format!("{raw_k}{band}");
         if raw_row.contains_key(&exact) {
             return Some(exact);
         }
-        raw_row.keys().find(|k| kind_of_class(k) == raw_k).cloned()
+        resolve_raw_band_key(raw_row.keys().map(String::as_str), raw_k, band)
     };
     match kind {
         "pill" => resolve_kind("herb").into_iter().map(|c| (c, 1.0)).collect(),
@@ -354,14 +404,17 @@ pub(super) fn draw_crafted_inputs(
             avail_map.insert(rcid.clone(), raw_class_pool_avail(c_obj, pre_c));
         }
 
+        let macro_sub_eff = cfg.crafted.macro_sub_eff.clamp(0.1, 1.0);
         let mut want_by_rc: OrdMap<String, f64> = OrdMap::new();
         let mut craft_reqs: Vec<CraftReq> = Vec::new();
+        let mut zero_updates: Vec<(String, f64, f64)> = Vec::new();
         for (cid, cv) in &crafted_map {
             let Some(c_obj) = cv.as_object() else {
                 continue;
             };
             let plan = c_obj.get("plan").and_then(Value::as_f64).unwrap_or(0.0);
             if plan <= 0.0 {
+                zero_updates.push((cid.clone(), 0.0, 0.0));
                 continue;
             }
             let kind = c_obj
@@ -370,6 +423,7 @@ pub(super) fn draw_crafted_inputs(
                 .unwrap_or_else(|| kind_of_class(cid));
             let specs = crafted_input_specs(cid, kind, raw_row);
             if specs.is_empty() {
+                zero_updates.push((cid.clone(), 0.0, 0.0));
                 continue;
             }
             let hall_lv = halls.get(kind).copied().unwrap_or(0.0).max(0.0);
@@ -379,44 +433,66 @@ pub(super) fn draw_crafted_inputs(
                 0.0
             };
             let ps_at = 1.0 - (1.0 - ps_base) / (1.0 + 0.1 * (hall_lv + gp_eq));
-            let need = plan / ps_at.max(0.1);
+            let mu = super::goods::goods_catalogue()
+                .map_or(1.0, |c| c.crafted_mu(cid))
+                .max(0.1);
+            let need = plan / (ps_at.max(0.1) * mu);
             let mut f_local = 1.0_f64;
-            let mut resolved_specs: Vec<(String, f64)> = Vec::new();
+            let mut resolved_specs: Vec<(String, f64, bool)> = Vec::new();
             for (rcid, w) in specs {
                 let req_rc = need * w;
                 let av = avail_map.get(&rcid).map_or(0.0, |(_, t)| *t);
                 if av >= req_rc || kind != "pill" {
                     f_local = f_local.min(if req_rc > 0.0 { av / req_rc } else { 1.0 });
-                    resolved_specs.push((rcid, req_rc));
+                    resolved_specs.push((rcid, req_rc, false));
                 } else {
-                    // Macro herb substitution across higher/other herb bands at `MACRO_SUB_EFF`.
-                    let short_rem = (req_rc - av) / MACRO_SUB_EFF;
-                    let sub_rc = raw_row.keys().find(|k| {
-                        *k != &rcid
-                            && kind_of_class(k) == "herb"
-                            && avail_map.get(*k).is_some_and(|(_, t)| *t > 0.0)
-                    });
+                    // Search strictly lower herb bands descending (`herb3 -> herb2 -> herb1`),
+                    // preferring the highest lower band covering `short_rem`, else the lowest
+                    // non-empty lower band, and record exact `req_at_floc` amounts (`av` and
+                    // `short_rem.min(sub_av)`) so `0 < cov_sub < 1` never collapses `fill_now`
+                    // while conserving `drawn_exact + drawn_sub * macro_sub_eff == out / (ps * mu)`.
+                    let short_rem = (req_rc - av) / macro_sub_eff;
+                    let sub_rc: Option<&str> = HERB_BAND_ORDER
+                        .iter()
+                        .position(|&h| h == rcid.as_str())
+                        .and_then(|pos| {
+                            let mut chosen: Option<&str> = None;
+                            for &cand in &HERB_BAND_ORDER[pos + 1..] {
+                                let b_tot = avail_map.get(cand).map_or(0.0, |(_, t)| *t);
+                                if b_tot > 0.0 {
+                                    chosen = Some(cand);
+                                    if b_tot >= short_rem {
+                                        break;
+                                    }
+                                }
+                            }
+                            chosen
+                        });
                     if let Some(sub_k) = sub_rc {
                         let sub_av = avail_map.get(sub_k).map_or(0.0, |(_, t)| *t);
                         let exact_frac = (av / req_rc.max(1e-9)).clamp(0.0, 1.0);
                         let cov_sub = (sub_av / short_rem.max(1e-9)).min(1.0);
                         f_local = f_local.min(exact_frac + (1.0 - exact_frac) * cov_sub);
                         if av > 0.0 {
-                            resolved_specs.push((rcid, av));
+                            resolved_specs.push((rcid, av, true));
                         }
-                        resolved_specs.push((sub_k.clone(), short_rem.min(sub_av)));
+                        resolved_specs.push((sub_k.to_owned(), short_rem.min(sub_av), true));
                     } else {
                         f_local = f_local.min(if req_rc > 0.0 { av / req_rc } else { 1.0 });
-                        resolved_specs.push((rcid, req_rc));
+                        resolved_specs.push((rcid, req_rc, false));
                     }
                 }
             }
             let f_clamped = f_local.clamp(0.0, 1.0);
-            for (rcid, req_rc) in &resolved_specs {
-                let prev = want_by_rc.get(rcid).copied().unwrap_or(0.0);
-                want_by_rc.insert(rcid.clone(), prev + req_rc * f_clamped);
+            let mut req_at_floc_specs: Vec<(String, f64)> =
+                Vec::with_capacity(resolved_specs.len());
+            for (rcid, amt, pre_scaled) in resolved_specs {
+                let req_at_floc = if pre_scaled { amt } else { amt * f_clamped };
+                let prev = want_by_rc.get(&rcid).copied().unwrap_or(0.0);
+                want_by_rc.insert(rcid.clone(), prev + req_at_floc);
+                req_at_floc_specs.push((rcid, req_at_floc));
             }
-            craft_reqs.push(CraftReq(cid.clone(), plan, f_clamped, resolved_specs));
+            craft_reqs.push(CraftReq(cid.clone(), plan, f_clamped, req_at_floc_specs));
         }
 
         let mut scale_by_rc: OrdMap<String, f64> = OrdMap::new();
@@ -431,15 +507,17 @@ pub(super) fn draw_crafted_inputs(
         }
 
         let mut drawn_by_rc: OrdMap<String, f64> = OrdMap::new();
-        let mut updates: Vec<(String, f64, f64)> = Vec::with_capacity(craft_reqs.len());
+        let mut updates: Vec<(String, f64, f64)> =
+            Vec::with_capacity(craft_reqs.len() + zero_updates.len());
+        updates.extend(zero_updates);
         for CraftReq(cid, plan, f_loc, specs) in craft_reqs {
             let mut sc = 1.0_f64;
             for (rcid, _) in &specs {
                 sc = sc.min(scale_by_rc.get(rcid).copied().unwrap_or(1.0));
             }
             let fill_now = (f_loc * sc).clamp(0.0, 1.0);
-            for (rcid, req_rc) in specs {
-                let take = req_rc * fill_now;
+            for (rcid, req_at_floc) in specs {
+                let take = req_at_floc * sc;
                 if take > 0.0 {
                     let prev = drawn_by_rc.get(&rcid).copied().unwrap_or(0.0);
                     drawn_by_rc.insert(rcid, prev + take);
@@ -486,269 +564,7 @@ pub(super) fn draw_crafted_inputs(
     }
 }
 
-/// Runs post-tick economy hooks matching `world_economy.gd:1361-1365`:
-/// `mk_world_shares`, `sync_sect_price_indices`, `track_chronic_shortages`, and `thien_xu_heat` decay.
+/// Runs post-tick economy hooks (delegated to `world_economy_hooks.rs`).
 pub(super) fn run_post_tick_hooks(db: &mut WorldDb, cfg: &EconomyConfig, market_keys: &[String]) {
-    sync_world_shares(db, market_keys);
-    sync_sect_price_indices(db);
-    track_chronic_shortages(db, cfg, market_keys);
-    decay_black_market_heat(db);
-}
-
-fn sync_world_shares(db: &mut WorldDb, market_keys: &[String]) {
-    let mut tot: OrdMap<String, OrdMap<String, f64>> = OrdMap::new();
-    for mk in market_keys {
-        let Some(classes) = db
-            .markets
-            .get(mk)
-            .and_then(|m| m.fields.get("classes"))
-            .and_then(Value::as_object)
-        else {
-            continue;
-        };
-        for (cid, cv) in classes {
-            let Some(pool) = cv.get("pool").and_then(Value::as_object) else {
-                continue;
-            };
-            if !tot.contains_key(cid) {
-                tot.insert(cid.clone(), OrdMap::new());
-            }
-            let Some(entry) = tot.get_mut(cid) else {
-                continue;
-            };
-            for (g, v) in pool {
-                if let Some(val) = v.as_f64()
-                    && val > 0.0
-                {
-                    let prev = entry.get(g).copied().unwrap_or(0.0);
-                    entry.insert(g.clone(), prev + val);
-                }
-            }
-        }
-    }
-    let mut fields = OrdMap::new();
-    fields.insert("id".to_owned(), Value::String("mk_world_shares".to_owned()));
-    for (cid, goods_map) in tot.iter() {
-        let mut keys: Vec<String> = goods_map.keys().cloned().collect();
-        keys.sort();
-        let sum: f64 = keys.iter().filter_map(|k| goods_map.get(k)).sum();
-        let mut sh = Map::new();
-        if sum > 0.0 {
-            let inv = 1.0 / sum;
-            for g in keys {
-                if let Some(&v) = goods_map.get(&g)
-                    && v * inv > 0.0
-                {
-                    sh.insert(g, json!(v * inv));
-                }
-            }
-        }
-        fields.insert(cid.clone(), Value::Object(sh));
-    }
-    db.markets.insert(
-        "mk_world_shares".to_owned(),
-        MarketRecord {
-            id: "mk_world_shares".to_owned(),
-            fields,
-        },
-    );
-}
-
-fn sync_sect_price_indices(db: &mut WorldDb) {
-    let sect_ids: Vec<SectId> = db.sects.iter().map(|(id, _)| id).collect();
-    for sid in sect_ids {
-        let Some(rid_s) = db.sects.get(sid).and_then(|s| {
-            if s.status.as_deref() != Some("active") {
-                return None;
-            }
-            let hq_reg = s
-                .hq_place_id
-                .as_deref()
-                .and_then(|p| parse_prefixed_id::<sim_core::PlaceId>("l", p))
-                .and_then(|pl_id| db.places.get(pl_id))
-                .and_then(|pl| pl.region_id.clone());
-            hq_reg.or_else(|| s.regions.first().cloned())
-        }) else {
-            continue;
-        };
-        let Some(pi) = parse_prefixed_id::<RegionId>("r", &rid_s)
-            .and_then(|rid| db.regions.get(rid))
-            .and_then(|r| r.price_index.clone())
-            .filter(|v| v.as_object().is_some_and(|o| !o.is_empty()))
-        else {
-            continue;
-        };
-        if let Some(s) = db.sects.get_mut(sid) {
-            s.extras.insert("local_price_index".to_owned(), pi);
-        }
-    }
-}
-
-fn track_chronic_shortages(db: &mut WorldDb, cfg: &EconomyConfig, market_keys: &[String]) {
-    let (w_year, w_season) = db
-        .world
-        .w_clock
-        .as_ref()
-        .map(|c| {
-            (
-                c.get("year").and_then(Value::as_i64).unwrap_or(1200),
-                c.get("season_i").and_then(Value::as_i64).unwrap_or(0),
-            )
-        })
-        .unwrap_or((1200, 0));
-
-    let mut events: Vec<BilingualEvent> = Vec::new();
-    for mkey in market_keys {
-        let Some((m_season, place_id, sid, mut streaks, mut logged, entries)) =
-            db.markets.get(mkey).map(|m| {
-                let ms = m.fields.get("season").and_then(Value::as_i64).unwrap_or(0);
-                let pid = m
-                    .fields
-                    .get("primary_market_place_id")
-                    .or_else(|| m.fields.get("hub_place_id"))
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_owned();
-                let s = m
-                    .fields
-                    .get("sect_id")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_owned();
-                let st = m
-                    .fields
-                    .get("shortage_streaks")
-                    .and_then(Value::as_object)
-                    .cloned()
-                    .unwrap_or_default();
-                let lg = m
-                    .fields
-                    .get("shortage_logged_season")
-                    .and_then(Value::as_object)
-                    .cloned()
-                    .unwrap_or_default();
-                let mut rows: Vec<(String, String, f64, f64)> = Vec::new();
-                for bucket_k in ["classes", "crafted"] {
-                    if let Some(b) = m.fields.get(bucket_k).and_then(Value::as_object) {
-                        for (cid, cv) in b {
-                            let kind = cv
-                                .get("kind")
-                                .and_then(Value::as_str)
-                                .unwrap_or_else(|| kind_of_class(cid))
-                                .to_owned();
-                            let p = cv.get("p").and_then(Value::as_f64).unwrap_or(1.0);
-                            let d = cv.get("d").and_then(Value::as_f64).unwrap_or(0.0);
-                            rows.push((cid.clone(), kind, p, d));
-                        }
-                    }
-                }
-                (ms, pid, s, st, lg, rows)
-            })
-        else {
-            continue;
-        };
-
-        let mut active_shortages: Vec<Value> = Vec::new();
-        for (cid, kind, p_val, d_val) in entries {
-            let p_max = cfg.classes.p_max.get(&kind).copied().unwrap_or(1.8);
-            if d_val > 1e-6 && p_val >= p_max * 0.98 - 1e-6 {
-                let st_n = streaks.get(&cid).and_then(Value::as_i64).unwrap_or(0) + 1;
-                streaks.insert(cid.clone(), json!(st_n));
-                if st_n >= SHORTAGE_STREAK_SEASONS {
-                    active_shortages.push(Value::String(cid.clone()));
-                    let last_s = logged.get(&cid).and_then(Value::as_i64).unwrap_or(-999_999);
-                    if m_season - last_s >= SHORTAGE_COOLDOWN_SEASONS {
-                        logged.insert(cid.clone(), json!(m_season));
-                        let mut data = Map::new();
-                        data.insert("market_id".to_owned(), json!(mkey));
-                        data.insert("sect_id".to_owned(), json!(sid));
-                        data.insert("place_id".to_owned(), json!(place_id));
-                        data.insert("class_id".to_owned(), json!(cid));
-                        data.insert("kind".to_owned(), json!(kind));
-                        data.insert("price".to_owned(), json!(p_val));
-                        data.insert("streak".to_owned(), json!(st_n));
-                        events.push(BilingualEvent {
-                            year: w_year,
-                            season: w_season,
-                            event_type: "shortage".to_owned(),
-                            en: format!(
-                                "Chronic {cid} shortage grips {mkey} ({p_val:.2}x price for {st_n} seasons)."
-                            ),
-                            vi: format!(
-                                "Tình trạng khan hiếm {cid} kéo dài tại {mkey} (giá {p_val:.2}x trong {st_n} mùa)."
-                            ),
-                            places: if place_id.is_empty() {
-                                Vec::new()
-                            } else {
-                                vec![place_id.clone()]
-                            },
-                            data,
-                            news: true,
-                            ..BilingualEvent::default()
-                        });
-                    }
-                }
-            } else {
-                streaks.insert(cid, json!(0));
-            }
-        }
-        if let Some(m) = db.markets.get_mut(mkey) {
-            m.fields
-                .insert("shortage_streaks".to_owned(), Value::Object(streaks));
-            m.fields
-                .insert("shortage_logged_season".to_owned(), Value::Object(logged));
-            m.fields.insert(
-                "active_shortages".to_owned(),
-                Value::Array(active_shortages),
-            );
-        }
-    }
-    for ev in events {
-        let _ = log_bilingual(db, ev);
-    }
-}
-
-fn decay_black_market_heat(db: &mut WorldDb) {
-    let cur_year = db
-        .world
-        .w_clock
-        .as_ref()
-        .and_then(|c| c.get("year"))
-        .and_then(Value::as_i64)
-        .unwrap_or(0);
-    let living: Vec<PersonId> = db.living().to_vec();
-    for pid in living {
-        let Some(p) = db.people.get_mut(pid) else {
-            continue;
-        };
-        if let Some(cur_heat) = p.extras.get("thien_xu_heat").and_then(Value::as_i64)
-            && cur_heat > 0
-            && cur_year > 0
-        {
-            match p
-                .extras
-                .get("thien_xu_heat_last_decay_year")
-                .and_then(Value::as_i64)
-            {
-                None => {
-                    p.extras
-                        .insert("thien_xu_heat_last_decay_year".to_owned(), json!(cur_year));
-                }
-                Some(last_y) if cur_year > last_y => {
-                    let elapsed = cur_year - last_y;
-                    let next = (cur_heat - elapsed).max(0);
-                    p.extras.insert("thien_xu_heat".to_owned(), json!(next));
-                    p.extras
-                        .insert("thien_xu_heat_last_decay_year".to_owned(), json!(cur_year));
-                }
-                _ => {}
-            }
-        }
-        if let Some(bm_heat) = p.extras.get("black_market_heat").and_then(Value::as_f64)
-            && bm_heat > 0.0
-        {
-            let next = gmath::snappedf((bm_heat - 1.0).max(0.0), 1e-6);
-            p.extras.insert("black_market_heat".to_owned(), json!(next));
-        }
-    }
+    super::world_economy_hooks::run_post_tick_hooks(db, cfg, market_keys);
 }

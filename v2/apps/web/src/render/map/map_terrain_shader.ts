@@ -33,11 +33,13 @@ export const TERRAIN_FRAG = /* glsl */ `
   uniform sampler2D uFarTex;
   uniform sampler2D uLandTex;
   uniform sampler2D uNoiseTex;
+  uniform sampler2D uSeaRippleTex;
   uniform sampler2D uIdTex;
   uniform sampler2D uCoastTex;
   uniform sampler2D uCoastFineTex;
   uniform sampler2D uElevSignedTex;
   uniform sampler2D uPaletteTex;
+  uniform sampler2D uBorderAccentTex;
   uniform sampler2D uQiColorTex;
   uniform sampler2D uQiFlowTex;
   uniform sampler2D uElevRoadTempTex;
@@ -51,6 +53,9 @@ export const TERRAIN_FRAG = /* glsl */ `
   uniform float uHasCoastFine;
   uniform float uHasElevSigned;
   uniform float uHasTerrainExtra;
+  uniform float uHasSeaRippleTex;
+  uniform float uHasBorderAccent;
+  uniform float uLandDesatAlpha;
   uniform float uPxPerTile;
   uniform float uTime;
   uniform float uReducedMotion;
@@ -192,30 +197,55 @@ export const TERRAIN_FRAG = /* glsl */ `
     return lo + hi * 256.0;
   }
 
+  vec3 sampleSeaRipple(vec2 uv) {
+    vec3 a = texture2D(uSeaRippleTex, uv).rgb;
+    vec2 r = vec2(uv.x * 0.8 - uv.y * 0.6, uv.x * 0.6 + uv.y * 0.8) * 0.37 + 0.31;
+    vec3 b = texture2D(uSeaRippleTex, r).rgb;
+    return mix(a, b, 0.35);
+  }
+
   vec3 computePaperSea(vec2 tileUv, float seaDistTiles, float elevM, float animClock) {
-    // Exact v1 ui_hud.json bathymetry stops: rgb(207,224,221) -> rgb(180,205,210) -> rgb(147,178,192).
-    vec3 shallowCol = srgbToLin(vec3(0.812, 0.878, 0.867));
-    vec3 midCol     = srgbToLin(vec3(0.706, 0.804, 0.824));
-    vec3 deepCol    = srgbToLin(vec3(0.576, 0.698, 0.753));
+    // Exact v1 ui_hud.json bathymetry stops in display sRGB: shallow/mid/deep.
+    vec3 shallowSrgb = vec3(0.812, 0.878, 0.867);
+    vec3 midSrgb     = vec3(0.706, 0.804, 0.824);
+    vec3 deepSrgb    = vec3(0.576, 0.698, 0.753);
 
     vec2 tilePos = tileUv * uGridSize;
     float depth = max(0.0, -elevM);
     float shelfT = smoothstep(80.0, 4000.0, depth);
-    vec3 sea = mix(midCol, deepCol, shelfT);
+    vec3 water = mix(midSrgb, deepSrgb, shelfT);
 
-    // Rich mottled Song parchment ocean wash & stipple (matches v1 01_map.png ocean std/grain).
+    if (uHasSeaRippleTex > 0.5) {
+      // Exact v1 canvas_map_terrain.gdshader dual-layer drifting slice-18 ocean ripple + paper grain.
+      vec2 uv = tilePos / 6.0;
+      vec2 drift = vec2(animClock * 0.004, animClock * 0.0025);
+      vec3 rip1 = sampleSeaRipple(uv * 1.7 + drift);
+      vec3 rip2 = sampleSeaRipple(uv * 1.3 - drift * 1.3 + vec2(0.37, 0.71));
+      vec3 rip = mix(rip1, rip2, 0.5);
+      float ripL = dot(rip, vec3(0.33)) / 0.2376;
+      water *= 1.0 + (ripL - 1.0) * 0.22;
+      if (uPxPerTile > 12.0) {
+        float gl = texture2D(uNoiseTex, tilePos * 1.6 + vec2(animClock * 0.05, -animClock * 0.033)).g
+                 * texture2D(uNoiseTex, tilePos * 1.1 - vec2(animClock * 0.028, animClock * 0.041) + vec2(0.31, 0.67)).r;
+        water += vec3(smoothstep(0.46, 0.56, gl) * 0.06 * smoothstep(0.1, 0.6, seaDistTiles) * smoothstep(12.0, 22.0, uPxPerTile));
+      }
+      vec2 nz2 = texture2D(uNoiseTex, tilePos * 0.43 + vec2(0.53, 0.29)).rg * 2.0 - 1.0;
+      water *= 1.0 + (nz2.x * 0.5) * 0.08;
+      water = mix(water, shallowSrgb, (1.0 - smoothstep(0.0, 0.35, seaDistTiles)) * 0.6);
+      return srgbToLin(clamp(water, 0.0, 1.0));
+    }
+
+    // Synchronous frame-0 procedural fallback until sea_ripple_18.webp finishes loading.
     float nBroad = fbmSea(tilePos * 0.032 + vec2(animClock * 0.008, -animClock * 0.005));
     float nMottle = valueNoise(tilePos * 0.14 - vec2(animClock * 0.010, animClock * 0.006));
     float nGrain = valueNoise(tilePos * 0.88 + vec2(0.53, 0.29));
     float nFine = hash21(floor(tilePos * 0.85));
     float rippleWave = sin(tilePos.x * 0.34 + nBroad * 5.8 + animClock * 0.28)
                      * cos(tilePos.y * 0.42 + nMottle * 4.2 - animClock * 0.20);
-    sea *= 1.0 + (nBroad - 0.5) * 0.11 + (nMottle - 0.5) * 0.10 + rippleWave * 0.038;
-    sea *= 1.0 + ((nGrain * 0.55 + nFine * 0.45) - 0.5) * 0.13;
-    sea = mix(sea, shallowCol, 0.6 * (1.0 - smoothstep(0.0, 0.35, seaDistTiles)));
-
-    float glint = smoothstep(0.86, 0.99, rippleWave) * 0.06 * smoothstep(12.0, 22.0, uPxPerTile);
-    return sea + srgbToLin(vec3(0.92, 0.95, 0.96)) * glint;
+    water *= 1.0 + (nBroad - 0.5) * 0.11 + (nMottle - 0.5) * 0.10 + rippleWave * 0.038;
+    water *= 1.0 + ((nGrain * 0.55 + nFine * 0.45) - 0.5) * 0.13;
+    water = mix(water, shallowSrgb, 0.6 * (1.0 - smoothstep(0.0, 0.35, seaDistTiles)));
+    return srgbToLin(clamp(water, 0.0, 1.0));
   }
 
   void main() {
@@ -251,9 +281,23 @@ export const TERRAIN_FRAG = /* glsl */ `
     vec3 outCol = seaCol;
 
     if (insideGrid) {
-      // The painted land: the overview, sharpened by this quad's paper_hi chunk once it has loaded.
-      float nearWeight = smoothstep(6.6, 9.6, uPxPerTile);
-      vec3 paintedCol = texture2D(uFarTex, sampleUv).rgb;
+      // The painted land: negative mip LOD bias + clamped contrast-adaptive sharpening keeps fit-zoom hills crisp
+      // without touching computePaperSea, fading smoothly out as paper_hi chunks take over.
+      float nearWeight = smoothstep(5.8, 8.8, uPxPerTile);
+      float farLodBias = mix(-0.85, -0.25, nearWeight);
+      vec3 paintedCol = texture2D(uFarTex, sampleUv, farLodBias).rgb;
+      float sharpMix = (1.0 - nearWeight) * 0.42;
+      if (sharpMix > 0.01 && waterCov < 0.995) {
+        vec2 pxUv = 0.75 / (uGridSize * max(uPxPerTile, 0.5));
+        vec3 pL = texture2D(uFarTex, sampleUv + vec2(-pxUv.x, 0.0), farLodBias).rgb;
+        vec3 pR = texture2D(uFarTex, sampleUv + vec2( pxUv.x, 0.0), farLodBias).rgb;
+        vec3 pU = texture2D(uFarTex, sampleUv + vec2(0.0, -pxUv.y), farLodBias).rgb;
+        vec3 pD = texture2D(uFarTex, sampleUv + vec2(0.0,  pxUv.y), farLodBias).rgb;
+        vec3 detail = paintedCol - (pL + pR + pU + pD) * 0.25;
+        vec3 loN = min(paintedCol, min(min(pL, pR), min(pU, pD)));
+        vec3 hiN = max(paintedCol, max(max(pL, pR), max(pU, pD)));
+        paintedCol = clamp(paintedCol + detail * sharpMix, loN * 0.88, min(vec3(1.0), hiN * 1.08));
+      }
       if (uIsChunk > 0.5) {
         vec2 landUv = (tilePos - uLandRect.xy) * uLandRect.zw;
         paintedCol = mix(paintedCol, texture2D(uLandTex, vec2(landUv.x, 1.0 - landUv.y)).rgb, uLandAlpha);
@@ -350,9 +394,9 @@ export const TERRAIN_FRAG = /* glsl */ `
             land = srgbToLin(mix(linToSrgb(land), snowTint, snowMask * inkPreserve));
           }
 
-          // Crisp rivers matching v1 (rgb(77,122,152), strength 0.9, flow shimmer 0.6); cut raised 0.42..0.58 to offset 2x2 max-pool dilation.
+          // Crisp rivers matching v1 (0.302,0.478,0.596, strength 0.9, flow shimmer 0.6, river_cut 0.38).
           if (uHasTerrainExtra > 0.5 && uRiverStrength > 0.005) {
-            float riverMask = smoothstep(0.42, 0.58, rv) * uRiverStrength;
+            float riverMask = smoothstep(0.38, 0.56, rv) * uRiverStrength;
             if (riverMask > 0.001) {
               float flow = texture2D(uNoiseTex, tilePos * 0.55 + vec2(animClock * 0.045, animClock * 0.03)).r - 0.5;
               vec3 riverColSrgb = vec3(0.302, 0.478, 0.596) * (1.0 + flow * 0.5 * 0.6);
@@ -364,12 +408,38 @@ export const TERRAIN_FRAG = /* glsl */ `
             land = srgbToLin(applyQiFlow(linToSrgb(land), elevM, rl.rg, rv, qiC.rgb, qiStr, qiF, fRibbon, fThread, mistN));
           }
 
+          // v1 analytical lens land-only sepia-slate veil (single pass without double-darkening pre-multiply).
+          if (uLandDesatAlpha > 0.005 && provId > 0.5) {
+            vec3 veiled = mix(linToSrgb(land), vec3(0.2275, 0.2078, 0.1843), clamp(uLandDesatAlpha, 0.0, 0.85));
+            land = srgbToLin(veiled);
+          }
+
           // Flat sRGB political/analytical tint blend matching v1 (political fades at near zoom; analytical stays solid).
           if (provId > 0.5) {
             vec4 tint = texture2D(uPaletteTex, vec2((provId + 0.5) / uPaletteWidth, 0.5));
             if (tint.a > 0.001) {
               float flatA = tint.a * mix(1.0, uNearTintFloor, nearWeight);
               land = srgbToLin(mix(linToSrgb(land), linToSrgb(tint.rgb), flatA));
+            }
+          }
+
+          // Per-province analytical accent outlines (trade shortage/peak gold; danger high/warn).
+          if (uHasBorderAccent > 0.5 && provId > 0.5) {
+            vec4 acc = texture2D(uBorderAccentTex, vec2((provId + 0.5) / uPaletteWidth, 0.5));
+            if (acc.a > 0.01) {
+              vec2 f = fract(tilePos);
+              float edgePx = 1e4;
+              if (abs(idL - provId) > 0.5) edgePx = min(edgePx, f.x * uPxPerTile);
+              if (abs(idR - provId) > 0.5) edgePx = min(edgePx, (1.0 - f.x) * uPxPerTile);
+              if (abs(idU - provId) > 0.5) edgePx = min(edgePx, f.y * uPxPerTile);
+              if (abs(idD - provId) > 0.5) edgePx = min(edgePx, (1.0 - f.y) * uPxPerTile);
+              if (coastD > -2.5) edgePx = min(edgePx, max(0.0, -coastD) * uPxPerTile);
+              float inkRing = 1.0 - smoothstep(1.8, 3.2, edgePx);
+              float colRing = 1.0 - smoothstep(1.0, 2.2, edgePx);
+              vec3 curSrgb = linToSrgb(land);
+              curSrgb = mix(curSrgb, vec3(0.12, 0.08, 0.05), inkRing * acc.a * 0.72);
+              curSrgb = mix(curSrgb, acc.rgb, colRing * acc.a);
+              land = srgbToLin(curSrgb);
             }
           }
 
@@ -417,9 +487,9 @@ export const TERRAIN_FRAG = /* glsl */ `
       }
     }
 
-    // Single smooth anti-aliased v1 coastline ink line (0.85 strength, 0.045 tiles, min ~1 px).
+    // Single smooth anti-aliased v1 coastline ink line (0.85 strength, 0.045 tiles, crisp ~1 px hairline).
     if (insideGrid) {
-      float inkHalfW = max(0.045, 0.65 / max(uPxPerTile, 0.25));
+      float inkHalfW = max(0.045, 0.38 / max(uPxPerTile, 0.25));
       float coastInk = 0.85 * (1.0 - smoothstep(0.0, inkHalfW, abs(coastD)));
       outCol = srgbToLin(mix(linToSrgb(outCol), vec3(0.22, 0.16, 0.10), coastInk));
     }

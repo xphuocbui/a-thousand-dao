@@ -137,7 +137,7 @@ pub fn cleanup_stale_actor_claims(db: &mut WorldDb, abs_season: i64) -> usize {
         };
         let until_s = obj
             .get("until_season")
-            .and_then(Value::as_i64)
+            .and_then(json_season_i64)
             .unwrap_or(-1);
         let owner = obj.get("owner").and_then(Value::as_str).unwrap_or("");
         let has_ref_id = obj
@@ -183,6 +183,21 @@ pub fn cleanup_stale_actor_claims(db: &mut WorldDb, abs_season: i64) -> usize {
     to_remove.len()
 }
 
+fn json_season_i64(val: &Value) -> Option<i64> {
+    val.as_i64()
+        .or_else(|| val.as_f64().filter(|f| f.is_finite()).map(|f| f as i64))
+}
+
+/// Returns `true` when a persisted `w_npc_arcs["actor_claims"]` entry has an explicit
+/// `until_season >= abs_season` (missing `until_season` is expired, matching cleanup; `RC16-4A-P2-07`).
+#[must_use]
+pub(crate) fn is_persisted_claim_active(entry: &Value, abs_season: i64) -> bool {
+    entry
+        .get("until_season")
+        .and_then(json_season_i64)
+        .is_some_and(|u| u >= abs_season)
+}
+
 /// Returns `true` when `pid` is actively claimed in EITHER `ActorClaims` OR persisted
 /// `db.world.w_npc_arcs["actor_claims"]` by a holder other than `allow_ref` (`IC-W15-M2-06`).
 #[must_use]
@@ -210,11 +225,7 @@ pub fn is_actor_claimed_synced(
     let Some(entry) = claims_obj.get(pid_s) else {
         return false;
     };
-    let active = entry
-        .get("until_season")
-        .and_then(Value::as_i64)
-        .is_none_or(|u| u >= abs_season);
-    if !active {
+    if !is_persisted_claim_active(entry, abs_season) {
         return false;
     }
     let holder_ref = entry

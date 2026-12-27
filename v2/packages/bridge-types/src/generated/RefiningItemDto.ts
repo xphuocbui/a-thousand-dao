@@ -27,8 +27,24 @@ is_natal: boolean,
 /**
  * Optional crafting/artifact base or named template ID.
  */
-template_id: string | null, 
+template_id?: string | null, 
 /**
  * Count of rolled affixes currently present on this artifact (`IC-W15-M4-02`).
  */
-affix_count: number, };
+affix_count: number, 
+/**
+ * True when currently equipped (`IC-W16-M1-04`).
+ */
+equipped: boolean, 
+/**
+ * True when this is a named relic/artifact (`IC-W16-M1-04`).
+ */
+is_named: boolean, 
+/**
+ * True when this is a unique relic (`IC-W16-M1-04`).
+ */
+is_unique: boolean, 
+/**
+ * True when this artifact carries zero stat modifiers (`IC-W16-M1-04`).
+ */
+is_zero_stat: boolean, };

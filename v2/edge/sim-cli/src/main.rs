@@ -239,9 +239,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn is_step_request(trimmed: &str) -> bool {
-    // RC15-6-27: cheap pre-filter only; `command`/`view` substrings may legally appear inside
-    // string values, so the parsed object keys below decide.
-    if !trimmed.contains("\"step\"") {
+    // RC16-6-13: parse JSON directly without raw `"step"` substring pre-filter so `\u0073tep` works.
+    if !trimmed.starts_with('{') {
         return false;
     }
     let Ok(val) = serde_json::from_str::<serde_json::Value>(trimmed) else {
@@ -577,5 +576,14 @@ mod tests {
         assert!(!is_step_request(r#"{"kind":"command"}"#));
         assert!(!is_step_request(r#"{"kind":"query","q":"step"}"#));
         assert!(!is_step_request(r#""step" not json"#));
+    }
+
+    #[test]
+    fn escaped_step_kind_is_detected() {
+        assert!(is_step_request(r#"{"kind":"\u0073tep"}"#));
+        assert!(is_step_request(r#"{"\u006bind":"\u0073tep"}"#));
+        assert!(!is_step_request(
+            r#"{"kind":"\u0073tep","command":{"kind":"x"}}"#
+        ));
     }
 }

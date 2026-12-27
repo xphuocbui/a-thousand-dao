@@ -136,6 +136,7 @@ export {
   GAME_SFX_ALIASES,
   GAME_SFX_PATHS,
   UI_CUE_PATHS,
+  dispatchReplyAudioCues,
   emitGameSfxEvent,
   emitUiCueEvent,
   playGameSfx,

@@ -43,7 +43,7 @@ export const VFX_AURA_COLUMN_FRAG = /* glsl */ `
     float sB = fbm2(vec2(uv.x * 13.8 - s * 1.91, uv.y * 4.4 + tUp * 2.35));
     float ribbons = pow(max(smoothstep(0.26, 0.84, sA * 0.64 + sB * 0.36), 0.0), 1.28);
     float xAbs = abs(p.x);
-    float sideFrame = smoothstep(0.14, 0.62, xAbs) * (1.0 - smoothstep(0.78, 0.97, xAbs));
+    float sideFrame = smoothstep(0.14, 0.58, xAbs) * (1.0 - smoothstep(0.68, 0.90, xAbs));
     float vertCol = smoothstep(0.05, 0.28, 1.0 - uv.y) * smoothstep(0.04, 0.22, uv.y);
     float groundHalo = pow(max(clamp(1.0 - length(vec2(p.x * 0.96, (uv.y - 0.82) * 3.4)), 0.0, 1.0), 0.0), 1.85) * (0.76 + 0.24 * sA);
     float surge1 = exp(-sq((uv.y - mix(0.94, 0.10, pow(max(prog, 0.0), 0.78))) * 5.0)) * (0.56 + 0.44 * sideFrame);
@@ -149,7 +149,7 @@ export const VFX_AURA_COLUMN_FRAG = /* glsl */ `
 
   void main() {
     float reduced = step(0.5, uReducedMotion);
-    float quadGuard = smoothstep(0.035, 0.165, vUv.x) * (1.0 - smoothstep(0.835, 0.965, vUv.x))
+    float quadGuard = smoothstep(0.08, 0.28, vUv.x) * (1.0 - smoothstep(0.72, 0.92, vUv.x))
       * smoothstep(0.035, 0.165, vUv.y) * (1.0 - smoothstep(0.835, 0.965, vUv.y));
     float mistGuard = smoothstep(0.0, 0.08, vUv.x) * smoothstep(0.0, 0.08, 1.0 - vUv.x)
       * smoothstep(0.0, 0.08, vUv.y) * smoothstep(0.0, 0.08, 1.0 - vUv.y);
@@ -164,7 +164,7 @@ export const VFX_AURA_COLUMN_FRAG = /* glsl */ `
       + evalBuffQiMist(vUv, uProgress, uSeed, tMist, uIntensity, reduced) * w5;
     float guard = mix(quadGuard, mistGuard, w5);
     float finalA = clamp(uOpacity * guard, 0.0, 1.0);
-    gl_FragColor = vec4(rgb * mix(1.0, 0.58, reduced) * guard * finalA, finalA * uModAlpha);
+    gl_FragColor = vec4(rgb * mix(1.0, 0.58, reduced), finalA * uModAlpha);
   }
 `;
 
@@ -234,7 +234,7 @@ export const VFX_EARTH_FISSURE_FRAG = /* glsl */ `
     float moltenCore = (1.0 - smoothstep(0.0, crackW * 0.72, edgeD)) * insideBlast * radialTaper;
     float fineCrack = (1.0 - smoothstep(0.0, crackW * 0.56, edgeFine)) * insideBlast * (1.0 - smoothstep(0.08, 0.76, r)) * 0.70;
     float craterCore = (1.0 - smoothstep(0.06, 0.38, r + warpN * 0.09)) * insideBlast;
-    float impactBloom = (1.0 - smoothstep(0.02, 0.54, r + warpN * 0.07)) * smoothstep(0.0, 0.06, uProgress) * (1.0 - smoothstep(0.14, 0.32, uProgress)) * mix(1.0, 0.55, reduced);
+    float impactBloom = (1.0 - smoothstep(0.02, 0.54, r + warpN * 0.07)) * smoothstep(0.0, 0.06, uProgress) * (1.0 - smoothstep(0.14, 0.32, uProgress)) * mix(1.0, 0.12, reduced);
     float eb = uEnergyBoost;
     float boostHi = max(0.0, eb - 1.0);
     float flareHot = smoothstep(0.0, 0.06, uProgress) * (1.0 - smoothstep(0.24, 0.72, uProgress));
@@ -407,7 +407,7 @@ export const VFX_IMPACT_BLOOM_FRAG = /* glsl */ `
     float calmRad = pow(max(clamp(1.0 - r * 1.08, 0.0, 1.0), 0.0), 2.2);
     vec3 calmRgb = mix(uMidColor, hotC, calmRad * 0.45) * calmRad * smoothstep(0.0, 0.22, uProgress) * (1.0 - smoothstep(0.72, 1.0, uProgress)) * 0.35;
     float finalA = clamp(uOpacity * guard, 0.0, 1.0);
-    gl_FragColor = vec4(mix(activeRgb, calmRgb, reduced) * guard * finalA, finalA * uModAlpha);
+    gl_FragColor = vec4(mix(activeRgb, calmRgb, reduced), finalA * uModAlpha);
   }
 `;
 

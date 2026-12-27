@@ -220,12 +220,105 @@ pub(crate) fn seed_initial_map_knowledge(
     mark_visited(db, pid, &loc);
 }
 
+/// Cross-world account-level meta profile carried forward across clean [`crate::lifecycle::handle_new_game`]
+/// runs (`RC14-5B-30`, `RC16-5B-04`: strictly blocks sandbox/cheated leakage and per-world FoW/karma).
+#[derive(Default)]
+pub(crate) struct CarryoverProfile {
+    pub(crate) codex_knowledge: OrdMap<String, Value>,
+    pub(crate) achievements_unlocked: Vec<String>,
+}
+
+/// Strictly account-level Codex keys (NEVER per-world `known`/`seen`/`found`/`places`/`crossed`/`clues`).
+const ACCOUNT_CODEX_KEYS: &[&str] = &[
+    "recipes",
+    "variants",
+    "secrets",
+    "cast",
+    "history",
+    "techniques",
+    "items",
+    "beasts",
+    "herbs",
+    "hoa_than_root_tiers",
+    "achievements_unlocked",
+];
+
+/// Extracts clean account-level Codex/Achievements carryover; returns empty if cheated or sandbox (`RC16-5B-04`).
+pub(crate) fn extract_carryover_profile(session: &SessionState, db: &WorldDb) -> CarryoverProfile {
+    if session.cheated || crate::lifecycle::is_sandbox_authorized(session, db) {
+        return CarryoverProfile::default();
+    }
+    let mut prof = CarryoverProfile::default();
+    for &k in ACCOUNT_CODEX_KEYS {
+        if let Some(v) = session.knowledge.get(&k.to_owned()) {
+            prof.codex_knowledge.insert(k.to_owned(), v.clone());
+        }
+    }
+    let mut achs: Vec<String> = session
+        .knowledge
+        .get(&"achievements_unlocked".to_owned())
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
+    if let Ok(pid) = session.player_id.parse::<PersonId>()
+        && let Some(arr) = db
+            .people
+            .get(pid)
+            .and_then(|p| p.extras.get("achievements_unlocked"))
+            .and_then(Value::as_array)
+    {
+        for id in arr.iter().filter_map(Value::as_str) {
+            if !achs.iter().any(|x| x == id) {
+                achs.push(id.to_owned());
+            }
+        }
+    }
+    prof.achievements_unlocked = achs;
+    prof
+}
+
+/// Applies clean account-level Codex/Achievements carryover onto a fresh world (`RC16-5B-04`).
+pub(crate) fn apply_carryover_profile(
+    prof: CarryoverProfile,
+    session: &mut SessionState,
+    db: &mut WorldDb,
+) {
+    for (k, v) in prof.codex_knowledge.iter() {
+        if !session.knowledge.contains_key(k) {
+            session.knowledge.insert(k.clone(), v.clone());
+        }
+    }
+    if !prof.achievements_unlocked.is_empty() {
+        let arr: Vec<Value> = prof
+            .achievements_unlocked
+            .into_iter()
+            .map(Value::String)
+            .collect();
+        session.knowledge.insert(
+            "achievements_unlocked".to_owned(),
+            Value::Array(arr.clone()),
+        );
+        if let Ok(pid) = session.player_id.parse::<PersonId>()
+            && let Some(p) = db.people.get_mut(pid)
+        {
+            p.extras
+                .insert("achievements_unlocked".to_owned(), Value::Array(arr));
+        }
+    }
+}
+
 /// Records that `pid` stood at `place_id` (`p.visited`) and, for the embodied mortal player,
 /// adds the place and its signposts to `session.knowledge["places"]`, seeding the oracle baseline
-/// first when the set is still empty (`IC-W15-M3-INT-01`).
-pub(crate) fn mark_person_visited_and_known(
+/// using `gd.travel_rules.config["overview_kinds"]` when still empty (`IC-W15-M3-INT-01`, `RC16-5B-21`).
+pub(crate) fn mark_person_visited_and_known_with_gd(
     db: &mut WorldDb,
     session: &mut SessionState,
+    gd: Option<&GameData>,
     pid: PersonId,
     place_id: &str,
 ) {
@@ -234,7 +327,7 @@ pub(crate) fn mark_person_visited_and_known(
         return;
     }
     if known_places(session).is_empty() {
-        seed_initial_map_knowledge(db, session, None, pid);
+        seed_initial_map_knowledge(db, session, gd, pid);
     }
     let mut places = known_places(session);
     push_unique(&mut places, place_id);
@@ -242,4 +335,74 @@ pub(crate) fn mark_person_visited_and_known(
         push_unique(&mut places, &to);
     }
     store_places(session, places);
+}
+
+/// 4-arg compatibility wrapper for [`mark_person_visited_and_known_with_gd`].
+pub(crate) fn mark_person_visited_and_known(
+    db: &mut WorldDb,
+    session: &mut SessionState,
+    pid: PersonId,
+    place_id: &str,
+) {
+    mark_person_visited_and_known_with_gd(db, session, None, pid, place_id);
+}
+
+/// Returns `true` when `w_observer_state["sandbox_latched"]` is monotonically latched (`RC16-5B-22`).
+#[must_use]
+pub(crate) fn is_sandbox_latched(db: &WorldDb) -> bool {
+    db.world
+        .w_observer_state
+        .as_ref()
+        .and_then(|m| m.get("sandbox_latched"))
+        .and_then(Value::as_bool)
+        == Some(true)
+}
+
+/// Canonical authorization predicate for Sandbox / God Mode (`RC16-5B-22`, ADR-0017 §1.1).
+#[must_use]
+pub(crate) fn is_sandbox_authorized(session: &SessionState, db: &WorldDb) -> bool {
+    session.playthrough_mode == "sandbox" || is_sandbox_latched(db)
+}
+
+/// Synchronizes canonical ADR-0017 `w_observer_state.{session_mode, readonly_observer,
+/// sandbox_latched}` (`RC16-5B-01`, `IC-W16-M3-INT-03`, `IC-W16-M2-04`).
+pub(crate) fn sync_observer_session_mode(
+    db: &mut WorldDb,
+    session: &SessionState,
+    observer_mode: bool,
+) {
+    let latched = is_sandbox_authorized(session, db);
+    let detached = observer_mode || session.player_id.is_empty();
+    let post_death = session.playthrough_status == "ended"
+        || db
+            .world
+            .w_observer_state
+            .as_ref()
+            .and_then(|m| m.get("detached_origin"))
+            .and_then(Value::as_str)
+            == Some("post_death");
+    let (mode, readonly) = if detached {
+        if latched {
+            ("OBSERVER_GOD", false)
+        } else if post_death {
+            ("POST_DEATH_OBSERVER", true)
+        } else {
+            ("OBSERVER_READONLY", true)
+        }
+    } else if latched {
+        ("POSSESSED_SANDBOX", false)
+    } else {
+        ("MORTAL", false)
+    };
+    let obs = db
+        .world
+        .w_observer_state
+        .get_or_insert_with(sim_core::OrdMap::new);
+    obs.insert(
+        "id".to_owned(),
+        Value::String("w_observer_state".to_owned()),
+    );
+    obs.insert("session_mode".to_owned(), Value::String(mode.to_owned()));
+    obs.insert("readonly_observer".to_owned(), Value::Bool(readonly));
+    obs.insert("sandbox_latched".to_owned(), Value::Bool(latched));
 }

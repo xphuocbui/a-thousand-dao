@@ -40,7 +40,7 @@ fn lists_work(v: Option<&Value>, work_id: &str) -> bool {
 /// blessed ground (layer 3), the seat's and Great Project's works (layer 2), the person's own
 /// works, arrays, and residence furnishing (layer 1), and sheet bonuses, held to the settled cap
 /// on settled land.
-pub(super) fn stacked_density(
+pub(crate) fn stacked_density(
     db: &WorldDb,
     gd: &GameData,
     person: &PersonRecord,
@@ -184,4 +184,157 @@ pub(super) fn stacked_density(
         cap = cap.max(land);
     }
     raw.min(cap)
+}
+
+/// Result of Formula G climate/element/density fit for planting & aging a spirit herb
+/// (`herb_fit.gd::fit`, `RC16-5A-03`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct HerbFitResult {
+    pub fit: f64,
+    pub growth: f64,
+    pub plantable: bool,
+}
+
+/// Evaluates oracle `HerbFit.fit(gd, herb, place, db)` (`src/gameplay/world/herb_fit.gd:100-165`).
+#[must_use]
+pub(crate) fn herb_fit_at_place(
+    gd: &GameData,
+    hdef: &sim_data::HerbDef,
+    place: &sim_data::PlaceRecord,
+    db: &WorldDb,
+) -> HerbFitResult {
+    let qi = place.qi.as_ref().and_then(Value::as_object);
+    let (Some(qi), Some(temp_c), Some(rain_mm)) = (qi, place.temp_c, place.rain_mm) else {
+        return HerbFitResult {
+            fit: -1.0,
+            growth: 1.0,
+            plantable: true,
+        };
+    };
+    if qi.is_empty() || hdef.temp_tol <= 0.0 || hdef.rain_tol <= 0.0 {
+        return HerbFitResult {
+            fit: -1.0,
+            growth: 1.0,
+            plantable: true,
+        };
+    }
+    let fit_cfg = &gd.items_herbs.fit;
+    let cfg_f = |k: &str, d: f64| fit_cfg.get(k).and_then(DataVal::as_f64).unwrap_or(d);
+    let ci = &gd.world_map_config.climate_index;
+    let pair = |key: &str, d0: f64, d1: f64| -> (f64, f64) {
+        ci.get(key)
+            .and_then(DataVal::as_list)
+            .and_then(|l| Some((l.first()?.as_f64()?, l.get(1)?.as_f64()?)))
+            .filter(|(a, b)| (b - a).abs() > 1e-9)
+            .unwrap_or((d0, d1))
+    };
+    let (t0, t1) = pair("t_c", -20.0, 30.0);
+    let (r0, r1) = pair("r_mm", 0.0, 4000.0);
+    let cl_t = ((temp_c - t0) / (t1 - t0) * 100.0).clamp(0.0, 100.0);
+    let cl_r = ((rain_mm - r0) / (r1 - r0) * 100.0).clamp(0.0, 100.0);
+
+    let e_floor = cfg_f("elem_floor", 0.3);
+    let s_full_base = cfg_f("elem_full_share", 40.0).max(1e-6);
+    let s_full_var = cfg_f("elem_full_share_variant", 20.0).max(1e-6);
+    let shares = qi.get("shares").and_then(Value::as_object);
+    let variants = qi.get("variants").and_then(Value::as_object);
+    let l3_items: Vec<&Value> = qi
+        .get("layer3")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter(|it| it.get("active").and_then(Value::as_bool) == Some(true))
+                .collect()
+        })
+        .unwrap_or_default();
+    let l3_cap = gd
+        .world_map_config
+        .match_rules
+        .get("density_cap_l3")
+        .and_then(DataVal::as_f64)
+        .unwrap_or(1.0);
+    let l3_d = l3_items
+        .iter()
+        .map(|it| num(it.get("dD")))
+        .sum::<f64>()
+        .min(l3_cap);
+
+    let mut els: Vec<&str> = if !hdef.elements.is_empty() {
+        hdef.elements.iter().map(String::as_str).collect()
+    } else if !hdef.element.is_empty() {
+        vec![hdef.element.as_str()]
+    } else {
+        Vec::new()
+    };
+    els.retain(|e| !e.is_empty());
+    let mut f_e = -1.0_f64;
+    for el in &els {
+        let is_base = shares.is_some_and(|m| m.contains_key(*el));
+        let mut sh_v = if is_base {
+            shares.and_then(|m| m.get(*el)?.as_f64()).unwrap_or(0.0)
+        } else {
+            variants.and_then(|m| m.get(*el)?.as_f64()).unwrap_or(0.0)
+        };
+        for it in &l3_items {
+            sh_v += it
+                .get("push")
+                .and_then(|p| p.get(*el))
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0);
+        }
+        let s_full = if is_base { s_full_base } else { s_full_var };
+        let cand = e_floor + (1.0 - e_floor) * (sh_v / s_full).min(1.0);
+        if cand > f_e {
+            f_e = cand;
+        }
+    }
+    if f_e < 0.0 {
+        f_e = e_floor;
+    }
+
+    let fall = cfg_f("fall", 30.0).max(1e-6);
+    let band = |x: f64, ideal: f64, tol: f64| -> f64 {
+        (1.0 - ((x - ideal).abs() - tol).max(0.0) / fall).clamp(0.0, 1.0)
+    };
+    let f_t = band(cl_t, hdef.temp_ideal, hdef.temp_tol);
+    let f_r = band(cl_r, hdef.rain_ideal, hdef.rain_tol);
+
+    let base_d = qi
+        .get("land_density")
+        .and_then(Value::as_f64)
+        .or(place.density)
+        .unwrap_or(1.0);
+    let d_eff = base_d + l3_d;
+    let default_needs = [0.0, 0.0, 0.0, 1.0, 1.2, 1.5, 1.8];
+    let r_idx = (hdef.rarity as usize).min(default_needs.len() - 1);
+    let need = fit_cfg
+        .get("density_need_by_rarity")
+        .and_then(DataVal::as_list)
+        .and_then(|l| {
+            l.get((hdef.rarity as usize).min(l.len().saturating_sub(1)))?
+                .as_f64()
+        })
+        .unwrap_or(default_needs[r_idx]);
+    let f_d = if need <= 0.0 {
+        1.0
+    } else {
+        let ratio = (d_eff / need).clamp(0.0, 1.0);
+        ratio * ratio
+    };
+
+    let mut f = f_e * f_t * f_r * f_d;
+    if let Some(gp) = db.great_projects.get(&place.id)
+        && gp.kind == "linh_mach_cu"
+        && is_gp_complete_active(gp)
+    {
+        let z = 0.25 * (1.0 + gp.refinement.max(0) as f64);
+        f = (f + (1.0 - f) * (z / (1.0 + z))).clamp(0.0, 1.0);
+    }
+    let g_max = cfg_f("growth_max", 1.2);
+    let plant_floor = cfg_f("plant_floor", 0.2);
+    HerbFitResult {
+        fit: f,
+        growth: g_max * f,
+        plantable: f + 1e-9 >= plant_floor,
+    }
 }

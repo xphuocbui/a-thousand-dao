@@ -638,8 +638,8 @@ fn tribulation_fallback_sanctuary_floor_and_distinct_slot_keying() {
         ..TribulationRunParams::default()
     };
     let res = run_tribulation(&player, &waves, &params, k);
-    let unattenuated_hp = k.health_units * k.u[0] * boss.n_body * k.health_mult * k.realm_def[0];
-    assert!((res.waves[0].result.b_end.hp_max - unattenuated_hp * 0.5).abs() < 1e-6);
+    let floor_hp = k.health_units * k.u[0] * 0.5 * k.health_mult * k.realm_def[0];
+    assert!((res.waves[0].result.b_end.hp_max - floor_hp).abs() < 1e-6);
     assert_eq!(res.slotted_talisman_usages.len(), 2);
     assert_eq!(res.slotted_talisman_usages[0].slot, 0);
     assert!(!res.slotted_talisman_usages[0].free_slot);

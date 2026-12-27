@@ -460,7 +460,7 @@ describe("Wave 14 7B P2 Regression Tests (9/9)", () => {
     engine.dispose();
 
     const widgetSrc = fs.readFileSync(path.join(webSrc, "audio/MusicPlayerWidget.tsx"), "utf8");
-    assert.ok(widgetSrc.includes("createPortal(") && widgetSrc.includes("document.body") && widgetSrc.includes("var(--ttd-z-music-popover, 48)"));
+    assert.ok(widgetSrc.includes("createPortal(") && widgetSrc.includes("document.body") && widgetSrc.includes("var(--ttd-z-music-popover, 43)"));
   });
 });
 

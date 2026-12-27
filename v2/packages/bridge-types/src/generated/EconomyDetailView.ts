@@ -38,4 +38,8 @@ conservation: Breakdown,
 /**
  * Per-sect treasury summary rows.
  */
-sect_treasuries: Array<SectTreasuryRowDto>, };
+sect_treasuries: Array<SectTreasuryRowDto>, 
+/**
+ * Active open tournament ID when one is accepting entries (`IC-W16-M1-04`).
+ */
+open_tournament_id?: string | null, };

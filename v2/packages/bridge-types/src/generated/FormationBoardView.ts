@@ -2,6 +2,7 @@
 import type { DiagramArtPoolDto } from "./DiagramArtPoolDto.js";
 import type { DiagramSlotDto } from "./DiagramSlotDto.js";
 import type { DiagramSummaryDto } from "./DiagramSummaryDto.js";
+import type { PrepChoiceDto } from "./PrepChoiceDto.js";
 
 /**
  * Complete Formation Board view covering all 50 diagrams and live preset state.
@@ -46,8 +47,24 @@ art_pool: Array<DiagramArtPoolDto>,
 /**
  * Slotted pre-fight offensive talisman template ID.
  */
-offense_talisman: string | null, 
+offense_talisman?: string | null, 
 /**
  * Slotted pre-fight defensive talisman template ID.
  */
-defense_talisman: string | null, };
+defense_talisman?: string | null, 
+/**
+ * Armed combat belt pill item IDs (`IC-W16-M1-03`).
+ */
+armed_belt_pills: Array<string>, 
+/**
+ * Chosen Situational Insight (`si`) tag when selected (`IC-W16-M1-03`).
+ */
+si_chosen_tag?: string | null, 
+/**
+ * Available Situational Insight (`si`) tags (`IC-W16-M1-03`).
+ */
+si_available_tags: Array<string>, 
+/**
+ * Configurable pre-fight effect prep choices (`IC-W16-M1-03`).
+ */
+prep_choices: Array<PrepChoiceDto>, };

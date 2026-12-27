@@ -6,6 +6,13 @@ use serde_json::{Value, json};
 use sim_core::{OrdMap, gmath};
 use sim_data::{DataVal, GameData, ItemRecord, PersonRecord};
 use sim_rules::character::stat_sheet::StatSheet;
+use sim_rules::dao::way::DaoWayCatalog;
+use sim_state::WorldDb;
+
+use super::fight_compile_extra::collect_character_art_pool_ids;
+use super::fight_compile_sheet::{CompileGraphs, build_full_sheet};
+use crate::views::dao::way_state_from_person;
+use crate::views::{equipped_slot_map, humanize_stat_or_art_label};
 
 const ALL_FREE_SLOT_KINDS: &[&str] = &[
     "talisman",
@@ -664,6 +671,80 @@ pub(super) fn apply_track_c_post_json(
             out["plain_order"] = Value::Array(order);
         }
     }
+}
+
+/// Returns regular combat `(art_id, display_name)` pairs legitimately owned by `person`,
+/// ordered by `plain_art_order` / `plain_order` (`IC-W16-M3-INT-05`, `IC-W16-M1-03`).
+#[must_use]
+pub(crate) fn regular_combat_art_ids_for_person(
+    person: &PersonRecord,
+    db: &WorldDb,
+    gd: &GameData,
+    graphs: CompileGraphs<'_>,
+) -> Vec<(String, String)> {
+    let owned_items: Vec<ItemRecord> = db
+        .items_by_owner(&person.id)
+        .iter()
+        .filter_map(|&iid| db.items.get(iid))
+        .filter(|it| crate::views::is_item_not_lost_or_destroyed(it))
+        .cloned()
+        .collect();
+    let sheet = build_full_sheet(person, db, gd, graphs);
+    let eq_ids: Vec<String> = equipped_slot_map(person).values().cloned().collect();
+    let used_ids: Vec<String> = sheet
+        .cached_control()
+        .map(|c| c.used.clone())
+        .unwrap_or(eq_ids);
+    let owned_wc = (graphs.way_catalog.is_none()
+        && person.way_nodes_open.is_some()
+        && !gd.dao_ways.is_empty())
+    .then(|| DaoWayCatalog::from_game_data_unchecked(gd));
+    let wc_ref = graphs.way_catalog.or(owned_wc.as_ref());
+    let way_state = way_state_from_person(person, db);
+    let pool = collect_character_art_pool_ids(
+        person,
+        &owned_items,
+        &used_ids,
+        gd,
+        wc_ref,
+        Some(&way_state),
+    );
+    let mut ordered: Vec<String> = Vec::with_capacity(pool.len());
+    if let Some(arr) = person
+        .extras
+        .get("plain_art_order")
+        .or_else(|| person.extras.get("plain_order"))
+        .or_else(|| {
+            person
+                .interaction_flags
+                .as_ref()
+                .and_then(|f| f.get("plain_order"))
+        })
+        .and_then(Value::as_array)
+    {
+        for raw in arr.iter().filter_map(Value::as_str).map(str::trim) {
+            if pool.iter().any(|x| x == raw) && !ordered.iter().any(|x| x == raw) {
+                ordered.push(raw.to_owned());
+            }
+        }
+    }
+    for aid in pool {
+        if !ordered.iter().any(|x| x == &aid) {
+            ordered.push(aid);
+        }
+    }
+    ordered
+        .into_iter()
+        .filter_map(|aid| {
+            let art = gd.combat_arts.get_by_key(&aid)?;
+            let name = if art.name.trim().is_empty() || art.name == art.id {
+                humanize_stat_or_art_label(&art.id)
+            } else {
+                art.name.clone()
+            };
+            Some((art.id.clone(), name))
+        })
+        .collect()
 }
 
 /// Prunes companion inline hooks belonging to beasts/swarms truncated by Cap #17 (`RC5C-P1-08`).

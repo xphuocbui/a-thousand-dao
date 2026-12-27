@@ -368,8 +368,11 @@ pub(crate) fn op_shatter_sect(
         s.fell_year = Some(i64::from(host.year));
         s.extras.insert("fell_abs_season".to_owned(), json!(abs_s));
         s.leader_id = None;
+        s.lord_id = None;
         s.members.clear();
         s.regions.clear();
+        s.wars = Some(json!([]));
+        s.truce = Some(json!({}));
         s.relation = Some(json!({}));
     }
     if let Some(ref hq_id) = hq

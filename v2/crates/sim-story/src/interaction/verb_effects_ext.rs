@@ -3,9 +3,9 @@
 //! every file well under `780` LOC.
 
 use serde_json::{Value, json};
-use sim_core::ItemId;
+use sim_core::{ItemId, PersonId};
 use sim_data::{DataVal, EventFlagRecord};
-use sim_state::MoneyCause;
+use sim_state::{MoneyCause, WorldDb};
 
 use crate::data_cache::enqueue_story_tie_op;
 use crate::interaction::reqs::effective_item_rarity;
@@ -418,13 +418,19 @@ fn is_place_closed(pl: &sim_data::PlaceRecord) -> bool {
         || pl.open.as_ref().and_then(Value::as_i64) == Some(0)
 }
 
-pub(super) fn apply_guide_place(req: &mut VerbExecReq<'_>, ec: &mut EffCtx<'_>) {
-    let cur_loc = ec.npc.location_id.as_deref().unwrap_or("");
+/// Reveals one unknown open place in `npc`'s current region to `actor_id` (per-player discovery
+/// only; never mutates global `pl.hidden`, `RC4B-P2-15`, `RC16-4B-P2-07`).
+pub(super) fn reveal_unknown_place_for_actor(
+    db: &mut WorldDb,
+    actor_id: PersonId,
+    actor: &sim_data::PersonRecord,
+    npc: &sim_data::PersonRecord,
+) -> Option<String> {
+    let cur_loc = npc.location_id.as_deref().unwrap_or("");
     let cur_reg = crate::data_cache::parse_place_id_any(cur_loc)
-        .and_then(|pl| req.db.places.get(pl))
+        .and_then(|pl| db.places.get(pl))
         .and_then(|pl| pl.region_id.clone());
-    let already: Vec<String> = ec
-        .actor
+    let already: Vec<String> = actor
         .extras
         .get("revealed_places")
         .and_then(Value::as_array)
@@ -435,26 +441,22 @@ pub(super) fn apply_guide_place(req: &mut VerbExecReq<'_>, ec: &mut EffCtx<'_>) 
                 .collect()
         })
         .unwrap_or_default();
-    let eligible = |pl: &sim_data::PlaceRecord, allow_hidden: bool| {
+    let eligible = |pl: &sim_data::PlaceRecord| {
         pl.id != cur_loc
             && !is_place_closed(pl)
-            && (allow_hidden || pl.hidden != Some(true))
+            && pl.hidden != Some(true)
             && !already.contains(&pl.id)
             && cur_reg
                 .as_deref()
                 .is_none_or(|r| pl.region_id.as_deref() == Some(r))
     };
-    // Skip closed places (`pl.open == false`) and record per-player discovery only —
-    // NEVER mutate global `pl.hidden` (`RC4B-P2-15`).
-    let target = req
-        .db
+    let target = db
         .places
         .iter()
-        .find(|(_, pl)| eligible(pl, false))
-        .or_else(|| req.db.places.iter().find(|(_, pl)| eligible(pl, true)))
+        .find(|(_, pl)| eligible(pl))
         .map(|(_, pl)| pl.id.clone());
-    if let Some(pl_key) = target {
-        if let Some(p) = req.db.people.get_mut(req.actor_id) {
+    if let Some(ref pl_key) = target {
+        if let Some(p) = db.people.get_mut(actor_id) {
             let mut rev = p
                 .extras
                 .get("revealed_places")
@@ -467,16 +469,21 @@ pub(super) fn apply_guide_place(req: &mut VerbExecReq<'_>, ec: &mut EffCtx<'_>) 
             p.extras
                 .insert("revealed_places".to_owned(), Value::Array(rev));
         }
-        req.db.event_store.set_flag(EventFlagRecord {
-            id: format!("flag:{}|discovered_place_{pl_key}", req.actor_id),
+        db.event_store.set_flag(EventFlagRecord {
+            id: format!("flag:{actor_id}|discovered_place_{pl_key}"),
             kind: "flag".to_owned(),
-            scope_id: req.actor_id.to_string(),
+            scope_id: actor_id.to_string(),
             name: format!("discovered_place_{pl_key}"),
             value: Value::Bool(true),
             expires_season: Some(-1),
             ..EventFlagRecord::default()
         });
     }
+    target
+}
+
+pub(super) fn apply_guide_place(req: &mut VerbExecReq<'_>, ec: &mut EffCtx<'_>) {
+    let _ = reveal_unknown_place_for_actor(req.db, req.actor_id, ec.actor, ec.npc);
     *ec.delta_att += 2;
 }
 
@@ -536,6 +543,8 @@ pub(super) fn apply_trade_curio_debt(
             req.db.upsert_item(new_iid, unit);
         }
     } else {
+        sim_world::economy::outbound::release_outbound_refs(req.db, req.actor_id, iid);
+        sim_world::economy::outbound::refund_departed_item_tree(req.db, req.actor_id, iid);
         let _ = req.db.set_item_owner(iid, Some(npc_str));
     }
     enqueue_story_tie_op(

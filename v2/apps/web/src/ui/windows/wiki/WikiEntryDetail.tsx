@@ -1,22 +1,18 @@
 /**
- * Inline warm-parchment article reader opened when clicking a Wiki tile (`07_wiki.png` parity).
+ * Rich v1 Godot Wiki entry reader (`wiki_window.gd:634-890`, `V14` P0-06, P1-05).
  *
- * Features a dark-wood brass-rimmed 68×68px hero icon frame with subtle `watermark_bagua.png`
- * overlay, clean Cormorant title, rich cross-linked body markup, and zero raw internal slugs.
+ * Features sticky `EntryBreadcrumbBar`, dark lacquered `EntryHeaderPlaque` with
+ * `108×108` outer / `96×96` inner corner-flourished hero socket, `0.05` Bagua
+ * watermark, emerald-jade category seal, separate `Article` inset,
+ * recessed parsed fact tiles with jade/vermilion seals, and unknown-entry view.
  *
- * Strictly zero raw `#hex` literals — uses CSS custom properties from `rosewood.css`.
+ * Strictly zero raw `#hex` literals — consumes CSS variables from `wiki.css`.
  */
 
-import type { WikiEntryDto } from "@ttd/bridge-types";
-import { PANEL_CARD_STYLE } from "../../components/panel_styles.js";
+import { stripMarkup as sharedStripMarkup } from "../../../l10n/markup.js";
 import { RichMarkupText, type UiLang } from "../../components/index.js";
-import {
-  WIKI_TABS,
-  resolveWikiEntryIcon,
-  trWiki,
-  wikiIconSocketStyle,
-  type WikiTabId,
-} from "./wiki_helpers.js";
+import type { WikiEntryDto } from "@ttd/bridge-types";
+import { WIKI_TABS, resolveWikiEntryIcon, trWiki, type WikiTabId } from "./wiki_helpers.js";
 
 export interface WikiEntryDetailProps {
   readonly entry: WikiEntryDto;
@@ -34,120 +30,223 @@ const FALLBACK_TAB_SPEC = WIKI_TABS[0] ?? {
   icon: "/assets/icons/ui/win_wiki.png",
 };
 
-/** Renders a selected Wiki entry inline on warm cream parchment with hero artwork. */
+const FACT_LINE_RE = /^[A-Za-zÀ-ỹ\u4e00-\u9fff ]{2,24}:\s+.+/;
+const NEGATIVE_FACT_RE = /\b(cost|opposed|drawback|penalty|risk|downside|hại|phạt|tiêu hao)\b/i;
+
+/** Strips `[[key|shown]]`, `[[key]]`, `[i]...[/i]`, `{sym:...}`, and `[img]...[/img]` safely (`W21-11-05`). */
+export function stripMarkup(raw: string): string {
+  return sharedStripMarkup(raw).replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Truncates raw wiki markup strictly after stripping tokens so tooltips never bisect `[[key|shown]]`.
+ */
+export function buildSafeTooltipPreview(bodyMarkup: string, maxChars = 180): string {
+  const plain = stripMarkup(bodyMarkup);
+  if (plain.length <= maxChars) return plain;
+  const slice = plain.slice(0, maxChars);
+  const lastSpace = slice.lastIndexOf(" ");
+  const boundary = lastSpace > Math.floor(maxChars * 0.6) ? lastSpace : maxChars;
+  return `${slice.slice(0, boundary).trimEnd()}…`;
+}
+
+function extractSummarySubtitle(bodyMarkup: string): string {
+  const plain = stripMarkup(bodyMarkup);
+  if (plain.length === 0) return "";
+  const firstSentence = plain.split(/(?<=[.!?。])\s+/)[0] ?? plain;
+  return firstSentence.length > 140 ? `${firstSentence.slice(0, 137)}…` : firstSentence;
+}
+
+interface PartitionedBody {
+  readonly proseMarkup: string;
+  readonly factLines: readonly { readonly raw: string; readonly negative: boolean }[];
+}
+
+/**
+ * Splits `body_markup` into prose lines and `Key: Value` fact rows so no fact line
+ * is ever duplicated inside both `<RichMarkupText>` and `.ttd-wiki-fact-row` (`W21-11-05`).
+ */
+export function partitionWikiBody(bodyMarkup: string): PartitionedBody {
+  const prose: string[] = [];
+  const facts: { raw: string; negative: boolean }[] = [];
+  for (const rawLine of bodyMarkup.split(/\r?\n/)) {
+    const clean = stripMarkup(rawLine);
+    if (clean.length > 0 && clean.length <= 120 && facts.length < 6 && FACT_LINE_RE.test(clean)) {
+      facts.push({ raw: rawLine.trim(), negative: NEGATIVE_FACT_RE.test(clean) });
+    } else {
+      prose.push(rawLine);
+    }
+  }
+  return {
+    proseMarkup: prose.join("\n").trim(),
+    factLines: facts,
+  };
+}
+
+/** Renders the dedicated unknown-entry fallback matching `wiki_window.gd:202-209`. */
+export function WikiUnknownEntryDetail({
+  subject,
+  onBack,
+  lang,
+}: {
+  readonly subject: string;
+  readonly onBack: () => void;
+  readonly lang: UiLang;
+}) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }} data-testid="wiki-entry-unknown">
+      <div className="ttd-wiki-breadcrumb">
+        <span>
+          {trWiki(lang, "Wiki", "Đạo Điển", "道典")} › {subject}
+        </span>
+        <button type="button" className="ttd-wiki-tab" onClick={onBack} data-testid="btn-wiki-back-grid">
+          <img src="/assets/icons/ui/win_wiki.png" alt="" aria-hidden="true" width={15} height={15} style={{ objectFit: "contain" }} />
+          {trWiki(lang, "Index", "Mục lục", "索引")}
+        </button>
+      </div>
+      <div className="ttd-wiki-inset">
+        <span style={{ fontStyle: "italic", color: "var(--ttd-wiki-gilt)", fontSize: "var(--ttd-text-small)" }}>
+          {trWiki(lang, "No entry for this word yet.", "Chưa có mục từ cho khái niệm này.", "暂无此词条记录。")}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** Renders a selected Wiki entry with dark lacquered plaque and corner-flourished `96×96` hero art. */
 export function WikiEntryDetail({ entry, tabId, onBack, lang }: WikiEntryDetailProps) {
   const tabSpec = WIKI_TABS.find((t) => t.id === tabId) ?? FALLBACK_TAB_SPEC;
+  const catLabel = trWiki(lang, tabSpec.en, tabSpec.vi, tabSpec.zh);
   const iconUrl = resolveWikiEntryIcon(entry, tabId);
+  const subtitle = extractSummarySubtitle(entry.body_markup);
+  const { proseMarkup, factLines } = partitionWikiBody(entry.body_markup);
 
   return (
     <article
       data-testid={`wiki-entry-${entry.slug}`}
-      style={{
-        ...PANEL_CARD_STYLE,
-        padding: "10px 12px",
-        gap: 10,
-        position: "relative",
-        overflow: "hidden",
-        backgroundColor: "var(--ttd-parchment-light)",
-        border: "1px solid var(--ttd-sepia-line)",
-      }}
+      style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}
     >
-      {/* Subtle 5% Bagua watermark behind article header */}
-      <img
-        src="/assets/ui/ornaments/watermark_bagua.png"
-        alt=""
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          top: -12,
-          right: -12,
-          width: 112,
-          height: 112,
-          objectFit: "contain",
-          opacity: 0.08,
-          pointerEvents: "none",
-        }}
-      />
-
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+      <div className="ttd-wiki-breadcrumb">
+        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          {trWiki(lang, "Wiki", "Đạo Điển", "道典")} › {catLabel} › <strong>{entry.title}</strong>
+        </span>
         <button
           type="button"
-          className="ttd-btn ttd-btn-compact"
+          className="ttd-wiki-tab"
           onClick={onBack}
           data-testid="btn-wiki-back-grid"
         >
-          ← {trWiki(lang, "Back to entries", "Quay lại danh mục", "返回条目")}
+          <img src="/assets/icons/ui/win_wiki.png" alt="" aria-hidden="true" width={15} height={15} style={{ objectFit: "contain" }} />
+          {trWiki(lang, "Index", "Mục lục", "索引")}
         </button>
-        <span
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 4,
-            padding: "2px 8px",
-            borderRadius: 3,
-            border: "1px solid var(--ttd-parchment-border)",
-            backgroundColor: "var(--ttd-parchment-card)",
-            fontSize: "var(--ttd-text-xs)",
-            fontWeight: 600,
-            color: "var(--ttd-ink-dark)",
-          }}
-        >
-          <img src={tabSpec.icon} alt="" width={13} height={13} style={{ objectFit: "contain" }} />
-          {trWiki(lang, tabSpec.en, tabSpec.vi, tabSpec.zh)}
-        </span>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        <span style={wikiIconSocketStyle(68)}>
+      <header className="ttd-wiki-plaque">
+        <img
+          src="/assets/ui/ornaments/watermark_bagua.png"
+          alt=""
+          aria-hidden="true"
+          className="ttd-wiki-watermark"
+        />
+
+        <div className="ttd-wiki-hero-socket">
+          <span aria-hidden="true" className="ttd-wiki-hero-corner ttd-wiki-hero-corner--tl" />
+          <span aria-hidden="true" className="ttd-wiki-hero-corner ttd-wiki-hero-corner--tr" />
+          <span aria-hidden="true" className="ttd-wiki-hero-corner ttd-wiki-hero-corner--bl" />
+          <span aria-hidden="true" className="ttd-wiki-hero-corner ttd-wiki-hero-corner--br" />
           <img
             src={iconUrl}
-            alt=""
-            width={58}
-            height={58}
-            style={{ objectFit: "contain", display: "block" }}
+            alt={entry.title}
+            width={96}
+            height={96}
+            style={{ width: 96, height: 96, objectFit: "contain", display: "block" }}
           />
-        </span>
-        <div style={{ flex: 1, minWidth: 0 }}>
+        </div>
+
+        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 6, zIndex: 1 }}>
+          <span className="ttd-wiki-cat-seal">
+            <img src="/assets/ui/ornaments/seal_jade.png" alt="" aria-hidden="true" width={13} height={13} style={{ objectFit: "contain" }} />
+            {catLabel}
+          </span>
           <h2
             style={{
               margin: 0,
               fontFamily: "var(--ttd-font-heading)",
               fontSize: "var(--ttd-text-heading)",
               fontWeight: 700,
-              color: "var(--ttd-ink-dark)",
+              color: "var(--ttd-wiki-bone)",
               lineHeight: 1.15,
             }}
           >
             {entry.title}
           </h2>
-          <img
-            src="/assets/ui/ornaments/divider_brass_filigree.png"
-            alt=""
-            aria-hidden="true"
-            style={{ width: "100%", maxWidth: 220, height: 6, objectFit: "contain", opacity: 0.72, marginTop: 4 }}
-          />
+          {subtitle.length > 0 && (
+            <p
+              style={{
+                margin: 0,
+                fontSize: "var(--ttd-text-compact)",
+                color: "var(--ttd-wiki-subtitle)",
+                lineHeight: 1.4,
+              }}
+            >
+              {subtitle}
+            </p>
+          )}
         </div>
-      </div>
+      </header>
 
-      <div
-        style={{
-          fontSize: "var(--ttd-text-small)",
-          lineHeight: 1.6,
-          color: "var(--ttd-ink-dark)",
-          padding: "8px 10px",
-          borderRadius: 3,
-          border: "1px solid var(--ttd-parchment-border)",
-          backgroundColor: "var(--ttd-parchment-base)",
-        }}
-      >
-        {entry.body_markup.length > 0 ? (
-          <RichMarkupText markup={entry.body_markup} />
-        ) : (
-          <span style={{ fontStyle: "italic", color: "var(--ttd-ink-muted)" }}>
-            {trWiki(lang, "Summary entry recorded in the Tian Yuan Dao Codex.", "Mục từ được ghi chép trong Đạo Điển Thiên Nguyên.", "天元道典收录条目。")}
-          </span>
+      <section className="ttd-wiki-inset">
+        <div className="ttd-wiki-section-hdr">
+          <img src={tabSpec.icon} alt="" aria-hidden="true" width={20} height={20} style={{ objectFit: "contain", flexShrink: 0 }} />
+          <span className="ttd-wiki-section-title">{catLabel}</span>
+          <span aria-hidden="true" className="ttd-wiki-filigree" />
+        </div>
+
+        {proseMarkup.length > 0 ? (
+          <div style={{ fontSize: "var(--ttd-text-body)", lineHeight: 1.55, color: "var(--ttd-wiki-ink)" }}>
+            <RichMarkupText markup={proseMarkup} />
+          </div>
+        ) : factLines.length === 0 ? (
+          <div style={{ fontSize: "var(--ttd-text-body)", lineHeight: 1.55, color: "var(--ttd-wiki-ink)" }}>
+            <span style={{ fontStyle: "italic", color: "var(--ttd-wiki-gilt)" }}>
+              {trWiki(
+                lang,
+                "Summary entry recorded in the Tian Yuan Dao Codex.",
+                "Mục từ được ghi chép trong Đạo Điển Thiên Nguyên.",
+                "天元道典收录条目。",
+              )}
+            </span>
+          </div>
+        ) : null}
+
+        {factLines.length > 0 && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {factLines.map((fact, idx) => (
+              <div key={`${entry.slug}-fact-${idx}`} className="ttd-wiki-fact-row">
+                <img
+                  src={fact.negative ? "/assets/ui/ornaments/seal_vermilion.png" : "/assets/ui/ornaments/seal_jade.png"}
+                  alt=""
+                  aria-hidden="true"
+                  width={15}
+                  height={15}
+                  decoding="sync"
+                  style={{ objectFit: "contain", flexShrink: 0 }}
+                />
+                <span><RichMarkupText markup={fact.raw} /></span>
+              </div>
+            ))}
+          </div>
         )}
-      </div>
+
+        <div className="ttd-wiki-filigree" aria-hidden="true" />
+
+        <div style={{ display: "flex", justifyContent: "flex-start" }}>
+          <button type="button" className="ttd-wiki-tab" onClick={onBack}>
+            <img src="/assets/icons/ui/win_wiki.png" alt="" aria-hidden="true" width={15} height={15} style={{ objectFit: "contain" }} />
+            {trWiki(lang, "Index", "Mục lục", "索引")}
+          </button>
+        </div>
+      </section>
     </article>
   );
 }

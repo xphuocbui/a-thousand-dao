@@ -100,4 +100,16 @@ player_contribution?: number | null,
 /**
  * Active player's standing score with this sect when applicable.
  */
-player_standing?: number | null, };
+player_standing?: number | null, 
+/**
+ * Pinned wonder ID when a sect wonder is prioritized (`IC-W16-M1-04`).
+ */
+pinned_wonder_id?: string | null, 
+/**
+ * Pinned institutional work key when prioritized (`IC-W16-M1-04`).
+ */
+pinned_work_key?: string | null, 
+/**
+ * Candidate sect wonders eligible to be pinned (`IC-W16-M1-04`).
+ */
+pinnable_wonders: Array<SectWorkDto>, };

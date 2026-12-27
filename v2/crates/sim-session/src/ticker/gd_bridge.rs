@@ -8,7 +8,6 @@ use sim_core::{EventId, PersonId};
 use sim_data::GameData;
 use sim_state::WorldDb;
 use sim_story::cast_life::{CastArrivalDef, CourtshipArcDef, convert_cast_life};
-use sim_story::quests::QuestTemplate;
 use sim_story::scripted::{ScriptedEventDef, convert_scripted_events};
 use sim_world::NewsEntry;
 use sim_world::rating_bg_compile::{PairJob, RatingBudgetConfig, SeasonBatchInput};
@@ -25,44 +24,6 @@ pub(super) fn scripted_defs_from_gd(gd: &GameData) -> Vec<ScriptedEventDef> {
 /// Converts loaded `gd.cast_life_events` into `(arrivals, courtships)` for `S8_cast_life`.
 pub(super) fn cast_life_from_gd(gd: &GameData) -> (Vec<CastArrivalDef>, Vec<CourtshipArcDef>) {
     convert_cast_life(gd)
-}
-
-/// Converts loaded `gd.quest_templates` (225) into `sim_story::quests::QuestTemplate`.
-pub(super) fn quest_templates_from_gd(gd: &GameData) -> Vec<QuestTemplate> {
-    gd.quest_templates
-        .iter()
-        .map(|(_, _, q)| {
-            let kind = q
-                .stages
-                .first()
-                .map(|s| s.kind.clone())
-                .filter(|s| !s.is_empty())
-                .unwrap_or_else(|| "errand".to_owned());
-            let base_lt = match q.tier.as_str() {
-                "legendary" => 250.0,
-                "major" => 90.0,
-                "ordinary" => 35.0,
-                _ => 15.0,
-            };
-            let deadline = q
-                .stages
-                .iter()
-                .filter_map(|s| s.window.or(s.seasons))
-                .sum::<i32>()
-                .max(4);
-            QuestTemplate {
-                id: q.id.clone(),
-                kind,
-                title: q.name.clone(),
-                realm_min: i64::from(q.realm_min),
-                base_reward_stones: base_lt,
-                base_reward_tu_vi: base_lt * 0.6,
-                deadline_seasons: i64::from(deadline),
-                total_stages: q.stages.len().max(1) as u32,
-                ..QuestTemplate::default()
-            }
-        })
-        .collect()
 }
 
 /// Pre-warms the compiled combat library & constants once during `ensure_gd_caches`.
@@ -224,25 +185,66 @@ pub(super) struct CachedRatingsEnv<'a> {
     pub(super) observer_mode: bool,
 }
 
+/// Resolves `(live_budget, panel_budget_share)` for live rating batches (`RC16-5B-07`,
+/// oracle `season_batch.gd:571-574` / `rating_service.gd:1588`).
+pub(crate) fn resolve_rating_budget_cfg(gd: &GameData, observer_mode: bool) -> (usize, f64) {
+    if observer_mode {
+        let r = &gd.observer_mode.ratings;
+        let b_min = r
+            .get("budget_min")
+            .and_then(sim_data::DataVal::as_i64)
+            .unwrap_or(2_000)
+            .max(1);
+        let b_max = r
+            .get("budget_max")
+            .and_then(sim_data::DataVal::as_i64)
+            .unwrap_or(20_000)
+            .max(b_min);
+        let raw = r
+            .get("observer_season_fight_budget")
+            .and_then(sim_data::DataVal::as_i64)
+            .unwrap_or(2_400);
+        let budget = raw.clamp(b_min, b_max) as usize;
+        let share = r
+            .get("observer_panel_budget_share")
+            .and_then(sim_data::DataVal::as_f64)
+            .filter(|v| v.is_finite())
+            .unwrap_or(0.65)
+            .clamp(0.0, 1.0);
+        return (budget, share);
+    }
+    let budget = gd
+        .combat_rankings
+        .config
+        .get("season_fight_budget")
+        .and_then(sim_data::DataVal::as_i64)
+        .map_or(2_400, |v| v.max(100) as usize);
+    let share = gd
+        .combat_rankings
+        .config
+        .get("panel_budget_share")
+        .and_then(sim_data::DataVal::as_f64)
+        .filter(|v| v.is_finite())
+        .unwrap_or(0.50)
+        .clamp(0.0, 1.0);
+    (budget, share)
+}
+
 /// Selects Winter ratings panel IDs: always prioritizes active player and dirty/breakthrough cast
-/// ahead of the rotating tail sized from `combat_rankings.json` (`RC14-5B-29`).
+/// ahead of the rotating tail sized from live budget config (`RC14-5B-29`, `RC16-5B-07`).
 pub(super) fn select_live_ratings_batch_ids(
     db: &WorldDb,
     gd: &GameData,
     panel_ids: &[PersonId],
     abs_s: i64,
     period: u32,
+    observer_mode: bool,
 ) -> Vec<PersonId> {
     if panel_ids.is_empty() {
         return Vec::new();
     }
-    let cfg_budget = gd
-        .combat_rankings
-        .config
-        .get("season_fight_budget")
-        .and_then(sim_data::DataVal::as_i64)
-        .unwrap_or(2_400);
-    let tail_cap = ((cfg_budget / 3_000).clamp(8, 24) as usize).min(panel_ids.len());
+    let (cfg_budget, _) = resolve_rating_budget_cfg(gd, observer_mode);
+    let tail_cap = (((cfg_budget as i64) / 3_000).clamp(8, 24) as usize).min(panel_ids.len());
     let mut selected: Vec<PersonId> = Vec::with_capacity(tail_cap + 9);
     // 1. Always include active living non-beast player first (never rotated off).
     for &pid in panel_ids {
@@ -450,7 +452,8 @@ pub(super) fn build_live_ratings_batch(
         None => build_static_ratings_ladder(gd)?,
     };
     let below = provisional_coarse_below_realm(gd);
-    let chosen = select_live_ratings_batch_ids(db, gd, panel_ids, abs_s, period);
+    let chosen =
+        select_live_ratings_batch_ids(db, gd, panel_ids, abs_s, period, cached.observer_mode);
     let mut profiles = Vec::with_capacity(chosen.len());
     let mut panel_jobs = Vec::with_capacity(chosen.len());
     for pid in chosen {
@@ -479,12 +482,7 @@ pub(super) fn build_live_ratings_batch(
     if profiles.is_empty() {
         return None;
     }
-    let live_budget = gd
-        .combat_rankings
-        .config
-        .get("season_fight_budget")
-        .and_then(sim_data::DataVal::as_i64)
-        .map_or(2_400, |v| v.max(100) as usize);
+    let (live_budget, _) = resolve_rating_budget_cfg(gd, cached.observer_mode);
     let pair_jobs = matchmade_pair_jobs(gd, &panel_jobs, (live_budget / 100).clamp(16, 256));
     Some(SeasonBatchInput {
         season: abs_s,

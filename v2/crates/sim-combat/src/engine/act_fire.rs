@@ -187,7 +187,11 @@ impl Fight {
             c.slot = i as i32;
             c.cost = self.side(side_idx).last_cost;
             let s = self.side(side_idx);
-            c.hp_paid_share = s.hp_paid / s.hp_max;
+            c.hp_paid_share = if s.hp_max > 0.0 {
+                s.hp_paid / s.hp_max
+            } else {
+                0.0
+            };
             c
         } else {
             Context::default()

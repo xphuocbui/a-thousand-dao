@@ -2,34 +2,30 @@
 //! (extracted from `ticker/helpers.rs`).
 
 use serde_json::{Value, json};
-use sim_core::{EventId, PersonId, PlaceId, SectId};
+use sim_core::{EventId, PersonId, SectId};
 use sim_data::{DataVal, EventRecord, GameData, PersonRecord, PlaceRecord};
 use sim_rules::character::LinhCan;
 use sim_rules::cultivation::rules::tu_vi_step_plan;
 use sim_state::{Holder, MoneyCause, SessionState, WorldDb, parse_prefixed_id};
 use sim_story::succession::{DeathKarmaRequest, compute_death_karma};
 use sim_world::economy::EconomyConfig;
-use sim_world::provinces::cave_abode::{self, work_def};
+use sim_world::provinces::cave_abode::work_def;
 use sim_world::sects::members::{change_standing, disciple_errand_params};
 use sim_world::ties::ties_ops::TiesConfig;
 
 use crate::actions::turn_cult::{PlayerDeathSettlement, settle_player_death_world_effects};
 
-pub(super) fn player_study_mult(db: &WorldDb, person: &PersonRecord) -> f64 {
+/// Delegates to `sim_world::provinces::study_mastery_mult` (`tang_kinh_cac`, `RC16-5B-09`, `IC-W16-M2-08`).
+pub(super) fn player_study_mult(
+    gd: &GameData,
+    db: &WorldDb,
+    person_id: PersonId,
+    person: &PersonRecord,
+) -> f64 {
     let Some(loc) = person.location_id.as_deref() else {
         return 1.0;
     };
-    let Some(gp) = db.great_projects.get(loc) else {
-        return 1.0;
-    };
-    if gp.stage <= 0 {
-        return 1.0;
-    }
-    gp.extras
-        .get("study_mastery_mult")
-        .and_then(Value::as_f64)
-        .filter(|v| v.is_finite() && *v > 0.0)
-        .unwrap_or(1.0)
+    sim_world::provinces::study_mastery_mult(gd, db, person_id, loc)
 }
 
 pub(super) fn compute_player_pre_tick_mods(
@@ -41,7 +37,7 @@ pub(super) fn compute_player_pre_tick_mods(
         return (0.0, 0.0, 1.0);
     };
     let at_home = p.home_id.is_some() && p.location_id == p.home_id;
-    let (mut bonus, mut upkeep) = (0.0_f64, 0.0_f64);
+    let mut bonus = 0.0_f64;
     let levels = p.extras.get("abode_work_levels").and_then(Value::as_object);
     // RC5B-P1-06: gate `abode_works` density bonus on `at_home`, and do NOT sum `p.formations`
     // (`tu_linh`) here because `StatSheet` Phase 3 (`home_array_density`) already applies it once!
@@ -60,18 +56,22 @@ pub(super) fn compute_player_pre_tick_mods(
                         .unwrap_or(0.02)
                         * lv;
                 }
-                upkeep += def.get("upkeep").and_then(DataVal::as_f64).unwrap_or(0.0) * lv;
             } else if at_home && matches!(wid, "spirit_grove" | "qi_channel" | "focus_array") {
                 bonus += 0.04 * lv;
             }
         }
     }
-    let bl = p
-        .extras
-        .get("blessed_bloodline")
-        .and_then(|v| v.get("cult_bonus")?.as_f64())
-        .map_or(1.0, |b| 1.0 + b);
-    (bonus, upkeep, bl)
+    // RC16-5B-12: read tier-scaled `dao_lineages` bonus (falling back to legacy `blessed_bloodline`).
+    let lin_cult = sim_story::agency::dao_lineages::get_lineage_bonus(db, p).cult_bonus;
+    let bl = if lin_cult > 0.0 {
+        1.0 + lin_cult
+    } else {
+        p.extras
+            .get("blessed_bloodline")
+            .and_then(|v| v.get("cult_bonus")?.as_f64())
+            .map_or(1.0, |b| 1.0 + b)
+    };
+    (bonus, 0.0, bl)
 }
 
 /// Computes Formula A + Layer-3 elemental land affinity multiplier matching `land_qi.gd:80-165` (`RC5B-P1-06`).
@@ -293,90 +293,20 @@ fn natal_unslotted(
     !ctrl.slot_of.contains_key(natal_id) || ctrl.unslotted.iter().any(|u| u == natal_id)
 }
 
-/// Steps player-owned Spirit Beasts and Cave Abode grade upkeep once per season (`RC5B-P1-11`).
+/// Steps player-owned Spirit Beasts, Spirit Insect Colonies, and heir cave-abode reattunement
+/// once per season (`RC17-5B-03`, `IC-W17-M2-07`, `RC16-5B-09`).
 pub(super) fn step_player_beasts_season(
     db: &mut WorldDb,
     gd: &GameData,
     player_id: PersonId,
     spy: u32,
+    graphs: crate::views::fight::fight_compile::CompileGraphs<'_>,
 ) {
-    let dt_years = 1.0 / f64::from(spy.max(1));
-    let beast_ids: Vec<PersonId> = db
-        .people
-        .get(player_id)
-        .map(|p| {
-            p.beasts
-                .iter()
-                .filter_map(|v| v.as_str()?.parse::<PersonId>().ok())
-                .collect()
-        })
-        .unwrap_or_default();
-    let mut total_upkeep = 0.0_f64;
-    let base_upkeep = gd
-        .creatures_linh_thu
-        .config
-        .get("upkeep_per_season_by_tier")
-        .or_else(|| gd.creatures_linh_thu.config.get("upkeep_by_realm"));
-    for bid in beast_ids {
-        let Some(b) = db.people.get_mut(bid) else {
-            continue;
-        };
-        if !b.alive || !b.is_beast {
-            continue;
-        }
-        b.age += dt_years;
-        b.bond_years = Some(b.bond_years.unwrap_or(0.0) + dt_years);
-        b.vitality = (b.vitality + 0.25).clamp(0.0, 1.0);
-        let r_idx = b.realm_index.max(0) as usize;
-        let cost = base_upkeep
-            .and_then(DataVal::as_list)
-            .and_then(|l| l.get(r_idx).or_else(|| l.last()))
-            .and_then(DataVal::as_f64)
-            .unwrap_or([1.0, 4.0, 18.0, 90.0, 450.0][r_idx.min(4)]);
-        total_upkeep += cost.max(0.0);
-    }
-    if total_upkeep > 0.0 {
-        let holder = if db.ledger.player_id() == Some(player_id) {
-            Holder::Player
-        } else {
-            Holder::Npc(player_id)
-        };
-        let pay = total_upkeep.min(db.ledger.balance(&holder).max(0.0));
-        if pay > 0.0 {
-            let _ = db
-                .ledger
-                .burn(&holder, pay, &MoneyCause::Custom("beast_upkeep".to_owned()));
-        }
-    }
-    // Pay Cave Abode grade upkeep if player owns an active cave abode (`cave_abode::grade_upkeep`).
-    let abode_info = db.people.get(player_id).and_then(|p| {
-        let home_s = p.home_id.as_deref()?;
-        let lid = parse_prefixed_id::<PlaceId>("l", home_s)?;
-        let pl = db.places.get(lid)?;
-        let ab = pl.qi.as_ref()?.get("abode")?.as_object()?;
-        if ab.get("owner").and_then(Value::as_str) != Some(p.id.as_str())
-            || ab.get("state").and_then(Value::as_str) == Some("ruin")
-        {
-            return None;
-        }
-        let grade = ab.get("grade").and_then(Value::as_i64).unwrap_or(1);
-        let tho = LinhCan::from_person(p).purity("tho");
-        Some((grade, p.realm_index, tho))
-    });
-    if let Some((grade, realm_idx, tho)) = abode_info {
-        let up = cave_abode::grade_upkeep(grade, realm_idx, tho) as f64;
-        if up > 0.0 {
-            let holder = if db.ledger.player_id() == Some(player_id) {
-                Holder::Player
-            } else {
-                Holder::Npc(player_id)
-            };
-            let pay = up.min(db.ledger.balance(&holder).max(0.0));
-            if pay > 0.0 {
-                let _ = db.ledger.burn(&holder, pay, &MoneyCause::Abode);
-            }
-        }
-    }
+    super::helpers_beasts::step_player_beasts_and_colonies(db, gd, player_id, spy, graphs);
+    // RC16-5B-03 / IC-W16-M2-02: `sim-world::provinces::cave_abode::npc_season` (`player_abode_season`
+    // in Step #12 `S6_abode`) is the SOLE owner of player cave-abode grade upkeep & `claim_season` grace.
+    // RC16-5B-09 / IC-W16-M2-03: settle any pending heir cave-abode reattunement once per season.
+    let _ = sim_story::succession::settle_abode_reattune(db, player_id);
 }
 
 pub(super) fn resolve_disciple_errands(
@@ -460,7 +390,8 @@ pub(super) fn resolve_disciple_errands(
             .and_then(|lid| db.places.get(lid))
             .and_then(|pl| pl.region_id.clone())
         {
-            // Rogue-master errands draw reward LT from the local regional market pool (`RC05-P1-32`).
+            // Rogue-master errands draw reward LT from the local regional market pool respecting
+            // `pool_reserve_floor` (`RC05-P1-32`, `RC16-5B-18`).
             let mk = sim_world::economy::market_of_region(db, &reg);
             if let Some(msid) = db
                 .markets
@@ -469,17 +400,17 @@ pub(super) fn resolve_disciple_errands(
                 .and_then(Value::as_str)
                 .map(str::to_owned)
             {
-                let pool_h = Holder::Pool(sim_state::MarketKey(msid));
-                let pay = lt.min(db.ledger.balance(&pool_h).max(0.0));
-                if pay > 0.0 {
-                    let to = purse_holder(db, master_id);
-                    let _ = db.ledger.transfer(
-                        &pool_h,
-                        &to,
-                        pay,
-                        &MoneyCause::Moved("errand".to_owned()),
-                    );
-                }
+                let mkey = sim_state::MarketKey(msid);
+                let floor = db.ledger.pool_reserve_floor(&mkey);
+                let pool_h = Holder::Pool(mkey);
+                let to = purse_holder(db, master_id);
+                let _ = db.ledger.transfer_above_floor(
+                    &pool_h,
+                    &to,
+                    lt,
+                    floor,
+                    &MoneyCause::Moved("errand".to_owned()),
+                );
             }
         }
         // Grant a gathered herb matched to location/tier using real `gd.items_herbs` (`RC505-P2-09`).
@@ -643,6 +574,20 @@ fn pick_errand_herb<'a>(
         .map(|(_, _, h)| h)
 }
 
+/// Credits Karma once per life, guarding on `sandbox_latched` in `db` (`RC16-5B-17`).
+pub(crate) fn credit_player_death_karma_checked(
+    db: &WorldDb,
+    gd: Option<&GameData>,
+    session: &mut SessionState,
+    person: &PersonRecord,
+    ascended: bool,
+) {
+    if crate::lifecycle::is_sandbox_latched(db) {
+        return;
+    }
+    credit_player_death_karma_with_gd(gd, session, person, ascended);
+}
+
 /// Credits Karma once per life reading `known_per_karma` from `gd.meta_codex` (`RC505-P2-09`).
 pub(crate) fn credit_player_death_karma_with_gd(
     gd: Option<&GameData>,
@@ -750,7 +695,7 @@ pub(super) fn finalize_player_old_age_death(
     session.life_over = true;
     session.playthrough_status = if is_continue { "succession" } else { "ended" }.to_owned();
     session.epitaph = format!("Lifespan exhausted at age {}", person.age as i64);
-    credit_player_death_karma_with_gd(Some(gd), session, person, false);
+    credit_player_death_karma_checked(db, Some(gd), session, person, false);
     let raw_eid = db.alloc_id("events");
     if let Some(eid) = EventId::from_u32(raw_eid) {
         db.upsert_event(

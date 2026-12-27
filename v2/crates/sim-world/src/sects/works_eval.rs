@@ -97,15 +97,14 @@ fn infer_work_id_from_kind(kind_id: &str) -> &'static str {
     }
 }
 
-static WORKS_KNOBS_CACHE: Mutex<Option<(usize, SectWorksKnobs)>> = Mutex::new(None);
+static WORKS_KNOBS_CACHE: Mutex<Option<SectWorksKnobs>> = Mutex::new(None);
 
 /// Seeds cached [`SectWorksKnobs`] from loaded [`GameData`] so `resolve(None)` on live seasonal
-/// ticks uses full `province_buildings.json` & `map_works.json` definitions (`RC15-3B-P3-05`).
+/// ticks uses full `province_buildings.json` & `map_works.json` definitions (`RC16-3B-P3-01`).
 pub fn init_works_knobs_from_gd(gd: &GameData) {
-    let key = std::ptr::from_ref(gd) as usize;
     let knobs = SectWorksKnobs::resolve(Some(gd));
     if let Ok(mut guard) = WORKS_KNOBS_CACHE.lock() {
-        *guard = Some((key, knobs));
+        *guard = Some(knobs);
     }
 }
 
@@ -115,7 +114,7 @@ impl SectWorksKnobs {
     pub fn resolve(gd: Option<&GameData>) -> Self {
         if gd.is_none()
             && let Ok(guard) = WORKS_KNOBS_CACHE.lock()
-            && let Some((_, ref cached)) = *guard
+            && let Some(ref cached) = *guard
         {
             return cached.clone();
         }

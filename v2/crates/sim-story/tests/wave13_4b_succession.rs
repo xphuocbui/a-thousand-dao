@@ -108,6 +108,11 @@ fn make_succession_world() -> Res<(WorldDb, PersonId, PersonId, PlaceId, PlaceId
             parent_id: Some("p1".to_owned()),
             location_id: Some("l2".to_owned()),
             abode_grade: Some(0),
+            // `RC16-4B-P2-09`: canonical `beast_slots_total` uses `than_hon` (`1 + floor(40/40) = 2`).
+            thien_phu: Some(sim_data::ThienPhuRecord {
+                than_hon: 40.0,
+                ..sim_data::ThienPhuRecord::default()
+            }),
             ..PersonRecord::default()
         },
     );

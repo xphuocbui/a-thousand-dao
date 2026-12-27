@@ -178,21 +178,9 @@ pub fn trigger_stage_event(
     } else {
         actor_loc
     };
-    let is_vi = db
-        .world
-        .extras
-        .get("w_locale")
-        .and_then(|m| m.get("code"))
-        .and_then(Value::as_str)
-        == Some("vi");
-    let choice_label = if is_vi {
-        "Tiến hành".to_owned()
-    } else {
-        "Proceed".to_owned()
-    };
 
     // Materialize authored template from cached `TemplateLibrary` when `stage.event_id` resolves;
-    // keep the synthetic `"Proceed"` stub strictly as fallback (`RC15-4B-P3-05`).
+    // keep the synthetic `"Proceed"` stub strictly as fallback (`RC15-4B-P3-05`, ADR-0007).
     let authored_ev_id = st
         .and_then(|s| s.get("event_id"))
         .and_then(Value::as_str)
@@ -205,7 +193,9 @@ pub fn trigger_stage_event(
             db, tpl, &actor_str, &npc_id, "", "quest", "",
         );
         mat.source = "quest".to_owned();
-        mat.source_domain = "quests".to_owned();
+        if mat.source_domain.is_empty() {
+            mat.source_domain = "quests".to_owned();
+        }
         if mat.place_id.is_empty() {
             mat.place_id = place_id.clone();
         }
@@ -226,7 +216,7 @@ pub fn trigger_stage_event(
             text: stage_text.clone(),
             choices: vec![EventChoice {
                 id: "choice_0".to_owned(),
-                label: choice_label,
+                label: "Proceed".to_owned(),
                 orig_idx: 0,
                 on_success: ChoiceOutcome {
                     text: stage_text,
@@ -247,6 +237,7 @@ pub fn trigger_stage_event(
         obj.insert("quest_id".to_owned(), Value::String(quest_id.to_owned()));
         obj.insert("stage".to_owned(), json!(cur));
         obj.insert("stage_idx".to_owned(), json!(cur));
+        crate::quests::l10n_overlay::stamp_quest_event_subs(db, &rec, obj);
         if let Some(Value::Array(arr)) = obj.get_mut("choices") {
             for (idx, item) in arr.iter_mut().enumerate() {
                 if let Some(ch) = item.as_object_mut() {
@@ -350,8 +341,44 @@ pub fn on_event_resolved_with_story(
     advanced
 }
 
-/// Season-end auto-advance (`reach`/`craft`) and `evaluate_defeat_hold` deadline extensions up to
-/// `stage_hold` (`4`) (`quest_service.gd:1029-1075`, `RC15-4B-P1-07`).
+fn person_fight_power_f(db: &WorldDb, pid: PersonId) -> f64 {
+    const REALM_BASE_F: [f64; 5] = [10.0, 60.0, 350.0, 2_200.0, 14_000.0];
+    let Some(p) = db.people.get(pid) else {
+        return 1.0;
+    };
+    if let Some(pow) = p.power.filter(|v| v.is_finite() && *v > 0.0) {
+        return pow;
+    }
+    let base = REALM_BASE_F[p.realm_index.clamp(0, 4) as usize];
+    let prog = 1.0 + 0.15 * (p.stage.max(0) as f64) + 0.02 * (p.level.max(0) as f64);
+    let vit = p.vitality.clamp(0.1, 1.0);
+    (base * prog * vit).max(1.0)
+}
+
+fn tier_fight_ratio_max(tier: &str) -> f64 {
+    let default = match tier {
+        "errand" => 0.20,
+        "ordinary" => 0.35,
+        "major" => 0.60,
+        "legendary" => 0.80,
+        _ => 0.35,
+    };
+    crate::data_cache::get_cached_story_data()
+        .and_then(|c| {
+            c.quest_rules
+                .config
+                .get("tiers")
+                .and_then(sim_data::DataVal::as_map)
+                .and_then(|m| m.get(tier))
+                .and_then(sim_data::DataVal::as_map)
+                .and_then(|m| m.get("fight_ratio_max"))
+                .and_then(sim_data::DataVal::as_f64)
+        })
+        .unwrap_or(default)
+}
+
+/// Season-end auto-advance (`reach`/`craft`) and Formula B `evaluate_defeat_hold` deadline
+/// extensions up to `stage_hold` (`4`) (`quest_service.gd:1029-1075`, `RC15-4B-P1-07`, `RC16-4B-P1-06`).
 pub(crate) fn run_season_end_stage_checks(db: &mut WorldDb, abs_season: i64) {
     let max_hold = rule_i64("stage_hold", 4).max(0);
     let active_qids: Vec<(String, PersonId)> = db
@@ -407,7 +434,7 @@ pub(crate) fn run_season_end_stage_checks(db: &mut WorldDb, abs_season: i64) {
             .get("deadline_season")
             .and_then(Value::as_i64)
             .unwrap_or(i64::MAX);
-        if kind == "defeat" && status != "orphaned" && abs_season >= deadline && max_hold > 0 {
+        if kind == "defeat" && status != "orphaned" && max_hold > 0 {
             let tgt = stage_meta_at(&rec, cur)
                 .map(|s| stage_effective_target(&rec, s))
                 .unwrap_or_else(|| {
@@ -418,6 +445,12 @@ pub(crate) fn run_season_end_stage_checks(db: &mut WorldDb, abs_season: i64) {
                         .to_owned()
                 });
             let cur_key = cur.to_string();
+            let already_opened = rec
+                .fields
+                .get("defeat_opened")
+                .and_then(|m| m.get(&cur_key))
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
             let holds_used = rec
                 .fields
                 .get("defeat_holds")
@@ -425,27 +458,143 @@ pub(crate) fn run_season_end_stage_checks(db: &mut WorldDb, abs_season: i64) {
                 .and_then(Value::as_i64)
                 .or_else(|| rec.fields.get("defeat_holds_used").and_then(Value::as_i64))
                 .unwrap_or(0);
-            if holds_used < max_hold
-                && !tgt.is_empty()
-                && person_is_alive(db, &tgt)
-                && let Some(qmut) = db.quests.get_mut(&qid)
-            {
-                let mut holds = qmut
+            if !already_opened && !tgt.is_empty() && person_is_alive(db, &tgt) {
+                let tier = rec
                     .fields
-                    .get("defeat_holds")
-                    .and_then(Value::as_object)
-                    .cloned()
-                    .unwrap_or_default();
-                holds.insert(cur_key, json!(holds_used + 1));
-                qmut.fields
-                    .insert("defeat_holds".to_owned(), Value::Object(holds));
-                qmut.fields
-                    .insert("defeat_holds_used".to_owned(), json!(holds_used + 1));
-                qmut.fields
-                    .insert("deadline_season".to_owned(), json!(abs_season + 1));
+                    .get("kind")
+                    .or_else(|| rec.fields.get("tier"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("ordinary");
+                let max_ratio = tier_fight_ratio_max(tier);
+                let f_player = person_fight_power_f(db, pid);
+                let f_opp = tgt
+                    .parse::<PersonId>()
+                    .ok()
+                    .map_or(1.0, |tid| person_fight_power_f(db, tid));
+                let ratio = f_opp / f_player.max(1.0);
+                if ratio > max_ratio + 1e-9 && holds_used < max_hold {
+                    if let Some(qmut) = db.quests.get_mut(&qid) {
+                        let mut holds = qmut
+                            .fields
+                            .get("defeat_holds")
+                            .and_then(Value::as_object)
+                            .cloned()
+                            .unwrap_or_default();
+                        holds.insert(cur_key, json!(holds_used + 1));
+                        qmut.fields
+                            .insert("defeat_holds".to_owned(), Value::Object(holds));
+                        qmut.fields
+                            .insert("defeat_holds_used".to_owned(), json!(holds_used + 1));
+                        qmut.fields.insert(
+                            "deadline_season".to_owned(),
+                            json!(deadline.max(abs_season) + 1),
+                        );
+                    }
+                } else if ratio <= max_ratio + 1e-9
+                    && let Some(qmut) = db.quests.get_mut(&qid)
+                {
+                    let mut opened = qmut
+                        .fields
+                        .get("defeat_opened")
+                        .and_then(Value::as_object)
+                        .cloned()
+                        .unwrap_or_default();
+                    opened.insert(cur_key, Value::Bool(true));
+                    qmut.fields
+                        .insert("defeat_opened".to_owned(), Value::Object(opened));
+                }
             }
         }
     }
+}
+
+/// Unified Rule 10 unpaid orphan payout helper shared by `deliver_quest` and
+/// `finish_orphaned_quest_at_stage` (`RC16-4B-P1-05`): excludes both `paid_stages` and
+/// `skipped_stages` on a consistent budget base.
+pub(crate) fn compute_unpaid_orphan_payout(
+    db: &WorldDb,
+    rec: &QuestRecord,
+    cur_stage: Option<u32>,
+) -> f64 {
+    let live = db.quests.get(&rec.id).unwrap_or(rec);
+    let stages = live
+        .fields
+        .get("stages")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let stage_pays: Vec<f64> = live
+        .fields
+        .get("stage_pays")
+        .and_then(Value::as_array)
+        .map(|a| a.iter().filter_map(Value::as_f64).collect())
+        .unwrap_or_default();
+    let parse_idx_list = |key: &str| -> Vec<usize> {
+        live.fields
+            .get(key)
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_u64)
+                    .map(|u| u as usize)
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let paid = parse_idx_list("paid_stages");
+    let skipped = parse_idx_list("skipped_stages");
+    let total = live
+        .fields
+        .get("total_stages")
+        .and_then(Value::as_u64)
+        .map(|u| u as usize)
+        .unwrap_or_else(|| stages.len().max(stage_pays.len()))
+        .max(1);
+    let start_idx = cur_stage.map_or(0, |c| c as usize);
+    let has_pos_pays = stage_pays.iter().any(|&p| p > 0.0);
+    let unpaid = if has_pos_pays {
+        let len = stage_pays.len().max(stages.len()).max(total);
+        let mut sum = 0.0;
+        for i in start_idx..len {
+            if paid.contains(&i) || skipped.contains(&i) {
+                continue;
+            }
+            if let Some(&p) = stage_pays.get(i) {
+                sum += p.max(0.0);
+            }
+        }
+        sum
+    } else {
+        let reward_stones = live
+            .fields
+            .get("reward_stones")
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0)
+            .max(0.0);
+        let total_unskipped = (0..total).filter(|i| !skipped.contains(i)).count().max(1);
+        let rem_unpaid = (start_idx..total)
+            .filter(|i| !paid.contains(i) && !skipped.contains(i))
+            .count();
+        reward_stones * (rem_unpaid as f64) / (total_unskipped as f64)
+    };
+    if unpaid <= 0.0 {
+        return 0.0;
+    }
+    if let Some(cur) = cur_stage {
+        let cur_idx = cur as usize;
+        if cur_idx < stages.len() {
+            let mut s_rem = 0_i64;
+            for (i, st) in stages.iter().enumerate().skip(cur_idx) {
+                if paid.contains(&i) || skipped.contains(&i) {
+                    continue;
+                }
+                s_rem += stage_seasons_val(st);
+            }
+            return compute_orphan_payout(unpaid, stage_seasons_val(&stages[cur_idx]), s_rem);
+        }
+        return compute_orphan_payout(unpaid, 1, (total as i64 - i64::from(cur)).max(1));
+    }
+    compute_orphan_payout(unpaid, 1, 1)
 }
 
 /// Completes an `"orphaned"` quest at its current stage with Rule 10 proportional payout (`RC15-4B-P0-02`).
@@ -456,57 +605,7 @@ pub(crate) fn finish_orphaned_quest_at_stage(
     cur: u32,
     abs_season: i64,
 ) -> QuestActionOutcome {
-    let stages = rec
-        .fields
-        .get("stages")
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-    let stage_pays: Vec<f64> = rec
-        .fields
-        .get("stage_pays")
-        .and_then(Value::as_array)
-        .map(|a| a.iter().filter_map(Value::as_f64).collect())
-        .unwrap_or_default();
-    let skipped: Vec<usize> = rec
-        .fields
-        .get("skipped_stages")
-        .and_then(Value::as_array)
-        .map(|a| {
-            a.iter()
-                .filter_map(Value::as_u64)
-                .map(|u| u as usize)
-                .collect()
-        })
-        .unwrap_or_default();
-    let cur_idx = cur as usize;
-    let amount = if !stage_pays.is_empty() && cur_idx < stages.len() {
-        let mut unpaid = 0.0;
-        let mut s_rem = 0_i64;
-        for (i, st) in stages.iter().enumerate().skip(cur_idx) {
-            if skipped.contains(&i) {
-                continue;
-            }
-            if let Some(&p) = stage_pays.get(i) {
-                unpaid += p.max(0.0);
-            }
-            s_rem += stage_seasons_val(st);
-        }
-        compute_orphan_payout(unpaid, stage_seasons_val(&stages[cur_idx]), s_rem)
-    } else {
-        let reward_stones = rec
-            .fields
-            .get("reward_stones")
-            .and_then(Value::as_f64)
-            .unwrap_or(0.0);
-        let total = rec
-            .fields
-            .get("total_stages")
-            .and_then(Value::as_u64)
-            .unwrap_or(1)
-            .max(1) as i64;
-        compute_orphan_payout(reward_stones, 1, (total - i64::from(cur)).max(1))
-    };
+    let amount = compute_unpaid_orphan_payout(db, rec, Some(cur));
     let paid = pay_quest_reward_conserved(db, actor_id, rec, amount);
     let _ = apply_quest_outcomes(db, actor_id, rec, "orphaned_completed", abs_season);
     let source = rec
@@ -543,6 +642,11 @@ pub(crate) fn finish_orphaned_quest_at_stage(
         json!({"kind": "quest_completed", "quest_id": rec.id, "title": title, "season": abs_season, "orphaned": true}),
     );
     if let Some(eid) = EventId::from_u32(db.alloc_id("events")) {
+        let tp = crate::quests::l10n_overlay::quest_completed_text_params(db, rec, &title, true);
+        let text_en = tp.get("en").and_then(Value::as_str).map_or_else(
+            || format!("Completed orphaned quest: {title}"),
+            str::to_owned,
+        );
         db.upsert_event(
             eid,
             EventRecord {
@@ -551,7 +655,8 @@ pub(crate) fn finish_orphaned_quest_at_stage(
                 season: abs_season.rem_euclid(4),
                 event_type: Some("quest_orphaned_completed".to_owned()),
                 kind: Some(quest_kind.to_owned()),
-                text: format!("Completed orphaned quest: {title}"),
+                text: text_en,
+                text_params: Some(tp),
                 people: vec![Value::String(actor_id.to_string())],
                 data: Some(json!({"quest_id": rec.id, "stones_paid": paid, "ending": "orphaned_completed"})),
                 ..EventRecord::default()
@@ -581,20 +686,23 @@ pub(crate) fn finish_orphaned_quest_at_stage(
     }
 }
 
-/// Pays stage `stage_idx`'s Formula A cash + item share once (`RC15-4B-P1-05`).
+/// Pays stage `stage_idx`'s Formula A cash + item share once, skipping auto-skipped stages (`RC15-4B-P1-05`, `RC16-4B-P1-05`).
 pub(crate) fn pay_stage_rewards(
     db: &mut WorldDb,
     actor_id: PersonId,
     rec: &QuestRecord,
     stage_idx: u32,
 ) -> f64 {
-    let already_paid = db
-        .quests
-        .get(&rec.id)
-        .and_then(|q| q.fields.get("paid_stages"))
-        .and_then(Value::as_array)
-        .is_some_and(|arr| arr.iter().any(|v| v.as_u64() == Some(u64::from(stage_idx))));
-    if already_paid {
+    let already_paid_or_skipped = db.quests.get(&rec.id).is_some_and(|q| {
+        let has_idx = |key: &str| {
+            q.fields
+                .get(key)
+                .and_then(Value::as_array)
+                .is_some_and(|arr| arr.iter().any(|v| v.as_u64() == Some(u64::from(stage_idx))))
+        };
+        has_idx("paid_stages") || has_idx("skipped_stages")
+    });
+    if already_paid_or_skipped {
         return 0.0;
     }
     let rewards = rec

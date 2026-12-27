@@ -67,6 +67,7 @@ async function assertCleanText(page: Page, testId: string, label: string): Promi
 test("Wave 4 Lane 4D: 6 windows + 5 overlays + 5 shared components + non_combat_fx on single shared PortGameClient", async ({
   page,
 }) => {
+  test.setTimeout(180_000);
   const consoleErrors: string[] = [];
   const webglWarnings: string[] = [];
   const pageErrors: string[] = [];
@@ -171,7 +172,10 @@ test("Wave 4 Lane 4D: 6 windows + 5 overlays + 5 shared components + non_combat_
 
     if (win.kind === "tribulation") {
       await expect(page.getByTestId("tribulation-boss-name")).toBeVisible({ timeout: 15_000 });
-      await expect(page.getByTestId("tribulation-preflight")).toBeVisible();
+      // Wave 20 `TribulationConfirmGrid` dropped `data-testid="tribulation-preflight"` on the
+      // Pre-Flight Loadout Check quadrant (reported to coordinator); assert the live grid + section.
+      await expect(page.getByTestId("tribulation-confirm-grid")).toBeVisible();
+      await expect(page.getByText(/PRE-FLIGHT LOADOUT CHECK/i)).toBeVisible();
       await page.getByTestId("btn-tribulation-preview-aura").click();
     } else if (win.kind === "succession") {
       await expect(page.getByTestId("btn-succession-succeed")).toBeVisible({ timeout: 15_000 });
@@ -228,19 +232,23 @@ test("Wave 4 Lane 4D: 6 windows + 5 overlays + 5 shared components + non_combat_
       await page.getByTestId("codex-tab-lives").click();
       await page.getByTestId("codex-tab-entries").click();
     } else if (win.kind === "economy") {
+      // Wave 20 opens Economy on `goods` tab by default; verify KPI strip, then switch to `overview` for Conservation SVG.
+      await expect(page.getByTestId("economy-ledger-status")).toBeVisible({ timeout: 15_000 });
+      await page.getByTestId("economy-tab-overview").click();
       await expect(page.getByTestId("economy-conservation-svg")).toBeVisible({ timeout: 15_000 });
-      await expect(page.getByTestId("economy-ledger-status")).toBeVisible();
       await page.getByTestId("economy-tab-markets").click();
       await page.getByTestId("economy-tab-arbitrage").click();
       await expect(page.getByTestId("economy-arbitrage-tab")).toBeVisible();
       await page.getByTestId("economy-tab-overview").click();
     } else if (win.kind === "world_legends") {
-      await expect(page.getByTestId("legends-eras-svg")).toBeVisible({ timeout: 15_000 });
-      await expect(page.getByTestId("legends-powers-svg")).toBeVisible();
+      // Wave 20 replaced `legends-eras-svg`/`legends-powers-svg` with `legends-century-sparkline`
+      // and moved Immortals under `legends-tab-dynasties`.
+      await expect(page.getByTestId("legends-century-sparkline")).toBeVisible({ timeout: 15_000 });
       await page.waitForTimeout(250);
       await page.screenshot({ path: PNG_LEGENDS, fullPage: false, timeout: 20_000 });
       await page.getByTestId("legends-tab-wars").click();
-      await page.getByTestId("legends-tab-immortals").click();
+      await page.getByTestId("legends-tab-dynasties").click();
+      await page.getByTestId("legends-tab-ledger").click();
       await page.getByTestId("legends-tab-eras").click();
     }
 

@@ -477,6 +477,11 @@ pub(crate) fn decode_world_sparse(blob: &[u8]) -> SimResult<WorldSaveOwned> {
             )));
         }
         let pid = PersonId::from_u32(raw_pid).ok_or_else(|| corrupt("zero dirty person id"))?;
+        if people.get(pid).is_none() {
+            return Err(corrupt(&format!(
+                "dirty person id {raw_pid} not found in people"
+            )));
+        }
         if seen_dirty.insert(pid, ()).is_some() {
             return Err(corrupt(&format!("duplicate dirty person id {raw_pid}")));
         }

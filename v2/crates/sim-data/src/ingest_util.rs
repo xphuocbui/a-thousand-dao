@@ -1,9 +1,10 @@
 //! Shared compact JSON-to-typed-struct parsing helpers for `sim-data` ingest modules.
 
 use serde_json::Value;
-use sim_core::OrdMap;
+use sim_core::{OrdMap, SimError, SimResult};
 
 use crate::data_val::DataVal;
+use crate::loader::OrderedKeyTree;
 
 #[must_use]
 pub(crate) fn opt_bool(value: &Value, field: &str) -> bool {
@@ -201,15 +202,124 @@ pub(crate) fn parse_tile_list(value: Option<&Value>) -> Vec<[i32; 2]> {
         .unwrap_or_default()
 }
 
-/// Converts a JSON object into an `OrdMap<String, DataVal>`, stripping `_*` doc keys.
+/// Yields `(key, value, child_order)` entries of a JSON object in exact authored insertion order
+/// when `order` is provided, falling back to `serde_json::Map` order otherwise.
+#[must_use]
+pub(crate) fn ordered_object_entries<'a>(
+    value: &'a Value,
+    order: Option<&'a OrderedKeyTree>,
+) -> Vec<(&'a str, &'a Value, Option<&'a OrderedKeyTree>)> {
+    let Some(obj) = value.as_object() else {
+        return Vec::new();
+    };
+    let mut out = Vec::with_capacity(obj.len());
+    if let Some(entries) = order.and_then(OrderedKeyTree::as_object_order) {
+        let mut seen: OrdMap<&str, ()> = OrdMap::with_capacity(obj.len());
+        for (k, child_ord) in entries {
+            if let Some(v) = obj.get(k) {
+                seen.insert(k.as_str(), ());
+                out.push((k.as_str(), v, Some(child_ord)));
+            }
+        }
+        for (k, v) in obj {
+            if !seen.contains_key(k.as_str()) {
+                out.push((k.as_str(), v, None));
+            }
+        }
+    } else {
+        for (k, v) in obj {
+            out.push((k.as_str(), v, None));
+        }
+    }
+    out
+}
+
+/// Requires `field` on `value` to be a finite JSON number that stays finite after narrowing to `f32`.
+pub(crate) fn req_f32(value: &Value, field: &str, ctx: &str) -> SimResult<f32> {
+    let v = value
+        .get(field)
+        .and_then(Value::as_f64)
+        .filter(|n| n.is_finite())
+        .ok_or_else(|| SimError::Invariant {
+            reason: format!("'{ctx}' missing required finite numeric field '{field}'"),
+        })?;
+    let f = v as f32;
+    if !f.is_finite() {
+        return Err(SimError::Invariant {
+            reason: format!("'{ctx}' field '{field}'={v} overflows f32"),
+        });
+    }
+    Ok(f)
+}
+
+/// Reads an optional non-negative finite `f32` field, rejecting negative, non-numeric, or `f32`-overflowing values.
+pub(crate) fn opt_nonneg_f32(
+    value: &Value,
+    field: &str,
+    default: f32,
+    ctx: &str,
+) -> SimResult<f32> {
+    match value.get(field) {
+        None | Some(Value::Null) => Ok(default),
+        Some(raw) => {
+            let v = raw
+                .as_f64()
+                .filter(|n| n.is_finite() && *n >= 0.0)
+                .ok_or_else(|| SimError::Invariant {
+                    reason: format!("'{ctx}' field '{field}' must be a finite number >= 0"),
+                })?;
+            let f = v as f32;
+            if !f.is_finite() {
+                return Err(SimError::Invariant {
+                    reason: format!("'{ctx}' field '{field}'={v} overflows f32"),
+                });
+            }
+            Ok(f)
+        }
+    }
+}
+
+/// Reads an optional `Option<f32>` non-negative finite field, rejecting negative, non-numeric, or `f32`-overflowing values.
+pub(crate) fn opt_opt_nonneg_f32(value: &Value, field: &str, ctx: &str) -> SimResult<Option<f32>> {
+    match value.get(field) {
+        None | Some(Value::Null) => Ok(None),
+        Some(raw) => {
+            let v = raw
+                .as_f64()
+                .filter(|n| n.is_finite() && *n >= 0.0)
+                .ok_or_else(|| SimError::Invariant {
+                    reason: format!("'{ctx}' field '{field}' must be a finite number >= 0"),
+                })?;
+            let f = v as f32;
+            if !f.is_finite() {
+                return Err(SimError::Invariant {
+                    reason: format!("'{ctx}' field '{field}'={v} overflows f32"),
+                });
+            }
+            Ok(Some(f))
+        }
+    }
+}
+
+/// Converts a JSON object into an `OrdMap<String, DataVal>`, recursively stripping doc keys.
 #[must_use]
 pub(crate) fn strip_doc_map(value: &Value) -> OrdMap<String, DataVal> {
+    strip_doc_map_ordered(value, None)
+}
+
+/// Converts a JSON object into an insertion-ordered `OrdMap<String, DataVal>`, recursively stripping doc keys.
+#[must_use]
+pub(crate) fn strip_doc_map_ordered(
+    value: &Value,
+    order: Option<&OrderedKeyTree>,
+) -> OrdMap<String, DataVal> {
     let mut out = OrdMap::new();
-    if let Some(obj) = value.as_object() {
-        for (k, v) in obj {
-            if !k.starts_with('_') {
-                out.insert(k.clone(), DataVal::from_json(v));
-            }
+    for (k, v, child_ord) in ordered_object_entries(value, order) {
+        if !k.starts_with('_') {
+            out.insert(
+                k.to_owned(),
+                DataVal::from_json_ordered_strip_docs(v, child_ord),
+            );
         }
     }
     out
@@ -218,12 +328,23 @@ pub(crate) fn strip_doc_map(value: &Value) -> OrdMap<String, DataVal> {
 /// Converts a JSON object into an `OrdMap<String, DataVal>`, stripping `_*` doc keys and `omit`.
 #[must_use]
 pub(crate) fn strip_doc_omit_map(value: &Value, omit: &[&str]) -> OrdMap<String, DataVal> {
+    strip_doc_omit_map_ordered(value, None, omit)
+}
+
+/// Converts a JSON object into an insertion-ordered `OrdMap<String, DataVal>`, recursively stripping doc keys and `omit`.
+#[must_use]
+pub(crate) fn strip_doc_omit_map_ordered(
+    value: &Value,
+    order: Option<&OrderedKeyTree>,
+    omit: &[&str],
+) -> OrdMap<String, DataVal> {
     let mut out = OrdMap::new();
-    if let Some(obj) = value.as_object() {
-        for (k, v) in obj {
-            if !k.starts_with('_') && !omit.contains(&k.as_str()) {
-                out.insert(k.clone(), DataVal::from_json(v));
-            }
+    for (k, v, child_ord) in ordered_object_entries(value, order) {
+        if !k.starts_with('_') && !omit.contains(&k) {
+            out.insert(
+                k.to_owned(),
+                DataVal::from_json_ordered_strip_docs(v, child_ord),
+            );
         }
     }
     out
@@ -239,10 +360,23 @@ pub(crate) fn opt_dataval_vec(value: &Value, field: &str) -> Vec<DataVal> {
         .unwrap_or_default()
 }
 
-/// Converts a JSON object field into an `OrdMap<String, DataVal>`, stripping `_*` doc keys.
+/// Converts a JSON object field into an `OrdMap<String, DataVal>`, recursively stripping doc keys.
 #[must_use]
 pub(crate) fn opt_dataval_map(value: &Value, field: &str) -> OrdMap<String, DataVal> {
     value.get(field).map(strip_doc_map).unwrap_or_default()
+}
+
+/// Converts a JSON object field into an insertion-ordered `OrdMap<String, DataVal>`, recursively stripping doc keys.
+#[must_use]
+pub(crate) fn opt_dataval_map_ordered(
+    value: &Value,
+    order: Option<&OrderedKeyTree>,
+    field: &str,
+) -> OrdMap<String, DataVal> {
+    value
+        .get(field)
+        .map(|v| strip_doc_map_ordered(v, order.and_then(|o| o.get(field))))
+        .unwrap_or_default()
 }
 
 /// Converts an optional JSON field into `DataVal`, defaulting to `DataVal::Null`.

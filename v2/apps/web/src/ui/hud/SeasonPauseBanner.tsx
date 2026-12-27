@@ -180,7 +180,9 @@ export function SeasonPauseBanner({
   const [spoilerSafe, setSpoilerSafe] = useState(payload?.spoilerSafeDefault ?? false);
   const [revealedIds, setRevealedIds] = useState<ReadonlySet<string>>(() => new Set());
   const payloadKey =
-    payload !== null ? `${payload.seasonLabel}|${payload.events.map((e) => e.id).join(",")}` : "";
+    payload !== null
+      ? `${payload.seasonLabel}|${payload.events.map((e) => e.id).join(",")}|${(payload.recap ?? []).map((r) => r.id).join(",")}`
+      : "";
 
   const payloadHasRecapOnly =
     payload !== null && payload.events.length === 0 && (payload.recap?.length ?? 0) > 0;

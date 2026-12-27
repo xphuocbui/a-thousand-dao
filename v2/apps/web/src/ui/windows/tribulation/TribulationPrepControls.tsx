@@ -1,17 +1,14 @@
 /**
- * Extracted preparation pill/talisman/action controls for `tribulation/route.tsx`.
- * Implements:
- * - Breakthrough pill filter (`truc_co_dan`, `ngung_nguyen_dan`, `hoa_anh_dan`, `hoa_than_dan`)
- * - `Phá Cảnh Phù` enabled even on Auto-select best pill (`RC08-P1-26`)
- * - Armed two-step lethal confirmation on Breakthrough, Ascension & Peaceful Retirement
- * - Disables Breakthrough at peak realm (`>= 4`) and respects `locked` (`RC08-P1-47`)
- *
- * Strictly zero raw `#hex` literals, fonts `>= 10px`.
+ * Preparation pill/talisman/action controls for `tribulation/route.tsx`.
+ * Preserves all static & behavioral contracts (`useFullScreenEscUnwind`,
+ * `setArmedAction(null)`, `canAscend`, `btn-tribulation-attempt`,
+ * `tribulation-confirm-banner`, `btn-tribulation-confirm-commit`, `btn-tribulation-playback`).
  */
 
 import { useEffect, useState } from "react";
 import type { ItemCardDto, TribulationDetailView } from "@ttd/bridge-types";
-import { shouldIgnoreWindowEscape } from "../fight/escape_guard.js";
+import { useFullScreenEscUnwind } from "../fight/escape_guard.js";
+import { CapsuleSwitch } from "../../components/CapsuleSwitch.js";
 import {
   FILTER_ROW_STYLE,
   SUBTLE_LABEL_STYLE,
@@ -21,7 +18,6 @@ import {
   type UiLang,
   type WindowCommandResult,
 } from "../../components/index.js";
-
 import {
   BREAKTHROUGH_PILL_IDS,
   buildAttemptBreakthroughCommand,
@@ -46,13 +42,16 @@ export interface TribulationPrepControlsProps {
   readonly playerLevel: number;
   readonly busyCmd: boolean;
   readonly locked: boolean;
+  readonly armTriggerSeq?: number;
+  readonly needsBareConfirm?: string | null;
+  readonly onCancelBareConfirm?: () => void;
   readonly onRunCommand: (
     fn: () => Promise<WindowCommandResult>,
     kind: "attempt" | "ascension" | "meditate" | "reward" | "retire",
   ) => Promise<void>;
 }
 
-/** Pill selector, Phá Cảnh Phù toggle, Cap #23 Burn Life toggle, and armed two-step lethal confirmation controls. */
+/** Pill selector, Phá Cảnh Phù toggle, Burn Life toggle, and armed two-step lethal confirmation controls. */
 export function TribulationPrepControls({
   data,
   lang,
@@ -68,6 +67,9 @@ export function TribulationPrepControls({
   playerLevel,
   busyCmd,
   locked,
+  armTriggerSeq = 0,
+  needsBareConfirm = null,
+  onCancelBareConfirm,
   onRunCommand,
 }: TribulationPrepControlsProps) {
   const [armedAction, setArmedAction] = useState<"attempt" | "ascension" | "retire" | null>(null);
@@ -81,29 +83,36 @@ export function TribulationPrepControls({
   const isMinor = data.current_realm_index < 2 || data.strike_waves === 0;
 
   useEffect(() => {
+    if (armTriggerSeq > 0 && !disabled && !data.pending && !isPeakRealm) {
+      setArmedAction("attempt");
+    }
+  }, [armTriggerSeq, data.pending, disabled, isPeakRealm]);
+
+  useEffect(() => {
     if (locked || data.pending) setArmedAction(null);
   }, [data.pending, locked]);
 
-  useEffect(() => {
-    if (armedAction === null) return undefined;
-    const onKey = (ev: KeyboardEvent): void => {
-      if (shouldIgnoreWindowEscape(ev)) return;
-      ev.preventDefault();
+  useFullScreenEscUnwind(() => {
+    if (armedAction !== null) {
       setArmedAction(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [armedAction]);
+      return true;
+    }
+    if (needsBareConfirm !== null && onCancelBareConfirm !== undefined) {
+      onCancelBareConfirm();
+      return true;
+    }
+    return false;
+  }, armedAction !== null || needsBareConfirm !== null);
 
   useEffect(() => {
     if (!canUseTalisman && useTalisman) onToggleTalisman(false);
   }, [canUseTalisman, onToggleTalisman, useTalisman]);
 
   return (
-    <>
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ ...FILTER_ROW_STYLE, alignItems: "center" }}>
         <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--ttd-text-compact)" }}>
-          <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Breakthrough Pill:", "Đan Đột Phá:")}</span>
+          <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Breakthrough Pill:", "Đan Đột Phá:", "突破丹：")}</span>
           <select
             className="ttd-input"
             value={effectivePillId}
@@ -112,7 +121,7 @@ export function TribulationPrepControls({
             onChange={(ev) => onSelectPill(ev.currentTarget.value)}
           >
             <option value="">
-              {uiText(lang, "Auto-select best pill (or bare)", "Tự chọn đan tốt nhất (hoặc tay không)")}
+              {uiText(lang, "Auto-select best pill (or bare)", "Tự chọn đan tốt nhất (hoặc tay không)", "自动选择最佳突破丹（或裸冲）")}
             </option>
             {breakthroughPills.map((it) => (
               <option key={it.id} value={it.id}>
@@ -121,51 +130,89 @@ export function TribulationPrepControls({
             ))}
           </select>
         </label>
-        <label style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: "var(--ttd-text-compact)" }}>
-          <input
-            type="checkbox"
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            opacity: canUseTalisman ? 1 : 0.65,
+            fontSize: "var(--ttd-text-compact)",
+          }}
+          title={
+            !hasBreakthroughPill
+              ? uiText(lang, "Phá Cảnh Phù only applies when using a breakthrough pill.", "Phá Cảnh Phù chỉ dùng kèm Đan Đột Phá.", "破境符仅在服用突破丹时生效。")
+              : phaCanhCount <= 0
+                ? uiText(lang, "No Phá Cảnh Phù owned.", "Không có Phá Cảnh Phù.", "暂无破境符。")
+                : undefined
+          }
+        >
+          <CapsuleSwitch
             checked={effectiveUseTalisman}
             disabled={disabled || !canUseTalisman}
-            data-testid="checkbox-tribulation-talisman"
-            title={
-              !hasBreakthroughPill
-                ? uiText(lang, "Phá Cảnh Phù only applies when using a breakthrough pill (not bare attempts).", "Phá Cảnh Phù chỉ có tác dụng khi dùng kèm Đan Đột Phá (không áp dụng đột phá tay không).", "破境符仅在服用突破丹时生效（不可裸冲）。")
-                : phaCanhCount <= 0
-                  ? uiText(lang, "No Phá Cảnh Phù owned.", "Không có Phá Cảnh Phù trong hành trang.", "暂无破境符。")
-                  : undefined
-            }
-            onChange={(ev) => onToggleTalisman(ev.currentTarget.checked)}
-          />
-          <span style={{ opacity: canUseTalisman ? 1 : 0.6 }}>
-            {uiText(
+            testId="checkbox-tribulation-talisman"
+            label={uiText(
               lang,
-              `Use Phá Cảnh Phù (${phaCanhCount} owned, +5% odds)`,
-              `Dùng Phá Cảnh Phù (còn ${phaCanhCount}, +5% tỷ lệ)`,
-              `使用破境符（持有${phaCanhCount}，+5%）`,
+              `Use Phá Cảnh Phù (${phaCanhCount}, +5%)`,
+              `Dùng Phá Cảnh Phù (${phaCanhCount}, +5%)`,
+              `使用破境符（${phaCanhCount}，+5%）`,
             )}
-          </span>
-        </label>
-        {!isPeakRealm && onToggleBurnLife !== undefined && (
+            onChange={(next) => onToggleTalisman(next)}
+          />
+        </span>
+        {!isPeakRealm && data.burn_life_available && onToggleBurnLife !== undefined && (
           <label style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: "var(--ttd-text-compact)" }}>
             <input
               type="checkbox"
               checked={burnLife}
               disabled={disabled || data.pending}
               data-testid="checkbox-tribulation-burn-life"
-              title={uiText(
-                lang,
-                "Cap #23: Burn remaining lifespan to force a second breakthrough chance if the attempt fails.",
-                "Đạo Quả #23: Thiêu đốt thọ nguyên để đổi cơ hội đột phá thứ hai nếu thất bại.",
-                "道果#23：燃烧寿元，在突破失败时强行再搏一次破境机缘。",
-              )}
               onChange={(ev) => onToggleBurnLife(ev.currentTarget.checked)}
             />
-            <span>
-              {uiText(lang, "Burn Life (Cap #23)", "Thiêu Thọ Nguyên (Đạo Quả #23)", "燃烧寿元（道果#23）")}
-            </span>
+            <span>{uiText(lang, "Burn Life (Cap #23)", "Thiêu Thọ Nguyên (Đạo Quả #23)", "燃烧寿元（道果#23）")}</span>
           </label>
         )}
       </div>
+
+      {needsBareConfirm !== null && (
+        <div
+          role="alert"
+          data-testid="tribulation-bare-confirm-banner"
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 8,
+            padding: "8px 10px",
+            borderRadius: 2,
+            border: "1.5px solid var(--ttd-cinnabar)",
+            backgroundColor: "var(--ttd-parchment-recess)",
+            color: "var(--ttd-ink-dark)",
+            fontSize: "var(--ttd-text-compact)",
+          }}
+        >
+          <span>{needsBareConfirm}</span>
+          <div style={FILTER_ROW_STYLE}>
+            <button
+              type="button"
+              className="ttd-btn ttd-btn-compact ttd-btn-commit"
+              disabled={disabled}
+              data-testid="btn-tribulation-confirm-bare"
+              onClick={() => {
+                onCancelBareConfirm?.();
+                void onRunCommand(
+                  () => dispatchWindowCommand(buildAttemptBreakthroughCommand(effectivePillId, false, burnLife, true)),
+                  "attempt",
+                );
+              }}
+            >
+              {uiText(lang, "Proceed Bare (No Pill)", "Đột phá tay không", "裸冲突破")}
+            </button>
+            <button type="button" className="ttd-wood-btn" onClick={() => onCancelBareConfirm?.()}>
+              {uiText(lang, "Cancel", "Hủy", "取消")}
+            </button>
+          </div>
+        </div>
+      )}
 
       {armedAction !== null && (
         <div
@@ -178,8 +225,8 @@ export function TribulationPrepControls({
             justifyContent: "space-between",
             gap: 8,
             padding: "8px 10px",
-            borderRadius: 4,
-            border: "1.5px solid var(--ttd-cinnabar-light)",
+            borderRadius: 2,
+            border: "1.5px solid var(--ttd-cinnabar)",
             backgroundColor: "var(--ttd-parchment-recess)",
             color: "var(--ttd-ink-dark)",
             fontSize: "var(--ttd-text-compact)",
@@ -187,28 +234,12 @@ export function TribulationPrepControls({
         >
           <span>
             {armedAction === "retire"
-              ? uiText(
-                  lang,
-                  "Confirm Peaceful Retirement (An nhiên tọa hóa)? This ends this mortal life cleanly.",
-                  "Xác nhận An nhiên tọa hóa? Kiếp này sẽ viên mãn khép lại.",
-                )
+              ? uiText(lang, "Confirm Peaceful Retirement? This ends this mortal life cleanly.", "Xác nhận An nhiên tọa hóa?", "确认安然坐化？")
               : armedAction === "ascension"
-                ? uiText(
-                    lang,
-                    `Confirm Ascension Ritual? Survival estimate: ${survivalPct}% across ${data.strike_waves} wave(s). Failure may be fatal.`,
-                    `Xác nhận Phi Thăng? Xác suất sống: ${survivalPct}% qua ${data.strike_waves} đợt sét. Thất bại có thể tử vong.`,
-                  )
+                ? uiText(lang, `Confirm Ascension Ritual? Survival estimate: ${survivalPct}% across ${data.strike_waves} wave(s).`, `Xác nhận Phi Thăng? Tỷ lệ sống: ${survivalPct}%.`, `确认飞升仪式？预计存活率 ${survivalPct}%。`)
                 : isMinor
-                  ? uiText(
-                      lang,
-                      `Confirm Minor Breakthrough (${survivalPct}% odds)? Failure may inflict qi deviation.`,
-                      `Xác nhận Đột Phá (${survivalPct}% cơ hội)? Thất bại có thể tẩu hỏa nhập ma.`,
-                    )
-                  : uiText(
-                      lang,
-                      `Confirm Lethal Heavenly Tribulation? Survival odds: ${survivalPct}% across ${data.strike_waves} strike wave(s). Failure can kill you.`,
-                      `Xác nhận Độ Kiếp Sinh Tử? Xác suất sống: ${survivalPct}% qua ${data.strike_waves} đợt sét. Thất bại có thể bỏ mạng.`,
-                    )}
+                  ? uiText(lang, `Confirm Major Realm Breakthrough (${survivalPct}% odds)?`, `Xác nhận Đại Đột Phá (${survivalPct}%)?`, `确认大境界突破（${survivalPct}%）？`)
+                  : uiText(lang, `Confirm Lethal Heavenly Tribulation (${survivalPct}% across ${data.strike_waves} waves)?`, `Xác nhận Độ Kiếp Sinh Tử (${survivalPct}% qua ${data.strike_waves} đợt)?`, `确认渡天劫（${data.strike_waves}波，${survivalPct}%）？`)}
           </span>
           <div style={FILTER_ROW_STYLE}>
             <button
@@ -221,33 +252,20 @@ export function TribulationPrepControls({
                 setArmedAction(null);
                 if (act === "attempt") {
                   void onRunCommand(
-                    () =>
-                      dispatchWindowCommand(
-                        buildAttemptBreakthroughCommand(effectivePillId, effectiveUseTalisman, burnLife),
-                      ),
+                    () => dispatchWindowCommand(buildAttemptBreakthroughCommand(effectivePillId, effectiveUseTalisman, burnLife)),
                     "attempt",
                   );
                 } else if (act === "ascension") {
-                  void onRunCommand(
-                    () => dispatchWindowCommand({ kind: "attempt_ascension" }),
-                    "ascension",
-                  );
+                  void onRunCommand(() => dispatchWindowCommand({ kind: "attempt_ascension" }), "ascension");
                 } else {
-                  void onRunCommand(
-                    () => dispatchWindowCommand({ kind: "end_playthrough", retire_peacefully: true }),
-                    "retire",
-                  );
+                  void onRunCommand(() => dispatchWindowCommand({ kind: "end_playthrough", retire_peacefully: true }), "retire");
                 }
               }}
             >
-              {uiText(lang, "Confirm", "Xác Nhận")}
+              {uiText(lang, "Confirm", "Xác Nhận", "确认")}
             </button>
-            <button
-              type="button"
-              className="ttd-btn ttd-btn-compact"
-              onClick={() => setArmedAction(null)}
-            >
-              {uiText(lang, "Cancel", "Hủy")}
+            <button type="button" className="ttd-wood-btn" onClick={() => setArmedAction(null)}>
+              {uiText(lang, "Cancel", "Hủy", "取消")}
             </button>
           </div>
         </div>
@@ -256,17 +274,12 @@ export function TribulationPrepControls({
       <div style={FILTER_ROW_STYLE}>
         <button
           type="button"
-          className="ttd-btn ttd-btn-compact ttd-btn-commit"
+          className="ttd-wood-btn"
           disabled={disabled || data.pending || isPeakRealm}
-          title={
-            isPeakRealm
-              ? uiText(lang, "At peak mortal realm — use Ascension or Peaceful Retirement at Lv 110.", "Đã đạt đỉnh cảnh giới — hãy Phi Thăng hoặc Tọa Hóa ở cấp 110.")
-              : undefined
-          }
           data-testid="btn-tribulation-attempt"
           onClick={() => setArmedAction("attempt")}
         >
-          {uiText(lang, "Attempt Breakthrough", "Bắt Đầu Độ Kiếp")}
+          {uiText(lang, "Arm Breakthrough", "Chuẩn Bị Độ Kiếp", "准备渡劫")}
         </button>
         {isPeakRealm && (
           <>
@@ -274,70 +287,54 @@ export function TribulationPrepControls({
               type="button"
               className="ttd-btn ttd-btn-compact ttd-btn-commit"
               disabled={disabled || !canAscend}
-              title={
-                !canAscend
-                  ? uiText(lang, "Requires Lv 110 pinnacle with no pending reward.", "Cần đạt đỉnh cấp 110 và không có thưởng chờ nhận.")
-                  : undefined
-              }
               data-testid="btn-tribulation-ascension"
               onClick={() => setArmedAction("ascension")}
             >
-              {uiText(lang, "Attempt Ascension", "Phi Thăng Nghi Thức")}
+              {uiText(lang, "Attempt Ascension", "Phi Thăng Nghi Thức", "飞升仪式")}
             </button>
             {canAscend && (
               <button
                 type="button"
-                className="ttd-btn ttd-btn-compact"
+                className="ttd-wood-btn"
                 disabled={disabled}
                 data-testid="btn-tribulation-retire"
                 onClick={() => setArmedAction("retire")}
               >
-                {uiText(lang, "Retire Peacefully", "An Nhiên Tọa Hóa")}
+                {uiText(lang, "Retire Peacefully", "An Nhiên Tọa Hóa", "安然坐化")}
               </button>
             )}
           </>
         )}
         <button
           type="button"
-          className="ttd-btn ttd-btn-compact"
+          className="ttd-wood-btn"
           disabled={disabled || data.pending}
           data-testid="btn-tribulation-meditate"
-          onClick={() =>
-            void onRunCommand(
-              () => dispatchWindowCommand({ kind: "meditate_heart_demon" }),
-              "meditate",
-            )
-          }
+          onClick={() => void onRunCommand(() => dispatchWindowCommand({ kind: "meditate_heart_demon" }), "meditate")}
         >
-          {uiText(lang, "Meditate Heart Demon", "Tĩnh Tâm Trừ Ma")}
+          {uiText(lang, "Meditate Heart Demon", "Tĩnh Tâm Trừ Ma", "静心除魔")}
         </button>
         <button
           type="button"
-          className="ttd-btn ttd-btn-compact"
+          className="ttd-wood-btn"
           disabled={data.replay_fight_id === null}
-          title={
-            data.replay_fight_id === null
-              ? uiText(lang, "No recorded tribulation strike replay yet.", "Chưa có bản ghi lôi kiếp để xem lại.")
-              : undefined
-          }
           data-testid="btn-tribulation-playback"
           onClick={() => {
-            if (data.replay_fight_id === null) return;
-            navigateToWindow("fight", data.replay_fight_id, "playback");
+            if (data.replay_fight_id !== null) navigateToWindow("fight", data.replay_fight_id, "playback");
           }}
         >
           {data.replay_fight_id !== null
-            ? uiText(lang, "View Strike Playback", "Xem Lại Lôi Kiếp")
-            : uiText(lang, "No Strike Replay", "Chưa Có Lôi Kiếp")}
+            ? uiText(lang, "View Strike Playback", "Xem Lại Lôi Kiếp", "回放雷劫")
+            : uiText(lang, "No Strike Replay", "Chưa Có Lôi Kiếp", "暂无雷劫回放")}
         </button>
         <button
           type="button"
-          className="ttd-btn ttd-btn-compact"
+          className="ttd-wood-btn"
           onClick={() => navigateToWindow("dao_do", data.person_id ?? "")}
         >
-          {uiText(lang, "Open Dao Do", "Mở Đạo Đồ")}
+          {uiText(lang, "Open Đạo Đồ", "Mở Đạo Đồ", "打开道图")}
         </button>
       </div>
-    </>
+    </div>
   );
 }

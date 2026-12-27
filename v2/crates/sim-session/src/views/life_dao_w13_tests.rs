@@ -253,27 +253,20 @@ fn pending_modal_covers_all_blockers_and_glimpse_reads_legacy_keys() {
         PendingModalPayload::LifeOver { .. }
     ));
 
-    // 2. Clearing `life_over` reveals `TribulationReward` ahead of `WayGlimpse` & `PerkPicker`.
+    // 2. Clearing `life_over` reveals `PerkPicker` ahead of `WayGlimpse` & `TribulationReward` (`IC-W16-M3-INT-01`).
     session.life_over = false;
     session.pending_way_glimpse = json!({ "offer": ["tran_array", "hoa"] });
     session.pending_perk_offer = vec![json!({ "id": "perk_a" })];
-    let trib_modal = build_pending_modal_with_data(&session, &db, Some(&gd));
-    assert!(trib_modal.has_pending);
-    match trib_modal.payload {
-        PendingModalPayload::TribulationReward {
-            target_realm_index,
-            rewards,
-        } => {
-            assert_eq!(target_realm_index, 3);
-            assert_eq!(rewards.len(), 1);
-            assert_eq!(rewards[0].reward_id, "r1");
-        }
-        other => panic!("expected TribulationReward, got {other:?}"),
-    }
+    let perk_modal = build_pending_modal_with_data(&session, &db, Some(&gd));
+    assert!(perk_modal.has_pending);
+    assert!(matches!(
+        perk_modal.payload,
+        PendingModalPayload::PerkPicker { .. }
+    ));
 
-    // 3. Clearing `pending_tribulation_reward` reveals `WayGlimpse` reading legacy `"offer"`,
+    // 3. Clearing `pending_perk_offer` reveals `WayGlimpse` reading legacy `"offer"`,
     //    tagging `"tran_array"` as `"sect_signature"` (Thiên Xu) and `"hoa"` as `"build_affinity"`.
-    session.pending_tribulation_reward = Value::Null;
+    session.pending_perk_offer.clear();
     let glimpse_modal = build_pending_modal_with_data(&session, &db, Some(&gd));
     assert!(glimpse_modal.has_pending);
     match glimpse_modal.payload {
@@ -309,6 +302,22 @@ fn pending_modal_covers_all_blockers_and_glimpse_reads_legacy_keys() {
             assert_eq!(offers[0].way_id, "hoa");
         }
         other => panic!("expected preferred_ways WayGlimpse, got {other:?}"),
+    }
+
+    // 5. Clearing `pending_way_glimpse` reveals `TribulationReward`.
+    session.pending_way_glimpse = Value::Null;
+    let trib_modal = build_pending_modal_with_data(&session, &db, Some(&gd));
+    assert!(trib_modal.has_pending);
+    match trib_modal.payload {
+        PendingModalPayload::TribulationReward {
+            target_realm_index,
+            rewards,
+        } => {
+            assert_eq!(target_realm_index, 3);
+            assert_eq!(rewards.len(), 1);
+            assert_eq!(rewards[0].reward_id, "r1");
+        }
+        other => panic!("expected TribulationReward, got {other:?}"),
     }
 }
 

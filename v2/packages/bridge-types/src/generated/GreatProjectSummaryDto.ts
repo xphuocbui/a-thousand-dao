@@ -47,4 +47,8 @@ owner_player_id?: string | null,
 /**
  * Founding sect ID when sect-founded.
  */
-founder_sect_id?: string | null, };
+founder_sect_id?: string | null, 
+/**
+ * True when the project is damaged and requires repair (`IC-W16-M1-04`).
+ */
+needs_repair: boolean, };

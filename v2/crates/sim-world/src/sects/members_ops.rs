@@ -118,38 +118,24 @@ impl MembersConfig {
     }
 }
 
-const MAX_MEMBERS_CFG_CACHE: usize = 32;
-static MEMBERS_CFG_LATEST: Mutex<Option<(usize, MembersConfig)>> = Mutex::new(None);
-static MEMBERS_CFG_KEYED: Mutex<Option<OrdMap<usize, MembersConfig>>> = Mutex::new(None);
-
-fn gd_addr_key(gd: &GameData) -> usize {
-    std::ptr::from_ref(gd) as usize
-}
+static MEMBERS_CFG_LATEST: Mutex<Option<MembersConfig>> = Mutex::new(None);
 
 /// Seeds cached sect-member admission, recruitment, and enforcement settings from [`GameData`].
 pub fn init_members_config_from_gd(gd: &GameData) {
-    let key = gd_addr_key(gd);
     let cfg = MembersConfig::from_game_data(gd);
-    if let Ok(mut keyed) = MEMBERS_CFG_KEYED.lock() {
-        let map = keyed.get_or_insert_with(OrdMap::new);
-        if map.len() >= MAX_MEMBERS_CFG_CACHE && !map.contains_key(&key) {
-            map.clear();
-        }
-        map.insert(key, cfg.clone());
-    }
     if let Ok(mut guard) = MEMBERS_CFG_LATEST.lock() {
-        *guard = Some((key, cfg));
+        *guard = Some(cfg);
     }
 }
 
-/// Resolves [`MembersConfig`] from `gd` when supplied (keyed), else latest cached or default.
+/// Resolves [`MembersConfig`] from `gd` when supplied, else latest cached or default.
 #[must_use]
 pub fn members_config_for(gd: Option<&GameData>) -> MembersConfig {
     if let Some(g) = gd {
         return MembersConfig::from_game_data(g);
     }
     if let Ok(guard) = MEMBERS_CFG_LATEST.lock()
-        && let Some((_, ref cfg)) = *guard
+        && let Some(ref cfg) = *guard
     {
         return cfg.clone();
     }

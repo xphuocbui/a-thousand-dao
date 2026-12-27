@@ -149,6 +149,12 @@ pub(super) fn drain_queue_impl(
                 };
                 let mut ev =
                     materialize_event(db, &tpl, root_id, &other_id, &story_inst, "followup", "");
+                if !ev.choices.iter().any(|c| !c.locked) {
+                    if let Some(ref b) = bound_rec {
+                        rollback_bind(db, b);
+                    }
+                    continue;
+                }
                 ev.chain_id = fu.chain_id.clone();
                 db.event_store.remove_followup(&fu.id);
                 crate::events::gates::mark_template_fired(db, &tpl, root_id, abs_season);
@@ -291,6 +297,12 @@ pub(super) fn drain_queue_impl(
                     "story",
                     &srec.stage,
                 );
+                if !ev.choices.iter().any(|c| !c.locked) {
+                    if let Some(ref b) = bound_rec {
+                        rollback_bind(db, b);
+                    }
+                    continue;
+                }
                 ev.chain_id = srec.chain_id.clone();
                 srec.stage_fired = srec.stage.clone();
                 db.event_store.stories.insert(srec.id.clone(), srec);
@@ -337,17 +349,17 @@ pub(super) fn drain_queue_impl(
                     }
                     continue;
                 }
+                let ev =
+                    materialize_event(db, &tpl, root_id, &npc_id, "", &entry.kind, &entry.hook_id);
+                if !ev.choices.iter().any(|c| !c.locked) {
+                    if let Some(ref b) = bound_rec {
+                        rollback_bind(db, b);
+                    }
+                    continue;
+                }
                 crate::events::gates::mark_template_fired(db, &tpl, root_id, abs_season);
                 crate::events::gates::note_season_event(db, root_id, abs_season);
-                out = Some(materialize_event(
-                    db,
-                    &tpl,
-                    root_id,
-                    &npc_id,
-                    "",
-                    &entry.kind,
-                    &entry.hook_id,
-                ));
+                out = Some(ev);
                 break;
             }
         }

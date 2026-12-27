@@ -604,7 +604,10 @@ fn check_defections_and_rebellions(
                 }
             });
         let spare = l_str / ((lord_wars + 1) as f64);
-        if (v_str + best_backer_str) / spare.max(1e-9) >= REBEL_ODDS {
+        let eff_rebel_odds = db.sects.get(vid).map_or(REBEL_ODDS, |vs| {
+            dials::leader_rebel_odds(db, vs, REBEL_ODDS)
+        });
+        if (v_str + best_backer_str) / spare.max(1e-9) >= eff_rebel_odds {
             // Match `sect_politics.gd:6155` + `sects_members.json:goal_thresholds.vassal = 44` (`RC6-03-P2-20`).
             // Stamp `"rebelling"` ONLY when a rebellion war actually opened (`RC3B-P2-03`).
             let opened = open_war_with_backer(
@@ -621,9 +624,30 @@ fn check_defections_and_rebellions(
                 },
                 best_backer_id,
             );
-            if opened && let Some(vs) = db.sects.get_mut(vid) {
-                vs.loyalty = Some(0.0);
-                vs.loyalty_state = Some(Value::String("rebelling".to_owned()));
+            if opened {
+                if let Some(vs) = db.sects.get_mut(vid) {
+                    vs.loyalty = Some(0.0);
+                    vs.loyalty_state = Some(Value::String("rebelling".to_owned()));
+                }
+                // Grant `"embittered"` to the lord's living leader on rebellion (`sect_politics.gd:6162`, `RC16-3B-P2-04`).
+                let lord_leader = db
+                    .sects
+                    .get(lid)
+                    .and_then(|ls| ls.leader_id.as_deref())
+                    .and_then(crate::demographics::s2_people::fast_parse_person_id);
+                if let Some(lpid) = lord_leader
+                    && let Some(lp) = db.people.get_mut(lpid)
+                    && lp.alive
+                {
+                    let abs_s = i64::from(year) * 4 + i64::from(season);
+                    let _ = crate::demographics::traits_grant::grant_gained_trait(
+                        lp,
+                        "embittered",
+                        "",
+                        abs_s,
+                        crate::demographics::traits_grant::DEFAULT_GAINED_FADE_SEASONS,
+                    );
+                }
             }
         }
     }

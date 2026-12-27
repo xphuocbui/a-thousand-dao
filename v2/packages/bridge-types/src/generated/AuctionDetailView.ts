@@ -41,4 +41,12 @@ claim_box_here_count: number,
 /**
  * Canonical place IDs where the player currently holds unclaimed auction box entries.
  */
-claim_box_place_ids: Array<string>, };
+claim_box_place_ids: Array<string>, 
+/**
+ * True when the player is watching the active auction session (`IC-W16-M1-04`).
+ */
+session_watched: boolean, 
+/**
+ * Display names corresponding to `claim_box_place_ids` (`IC-W16-M1-04`).
+ */
+claim_box_place_names: Array<string>, };

@@ -13,7 +13,7 @@ use sim_world::economy::pavilion::{buy_showcase, pawn_item_desk};
 use sim_world::provinces::cave_abode::claim_abode;
 
 use crate::actions::{ActionCtx, ack, err, parse_item_id, parse_person_id, parse_place_id};
-use crate::views::resolve_person_id;
+use crate::views::{Lang, resolve_person_id};
 
 #[path = "economy_craft.rs"]
 mod economy_craft;
@@ -70,6 +70,7 @@ pub fn market_trade(
     if !trade_ok {
         return err("not_for_sale", format!("good '{good_id}' not_for_sale"));
     }
+    let display_name = resolve_market_trade_display_name(side, good_id, ctx);
     // R2-05 P0-5 / S19-P0-2: pass 0.0 so `market_ops` uses real catalogue/item prices (never 10.0).
     let out = match side {
         "buy" => bulk_buy(ctx.db, pid, &place_id, good_id, i64::from(qty), 0.0),
@@ -77,12 +78,89 @@ pub fn market_trade(
         _ => return err("invalid_side", format!("invalid side '{side}'")),
     };
     if out.ok {
-        ack(
-            "market_trade",
-            format!("{side} {qty}x {good_id} ({} LT)", out.total_stones),
-        )
+        if side == "buy" {
+            ensure_bought_pill_tier(ctx.db, pid, good_id);
+        }
+        let msg = format_market_trade_ack(side, qty, &display_name, out.total_stones, ctx.locale);
+        ack("market_trade", msg)
     } else {
         err(&out.reason, out.reason.clone())
+    }
+}
+
+fn resolve_market_trade_display_name(side: &str, good_id: &str, ctx: &ActionCtx<'_>) -> String {
+    if side == "sell"
+        && let Some(iid) = parse_item_id(good_id)
+        && let Some(it) = ctx.db.items.get(iid)
+    {
+        if let Some(n) = it.name.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+            return n.to_owned();
+        }
+        if let Some(tpl) = it.template_id.as_deref().filter(|s| !s.is_empty()) {
+            return crate::views::world::lookup_good_meta(tpl, tpl, ctx.game_data, ctx.locale).1;
+        }
+    }
+    if good_id == sim_world::economy::goods::SPIRIT_STONE_ORE {
+        return match Lang::of(ctx.locale) {
+            Lang::Vi => "Linh Thạch Khoáng".to_owned(),
+            Lang::Zh => "灵石矿".to_owned(),
+            Lang::En => "Spirit Stone Ore".to_owned(),
+        };
+    }
+    if let Some(cat) = sim_world::economy::goods::goods_catalogue()
+        && let Some(spec) = cat.class_good(good_id).or_else(|| cat.good(good_id))
+        && !spec.name.trim().is_empty()
+    {
+        return spec.name.clone();
+    }
+    crate::views::world::lookup_good_meta(good_id, good_id, ctx.game_data, ctx.locale).1
+}
+
+fn format_market_trade_ack(
+    side: &str,
+    qty: u32,
+    display_name: &str,
+    total_stones: i64,
+    locale: &str,
+) -> String {
+    match (Lang::of(locale), side) {
+        (Lang::Vi, "buy") => format!("Đã mua {qty}× {display_name} ({total_stones} LT)"),
+        (Lang::Vi, _) => format!("Đã bán {qty}× {display_name} ({total_stones} LT)"),
+        (Lang::Zh, "buy") => format!("购入 {qty}× {display_name}（{total_stones} 灵石）"),
+        (Lang::Zh, _) => format!("售出 {qty}× {display_name}（{total_stones} 灵石）"),
+        (Lang::En, "buy") => format!("Bought {qty}× {display_name} ({total_stones} LT)"),
+        (Lang::En, _) => format!("Sold {qty}× {display_name} ({total_stones} LT)"),
+    }
+}
+
+fn ensure_bought_pill_tier(db: &mut sim_state::WorldDb, pid: sim_core::PersonId, good_id: &str) {
+    let spec = sim_world::economy::goods::goods_catalogue()
+        .and_then(|c| c.class_good(good_id).or_else(|| c.good(good_id)));
+    let is_pill = spec.is_some_and(|g| g.item_kind == "pill") || good_id.starts_with("pill");
+    if !is_pill {
+        return;
+    }
+    let expected_tier = spec
+        .map(|g| g.tier.max(1))
+        .or_else(|| {
+            good_id
+                .strip_prefix("pill")
+                .and_then(|d| d.parse::<i64>().ok())
+                .filter(|&t| t >= 1)
+        })
+        .unwrap_or(1);
+    let want_tpl = spec.map(|g| g.template_id.as_str());
+    let owner_key = pid.to_string();
+    let owned: Vec<sim_core::ItemId> = db.items_by_owner(&owner_key).to_vec();
+    for iid in owned {
+        if let Some(it) = db.items.get_mut(iid)
+            && it.kind.as_deref() == Some("pill")
+            && it.tier.is_none_or(|t| t <= 0)
+            && (want_tpl.is_some_and(|tpl| it.template_id.as_deref() == Some(tpl))
+                || it.extras.get("market_class").and_then(Value::as_str) == Some(good_id))
+        {
+            it.tier = Some(expected_tier);
+        }
     }
 }
 
@@ -375,7 +453,45 @@ pub(crate) fn plant_herb_from_plan(
     herb_id: &str,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
-    handle_plant_herb(pid, herb_id, None, ctx)
+    handle_plant_herb(pid, herb_id, None, None, ctx)
+}
+
+/// Returns `true` iff `it` sits in `player_id`'s claim box at `place_id` (not lost or destroyed),
+/// shared across `collect_claim_box_cmd` (`5A`) and Market/Auction views (`5C`, `IC-W16-M3-INT-04`).
+#[must_use]
+pub(crate) fn is_item_claimable_at(
+    it: &sim_data::ItemRecord,
+    player_id: &str,
+    place_id: &str,
+) -> bool {
+    if player_id.is_empty() || place_id.is_empty() {
+        return false;
+    }
+    if it
+        .extras
+        .get("destroyed_year")
+        .is_some_and(|v| !v.is_null())
+        || it.lost == Some(true)
+    {
+        return false;
+    }
+    let Some(owner) = it.owner_id.as_deref() else {
+        return false;
+    };
+    let local_bucket = format!("claim:{place_id}:{player_id}");
+    if owner == local_bucket {
+        return true;
+    }
+    let legacy_bucket = format!("claim:{player_id}");
+    if owner == legacy_bucket {
+        let place_tag = it
+            .extras
+            .get("claim_place_id")
+            .or_else(|| it.extras.get("place_id"))
+            .and_then(Value::as_str);
+        return place_tag.is_none_or(|p| p.is_empty() || p == place_id);
+    }
+    false
 }
 
 pub fn collect_claim_box_cmd(auction_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> Reply {
@@ -421,26 +537,10 @@ pub fn collect_claim_box_cmd(auction_id: Option<&str>, ctx: &mut ActionCtx<'_>) 
         .chain(ctx.db.items_by_owner(&legacy_bucket).iter())
         .copied()
         .filter(|&iid| {
-            ctx.db.items.get(iid).is_some_and(|it| {
-                if it
-                    .extras
-                    .get("destroyed_year")
-                    .is_some_and(|v| !v.is_null())
-                    || it.lost == Some(true)
-                {
-                    return false;
-                }
-                if it.owner_id.as_deref() == Some(legacy_bucket.as_str()) {
-                    let place_tag = it
-                        .extras
-                        .get("claim_place_id")
-                        .or_else(|| it.extras.get("place_id"))
-                        .and_then(Value::as_str);
-                    place_tag.is_none_or(|p| p.is_empty() || p == loc)
-                } else {
-                    true
-                }
-            })
+            ctx.db
+                .items
+                .get(iid)
+                .is_some_and(|it| is_item_claimable_at(it, &pid_str, &loc))
         })
         .collect();
     if wanted.is_empty() {
@@ -503,7 +603,7 @@ pub fn craft_action_cmd(
         "tier_raise" => handle_tier_raise(pid, target_item_id.unwrap_or(recipe_id), ctx),
         "claim_abode" => {
             if crate::actions::story::has_real_pending_event(&ctx.session.pending_event) {
-                return err("event_waiting", "event_waiting");
+                return err("event_waiting", crate::actions::guards::EVENT_WAITING_MSG);
             }
             let loc = ctx
                 .db
@@ -541,7 +641,7 @@ pub fn craft_action_cmd(
         "raise_abode" => crate::actions::abode_beasts::op_raise_abode(pid, ctx),
         "plant" => {
             let plot_idx = target_item_id.and_then(|s| s.trim().parse::<usize>().ok());
-            handle_plant_herb(pid, recipe_id, plot_idx, ctx)
+            handle_plant_herb(pid, recipe_id, plot_idx, target_item_id, ctx)
         }
         "harvest" => handle_harvest_herb(pid, target_item_id.unwrap_or(recipe_id), ctx),
         "set_beast_active" => {

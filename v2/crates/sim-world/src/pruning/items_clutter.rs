@@ -676,23 +676,21 @@ fn is_common_protected_item(
     }
 }
 
-/// Summer estate-sink GC exemption matching `world_pruning_fast.gd:1278-1291` (`RC3B-P1-11`).
+/// Summer estate-sink GC exemption matching `world_db.gd:4570-4597` (`RC16-3B-P1-10`).
 fn is_estate_gc_exempt(
     it: &ItemRecord,
     player_ids: &PlayerIdSet,
     closed_quests: &OrdMap<String, ()>,
 ) -> bool {
-    if is_common_protected_item(it, player_ids, closed_quests) {
+    if is_common_protected_item(it, player_ids, closed_quests)
+        || matches!(it.kind.as_deref(), Some("talisman" | "pill"))
+        || (it.tier.is_none() && it.grade.is_none())
+        || it.tier.is_some_and(|t| t >= 2)
+        || it.grade.is_some_and(|g| g >= 2)
+    {
         return true;
     }
-    let kind_exempt = match it.kind.as_deref().unwrap_or("") {
-        "artifact" | "cong_phap" => it.tier.unwrap_or(0) > 1,
-        "herb" | "material" => it.rarity.unwrap_or(1) > 1,
-        "diagram_manual" | "artifact_blueprint" => it.grade.unwrap_or(0) > 1,
-        _ => true,
-    };
-    kind_exempt
-        || it.extras.get("discoverable").and_then(Value::as_bool) == Some(true)
+    it.extras.get("discoverable").and_then(Value::as_bool) == Some(true)
         || ["created_by", "source"].iter().any(|k| {
             matches!(
                 it.extras.get(*k).and_then(Value::as_str),

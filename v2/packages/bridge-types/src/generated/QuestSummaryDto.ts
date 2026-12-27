@@ -31,19 +31,19 @@ objective: string,
 /**
  * Target place ID for map/place location jump.
  */
-target_place_id: string | null, 
+target_place_id?: string | null, 
 /**
  * Target province ID for map/province location jump.
  */
-target_province_id: string | null, 
+target_province_id?: string | null, 
 /**
  * Optional completion progress percentage (`0.0..=100.0`).
  */
-progress_pct: number | null, 
+progress_pct?: number | null, 
 /**
  * Total number of stages in the quest template when known.
  */
-total_stages: number | null, 
+total_stages?: number | null, 
 /**
  * Canonical kind slug of the active stage (`"deliver"`, `"visit"`, `"fight"`, ...) when known.
  */

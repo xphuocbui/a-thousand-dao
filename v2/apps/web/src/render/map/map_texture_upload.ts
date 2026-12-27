@@ -8,39 +8,78 @@
 import * as THREE from "three";
 import type { ResourceScope } from "../resource_scope.js";
 
-/** Sets linear filtering without mipmaps, the filter v1 imports its map art with. */
-export function configureArtTexture(tex: THREE.Texture): void {
+/** Maximum anisotropic filtering taps requested for crisp minified map art and ocean ripples. */
+export const MAP_MAX_ANISOTROPY = 8;
+
+function resolveAnisotropy(renderer: THREE.WebGLRenderer | null | undefined): number {
+  const maxAniso = renderer?.capabilities?.getMaxAnisotropy?.() ?? 1;
+  return Math.max(1, Math.min(MAP_MAX_ANISOTROPY, maxAniso));
+}
+
+/** Sets trilinear mipmapped filtering with anisotropy so 6480 px overview & paper_hi chunks stay razor-sharp. */
+export function configureArtTexture(tex: THREE.Texture, renderer?: THREE.WebGLRenderer | null): void {
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.generateMipmaps = false;
-  tex.minFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = resolveAnisotropy(renderer);
+}
+
+/** Configures the seamless 1024x1024 v1 slice-18 sea ripple texture (sampled in raw sRGB matching Godot canvas_item). */
+export function configureSeaRippleTexture(tex: THREE.Texture, renderer?: THREE.WebGLRenderer | null): void {
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = resolveAnisotropy(renderer);
 }
 
 /**
  * Uploads `image` into `tex`. A bitmap must already be decoded bottom-up, since `flipY` has no effect on
  * one. With a live renderer the CPU pixels are freed at once; without one they go when `scope` closes.
+ * Returns `false` when WebGL context is lost or `renderer.initTexture` throws (`RC16-7A-P1-03`).
  */
 export function uploadPicture(
   tex: THREE.Texture,
   image: ImageBitmap | HTMLImageElement | HTMLCanvasElement,
   renderer: THREE.WebGLRenderer | null,
   scope: ResourceScope,
-): void {
+): boolean {
   const isBitmap = typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap;
   tex.image = image;
   tex.flipY = !isBitmap;
   tex.needsUpdate = true;
   const ctxLost = renderer !== null && (renderer.getContext?.()?.isContextLost?.() ?? false);
   if (renderer !== null && !ctxLost) {
-    renderer.initTexture(tex);
+    try {
+      renderer.initTexture(tex);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      tex.image = null;
+      if (isBitmap) image.close();
+    }
+  }
+  if (ctxLost) {
     tex.image = null;
     if (isBitmap) image.close();
-  } else if (isBitmap) {
-    scope.onDispose(() => { image.close(); });
+    return false;
   }
+  if (isBitmap) {
+    scope.onDispose(() => {
+      if (tex.image === image) {
+        image.close();
+        tex.image = null;
+      }
+    });
+  }
+  return true;
 }
 
-/** Frees a decoded picture that arrived too late to be used. */
-export function releasePicture(image: ImageBitmap | HTMLImageElement | HTMLCanvasElement | null): void {
+/** Frees a decoded picture that arrived too late or is being released from a cache slot. */
+export function releasePicture(image: unknown): void {
   if (image !== null && typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap) image.close();
 }

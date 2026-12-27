@@ -6,13 +6,29 @@
  * Strictly zero raw `#hex` literals, zero `three` imports, zero synthetic charts.
  */
 
+import type { UiLang } from "../../components/panel_styles.js";
+import { uiText } from "../../components/panel_styles.js";
+
 export type EconomyTabId = "overview" | "goods" | "sects" | "markets" | "arbitrage" | "auctions" | "trends";
 export type GoodCategory = "all" | "herb" | "ore" | "beast" | "special";
+export type EconomyGoodSortKey = "tier" | "price" | "delta" | "name";
 
+/** Kept exported for legacy contract checks (`v1_migrated_ui_market_and_economy.test.ts`). Not rendered in v1 Economy chrome. */
 export const ECONOMY_BANNER_URL = "/assets/art/ui_banners/observer_economy_header.png";
 export const ECONOMY_ICON_URL = "/assets/icons/ui/win_economy.png";
 export const ECONOMY_LT_URL = "/assets/icons/hud/res_linh_thach.png";
 export const ECONOMY_TRADE_ICON = "/assets/icons/ui/medallion_trade_flow.png";
+export const ECONOMY_MARKET_ICON = "/assets/icons/ui/bubble_market.png";
+export const ECONOMY_SPECIALTY_ICON = "/assets/icons/ui/badge_star_dao.png";
+export const ECONOMY_ACCESS_ICON = "/assets/icons/ui/prov_access.png";
+
+export const ECONOMY_CLASS_ICON_BY_CAT: Readonly<Record<GoodCategory, string>> = {
+  all: "/assets/icons/ui/win_economy.png",
+  herb: "/assets/icons/trade_goods/class_herb1.png",
+  ore: "/assets/icons/trade_goods/class_ore1.png",
+  beast: "/assets/icons/trade_goods/class_beast1.png",
+  special: "/assets/icons/trade_goods/class_special1.png",
+};
 
 export const ECONOMY_TABS: ReadonlyArray<{
   readonly id: EconomyTabId;
@@ -20,15 +36,105 @@ export const ECONOMY_TABS: ReadonlyArray<{
   readonly vi: string;
   readonly zh: string;
   readonly testId: string;
+  readonly icon: string;
 }> = [
-  { id: "overview", en: "Overview", vi: "Tổng quan", zh: "总览", testId: "economy-tab-overview" },
-  { id: "goods", en: "Trade Goods", vi: "Hàng hóa", zh: "货品", testId: "economy-tab-goods" },
-  { id: "sects", en: "Sects & Treasuries", vi: "Tông môn", zh: "宗门库藏", testId: "economy-tab-sects" },
-  { id: "markets", en: "Markets", vi: "Phường thị", zh: "坊市", testId: "economy-tab-markets" },
-  { id: "arbitrage", en: "Arbitrage", vi: "Chênh giá", zh: "套利", testId: "economy-tab-arbitrage" },
-  { id: "auctions", en: "Auctions", vi: "Đấu giá", zh: "拍卖", testId: "economy-tab-auctions" },
-  { id: "trends", en: "Snapshot", vi: "Thống kê", zh: "快照", testId: "economy-tab-trends" },
+  { id: "overview", en: "Overview", vi: "Tổng quan", zh: "总览", testId: "economy-tab-overview", icon: "/assets/icons/ui/win_economy.png" },
+  { id: "goods", en: "Trade Goods", vi: "Hàng hóa", zh: "货品", testId: "economy-tab-goods", icon: "/assets/icons/ui/medallion_trade_flow.png" },
+  { id: "sects", en: "Sects & Treasuries", vi: "Tông môn", zh: "宗门库藏", testId: "economy-tab-sects", icon: "/assets/icons/ui/win_sect.png" },
+  { id: "markets", en: "Markets", vi: "Phường thị", zh: "坊市", testId: "economy-tab-markets", icon: "/assets/icons/ui/bubble_market.png" },
+  { id: "arbitrage", en: "Arbitrage", vi: "Chênh giá", zh: "套利", testId: "economy-tab-arbitrage", icon: "/assets/icons/ui/badge_star_dao.png" },
+  { id: "auctions", en: "Auctions", vi: "Đấu giá", zh: "拍卖", testId: "economy-tab-auctions", icon: "/assets/icons/ui/medallion_auction_bell.png" },
+  { id: "trends", en: "Snapshot", vi: "Thống kê", zh: "快照", testId: "economy-tab-trends", icon: "/assets/icons/ui/win_rankings.png" },
 ];
+
+/** Formats the dynamic v1 header title (`World Economy · <Tab>` or with `· Year <Y>` when known). */
+export function formatEconomyDynamicTitle(tab: EconomyTabId, lang: UiLang, year?: number | null): string {
+  const spec = ECONOMY_TABS.find((t) => t.id === tab) ?? ECONOMY_TABS[1] ?? ECONOMY_TABS[0];
+  const base = uiText(lang, "World Economy", "Kinh Tế Thế Giới", "天下经济");
+  const tabLabel = spec !== undefined ? uiText(lang, spec.en, spec.vi, spec.zh) : "";
+  const parts = [base];
+  if (tabLabel.length > 0) parts.push(tabLabel);
+  if (typeof year === "number" && Number.isFinite(year) && year > 0) {
+    parts.push(uiText(lang, `Year ${Math.trunc(year)}`, `Năm ${Math.trunc(year)}`, `${Math.trunc(year)}年`));
+  }
+  return parts.join(" · ");
+}
+
+export interface EconomyRegionalGoodQuote {
+  readonly marketId: string;
+  readonly marketLabel: string;
+  readonly priceLt: number;
+  readonly priceIndex: number;
+  readonly stock: number;
+  readonly baseValueLt: number;
+}
+
+export interface AggregatedGoodQuote {
+  readonly goodId: string;
+  readonly name: string;
+  readonly baseValueLt: number;
+  readonly avgPriceLt: number;
+  readonly minPriceLt: number;
+  readonly maxPriceLt: number;
+  readonly avgPriceIndex: number;
+  readonly minPriceIndex: number;
+  readonly maxPriceIndex: number;
+  readonly totalStock: number;
+  readonly maxBuyQty: number;
+  readonly marketCount: number;
+  readonly regionalQuotes: readonly EconomyRegionalGoodQuote[];
+}
+
+export interface ConservationBucketSummary {
+  readonly sectTreasuryLt: number;
+  readonly marketPoolLt: number;
+  readonly privateNpcLt: number;
+  readonly playerLt: number;
+  readonly grandTotalLt: number;
+  readonly sectSharePct: number;
+  readonly marketSharePct: number;
+  readonly privateSharePct: number;
+  readonly playerSharePct: number;
+}
+
+/** Computes multi-bucket MoneyLedger conservation shares from live economy totals. */
+export function computeConservationBuckets(
+  totalMoneyM: number,
+  playerBalance: number,
+  sectTreasuries: readonly { readonly treasury_lt: number }[],
+  spreads: readonly { readonly pool_balance_lt: number }[],
+): ConservationBucketSummary {
+  const safeM = Number.isFinite(totalMoneyM) && totalMoneyM > 0 ? totalMoneyM : 0;
+  const playerLt = Number.isFinite(playerBalance) && playerBalance > 0 ? playerBalance : 0;
+  let sectRaw = 0;
+  for (const st of sectTreasuries) {
+    if (Number.isFinite(st.treasury_lt) && st.treasury_lt > 0) sectRaw += st.treasury_lt;
+  }
+  let marketRaw = 0;
+  for (const sp of spreads) {
+    if (Number.isFinite(sp.pool_balance_lt) && sp.pool_balance_lt > 0) marketRaw += sp.pool_balance_lt;
+  }
+  const sectTreasuryLt = Math.min(safeM, sectRaw);
+  const marketPoolLt = Math.min(Math.max(0, safeM - sectTreasuryLt), marketRaw);
+  const privateNpcLt = Math.max(0, safeM - sectTreasuryLt - marketPoolLt);
+  const grandTotalLt = Math.max(1, sectTreasuryLt + marketPoolLt + privateNpcLt + playerLt);
+  return {
+    sectTreasuryLt,
+    marketPoolLt,
+    privateNpcLt,
+    playerLt,
+    grandTotalLt,
+    sectSharePct: (sectTreasuryLt / grandTotalLt) * 100,
+    marketSharePct: (marketPoolLt / grandTotalLt) * 100,
+    privateSharePct: (privateNpcLt / grandTotalLt) * 100,
+    playerSharePct: (playerLt / grandTotalLt) * 100,
+  };
+}
+
+/** True when a catalog good belongs to core crafting inputs (Herbs, Ore, Beast materials). */
+export function isCraftTradeGood(category: Exclude<GoodCategory, "all">): boolean {
+  return category === "herb" || category === "ore" || category === "beast";
+}
 
 export interface TradeGoodCatalogItem {
   readonly id: string;

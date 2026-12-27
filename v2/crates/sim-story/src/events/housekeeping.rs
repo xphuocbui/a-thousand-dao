@@ -221,7 +221,24 @@ pub(super) fn on_season_start_inner(
             lines.push(format!("Story '{}' timed out.", srec.name));
             continue;
         }
-        if active_stage.is_empty() || stage_fired == active_stage {
+        if active_stage.is_empty() {
+            continue;
+        }
+        if stage_fired == active_stage {
+            // Self-heal already-stuck active terminal stories once no pending/queued event
+            // remains for the instance (`RC17-4A-05` / `IC-W17-M2-05`).
+            if !srec.is_quest
+                && let Some(stg) = find_stage(&st_def, &active_stage)
+                && !stg.end_status.is_empty()
+                && !has_pending_event_for_story(db, &srec.id)
+            {
+                engine.end_story(db, &srec.id, &stg.end_status, year, season, abs_season);
+                stories_closed += 1;
+                lines.push(format!(
+                    "Story '{}' closed ({}).",
+                    srec.name, stg.end_status
+                ));
+            }
             continue;
         }
         let Some(stg) = find_stage(&st_def, &active_stage).filter(|s| !s.event_id.is_empty())
@@ -267,6 +284,30 @@ pub(super) fn on_season_start_inner(
         );
     }
     (lines, dead_cancelled, stories_closed)
+}
+
+fn has_pending_event_for_story(db: &WorldDb, story_instance_id: &str) -> bool {
+    if let Some(ev) = crate::events::pulse::deliver_pending_event(db)
+        && ev.get("story_instance_id").and_then(Value::as_str) == Some(story_instance_id)
+    {
+        return true;
+    }
+    if let Some(map) = db.world.extras.get("w_pending_event") {
+        let hit_nested = map
+            .get("event")
+            .filter(|v| !crate::events::pulse::is_empty_pending_event(v))
+            .is_some_and(|v| {
+                v.get("story_instance_id").and_then(Value::as_str) == Some(story_instance_id)
+            });
+        let hit_flat =
+            map.get("story_instance_id").and_then(Value::as_str) == Some(story_instance_id);
+        if hit_nested || hit_flat {
+            return true;
+        }
+    }
+    crate::events::validator::load_queue(db)
+        .iter()
+        .any(|q| q.story_instance_id == story_instance_id)
 }
 
 pub(super) fn check_hook_followups_impl(

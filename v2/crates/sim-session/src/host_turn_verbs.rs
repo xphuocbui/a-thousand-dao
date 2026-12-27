@@ -6,7 +6,6 @@ use sim_core::{PersonId, PlaceId};
 use sim_data::DataVal;
 use sim_state::{Holder, MarketKey, MoneyCause, parse_prefixed_id};
 
-use crate::actions::story::has_real_pending_event;
 use crate::host::SimHost;
 use crate::ticker::turn_verbs::{
     exec_draw_talisman_turn_verb, exec_explore_turn_verb, exec_mission_turn_verb,
@@ -105,25 +104,50 @@ fn exec_sectless_bounty_mission(host: &mut SimHost) -> bool {
             ))
         })
         .unwrap_or((8.0, scales[realm_idx], 0.1, 20.0));
-    // RC14-5A-37: Strictly local market key (never fall back to an unrelated world market)
-    // and scale by `CharacterRules::mission_income`.
+    // RC14-5A-37 / RC17-5A-02: Strictly local market key (never fall back to an unrelated world
+    // market), filtering non-empty sect/holder IDs before falling back to `market_of_region`.
+    let has_market = |s: &str| !s.is_empty() && host.db.markets.contains_key(&format!("mk:{s}"));
     let pool_key = parse_prefixed_id::<PlaceId>("l", &loc)
         .and_then(|lid| host.db.places.get(lid))
         .and_then(|pl| {
-            pl.sect_id.clone().or_else(|| {
-                pl.region_id
-                    .as_deref()
-                    .and_then(|rid| parse_prefixed_id::<sim_core::RegionId>("r", rid))
-                    .and_then(|r| host.db.regions.get(r))
-                    .and_then(|reg| {
-                        reg.holder
-                            .as_ref()
-                            .and_then(Value::as_str)
-                            .map(str::to_owned)
-                    })
-            })
-        })
-        .filter(|s| !s.is_empty() && host.db.markets.contains_key(&format!("mk:{s}")));
+            pl.sect_id
+                .as_deref()
+                .filter(|s| has_market(s))
+                .map(str::to_owned)
+                .or_else(|| {
+                    pl.holder
+                        .as_ref()
+                        .and_then(Value::as_str)
+                        .filter(|s| has_market(s))
+                        .map(str::to_owned)
+                })
+                .or_else(|| {
+                    let rid = pl.region_id.as_deref().filter(|s| !s.is_empty())?;
+                    let reg_holder = parse_prefixed_id::<sim_core::RegionId>("r", rid)
+                        .and_then(|r| host.db.regions.get(r))
+                        .and_then(|reg| reg.holder.as_ref().and_then(Value::as_str))
+                        .filter(|s| has_market(s))
+                        .map(str::to_owned);
+                    if reg_holder.is_some() {
+                        return reg_holder;
+                    }
+                    let mk_id = sim_world::economy::market_of_region(&host.db, rid);
+                    if let Some(ms) = mk_id.strip_prefix("mk:")
+                        && host.db.markets.contains_key(&mk_id)
+                    {
+                        return Some(ms.to_owned());
+                    }
+                    host.db
+                        .markets
+                        .iter()
+                        .find(|(_, m)| match m.fields.get("regions") {
+                            Some(Value::Array(arr)) => arr.iter().any(|v| v.as_str() == Some(rid)),
+                            Some(Value::Object(map)) => map.contains_key(rid),
+                            _ => false,
+                        })
+                        .and_then(|(k, _)| k.strip_prefix("mk:").map(str::to_owned))
+                })
+        });
     let income_mult = host.game_data.as_deref().map_or(1.0, |gd| {
         let graphs = crate::views::fight::fight_compile::CompileGraphs {
             dao_graph: host.cached_dao_graph.as_deref(),
@@ -164,10 +188,16 @@ fn exec_sectless_bounty_mission(host: &mut SimHost) -> bool {
     if f64::from(host.rng.randf()) < injury_p
         && let Some(p) = host.db.people.get_mut(pid)
     {
+        // RC16-5A-26 (`IC-W16-M3-INT-02`): defer vitality loss via `pending_mission_injury`
+        // so `mortal_pre_tick` applies it AFTER `+0.25` natural recovery instead of erasing it.
         let loss = (loss_pct / 100.0).clamp(0.05, 0.5);
-        p.vitality = (p.vitality - loss).max(0.1);
-        p.injured_seasons = Some(p.injured_seasons.unwrap_or(0).max(1));
-        p.injured_this_season = Some(true);
+        let prev = p
+            .extras
+            .get("pending_mission_injury")
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0);
+        p.extras
+            .insert("pending_mission_injury".to_owned(), json!(prev + loss));
     }
     true
 }
@@ -179,9 +209,8 @@ impl SimHost {
         count: u32,
         target_id: Option<&str>,
     ) -> Reply {
-        if has_real_pending_event(&self.session.pending_event) {
-            return verb_err("event_waiting", "event_waiting");
-        }
+        // RC16-5A-01 (`IC-W16-M3-INT-01`): canonical precedence `observer_mode` / `life_over` /
+        // `highest_open_modal` (no early `pending_event` bypass ahead of death/observer/perks).
         if self.observer_mode {
             return verb_err(
                 "observer_mode",
@@ -266,7 +295,7 @@ impl SimHost {
                         .standing
                         .get(&st_key)
                         .is_some_and(|st| st.standing < -10.0);
-                    if hostile {
+                    if !at_sect_site || hostile {
                         if !has_bounty {
                             return verb_err(
                                 "hostile_standing",
@@ -373,8 +402,9 @@ impl SimHost {
                         }
                     } else {
                         let before_cnt = current_year_mission_count(self, player_pid);
-                        exec_mission_turn_verb(self);
-                        if current_year_mission_count(self, player_pid) <= before_cnt {
+                        if exec_mission_turn_verb(self).is_err()
+                            || current_year_mission_count(self, player_pid) <= before_cnt
+                        {
                             break;
                         }
                     }
@@ -395,7 +425,43 @@ impl SimHost {
                     && player_has_ripe_herb(self, target_id))
                 || (matches!(verb, TurnVerb::Travel) && !player_has_active_travel(self));
             if matches!(verb, TurnVerb::Explore) && !out.died && out.blocker.is_none() {
+                let at_secret_realm = self
+                    .db
+                    .people
+                    .get(player_pid)
+                    .and_then(|p| p.location_id.as_deref())
+                    .and_then(|loc| parse_prefixed_id::<PlaceId>("l", loc))
+                    .and_then(|lid| self.db.places.get(lid))
+                    .is_some_and(|pl| {
+                        matches!(
+                            pl.kind.as_deref().or(pl.place_type.as_deref()),
+                            Some("secret_realm" | "bi_canh" | "secret")
+                        ) || pl.extras.get("secret_realm").and_then(Value::as_bool) == Some(true)
+                    });
                 self.fire_player_hook("on_explore", "");
+                if at_secret_realm && self.pending_blocker_kind().is_none() {
+                    self.fire_player_hook("on_secret_realm", "");
+                }
+                if let Some(blk) = crate::ticker::helpers::detect_blocker(
+                    &self.session,
+                    &self.db,
+                    crate::views::resolve_person_id(None, &self.session, &self.db),
+                ) {
+                    out.blocker = Some(blk);
+                    self.recompute_sim_hash();
+                    last = Some(out);
+                    break;
+                }
+                self.recompute_sim_hash();
+            }
+            // RC16-5A-31: fire `"on_travel_stretch"` on intermediate travel legs.
+            if !done
+                && matches!(verb, TurnVerb::Travel)
+                && player_has_active_travel(self)
+                && !out.died
+                && out.blocker.is_none()
+            {
+                self.fire_player_hook("on_travel_stretch", "");
                 if let Some(blk) = crate::ticker::helpers::detect_blocker(
                     &self.session,
                     &self.db,
@@ -416,7 +482,24 @@ impl SimHost {
                     && !out.died
                     && out.blocker.is_none()
                 {
+                    let arrived_secret_realm = self
+                        .db
+                        .people
+                        .get(player_pid)
+                        .and_then(|p| p.location_id.as_deref())
+                        .and_then(|loc| parse_prefixed_id::<PlaceId>("l", loc))
+                        .and_then(|lid| self.db.places.get(lid))
+                        .is_some_and(|pl| {
+                            matches!(
+                                pl.kind.as_deref().or(pl.place_type.as_deref()),
+                                Some("secret_realm" | "bi_canh" | "secret")
+                            ) || pl.extras.get("secret_realm").and_then(Value::as_bool)
+                                == Some(true)
+                        });
                     self.fire_player_hook("on_arrive", "");
+                    if arrived_secret_realm && self.pending_blocker_kind().is_none() {
+                        self.fire_player_hook("on_secret_realm", "");
+                    }
                     if let Some(blk) = crate::ticker::helpers::detect_blocker(
                         &self.session,
                         &self.db,
@@ -435,5 +518,107 @@ impl SimHost {
             Some(out) => self.outcome_to_season_report(out),
             None => verb_err("no_step", "no season executed"),
         }
+    }
+
+    /// RC16-5A-06: Validates `open_abode` -> steps `travel_seasons` (aborting with 0 LT spent and
+    /// old home intact on any blocker/death) -> commits abode -> steps `1` idle digging season.
+    pub(super) fn run_open_abode_cmd(&mut self, place_id: Option<&str>, seasons: u32) -> Reply {
+        if self.observer_mode {
+            return verb_err("observer_mode", "Action disabled while in observer mode.");
+        }
+        if let Some(blocked) = self.pending_blocker_reply() {
+            return blocked;
+        }
+        let Ok(pid) = self.session.player_id.trim().parse::<PersonId>() else {
+            return verb_err("no_player", "no active character");
+        };
+        let plan = {
+            let gd_arc = self.game_data.clone();
+            let dao_arc = self.cached_dao_graph.clone();
+            let mi_arc = self.cached_mastery_index.clone();
+            let way_arc = self.cached_way_catalog.clone();
+            let template_lib = self.ticker_rt.event_engine.as_ref().map(|e| &e.templates);
+            let ctx = crate::actions::ActionCtx {
+                year: self.year,
+                season: self.season,
+                seed: self.seed,
+                locale: &self.settings.locale,
+                rng: &mut self.rng,
+                session: &mut self.session,
+                db: &mut self.db,
+                game_data: gd_arc.as_deref(),
+                template_lib,
+                dao_graph: dao_arc.as_deref(),
+                mastery_idx: mi_arc.as_deref(),
+                way_catalog: way_arc.as_deref(),
+                observer_mode: &mut self.observer_mode,
+                storyteller_preset: &mut self.storyteller_preset,
+                storyteller_overrides: &mut self.storyteller_overrides,
+                watched_targets: &mut self.watched_targets,
+                pinned_replays: &mut self.pinned_replays,
+                active_diagram_preset: &mut self.active_diagram_preset,
+                known_replay_ids: Vec::new(),
+                claims: Some(&mut self.ticker_rt.claims),
+            };
+            match crate::actions::abode_beasts::validate_open_abode(pid, place_id, seasons, &ctx) {
+                Ok(p) => p,
+                Err(r) => return *r,
+            }
+        };
+        for _ in 0..plan.travel_seasons {
+            let _ = self.step_with_observer(false, "", None);
+            if self.session.life_over || self.pending_blocker_kind().is_some() {
+                self.recompute_sim_hash();
+                let mut reply = crate::actions::ack(
+                    "open_abode",
+                    "travel interrupted before reaching the abode site (no LT spent)".to_owned(),
+                );
+                if let Reply::ActionAck { state_hash, .. } = &mut reply {
+                    *state_hash = sim_api::U64Str::from_u64(self.sim_hash());
+                }
+                return reply;
+            }
+        }
+        let mut reply = {
+            let gd_arc = self.game_data.clone();
+            let dao_arc = self.cached_dao_graph.clone();
+            let mi_arc = self.cached_mastery_index.clone();
+            let way_arc = self.cached_way_catalog.clone();
+            let template_lib = self.ticker_rt.event_engine.as_ref().map(|e| &e.templates);
+            let mut ctx = crate::actions::ActionCtx {
+                year: self.year,
+                season: self.season,
+                seed: self.seed,
+                locale: &self.settings.locale,
+                rng: &mut self.rng,
+                session: &mut self.session,
+                db: &mut self.db,
+                game_data: gd_arc.as_deref(),
+                template_lib,
+                dao_graph: dao_arc.as_deref(),
+                mastery_idx: mi_arc.as_deref(),
+                way_catalog: way_arc.as_deref(),
+                observer_mode: &mut self.observer_mode,
+                storyteller_preset: &mut self.storyteller_preset,
+                storyteller_overrides: &mut self.storyteller_overrides,
+                watched_targets: &mut self.watched_targets,
+                pinned_replays: &mut self.pinned_replays,
+                active_diagram_preset: &mut self.active_diagram_preset,
+                known_replay_ids: Vec::new(),
+                claims: Some(&mut self.ticker_rt.claims),
+            };
+            crate::actions::abode_beasts::commit_open_abode(pid, &plan, false, &mut ctx)
+        };
+        if matches!(reply, Reply::ActionAck { .. })
+            && !self.session.life_over
+            && self.pending_blocker_kind().is_none()
+        {
+            let _ = self.step_with_observer(false, "", None);
+        }
+        self.recompute_sim_hash();
+        if let Reply::ActionAck { state_hash, .. } = &mut reply {
+            *state_hash = sim_api::U64Str::from_u64(self.sim_hash());
+        }
+        reply
     }
 }

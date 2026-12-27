@@ -390,7 +390,8 @@ pub(super) fn check_rule28_gates(
     None
 }
 
-/// Challenges the sitting sect head under Rule 28 gates using the current cached config.
+/// Challenges the sitting sect head under Rule 28 gates using the current cached config
+/// and the scalar power fallback (headless/unit-test compatibility).
 pub fn challenge_sect_head(
     db: &mut WorldDb,
     sect_id: SectId,
@@ -402,6 +403,24 @@ pub fn challenge_sect_head(
     challenge_sect_head_with_cfg(db, sect_id, challenger, year, season, &cfg)
 }
 
+/// Challenges the sitting sect head using an injected duel callback (`IC-W16-M2-01(B)`,
+/// `RC16-3B-P1-06`). `run_duel` is invoked ONLY after all Rule 28 prechecks pass and a living
+/// incumbent head exists (never when claiming a vacant seat).
+pub fn challenge_sect_head_with_duel<F>(
+    db: &mut WorldDb,
+    sect_id: SectId,
+    challenger: PersonId,
+    year: i32,
+    season: u32,
+    run_duel: F,
+) -> SimResult<SectActionResult>
+where
+    F: FnOnce(&WorldDb, PersonId, PersonId) -> bool,
+{
+    let cfg = current_cfg();
+    challenge_sect_head_with_cfg_and_duel(db, sect_id, challenger, year, season, &cfg, run_duel)
+}
+
 /// Challenges the sitting sect head with an explicit [`SuccessionConfig`] (`RC6-03-P1-15`, `P1-17`).
 pub fn challenge_sect_head_with_cfg(
     db: &mut WorldDb,
@@ -411,6 +430,27 @@ pub fn challenge_sect_head_with_cfg(
     season: u32,
     cfg: &SuccessionConfig,
 ) -> SimResult<SectActionResult> {
+    challenge_sect_head_with_cfg_and_duel(db, sect_id, challenger, year, season, cfg, |w, c, h| {
+        let c_pow = w.people.get(c).and_then(|p| p.power).unwrap_or(0.0);
+        let h_pow = w.people.get(h).and_then(|p| p.power).unwrap_or(0.0);
+        c_pow > h_pow
+    })
+}
+
+/// Challenges the sitting sect head with an explicit [`SuccessionConfig`] and injected duel
+/// callback (`IC-W16-M2-01(B)`, `RC16-3B-P1-06`).
+pub fn challenge_sect_head_with_cfg_and_duel<F>(
+    db: &mut WorldDb,
+    sect_id: SectId,
+    challenger: PersonId,
+    year: i32,
+    season: u32,
+    cfg: &SuccessionConfig,
+    run_duel: F,
+) -> SimResult<SectActionResult>
+where
+    F: FnOnce(&WorldDb, PersonId, PersonId) -> bool,
+{
     let Some(sect) = db.sects.get(sect_id) else {
         return Err(SimError::NotFound {
             kind: "sect",
@@ -466,13 +506,7 @@ pub fn challenge_sect_head_with_cfg(
         )?;
         return Ok(SectActionResult::ok("claimed_vacant"));
     };
-    let c_pow = db
-        .people
-        .get(challenger)
-        .and_then(|p| p.power)
-        .unwrap_or(0.0);
-    let h_pow = db.people.get(head).and_then(|p| p.power).unwrap_or(0.0);
-    if c_pow > h_pow {
+    if run_duel(db, challenger, head) {
         if let Some(rec) = db.standing.get_mut(&skey) {
             rec.contribution = (rec.contribution - cfg.trial_cost).max(0.0);
         }

@@ -1,10 +1,14 @@
 //! Extracted `WikiIndex` builder split from `views/story.rs` (`<= 780` LOC, `RC505-P2-18`).
 
+#[path = "story_wiki_catalog.rs"]
+mod story_wiki_catalog;
+
 use sim_api::{WikiEntryDto, WikiView};
 use sim_core::{OrdMap, text_norm};
-use sim_data::{DataVal, GameData};
+use sim_data::{DataVal, GameData, GlossaryTermDef};
 
 use crate::views::{Lang, len_u32, zh_name};
+use story_wiki_catalog::{WIKI_GUIDE_SPECS, WIKI_TIE_SPECS, resolve_guide_entry};
 
 pub(crate) fn fmt_thousands(n: usize) -> String {
     let s = n.to_string();
@@ -17,6 +21,51 @@ pub(crate) fn fmt_thousands(n: usize) -> String {
         out.push(b as char);
     }
     out
+}
+
+/// Renders locale-appropriate player-facing glossary prose from `wiki_summary_*` / `wiki_body_*`
+/// (and Tier-2 `zh_CN` `ui_terms` overlay), NEVER exposing internal `context_notes` (`RC17-5C-04`,
+/// `IC-W17-M3-03`).
+#[must_use]
+pub(crate) fn glossary_player_body(g: &GlossaryTermDef, lang: Lang, gd: &GameData) -> String {
+    let join_parts = |summary: &str, body: &str| -> String {
+        let s = summary.trim();
+        let b = body.trim();
+        match (s.is_empty(), b.is_empty()) {
+            (false, false) => {
+                if b.starts_with(s) {
+                    b.to_owned()
+                } else {
+                    format!("{s}\n\n{b}")
+                }
+            }
+            (false, true) => s.to_owned(),
+            (true, false) => b.to_owned(),
+            (true, true) => String::new(),
+        }
+    };
+    let en_prose = || join_parts(&g.wiki_summary_en, &g.wiki_body_en);
+    let prose = match lang {
+        Lang::Vi => {
+            let vi = join_parts(&g.wiki_summary_vi, &g.wiki_body_vi);
+            if vi.is_empty() { en_prose() } else { vi }
+        }
+        Lang::Zh => {
+            let sum = gd
+                .l10n_str("zh_CN", "ui_terms", &g.id, "summary")
+                .or_else(|| gd.l10n_str("zh_CN", "ui_terms", &g.id, "wiki_summary"))
+                .unwrap_or("");
+            let body = gd
+                .l10n_str("zh_CN", "ui_terms", &g.id, "body")
+                .or_else(|| gd.l10n_str("zh_CN", "ui_terms", &g.id, "wiki_body"))
+                .or_else(|| gd.l10n_str("zh_CN", "ui_terms", &g.id, "desc"))
+                .unwrap_or("");
+            let zh = join_parts(sum, body);
+            if zh.is_empty() { en_prose() } else { zh }
+        }
+        Lang::En => en_prose(),
+    };
+    interpolate_dao_do_glossary(&g.id, &prose, lang, gd)
 }
 
 /// Interpolates live `dao_do` node/edge/Way counts into glossary prose (shared with `tooltips.rs`, `RC505-P2-16`).
@@ -100,8 +149,8 @@ pub fn wiki_category_counts(gd: Option<&GameData>) -> OrdMap<String, u32> {
         "element".to_owned(),
         len_u32(5_usize.saturating_add(variant_n)),
     );
-    counts.insert("tie".to_owned(), 6);
-    counts.insert("guide".to_owned(), 4);
+    counts.insert("tie".to_owned(), len_u32(WIKI_TIE_SPECS.len()));
+    counts.insert("guide".to_owned(), len_u32(WIKI_GUIDE_SPECS.len()));
     counts
 }
 
@@ -205,7 +254,7 @@ pub fn build_wiki_index_paged(
             _ if !g.en_rich_format.is_empty() => g.en_rich_format.as_str(),
             _ => g.en.as_str(),
         };
-        let body = interpolate_dao_do_glossary(&g.id, &g.context_notes, lang, data);
+        let body = glossary_player_body(g, lang, data);
         push_entry("glossary", format!("glossary/{}", g.id), title, &body);
     }
     for (_, _, r) in data.realms.iter() {
@@ -474,68 +523,14 @@ pub fn build_wiki_index_paged(
         ));
         push_entry("element", format!("element/{vid}"), title, desc);
     }
-    for (tk, title_en, title_vi, title_zh) in [
-        ("dao_lu", "Dao Companion", "Đạo Lữ", "道侣"),
-        ("ket_nghia", "Sworn Sibling", "Kết Nghĩa", "结拜"),
-        ("su_do", "Master & Disciple", "Sư Đồ", "师徒"),
-        ("kin", "Blood Kin", "Thân Tộc", "血亲"),
-        ("companion", "Companion", "Đồng Hành", "同行"),
-        ("feud", "Blood Feud", "Huyết Thù", "血仇"),
-    ] {
-        let title = loc(locale, title_en, title_vi, title_zh);
-        let body = if is_vi {
-            format!("Quan hệ: {title}")
-        } else if is_zh {
-            format!("关系：{title}")
-        } else {
-            format!("Relationship tie kind: {title}")
-        };
-        push_entry("tie", format!("tie/{tk}"), title, &body);
+    for spec in &WIKI_TIE_SPECS {
+        let title = lang.pick(spec.en_title, spec.vi_title, spec.zh_title);
+        let body = lang.pick(spec.en_body, spec.vi_body, spec.zh_body);
+        push_entry("tie", format!("tie/{}", spec.id), title, body);
     }
-    for (gk, t_en, b_en, t_vi, b_vi, t_zh, b_zh) in [
-        (
-            "cultivation",
-            "Cultivation Loop",
-            "Pass seasons to gather qi, raise tu vi, temper your foundation, and attempt realm breakthroughs.",
-            "Vòng Lặp Tu Luyện",
-            "Qua mỗi mùa để tụ khí, tích lũy tu vi, rèn đúc căn cơ và độ kiếp đột phá cảnh giới.",
-            "修炼循环",
-            "度过季节聚集灵气，积累修为，锤炼根基并渡劫突破境界。",
-        ),
-        (
-            "dao_do",
-            "Dao Do Constellation",
-            "Spend Dao points to link nodes across the constellation and unlock Way masteries.",
-            "Tinh Đồ Đạo Đồ",
-            "Dùng điểm Đạo Đồ nối các tinh điểm trên tinh đồ và khai mở tinh thông Đạo Lộ.",
-            "道图星图",
-            "消耗道图点数连接星图节点并解锁大道专精。",
-        ),
-        (
-            "quests",
-            "Quests & Boards",
-            "Check town and sect quest boards every four seasons, complete real objectives, and deliver before deadlines.",
-            "Nhiệm Vụ & Bảng Cáo Thị",
-            "Xem bảng nhiệm vụ phường thị và tông môn mỗi bốn mùa, hoàn thành mục tiêu thực tế và giao đúng hạn.",
-            "任务与告示板",
-            "每四季查看坊市与宗门任务板，完成目标并按期交付。",
-        ),
-        (
-            "succession",
-            "Lineage Succession",
-            "After death in Continue mode, spend Karma to continue as an eligible heir with capped estate inheritance.",
-            "Kế Thừa Đạo Thống",
-            "Sau khi tọa hóa ở chế độ Kế Tục, dùng Nhân Quả để nhập xác truyền nhân đủ điều kiện.",
-            "道统传承",
-            "在续世模式坐化后，消耗因果以符合条件的传人继续游戏。",
-        ),
-    ] {
-        push_entry(
-            "guide",
-            format!("guide/{gk}"),
-            loc(locale, t_en, t_vi, t_zh),
-            loc(locale, b_en, b_vi, b_zh),
-        );
+    for spec in &WIKI_GUIDE_SPECS {
+        let (title, body) = resolve_guide_entry(spec, locale, lang, data);
+        push_entry("guide", format!("guide/{}", spec.id), &title, &body);
     }
 
     let total = len_u32(entries.len());

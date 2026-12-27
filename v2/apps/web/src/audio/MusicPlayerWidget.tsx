@@ -1,18 +1,19 @@
 /**
- * Compact Rosewood docked music player pill mirroring `src/ui/audio/music_player_widget.gd`.
+ * Compact Rosewood docked music player pill mirroring `src/ui/audio/music_player_widget.gd` (`V02` F-08, F-09).
  *
- * Strictly uses Rosewood CSS custom properties from `src/theme/rosewood.css` (zero raw hex).
- * Displays localized track title (`title_vi` in `vi`, cleared cleanly during silence gaps),
- * play/pause, next, mute, and Music bus volume slider (`0..100`).
- * Supports `compact` mode for tight top-bar docking matching v1 `01_map.png`.
+ * Renders a sleek `296x28px` (`116x28px` compact) pill with flat borderless inner controls,
+ * `--ttd-text-xs` track title, and `−`/`+` 10% step buttons inside the volume popover.
+ * Strictly uses Rosewood CSS custom properties (ZERO raw `#hex`, ZERO raw `rgba(`).
  */
 
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { L10nStore } from "../l10n/l10n.js";
 import { isCoveredByHigherSurface } from "../ui/input/input_guards.js";
+import { buildInlineTooltip, useTooltipTrigger } from "../ui/tooltip/use_tooltip_trigger.js";
 import type { AudioBusEngine } from "./audio_engine.js";
 import type { MusicDirector, MusicDirectorState } from "./music_director.js";
+import { bindMusicVolumePopoverDismiss } from "./music_popover_dismiss.js";
 import { peekAudioRuntime, setRuntimeUserPaused } from "./audio_runtime.js";
 import { playUiCue } from "./ui_cues.js";
 
@@ -38,54 +39,80 @@ const PILL_STYLE: CSSProperties = {
   position: "relative",
   display: "inline-flex",
   alignItems: "center",
-  gap: "5px",
-  padding: "3px 7px",
-  backgroundColor: "var(--ttd-lacquer-deep)",
-  border: "1px solid var(--ttd-brass-bright)",
+  gap: "3px",
+  width: "296px",
+  maxWidth: "400px",
+  height: "28px",
+  padding: "0 7px",
+  backgroundColor: "var(--ttd-recess)",
+  border: "1px solid var(--ttd-brass-line)",
   borderRadius: "14px",
   color: "var(--ttd-gold-text)",
   fontFamily: "var(--ttd-font-body)",
-  fontSize: "var(--ttd-text-small)",
-  lineHeight: 1.2,
-  maxWidth: "312px",
+  fontSize: "var(--ttd-text-xs)",
+  lineHeight: 1.15,
   boxShadow: "inset 0 1px 3px var(--ttd-shadow)",
 };
 
 const COMPACT_PILL_STYLE: CSSProperties = {
   ...PILL_STYLE,
-  gap: "3px",
-  padding: "2px 6px",
-  height: "30px",
-  borderRadius: "15px",
+  width: "116px",
   maxWidth: "none",
+  gap: "2px",
+  padding: "0 5px",
+  height: "28px",
+  borderRadius: "14px",
 };
 
 const ICON_BTN_STYLE: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
-  width: "22px",
-  height: "22px",
+  width: "20px",
+  height: "20px",
   padding: 0,
-  backgroundColor: "var(--ttd-lacquer-bg)",
-  border: "1px solid var(--ttd-brass-line)",
+  backgroundColor: "transparent",
+  border: "none",
   borderRadius: "4px",
   color: "var(--ttd-gold-text)",
   fontFamily: "var(--ttd-font-body)",
-  fontSize: "11px",
+  fontSize: "var(--ttd-text-xs)",
   cursor: "pointer",
+  flexShrink: 0,
+};
+
+const CHEVRON_BTN_STYLE: CSSProperties = {
+  ...ICON_BTN_STYLE,
+  width: "14px",
 };
 
 const MUTE_ACTIVE_STYLE: CSSProperties = {
   ...ICON_BTN_STYLE,
-  borderColor: "var(--ttd-cinnabar-light)",
   color: "var(--ttd-cinnabar-light)",
+};
+
+const STEP_BTN_STYLE: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  width: "20px",
+  height: "20px",
+  padding: 0,
+  backgroundColor: "var(--ttd-lacquer-bg)",
+  border: "1px solid var(--ttd-brass-line)",
+  borderRadius: "3px",
+  color: "var(--ttd-gold-text)",
+  fontFamily: "var(--ttd-font-body)",
+  fontSize: "var(--ttd-text-xs)",
+  fontWeight: 700,
+  lineHeight: 1,
+  cursor: "pointer",
 };
 
 const TITLE_STYLE: CSSProperties = {
   flex: "1 1 auto",
   minWidth: "60px",
-  maxWidth: "160px",
+  maxWidth: "240px",
   overflow: "hidden",
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
@@ -108,7 +135,7 @@ const VOLUME_POPOVER_STYLE: CSSProperties = {
   border: "1px solid var(--ttd-brass-bright)",
   borderRadius: "4px",
   boxShadow: "0 8px 20px var(--ttd-shadow)",
-  zIndex: "var(--ttd-z-music-popover, 48)",
+  zIndex: "var(--ttd-z-music-popover, 43)",
 };
 
 const PCT_STYLE: CSSProperties = {
@@ -154,9 +181,7 @@ function PlayerGlyph({ kind }: { readonly kind: "note" | "play" | "pause" | "nex
   }
 }
 
-/**
- * Compact docked music player pill synchronized with `MusicDirector` and `AudioBusEngine`.
- */
+/** Compact docked music player pill synchronized with `MusicDirector` and `AudioBusEngine`. */
 export function MusicPlayerWidget({
   director,
   engine,
@@ -204,7 +229,6 @@ export function MusicPlayerWidget({
     return director.subscribe(setState);
   }, [director]);
 
-  // Settings, the pause menu and hotkeys change the same engine levels; always show the live ones.
   useEffect(() => {
     const sync = (): void => {
       setMuted(engine.isMasterMuted());
@@ -214,14 +238,19 @@ export function MusicPlayerWidget({
     return engine.subscribeLevels(sync);
   }, [engine]);
 
-  // Portal compact volume popover to `document.body` synchronously before paint so `.ttd-topbar` never traps it and collapse cleans up (`RC15-7B-P2-03`).
+  // Portal volume popover to `document.body` synchronously before paint so `.ttd-topbar` never clips it (`RC15-7B-P2-03`).
   useLayoutEffect(() => {
-    if (!compact || !volumeOpen || !expanded) {
+    if (!volumeOpen || !expanded) {
       setPopoverPos(null);
       if (!expanded && volumeOpen) setVolumeOpen(false);
       return;
     }
     const updatePos = (): void => {
+      if (isCoveredByHigherSurface()) {
+        setPopoverPos(null);
+        setVolumeOpen(false);
+        return;
+      }
       const rect = volumeBtnRef.current?.getBoundingClientRect();
       if (rect === undefined || (rect.width === 0 && rect.height === 0)) {
         setPopoverPos(null);
@@ -244,28 +273,15 @@ export function MusicPlayerWidget({
     };
   }, [compact, volumeOpen, expanded]);
 
-  // Dismiss compact volume popover on Escape (unless covered by higher modal) or outside click (`RC15-7B-P2-03`).
   useEffect(() => {
-    if (!compact || !expanded || !volumeOpen || typeof window === "undefined" || typeof document === "undefined") return;
-    const onKeyDown = (ev: KeyboardEvent): void => {
-      if (ev.key !== "Escape" || isCoveredByHigherSurface()) return;
-      ev.preventDefault();
-      ev.stopPropagation();
-      setVolumeOpen(false);
-    };
-    const onPointerDown = (ev: PointerEvent): void => {
-      const target = ev.target;
-      if (typeof Node !== "undefined" && target instanceof Node) {
-        if (popoverRef.current?.contains(target) || volumeBtnRef.current?.contains(target)) return;
-      }
-      setVolumeOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    document.addEventListener("pointerdown", onPointerDown, true);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("pointerdown", onPointerDown, true);
-    };
+    if (!expanded || !volumeOpen) return;
+    return bindMusicVolumePopoverDismiss({
+      onClose: () => setVolumeOpen(false),
+      isInsidePopover: (target) =>
+        typeof Node !== "undefined" &&
+        target instanceof Node &&
+        (popoverRef.current?.contains(target) === true || volumeBtnRef.current?.contains(target) === true),
+    });
   }, [compact, expanded, volumeOpen]);
 
   const effectiveLocale = locale ?? l10n?.activeLocale() ?? "en";
@@ -296,15 +312,80 @@ export function MusicPlayerWidget({
     schedulePersist({ audio_mute: nextMute });
   };
 
-  const handleVolumeChange = (ev: ChangeEvent<HTMLInputElement>): void => {
-    const next = Math.round(Math.min(100, Math.max(0, Number(ev.target.value))));
+  const applyVolumePct = (nextRaw: number): void => {
+    const next = Math.round(Math.min(100, Math.max(0, nextRaw)));
     engine.setBusVolumePct("Music", next);
     schedulePersist({ audio_music: next });
     playUiCue("slider_tick");
   };
 
+  const handleVolumeChange = (ev: ChangeEvent<HTMLInputElement>): void => {
+    applyVolumePct(Number(ev.target.value));
+  };
+
   const tooltip =
     state.activePool.length > 0 ? `${statusText} (${state.activePool})` : statusText;
+  const playerTitle = label(l10n, "ui.audio.player_title", "Music Player");
+  const trackTip = useTooltipTrigger<HTMLSpanElement>({
+    entityKey: "ui:music:track",
+    inlineFallback: buildInlineTooltip("ui:music:track", playerTitle, tooltip),
+  });
+  const compactPillTip = useTooltipTrigger<HTMLDivElement>({
+    entityKey: "ui:music:pill",
+    inlineFallback: buildInlineTooltip("ui:music:pill", playerTitle, tooltip),
+    disabled: !compact,
+  });
+  const playPauseLabel = state.paused
+    ? label(l10n, "ui.audio.resume", "Resume music")
+    : label(l10n, "ui.audio.pause", "Pause music");
+  const playPauseTip = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: "ui:music:play_pause",
+    inlineFallback: buildInlineTooltip("ui:music:play_pause", playPauseLabel, tooltip),
+  });
+  const skipLabel = label(l10n, "ui.audio.skip", "Next track");
+  const skipTip = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: "ui:music:skip",
+    inlineFallback: buildInlineTooltip("ui:music:skip", skipLabel, tooltip),
+  });
+  const muteLabel = muted
+    ? label(l10n, "ui.audio.unmute", "Unmute audio")
+    : label(l10n, "ui.audio.mute", "Mute audio");
+  const muteTip = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: "ui:music:mute",
+    inlineFallback: buildInlineTooltip("ui:music:mute", muteLabel, `${volumePct}%`),
+  });
+
+  const volumeControls = (
+    <>
+      <button
+        type="button"
+        style={STEP_BTN_STYLE}
+        aria-label={label(l10n, "ui.audio.volume_down", "Decrease music volume")}
+        onClick={() => applyVolumePct(volumePct - 10)}
+      >
+        −
+      </button>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={1}
+        value={volumePct}
+        aria-label={label(l10n, "ui.audio.volume_slider", "Music volume")}
+        onChange={handleVolumeChange}
+        style={{ width: "86px" }}
+      />
+      <button
+        type="button"
+        style={STEP_BTN_STYLE}
+        aria-label={label(l10n, "ui.audio.volume_up", "Increase music volume")}
+        onClick={() => applyVolumePct(volumePct + 10)}
+      >
+        +
+      </button>
+      <span style={PCT_STYLE}>{volumePct}%</span>
+    </>
+  );
 
   return (
     <div
@@ -313,10 +394,16 @@ export function MusicPlayerWidget({
       data-pool={state.activePool}
       data-track-title={trackTitle}
       data-paused={String(state.paused)}
-      style={compact ? COMPACT_PILL_STYLE : PILL_STYLE}
+      style={
+        !expanded
+          ? { ...COMPACT_PILL_STYLE, width: "auto" }
+          : compact
+            ? COMPACT_PILL_STYLE
+            : PILL_STYLE
+      }
       role="region"
-      aria-label={label(l10n, "ui.audio.player_title", "Music Player")}
-      title={compact ? tooltip : undefined}
+      aria-label={playerTitle}
+      {...(compact ? compactPillTip : {})}
     >
       <button
         type="button"
@@ -335,7 +422,7 @@ export function MusicPlayerWidget({
       {expanded && (
         <>
           {!compact && (
-            <span style={TITLE_STYLE} title={tooltip}>
+            <span style={TITLE_STYLE} {...trackTip}>
               {statusText}
             </span>
           )}
@@ -343,11 +430,8 @@ export function MusicPlayerWidget({
           <button
             type="button"
             style={ICON_BTN_STYLE}
-            aria-label={
-              state.paused
-                ? label(l10n, "ui.audio.resume", "Resume music")
-                : label(l10n, "ui.audio.pause", "Pause music")
-            }
+            aria-label={playPauseLabel}
+            {...playPauseTip}
             onClick={handlePlayPause}
           >
             <PlayerGlyph kind={state.paused ? "play" : "pause"} />
@@ -356,7 +440,8 @@ export function MusicPlayerWidget({
           <button
             type="button"
             style={ICON_BTN_STYLE}
-            aria-label={label(l10n, "ui.audio.skip", "Next track")}
+            aria-label={skipLabel}
+            {...skipTip}
             onClick={handleSkip}
           >
             <PlayerGlyph kind="next" />
@@ -365,12 +450,9 @@ export function MusicPlayerWidget({
           <button
             type="button"
             style={muted ? MUTE_ACTIVE_STYLE : ICON_BTN_STYLE}
-            aria-label={
-              muted
-                ? label(l10n, "ui.audio.unmute", "Unmute audio")
-                : label(l10n, "ui.audio.mute", "Mute audio")
-            }
+            aria-label={muteLabel}
             aria-pressed={muted}
+            {...muteTip}
             onClick={handleMute}
           >
             <PlayerGlyph kind={muted ? "mute" : "vol"} />
@@ -379,7 +461,7 @@ export function MusicPlayerWidget({
           <button
             ref={volumeBtnRef}
             type="button"
-            style={ICON_BTN_STYLE}
+            style={CHEVRON_BTN_STYLE}
             aria-label={label(l10n, "ui.audio.volume_toggle", "Music volume")}
             aria-expanded={volumeOpen}
             onClick={() => setVolumeOpen((prev) => !prev)}
@@ -387,24 +469,7 @@ export function MusicPlayerWidget({
             <PlayerGlyph kind={volumeOpen ? "up" : "down"} />
           </button>
 
-          {volumeOpen && !compact && (
-            <span style={VOLUME_ROW_STYLE}>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={1}
-                value={volumePct}
-                aria-label={label(l10n, "ui.audio.volume_slider", "Music volume")}
-                onChange={handleVolumeChange}
-                style={{ width: "86px" }}
-              />
-              <span style={PCT_STYLE}>{volumePct}%</span>
-            </span>
-          )}
-
           {volumeOpen &&
-            compact &&
             popoverPos !== null &&
             typeof document !== "undefined" &&
             document.body !== null &&
@@ -418,20 +483,14 @@ export function MusicPlayerWidget({
                   right: `${popoverPos.right}px`,
                 }}
               >
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={1}
-                  value={volumePct}
-                  aria-label={label(l10n, "ui.audio.volume_slider", "Music volume")}
-                  onChange={handleVolumeChange}
-                  style={{ width: "86px" }}
-                />
-                <span style={PCT_STYLE}>{volumePct}%</span>
+                {volumeControls}
               </span>,
               document.body,
             )}
+
+          {volumeOpen && popoverPos === null && !compact && (
+            <span style={VOLUME_ROW_STYLE}>{volumeControls}</span>
+          )}
         </>
       )}
     </div>

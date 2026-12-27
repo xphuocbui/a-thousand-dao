@@ -1,8 +1,12 @@
-//! Whole-bundle checks for [`crate::GameData::load`]: which stems must be present, and what every
-//! file must look like before it is typed. Mirrors v1 `DataRegistry.load_dir`.
+//! Whole-bundle checks for [`crate::GameData::load`]: which stems must be present, what every
+//! file must look like before it is typed, and content SHA-256 computation for `cast_ratings`.
+//! Mirrors v1 `DataRegistry.load_dir` and `RatingService.cast_asset_digest`.
 
-use serde_json::Value;
-use sim_core::{SimError, SimResult};
+use serde_json::{Map, Value};
+use sha2::{Digest, Sha256};
+use sim_core::{OrdMap, SimError, SimResult};
+
+pub(crate) use crate::load_checks_social::check_social_and_ages_configs;
 
 /// Stems a bundle cannot run without: every active stem except the three that gameplay never
 /// reads (`services_llm`, `events_prompts`, `combat_rating_workers`).
@@ -94,6 +98,118 @@ pub const REQUIRED_STEMS: &[&str] = &[
     "world_scripted_events",
 ];
 
+/// Always-included cast-asset stems matching oracle `rating_service.gd:26-37`.
+const CAST_ASSET_FILES: &[&str] = &[
+    "combat_library",
+    "dao",
+    "dao_do_map",
+    "items_sets",
+    "items_named",
+    "items_cong_phap",
+    "traits",
+    "combat_rules",
+    "creatures_linh_thu",
+    "creatures_linh_trung",
+];
+
+/// Diagram stems hashed into `cast_asset_digest` when `crafting_diagrams.npc_use == true`.
+const CAST_DIAGRAM_ASSET_FILES: &[&str] = &["crafting_diagrams", "sects_teaching"];
+
+/// Mastery stems hashed into `cast_asset_digest` when `dao_do_masteries.npc_use == true`.
+const CAST_MASTERY_ASSET_FILES: &[&str] = &["dao_do_masteries"];
+
+/// Single-pass per-stem SHA-256 accumulator for `cast_ratings` content digest computation
+/// (`RC16-1A-P2-04`). Records a compact 32-byte digest per cast-asset stem before raw
+/// `serde_json::Value` trees are dropped, then combines them in exact v1 order.
+#[derive(Debug, Default)]
+pub(crate) struct CastAssetDigestBuilder {
+    stem_hashes: OrdMap<String, [u8; 32]>,
+    wg_selective_hash: Option<[u8; 32]>,
+}
+
+impl CastAssetDigestBuilder {
+    /// Records the canonical JSON SHA-256 for `stem` if it participates in `cast_asset_digest`.
+    pub(crate) fn record_stem(&mut self, stem: &str, value: &Value) -> SimResult<()> {
+        let is_cast_stem = CAST_ASSET_FILES.contains(&stem)
+            || CAST_DIAGRAM_ASSET_FILES.contains(&stem)
+            || CAST_MASTERY_ASSET_FILES.contains(&stem);
+        if is_cast_stem {
+            let serialized = serde_json::to_vec(value).map_err(|err| SimError::Invariant {
+                reason: format!("failed to serialize cast-asset stem '{stem}' for SHA-256: {err}"),
+            })?;
+            let digest: [u8; 32] = Sha256::digest(&serialized).into();
+            self.stem_hashes.insert(stem.to_owned(), digest);
+        } else if stem == "world_generation" {
+            let mut selective = Map::new();
+            selective.insert(
+                "archetypes".to_owned(),
+                value
+                    .get("archetypes")
+                    .cloned()
+                    .unwrap_or_else(|| Value::Array(Vec::new())),
+            );
+            selective.insert(
+                "npc_builds".to_owned(),
+                value
+                    .get("npc_builds")
+                    .cloned()
+                    .unwrap_or_else(|| Value::Object(Map::new())),
+            );
+            let mut people_sel = Map::new();
+            let age_min = value
+                .get("people")
+                .and_then(|p| p.get("age_min_by_realm"))
+                .cloned()
+                .unwrap_or_else(|| Value::Array(Vec::new()));
+            people_sel.insert("age_min_by_realm".to_owned(), age_min);
+            selective.insert("people".to_owned(), Value::Object(people_sel));
+            let serialized = serde_json::to_vec(&Value::Object(selective)).map_err(|err| {
+                SimError::Invariant {
+                    reason: format!(
+                        "failed to serialize world_generation:selective for SHA-256: {err}"
+                    ),
+                }
+            })?;
+            let digest: [u8; 32] = Sha256::digest(&serialized).into();
+            self.wg_selective_hash = Some(digest);
+        }
+        Ok(())
+    }
+
+    /// Finalizes the deterministic 16-lowercase-hex SHA-256 content digest across the exact
+    /// v1 `cast_asset_files` set and `world_generation:selective`.
+    #[must_use]
+    pub(crate) fn finish(self, diagrams_npc_use: bool, masteries_npc_use: bool) -> String {
+        let mut hasher = Sha256::new();
+        let mut ordered_stems: Vec<&str> = CAST_ASSET_FILES.to_vec();
+        if diagrams_npc_use {
+            ordered_stems.extend_from_slice(CAST_DIAGRAM_ASSET_FILES);
+        }
+        if masteries_npc_use {
+            ordered_stems.extend_from_slice(CAST_MASTERY_ASSET_FILES);
+        }
+        for fid in ordered_stems {
+            hasher.update(fid.as_bytes());
+            hasher.update(b"\n");
+            if let Some(bytes) = self.stem_hashes.get(fid) {
+                hasher.update(bytes);
+            }
+            hasher.update(b"\n");
+        }
+        if let Some(wg_bytes) = self.wg_selective_hash {
+            hasher.update(b"world_generation:selective\n");
+            hasher.update(wg_bytes);
+            hasher.update(b"\n");
+        }
+        let digest = hasher.finalize();
+        let mut hex = String::with_capacity(16);
+        for byte in &digest[..8] {
+            let _ = std::fmt::Write::write_fmt(&mut hex, format_args!("{byte:02x}"));
+        }
+        hex
+    }
+}
+
 /// Rejects a file whose root is not an object or whose `schema_version` is not an integer `>= 1`.
 pub(crate) fn check_file_shape(stem: &str, value: &Value) -> SimResult<()> {
     if !value.is_object() {
@@ -139,13 +255,17 @@ pub(crate) fn check_required_stems(is_loaded: impl Fn(&str) -> bool) -> SimResul
     })
 }
 
-/// Validates `cast_ratings` header metadata, version alignment, digest format, and entry counts
-/// against `world_history` and `combat_rankings`.
+fn is_16_lower_hex(s: &str) -> bool {
+    s.len() == 16 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// Validates `cast_ratings` header metadata, version alignment, digest format, computed
+/// SHA-256 content digest presence, and entry counts against `world_history` and `combat_rankings`.
 ///
-/// Note: this check validates header metadata and 16-hex format **only** — it does not recompute
-/// v1's SHA-256 content digest (`rating_service.gd:2043-2113`) because raw `serde_json::Value`
-/// trees are dropped post-ingest and `sim-data` carries no `sha2` dependency. Unlike v1 (which
-/// disables the precomputed cache on mismatch), v2 fails closed on invalid headers.
+/// Mirrors oracle `rating_service.gd:2112`: invalid headers fail closed on load, while the
+/// deterministic content SHA-256 is exposed on `CastRatingsDef.computed_asset_digest` and
+/// `WMetaAnchors.computed_cast_asset_digest` so callers can detect staleness without breaking
+/// non-crashing load on live Godot-formatted `cast_ratings.json`.
 pub(crate) fn check_cast_ratings_digest(
     cr: &crate::defs_meta::CastRatingsDef,
     wh_data_version: &str,
@@ -187,16 +307,19 @@ pub(crate) fn check_cast_ratings_digest(
             ),
         });
     }
-    let digest_ok = cr.asset_digest.len() == 16
-        && cr
-            .asset_digest
-            .bytes()
-            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
-    if !digest_ok {
+    if !is_16_lower_hex(&cr.asset_digest) {
         return Err(SimError::Invariant {
             reason: format!(
                 "cast_ratings.asset_digest '{}' must be 16 lowercase hex characters",
                 cr.asset_digest
+            ),
+        });
+    }
+    if !is_16_lower_hex(&cr.computed_asset_digest) {
+        return Err(SimError::Invariant {
+            reason: format!(
+                "cast_ratings.computed_asset_digest '{}' must be 16 lowercase hex characters",
+                cr.computed_asset_digest
             ),
         });
     }
@@ -235,425 +358,6 @@ pub(crate) fn check_cast_ratings_digest(
             return Err(SimError::Invariant {
                 reason: format!("cast_ratings.entries['{key}'].sig must be non-empty"),
             });
-        }
-    }
-    Ok(())
-}
-
-/// Validates version, container shape, cross-field ordering, and numeric range invariants for
-/// `npc_agency`, `npc_emergent_arcs`, and `dynamic_ages` (fail-closed compared to v1's
-/// clamp-with-warn in `game_data.gd:805-1164`).
-pub(crate) fn check_social_and_ages_configs(
-    agency: &crate::defs_social::NpcAgencyDef,
-    arcs: &crate::defs_social::NpcEmergentArcsDef,
-    ages: &crate::defs_social::DynamicAgesDef,
-) -> SimResult<()> {
-    use crate::data_val::DataVal;
-    use sim_core::OrdMap;
-
-    let check_ver = |stem: &str, ver: u32| -> SimResult<()> {
-        if !(1..=999).contains(&ver) {
-            return Err(SimError::Invariant {
-                reason: format!("{stem}.version must be in 1..=999, got {ver}"),
-            });
-        }
-        Ok(())
-    };
-    check_ver("npc_agency", agency.version)?;
-    check_ver("npc_emergent_arcs", arcs.version)?;
-    check_ver("dynamic_ages", ages.version)?;
-
-    let as_f64 = |v: &DataVal| -> Option<f64> {
-        match v {
-            DataVal::Int(i) => Some(*i as f64),
-            DataVal::Float(f) => f.is_finite().then_some(*f),
-            _ => None,
-        }
-    };
-    let check_range =
-        |ctx: &str, val: Option<&DataVal>, lo: f64, hi: f64| -> SimResult<Option<f64>> {
-            let Some(dv) = val else {
-                return Ok(None);
-            };
-            let num = as_f64(dv).ok_or_else(|| SimError::Invariant {
-                reason: format!("{ctx} must be a finite number"),
-            })?;
-            if num < lo || num > hi {
-                return Err(SimError::Invariant {
-                    reason: format!("{ctx}={num} outside [{lo}, {hi}]"),
-                });
-            }
-            Ok(Some(num))
-        };
-
-    let check_req_range = |ctx: &str, val: Option<&DataVal>, lo: f64, hi: f64| -> SimResult<f64> {
-        let Some(num) = check_range(ctx, val, lo, hi)? else {
-            return Err(SimError::Invariant {
-                reason: format!("{ctx} is required"),
-            });
-        };
-        Ok(num)
-    };
-
-    let mut validated_bounds: OrdMap<String, (f64, f64)> = OrdMap::new();
-    let bounds = agency
-        .config
-        .get("tier_cadence_bounds")
-        .ok_or_else(|| SimError::Invariant {
-            reason: "npc_agency.tier_cadence_bounds is required".to_owned(),
-        })?;
-    {
-        let map = bounds.as_map().ok_or_else(|| SimError::Invariant {
-            reason: "npc_agency.tier_cadence_bounds must be an object".to_owned(),
-        })?;
-        for (tier, pair) in map.iter() {
-            let list = pair.as_list().ok_or_else(|| SimError::Invariant {
-                reason: format!("npc_agency.tier_cadence_bounds['{tier}'] must be a pair"),
-            })?;
-            if list.len() != 2 {
-                return Err(SimError::Invariant {
-                    reason: format!(
-                        "npc_agency.tier_cadence_bounds['{tier}'] needs exactly 2 elements"
-                    ),
-                });
-            }
-            let lo = as_f64(&list[0]).ok_or_else(|| SimError::Invariant {
-                reason: format!("npc_agency.tier_cadence_bounds['{tier}'][0] must be finite"),
-            })?;
-            let hi = as_f64(&list[1]).ok_or_else(|| SimError::Invariant {
-                reason: format!("npc_agency.tier_cadence_bounds['{tier}'][1] must be finite"),
-            })?;
-            if lo < 1.0 || hi > 12.0 || lo > hi {
-                return Err(SimError::Invariant {
-                    reason: format!(
-                        "npc_agency.tier_cadence_bounds['{tier}']=[{lo}, {hi}] outside 1..=12"
-                    ),
-                });
-            }
-            validated_bounds.insert(tier.clone(), (lo, hi));
-        }
-    }
-    let cadence = agency
-        .config
-        .get("tier_cadence")
-        .ok_or_else(|| SimError::Invariant {
-            reason: "npc_agency.tier_cadence is required".to_owned(),
-        })?;
-    {
-        let map = cadence.as_map().ok_or_else(|| SimError::Invariant {
-            reason: "npc_agency.tier_cadence must be an object".to_owned(),
-        })?;
-        for (tier, dv) in map.iter() {
-            let num = as_f64(dv).ok_or_else(|| SimError::Invariant {
-                reason: format!("npc_agency.tier_cadence['{tier}'] must be a finite number"),
-            })?;
-            if !(1.0..=12.0).contains(&num) {
-                return Err(SimError::Invariant {
-                    reason: format!("npc_agency.tier_cadence['{tier}']={num} outside [1, 12]"),
-                });
-            }
-            if let Some(&(lo, hi)) = validated_bounds.get(tier)
-                && (num < lo || num > hi)
-            {
-                return Err(SimError::Invariant {
-                    reason: format!(
-                        "npc_agency.tier_cadence['{tier}']={num} outside bounds [{lo}, {hi}]"
-                    ),
-                });
-            }
-        }
-    }
-
-    if agency.ambitions.is_empty() {
-        return Err(SimError::Invariant {
-            reason: "npc_agency.ambitions must not be empty".to_owned(),
-        });
-    }
-    let mut seen_ambitions: OrdMap<String, ()> = OrdMap::new();
-    for (idx, amb) in agency.ambitions.iter().enumerate() {
-        let Some(amb_map) = amb.as_map() else {
-            return Err(SimError::Invariant {
-                reason: format!("npc_agency.ambitions[{idx}] must be an object"),
-            });
-        };
-        let id = amb_map
-            .get("id")
-            .and_then(DataVal::as_str)
-            .filter(|s| !s.is_empty())
-            .ok_or_else(|| SimError::Invariant {
-                reason: format!("npc_agency.ambitions[{idx}] missing non-empty id"),
-            })?;
-        if seen_ambitions.contains_key(id) {
-            return Err(SimError::Invariant {
-                reason: format!("duplicate ambition id '{id}' in npc_agency.ambitions"),
-            });
-        }
-        seen_ambitions.insert(id.to_owned(), ());
-        let r_min = check_range(
-            &format!("npc_agency.ambitions['{id}'].realm_min"),
-            amb_map.get("realm_min"),
-            0.0,
-            4.0,
-        )?;
-        let r_max = check_range(
-            &format!("npc_agency.ambitions['{id}'].realm_max"),
-            amb_map.get("realm_max"),
-            0.0,
-            4.0,
-        )?;
-        if let (Some(lo), Some(hi)) = (r_min, r_max)
-            && lo > hi
-        {
-            return Err(SimError::Invariant {
-                reason: format!("npc_agency.ambitions['{id}'] realm_min ({lo}) > realm_max ({hi})"),
-            });
-        }
-    }
-
-    if arcs.families.is_empty() {
-        return Err(SimError::Invariant {
-            reason: "npc_emergent_arcs.families must not be empty".to_owned(),
-        });
-    }
-    let b_min = check_req_range(
-        "npc_emergent_arcs.config.arc_band_min",
-        arcs.config.get("arc_band_min"),
-        1.0,
-        1_000.0,
-    )?;
-    let target = check_req_range(
-        "npc_emergent_arcs.config.arc_target",
-        arcs.config.get("arc_target"),
-        1.0,
-        1_000.0,
-    )?;
-    let h_max = check_req_range(
-        "npc_emergent_arcs.config.arc_hard_max",
-        arcs.config.get("arc_hard_max"),
-        1.0,
-        1_000.0,
-    )?;
-    if b_min > target {
-        return Err(SimError::Invariant {
-            reason: format!(
-                "npc_emergent_arcs.config.arc_band_min ({b_min}) > arc_target ({target})"
-            ),
-        });
-    }
-    if target > h_max {
-        return Err(SimError::Invariant {
-            reason: format!(
-                "npc_emergent_arcs.config.arc_target ({target}) > arc_hard_max ({h_max})"
-            ),
-        });
-    }
-
-    let adv_floor = check_req_range(
-        "npc_emergent_arcs.config.advance_floor",
-        arcs.config.get("advance_floor"),
-        0.05,
-        0.50,
-    )?;
-    let adv_cap = check_req_range(
-        "npc_emergent_arcs.config.advance_cap",
-        arcs.config.get("advance_cap"),
-        0.05,
-        1.0,
-    )?;
-    if adv_cap < adv_floor {
-        return Err(SimError::Invariant {
-            reason: format!(
-                "npc_emergent_arcs.config.advance_cap ({adv_cap}) < advance_floor ({adv_floor})"
-            ),
-        });
-    }
-    let mort_dv = arcs
-        .config
-        .get("mortality")
-        .ok_or_else(|| SimError::Invariant {
-            reason: "npc_emergent_arcs.config.mortality is required".to_owned(),
-        })?;
-    {
-        let mort = mort_dv.as_map().ok_or_else(|| SimError::Invariant {
-            reason: "npc_emergent_arcs.config.mortality must be an object".to_owned(),
-        })?;
-        let esc_floor = check_range(
-            "npc_emergent_arcs.config.mortality.escape_floor",
-            mort.get("escape_floor"),
-            -0.50,
-            0.0,
-        )?;
-        let esc_cap = check_range(
-            "npc_emergent_arcs.config.mortality.escape_cap",
-            mort.get("escape_cap"),
-            0.50,
-            0.95,
-        )?;
-        if let (Some(lo), Some(hi)) = (esc_floor, esc_cap)
-            && hi < lo
-        {
-            return Err(SimError::Invariant {
-                reason: format!(
-                    "npc_emergent_arcs.config.mortality.escape_cap ({hi}) < escape_floor ({lo})"
-                ),
-            });
-        }
-        let fatal_floor = check_range(
-            "npc_emergent_arcs.config.mortality.fatal_floor",
-            mort.get("fatal_floor"),
-            0.01,
-            0.20,
-        )?;
-        let fatal_cap = check_range(
-            "npc_emergent_arcs.config.mortality.fatal_cap",
-            mort.get("fatal_cap"),
-            0.01,
-            0.95,
-        )?;
-        if let (Some(lo), Some(hi)) = (fatal_floor, fatal_cap)
-            && hi < lo
-        {
-            return Err(SimError::Invariant {
-                reason: format!(
-                    "npc_emergent_arcs.config.mortality.fatal_cap ({hi}) < fatal_floor ({lo})"
-                ),
-            });
-        }
-    }
-
-    let era_min_years = check_req_range(
-        "dynamic_ages.era_min_years",
-        ages.config.get("era_min_years"),
-        1.0,
-        500.0,
-    )?;
-    let era_soft_min_years = check_req_range(
-        "dynamic_ages.era_soft_min_years",
-        ages.config.get("era_soft_min_years"),
-        1.0,
-        500.0,
-    )?;
-    let era_max_years = check_req_range(
-        "dynamic_ages.era_max_years",
-        ages.config.get("era_max_years"),
-        1.0,
-        1_000.0,
-    )?;
-    if era_min_years > era_soft_min_years {
-        return Err(SimError::Invariant {
-            reason: format!(
-                "dynamic_ages.era_min_years ({era_min_years}) > era_soft_min_years ({era_soft_min_years})"
-            ),
-        });
-    }
-    if era_soft_min_years >= era_max_years {
-        return Err(SimError::Invariant {
-            reason: format!(
-                "dynamic_ages.era_soft_min_years ({era_soft_min_years}) >= era_max_years ({era_max_years})"
-            ),
-        });
-    }
-    let era_margin_lo = check_req_range(
-        "dynamic_ages.era_margin_lo",
-        ages.config.get("era_margin_lo"),
-        0.0,
-        1.0,
-    )?;
-    let era_margin_hi = check_req_range(
-        "dynamic_ages.era_margin_hi",
-        ages.config.get("era_margin_hi"),
-        0.0,
-        1.0,
-    )?;
-    if era_margin_lo > era_margin_hi {
-        return Err(SimError::Invariant {
-            reason: format!(
-                "dynamic_ages.era_margin_lo ({era_margin_lo}) > era_margin_hi ({era_margin_hi})"
-            ),
-        });
-    }
-
-    if ages.archetypes.is_empty() {
-        return Err(SimError::Invariant {
-            reason: "dynamic_ages.archetypes must not be empty".to_owned(),
-        });
-    }
-    let era_cap = check_range(
-        "dynamic_ages.era_modifier_cap",
-        ages.config.get("era_modifier_cap"),
-        0.05,
-        0.20,
-    )?
-    .unwrap_or(0.20);
-    let mod_lo = 1.0 - era_cap - 1e-12;
-    let mod_hi = 1.0 + era_cap + 1e-12;
-    let mut seen_archetypes: OrdMap<String, ()> = OrdMap::new();
-    for (idx, arch) in ages.archetypes.iter().enumerate() {
-        let Some(arch_map) = arch.as_map() else {
-            return Err(SimError::Invariant {
-                reason: format!("dynamic_ages.archetypes[{idx}] must be an object"),
-            });
-        };
-        let arch_id = arch_map
-            .get("id")
-            .and_then(DataVal::as_str)
-            .filter(|s| !s.is_empty())
-            .ok_or_else(|| SimError::Invariant {
-                reason: format!("dynamic_ages.archetypes[{idx}] missing non-empty id"),
-            })?;
-        if seen_archetypes.contains_key(arch_id) {
-            return Err(SimError::Invariant {
-                reason: format!("duplicate archetype id '{arch_id}' in dynamic_ages.archetypes"),
-            });
-        }
-        seen_archetypes.insert(arch_id.to_owned(), ());
-        if let Some(mods_dv) = arch_map.get("modifiers") {
-            let mods = mods_dv.as_map().ok_or_else(|| SimError::Invariant {
-                reason: "dynamic_ages.archetypes[*].modifiers must be an object".to_owned(),
-            })?;
-            for (mk, mv) in mods.iter() {
-                let num = as_f64(mv).ok_or_else(|| SimError::Invariant {
-                    reason: format!(
-                        "dynamic_ages archetype modifier '{mk}' must be a finite number"
-                    ),
-                })?;
-                if num < mod_lo || num > mod_hi {
-                    return Err(SimError::Invariant {
-                        reason: format!(
-                            "dynamic_ages archetype modifier '{mk}'={num} outside [{}, {}] (era_modifier_cap={era_cap})",
-                            1.0 - era_cap,
-                            1.0 + era_cap
-                        ),
-                    });
-                }
-            }
-        }
-    }
-    if ages.initial_era_id.is_empty() || !seen_archetypes.contains_key(&ages.initial_era_id) {
-        return Err(SimError::Invariant {
-            reason: format!(
-                "dynamic_ages.initial_era_id '{}' must match a defined archetype id",
-                ages.initial_era_id
-            ),
-        });
-    }
-    let pw_dv = ages
-        .config
-        .get("power_weights")
-        .ok_or_else(|| SimError::Invariant {
-            reason: "dynamic_ages.power_weights is required".to_owned(),
-        })?;
-    {
-        let pw = pw_dv.as_map().ok_or_else(|| SimError::Invariant {
-            reason: "dynamic_ages.power_weights must be an object".to_owned(),
-        })?;
-        for key in ["w_realms", "w_treasury", "w_territory", "w_prestige"] {
-            check_req_range(
-                &format!("dynamic_ages.power_weights.{key}"),
-                pw.get(key),
-                0.1,
-                10.0,
-            )?;
         }
     }
     Ok(())

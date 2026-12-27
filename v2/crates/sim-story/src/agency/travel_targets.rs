@@ -59,7 +59,12 @@ impl TravelTargetPools {
             if kind == "secret_realm" {
                 pools.secret_realms.push(pid_s.clone());
             }
-            if kind == "ruin" || pl.extras.get("status").and_then(Value::as_str) == Some("ruin") {
+            if kind == "ruin"
+                || matches!(
+                    pl.extras.get("status").and_then(Value::as_str),
+                    Some("ruin" | "ruined" | "scarred_landmark")
+                )
+            {
                 pools.ruin_places.push(pid_s.clone());
             }
             let reg = pl.region_id.as_deref().unwrap_or("");

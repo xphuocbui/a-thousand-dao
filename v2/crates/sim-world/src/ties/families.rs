@@ -222,9 +222,27 @@ impl Families {
     }
 }
 
-/// Collects direct children referencing `parent` via `parent_id` or `co_parent_id`.
+/// Collects living direct children referencing `parent` via `parent_id` or `co_parent_id`
+/// (`world_db.gd:5062-5072`, `RC16-3B-P1-03`).
 #[must_use]
 pub fn children_of(db: &WorldDb, parent: PersonId) -> Vec<PersonId> {
+    let parent_s = parent.to_string();
+    let mut kids = Vec::new();
+    for (pid, p) in db.people.iter() {
+        if p.alive
+            && (p.parent_id.as_deref() == Some(parent_s.as_str())
+                || p.co_parent_id.as_deref() == Some(parent_s.as_str()))
+        {
+            kids.push(pid);
+        }
+    }
+    kids.sort_by(|a, b| a.cmp_numeric(*b));
+    kids
+}
+
+/// Collects all direct children (living or deceased) referencing `parent`.
+#[must_use]
+pub fn all_children_of(db: &WorldDb, parent: PersonId) -> Vec<PersonId> {
     let parent_s = parent.to_string();
     let mut kids = Vec::new();
     for (pid, p) in db.people.iter() {

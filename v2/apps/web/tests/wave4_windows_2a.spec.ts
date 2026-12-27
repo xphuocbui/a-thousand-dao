@@ -437,7 +437,13 @@ test("Wave 4 Lane 4C: 6 windows + 4 overlays on single shared PortGameClient, li
   await page.evaluate(() => window.__wave4c!.openWindow("auction"));
   await expect(page.getByTestId("auction-balance")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("auction-escrow-held")).not.toContainText("-0 LT");
-  await page.getByTestId("auction-consign-reserve").fill("500");
+  // Expand Wave 20's collapsible Consign Item drawer when collapsed (non-announced active session).
+  const consignReserve = page.getByTestId("auction-consign-reserve");
+  if (!(await consignReserve.isVisible())) {
+    await page.getByRole("button", { name: /Consign Item/i }).click();
+  }
+  await expect(consignReserve).toBeVisible({ timeout: 10_000 });
+  await consignReserve.fill("500");
   await expect(page.getByTestId("auction-escrow-preview")).toContainText("10 LT");
   await assertNoMissingOrRawTokens(page, "window-auction", "en/auction");
   await page.waitForTimeout(250);
@@ -445,6 +451,11 @@ test("Wave 4 Lane 4C: 6 windows + 4 overlays on single shared PortGameClient, li
   const claimBoxBtn = page.getByTestId("btn-auction-claim-box");
   await expect(claimBoxBtn).toContainText("(0/0)");
   await expect(claimBoxBtn).toBeDisabled();
+  const sessionsList = page.getByTestId("auction-sessions-list");
+  if (!(await sessionsList.isVisible())) {
+    await page.getByTestId("btn-auction-toggle-sessions").click();
+  }
+  await expect(sessionsList).toBeVisible({ timeout: 10_000 });
   const enterButtons = page.locator('[data-testid="auction-sessions-list"] button', { hasText: /^Enter$/ });
   expect(await enterButtons.count()).toBeGreaterThan(0);
   const enabledEnter = page.locator('[data-testid="auction-sessions-list"] button:not([disabled])', { hasText: /^Enter$/ });
@@ -506,6 +517,8 @@ test("Wave 4 Lane 4C: 6 windows + 4 overlays on single shared PortGameClient, li
   await page.evaluate(() => window.__wave4c!.openOverlay("game_menu"));
   await expect(page.getByTestId("overlay-game_menu")).toBeVisible({ timeout: 15_000 });
   await assertNoMissingOrRawTokens(page, "overlay-game_menu", "en/game_menu");
+  // Wave 20 opens GameMenu on the main pause menu; navigate into the Save subpage.
+  await page.getByTestId("game-menu-tab-saves").click();
   await page.locator("#game-menu-save-label").fill("Bản lưu Vân Hải");
   await expect(page.locator("#game-menu-save-label")).toHaveValue("Bản lưu Vân Hải");
   await page.getByTestId("btn-save-slot-new").click();
@@ -522,13 +535,16 @@ test("Wave 4 Lane 4C: 6 windows + 4 overlays on single shared PortGameClient, li
   await page.evaluate(() => window.__wave4c!.openOverlay("game_menu"));
   await expect(page.getByTestId("overlay-game_menu")).toBeVisible({ timeout: 15_000 });
   await page.getByTestId("game-menu-tab-help").click();
+  await page.getByTestId("btn-game-menu-back").click();
   await page.getByTestId("game-menu-tab-credits").click();
+  await page.getByTestId("btn-game-menu-back").click();
   await page.getByTestId("game-menu-tab-saves").click();
   const deleteSlotBtn = page.getByTestId(`btn-delete-slot-${savedSlotId}`);
   await deleteSlotBtn.click();
   await expect(deleteSlotBtn).toContainText("Confirm Delete?", { timeout: 5_000 });
   await deleteSlotBtn.click();
   await expect(page.getByTestId("game-menu-status")).toContainText(`Deleted ${savedSlotId}`, { timeout: 10_000 });
+  await page.getByTestId("btn-game-menu-back").click();
   await page.getByTestId("btn-game-menu-return-title").click();
 
   // 8) TitleNewGameModal overlay: Vietnamese UncontrolledTextInput + screenshot.

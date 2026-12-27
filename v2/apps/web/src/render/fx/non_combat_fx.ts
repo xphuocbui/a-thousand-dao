@@ -35,13 +35,28 @@ import {
   type BackdropMode,
   type PooledFxDom,
 } from "./non_combat_fx_dom.js";
+import {
+  DIVINE_RIPPLE_MAX_PER_SEC,
+  DIVINE_RIPPLE_MIN_GAP_MS,
+  GLOBAL_FLASH_WINDOW_MS,
+  GLOBAL_MAX_FLASHES_PER_SECOND,
+  NON_COMBAT_MIN_FLASH_GAP_MS,
+  getGlobalFlashesInWindow,
+  pruneGlobalFlashLimiter,
+  resetGlobalFlashLimiterForTest,
+  tryAdmitGlobalDivineRipple,
+  tryAdmitGlobalFlash,
+} from "./fx_flash_limiter.js";
 import { releaseFlipbookCanvasCache, retainFlipbookCanvasCache } from "./non_combat_fx_canvas.js";
 
 export {
+  DIVINE_RIPPLE_MAX_PER_SEC,
+  DIVINE_RIPPLE_MIN_GAP_MS,
   NON_COMBAT_FLIPBOOKS,
   NON_COMBAT_FLIPBOOK_URLS,
   NON_COMBAT_FX_SPECS,
   computeFlipbookFrame,
+  resetGlobalFlashLimiterForTest,
   resolveNonCombatFxSpec,
   sampleSparkMotes,
 };
@@ -99,14 +114,18 @@ export interface FxEnvelopeSample {
   readonly strobeAmplitude: number;
 }
 
-export const MAX_FLASHES_PER_SECOND = 3;
-export const FLASH_WINDOW_MS = 1000;
-export const MIN_FLASH_GAP_MS = 340;
-/** v1 `non_combat_vfx_fx.gd`: stricter photosensitive rate cap for `divine_ripple`. */
-export const DIVINE_RIPPLE_MAX_PER_SEC = 2;
-export const DIVINE_RIPPLE_MIN_GAP_MS = 500;
+export const MAX_FLASHES_PER_SECOND = GLOBAL_MAX_FLASHES_PER_SECOND;
+export const FLASH_WINDOW_MS = GLOBAL_FLASH_WINDOW_MS;
+export const MIN_FLASH_GAP_MS = NON_COMBAT_MIN_FLASH_GAP_MS;
 const MAX_ACTIVE_FX = 12;
 const DEFAULT_BACKDROP_OPACITY = 0.28;
+
+function isStrobeNonCombatFlipbook(url: string | null): boolean {
+  if (url === null || url.length === 0) return false;
+  const slash = url.lastIndexOf("/");
+  const base = (slash >= 0 ? url.slice(slash + 1) : url).toLowerCase();
+  return base.startsWith("imp_") || base.startsWith("t3_") || base.startsWith("trib_");
+}
 
 function clamp01(value: number): number {
   if (!Number.isFinite(value)) return 0;
@@ -152,12 +171,10 @@ export class NonCombatFxController {
   private nextId = 1;
   private disposed = false;
   private reducedMotionDefault: boolean;
-  /** Monotonic flash clock. Every caller time base (wall, explicit, `advance`) maps onto it. */
+  /** Monotonic flash clock. Maps real wall time or explicit test timestamps onto one timeline. */
   private clockMs = 0;
-  private wallOffsetMs = -wallNowMs();
-  private explicitOffsetMs: number | null = null;
-  private readonly flashTimestampsMs: number[] = [];
-  private readonly divineRippleTimestampsMs: number[] = [];
+  private wallOffsetMs = 0;
+  private hasExplicitClock = false;
   private readonly active: ActiveFxInstance[] = [];
   private backdropRoot: HTMLElement | null = null;
   private fxLayerRoot: HTMLElement | null = null;
@@ -291,28 +308,26 @@ export class NonCombatFxController {
     const spec = resolveNonCombatFxSpec(kind);
     const reducedMotion = options.reducedMotion ?? this.reducedMotionDefault;
     const ts = this.syncClock(nowMs);
-    if (kind === "divine_ripple" && !reducedMotion) {
-      this.pruneWindow(this.divineRippleTimestampsMs, ts);
-      const lastRippleTs = this.divineRippleTimestampsMs[this.divineRippleTimestampsMs.length - 1];
-      if (
-        this.divineRippleTimestampsMs.length >= DIVINE_RIPPLE_MAX_PER_SEC ||
-        (lastRippleTs !== undefined && ts - lastRippleTs < DIVINE_RIPPLE_MIN_GAP_MS)
-      ) {
+    const effectiveFlipUrl = options.flipbookUrl !== undefined ? options.flipbookUrl : spec.flipbookUrl;
+    const isRateLimitedCue = spec.flashClass || spec.additive || isStrobeNonCombatFlipbook(effectiveFlipUrl);
+    if (kind === "divine_ripple") {
+      if (!tryAdmitGlobalDivineRipple(ts)) {
+        return { triggered: false, id: null, reason: "flash_rate_limit" };
+      }
+      // Match v1 oracle `non_combat_vfx_fx.gd:1079-1081`: replace any existing divine_ripple node.
+      for (let i = this.active.length - 1; i >= 0; i -= 1) {
+        const cur = this.active[i];
+        if (cur?.kind === "divine_ripple") {
+          this.active.splice(i, 1);
+          const oldDom = this.domById.get(cur.id);
+          if (oldDom !== undefined) { oldDom.root.remove(); this.domById.delete(cur.id); }
+        }
+      }
+    } else if (isRateLimitedCue) {
+      if (!tryAdmitGlobalFlash(ts, spec.flashClass ? MIN_FLASH_GAP_MS : 0)) {
         return { triggered: false, id: null, reason: "flash_rate_limit" };
       }
     }
-    if (spec.flashClass && !reducedMotion) {
-      this.pruneFlashWindow(ts);
-      const lastTs = this.flashTimestampsMs[this.flashTimestampsMs.length - 1];
-      if (
-        this.flashTimestampsMs.length >= MAX_FLASHES_PER_SECOND ||
-        (lastTs !== undefined && ts - lastTs < MIN_FLASH_GAP_MS)
-      ) {
-        return { triggered: false, id: null, reason: "flash_rate_limit" };
-      }
-      this.flashTimestampsMs.push(ts);
-    }
-    if (kind === "divine_ripple" && !reducedMotion) this.divineRippleTimestampsMs.push(ts);
 
     let evictedBackdrop = false;
     while (this.active.length >= MAX_ACTIVE_FX) {
@@ -417,6 +432,10 @@ export class NonCombatFxController {
   advance(dtSeconds: number): void {
     if (this.disposed) return;
     const dt = Math.max(0, Number.isFinite(dtSeconds) ? dtSeconds : 0);
+    if (!this.hasExplicitClock) {
+      this.clockMs = Math.max(this.clockMs, wallNowMs());
+      this.hasExplicitClock = true;
+    }
     this.clockMs += dt * 1000;
     // A caller stepping time by hand moves ahead of the wall clock: carry on from there.
     this.wallOffsetMs = Math.max(this.wallOffsetMs, this.clockMs - wallNowMs());
@@ -424,8 +443,7 @@ export class NonCombatFxController {
   }
 
   private stepActive(dt: number): void {
-    this.pruneFlashWindow(this.clockMs);
-    this.pruneWindow(this.divineRippleTimestampsMs, this.clockMs);
+    pruneGlobalFlashLimiter(this.clockMs);
     let expired = false;
     for (let i = this.active.length - 1; i >= 0; i -= 1) {
       const current = this.active[i];
@@ -452,17 +470,23 @@ export class NonCombatFxController {
   }
 
   /**
-   * Moves the flash clock to "now" and returns it. The first explicit `nowMs` anchors the
-   * caller's time base to the clock, so mixing explicit and omitted times stays consistent.
+   * Resolves the wall-clock timestamp for the global flash ledger.
+   * Omitted `nowMs` uses real `performance.now()` (or carries forward an explicit test clock
+   * anchored on this controller so mixing explicit and omitted calls stays monotonic).
    */
   private syncClock(nowMs?: number): number {
-    if (this.autoAnimate) {
-      this.clockMs = Math.max(this.clockMs, wallNowMs() + this.wallOffsetMs);
-    }
+    const rawWall = wallNowMs();
     if (nowMs !== undefined && Number.isFinite(nowMs)) {
-      this.explicitOffsetMs ??= this.clockMs - nowMs;
-      this.clockMs = Math.max(this.clockMs, nowMs + this.explicitOffsetMs);
+      this.hasExplicitClock = true;
+      this.clockMs = nowMs;
+      this.wallOffsetMs = nowMs - rawWall;
+      return this.clockMs;
     }
+    if (this.hasExplicitClock) {
+      this.clockMs = Math.max(this.clockMs, rawWall + this.wallOffsetMs);
+      return this.clockMs;
+    }
+    this.clockMs = Math.max(this.clockMs, rawWall);
     return this.clockMs;
   }
 
@@ -508,8 +532,7 @@ export class NonCombatFxController {
   }
 
   getRecentFlashCount(nowMs?: number): number {
-    this.pruneFlashWindow(this.syncClock(nowMs));
-    return this.flashTimestampsMs.length;
+    return getGlobalFlashesInWindow(this.syncClock(nowMs));
   }
 
   /** Releases all active instances and removes all overlay/backdrop DOM nodes cleanly. */
@@ -519,20 +542,8 @@ export class NonCombatFxController {
     this.attachedBackdrop = null;
     this.stopRaf();
     this.active.length = 0;
-    this.flashTimestampsMs.length = 0;
-    this.divineRippleTimestampsMs.length = 0;
     this.detachOverlay();
     releaseFlipbookCanvasCache();
-  }
-
-  private pruneWindow(list: number[], nowMs: number): void {
-    while (list.length > 0 && nowMs - (list[0] ?? 0) >= FLASH_WINDOW_MS) {
-      list.shift();
-    }
-  }
-
-  private pruneFlashWindow(nowMs: number): void {
-    this.pruneWindow(this.flashTimestampsMs, nowMs);
   }
 
   private setAttachedBackdrop(

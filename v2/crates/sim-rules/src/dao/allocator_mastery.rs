@@ -1,6 +1,6 @@
 //! Deterministic scored NPC Cluster Mastery selection (`build_generator.gd:2055-2142`).
 
-use sim_core::{OrdMap, fnv1a_32_str};
+use sim_core::{OrdMap, fnv1a_32_str, gmath};
 use sim_data::GameData;
 
 use crate::dao::mastery::{self, MasteryAllocState, MasteryIndex};
@@ -138,7 +138,7 @@ pub fn allocate_npc_masteries_scored(
         }
     }
     let mut sim = mctx.existing_masteries.cloned().unwrap_or_default();
-    let mut cands: Vec<(f64, u32, u32, String)> = Vec::new();
+    let mut cands: Vec<(i64, u32, u32, String)> = Vec::new();
     for cid in unlocked {
         if sim.contains_key(&cid) {
             continue;
@@ -171,20 +171,16 @@ pub fn allocate_npc_masteries_scored(
                     score += 0.8;
                 }
             }
+            let score_q = gmath::roundf(score * 10_000.0) as i64;
             let tie = fnv1a_32_str(&format!("npc_mastery:{}:{cid}:{mid}", mctx.person_id));
-            cands.push((score, tie, cid, mid.to_owned()));
+            cands.push((score_q, tie, cid, mid.to_owned()));
         }
     }
     cands.sort_by(|a, b| {
-        if (a.0 - b.0).abs() > 1e-6 {
-            b.0.total_cmp(&a.0)
-        } else if a.1 != b.1 {
-            a.1.cmp(&b.1)
-        } else if a.2 != b.2 {
-            a.2.cmp(&b.2)
-        } else {
-            a.3.cmp(&b.3)
-        }
+        b.0.cmp(&a.0)
+            .then_with(|| a.1.cmp(&b.1))
+            .then_with(|| a.2.cmp(&b.2))
+            .then_with(|| a.3.cmp(&b.3))
     });
     for (_, _, cid, mid) in cands {
         if picks.len() >= slots_left {

@@ -246,6 +246,12 @@ pub(super) fn apply_interaction_effect(
                     unit.qty = Some(1.0);
                     req.db.upsert_item(new_iid, unit);
                 } else {
+                    sim_world::economy::outbound::release_outbound_refs(req.db, req.actor_id, iid);
+                    sim_world::economy::outbound::refund_departed_item_tree(
+                        req.db,
+                        req.actor_id,
+                        iid,
+                    );
                     let _ = req.db.set_item_owner(iid, Some(req.npc_id.to_string()));
                 }
                 v
@@ -679,13 +685,65 @@ pub(super) fn apply_interaction_effect(
                 *ec.result_override = Some("no_work");
             }
         }
-        "open_trade" | "open_provoke" => {
+        "open_trade" => {
+            let haggled = req.db.people.get(req.npc_id).is_some_and(|n| {
+                crate::interaction::dialogue_voice::is_npc_haggled_this_season(n, req.abs_season)
+            });
             req.db.event_store.set_flag(EventFlagRecord {
-                id: format!("flag:{}|{etype}_{}", req.actor_id, req.npc_id),
+                id: format!("flag:{}|open_trade_{}", req.actor_id, req.npc_id),
                 kind: "flag".to_owned(),
                 scope_id: req.actor_id.to_string(),
-                name: format!("{etype}_{}", req.npc_id),
-                value: Value::Bool(true),
+                name: format!("open_trade_{}", req.npc_id),
+                value: serde_json::json!({
+                    "haggled": haggled,
+                    "npc_id": req.npc_id.to_string(),
+                }),
+                expires_season: Some(req.abs_season + 1),
+                ..EventFlagRecord::default()
+            });
+        }
+        "open_provoke" => {
+            let npc_sect = npc.sect_id.as_deref().unwrap_or("");
+            let actor_place_sect = ec
+                .actor
+                .location_id
+                .as_deref()
+                .and_then(crate::data_cache::parse_place_id_any)
+                .and_then(|pl_id| req.db.places.get(pl_id))
+                .and_then(|pl| pl.sect_id.as_deref())
+                .unwrap_or("");
+            if !npc_sect.is_empty()
+                && actor_place_sect == npc_sect
+                && let Some(sid) = npc.parsed_sect_id()
+            {
+                let stand_delta = eff
+                    .get("sect_seat_standing")
+                    .and_then(DataVal::as_f64)
+                    .unwrap_or(-10.0);
+                let _ = sim_world::sects::members::change_standing(
+                    req.db,
+                    sid,
+                    req.actor_id,
+                    stand_delta,
+                    0.0,
+                );
+            }
+            let tpl = eff
+                .get("template")
+                .and_then(DataVal::as_str)
+                .filter(|s| !s.is_empty())
+                .unwrap_or("provoke_duel");
+            req.db.event_store.set_flag(EventFlagRecord {
+                id: format!("flag:{}|open_provoke_{}", req.actor_id, req.npc_id),
+                kind: "flag".to_owned(),
+                scope_id: req.actor_id.to_string(),
+                name: format!("open_provoke_{}", req.npc_id),
+                value: serde_json::json!({
+                    "template": tpl,
+                    "situation": "foreseen",
+                    "mercy_choice": true,
+                    "npc_id": req.npc_id.to_string(),
+                }),
                 expires_season: Some(req.abs_season + 1),
                 ..EventFlagRecord::default()
             });

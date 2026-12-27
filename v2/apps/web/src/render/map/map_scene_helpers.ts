@@ -7,12 +7,19 @@
 import * as THREE from "three";
 import type { MapPlacePin, MapProvinceCell, MapTravelerCluster } from "@ttd/bridge-types";
 import type { ResourceScope } from "../resource_scope.js";
-import { buildParchmentFallbackCanvas, type MapStaticData } from "./map_assets.js";
+import { buildParchmentFallbackCanvas, type BorderPolyline, type MapStaticData } from "./map_assets.js";
 import type { TerrainExtraData } from "./map_binary_data.js";
+import { borderKind, type BorderKind } from "./map_border_lines.js";
 import { MAP_GRID_HEIGHT, MAP_GRID_WIDTH, MAP_WORLD_SCALE, type MapCameraSnapshot } from "./map_camera.js";
 import { defaultRegionSlot } from "./map_labels.js";
 import { NOISE_TEX_SIZE, buildTerrainNoiseRgba } from "./map_noise.js";
-import { PALETTE_TEX_WIDTH, type LensShaderParams } from "./map_palettes.js";
+import {
+  PALETTE_TEX_WIDTH,
+  buildGreatSectSlotMaps,
+  resolvePoliticalColorSlot,
+  type LensShaderParams,
+  type MapLensId,
+} from "./map_palettes.js";
 import type { MapPickResult } from "./province_picker.js";
 
 /** Default v1 `ui_hud.json` cloud shadow darkening (`greybox.terrain_shader.cloud_shadow`). */
@@ -149,7 +156,38 @@ export function makeMapHalfFloatTex(
   return tex;
 }
 
-/** Builds region-ID, holder color-slot, and sovereign holder-ID lookup maps for border classification (`RC607-P2-03`). */
+/**
+ * Resolves a province's sovereign holder ID matching `sim-session/src/host_views.rs`:
+ * `owner_sect_id` takes precedence over `region_holder_id` (`RC16-7A-P1-01`).
+ */
+export function resolveProvinceHolderId(
+  cell: Pick<MapProvinceCell, "owner_sect_id" | "region_holder_id">,
+): string | null {
+  if (cell.owner_sect_id != null && cell.owner_sect_id.length > 0) return cell.owner_sect_id;
+  if (cell.region_holder_id != null && cell.region_holder_id.length > 0) return cell.region_holder_id;
+  return null;
+}
+
+/**
+ * Resolves the political border/realm holder ID matching v1 `_bake_politics`:
+ * - Great Sect provinces (`color_slot` in `1..=9`) prefer `owner_sect_id` over `region_holder_id`
+ *   so contested Great-Sect intra-region conquests keep double sovereign borders (`RC7A-P2-09`).
+ * - Minor-sect (`color_slot >= 10`) and unclaimed (`color_slot === 0`) provinces prefer
+ *   `region_holder_id` over `owner_sect_id` so minor-sect seats inside a Great Sect's region
+ *   merge cleanly into the realm instead of carving sovereign exclaves.
+ */
+export function resolvePoliticalHolderId(
+  cell: Pick<MapProvinceCell, "owner_sect_id" | "region_holder_id" | "color_slot">,
+): string | null {
+  const owner = cell.owner_sect_id != null && cell.owner_sect_id.length > 0 ? cell.owner_sect_id : null;
+  const regHolder = cell.region_holder_id != null && cell.region_holder_id.length > 0 ? cell.region_holder_id : null;
+  if (cell.color_slot >= 1 && cell.color_slot <= 9) {
+    return owner ?? regHolder;
+  }
+  return regHolder ?? owner;
+}
+
+/** Builds region-ID, holder color-slot, and sovereign holder-ID lookup maps for border classification (`RC607-P2-03`, `V04 F04`). */
 export function buildBorderLookupMaps(
   staticProvs: MapStaticData["provinces"],
   liveProvs: readonly MapProvinceCell[],
@@ -161,18 +199,155 @@ export function buildBorderLookupMaps(
   const regionByProv = new Map<number, number>();
   const slotByProv = new Map<number, number>();
   const holderByProv = new Map<number, string>();
+  const { greatSlotByHolder, regionMajority } = buildGreatSectSlotMaps(liveProvs);
+  const majorityHolderByRegion = new Map<number, string>();
   for (const p of staticProvs) {
     regionByProv.set(p.id, p.region);
     slotByProv.set(p.id, defaultRegionSlot(p.region));
   }
   for (const p of liveProvs) {
-    slotByProv.set(p.id, p.color_slot);
-    const holder =
-      (p.region_holder_id != null && p.region_holder_id.length > 0 ? p.region_holder_id : null) ??
-      (p.owner_sect_id != null && p.owner_sect_id.length > 0 ? p.owner_sect_id : null);
-    if (holder !== null) holderByProv.set(p.id, holder);
+    slotByProv.set(p.id, resolvePoliticalColorSlot(p, greatSlotByHolder, regionMajority));
+    const holder = resolvePoliticalHolderId(p);
+    if (holder !== null) {
+      holderByProv.set(p.id, holder);
+      const majSlot = regionMajority.get(p.region_id);
+      if (majSlot !== undefined && p.color_slot === majSlot && !majorityHolderByRegion.has(p.region_id)) {
+        majorityHolderByRegion.set(p.region_id, holder);
+      }
+    }
+  }
+  // Inherit dominant Great Sect holder on unclaimed sibling wilderness enclaves lacking `region_holder_id` (`V04 F04`).
+  for (const p of liveProvs) {
+    if (holderByProv.has(p.id)) continue;
+    const majHolder = majorityHolderByRegion.get(p.region_id);
+    if (majHolder !== undefined) {
+      holderByProv.set(p.id, majHolder);
+    }
   }
   return { regionByProv, slotByProv, holderByProv };
+}
+
+/** Classifies every border polyline using the exact same `borderKind` rule uploaded to `borderGeom`. */
+export function classifyBorderKinds(
+  lines: readonly BorderPolyline[],
+  regionByProv: ReadonlyMap<number, number>,
+  slotByProv: ReadonlyMap<number, number>,
+  holderByProv: ReadonlyMap<number, string>,
+): BorderKind[] {
+  return lines.map((line) => borderKind(line, regionByProv, slotByProv, holderByProv));
+}
+
+/** Read-only diagnostic snapshot exposed on `window.__ttdMapAuditStats` for live probe verification. */
+export interface MapAuditStats {
+  readonly lens: MapLensId;
+  readonly totalProvinces: number;
+  readonly greatSectProvinces: number;
+  readonly minorInHeldRegionCount: number;
+  readonly untintedInHeldRegionCount: number;
+  readonly doubleBorderSegmentCount: number;
+  readonly intraRegionDoubleBorderCount: number;
+  readonly regionBorderSegmentCount: number;
+  readonly provinceBorderSegmentCount: number;
+}
+
+declare global {
+  interface Window {
+    __ttdMapAuditStats?: () => MapAuditStats;
+  }
+}
+
+/** Computes live map exclave and border-classification audit metrics from actual GPU buffers. */
+export function computeMapAuditStats(
+  lens: MapLensId,
+  provinces: readonly MapProvinceCell[],
+  paletteBytes: Uint8Array,
+  borderLines: readonly BorderPolyline[],
+  borderKinds: readonly BorderKind[],
+  regionByProv: ReadonlyMap<number, number>,
+): MapAuditStats {
+  let greatSectProvinces = 0;
+  let minorInHeldRegionCount = 0;
+  let untintedInHeldRegionCount = 0;
+  for (let i = 0; i < provinces.length; i += 1) {
+    const cell = provinces[i];
+    if (cell === undefined) continue;
+    const hasRegionHolder = cell.region_holder_id != null && cell.region_holder_id.length > 0;
+    if (cell.color_slot >= 1 && cell.color_slot <= 9) greatSectProvinces += 1;
+    else if (cell.color_slot >= 10 && hasRegionHolder) minorInHeldRegionCount += 1;
+    if (
+      lens === "sect_realms" &&
+      hasRegionHolder &&
+      cell.id >= 1 &&
+      cell.id < PALETTE_TEX_WIDTH &&
+      (paletteBytes[cell.id * 4 + 3] ?? 0) === 0
+    ) {
+      untintedInHeldRegionCount += 1;
+    }
+  }
+  let doubleBorderSegmentCount = 0;
+  let intraRegionDoubleBorderCount = 0;
+  let regionBorderSegmentCount = 0;
+  let provinceBorderSegmentCount = 0;
+  const count = Math.min(borderLines.length, borderKinds.length);
+  for (let i = 0; i < count; i += 1) {
+    const kind = borderKinds[i];
+    if (kind === 2) {
+      doubleBorderSegmentCount += 1;
+      const line = borderLines[i];
+      if (line !== undefined) {
+        const regA = regionByProv.get(line.a) ?? 0;
+        const regB = regionByProv.get(line.b) ?? 0;
+        if (regA > 0 && regA === regB) intraRegionDoubleBorderCount += 1;
+      }
+    } else if (kind === 0) {
+      regionBorderSegmentCount += 1;
+    } else if (kind === 1) {
+      provinceBorderSegmentCount += 1;
+    }
+  }
+  return {
+    lens,
+    totalProvinces: provinces.length,
+    greatSectProvinces,
+    minorInHeldRegionCount,
+    untintedInHeldRegionCount,
+    doubleBorderSegmentCount,
+    intraRegionDoubleBorderCount,
+    regionBorderSegmentCount,
+    provinceBorderSegmentCount,
+  };
+}
+
+/** Registers the read-only `window.__ttdMapAuditStats` callback when running in a window context. */
+export function registerMapAuditHook(getter: () => MapAuditStats): void {
+  if (typeof window !== "undefined") window.__ttdMapAuditStats = getter;
+}
+
+/** Removes `window.__ttdMapAuditStats` cleanly on scene disposal without clobbering a newer scene. */
+export function unregisterMapAuditHook(getter: () => MapAuditStats): void {
+  if (typeof window !== "undefined" && window.__ttdMapAuditStats === getter) {
+    delete window.__ttdMapAuditStats;
+  }
+}
+
+/** Extracts normalized per-province ambient Qi richness (`0..1`) from `terrainExtra.qi.colorRgba` alpha. */
+export function computeProvinceQiNorms(
+  staticProvs: MapStaticData["provinces"],
+  extra: TerrainExtraData,
+): Map<number, number> {
+  const out = new Map<number, number>();
+  const rgba = extra.qi.colorRgba;
+  const w = extra.width;
+  const h = extra.height;
+  for (let i = 0; i < staticProvs.length; i += 1) {
+    const p = staticProvs[i];
+    if (p === undefined) continue;
+    const tx = Math.max(0, Math.min(w - 1, Math.round(p.centre[0])));
+    const ty = Math.max(0, Math.min(h - 1, Math.round(p.centre[1])));
+    const a = (rgba[(ty * w + tx) * 4 + 3] ?? 0) / 255;
+    out.set(p.id, Math.min(1, Math.max(0, a)));
+  }
+  return out;
 }
 
 export interface TerrainUniformInit {
@@ -181,6 +356,7 @@ export interface TerrainUniformInit {
   readonly idTex: THREE.Texture;
   readonly coastTex: THREE.Texture;
   readonly paletteTex: THREE.Texture;
+  readonly borderAccentTex: THREE.Texture;
   readonly dummyRgba: THREE.Texture;
   readonly dummyR8: THREE.Texture;
   readonly dummyR16f: THREE.Texture;
@@ -198,14 +374,17 @@ export interface TerrainUniformInit {
 export function buildTerrainUniforms(init: TerrainUniformInit): Record<string, THREE.IUniform> {
   return {
     uFarTex: { value: init.fallbackTex }, uLandTex: { value: init.fallbackTex }, uNoiseTex: { value: init.noiseTex },
+    uSeaRippleTex: { value: init.dummyRgba },
     uIdTex: { value: init.idTex }, uCoastTex: { value: init.coastTex },
     uCoastFineTex: { value: init.dummyR16f }, uElevSignedTex: { value: init.dummyR16f },
-    uPaletteTex: { value: init.paletteTex },
+    uPaletteTex: { value: init.paletteTex }, uBorderAccentTex: { value: init.borderAccentTex },
     uQiColorTex: { value: init.dummyRgba }, uQiFlowTex: { value: init.dummyRgba },
     uElevRoadTempTex: { value: init.dummyRgba }, uRiverTex: { value: init.dummyR8 }, uReliefTex: { value: init.dummyRgba },
     uIsChunk: { value: 0 }, uLandAlpha: { value: 0 }, uLandRect: { value: new THREE.Vector4() },
     uHasIdGrid: { value: 0 }, uHasCoastTex: { value: 0 }, uHasCoastFine: { value: 0 },
     uHasElevSigned: { value: 0 }, uHasTerrainExtra: { value: 0 },
+    uHasSeaRippleTex: { value: 0 }, uHasBorderAccent: { value: 0 },
+    uLandDesatAlpha: { value: init.lp.landDesatAlpha },
     uPxPerTile: { value: init.pxPerTile }, uTime: { value: init.reducedMotion ? 0 : init.time },
     uReducedMotion: { value: init.reducedMotion ? 1 : 0 }, uColorblind: { value: init.colorblind ? 1 : 0 },
     uHoverProvId: { value: init.hoverProvId }, uSelectedProvId: { value: init.selectedProvId },
@@ -243,11 +422,34 @@ export function bindTerrainExtraTextures(
   assign("uHasTerrainExtra", 1);
 }
 
+/** Syncs lens shader uniforms onto `terrainMat` cleanly in one pass. */
+export function syncTerrainLensUniforms(
+  mat: THREE.ShaderMaterial | null,
+  params: LensShaderParams,
+  colorblind: boolean,
+): void {
+  if (mat === null) return;
+  const set = (k: string, v: number): void => {
+    const u = mat.uniforms[k];
+    if (u !== undefined) u.value = v;
+  };
+  set("uQiStrength", params.qiEssenceStrength);
+  set("uReliefStrength", params.reliefStrength);
+  set("uRiverStrength", params.riverStrength);
+  set("uRoadOverlay", params.roadOverlay);
+  set("uDangerOverlay", params.dangerOverlay);
+  set("uElevTint", params.elevTint);
+  set("uNearTintFloor", params.nearTintFloor);
+  set("uLandDesatAlpha", params.landDesatAlpha);
+  set("uColorblind", colorblind ? 1 : 0);
+}
+
 /** Updates border ribbon material uniforms for the current camera snapshot. */
 export function syncBorderMaterialUniforms(
   borderMat: THREE.ShaderMaterial,
   viewportVec: THREE.Vector2,
   snap: MapCameraSnapshot,
+  analyticalLens = false,
 ): void {
   const bPx = borderMat.uniforms["uPxPerTile"];
   const bProvA = borderMat.uniforms["uProvAlpha"];
@@ -256,16 +458,17 @@ export function syncBorderMaterialUniforms(
   if (bPx !== undefined) bPx.value = snap.pxPerTile;
   viewportVec.set(snap.viewportWidth, snap.viewportHeight);
   const t = Math.min(1, Math.max(0, (snap.pxPerTile - snap.fitZoomPx * 1.15) / Math.max(1e-4, snap.fitZoomPx * 0.55)));
-  if (bProvA !== undefined) bProvA.value = 0.80 * (t * t * (3 - 2 * t));
-  if (bRegA !== undefined) bRegA.value = 0.80;
+  if (bProvA !== undefined) bProvA.value = (analyticalLens ? 0.52 : 0.80) * (t * t * (3 - 2 * t));
+  if (bRegA !== undefined) bRegA.value = analyticalLens ? 0.55 : 0.80;
   const nw = Math.min(1, Math.max(0, (snap.pxPerTile - 6.6) / 3.0));
   if (bHoldA !== undefined) bHoldA.value = 0.80 * (1 - 0.2 * (nw * nw * (3 - 2 * nw)));
 }
 
-/** Creates initial fallback, noise, placeholder, and palette textures owned by `scope`. */
+/** Creates initial fallback, noise, placeholder, palette, and border-accent textures owned by `scope`. */
 export function createMapMountTextures(
   scope: ResourceScope,
   paletteBytes: Uint8Array,
+  borderAccentBytes: Uint8Array = new Uint8Array(PALETTE_TEX_WIDTH * 4),
 ): {
   readonly fallbackTex: THREE.Texture;
   readonly noiseTex: THREE.DataTexture;
@@ -275,6 +478,7 @@ export function createMapMountTextures(
   readonly dummyR8: THREE.DataTexture;
   readonly dummyR16f: THREE.DataTexture;
   readonly paletteTex: THREE.DataTexture;
+  readonly borderAccentTex: THREE.DataTexture;
 } {
   const fallbackTex = scope.createTexture();
   fallbackTex.image = buildParchmentFallbackCanvas();
@@ -303,5 +507,13 @@ export function createMapMountTextures(
   paletteTex.minFilter = THREE.NearestFilter;
   paletteTex.flipY = false;
 
-  return { fallbackTex, noiseTex, idTex, coastTex, dummyRgba, dummyR8, dummyR16f, paletteTex };
+  const borderAccentTex = scope.createDataTexture(
+    borderAccentBytes, PALETTE_TEX_WIDTH, 1, THREE.RGBAFormat, THREE.UnsignedByteType,
+  );
+  borderAccentTex.colorSpace = THREE.NoColorSpace;
+  borderAccentTex.magFilter = THREE.NearestFilter;
+  borderAccentTex.minFilter = THREE.NearestFilter;
+  borderAccentTex.flipY = false;
+
+  return { fallbackTex, noiseTex, idTex, coastTex, dummyRgba, dummyR8, dummyR16f, paletteTex, borderAccentTex };
 }

@@ -1,52 +1,50 @@
 /**
- * Auto-registered `abode` full-screen warm-parchment Cave Abode sanctuary backed by
+ * Auto-registered `abode` full-screen 1:1 v1 Cave Abode sanctuary backed by
  * live `ViewReq::AbodeDetail`.
  *
- * Uses real painted `bubble_abode.png`, `resolvePlaceArt`, `herb_*.png`,
- * `resolveBuildingIcon`, `ho_thanh_dai_tran.png`, `BuildPreflightStrip`,
- * `IllustratedFrame`, `ttd-kit-bar-trough` Qi meters, `NonCombatFxController`
- * (`abode_heal` / `harvest` flipbooks + `spirit_array` backdrop), and audio cues.
+ * Wrapped in `<FullScreenParchmentShell kind="abode" columnWidth={1440}>` for dark
+ * rosewood side gutters, matte parchment column, unobstructed `1416x180` hero
+ * painting, hero-scoped `spirit_array` FX gated on `data.array_level > 0`, 4-col `52px`
+ * KPI strip, 7-tab `SectionJumpBar`, and balanced `1fr : 1.15fr` two-column content.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AbodeDetailView, SettingsView } from "@ttd/bridge-types";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
+import { useWindowDynamicTitle } from "../../shell/WindowHostFooterContext.js";
 import { NonCombatFxController } from "../../../render/fx/non_combat_fx.js";
 import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
-import { BuildPreflightStrip, type PreflightBadgeItem } from "../../components/BuildPreflightStrip.js";
-import { IllustratedFrame } from "../../components/IllustratedFrame.js";
+import { FullScreenParchmentShell } from "../../components/FullScreenParchmentShell.js";
 import {
   ERROR_NOTICE_STYLE,
   EntityLink,
-  KPI_BOX_STYLE,
-  KPI_VALUE_STYLE,
-  LIST_STACK_STYLE,
   NOTICE_STYLE,
   PILL_BADGE_STYLE,
-  SUBTLE_LABEL_STYLE,
-  formatLt,
-  formatNum,
   formatUserCommandError,
   humanizeSlug,
   uiText,
   useWindowLocale,
   useWindowQuery,
+  warmImageUrls,
   type WindowCommandResult,
 } from "../../components/index.js";
 import { useEffectiveReducedMotion } from "../fight/reduced_motion.js";
 import {
-  ABODE_EMBLEM_URL,
-  ABODE_HUD_LT_URL,
-  ABODE_HUD_QI_URL,
-  ABODE_HUD_SECT_URL,
-  ABODE_SCREEN_STYLE,
-  ABODE_SCROLL_STYLE,
-  ABODE_TWO_COL_STYLE,
+  ABODE_JUMP_TABS,
+  loadAbodeHerbMeta,
+  parseAbodeRecipeMetaList,
+  resolveAbodeHerbIcon,
   resolveAbodePlacePlate,
+  resolveAbodeWorkIcon,
+  type AbodeHerbMeta,
+  type AbodeRecipeMeta,
+  type AbodeSectionTabId,
 } from "./abode_helpers.js";
+import { AbodeHeroSection } from "./AbodeHeroSection.js";
 import { AbodeHeaderActions } from "./AbodeHeaderActions.js";
 import { AbodePlotsSection } from "./AbodePlotsSection.js";
 import { AbodeWorksSection } from "./AbodeWorksSection.js";
+import "./abode.css";
 
 export const route: WindowRouteMeta = {
   kind: "abode",
@@ -59,12 +57,17 @@ function AbodeScreen(props: WindowRouteProps) {
   const lang = useWindowLocale();
   const fxStageRef = useRef<HTMLDivElement | null>(null);
   const fxRef = useRef<NonCombatFxController | null>(null);
+  const pinnedJumpTabRef = useRef<AbodeSectionTabId | null>(null);
+  const jumpLockUntilRef = useRef<number>(0);
   const [selectedHerb, setSelectedHerb] = useState<string>("");
   const [selectedRecipe, setSelectedRecipe] = useState<string>("");
   const [recipeIds, setRecipeIds] = useState<readonly string[]>([]);
+  const [recipeMetaMap, setRecipeMetaMap] = useState<ReadonlyMap<string, AbodeRecipeMeta>>(() => new Map());
+  const [herbMetaMap, setHerbMetaMap] = useState<ReadonlyMap<string, AbodeHerbMeta>>(() => new Map());
   const [recipeLoadError, setRecipeLoadError] = useState<string | null>(null);
   const [recipeRetryTick, setRecipeRetryTick] = useState<number>(0);
   const [sleepSeasons, setSleepSeasons] = useState<number>(4);
+  const [activeTab, setActiveTab] = useState<AbodeSectionTabId>("home");
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
 
@@ -80,6 +83,14 @@ function AbodeScreen(props: WindowRouteProps) {
 
   const data = query.data;
   const isRented = data?.is_rented === true;
+  const placeName = data !== null ? data.place_name : "";
+
+  useWindowDynamicTitle(
+    "abode",
+    placeName.length > 0
+      ? uiText(lang, `Abode: ${placeName}`, `Động Phủ: ${placeName}`, `洞府：${placeName}`)
+      : null,
+  );
 
   const reloadRecipes = useCallback(() => {
     setRecipeRetryTick((n) => n + 1);
@@ -96,17 +107,27 @@ function AbodeScreen(props: WindowRouteProps) {
       .then((raw) => {
         if (cancelled || typeof raw !== "object" || raw === null) return;
         const recs = (raw as { readonly recipes?: unknown }).recipes;
+        const MAIN_HERB_RECIPES = new Set([
+          "truc_co_dan",
+          "ngung_nguyen_dan",
+          "hoa_anh_dan",
+          "hoa_than_dan",
+        ]);
         const ids: string[] = [];
         if (Array.isArray(recs)) {
           for (const item of recs) {
             if (typeof item === "object" && item !== null && typeof (item as { id?: unknown }).id === "string") {
-              ids.push((item as { id: string }).id);
+              const id = (item as { id: string }).id;
+              if (MAIN_HERB_RECIPES.has(id)) ids.push(id);
             }
           }
         } else if (typeof recs === "object" && recs !== null) {
-          ids.push(...Object.keys(recs));
+          for (const k of Object.keys(recs)) {
+            if (MAIN_HERB_RECIPES.has(k)) ids.push(k);
+          }
         }
         if (ids.length > 0) setRecipeIds(ids);
+        setRecipeMetaMap(parseAbodeRecipeMetaList(raw));
       })
       .catch((err: unknown) => {
         if (!cancelled) {
@@ -119,17 +140,90 @@ function AbodeScreen(props: WindowRouteProps) {
   }, [recipeRetryTick]);
 
   useEffect(() => {
+    let cancelled = false;
+    void loadAbodeHerbMeta().then((map) => {
+      if (!cancelled) setHerbMetaMap(map);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Pre-warm Abode place plate, tab icons, herb icons, and work icons on load (`W21-09-12`).
+  useEffect(() => {
+    if (data === null) return;
+    const urls = [
+      resolveAbodePlacePlate(data.place_id),
+      ...ABODE_JUMP_TABS.map((t) => t.icon),
+      ...data.plots.map((p) => resolveAbodeHerbIcon(p.herb_id)),
+      ...data.works.map((w) => resolveAbodeWorkIcon(w.work_id, w.category)),
+    ];
+    warmImageUrls(urls);
+  }, [data?.place_id, data?.plots.length, data?.works.length]);
+
+  // Scroll-spy keeps jump bar active tab synced with the visible Abode section (`W21-09-07`, `W21b`).
+  // Respects explicit jump-tab clicks until the user manually scrolls, preventing 2-col sibling snap-back.
+  useEffect(() => {
+    if (data === null || typeof IntersectionObserver !== "function" || typeof document === "undefined") {
+      return undefined;
+    }
+    const sectionIds: readonly AbodeSectionTabId[] = ["home", "works", "build", "field", "plan", "retreat", "monument"];
+    const elements = sectionIds
+      .map((id) => ({ id, el: document.getElementById(`abode-sec-${id}`) }))
+      .filter((item): item is { id: AbodeSectionTabId; el: HTMLElement } => item.el !== null);
+    if (elements.length === 0) return undefined;
+    const releasePinnedJump = (): void => {
+      if (Date.now() >= jumpLockUntilRef.current) {
+        pinnedJumpTabRef.current = null;
+      }
+    };
+    const onKeyScroll = (ev: KeyboardEvent): void => {
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp" || ev.key === "PageDown" || ev.key === "PageUp" || ev.key === "Home" || ev.key === "End") {
+        releasePinnedJump();
+      }
+    };
+    window.addEventListener("wheel", releasePinnedJump, { passive: true });
+    window.addEventListener("touchmove", releasePinnedJump, { passive: true });
+    window.addEventListener("keydown", onKeyScroll, { passive: true });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (Date.now() < jumpLockUntilRef.current || pinnedJumpTabRef.current !== null) return;
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        const top = visible[0];
+        if (top !== undefined) {
+          const hit = top.target.id.replace("abode-sec-", "") as AbodeSectionTabId;
+          if (sectionIds.includes(hit)) setActiveTab(hit);
+        }
+      },
+      { rootMargin: "-12% 0px -60% 0px", threshold: [0, 0.25] },
+    );
+    for (const item of elements) observer.observe(item.el);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("wheel", releasePinnedJump);
+      window.removeEventListener("touchmove", releasePinnedJump);
+      window.removeEventListener("keydown", onKeyScroll);
+    };
+  }, [data !== null, data?.array_level]);
+
+  // Attach FX controller ONLY to the `180px` hero painting container, never full-screen parchment.
+  useEffect(() => {
+    if (data === null || fxStageRef.current === null) return undefined;
     const controller = new NonCombatFxController(reducedMotion);
     fxRef.current = controller;
-    if (fxStageRef.current !== null) {
-      controller.attachOverlay(fxStageRef.current);
-      controller.attachSpiritArrayLayer(1);
+    controller.attachOverlay(fxStageRef.current);
+    if (data.array_level > 0) {
+      controller.attachSpiritArrayLayer(data.array_level);
+    } else {
+      controller.clearBackdrop();
     }
     return () => {
       controller.dispose();
       fxRef.current = null;
     };
-  }, []);
+  }, [data !== null]);
 
   useEffect(() => {
     fxRef.current?.setReducedMotion(reducedMotion);
@@ -137,7 +231,11 @@ function AbodeScreen(props: WindowRouteProps) {
 
   useEffect(() => {
     if (data === null || fxRef.current === null) return;
-    fxRef.current.attachSpiritArrayLayer(Math.max(1, data.array_level));
+    if (data.array_level > 0) {
+      fxRef.current.attachSpiritArrayLayer(data.array_level);
+    } else {
+      fxRef.current.clearBackdrop();
+    }
   }, [data?.array_level]);
 
   const runAction = async (
@@ -162,6 +260,16 @@ function AbodeScreen(props: WindowRouteProps) {
     }
   };
 
+  const handleJumpSection = useCallback((tabId: AbodeSectionTabId) => {
+    pinnedJumpTabRef.current = tabId;
+    jumpLockUntilRef.current = Date.now() + 900;
+    setActiveTab(tabId);
+    if (typeof document !== "undefined") {
+      const target = document.getElementById(`abode-sec-${tabId}`);
+      target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, []);
+
   const activeHerb =
     selectedHerb.length > 0 && (data?.known_herbs.includes(selectedHerb) ?? false)
       ? selectedHerb
@@ -171,46 +279,10 @@ function AbodeScreen(props: WindowRouteProps) {
       ? selectedRecipe
       : (recipeIds[0] ?? "");
   const busyOrLocked = busyCmd || props.locked;
-  const qiPct = data !== null ? Math.max(0, Math.min(100, (data.qi_density / 4.0) * 100)) : 0;
-
-  const preflightItems: PreflightBadgeItem[] = [];
-  if (data !== null) {
-    preflightItems.push({
-      id: "abode_status",
-      label: data.has_abode
-        ? uiText(lang, `Grade ${data.abode_grade} Sanctuary`, `Động Phủ Bậc ${data.abode_grade}`, `${data.abode_grade}阶洞府`)
-        : uiText(lang, "Unclaimed Grounds", "Chưa Khai Phủ", "尚未开辟"),
-      tone: data.has_abode ? "ok" : "warn",
-      icon: data.has_abode ? "ok" : "warn",
-    });
-    preflightItems.push({
-      id: "upkeep",
-      label:
-        data.unpaid_seasons > 0
-          ? uiText(lang, `${data.unpaid_seasons} Unpaid Seasons`, `Nợ ${data.unpaid_seasons} Quý`, `欠费 ${data.unpaid_seasons} 季`)
-          : uiText(lang, "Upkeep Current", "Không Nợ Phí", "租金已清"),
-      tone: data.unpaid_seasons > 0 ? "error" : "ok",
-      icon: data.unpaid_seasons > 0 ? "lock" : "ok",
-    });
-    const ripe = data.plots.filter((p) => p.ripe).length;
-    if (ripe > 0) {
-      preflightItems.push({
-        id: "ripe_herbs",
-        label: uiText(lang, `${ripe} Ripe Plots`, `${ripe} Ruộng Đã Chín`, `${ripe} 块药田已成熟`),
-        tone: "ok",
-        icon: "ok",
-      });
-    }
-  }
 
   return (
-    <div
-      ref={fxStageRef}
-      className="ttd-parchment-window"
-      style={ABODE_SCREEN_STYLE}
-      data-testid="window-abode"
-    >
-      <div style={{ ...LIST_STACK_STYLE, ...ABODE_SCROLL_STYLE }}>
+    <FullScreenParchmentShell kind="abode" columnWidth={1440}>
+      <div className="ttd-abode-screen" data-testid="window-abode">
         {cmdStatus !== null && (
           <div
             style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE}
@@ -233,6 +305,17 @@ function AbodeScreen(props: WindowRouteProps) {
           </div>
         )}
 
+        {data !== null && data.unpaid_seasons > 0 && (
+          <div style={ERROR_NOTICE_STYLE} role="alert" data-testid="abode-unpaid-warning">
+            {uiText(
+              lang,
+              `Upkeep overdue: ${data.unpaid_seasons} unpaid season(s).`,
+              `Quá hạn phí thuê: nợ ${data.unpaid_seasons} quý.`,
+              `租金逾期：欠费 ${data.unpaid_seasons} 季。`,
+            )}
+          </div>
+        )}
+
         {recipeLoadError !== null && (
           <div
             style={{ ...NOTICE_STYLE, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}
@@ -249,7 +332,7 @@ function AbodeScreen(props: WindowRouteProps) {
             </span>
             <button
               type="button"
-              className="ttd-btn ttd-btn-compact"
+              className="ttd-wood-btn"
               onClick={reloadRecipes}
             >
               {uiText(lang, "Retry", "Thử lại", "重试")}
@@ -259,25 +342,43 @@ function AbodeScreen(props: WindowRouteProps) {
 
         {data !== null && (
           <>
-            <IllustratedFrame
-              title={data.place_name}
-              subtitle={uiText(
-                lang,
-                "Cultivate ambient spiritual qi, tend medicinal plots, and erect protective formations.",
-                "Tụ hội linh khí, chăm sóc dược viên và bố trí hộ phủ đại trận.",
-                "汇聚灵气，照料药田并布置护府大阵。",
-              )}
-              iconUrl={ABODE_EMBLEM_URL}
-              realmTone={Math.max(0, data.abode_grade)}
-              testId="abode-hero-frame"
-              badge={
-                <span style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-brass-bright)" }}>
-                  {data.has_abode
-                    ? `${isRented ? uiText(lang, "Rented", "Thuê", "租住") : uiText(lang, "Cave", "Động Phủ", "洞府")} · ${uiText(lang, "Grade", "Bậc", "阶位")} ${data.abode_grade}`
-                    : uiText(lang, "Unclaimed", "Chưa khai phủ", "未开辟")}
-                </span>
+            <AbodeHeroSection
+              data={data}
+              lang={lang}
+              isRented={isRented}
+              fxStageRef={fxStageRef}
+              activeTab={activeTab}
+              onJumpSection={handleJumpSection}
+              placeTitleNode={
+                <>
+                  <span className="ttd-abode-hero-title" data-testid="abode-place-name">
+                    {placeName}
+                  </span>
+                  {data.abode_slot !== null && (
+                    <span
+                      style={{
+                        ...PILL_BADGE_STYLE,
+                        backgroundColor: "var(--ttd-lacquer-bg)",
+                        color: "var(--ttd-gold-text)",
+                        borderColor: "var(--ttd-brass-dim)",
+                      }}
+                    >
+                      {humanizeSlug(data.abode_slot)}
+                    </span>
+                  )}
+                  {data.place_id !== null && (
+                    <EntityLink
+                      entityKey={data.place_id}
+                      label={uiText(lang, "Inspect Place ›", "Xem Địa Điểm ›", "查看地点 ›")}
+                      targetKind="places"
+                    />
+                  )}
+                </>
               }
-              headerAction={
+            />
+
+            <div className="ttd-abode-two-col">
+              <div className="ttd-abode-col">
                 <AbodeHeaderActions
                   data={data}
                   lang={lang}
@@ -287,150 +388,36 @@ function AbodeScreen(props: WindowRouteProps) {
                   onRefetch={query.refetch}
                   onRunAction={runAction}
                 />
-              }
-            >
-              <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-                <div
-                  style={{
-                    width: 148,
-                    height: 92,
-                    flexShrink: 0,
-                    borderRadius: 4,
-                    overflow: "hidden",
-                    border: "1.5px solid var(--ttd-sepia-line)",
-                    backgroundColor: "var(--ttd-lacquer-deep)",
-                  }}
-                >
-                  <img
-                    src={resolveAbodePlacePlate(data.place_id)}
-                    alt={data.place_name}
-                    style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                  />
-                </div>
-
-                <div style={{ flex: 1, minWidth: 220, display: "flex", flexDirection: "column", gap: 8 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                    <span
-                      style={{
-                        fontFamily: "var(--ttd-font-heading)",
-                        fontSize: "var(--ttd-text-heading)",
-                        fontWeight: 600,
-                        color: "var(--ttd-ink-gilt)",
-                      }}
-                      data-testid="abode-place-name"
-                    >
-                      {data.place_name}
-                    </span>
-                    {data.abode_slot !== null && (
-                      <span style={PILL_BADGE_STYLE}>{humanizeSlug(data.abode_slot)}</span>
-                    )}
-                    {data.place_id !== null && (
-                      <EntityLink
-                        entityKey={data.place_id}
-                        label={data.place_name}
-                        targetKind="places"
-                      />
-                    )}
-                  </div>
-
-                  <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
-                      gap: 6,
-                    }}
-                  >
-                    <div style={KPI_BOX_STYLE}>
-                      <span style={{ ...SUBTLE_LABEL_STYLE, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                        <img src={ABODE_HUD_QI_URL} alt="" aria-hidden="true" width={12} height={12} />
-                        {uiText(lang, "Qi Density", "Mật độ linh khí", "灵气浓度")}
-                      </span>
-                      <span style={KPI_VALUE_STYLE} data-testid="abode-qi-density">
-                        {formatNum(data.qi_density, 2)}x
-                      </span>
-                    </div>
-                    <div style={KPI_BOX_STYLE}>
-                      <span style={{ ...SUBTLE_LABEL_STYLE, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                        <img src={ABODE_HUD_SECT_URL} alt="" aria-hidden="true" width={12} height={12} />
-                        {uiText(lang, "Tu Linh Array", "Tụ Linh Trận", "聚灵阵")}
-                      </span>
-                      <span style={KPI_VALUE_STYLE} data-testid="abode-array-level">
-                        {uiText(lang, `Lv. ${data.array_level}`, `Cấp ${data.array_level}`, `${data.array_level}级`)}
-                      </span>
-                    </div>
-                    <div style={KPI_BOX_STYLE}>
-                      <span style={SUBTLE_LABEL_STYLE}>
-                        {uiText(lang, "Unpaid Seasons", "Quý nợ thuê", "欠费季数")}
-                      </span>
-                      <span
-                        style={{
-                          ...KPI_VALUE_STYLE,
-                          color:
-                            data.unpaid_seasons > 0
-                              ? "var(--ttd-cinnabar-light)"
-                              : "var(--ttd-jade)",
-                        }}
-                      >
-                        {data.unpaid_seasons}
-                      </span>
-                    </div>
-                    <div style={KPI_BOX_STYLE}>
-                      <span style={{ ...SUBTLE_LABEL_STYLE, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                        <img src={ABODE_HUD_LT_URL} alt="" aria-hidden="true" width={12} height={12} />
-                        {uiText(lang, "Player Balance", "Linh thạch", "灵石余额")}
-                      </span>
-                      <span style={KPI_VALUE_STYLE} data-testid="abode-balance">
-                        {formatLt(data.player_balance)}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="ttd-kit-bar-trough" style={{ height: 10 }}>
-                    <div
-                      style={{
-                        height: "100%",
-                        width: `${qiPct.toFixed(1)}%`,
-                        backgroundColor: "var(--ttd-cult-bar-fill)",
-                        borderRadius: 2,
-                      }}
-                    />
-                  </div>
-                </div>
+                <AbodePlotsSection
+                  data={data}
+                  lang={lang}
+                  activeHerb={activeHerb}
+                  onSelectHerb={setSelectedHerb}
+                  recipeIds={recipeIds}
+                  activeRecipe={activeRecipe}
+                  onSelectRecipe={setSelectedRecipe}
+                  herbMetaMap={herbMetaMap}
+                  recipeMetaMap={recipeMetaMap}
+                  busyCmd={busyOrLocked}
+                  onRunAction={runAction}
+                />
               </div>
 
-              <BuildPreflightStrip
-                items={preflightItems}
-                lang={lang}
-                compact
-                testId="abode-preflight"
-              />
-            </IllustratedFrame>
-
-            <div style={ABODE_TWO_COL_STYLE}>
-              <AbodePlotsSection
-                data={data}
-                lang={lang}
-                activeHerb={activeHerb}
-                onSelectHerb={setSelectedHerb}
-                recipeIds={recipeIds}
-                activeRecipe={activeRecipe}
-                onSelectRecipe={setSelectedRecipe}
-                busyCmd={busyOrLocked}
-                onRunAction={runAction}
-              />
-              <AbodeWorksSection
-                data={data}
-                lang={lang}
-                sleepSeasons={sleepSeasons}
-                onChangeSleepSeasons={setSleepSeasons}
-                busyCmd={busyOrLocked}
-                onRunAction={runAction}
-              />
+              <div className="ttd-abode-col">
+                <AbodeWorksSection
+                  data={data}
+                  lang={lang}
+                  sleepSeasons={sleepSeasons}
+                  onChangeSleepSeasons={setSleepSeasons}
+                  busyCmd={busyOrLocked}
+                  onRunAction={runAction}
+                />
+              </div>
             </div>
           </>
         )}
       </div>
-    </div>
+    </FullScreenParchmentShell>
   );
 }
 

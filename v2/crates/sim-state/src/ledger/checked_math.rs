@@ -144,6 +144,37 @@ pub(super) fn checked_non_player_debit(available: f64, actual: f64, label: &str)
     Ok(next)
 }
 
+/// Credits `delta` onto a non-player balance or book counter `cur`, failing closed on non-finite
+/// operands, overflow, or IEEE-754 precision absorption (`delta > 0.0` lost or distorted `> 1e-6`).
+pub(super) fn checked_non_player_credit(cur: f64, delta: f64, label: &str) -> SimResult<f64> {
+    if !cur.is_finite() || !delta.is_finite() || delta < 0.0 {
+        return Err(SimError::Invariant {
+            reason: format!("invalid non-player credit in {label}: {cur} + {delta}"),
+        });
+    }
+    if delta == 0.0 {
+        return Ok(cur);
+    }
+    let next = checked_f64_add(cur, delta, label)?;
+    let absorbed = next == cur && (delta >= SUB_ULP_DUST || cur.abs() >= EXACT_FRAC_CEILING);
+    if absorbed || ((next - cur) - delta).abs() > 1e-6 {
+        return Err(SimError::Invariant {
+            reason: format!("{label} non-player credit lost precision: {cur} + {delta} -> {next}"),
+        });
+    }
+    Ok(next)
+}
+
+/// Rejects an empty `mint`/`burn` cause key so Formula H books can never drop or record `""`.
+pub(super) fn checked_book_cause(cause_key: &str, label: &str) -> SimResult<()> {
+    if cause_key.is_empty() {
+        return Err(SimError::Invariant {
+            reason: format!("empty cause key in {label}"),
+        });
+    }
+    Ok(())
+}
+
 /// Credits a fractional remainder `frac` onto `cur` while verifying round-trip exactness
 /// within `1e-9` and rejecting complete absorption above `2^35` or `>= 1e-12`.
 pub(super) fn checked_fractional_credit(cur: f64, frac: f64, label: &str) -> SimResult<f64> {
@@ -186,7 +217,7 @@ pub(super) fn checked_counter_add(
     label: &str,
 ) -> SimResult<f64> {
     let cur = map.get(key).copied().unwrap_or(0.0);
-    checked_f64_add(cur, delta, label)
+    checked_non_player_credit(cur, delta, label)
 }
 
 /// Floors a non-negative player operation amount to whole stones and enforces `<= 2^53`.

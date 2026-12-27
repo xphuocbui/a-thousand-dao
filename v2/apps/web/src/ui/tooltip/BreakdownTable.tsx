@@ -6,7 +6,7 @@
 
 import type { CSSProperties } from "react";
 import type { Breakdown, BreakdownOp } from "@ttd/bridge-types";
-import type { L10nStore } from "../../l10n/index.js";
+import { PSEUDO_LOCALE, trUiText, type L10nStore, type SupportedUiLocale } from "../../l10n/index.js";
 
 export interface BreakdownTableProps {
   readonly breakdown: Breakdown;
@@ -62,7 +62,7 @@ function labelForKey(l10n: L10nStore | undefined, key: string): string {
   }
   return key
     .replace(/[._:]/g, " ")
-    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+    .replace(/(^|[\s/(-])(\p{L})/gu, (_m, sep: string, ch: string) => `${sep}${ch.toUpperCase()}`);
 }
 
 function formatOpSymbol(op: BreakdownOp): string {
@@ -89,12 +89,32 @@ function formatNum(value: number, localeTag: string): string {
   if (!Number.isFinite(value)) {
     return "0";
   }
-  return Math.abs(value) >= 100
-    ? value.toLocaleString(localeTag, { maximumFractionDigits: 1 })
-    : value.toLocaleString(localeTag, { maximumFractionDigits: 2 });
+  const clean = Math.abs(value) < 1e-6 ? 0 : value;
+  const out =
+    Math.abs(clean) >= 100
+      ? clean.toLocaleString(localeTag, { maximumFractionDigits: 1 })
+      : clean.toLocaleString(localeTag, { maximumFractionDigits: 2 });
+  return /^-0(?:[.,]0+)?$/.test(out) ? "0" : out;
 }
 
-/** Renders ordered calculation steps with clamp/floor/ceil badges and running totals. */
+function localizeBoundBadge(raw: string, l10n: L10nStore | undefined): string {
+  const rawLoc = l10n?.activeLocale() ?? "en";
+  const lang: SupportedUiLocale =
+    rawLoc === "vi" || rawLoc === "zh_CN" || rawLoc === PSEUDO_LOCALE ? rawLoc : "en";
+  const norm = raw.trim().toLowerCase();
+  if (norm === "min" || norm === "floor" || norm === "lower") {
+    return trUiText(lang, "Min", "Sàn", "下限", l10n);
+  }
+  if (norm === "max" || norm === "ceil" || norm === "upper" || norm === "cap") {
+    return trUiText(lang, "Max", "Trần", "上限", l10n);
+  }
+  if (norm === "clamp") {
+    return trUiText(lang, "Clamped", "Giới hạn", "限幅", l10n);
+  }
+  return labelForKey(l10n, raw);
+}
+
+/** Renders ordered calculation steps with localized clamp/floor/ceil badges and running totals. */
 export function BreakdownTable({ breakdown, l10n }: BreakdownTableProps) {
   const localeTag = localeTagFor(l10n);
   return (
@@ -112,25 +132,25 @@ export function BreakdownTable({ breakdown, l10n }: BreakdownTableProps) {
               </td>
               <td style={CELL_STYLE}>
                 <span>{labelForKey(l10n, step.label_key)}</span>
-                {step.source_key !== null && (
+                {step.source_key != null && (
                   <span style={{ marginLeft: 4, color: "var(--ttd-bone-muted)", fontSize: "var(--ttd-text-xs)" }}>
                     ({labelForKey(l10n, step.source_key)})
                   </span>
                 )}
-                {step.clamped_side !== null && (
-                  <span style={BADGE_STYLE}>{step.clamped_side}</span>
+                {step.clamped_side != null && (
+                  <span style={BADGE_STYLE}>{localizeBoundBadge(step.clamped_side, l10n)}</span>
                 )}
-                {step.bound_kind !== null && step.clamped_side === null && (
+                {step.bound_kind != null && step.clamped_side == null && (
                   <span style={{ ...BADGE_STYLE, borderColor: "var(--ttd-brass)", color: "var(--ttd-brass)" }}>
-                    {step.bound_kind}
+                    {localizeBoundBadge(step.bound_kind, l10n)}
                   </span>
                 )}
               </td>
               <td style={{ ...CELL_STYLE, textAlign: "right", color: "var(--ttd-parchment)" }}>
-                {step.pct !== null ? `${formatNum(step.pct, localeTag)}%` : formatNum(step.value, localeTag)}
+                {step.pct != null ? `${formatNum(step.pct, localeTag)}%` : formatNum(step.value, localeTag)}
               </td>
               <td style={{ ...CELL_STYLE, textAlign: "right", color: "var(--ttd-bone-muted)" }}>
-                {step.after !== null ? `→ ${formatNum(step.after, localeTag)}` : ""}
+                {step.after != null ? `→ ${formatNum(step.after, localeTag)}` : ""}
               </td>
             </tr>
           ))}

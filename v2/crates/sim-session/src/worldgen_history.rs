@@ -700,7 +700,7 @@ pub(crate) fn hydrate_authored_people_and_beasts(
             hatched: Some(true),
             is_natal: Some(false),
             tu_vi: 0.0,
-            nickname: Some(String::new()),
+            nickname: None,
             portrait_path: hb
                 .extra
                 .get("portrait_path")

@@ -1,5 +1,9 @@
 # Project rules for Antigravity sessions
 
+> **ACTIVE PRIMARY BRANCH (`main-rust`)**
+> - **`main-rust`** is now the **new primary/main development branch** for *Ten Thousand Daos* (v2 Rust + Electron + Web rewrite, promoted after Waves 16–23b closeout).
+> - Legacy Godot branch **`main`** is **kept intact (do not delete or overwrite)** until explicitly confirmed ready for deprecation; do not commit new v2 feature work to `main`.
+
 `AGENTS.md` and `.agents/` (Antigravity Game Studios, same 1.3.0 base as `.claude/`)
 carry the studio rules, skills and agents. This file adds what is specific to this repo.
 How the two studio layers fit, how to update them (`/update-studio`) and how to fix

@@ -28,6 +28,54 @@ use super::{
     extract_way_nodes_open, len_u32, resolve_person_id,
 };
 
+/// Returns `true` iff `pending_way_glimpse` represents a fixed single-Way grant (tribulation
+/// reward, pinned story way, or single-offer Dao slip) where rerolling is disallowed (`IC-W17-M3-01`).
+#[must_use]
+pub(crate) fn is_fixed_way_glimpse(pending: &Value) -> bool {
+    let offer_count = pending
+        .get("offers")
+        .or_else(|| pending.get("offer"))
+        .and_then(Value::as_array)
+        .map_or(0, Vec::len);
+    let has_pinned = pending
+        .get("pinned_way_id")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .is_some_and(|s| !s.is_empty());
+    let has_way_id = pending
+        .get("way_id")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .is_some_and(|s| !s.is_empty());
+    pending.get("fixed_offer").and_then(Value::as_bool) == Some(true)
+        || has_pinned
+        || pending.get("slot_key").and_then(Value::as_str) == Some("tribulation_reward")
+        || pending
+            .get("source_event")
+            .and_then(Value::as_str)
+            .is_some_and(|s| {
+                s.starts_with("tribulation_reward:")
+                    || (s.starts_with("dao_slip:") && offer_count <= 1)
+            })
+        || (offer_count <= 1 && has_way_id)
+}
+
+/// Returns the fixed single-Way ID for a pending glimpse, or `None` for rerollable multi-offer
+/// glimpses (`RC17-5C-01`, `IC-W17-M3-01`).
+#[must_use]
+pub(crate) fn fixed_way_glimpse_id(pending: &Value) -> Option<String> {
+    if !is_fixed_way_glimpse(pending) {
+        return None;
+    }
+    pending
+        .get("way_id")
+        .or_else(|| pending.get("pinned_way_id"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+}
+
 /// Builds columnar static topology for all 8,066 Dao Do v5 nodes, 8,933 edges, and cluster hulls.
 #[must_use]
 pub fn build_dao_do_topology(gd: &GameData) -> DaoDoTopologyView {
@@ -274,15 +322,7 @@ pub fn build_dao_do_state_for_host_seed(q: &DaoStateQuery<'_>) -> Option<DaoDoVi
     let has_pending_glimpse = is_player
         && !sim_story::events::pulse::is_empty_pending_event(&session.pending_way_glimpse);
     let pending_glimpse_way_id = has_pending_glimpse
-        .then(|| {
-            session
-                .pending_way_glimpse
-                .get("way_id")
-                .or_else(|| session.pending_way_glimpse.get("pinned_way_id"))
-                .and_then(Value::as_str)
-                .filter(|s| !s.is_empty())
-                .map(str::to_owned)
-        })
+        .then(|| fixed_way_glimpse_id(&session.pending_way_glimpse))
         .flatten();
     let mut capabilities = sim_rules::dao::person_capabilities(person);
     if let Some(g) = dao_graph {
@@ -298,6 +338,35 @@ pub fn build_dao_do_state_for_host_seed(q: &DaoStateQuery<'_>) -> Option<DaoDoVi
     }
     capabilities.sort();
     capabilities.dedup();
+    let pending_glimpse_rerolls_used = if has_pending_glimpse {
+        session
+            .pending_way_glimpse
+            .get("rerolls_used")
+            .and_then(Value::as_u64)
+            .map_or(0_u32, |n| n.min(u64::from(u32::MAX)) as u32)
+    } else {
+        0
+    };
+    let dao_focus_category = person
+        .extras
+        .get("dao_focus_category")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .or_else(|| {
+            has_pending_glimpse
+                .then(|| {
+                    session
+                        .pending_way_glimpse
+                        .get("focus_category")
+                        .and_then(Value::as_str)
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_owned)
+                })
+                .flatten()
+        });
     Some(DaoDoView {
         person_id: person.id.clone(),
         budget: DaoPointBudgetDto {
@@ -320,6 +389,8 @@ pub fn build_dao_do_state_for_host_seed(q: &DaoStateQuery<'_>) -> Option<DaoDoVi
         pending_glimpse_way_id,
         is_player,
         capabilities,
+        pending_glimpse_rerolls_used,
+        dao_focus_category,
     })
 }
 

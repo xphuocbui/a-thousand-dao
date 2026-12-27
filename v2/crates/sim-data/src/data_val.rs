@@ -7,6 +7,19 @@
 use serde_json::Value;
 use sim_core::OrdMap;
 
+use crate::loader::OrderedKeyTree;
+
+/// Returns `true` when `key` is an inline documentation-comment key (`_doc`, `_why`,
+/// `_formula`, `_notes`, `_doc_*`, `_retired_*`, or `_*_doc`) that carries no gameplay semantics.
+#[must_use]
+pub fn is_doc_key(key: &str) -> bool {
+    key.starts_with('_')
+        && (matches!(key, "_doc" | "_why" | "_formula" | "_notes")
+            || key.starts_with("_doc_")
+            || key.starts_with("_retired_")
+            || key.ends_with("_doc"))
+}
+
 /// Compact deterministic data value with zero dependency on `serde_json::Value`.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub enum DataVal {
@@ -23,7 +36,7 @@ pub enum DataVal {
     Str(String),
     /// JSON array preserving element order.
     List(Vec<DataVal>),
-    /// JSON object with keys canonically sorted alphabetically (via `serde_json::Map` `BTreeMap`)
+    /// JSON object preserving authored insertion order (when loaded with [`OrderedKeyTree`])
     /// and stored deterministically in [`OrdMap`].
     Map(Box<OrdMap<String, DataVal>>),
 }
@@ -32,6 +45,31 @@ impl DataVal {
     /// Converts a [`serde_json::Value`] into a compact [`DataVal`].
     #[must_use]
     pub fn from_json(value: &Value) -> Self {
+        Self::from_json_inner(value, None, false)
+    }
+
+    /// Converts a [`serde_json::Value`] into a compact [`DataVal`], recursively omitting
+    /// inline documentation-comment keys ([`is_doc_key`]).
+    #[must_use]
+    pub fn from_json_strip_docs(value: &Value) -> Self {
+        Self::from_json_inner(value, None, true)
+    }
+
+    /// Converts a [`serde_json::Value`] into a compact [`DataVal`], preserving authored JSON
+    /// key insertion order from `order` when available.
+    #[must_use]
+    pub fn from_json_ordered(value: &Value, order: Option<&OrderedKeyTree>) -> Self {
+        Self::from_json_inner(value, order, false)
+    }
+
+    /// Converts a [`serde_json::Value`] into a compact [`DataVal`], preserving authored JSON
+    /// key insertion order from `order` and recursively omitting [`is_doc_key`] entries.
+    #[must_use]
+    pub fn from_json_ordered_strip_docs(value: &Value, order: Option<&OrderedKeyTree>) -> Self {
+        Self::from_json_inner(value, order, true)
+    }
+
+    fn from_json_inner(value: &Value, order: Option<&OrderedKeyTree>, strip_docs: bool) -> Self {
         match value {
             Value::Null => Self::Null,
             Value::Bool(b) => Self::Bool(*b),
@@ -46,16 +84,43 @@ impl DataVal {
             }
             Value::String(s) => Self::Str(s.clone()),
             Value::Array(arr) => {
+                let child_orders = order.and_then(OrderedKeyTree::as_array);
                 let mut list = Vec::with_capacity(arr.len());
-                for item in arr {
-                    list.push(Self::from_json(item));
+                for (idx, item) in arr.iter().enumerate() {
+                    let child_ord = child_orders.and_then(|s| s.get(idx));
+                    list.push(Self::from_json_inner(item, child_ord, strip_docs));
                 }
                 Self::List(list)
             }
             Value::Object(obj) => {
                 let mut map = OrdMap::with_capacity(obj.len());
-                for (k, v) in obj {
-                    map.insert(k.clone(), Self::from_json(v));
+                if let Some(entries) = order.and_then(OrderedKeyTree::as_object_order) {
+                    for (k, child_ord) in entries {
+                        if strip_docs && is_doc_key(k) {
+                            continue;
+                        }
+                        if let Some(v) = obj.get(k) {
+                            map.insert(
+                                k.clone(),
+                                Self::from_json_inner(v, Some(child_ord), strip_docs),
+                            );
+                        }
+                    }
+                    for (k, v) in obj {
+                        if strip_docs && is_doc_key(k) {
+                            continue;
+                        }
+                        if !map.contains_key(k) {
+                            map.insert(k.clone(), Self::from_json_inner(v, None, strip_docs));
+                        }
+                    }
+                } else {
+                    for (k, v) in obj {
+                        if strip_docs && is_doc_key(k) {
+                            continue;
+                        }
+                        map.insert(k.clone(), Self::from_json_inner(v, None, strip_docs));
+                    }
                 }
                 Self::Map(Box::new(map))
             }

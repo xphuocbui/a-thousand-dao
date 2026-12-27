@@ -421,6 +421,65 @@ function saveRecoverySnapshot({
   return wroteAny;
 }
 
+/**
+ * Inspects `crash-recovery.ttd2` (and `.bak`) on cold launch (`RC16-6-02`).
+ * When a valid snapshot exists, promotes it atomically into the next rotating
+ * `autosave_N.ttd2` (unless byte-identical to the newest valid autosave) and
+ * preserves the recovery file so the initial `SimHost` can also restore it.
+ */
+function inspectAndPromoteCrashRecovery(recoveryPath, savesDir) {
+  let sawAnyFile = false;
+  let validRaw = null;
+  let sourcePath = null;
+  for (const candidate of [recoveryPath, `${recoveryPath}.bak`]) {
+    if (!candidate) continue;
+    try {
+      const st = fs.lstatSync(candidate);
+      if (!st.isFile()) continue;
+      sawAnyFile = true;
+      if (st.size <= TTD2_HEADER_LEN || st.size > MAX_TTD2_FILE_BYTES) continue;
+      const raw = fs.readFileSync(candidate);
+      if (isValidTtd2Buffer(raw)) {
+        validRaw = raw;
+        sourcePath = candidate;
+        break;
+      }
+    } catch {
+      // Missing or unreadable candidate.
+    }
+  }
+  if (validRaw === null || sourcePath === null) {
+    return { hasRecovery: false, sawCorruptFiles: sawAnyFile, sourcePath: null, promotedPath: null };
+  }
+  let promotedPath = null;
+  if (savesDir) {
+    try {
+      const lastSlot = readAutosaveRingLastSlot(savesDir);
+      let identical = false;
+      if (lastSlot >= 1 && lastSlot <= AUTOSAVE_RING_SLOTS) {
+        const latestAuto = path.join(savesDir, `autosave_${lastSlot}.ttd2`);
+        try {
+          const existing = fs.readFileSync(latestAuto);
+          identical = existing.equals(validRaw);
+        } catch {
+          identical = false;
+        }
+      }
+      if (!identical) {
+        const target = pickNextAutosavePath(savesDir);
+        writeAtomicFile(target, validRaw);
+        promotedPath = target;
+      }
+    } catch (err) {
+      console.warn(
+        "[sim-process] failed to promote crash-recovery snapshot:",
+        err instanceof Error ? err.message : String(err),
+      );
+    }
+  }
+  return { hasRecovery: true, sawCorruptFiles: false, sourcePath, promotedPath };
+}
+
 module.exports = {
   AUTOSAVE_RING_SLOTS,
   writeAtomicFile,
@@ -430,4 +489,5 @@ module.exports = {
   isPoisonedFault,
   isValidTtd2Buffer,
   saveRecoverySnapshot,
+  inspectAndPromoteCrashRecovery,
 };

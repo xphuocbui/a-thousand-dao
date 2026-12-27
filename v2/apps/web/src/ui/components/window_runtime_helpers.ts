@@ -231,6 +231,9 @@ const USER_ERROR_FALLBACKS: Readonly<Record<string, readonly [string, string, st
   contact_hostile: ["That contact is too hostile to cooperate.", "Đối phương quá thù địch nên từ chối hợp tác.", "对方敌意过深，拒绝合作。"],
   contact_unavailable: ["Choose another living cultivator at this location.", "Hãy chọn tu sĩ khác đang có mặt tại đây.", "请选择同地点的其他在世修士。"],
   missing_context: ["Select a clue and contact first.", "Hãy chọn manh mối và người đối chiếu trước.", "请先选择线索与核验联系人。"],
+  host_storage_required: ["Save data must be loaded from local storage.", "Dữ liệu lưu cần được tải từ bộ nhớ cục bộ.", "存档数据需从本地存储读取。"],
+  invalid_talisman_category: ["This talisman cannot be slotted into combat.", "Phù lục này không thể trang bị cho chiến đấu.", "该符箓不可装配至战斗槽位。"],
+  realm_too_low: ["Your cultivation realm is too low for this action.", "Cảnh giới tu vi hiện tại chưa đủ.", "当前修为境界不足。"],
 };
 
 const SNAKE_CODE_RE = /^[a-z][a-z0-9_]*$/;

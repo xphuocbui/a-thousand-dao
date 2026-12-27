@@ -22,11 +22,9 @@ impl SeasonMatchCache {
             .and_then(Value::as_object)
         {
             for (k, e) in claims_obj {
-                let active = e
-                    .get("until_season")
-                    .and_then(Value::as_i64)
-                    .is_none_or(|u| u >= abs_season);
-                if active && let Ok(pid) = k.parse::<PersonId>() {
+                if crate::events::claims::is_persisted_claim_active(e, abs_season)
+                    && let Ok(pid) = k.parse::<PersonId>()
+                {
                     let owner_ref = e
                         .get("ref_id")
                         .or_else(|| e.get("ref"))

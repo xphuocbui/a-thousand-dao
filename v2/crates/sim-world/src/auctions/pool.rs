@@ -3,7 +3,7 @@
 //! Mirrors `src/gameplay/economy/market_auctions_pool.gd`.
 
 use serde_json::{Map, Value, json};
-use sim_core::{ItemId, OrdMap, PersonId, PlaceId, SectId, fnv1a_32_str, gmath};
+use sim_core::{GodotPcg32, ItemId, OrdMap, PersonId, PlaceId, SectId, gmath};
 use sim_state::{FeeLotKey, Holder, WorldDb, parse_prefixed_id};
 
 use crate::bilingual::{BilingualEvent, log_bilingual};
@@ -40,11 +40,19 @@ pub fn effective_stagger_mod(auction_mult: f64) -> i64 {
     }
 }
 
+fn schedule_phase(place_id: &str, m: i64) -> i64 {
+    if m <= 1 {
+        return 0;
+    }
+    let hi = (m.min(i64::from(i32::MAX)) - 1) as i32;
+    i64::from(GodotPcg32::keyed_str(&format!("auc_sched:{place_id}")).randi_range(0, hi))
+}
+
 /// True when `place_id` is scheduled to fire an auction on absolute season `s_abs`.
 #[must_use]
 pub fn is_scheduled_season(place_id: &str, s_abs: i64, stagger_mod: i64) -> bool {
     let m = stagger_mod.max(1);
-    let phase = i64::from(fnv1a_32_str(&format!("auc_sched:{place_id}"))) % m;
+    let phase = schedule_phase(place_id, m);
     gmath::posmod(s_abs + phase, m) == 0
 }
 
@@ -52,7 +60,7 @@ pub fn is_scheduled_season(place_id: &str, s_abs: i64, stagger_mod: i64) -> bool
 #[must_use]
 pub fn next_fire_season(place_id: &str, s_abs: i64, stagger_mod: i64) -> i64 {
     let m = stagger_mod.max(1);
-    let phase = i64::from(fnv1a_32_str(&format!("auc_sched:{place_id}"))) % m;
+    let phase = schedule_phase(place_id, m);
     let rem = gmath::posmod(s_abs + phase, m);
     if rem == 0 { s_abs } else { s_abs + (m - rem) }
 }
@@ -339,7 +347,7 @@ pub fn regional_bidder_pool(
     pool.into_iter().map(|(pid, _)| pid).collect()
 }
 
-fn market_regions_for(db: &WorldDb, region_id: &str) -> Vec<String> {
+pub(super) fn market_regions_for(db: &WorldDb, region_id: &str) -> Vec<String> {
     if region_id.is_empty() {
         return Vec::new();
     }
@@ -364,7 +372,13 @@ fn market_regions_for(db: &WorldDb, region_id: &str) -> Vec<String> {
 }
 
 /// Builds a per-market sorted bidder pool in one pass over `db.living()` using dense place lookups.
-pub(crate) fn build_region_bidder_pool_for(db: &WorldDb, region_id: &str) -> Vec<(PersonId, i64)> {
+/// Appends continent-wide Great-Seat visitors strictly iff `is_great_seat == true` (`RC16-3A-P1-04`).
+pub(crate) fn build_region_bidder_pool_for(
+    db: &WorldDb,
+    region_id: &str,
+    is_great_seat: bool,
+    market_sect_id: &str,
+) -> Vec<(PersonId, i64)> {
     let mkt_regs = market_regions_for(db, region_id);
     let mut match_place = vec![false; db.places.next_id() as usize + 1];
     if !region_id.is_empty() {
@@ -413,15 +427,9 @@ pub(crate) fn build_region_bidder_pool_for(db: &WorldDb, region_id: &str) -> Vec
         }
     }
     pool.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp_lex(b.0)));
-    if !region_id.is_empty()
-        && let Some(msid) = db.auctions.iter().find_map(|(_, a)| {
-            (a.is_great_seat
-                && a.region_id == region_id
-                && matches!(a.status.as_str(), "open" | "announced"))
-            .then(|| a.market_sect_id.clone())
-        })
-    {
-        super::pool_visitors::append_great_seat_visitors(db, region_id, Some(&msid), &mut pool);
+    if is_great_seat && !region_id.is_empty() {
+        let msid_opt = (!market_sect_id.is_empty()).then_some(market_sect_id);
+        super::pool_visitors::append_great_seat_visitors(db, region_id, msid_opt, &mut pool);
     }
     pool
 }

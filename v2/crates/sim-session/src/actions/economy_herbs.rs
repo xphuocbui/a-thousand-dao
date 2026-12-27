@@ -7,8 +7,12 @@ use sim_rules::character::{linh_can::LinhCan, rules::field_plots};
 use sim_rules::crafting::herbs::{
     herb_def_from_gd, herb_equiv_params_from_gd, is_seed_allowed_at_realm, value_at,
 };
+use sim_state::{Holder, MarketKey, MoneyCause};
 
-use crate::actions::{ActionCtx, ack, can_alloc_table_ids, err};
+use crate::actions::land_density::herb_fit_at_place;
+use crate::actions::{
+    ActionCtx, ack, can_alloc_table_ids, err, item_template_id, parse_item_id, parse_place_id,
+};
 
 fn parse_plot_index(val: Option<&Value>) -> Option<usize> {
     let v = val?;
@@ -75,22 +79,119 @@ fn active_plot_cap(ctx: &ActionCtx<'_>, gd: &GameData, pid: sim_core::PersonId) 
         .max(1.0) as usize
 }
 
+/// Resolves the canonical regional market ID (`"mk:s..."`) & pool key for `pid`'s home place.
+fn resolve_home_market_info(
+    ctx: &ActionCtx<'_>,
+    pid: sim_core::PersonId,
+) -> (Option<String>, Option<MarketKey>) {
+    let place_s = ctx.db.people.get(pid).and_then(|p| {
+        p.home_id
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .or(p.location_id.as_deref())
+    });
+    let reg_id = place_s
+        .and_then(parse_place_id)
+        .and_then(|lid| ctx.db.places.get(lid))
+        .and_then(|pl| pl.region_id.clone());
+    if let Some(rid) = reg_id.as_deref() {
+        let mk_id = sim_world::economy::market_of_region(ctx.db, rid);
+        if let Some(stripped) = mk_id.strip_prefix("mk:")
+            && ctx.db.markets.contains_key(&mk_id)
+        {
+            return (Some(mk_id.clone()), Some(MarketKey(stripped.to_owned())));
+        }
+        if let Some((k, _)) = ctx
+            .db
+            .markets
+            .iter()
+            .find(|(_, m)| match m.fields.get("regions") {
+                Some(Value::Array(arr)) => arr.iter().any(|v| v.as_str() == Some(rid)),
+                Some(Value::Object(map)) => map.contains_key(rid),
+                _ => false,
+            })
+        {
+            let stripped = k.strip_prefix("mk:").unwrap_or(k.as_str());
+            return (Some(k.clone()), Some(MarketKey(stripped.to_owned())));
+        }
+    }
+    if let Some(sid) = ctx
+        .db
+        .people
+        .get(pid)
+        .and_then(|p| p.sect_id.as_deref())
+        .filter(|s| !s.is_empty())
+    {
+        let mk_id = format!("mk:{sid}");
+        if ctx.db.markets.contains_key(&mk_id) {
+            return (Some(mk_id), Some(MarketKey(sid.to_owned())));
+        }
+    }
+    (None, None)
+}
+
 pub(super) fn handle_plant_herb(
     pid: sim_core::PersonId,
     herb_id: &str,
     plot_index: Option<usize>,
+    transplant_item: Option<&str>,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
     let Some(gd) = ctx.game_data else {
         return err("no_data", "game data not loaded");
     };
-    let Some(hdef) = (!herb_id.is_empty() && !herb_id.starts_with("__"))
-        .then(|| gd.items_herbs.herbs.get_by_key(herb_id))
+    let p_str = pid.to_string();
+    // RC16-5A-03 (`herb_field.gd:121-196`): support transplanting an owned unplanted `"herb"`
+    // item (preserving `it.age`) OR buying a seed via `seed_price` LT (consuming an existing
+    // `"seed"|"herb_seed"` inventory stack first when held for backwards compatibility).
+    let transplant_raw = transplant_item
+        .map(str::trim)
+        .filter(|s| s.starts_with('i'))
+        .or_else(|| {
+            let trimmed = herb_id.trim();
+            trimmed.starts_with('i').then_some(trimmed)
+        });
+    let transplant_iid = if let Some(raw) = transplant_raw {
+        let Some(iid) = parse_item_id(raw) else {
+            return err("not_owned", format!("You do not own herb '{raw}'."));
+        };
+        let Some(it) = ctx.db.items.get(iid).filter(|it| {
+            it.owner_id.as_deref() == Some(p_str.as_str())
+                && it.kind.as_deref() == Some("herb")
+                && it.qty.unwrap_or(0.0) > 0.0
+                && it.lost != Some(true)
+                && it.bound != Some(true)
+                && it.reserved != Some(true)
+                && it.consigned != Some(true)
+                && it.extras.get("destroyed_year").is_none_or(Value::is_null)
+        }) else {
+            return err("not_owned", format!("You do not own herb '{raw}'."));
+        };
+        if parse_plot_index(it.plot.as_ref()).is_some() {
+            return err("already_planted", "That herb is already planted.");
+        }
+        Some(iid)
+    } else {
+        None
+    };
+    let resolved_herb_id: String = if let Some(tiid) = transplant_iid {
+        ctx.db
+            .items
+            .get(tiid)
+            .map(|it| item_template_id(it).to_owned())
+            .unwrap_or_default()
+    } else {
+        herb_id.trim().to_owned()
+    };
+    let Some(hdef) = (!resolved_herb_id.is_empty() && !resolved_herb_id.starts_with("__"))
+        .then(|| gd.items_herbs.herbs.get_by_key(&resolved_herb_id))
         .flatten()
     else {
-        return err("unknown_herb", format!("Unknown herb '{herb_id}'."));
+        return err(
+            "unknown_herb",
+            format!("Unknown herb '{resolved_herb_id}'."),
+        );
     };
-    let p_str = pid.to_string();
     let mut used_plot_indices = std::collections::BTreeSet::new();
     for &iid in ctx.db.items_by_owner(&p_str) {
         if let Some(it) = ctx.db.items.get(iid)
@@ -103,34 +204,36 @@ pub(super) fn handle_plant_herb(
             used_plot_indices.insert(pl);
         }
     }
-    let (has_abode, at_home, has_cap14, realm_idx, legacy_occ) = match ctx.db.people.get(pid) {
-        Some(p) => {
-            let h = p.home_id.as_deref().unwrap_or("");
-            let res_g = p
-                .extras
-                .get("residence_grade")
-                .and_then(Value::as_i64)
-                .unwrap_or(0);
-            let eff_grade = p.abode_grade.unwrap_or(0).max(res_g);
-            let cap14 = sim_rules::dao::person_capabilities(p).contains(&14);
-            let mut occ = used_plot_indices.clone();
-            if let Some(arr) = p.extras.get("herb_plots").and_then(Value::as_array) {
-                for (i, v) in arr.iter().enumerate() {
-                    if !v.is_null() {
-                        occ.insert(i);
+    let (home_id, has_abode, at_home, has_cap14, realm_idx, legacy_occ) =
+        match ctx.db.people.get(pid) {
+            Some(p) => {
+                let h = p.home_id.clone().unwrap_or_default();
+                let res_g = p
+                    .extras
+                    .get("residence_grade")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(0);
+                let eff_grade = p.abode_grade.unwrap_or(0).max(res_g);
+                let cap14 = sim_rules::dao::person_capabilities(p).contains(&14);
+                let mut occ = used_plot_indices.clone();
+                if let Some(arr) = p.extras.get("herb_plots").and_then(Value::as_array) {
+                    for (i, v) in arr.iter().enumerate() {
+                        if !v.is_null() {
+                            occ.insert(i);
+                        }
                     }
                 }
+                (
+                    h.clone(),
+                    !h.is_empty() && eff_grade >= 1,
+                    !h.is_empty() && p.location_id.as_deref() == Some(h.as_str()),
+                    cap14,
+                    p.realm_index,
+                    occ,
+                )
             }
-            (
-                !h.is_empty() && eff_grade >= 1,
-                !h.is_empty() && p.location_id.as_deref() == Some(h),
-                cap14,
-                p.realm_index,
-                occ,
-            )
-        }
-        None => return err("no_player", "character missing"),
-    };
+            None => return err("no_player", "character missing"),
+        };
     if !has_abode {
         return err(
             "no_abode",
@@ -139,6 +242,19 @@ pub(super) fn handle_plant_herb(
     }
     if field_must_be_home(gd) && !at_home && !has_cap14 {
         return err("not_at_abode", "Return to your abode to plant herbs.");
+    }
+    // RC16-5A-03: enforce Formula G climate/element/density fit (`HerbFit.plantable`).
+    if let Some(home_pl) = parse_place_id(&home_id).and_then(|lid| ctx.db.places.get(lid)) {
+        let fit = herb_fit_at_place(gd, hdef, home_pl, ctx.db);
+        if !fit.plantable {
+            return err(
+                "unplantable_climate",
+                format!(
+                    "{} cannot grow at this abode (fit {:.2}).",
+                    hdef.name, fit.fit
+                ),
+            );
+        }
     }
     let plot_cap = active_plot_cap(ctx, gd, pid);
     let target_slot = if let Some(req_idx) = plot_index {
@@ -165,18 +281,52 @@ pub(super) fn handle_plant_herb(
         };
         free_idx
     };
+    if let Some(tiid) = transplant_iid {
+        let cur_qty = ctx.db.items.get(tiid).and_then(|it| it.qty).unwrap_or(1.0);
+        if cur_qty <= 1.0 + 1e-6 {
+            if let Some(it) = ctx.db.items.get_mut(tiid) {
+                it.plot = Some(json!(target_slot));
+                it.qty = Some(1.0);
+            }
+        } else {
+            if !can_alloc_table_ids(ctx.db, "items", 1) {
+                return err("alloc_failed", "item ID allocation failed");
+            }
+            if let Some(mut cloned) = ctx.db.items.get(tiid).cloned()
+                && let Some(new_id) = sim_core::ItemId::from_u32(ctx.db.alloc_id("items"))
+            {
+                if let Some(orig) = ctx.db.items.get_mut(tiid) {
+                    orig.qty = Some(cur_qty - 1.0);
+                }
+                cloned.id = new_id.to_string();
+                cloned.qty = Some(1.0);
+                cloned.plot = Some(json!(target_slot));
+                ctx.db.upsert_item(new_id, cloned);
+            }
+        }
+        return ack(
+            "plant",
+            format!("transplanted {resolved_herb_id} into plot {target_slot}"),
+        );
+    }
+
     let seed_rarities = field_seed_rarities(gd);
-    if let Some(herb_rule) = herb_def_from_gd(gd, herb_id)
+    if let Some(herb_rule) = herb_def_from_gd(gd, &resolved_herb_id)
         && !is_seed_allowed_at_realm(&herb_rule, realm_idx, &seed_rarities)
     {
         return err(
             "realm_too_low",
-            format!("'{herb_id}' rarity exceeds your realm."),
+            format!("'{resolved_herb_id}' rarity exceeds your realm."),
         );
     }
-    let Some(seed_iid) = ctx.db.items_by_owner(&p_str).iter().copied().find(|&iid| {
+    if !can_alloc_table_ids(ctx.db, "items", 1) {
+        return err("alloc_failed", "item ID allocation failed");
+    }
+    // Consume an existing explicit seed item if present; otherwise buy seed via `seed_price` LT
+    // into regional market pool (oracle `herb_field.gd:136-143`, `RC16-5A-03`).
+    let existing_seed = ctx.db.items_by_owner(&p_str).iter().copied().find(|&iid| {
         ctx.db.items.get(iid).is_some_and(|it| {
-            it.template_id.as_deref() == Some(herb_id)
+            it.template_id.as_deref() == Some(resolved_herb_id.as_str())
                 && matches!(it.kind.as_deref(), Some("seed" | "herb_seed"))
                 && it.qty.unwrap_or(0.0) > 0.0
                 && it.lost != Some(true)
@@ -186,26 +336,90 @@ pub(super) fn handle_plant_herb(
                 && it.extras.get("destroyed_year").is_none_or(Value::is_null)
                 && parse_plot_index(it.plot.as_ref()).is_none()
         })
-    }) else {
-        return err(
-            "missing_seed",
-            format!("You carry no '{herb_id}' seed to plant."),
-        );
-    };
-    if !can_alloc_table_ids(ctx.db, "items", 1) {
-        return err("alloc_failed", "item ID allocation failed");
-    }
-    let rem = ctx
-        .db
-        .items
-        .get(seed_iid)
-        .and_then(|it| it.qty)
-        .unwrap_or(1.0)
-        - 1.0;
-    if rem <= 1e-6 {
-        let _ = ctx.db.remove_item(seed_iid);
-    } else if let Some(it) = ctx.db.items.get_mut(seed_iid) {
-        it.qty = Some(rem);
+    });
+    if let Some(seed_iid) = existing_seed {
+        let rem = ctx
+            .db
+            .items
+            .get(seed_iid)
+            .and_then(|it| it.qty)
+            .unwrap_or(1.0)
+            - 1.0;
+        if rem <= 1e-6 {
+            let _ = ctx.db.remove_item(seed_iid);
+        } else if let Some(it) = ctx.db.items.get_mut(seed_iid) {
+            it.qty = Some(rem);
+        }
+    } else {
+        // Oracle `herb_field.gd:82-110` (`home_market_access`): LT seed purchase requires an
+        // open, non-destroyed home/regional market serving the player's abode.
+        let home_pl = parse_place_id(&home_id).and_then(|lid| ctx.db.places.get(lid));
+        let place_blocked = home_pl.is_none_or(|pl| {
+            pl.extras.get("destroyed").and_then(Value::as_bool) == Some(true)
+                || pl
+                    .extras
+                    .get("destroyed_year")
+                    .is_some_and(|v| !v.is_null())
+                || pl.extras.get("closed").and_then(Value::as_bool) == Some(true)
+        });
+        let (_, mk_key) = resolve_home_market_info(ctx, pid);
+        let market_open = !place_blocked
+            && (home_pl.is_some_and(|pl| pl.market.unwrap_or(false))
+                || mk_key.as_ref().is_some_and(|mk| {
+                    let p_sect = ctx.db.people.get(pid).and_then(|p| p.sect_id.as_deref());
+                    if let Ok(sid) = mk.0.parse::<sim_core::SectId>()
+                        && let Some(sect) = ctx.db.sects.get(sid)
+                    {
+                        if sect.status.as_deref().unwrap_or("active") != "active" {
+                            return false;
+                        }
+                        let open_dial = sect
+                            .dials
+                            .as_ref()
+                            .and_then(|d| d.get("openness"))
+                            .and_then(Value::as_i64)
+                            .unwrap_or(2);
+                        if open_dial <= 0 && p_sect != Some(mk.0.as_str()) {
+                            return false;
+                        }
+                    }
+                    true
+                }));
+        if !market_open {
+            return err(
+                "no_market",
+                "No open regional market serves your abode for seed purchases.",
+            );
+        }
+        let price = hdef.seed_price.max(0.0).round();
+        if price > 0.0 {
+            let holder = ctx.holder_of(pid);
+            if ctx.db.ledger.balance(&holder) + 1e-9 < price {
+                return err(
+                    "insufficient_stones",
+                    format!("A {} seed costs {price:.0} LT.", hdef.name),
+                );
+            }
+            let pay_res = if let Some(mk) = mk_key {
+                ctx.db
+                    .ledger
+                    .transfer(
+                        &holder,
+                        &Holder::Pool(mk),
+                        price,
+                        &MoneyCause::Moved("herb_seed".to_owned()),
+                    )
+                    .map(|_| ())
+            } else {
+                ctx.db
+                    .ledger
+                    .burn(&holder, price, &MoneyCause::Custom("herb_seed".to_owned()))
+                    .map(|_| ())
+            };
+            if let Err(e) = pay_res {
+                return err("insufficient_stones", e.to_string());
+            }
+        }
     }
     // Canonical item-backed planted herb storage (`kind: "herb", plot: Some(target_slot)`).
     if let Some(iid) = sim_core::ItemId::from_u32(ctx.db.alloc_id("items")) {
@@ -213,7 +427,7 @@ pub(super) fn handle_plant_herb(
             iid,
             sim_data::ItemRecord {
                 id: iid.to_string(),
-                template_id: Some(herb_id.to_owned()),
+                template_id: Some(resolved_herb_id.clone()),
                 name: Some(hdef.name.clone()),
                 kind: Some("herb".to_owned()),
                 owner_id: Some(p_str),
@@ -227,7 +441,10 @@ pub(super) fn handle_plant_herb(
             },
         );
     }
-    ack("plant", format!("planted {herb_id} in plot {target_slot}"))
+    ack(
+        "plant",
+        format!("planted {resolved_herb_id} in plot {target_slot}"),
+    )
 }
 
 pub(super) fn handle_harvest_herb(
@@ -235,9 +452,6 @@ pub(super) fn handle_harvest_herb(
     plot_idx_str: &str,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
-    let Ok(idx) = plot_idx_str.trim().parse::<usize>() else {
-        return err("invalid_plot", format!("Invalid plot '{plot_idx_str}'."));
-    };
     let must_be_home = ctx.game_data.is_none_or(field_must_be_home);
     let can_tend = ctx.db.people.get(pid).is_some_and(|p| {
         let at_home = p
@@ -250,6 +464,76 @@ pub(super) fn handle_harvest_herb(
     if !can_tend {
         return err("not_at_abode", "Return to your abode to harvest herbs.");
     }
+    let (origin_market, _) = resolve_home_market_info(ctx, pid);
+    let trimmed = plot_idx_str.trim();
+    // RC16-5A-33 (`game_session.gd:7015-7018`): batch `"harvest all"` (`"" | "all" | "-1"`)
+    // skips immature plots, whereas an explicit single plot (`plot >= 0`) allows forced early harvest.
+    if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("all") || trimmed == "-1" {
+        let p_str = pid.to_string();
+        let planted: Vec<(sim_core::ItemId, String, f64)> = ctx
+            .db
+            .items_by_owner(&p_str)
+            .iter()
+            .copied()
+            .filter_map(|iid| {
+                let it = ctx.db.items.get(iid)?;
+                if it.kind.as_deref() != Some("herb")
+                    || it.lost == Some(true)
+                    || it.qty.unwrap_or(1.0) <= 0.0
+                    || it
+                        .extras
+                        .get("destroyed_year")
+                        .is_some_and(|v| !v.is_null())
+                {
+                    return None;
+                }
+                let _ = parse_plot_index(it.plot.as_ref())?;
+                let tpl = item_template_id(it);
+                let tpl_s = if tpl.is_empty() {
+                    "ngung_khi_thao"
+                } else {
+                    tpl
+                };
+                Some((iid, tpl_s.to_owned(), it.age.unwrap_or(0.0)))
+            })
+            .collect();
+        if planted.is_empty() {
+            return err("empty_plot", "No herbs are currently planted.");
+        }
+        let mut harvested_n = 0_usize;
+        for (iid, herb, age_years) in planted {
+            let mature_years = ctx
+                .game_data
+                .and_then(|gd| gd.items_herbs.herbs.get_by_key(&herb))
+                .map_or(1.0, |h| h.mature_years.max(0.25));
+            if age_years + 1e-9 < mature_years {
+                continue;
+            }
+            let harvested_val = ctx.game_data.and_then(|gd| {
+                let hd = herb_def_from_gd(gd, &herb)?;
+                let eq = herb_equiv_params_from_gd(gd);
+                Some(value_at(&hd, age_years, eq).round().max(1.0))
+            });
+            if let Some(it) = ctx.db.items.get_mut(iid) {
+                it.plot = None;
+                it.qty = Some(1.0);
+                if let Some(v) = harvested_val {
+                    it.value = Some(v);
+                }
+                if let Some(ref om) = origin_market {
+                    it.origin_market = Some(om.clone());
+                }
+            }
+            harvested_n += 1;
+        }
+        if harvested_n == 0 {
+            return err("not_mature", "No planted herbs are mature yet.");
+        }
+        return ack("harvest", format!("harvested {harvested_n} mature herb(s)"));
+    }
+    let Ok(idx) = trimmed.parse::<usize>() else {
+        return err("invalid_plot", format!("Invalid plot '{plot_idx_str}'."));
+    };
     // Primary canonical path: resolve item-backed planted herb (`kind: "herb", plot: Some(idx)`).
     let p_str = pid.to_string();
     let item_match = ctx
@@ -282,16 +566,6 @@ pub(super) fn handle_harvest_herb(
             Some((iid, tpl, it.age.unwrap_or(0.0)))
         });
     if let Some((planted_iid, herb, age_years)) = item_match {
-        let mature_years = ctx
-            .game_data
-            .and_then(|gd| gd.items_herbs.herbs.get_by_key(&herb))
-            .map_or(1.0, |h| h.mature_years.max(0.25));
-        if age_years + 1e-9 < mature_years {
-            return err(
-                "not_mature",
-                format!("Plot {idx}: {herb} is not mature yet."),
-            );
-        }
         let hname = ctx
             .game_data
             .and_then(|gd| gd.items_herbs.herbs.get_by_key(&herb))
@@ -307,11 +581,14 @@ pub(super) fn handle_harvest_herb(
             if let Some(v) = harvested_val {
                 it.value = Some(v);
             }
+            if let Some(ref om) = origin_market {
+                it.origin_market = Some(om.clone());
+            }
         }
         return ack("harvest", format!("harvested {hname} from plot {idx}"));
     }
-    // Fallback legacy path: `p.extras["herb_plots"]`.
-    let (herb, age, mature) = {
+    // Fallback legacy path: `p.extras["herb_plots"]` (also permits explicit single-plot early harvest).
+    let (herb, age) = {
         let Some(p) = ctx.db.people.get(pid) else {
             return err("no_player", "character missing");
         };
@@ -330,17 +607,8 @@ pub(super) fn handle_harvest_herb(
                 .unwrap_or("ngung_khi_thao")
                 .to_owned(),
             plot.get("age").and_then(Value::as_f64).unwrap_or(0.0),
-            plot.get("mature_age")
-                .and_then(Value::as_f64)
-                .unwrap_or(4.0),
         )
     };
-    if age < mature {
-        return err(
-            "not_mature",
-            format!("Plot {idx}: {herb} is not mature yet."),
-        );
-    }
     if !can_alloc_table_ids(ctx.db, "items", 1) {
         return err("alloc_failed", "item ID allocation failed");
     }
@@ -387,6 +655,7 @@ pub(super) fn handle_harvest_herb(
                 rarity: Some(hrarity),
                 age: Some(age_years),
                 element: helement,
+                origin_market,
                 ..sim_data::ItemRecord::default()
             },
         );

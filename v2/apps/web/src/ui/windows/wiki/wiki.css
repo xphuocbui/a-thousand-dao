@@ -1,0 +1,501 @@
+/* =========================================================================
+ * Scoped v1 Godot Wiki / Dao Codex Palette & Layout (`V14`)
+ * Matches illustrated.gd:12-21, window_ui_helpers.gd:291-337, wiki_window.gd
+ * ZERO raw #hex literals inside wiki/*.ts or wiki/*.tsx!
+ * ========================================================================= */
+
+.ttd-wiki-root {
+  --ttd-wiki-ground: #d9c9a3;
+  --ttd-wiki-paper: #e3d4ae;
+  --ttd-wiki-tile: #d9c9a3;
+  --ttd-wiki-sepia: #7a5c38;
+  --ttd-wiki-sepia-soft: rgba(122, 92, 56, 0.72);
+  --ttd-wiki-ink: #2b2118;
+  --ttd-wiki-gilt: #5e4316;
+  --ttd-wiki-bone: #e8d9b5;
+  --ttd-wiki-subtitle: #dec89a;
+  --ttd-wiki-link: #84191b;
+  --ttd-wiki-brass: #c9a25a;
+  --ttd-wiki-plaque-bg: #24150e;
+  --ttd-wiki-socket-bg: #1a0f0a;
+  --ttd-wiki-seal-jade-bg: #1b4332;
+  --ttd-wiki-seal-fg: #fff4d8;
+  --ttd-wiki-tab-idle-bg: #24160f;
+  --ttd-wiki-tab-idle-edge: #7a5e36;
+  --ttd-wiki-tab-idle-fg: #c9b896;
+  --ttd-wiki-tab-hover-bg: #352116;
+  --ttd-wiki-tab-hover-fg: #f0e2c4;
+  --ttd-wiki-tab-active-bg: #4d301c;
+  --ttd-wiki-tab-active-edge: #e8c166;
+  --ttd-wiki-tab-active-fg: #fff4d8;
+  --ttd-wiki-shadow: rgba(15, 8, 5, 0.35);
+
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 8px 10px 6px;
+  gap: 6px;
+  background-color: var(--ttd-wiki-ground);
+  color: var(--ttd-wiki-ink);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.ttd-wiki-header-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ttd-wiki-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ttd-wiki-ink);
+}
+
+.ttd-wiki-chapter-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.ttd-wiki-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.ttd-wiki-search-input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 148px;
+  height: 28px;
+  padding: 3px 8px;
+  border-radius: 2px;
+  border: 1px solid rgba(122, 92, 56, 0.8);
+  background-color: var(--ttd-wiki-tile);
+  color: var(--ttd-wiki-ink);
+  font-family: var(--ttd-font-body);
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.ttd-wiki-search-input::placeholder {
+  color: var(--ttd-wiki-sepia);
+}
+
+.ttd-wiki-search-input:focus-visible {
+  background-color: var(--ttd-wiki-paper);
+  border: 2px solid var(--ttd-wiki-plaque-bg);
+  outline: none;
+}
+
+.ttd-wiki-match-count {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ttd-wiki-gilt);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ttd-wiki-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-wiki-tab-idle-edge);
+  background-color: var(--ttd-wiki-tab-idle-bg);
+  color: var(--ttd-wiki-tab-idle-fg);
+  font-family: var(--ttd-font-body);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ttd-wiki-tab:hover {
+  background-color: var(--ttd-wiki-tab-hover-bg);
+  border-color: var(--ttd-wiki-brass);
+  color: var(--ttd-wiki-tab-hover-fg);
+}
+
+.ttd-wiki-tab[aria-selected="true"],
+.ttd-wiki-tab[data-active="true"] {
+  background-color: var(--ttd-wiki-tab-active-bg);
+  border: 1px solid var(--ttd-wiki-tab-active-edge);
+  border-top-width: 2px;
+  border-bottom-width: 2px;
+  color: var(--ttd-wiki-tab-active-fg);
+  font-weight: 600;
+  text-shadow: 0 1px 0 var(--ttd-wiki-plaque-bg);
+  box-shadow: 0 1px 2px var(--ttd-wiki-shadow);
+}
+
+.ttd-wiki-tab-side {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 4px 8px;
+  text-align: left;
+}
+
+.ttd-wiki-split {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.ttd-wiki-side-ground,
+.ttd-wiki-main-ground {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 2px;
+  border: 1px solid var(--ttd-wiki-sepia);
+  background-color: var(--ttd-wiki-ground);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ttd-wiki-section-hdr {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 2px;
+}
+
+.ttd-wiki-section-title {
+  font-family: var(--ttd-font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ttd-wiki-gilt);
+  white-space: nowrap;
+}
+
+.ttd-wiki-filigree {
+  flex: 1 1 auto;
+  min-width: 24px;
+  height: 10px;
+  background-image: url("/assets/ui/ornaments/divider_brass_filigree.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+
+.ttd-wiki-jade-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-wiki-sepia);
+  background-color: var(--ttd-wiki-tile);
+  color: var(--ttd-wiki-ink);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ttd-wiki-inset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 2px;
+  border: 1px solid rgba(122, 92, 56, 0.85);
+  background-color: var(--ttd-wiki-paper);
+}
+
+.ttd-wiki-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 8px;
+  align-items: stretch;
+}
+
+@media (max-width: 1180px) {
+  .ttd-wiki-tile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ttd-wiki-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 60px;
+  min-height: 60px;
+  padding: 4px 7px 4px 5px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-wiki-sepia-soft);
+  border-bottom-width: 2px;
+  background-color: var(--ttd-wiki-tile);
+  color: var(--ttd-wiki-link);
+  font-family: var(--ttd-font-body);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.22;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--ttd-wiki-link);
+  text-underline-offset: 2px;
+  cursor: pointer;
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: keep-all;
+  box-sizing: border-box;
+}
+
+.ttd-wiki-tile-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: break-word;
+  word-break: keep-all;
+  min-width: 0;
+}
+
+.ttd-wiki-paren {
+  white-space: nowrap;
+}
+
+.ttd-wiki-more-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.ttd-wiki-more-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 176px;
+  padding: 5px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-wiki-brass);
+  background-color: var(--ttd-wiki-plaque-bg);
+  box-shadow: 0 4px 12px var(--ttd-wiki-shadow);
+}
+
+.ttd-wiki-subfilter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.ttd-wiki-subfilter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--ttd-wiki-sepia-soft);
+  background-color: var(--ttd-wiki-tile);
+  color: var(--ttd-wiki-ink);
+  font-family: var(--ttd-font-body);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ttd-wiki-subfilter-chip:hover {
+  background-color: var(--ttd-wiki-paper);
+  border-color: var(--ttd-wiki-gilt);
+}
+
+.ttd-wiki-subfilter-chip[aria-pressed="true"] {
+  background-color: var(--ttd-wiki-tab-active-bg);
+  border-color: var(--ttd-wiki-tab-active-edge);
+  color: var(--ttd-wiki-tab-active-fg);
+  font-weight: 600;
+}
+
+@keyframes ttd-wiki-shimmer {
+  0% { opacity: 0.45; }
+  50% { opacity: 0.85; }
+  100% { opacity: 0.45; }
+}
+
+.ttd-wiki-skeleton {
+  height: 60px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-wiki-sepia-soft);
+  background-color: var(--ttd-wiki-tile);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  box-sizing: border-box;
+  animation: ttd-wiki-shimmer 1.2s ease-in-out infinite;
+}
+
+.ttd-wiki-skeleton-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 3px;
+  background-color: var(--ttd-wiki-sepia-soft);
+  flex-shrink: 0;
+}
+
+.ttd-wiki-skeleton-lines {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ttd-wiki-skeleton-bar {
+  height: 11px;
+  border-radius: 2px;
+  background-color: var(--ttd-wiki-sepia-soft);
+}
+
+.ttd-wiki-tile:hover {
+  background-color: var(--ttd-wiki-paper);
+  border-color: var(--ttd-wiki-gilt);
+}
+
+.ttd-wiki-tile[data-dimmed="true"] {
+  opacity: 0.4;
+}
+
+.ttd-wiki-icon-socket {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-wiki-brass);
+  background-color: var(--ttd-wiki-socket-bg);
+  padding: 2px;
+  overflow: hidden;
+  box-sizing: border-box;
+  box-shadow: inset 0 1px 2px var(--ttd-wiki-shadow);
+}
+
+.ttd-wiki-breadcrumb {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--ttd-wiki-sepia);
+  background-color: var(--ttd-wiki-paper);
+  font-size: 13px;
+  color: var(--ttd-wiki-gilt);
+  flex-shrink: 0;
+}
+
+.ttd-wiki-plaque {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  border: 2px solid var(--ttd-wiki-brass);
+  background-color: var(--ttd-wiki-plaque-bg);
+  color: var(--ttd-wiki-bone);
+  box-shadow: 0 2px 6px var(--ttd-wiki-shadow);
+  flex-shrink: 0;
+}
+
+.ttd-wiki-hero-socket {
+  position: relative;
+  width: 108px;
+  height: 108px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 4px;
+  border: 2px solid var(--ttd-wiki-brass);
+  background-color: var(--ttd-wiki-socket-bg);
+  box-sizing: border-box;
+  z-index: 1;
+}
+
+.ttd-wiki-hero-corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  background-image: url("/assets/ui/ornaments/corner_flourish_brass.png");
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.ttd-wiki-hero-corner--tl { top: -2px; left: -2px; }
+.ttd-wiki-hero-corner--tr { top: -2px; right: -2px; transform: scaleX(-1); }
+.ttd-wiki-hero-corner--bl { bottom: -2px; left: -2px; transform: scaleY(-1); }
+.ttd-wiki-hero-corner--br { bottom: -2px; right: -2px; transform: scale(-1, -1); }
+
+.ttd-wiki-watermark {
+  position: absolute;
+  right: -12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 144px;
+  height: 144px;
+  object-fit: contain;
+  opacity: 0.05;
+  pointer-events: none;
+}
+
+.ttd-wiki-cat-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-wiki-brass);
+  background-color: var(--ttd-wiki-seal-jade-bg);
+  color: var(--ttd-wiki-seal-fg);
+  font-size: 12px;
+  font-weight: 600;
+  width: fit-content;
+}
+
+.ttd-wiki-fact-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--ttd-wiki-sepia-soft);
+  background-color: var(--ttd-wiki-tile);
+  font-size: 13px;
+  color: var(--ttd-wiki-ink);
+}
+
+.ttd-wiki-footer-text {
+  font-size: 12px;
+  color: var(--ttd-gold-text);
+  line-height: 1.3;
+}

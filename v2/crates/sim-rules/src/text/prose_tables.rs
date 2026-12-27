@@ -374,7 +374,9 @@ pub(super) fn normalize_realm_id(raw: &str) -> &'static str {
         "1" | "truc_co" | "foundation" | "foundation_establishment" => "truc_co",
         "2" | "ket_dan" | "core_formation" => "ket_dan",
         "3" | "nguyen_anh" | "nascent_soul" => "nguyen_anh",
-        "4" | "hoa_than" | "soul_formation" | "spirit_transformation" => "hoa_than",
+        "4" | "hoa_than" | "deity_transformation" | "soul_formation" | "spirit_transformation" => {
+            "hoa_than"
+        }
         _ => "",
     }
 }
@@ -386,7 +388,7 @@ pub(super) fn default_realm_label(locale: sim_data::Locale, realm_id: &str) -> &
         "truc_co" => ["Foundation Establishment", "Trúc Cơ", "筑基"],
         "ket_dan" => ["Core Formation", "Kết Đan", "结丹"],
         "nguyen_anh" => ["Nascent Soul", "Nguyên Anh", "元婴"],
-        "hoa_than" => ["Soul Formation", "Hóa Thần", "化神"],
+        "hoa_than" => ["Deity Transformation", "Hóa Thần", "化神"],
         _ => ["", "", ""],
     };
     match locale {
@@ -407,13 +409,18 @@ pub(super) fn fill_default_slots(
     slots: &mut sim_core::OrdMap<String, String>,
 ) {
     let records = ov.entries.get("records");
-    if tpl.contains("{realm}") && slots.get("realm").is_none_or(|v| v.trim().is_empty()) {
-        let raw_realm = slots
-            .get("realm_id")
-            .filter(|v| !v.trim().is_empty())
-            .or_else(|| slots.get("realm_index").filter(|v| !v.trim().is_empty()))
-            .map(String::as_str)
-            .unwrap_or("");
+    if tpl.contains("{realm}") {
+        let existing = slots.get("realm").map(|v| v.trim()).unwrap_or("");
+        let raw_realm = if existing.is_empty() {
+            slots
+                .get("realm_id")
+                .filter(|v| !v.trim().is_empty())
+                .or_else(|| slots.get("realm_index").filter(|v| !v.trim().is_empty()))
+                .map(String::as_str)
+                .unwrap_or("")
+        } else {
+            existing
+        };
         let rid = normalize_realm_id(raw_realm);
         if !rid.is_empty() {
             let label = records
@@ -425,6 +432,25 @@ pub(super) fn fill_default_slots(
             if !label.is_empty() {
                 slots.insert("realm".to_owned(), label.to_owned());
             }
+        }
+    }
+    if tpl.contains("{era}") {
+        let raw_era = slots
+            .get("archetype")
+            .filter(|v| !v.trim().is_empty())
+            .or_else(|| slots.get("era_id").filter(|v| !v.trim().is_empty()))
+            .or_else(|| slots.get("era").filter(|v| !v.trim().is_empty()))
+            .map(String::as_str)
+            .unwrap_or(ctx.kind.as_str());
+        let era_key = raw_era.trim().to_ascii_lowercase();
+        if !era_key.is_empty()
+            && let Some(label) = records
+                .and_then(|r| r.get("eras"))
+                .and_then(|m| m.get(era_key.as_str()))
+                .and_then(sim_data::DataVal::as_str)
+                .filter(|s| !s.is_empty())
+        {
+            slots.insert("era".to_owned(), label.to_owned());
         }
     }
     if tpl.contains("{title}")
@@ -562,7 +588,7 @@ pub(super) fn core_has_fronted_clause(core_tpl: &str) -> bool {
     let Some(comma_pos) = s.find(',') else {
         return false;
     };
-    if comma_pos == 0 || comma_pos > 96 {
+    if comma_pos == 0 || s[..comma_pos].chars().count() > 96 {
         return false;
     }
     let prefix = s[..comma_pos].trim();
@@ -715,7 +741,11 @@ pub(super) fn mood_of(
     if lethal
         || ctx.outcome == "annihilation"
         || ctx.is_mourning
-        || ctx.non_personal_ruin_or_fall
+        || (comp_id == "great_power_shift"
+            && matches!(
+                ctx.kind.as_str(),
+                "sect_shattered" | "sect_fall" | "sect_dissolution"
+            ))
         || (comp_id == "sect_succession" && ctx.kind == "sect_dissolution")
         || (comp_id == "memory_entry"
             && matches!(

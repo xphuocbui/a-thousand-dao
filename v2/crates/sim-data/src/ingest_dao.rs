@@ -10,9 +10,11 @@ use crate::defs::{
     MasteryOptionDef, ScopedModDef, SideTreeNodeDef, SideTreeTemplateDef, StartTargetsDef,
 };
 use crate::ingest_dao_pack::{parse_dao_edges_pack, parse_dao_mods_pack, parse_dao_nodes_pack};
+use crate::ingest_util::{ordered_object_entries, req_f32};
+use crate::loader::OrderedKeyTree;
 use crate::registry::GameData;
 use crate::registry_ingest::{
-    opt_f64, opt_str, opt_str_vec, opt_u32, req_array, req_f64, req_object, req_str, req_u32,
+    opt_f64, opt_str, opt_str_vec, opt_u32, req_array, req_object, req_str, req_u32,
 };
 
 fn opt_req_str_ref<'a>(value: &'a Value, field: &str, ctx: &str) -> SimResult<&'a str> {
@@ -73,8 +75,8 @@ pub fn parse_dao_do_map(value: &Value) -> SimResult<DaoDoMapDef> {
             });
         }
         seen_ids.insert(id, ());
-        let x = req_f64(n, "x", &format!("dao_do_map.nodes[{id}]"))? as f32;
-        let y = req_f64(n, "y", &format!("dao_do_map.nodes[{id}]"))? as f32;
+        let x = req_f32(n, "x", &format!("dao_do_map.nodes[{id}]"))?;
+        let y = req_f32(n, "y", &format!("dao_do_map.nodes[{id}]"))?;
         let cluster = n
             .get("cluster")
             .and_then(Value::as_u64)
@@ -191,6 +193,11 @@ pub fn ingest_dao(data: &mut GameData, value: &Value) -> SimResult<()> {
             .collect();
     }
     let ways = req_array(value, "ways", "dao")?;
+    if ways.is_empty() {
+        return Err(SimError::Invariant {
+            reason: "'dao.ways' must not be empty".to_owned(),
+        });
+    }
     data.dao_ways = Interner::with_capacity(ways.len());
     for w in ways {
         let id = req_str(w, "id", "dao.ways")?;
@@ -408,7 +415,7 @@ pub fn parse_dao_do_tree(value: &Value) -> DaoDoTreeDef {
 
 /// Parses `dao_do_masteries.json` (`19` groups, classification rules, player/NPC budgets).
 #[must_use]
-pub fn parse_dao_do_masteries(value: &Value) -> DaoDoMasteriesDef {
+pub fn parse_dao_do_masteries(value: &Value, order: Option<&OrderedKeyTree>) -> DaoDoMasteriesDef {
     let read_str_map = |parent: Option<&Value>, key: &str| -> OrdMap<String, String> {
         let mut out = OrdMap::new();
         if let Some(obj) = parent.and_then(|p| p.get(key)).and_then(Value::as_object) {
@@ -427,8 +434,9 @@ pub fn parse_dao_do_masteries(value: &Value) -> DaoDoMasteriesDef {
         area_fallback_groups: read_str_map(cls_val, "area_fallback_groups"),
     };
     let mut groups = OrdMap::new();
-    if let Some(obj) = value.get("groups").and_then(Value::as_object) {
-        for (gid, gval) in obj {
+    if let Some(groups_val) = value.get("groups") {
+        let groups_ord = order.and_then(|o| o.get("groups"));
+        for (gid, gval, _) in ordered_object_entries(groups_val, groups_ord) {
             let options = gval
                 .get("options")
                 .and_then(Value::as_array)
@@ -446,9 +454,9 @@ pub fn parse_dao_do_masteries(value: &Value) -> DaoDoMasteriesDef {
                 })
                 .unwrap_or_default();
             groups.insert(
-                gid.clone(),
+                gid.to_owned(),
                 MasteryGroupDef {
-                    id: gid.clone(),
+                    id: gid.to_owned(),
                     name: opt_str(gval, "name"),
                     accent: opt_str(gval, "accent"),
                     options,

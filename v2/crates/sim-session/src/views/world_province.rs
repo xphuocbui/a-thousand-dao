@@ -2,8 +2,12 @@
 //! `RC15-5C-15`, `IC-W15-M4-05`).
 
 use serde_json::Value;
-use sim_api::{GreatProjectSummaryDto, ProvinceBuildingDto, ProvinceDetailView, ProvincePlaceDto};
+use sim_api::{
+    GreatProjectSummaryDto, ProvinceBuildableDto, ProvinceBuildingDto, ProvinceDetailView,
+    ProvincePlaceDto,
+};
 use sim_core::{Breakdown, PlaceId, ProvinceId};
+use sim_data::{DataVal, GameData};
 use sim_state::{SessionState, WorldDb, parse_prefixed_id};
 
 use super::super::{is_place_visible, len_u32, parse_tile, sect_name};
@@ -93,7 +97,7 @@ pub(super) fn province_owner_sect_id(
 /// Builds a live [`ProvinceDetailView`] backed by `WorldDb::provinces`, `places`, and `great_projects`.
 #[must_use]
 pub fn build_province_detail(province_id: &str, db: &WorldDb) -> Option<ProvinceDetailView> {
-    build_province_detail_for(province_id, None, true, db)
+    build_province_detail_for_data(province_id, None, true, db, None)
 }
 
 /// Builds a live [`ProvinceDetailView`] gating hidden & undiscovered places, Great Projects, and the
@@ -105,6 +109,19 @@ pub fn build_province_detail_for(
     session: Option<&SessionState>,
     is_observer: bool,
     db: &WorldDb,
+) -> Option<ProvinceDetailView> {
+    build_province_detail_for_data(province_id, session, is_observer, db, None)
+}
+
+/// Builds a live [`ProvinceDetailView`] enriched with `gd.province_buildings` Lv 0->1 buildable
+/// options (`IC-W16-M1-10`, `RC16-5C-30`).
+#[must_use]
+pub fn build_province_detail_for_data(
+    province_id: &str,
+    session: Option<&SessionState>,
+    is_observer: bool,
+    db: &WorldDb,
+    gd: Option<&GameData>,
 ) -> Option<ProvinceDetailView> {
     let vid = parse_prefixed_id::<ProvinceId>("v", province_id.trim()).or_else(|| {
         province_id
@@ -193,8 +210,70 @@ pub fn build_province_detail_for(
             place_id: gp.place_id.clone(),
             owner_player_id: gp.owner_player_id.clone().filter(|s| !s.is_empty()),
             founder_sect_id: gp.founder_sect_id.clone().filter(|s| !s.is_empty()),
+            needs_repair: gp.damaged_stage > 0
+                || gp.work_phase == "repair"
+                || (!gp.standing_state.is_empty() && gp.standing_state != "intact"),
         })
         .collect();
+
+    let slots_used = sim_world::provinces::buildings::building_slots_used(prov).max(0) as u32;
+    let slots_cap = sim_world::provinces::buildings::building_slots_cap(prov).max(0) as u32;
+    let built_kinds: std::collections::BTreeSet<&str> = buildings
+        .iter()
+        .filter(|b| b.level > 0)
+        .map(|b| b.id.as_str())
+        .collect();
+    let has_water = prov.river_tiles.unwrap_or(0) > 0
+        || prov.extras.get("coastal").and_then(Value::as_bool) == Some(true)
+        || prov
+            .extras
+            .get("coast_tiles")
+            .and_then(Value::as_i64)
+            .unwrap_or(0)
+            > 0;
+    let buildable_kinds: Vec<ProvinceBuildableDto> = gd
+        .map(|data| {
+            data.province_buildings
+                .kinds
+                .iter()
+                .filter(|(kind_id, _)| !built_kinds.contains(kind_id.as_str()))
+                .map(|(kind_id, kval)| {
+                    let name = kval
+                        .get("name")
+                        .and_then(DataVal::as_str)
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_owned)
+                        .unwrap_or_else(|| kind_id.replace('_', " "));
+                    let cost_lt = kval
+                        .get("cost")
+                        .or_else(|| kval.get("base_cost"))
+                        .or_else(|| kval.get("cost_lt"))
+                        .and_then(DataVal::as_f64)
+                        .unwrap_or(200.0);
+                    let prereq = kval
+                        .get("needs")
+                        .or_else(|| kval.get("prereq"))
+                        .and_then(DataVal::as_str)
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_owned);
+                    let prereq_met = match prereq.as_deref() {
+                        None => true,
+                        Some("water") => has_water,
+                        Some(req_kind) => built_kinds.contains(req_kind),
+                    };
+                    ProvinceBuildableDto {
+                        id: kind_id.clone(),
+                        name,
+                        cost_lt,
+                        prereq,
+                        prereq_met,
+                        can_build: prereq_met && slots_used < slots_cap,
+                    }
+                })
+                .collect()
+        })
+        .unwrap_or_default();
 
     // RC15-5C-15: capacity and infra are separate quantities, never summed into the headline totals.
     let mut bd_pop = Breakdown::new("province.population");
@@ -223,5 +302,8 @@ pub fn build_province_detail_for(
         great_projects,
         breakdowns: vec![bd_pop, bd_tax, bd_cap, bd_infra],
         region_name,
+        buildable_kinds,
+        slots_used,
+        slots_cap,
     })
 }

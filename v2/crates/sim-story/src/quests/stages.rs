@@ -593,6 +593,48 @@ pub fn on_item_crafted(
     advanced
 }
 
+/// Advances active, non-overdue `"craft"` quest stages whose `item_class == "formation"`
+/// when `actor_id` completes an abode formation build or combat formation diagram raise
+/// (`RC17-4B-03`, `IC-W17-M2-06`). Returns the list of advanced quest IDs.
+pub fn on_formation_crafted(db: &mut WorldDb, actor_id: PersonId, abs_season: i64) -> Vec<String> {
+    if db.people.get(actor_id).is_some_and(|p| !p.alive) {
+        return Vec::new();
+    }
+    let eff_season = if abs_season < 0 {
+        crate::story_facts::abs_season_of_db(db)
+    } else {
+        abs_season
+    };
+    let mut advanced = Vec::new();
+    for (qid, cur, kind, _, _, _) in active_quests_for(db, actor_id) {
+        if kind != "craft" {
+            continue;
+        }
+        let deadline = db
+            .quests
+            .get(&qid)
+            .and_then(|rec| rec.fields.get("deadline_season"))
+            .and_then(Value::as_i64)
+            .unwrap_or(i64::MAX);
+        if eff_season >= deadline {
+            continue;
+        }
+        let is_formation = db.quests.get(&qid).is_some_and(|rec| {
+            stage_meta_at(rec, cur)
+                .and_then(|v| v.get("item_class"))
+                .and_then(Value::as_str)
+                == Some("formation")
+        });
+        if is_formation {
+            mark_quest_stage_progress(db, actor_id, &qid, cur);
+            if advance_quest_stage(db, actor_id, &qid).ok {
+                advanced.push(qid);
+            }
+        }
+    }
+    advanced
+}
+
 /// Runs one tick of a `"mission"` stage deriving `abs_season` from `w_clock` (3-arg cross-crate wrapper).
 pub fn on_mission_tick(db: &mut WorldDb, actor_id: PersonId, quest_id: &str) -> QuestActionOutcome {
     let abs_season = crate::story_facts::abs_season_of_db(db);

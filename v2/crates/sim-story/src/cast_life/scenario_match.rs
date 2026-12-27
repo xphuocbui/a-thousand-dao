@@ -6,7 +6,7 @@ use sim_core::{OrdMap, PersonId};
 use sim_data::{CastLifeScenarioDef, DataVal, TieRecord};
 use sim_state::WorldDb;
 use sim_world::tick_ctx::ActorClaims;
-use sim_world::ties::ties_ops::{TiesConfig, debt_s, other_endpoint, soft_level, soft_s};
+use sim_world::ties::ties_ops::{TiesConfig, debt_s, other_endpoint, soft_s};
 
 use crate::story_facts::{fmt_pid_stack, person_has_any_trait};
 
@@ -165,7 +165,7 @@ impl<'a> ParsedTieSpec<'a> {
                         .and_then(|s| s.get("kind"))
                         .and_then(Value::as_str)
                         .unwrap_or("");
-                    if sk != want || soft_level(cfg, rec, abs_season) <= 0 {
+                    if sk != want || soft_s(cfg, rec, first_pid, abs_season) <= 0 {
                         return false;
                     }
                 }
@@ -266,7 +266,9 @@ fn slot_matches_base(
     pid: PersonId,
     sctx: &ScenarioSearchCtx<'_>,
 ) -> bool {
-    if sctx.claims.is_claimed(pid, Some(sctx.claim_ref))
+    if sctx
+        .claims
+        .is_claimed_at(pid, Some(sctx.claim_ref), sctx.abs_season)
         || sctx.cache.is_persisted_claimed(pid, sctx.claim_ref)
     {
         return false;

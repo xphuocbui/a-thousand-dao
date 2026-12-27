@@ -26,8 +26,9 @@ const TSX_STUBS: Readonly<Record<string, string>> = {
   "BuildPreflightStrip.tsx": "export function BuildPreflightStrip() { return null; }",
   "PlaceholderArt.tsx": "export function PlaceholderArt() { return null; }",
   "VirtualList.tsx": "export function VirtualList() { return null; }",
+  "InlineSymbol.tsx": "export function InlineSymbol() { return null; } export function SpiritStoneAmount() { return null; } export function getAllRegisteredSymbolIds() { return []; } export function resolveEntityInlineIcon() { return null; } export function resolveSymbolIcon() { return null; }",
   "WindowTooltipPortal.tsx":
-    "export function WindowTooltipPortal() { return null; } export function closeAllWindowTooltips() {} export function closeWindowTooltipTop() { return false; } export function hoverWindowTooltip() {} export function isWindowTooltipLocked() { return false; } export function isWindowTooltipOpen() { return false; } export function leaveWindowTooltip() {} export function openWindowTooltipImmediate() {}",
+    "export function WindowTooltipPortal() { return null; } export function closeAllWindowTooltips() {} export function closeWindowTooltipTop() { return false; } export function hoverWindowTooltip() {} export function isWindowTooltipLocked() { return false; } export function isWindowTooltipOpen() { return false; } export function leaveWindowTooltip() {} export function openWindowTooltipImmediate() {} export function useActiveWindowTooltipRootKey() { return null; }",
 };
 
 moduleApi.registerHooks({
@@ -372,7 +373,11 @@ describe("U16 — Auction House escrow, bid step, entry/claim gates & live stage
     assert.ok(stageSrc.includes("canBidOnAuctionLot(isLive, lot.is_player_consigned === true)"));
     assert.ok(stageSrc.includes('data-testid="auction-consignor-spectator-banner"'));
     assert.ok(stageSrc.includes("disabled={!canBid}"), "bid input locked in Consignor Spectator mode");
-    assert.ok(stageSrc.includes("disabled={busyCmd || !canBid || activeAuctionId.length === 0}"), "Bid/Proxy/+15%/+30% locked in Consignor Spectator mode");
+    assert.ok(
+      stageSrc.includes("const bidCtrlDisabled = busyCmd || !canBid || activeAuctionId.length === 0;") &&
+        (stageSrc.match(/disabled=\{bidCtrlDisabled\}/g) ?? []).length >= 4,
+      "Bid/Proxy/+15%/+30% locked in Consignor Spectator mode",
+    );
     // Zero real-time countdown timers in AuctionHouse (turn-paced, matching v1).
     assert.equal(/\bsetInterval\s*\(/.test(stageSrc), false);
     assert.equal(/\bsetInterval\s*\(/.test(routeSrc), false);

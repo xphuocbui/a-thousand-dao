@@ -5,7 +5,7 @@
 //! They are also excluded from hostile/spouse/same-sect rival partner pickers.
 
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use sim_core::{EventId, GodotPcg32, OrdMap, PersonId};
 use sim_data::EventRecord;
 use sim_state::WorldDb;
@@ -15,10 +15,12 @@ use sim_world::{
     tick_ctx::{ActorClaims, NewsEntry, TickCtx},
 };
 
-use crate::agency::tier_cadence::{STATE_IDLE, STATE_IN_ARC, is_upset_promotion, promote_agent};
+use crate::agency::tier_cadence::{is_upset_promotion, promote_agent};
 
 #[path = "arcs_climax.rs"]
 mod arcs_climax;
+#[path = "arcs_seed.rs"]
+mod arcs_seed;
 #[path = "arcs_store.rs"]
 mod arcs_store;
 pub use arcs_climax::{
@@ -314,11 +316,11 @@ impl NpcArcEngine {
             let (Some(pa), Some(pb)) = (pa_opt, pb_opt) else {
                 if let Some(pa) = pa_opt {
                     claims.release(pa, Some(&arc.id));
-                    set_agent_arc_id(db, pa, None);
+                    arcs_seed::set_agent_arc_id(db, pa, None);
                 }
                 if let Some(pb) = pb_opt {
                     claims.release(pb, Some(&arc.id));
-                    set_agent_arc_id(db, pb, None);
+                    arcs_seed::set_agent_arc_id(db, pb, None);
                 }
                 arc.state = "FALLBACK_RESOLVED".to_owned();
                 fallback_reasons.insert(arc.id.clone(), "actor_missing".to_owned());
@@ -343,7 +345,7 @@ impl NpcArcEngine {
                 };
                 arc.state = "FALLBACK_RESOLVED".to_owned();
                 fallback_reasons.insert(arc.id.clone(), reason.to_owned());
-                release_arc_pair(db, claims, pa, pb, &arc.id, &mut claim_clears);
+                arcs_seed::release_arc_pair(db, claims, pa, pb, &arc.id, &mut claim_clears);
                 dirty_updates.push(arc);
                 continue;
             }
@@ -352,12 +354,12 @@ impl NpcArcEngine {
                 .next_eligible_season
                 .is_some_and(|ne| ctx.abs_season < ne)
             {
-                renew_active_arc_pair(
+                arcs_seed::renew_active_arc_pair(
                     db,
                     claims,
                     (pa, pb),
                     &arc.id,
-                    renewed_until,
+                    (ctx.abs_season, renewed_until),
                     &mut claim_writes,
                 );
                 continue;
@@ -382,12 +384,12 @@ impl NpcArcEngine {
                 base_st_adv
             };
             if f64::from(lrng.randf()) >= st_adv {
-                renew_active_arc_pair(
+                arcs_seed::renew_active_arc_pair(
                     db,
                     claims,
                     (pa, pb),
                     &arc.id,
-                    renewed_until,
+                    (ctx.abs_season, renewed_until),
                     &mut claim_writes,
                 );
                 continue;
@@ -418,12 +420,15 @@ impl NpcArcEngine {
                 early_buf_span_years: self.cast_early_buffer_span_years,
             };
 
-            let duel_opt =
-                if arc.stage >= 4 || beat_spec.has_duel || !beat_spec.tie_effect.is_empty() {
-                    arcs_climax::resolve_stage_beat(db, &climax_in, &beat_spec, arc.stage)
-                } else {
-                    None
-                };
+            let duel_opt = if arc.stage >= 4
+                || beat_spec.has_duel
+                || !beat_spec.tie_effect.is_empty()
+                || !beat_spec.ripple_family.is_empty()
+            {
+                arcs_climax::resolve_stage_beat(db, &climax_in, &beat_spec, arc.stage)
+            } else {
+                None
+            };
             let (winner, loser, lethal, blocked_by_sworn) = match duel_opt {
                 Some(ref d) => {
                     res.duels += 1;
@@ -488,14 +493,14 @@ impl NpcArcEngine {
                     });
                 }
                 arc.state = "RESOLVED".to_owned();
-                release_arc_pair(db, claims, pa, pb, &arc.id, &mut claim_clears);
+                arcs_seed::release_arc_pair(db, claims, pa, pb, &arc.id, &mut claim_clears);
             } else {
-                renew_active_arc_pair(
+                arcs_seed::renew_active_arc_pair(
                     db,
                     claims,
                     (pa, pb),
                     &arc.id,
-                    renewed_until,
+                    (ctx.abs_season, renewed_until),
                     &mut claim_writes,
                 );
             }
@@ -508,18 +513,28 @@ impl NpcArcEngine {
             .count();
         let mut active_total = initial_active_len.saturating_sub(closed_this_season);
         let claim_until = ctx.abs_season + stage_timeout;
+        let mut forced_admitted = 0usize;
 
         for (pa, fam) in forced_requests {
-            if active_total >= self.arc_hard_max || claims.is_claimed(pa, None) {
+            if !ARC_FAMILIES.contains(&fam.as_str()) {
+                if let Some(p) = db.people.get_mut(pa) {
+                    p.extras.shift_remove("forced_arc_family");
+                }
+                continue;
+            }
+            if active_total >= self.arc_hard_max
+                || !arcs_seed::is_live_npc_actor(db, pa)
+                || claims.is_claimed(pa, None)
+            {
                 continue;
             }
             let Some(pb) =
-                arcs_store::pick_forced_arc_partner(db, pa, &fam, eligible_pool, claims, ctx)
+                arcs_seed::pick_forced_arc_partner(db, pa, &fam, eligible_pool, claims, ctx)
             else {
                 continue;
             };
             let arc_id = format!("arc_forced_{}_{}", ctx.abs_season, pa.as_u32());
-            let seeded = try_seed_arc_pair(
+            let seeded = arcs_seed::try_seed_arc_pair(
                 db,
                 claims,
                 (pa, pb),
@@ -533,29 +548,30 @@ impl NpcArcEngine {
                 }
                 new_arcs.push(rec);
                 active_total += 1;
+                forced_admitted += 1;
                 res.seeded += 1;
             }
         }
 
-        // Seed organic arcs up to `max_new_arcs_per_season` / `arc_warmup_cap` while below `arc_hard_max` (`RC6-04-P1-44`).
-        let warmup_cap = self.arc_warmup_cap.max(self.max_new_arcs_per_season);
-        let season_seed_cap = if active_total < warmup_cap {
-            warmup_cap
-        } else {
-            self.max_new_arcs_per_season
-        }
-        .max(1);
-        for seed_idx in 0..season_seed_cap {
+        // Formula D organic seeding (`RC16-4B-P2-14`, `npc_arc_engine.gd:197-210`).
+        let slots_open = arcs_seed::compute_arc_slots_open(
+            active_total,
+            forced_admitted,
+            self.arc_hard_max,
+            self.max_new_arcs_per_season,
+            self.arc_warmup_cap,
+        );
+        for seed_idx in 0..slots_open {
             if active_total >= self.arc_hard_max {
                 break;
             }
             let Some((pa, pb, fam)) =
-                arcs_store::pick_new_arc_pair_from_pool(db, eligible_pool, claims, ctx, seed_idx)
+                arcs_seed::pick_new_arc_pair_from_pool(db, eligible_pool, claims, ctx, seed_idx)
             else {
                 break;
             };
             let arc_id = format!("arc_{}_{}_{}", ctx.abs_season, pa.as_u32(), seed_idx);
-            let seeded = try_seed_arc_pair(
+            let seeded = arcs_seed::try_seed_arc_pair(
                 db,
                 claims,
                 (pa, pb),
@@ -577,12 +593,16 @@ impl NpcArcEngine {
         {
             arcs_store::apply_arc_updates(
                 db,
-                dirty_updates,
-                new_arcs,
-                claim_writes,
-                claim_clears,
-                fallback_reasons,
-                self.recent_closed_cap,
+                arcs_store::ArcUpdateBatch {
+                    dirty_updates,
+                    new_arcs,
+                    claim_writes,
+                    claim_clears,
+                    fallback_reasons,
+                    recent_closed_cap: self.recent_closed_cap,
+                    abs_season: ctx.abs_season,
+                    pair_cooldown_seasons: arcs_seed::pair_cooldown_seasons(),
+                },
             );
         }
         res
@@ -682,91 +702,5 @@ pub fn resolve_arc_duel(db: &mut WorldDb, req: &ArcDuelRequest) -> ArcDuelOutcom
         lethal,
         blocked_by_sworn_bond: sworn_protected && !req.is_nonlethal_spar && !loser_is_player,
         upset,
-    }
-}
-
-fn try_seed_arc_pair(
-    db: &mut WorldDb,
-    claims: &mut ActorClaims,
-    (pa, pb): (PersonId, PersonId),
-    (arc_id, family): (String, String),
-    (ctx, claim_until): (&TickCtx, i64),
-    claim_writes: &mut Vec<(String, String, i64)>,
-) -> Option<ArcRecord> {
-    if !claims.try_claim(pa, &arc_id, claim_until) {
-        return None;
-    }
-    if !claims.try_claim(pb, &arc_id, claim_until) {
-        claims.release(pa, Some(&arc_id));
-        return None;
-    }
-    let variant_id = arcs_climax::pick_variant_id_for_family(&family, ctx.seed, &arc_id);
-    set_agent_arc_id(db, pa, Some(&arc_id));
-    set_agent_arc_id(db, pb, Some(&arc_id));
-    claim_writes.push((pa.to_string(), arc_id.clone(), claim_until));
-    claim_writes.push((pb.to_string(), arc_id.clone(), claim_until));
-    Some(ArcRecord {
-        id: arc_id,
-        family,
-        variant_id,
-        state: "SEEDED".to_owned(),
-        lead_a: pa.to_string(),
-        lead_b: pb.to_string(),
-        stage: 1,
-        stage_started_season: ctx.abs_season,
-        next_eligible_season: None,
-    })
-}
-
-fn renew_active_arc_pair(
-    db: &mut WorldDb,
-    claims: &mut ActorClaims,
-    (pa, pb): (PersonId, PersonId),
-    arc_id: &str,
-    renewed_until: i64,
-    claim_writes: &mut Vec<(String, String, i64)>,
-) {
-    for p in [pa, pb] {
-        set_agent_arc_id(db, p, Some(arc_id));
-        claims.upsert_from_db(p, arc_id, renewed_until);
-        claim_writes.push((p.to_string(), arc_id.to_owned(), renewed_until));
-    }
-}
-
-fn release_arc_pair(
-    db: &mut WorldDb,
-    claims: &mut ActorClaims,
-    pa: PersonId,
-    pb: PersonId,
-    arc_id: &str,
-    claim_clears: &mut Vec<(String, String)>,
-) {
-    for p in [pa, pb] {
-        claims.release(p, Some(arc_id));
-        set_agent_arc_id(db, p, None);
-        claim_clears.push((p.to_string(), arc_id.to_owned()));
-    }
-}
-
-fn set_agent_arc_id(db: &mut WorldDb, pid: PersonId, arc_id: Option<&str>) {
-    let Some(p) = db.people.get_mut(pid) else {
-        return;
-    };
-    match arc_id {
-        Some(id) => {
-            let ag = p.agent.get_or_insert_with(|| Value::Object(Map::new()));
-            if let Some(obj) = ag.as_object_mut() {
-                obj.insert("arc_id".to_owned(), Value::String(id.to_owned()));
-                obj.insert("state".to_owned(), Value::String(STATE_IN_ARC.to_owned()));
-            }
-        }
-        None => {
-            if let Some(obj) = p.agent.as_mut().and_then(Value::as_object_mut) {
-                obj.remove("arc_id");
-                if obj.get("state").and_then(Value::as_str) == Some(STATE_IN_ARC) {
-                    obj.insert("state".to_owned(), Value::String(STATE_IDLE.to_owned()));
-                }
-            }
-        }
     }
 }

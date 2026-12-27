@@ -24,14 +24,13 @@ mod refining_shared;
 #[path = "refining_talisman.rs"]
 mod refining_talisman;
 use refining_commission::{masterwork_art_tag, masterwork_authored_art};
+pub use refining_quotes::add_skill_xp;
 use refining_quotes::{
     RefineReqInput, artifact_base_def, artifact_stats_and_value, furnace_level_for,
     is_craftable_named, make_refine_req, quote_refine_req, refiner_info, required_khi_dao_level,
     resolve_custom_element_and_weights, weighted_avg_rarity,
 };
-pub(crate) use refining_quotes::{
-    active_dan_lo_terms, add_skill_xp, debit_kiln_quote, home_work_eff_level,
-};
+pub(crate) use refining_quotes::{active_dan_lo_terms, debit_kiln_quote, home_work_eff_level};
 pub(crate) use refining_sealing::cancel_sealing_job_inner;
 use refining_sealing::{
     op_cancel_sealing_job, op_multi_begin, op_multi_continue, op_multi_end, op_multi_step,

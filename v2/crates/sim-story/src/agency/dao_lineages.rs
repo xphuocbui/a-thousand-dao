@@ -164,16 +164,44 @@ pub fn format_blood_name(surname: &str, locale: &str) -> String {
     format!("House of {}", extract_surname(&c))
 }
 
-/// Ensures `db.world.w_world_ledgers["dao_lineages"]` exists as a JSON object map.
-pub fn ensure_store(db: &mut WorldDb) -> &mut Map<String, Value> {
+/// Ensures `db.world.w_world_ledgers["dao_lineages"]` exists as a JSON object map
+/// without using any panic macros (`RC16-4B-P1-13`).
+pub fn ensure_store(db: &mut WorldDb) -> Option<&mut Map<String, Value>> {
     let l = db.world.w_world_ledgers.get_or_insert_with(OrdMap::new);
     if !matches!(l.get("dao_lineages"), Some(Value::Object(_))) {
         l.insert("dao_lineages".into(), Value::Object(Map::new()));
     }
-    match l.get_mut("dao_lineages") {
-        Some(Value::Object(m)) => m,
-        _ => unreachable!(),
-    }
+    l.get_mut("dao_lineages").and_then(Value::as_object_mut)
+}
+
+fn person_blood_lineage_id(p: &PersonRecord) -> &str {
+    p.dao_lineage_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .or_else(|| {
+            p.extras
+                .get("dao_lineage_id")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+        })
+        .unwrap_or("")
+}
+
+fn person_su_mon_lineage_id(p: &PersonRecord) -> &str {
+    p.su_mon_lineage_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .or_else(|| {
+            p.extras
+                .get("su_mon_lineage_id")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+        })
+        .unwrap_or("")
 }
 
 fn sref(db: &WorldDb) -> Option<&Map<String, Value>> {
@@ -272,7 +300,7 @@ pub fn register_lineage(db: &mut WorldDb, req: &RegisterLineageReq<'_>) -> Optio
         "founded_year": req.founded_year, "sect_id": sect, "renown": rt, "renown_points": pts,
         "cult_bonus": b.cult_bonus, "bt_bonus": b.bt_bonus, "blessed": false, "member_ids": [f_str], "heir_id": "",
     });
-    ensure_store(db).insert(lid.clone(), entry.clone());
+    ensure_store(db)?.insert(lid.clone(), entry.clone());
     bind_person_lineage(db, req.founder_id, &lid, &kind, true);
     if req.emit_event
         && let Some(eid) = EventId::from_u32(db.alloc_id("events"))
@@ -329,7 +357,7 @@ pub fn enroll_member(db: &mut WorldDb, lid: &str, pid: PersonId) -> bool {
     let (mut mems, ps) = (jstrs(l, "member_ids"), pid.to_string());
     push_mem(db, &mut mems, ps.clone(), &fid, &hid);
     let set_h = ps != fid && alive && (hid.is_empty() || !p_of(db, &hid).is_some_and(|x| x.alive));
-    if let Some(Value::Object(lin)) = ensure_store(db).get_mut(lid) {
+    if let Some(Value::Object(lin)) = ensure_store(db).and_then(|st| st.get_mut(lid)) {
         lin.insert("member_ids".into(), json!(mems));
         if set_h {
             lin.insert("heir_id".into(), ps.into());
@@ -344,7 +372,7 @@ pub fn add_renown(db: &mut WorldDb, lid: &str, delta: f64) -> Option<Value> {
     if !delta.is_finite() {
         return None;
     }
-    let lin = ensure_store(db).get_mut(lid)?.as_object_mut()?;
+    let lin = ensure_store(db)?.get_mut(lid)?.as_object_mut()?;
     let prev = ji64(lin, "renown").clamp(0, 3) as usize;
     let cur = if lin.contains_key("renown_points") {
         jf64(lin, "renown_points")
@@ -361,7 +389,7 @@ pub fn add_renown(db: &mut WorldDb, lid: &str, delta: f64) -> Option<Value> {
 
 /// Sets the `blessed` flag on `lid` while honoring Formula E hard ceilings.
 pub fn set_blessed(db: &mut WorldDb, lid: &str, blessed: bool) -> Option<Value> {
-    let lin = ensure_store(db).get_mut(lid)?.as_object_mut()?;
+    let lin = ensure_store(db)?.get_mut(lid)?.as_object_mut()?;
     lin.insert("blessed".into(), blessed.into());
     put_bonuses(lin, ji64(lin, "renown").clamp(0, 3), blessed);
     Some(Value::Object(lin.clone()))
@@ -414,30 +442,53 @@ pub fn on_person_death(db: &mut WorldDb, dead_id: PersonId) -> Vec<String> {
         ups.push((lid.clone(), nh, (!had).then_some(mems)));
     }
     let mut out = Vec::new();
-    if !ups.is_empty() {
-        let st = ensure_store(db);
+    let mut new_heir_binds: Vec<(PersonId, String, String)> = Vec::new();
+    if !ups.is_empty()
+        && let Some(st) = ensure_store(db)
+    {
         for (lid, nh, nm) in ups {
             if let Some(Value::Object(lin)) = st.get_mut(&lid) {
-                lin.insert("heir_id".into(), nh.into());
+                let lkind = jstr(lin, "kind").to_owned();
+                lin.insert("heir_id".into(), nh.clone().into());
                 if let Some(m) = nm {
                     lin.insert("member_ids".into(), json!(m));
+                }
+                if let Ok(hpid) = nh.parse::<PersonId>() {
+                    new_heir_binds.push((
+                        hpid,
+                        lid.clone(),
+                        if lkind.is_empty() {
+                            KIND_BLOOD.to_owned()
+                        } else {
+                            lkind
+                        },
+                    ));
                 }
                 out.push(lid);
             }
         }
     }
+    for (hpid, lid, lkind) in new_heir_binds {
+        bind_person_lineage(db, hpid, &lid, &lkind, false);
+    }
     out
 }
 
 /// Enforces the hard global ceiling (`<= max_cap`, default `128`) via GDD Rule 10 eviction:
-/// unprotected extinct first, protecting `renown_points >= 100`, `observer_watched`, and living players.
+/// unprotected extinct first, protecting `renown_points >= 100`, `observer_watched` (disabled in
+/// read-only observer mode per `IC-W16-M2-04`), and living players.
 pub fn enforce_cap(db: &mut WorldDb, max_cap: usize) -> usize {
     let lim = max_cap.max(1);
     let Some(map) = sref(db).filter(|m| m.len() > lim) else {
         return 0;
     };
     let pls = db.ledger.player_id().map(|p| p.to_string());
-    let obs = |p: &PersonRecord| p.extras.get("observer_watched") == Some(&Value::Bool(true));
+    let readonly_obs = sim_world::pruning::is_readonly_observer_mode(db);
+    let obs = |p: &PersonRecord| {
+        !readonly_obs
+            && (p.observer_watched == Some(true)
+                || p.extras.get("observer_watched") == Some(&Value::Bool(true)))
+    };
     let mut rows: Vec<EvictRow> = Vec::with_capacity(map.len());
     for (lid, lv) in map {
         let Value::Object(ld) = lv else {
@@ -466,7 +517,9 @@ pub fn enforce_cap(db: &mut WorldDb, max_cap: usize) -> usize {
     }
     rows.sort();
     let over = rows.len().saturating_sub(lim);
-    let st = ensure_store(db);
+    let Some(st) = ensure_store(db) else {
+        return 0;
+    };
     rows.into_iter()
         .take(over)
         .filter(|r| st.remove(&r.5).is_some())
@@ -474,16 +527,21 @@ pub fn enforce_cap(db: &mut WorldDb, max_cap: usize) -> usize {
 }
 
 /// Formula E pure query returning strictly non-stacking, hard-clamped lineage bonuses for `person`.
+/// Reads typed `PersonRecord.{dao_lineage_id, su_mon_lineage_id}` first (`IC-W16-M2-07`), falling
+/// back to legacy `extras` and ledger membership scans.
 #[must_use]
 pub fn get_lineage_bonus(db: &WorldDb, person: &PersonRecord) -> LineageBonus {
     let Some(map) = sref(db) else {
         return LineageBonus::default();
     };
-    let x_get = |k| map.get(person.extras.get(k)?.as_str()?.trim())?.as_object();
-    let mut ids: Vec<&Map<String, Value>> = ["dao_lineage_id", "su_mon_lineage_id"]
-        .into_iter()
-        .filter_map(x_get)
-        .collect();
+    let mut ids: Vec<&Map<String, Value>> = [
+        person_blood_lineage_id(person),
+        person_su_mon_lineage_id(person),
+    ]
+    .into_iter()
+    .filter(|id| !id.is_empty())
+    .filter_map(|id| map.get(id)?.as_object())
+    .collect();
     if ids.is_empty() && !person.id.is_empty() {
         let pid = person.id.as_str();
         ids = map
@@ -509,6 +567,8 @@ pub fn get_lineage_bonus(db: &WorldDb, person: &PersonRecord) -> LineageBonus {
     }
 }
 
+/// Binds typed `PersonRecord.{dao_lineage_id, su_mon_lineage_id}` and clears stale `extras`
+/// shadow keys (`RC16-4B-P1-13`, `IC-W16-M2-07`).
 fn bind_person_lineage(db: &mut WorldDb, pid: PersonId, lid: &str, kind: &str, founder: bool) {
     let Some(p) = db.people.get_mut(pid) else {
         return;
@@ -516,20 +576,193 @@ fn bind_person_lineage(db: &mut WorldDb, pid: PersonId, lid: &str, kind: &str, f
     if founder {
         p.has_ledger_or_biography_milestone = Some(true);
     }
-    let e = &mut p.extras;
-    let cur = e
-        .get("dao_lineage_id")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .trim()
-        .to_owned();
+    let cur = person_blood_lineage_id(p).to_owned();
     let (empty, sm_cur) = (cur.is_empty(), cur.starts_with("lin_su_mon_"));
     if kind != KIND_BLOOD {
-        e.insert("su_mon_lineage_id".into(), lid.into());
+        p.su_mon_lineage_id = Some(lid.to_owned());
     } else if sm_cur {
-        e.insert("su_mon_lineage_id".into(), cur.into());
+        p.su_mon_lineage_id = Some(cur);
     }
     if empty || (kind == KIND_BLOOD && sm_cur) {
-        e.insert("dao_lineage_id".into(), lid.into());
+        p.dao_lineage_id = Some(lid.to_owned());
     }
+    p.extras.shift_remove("dao_lineage_id");
+    p.extras.shift_remove("su_mon_lineage_id");
+}
+
+/// Milestone completion lineage hook (`RC16-4B-P1-13`, `IC-W16-M2-07`): founds blood/su_mon
+/// lineages, awards renown, and enrolls an eligible protégé on `"take_protege"`.
+pub(crate) fn apply_milestone_lineage_hook(
+    db: &mut WorldDb,
+    pid: PersonId,
+    kind: &str,
+    year: i32,
+    season: u32,
+) {
+    let (blood_id, sumon_id) = db
+        .people
+        .get(pid)
+        .map(|p| {
+            (
+                person_blood_lineage_id(p).to_owned(),
+                person_su_mon_lineage_id(p).to_owned(),
+            )
+        })
+        .unwrap_or_default();
+    match kind {
+        "found_branch_clan" => {
+            let _ = register_lineage(
+                db,
+                &RegisterLineageReq {
+                    founder_id: pid,
+                    kind: KIND_BLOOD,
+                    lineage_name: "",
+                    founded_year: year,
+                    sect_id: "",
+                    initial_points: 25.0,
+                    emit_event: false,
+                    season,
+                },
+            );
+        }
+        "take_protege" => {
+            let has_sumon = !sumon_id.is_empty()
+                && sref(db).is_some_and(|m| m.contains_key(&sumon_id));
+            let eff_sumon_id = if has_sumon {
+                let _ = add_renown(db, &sumon_id, 10.0);
+                sumon_id
+            } else {
+                register_lineage(
+                    db,
+                    &RegisterLineageReq {
+                        founder_id: pid,
+                        kind: KIND_SU_MON,
+                        lineage_name: "",
+                        founded_year: year,
+                        sect_id: "",
+                        initial_points: 15.0,
+                        emit_event: false,
+                        season,
+                    },
+                )
+                .and_then(|v| v.get("id").and_then(Value::as_str).map(str::to_owned))
+                .unwrap_or_default()
+            };
+            if !eff_sumon_id.is_empty()
+                && let Some(protege_id) = pick_protege_for_lineage(db, pid, &eff_sumon_id)
+            {
+                let pid_s = pid.to_string();
+                if let Some(pr) = db.people.get_mut(protege_id)
+                    && pr.master_id.as_deref().is_none_or(str::is_empty)
+                {
+                    pr.master_id = Some(pid_s);
+                }
+                let _ = enroll_member(db, &eff_sumon_id, protege_id);
+            }
+        }
+        _ => {
+            if !blood_id.is_empty() {
+                let _ = add_renown(db, &blood_id, 8.0);
+            } else if !sumon_id.is_empty() {
+                let _ = add_renown(db, &sumon_id, 8.0);
+            }
+        }
+    }
+}
+
+fn is_excluded_protege_pair(
+    db: &WorldDb,
+    master_id: PersonId,
+    master: &PersonRecord,
+    cid: PersonId,
+    c: &PersonRecord,
+) -> bool {
+    if master.spouse_id.as_deref() == Some(c.id.as_str())
+        || c.spouse_id.as_deref() == Some(master.id.as_str())
+        || super::arcs::is_protected_sworn_sibling_pair(db, master_id, cid)
+        || sim_rules::interaction_rules::shares_kin_relation(&master.id, master, &c.id, c, false, &[], &[])
+    {
+        return true;
+    }
+    let Some(tie) = db.tie_by_pair(master_id, cid).and_then(|tid| db.ties.get(tid)) else {
+        return false;
+    };
+    if tie
+        .feud
+        .as_ref()
+        .and_then(Value::as_object)
+        .is_some_and(|f| !f.is_empty())
+    {
+        return true;
+    }
+    tie.pin
+        .as_ref()
+        .and_then(Value::as_object)
+        .is_some_and(|p| {
+            ["dao_lu", "ket_nghia", "kin"].iter().any(|k| {
+                p.get(*k)
+                    .is_some_and(|v| !matches!(v, Value::Bool(false) | Value::Null))
+            })
+        })
+}
+
+fn pick_protege_for_lineage(db: &WorldDb, master_id: PersonId, lin_id: &str) -> Option<PersonId> {
+    let master = db.people.get(master_id)?;
+    let master_s = master_id.to_string();
+    let m_sect = master.sect_id.as_deref().unwrap_or("");
+    let m_loc = master.location_id.as_deref().unwrap_or("");
+    let m_realm = master.realm_index;
+    let mut ancestors: OrdMap<String, ()> = OrdMap::new();
+    let mut cur_m = master.master_id.as_deref().unwrap_or("").trim().to_owned();
+    for _ in 0..64 {
+        if cur_m.is_empty() || cur_m == master_s || ancestors.contains_key(&cur_m) {
+            break;
+        }
+        ancestors.insert(cur_m.clone(), ());
+        cur_m = cur_m
+            .parse::<PersonId>()
+            .ok()
+            .and_then(|mid| db.people.get(mid))
+            .and_then(|mp| mp.master_id.as_deref())
+            .map(str::trim)
+            .unwrap_or("")
+            .to_owned();
+    }
+    let mut best: Option<(u8, std::cmp::Reverse<u32>, PersonId)> = None;
+    for &cid in db.living() {
+        if cid == master_id {
+            continue;
+        }
+        let Some(c) = db.people.get(cid) else {
+            continue;
+        };
+        if !c.alive
+            || c.is_beast
+            || c.is_player
+            || c.realm_index > m_realm
+            || person_su_mon_lineage_id(c) == lin_id
+            || ancestors.contains_key(&c.id)
+            || ancestors.contains_key(&cid.to_string())
+            || is_excluded_protege_pair(db, master_id, master, cid, c)
+        {
+            continue;
+        }
+        let cm = c.master_id.as_deref().unwrap_or("");
+        let tier = if cm == master_s {
+            3_u8
+        } else if !cm.is_empty() {
+            continue;
+        } else if !m_sect.is_empty() && c.sect_id.as_deref() == Some(m_sect) {
+            2_u8
+        } else if !m_loc.is_empty() && c.location_id.as_deref() == Some(m_loc) {
+            1_u8
+        } else {
+            0_u8
+        };
+        let key = (tier, std::cmp::Reverse(cid.as_u32()), cid);
+        if best.is_none_or(|b| (key.0, key.1) > (b.0, b.1)) {
+            best = Some(key);
+        }
+    }
+    best.map(|x| x.2)
 }

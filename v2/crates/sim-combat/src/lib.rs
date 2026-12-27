@@ -26,6 +26,9 @@ pub mod tribulation_settle;
 /// Core combat types, enums, profiles, and runtime side state ported from `types.hpp`.
 pub mod types;
 
+pub use compiler::apply_diagram_payload_to_profile;
+pub use tribulation::run_tribulation_arc_with_diagram;
+
 /// Reports whether the optional `parallel` feature is enabled at compile time.
 #[must_use]
 pub const fn parallel_enabled() -> bool {

@@ -6,15 +6,17 @@ mod world_market_shadow;
 
 use serde_json::Value;
 use sim_api::{AuctionSummaryDto, MarketPriceDto, MarketShowcaseLotDto, MarketView};
-use sim_core::{OrdMap, PlaceId, SectId};
+use sim_core::{PlaceId, SectId};
 use sim_data::{DataVal, GameData};
 use sim_state::{Holder, MarketKey, SessionState, WorldDb, parse_prefixed_id};
 use sim_world::economy::market_eval::{cargo_capacity, cargo_weight, showcase_buy_price};
-use sim_world::economy::market_ops::market_unit_price;
+use sim_world::economy::market_ops::live_entry_stock;
 use sim_world::economy::pavilion::showcase_owner;
 use sim_world::economy::world_economy::market_of_region;
 
-use self::world_market_shadow::resolve_shadow_desk;
+use self::world_market_shadow::{
+    MarketBuyQuoteCtx, is_unbuyable_pool_good, quote_market_buy_unit_lt, resolve_shadow_desk,
+};
 use super::super::{
     is_item_not_lost_or_destroyed, len_u32, place_name, resolve_person_id, sect_name,
 };
@@ -120,6 +122,7 @@ pub fn build_market_detail_for_locale(
                 .and_then(|s| s.hq_place_id.clone())
         });
 
+    let player_pid = resolve_person_id(None, session, db);
     let display_name = resolve_market_display_name(
         mk_rec,
         sid_str.as_deref(),
@@ -127,10 +130,19 @@ pub fn build_market_detail_for_locale(
         db,
         locale,
     );
-    let prices = collect_market_prices(mk_rec, hub_place_id.as_deref(), db, gd, locale);
-    let showcase_lots = collect_showcase_lots(mk_rec, hub_place_id.as_deref(), db, locale);
+    let quote_ctx = MarketBuyQuoteCtx {
+        db,
+        place_id: hub_place_id.as_deref(),
+        market_id: &market_id,
+        player_pid,
+        gd,
+    };
+    let prices = collect_market_prices(mk_rec, &quote_ctx, locale);
+    let showcase_lots = collect_showcase_lots(mk_rec, hub_place_id.as_deref(), db, gd, locale);
 
-    let auctions: Vec<AuctionSummaryDto> = db
+    // RC16-5C-09: sort auctions by status priority (`open`/`live` -> `announced` -> settled/other)
+    // then `fire_season` ascending so active auctions are never buried past index 18.
+    let mut auctions: Vec<AuctionSummaryDto> = db
         .auctions
         .iter()
         .map(|(_, a)| AuctionSummaryDto {
@@ -143,36 +155,44 @@ pub fn build_market_detail_for_locale(
             is_great_seat: a.is_great_seat,
         })
         .collect();
+    let auc_status_prio = |st: &str| match st {
+        "open" | "live" => 0_u8,
+        "announced" => 1_u8,
+        _ => 2_u8,
+    };
+    auctions.sort_by(|a, b| {
+        auc_status_prio(&a.status)
+            .cmp(&auc_status_prio(&b.status))
+            .then_with(|| a.fire_season.cmp(&b.fire_season))
+            .then_with(|| a.auction_id.cmp(&b.auction_id))
+    });
 
     let is_local_market = player_loc
         .as_deref()
         .is_some_and(|pl| market_of_place_id(pl).as_deref() == Some(market_id.as_str()));
-    let player_pid = resolve_person_id(None, session, db);
     let player_rec = player_pid.and_then(|pid| db.people.get(pid));
     let active_place_id = hub_place_id
         .as_deref()
         .or_else(|| player_rec.and_then(|p| p.location_id.as_deref()));
+    let is_exact_place = player_loc
+        .as_deref()
+        .is_some_and(|pl| active_place_id == Some(pl));
 
     let (cargo_wt, cargo_cap) = player_pid.map_or((0.0, 0.0), |pid| {
         (cargo_weight(db, pid) as f64, cargo_capacity(db, pid) as f64)
     });
 
+    // IC-W16-M3-INT-04 & RC16-5C-09: delegate claim-box counting to `is_item_claimable_at`.
+    let claim_place = active_place_id.unwrap_or("");
     let claim_box_count = player_rec.map_or(0, |p| {
-        let mut seen_claims: OrdMap<String, ()> = OrdMap::new();
-        let mut count_owner = |owner_key: &str| {
-            for &iid in db.items_by_owner(owner_key) {
-                if let Some(it) = db.items.get(iid)
-                    && it.extras.get("destroyed_year").is_none_or(Value::is_null)
-                {
-                    seen_claims.insert(it.id.clone(), ());
-                }
-            }
-        };
-        count_owner(&format!("claim:{}", p.id));
-        if let Some(pl) = active_place_id {
-            count_owner(&format!("claim:{pl}:{}", p.id));
-        }
-        len_u32(seen_claims.len())
+        len_u32(
+            db.items
+                .iter()
+                .filter(|(_, it)| {
+                    crate::actions::economy::is_item_claimable_at(it, &p.id, claim_place)
+                })
+                .count(),
+        )
     });
 
     let (has_shadow_desk, shadow_fence_mult, shadow_lots) =
@@ -200,6 +220,7 @@ pub fn build_market_detail_for_locale(
         has_shadow_desk,
         shadow_fence_mult,
         shadow_lots,
+        is_exact_place,
     }
 }
 
@@ -259,11 +280,9 @@ fn resolve_market_display_name(
         (Some(sn), _) => format!("{sn} · {sect_mkt_lbl}"),
         (None, Some(pn)) => format!("{pn} · {town_mkt_lbl}"),
         (None, None) => {
-            if let Some(rid) = mk_rec
-                .and_then(|r| r.fields.get("regions"))
-                .and_then(Value::as_array)
-                .and_then(|arr| arr.first())
-                .and_then(Value::as_str)
+            if let Some(rid) = market_region_ids(mk_rec)
+                .into_iter()
+                .next()
                 .and_then(|rs| rs.parse().ok())
                 .and_then(|rid| db.regions.get(rid))
             {
@@ -282,11 +301,10 @@ fn resolve_market_display_name(
 
 fn collect_market_prices(
     mk_rec: Option<&sim_data::MarketRecord>,
-    price_place_id: Option<&str>,
-    db: &WorldDb,
-    gd: Option<&GameData>,
+    qctx: &MarketBuyQuoteCtx<'_>,
     locale: &str,
 ) -> Vec<MarketPriceDto> {
+    let gd = qctx.gd;
     let mut prices = Vec::new();
     let Some(rec) = mk_rec else {
         return prices;
@@ -324,10 +342,15 @@ fn collect_market_prices(
         return prices;
     }
 
-    let bought_g_map = rec
-        .fields
-        .get("player")
+    let player_obj = rec.fields.get("player").and_then(Value::as_object);
+    let bought_g_map = player_obj
         .and_then(|p| p.get("bought_g"))
+        .and_then(Value::as_object);
+    let player_buy_map = player_obj
+        .and_then(|p| p.get("buy"))
+        .and_then(Value::as_object);
+    let player_sell_map = player_obj
+        .and_then(|p| p.get("sell"))
         .and_then(Value::as_object);
 
     for bucket in ["classes", "crafted"] {
@@ -339,17 +362,19 @@ fn collect_market_prices(
                 continue;
             };
             let p_idx = obj.get("p").and_then(Value::as_f64).unwrap_or(1.0);
-            // Read canonical `"s"` BEFORE legacy `"stock"` (`RC05-P1-52`).
-            let class_stock = obj
-                .get("s")
-                .or_else(|| obj.get("stock"))
+            // RC19-5C-02 (`IC-W19-MARKET-STOCK`): delegate 1:1 to `market_ops::live_entry_stock`.
+            let class_stock = live_entry_stock(bucket, obj);
+            let p_buy = player_buy_map
+                .and_then(|m| m.get(cid))
                 .and_then(Value::as_f64)
                 .unwrap_or(0.0);
+            let p_sell = player_sell_map
+                .and_then(|m| m.get(cid))
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0);
+            let live_class_stock = (class_stock - p_buy + p_sell).max(0.0);
             let quote_unit = |gid: &str, base_lt: f64| -> f64 {
-                let raw = price_place_id
-                    .and_then(|pl| market_unit_price(db, pl, gid, true))
-                    .unwrap_or(base_lt * p_idx);
-                ((raw) * 100.0).round() / 100.0
+                quote_market_buy_unit_lt(qctx, bucket, gid, base_lt * p_idx)
             };
             if let Some(pool) = obj.get("pool").and_then(Value::as_object)
                 && !pool.is_empty()
@@ -359,8 +384,8 @@ fn collect_market_prices(
                     .and_then(Value::as_object);
                 for (gid, qty_val) in pool {
                     let qty = qty_val.as_f64().unwrap_or(0.0);
-                    // Emit per-good pool quantity instead of inflating to aggregate class stock (`RC05-P1-52`).
-                    if qty <= 0.0 || gid == "linh_thach_khoang" {
+                    // Emit per-good pool quantity; skip currency ore & breakthrough main herbs (`RC05-P1-52`, `P1-S1`).
+                    if qty <= 0.0 || is_unbuyable_pool_good(gid) {
                         continue;
                     }
                     let (base_lt, name) = lookup_good_meta(gid, cid, gd, locale);
@@ -370,26 +395,42 @@ fn collect_market_prices(
                         .and_then(Value::as_f64)
                         .unwrap_or(0.0)
                         .max(0.0);
+                    let avail_lt = (stock - bought_g).max(0.0).min(live_class_stock);
                     prices.push(MarketPriceDto {
                         good_id: gid.clone(),
                         name,
                         price_lt: quote_unit(gid, base_lt),
                         price_index: p_idx,
-                        stock,
-                        max_buy_qty: units_from_lt(stock - bought_g, base_lt),
+                        stock: avail_lt,
+                        max_buy_qty: units_from_lt(avail_lt, base_lt),
                         base_value_lt: base_lt,
                     });
                 }
             } else {
-                let (base_lt, _) = lookup_good_meta(cid, cid, gd, locale);
-                let stock = class_stock.max(0.0);
+                // RC17-5C-03 + RC18-5C-07 (`IC-W18-M2-01`): align crafted-class `base_value_lt` &
+                // `max_buy_qty` with `goods_catalogue().class_good(cid)` and keep bulk artifact
+                // shelves strictly Tier-1 common gear (`tier <= 1 && grade <= 2`).
+                let cat = sim_world::economy::goods::goods_catalogue();
+                let base_lt = if let Some(spec) = cat.and_then(|c| c.class_good(cid)) {
+                    if bucket == "crafted"
+                        && spec.item_kind == "artifact"
+                        && (spec.tier >= 2 || spec.grade >= 3)
+                    {
+                        continue;
+                    }
+                    spec.unit_value.max(1.0)
+                } else if bucket == "crafted" && cat.is_some() {
+                    continue;
+                } else {
+                    lookup_good_meta(cid, cid, gd, locale).0
+                };
                 prices.push(MarketPriceDto {
                     good_id: cid.clone(),
                     name: market_class_label(cid, locale),
                     price_lt: quote_unit(cid, base_lt),
                     price_index: p_idx,
-                    stock,
-                    max_buy_qty: units_from_lt(stock, base_lt),
+                    stock: live_class_stock,
+                    max_buy_qty: units_from_lt(live_class_stock, base_lt),
                     base_value_lt: base_lt,
                 });
             }
@@ -399,10 +440,73 @@ fn collect_market_prices(
     prices
 }
 
+/// Extracts sorted region IDs from a `MarketRecord::fields["regions"]` entry, handling both
+/// the live-save object shape (`{"r6": {...}, ...}`) and test array shape (`["r13"]`).
+fn market_region_ids(mk_rec: Option<&sim_data::MarketRecord>) -> Vec<&str> {
+    let Some(val) = mk_rec.and_then(|r| r.fields.get("regions")) else {
+        return Vec::new();
+    };
+    let mut set = std::collections::BTreeSet::new();
+    match val {
+        Value::Array(arr) => {
+            for item in arr {
+                if let Some(s) = item.as_str().filter(|s| !s.is_empty()) {
+                    set.insert(s);
+                }
+            }
+        }
+        Value::Object(map) => {
+            for k in map.keys() {
+                if !k.is_empty() {
+                    set.insert(k.as_str());
+                }
+            }
+        }
+        _ => {}
+    }
+    set.into_iter().collect()
+}
+
+fn resolve_showcase_lot_name(
+    it: &sim_data::ItemRecord,
+    kind: &str,
+    gd: Option<&GameData>,
+    locale: &str,
+) -> String {
+    if let Some(n) = it.name.as_deref().filter(|s| !s.is_empty()) {
+        return n.to_owned();
+    }
+    if let Some(data) = gd {
+        if let Some(named_k) = it.named.as_deref().filter(|s| !s.is_empty())
+            && let Some(ni) = data.named_items.get_by_key(named_k)
+        {
+            return ni.name.clone();
+        }
+        if let Some(tid) = it.tech_id.as_deref().filter(|s| !s.is_empty())
+            && let Some(cp) = data.items_cong_phap.templates.get_by_key(tid)
+        {
+            return cp.name.clone();
+        }
+        if let Some(tpl) = super::item_template_id(it) {
+            let (_, resolved) = lookup_good_meta(tpl, kind, Some(data), locale);
+            if !resolved.is_empty() {
+                return resolved;
+            }
+        }
+    }
+    it.tier_name
+        .as_deref()
+        .filter(|s| !s.is_empty())
+        .map(|tn| format!("{tn} · {}", kind_label(kind, locale)))
+        .or_else(|| super::item_template_id(it).map(str::to_owned))
+        .unwrap_or_else(|| kind_label(kind, locale).to_owned())
+}
+
 fn collect_showcase_lots(
     mk_rec: Option<&sim_data::MarketRecord>,
     hub_place_id: Option<&str>,
     db: &WorldDb,
+    gd: Option<&GameData>,
     locale: &str,
 ) -> Vec<MarketShowcaseLotDto> {
     // (owner key, hosting place id) pairs (`IC-W15-M4-03`).
@@ -416,13 +520,10 @@ fn collect_showcase_lots(
     if let Some(hub) = hub_place_id {
         push_key(&mut owner_keys, hub);
     }
-    if let Some(regions) = mk_rec
-        .and_then(|r| r.fields.get("regions"))
-        .and_then(Value::as_array)
-    {
+    let reg_ids = market_region_ids(mk_rec);
+    if !reg_ids.is_empty() {
         // RC15-5C-36: scan `db.places` once against the region set instead of `O(R * P)`.
-        let region_set: std::collections::BTreeSet<&str> =
-            regions.iter().filter_map(Value::as_str).collect();
+        let region_set: std::collections::BTreeSet<&str> = reg_ids.into_iter().collect();
         for (_, pl) in db.places.iter() {
             if pl.market == Some(true)
                 && pl
@@ -435,7 +536,7 @@ fn collect_showcase_lots(
         }
     }
 
-    let mut seen = Vec::<String>::new();
+    let mut seen = std::collections::BTreeSet::<String>::new();
     let mut lots = Vec::new();
     for (owner_key, host_place) in owner_keys {
         let host_name = place_name(db, Some(&host_place));
@@ -443,36 +544,21 @@ fn collect_showcase_lots(
             let Some(it) = db.items.get(iid) else {
                 continue;
             };
-            if !is_item_not_lost_or_destroyed(it) {
+            if !is_item_not_lost_or_destroyed(it) || !seen.insert(it.id.clone()) {
                 continue;
             }
-            if seen.iter().any(|k| k == &it.id) {
-                continue;
-            }
-            seen.push(it.id.clone());
             let kind = it
                 .kind
                 .clone()
                 .filter(|s| !s.is_empty())
                 .unwrap_or_else(|| {
-                    if it.par_key.is_some() {
+                    if it.par_key.is_some() || it.tech_id.is_some() {
                         "cong_phap".to_owned()
                     } else {
                         "treasure".to_owned()
                     }
                 });
-            let name = it
-                .name
-                .clone()
-                .filter(|s| !s.is_empty())
-                .or_else(|| {
-                    it.tier_name
-                        .as_deref()
-                        .filter(|s| !s.is_empty())
-                        .map(|tn| format!("{tn} · {}", kind_label(&kind, locale)))
-                })
-                .or_else(|| super::item_template_id(it).map(str::to_owned))
-                .unwrap_or_else(|| kind_label(&kind, locale).to_owned());
+            let name = resolve_showcase_lot_name(it, &kind, gd, locale);
             let grade = it.grade.or(it.tier).unwrap_or(1).max(0) as i32;
             let price_lt = showcase_buy_price(it) as f64;
             lots.push(MarketShowcaseLotDto {
@@ -485,10 +571,22 @@ fn collect_showcase_lots(
                 place_name: host_name.clone(),
             });
             if lots.len() >= 32 {
-                return lots;
+                break;
             }
         }
+        if lots.len() >= 32 {
+            break;
+        }
     }
+    lots.sort_by(|a, b| {
+        let a_hub = hub_place_id.is_some_and(|h| a.place_id.as_deref() == Some(h));
+        let b_hub = hub_place_id.is_some_and(|h| b.place_id.as_deref() == Some(h));
+        b_hub
+            .cmp(&a_hub)
+            .then_with(|| b.grade.cmp(&a.grade))
+            .then_with(|| b.price_lt.total_cmp(&a.price_lt))
+            .then_with(|| a.item_id.cmp(&b.item_id))
+    });
     lots
 }
 
@@ -615,7 +713,12 @@ fn localized_glossary_name(data: &GameData, gid: &str, locale: &str) -> Option<S
     Some(s.clone())
 }
 
-fn lookup_good_meta(gid: &str, cid: &str, gd: Option<&GameData>, locale: &str) -> (f64, String) {
+pub(crate) fn lookup_good_meta(
+    gid: &str,
+    cid: &str,
+    gd: Option<&GameData>,
+    locale: &str,
+) -> (f64, String) {
     if let Some(data) = gd {
         if let Some(h) = data.items_herbs.herbs.get_by_key(gid) {
             let name = localized_glossary_name(data, gid, locale).unwrap_or_else(|| h.name.clone());

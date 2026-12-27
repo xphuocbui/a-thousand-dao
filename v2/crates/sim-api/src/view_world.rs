@@ -50,6 +50,7 @@ pub struct SectWarDto {
     /// Relation state (`"war"`, `"truce"`, `"ally"`, `"rival"`, `"neutral"`).
     pub status: String,
     /// Relation score.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub relation_score: f64,
     /// True when the counterparty sect is a vassal of this sect.
     #[serde(default)]
@@ -58,7 +59,10 @@ pub struct SectWarDto {
     #[serde(default)]
     pub sect_key: String,
     /// Compact breach score accrued against the Northern Star Compact (`IC-W15-M4-04`).
-    #[serde(default)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
     #[ts(optional = nullable)]
     pub compact_breach: Option<f64>,
     /// Counterparty sect kind (`"great"`, `"minor"`, ...).
@@ -81,6 +85,7 @@ pub struct SectMemberRowDto {
     /// Level.
     pub level: i32,
     /// Age in years.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub age: f64,
 }
 
@@ -93,8 +98,10 @@ pub struct SectWorkDto {
     /// Display label.
     pub label: String,
     /// Saved progress in Linh Thach.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub saved_lt: f64,
     /// Total cost/due in Linh Thach.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub due_lt: f64,
 }
 
@@ -107,10 +114,13 @@ pub struct SectLeverDto {
     /// Display label.
     pub label: String,
     /// Current numeric value.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub value: f64,
     /// Minimum allowed value.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub min: f64,
     /// Maximum allowed value.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub max: f64,
 }
 
@@ -123,8 +133,10 @@ pub struct SectShopItemDto {
     /// Display name.
     pub name: String,
     /// Price in Linh Thach.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub cost_lt: f64,
     /// Price in sect contribution points.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub cost_contrib: f64,
     /// Minimum sect rank slug required.
     pub min_rank: String,
@@ -159,12 +171,15 @@ pub struct SectView {
     /// HQ place ID.
     pub hq_place_id: Option<String>,
     /// Treasury balance owned by `MoneyLedger`.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub treasury_lt: f64,
     /// Gross seasonal income.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub gross_income_lt: f64,
     /// Current living member count.
     pub member_count: u32,
     /// Member capacity.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub capacity: f64,
     /// Hegemony rank (`0` if unranked).
     pub hegemony_rank: i32,
@@ -185,13 +200,30 @@ pub struct SectView {
     #[serde(default)]
     pub player_expelled: bool,
     /// Active player's contribution points in this sect when applicable (`IC-W15-M4-04`).
-    #[serde(default)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
     #[ts(optional = nullable)]
     pub player_contribution: Option<f64>,
     /// Active player's standing score with this sect when applicable.
-    #[serde(default)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
     #[ts(optional = nullable)]
     pub player_standing: Option<f64>,
+    /// Pinned wonder ID when a sect wonder is prioritized (`IC-W16-M1-04`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub pinned_wonder_id: Option<String>,
+    /// Pinned institutional work key when prioritized (`IC-W16-M1-04`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub pinned_work_key: Option<String>,
+    /// Candidate sect wonders eligible to be pinned (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub pinnable_wonders: Vec<SectWorkDto>,
 }
 
 /// Place row inside a `ProvinceDetailView`.
@@ -207,8 +239,10 @@ pub struct ProvincePlaceDto {
     /// Continent grid tile `[x, y]`.
     pub tile: [i32; 2],
     /// Ambient qi density.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub density: f64,
     /// Danger rating.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub danger: f64,
     /// True when a market is present.
     pub has_market: bool,
@@ -220,6 +254,7 @@ pub struct ProvincePlaceDto {
     pub resident_count: u32,
     /// Optional Great Project ID anchored here.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub great_project_id: Option<String>,
 }
 
@@ -233,6 +268,29 @@ pub struct ProvinceBuildingDto {
     pub name: String,
     /// Current level.
     pub level: i32,
+}
+
+/// Buildable provincial Great Project option (`IC-W16-M1-04`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ProvinceBuildableDto {
+    /// Project kind slug.
+    pub id: String,
+    /// Localized display name.
+    pub name: String,
+    /// Target build cost in Linh Thach.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub cost_lt: f64,
+    /// Optional prerequisite building or project slug.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub prereq: Option<String>,
+    /// True when prerequisite conditions are met.
+    #[serde(default)]
+    pub prereq_met: bool,
+    /// True when the project can currently be started.
+    #[serde(default)]
+    pub can_build: bool,
 }
 
 /// Provincial Great Project summary row.
@@ -250,8 +308,10 @@ pub struct GreatProjectSummaryDto {
     /// Standing state token.
     pub standing_state: String,
     /// Pooled stones (`pool_lt`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub pool_lt: f64,
     /// Target cost in Linh Thach.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub target_cost_lt: f64,
     /// True when this Great Project is open to public access.
     #[serde(default)]
@@ -267,6 +327,9 @@ pub struct GreatProjectSummaryDto {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub founder_sect_id: Option<String>,
+    /// True when the project is damaged and requires repair (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub needs_repair: bool,
 }
 
 /// Full live province detail view.
@@ -288,10 +351,13 @@ pub struct ProvinceDetailView {
     /// Seat tile coordinates for map camera jump.
     pub seat_tile: Option<[i32; 2]>,
     /// Population figure.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub population: f64,
     /// Production/tax base.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub tax_base: f64,
     /// Infrastructure metric.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub infra: f64,
     /// Places located inside this province.
     pub places: Vec<ProvincePlaceDto>,
@@ -305,6 +371,15 @@ pub struct ProvinceDetailView {
     /// Display name of the owning region.
     #[serde(default)]
     pub region_name: String,
+    /// Buildable Great Project kinds available in this province (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub buildable_kinds: Vec<ProvinceBuildableDto>,
+    /// Occupied provincial construction slots (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub slots_used: u32,
+    /// Maximum provincial construction slots (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub slots_cap: u32,
 }
 
 /// One row on the `T-1` combat power rankings ladder.
@@ -326,14 +401,28 @@ pub struct RankingRowDto {
     /// Level.
     pub level: i32,
     /// Rating value (`base + offset`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub rating: f64,
     /// Previous rating value when recorded.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
     pub prev_rating: Option<f64>,
     /// Sample match count.
     pub matches: u32,
     /// Character age in years when known.
-    #[serde(default)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub age: Option<f64>,
+    /// Biological sex slug (`"male"` / `"female"`) when known (`IC-W16-M1-10`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub sex: Option<String>,
+    /// Resolved portrait asset path (`assets/art/portraits/...`) when available (`IC-W16-M1-10`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub portrait_path: Option<String>,
 }
 
 /// Paginated `T-1` combat ratings ladder.
@@ -363,16 +452,22 @@ pub struct MarketPriceDto {
     /// Display name.
     pub name: String,
     /// Local unit price in Linh Thach.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub price_lt: f64,
     /// Regional price multiplier vs baseline.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub price_index: f64,
     /// Available market stock estimate.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub stock: f64,
     /// Maximum units purchasable in one transaction.
     #[serde(default)]
     pub max_buy_qty: u32,
     /// Baseline unscaled unit value in Linh Thach.
-    #[serde(default)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
     pub base_value_lt: f64,
 }
 
@@ -389,6 +484,7 @@ pub struct MarketShowcaseLotDto {
     /// Grade (`0..=5`).
     pub grade: i32,
     /// Asking price in Linh Thach.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub price_lt: f64,
     /// Hosting place ID for this showcase lot (`IC-W15-M4-03`).
     #[serde(default)]
@@ -435,8 +531,10 @@ pub struct MarketShadowLotDto {
     /// Grade (`0..=5`).
     pub grade: i32,
     /// Asking price in Linh Thach.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub price_lt: f64,
     /// Heat/detection risk scalar (`0.0..=1.0`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub heat_risk: f64,
 }
 
@@ -449,8 +547,10 @@ pub struct MarketView {
     /// Display label.
     pub name: String,
     /// Liquidity pool balance from `MoneyLedger`.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub pool_balance_lt: f64,
     /// Reserve stash balance from `MoneyLedger`.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub stash_balance_lt: f64,
     /// Regional commodity quotes.
     pub prices: Vec<MarketPriceDto>,
@@ -459,15 +559,22 @@ pub struct MarketView {
     /// Active and upcoming auctions.
     pub auctions: Vec<AuctionSummaryDto>,
     /// Active player purse balance from `MoneyLedger`.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub player_balance_lt: f64,
     /// True when the active player is physically at this market.
     #[serde(default)]
     pub is_local_market: bool,
     /// Current carried cargo weight.
-    #[serde(default)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
     pub cargo_weight: f64,
     /// Maximum carried cargo weight capacity.
-    #[serde(default)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
     pub cargo_capacity: f64,
     /// Unclaimed settled auction/market items waiting in claim box.
     #[serde(default)]
@@ -476,9 +583,15 @@ pub struct MarketView {
     #[serde(default)]
     pub has_shadow_desk: bool,
     /// Fence buyback multiplier at this shadow desk.
-    #[serde(default)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
     pub shadow_fence_mult: f64,
     /// Available black-market shadow lots.
     #[serde(default)]
     pub shadow_lots: Vec<MarketShadowLotDto>,
+    /// True when the player is at the exact place hosting this market (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub is_exact_place: bool,
 }

@@ -307,43 +307,44 @@ pub fn resolve_auction_npc_only(
     player_present: bool,
 ) -> AuctionResolveReport {
     let _ = sweep_dead_npc_lots(db, aid);
-    let (auc_id_s, region_id, is_gs, n_lots, saved_budgets, active_ls) = match db.auctions.get(aid)
-    {
-        Some(a) => {
-            let ls_opt = a
-                .live_state
-                .as_ref()
-                .and_then(Value::as_object)
-                .filter(|ls| ls.get("active").and_then(Value::as_bool).unwrap_or(false));
-            let sb = ls_opt.map(super::bidding_lots::read_budgets_from_ls);
-            let act = ls_opt.map(|ls| {
-                let lidx = ls.get("lot_idx").and_then(Value::as_u64).unwrap_or(0) as usize;
-                let leader = ls
-                    .get("leader_id")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_owned();
-                let cur_bid = ls.get("current_bid").and_then(Value::as_i64).unwrap_or(0);
-                let bidders: Vec<Finalist> = ls
-                    .get("bidders")
-                    .cloned()
-                    .and_then(|v| serde_json::from_value(v).ok())
-                    .unwrap_or_default();
-                (lidx, leader, cur_bid, bidders)
-            });
-            (
-                a.id.clone(),
-                a.region_id.clone(),
-                a.is_great_seat,
-                a.lots.len(),
-                sb,
-                act,
-            )
-        }
-        None => return AuctionResolveReport::default(),
-    };
+    let (auc_id_s, region_id, auc_market_sect_id, is_gs, n_lots, saved_budgets, active_ls) =
+        match db.auctions.get(aid) {
+            Some(a) => {
+                let ls_opt = a
+                    .live_state
+                    .as_ref()
+                    .and_then(Value::as_object)
+                    .filter(|ls| ls.get("active").and_then(Value::as_bool).unwrap_or(false));
+                let sb = ls_opt.map(super::bidding_lots::read_budgets_from_ls);
+                let act = ls_opt.map(|ls| {
+                    let lidx = ls.get("lot_idx").and_then(Value::as_u64).unwrap_or(0) as usize;
+                    let leader = ls
+                        .get("leader_id")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_owned();
+                    let cur_bid = ls.get("current_bid").and_then(Value::as_i64).unwrap_or(0);
+                    let bidders: Vec<Finalist> = ls
+                        .get("bidders")
+                        .cloned()
+                        .and_then(|v| serde_json::from_value(v).ok())
+                        .unwrap_or_default();
+                    (lidx, leader, cur_bid, bidders)
+                });
+                (
+                    a.id.clone(),
+                    a.region_id.clone(),
+                    a.market_sect_id.clone(),
+                    a.is_great_seat,
+                    a.lots.len(),
+                    sb,
+                    act,
+                )
+            }
+            None => return AuctionResolveReport::default(),
+        };
     let mut budgets = saved_budgets.unwrap_or_else(|| init_sect_auction_budgets(db, is_gs));
-    let mut region_pool = build_region_bidder_pool_for(db, &region_id);
+    let mut region_pool = build_region_bidder_pool_for(db, &region_id, is_gs, &auc_market_sect_id);
     let mut settled = Vec::new();
     let pid_str = player_id.map(|p| p.to_string()).unwrap_or_default();
 
@@ -386,7 +387,8 @@ pub fn resolve_auction_npc_only(
         if !pending {
             continue;
         }
-        // Match v1 `market_auctions_clearing.gd:1032-1055`: preserve active live_state leader/bid.
+        // Match v1 `market_auctions_clearing.gd:1032-1055`: prune dead live bidders and verify
+        // leader liveness before entering `finish_active_lot` (`RC16-3A-P1-03`).
         let (winner, hammer) = if let Some((act_idx, ref leader_id, cur_bid, ref ls_bidders)) =
             active_ls
             && idx == act_idx
@@ -396,15 +398,28 @@ pub fn resolve_auction_npc_only(
                 || ls_bidders.iter().any(|b| b.npc_id == *leader_id))
         {
             let mut b_copy = ls_bidders.clone();
-            finish_active_lot(
+            let mut eff_leader = leader_id.clone();
+            let mut eff_bid = cur_bid;
+            super::bidding_lots::prune_dead_live_bidders(
                 db,
-                player_id,
                 &mut b_copy,
-                &lot_val,
-                reserve,
-                leader_id.clone(),
-                cur_bid,
-            )
+                player_id,
+                &mut eff_leader,
+                &mut eff_bid,
+            );
+            if !eff_leader.is_empty() && eff_bid >= reserve {
+                finish_active_lot(
+                    db,
+                    player_id,
+                    &mut b_copy,
+                    &lot_val,
+                    reserve,
+                    eff_leader,
+                    eff_bid,
+                )
+            } else {
+                clear_npc_only(&finalists, reserve)
+            }
         } else {
             clear_npc_only(&finalists, reserve)
         };

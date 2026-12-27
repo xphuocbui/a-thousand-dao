@@ -1,21 +1,29 @@
 //! War chronicle logging, market reattachment, and relation attitude helpers for `sects::wars`.
 
 use serde_json::{Map, Value, json};
-use sim_core::{EventId, GodotPcg32, SectId, gmath};
+use sim_core::{EventId, GodotPcg32, OrdMap, SectId, gmath};
 use sim_data::EventRecord;
 use sim_state::WorldDb;
 
 use super::WarRecord;
 
+fn sect_extras(sects: &[String]) -> OrdMap<String, Value> {
+    let mut extras = OrdMap::new();
+    extras.insert("sects".to_owned(), json!(sects));
+    extras
+}
+
 pub(super) fn open_war_log(db: &mut WorldDb, war: &WarRecord, year: i32, season: u32) {
+    let a_s = war.attacker.to_string();
+    let d_s = war.defender.to_string();
     let a_name = db
         .sects
         .get(war.attacker)
-        .map_or_else(|| war.attacker.to_string(), |s| s.name.clone());
+        .map_or_else(|| a_s.clone(), |s| s.name.clone());
     let d_name = db
         .sects
         .get(war.defender)
-        .map_or_else(|| war.defender.to_string(), |s| s.name.clone());
+        .map_or_else(|| d_s.clone(), |s| s.name.clone());
     let goal = &war.goal;
     let pick = GodotPcg32::keyed_str(&format!("wdecl:{year}:{season}:{a_name}:{d_name}"))
         .rand_bounded(4) as usize;
@@ -37,6 +45,7 @@ pub(super) fn open_war_log(db: &mut WorldDb, war: &WarRecord, year: i32, season:
             format!("{a_name} khơi lại cựu oán, xuất binh đánh {d_name}."),
         ),
     };
+    let sects = vec![a_s.clone(), d_s.clone()];
     if let Some(eid) = EventId::from_u32(db.alloc_id("events")) {
         db.upsert_event(
             eid,
@@ -46,20 +55,20 @@ pub(super) fn open_war_log(db: &mut WorldDb, war: &WarRecord, year: i32, season:
                 season: i64::from(season),
                 event_type: Some("war_declared".to_owned()),
                 kind: Some("war_declared".to_owned()),
+                text_params: Some(crate::bilingual::text_params(&text, &text_vi)),
                 text,
                 news: Some(true),
-                people: vec![
-                    json!(war.attacker.to_string()),
-                    json!(war.defender.to_string()),
-                ],
+                people: Vec::new(),
                 data: Some(json!({
                     "category": "war_declared",
-                    "attacker": war.attacker.to_string(),
-                    "defender": war.defender.to_string(),
+                    "attacker": a_s,
+                    "defender": d_s,
+                    "sects": sects,
                     "goal": goal,
                     "newsworthy": true,
                     "text_vi": text_vi,
                 })),
+                extras: sect_extras(&sects),
                 ..EventRecord::default()
             },
         );
@@ -73,14 +82,16 @@ pub(super) fn log_war_ended(
     year: i32,
     season: u32,
 ) {
+    let v_s = victor.to_string();
+    let l_s = loser.to_string();
     let v_name = db
         .sects
         .get(victor)
-        .map_or_else(|| victor.to_string(), |s| s.name.clone());
+        .map_or_else(|| v_s.clone(), |s| s.name.clone());
     let l_name = db
         .sects
         .get(loser)
-        .map_or_else(|| loser.to_string(), |s| s.name.clone());
+        .map_or_else(|| l_s.clone(), |s| s.name.clone());
     let pick = GodotPcg32::keyed_str(&format!("wend:{year}:{season}:{v_name}:{l_name}"))
         .rand_bounded(4) as usize;
     let (text, text_vi) = match pick {
@@ -101,6 +112,7 @@ pub(super) fn log_war_ended(
             format!("Năm {year}, {v_name} buộc {l_name} chấp nhận nghị hòa."),
         ),
     };
+    let sects = vec![v_s.clone(), l_s.clone()];
     if let Some(eid) = EventId::from_u32(db.alloc_id("events")) {
         db.upsert_event(
             eid,
@@ -110,16 +122,76 @@ pub(super) fn log_war_ended(
                 season: i64::from(season),
                 event_type: Some("war_ended".to_owned()),
                 kind: Some("war_ended".to_owned()),
+                text_params: Some(crate::bilingual::text_params(&text, &text_vi)),
                 text,
                 news: Some(true),
-                people: vec![json!(victor.to_string()), json!(loser.to_string())],
+                people: Vec::new(),
                 data: Some(json!({
                     "category": "war_ended",
-                    "victor": victor.to_string(),
-                    "loser": loser.to_string(),
+                    "victor": v_s,
+                    "loser": l_s,
+                    "sects": sects,
                     "newsworthy": true,
                     "text_vi": text_vi,
                 })),
+                extras: sect_extras(&sects),
+                ..EventRecord::default()
+            },
+        );
+    }
+}
+
+/// Logs a neutral `"sect_truce"` event for weariness draw or brokered truces (`RC16-3B-P1-01`).
+pub(super) fn log_war_truce(db: &mut WorldDb, a: SectId, b: SectId, year: i32, season: u32) {
+    let a_s = a.to_string();
+    let b_s = b.to_string();
+    let a_name = db
+        .sects
+        .get(a)
+        .map_or_else(|| a_s.clone(), |s| s.name.clone());
+    let b_name = db
+        .sects
+        .get(b)
+        .map_or_else(|| b_s.clone(), |s| s.name.clone());
+    let pick = GodotPcg32::keyed_str(&format!("wtruce:{year}:{season}:{a_name}:{b_name}"))
+        .rand_bounded(3) as usize;
+    let (text, text_vi) = match pick {
+        0 => (
+            format!("{a_name} and {b_name} agreed to a mutual truce in {year}."),
+            format!("{a_name} và {b_name} đồng ý đình chiến nghị hòa năm {year}."),
+        ),
+        1 => (
+            format!("Exhausted by campaigning, {a_name} and {b_name} laid down arms ({year})."),
+            format!("Mỏi mệt vì binh đao, {a_name} cùng {b_name} tạm thời bãi binh ({year})."),
+        ),
+        _ => (
+            format!("Envoys of {a_name} and {b_name} sealed a white-peace truce ({year})."),
+            format!("Sứ giả {a_name} và {b_name} ký kết minh ước đình chiến ({year})."),
+        ),
+    };
+    let sects = vec![a_s.clone(), b_s.clone()];
+    if let Some(eid) = EventId::from_u32(db.alloc_id("events")) {
+        db.upsert_event(
+            eid,
+            EventRecord {
+                id: eid.to_string(),
+                year: i64::from(year),
+                season: i64::from(season),
+                event_type: Some("sect_truce".to_owned()),
+                kind: Some("sect_truce".to_owned()),
+                text_params: Some(crate::bilingual::text_params(&text, &text_vi)),
+                text,
+                news: Some(true),
+                people: Vec::new(),
+                data: Some(json!({
+                    "category": "sects",
+                    "attacker": a_s,
+                    "defender": b_s,
+                    "sects": sects,
+                    "newsworthy": true,
+                    "text_vi": text_vi,
+                })),
+                extras: sect_extras(&sects),
                 ..EventRecord::default()
             },
         );
@@ -134,14 +206,16 @@ pub(super) fn log_war_failed(
     year: i32,
     season: u32,
 ) {
+    let a_s = attacker.to_string();
+    let d_s = defender.to_string();
     let a_name = db
         .sects
         .get(attacker)
-        .map_or_else(|| attacker.to_string(), |s| s.name.clone());
+        .map_or_else(|| a_s.clone(), |s| s.name.clone());
     let d_name = db
         .sects
         .get(defender)
-        .map_or_else(|| defender.to_string(), |s| s.name.clone());
+        .map_or_else(|| d_s.clone(), |s| s.name.clone());
     let (ev_type, en, vi) = if rebellion_crushed {
         (
             "rebellion_crushed",
@@ -155,6 +229,7 @@ pub(super) fn log_war_failed(
             format!("{a_name} đánh {d_name} không thành."),
         )
     };
+    let sects = vec![a_s.clone(), d_s.clone()];
     if let Some(eid) = EventId::from_u32(db.alloc_id("events")) {
         db.upsert_event(
             eid,
@@ -164,16 +239,193 @@ pub(super) fn log_war_failed(
                 season: i64::from(season),
                 event_type: Some(ev_type.to_owned()),
                 kind: Some(ev_type.to_owned()),
+                text_params: Some(crate::bilingual::text_params(&en, &vi)),
                 text: en,
                 news: Some(true),
-                people: vec![json!(attacker.to_string()), json!(defender.to_string())],
+                people: Vec::new(),
                 data: Some(json!({
                     "category": "sects",
-                    "attacker": attacker.to_string(),
-                    "defender": defender.to_string(),
+                    "attacker": a_s,
+                    "defender": d_s,
+                    "sects": sects,
                     "newsworthy": true,
                     "text_vi": vi,
                 })),
+                extras: sect_extras(&sects),
+                ..EventRecord::default()
+            },
+        );
+    }
+}
+
+/// Logs canonical `"sect_fallen"` carrying HQ ruin handoff metadata (`IC-W16-M2-05`, `IC-W16-M2-06`).
+pub(super) fn log_sect_fallen(
+    db: &mut WorldDb,
+    defender: SectId,
+    victor: SectId,
+    def_name: &str,
+    hq_place_id: &str,
+    year: i32,
+    season: u32,
+) {
+    let def_s = defender.to_string();
+    let vic_s = victor.to_string();
+    let sects = vec![def_s.clone(), vic_s.clone()];
+    let en = format!("{def_name} has fallen.");
+    let vi = format!("{def_name} diệt vong.");
+    let places = if hq_place_id.is_empty() {
+        Vec::new()
+    } else {
+        vec![Value::String(hq_place_id.to_owned())]
+    };
+    if let Some(eid) = EventId::from_u32(db.alloc_id("events")) {
+        db.upsert_event(
+            eid,
+            EventRecord {
+                id: eid.to_string(),
+                year: i64::from(year),
+                season: i64::from(season),
+                event_type: Some("sect_fallen".to_owned()),
+                kind: Some("sect_fallen".to_owned()),
+                text_params: Some(crate::bilingual::text_params(&en, &vi)),
+                text: en,
+                news: Some(true),
+                people: Vec::new(),
+                places,
+                data: Some(json!({
+                    "category": "sects",
+                    "sect_id": def_s,
+                    "conqueror_id": vic_s,
+                    "conquered_by": vic_s,
+                    "hq_place_id": hq_place_id,
+                    "ruin_origin": "sect_fall",
+                    "sects": sects,
+                    "newsworthy": true,
+                    "text_vi": vi,
+                })),
+                extras: sect_extras(&sects),
+                ..EventRecord::default()
+            },
+        );
+    }
+}
+
+/// Logs canonical `"war_mega_battle"` when seasonal war casualties cross the ruin-forming threshold
+/// (`IC-W16-M2-05`, `IC-W16-M2-06`, `sect_politics.gd:2975`).
+pub(super) fn log_war_mega_battle(
+    db: &mut WorldDb,
+    attacker: SectId,
+    defender: SectId,
+    place_id: &str,
+    casualties: u64,
+    year: i32,
+    season: u32,
+) {
+    let a_s = attacker.to_string();
+    let d_s = defender.to_string();
+    let a_name = db
+        .sects
+        .get(attacker)
+        .map_or_else(|| a_s.clone(), |s| s.name.clone());
+    let d_name = db
+        .sects
+        .get(defender)
+        .map_or_else(|| d_s.clone(), |s| s.name.clone());
+    let pl_name = crate::demographics::s2_people::fast_parse_place_id(place_id)
+        .and_then(|pl| db.places.get(pl))
+        .map(|pl| pl.name.trim())
+        .filter(|s| !s.is_empty())
+        .unwrap_or("the borderlands")
+        .to_owned();
+    let en = format!(
+        "A devastating battle between {a_name} and {d_name} scarred {pl_name} ({casualties} fallen)."
+    );
+    let vi = format!(
+        "Đại chiến thảm khốc giữa {a_name} và {d_name} tàn phá {pl_name} ({casualties} tu sĩ vẫn lạc)."
+    );
+    let sects = vec![a_s.clone(), d_s.clone()];
+    let places = if place_id.is_empty() {
+        Vec::new()
+    } else {
+        vec![Value::String(place_id.to_owned())]
+    };
+    if let Some(eid) = EventId::from_u32(db.alloc_id("events")) {
+        db.upsert_event(
+            eid,
+            EventRecord {
+                id: eid.to_string(),
+                year: i64::from(year),
+                season: i64::from(season),
+                event_type: Some("war_mega_battle".to_owned()),
+                kind: Some("war_mega_battle".to_owned()),
+                text_params: Some(crate::bilingual::text_params(&en, &vi)),
+                text: en,
+                news: Some(true),
+                people: Vec::new(),
+                places,
+                data: Some(json!({
+                    "category": "sects",
+                    "attacker": a_s,
+                    "defender": d_s,
+                    "place_id": place_id,
+                    "casualties": casualties,
+                    "sects": sects,
+                    "newsworthy": true,
+                    "text_vi": vi,
+                })),
+                extras: sect_extras(&sects),
+                ..EventRecord::default()
+            },
+        );
+    }
+}
+
+/// Logs canonical `"territory_change"` on war conquest (`RC16-3B-P1-01`, `R9X-03-13`,
+/// matching `provinces/map_change.rs::transfer` & `IC-W16-M2-06`).
+pub(super) fn log_territory_conquest(
+    db: &mut WorldDb,
+    target_name: &str,
+    from_sid: &str,
+    to_sid: &str,
+    places: &[String],
+    year: i32,
+    season: u32,
+) {
+    let to_name = to_sid
+        .parse::<SectId>()
+        .ok()
+        .and_then(|sid| db.sects.get(sid))
+        .map_or_else(|| to_sid.to_owned(), |s| s.name.clone());
+    let en = format!("{target_name} passed to {to_name} (conquest).");
+    let vi = format!("{target_name} thuộc về {to_name} (chiến thắng).");
+    let mut sects = vec![to_sid.to_owned()];
+    if !from_sid.is_empty() {
+        sects.push(from_sid.to_owned());
+    }
+    if let Some(eid) = EventId::from_u32(db.alloc_id("events")) {
+        db.upsert_event(
+            eid,
+            EventRecord {
+                id: eid.to_string(),
+                year: i64::from(year),
+                season: i64::from(season),
+                event_type: Some("territory_change".to_owned()),
+                kind: Some("territory_change".to_owned()),
+                text_params: Some(crate::bilingual::text_params(&en, &vi)),
+                text: en,
+                news: Some(true),
+                people: Vec::new(),
+                places: places.iter().cloned().map(Value::String).collect(),
+                data: Some(json!({
+                    "from": from_sid,
+                    "to": to_sid,
+                    "cause": crate::provinces::map_change::CAUSE_CONQUEST,
+                    "text_key": "history.territory_change_conquest",
+                    "sects": sects,
+                    "newsworthy": true,
+                    "text_vi": vi,
+                })),
+                extras: sect_extras(&sects),
                 ..EventRecord::default()
             },
         );
@@ -211,6 +463,7 @@ pub(crate) fn reattach_fallen_sect_markets(db: &mut WorldDb, fallen_sid: &str, v
         return;
     }
     let orphaned_regs: Vec<String> = if let Some(m) = db.markets.get_mut(&old_mk) {
+        m.fields.insert("detached".to_owned(), Value::Bool(true));
         match m.fields.get_mut("regions") {
             Some(Value::Object(obj)) => {
                 let keys: Vec<String> = obj.keys().cloned().collect();

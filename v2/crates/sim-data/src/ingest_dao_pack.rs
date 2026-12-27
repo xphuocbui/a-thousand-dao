@@ -225,7 +225,12 @@ pub(crate) fn parse_dao_nodes_pack(
                 Some(mapped.to_owned())
             }
         };
-        let host_dao = cols_all.get(4).copied().map_or_else(Vec::new, split_csv);
+        let raw_host_dao = cols_all.get(4).copied().map_or_else(Vec::new, split_csv);
+        let host_dao = if effect.is_some() && raw_host_dao.is_empty() {
+            vec![way_id.to_owned()]
+        } else {
+            raw_host_dao
+        };
         let closes = opt_nonempty(5);
         let rivals = cols_all.get(6).copied().map_or_else(Vec::new, split_csv);
         let (closes_tags, requires_tags) = match cols_all.get(7).copied().filter(|s| !s.is_empty())

@@ -97,11 +97,6 @@ pub(crate) fn storyteller_rules_for_preset_with_gd(
     map
 }
 
-/// Builds a canonical `world:w_storyteller_rules` record matching live `observer_mode.json`.
-pub(crate) fn storyteller_rules_for_preset(preset: &str) -> OrdMap<String, Value> {
-    storyteller_rules_for_preset_with_gd(None, preset)
-}
-
 pub(super) fn consume_god_mode_player_flags(
     db: &mut WorldDb,
     _session: &mut SessionState,
@@ -121,265 +116,116 @@ pub(super) fn consume_god_mode_player_flags(
     }
 }
 
-fn eval_achievement_condition(
-    db: &WorldDb,
-    gd: &GameData,
-    session: &SessionState,
-    person: &sim_data::PersonRecord,
-    cond: &OrdMap<String, DataVal>,
-) -> bool {
-    match cond.get("type").and_then(DataVal::as_str).unwrap_or("") {
-        "realm" => {
-            let target = cond.get("realm").and_then(DataVal::as_str).unwrap_or("");
-            let Some((idx, _, _)) = gd.realms.iter().find(|(_, _, r)| r.id == target) else {
-                return false;
-            };
-            if person.realm_index < idx.index() as i64 {
-                return false;
-            }
-            if let Some(max_age) = cond.get("max_age").and_then(DataVal::as_f64)
-                && person.age > max_age
-            {
-                return false;
-            }
-            if let Some(min_el) = cond.get("min_elements").and_then(DataVal::as_i64) {
-                let els = person
-                    .linh_can
-                    .as_ref()
-                    .and_then(|lc| lc.get("elements")?.as_object())
-                    .map_or(0_i64, |m| {
-                        m.values()
-                            .filter(|v| v.as_f64().unwrap_or(0.0) > 0.0)
-                            .count() as i64
-                    });
-                if els < min_el {
-                    return false;
-                }
-            }
-            true
-        }
-        "age" => person.age >= cond.get("age").and_then(DataVal::as_f64).unwrap_or(100.0),
-        "skill" => {
-            let sk = cond.get("skill").and_then(DataVal::as_str).unwrap_or("");
-            let lv = cond.get("level").and_then(DataVal::as_i64).unwrap_or(99);
-            !sk.is_empty()
-                && person
-                    .skills
-                    .as_ref()
-                    .and_then(|m| m.get(sk))
-                    .is_some_and(|e| e.level >= lv)
-        }
-        "formation" => {
-            let need = cond.get("level").and_then(DataVal::as_i64).unwrap_or(99);
-            let mut lv_max = 0_i64;
-            if let Some(obj) = person.formations.as_ref().and_then(Value::as_object) {
-                for v in obj.values() {
-                    let lv = v
-                        .as_i64()
-                        .or_else(|| v.get("level").and_then(Value::as_i64))
-                        .unwrap_or(0);
-                    lv_max = lv_max.max(lv);
-                }
-            }
-            for d in &person.known_diagrams {
-                // RC15-5B-39: legacy string ids count as level 1; objects carry `level`.
-                let lv = d
-                    .get("level")
-                    .and_then(Value::as_i64)
-                    .or_else(|| d.as_str().map(|_| 1));
-                if let Some(lv) = lv {
-                    lv_max = lv_max.max(lv);
-                }
-            }
-            lv_max >= need
-        }
-        "abode_grade" => {
-            person.abode_grade.unwrap_or(0)
-                >= cond.get("grade").and_then(DataVal::as_i64).unwrap_or(99)
-        }
-        "dao_do" => {
-            let mut has_clause = false;
-            let mut uniq = person.tree_nodes.clone();
-            uniq.sort();
-            uniq.dedup();
-            if let Some(need_nodes) = cond.get("nodes").and_then(DataVal::as_i64) {
-                has_clause = true;
-                if (uniq.len() as i64) < need_nodes {
-                    return false;
-                }
-            }
-            if let Some(need_ks) = cond.get("keystones").and_then(DataVal::as_i64) {
-                has_clause = true;
-                let ks = uniq
-                    .iter()
-                    .filter(|&&nid| {
-                        gd.dao_do_map
-                            .nodes
-                            .iter()
-                            .any(|nd| nd.id == nid && nd.kind == "keystone")
-                    })
-                    .count() as i64;
-                if ks < need_ks {
-                    return false;
-                }
-            }
-            has_clause
-        }
-        "beasts" => {
-            let need = cond.get("count").and_then(DataVal::as_i64).unwrap_or(1);
-            let owned = db
-                .living()
-                .iter()
-                .filter(|&&id| {
-                    db.people.get(id).is_some_and(|b| {
-                        b.is_beast && b.owner_id.as_deref() == Some(person.id.as_str())
-                    })
-                })
-                .count() as i64;
-            owned >= need
-        }
-        "insect_colonies" => {
-            let need = cond.get("count").and_then(DataVal::as_i64).unwrap_or(1);
-            let cnt = person
-                .insect_colonies
-                .as_ref()
-                .and_then(Value::as_array)
-                .map_or(0, Vec::len) as i64;
-            cnt >= need
-        }
-        "bien_di" => {
-            let cnt = person
-                .linh_can
-                .as_ref()
-                .and_then(|lc| lc.get("variants")?.as_object())
-                .map_or(0, |m| {
-                    m.values()
-                        .filter(|v| v.as_f64().unwrap_or(0.0) > 0.0)
-                        .count()
-                });
-            cnt >= cond
-                .get("count")
-                .and_then(DataVal::as_i64)
-                .unwrap_or(1)
-                .max(0) as usize
-        }
-        "ranking" => {
-            if cond.get("list").and_then(DataVal::as_str) != Some("van_dinh") {
-                return false;
-            }
-            let max_rank = cond.get("max_rank").and_then(DataVal::as_i64).unwrap_or(0);
-            let Some(p_r) = db
-                .ratings
-                .get(&person.id)
-                .and_then(|r| r.base.map(|b| b + r.offset.unwrap_or(0.0)).or(r.prev))
-            else {
-                return false;
-            };
-            let better = db
-                .living()
-                .iter()
-                .filter(|&&id| {
-                    db.people.get(id).is_some_and(|o| !o.is_beast)
-                        && db
-                            .ratings
-                            .get(&id.to_string())
-                            .and_then(|r| r.base.map(|b| b + r.offset.unwrap_or(0.0)).or(r.prev))
-                            .is_some_and(|rv| rv > p_r)
-                })
-                .count() as i64;
-            better < max_rank
-        }
-        "continue_generation" => {
-            let need = cond.get("min_gen").and_then(DataVal::as_i64).unwrap_or(99);
-            session.playthrough_mode == "continue" && session.fated_continue_generation >= need
-        }
-        "root_tier_mastery" => {
-            let Some(req_tiers) = cond.get("tiers").and_then(DataVal::as_list) else {
-                return false;
-            };
-            let Some(arr) = session
-                .knowledge
-                .get(&"hoa_than_root_tiers".to_owned())
-                .or_else(|| person.extras.get("hoa_than_root_tiers"))
-                .and_then(Value::as_array)
-            else {
-                return false;
-            };
-            !req_tiers.is_empty()
-                && req_tiers.iter().all(|req| {
-                    req.as_i64()
-                        .is_some_and(|t| arr.iter().any(|x| x.as_i64() == Some(t)))
-                })
-        }
-        "milestone" | "event" => {
-            let ms = cond
-                .get("milestone")
-                .or_else(|| cond.get("event"))
-                .and_then(DataVal::as_str)
-                .unwrap_or("");
-            !ms.is_empty()
-                && person
-                    .player_milestones
-                    .as_ref()
-                    .and_then(|v| v.get(ms))
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false)
-        }
-        _ => false,
+/// Appends a deduplicated Thiên Đạo Journal milestone into `w_observer_state["milestones"]`
+/// (`RC16-5B-19`, `IC-W16-M3-INT-03`).
+pub(crate) fn unlock_observer_milestone(db: &mut WorldDb, milestone_id: &str) {
+    let clean = milestone_id.trim();
+    if clean.is_empty() {
+        return;
+    }
+    let obs = db.world.w_observer_state.get_or_insert_with(OrdMap::new);
+    obs.insert(
+        "id".to_owned(),
+        Value::String("w_observer_state".to_owned()),
+    );
+    let mut list = obs
+        .get("milestones")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    if !list.iter().any(|v| v.as_str() == Some(clean)) {
+        list.push(Value::String(clean.to_owned()));
+        obs.insert("milestones".to_owned(), Value::Array(list));
     }
 }
 
+/// Evaluates seasonal observer milestones (`first_century_watched`, `witnessed_ascension`,
+/// `chronicled_artifact`) over newly logged events (`RC16-5B-19`).
+pub(super) fn evaluate_observer_milestones_tick(
+    db: &mut WorldDb,
+    prev_event_max: u32,
+    cur_year: i32,
+) {
+    let start_year = db
+        .world
+        .w_meta
+        .as_ref()
+        .and_then(|m| m.get("start_year"))
+        .and_then(Value::as_i64)
+        .unwrap_or(1200) as i32;
+    if cur_year.saturating_sub(start_year) >= 100 {
+        unlock_observer_milestone(db, "first_century_watched");
+    }
+    let next_max = db.events.next_id();
+    let mut saw_ascension = false;
+    let mut saw_artifact = false;
+    for raw_eid in prev_event_max..next_max {
+        let Some(eid) = sim_core::EventId::from_u32(raw_eid) else {
+            continue;
+        };
+        let Some(ev) = db.events.get(eid) else {
+            continue;
+        };
+        let et = ev
+            .event_type
+            .as_deref()
+            .or(ev.kind.as_deref())
+            .unwrap_or("");
+        if matches!(et, "ht_ascended" | "player_ascended")
+            || (matches!(
+                et,
+                "tick_breakthrough"
+                    | "realm_breakthrough"
+                    | "breakthrough"
+                    | "tribulation_breakthrough"
+            ) && ev
+                .data
+                .as_ref()
+                .and_then(|d| {
+                    d.get("to_realm")
+                        .or_else(|| d.get("realm_index"))
+                        .or_else(|| d.get("new_realm"))
+                        .and_then(Value::as_i64)
+                })
+                .is_some_and(|r| r >= 4))
+        {
+            saw_ascension = true;
+        }
+        if matches!(
+            et,
+            "artifact_forged"
+                | "artifact_claimed"
+                | "artifact_looted"
+                | "artifact_transferred"
+                | "divine_transfer_artifact"
+                | "divine_relic_lure"
+        ) {
+            saw_artifact = true;
+        }
+        if saw_ascension && saw_artifact {
+            break;
+        }
+    }
+    if saw_ascension {
+        unlock_observer_milestone(db, "witnessed_ascension");
+    }
+    if saw_artifact {
+        unlock_observer_milestone(db, "chronicled_artifact");
+    }
+}
+
+/// Delegates seasonal achievement unlocking to the single canonical evaluator in
+/// `views::lifecycle::evaluate_and_record_achievements` (`RC16-5B-17`, `IC-W16-M3-INT-04`).
 pub(super) fn evaluate_achievements(
     db: &mut WorldDb,
     gd: &GameData,
     session: &SessionState,
     pid: PersonId,
-    person: &sim_data::PersonRecord,
 ) {
-    if gd.meta_achievements.achievements.is_empty()
-        || session.cheated
-        || matches!(session.playthrough_mode.as_str(), "observer" | "sandbox")
-        || person.birth_mode.as_deref() != Some("thien_dinh")
-    {
+    if crate::lifecycle::is_sandbox_authorized(session, db) {
         return;
     }
-    let mut unlocked: Vec<String> = person
-        .extras
-        .get("achievements_unlocked")
-        .and_then(Value::as_array)
-        .map(|a| {
-            a.iter()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect()
-        })
-        .unwrap_or_default();
-    let mut changed = false;
-    for (_, _, ach) in gd.meta_achievements.achievements.iter() {
-        if unlocked.contains(&ach.id) {
-            continue;
-        }
-        if ach.one_life
-            && (session.playthrough_mode != "one_life"
-                || session.death_reloaded
-                || session.playthrough_id.is_empty())
-        {
-            continue;
-        }
-        if ach.requires_tribulation && !session.tribulation_enabled {
-            continue;
-        }
-        if eval_achievement_condition(db, gd, session, person, &ach.condition) {
-            unlocked.push(ach.id.clone());
-            changed = true;
-        }
-    }
-    if changed && let Some(p) = db.people.get_mut(pid) {
-        p.extras.insert(
-            "achievements_unlocked".to_owned(),
-            Value::Array(unlocked.into_iter().map(Value::String).collect()),
-        );
-    }
+    crate::views::lifecycle::evaluate_and_record_achievements(db, gd, session, pid);
 }
 
 /// Closes every ACTIVE `w_npc_arcs["active"]` arc involving `target` as `FALLBACK_RESOLVED` with
@@ -484,7 +330,7 @@ pub(crate) fn release_possessed_npc_arcs(
         archive.drain(0..archive.len() - 64);
     }
     map.insert("arcs".to_owned(), Value::Array(archive));
-    let mut to_release: Vec<String> = Vec::new();
+    let mut to_release: Vec<(String, String)> = Vec::new();
     if let Some(Value::Object(ac)) = map.get_mut("actor_claims") {
         for (aid, actors) in &closed {
             for a in actors {
@@ -495,8 +341,15 @@ pub(crate) fn release_possessed_npc_arcs(
                     == Some(aid.as_str());
                 if owned || *a == target_s {
                     ac.remove(a);
-                    to_release.push(a.clone());
+                    to_release.push((a.clone(), aid.clone()));
                 }
+            }
+        }
+    }
+    for (aid, actors) in &closed {
+        for a in actors {
+            if !aid.is_empty() && !to_release.iter().any(|(x, y)| x == a && y == aid) {
+                to_release.push((a.clone(), aid.clone()));
             }
         }
     }
@@ -534,11 +387,12 @@ pub(crate) fn release_possessed_npc_arcs(
     map.insert("recent_closed_ids".to_owned(), Value::Array(recent));
     map.insert("closed_total".to_owned(), json!(total));
     let _ = claims.release(target, None);
-    for a_s in &to_release {
+    for (a_s, aid) in &to_release {
         if let Ok(apid) = a_s.parse::<PersonId>()
             && apid != target
+            && !aid.is_empty()
         {
-            let _ = claims.release(apid, Some("arc"));
+            let _ = claims.release(apid, Some(aid.as_str()));
         }
     }
     for (aid, actors) in &closed {

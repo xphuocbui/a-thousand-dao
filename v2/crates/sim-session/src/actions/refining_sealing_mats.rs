@@ -353,7 +353,7 @@ pub(super) fn resolve_sealing_materials(
         it.owner_id.as_deref() == Some(p_str.as_str())
             && it.bound != Some(true)
             && is_usable_craft_material(it)
-            && it.id != "linh_thach_khoang"
+            && crate::actions::item_template_id(it) != "linh_thach_khoang"
             && !is_item_equipped(p, &it.id)
             && p.natal_item_id.as_deref() != Some(it.id.as_str())
             && it.unique != Some(true)

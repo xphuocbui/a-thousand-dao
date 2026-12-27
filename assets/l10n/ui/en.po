@@ -26238,3 +26238,120 @@ msgstr "Choose another living cultivator at this location."
 
 msgid "ui.error.missing_context"
 msgstr "Select a clue and contact first."
+
+msgid "ui.audio.volume_toggle"
+msgstr "Toggle audio volume popover"
+
+msgid "ui.character.stats"
+msgstr "Stats"
+
+msgid "ui.abode.title"
+msgstr "Cave Abode"
+
+msgid "ui.auction.title"
+msgstr "Auction House"
+
+msgid "ui.barter.title"
+msgstr "Barter"
+
+msgid "ui.beasts.title"
+msgstr "Spirit Beasts & Insects"
+
+msgid "ui.character.title"
+msgstr "Character"
+
+msgid "ui.character_finder.title"
+msgstr "Character Finder"
+
+msgid "ui.codex.title"
+msgstr "Codex"
+
+msgid "ui.dao_do.title"
+msgstr "Dao Do"
+
+msgid "ui.economy.title"
+msgstr "Economy"
+
+msgid "ui.inventory.title"
+msgstr "Inventory"
+
+msgid "ui.market.title"
+msgstr "Market"
+
+msgid "ui.news.title"
+msgstr "Chronicle & News"
+
+msgid "ui.provinces.title"
+msgstr "Provinces"
+
+msgid "ui.quests.title"
+msgstr "Quests"
+
+msgid "ui.rankings.title"
+msgstr "Rankings"
+
+msgid "ui.refining.title"
+msgstr "Refining Workshop"
+
+msgid "ui.relationships.title"
+msgstr "Relationships"
+
+msgid "ui.sect.title"
+msgstr "Sect"
+
+msgid "ui.succession.title"
+msgstr "Succession"
+
+msgid "ui.talismans.title"
+msgstr "Talismans"
+
+msgid "ui.tribulation.title"
+msgstr "Breakthrough & Tribulation"
+
+msgid "ui.wiki.title"
+msgstr "Encyclopedia"
+
+msgid "ui.window.fight"
+msgstr "Combat"
+
+msgid "ui.world_legends.title"
+msgstr "World Legends"
+
+msgid "dao_do.allocation"
+msgstr "Dao Node Allocation"
+
+msgid "dao_do.side_trees"
+msgstr "Side Trees"
+
+msgid "dao_do.ways"
+msgstr "Dao Ways"
+
+msgid "fight.side_a.dealt"
+msgstr "Side A Damage Dealt"
+
+msgid "fight.side_b.dealt"
+msgstr "Side B Damage Dealt"
+
+msgid "economy.ledger_conservation"
+msgstr "Ledger Conservation"
+
+msgid "economy.non_player_m"
+msgstr "Non-Player Circulation (M)"
+
+msgid "economy.player_purse"
+msgstr "Player Purse"
+
+msgid "economy.formula_h_gap"
+msgstr "Formula H Gap"
+
+msgid "province.population"
+msgstr "Population"
+
+msgid "province.tax_base"
+msgstr "Tax Base"
+
+msgid "province.capacity"
+msgstr "Carrying Capacity"
+
+msgid "province.infra"
+msgstr "Infrastructure"

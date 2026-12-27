@@ -360,6 +360,7 @@ describe("U19 — Place art, 21 Province buildings, 10 Great Projects & Discover
 
   it("verifies PlacesPanelOverlay, PlaceLandPlate, TextPanel, and Provinces structural contracts (zero raw #hex, zero dangerouslySetInnerHTML, zero banned emoji)", () => {
     const placesSrc = fs.readFileSync(path.join(SRC_UI, "overlays/PlacesPanelOverlay.tsx"), "utf8");
+    const discoverySrc = fs.readFileSync(path.join(SRC_UI, "overlays/places_discovery_section.tsx"), "utf8");
     const plateSrc = fs.readFileSync(path.join(SRC_UI, "components/PlaceLandPlate.tsx"), "utf8");
     const textSrc = fs.readFileSync(path.join(SRC_UI, "components/TextPanel.tsx"), "utf8");
     const provRoute = fs.readFileSync(path.join(SRC_UI, "windows/provinces/route.tsx"), "utf8");
@@ -372,9 +373,10 @@ describe("U19 — Place art, 21 Province buildings, 10 Great Projects & Discover
     assert.ok(placesSrc.includes('data-testid="places-detail-error"'));
     assert.ok(placesSrc.includes("formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)"));
     assert.equal(placesSrc.includes(">{query.error}<"), false, "PlacesPanelOverlay must never render raw {query.error}");
-    assert.ok(placesSrc.includes('data-testid="btn-great-project-pledge"'));
-    assert.ok(placesSrc.includes('data-testid="btn-great-project-fund"'));
-    assert.ok(placesSrc.includes('data-testid="btn-great-project-repair"'));
+    assert.ok(discoverySrc.includes('data-testid="btn-great-project-pledge"'));
+    assert.ok(discoverySrc.includes('data-testid="btn-great-project-fund"'));
+    assert.ok(discoverySrc.includes('data-testid="btn-great-project-repair"'));
+    assert.ok(placesSrc.includes("<PlacesGreatProjectSection"));
     assert.ok(placesSrc.includes("<PlacesDiscoverySection"));
 
     // PlaceLandPlate: exact v1 continent scale thresholds (2.2 divisor, 1.65 / 1.2 / 0.8) & danger >= 3.0.
@@ -395,8 +397,8 @@ describe("U19 — Place art, 21 Province buildings, 10 Great Projects & Discover
     assert.ok(provRoute.includes("resolveProvinceTargetId("));
     assert.ok(provWorks.includes("normalizeProvinceBuildingWorkId("));
     assert.ok(provWorks.includes("evaluateGreatProjectAuth("));
-    assert.ok(provWorks.includes('const isIntact = gp.standing_state.toLowerCase() === "intact";'));
-    assert.ok(provWorks.includes("disabled={busy || !canContribute || isIntact || cantAffordRepair}"));
+    assert.ok(provWorks.includes("gp.needs_repair") && provWorks.includes('gp.standing_state.toLowerCase() !== "intact"'));
+    assert.ok(provWorks.includes("disabled={busy || !canContribute || !needsRepair || cantAffordRepair}"));
     assert.ok(provPlaces.includes("disabled={busy || alreadyHere}"));
     assert.ok(provPlaces.includes("disabled={busy || !playerInProvince}"));
 
@@ -405,6 +407,7 @@ describe("U19 — Place art, 21 Province buildings, 10 Great Projects & Discover
     for (const [label, src] of [
       ["overlays/map_context_actions.ts", fs.readFileSync(path.join(SRC_UI, "overlays/map_context_actions.ts"), "utf8")],
       ["overlays/PlacesPanelOverlay.tsx", placesSrc],
+      ["overlays/places_discovery_section.tsx", discoverySrc],
       ["components/PlaceLandPlate.tsx", plateSrc],
       ["components/TextPanel.tsx", textSrc],
       ["windows/provinces/route.tsx", provRoute],

@@ -11,6 +11,7 @@
 import * as THREE from "three";
 import type { MapPlacePin } from "@ttd/bridge-types";
 import type { ResourceScope } from "../resource_scope.js";
+import { fetchWithTimeout } from "./map_binary_data.js";
 import { MAP_WORLD_SCALE, tileToWorld } from "./map_camera.js";
 import { createUnitQuadGeometry } from "./map_geometry.js";
 import { MAP_RENDER_ORDER } from "./map_layers.js";
@@ -26,6 +27,13 @@ const RIPPLE_TRAVEL_DUR_S = 0.85;
 const RIPPLE_SEASON_DUR_S = 0.92;
 
 const MAX_WORLD_RINGS = 32;
+/** Matches `map_place_marks.ts:204` (`projectReveal = 6.6`) so hollow gold rings never float over blank fit-zoom land (`W21-04-07`). */
+export const WORLD_RING_MIN_PX_PER_TILE = 6.6;
+
+/** True only when Great Project landmark icons are revealed (`pxPerTile >= 6.6`) and at least one ring exists. */
+export function shouldShowWorldRings(pxPerTile: number, ringCount: number): boolean {
+  return ringCount > 0 && pxPerTile >= WORLD_RING_MIN_PX_PER_TILE;
+}
 
 export interface SmokeAccentConfig {
   readonly kinds: ReadonlySet<string>;
@@ -98,9 +106,18 @@ function parseSmokeConfigFromUiHud(raw: unknown): SmokeAccentConfig {
 
 function loadSmokeConfig(): Promise<SmokeAccentConfig> {
   if (typeof fetch !== "function") return Promise.resolve(DEFAULT_SMOKE_CONFIG);
-  cachedSmokeConfigPromise ??= fetch(UI_HUD_CONFIG_URL)
-    .then(async (res) => (res.ok ? parseSmokeConfigFromUiHud(await res.json()) : DEFAULT_SMOKE_CONFIG))
-    .catch(() => DEFAULT_SMOKE_CONFIG);
+  cachedSmokeConfigPromise ??= fetchWithTimeout(UI_HUD_CONFIG_URL)
+    .then(async (res) => {
+      if (!res.ok) {
+        cachedSmokeConfigPromise = null;
+        return DEFAULT_SMOKE_CONFIG;
+      }
+      return parseSmokeConfigFromUiHud(await res.json());
+    })
+    .catch(() => {
+      cachedSmokeConfigPromise = null;
+      return DEFAULT_SMOKE_CONFIG;
+    });
   return cachedSmokeConfigPromise;
 }
 
@@ -432,7 +449,7 @@ export class MapAliveAccents {
 
     this.setUniform(this.ringMat, "uTime", t);
     this.setUniform(this.ringMat, "uPxPerTile", pxPerTile);
-    this.ringMesh.visible = this.ringMesh.count > 0;
+    this.ringMesh.visible = shouldShowWorldRings(pxPerTile, this.ringMesh.count);
 
     let activeRipples = 0;
     for (let i = 0; i < RIPPLE_CAPACITY; i += 1) {

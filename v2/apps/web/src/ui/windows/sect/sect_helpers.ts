@@ -53,7 +53,7 @@ export const GREAT_SECTS_CATALOG: readonly GreatSectCatalogEntry[] = [
     specialtyVi: "Trận Sư",
     specialtyZh: "阵修",
     seatLabel: "Thiên Xu Tông · Thiên Tuyền Nguyên",
-    bannerUrl: "/assets/art/ui_banners/arena_sect_courtyard.png",
+    bannerUrl: "/assets/art/places/5.webp",
   },
   {
     sectId: "s2",
@@ -67,7 +67,7 @@ export const GREAT_SECTS_CATALOG: readonly GreatSectCatalogEntry[] = [
     specialtyVi: "Pháp Tu",
     specialtyZh: "法修",
     seatLabel: "Tùng Đào Cung · Thâm Tùng Hải",
-    bannerUrl: "/assets/art/ui_banners/arena_pine_ridge.png",
+    bannerUrl: "/assets/art/places/2.webp",
   },
   {
     sectId: "s3",
@@ -80,8 +80,8 @@ export const GREAT_SECTS_CATALOG: readonly GreatSectCatalogEntry[] = [
     specialtyEn: "Spell Cultivator",
     specialtyVi: "Pháp Tu",
     specialtyZh: "法修",
-    seatLabel: "Lạc Hà Tông · Lạc Hà Sơn",
-    bannerUrl: "/assets/art/ui_banners/event_sect.png",
+    seatLabel: "Lạc Hà Tông · Ngư Ca Xuyên",
+    bannerUrl: "/assets/art/places/558.webp",
   },
   {
     sectId: "s4",
@@ -94,8 +94,8 @@ export const GREAT_SECTS_CATALOG: readonly GreatSectCatalogEntry[] = [
     specialtyEn: "Sword Cultivator",
     specialtyVi: "Kiếm Tu",
     specialtyZh: "剑修",
-    seatLabel: "Thính Vũ Lâu · Thính Vũ Lĩnh",
-    bannerUrl: "/assets/art/ui_banners/arc_sect_schism.png",
+    seatLabel: "Thính Vũ Lâu · Kinh Trập Sơn",
+    bannerUrl: "/assets/art/places/874.webp",
   },
   {
     sectId: "s5",
@@ -108,8 +108,8 @@ export const GREAT_SECTS_CATALOG: readonly GreatSectCatalogEntry[] = [
     specialtyEn: "Sword Cultivator",
     specialtyVi: "Kiếm Tu",
     specialtyZh: "剑修",
-    seatLabel: "Băng Tâm Các · Hàn Băng Cốc",
-    bannerUrl: "/assets/art/ui_banners/arena_tribulation_sky.png",
+    seatLabel: "Băng Tâm Các · Ngọc Hồ Sơn",
+    bannerUrl: "/assets/art/places/214.webp",
   },
   {
     sectId: "s6",
@@ -122,8 +122,8 @@ export const GREAT_SECTS_CATALOG: readonly GreatSectCatalogEntry[] = [
     specialtyEn: "Alchemist",
     specialtyVi: "Đan Sư",
     specialtyZh: "丹修",
-    seatLabel: "Thúy Vi Tông · Thúy Vi Phong",
-    bannerUrl: "/assets/art/ui_banners/event_spirit_vein.png",
+    seatLabel: "Thúy Vi Tông · Thanh Loan Lĩnh",
+    bannerUrl: "/assets/art/places/1110.webp",
   },
   {
     sectId: "s7",
@@ -136,8 +136,8 @@ export const GREAT_SECTS_CATALOG: readonly GreatSectCatalogEntry[] = [
     specialtyEn: "Spell Cultivator",
     specialtyVi: "Pháp Tu",
     specialtyZh: "法修",
-    seatLabel: "Phượng Minh Cung · Phượng Minh Cốc",
-    bannerUrl: "/assets/art/ui_banners/event_hermitage.png",
+    seatLabel: "Phượng Minh Cung · Đan Huyệt Châu",
+    bannerUrl: "/assets/art/places/449.webp",
   },
 ];
 
@@ -278,7 +278,7 @@ const SECT_META_BY_KEY: Readonly<Record<string, Omit<SectVisualMeta, "alignmentL
     hanzi: "天樞宗",
     sealGlyph: "樞",
     accentVar: "var(--ttd-ink-gilt)",
-    bannerUrl: "/assets/art/ui_banners/arena_sect_courtyard.png",
+    bannerUrl: "/assets/art/places/5.webp",
     specialtyEn: "Formation Master",
     specialtyVi: "Trận Sư",
   },
@@ -286,7 +286,7 @@ const SECT_META_BY_KEY: Readonly<Record<string, Omit<SectVisualMeta, "alignmentL
     hanzi: "松濤宮",
     sealGlyph: "濤",
     accentVar: "var(--ttd-delta-pos)",
-    bannerUrl: "/assets/art/ui_banners/arena_pine_ridge.png",
+    bannerUrl: "/assets/art/places/2.webp",
     specialtyEn: "Spell Cultivator",
     specialtyVi: "Pháp Tu",
   },
@@ -294,7 +294,7 @@ const SECT_META_BY_KEY: Readonly<Record<string, Omit<SectVisualMeta, "alignmentL
     hanzi: "落霞宗",
     sealGlyph: "霞",
     accentVar: "var(--ttd-foe-paper)",
-    bannerUrl: "/assets/art/ui_banners/event_sect.png",
+    bannerUrl: "/assets/art/places/558.webp",
     specialtyEn: "Spell Cultivator",
     specialtyVi: "Pháp Tu",
   },
@@ -302,7 +302,7 @@ const SECT_META_BY_KEY: Readonly<Record<string, Omit<SectVisualMeta, "alignmentL
     hanzi: "聽雨樓",
     sealGlyph: "雨",
     accentVar: "var(--ttd-delta-neg)",
-    bannerUrl: "/assets/art/ui_banners/arc_sect_schism.png",
+    bannerUrl: "/assets/art/places/874.webp",
     specialtyEn: "Sword Cultivator",
     specialtyVi: "Kiếm Tu",
   },
@@ -310,7 +310,7 @@ const SECT_META_BY_KEY: Readonly<Record<string, Omit<SectVisualMeta, "alignmentL
     hanzi: "冰心閣",
     sealGlyph: "冰",
     accentVar: "var(--ttd-player-paper)",
-    bannerUrl: "/assets/art/ui_banners/arena_tribulation_sky.png",
+    bannerUrl: "/assets/art/places/214.webp",
     specialtyEn: "Sword Cultivator",
     specialtyVi: "Kiếm Tu",
   },
@@ -318,7 +318,7 @@ const SECT_META_BY_KEY: Readonly<Record<string, Omit<SectVisualMeta, "alignmentL
     hanzi: "翠微宗",
     sealGlyph: "翠",
     accentVar: "var(--ttd-delta-pos)",
-    bannerUrl: "/assets/art/ui_banners/event_spirit_vein.png",
+    bannerUrl: "/assets/art/places/1110.webp",
     specialtyEn: "Alchemist",
     specialtyVi: "Đan Sư",
   },
@@ -326,7 +326,7 @@ const SECT_META_BY_KEY: Readonly<Record<string, Omit<SectVisualMeta, "alignmentL
     hanzi: "鳳鳴宮",
     sealGlyph: "鳳",
     accentVar: "var(--ttd-ink-gilt)",
-    bannerUrl: "/assets/art/ui_banners/event_hermitage.png",
+    bannerUrl: "/assets/art/places/449.webp",
     specialtyEn: "Spell Cultivator",
     specialtyVi: "Pháp Tu",
   },
@@ -556,7 +556,7 @@ export function formatSectRank(rawRank: string | null | undefined, lang: UiLang 
   if (matched !== undefined) return matched;
   return trimmed
     .replace(/[_.-]+/g, " ")
-    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+    .replace(/(^|[\s(/-])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toLocaleUpperCase("vi"));
 }
 
 /** Formats sect alignment codes (`chinh` / `trung` / `ma`) in the active UI locale. */

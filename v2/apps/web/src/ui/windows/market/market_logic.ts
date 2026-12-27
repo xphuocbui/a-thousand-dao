@@ -11,10 +11,11 @@ export const PHU_BAO_COLLECTOR_RATE = 0.6;
 export const MARKET_CARRY_CAP_WT = 30;
 const STORAGE_CAPACITY_BY_RARITY = [150, 400, 1000, 2500, 6000, 15_000] as const;
 
-export type ExtendedMarketItemDto = Omit<ItemCardDto, "lost" | "planted" | "is_bt"> & {
+export type ExtendedMarketItemDto = Omit<ItemCardDto, "lost" | "planted" | "is_bt" | "is_combat_pill"> & {
   readonly lost?: boolean;
   readonly planted?: boolean;
   readonly is_bt?: boolean;
+  readonly is_combat_pill?: boolean;
   readonly contraband_tag?: string | null;
   readonly contraband_tags?: readonly string[];
   readonly sect_owner_id?: string | null;
@@ -51,9 +52,9 @@ export function isMarketShadowDeskActive(
   return view !== null && view.has_shadow_desk === true && view.shadow_fence_mult > 0;
 }
 
-/** True when an item cannot be sold/fenced directly due to equip, bind, reserve, consign, or natal lock. */
+/** True when an item cannot be sold/fenced directly due to equip, bind, reserve, consign, natal, lost, or planted lock (`RC16-8C-P1-02`). */
 export function isItemMarketLocked(it: ExtendedMarketItemDto): boolean {
-  return Boolean(it.bound || it.equipped || it.reserved || it.consigned || it.is_natal);
+  return Boolean(it.bound || it.equipped || it.reserved || it.consigned || it.is_natal || it.lost || it.planted);
 }
 
 /** True when an item is an authentic Phù Bảo talisman eligible for the Private Collector desk (`0.60x`). */
@@ -165,6 +166,18 @@ export function computeMarketFloorQuote(valueLt: number, rate: number): number {
   return Math.max(1, Math.floor(safeVal * safeRate));
 }
 
+/** Computes black-market fence payout from `max(appraised_lt, value_lt)` matching `world_misc_auction.rs:212,226` (`RC16-8C-P1-02`). */
+export function computeFencePayoutLt(
+  it: Pick<ExtendedMarketItemDto, "value_lt" | "appraised_lt">,
+  fenceRate: number,
+): number {
+  const appraised = typeof it.appraised_lt === "number" && Number.isFinite(it.appraised_lt) ? it.appraised_lt : 0;
+  const baseVal = Number.isFinite(it.value_lt) ? it.value_lt : 0;
+  return computeMarketFloorQuote(Math.max(appraised, baseVal), fenceRate);
+}
+
+export type MarketBuyRefusalReason = "out_of_stock" | "insufficient_pool" | "insufficient_stones" | null;
+
 export interface MarketDetailBuyEval {
   readonly estPoolUnits: number | null;
   readonly maxStock: number;
@@ -173,12 +186,15 @@ export interface MarketDetailBuyEval {
   readonly roundedTotal: number;
   readonly deficit: number;
   readonly outOfStock: boolean;
+  readonly insufficientPool: boolean;
+  readonly refusalReason: MarketBuyRefusalReason;
   readonly canAfford: boolean;
 }
 
 /**
  * Evaluates purchasability in `MarketDetailPane` using authoritative `maxBuyQty` when
- * supplied so pool-value stock never causes `"Need 0 more"` or disables buyable units (`RC608-P1-34`).
+ * supplied so pool-value stock never causes `"Need 0 more"` or blends out-of-stock,
+ * insufficient-pool, and insufficient-stones reasons (`RC608-P1-34`, `LP-03` P2).
  */
 export function evaluateMarketDetailBuy(
   listing: {
@@ -189,20 +205,26 @@ export function evaluateMarketDetailBuy(
   },
   playerBalanceLt: number,
   requestedQty: number,
+  poolBalanceLt?: number,
 ): MarketDetailBuyEval {
   const safeStock = Math.max(0, Number.isFinite(listing.stock) ? listing.stock : 0);
   const estPoolUnits =
     listing.source === "bulk" && listing.maxBuyQty === undefined
       ? Math.max(0, Math.floor(safeStock / Math.max(1, listing.priceLt)))
       : null;
-  const outOfStock =
+  const rawStockZero =
     listing.source === "showcase"
       ? safeStock <= 0
       : typeof listing.maxBuyQty === "number"
         ? listing.maxBuyQty <= 0
-        : estPoolUnits !== null
-          ? estPoolUnits <= 0
-          : safeStock <= 0;
+        : safeStock <= 0;
+  const poolUnitsZero =
+    listing.source === "bulk" &&
+    listing.maxBuyQty === undefined &&
+    safeStock > 0 &&
+    estPoolUnits !== null &&
+    estPoolUnits <= 0;
+  const outOfStock = rawStockZero || poolUnitsZero;
   const maxStock =
     listing.source === "showcase"
       ? 1
@@ -213,7 +235,17 @@ export function evaluateMarketDetailBuy(
   const unitCost = Math.max(1, Math.ceil(listing.priceLt - 1e-6));
   const roundedTotal = listing.source === "showcase" ? unitCost : unitCost * effectiveQty;
   const deficit = Math.max(0, roundedTotal - playerBalanceLt);
-  const canAfford = !outOfStock && deficit <= 0.001;
+  const insufficientPool =
+    poolUnitsZero ||
+    (typeof poolBalanceLt === "number" && Number.isFinite(poolBalanceLt) && poolBalanceLt + 0.001 < roundedTotal);
+  const refusalReason: MarketBuyRefusalReason = rawStockZero
+    ? "out_of_stock"
+    : insufficientPool
+      ? "insufficient_pool"
+      : deficit > 0.001
+        ? "insufficient_stones"
+        : null;
+  const canAfford = refusalReason === null;
   return {
     estPoolUnits,
     maxStock,
@@ -222,6 +254,168 @@ export function evaluateMarketDetailBuy(
     roundedTotal,
     deficit,
     outOfStock,
+    insufficientPool,
+    refusalReason,
     canAfford,
   };
+}
+
+/** Formula G buy-side constants matching `assets/data/economy.json` & `market_ops.rs:485-496`. */
+const BUY_MARGIN_BY_PLACE_KIND: Readonly<Record<string, number>> = {
+  city: 1.0,
+  great_seat: 1.0,
+  town: 1.05,
+  sect_hall: 1.05,
+  market: 1.05,
+  minor_seat: 1.05,
+  village: 1.15,
+};
+const RETAIL_CRAFTED_KINDS = ["artifact", "pill", "talisman", "cong_phap", "manual", "diagram", "storage"] as const;
+
+export interface RetailMarkupBreakdown {
+  readonly baseValueLt: number;
+  readonly marketIndex: number;
+  readonly retailSpread: number;
+  readonly settlementMargin: number;
+  readonly isCrafted: boolean;
+  readonly combinedMult: number;
+  readonly expectedUnitLt: number;
+  readonly actualUnitLt: number;
+  readonly residualMult: number;
+  readonly hasActorModifier: boolean;
+}
+
+/** Computes the complete multiplicative Formula G retail markup chain for Buy `(Breakdown)` (`W21-10-06`). */
+export function computeRetailMarkupBreakdown(
+  listing: {
+    readonly priceLt: number;
+    readonly priceIndex: number;
+    readonly baseValueLt?: number;
+    readonly kind?: string;
+    readonly v1Group: string;
+    readonly category: string;
+  },
+  placeKind?: string | null,
+): RetailMarkupBreakdown {
+  const kindHay = `${listing.kind ?? ""} ${listing.v1Group} ${listing.category}`.toLowerCase();
+  const isCrafted = RETAIL_CRAFTED_KINDS.some((tok) => kindHay.includes(tok));
+  const retailSpread = isCrafted ? 1.5 : 1.1;
+  const settlementMargin = BUY_MARGIN_BY_PLACE_KIND[(placeKind ?? "").toLowerCase()] ?? 1.05;
+  const marketIndex = Number.isFinite(listing.priceIndex) && listing.priceIndex > 0 ? listing.priceIndex : 1.0;
+  const actualUnitLt = Math.max(1, Math.ceil((Number.isFinite(listing.priceLt) ? listing.priceLt : 1) - 1e-6));
+  const baseValueLt =
+    typeof listing.baseValueLt === "number" && Number.isFinite(listing.baseValueLt) && listing.baseValueLt > 0
+      ? listing.baseValueLt
+      : actualUnitLt / (marketIndex * retailSpread * settlementMargin);
+  const combinedMult = marketIndex * retailSpread * settlementMargin;
+  const expectedUnitLt = baseValueLt * combinedMult;
+  const residualMult = expectedUnitLt > 0 ? actualUnitLt / expectedUnitLt : 1.0;
+  const expectedCeil = Math.max(1, Math.ceil(expectedUnitLt - 1e-6));
+  const hasActorModifier = expectedCeil !== actualUnitLt && Math.abs(residualMult - 1.0) >= 0.015;
+  return {
+    baseValueLt,
+    marketIndex,
+    retailSpread,
+    settlementMargin,
+    isCrafted,
+    combinedMult,
+    expectedUnitLt,
+    actualUnitLt,
+    residualMult,
+    hasActorModifier,
+  };
+}
+
+/**
+ * FP-35 predicate for `"Common T1 Surplus"` batch sell (`LP-03` P2):
+ * strictly gates to unlocked, fungible, non-breakthrough `tier === 1` items (never `T0` talismans like `Phá Cảnh Phù`).
+ */
+export function isCommonT1SurplusItem(it: ExtendedMarketItemDto): boolean {
+  if (isItemMarketLocked(it) || isPhuBaoItem(it) || isTier2PawnableItem(it)) return false;
+  if (it.is_bt === true) return false;
+  const k = it.kind.toLowerCase();
+  if (k.includes("pill") || k.includes("material") || k.includes("ore") || k.includes("storage")) return false;
+  const effectiveTier =
+    typeof it.tier === "number" && Number.isFinite(it.tier) ? Math.trunc(it.tier) : Math.trunc(it.grade);
+  return effectiveTier === 1 && it.rarity <= 0 && it.qty >= 1;
+}
+
+/** Synthesizes an `ItemCardDto` dossier for Market Buy `ItemCardView` rendering (`W21-10-04`). */
+export function buildListingItemCard(listing: {
+  readonly id: string;
+  readonly source: "bulk" | "showcase";
+  readonly name: string;
+  readonly kind?: string;
+  readonly v1Group: string;
+  readonly category: string;
+  readonly grade: number;
+  readonly rarity: number;
+  readonly priceLt: number;
+  readonly stock: number;
+  readonly maxBuyQty?: number;
+  readonly itemId?: string;
+  readonly goodId?: string;
+  readonly placeName?: string | null;
+}): ItemCardDto {
+  const kind = listing.kind ?? listing.v1Group;
+  const statLabels: string[] = [];
+  if (listing.source === "showcase") {
+    statLabels.push("Named lot");
+    if (listing.placeName) statLabels.push(`Venue: ${listing.placeName}`);
+  } else {
+    statLabels.push(listing.maxBuyQty !== undefined ? `Max/trade: ${listing.maxBuyQty}` : `Pool: ${Math.round(listing.stock)} LT`);
+  }
+  if (listing.v1Group === "cong_phap" || listing.category === "art") {
+    statLabels.push("Resale cap: 0.55×");
+  }
+  const unitLt = Math.max(1, Math.ceil((Number.isFinite(listing.priceLt) ? listing.priceLt : 1) - 1e-6));
+  return {
+    id: listing.itemId ?? listing.goodId ?? listing.id,
+    name: listing.name,
+    kind,
+    template_id: listing.goodId ?? null,
+    element: null,
+    grade: Math.max(0, Math.trunc(listing.grade)),
+    rarity: Math.max(0, Math.min(5, Math.trunc(listing.rarity))),
+    qty: listing.source === "showcase" ? 1 : Math.max(0, Math.floor(listing.maxBuyQty ?? 1)),
+    value_lt: unitLt,
+    equipped: false,
+    equipped_slot: null,
+    bound: false,
+    controlled: listing.source === "showcase",
+    overflow: false,
+    set_id: null,
+    stat_labels: statLabels,
+    reserved: false,
+    consigned: false,
+    is_natal: false,
+    is_phu_bao: false,
+    is_non_fungible: listing.source === "showcase",
+    fence_eligible: false,
+    consign_eligible: listing.source === "showcase",
+    charges: null,
+    max_charges: null,
+    appraised_lt: unitLt,
+    lost: false,
+    planted: false,
+    is_bt: false,
+    is_combat_pill: listing.category === "pill",
+    tier: Math.max(1, Math.trunc(listing.grade) + 1),
+  };
+}
+
+/** Sequential batch executor for `Sell Common T1 Surplus` (`W21-10-07`). */
+export async function executeSurplusBatchSell<TRes extends { readonly ok: boolean; readonly errorCode: string | null }>(
+  batch: ReadonlyArray<{ readonly itemId: string; readonly qty: number; readonly itemLabel: string }>,
+  sellOne: (itemId: string, qty: number) => Promise<TRes>,
+): Promise<{ readonly sold: number; readonly total: number; readonly lastErr: TRes | null }> {
+  let sold = 0;
+  for (const entry of batch) {
+    const res = await sellOne(entry.itemId, entry.qty);
+    if (!res.ok) {
+      return { sold, total: batch.length, lastErr: res };
+    }
+    sold += 1;
+  }
+  return { sold, total: batch.length, lastErr: null };
 }

@@ -47,27 +47,34 @@ pub struct BreakdownStep {
     pub value: f64,
     /// Optional detail key (for example source item or dao node).
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub source_key: Option<String>,
     /// Operation applied by this step.
     #[serde(default)]
     pub op: BreakdownOp,
     /// Running total immediately after applying this step.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub after: Option<f64>,
     /// Original percentage passed to [`Breakdown::add_pct`], when applicable.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub pct: Option<f64>,
     /// Lower clamp bound when `op` is [`BreakdownOp::Clamp`] (`None` = unbounded below).
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub lo: Option<f64>,
     /// Upper clamp bound when `op` is [`BreakdownOp::Clamp`] (`None` = unbounded above).
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub hi: Option<f64>,
     /// Bound classification (`"floor"`, `"ceil"`, `"range"` or custom tag).
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub bound_kind: Option<String>,
     /// Which bound actually clamped the value (`"floor"` or `"ceil"`).
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub clamped_side: Option<String>,
 }
 

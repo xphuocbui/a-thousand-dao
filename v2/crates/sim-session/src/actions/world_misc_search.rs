@@ -344,6 +344,13 @@ pub(in crate::actions::world_misc) fn op_search_impl(
             let _ = sim_story::quests::stages::on_arrive_place(ctx.db, pid, first_pl);
         }
     }
+    if (!found_slots.is_empty() || !revealed_places.is_empty())
+        && let Some(p) = ctx.db.people.get_mut(pid)
+    {
+        // RC16-5A-31: signal `host_commands.rs` to fire live `"on_discover"` story hook.
+        p.extras
+            .insert("pending_discover_hook".to_owned(), Value::Bool(true));
+    }
     commit_season_budget(ctx, pid, next_season);
     ack(
         "search",

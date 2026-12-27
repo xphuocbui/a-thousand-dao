@@ -142,7 +142,14 @@ pub fn form_ruin_with_cfg(
             }
             if let Some(obj) = ruins[lowest_idx].as_object_mut() {
                 let d = obj.get("depth").and_then(Value::as_u64).unwrap_or(1) + 1;
+                let prev_bonus = obj
+                    .get("salvage_bonus")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.0);
+                let next_bonus = sim_core::gmath::snappedf((prev_bonus + 0.10).min(0.50), 0.01);
                 obj.insert("depth".to_owned(), json!(d));
+                obj.insert("salvage_bonus".to_owned(), json!(next_bonus));
+                obj.insert("last_year".to_owned(), json!(year));
                 obj.insert("salvage_eligible".to_owned(), Value::Bool(true));
             }
             ledgers.insert("ruins".to_owned(), Value::Array(ruins));
@@ -235,6 +242,7 @@ pub fn form_ruin_with_cfg(
         "season": season,
         "stash_acct": stash_acct,
         "salvage_eligible": true,
+        "salvage_bonus": 0.0,
         "delve_count": 0,
         "last_delve_season": -1,
         "map_active": true,
@@ -286,17 +294,24 @@ pub fn form_ruin_with_cfg(
                         .max(0.0)
                 };
                 if bal > 0.0 {
-                    // Detached-aware regional/continental market fallback; retain row if zero active markets exist (`RC6-04-P1-32`).
+                    // `RC16-4B-P2-16`: drop evicted ruin ONLY when `db.ledger.transfer` succeeds.
                     if let Some(mk) =
                         crate::quests::stage_items::resolve_active_market_fallback(db, Some(pl_s))
                     {
-                        let _ = db.ledger.transfer(
-                            &Holder::Stash(MarketKey(st_clean.to_owned())),
-                            &Holder::Pool(MarketKey(mk)),
-                            bal,
-                            &MoneyCause::Moved("ruin_ledger_sweep".to_owned()),
-                        );
-                        to_drop -= 1;
+                        if db
+                            .ledger
+                            .transfer(
+                                &Holder::Stash(MarketKey(st_clean.to_owned())),
+                                &Holder::Pool(MarketKey(mk)),
+                                bal,
+                                &MoneyCause::Moved("ruin_ledger_sweep".to_owned()),
+                            )
+                            .is_ok()
+                        {
+                            to_drop -= 1;
+                        } else {
+                            kept.push(v);
+                        }
                     } else {
                         kept.push(v);
                     }
@@ -353,12 +368,7 @@ pub fn resolve_ruin_delve(
     let Some(idx) = ruins
         .iter()
         .position(|v| v.get("id").and_then(Value::as_str) == Some(ruin_id))
-        .or_else(|| {
-            ruins.iter().position(|v| {
-                v.get("place_id").and_then(Value::as_str) == Some(ruin_id)
-                    && v.get("map_active").and_then(Value::as_bool).unwrap_or(true)
-            })
-        })
+        .or_else(|| pick_delve_ruin_by_place(db, &ruins, ruin_id))
     else {
         return RuinDelveResult {
             ok: false,
@@ -457,12 +467,18 @@ pub fn resolve_ruin_delve(
                 )
             });
         if let Some(mk_clean) = resolved_mk {
+            let salvage_bonus = ruins[idx]
+                .get("salvage_bonus")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0)
+                .clamp(0.0, 0.50);
+            let eff_salvage_cap = cfg.ruin_pool_salvage_cap.max(0.0) * (1.0 + salvage_bonus);
             let mk = MarketKey(mk_clean);
             let floor = db.ledger.pool_reserve_floor(&mk);
             if let Ok(m) = db.ledger.transfer_above_floor(
                 &Holder::Pool(mk),
                 &target,
-                rem.min(cfg.ruin_pool_salvage_cap),
+                rem.min(eff_salvage_cap),
                 floor,
                 &MoneyCause::Moved("ruin_delve_salvage".to_owned()),
             ) {
@@ -488,6 +504,39 @@ pub fn resolve_ruin_delve(
         total_paid: from_stash + from_pool,
         minted: 0.0,
     }
+}
+
+/// Oracle 4-tier `place_id` delve lookup (`RC16-4B-P3-01`, `dynamic_ages_engine.gd:1609-1635`):
+/// `(active+stashed > newest active > archived+stashed > newest archived)`, tie-breaking on
+/// `(year desc, id desc)`.
+fn pick_delve_ruin_by_place(db: &WorldDb, ruins: &[Value], place_id: &str) -> Option<usize> {
+    let mut best: Option<(u8, i64, &str, usize)> = None;
+    for (idx, v) in ruins.iter().enumerate() {
+        if v.get("place_id").and_then(Value::as_str) != Some(place_id) {
+            continue;
+        }
+        let is_act = v.get("map_active").and_then(Value::as_bool).unwrap_or(true);
+        let raw_st = v.get("stash_acct").and_then(Value::as_str).unwrap_or("");
+        let st_clean = raw_st.strip_prefix("stash:").unwrap_or(raw_st);
+        let has_stash = !st_clean.is_empty()
+            && db
+                .ledger
+                .balance(&Holder::Stash(MarketKey(st_clean.to_owned())))
+                > 1e-6;
+        let tier = match (is_act, has_stash) {
+            (true, true) => 3_u8,
+            (true, false) => 2_u8,
+            (false, true) => 1_u8,
+            (false, false) => 0_u8,
+        };
+        let yr = v.get("year").and_then(Value::as_i64).unwrap_or(0);
+        let id = v.get("id").and_then(Value::as_str).unwrap_or("");
+        let key = (tier, yr, id);
+        if best.is_none_or(|b| key > (b.0, b.1, b.2)) {
+            best = Some((tier, yr, id, idx));
+        }
+    }
+    best.map(|b| b.3)
 }
 
 /// Formula F deterministic 5-year downsampling retaining `recent_annual` single-year rows

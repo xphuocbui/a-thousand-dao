@@ -10,11 +10,14 @@ import type {
   DaoWayGraphNodeDto,
   DaoWayGraphView,
 } from "@ttd/bridge-types";
+import { projectLandWatermarks } from "../../../render/dao_do/dao_labels.js";
 import { MAX_PROJECTED_LABELS, type DaoDoScene } from "../../../render/dao_do/dao_scene.js";
 import { DEFAULT_OPEN_SCALE, type ProjectedNodeLabel, type WorldRect } from "../../../render/dao_do/types.js";
 import { trUiText, type SupportedUiLocale } from "../../../l10n/ui_text.js";
 import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
 import { DaoDoMinimap } from "./DaoDoMinimap.js";
+import { DaoNodeInspector } from "./DaoNodeInspector.js";
+import { DaoBtnIcon } from "./DaoDoToolbarGroups.js";
 import {
   BENCHMARK_SAMPLE_COUNT,
   DaoDoBenchmarkPanel,
@@ -33,27 +36,70 @@ import type { GraphScenePayload } from "../../../render/dao_do/types.js";
 export interface DaoDoCanvasHudProps {
   readonly activeTab: DaoTabId;
   readonly activePayload: GraphScenePayload | null;
+  readonly bundle?: DaoBootstrapBundle | null;
   readonly viewportRect: WorldRect;
   readonly openSet: ReadonlySet<number>;
+  readonly plannedIds?: readonly number[];
+  readonly selectedNodeId?: number | null;
+  readonly canRespecSelected?: boolean;
+  readonly busy?: boolean;
+  readonly readOnly?: boolean;
   readonly statusMsg: string;
+  readonly loadingMsg?: string;
   readonly labelPoolRefs: { current: Array<HTMLDivElement | null> };
   readonly sceneRef: { current: DaoDoScene | null };
+  readonly onAllocatePlan?: () => void;
+  readonly onRespecSelected?: () => void;
+  readonly onCloseInspector?: () => void;
 }
 
-/** Label pool, zoom pill, status bar, and minimap inside the Dao Do WebGL canvas stage. */
+/** Label pool, zoom pill, stacked status/loading toasts, docked node inspector, and minimap. */
 export function DaoDoCanvasHud({
   activeTab,
   activePayload,
+  bundle = null,
   viewportRect,
   openSet,
+  plannedIds = [],
+  selectedNodeId = null,
+  canRespecSelected = false,
+  busy = false,
+  readOnly = false,
   statusMsg,
+  loadingMsg = "",
   labelPoolRefs,
   sceneRef,
+  onAllocatePlan,
+  onRespecSelected,
+  onCloseInspector,
 }: DaoDoCanvasHudProps) {
   const locale = useWindowLocale();
   const l10n = getWindowL10n();
+  const watermarks =
+    activeTab === "dao_do"
+      ? projectLandWatermarks(sceneRef.current?.getStats().camera ?? null, locale)
+      : [];
+  const showStatus = statusMsg.length > 0 && activeTab !== "side_trees";
+  const showLoading = loadingMsg.length > 0;
   return (
     <>
+      {watermarks.length > 0 && (
+        <div className="dao-watermark-layer" aria-hidden="true">
+          {watermarks.map((wm) => (
+            <div
+              key={wm.key}
+              className={`dao-watermark-label dao-watermark-${wm.key}`}
+              style={{
+                transform: `translate(${wm.screenX}px, ${wm.screenY}px) translate(-50%, -50%)`,
+                opacity: wm.opacity,
+                fontSize: `${wm.fontSizePx}px`,
+              }}
+            >
+              {wm.text}
+            </div>
+          ))}
+        </div>
+      )}
       <div className="dao-labels-layer" aria-hidden="true">
         {Array.from({ length: MAX_PROJECTED_LABELS }, (_, idx) => (
           <div key={idx} ref={(el) => { labelPoolRefs.current[idx] = el; }} className="dao-node-label" style={{ display: "none" }} />
@@ -63,18 +109,51 @@ export function DaoDoCanvasHud({
         <div className="dao-zoom-pill" data-testid="dao-zoom-controls">
           <button type="button" className="ttd-btn ttd-btn-compact dao-zoom-step-btn" data-testid="btn-dao-zoom-out" aria-label={trUiText(locale, "Zoom out", "Thu nhỏ", "缩小", l10n)} onClick={() => sceneRef.current?.zoomStep(1 / 1.28)}>−</button>
           <button type="button" className="ttd-btn ttd-btn-compact dao-zoom-step-btn" data-testid="btn-dao-zoom-in" aria-label={trUiText(locale, "Zoom in", "Phóng to", "放大", l10n)} onClick={() => sceneRef.current?.zoomStep(1.28)}>+</button>
-          <button type="button" className="ttd-btn ttd-btn-compact dao-zoom-label-btn" data-testid="btn-dao-fit" onClick={() => sceneRef.current?.fitView()}>{trUiText(locale, "Whole tree", "Toàn cảnh", "全景", l10n)}</button>
-          <button type="button" className="ttd-btn ttd-btn-compact dao-zoom-label-btn" data-testid="btn-dao-my-marks" onClick={() => sceneRef.current?.focusMyMarks(openSet, DEFAULT_OPEN_SCALE)}>{trUiText(locale, "My marks", "Dấu ấn", "已点亮", l10n)}</button>
+          <button type="button" className="ttd-btn ttd-btn-compact dao-icon-btn dao-zoom-label-btn" data-testid="btn-dao-fit" onClick={() => sceneRef.current?.fitView()}>
+            <DaoBtnIcon src="/assets/icons/ui/zoom_fit.png" />
+            <span>{trUiText(locale, "Whole tree", "Toàn cảnh", "全景", l10n)}</span>
+          </button>
+          <button type="button" className="ttd-btn ttd-btn-compact dao-icon-btn dao-zoom-label-btn" data-testid="btn-dao-my-marks" onClick={() => sceneRef.current?.focusMyMarks(openSet, DEFAULT_OPEN_SCALE)}>
+            <DaoBtnIcon src="/assets/icons/ui/status_star.png" />
+            <span>{trUiText(locale, "My marks", "Dấu ấn", "已点亮", l10n)}</span>
+          </button>
         </div>
       )}
-      {statusMsg.length > 0 && activeTab !== "side_trees" && (
-        <div className="dao-status-bar" data-testid="dao-status-bar">{statusMsg}</div>
+      {(showLoading || showStatus) && (
+        <div className="dao-toast-stack" data-testid="dao-toast-stack">
+          {showLoading && (
+            <div className="dao-loading-overlay" data-testid="dao-loading">{loadingMsg}</div>
+          )}
+          {showStatus && (
+            <div className="dao-status-bar" data-testid="dao-status-bar">{statusMsg}</div>
+          )}
+        </div>
       )}
+      {activeTab === "dao_do" &&
+        selectedNodeId !== null &&
+        activePayload !== null &&
+        bundle !== null && (
+          <DaoNodeInspector
+            payload={activePayload}
+            bundle={bundle}
+            nodeId={selectedNodeId}
+            isOpen={openSet.has(selectedNodeId)}
+            plannedRoute={plannedIds}
+            canRespecSelected={canRespecSelected}
+            busy={busy}
+            readOnly={readOnly}
+            sceneRef={sceneRef}
+            onAllocatePlan={() => onAllocatePlan?.()}
+            onRespecSelected={() => onRespecSelected?.()}
+            onClose={() => onCloseInspector?.()}
+          />
+        )}
       {activeTab !== "side_trees" && (
         <DaoDoMinimap
           payload={activePayload}
           viewportRect={viewportRect}
           openIds={openSet}
+          plannedIds={plannedIds}
           onJumpWorld={(wx, wy) => sceneRef.current?.focusWorld(wx, wy)}
         />
       )}
@@ -233,6 +312,15 @@ export function DaoDoTabPanels({
           hasPendingGlimpse={hasPendingGlimpse}
           onSelectWay={onLoadWay}
           onGlimpse={(slot) => void onRunCommand({ kind: "way_glimpse", slot_index: slot }, true)}
+          onSetFocusCategory={(cat) =>
+            void onRunCommand({
+              kind: "world_misc_op",
+              op: "set_dao_focus_category",
+              target_id: cat,
+              aux_id: null,
+              flag: null,
+            })
+          }
           onConfirmUnlock={(wid, startId) => onConfirmUnlock(wid, startId)}
           onDeclineGlimpse={() =>
             void onRunCommand({ kind: "way_apply", way_id: "decline", node_id: 0 }, true)
@@ -261,8 +349,13 @@ export function DaoDoTabPanels({
           busy={busy}
           readOnly={readOnly}
           hasPendingGlimpse={hasPendingGlimpse}
+          rerollsUsed={daoState.pending_glimpse_rerolls_used}
+          pinnedWayId={daoState.pending_glimpse_way_id ?? null}
           onCommitGlimpse={(slot) =>
             void onRunCommand({ kind: "way_glimpse", slot_index: slot }, true)
+          }
+          onRerollGlimpse={() =>
+            void onRunCommand({ kind: "way_glimpse", slot_index: 0 }, true)
           }
           onConfirmUnlock={(wid, startId) => onConfirmUnlock(wid, startId)}
           onDeclineGlimpse={() =>

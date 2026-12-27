@@ -16,6 +16,7 @@ const DOS_RESERVED_STEMS = new Set([
   "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
 ]);
 const STRICT_BASE64_RE = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+const STRICT_INT_TOKEN_RE = /^-?(?:0|[1-9]\d*)$/;
 const LZ4_FRAME_MAGIC = Buffer.from([0x04, 0x22, 0x4d, 0x18]);
 const TTD2_HEADER_LEN = 46;
 const MAX_TTD2_META_BYTES = 4 * 1024 * 1024;
@@ -27,31 +28,19 @@ const I32_MAX = 2_147_483_647;
 const RETRY_DELAYS_MS = [15, 45, 100];
 const YEAR_LABEL_RE = /\b(?:Year\s+|Y)(-?\d+)\b/i;
 let tmpSeq = 0;
-
-/** Per-normalized-target promise queue serializing concurrent writes & deletes. */
 const slotOpQueues = new Map<string, Promise<void>>();
-/** Monotonic generation counter per normalized target path. */
 const slotWriteGen = new Map<string, number>();
 
 function normalizeSlotTargetKey(targetPath: string): string {
   const resolved = path.resolve(targetPath);
   return process.platform === "win32" ? resolved.toLowerCase() : resolved;
 }
-
 function enqueueSlotOp<T>(targetPath: string, task: () => Promise<T>): Promise<T> {
   const key = normalizeSlotTargetKey(targetPath);
-  const prev = slotOpQueues.get(key) ?? Promise.resolve();
-  const run = prev.catch(() => undefined).then(task);
-  const tail = run.then(
-    () => undefined,
-    () => undefined,
-  );
+  const run = (slotOpQueues.get(key) ?? Promise.resolve()).catch(() => undefined).then(task);
+  const tail = run.then(() => undefined, () => undefined);
   slotOpQueues.set(key, tail);
-  void tail.finally(() => {
-    if (slotOpQueues.get(key) === tail) {
-      slotOpQueues.delete(key);
-    }
-  });
+  void tail.finally(() => { if (slotOpQueues.get(key) === tail) slotOpQueues.delete(key); });
   return run;
 }
 
@@ -109,6 +98,46 @@ function isValidSlotMeta(value: unknown): value is DesktopSaveSlotMeta {
   );
 }
 
+/** Extracts raw numeric tokens for top-level keys only (depth 1) to reject `1.0`/`1e2` (`RC16-6-14`). */
+function readTopLevelNumericTokens(s: string): Map<string, string> {
+  const out = new Map<string, string>();
+  let i = 0;
+  const n = s.length;
+  const ws = (): void => { while (i < n && /\s/.test(s[i] ?? "")) i += 1; };
+  const str = (): string | null => {
+    if (s[i] !== '"') return null;
+    const st = i++;
+    while (i < n) {
+      if (s[i] === "\\") { i += 2; continue; }
+      if (s[i] === '"') { i += 1; try { return JSON.parse(s.slice(st, i)) as string; } catch { return null; } }
+      i += 1;
+    }
+    return null;
+  };
+  const skip = (): void => {
+    ws();
+    if (s[i] === '"') { str(); return; }
+    if (s[i] === "{" || s[i] === "[") {
+      const open = s[i]; const close = open === "{" ? "}" : "]"; let d = 1; i += 1;
+      while (i < n && d > 0) { if (s[i] === '"') { str(); continue; } if (s[i] === open) d += 1; else if (s[i] === close) d -= 1; i += 1; }
+      return;
+    }
+    while (i < n && !",}]".includes(s[i] ?? "")) i += 1;
+  };
+  ws(); if (s[i++] !== "{") return out;
+  while (i < n) {
+    ws(); if (s[i] === "}") break;
+    const k = str(); if (k === null) break;
+    ws(); if (s[i++] !== ":") break;
+    ws(); const vs = i; skip();
+    const raw = s.slice(vs, i).trim();
+    if (/^-?\d/.test(raw)) out.set(k, raw);
+    ws(); if (s[i] === ",") { i += 1; continue; }
+    break;
+  }
+  return out;
+}
+
 /** Shared TTD2 header + embedded metadata + LZ4 frame-magic validator matching `napi-steam`. */
 function validateTtd2HeaderAndMeta(
   header: Buffer,
@@ -128,12 +157,8 @@ function validateTtd2HeaderAndMeta(
   const metaLen = header.readUInt32LE(6);
   const rawLen = header.readUInt32LE(10);
   if (
-    format !== 1 ||
-    metaLen < 2 ||
-    metaLen > MAX_TTD2_META_BYTES ||
-    metaBytes.length !== metaLen ||
-    rawLen === 0 ||
-    rawLen > MAX_TTD2_RAW_BYTES ||
+    format !== 1 || metaLen < 2 || metaLen > MAX_TTD2_META_BYTES ||
+    metaBytes.length !== metaLen || rawLen === 0 || rawLen > MAX_TTD2_RAW_BYTES ||
     TTD2_HEADER_LEN + metaLen + LZ4_FRAME_MAGIC.length > fileSize
   ) {
     return { ok: false, error: "invalid TTD2 archive header bounds" };
@@ -156,25 +181,21 @@ function validateTtd2HeaderAndMeta(
     return { ok: false, error: "TTD2 metadata contains duplicate top-level keys" };
   }
   const meta = parsed as Record<string, unknown>;
+  const numTokens = readTopLevelNumericTokens(metaText);
+  const isStrictInt = (k: string): boolean => STRICT_INT_TOKEN_RE.test(numTokens.get(k) ?? "");
   if (
-    typeof meta["schema_version"] !== "number" ||
-    !Number.isInteger(meta["schema_version"]) ||
-    meta["schema_version"] !== 1 ||
-    typeof meta["season"] !== "number" ||
-    !Number.isInteger(meta["season"]) ||
-    meta["season"] < 0 ||
-    meta["season"] > 0xffff_ffff ||
-    typeof meta["seed"] !== "string" ||
-    typeof meta["label"] !== "string"
+    typeof meta["schema_version"] !== "number" || !Number.isInteger(meta["schema_version"]) ||
+    meta["schema_version"] !== 1 || !isStrictInt("schema_version") ||
+    typeof meta["season"] !== "number" || !Number.isInteger(meta["season"]) ||
+    meta["season"] < 0 || meta["season"] > 0xffff_ffff || !isStrictInt("season") ||
+    typeof meta["seed"] !== "string" || typeof meta["label"] !== "string"
   ) {
     return { ok: false, error: "TTD2 metadata missing or invalid required fields" };
   }
   if (
     meta["year"] !== undefined &&
-    (typeof meta["year"] !== "number" ||
-      !Number.isInteger(meta["year"]) ||
-      meta["year"] < I32_MIN ||
-      meta["year"] > I32_MAX)
+    (typeof meta["year"] !== "number" || !Number.isInteger(meta["year"]) ||
+      meta["year"] < I32_MIN || meta["year"] > I32_MAX || !isStrictInt("year"))
   ) {
     return { ok: false, error: "TTD2 metadata year must be a signed 32-bit integer" };
   }
@@ -232,13 +253,19 @@ export async function drainAllSaveSlotOps(timeoutMs = 2000): Promise<void> {
   await Promise.race([Promise.allSettled(pending).then(() => undefined), timeout]);
 }
 
-/** All on-disk twins of `${slotId}.ttd2` (case-variant `.TTD2` on case-sensitive FS), exact name first. */
-function findSlotFiles(savesDir: string, slotId: string): string[] {
+/** All on-disk twins matching exact case-sensitive `slotId` stem and case-insensitive `.ttd2` extension (`RC16-6-04`). */
+export function findSlotFiles(savesDir: string, slotId: string): string[] {
   const exact = `${slotId}.ttd2`;
+  const extLen = ".ttd2".length;
   const found: string[] = [];
   try {
     for (const entry of fs.readdirSync(savesDir, { withFileTypes: true })) {
-      if (entry.isFile() && entry.name.toLowerCase() === exact.toLowerCase()) {
+      if (
+        entry.isFile() &&
+        entry.name.length > extLen &&
+        entry.name.slice(-extLen).toLowerCase() === ".ttd2" &&
+        entry.name.slice(0, -extLen) === slotId
+      ) {
         found.push(entry.name);
       }
     }
@@ -270,34 +297,37 @@ async function isExistingTargetValidForBackup(targetPath: string): Promise<boole
   }
 }
 
+async function writeSyncedFile(filePath: string, data: Buffer | string): Promise<void> {
+  const fh = await fs.promises.open(filePath, "w");
+  try {
+    await fh.writeFile(data);
+    await fh.sync();
+  } finally {
+    await fh.close();
+  }
+}
+
 async function writeAtomicBytes(targetPath: string, data: Buffer | string, gen: number): Promise<void> {
   const key = normalizeSlotTargetKey(targetPath);
   await fs.promises.mkdir(path.dirname(targetPath), { recursive: true });
   tmpSeq += 1;
   const tmpPath = `${targetPath}.${process.pid}.${Date.now()}.${tmpSeq}.tmp`;
   const bakPath = `${targetPath}.bak`;
-  let fh: fs.promises.FileHandle | null = null;
   try {
-    fh = await fs.promises.open(tmpPath, "w");
-    await fh.writeFile(data);
-    await fh.sync();
-    await fh.close();
-    fh = null;
-
+    await writeSyncedFile(tmpPath, data);
     let lastErr: unknown = null;
     for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
-      if (slotWriteGen.get(key) !== gen) {
-        throw new Error("save write superseded by newer write");
-      }
+      if (slotWriteGen.get(key) !== gen) throw new Error("save write superseded by newer write");
       try {
-        // RC15-6-05: backup validation runs inside the EPERM/EBUSY/EACCES retry loop.
         if (await isExistingTargetValidForBackup(targetPath)) {
+          tmpSeq += 1;
+          const bakTmp = `${bakPath}.tmp.${process.pid}.${tmpSeq}`;
           try {
-            await fs.promises.copyFile(targetPath, bakPath);
+            await writeSyncedFile(bakTmp, await fs.promises.readFile(targetPath));
+            await fs.promises.rename(bakTmp, bakPath);
           } catch (bakErr: unknown) {
-            if (errCode(bakErr) !== "ENOENT") {
-              throw bakErr;
-            }
+            await fs.promises.rm(bakTmp, { force: true }).catch(() => undefined);
+            if (errCode(bakErr) !== "ENOENT") throw bakErr;
           }
         }
         await fs.promises.rename(tmpPath, targetPath);
@@ -305,10 +335,7 @@ async function writeAtomicBytes(targetPath: string, data: Buffer | string, gen: 
       } catch (err: unknown) {
         lastErr = err;
         const code = errCode(err);
-        if (
-          attempt < RETRY_DELAYS_MS.length &&
-          (code === "EPERM" || code === "EBUSY" || code === "EACCES")
-        ) {
+        if (attempt < RETRY_DELAYS_MS.length && (code === "EPERM" || code === "EBUSY" || code === "EACCES")) {
           await delayAsync(RETRY_DELAYS_MS[attempt] ?? 15);
           continue;
         }
@@ -317,18 +344,7 @@ async function writeAtomicBytes(targetPath: string, data: Buffer | string, gen: 
     }
     throw lastErr;
   } catch (err: unknown) {
-    if (fh !== null) {
-      try {
-        await fh.close();
-      } catch {
-        // Best-effort close on failure.
-      }
-    }
-    try {
-      await fs.promises.rm(tmpPath, { force: true });
-    } catch {
-      // Best-effort cleanup of failed temp file.
-    }
+    await fs.promises.rm(tmpPath, { force: true }).catch(() => undefined);
     throw err;
   }
 }
@@ -419,35 +435,36 @@ export function listSaveSlots(savesDir: string): DesktopSaveSlotMeta[] {
   } catch {
     return [];
   }
-  const best = new Map<string, { meta: DesktopSaveSlotMeta; exact: boolean; mtimeMs: number }>();
+  const best = new Map<string, { meta: DesktopSaveSlotMeta; rank: number; mtimeMs: number }>();
   for (const entry of entries) {
-    if (!entry.isFile() || !entry.name.toLowerCase().endsWith(".ttd2")) {
-      continue;
-    }
-    const slotId = entry.name.slice(0, -".ttd2".length);
-    if (!isValidSlotId(slotId)) {
-      continue;
-    }
+    const lower = entry.name.toLowerCase();
+    const isBak = lower.endsWith(".ttd2.bak");
+    const isPrimary = !isBak && lower.endsWith(".ttd2");
+    if (!entry.isFile() || (!isPrimary && !isBak)) continue;
+    const ext = isBak ? ".ttd2.bak" : ".ttd2";
+    const slotId = entry.name.slice(0, -ext.length);
+    if (!isValidSlotId(slotId)) continue;
     const fullPath = path.join(savesDir, entry.name);
-    const meta = readTtd2EmbeddedMeta(fullPath, slotId);
-    if (meta === null) {
-      continue;
+    let meta = readTtd2EmbeddedMeta(fullPath, slotId);
+    let usedBak = isBak;
+    if (meta === null && isPrimary) {
+      // RC16-6-07: fall back to `.ttd2.bak` when primary archive header/metadata is corrupt.
+      meta = readTtd2EmbeddedMeta(`${fullPath}.bak`, slotId);
+      usedBak = true;
     }
+    if (meta === null) continue;
+    const metaPath = usedBak && isPrimary ? `${fullPath}.bak` : fullPath;
     let mtimeMs = 0;
     try {
-      mtimeMs = fs.statSync(fullPath).mtimeMs;
+      mtimeMs = fs.statSync(metaPath).mtimeMs;
     } catch {
       // Raced with a delete: treat as oldest.
     }
-    // RC15-6-10: dedupe case-variant twins by slot_id, preferring exact `.ttd2` then newest mtime.
-    const cand = { meta, exact: entry.name === `${slotId}.ttd2`, mtimeMs };
+    // RC15-6-10/RC17-6-02: exact .ttd2 (3) > variant .ttd2 (2) > exact .ttd2.bak (1) > variant .ttd2.bak (0).
+    const rank = (usedBak ? 0 : 2) + (entry.name === `${slotId}${ext}` ? 1 : 0);
     const prev = best.get(slotId);
-    if (
-      prev === undefined ||
-      (cand.exact && !prev.exact) ||
-      (cand.exact === prev.exact && cand.mtimeMs > prev.mtimeMs)
-    ) {
-      best.set(slotId, cand);
+    if (prev === undefined || rank > prev.rank || (rank === prev.rank && mtimeMs > prev.mtimeMs)) {
+      best.set(slotId, { meta, rank, mtimeMs });
     }
   }
   const out = Array.from(best.values(), (b) => b.meta);
@@ -460,20 +477,21 @@ export function readSaveSlot(savesDir: string, slotId: unknown): string | null {
   if (!isValidSlotId(slotId)) {
     return null;
   }
-  const ttd2Path = resolveSlotFilePath(savesDir, slotId);
-  try {
-    const stat = fs.lstatSync(ttd2Path);
-    if (!stat.isFile() || stat.size <= TTD2_HEADER_LEN || stat.size > MAX_TTD2_FILE_BYTES) {
-      return null;
+  const primaries = findSlotFiles(savesDir, slotId);
+  const candidates = primaries.length > 0
+    ? [...primaries, ...primaries.map((p) => `${p}.bak`)]
+    : [path.join(savesDir, `${slotId}.ttd2.bak`)];
+  for (const candidate of candidates) {
+    try {
+      const stat = fs.lstatSync(candidate);
+      if (!stat.isFile() || stat.size <= TTD2_HEADER_LEN || stat.size > MAX_TTD2_FILE_BYTES) continue;
+      const raw = fs.readFileSync(candidate);
+      if (validateTtd2ArchiveBuffer(raw).ok) return raw.toString("base64");
+    } catch {
+      // Try next candidate / `.bak` fallback.
     }
-    const raw = fs.readFileSync(ttd2Path);
-    if (!validateTtd2ArchiveBuffer(raw).ok) {
-      return null;
-    }
-    return raw.toString("base64");
-  } catch {
-    return null;
   }
+  return null;
 }
 
 function decodeSavePayload(payload: unknown): { ok: true; raw: Buffer } | { ok: false; error: string } {
@@ -534,6 +552,11 @@ export async function writeSaveSlot(
     slotWriteGen.set(key, gen);
     try {
       await writeAtomicBytes(targetPath, decoded.raw, gen);
+      for (const twin of findSlotFiles(savesDir, slotId)) {
+        if (twin !== targetPath) {
+          await fs.promises.rm(twin, { force: true }).catch(() => undefined);
+        }
+      }
       return { ok: true, error: null };
     } catch (err: unknown) {
       return { ok: false, error: err instanceof Error ? err.message : String(err) };

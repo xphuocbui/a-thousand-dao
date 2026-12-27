@@ -561,15 +561,17 @@ pub(super) fn apply_intermarket_flows(
                         .and_then(Value::as_f64)
                         .unwrap_or(0.0)
                         .max(clo.get("d_min").and_then(Value::as_f64).unwrap_or(1.0));
-                    let s_lo = clo
-                        .get("s")
-                        .or_else(|| clo.get("stock"))
-                        .and_then(Value::as_f64)
-                        .unwrap_or(0.0)
-                        .max(0.0);
+                    let is_v1 = clo.get("stock").is_some() && clo.get("supply_last").is_none();
+                    let s_lo = if is_v1 {
+                        clo.get("stock")
+                    } else {
+                        clo.get("s").or_else(|| clo.get("stock"))
+                    }
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.0)
+                    .max(0.0);
                     let out_lo = clo
-                        .get("plan")
-                        .or_else(|| clo.get("out"))
+                        .get("out")
                         .and_then(Value::as_f64)
                         .unwrap_or(0.0)
                         .max(0.0);

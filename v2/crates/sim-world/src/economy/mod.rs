@@ -15,8 +15,10 @@ pub mod pavilion_curate;
 mod pavilion_curate_gen;
 pub mod world_economy;
 mod world_economy_cal;
+mod world_economy_calibrate;
 mod world_economy_craft_inputs;
 mod world_economy_flows;
+mod world_economy_hooks;
 mod world_economy_local;
 pub mod world_money;
 mod world_money_late;
@@ -32,12 +34,13 @@ pub use barter::{
     npc_barter_items,
 };
 pub use config::{
-    AccessCfg, AppraisalCfg, AuctionCfg, ClassesConfig, CraftFuelRates, CraftedCfg, DemandCfg,
-    EconomyConfig, GoodsCfg, GrandAuctionsCfg, GrandVenueCfg, LinksCfg, LocalCfg, ManualLeakCfg,
-    MoneyConfig, PriceCfg, ProvisionCfg, SectEconExtraCfg, ShopCfg, ShowcaseCfg, ShowcaseSlotCfg,
-    SupplyCfg, WorkshopFuelCfg, craft_fuel_rates, craft_fuel_rates_from_gd, data_val_to_json,
-    economy_config, economy_config_from_gd, init_economy_from_gd, leader_first_track, leader_pulls,
-    ord_map_to_json, sect_econ_extra, sect_econ_extra_from_gd, try_economy_config_from_gd,
+    AccessCfg, AppraisalCfg, AuctionCfg, BlackMarketsCfg, ClassesConfig, CraftFuelRates,
+    CraftedCfg, DemandCfg, EconomyConfig, GoodsCfg, GrandAuctionsCfg, GrandVenueCfg, LinksCfg,
+    LocalCfg, ManualLeakCfg, MoneyConfig, PriceCfg, ProvisionCfg, SectEconExtraCfg, ShopCfg,
+    ShowcaseCfg, ShowcaseSlotCfg, SupplyCfg, WorkshopFuelCfg, craft_fuel_rates,
+    craft_fuel_rates_from_gd, data_val_to_json, economy_config, economy_config_from_gd,
+    init_economy_from_gd, leader_first_track, leader_pulls, ord_map_to_json, sect_econ_extra,
+    sect_econ_extra_from_gd, try_economy_config_from_gd,
 };
 pub use market_eval::{
     NpcWtpResult, cargo_capacity, cargo_weight, compute_npc_wtp, evaluate_npc_item_fit,
@@ -63,7 +66,7 @@ pub use world_economy::{
 };
 pub(crate) use world_economy_flows::sects_at_war;
 pub use world_money::{
-    DEFAULT_POOL_RESERVE_SEASONS, SeasonMoneyReport, WorkshopFuelReport, s7a_money,
+    DEFAULT_POOL_RESERVE_SEASONS, SeasonMoneyReport, WorkshopFuelReport, s7a_money, try_s7a_money,
 };
 pub use world_money_treasury::settle_death;
 

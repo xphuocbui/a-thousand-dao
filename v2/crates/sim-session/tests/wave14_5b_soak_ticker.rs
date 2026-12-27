@@ -322,6 +322,7 @@ fn rc14_5b_12_draw_talisman_thanh_mac_phu_catalog_rarity_tier_and_name() -> Test
             id: mat_id.to_string(),
             template_id: Some(mat_tpl),
             kind: Some("material".to_owned()),
+            element: Some("hoa".to_owned()),
             owner_id: Some(pid_s.clone()),
             qty: Some(5.0),
             value: Some(500.0),
@@ -670,6 +671,10 @@ fn rc14_5b_32_33_custom_preset_and_decode_ttd2_strict_validation() -> TestRes {
             root_id: "balanced".to_owned(),
             observer_start: true,
             storyteller_preset: "custom".to_owned(),
+            playthrough_mode: None,
+            birth_mode: None,
+            tribulation_enabled: None,
+            gender: None,
         },
     )?;
     assert!(

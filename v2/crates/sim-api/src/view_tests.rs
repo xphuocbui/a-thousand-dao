@@ -647,7 +647,7 @@ fn talisman_item_dto_defaults_and_exports_slot_fields() {
 
     let ts = export_ts_string::<TalismanItemDto>();
     assert!(ts.contains("slotted: boolean"));
-    assert!(ts.contains("slot_index: number | null"));
+    assert!(ts.contains("slot_index?: number | null"));
     assert!(ts.contains("reserved: boolean"));
     assert!(ts.contains("consigned: boolean"));
     assert!(ts.contains("qty: number"));

@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Value, json};
 use sim_api::Reply;
-use sim_core::{GodotPcg32, IdKey, ItemId, OrdMap, PersonId, fnv1a_64_str};
+use sim_core::{GodotPcg32, IdKey, ItemId, PersonId, fnv1a_64_str};
 use sim_data::{DataVal, GameData, PersonRecord};
 use sim_state::MoneyCause;
 
@@ -16,12 +16,14 @@ use super::super::{
     cfg_f, cfg_i, cfg_list_f, cfg_list_i, cfg_str_list, is_planted_herb as is_planted,
     item_is_available as item_avail, item_tpl_key as item_tpl, realm_lt_max_for, try_burn_lt,
 };
-use super::{op_colony_mut, require_owned_beast};
+use super::{
+    award_ngu_thu_xp, companion_odds, consume_material_plan, op_colony_mut, require_owned_beast,
+};
 
 const FORBIDDEN_MAT: &str = "linh_thach_khoang";
 
-fn fail(code: &str, msg: impl Into<String>) -> Box<Reply> {
-    Box::new(err(code, msg))
+fn fail<T>(code: &str, msg: impl Into<String>) -> Result<T, Box<Reply>> {
+    Err(Box::new(err(code, msg)))
 }
 
 fn beast_primary_element(gd_opt: Option<&GameData>, b: &PersonRecord) -> String {
@@ -100,9 +102,7 @@ fn is_beast_catalyst(gd_opt: Option<&GameData>, tpl: &str) -> bool {
         && (gd_opt
             .and_then(|gd| gd.items_materials.get_by_key(tpl))
             .is_some_and(|m| m.resource_kind == "beast")
-            || tpl.starts_with("yeu_dan")
-            || tpl.starts_with("yeu_hon")
-            || tpl.starts_with("yeu_cot"))
+            || matches!(tpl.get(..7), Some("yeu_dan" | "yeu_hon" | "yeu_cot")))
 }
 
 fn herb_elements_of(gd_opt: Option<&GameData>, tpl: &str, item_el: Option<&str>) -> Vec<String> {
@@ -118,50 +118,6 @@ fn herb_elements_of(gd_opt: Option<&GameData>, tpl: &str, item_el: Option<&str>)
         .filter(|s| !s.is_empty())
         .map(|s| vec![s.to_owned()])
         .unwrap_or_default()
-}
-
-fn owner_elem_purity(p: &PersonRecord, elem: &str) -> f64 {
-    if elem.is_empty() {
-        return 0.0;
-    }
-    p.linh_can
-        .as_ref()
-        .and_then(|lc| {
-            lc.get("elements")
-                .and_then(|m| m.get(elem)?.as_f64())
-                .or_else(|| lc.get("variants").and_then(|m| m.get(elem)?.as_f64()))
-        })
-        .unwrap_or(0.0)
-        .max(0.0)
-}
-
-fn award_ngu_thu_xp(ctx: &mut ActionCtx<'_>, pid: PersonId, xp_gain: f64) {
-    if xp_gain <= 0.0 {
-        return;
-    }
-    let cfg = ctx.game_data.map(|gd| &gd.creatures_linh_thu.config);
-    let sk = cfg
-        .and_then(|c| c.get("skill")?.as_str())
-        .unwrap_or("ngu_thu")
-        .to_owned();
-    let xp_per_lv = cfg_f(cfg, "xp_per_level", 100.0).max(1.0);
-    let max_lv = cfg_i(cfg, "max_level", 9);
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        let sk_map = p.skills.get_or_insert_with(OrdMap::new);
-        if !sk_map.contains_key(&sk) {
-            sk_map.insert(
-                sk.clone(),
-                sim_data::records_entities::SkillEntryRecord { level: 0, xp: 0.0 },
-            );
-        }
-        if let Some(entry) = sk_map.get_mut(&sk) {
-            entry.xp += xp_gain;
-            while entry.level < max_lv && entry.xp + 1e-6 >= xp_per_lv {
-                entry.xp = (entry.xp - xp_per_lv).max(0.0);
-                entry.level += 1;
-            }
-        }
-    }
 }
 
 /// Feeds beast-class materials (`resource_kind == "beast"`) or matching-element unplanted herbs
@@ -238,26 +194,14 @@ pub(crate) fn op_feed_beast_core(
         _ => return err("invalid_item", "Requires a beast-class material or herb."),
     };
     let cfg = ctx.game_data.map(|gd| &gd.creatures_linh_thu.config);
-    let b_r = beast_snap.realm_index.clamp(0, 4) as usize;
-    let owner_r = ctx.db.people.get(pid).map_or(0, |p| p.realm_index);
-    let base_feed = cfg_list_f(
-        cfg,
-        "feed_lt_by_season",
-        b_r,
-        [2.0, 10.0, 75.0, 500.0, 3750.0][b_r],
-    );
-    let cross = if beast_snap.realm_index > owner_r {
-        cfg_f(cfg, "cross_realm_feed_mult", 2.0)
-    } else {
-        1.0
-    };
     let max_loy = cfg
         .and_then(|c| c.get("loyalty")?.get("max")?.as_f64())
         .unwrap_or(100.0);
-    let credited = (unit_val / (base_feed * cross).max(1.0))
-        .round()
-        .clamp(1.0, 4.0) as i64
-        * i64::from(use_qty);
+    let feed_lt = ctx.db.people.get(pid).map_or(1.0, |o| {
+        beast_feed_season_lt(ctx, pid, o, beast_snap.realm_index)
+    });
+    let credited =
+        (unit_val / feed_lt.max(1.0)).round().clamp(1.0, 4.0) as i64 * i64::from(use_qty);
     if use_qty >= stack {
         let _ = ctx.db.remove_item(iid);
     } else if let Some(itm) = ctx.db.items.get_mut(iid) {
@@ -311,10 +255,24 @@ pub(crate) fn op_advance_beast(
     if target_r > 4 {
         return err("max_realm", "Beast is at maximum realm.");
     }
-    let can_cross =
-        beast.is_natal == Some(true) || sim_rules::dao::person_capabilities(&owner).contains(&17);
+    let has_cap17 = sim_rules::dao::person_capabilities(&owner).contains(&17);
+    let is_natal = beast.is_natal == Some(true);
+    let can_cross = is_natal || has_cap17;
     if target_r > (owner.realm_index + i64::from(can_cross)).min(4) {
         return err("realm_cap", "Beast cannot advance above owner realm.");
+    }
+    // RC16-5A-10 (`beast_keeper.gd:725-727, 998-1005`): Cap #17 cross-realm advancement requires
+    // sole active companion AND fewer than 1 existing cross-realm beast.
+    if target_r > owner.realm_index && !is_natal && has_cap17 {
+        let sole = super::super::beasts_active::is_sole_active_companion(ctx.db, pid, bid);
+        let cross_cnt =
+            super::super::beasts_active::count_cross_realm_beasts(ctx.db, pid, Some(bid));
+        if !sole || cross_cnt >= 1 {
+            return err(
+                "cross_realm_beast_cap",
+                "Cap #17 cross-realm advancement requires this beast to be your sole active companion with no other cross-realm beast.",
+            );
+        }
     }
     let next_s = match check_season_budget(ctx, pid, 1.0) {
         Ok(s) => s,
@@ -337,7 +295,11 @@ pub(crate) fn op_advance_beast(
         Ok(p) => p,
         Err(r) => return *r,
     };
-    let fuel = (realm_lt_max_for(ctx.game_data, target_r) * cfg_f(cfg, "adv_fuel_frac", 0.35))
+    let feed_cut = character_feed_cut(ctx, pid, &owner);
+    let fuel = (realm_lt_max_for(ctx.game_data, target_r)
+        * cfg_f(cfg, "adv_fuel_frac", 0.35)
+        * (1.0 - feed_cut)
+        - 1e-9)
         .ceil()
         .max(1.0);
     if let Some(r) = try_burn_lt(ctx, pid, fuel, MoneyCause::Custom("craft_fuel".into())) {
@@ -362,11 +324,19 @@ pub(crate) fn op_advance_beast(
         ctx.abs_season()
     );
     if f64::from(GodotPcg32::from_seed(fnv1a_64_str(&key)).randf()) < chance {
+        let new_lv = ctx.game_data.map_or(1, |gd| {
+            sim_rules::cultivation::ladder::stage_first_level(gd, target_r, 0)
+        });
         if let Some(b) = ctx.db.people.get_mut(bid) {
             b.realm_index = target_r;
             b.stage = 0;
+            b.level = new_lv;
+            b.level_peak = b.level_peak.max(new_lv);
             b.tu_vi = 0.0;
             b.advance_insight_pp = Some(0.0);
+            if let Some(gd) = ctx.game_data {
+                super::sync_mount_maturation(gd, b);
+            }
         }
         let xp = cfg_list_f(
             cfg,
@@ -467,19 +437,17 @@ pub(crate) fn op_evolve_swarm(
     );
     let min_r = cfg_list_i(cfg, "min_rarity", idx, [0, 2, 3, 4, 5][idx]);
     let diet = cfg.and_then(|c| c.get("species")?.get(sp_id)?.get("diet"));
-    let diet_mats = cfg_str_list(diet, "materials");
-    let diet_herb_els = cfg_str_list(diet, "herb_elements");
-    let plan = match collect_companion_materials(
-        ctx,
-        pid,
-        material_ids,
-        MatFilter::Swarm {
-            diet_mats: &diet_mats,
-            diet_herb_els: &diet_herb_els,
-            v_req,
-            min_r,
-        },
-    ) {
+    let (diet_mats, diet_herb_els) = (
+        cfg_str_list(diet, "materials"),
+        cfg_str_list(diet, "herb_elements"),
+    );
+    let filter = MatFilter::Swarm {
+        diet_mats: &diet_mats,
+        diet_herb_els: &diet_herb_els,
+        v_req,
+        min_r,
+    };
+    let plan = match collect_companion_materials(ctx, pid, material_ids, filter) {
         Ok(p) => p,
         Err(r) => return *r,
     };
@@ -517,19 +485,49 @@ pub(crate) fn op_evolve_swarm(
         ctx.abs_season()
     );
     let ok = f64::from(GodotPcg32::from_seed(fnv1a_64_str(&key)).randf()) < chance;
-    let dev_r = cfg_f(cfg, "devour_ratio", 0.80);
-    let floor = cfg_i(cfg, "devour_survivor_floor", 10).max(1) as u64;
-    let fail_r = cfg_f(cfg, "evolve_fail_cull_ratio", 0.40);
-    let step_pp = cfg_f(cfg, "evolve_insight_step_pp", 10.0);
-    let cap_pp = cfg_f(cfg, "evolve_insight_cap_pp", 30.0);
+    let (dev_r, floor, fail_r) = (
+        cfg_f(cfg, "devour_ratio", 0.80),
+        cfg_i(cfg, "devour_survivor_floor", 10).max(1) as u64,
+        cfg_f(cfg, "evolve_fail_cull_ratio", 0.40),
+    );
+    let (step_pp, cap_pp) = (
+        cfg_f(cfg, "evolve_insight_step_pp", 10.0),
+        cfg_f(cfg, "evolve_insight_cap_pp", 30.0),
+    );
+    let mut awoke_sovereign = false;
     if ok {
-        let xp = cfg_list_f(
-            cfg,
-            "xp_per_evolve",
-            idx,
-            [0.0, 80.0, 160.0, 320.0, 600.0][idx],
+        award_ngu_thu_xp(
+            ctx,
+            pid,
+            cfg_list_f(
+                cfg,
+                "xp_per_evolve",
+                idx,
+                [0.0, 80.0, 160.0, 320.0, 600.0][idx],
+            ),
         );
-        award_ngu_thu_xp(ctx, pid, xp);
+        // RC16-5A-20 (`insect_colony_keeper.gd:1407-1425`): Sovereign Queen awakening roll.
+        if col.get("sovereign").and_then(Value::as_bool) != Some(true) {
+            let kv = owner
+                .thien_phu
+                .as_ref()
+                .map_or(50.0, |tp| tp.khi_van)
+                .max(0.0);
+            let sov_p = (cfg_f(cfg, "sovereign_base", 0.10)
+                + (target_t as f64) * cfg_f(cfg, "sovereign_per_tier", 0.05)
+                + kv * cfg_f(cfg, "sovereign_per_khi_van", 0.001))
+            .clamp(
+                cfg_f(cfg, "sovereign_min", 0.05),
+                cfg_f(cfg, "sovereign_max", 0.50),
+            );
+            let sov_key = format!(
+                "{}:sovereign:{}:{colony_id}:{target_t}",
+                ctx.seed,
+                ctx.abs_season()
+            );
+            awoke_sovereign =
+                f64::from(GodotPcg32::from_seed(fnv1a_64_str(&sov_key)).randf()) < sov_p;
+        }
     }
     op_colony_mut(
         pid,
@@ -537,10 +535,14 @@ pub(crate) fn op_evolve_swarm(
         "evolve_swarm",
         move |c, _, _| {
             let ratio = if ok { dev_r } else { fail_r };
-            let min_s = if ok { floor } else { 1 };
-            let next_pop = (((pop as f64) * (1.0 - ratio) + 1e-9).floor() as u64).max(min_s);
+            let next_pop = (((pop as f64) * (1.0 - ratio) + 1e-9).floor() as u64).max(if ok {
+                floor
+            } else {
+                1
+            });
             c.insert("population".into(), json!(next_pop));
             c.insert("count".into(), json!(next_pop));
+            c.insert("evolved_this_season".into(), Value::Bool(true));
             if c.get("deploy_count").and_then(Value::as_u64).unwrap_or(0) > next_pop {
                 c.insert("deploy_count".into(), json!(next_pop));
             }
@@ -548,6 +550,9 @@ pub(crate) fn op_evolve_swarm(
                 c.insert("tier".into(), json!(target_t));
                 c.insert("realm_index".into(), json!(target_t));
                 c.insert("evolve_insight_pp".into(), json!(0.0));
+                if awoke_sovereign {
+                    c.insert("sovereign".into(), Value::Bool(true));
+                }
                 Ok(format!(
                     "evolved swarm to tier {target_t} ({next_pop} survivors, {cost_lt:.0} LT)"
                 ))
@@ -584,11 +589,9 @@ fn collect_companion_materials(
     filter: MatFilter<'_>,
 ) -> Result<BTreeMap<u32, (ItemId, f64)>, Box<Reply>> {
     if material_ids.is_empty() {
-        return Err(fail(
-            "missing_materials",
-            "Advancement requires real materials.",
-        ));
+        return fail("missing_materials", "Advancement requires real materials.");
     }
+    let gd = ctx.game_data;
     let (v_req, min_r) = match filter {
         MatFilter::Beast { v_req, min_r, .. } | MatFilter::Swarm { v_req, min_r, .. } => {
             (v_req, min_r)
@@ -600,36 +603,25 @@ fn collect_companion_materials(
     let mut has_catalyst = false;
     for raw in material_ids {
         let Some(iid) = parse_item_id(raw) else {
-            return Err(fail("invalid_item", format!("Invalid item '{raw}'.")));
+            return fail("invalid_item", format!("Invalid item '{raw}'."));
         };
         let Some(it) = ctx.db.items.get(iid).filter(|it| item_avail(it, &p_str)) else {
-            return Err(fail("not_owned", format!("Item '{raw}' unavailable.")));
+            return fail("not_owned", format!("Item '{raw}' unavailable."));
         };
         let next_take = taken.get(&iid.get()).map_or(0.0, |&(_, q)| q) + 1.0;
         if next_take > it.qty.unwrap_or(1.0) + 1e-6 {
-            return Err(fail(
-                "qty_exceeds_stack",
-                "Requested quantity exceeds stack.",
-            ));
+            return fail("qty_exceeds_stack", "Requested quantity exceeds stack.");
         }
         taken.insert(iid.get(), (iid, next_take));
         let tpl = item_tpl(it);
         let (eff_r, unit_v) = match it.kind.as_deref().unwrap_or("") {
             "material" | "beast_material" => {
                 if tpl == FORBIDDEN_MAT {
-                    return Err(fail(
-                        "forbidden_material",
-                        "linh_thach_khoang is forbidden.",
-                    ));
+                    return fail("forbidden_material", "linh_thach_khoang is forbidden.");
                 }
-                let mdef = ctx
-                    .game_data
-                    .and_then(|gd| gd.items_materials.get_by_key(tpl));
+                let mdef = gd.and_then(|d| d.items_materials.get_by_key(tpl));
                 match filter {
-                    MatFilter::Beast { allowed_els, .. }
-                        if is_beast_catalyst(ctx.game_data, tpl) =>
-                    {
-                        let _ = allowed_els;
+                    MatFilter::Beast { .. } if is_beast_catalyst(gd, tpl) => {
                         has_catalyst = true;
                     }
                     MatFilter::Beast { allowed_els, .. } => {
@@ -641,129 +633,139 @@ fn collect_companion_materials(
                             .unwrap_or("");
                         if !allowed_els.is_empty() && (mel.is_empty() || !allowed_els.contains(mel))
                         {
-                            return Err(fail("element_mismatch", "Material element mismatch."));
+                            return fail("element_mismatch", "Material element mismatch.");
                         }
                     }
                     MatFilter::Swarm { diet_mats, .. } => {
                         if !diet_mats.is_empty() && !diet_mats.iter().any(|m| m == tpl) {
-                            return Err(fail("diet_mismatch", "Material not in species diet."));
+                            return fail("diet_mismatch", "Material not in species diet.");
                         }
                     }
                 }
                 let r = it
                     .rarity
                     .unwrap_or_else(|| mdef.map_or(1, |m| i64::from(m.rarity)));
-                let v = mdef
-                    .map(|m| m.base_value)
-                    .or(it.value)
-                    .unwrap_or(1.0)
-                    .max(1.0);
-                (r, v)
+                let v = mdef.map(|m| m.base_value).or(it.value).unwrap_or(1.0);
+                (r, v.max(1.0))
             }
             "herb" => {
                 if is_planted(it) {
-                    return Err(fail("planted_herb", "Planted herbs cannot be consumed."));
+                    return fail("planted_herb", "Planted herbs cannot be consumed.");
                 }
-                let h_els = herb_elements_of(ctx.game_data, tpl, it.element.as_deref());
+                let h_els = herb_elements_of(gd, tpl, it.element.as_deref());
                 match filter {
                     MatFilter::Beast { allowed_els, .. } => {
-                        if !allowed_els.is_empty()
-                            && !h_els.iter().any(|he| allowed_els.contains(he))
+                        if !allowed_els.is_empty() && !h_els.iter().any(|e| allowed_els.contains(e))
                         {
-                            return Err(fail("element_mismatch", "Herb element mismatch."));
+                            return fail("element_mismatch", "Herb element mismatch.");
                         }
                     }
                     MatFilter::Swarm { diet_herb_els, .. } => {
                         if diet_herb_els.is_empty()
-                            || !h_els
-                                .iter()
-                                .any(|he| diet_herb_els.iter().any(|de| de == he))
+                            || !h_els.iter().any(|e| diet_herb_els.iter().any(|d| d == e))
                         {
-                            return Err(fail("diet_mismatch", "Herb not in species diet."));
+                            return fail("diet_mismatch", "Herb not in species diet.");
                         }
                     }
                 }
-                let hdef = ctx
-                    .game_data
-                    .and_then(|gd| gd.items_herbs.herbs.get_by_key(tpl));
+                let hdef = gd.and_then(|d| d.items_herbs.herbs.get_by_key(tpl));
                 let r = it
                     .rarity
                     .unwrap_or_else(|| hdef.map_or(1, |h| i64::from(h.rarity)));
-                let v = ctx
-                    .game_data
-                    .and_then(|gd| {
-                        sim_rules::crafting::herbs::herb_value_gd(gd, tpl, it.age.unwrap_or(0.0))
-                    })
+                let age = it.age.unwrap_or(0.0);
+                let v = gd
+                    .and_then(|d| sim_rules::crafting::herbs::herb_value_gd(d, tpl, age))
                     .or(it.value)
-                    .unwrap_or(1.0)
-                    .max(1.0);
-                (r, v)
+                    .unwrap_or(1.0);
+                (r, v.max(1.0))
             }
-            _ => return Err(fail("invalid_kind", "Only materials and herbs accepted.")),
+            _ => return fail("invalid_kind", "Only materials and herbs accepted."),
         };
         if eff_r < min_r {
-            return Err(fail(
+            return fail(
                 "low_rarity",
                 format!("Requires rarity >= {min_r} (got {eff_r})."),
-            ));
+            );
         }
         v_total += unit_v;
     }
     if matches!(filter, MatFilter::Beast { .. }) && !has_catalyst {
-        return Err(fail(
+        return fail(
             "missing_beast_catalyst",
             "Requires a beast-class catalyst material.",
-        ));
+        );
     }
     if v_total + 1e-6 < v_req {
-        return Err(fail(
+        return fail(
             "insufficient_value",
             format!("Material value {v_total:.0} < {v_req:.0}."),
-        ));
+        );
     }
     Ok(taken)
 }
 
-fn companion_odds(
-    cfg: Option<&OrdMap<String, DataVal>>,
-    owner: &PersonRecord,
-    elem: &str,
-    insight_pp: f64,
-    target_r: i64,
-    prefix: &str,
-    base_fb: [f64; 5],
-) -> f64 {
-    let idx = target_r.clamp(0, 4) as usize;
-    let sk = cfg
-        .and_then(|c| c.get("skill")?.as_str())
-        .unwrap_or("ngu_thu");
-    let lv = owner
-        .skills
-        .as_ref()
-        .and_then(|m| m.get(sk))
-        .map_or(0, |s| s.level) as f64;
-    let base = cfg_list_f(cfg, &format!("{prefix}_base"), idx, base_fb[idx]);
-    let per_lv = cfg_f(cfg, &format!("{prefix}_per_skill_level"), 0.04);
-    let per_el = cfg_f(cfg, &format!("{prefix}_elem_match_per_purity"), 0.0015);
-    let cross_pen = cfg_f(cfg, &format!("{prefix}_cross_realm_penalty"), 0.15);
-    let mut p =
-        base + lv * per_lv + owner_elem_purity(owner, elem) * per_el + insight_pp.max(0.0) / 100.0;
-    if target_r > owner.realm_index {
-        p -= cross_pen;
+/// Owner's beast feed/advancement discount (`beast_keeper.gd:281, 315-358`, `RC19-5A-08`).
+pub(super) fn character_feed_cut(ctx: &ActionCtx<'_>, pid: PersonId, owner: &PersonRecord) -> f64 {
+    let Some(gd) = ctx.game_data else {
+        return 0.0;
+    };
+    let cfg = Some(&gd.creatures_linh_thu.config);
+    let moc = sim_rules::character::LinhCan::from_person(owner)
+        .purity("moc")
+        .max(0.0);
+    let pen = crate::actions::refining::home_work_eff_level(ctx.db, pid, "beast_pen") as f64;
+    let has_cb = sim_rules::character::traits::held_traits(owner)
+        .iter()
+        .any(|(tid, _)| {
+            matches!(tid.as_str(), "beast_tamer" | "beast_bonded" | "wild_raised")
+                || gd
+                    .traits
+                    .get_by_key(tid)
+                    .and_then(|t| t.fields.get("opens")?.as_list())
+                    .is_some_and(|l| l.iter().any(|v| v.as_str() == Some("craft:beasts")))
+        });
+    let cb = if has_cb {
+        cfg_f(cfg, "feed_cut_craft_beasts", 0.20)
+    } else {
+        0.0
+    };
+    let raw = (moc * cfg_f(cfg, "feed_cut_moc_per_purity", 0.0025)
+        + pen * cfg_f(cfg, "feed_cut_pen_per_level", 0.03)
+        + cb)
+        .max(0.0);
+    if raw <= 0.0 {
+        0.0
+    } else {
+        cfg_f(cfg, "feed_cut_asym", 0.45) * raw
+            / (raw + cfg_f(cfg, "feed_cut_half", 0.45).max(1e-9))
     }
-    p.clamp(
-        cfg_f(cfg, &format!("{prefix}_min"), 0.10),
-        cfg_f(cfg, &format!("{prefix}_max"), 0.95),
-    )
 }
 
-fn consume_material_plan(ctx: &mut ActionCtx<'_>, plan: &BTreeMap<u32, (ItemId, f64)>) {
-    for &(iid, take) in plan.values() {
-        let left = ctx.db.items.get(iid).and_then(|it| it.qty).unwrap_or(1.0) - take;
-        if left <= 1e-6 {
-            let _ = ctx.db.remove_item(iid);
-        } else if let Some(it) = ctx.db.items.get_mut(iid) {
-            it.qty = Some(left);
-        }
-    }
+/// Effective per-season feed LT (`beast_keeper.gd:315-358`): `base * cross * (1 - cut)`.
+pub(super) fn beast_feed_season_lt(
+    ctx: &ActionCtx<'_>,
+    pid: PersonId,
+    owner: &PersonRecord,
+    beast_realm: i64,
+) -> f64 {
+    let cfg = ctx.game_data.map(|gd| &gd.creatures_linh_thu.config);
+    let r = beast_realm.clamp(0, 4) as usize;
+    let base = cfg_list_f(
+        cfg,
+        "feed_lt_by_season",
+        r,
+        [2.0, 10.0, 75.0, 500.0, 3750.0][r],
+    );
+    let cross = if beast_realm > owner.realm_index {
+        cfg_f(cfg, "cross_realm_feed_mult", 2.0)
+    } else {
+        1.0
+    };
+    let raw = base * cross * (1.0 - character_feed_cut(ctx, pid, owner));
+    let rnd = if beast_realm <= 1 {
+        (raw + 0.5).floor()
+    } else {
+        (raw - 1e-9).ceil()
+    };
+    rnd.max(1.0)
 }

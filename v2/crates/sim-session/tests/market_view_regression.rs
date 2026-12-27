@@ -155,3 +155,288 @@ fn collect_showcase_lots_includes_only_showcase_owner_with_markup_price()
 
     Ok(())
 }
+
+#[test]
+fn w21b_y200_market_buy_pill1_quote_matches_charge_human_ack_and_tier1_inventory()
+-> Result<(), Box<dyn std::error::Error>> {
+    let (mut host, _gd) = load_y200_host()?;
+    let _ = host.db_mut().ledger.mint(
+        &sim_state::Holder::Player,
+        1_000.0,
+        &sim_state::MoneyCause::Custom("w21b_test".to_owned()),
+    );
+
+    let mv_req = serde_json::to_vec(&WireRequest::View {
+        view: ViewReq::MarketDetail { market_id: None },
+        locale: Some("en".to_owned()),
+    })?;
+    let Reply::MarketDetail(mv) = serde_json::from_slice(&host.post(&mv_req))? else {
+        panic!("expected MarketDetail");
+    };
+    let pill1 = mv
+        .prices
+        .iter()
+        .find(|q| q.good_id == "pill1")
+        .expect("pill1 should be listed at mk:s3");
+    assert_eq!(
+        pill1.price_lt.fract(),
+        0.0,
+        "quoted market buy unit price must be exact integer LT: {}",
+        pill1.price_lt
+    );
+    let quoted_unit = pill1.price_lt as i64;
+    let bal_before = host.db().ledger.balance(&sim_state::Holder::Player);
+
+    let buy_req = serde_json::to_vec(&WireRequest::Command {
+        command: Command::MarketTrade {
+            market_id: "mk:s3".to_owned(),
+            good_id: "pill1".to_owned(),
+            side: "buy".to_owned(),
+            qty: 1,
+        },
+        locale: Some("en".to_owned()),
+    })?;
+    let buy_rep: Reply = serde_json::from_slice(&host.post(&buy_req))?;
+    let Reply::ActionAck { message, .. } = buy_rep else {
+        panic!("expected ActionAck for pill1 buy, got {buy_rep:?}");
+    };
+    let bal_after = host.db().ledger.balance(&sim_state::Holder::Player);
+    let deducted = (bal_before - bal_after).round() as i64;
+    assert_eq!(
+        deducted, quoted_unit,
+        "deducted LT ({deducted}) must match quoted MarketPriceDto.price_lt ({quoted_unit}) 1:1"
+    );
+    assert_eq!(
+        message,
+        format!("Bought 1× Hồi Xuân Đan ({quoted_unit} LT)"),
+        "ack must use human-readable item name and exact charged LT"
+    );
+
+    let inv_req = serde_json::to_vec(&WireRequest::View {
+        view: ViewReq::Inventory {
+            filter: None,
+            category: Some("pill".to_owned()),
+            offset: 0,
+            limit: 50,
+        },
+        locale: Some("en".to_owned()),
+    })?;
+    let Reply::Inventory(inv) = serde_json::from_slice(&host.post(&inv_req))? else {
+        panic!("expected Inventory");
+    };
+    let bought_pill = inv
+        .items
+        .iter()
+        .find(|it| it.template_id.as_deref() == Some("hoi_xuan_dan"))
+        .expect("purchased hoi_xuan_dan pill must appear in Inventory");
+    assert_eq!(
+        bought_pill.tier,
+        Some(1),
+        "purchased Tier-1 pill must carry tier == Some(1), got {bought_pill:?}"
+    );
+    assert_eq!(
+        bought_pill.grade, 1,
+        "purchased Tier-1 pill must not display T0 / grade 0, got {bought_pill:?}"
+    );
+
+    // Also verify a raw pool good (`ngung_khi_thao` or any herb with max_buy_qty >= 2) matches quote * qty.
+    if let Some(raw_good) = mv
+        .prices
+        .iter()
+        .find(|q| q.good_id != "pill1" && !q.good_id.starts_with("artifact") && q.max_buy_qty >= 2)
+    {
+        let raw_before = host.db().ledger.balance(&sim_state::Holder::Player);
+        let raw_buy = serde_json::to_vec(&WireRequest::Command {
+            command: Command::MarketTrade {
+                market_id: "mk:s3".to_owned(),
+                good_id: raw_good.good_id.clone(),
+                side: "buy".to_owned(),
+                qty: 2,
+            },
+            locale: Some("vi".to_owned()),
+        })?;
+        let raw_rep: Reply = serde_json::from_slice(&host.post(&raw_buy))?;
+        let Reply::ActionAck {
+            message: raw_msg, ..
+        } = raw_rep
+        else {
+            panic!(
+                "expected ActionAck for {}, got {raw_rep:?}",
+                raw_good.good_id
+            );
+        };
+        let raw_deducted =
+            (raw_before - host.db().ledger.balance(&sim_state::Holder::Player)).round() as i64;
+        assert_eq!(
+            raw_deducted,
+            (raw_good.price_lt as i64) * 2,
+            "raw good {} deducted LT must match 2 * quoted unit price",
+            raw_good.good_id
+        );
+        assert!(
+            raw_msg.starts_with("Đã mua 2× "),
+            "VI market buy ack must localize cleanly: {raw_msg}"
+        );
+    }
+
+    Ok(())
+}
+
+#[test]
+fn w21b_dao_allocate_plan_reports_shortfall_when_holding_partial_points()
+-> Result<(), Box<dyn std::error::Error>> {
+    let (mut host, gd) = load_y200_host()?;
+    let graph = sim_rules::dao::tree::DaoDoGraph::from_map(&gd.dao_do_map)?;
+    let pid: sim_core::PersonId = host.session().player_id.parse()?;
+
+    let start_id = {
+        let p = host.db().people.get(pid).expect("player");
+        let existing = sim_session::views::extract_open_tree_nodes(p);
+        existing
+            .first()
+            .copied()
+            .or_else(|| graph.start_of.keys().next().copied())
+            .expect("start node")
+    };
+
+    // Build a valid 5-step connected ungated path starting from `start_id` (excluding caps/gates).
+    let mut visited = std::collections::BTreeSet::new();
+    visited.insert(start_id);
+    let mut path: Vec<u32> = Vec::new();
+    let mut frontier = vec![start_id];
+    while path.len() < 5 && !frontier.is_empty() {
+        let mut next_frontier = Vec::new();
+        for cur in frontier {
+            if let Some(cur_ix) = graph.to_dense(cur) {
+                for &nb_dense in graph.neighbors_dense(cur_ix) {
+                    let nd = &graph.nodes[nb_dense as usize];
+                    let raw_id = nd.raw_id;
+                    if visited.contains(&raw_id)
+                        || (nd.flags & sim_rules::dao::tree::NODE_FLAG_GATED) != 0
+                        || nd.cap.is_some_and(|c| c > 0)
+                    {
+                        continue;
+                    }
+                    visited.insert(raw_id);
+                    path.push(raw_id);
+                    next_frontier.push(raw_id);
+                    if path.len() == 5 {
+                        break;
+                    }
+                }
+            }
+            if path.len() == 5 {
+                break;
+            }
+        }
+        frontier = next_frontier;
+    }
+    assert_eq!(path.len(), 5, "expected 5-step connected Dao Do path");
+
+    // Case 1: player holds 3 unspent points and tries to allocate 5-step path -> clear shortfall.
+    if let Some(p) = host.db_mut().people.get_mut(pid) {
+        p.tree_nodes = vec![start_id];
+        p.tree_points = Some(3);
+    }
+    let req_shortfall = serde_json::to_vec(&WireRequest::Command {
+        command: Command::DaoAllocatePlan {
+            node_ids: path.clone(),
+        },
+        locale: Some("en".to_owned()),
+    })?;
+    let rep_shortfall: Reply = serde_json::from_slice(&host.post(&req_shortfall))?;
+    match rep_shortfall {
+        Reply::Error { error } => {
+            assert_eq!(error.code, "insufficient_points");
+            assert_eq!(error.message, "Need 5 Dao Do points (3 unspent).");
+        }
+        other => panic!("expected insufficient_points shortfall error, got {other:?}"),
+    }
+    assert_eq!(
+        host.db().people.get(pid).and_then(|p| p.tree_points),
+        Some(3),
+        "failed multi-step allocation must leave unspent points intact"
+    );
+
+    // Case 2: player holds 0 unspent points -> "No unspent Dao Do points."
+    if let Some(p) = host.db_mut().people.get_mut(pid) {
+        p.tree_points = Some(0);
+    }
+    let req_zero = serde_json::to_vec(&WireRequest::Command {
+        command: Command::DaoAllocatePlan { node_ids: path },
+        locale: Some("en".to_owned()),
+    })?;
+    let rep_zero: Reply = serde_json::from_slice(&host.post(&req_zero))?;
+    match rep_zero {
+        Reply::Error { error } => {
+            assert_eq!(error.code, "insufficient_points");
+            assert_eq!(error.message, "No unspent Dao Do points.");
+        }
+        other => panic!("expected insufficient_points zero error, got {other:?}"),
+    }
+
+    Ok(())
+}
+
+#[test]
+fn w21b_y200_trade_routes_metric_norm_distribution_and_province_tooltip_singular()
+-> Result<(), Box<dyn std::error::Error>> {
+    let (mut host, gd) = load_y200_host()?;
+    let snap_req = serde_json::to_vec(&WireRequest::View {
+        view: ViewReq::MapSnapshot {
+            lens: "trade_routes".to_owned(),
+        },
+        locale: Some("en".to_owned()),
+    })?;
+    let Reply::MapSnapshot(snap) = serde_json::from_slice(&host.post(&snap_req))? else {
+        panic!("expected MapSnapshot");
+    };
+    assert!(
+        snap.provinces.len() >= 700,
+        "expected live y200 provinces, got {}",
+        snap.provinces.len()
+    );
+    let sub_shortage = snap
+        .provinces
+        .iter()
+        .filter(|c| c.metric_norm <= 0.14)
+        .count();
+    let peak_hubs = snap
+        .provinces
+        .iter()
+        .filter(|c| c.metric_norm >= 0.86)
+        .count();
+    assert_eq!(
+        sub_shortage, 0,
+        "y200 trade_routes must not emit <= 0.14 flood on live provinces"
+    );
+    assert!(
+        peak_hubs > 0 && peak_hubs < snap.provinces.len() / 2,
+        "y200 trade_routes should highlight a selective subset of hubs, got {peak_hubs}/{}",
+        snap.provinces.len()
+    );
+
+    // Verify singular "1 place" vs plural "2 places" on live province tooltip builder.
+    let settings = sim_api::SettingsView::default();
+    let one_place_prov = host
+        .db()
+        .provinces
+        .iter()
+        .find(|(_, p)| p.places.len() == 1)
+        .map(|(_, p)| p.id.clone())
+        .expect("y200 should have a 1-place province");
+    let tip = sim_session::views::tooltips::build_tooltip_detail(
+        &one_place_prov,
+        &settings,
+        host.db(),
+        Some(&gd),
+    );
+    assert!(
+        tip.body_markup.contains("holds 1 place in"),
+        "expected singular '1 place' on live y200 province tooltip, got: {}",
+        tip.body_markup
+    );
+    assert!(!tip.body_markup.contains("holds 1 places"));
+
+    Ok(())
+}

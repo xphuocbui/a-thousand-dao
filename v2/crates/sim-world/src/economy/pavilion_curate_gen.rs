@@ -232,7 +232,13 @@ pub(crate) fn generate_curated_item(
                     )
                 }
             };
-            let val = 850.0 + f64::from(rng.next_u32() % 500);
+            let val = cat.map_or_else(
+                || {
+                    crate::economy::goods::CuratedPools::default()
+                        .phu_bao_pattern_value(t_hint, rar, is_pb)
+                },
+                |c| c.curated.phu_bao_pattern_value(t_hint, rar, is_pb),
+            );
             rec.kind = Some("talisman_pattern".to_owned());
             rec.template_id = Some(tid);
             rec.name = Some(name);
@@ -243,31 +249,42 @@ pub(crate) fn generate_curated_item(
             rec.v_q0 = Some(val);
         }
         "phu_bao" => {
-            let (tid, name, base_v, max_c) = cat
-                .filter(|c| !c.curated.phu_bao_templates.is_empty())
-                .map(|c| {
-                    let list = &c.curated.phu_bao_templates;
-                    let pick = &list[rng.next_u32() as usize % list.len()];
-                    (pick.0.clone(), pick.1.clone(), pick.2, pick.3)
-                })
-                .unwrap_or_else(|| {
-                    (
-                        "phu_bao_ancient".to_owned(),
-                        format!("Ancient Phu Bao #{seq}"),
-                        600.0 + f64::from(rng.next_u32() % 900),
-                        3.0,
-                    )
-                });
+            let tier: i64 = if is_great_seat { 3 } else { 2 };
+            let rarity = (tier + 2).min(6);
+            let default_pools = crate::economy::goods::CuratedPools::default();
+            let pools = cat.map_or(&default_pools, |c| &c.curated);
+            let pb_cfg = &pools.phu_bao_config;
+            let max_c = pb_cfg.charges.max(1.0);
+            let full_v = pools.phu_bao_value(tier);
+            let (art_id, art_name, elem) = if !pools.phu_bao_seal_arts.is_empty() {
+                let list = &pools.phu_bao_seal_arts;
+                let pick = &list[rng.next_u32() as usize % list.len()];
+                (pick.0.clone(), pick.1.clone(), pick.2.clone())
+            } else {
+                const ELEMS: [&str; 5] = ["kim", "moc", "thuy", "hoa", "tho"];
+                let el = ELEMS[rng.next_u32() as usize % ELEMS.len()];
+                (
+                    format!("phu_bao_t{tier}"),
+                    format!("T{tier} ({el})"),
+                    el.to_owned(),
+                )
+            };
             rec.kind = Some("talisman".to_owned());
-            rec.template_id = Some(tid);
-            rec.name = Some(name);
-            rec.tier = Some(3);
-            rec.rarity = Some(4);
+            rec.template_id = Some("phu_bao".to_owned());
+            rec.name = Some(format!("Phù Bảo · {art_name}"));
+            rec.tier = Some(tier);
+            rec.rarity = Some(rarity);
             rec.is_phu_bao = Some(true);
             rec.charges = Some(max_c);
             rec.max_charges = Some(max_c);
-            rec.value = Some(base_v);
-            rec.v_q0 = Some(base_v);
+            rec.sealed_art_id = Some(art_id);
+            rec.sealed_element = Some(elem.clone());
+            rec.element = Some(elem);
+            rec.sealed_l4_pts = Some(json!(pb_cfg.default_loot_l4_pts));
+            rec.blind_auto_arm = Some(false);
+            rec.default_guard = Some(Value::String("own_health_pct <= 50".to_owned()));
+            rec.value = Some(full_v);
+            rec.v_q0 = Some(full_v);
         }
         "artifact_blueprint" => {
             let target_g = sc.blueprint_grade.max(2);
@@ -318,20 +335,12 @@ pub(crate) fn generate_curated_item(
             let picked = cat
                 .filter(|c| !c.curated.insect_broods.is_empty())
                 .map(|c| {
-                    // Align brood tier and unit_value (`RC6-03-P2-16`): prefer species matching target tier.
-                    let matched: Vec<_> = c
-                        .curated
-                        .insect_broods
-                        .iter()
-                        .filter(|b| b.2 == target_t)
-                        .collect();
-                    let pick = if !matched.is_empty() {
-                        matched[rng.next_u32() as usize % matched.len()]
-                    } else {
-                        let list = &c.curated.insect_broods;
-                        &list[rng.next_u32() as usize % list.len()]
-                    };
-                    (pick.0.clone(), pick.1.clone(), pick.2.clamp(1, 4), pick.3)
+                    // Pick species independently of rolled `target_t`, pricing from 0-indexed
+                    // `brood_value_by_tier[target_t]` (`RC16-3A-P2-02`, `market_pavilion.gd:1132`).
+                    let list = &c.curated.insect_broods;
+                    let pick = &list[rng.next_u32() as usize % list.len()];
+                    let val = c.curated.brood_value_for_tier(target_t);
+                    (pick.0.clone(), pick.1.clone(), target_t, val)
                 });
             let (sp, name, tier, val) = match picked {
                 Some(v) => v,
@@ -340,7 +349,7 @@ pub(crate) fn generate_curated_item(
                     "spirit_insect".to_owned(),
                     format!("Spirit Insect Brood #{seq}"),
                     target_t,
-                    450.0,
+                    crate::economy::goods::CuratedPools::default().brood_value_for_tier(target_t),
                 ),
             };
             rec.kind = Some("insect_brood".to_owned());
@@ -362,20 +371,12 @@ pub(crate) fn generate_curated_item(
                 3
             };
             let picked = cat.filter(|c| !c.curated.beast_eggs.is_empty()).map(|c| {
-                // Align egg rarity and unit_value (`RC6-03-P2-16`): prefer species matching target rarity.
-                let matched: Vec<_> = c
-                    .curated
-                    .beast_eggs
-                    .iter()
-                    .filter(|e| e.2 == target_r)
-                    .collect();
-                let pick = if !matched.is_empty() {
-                    matched[rng.next_u32() as usize % matched.len()]
-                } else {
-                    let list = &c.curated.beast_eggs;
-                    &list[rng.next_u32() as usize % list.len()]
-                };
-                (pick.0.clone(), pick.1.clone(), pick.2.clamp(3, 5), pick.3)
+                // Pick beast family independently of rolled `target_r`, pricing from 1-indexed
+                // `egg_value_by_rarity[target_r - 1]` (`RC16-3A-P2-02`, `market_auctions_pool.gd:336`).
+                let list = &c.curated.beast_eggs;
+                let pick = &list[rng.next_u32() as usize % list.len()];
+                let val = c.curated.egg_value_for_rarity(target_r);
+                (pick.0.clone(), pick.1.clone(), target_r, val)
             });
             let (sp, name, rar, val) = match picked {
                 Some(v) => v,
@@ -384,7 +385,7 @@ pub(crate) fn generate_curated_item(
                     "spirit_beast".to_owned(),
                     format!("Spirit Beast Egg #{seq}"),
                     target_r,
-                    800.0,
+                    crate::economy::goods::CuratedPools::default().egg_value_for_rarity(target_r),
                 ),
             };
             rec.kind = Some("beast_egg".to_owned());
@@ -479,13 +480,16 @@ pub(crate) fn generate_curated_item(
             }));
             rec.kind = Some("artifact".to_owned());
             rec.base = Some(base_id.clone());
-            rec.template_id = Some(base_id);
+            rec.template_id = Some(base_id.clone());
             rec.name = Some(name);
             rec.tier = Some(t);
             rec.grade = Some(g);
             rec.rarity = Some((g + 1).min(6));
             rec.value = Some(val);
             rec.v_q0 = Some(val);
+            if let Some(c) = cat {
+                populate_curated_artifact_stats(&mut rec, c, &base_id, t, g, rng);
+            }
         }
     }
 
@@ -553,7 +557,9 @@ pub(crate) fn category_has_candidates(
                 cat.curated.talisman_patterns.iter().any(|p| p.3)
             }
         }
-        "phu_bao" => !cat.curated.phu_bao_templates.is_empty(),
+        "phu_bao" => {
+            !cat.curated.phu_bao_seal_arts.is_empty() || !cat.curated.phu_bao_templates.is_empty()
+        }
         "max_uses_pill" | "permanent_pill" => !cat.curated.permanent_pills.is_empty(),
         _ => true,
     }
@@ -592,4 +598,104 @@ fn fill_storage(rec: &mut ItemRecord, r: i64, app: &super::config::AppraisalCfg)
     rec.capacity = Some(json!(cap));
     rec.value = Some(val);
     rec.v_q0 = Some(val);
+}
+
+/// Rolls combat stats, element, grade-scaled affixes, and Grade-3+ masterwork arts onto curated
+/// Showcase & House Auction artifacts (`item_factory.gd:395-462`, `RC19-3A-01`).
+fn populate_curated_artifact_stats(
+    rec: &mut ItemRecord,
+    cat: &super::goods::GoodsCatalogue,
+    base_id: &str,
+    tier: i64,
+    grade: i64,
+    rng: &mut GodotPcg32,
+) {
+    let Some(stats) = cat.artifact_combat_stats(base_id, tier, grade) else {
+        return;
+    };
+    rec.attack = Some(stats.attack);
+    rec.defense = Some(stats.defense);
+    rec.extras
+        .insert("damage_type".to_owned(), json!(stats.damage_type));
+    rec.extras.insert("weight".to_owned(), json!(stats.weight));
+    let meta = &cat.artifact_meta;
+    let elem = if !meta.element_cycle.is_empty() && f64::from(rng.randf()) < meta.element_chance {
+        let idx = rng.next_u32() as usize % meta.element_cycle.len();
+        meta.element_cycle[idx].clone()
+    } else {
+        String::new()
+    };
+    rec.element = (!elem.is_empty()).then_some(elem.clone());
+    let t_idx = tier.max(0) as usize;
+    let g_idx = grade.max(0) as usize;
+    let n_aff = meta
+        .grade_affix_counts
+        .get(g_idx)
+        .copied()
+        .unwrap_or(g_idx.min(4));
+    let aff_scale = meta
+        .affix_tier_scale
+        .get(t_idx)
+        .or_else(|| meta.affix_tier_scale.last())
+        .copied()
+        .unwrap_or(1.0)
+        .max(0.1);
+    let roles = meta.base_roles.get(base_id).map_or(&[][..], Vec::as_slice);
+    let mut pool: Vec<&super::goods_helpers::ArtifactAffixMeta> = meta
+        .affixes
+        .iter()
+        .filter(|a| {
+            !a.exclude_roles
+                .iter()
+                .any(|ex| roles.iter().any(|r| r == ex))
+        })
+        .collect();
+    let mut affixes = Vec::with_capacity(n_aff);
+    for _ in 0..n_aff {
+        let total_w: f64 = pool.iter().map(|a| a.weight.max(0.0)).sum();
+        let Some(last) = pool.iter().rposition(|a| a.weight > 0.0) else {
+            break;
+        };
+        let mut roll = f64::from(rng.randf()) * total_w;
+        let mut chosen = last;
+        for (i, a) in pool.iter().enumerate() {
+            roll -= a.weight.max(0.0);
+            if roll < 0.0 {
+                chosen = i;
+                break;
+            }
+        }
+        let aff = pool.remove(chosen);
+        if aff.element_bound && elem.is_empty() {
+            continue;
+        }
+        let raw =
+            f64::from(rng.randf_range((aff.min * aff_scale) as f32, (aff.max * aff_scale) as f32));
+        let val = gmath::snappedf(raw, 0.1);
+        let mut entry = json!({"id": aff.id, "word": aff.word, "stat": aff.stat, "value": val});
+        if !aff.scope.is_empty()
+            && let Some(obj) = entry.as_object_mut()
+        {
+            obj.insert("scope".to_owned(), json!(aff.scope));
+        }
+        affixes.push(entry);
+    }
+    rec.affixes = Some(Value::Array(affixes.clone()));
+    if g_idx >= 3 && (stats.attack > 0.0 || stats.defense > 0.0) {
+        let mut tag = format!("{base_id}:{t_idx}:{g_idx}:{elem}:{}", affixes.len());
+        if let Some(first) = affixes.first().and_then(Value::as_object) {
+            let aid = first.get("id").and_then(Value::as_str).unwrap_or("");
+            let aval = first.get("value").and_then(Value::as_f64).unwrap_or(0.0);
+            tag.push_str(&format!(":{aid}:{aval:.1}"));
+        }
+        let mw_pool = meta.masterwork_art_pool(base_id, &elem, g_idx);
+        if !mw_pool.is_empty() {
+            let mut r =
+                GodotPcg32::keyed_str(&format!("mw_art:{base_id}:{elem}:{t_idx}:{g_idx}:{tag}"));
+            let idx = r.randi_range(0, (mw_pool.len() - 1) as i32) as usize;
+            if let Some(art_id) = mw_pool.get(idx) {
+                rec.arts = Some(json!([art_id]));
+            }
+        }
+    }
 }

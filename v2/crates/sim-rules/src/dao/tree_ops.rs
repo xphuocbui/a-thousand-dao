@@ -53,6 +53,18 @@ pub struct RespecRequest<'a> {
 }
 
 impl DaoDoGraph {
+    /// Formats the canonical `"insufficient_points"` message for allocating `needed` marks while
+    /// holding `avail` unspent points: emits `"No unspent Dao Do points."` only when `avail == 0`,
+    /// and a clear shortfall message when `0 < avail < needed`.
+    #[must_use]
+    pub fn insufficient_points_reason(needed: u32, avail: u32) -> String {
+        if avail == 0 {
+            "No unspent Dao Do points.".to_owned()
+        } else {
+            format!("Need {needed} Dao Do points ({avail} unspent).")
+        }
+    }
+
     /// Plans allocating `req.node_id` against `req.open_ids`, shared points, realm gate, Chaos gate, and rival capabilities.
     #[must_use]
     pub fn plan_allocate(&self, req: &AllocateRequest<'_>, gd: &GameData) -> AllocatePlan {
@@ -82,7 +94,7 @@ impl DaoDoGraph {
         if req.tree_points == 0 {
             return reject(
                 "insufficient_points",
-                "No unspent Dao Do points.".to_owned(),
+                Self::insufficient_points_reason(1, req.tree_points),
             );
         }
         let meta = VariantMeta::from_game_data(gd);
@@ -503,4 +515,25 @@ pub(crate) fn rival_cap_conflict_gd(gd: &GameData, cap_id: u32, held_caps: &[u32
                     .any(|&x| x == cap_id)
             })
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::DaoDoGraph;
+
+    #[test]
+    fn insufficient_points_reason_distinguishes_zero_vs_shortfall() {
+        assert_eq!(
+            DaoDoGraph::insufficient_points_reason(1, 0),
+            "No unspent Dao Do points."
+        );
+        assert_eq!(
+            DaoDoGraph::insufficient_points_reason(5, 0),
+            "No unspent Dao Do points."
+        );
+        assert_eq!(
+            DaoDoGraph::insufficient_points_reason(5, 3),
+            "Need 5 Dao Do points (3 unspent)."
+        );
+    }
 }

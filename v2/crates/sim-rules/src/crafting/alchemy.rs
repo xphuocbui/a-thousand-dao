@@ -320,11 +320,7 @@ pub fn plan_craft(cfg: &AlchemyConfig, gd: &GameData, input: &AlchemyCraftInput<
             hoa_purity,
             ngo_tinh,
             alchemy_success_stat,
-            seat_craft_divider_pts: if q.use_gp_kiln {
-                kiln.craft_divider_pts
-            } else {
-                0.0
-            },
+            seat_craft_divider_pts: kiln.craft_divider_pts.max(0.0),
         },
     );
     if skill_level + 1 < recipe.min_level {
@@ -334,9 +330,9 @@ pub fn plan_craft(cfg: &AlchemyConfig, gd: &GameData, input: &AlchemyCraftInput<
                 "{} needs Dan Dao level {} (have {})",
                 recipe.name, recipe.min_level, skill_level
             ),
-            0,
-            0,
-            false,
+            q.fuel,
+            q.gp_fee,
+            q.use_gp_kiln,
             chance_bd,
         );
     }

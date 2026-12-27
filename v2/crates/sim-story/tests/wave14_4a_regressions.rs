@@ -179,7 +179,8 @@ fn rc4a_p0_01_event_and_mercy_stones_never_credit_dead_npc() -> Res {
     let pool1 = Holder::Pool(MarketKey("s1".to_owned()));
     let pool1_before = db.ledger.balance(&pool1);
 
-    // (a) Charge with source="other_purse" targeting dead NPC -> routes to local pool, NOT dead NPC.
+    // (a) Charge with source="other_purse" targeting dead NPC -> burns cleanly (`RC16-4A-P1-06`),
+    // never crediting the dead NPC or an unrelated market pool.
     let ev_dead_pay = LiveEvent {
         template_id: "ev_dead_pay".to_owned(),
         root_id: "p1".to_owned(),
@@ -196,7 +197,7 @@ fn rc4a_p0_01_event_and_mercy_stones_never_credit_dead_npc() -> Res {
     let out = resolve_choice(&mut db, &mut rng, &ev_dead_pay, 0, 1205, 0, 4820);
     assert!(out.ok);
     assert_eq!(db.ledger.balance(&Holder::Npc(pid(2))), 0.0);
-    assert!((db.ledger.balance(&pool1) - (pool1_before + 30.0)).abs() < 1e-6);
+    assert!((db.ledger.balance(&pool1) - pool1_before).abs() < 1e-6);
 
     // (b) Mercy ransom targeting dead NPC -> routes to local pool, NOT dead NPC.
     let offer = MercyChoice {
@@ -208,7 +209,7 @@ fn rc4a_p0_01_event_and_mercy_stones_never_credit_dead_npc() -> Res {
     let m_out = choose_mercy(&mut db, &offer, true, 4820);
     assert!(m_out.ok && m_out.granted);
     assert_eq!(db.ledger.balance(&Holder::Npc(pid(2))), 0.0);
-    assert!((db.ledger.balance(&pool1) - (pool1_before + 55.0)).abs() < 1e-6);
+    assert!((db.ledger.balance(&pool1) - (pool1_before + 25.0)).abs() < 1e-6);
 
     // (c) `source: "sect"` with empty event.sect_id and sectless player at sect-held place l2.
     db.people.get_mut(pid(1)).must("p1")?.sect_id = None;

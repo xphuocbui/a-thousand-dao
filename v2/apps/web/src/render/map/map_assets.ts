@@ -6,13 +6,15 @@
  * via `ResourceScope` (`Δgeometries === 0 && Δtextures === 0` across 30 mount/unmount cycles).
  */
 
+import { fetchWithTimeout } from "./map_binary_data.js";
 import { MAP_GRID_HEIGHT, MAP_GRID_WIDTH } from "./map_camera.js";
 
 const PROVINCE_IDS_URL = "/assets/map/continent_11_province_ids.bin";
 const PROVINCES_JSON_URL = "/assets/map/continent_11_provinces.json";
 const OVERVIEW_MAP_URL = "/assets/map/map_paper_overview.jpg";
-/** 7.6 px per tile, 45 MB on the GPU; the full 6480 px picture would take 112 MB. */
-export const OVERVIEW_MAX_WIDTH = 4096;
+export const SEA_RIPPLE_TEX_URL = "/assets/map/terrain/sea_ripple_18.webp";
+/** Native 6480 px overview (12 px/tile, exact v1 parity); GPUs capped at 4096 clamp cleanly via maxTextureSize. */
+export const OVERVIEW_MAX_WIDTH = 6480;
 
 export interface ProvinceStaticMeta {
   readonly id: number;
@@ -156,8 +158,8 @@ export function loadMapStaticData(): Promise<MapStaticData> {
   }
   cachedStaticPromise = (async (): Promise<MapStaticData> => {
     const [binRes, jsonRes] = await Promise.all([
-      fetch(PROVINCE_IDS_URL),
-      fetch(PROVINCES_JSON_URL),
+      fetchWithTimeout(PROVINCE_IDS_URL),
+      fetchWithTimeout(PROVINCES_JSON_URL),
     ]);
     if (!binRes.ok) {
       throw new Error(`HTTP ${binRes.status} fetching ${PROVINCE_IDS_URL}`);
@@ -245,10 +247,31 @@ const OVERVIEW_SOURCE_H = 4320;
 export async function loadOverviewBitmap(maxTextureSize: number): Promise<ImageBitmap | HTMLImageElement | null> {
   if (typeof createImageBitmap !== "function") return loadImageElement(OVERVIEW_MAP_URL);
   try {
-    const res = await fetch(OVERVIEW_MAP_URL);
+    const res = await fetchWithTimeout(OVERVIEW_MAP_URL);
     if (!res.ok) return null;
     const [resizeWidth, resizeHeight] = overviewDecodeSize(OVERVIEW_SOURCE_W, OVERVIEW_SOURCE_H, maxTextureSize);
-    return await createImageBitmap(await res.blob(), { imageOrientation: "flipY", resizeWidth, resizeHeight, resizeQuality: "high" });
+    const needResize = resizeWidth < OVERVIEW_SOURCE_W || resizeHeight < OVERVIEW_SOURCE_H;
+    return await createImageBitmap(
+      await res.blob(),
+      needResize
+        ? { imageOrientation: "flipY", resizeWidth, resizeHeight, resizeQuality: "high" }
+        : { imageOrientation: "flipY" },
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Loads the extracted v1 `1024x1024` ocean ripple texture (`biomes_array.png` slice 18).
+ * Returns null gracefully when unavailable so procedural sea remains active as fallback.
+ */
+export async function loadSeaRippleBitmap(): Promise<ImageBitmap | HTMLImageElement | null> {
+  if (typeof createImageBitmap !== "function") return loadImageElement(SEA_RIPPLE_TEX_URL);
+  try {
+    const res = await fetchWithTimeout(SEA_RIPPLE_TEX_URL);
+    if (!res.ok) return null;
+    return await createImageBitmap(await res.blob(), { imageOrientation: "flipY" });
   } catch {
     return null;
   }

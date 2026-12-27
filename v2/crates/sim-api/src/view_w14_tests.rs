@@ -303,12 +303,14 @@ fn breakdown_wire_sanitizes_all_five_sim_api_breakdown_fields() {
         key: "atk".to_owned(),
         label: "ATK".to_owned(),
         unit: "flat".to_owned(),
-        total: 10.0,
+        total: f64::NAN,
         breakdown: dirty_breakdown(),
     };
     let row_wire = to_mini(&row);
     assert_all_floats_finite(&row_wire);
-    assert_eq!(from_mini::<StatSheetRowDto>(row_wire).breakdown.total, 0.0);
+    let row_rt: StatSheetRowDto = from_mini(row_wire);
+    assert_eq!(row_rt.total, 0.0);
+    assert_eq!(row_rt.breakdown.total, 0.0);
 
     let econ = EconomyDetailView {
         total_money_m: 100.0,
@@ -319,6 +321,7 @@ fn breakdown_wire_sanitizes_all_five_sim_api_breakdown_fields() {
         spreads: Vec::new(),
         conservation: dirty_breakdown(),
         sect_treasuries: Vec::new(),
+        open_tournament_id: None,
     };
     let econ_wire = to_mini(&econ);
     assert_all_floats_finite(&econ_wire);
@@ -381,6 +384,9 @@ fn breakdown_wire_sanitizes_all_five_sim_api_breakdown_fields() {
         great_projects: Vec::new(),
         breakdowns: vec![dirty_breakdown()],
         region_name: String::new(),
+        buildable_kinds: Vec::new(),
+        slots_used: 0,
+        slots_cap: 0,
     };
     let prov_wire = to_mini(&prov);
     assert_all_floats_finite(&prov_wire);

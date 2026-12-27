@@ -500,31 +500,116 @@ pub(crate) fn op_bless_bloodline(
     host: &mut SimHost,
     args: &GodModeArgs<'_>,
 ) -> Result<String, (&'static str, String)> {
+    use sim_story::agency::dao_lineages::{
+        KIND_BLOOD, MAX_LINEAGES, RegisterLineageReq, add_renown, enforce_cap, ensure_store,
+        register_lineage, set_blessed,
+    };
+
     let pid = parse_living_person(host, args.target_id)?;
-    let lineage = args
+    let custom_name = args
         .text
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .unwrap_or("Blessed Lineage");
+        .unwrap_or("");
+    let existing_lid = host
+        .db
+        .people
+        .get(pid)
+        .and_then(|p| p.dao_lineage_id.clone())
+        .filter(|id| {
+            !id.is_empty() && ensure_store(&mut host.db).is_some_and(|m| m.contains_key(id))
+        });
+
+    let lineage_id = if let Some(lid) = existing_lid {
+        let _ = set_blessed(&mut host.db, &lid, true);
+        if let Some(pts) = args.amount.filter(|a| a.is_finite() && *a > 0.0) {
+            let _ = add_renown(&mut host.db, &lid, pts.clamp(0.0, 250.0));
+        }
+        if !custom_name.is_empty()
+            && let Some(lin) = ensure_store(&mut host.db)
+                .and_then(|m| m.get_mut(&lid))
+                .and_then(Value::as_object_mut)
+        {
+            lin.insert("name".to_owned(), Value::String(custom_name.to_owned()));
+        }
+        lid
+    } else {
+        if ensure_store(&mut host.db).is_some_and(|m| m.len() >= MAX_LINEAGES) {
+            let _ = enforce_cap(&mut host.db, MAX_LINEAGES.saturating_sub(1));
+            if ensure_store(&mut host.db).is_some_and(|m| m.len() >= MAX_LINEAGES) {
+                return Err((
+                    "dao_lineage_cap_exceeded",
+                    format!("Dao lineage cap ({MAX_LINEAGES}) reached with no evictable lineage."),
+                ));
+            }
+        }
+        let sect_s = host
+            .db
+            .people
+            .get(pid)
+            .and_then(|p| p.sect_id.clone())
+            .unwrap_or_default();
+        let initial_points = args
+            .amount
+            .filter(|a| a.is_finite())
+            .map_or(0.0, |a| a.clamp(0.0, 250.0));
+        let Some(created) = register_lineage(
+            &mut host.db,
+            &RegisterLineageReq {
+                founder_id: pid,
+                kind: KIND_BLOOD,
+                lineage_name: custom_name,
+                founded_year: host.year,
+                sect_id: &sect_s,
+                initial_points,
+                emit_event: false,
+                season: host.season,
+            },
+        ) else {
+            return Err((
+                "dao_lineage_cap_exceeded",
+                format!("Failed to register bloodline for {pid}."),
+            ));
+        };
+        let cid = created
+            .get("id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned();
+        if cid.is_empty() {
+            return Err((
+                "dao_lineage_cap_exceeded",
+                format!("Failed to register bloodline for {pid}."),
+            ));
+        }
+        let _ = set_blessed(&mut host.db, &cid, true);
+        cid
+    };
+
     if let Some(p) = host.db.people.get_mut(pid) {
-        p.extras.insert(
-            "blessed_bloodline".to_owned(),
-            json!({
-                "lineage_name": lineage,
-                "cult_bonus": 0.08,
-                "bt_bonus": 0.03,
-                "blessed_year": host.year,
-            }),
-        );
+        p.extras.shift_remove("blessed_bloodline");
     }
+    let disp_name = ensure_store(&mut host.db)
+        .and_then(|m| m.get(&lineage_id))
+        .and_then(|v| v.get("name"))
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(if custom_name.is_empty() {
+            "Blessed Lineage"
+        } else {
+            custom_name
+        })
+        .to_owned();
     mark_person_divine_touched(host, pid);
     let loc = person_loc(host, pid);
     log_divine_event(
         host,
         "divine_bless_bloodline",
         vec![pid.to_string()],
-        format!("Divine decree blessed the bloodline '{lineage}' of {pid}."),
+        format!("Divine decree blessed the bloodline '{disp_name}' ({lineage_id}) of {pid}."),
         loc,
     );
-    Ok(format!("blessed bloodline '{lineage}' on {pid}"))
+    Ok(format!(
+        "blessed bloodline '{disp_name}' ({lineage_id}) on {pid}"
+    ))
 }

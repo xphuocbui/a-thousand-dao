@@ -10,10 +10,125 @@ import type { MapPlacePin, MapProvinceCell, MapSnapshotView, MapTravelerCluster 
 import type { MapStaticData } from "./map_assets.js";
 import { MAP_GRID_HEIGHT, MAP_GRID_WIDTH, type MapCameraController } from "./map_camera.js";
 import { projectMapLabels, type LabelAnchor, type MapFloatingLabel } from "./map_labels.js";
+import { rectFromCenter, type PlacedRect } from "./map_label_layout.js";
 import { normalizeLensId } from "./map_palettes.js";
 import type { TileRect } from "./map_qi_streams.js";
 import { buildMapContextMenuEvent, dispatchMapContextMenuEvent, type MapContextMenuEvent } from "./map_scene_helpers.js";
+import { projectTradeHubBadges } from "./map_trade_ribbon_mesh.js";
+import type { TradeHubNode } from "./map_trade_routes.js";
 import { pickMapEntity, type MapPickResult } from "./province_picker.js";
+
+/** Smooth ease-out duration (seconds) for province palette & sepia-veil lens cross-fades (`W21-04-08`). */
+export const LENS_TRANSITION_DURATION_S = 0.14;
+
+/** Interpolates two 4 KB RGBA palette buffers into `out` with cubic ease-out `t` (`0..1`). */
+export function blendPaletteBytes(out: Uint8Array, from: Uint8Array, to: Uint8Array, rawT: number): void {
+  const c = Math.min(1, Math.max(0, rawT));
+  const ease = 1 - (1 - c) * (1 - c) * (1 - c);
+  if (ease >= 0.999) {
+    out.set(to);
+    return;
+  }
+  const inv = 1 - ease;
+  const len = Math.min(out.length, from.length, to.length);
+  for (let i = 0; i < len; i += 1) {
+    out[i] = Math.round((from[i] ?? 0) * inv + (to[i] ?? 0) * ease);
+  }
+}
+
+/** Manages smooth `140ms` lens palette + sepia-veil cross-fades (instant under `reducedMotion`, `W21-04-08`). */
+export class MapLensTransition {
+  private lastLens: string | null = null;
+  private elapsedS = LENS_TRANSITION_DURATION_S;
+  private prevDesat = 0;
+  private targetDesat = 0;
+  private readonly prevBytes: Uint8Array;
+  readonly targetBytes: Uint8Array;
+
+  constructor(byteLength: number) {
+    this.prevBytes = new Uint8Array(byteLength);
+    this.targetBytes = new Uint8Array(byteLength);
+  }
+
+  isActive(): boolean {
+    return this.elapsedS < LENS_TRANSITION_DURATION_S;
+  }
+
+  snapNow(liveBytes: Uint8Array): number | null {
+    if (!this.isActive()) return null;
+    this.elapsedS = LENS_TRANSITION_DURATION_S;
+    liveBytes.set(this.targetBytes);
+    return this.targetDesat;
+  }
+
+  /** Begins a cross-fade or snaps immediately; returns initial `uLandDesatAlpha` to apply. */
+  commit(
+    lens: string,
+    liveBytes: Uint8Array,
+    curDesat: number,
+    nextDesat: number,
+    canAnimate: boolean,
+  ): number {
+    const animate = canAnimate && this.lastLens !== null && this.lastLens !== lens;
+    this.lastLens = lens;
+    this.targetDesat = nextDesat;
+    if (animate) {
+      this.prevBytes.set(liveBytes);
+      this.prevDesat = curDesat;
+      this.elapsedS = 0;
+      return this.prevDesat;
+    }
+    this.elapsedS = LENS_TRANSITION_DURATION_S;
+    liveBytes.set(this.targetBytes);
+    return nextDesat;
+  }
+
+  /** Advances cross-fade by `dtSeconds`; returns interpolated `uLandDesatAlpha` when active, else `null`. */
+  step(dtSeconds: number, liveBytes: Uint8Array): number | null {
+    if (!this.isActive()) return null;
+    this.elapsedS = Math.min(LENS_TRANSITION_DURATION_S, this.elapsedS + Math.max(0, dtSeconds));
+    const rawT = this.elapsedS / LENS_TRANSITION_DURATION_S;
+    blendPaletteBytes(liveBytes, this.prevBytes, this.targetBytes, rawT);
+    const ease = 1 - (1 - rawT) * (1 - rawT) * (1 - rawT);
+    return this.prevDesat + (this.targetDesat - this.prevDesat) * ease;
+  }
+}
+
+/**
+ * Builds screen-space obstacle boxes for player portrait medallion, abode beacon, and active
+ * `trade_routes` regional brass medallions + `"xx.xk LT"` pill badges so Great Sect labels
+ * never collide with them (`W21-04-03`).
+ */
+export function buildMapLabelExtraObstacles(
+  playerTile: readonly [number, number] | null,
+  abodeTile: readonly [number, number] | null,
+  tradeHubs: readonly TradeHubNode[],
+  tradeBadges: readonly MapFloatingLabel[],
+  cameraCtrl: MapCameraController,
+): PlacedRect[] {
+  const obs: PlacedRect[] = [];
+  if (playerTile !== null) {
+    const [px, py] = cameraCtrl.tileToScreen(playerTile[0] + 0.5, playerTile[1] + 0.5);
+    obs.push(rectFromCenter(px, py, 46, 46, 4, 4));
+  }
+  if (abodeTile !== null) {
+    const [ax, ay] = cameraCtrl.tileToScreen(abodeTile[0] + 0.5, abodeTile[1] + 0.5);
+    obs.push(rectFromCenter(ax, ay, 36, 36, 4, 4));
+  }
+  for (let i = 0; i < tradeHubs.length; i += 1) {
+    const h = tradeHubs[i];
+    if (h === undefined) continue;
+    const [hx, hy] = cameraCtrl.tileToScreen(h.tile[0] + 0.5, h.tile[1] + 0.5);
+    const side = h.isGreatSeat || h.hasTeleportArray ? 48 : 42;
+    obs.push(rectFromCenter(hx, hy, side, side, 4, 4));
+  }
+  for (let i = 0; i < tradeBadges.length; i += 1) {
+    const b = tradeBadges[i];
+    if (b === undefined) continue;
+    obs.push(rectFromCenter(b.screenX, b.screenY, 68, 22, 4, 3));
+  }
+  return obs;
+}
 
 export interface MapHoverEvent {
   readonly provinceId: number;
@@ -183,6 +298,8 @@ export interface LabelProjectionInput {
   readonly anchors: readonly LabelAnchor[];
   readonly cameraCtrl: MapCameraController;
   readonly seatTiles: readonly (readonly [number, number])[];
+  readonly extraObstacles?: readonly PlacedRect[];
+  readonly obstacleSig?: string;
   readonly allNames: boolean;
   readonly lens: string;
   readonly locale: string;
@@ -197,13 +314,52 @@ export function computeProjectedLabelsIfChanged(
   const snap = input.cameraCtrl.snapshot();
   const lens = normalizeLensId(input.lens);
   const bottomSafe = input.cameraCtrl.getBottomSafeMarginPx();
-  const key = `${Math.round(snap.centerTileX * snap.pxPerTile)}:${Math.round(snap.centerTileY * snap.pxPerTile)}:${Math.round(snap.pxPerTile * 100)}:${Math.round(snap.viewportWidth)}x${Math.round(snap.viewportHeight)}:${Math.round(bottomSafe)}:${input.anchors.length}:${input.seatTiles.length}:${input.allNames ? 1 : 0}:${lens}:${input.locale}`;
+  const key = `${Math.round(snap.centerTileX * snap.pxPerTile)}:${Math.round(snap.centerTileY * snap.pxPerTile)}:${Math.round(snap.pxPerTile * 100)}:${Math.round(snap.viewportWidth)}x${Math.round(snap.viewportHeight)}:${Math.round(bottomSafe)}:${input.anchors.length}:${input.seatTiles.length}:${input.obstacleSig ?? ""}:${input.allNames ? 1 : 0}:${lens}:${input.locale}`;
   if (key === input.prevKey) return null;
   const labels = projectMapLabels(input.anchors, input.cameraCtrl, {
     allNames: input.allNames,
     seatTiles: input.seatTiles,
+    ...(input.extraObstacles !== undefined ? { extraObstacles: input.extraObstacles } : {}),
     analyticalLens: lens !== "sect_realms" && lens !== "geography",
     bottomSafePx: bottomSafe,
   });
   return { key, labels };
+}
+
+/** Projects trade badges first, builds obstacle rects, and returns combined floating labels when changed. */
+export function computeSceneLabelsWithObstacles(input: {
+  readonly anchors: readonly LabelAnchor[];
+  readonly cameraCtrl: MapCameraController;
+  readonly seatTiles: readonly (readonly [number, number])[];
+  readonly snapshot: MapSnapshotView | null;
+  readonly tradeHubs: readonly TradeHubNode[];
+  readonly allNames: boolean;
+  readonly locale: string;
+  readonly prevKey: string;
+}): { readonly key: string; readonly labels: readonly MapFloatingLabel[] } | null {
+  const rawLens = input.snapshot?.lens ?? "sect_realms";
+  const normLens = normalizeLensId(rawLens);
+  const activeHubs = normLens === "trade_routes" ? input.tradeHubs : [];
+  const tradeBadges =
+    activeHubs.length > 0 ? projectTradeHubBadges(activeHubs, input.snapshot?.provinces ?? [], input.cameraCtrl) : [];
+  const pTile = input.snapshot?.player_tile ?? null;
+  const aTile = input.snapshot?.abode_tile ?? null;
+  const extraObstacles = buildMapLabelExtraObstacles(pTile, aTile, activeHubs, tradeBadges, input.cameraCtrl);
+  const obstacleSig = `${pTile?.[0] ?? ""},${pTile?.[1] ?? ""}|${aTile?.[0] ?? ""},${aTile?.[1] ?? ""}|${activeHubs.length}`;
+  const projected = computeProjectedLabelsIfChanged({
+    anchors: input.anchors,
+    cameraCtrl: input.cameraCtrl,
+    seatTiles: input.seatTiles,
+    extraObstacles,
+    obstacleSig,
+    allNames: input.allNames,
+    lens: rawLens,
+    locale: input.locale,
+    prevKey: input.prevKey,
+  });
+  if (projected === null) return null;
+  return {
+    key: projected.key,
+    labels: tradeBadges.length > 0 ? [...projected.labels, ...tradeBadges] : projected.labels,
+  };
 }

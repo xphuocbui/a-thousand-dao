@@ -14,7 +14,7 @@
 //!    `R = (1 + reserve_mult) * (stipends + cash_costs)`.
 
 use serde_json::{Value, json};
-use sim_core::{OrdMap, PersonId};
+use sim_core::{OrdMap, PersonId, SimResult};
 use sim_state::{Holder, MarketKey, MoneyCause, WorldDb};
 
 use crate::auctions::s_spend_paused_regions;
@@ -63,7 +63,8 @@ pub struct SeasonMoneyReport {
     pub stage_trace: Vec<&'static str>,
 }
 
-/// Executes the exact 6-stage `S7a_money` flow through `db.ledger`.
+/// Executes the exact 6-stage `S7a_money` flow through `db.ledger` (infallible wrapper around
+/// [`try_s7a_money`] preserving backwards compatibility for callers that ignore errors).
 pub fn s7a_money(
     db: &mut WorldDb,
     cfg: &EconomyConfig,
@@ -71,10 +72,22 @@ pub fn s7a_money(
     season: u32,
     prov_cache: Option<&ProvEconCache>,
 ) -> SeasonMoneyReport {
+    try_s7a_money(db, cfg, year, season, prov_cache).unwrap_or_default()
+}
+
+/// Executes the exact 6-stage `S7a_money` flow through `db.ledger`, propagating atomic batch
+/// ledger errors (`IC-W16-M1-08`).
+pub fn try_s7a_money(
+    db: &mut WorldDb,
+    cfg: &EconomyConfig,
+    year: i32,
+    season: u32,
+    prov_cache: Option<&ProvEconCache>,
+) -> SimResult<SeasonMoneyReport> {
     let mut report = SeasonMoneyReport::default();
     let market_keys = sorted_market_keys(db);
     if market_keys.is_empty() {
-        return report;
+        return Ok(report);
     }
 
     // Build dense place -> region_idx -> market_sect_idx lookups once per season.
@@ -190,7 +203,7 @@ pub fn s7a_money(
 
     // Stage 4: Baskets & stones (strictly BEFORE Stage 4b burn_craft!).
     let (baskets, stones) =
-        run_baskets_and_stones(db, cfg, &market_sects, &money_idx, &living_routes);
+        run_baskets_and_stones(db, cfg, &market_sects, &money_idx, &living_routes)?;
     report.baskets = baskets;
     report.stones_burned = stones;
     report.stage_trace.push("baskets_stones");
@@ -229,7 +242,7 @@ pub fn s7a_money(
     report.stage_trace.push("treasury_invest");
 
     snapshot_pool_starts(db);
-    report
+    Ok(report)
 }
 
 pub(super) struct MoneyRegionIdx<'a> {
@@ -314,7 +327,7 @@ fn run_baskets_and_stones(
     market_sects: &[(String, String, Vec<String>)],
     idx: &MoneyRegionIdx<'_>,
     living_routes: &[(PersonId, usize, usize, usize)],
-) -> (f64, f64) {
+) -> SimResult<(f64, f64)> {
     let r_cnt = cfg.demand.basket.len().max(1);
     let paused_regions = s_spend_paused_regions(db);
     let mut paused_by_ridx = vec![false; idx.reg_idx_to_id.len()];
@@ -351,56 +364,57 @@ fn run_baskets_and_stones(
         .map(|(_, msid, _)| MarketKey(msid.clone()))
         .collect();
 
-    let (total_baskets, total_stones, turn_by_ms) = db.ledger.settle_npc_baskets_and_stones_batch(
-        &pool_keys,
-        living_routes.len(),
-        |i| {
-            let (pid, rl_raw, r_idx, ms_idx) = living_routes[i];
-            let rl = rl_raw.min(r_cnt - 1);
-            let cost = reg_basket_costs[r_idx]
-                .get(rl)
-                .copied()
-                .unwrap_or(cfg.demand.basket[rl]);
-            let res_floor = cfg.money.reserve_by_realm.get(rl).copied().unwrap_or(0.0);
-            let rate_ref = cfg.money.npc_rate_ref.get(rl).copied().unwrap_or(1.0);
-            let spt = cfg.money.spt.get(rl).copied().unwrap_or(1.0);
-            let cap_lt = cfg.money.absorb_cap * rate_ref * spt;
-            let eff_s_spend = if rl >= 2 && paused_by_ridx[r_idx] {
-                0.0
-            } else {
-                cfg.money.s_spend
-            };
-            (pid, ms_idx, cost, res_floor, eff_s_spend, cap_lt)
-        },
-        |i, paid, burned| {
-            let (pid, rl_raw, r_idx, ms_idx) = living_routes[i];
-            let rl = rl_raw.min(r_cnt - 1);
-            let cost = reg_basket_costs[r_idx]
-                .get(rl)
-                .copied()
-                .unwrap_or(cfg.demand.basket[rl]);
-            let rate_ref = cfg.money.npc_rate_ref.get(rl).copied().unwrap_or(1.0);
-            let spt = cfg.money.spt.get(rl).copied().unwrap_or(1.0);
-            let fill = if cost <= 0.0 {
-                1.0
-            } else {
-                (paid / cost).min(1.0)
-            };
-            let prov_val = cfg.provision.prov_max * fill;
-            let stone_boost = if rate_ref <= 0.0 || spt <= 0.0 {
-                0.0
-            } else {
-                burned / spt / rate_ref
-            };
-            if let Some(p_mut) = db.people.get_mut(pid) {
-                p_mut.prov = Some(prov_val);
-                p_mut.stone_boost = Some(stone_boost);
-            }
-            let flat = ms_idx * r_cnt + rl;
-            fill_sum[flat] += fill;
-            fill_cnt[flat] += 1;
-        },
-    );
+    let (total_baskets, total_stones, turn_by_ms) =
+        db.ledger.try_settle_npc_baskets_and_stones_batch(
+            &pool_keys,
+            living_routes.len(),
+            |i| {
+                let (pid, rl_raw, r_idx, ms_idx) = living_routes[i];
+                let rl = rl_raw.min(r_cnt - 1);
+                let cost = reg_basket_costs[r_idx]
+                    .get(rl)
+                    .copied()
+                    .unwrap_or(cfg.demand.basket[rl]);
+                let res_floor = cfg.money.reserve_by_realm.get(rl).copied().unwrap_or(0.0);
+                let rate_ref = cfg.money.npc_rate_ref.get(rl).copied().unwrap_or(1.0);
+                let spt = cfg.money.spt.get(rl).copied().unwrap_or(1.0);
+                let cap_lt = cfg.money.absorb_cap * rate_ref * spt;
+                let eff_s_spend = if rl >= 2 && paused_by_ridx[r_idx] {
+                    0.0
+                } else {
+                    cfg.money.s_spend
+                };
+                (pid, ms_idx, cost, res_floor, eff_s_spend, cap_lt)
+            },
+            |i, paid, burned| {
+                let (pid, rl_raw, r_idx, ms_idx) = living_routes[i];
+                let rl = rl_raw.min(r_cnt - 1);
+                let cost = reg_basket_costs[r_idx]
+                    .get(rl)
+                    .copied()
+                    .unwrap_or(cfg.demand.basket[rl]);
+                let rate_ref = cfg.money.npc_rate_ref.get(rl).copied().unwrap_or(1.0);
+                let spt = cfg.money.spt.get(rl).copied().unwrap_or(1.0);
+                let fill = if cost <= 0.0 {
+                    1.0
+                } else {
+                    (paid / cost).min(1.0)
+                };
+                let prov_val = cfg.provision.prov_max * fill;
+                let stone_boost = if rate_ref <= 0.0 || spt <= 0.0 {
+                    0.0
+                } else {
+                    burned / spt / rate_ref
+                };
+                if let Some(p_mut) = db.people.get_mut(pid) {
+                    p_mut.prov = Some(prov_val);
+                    p_mut.stone_boost = Some(stone_boost);
+                }
+                let flat = ms_idx * r_cnt + rl;
+                fill_sum[flat] += fill;
+                fill_cnt[flat] += 1;
+            },
+        )?;
 
     for (ms_idx, (mkey, _, _)) in market_sects.iter().enumerate() {
         let base = ms_idx * r_cnt;
@@ -428,7 +442,7 @@ fn run_baskets_and_stones(
         }
     }
 
-    (total_baskets, total_stones)
+    Ok((total_baskets, total_stones))
 }
 
 fn compute_and_store_pool_reserve_floors(

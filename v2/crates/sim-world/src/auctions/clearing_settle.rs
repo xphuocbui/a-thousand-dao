@@ -427,59 +427,35 @@ pub fn settle_lot(
         return res;
     }
 
-    // Step 3: Exact 4-leg sold settlement (Formula F8).
-    // Legacy non-escrow deposit is refunded ONLY AFTER payment legs commit (`RC3A-P2-03`).
+    // Step 3: Exact 4-leg sold settlement (Formula F8), strictly preflighted BEFORE any
+    // transfer or burn so failed settlement never destroys stones (`RC16-3A-P1-08`).
     trace.push("sold_transfer");
     let house_fee_rate = economy_config().auction.house_fee;
     let mut fee_eff = 0i64;
     let mut seller_net = 0i64;
     let legs: [i64; 4];
 
+    let holder_avail = |db_ref: &WorldDb, h: Option<&Holder>| -> i64 {
+        h.map_or(0, |h_ref| {
+            gmath::floori(db_ref.ledger.balance(h_ref).max(0.0))
+        })
+    };
+
     if consignor_s.is_empty() {
         let want_bid = hammer;
-        let m1 = gmath::floori(
-            pay_holder_to(
-                db,
-                winner_holder.as_ref(),
-                house_target.as_ref(),
-                p_part,
-                "auction_house_buy",
-            ) + 1e-6,
-        );
-        let m2 = if s_part > 0 {
-            gmath::floori(
-                pay_holder_to(
-                    db,
-                    winner_sect_holder.as_ref(),
-                    house_target.as_ref(),
-                    s_part,
-                    "auction_house_sect_support",
-                ) + 1e-6,
-            )
+        let pre_m1 = if p_part > 0 && winner_holder.is_some() && winner_holder != house_target {
+            p_part.min(holder_avail(db, winner_holder.as_ref()))
         } else {
             0
         };
-        let total_moved = m1 + m2;
-        if total_moved <= 0 || total_moved < reserve || total_moved < want_bid {
-            // Roll back partial transfer legs so a failed/zero-stone payment never marks `"sold"` (`RC6-03-P1-09`).
-            if m1 > 0 {
-                let _ = pay_holder_to(
-                    db,
-                    house_target.as_ref(),
-                    winner_holder.as_ref(),
-                    m1,
-                    "auction_house_rollback",
-                );
-            }
-            if m2 > 0 {
-                let _ = pay_holder_to(
-                    db,
-                    house_target.as_ref(),
-                    winner_sect_holder.as_ref(),
-                    m2,
-                    "auction_house_sect_rollback",
-                );
-            }
+        let pre_m2 =
+            if s_part > 0 && winner_sect_holder.is_some() && winner_sect_holder != house_target {
+                s_part.min(holder_avail(db, winner_sect_holder.as_ref()))
+            } else {
+                0
+            };
+        let pre_total = pre_m1 + pre_m2;
+        if pre_total <= 0 || pre_total < reserve || pre_total < want_bid {
             let delivery = handle_unsold_item(
                 db,
                 &place_id,
@@ -506,6 +482,29 @@ pub fn settle_lot(
             record_lot_result(db, aid, lot_idx, &res);
             return res;
         }
+        let m1 = gmath::floori(
+            pay_holder_to(
+                db,
+                winner_holder.as_ref(),
+                house_target.as_ref(),
+                p_part,
+                "auction_house_buy",
+            ) + 1e-6,
+        );
+        let m2 = if s_part > 0 {
+            gmath::floori(
+                pay_holder_to(
+                    db,
+                    winner_sect_holder.as_ref(),
+                    house_target.as_ref(),
+                    s_part,
+                    "auction_house_sect_support",
+                ) + 1e-6,
+            )
+        } else {
+            0
+        };
+        let total_moved = m1 + m2;
         if is_player_winner && !market_sect_id.is_empty() {
             let mk = market_id(&market_sect_id);
             if let Some(m) = db.markets.get_mut(&mk) {
@@ -537,6 +536,88 @@ pub fn settle_lot(
         let leg_2 = want_net - leg_1;
         let leg_3 = p_part - leg_1;
         let leg_4 = s_part - leg_2;
+        // Self-subsidy (`winner_sect == fee_target`) moves 0 stones and MUST NOT inflate `auction_fee_income` (`RC03-P1-11`).
+        let is_fee_self_sub =
+            leg_4 > 0 && winner_sect_holder.is_some() && winner_sect_holder == fee_target;
+        let avail_w = holder_avail(db, winner_holder.as_ref());
+        let avail_s = holder_avail(db, winner_sect_holder.as_ref());
+        let pre_m1 = if leg_1 > 0
+            && winner_holder.is_some()
+            && seller_holder.is_some()
+            && winner_holder != seller_holder
+        {
+            leg_1.min(avail_w)
+        } else {
+            0
+        };
+        let pre_m2 = if leg_2 > 0
+            && winner_sect_holder.is_some()
+            && seller_holder.is_some()
+            && winner_sect_holder != seller_holder
+        {
+            leg_2.min(avail_s)
+        } else {
+            0
+        };
+        let pre_m3 = if leg_3 > 0 && winner_holder.is_some() && winner_holder != fee_target {
+            leg_3.min((avail_w - pre_m1).max(0))
+        } else {
+            0
+        };
+        let pre_m4 = if is_fee_self_sub {
+            leg_4
+        } else if leg_4 > 0 && winner_sect_holder.is_some() && winner_sect_holder != fee_target {
+            leg_4.min((avail_s - pre_m2).max(0))
+        } else {
+            0
+        };
+        let pre_settled = pre_m1 + pre_m2 + pre_m3 + pre_m4;
+        if (pre_m1 + pre_m2) < want_net
+            || pre_settled < reserve
+            || (pre_m1 + pre_m2 == 0 && want_net > 0)
+        {
+            // Buyer payment failure (`RC16-3A-P1-08`): perform ZERO burns and refund/release
+            // the innocent consignor's listing fee (`fee_eff = 0`) instead of forfeiting.
+            if legacy_non_escrow_deposit > 0
+                && let Some(cpid) = consignor_pid
+            {
+                let _ = refund_person_deposit_scoped(
+                    db,
+                    cpid,
+                    legacy_non_escrow_deposit,
+                    &auc_market_sid,
+                    &auc_holder_sid,
+                );
+                if !is_player_consignor {
+                    settle_dead_npc_balance_if_needed(db, cpid);
+                }
+            }
+            let delivery = handle_unsold_item(
+                db,
+                &place_id,
+                &item_id_s,
+                &consignor_s,
+                is_player_consignor,
+                player_present,
+                player_id,
+            );
+            let res = LotSettlement {
+                lot_id,
+                item_id: item_id_s,
+                status: "unsold".to_owned(),
+                hammer: 0,
+                fee_eff: 0,
+                seller_net: 0,
+                p_part: 0,
+                s_part: 0,
+                legs: [0; 4],
+                winner_id: String::new(),
+                delivery,
+                trace,
+            };
+            record_lot_result(db, aid, lot_idx, &res);
+            return res;
+        }
         let m1 = gmath::floori(
             pay_holder_to(
                 db,
@@ -562,9 +643,6 @@ pub fn settle_lot(
             leg_3,
             "auction_fee",
         );
-        // Self-subsidy (`winner_sect == fee_target`) moves 0 stones and MUST NOT inflate `auction_fee_income` (`RC03-P1-11`).
-        let is_fee_self_sub =
-            leg_4 > 0 && winner_sect_holder.is_some() && winner_sect_holder == fee_target;
         let m4 = if is_fee_self_sub {
             0.0
         } else {
@@ -579,85 +657,6 @@ pub fn settle_lot(
         let m3_i = gmath::floori(m3 + 1e-6);
         let m4_i = gmath::floori(m4 + 1e-6);
         let eff_m4 = if is_fee_self_sub { leg_4 } else { m4_i };
-        let settled_total = m1 + m2 + m3_i + eff_m4;
-        if (m1 + m2) < want_net || settled_total < reserve || (m1 + m2 == 0 && want_net > 0) {
-            if m1 > 0 {
-                let _ = pay_holder_to(
-                    db,
-                    seller_holder.as_ref(),
-                    winner_holder.as_ref(),
-                    m1,
-                    "auction_sale_rollback",
-                );
-            }
-            if m2 > 0 {
-                let _ = pay_holder_to(
-                    db,
-                    seller_holder.as_ref(),
-                    winner_sect_holder.as_ref(),
-                    m2,
-                    "auction_sale_sect_rollback",
-                );
-            }
-            if m3_i > 0 {
-                let _ = pay_holder_to(
-                    db,
-                    fee_target.as_ref(),
-                    winner_holder.as_ref(),
-                    m3_i,
-                    "auction_fee_rollback",
-                );
-            }
-            if m4_i > 0 {
-                let _ = pay_holder_to(
-                    db,
-                    fee_target.as_ref(),
-                    winner_sect_holder.as_ref(),
-                    m4_i,
-                    "auction_fee_sect_rollback",
-                );
-            }
-            let charged_fee = forfeit_unsold_listing_fee(
-                db,
-                &UnsoldFeeCtx {
-                    escrow_held,
-                    escrow_still_held,
-                    legacy_non_escrow_deposit,
-                    is_player_consignor,
-                    listing_fee,
-                    consignor_pid,
-                    fee_target: fee_target.as_ref(),
-                    holder_id: &holder_id,
-                    auc_market_sid: &auc_market_sid,
-                    auc_holder_sid: &auc_holder_sid,
-                },
-            );
-            let delivery = handle_unsold_item(
-                db,
-                &place_id,
-                &item_id_s,
-                &consignor_s,
-                is_player_consignor,
-                player_present,
-                player_id,
-            );
-            let res = LotSettlement {
-                lot_id,
-                item_id: item_id_s,
-                status: "unsold".to_owned(),
-                hammer: 0,
-                fee_eff: charged_fee,
-                seller_net: 0,
-                p_part: 0,
-                s_part: 0,
-                legs: [0; 4],
-                winner_id: String::new(),
-                delivery,
-                trace,
-            };
-            record_lot_result(db, aid, lot_idx, &res);
-            return res;
-        }
         credit_sect_fee(db, fee_target.as_ref(), &holder_id, m3 + m4);
         // `RC15-3A-P0-02`: sweep dead non-player consignor proceeds immediately so
         // `dead_non_player_lt_nz == 0` stays invariant even on direct `settle_lot` calls.

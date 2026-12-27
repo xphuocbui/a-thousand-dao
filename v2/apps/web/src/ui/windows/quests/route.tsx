@@ -1,37 +1,22 @@
 /**
- * Auto-registered `quests` panel backed by live `ViewReq::QuestsState`.
- *
- * Fixes RC08-P1-38 (separate local vs remote board offers, paginated >50 offers,
- * strictly colocated `Ask for Work` issuers, composite `${board_id}:${offer_id}` keys),
- * RC08-P1-47 (`locked`), RC08-P2-04 (`zh_CN`), and RC08-P3-09 (ARIA `tablist`/`tab`
- * + removed redundant tooltip portal).
+ * Auto-registered `quests` panel implementing the V16 1:1 v1 Visual Clone (`14_quests.png`).
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { CharacterFinderView, CharacterView, PlaceDetailView, QuestsView, WorldSummaryView } from "@ttd/bridge-types";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
+import { WindowHostFooter, useWindowDynamicTitle } from "../../shell/WindowHostFooterContext.js";
 import {
-  ERROR_NOTICE_STYLE,
-  FILTER_ROW_STYLE,
-  LIST_STACK_STYLE,
-  NOTICE_STYLE,
-  SECTION_TITLE_STYLE,
-  SUBTLE_LABEL_STYLE,
-  dispatchWindowCommand,
-  formatUserCommandError,
-  uiText,
-  useWindowLocale,
-  useWindowQuery,
-  type WindowCommandResult,
+  ERROR_NOTICE_STYLE, NOTICE_STYLE, dispatchWindowCommand, formatUserCommandError,
+  uiText, useWindowLocale, useWindowQuery, warmImageUrls, type UiLang, type WindowCommandResult,
 } from "../../components/index.js";
-import {
-  PANEL_KPI_STYLE,
-  PANEL_SECTION_STYLE,
-  PANEL_TAB_ACTIVE_STYLE,
-  PANEL_TAB_STYLE,
-} from "../../components/panel_styles.js";
 import { ActiveQuestCard, QuestBoardCard, SEASONS_PER_YEAR, type ExtendedQuestBoardSlotDto } from "./QuestCards.js";
+import { QuestSidebar } from "./QuestSidebar.js";
+
+if (typeof document !== "undefined") {
+  void import("./quests.css");
+}
 
 export const route: WindowRouteMeta = {
   kind: "quests",
@@ -40,18 +25,14 @@ export const route: WindowRouteMeta = {
   titleKey: "ui.quests.title",
 };
 
-type QuestTabId = "active" | "available" | "completed" | "failed";
+type QuestSectionId = "journal" | "offers" | "board" | "stories";
+type QuestSortMode = "expiry" | "reward" | "stage";
+const ACTIVE_CAP = 3;
 const BOARD_PAGE_SIZE = 50;
 
-function isFailedStatus(status: string): boolean {
-  const s = status.toLowerCase();
-  return s === "failed" || s === "expired" || s === "abandoned";
-}
-
-function isCompletedStatus(status: string): boolean {
-  const s = status.toLowerCase();
-  return s === "completed" || s === "done" || s === "delivered" || s === "finished";
-}
+const isFailedStatus = (s: string) => ["failed", "expired", "abandoned"].includes(s.toLowerCase());
+const isCompletedStatus = (s: string) => ["completed", "done", "delivered", "finished"].includes(s.toLowerCase());
+const isPersonalOffer = (o: ExtendedQuestBoardSlotDto) => o.board_id === "offered" || o.kind.trim().toLowerCase() === "personal";
 
 export function isOfferLocal(
   offer: ExtendedQuestBoardSlotDto,
@@ -62,17 +43,8 @@ export function isOfferLocal(
   if (typeof offer.is_local === "boolean") return offer.is_local;
   const bid = offer.board_id.trim();
   if (playerLoc === null || playerLoc.length === 0) return false;
-  if (bid === playerLoc || bid.startsWith(`${playerLoc}:`) || bid.endsWith(`:${playerLoc}`)) {
-    return true;
-  }
-  if (
-    atPlayerSectHall &&
-    playerSectId !== null &&
-    (bid === playerSectId || bid.startsWith(`${playerSectId}:`) || bid.endsWith(`:${playerSectId}`))
-  ) {
-    return true;
-  }
-  return false;
+  if (bid === playerLoc || bid.startsWith(`${playerLoc}:`) || bid.endsWith(`:${playerLoc}`)) return true;
+  return atPlayerSectHall && playerSectId !== null && (bid === playerSectId || bid.startsWith(`${playerSectId}:`) || bid.endsWith(`:${playerSectId}`));
 }
 
 type ExtendedPlaceDetailView = PlaceDetailView & {
@@ -81,436 +53,345 @@ type ExtendedPlaceDetailView = PlaceDetailView & {
 };
 
 /** Deduplicates board offers by composite `${board_id}:${offer_id}` key (`RC15-8C-P2-01`, `IC-W15-M4-06`). */
-export function deduplicateQuestBoardOffers<T extends Pick<ExtendedQuestBoardSlotDto, "board_id" | "offer_id">>(
-  offers: readonly T[],
-): T[] {
+export function deduplicateQuestBoardOffers<T extends Pick<ExtendedQuestBoardSlotDto, "board_id" | "offer_id">>(offers: readonly T[]): T[] {
   const seen = new Set<string>();
   const out: T[] = [];
   for (const offer of offers) {
     const key = `${offer.board_id}:${offer.offer_id}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(offer);
+    if (!seen.has(key)) { seen.add(key); out.push(offer); }
   }
   return out;
 }
 
+/** Formats a clean localized quest action banner using the quest `title` when raw IDs appear (`IC-W19-MERCY-TOAST`). */
+export function formatQuestActionBanner(
+  action: "accept" | "stage" | "mission" | "deliver" | "abandon",
+  title: string | undefined,
+  rawMessage: string,
+  lang: UiLang,
+): string {
+  const trimmed = rawMessage.trim();
+  const looksRaw = trimmed.length === 0 || /\bq_[a-z0-9_]+\b/i.test(trimmed) || /->\s*\w+\s*\(stage\s+\d+\)/i.test(trimmed) || /\b(?:accept|stage|mission|deliver|abandon)\s+[a-z0-9_:-]{6,}/i.test(trimmed);
+  if (!looksRaw) return trimmed;
+  const label = (title ?? "").trim() || uiText(lang, "Quest", "Nhiệm vụ", "任务");
+  if (action === "accept") return uiText(lang, `Accepted: ${label}`, `Đã nhận: ${label}`, `已接取：${label}`);
+  if (action === "stage") return uiText(lang, `Advanced: ${label}`, `Đã tiến triển: ${label}`, `已推进：${label}`);
+  if (action === "mission") return uiText(lang, `Completed stage: ${label}`, `Đã hoàn thành bước: ${label}`, `已完成任务步骤：${label}`);
+  if (action === "deliver") return uiText(lang, `Delivered: ${label}`, `Đã giao: ${label}`, `已交付：${label}`);
+  return uiText(lang, `Abandoned: ${label}`, `Đã từ bỏ: ${label}`, `已放弃：${label}`);
+}
+
+function SectionHeading({ icon, title, topGap = false }: { readonly icon: string; readonly title: string; readonly topGap?: boolean }) {
+  return (
+    <h3 className="ttd-quests-sec-hdr" style={topGap ? { marginTop: 8 } : undefined}>
+      <img src={icon} alt="" aria-hidden="true" width={18} height={18} style={{ objectFit: "contain" }} />
+      <span className="ttd-quests-sec-title">{title}</span>
+      <span className="ttd-quests-sec-filigree" aria-hidden="true" />
+    </h3>
+  );
+}
+
 function QuestsPanel({ locked }: WindowRouteProps) {
   const lang = useWindowLocale();
-  const [activeTab, setActiveTab] = useState<QuestTabId>("active");
+  const [activeTab, setActiveTab] = useState<QuestSectionId>("journal");
+  const [sortBy, setSortBy] = useState<QuestSortMode>("expiry");
   const [boardPage, setBoardPage] = useState(0);
   const [selectedIssuerId, setSelectedIssuerId] = useState<string>("");
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
-  const query = useWindowQuery<QuestsView & { readonly kind: "quests_state" }>(
-    "quests_state",
-    { kind: "quests_state" },
-  );
-  const worldQuery = useWindowQuery<WorldSummaryView & { readonly kind: "world_summary" }>(
-    "quests_world_time",
-    { kind: "world_summary" },
-  );
-  const currentAbsSeason =
-    worldQuery.data !== null ? worldQuery.data.year * SEASONS_PER_YEAR + worldQuery.data.season : null;
-  const playerQuery = useWindowQuery<CharacterView & { readonly kind: "character_detail" }>(
-    "quests_player_loc",
-    { kind: "character_detail", person_id: null },
-  );
+  useEffect(() => {
+    void warmImageUrls([
+      "/assets/icons/ui/win_quests.png",
+      "/assets/icons/ui/bubble_people.png",
+      "/assets/icons/ui/bubble_sect.png",
+      "/assets/icons/ui/bubble_work.png",
+      "/assets/icons/ui/win_news.png",
+      "/assets/icons/ui/achievement_earned.png",
+      "/assets/ui/ornaments/seal_jade.png",
+    ]);
+  }, []);
+
+  const query = useWindowQuery<QuestsView & { readonly kind: "quests_state" }>("quests_state", { kind: "quests_state" });
+  const worldQuery = useWindowQuery<WorldSummaryView & { readonly kind: "world_summary" }>("quests_world_time", { kind: "world_summary" });
+  const currentAbsSeason = worldQuery.data !== null ? worldQuery.data.year * SEASONS_PER_YEAR + worldQuery.data.season : null;
+  const playerQuery = useWindowQuery<CharacterView & { readonly kind: "character_detail" }>("quests_player_loc", { kind: "character_detail", person_id: null });
   const playerLoc = playerQuery.data?.location_id ?? null;
-  const placeQuery = useWindowQuery<ExtendedPlaceDetailView & { readonly kind: "place_detail" }>(
-    `place_detail:quests_loc:${playerLoc ?? "none"}`,
-    { kind: "place_detail", place_id: playerLoc ?? "" },
-    playerLoc !== null && playerLoc.length > 0,
-  );
-  const hasStructuredPlaceResidents =
-    Array.isArray(placeQuery.data?.residents) && placeQuery.data.residents.length > 0;
-  const npcQuery = useWindowQuery<CharacterFinderView & { readonly kind: "character_finder" }>(
-    "quests_work_issuers",
-    { kind: "character_finder", query: "", realm_filter: null, sect_filter: null, alive_only: true, offset: 0, limit: 500 },
-    !hasStructuredPlaceResidents,
-  );
+  const placeQuery = useWindowQuery<ExtendedPlaceDetailView & { readonly kind: "place_detail" }>(`place_detail:quests_loc:${playerLoc ?? "none"}`, { kind: "place_detail", place_id: playerLoc ?? "" }, playerLoc !== null && playerLoc.length > 0);
+  const hasStructuredPlaceResidents = Array.isArray(placeQuery.data?.residents) && placeQuery.data.residents.length > 0;
+  const npcQuery = useWindowQuery<CharacterFinderView & { readonly kind: "character_finder" }>("quests_work_issuers", { kind: "character_finder", query: "", realm_filter: null, sect_filter: null, alive_only: true, offset: 0, limit: 500 }, !hasStructuredPlaceResidents);
 
   const playerSectId = playerQuery.data?.sect_id ?? null;
   const playerId = playerQuery.data?.person_id ?? null;
-  // Prefer local `place_detail` residents (RC508-P1-44) over global top-500 finder sample; exclude spirit beasts (`RC15-8C-P2-01`).
   const issuerCandidates = useMemo(() => {
     if (playerLoc === null || playerLoc.length === 0) return [];
     const fromPlace = placeQuery.data?.residents;
-    if (Array.isArray(fromPlace) && fromPlace.length > 0) {
-      return fromPlace.filter((r) => r.person_id !== playerId && Reflect.get(r, "is_beast") !== true);
-    }
-    return (npcQuery.data?.rows ?? [])
-      .filter((r) => r.person_id !== playerId && r.location_id === playerLoc && !r.is_beast)
-      .map((r) => ({ person_id: r.person_id, name: r.name }));
+    if (Array.isArray(fromPlace) && fromPlace.length > 0) return fromPlace.filter((r) => r.person_id !== playerId && Reflect.get(r, "is_beast") !== true);
+    return (npcQuery.data?.rows ?? []).filter((r) => r.person_id !== playerId && r.location_id === playerLoc && !r.is_beast).map((r) => ({ person_id: r.person_id, name: r.name }));
   }, [npcQuery.data?.rows, placeQuery.data?.residents, playerId, playerLoc]);
   const placeResidentCount = placeQuery.data?.resident_count ?? 0;
-  const activeIssuerId =
-    selectedIssuerId.length > 0 && issuerCandidates.some((c) => c.person_id === selectedIssuerId)
-      ? selectedIssuerId
-      : (issuerCandidates[0]?.person_id ?? "");
+  const activeIssuerId = selectedIssuerId.length > 0 && issuerCandidates.some((c) => c.person_id === selectedIssuerId) ? selectedIssuerId : (issuerCandidates[0]?.person_id ?? "");
 
-  const runQuestAction = async (
-    questId: string,
-    action: "accept" | "stage" | "mission" | "deliver" | "abandon",
-  ): Promise<void> => {
+  const runQuestAction = async (questId: string, action: "accept" | "stage" | "mission" | "deliver" | "abandon", title?: string): Promise<void> => {
     setBusyKey(`${action}:${questId}`);
     setCmdStatus(null);
     const res = await dispatchWindowCommand({ kind: "quest_action", quest_id: questId, action });
     setBusyKey(null);
-    setCmdStatus(res);
+    setCmdStatus(res.ok ? { ...res, message: formatQuestActionBanner(action, title, res.message, lang) } : res);
     playUiCue(res.ok ? "button_click" : "refusal");
     if (res.ok) query.refetch();
   };
 
   const askForWork = async (): Promise<void> => {
     if (activeIssuerId.length === 0) {
-      setCmdStatus({
-        ok: false,
-        message: uiText(lang, "No colocated cultivator available to ask for work.", "Không có tu sĩ cùng địa điểm để hỏi việc.", "附近暂无可询问差事的修士。"),
-        errorCode: "person_not_found",
-      });
+      setCmdStatus({ ok: false, message: uiText(lang, "No colocated cultivator available to ask for work.", "Không có tu sĩ cùng địa điểm để hỏi việc.", "附近暂无可询问差事的修士。"), errorCode: "person_not_found" });
       playUiCue("refusal");
       return;
     }
     setBusyKey("__ask_work__");
     setCmdStatus(null);
-    const res = await dispatchWindowCommand({
-      kind: "world_misc_op",
-      op: "quest_ask_work",
-      target_id: activeIssuerId,
-      aux_id: null,
-      flag: null,
-    });
+    const res = await dispatchWindowCommand({ kind: "world_misc_op", op: "quest_ask_work", target_id: activeIssuerId, aux_id: null, flag: null });
     setBusyKey(null);
-    setCmdStatus(res);
+    setCmdStatus(res.ok ? { ...res, message: formatQuestActionBanner("accept", undefined, res.message, lang) } : res);
     playUiCue(res.ok ? "button_click" : "refusal");
     if (res.ok) query.refetch();
   };
 
   const data = query.data;
-
-  const { activeQuests, completedQuests, failedQuests } = useMemo(() => {
-    if (data === null) return { activeQuests: [], completedQuests: [], failedQuests: [] };
-    return {
-      activeQuests: data.active_quests.filter((q) => !isCompletedStatus(q.status) && !isFailedStatus(q.status)),
-      completedQuests: data.active_quests.filter((q) => isCompletedStatus(q.status)),
-      failedQuests: data.active_quests.filter((q) => isFailedStatus(q.status)),
-    };
-  }, [data]);
+  const { activeQuests, archivedQuests } = useMemo(() => {
+    if (data === null) return { activeQuests: [], archivedQuests: [] };
+    const active = data.active_quests.filter((q) => !isCompletedStatus(q.status) && !isFailedStatus(q.status));
+    const archived = data.active_quests.filter((q) => isCompletedStatus(q.status) || isFailedStatus(q.status));
+    const sorted = [...active].sort((a, b) =>
+      sortBy === "stage" ? a.stage.localeCompare(b.stage) : (a.deadline_season ?? Number.MAX_SAFE_INTEGER) - (b.deadline_season ?? Number.MAX_SAFE_INTEGER),
+    );
+    return { activeQuests: sorted, archivedQuests: archived };
+  }, [data, sortBy]);
 
   const atPlayerSectHall =
-    playerSectId !== null &&
-    placeQuery.data !== null &&
-    (placeQuery.data.owner_sect_id === playerSectId || placeQuery.data.hall_of === playerSectId);
-
+    playerSectId !== null && placeQuery.data !== null && (placeQuery.data.owner_sect_id === playerSectId || placeQuery.data.hall_of === playerSectId);
   const dedupedOffers = useMemo(
     () => (data === null ? [] : deduplicateQuestBoardOffers(data.board_offers as readonly ExtendedQuestBoardSlotDto[])),
     [data],
   );
+  const { personalOffers, boardPostings } = useMemo(() => {
+    const list = dedupedOffers.map((offer) => ({ offer, isLocal: isOfferLocal(offer, playerLoc, playerSectId, atPlayerSectHall) }));
+    list.sort((a, b) => {
+      if (sortBy === "reward" && b.offer.reward_lt !== a.offer.reward_lt) return b.offer.reward_lt - a.offer.reward_lt;
+      if (sortBy === "stage" && a.offer.kind !== b.offer.kind) return a.offer.kind.localeCompare(b.offer.kind);
+      return Number(b.isLocal) - Number(a.isLocal);
+    });
+    return { personalOffers: list.filter((x) => isPersonalOffer(x.offer)), boardPostings: list.filter((x) => !isPersonalOffer(x.offer)) };
+  }, [atPlayerSectHall, dedupedOffers, playerLoc, playerSectId, sortBy]);
 
-  const sortedOffers = useMemo(() => {
-    const list = dedupedOffers.map((offer) => ({
-      offer,
-      isLocal: isOfferLocal(offer, playerLoc, playerSectId, atPlayerSectHall),
-    }));
-    list.sort((a, b) => Number(b.isLocal) - Number(a.isLocal));
-    return list;
-  }, [atPlayerSectHall, dedupedOffers, playerLoc, playerSectId]);
+  useWindowDynamicTitle(
+    activeTab === "journal"
+      ? uiText(lang, `Quests — Journal (${activeQuests.length}/${ACTIVE_CAP})`, `Nhiệm Vụ — Nhật Ký (${activeQuests.length}/${ACTIVE_CAP})`, `任务 — 日志 (${activeQuests.length}/${ACTIVE_CAP})`)
+      : activeTab === "offers"
+        ? uiText(lang, "Quests — Offers", "Nhiệm Vụ — Đề Nghị", "任务 — 委托邀请")
+        : activeTab === "board"
+          ? uiText(lang, "Quests — Board", "Nhiệm Vụ — Bảng Ủy Thác", "任务 — 委托榜")
+          : uiText(lang, "Quests — Stories", "Nhiệm Vụ — Cốt Truyện", "任务 — 剧情线"),
+  );
 
-  const pageCount = Math.max(1, Math.ceil(sortedOffers.length / BOARD_PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(boardPostings.length / BOARD_PAGE_SIZE));
   const clampedPage = Math.min(boardPage, pageCount - 1);
-  const pagedOffers = sortedOffers.slice(clampedPage * BOARD_PAGE_SIZE, (clampedPage + 1) * BOARD_PAGE_SIZE);
+  const pagedBoard = boardPostings.slice(clampedPage * BOARD_PAGE_SIZE, (clampedPage + 1) * BOARD_PAGE_SIZE);
+  const pinnedAcceptCandidate =
+    activeTab === "offers" ? personalOffers.find((x) => x.isLocal)?.offer ?? null
+      : activeTab === "board" ? boardPostings.find((x) => x.isLocal)?.offer ?? null : null;
+
+  const renderAskWorkBar = () => (
+    <div className="ttd-quests-ask-bar" data-testid="quests-ask-work-bar">
+      <span className="ttd-quests-ask-label">
+        <img src="/assets/icons/ui/bubble_work.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
+        {uiText(lang, "Ask a local cultivator for work", "Hỏi tu sĩ địa phương nhận việc", "向当地修士询问差事")}
+      </span>
+      <div className="ttd-quests-ask-controls">
+        {issuerCandidates.length > 0 && (
+          <select className="ttd-quests-ask-select" value={activeIssuerId} aria-label={uiText(lang, "NPC to ask for work", "Người hỏi việc", "询问对象")} data-testid="quest-issuer-select" onChange={(ev) => setSelectedIssuerId(ev.target.value)}>
+            {issuerCandidates.map((c) => <option key={c.person_id} value={c.person_id}>{c.name}</option>)}
+          </select>
+        )}
+        <button
+          type="button"
+          className="ttd-btn ttd-btn-compact ttd-btn-commit"
+          disabled={locked || busyKey !== null || activeIssuerId.length === 0}
+          title={
+            activeIssuerId.length === 0
+              ? !hasStructuredPlaceResidents && placeResidentCount > 0
+                ? uiText(lang, `${placeResidentCount} resident(s) here — open Character to ask locals.`, `Có ${placeResidentCount} cư dân tại đây — mở Nhân Vật để hỏi.`, `本地有 ${placeResidentCount} 名居民——可打开人物面板询问。`)
+                : uiText(lang, "No colocated NPCs here to ask for work.", "Không có tu sĩ cùng chỗ để hỏi việc.", "此处暂无可询问的修士。")
+              : undefined
+          }
+          data-testid="btn-quest-ask-work"
+          onClick={() => void askForWork()}
+        >
+          <img src="/assets/icons/ui/bubble_work.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain", marginRight: 3 }} />
+          {uiText(lang, "Ask for Work", "Hỏi việc", "询问差事")}
+        </button>
+      </div>
+    </div>
+  );
+
+  const tabButtons = (
+    <>
+      <button type="button" role="tab" aria-selected={activeTab === "journal"} className={`ttd-v1-tab ttd-quests-nav-btn${activeTab === "journal" ? " ttd-v1-tab-active" : ""}`} data-testid="quests-tab-active" onClick={() => { setActiveTab("journal"); playUiCue("tab_switch"); }}>
+        <img src="/assets/icons/ui/win_quests.png" alt="" aria-hidden="true" width={16} height={16} style={{ objectFit: "contain" }} />
+        {uiText(lang, "Journal", "Nhật Ký", "日志")} [{activeQuests.length}/{ACTIVE_CAP}]
+      </button>
+      <button type="button" role="tab" aria-selected={activeTab === "offers"} className={`ttd-v1-tab ttd-quests-nav-btn${activeTab === "offers" ? " ttd-v1-tab-active" : ""}`} data-testid="quests-tab-available" onClick={() => { setActiveTab("offers"); playUiCue("tab_switch"); }}>
+        <img src="/assets/icons/ui/bubble_people.png" alt="" aria-hidden="true" width={16} height={16} style={{ objectFit: "contain" }} />
+        {uiText(lang, "Offers", "Đề Nghị", "邀请")} [{personalOffers.length}]
+      </button>
+      <button type="button" role="tab" aria-selected={activeTab === "board"} className={`ttd-v1-tab ttd-quests-nav-btn${activeTab === "board" ? " ttd-v1-tab-active" : ""}`} data-testid="quests-tab-completed" onClick={() => { setActiveTab("board"); playUiCue("tab_switch"); }}>
+        <img src="/assets/icons/ui/bubble_sect.png" alt="" aria-hidden="true" width={16} height={16} decoding="sync" style={{ objectFit: "contain" }} />
+        {uiText(lang, "Board", "Bảng Ủy Thác", "委托榜")} [{boardPostings.length}]
+      </button>
+      <button type="button" role="tab" aria-selected={activeTab === "stories"} className={`ttd-v1-tab ttd-quests-nav-btn${activeTab === "stories" ? " ttd-v1-tab-active" : ""}`} data-testid="quests-tab-failed" onClick={() => { setActiveTab("stories"); playUiCue("tab_switch"); }}>
+        <img src="/assets/icons/ui/win_news.png" alt="" aria-hidden="true" width={16} height={16} style={{ objectFit: "contain" }} />
+        {uiText(lang, "Stories", "Cốt Truyện", "剧情")} [0]
+      </button>
+    </>
+  );
 
   return (
-    <div style={LIST_STACK_STYLE} data-testid="window-quests">
-      <header
-        className="ttd-kit-header-ribbon"
-        style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 10px" }}
-      >
-        <span className="ttd-kit-crest-socket" style={{ width: 38, height: 38, flexShrink: 0 }}>
-          <img src="/assets/icons/ui/win_quests.png" alt="" aria-hidden="true" width={24} height={24} style={{ objectFit: "contain" }} />
-        </span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-large)", fontWeight: 600, color: "var(--ttd-gold-text)" }}>
-            {uiText(lang, "Quest Journal & Boards", "Sổ Nhiệm Vụ & Ủy Thác", "任务与委托榜")}
-          </div>
-          <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
-            {uiText(lang, "Active oaths, local commission boards & chronicle deeds", "Lời hứa, bảng ủy thác và công trạng", "在身契约、当地委托与历练功绩")}
-          </div>
+    <div className="ttd-quests-shell" data-testid="window-quests">
+      <div className="ttd-quests-header-row">
+        <div className="ttd-quests-summary">
+          <span className="ttd-quests-summary-item">
+            <img src="/assets/icons/ui/win_quests.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
+            <span>{uiText(lang, "Active", "Đang làm", "进行中")}:</span>
+            <span><strong data-testid="quests-active-count">{activeQuests.length}</strong>/{ACTIVE_CAP}</span>
+          </span>
+          <span className="ttd-quests-sep" aria-hidden="true">·</span>
+          <span className="ttd-quests-summary-item">
+            <img src="/assets/icons/ui/bubble_people.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
+            {uiText(lang, "Offers", "Đề nghị", "邀请")}: {personalOffers.length}
+          </span>
+          <span className="ttd-quests-sep" aria-hidden="true">·</span>
+          <span className="ttd-quests-summary-item">
+            <img src="/assets/icons/ui/bubble_sect.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
+            {uiText(lang, "Board", "Bảng", "委托榜")}: <span data-testid="quests-board-count">{boardPostings.length}</span>
+          </span>
+          <span className="ttd-quests-sep" aria-hidden="true">·</span>
+          <span className="ttd-quests-summary-item">
+            <img src="/assets/icons/ui/win_news.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
+            {uiText(lang, "Story Chains", "Chuỗi truyện", "剧情线")}: 0
+          </span>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-          {issuerCandidates.length > 0 && (
-            <select
-              className="ttd-input"
-              style={{ flex: "none", maxWidth: 140 }}
-              value={activeIssuerId}
-              aria-label={uiText(lang, "NPC to ask for work", "Người hỏi việc", "询问对象")}
-              data-testid="quest-issuer-select"
-              onChange={(ev) => setSelectedIssuerId(ev.target.value)}
-            >
-              {issuerCandidates.map((c) => (
-                <option key={c.person_id} value={c.person_id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          )}
-          <button
-            type="button"
-            className="ttd-btn ttd-btn-compact ttd-btn-commit"
-            disabled={locked || busyKey !== null || activeIssuerId.length === 0}
-            title={
-              activeIssuerId.length === 0
-                ? !hasStructuredPlaceResidents && placeResidentCount > 0
-                  ? uiText(lang, `${placeResidentCount} resident(s) here — open Character to ask locals outside the top-500 finder sample.`, `Có ${placeResidentCount} cư dân tại đây — mở Nhân Vật nếu chưa nằm trong top 500.`, `本地有 ${placeResidentCount} 名居民——不在前500名录内可打开人物面板询问。`)
-                  : uiText(lang, "No colocated NPCs here to ask for work.", "Không có tu sĩ nào cùng chỗ để hỏi việc.", "此处暂无可询问的修士。")
-                : undefined
-            }
-            data-testid="btn-quest-ask-work"
-            onClick={() => void askForWork()}
-          >
-            <img src="/assets/icons/ui/bubble_work.png" alt="" aria-hidden="true" width={12} height={12} style={{ objectFit: "contain", marginRight: 3 }} />
-            {uiText(lang, "Ask for Work", "Hỏi việc", "询问差事")}
-          </button>
-        </div>
-      </header>
+        <select className="ttd-quests-sort-select" value={sortBy} aria-label={uiText(lang, "Sort quests", "Sắp xếp nhiệm vụ", "任务排序")} data-testid="quests-sort-select" onChange={(ev) => setSortBy(ev.target.value as QuestSortMode)}>
+          <option value="expiry">{uiText(lang, "Expiry", "Hạn chót", "按期限")}</option>
+          <option value="reward">{uiText(lang, "Reward", "Phần thưởng", "按报酬")}</option>
+          <option value="stage">{uiText(lang, "Stage", "Giai đoạn", "按阶段")}</option>
+        </select>
+      </div>
 
-      {cmdStatus !== null && (
-        <div
-          style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE}
-          role={cmdStatus.ok ? "status" : "alert"}
-          data-testid="quests-command-status"
-        >
-          {cmdStatus.ok ? cmdStatus.message : formatUserCommandError(cmdStatus, lang)}
+      {(cmdStatus !== null || (query.loading && data === null) || query.error !== null) && (
+        <div className="ttd-quests-status-wrap">
+          {cmdStatus !== null && <div style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE} role={cmdStatus.ok ? "status" : "alert"} data-testid="quests-command-status">{cmdStatus.ok ? cmdStatus.message : formatUserCommandError(cmdStatus, lang)}</div>}
+          {query.loading && data === null && <div style={NOTICE_STYLE}>{uiText(lang, "Loading quests & boards...", "Đang tải nhiệm vụ...", "正在载入任务...")}</div>}
+          {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}</div>}
         </div>
       )}
 
-      {query.loading && data === null && (
-        <div style={NOTICE_STYLE}>{uiText(lang, "Loading quests & boards...", "Đang tải nhiệm vụ...", "正在载入任务...")}</div>
-      )}
+      <div className="ttd-quests-body">
+        <QuestSidebar lang={lang} tabButtons={tabButtons} storyCount={0} activeCount={activeQuests.length} activeCap={ACTIVE_CAP} />
+        <section className="ttd-v1-inset ttd-quests-inset ttd-quests-main">
+          <div className="ttd-quests-scroll">
+            {activeTab === "journal" && (
+              <>
+                <SectionHeading icon="/assets/icons/ui/win_quests.png" title={uiText(lang, `Active Quest Journal (${activeQuests.length}/${ACTIVE_CAP})`, `Nhật Ký Nhiệm Vụ (${activeQuests.length}/${ACTIVE_CAP})`, `进行中任务 (${activeQuests.length}/${ACTIVE_CAP})`)} />
+                {activeQuests.length === 0 ? (
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
+                    <p className="ttd-quests-empty">{uiText(lang, "No active quests yet. Check Offers or the local Quest Board at your current location.", "Chưa có nhiệm vụ đang nhận. Hãy xem Đề Nghị hoặc Bảng Ủy Thác tại địa điểm hiện tại.", "暂无进行中任务。请查看委托邀请或当前地点的委托榜。")}</p>
+                    <button
+                      type="button"
+                      className="ttd-wood-btn"
+                      data-testid="btn-quests-empty-open-board"
+                      onClick={() => { setActiveTab("board"); playUiCue("tab_switch"); }}
+                    >
+                      <img src="/assets/icons/ui/bubble_sect.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
+                      {uiText(lang, `Open Quest Board (${boardPostings.length}) ›`, `Mở Bảng Ủy Thác (${boardPostings.length}) ›`, `打开委托榜 (${boardPostings.length}) ›`)}
+                    </button>
+                  </div>
+                ) : activeQuests.map((q) => (
+                  <ActiveQuestCard
+                    key={q.quest_id} quest={q} lang={lang} busy={locked || busyKey !== null} currentAbsSeason={currentAbsSeason}
+                    onAdvance={(id) => void runQuestAction(id, "stage", q.title)}
+                    onMission={(id) => void runQuestAction(id, "mission", q.title)}
+                    onDeliver={(id) => void runQuestAction(id, "deliver", q.title)}
+                    onAbandon={(id) => void runQuestAction(id, "abandon", q.title)}
+                  />
+                ))}
+                {archivedQuests.length > 0 && (
+                  <>
+                    <SectionHeading icon="/assets/icons/ui/badge_verdict_yes.png" topGap title={uiText(lang, `Completed & Past (${archivedQuests.length})`, `Đã Qua (${archivedQuests.length})`, `历史任务 (${archivedQuests.length})`)} />
+                    {archivedQuests.map((q) => <ActiveQuestCard key={q.quest_id} quest={q} lang={lang} busy={false} onDeliver={() => undefined} onAbandon={() => undefined} />)}
+                  </>
+                )}
+              </>
+            )}
 
-      {query.error !== null && (
-        <div style={ERROR_NOTICE_STYLE} role="alert">
-          {formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}
+            {activeTab === "offers" && (
+              <>
+                <SectionHeading icon="/assets/icons/ui/bubble_people.png" title={uiText(lang, `Personal & Sect Offers (${personalOffers.length})`, `Đề Nghị Nhiệm Vụ (${personalOffers.length})`, `个人与宗门邀请 (${personalOffers.length})`)} />
+                {renderAskWorkBar()}
+                {personalOffers.length === 0 ? (
+                  <p className="ttd-quests-empty">{uiText(lang, "No quest offers right now. Meet cultivators or ask for work to receive personal and sect commissions.", "Hiện chưa có lời mời nhiệm vụ. Hãy gặp tu sĩ hoặc hỏi việc để nhận ủy thác.", "目前暂无任务邀请。结识修士或询问差事以获取个人与宗门委托。")}</p>
+                ) : personalOffers.map(({ offer, isLocal }) => (
+                  <QuestBoardCard key={`${offer.board_id}:${offer.offer_id}`} offer={offer} isLocal={isLocal} lang={lang} busy={locked || busyKey !== null} onAccept={(id) => void runQuestAction(id, "accept", offer.title)} />
+                ))}
+              </>
+            )}
+
+            {activeTab === "board" && (
+              <>
+                <SectionHeading icon="/assets/icons/ui/bubble_sect.png" title={uiText(lang, `Local & Regional Quest Board (${boardPostings.length})`, `Bảng Ủy Thác (${boardPostings.length})`, `委托榜 (${boardPostings.length})`)} />
+                {renderAskWorkBar()}
+                {boardPostings.length === 0 ? (
+                  <p className="ttd-quests-empty">{uiText(lang, "There are no postings on the quest board here.", "Hiện không có ủy thác nào trên bảng tại đây.", "此处委托榜暂无张贴的任务。")}</p>
+                ) : (
+                  <>
+                    {pagedBoard.map(({ offer, isLocal }) => (
+                      <QuestBoardCard key={`${offer.board_id}:${offer.offer_id}`} offer={offer} isLocal={isLocal} lang={lang} busy={locked || busyKey !== null} onAccept={(id) => void runQuestAction(id, "accept", offer.title)} />
+                    ))}
+                    {pageCount > 1 && (
+                      <div className="ttd-quests-pager">
+                        <button type="button" className="ttd-wood-btn" disabled={clampedPage === 0} onClick={() => setBoardPage((p) => Math.max(0, p - 1))}>{uiText(lang, "‹ Prev", "‹ Trước", "‹ 上一页")}</button>
+                        <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>{clampedPage + 1} / {pageCount} ({boardPostings.length})</span>
+                        <button type="button" className="ttd-wood-btn" disabled={clampedPage + 1 >= pageCount} onClick={() => setBoardPage((p) => Math.min(pageCount - 1, p + 1))}>{uiText(lang, "Next ›", "Tiếp ›", "下一页 ›")}</button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+
+            {activeTab === "stories" && (
+              <>
+                <SectionHeading icon="/assets/icons/ui/win_news.png" title={uiText(lang, "Story Chains (0)", "Chuỗi Cốt Truyện (0)", "剧情线 (0)")} />
+                <p className="ttd-quests-empty">{uiText(lang, "No active story chains yet. Explore the world, converse with cultivators, or follow fortuitous encounters to begin new storylines.", "Chưa có chuỗi cốt truyện nào đang diễn ra. Hãy du lịch, trò chuyện với tu sĩ hoặc theo cơ duyên để mở tuyến truyện mới.", "暂无进行中的剧情线。游历天下、与修士交谈或追寻机缘以开启新剧情。")}</p>
+              </>
+            )}
+          </div>
+        </section>
+      </div>
+
+      <WindowHostFooter>
+        <div className="ttd-quests-footer">
+          <div className="ttd-quests-footer-info">
+            <img src="/assets/icons/ui/win_quests.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
+            <span>{uiText(lang, "Quests (J) · Max 3 active", "Nhiệm vụ (J) · Tối đa 3 đang làm", "任务 (J) · 最多同时进行 3 项")}</span>
+          </div>
+          {pinnedAcceptCandidate !== null && (
+            <button type="button" className="ttd-btn-gold" disabled={locked || busyKey !== null} data-testid="btn-quests-footer-accept" onClick={() => void runQuestAction(pinnedAcceptCandidate.offer_id, "accept", pinnedAcceptCandidate.title)}>
+              <img src="/assets/ui/ornaments/seal_jade.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
+              {uiText(lang, "Accept", "Nhận", "接取")}
+            </button>
+          )}
         </div>
-      )}
-
-      {data !== null && (
-        <>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 6, fontVariantNumeric: "tabular-nums" }}>
-            <div style={PANEL_KPI_STYLE}>
-              <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Active", "Đang làm", "进行中")}</span>
-              <strong style={{ color: "var(--ttd-ink-gilt)", fontSize: "var(--ttd-text-small)" }} data-testid="quests-active-count">
-                {activeQuests.length}
-              </strong>
-            </div>
-            <div style={PANEL_KPI_STYLE}>
-              <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Available", "Ủy thác", "可接取")}</span>
-              <strong style={{ color: "var(--ttd-ink-gilt)", fontSize: "var(--ttd-text-small)" }} data-testid="quests-board-count">
-                {dedupedOffers.length}
-              </strong>
-            </div>
-            <div style={PANEL_KPI_STYLE}>
-              <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Completed", "Hoàn tất", "已完成")}</span>
-              <strong style={{ color: "var(--ttd-jade)", fontSize: "var(--ttd-text-small)" }}>
-                {completedQuests.length}
-              </strong>
-            </div>
-            <div style={PANEL_KPI_STYLE}>
-              <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Failed", "Thất bại", "已失败")}</span>
-              <strong style={{ color: "var(--ttd-cinnabar-light)", fontSize: "var(--ttd-text-small)" }}>
-                {failedQuests.length}
-              </strong>
-            </div>
-          </div>
-
-          <div role="tablist" aria-label={uiText(lang, "Quest tabs", "Mục nhiệm vụ", "任务分页")} style={FILTER_ROW_STYLE}>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "active"}
-              style={activeTab === "active" ? PANEL_TAB_ACTIVE_STYLE : PANEL_TAB_STYLE}
-              data-testid="quests-tab-active"
-              onClick={() => {
-                setActiveTab("active");
-                playUiCue("tab_switch");
-              }}
-            >
-              <img src="/assets/icons/ui/badge_biography_scroll.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
-              {uiText(lang, "Active", "Đang làm", "进行中")} ({activeQuests.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "available"}
-              style={activeTab === "available" ? PANEL_TAB_ACTIVE_STYLE : PANEL_TAB_STYLE}
-              data-testid="quests-tab-available"
-              onClick={() => {
-                setActiveTab("available");
-                playUiCue("tab_switch");
-              }}
-            >
-              <img src="/assets/icons/ui/bubble_work.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
-              {uiText(lang, "Available", "Ủy thác", "可接取")} ({dedupedOffers.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "completed"}
-              style={activeTab === "completed" ? PANEL_TAB_ACTIVE_STYLE : PANEL_TAB_STYLE}
-              data-testid="quests-tab-completed"
-              onClick={() => {
-                setActiveTab("completed");
-                playUiCue("tab_switch");
-              }}
-            >
-              <img src="/assets/icons/ui/badge_verdict_yes.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
-              {uiText(lang, "Completed", "Đã xong", "已完成")} ({completedQuests.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "failed"}
-              style={activeTab === "failed" ? PANEL_TAB_ACTIVE_STYLE : PANEL_TAB_STYLE}
-              data-testid="quests-tab-failed"
-              onClick={() => {
-                setActiveTab("failed");
-                playUiCue("tab_switch");
-              }}
-            >
-              <img src="/assets/icons/ui/badge_warn_brass.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
-              {uiText(lang, "Failed", "Thất bại", "已失败")} ({failedQuests.length})
-            </button>
-          </div>
-
-          {activeTab === "active" && (
-            <section style={PANEL_SECTION_STYLE}>
-              <h3 style={SECTION_TITLE_STYLE}>
-                <span>{uiText(lang, "Active Quests", "Nhiệm Vụ Đang Làm", "进行中任务")}</span>
-                <span style={SUBTLE_LABEL_STYLE}>{activeQuests.length}</span>
-              </h3>
-              {activeQuests.length === 0 ? (
-                <div style={NOTICE_STYLE}>{uiText(lang, "No active quests. Visit the commission board or ask locals for work.", "Chưa có nhiệm vụ đang nhận. Hãy xem bảng ủy thác hoặc hỏi việc.", "暂无进行中任务。可查看委托榜或向当地修士询问。")}</div>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  {activeQuests.map((q) => (
-                    <ActiveQuestCard
-                      key={q.quest_id}
-                      quest={q}
-                      lang={lang}
-                      busy={locked || busyKey !== null}
-                      currentAbsSeason={currentAbsSeason}
-                      onAdvance={(id) => void runQuestAction(id, "stage")}
-                      onMission={(id) => void runQuestAction(id, "mission")}
-                      onDeliver={(id) => void runQuestAction(id, "deliver")}
-                      onAbandon={(id) => void runQuestAction(id, "abandon")}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-          )}
-
-          {activeTab === "available" && (
-            <section style={PANEL_SECTION_STYLE}>
-              <h3 style={SECTION_TITLE_STYLE}>
-                <span>{uiText(lang, "Quest Boards", "Bảng Ủy Thác", "委托榜")}</span>
-                <span style={SUBTLE_LABEL_STYLE}>{dedupedOffers.length}</span>
-              </h3>
-              {sortedOffers.length === 0 ? (
-                <div style={NOTICE_STYLE}>{uiText(lang, "No board offers posted.", "Hiện không có ủy thác nào.", "暂无张贴的委托。")}</div>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  {pagedOffers.map(({ offer, isLocal }) => (
-                    <QuestBoardCard
-                      key={`${offer.board_id}:${offer.offer_id}`}
-                      offer={offer}
-                      isLocal={isLocal}
-                      lang={lang}
-                      busy={locked || busyKey !== null}
-                      onAccept={(id) => void runQuestAction(id, "accept")}
-                    />
-                  ))}
-                  {pageCount > 1 && (
-                    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, paddingTop: 4 }}>
-                      <button
-                        type="button"
-                        className="ttd-btn ttd-btn-compact"
-                        disabled={clampedPage === 0}
-                        onClick={() => setBoardPage((p) => Math.max(0, p - 1))}
-                      >
-                        {uiText(lang, "‹ Prev", "‹ Trước", "‹ 上一页")}
-                      </button>
-                      <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
-                        {clampedPage + 1} / {pageCount} ({sortedOffers.length})
-                      </span>
-                      <button
-                        type="button"
-                        className="ttd-btn ttd-btn-compact"
-                        disabled={clampedPage + 1 >= pageCount}
-                        onClick={() => setBoardPage((p) => Math.min(pageCount - 1, p + 1))}
-                      >
-                        {uiText(lang, "Next ›", "Tiếp ›", "下一页 ›")}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </section>
-          )}
-
-          {activeTab === "completed" && (
-            <section style={PANEL_SECTION_STYLE}>
-              <h3 style={SECTION_TITLE_STYLE}>
-                <span>{uiText(lang, "Completed", "Đã Hoàn Tất", "已完成")}</span>
-                <span style={SUBTLE_LABEL_STYLE}>{completedQuests.length}</span>
-              </h3>
-              {completedQuests.length === 0 ? (
-                <div style={NOTICE_STYLE}>{uiText(lang, "No completed quests recorded yet.", "Chưa có nhiệm vụ hoàn tất.", "暂无已完成任务。")}</div>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  {completedQuests.map((q) => (
-                    <ActiveQuestCard
-                      key={q.quest_id}
-                      quest={q}
-                      lang={lang}
-                      busy={false}
-                      onDeliver={() => undefined}
-                      onAbandon={() => undefined}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-          )}
-
-          {activeTab === "failed" && (
-            <section style={PANEL_SECTION_STYLE}>
-              <h3 style={SECTION_TITLE_STYLE}>
-                <span>{uiText(lang, "Failed & Expired", "Thất Bại & Hết Hạn", "已失败与过期")}</span>
-                <span style={SUBTLE_LABEL_STYLE}>{failedQuests.length}</span>
-              </h3>
-              {failedQuests.length === 0 ? (
-                <div style={NOTICE_STYLE}>{uiText(lang, "No failed or expired quests.", "Không có nhiệm vụ thất bại hoặc hết hạn.", "暂无失败或过期任务。")}</div>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  {failedQuests.map((q) => (
-                    <ActiveQuestCard
-                      key={q.quest_id}
-                      quest={q}
-                      lang={lang}
-                      busy={false}
-                      onDeliver={() => undefined}
-                      onAbandon={() => undefined}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-          )}
-        </>
-      )}
+      </WindowHostFooter>
     </div>
   );
 }

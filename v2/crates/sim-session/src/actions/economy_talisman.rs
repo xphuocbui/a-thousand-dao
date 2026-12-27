@@ -198,7 +198,15 @@ pub(super) fn handle_slot_talisman(
                     ..crate::views::fight::fight_compile::CompileGraphs::default()
                 },
             );
-            sim_rules::crafting::talismans::fight_stock_cap(Some(&sh), gd).max(1) as usize
+            // RC16-5A-21: honor `"World in a Sleeve"` +1 combat talisman slot parity with
+            // `views/fight_compile_talismans.rs:121` and `actions/turn_cult_trib.rs:359`.
+            let extra_sleeve = usize::from(
+                sh.held_effects()
+                    .iter()
+                    .any(|ef| sim_rules::dao::base_effect_name(ef) == "World in a Sleeve"),
+            );
+            (sim_rules::crafting::talismans::fight_stock_cap(Some(&sh), gd).max(1) as usize)
+                + extra_sleeve
         }
         (Some(gd), None) => {
             sim_rules::crafting::talismans::fight_stock_cap(None, gd).max(1) as usize

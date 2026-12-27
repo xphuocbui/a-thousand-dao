@@ -5,7 +5,7 @@ use sim_data::{DataVal, EventFlagRecord};
 use sim_world::memories::record_memory;
 
 use crate::interaction::dialogue_voice::{
-    BilingualLineInput, select_dialogue_line_bilingual_with_history,
+    BilingualLineInput, select_dialogue_line_bilingual_with_lore,
 };
 use crate::interaction::service::InteractionOutcome;
 use crate::interaction::verb_manuals::collect_pair_ties;
@@ -80,9 +80,15 @@ pub(super) fn exec_call_favour(req: &mut VerbExecReq<'_>) -> InteractionOutcome 
         npc.sect_id.as_deref().unwrap_or(""),
         actor.sect_id.as_deref().unwrap_or(""),
     );
+    let npc_sect_active = npc.parsed_sect_id().is_some_and(|sid| {
+        req.db
+            .sects
+            .get(sid)
+            .is_some_and(|s| s.status.as_deref().unwrap_or("active") == "active")
+    });
     let boon = if !want_boon.is_empty() {
         want_boon
-    } else if !npc_sect.is_empty() && actor_sect != npc_sect {
+    } else if !npc_sect.is_empty() && actor_sect != npc_sect && npc_sect_active {
         "sect_intro"
     } else {
         "insight"
@@ -146,7 +152,7 @@ pub(super) fn exec_call_favour(req: &mut VerbExecReq<'_>) -> InteractionOutcome 
     );
     let post_npc = req.db.people.get(req.npc_id).unwrap_or(&npc);
     let post_ties = collect_pair_ties(req.db, req.actor_id, req.npc_id);
-    let line = select_dialogue_line_bilingual_with_history(
+    let line = select_dialogue_line_bilingual_with_lore(
         &BilingualLineInput {
             db: req.db,
             dl: req.dialogue,
@@ -154,7 +160,7 @@ pub(super) fn exec_call_favour(req: &mut VerbExecReq<'_>) -> InteractionOutcome 
             listener_id: Some(req.actor_id),
             listener_name: &actor.name,
             listener_realm: actor.realm_index,
-            verb: "call_favour",
+            verb: "help",
             result: "accept",
             attitude: new_att,
             bond_ties: &post_ties,
@@ -163,7 +169,7 @@ pub(super) fn exec_call_favour(req: &mut VerbExecReq<'_>) -> InteractionOutcome 
             seed_key: &format!("{}:{}:{}:call_favour", req.year, req.season, req.npc_id),
             locale: req.locale,
         },
-        "",
+        None,
     );
     InteractionOutcome {
         ok: true,

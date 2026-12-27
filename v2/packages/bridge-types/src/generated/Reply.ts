@@ -21,6 +21,7 @@ import type { MarketView } from "./MarketView.js";
 import type { NewsRowDto } from "./NewsRowDto.js";
 import type { NewsView } from "./NewsView.js";
 import type { ObserverDashboardView } from "./ObserverDashboardView.js";
+import type { ObserverPauseEventDto } from "./ObserverPauseEventDto.js";
 import type { PendingBlockerDto } from "./PendingBlockerDto.js";
 import type { PendingModalView } from "./PendingModalView.js";
 import type { PlaceDetailView } from "./PlaceDetailView.js";
@@ -111,7 +112,11 @@ highlights: Array<NewsRowDto>,
 /**
  * Audio cues emitted by the season transition.
  */
-audio_cues: Array<AudioCue>, } | { "kind": "frontend_state", 
+audio_cues: Array<AudioCue>, 
+/**
+ * Observer auto-pause events triggered during this season (`IC-W16-M1-05`).
+ */
+observer_pause_events: Array<ObserverPauseEventDto>, } | { "kind": "frontend_state", 
 /**
  * Validated ADR-0007 preference block.
  */

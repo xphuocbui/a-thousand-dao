@@ -1,9 +1,9 @@
 /**
- * Bottom-left ornate Rosewood + antique brass Player Portrait Medallion (`01_map.png`).
+ * Bottom-left 84x122px framed Rosewood Player Portrait Card (`01_map.png`, `V02` F-13, F-14).
  *
- * Uses the real v1 portrait manifest resolver (`portrait_resolver.ts`) and real
- * realm portrait frame ornament (`/assets/ui/ornaments/frame_portrait_realm_{0..4}.png`).
- * Clicking opens the left-docked Character parchment window (`C`).
+ * Wraps the `76x94px` portrait + `frame_portrait_realm_{0..4}.png` filigree, overlapping
+ * circular `26x26px` dark crest badge (`right:-2, bottom:-2`), and flush nested `76x18px`
+ * name ribbon inside the `2px` brass-trimmed Rosewood card.
  */
 
 import { useEffect, useState } from "react";
@@ -13,6 +13,9 @@ import { realmApertureInsetStyle } from "../components/asset_resolvers.js";
 import { PlaceholderArt } from "../components/PlaceholderArt.js";
 import { formatRealm, type UiLang } from "../components/panel_styles.js";
 import { clearWindowSubject } from "../components/window_runtime.js";
+import { buildInlineTooltip, useTooltipTrigger } from "../tooltip/use_tooltip_trigger.js";
+import { isCastP1PortraitUrl, normalizeCastPortraitUrl } from "./hud_format.js";
+export { normalizeCastPortraitUrl };
 import {
   getCachedPortraitManifest,
   loadPortraitManifest,
@@ -37,7 +40,7 @@ export interface PlayerPortraitDockProps {
   readonly onOpenCharacter: () => void;
 }
 
-/** Bottom-left player portrait medallion framed in Song-Ming brass & realm filigree. */
+/** Bottom-left `84x122px` Rosewood portrait card with flush `76x18px` nameplate. */
 export function PlayerPortraitDock({
   player,
   locale,
@@ -48,8 +51,11 @@ export function PlayerPortraitDock({
   const [manifest, setManifest] = useState<PortraitManifest | null>(() =>
     getCachedPortraitManifest(),
   );
-  const [manifestSettled, setManifestSettled] = useState<boolean>(() => getCachedPortraitManifest() !== null);
+  const [manifestSettled, setManifestSettled] = useState<boolean>(
+    () => getCachedPortraitManifest() !== null,
+  );
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (manifest !== null) {
@@ -71,28 +77,17 @@ export function PlayerPortraitDock({
     };
   }, [manifest]);
 
-  const portraitUrl = player !== null ? resolveCharacterPortraitUrl(player, manifest) : null;
+  const rawPortraitUrl = player !== null ? resolveCharacterPortraitUrl(player, manifest) : null;
+  const portraitUrl = normalizeCastPortraitUrl(rawPortraitUrl);
 
   useEffect(() => {
     setFailedUrl(null);
+    setFallbackUrl(null);
   }, [portraitUrl]);
 
-  // Hide mortal portrait dock entirely when detached in Observer Mode, post-death Succession, or before a world loads.
-  if (player === null || observerMode || hideVitals) {
-    return null;
-  }
-
-  const showImg = portraitUrl !== null && portraitUrl !== failedUrl;
-  const realmIdx = Math.max(0, Math.min(4, Math.trunc(player.realm_index)));
-  const frameUrl = realmFrameOrnamentUrl(realmIdx);
-  const realmSlug = REALM_CREST_SLUGS[realmIdx];
-  const realmCrestUrl =
-    realmSlug !== undefined
-      ? `/assets/icons/symbols/realm_${realmSlug}.png`
-      : "/assets/icons/hud/res_cultivation.png";
   const uiLang: UiLang =
     locale === "vi" || locale === "zh_CN" || locale === PSEUDO_LOCALE ? locale : "en";
-  const displayName = player.name;
+  const realmIdx = player !== null ? Math.max(0, Math.min(4, Math.trunc(player.realm_index))) : 0;
   const realmLabel = formatRealm(realmIdx, uiLang);
   const openLabel =
     locale === PSEUDO_LOCALE
@@ -102,6 +97,31 @@ export function PlayerPortraitDock({
         : locale === "zh_CN"
           ? "打开人物 (C)"
           : "Open Character (C)";
+  const portraitTipProps = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: player?.person_id ?? "ui:hud:portrait",
+    inlineFallback: buildInlineTooltip(
+      player?.person_id ?? "ui:hud:portrait",
+      player?.name ?? "",
+      `${realmLabel} — ${openLabel}`,
+    ),
+    disabled: player === null || observerMode || hideVitals,
+    placement: "top-left",
+  });
+
+  // Hide mortal portrait card when detached in Observer Mode, post-death Succession, or before world load.
+  if (player === null || observerMode || hideVitals) {
+    return null;
+  }
+
+  const effectiveUrl = fallbackUrl ?? portraitUrl;
+  const showImg = effectiveUrl !== null && effectiveUrl !== failedUrl;
+  const frameUrl = realmFrameOrnamentUrl(realmIdx);
+  const realmSlug = REALM_CREST_SLUGS[realmIdx];
+  const realmCrestUrl =
+    realmSlug !== undefined
+      ? `/assets/icons/symbols/realm_${realmSlug}.png`
+      : "/assets/icons/hud/res_cultivation.png";
+  const displayName = player.name;
 
   return (
     <button
@@ -113,18 +133,21 @@ export function PlayerPortraitDock({
       }}
       data-testid="player-portrait-dock"
       aria-label={`${displayName} — ${openLabel}`}
-      title={`${player.name} · ${realmLabel} (C)`}
+      {...portraitTipProps}
     >
-      <div
-        className="ttd-portrait-frame-box"
-        style={{ width: 90, height: 120, aspectRatio: "320 / 426", background: "transparent", border: "none", overflow: "visible" }}
-      >
+      <div className="ttd-portrait-frame-box">
         <div style={realmApertureInsetStyle(realmIdx)}>
           {showImg ? (
             <img
-              src={portraitUrl}
+              src={effectiveUrl}
               alt={displayName}
-              onError={() => setFailedUrl(portraitUrl)}
+              onError={() => {
+                if (isCastP1PortraitUrl(effectiveUrl)) {
+                  setFallbackUrl(normalizeCastPortraitUrl(effectiveUrl));
+                } else {
+                  setFailedUrl(effectiveUrl);
+                }
+              }}
               style={{
                 width: "100%",
                 height: "100%",
@@ -136,8 +159,8 @@ export function PlayerPortraitDock({
             />
           ) : manifestSettled ? (
             <PlaceholderArt
-              width={78}
-              height={102}
+              width={66}
+              height={84}
               label="PORTRAIT"
               title={displayName}
               testId="player-portrait-placeholder"
@@ -163,33 +186,31 @@ export function PlayerPortraitDock({
           }}
         />
 
-        {/* Circular brass realm crest socket overlapping bottom-right */}
-        <div
-          aria-hidden="true"
-          style={{
-            position: "absolute",
-            right: 2,
-            bottom: 2,
-            width: 26,
-            height: 26,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundImage: 'url("/assets/ui/topbar/topbar_socket.png")',
-            backgroundSize: "100% 100%",
-          }}
-        >
+        {/* Circular dark brass realm crest overlapping bottom-right (-2px, -2px) */}
+        <div className="ttd-portrait-crest" aria-hidden="true">
           <img
             src={realmCrestUrl}
             alt=""
-            width={16}
-            height={16}
+            width={22}
+            height={22}
             style={{ objectFit: "contain" }}
           />
         </div>
       </div>
 
-      <span className="ttd-portrait-plaque" data-testid="player-portrait-name">
+      <span
+        className="ttd-portrait-plaque"
+        data-testid="player-portrait-name"
+        style={
+          displayName.length > 11
+            ? {
+                fontSize:
+                  displayName.length > 15 ? "var(--ttd-text-xs)" : "var(--ttd-text-caption)",
+                letterSpacing: "-0.01em",
+              }
+            : undefined
+        }
+      >
         {displayName}
       </span>
     </button>

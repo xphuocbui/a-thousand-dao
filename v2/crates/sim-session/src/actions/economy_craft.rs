@@ -39,20 +39,11 @@ pub(super) fn handle_craft(
         );
     };
     let cfg = alchemy_config_from_gd(gd);
-    let (
-        skill_lv,
-        hoa_purity,
-        ngo_tinh,
-        khi_van,
-        sheet_alchemy_ok,
-        sheet_alchemy_div,
-        yield_bonus,
-        has_cap11,
-    ) = ctx
+    let (skill_lv, hoa_purity, ngo_tinh, khi_van, sheet_alchemy_ok, yield_bonus, has_cap11) = ctx
         .db
         .people
         .get(pid)
-        .map_or((0_i64, 0.0, 50.0, 50.0, 0.0, 0.0, 0_u32, false), |p| {
+        .map_or((0_i64, 0.0, 50.0, 50.0, 0.0, 0_u32, false), |p| {
             let sk = p
                 .skills
                 .as_ref()
@@ -69,9 +60,8 @@ pub(super) fn handle_craft(
                     ..crate::views::fight::fight_compile::CompileGraphs::default()
                 },
             );
-            // RC15-5A-42: canonical root purity (elements, variants, and tempered road).
-            let hoa = sim_rules::character::linh_can::LinhCan::from_person(p).purity("hoa")
-                + sh.total("hoa_purity");
+            // RC15-5A-42 / RC16-5A-22: canonical root purity directly (zero dead StatSheet keys).
+            let hoa = sim_rules::character::linh_can::LinhCan::from_person(p).purity("hoa");
             let ngo = sh.effective("ngo_tinh", p).max(0.0);
             let kv = sh.effective("khi_van", p).max(0.0);
             let yb = sh.total("alchemy_yield").floor().max(0.0) as u32;
@@ -82,7 +72,6 @@ pub(super) fn handle_craft(
                 ngo,
                 kv,
                 sh.total("alchemy_success"),
-                sh.total("craft_divider_pts") + sh.total("seat_craft_divider_pts"),
                 yb,
                 cap11,
             )
@@ -168,79 +157,86 @@ pub(super) fn handle_craft(
             .then_with(|| a.0.as_u32().cmp(&b.0.as_u32()))
     });
 
-    let mut plan_take: Vec<(sim_core::ItemId, f64)> = Vec::new();
-    let mut need_tot = 0.0_f64;
-    let mut put_tot = 0.0_f64;
+    // RC16-5A-22 (`game_session.gd:4177`): Cap #10 `qty == 2` plans & resolves each brew
+    // independently instead of pooling herb potency across both brews.
+    type BrewPlan = (Vec<(sim_core::ItemId, f64)>, f64, f64);
+    let mut brew_plans: Vec<BrewPlan> = Vec::with_capacity(qty as usize);
     let mut consumed_units = 0_i64;
-    for ing in &recipe.ingredients {
-        match ing {
-            RecipeIngredient::MainHerb {
-                herb_id,
-                min_age,
-                qty: need_each,
-            } => {
-                let req_cnt = (*need_each).saturating_mul(qty);
-                if let Some(hd) = herb_def_from_gd(gd, herb_id) {
-                    need_tot += f64::from(req_cnt) * value_at(&hd, *min_age, eq_params);
-                } else {
-                    need_tot += f64::from(req_cnt) * 10.0;
-                }
-                let mut need = f64::from(req_cnt);
-                for row in &mut pool {
-                    if need <= 1e-6 {
-                        break;
+    for _ in 0..qty {
+        let mut plan_take: Vec<(sim_core::ItemId, f64)> = Vec::new();
+        let mut need_tot = 0.0_f64;
+        let mut put_tot = 0.0_f64;
+        for ing in &recipe.ingredients {
+            match ing {
+                RecipeIngredient::MainHerb {
+                    herb_id,
+                    min_age,
+                    qty: need_each,
+                } => {
+                    let req_cnt = *need_each;
+                    if let Some(hd) = herb_def_from_gd(gd, herb_id) {
+                        need_tot += f64::from(req_cnt) * value_at(&hd, *min_age, eq_params);
+                    } else {
+                        need_tot += f64::from(req_cnt) * 10.0;
                     }
-                    if row.1 == *herb_id && row.3 + 1e-6 >= *min_age && row.2 > 1e-6 {
-                        let take = row.2.min(need);
-                        row.2 -= take;
-                        need -= take;
-                        put_tot += take * row.4;
-                        consumed_units += take.ceil().max(1.0) as i64;
-                        plan_take.push((row.0, take));
-                    }
-                }
-                if need > 1e-6 {
-                    return err(
-                        "missing_ingredients",
-                        format!("Missing {need:.0}x {herb_id} (age >= {min_age:.0}y)."),
-                    );
-                }
-            }
-            RecipeIngredient::ElementValue { element, value } => {
-                let need_val_total = (*value) * f64::from(qty);
-                need_tot += need_val_total;
-                let mut need_val = need_val_total;
-                for pass_basic in [true, false] {
+                    let mut need = f64::from(req_cnt);
                     for row in &mut pool {
-                        if need_val <= 1e-6 {
+                        if need <= 1e-6 {
                             break;
                         }
-                        if row.5 != pass_basic || row.2 <= 1e-6 {
-                            continue;
-                        }
-                        let Some(h) = gd.items_herbs.herbs.get_by_key(&row.1) else {
-                            continue;
-                        };
-                        let matches_el =
-                            h.element == *element || h.elements.iter().any(|e| e == element);
-                        if matches_el {
-                            let take = row.2.min((need_val / row.4).ceil().max(1.0));
+                        if row.1 == *herb_id && row.3 + 1e-6 >= *min_age && row.2 > 1e-6 {
+                            let take = row.2.min(need);
                             row.2 -= take;
-                            need_val -= take * row.4;
+                            need -= take;
                             put_tot += take * row.4;
                             consumed_units += take.ceil().max(1.0) as i64;
                             plan_take.push((row.0, take));
                         }
                     }
+                    if need > 1e-6 {
+                        return err(
+                            "missing_ingredients",
+                            format!("Missing {need:.0}x {herb_id} (age >= {min_age:.0}y)."),
+                        );
+                    }
                 }
-                if need_val > 1e-6 {
-                    return err(
-                        "missing_ingredients",
-                        format!("Missing {element}-element herbs (short {need_val:.0} value)."),
-                    );
+                RecipeIngredient::ElementValue { element, value } => {
+                    let need_val_total = *value;
+                    need_tot += need_val_total;
+                    let mut need_val = need_val_total;
+                    for pass_basic in [true, false] {
+                        for row in &mut pool {
+                            if need_val <= 1e-6 {
+                                break;
+                            }
+                            if row.5 != pass_basic || row.2 <= 1e-6 {
+                                continue;
+                            }
+                            let Some(h) = gd.items_herbs.herbs.get_by_key(&row.1) else {
+                                continue;
+                            };
+                            let matches_el =
+                                h.element == *element || h.elements.iter().any(|e| e == element);
+                            if matches_el {
+                                let take = row.2.min((need_val / row.4).ceil().max(1.0));
+                                row.2 -= take;
+                                need_val -= take * row.4;
+                                put_tot += take * row.4;
+                                consumed_units += take.ceil().max(1.0) as i64;
+                                plan_take.push((row.0, take));
+                            }
+                        }
+                    }
+                    if need_val > 1e-6 {
+                        return err(
+                            "missing_ingredients",
+                            format!("Missing {element}-element herbs (short {need_val:.0} value)."),
+                        );
+                    }
                 }
             }
         }
+        brew_plans.push((plan_take, need_tot, put_tot));
     }
 
     let base_yield_each = recipe.base_yield.saturating_add(yield_bonus);
@@ -258,6 +254,8 @@ pub(super) fn handle_craft(
     let holder = ctx.holder_of(pid);
     let purse_lt = ctx.db.ledger.balance(&holder).floor().max(0.0) as i64;
     let dan_lo = crate::actions::refining::active_dan_lo_terms(pid, ctx);
+    // RC19-5A-02 (`IC-W19-DANLO`): any standing Stage 1..3 `dan_lo` activates F5 fee; Stage-3
+    // completion perks (`fuel_mult`, `alchemy_rho_bonus`) are already neutral when `!dl.complete`.
     let kiln_terms = dan_lo.map_or_else(KilnTerms::default, |dl| KilnTerms {
         active: true,
         fee: dl.fee,
@@ -273,7 +271,7 @@ pub(super) fn handle_craft(
             skill_level: skill_lv,
             hoa_purity,
             ngo_tinh,
-            alchemy_success_stat: sheet_alchemy_ok + sheet_alchemy_div,
+            alchemy_success_stat: sheet_alchemy_ok,
             alchemy_yield_bonus: yield_bonus,
             purse_lt,
             kiln: kiln_terms,
@@ -298,8 +296,8 @@ pub(super) fn handle_craft(
         gp_fee: total_gp_fee,
         total_lt: batch_total_lt,
     };
-    // RC15-5A-63: pills plus a possible mutated batch need up to 2 fresh item IDs.
-    if !crate::actions::can_alloc_table_ids(ctx.db, "items", 2) {
+    // RC15-5A-63 / RC16-5A-22: independent Cap #10 brews + mutated batch may need up to `qty + 1` IDs.
+    if !crate::actions::can_alloc_table_ids(ctx.db, "items", qty.saturating_add(1)) {
         return err("alloc_failed", "item ID allocation failed");
     }
     if let Some(reply) =
@@ -307,44 +305,35 @@ pub(super) fn handle_craft(
     {
         return reply;
     }
-    // RC15-5A-45: pills inherit the dominant herb stack's origin market.
-    let herb_values: Vec<(sim_core::ItemId, f64, f64)> = plan_take
-        .iter()
-        .map(|&(iid, take)| {
-            let unit = pool.iter().find(|r| r.0 == iid).map_or(1.0, |r| r.4);
-            (iid, 0.0, take * unit)
-        })
-        .collect();
-    let origin_market = crate::actions::refining::origin_market_of_materials(ctx.db, &herb_values);
-    for (iid, take_qty) in plan_take {
-        let left = ctx.db.items.get(iid).and_then(|it| it.qty).unwrap_or(1.0) - take_qty;
-        if left <= 1e-6 {
-            let _ = ctx.db.remove_item(iid);
-        } else if let Some(it) = ctx.db.items.get_mut(iid) {
-            it.qty = Some(left);
+    let mut brew_origins: Vec<Option<String>> = Vec::with_capacity(brew_plans.len());
+    for (plan_take, _, _) in &brew_plans {
+        let herb_values: Vec<(sim_core::ItemId, f64, f64)> = plan_take
+            .iter()
+            .map(|&(iid, take)| {
+                let unit = pool.iter().find(|r| r.0 == iid).map_or(1.0, |r| r.4);
+                (iid, 0.0, take * unit)
+            })
+            .collect();
+        brew_origins.push(crate::actions::refining::origin_market_of_materials(
+            ctx.db,
+            &herb_values,
+        ));
+    }
+    for (plan_take, _, _) in &brew_plans {
+        for &(iid, take_qty) in plan_take {
+            let left = ctx.db.items.get(iid).and_then(|it| it.qty).unwrap_or(1.0) - take_qty;
+            if left <= 1e-6 {
+                let _ = ctx.db.remove_item(iid);
+            } else if let Some(it) = ctx.db.items.get_mut(iid) {
+                it.qty = Some(left);
+            }
         }
     }
     crate::actions::commit_season_budget(ctx, pid, next_season);
 
-    let gp_div_pts = if any_gp_kiln {
-        kiln_terms.craft_divider_pts
-    } else {
-        0.0
-    };
-    let gp_rho_bonus = if any_gp_kiln {
-        kiln_terms.alchemy_rho_bonus
-    } else {
-        0.0
-    };
-    let potency = put_tot / need_tot.max(1e-9) + gp_rho_bonus;
-    let mut pill_quality = 0_usize;
-    for (q, &thr) in cfg.quality_grade_thresholds.iter().enumerate() {
-        if potency + 1e-9 >= thr {
-            pill_quality = q;
-        }
-    }
-    pill_quality = pill_quality.min(3);
-
+    // RC16-5A-22 (`IC-W16-M1-06`): any standing `dan_lo` (stage >= 1) grants `craft_divider_pts`,
+    // decoupled from completed paid kiln usage (`use_gp_kiln`).
+    let gp_div_pts = kiln_terms.craft_divider_pts.max(0.0);
     let odds = alchemy_success_chance(
         &cfg,
         gd,
@@ -354,7 +343,7 @@ pub(super) fn handle_craft(
             hoa_purity,
             ngo_tinh,
             alchemy_success_stat: sheet_alchemy_ok,
-            seat_craft_divider_pts: sheet_alchemy_div + gp_div_pts,
+            seat_craft_divider_pts: gp_div_pts,
         },
     )
     .total;
@@ -369,7 +358,25 @@ pub(super) fn handle_craft(
     let mut succeeded = 0_u32;
     let mut total_pills = 0_u32;
     let mut mutated_count = 0_u32;
-    for _ in 0..qty {
+    let mut last_quality = 0_usize;
+    let mut outputs_by_quality: std::collections::BTreeMap<usize, (u32, Option<String>)> =
+        std::collections::BTreeMap::new();
+    for (idx, (_, need_tot, put_tot)) in brew_plans.iter().enumerate() {
+        let use_kiln_i = quotes.get(idx).is_some_and(|q| q.use_gp_kiln);
+        let rho_bonus_i = if use_kiln_i {
+            kiln_terms.alchemy_rho_bonus
+        } else {
+            0.0
+        };
+        let potency = put_tot / need_tot.max(1e-9) + rho_bonus_i;
+        let mut pill_quality = 0_usize;
+        for (q, &thr) in cfg.quality_grade_thresholds.iter().enumerate() {
+            if potency + 1e-9 >= thr {
+                pill_quality = q;
+            }
+        }
+        pill_quality = pill_quality.min(3);
+        last_quality = pill_quality;
         let roll = f64::from(ctx.rng.randf()) * 100.0;
         if roll < odds {
             succeeded += 1;
@@ -378,32 +385,39 @@ pub(super) fn handle_craft(
                 amount = amount.saturating_add(cfg.crit_extra_yield);
             }
             total_pills = total_pills.saturating_add(amount);
+            let om = brew_origins.get(idx).cloned().flatten();
+            let entry = outputs_by_quality.entry(pill_quality).or_insert((0, om));
+            entry.0 = entry.0.saturating_add(amount);
         } else if has_cap11 && f64::from(ctx.rng.randf()) < cap11_chance {
             mutated_count = mutated_count.saturating_add(1);
         }
     }
-    let unit_val = (r_def.price.max(1.0) * (1.0 + 0.5 * (pill_quality as f64))).round();
-    if total_pills > 0
-        && let Some(iid) = sim_core::ItemId::from_u32(ctx.db.alloc_id("items"))
-    {
-        ctx.db.upsert_item(
-            iid,
-            sim_data::ItemRecord {
-                id: iid.to_string(),
-                template_id: Some(recipe_id.to_owned()),
-                name: Some(r_def.name.clone()),
-                kind: Some("pill".to_owned()),
-                owner_id: Some(p_str.clone()),
-                qty: Some(f64::from(total_pills)),
-                value: Some(unit_val),
-                tier: Some(i64::from(recipe.tier.max(1))),
-                quality: Some(json!(pill_quality)),
-                origin_market: origin_market.clone(),
-                ..sim_data::ItemRecord::default()
-            },
-        );
-        let _ = sim_story::quests::stages::on_item_crafted(ctx.db, pid, iid, ctx.abs_season());
+    for (pill_quality, (amount, origin_market)) in outputs_by_quality {
+        if amount == 0 {
+            continue;
+        }
+        let unit_val = (r_def.price.max(1.0) * (1.0 + 0.5 * (pill_quality as f64))).round();
+        if let Some(iid) = sim_core::ItemId::from_u32(ctx.db.alloc_id("items")) {
+            ctx.db.upsert_item(
+                iid,
+                sim_data::ItemRecord {
+                    id: iid.to_string(),
+                    template_id: Some(recipe_id.to_owned()),
+                    name: Some(r_def.name.clone()),
+                    kind: Some("pill".to_owned()),
+                    owner_id: Some(p_str.clone()),
+                    qty: Some(f64::from(amount)),
+                    value: Some(unit_val),
+                    tier: Some(i64::from(recipe.tier.max(1))),
+                    quality: Some(json!(pill_quality)),
+                    origin_market,
+                    ..sim_data::ItemRecord::default()
+                },
+            );
+            let _ = sim_story::quests::stages::on_item_crafted(ctx.db, pid, iid, ctx.abs_season());
+        }
     }
+    let mutated_origin = brew_origins.into_iter().flatten().next();
     if mutated_count > 0
         && let Some(iid) = sim_core::ItemId::from_u32(ctx.db.alloc_id("items"))
     {
@@ -423,7 +437,7 @@ pub(super) fn handle_craft(
                 value: Some(m_price.max(1.0)),
                 tier: Some(1),
                 quality: Some(json!(0)),
-                origin_market,
+                origin_market: mutated_origin,
                 ..sim_data::ItemRecord::default()
             },
         );
@@ -458,7 +472,7 @@ pub(super) fn handle_craft(
     ack(
         "craft",
         format!(
-            "crafted {succeeded}/{qty}x {} ({total_pills} pills q={pill_quality}, odds {odds:.1}%, paid {} LT)",
+            "crafted {succeeded}/{qty}x {} ({total_pills} pills q={last_quality}, odds {odds:.1}%, paid {} LT)",
             r_def.name, kiln_quote.total_lt
         ),
     )

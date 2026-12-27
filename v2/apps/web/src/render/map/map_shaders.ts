@@ -22,8 +22,8 @@ export const BORDER_VERT = /* glsl */ `
   varying float vKind;
 
   void main() {
-    // Holder borders carry two 2 px lines at +/-1.5 px (edge at 2.5 px plus antialiasing); the others one thin line.
-    float halfW = aKind > 1.5 ? 3.5 : 1.7;
+    // Holder borders carry twin 1.5 px strokes at +/-1.5 px (halfW 3.0); region/province lines match v1 1.4 px (halfW 1.3).
+    float halfW = aKind > 1.5 ? 3.0 : 1.3;
     vec4 clipPos = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
     clipPos.xy += aNormal * aArcSide.y * halfW * 2.0 / max(uViewport, vec2(1.0)) * clipPos.w;
     gl_Position = clipPos;
@@ -51,8 +51,8 @@ export const BORDER_FRAG = /* glsl */ `
     float d = abs(vOffsetPx);
     if (vKind > 1.5) {
       // Great Sect double borders stay visible even when the Borders toggle is off (v1 map_view.gd parity).
-      // Line centres sit 1.5 px either side of the true border: half-width 1 px, then 0.5 px of antialiasing.
-      float line = 1.0 - smoothstep(0.5, 1.5, abs(d - 1.5));
+      // Twin crisp 1.5 px strokes centred 1.5 px either side of the true border.
+      float line = 1.0 - smoothstep(0.45, 1.15, abs(d - 1.5));
       if (line * uHolderAlpha <= 0.005) discard;
       gl_FragColor = vec4(INK, uHolderAlpha * line);
       return;
@@ -68,7 +68,7 @@ export const BORDER_FRAG = /* glsl */ `
     } else if (mod(lenPx, 14.0) >= 9.0) {
       discard;
     }
-    alpha *= clamp(1.2 - d, 0.0, 1.0);
+    alpha *= clamp(0.7 + 0.5 - d, 0.0, 1.0);
     if (alpha <= 0.005) discard;
     gl_FragColor = vec4(INK, alpha);
   }

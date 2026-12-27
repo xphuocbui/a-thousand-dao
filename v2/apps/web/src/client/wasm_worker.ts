@@ -47,6 +47,9 @@ let configuredSeed: string | undefined;
 let revision = 0;
 let lastSeason = 0;
 let activeRun: ActiveStepRun | null = null;
+const pendingStepReqIds = new Set<number>();
+const pendingCancelledReqIds = new Set<number>();
+let cancelAllBeforeReqId = 0;
 
 function readInitialSeed(): string | undefined {
   if (configuredSeed !== undefined && configuredSeed.length > 0) {
@@ -235,6 +238,35 @@ function handleCancel(reqId: number, targetReqId: unknown): void {
     return;
   }
 
+  if (pendingStepReqIds.size > 0) {
+    let matchedPending = false;
+    if (hasTarget) {
+      if (pendingStepReqIds.has(targetReqId)) {
+        pendingCancelledReqIds.add(targetReqId);
+        matchedPending = true;
+      }
+    } else {
+      cancelAllBeforeReqId = Math.max(cancelAllBeforeReqId, reqId);
+      for (const pendingId of pendingStepReqIds) {
+        pendingCancelledReqIds.add(pendingId);
+      }
+      matchedPending = true;
+    }
+    if (matchedPending) {
+      workerScope.postMessage({
+        op: "cancel",
+        reqId,
+        reply: {
+          ok: true,
+          cancelled: true,
+          completedSteps: 0,
+          elapsedMs: Date.now() - startMs,
+        },
+      });
+      return;
+    }
+  }
+
   workerScope.postMessage({
     op: "cancel",
     reqId,
@@ -265,6 +297,7 @@ async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
     return;
   }
   const totalSteps = typeof rawSteps === "number" ? rawSteps : 1;
+  pendingStepReqIds.add(reqId);
 
   let sim: WasmSimHost;
   try {
@@ -281,6 +314,23 @@ async function handleStep(reqId: number, rawSteps: unknown): Promise<void> {
       op: "step",
       reqId,
       reply: { ok: false, error: { code: "sim_fault", message } },
+    });
+    return;
+  } finally {
+    pendingStepReqIds.delete(reqId);
+  }
+
+  if (pendingCancelledReqIds.delete(reqId) || reqId < cancelAllBeforeReqId) {
+    workerScope.postMessage({
+      op: "step",
+      reqId,
+      reply: {
+        ok: false,
+        cancelled: true,
+        completedSteps: 0,
+        season: lastSeason,
+        error: { code: "cancelled", message: "step run cancelled" },
+      },
     });
     return;
   }

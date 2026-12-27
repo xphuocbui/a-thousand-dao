@@ -11,6 +11,22 @@ export const MAP_WORLD_HEIGHT = MAP_GRID_HEIGHT * MAP_WORLD_SCALE;
 export const DRAG_THRESHOLD_PX = 10;
 /** Unified bottom HUD clearance clearing the ~100-106 px 3-row `MapBottomBar` (`RC607-P1-09`). */
 export const MAP_BOTTOM_SAFE_MARGIN_PX = 112;
+/** Desktop right-rail clearance matching `hud_layout_math.ts` (`244px` >= 1500px, `131px` compact). */
+export const MAP_DESKTOP_BREAKPOINT_PX = 1500;
+export const MAP_DESKTOP_RIGHT_SAFE_MARGIN_PX = 244;
+export const MAP_COMPACT_RIGHT_SAFE_MARGIN_PX = 131;
+/** Unified multiplicative zoom step across wheel, keyboard `+`/`-`, and HUD buttons (`W21-04-08`). */
+export const MAP_ZOOM_STEP_FACTOR = 1.20;
+/** Smooth ease-out duration (seconds) for `focusTile` / `resetView` glides (`W21-04-08`). */
+export const CAMERA_GLIDE_DURATION_S = 0.18;
+
+/** Computes right-rail map safe margin matching `hud_layout_math.ts` without UI/React imports. */
+export function computeMapRightRailClearancePx(viewportWidth: number): number {
+  const safeVw = Number.isFinite(viewportWidth) && viewportWidth > 0 ? viewportWidth : 1280;
+  return safeVw >= MAP_DESKTOP_BREAKPOINT_PX
+    ? MAP_DESKTOP_RIGHT_SAFE_MARGIN_PX
+    : MAP_COMPACT_RIGHT_SAFE_MARGIN_PX;
+}
 
 const CAMERA_FOV_DEG = 45;
 const TAN_HALF_FOV = Math.tan((CAMERA_FOV_DEG * Math.PI) / 360);
@@ -56,6 +72,16 @@ export class MapCameraController {
   private viewportWidth = 1280;
   private viewportHeight = 720;
   private bottomSafeMarginPx = MAP_BOTTOM_SAFE_MARGIN_PX;
+  private glide: {
+    startX: number;
+    startY: number;
+    startZoom: number;
+    targetX: number;
+    targetY: number;
+    targetZoom: number;
+    elapsedS: number;
+    durationS: number;
+  } | null = null;
 
   /** Updates dynamic bottom HUD safe margin (e.g. from `MapBottomBar` `ResizeObserver`, `RC607-P1-09`). */
   setSafeMargins(margins: { readonly bottom?: number }): void {
@@ -70,7 +96,7 @@ export class MapCameraController {
     return this.bottomSafeMarginPx;
   }
 
-  /** Computes HUD-safe area (`l=16, t=90, r=131, b=bottomSafeMarginPx`) clearing the 3-row bottom bar. */
+  /** Computes HUD-safe area (`l=16, t=90, r=244 desktop / 131 compact, b=bottomSafeMarginPx`). */
   private safe(): {
     readonly w: number;
     readonly h: number;
@@ -80,7 +106,7 @@ export class MapCameraController {
     const l = 16;
     const t = 90;
     const b = this.bottomSafeMarginPx;
-    const r = 131;
+    const r = computeMapRightRailClearancePx(this.viewportWidth);
     const w = Math.max(64, this.viewportWidth - l - r);
     const h = Math.max(64, this.viewportHeight - t - b);
     return { w, h, cx: l + w * 0.5, cy: t + h * 0.5 };
@@ -105,14 +131,73 @@ export class MapCameraController {
 
   /** Resets view to center the continent squarely inside the HUD-safe frame (v1 `01_map.png`). */
   reset(): void {
+    this.glide = null;
     this.pxPerTile = this.fitZoomPx();
     this.centerTileX = MAP_GRID_WIDTH * 0.5;
     this.centerTileY = MAP_GRID_HEIGHT * 0.5;
     this.clamp();
   }
 
+  /** Cancels any active eased camera glide immediately (called on direct user drag/wheel/pan). */
+  cancelGlide(): void {
+    this.glide = null;
+  }
+
+  /** Returns true while an eased focus/reset camera glide is in flight. */
+  isGliding(): boolean {
+    return this.glide !== null;
+  }
+
+  /** Starts an eased `180ms` camera glide toward `(tileX, tileY, targetZoomPx)`. */
+  glideToTile(tileX: number, tileY: number, targetZoomPx?: number, durationS = CAMERA_GLIDE_DURATION_S): void {
+    const safeDur = Number.isFinite(durationS) && durationS > 0.001 ? durationS : 0;
+    const desiredZoom = targetZoomPx !== undefined
+      ? Math.min(MAX_ZOOM_PX, Math.max(this.fitZoomPx(), targetZoomPx))
+      : this.pxPerTile;
+    const [clampedX, clampedY] = this.clampCenterForZoom(tileX, tileY, desiredZoom);
+    if (safeDur <= 0) {
+      this.glide = null;
+      this.pxPerTile = desiredZoom;
+      this.centerTileX = clampedX;
+      this.centerTileY = clampedY;
+      this.clamp();
+      return;
+    }
+    this.glide = {
+      startX: this.centerTileX,
+      startY: this.centerTileY,
+      startZoom: this.pxPerTile,
+      targetX: clampedX,
+      targetY: clampedY,
+      targetZoom: desiredZoom,
+      elapsedS: 0,
+      durationS: safeDur,
+    };
+  }
+
+  /** Starts an eased `180ms` camera glide back to continent fit view. */
+  glideToReset(durationS = CAMERA_GLIDE_DURATION_S): void {
+    this.glideToTile(MAP_GRID_WIDTH * 0.5, MAP_GRID_HEIGHT * 0.5, this.fitZoomPx(), durationS);
+  }
+
+  /** Advances an active camera glide by `dtSeconds` (cubic ease-out). Returns true when pose changed. */
+  stepGlide(dtSeconds: number): boolean {
+    if (this.glide === null) return false;
+    const dt = Math.max(0, Math.min(0.25, dtSeconds));
+    this.glide.elapsedS += dt;
+    const rawT = Math.min(1, this.glide.elapsedS / Math.max(1e-4, this.glide.durationS));
+    const ease = 1 - (1 - rawT) * (1 - rawT) * (1 - rawT);
+    this.centerTileX = this.glide.startX + (this.glide.targetX - this.glide.startX) * ease;
+    this.centerTileY = this.glide.startY + (this.glide.targetY - this.glide.startY) * ease;
+    this.pxPerTile = this.glide.startZoom + (this.glide.targetZoom - this.glide.startZoom) * ease;
+    this.clamp();
+    if (rawT >= 1) this.glide = null;
+    return true;
+  }
+
   /** Pans camera by screen pixel delta (dragging right moves the map right, camera left). */
   panByScreenDelta(dxPx: number, dyPx: number): void {
+    this.glide = null;
     const safeZoom = Math.max(this.pxPerTile, 0.01);
     this.centerTileX -= dxPx / safeZoom;
     this.centerTileY -= dyPx / safeZoom;
@@ -121,6 +206,7 @@ export class MapCameraController {
 
   /** Pans camera by tile units (for keyboard arrow panning). */
   panByTiles(dxTiles: number, dyTiles: number): void {
+    this.glide = null;
     this.centerTileX += dxTiles;
     this.centerTileY += dyTiles;
     this.clamp();
@@ -128,6 +214,7 @@ export class MapCameraController {
 
   /** Zooms multiplicatively while holding the tile under `(screenX, screenY)` stationary. */
   zoomAtScreen(screenX: number, screenY: number, factor: number): void {
+    this.glide = null;
     const [beforeX, beforeY] = this.screenToTile(screenX, screenY);
     const minZ = this.fitZoomPx();
     const nextZoom = Math.min(MAX_ZOOM_PX, Math.max(minZ, this.pxPerTile * factor));
@@ -139,8 +226,9 @@ export class MapCameraController {
     this.clamp();
   }
 
-  /** Smoothly centers the safe-area focal point on a specific continent tile. */
+  /** Centers the safe-area focal point on a specific continent tile immediately. */
   focusTile(tileX: number, tileY: number, targetZoomPx?: number): void {
+    this.glide = null;
     if (targetZoomPx !== undefined) {
       this.pxPerTile = Math.min(MAX_ZOOM_PX, Math.max(this.fitZoomPx(), targetZoomPx));
     }
@@ -194,19 +282,27 @@ export class MapCameraController {
     };
   }
 
+  private clampCenterForZoom(tx: number, ty: number, zoomPx: number): readonly [number, number] {
+    const s = this.safe();
+    const halfW = (s.w * 0.5) / zoomPx;
+    const halfH = (s.h * 0.5) / zoomPx;
+    return [
+      MAP_GRID_WIDTH <= halfW * 2
+        ? MAP_GRID_WIDTH * 0.5
+        : Math.min(MAP_GRID_WIDTH - halfW, Math.max(halfW, tx)),
+      MAP_GRID_HEIGHT <= halfH * 2
+        ? MAP_GRID_HEIGHT * 0.5
+        : Math.min(MAP_GRID_HEIGHT - halfH, Math.max(halfH, ty)),
+    ];
+  }
+
   private clamp(): void {
     const minZ = this.fitZoomPx();
     this.pxPerTile = Math.min(MAX_ZOOM_PX, Math.max(minZ, this.pxPerTile));
-    const s = this.safe();
-    const halfW = (s.w * 0.5) / this.pxPerTile;
-    const halfH = (s.h * 0.5) / this.pxPerTile;
     // Match v1 map_view.gd:_clamp_center so edge places remain reachable at near zoom
     // while axes that fit inside the HUD-safe rect stay pinned at the continent center.
-    this.centerTileX = MAP_GRID_WIDTH <= halfW * 2
-      ? MAP_GRID_WIDTH * 0.5
-      : Math.min(MAP_GRID_WIDTH - halfW, Math.max(halfW, this.centerTileX));
-    this.centerTileY = MAP_GRID_HEIGHT <= halfH * 2
-      ? MAP_GRID_HEIGHT * 0.5
-      : Math.min(MAP_GRID_HEIGHT - halfH, Math.max(halfH, this.centerTileY));
+    const [cx, cy] = this.clampCenterForZoom(this.centerTileX, this.centerTileY, this.pxPerTile);
+    this.centerTileX = cx;
+    this.centerTileY = cy;
   }
 }

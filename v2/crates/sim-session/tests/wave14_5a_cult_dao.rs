@@ -232,6 +232,7 @@ fn rc14_5a_16_18_49_tinh_that_gp_and_cap23_opt_in_and_clean_msg() -> Result<(), 
             pill_item_id: Some(pill.to_string()),
             use_talisman: false,
             burn_life: None,
+            confirm_bare: None,
         },
     ));
     assert!(
@@ -290,6 +291,7 @@ fn rc14_5a_17_25_tribulation_per_tier_stock_and_formation_fuel() -> Result<(), S
             pill_item_id: Some(pill.to_string()),
             use_talisman: false,
             burn_life: None,
+            confirm_bare: None,
         },
     );
     assert_eq!(host.db().items.get(t0).and_then(|i| i.qty), Some(100.0));
@@ -320,7 +322,8 @@ fn rc14_5a_19_43_44_58_treasures_vein_core_cleanse_variants_and_add_elem() -> Re
         },
     ));
     let pl = host.db().places.get(lid).ok_or("pl")?;
-    assert!(pl.density.unwrap_or(0.0) > d_before + 0.1);
+    // RC16-5A-17: `abode_vein_core` appends `qi["layer3"]` without mutating base `pl.density`.
+    assert!((pl.density.unwrap_or(0.0) - d_before).abs() < 1e-6);
     let l3 = pl
         .qi
         .as_ref()

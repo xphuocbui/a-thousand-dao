@@ -61,4 +61,16 @@ total_events_count: number,
 /**
  * Active dynamic era identifier when known.
  */
-active_era_id?: string | null, };
+active_era_id?: string | null, 
+/**
+ * Count of currently active sect wars (`IC-W16-M1-10`).
+ */
+active_war_count: number, 
+/**
+ * Count of active emergent drama arcs (`IC-W16-M1-10`).
+ */
+active_drama_count: number, 
+/**
+ * Count of active regional markets (`IC-W16-M1-10`).
+ */
+active_market_count: number, };

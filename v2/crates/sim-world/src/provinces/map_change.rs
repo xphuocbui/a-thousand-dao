@@ -3,7 +3,7 @@
 //! Mirrors `src/gameplay/world/map_change.gd`.
 
 use serde_json::{Map, Value, json};
-use sim_core::{OrdMap, PlaceId, RegionId, fnv1a_32_str, gmath};
+use sim_core::{GodotPcg32, OrdMap, PlaceId, RegionId, gmath};
 use sim_data::PlaceRecord;
 use sim_state::{WorldDb, parse_prefixed_id};
 
@@ -66,8 +66,14 @@ pub fn realm_state(place: &PlaceRecord, t: i64, game_seed: &str) -> RealmCycleSt
         .unwrap_or(120)
         .max(1);
     let open_n = cy.get("open_seasons").and_then(Value::as_i64).unwrap_or(4);
-    let hash = fnv1a_32_str(&format!("{game_seed}:cycle:{}", place.name));
-    let offset = i64::from(hash) % every;
+    let offset = if every <= 1 {
+        0
+    } else {
+        let hi = (every.min(i64::from(i32::MAX)) - 1) as i32;
+        i64::from(
+            GodotPcg32::keyed_str(&format!("{game_seed}:cycle:{}", place.name)).randi_range(0, hi),
+        )
+    };
     let phase = gmath::posmod(t + offset, every);
     let is_open = phase < open_n;
     RealmCycleState {
@@ -253,6 +259,8 @@ pub fn transfer(
     season: u32,
     cause: &str,
 ) -> bool {
+    let clean_sect = sect_id.trim();
+    let holder_val = (!clean_sect.is_empty()).then(|| Value::String(clean_sect.to_owned()));
     let (before, rec_name, place_ids_str) = if let Ok(rid) = target_id.parse::<RegionId>() {
         let Some(reg) = db.regions.get_mut(rid) else {
             return false;
@@ -263,7 +271,7 @@ pub fn transfer(
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_owned();
-        reg.holder = Some(Value::String(sect_id.to_owned()));
+        reg.holder = holder_val.clone();
         (prev, reg.name.clone(), reg.places.clone())
     } else if let Some(pl_id) = parse_prefixed_id::<PlaceId>("l", target_id) {
         let Some(place) = db.places.get_mut(pl_id) else {
@@ -275,8 +283,8 @@ pub fn transfer(
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_owned();
-        place.holder = Some(Value::String(sect_id.to_owned()));
-        place.territory = Some(Value::String(sect_id.to_owned()));
+        place.holder = holder_val.clone();
+        place.territory = holder_val.clone();
         (prev, place.name.clone(), vec![target_id.to_owned()])
     } else {
         return false;
@@ -286,15 +294,16 @@ pub fn transfer(
         if let Some(pl_id) = parse_prefixed_id::<PlaceId>("l", pid_s)
             && let Some(place) = db.places.get_mut(pl_id)
         {
-            place.holder = Some(Value::String(sect_id.to_owned()));
-            place.territory = Some(Value::String(sect_id.to_owned()));
+            place.holder = holder_val.clone();
+            place.territory = holder_val.clone();
         }
     }
 
-    on_holder_changed(db, target_id, &before, sect_id, is_conquest_cause(cause));
+    on_holder_changed(db, target_id, &before, clean_sect, is_conquest_cause(cause));
 
-    if target_id.parse::<RegionId>().is_ok()
-        && let Ok(dest_sid) = sect_id.parse::<sim_core::SectId>()
+    if !clean_sect.is_empty()
+        && target_id.parse::<RegionId>().is_ok()
+        && let Ok(dest_sid) = clean_sect.parse::<sim_core::SectId>()
         && db
             .sects
             .get(dest_sid)
@@ -304,11 +313,15 @@ pub fn transfer(
         crate::economy::world_economy::invalidate_market_links_cache(db);
     }
 
-    let sect_name = sect_id
-        .parse::<sim_core::SectId>()
-        .ok()
-        .and_then(|sid| db.sects.get(sid))
-        .map_or_else(|| sect_id.to_owned(), |s| s.name.clone());
+    let sect_name = if clean_sect.is_empty() {
+        String::new()
+    } else {
+        clean_sect
+            .parse::<sim_core::SectId>()
+            .ok()
+            .and_then(|sid| db.sects.get(sid))
+            .map_or_else(|| clean_sect.to_owned(), |s| s.name.clone())
+    };
     let clean_cause = cause.trim();
     let tc_key = if is_conquest_cause(clean_cause) {
         "history.territory_change_conquest"
@@ -319,7 +332,19 @@ pub fn transfer(
     } else {
         "history.territory_change"
     };
-    let (en, vi) = if clean_cause.is_empty() {
+    let (en, vi) = if clean_sect.is_empty() {
+        if clean_cause.is_empty() {
+            (
+                format!("{rec_name} became unclaimed."),
+                format!("{rec_name} trở thành vô chủ."),
+            )
+        } else {
+            (
+                format!("{rec_name} became unclaimed ({clean_cause})."),
+                format!("{rec_name} trở thành vô chủ ({clean_cause})."),
+            )
+        }
+    } else if clean_cause.is_empty() {
         (
             format!("{rec_name} passed to {sect_name}."),
             format!("{rec_name} thuộc về {sect_name}."),
@@ -330,13 +355,16 @@ pub fn transfer(
             format!("{rec_name} thuộc về {sect_name} ({clean_cause})."),
         )
     };
-    let mut people = vec![sect_id.to_owned()];
+    let mut people = Vec::new();
+    if !clean_sect.is_empty() {
+        people.push(clean_sect.to_owned());
+    }
     if !before.is_empty() {
         people.push(before.clone());
     }
     let mut data = Map::new();
     data.insert("from".to_owned(), json!(before));
-    data.insert("to".to_owned(), json!(sect_id));
+    data.insert("to".to_owned(), json!(clean_sect));
     data.insert("cause".to_owned(), json!(clean_cause));
     data.insert("text_key".to_owned(), json!(tc_key));
     let _ = log_bilingual(

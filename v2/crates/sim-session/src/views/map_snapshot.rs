@@ -4,13 +4,16 @@
 #[path = "map_outliner.rs"]
 mod map_outliner;
 
-pub(crate) use map_outliner::{OutlinerCtx, resolve_outliner_entry};
+pub(crate) use map_outliner::{
+    OutlinerCtx, non_empty_str, non_empty_value_str, parse_tile_value, resolve_outliner_entry,
+    resolve_player_and_abode_tiles,
+};
 
 use std::collections::BTreeMap;
 
 use serde_json::Value;
 use sim_api::{FrontendBlock, MapTravelerCluster, TravelerScope};
-use sim_core::{IdKey, OrdMap, PersonId, PlaceId, SectId};
+use sim_core::{IdKey, OrdMap, PlaceId, SectId};
 use sim_data::{DataVal, GameData, PersonRecord};
 use sim_state::{SessionState, WorldDb, parse_prefixed_id};
 
@@ -74,7 +77,7 @@ pub(crate) fn filter_visible_place_tiles(
 }
 
 /// True when `place_ref` names a live `db.places` row that is absent from the visible tile index.
-fn is_fogged_place(
+pub(super) fn is_fogged_place(
     place_ref: Option<&str>,
     db: &WorldDb,
     visible_tiles: &OrdMap<u32, [i32; 2]>,
@@ -361,6 +364,10 @@ pub(crate) fn can_see_npc_agency(
     game_data: Option<&GameData>,
     abs_season: i64,
 ) -> bool {
+    // RC16-5C-27 (`game_query.gd:18578-18579`): the player is always visible to themselves.
+    if person.is_player || (!session.player_id.is_empty() && person.id == session.player_id) {
+        return true;
+    }
     let reveal_att = game_data
         .and_then(|gd| gd.npc_agency.config.get("ambition_reveal_attitude"))
         .and_then(DataVal::as_i64)
@@ -422,11 +429,18 @@ pub(crate) fn build_traveler_clusters(
         .map(|(_, t)| *t)
         .filter(|t| !visible_tiles.contains(t))
         .collect();
-    let mut watched: OrdMap<&str, ()> = frontend
-        .outliner_pins
-        .iter()
-        .map(|p| (p.as_str(), ()))
-        .collect();
+    // RC16-5C-08 (`game_query.gd:19039-19040, 19081-19086`): in Observer mode, populate
+    // `TravelerScope::Watched` from observer watchlists & `p.observer_watched` ONLY, never merging
+    // Mortal `frontend.outliner_pins`.
+    let mut watched: OrdMap<&str, ()> = if is_observer {
+        OrdMap::new()
+    } else {
+        frontend
+            .outliner_pins
+            .iter()
+            .map(|p| (p.as_str(), ()))
+            .collect()
+    };
     for (tid, kind) in watched_targets.iter() {
         if matches!(kind.as_str(), "person" | "npc" | "") {
             watched.insert(tid.as_str(), ());
@@ -442,6 +456,29 @@ pub(crate) fn build_traveler_clusters(
         for v in arr {
             if let Some(id) = non_empty_trim(v.as_str()) {
                 watched.insert(id, ());
+            }
+        }
+    }
+    if is_observer {
+        if let Some(arr) = db
+            .world
+            .w_observer_state
+            .as_ref()
+            .and_then(|m| m.get("watchlist_npcs"))
+            .and_then(Value::as_array)
+        {
+            for v in arr {
+                let raw = v.as_str().or_else(|| v.get("id").and_then(Value::as_str));
+                if let Some(id) = non_empty_trim(raw) {
+                    watched.insert(id, ());
+                }
+            }
+        }
+        for &pid in db.living() {
+            if let Some(p) = db.people.get(pid)
+                && p.observer_watched == Some(true)
+            {
+                watched.insert(p.id.as_str(), ());
             }
         }
     }
@@ -629,6 +666,37 @@ pub(crate) fn lookup_place_tile(
         .copied()
 }
 
+/// Aggregates province `qi` density and `has_market` across `seat` and all `prov.places`
+/// so seatless provinces keep live Qi density and `+0.15` market uplift (`P1-S2`).
+pub(crate) fn province_qi_and_market(
+    db: &WorldDb,
+    prov: &sim_data::ProvinceRecord,
+    seat: Option<&sim_data::PlaceRecord>,
+) -> (f64, bool) {
+    let place_qi = |p: &sim_data::PlaceRecord| -> Option<f64> {
+        p.qi.as_ref()
+            .and_then(|q| q.get("land_density"))
+            .and_then(Value::as_f64)
+            .or(p.density)
+            .filter(|v| v.is_finite())
+    };
+    let mut qi = seat.and_then(place_qi).unwrap_or(0.0);
+    let mut has_mkt = seat.and_then(|p| p.market) == Some(true);
+    for ps in &prov.places {
+        let Some(pl) = parse_prefixed_id::<PlaceId>("l", ps).and_then(|lid| db.places.get(lid))
+        else {
+            continue;
+        };
+        if let Some(q) = place_qi(pl) {
+            qi = qi.max(q);
+        }
+        if pl.market == Some(true) {
+            has_mkt = true;
+        }
+    }
+    (qi, has_mkt)
+}
+
 /// True when an NPC arc record is in any closed state, regardless of letter case.
 pub(crate) fn is_arc_closed(arc: &Value) -> bool {
     arc.get("state")
@@ -687,59 +755,4 @@ fn collect_arc_role_ids(db: &WorldDb) -> OrdMap<&str, ()> {
         }
     }
     out
-}
-
-pub(crate) fn resolve_player_and_abode_tiles(
-    session: &SessionState,
-    db: &WorldDb,
-    all_place_tiles: &OrdMap<u32, [i32; 2]>,
-    place_tiles: &OrdMap<u32, [i32; 2]>,
-) -> (Option<[i32; 2]>, Option<[i32; 2]>) {
-    let Ok(player_id) = session.player_id.parse::<PersonId>() else {
-        return (None, None);
-    };
-    let Some(player) = db.people.get(player_id) else {
-        return (None, None);
-    };
-    // The player always sees where they stand, even inside a secret realm (`game_query.gd::here`).
-    let player_tile = lookup_place_tile(player.location_id.as_deref(), all_place_tiles);
-    let abode_tile = player
-        .abode_slot
-        .as_ref()
-        .and_then(|slot| {
-            let pid = slot
-                .get("place_id")
-                .or_else(|| slot.get("place"))
-                .and_then(Value::as_str);
-            if is_fogged_place(pid, db, place_tiles) {
-                return None;
-            }
-            lookup_place_tile(pid, place_tiles).or_else(|| parse_tile_value(slot.get("tile")))
-        })
-        .or_else(|| {
-            let home = player
-                .abode_grade
-                .filter(|&g| g > 0)
-                .and(player.home_id.as_deref());
-            lookup_place_tile(home, place_tiles)
-        });
-    (player_tile, abode_tile)
-}
-
-pub(crate) fn non_empty_str(s: &str) -> Option<String> {
-    (!s.is_empty()).then(|| s.to_owned())
-}
-
-pub(crate) fn non_empty_value_str(v: Option<&Value>) -> Option<String> {
-    v.and_then(Value::as_str).and_then(non_empty_str)
-}
-
-pub(crate) fn parse_tile_value(value: Option<&Value>) -> Option<[i32; 2]> {
-    let arr = value?.as_array().filter(|a| a.len() >= 2)?;
-    let n = |v: &Value| {
-        v.as_i64()
-            .and_then(|x| i32::try_from(x).ok())
-            .or_else(|| v.as_f64().map(|f| f as i32))
-    };
-    Some([n(&arr[0])?, n(&arr[1])?])
 }

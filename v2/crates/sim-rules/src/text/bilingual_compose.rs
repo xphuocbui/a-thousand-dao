@@ -73,9 +73,22 @@ impl Lang {
     }
 }
 
-/// Cleans what empty tokens leave behind and capitalises the first letter of every sentence.
-pub(super) fn tidy_line(line: &str) -> String {
-    let mut s = line.trim_start_matches(", ").to_owned();
+/// Cleans what empty tokens leave behind and capitalises sentence starts.
+///
+/// Under `is_pseudo = true` (`en_PSEUDO`), peels `««...»»` wrappers before trimming orphan
+/// leading `", "` and capitalizing the first letter (for empty `{vocative_lead}` lines), while
+/// skipping post-stop uppercasing so Formula F3 stressed/pad glyphs are never mutated.
+pub(super) fn tidy_line_with_mode(line: &str, is_pseudo: bool) -> String {
+    let (prefix, inner, suffix) = if is_pseudo {
+        let (p, r) = line
+            .strip_prefix("««")
+            .map_or(("", line), |rest| ("««", rest));
+        let (c, s) = r.strip_suffix("»»").map_or((r, ""), |core| (core, "»»"));
+        (p, c, s)
+    } else {
+        ("", line, "")
+    };
+    let mut s = inner.trim_start_matches(", ").to_owned();
     for (from, to) in [
         ("  ", " "),
         (", ,", ","),
@@ -88,7 +101,8 @@ pub(super) fn tidy_line(line: &str) -> String {
             s = s.replace(from, to);
         }
     }
-    let mut out = String::with_capacity(s.len());
+    let mut out = String::with_capacity(prefix.len() + s.len() + suffix.len());
+    out.push_str(prefix);
     let mut at_start = true;
     let mut after_stop = false;
     let mut after_colon_space = false;
@@ -100,7 +114,7 @@ pub(super) fn tidy_line(line: &str) -> String {
             after_colon_space = false;
             continue;
         }
-        if (after_stop && c == ' ') || (after_colon_space && c == '"') {
+        if !is_pseudo && ((after_stop && c == ' ') || (after_colon_space && c == '"')) {
             at_start = true;
         } else if !c.is_whitespace() && c != '"' {
             at_start = false;
@@ -109,6 +123,7 @@ pub(super) fn tidy_line(line: &str) -> String {
         after_stop = matches!(c, '.' | '?' | '!');
         out.push(c);
     }
+    out.push_str(suffix);
     out
 }
 
@@ -122,9 +137,6 @@ pub(super) fn compose_reply_vi(req: &DialogueRenderReq<'_>, rumour: &str) -> Str
         req.place_name
     };
     match (req.verb, req.result) {
-        ("news" | "drink_with", _) if !rumour.is_empty() => {
-            format!("{npc} hạ giọng nói tại {place}: {rumour}.")
-        }
         ("dao_lu", "accept") => {
             format!("{npc} khẽ gật đầu, cùng {player} kết ước đạo lữ dưới trăng tại {place}.")
         }
@@ -134,6 +146,9 @@ pub(super) fn compose_reply_vi(req: &DialogueRenderReq<'_>, rumour: &str) -> Str
         }
         ("brotherhood", "refuse") => format!("{npc} cho rằng duyên kết nghĩa vẫn chưa đủ."),
         (_, "refuse") => format!("{npc} tỏ vẻ dè dặt, khéo léo từ chối."),
+        ("news" | "drink_with", _) if !rumour.is_empty() => {
+            format!("{npc} hạ giọng nói tại {place}: {rumour}.")
+        }
         _ => format!("{npc} khẽ gật đầu."),
     }
 }
@@ -175,7 +190,8 @@ pub(super) fn compose_reply_en(
     }
     let body = match req.verb {
         "greet" => {
-            let idx = keyed_index(&format!("dlg_en:{}:greet:{tone}", req.seed_key), 3);
+            let seed_nfc = sim_core::text_norm::to_nfc(req.seed_key);
+            let idx = keyed_index(&format!("dlg_en:{seed_nfc}:greet:{tone}"), 3);
             match (req.band, idx) {
                 ("hostile" | "cold", _) => {
                     format!("{npc} gives {player} no more than a curt nod at {place}.")

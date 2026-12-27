@@ -180,7 +180,7 @@ fn rc15_5b_01_finalize_sandbox_death_works_after_every_real_death_path() -> Test
         assert!(s.player_id.is_empty() && !s.life_over);
         assert_eq!(s.playthrough_status, "observer");
         let mode = observer_flag(&host, "session_mode");
-        assert_eq!(mode, Some(json!("OBSERVER")));
+        assert_eq!(mode, Some(json!("OBSERVER_GOD")));
         refused(&mut host, simple("finalize_sandbox_death"), "no_player")?;
         // The world goes on without its former host.
         host.step_with_observer(true, "observer", None);
@@ -195,8 +195,12 @@ fn rc15_5b_01_finalize_sandbox_death_works_after_every_real_death_path() -> Test
 fn rc15_5b_02_new_game_never_inherits_the_previous_worlds_winter_ratings() -> TestRes {
     let mut used = y200(true)?;
     ok(&mut used, detach())?;
-    while used.season() != 3 {
+    // RC16-5B-07: observer ratings fire on the anchored stride season.
+    for _ in 0..6 {
         used.step_with_observer(true, "observer", None);
+        if !used.session().rating_pending.panels.is_empty() {
+            break;
+        }
     }
     assert!(!used.session().rating_pending.panels.is_empty());
     let mut fresh = SimHost::new(5);

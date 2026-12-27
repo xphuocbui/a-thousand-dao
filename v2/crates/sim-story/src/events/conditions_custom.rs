@@ -457,11 +457,18 @@ fn eval_sect(cond_type: &str, payload: &Value, env: &ConditionEnv<'_>, db: &Worl
     }
 }
 
-/// True when `sect_id` fights any open war.
+/// True when `sect_id` fights any open war (`RC16-4A-P2-08`: checks `status == "active"`,
+/// alternate keys `a`/`d`/`attacker`/`defender`/`b`, and both `Array` & `Object` `s.wars`).
 #[must_use]
 pub fn sect_at_war(db: &WorldDb, sect_id: &str) -> bool {
+    if sect_id.is_empty() {
+        return false;
+    }
     let sides = |w: &Value| {
-        ["a", "d"]
+        if w.get("status").and_then(Value::as_str).unwrap_or("active") != "active" {
+            return false;
+        }
+        ["a", "d", "attacker", "defender", "b"]
             .iter()
             .any(|k| w.get(*k).and_then(Value::as_str) == Some(sect_id))
     };
@@ -476,12 +483,10 @@ pub fn sect_at_war(db: &WorldDb, sect_id: &str) -> bool {
     if let Ok(sid) = sect_id.parse::<sim_core::SectId>()
         && let Some(s) = db.sects.get(sid)
     {
-        if s.wars
-            .as_ref()
-            .and_then(Value::as_array)
-            .is_some_and(|a| !a.is_empty())
-        {
-            return true;
+        match s.wars.as_ref() {
+            Some(Value::Array(a)) if !a.is_empty() => return true,
+            Some(Value::Object(m)) if !m.is_empty() => return true,
+            _ => {}
         }
         if s.relation
             .as_ref()

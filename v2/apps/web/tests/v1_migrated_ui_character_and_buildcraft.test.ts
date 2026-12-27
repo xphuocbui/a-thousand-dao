@@ -145,6 +145,8 @@ function makeCharacter(overrides: Partial<CharacterView> = {}): CharacterView {
       { slot: "main", tech_id: "hoa_viem_quyet", name: "Hỏa Viêm Quyết", layer: 1, elements: ["hoa"], tech_kind: "main" },
       { slot: "aux:0", tech_id: "than_hanh_buoc", name: "Thần Hành Bước", layer: 2, elements: ["kim"], tech_kind: "aux" },
     ],
+    plain_arts: [],
+    qualified_variant_elems: [],
     formation: { diagram_name: "Thanh Liên Trận", slotted_arts: 3 },
     ties: [{ target_id: "p2", target_name: "Tô Bạch", relation: "ket_nghia", score: 78 }],
     ...overrides,
@@ -279,7 +281,7 @@ describe("U09.2: Character Logic — Backlash Formula, Cong Phap Slot Eligibilit
   it("renders CharacterOverviewTab with dan_doc exemption vs penalty and tam_ma backlash, and CharacterCongPhapEditor read-only for NPC/locked", () => {
     const normalHtml = renderToStaticMarkup(createElement(CharacterOverviewTab, { data: makeCharacter(), lang: "en" }));
     assert.ok(normalHtml.includes("Lâm Thanh Kiếm"));
-    assert.ok(normalHtml.includes("20% cult. penalty"), "dan_doc=40 renders 20% cultivation penalty");
+    assert.ok(normalHtml.includes("20% pill penalty"), "dan_doc=40 renders 20% pill penalty");
     assert.ok(normalHtml.includes("backlash 25%"), "tam_ma=35, dao_tam=20 renders backlash 25%");
 
     const exemptChar = makeCharacter({
@@ -307,10 +309,10 @@ describe("U09.3: 36-Verb Interact Tab, BuildPreflightStrip (E7-E10) & PerkPicker
       fs.readFileSync(path.join(REPO_ROOT, "assets/data/npc_interactions.json"), "utf8"),
     ) as { verbs: Array<{ id: string }> };
     assert.equal(shipped.verbs.length, 36);
-    assert.equal(NPC_INTERACTION_CATALOG.length, 36);
+    assert.equal(NPC_INTERACTION_CATALOG.length, 37);
     assert.deepEqual(
       NPC_INTERACTION_CATALOG.map((v) => v.id).sort(),
-      shipped.verbs.map((v) => v.id).sort(),
+      [...shipped.verbs.map((v) => v.id), "call_favour"].sort(),
     );
     assert.equal(INTERACT_VERB_CATEGORIES.length, 5);
 
@@ -323,7 +325,7 @@ describe("U09.3: 36-Verb Interact Tab, BuildPreflightStrip (E7-E10) & PerkPicker
         assert.equal(v.confirm, true, `Hostile/bond verb ${v.id} must require confirm`);
       }
     }
-    assert.deepEqual(Object.fromEntries(counts), { social: 13, trade: 7, martial: 7, bonds: 7, sect: 2 });
+    assert.deepEqual(Object.fromEntries(counts), { social: 13, trade: 8, martial: 7, bonds: 7, sect: 2 });
 
     assert.deepEqual(buildInteractNpcCommand("p9", "gift", "10"), {
       kind: "interact_npc",
@@ -405,7 +407,7 @@ describe("U09.3: 36-Verb Interact Tab, BuildPreflightStrip (E7-E10) & PerkPicker
     const perkSrc = readSrc("ui/overlays/PerkPickerOverlay.tsx");
     assert.ok(perkSrc.includes('zLayer: "z7"'));
     assert.ok(perkSrc.includes('kind: "commit_perk"'));
-    assert.ok(perkSrc.includes("onClick={hasPendingOffers ? undefined : onClose}"));
+    assert.ok(perkSrc.includes("scrimClose={!hasPendingOffers}") && perkSrc.includes("!hasPendingOffers ? { onClose } : {}"));
     assert.ok(perkSrc.includes('role="radiogroup"') && perkSrc.includes('ev.key === "ArrowRight"'));
     for (const perkId of [
       "dao_cot",

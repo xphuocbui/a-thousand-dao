@@ -296,7 +296,7 @@ fn w13_4a_p2_p3_parity_suite() {
     assert!(p2.npc_traits.as_ref().is_some_and(|nt| {
         nt.gained
             .iter()
-            .any(|g| g.id == "renowned" && g.expires == -1)
+            .any(|g| g.id == "renowned" && g.expires == 4820 + 40 && !g.authored)
     }));
 
     let mut era_year = 1355;

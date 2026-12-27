@@ -3,66 +3,52 @@
  * - Always-available HUD feedback: `AlertRow`, `SeasonPauseBanner`, `ToastStack`, `OnboardingHintBanner`
  * - Observer Mode chrome: `ObserverClockBar`, `ObserverSpotlightStrip`, `ObserverWatchlistPopover`, `ObserverWorldPulseDock`
  *
- * Named exports only so `overlay_registry.ts` skips this mount helper.
- * Strictly zero raw `#hex` literals, `fontSize >= 10px`, and dual 720p/1080p safe spacing.
+ * Uses `hud_layout_math.ts` for v1 `78px`/`108px` alert top anchor, open-lane centering when
+ * left windows are open (`06_character.png`), and dynamic hint clearance above `MapBottomBar`.
+ * Decouples `OnboardingHintBanner` dismissal strictly from `frontend.first_steps_dismissed` (`V03-07`).
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
-  CharacterView,
-  FrontendBlock,
-  ObserverDashboardView,
-  PendingModalView,
-  PlaceDetailView,
-  WorldSummaryView,
+  CharacterView, FrontendBlock, ObserverDashboardView, PendingModalView, PlaceDetailView, WorldSummaryView,
 } from "@ttd/bridge-types";
 import { playUiCue } from "../../audio/index.js";
 import { PSEUDO_LOCALE } from "../../l10n/index.js";
 import { formatSeason, uiText, type UiLang } from "../components/panel_styles.js";
-import {
-  fetchWindowView,
-  formatUserCommandError,
-  jumpToProvinceTile,
-} from "../components/window_runtime.js";
+import { fetchWindowView, formatUserCommandError, jumpToProvinceTile } from "../components/window_runtime.js";
 import { AlertRow } from "../hud/AlertRow.js";
 import {
-  ObserverClockBar,
-  ObserverWatchlistPopover,
-  type ObserverClockSpeed,
-  type PulseFeedRow,
-  type WatchlistEntry,
+  buildDefaultOnboardingHint,
+  computeAlertTopAnchorPx,
+  computeBottomLaneBounds,
+  computeHintBottomPx,
+  computeOpenLaneBounds,
+} from "../hud/hud_layout_math.js";
+import {
+  ObserverClockBar, ObserverWatchlistPopover,
+  type ObserverClockSpeed, type PulseFeedRow, type WatchlistEntry,
 } from "../hud/ObserverHudSuite.js";
 import {
-  HudErrorBanner,
-  ObserverSideChrome,
-  routeWatchEntityToShell,
-  unwatchObserverEntity,
+  HudErrorBanner, ObserverSideChrome, exitObserverPeek, isObserverPeekSession,
+  notifyObserverPeekReadOnly, routeWatchEntityToShell, unwatchObserverEntity,
 } from "./hud_overlays_observer.js";
-import {
-  OnboardingHintBanner,
-  type OnboardingHintDescriptor,
-} from "../hud/OnboardingHintBanner.js";
-import {
-  SeasonPauseBanner,
-  type SeasonPausePayload,
-} from "../hud/SeasonPauseBanner.js";
+import { OnboardingHintBanner, type OnboardingHintDescriptor } from "../hud/OnboardingHintBanner.js";
+import { SeasonPauseBanner, type SeasonPausePayload } from "../hud/SeasonPauseBanner.js";
 import { ToastStack, type ToastItem } from "../hud/ToastStack.js";
 import type { ObserverSpeed } from "../turn/TurnControls.js";
 import { resolveStorytellerPresetLabel } from "./storyteller_presets.js";
 import {
-  buildHudAlerts,
-  buildSpotlightEntries,
-  buildWatchlistGroups,
-  classifyHeadline,
-  computePendingSig,
-  evaluateRunUntilStop,
-  normalizePausePreset,
-  persistObserverAutoPause,
-  readDismissedHint,
-  saveDismissedHint,
-  type RunUntilState,
+  buildHudAlerts, buildPulseFeedRows, buildSpotlightEntries, buildWatchlistGroups, computePendingSig,
+  createRunUntilState, evaluateRunUntilStop, normalizePausePreset, persistObserverAutoPause,
+  readDismissedHint, saveDismissedHint, type RunUntilState,
 } from "./hud_overlays_helpers.js";
+import {
+  applyAutoPausePreset, toggleAutoPauseTrigger,
+  type AutoPausePresetId, type AutoPauseTriggerKey, type NamedAutoPausePresetId,
+} from "./observer_auto_pause_presets.js";
+import type { ObserverHotkeyAction } from "../hud/shell_hotkeys_helpers.js";
 import { useSimSession } from "../hud/use_world_session.js";
+import { useActiveFullScreenKind } from "../shell/WindowHostFooterContext.js";
 
 export interface HudOverlaysMountProps {
   readonly locale: string;
@@ -70,6 +56,9 @@ export interface HudOverlaysMountProps {
   readonly busy: boolean;
   readonly reducedMotion: boolean;
   readonly revision: number;
+  readonly worldResetNonce?: number;
+  readonly newPlayerHints?: boolean;
+  readonly quietSeasonMode?: string;
   readonly summary: WorldSummaryView | null;
   readonly player: CharacterView | null;
   readonly errorMessage: string | null;
@@ -78,8 +67,15 @@ export interface HudOverlaysMountProps {
   readonly observerRunning: boolean;
   readonly activeSpeed: ObserverSpeed;
   readonly hasActiveOverlay: boolean;
+  readonly hideOnboardingHint?: boolean;
+  readonly activeFullScreenKind?: string | null;
+  readonly mapContextOpen?: boolean;
+  readonly viewportWidth?: number;
+  readonly leftWindowWidthPx?: number;
+  readonly mapBarHeightPx?: number;
   readonly onSetObserverRunning: (running: boolean) => void;
   readonly onSelectSpeed: (speed: ObserverSpeed) => void;
+  readonly onSelectMapLens?: (lensId: string) => void;
   readonly onNextSeason: (observerOnly?: boolean) => void;
   readonly onObserverModeChange?: (active: boolean) => void;
   readonly onOpenOverlay: (id: string, subject?: string, payload?: unknown) => void;
@@ -88,25 +84,12 @@ export interface HudOverlaysMountProps {
 
 /** Mounts live HUD notifications, contextual onboarding hint, alerts, and Observer Mode chrome. */
 export function HudOverlaysMount({
-  locale,
-  devMode,
-  busy,
-  reducedMotion,
-  revision,
-  summary,
-  player,
-  errorMessage,
-  onDismissError,
-  onUpdateFrontend,
-  observerRunning,
-  activeSpeed,
-  hasActiveOverlay,
-  onSetObserverRunning,
-  onSelectSpeed,
-  onNextSeason,
-  onObserverModeChange,
-  onOpenOverlay,
-  onOpenWindow,
+  locale, devMode, busy, reducedMotion, revision, worldResetNonce = 0, newPlayerHints = true,
+  summary, player, errorMessage, onDismissError, onUpdateFrontend, observerRunning, activeSpeed,
+  hasActiveOverlay, hideOnboardingHint = false, activeFullScreenKind: activeFullScreenKindProp, mapContextOpen = false,
+  viewportWidth = 1920, leftWindowWidthPx = 0, mapBarHeightPx = 0,
+  onSetObserverRunning, onSelectSpeed, onSelectMapLens, onNextSeason,
+  onObserverModeChange, onOpenOverlay, onOpenWindow,
 }: HudOverlaysMountProps) {
   const lang: UiLang =
     locale === "vi" || locale === "zh_CN" || locale === PSEUDO_LOCALE ? locale : "en";
@@ -122,13 +105,17 @@ export function HudOverlaysMount({
   const [spoilerSafe, setSpoilerSafe] = useState<boolean>(
     () => summary?.frontend.observer_auto_pause.spoiler_safe_duels ?? true,
   );
-  const [pausePreset, setPausePreset] = useState<"quiet" | "story" | "everything">(() =>
+  const [pausePreset, setPausePreset] = useState<AutoPausePresetId>(() =>
     normalizePausePreset(summary?.frontend.observer_auto_pause.preset),
   );
-  const { postCommand } = useSimSession();
+  const [autoPauseConfig, setAutoPauseConfig] = useState<FrontendBlock["observer_auto_pause"] | null>(
+    () => summary?.frontend.observer_auto_pause ?? null,
+  );
+  const { postCommand, activeOverlays } = useSimSession();
   const [observerData, setObserverData] = useState<ObserverDashboardView | null>(null);
   const [pendingModal, setPendingModal] = useState<PendingModalView | null>(null);
   const [runUntilState, setRunUntilState] = useState<RunUntilState | null>(null);
+  const [obsRefreshNonce, setObsRefreshNonce] = useState(0);
   const lastAutoOpenedSigRef = useRef<string>("");
   const toastSeqRef = useRef(0);
   const followSeqRef = useRef(0);
@@ -141,14 +128,23 @@ export function HudOverlaysMount({
   const hasWorld = summary !== null && summary.living_count > 0;
   const seasonStamp = summary !== null ? `${summary.year}:${summary.season}` : "";
 
-  // Hydrate observer auto-pause prefs strictly from `summary.frontend.observer_auto_pause` (`RC08-P1-17`).
+  useEffect(() => {
+    if (worldResetNonce <= 0) return;
+    setFollowedPid(""); setRunUntilState(null); setWatchlistOpen(false); setPausePayload(null);
+    lastAutoOpenedSigRef.current = "";
+  }, [worldResetNonce]);
   useEffect(() => {
     const auto = summary?.frontend.observer_auto_pause;
     if (auto === undefined) return;
-    autoPauseDraftRef.current = auto;
-    setSpoilerSafe(auto.spoiler_safe_duels);
+    autoPauseDraftRef.current = auto; setAutoPauseConfig(auto); setSpoilerSafe(auto.spoiler_safe_duels);
     setPausePreset(normalizePausePreset(auto.preset));
-  }, [summary?.frontend.observer_auto_pause.preset, summary?.frontend.observer_auto_pause.spoiler_safe_duels]);
+  }, [summary?.frontend.observer_auto_pause, worldResetNonce]);
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const onResetHints = (): void => setHintDismissed(false);
+    window.addEventListener("ttd:reset-seen-hints", onResetHints);
+    return () => window.removeEventListener("ttd:reset-seen-hints", onResetHints);
+  }, []);
 
   useEffect(() => { setSnoozedAlerts(new Set()); }, [seasonStamp]);
 
@@ -175,9 +171,9 @@ export function HudOverlaysMount({
       { autoImportWorld: false },
     ).then((res) => { if (!cancelled) setPendingModal(res); }).catch(() => undefined);
     return () => { cancelled = true; };
-  }, [revision, hasWorld]);
+  }, [revision, hasWorld, obsRefreshNonce]);
 
-  // Pause auto-advance & auto-open newly arriving blocking Z7 modals once per signature (`RC608-P0-03`).
+  // Pause auto-advance & auto-open newly arriving blocking Z7 modals once per signature.
   useEffect(() => {
     const p = pendingModal?.payload;
     const sig = computePendingSig(pendingModal);
@@ -185,17 +181,18 @@ export function HudOverlaysMount({
       lastAutoOpenedSigRef.current = "";
       return;
     }
+    if (observerData?.observer_mode && p.kind === "life_over") return;
     if (sig === lastAutoOpenedSigRef.current) return;
     lastAutoOpenedSigRef.current = sig;
     onSetObserverRunning(false);
     setRunUntilState(null);
-    if (p.kind === "perk_picker") onOpenOverlay("perk_picker");
+    if (p.kind === "perk_picker") onOpenOverlay("perk_picker", "", p);
     else if (p.kind === "way_glimpse") onOpenWindow("dao_do", "", "the_way");
     else if (p.kind === "tribulation_reward") onOpenWindow("tribulation", "", "");
-    else onOpenOverlay("event_modal");
-  }, [onOpenOverlay, onOpenWindow, onSetObserverRunning, pendingModal]);
+    else onOpenOverlay("event_modal", "", p);
+  }, [observerData?.observer_mode, onOpenOverlay, onOpenWindow, onSetObserverRunning, pendingModal]);
 
-  // Real Observer `Run Until...` predicate & 40-season safety cap evaluator (`RC608-P1-13`).
+  // Real Observer `Run Until...` predicate & 40-season safety cap evaluator.
   useEffect(() => {
     if (runUntilState === null) return;
     if (!observerRunning) {
@@ -248,7 +245,6 @@ export function HudOverlaysMount({
       setPausePayload(detail ?? null);
     };
     const onMapCtx = (ev: Event): void => {
-      // Defense-in-depth: ignore map right-click when settings/fullscreen/modal is covering the map (`RC08-P3-04`).
       if (hasActiveOverlayRef.current) return;
       const d = (ev as CustomEvent<Record<string, unknown> | undefined>).detail;
       if (d === undefined) return;
@@ -270,42 +266,21 @@ export function HudOverlaysMount({
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const handleToggleSpoilerSafe = useCallback(
-    (enabled: boolean): void => {
-      const prev = autoPauseDraftRef.current ?? summary?.frontend.observer_auto_pause ?? null;
-      if (prev === null) return;
-      const merged: FrontendBlock["observer_auto_pause"] = { ...prev, spoiler_safe_duels: enabled };
+  const commitAutoPause = useCallback(
+    (next: FrontendBlock["observer_auto_pause"], prev: FrontendBlock["observer_auto_pause"]): void => {
       const reqSeq = ++autoPauseSeqRef.current;
-      autoPauseDraftRef.current = merged;
-      setSpoilerSafe(enabled);
+      autoPauseDraftRef.current = next;
+      setAutoPauseConfig(next);
+      setSpoilerSafe(next.spoiler_safe_duels);
+      setPausePreset(normalizePausePreset(next.preset));
       void persistObserverAutoPause(
         summary,
-        merged,
+        next,
         () => {
           if (autoPauseSeqRef.current !== reqSeq) return;
           autoPauseDraftRef.current = prev;
+          setAutoPauseConfig(prev);
           setSpoilerSafe(prev.spoiler_safe_duels);
-        },
-        onUpdateFrontend,
-      );
-    },
-    [onUpdateFrontend, summary],
-  );
-
-  const handleChangePreset = useCallback(
-    (preset: "quiet" | "story" | "everything"): void => {
-      const prev = autoPauseDraftRef.current ?? summary?.frontend.observer_auto_pause ?? null;
-      if (prev === null) return;
-      const merged: FrontendBlock["observer_auto_pause"] = { ...prev, preset };
-      const reqSeq = ++autoPauseSeqRef.current;
-      autoPauseDraftRef.current = merged;
-      setPausePreset(preset);
-      void persistObserverAutoPause(
-        summary,
-        merged,
-        () => {
-          if (autoPauseSeqRef.current !== reqSeq) return;
-          autoPauseDraftRef.current = prev;
           setPausePreset(normalizePausePreset(prev.preset));
         },
         onUpdateFrontend,
@@ -313,6 +288,23 @@ export function HudOverlaysMount({
     },
     [onUpdateFrontend, summary],
   );
+
+  const handleToggleSpoilerSafe = useCallback((enabled: boolean): void => {
+    const prev = autoPauseDraftRef.current ?? summary?.frontend.observer_auto_pause ?? null;
+    if (prev !== null) commitAutoPause({ ...prev, spoiler_safe_duels: enabled }, prev);
+  }, [commitAutoPause, summary]);
+  const handleChangePreset = useCallback((preset: NamedAutoPausePresetId): void => {
+    const prev = autoPauseDraftRef.current ?? summary?.frontend.observer_auto_pause ?? null;
+    if (prev !== null) commitAutoPause(applyAutoPausePreset(prev, preset), prev);
+  }, [commitAutoPause, summary]);
+  const handleToggleTrigger = useCallback((key: AutoPauseTriggerKey, enabled: boolean): void => {
+    const prev = autoPauseDraftRef.current ?? summary?.frontend.observer_auto_pause ?? null;
+    if (prev !== null) commitAutoPause(toggleAutoPauseTrigger(prev, key, enabled), prev);
+  }, [commitAutoPause, summary]);
+  const handleCycleStar = useCallback((_kind: string, id: string, nextStar: 1 | 2): void => {
+    void postCommand({ kind: "world_misc_op", op: "set_watch_star", target_id: id, aux_id: String(nextStar), flag: null })
+      .then((reply) => { if (reply.kind !== "error" && reply.kind !== "sim_fault") setObsRefreshNonce((n) => n + 1); });
+  }, [postCommand]);
 
   const handleSpectateReplay = useCallback(
     (replayId: string): void => {
@@ -362,21 +354,16 @@ export function HudOverlaysMount({
     [errorMessage, lang, pendingModal, player, snoozedAlerts],
   );
 
+  const hostFullScreenKind = useActiveFullScreenKind();
+  const effectiveFullScreenKind = activeFullScreenKindProp ?? hostFullScreenKind;
+  const isMapContextOpen = mapContextOpen || activeOverlays.some((o) => o.id === "map_context");
   const onboardingHint = useMemo<OnboardingHintDescriptor | null>(() => {
-    if (!hasWorld || hintDismissed || hasActiveOverlay || observerData?.observer_mode) return null;
-    return {
-      id: "map-intro-v1",
-      text: uiText(
-        lang,
-        "Click any province to inspect, right-click for quick actions, or press C / D / F1 for Character, Đạo Đồ & Wiki.",
-        "Nhấp châu quận để xem chi tiết, nhấp phải để mở thao tác nhanh, hoặc nhấn C / D / F1 để mở Nhân Vật, Đạo Đồ & Bách Khoa.",
-        "点击州郡查看详情，右键打开快捷操作，或按 C / D / F1 打开人物、道图与百科。",
-      ),
-      wikiTarget: "getting_started",
-    };
-  }, [hasActiveOverlay, hasWorld, hintDismissed, lang, observerData?.observer_mode]);
+    if (!hasWorld || !newPlayerHints || hintDismissed || hasActiveOverlay || hideOnboardingHint || effectiveFullScreenKind !== null || isMapContextOpen || observerData?.observer_mode) return null;
+    return buildDefaultOnboardingHint(lang);
+  }, [effectiveFullScreenKind, hasActiveOverlay, hasWorld, hideOnboardingHint, hintDismissed, isMapContextOpen, lang, newPlayerHints, observerData?.observer_mode]);
 
   const isObserverActive = Boolean(observerData?.observer_mode);
+  const isObserverPeek = isObserverPeekSession(observerData?.observer_mode, summary);
   const observerSandboxOn =
     Boolean(observerData?.sandbox_enabled) || observerData?.storyteller_preset === "sandbox";
   const observerArcEntries: readonly WatchlistEntry[] = useMemo(
@@ -392,50 +379,75 @@ export function HudOverlaysMount({
     [onOpenOverlay, onOpenWindow],
   );
   useEffect(() => { onObserverModeChange?.(isObserverActive); }, [isObserverActive, onObserverModeChange]);
+  useEffect(() => { if (isObserverPeek) onSetObserverRunning(false); }, [isObserverPeek, observerRunning, onSetObserverRunning]);
 
-  const topAnchor = devMode ? 88 : 58;
+  const topAnchor = computeAlertTopAnchorPx(devMode);
+  const lane = computeOpenLaneBounds(viewportWidth, leftWindowWidthPx);
+  const bottomLane = computeBottomLaneBounds(viewportWidth);
+  const hintBottomPx = computeHintBottomPx(mapBarHeightPx, compact);
   const dateLabel = summary !== null ? `Y${summary.year} · ${formatSeason(summary.season, lang)}` : uiText(lang, "No World", "Chưa tải", "未载入世界");
   const clockSpeed: ObserverClockSpeed = !observerRunning ? "pause" : activeSpeed;
   const spotlightEntries = useMemo(() => buildSpotlightEntries(observerData, lang), [lang, observerData]);
   const watchlist = useMemo(() => buildWatchlistGroups(observerData), [observerData]);
+
+  // Wire Observer Mode map hotkeys (`1`/`2`/`3`/`.`/`]`/`O`).
+  useEffect(() => {
+    if (typeof window === "undefined" || !isObserverActive) return undefined;
+    const onObsHotkey = (ev: Event): void => {
+      const action = (ev as CustomEvent<ObserverHotkeyAction>).detail;
+      if (action === undefined) return;
+      if (action.type === "speed" && action.speed !== "pause") {
+        if (isObserverPeek) { notifyObserverPeekReadOnly(lang); return; }
+        onSelectSpeed(action.speed);
+        onSetObserverRunning(true);
+      } else if (action.type === "step") {
+        if (isObserverPeek) { notifyObserverPeekReadOnly(lang); return; }
+        setRunUntilState(null);
+        setPausePayload(null);
+        onNextSeason(true);
+      } else if (action.type === "toggle_run") {
+        if (isObserverPeek) { notifyObserverPeekReadOnly(lang); return; }
+        onSetObserverRunning(!observerRunning);
+      } else if (action.type === "toggle_watchlist") {
+        setWatchlistOpen((v) => !v);
+      } else if (action.type === "cycle_spotlight" && spotlightEntries.length > 0) {
+        const idx = spotlightEntries.findIndex((e) => e.pid === followedPid);
+        const nextEntry = spotlightEntries[(idx + 1) % spotlightEntries.length];
+        if (nextEntry !== undefined) handleFollowSpotlight(nextEntry.pid);
+      }
+    };
+    window.addEventListener("ttd:observer-hotkey", onObsHotkey);
+    return () => window.removeEventListener("ttd:observer-hotkey", onObsHotkey);
+  }, [followedPid, handleFollowSpotlight, isObserverActive, isObserverPeek, lang, observerRunning, onNextSeason, onSelectSpeed, onSetObserverRunning, spotlightEntries]);
   const pulseFeed = useMemo<PulseFeedRow[]>(
-    () => (observerData?.recent_headlines ?? []).map((headline, idx) => ({ id: `pulse-${idx}`, category: classifyHeadline(headline), headline, dateLabel })),
-    [dateLabel, observerData?.recent_headlines],
+    () => buildPulseFeedRows(observerData, dateLabel),
+    [dateLabel, observerData],
   );
 
   return (
     <>
-      {/* Unified top flex stack preventing 720p collisions between ClockBar, AlertRow, and SeasonPauseBanner (`RC508-P1-12`, `RC608-P2-07`, `RC15-8A-P1-07`). */}
-      <div style={{ position: "absolute", top: topAnchor, left: 12, right: "calc(var(--ttd-rail-width, 118px) + 24px)", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, zIndex: "var(--ttd-z-hud-stack, 34)", pointerEvents: "none" }}>
+      {/* Unified top flex stack centered inside open map lane (`78px`/`108px`, clears left window & right rail) */}
+      <div style={{ position: "absolute", top: topAnchor, left: isObserverActive ? 12 : lane.leftPx, right: isObserverActive ? "calc(var(--ttd-rail-width, 222px) + 24px)" : lane.rightPx, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, zIndex: "var(--ttd-z-hud-stack, 34)", pointerEvents: "none" }}>
         <div style={{ width: "100%", display: "flex", flexWrap: compact ? "wrap" : "nowrap", alignItems: "flex-start", justifyContent: isObserverActive ? "space-between" : "center", gap: 8, pointerEvents: "none" }}>
           {isObserverActive && (
             <div style={{ position: "relative", pointerEvents: "none" }}>
               <ObserverClockBar
-                speed={clockSpeed}
-                dateLabel={dateLabel}
-                {...(observerData?.storyteller_preset !== undefined
-                  ? { eraLabel: resolveStorytellerPresetLabel(observerData.storyteller_preset, lang) }
-                  : {})}
-                sandboxMode={observerSandboxOn}
-                runUntilActive={runUntilState !== null}
-                watchCount={observerData?.watched.length ?? 0}
-                busy={busy}
-                locale={locale}
+                speed={clockSpeed} dateLabel={dateLabel} peekOnly={isObserverPeek}
+                {...(observerData?.storyteller_preset !== undefined ? { eraLabel: resolveStorytellerPresetLabel(observerData.storyteller_preset, lang) } : {})}
+                sandboxMode={observerSandboxOn} runUntilActive={runUntilState !== null}
+                watchCount={observerData?.watched.length ?? 0} busy={busy} locale={locale}
+                onExitPeek={() => exitObserverPeek(lang, () => { onSetObserverRunning(false); setObsRefreshNonce((n) => n + 1); })}
                 onSelectSpeed={(sp) => {
-                  if (sp === "pause") {
-                    setRunUntilState(null);
-                    onSetObserverRunning(false);
-                  } else {
-                    onSelectSpeed(sp);
-                    onSetObserverRunning(true);
-                  }
+                  if (isObserverPeek) { notifyObserverPeekReadOnly(lang); return; }
+                  if (sp === "pause") { setRunUntilState(null); onSetObserverRunning(false); }
+                  else { onSelectSpeed(sp); onSetObserverRunning(true); }
                 }}
                 onStep={() => {
-                  setRunUntilState(null);
-                  setPausePayload(null);
-                  onNextSeason(true);
+                  if (isObserverPeek) { notifyObserverPeekReadOnly(lang); return; }
+                  setRunUntilState(null); setPausePayload(null); onNextSeason(true);
                 }}
                 onRunUntil={(predicate) => {
+                  if (isObserverPeek) { notifyObserverPeekReadOnly(lang); return; }
                   if (predicate === "next_watched_event" && (observerData?.watched.length ?? 0) === 0) {
                     window.dispatchEvent(new CustomEvent("ttd:toast", {
                       detail: { kind: "warning", title: uiText(lang, "Add a watched entity first to run until a watched event.", "Hãy theo dõi ít nhất một mục tiêu trước.", "请先关注至少一个目标再运行。") },
@@ -443,19 +455,7 @@ export function HudOverlaysMount({
                     return;
                   }
                   setPausePayload(null);
-                  const startAbsSeason = summary !== null ? summary.year * 4 + summary.season : 0;
-                  setRunUntilState({
-                    predicate,
-                    startAbsSeason,
-                    baselineHeadlineCount: observerData?.recent_headlines.length ?? 0,
-                    baselineArcCount: observerData?.arcs.length ?? 0,
-                    baselinePreset: observerData?.storyteller_preset ?? "",
-                    ...(observerData?.total_events_count !== undefined
-                      ? { baselineTotalEvents: observerData.total_events_count }
-                      : {}),
-                    baselineEraId: observerData?.active_era_id ?? null,
-                    baselineHeadHeadline: observerData?.recent_headlines[0] ?? "",
-                  });
+                  setRunUntilState(createRunUntilState(predicate, summary, observerData));
                   onSetObserverRunning(true);
                   const predLabel = predicate.replace(/_/g, " ");
                   window.dispatchEvent(new CustomEvent("ttd:toast", {
@@ -466,6 +466,7 @@ export function HudOverlaysMount({
                 onOpenLegends={() => onOpenWindow("world_legends", "", "")}
                 onToggleGodDrawer={() => onOpenOverlay("god_mode")}
                 onOpenFinder={() => onOpenWindow("character_finder", "", "")}
+                onOpenRankings={() => onOpenWindow("rankings", "", "")}
               />
               {watchlistOpen && (
                 <div style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, zIndex: 3, pointerEvents: "none" }}>
@@ -477,12 +478,17 @@ export function HudOverlaysMount({
                     arcs={observerArcEntries}
                     memorials={observerMemorialEntries}
                     autoPausePreset={pausePreset}
+                    autoPauseConfig={autoPauseConfig}
                     spoilerSafeDuels={spoilerSafe}
                     locale={locale}
                     onChangePreset={handleChangePreset}
+                    onToggleTrigger={handleToggleTrigger}
                     onToggleSpoilerSafe={handleToggleSpoilerSafe}
-                    onRemove={(kind, id) => unwatchObserverEntity(kind, id, lang)}
+                    onCycleStar={handleCycleStar}
+                    onRemove={(kind, id) => { unwatchObserverEntity(kind, id, lang); setObsRefreshNonce((n) => n + 1); }}
                     onSelectEntity={routeWatchEntity}
+                    onFollowEntity={handleFollowSpotlight}
+                    onOpenFinder={() => { setWatchlistOpen(false); onOpenWindow("character_finder", "", ""); }}
                     onClose={() => setWatchlistOpen(false)}
                   />
                 </div>
@@ -542,10 +548,20 @@ export function HudOverlaysMount({
           locale={locale}
           topAnchor={topAnchor}
           compact={compact}
+          mapBarHeightPx={mapBarHeightPx}
           dateLabel={dateLabel}
           livingCount={observerData?.living_count ?? summary?.living_count ?? 0}
+          {...(observerData !== null ? {
+            activeWarCount: observerData.active_war_count,
+            activeDramaCount: observerData.active_drama_count,
+            activeMarketCount: observerData.active_market_count,
+          } : {})}
           pulseFeed={pulseFeed}
           onFollow={handleFollowSpotlight}
+          onLocateTomb={(_pid, placeId) => onOpenOverlay("places_panel", placeId)}
+          onOpenWatchlist={() => setWatchlistOpen(true)}
+          onOpenOverlay={onOpenOverlay}
+          {...(onSelectMapLens !== undefined ? { onSelectMapLens } : {})}
           onOpenWindow={onOpenWindow}
         />
       )}
@@ -553,17 +569,11 @@ export function HudOverlaysMount({
       <ToastStack toasts={toasts} deferred={hasActiveOverlay} compact={compact} reducedMotion={reducedMotion} locale={locale} onDismiss={dismissToast} />
 
       {onboardingHint !== null && (
-        <div style={{ position: "absolute", bottom: compact ? 98 : 106, left: "50%", transform: "translateX(-50%)", maxWidth: "min(680px, calc(100vw - 440px))", zIndex: 22, pointerEvents: "none" }}>
+        <div style={{ position: "absolute", bottom: hintBottomPx, left: bottomLane.laneCenterPx, transform: "translateX(-50%)", maxWidth: bottomLane.maxWidthPx, zIndex: 22, pointerEvents: "none" }}>
           <OnboardingHintBanner
-            hint={onboardingHint}
-            compact={compact}
-            locale={locale}
+            hint={onboardingHint} compact={compact} locale={locale}
             onOpenWiki={(slug) => onOpenWindow("wiki", slug, "Wiki")}
-            onDismiss={() => {
-              playUiCue("button_click");
-              saveDismissedHint();
-              setHintDismissed(true);
-            }}
+            onDismiss={() => { playUiCue("button_click"); saveDismissedHint(); setHintDismissed(true); }}
           />
         </div>
       )}

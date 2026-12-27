@@ -9,8 +9,10 @@
 mod abode;
 mod estate;
 
-pub use abode::inherit_abode;
-pub use estate::{EstateSettlement, settle_heir_estate, settle_heir_estate_ex};
+pub use abode::{inherit_abode, settle_abode_reattune};
+pub use estate::{
+    EstateSettlement, settle_heir_estate, settle_heir_estate_ex, try_settle_heir_estate_ex,
+};
 
 use serde_json::Value;
 use sim_core::PersonId;

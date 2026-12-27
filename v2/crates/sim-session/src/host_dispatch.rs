@@ -207,12 +207,29 @@ impl SimHost {
                     .and_then(|sid| self.db.sects.get(sid))
                     .map(|sect| sect.name.clone());
 
+                let visible_places: Vec<&sim_data::PlaceRecord> = prov
+                    .places
+                    .iter()
+                    .filter_map(|ps| parse_prefixed_id::<PlaceId>("l", ps))
+                    .filter_map(|lid| self.db.places.get(lid))
+                    .filter(|pl| {
+                        crate::views::is_place_visible(
+                            pl,
+                            Some(&self.session),
+                            &self.db,
+                            self.observer_mode,
+                        )
+                    })
+                    .collect();
+
                 let qi = seat_place
-                    .and_then(|p| {
-                        p.qi.as_ref()
-                            .and_then(|q| q.get("land_density"))
-                            .and_then(Value::as_f64)
-                            .or(p.density)
+                    .and_then(place_qi_density)
+                    .or_else(|| {
+                        let (sum, cnt) = visible_places
+                            .iter()
+                            .filter_map(|pl| place_qi_density(pl))
+                            .fold((0.0_f64, 0_u32), |(acc, n), v| (acc + v, n + 1));
+                        (cnt > 0).then(|| sum / f64::from(cnt))
                     })
                     .unwrap_or(0.0);
 
@@ -225,22 +242,7 @@ impl SimHost {
                     population: prov.population.unwrap_or(0.0),
                     tax_base: prov.production_total.unwrap_or(0.0),
                     qi,
-                    place_count: u32::try_from(
-                        prov.places
-                            .iter()
-                            .filter_map(|ps| parse_prefixed_id::<PlaceId>("l", ps))
-                            .filter_map(|lid| self.db.places.get(lid))
-                            .filter(|pl| {
-                                crate::views::is_place_visible(
-                                    pl,
-                                    Some(&self.session),
-                                    &self.db,
-                                    self.observer_mode,
-                                )
-                            })
-                            .count(),
-                    )
-                    .unwrap_or(u32::MAX),
+                    place_count: u32::try_from(visible_places.len()).unwrap_or(u32::MAX),
                 }
             })
             .collect();
@@ -317,13 +319,14 @@ impl SimHost {
                 limit,
             } => {
                 let graphs = self.cached_compile_graphs();
-                Reply::Inventory(v_char::build_inventory_with_graphs(
+                Reply::Inventory(v_char::build_inventory_with_graphs_for_locale(
                     v_char::InventoryQuery {
                         filter: filter.as_deref(),
                         category: category.as_deref(),
                         offset,
                         limit,
                     },
+                    &self.settings.locale,
                     &self.session,
                     &self.db,
                     self.game_data.as_deref(),
@@ -406,11 +409,12 @@ impl SimHost {
             }
             ViewReq::ProvinceDetail { province_id } => {
                 let is_obs = self.observer_mode || self.session.player_id.is_empty();
-                match v_world::build_province_detail_for(
+                match v_world::build_province_detail_for_data(
                     &province_id,
                     Some(&self.session),
                     is_obs,
                     &self.db,
+                    self.game_data.as_deref(),
                 ) {
                     Some(view) => Reply::ProvinceDetail(view),
                     None => not_found(&format!("unknown province '{province_id}'")),
@@ -420,11 +424,12 @@ impl SimHost {
                 realm_filter,
                 offset,
                 limit,
-            } => Reply::Rankings(v_world::build_rankings(
+            } => Reply::Rankings(v_world::build_rankings_with_data(
                 realm_filter,
                 offset,
                 limit,
                 &self.db,
+                self.game_data.as_deref(),
             )),
             ViewReq::MarketDetail { market_id } => {
                 Reply::MarketDetail(v_world::build_market_detail_for_locale(
@@ -435,21 +440,24 @@ impl SimHost {
                     &self.settings.locale,
                 ))
             }
-            ViewReq::QuestsState => Reply::QuestsState(v_story::build_quests_state_for(
+            ViewReq::QuestsState => Reply::QuestsState(v_story::build_quests_state_for_locale(
                 &self.session,
                 &self.db,
                 self.game_data.as_deref(),
+                &self.settings.locale,
             )),
             ViewReq::NewsFeed {
                 category,
                 offset,
                 limit,
-            } => Reply::NewsFeed(v_story::build_news_feed_localized(
+            } => Reply::NewsFeed(v_story::build_news_feed_for_data(
                 category.as_deref(),
                 offset,
                 limit,
                 &self.settings.locale,
+                (!self.session.player_id.is_empty()).then_some(self.session.player_id.as_str()),
                 &self.db,
+                self.game_data.as_deref(),
             )),
             ViewReq::Relationships { person_id } => {
                 Reply::Relationships(v_story::build_relationships_with_data(
@@ -472,14 +480,17 @@ impl SimHost {
                 &self.settings.locale,
                 self.game_data.as_deref(),
             )),
-            ViewReq::TitleState => Reply::TitleState(v_life::build_title_state_with_data(
-                self.year,
-                self.season,
-                self.seed,
-                &self.storyteller_preset,
-                &self.session,
-                &self.db,
-                self.game_data.as_deref(),
+            ViewReq::TitleState => Reply::TitleState(v_life::build_title_state_localized(
+                &v_life::TitleStateParams {
+                    year: self.year,
+                    season: self.season,
+                    seed: self.seed,
+                    storyteller_preset: &self.storyteller_preset,
+                    locale: &self.settings.locale,
+                    session: &self.session,
+                    db: &self.db,
+                    gd: self.game_data.as_deref(),
+                },
             )),
             ViewReq::SaveSlots => Reply::SaveSlots(v_life::build_save_slots_for_host(
                 self.host_uid,
@@ -495,10 +506,11 @@ impl SimHost {
                 ))
             }
             ViewReq::TribulationDetail => {
-                Reply::TribulationDetail(v_life::build_tribulation_detail(
+                Reply::TribulationDetail(v_life::build_tribulation_detail_localized(
                     &self.session,
                     &self.db,
                     self.game_data.as_deref(),
+                    &self.settings.locale,
                 ))
             }
             ViewReq::CodexState => Reply::CodexState(v_life::build_codex_state_with_locale(
@@ -507,11 +519,12 @@ impl SimHost {
                 self.game_data.as_deref(),
                 &self.settings.locale,
             )),
-            ViewReq::PendingModal => Reply::PendingModal(v_life::build_pending_modal_with_locale(
+            ViewReq::PendingModal => Reply::PendingModal(v_life::build_pending_modal_for(
                 &self.session,
                 &self.db,
                 self.game_data.as_deref(),
                 &self.settings.locale,
+                self.observer_mode,
             )),
             ViewReq::AbodeDetail => {
                 let graphs = self.cached_compile_graphs();
@@ -575,26 +588,37 @@ impl SimHost {
                 limit,
                 person_ids,
                 location_filter,
-            } => Reply::CharacterFinder(v_obs::build_character_finder_filtered(
-                &v_obs::CharacterFinderQuery {
-                    query: &query,
-                    realm_filter,
-                    sect_filter: sect_filter.as_deref(),
-                    alive_only,
-                    offset,
-                    limit,
-                    person_ids: person_ids.as_deref(),
-                    location_filter: location_filter.as_deref(),
-                },
-                &self.db,
-            )),
-            ViewReq::WorldLegends => Reply::WorldLegends(v_obs::build_world_legends(
-                self.year,
-                &self.settings.locale,
-                &self.db,
-            )),
+            } => {
+                let is_obs = self.observer_mode || self.session.player_id.is_empty();
+                Reply::CharacterFinder(v_obs::build_character_finder_for(
+                    &v_obs::CharacterFinderQuery {
+                        query: &query,
+                        realm_filter,
+                        sect_filter: sect_filter.as_deref(),
+                        alive_only,
+                        offset,
+                        limit,
+                        person_ids: person_ids.as_deref(),
+                        location_filter: location_filter.as_deref(),
+                    },
+                    &self.db,
+                    Some(&self.session),
+                    is_obs,
+                    self.game_data.as_deref(),
+                ))
+            }
+            ViewReq::WorldLegends => {
+                let is_obs = self.observer_mode || self.session.player_id.is_empty();
+                Reply::WorldLegends(v_obs::build_world_legends_for(
+                    self.year,
+                    &self.settings.locale,
+                    &self.db,
+                    Some(&self.session),
+                    is_obs,
+                ))
+            }
             ViewReq::ObserverDashboard => {
-                Reply::ObserverDashboard(v_obs::build_observer_dashboard_for(
+                Reply::ObserverDashboard(v_obs::build_observer_dashboard_with_gd(
                     &v_obs::ObserverDashboardParams {
                         year: self.year,
                         season: self.season,
@@ -607,6 +631,7 @@ impl SimHost {
                         db: &self.db,
                     },
                     Some(&self.session),
+                    self.game_data.as_deref(),
                 ))
             }
             ViewReq::GodModeState => Reply::GodModeState(v_obs::build_god_mode_state(
@@ -662,6 +687,14 @@ impl SimHost {
             Err(msg) => err_reply("no_fight", &msg),
         }
     }
+}
+
+fn place_qi_density(p: &sim_data::PlaceRecord) -> Option<f64> {
+    p.qi.as_ref()
+        .and_then(|q| q.get("land_density"))
+        .and_then(Value::as_f64)
+        .filter(|&v| v > 0.0)
+        .or_else(|| p.density.filter(|&v| v > 0.0))
 }
 
 fn non_empty_str(s: &str) -> Option<String> {

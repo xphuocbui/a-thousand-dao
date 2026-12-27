@@ -43,4 +43,4 @@ resident_count: number,
 /**
  * Optional Great Project ID anchored here.
  */
-great_project_id: string | null, };
+great_project_id?: string | null, };

@@ -31,6 +31,7 @@ export {
   type MarkupItalicNode,
   type MarkupLinkNode,
   type MarkupNode,
+  type MarkupSymbolNode,
   type MarkupTextNode,
 } from "./markup.js";
 

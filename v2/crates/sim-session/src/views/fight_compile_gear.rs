@@ -646,27 +646,34 @@ pub(super) fn parse_guard_mode_conds(mode: &str) -> Option<Vec<Value>> {
 }
 
 /// Per-art guard mode: user `guard:<art_id>` extra, else imported v1
-/// `interaction_flags["art_guards"][<art_id>]` (`RC15-5C-12`, `fighter_compiler.gd:1259-1270`).
+/// `interaction_flags["art_guards"][<art_id>]` (string mode slug OR `Value::Array` condition
+/// list mapped to `"custom"`, `RC15-5C-12`, `RC16-5C-04`, `fighter_compiler.gd:1259-1270`).
 #[must_use]
 pub(crate) fn art_guard_mode(person: &PersonRecord, art_id: &str) -> Option<String> {
-    person
+    if let Some(s) = person
         .extras
         .get(&format!("guard:{art_id}"))
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty())
-        .or_else(|| {
-            person
-                .interaction_flags
-                .as_ref()
-                .and_then(|f| f.get("art_guards"))
-                .and_then(|g| g.get(art_id))
-                .and_then(Value::as_str)
-                .filter(|s| !s.is_empty())
-        })
-        .map(str::to_owned)
+    {
+        return Some(s.to_owned());
+    }
+    let raw = person
+        .interaction_flags
+        .as_ref()
+        .and_then(|f| f.get("art_guards"))
+        .and_then(|g| g.get(art_id))?;
+    if let Some(s) = raw.as_str().filter(|s| !s.is_empty()) {
+        return Some(s.to_owned());
+    }
+    if raw.as_array().is_some_and(|arr| !arr.is_empty()) {
+        return Some("custom".to_owned());
+    }
+    None
 }
 
-/// Collects per-art guard entries into the `art_guards` JSON map when any exist.
+/// Collects per-art guard entries into the `art_guards` JSON map when any exist, preserving
+/// imported v1 `Value::Array` condition-dict lists verbatim (`RC16-5C-04`).
 #[must_use]
 pub(crate) fn collect_art_guards_json(person: &PersonRecord) -> Value {
     let mut guards = serde_json::Map::new();
@@ -675,21 +682,38 @@ pub(crate) fn collect_art_guards_json(person: &PersonRecord) -> Value {
         .keys()
         .filter_map(|k| k.strip_prefix("guard:").map(str::to_owned))
         .collect();
-    if let Some(m) = person
+    let if_guards = person
         .interaction_flags
         .as_ref()
         .and_then(|f| f.get("art_guards"))
-        .and_then(Value::as_object)
-    {
+        .and_then(Value::as_object);
+    if let Some(m) = if_guards {
         ids.extend(m.keys().cloned());
     }
     ids.sort();
     ids.dedup();
     for aid in ids {
-        if let Some(mode) = art_guard_mode(person, &aid).filter(|s| s != "auto")
-            && let Some(conds) = parse_guard_mode_conds(&mode)
+        if let Some(mode) = person
+            .extras
+            .get(&format!("guard:{aid}"))
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
         {
-            guards.insert(aid, Value::Array(conds));
+            if mode != "auto"
+                && let Some(conds) = parse_guard_mode_conds(mode)
+            {
+                guards.insert(aid, Value::Array(conds));
+            }
+            continue;
+        }
+        if let Some(raw) = if_guards.and_then(|m| m.get(&aid)) {
+            if let Some(arr) = raw.as_array().filter(|a| !a.is_empty()) {
+                guards.insert(aid, Value::Array(arr.clone()));
+            } else if let Some(mode) = raw.as_str().filter(|s| !s.is_empty() && *s != "auto")
+                && let Some(conds) = parse_guard_mode_conds(mode)
+            {
+                guards.insert(aid, Value::Array(conds));
+            }
         }
     }
     Value::Object(guards)

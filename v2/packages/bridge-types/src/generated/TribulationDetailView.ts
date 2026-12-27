@@ -56,4 +56,8 @@ prep_notes: Array<string>,
 /**
  * Count of owned Pha Canh talismans available for breakthrough defense.
  */
-pha_canh_count: number, };
+pha_canh_count: number, 
+/**
+ * True when Cap #23 Burn Life is available for this breakthrough (`IC-W16-M1-01`).
+ */
+burn_life_available: boolean, };

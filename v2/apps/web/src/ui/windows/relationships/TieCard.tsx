@@ -1,40 +1,36 @@
 /**
- * Relationship card & filter metadata for the Song-Ming Social Web (`relationships`).
+ * V1-cloned Relationship card for the Song-Ming Social Web (`REL-05..10`).
  *
- * Fixes RC08-P1-39 (renders favour strength rather than LT currency, negates `rival`
- * affinity sign, adds `Soft / Debts` filter tab, wires `co_reside_dao_lu`,
- * `call_sworn_sibling_help`, `dispatch_disciple_errand`, and `adopt_disciple`),
- * RC08-P2-04 (`zh_CN`), and RC08-P3-10 (real age when available).
+ * Renders paper-tile surface with 3px left / 2px bottom group accent, `52x67` realm-framed
+ * hero portrait vs `56x56` square soft portrait, `68x7` center-0 bidirectional gauge,
+ * realm crest + sect badge + place chip, dark family-tinted pill with 3 pips, and
+ * right-aligned carved dark-wood `.ttd-wood-btn` verbs.
  */
 
-import type { MouseEvent } from "react";
+import { useState, type CSSProperties } from "react";
 import type { Command, TooltipView } from "@ttd/bridge-types";
+import { playGameSfx } from "../../../audio/ui_cues.js";
 import {
-  EntityLink,
-  FILTER_ROW_STYLE,
-  PILL_BADGE_STYLE,
-  formatLt,
-  formatNum,
-  formatRealm,
-  hoverWindowTooltip,
-  humanizeSlug,
-  leaveWindowTooltip,
-  navigateToWindow,
-  resolvePortraitUrl,
-  resolveTieIcon,
-  uiText,
-  type UiLang,
+  EntityLink, formatLt, formatNum, formatRealm, humanizeSlug,
+  navigateToWindow, realmApertureInsetStyle, resolvePortraitUrl,
+  resolveTieIcon, uiText, type UiLang,
 } from "../../components/index.js";
-import { PANEL_CARD_STYLE } from "../../components/panel_styles.js";
+import { buildInlineTooltip, createTooltipTriggerProps, useTooltipTrigger } from "../../tooltip/use_tooltip_trigger.js";
+import { realmFrameOrnamentUrl } from "../character/portrait_resolver.js";
 import {
-  canAdoptTieDisciple,
-  canInteractWithTieTarget,
-  canMutateTieVerbs,
-  clampTieFavour,
-  type ExtendedTieRowDto,
+  DISCIPLE_ERRAND_KINDS, attitudeWord, canAdoptDiscipleAsChild, canAdoptTieDisciple,
+  canInteractWithTieTarget, canMutateTieVerbs, clampTieFavour, classifyTieGroup,
+  isHeroPortraitTie, resolveRealmCrestUrl, tieStrengthBand,
+  type ExtendedTieRowDto, type TieGroup,
 } from "./tie_logic.js";
 
 export type { ExtendedTieRowDto };
+
+/** Dispatches canonical gameplay SFX on successful social tie commands (`RC16-8C-P2-03`). */
+export function playTieCommandSuccessSfx(cmd: Command): boolean {
+  if (cmd.kind === "co_reside_dao_lu") return playGameSfx("sfx_dao_companion_guzheng");
+  return false;
+}
 
 /** Formats dimensionless favour (`debt_strength`, 0..=100) cleanly without Linh Thạch currency suffix. */
 export function formatTieFavour(debtStrength: number): string {
@@ -42,36 +38,30 @@ export function formatTieFavour(debtStrength: number): string {
 }
 
 export interface RelationshipFilterTab {
-  readonly id: string;
-  readonly en: string;
-  readonly vi: string;
-  readonly zh: string;
-  readonly iconUrl: string;
+  readonly id: string; readonly en: string; readonly vi: string; readonly zh: string; readonly iconUrl: string;
 }
 
 export const RELATIONSHIP_FILTERS: readonly RelationshipFilterTab[] = [
   { id: "all", en: "All", vi: "Tất cả", zh: "全部", iconUrl: "/assets/icons/ui/win_relationships.png" },
   { id: "pinned", en: "Pinned", vi: "Ghim", zh: "命定", iconUrl: "/assets/icons/ui/status_star.png" },
-  { id: "sworn", en: "Sworn", vi: "Kết nghĩa", zh: "结义", iconUrl: "/assets/icons/ties/ket_nghia.png" },
-  { id: "family", en: "Family / Dao Lu", vi: "Gia tộc & Đạo lữ", zh: "亲族/道侣", iconUrl: "/assets/icons/ties/dao_lu.png" },
-  { id: "su_do", en: "Master / Disciple", vi: "Sư đồ", zh: "师徒", iconUrl: "/assets/icons/ties/master.png" },
-  { id: "enmity", en: "Rivals / Feud", vi: "Đối thủ & Thù", zh: "敌对/宿怨", iconUrl: "/assets/icons/ties/feud.png" },
-  { id: "friends", en: "Friends", vi: "Bằng hữu", zh: "挚友", iconUrl: "/assets/icons/ties/friend.png" },
-  { id: "soft", en: "Soft / Debts", vi: "Giao tình & Nợ", zh: "人情/恩债", iconUrl: "/assets/icons/ties/debt.png" },
+  { id: "feud", en: "Feuds", vi: "Thù oán", zh: "宿怨", iconUrl: "/assets/icons/ui/tie_feud.png" },
+  { id: "soft", en: "Soft ties and debts", vi: "Giao tình & Nợ", zh: "泛交与恩债", iconUrl: "/assets/icons/ui/tie_debt.png" },
+  { id: "met", en: "Met, no tie", vi: "Từng gặp", zh: "一面之缘", iconUrl: "/assets/icons/ui/bubble_people.png" },
 ];
 
 export function matchesTieFilter(tie: ExtendedTieRowDto, filter: string): boolean {
   if (filter === "all") return true;
-  if (filter === "pinned") return tie.pinned;
+  const group = classifyTieGroup(tie);
+  if (filter === "pinned") return group === "pinned";
+  if (filter === "feud" || filter === "enmity") return group === "feud";
+  if (filter === "soft") return group === "soft";
+  if (filter === "met") return false;
   const cat = tie.category.toLowerCase();
   const lbl = tie.label.toLowerCase();
-  const hasDebt = tie.debt_lt > 0 || tie.debt_strength > 0;
   if (filter === "sworn") return cat.includes("sworn") || lbl.includes("ket_nghia") || lbl.includes("sworn");
   if (filter === "family") return cat.includes("family") || cat.includes("dao_lu") || lbl.includes("kin") || lbl.includes("dao_lu");
   if (filter === "su_do") return lbl.includes("su_do") || lbl.includes("master") || lbl.includes("disciple") || cat.includes("master") || cat.includes("disciple");
-  if (filter === "enmity") return cat.includes("enmity") || lbl.includes("rival") || lbl.includes("feud") || tie.feud_score > 0;
   if (filter === "friends") return lbl.includes("friend") || lbl.includes("companion") || lbl.includes("ban_huu");
-  if (filter === "soft") return cat === "soft" || (!tie.pinned && tie.feud_score <= 0) || hasDebt;
   return cat === filter;
 }
 
@@ -85,31 +75,58 @@ function effectiveAffinity(tie: ExtendedTieRowDto): number {
   return raw;
 }
 
+function groupAccentVar(group: TieGroup): string {
+  return group === "pinned" ? "var(--ttd-brass-bright)" : group === "feud" ? "var(--ttd-cinnabar)" : "var(--ttd-jade)";
+}
+
+function darkPillBgVar(tie: ExtendedTieRowDto, group: TieGroup): string {
+  const hay = `${tie.category} ${tie.label}`.toLowerCase();
+  if (group === "feud") return hay.includes("enmity") && tie.feud_score <= 0 ? "var(--ttd-codex-seen-bg)" : "var(--ttd-cinnabar)";
+  if (hay.includes("debt") || tie.debt_lt > 0 || tie.debt_strength > 0) return "var(--ttd-brass-line)";
+  return group === "pinned" ? "var(--ttd-hint-got-it)" : "var(--ttd-qi-pill-bg)";
+}
+
+function formatDualTieTitle(tie: ExtendedTieRowDto, lang: UiLang): string {
+  const hay = `${tie.label} ${tie.category}`.toLowerCase();
+  if (hay.includes("dao_lu") || hay.includes("spouse")) return uiText(lang, "Đạo Lữ (Dao Companion)", "Đạo Lữ", "道侣");
+  if (hay.includes("ket_nghia") || hay.includes("sworn")) return uiText(lang, "Kết Nghĩa (Sworn)", "Kết Nghĩa", "结义");
+  if (hay.includes("master") || hay.includes("su_phu")) return uiText(lang, "Sư Phụ (Master)", "Sư Phụ", "师父");
+  if (hay.includes("disciple") || hay.includes("do_nhi")) return uiText(lang, "Đồ Nhi (Disciple)", "Đồ Nhi", "徒弟");
+  if (hay.includes("feud")) return uiText(lang, "Huyết Thù (Feud)", "Huyết Thù", "血仇");
+  if (hay.includes("enmity")) return uiText(lang, "Oán Thù (Enmity)", "Oán Thù", "仇怨");
+  if (hay.includes("rival")) return uiText(lang, "Địch Thủ (Rival)", "Địch Thủ", "宿敌");
+  if (hay.includes("debt")) return uiText(lang, "Ân Nợ (Debt)", "Ân Nợ", "恩债");
+  if (hay.includes("kin") || hay.includes("family")) return uiText(lang, "Huyết Thống (Kin)", "Huyết Thống", "亲族");
+  if (hay.includes("companion")) return uiText(lang, "Đồng Hành (Companion)", "Đồng Hành", "同行");
+  if (hay.includes("friend")) return uiText(lang, "Bằng Hữu (Friend)", "Bằng Hữu", "挚友");
+  return humanizeSlug(tie.label || tie.category);
+}
+
 function makeAffinityTooltip(tie: ExtendedTieRowDto, lang: UiLang): TooltipView {
-  const affinityNorm = effectiveAffinity(tie);
   const parts = [
-    `${uiText(lang, "Affinity", "Thiện cảm", "好感")} ${formatNum(affinityNorm, 1)}`,
+    `${uiText(lang, "Affinity", "Thiện cảm", "好感")} ${formatNum(effectiveAffinity(tie), 1)}`,
     `${uiText(lang, "Feud", "Thù", "仇怨")} ${formatNum(tie.feud_score, 1)}`,
   ];
-  if (tie.debt_strength > 0) {
-    parts.push(`${uiText(lang, "Favour", "Ân tình", "人情")} ${formatTieFavour(tie.debt_strength)}`);
-  }
-  if (tie.debt_lt > 0) {
-    parts.push(`${uiText(lang, "Debt", "Nợ", "债务")} ${formatLt(tie.debt_lt)}`);
-  }
+  if (tie.debt_strength > 0) parts.push(`${uiText(lang, "Favour", "Ân tình", "人情")} ${formatTieFavour(tie.debt_strength)}`);
+  if (tie.debt_lt > 0) parts.push(`${uiText(lang, "Debt", "Nợ", "债务")} ${formatLt(tie.debt_lt)}`);
   parts.push(`[[${tie.target_id}|${uiText(lang, "Inspect", "Xem", "查看")}]]`);
   return {
-    key: tie.target_id,
-    title: tie.target_name,
+    key: tie.target_id, title: tie.target_name,
     subtitle: `${humanizeSlug(tie.category)} · ${humanizeSlug(tie.label)}`,
-    body_markup: parts.join(" · "),
-    breakdown: null,
-    wiki_slug: null,
+    body_markup: parts.join(" · "), breakdown: null, wiki_slug: null,
   };
 }
 
+const WOOD_BTN_STYLE: CSSProperties = { height: 26, padding: "2px 8px", gap: 4, fontSize: "var(--ttd-text-xs)" };
+const HERO_SOCKET_STYLE: CSSProperties = { position: "relative", width: 52, height: 67, flexShrink: 0, borderRadius: 2, overflow: "hidden", backgroundColor: "var(--ttd-lacquer-deep)" };
+const SOFT_SOCKET_STYLE: CSSProperties = { width: 56, height: 56, padding: 1, flexShrink: 0, borderRadius: 2, border: "2px solid var(--ttd-brass-dim)", backgroundColor: "var(--ttd-lacquer-deep)", overflow: "hidden" };
+const SECT_BADGE_STYLE: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", borderRadius: 2, border: "1px solid var(--ttd-parchment-border)", backgroundColor: "var(--ttd-parchment-well)", color: "var(--ttd-ink-dark)" };
+const GAUGE_TRACK_STYLE: CSSProperties = { position: "relative", width: 68, height: 7, borderRadius: 1, backgroundColor: "var(--ttd-meter-trough)", border: "1px solid var(--ttd-brass-dim)", overflow: "hidden" };
+const DEAD_PILL_STYLE: CSSProperties = { padding: "0 5px", borderRadius: 2, backgroundColor: "var(--ttd-finder-fallen-bg)", color: "var(--ttd-gold-tab)", border: "1px solid var(--ttd-brass-dim)", fontSize: "var(--ttd-text-xs)", fontWeight: 600 };
+
 export interface TieCardProps {
   readonly tie: ExtendedTieRowDto;
+  readonly sectName?: string | null;
   readonly playerId?: string | null;
   readonly isSelfSubject?: boolean;
   readonly subjectRealmIndex?: number | null;
@@ -122,219 +139,216 @@ export interface TieCardProps {
 }
 
 export function TieCard({
-  tie,
-  playerId = null,
-  isSelfSubject = false,
-  subjectRealmIndex = null,
-  subjectAge = null,
-  subjectSectId = null,
-  lang,
-  busy,
-  onVerb,
-  onCommand,
+  tie, sectName = null, playerId = null, isSelfSubject = false, subjectRealmIndex = null,
+  subjectAge = null, subjectSectId = null, lang, busy, onVerb, onCommand,
 }: TieCardProps) {
-  // Neutral age bracket (`30` = prime) when `target_age` is null (RC508-P2-41).
+  const [errandKind, setErrandKind] = useState<string>("gather");
+  const group = classifyTieGroup(tie);
+  const accent = groupAccentVar(group);
+  const heroPortrait = isHeroPortraitTie(tie, group);
+  const strength = tieStrengthBand(tie);
   const portrait = resolvePortraitUrl({
-    person_id: tie.target_id,
-    name: tie.target_name,
-    age: tie.target_age ?? 30,
-    realm_index: tie.target_realm_index,
-    sect_id: null,
-    sect_name: null,
+    person_id: tie.target_id, name: tie.target_name, age: tie.target_age ?? 30,
+    realm_index: tie.target_realm_index, sect_id: tie.target_sect_id ?? null, sect_name: sectName,
+    sex: tie.sex ?? null, portrait_path: tie.portrait_path ?? null,
   });
   const tieIcon = resolveTieIcon(tie.label || tie.category);
   const affinity = effectiveAffinity(tie);
-  const affinityPct = Math.max(0, Math.min(100, (affinity + 100) / 2));
+  const halfFillPct = Math.min(50, Math.abs(affinity) / 2);
   const favourStrength = tie.debt_strength;
   const catLow = tie.category.toLowerCase();
   const lblLow = tie.label.toLowerCase();
   const isDaoLu = catLow.includes("dao_lu") || lblLow.includes("dao_lu") || lblLow.includes("spouse");
   const isSworn = catLow.includes("sworn") || lblLow.includes("ket_nghia") || lblLow.includes("sworn");
-  const isDisciple =
-    tie.is_disciple ||
-    tie.role?.toLowerCase() === "disciple" ||
-    lblLow.includes("disciple") ||
-    lblLow.includes("do_nhi") ||
-    catLow.includes("disciple");
+  const isDisciple = tie.is_disciple || tie.role?.toLowerCase() === "disciple" || lblLow.includes("disciple") || lblLow.includes("do_nhi") || catLow.includes("disciple");
   const allowMutatingVerbs = canMutateTieVerbs(isSelfSubject);
   const allowInteractVerbs = canInteractWithTieTarget(tie, isSelfSubject, playerId);
+  const interactDisabledTip = !allowInteractVerbs
+    ? !tie.alive
+      ? uiText(lang, "Cannot interact with deceased cultivators.", "Không thể tương tác với tu sĩ đã mất.", "无法与已故修士交互。")
+      : !isSelfSubject
+        ? uiText(lang, "Switch to your own character to interact.", "Chuyển về nhân vật của bạn để tương tác.", "请切回主角后进行交互。")
+        : uiText(lang, "Must be at the same location to interact.", "Cần ở cùng địa điểm để tương tác.", "须身处同一地点方可交互。")
+    : undefined;
   const canAdoptDisciple = canAdoptTieDisciple(tie, isSelfSubject, subjectRealmIndex, subjectAge, subjectSectId);
+  const canAdoptChild = canAdoptDiscipleAsChild(tie, isSelfSubject);
+  const resolvedSectLabel = sectName?.trim() || uiText(lang, "Loose cultivator", "Tán tu", "散修");
+
+  const cardTip = useTooltipTrigger<HTMLElement>({
+    entityKey: tie.target_id,
+    inlineFallback: makeAffinityTooltip(tie, lang),
+    placement: "top-left",
+  });
+  const interactTip = createTooltipTriggerProps<HTMLSpanElement>({
+    entityKey: `ui:tie:interact:${tie.tie_id}`,
+    inlineFallback: interactDisabledTip !== undefined
+      ? buildInlineTooltip(`ui:tie:interact:${tie.tie_id}`, uiText(lang, "Interaction unavailable", "Không thể tương tác", "无法交互"), interactDisabledTip)
+      : undefined,
+    disabled: interactDisabledTip === undefined,
+  });
 
   return (
     <article
+      tabIndex={0}
       style={{
-        ...PANEL_CARD_STYLE,
-        borderColor: tie.pinned ? "var(--ttd-brass-bright)" : tie.feud_score > 0 ? "var(--ttd-cinnabar-light)" : "var(--ttd-parchment-border)",
+        display: "flex", flexDirection: "column", gap: 6, padding: "6px 8px", borderRadius: 3,
+        backgroundColor: "var(--ttd-parchment-base)", border: "1px solid var(--ttd-parchment-border)",
+        borderLeft: `3px solid ${accent}`, borderBottom: `2px solid ${accent}`, color: "var(--ttd-ink-dark)",
       }}
       data-testid={`tie-card-${tie.tie_id}`}
-      onMouseEnter={(ev: MouseEvent<HTMLElement>) => {
-        const rect = ev.currentTarget.getBoundingClientRect();
-        hoverWindowTooltip(tie.target_id, rect.left, rect.top, makeAffinityTooltip(tie, lang));
-      }}
-      onMouseLeave={leaveWindowTooltip}
+      {...cardTip}
     >
-      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-        <div
-          style={{
-            position: "relative",
-            width: 44,
-            height: 44,
-            borderRadius: "50%",
-            overflow: "hidden",
-            flexShrink: 0,
-            border: `2px solid ${tie.pinned ? "var(--ttd-brass-bright)" : "var(--ttd-brass-line)"}`,
-            backgroundColor: "var(--ttd-lacquer-deep)",
-          }}
-        >
-          <img
-            src={portrait}
-            alt={tie.target_name}
-            width={44}
-            height={44}
-            style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", display: "block" }}
-          />
-          <img
-            src={tieIcon}
-            alt=""
-            aria-hidden="true"
-            width={16}
-            height={16}
-            style={{
-              position: "absolute",
-              right: 0,
-              bottom: 0,
-              borderRadius: "50%",
-              backgroundColor: "var(--ttd-lacquer-deep)",
-              objectFit: "contain",
-            }}
-          />
-        </div>
-
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-            <EntityLink
-              entityKey={tie.target_id}
-              label={tie.target_name}
-              targetKind="character"
-              style={{ fontWeight: 700, fontSize: "var(--ttd-text-small)" }}
+      <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+        {heroPortrait ? (
+          <div style={HERO_SOCKET_STYLE}>
+            <div style={realmApertureInsetStyle(tie.target_realm_index)}>
+              <img src={portrait} alt={tie.target_name} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", display: "block" }} />
+            </div>
+            <img
+              src={realmFrameOrnamentUrl(tie.target_realm_index)}
+              alt="" aria-hidden="true"
+              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", pointerEvents: "none", filter: group === "feud" ? "sepia(0.35) saturate(1.8) hue-rotate(-25deg)" : undefined }}
             />
-            <span style={{ ...PILL_BADGE_STYLE, gap: 4 }}>
-              <img src={tieIcon} alt="" aria-hidden="true" width={12} height={12} style={{ objectFit: "contain" }} />
-              {humanizeSlug(tie.label)}
+          </div>
+        ) : (
+          <div style={SOFT_SOCKET_STYLE}>
+            <img src={portrait} alt={tie.target_name} width={52} height={52} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", display: "block" }} />
+          </div>
+        )}
+
+        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 6 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 0, flexWrap: "wrap" }}>
+              <EntityLink entityKey={tie.target_id} label={tie.target_name} targetKind="character" style={{ fontWeight: 700, fontSize: "var(--ttd-text-small)" }} />
+              {!tie.alive && <span style={DEAD_PILL_STYLE}>{uiText(lang, "Deceased", "Đã mất", "已故")}</span>}
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2, flexShrink: 0 }}>
+              <div style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--ttd-text-xs)", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+                <img src={affinity >= 0 ? "/assets/ui/ornaments/seal_jade.png" : "/assets/ui/ornaments/seal_vermilion.png"} alt="" aria-hidden="true" width={15} height={15} style={{ objectFit: "contain" }} />
+                <span style={{ color: affinity >= 0 ? "var(--ttd-jade)" : "var(--ttd-cinnabar)" }}>
+                  {attitudeWord(affinity, lang)} {affinity >= 0 ? `+${formatNum(affinity, 0)}` : formatNum(affinity, 0)}
+                </span>
+              </div>
+              <div aria-hidden="true" style={GAUGE_TRACK_STYLE}>
+                <span style={{ position: "absolute", left: "25%", top: 0, bottom: 0, width: 1, backgroundColor: "var(--ttd-kit-inset-brass-soft)" }} />
+                <span style={{ position: "absolute", left: "75%", top: 0, bottom: 0, width: 1, backgroundColor: "var(--ttd-kit-inset-brass-soft)" }} />
+                <span style={{ position: "absolute", top: 0, bottom: 0, ...(affinity >= 0 ? { left: "50%", width: `${halfFillPct.toFixed(1)}%`, backgroundColor: "var(--ttd-meter-good)" } : { right: "50%", width: `${halfFillPct.toFixed(1)}%`, backgroundColor: "var(--ttd-meter-bad)" }) }} />
+                <span style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 1, backgroundColor: "var(--ttd-brass-bright)" }} />
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-dark)" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontWeight: 600 }}>
+              <img src={resolveRealmCrestUrl(tie.target_realm_index)} alt="" aria-hidden="true" width={19} height={19} style={{ objectFit: "contain" }} />
+              {formatRealm(tie.target_realm_index, lang)}
+            </span>
+            <span style={SECT_BADGE_STYLE}>
+              <img src="/assets/icons/ui/win_sect.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
+              {resolvedSectLabel}
+            </span>
+            <span
+              data-testid={isSelfSubject && tie.alive && tie.colocated !== true ? `tie-remote-${tie.tie_id}` : undefined}
+              style={{ display: "inline-flex", alignItems: "center", gap: 3, color: tie.colocated === true ? "var(--ttd-jade)" : "var(--ttd-ink-muted)", fontStyle: tie.colocated === true ? "normal" : "italic" }}
+            >
+              <img src="/assets/icons/ui/win_places.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
+              {tie.colocated === true
+                ? uiText(lang, "Here", "Tại đây", "同地")
+                : uiText(lang, "Away (different location)", "Khác nơi (khác địa điểm)", "异地（不在同处）")}
             </span>
           </div>
 
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", marginTop: 2, fontVariantNumeric: "tabular-nums" }}>
-            <span>{formatRealm(tie.target_realm_index, lang)}</span>
-            {tie.pinned && (
-              <span style={{ color: "var(--ttd-ink-gilt)", fontWeight: 700 }}>
-                {uiText(lang, "Pinned", "Ghim", "命定")}
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+            <span
+              style={{
+                display: "inline-flex", alignItems: "center", gap: 5, padding: "2px 7px", borderRadius: 2,
+                border: "1px solid var(--ttd-brass-bright)", backgroundColor: darkPillBgVar(tie, group),
+                color: "var(--ttd-gold-tab)", fontSize: "var(--ttd-text-xs)", fontWeight: 600,
+              }}
+            >
+              <img src={tieIcon} alt="" aria-hidden="true" width={18} height={18} style={{ objectFit: "contain", flexShrink: 0 }} />
+              <span>{formatDualTieTitle(tie, lang)} · {uiText(lang, strength.en, strength.vi, strength.zh)}</span>
+              <span aria-hidden="true" style={{ display: "inline-flex", gap: 2, marginLeft: 2 }}>
+                {[1, 2, 3].map((idx) => (
+                  <span key={idx} style={{ width: 5, height: 5, display: "inline-block", borderRadius: 1, border: "1px solid var(--ttd-brass-dim)", backgroundColor: idx <= strength.strokes ? "var(--ttd-gold-underline)" : "var(--ttd-switch-track-off)" }} />
+                ))}
               </span>
-            )}
-            {favourStrength > 0 && (
-              <span style={{ color: "var(--ttd-ink-gilt)" }} data-testid={`tie-favour-${tie.tie_id}`}>
-                {uiText(lang, "Favour", "Ân tình", "人情")}: {formatTieFavour(favourStrength)}
-              </span>
-            )}
-            {tie.debt_lt > 0 && (
-              <span style={{ color: "var(--ttd-ink-gilt)" }} data-testid={`tie-debt-${tie.tie_id}`}>
-                {uiText(lang, "Debt", "Nợ", "债务")}: {formatLt(tie.debt_lt)}
-              </span>
-            )}
-            {tie.feud_score > 0 && (
-              <span style={{ color: "var(--ttd-cinnabar-light)", fontWeight: 700 }}>
-                {uiText(lang, "Feud", "Thù", "仇怨")}: {formatNum(tie.feud_score, 0)}
-              </span>
-            )}
-            {!tie.alive && (
-              <span style={{ color: "var(--ttd-cinnabar-light)", fontWeight: 700 }}>
-                {uiText(lang, "Deceased", "Đã mất", "已故")}
-              </span>
-            )}
+            </span>
+          </div>
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontVariantNumeric: "tabular-nums" }}>
+            {tie.pinned && <span style={{ color: "var(--ttd-ink-gilt)", fontWeight: 600 }}>{uiText(lang, "Pinned · does not fade", "Ghim · không phai nhạt", "命定 · 永不淡去")}</span>}
+            {tie.co_residing && <span style={{ color: "var(--ttd-jade)", fontWeight: 600 }}>{uiText(lang, "Co-Residing", "Đang đồng cư", "同居修行")}</span>}
+            {favourStrength > 0 && <span style={{ color: "var(--ttd-ink-gilt)" }} data-testid={`tie-favour-${tie.tie_id}`}>{uiText(lang, "Favour", "Ân tình", "人情")}: {formatTieFavour(favourStrength)}</span>}
+            {tie.debt_lt > 0 && <span style={{ color: "var(--ttd-ink-gilt)" }} data-testid={`tie-debt-${tie.tie_id}`}>{uiText(lang, "Debt", "Nợ", "债务")}: {formatLt(tie.debt_lt)}</span>}
+            {tie.feud_score > 0 && <span style={{ color: "var(--ttd-cinnabar)", fontWeight: 700 }}>{uiText(lang, "Feud", "Thù", "仇怨")}: {formatNum(tie.feud_score, 0)}</span>}
           </div>
         </div>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "var(--ttd-text-xs)", fontVariantNumeric: "tabular-nums" }}>
-          <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Regard / Affinity", "Thiện cảm", "好感")}</span>
-          <strong style={{ color: affinity >= 0 ? "var(--ttd-jade)" : "var(--ttd-cinnabar-light)" }}>
-            {affinity >= 0 ? `+${formatNum(affinity, 0)}` : formatNum(affinity, 0)}
-          </strong>
-        </div>
-        <div className="ttd-kit-bar-trough" style={{ height: 7 }}>
-          <div
-            style={{
-              width: `${affinityPct.toFixed(0)}%`,
-              height: "100%",
-              backgroundColor: affinity >= 0 ? "var(--ttd-jade)" : "var(--ttd-cinnabar-light)",
-            }}
-          />
-        </div>
-      </div>
-
-      <div style={FILTER_ROW_STYLE}>
-        <button type="button" className="ttd-btn ttd-btn-compact" disabled={busy || !allowInteractVerbs} onClick={() => onVerb(tie, "talk")}>
-          {uiText(lang, "Talk", "Đàm đạo", "交谈")}
-        </button>
-        <button type="button" className="ttd-btn ttd-btn-compact" disabled={busy || !allowInteractVerbs} onClick={() => onVerb(tie, "gift")}>
-          {uiText(lang, "Gift", "Tặng lễ", "赠礼")}
-        </button>
-        <button type="button" className="ttd-btn ttd-btn-compact" disabled={busy || !allowInteractVerbs} onClick={() => onVerb(tie, "spar")}>
-          {uiText(lang, "Spar", "Luận bàn", "切磋")}
-        </button>
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: 4 }}>
+        <span style={{ display: "inline-flex" }} {...interactTip}>
+          <button type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} disabled={busy || !allowInteractVerbs} onClick={() => onVerb(tie, "talk")}>
+            <img src="/assets/icons/ui/bubble_people.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
+            {uiText(lang, "Talk", "Đàm đạo", "交谈")}
+          </button>
+        </span>
+        <span style={{ display: "inline-flex" }} {...interactTip}>
+          <button type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} disabled={busy || !allowInteractVerbs} onClick={() => onVerb(tie, "gift")}>
+            <img src="/assets/icons/ui/tie_debt.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
+            {uiText(lang, "Gift", "Tặng lễ", "赠礼")}
+          </button>
+        </span>
+        <span style={{ display: "inline-flex" }} {...interactTip}>
+          <button type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} disabled={busy || !allowInteractVerbs} onClick={() => onVerb(tie, "spar")}>
+            <img src="/assets/icons/ui/badge_cat_duel.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
+            {uiText(lang, "Spar", "Luận bàn", "切磋")}
+          </button>
+        </span>
         {allowMutatingVerbs && isDaoLu && tie.alive && (
-          <button
-            type="button"
-            className="ttd-btn ttd-btn-compact"
-            disabled={busy}
-            data-testid={`btn-tie-coreside-${tie.target_id}`}
-            onClick={() => onCommand(tie, { kind: "co_reside_dao_lu", target_id: tie.target_id, enable: !tie.co_residing })}
-          >
-            {tie.co_residing
-              ? uiText(lang, "Separate", "Tách cư", "分居")
-              : uiText(lang, "Co-Reside", "Đồng cư", "同居")}
+          <button type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} disabled={busy} data-testid={`btn-tie-coreside-${tie.target_id}`} onClick={() => onCommand(tie, { kind: "co_reside_dao_lu", target_id: tie.target_id, enable: !tie.co_residing })}>
+            <img src="/assets/icons/ui/tie_dao_lu.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
+            {tie.co_residing ? uiText(lang, "Separate", "Tách cư", "分居") : uiText(lang, "Co-Reside", "Đồng cư", "同居")}
           </button>
         )}
         {allowMutatingVerbs && isSworn && tie.alive && (
-          <button
-            type="button"
-            className="ttd-btn ttd-btn-compact"
-            disabled={busy}
-            data-testid={`btn-tie-sworn-help-${tie.target_id}`}
-            onClick={() => onCommand(tie, { kind: "call_sworn_sibling_help", target_id: tie.target_id, reason: "combat" })}
-          >
+          <button type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} disabled={busy} data-testid={`btn-tie-sworn-help-${tie.target_id}`} onClick={() => onCommand(tie, { kind: "call_sworn_sibling_help", target_id: tie.target_id, reason: "combat" })}>
+            <img src="/assets/icons/ui/tie_ket_nghia.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
             {uiText(lang, "Call Help", "Cầu viện", "呼援")}
           </button>
         )}
         {allowMutatingVerbs && isDisciple && tie.alive && (
-          <button
-            type="button"
-            className="ttd-btn ttd-btn-compact"
-            disabled={busy}
-            data-testid={`btn-tie-errand-${tie.target_id}`}
-            onClick={() => onCommand(tie, { kind: "dispatch_disciple_errand", disciple_id: tie.target_id, errand_kind: "gather" })}
-          >
-            {uiText(lang, "Errand", "Phái đi", "差遣")}
+          <>
+            <select
+              className="ttd-input" value={errandKind} disabled={busy}
+              aria-label={uiText(lang, "Disciple errand", "Việc phái đệ tử", "弟子差遣")}
+              data-testid={`tie-errand-kind-${tie.target_id}`}
+              style={{ flex: "none", width: 106, height: 26, fontSize: "var(--ttd-text-xs)", padding: "2px 4px" }}
+              onChange={(ev) => setErrandKind(ev.currentTarget.value)}
+            >
+              {DISCIPLE_ERRAND_KINDS.map((kind) => <option key={kind.id} value={kind.id}>{uiText(lang, kind.en, kind.vi, kind.zh)}</option>)}
+            </select>
+            <button type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} disabled={busy} data-testid={`btn-tie-errand-${tie.target_id}`} onClick={() => onCommand(tie, { kind: "dispatch_disciple_errand", disciple_id: tie.target_id, errand_kind: errandKind })}>
+              <img src="/assets/icons/ui/tie_disciple.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
+              {uiText(lang, "Errand", "Phái đi", "差遣")}
+            </button>
+          </>
+        )}
+        {canAdoptChild && (
+          <button type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} disabled={busy} data-testid={`btn-tie-adopt-child-${tie.target_id}`} onClick={() => onCommand(tie, { kind: "adopt_disciple_as_child", person_id: tie.target_id })}>
+            <img src="/assets/icons/ui/tie_kin.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
+            {uiText(lang, "Adopt as Child", "Nhận làm con", "收为义子")}
           </button>
         )}
         {canAdoptDisciple && (
-          <button
-            type="button"
-            className="ttd-btn ttd-btn-compact"
-            disabled={busy}
-            data-testid={`btn-tie-adopt-${tie.target_id}`}
-            onClick={() => onCommand(tie, { kind: "adopt_disciple", person_id: tie.target_id })}
-          >
+          <button type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} disabled={busy} data-testid={`btn-tie-adopt-${tie.target_id}`} onClick={() => onCommand(tie, { kind: "adopt_disciple", person_id: tie.target_id })}>
+            <img src="/assets/icons/ui/tie_master.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
             {uiText(lang, "Adopt Disciple", "Thu đồ đệ", "收徒")}
           </button>
         )}
-        <button
-          type="button"
-          className="ttd-btn ttd-btn-compact"
-          style={{ marginLeft: "auto" }}
-          onClick={() => navigateToWindow("character", tie.target_id)}
-        >
+        <button type="button" className="ttd-wood-btn" style={WOOD_BTN_STYLE} onClick={() => navigateToWindow("character", tie.target_id)}>
+          <img src="/assets/icons/ui/win_character.png" alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
           {uiText(lang, "Inspect", "Xem", "查看")}
         </button>
       </div>

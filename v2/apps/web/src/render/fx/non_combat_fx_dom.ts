@@ -195,7 +195,7 @@ export function syncFxDomNode(dom: PooledFxDom, fx: ActiveFxInstance, env: FxEnv
   const t = clamp01(fx.elapsedSec / Math.max(0.05, fx.durationSec));
   dom.root.style.opacity = env.alpha.toFixed(3);
   dom.root.style.transform = `translate(-50%, -50%) scale(${env.scale.toFixed(3)})`;
-  dom.ring.style.transform = `scale(${(0.75 + 0.5 * t).toFixed(3)})`;
+  dom.ring.style.transform = fx.reducedMotion ? "scale(1.000)" : `scale(${(0.75 + 0.5 * t).toFixed(3)})`;
   if (dom.flipbook !== null && fx.flipbookUrl !== null) {
     // Draw at full local alpha; `dom.root` carries the fade envelope (avoid double-fade).
     drawFlipbookCanvasFrame(dom.flipbook, fx.flipbookUrl, t, fx.cols, fx.rows, 1, {

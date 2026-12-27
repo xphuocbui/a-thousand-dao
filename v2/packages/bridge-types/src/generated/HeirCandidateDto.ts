@@ -35,4 +35,12 @@ estate_lt: number,
 /**
  * Karma required to succeed into this heir.
  */
-karma_cost: number, };
+karma_cost: number, 
+/**
+ * Candidate gender/sex token when known (`IC-W16-M1-10`).
+ */
+sex?: string | null, 
+/**
+ * Candidate resolved portrait asset path when available (`IC-W16-M1-10`).
+ */
+portrait_path?: string | null, };

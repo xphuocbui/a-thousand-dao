@@ -1,23 +1,157 @@
 /**
- * Verified painted chapter/entry icon resolvers for Heavenly Codex (`codex/`).
+ * Verified painted chapter/entry icon resolvers, canonical Eleven Scrolls catalog,
+ * and per-book `Effect:` descriptions for Heavenly Codex (`codex/`).
  *
- * Maps all 10+ codex books to real verified art on disk (`achievement_earned.png`,
- * `ho_thanh_dai_tran.png`, `bubble_abode.png`, `resolveItemIcon`, `resolveBeastIcon`,
- * `resolveBannerArt`). Zero raw `#hex`, zero placeholder frames.
+ * Strictly zero raw `#hex` literals, zero excluded `dao_do/_src` URLs.
  */
 
 import type { CodexEntryDto } from "@ttd/bridge-types";
 import {
+  humanizeSlug,
   resolveBannerArt,
   resolveBeastIcon,
   resolveBuildingIcon,
   resolveItemIcon,
+  uiText,
+  type UiLang,
 } from "../../components/index.js";
 
 export const CODEX_ICON_URL = "/assets/icons/ui/win_codex.png";
 export const CODEX_EARNED_ICON = "/assets/icons/ui/achievement_earned.png";
 export const CODEX_MEMORIAL_ICON = "/assets/icons/ui/badge_memorial_tablet.png";
 export const CODEX_BANNER_PROJECT_URL = "/assets/illustrations/great_projects/ho_thanh_dai_tran.png";
+export const CODEX_SEAL_JADE_ICON = "/assets/ui/ornaments/seal_jade.png";
+export const CODEX_SEAL_VERMILION_ICON = "/assets/ui/ornaments/seal_vermilion.png";
+
+export interface CodexScrollMeta {
+  readonly id: string;
+  readonly en: string;
+  readonly vi: string;
+  readonly zh: string;
+  readonly effectEn: string;
+  readonly effectVi: string;
+  readonly effectZh: string;
+}
+
+/** Canonical v1 Eleven Scrolls order (`codex_window.gd:325-389`). */
+export const CODEX_ELEVEN_SCROLLS: readonly CodexScrollMeta[] = [
+  {
+    id: "recipes",
+    en: "Recipes",
+    vi: "Đan phương",
+    zh: "丹方",
+    effectEn: "Known recipes appear in the craft list from day one; seen recipes record ingredients without unlocking the craft.",
+    effectVi: "Đan phương đã biết hiện sẵn trong danh sách luyện; đan phương đã thấy chỉ ghi nhận nguyên liệu.",
+    effectZh: "已习得丹方可自开局直接炼制；已见丹方仅记录药材线索。",
+  },
+  {
+    id: "variants",
+    en: "Spirit Roots",
+    vi: "Biến dị linh căn",
+    zh: "变异灵根",
+    effectEn: "Records awakened mutated and rare spirit roots discovered across playthroughs.",
+    effectVi: "Ghi chép các biến dị linh căn hiếm từng khai mở qua các kiếp.",
+    effectZh: "记录历世所见的变异与稀有灵根。",
+  },
+  {
+    id: "secrets",
+    en: "Secrets",
+    vi: "Bí ẩn",
+    zh: "秘闻",
+    effectEn: "Chronicles hidden ruins, forbidden realms, and veiled rumours uncovered in exploration.",
+    effectVi: "Ghi chép bí cảnh, di tích cổ và truyền ngôn ẩn giấu tìm được khi du ngoạn.",
+    effectZh: "记载游历中探明的隐秘遗迹与古老传闻。",
+  },
+  {
+    id: "cast",
+    en: "Notable Figures",
+    vi: "Nhân vật",
+    zh: "人物志",
+    effectEn: "Remembers notable cultivators and legendary figures encountered across lifetimes.",
+    effectVi: "Lưu danh những cao thủ và nhân vật kỳ tài từng gặp qua các đời.",
+    effectZh: "铭记历世结识的名宿与天骄人物。",
+  },
+  {
+    id: "history",
+    en: "World History",
+    vi: "Sử ký",
+    zh: "史记",
+    effectEn: "Preserves era transitions, major wars, and continental turning points witnessed.",
+    effectVi: "Lưu giữ các thời đại, đại chiến và bước ngoặt đại lục từng chứng kiến.",
+    effectZh: "保存亲历的纪元更迭、大战与天下转折。",
+  },
+  {
+    id: "techniques",
+    en: "Techniques",
+    vi: "Công pháp",
+    zh: "功法",
+    effectEn: "Catalogues cultivation manuals and combat arts studied or witnessed in battle.",
+    effectVi: "Tổng hợp công pháp tu luyện và bí kỹ từng học hoặc chứng kiến.",
+    effectZh: "收录曾修习或目睹的修炼功法与神通秘术。",
+  },
+  {
+    id: "items",
+    en: "Artifacts & Items",
+    vi: "Pháp bảo",
+    zh: "法宝",
+    effectEn: "Logs spirit weapons, robes, talismans, and ancient relics handled or appraised.",
+    effectVi: "Ghi nhận pháp bảo, đạo bào, phù lục và cổ vật từng sở hữu hoặc giám định.",
+    effectZh: "记载经手或鉴定的法宝、道袍、符箓与古物。",
+  },
+  {
+    id: "beasts",
+    en: "Spirit Beasts",
+    vi: "Linh thú",
+    zh: "灵兽",
+    effectEn: "Records spirit beasts and insect colonies tamed, fought, or spotted in the wild.",
+    effectVi: "Ghi chép linh thú và trùng đàn từng thu phục, giao chiến hoặc gặp ngoài hoang dã.",
+    effectZh: "收录曾驯服、交战或目击的灵兽与虫群。",
+  },
+  {
+    id: "herbs",
+    en: "Spirit Flora",
+    vi: "Linh thảo",
+    zh: "灵草",
+    effectEn: "Tracks spiritual herbs, minerals, and rare crafting materials harvested or traded.",
+    effectVi: "Theo dõi linh thảo, khoáng thạch và kỳ trân từng thu hái hoặc giao dịch.",
+    effectZh: "记录采集或交易过的灵草、矿石与奇珍。",
+  },
+  {
+    id: "lives",
+    en: "Past Lives",
+    vi: "Tiền kiếp",
+    zh: "前世",
+    effectEn: "A memorial ledger of past cultivators, peak realms reached, and how each life ended.",
+    effectVi: "Bia ký ghi lại các kiếp trước, cảnh giới đỉnh cao và kết cục từng đời.",
+    effectZh: "铭刻历世修士的最高境界与最终结局。",
+  },
+  {
+    id: "achievements",
+    en: "Achievements",
+    vi: "Thành tựu",
+    zh: "成就",
+    effectEn: "Profile-wide milestones and unlocked starting origins earned across playthroughs.",
+    effectVi: "Các cột mốc toàn hồ sơ và xuất thân đã mở khóa qua nhiều lượt chơi.",
+    effectZh: "跨周目累积的档案里程碑与已解锁出身。",
+  },
+];
+
+/** Resolves a scroll metadata record (localized title + v1 `Effect:` text) for any book slug. */
+export function resolveCodexScrollMeta(book: string): CodexScrollMeta {
+  const low = book.trim().toLowerCase();
+  const hit = CODEX_ELEVEN_SCROLLS.find((s) => s.id === low);
+  if (hit !== undefined) return hit;
+  const label = humanizeSlug(book);
+  return {
+    id: low,
+    en: label,
+    vi: label,
+    zh: label,
+    effectEn: "Profile knowledge recorded across playthroughs.",
+    effectVi: "Tri thức hồ sơ được lưu giữ qua các lượt chơi.",
+    effectZh: "跨周目保存的档案见闻。",
+  };
+}
 
 /** Resolves a verified painted chapter icon for all 10 canonical codex books (+ Achievements). */
 export function resolveCodexBookIcon(book: string): string {
@@ -26,7 +160,7 @@ export function resolveCodexBookIcon(book: string): string {
     return "/assets/icons/items/pill_tu_khi_dan.png";
   }
   if (b === "variants" || b.includes("root")) {
-    return "/assets/icons/dao_do/_src/start_hon_don.webp";
+    return "/assets/icons/symbols/elem_hon_don.png";
   }
   if (b === "secrets" || b.includes("secret") || b.includes("ruin")) {
     return "/assets/icons/ui/bubble_explore.png";
@@ -93,4 +227,68 @@ export function resolveOriginBanner(originId: string, idx: number): string {
   if (o.includes("market") || o.includes("merchant")) return resolveBannerArt("event_market");
   const pool = ["arc_hermit_inheritance", "arc_prodigy_rivalry", "arc_relic_scramble", "event_spirit_vein"] as const;
   return resolveBannerArt(pool[idx % pool.length]);
+}
+
+const ORIGIN_TITLES: Readonly<Record<string, { readonly en: string; readonly vi: string; readonly zh: string }>> = {
+  tan_tu: { en: "Rogue Cultivator (Tán Tu)", vi: "Tán Tu", zh: "散修（Tán Tu）" },
+  tong_mon: { en: "Sect Disciple (Tông Môn)", vi: "Tông Môn", zh: "宗门弟子（Tông Môn）" },
+  gia_toc: { en: "Clan Heir (Gia Tộc)", vi: "Gia Tộc", zh: "世家子弟（Gia Tộc）" },
+  hoang_toc: { en: "Imperial Lineage (Hoàng Tộc)", vi: "Hoàng Tộc", zh: "皇族（Hoàng Tộc）" },
+  ma_dao: { en: "Demonic Path (Ma Đạo)", vi: "Ma Đạo", zh: "魔道（Ma Đạo）" },
+  yeu_toc: { en: "Spirit Beast Kin (Yêu Tộc)", vi: "Yêu Tộc", zh: "妖族（Yêu Tộc）" },
+  an_tu: { en: "Reclusive Hermit (Ẩn Tu)", vi: "Ẩn Tu", zh: "隐修（Ẩn Tu）" },
+  thuong_gia: { en: "Merchant Guild (Thương Gia)", vi: "Thương Gia", zh: "商贾（Thương Gia）" },
+};
+
+/** Formats canonical Codex origin slugs with proper Vietnamese diacritics (`RC17-8C-06`). */
+export function formatCodexOriginTitle(originId: string, lang: UiLang = "en"): string {
+  const key = originId.trim().toLowerCase();
+  const hit = ORIGIN_TITLES[key];
+  if (hit !== undefined) return uiText(lang, hit.en, hit.vi, hit.zh);
+  return humanizeSlug(originId);
+}
+
+/** True for ANY Codex entry whose fog-of-war state is `"unknown"` across all books. */
+export function isUnknownCodexEntry(entry: Pick<CodexEntryDto, "state">): boolean {
+  return entry.state.trim().toLowerCase() === "unknown";
+}
+
+/** Clean display title for discovered vs fog-masked unknown entries across all Codex books. */
+export function formatCodexEntryDisplayTitle(
+  entry: Pick<CodexEntryDto, "state" | "book" | "title">,
+  lang: UiLang,
+): string {
+  if (!isUnknownCodexEntry(entry)) return entry.title;
+  if (entry.book.trim().toLowerCase() === "secrets") {
+    return uiText(lang, "Undiscovered Secret", "Bí ẩn chưa khai mở", "未探明秘闻");
+  }
+  const cleanTitle = entry.title.trim();
+  if (cleanTitle.length > 0 && cleanTitle !== "???") return cleanTitle;
+  return uiText(lang, "Undiscovered Entry", "Ghi chép chưa khai mở", "尚未收录");
+}
+
+/** Clean preview copy for fog-masked unknown entries across all books. */
+export function formatCodexEntryPreviewMarkup(
+  entry: Pick<CodexEntryDto, "state" | "book" | "summary">,
+  lang: UiLang,
+): string {
+  if (isUnknownCodexEntry(entry)) {
+    if (entry.book.trim().toLowerCase() === "secrets") {
+      return uiText(
+        lang,
+        "This chronicle secret has not been discovered yet. Explore the realm to reveal it.",
+        "Bí mật này vẫn đang phong ấn. Hãy du ngoạn thế gian để khám phá.",
+        "此卷秘闻尚未开启，请游历天下以探明。",
+      );
+    }
+    return uiText(
+      lang,
+      "Undiscovered chronicle — explore the world and cultivate to unlock this entry.",
+      "Ghi chép chưa khai mở — hãy du ngoạn thế gian và tu luyện để mở khóa mục này.",
+      "尚未收录——游历天下与潜心修炼即可解锁此条目。",
+    );
+  }
+  return entry.summary.trim().length > 0
+    ? entry.summary
+    : uiText(lang, "Recorded in the Heavenly Codex.", "Đã ghi chép trong Thiên Thư.", "已载入天书。");
 }

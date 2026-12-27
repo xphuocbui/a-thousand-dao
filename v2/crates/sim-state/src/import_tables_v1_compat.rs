@@ -200,10 +200,17 @@ pub(super) fn seed_imported_auction_escrow(
                 "auctions[{key}:{lot_id}] invalid consignor_id '{consignor_raw}': {err}"
             ),
         })?;
-        if db.people.get(cid).is_none() {
+        let Some(consignor) = db.people.get(cid) else {
             return Err(SimError::SaveCorrupt {
                 reason: format!(
                     "auctions[{key}:{lot_id}] consignor_id '{cid}' not found in people"
+                ),
+            });
+        };
+        if player_id != Some(cid) && !consignor.alive {
+            return Err(SimError::SaveCorrupt {
+                reason: format!(
+                    "auctions[{key}:{lot_id}] dead non-player consignor '{cid}' has reserved_listing_fee={reserved_fee}"
                 ),
             });
         }

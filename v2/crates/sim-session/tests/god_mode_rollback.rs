@@ -289,7 +289,9 @@ fn all_25_god_mode_ops_and_mutation_bug_11_rollback_restore_exact_state()
         GodModeArgs {
             op: "advance_realm",
             target_id: Some("p1"),
-            amount: Some(3.0),
+            // RC16-5B-11: `p1` is already Realm 3 in y200_prestate; advance to Realm 4 so it
+            // applies a real mutation rather than a checkpoint-preserving same-realm no-op.
+            amount: Some(4.0),
             ..GodModeArgs::default()
         },
         GodModeArgs {
@@ -451,7 +453,7 @@ fn all_25_god_mode_ops_and_mutation_bug_11_rollback_restore_exact_state()
                     .people
                     .get(sim_core::PersonId::from_u32(1).expect("p1"))
                     .map(|p| p.realm_index),
-                Some(3)
+                Some(4)
             );
         }
         if case.op == "transfer_artifact" {

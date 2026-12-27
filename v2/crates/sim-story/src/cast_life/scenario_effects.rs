@@ -14,6 +14,7 @@ pub(super) fn apply_scenario_effects(
     db: &mut WorldDb,
     actors: &[PersonId],
     effects: &OrdMap<String, DataVal>,
+    outcome_id: &str,
     year: i32,
     season: u32,
     abs_season: i64,
@@ -37,12 +38,9 @@ pub(super) fn apply_scenario_effects(
         }
     }
     if let Some(DataVal::List(traits)) = effects.get("grant_traits") {
-        let default_perm = effects
-            .get("permanent")
-            .and_then(DataVal::as_bool)
-            .unwrap_or(false);
+        let default_perm = effects.get("permanent").and_then(DataVal::as_bool);
         for tr in traits {
-            let entries: Vec<(usize, String, bool, Option<i64>)> = match tr {
+            let entries: Vec<(usize, String, Option<bool>, Option<i64>)> = match tr {
                 DataVal::Str(s) => vec![(0usize, s.clone(), default_perm, None)],
                 DataVal::Map(m) => {
                     let idx = m
@@ -53,7 +51,7 @@ pub(super) fn apply_scenario_effects(
                     let permanent = m
                         .get("permanent")
                         .and_then(DataVal::as_bool)
-                        .unwrap_or(default_perm);
+                        .or(default_perm);
                     let ttl = m
                         .get("expires_seasons")
                         .or_else(|| m.get("ttl_seasons"))
@@ -79,7 +77,9 @@ pub(super) fn apply_scenario_effects(
                     continue;
                 };
                 if let Some(p) = db.people.get_mut(pid) {
-                    crate::data_cache::grant_person_trait(p, &ts, permanent, ttl, abs_season);
+                    crate::data_cache::grant_person_trait_with_gd(
+                        p, None, &ts, permanent, ttl, abs_season,
+                    );
                 }
             }
         }
@@ -185,6 +185,11 @@ pub(super) fn apply_scenario_effects(
                     if norm == "dao_lu" {
                         crate::story_facts::set_synchronous_dao_lu(db, pa, pb);
                     }
+                    let default_deed = outcome_id == "dispute" && norm != "friend";
+                    let deed = t
+                        .get("deed")
+                        .and_then(DataVal::as_bool)
+                        .unwrap_or(default_deed);
                     enqueue_story_tie_op_opts(
                         db,
                         kind,
@@ -197,6 +202,7 @@ pub(super) fn apply_scenario_effects(
                             allow_taboo,
                             authored: true,
                             allow_vow_break,
+                            deed,
                         },
                     );
                 }

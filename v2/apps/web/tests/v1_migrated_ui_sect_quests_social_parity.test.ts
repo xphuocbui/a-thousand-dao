@@ -99,7 +99,8 @@ function makeTie(overrides: Record<string, unknown> = {}) {
     debt_lt: 0,
     debt_strength: 30,
     alive: true,
-    co_residing: true,
+    co_residing: false,
+    colocated: true,
     target_age: 22,
     is_disciple: false,
     target_sect_id: null,
@@ -209,7 +210,7 @@ describe("U17 — Sect rank ladder, Pavilion gates, diplomacy authority & Great 
     assert.ok(sectRoute.includes('data-testid="btn-sect-leave"'));
     assert.ok(sectRoute.includes('data-testid="btn-sect-join"'));
     assert.ok(sectRoute.includes('data-testid="sect-join-reason"'));
-    assert.ok(dlgSrc.includes('data-testid="sect-leave-confirm-dialog"'));
+    assert.ok(dlgSrc.includes('testId="sect-leave-confirm-dialog"'));
     assert.ok(dlgSrc.includes('data-testid="btn-sect-challenge-head"'));
     assert.ok(dlgSrc.includes('data-testid="btn-sect-claim-succession"'));
     assert.ok(dlgSrc.includes('data-testid="btn-sect-petition-thien-xu"'));
@@ -310,9 +311,9 @@ describe("U17 — Quests, News, Event/Mercy & Relationships domain parity contra
   });
 
   it("verifies Relationships tie predicates: adopt-disciple rules, dimensionless favour clamp, and self/foreign verb gating", () => {
-    // Adopt disciple checks co_residing, younger age, same/unaffiliated sect, no feud/pin/kin/sworn/dao_lu/master.
+    // Adopt disciple checks colocated (not co_residing), younger age, same/unaffiliated sect, no feud/pin/kin/sworn/dao_lu/master (`RC16-8C-P0-01`).
     assert.equal(canAdoptTieDisciple(makeTie({ target_age: 18, target_realm_index: 4 }), true, 0, 35, "s1"), true);
-    assert.equal(canAdoptTieDisciple(makeTie({ co_residing: false }), true, 3, 35, "s1"), false);
+    assert.equal(canAdoptTieDisciple(makeTie({ colocated: false }), true, 3, 35, "s1"), false);
     assert.equal(canAdoptTieDisciple(makeTie({ target_age: 35 }), true, 3, 35, "s1"), false);
     assert.equal(canAdoptTieDisciple(makeTie({ target_age: null }), true, 3, 35, "s1"), false);
     assert.equal(canAdoptTieDisciple(makeTie({ target_sect_id: "s2" }), true, 3, 35, "s1"), false);
@@ -333,13 +334,14 @@ describe("U17 — Quests, News, Event/Mercy & Relationships domain parity contra
     assert.equal(clampTieFavour(250), 100);
     assert.equal(clampTieFavour(Number.NaN), 0);
 
-    // Interaction verb gating blocks self-target, dead target, and foreign-subject views.
+    // Interaction verb gating blocks self-target, dead target, non-colocated target, and foreign-subject views (`RC16-8C-P0-01`).
     assert.equal(canMutateTieVerbs(true), true);
     assert.equal(canMutateTieVerbs(false), false);
-    assert.equal(canInteractWithTieTarget({ target_id: "p2", alive: true }, true, "p1"), true);
-    assert.equal(canInteractWithTieTarget({ target_id: "p1", alive: true }, true, "p1"), false);
-    assert.equal(canInteractWithTieTarget({ target_id: "p2", alive: false }, true, "p1"), false);
-    assert.equal(canInteractWithTieTarget({ target_id: "p2", alive: true }, false, "p1"), false);
+    assert.equal(canInteractWithTieTarget({ target_id: "p2", alive: true, colocated: true }, true, "p1"), true);
+    assert.equal(canInteractWithTieTarget({ target_id: "p2", alive: true, colocated: false }, true, "p1"), false);
+    assert.equal(canInteractWithTieTarget({ target_id: "p1", alive: true, colocated: true }, true, "p1"), false);
+    assert.equal(canInteractWithTieTarget({ target_id: "p2", alive: false, colocated: true }, true, "p1"), false);
+    assert.equal(canInteractWithTieTarget({ target_id: "p2", alive: true, colocated: true }, false, "p1"), false);
   });
 
   it("verifies Quests journal/board/abandon/mission wiring, Relationships Giang Ho controls, and zero banned emojis or raw #hex", () => {

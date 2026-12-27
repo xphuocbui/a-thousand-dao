@@ -12,13 +12,14 @@ use super::buildings::{has_unpaid_building, province_site_values, visit_building
 use super::great_projects::{
     STANDING_DAMAGED, STANDING_INTACT, STANDING_UNBUILT, STANDING_UNPAID, cached_kind_spec,
     cached_kind_spec_ref, funding_need, great_project_config, log_project_event, paying_sect,
+    rec_owner_player_id,
 };
 use super::great_projects_sim::{
     GreatProjectSeasonReport, MODE_REFINEMENT, MODE_REPAIR, MODE_STAGE, build_seasons, close_order,
     finish_stage, free_level_for, project_upkeep, repair_cost_for, sect_at_war, step_cost,
     work_seasons,
 };
-use super::provinces_events::{is_ruined, is_unpaid_upkept};
+use super::provinces_events::effective_building_level;
 
 /// Formula F6: war / beast-tide / conquest setback probability.
 #[must_use]
@@ -131,12 +132,8 @@ fn wall_level_in_province(db: &WorldDb, prov_id: &str) -> i64 {
     let site_vals = owned_sv.as_ref().unwrap_or(&empty_sv);
     let mut lv = 0_i64;
     visit_buildings(prov.buildings.as_ref(), |_, k, v| {
-        if k == "warding_wall" && !is_ruined(v) && !is_unpaid_upkept(k, v, site_vals) {
-            let st = v.get("state").and_then(Value::as_str).unwrap_or("active");
-            let unpaid = v.get("unpaid").and_then(Value::as_i64).unwrap_or(0);
-            if st == "active" && unpaid == 0 {
-                lv += v.get("level").and_then(Value::as_i64).unwrap_or(0).max(0);
-            }
+        if k == "warding_wall" {
+            lv += effective_building_level(k, v, site_vals);
         }
     });
     lv
@@ -530,13 +527,11 @@ pub fn season_step(db: &mut WorldDb, year: i32, season: u32) -> GreatProjectSeas
                 let war = paying_sect(db, rec).is_some_and(|sid| sect_at_war(db, sid))
                     && is_contested_war_province(db, &rec.province_id);
                 // Oracle `great_projects_sim.gd:1895-1906`: abandoned own-ground player GP
-                // transitions to unpaid even without a preceding S7a upkeep pass.
+                // transitions to unpaid even without a preceding S7a upkeep pass (`RC16-3A-P2-04`).
+                let owner_pid_s = rec_owner_player_id(rec);
                 let abandoned = rec.stage > 0
                     && cached_kind_spec(&rec.kind).upkept
-                    && rec
-                        .owner_player_id
-                        .as_deref()
-                        .is_some_and(|s| !s.is_empty())
+                    && owner_pid_s.is_some()
                     && {
                         let pid_ab = if rec.place_id.is_empty() {
                             rec.id.as_str()
@@ -548,9 +543,7 @@ pub fn season_step(db: &mut WorldDb, year: i32, season: u32) -> GreatProjectSeas
                             .is_some_and(|pl| {
                                 pl.sect_id.as_deref().unwrap_or("").is_empty()
                                     && pl.hidden != Some(true)
-                                    && rec
-                                        .owner_player_id
-                                        .as_deref()
+                                    && owner_pid_s
                                         .and_then(|o| o.parse::<sim_core::PersonId>().ok())
                                         .and_then(|pid| db.people.get(pid))
                                         .is_none_or(|p| {

@@ -23,7 +23,7 @@ use super::provinces_events::{
 };
 use super::provinces_season_steps::{
     advance_province_buildings_season, build_gp_shock_mults, gp_herb_good_for_province,
-    sync_market_region_acc,
+    reproject_province_buildings, sync_market_region_acc,
 };
 use super::provinces_topo::province_topo;
 use crate::bilingual::{BilingualEvent, log_bilingual};
@@ -245,6 +245,17 @@ pub fn s6_provinces(
     // works onto places BEFORE events and production (`RC6-03-P2-08`, `province_buildings.gd:634`).
     advance_province_buildings_season(db, &prov_ids);
 
+    // Lazily precompute site values ONLY for provinces that actually have an unpaid building.
+    let empty_sv = OrdMap::new();
+    let mut site_vals_by_pid: Vec<Option<OrdMap<String, f64>>> = vec![None; max_pid];
+    for &pid in &prov_ids {
+        if let Some(prov) = db.provinces.get(pid)
+            && has_unpaid_building(prov.buildings.as_ref())
+        {
+            site_vals_by_pid[pid.as_u32() as usize] = Some(province_site_values(db, prov));
+        }
+    }
+
     let abs_s = i64::from(year) * 4 + i64::from(season);
     let mut new_events: Vec<BilingualEvent> = Vec::new();
     let roll_ctx = ModRollCtx {
@@ -256,19 +267,27 @@ pub fn s6_provinces(
     };
     let gp_shock_mults = build_gp_shock_mults(db, max_pid);
     let mut onset_shocks: Vec<(String, &'static str)> = Vec::new();
+    let mut ruined_pids: Vec<ProvinceId> = Vec::new();
     // Roll modifiers across ALL provinces first so wilderness blight scales forwarded output.
     let mut rolled_by_pid: Vec<Option<super::provinces_events::ModRollOutcome>> =
         vec![None; max_pid];
     for &pid in &prov_ids {
         let pidx = pid.as_u32() as usize;
         let smult = gp_shock_mults[pidx];
+        let sv_ref = site_vals_by_pid[pidx].as_ref().unwrap_or(&empty_sv);
         if let Some(prov) = db.provinces.get_mut(pid) {
-            let r = tick_and_roll_modifiers(prov, &roll_ctx, smult, &mut new_events);
+            let r = tick_and_roll_modifiers(prov, &roll_ctx, smult, sv_ref, &mut new_events);
             for &cause in &r.onset_shocks {
                 onset_shocks.push((prov.id.clone(), cause));
             }
+            if r.bldg_ruined {
+                ruined_pids.push(pid);
+            }
             rolled_by_pid[pidx] = Some(r);
         }
+    }
+    if !ruined_pids.is_empty() {
+        reproject_province_buildings(db, &ruined_pids);
     }
     for (vid, cause) in onset_shocks {
         super::great_projects_tick::enqueue_shock(db, &vid, cause);
@@ -370,7 +389,9 @@ pub fn s6_provinces(
         let mut inc = 0.0_f64;
         let mut more = 1.0_f64;
         for (scope, m, is_more) in mods {
-            if cls_name.starts_with(scope.as_str()) {
+            if scope.is_empty()
+                || crate::economy::world_economy::kind_of_class(cls_name) == scope.as_str()
+            {
                 if *is_more {
                     more *= (1.0 + *m).max(0.0);
                 } else {
@@ -463,20 +484,34 @@ pub fn s6_provinces(
         ..
     } = interner;
 
-    // Lazily precompute site values ONLY for provinces that actually have an unpaid building.
-    let mut site_vals_by_pid: Vec<Option<OrdMap<String, f64>>> = vec![None; max_pid];
-    for &pid in &prov_ids {
-        if let Some(prov) = db.provinces.get(pid)
-            && has_unpaid_building(prov.buildings.as_ref())
-        {
-            site_vals_by_pid[pid.as_u32() as usize] = Some(province_site_values(db, prov));
-        }
-    }
-
     // Identify regions whose holder is currently at war, cover, and local demand using dense Vecs.
     let reg_at_war = build_reg_at_war(db, max_rid);
     let reg_cover = build_reg_cover(db, max_rid);
     let reg_dl = build_reg_local_demand(db, max_rid);
+    let mut cap_mult_by_pid = vec![1.0_f64; max_pid];
+    let mut tide_by_pid = vec![false; max_pid];
+    for &pid in &prov_ids {
+        let pidx = pid.as_u32() as usize;
+        if let Some(rolled) = rolled_by_pid[pidx].as_ref() {
+            cap_mult_by_pid[pidx] = rolled.cap_mod_mult;
+            tide_by_pid[pidx] = rolled.has_tide;
+        }
+    }
+    // Spring annual population growth runs BEFORE usage/access (`RC16-3A-P1-07`).
+    if season == 0 {
+        let pop_ctx = SpringPopCtx {
+            reg_cover: &reg_cover,
+            reg_at_war: &reg_at_war,
+            cap_mult_by_pid: &cap_mult_by_pid,
+            tide_by_pid: &tide_by_pid,
+            gp_cap_b: &gp_cap_by_pid,
+            site_vals_by_pid: &site_vals_by_pid,
+            prov_rid: &prov_rid,
+            max_rid,
+        };
+        update_spring_population(db, &prov_ids, cfg, &pop_ctx);
+    }
+
     let mut reg_pop_totals = vec![0.0_f64; max_rid];
     for &pid in &prov_ids {
         let idx = pid.as_u32() as usize;
@@ -496,10 +531,7 @@ pub fn s6_provinces(
     let mut reg_wsum = vec![0.0_f64; max_rid];
     let mut reg_asum = vec![0.0_f64; max_rid];
     let mut reg_totals = vec![0.0_f64; max_rid];
-    let mut cap_mult_by_pid = vec![1.0_f64; max_pid];
-    let mut tide_by_pid = vec![false; max_pid];
     let bld_defs = &building_config().kinds;
-    let empty_sv = OrdMap::new();
 
     for &pid in &prov_ids {
         let pidx = pid.as_u32() as usize;
@@ -510,32 +542,7 @@ pub fn s6_provinces(
             continue;
         };
         report.provinces_updated += 1;
-        cap_mult_by_pid[pidx] = rolled.cap_mod_mult;
-        tide_by_pid[pidx] = rolled.has_tide;
         let ridx = prov_rid[pidx] as usize;
-
-        // Infrastructure & access (v1 `provinces_season.gd:1278-1365`, `RC03-P1-15`).
-        let seat_kind = prov.seat_kind.as_deref().unwrap_or("village");
-        let infra0 = cfg.access.infra0.get(seat_kind).copied().unwrap_or(100.0);
-        let river_n = prov.river_tiles.unwrap_or(0).clamp(0, cfg.access.river_cap) as f64;
-        let road_n = prov.road_tiles.unwrap_or(0).max(0) as f64;
-        let sv_ref = site_vals_by_pid[pidx].as_ref().unwrap_or(&empty_sv);
-        let gp_infra = gp_infra_by_pid[pidx];
-        let mut bld_infra = gp_infra;
-        visit_buildings(prov.buildings.as_ref(), |_, bkind, entry| {
-            if !is_ruined(entry) && !is_unpaid_upkept(bkind, entry, sv_ref) {
-                let per_lv = bld_defs
-                    .get(bkind)
-                    .map(|d| d.infra)
-                    .or_else(|| entry.get("infra").and_then(Value::as_f64))
-                    .unwrap_or(0.0);
-                bld_infra +=
-                    per_lv * (entry.get("level").and_then(Value::as_i64).unwrap_or(0) as f64);
-            }
-        });
-        let land_plus_built =
-            (infra0 + road_n * cfg.access.i_road + river_n * cfg.access.i_river + bld_infra)
-                .max(0.0);
 
         let pv_list = &prod_vals[pidx];
         let mut total_prod = 0.0;
@@ -577,33 +584,57 @@ pub fn s6_provinces(
         }
 
         let v_tot: f64 = kind_vals.iter().sum();
-        let pop_v = prov.population.unwrap_or(0.0).max(0.0);
-        let reg_pop = reg_pop_totals.get(ridx).copied().unwrap_or(0.0);
-        let usage = if let Some(dr) = reg_dl.get(ridx).and_then(|o| o.as_ref())
-            && reg_pop > 0.0
-            && pop_v > 0.0
-        {
-            (0..4)
-                .map(|i| (kind_vals[i] - (dr[i] / reg_pop) * pop_v).abs())
-                .sum()
-        } else {
-            v_tot
-        };
-        let infra_old = match prov.infra_old {
-            Some(old) => old.max(0.0),
-            None => {
-                let needed = (cfg.access.start_access_min * v_tot - land_plus_built).max(0.0);
-                prov.infra_old = Some(needed);
-                needed
+        let access = if is_settlement[pidx] {
+            let seat_kind = prov.seat_kind.as_deref().unwrap_or("village");
+            let infra0 = cfg.access.infra0.get(seat_kind).copied().unwrap_or(100.0);
+            let river_n = prov.river_tiles.unwrap_or(0).clamp(0, cfg.access.river_cap) as f64;
+            let road_n = prov.road_tiles.unwrap_or(0).max(0) as f64;
+            let sv_ref = site_vals_by_pid[pidx].as_ref().unwrap_or(&empty_sv);
+            let mut bld_infra = gp_infra_by_pid[pidx];
+            visit_buildings(prov.buildings.as_ref(), |_, bkind, entry| {
+                if !is_ruined(entry) && !is_unpaid_upkept(bkind, entry, sv_ref) {
+                    let per_lv = bld_defs
+                        .get(bkind)
+                        .map(|d| d.infra)
+                        .or_else(|| entry.get("infra").and_then(Value::as_f64))
+                        .unwrap_or(0.0);
+                    bld_infra +=
+                        per_lv * (entry.get("level").and_then(Value::as_i64).unwrap_or(0) as f64);
+                }
+            });
+            let land_plus_built =
+                (infra0 + road_n * cfg.access.i_road + river_n * cfg.access.i_river + bld_infra)
+                    .max(0.0);
+            let pop_v = prov.population.unwrap_or(0.0).max(0.0);
+            let reg_pop = reg_pop_totals.get(ridx).copied().unwrap_or(0.0);
+            let usage = if let Some(dr) = reg_dl.get(ridx).and_then(|o| o.as_ref())
+                && reg_pop > 0.0
+                && pop_v > 0.0
+            {
+                (0..4)
+                    .map(|i| (kind_vals[i] - (dr[i] / reg_pop) * pop_v).abs())
+                    .sum()
+            } else {
+                v_tot
+            };
+            let infra_old = match prov.infra_old {
+                Some(old) => old.max(0.0),
+                None => {
+                    let needed = (cfg.access.start_access_min * v_tot - land_plus_built).max(0.0);
+                    prov.infra_old = Some(needed);
+                    needed
+                }
+            };
+            let eff_infra = ((land_plus_built + infra_old) * rolled.infra_mod_mult).max(0.0);
+            prov.usage = Some(json!(usage));
+            prov.infra = Some(eff_infra);
+            if usage <= eff_infra {
+                1.0
+            } else {
+                gmath::clamp_f64(eff_infra / usage.max(1e-6), 0.0, 1.0)
             }
-        };
-        let eff_infra = ((land_plus_built + infra_old) * rolled.infra_mod_mult).max(0.0);
-        prov.usage = Some(json!(usage));
-        prov.infra = Some(eff_infra);
-        let access = if usage <= eff_infra {
-            1.0
         } else {
-            gmath::clamp_f64(eff_infra / usage.max(1e-6), 0.1, 1.0)
+            1.0
         };
         prov.access = Some(access);
 
@@ -702,21 +733,6 @@ pub fn s6_provinces(
     }
 
     sync_market_region_acc(db, &reg_wsum_map, &reg_asum_map);
-
-    // Spring annual population growth / famine / war update + `place.local.pop` / `region.pop_units` sync.
-    if season == 0 {
-        let pop_ctx = SpringPopCtx {
-            reg_cover: &reg_cover,
-            reg_at_war: &reg_at_war,
-            cap_mult_by_pid: &cap_mult_by_pid,
-            tide_by_pid: &tide_by_pid,
-            gp_cap_b: &gp_cap_by_pid,
-            site_vals_by_pid: &site_vals_by_pid,
-            prov_rid: &prov_rid,
-            max_rid,
-        };
-        update_spring_population(db, &prov_ids, cfg, &pop_ctx);
-    }
 
     report.econ_cache.reg_val_by_class = reg_val_by_class;
     report.events_triggered = new_events.len();

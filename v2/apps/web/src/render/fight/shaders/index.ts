@@ -50,74 +50,74 @@ export const VFX_QI_BEAM_FRAG = /* glsl */ `
     float nM = fbm3(vec2(uv.x * 5.6 - flowX, yS * 6.8 + s * 0.83));
     float nF = fbm3(vec2(uv.x * 12.4 - flowX * 1.45 + s * 1.9, yS * 13.5 - s * 1.1));
     float w = max(0.012, wM * (1.0 + 0.10 * sin(uv.x * 14.0 - tLive * 11.5 + s) + (nM - 0.5) * 0.24));
-    float coreW = 0.056 * w;
-    float bodyW = 0.145 * w;
-    float sheathW = 0.305 * w;
-    float coreFil = exp(-(dy * dy) / max(0.00015, coreW * coreW * 0.55));
+    float coreW = 0.036 * w;
+    float bodyW = 0.108 * w;
+    float sheathW = 0.245 * w;
+    float coreFil = exp(-(dy * dy) / max(0.00012, coreW * coreW * 0.52));
     float innerRod = 1.0 - smoothstep(coreW * 0.45, bodyW * (0.86 + 0.36 * nM), dy);
     float sheath = (1.0 - smoothstep(bodyW * 0.40, sheathW * (0.82 + 0.42 * nF), dy)) * (0.48 + 0.52 * nM);
     float waveCrest = smoothstep(0.38, 0.88, nM * 0.65 + nF * 0.35) * (1.0 - smoothstep(coreW * 0.35, sheathW * 0.92, dy));
     float hx = uv.x * 16.5 - flowX * 1.65 + s * 2.13;
     float endT = smoothstep(0.02, 0.16, uv.x) * (1.0 - smoothstep(0.84, 0.98, uv.x));
-    float hTh = max(0.014, 0.036 * wM);
-    float ribbons = clamp(((1.0 - smoothstep(hTh * 0.25, hTh, abs(yS - sin(hx) * 0.165 * wM * endT))) * (0.55 + 0.45 * cos(hx))
-      + (1.0 - smoothstep(hTh * 0.25, hTh, abs(yS - sin(hx + PI_VAL) * 0.165 * wM * endT))) * (0.55 + 0.45 * cos(hx + PI_VAL))), 0.0, 1.35) * endT;
-    return inkC * (sheath * 0.34) + midC * (sheath * 0.88 + innerRod * 0.92 + waveCrest * 0.64 + ribbons * 0.78) * (0.84 + 0.16 * eb) + hotC * (coreFil * 1.24 + innerRod * 0.32 + ribbons * 0.56 + waveCrest * 0.22) * (0.88 + 0.18 * eb);
+    float hTh = max(0.012, 0.028 * wM);
+    float ribbons = clamp(((1.0 - smoothstep(hTh * 0.25, hTh, abs(yS - sin(hx) * 0.140 * wM * endT))) * (0.55 + 0.45 * cos(hx))
+      + (1.0 - smoothstep(hTh * 0.25, hTh, abs(yS - sin(hx + PI_VAL) * 0.140 * wM * endT))) * (0.55 + 0.45 * cos(hx + PI_VAL))), 0.0, 1.1) * endT;
+    return inkC * (sheath * 0.28) + midC * (sheath * 0.56 + innerRod * 0.62 + waveCrest * 0.44 + ribbons * 0.52) * (0.84 + 0.12 * eb) + hotC * (coreFil * 0.72 + innerRod * 0.18 + ribbons * 0.32 + waveCrest * 0.14) * (0.86 + 0.12 * eb);
   }
 
   vec3 evalLightning(vec2 uv, float yS, float wM, float flowX, float tLive, float s, float eb, float flashOn, vec3 inkC, vec3 midC, vec3 hotC) {
     float endT = smoothstep(0.02, 0.14, uv.x) * (1.0 - smoothstep(0.86, 0.98, uv.x));
-    float dyMain = abs(yS - jaggedWave(uv.x, tLive * 2.2, s) * 0.145 * wM * endT);
+    float dyMain = abs(yS - jaggedWave(uv.x, tLive * 2.2, s) * 0.130 * wM * endT);
     float pulse = mix(1.0, 0.90 + 0.10 * sin(tLive * 12.5 + uv.x * 18.0 + s * 3.1), flashOn);
     float w = max(0.014, wM * (0.94 + 0.12 * pulse));
     float nE = fbm3(vec2(uv.x * 11.0 - flowX * 1.4, yS * 12.0 + s * 1.7));
-    float core = exp(-(dyMain * dyMain) / max(0.00012, (0.052 * w) * (0.052 * w) * 0.46)) * pulse;
-    float body = 1.0 - smoothstep(0.021 * w, 0.142 * w * (0.88 + 0.30 * nE), dyMain);
-    float aura = (1.0 - smoothstep(0.05 * w, 0.310 * w, abs(yS))) * (0.45 + 0.55 * nE);
-    float amp = 0.205 * wM * endT;
+    float core = exp(-(dyMain * dyMain) / max(0.00010, (0.034 * w) * (0.034 * w) * 0.46)) * pulse;
+    float body = 1.0 - smoothstep(0.018 * w, 0.106 * w * (0.88 + 0.30 * nE), dyMain);
+    float aura = (1.0 - smoothstep(0.04 * w, 0.245 * w, abs(yS))) * (0.45 + 0.55 * nE);
+    float amp = 0.175 * wM * endT;
     float yA1 = sin(uv.x * 19.0 - flowX * 2.1 + s) * amp * 0.65 + jaggedWave(uv.x * 1.45, tLive * 3.1, s + 17.3) * amp;
     float yA2 = sin(uv.x * 15.0 - flowX * 1.8 + s + PI_VAL) * amp * 0.65 + jaggedWave(uv.x * 1.65, tLive * 2.7, s + 41.7) * amp;
-    float aTh = max(0.009, 0.022 * wM);
-    float arcsHot = clamp((1.0 - smoothstep(aTh * 0.25, aTh, abs(yS - yA1))) + (1.0 - smoothstep(aTh * 0.25, aTh, abs(yS - yA2))), 0.0, 1.4) * endT;
-    float arcsHalo = clamp(exp(-abs(yS - yA1) * 26.0) + exp(-abs(yS - yA2) * 26.0), 0.0, 1.2) * endT * 0.55;
-    return inkC * (aura * 0.30) + midC * (aura * 0.85 + body * 0.96 + arcsHalo * 0.92) * (0.86 + 0.16 * eb) + hotC * (core * 1.38 + body * 0.36 + arcsHot * 1.18) * (0.90 + 0.18 * eb);
+    float aTh = max(0.008, 0.018 * wM);
+    float arcsHot = clamp((1.0 - smoothstep(aTh * 0.25, aTh, abs(yS - yA1))) + (1.0 - smoothstep(aTh * 0.25, aTh, abs(yS - yA2))), 0.0, 1.15) * endT;
+    float arcsHalo = clamp(exp(-abs(yS - yA1) * 28.0) + exp(-abs(yS - yA2) * 28.0), 0.0, 1.0) * endT * 0.45;
+    return inkC * (aura * 0.26) + midC * (aura * 0.56 + body * 0.64 + arcsHalo * 0.60) * (0.84 + 0.12 * eb) + hotC * (core * 0.78 + body * 0.22 + arcsHot * 0.72) * (0.86 + 0.12 * eb);
   }
 
   vec3 evalEclipse(vec2 uv, float yS, float wM, float flowX, float tLive, float s, float eb, vec3 inkC, vec3 midC, vec3 hotC) {
     float dy = abs(yS);
     float w = max(0.012, wM);
     float nS = fbm3(vec2(uv.x * 8.5 - flowX * 1.15 + s * 1.4, yS * 9.0 + s * 0.6));
-    float razorCore = exp(-(dy * dy) / max(0.00008, (0.030 * w) * (0.030 * w)));
-    float darkDip = 1.0 - 0.62 * exp(-sq((dy - 0.056 * w) / max(0.008, 0.022 * w)));
-    float railPos = 0.098 * w;
-    float rails = exp(-sq((dy - railPos) / max(0.009, 0.028 * w))) * (0.85 + 0.25 * nS);
-    float disp = 0.024 * w * (0.82 + 0.18 * sin(uv.x * 22.0 - tLive * 9.0 + s));
-    float prismHi = exp(-sq((yS - (railPos + disp)) / max(0.012, 0.044 * w)));
-    float prismLo = exp(-sq((yS + (railPos + disp)) / max(0.012, 0.044 * w)));
-    float sheath = (1.0 - smoothstep(railPos * 0.65, 0.285 * w, dy)) * (0.45 + 0.55 * nS);
+    float razorCore = exp(-(dy * dy) / max(0.00006, (0.022 * w) * (0.022 * w)));
+    float darkDip = 1.0 - 0.62 * exp(-sq((dy - 0.048 * w) / max(0.008, 0.020 * w)));
+    float railPos = 0.084 * w;
+    float rails = exp(-sq((dy - railPos) / max(0.008, 0.024 * w))) * (0.85 + 0.25 * nS);
+    float disp = 0.020 * w * (0.82 + 0.18 * sin(uv.x * 22.0 - tLive * 9.0 + s));
+    float prismHi = exp(-sq((yS - (railPos + disp)) / max(0.010, 0.036 * w)));
+    float prismLo = exp(-sq((yS + (railPos + disp)) / max(0.010, 0.036 * w)));
+    float sheath = (1.0 - smoothstep(railPos * 0.65, 0.228 * w, dy)) * (0.45 + 0.55 * nS);
     float nodeU = fract(uv.x * 4.5 - flowX * 0.28 + s * 0.31) - 0.5;
     float diamond = pow(max(clamp(1.0 - (abs(nodeU) * 2.2 + dy * 5.2) / max(0.18, 0.72 * w), 0.0, 1.0), 0.0), 3.0) * smoothstep(0.06, 0.20, uv.x) * (1.0 - smoothstep(0.80, 0.94, uv.x));
-    return inkC * (sheath * 0.52) + midC * (sheath * 0.76 * darkDip + rails * 0.94) * (0.84 + 0.18 * eb)
-      + mix(midC, vec3(0.56, 0.84, 1.0), 0.42) * prismHi * 0.66 * (0.85 + 0.15 * eb)
-      + mix(midC, vec3(1.0, 0.72, 0.42), 0.42) * prismLo * 0.66 * (0.85 + 0.15 * eb)
-      + hotC * (razorCore * 1.32 + rails * 0.62 + diamond * 1.15) * (0.88 + 0.18 * eb);
+    return inkC * (sheath * 0.42) + midC * (sheath * 0.54 * darkDip + rails * 0.64) * (0.84 + 0.12 * eb)
+      + mix(midC, vec3(0.56, 0.84, 1.0), 0.42) * prismHi * 0.46 * (0.85 + 0.12 * eb)
+      + mix(midC, vec3(1.0, 0.72, 0.42), 0.42) * prismLo * 0.46 * (0.85 + 0.12 * eb)
+      + hotC * (razorCore * 0.76 + rails * 0.38 + diamond * 0.68) * (0.86 + 0.12 * eb);
   }
 
   void main() {
     float reduced = step(0.5, uReducedMotion);
     float yS = vUv.y - 0.5;
     float dy = abs(yS);
-    float guard = smoothstep(0.015, 0.105, vUv.x) * (1.0 - smoothstep(0.895, 0.985, vUv.x)) * (1.0 - smoothstep(0.32, 0.48, dy));
+    float guard = smoothstep(0.02, 0.13, vUv.x) * (1.0 - smoothstep(0.87, 0.98, vUv.x)) * (1.0 - smoothstep(0.28, 0.46, dy));
     float headX = mix(1.0 - pow(max(1.0 - clamp(uProgress / 0.14, 0.0, 1.0), 0.0), 1.75), 1.0, reduced);
     float shootMask = 1.0 - smoothstep(headX - 0.065, headX + 0.015, vUv.x);
     float dissT = clamp((uProgress - 0.72) / 0.28, 0.0, 1.0);
-    float widthLive = mix(0.82, 1.15, smoothstep(0.04, 0.18, uProgress)) * mix(1.0, 0.04, smoothstep(0.0, 1.0, pow(max(dissT, 0.0), 0.85)));
+    float widthLive = mix(0.76, 1.02, smoothstep(0.04, 0.18, uProgress)) * mix(1.0, 0.04, smoothstep(0.0, 1.0, pow(max(dissT, 0.0), 0.85)));
     float tLive = mix(uTime, 0.0, reduced);
     float flowX = mix(uTime * 7.5, uProgress * 1.2, reduced);
     float dissNoise = fbm3(vec2(vUv.x * 7.5 - flowX * 0.45 + uSeed * 1.1, yS * 9.5 + uSeed * 0.7));
     float alphaEnv = smoothstep(0.0, 0.045, uProgress) * mix(1.0, (1.0 - smoothstep(0.0, 0.96, dissT)) * smoothstep(dissT * 0.82 - 0.12, dissT * 0.82 + 0.24, dissNoise + 0.22), step(0.001, dissT));
-    float endcap = mix(0.58, 1.0, smoothstep(0.015, 0.11, vUv.x) * (1.0 - smoothstep(0.89, 0.985, vUv.x)));
-    vec3 hotC = mix(uCoreColor, vec3(1.0, 0.98, 0.94), 0.44);
+    float endcap = mix(0.55, 1.0, smoothstep(0.02, 0.12, vUv.x) * (1.0 - smoothstep(0.88, 0.98, vUv.x)));
+    vec3 hotC = mix(uCoreColor, vec3(1.0, 0.96, 0.88), 0.22);
     float flashOn = (1.0 - reduced) * step(0.5, uFlashAllowed);
     vec3 activeRgb = vec3(0.0);
     if (uBeamStyle < 0.5) {
@@ -127,16 +127,17 @@ export const VFX_QI_BEAM_FRAG = /* glsl */ `
     } else {
       activeRgb = evalEclipse(vUv, yS, widthLive * endcap, flowX, tLive, uSeed, uEnergyBoost, uInkColor, uMidColor, hotC);
     }
-    float tipFlare = exp(-(((vUv.x - headX) * 14.0) * ((vUv.x - headX) * 14.0) + (yS * 6.5) * (yS * 6.5))) * smoothstep(0.0, 0.03, uProgress) * (1.0 - smoothstep(0.11, 0.20, uProgress)) * (1.0 - reduced);
+    float tipFlare = exp(-(((vUv.x - headX) * 14.0) * ((vUv.x - headX) * 14.0) + (yS * 7.5) * (yS * 7.5))) * smoothstep(0.0, 0.03, uProgress) * (1.0 - smoothstep(0.11, 0.20, uProgress)) * (1.0 - reduced);
     float sustain = smoothstep(0.04, 0.14, uProgress) * (1.0 - smoothstep(0.74, 0.96, uProgress));
-    float muzG = exp(-dot(vec2((vUv.x - 0.075) * 9.5, yS * 4.8), vec2((vUv.x - 0.075) * 9.5, yS * 4.8)) * 1.8) * sustain * 0.82;
-    float impG = exp(-dot(vec2((vUv.x - 0.925) * 9.5, yS * 4.2), vec2((vUv.x - 0.925) * 9.5, yS * 4.2)) * 1.5) * smoothstep(0.12, 0.18, uProgress) * (1.0 - smoothstep(0.74, 0.96, uProgress)) * 0.98;
-    activeRgb += mix(uMidColor, hotC, 0.68) * (tipFlare * 1.45 * (0.85 + 0.15 * uEnergyBoost)) + (uMidColor * 0.52 + hotC * 0.72) * (muzG + impG);
+    float muzG = exp(-dot(vec2((vUv.x - 0.075) * 10.5, yS * 5.8), vec2((vUv.x - 0.075) * 10.5, yS * 5.8)) * 1.8) * sustain * 0.45;
+    float impG = exp(-dot(vec2((vUv.x - 0.925) * 10.5, yS * 5.2), vec2((vUv.x - 0.925) * 10.5, yS * 5.2)) * 1.5) * smoothstep(0.12, 0.18, uProgress) * (1.0 - smoothstep(0.74, 0.96, uProgress)) * 0.52;
+    activeRgb += mix(uMidColor, hotC, 0.52) * (tipFlare * 0.72 * (0.85 + 0.12 * uEnergyBoost)) + (uMidColor * 0.36 + hotC * 0.42) * (muzG + impG);
+    vec3 clampedRgb = activeRgb / (vec3(1.0) + activeRgb * 0.72);
     float calmEnv = smoothstep(0.0, 0.16, uProgress) * (1.0 - smoothstep(0.74, 1.0, uProgress));
-    float calmW = max(0.02, 0.12 * endcap * mix(1.0, 0.15, dissT));
-    vec3 calmRgb = (uMidColor * (1.0 - smoothstep(calmW * 0.4, calmW * 2.1, dy)) * 0.85 + hotC * exp(-(dy * dy) / max(0.0003, calmW * calmW * 0.55)) * 0.92) * calmEnv * 0.46;
-    float finalA = clamp(uOpacity * guard * mix(alphaEnv, calmEnv, reduced), 0.0, 1.0);
-    gl_FragColor = vec4(mix(activeRgb * shootMask * alphaEnv, calmRgb, reduced) * guard * finalA, finalA * uModAlpha);
+    float calmW = max(0.018, 0.095 * endcap * mix(1.0, 0.15, dissT));
+    vec3 calmRgb = (uMidColor * (1.0 - smoothstep(calmW * 0.4, calmW * 2.1, dy)) * 0.72 + hotC * exp(-(dy * dy) / max(0.00025, calmW * calmW * 0.55)) * 0.68) * calmEnv * 0.42;
+    float finalA = clamp(uOpacity * 0.74 * guard * mix(alphaEnv, calmEnv, reduced), 0.0, 0.74);
+    gl_FragColor = vec4(mix(clampedRgb * shootMask * alphaEnv, calmRgb, reduced) * guard, finalA * uModAlpha);
   }
 `;
 
@@ -291,7 +292,7 @@ export const VFX_DAO_ARRAY_FRAG = /* glsl */ `
       + uAccentColor * (ringAcc * 0.92 + runeAcc * 1.05 + astroAcc * 0.96 + outerBand * 0.52 + motif * 0.55 + sparks * 0.90)
       + uCoreColor * (ringCore + astroCore * 0.85 + motif * 0.45 + focalCross * 0.75 + centerJewel * 0.72 + sparks * 0.55 + ignite * (ringCore + astroCore + centerJewel));
     float finalA = clamp(uOpacity * env * edgeFade, 0.0, 1.0);
-    gl_FragColor = vec4(rgb * env * mix(1.0, 0.62, reduced) * edgeFade * finalA, finalA * uModAlpha);
+    gl_FragColor = vec4(rgb * mix(1.0, 0.62, reduced), finalA * uModAlpha);
   }
 `;
 

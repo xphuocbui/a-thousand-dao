@@ -108,11 +108,13 @@ test("Wave 3E Dao Do: 8,066-node InstancedMesh, 8,933 edges, hover/search/path/a
   expect(initialStats.clusterCount).toBeGreaterThanOrEqual(920);
   expect(initialStats.lastStateUploadMs).toBeLessThan(15);
 
-  // Confirm on-demand rendering: 0 idle frames emitted over 450 ms with no interaction.
+  // Confirm live RAF spinning wheels (Start Vortex ±0.14 rad/s, cluster halos ±0.09 rad/s,
+  // border notables ±0.07 rad/s) emit animation frames under default motion.
   const idleBefore = initialStats.renderCount;
   await page.waitForTimeout(450);
   const idleAfter = await page.evaluate(() => window.__ttdDaoDoStats!().renderCount);
-  expect(idleAfter).toBe(idleBefore);
+  expect(idleAfter).toBeGreaterThan(idleBefore);
+  expect(idleAfter - idleBefore).toBeGreaterThanOrEqual(2);
 
   // Capture the default zoomed-in Start Vortex view BEFORE calling fitView() for the whole-tree check.
   await page.waitForTimeout(200);

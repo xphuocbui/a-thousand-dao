@@ -29,6 +29,7 @@ use super::market_eval::{
     cargo_capacity, cargo_weight, is_non_fungible, item_base_value, item_weight_unit,
 };
 use super::outbound::{outbound_block, protected_item_ids, validate_outbound_item};
+use super::world_economy::kind_of_class;
 
 /// Market field holding workshop (crafted) classes.
 const CRAFTED: &str = "crafted";
@@ -125,7 +126,7 @@ pub fn market_access_check(
             .and_then(|d| d.get("openness"))
             .and_then(Value::as_i64)
             .unwrap_or(2);
-        if open == 0 && visitor_sect != Some(sid_s.as_str()) {
+        if open <= 0 && visitor_sect != Some(sid_s.as_str()) {
             return MarketTradeOutcome::fail("embargoed");
         }
     }
@@ -515,6 +516,40 @@ fn class_entry<'a>(
     })
 }
 
+/// Live retail stock for one market entry in `bucket` (`"classes"` or `"crafted"`),
+/// implementing `IC-W19-MARKET-STOCK`.
+///
+/// Legacy un-normalized v1 fixtures (`stock` present, `supply_last` absent) use carried warehouse
+/// `stock`; crafted entries additionally include seasonal workshop output (`out`, or `supply_last`
+/// fallback on normalized records).
+#[must_use]
+pub fn live_entry_stock(bucket: &str, e: &serde_json::Map<String, Value>) -> f64 {
+    let is_legacy_v1 = e.contains_key("stock") && !e.contains_key("supply_last");
+    let carried = if is_legacy_v1 {
+        e.get("stock").and_then(Value::as_f64).unwrap_or(0.0)
+    } else {
+        e.get("s")
+            .or_else(|| e.get("stock"))
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0)
+    }
+    .max(0.0);
+    if bucket != CRAFTED {
+        return carried;
+    }
+    let workshop_out = e
+        .get("out")
+        .and_then(Value::as_f64)
+        .or_else(|| {
+            (!is_legacy_v1)
+                .then(|| e.get("supply_last").and_then(Value::as_f64))
+                .flatten()
+        })
+        .unwrap_or(0.0)
+        .max(0.0);
+    carried + workshop_out
+}
+
 fn resolve_buy_target(
     db: &WorldDb,
     mkey: &str,
@@ -552,17 +587,34 @@ fn resolve_buy_target(
     let num = |e: &serde_json::Map<String, Value>, k: &str| e.get(k).and_then(Value::as_f64);
     if let Some((bucket, e)) = class_entry(db, mkey, good_id) {
         let good = goods_catalogue().and_then(|c| c.class_good(good_id));
-        if let Some(g) = good
-            && goods_catalogue().is_some_and(|c| c.is_breakthrough_main_herb(&g.template_id))
-        {
+        if let Some(g) = good {
+            if goods_catalogue().is_some_and(|c| c.is_breakthrough_main_herb(&g.template_id)) {
+                return None;
+            }
+            if g.item_kind == "artifact" && (g.tier >= 2 || g.grade >= 3) {
+                return None;
+            }
+        }
+        let is_artifact_cls = kind_of_class(good_id) == "artifact"
+            || e.get("kind").and_then(Value::as_str) == Some("artifact");
+        if is_artifact_cls && good.is_none() {
             return None;
         }
-        let unit_value = good
+        let unit_value = match good
             .map(|g| g.unit_value)
-            .or_else(|| num(e, "v_ref").filter(|&v| v > 0.0))
-            .or_else(|| (fallback_value > 0.0).then_some(fallback_value))
-            .unwrap_or(10.0);
-        let raw_s = num(e, "s").or_else(|| num(e, "stock")).unwrap_or(0.0);
+            .or_else(|| {
+                (!is_artifact_cls)
+                    .then(|| num(e, "v_ref").filter(|&v| v > 0.0))
+                    .flatten()
+            })
+            .or_else(|| {
+                (!is_crafted_class(good_id) && fallback_value > 0.0).then_some(fallback_value)
+            }) {
+            Some(v) => v,
+            None if is_crafted_class(good_id) => return None,
+            None => 10.0,
+        };
+        let raw_s = live_entry_stock(bucket, e);
         return Some(BuyTarget {
             class_id: good_id.to_owned(),
             bucket,
@@ -579,8 +631,11 @@ fn resolve_buy_target(
     if goods_catalogue().is_some_and(|c| c.is_breakthrough_main_herb(&good.template_id)) {
         return None;
     }
+    if good.item_kind == "artifact" && (good.tier >= 2 || good.grade >= 3) {
+        return None;
+    }
     let (bucket, e) = class_entry(db, mkey, &good.class_id)?;
-    let raw_s = num(e, "s").or_else(|| num(e, "stock")).unwrap_or(0.0);
+    let raw_s = live_entry_stock(bucket, e);
     Some(BuyTarget {
         class_id: good.class_id.clone(),
         bucket,

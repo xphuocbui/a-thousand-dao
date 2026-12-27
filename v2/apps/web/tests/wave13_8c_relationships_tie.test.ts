@@ -51,7 +51,8 @@ function makeTie(overrides: Record<string, unknown> = {}) {
     debt_lt: 0,
     debt_strength: 45,
     alive: true,
-    co_residing: true,
+    co_residing: false,
+    colocated: true,
     target_age: 20,
     target_sect_id: "s1",
     is_disciple: false,
@@ -85,7 +86,7 @@ describe("Wave 13 8C RC608-P1-38 relationships tie card", () => {
     assert.equal(canAdopt({ target_realm_index: 3 }), true);
     assert.equal(canAdopt({ target_sect_id: null }), true);
     assert.equal(canAdopt({}, false), false);
-    assert.equal(canAdopt({ co_residing: false }), false);
+    assert.equal(canAdopt({ colocated: false }), false);
     assert.equal(canAdopt({ target_age: 40 }), false);
     assert.equal(canAdopt({ target_sect_id: "s2" }), false);
     assert.equal(canAdopt({ category: "family", label: "kin" }), false);

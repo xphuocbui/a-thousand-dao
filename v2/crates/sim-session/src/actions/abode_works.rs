@@ -4,10 +4,10 @@
 use serde_json::{Value, json};
 use sim_api::Reply;
 use sim_core::{ItemId, PersonId};
-use sim_data::{DataVal, PersonRecord, PlaceRecord};
+use sim_data::{DataVal, GameData, PersonRecord, PlaceRecord};
 use sim_rules::character::linh_can::LinhCan;
 use sim_state::MoneyCause;
-use sim_world::provinces::cave_abode::{price_mult, slots, work_cost_lt};
+use sim_world::provinces::cave_abode::{price_mult, slots, work_cost_lt, work_def};
 
 use crate::actions::ack;
 use crate::actions::{ActionCtx, check_season_budget, commit_season_budget, err, parse_place_id};
@@ -77,6 +77,19 @@ fn share_element(p: &PersonRecord, requested: Option<&str>) -> Option<String> {
     best.map(|(_, id)| id)
 }
 
+fn compute_build_seasons(work_def: Option<&DataVal>, next_lv: i64) -> i64 {
+    let seasons_per_lv = work_def
+        .and_then(|w| w.get("seasons_per_level").or_else(|| w.get("seasons")))
+        .and_then(DataVal::as_i64)
+        .unwrap_or(0)
+        .max(0);
+    if seasons_per_lv > 0 {
+        (seasons_per_lv * next_lv).max(1)
+    } else {
+        1
+    }
+}
+
 /// Builds or raises a layer-2 work on held ground, stored in `qi.layer2[work_id]`.
 fn build_shared_work(
     pid: PersonId,
@@ -122,32 +135,114 @@ fn build_shared_work(
         Ok(e) => e,
         Err(r) => return *r,
     };
+    let sect_holder = if place.owner_key.as_ref().and_then(Value::as_str) == Some(p.id.as_str()) {
+        None
+    } else {
+        place
+            .holder
+            .as_ref()
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .or_else(|| place.sect_id.as_deref().filter(|s| !s.is_empty()))
+            .and_then(|s| sim_state::parse_prefixed_id::<sim_core::SectId>("s", s))
+    };
     let next_season = match check_season_budget(ctx, pid, 1.0) {
         Ok(s) => s,
         Err(r) => return *r,
     };
-    let cost = ctx
+    let work_def = ctx
+        .game_data
+        .and_then(|gd| gd.map_works.works.get(&work_id.to_owned()));
+    let build_seasons = compute_build_seasons(work_def, next_lv);
+    let base_cost = ctx
         .game_data
         .and_then(|gd| work_cost_lt(gd, work_id, next_lv))
-        .unwrap_or(100.0 * next_lv as f64)
-        .max(1.0);
+        .unwrap_or(100.0 * next_lv as f64);
+    // RC19-5A-06 (`map_works.gd:36-47, 206-211`): apply Sect `track_surcharge` above `free_level`.
+    let surcharge_mult = if let Some(sid) = sect_holder {
+        let track = work_def
+            .and_then(|w| w.get("track"))
+            .and_then(DataVal::as_str)
+            .unwrap_or("holdings");
+        let free = i64::from(sim_world::sects::works::free_level(
+            &sim_world::sects::economy::SectEconomyConfig::default(),
+            ctx.db,
+            sid,
+            track,
+        ));
+        let factor = ctx
+            .game_data
+            .and_then(|gd| gd.map_works.config.get("track_surcharge"))
+            .and_then(DataVal::as_f64)
+            .unwrap_or(2.0)
+            .max(1.0);
+        if next_lv > free {
+            sim_core::gmath::pow(factor, (next_lv - free) as f64)
+        } else {
+            1.0
+        }
+    } else {
+        1.0
+    };
+    let cost = sim_core::gmath::floor(base_cost * surcharge_mult + 0.5).max(1.0);
     if let Err(r) = pay_work(ctx, pid, work_id, next_lv, cost, elem.as_deref()) {
         return *r;
     }
-    if let Some(pl) = ctx.db.places.get_mut(lid)
-        && let Some(qobj) = pl.qi.get_or_insert_with(|| json!({})).as_object_mut()
-        && let Some(l2) = qobj
-            .entry("layer2".to_owned())
-            .or_insert_with(|| json!({}))
-            .as_object_mut()
+    if let Some(pl) = ctx.db.places.get_mut(lid) {
+        if let Some(qobj) = pl.qi.get_or_insert_with(|| json!({})).as_object_mut()
+            && let Some(l2) = qobj
+                .entry("layer2".to_owned())
+                .or_insert_with(|| json!({}))
+                .as_object_mut()
+        {
+            l2.insert(work_id.to_owned(), work_entry(next_lv, elem.as_deref()));
+        }
+        if let Some(gd) = ctx.game_data
+            && let Some(qi_ref) = pl.qi.as_ref()
+            && let Some(site) = pl.site.as_mut().and_then(Value::as_object_mut)
+        {
+            let pg = layer2_production_gain(gd, qi_ref);
+            site.insert("works_prod".to_owned(), json!(pg));
+        }
+    }
+    if build_seasons > 1
+        && let Some(pm) = ctx.db.people.get_mut(pid)
     {
-        l2.insert(work_id.to_owned(), work_entry(next_lv, elem.as_deref()));
+        pm.extras.insert(
+            "pending_build_work_seasons".to_owned(),
+            json!(build_seasons),
+        );
     }
     commit_season_budget(ctx, pid, next_season);
     ack(
         "build_work",
         format!("built shared work '{work_id}' Lv.{next_lv} (paid {cost:.0} LT)"),
     )
+}
+
+fn layer2_production_gain(gd: &GameData, qi: &Value) -> f64 {
+    let Some(l2) = qi.get("layer2").and_then(Value::as_object) else {
+        return 0.0;
+    };
+    let mut total = 0.0_f64;
+    for (id, entry) in l2 {
+        let base_id = id.split(':').next().unwrap_or(id.as_str());
+        let Some(def) = work_def(gd, base_id) else {
+            continue;
+        };
+        if def.get("stat").and_then(DataVal::as_str) != Some("production") {
+            continue;
+        }
+        let per = def
+            .get("per_level")
+            .and_then(DataVal::as_f64)
+            .unwrap_or(0.0);
+        let lv = entry.get("level").and_then(Value::as_f64).unwrap_or(0.0);
+        if lv > 0.0 {
+            total += per * lv;
+        }
+    }
+    total
 }
 
 fn work_entry(level: i64, elem: Option<&str>) -> Value {
@@ -272,41 +367,49 @@ pub(super) fn op_build_work(
     {
         return build_shared_work(pid, work_id, element, ctx);
     }
-    let Some((home_id, at_home, abode_grade, cur_lv, used_slots)) =
-        ctx.db.people.get(pid).map(|p| {
-            let h = p.home_id.clone().unwrap_or_default();
-            let here = !h.is_empty() && p.location_id.as_deref() == Some(h.as_str());
-            let lv = p
-                .extras
+    let p_str = pid.to_string();
+    let Some((home_id, at_home, resolved_grade, cur_lv)) = ctx.db.people.get(pid).map(|p| {
+        let h = p.home_id.clone().unwrap_or_default();
+        let here = !h.is_empty() && p.location_id.as_deref() == Some(h.as_str());
+        let pl_qi = parse_place_id(&h)
+            .and_then(|lid| ctx.db.places.get(lid))
+            .and_then(|pl| pl.qi.as_ref());
+        // RC16-5A-07: Resolve grade from `qi.abode.grade -> p.abode_grade -> qi.residences[pid].grade -> extras.residence_grade`.
+        let grade = pl_qi
+            .and_then(|q| q.get("abode")?.get("grade")?.as_i64())
+            .or(p.abode_grade)
+            .or_else(|| {
+                pl_qi.and_then(|q| q.get("residences")?.get(&p_str)?.get("grade")?.as_i64())
+            })
+            .or_else(|| p.extras.get("residence_grade").and_then(Value::as_i64));
+        // RC16-5A-07: Read authoritative `cur_lv` from `place.qi["layer1"][pid]` first, falling back to extras.
+        let l1_entry = pl_qi.and_then(|q| q.get("layer1")?.get(&p_str)?.get(work_id));
+        let lv_from_l1 = l1_entry.and_then(|e| {
+            if e.get("left").and_then(Value::as_bool).unwrap_or(false) {
+                Some(0)
+            } else {
+                e.get("level").and_then(Value::as_i64).map(|n| n.max(0))
+            }
+        });
+        let lv = lv_from_l1.unwrap_or_else(|| {
+            p.extras
                 .get("abode_work_levels")
                 .and_then(|m| m.get(work_id))
                 .and_then(Value::as_i64)
-                .unwrap_or(0);
-            let form_used = p
-                .formations
-                .as_ref()
-                .and_then(Value::as_object)
-                .map_or(0_i64, |m| {
-                    m.values().filter(|v| v.as_i64().unwrap_or(0) > 0).count() as i64
-                });
-            let works_used = p
-                .extras
-                .get("abode_works")
-                .and_then(Value::as_array)
-                .map_or(0_i64, |a| {
-                    a.iter().filter(|v| v.as_str() != Some(work_id)).count() as i64
-                });
-            (h, here, p.abode_grade, lv, form_used + works_used)
-        })
-    else {
+                .unwrap_or(0)
+                .max(0)
+        });
+        (h, here, grade, lv)
+    }) else {
         return err("no_player", "character missing");
     };
-    let Some(grade) = abode_grade.filter(|&g| g >= 1) else {
-        return err("no_abode", "Open or claim a cave abode first.");
+    let Some(grade) = resolved_grade.filter(|&g| g >= 1) else {
+        return err("no_abode", "Open or claim a cave abode or residence first.");
     };
     if home_id.is_empty() || !at_home {
-        return err("not_at_abode", "Return to your cave abode to build works.");
+        return err("not_at_abode", "Return to your home to build works.");
     }
+    let used_slots = super::abode_ops::active_home_slot_count(ctx.db, pid, Some(work_id));
     let cap_slots = slots(grade);
     if cur_lv == 0 && used_slots >= cap_slots {
         return err(
@@ -324,8 +427,8 @@ pub(super) fn op_build_work(
         .game_data
         .and_then(|gd| work_cost_lt(gd, work_id, next_lv))
         .unwrap_or(100.0 * next_lv as f64);
-    let p_str = pid.to_string();
     let cost = sim_core::gmath::round(base_cost * price_mult(grade, next_lv)).max(1.0);
+    let build_seasons = compute_build_seasons(work_def, next_lv);
     let elem = {
         let entry = parse_place_id(&home_id)
             .and_then(|lid| ctx.db.places.get(lid))
@@ -341,6 +444,18 @@ pub(super) fn op_build_work(
     if let Err(r) = pay_work(ctx, pid, work_id, next_lv, cost, elem.as_deref()) {
         return *r;
     }
+    if let Some(lid) = parse_place_id(&home_id)
+        && let Some(pl) = ctx.db.places.get_mut(lid)
+        && let Some(qobj) = pl.qi.get_or_insert_with(|| json!({})).as_object_mut()
+        && let Some(l1) = qobj
+            .entry("layer1".to_owned())
+            .or_insert_with(|| json!({}))
+            .as_object_mut()
+        && let Some(mine) = l1.entry(p_str).or_insert_with(|| json!({})).as_object_mut()
+    {
+        mine.insert(work_id.to_owned(), work_entry(next_lv, elem.as_deref()));
+    }
+    super::sync_person_home_works(ctx.db, pid);
     if let Some(p) = ctx.db.people.get_mut(pid) {
         let mut levels = p
             .extras
@@ -363,17 +478,12 @@ pub(super) fn op_build_work(
         }
         p.extras
             .insert("abode_works".to_owned(), Value::Array(works));
-    }
-    if let Some(lid) = parse_place_id(&home_id)
-        && let Some(pl) = ctx.db.places.get_mut(lid)
-        && let Some(qobj) = pl.qi.get_or_insert_with(|| json!({})).as_object_mut()
-        && let Some(l1) = qobj
-            .entry("layer1".to_owned())
-            .or_insert_with(|| json!({}))
-            .as_object_mut()
-        && let Some(mine) = l1.entry(p_str).or_insert_with(|| json!({})).as_object_mut()
-    {
-        mine.insert(work_id.to_owned(), work_entry(next_lv, elem.as_deref()));
+        if build_seasons > 1 {
+            p.extras.insert(
+                "pending_build_work_seasons".to_owned(),
+                json!(build_seasons),
+            );
+        }
     }
     commit_season_budget(ctx, pid, next_season);
     ack(

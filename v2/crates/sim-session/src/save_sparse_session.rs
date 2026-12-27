@@ -501,6 +501,11 @@ impl<'de> Deserialize<'de> for SessionLightOwned {
                         "rating_mirror_pending and rating_mirror_current must both be present or both absent",
                     ));
                 }
+                if active_diagram_preset.is_some() != next_fight_seq.is_some() {
+                    return Err(de::Error::custom(
+                        "active_diagram_preset and next_fight_seq must both be present or both absent",
+                    ));
+                }
                 Ok(SessionLightOwned {
                     version: version.ok_or_else(|| de::Error::missing_field("version"))?,
                     seed: seed.ok_or_else(|| de::Error::missing_field("seed"))?,

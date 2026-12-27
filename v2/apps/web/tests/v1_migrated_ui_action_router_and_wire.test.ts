@@ -342,7 +342,7 @@ describe("U01 — Canonical Domain Command Wire Routing & Error Localization", (
     }
 
     // Verify WORLD_REPLACE_COMMANDS & WORLD_REPLACE_MISC_OPS invariants.
-    assert.equal(WORLD_REPLACE_COMMANDS.size, 10);
+    assert.equal(WORLD_REPLACE_COMMANDS.size, 9);
     assert.equal(WORLD_REPLACE_MISC_OPS.has("retire_peacefully"), true);
     assert.equal(WORLD_REPLACE_MISC_OPS.has("end_playthrough"), true);
     assert.equal(isWorldReplaceCommand({ kind: "world_misc_op", op: "retire_peacefully" }), true);
@@ -502,8 +502,11 @@ describe("U01 — World Reset State Isolation (BUG-0029 / BUG-0031), FrontendBlo
     assert.equal(normalizeLensId("trade"), "trade_routes");
     const qiParams = getLensShaderParams("qi_density");
     const dangerParams = getLensShaderParams("danger_beasts");
+    const calamityParams = getLensShaderParams("calamity");
     assert.ok(qiParams.qiEssenceStrength > 1.0, "qi_density boosts qi essence strength");
-    assert.ok(dangerParams.dangerOverlay > 0.5, "danger_beasts enables danger overlay");
+    assert.equal(dangerParams.dangerOverlay, 0.0, "danger_beasts uses v1 Qi flow + border accents rather than red fill wash");
+    assert.ok(dangerParams.qiEssenceStrength >= 1.0 && dangerParams.weaveIntensity >= 1.0, "danger_beasts preserves full Qi flow & weave");
+    assert.ok(calamityParams.dangerOverlay > 0.4, "calamity enables danger overlay");
     assert.ok(getActiveLensLegendSwatches("danger_beasts").length >= 2);
     assert.deepEqual(TRAVELER_ORDER, ["off", "watched", "arc_leads", "elites", "all"]);
 

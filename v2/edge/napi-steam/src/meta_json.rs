@@ -63,10 +63,6 @@ impl<'a> JsonParser<'a> {
         Some(val)
     }
 
-    fn parse_hex4(&mut self) -> bool {
-        self.parse_hex4_value().is_some()
-    }
-
     fn unescape_json_string(raw: &[u8]) -> Option<String> {
         let mut out = String::with_capacity(raw.len());
         let mut i = 0usize;
@@ -141,7 +137,17 @@ impl<'a> JsonParser<'a> {
                     b'"' | b'\\' | b'/' | b'b' | b'f' | b'n' | b'r' | b't' => self.pos += 1,
                     b'u' => {
                         self.pos += 1;
-                        if !self.parse_hex4() {
+                        let u1 = self.parse_hex4_value()?;
+                        if (0xD800..=0xDBFF).contains(&u1) {
+                            if self.bytes.get(self.pos..self.pos + 2) != Some(b"\\u") {
+                                return None;
+                            }
+                            self.pos += 2;
+                            let u2 = self.parse_hex4_value()?;
+                            if !(0xDC00..=0xDFFF).contains(&u2) {
+                                return None;
+                            }
+                        } else if (0xDC00..=0xDFFF).contains(&u1) {
                             return None;
                         }
                     }
@@ -407,6 +413,28 @@ mod tests {
         ));
         assert!(is_valid_save_meta_json(
             br#"{"schema_version":1,"season":2,"\u0073eed":"11","label":"x"}"#
+        ));
+    }
+
+    #[test]
+    fn rejects_lone_utf16_surrogates_and_accepts_valid_pair() {
+        assert!(!is_valid_save_meta_json(
+            br#"{"schema_version":1,"season":2,"seed":"11","label":"\uD800"}"#
+        ));
+        assert!(!is_valid_save_meta_json(
+            br#"{"schema_version":1,"season":2,"seed":"11","label":"\uDC00"}"#
+        ));
+        assert!(!is_valid_save_meta_json(
+            br#"{"schema_version":1,"season":2,"seed":"11","label":"\uD83D\u0041"}"#
+        ));
+        assert!(!is_valid_save_meta_json(
+            br#"{"schema_version":1,"season":2,"seed":"11","label":"\uD83D"}"#
+        ));
+        assert!(!is_valid_save_meta_json(
+            br#"{"schema_version":1,"season":2,"seed":"11","label":"\uD83D\uD83D"}"#
+        ));
+        assert!(is_valid_save_meta_json(
+            br#"{"schema_version":1,"season":2,"seed":"11","label":"\uD83D\uDE00"}"#
         ));
     }
 }

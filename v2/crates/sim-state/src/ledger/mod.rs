@@ -13,12 +13,13 @@ use serde::{Deserialize, Serialize};
 use sim_core::{IdKey, MAX_TABLE_ID, OrdMap, PersonId, SectId, SimError, SimResult};
 
 use checked_math::{
-    checked_counter_add, checked_exact_ceiling, checked_f64_add, checked_non_player_debit,
-    checked_player_add, checked_player_sub, checked_player_whole_stones, checked_source_balance,
+    checked_book_cause, checked_counter_add, checked_exact_ceiling, checked_non_player_credit,
+    checked_non_player_debit, checked_player_add, checked_player_sub, checked_player_whole_stones,
+    checked_source_balance,
 };
 
 /// Float dust below zero that [`MoneyLedger::check_finite`] still accepts in a balance.
-const NEGATIVE_BALANCE_TOLERANCE: f64 = 1e-6;
+pub(super) const NEGATIVE_BALANCE_TOLERANCE: f64 = 1e-6;
 
 /// String key identifying a market pool or stash inside `MoneyLedger`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -148,9 +149,10 @@ impl MoneyLedger {
         Self::default()
     }
 
-    /// Sets the active player person ID during initial import, without season booking.
+    /// Legacy raw-seed setup: sets active player ID during initial import, without season booking.
     ///
     /// Stones already seeded into that person's NPC slot become part of the player purse.
+    /// Prefer [`Self::try_set_player_id_raw`] when alias-absorption errors must surface.
     pub fn set_player_id_raw(&mut self, player_id: Option<PersonId>) {
         self.player_id = player_id;
         self.absorb_player_aliases();
@@ -368,7 +370,7 @@ impl MoneyLedger {
         let new_to = if to_is_player {
             checked_player_add(self.balance(to), actual, "transfer player destination")?
         } else {
-            checked_f64_add(self.balance(to), actual, "transfer destination")?
+            checked_non_player_credit(self.balance(to), actual, "transfer destination")?
         };
         let next_player_net = if to_is_player && !from_is_player {
             checked_player_add(self.player_net, actual, "transfer player_net")?
@@ -377,19 +379,31 @@ impl MoneyLedger {
         } else {
             self.player_net
         };
-        let next_moved =
-            checked_counter_add(&self.moved, cause.as_key(), actual, "transfer moved")?;
+        let cause_key = cause.as_key();
+        let next_moved = if cause_key.is_empty() {
+            None
+        } else {
+            Some(checked_counter_add(
+                &self.moved,
+                cause_key,
+                actual,
+                "transfer moved",
+            )?)
+        };
 
         self.set_balance(from, new_from);
         self.set_balance(to, new_to);
         self.player_net = next_player_net;
-        set_counter(&mut self.moved, cause.as_key(), next_moved);
+        if let Some(next) = next_moved {
+            set_counter(&mut self.moved, cause_key, next);
+        }
         Ok(actual)
     }
 
     /// Mints new stones into `to` and books `minted[cause]`.
     pub fn mint(&mut self, to: &Holder, raw_amount: f64, cause: &MoneyCause) -> SimResult<f64> {
         self.check_attached_holder(to)?;
+        checked_book_cause(cause.as_key(), "mint")?;
         let to_is_player = self.is_player_holder(to);
         let amount = if to_is_player {
             checked_player_whole_stones(raw_amount, "mint")?
@@ -407,7 +421,7 @@ impl MoneyLedger {
         let new_bal = if to_is_player {
             checked_player_add(self.balance(to), amount, "mint player destination")?
         } else {
-            checked_f64_add(self.balance(to), amount, "mint destination")?
+            checked_non_player_credit(self.balance(to), amount, "mint destination")?
         };
         let next_minted = checked_counter_add(&self.minted, cause.as_key(), amount, "mint minted")?;
         let next_player_net = if to_is_player {
@@ -425,6 +439,7 @@ impl MoneyLedger {
     /// Burns stones from `from` and books `burned[cause]`.
     pub fn burn(&mut self, from: &Holder, raw_amount: f64, cause: &MoneyCause) -> SimResult<f64> {
         self.check_attached_holder(from)?;
+        checked_book_cause(cause.as_key(), "burn")?;
         let from_is_player = self.is_player_holder(from);
         let amount = if from_is_player {
             checked_player_whole_stones(raw_amount, "burn")?
@@ -512,21 +527,15 @@ impl MoneyLedger {
             })
         };
         let max_len = (MAX_TABLE_ID as usize).saturating_add(1);
-        if self.npc_balances.len() > max_len {
-            return Err(SimError::Invariant {
-                reason: format!(
-                    "npc_balances length {} exceeds {max_len}",
-                    self.npc_balances.len()
-                ),
-            });
-        }
-        if self.sect_balances.len() > max_len {
-            return Err(SimError::Invariant {
-                reason: format!(
-                    "sect_balances length {} exceeds {max_len}",
-                    self.sect_balances.len()
-                ),
-            });
+        for (label, len) in [
+            ("npc_balances", self.npc_balances.len()),
+            ("sect_balances", self.sect_balances.len()),
+        ] {
+            if len > max_len {
+                return Err(SimError::Invariant {
+                    reason: format!("{label} length {len} exceeds {max_len}"),
+                });
+            }
         }
         if let Some(pid) = self.player_id
             && pid.get() > MAX_TABLE_ID
@@ -585,6 +594,11 @@ impl MoneyLedger {
             ("stipends_by_sect", &self.stipends_by_sect),
         ] {
             for (k, &v) in map.iter() {
+                if k.is_empty() {
+                    return Err(SimError::Invariant {
+                        reason: format!("empty book key in {label}"),
+                    });
+                }
                 non_negative(label, k, v)?;
             }
         }

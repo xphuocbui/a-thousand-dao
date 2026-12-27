@@ -4,12 +4,13 @@ pub mod abode_beasts;
 mod combat_settle;
 pub mod dao;
 pub mod economy;
-mod guards;
-mod land_density;
+pub(crate) mod guards;
+pub(crate) mod land_density;
 pub mod observer;
 pub mod refining;
 pub mod sects;
 pub mod story;
+pub(crate) mod story_ack_l10n;
 pub mod turn_cult;
 pub mod world_misc;
 
@@ -176,10 +177,12 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
             pill_item_id,
             use_talisman,
             burn_life,
-        } => turn_cult::attempt_breakthrough_with(
+            confirm_bare,
+        } => turn_cult::attempt_breakthrough_ex(
             pill_item_id.as_deref(),
             use_talisman,
             burn_life.unwrap_or(false),
+            confirm_bare,
             ctx,
         ),
         Command::AttemptAscension => turn_cult::attempt_ascension(ctx),
@@ -212,6 +215,9 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
         Command::SectLearnManual { manual_id } => sects::learn_manual_cmd(&manual_id, ctx),
         Command::SectLever { lever_id, value } => sects::lever_cmd(&lever_id, value, ctx),
         Command::AdoptDisciple { person_id } => sects::adopt_disciple_cmd(&person_id, ctx),
+        Command::AdoptDiscipleAsChild { person_id } => {
+            sects::adopt_disciple_as_child_cmd(&person_id, ctx)
+        }
         Command::DispatchDiscipleErrand {
             disciple_id,
             errand_kind,
@@ -589,7 +595,7 @@ pub(crate) fn ack(action: &str, message: String) -> Reply {
         message,
         state_hash: U64Str::from_u64(0),
         audio_cues: vec![AudioCue::UiClick {
-            cue_id: "ui_confirm".to_owned(),
+            cue_id: "button_click".to_owned(),
         }],
     }
 }
@@ -604,6 +610,18 @@ pub(crate) fn err(code: &str, message: impl Into<String>) -> Reply {
     }
 }
 
+/// Spec for [`push_story_event_with_meta`].
+pub(crate) struct StoryEventMeta<'a> {
+    pub event_type: &'a str,
+    pub kind: Option<&'a str>,
+    pub text: String,
+    pub text_params: Option<OrdMap<String, serde_json::Value>>,
+    pub data: Option<serde_json::Value>,
+    pub news: bool,
+    pub people: Vec<serde_json::Value>,
+    pub places: Vec<serde_json::Value>,
+}
+
 /// Inserts a timestamped chronicle [`sim_data::EventRecord`] into `ctx.db`.
 pub(crate) fn push_story_event(
     ctx: &mut ActionCtx<'_>,
@@ -614,6 +632,23 @@ pub(crate) fn push_story_event(
     people: Vec<serde_json::Value>,
     places: Vec<serde_json::Value>,
 ) {
+    push_story_event_with_meta(
+        ctx,
+        StoryEventMeta {
+            event_type,
+            kind,
+            text,
+            text_params: None,
+            data: None,
+            news,
+            people,
+            places,
+        },
+    );
+}
+
+/// Inserts a timestamped chronicle [`sim_data::EventRecord`] with optional `text_params` & `data`.
+pub(crate) fn push_story_event_with_meta(ctx: &mut ActionCtx<'_>, spec: StoryEventMeta<'_>) {
     if let Some(eid) = sim_core::EventId::from_u32(ctx.db.alloc_id("events")) {
         ctx.db.upsert_event(
             eid,
@@ -621,14 +656,107 @@ pub(crate) fn push_story_event(
                 id: eid.to_string(),
                 year: i64::from(ctx.year),
                 season: i64::from(ctx.season),
-                event_type: Some(event_type.to_owned()),
-                kind: kind.map(str::to_owned),
-                text,
-                news: news.then_some(true),
-                people,
-                places,
+                event_type: Some(spec.event_type.to_owned()),
+                kind: spec.kind.map(str::to_owned),
+                text: spec.text,
+                text_params: spec.text_params,
+                data: spec.data,
+                news: spec.news.then_some(true),
+                people: spec.people,
+                places: spec.places,
                 ..sim_data::EventRecord::default()
             },
         );
+    }
+}
+
+/// Deterministic bilingual chronicle metadata + locale-specific toast (`RC18-5A-06`, ADR-0007).
+pub(crate) struct LocalizedStoryOutcome {
+    pub en_title: String,
+    pub en_outcome: String,
+    pub vi_summary: String,
+    pub toast_summary: String,
+    pub text_params: OrdMap<String, serde_json::Value>,
+    pub data: serde_json::Value,
+}
+
+pub(crate) fn build_localized_story_outcome(
+    live: &sim_story::events::LiveEvent,
+    gd: Option<&GameData>,
+    locale: &str,
+    choice_idx: usize,
+    out: &sim_story::events::ResolveOutcome,
+    unseal_note: Option<&str>,
+) -> LocalizedStoryOutcome {
+    use serde_json::Value;
+    let with_note = |mut s: String| {
+        if let Some(n) = unseal_note {
+            s.push(' ');
+            s.push_str(n);
+        }
+        s
+    };
+    let vi_summary = with_note(if !out.text.is_empty() {
+        out.text.clone()
+    } else if !live.log.trim().is_empty() {
+        live.log.clone()
+    } else {
+        live.title.clone()
+    });
+    let used_empty = live.choices.get(choice_idx).is_some_and(|ch| {
+        let fb = if out.success {
+            &ch.success_empty_text
+        } else {
+            &ch.failure_empty_text
+        };
+        if fb.trim().is_empty() {
+            return false;
+        }
+        let mut s = live.subs.clone();
+        s.insert("paid".to_owned(), format!("{:.0}", out.paid));
+        sim_story::events::render_text(fb, &s) == out.text
+    });
+    let (en_title, en_outcome, en_base) =
+        story::render_loc_clone(live, gd, "en", out, (choice_idx, used_empty));
+    let en_summary = with_note(en_base);
+    let loc_low = locale.trim().to_ascii_lowercase();
+    let toast_summary = if loc_low.starts_with("vi") {
+        vi_summary.clone()
+    } else if loc_low.starts_with("zh") {
+        with_note(story::render_loc_clone(live, gd, "zh_CN", out, (choice_idx, used_empty)).2)
+    } else {
+        en_summary.clone()
+    };
+    let mut text_params = OrdMap::new();
+    text_params.insert("vi".to_owned(), Value::String(vi_summary.clone()));
+    text_params.insert("en".to_owned(), Value::String(en_summary));
+    let mut ev_data = serde_json::Map::from_iter([(
+        "template_id".to_owned(),
+        Value::String(live.template_id.clone()),
+    )]);
+    if let Some(dom) = gd.and_then(|d| {
+        sim_story::events::event_l10n_domain(&live.source_domain, &live.template_id, d)
+    }) {
+        let l10n_subs = live
+            .subs
+            .iter()
+            .map(|(k, v)| (k.clone(), Value::String(v.clone())))
+            .collect();
+        for (k, v) in [
+            ("l10n_domain", Value::String(dom.to_owned())),
+            ("l10n_id", Value::String(live.template_id.clone())),
+            ("l10n_field", Value::String("log".to_owned())),
+            ("l10n_subs", Value::Object(l10n_subs)),
+        ] {
+            ev_data.insert(k.to_owned(), v);
+        }
+    }
+    LocalizedStoryOutcome {
+        en_title,
+        en_outcome,
+        vi_summary,
+        toast_summary,
+        text_params,
+        data: Value::Object(ev_data),
     }
 }

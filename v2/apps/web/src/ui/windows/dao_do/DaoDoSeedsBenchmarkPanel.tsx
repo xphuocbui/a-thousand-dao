@@ -4,7 +4,7 @@
  *
  * - Build Seeds rank concepts from the player's live `linh_can_*` purities and
  *   clicking a card focuses the matching element filter on the Dao Do tree.
- * - Benchmark runs 24 live `run_practice_fight` bouts through `SimHost` with
+ * - Benchmark runs 24 live arena sparring bouts through `SimHost` with
  *   deterministic seeds, computing exact wins/draws/losses, Wilson 95% CI,
  *   and median fight duration (zero fabricated numbers).
  *
@@ -101,7 +101,7 @@ const SEED_CATALOG: Readonly<Record<BuildSeedSpec["id"], BuildSeedSpec>> = {
   },
 };
 
-/** Runs `samples` live `run_practice_fight` bouts through `SimHost` and bumps shared session revision on finish. */
+/** Runs `samples` live arena sparring bouts through `SimHost` and bumps shared session revision on finish. */
 export async function runLiveDaoBenchmark(
   client: PortGameClient,
   samples: number,
@@ -297,9 +297,9 @@ export function DaoDoBenchmarkPanel({
         <div className="dao-muted">
           {trUiText(
             locale,
-            "Pure-arena live `run_practice_fight` series against deterministic seeds.",
-            "Chuỗi trận thực chiến `run_practice_fight` với hạt giống tất định.",
-            "使用确定性随机种子的实时演武评测。",
+            "Live arena benchmark series against deterministic sparring opponents.",
+            "Chuỗi đấu thử nghiệm trực tiếp với các đối thủ cố định.",
+            "针对固定演武对手的实时擂台评测系列。",
             l10n,
           )}
         </div>

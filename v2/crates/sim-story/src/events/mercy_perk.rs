@@ -30,7 +30,7 @@ pub struct MercyOutcome {
     pub ok: bool,
     /// True when mercy was accepted/granted.
     pub granted: bool,
-    /// Stones spent via `MoneyLedger`.
+    /// Stones spent (on `"spare"`) or seized (on `"rob"`) via `MoneyLedger`.
     pub paid: f64,
     /// Refusal code when `ok == false`.
     pub reason: String,
@@ -201,12 +201,18 @@ pub fn apply_mercy_action(
             "target_dead".to_owned(),
         );
     }
-    let out = choose_mercy(db, offer, action == "spare", abs_season);
+    let mut out = choose_mercy(db, offer, action == "spare", abs_season);
     if !out.ok {
         return (out.clone(), out.reason);
     }
     let root_pid = offer.root_id.parse::<PersonId>().ok();
     let npc_pid = offer.npc_id.parse::<PersonId>().ok();
+    let npc_name = npc_pid
+        .and_then(|np| db.people.get(np))
+        .map(|p| p.name.trim())
+        .filter(|s| !s.is_empty())
+        .unwrap_or("the defeated cultivator")
+        .to_owned();
     let msg = match action {
         "spare" => {
             if let Some(np) = npc_pid {
@@ -232,7 +238,11 @@ pub fn apply_mercy_action(
                     p.interaction_flags = Some(Value::Object(flags));
                 }
             }
-            format!("spared {} (paid={:.0})", offer.npc_id, out.paid)
+            if out.paid > 0.0 {
+                format!("Spared {npc_name} (+{:.0} Spirit Stones).", out.paid)
+            } else {
+                format!("Spared {npc_name}.")
+            }
         }
         "rob" => {
             let mut seized = 0.0;
@@ -265,7 +275,12 @@ pub fn apply_mercy_action(
                     json!({ "yr": year, "kind": "mercy_rob", "other_id": offer.npc_id, "stones": seized }),
                 );
             }
-            format!("robbed {} (+{seized:.0} LT)", offer.npc_id)
+            out.paid = seized;
+            if seized > 0.0 {
+                format!("Robbed {npc_name} (+{seized:.0} Spirit Stones).")
+            } else {
+                format!("Searched {npc_name}, but found no Spirit Stones.")
+            }
         }
         _ => {
             if let (Some(rp), Some(np)) = (root_pid, npc_pid) {
@@ -284,16 +299,15 @@ pub fn apply_mercy_action(
                         },
                     );
                 }
-                if let Some(p) = db.people.get_mut(rp) {
-                    p.tam_ma = (p.tam_ma + 8.0).max(0.0);
-                }
+                let _ =
+                    crate::events::resolver_checks::apply_event_tam_ma(db, None, rp, 8.0, false);
                 record_memory(
                     db,
                     rp,
                     json!({ "yr": year, "kind": "mercy_execute", "other_id": offer.npc_id }),
                 );
             }
-            format!("executed {}", offer.npc_id)
+            format!("Executed {npc_name}.")
         }
     };
     (out, msg)

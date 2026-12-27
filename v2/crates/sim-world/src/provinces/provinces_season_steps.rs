@@ -15,7 +15,7 @@ use super::buildings::{
 };
 use super::great_projects::{STANDING_INTACT, cached_kind_spec_ref, effective_stage, h_red};
 use super::map_production::map_production_config;
-use super::provinces_events::{is_ruined, is_unpaid_upkept};
+use super::provinces_events::{effective_building_level, is_ruined, is_unpaid_upkept};
 
 static PROD_WORK_GAINS_CACHE: OnceLock<OrdMap<String, f64>> = OnceLock::new();
 
@@ -457,6 +457,19 @@ fn grow_minor_sites(db: &mut WorldDb, pid: ProvinceId) {
     }
 }
 
+/// Re-projects buildings onto `place.qi.layer2` & `works_prod` for provinces whose buildings
+/// were ruined by seasonal events (`RC16-3A-P1-07`).
+pub(super) fn reproject_province_buildings(db: &mut WorldDb, prov_ids: &[ProvinceId]) {
+    for &pid in prov_ids {
+        if let Some(prov) = db.provinces.get_mut(pid) {
+            let (_, sig) = prov_bldg_proj_sig(prov);
+            prov.extras.insert("bldg_proj_sig".to_owned(), json!(sig));
+        }
+        grow_minor_sites(db, pid);
+        project_province_buildings(db, pid);
+    }
+}
+
 /// Projects live active province buildings onto `place.qi.layer2` (`"by": "province"`)
 /// (`province_buildings.gd:804-890`).
 fn project_province_buildings(db: &mut WorldDb, pid: ProvinceId) {
@@ -474,21 +487,10 @@ fn project_province_buildings(db: &mut WorldDb, pid: ProvinceId) {
             let Some(def) = bcfg.kinds.get(bkind) else {
                 return;
             };
-            if !def.live
-                || def.work.is_empty()
-                || is_ruined(entry)
-                || is_unpaid_upkept(bkind, entry, sv_ref)
-            {
+            if !def.live || def.work.is_empty() {
                 return;
             }
-            let st = entry
-                .get("state")
-                .and_then(Value::as_str)
-                .unwrap_or("active");
-            if st == "building" {
-                return;
-            }
-            let lv = entry.get("level").and_then(Value::as_i64).unwrap_or(0);
+            let lv = effective_building_level(bkind, entry, sv_ref);
             if lv <= 0 {
                 return;
             }
@@ -511,12 +513,23 @@ fn project_province_buildings(db: &mut WorldDb, pid: ProvinceId) {
         )
     };
 
-    // Strip previous `"by": "province"` entries before writing updated projection.
+    // Strip previous `"by": "province"` entries before writing updated projection
+    // (include `seat_place` even when not duplicated in `prov.places`, `RC16-3A-P1-07`).
     let mut touched_places: Vec<PlaceId> = Vec::new();
+    let mut strip_ids: Vec<PlaceId> = Vec::with_capacity(places.len() + 1);
     for pl_s in &places {
-        let Some(pl_id) = parse_prefixed_id::<PlaceId>("l", pl_s) else {
-            continue;
-        };
+        if let Some(pl_id) = parse_prefixed_id::<PlaceId>("l", pl_s)
+            && !strip_ids.contains(&pl_id)
+        {
+            strip_ids.push(pl_id);
+        }
+    }
+    if let Some(sid) = parse_prefixed_id::<PlaceId>("l", &seat_place)
+        && !strip_ids.contains(&sid)
+    {
+        strip_ids.push(sid);
+    }
+    for pl_id in strip_ids {
         if let Some(pl) = db.places.get_mut(pl_id)
             && let Some(l2) = pl
                 .qi
@@ -637,7 +650,7 @@ pub(super) fn sync_market_region_acc(
                 let wsum = reg_wsum_map.get(rid).copied().unwrap_or(0.0);
                 if wsum > 0.0 {
                     let mean_acc =
-                        (reg_asum_map.get(rid).copied().unwrap_or(wsum) / wsum).clamp(0.1, 1.0);
+                        (reg_asum_map.get(rid).copied().unwrap_or(wsum) / wsum).clamp(0.0, 1.0);
                     if let Some(r_obj) = r_val.as_object_mut() {
                         r_obj.insert("acc".to_owned(), json!(mean_acc));
                     } else {

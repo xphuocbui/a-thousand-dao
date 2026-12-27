@@ -585,12 +585,40 @@ pub(crate) fn pick_catalogue_id(
             .filter(|(_, _, t)| i64::from(t.tier) <= max_tier.max(1))
             .map(|(_, k, _)| k.to_owned())
             .collect(),
-        "talisman" => data
-            .crafting_talismans
-            .talismans
-            .iter()
-            .map(|(_, k, _)| k.to_owned())
-            .collect(),
+        "talisman" => {
+            let mut pool = Vec::new();
+            let mut fallback = Vec::new();
+            let rar_cap = max_rarity.max(1);
+            for (_, k, t) in data.crafting_talismans.talismans.iter() {
+                if k == "pha_canh" || t.category == "breakthrough" {
+                    continue;
+                }
+                let min_t = t.fields.get("min_tier").and_then(DataVal::as_i64).unwrap_or(0);
+                if min_t > max_tier {
+                    continue;
+                }
+                fallback.push(k.to_owned());
+                let is_fixed = t.fields.get("tier_mode").and_then(DataVal::as_str) == Some("fixed");
+                let eff_rar = t
+                    .fields
+                    .get("rarity")
+                    .and_then(DataVal::as_i64)
+                    .unwrap_or_else(|| {
+                        if is_fixed {
+                            t.fields
+                                .get("fixed_tier")
+                                .and_then(DataVal::as_i64)
+                                .map_or(1, |ft| (ft + 1).max(1))
+                        } else {
+                            1
+                        }
+                    });
+                if eff_rar <= rar_cap {
+                    pool.push(k.to_owned());
+                }
+            }
+            if pool.is_empty() { fallback } else { pool }
+        }
         "treasure" => data
             .items_treasures
             .iter()
@@ -609,7 +637,7 @@ pub(crate) fn pick_catalogue_id(
             max_rarity.max(1),
         ),
         "insect_brood" => {
-            if max_tier <= 0 {
+            if max_tier < 0 {
                 Vec::new()
             } else {
                 collect_catalogue_entries(
@@ -624,7 +652,11 @@ pub(crate) fn pick_catalogue_id(
     (!pool.is_empty()).then(|| pool[rng.rand_bounded(pool.len() as u32) as usize].clone())
 }
 
-fn collect_catalogue_entries(raw: Option<&DataVal>, filter_key: &str, max_v: i64) -> Vec<String> {
+pub(super) fn collect_catalogue_entries(
+    raw: Option<&DataVal>,
+    filter_key: &str,
+    max_v: i64,
+) -> Vec<String> {
     let ok = |v: &DataVal| {
         v.get(filter_key)
             .and_then(DataVal::as_i64)

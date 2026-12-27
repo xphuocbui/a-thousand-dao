@@ -2,6 +2,8 @@
 
 #[path = "fight_compile.rs"]
 pub mod fight_compile;
+#[path = "fight_prep_view.rs"]
+mod fight_prep_view;
 
 pub use fight_compile::{
     CompileGraphs, FightCompileContext, build_full_sheet, clear_combat_env_cache,
@@ -16,7 +18,7 @@ use sim_api::{
 };
 use sim_combat::engine::run_fight;
 use sim_combat::types::{FightOptions, LogKind, Setup, SideEnd};
-use sim_core::{Breakdown, OrdMap, PersonId};
+use sim_core::{Breakdown, IdKey, OrdMap, PersonId};
 use sim_data::{GameData, ItemRecord, PersonRecord};
 use sim_rules::dao::way::DaoWayCatalog;
 use sim_state::{SessionState, WorldDb};
@@ -176,6 +178,28 @@ pub fn build_formation_board_with_graphs(
         .map(str::to_owned)
         .or_else(|| legacy_prep("defense_prep"));
 
+    let armed_belt_pills = fight_prep_view::collect_armed_belt_pills(person);
+    let si_chosen_tag = person
+        .si_chosen_tag
+        .as_deref()
+        .or_else(|| {
+            person
+                .extras
+                .get("si_chosen_tag")
+                .and_then(serde_json::Value::as_str)
+        })
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned);
+    let (si_available_tags, prep_choices) = fight_prep_view::build_si_and_prep_choices(
+        person,
+        db,
+        gd,
+        graphs,
+        &art_pool,
+        si_chosen_tag.as_deref(),
+    );
+
     Some(FormationBoardView {
         person_id: person.id.clone(),
         preset_slot: slot_key.to_owned(),
@@ -188,6 +212,10 @@ pub fn build_formation_board_with_graphs(
         art_pool,
         offense_talisman,
         defense_talisman,
+        armed_belt_pills,
+        si_chosen_tag,
+        si_available_tags,
+        prep_choices,
     })
 }
 
@@ -279,14 +307,12 @@ pub fn run_live_practice_fight_with_graphs(
         .chain(collect_missed_casts("B", &res.b_end))
         .collect();
 
+    // RC17-5C-05 (`IC-W17-M3-04`): keep `autopsy.len() == 2` containing strictly `dealt`
+    // (`side_a`/`side_b` `FighterLookDto` already carry `ward_paid` and `healed`).
     let mut bd_a = Breakdown::new("fight.side_a.dealt");
     bd_a.base("dealt", res.a_end.dealt);
-    bd_a.add("healed", res.a_end.healed);
-    bd_a.add("ward_paid", res.a_end.ward_paid);
     let mut bd_b = Breakdown::new("fight.side_b.dealt");
     bd_b.base("dealt", res.b_end.dealt);
-    bd_b.add("healed", res.b_end.healed);
-    bd_b.add("ward_paid", res.b_end.ward_paid);
 
     Ok(FightPlaybackView {
         fight_id,
@@ -310,6 +336,47 @@ fn resolve_opponent(requested: Option<&str>, a_id: PersonId, db: &WorldDb) -> Op
         && db.people.get(pid).is_some_and(|p| p.alive)
     {
         return Some(pid);
+    }
+    // RC18-5C-06: prefer a colocated same-realm non-beast peer over arbitrary `living()[0]`.
+    if let Some(a_rec) = db.people.get(a_id) {
+        let a_loc = a_rec
+            .location_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty());
+        let best = db
+            .living()
+            .iter()
+            .copied()
+            .filter(|&id| id != a_id)
+            .filter_map(|id| {
+                let p = db.people.get(id)?;
+                if p.is_beast {
+                    return None;
+                }
+                let same_loc = a_loc.is_some()
+                    && p.location_id
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        == a_loc;
+                let same_realm = p.realm_index == a_rec.realm_index;
+                let rank = if same_loc && same_realm {
+                    0_u8
+                } else if same_realm {
+                    1_u8
+                } else {
+                    2_u8
+                };
+                let realm_gap = (p.realm_index - a_rec.realm_index).unsigned_abs();
+                let level_gap = (p.level - a_rec.level).unsigned_abs();
+                Some(((rank, realm_gap, level_gap, id.get()), id))
+            })
+            .min_by_key(|(k, _)| *k)
+            .map(|(_, id)| id);
+        if best.is_some() {
+            return best;
+        }
     }
     db.living().iter().copied().find(|&id| id != a_id)
 }

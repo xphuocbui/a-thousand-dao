@@ -67,4 +67,8 @@ shadow_fence_mult: number,
 /**
  * Available black-market shadow lots.
  */
-shadow_lots: Array<MarketShadowLotDto>, };
+shadow_lots: Array<MarketShadowLotDto>, 
+/**
+ * True when the player is at the exact place hosting this market (`IC-W16-M1-04`).
+ */
+is_exact_place: boolean, };

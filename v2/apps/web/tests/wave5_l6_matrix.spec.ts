@@ -71,7 +71,19 @@ async function waitForFightReady(page: Page): Promise<number> {
   return stats!.info.durationMs;
 }
 
+// Wave 20 moved `economy-conservation-svg` off the default `goods` tab onto `overview`,
+// and replaced `legends-eras-svg` with `legends-century-sparkline`.
+const WAVE20_READY_TEST_ID_OVERRIDES: Readonly<Record<string, string>> = {
+  economy: "economy-ledger-status",
+  world_legends: "legends-century-sparkline",
+};
+
+function resolveReadyTestId(spec: L6RouteSpec): string {
+  return WAVE20_READY_TEST_ID_OVERRIDES[spec.kind] ?? spec.readyTestId;
+}
+
 async function openRoute(page: Page, spec: L6RouteSpec): Promise<string> {
+  const readyTestId = resolveReadyTestId(spec);
   if (spec.openMethod === "launcher") {
     const btn = page.getByTestId(`btn-open-window-${spec.kind}`);
     if ((await btn.count()) === 0 || !(await btn.isVisible())) {
@@ -79,14 +91,14 @@ async function openRoute(page: Page, spec: L6RouteSpec): Promise<string> {
       await expect(btn).toBeVisible({ timeout: 10_000 });
     }
     await btn.click();
-    await expect(page.getByTestId(spec.readyTestId)).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId(readyTestId)).toBeVisible({ timeout: 45_000 });
     return spec.surface === "full_screen"
       ? '[data-testid="full-screen-host"]'
       : '[data-testid="window-host-drawer"]';
   }
   if (spec.openMethod === "hotkey") {
     await page.keyboard.press(spec.hotkey!);
-    await expect(page.getByTestId(spec.readyTestId)).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId(readyTestId)).toBeVisible({ timeout: 45_000 });
     return spec.surface === "full_screen"
       ? '[data-testid="full-screen-host"]'
       : '[data-testid="window-host-drawer"]';
@@ -95,7 +107,7 @@ async function openRoute(page: Page, spec: L6RouteSpec): Promise<string> {
     ({ kind, surface, title }) => window.__ttdL6Host!.openWindow(kind, surface, title),
     { kind: spec.kind, surface: spec.surface, title: spec.title },
   );
-  await expect(page.getByTestId(spec.readyTestId)).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByTestId(readyTestId)).toBeVisible({ timeout: 45_000 });
   return '[data-testid="l6-fullscreen-host"]';
 }
 

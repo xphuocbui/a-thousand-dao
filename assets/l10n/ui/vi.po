@@ -26238,3 +26238,120 @@ msgstr "Hãy chọn tu sĩ khác đang có mặt tại đây."
 
 msgid "ui.error.missing_context"
 msgstr "Hãy chọn manh mối và người đối chiếu trước."
+
+msgid "ui.audio.volume_toggle"
+msgstr "Bật/tắt bảng âm lượng"
+
+msgid "ui.character.stats"
+msgstr "Thuộc tính"
+
+msgid "ui.abode.title"
+msgstr "Động Phủ"
+
+msgid "ui.auction.title"
+msgstr "Đấu Giá Hội"
+
+msgid "ui.barter.title"
+msgstr "Trao Đổi"
+
+msgid "ui.beasts.title"
+msgstr "Linh Thú & Linh Trùng"
+
+msgid "ui.character.title"
+msgstr "Nhân Vật"
+
+msgid "ui.character_finder.title"
+msgstr "Tìm Nhân Vật"
+
+msgid "ui.codex.title"
+msgstr "Đồ Giám"
+
+msgid "ui.dao_do.title"
+msgstr "Đạo Đồ"
+
+msgid "ui.economy.title"
+msgstr "Kinh Tế"
+
+msgid "ui.inventory.title"
+msgstr "Hành Trang"
+
+msgid "ui.market.title"
+msgstr "Phường Thị"
+
+msgid "ui.news.title"
+msgstr "Thời Sự & Ký Sự"
+
+msgid "ui.provinces.title"
+msgstr "Châu Quận"
+
+msgid "ui.quests.title"
+msgstr "Nhiệm Vụ"
+
+msgid "ui.rankings.title"
+msgstr "Bảng Xếp Hạng"
+
+msgid "ui.refining.title"
+msgstr "Luyện Khí & Luyện Đan"
+
+msgid "ui.relationships.title"
+msgstr "Quan Hệ"
+
+msgid "ui.sect.title"
+msgstr "Tông Môn"
+
+msgid "ui.succession.title"
+msgstr "Kế Thừa"
+
+msgid "ui.talismans.title"
+msgstr "Phù Lục"
+
+msgid "ui.tribulation.title"
+msgstr "Đột Phá & Độ Kiếp"
+
+msgid "ui.wiki.title"
+msgstr "Bách Khoa"
+
+msgid "ui.window.fight"
+msgstr "Đấu Pháp"
+
+msgid "ui.world_legends.title"
+msgstr "Sử Ký Thiên Hạ"
+
+msgid "dao_do.allocation"
+msgstr "Phân bổ đạo điểm"
+
+msgid "dao_do.side_trees"
+msgstr "Nhánh phụ"
+
+msgid "dao_do.ways"
+msgstr "Đạo Lộ"
+
+msgid "fight.side_a.dealt"
+msgstr "Sát thương phe A gây ra"
+
+msgid "fight.side_b.dealt"
+msgstr "Sát thương phe B gây ra"
+
+msgid "economy.ledger_conservation"
+msgstr "Bảo toàn sổ cái"
+
+msgid "economy.non_player_m"
+msgstr "Lưu thông ngoài người chơi (M)"
+
+msgid "economy.player_purse"
+msgstr "Hầu bao người chơi"
+
+msgid "economy.formula_h_gap"
+msgstr "Chênh lệch công thức H"
+
+msgid "province.population"
+msgstr "Dân số"
+
+msgid "province.tax_base"
+msgstr "Thuế gốc"
+
+msgid "province.capacity"
+msgstr "Sức chứa"
+
+msgid "province.infra"
+msgstr "Hạ tầng"

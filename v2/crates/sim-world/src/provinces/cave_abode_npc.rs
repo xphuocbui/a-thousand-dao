@@ -483,7 +483,13 @@ pub fn npc_season(gd: &GameData, db: &mut WorldDb, seed_s: &str, abs_season: i64
                 tracked_map.insert(pid_s.clone(), g);
             } else if !is_alive && g >= cfg.ruin_min_grade {
                 let near_s = person_opt
-                    .and_then(|p| p.home_id.clone().or_else(|| p.location_id.clone()))
+                    .and_then(|p| {
+                        p.home_id
+                            .as_deref()
+                            .filter(|s| !s.is_empty())
+                            .or_else(|| p.location_id.as_deref().filter(|s| !s.is_empty()))
+                            .map(str::to_owned)
+                    })
                     .unwrap_or_default();
                 let r_idx = person_opt.map_or(0, |p| p.realm_index);
                 dead_ruins.push((pid_s.clone(), near_s, g, r_idx));

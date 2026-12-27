@@ -7,12 +7,14 @@ pub(crate) mod gd_bridge;
 pub(crate) mod helpers;
 pub(crate) mod helpers_cycles;
 pub(crate) mod helpers_state;
+pub(crate) mod lineage_boot;
+mod observer_pause;
 mod runtime;
 pub(crate) mod turn_verbs;
 
 use gd_bridge::{
-    build_live_ratings_batch, observer_rating_stride, push_event_news, run_s9_traits, run_s10_news,
-    run_s10b_dynamic_ages, select_live_ratings_batch_ids,
+    build_live_ratings_batch, observer_rating_stride, push_event_news, resolve_rating_budget_cfg,
+    run_s9_traits, run_s10_news, run_s10b_dynamic_ages, select_live_ratings_batch_ids,
 };
 pub use gd_bridge::{build_static_ratings_ladder, slice_gd_combat_ladders};
 use helpers::{
@@ -27,7 +29,7 @@ use runtime::{ensure_way_catalog_for_people, runtime_graphs};
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use sim_api::{AudioCue, NewsRowDto, PendingBlockerDto};
+use sim_api::{AudioCue, NewsRowDto, ObserverPauseEventDto, PendingBlockerDto};
 use sim_core::{EventId, GodotPcg32, PersonId};
 use sim_data::GameData;
 use sim_state::SessionState;
@@ -83,6 +85,35 @@ pub struct SeasonOutcome {
     pub highlights: Vec<NewsRowDto>,
     pub audio_cues: Vec<AudioCue>,
     pub died: bool,
+    /// ADR-0007 observer auto-pause triggers fired during this season (`IC-W16-M1-05`).
+    pub observer_pause_events: Vec<ObserverPauseEventDto>,
+}
+
+fn resolve_observer_rating_anchor(db: &mut WorldDb, cur_abs: i64) -> i64 {
+    let obs = db
+        .world
+        .w_observer_state
+        .get_or_insert_with(sim_core::OrdMap::new);
+    obs.insert(
+        "id".to_owned(),
+        Value::String("w_observer_state".to_owned()),
+    );
+    let existing = obs
+        .get("rating_cursor")
+        .and_then(|v| v.get("observer_rating_anchor"))
+        .and_then(Value::as_i64)
+        .filter(|&a| a >= 0);
+    if let Some(a) = existing {
+        return a;
+    }
+    let mut rc = obs
+        .get("rating_cursor")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    rc.insert("observer_rating_anchor".to_owned(), json!(cur_abs));
+    obs.insert("rating_cursor".to_owned(), Value::Object(rc));
+    cur_abs
 }
 
 /// Advances one full season in exact `StepName::ALL` order (Mortal or Observer pipeline).
@@ -247,6 +278,7 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
     }
 
     // 5. Execute WorldTicker::tick (S1 .. S11_prune in exact StepName::ALL order).
+    let pre_season_event_max = req.db.events.next_id();
     let (s8_events, _births) = run_world_ticker_steps(
         req.db,
         req.game_data,
@@ -301,16 +333,27 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
     );
 
     // 7. Record T+1 ratings panel IDs and trigger the incremental T-1 lag ratings batch: every
-    //    season in mortal mode, every `observer_rating_stride` seasons (Winter) in observer-only
-    //    mode (`game_session.gd:1853,13164-13181`, `RC15-5B-19`).
+    //    season in mortal mode, every `observer_rating_stride` seasons anchored at
+    //    `observer_rating_anchor` in observer-only mode (`season_batch.gd:564-576`, `RC16-5B-07`).
     let stride = req.game_data.map_or(4, observer_rating_stride);
-    let ratings_due = !req.observer_only || cur_abs % stride == stride - 1;
+    let ratings_due = if req.runtime.suppress_live_ratings {
+        false
+    } else if req.observer_only {
+        let anchor = resolve_observer_rating_anchor(req.db, cur_abs);
+        (cur_abs - anchor).rem_euclid(stride) == 0
+    } else {
+        true
+    };
     let period = if req.observer_only {
         u32::try_from(stride).unwrap_or(1)
     } else {
         1
     };
     if ratings_due && let Some(data) = req.game_data {
+        let (_, panel_share) = resolve_rating_budget_cfg(data, req.observer_only);
+        req.runtime
+            .rating_service
+            .set_panel_budget_share(panel_share);
         // R2-03 N23 / R2-05 P1-8: include ALL living non-beast fighters (player & cast first)
         // without truncating past 2,400 before rotating.
         let mut panel_ids: Vec<PersonId> = req
@@ -346,6 +389,7 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
             &req.runtime.last_panel_ids,
             cur_abs,
             period,
+            req.observer_only,
         );
         if !batch_ids.is_empty() {
             ensure_way_catalog_for_people(req.runtime, data, req.db, &batch_ids);
@@ -373,11 +417,17 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
             cur_abs,
             period,
         ) {
-            // IC-W14-M1-03 / RC14-5B-06 & RC14-5B-16: capture T-1 snapshot metadata and persist pending batch.
+            // IC-W14-M1-03 / RC14-5B-06 & RC16-5B-07: capture T-1 snapshot metadata and persist
+            // pending batch with explicit `budget` & `panel_budget` telemetry.
+            let live_b = batch.budget.live_budget as i64;
+            let panel_b = ((batch.budget.live_budget as f64) * panel_share).round() as i64;
             req.runtime
                 .rating_service
                 .start_ratings_batch_with_db(req.db, &batch);
-            req.session.rating_pending = req.runtime.rating_service.export_pending_batch();
+            let mut exported = req.runtime.rating_service.export_pending_batch();
+            exported.budget = live_b;
+            exported.panel_budget = panel_b;
+            req.session.rating_pending = exported;
         }
     }
 
@@ -385,6 +435,17 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
     req.session.rng_state = req.rng.state().to_string();
     // RC15-5B-12: every completed season advances the monotonic `state_revision`.
     bump_state_revision(req.db);
+
+    let observer_pause_events = if req.observer_only {
+        helpers_cycles::evaluate_observer_milestones_tick(req.db, pre_season_event_max, cur_year);
+        observer_pause::evaluate_observer_auto_pause(
+            req.db,
+            &req.session.frontend.observer_auto_pause,
+            pre_season_event_max,
+        )
+    } else {
+        Vec::new()
+    };
 
     let money_gap = req.db.ledger_gap();
     let blocker = if req.observer_only {
@@ -407,6 +468,7 @@ pub fn execute_season(mut req: SeasonAdvance<'_, '_, '_, '_>) -> SeasonOutcome {
         highlights,
         audio_cues,
         died,
+        observer_pause_events,
     }
 }
 
@@ -630,10 +692,13 @@ fn run_world_ticker_steps(
 
     // #26 S8_3_agency (compile-time ZERO session.rng draws per ADR-0017!)
     let mut agency_deaths = 0_u64;
-    if gd.is_some() {
+    if let Some(data) = gd {
         let tile_epoch = db.places_tile_epoch();
         if rt.cached_travel_matrix.is_none() || rt.cached_travel_matrix_epoch != tile_epoch {
-            rt.cached_travel_matrix = Some(Arc::new(TravelCostMatrix::from_db(db)));
+            rt.cached_travel_matrix = Some(Arc::new(TravelCostMatrix::from_db_with_rules(
+                db,
+                &data.travel_rules,
+            )));
             rt.cached_travel_matrix_epoch = tile_epoch;
         }
         // RC14-5B-05 (`IC-W14-M2-05`): `sim-story/src/agency/arcs.rs` is the sole owner of

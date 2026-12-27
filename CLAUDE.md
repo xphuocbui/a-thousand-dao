@@ -1,5 +1,9 @@
 # Claude Code Game Studios -- Game Studio Agent Architecture
 
+> **ACTIVE PRIMARY BRANCH (`main-rust`)**
+> - **`main-rust`** is now the **new primary/main development branch** for *Ten Thousand Daos* (v2 Rust + Electron + Web rewrite, promoted after Waves 16–23b closeout).
+> - Legacy Godot branch **`main`** is **kept intact (do not delete or overwrite)** until explicitly confirmed ready for deprecation; do not commit new v2 feature work to `main`.
+
 Indie game development managed through 49 coordinated Claude Code subagents.
 Each agent owns a specific domain, enforcing separation of concerns and quality.
 

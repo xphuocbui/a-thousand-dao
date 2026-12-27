@@ -32,7 +32,7 @@ pub use prose::{
     ProseFilterContext, SKY_GENERAL_OPENING_INDICES, SKY_LOC_INLINE_INDICES, VIOLENT_COMP_IDS,
     WATER_GENERAL_OPENING_INDICES, allowed_indices, is_non_bereavement_kind, is_private_event,
     is_violent_comp, keyed_index, localize_dynamic_place_name, pick_clause, render_event,
-    render_event_with_peer,
+    render_event_with_peer, render_event_with_peer_slots,
 };
 pub use tier2 as l10n_render;
 pub use tier2::{

@@ -17,7 +17,7 @@ use sim_world::sects::members::{
 };
 use sim_world::sects::wars::{
     DiplomacyAction, WarRecord, check_fall, conclude_war, diplomacy_action_gated_with_gd, open_war,
-    resolve_wars_with_stats,
+    resolve_wars_with_stats, war_defense_mult_for,
 };
 
 fn load_game_data() -> Result<GameData, String> {
@@ -85,7 +85,8 @@ fn p1_21_resolve_wars_reads_target_vassal_def_mult() {
             ..SectRecord::default()
         },
     );
-    // Give overlord s2 a stage-4 `ho_thanh_dai_tran` dome on its own seat `r2`.
+    // Give overlord s2 a stage-4 `ho_thanh_dai_tran` dome on its own seat `r2` (refined so
+    // the regional dome bonus alone exceeds rounding noise even without bogus non-region DEF_SEAT).
     db.great_projects.insert(
         "l2".to_owned(),
         GreatProjectRecord {
@@ -95,6 +96,7 @@ fn p1_21_resolve_wars_reads_target_vassal_def_mult() {
             province_id: "v2".to_owned(),
             kind: "ho_thanh_dai_tran".to_owned(),
             stage: 4,
+            refinement: 10,
             standing_state: STANDING_INTACT.to_owned(),
             ..GreatProjectRecord::default()
         },
@@ -119,13 +121,22 @@ fn p1_21_resolve_wars_reads_target_vassal_def_mult() {
     {
         obj.insert("target_vassal".to_owned(), Value::String("s3".to_owned()));
     }
+    let mult_tv = war_defense_mult_for(&db, s2, Some("s3"), "vassal");
+    let mult_seat = war_defense_mult_for(&db_no_tv, s2, None, "vassal");
+    assert!(
+        (mult_tv - 1.0).abs() < 1e-9 && mult_seat > 1.06,
+        "target_vassal in r1 must get 1.0 (not r2 dome); got mult_tv={mult_tv}, mult_seat={mult_seat}"
+    );
     let mut str_map = OrdMap::new();
     str_map.insert(s1, 100.0);
     str_map.insert(s2, 100.0);
     let mut rng_a = GodotPcg32::keyed(1321, "tv");
     let mut rng_b = GodotPcg32::keyed(1321, "tv");
-    let _ = resolve_wars_with_stats(&mut db, &str_map, 1205, 1, &mut rng_a).expect("with tv");
-    let _ = resolve_wars_with_stats(&mut db_no_tv, &str_map, 1205, 1, &mut rng_b).expect("no tv");
+    for s in 1..=4 {
+        let _ = resolve_wars_with_stats(&mut db, &str_map, 1205, s, &mut rng_a).expect("with tv");
+        let _ =
+            resolve_wars_with_stats(&mut db_no_tv, &str_map, 1205, s, &mut rng_b).expect("no tv");
+    }
     let ws_tv = db
         .world
         .w_wars

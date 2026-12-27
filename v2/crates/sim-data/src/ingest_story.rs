@@ -14,7 +14,7 @@ use crate::defs_story::{
     StoryStageDef, TimedArrivalDef,
 };
 use crate::ingest_util::{
-    opt_bool, opt_dataval, opt_dataval_map, opt_dataval_vec, opt_i32, opt_opt_bool,
+    opt_bool, opt_dataval, opt_dataval_map, opt_dataval_vec, opt_i32, opt_nonneg_f32, opt_opt_bool,
     opt_opt_dataval, opt_opt_f64, opt_opt_i32, opt_str_or_vec_non_empty, opt_u32_vec,
     parse_f64_map_clean, parse_text_and_lines, strip_doc_map, strip_doc_omit_map,
 };
@@ -152,14 +152,14 @@ pub fn ingest_events_stories_full(data: &mut GameData, value: &Value) -> SimResu
         let id = req_non_empty_str(e, "id", "events_stories.events")?;
         let choices = parse_choices(e.get("choices"));
         let choice_count = u8::try_from(choices.len()).unwrap_or(u8::MAX);
-        let weight = opt_nonneg_f64(e, "weight", 1.0, &format!("events_stories.events['{id}']"))?;
+        let weight = opt_nonneg_f32(e, "weight", 1.0, &format!("events_stories.events['{id}']"))?;
         data.story_events.try_intern_unique(
             id.clone(),
             StoryEventDef {
                 id,
                 kind: opt_str(e, "kind"),
                 story_id: opt_str(e, "story_id"),
-                weight: weight as f32,
+                weight,
                 choice_count,
                 npc_capable: opt_opt_bool(e, "npc_capable"),
                 place_kinds: opt_str_vec(e, "place_kinds"),
@@ -561,7 +561,7 @@ fn parse_event_template(value: &Value, id: String, ctx: &str) -> SimResult<Event
         "log",
         "choices",
     ];
-    let weight = opt_nonneg_f64(value, "weight", 1.0, &format!("{ctx}['{id}']"))?;
+    let weight = opt_nonneg_f32(value, "weight", 1.0, &format!("{ctx}['{id}']"))?;
     let mut extra_requires = OrdMap::new();
     if let Some(obj) = value.as_object() {
         for (k, v) in obj {
@@ -577,7 +577,7 @@ fn parse_event_template(value: &Value, id: String, ctx: &str) -> SimResult<Event
         kind: opt_str(value, "kind"),
         hook: opt_str(value, "hook"),
         npc_capable: opt_bool(value, "npc_capable"),
-        weight: weight as f32,
+        weight,
         weight_mods: opt_dataval_vec(value, "weight_mods"),
         cooldown_seasons: cooldown_seasons_opt.unwrap_or(0),
         cooldown_seasons_opt,

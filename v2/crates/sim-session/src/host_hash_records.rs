@@ -11,10 +11,11 @@ use serde::ser::{self, Impossible};
 
 const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
 
-/// Field/key names never mixed into `sim_hash` (presentation, identity, or process-local state).
+/// Field/key names never mixed into `sim_hash` (presentation, identity, observer-only, or process-local).
 fn is_excluded_key(k: &str) -> bool {
     k == "frontend"
         || k == "playthrough_id"
+        || k == "observer_watched"
         || k.starts_with("rating_mirror")
         || k.starts_with("__divine_")
 }

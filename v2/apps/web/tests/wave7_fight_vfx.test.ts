@@ -475,8 +475,8 @@ describe("Wave 7B-2 non_combat_fx 7 flipbooks and screen cues", () => {
         null,
         (idx) => { readyOrder.push(idx); },
       );
-      assert.deepEqual(readyOrder, [3, 0, 1, 2], "sheet 3 (79.1% of nodes) must upload first");
-      assert.ok(fetchOrder.includes("/s3.webp") && fetchOrder.indexOf("/s3.webp") < fetchOrder.indexOf("/s0.webp"));
+      assert.deepEqual(readyOrder, [0, 3, 1, 2], "sheet 0 (Starts/Keystones) must upload first (W21-05-01)");
+      assert.ok(fetchOrder.includes("/s0.webp") && fetchOrder.indexOf("/s0.webp") < fetchOrder.indexOf("/s1.webp"));
       scope.dispose();
       assert.ok(closedBitmaps >= 0);
     } finally {
@@ -533,7 +533,7 @@ describe("Wave 9A fight colour space, Dao Do sharpness and FX clock", () => {
     }
   });
 
-  it("decodes halos at the 256 px RSS-diet target, mipmapped, and never evicts pinned halos", async () => {
+  it("decodes halos at the 512 px native target, mipmapped, and never evicts pinned halos", async () => {
     const origFetch = globalThis.fetch;
     const origCib = globalThis.createImageBitmap;
     const resizes: ImageBitmapOptions[] = [];
@@ -541,7 +541,7 @@ describe("Wave 9A fight colour space, Dao Do sharpness and FX clock", () => {
     globalThis.createImageBitmap = ((_s: ImageBitmapSource, a?: number | ImageBitmapOptions, _b?: number, _c?: number, _d?: number, e?: ImageBitmapOptions) => {
       const opts = typeof a === "number" ? e : a;
       if (opts?.resizeWidth !== undefined) resizes.push(opts);
-      return Promise.resolve({ width: 512, height: 512, close() {} } satisfies ImageBitmap);
+      return Promise.resolve({ width: 1024, height: 1024, close() {} } satisfies ImageBitmap);
     }) satisfies typeof createImageBitmap;
     try {
       const scope = new ResourceScope();
@@ -557,8 +557,8 @@ describe("Wave 9A fight colour space, Dao Do sharpness and FX clock", () => {
       await load("/c");
       assert.deepEqual(cache.loadedUrls().sort(), ["/a", "/c"]);
       assert.equal(disposed, 1, "the evicted halo must free its GPU texture");
-      assert.deepEqual([HALO_TARGET_SIZE, resizes.length], [256, 3], "512 px halos must downscale to 256 px");
-      assert.ok(resizes.every((r) => r.resizeWidth === 256 && r.resizeHeight === 256), "all resizes must target 256x256");
+      assert.deepEqual([HALO_TARGET_SIZE, resizes.length], [512, 3], "oversized halos must cap at 512 px");
+      assert.ok(resizes.every((r) => r.resizeWidth === 512 && r.resizeHeight === 512), "all resizes must target 512x512");
       assert.equal(cache.get("/a")?.minFilter, LinearMipmapLinearFilter);
       assert.equal(cache.get("/a")?.generateMipmaps, true);
       scope.dispose();

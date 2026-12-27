@@ -194,7 +194,7 @@ describe("U07.2: Observer Keyboard Arbitration, Detached Chrome & Canonical Esca
     assert.ok(ctrlIdx > 0 && ctrlFIdx > ctrlIdx && bareIdx > ctrlFIdx, "Ctrl+S/L/F must run before bare letter hotkeys");
     assert.ok(hotkeysSrc.includes('if (matchedOverlay.id === "god_mode" && !s.observerMode)'));
     assert.ok(hotkeysSrc.includes("if (s.observerMode && OBSERVER_Z2_HIDDEN_KINDS.has(matchedWindow.kind))"));
-    assert.ok(hotkeysSrc.includes('if (ev.key === " " && mapInteractiveFree && s.observerRunning)'));
+    assert.ok(hotkeysSrc.includes('if (ev.key === " " && mapInteractiveFree && (s.observerMode || s.observerRunning) && !isInteractiveActionTarget(activeTarget))'));
 
     // Detached Observer Z2 button classification: hides mortal-only windows, keeps read-only observer tools
     assert.equal(PRIMARY_RAIL_ITEMS.length, 15);
@@ -202,7 +202,9 @@ describe("U07.2: Observer Keyboard Arbitration, Detached Chrome & Canonical Esca
     for (const mortalOnly of ["character", "inventory", "dao_do", "abode", "relationships", "quests", "refining", "talismans", "beasts", "tribulation", "succession", "barter"]) {
       assert.ok(OBSERVER_Z2_HIDDEN_KINDS.has(mortalOnly), `${mortalOnly} must be hidden in Observer Z2 rail`);
     }
-    for (const obsTool of ["places", "provinces", "economy", "sect", "news", "rankings", "world_legends", "codex", "outliner", "character_finder", "market", "wiki", "auction"]) {
+    // Wave 17 RC17-8A-03: outliner is intentionally hidden in Observer Mode (oracle map_screen.gd:11009,16959) so it does not collide with ObserverWorldPulseDock.
+    assert.ok(OBSERVER_Z2_HIDDEN_KINDS.has("outliner"), "outliner must be hidden in Observer Mode (RC17-8A-03)");
+    for (const obsTool of ["places", "provinces", "economy", "sect", "news", "rankings", "world_legends", "codex", "character_finder", "market", "wiki", "auction"]) {
       assert.equal(OBSERVER_Z2_HIDDEN_KINDS.has(obsTool), false, `${obsTool} must remain visible in Observer mode`);
     }
     // Every rail icon resolves to an existing asset on disk

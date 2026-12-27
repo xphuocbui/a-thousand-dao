@@ -27,16 +27,16 @@ pinned: boolean,
 /**
  * Counterparty age in years when known.
  */
-age: number | null, 
+age?: number | null, 
 /**
  * Counterparty realm index (`0..=4`) when known.
  */
-realm_index: number | null, 
+realm_index?: number | null, 
 /**
  * Whether counterparty is living when known.
  */
-alive: boolean | null, 
+alive?: boolean | null, 
 /**
  * Counterparty gender/sex token when known.
  */
-sex: string | null, };
+sex?: string | null, };

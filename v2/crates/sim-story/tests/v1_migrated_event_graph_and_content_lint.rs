@@ -85,7 +85,7 @@ fn world(realm: i64, sk: &str) -> WorldDb {
         db.sects.insert_with_id(SectId::new(z), s);
         (p1.sect_id, p1.sect_rank) = (Some("s1".into()), Some("noi_mon".into()));
     }
-    let mk: MarketRecord = fj(r#"{"id":"mk:s1","regions":{"r1":true}}"#);
+    let mk: MarketRecord = fj(r#"{"id":"mk:s1","fields":{"regions":{"r1":true}}}"#);
     db.markets.insert("mk:s1".into(), mk);
     db.upsert_person(pid(1), p1);
     db.ledger.set_player_id_raw(Some(pid(1)));

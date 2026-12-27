@@ -42,6 +42,10 @@ export const SETTLEMENT_PLACE_KINDS: ReadonlySet<string> = new Set([
 /** Oracle `(12, 8)` px cursor offset preventing accidental row-1 hover/click (`RC607-P3-08`). */
 export const MAP_CONTEXT_CURSOR_OFFSET_X = 12;
 export const MAP_CONTEXT_CURSOR_OFFSET_Y = 8;
+/** Safe top clearance below `TopHudBar` (`>= TOP_BAR_SAFE_Y = 74`, `W21-02-02`). */
+export const MAP_CONTEXT_TOP_BAR_SAFE_Y = 78;
+/** Safe top clearance when the optional 30px dev strip is active (`W21-02-02`). */
+export const MAP_CONTEXT_DEV_TOP_SAFE_Y = 108;
 /** Right-drag threshold in CSS px matching `DRAG_THRESHOLD_PX` (`RC607-P1-05`). */
 export const MAP_CONTEXT_RIGHT_DRAG_PX = 10;
 
@@ -65,6 +69,7 @@ export interface MapContextPayload {
     readonly kind?: string;
     readonly name?: string;
     readonly has_market?: boolean;
+    readonly has_teleport_array?: boolean;
   } | null;
   readonly label?: string;
   readonly tile?: readonly [number, number];
@@ -228,7 +233,11 @@ export function computeMapContextActions(input: MapContextSubjectInput): MapCont
   const effectiveCanBlink = ctx.canBlink ?? playerHasBlinkMark;
   const canBlink = canActAsMortal && hasClickablePlace && !isSelfTile && effectiveCanBlink;
 
-  const destHasArray = hasClickablePlace && TELEPORT_ARRAY_PLACE_IDS.has(clickedPlaceId);
+  const destHasArray =
+    hasClickablePlace &&
+    (typeof ctx.place?.has_teleport_array === "boolean"
+      ? ctx.place.has_teleport_array
+      : TELEPORT_ARRAY_PLACE_IDS.has(clickedPlaceId));
   const originHasArray = playerLocationId !== null && TELEPORT_ARRAY_PLACE_IDS.has(playerLocationId);
   const effectiveCanTeleport = ctx.canTeleport ?? (destHasArray && originHasArray);
   const showTeleportRow = hasClickablePlace && (destHasArray || ctx.canTeleport !== undefined);
@@ -301,7 +310,7 @@ export function shouldAllowOutsideRepick(params: {
 
 /**
  * Computes oracle-aligned `(12, 8)` cursor-offset context menu position clamped inside the viewport
- * (`RC607-P3-08`).
+ * and strictly below `TopHudBar` (`MAP_CONTEXT_TOP_BAR_SAFE_Y`, `W21-02-02`, `RC607-P3-08`).
  */
 export function computeMapContextPosition(
   rawX: number | undefined,
@@ -310,7 +319,13 @@ export function computeMapContextPosition(
   menuH: number,
   vpW: number,
   vpH: number,
+  devMode = false,
 ): { readonly left: number; readonly top: number } {
+  const minTop = Math.min(
+    devMode ? MAP_CONTEXT_DEV_TOP_SAFE_Y : MAP_CONTEXT_TOP_BAR_SAFE_Y,
+    Math.max(12, vpH - 120),
+  );
+  const bottomMargin = vpH >= 600 ? 64 : 12;
   const anchorX = rawX !== undefined ? rawX + MAP_CONTEXT_CURSOR_OFFSET_X : vpW / 2 - menuW / 2;
   const anchorY = rawY !== undefined ? rawY + MAP_CONTEXT_CURSOR_OFFSET_Y : vpH / 2 - menuH / 2;
   const flippedX =
@@ -318,13 +333,128 @@ export function computeMapContextPosition(
       ? rawX - menuW - MAP_CONTEXT_CURSOR_OFFSET_X
       : anchorX;
   const flippedY =
-    rawY !== undefined && anchorY + menuH + 12 > vpH
+    rawY !== undefined && anchorY + menuH + bottomMargin > vpH
       ? rawY - menuH - MAP_CONTEXT_CURSOR_OFFSET_Y
       : anchorY;
   return {
     left: Math.max(12, Math.min(Math.max(12, vpW - menuW - 12), flippedX)),
-    top: Math.max(12, Math.min(Math.max(12, vpH - menuH - 12), flippedY)),
+    top: Math.max(minTop, Math.min(Math.max(minTop, vpH - menuH - bottomMargin), flippedY)),
   };
+}
+
+/** Formats `{Owning Sect} · {Region}` header subtitle for `MapContextMenu` (`W21-02-02`). */
+export function formatMapContextSubtitle(
+  ownerSectName: string | null | undefined,
+  regionName: string | null | undefined,
+): string {
+  const parts: string[] = [];
+  const sect = ownerSectName?.trim() ?? "";
+  const region = regionName?.trim() ?? "";
+  if (sect.length > 0) parts.push(sect);
+  if (region.length > 0) parts.push(region);
+  return parts.join(" · ");
+}
+
+export interface MapContextDisabledReasons {
+  readonly travel?: string;
+  readonly blink?: string;
+  readonly teleport?: string;
+  readonly abode?: string;
+  readonly market?: string;
+  readonly watch?: string;
+}
+
+/** Resolves clear localized refusal tooltips for disabled `MapContextMenu` rows (`W21-02-02`). */
+export function resolveMapContextDisabledReasons(
+  actions: MapContextActionState,
+  observerModeActive: boolean,
+): MapContextDisabledReasons {
+  const observerMsg = ctxText(
+    "ui.map.context.observer_disabled",
+    "Unavailable in detached Observer Mode.",
+    "Không khả dụng trong Chế Độ Quan Sát.",
+    "观想模式下不可执行凡尘行动。",
+  );
+  const alreadyHereMsg = ctxText(
+    "ui.map.context.already_here",
+    "Already at this location.",
+    "Bạn đang ở tại đây.",
+    "你已身处此处。",
+  );
+  const needPlaceMsg = ctxText(
+    "ui.map.context.select_place_pin",
+    "Right-click a specific place pin to travel there.",
+    "Nhấp phải vào một địa điểm cụ thể để di chuyển tới.",
+    "请右键点击具体地点图标以前往。",
+  );
+  const out: {
+    travel?: string;
+    blink?: string;
+    teleport?: string;
+    abode?: string;
+    market?: string;
+    watch?: string;
+  } = {};
+  if (!actions.canTravel) {
+    out.travel = observerModeActive
+      ? observerMsg
+      : actions.isSelfTile
+        ? alreadyHereMsg
+        : needPlaceMsg;
+  }
+  if (!actions.canBlink) {
+    out.blink = observerModeActive
+      ? observerMsg
+      : actions.isSelfTile
+        ? alreadyHereMsg
+        : !actions.clickedPlaceId.startsWith("l")
+          ? needPlaceMsg
+          : ctxText(
+              "ui.map.context.blink_requires_mark",
+              "Requires unlocking Blink Mark in Đạo Đồ.",
+              "Cần mở khóa Độn Ảnh Ấn trong Đạo Đồ.",
+              "需在道图中解锁缩地印记。",
+            );
+  }
+  if (!actions.canTeleport) {
+    out.teleport = observerModeActive
+      ? observerMsg
+      : actions.isSelfTile
+        ? alreadyHereMsg
+        : ctxText(
+            "ui.map.context.teleport_requires_array",
+            "Requires standing at a Teleport Array to teleport.",
+            "Cần đứng tại Truyền Tống Trận để dịch chuyển.",
+            "需身处传送阵方可阵法传送。",
+          );
+  }
+  if (!actions.canActAbode) {
+    out.abode = observerModeActive
+      ? observerMsg
+      : ctxText(
+          "ui.map.context.abode_occupied",
+          "Cannot claim an abode on an occupied settlement.",
+          "Không thể khai tịch động phủ trên khu định cư đang có người.",
+          "无法在已有居所或城镇处开辟洞府。",
+        );
+  }
+  if (actions.marketTarget.length === 0) {
+    out.market = ctxText(
+      "ui.map.context.no_market",
+      "No market available at this site.",
+      "Không có phường thị tại khu vực này.",
+      "此处暂无坊市。",
+    );
+  }
+  if (!actions.canWatchTarget) {
+    out.watch = ctxText(
+      "ui.map.context.watch_invalid",
+      "Right-click a specific place or sect territory to watch.",
+      "Nhấp phải vào địa điểm hoặc lãnh thổ tông môn để theo dõi.",
+      "请右键点击具体地点或宗门疆域以关注。",
+    );
+  }
+  return out;
 }
 
 /** `.po`-backed label resolver for `MapContextMenu` (`RC607-P2-08`). */

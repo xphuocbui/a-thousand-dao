@@ -336,7 +336,7 @@ pub(super) fn collect_companions_json(
     (comps, comp_effects)
 }
 
-fn resolve_beast_primary_vi(b: &PersonRecord, fdef: Option<&DataVal>) -> String {
+pub(super) fn resolve_beast_primary_vi(b: &PersonRecord, fdef: Option<&DataVal>) -> String {
     if let Some(strikes) = b
         .combat
         .as_ref()

@@ -3,12 +3,11 @@
  * medallion sprite sheets (`di-sheet-0..3.webp` + `icons.json`) and 60 additive
  * PoE halos (`daodo_halo_*.webp` + `dao_do_halos.json`).
  *
- * Guarantees:
- * - Fetches sheets 0..3 concurrently, prioritizing `di-sheet-3.webp` (79.1% of 8,066 nodes) first.
- * - Decodes sheets one at a time capped at `SHEET_MAX_SIDE_PX` (`2048px`, premultiplied alpha + mips).
- * - Decodes lazily loaded halos at `HALO_TARGET_SIZE` (`256x256`, true LRU cap `MAX_CACHED_HALOS = 24`);
- *   textures pinned by a visible owner (`pin`) are never evicted, and evicted texture handles are pooled
- *   so `ResourceScope` never accumulates dead references.
+ * - Fetches sheets 0..3 concurrently, prioritizing `di-sheet-0.webp` (all 11 Starts, 58 Keystones,
+ *   342 Notables) alongside `di-sheet-3.webp` with bounded 2-way parallel decode.
+ * - Decodes sheets at full native `SHEET_MAX_SIDE_PX` (`4096px`, clamped by GPU cap).
+ * - Decodes lazily loaded halos at native `HALO_TARGET_SIZE` (`512x512`, LRU cap `MAX_CACHED_HALOS = 38`);
+ *   pinned visible owners are never evicted and evicted texture handles are pooled inside `ResourceScope`.
  * - Closes every `ImageBitmap` immediately after `renderer.initTexture(tex)`.
  */
 
@@ -142,15 +141,15 @@ function makeSpriteEntry(
   iconKey: string,
   frameKind: string,
   tintSrgb: readonly [number, number, number],
+  maxTextureSize: number = SHEET_MAX_SIDE_PX,
 ): MedallionSpriteEntry | null {
   const rect = catalog.atlas.get(iconKey);
-  if (rect === undefined) return null;
-  const sheet = catalog.sheets[rect.sheetIndex];
-  if (sheet === undefined) return null;
-  // Inset by half an uploaded GPU texel matching the power-of-two decode scale so LinearFilter stays inside the tile.
+  const sheet = rect !== undefined ? catalog.sheets[rect.sheetIndex] : undefined;
+  if (rect === undefined || sheet === undefined) return null;
+  const maxSide = Math.min(SHEET_MAX_SIDE_PX, maxTextureSize > 0 ? maxTextureSize : SHEET_MAX_SIDE_PX);
   const maxDim = Math.max(sheet.width, sheet.height, 1);
   let pow2 = 1;
-  while (maxDim / pow2 > SHEET_MAX_SIDE_PX) pow2 *= 2;
+  while (maxDim / pow2 > maxSide) pow2 *= 2;
   const inset = 0.5 * pow2;
   return {
     sheetIndex: rect.sheetIndex,
@@ -171,11 +170,12 @@ export function resolveMainNodeSprite(
   catalog: DaoIconsCatalog | null,
   rawId: number,
   fallbackKind: number,
+  maxTextureSize: number = SHEET_MAX_SIDE_PX,
 ): MedallionSpriteEntry | null {
   if (catalog === null) return null;
   const rec = catalog.nodes.get(rawId);
   if (rec === undefined) return null;
-  return makeSpriteEntry(catalog, rec.iconKey, rec.frameKind || frameKindFromCode(fallbackKind), rec.tintSrgb);
+  return makeSpriteEntry(catalog, rec.iconKey, rec.frameKind || frameKindFromCode(fallbackKind), rec.tintSrgb, maxTextureSize);
 }
 
 /** Deterministic `dao_way_icons.gd`-parity medallion lookup across `icons.json` for 301-Way nodes. */
@@ -187,6 +187,7 @@ export function resolveWayNodeSprite(
   label: string,
   primaryStat: string | null,
   accentSrgb: readonly [number, number, number] = DEFAULT_TINT_SRGB,
+  maxTextureSize: number = SHEET_MAX_SIDE_PX,
 ): MedallionSpriteEntry | null {
   if (catalog === null || catalog.sheets.length === 0) return null;
   const wid = wayMeta.wayId.trim().toLowerCase();
@@ -197,12 +198,11 @@ export function resolveWayNodeSprite(
       : (wayMeta.element !== null && ELEMENT_START_KEYS[wayMeta.element.toLowerCase()] !== undefined ? wayMeta.element.toLowerCase() : "");
   const frameKind = frameKindFromCode(kindCode);
   const catFb = CATEGORY_FALLBACKS[cat] ?? HARD_FALLBACK_KEY;
+  const mk = (k: string, fk: string): MedallionSpriteEntry | null => makeSpriteEntry(catalog, k, fk, accentSrgb, maxTextureSize);
 
   if (kindCode === NODE_KIND_START) {
     const startKey = elemKey !== "" ? ELEMENT_START_KEYS[elemKey] : undefined;
-    return (startKey !== undefined ? makeSpriteEntry(catalog, startKey, "start", accentSrgb) : null)
-      ?? makeSpriteEntry(catalog, catFb, "start", accentSrgb)
-      ?? makeSpriteEntry(catalog, HARD_FALLBACK_KEY, "start", accentSrgb);
+    return (startKey !== undefined ? mk(startKey, "start") : null) ?? mk(catFb, "start") ?? mk(HARD_FALLBACK_KEY, "start");
   }
   if (kindCode === NODE_KIND_KEYSTONE) {
     const pool: string[] = [];
@@ -210,22 +210,21 @@ export function resolveWayNodeSprite(
     for (const k of CATEGORY_POOLS[cat] ?? []) if (k.startsWith("keystone_") && !pool.includes(k)) pool.push(k);
     const active = pool.length >= 4 ? pool : catalog.keystones;
     const pick = active.length > 0 ? active[fnv1a(`${wid}|cap|${rawId}|${label}`) % active.length] : undefined;
-    return (pick !== undefined ? makeSpriteEntry(catalog, pick, "keystone", accentSrgb) : null)
-      ?? makeSpriteEntry(catalog, catFb, "keystone", accentSrgb);
+    return (pick !== undefined ? mk(pick, "keystone") : null) ?? mk(catFb, "keystone");
   }
   if (kindCode === NODE_KIND_ROAD || frameKind === "small") {
     if (primaryStat !== null && primaryStat.length > 0 && catalog.atlas.has(`statc_${primaryStat}_small`)) {
-      const hit = makeSpriteEntry(catalog, `statc_${primaryStat}_small`, "small", accentSrgb);
+      const hit = mk(`statc_${primaryStat}_small`, "small");
       if (hit !== null) return hit;
     }
     if (kindCode === NODE_KIND_ROAD) {
       const rKey = `road_${elemKey !== "" ? elemKey : "hub"}_${fnv1a(`${wid}|${rawId}`) % 2}`;
-      const hit = makeSpriteEntry(catalog, rKey, "road", accentSrgb) ?? makeSpriteEntry(catalog, "road_hub_0", "road", accentSrgb);
+      const hit = mk(rKey, "road") ?? mk("road_hub_0", "road");
       if (hit !== null) return hit;
     }
     const pick = catalog.statc.length > 0 ? catalog.statc[fnv1a(`${wid}|small|${rawId}|${cat}`) % catalog.statc.length] : undefined;
     if (pick !== undefined) {
-      const hit = makeSpriteEntry(catalog, pick, "small", accentSrgb);
+      const hit = mk(pick, "small");
       if (hit !== null) return hit;
     }
   }
@@ -236,9 +235,7 @@ export function resolveWayNodeSprite(
   }
   const activeN = poolN.length > 0 ? poolN : [...catalog.effects, ...catalog.notables.slice(0, 64)];
   const pickN = activeN.length > 0 ? activeN[fnv1a(`${wid}|notable|${rawId}|${label}`) % activeN.length] : undefined;
-  return (pickN !== undefined ? makeSpriteEntry(catalog, pickN, "notable", accentSrgb) : null)
-    ?? makeSpriteEntry(catalog, catFb, frameKind, accentSrgb)
-    ?? makeSpriteEntry(catalog, HARD_FALLBACK_KEY, frameKind, accentSrgb);
+  return (pickN !== undefined ? mk(pickN, "notable") : null) ?? mk(catFb, frameKind) ?? mk(HARD_FALLBACK_KEY, frameKind);
 }
 
 /** Resolves the exact v1 painted additive halo Web URL for a Dao Do node (`null` for small/road). */
@@ -302,11 +299,7 @@ export function resolveWayNodeHaloUrl(
   return catalog.byAreaFallback.get(key) ?? catalog.byAreaFallback.get("exact") ?? null;
 }
 
-/**
- * Decodes `blob` premultiplied (avoiding straight-alpha dark rims), snapping any
- * downsample to an exact power-of-two reciprocal with `"medium"` filtering so
- * zero-gutter sheets (e.g. `di-sheet-0` 2048x4032 -> 1024x2016) keep integer tile seams (RC07-P2-13).
- */
+/** Decodes `blob` premultiplied; snaps any fallback GPU downsample to power-of-two with high quality. */
 async function decodeBitmap(blob: Blob, maxSidePx: number): Promise<ImageBitmap> {
   const full = await createImageBitmap(blob, { premultiplyAlpha: "premultiply" });
   const maxDim = Math.max(full.width, full.height, 1);
@@ -318,7 +311,7 @@ async function decodeBitmap(blob: Blob, maxSidePx: number): Promise<ImageBitmap>
     return await createImageBitmap(full, {
       resizeWidth: Math.max(1, Math.round(full.width * ratio)),
       resizeHeight: Math.max(1, Math.round(full.height * ratio)),
-      resizeQuality: "medium",
+      resizeQuality: "high",
       premultiplyAlpha: "premultiply",
     });
   } finally {
@@ -345,6 +338,7 @@ function uploadAndReleaseBitmap(
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() ?? 1);
   tex.wrapS = THREE.ClampToEdgeWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.colorSpace = colorSpace;
@@ -352,12 +346,7 @@ function uploadAndReleaseBitmap(
   tex.needsUpdate = true;
   const ctxLost = renderer !== null && (renderer.getContext?.()?.isContextLost?.() ?? false);
   if (renderer !== null && !ctxLost) {
-    try {
-      renderer.initTexture(tex);
-    } finally {
-      closeBitmapSafe(bitmap);
-      tex.image = null;
-    }
+    try { renderer.initTexture(tex); } finally { closeBitmapSafe(bitmap); tex.image = null; }
     pendingBitmaps.delete(tex);
   } else {
     const prev = pendingBitmaps.get(tex);
@@ -367,8 +356,9 @@ function uploadAndReleaseBitmap(
   return tex;
 }
 
-/** Sheet load priority order: sheet 3 holds 6,381 / 8,066 (79.1%) of all Dao Do nodes. */
-const SHEET_LOAD_ORDER: readonly number[] = [3, 0, 1, 2];
+/** Sheet load priority order: sheet 0 holds all 11 Starts, 58 Keystones, and 342 hero Notables. */
+export const SHEET_LOAD_ORDER: readonly number[] = [0, 3, 1, 2];
+const SHEET_DECODE_CONCURRENCY = 2;
 
 /** Concurrent-fetch, priority-decoded medallion sheet loader owned strictly by a `ResourceScope`. */
 export class MedallionAtlasLoader {
@@ -386,8 +376,7 @@ export class MedallionAtlasLoader {
   constructor(scope: ResourceScope) {
     this.scope = scope;
     scope.onDispose(() => {
-      this.disposed = true;
-      this.abortCtrl.abort();
+      this.disposed = true; this.abortCtrl.abort();
       for (const bm of this.pendingBitmaps.values()) closeBitmapSafe(bm);
       this.pendingBitmaps.clear();
       for (let i = 0; i < this.textures.length; i += 1) this.textures[i] = null;
@@ -399,11 +388,12 @@ export class MedallionAtlasLoader {
   getLoadedCount(): number { return this.loadedCount; }
   isReady(): boolean { return this.loadedCount >= SHEET_COUNT || this.finished || this.settled; }
 
-  /** Fetches sheets 0..3 concurrently and decodes/uploads sequentially starting with sheet 3. */
+  /** Fetches sheets 0..3 concurrently and decodes/uploads with 2-way concurrency starting on sheet 0 + sheet 3. */
   async loadSheets(
     catalog: DaoIconsCatalog,
     renderer: THREE.WebGLRenderer | null,
     onSheetReady: (sheetIndex: number, texture: THREE.Texture) => void,
+    onProgress?: (loadedCount: number, totalCount: number) => void,
   ): Promise<void> {
     if (this.loading || this.disposed || this.finished) return;
     if (this.settled && Date.now() < this.retryAfterMs) return;
@@ -434,24 +424,33 @@ export class MedallionAtlasLoader {
         const meta = catalog.sheets[idx];
         if (meta !== undefined) blobPromises.set(idx, fetchSheetBlob(meta.url));
       }
-      for (const idx of order) {
-        if (this.disposed || this.textures[idx] !== null) continue;
-        const meta = catalog.sheets[idx];
-        const blobPromise = blobPromises.get(idx);
-        if (meta === undefined || blobPromise === undefined) continue;
-        try {
-          const blob = await blobPromise;
-          if (this.disposed || blob === null) continue;
-          const bitmap = await decodeBitmap(blob, Math.min(SHEET_MAX_SIDE_PX, renderer?.capabilities.maxTextureSize ?? SHEET_MAX_SIDE_PX));
-          if (this.disposed) { closeBitmapSafe(bitmap); return; }
-          const tex = uploadAndReleaseBitmap(this.scope, renderer, bitmap, this.pendingBitmaps, undefined, THREE.NoColorSpace);
-          this.textures[idx] = tex;
-          this.loadedCount += 1;
-          onSheetReady(idx, tex);
-        } catch (err: unknown) {
-          if (this.disposed || (err instanceof DOMException && err.name === "AbortError")) return;
+      let cursor = 0;
+      const runWorker = async (): Promise<void> => {
+        while (!this.disposed) {
+          const idx = order[cursor];
+          cursor += 1;
+          if (idx === undefined) return;
+          if (this.textures[idx] !== null) continue;
+          const meta = catalog.sheets[idx];
+          const blobPromise = blobPromises.get(idx);
+          if (meta === undefined || blobPromise === undefined) continue;
+          try {
+            const blob = await blobPromise;
+            if (this.disposed || blob === null) continue;
+            const bitmap = await decodeBitmap(blob, Math.min(SHEET_MAX_SIDE_PX, renderer?.capabilities.maxTextureSize ?? SHEET_MAX_SIDE_PX));
+            if (this.disposed) { closeBitmapSafe(bitmap); return; }
+            const tex = uploadAndReleaseBitmap(this.scope, renderer, bitmap, this.pendingBitmaps, undefined, THREE.NoColorSpace);
+            this.textures[idx] = tex;
+            this.loadedCount += 1;
+            onSheetReady(idx, tex);
+            onProgress?.(this.loadedCount, expectedCount);
+          } catch (err: unknown) {
+            if (this.disposed || (err instanceof DOMException && err.name === "AbortError")) return;
+          }
         }
-      }
+      };
+      const workerCount = Math.min(SHEET_DECODE_CONCURRENCY, order.length);
+      await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
     } finally {
       this.loading = false;
       if (!this.disposed) {
@@ -484,15 +483,10 @@ export class HaloTextureCache {
     this.scope = scope;
     this.maxEntries = Math.max(1, Math.floor(maxEntries));
     scope.onDispose(() => {
-      this.disposed = true;
-      this.abortCtrl.abort();
+      this.disposed = true; this.abortCtrl.abort();
       for (const bm of this.pendingBitmaps.values()) closeBitmapSafe(bm);
-      this.pendingBitmaps.clear();
-      this.loaded.clear();
-      this.freeTextures.length = 0;
-      this.inFlight.clear();
-      this.failedRetryAtMs.clear();
-      this.pinsByOwner.clear();
+      this.pendingBitmaps.clear(); this.loaded.clear(); this.freeTextures.length = 0;
+      this.inFlight.clear(); this.failedRetryAtMs.clear(); this.pinsByOwner.clear();
     });
   }
 
@@ -571,9 +565,8 @@ export class HaloTextureCache {
       this.loaded.delete(url);
       const pending = this.pendingBitmaps.get(tex);
       this.pendingBitmaps.delete(tex);
-      if (pending !== undefined) {
-        closeBitmapSafe(pending);
-      } else {
+      if (pending !== undefined) closeBitmapSafe(pending);
+      else {
         const img: unknown = tex.image;
         if (img !== null && typeof img === "object" && "close" in img && typeof (img as { close: unknown }).close === "function") {
           (img as { close: () => void }).close();

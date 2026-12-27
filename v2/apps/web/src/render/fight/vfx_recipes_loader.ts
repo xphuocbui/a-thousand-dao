@@ -129,6 +129,8 @@ let vfxRecipesPromise: Promise<VfxRecipesBundle> | null = null;
 let sfxRecipesPromise: Promise<SfxRecipes> | null = null;
 const imageCache = new Map<string, Promise<HTMLImageElement | null>>();
 const MAX_VFX_IMAGE_CACHE = 48;
+/** Refcount of live `FightScene` mounts sharing `imageCache` (`RC16-7B-P3-02`). */
+let activeVfxImageCacheUsers = 0;
 /** Failed image URL -> timestamp after which a new request is allowed. */
 const imageRetryAtMs = new Map<string, number>();
 /** Wait before a failed image is requested again (a missing file must not refetch every frame). */
@@ -337,6 +339,22 @@ export function loadImageCached(url: string): Promise<HTMLImageElement | null> {
 /** Releases one cached CPU `HTMLImageElement` after GPU texture upload completes (RC507-P2-15). */
 export function releaseVfxImage(url: string): void {
   imageCache.delete(url);
+}
+
+/** Increments the active `FightScene` refcount without wiping sibling mounts (`RC16-7B-P3-02`). */
+export function retainVfxImageCache(): void {
+  activeVfxImageCacheUsers += 1;
+}
+
+/** Decrements the active `FightScene` refcount and clears `imageCache` only when count drops to `0`. */
+export function releaseVfxImageCache(): void {
+  activeVfxImageCacheUsers = Math.max(0, activeVfxImageCacheUsers - 1);
+  if (activeVfxImageCacheUsers === 0) clearVfxImageCache();
+}
+
+/** Returns current active `FightScene` image-cache refcount (for tests). */
+export function getVfxImageCacheRefCount(): number {
+  return activeVfxImageCacheUsers;
 }
 
 /** Releases cached decoded VFX `HTMLImageElement` objects when FightScreen unmounts (keeps static recipe JSON caches; RC07-P2-12). */

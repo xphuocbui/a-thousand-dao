@@ -1,5 +1,9 @@
 # `v2/` Implementer Rules — Ten Thousand Daos
 
+> **ACTIVE PRIMARY BRANCH (`main-rust`)**
+> - **`main-rust`** is now the **new primary/main development branch** for *Ten Thousand Daos* (v2 Rust + Electron + Web rewrite, promoted after Waves 16–23b closeout).
+> - Legacy Godot branch **`main`** is **kept intact (do not delete or overwrite)** until explicitly confirmed ready for deprecation; do not commit new v2 feature work to `main`.
+
 Canonical blueprint: [`../production/plans/v2-arch/ARCHITECTURE-BLUEPRINT.md`](../production/plans/v2-arch/ARCHITECTURE-BLUEPRINT.md).
 System/crate lookup: [`code-map.md`](code-map.md) (generated from [`code-map.json`](code-map.json)).
 
@@ -39,9 +43,14 @@ No crate below `sim-session` may depend on `sim-api`.
 
 ## 3. File-Size Limits & Legacy Reading
 
-- `.rs`, `.ts`, `.tsx`, `.css`: **`<= 800` soft (warn) / `<= 1,200` hard (fail)**, excluding `#[cfg(test)]` blocks in `.rs`.
-- Exempt: `**/src/generated/**` and `**/fixtures/**`.
-- Pure DTO/match/CSS table files may carry `// LOC-WAIVER: <reason>` (or `/* LOC-WAIVER: <reason> */` in CSS) in the top 20 lines for up to **`1,500` lines** hard cap.
+- **Production hard caps** (`gate_sizes()`):
+  - Production `.rs`: **`<= 780` LOC hard (fail)**, excluding `#[cfg(test)]` blocks.
+  - Production `.ts`, `.tsx`, `.css`, and `v2/apps/desktop/src/**/*.js`: **`<= 600` LOC hard (fail)**.
+- **Size-exempt paths** (`gate_sizes()` only):
+  - Generated/fixture paths: `**/src/generated/**`, `**/fixtures/**`, and `v2/crates/sim-api/bindings/**`.
+  - Test paths: any directory segment named `tests` or `__tests__` (`v2/tests/**`, `v2/crates/*/tests/**`, `v2/edge/*/tests/**`, `v2/apps/*/tests/**`, `**/__tests__/**`), plus `*_tests.rs`, `*_tests_*.rs`, `*_test.rs`, `*.test.ts`, `*.test.tsx`, `*.spec.ts`, `*.spec.tsx`, `*.test.js`, `*.test.mjs`, `test-*.mjs` anywhere under `v2/`.
+  - **`gate_banned()` stays 100% active on test files** (`#[ignore]`, `as any`, `std::collections::HashMap`, `.sendSync(`, etc. remain forbidden in tests).
+- Pure DTO/match/CSS table files may carry `// LOC-WAIVER: <reason>` (or `/* LOC-WAIVER: <reason> */` in CSS) in the top 20 lines for a warning above the language cap up to **`1,500` lines** hard cap.
 - **Legacy Godot reads `> 1,500` LOC:** Always locate symbols/ranges via `python -I tools/qa/gd_index.py` before reading targeted line slices — never read monolith `.gd` files whole.
 
 ## 4. Banned Patterns

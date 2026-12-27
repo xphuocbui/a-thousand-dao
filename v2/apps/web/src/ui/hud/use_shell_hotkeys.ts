@@ -25,8 +25,7 @@ import {
 import { PSEUDO_LOCALE } from "../../l10n/index.js";
 import { routeEsc } from "../shell/esc_router.js";
 import {
-  FULL_SCREEN_F1_LOCKED_KINDS,
-  isFullScreenBackVisible,
+  isFullScreenF1Locked,
   isFullScreenLocked,
   isHostedFullScreenKind,
   type FullScreenHostAction,
@@ -34,7 +33,7 @@ import {
 } from "../shell/full_screen_host.js";
 import { overlayRegistry } from "../shell/overlay_registry.js";
 import { resolveFullScreenTitle, SHELL_WINDOW_HOTKEYS } from "../shell/shell_host_helpers.js";
-import { canPushWikiNow } from "../shell/shell_nav_effects.js";
+import { canPushWikiNow, emitShellNavDismiss } from "../shell/shell_nav_effects.js";
 import { OBSERVER_Z2_HIDDEN_KINDS } from "../shell/WindowIconRail.js";
 import { windowRegistry } from "../shell/window_registry.js";
 import {
@@ -42,7 +41,20 @@ import {
   type WindowHostAction,
   type WindowHostState,
 } from "../shell/window_host.js";
-import type { TooltipChain } from "../tooltip/tooltip_chain.js";
+import {
+  getMostRecentActiveChainId,
+  notifyTooltipChainActivated,
+  type TooltipChain,
+} from "../tooltip/tooltip_chain.js";
+import type { ObserverClockSpeed } from "./ObserverHudSuite.js";
+import {
+  dispatchObserverHotkey,
+  isInteractiveActionTarget,
+  isOnlyObserverWatchlistOpen,
+  isTransientHudSurfaceOpen,
+  resolveObserverMapHotkey,
+  tryUnwindFullScreenSubModal,
+} from "./shell_hotkeys_helpers.js";
 import type { ActiveOverlayEntry } from "./use_world_session.js";
 
 export interface UseShellHotkeysArgs {
@@ -54,6 +66,7 @@ export interface UseShellHotkeysArgs {
   readonly lensMenuOpen: boolean;
   readonly observerRunning: boolean;
   readonly observerMode?: boolean;
+  readonly observerPeek?: boolean;
   readonly letterHotkeys?: boolean;
   readonly selectedProvId: number;
   readonly windowState: WindowHostState;
@@ -61,7 +74,7 @@ export interface UseShellHotkeysArgs {
   readonly dispatchWindow: Dispatch<WindowHostAction>;
   readonly dispatchFullScreen: Dispatch<FullScreenHostAction>;
   readonly closeOverlay: (id?: string) => void;
-  readonly openOverlay: (id: string) => void;
+  readonly openOverlay: (id: string, subject?: string, payload?: unknown) => void;
   readonly setSettingsOpen: (open: boolean) => void;
   readonly setLensMenuOpen: (open: boolean) => void;
   readonly setObserverRunning: (running: boolean) => void;
@@ -70,67 +83,28 @@ export interface UseShellHotkeysArgs {
   readonly onQuickSave?: () => void;
   readonly onQuickLoad?: () => void;
   readonly onEndTurn?: () => void;
+  readonly onObserverSelectSpeed?: (speed: ObserverClockSpeed) => void;
+  readonly onObserverStep?: () => void;
+  readonly onObserverCycleSpotlight?: () => void;
+  readonly onObserverToggleWatchlist?: () => void;
 }
 
 /** Attaches the single global `keydown` handler governing shell navigation & Escape unwind. */
-export function useShellHotkeys({
-  tooltipChainRef,
-  tooltipReqSeqRef: externalTooltipSeqRef,
-  wikiNavGenRef,
-  activeOverlays,
-  settingsOpen,
-  lensMenuOpen,
-  observerRunning,
-  observerMode = false,
-  letterHotkeys = true,
-  selectedProvId,
-  windowState,
-  fullScreenState,
-  dispatchWindow,
-  dispatchFullScreen,
-  closeOverlay,
-  openOverlay,
-  setSettingsOpen,
-  setLensMenuOpen,
-  setObserverRunning,
-  loadTooltip,
-  bumpTooltip,
-  onQuickSave,
-  onQuickLoad,
-  onEndTurn,
-}: UseShellHotkeysArgs): void {
-  const stateRef = useRef({
-    activeOverlays,
-    settingsOpen,
-    lensMenuOpen,
-    observerRunning,
-    observerMode,
-    letterHotkeys,
-    selectedProvId,
-    windowState,
-    fullScreenState,
-    loadTooltip,
-    bumpTooltip,
-    onQuickSave,
-    onQuickLoad,
-    onEndTurn,
-  });
-  stateRef.current = {
-    activeOverlays,
-    settingsOpen,
-    lensMenuOpen,
-    observerRunning,
-    observerMode,
-    letterHotkeys,
-    selectedProvId,
-    windowState,
-    fullScreenState,
-    loadTooltip,
-    bumpTooltip,
-    onQuickSave,
-    onQuickLoad,
-    onEndTurn,
-  };
+export function useShellHotkeys(args: UseShellHotkeysArgs): void {
+  const {
+    tooltipChainRef,
+    tooltipReqSeqRef: externalTooltipSeqRef,
+    wikiNavGenRef,
+    dispatchWindow,
+    dispatchFullScreen,
+    closeOverlay,
+    openOverlay,
+    setSettingsOpen,
+    setLensMenuOpen,
+    setObserverRunning,
+  } = args;
+  const stateRef = useRef(args);
+  stateRef.current = args;
   const fallbackTooltipSeqRef = useRef(0);
   const tooltipSeqRef = externalTooltipSeqRef ?? fallbackTooltipSeqRef;
   const hotkeySeqRef = useRef(0);
@@ -143,10 +117,34 @@ export function useShellHotkeys({
   };
 
   useEffect(() => {
+    const unwindTopTooltip = (
+      mapChain: TooltipChain<TooltipView>,
+      winOpen: boolean,
+      bump: () => void,
+    ): boolean => {
+      const mapOpen = mapChain.isOpen();
+      if (!winOpen && !mapOpen) return false;
+      const recent = getMostRecentActiveChainId();
+      if (mapOpen && (!winOpen || recent === "map")) {
+        mapChain.closeTop();
+        bump();
+        return true;
+      }
+      if (winOpen) {
+        closeWindowTooltipTop();
+        return true;
+      }
+      mapChain.closeTop();
+      bump();
+      return true;
+    };
+
     const onKeyDown = (ev: KeyboardEvent): void => {
       const s = stateRef.current;
       const overlayIds = s.activeOverlays.map((o) => o.id);
-      const hasModalOverlay = overlayRegistry.hasOpenLayer(overlayIds, "modal");
+      const blockingModalIds = overlayIds.filter((id) => id !== "god_mode");
+      const hasModalOverlay = overlayRegistry.hasOpenLayer(blockingModalIds, "modal");
+      const hasGodModeOverlay = overlayIds.includes("god_mode");
       const hasZ7Overlay = overlayRegistry.hasOpenLayer(overlayIds, "z7");
       const navBlocked =
         s.settingsOpen ||
@@ -162,6 +160,7 @@ export function useShellHotkeys({
           document.querySelector<HTMLElement>(
             '[data-testid="window-host-drawer"] .ttd-parchment-window',
           )?.scrollTop ?? 0;
+        emitShellNavDismiss();
         dispatchWindow({ type: navDir, fromScrollY: scrollTop });
         return;
       }
@@ -236,23 +235,15 @@ export function useShellHotkeys({
           setSettingsOpen(true);
         } else if (outcome === "modal") {
           ev.preventDefault();
-          // Unwind ANY open tooltip (even unlocked hover tooltips) before closing the modal (`RC08-P1-13`).
-          if (winTipOpen) {
-            closeWindowTooltipTop();
-            return;
-          }
-          if (tooltipChainRef.current.isOpen()) {
-            tooltipChainRef.current.closeTop();
-            s.bumpTooltip();
-            return;
-          }
+          // Unwind ANY open tooltip (most recently activated chain first) before closing the modal (`RC08-P1-13`, `W21-02-01`).
+          if (unwindTopTooltip(tooltipChainRef.current, winTipOpen, s.bumpTooltip)) return;
           closeAllWindowTooltips();
           if (s.settingsOpen) {
             setSettingsOpen(false);
           } else if (hasModalOverlay) {
             const topModal = [...s.activeOverlays]
               .reverse()
-              .find((o) => overlayRegistry.get(o.id)?.zLayer === "modal");
+              .find((o) => o.id !== "god_mode" && overlayRegistry.get(o.id)?.zLayer === "modal");
             if (topModal !== undefined) {
               // Veto Escape dismiss on `title_new_game` when no active world exists (`RC608-P1-05`).
               const lockedTitle =
@@ -272,18 +263,14 @@ export function useShellHotkeys({
           window.dispatchEvent(new CustomEvent("ttd:season-pause", { detail: null }));
         } else if (outcome === "tooltip") {
           ev.preventDefault();
-          if (winTipOpen) {
-            closeWindowTooltipTop();
-          } else {
-            tooltipChainRef.current.closeTop();
-            s.bumpTooltip();
-          }
+          unwindTopTooltip(tooltipChainRef.current, winTipOpen, s.bumpTooltip);
         } else if (outcome === "stop") {
           ev.preventDefault();
           setObserverRunning(false);
         } else if (outcome === "panel") {
           ev.preventDefault();
           const hadWiki = s.windowState.history.some((entry) => entry.kind === "wiki");
+          emitShellNavDismiss();
           dispatchWindow({ type: "close" });
           if (hadWiki && s.fullScreenState.wikiSuspendedFull) {
             dispatchFullScreen({ type: "resume_from_wiki" });
@@ -314,96 +301,77 @@ export function useShellHotkeys({
               .find((o) => overlayRegistry.get(o.id)?.zLayer === "z7");
             if (topZ7 !== undefined) closeOverlay(topZ7.id);
           } else {
+            if (tryUnwindFullScreenSubModal()) {
+              return;
+            }
             dispatchFullScreen({ type: "escape" });
           }
         } else if (outcome === "text_blur") {
           handleEscapeBlurFirst(ev);
         } else if (outcome === "menu") {
           ev.preventDefault();
-          openOverlay("game_menu");
+          if (hasGodModeOverlay) closeOverlay("god_mode");
+          else openOverlay("game_menu");
         }
         return;
       }
-      if (ev.key === "F1" && !ev.isComposing && ev.keyCode !== 229) {
-        const fsF1Blocked =
-          s.fullScreenState.visible &&
-          (!isFullScreenBackVisible(s.fullScreenState) ||
-            isFullScreenLocked(s.fullScreenState) ||
-            FULL_SCREEN_F1_LOCKED_KINDS.has(s.fullScreenState.active?.kind ?? ""));
+      if (ev.key === "F1" && !ev.repeat && !ev.isComposing && ev.keyCode !== 229) {
+        const fsF1Blocked = isFullScreenF1Locked(s.fullScreenState);
         if (
-          ev.ctrlKey ||
-          ev.metaKey ||
-          ev.altKey ||
-          shouldSuppressHotkey(ev) ||
-          s.settingsOpen ||
-          s.lensMenuOpen ||
-          hasModalOverlay ||
-          hasZ7Overlay ||
-          fsF1Blocked
+          ev.ctrlKey || ev.metaKey || ev.altKey || shouldSuppressHotkey(ev) ||
+          s.settingsOpen || s.lensMenuOpen || hasModalOverlay || hasZ7Overlay || fsF1Blocked
         ) {
           ev.preventDefault();
           return;
         }
         ev.preventDefault();
-        const hintSlug =
-          document
-            .querySelector('[data-testid="onboarding-hint-banner"]')
-            ?.getAttribute("data-wiki-target") ?? "";
-        const wikiSubject = hintSlug.trim();
+        // When a side panel is open, do NOT hijack F1 to OnboardingHintBanner's `getting_started` slug (`W21-02-08`).
+        const wikiSubject = s.windowState.visible
+          ? (document.querySelector('[data-testid="window-host-drawer"]')?.getAttribute("data-wiki-target") ?? "").trim()
+          : s.fullScreenState.visible && s.fullScreenState.active?.kind === "fight"
+            ? "combat"
+            : (document.querySelector('[data-testid="onboarding-hint-banner"]')?.getAttribute("data-wiki-target") ?? "").trim();
         const myGen = ++wikiNavGenRef.current;
         void windowRegistry.loadByKind("wiki").then((loaded) => {
           if (loaded === null || wikiNavGenRef.current !== myGen) return;
           const latest = stateRef.current;
           const latestFs = latest.fullScreenState;
-          if (!canPushWikiNow(latestFs, latest.settingsOpen, latest.lensMenuOpen, latest.activeOverlays)) {
-            return;
-          }
-          if (latestFs.visible) {
-            dispatchFullScreen({ type: "suspend_for_wiki", wikiOpened: true });
-          }
+          if (!canPushWikiNow(latestFs, latest.settingsOpen, latest.lensMenuOpen, latest.activeOverlays)) return;
+          emitShellNavDismiss();
+          if (latestFs.visible) dispatchFullScreen({ type: "suspend_for_wiki", wikiOpened: true });
           clearWindowSubject("wiki");
-          dispatchWindow({
-            type: "push",
-            kind: "wiki",
-            subject: wikiSubject,
-            title: resolveLocaleLabel("wiki"),
-          });
+          dispatchWindow({ type: "push", kind: "wiki", subject: wikiSubject, title: resolveLocaleLabel("wiki") });
         });
         return;
       }
-      // Wire v1 Ctrl+S / Ctrl+L (Save/Load menu) and Ctrl+F (Character Finder on campaign map, `RC15-8A-P2-02`).
+      // Wire v1 Ctrl+S / Ctrl+L (Save/Load menu) and Ctrl+F (Character Finder on campaign map, `RC16-8A-P1-02`, U16 P1-05).
       if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.repeat && !isImeComposingEvent(ev) && !isTextInputActive(ev)) {
         const lk = ev.key.toLowerCase();
-        if ((lk === "s" || lk === "l") && !s.settingsOpen && !hasZ7Overlay) {
+        if ((lk === "s" || lk === "l") && !s.settingsOpen && !hasModalOverlay && !hasZ7Overlay && !s.fullScreenState.visible) {
           ev.preventDefault();
-          openOverlay("game_menu");
+          openOverlay("game_menu", "", { page: lk === "s" ? "save" : "load" });
           return;
         }
-        if (
-          lk === "f" &&
-          !s.settingsOpen &&
-          !s.lensMenuOpen &&
-          !hasModalOverlay &&
-          !hasZ7Overlay &&
-          !s.fullScreenState.visible &&
-          !s.windowState.visible
-        ) {
+        if (lk === "f" && !s.settingsOpen && !s.lensMenuOpen && !hasModalOverlay && !hasZ7Overlay && !s.fullScreenState.visible && !s.windowState.visible) {
           ev.preventDefault();
-          dispatchWindow({
-            type: "push",
-            kind: "character_finder",
-            subject: "",
-            title: resolveLocaleLabel("character_finder"),
-          });
+          emitShellNavDismiss();
+          dispatchWindow({ type: "push", kind: "character_finder", subject: "", title: resolveLocaleLabel("character_finder") });
           return;
         }
       }
-      if (shouldSuppressHotkey(ev) || ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat) {
+      if (ev.defaultPrevented || shouldSuppressHotkey(ev) || ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat) {
         return;
       }
-      // Wire v1 F5 (Quicksave), F9 (Quickload), Space (Pause run), and Enter (End turn on campaign map, `RC15-8A-P2-02`).
-      const mapInteractiveFree =
-        !s.settingsOpen && !s.lensMenuOpen && !hasModalOverlay && !hasZ7Overlay && !s.fullScreenState.visible;
+      // Wire v1 F5 (Quicksave), F9 (Quickload), Space (Observer Pause/Resume), Observer keys, and Enter (`RC16-8A-P1-02`).
+      const placesOpen = overlayRegistry.hasOpenLayer(overlayIds, "places");
+      const mapSurfaceClear =
+        !s.settingsOpen &&
+        !s.lensMenuOpen &&
+        !hasModalOverlay &&
+        !hasZ7Overlay &&
+        !placesOpen &&
+        !s.fullScreenState.visible;
+      const mapInteractiveFree = mapSurfaceClear && !isTransientHudSurfaceOpen();
       if (ev.key === "F5" && mapInteractiveFree) {
         ev.preventDefault();
         s.onQuickSave?.();
@@ -414,19 +382,58 @@ export function useShellHotkeys({
         s.onQuickLoad?.();
         return;
       }
-      if (ev.key === " " && mapInteractiveFree && s.observerRunning) {
-        const ae = document.activeElement;
-        if (!(ae instanceof HTMLButtonElement || ae instanceof HTMLAnchorElement || ae instanceof HTMLSelectElement)) {
-          ev.preventDefault();
-          setObserverRunning(false);
-          return;
-        }
+      const activeTarget = document.activeElement;
+      if (ev.key === " " && mapInteractiveFree && (s.observerMode || s.observerRunning) && !isInteractiveActionTarget(activeTarget)) {
+        ev.preventDefault();
+        if (s.observerPeek && !s.observerRunning) dispatchObserverHotkey({ type: "toggle_run" });
+        else setObserverRunning(!s.observerRunning);
+        return;
       }
-      if (ev.key === "Enter" && mapInteractiveFree && !s.windowState.visible && !tooltipChainRef.current.isOpen() && !isWindowTooltipOpen()) {
-        const ae = document.activeElement;
-        if (!(ae instanceof HTMLButtonElement || ae instanceof HTMLAnchorElement || ae instanceof HTMLSelectElement)) {
+      if (
+        ev.key === "Enter" &&
+        mapInteractiveFree &&
+        !s.windowState.visible &&
+        !tooltipChainRef.current.isOpen() &&
+        !isWindowTooltipOpen() &&
+        !isInteractiveActionTarget(activeTarget)
+      ) {
+        ev.preventDefault();
+        if (s.observerPeek) dispatchObserverHotkey({ type: "step" });
+        else s.onEndTurn?.();
+        return;
+      }
+      const canToggleWatchlist =
+        mapSurfaceClear &&
+        ev.key.toLowerCase() === "o" &&
+        s.letterHotkeys !== false &&
+        isOnlyObserverWatchlistOpen();
+      if (
+        s.observerMode &&
+        (mapInteractiveFree || canToggleWatchlist) &&
+        !s.windowState.visible
+      ) {
+        const obsAction = resolveObserverMapHotkey(ev.key, s.letterHotkeys !== false);
+        if (obsAction !== null) {
           ev.preventDefault();
-          s.onEndTurn?.();
+          if (obsAction.type === "open_finder") {
+            emitShellNavDismiss();
+            dispatchWindow({
+              type: "push",
+              kind: "character_finder",
+              subject: "",
+              title: resolveLocaleLabel("character_finder"),
+            });
+          } else if (obsAction.type === "speed" && s.onObserverSelectSpeed !== undefined) {
+            s.onObserverSelectSpeed(obsAction.speed);
+          } else if (obsAction.type === "step" && s.onObserverStep !== undefined) {
+            s.onObserverStep();
+          } else if (obsAction.type === "cycle_spotlight" && s.onObserverCycleSpotlight !== undefined) {
+            s.onObserverCycleSpotlight();
+          } else if (obsAction.type === "toggle_watchlist" && s.onObserverToggleWatchlist !== undefined) {
+            s.onObserverToggleWatchlist();
+          } else {
+            dispatchObserverHotkey(obsAction);
+          }
           return;
         }
       }
@@ -481,16 +488,16 @@ export function useShellHotkeys({
             return;
           }
           ev.preventDefault();
-          clearWindowSubject(matchedWindow.kind);
           const myHotkeySeq = ++hotkeySeqRef.current;
           void windowRegistry.loadByKind(matchedWindow.kind).then((loaded) => {
             if (loaded === null || hotkeySeqRef.current !== myHotkeySeq) return;
             const latest = stateRef.current;
             const latestOverlayIds = latest.activeOverlays.map((o) => o.id);
+            const latestBlockingModalIds = latestOverlayIds.filter((id) => id !== "god_mode");
             if (
               latest.settingsOpen ||
               latest.lensMenuOpen ||
-              overlayRegistry.hasOpenLayer(latestOverlayIds, "modal") ||
+              overlayRegistry.hasOpenLayer(latestBlockingModalIds, "modal") ||
               overlayRegistry.hasOpenLayer(latestOverlayIds, "z7") ||
               (latest.observerMode && OBSERVER_Z2_HIDDEN_KINDS.has(loaded.kind))
             ) {
@@ -501,16 +508,24 @@ export function useShellHotkeys({
             if (isFullScreenLocked(latestFs)) return;
             if (loaded.surface === "full_screen" && isHostedFullScreenKind(loaded.kind)) {
               if (latestFs.visible && latestFs.active?.kind === loaded.kind) {
+                emitShellNavDismiss();
                 dispatchFullScreen({ type: "request_back" });
               } else {
+                clearWindowSubject(loaded.kind);
                 wikiNavGenRef.current += 1;
+                emitShellNavDismiss();
                 dispatchWindow({ type: "close" });
                 closeOverlay("places_panel");
-                closeAllWindowTooltips();
                 dispatchFullScreen({ type: "open", kind: loaded.kind, postDeathSuccession: false });
               }
             } else {
-              if (latestWin.visible && latestWin.history[latestWin.at]?.kind === loaded.kind) {
+              const currentEntry = latestWin.history[latestWin.at];
+              if (
+                latestWin.visible &&
+                currentEntry?.kind === loaded.kind &&
+                (currentEntry.subject ?? "").length === 0
+              ) {
+                emitShellNavDismiss();
                 dispatchWindow({ type: "close" });
                 return;
               }
@@ -520,6 +535,8 @@ export function useShellHotkeys({
                   windowKind: loaded.kind,
                 });
               }
+              clearWindowSubject(loaded.kind);
+              emitShellNavDismiss();
               dispatchWindow({
                 type: "push",
                 kind: loaded.kind,
@@ -540,12 +557,15 @@ export function useShellHotkeys({
       ) {
         return;
       }
-      if ((ev.key === "q" || ev.key === "Q" || ev.key === "F2") && s.selectedProvId > 0) {
+      const wantsTooltip =
+        ev.key === "F2" || ((ev.key === "q" || ev.key === "Q") && s.letterHotkeys !== false);
+      if (wantsTooltip && s.selectedProvId > 0) {
         ev.preventDefault();
         const key = `v${s.selectedProvId}`;
         const seq = ++tooltipSeqRef.current;
         void s.loadTooltip(key).then((tip) => {
           if (tip !== null && seq === tooltipSeqRef.current) {
+            notifyTooltipChainActivated("map");
             tooltipChainRef.current.openKeyboard(key, tip);
             s.bumpTooltip();
           }

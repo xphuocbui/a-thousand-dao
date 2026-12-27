@@ -135,7 +135,11 @@ use_talisman: boolean,
 /**
  * Optional Cap #23 Burn Life opt-in (`IC-W15-M1-C02A`).
  */
-burn_life?: boolean | null, } | { "kind": "attempt_ascension" } | { "kind": "meditate_heart_demon" } | { "kind": "choose_tribulation_reward", 
+burn_life?: boolean | null, 
+/**
+ * Optional confirmation to attempt a bare breakthrough without pill/talisman (`IC-W16-M1-01`).
+ */
+confirm_bare?: boolean | null, } | { "kind": "attempt_ascension" } | { "kind": "meditate_heart_demon" } | { "kind": "choose_tribulation_reward", 
 /**
  * Reward choice identifier.
  */
@@ -338,6 +342,10 @@ lever_id: string,
 value: number, } | { "kind": "adopt_disciple", 
 /**
  * Target person ID.
+ */
+person_id: string, } | { "kind": "adopt_disciple_as_child", 
+/**
+ * Target disciple person ID.
  */
 person_id: string, } | { "kind": "dispatch_disciple_errand", 
 /**
@@ -563,7 +571,23 @@ observer_start: boolean,
 /**
  * Storyteller preset slug.
  */
-storyteller_preset: string, } | { "kind": "save_to_slot", 
+storyteller_preset: string, 
+/**
+ * Optional playthrough mode slug (`"mortal"`, `"continue"`, `"observer"`, ...; `IC-W16-M1-04`).
+ */
+playthrough_mode?: string | null, 
+/**
+ * Optional protagonist birth mode slug (`IC-W16-M1-04`).
+ */
+birth_mode?: string | null, 
+/**
+ * Optional heavenly tribulation toggle override (`IC-W16-M1-04`).
+ */
+tribulation_enabled?: boolean | null, 
+/**
+ * Optional protagonist gender/sex token (`IC-W16-M1-04`).
+ */
+gender?: string | null, } | { "kind": "save_to_slot", 
 /**
  * Canonical slot identifier (`"slot_1"`, `"autosave_1"`, ...).
  */

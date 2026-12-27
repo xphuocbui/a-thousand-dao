@@ -175,7 +175,7 @@ fn is_redundant_ruin_core_tpl(low_tpl: &str) -> bool {
 }
 
 pub(super) fn is_already_ruined_place(place_name: &str) -> bool {
-    let low = place_name.trim().to_lowercase();
+    let low = super::prose::normalize_vi_probe(place_name);
     !low.is_empty()
         && ALREADY_RUINED_PLACE_PREFIXES
             .iter()
@@ -183,7 +183,7 @@ pub(super) fn is_already_ruined_place(place_name: &str) -> bool {
 }
 
 pub(super) fn is_technique_name(item_name: &str) -> bool {
-    let low = item_name.trim().to_lowercase();
+    let low = super::prose::normalize_vi_probe(item_name);
     !low.is_empty() && TECHNIQUE_SUFFIX_PROBES.iter().any(|suf| low.contains(suf))
 }
 
@@ -415,20 +415,27 @@ fn raw_core_pool(
             };
             pick_non_empty(bank, &[tek, "default"])
         }
+        "war_declared" | "ht_fallen" | "lineage_founded" | "sect_shattered" => {
+            let key = format!("cores_{comp_id}");
+            pick_non_empty(
+                records.get(&key),
+                &[ctx.kind.as_str(), "default", "generic"],
+            )
+        }
         _ => {
             let key = format!("cores_{comp_id}");
             if let Some(cores) = records.get(&key) {
                 if cores.as_list().is_some() {
                     strings(Some(cores))
                 } else {
+                    let outcome_key = if matches!(ctx.outcome.as_str(), "default" | "generic") {
+                        ""
+                    } else {
+                        ctx.outcome.as_str()
+                    };
                     pick_non_empty(
                         Some(cores),
-                        &[
-                            ctx.outcome.as_str(),
-                            ctx.kind.as_str(),
-                            "default",
-                            "generic",
-                        ],
+                        &[outcome_key, ctx.kind.as_str(), "default", "generic"],
                     )
                 }
             } else {

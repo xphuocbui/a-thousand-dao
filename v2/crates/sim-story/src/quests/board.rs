@@ -8,6 +8,9 @@ use sim_state::WorldDb;
 use crate::quests::generator::{QuestOffer, QuestOfferParams, QuestTemplate, generate_offer};
 use crate::quests::service::is_active_status;
 
+#[path = "board_v1.rs"]
+mod board_v1;
+
 /// Default board capacity per settlement/sect hall (`quest_rules.json`).
 const DEFAULT_BOARD_SIZE: usize = 3;
 
@@ -66,7 +69,7 @@ pub fn list_board(db: &WorldDb, place_id: &str) -> Vec<QuestOffer> {
     };
     rec.slots
         .iter()
-        .filter_map(|v| serde_json::from_value(v.clone()).ok())
+        .filter_map(board_v1::parse_board_offer_value)
         .collect()
 }
 
@@ -132,7 +135,7 @@ pub fn refresh_place_board(
     let mut offers: Vec<QuestOffer> = rec
         .slots
         .iter()
-        .filter_map(|v| serde_json::from_value::<QuestOffer>(v.clone()).ok())
+        .filter_map(board_v1::parse_board_offer_value)
         .filter(|q| {
             offer_still_valid(db, q, abs_season)
                 && !db.quests.contains_key(&q.id)
@@ -219,13 +222,6 @@ pub fn refresh_place_board(
                 if offers.len() >= cap {
                     offers.remove(0);
                 }
-                let is_vi = db
-                    .world
-                    .extras
-                    .get("w_locale")
-                    .and_then(|m| m.get("code"))
-                    .and_then(Value::as_str)
-                    == Some("vi");
                 let reg_name = db
                     .regions
                     .iter()
@@ -239,14 +235,12 @@ pub fn refresh_place_board(
                 let deadline_span = (deadline_season - abs_season).max(1);
                 let oid = rec.next_offer_idx;
                 rec.next_offer_idx += 1;
+                // ADR-0007: persist deterministic English base strings in `WorldDb`;
+                // `quests::l10n_overlay` localizes for `vi`/`en`/`zh` at view time (`RC18-4B-02`).
                 let def_stages = vec![
                     crate::quests::generator::QuestStageMeta {
                         kind: "visit".to_owned(),
-                        title: if is_vi {
-                            format!("Báo danh tại trạm phòng thủ {place_name}")
-                        } else {
-                            format!("Report to defense post at {place_name}")
-                        },
+                        title: format!("Report to defense post at {place_name}"),
                         window: Some(2),
                         place_id: place_id.to_owned(),
                         ..crate::quests::generator::QuestStageMeta::default()
@@ -254,13 +248,7 @@ pub fn refresh_place_board(
                     crate::quests::generator::QuestStageMeta {
                         kind: "mission".to_owned(),
                         title: if is_demonic {
-                            if is_vi {
-                                format!("Trấn thủ {place_name} chống ma kiếp")
-                            } else {
-                                format!("Hold the Demonic Incursion defense line at {place_name}")
-                            }
-                        } else if is_vi {
-                            format!("Trấn thủ {place_name} trước thú triều")
+                            format!("Hold the Demonic Incursion defense line at {place_name}")
                         } else {
                             format!("Drive back the Beast Tide around {place_name}")
                         },
@@ -284,31 +272,17 @@ pub fn refresh_place_board(
                     );
                 let (title, objective) = if is_demonic {
                     (
-                        if is_vi {
-                            format!("Chống ma kiếp xâm lấn ({reg_name})")
-                        } else {
-                            format!("Defend Against Demonic Incursion ({reg_name})")
-                        },
-                        if is_vi {
-                            format!("Tuần tra và trấn thủ {place_name} chống ma kiếp xâm lấn.")
-                        } else {
-                            format!("Patrol and defend {place_name} against the demonic incursion.")
-                        },
+                        format!("Defend Against Demonic Incursion ({reg_name})"),
+                        format!("Patrol and defend {place_name} against the demonic incursion."),
                     )
                 } else {
                     (
-                        if is_vi {
-                            format!("Đẩy lùi thú triều ({reg_name})")
-                        } else {
-                            format!("Repel Beast Tide ({reg_name})")
-                        },
-                        if is_vi {
-                            format!("Tuần tra và trấn thủ {place_name} trước thú triều.")
-                        } else {
-                            format!("Patrol and defend {place_name} against the beast tide.")
-                        },
+                        format!("Repel Beast Tide ({reg_name})"),
+                        format!("Patrol and defend {place_name} against the beast tide."),
                     )
                 };
+                let mut def_slots = sim_core::OrdMap::new();
+                def_slots.insert("crisis_kind".to_owned(), crisis_kind.to_owned());
                 offers.push(QuestOffer {
                     id: format!("q_def_{place_id}_{abs_season}_{oid}"),
                     template_id: "evergreen_beast_tide_defense".to_owned(),
@@ -330,6 +304,7 @@ pub fn refresh_place_board(
                     evergreen_defense_quest: true,
                     crisis_region_id: reg_id.clone(),
                     fact_id: def_tag,
+                    slots: def_slots,
                     ..QuestOffer::default()
                 });
                 open_tpls.push("evergreen_beast_tide_defense".to_owned());
@@ -337,9 +312,12 @@ pub fn refresh_place_board(
         }
     }
 
+    let cached = crate::data_cache::get_cached_story_data();
+    let eff_templates = resolve_hydrated_templates(templates, &cached);
+
     while offers.len() < cap {
         let params = QuestOfferParams {
-            templates,
+            templates: eff_templates,
             source: "board",
             place_id,
             issuer_id: "",
@@ -365,7 +343,7 @@ pub fn refresh_place_board(
         &RumorRefreshCtx {
             place_id,
             region_id: place_reg_opt.as_deref(),
-            templates,
+            templates: eff_templates,
             applicant_realm,
             seed,
             abs_season,
@@ -458,6 +436,24 @@ fn render_major_lead_title(
     out
 }
 
+/// Returns `templates` when hydrated (at least one template declares `offer_kinds`);
+/// otherwise falls back to `cached.quest_templates` so unhydrated caller slices never
+/// empty standing boards or major rumor leads (`RC17-4B-01`, `IC-W17-M2-01`).
+fn resolve_hydrated_templates<'a>(
+    templates: &'a [QuestTemplate],
+    cached: &'a Option<std::sync::Arc<crate::data_cache::CachedStoryData>>,
+) -> &'a [QuestTemplate] {
+    if templates.iter().any(|t| !t.offer_kinds.is_empty()) {
+        return templates;
+    }
+    if let Some(c) = cached
+        && !c.quest_templates.is_empty()
+    {
+        return &c.quest_templates;
+    }
+    templates
+}
+
 /// Refreshes regional major rumor leads (`quest_board.gd:344-450`, `RC15-4B-P2-10`):
 /// allows any living non-hostile regional patron regardless of realm, binds `template_id` and
 /// `template_name` from an eligible `"major"` template, and never mixes generic world news.
@@ -479,13 +475,7 @@ fn refresh_rumor_leads(db: &WorldDb, rec: &mut QuestBoardRecord, ctx: &RumorRefr
         leads.pop();
     }
     let cached = crate::data_cache::get_cached_story_data();
-    let tpl_slice: &[QuestTemplate] = if !ctx.templates.is_empty() {
-        ctx.templates
-    } else if let Some(ref c) = cached {
-        &c.quest_templates
-    } else {
-        &[]
-    };
+    let tpl_slice = resolve_hydrated_templates(ctx.templates, &cached);
     let mut major_tpls: Vec<&QuestTemplate> = tpl_slice
         .iter()
         .filter(|t| {
@@ -632,7 +622,7 @@ pub fn peek_board_offer(db: &WorldDb, place_id: &str, quest_id: &str) -> Option<
     let rec = db.quest_boards.get(&key)?;
     rec.slots
         .iter()
-        .filter_map(|v| serde_json::from_value::<QuestOffer>(v.clone()).ok())
+        .filter_map(board_v1::parse_board_offer_value)
         .find(|offer| offer.id == quest_id)
 }
 
@@ -643,7 +633,7 @@ pub fn take_from_board(db: &mut WorldDb, place_id: &str, quest_id: &str) -> Opti
     let mut found_idx = None;
     let mut found_offer = None;
     for (idx, val) in rec.slots.iter().enumerate() {
-        if let Ok(offer) = serde_json::from_value::<QuestOffer>(val.clone())
+        if let Some(offer) = board_v1::parse_board_offer_value(val)
             && offer.id == quest_id
         {
             found_idx = Some(idx);

@@ -381,14 +381,100 @@ pub(super) fn apply_sect_war_end(db: &mut WorldDb, val: &Value) -> bool {
                     .unwrap_or("");
                 (wa == as_ && wd == bs_) || (wa == bs_ && wd == as_)
             };
+            let mut archived_rows: Vec<Value> = Vec::new();
             if let Some(w_wars) = db.world.w_wars.as_mut()
                 && let Some(wars_v) = w_wars.get_mut("wars")
             {
                 match wars_v {
-                    Value::Array(list) => list.retain(|row| !matches_pair(row)),
-                    Value::Object(map) => map.retain(|_, row| !matches_pair(row)),
+                    Value::Array(list) => {
+                        for row in list.iter() {
+                            if matches_pair(row) {
+                                archived_rows.push(row.clone());
+                            }
+                        }
+                        list.retain(|row| !matches_pair(row));
+                    }
+                    Value::Object(map) => {
+                        for row in map.values() {
+                            if matches_pair(row) {
+                                archived_rows.push(row.clone());
+                            }
+                        }
+                        map.retain(|_, row| !matches_pair(row));
+                    }
                     _ => {}
                 }
+            }
+            if !archived_rows.is_empty() {
+                let abs_now = crate::story_facts::abs_season_of_db(db);
+                let end_year = abs_now.div_euclid(crate::story_facts::SEASONS_PER_YEAR) as i32;
+                let end_season = abs_now
+                    .rem_euclid(crate::story_facts::SEASONS_PER_YEAR)
+                    .max(0) as u32;
+                let ledgers = db
+                    .world
+                    .w_world_ledgers
+                    .get_or_insert_with(Default::default);
+                let mut hist = match ledgers.shift_remove("wars") {
+                    Some(Value::Array(arr)) => arr,
+                    _ => Vec::new(),
+                };
+                for row in archived_rows {
+                    let wa = row
+                        .get("a")
+                        .or_else(|| row.get("attacker"))
+                        .and_then(Value::as_str)
+                        .unwrap_or(&as_);
+                    let wd = row
+                        .get("d")
+                        .or_else(|| row.get("defender"))
+                        .or_else(|| row.get("b"))
+                        .and_then(Value::as_str)
+                        .unwrap_or(&bs_);
+                    let sy = row
+                        .get("start_year")
+                        .or_else(|| row.get("started_year"))
+                        .and_then(Value::as_i64)
+                        .map_or(end_year, |y| y as i32);
+                    let ss = row
+                        .get("start_season")
+                        .or_else(|| row.get("started_season"))
+                        .and_then(Value::as_u64)
+                        .map_or(end_season, |s| s as u32);
+                    let cas = row.get("casualties").and_then(Value::as_u64).unwrap_or(0);
+                    let goal = row.get("goal").and_then(Value::as_str).unwrap_or("");
+                    let war_id = format!("war:{wa}:{wd}:{sy}:{ss}");
+                    let entry = json!({
+                        "id": war_id,
+                        "war_id": war_id,
+                        "a": wa,
+                        "attacker": wa,
+                        "d": wd,
+                        "defender": wd,
+                        "goal": goal,
+                        "outcome": "scripted_truce",
+                        "status": "ended",
+                        "winner": "",
+                        "winner_sect_id": "",
+                        "start_year": sy,
+                        "start_season": ss,
+                        "end_year": end_year,
+                        "end_season": end_season,
+                        "year": end_year,
+                        "casualties": cas,
+                    });
+                    if let Some(ex) = hist.iter_mut().find(|w| {
+                        w.get("war_id")
+                            .or_else(|| w.get("id"))
+                            .and_then(Value::as_str)
+                            == Some(war_id.as_str())
+                    }) {
+                        *ex = entry;
+                    } else {
+                        hist.push(entry);
+                    }
+                }
+                ledgers.insert("wars".to_owned(), Value::Array(hist));
             }
             for (src, dst) in [(sa, bs_), (sb, as_)] {
                 if let Some(s) = db.sects.get_mut(src) {
@@ -459,13 +545,8 @@ pub(super) fn apply_vassal_loyalty(db: &mut WorldDb, val: &Value, fallback_sect:
             let cur = s.loyalty.unwrap_or(60.0);
             let next = (cur + delta).clamp(0.0, 100.0);
             s.loyalty = Some(next);
-            let lstate = if next >= 60.0 {
-                "loyal"
-            } else if next >= 30.0 {
-                "wavering"
-            } else {
-                "disloyal"
-            };
+            let has_lord = s.lord_id.as_deref().is_some_and(|l| !l.trim().is_empty());
+            let lstate = sim_world::sects::loyalty_state(next, has_lord);
             s.loyalty_state = Some(Value::String(lstate.to_owned()));
         }
     }
@@ -535,7 +616,7 @@ pub(super) fn apply_pairwise_sect_change_val(
                     gr.insert(dst.clone(), json!((cur - grudge_delta).clamp(-100.0, 0.0)));
                     s.grudge = Some(Value::Object(gr));
                 }
-                let eff_truce = if matches!(effective_rel, Some("pact" | "feud")) {
+                let eff_truce = if matches!(effective_rel, Some("peace" | "pact" | "feud")) {
                     Some(0)
                 } else {
                     truce_seasons

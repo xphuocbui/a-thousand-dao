@@ -84,12 +84,12 @@ describe("Wave 13 8C P2/P3 regressions", () => {
     const wikiRoute = fs.readFileSync(path.join(WIN_DIR, "wiki/route.tsx"), "utf8");
     assert.ok(wikiHelpers.includes("normalizeWikiSubject"));
     assert.ok(wikiHelpers.includes('prefix === "artifact_base"'));
-    assert.ok(wikiRoute.includes("`${worldResetEpoch}:${revision}:${lang}`"));
+    assert.ok(wikiRoute.includes("buildWikiGrandTotalCacheKey(worldResetEpoch, lang)"));
 
     const provWorks = fs.readFileSync(path.join(WIN_DIR, "provinces/ProvinceWorksTab.tsx"), "utf8");
     const provRoute = fs.readFileSync(path.join(WIN_DIR, "provinces/route.tsx"), "utf8");
     assert.ok(!provWorks.includes("Math.min(effectiveAmt, 50)"));
-    assert.ok(provRoute.includes("shouldLoadProvince"));
+    assert.ok(provRoute.includes("resolveProvinceTargetId") && provRoute.includes("resolvedProvinceId.length > 0"));
 
     const questCards = fs.readFileSync(path.join(WIN_DIR, "quests/QuestCards.tsx"), "utf8");
     const questRoute = fs.readFileSync(path.join(WIN_DIR, "quests/route.tsx"), "utf8");
@@ -112,7 +112,7 @@ describe("Wave 13 8C P2/P3 regressions", () => {
   it("RC608-P3-13..17: economy, codex, rankings, market, news, auction cleanups", () => {
     const ecoRoute = fs.readFileSync(path.join(WIN_DIR, "economy/route.tsx"), "utf8");
     const ecoTabs = fs.readFileSync(path.join(WIN_DIR, "economy/EconomySubTabs.tsx"), "utf8");
-    assert.ok(ecoRoute.includes("playerSharePct > 0 && ("));
+    assert.ok(ecoRoute.includes("buckets.playerSharePct") && ecoRoute.includes("s.w > 0 ? ("));
     assert.ok(ecoTabs.includes('navigateToWindow("market", "", good.id)'));
 
     const codexTabs = fs.readFileSync(path.join(WIN_DIR, "codex/CodexTabs.tsx"), "utf8");
@@ -120,12 +120,12 @@ describe("Wave 13 8C P2/P3 regressions", () => {
 
     const rankRoute = fs.readFileSync(path.join(WIN_DIR, "rankings/route.tsx"), "utf8");
     assert.ok(!rankRoute.includes("ExtendedRankingRowDto"));
-    assert.ok(rankRoute.includes('"±0"'));
+    assert.ok(rankRoute.includes('delta === null ? uiText(lang, "new"') && rankRoute.includes(': "="'));
 
     const mktNet = fs.readFileSync(path.join(WIN_DIR, "market/MarketNetworkTabs.tsx"), "utf8");
     const mktRoute = fs.readFileSync(path.join(WIN_DIR, "market/route.tsx"), "utf8");
     assert.ok(mktNet.includes("formatSeason("));
-    assert.ok(mktNet.includes("resolveItemIcon(lot.item_id, lot.kind)"));
+    assert.ok(mktNet.includes("resolveItemIcon(/^(?:i\\d+|lot_)/i.test(lot.item_id.trim()) ? lot.name : lot.item_id, lot.kind)"));
     assert.ok(!mktRoute.includes("fold(folded)"));
 
     const newsHelpers = fs.readFileSync(path.join(WIN_DIR, "news/news_helpers.ts"), "utf8");

@@ -7,113 +7,9 @@ use sim_state::WorldDb;
 
 use super::EconomyConfig;
 use super::world_economy::kind_of_class;
+use super::world_economy_craft_inputs::military_crafted_share;
 
-/// Calibrates `bs` (class supply share in `0..=1`), `d_scale`, and initial stock `s` so supply
-/// and demand balance regionally instead of pinning every market at `p_max` with zero stock.
-pub(super) fn calibrate_markets(
-    db: &mut WorldDb,
-    cfg: &EconomyConfig,
-    market_keys: &[String],
-    reg_val_by_class: &OrdMap<String, OrdMap<String, f64>>,
-    reg_need: &OrdMap<String, f64>,
-) {
-    let mut s_cls: OrdMap<String, f64> = OrdMap::new();
-    let mut s_tot: OrdMap<String, f64> = OrdMap::new();
-    let mut n_tot: OrdMap<String, f64> = OrdMap::new();
-    for mkey in market_keys {
-        let Some(m) = db.markets.get(mkey) else {
-            continue;
-        };
-        let regs = extract_regions_with_acc(m);
-        let market_need: f64 = regs
-            .iter()
-            .filter_map(|(r, _)| reg_need.get(r).copied())
-            .sum();
-        let Some(classes) = m.fields.get("classes").and_then(Value::as_object) else {
-            continue;
-        };
-        for kind in &cfg.classes.order {
-            let bmix = cfg.classes.bmix.get(kind).copied().unwrap_or(0.05);
-            let prev = n_tot.get(kind).copied().unwrap_or(0.0);
-            n_tot.insert(kind.clone(), prev + bmix * market_need);
-        }
-        for cid in classes.keys() {
-            let kind = kind_of_class(cid).to_owned();
-            let reached: f64 = regs
-                .iter()
-                .filter_map(|(r, acc)| Some(reg_val_by_class.get(r)?.get(cid).copied()? * *acc))
-                .sum();
-            let sv = cfg.supply.h0 * reached;
-            let pc = s_cls.get(cid).copied().unwrap_or(0.0);
-            s_cls.insert(cid.clone(), pc + sv);
-            let pt = s_tot.get(&kind).copied().unwrap_or(0.0);
-            s_tot.insert(kind, pt + sv);
-        }
-    }
-    let mut dscale: OrdMap<String, f64> = OrdMap::new();
-    for kind in &cfg.classes.order {
-        let dk = cfg.classes.dk.get(kind).copied().unwrap_or(0.05);
-        let c_ref = cfg.classes.c_ref.get(kind).copied().unwrap_or(1.5);
-        let target = 1.0 + dk * (c_ref - 1.0);
-        let nt = n_tot.get(kind).copied().unwrap_or(0.0);
-        let st = s_tot.get(kind).copied().unwrap_or(0.0);
-        let ds = if nt <= 1e-9 || st <= 1e-9 {
-            1.0
-        } else {
-            (st / target / nt).max(0.01)
-        };
-        dscale.insert(kind.clone(), ds);
-    }
-    let mut bs_map: OrdMap<String, f64> = OrdMap::new();
-    for (cid, &sc) in s_cls.iter() {
-        let kind = kind_of_class(cid).to_owned();
-        let st = s_tot.get(&kind).copied().unwrap_or(0.0);
-        bs_map.insert(cid.clone(), if st <= 1e-9 { 1.0 } else { sc / st });
-    }
-    for mkey in market_keys {
-        let Some(m) = db.markets.get_mut(mkey) else {
-            continue;
-        };
-        let regs = extract_regions_with_acc(m);
-        let market_need: f64 = regs
-            .iter()
-            .filter_map(|(r, _)| reg_need.get(r).copied())
-            .sum();
-        if let Some(classes) = m.fields.get_mut("classes").and_then(Value::as_object_mut) {
-            for (cid, cv) in classes.iter_mut() {
-                let Some(c_obj) = cv.as_object_mut() else {
-                    continue;
-                };
-                let kind = kind_of_class(cid).to_owned();
-                let bs = bs_map.get(cid).copied().unwrap_or(1.0).clamp(0.0, 1.0);
-                let ds = dscale.get(&kind).copied().unwrap_or(1.0);
-                let bmix = cfg.classes.bmix.get(&kind).copied().unwrap_or(0.05);
-                let c_ref = cfg.classes.c_ref.get(&kind).copied().unwrap_or(1.5);
-                let reached: f64 = regs
-                    .iter()
-                    .filter_map(|(r, acc)| Some(reg_val_by_class.get(r)?.get(cid).copied()? * *acc))
-                    .sum();
-                let sv = cfg.supply.h0 * reached;
-                let d_est = (bs * ds * bmix * market_need).max(sv.max(1.0));
-                c_obj.insert("bs".to_owned(), json!(bs));
-                c_obj.insert("d_scale".to_owned(), json!(ds));
-                let cur_s = c_obj.get("s").and_then(Value::as_f64).unwrap_or(0.0);
-                if cur_s <= 0.0 || cur_s > d_est * 10.0 {
-                    c_obj.insert("s".to_owned(), json!((c_ref * d_est).max(sv)));
-                }
-            }
-        }
-    }
-    let mut cal_fields = OrdMap::new();
-    cal_fields.insert("id".to_owned(), Value::String("mk_calibration".to_owned()));
-    db.markets.insert(
-        "mk_calibration".to_owned(),
-        MarketRecord {
-            id: "mk_calibration".to_owned(),
-            fields: cal_fields,
-        },
-    );
-}
+pub(super) use super::world_economy_calibrate::{CalibrateCtx, calibrate_markets};
 
 /// Seasonal inputs of the crafted-goods step for one market (`RC6-03-P1-13`).
 pub(super) struct CraftedInputs<'a> {
@@ -138,6 +34,20 @@ pub(super) struct CraftedInputs<'a> {
 fn tier_of_cid(cid: &str) -> i64 {
     let digits: String = cid.chars().skip_while(|c| !c.is_ascii_digit()).collect();
     digits.parse::<i64>().unwrap_or(1).max(1)
+}
+
+/// Maps a military crafted class ID to its target realm index (`0..n_realms`).
+///
+/// Oracle `craft_economy.gd:447` maps refining tiers `0..4` (`artifact2..artifact6`) onto
+/// realms `0..4`, while `talisman1..4` map onto realms `0..3`.
+pub(super) fn crafted_realm_idx(kind: &str, cid: &str, n_realms: usize) -> usize {
+    let tier = tier_of_cid(cid);
+    let raw = if kind == "artifact" {
+        (tier - 2).max(0) as usize
+    } else {
+        (tier - 1).max(0) as usize
+    };
+    raw.min(n_realms.saturating_sub(1))
 }
 
 /// Workshop output planned for next season (v1 `CraftEconomy.plan_next`, Formula F): the plan at
@@ -169,7 +79,8 @@ pub(super) fn plan_next(
     let fill_tol = cr.fill_tol.clamp(0.0, 1.0);
     if fill_now < fill_tol {
         if cover < cfg.price.c_short && fill_now > 0.0 && nxt > plan {
-            let step_sc = (fill_now / fill_tol.max(1e-6)).clamp(0.15, 1.0);
+            let step_min = cr.shortage_plan_step_min.clamp(0.0, 1.0);
+            let step_sc = (fill_now / fill_tol.max(1e-6)).clamp(step_min, 1.0);
             plan + (nxt - plan) * step_sc
         } else {
             nxt.min(plan)
@@ -233,7 +144,7 @@ pub(super) fn step_crafted_goods(
             .and_then(Value::as_str)
             .unwrap_or_else(|| kind_of_class(cid));
         if kind != "pill" && !hb.is_empty() {
-            let rl_idx = ((tier_of_cid(cid) - 1).max(0) as usize).min(hb.len() - 1);
+            let rl_idx = crafted_realm_idx(kind, cid, hb.len());
             let prev = w_all_by_kind.get(kind).copied().unwrap_or(0.0);
             w_all_by_kind.insert(kind.to_owned(), prev + hb[rl_idx]);
         }
@@ -285,9 +196,9 @@ pub(super) fn step_crafted_goods(
             sum
         } else if has_heads && kind != "pill" {
             let w_all = w_all_by_kind.get(&kind).copied().unwrap_or(0.0);
-            let mil_share = super::world_economy_craft_inputs::military_crafted_share(&kind);
+            let mil_share = military_crafted_share(cfg, &kind);
             if inputs.mil_spend > 0.0 && w_all > 0.0 && !hb.is_empty() {
-                let rl_idx = ((tier_i - 1).max(0) as usize).min(hb.len() - 1);
+                let rl_idx = crafted_realm_idx(&kind, cid, hb.len());
                 goods_frac * inputs.mil_spend * mil_share * (hb[rl_idx] / w_all)
             } else {
                 0.0
@@ -319,10 +230,15 @@ pub(super) fn step_crafted_goods(
         let out_v = num("out")
             .filter(|&v| v >= 0.0)
             .unwrap_or(plan_now * fill_now);
-        let s_live = num("s")
-            .or_else(|| num("stock"))
-            .unwrap_or((c_ref * d_v.max(d_min) - plan_ref).max(d_v.max(d_min)))
-            .max(0.0);
+        let is_legacy_v1 = c_obj.contains_key("stock") && !c_obj.contains_key("supply_last");
+        let s_live = if is_legacy_v1 {
+            num("stock").unwrap_or(0.0)
+        } else {
+            num("s")
+                .or_else(|| num("stock"))
+                .unwrap_or((c_ref * d_v.max(d_min) - plan_ref).max(d_v.max(d_min)))
+        }
+        .max(0.0);
 
         // Formula DE (`RC6-03-P1-05`): subtract demand BEFORE spoilage (`dk * left`).
         let avail = (s_live + out_v + imp_flow + p_sell - exp_flow).max(0.0);
@@ -347,7 +263,10 @@ pub(super) fn step_crafted_goods(
         let p_prev = num("p").unwrap_or(1.0).max(1e-6);
         let geom = p_prev * gmath::pow(target_p.max(1e-6) / p_prev, cfg.price.alpha);
         // `RC15-3A-P1-05`: step bound stays `[p_prev/delta, p_prev*delta]` clamped to `[p_min, p_maxeff]`.
-        let p_next = gmath::clamp_f64(geom, p_prev / delta, p_prev * delta).clamp(p_min, p_maxeff);
+        let p_next = gmath::snappedf(
+            gmath::clamp_f64(geom, p_prev / delta, p_prev * delta).clamp(p_min, p_maxeff),
+            1e-6,
+        );
         let kind_avg = |k: &str| {
             class_price_by_kind
                 .get(k)
@@ -390,6 +309,7 @@ pub(super) fn step_crafted_goods(
         let ps_at = 1.0 - (1.0 - ps_base) / (1.0 + market_ps_k * (hall_lv + gp_eq));
 
         let tariff_in = num("tariff_in").unwrap_or(0.0);
+        c_obj.insert("supply_last".to_owned(), json!(out_v));
         c_obj.remove("stock");
         for (k, v) in [
             ("s", s_next),

@@ -220,8 +220,12 @@ pub fn tick_s8_scripted(
                     .get("ties_add")
                     .and_then(Value::as_array)
                     .is_some_and(|arr| {
-                        arr.iter()
-                            .any(|t| t.get("kind").and_then(Value::as_str) == Some("dao_lu"))
+                        arr.iter().any(|t| {
+                            t.get("kind")
+                                .and_then(Value::as_str)
+                                .map(|k| k.strip_prefix("pin_").unwrap_or(k))
+                                == Some("dao_lu")
+                        })
                     });
             if has_marriage {
                 if branch_marriages_eligible(db, b, &actor_map, claims, &claim_ref, ctx.abs_season)

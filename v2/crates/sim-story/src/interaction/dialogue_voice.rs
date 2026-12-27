@@ -84,7 +84,9 @@ pub fn resolve_voice_profile(
     }
 }
 
-fn resolve_su_do_seniority<'a>(
+/// Resolves `su_do` seniority from `master_id` or canonical `tie.pin["su_do"]` (`RC16-4B-P1-07`).
+#[must_use]
+pub fn resolve_su_do_seniority<'a>(
     db: Option<&WorldDb>,
     speaker: &PersonRecord,
     listener: Option<&PersonRecord>,
@@ -103,15 +105,13 @@ fn resolve_su_do_seniority<'a>(
         && let (Ok(spid), Ok(lpid)) = (speaker.id.parse::<PersonId>(), lp.id.parse::<PersonId>())
         && let Some(tid) = w.tie_by_pair(spid, lpid)
         && let Some(tie) = w.ties.get(tid)
-        && let Some(sd) = tie
-            .pin
-            .as_ref()
-            .and_then(|p| p.get("su_do"))
-            .and_then(serde_json::Value::as_object)
-        && let Some(master_s) = sd
-            .get("master")
-            .or_else(|| sd.get("master_id"))
-            .and_then(serde_json::Value::as_str)
+        && let Some(su_do_val) = tie.pin.as_ref().and_then(|p| p.get("su_do"))
+        && let Some(master_s) = su_do_val.as_str().or_else(|| {
+            su_do_val
+                .as_object()
+                .and_then(|sd| sd.get("master").or_else(|| sd.get("master_id")))
+                .and_then(serde_json::Value::as_str)
+        })
     {
         if master_s == speaker.id {
             return "senior";
@@ -146,14 +146,14 @@ pub struct BilingualLineInput<'a> {
 /// (`en` and `zh_CN`) and populated [`DialogueExtras`].
 #[must_use]
 pub fn select_dialogue_line_bilingual(input: &BilingualLineInput<'_>) -> DialogueLine {
-    select_dialogue_line_bilingual_with_history(input, "")
+    select_dialogue_line_bilingual_with_lore(input, None)
 }
 
-/// Internal variant of [`select_dialogue_line_bilingual`] supplying dynamic `{history}` text.
+/// Internal variant of [`select_dialogue_line_bilingual`] supplying dynamic `{history}` / `{rumour}` lore.
 #[must_use]
-pub(super) fn select_dialogue_line_bilingual_with_history(
+pub(super) fn select_dialogue_line_bilingual_with_lore(
     input: &BilingualLineInput<'_>,
-    history_text: &str,
+    lore: Option<&crate::interaction::verb_lore::LoreSnippet>,
 ) -> DialogueLine {
     let cached = crate::data_cache::get_cached_story_data();
     let fallback_ov = crate::data_cache::get_dialogue_overlays();
@@ -263,9 +263,9 @@ pub(super) fn select_dialogue_line_bilingual_with_history(
         late_spouse_name,
         item_name: input.param_text,
         lesson_text: input.param_text,
-        history_text,
+        history_text: lore.map_or("", |s| s.history_text.as_str()),
     };
-    select_dialogue_line_localized(input, overlays, &extras)
+    crate::interaction::verb_lore::render_dialogue_with_lore(input, overlays, &extras, lore)
 }
 
 /// Renders a dialogue line directly against explicit [`DialogueOverlays`] and [`DialogueExtras`].
@@ -756,4 +756,15 @@ pub fn haggle_quote(req: &HaggleQuoteReq<'_>) -> Option<HagglePrices> {
         req.haggled,
         opts,
     ))
+}
+
+/// Returns `true` when `npc` has an active Tier-1 direct-trade haggle discount (`haggle` or
+/// `call_favour("trade_boon")`) stamped for `abs_season` (`RC16-4B-P2-19`, `IC-W16-M2-10`).
+#[must_use]
+pub fn is_npc_haggled_this_season(npc: &PersonRecord, abs_season: i64) -> bool {
+    npc.interaction_flags
+        .as_ref()
+        .and_then(|f| f.get("haggled_season"))
+        .and_then(serde_json::Value::as_i64)
+        == Some(abs_season)
 }

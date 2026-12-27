@@ -8,7 +8,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CommandEnvelope, Locale, Reply, SimError } from "@ttd/bridge-types";
-import type { PostOptions } from "./port_protocol.js";
+import type { PostOptions, SimErrorWithDomain } from "./port_protocol.js";
 
 const DEFAULT_MAX_CACHE_ENTRIES = 64;
 
@@ -188,6 +188,18 @@ function defaultDecode<T>(payloadJson: string): T {
   return JSON.parse(payloadJson) as T;
 }
 
+/** True when a failed view reply is transient (`busy` or `domainCode === "timeout"`) and should retry (`W22-WEB-P1-02`). */
+export function isTransientViewError(error: SimError): boolean {
+  return error.code === "busy" || (error as SimErrorWithDomain).domainCode === "timeout";
+}
+
+/** True when a failed view reply may be cached in `errorByKey` for the revision (never poisons on `timeout`, `W22-WEB-P1-02`). */
+export function shouldCacheViewError(error: SimError, retryCount: number): boolean {
+  if ((error as SimErrorWithDomain).domainCode === "timeout") return false;
+  if (error.code === "busy") return retryCount >= 3;
+  return true;
+}
+
 /** Fetches and caches one simulation view keyed by `(revision, locale, requestKey)`. */
 export function useView<T>(options: UseViewOptions<T>): ViewSnapshot<T> {
   const {
@@ -263,14 +275,15 @@ export function useView<T>(options: UseViewOptions<T>): ViewSnapshot<T> {
           if (reply.error.code === "aborted" && flight.controller.signal.aborted) {
             return;
           }
-          if (reply.error.code === "busy") {
+          if (isTransientViewError(reply.error)) {
             if (retryCount < 3) {
+              const delayMs = (reply.error as SimErrorWithDomain).domainCode === "timeout" ? 300 : 150;
               retryTimer = setTimeout(() => {
                 if (!disposed && activeEpoch === invalidationEpoch) {
                   setRetryState({ key: retryKey, count: retryCount + 1 });
                 }
-              }, 150);
-            } else {
+              }, delayMs);
+            } else if (shouldCacheViewError(reply.error, retryCount)) {
               setBoundedError(cache.errorByKey, exactKey, reply.error, activeEpoch);
               emitChange();
             }

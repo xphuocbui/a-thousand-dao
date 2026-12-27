@@ -165,7 +165,7 @@ describe("Wave 13 8A RC608-P1-10: possess_npc world replace & SessionMutationQue
     assert.equal(WORLD_REPLACE_COMMANDS.has("possess_npc"), true);
     assert.equal(WORLD_REPLACE_COMMANDS.has("new_game"), true);
     assert.equal(WORLD_REPLACE_COMMANDS.has("load_ttd2"), true);
-    assert.equal(WORLD_REPLACE_COMMANDS.has("load_from_slot"), true);
+    assert.equal(WORLD_REPLACE_COMMANDS.has("load_from_slot"), false, "RC16-8A-P2-02: dead load_from_slot removed to match sim-protocol.js 9/9");
   });
 
   it("executes concurrent tasks strictly FIFO and pauses/resumes cleanly across reconnect", async () => {

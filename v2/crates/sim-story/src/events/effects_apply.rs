@@ -10,12 +10,13 @@ use sim_state::{Holder, WorldDb};
 use sim_world::sects::members::change_standing;
 
 use crate::events::effects_budget::{
-    apply_clue_effect, apply_reveal_place_effect, apply_scar_effect, clamp_event_tu_vi_budget,
-    record_event_tu_vi_granted, record_story_item_granted, story_can_grant_item,
+    apply_clue_effect, apply_reveal_place_effect, apply_scar_effect, apply_tie_or_trait_trigger,
+    clamp_event_tu_vi_budget, record_event_tu_vi_granted, record_story_item_granted,
+    story_can_grant_item,
 };
 use crate::events::effects_items::{
-    grant_build_piece, grant_event_item, lookup_budget, resolve_next_breakthrough_recipe,
-    resolve_plan_herb, tu_vi_budget_amount,
+    grant_build_piece, grant_event_item, lookup_budget, per_realm_i64,
+    resolve_next_breakthrough_recipe, resolve_plan_herb, tu_vi_budget_amount,
 };
 use crate::events::effects_world::{
     StoneGrantSpec, apply_ascend_or_unseal, apply_dao_glimpse, apply_kill_npc,
@@ -171,9 +172,10 @@ pub(super) fn apply_custom_effect(
         }
         "dan_doc" => {
             let delta = payload.get("amount").and_then(Value::as_f64).unwrap_or(0.0);
-            if let Some(p) = db.people.get_mut(root_pid) {
-                p.dan_doc = (p.dan_doc + delta).max(0.0);
-                out.lines.push(format!("dan_doc:{delta:+.1}"));
+            if let Some(applied) =
+                crate::events::resolver_checks::apply_event_dan_doc(db, gd, root_pid, delta, true)
+            {
+                out.lines.push(format!("dan_doc:{applied:+.1}"));
             }
         }
         "khi_huyet_loss_pct" => {
@@ -213,7 +215,17 @@ pub(super) fn apply_custom_effect(
             }
         }
         "tree_point" => {
-            let delta = payload.get("amount").and_then(Value::as_i64).unwrap_or(1);
+            let raw_delta = payload.get("amount").and_then(Value::as_i64).unwrap_or(1);
+            let delta = if raw_delta > 0 {
+                let cached = crate::data_cache::story_data();
+                let budgets = gd
+                    .map(|d| &d.events_budgets)
+                    .unwrap_or(&cached.events_budgets);
+                let cap = per_realm_i64(budgets, realm, "tree_point_max", [1, 1, 2, 2, 3]).max(1);
+                raw_delta.min(cap)
+            } else {
+                raw_delta
+            };
             if let Some(p) = db.people.get_mut(root_pid) {
                 p.tree_points = Some((p.tree_points.unwrap_or(0) + delta).max(0));
                 out.lines.push(format!("tree_point:{delta:+}"));
@@ -232,15 +244,14 @@ pub(super) fn apply_custom_effect(
                 .get("expires_seasons")
                 .or_else(|| payload.get("ttl_seasons"))
                 .and_then(Value::as_i64);
-            let permanent = payload
-                .get("permanent")
-                .and_then(Value::as_bool)
-                .unwrap_or(ttl.is_none_or(|t| t < 0));
+            let permanent = payload.get("permanent").and_then(Value::as_bool);
             if let Some(tr) = payload.get("trait").and_then(Value::as_str)
                 && !tr.is_empty()
                 && let Some(p) = db.people.get_mut(tpid)
             {
-                crate::data_cache::grant_person_trait(p, tr, permanent, ttl, abs_season);
+                crate::data_cache::grant_person_trait_with_gd(
+                    p, gd, tr, permanent, ttl, abs_season,
+                );
                 out.lines.push(format!("trait:+{tr}"));
             }
         }
@@ -381,26 +392,33 @@ pub(super) fn apply_custom_effect(
                         .map(|(id, _)| id)
                 })
             };
-            let sa = find_sect(key_a)
-                .or_else(|| event.sect_id.parse::<SectId>().ok())
-                .or_else(|| db.people.get(root_pid).and_then(|p| p.parsed_sect_id()));
-            let sb = find_sect(key_b)
-                .or_else(|| {
-                    event
-                        .npc_id
-                        .parse::<PersonId>()
-                        .ok()
-                        .and_then(|np| db.people.get(np))
-                        .and_then(|p| p.parsed_sect_id())
-                })
-                .or_else(|| {
-                    event
-                        .story_anchor_id
-                        .parse::<PersonId>()
-                        .ok()
-                        .and_then(|np| db.people.get(np))
-                        .and_then(|p| p.parsed_sect_id())
-                });
+            let sa = if !key_a.is_empty() {
+                find_sect(key_a)
+            } else {
+                event
+                    .sect_id
+                    .parse::<SectId>()
+                    .ok()
+                    .or_else(|| db.people.get(root_pid).and_then(|p| p.parsed_sect_id()))
+            };
+            let sb = if !key_b.is_empty() {
+                find_sect(key_b)
+            } else {
+                event
+                    .npc_id
+                    .parse::<PersonId>()
+                    .ok()
+                    .and_then(|np| db.people.get(np))
+                    .and_then(|p| p.parsed_sect_id())
+                    .or_else(|| {
+                        event
+                            .story_anchor_id
+                            .parse::<PersonId>()
+                            .ok()
+                            .and_then(|np| db.people.get(np))
+                            .and_then(|p| p.parsed_sect_id())
+                    })
+            };
             if let (Some(a), Some(b)) = (sa, sb)
                 && a != b
                 && let Some(s) = db.sects.get_mut(a)
@@ -442,13 +460,8 @@ pub(super) fn apply_custom_effect(
                 let cur = s.loyalty.unwrap_or(60.0);
                 let next = (cur + amt).clamp(0.0, 100.0);
                 s.loyalty = Some(next);
-                let lstate = if next >= 60.0 {
-                    "loyal"
-                } else if next >= 30.0 {
-                    "wavering"
-                } else {
-                    "disloyal"
-                };
+                let has_lord = s.lord_id.as_deref().is_some_and(|l| !l.trim().is_empty());
+                let lstate = sim_world::sects::loyalty_state(next, has_lord);
                 s.loyalty_state = Some(Value::String(lstate.to_owned()));
                 let tag = if key.is_empty() { &s.id } else { key };
                 out.lines.push(format!("sect_loyalty:{tag}:{amt:+.0}"));
@@ -673,7 +686,7 @@ pub(super) fn apply_custom_effect(
             if !story_can_grant_item(db, event) {
                 out.lines.push("breakthrough_pill:empty".to_owned());
             } else if let Some((rec_id, _)) = resolve_next_breakthrough_recipe(gd, realm) {
-                let bp = json!({ "recipe": rec_id });
+                let bp = json!({ "recipe": rec_id, "bypass_price_cap": true });
                 if let Some(iid) = grant_event_item(db, gd, rng, root_pid, "pill", &bp, realm) {
                     record_story_item_granted(db, event);
                     maybe_spend_co_duyen(db, &event.root_id, "breakthrough_pill", "");
@@ -684,6 +697,9 @@ pub(super) fn apply_custom_effect(
             } else {
                 out.lines.push("breakthrough_pill:empty".to_owned());
             }
+        }
+        "tie_weaken" | "tie_end" | "trait_trigger" => {
+            apply_tie_or_trait_trigger(db, ctx, effect_type, payload, out);
         }
         "artifact" | "pill" | "herb" | "material" | "talisman" | "treasure" | "cong_phap"
         | "beast_egg" | "insect_brood" | "diagram" | "diagram_manual" => {

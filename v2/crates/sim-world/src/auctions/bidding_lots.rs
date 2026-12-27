@@ -21,6 +21,33 @@ pub(super) fn populate_auction_lots(
     super::house_lots::populate_auction_lots(db, ctx, local_rng)
 }
 
+/// Removes dead/beast NPC bidders and clears any dead leader from an active lot (`RC16-3A-P1-03`).
+pub(super) fn prune_dead_live_bidders(
+    db: &WorldDb,
+    bidders: &mut Vec<Finalist>,
+    player_id: Option<PersonId>,
+    leader_id: &mut String,
+    current_bid: &mut i64,
+) {
+    let pid_str = player_id.map(|p| p.to_string()).unwrap_or_default();
+    let is_living_bidder = |id: &str| {
+        if !pid_str.is_empty() && id == pid_str {
+            return player_id
+                .and_then(|p| db.people.get(p))
+                .is_none_or(|p| p.alive);
+        }
+        id.parse::<PersonId>()
+            .ok()
+            .and_then(|pid| db.people.get(pid))
+            .is_some_and(|p| p.alive && !p.is_beast)
+    };
+    bidders.retain(|f| is_living_bidder(&f.npc_id));
+    if !leader_id.is_empty() && !is_living_bidder(leader_id) {
+        leader_id.clear();
+        *current_bid = 0;
+    }
+}
+
 /// Steps one deterministic NPC counter-bid response honoring feud spite bid caps.
 pub(super) fn step_one_npc_response(
     db: &WorldDb,
@@ -52,6 +79,15 @@ pub(super) fn step_one_npc_response(
     let mut best_spite = false;
     for b in bidders.iter() {
         if b.npc_id.is_empty() || b.npc_id == leader_id || b.passed {
+            continue;
+        }
+        if !b
+            .npc_id
+            .parse::<PersonId>()
+            .ok()
+            .and_then(|pid| db.people.get(pid))
+            .is_some_and(|p| p.alive && !p.is_beast)
+        {
             continue;
         }
         let eff_limit = if leader_is_player && npc_has_feud_with(db, &b.npc_id, leader_id) {

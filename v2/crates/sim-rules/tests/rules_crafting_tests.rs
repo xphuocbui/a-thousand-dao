@@ -81,8 +81,8 @@ fn crafting_kiln_fallback_talismans_alchemy_formations_and_interactions() {
     assert!(fuel_gp > 0 && fuel_no_gp >= fuel_gp);
     assert!(fuel_no_gp < fuel_gp + req.gp_fee);
 
-    // RC02-P1-10 + RC502-P1-04: fallback when `fuel_no_gp <= purse < fuel_gp + gp_fee`
-    // also drops `gp_craft_divider_pts` from the plan breakdown.
+    // IC-W16-M1-06 (`F02-F16`): fallback when `fuel_no_gp <= purse < fuel_gp + gp_fee`
+    // drops `use_gp_kiln` / `gp_fee` while keeping standing `dan_lo` seat `gp_craft_divider_pts`.
     req.purse_lt = fuel_no_gp;
     let fb_plan = refinery::plan_refine(&gd, &req);
     assert!(fb_plan.ok && !fb_plan.use_gp_kiln);
@@ -95,8 +95,18 @@ fn crafting_kiln_fallback_talismans_alchemy_formations_and_interactions() {
         },
     )
     .total;
+    let no_div_chance = refinery::success_chance(
+        &gd,
+        &refinery::RefineRequest {
+            gp_active: false,
+            gp_craft_divider_pts: 0.0,
+            ..req.clone()
+        },
+    )
+    .total;
     assert!((fb_plan.breakdown.total - no_gp_chance).abs() < 1e-9);
-    assert!(fb_plan.breakdown.total < refinery::success_chance(&gd, &req).total);
+    assert!((fb_plan.breakdown.total - refinery::success_chance(&gd, &req).total).abs() < 1e-9);
+    assert!(fb_plan.breakdown.total > no_div_chance);
 
     // Refuses with `insufficient_fuel` when below both non-kiln and kiln totals.
     req.purse_lt = fuel_no_gp.min(fuel_gp + req.gp_fee) - 1;
@@ -246,8 +256,9 @@ fn crafting_kiln_fallback_talismans_alchemy_formations_and_interactions() {
         },
     );
     assert!(fb_plan.ok && !fb_plan.use_gp_kiln && fb_plan.fee_lt == 0);
-    // RC2A-P2-04: fallback without paying kiln fee must NOT receive `craft_divider_pts`.
-    assert!((fb_plan.breakdown.total - no_kiln_plan.breakdown.total).abs() < 1e-9);
+    // RC17-2A-01 (`IC-W17-M1-03`): standing `dan_lo` `craft_divider_pts` applies unconditionally
+    // even on fee fallback (oracle `alchemy.gd:69-77`), while `alchemy_rho_bonus` stays gated on `use_gp_kiln`.
+    assert!(fb_plan.breakdown.total > no_kiln_plan.breakdown.total);
     assert!(
         !fb_plan
             .output_item_spec

@@ -340,6 +340,19 @@ pub(crate) fn can_pair_marry_with_war_policy(
     if shares_kin_relation(&a_str, pa, &b_str, pb, pin_has("kin"), &a_kids, &b_kids) {
         return false;
     }
+    let share_parent = [pa.parent_id.as_deref(), pa.co_parent_id.as_deref()]
+        .into_iter()
+        .flatten()
+        .any(|ap| {
+            !ap.is_empty()
+                && [pb.parent_id.as_deref(), pb.co_parent_id.as_deref()]
+                    .into_iter()
+                    .flatten()
+                    .any(|bp| !bp.is_empty() && ap == bp)
+        });
+    if share_parent {
+        return false;
+    }
     let a_master = master_id_str(db, a);
     let b_master = master_id_str(db, b);
     if shares_su_do_relation(&a_str, pa, &b_str, pb, pin_has("su_do"), a_master, b_master) {

@@ -28,15 +28,15 @@ use self::wars_state::{
 };
 
 use serde_json::{Value, json};
-use sim_core::{EventId, PersonId, PlaceId, SectId, SimResult};
-use sim_data::EventRecord;
+use sim_core::{PersonId, PlaceId, SectId, SimResult};
 use sim_state::{Holder, MarketKey, MoneyCause, WorldDb};
 
 pub(crate) use self::wars_log::reattach_fallen_sect_markets as reattach_fallen_markets;
 use self::wars_log::{
-    log_war_ended, log_war_failed, open_war_log, reattach_fallen_sect_markets,
-    reattach_single_region_market, shift_attitude,
+    log_sect_fallen, log_territory_conquest, log_war_ended, log_war_failed, open_war_log,
+    reattach_fallen_sect_markets, reattach_single_region_market, shift_attitude,
 };
+pub(crate) use self::wars_state::remove_active_war as wars_remove_active_war;
 pub(crate) use self::wars_state::remove_sect_war as wars_state_remove_war;
 
 /// Active war record stored inside `db.world.w_wars["wars"]`.
@@ -62,7 +62,7 @@ pub fn effective_war_odds(pair_odds: f64, war_mult: f64) -> f64 {
     }
 }
 
-pub(super) fn goal_kind_of(v: &Value) -> &str {
+pub(crate) fn goal_kind_of(v: &Value) -> &str {
     v.get("goal")
         .and_then(Value::as_str)
         .or_else(|| {
@@ -223,6 +223,17 @@ pub fn conclude_war(
         return Ok(false);
     }
 
+    // Archive and close the concluding war strictly BEFORE `check_fall` so its original
+    // `start_year`, `start_season`, and `casualties` are never wiped (`RC16-3B-P1-01`).
+    super::wars_ledger::close_and_archive_war(
+        db,
+        (victor, loser),
+        Some(victor),
+        Some(&goal),
+        "won",
+        (year, season),
+    );
+
     let mut did_fall = false;
     match goal.as_str() {
         "rebellion" => {
@@ -300,7 +311,14 @@ pub fn conclude_war(
                 })
                 .unwrap_or_default();
             for opp in forced_opps {
-                remove_active_war(db, loser, opp);
+                super::wars_ledger::close_and_archive_war(
+                    db,
+                    (loser, opp),
+                    None,
+                    None,
+                    "forced_truce",
+                    (year, season),
+                );
                 set_relation_pair(db, loser, opp, "truce");
             }
             let bal = db.ledger.balance(&Holder::Sect(loser)).max(0.0);
@@ -378,7 +396,9 @@ pub fn conclude_war(
                     })
                     .map(|(pid, pl)| (pid, pl.id.clone()));
                 if let Some((pid, pid_s)) = found {
+                    let mut site_name = pid_s.clone();
                     if let Some(pl) = db.places.get_mut(pid) {
+                        site_name = pl.name.clone();
                         pl.holder = Some(Value::String(victor_s.clone()));
                         pl.territory = Some(Value::String(victor_s.clone()));
                         if let Some(Value::Object(site)) = pl.site.as_mut() {
@@ -387,6 +407,15 @@ pub fn conclude_war(
                     }
                     crate::provinces::great_projects::on_holder_changed(
                         db, &pid_s, &loser_s, &victor_s, true,
+                    );
+                    log_territory_conquest(
+                        db,
+                        &site_name,
+                        &loser_s,
+                        &victor_s,
+                        std::slice::from_ref(&pid_s),
+                        year,
+                        season,
                     );
                 }
             }
@@ -413,6 +442,7 @@ pub fn conclude_war(
                 && let Some(reg) = db.regions.get_mut(rid)
             {
                 let rid_s = rid.to_string();
+                let reg_name = reg.name.clone();
                 reg.holder = Some(Value::String(victor_s.clone()));
                 let mut moved_place_ids = Vec::new();
                 for (_, pl) in db.places.iter_mut() {
@@ -441,11 +471,20 @@ pub fn conclude_war(
                     vs.regions.push(rid_s.clone());
                 }
                 reattach_single_region_market(db, &loser_s, &victor_s, &rid_s);
-                for pid_s in moved_place_ids {
+                for pid_s in &moved_place_ids {
                     crate::provinces::great_projects::on_holder_changed(
-                        db, &pid_s, &loser_s, &victor_s, true,
+                        db, pid_s, &loser_s, &victor_s, true,
                     );
                 }
+                log_territory_conquest(
+                    db,
+                    &reg_name,
+                    &loser_s,
+                    &victor_s,
+                    &moved_place_ids,
+                    year,
+                    season,
+                );
             }
             did_fall = check_fall(db, loser, victor, year, season)?;
         }
@@ -462,15 +501,6 @@ pub fn conclude_war(
     {
         vs.compact_breach = Some(vs.compact_breach.unwrap_or(0.0) + breach_add);
     }
-    super::wars_ledger::archive_active_war(
-        db,
-        (victor, loser),
-        Some(victor),
-        &goal,
-        "won",
-        (year, season),
-    );
-    remove_active_war(db, victor, loser);
     if !did_fall {
         set_relation_pair(db, victor, loser, "truce");
     }
@@ -521,27 +551,13 @@ pub fn check_fall(
     for pid_s in moved_places {
         crate::provinces::great_projects::on_holder_changed(db, &pid_s, &def_s, &vic_s, true);
     }
-    // Remove all remaining active wars involving the fallen sect and reset surviving opponents to peace.
-    let mut cleared_opps: Vec<SectId> = Vec::new();
-    if let Some(Value::Array(arr)) = db.world.w_wars.as_mut().and_then(|m| m.get_mut("wars")) {
-        arr.retain(|v| {
-            let wa = v.get("a").and_then(Value::as_str).unwrap_or("");
-            let wd = v.get("d").and_then(Value::as_str).unwrap_or("");
-            if wa == def_s {
-                if let Ok(opp) = wd.parse::<SectId>() {
-                    cleared_opps.push(opp);
-                }
-                false
-            } else if wd == def_s {
-                if let Ok(opp) = wa.parse::<SectId>() {
-                    cleared_opps.push(opp);
-                }
-                false
-            } else {
-                true
-            }
-        });
-    }
+    // Archive & remove all remaining third-party active wars involving the fallen sect (`RC16-3B-P1-01`).
+    let cleared_opps = super::wars_ledger::archive_all_wars_for_sect(
+        db,
+        defender,
+        "sect_shattered",
+        (year, season),
+    );
     for opp in cleared_opps {
         if let Some(os) = db.sects.get_mut(opp) {
             remove_sect_war(os, &def_s);
@@ -677,27 +693,7 @@ pub fn check_fall(
         }
     }
 
-    if let Some(eid) = EventId::from_u32(db.alloc_id("events")) {
-        db.upsert_event(
-            eid,
-            EventRecord {
-                id: eid.to_string(),
-                year: i64::from(year),
-                season: i64::from(season),
-                event_type: Some("sect_fallen".to_owned()),
-                text: format!("{def_name} has fallen."),
-                news: Some(true),
-                people: vec![json!(def_s), json!(vic_s)],
-                data: Some(json!({
-                    "category": "sects",
-                    "sect_id": def_s,
-                    "conquered_by": vic_s,
-                    "text_vi": format!("{def_name} diệt vong."),
-                })),
-                ..EventRecord::default()
-            },
-        );
-    }
+    log_sect_fallen(db, defender, victor, &def_name, &hq_place_id, year, season);
     Ok(true)
 }
 

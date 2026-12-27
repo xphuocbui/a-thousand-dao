@@ -315,6 +315,7 @@ fn rc3b_p1_11_summer_gc_reclaims_rarity1_herbs_and_closed_quest_items() {
             id: "i1".to_owned(),
             kind: Some("herb".to_owned()),
             rarity: Some(1),
+            tier: Some(1),
             owner_id: Some(dead.to_string()),
             ..ItemRecord::default()
         },
@@ -325,7 +326,7 @@ fn rc3b_p1_11_summer_gc_reclaims_rarity1_herbs_and_closed_quest_items() {
             id: "i2".to_owned(),
             kind: Some("material".to_owned()),
             rarity: Some(2),
-            tier: Some(1),
+            tier: Some(2),
             owner_id: Some(dead.to_string()),
             ..ItemRecord::default()
         },
@@ -338,6 +339,7 @@ fn rc3b_p1_11_summer_gc_reclaims_rarity1_herbs_and_closed_quest_items() {
             id: "i3".to_owned(),
             kind: Some("material".to_owned()),
             rarity: Some(1),
+            tier: Some(1),
             extras: ex_done,
             ..ItemRecord::default()
         },
@@ -350,6 +352,7 @@ fn rc3b_p1_11_summer_gc_reclaims_rarity1_herbs_and_closed_quest_items() {
             id: "i4".to_owned(),
             kind: Some("material".to_owned()),
             rarity: Some(1),
+            tier: Some(1),
             extras: ex_live,
             ..ItemRecord::default()
         },

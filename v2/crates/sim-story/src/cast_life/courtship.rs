@@ -258,6 +258,7 @@ pub(super) fn tick_courtships(
                     allow_taboo: false,
                     authored: true,
                     allow_vow_break,
+                    deed: false,
                 },
             );
             if outcome.is_empty() {

@@ -3,12 +3,39 @@
 use sim_core::{IdKey, MAX_TABLE_ID, PersonId, SimError, SimResult};
 
 use super::checked_math::{
-    checked_counter_add, checked_escrow_whole_stones, checked_exact_ceiling, checked_f64_add,
-    checked_fractional_credit, checked_player_add, checked_player_sub, checked_source_balance,
+    MAX_EXACT_WHOLE_STONES, checked_book_cause, checked_counter_add, checked_escrow_whole_stones,
+    checked_exact_ceiling, checked_fractional_credit, checked_non_player_credit,
+    checked_player_add, checked_player_sub, checked_source_balance,
 };
-use super::{Holder, MarketKey, MoneyCause, MoneyLedger, check_holder_id, escrow, set_counter};
+use super::{
+    Holder, MarketKey, MoneyCause, MoneyLedger, NEGATIVE_BALANCE_TOLERANCE, check_holder_id,
+    escrow, set_counter,
+};
 
 impl MoneyLedger {
+    /// Fallible variant of [`Self::set_player_id_raw`] surfacing alias-absorption errors atomically.
+    pub fn try_set_player_id_raw(&mut self, player_id: Option<PersonId>) -> SimResult<()> {
+        let prev = self.player_id;
+        self.player_id = player_id;
+        if let Err(err) = self.try_absorb_player_aliases() {
+            self.player_id = prev;
+            return Err(err);
+        }
+        Ok(())
+    }
+
+    /// Fallible variant of [`Self::seed_balance`] rejecting `id > MAX_TABLE_ID` or invalid amounts.
+    pub fn try_seed_balance(&mut self, holder: &Holder, amount: f64) -> SimResult<()> {
+        check_holder_id(holder)?;
+        if !amount.is_finite() || amount < 0.0 {
+            return Err(SimError::Invariant {
+                reason: format!("invalid seed_balance amount {amount}"),
+            });
+        }
+        self.seed_balance(holder, amount);
+        Ok(())
+    }
+
     /// Folds anything filed under the active player's own person ID (`npc_balances` slot,
     /// `"pN"` escrow payer) into the player purse and `"player"` payer using checked math.
     ///
@@ -23,13 +50,13 @@ impl MoneyLedger {
             });
         }
         let stray = self.npc_slot(pid);
-        if !stray.is_finite() {
+        if !stray.is_finite() || stray < 0.0 {
             return Err(SimError::Invariant {
-                reason: format!("non-finite npc_balances slot for player '{pid}': {stray}"),
+                reason: format!("invalid npc_balances slot for player '{pid}': {stray}"),
             });
         }
         if stray != 0.0 {
-            let next_bal = checked_f64_add(self.player_balance, stray, "absorb_player_aliases")?;
+            let next_bal = checked_player_add(self.player_balance, stray, "absorb_player_aliases")?;
             self.player_balance = next_bal;
             self.set_npc_slot(pid, 0.0);
         }
@@ -42,16 +69,27 @@ impl MoneyLedger {
         let _ = self.try_absorb_player_aliases();
     }
 
-    /// Sums held escrow stones currently attributed to `payer` using checked arithmetic.
-    fn sum_escrow_for_payer(&self, payer: &str) -> SimResult<f64> {
-        let mut total = 0.0;
+    /// Sums held escrow stones currently attributed to `payer` in exact `i128` arithmetic.
+    fn sum_escrow_for_payer(&self, payer: &str) -> SimResult<i128> {
+        let mut total: i128 = 0;
         for (lot, hold) in self.escrow_held.iter() {
             if hold.payer == payer {
-                let amt = checked_escrow_whole_stones(
+                checked_escrow_whole_stones(
                     hold.whole_stones,
                     &format!("escrow hold on '{}'", lot.0),
                 )?;
-                total = checked_f64_add(total, amt, "migrate_player escrow sum")?;
+                total = total
+                    .checked_add(i128::from(hold.whole_stones))
+                    .ok_or_else(|| SimError::Invariant {
+                        reason: "migrate_player escrow sum overflow".to_owned(),
+                    })?;
+                if total > i128::from(MAX_EXACT_WHOLE_STONES) {
+                    return Err(SimError::Invariant {
+                        reason: format!(
+                            "migrate_player escrow sum {total} exceeds exact whole-stone ceiling {MAX_EXACT_WHOLE_STONES}"
+                        ),
+                    });
+                }
             }
         }
         Ok(total)
@@ -110,9 +148,9 @@ impl MoneyLedger {
         let mut stray_pid: Option<PersonId> = None;
         if let Some(pid) = self.player_id {
             let stray = self.npc_slot(pid);
-            if !stray.is_finite() {
+            if !stray.is_finite() || stray < 0.0 {
                 return Err(SimError::Invariant {
-                    reason: format!("non-finite npc_balances slot for player '{pid}': {stray}"),
+                    reason: format!("invalid npc_balances slot for player '{pid}': {stray}"),
                 });
             }
             if stray != 0.0 {
@@ -144,45 +182,55 @@ impl MoneyLedger {
             let base_old_npc = if stray_pid == Some(old_id) {
                 0.0
             } else {
-                checked_source_balance(self.npc_slot(old_id), "migrate_player old_npc")?
+                let raw = checked_source_balance(self.npc_slot(old_id), "migrate_player old_npc")?;
+                if raw < 0.0 {
+                    return Err(SimError::Invariant {
+                        reason: format!("negative old_npc balance in migrate_player: {raw}"),
+                    });
+                }
+                raw
             };
-            let next_old_npc = checked_f64_add(base_old_npc, old_purse, "migrate_player old_npc")?;
-            let old_npc_absorbed = next_old_npc == base_old_npc
-                && (old_purse >= 1e-12 || base_old_npc.abs() >= (1_i64 << 35) as f64);
-            if old_purse > 0.0
-                && (old_npc_absorbed || ((next_old_npc - base_old_npc) - old_purse).abs() > 1e-6)
-            {
-                return Err(SimError::Invariant {
-                    reason: format!(
-                        "migrate_player old_npc credit lost precision: {base_old_npc} + {old_purse} -> {next_old_npc}"
-                    ),
-                });
-            }
+            let next_old_npc =
+                checked_non_player_credit(base_old_npc, old_purse, "migrate_player old_npc")?;
             let player_held = self.sum_escrow_for_payer(escrow::PLAYER_TOKEN)?;
             let alias_held = if self.player_id == Some(old_id) {
                 self.sum_escrow_for_payer(&old_id.to_string())?
             } else {
-                0.0
+                0_i128
             };
-            let total_held = checked_f64_add(player_held, alias_held, "migrate_player old_held")?;
-            let out_delta = checked_f64_add(old_purse, total_held, "migrate_player out_delta")?;
+            let total_held_i128 =
+                player_held
+                    .checked_add(alias_held)
+                    .ok_or_else(|| SimError::Invariant {
+                        reason: "migrate_player old_held overflow".to_owned(),
+                    })?;
+            if total_held_i128 > i128::from(MAX_EXACT_WHOLE_STONES) {
+                return Err(SimError::Invariant {
+                    reason: format!(
+                        "migrate_player old_held {total_held_i128} exceeds exact whole-stone ceiling {MAX_EXACT_WHOLE_STONES}"
+                    ),
+                });
+            }
+            let total_held = total_held_i128 as f64;
+            let out_delta = checked_player_add(old_purse, total_held, "migrate_player out_delta")?;
             sim_player_net =
                 checked_player_sub(sim_player_net, out_delta, "migrate_player out player_net")?;
             old_npc_update = Some((old_id, next_old_npc));
         }
 
         if let Some(new_id) = to {
-            let new_purse =
+            let raw_new_purse =
                 checked_source_balance(self.npc_slot(new_id), "migrate_player new_purse")?;
-            if new_purse < 0.0 {
+            if raw_new_purse < -NEGATIVE_BALANCE_TOLERANCE {
                 return Err(SimError::Invariant {
-                    reason: format!("negative npc balance in migrate_player: {new_purse}"),
+                    reason: format!("negative npc balance in migrate_player: {raw_new_purse}"),
                 });
             }
+            let new_purse = raw_new_purse.max(0.0);
             sim_player_bal =
                 checked_player_add(sim_player_bal, new_purse, "migrate_player new_bal")?;
-            let new_held = self.sum_escrow_for_payer(&new_id.to_string())?;
-            let in_delta = checked_f64_add(new_purse, new_held, "migrate_player in_delta")?;
+            let new_held = self.sum_escrow_for_payer(&new_id.to_string())? as f64;
+            let in_delta = checked_player_add(new_purse, new_held, "migrate_player in_delta")?;
             sim_player_net =
                 checked_player_add(sim_player_net, in_delta, "migrate_player in player_net")?;
         }
@@ -261,17 +309,25 @@ impl MoneyLedger {
                 frac,
                 "settle_player_fractional_remainder pool",
             )?;
-            let next_moved = checked_counter_add(
-                &self.moved,
-                cause.as_key(),
-                frac,
-                "settle_player_fractional_remainder moved",
-            )?;
+            let cause_key = cause.as_key();
+            let next_moved = if cause_key.is_empty() {
+                None
+            } else {
+                Some(checked_counter_add(
+                    &self.moved,
+                    cause_key,
+                    frac,
+                    "settle_player_fractional_remainder moved",
+                )?)
+            };
             self.player_balance = whole;
             self.set_balance(&pool, next_pool);
             self.player_net = next_player_net;
-            set_counter(&mut self.moved, cause.as_key(), next_moved);
+            if let Some(next) = next_moved {
+                set_counter(&mut self.moved, cause_key, next);
+            }
         } else {
+            checked_book_cause(cause.as_key(), "settle_player_fractional_remainder burned")?;
             let cur_burned = self.burned.get(cause.as_key()).copied().unwrap_or(0.0);
             let next_burned = checked_fractional_credit(
                 cur_burned,
@@ -283,5 +339,53 @@ impl MoneyLedger {
             set_counter(&mut self.burned, cause.as_key(), next_burned);
         }
         Ok(frac)
+    }
+
+    /// Transfers up to `raw_amount` from `from` to `to` without dropping `from` below `floor`.
+    pub fn transfer_above_floor(
+        &mut self,
+        from: &Holder,
+        to: &Holder,
+        raw_amount: f64,
+        floor: f64,
+        cause: &MoneyCause,
+    ) -> SimResult<f64> {
+        self.check_attached_holder(from)?;
+        self.check_attached_holder(to)?;
+        if !raw_amount.is_finite() || raw_amount <= 0.0 || !floor.is_finite() {
+            return Ok(0.0);
+        }
+        let bal = checked_source_balance(self.balance(from), "transfer_above_floor")?;
+        let available = (bal - floor.max(0.0)).max(0.0);
+        let amt = raw_amount.min(available);
+        if amt <= 0.0 {
+            return Ok(0.0);
+        }
+        self.transfer(from, to, amt, cause)
+    }
+
+    /// Refunds a deposit to `person_id`, handling detached non-player holders without leaking `M`.
+    pub fn refund_person_deposit(
+        &mut self,
+        person_id: PersonId,
+        amount: f64,
+        source: &Holder,
+        cause: &MoneyCause,
+    ) -> SimResult<f64> {
+        self.check_attached_holder(source)?;
+        if !amount.is_finite() || amount <= 0.0 {
+            return Ok(0.0);
+        }
+        let target = if self.player_id == Some(person_id) {
+            Holder::Player
+        } else {
+            Holder::Npc(person_id)
+        };
+        let avail = checked_source_balance(self.balance(source), "refund_person_deposit")?;
+        let actual = amount.min(avail);
+        if actual <= 0.0 {
+            return Ok(0.0);
+        }
+        self.transfer(source, &target, actual, cause)
     }
 }

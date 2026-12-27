@@ -174,6 +174,10 @@ pub enum Command {
         #[serde(default)]
         #[ts(optional = nullable)]
         burn_life: Option<bool>,
+        /// Optional confirmation to attempt a bare breakthrough without pill/talisman (`IC-W16-M1-01`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        confirm_bare: Option<bool>,
     },
     /// Attempts the final ascension beyond the highest realm.
     AttemptAscension,
@@ -376,6 +380,11 @@ pub enum Command {
         /// Target person ID.
         person_id: String,
     },
+    /// Promotes an existing colocated disciple to a legal adopted child-heir (`IC-W16-M1-02`).
+    AdoptDiscipleAsChild {
+        /// Target disciple person ID.
+        person_id: String,
+    },
     /// Dispatches a disciple on an errand.
     DispatchDiscipleErrand {
         /// Disciple person ID.
@@ -566,6 +575,22 @@ pub enum Command {
         observer_start: bool,
         /// Storyteller preset slug.
         storyteller_preset: String,
+        /// Optional playthrough mode slug (`"mortal"`, `"continue"`, `"observer"`, ...; `IC-W16-M1-04`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        playthrough_mode: Option<String>,
+        /// Optional protagonist birth mode slug (`IC-W16-M1-04`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        birth_mode: Option<String>,
+        /// Optional heavenly tribulation toggle override (`IC-W16-M1-04`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        tribulation_enabled: Option<bool>,
+        /// Optional protagonist gender/sex token (`IC-W16-M1-04`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        gender: Option<String>,
     },
     /// Requests emitting a `TTD2` snapshot for persistence into `slot_id`.
     SaveToSlot {

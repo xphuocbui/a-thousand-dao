@@ -1,12 +1,9 @@
 /**
- * Extracted post-death and living action bar for `succession/route.tsx`.
+ * Sticky v1 bottom action bar for Succession (`V19` SU-03).
  *
- * Fixes RC508-P0-08 (always renders armed `end_playthrough { retire_peacefully: false }`
- * exit when `post_death`, plus explanation when `succeed_life` is unavailable),
- * RC508-P1-36 (explicit server-checked karma note when `karma_total`/`karma_cost` are absent),
- * and RC508-P3-20 (shows selected heir name on `btn-succession-confirm-succeed`).
- *
- * Strictly zero raw `#hex` literals — uses CSS custom properties from `rosewood.css`.
+ * Left: primary heir/mantle commit CTAs (`Pass Mantle`, `Default Heir`)
+ * Right: `Keep Watching World` (`Detach to Observer` w/ `badge_observer_eye.png`),
+ * `Retire Peacefully`, `Finalize Sandbox Death`, and `End this playthrough`.
  */
 
 import {
@@ -16,6 +13,10 @@ import {
   type UiLang,
   type WindowCommandResult,
 } from "../../components/index.js";
+import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
+import { doesModeBlockContinue, resolveRetireNavigationFlags } from "./succession_logic.js";
+
+export { doesModeBlockContinue, resolveRetireNavigationFlags };
 
 export type SuccessionArmedAction =
   | "succeed"
@@ -52,10 +53,7 @@ export interface SuccessionActionBarProps {
   ) => Promise<void>;
 }
 
-import { doesModeBlockContinue } from "./succession_logic.js";
-export { doesModeBlockContinue };
-
-/** Armed action controls for Succession & post-death recovery exits. */
+/** Pinned sticky bottom action bar mounted inside `<FullScreenParchmentShell footer={...}>`. */
 export function SuccessionActionBar({
   postDeath,
   sandboxActive,
@@ -85,11 +83,51 @@ export function SuccessionActionBar({
     postDeath &&
     (modeBlocksContinue || heirCount === 0 || insufficientKarma || karmaTotal === null);
 
+  const succeedDisabled = actionDisabled || !postDeath || activeHeirId === null || insufficientKarma || modeBlocksContinue;
+  const succeedReason = !postDeath
+    ? uiText(lang, "Passing the mantle becomes available once this life concludes.", "Truyền vị chỉ mở sau khi kiếp này khép lại.", "此世终结后方可传位给继承人。")
+    : modeBlocksContinue
+      ? uiText(lang, `Heir succession is unavailable in ${playthroughMode ?? "this"} mode.`, "Chế độ chơi hiện tại không cho phép truyền vị.", "当前模式不支持继承传位。")
+      : activeHeirId === null
+        ? uiText(lang, "Select an eligible heir in the left column first.", "Hãy chọn một người kế vị hợp lệ ở cột trái trước.", "请先在左侧选择一名合格继承人。")
+        : insufficientKarma
+          ? uiText(lang, `Insufficient Karma (${karmaTotal} / ${activeHeirKarmaCost}) to pass the mantle.`, `Không đủ nghiệp lực (${karmaTotal} / ${activeHeirKarmaCost}).`, `业力不足（${karmaTotal} / ${activeHeirKarmaCost}）。`)
+          : null;
+  const succeedTip = createTooltipTriggerProps<HTMLSpanElement>({
+    entityKey: "ui:succession:pass-mantle",
+    inlineFallback: succeedReason !== null ? buildInlineTooltip("ui:succession:pass-mantle", uiText(lang, "Pass Mantle Locked", "Chưa Thể Truyền Vị", "暂不可传位"), succeedReason) : undefined,
+    disabled: succeedReason === null,
+  });
+  const defaultHeirDisabled = actionDisabled || !postDeath || heirCount === 0 || modeBlocksContinue || defaultHeirInsufficientKarma;
+  const defaultHeirReason = !postDeath
+    ? uiText(lang, "Available only after death to pass the mantle to the eldest living heir.", "Chỉ khả dụng sau khi viên tịch để truyền vị cho trưởng tử/đệ tử.", "仅于身陨后可用，传位予最长在世继承人。")
+    : defaultHeirInsufficientKarma
+      ? uiText(lang, "Insufficient Karma for the default heir.", "Không đủ nghiệp lực cho người kế vị mặc định.", "业力不足以传位予默认继承人。")
+      : modeBlocksContinue
+        ? uiText(lang, "Heir succession is disabled in this mode.", "Chế độ này không hỗ trợ kế vị.", "当前模式不支持继承。")
+        : null;
+  const defaultHeirTip = createTooltipTriggerProps<HTMLSpanElement>({
+    entityKey: "ui:succession:default-heir",
+    inlineFallback: defaultHeirReason !== null ? buildInlineTooltip("ui:succession:default-heir", uiText(lang, "Default Heir Locked", "Kế Vị Mặc Định Đang Khóa", "默认继承未解锁"), defaultHeirReason) : undefined,
+    disabled: defaultHeirReason === null,
+  });
+  const retireTip = createTooltipTriggerProps<HTMLSpanElement>({
+    entityKey: "ui:succession:retire",
+    inlineFallback: !canRetirePeacefully
+      ? buildInlineTooltip(
+          "ui:succession:retire",
+          uiText(lang, "Peaceful Retirement Locked", "Chưa Đủ Điều Kiện Quy Ẩn", "暂不可安然归隐"),
+          uiText(lang, "Reach elder years or peak mortal cultivation to retire peacefully.", "Cần đạt tuổi già hoặc đỉnh cảnh giới phàm trần để quy ẩn thanh nhàn.", "须达暮年或凡境巅峰方可安然归隐。"),
+        )
+      : undefined,
+    disabled: canRetirePeacefully,
+  });
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+    <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 6 }}>
       {showSucceedHint && (
         <div
-          style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontStyle: "italic" }}
+          style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)", fontStyle: "italic" }}
           data-testid="succession-eligibility-note"
         >
           {modeBlocksContinue
@@ -102,23 +140,23 @@ export function SuccessionActionBar({
                 )
               : uiText(
                   lang,
-                  `Heir succession requires Continue mode (current: ${playthroughMode}). Choose End Playthrough / Begin New Life to return to Title.`,
-                  `Truyền vị chỉ mở trong chế độ Tiếp Tục (hiện tại: ${playthroughMode}). Chọn Kết Thúc / Bắt Đầu Kiếp Mới để về màn hình chính.`,
-                  `继承需要续玩模式（当前：${playthroughMode}）。可选择结束本局/重开新世返回标题。`,
+                  `Heir succession requires Continue mode (current: ${playthroughMode}). Choose End Playthrough to return to Title.`,
+                  `Truyền vị chỉ mở trong chế độ Tiếp Tục (hiện tại: ${playthroughMode}).`,
+                  `继承需要续玩模式（当前：${playthroughMode}）。`,
                 )
             : heirCount === 0
               ? uiText(
                   lang,
                   "No eligible heirs exist. End Playthrough to begin a new life or detach to Observer mode.",
-                  "Không có người kế vị hợp lệ. Hãy kết thúc kiếp này để bắt đầu lại hoặc chuyển sang Quan Sát.",
+                  "Không có người kế vị hợp lệ. Hãy kết thúc kiếp này hoặc chuyển sang Quan Sát.",
                   "无可用继承人。请结束本局开启新世，或转为观察模式。",
                 )
               : insufficientKarma
                 ? uiText(
                     lang,
-                    `Insufficient Karma (${karmaTotal} / ${activeHeirKarmaCost}) for this heir. Select another heir or End Playthrough.`,
-                    `Không đủ nghiệp lực (${karmaTotal} / ${activeHeirKarmaCost}). Hãy chọn người khác hoặc kết thúc kiếp này.`,
-                    `业力不足（${karmaTotal} / ${activeHeirKarmaCost}）。请选择其他继承人或结束本局。`,
+                    `Insufficient Karma (${karmaTotal} / ${activeHeirKarmaCost}) for this heir.`,
+                    `Không đủ nghiệp lực (${karmaTotal} / ${activeHeirKarmaCost}).`,
+                    `业力不足（${karmaTotal} / ${activeHeirKarmaCost}）。`,
                   )
                 : uiText(
                     lang,
@@ -129,9 +167,9 @@ export function SuccessionActionBar({
         </div>
       )}
 
-      <div style={FILTER_ROW_STYLE}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
         {armedAction !== null ? (
-          <>
+          <div style={FILTER_ROW_STYLE}>
             <button
               type="button"
               className="ttd-btn ttd-btn-compact ttd-btn-commit"
@@ -145,7 +183,13 @@ export function SuccessionActionBar({
                 } else if (act === "default_heir") {
                   void onRunAction(() => dispatchWindowCommand({ kind: "succeed_life", heir_id: null }), true, true, false);
                 } else if (act === "retire") {
-                  void onRunAction(() => dispatchWindowCommand({ kind: "end_playthrough", retire_peacefully: true }), false, true, true);
+                  const nav = resolveRetireNavigationFlags(playthroughMode);
+                  void onRunAction(
+                    () => dispatchWindowCommand({ kind: "end_playthrough", retire_peacefully: true }),
+                    false,
+                    nav.exitOnSuccess,
+                    nav.openTitleOnSuccess,
+                  );
                 } else if (act === "end_playthrough") {
                   void onRunAction(() => dispatchWindowCommand({ kind: "end_playthrough", retire_peacefully: false }), false, true, true);
                 } else if (act === "detach") {
@@ -156,159 +200,115 @@ export function SuccessionActionBar({
               }}
             >
               {armedAction === "succeed" && activeHeirName !== null
-                ? uiText(
-                    lang,
-                    `Confirm: Pass Mantle to ${activeHeirName}`,
-                    `Xác nhận: Truyền vị cho ${activeHeirName}`,
-                    `确认：传位给 ${activeHeirName}`,
-                  )
+                ? uiText(lang, `Confirm: Pass Mantle to ${activeHeirName}`, `Xác nhận: Truyền vị cho ${activeHeirName}`, `确认：传位给 ${activeHeirName}`)
                 : armedAction === "default_heir"
-                  ? uiText(
-                      lang,
-                      "Confirm: Pass Mantle to Default Heir",
-                      "Xác nhận: Kế vị mặc định",
-                      "确认：由默认继承人继位",
-                    )
+                  ? uiText(lang, "Confirm: Pass Mantle to Default Heir", "Xác nhận: Kế vị mặc định", "确认：由默认继承人继位")
                   : armedAction === "retire"
-                    ? uiText(
-                        lang,
-                        "Confirm: Retire Peacefully & End Life",
-                        "Xác nhận: Quy ẩn thanh nhàn",
-                        "确认：安然归隐并结束此世",
-                      )
+                    ? uiText(lang, "Confirm: Retire Peacefully & End Life", "Xác nhận: Quy ẩn thanh nhàn", "确认：安然归隐并结束此世")
                     : armedAction === "end_playthrough"
-                      ? uiText(
-                          lang,
-                          "Confirm: End Playthrough & New Life",
-                          "Xác nhận: Kết thúc & Kiếp mới",
-                          "确认：结束本局并重开新世",
-                        )
+                      ? uiText(lang, "Confirm: End Playthrough & New Life", "Xác nhận: Kết thúc & Kiếp mới", "确认：结束本局并重开新世")
                       : armedAction === "detach"
-                        ? uiText(
-                            lang,
-                            "Confirm: Detach to Observer Mode",
-                            "Xác nhận: Chuyển sang Quan Sát",
-                            "确认：转为观察模式",
-                          )
-                        : uiText(
-                            lang,
-                            "Confirm: Finalize Sandbox Death",
-                            "Xác nhận: Kết thúc kiếp Sandbox",
-                            "确认：结算沙盒身陨",
-                          )}
+                        ? uiText(lang, "Confirm: Detach to Observer Mode", "Xác nhận: Chuyển sang Quan Sát", "确认：转为观察模式")
+                        : uiText(lang, "Confirm: Finalize Sandbox Death", "Xác nhận: Kết thúc kiếp Sandbox", "确认：结算沙盒身陨")}
             </button>
-            <button type="button" className="ttd-btn ttd-btn-compact" disabled={busyCmd} onClick={() => onArm(null)}>
+            <button type="button" className="ttd-v1-footer-btn" disabled={busyCmd} onClick={() => onArm(null)}>
               {uiText(lang, "Cancel", "Hủy", "取消")}
             </button>
-          </>
+          </div>
         ) : (
           <>
-            <button
-              type="button"
-              className="ttd-btn ttd-btn-compact ttd-btn-commit"
-              disabled={actionDisabled || !postDeath || activeHeirId === null || insufficientKarma || modeBlocksContinue}
-              title={
-                !postDeath
-                  ? uiText(lang, "Succession activates only after the current life ends.", "Truyền thừa chỉ mở sau khi kết thúc kiếp hiện tại.", "须于此世终结后开启传承。")
-                  : modeBlocksContinue
-                    ? uiText(lang, "Current playthrough mode does not permit heir succession.", "Chế độ hiện tại không cho phép truyền vị.", "当前模式不支持继承传位。")
-                    : insufficientKarma
-                      ? uiText(lang, `Insufficient Karma (${karmaTotal} / ${activeHeirKarmaCost}).`, `Không đủ nghiệp lực (${karmaTotal} / ${activeHeirKarmaCost}).`, `业力不足 (${karmaTotal} / ${activeHeirKarmaCost})。`)
-                      : undefined
-              }
-              data-testid="btn-succession-succeed"
-              onClick={() => onArm("succeed")}
-            >
-              {activeHeirId !== null
-                ? activeHeirKarmaCost !== null
-                  ? uiText(lang, `Pass Mantle (Karma ${activeHeirKarmaCost})`, `Truyền Vị (Nghiệp ${activeHeirKarmaCost})`, `传位（业力 ${activeHeirKarmaCost}）`)
-                  : uiText(lang, "Pass Mantle to Heir", "Truyền Vị Cho Người Kế Thừa", "传位给继承人")
-                : uiText(lang, "No Eligible Heir", "Chưa Có Người Kế Vị", "暂无继承人")}
-            </button>
-            <button
-              type="button"
-              className="ttd-btn ttd-btn-compact"
-              disabled={actionDisabled || !postDeath || heirCount === 0 || modeBlocksContinue || defaultHeirInsufficientKarma}
-              title={
-                !postDeath
-                  ? uiText(lang, "Available only after death; selects eldest living heir.", "Chỉ mở sau khi mất; chọn người kế vị trưởng.", "仅身陨后可用；默认选择长嗣。")
-                  : modeBlocksContinue
-                    ? uiText(lang, "Current playthrough mode does not permit heir succession.", "Chế độ hiện tại không cho phép truyền vị.", "当前模式不支持继承传位。")
-                    : heirCount === 0
-                      ? uiText(lang, "No eligible heirs found for default succession.", "Không có truyền nhân hợp lệ để kế vị.", "暂无符合条件的默认继承人。")
-                      : defaultHeirInsufficientKarma
-                        ? uiText(lang, `Insufficient Karma (${karmaTotal} / ${defaultHeirKarmaCost}) for default heir.`, `Không đủ nghiệp lực (${karmaTotal} / ${defaultHeirKarmaCost}) cho người kế vị mặc định.`, `业力不足（${karmaTotal} / ${defaultHeirKarmaCost}），无法启用默认继承。`)
-                        : uiText(lang, "Passes estate to eldest living heir.", "Truyền di sản cho người kế vị trưởng.", "将遗泽传给最长在世继承人。")
-              }
-              data-testid="btn-succession-default-heir"
-              onClick={() => onArm("default_heir")}
-            >
-              {uiText(lang, "Default Heir (Eldest / Living)", "Kế Vị Mặc Định (Trưởng / Sống)", "默认继承（长嗣/在世）")}
-            </button>
-            {postDeath && (
-              <button
-                type="button"
-                className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                disabled={actionDisabled}
-                data-testid="btn-succession-end-playthrough"
-                onClick={() => onArm("end_playthrough")}
-              >
-                {uiText(lang, "End Playthrough / Begin New Life", "Kết Thúc / Bắt Đầu Kiếp Mới", "结束本局 / 开启新世")}
-              </button>
-            )}
-            {!postDeath && (
-              <button
-                type="button"
-                className="ttd-btn ttd-btn-compact"
-                disabled={actionDisabled || !canRetirePeacefully}
-                title={
-                  !canRetirePeacefully
-                    ? uiText(
-                        lang,
-                        "Peaceful retirement requires Deity Transformation (realm 4+) and level 110+.",
-                        "Quy ẩn yêu cầu Hóa Thần (cảnh giới 4+) và cấp 110+.",
-                        "归隐须达化神境（第4境以上）且等级达110级以上。",
-                      )
-                    : undefined
-                }
-                data-testid="btn-succession-retire"
-                onClick={() => onArm("retire")}
-              >
-                {uiText(lang, "Retire Peacefully", "Quy Ẩn Thanh Nhàn", "安然归隐")}
-              </button>
-            )}
-            {!postDeath && (
-              <button
-                type="button"
-                className="ttd-btn ttd-btn-compact"
-                data-testid="btn-succession-close-alive"
-                onClick={onLivingExit}
-              >
-                {uiText(lang, "Close", "Đóng", "关闭")}
-              </button>
-            )}
-            {canDetachObserver && (
-              <button
-                type="button"
-                className="ttd-btn ttd-btn-compact"
-                disabled={actionDisabled}
-                data-testid="btn-succession-detach-observer"
-                onClick={() => onArm("detach")}
-              >
-                {uiText(lang, "Detach to Observer", "Chuyển Sang Quan Sát", "转为观察模式")}
-              </button>
-            )}
-            {sandboxActive && postDeath && (
-              <button
-                type="button"
-                className="ttd-btn ttd-btn-compact"
-                disabled={actionDisabled}
-                data-testid="btn-succession-finalize-sandbox"
-                onClick={() => onArm("sandbox")}
-              >
-                {uiText(lang, "Finalize Sandbox Death", "Kết Thúc Sandbox", "结算沙盒身陨")}
-              </button>
-            )}
+            {/* Left Commit Group */}
+            <div style={FILTER_ROW_STYLE}>
+              <span style={{ display: "inline-flex" }} {...succeedTip}>
+                <button
+                  type="button"
+                  className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                  disabled={succeedDisabled}
+                  data-testid="btn-succession-succeed"
+                  onClick={() => onArm("succeed")}
+                >
+                  {activeHeirId !== null
+                    ? activeHeirKarmaCost !== null
+                      ? uiText(lang, `Pass Mantle (Karma ${activeHeirKarmaCost})`, `Truyền Vị (Nghiệp ${activeHeirKarmaCost})`, `传位（业力 ${activeHeirKarmaCost}）`)
+                      : uiText(lang, "Pass Mantle to Heir", "Truyền Vị Cho Người Kế Thừa", "传位给继承人")
+                    : uiText(lang, "Select an heir or rebirth option", "Chọn người kế vị hoặc luân hồi", "选择继承人或转世")}
+                </button>
+              </span>
+              {heirCount > 0 && (
+                <span style={{ display: "inline-flex" }} {...defaultHeirTip}>
+                  <button
+                    type="button"
+                    className="ttd-v1-footer-btn"
+                    disabled={defaultHeirDisabled}
+                    data-testid="btn-succession-default-heir"
+                    onClick={() => onArm("default_heir")}
+                  >
+                    {uiText(lang, "Default Heir (Eldest / Living)", "Kế Vị Mặc Định (Trưởng / Sống)", "默认继承（长嗣/在世）")}
+                  </button>
+                </span>
+              )}
+            </div>
+
+            {/* Right Observer / End / Retire Group */}
+            <div style={FILTER_ROW_STYLE}>
+              {canDetachObserver && (
+                <button
+                  type="button"
+                  className="ttd-v1-footer-btn"
+                  disabled={actionDisabled}
+                  data-testid="btn-succession-detach-observer"
+                  onClick={() => onArm("detach")}
+                >
+                  <img src="/assets/icons/ui/badge_observer_eye.png" alt="" aria-hidden="true" width={15} height={15} decoding="sync" />
+                  <span>{uiText(lang, "Keep Watching World (Detach to Observer)", "Tiếp Tục Quan Sát Thế Gian", "继续观世（观察模式）")}</span>
+                </button>
+              )}
+              {!postDeath && (
+                <span style={{ display: "inline-flex" }} {...retireTip}>
+                  <button
+                    type="button"
+                    className="ttd-v1-footer-btn"
+                    disabled={actionDisabled || !canRetirePeacefully}
+                    data-testid="btn-succession-retire"
+                    onClick={() => onArm("retire")}
+                  >
+                    {uiText(lang, "Retire Peacefully", "Quy Ẩn Thanh Nhàn", "安然归隐")}
+                  </button>
+                </span>
+              )}
+              {!postDeath && (
+                <button
+                  type="button"
+                  className="ttd-v1-footer-btn"
+                  data-testid="btn-succession-close-alive"
+                  onClick={onLivingExit}
+                >
+                  {uiText(lang, "Close", "Đóng", "关闭")}
+                </button>
+              )}
+              {sandboxActive && postDeath && (
+                <button
+                  type="button"
+                  className="ttd-v1-footer-btn"
+                  disabled={actionDisabled}
+                  data-testid="btn-succession-finalize-sandbox"
+                  onClick={() => onArm("sandbox")}
+                >
+                  {uiText(lang, "Finalize Sandbox Death", "Kết Thúc Sandbox", "结算沙盒身陨")}
+                </button>
+              )}
+              {postDeath && (
+                <button
+                  type="button"
+                  className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                  disabled={actionDisabled}
+                  data-testid="btn-succession-end-playthrough"
+                  onClick={() => onArm("end_playthrough")}
+                >
+                  {uiText(lang, "End this playthrough", "Kết Thúc Lượt Chơi Này", "结束本局")}
+                </button>
+              )}
+            </div>
           </>
         )}
       </div>

@@ -3,11 +3,29 @@
 //! `"arcs"` saves (`IC-M2-05`, `RC6-04-P1-44`).
 
 use serde_json::{Map, Value, json};
-use sim_core::{GodotPcg32, OrdMap, PersonId};
+use sim_core::{OrdMap, PersonId};
 use sim_state::WorldDb;
-use sim_world::tick_ctx::{ActorClaims, TickCtx};
+use sim_world::tick_ctx::ActorClaims;
 
-use super::{ARC_FAMILIES, ArcRecord, CLAIM_OWNER, is_protected_close_bond_pair};
+use super::{ArcRecord, CLAIM_OWNER, arcs_seed};
+
+/// Shared filter deciding whether a legacy `w_npc_arcs["arcs"]` row may be loaded or migrated
+/// when canonical `w_npc_arcs["active"]` is present (`RC16-4B-P2-13`).
+fn should_migrate_legacy_arc(has_active_key: bool, obj: &Map<String, Value>) -> bool {
+    !has_active_key || obj.get("divine").and_then(Value::as_bool) == Some(true)
+}
+
+/// Batched persistence payload passed to [`apply_arc_updates`].
+pub(super) struct ArcUpdateBatch {
+    pub dirty_updates: Vec<ArcRecord>,
+    pub new_arcs: Vec<ArcRecord>,
+    pub claim_writes: Vec<(String, String, i64)>,
+    pub claim_clears: Vec<(String, String)>,
+    pub fallback_reasons: OrdMap<String, String>,
+    pub recent_closed_cap: usize,
+    pub abs_season: i64,
+    pub pair_cooldown_seasons: i64,
+}
 
 /// Parses one JSON arc object in either Y200 (`arc_id`, `roles.{lead_a,lead_b}`,
 /// `stage_entered_season`) or legacy v2 (`id`, `lead_a`, `lead_b`, `stage_started_season`) form.
@@ -283,9 +301,7 @@ pub(super) fn load_active_arcs(db: &WorldDb) -> Vec<ArcRecord> {
             let Some(obj) = val.as_object() else {
                 continue;
             };
-            // When canonical `"active"` exists, only pull unseen `divine == true` seeds from `"arcs"`.
-            let is_divine = obj.get("divine").and_then(Value::as_bool) == Some(true);
-            if has_active_key && !is_divine {
+            if !should_migrate_legacy_arc(has_active_key, obj) {
                 continue;
             }
             if let Some(rec) = parse_arc_record(obj)
@@ -359,19 +375,23 @@ fn to_legacy_mirror_json(arc: &ArcRecord, fallback_reason: Option<&str>) -> Valu
 }
 
 /// Persists updated/newly seeded arcs to canonical `w_npc_arcs["active"]`, maintains
-/// `"recent_closed_ids"`, lifetime timeout counters (`IC-W15-M3-01`), compatibility `"arcs"`
-/// mirror, and `(pid, arc_id)`-keyed `"actor_claims"` (`RC15-4B-P0-01`).
-pub(super) fn apply_arc_updates(
-    db: &mut WorldDb,
-    dirty_updates: Vec<ArcRecord>,
-    new_arcs: Vec<ArcRecord>,
-    claim_writes: Vec<(String, String, i64)>,
-    claim_clears: Vec<(String, String)>,
-    fallback_reasons: OrdMap<String, String>,
-    recent_closed_cap: usize,
-) {
+/// `"recent_closed_ids"`, lifetime timeout counters (`IC-W15-M3-01`), `"pair_cooldowns"`
+/// (`RC16-4B-P2-14`), compatibility `"arcs"` mirror, and ownership-checked `"actor_claims"`
+/// (`RC15-4B-P0-01`, `RC16-4B-P1-09`, `RC16-4B-P2-13`).
+pub(super) fn apply_arc_updates(db: &mut WorldDb, batch: ArcUpdateBatch) {
+    let ArcUpdateBatch {
+        dirty_updates,
+        new_arcs,
+        claim_writes,
+        claim_clears,
+        fallback_reasons,
+        recent_closed_cap,
+        abs_season,
+        pair_cooldown_seasons,
+    } = batch;
     let cap = recent_closed_cap.max(1);
     let map = db.world.w_npc_arcs.get_or_insert_with(OrdMap::new);
+    let has_active_key = map.get("active").is_some_and(Value::is_array);
 
     // Index existing active entries by `arc_id` so extra Y200 metadata survives updates.
     let mut active_by_id: OrdMap<String, Map<String, Value>> = OrdMap::new();
@@ -424,6 +444,7 @@ pub(super) fn apply_arc_updates(
         .and_then(read_i64_any)
         .unwrap_or(0)
         .max(0) as u64;
+    let mut newly_closed_pairs: Vec<(PersonId, PersonId)> = Vec::new();
 
     let mut updated_ids: OrdMap<String, ()> = OrdMap::new();
     for arc in dirty_updates {
@@ -437,6 +458,12 @@ pub(super) fn apply_arc_updates(
         } else {
             let reason = fallback_reasons.get(&arc.id).map(String::as_str);
             active_by_id.shift_remove(&arc.id);
+            if let (Ok(pa), Ok(pb)) = (
+                arc.lead_a.parse::<PersonId>(),
+                arc.lead_b.parse::<PersonId>(),
+            ) {
+                newly_closed_pairs.push((pa, pb));
+            }
             if !closed_ids.iter().any(|s| s == &arc.id) {
                 closed_ids.push(arc.id.clone());
                 closed_total += 1;
@@ -456,6 +483,12 @@ pub(super) fn apply_arc_updates(
             }
         } else {
             let reason = fallback_reasons.get(&arc.id).map(String::as_str);
+            if let (Ok(pa), Ok(pb)) = (
+                arc.lead_a.parse::<PersonId>(),
+                arc.lead_b.parse::<PersonId>(),
+            ) {
+                newly_closed_pairs.push((pa, pb));
+            }
             if !closed_ids.iter().any(|s| s == &arc.id) {
                 closed_ids.push(arc.id.clone());
                 closed_total += 1;
@@ -467,10 +500,11 @@ pub(super) fn apply_arc_updates(
         }
     }
 
-    // Preserve any un-updated legacy active entries by migrating them into canonical `"active"`.
+    // Preserve only eligible legacy active entries (`RC16-4B-P2-13`: match `load_active_arcs`).
     if let Some(arr) = map.get("arcs").and_then(Value::as_array) {
         for v in arr {
             if let Some(obj) = v.as_object()
+                && should_migrate_legacy_arc(has_active_key, obj)
                 && let Some(rec) = parse_arc_record(obj)
                 && !updated_ids.contains_key(&rec.id)
                 && !active_by_id.contains_key(&rec.id)
@@ -513,18 +547,26 @@ pub(super) fn apply_arc_updates(
         json!(fallback_timeout_total),
     );
 
+    if !newly_closed_pairs.is_empty() {
+        let mut cd_map = map
+            .get("pair_cooldowns")
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        cd_map.retain(|_, v| read_i64_any(v).is_some_and(|u| u > abs_season));
+        let cd_until = abs_season + pair_cooldown_seasons.max(1);
+        for (pa, pb) in newly_closed_pairs {
+            cd_map.insert(arcs_seed::pair_cooldown_key(pa, pb), json!(cd_until));
+        }
+        map.insert("pair_cooldowns".to_owned(), Value::Object(cd_map));
+    }
+
     if !claim_writes.is_empty() || !claim_clears.is_empty() {
         let mut ac = map
             .get("actor_claims")
             .and_then(Value::as_object)
             .cloned()
             .unwrap_or_default();
-        for (pid, arc_id, until) in claim_writes {
-            ac.insert(
-                pid,
-                json!({ "owner": CLAIM_OWNER, "ref_id": arc_id, "until_season": until }),
-            );
-        }
         for (pid, closed_arc_id) in claim_clears {
             let matches_closed = ac.get(&pid).is_some_and(|entry| {
                 let cur_ref = entry.get("ref_id").and_then(Value::as_str).unwrap_or("");
@@ -533,6 +575,27 @@ pub(super) fn apply_arc_updates(
             });
             if matches_closed {
                 ac.remove(&pid);
+            }
+        }
+        for (pid, arc_id, until) in claim_writes {
+            // `RC16-4B-P1-09`: never overwrite an active claim owned by another subsystem or arc.
+            let blocked_by_other = ac.get(&pid).is_some_and(|entry| {
+                let cur_until = entry
+                    .get("until_season")
+                    .and_then(read_i64_any)
+                    .unwrap_or(-1);
+                if cur_until < abs_season {
+                    return false;
+                }
+                let cur_ref = entry.get("ref_id").and_then(Value::as_str).unwrap_or("");
+                let cur_owner = entry.get("owner").and_then(Value::as_str).unwrap_or("");
+                !(cur_ref == arc_id || (cur_ref.is_empty() && cur_owner == CLAIM_OWNER))
+            });
+            if !blocked_by_other {
+                ac.insert(
+                    pid,
+                    json!({ "owner": CLAIM_OWNER, "ref_id": arc_id, "until_season": until }),
+                );
             }
         }
         map.insert("actor_claims".to_owned(), Value::Object(ac));
@@ -582,176 +645,4 @@ pub(super) fn has_pending_ket_nghia_tie(db: &WorldDb, pid_a: PersonId, pid_b: Pe
         }
     }
     false
-}
-
-/// Prefers co-located -> same-region -> tied -> fallback partners via keyed RNG (`RC6-04-P3-13`).
-pub(super) fn pick_forced_arc_partner(
-    db: &WorldDb,
-    pa: PersonId,
-    fam: &str,
-    pool: &[PersonId],
-    claims: &ActorClaims,
-    ctx: &TickCtx,
-) -> Option<PersonId> {
-    let pa_loc = db.people.get(pa).and_then(|p| p.location_id.as_deref());
-    let pa_reg = pa_loc
-        .and_then(crate::data_cache::parse_place_id_any)
-        .and_then(|id| db.places.get(id))
-        .and_then(|pl| pl.region_id.as_deref());
-    let (mut coloc, mut same_reg, mut tied, mut fallback) =
-        (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-    for &pid in pool {
-        if pid == pa || claims.is_claimed(pid, None) || is_protected_close_bond_pair(db, pa, pid) {
-            continue;
-        }
-        // `RC4B-P2-10`: enforce marriage eligibility on forced `forbidden_bond` arcs too.
-        if fam == "forbidden_bond"
-            && !crate::cast_life::marriages::can_pair_marry_ex(db, pa, pid, ctx.player_id, false)
-        {
-            continue;
-        }
-        let p_loc = db.people.get(pid).and_then(|p| p.location_id.as_deref());
-        if pa_loc.is_some_and(|l| !l.is_empty() && p_loc == Some(l)) {
-            coloc.push(pid);
-            continue;
-        }
-        let p_reg = p_loc
-            .and_then(crate::data_cache::parse_place_id_any)
-            .and_then(|id| db.places.get(id))
-            .and_then(|pl| pl.region_id.as_deref());
-        if pa_reg.is_some_and(|r| !r.is_empty() && p_reg == Some(r)) {
-            same_reg.push(pid);
-            continue;
-        }
-        if db.tie_by_pair(pa, pid).is_some() {
-            tied.push(pid);
-            continue;
-        }
-        fallback.push(pid);
-    }
-    let chosen = if !coloc.is_empty() {
-        coloc
-    } else if !same_reg.is_empty() {
-        same_reg
-    } else if !tied.is_empty() {
-        tied
-    } else {
-        fallback
-    };
-    if chosen.is_empty() {
-        return None;
-    }
-    let mut lrng = GodotPcg32::keyed(
-        ctx.seed,
-        &format!(
-            "arc_forced_partner:{}:{}:{}",
-            ctx.abs_season,
-            pa.as_u32(),
-            fam
-        ),
-    );
-    Some(chosen[lrng.rand_bounded(chosen.len() as u32) as usize])
-}
-
-pub(super) fn pick_new_arc_pair_from_pool(
-    db: &WorldDb,
-    pool: &mut [PersonId],
-    claims: &ActorClaims,
-    ctx: &TickCtx,
-    seed_idx: usize,
-) -> Option<(PersonId, PersonId, &'static str)> {
-    if pool.len() < 2 {
-        return None;
-    }
-    if !pool.is_sorted_by(|a, b| a.cmp_numeric(*b).is_le()) {
-        pool.sort_by(|a, b| a.cmp_numeric(*b));
-    }
-    let mut lrng = GodotPcg32::keyed(
-        ctx.seed,
-        &format!("arc_seed:{}:{}:{}", ctx.year, ctx.season, seed_idx),
-    );
-    let fam = ARC_FAMILIES[lrng.rand_bounded(ARC_FAMILIES.len() as u32) as usize];
-    for _ in 0..16 {
-        let i = lrng.rand_bounded(pool.len() as u32) as usize;
-        let j = lrng.rand_bounded(pool.len() as u32) as usize;
-        if i == j {
-            continue;
-        }
-        let (a, b) = (pool[i], pool[j]);
-        if claims.is_claimed(a, None) || claims.is_claimed(b, None) {
-            continue;
-        }
-        if is_protected_close_bond_pair(db, a, b) {
-            continue;
-        }
-        if !pair_matches_family_filters(db, a, b, fam, ctx.player_id) {
-            continue;
-        }
-        return Some((a, b, fam));
-    }
-    None
-}
-
-/// Evaluates per-family partner constraints from `npc_emergent_arcs.json` (`RC4B-P2-25`).
-pub(super) fn pair_matches_family_filters(
-    db: &WorldDb,
-    a: PersonId,
-    b: PersonId,
-    fam: &str,
-    player_id: Option<PersonId>,
-) -> bool {
-    let (Some(pa), Some(pb)) = (db.people.get(a), db.people.get(b)) else {
-        return false;
-    };
-    let (min_realm, allows_same_sect, requires_hostility, is_romance, prefers_sect) =
-        if let Some(cached) = crate::data_cache::get_cached_story_data()
-            && let Some(fdef) = cached.npc_emergent_arcs.families.get_by_key(fam)
-        {
-            (
-                i64::from(fdef.min_realm),
-                fdef.allows_same_sect,
-                fdef.requires_tie_or_hostility.unwrap_or(false),
-                fdef.is_romance || fdef.respects_celibate,
-                fdef.prefers_sect_member,
-            )
-        } else {
-            match fam {
-                "forbidden_bond" => (0, None, false, true, false),
-                "relic_scramble" => (1, None, false, false, false),
-                "sect_schism" => (1, None, false, false, true),
-                _ => (0, None, false, false, false),
-            }
-        };
-    if pa.realm_index < min_realm || pb.realm_index < min_realm {
-        return false;
-    }
-    if is_romance && !crate::cast_life::marriages::can_pair_marry_ex(db, a, b, player_id, false) {
-        return false;
-    }
-    let sa = pa.sect_id.as_deref().unwrap_or("");
-    let sb = pb.sect_id.as_deref().unwrap_or("");
-    if allows_same_sect == Some(false) && !sa.is_empty() && sa == sb {
-        return false;
-    }
-    if prefers_sect && (sa.is_empty() || sb.is_empty()) {
-        return false;
-    }
-    if requires_hostility {
-        let has_tie = db.tie_by_pair(a, b).is_some();
-        let at_war = !sa.is_empty()
-            && !sb.is_empty()
-            && sa != sb
-            && pa
-                .parsed_sect_id()
-                .and_then(|sid| db.sects.get(sid))
-                .and_then(|s| s.relation.as_ref())
-                .and_then(Value::as_object)
-                .and_then(|r| r.get(sb))
-                .and_then(Value::as_str)
-                == Some("war");
-        if !has_tie && !at_war {
-            return false;
-        }
-    }
-    true
 }

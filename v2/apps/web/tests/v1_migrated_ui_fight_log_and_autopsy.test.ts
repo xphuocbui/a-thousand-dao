@@ -417,6 +417,9 @@ describe("U14 Fight trays, Verdict/Autopsy, L10n & Auto-Pace contracts", () => {
         { slot_index: 1, polarity: "minus", art_id: null, art_name: null, condition: "", feeds_to: [] },
       ],
       art_pool: [],
+      armed_belt_pills: [],
+      si_available_tags: [],
+      prep_choices: [],
     };
     const miniA = buildMiniFormationPreview(board, pb, "A", "en");
     assert.equal(miniA.observedOnly, false);
@@ -479,6 +482,7 @@ describe("U14 Formation Board geometry, prep commands & TSX structural contracts
       name: "Cuồng Bạo Phù",
       template_id: "cuong_bao_phu",
       is_phu_bao: false,
+      tier: 1,
       charges: 2,
       max_charges: 2,
       qty: 1,
@@ -514,10 +518,11 @@ describe("U14 Formation Board geometry, prep commands & TSX structural contracts
     assert.equal(buildApplyAdvisorPrepPresetCommand("").target_id, "foreseen");
     assert.equal(
       filterCombatBeltPills([
-        { id: "p1", name: "Ok", kind: "pill", qty: 1, reserved: false, consigned: false, lost: false },
-        { id: "p2", name: "Res", kind: "pill", qty: 1, reserved: true, consigned: false, lost: false },
-        { id: "p3", name: "Lost", kind: "pill", qty: 1, reserved: false, consigned: false, lost: true },
-        { id: "m1", name: "Ore", kind: "material", qty: 2, reserved: false, consigned: false, lost: false },
+        { id: "p1", name: "Ok", kind: "pill", qty: 1, reserved: false, consigned: false, lost: false, is_combat_pill: true },
+        { id: "p_non", name: "Cult", kind: "pill", qty: 1, reserved: false, consigned: false, lost: false, is_combat_pill: false },
+        { id: "p2", name: "Res", kind: "pill", qty: 1, reserved: true, consigned: false, lost: false, is_combat_pill: true },
+        { id: "p3", name: "Lost", kind: "pill", qty: 1, reserved: false, consigned: false, lost: true, is_combat_pill: true },
+        { id: "m1", name: "Ore", kind: "material", qty: 2, reserved: false, consigned: false, lost: false, is_combat_pill: false },
       ]).length,
       1,
     );

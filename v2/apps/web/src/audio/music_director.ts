@@ -223,7 +223,7 @@ export class MusicDirector {
         this.beginCrossfade(true);
         return { pool: this.activePool, action: "interrupt_fade" };
       }
-      if (!this.isPlaying() && !this.paused && !this.inSilenceGap) {
+      if (!this.isPlaying() && !this.hasLoadedTrack() && !this.paused && !this.inSilenceGap) {
         this.startNextTrack(this.activePool, this.activeSectKey);
         return { pool: this.activePool, action: "start" };
       }
@@ -304,8 +304,17 @@ export class MusicDirector {
     }
     if (this.lastCtx !== null) {
       const res = this.evaluateContext(this.lastCtx);
-      if (res.pool.length > 0 && !this.isPlaying() && !this.inSilenceGap) this.startNextTrack(this.activePool, this.activeSectKey);
-    } else if (this.activePool.length > 0 && !this.isPlaying() && !this.inSilenceGap) {
+      if (
+        res.pool.length > 0 &&
+        res.action !== "start" &&
+        res.action !== "switch_immediate" &&
+        !this.isPlaying() &&
+        !this.hasLoadedTrack() &&
+        !this.inSilenceGap
+      ) {
+        this.startNextTrack(this.activePool, this.activeSectKey);
+      }
+    } else if (this.activePool.length > 0 && !this.isPlaying() && !this.hasLoadedTrack() && !this.inSilenceGap) {
       this.startNextTrack(this.activePool, this.activeSectKey);
     }
   }
@@ -538,6 +547,10 @@ export class MusicDirector {
 
   private clearStinger(): void { this.stinger.clear(); this.preferredNextTrackId = ""; }
   private clearTimer(which: "gap" | "fade"): void { if (which === "gap") this.gapTimer.clear(); else this.fadeTimer.clear(); }
+
+  private hasLoadedTrack(): boolean {
+    return this.currentTrack !== null && this.decks[this.activeSlot].src.length > 0;
+  }
 
   private isPlaying(): boolean {
     if (this.simulatedRemainingSec >= 0) return true;

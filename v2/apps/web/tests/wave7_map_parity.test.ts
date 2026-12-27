@@ -9,7 +9,7 @@
  *   and respect `allNames` (`P1-9`) + live ownership on lost/unclaimed regions (`S15-P2-03`)
  * - `population` lens maps to `"population"` (`P2-2`) and `sect_realms` qi strength is 1.0 (`P0-4`)
  * - Spirit veins never use slot 12 (`P1-3`), mines stay diamonds (`P1-4`), Great Projects render (`P1-7`)
- * - `pickPixelRatio` caps DPR at 1.5 within the 2.6M px framebuffer budget (`R2-08 P1-2`)
+ * - `pickPixelRatio` caps DPR at 2.0 within the 4,665,600 px framebuffer budget (`IC-W20-08`)
  * - Double sect borders center at ±1.5 px with mitred joins (`P1-8`) and picking uses `tile + 0.5` (`S15-P1-05`)
  */
 
@@ -147,9 +147,9 @@ describe("Wave 9A W9-02 map parity", () => {
   it("places all 7 great-sect labels at 720p/1080p/1440p fit and honors allNames (P1-6, P1-9, S15-P2-03)", () => {
     const staticData = makeSyntheticStaticData();
     const seatPlaces = [
-      { id: 1, name: "Tùng Đào", kind: "great_seat", region_id: 1, province_id: 1, tile: [54, 45] as [number, number], owner_sect_id: "tung_dao", is_seat: true, has_market: false, is_famous: true, project_key: null, project_stage: null, project_completed: null },
-      { id: 900, name: "Thôn Bắc", kind: "village", region_id: 1, province_id: 1, tile: [270, 180] as [number, number], owner_sect_id: null, is_seat: false, has_market: false, is_famous: false, project_key: null, project_stage: null, project_completed: null },
-      { id: 901, name: "Bích Thành", kind: "city", region_id: 1, province_id: 1, tile: [250, 180] as [number, number], owner_sect_id: null, is_seat: false, has_market: true, is_famous: false, project_key: null, project_stage: null, project_completed: null },
+      { id: 1, name: "Tùng Đào", kind: "great_seat", region_id: 1, province_id: 1, tile: [54, 45] as [number, number], owner_sect_id: "tung_dao", is_seat: true, has_market: false, is_famous: true, project_key: null, project_stage: null, project_completed: null, has_teleport_array: false },
+      { id: 900, name: "Thôn Bắc", kind: "village", region_id: 1, province_id: 1, tile: [270, 180] as [number, number], owner_sect_id: null, is_seat: false, has_market: false, is_famous: false, project_key: null, project_stage: null, project_completed: null, has_teleport_array: false },
+      { id: 901, name: "Bích Thành", kind: "city", region_id: 1, province_id: 1, tile: [250, 180] as [number, number], owner_sect_id: null, is_seat: false, has_market: true, is_famous: false, project_key: null, project_stage: null, project_completed: null, has_teleport_array: false },
     ];
     const snapshot = {
       year: 200, season: 0, lens: "sect_realms",
@@ -200,29 +200,33 @@ describe("Wave 9A W9-02 map parity", () => {
     assert.equal(placeIconSlot({ id: 99999, kind: "spirit_vein" }), null);
     assert.equal(placeIconSlot({ id: 99999, kind: "mine" }), null);
     const mineLook = placeMarks(
-      { id: 99999, name: "Mine", kind: "mine", region_id: 1, province_id: 1, tile: [10, 10], owner_sect_id: null, is_seat: false, has_market: false, is_famous: false, project_key: null, project_stage: null, project_completed: null },
+      { id: 99999, name: "Mine", kind: "mine", region_id: 1, province_id: 1, tile: [10, 10], owner_sect_id: null, is_seat: false, has_market: false, is_famous: false, project_key: null, project_stage: null, project_completed: null, has_teleport_array: false },
       { fitPx: 1.55, allNames: false, isPlayerPlace: false, emphasizeMonuments: false },
     );
     assert.equal(mineLook.revealPx, 10.5);
     assert.equal(mineLook.marks[0]?.shape, "mineDiamond");
 
-    const projPin = { id: 500, name: "GP", kind: "town", region_id: 1, province_id: 1, tile: [10, 10] as [number, number], owner_sect_id: null, is_seat: false, has_market: false, is_famous: false, project_key: "dan_lo", project_stage: 3, project_completed: true };
+    const projPin = { id: 500, name: "GP", kind: "town", region_id: 1, province_id: 1, tile: [10, 10] as [number, number], owner_sect_id: null, is_seat: false, has_market: false, is_famous: false, project_key: "dan_lo", project_stage: 3, project_completed: true, has_teleport_array: false };
     assert.notEqual(projectIconSlot(projPin), null);
     const projLook = placeMarks(projPin, { fitPx: 1.55, allNames: false, isPlayerPlace: false, emphasizeMonuments: false });
     assert.equal(projLook.revealPx, 0);
   });
 
-  it("picks crisp DPR within 1.5x / 2.6M pixel budget, mitres corners, and picks at tile + 0.5 (R2-08 P1-2, P1-8, S15-P1-05)", () => {
+  it("picks crisp DPR within 2.0x / 4.67M pixel budget, mitres corners, and picks at tile + 0.5 (IC-W20-08, P1-8, S15-P1-05)", () => {
     assert.equal(pickPixelRatio(1280, 720, 1), 1);
+    assert.equal(pickPixelRatio(1920, 1080, 1.5), 1.5);
+    assert.ok(pickPixelRatio(2560, 1440, 1.5) >= 1.12);
     const dpr1524 = pickPixelRatio(1524, 857, 2.52);
-    assert.ok(dpr1524 > 1.4 && dpr1524 <= 1.5);
-    assert.ok(1524 * dpr1524 * (857 * dpr1524) <= 2_600_000 + 1e-6);
+    assert.ok(dpr1524 > 1.8 && dpr1524 <= 2.0);
+    assert.ok(1524 * dpr1524 * (857 * dpr1524) <= 4_665_600 + 1e-6);
+    const lowVramDpr = pickPixelRatio(1524, 857, 2.52, true);
+    assert.ok(1524 * lowVramDpr * (857 * lowVramDpr) <= 2_600_000 + 1e-6);
     assert.ok(pickPixelRatio(2560, 1440, 3) < 2);
 
     const [mx, my] = mitreNormal([1, 0], [0, 1]);
     assert.ok(Math.hypot(mx, my) > 1.3 && Math.hypot(mx, my) <= 2.01);
 
-    const pin = { id: 42, name: "City", kind: "city", region_id: 1, province_id: 1, tile: [10, 20] as [number, number], owner_sect_id: null, is_seat: false, has_market: false, is_famous: false, project_key: null, project_stage: null, project_completed: null };
+    const pin = { id: 42, name: "City", kind: "city", region_id: 1, province_id: 1, tile: [10, 20] as [number, number], owner_sect_id: null, is_seat: false, has_market: false, is_famous: false, project_key: null, project_stage: null, project_completed: null, has_teleport_array: false };
     const hit = pickMapEntity(null, [pin], [], 10.5, 20.5, 10);
     assert.equal(hit.place?.id, 42);
   });

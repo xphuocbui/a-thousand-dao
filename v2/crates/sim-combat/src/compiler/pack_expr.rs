@@ -163,6 +163,41 @@ pub(crate) fn apply_status_extra(
     Ok(())
 }
 
+/// Returns `true` when `key` is an allowed raw status spec field
+/// (`build_compiler.hpp:370-374`).
+#[must_use]
+pub fn is_allowed_status_key(key: &str) -> bool {
+    matches!(
+        key,
+        "id" | "stacks"
+            | "chance"
+            | "dur"
+            | "cap"
+            | "layer"
+            | "tag"
+            | "crossing"
+            | "no_lockout"
+            | "every"
+            | "cleanse_resist"
+            | "dur_stack"
+            | "dtype"
+    )
+}
+
+/// Unpacks a raw authored [`StatusSpec`] with strict unknown-key rejection
+/// (`build_compiler.hpp:744-766`).
+pub fn unpack_raw_status_spec(k: &Constants, sd: &Value) -> Result<StatusSpec, String> {
+    let Some(obj) = sd.as_object() else {
+        return Err("status spec must be a Dictionary".to_owned());
+    };
+    for ks in obj.keys() {
+        if !is_allowed_status_key(ks) {
+            return Err(format!("unknown status field {ks}"));
+        }
+    }
+    unpack_status_spec(k, sd, true)
+}
+
 /// Unpacks a [`StatusSpec`] from JSON (`pack_common.hpp::unpack_status_spec`).
 pub fn unpack_status_spec(
     k: &Constants,

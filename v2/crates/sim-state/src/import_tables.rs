@@ -28,10 +28,10 @@ use crate::import_keys::{
 };
 use crate::ledger::{Holder, MarketKey};
 use crate::world_db::{WorldDb, parse_prefixed_id};
+pub(crate) use norm::normalize_v1_market_classes;
 use norm::{
     check_id_bound, check_optional_id_str, check_record_id, currency, currency_map,
-    hydrate_world_ledgers_eras, insert_row, normalize_v1_market_classes,
-    normalize_v1_province_buildings, obj_to_ordmap,
+    hydrate_world_ledgers_eras, insert_row, normalize_v1_province_buildings, obj_to_ordmap,
 };
 
 pub fn decode_rec<T: DeserializeOwned>(
@@ -161,6 +161,7 @@ pub(crate) fn import_people(
                 reason: format!("people[{key}].linh_thach must be finite and >= 0, got {lt}"),
             });
         }
+        let lt = lt.max(0.0);
         let is_alive = match obj.get("alive") {
             None => {
                 obj.insert("alive".to_owned(), Value::Bool(true));

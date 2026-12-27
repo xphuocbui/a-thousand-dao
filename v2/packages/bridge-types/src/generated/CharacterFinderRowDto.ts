@@ -47,4 +47,12 @@ rating: number | null,
 /**
  * True when this entity is a spirit beast rather than a human cultivator.
  */
-is_beast: boolean, };
+is_beast: boolean, 
+/**
+ * Character gender/sex token when known (`IC-W16-M1-10`).
+ */
+sex?: string | null, 
+/**
+ * Resolved portrait asset path when available (`IC-W16-M1-10`).
+ */
+portrait_path?: string | null, };

@@ -281,7 +281,7 @@ fn push_persistent_build_parts(
     push_opt_json(build_buf, person.prep_choice_presets.as_ref());
     push_opt_json(build_buf, person.slotted_talismans.as_ref());
     push_opt_json(build_buf, person.slotted_phu_bao.as_ref());
-    push_canonical_interaction_flags(build_buf, person.interaction_flags.as_ref());
+    push_canonical_interaction_flags(build_buf, person);
     for tr in &person.tie_rows {
         build_buf.push_str(&tr.source);
         build_buf.push(':');
@@ -414,12 +414,11 @@ fn push_persistent_build_parts(
     push_opt_json(build_buf, person.insect_colonies.as_ref());
 }
 
-fn push_canonical_interaction_flags(buf: &mut String, iflags: Option<&Value>) {
-    let Some(Value::Object(map)) = iflags else {
-        buf.push('|');
-        return;
-    };
-    if let Some(Value::Object(ag)) = map.get("art_guards") {
+fn push_canonical_interaction_flags(buf: &mut String, person: &PersonRecord) {
+    let iflags_map = person.interaction_flags.as_ref().and_then(Value::as_object);
+    if let Some(map) = iflags_map
+        && let Some(Value::Object(ag)) = map.get("art_guards")
+    {
         let mut keys: Vec<&String> = ag.keys().collect();
         keys.sort();
         for k in keys {
@@ -441,7 +440,13 @@ fn push_canonical_interaction_flags(buf: &mut String, iflags: Option<&Value>) {
             }
         }
     }
-    if let Some(Value::Array(po)) = map.get("plain_order") {
+    if let Some(po) = person
+        .extras
+        .get("plain_art_order")
+        .or_else(|| person.extras.get("plain_order"))
+        .or_else(|| iflags_map.and_then(|m| m.get("plain_order")))
+        .and_then(Value::as_array)
+    {
         let mut seen: Vec<&str> = Vec::new();
         for item in po {
             if let Some(s) = item.as_str().map(str::trim).filter(|s| !s.is_empty())
@@ -507,7 +512,7 @@ fn push_opt_json(buf: &mut String, opt: Option<&Value>) {
     buf.push('|');
 }
 
-fn resolve_db_abs_season(db: &WorldDb) -> Option<i64> {
+pub(crate) fn resolve_db_abs_season(db: &WorldDb) -> Option<i64> {
     let clk = db.world.w_clock.as_ref()?;
     let season_v = clk.get("season").and_then(Value::as_i64);
     let season_i = clk.get("season_i").and_then(Value::as_i64);

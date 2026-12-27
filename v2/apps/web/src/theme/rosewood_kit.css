@@ -1,6 +1,6 @@
 /* =========================================================================
- * Song-Ming Rosewood Chrome: Top Bar, Window Frame, Icon Rail, Docks,
- * and Tooltip Parchment Contrast Overrides (split from rosewood.css <= 600 LOC)
+ * Song-Ming Rosewood Chrome: Top Bar, Window Header, Icon Rail, Docks,
+ * Tooltip Parchment Overrides & Brass Range Sliders
  * ========================================================================= */
 
 .ttd-topbar {
@@ -8,15 +8,15 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 52px;
+  height: 56px;
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 0 12px 4px 12px;
   background-color: var(--ttd-lacquer-deep);
-  background-image: url("/assets/ui/topbar/topbar_strip.png");
+  background-image: url("/assets/ui/topbar/topbar_strip_1x.png");
   background-repeat: repeat-x;
-  background-size: auto 100%;
+  background-size: auto 56px;
   border-bottom: 2px solid var(--ttd-brass-bright);
   box-shadow:
     inset 0 1px 0 var(--ttd-kit-inset-brass),
@@ -31,7 +31,7 @@
   gap: 7px;
   padding: 3px 10px 3px 4px;
   min-height: 32px;
-  border-radius: 4px;
+  border-radius: 2px;
   background-color: var(--ttd-kit-well-bg);
   border: 1px solid var(--ttd-brass-line);
   box-shadow: inset 0 1px 3px var(--ttd-kit-inset-dark);
@@ -43,16 +43,12 @@
 }
 
 .ttd-topbar-divider {
-  width: 2px;
-  height: 28px;
-  background: linear-gradient(
-    180deg,
-    transparent,
-    var(--ttd-brass-bright) 25%,
-    var(--ttd-brass-bright) 75%,
-    transparent
-  );
-  opacity: 0.72;
+  width: 8px;
+  height: 40px;
+  background-image: url("/assets/ui/topbar/topbar_divider_1x.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
   flex-shrink: 0;
 }
 
@@ -60,14 +56,14 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 36px;
+  height: 40px;
   padding: 0 14px 0 8px;
-  border-radius: 4px 4px 12px 12px;
+  border-radius: 3px 3px 10px 10px;
   background-color: var(--ttd-lacquer-deep);
   background-image:
     linear-gradient(180deg, var(--ttd-kit-cartouche-top), var(--ttd-kit-cartouche-bot)),
     url("/assets/ui/textures/tex_rosewood.png");
-  background-size: 256px 256px;
+  background-size: 512px 512px;
   border: 1px solid var(--ttd-brass-bright);
   box-shadow:
     inset 0 0 0 1px var(--ttd-kit-inset-brass-soft),
@@ -87,11 +83,13 @@
   width: 34px;
   height: 34px;
   padding: 0;
-  border-radius: 4px;
-  background-color: var(--ttd-lacquer-bg);
-  background-image: url("/assets/ui/plaques/plaque_wood.png");
-  background-size: 100% 100%;
-  border: 1px solid var(--ttd-brass-bright);
+  border-style: solid;
+  border-width: 6px;
+  border-image-source: url("/assets/ui/plaques/plaque_wood_1x.png");
+  border-image-slice: 6 6 6 6 fill;
+  border-image-width: 6px;
+  border-image-repeat: stretch;
+  background-color: transparent;
   color: var(--ttd-gold-text);
   font-family: var(--ttd-font-body);
   font-size: var(--ttd-text-body);
@@ -101,8 +99,13 @@
   box-shadow: 0 2px 6px var(--ttd-shadow);
 }
 
-.ttd-topbar-icon-btn:hover {
+.ttd-topbar-icon-btn:hover:not(:disabled) {
   filter: brightness(1.16);
+}
+
+.ttd-topbar-icon-btn:active:not(:disabled) {
+  filter: brightness(0.84);
+  transform: scale(var(--ttd-press-scale));
 }
 
 .ttd-topbar-icon-btn.ttd-btn-active {
@@ -113,7 +116,7 @@
 
 .ttd-dev-strip {
   position: absolute;
-  top: 52px;
+  top: 56px;
   left: 0;
   right: 0;
   min-height: 30px;
@@ -134,57 +137,47 @@
 .ttd-window-frame {
   display: flex;
   flex-direction: column;
-  border-radius: 4px;
-  border: 3px solid var(--ttd-lacquer-deep);
-  outline: 1px solid var(--ttd-brass-bright);
-  background-color: var(--ttd-lacquer-deep);
-  box-shadow:
-    inset 0 0 0 1px var(--ttd-brass-line),
-    0 14px 36px var(--ttd-shadow);
   pointer-events: auto;
-  overflow: hidden;
-}
-
-.ttd-window-keyfret {
-  height: 12px;
-  width: 100%;
-  background-color: var(--ttd-lacquer-deep);
-  background-image: url("/assets/ui/topbar/topbar_strip.png");
-  background-repeat: repeat-x;
-  background-size: auto 24px;
-  background-position: 0 -5px;
-  border-bottom: 1px solid var(--ttd-brass-line);
-  flex-shrink: 0;
 }
 
 .ttd-window-header {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 10px;
+  padding: 4px 10px;
+  color: var(--ttd-gold-text);
+  flex-shrink: 0;
+}
+
+.ttd-window-header:not(.ttd-kit-header-ribbon) {
   background-color: var(--ttd-lacquer-header);
   background-image:
     linear-gradient(180deg, var(--ttd-kit-header-top), var(--ttd-kit-header-bot)),
     url("/assets/ui/textures/tex_rosewood.png");
-  background-size: 256px 256px;
+  background-size: 512px 512px;
   border-bottom: 2px solid var(--ttd-brass-bright);
-  color: var(--ttd-gold-text);
-  flex-shrink: 0;
+}
+
+.ttd-window-header.ttd-kit-header-ribbon {
+  border-width: 6px 22px;
+  background-color: transparent;
+  background-image: none;
 }
 
 .ttd-chrome-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   padding: 0;
-  border-radius: 3px;
+  border-radius: 2px;
   background-color: var(--ttd-lacquer-deep);
   border: 1px solid var(--ttd-brass-line);
   color: var(--ttd-gold-text);
   font-family: var(--ttd-font-body);
-  font-size: var(--ttd-text-compact);
+  font-size: var(--ttd-text-small);
+  font-weight: 700;
   line-height: 1;
   cursor: pointer;
   flex-shrink: 0;
@@ -195,8 +188,16 @@
   border-color: var(--ttd-brass-bright);
 }
 
+.ttd-chrome-btn:active:not(:disabled) {
+  filter: brightness(0.84);
+  transform: scale(var(--ttd-press-scale));
+}
+
 .ttd-chrome-btn:disabled {
-  opacity: 0.42;
+  background-color: #241710;
+  border-color: #7a5c38;
+  color: #9e8e72;
+  opacity: 1;
   cursor: not-allowed;
 }
 
@@ -208,7 +209,7 @@
   width: 52px;
   height: 38px;
   padding: 3px;
-  border-radius: 5px;
+  border-radius: 3px;
   background-color: var(--ttd-lacquer-deep);
   background-image: radial-gradient(
     circle at 50% 40%,
@@ -220,12 +221,27 @@
     inset 0 0 0 1px var(--ttd-kit-inset-gold),
     0 3px 8px var(--ttd-shadow);
   cursor: pointer;
-  transition: transform 0.08s ease, filter 0.12s ease;
+  transition:
+    transform var(--ttd-dur-press) var(--ttd-ease-out),
+    filter var(--ttd-dur-press) var(--ttd-ease-out),
+    border-color var(--ttd-dur-press) var(--ttd-ease-out);
 }
 
-.ttd-rail-btn:hover {
+.ttd-rail-btn:hover:not(:disabled) {
   filter: brightness(1.18);
   transform: translateY(-1px);
+}
+
+.ttd-rail-btn:active:not(:disabled) {
+  filter: brightness(0.86);
+  transform: scale(var(--ttd-press-scale));
+}
+
+.ttd-rail-btn:disabled {
+  opacity: 0.56;
+  filter: none;
+  transform: none;
+  cursor: not-allowed;
 }
 
 [data-reduced-motion="true"] .ttd-rail-btn:hover {
@@ -243,18 +259,18 @@
   right: 1px;
   bottom: 1px;
   min-width: 17px;
-  height: 16px;
+  min-height: calc(16px * var(--ttd-ui-scale, 1));
   padding: 0 3px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 3px;
+  border-radius: 2px;
   background-color: var(--ttd-lacquer-deep);
   border: 1px solid var(--ttd-brass-bright);
   color: var(--ttd-gold-tab);
   font-size: var(--ttd-text-xs);
   font-weight: 700;
-  line-height: 14px;
+  line-height: 1.1;
   pointer-events: none;
 }
 
@@ -262,7 +278,7 @@
   position: absolute;
   bottom: 10px;
   left: 12px;
-  width: 96px;
+  width: 112px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -282,7 +298,7 @@
   position: relative;
   width: 90px;
   height: 120px;
-  border-radius: 4px;
+  border-radius: 2px;
   background-color: var(--ttd-lacquer-deep);
   border: 1.5px solid var(--ttd-brass-bright);
   box-shadow: 0 6px 18px var(--ttd-shadow);
@@ -298,10 +314,12 @@
 
 .ttd-portrait-plaque {
   margin-top: -3px;
-  width: 96px;
-  padding: 2px 6px;
+  min-width: 108px;
+  max-width: 132px;
+  width: auto;
+  padding: 2px 7px;
   text-align: center;
-  border-radius: 3px;
+  border-radius: 2px;
   background-color: var(--ttd-lacquer-deep);
   border: 1px solid var(--ttd-brass-bright);
   box-shadow: 0 4px 10px var(--ttd-shadow);
@@ -319,7 +337,7 @@
   align-items: center;
   gap: 5px;
   padding: 3px 9px;
-  border-radius: 4px;
+  border-radius: 2px;
   background-color: var(--ttd-kit-pill-bg);
   border: 1px solid var(--ttd-brass-line);
   color: var(--ttd-gold-text);
@@ -334,6 +352,11 @@
 .ttd-map-pill:hover:not(:disabled) {
   background-color: var(--ttd-lacquer-hover);
   border-color: var(--ttd-brass-bright);
+}
+
+.ttd-map-pill:active:not(:disabled) {
+  filter: brightness(0.86);
+  transform: scale(var(--ttd-press-scale));
 }
 
 .ttd-map-pill.ttd-map-pill-active {
@@ -352,12 +375,12 @@
   flex-direction: column;
   gap: 6px;
   padding: 7px 8px;
-  border-radius: 4px;
+  border-radius: 2px;
   background-color: var(--ttd-lacquer-deep);
   background-image:
     linear-gradient(180deg, var(--ttd-kit-cartouche-top), var(--ttd-kit-cartouche-bot)),
     url("/assets/ui/textures/tex_rosewood.png");
-  background-size: 256px 256px;
+  background-size: 512px 512px;
   border: 1.5px solid var(--ttd-brass-bright);
   box-shadow:
     inset 0 0 0 1px var(--ttd-kit-inset-brass-soft),
@@ -373,21 +396,21 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 6px 14px;
-  border-radius: 4px;
-  background-color: var(--ttd-crimson-lacquer);
-  background-image: url("/assets/ui/plaques/plaque_cinnabar.png");
-  background-size: 100% 100%;
-  border: 1.5px solid var(--ttd-brass-bright);
+  padding: 2px 12px;
+  border-style: solid;
+  border-width: 6px;
+  border-image-source: url("/assets/ui/plaques/plaque_cinnabar_1x.png");
+  border-image-slice: 6 6 6 6 fill;
+  border-image-width: 6px;
+  border-image-repeat: stretch;
+  background-color: transparent;
   color: var(--ttd-gold-text);
   font-family: var(--ttd-font-body);
   font-size: var(--ttd-text-body);
   font-weight: 600;
   letter-spacing: 0.01em;
   text-shadow: 0 1px 3px var(--ttd-kit-inset-dark);
-  box-shadow:
-    inset 0 1px 0 var(--ttd-kit-inset-gold),
-    0 3px 10px var(--ttd-shadow);
+  box-shadow: 0 3px 10px var(--ttd-shadow);
   cursor: pointer;
 }
 
@@ -395,15 +418,50 @@
   filter: brightness(1.14);
 }
 
+.ttd-end-turn-btn:active:not(:disabled) {
+  filter: brightness(0.86);
+  transform: scale(var(--ttd-press-scale));
+}
+
 .ttd-end-turn-btn:disabled {
-  opacity: 0.55;
+  filter: saturate(0.45) brightness(0.75);
   cursor: not-allowed;
 }
 
+.ttd-topbar-icon-btn,
+.ttd-chrome-btn,
+.ttd-map-pill,
+.ttd-end-turn-btn {
+  transition:
+    background-color var(--ttd-dur-press) var(--ttd-ease-out),
+    border-color var(--ttd-dur-press) var(--ttd-ease-out),
+    color var(--ttd-dur-press) var(--ttd-ease-out),
+    filter var(--ttd-dur-press) var(--ttd-ease-out),
+    transform var(--ttd-dur-press) var(--ttd-ease-out);
+}
+
+.ttd-topbar-icon-btn:disabled,
+.ttd-map-pill:disabled {
+  background-color: var(--ttd-lacquer-deep);
+  border-color: var(--ttd-brass-line);
+  color: var(--ttd-bone-muted);
+  opacity: 0.56;
+  filter: none;
+  cursor: not-allowed;
+}
+
+.ttd-topbar-icon-btn:focus-visible,
+.ttd-rail-btn:focus-visible,
+.ttd-portrait-dock:focus-visible,
+.ttd-map-pill:focus-visible,
+.ttd-end-turn-btn:focus-visible {
+  outline: 2px solid var(--ttd-focus-outer);
+  outline-offset: 0;
+  box-shadow: inset 0 0 0 2px var(--ttd-focus-inner);
+}
+
 /* =========================================================================
- * Tooltip Parchment Contrast Overrides
- * Cards stay pointer-interactive even when unlocked so lock timers,
- * middle/left-click locking, and nested links always work (ADR-0005).
+ * Tooltip Parchment Contrast Overrides (zero solid bg bleed on card_tooltip)
  * ========================================================================= */
 
 .ttd-tooltip-popover .ttd-kit-tooltip-card {
@@ -415,7 +473,7 @@
   --ttd-gilt: var(--ttd-sepia-line);
   --ttd-tile-edge: var(--ttd-parchment-border);
   --ttd-cinnabar-light: var(--ttd-delta-neg);
-  background-color: var(--ttd-parchment-base);
+  background-color: transparent;
   color: var(--ttd-ink-dark);
   pointer-events: auto;
 }
@@ -431,23 +489,94 @@
   color: var(--ttd-ink-dark);
 }
 
-.ttd-tooltip-popover .ttd-kit-tooltip-card .ttd-btn {
-  background-color: var(--ttd-parchment-tab);
-  color: var(--ttd-ink-dark);
-  border: 1px solid var(--ttd-sepia-line);
-}
-
-.ttd-tooltip-popover .ttd-kit-tooltip-card .ttd-btn:hover:not(:disabled) {
-  background-color: var(--ttd-tab-active-bg);
-  border-color: var(--ttd-brass-bright);
-  color: var(--ttd-tab-active-fg);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .ttd-rail-btn {
     transition: none;
   }
   .ttd-rail-btn:hover {
     transform: none;
+  }
+}
+
+/* =========================================================================
+ * Song-Ming Rosewood & Antique-Brass Range Sliders (Settings / Audio)
+ * ========================================================================= */
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ttd-recess);
+  border: 1px solid var(--ttd-brass-line);
+  accent-color: var(--ttd-brass-bright);
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--ttd-brass-bright) 0%, var(--ttd-brass-bright) var(--range-pct, 0%), var(--ttd-recess) var(--range-pct, 0%), var(--ttd-recess) 100%);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, var(--ttd-gold-tab), var(--ttd-brass-bright) 60%, var(--ttd-brass-line));
+  border: 1.5px solid var(--ttd-lacquer-deep);
+  box-shadow: 0 1px 4px var(--ttd-shadow);
+  transition: transform var(--ttd-dur-press) var(--ttd-ease-out);
+}
+
+input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ttd-recess);
+  border: 1px solid var(--ttd-brass-line);
+}
+
+input[type="range"]::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ttd-brass-bright);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, var(--ttd-gold-tab), var(--ttd-brass-bright) 60%, var(--ttd-brass-line));
+  border: 1.5px solid var(--ttd-lacquer-deep);
+  box-shadow: 0 1px 4px var(--ttd-shadow);
+  transition: transform var(--ttd-dur-press) var(--ttd-ease-out);
+}
+
+input[type="range"]:focus-visible {
+  outline: 2px solid var(--ttd-focus-outer);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 1px var(--ttd-focus-inner);
+}
+
+@media (min-resolution: 1.5dppx) {
+  .ttd-topbar {
+    background-image: url("/assets/ui/topbar/topbar_strip.png");
+  }
+
+  .ttd-topbar-divider {
+    background-image: url("/assets/ui/topbar/topbar_divider.png");
+  }
+
+  .ttd-topbar-icon-btn {
+    border-image-source: url("/assets/ui/plaques/plaque_wood.png");
+    border-image-slice: 12 12 12 12 fill;
+  }
+
+  .ttd-end-turn-btn {
+    border-image-source: url("/assets/ui/plaques/plaque_cinnabar.png");
+    border-image-slice: 12 12 12 12 fill;
   }
 }

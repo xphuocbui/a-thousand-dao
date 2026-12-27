@@ -105,7 +105,8 @@ pub fn abandon_quest(db: &mut WorldDb, actor_id: PersonId, quest_id: &str) -> Qu
         )
     };
     let abs_season = crate::story_facts::abs_season_of_db(db);
-    if !was_offered && !was_orphaned {
+    let cur_stage = rec_snap.fields.get("stage").and_then(Value::as_u64).unwrap_or(0);
+    if !was_offered && !was_orphaned && cur_stage > 0 {
         let _ = crate::quests::service_outcomes::apply_quest_outcomes(
             db,
             actor_id,
@@ -115,7 +116,11 @@ pub fn abandon_quest(db: &mut WorldDb, actor_id: PersonId, quest_id: &str) -> Qu
         );
     }
     if source != "board" {
-        let cd = rule_i64("reoffer_cooldown_default", 8);
+        let cd = if !was_offered && !was_orphaned {
+            rule_i64("reoffer_cooldown_failed", 16)
+        } else {
+            rule_i64("reoffer_cooldown_default", 8)
+        };
         record_reoffer_cooldown(db, &issuer_id, &tpl_id, abs_season, cd);
         if !was_offered && !was_orphaned {
             apply_quest_failure_penalty(db, &issuer_id, fail_rel_penalty(false));

@@ -6,9 +6,9 @@ use std::sync::OnceLock;
 use sim_core::OrdMap;
 
 use super::config::{
-    AccessCfg, AppraisalCfg, AuctionCfg, ClassesConfig, CraftedCfg, DemandCfg, EconomyConfig,
-    GoodsCfg, GrandAuctionsCfg, LinksCfg, LocalCfg, ManualLeakCfg, MoneyConfig, PriceCfg,
-    ProvisionCfg, ShopCfg, ShowcaseCfg, ShowcaseSlotCfg, SupplyCfg, WorkshopFuelCfg,
+    AccessCfg, AppraisalCfg, AuctionCfg, BlackMarketsCfg, ClassesConfig, CraftedCfg, DemandCfg,
+    EconomyConfig, GoodsCfg, GrandAuctionsCfg, LinksCfg, LocalCfg, ManualLeakCfg, MoneyConfig,
+    PriceCfg, ProvisionCfg, ShopCfg, ShowcaseCfg, ShowcaseSlotCfg, SupplyCfg, WorkshopFuelCfg,
 };
 use super::world_money::DEFAULT_POOL_RESERVE_SEASONS;
 
@@ -18,6 +18,64 @@ pub(super) const fn default_d_reach() -> f64 {
 
 pub(super) const fn default_lambda_road() -> f64 {
     0.1
+}
+
+pub(super) const fn default_lambda_war() -> f64 {
+    0.4
+}
+
+pub(super) const fn default_set_w() -> f64 {
+    50.0
+}
+
+pub(super) const fn default_d_min_share() -> f64 {
+    0.05
+}
+
+pub(super) const fn default_shortage_streak_seasons() -> i64 {
+    4
+}
+
+pub(super) const fn default_shortage_cooldown_seasons() -> i64 {
+    8
+}
+
+pub(super) const fn default_macro_sub_eff() -> f64 {
+    0.85
+}
+
+pub(super) const fn default_shortage_plan_step_min() -> f64 {
+    0.15
+}
+
+pub(super) const fn default_one_i64() -> i64 {
+    1
+}
+
+pub(super) fn default_sub_floor() -> OrdMap<String, f64> {
+    f64_map(&[
+        ("herb", 0.5),
+        ("ore", 0.0),
+        ("beast", 0.5),
+        ("special", 0.0),
+    ])
+}
+
+pub(super) fn default_demand_mix() -> OrdMap<String, OrdMap<String, f64>> {
+    let mut m = OrdMap::new();
+    m.insert("institutions".to_owned(), f64_map(&[("herb", 1.0)]));
+    m.insert(
+        "military".to_owned(),
+        f64_map(&[
+            ("ore", 0.42),
+            ("beast", 0.28),
+            ("artifact", 0.2),
+            ("talisman", 0.1),
+        ]),
+    );
+    m.insert("holdings".to_owned(), f64_map(&[("ore", 1.0)]));
+    m.insert("trade".to_owned(), f64_map(&[("ore", 1.0)]));
+    m
 }
 
 pub(super) const fn default_road_danger() -> f64 {
@@ -367,6 +425,7 @@ pub(super) fn fallback_economy_config() -> &'static EconomyConfig {
                 ("talisman", 1.2),
                 ("artifact", 1.1),
             ]),
+            sub_floor: default_sub_floor(),
             bmix: f64_map(&[
                 ("herb", 0.44),
                 ("ore", 0.23),
@@ -379,6 +438,7 @@ pub(super) fn fallback_economy_config() -> &'static EconomyConfig {
             trade_mult_per_level: 0.15,
             d_reach: default_d_reach(),
             lambda_road: default_lambda_road(),
+            lambda_war: default_lambda_war(),
             road_danger: default_road_danger(),
         },
         supply: SupplyCfg {
@@ -388,11 +448,16 @@ pub(super) fn fallback_economy_config() -> &'static EconomyConfig {
         },
         demand: DemandCfg {
             basket: vec![3.0, 20.0, 50.0, 325.0, 2500.0],
+            set_w: default_set_w(),
             goods_frac: 0.5,
+            d_min_share: default_d_min_share(),
+            mix: default_demand_mix(),
         },
         price: PriceCfg {
             alpha: 0.5,
             c_short: 0.5,
+            shortage_streak_seasons: default_shortage_streak_seasons(),
+            shortage_event_cooldown_seasons: default_shortage_cooldown_seasons(),
         },
         links: LinksCfg {
             enabled: true,
@@ -471,6 +536,8 @@ pub(super) fn fallback_economy_config() -> &'static EconomyConfig {
             delta_p: crafted_delta_p(),
             phi_p: crafted_twentieth(),
             rho_ref: crafted_twentieth(),
+            macro_sub_eff: default_macro_sub_eff(),
+            shortage_plan_step_min: default_shortage_plan_step_min(),
         },
         appraisal: AppraisalCfg {
             tier2_class_mult: vec![1.0, 1.2, 1.45],
@@ -558,5 +625,6 @@ pub(super) fn fallback_economy_config() -> &'static EconomyConfig {
             ]),
         },
         grand_auctions: GrandAuctionsCfg::default(),
+        black_markets: BlackMarketsCfg::default(),
     })
 }

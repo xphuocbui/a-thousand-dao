@@ -5,8 +5,8 @@ use sim_data::records_entities::PersonTechRecord;
 use sim_data::{DataVal, GameData, PersonRecord};
 
 use super::cong_phap::{
-    CongPhapConfig, TechniqueEntryView, avg_purity, efficiency_mult, main_entry,
-    main_entry_with_gd, slotted_with_cfg, slotted_with_gd, technique_entry,
+    CongPhapConfig, TechniqueEntryView, avg_purity, efficiency_mult, has_valid_main_tech,
+    main_entry, main_entry_with_gd, slotted_with_cfg, slotted_with_gd, technique_entry,
     technique_entry_with_gd, usable,
 };
 use crate::character::linh_can::LinhCan;
@@ -231,12 +231,9 @@ fn season_tick_inner(
     gd: Option<&GameData>,
 ) -> Vec<LayerAdvance> {
     let lc = LinhCan::from_person(person);
-    let has_main = |p: &PersonRecord| p.main_tech.as_deref().is_some_and(|k| !k.is_empty());
-    let main_ok = gd.map_or_else(
-        || main_entry(person, &lc).is_some(),
-        |g| main_entry_with_gd(person, &lc, g).is_some(),
-    );
-    if has_main(person) && !main_ok {
+    if person.main_tech.as_deref().is_some_and(|k| !k.is_empty())
+        && !has_valid_main_tech(person, &lc, gd)
+    {
         person.main_tech = None;
     }
     for i in 0..person.aux_tech.len() {

@@ -71,15 +71,8 @@ pub(super) fn apply_sect_diplomacy(db: &mut WorldDb, val: &Value) {
             .and_then(Value::as_f64)
             .unwrap_or(0.0);
         let grudge_d = d.get("grudge_delta").and_then(Value::as_f64).unwrap_or(0.0);
-        let truce_s = d.get("truce_seasons").and_then(Value::as_i64).unwrap_or(0);
-        apply_pairwise_sect_change_val(
-            db,
-            d,
-            rel,
-            att_d,
-            grudge_d,
-            (truce_s > 0).then_some(truce_s),
-        );
+        let truce_s = d.get("truce_seasons").and_then(Value::as_i64);
+        apply_pairwise_sect_change_val(db, d, rel, att_d, grudge_d, truce_s);
     }
 }
 
@@ -463,6 +456,7 @@ fn apply_royal_marriage_entries(
                         allow_taboo: false,
                         authored: true,
                         allow_vow_break: allow_vow,
+                        deed: false,
                     },
                 );
             } else {

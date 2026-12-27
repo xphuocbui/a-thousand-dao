@@ -514,8 +514,16 @@ pub fn allocate_claims_with_world(
                 if taken[idx] || !admits_outer_elems(cfg, srec, &elems, prec) {
                     continue;
                 }
-                let p_home = prec.home_id.as_deref().or(prec.location_id.as_deref());
-                let is_home = (srec.hq_place_id.is_some() && srec.hq_place_id == prec.home_id)
+                let p_home = prec
+                    .home_id
+                    .as_deref()
+                    .filter(|s| !s.is_empty())
+                    .or_else(|| prec.location_id.as_deref().filter(|s| !s.is_empty()));
+                let is_home = srec
+                    .hq_place_id
+                    .as_deref()
+                    .filter(|s| !s.is_empty())
+                    .is_some_and(|hq| p_home == Some(hq))
                     || p_home.is_some_and(|hp| {
                         place_holder.get(hp).is_some_and(|h| h == &sid_s)
                             || place_region

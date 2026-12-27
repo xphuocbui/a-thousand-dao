@@ -615,6 +615,7 @@ pub fn import_godot_json_save(bytes: &[u8]) -> SimResult<ImportedSave> {
     )?;
     import_misc_tables(&mut db, &mut tables, &mut unconsumed)?;
     db.apply_next_id_floors();
+    crate::normalize_world_empty_sentinels(&mut db);
 
     db.rebuild_indices();
     db.audit()?;

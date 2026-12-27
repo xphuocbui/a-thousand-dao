@@ -155,12 +155,12 @@ function kindLabel(kc: number): string {
 
 const DAO_STAT_LABELS: Readonly<Record<string, readonly [string, string, string]>> = {
   khi_huyet_pct: ["Max Health %", "Khí Huyết %", "气血上限%"],
-  health_regen_pct: ["Health Regen %", "Hồi Khí Huyết %", "气血回复%"],
-  health_regen_inc_pct: ["Health Regen %", "Hồi Khí Huyết %", "气血回复%"],
+  health_regen_pct: ["Health Regen /s %", "Hồi Khí Huyết /s %", "每秒气血回复%"],
+  health_regen_inc_pct: ["Increased Health Regen %", "Tăng Hồi Khí Huyết %", "气血回复提升%"],
   leech_health_pct: ["Health Leech %", "Hút Khí Huyết %", "气血吸取%"],
   linh_luc_pct: ["Max Qi %", "Linh Lực %", "灵力上限%"],
-  linh_luc_regen_pct: ["Qi Regen %", "Hồi Linh Lực %", "灵力回复%"],
-  linh_luc_regen_inc_pct: ["Qi Regen %", "Hồi Linh Lực %", "灵力回复%"],
+  linh_luc_regen_pct: ["Qi Regen /s %", "Hồi Linh Lực /s %", "每秒灵力回复%"],
+  linh_luc_regen_inc_pct: ["Increased Qi Regen %", "Tăng Hồi Linh Lực %", "灵力回复提升%"],
   than_thuc_pct: ["Divine Sense %", "Thần Thức %", "神识%"],
   attack_pct: ["Attack %", "Công Kích %", "攻击%"],
   artifact_attack_pct: ["Artifact Attack %", "Công Kích Pháp Bảo %", "法宝攻击%"],
@@ -184,6 +184,46 @@ const DAO_STAT_LABELS: Readonly<Record<string, readonly [string, string, string]
   dao_tam: ["Dao Heart", "Đạo Tâm", "道心"],
   ngo_tinh: ["Comprehension", "Ngộ Tính", "悟性"],
 };
+
+const DAO_AREA_LABELS: Readonly<Record<string, readonly [string, string, string]>> = {
+  tho: ["Earth", "Thổ", "土"],
+  kim: ["Metal", "Kim", "金"],
+  thuy: ["Water", "Thủy", "水"],
+  moc: ["Wood", "Mộc", "木"],
+  hoa: ["Fire", "Hỏa", "火"],
+  bang: ["Ice", "Băng", "冰"],
+  loi: ["Thunder", "Lôi", "雷"],
+  phong: ["Wind", "Phong", "风"],
+  quang: ["Light", "Quang", "光"],
+  am: ["Dark", "Ám", "暗"],
+  chaos: ["Chaos", "Hỗn Độn", "混沌"],
+  hon_don: ["Chaos", "Hỗn Độn", "混沌"],
+  exact: ["Dao Domain", "Đạo Vực", "道域"],
+  outer: ["Outer Rim", "Ngoại Vực", "外域"],
+  rim: ["Outer Rim", "Ngoại Vực", "外域"],
+  inner: ["Inner Core", "Nội Vực", "内域"],
+  core: ["Inner Core", "Nội Vực", "内域"],
+};
+
+/** Localizes internal Dao Do area slugs (`el:tho`, `border:kim:thuy`, `chaos`, `exact`, etc.). */
+export function formatDaoAreaSlug(rawArea: string, locale: SupportedUiLocale = "en"): string {
+  const clean = rawArea.trim().toLowerCase();
+  if (clean.length === 0) return trUiText(locale, "Dao Domain", "Đạo Vực", "道域");
+  const stripped = clean.replace(/^(?:el|var|border|pair|ring|road|land|zone):/, "");
+  const direct = DAO_AREA_LABELS[stripped];
+  if (direct !== undefined) return trUiText(locale, direct[0], direct[1], direct[2]);
+  if (stripped.includes(":") || stripped.includes("/") || stripped.includes("-")) {
+    const parts = stripped
+      .split(/[:/-]+/)
+      .filter((p) => p.length > 0)
+      .map((p) => {
+        const hit = DAO_AREA_LABELS[p];
+        return hit !== undefined ? trUiText(locale, hit[0], hit[1], hit[2]) : humanizeSlug(p);
+      });
+    if (parts.length > 0) return parts.join(" / ");
+  }
+  return humanizeSlug(stripped);
+}
 
 /** Localizes a raw Dao Do stat slug for EN/VI/ZH tooltips (`RC8B-P2-02`). */
 export function formatDaoStatKey(statKey: string, locale: SupportedUiLocale = "en"): string {
@@ -223,6 +263,7 @@ export function buildDaoNodeTooltip(
   const kc = payload.kindCodes[dense] ?? 0;
   const name = payload.names[dense] ?? `Node #${rawId}`;
   const area = payload.areas[dense] ?? "exact";
+  const areaLabel = formatDaoAreaSlug(area, locale);
   const cid = payload.clusterIds[dense] ?? 0;
   const flags = payload.flags[dense] ?? 0;
   const meta = catalogs.nodeMetaById.get(rawId);
@@ -253,7 +294,7 @@ export function buildDaoNodeTooltip(
     );
   }
   if (lines.length === 0) {
-    lines.push(trUiText(locale, `Node #${rawId} in ${area}.`, `Nút #${rawId} tại ${area}.`, `位于 ${area} 的节点 #${rawId}。`));
+    lines.push(trUiText(locale, `Node #${rawId} in ${areaLabel}.`, `Nút #${rawId} tại ${areaLabel}.`, `位于 ${areaLabel} 的节点 #${rawId}。`));
   }
 
   const breakdown: Breakdown = {
@@ -280,7 +321,7 @@ export function buildDaoNodeTooltip(
         lo: null,
         hi: null,
         op: { kind: "set" },
-        source_key: area,
+        source_key: areaLabel,
         bound_kind: null,
         clamped_side: null,
       },
@@ -302,7 +343,7 @@ export function buildDaoNodeTooltip(
   return {
     key: `dao_node:${rawId}`,
     title: name,
-    subtitle: `${kindLabel(kc)} · #${rawId} · ${area}`,
+    subtitle: `${kindLabel(kc)} · #${rawId} · ${areaLabel}`,
     body_markup: lines.join(" "),
     breakdown,
     wiki_slug: `dao_do/node_${rawId}`,

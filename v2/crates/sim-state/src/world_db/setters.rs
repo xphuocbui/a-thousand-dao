@@ -225,6 +225,9 @@ impl WorldDb {
     /// Inserts or replaces a place, moving its residents in `by_province` if its province changed,
     /// and advancing [`Self::places_tile_epoch`] on insert or `tile` change.
     pub fn upsert_place(&mut self, id: PlaceId, record: PlaceRecord) {
+        if id.get() > MAX_TABLE_ID {
+            return;
+        }
         let (existed, old_prov, tile_changed) = match self.places.get(id) {
             Some(existing) => (
                 true,

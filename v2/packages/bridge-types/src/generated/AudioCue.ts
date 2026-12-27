@@ -5,7 +5,11 @@
  */
 export type AudioCue = { "kind": "ui_click", 
 /**
- * Sound identifier from `audio_config.json`.
+ * Sound identifier from `audio_config.json["ui"]["cues"]`.
+ */
+cue_id: string, } | { "kind": "sfx", 
+/**
+ * Sound identifier from `audio_config.json["sfx"]["cues"]`.
  */
 cue_id: string, } | { "kind": "season_advance", 
 /**

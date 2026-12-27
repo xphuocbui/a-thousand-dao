@@ -106,6 +106,7 @@ function makeItem(overrides: Partial<ItemCardDto> & { readonly id: string; reado
     lost: false,
     planted: false,
     is_bt: false,
+    is_combat_pill: false,
     tier: 1,
     charges: null,
     max_charges: null,
@@ -119,6 +120,7 @@ function makeTalisman(overrides: Partial<TalismanItemDto> & { readonly item_id: 
     name: overrides.item_id,
     template_id: overrides.item_id,
     is_phu_bao: false,
+    tier: 1,
     charges: 2,
     max_charges: 3,
     qty: 1,
@@ -246,7 +248,7 @@ describe("U12 Spirit Beasts & Insect Colonies UI contracts", () => {
     const beastsSrc = readWin("beasts", "BeastsTab.tsx");
     assert.ok(beastsSrc.includes("Confirm Unbind (+5 Tâm Ma)"));
     assert.ok(beastsSrc.includes("Confirm Release (+15 Tâm Ma, -10% Tu Vi)"));
-    assert.ok(beastsSrc.includes("disabled={busy || (!beast.is_natal && existingNatalOther !== null)}"));
+    assert.ok(beastsSrc.includes("(!beast.is_natal && (existingNatalOther !== null || beast.loyalty < 70))"));
     assert.ok(beastsSrc.includes("disabled={busy || !beast.hatched || selectedAdvanceIds.length === 0}"));
     assert.ok(beastsSrc.includes("beasts-empty"));
 
@@ -274,7 +276,9 @@ describe("U12 CompanionMaterialPicker overlay contracts", () => {
     assert.ok(pickerSrc.includes("useModalFocusTrap(dialogRef);"));
     assert.ok(pickerSrc.includes('searchInputRef.current.value = ""'));
     assert.ok(pickerSrc.includes("invQuery.data.items.length > 20"));
-    assert.ok(pickerSrc.includes("onClick={onClose}"));
+    assert.ok(pickerSrc.includes("<RosewoodModalFrame"));
+    assert.ok(pickerSrc.includes("onClose={onClose}"));
+    assert.ok(pickerSrc.includes('closeTestId="btn-picker-close"'));
     assert.ok(pickerSrc.includes('data-testid="picker-mode-item"'));
     assert.ok(pickerSrc.includes('data-testid="picker-mode-companion"'));
 
@@ -348,13 +352,16 @@ describe("U12 Heavenly Tribulation UI & AC-TK-80..83 contracts", () => {
       pill_item_id: "p_tc",
       use_talisman: true,
       burn_life: true,
+      confirm_bare: null,
     });
     assert.deepEqual(buildAttemptBreakthroughCommand("", false, false), {
       kind: "attempt_breakthrough",
       pill_item_id: null,
       use_talisman: false,
       burn_life: null,
+      confirm_bare: null,
     });
+    assert.equal(buildAttemptBreakthroughCommand("", false, false, true).confirm_bare, true);
   });
 
   it("verifies AC-TK-80 boss secrecy, all 15 two-phase boss portraits on disk, and VI prep checklist purity", () => {
@@ -395,7 +402,8 @@ describe("U12 Heavenly Tribulation UI & AC-TK-80..83 contracts", () => {
 
   it("enforces TribulationScreen & PrepControls confirmation, outcome classification, and reward gates", () => {
     const prepSrc = readWin("tribulation", "TribulationPrepControls.tsx");
-    assert.ok(prepSrc.includes("shouldIgnoreWindowEscape(ev)"), "Escape disarms armed lethal confirmation");
+    assert.ok(prepSrc.includes("useFullScreenEscUnwind("), "Escape unwind hook disarms armed lethal confirmation");
+    assert.ok(prepSrc.includes("setArmedAction(null);"));
     assert.ok(prepSrc.includes("const canAscend = isPeakRealm && playerLevel >= 110 && !data.pending;"));
     assert.ok(prepSrc.includes("disabled={disabled || data.pending || isPeakRealm}"));
     assert.ok(prepSrc.includes('data-testid="tribulation-confirm-banner"'));

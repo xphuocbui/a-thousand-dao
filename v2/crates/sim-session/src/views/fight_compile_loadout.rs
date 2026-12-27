@@ -706,3 +706,64 @@ pub(crate) fn combat_env_digest(gd: &GameData) -> u64 {
     }
     h
 }
+
+pub(super) struct PostBuildCtx<'a> {
+    pub person: &'a PersonRecord,
+    pub db: &'a WorldDb,
+    pub gd: &'a GameData,
+    pub sheet: &'a StatSheet,
+    pub held_effects: &'a [String],
+    pub tech_effects: &'a [Value],
+    pub r: usize,
+    pub art_cap: usize,
+    pub diagram_always: bool,
+    pub situation: &'a str,
+    pub is_blind: bool,
+    pub for_ranking: bool,
+    pub pure_arena: bool,
+    pub exclude_belt_pills: bool,
+    pub body_opt: Option<Value>,
+}
+
+pub(super) fn apply_post_build_steps(out: &mut Value, ctx: PostBuildCtx<'_>) {
+    super::fight_compile_slots::apply_track_c_post_json(
+        ctx.person,
+        ctx.gd,
+        ctx.situation,
+        ctx.diagram_always,
+        out,
+    );
+    if ctx.pure_arena
+        && let Some(obj) = out.as_object_mut()
+    {
+        obj.remove("prep_choices");
+    }
+    if !(ctx.is_blind || ctx.pure_arena || ctx.exclude_belt_pills) {
+        apply_npc_pill_belt(
+            ctx.person,
+            ctx.held_effects,
+            ctx.tech_effects,
+            ctx.r,
+            ctx.for_ranking,
+            out,
+        );
+    }
+    if let Some(diag_pay) = super::fight_compile_extra::build_diagram_panel_payload(
+        super::fight_compile_extra::DiagramPayloadCtx {
+            person: ctx.person,
+            db: ctx.db,
+            gd: ctx.gd,
+            sheet: ctx.sheet,
+            slots_cap: ctx.art_cap,
+            has_diagram_always_effect: ctx.diagram_always,
+            situation: ctx.situation,
+            for_ranking: ctx.for_ranking,
+            pure_arena: ctx.pure_arena,
+        },
+    ) {
+        out["diagram"] = diag_pay;
+    }
+    if let Some(body_obj) = ctx.body_opt {
+        out["body"] = body_obj;
+    }
+}

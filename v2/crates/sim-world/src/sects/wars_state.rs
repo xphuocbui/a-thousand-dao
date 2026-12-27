@@ -104,7 +104,7 @@ pub(super) fn is_sect_at_war(db: &WorldDb, sid: SectId) -> bool {
         })
 }
 
-pub(super) fn remove_active_war(db: &mut WorldDb, a: SectId, b: SectId) {
+pub(crate) fn remove_active_war(db: &mut WorldDb, a: SectId, b: SectId) {
     let (as_, bs) = (a.to_string(), b.to_string());
     if let Some(sa) = db.sects.get_mut(a) {
         remove_sect_war(sa, &bs);

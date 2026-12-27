@@ -6,7 +6,7 @@
 //! exact snapshot, rebuilds indices, clears every transient cache/pending slot, and verifies
 //! `WorldDb::audit()` and Formula H `|ledger_gap()| < 1e-5`.
 
-mod checkpoint;
+pub(crate) mod checkpoint;
 mod ops_npc;
 mod ops_world;
 mod seeds;
@@ -27,7 +27,7 @@ use self::checkpoint::{
     restore_staged_checkpoint, stage_divine_checkpoint,
 };
 pub(crate) use self::checkpoint::{
-    alloc_host_uid, clear_checkpoints_for_host, strip_checkpoint_token,
+    alloc_host_uid, checkpoint_meta, clear_checkpoints_for_host, strip_checkpoint_token,
 };
 
 /// Canonical list of all 25 supported `god_mode_op` verbs.
@@ -150,6 +150,13 @@ pub(super) fn mark_sect_divine_touched(host: &mut SimHost, sid: SectId) {
     }
 }
 
+/// Outcome of a validated divine operation or story seed (`RC16-5B-11`): only `Applied`
+/// commits the staged undo checkpoint, bumps `state_revision`, and updates `LAST_OP_SUMMARY_KEY`.
+pub(super) enum GodOpOutcome {
+    Applied(String),
+    NoOp(String),
+}
+
 /// Legacy single-arg entrypoint invoked by `host_commands.rs`.
 pub fn handle_god_mode_op(host: &mut SimHost, op: &str) -> Reply {
     handle_god_mode_op_full(
@@ -167,7 +174,7 @@ pub fn handle_god_mode_op_full(host: &mut SimHost, args: &GodModeArgs<'_>) -> Re
     if !GOD_MODE_OPS.contains(&op) {
         return err("unknown_god_op", format!("Unknown god_mode_op '{op}'"));
     }
-    if host.session.playthrough_mode != "sandbox" {
+    if !crate::lifecycle::is_sandbox_authorized(&host.session, &host.db) {
         return err(
             "needs_sandbox_consent",
             "Enable Sandbox mode before invoking divine operations.",
@@ -197,7 +204,12 @@ pub fn handle_god_mode_op_full(host: &mut SimHost, args: &GodModeArgs<'_>) -> Re
     if is_stale_revision_request(host, args.text) {
         return err("stale_target", "State revision mismatch; refresh first.");
     }
-    // RC14-5B-03: transactional staging — never evict prior checkpoint or leak partial mutations on Err.
+    // RC14-5B-03 & RC16-5B-11: transactional staging — commit checkpoint only on `Applied`.
+    let target_pre_realm = args
+        .target_id
+        .and_then(|s| s.trim().parse::<PersonId>().ok())
+        .and_then(|pid| host.db.people.get(pid))
+        .map(|p| p.realm_index);
     let prev_token = read_checkpoint_token(&host.session);
     let prev_summary = host
         .session
@@ -207,14 +219,24 @@ pub fn handle_god_mode_op_full(host: &mut SimHost, args: &GodModeArgs<'_>) -> Re
     let prev_hash = host.cached_sim_hash;
     let staged = stage_divine_checkpoint(host, op);
     match dispatch_god_op_unchecked(host, args) {
-        Ok(msg) => {
+        Ok(GodOpOutcome::Applied(msg)) => {
             commit_divine_checkpoint(host, staged);
             bump_state_revision(host);
             host.session.cheated = true;
             host.session
                 .heir_baselines
                 .insert(LAST_OP_SUMMARY_KEY.to_owned(), Value::String(msg.clone()));
+            unlock_god_op_milestones(host, op, args.text, target_pre_realm);
             host.recompute_sim_hash();
+            Reply::ActionAck {
+                action: format!("god_mode:{op}"),
+                message: msg,
+                state_hash: U64Str::from_u64(host.sim_hash()),
+                audio_cues: Vec::new(),
+            }
+        }
+        Ok(GodOpOutcome::NoOp(msg)) => {
+            drop(staged);
             Reply::ActionAck {
                 action: format!("god_mode:{op}"),
                 message: msg,
@@ -250,7 +272,7 @@ pub fn handle_run_story_seed_full(
             format!("Unknown story seed '{clean}'"),
         );
     }
-    if host.session.playthrough_mode != "sandbox" {
+    if !crate::lifecycle::is_sandbox_authorized(&host.session, &host.db) {
         return err(
             "needs_sandbox_consent",
             "Enable Sandbox mode before running story seeds.",
@@ -278,7 +300,7 @@ pub fn handle_run_story_seed_full(
     let prev_hash = host.cached_sim_hash;
     let staged = stage_divine_checkpoint(host, &format!("seed:{clean}"));
     match seeds::execute_story_seed(host, clean, target_id) {
-        Ok(summary) => {
+        Ok(GodOpOutcome::Applied(summary)) => {
             commit_divine_checkpoint(host, staged);
             bump_state_revision(host);
             host.session.cheated = true;
@@ -286,7 +308,17 @@ pub fn handle_run_story_seed_full(
                 LAST_OP_SUMMARY_KEY.to_owned(),
                 Value::String(summary.clone()),
             );
+            unlock_story_seed_milestones(host, clean);
             host.recompute_sim_hash();
+            Reply::ActionAck {
+                action: format!("story_seed:{clean}"),
+                message: summary,
+                state_hash: U64Str::from_u64(host.sim_hash()),
+                audio_cues: Vec::new(),
+            }
+        }
+        Ok(GodOpOutcome::NoOp(summary)) => {
+            drop(staged);
             Reply::ActionAck {
                 action: format!("story_seed:{clean}"),
                 message: summary,
@@ -301,10 +333,59 @@ pub fn handle_run_story_seed_full(
     }
 }
 
+fn unlock_god_op_milestones(
+    host: &mut SimHost,
+    op: &str,
+    text: Option<&str>,
+    target_pre_realm: Option<i64>,
+) {
+    use crate::ticker::helpers_cycles::unlock_observer_milestone;
+    unlock_observer_milestone(&mut host.db, "first_divine_intervention");
+    match op {
+        "edit_sect_politics" if text.is_some_and(|t| t.to_ascii_lowercase().contains("war")) => {
+            unlock_observer_milestone(&mut host.db, "sparked_great_war");
+        }
+        "advance_realm" | "grant_technique" if target_pre_realm.is_some_and(|r| r <= 1) => {
+            unlock_observer_milestone(&mut host.db, "anointed_underdog");
+        }
+        "shift_land_qi" => {
+            unlock_observer_milestone(&mut host.db, "shifted_dragon_vein");
+        }
+        "found_sect" | "shatter_sect" => {
+            unlock_observer_milestone(&mut host.db, "rebuilt_dynasty");
+        }
+        "drop_relic_lure" | "transfer_artifact" => {
+            unlock_observer_milestone(&mut host.db, "chronicled_artifact");
+        }
+        _ => {}
+    }
+}
+
+fn unlock_story_seed_milestones(host: &mut SimHost, seed_id: &str) {
+    use crate::ticker::helpers_cycles::unlock_observer_milestone;
+    unlock_observer_milestone(&mut host.db, "first_divine_intervention");
+    match seed_id {
+        "spark_coalition" | "sect_schism" | "great_war" => {
+            unlock_observer_milestone(&mut host.db, "sparked_great_war");
+        }
+        "anoint_underdog" => {
+            unlock_observer_milestone(&mut host.db, "anointed_underdog");
+        }
+        "rise_of_new_dynasty" => {
+            unlock_observer_milestone(&mut host.db, "rebuilt_dynasty");
+            unlock_observer_milestone(&mut host.db, "shifted_dragon_vein");
+        }
+        "drop_relic_lure" | "relic_scramble" => {
+            unlock_observer_milestone(&mut host.db, "chronicled_artifact");
+        }
+        _ => {}
+    }
+}
+
 pub(super) fn dispatch_god_op_unchecked(
     host: &mut SimHost,
     args: &GodModeArgs<'_>,
-) -> Result<String, (&'static str, String)> {
+) -> Result<GodOpOutcome, (&'static str, String)> {
     match args.op.trim() {
         "grant_stones"
         | "drain_stones"
@@ -330,7 +411,7 @@ pub(super) fn dispatch_god_op_unchecked(
         | "drop_relic_lure"
         | "found_sect"
         | "shatter_sect"
-        | "bless_bloodline" => ops_world::exec_world_op(host, args),
+        | "bless_bloodline" => ops_world::exec_world_op(host, args).map(GodOpOutcome::Applied),
         other => Err(("unknown_god_op", format!("Unknown god_mode_op '{other}'"))),
     }
 }

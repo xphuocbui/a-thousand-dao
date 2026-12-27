@@ -622,8 +622,11 @@ fn rc15_5a_35_building_funds_read_plain_levels_and_standing() -> Res {
         .get(v1)
         .and_then(|p| p.buildings.clone());
     let road = b.map(|b| b["road"].clone()).unwrap_or_default();
+    // RC16-5A-19: `fund_building` queues a timed order (`state: "building"`, `target: 3`) instead of instant level bump.
     let level = road.as_i64().or_else(|| road["level"].as_i64());
-    assert_eq!(level, Some(3), "{road}");
+    assert_eq!(level, Some(2), "{road}");
+    assert_eq!(road["target"].as_i64(), Some(3), "{road}");
+    assert_eq!(road["state"].as_str(), Some("building"), "{road}");
     Ok(())
 }
 

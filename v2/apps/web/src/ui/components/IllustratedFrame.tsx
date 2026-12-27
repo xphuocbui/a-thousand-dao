@@ -1,9 +1,10 @@
 /**
  * Song-Ming silk/rosewood illustrated header and card frame mirroring `illustrated.gd`.
  *
- * Uses `kit.json` ornament pieces (`corner_flourish_brass`, `header_ribbon_wood`,
- * `divider_brass_filigree`, `crest_socket_realm`), real painted banners/emblems via
- * `resolveBannerArt`, and semantic CSS variables (zero `<PlaceholderArt>`, zero `#hex`).
+ * Uses `kit.json` ornament pieces (`corner_flourish_brass` on all 4 corners,
+ * `header_ribbon_wood`, `divider_brass_filigree`, `crest_socket_realm`), real painted
+ * banners/emblems via `resolveBannerArt` with aspect clamping (`960/260`), and
+ * semantic CSS variables (zero `<PlaceholderArt>`, zero raw `#hex`).
  */
 
 import type { CSSProperties, ReactNode } from "react";
@@ -23,6 +24,8 @@ export interface IllustratedFrameProps {
   readonly style?: CSSProperties;
   readonly testId?: string;
 }
+
+const CORNER_URL = "/assets/ui/ornaments/corner_flourish_brass.png";
 
 function realmBorderVar(realmTone?: number): string {
   if (realmTone === undefined) return "var(--ttd-brass)";
@@ -57,10 +60,11 @@ export function IllustratedFrame({
     position: "relative",
     display: "flex",
     flexDirection: "column",
+    flexShrink: 0,
     gap: compact ? 6 : 8,
     padding: compact ? 8 : 11,
     border: `1.5px solid ${accentBorder}`,
-    borderRadius: 4,
+    borderRadius: 2,
     backgroundColor: "var(--ttd-surface-card)",
     color: "var(--ttd-surface-ink)",
     boxShadow: "0 4px 14px var(--ttd-shadow)",
@@ -71,33 +75,31 @@ export function IllustratedFrame({
   const wellStyle: CSSProperties = {
     display: "flex",
     flexDirection: "column",
+    flexShrink: 0,
     gap: compact ? 6 : 8,
     padding: compact ? 7 : 9,
     border: "1px solid var(--ttd-surface-divider)",
-    borderRadius: 3,
+    borderRadius: 2,
     backgroundColor: "var(--ttd-surface-recess)",
   };
 
   return (
     <section className="ttd-kit-card-framed" style={outerStyle} data-testid={testId}>
-      <img
-        src="/assets/ui/ornaments/corner_flourish_brass.png"
-        alt=""
-        aria-hidden="true"
-        className="ttd-kit-corner-tl"
-      />
-      <img
-        src="/assets/ui/ornaments/corner_flourish_brass.png"
-        alt=""
-        aria-hidden="true"
-        className="ttd-kit-corner-tr"
-      />
+      <img src={CORNER_URL} alt="" aria-hidden="true" className="ttd-kit-corner-tl" />
+      <img src={CORNER_URL} alt="" aria-hidden="true" className="ttd-kit-corner-tr" />
+      <img src={CORNER_URL} alt="" aria-hidden="true" className="ttd-kit-corner-bl" />
+      <img src={CORNER_URL} alt="" aria-hidden="true" className="ttd-kit-corner-br" />
 
       {bannerSrc !== null && (
         <div
           style={{
-            height: compact ? 58 : 76,
-            borderRadius: 3,
+            width: "100%",
+            maxWidth: 960,
+            aspectRatio: "960 / 260",
+            minHeight: compact ? 84 : 96,
+            maxHeight: compact ? 120 : 150,
+            margin: "0 auto",
+            borderRadius: 2,
             overflow: "hidden",
             border: "1px solid var(--ttd-brass-line)",
             backgroundColor: "var(--ttd-lacquer-deep)",
@@ -106,14 +108,25 @@ export function IllustratedFrame({
           <img
             src={bannerSrc}
             alt={title}
-            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              objectPosition: "center",
+              display: "block",
+            }}
           />
         </div>
       )}
 
       <header
         className="ttd-kit-header-ribbon"
-        style={{ display: "flex", alignItems: "center", gap: 10, padding: compact ? "5px 8px" : "6px 10px" }}
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          padding: compact ? "3px 6px" : "4px 8px",
+        }}
       >
         {emblemSrc !== null && (
           <span
@@ -131,7 +144,7 @@ export function IllustratedFrame({
                 width: "100%",
                 height: "100%",
                 objectFit: "cover",
-                borderRadius: 3,
+                borderRadius: 2,
                 display: "block",
               }}
             />
@@ -140,6 +153,7 @@ export function IllustratedFrame({
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
             <h2
+              className="ttd-heading-on-wood"
               style={{
                 margin: 0,
                 fontFamily: "var(--ttd-font-heading)",
@@ -167,7 +181,7 @@ export function IllustratedFrame({
         src="/assets/ui/ornaments/divider_brass_filigree.png"
         alt=""
         aria-hidden="true"
-        style={{ width: "100%", height: 8, objectFit: "contain", opacity: 0.82, display: "block" }}
+        style={{ width: "100%", height: 10, objectFit: "contain", opacity: 0.9, display: "block" }}
       />
 
       <div style={wellStyle}>{children}</div>

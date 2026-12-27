@@ -189,19 +189,7 @@ pub fn set_feud(
     generation: i64,
     cause: Value,
 ) {
-    let season = db
-        .world
-        .w_clock
-        .as_ref()
-        .and_then(|c| {
-            if let Some(abs_s) = c.get("season").and_then(Value::as_i64) {
-                return Some(abs_s);
-            }
-            let yr = c.get("year").and_then(Value::as_i64)?;
-            let si = c.get("season_i").and_then(Value::as_i64)?;
-            Some(yr * 4 + si)
-        })
-        .unwrap_or(0);
+    let season = crate::rating_bg_compile::ephemeral_key::resolve_db_abs_season(db).unwrap_or(0);
     set_feud_at(db, holder, target, inherited, generation, cause, season);
 }
 

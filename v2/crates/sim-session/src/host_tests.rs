@@ -168,7 +168,7 @@ fn wave2_map_snapshot_tooltip_settings_and_pass_season() {
         &mut host,
         Command::SetObserverMode {
             enabled: true,
-            detach: false,
+            detach: true,
         },
         "en",
     );

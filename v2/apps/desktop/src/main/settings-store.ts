@@ -30,6 +30,9 @@ const BOOL_SETTING_KEYS = [
   "vsync",
   "fight_auto_pace",
   "new_player_hints",
+  "borders",
+  "fight_formation_diagram",
+  "outliner_open",
 ] as const;
 const MAX_SETTINGS_BYTES = 256 * 1024;
 const RETRY_DELAYS_MS = [15, 45, 100];
@@ -90,6 +93,9 @@ export function buildDefaultDesktopSettings(osLocale?: string | null): Record<st
     spirit_stone_format: "plain",
     new_player_hints: true,
     quiet_season_mode: "toast",
+    borders: true,
+    fight_formation_diagram: true,
+    outliner_open: true,
     ui_scale: 100,
     window_mode: "fullscreen",
   };
@@ -137,10 +143,18 @@ export function sanitizeDesktopSettings(raw: unknown): Record<string, unknown> {
     out["tooltip_depth_max"] = Math.round(Math.min(5, Math.max(1, rec["tooltip_depth_max"])));
   }
   if (Array.isArray(rec["tooltip_lock"])) {
-    const valid = rec["tooltip_lock"].filter(
-      (mode): mode is string => typeof mode === "string" && VALID_LOCK_MODES.has(mode),
-    );
-    out["tooltip_lock"] = Array.from(new Set(valid));
+    const hadInput = rec["tooltip_lock"].length > 0;
+    const valid: string[] = [];
+    for (const mode of rec["tooltip_lock"]) {
+      if (typeof mode !== "string") continue;
+      const trimmed = mode.trim();
+      if (VALID_LOCK_MODES.has(trimmed) && !valid.includes(trimmed)) {
+        valid.push(trimmed);
+      }
+    }
+    if (!hadInput || valid.length > 0) {
+      out["tooltip_lock"] = valid;
+    }
   }
   if (typeof rec["reduced_motion"] === "boolean") {
     out["reduced_motion"] = rec["reduced_motion"];
@@ -247,7 +261,26 @@ export function buildSimSettingsPatch(
       typeof clean["new_player_hints"] === "boolean" ? clean["new_player_hints"] : null,
     quiet_season_mode:
       typeof clean["quiet_season_mode"] === "string" ? clean["quiet_season_mode"] : null,
+    borders: typeof clean["borders"] === "boolean" ? clean["borders"] : null,
+    fight_formation_diagram:
+      typeof clean["fight_formation_diagram"] === "boolean"
+        ? clean["fight_formation_diagram"]
+        : null,
+    outliner_open: typeof clean["outliner_open"] === "boolean" ? clean["outliner_open"] : null,
   };
+}
+
+/**
+ * Synchronously reads `<userDataDir>/settings.json` before `app.whenReady()` to honor `vsync`
+ * (`IC-W16-M4-02`). Returns `true` unless persisted JSON explicitly sets `"vsync": false`.
+ */
+export function readInitialVsyncPreference(userDataDir: string): boolean {
+  try {
+    const loaded = readSettingsFile(path.join(userDataDir, "settings.json"));
+    return loaded.settings["vsync"] !== false;
+  } catch {
+    return true;
+  }
 }
 
 /**

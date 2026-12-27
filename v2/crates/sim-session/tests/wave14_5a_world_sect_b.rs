@@ -617,6 +617,8 @@ fn rc14_5a_25_45_49_live_spar_fuel_burn_meters_and_clean_npc_ack() -> Result<(),
             .is_none(),
         "RC15-5A-50: a spar must not write person.fight_meters"
     );
+    // RC16-5A-31: `on_fight_end` / `on_talk` hooks may raise a live event; clear before testing limits.
+    host.session_mut().pending_event = Value::Null;
     let lim_msg = assert_err(
         cmd(
             &mut host,

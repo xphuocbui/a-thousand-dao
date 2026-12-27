@@ -400,9 +400,10 @@ fn rc4b_p2_14_lore_and_rumour_verbs_retrieve_unseen_and_refund_nothing_new() -> 
 fn rc4b_p2_15_guide_place_skips_closed_and_keeps_global_hidden_intact() -> Res {
     let gd = load_gd()?;
     let (mut db, p1, p2, _p3, _p4, _l1, _l2) = make_world()?;
-    let (l3, l4) = (
+    let (l3, l4, l5) = (
         PlaceId::from_u32(3).must("l3")?,
         PlaceId::from_u32(4).must("l4")?,
+        PlaceId::from_u32(5).must("l5")?,
     );
     db.upsert_place(
         l3,
@@ -423,6 +424,17 @@ fn rc4b_p2_15_guide_place_skips_closed_and_keeps_global_hidden_intact() -> Res {
             region_id: Some("r99".to_owned()),
             open: Some(json!(true)),
             hidden: Some(true),
+            ..PlaceRecord::default()
+        },
+    );
+    db.upsert_place(
+        l5,
+        PlaceRecord {
+            id: "l5".to_owned(),
+            name: "Thanh Khê Cốc".to_owned(),
+            region_id: Some("r99".to_owned()),
+            open: Some(json!(true)),
+            hidden: Some(false),
             ..PlaceRecord::default()
         },
     );
@@ -449,11 +461,17 @@ fn rc4b_p2_15_guide_place_skips_closed_and_keeps_global_hidden_intact() -> Res {
         .and_then(Value::as_array)
         .must("revealed_places")?;
     assert!(!rev.iter().any(|v| v.as_str() == Some("l3")));
-    assert!(rev.iter().any(|v| v.as_str() == Some("l4")));
+    assert!(!rev.iter().any(|v| v.as_str() == Some("l4")));
+    assert!(rev.iter().any(|v| v.as_str() == Some("l5")));
+    assert!(
+        db.event_store
+            .get_flag("flag:p1|discovered_place_l5")
+            .is_some()
+    );
     assert!(
         db.event_store
             .get_flag("flag:p1|discovered_place_l4")
-            .is_some()
+            .is_none()
     );
     assert_eq!(db.places.get(l4).must("l4")?.hidden, Some(true));
     Ok(())

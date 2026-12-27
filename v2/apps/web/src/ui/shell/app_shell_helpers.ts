@@ -2,7 +2,28 @@
  * Pure helper utilities extracted from `App.tsx` so `App.tsx` stays well under 600 LOC.
  */
 
-import type { FrontendBlock, OutlinerEntry, OutlinerPinDto, ProvinceRow } from "@ttd/bridge-types";
+import type {
+  CodexStateView,
+  FrontendBlock,
+  OutlinerEntry,
+  OutlinerPinDto,
+  ProvinceRow,
+} from "@ttd/bridge-types";
+
+/** Strict ASCII regex matching Electron Desktop Steam IPC `ACHIEVEMENT_ID_RE` (`IC-W16-M1-09`). */
+export const ACHIEVEMENT_ID_RE = /^[A-Za-z0-9_.-]{1,64}$/;
+
+/** Extracts canonical unlocked Steam achievement IDs from `CodexStateView` (`IC-W16-M1-09`). */
+export function extractUnlockedAchievementIds(
+  codex: Pick<CodexStateView, "achievement_rows" | "achievements">,
+): string[] {
+  if (Array.isArray(codex.achievement_rows) && codex.achievement_rows.length > 0) {
+    return codex.achievement_rows
+      .filter((row) => row.unlocked && ACHIEVEMENT_ID_RE.test(row.id))
+      .map((row) => row.id);
+  }
+  return codex.achievements.filter((id) => ACHIEVEMENT_ID_RE.test(id));
+}
 
 /** Maximum pinned entries allowed in the Outliner rail (`ui_contract.json`). */
 export const OUTLINER_PINS_MAX = 12;
@@ -159,6 +180,7 @@ export function startDesktopSteamRuntime(opts: {
   }
   let stopped = false;
   const unlockedSent = new Set<string>();
+  const unlockInFlight = new Set<string>();
   const prevPressed = new Set<string>();
 
   const pollFast = (): void => {
@@ -182,10 +204,21 @@ export function startDesktopSteamRuntime(opts: {
     void opts.getAchievements().then((ids) => {
       if (stopped) return;
       for (const id of ids) {
-        if (id.length > 0 && !unlockedSent.has(id)) {
-          unlockedSent.add(id);
-          void desktop.unlockAchievement(id).catch(() => undefined);
+        if (!ACHIEVEMENT_ID_RE.test(id) || unlockedSent.has(id) || unlockInFlight.has(id)) {
+          continue;
         }
+        unlockInFlight.add(id);
+        void desktop
+          .unlockAchievement(id)
+          .then((ok) => {
+            if (ok === true) {
+              unlockedSent.add(id);
+            }
+          })
+          .catch(() => undefined)
+          .finally(() => {
+            unlockInFlight.delete(id);
+          });
       }
     }).catch(() => undefined);
   };
@@ -213,4 +246,37 @@ export function emitShellToast(title: string, kind: "notice" | "warning" = "noti
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("ttd:toast", { detail: { kind, title } }));
   }
+}
+
+/** Executes F5 quicksave with rollback & localized toast feedback (`RC16-8A-P2-01`, `RC16-8A-P2-03`). */
+export function runQuickSaveFlow(opts: {
+  readonly saveSlot: () => Promise<boolean>;
+  readonly okLabel: string;
+  readonly failLabel: string;
+}): void {
+  void opts
+    .saveSlot()
+    .then((ok) => emitShellToast(ok ? opts.okLabel : opts.failLabel, ok ? "notice" : "warning"))
+    .catch(() => emitShellToast(opts.failLabel, "warning"));
+}
+
+/** Executes F9 quickload from OPFS/Desktop storage without dead `load_from_slot` fallback (`RC16-8A-P2-03`). */
+export function runQuickLoadFlow(opts: {
+  readonly readSlot: () => Promise<string | null>;
+  readonly loadBytes: (b64: string) => Promise<boolean>;
+  readonly okLabel: string;
+  readonly emptyLabel: string;
+  readonly failLabel: string;
+}): void {
+  void opts
+    .readSlot()
+    .then(async (b64) => {
+      if (b64 === null) {
+        emitShellToast(opts.emptyLabel, "warning");
+        return;
+      }
+      const ok = await opts.loadBytes(b64);
+      emitShellToast(ok ? opts.okLabel : opts.failLabel, ok ? "notice" : "warning");
+    })
+    .catch(() => emitShellToast(opts.failLabel, "warning"));
 }

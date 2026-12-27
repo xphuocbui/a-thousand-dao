@@ -107,30 +107,27 @@ pub(super) fn op_formation_build(
     }
     // Resolve authoritative abode grade from `home.qi["abode"]["grade"]`, falling back to person/residence.
     let home_place_id = sim_state::parse_prefixed_id::<sim_core::PlaceId>("l", &home_id);
+    let pid_str_grade = pid.to_string();
     let abode_grade = home_place_id
         .and_then(|lid| ctx.db.places.get(lid))
         .and_then(|pl| pl.qi.as_ref())
-        .and_then(|q| q.get("abode"))
-        .and_then(|a| a.get("grade"))
-        .and_then(Value::as_i64)
+        .and_then(|q| {
+            q.get("abode")
+                .and_then(|a| a.get("grade"))
+                .and_then(Value::as_i64)
+                .or_else(|| {
+                    q.get("residences")?
+                        .get(&pid_str_grade)?
+                        .get("grade")?
+                        .as_i64()
+                })
+        })
         .or(p.abode_grade)
         .or_else(|| p.extras.get("residence_grade").and_then(Value::as_i64))
         .unwrap_or(0);
-    // Enforce slot cap even at grade 0 / rented residences (`RC505-P1-10`).
+    // Enforce slot cap excluding dormant works/formations (`RC505-P1-10`, `RC16-5A-19`).
     let cap_slots = sim_world::provinces::cave_abode::slots(abode_grade.max(1));
-    let used_slots = p
-        .formations
-        .as_ref()
-        .and_then(Value::as_object)
-        .map_or(0_i64, |m| {
-            m.iter()
-                .filter(|(k, v)| k.as_str() != fid && v.as_i64().unwrap_or(0) > 0)
-                .count() as i64
-        })
-        + p.extras
-            .get("abode_works")
-            .and_then(Value::as_array)
-            .map_or(0_i64, |a| a.len() as i64);
+    let used_slots = super::abode_ops::active_home_slot_count(ctx.db, pid, Some(fid));
     if cur_lv == 0 && used_slots >= cap_slots {
         return err(
             "abode_slots_full",
@@ -210,23 +207,14 @@ pub(super) fn op_formation_build(
         if let Some(obj) = map.as_object_mut() {
             obj.insert(fid.to_owned(), json!(target_lv));
         }
-        let sk_map = pm.skills.get_or_insert_with(sim_core::OrdMap::new);
-        if !sk_map.contains_key(&skill_key) {
-            sk_map.insert(
-                skill_key.clone(),
-                sim_data::records_entities::SkillEntryRecord { level: 0, xp: 0.0 },
-            );
-        }
-        if let Some(entry) = sk_map.get_mut(&skill_key) {
-            entry.xp += xp_per_lv_built * f64::from(target_lv as u32);
-            while entry.level < max_skill_lv {
-                if entry.xp + 1e-6 < xp_per_lv {
-                    break;
-                }
-                entry.xp = (entry.xp - xp_per_lv).max(0.0);
-                entry.level += 1;
-            }
-        }
+        // RC16-5A-12: shared quadratic skill XP progression (`xp_per_level * (level + 1)`).
+        crate::actions::refining::add_skill_xp(
+            pm,
+            &skill_key,
+            xp_per_lv_built * f64::from(target_lv as u32),
+            xp_per_lv,
+            max_skill_lv,
+        );
     }
     commit_season_budget(ctx, pid, next_season);
     // RC5A-P0-09: ONLY write `qi["abode"]` on true cave abodes (`kind == "abode"`) using `"owner"`
@@ -281,6 +269,7 @@ pub(super) fn op_formation_build(
     {
         store_residence_formation(pl, &p_str, fid, target_lv);
     }
+    let _ = sim_story::quests::on_formation_crafted(ctx.db, pid, ctx.abs_season());
     ack(
         "formation_build",
         format!("built formation '{fid}' Lv.{target_lv} (paid {cost:.0} LT)"),
@@ -444,19 +433,8 @@ pub(super) fn op_fund_building(
     let Some(prid) = sim_state::parse_prefixed_id::<sim_core::ProvinceId>("v", &prov_id_s) else {
         return err("no_province", format!("Invalid province '{prov_id_s}'."));
     };
-    let rank_ok = ctx.db.people.get(pid).is_some_and(|p| {
-        matches!(
-            p.sect_rank.as_deref(),
-            Some("tong_chu" | "truong_lao" | "thai_thuong" | "retired_head")
-        )
-    });
-    if !rank_ok {
-        return err(
-            "insufficient_rank",
-            "Only Elders or the Sect Head may fund province buildings.",
-        );
-    }
-    // RC15-5A-35: an expelled or ill-regarded member funds nothing in the sect's name.
+    // RC16-5A-19 (`game_session.gd:1430-1475`): open to any non-hostile member of the controlling
+    // sect at 0.0 season cost, queuing a timed construction order without wiping array buildings.
     let refused = ctx
         .db
         .standing
@@ -475,15 +453,14 @@ pub(super) fn op_fund_building(
             "Your sect does not accept your funding while your standing is negative.",
         );
     }
-    let next_season = match check_season_budget(ctx, pid, 0.5) {
-        Ok(s) => s,
-        Err(r) => return *r,
-    };
     let sid_s = sid.to_string();
     let Some(def) = cfg.kinds.get(bid) else {
         return err("unknown_building", format!("Unknown building '{bid}'."));
     };
-    let (next_lv, cur_ruined, slots_used, slots_cap, has_prereq) = match ctx.db.provinces.get(prid)
+    let (target_key, cur_lv, next_lv, cur_ruined, slots_used, slots_cap, has_prereq) = match ctx
+        .db
+        .provinces
+        .get(prid)
     {
         Some(prov) => {
             let seat_holder = prov
@@ -511,22 +488,51 @@ pub(super) fn op_fund_building(
                     format!("Your sect does not control province '{prov_id_s}'."),
                 );
             }
-            let b_entry = prov.buildings.as_ref().and_then(|b| b.get(bid));
-            let cur_lv = b_entry.map_or(0, building_level);
-            let ruined = b_entry
-                .and_then(|e| e.get("ruined"))
-                .and_then(Value::as_bool)
-                .unwrap_or(false);
+            let snap = sim_world::provinces::buildings::read_buildings_keyed_snapshot(
+                prov.buildings.as_ref(),
+            );
+            let matching: Vec<&(String, String, Value)> = snap
+                .iter()
+                .filter(|(_, bk, v)| {
+                    bk == bid && v.get("state").and_then(Value::as_str) != Some("cancelled")
+                })
+                .collect();
+            let non_building = matching
+                .iter()
+                .find(|(_, _, v)| v.get("state").and_then(Value::as_str) != Some("building"));
+            if !matching.is_empty() && non_building.is_none() {
+                return err(
+                    "already_building",
+                    format!(
+                        "Building '{bid}' in {prov_id_s} already has an active construction order."
+                    ),
+                );
+            }
+            let (tkey, cur_lv, ruined) = match non_building {
+                Some((mk, _, e)) => (
+                    Some(mk.clone()),
+                    building_level(e),
+                    e.get("ruined").and_then(Value::as_bool).unwrap_or(false)
+                        || e.get("state").and_then(Value::as_str) == Some("ruined"),
+                ),
+                None => (None, 0, false),
+            };
             let used = sim_world::provinces::buildings::building_slots_used(prov);
             let cap = sim_world::provinces::buildings::building_slots_cap(prov);
             let prereq_ok = def.needs.is_empty()
-                || prov
-                    .buildings
-                    .as_ref()
-                    .and_then(|b| b.get(&def.needs))
-                    .map_or(0, building_level)
-                    > 0;
+                || (def.needs == "water"
+                    && (prov.river_tiles.unwrap_or(0) > 0
+                        || prov
+                            .coast
+                            .as_ref()
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false)))
+                || snap
+                    .iter()
+                    .any(|(_, bk, v)| bk == &def.needs && building_level(v) > 0);
             (
+                tkey,
+                cur_lv,
                 if ruined { cur_lv.max(1) } else { cur_lv + 1 },
                 ruined,
                 used,
@@ -544,7 +550,7 @@ pub(super) fn op_fund_building(
             format!("Building '{bid}' requires '{}' in {prov_id_s}.", def.needs),
         );
     }
-    if next_lv == 1 && !cur_ruined && slots_used >= slots_cap {
+    if target_key.is_none() && !cur_ruined && slots_used >= slots_cap {
         return err(
             "slots_full",
             format!(
@@ -577,6 +583,12 @@ pub(super) fn op_fund_building(
         * track_mult
         * repair_mult)
         .round();
+    let raw_seasons = sim_world::provinces::buildings::building_build_seasons(bid, next_lv);
+    let build_left = if cur_ruined {
+        sim_core::gmath::round((raw_seasons as f64) * 0.5).max(1.0) as i64
+    } else {
+        raw_seasons
+    };
     // Debit personal purse (`Holder::Player`) so players cannot farm personal standing/contrib
     // from sect treasury (`RC505-P0-07`).
     let payer = ctx.holder_of(pid);
@@ -590,30 +602,53 @@ pub(super) fn op_fund_building(
         return err("insufficient_stones", e.to_string());
     }
     if let Some(prov) = ctx.db.provinces.get_mut(prid) {
-        let mut map = prov
+        let map_key = target_key.unwrap_or_else(|| bid.to_owned());
+        let stored_lv = if cur_ruined { 0 } else { cur_lv };
+        let entry_id = prov
             .buildings
             .as_ref()
-            .and_then(Value::as_object)
-            .cloned()
-            .unwrap_or_default();
-        map.insert(
-            bid.to_owned(),
-            json!({
-                "kind": bid, "level": next_lv, "ruined": false, "unpaid": 0,
-                "infra": def.infra, "cap_b": def.cap_b,
-                "funded_by_sect": sid.to_string(),
-            }),
-        );
-        prov.buildings = Some(Value::Object(map));
+            .and_then(|b| b.get(&map_key)?.get("id")?.as_str())
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+            .unwrap_or_else(|| {
+                let n = prov
+                    .extras
+                    .get("next_building")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(1)
+                    .max(1);
+                prov.extras.insert("next_building".to_owned(), json!(n + 1));
+                format!("{prov_id_s}_b{n}")
+            });
+        if let Some(map) =
+            sim_world::provinces::buildings::try_normalize_buildings_map(&mut prov.buildings)
+        {
+            let mut obj = map
+                .get(&map_key)
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            obj.insert("id".to_owned(), Value::String(entry_id));
+            obj.insert("kind".to_owned(), Value::String(bid.to_owned()));
+            obj.insert("level".to_owned(), json!(stored_lv));
+            obj.insert("target".to_owned(), json!(next_lv));
+            obj.insert("state".to_owned(), Value::String("building".to_owned()));
+            obj.insert("left".to_owned(), json!(build_left));
+            obj.insert("ruined".to_owned(), Value::Bool(false));
+            obj.insert("unpaid".to_owned(), json!(0));
+            obj.insert("infra".to_owned(), json!(def.infra));
+            obj.insert("cap_b".to_owned(), json!(def.cap_b));
+            obj.insert("funded_by_sect".to_owned(), Value::String(sid.to_string()));
+            map.insert(map_key, Value::Object(obj));
+        }
     }
-    commit_season_budget(ctx, pid, next_season);
     // Cap contribution gain to avoid infinite free contribution farming.
     let contrib_gain = (cost / 20.0).clamp(5.0, 250.0).round();
     let _ = sim_world::sects::members::change_standing(ctx.db, sid, pid, 2.0, contrib_gain);
     ack(
         "fund_building",
         format!(
-            "funded building '{bid}' Lv.{next_lv} in {prov_id_s} (paid {cost:.0} LT, +{contrib_gain:.0} contrib)"
+            "queued building '{bid}' Lv.{next_lv} in {prov_id_s} ({build_left} season(s), paid {cost:.0} LT, +{contrib_gain:.0} contrib)"
         ),
     )
 }

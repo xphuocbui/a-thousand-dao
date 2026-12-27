@@ -11,8 +11,9 @@ use crate::quests::generator_helpers::{
     compute_formula_c_deadline, convert_template, has_unannotated_reach_stage,
     human_stage_objective, legendary_min_realm_index, player_stage_at_max_realm,
     resolve_offer_outcomes, template_has_unspent_fact, tpl_needs_non_offerer_target,
-    tpl_uses_target_place, unspent_alt_places_for, unspent_targets_for,
+    unspent_targets_for,
 };
+use crate::quests::generator_slots::resolve_quest_slots;
 use crate::quests::service_outcomes::QuestOutcomeEntry;
 
 /// Per-stage metadata copied from `quest_templates.json` onto runtime quests.
@@ -65,6 +66,9 @@ pub struct QuestStageMeta {
     /// Multi-season duration for `mission` stages (`1` default).
     #[serde(default = "default_stage_seasons")]
     pub seasons: u32,
+    /// Whether this `"mission"` stage rolls its duration from `params.mission_seasons` (`RC17-4B-04`).
+    #[serde(default)]
+    pub use_mission_param: bool,
     /// Optional Formula C window in seasons (`quest_templates.json`, `RC4B-P2-03`).
     #[serde(default)]
     pub window: Option<i64>,
@@ -159,6 +163,15 @@ pub struct QuestTemplate {
     /// Authored quest outcomes (`wealth`, `standing`, `injury`, `rank`, `death`) (`RC15-4B-P1-06`).
     #[serde(default)]
     pub outcomes: Vec<QuestOutcomeEntry>,
+    /// Authored `params.cash_share` `[lo, hi]` range (`RC17-4B-04`).
+    #[serde(default)]
+    pub cash_share_range: Option<(f64, f64)>,
+    /// Authored `params.mission_seasons` `[lo, hi]` range (`RC17-4B-04`).
+    #[serde(default)]
+    pub mission_seasons_range: Option<(u32, u32)>,
+    /// Authored role/place slot binding definitions (`RC17-4B-04`).
+    #[serde(default)]
+    pub slots: OrdMap<String, Value>,
 }
 
 const fn default_realm_max() -> i64 {
@@ -248,6 +261,13 @@ pub struct QuestOffer {
     /// Quest realm index captured at offer generation (`RC15-4B-P1-05`).
     #[serde(default)]
     pub realm_index: i64,
+    /// Bound role/place slot IDs (`offerer`, `offer_place`, `offerer_sect`, `anchor_cast`,
+    /// `target_person`, `adversary`, `target_place`) (`RC17-4B-04`).
+    #[serde(default, skip_serializing_if = "OrdMap::is_empty")]
+    pub slots: OrdMap<String, String>,
+    /// Sampled `params.cash_share` ratio when authored on the template (`RC17-4B-04`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cash_share: Option<f64>,
 }
 
 /// Input parameters for [`generate_offer`].
@@ -389,40 +409,42 @@ pub fn generate_offer_with_fact_kind(
         tpl.kind.as_str()
     };
 
-    let mut target_id = String::new();
-    if tpl_needs_non_offerer_target(tpl) {
-        let pool = unspent_targets_for(db, params, cur_region.as_deref(), &tpl.id);
-        if pool.is_empty() {
-            return None;
-        }
-        let ti = lrng.rand_bounded(pool.len() as u32) as usize;
-        target_id = pool[ti].to_string();
-    } else if tpl.stages.iter().any(|s| s.target_slot == "offerer") {
-        target_id = params.issuer_id.to_owned();
-    }
+    let resolved = resolve_quest_slots(
+        db,
+        params,
+        cur_region.as_deref(),
+        tpl,
+        tpl_needs_non_offerer_target(tpl),
+        &mut lrng,
+    )?;
+    let target_id = resolved.target_id;
+    let resolved_target_place = resolved.target_place_id;
+    let bound_slots = resolved.slots;
+    let travel_seasons = resolved.travel_seasons;
 
-    // Gate `alt_reg_place` / `resolved_target_place` strictly on `tpl_uses_target_place` (`RC15-4B-P2-15`).
-    let resolved_target_place = if tpl_uses_target_place(tpl) {
-        let target_loc = target_id
-            .parse::<PersonId>()
-            .ok()
-            .and_then(|id| db.people.get(id))
-            .and_then(|p| p.location_id.clone())
-            .filter(|s| !s.is_empty());
-        let alt_places = unspent_alt_places_for(db, params, cur_region.as_deref(), &tpl.id);
-        let alt_reg_place = if !alt_places.is_empty() {
-            let pi = lrng.rand_bounded(alt_places.len() as u32) as usize;
-            Some(alt_places[pi].clone())
-        } else {
-            None
-        };
-        target_loc
-            .filter(|l| l != params.place_id)
-            .or(alt_reg_place)
-            .unwrap_or_else(|| params.place_id.to_owned())
-    } else {
-        params.place_id.to_owned()
-    };
+    // Draw authored `params` from a dedicated keyed sub-stream in alphabetical key order
+    // (`cash_share` before `mission_seasons`), matching oracle `quest_generator.gd::_draw_params`
+    // while keeping parameter sampling isolated from template/slot selection (`RC17-4B-04`).
+    let mut param_rng = GodotPcg32::keyed(
+        params.seed,
+        &format!(
+            "quest_offer:{}:{}:{}:{}:{}",
+            params.place_id, params.source, params.abs_season, params.offer_idx, tpl.id
+        ),
+    );
+    let max_cash_share = crate::quests::rewards::rule_f64("quest_cash_share", 0.20).clamp(0.0, 1.0);
+    let sampled_cash_share = tpl.cash_share_range.map(|(lo, hi)| {
+        let lo_c = lo.clamp(0.0, max_cash_share);
+        let hi_c = hi.clamp(lo_c, max_cash_share);
+        let frac = f64::from(param_rng.randf()).clamp(0.0, 1.0);
+        lo_c + frac * (hi_c - lo_c)
+    });
+    let rolled_mission_seasons = tpl.mission_seasons_range.map(|(lo, hi)| {
+        let lo_s = lo.max(1);
+        let hi_s = hi.max(lo_s);
+        let rolled = param_rng.randi_range(lo_s as i32, hi_s as i32);
+        u32::try_from(rolled.max(1)).unwrap_or(lo_s)
+    });
 
     let offerer_name = params
         .issuer_id
@@ -440,17 +462,28 @@ pub fn generate_offer_with_fact_kind(
     let target_place_name = crate::data_cache::parse_place_id_any(&resolved_target_place)
         .and_then(|pl| db.places.get(pl))
         .map_or(place_name, |p| p.name.as_str());
-    let target_name = target_id
+    let target_person_id = bound_slots
+        .get("target_person")
+        .map_or(target_id.as_str(), String::as_str);
+    let adversary_slot_id = bound_slots
+        .get("adversary")
+        .map_or(target_id.as_str(), String::as_str);
+    let target_person_name = target_person_id
         .parse::<PersonId>()
         .ok()
         .and_then(|id| db.people.get(id))
         .map_or("rival cultivator", |p| p.name.as_str());
+    let adversary_name = adversary_slot_id
+        .parse::<PersonId>()
+        .ok()
+        .and_then(|id| db.people.get(id))
+        .map_or(target_person_name, |p| p.name.as_str());
     let fill = |raw: &str| {
         raw.replace("{offerer}", offerer_name)
             .replace("{place}", place_name)
             .replace("{target_place}", target_place_name)
-            .replace("{adversary}", target_name)
-            .replace("{target_person}", target_name)
+            .replace("{adversary}", adversary_name)
+            .replace("{target_person}", target_person_name)
             .replace("{sect}", sect_name)
     };
     let title = fill(&tpl.title);
@@ -469,18 +502,36 @@ pub fn generate_offer_with_fact_kind(
         .iter()
         .map(|st| {
             let mut s = st.clone();
+            if s.kind == "mission"
+                && s.use_mission_param
+                && let Some(ms) = rolled_mission_seasons
+            {
+                s.seasons = ms;
+                let cur_win = s.window.unwrap_or(1);
+                s.window = Some(cur_win.max(i64::from(ms)));
+            }
             s.title = fill(&s.title);
             s.text = fill(&s.text);
             if s.title.trim().is_empty() {
                 s.title = human_stage_objective(&s.kind).to_owned();
             }
-            s.place_id = if s.place_slot == "target_place" {
+            s.place_id = if !s.place_slot.is_empty()
+                && let Some(bound_pl) = bound_slots.get(&s.place_slot)
+                && !bound_pl.is_empty()
+            {
+                bound_pl.clone()
+            } else if s.place_slot == "target_place" {
                 resolved_target_place.clone()
             } else {
                 params.place_id.to_owned()
             };
             if s.target_slot == "offerer" {
                 s.target_id = params.issuer_id.to_owned();
+            } else if !s.target_slot.is_empty()
+                && let Some(bound_tgt) = bound_slots.get(&s.target_slot)
+                && !bound_tgt.is_empty()
+            {
+                s.target_id = bound_tgt.clone();
             } else if s.kind == "defeat"
                 || (!s.target_slot.is_empty() && matches!(s.kind.as_str(), "visit" | "deliver"))
             {
@@ -514,7 +565,6 @@ pub fn generate_offer_with_fact_kind(
         .iter()
         .find_map(|s| (s.kind == "reach").then_some(s.target_realm).flatten());
 
-    let travel_seasons = i64::from(resolved_target_place != params.place_id);
     let (reward_stones, reward_tu_vi, budget) =
         crate::quests::rewards::compute_formula_a_rewards_with_share(
             eff_kind,
@@ -523,7 +573,7 @@ pub fn generate_offer_with_fact_kind(
             &tpl.stage_kinds,
             travel_seasons,
             f64::from(lrng.randf()),
-            None,
+            sampled_cash_share,
         );
     // Stamp Formula A `deliver_price` (`RC4B-P2-02`) and per-stage cash + 80% item share rewards (`RC15-4B-P1-05`).
     let stage_rewards =
@@ -600,6 +650,8 @@ pub fn generate_offer_with_fact_kind(
         outcomes,
         adversary_sect_id,
         realm_index: params.applicant_realm,
+        slots: bound_slots,
+        cash_share: sampled_cash_share,
         ..QuestOffer::default()
     })
 }

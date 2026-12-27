@@ -12,9 +12,9 @@ use crate::defs_social::{
     WorldFlagLineDef,
 };
 use crate::ingest_util::{
-    opt_bool, opt_dataval, opt_dataval_map, opt_dataval_vec, opt_opt_bool, opt_opt_dataval,
-    opt_opt_f64, opt_opt_i32, opt_opt_u32, opt_u32_vec, parse_f64_map_clean, parse_str_map,
-    parse_text_and_lines, strip_doc_omit_map,
+    opt_bool, opt_dataval, opt_dataval_map, opt_dataval_vec, opt_nonneg_f32, opt_opt_bool,
+    opt_opt_dataval, opt_opt_f64, opt_opt_i32, opt_opt_u32, opt_u32_vec, parse_f64_map_clean,
+    parse_str_map, parse_text_and_lines, strip_doc_omit_map,
 };
 use crate::registry::GameData;
 use crate::registry_ingest::{
@@ -82,7 +82,7 @@ pub fn ingest_quest_templates(data: &mut GameData, value: &Value) -> SimResult<(
                     .collect()
             })
             .unwrap_or_default();
-        let weight = opt_nonneg_f64(
+        let weight = opt_nonneg_f32(
             t,
             "weight",
             1.0,
@@ -99,7 +99,7 @@ pub fn ingest_quest_templates(data: &mut GameData, value: &Value) -> SimResult<(
                 place_kinds: opt_str_vec(t, "place_kinds"),
                 realm_min: opt_u32(t, "realm_min"),
                 realm_max: opt_u32(t, "realm_max"),
-                weight: weight as f32,
+                weight,
                 requires_sect_war: opt_bool(t, "requires_sect_war"),
                 stake_text: opt_str(t, "stake_text"),
                 offer_text: opt_str_vec(t, "offer_text"),
@@ -322,7 +322,7 @@ pub fn parse_npc_emergent_arcs(value: &Value) -> SimResult<NpcEmergentArcsDef> {
     let mut config = OrdMap::new();
     for (k, v) in config_obj {
         if !k.starts_with('_') {
-            config.insert(k.clone(), crate::data_val::DataVal::from_json(v));
+            config.insert(k.clone(), crate::data_val::DataVal::from_json_strip_docs(v));
         }
     }
     let arr = req_array(value, "families", "npc_emergent_arcs")?;
@@ -360,13 +360,19 @@ pub fn parse_npc_emergent_arcs(value: &Value) -> SimResult<NpcEmergentArcsDef> {
         } else {
             raw_lethal
         };
+        let base_weight = opt_nonneg_f64(
+            f,
+            "base_weight",
+            1.0,
+            &format!("npc_emergent_arcs.families['{id}']"),
+        )?;
         families.try_intern_unique(
             id.clone(),
             ArcFamilyDef {
                 id,
                 name_key: opt_str(f, "name_key"),
                 desc_key: opt_str(f, "desc_key"),
-                base_weight: opt_opt_f64(f, "base_weight").unwrap_or(1.0),
+                base_weight,
                 target_share: opt_f64(f, "target_share"),
                 roles: opt_dataval(f, "roles"),
                 min_realm: opt_u32(f, "min_realm"),

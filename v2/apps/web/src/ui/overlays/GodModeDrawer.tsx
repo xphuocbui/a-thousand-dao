@@ -1,12 +1,12 @@
 /**
- * Auto-registered `god_mode` modal drawer backed by live `ViewReq::GodModeState`.
+ * Auto-registered `god_mode` non-modal `340px` docked rosewood drawer (`V19` GM-01..GM-04).
  *
- * Full categorized v1 Thiên Đạo Authority Drawer (`god_mode_catalog.ts`):
- * - 4 category tabs (`Sculpt NPC` 10 ops, `Weave Fate` 5 ops, `World & Sects` 4 ops, `Creative Forge` 6 ops)
- * - Painted banner header, `seal_thien_dao.png` / `seal_sandbox.png`, painted op medallions
- * - Inline target pickers (delegating to `material_picker` overlay) + destructive confirmation guard
- * - All 10 Story Seeds with painted arc banners & icons + Divine Checkpoint Rollback.
- * Uses strictly painted art and CSS theme variables.
+ * Replaces the `560px` full-screen dimming modal (`mad=91.12`) with v1's non-modal
+ * `340px` docked dark rosewood side drawer anchored flush beside the right rail
+ * (`top: var(--ttd-topbar-bottom)`, `right: calc(var(--ttd-rail-width, 222px) + 12px)`,
+ * ZERO backdrop dimming!), 6 dark-wood tabs (`Sculpt`, `Weave`, `World`, `Incarnate`,
+ * `Ripples`, `Rules & Forge`), `Target Cultivator` portrait card, rosewood accordions,
+ * neutral disabled buttons, and pinned `Rollback Last Decree` + `ReplyStrip` footer.
  */
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -15,15 +15,7 @@ import { playGameSfx, playUiCue } from "../../audio/index.js";
 import { useSimSession } from "../hud/use_world_session.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
 import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
-import { useModalFocusTrap } from "./modal_focus.js";
 import {
-  ERROR_NOTICE_STYLE,
-  FILTER_ROW_STYLE,
-  NOTICE_STYLE,
-  PILL_BADGE_STYLE,
-  SECTION_STYLE,
-  SUBTLE_LABEL_STYLE,
-  WATERMARK_BAGUA_URL,
   dispatchWindowCommand,
   formatUserCommandError,
   uiText,
@@ -32,13 +24,18 @@ import {
   type WindowCommandResult,
 } from "../components/index.js";
 import {
+  GOD_DRAWER_TABS,
   GOD_TABS,
+  localizeStorySeedDecree,
+  shouldClearGodTargetOnTabSwitch,
+  type GodDrawerTabId,
   type GodOpDef,
   type GodTabId,
 } from "./god_mode_catalog.js";
-import { GodModeRollbackConfirm, GodModeSeedsSection, GodModeTokenSelect } from "./god_mode_seeds_section.js";
-
-let recordedCheckpointMeta: { readonly year: number; readonly decree: string } | null = null;
+import { GodModeSculptTab } from "./god_mode_sculpt_tab.js";
+import { GodModeRollbackConfirm, GodModeTokenSelect } from "./god_mode_seeds_section.js";
+import { GodModeIncarnateTab, GodModeRipplesTab, GodModeWeaveTab } from "./god_mode_weave_tab.js";
+import { GodModeWorldForgeTab } from "./god_mode_world_forge_tab.js";
 
 export const overlay: OverlayMeta = {
   id: "god_mode",
@@ -46,38 +43,33 @@ export const overlay: OverlayMeta = {
   hotkey: "g",
 };
 
-const BACKDROP_STYLE: CSSProperties = {
+const DOCKED_DRAWER_STYLE: CSSProperties = {
   position: "fixed",
-  inset: 0,
+  top: "var(--ttd-topbar-bottom, 72px)",
+  right: "calc(var(--ttd-rail-width, 222px) + 12px)",
+  bottom: 12,
+  width: 340,
+  maxWidth: "calc(100vw - 24px)",
   zIndex: "var(--ttd-z-god-mode, 70)",
-  backgroundColor: "var(--ttd-backdrop)",
-  display: "flex",
-  justifyContent: "flex-end",
-  alignItems: "stretch",
-  padding: 10,
-  pointerEvents: "auto",
-};
-
-const DRAWER_FRAME_STYLE: CSSProperties = {
-  position: "relative",
-  width: 560,
-  maxWidth: "calc(100vw - 20px)",
-  maxHeight: "100%",
-  borderRadius: 5,
+  borderRadius: 4,
   border: "2px solid var(--ttd-brass-bright)",
-  backgroundColor: "var(--ttd-lacquer-deep)",
-  boxShadow: "0 14px 36px var(--ttd-shadow)",
+  backgroundColor: "var(--ttd-lacquer-bg)",
+  boxShadow: "0 12px 32px var(--ttd-shadow)",
+  color: "var(--ttd-gold-text)",
   display: "flex",
   flexDirection: "column",
   overflow: "hidden",
+  pointerEvents: "auto",
 };
+
+function isOpCatalogTab(tab: GodDrawerTabId): tab is GodTabId {
+  return tab === "sculpt" || tab === "fate" || tab === "world" || tab === "forge";
+}
 
 function GodModeDrawer({ subject, onClose }: OverlayProps) {
   const lang = useWindowLocale();
-  const dialogRef = useRef<HTMLDivElement | null>(null);
-  useModalFocusTrap(dialogRef);
   const { openOverlay } = useSimSession();
-  const [activeTab, setActiveTab] = useState<GodTabId>("sculpt");
+  const [activeTab, setActiveTab] = useState<GodDrawerTabId>("sculpt");
   const [selectedOpId, setSelectedOpId] = useState<string>(GOD_TABS[0]!.ops[0]!.op);
   const targetInputRef = useRef<HTMLInputElement | null>(null);
   const secondaryInputRef = useRef<HTMLInputElement | null>(null);
@@ -85,22 +77,17 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
   const textInputRef = useRef<HTMLInputElement | null>(null);
   const [targetId, setTargetId] = useState(subject);
   const [secondaryId, setSecondaryId] = useState("");
-  const [amountText, setAmountText] = useState("");
+  const [amountText, setAmountText] = useState("1000");
   const [extraText, setExtraText] = useState("");
   const [tokenPreset, setTokenPreset] = useState("");
-  const [resetLandQi, setResetLandQi] = useState(false);
-  const [traitAddMode, setTraitAddMode] = useState<boolean>(true);
-  const [secondaryPicker, setSecondaryPicker] = useState<"companion" | "item">("companion");
+  const [opFlag, setOpFlag] = useState<boolean>(false);
   const [pendingConfirmKey, setPendingConfirmKey] = useState<string | null>(null);
   const [armedRollback, setArmedRollback] = useState(false);
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
 
-  // Sync targetId whenever the drawer reopens with a new `subject` prop (`RC08-P1-20`).
   useEffect(() => {
-    if (subject.trim().length > 0) {
-      setTargetId(subject.trim());
-    }
+    if (subject.trim().length > 0) setTargetId(subject.trim());
   }, [subject]);
 
   const query = useWindowQuery<GodModeStateView & { readonly kind: "god_mode_state" }>(
@@ -111,20 +98,29 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
     "world_summary",
     { kind: "world_summary" },
   );
+  const worldFrontendRef = useRef(worldQuery.data?.frontend ?? null);
+  worldFrontendRef.current = worldQuery.data?.frontend ?? null;
+
+  useEffect(() => {
+    const fe = worldFrontendRef.current;
+    if (fe !== null && !fe.observer_drawer_open) {
+      void dispatchWindowCommand({ kind: "update_frontend", frontend: { ...fe, observer_drawer_open: true } });
+    }
+    return () => {
+      const latest = worldFrontendRef.current;
+      if (latest !== null && latest.observer_drawer_open) {
+        void dispatchWindowCommand({ kind: "update_frontend", frontend: { ...latest, observer_drawer_open: false } });
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (query.data !== null && !query.data.has_divine_checkpoint) {
-      recordedCheckpointMeta = null;
       setArmedRollback(false);
     }
   }, [query.data]);
 
-  const runAction = async (
-    fn: () => Promise<WindowCommandResult>,
-    okSfx?: string,
-    checkpointDecree?: string | null,
-  ): Promise<void> => {
-    const preYear = worldQuery.data?.year ?? null;
+  const runAction = async (fn: () => Promise<WindowCommandResult>, okSfx?: string): Promise<void> => {
     setBusyCmd(true);
     setCmdStatus(null);
     const res = await fn();
@@ -133,10 +129,6 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
     setPendingConfirmKey(null);
     setArmedRollback(false);
     if (res.ok) {
-      if (checkpointDecree === null) recordedCheckpointMeta = null;
-      else if (checkpointDecree !== undefined && preYear !== null) {
-        recordedCheckpointMeta = { year: preYear, decree: checkpointDecree };
-      }
       if (okSfx !== undefined) playGameSfx(okSfx);
       else playUiCue("button_click");
       query.refetch();
@@ -155,18 +147,18 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
   };
   const readExtraLive = (): string => (textInputRef.current?.value ?? extraText).trim();
 
-  const currentTab = GOD_TABS.find((t) => t.id === activeTab) ?? GOD_TABS[0]!;
+  const opCatalogTabId: GodTabId = isOpCatalogTab(activeTab) ? activeTab : "sculpt";
+  const currentTab = GOD_TABS.find((t) => t.id === opCatalogTabId) ?? GOD_TABS[0]!;
   const data = query.data;
   const sandboxOn = Boolean(data?.sandbox_enabled);
   const selectedOp = currentTab.ops.find((o) => o.op === selectedOpId) ?? currentTab.ops[0]!;
-  const activeTargetPickerMode = selectedOp.pickerMode ?? null;
-  const activeSecondaryPickerMode = selectedOp.needsSecondary ? (selectedOp.secondaryPickerMode ?? null) : null;
+  const hasEmbodiedPlayer = Boolean(worldQuery.data?.player_id && worldQuery.data.player_id.trim().length > 0);
 
   const openPickerFor = (field: "target" | "secondary", mode: "companion" | "item" | "material"): void => {
     playUiCue("button_click");
     openOverlay("material_picker", "", {
       mode,
-      title: field === "target" ? uiText(lang, "Select Primary Target", "Chọn Mục Tiêu Chính", "选择主目标") : uiText(lang, "Select Secondary Target", "Chọn Mục Tiêu Phụ", "选择次目标"),
+      title: field === "target" ? uiText(lang, "Select Primary Target", "Chọn Mục Tiêu", "选择目标") : uiText(lang, "Select Secondary Target", "Chọn Mục Tiêu Phụ", "选择次目标"),
       onSelect: (pickedId: string) => {
         setPendingConfirmKey(null);
         if (field === "target") {
@@ -198,12 +190,7 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
             ? tokenPreset
             : null
         : null;
-    const flagValue: boolean | null =
-      item.op === "shift_land_qi"
-        ? resetLandQi
-        : item.op === "edit_trait"
-          ? traitAddMode
-          : null;
+    const flagValue: boolean | null = item.flagLabelEn !== undefined ? opFlag : null;
     void runAction(
       () =>
         dispatchWindowCommand({
@@ -216,360 +203,316 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
           flag: flagValue,
         }),
       item.op === "trigger_tribulation" ? "tribulation_start" : item.op === "advance_realm" ? "breakthrough" : undefined,
-      uiText(lang, item.en, item.vi, item.zh),
     );
   };
 
   const selectedConfirming =
     selectedOp.destructive === true &&
     pendingConfirmKey === `${selectedOp.op}|${readTargetLive()}|${selectedOp.needsSecondary ? readSecondaryLive() : ""}`;
+  const isObserverMode = Boolean(worldQuery.data?.observer_mode);
+  const canPickSecondary =
+    selectedOp.needsSecondary === true && selectedOp.secondaryPickerMode !== null;
 
   return (
-    <div style={BACKDROP_STYLE} role="presentation" onClick={busyCmd ? undefined : onClose}>
-      <div
-        ref={dialogRef}
-        className="ttd-kit-card-framed"
-        style={DRAWER_FRAME_STYLE}
-        data-testid="overlay-god_mode"
-        role="dialog"
-        aria-modal="true"
-        aria-label={uiText(lang, "God Mode Drawer", "Chế Độ Thiên Đạo", "天道权能抽屉")}
-        onClick={(ev) => ev.stopPropagation()}
-      >
-        <img src="/assets/ui/ornaments/corner_flourish_brass.png" alt="" aria-hidden="true" className="ttd-kit-corner-tl" />
-        <img src="/assets/ui/ornaments/corner_flourish_brass.png" alt="" aria-hidden="true" className="ttd-kit-corner-tr" />
+    <aside
+      style={{ ...DOCKED_DRAWER_STYLE, bottom: isObserverMode ? 16 : 132 }}
+      data-testid="overlay-god_mode"
+      data-drawer-mode="docked"
+      role="dialog"
+      aria-modal="false"
+      aria-label={uiText(lang, "Thiên Đạo Drawer", "Ngăn Thiên Đạo", "天道权能抽屉")}
+    >
+      {/* Top Rosewood Action Header (GM-03) */}
+      <div style={{ display: "flex", alignItems: "center", gap: 5, padding: "6px 8px", backgroundColor: "var(--ttd-lacquer-header)", borderBottom: "1px solid var(--ttd-brass-line)", flexShrink: 0 }}>
+        <img src="/assets/icons/ui/seal_thien_dao.png" alt="" width={20} height={20} style={{ flexShrink: 0 }} />
+        <strong style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-body)", color: "var(--ttd-gold-tab)" }}>
+          {uiText(lang, "Thiên Đạo", "Thiên Đạo", "天道")}
+        </strong>
+        <button
+          type="button"
+          className={`ttd-v1-tab ${sandboxOn ? "ttd-v1-tab-active" : ""}`}
+          disabled={busyCmd || sandboxOn}
+          data-testid="btn-god-sandbox-toggle"
+          style={{ minHeight: 24, padding: "2px 6px", fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap", flexShrink: 0 }}
+          onClick={() => void runAction(() => dispatchWindowCommand({ kind: "enable_sandbox_mode" }))}
+        >
+          <img src="/assets/icons/ui/seal_sandbox.png" alt="" width={13} height={13} />
+          <span>{sandboxOn ? uiText(lang, "Sandbox", "Sandbox", "沙盒") : uiText(lang, "Enable", "Bật", "开启")}</span>
+        </button>
+        <button
+          type="button"
+          className="ttd-wood-btn"
+          style={{ padding: "2px 6px", fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap", flexShrink: 0 }}
+          onClick={() => openOverlay("observer_journal")}
+        >
+          {uiText(lang, "Journal", "Nhật ký", "日志")}
+        </button>
+        <button type="button" className="ttd-chrome-btn" style={{ flexShrink: 0 }} disabled={busyCmd} onClick={onClose} data-testid="btn-close-god_mode" aria-label={uiText(lang, "Close", "Đóng", "关闭")}>
+          ×
+        </button>
+      </div>
 
-        {/* Dynamic Painted Tab Banner Header */}
-        <div style={{ position: "relative", height: 92, overflow: "hidden", flexShrink: 0, borderBottom: "2px solid var(--ttd-brass-bright)" }}>
-          <img src={currentTab.banner} alt={currentTab.en} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, transparent 10%, var(--ttd-lacquer-translucent) 96%)" }} />
-          <div style={{ position: "absolute", left: 12, right: 10, bottom: 8, display: "flex", alignItems: "center", gap: 10 }}>
-            <span className="ttd-kit-crest-socket" style={{ width: 44, height: 44, flexShrink: 0 }}>
-              <img src="/assets/icons/ui/seal_thien_dao.png" alt="" aria-hidden="true" width={30} height={30} style={{ objectFit: "contain" }} />
-            </span>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <h2 style={{ margin: 0, fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-heading)", color: "var(--ttd-gold-text)" }}>
-                {uiText(lang, "Heavenly Authority (God Mode)", "Thiên Đạo Sáng Thế", "天道权能（上帝模式）")}
-              </h2>
-              <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-gold-tab)" }}>
-                {data !== null
-                  ? `${data.supported_ops.length} ${uiText(lang, "ops", "lệnh", "项权能")} · ${data.story_seeds.length} ${uiText(lang, "seeds", "hạt giống", "项种子")}`
-                  : uiText(lang, "Sandbox authority tools", "Công cụ quyền năng sáng thế", "沙盒天道权能工具")}
-              </div>
-            </div>
-            <button type="button" className="ttd-chrome-btn" disabled={busyCmd} onClick={onClose} data-testid="btn-close-god_mode" aria-label={uiText(lang, "Close", "Đóng", "关闭")}>
-              ×
-            </button>
-          </div>
+      {/* 68px Painted Header Banner */}
+      <div style={{ position: "relative", height: 68, flexShrink: 0, overflow: "hidden", borderBottom: "1px solid var(--ttd-brass-bright)" }}>
+        <img src={currentTab.banner} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 35%", display: "block" }} />
+        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, transparent 15%, var(--ttd-lacquer-translucent) 96%)" }} />
+        <div style={{ position: "absolute", left: 10, right: 10, bottom: 5, display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: "var(--ttd-text-xs)", color: "var(--ttd-gold-tab)" }}>
+          <strong>{uiText(lang, currentTab.en, currentTab.vi, currentTab.zh)}</strong>
+          <span>{data !== null ? `${data.supported_ops.length} ops · ${data.story_seeds.length} seeds` : ""}</span>
         </div>
+      </div>
 
-        {/* Warm Parchment Body */}
-        <div className="ttd-parchment-window" style={{ position: "relative", padding: "10px 12px 14px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 9 }}>
-          <img src={WATERMARK_BAGUA_URL} alt="" aria-hidden="true" style={{ position: "absolute", right: -30, bottom: -30, width: 200, height: 200, opacity: 0.06, objectFit: "contain", pointerEvents: "none" }} />
+      {/* 6 Dark-Wood Tabs */}
+      <div className="ttd-tab-bar" style={{ padding: "6px 8px 4px", flexShrink: 0 }}>
+        {GOD_DRAWER_TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            aria-pressed={activeTab === t.id}
+            className={`ttd-v1-tab ${activeTab === t.id ? "ttd-v1-tab-active" : ""}`}
+            data-testid={`god-tab-${t.id}`}
+            style={{ minHeight: 24, padding: "2px 6px", fontSize: "var(--ttd-text-xs)" }}
+            onClick={() => {
+              playUiCue("tab_switch");
+              setPendingConfirmKey(null);
+              setArmedRollback(false);
+              setCmdStatus(null);
+              setSecondaryId("");
+              setAmountText("");
+              setExtraText("");
+              setTokenPreset("");
+              if (secondaryInputRef.current !== null) secondaryInputRef.current.value = "";
+              if (amountInputRef.current !== null) amountInputRef.current.value = "";
+              if (textInputRef.current !== null) textInputRef.current.value = "";
+              setActiveTab(t.id);
+              if (isOpCatalogTab(t.id)) {
+                const nextCatalog = GOD_TABS.find((gt) => gt.id === t.id);
+                if (shouldClearGodTargetOnTabSwitch(t.id, readTargetLive())) {
+                  setTargetId("");
+                  if (targetInputRef.current !== null) targetInputRef.current.value = "";
+                }
+                setSelectedOpId(nextCatalog?.ops[0]?.op ?? "");
+                setOpFlag(nextCatalog?.ops[0]?.flagDefault ?? false);
+              }
+            }}
+          >
+            <img src={t.icon} alt="" width={12} height={12} />
+            <span>{uiText(lang, t.en, t.vi, t.zh)}</span>
+          </button>
+        ))}
+      </div>
 
-          {/* Sandbox & Divine Checkpoint Strip */}
-          <section style={{ ...SECTION_STYLE, position: "relative", zIndex: 1 }}>
-            <div style={FILTER_ROW_STYLE}>
-              <button
-                type="button"
-                className={`ttd-btn ttd-btn-compact ${data?.sandbox_enabled ? "ttd-btn-active" : ""}`}
-                disabled={busyCmd || Boolean(data?.sandbox_enabled)}
-                data-testid="btn-god-sandbox-toggle"
-                style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
-                onClick={() => void runAction(() => dispatchWindowCommand({ kind: "enable_sandbox_mode" }))}
-              >
-                <img src="/assets/icons/ui/seal_sandbox.png" alt="" width={14} height={14} />
-                {data?.sandbox_enabled ? uiText(lang, "Sandbox Active", "Đang Bật Sandbox", "沙盒已开启") : uiText(lang, "Enable Sandbox", "Bật Sandbox", "开启沙盒")}
-              </button>
-              <button
-                type="button"
-                className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                disabled={busyCmd || !data?.has_divine_checkpoint}
-                data-testid="btn-god-rollback"
-                style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
-                onClick={() => {
-                  setPendingConfirmKey(null);
-                  setArmedRollback(true);
-                }}
-              >
-                <img src="/assets/icons/ui/badge_clock_step.png" alt="" width={14} height={14} />
-                {uiText(lang, "Divine Rollback", "Hồi Quy Thiên Mệnh", "天命回溯")}
-              </button>
-              {data !== null && (
-                <span style={PILL_BADGE_STYLE}>
-                  {data.has_divine_checkpoint ? uiText(lang, "Checkpoint Ready", "Có Điểm Lưu", "检查点就绪") : uiText(lang, "No Checkpoint", "Chưa Có Điểm Lưu", "无检查点")}
-                </span>
-              )}
-            </div>
+      {/* Scrollable Dark-Rosewood Drawer Body */}
+      <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "6px 8px 10px", display: "flex", flexDirection: "column", gap: 8 }}>
+        {data !== null && !sandboxOn && (
+          <div
+            data-testid="god-sandbox-required-notice"
+            style={{
+              padding: "6px 8px",
+              borderRadius: 2,
+              border: "1px solid var(--ttd-brass-bright)",
+              backgroundColor: "var(--ttd-lacquer-header)",
+              color: "var(--ttd-gold-text)",
+              fontSize: "var(--ttd-text-xs)",
+            }}
+          >
+            {uiText(lang, "Enable Sandbox Mode first to execute divine decrees or story seeds.", "Hãy bật Sandbox trước khi thực thi sắc lệnh.", "请先开启沙盒模式后再执行天道敕令。")}
+          </div>
+        )}
 
-            {armedRollback && Boolean(data?.has_divine_checkpoint) && (
-              <GodModeRollbackConfirm
-                lang={lang}
-                currentYear={worldQuery.data?.year ?? null}
-                checkpointYear={recordedCheckpointMeta?.year ?? null}
-                decreeLabel={recordedCheckpointMeta?.decree ?? data?.last_op_summary ?? null}
-                busyCmd={busyCmd}
-                onCancel={() => setArmedRollback(false)}
-                onConfirm={() => void runAction(() => dispatchWindowCommand({ kind: "rollback_divine_checkpoint" }), undefined, null)}
-              />
-            )}
-
-            {data !== null && !sandboxOn && (
-              <div style={{ ...NOTICE_STYLE, fontSize: "var(--ttd-text-xs)" }} data-testid="god-sandbox-required-notice">
-                {uiText(
-                  lang,
-                  "Enable Sandbox Mode first to execute divine operations or story seeds.",
-                  "Hãy bật chế độ Sandbox trước khi thực thi quyền năng hoặc hạt giống.",
-                  "请先开启沙盒模式后再执行天道权能或剧情种子。",
-                )}
-              </div>
-            )}
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6 }}>
-              <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                <div style={{ ...SUBTLE_LABEL_STYLE, display: "flex", justifyContent: "space-between" }}>
-                  <label htmlFor="god-target-input">{uiText(lang, "Target ID", "Mã mục tiêu", "目标编号")}</label>
-                  {activeTargetPickerMode !== null && (
-                    <button type="button" className="ttd-tooltip-link" style={{ fontSize: "var(--ttd-text-xs)" }} onClick={() => openPickerFor("target", activeTargetPickerMode)}>
-                      {uiText(lang, "Pick", "Chọn", "选择")}
-                    </button>
-                  )}
-                </div>
-                <UncontrolledTextInput id="god-target-input" inputRef={targetInputRef} className="ttd-input" defaultValue={targetId} placeholder="p1 / s1 / l1" debounceMs={60} onRawInput={() => setPendingConfirmKey(null)} onDebouncedChange={(raw) => setTargetId(raw.trim())} onCommit={(v) => setTargetId(v.trim())} />
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                <div style={{ ...SUBTLE_LABEL_STYLE, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 4 }}>
-                  <label htmlFor="god-secondary-input">{uiText(lang, "Secondary ID", "Mã phụ", "次要编号")}</label>
-                  <span style={{ display: "inline-flex", gap: 4 }}>
-                    {activeSecondaryPickerMode !== null && (
-                      <button
-                        type="button"
-                        className="ttd-tooltip-link"
-                        style={{ fontSize: "var(--ttd-text-xs)" }}
-                        onClick={() => {
-                          const pm = activeSecondaryPickerMode === "item" ? "item" : "companion";
-                          setSecondaryPicker(pm);
-                          openPickerFor("secondary", pm);
-                        }}
-                      >
-                        {activeSecondaryPickerMode === "item" ? uiText(lang, "Item", "Vật phẩm", "物品") : uiText(lang, "NPC", "Tu sĩ", "修士")}
-                      </button>
-                    )}
-                  </span>
-                </div>
-                <UncontrolledTextInput
-                  id="god-secondary-input"
-                  inputRef={secondaryInputRef}
-                  className="ttd-input"
-                  defaultValue={secondaryId}
-                  placeholder={secondaryPicker === "item" ? "i123" : "p2 / s2 / l1"}
-                  debounceMs={60}
-                  onRawInput={() => setPendingConfirmKey(null)}
-                  onDebouncedChange={(raw) => setSecondaryId(raw.trim())}
-                  onCommit={(v) => setSecondaryId(v.trim())}
-                />
-              </div>
-              <label style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Amount", "Số lượng", "数值")}</span>
-                <UncontrolledTextInput id="god-amount-input" inputRef={amountInputRef} className="ttd-input" defaultValue={amountText} placeholder={uiText(lang, "Optional number...", "Số tùy chọn...", "可选数值...")} debounceMs={60} onRawInput={() => setPendingConfirmKey(null)} onDebouncedChange={(raw) => setAmountText(raw.trim())} onCommit={(v) => setAmountText(v.trim())} />
-              </label>
-              <label style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Text / Token", "Tên / Chuỗi", "文本 / 口令")}</span>
-                <UncontrolledTextInput
-                  id="god-text-input"
-                  inputRef={textInputRef}
-                  className="ttd-input"
-                  defaultValue={extraText}
-                  placeholder={uiText(lang, "Name, trait, preset...", "Tên, đặc tính...", "名称、特质或预设...")}
-                  debounceMs={60}
-                  onRawInput={() => {
-                    setPendingConfirmKey(null);
-                    setTokenPreset("");
-                  }}
-                  onDebouncedChange={(raw) => {
-                    setExtraText(raw);
-                    setTokenPreset("");
-                  }}
-                  onCommit={(v) => {
-                    setExtraText(v);
-                    setTokenPreset("");
-                  }}
-                />
-              </label>
-            </div>
-
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", fontSize: "var(--ttd-text-xs)" }}>
-              {activeTab === "sculpt" && (
-                <label style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
-                  <input type="checkbox" checked={traitAddMode} onChange={(ev) => setTraitAddMode(ev.target.checked)} data-testid="god-flag-trait-add" />
-                  <span>{traitAddMode ? uiText(lang, "Trait Mode: Add", "Đặc tính: Thêm", "特质模式：添加") : uiText(lang, "Trait Mode: Remove", "Đặc tính: Gỡ", "特质模式：移除")}</span>
-                </label>
-              )}
-              {activeTab === "world" && (
-                <label style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
-                  <input type="checkbox" checked={resetLandQi} onChange={(ev) => setResetLandQi(ev.target.checked)} data-testid="god-flag-reset-qi" />
-                  <span>{uiText(lang, "Shift Land Qi: Reset to 1.0", "Đổi Linh Khí: Đặt lại về 1.0", "调整地气：重置为 1.0")}</span>
-                </label>
-              )}
-              <GodModeTokenSelect
-                lang={lang}
-                activeTab={activeTab}
-                currentTab={currentTab}
-                value={tokenPreset}
-                onChange={(val) => {
-                  setTokenPreset(val);
-                  setExtraText(val);
-                }}
-              />
-            </div>
-          </section>
-
-          {cmdStatus !== null && (
-            <div style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE} role={cmdStatus.ok ? "status" : "alert"} data-testid="god-command-status">
-              {cmdStatus.ok ? cmdStatus.message : formatUserCommandError(cmdStatus, lang)}
-            </div>
-          )}
-
-          {/* 4-Category Tabbed Operations */}
-          <section style={{ ...SECTION_STYLE, position: "relative", zIndex: 1 }}>
-            <div style={FILTER_ROW_STYLE}>
-              {GOD_TABS.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  aria-pressed={activeTab === tab.id}
-                  className={`ttd-btn ttd-btn-compact ${activeTab === tab.id ? "ttd-btn-active" : ""}`}
-                  data-testid={`god-tab-${tab.id}`}
-                  style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
-                  onClick={() => {
-                    playUiCue("tab_switch");
-                    setPendingConfirmKey(null);
-                    setArmedRollback(false);
-                    setSecondaryId("");
-                    setAmountText("");
-                    setExtraText("");
-                    setTokenPreset("");
-                    if (secondaryInputRef.current !== null) secondaryInputRef.current.value = "";
-                    if (amountInputRef.current !== null) amountInputRef.current.value = "";
-                    if (textInputRef.current !== null) textInputRef.current.value = "";
-                    setSecondaryPicker("companion");
-                    const liveTgt = readTargetLive();
-                    if (
-                      (tab.id === "world" && /^p\d+$/i.test(liveTgt)) ||
-                      ((tab.id === "sculpt" || tab.id === "fate") && /^[svlr]\d+$/i.test(liveTgt))
-                    ) {
-                      setTargetId("");
-                      if (targetInputRef.current !== null) targetInputRef.current.value = "";
-                    }
-                    setActiveTab(tab.id);
-                    setSelectedOpId(tab.ops[0]?.op ?? "");
-                  }}
-                >
-                  <img src={tab.icon} alt="" width={14} height={14} />
-                  {uiText(lang, `${tab.en} (${tab.ops.length})`, `${tab.vi} (${tab.ops.length})`, `${tab.zh} (${tab.ops.length})`)}
-                </button>
-              ))}
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6 }}>
-              {currentTab.ops.map((item) => {
-                const isSelected = selectedOpId === item.op;
-                return (
-                  <button
-                    key={item.op}
-                    type="button"
-                    disabled={busyCmd}
-                    data-testid={`god-op-${item.op}`}
-                    aria-pressed={isSelected}
-                    aria-label={`${uiText(lang, item.en, item.vi, item.zh)} — ${uiText(lang, item.hintEn, item.hintVi, item.hintZh)}`}
-                    onClick={() => {
-                      playUiCue("tab_switch");
-                      setPendingConfirmKey(null);
-                      setArmedRollback(false);
-                      setTokenPreset("");
-                      setSelectedOpId(item.op);
-                    }}
-                    style={{
-                      display: "flex",
-                      alignItems: "flex-start",
-                      gap: 7,
-                      padding: "7px 8px",
-                      borderRadius: 4,
-                      border: isSelected
-                        ? "2px solid var(--ttd-brass-bright)"
-                        : item.destructive
-                          ? "1px solid var(--ttd-delta-neg)"
-                          : "1px solid var(--ttd-parchment-border)",
-                      backgroundColor: isSelected ? "var(--ttd-parchment-card)" : "var(--ttd-parchment-light)",
-                      color: "var(--ttd-ink-dark)",
-                      fontFamily: "var(--ttd-font-body)",
-                      textAlign: "left",
-                      cursor: "pointer",
-                    }}
-                  >
-                    <img src={item.icon} alt="" width={22} height={22} style={{ objectFit: "contain", flexShrink: 0, marginTop: 1 }} />
-                    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                      <strong style={{ fontSize: "var(--ttd-text-compact)", color: item.destructive ? "var(--ttd-delta-neg)" : "var(--ttd-ink-gilt)" }}>
-                        {uiText(lang, item.en, item.vi, item.zh)}
-                      </strong>
-                      <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", lineHeight: 1.3 }}>
-                        {uiText(lang, item.hintEn, item.hintVi, item.hintZh)}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 4 }}>
-              <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
-                {uiText(lang, selectedOp.en, selectedOp.vi, selectedOp.zh)}
-              </span>
-              <div style={{ display: "flex", gap: 6 }}>
-                {pendingConfirmKey !== null && (
-                  <button type="button" className="ttd-btn ttd-btn-compact" onClick={() => setPendingConfirmKey(null)}>
-                    {uiText(lang, "Cancel Confirmation", "Hủy Xác Nhận", "取消确认")}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                  disabled={busyCmd || !sandboxOn}
-                  data-testid="btn-god-invoke-decree"
-                  onClick={() => executeOp(selectedOp)}
-                >
-                  {selectedConfirming
-                    ? uiText(lang, "Confirm Decree?", "Xác Nhận Sắc Lệnh?", "确认降下敕令？")
-                    : uiText(lang, "Invoke Decree", "Thi Hành Thiên Lệnh", "降下天道敕令")}
-                </button>
-              </div>
-            </div>
-          </section>
-
-          <GodModeSeedsSection
+        {armedRollback && Boolean(data?.has_divine_checkpoint) && (
+          <GodModeRollbackConfirm
             lang={lang}
+            currentYear={worldQuery.data?.year ?? null}
+            checkpointYear={data?.checkpoint_year ?? null}
+            decreeLabel={localizeStorySeedDecree(data?.checkpoint_decree ?? data?.last_op_summary ?? null, lang)}
+            busyCmd={busyCmd}
+            onCancel={() => setArmedRollback(false)}
+            onConfirm={() => void runAction(() => dispatchWindowCommand({ kind: "rollback_divine_checkpoint" }))}
+          />
+        )}
+
+        {/* Compact Dark-Wood Inputs Strip (only on Op tabs) */}
+        {isOpCatalogTab(activeTab) && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 5 }}>
+            <UncontrolledTextInput id="god-target-input" inputRef={targetInputRef} className="ttd-input" defaultValue={targetId} placeholder="Target (p1/s1/l1)" debounceMs={60} onRawInput={() => setPendingConfirmKey(null)} onDebouncedChange={(raw) => setTargetId(raw.trim())} onCommit={(v) => setTargetId(v.trim())} />
+            <div style={{ display: "flex", gap: 4, minWidth: 0 }}>
+              <UncontrolledTextInput id="god-secondary-input" inputRef={secondaryInputRef} className="ttd-input" defaultValue={secondaryId} placeholder="Secondary (p2/i1)" debounceMs={60} onRawInput={() => setPendingConfirmKey(null)} onDebouncedChange={(raw) => setSecondaryId(raw.trim())} onCommit={(v) => setSecondaryId(v.trim())} />
+              {canPickSecondary && (
+                <button
+                  type="button"
+                  className="ttd-wood-btn"
+                  style={{ padding: "2px 6px", fontSize: "var(--ttd-text-xs)", flexShrink: 0 }}
+                  data-testid="btn-god-pick-secondary"
+                  onClick={() => openPickerFor("secondary", selectedOp.secondaryPickerMode ?? "companion")}
+                >
+                  {uiText(lang, "Pick", "Chọn", "选")}
+                </button>
+              )}
+            </div>
+            <UncontrolledTextInput id="god-amount-input" inputRef={amountInputRef} className="ttd-input" defaultValue={amountText} placeholder="Amount" debounceMs={60} onRawInput={() => setPendingConfirmKey(null)} onDebouncedChange={(raw) => setAmountText(raw.trim())} onCommit={(v) => setAmountText(v.trim())} />
+            <UncontrolledTextInput id="god-text-input" inputRef={textInputRef} className="ttd-input" defaultValue={extraText} placeholder="Text / Token" debounceMs={60} onRawInput={() => { setPendingConfirmKey(null); setTokenPreset(""); }} onDebouncedChange={(raw) => { setExtraText(raw); setTokenPreset(""); }} onCommit={(v) => { setExtraText(v); setTokenPreset(""); }} />
+          </div>
+        )}
+
+        {isOpCatalogTab(activeTab) && (
+          <GodModeTokenSelect
+            lang={lang}
+            activeTab={opCatalogTabId}
+            currentTab={currentTab}
+            value={tokenPreset}
+            onChange={(val) => {
+              setTokenPreset(val);
+              setExtraText(val);
+              if (textInputRef.current !== null) textInputRef.current.value = val;
+            }}
+          />
+        )}
+
+        {activeTab === "sculpt" && (
+          <GodModeSculptTab
+            lang={lang}
+            targetId={targetId}
+            amountText={amountText}
+            ops={currentTab.ops}
+            selectedOpId={selectedOpId}
+            busyCmd={busyCmd}
+            sandboxOn={sandboxOn}
+            onSelectOp={(op) => {
+              setSelectedOpId(op.op);
+              setPendingConfirmKey(null);
+              setOpFlag(op.flagDefault ?? false);
+            }}
+            onSetAmount={(val) => {
+              setAmountText(val);
+              if (amountInputRef.current !== null) amountInputRef.current.value = val;
+            }}
+            onExecuteOp={executeOp}
+            onPickTarget={() => openPickerFor("target", "companion")}
+            onPickSecondary={() => openPickerFor("secondary", selectedOp.secondaryPickerMode ?? "companion")}
+          />
+        )}
+
+        {activeTab === "fate" && (
+          <GodModeWeaveTab
+            lang={lang}
+            ops={currentTab.ops}
+            selectedOpId={selectedOpId}
+            busyCmd={busyCmd}
+            onSelectOp={(op) => {
+              setSelectedOpId(op.op);
+              setPendingConfirmKey(null);
+              setOpFlag(op.flagDefault ?? false);
+            }}
+          />
+        )}
+
+        {(activeTab === "world" || activeTab === "forge") && (
+          <GodModeWorldForgeTab
+            lang={lang}
+            mode={activeTab}
+            ops={currentTab.ops}
+            selectedOpId={selectedOpId}
             loading={query.loading}
             error={query.error}
             data={data}
             busyCmd={busyCmd}
             sandboxOn={sandboxOn}
             readTargetLive={readTargetLive}
+            onSelectOp={(op) => {
+              setSelectedOpId(op.op);
+              setPendingConfirmKey(null);
+              setOpFlag(op.flagDefault ?? false);
+            }}
             onRunSeed={(seedId) => {
               const liveTarget = readTargetLive();
-              void runAction(
-                () =>
-                  dispatchWindowCommand({
-                    kind: "run_story_seed",
-                    seed_id: seedId,
-                    target_id: liveTarget.length > 0 ? liveTarget : null,
-                  }),
-                undefined,
-                seedId,
+              void runAction(() =>
+                dispatchWindowCommand({
+                  kind: "run_story_seed",
+                  seed_id: seedId,
+                  target_id: liveTarget.length > 0 ? liveTarget : null,
+                }),
               );
             }}
           />
-        </div>
+        )}
+
+        {activeTab === "incarnate" && (
+          <GodModeIncarnateTab lang={lang} busyCmd={busyCmd} hasEmbodiedPlayer={hasEmbodiedPlayer} onRunAction={runAction} />
+        )}
+
+        {activeTab === "ripples" && <GodModeRipplesTab lang={lang} data={data} />}
+
+        {isOpCatalogTab(activeTab) && (
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, marginTop: 2 }}>
+            {pendingConfirmKey !== null && (
+              <button type="button" className="ttd-wood-btn" onClick={() => setPendingConfirmKey(null)}>
+                {uiText(lang, "Cancel", "Hủy", "取消")}
+              </button>
+            )}
+            <button
+              type="button"
+              className={selectedConfirming ? "ttd-btn ttd-btn-compact ttd-btn-commit" : "ttd-btn-gold"}
+              disabled={busyCmd || !sandboxOn}
+              data-testid="btn-god-invoke-decree"
+              onClick={() => executeOp(selectedOp)}
+            >
+              {selectedConfirming
+                ? uiText(lang, "Confirm Decree?", "Xác Nhận Sắc Lệnh?", "确认降下敕令？")
+                : uiText(lang, "Invoke Decree", "Thi Hành Thiên Lệnh", "降下天道敕令")}
+            </button>
+          </div>
+        )}
       </div>
-    </div>
+
+      {/* Pinned Dark-Wood Rollback & ReplyStrip Footer (GM-03, GM-04) */}
+      <footer
+        data-testid="god-drawer-footer"
+        style={{
+          padding: "6px 8px",
+          backgroundColor: "var(--ttd-lacquer-header)",
+          borderTop: "1px solid var(--ttd-brass-bright)",
+          display: "flex",
+          flexDirection: "column",
+          gap: 5,
+          flexShrink: 0,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+          <button
+            type="button"
+            className="ttd-wood-btn"
+            disabled={busyCmd || !data?.has_divine_checkpoint}
+            data-testid="btn-god-rollback"
+            onClick={() => {
+              setPendingConfirmKey(null);
+              setArmedRollback(true);
+            }}
+            style={{ flex: 1 }}
+          >
+            <img src="/assets/icons/ui/badge_clock_step.png" alt="" width={13} height={13} />
+            <span>{uiText(lang, "Rollback Last Decree", "Hồi Quy Sắc Lệnh", "回溯上次敕令")}</span>
+          </button>
+        </div>
+        <div
+          role={cmdStatus !== null ? (cmdStatus.ok ? "status" : "alert") : undefined}
+          data-testid="god-command-status"
+          style={{
+            fontSize: "var(--ttd-text-xs)",
+            color: cmdStatus !== null && !cmdStatus.ok ? "var(--ttd-cinnabar-light)" : "var(--ttd-bone-muted)",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {cmdStatus !== null
+            ? cmdStatus.ok
+              ? cmdStatus.message
+              : formatUserCommandError(cmdStatus, lang)
+            : uiText(lang, "Ready to enact a Thiên Đạo decree.", "Sẵn sàng ban hành sắc lệnh Thiên Đạo.", "天道敕令准备就绪。")}
+        </div>
+      </footer>
+    </aside>
   );
 }
 

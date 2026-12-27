@@ -520,10 +520,9 @@ fn scan_equipped_gear(
                     acc.add_art(meta, common_art, tag_bit_of(eng_el));
                 }
                 if (b.common_ward.is_some() || b.common_ward_obj.is_some())
-                    && matches!(
-                        b.roles.first().map(String::as_str),
-                        Some("body_gear" | "ward_gear")
-                    )
+                    && b.roles
+                        .iter()
+                        .any(|r| matches!(r.as_str(), "body_gear" | "ward_gear"))
                 {
                     acc.has_ward = true;
                 }

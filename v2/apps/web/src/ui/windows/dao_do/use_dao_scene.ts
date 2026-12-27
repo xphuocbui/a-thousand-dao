@@ -3,8 +3,9 @@
  * to keep `DaoDoScreen.tsx` comfortably under the 600 LOC ceiling.
  */
 
-import { useEffect, type Dispatch, type MutableRefObject, type RefObject, type SetStateAction } from "react";
+import { useEffect, useRef, type Dispatch, type MutableRefObject, type RefObject, type SetStateAction } from "react";
 import type { DaoDoView, DaoWayGraphView } from "@ttd/bridge-types";
+import { trUiText } from "../../../l10n/ui_text.js";
 import { DaoDoScene } from "../../../render/dao_do/dao_scene.js";
 import type {
   DaoCameraState,
@@ -15,6 +16,7 @@ import type {
 } from "../../../render/dao_do/types.js";
 import { ResourceScope } from "../../../render/resource_scope.js";
 import type { WebGLHost } from "../../../render/webgl_host.js";
+import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
 import type { DaoBootstrapBundle } from "./dao_data_client.js";
 import { bindDaoSceneEvents, hasBlockingDaoOverlay, scheduleMapRemountIfIdle } from "./dao_screen_helpers.js";
 import type { DaoTabId } from "./DaoDoToolbar.js";
@@ -32,6 +34,9 @@ export interface UseDaoSceneArgs {
   readonly handlersRef: MutableRefObject<{
     onHover: (pick: DaoPickResult, sx: number, sy: number) => void;
     onClick: (pick: DaoPickResult, sx: number, sy: number) => void;
+    onCenterOpen?: () => void;
+    onActivateSelected?: () => void;
+    onStepSelection?: (dx: number, dy: number) => void;
   }>;
   readonly bundle: DaoBootstrapBundle | null;
   readonly daoState: DaoDoView | null;
@@ -108,12 +113,12 @@ export function useDaoScene({
     scene.attachHost(webglHost);
     sceneRef.current = scene;
     const eventScope = new ResourceScope();
-    bindDaoSceneEvents(
-      scene,
-      webglHost.canvas,
-      eventScope,
-      () => activeTabRef.current !== "side_trees" && !hasOpenOverlayRef.current && !hasBlockingDaoOverlay(),
-    );
+    bindDaoSceneEvents(scene, webglHost.canvas, eventScope, {
+      isInteractive: () => activeTabRef.current !== "side_trees" && !hasOpenOverlayRef.current && !hasBlockingDaoOverlay(),
+      onCenterOpen: () => handlersRef.current.onCenterOpen?.(),
+      onActivateSelected: () => handlersRef.current.onActivateSelected?.(),
+      onStepSelection: (dx, dy) => handlersRef.current.onStepSelection?.(dx, dy),
+    });
     webglHost.mountScene(scene);
     return () => {
       eventScope.dispose();
@@ -124,14 +129,46 @@ export function useDaoScene({
     };
   }, [applyProjectedLabels, webglHost]);
 
+  const locale = useWindowLocale();
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
+
   useEffect(() => {
     const scene = sceneRef.current;
     if (scene === null || bundle === null) return;
-    scene.setAssetCatalogs(bundle.catalogs.iconsCatalog, bundle.catalogs.haloCatalog, () => {
-      setAtlasPending(false);
-      setLoadingMsg("");
-    });
+    scene.setAssetCatalogs(
+      bundle.catalogs.iconsCatalog,
+      bundle.catalogs.haloCatalog,
+      () => {
+        setAtlasPending(false);
+        setLoadingMsg("");
+      },
+      (loaded, total) => {
+        if (loaded >= total) {
+          setAtlasPending(false);
+          setLoadingMsg("");
+          return;
+        }
+        const loc = localeRef.current;
+        const l10n = getWindowL10n();
+        setLoadingMsg(
+          trUiText(
+            loc,
+            `Loading medallions ${loaded}/${total}...`,
+            `Đang tải huy hiệu ${loaded}/${total}...`,
+            `正在加载道图徽记 ${loaded}/${total}...`,
+            l10n,
+          ),
+        );
+      },
+    );
   }, [bundle]);
+
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (scene === null) return;
+    scene.setCanvasVisible(activeTab !== "side_trees");
+  }, [activeTab]);
 
   useEffect(() => {
     const scene = sceneRef.current;

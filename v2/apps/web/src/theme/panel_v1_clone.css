@@ -1,0 +1,504 @@
+/* =========================================================================
+ * Wave 20 Shared v1 Clone Tokens & Reusable Window/Shell Classes (IC-W20-01)
+ * Imported by rosewood.css so ALL Stage S1 lanes (vc-04..vc-13) consume
+ * semantic tokens and v1 chrome classes with ZERO raw #hex in TSX files.
+ * ========================================================================= */
+
+[data-theme="rosewood"] {
+  /* --- HUD / Right Rail / Outliner / First Steps (vc-04) --- */
+  --ttd-cult-gold: #d9ad59;
+  --ttd-gold-underline: #f0c96e;
+  --ttd-gold-highlight: #fff3b8;
+  --ttd-hint-got-it: #5a3a18;
+  --ttd-rail-full-bg: rgba(36, 21, 14, 0.95);
+  --ttd-rail-full-border: #8c6a36;
+  --ttd-rail-full-hover-bg: rgba(57, 34, 22, 0.98);
+  --ttd-rail-full-hover-border: #f6dc8a;
+  --ttd-rail-full-fg: #ede0c2;
+  --ttd-rail-divider: rgba(201, 162, 90, 0.45);
+  --ttd-outliner-plate-bg: rgba(34, 20, 13, 0.94);
+  --ttd-outliner-plate-border: #a88444;
+  --ttd-outliner-heading-bg: rgba(26, 16, 10, 0.72);
+  --ttd-outliner-heading-fg: #dfb968;
+  --ttd-outliner-collapse-fg: #d8b66e;
+  --ttd-outliner-here-bg: #193828;
+  --ttd-outliner-here-border: #dfb864;
+  --ttd-outliner-here-fg: #f8e5a6;
+  --ttd-first-steps-bg: rgba(43, 26, 16, 0.96);
+  --ttd-first-steps-title: #f5df9e;
+  --ttd-first-steps-item-bg: rgba(36, 21, 14, 0.90);
+  --ttd-first-steps-done-bg: rgba(31, 21, 14, 0.72);
+  --ttd-news-badge-bg: rgba(142, 33, 24, 0.96);
+  --ttd-news-badge-border: #e8c87a;
+
+  /* --- Dao Do (vc-03) --- */
+  --ttd-dao-minimap-bg: rgba(8, 8, 13, 0.88);
+  --ttd-dao-plan-dot: #9fd3ff;
+
+  /* --- Fight Arena (vc-06) --- */
+  --ttd-fight-bay-bg: #231610;
+  --ttd-fight-plate-bg: #221610;
+  --ttd-fight-plate-border: #8c6b38;
+  --ttd-fight-no-qi-bg: #243b5e;
+  --ttd-fight-no-qi-fg: #7a98b8;
+  --ttd-fight-defeated-border: #6b2a26;
+  --ttd-fight-defeated-seal: #5c1417;
+  --ttd-fight-side-a: #284177;
+  --ttd-fight-side-b: #8c3318;
+
+  /* --- Modals, Odds, Mercy & Capsule Switch (vc-05) --- */
+  --ttd-odds-high-bg: #e4ebdd;
+  --ttd-odds-high-fg: #1b4d38;
+  --ttd-odds-mid-bg: #f1e4c5;
+  --ttd-odds-mid-fg: #6b4510;
+  --ttd-odds-low-bg: #f2d9d2;
+  --ttd-odds-low-fg: #84191b;
+  --ttd-mercy-spare-bg: #1e3b2b;
+  --ttd-mercy-kill-bg: #3e1a16;
+  --ttd-switch-track-off: #1a100a;
+  --ttd-switch-track-on: #9e7735;
+  --ttd-switch-knob: #e8d9b5;
+  --ttd-switch-knob-on: #f7edd4;
+
+  /* --- Window Lanes Semantic Tokens (vc-07..vc-13) --- */
+  --ttd-el-kim-gauge: #4e5a68;
+  --ttd-el-moc-gauge: #3e9f62;
+  --ttd-el-hoa-gauge: #c8452e;
+  --ttd-el-tho-gauge: #b98a3e;
+  --ttd-el-thuy-gauge: #4c79c8;
+
+  --ttd-rarity-wood-0: #6b5b4a;
+  --ttd-rarity-wood-1: #2f7a58;
+  --ttd-rarity-wood-2: #3a6db0;
+  --ttd-rarity-wood-3: #8a4cc0;
+  --ttd-rarity-wood-4: #c89632;
+  --ttd-rarity-wood-5: #b82946;
+
+  --ttd-realm-ring-0: #8a6d3b;
+  --ttd-realm-ring-1: #3e9f62;
+  --ttd-realm-ring-2: #d4a64a;
+  --ttd-realm-ring-3: #4c82c8;
+  --ttd-realm-ring-4: #c8453a;
+
+  --ttd-tie-pinned-bg: #efe2be;
+  --ttd-tie-feud-bg: #edd5d1;
+  --ttd-tie-enmity-bg: #f0d7d2;
+  --ttd-tie-debt-bg: #f1e4c5;
+  --ttd-tie-soft-bg: #e5d7b4;
+  --ttd-tie-kin-bg: #e4ebdd;
+  --ttd-tie-friend-bg: #dde8eb;
+  --ttd-tie-sect-bg: #ece3cc;
+  --ttd-tie-rival-bg: #f1e2c5;
+  --ttd-tie-foe-bg: #edd5d1;
+  --ttd-tie-romance-bg: #f0dce5;
+
+  --ttd-meter-trough: #1b120c;
+  --ttd-meter-good: #5bd66b;
+  --ttd-meter-warn: #c9963a;
+  --ttd-meter-bad: #e5384f;
+
+  --ttd-codex-known-bg: #1b4332;
+  --ttd-codex-seen-bg: #5c2a1a;
+
+  --ttd-rank-1-border: #c89b3c;
+  --ttd-rank-1-bg: #f2e4ba;
+  --ttd-rank-2-border: #5b6b7a;
+  --ttd-rank-3-border: #7a3e24;
+
+  --ttd-qi-pill-bg: #1d3a36;
+  --ttd-qi-pill-fg: #c9f0e2;
+  --ttd-danger-low-bg: #e4ebdd;
+  --ttd-danger-low-fg: #1b4d38;
+  --ttd-danger-mid-bg: #f1e4c5;
+  --ttd-danger-mid-fg: #6b4510;
+  --ttd-danger-high-bg: #f2d9d2;
+  --ttd-danger-high-fg: #84191b;
+  --ttd-delta-bad-bg: #edd5d1;
+  --ttd-delta-good-bg: #d3e6d8;
+  --ttd-finder-fallen-bg: #352117;
+  --ttd-finder-drama-bg: #ead7a4;
+
+  --ttd-fullscreen-gutter: #0e0704;
+}
+
+/* =========================================================================
+ * R-3 Single Tab-Bar SSOT (Dark Mahogany Tabs + Brass Active Rail)
+ * ========================================================================= */
+
+.ttd-tab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.ttd-v1-tab,
+.ttd-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 2px;
+  border: 1px solid #7a5e36;
+  background-color: #24160f;
+  color: #c9b896;
+  font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-small);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--ttd-dur-press) var(--ttd-ease-out),
+    border-color var(--ttd-dur-press) var(--ttd-ease-out),
+    color var(--ttd-dur-press) var(--ttd-ease-out),
+    filter var(--ttd-dur-press) var(--ttd-ease-out),
+    transform var(--ttd-dur-press) var(--ttd-ease-out);
+}
+
+.ttd-v1-tab:hover:not(:disabled),
+.ttd-tab:hover:not(:disabled) {
+  background-color: #3a2416;
+  color: #f2e5c6;
+  border-color: #c9a25a;
+}
+
+.ttd-v1-tab:active:not(:disabled),
+.ttd-tab:active:not(:disabled) {
+  filter: brightness(0.86);
+  transform: scale(var(--ttd-press-scale));
+}
+
+.ttd-v1-tab:disabled,
+.ttd-tab:disabled {
+  background-color: var(--ttd-lacquer-deep);
+  border-color: var(--ttd-brass-line);
+  color: var(--ttd-bone-muted);
+  opacity: 0.56;
+  cursor: not-allowed;
+}
+
+.ttd-v1-tab-active,
+.ttd-tab-active {
+  background-color: #4d301c;
+  border-color: #7a5e36;
+  border-top: 2px solid #e8c166;
+  border-bottom: 2px solid #e8c166;
+  color: #fff4d8;
+}
+
+/* =========================================================================
+ * Reusable Window Controls, Surfaces, Tiles & Shell Portal Slots
+ * ========================================================================= */
+
+.ttd-wood-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 2px;
+  border: 1px solid #8a6d3b;
+  background-color: #2a1a12;
+  color: #e8d9b5;
+  font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-compact);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--ttd-dur-press) var(--ttd-ease-out),
+    border-color var(--ttd-dur-press) var(--ttd-ease-out),
+    color var(--ttd-dur-press) var(--ttd-ease-out),
+    filter var(--ttd-dur-press) var(--ttd-ease-out),
+    transform var(--ttd-dur-press) var(--ttd-ease-out);
+}
+
+.ttd-wood-btn:hover:not(:disabled) {
+  background-color: #3a2416;
+  border-color: #c9a25a;
+}
+
+.ttd-wood-btn:active:not(:disabled) {
+  filter: brightness(0.84);
+  transform: scale(var(--ttd-press-scale));
+}
+
+.ttd-wood-btn:disabled {
+  background-color: var(--ttd-lacquer-deep);
+  border-color: var(--ttd-brass-line);
+  color: var(--ttd-bone-muted);
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+.ttd-parchment-window .ttd-wood-btn:disabled {
+  background-color: #d6c59e;
+  border-color: #7a5c38;
+  color: #3e2f21;
+  opacity: 1;
+}
+
+.ttd-v1-footer-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 2px;
+  border: 1px solid #a88647;
+  background-color: #2a1a12;
+  color: #f2e5c6;
+  font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-small);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--ttd-dur-press) var(--ttd-ease-out),
+    border-color var(--ttd-dur-press) var(--ttd-ease-out),
+    filter var(--ttd-dur-press) var(--ttd-ease-out),
+    transform var(--ttd-dur-press) var(--ttd-ease-out);
+}
+
+.ttd-v1-footer-btn:hover:not(:disabled) {
+  background-color: #3a2416;
+  border-color: #e8c166;
+}
+
+.ttd-v1-footer-btn:active:not(:disabled) {
+  filter: brightness(0.84);
+  transform: scale(var(--ttd-press-scale));
+}
+
+.ttd-v1-footer-btn:disabled {
+  background-color: var(--ttd-lacquer-deep);
+  border-color: var(--ttd-brass-line);
+  color: var(--ttd-bone-muted);
+  opacity: 0.56;
+  cursor: not-allowed;
+}
+
+.ttd-btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 2px;
+  border: 1px solid #6e4e14;
+  background-color: #c99e44;
+  color: #1a0f0a;
+  font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-small);
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--ttd-dur-press) var(--ttd-ease-out),
+    border-color var(--ttd-dur-press) var(--ttd-ease-out),
+    filter var(--ttd-dur-press) var(--ttd-ease-out),
+    transform var(--ttd-dur-press) var(--ttd-ease-out);
+}
+
+.ttd-btn-gold:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.ttd-btn-gold:active:not(:disabled) {
+  filter: brightness(0.88);
+  transform: scale(var(--ttd-press-scale));
+}
+
+.ttd-btn-gold:disabled {
+  filter: none;
+  background-color: var(--ttd-lacquer-deep);
+  border-color: var(--ttd-brass-line);
+  color: var(--ttd-bone-muted);
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+.ttd-parchment-window .ttd-btn-gold:disabled {
+  background-color: #d6c59e;
+  border-color: #7a5c38;
+  color: #3e2f21;
+  opacity: 1;
+}
+
+.ttd-v1-inset {
+  background-color: var(--ttd-parchment-card);
+  border: 1px solid var(--ttd-parchment-border);
+  border-radius: 2px;
+  color: var(--ttd-ink-dark);
+}
+
+.ttd-v1-ground {
+  background-color: var(--ttd-parchment-base);
+  color: var(--ttd-ink-dark);
+}
+
+.ttd-v1-tile {
+  background-color: #362519;
+  border: 1px solid #7a5e36;
+  border-radius: 2px;
+  color: #e8d9b5;
+  cursor: pointer;
+  transition:
+    background-color var(--ttd-dur-press) var(--ttd-ease-out),
+    border-color var(--ttd-dur-press) var(--ttd-ease-out),
+    filter var(--ttd-dur-press) var(--ttd-ease-out),
+    transform var(--ttd-dur-press) var(--ttd-ease-out);
+}
+
+.ttd-v1-tile:hover:not(:disabled) {
+  background-color: #261911;
+  border-color: #c9a25a;
+}
+
+.ttd-v1-tile:active:not(:disabled) {
+  filter: brightness(0.86);
+  transform: scale(var(--ttd-press-scale));
+}
+
+.ttd-v1-tile:disabled {
+  background-color: var(--ttd-lacquer-deep);
+  border-color: var(--ttd-brass-line);
+  color: var(--ttd-bone-muted);
+  opacity: 0.56;
+  cursor: not-allowed;
+}
+
+/* Left-docked zero-backdrop Places panel & exterior Province WorksWing pull-tab */
+.ttd-places-dock {
+  position: fixed;
+  left: 16px;
+  top: calc(var(--ttd-window-top, 84px) + var(--ttd-dev-strip-offset, 0px));
+  bottom: 134px;
+  width: min(616px, calc(33vw - 16px));
+  z-index: var(--ttd-z-places, 66);
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  animation: ttd-drawer-enter var(--ttd-dur-enter) var(--ttd-ease-out);
+}
+
+.ttd-works-wing-tab {
+  width: 30px;
+  height: 104px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 2px;
+  background-color: #2a1a12;
+  border: 1.5px solid #c9a25a;
+  border-left: 0;
+  border-radius: 0 4px 4px 0;
+  color: #e8d9b5;
+  font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-xs);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 4px 4px 12px var(--ttd-shadow);
+  transition:
+    background-color var(--ttd-dur-press) var(--ttd-ease-out),
+    border-color var(--ttd-dur-press) var(--ttd-ease-out),
+    filter var(--ttd-dur-press) var(--ttd-ease-out),
+    transform var(--ttd-dur-press) var(--ttd-ease-out);
+}
+
+.ttd-works-wing-tab:hover:not(:disabled) {
+  background-color: #3a2416;
+  border-color: #e8c166;
+}
+
+.ttd-works-wing-tab:active:not(:disabled) {
+  filter: brightness(0.86);
+  transform: scale(var(--ttd-press-scale));
+}
+
+.ttd-works-wing-tab:disabled {
+  background-color: var(--ttd-lacquer-deep);
+  border-color: var(--ttd-brass-line);
+  color: var(--ttd-bone-muted);
+  opacity: 0.56;
+  cursor: not-allowed;
+}
+
+.ttd-v1-tab:focus-visible,
+.ttd-tab:focus-visible,
+.ttd-wood-btn:focus-visible,
+.ttd-v1-footer-btn:focus-visible,
+.ttd-btn-gold:focus-visible,
+.ttd-v1-tile:focus-visible,
+.ttd-works-wing-tab:focus-visible {
+  outline: 2px solid var(--ttd-focus-outer);
+  outline-offset: 0;
+  box-shadow: inset 0 0 0 2px var(--ttd-focus-inner);
+}
+
+/* Shell WindowHost pinned footer & unclipped exterior portal slots */
+.ttd-window-footer-slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background-color: var(--ttd-lacquer-header);
+  border-top: 1.5px solid var(--ttd-brass-bright);
+  color: var(--ttd-gold-text);
+  flex-shrink: 0;
+}
+
+.ttd-window-footer-slot:empty {
+  display: none;
+}
+
+.ttd-window-exterior-slot {
+  position: absolute;
+  top: 88px;
+  left: 100%;
+  z-index: 3;
+  pointer-events: auto;
+}
+
+.ttd-window-exterior-slot:empty {
+  display: none;
+}
+
+/* FullScreenParchmentShell dark rosewood gutters + centered frame_window column */
+.ttd-fullscreen-parchment-backdrop {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  padding: 8px 12px 12px;
+  background-color: var(--ttd-fullscreen-gutter);
+  background-image:
+    linear-gradient(rgba(14, 7, 4, 0.72), rgba(14, 7, 4, 0.78)),
+    url("/assets/ui/textures/tex_rosewood.png");
+  background-repeat: repeat;
+  background-size: 512px 512px;
+}
+
+.ttd-fullscreen-parchment-column {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ttd-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--ttd-backdrop);
+  pointer-events: auto;
+  animation: ttd-scrim-fade var(--ttd-dur-enter) var(--ttd-ease-out);
+}

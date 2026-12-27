@@ -32,4 +32,12 @@ story_seeds: Array<StorySeedDto>,
 /**
  * Last executed god-mode action summary.
  */
-last_op_summary: string | null, };
+last_op_summary: string | null, 
+/**
+ * Calendar year of the stored divine checkpoint when present (`IC-W16-M1-04`).
+ */
+checkpoint_year?: number | null, 
+/**
+ * Decree/label recorded on the stored divine checkpoint when present (`IC-W16-M1-04`).
+ */
+checkpoint_decree?: string | null, };

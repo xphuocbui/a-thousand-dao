@@ -9,13 +9,18 @@ use sim_core::{OrdMap, SimError, SimResult};
 use crate::def_id::Interner;
 use crate::defs::{MapFeatureDef, PlaceDef, RealmDef, RegionDef, VfxRecipeDef, WorldMapMetaDef};
 use crate::ingest_util::{
-    opt_bool, opt_dataval_map, opt_dataval_map_vec, opt_dataval_vec, opt_opt_dataval, opt_opt_f64,
-    opt_u32_vec, parse_u32_map, strip_doc_omit_map,
+    opt_bool, opt_dataval_map, opt_dataval_map_ordered, opt_dataval_map_vec, opt_dataval_vec,
+    opt_opt_dataval, opt_opt_f64, opt_u32_vec, parse_u32_map, strip_doc_omit_map,
 };
+use crate::loader::OrderedKeyTree;
 use crate::registry::GameData;
 
 /// Parses `world_continent.json` (`20` regions, `1,494` places, map grid, biomes, features).
-pub fn ingest_world_continent(data: &mut GameData, value: &Value) -> SimResult<()> {
+pub fn ingest_world_continent(
+    data: &mut GameData,
+    value: &Value,
+    order: Option<&OrderedKeyTree>,
+) -> SimResult<()> {
     let grid_arr = req_array(value, "grid", "world_continent")?;
     if grid_arr.len() != 2 {
         return Err(SimError::Invariant {
@@ -75,7 +80,7 @@ pub fn ingest_world_continent(data: &mut GameData, value: &Value) -> SimResult<(
     let minor_sects = opt_dataval_map_vec(value, "minor_sects");
     let routes = opt_dataval_map_vec(value, "routes");
     let arrays = opt_u32_vec(value, "arrays");
-    let origins = opt_dataval_map(value, "origins");
+    let origins = opt_dataval_map_ordered(value, order, "origins");
     let mut origin_homes = OrdMap::new();
     if let Some(obj) = value.get("origin_homes").and_then(Value::as_object) {
         for (k, v) in obj {
@@ -239,23 +244,39 @@ pub fn ingest_world_continent(data: &mut GameData, value: &Value) -> SimResult<(
 /// Parses `cultivation_realms.json` (`5` realms).
 pub fn ingest_realms(data: &mut GameData, value: &Value) -> SimResult<()> {
     let realms = req_array(value, "realms", "cultivation_realms")?;
+    if realms.is_empty() {
+        return Err(SimError::Invariant {
+            reason: "'cultivation_realms.realms' must not be empty".to_owned(),
+        });
+    }
     data.realms = Interner::with_capacity(realms.len());
     for r in realms {
         let id = req_non_empty_str(r, "id", "cultivation_realms.realms")?;
-        let levels = r
-            .get("levels")
-            .and_then(Value::as_array)
-            .and_then(|a| {
-                if a.len() == 2 {
-                    Some([
-                        u32::try_from(a[0].as_u64()?).ok()?,
-                        u32::try_from(a[1].as_u64()?).ok()?,
-                    ])
-                } else {
-                    None
-                }
-            })
-            .unwrap_or([0, 0]);
+        let levels_arr = req_array(r, "levels", &format!("cultivation_realms.realms['{id}']"))?;
+        if levels_arr.len() != 2 {
+            return Err(SimError::Invariant {
+                reason: format!(
+                    "cultivation_realms.realms['{id}'].levels must have exactly 2 non-negative integers"
+                ),
+            });
+        }
+        let lo = levels_arr[0]
+            .as_u64()
+            .and_then(|v| u32::try_from(v).ok())
+            .ok_or_else(|| SimError::Invariant {
+                reason: format!(
+                    "cultivation_realms.realms['{id}'].levels[0] must be a non-negative integer u32"
+                ),
+            })?;
+        let hi = levels_arr[1]
+            .as_u64()
+            .and_then(|v| u32::try_from(v).ok())
+            .ok_or_else(|| SimError::Invariant {
+                reason: format!(
+                    "cultivation_realms.realms['{id}'].levels[1] must be a non-negative integer u32"
+                ),
+            })?;
+        let levels = [lo, hi];
         data.realms.try_intern_unique(
             id.clone(),
             RealmDef {
@@ -390,17 +411,6 @@ pub(crate) fn req_strict_u32(value: &Value, field: &str, stem: &str) -> SimResul
     })
 }
 
-/// Requires `field` on `value` to be a finite JSON number.
-pub(crate) fn req_f64(value: &Value, field: &str, stem: &str) -> SimResult<f64> {
-    value
-        .get(field)
-        .and_then(Value::as_f64)
-        .filter(|v| v.is_finite())
-        .ok_or_else(|| SimError::Invariant {
-            reason: format!("'{stem}' missing required finite numeric field '{field}'"),
-        })
-}
-
 /// Reads an optional non-negative finite `f64` field, failing closed on negative or non-numeric values.
 pub(crate) fn opt_nonneg_f64(
     value: &Value,
@@ -413,20 +423,6 @@ pub(crate) fn opt_nonneg_f64(
         Some(raw) => raw
             .as_f64()
             .filter(|v| v.is_finite() && *v >= 0.0)
-            .ok_or_else(|| SimError::Invariant {
-                reason: format!("'{ctx}' field '{field}' must be a finite number >= 0"),
-            }),
-    }
-}
-
-/// Reads an optional `Option<f64>` non-negative finite field, failing closed on negative or non-numeric values.
-pub(crate) fn opt_opt_nonneg_f64(value: &Value, field: &str, ctx: &str) -> SimResult<Option<f64>> {
-    match value.get(field) {
-        None | Some(Value::Null) => Ok(None),
-        Some(raw) => raw
-            .as_f64()
-            .filter(|v| v.is_finite() && *v >= 0.0)
-            .map(Some)
             .ok_or_else(|| SimError::Invariant {
                 reason: format!("'{ctx}' field '{field}' must be a finite number >= 0"),
             }),

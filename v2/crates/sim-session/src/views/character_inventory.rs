@@ -12,7 +12,8 @@ use sim_state::{SessionState, WorldDb};
 use super::character_sheet::{build_full_character_sheet_with_graphs, build_set_bonuses};
 use crate::views::fight::fight_compile::CompileGraphs;
 use crate::views::{
-    equipped_slot_map, is_item_not_lost_or_destroyed, item_template_id, len_u32, resolve_person_id,
+    Lang, equipped_slot_map, humanize_stat_or_art_label, is_item_not_lost_or_destroyed,
+    item_card_template_id, item_template_id, len_u32, resolve_person_id,
 };
 
 /// True when `it` is a breakthrough pill (`effect.type == "breakthrough"`) or a breakthrough
@@ -75,6 +76,20 @@ pub fn build_inventory_with_graphs(
     game_data: Option<&GameData>,
     graphs: CompileGraphs<'_>,
 ) -> InventoryView {
+    build_inventory_with_graphs_for_locale(query, "en", session, db, game_data, graphs)
+}
+
+/// Builds a localized live paginated [`InventoryView`] (`W21-00-W01`) reusing cached Dao/Mastery/Way graphs.
+#[must_use]
+pub fn build_inventory_with_graphs_for_locale(
+    query: InventoryQuery<'_>,
+    locale: &str,
+    session: &SessionState,
+    db: &WorldDb,
+    game_data: Option<&GameData>,
+    graphs: CompileGraphs<'_>,
+) -> InventoryView {
+    let lang = Lang::of(locale);
     let InventoryQuery {
         filter,
         category,
@@ -131,7 +146,10 @@ pub fn build_inventory_with_graphs(
         .items_by_owner(&person.id)
         .iter()
         .filter_map(|&iid| db.items.get(iid))
-        .filter(|it| it.extras.get("destroyed_year").is_none_or(Value::is_null))
+        .filter(|it| {
+            it.extras.get("destroyed_year").is_none_or(Value::is_null)
+                && !sim_world::economy::outbound::is_planted_herb(it)
+        })
         .cloned()
         .collect();
     // RC15-5C-20: lost items never contribute to the compiled sheet; cards still list them
@@ -146,6 +164,88 @@ pub fn build_inventory_with_graphs(
     let ctrl = sheet.as_ref().and_then(StatSheet::cached_control);
     let protected_ids = sim_world::economy::outbound::protected_item_ids(person);
     let player_loc = person.location_id.as_deref().unwrap_or("");
+
+    // RC17-5C-08 (`IC-W17-M3-02`): mark equipped manuals (`main_tech`/`second_tech`/`aux_tech`)
+    // and slotted talismans / Phù Bảo while keeping `overflow`/`controlled` strictly gated on
+    // artifact `equip_slots` (`slot_map`).
+    let mut eq_tech_ids: Vec<&str> = Vec::new();
+    for opt in [person.main_tech.as_deref(), person.second_tech.as_deref()] {
+        if let Some(tid) = opt.map(str::trim).filter(|s| !s.is_empty()) {
+            eq_tech_ids.push(tid);
+        }
+    }
+    for tid in &person.aux_tech {
+        let t = tid.trim();
+        if !t.is_empty() {
+            eq_tech_ids.push(t);
+        }
+    }
+    let slotted_pb_id = person
+        .slotted_phu_bao
+        .as_ref()
+        .and_then(|v| v.get("item_id"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let mut slotted_tal_ids: Vec<&str> = Vec::new();
+    let mut slotted_tal_tpls: Vec<(&str, Option<i64>)> = Vec::new();
+    if let Some(arr) = person.slotted_talismans.as_ref().and_then(Value::as_array) {
+        for entry in arr {
+            if let Some(s) = entry.as_str().map(str::trim).filter(|s| !s.is_empty()) {
+                slotted_tal_tpls.push((s, None));
+                continue;
+            }
+            let explicit_id = entry
+                .get("item_id")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty());
+            if let Some(iid) = explicit_id
+                && sheet_items.iter().any(|it| it.id == iid)
+            {
+                slotted_tal_ids.push(iid);
+                continue;
+            }
+            if let Some(tpl) = entry
+                .get("template_id")
+                .or_else(|| entry.get("template"))
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                let tier = entry.get("tier").and_then(Value::as_i64);
+                slotted_tal_tpls.push((tpl, tier));
+            }
+        }
+    }
+    for it in &sheet_items {
+        if item_to_slot.contains_key(&it.id) {
+            continue;
+        }
+        let is_eq_manual = it
+            .tech_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .is_some_and(|tid| eq_tech_ids.contains(&tid));
+        if is_eq_manual {
+            item_to_slot.insert(it.id.clone(), "manual".to_owned());
+            continue;
+        }
+        let is_slotted_pb = slotted_pb_id == Some(it.id.as_str());
+        let is_slotted_tal = slotted_tal_ids.iter().any(|&id| id == it.id)
+            || item_template_id(it).is_some_and(|tpl| {
+                let k_low = it.kind.as_deref().unwrap_or("").to_ascii_lowercase();
+                let is_tal_kind = k_low.contains("talisman") || it.is_phu_bao == Some(true);
+                is_tal_kind
+                    && slotted_tal_tpls.iter().any(|&(stpl, stier)| {
+                        stpl == tpl && stier.is_none_or(|t| it.tier == Some(t))
+                    })
+            });
+        if is_slotted_pb || is_slotted_tal {
+            item_to_slot.insert(it.id.clone(), "talisman".to_owned());
+        }
+    }
 
     for it in &owned_all {
         item_by_id.insert(it.id.clone(), it.clone());
@@ -162,6 +262,13 @@ pub fn build_inventory_with_graphs(
         }
         if let Some(ref cat) = cat_filter {
             let matches_cat = match cat.as_str() {
+                "artifact" | "artifacts" => matches!(
+                    k_low.as_str(),
+                    "artifact" | "weapon" | "armour" | "armor" | "accessory" | "relic" | "gear"
+                ),
+                "talisman" | "talismans" => {
+                    k_low.contains("talisman") || k_low == "phu_bao" || it.is_phu_bao == Some(true)
+                }
                 "manual" | "manuals" => matches!(
                     k_low.as_str(),
                     "manual"
@@ -189,17 +296,16 @@ pub fn build_inventory_with_graphs(
         }
         let eq_slot = item_to_slot.get(&it.id).cloned();
         let is_eq = eq_slot.is_some();
+        let is_artifact_eq = slot_map.values().any(|v| v == &it.id);
         let reserved = it.reserved.unwrap_or(false);
         let consigned = it.consigned.unwrap_or(false);
-        let overflow = is_eq && ctrl.is_some_and(|c| c.unslotted.iter().any(|u| u == &it.id));
+        let overflow =
+            is_artifact_eq && ctrl.is_some_and(|c| c.unslotted.iter().any(|u| u == &it.id));
         let controlled = !reserved
             && !consigned
-            && (!is_eq || ctrl.is_none_or(|c| !overflow && c.used.iter().any(|u| u == &it.id)));
-        let stat_labels = items::all_lines(it)
-            .into_iter()
-            .take(6)
-            .map(|line| format!("{}: {:+.2}", line.stat, line.value))
-            .collect();
+            && (!is_artifact_eq
+                || ctrl.is_none_or(|c| !overflow && c.used.iter().any(|u| u == &it.id)));
+        let stat_labels = format_item_stat_labels(it, gd, lang);
         let set_id = it
             .named
             .as_deref()
@@ -261,16 +367,78 @@ pub fn build_inventory_with_graphs(
             && is_non_fungible
             && !sim_world::economy::market_eval::is_t2_low_grade_junk(it)
             && v_app > 0;
+        let is_combat_pill = k_low == "pill"
+            && item_template_id(it).is_some_and(|tpl| {
+                gd.items_recipes
+                    .recipes
+                    .get_by_key(tpl)
+                    .is_some_and(|r| r.combat_belt.is_some())
+            });
+        let value_lt = it.value.unwrap_or_else(|| {
+            if k_low == "herb"
+                && let Some(data) = game_data
+                && let Some(tpl) = item_template_id(it)
+                && let Some(hdef) = sim_rules::crafting::herbs::herb_def_from_gd(data, tpl)
+            {
+                let eq = sim_rules::crafting::herbs::herb_equiv_params_from_gd(data);
+                sim_core::gmath::round(sim_rules::crafting::herbs::value_at(
+                    &hdef,
+                    it.age.unwrap_or(0.0),
+                    eq,
+                ))
+                .max(1.0)
+            } else {
+                0.0
+            }
+        });
+        let resolved_tier: Option<i32> = if let Some(t) = it.tier
+            && (t > 0 || k_low != "pill")
+        {
+            Some(t.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32)
+        } else if k_low == "pill" {
+            let from_cat = item_template_id(it)
+                .and_then(|tpl| sim_world::economy::goods::goods_catalogue()?.good(tpl))
+                .map(|g| g.tier.max(1));
+            let from_class = it
+                .extras
+                .get("market_class")
+                .and_then(Value::as_str)
+                .and_then(|mc| mc.strip_prefix("pill"))
+                .and_then(|d| d.parse::<i64>().ok())
+                .filter(|&t| t >= 1);
+            let from_price = item_template_id(it)
+                .and_then(|tpl| gd.items_recipes.recipes.get_by_key(tpl))
+                .map(|r| {
+                    let edges = &gd.items_rarity.pill_band_edges;
+                    if edges.is_empty() {
+                        1_i64
+                    } else {
+                        1 + edges.iter().filter(|&&e| f64::from(e) < r.price).count() as i64
+                    }
+                });
+            let t = from_cat.or(from_class).or(from_price).unwrap_or(1).max(1);
+            Some(t.clamp(1, i64::from(i32::MAX)) as i32)
+        } else {
+            None
+        };
+        let resolved_grade = it
+            .grade
+            .or_else(|| {
+                (k_low == "pill")
+                    .then(|| resolved_tier.map(i64::from))
+                    .flatten()
+            })
+            .unwrap_or(0) as i32;
         cards.push(ItemCardDto {
             id: it.id.clone(),
             name,
             kind,
-            template_id: item_template_id(it).map(str::to_owned),
+            template_id: item_card_template_id(it).map(str::to_owned),
             element: it.element.clone(),
-            grade: it.grade.unwrap_or(0) as i32,
+            grade: resolved_grade,
             rarity: it.rarity.unwrap_or(0) as i32,
             qty: it.qty.unwrap_or(1.0),
-            value_lt: it.value.unwrap_or(0.0),
+            value_lt,
             equipped: is_eq,
             equipped_slot: eq_slot,
             bound: it.bound.unwrap_or(false),
@@ -292,9 +460,8 @@ pub fn build_inventory_with_graphs(
             lost: it.lost == Some(true),
             planted: sim_world::economy::outbound::is_planted_herb(it),
             is_bt: is_bt_item(it, &k_low, gd),
-            tier: it
-                .tier
-                .map(|t| t.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32),
+            tier: resolved_tier,
+            is_combat_pill,
         });
     }
 
@@ -320,5 +487,122 @@ pub fn build_inventory_with_graphs(
         material_count,
         pill_count,
         balance_lt: db.ledger.person_balance(pid),
+    }
+}
+
+/// Formats an item's modifier lines into human-readable localized labels with units (`+12%`,
+/// `+50`, `+20 yr`), appending a localized `"+N more"` summary when more than 6 lines exist
+/// (`W21-00-W01`).
+#[must_use]
+pub(crate) fn format_item_stat_labels(it: &ItemRecord, gd: &GameData, lang: Lang) -> Vec<String> {
+    let all = items::all_lines(it);
+    let mut out: Vec<String> = all
+        .iter()
+        .take(6)
+        .map(|line| format_single_stat_line(&line.stat, line.value, gd, lang))
+        .collect();
+    if all.len() > 6 {
+        let extra = all.len() - 6;
+        out.push(match lang {
+            Lang::Vi => format!("+{extra} dòng nữa"),
+            Lang::Zh => format!("+{extra} 项更多"),
+            Lang::En => format!("+{extra} more"),
+        });
+    }
+    out
+}
+
+fn format_signed_num(v: f64) -> String {
+    let rounded = v.round();
+    if (v - rounded).abs() < 1e-6 {
+        let n = if rounded == 0.0 { 0.0 } else { rounded };
+        format!("{n:+.0}")
+    } else if (v * 10.0 - (v * 10.0).round()).abs() < 1e-6 {
+        format!("{v:+.1}")
+    } else {
+        let s = format!("{v:+.2}");
+        s.trim_end_matches('0').trim_end_matches('.').to_owned()
+    }
+}
+
+fn format_single_stat_line(stat: &str, value: f64, gd: &GameData, lang: Lang) -> String {
+    let meta = gd.character_stat_labels.labels.get(stat);
+    let label = localized_stat_label(stat, meta.map(|m| m.name.as_str()), lang);
+    let unit = meta.map_or_else(
+        || {
+            if stat.ends_with("_pct") || stat.ends_with("_chance") || stat.ends_with("_success") {
+                "pct"
+            } else if stat.ends_with("_years") {
+                "years"
+            } else {
+                "flat"
+            }
+        },
+        |m| m.unit.as_str(),
+    );
+    let num = format_signed_num(value);
+    match unit {
+        "pct" => format!("{label}: {num}%"),
+        "years" => format!("{label}: {num} {}", lang.pick("yr", "năm", "年")),
+        "flag" if value > 0.0 => label,
+        _ => format!("{label}: {num}"),
+    }
+}
+
+fn localized_stat_label(stat: &str, meta_name: Option<&str>, lang: Lang) -> String {
+    let known = match stat.trim().to_ascii_lowercase().as_str() {
+        "attack_pct" | "attack" => Some(lang.pick("Attack", "Công Kích", "攻击")),
+        "defense_pct" | "defense" => Some(lang.pick("Defense", "Phòng Thủ", "防御")),
+        "khi_huyet_pct" | "khi_huyet_max" | "hp_max" | "health_pct" => {
+            Some(lang.pick("HP", "Khí Huyết", "气血"))
+        }
+        "linh_luc_pct" | "linh_luc_max" | "linh_luc_max_pct" => {
+            Some(lang.pick("Spirit Qi", "Linh Lực", "灵力"))
+        }
+        "than_thuc_pct" | "than_thuc_max" => Some(lang.pick("Divine Sense", "Thần Thức", "神识")),
+        "crit_chance_pct" | "crit_pct" => Some(lang.pick("Crit Chance", "Bạo Kích", "暴击率")),
+        "crit_dmg_pct" | "crit_damage_pct" => {
+            Some(lang.pick("Crit Damage", "Sát Thương Bạo", "暴击伤害"))
+        }
+        "pierce_pct" => Some(lang.pick("Armor Pierce", "Xuyên Giáp", "破甲")),
+        "soul_res_pct" => Some(lang.pick("Soul Resist", "Kháng Thần Hồn", "神魂抗性")),
+        "ward_efficiency_pct" | "ward_power_pct" => {
+            Some(lang.pick("Ward Efficiency", "Hiệu Suất Hộ Thuẫn", "护盾效能"))
+        }
+        "health_regen_inc_pct" | "hp_regen_pct" => {
+            Some(lang.pick("HP Regen", "Hồi Khí Huyết", "气血回复"))
+        }
+        "linh_luc_regen_inc_pct" | "linh_luc_regen_pct" => {
+            Some(lang.pick("Qi Regen", "Hồi Linh Lực", "灵力回复"))
+        }
+        "artifact_attack_pct" => Some(lang.pick("Artifact Attack", "Công Pháp Bảo", "法宝攻击")),
+        "artifact_defense_pct" => Some(lang.pick("Artifact Defense", "Thủ Pháp Bảo", "法宝防御")),
+        "artifact_power_pct" => Some(lang.pick("Artifact Power", "Uy Lực Pháp Bảo", "法宝威力")),
+        "element_affinity_pct" => {
+            Some(lang.pick("Element Match", "Tương Hợp Ngũ Hành", "五行契合"))
+        }
+        "cultivation_speed_pct" => {
+            Some(lang.pick("Cultivation Speed", "Tốc Độ Tu Luyện", "修炼速度"))
+        }
+        "tam_ma_resist_pct" => Some(lang.pick("Heart Demon Resist", "Kháng Tâm Ma", "心魔抗性")),
+        "dan_doc_resist_pct" => Some(lang.pick("Pill Toxin Resist", "Kháng Đan Độc", "丹毒抗性")),
+        "companion_power_pct" => {
+            Some(lang.pick("Companion Power", "Chiến Lực Linh Thú", "灵兽战力"))
+        }
+        "breakthrough_chance" => {
+            Some(lang.pick("Breakthrough Chance", "Tỉ Lệ Đột Phá", "突破几率"))
+        }
+        "lifespan_years" | "lifespan_pct" => Some(lang.pick("Lifespan", "Thọ Nguyên", "寿元")),
+        "speed_pct" | "speed" => Some(lang.pick("Speed", "Thân Pháp", "身法")),
+        "dodge_pct" => Some(lang.pick("Dodge", "Né Tránh", "闪避")),
+        _ => None,
+    };
+    if let Some(s) = known {
+        return s.to_owned();
+    }
+    match (lang, meta_name.filter(|s| !s.is_empty())) {
+        (Lang::Vi, Some(raw)) => raw.to_owned(),
+        (_, Some(raw)) => humanize_stat_or_art_label(raw),
+        (_, None) => humanize_stat_or_art_label(stat),
     }
 }

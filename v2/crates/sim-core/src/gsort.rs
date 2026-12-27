@@ -56,6 +56,7 @@ fn cmp_digits_numeric(a: &str, b: &str) -> Ordering {
 /// digits only breaks ties, compared the same way (`"p9_sub1" < "p9_sub10" < "p10"`).
 #[must_use]
 pub fn cmp_id_str_numeric(a: &str, b: &str) -> Ordering {
+    let (orig_a, orig_b) = (a, b);
     let (mut a, mut b) = (a, b);
     loop {
         let (prefix_a, digits_a, rest_a) = split_id_parts(a);
@@ -63,8 +64,11 @@ pub fn cmp_id_str_numeric(a: &str, b: &str) -> Ordering {
         let ord = prefix_a
             .cmp(prefix_b)
             .then_with(|| cmp_digits_numeric(digits_a, digits_b));
-        if ord != Ordering::Equal || (rest_a.is_empty() && rest_b.is_empty()) {
+        if ord != Ordering::Equal {
             return ord;
+        }
+        if rest_a.is_empty() && rest_b.is_empty() {
+            return orig_a.cmp(orig_b);
         }
         (a, b) = (rest_a, rest_b);
     }
@@ -100,6 +104,12 @@ mod tests {
         let mut ids = vec!["p10", "p9_sub10", "p9", "p9_sub2", "p9_sub1"];
         by_total(&mut ids, |a, b| cmp_id_str_numeric(a, b));
         assert_eq!(ids, vec!["p9", "p9_sub1", "p9_sub2", "p9_sub10", "p10"]);
-        assert_eq!(cmp_id_str_numeric("p", "p0"), Ordering::Equal);
+
+        // Raw-string tiebreaker guarantees a strict total order for zero-padded or bare forms.
+        assert_eq!(cmp_id_str_numeric("p", "p0"), Ordering::Less);
+        assert_eq!(cmp_id_str_numeric("p02", "p2"), Ordering::Less);
+        let mut equiv = vec!["p2", "p0", "p02", "p"];
+        by_total(&mut equiv, |a, b| cmp_id_str_numeric(a, b));
+        assert_eq!(equiv, vec!["p", "p0", "p02", "p2"]);
     }
 }

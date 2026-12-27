@@ -364,9 +364,9 @@ pub fn pseudo_transform(s: &str, expansion_pct: f64) -> String {
 
 /// Per-key merge for partial `npc_dialogue_lines` overlays.
 ///
-/// Non-empty `"relational"` or `zh_CN` overlays never receive English prose buckets — only
-/// structural `tone_by_trait` (canonicalized via `IC-W15-M1-01`) and empty
-/// `address_mode`/`fallback_empty` metadata are inherited.
+/// Non-empty `"relational"` or `zh_CN` overlays never receive English prose buckets or English
+/// locale-specific metadata (`"vocative_en"`, English `fallback_empty`) — only locale-neutral
+/// structural `tone_by_trait` (canonicalized via `IC-W15-M1-01`) is inherited.
 #[must_use]
 pub fn merge_dialogue_overlay_doc(
     primary: &OrdMap<String, DataVal>,
@@ -389,7 +389,7 @@ pub fn merge_dialogue_overlay_doc_for_locale(
 ) -> OrdMap<String, DataVal> {
     let is_relational = primary.get("address_mode").and_then(DataVal::as_str) == Some("relational");
     if !primary.is_empty() && (is_relational || is_zh) {
-        return merge_dialogue_structural_only(primary, fallback);
+        return merge_dialogue_structural_only(primary, fallback, is_zh);
     }
     let mut out = primary.clone();
     if out
@@ -485,15 +485,27 @@ pub fn merge_dialogue_overlay_doc_for_locale(
 fn merge_dialogue_structural_only(
     primary: &OrdMap<String, DataVal>,
     fallback: &OrdMap<String, DataVal>,
+    is_zh: bool,
 ) -> OrdMap<String, DataVal> {
     let mut out = primary.clone();
+    let fb_mode = fallback.get("address_mode").and_then(DataVal::as_str);
     if out
         .get("address_mode")
         .and_then(DataVal::as_str)
         .is_none_or(str::is_empty)
-        && let Some(fb_mode) = fallback.get("address_mode")
     {
-        out.insert("address_mode".to_owned(), fb_mode.clone());
+        if is_zh {
+            if let Some(m) = fb_mode.filter(|m| !m.is_empty() && *m != "vocative_en") {
+                out.insert("address_mode".to_owned(), DataVal::Str(m.to_owned()));
+            } else {
+                out.insert(
+                    "address_mode".to_owned(),
+                    DataVal::Str("relational".to_owned()),
+                );
+            }
+        } else if let Some(fb_val) = fallback.get("address_mode") {
+            out.insert("address_mode".to_owned(), fb_val.clone());
+        }
     }
     if let Some(DataVal::Map(fb_tones)) = fallback.get("tone_by_trait") {
         let key = "tone_by_trait".to_owned();
@@ -515,10 +527,12 @@ fn merge_dialogue_structural_only(
             ))),
         );
     }
-    if out
-        .get("fallback_empty")
-        .and_then(DataVal::as_str)
-        .is_none_or(str::is_empty)
+    if !is_zh
+        && fb_mode != Some("vocative_en")
+        && out
+            .get("fallback_empty")
+            .and_then(DataVal::as_str)
+            .is_none_or(str::is_empty)
         && let Some(fb_empty) = fallback.get("fallback_empty")
     {
         out.insert("fallback_empty".to_owned(), fb_empty.clone());

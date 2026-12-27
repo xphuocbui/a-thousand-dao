@@ -488,7 +488,7 @@ describe("U02 — Settings Sanitization, Display Persistence & Storyteller Prese
 
       applyDisplayPrefsToDocument({ ui_scale: 125, window_mode: "borderless" });
       assert.equal(cssProps.get("--ttd-ui-scale"), "1.25");
-      assert.deepEqual(appliedModes, ["borderless"]);
+      assert.deepEqual(appliedModes, [], "RC16-8A-P2-04: applyDisplayPrefsToDocument must not duplicate desktop.setWindowMode IPC");
     } finally {
       resetPersistedSettingsCacheForTest();
       (globalThis as { localStorage?: unknown }).localStorage = prevStorage;
@@ -536,6 +536,6 @@ describe("U02 — Settings Sanitization, Display Persistence & Storyteller Prese
     assert.ok(titleSrc.includes('normalize("NFC").trim()'));
     assert.ok(titleSrc.includes("!/^\\d+$/.test(rawSeed)"));
     assert.ok(titleSrc.includes("observer_start: observerStart"));
-    assert.ok(titleSrc.includes('openOverlay("game_menu")'));
+    assert.ok(titleSrc.includes('openOverlay("game_menu"'));
   });
 });

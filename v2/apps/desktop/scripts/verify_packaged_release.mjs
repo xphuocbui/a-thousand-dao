@@ -12,13 +12,16 @@
  *   4. Runs `measure_desktop_rss.mjs` (or validates existing report with `--reuse-rss-report`)
  *      and asserts real-GPU process-tree WorkingSet peak `<= 1,400 MiB`.
  *
- * Usage: node v2/apps/desktop/scripts/verify_packaged_release.mjs [--reuse-rss-report]
+ * Usage:
+ *   Retail: node v2/apps/desktop/scripts/verify_packaged_release.mjs
+ *   Smoke:  node v2/apps/desktop/scripts/verify_packaged_release.mjs --allow-smoke-build [--reuse-rss-report]
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveElectronTool, resolvePackedPaths } from "./packed-paths.mjs";
 import { runOrReadRss } from "./release-rss-check.mjs";
+import { validateBuildFlavorPreflight } from "./smoke-packaged.mjs";
 import { spawnWithTreeKill } from "./spawn-with-tree-kill.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -153,6 +156,7 @@ function inspectPackageHygiene(failures) {
   let asarPkgUpdaterHits = [];
   let asarUpdaterPaths = [];
   let asarSteamAppIdHits = [];
+  let asarSmokeBuild = null;
   let asarEntryCount = 0;
   if (appAsarExists) {
     const entries = asar.listPackage(appAsarPath);
@@ -164,6 +168,7 @@ function inspectPackageHygiene(failures) {
     const asarPkgBuf = asar.extractFile(appAsarPath, "package.json");
     const asarPkg = JSON.parse(asarPkgBuf.toString("utf8"));
     asarPkgUpdaterHits = pkgHasElectronUpdater(asarPkg);
+    asarSmokeBuild = typeof asarPkg.ttdSmokeBuild === "boolean" ? asarPkg.ttdSmokeBuild : null;
   }
 
   const resourceUpdaterHits = walkFiles(resourcesDir, (_full, entry) =>
@@ -172,6 +177,10 @@ function inspectPackageHygiene(failures) {
   const steamAppIdHits = walkFiles(
     unpackedDir,
     (_full, entry) => entry.isFile() && entry.name.toLowerCase() === "steam_appid.txt",
+  );
+  const stagedFixtures = walkFiles(
+    path.join(resourcesDir, "fixtures"),
+    (_full, entry) => entry.isFile(),
   );
   const missingNative = requiredNativeFiles.filter(
     (name) => !fs.existsSync(path.join(resourcesDir, "native", name)),
@@ -235,10 +244,21 @@ function inspectPackageHygiene(failures) {
         bytes: fs.statSync(path.join(resourcesDir, "native", name)).size,
       })),
     manifest,
+    asarSmokeBuild,
+    stagedFixtures,
   };
 }
 
-async function runPackagedSmoke(failures) {
+async function runPackagedSmoke(failures, hygiene) {
+  // RC16-6-08: reject mis-flavored builds before spawning Electron `--smoke-exit`.
+  const preflight = validateBuildFlavorPreflight(hygiene?.manifest ?? null, {
+    requireSmokeBuild: true,
+    asarSmokeBuild: hygiene?.asarSmokeBuild,
+  });
+  if (!preflight.ok) {
+    failures.push(`packaged --smoke-exit pre-flight failed: ${preflight.error}`);
+    return { ok: false, error: preflight.error };
+  }
   const env = { ...process.env };
   delete env["ELECTRON_RUN_AS_NODE"];
   env["ELECTRON_ENABLE_LOGGING"] = "1";
@@ -334,13 +354,32 @@ async function runPackagedSmoke(failures) {
   };
 }
 
+/**
+ * Resolves the verification plan for default retail release checks vs `--allow-smoke-build`
+ * CI smoke/RSS runs (`RC17-6-01`).
+ */
+export function resolveVerificationPlan({ allowSmokeBuild = false } = {}) {
+  const isSmokeMode = allowSmokeBuild === true;
+  return {
+    mode: isSmokeMode ? "smoke" : "retail",
+    requireSmokeBuild: isSmokeMode,
+    runSmoke: isSmokeMode,
+    runRss: isSmokeMode,
+    smokeSkipReason: isSmokeMode ? null : "retail_build_no_smoke_hook",
+    rssSkipReason: isSmokeMode ? null : "retail_build_no_staged_fixtures",
+  };
+}
+
 async function main() {
   const reuseRssReport = process.argv.includes("--reuse-rss-report");
+  const allowSmokeBuild = process.argv.includes("--allow-smoke-build");
+  const plan = resolveVerificationPlan({ allowSmokeBuild });
   const failures = [];
 
   if (!fs.existsSync(exePath)) {
     const out = {
       ok: false,
+      mode: plan.mode,
       exePath,
       failures: [`Missing unpacked packaged executable: ${exePath}`],
     };
@@ -350,16 +389,36 @@ async function main() {
 
   const fuses = await inspectFuses(failures);
   const hygiene = inspectPackageHygiene(failures);
-  const smoke = await runPackagedSmoke(failures);
-  const rss = await runOrReadRss({
-    paths: packedPaths,
-    measureRssScript,
-    reuseReport: reuseRssReport,
-    failures,
-  });
+  let smoke;
+  let rss;
+  if (plan.runSmoke) {
+    smoke = await runPackagedSmoke(failures, hygiene);
+    rss = await runOrReadRss({
+      paths: packedPaths,
+      measureRssScript,
+      reuseReport: reuseRssReport,
+      failures,
+    });
+  } else {
+    const flavorCheck = validateBuildFlavorPreflight(hygiene.manifest, {
+      requireSmokeBuild: plan.requireSmokeBuild,
+      asarSmokeBuild: hygiene.asarSmokeBuild,
+    });
+    if (!flavorCheck.ok) {
+      failures.push(`release build flavor pre-flight failed: ${flavorCheck.error}`);
+    }
+    if (hygiene.stagedFixtures.length > 0) {
+      failures.push(
+        `retail build must not contain staged test fixtures: ${JSON.stringify(hygiene.stagedFixtures)}`,
+      );
+    }
+    smoke = { ok: true, skipped: true, reason: plan.smokeSkipReason };
+    rss = { ok: true, skipped: true, reason: plan.rssSkipReason };
+  }
 
   const summary = {
     ok: failures.length === 0,
+    mode: plan.mode,
     unpackedDir,
     exePath,
     fuses,
@@ -375,16 +434,19 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.log(
-    JSON.stringify(
-      {
-        ok: false,
-        failures: [err instanceof Error ? (err.stack ?? err.message) : String(err)],
-      },
-      null,
-      2,
-    ),
-  );
-  process.exit(1);
-});
+// Only invoke CLI `main()` when executed directly (allows unit-testing `resolveVerificationPlan`).
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  main().catch((err) => {
+    console.log(
+      JSON.stringify(
+        {
+          ok: false,
+          failures: [err instanceof Error ? (err.stack ?? err.message) : String(err)],
+        },
+        null,
+        2,
+      ),
+    );
+    process.exit(1);
+  });
+}

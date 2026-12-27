@@ -460,7 +460,10 @@ impl Fight {
             return 0.0;
         }
         let ds_def = self.side(dfn_idx).profile.divine_sense * (1.0 - self.side(dfn_idx).ts_spent);
-        let pct = if ds_def.is_nan() || ds_def <= 0.0 {
+        if !ds_def.is_finite() {
+            return 0.0;
+        }
+        let pct = if ds_def <= 0.0 {
             let hr = self.side(att_idx).held_rest_active_bonus;
             let x_soul = self.side(att_idx).profile.x_soul
                 + self.m(att_idx, ModKeyId::XSoul, Some(&art.base.ctx));

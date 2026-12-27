@@ -105,7 +105,7 @@ describe("Wave 13 7A lenses, safe margins, l10n labels, borders & travelers", ()
       ["sect_realms", "sect_realms"], ["sects", "sect_realms"], ["political", "sect_realms"],
       ["geography", "geography"], ["terrain", "geography"], ["biomes", "geography"], ["biome", "geography"],
       ["qi_density", "qi_density"], ["qi", "qi_density"],
-      ["population", "population"], ["development", "population"],
+      ["population", "population"], ["development", "tax_base"], ["dev", "tax_base"],
       ["tax_base", "tax_base"], ["production", "tax_base"],
       ["great_projects", "great_projects"], ["works", "great_projects"], ["projects", "great_projects"],
       ["danger_beasts", "danger_beasts"], ["danger", "danger_beasts"], ["beasts", "danger_beasts"], ["qi_danger", "danger_beasts"],
@@ -164,7 +164,7 @@ describe("Wave 13 7A lenses, safe margins, l10n labels, borders & travelers", ()
         id: p.id, region_id: p.region, owner_sect_id: null, color_slot: defaultRegionSlot(p.region), metric_norm: 0.5, name: p.name,
       })),
       places: [
-        { id: 1, name: "Đan Huyệt", kind: "great_seat", region_id: 20, province_id: 20, tile: [500, 355] as [number, number], owner_sect_id: "phuong_minh", is_seat: true, has_market: false, is_famous: true, project_key: null, project_stage: null, project_completed: null },
+        { id: 1, name: "Đan Huyệt", kind: "great_seat", region_id: 20, province_id: 20, tile: [500, 355] as [number, number], owner_sect_id: "phuong_minh", is_seat: true, has_market: false, is_famous: true, project_key: null, project_stage: null, project_completed: null, has_teleport_array: false },
       ],
       travelers: [], player_tile: null, abode_tile: null, outliner_items: [], sect_labels: {}, region_labels: {},
     };
@@ -272,6 +272,7 @@ describe("Wave 13 7A lenses, safe margins, l10n labels, borders & travelers", ()
     );
 
     const markersSrc = fs.readFileSync(path.resolve(HERE, "../src/render/map/map_markers.ts"), "utf8");
-    assert.ok(markersSrc.includes("const nextUrl = url !== null && url.length > 0 ? url : null;"));
+    assert.ok(markersSrc.includes("const rawUrl = url !== null && url.length > 0 ? url : null;"));
+    assert.ok(markersSrc.includes("normalizeCastPortraitUrl(rawUrl)"));
   });
 });

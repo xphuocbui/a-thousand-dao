@@ -42,4 +42,8 @@ active_sealing_job_paused: boolean,
 /**
  * Sealable combat arts known by the player (`IC-W15-M4-02`).
  */
-sealable_arts: Array<SealableArtDto>, };
+sealable_arts: Array<SealableArtDto>, 
+/**
+ * Active player's realm index (`0..=4`; `IC-W16-M1-04`).
+ */
+player_realm_index: number, };

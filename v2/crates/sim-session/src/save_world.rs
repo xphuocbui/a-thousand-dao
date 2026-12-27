@@ -320,6 +320,12 @@ fn check_hot_tables_finiteness(session: &SessionState, db: &WorldDb) -> SimResul
 
 /// Encodes the full live session + `WorldDb` into a verified `TTD2` archive.
 pub fn encode_world_ttd2(meta: &SaveMeta, input: &WorldSaveInput<'_>) -> SimResult<Vec<u8>> {
+    crate::save_sparse::strict::verify_world_save_meta(meta, input.year, input.season, input.seed)?;
+    crate::save_sparse::strict::verify_session_clock_parity(
+        input.session,
+        input.year,
+        input.season,
+    )?;
     check_rest_finiteness(input.session, input.db)?;
     input
         .db
@@ -328,6 +334,12 @@ pub fn encode_world_ttd2(meta: &SaveMeta, input: &WorldSaveInput<'_>) -> SimResu
             reason: e.to_string(),
         })?;
     crate::save_sparse::strict::verify_session_player_parity(input.session, input.db)?;
+    let gap = input.db.ledger_gap();
+    if !gap.is_finite() || gap.abs() >= 1e-5 {
+        return Err(SimError::SaveCorrupt {
+            reason: format!("Formula H ledger gap out of bounds on TTD2 encode: {gap:.12e}"),
+        });
+    }
     let seed_str = input.seed.to_string();
     let rng_state_str = input.rng_state.to_string();
     let db = input.db;
@@ -367,7 +379,7 @@ pub fn encode_world_ttd2(meta: &SaveMeta, input: &WorldSaveInput<'_>) -> SimResu
 pub fn decode_world_ttd2(bytes: &[u8]) -> SimResult<(SaveMeta, LoadedWorldSave)> {
     let (meta, raw) = decompress_and_verify_ttd2(bytes)?;
 
-    let (owned, is_tag2) =
+    let (mut owned, is_tag2) =
         if raw.len() >= 4 && raw[0] == 0x92 && raw[1] == WORLD_SAVE_TAG_SPARSE as u8 {
             let (blob_len, hdr_end): (usize, usize) = match raw[2] {
                 0xc4 => (usize::from(raw[3]), 4),
@@ -445,11 +457,17 @@ pub fn decode_world_ttd2(bytes: &[u8]) -> SimResult<(SaveMeta, LoadedWorldSave)>
         reason: format!("invalid rng_state '{}'", owned.rng_state),
     })?;
     crate::save_sparse::strict::verify_world_save_meta(&meta, owned.year, owned.season, seed)?;
+    crate::save_sparse::strict::verify_session_clock_parity(
+        &owned.session,
+        owned.year,
+        owned.season,
+    )?;
 
     check_rest_finiteness(&owned.session, &owned.db)?;
     if is_tag2 {
         check_hot_tables_finiteness(&owned.session, &owned.db)?;
     }
+    sim_state::normalize_world_empty_sentinels(&mut owned.db);
     // Secondary indices are rebuilt automatically inside `WorldDb::deserialize` / `decode_world_sparse`.
     owned.db.audit_ledger_parity()?;
     crate::save_sparse::strict::verify_session_player_parity(&owned.session, &owned.db)?;
@@ -562,6 +580,7 @@ mod tests {
         };
         let bad_session = SessionState {
             version: 3,
+            year: 1,
             player_id: "p2".to_owned(),
             ..SessionState::default()
         };
@@ -592,6 +611,7 @@ mod tests {
 
         let nan_session = SessionState {
             version: 3,
+            year: 1,
             player_id: "p1".to_owned(),
             season_time_used: f64::NAN,
             ..SessionState::default()
@@ -648,6 +668,7 @@ mod tests {
         };
         let base_session = SessionState {
             version: 3,
+            year: 1,
             ..SessionState::default()
         };
 

@@ -364,7 +364,10 @@ fn rc14_5c_18_hydrated_cross_crate_dto_fields_and_pavilion_terms() {
             .iter()
             .find(|r| r.item_id == "i99")
             .expect("pavilion manual row");
-        assert!((row.cost_contrib - expected.contrib_cost.max(0.0)).abs() < 1e-6);
+        // RC16-5C-02: owned `sect:<sid>` treasury items charge LT (`v_appraised`, `cost_contrib == 0.0`)
+        // matching `actions/sects_shop.rs:294-298`, while preserving pavilion `min_rank`.
+        assert!(row.cost_contrib.abs() < 1e-6);
+        assert!(row.cost_lt >= 1.0);
         assert_eq!(row.min_rank, expected.req_rank);
     }
 }

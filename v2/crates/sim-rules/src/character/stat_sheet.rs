@@ -198,14 +198,12 @@ struct StoredMod {
 pub struct StatSheet {
     numeric: bool,
     combat_mode: bool,
-    split_item_sums: bool,
     mods: OrdMap<String, Vec<StoredMod>>,
     scoped: Vec<ModSource>,
     held_effects: Vec<String>,
     mastery_held_effects: Vec<String>,
     way_held_effects: Vec<String>,
     num_sums: OrdMap<String, i64>,
-    num_sums_no_item: OrdMap<String, i64>,
     kind_num_sums: [OrdMap<String, i64>; ModKind::COUNT],
     num_pos: OrdMap<String, i64>,
     num_neg: OrdMap<String, i64>,
@@ -230,14 +228,12 @@ impl StatSheet {
         Self {
             numeric,
             combat_mode,
-            split_item_sums: false,
             mods: OrdMap::new(),
             scoped: Vec::new(),
             held_effects: Vec::new(),
             mastery_held_effects: Vec::new(),
             way_held_effects: Vec::new(),
             num_sums: OrdMap::new(),
-            num_sums_no_item: OrdMap::new(),
             kind_num_sums: std::array::from_fn(|_| OrdMap::new()),
             num_pos: OrdMap::new(),
             num_neg: OrdMap::new(),
@@ -315,8 +311,7 @@ impl StatSheet {
             }
             self.scoped.push(ModSource { value: q_val, ..m });
             if self.combat_mode {
-                self.scoped
-                    .sort_by(|a, b| a.stat.cmp(&b.stat).then_with(|| a.scope.cmp(&b.scope)));
+                self.scoped.sort_by(cmp_scope_key);
             }
             return;
         }
@@ -327,10 +322,6 @@ impl StatSheet {
         if self.numeric {
             let cur = self.num_sums.get(&m.stat).copied().unwrap_or(0);
             self.num_sums.insert(m.stat.clone(), cur + q);
-            if self.split_item_sums && m.kind != ModKind::Item {
-                let ni = self.num_sums_no_item.get(&m.stat).copied().unwrap_or(0);
-                self.num_sums_no_item.insert(m.stat.clone(), ni + q);
-            }
             let kmap = &mut self.kind_num_sums[m.kind.index()];
             let kc = kmap.get(&m.stat).copied().unwrap_or(0);
             kmap.insert(m.stat.clone(), kc + q);
@@ -456,16 +447,6 @@ impl StatSheet {
     /// Total excluding modifiers matching `kind` (no ceiling applied).
     #[must_use]
     pub fn total_except_kind(&self, stat: &str, kind: ModKind) -> f64 {
-        if self.combat_mode && kind == ModKind::Item {
-            let src = if self.split_item_sums {
-                &self.num_sums_no_item
-            } else {
-                &self.num_sums
-            };
-            return src
-                .get(stat)
-                .map_or(0.0, |q| (*q as f64) / self.units_for(stat));
-        }
         if self.numeric {
             let all = self.num_sums.get(stat).copied().unwrap_or(0);
             let excl = self.kind_num_sums[kind.index()]
@@ -639,7 +620,6 @@ impl StatSheet {
         ctx: &SheetContext<'_>,
     ) -> Self {
         let mut copy = self.clone();
-        copy.split_item_sums = true;
         apply_phase7_items(&mut copy, person, gd, ctx);
         apply_phase8_post_item_sheet_from(&mut copy, gd);
         copy
@@ -742,14 +722,26 @@ impl StatSheet {
         self.phase_trace.push(label);
     }
 
-    pub(super) fn finalize_pre_item_split(&mut self) {
-        self.num_sums_no_item = self.num_sums.clone();
-        self.split_item_sums = true;
-    }
-
     pub(super) fn set_cached_control(&mut self, ctrl: ControlResult) {
         self.cached_control = Some(ctrl);
     }
+}
+
+/// Zero-allocation comparator matching oracle `stat + "|" + ",".join(scope)` (`stat_sheet.gd:267`).
+fn scope_key_bytes(m: &ModSource) -> impl Iterator<Item = u8> + '_ {
+    let scope_iter = m
+        .scope
+        .iter()
+        .enumerate()
+        .flat_map(|(i, s)| (i > 0).then_some(b',').into_iter().chain(s.bytes()));
+    m.stat
+        .bytes()
+        .chain(std::iter::once(b'|'))
+        .chain(scope_iter)
+}
+
+fn cmp_scope_key(a: &ModSource, b: &ModSource) -> std::cmp::Ordering {
+    scope_key_bytes(a).cmp(scope_key_bytes(b))
 }
 
 fn has_base_effect(list: &[String], effect: &str) -> bool {

@@ -15,9 +15,11 @@ use crate::defs_world::{
 };
 use crate::ingest_util::{
     opt_bool, opt_dataval, opt_dataval_map, opt_dataval_vec, opt_i32, opt_opt_f64, opt_opt_i32,
-    opt_opt_str, opt_opt_u32, opt_u32_vec, parse_f64_map_clean, parse_tile_list, parse_tile_pair,
-    parse_u32_map, strip_doc_omit_map,
+    opt_opt_str, opt_opt_u32, opt_u32_vec, ordered_object_entries, parse_f64_map_clean,
+    parse_tile_list, parse_tile_pair, parse_u32_map, strip_doc_omit_map,
+    strip_doc_omit_map_ordered,
 };
+use crate::loader::OrderedKeyTree;
 use crate::registry::GameData;
 use crate::registry_ingest::{
     opt_f64, opt_str, opt_str_vec, opt_u32, req_array, req_non_empty_str, req_object,
@@ -28,6 +30,11 @@ use crate::registry_ingest::{
 pub fn ingest_world_provinces_full(data: &mut GameData, value: &Value) -> SimResult<()> {
     data.land_element_means = parse_f64_map_clean(value.get("land_element_means"));
     let arr = req_array(value, "provinces", "world_provinces")?;
+    if arr.is_empty() {
+        return Err(SimError::Invariant {
+            reason: "'world_provinces.provinces' must not be empty".to_owned(),
+        });
+    }
     data.provinces = Interner::with_capacity(arr.len());
     let mut seen_num_ids: OrdMap<u32, ()> = OrdMap::new();
     for item in arr {
@@ -174,7 +181,11 @@ pub fn ingest_world_provinces_full(data: &mut GameData, value: &Value) -> SimRes
 /// Parses `world_history.json` completely: sects, clans, fallen sects, 2,014 people,
 /// 1,011 events, 34 legendary items, territory anchors, 28 hidden slots, 80+14 tile
 /// secrets, 14 famous sites, 1,851 cast builds, 2,517 ties, and 44 beasts.
-pub fn ingest_world_history_full(data: &mut GameData, value: &Value) -> SimResult<()> {
+pub fn ingest_world_history_full(
+    data: &mut GameData,
+    value: &Value,
+    order: Option<&OrderedKeyTree>,
+) -> SimResult<()> {
     ingest_history_sects_and_clans(data, value)?;
     let mut wh = WorldHistoryDef {
         start_year: opt_i32(value, "start_year"),
@@ -265,7 +276,7 @@ pub fn ingest_world_history_full(data: &mut GameData, value: &Value) -> SimResul
             "world_history.people",
         )?;
     }
-    ingest_history_world_records(&mut wh, value)?;
+    ingest_history_world_records(&mut wh, value, order)?;
     data.world_history = wh;
     Ok(())
 }
@@ -321,7 +332,11 @@ fn ingest_history_sects_and_clans(data: &mut GameData, value: &Value) -> SimResu
     Ok(())
 }
 
-fn ingest_history_world_records(wh: &mut WorldHistoryDef, value: &Value) -> SimResult<()> {
+fn ingest_history_world_records(
+    wh: &mut WorldHistoryDef,
+    value: &Value,
+    order: Option<&OrderedKeyTree>,
+) -> SimResult<()> {
     let arr = req_array(value, "events", "world_history")?;
     const E_OMIT: &[&str] = &[
         "id", "tier", "year", "kind", "people", "sects", "text_vi", "text_en", "place", "famous",
@@ -446,10 +461,11 @@ fn ingest_history_world_records(wh: &mut WorldHistoryDef, value: &Value) -> SimR
         wh.tile_secrets
             .try_intern_unique(slot, def, "world_history.tile_secrets")?;
     }
-    if let Some(obj) = value.get("legacy_tile_secrets").and_then(Value::as_object) {
-        for (k, v) in obj {
+    if let Some(legacy_val) = value.get("legacy_tile_secrets") {
+        let legacy_ord = order.and_then(|o| o.get("legacy_tile_secrets"));
+        for (k, v, _) in ordered_object_entries(legacy_val, legacy_ord) {
             wh.legacy_tile_secrets
-                .insert(k.clone(), parse_tile_secret(v));
+                .insert(k.to_owned(), parse_tile_secret(v));
         }
     }
     let arr = req_array(value, "famous_sites", "world_history")?;
@@ -581,7 +597,7 @@ pub fn parse_world_names(value: &Value) -> WorldNamesDef {
 
 /// Parses `world_generation.json`.
 #[must_use]
-pub fn parse_world_generation(value: &Value) -> WorldGenerationDef {
+pub fn parse_world_generation(value: &Value, order: Option<&OrderedKeyTree>) -> WorldGenerationDef {
     const OMIT: &[&str] = &[
         "schema_version",
         "calendar_name",
@@ -596,7 +612,7 @@ pub fn parse_world_generation(value: &Value) -> WorldGenerationDef {
         place_types: opt_dataval_vec(value, "place_types"),
         realm_distribution: opt_dataval_vec(value, "realm_distribution"),
         archetypes: opt_dataval_vec(value, "archetypes"),
-        sections: strip_doc_omit_map(value, OMIT),
+        sections: strip_doc_omit_map_ordered(value, order, OMIT),
     }
 }
 

@@ -167,6 +167,7 @@ fn breakthrough(pill: Option<&str>, burn_life: Option<bool>) -> Command {
         pill_item_id: pill.map(str::to_owned),
         use_talisman: false,
         burn_life,
+        confirm_bare: None,
     }
 }
 

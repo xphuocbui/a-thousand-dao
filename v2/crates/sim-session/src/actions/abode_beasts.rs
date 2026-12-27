@@ -5,7 +5,7 @@ use sim_api::Reply;
 use sim_core::PersonId;
 use sim_state::MoneyCause;
 
-use crate::actions::{ActionCtx, ack, err, parse_place_id, strict_player_id};
+use crate::actions::{ActionCtx, err, parse_place_id, strict_player_id};
 
 #[path = "abode_formations.rs"]
 mod abode_formations;
@@ -16,11 +16,11 @@ use abode_herbs::{op_apply_plant_plan, op_harvest_and_replant};
 #[path = "abode_ops.rs"]
 mod abode_ops;
 pub(crate) use abode_ops::op_raise_abode;
-use abode_ops::{op_leave_abode, op_take_residence};
+use abode_ops::{op_abode_sleep, op_leave_abode, op_take_residence};
 #[path = "abode_open.rs"]
 mod abode_open;
-pub(crate) use abode_open::ABODE_TRIP_KEY;
 use abode_open::op_open_abode;
+pub(crate) use abode_open::{commit_open_abode, validate_open_abode};
 #[path = "abode_works.rs"]
 mod abode_works;
 use abode_works::op_build_work;
@@ -33,7 +33,9 @@ use beasts_colonies::{
 #[path = "beasts_active.rs"]
 mod beasts_active;
 pub(crate) use beasts_active::set_beast_active_checked;
-use beasts_active::{apply_natal_severance, set_beast_flag};
+use beasts_active::{
+    Cap17ActiveTarget, apply_natal_severance, enforce_cap17_radio_bench, set_beast_flag,
+};
 #[path = "abode_cfg.rs"]
 mod abode_cfg;
 use abode_cfg::{cfg_f, cfg_i, cfg_list_f, cfg_list_i, cfg_str_list};
@@ -42,9 +44,8 @@ use abode_cfg::{cfg_f, cfg_i, cfg_list_f, cfg_list_i, cfg_str_list};
 #[path = "abode_misc_tests.rs"]
 mod abode_misc_tests;
 
-// IC-15: Keep `"combat"` so `InsectsTab` dormant wake (`set_colony_mode("combat")`) charges
-// `wake_fee` and wakes/deploys cleanly.
-const VALID_COLONY_MODES: &[&str] = &["breed", "maintain", "dormant", "harvest", "guard", "combat"];
+// IC-15 / RC16-5A-27: canonical live colony modes (`harvest`/`guard` removed).
+const VALID_COLONY_MODES: &[&str] = &["breed", "maintain", "dormant", "combat"];
 
 /// Dispatches all 10 `Command::AbodeOp` verbs (`claim_abode`, `plant`, `harvest` live in `economy.rs`).
 pub fn handle_abode_op(
@@ -63,7 +64,7 @@ pub fn handle_abode_op(
         "open_abode" => op_open_abode(pid, place_id, seasons.unwrap_or(0), ctx),
         "leave_abode" => op_leave_abode(pid, ctx),
         "raise_abode" => op_raise_abode(pid, ctx),
-        "take_residence" => op_take_residence(pid, seasons.unwrap_or(0), ctx),
+        "take_residence" => op_take_residence(pid, seasons.unwrap_or(0), work_id, ctx),
         "abode_sleep" => op_abode_sleep(pid, work_id, herb_id, ctx),
         "build_work" => op_build_work(pid, work_id, herb_id, ctx),
         "fund_building" => op_fund_building(pid, place_id, work_id, ctx),
@@ -96,18 +97,50 @@ pub fn handle_beast_colony_op(
         }
         "tend_beast" => op_tend_beast(pid, entity_id, ctx),
         "rename_beast" => {
-            let trimmed = target_id.map(str::trim).unwrap_or("");
-            if trimmed.is_empty() {
-                return err("invalid_name", "Beast name cannot be empty.");
+            // RC16-5A-23 (`game_session.gd:6486-6515`): refuse authored beasts, strip control chars,
+            // cap at 24 chars, store in `nickname` leaving `b.name` intact, allow `""` reset.
+            let bid = match beasts_colonies::require_owned_beast(ctx, pid, entity_id, "not_owned") {
+                Ok(b) => b,
+                Err(r) => return *r,
+            };
+            let is_authored = ctx.db.people.get(bid).is_some_and(|b| {
+                b.cast_key.as_deref().is_some_and(|s| !s.is_empty())
+                    || b.extras.get("is_authored").and_then(Value::as_bool) == Some(true)
+                    || b.extras
+                        .get("key")
+                        .and_then(Value::as_str)
+                        .is_some_and(|s| !s.is_empty())
+            });
+            if is_authored {
+                return err(
+                    "authored_beast",
+                    "Authored spirit beasts cannot be renamed.",
+                );
             }
-            let nm: String = trimmed.chars().take(40).collect();
+            let cleaned: String = target_id
+                .unwrap_or("")
+                .chars()
+                .filter(|c| !c.is_control())
+                .collect::<String>()
+                .trim()
+                .chars()
+                .take(24)
+                .collect();
             op_beast_mut(
                 pid,
                 entity_id,
                 "rename_beast",
                 move |b| {
-                    b.name = nm.clone();
-                    format!("renamed beast to {nm}")
+                    if cleaned.is_empty() {
+                        b.nickname = None;
+                        b.extras.shift_remove("nickname");
+                        "cleared beast nickname".to_owned()
+                    } else {
+                        b.nickname = Some(cleaned.clone());
+                        b.extras
+                            .insert("nickname".to_owned(), Value::String(cleaned.clone()));
+                        format!("nicknamed beast '{cleaned}'")
+                    }
                 },
                 ctx,
             )
@@ -131,7 +164,9 @@ pub fn handle_beast_colony_op(
         "set_colony_deploy" => {
             let d = value_i32.unwrap_or(0).max(0);
             let abs_s = ctx.abs_season();
-            op_colony_mut(
+            // RC16-5A-10 (`game_session.gd:6643`): enforce heirloom/realm lock BEFORE deploying.
+            let owner_realm = ctx.db.people.get(pid).map_or(0, |p| p.realm_index);
+            let reply = op_colony_mut(
                 pid,
                 entity_id,
                 "set_colony_deploy",
@@ -149,6 +184,21 @@ pub fn handle_beast_colony_op(
                     if on && was_dormant {
                         return Err("colony_dormant");
                     }
+                    if on {
+                        let col_tier = c
+                            .get("tier")
+                            .or_else(|| c.get("realm_index"))
+                            .and_then(Value::as_i64)
+                            .unwrap_or(0)
+                            .clamp(0, 4);
+                        let heirloom_locked = c
+                            .get("heirloom_locked")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false);
+                        if heirloom_locked || col_tier > owner_realm + 1 {
+                            return Err("heirloom_locked");
+                        }
+                    }
                     c.insert("deployed".to_owned(), Value::Bool(on));
                     c.insert("active".to_owned(), Value::Bool(on));
                     c.insert("deploy_count".to_owned(), json!(capped));
@@ -158,7 +208,12 @@ pub fn handle_beast_colony_op(
                     Ok(format!("set deploy={capped}"))
                 },
                 ctx,
-            )
+            );
+            if matches!(reply, Reply::ActionAck { .. }) && d > 0 {
+                let _ =
+                    enforce_cap17_radio_bench(ctx.db, pid, Cap17ActiveTarget::Colony(entity_id));
+            }
+            reply
         }
         "set_colony_breed_target" => {
             let t = value_i32.unwrap_or(10).max(0);
@@ -238,7 +293,7 @@ pub fn handle_beast_colony_op(
                 _ => None,
             };
             let ms = mode.to_owned();
-            op_colony_mut(
+            let reply = op_colony_mut(
                 pid,
                 entity_id,
                 "set_colony_mode",
@@ -249,24 +304,43 @@ pub fn handle_beast_colony_op(
                         c.insert("wake_locked_season".to_owned(), json!(abs_s));
                         c.insert("prepaid_feed_lt".to_owned(), json!(fee as i64));
                     }
-                    let on = matches!(ms.as_str(), "combat" | "guard");
-                    c.insert("active".to_owned(), Value::Bool(on));
-                    c.insert("deployed".to_owned(), Value::Bool(on));
-                    if !on {
-                        c.insert("deploy_count".to_owned(), json!(0));
-                    } else if c.get("deploy_count").and_then(Value::as_i64).unwrap_or(0) <= 0 {
-                        let pop = c
-                            .get("population")
-                            .or_else(|| c.get("count"))
-                            .and_then(Value::as_i64)
-                            .unwrap_or(0)
-                            .max(0);
-                        c.insert("deploy_count".to_owned(), json!(pop));
+                    let pop = c
+                        .get("population")
+                        .or_else(|| c.get("count"))
+                        .and_then(Value::as_i64)
+                        .unwrap_or(0)
+                        .max(0);
+                    match ms.as_str() {
+                        "dormant" => {
+                            c.insert("active".to_owned(), Value::Bool(false));
+                            c.insert("deployed".to_owned(), Value::Bool(false));
+                            c.insert("deploy_count".to_owned(), json!(0));
+                        }
+                        "combat" => {
+                            c.insert("active".to_owned(), Value::Bool(true));
+                            c.insert("deployed".to_owned(), Value::Bool(true));
+                            if c.get("deploy_count").and_then(Value::as_i64).unwrap_or(0) <= 0 {
+                                c.insert("deploy_count".to_owned(), json!(pop));
+                            }
+                        }
+                        _ => {
+                            let cur_dep = c
+                                .get("deploy_count")
+                                .and_then(Value::as_i64)
+                                .unwrap_or(0)
+                                .clamp(0, pop);
+                            c.insert("deploy_count".to_owned(), json!(cur_dep));
+                        }
                     }
                     Ok(format!("set mode={ms}"))
                 },
                 ctx,
-            )
+            );
+            if matches!(reply, Reply::ActionAck { .. }) && mode == "combat" {
+                let _ =
+                    enforce_cap17_radio_bench(ctx.db, pid, Cap17ActiveTarget::Colony(entity_id));
+            }
+            reply
         }
         "set_colony_stone_substitute" => {
             let sub = value_bool.unwrap_or(false);
@@ -386,209 +460,16 @@ pub(crate) fn sync_person_home_works(db: &mut sim_state::WorldDb, pid: PersonId)
             p.extras
                 .insert("abode_work_levels".to_owned(), Value::Object(levels));
         }
-        p.formations = (!forms.is_empty()).then_some(Value::Object(forms));
-    }
-}
-
-fn key_matches_work(k: &str, q: &str) -> bool {
-    k == q || k.strip_prefix("w:") == Some(q) || k.strip_prefix("f:") == Some(q)
-}
-
-fn swap_dormant_slot(
-    dormant: &mut Vec<String>,
-    held_keys: &[String],
-    order: &[String],
-    target: &str,
-    wake_explicit: Option<&str>,
-) -> Result<(String, String), (&'static str, String)> {
-    if dormant.is_empty() {
-        return Err((
-            "no_dormant_work",
-            "No work is currently dormant.".to_owned(),
-        ));
-    }
-    let Some(sleep_key) = held_keys
-        .iter()
-        .find(|k| key_matches_work(k, target))
-        .cloned()
-    else {
-        return Err((
-            "not_active",
-            format!("'{target}' is not an active work here."),
-        ));
-    };
-    if dormant
-        .iter()
-        .any(|d| key_matches_work(d, &sleep_key) || key_matches_work(d, target))
-    {
-        return Err(("not_active", format!("'{target}' is already dormant.")));
-    }
-    let wake_idx = if let Some(want_wake) = wake_explicit {
-        let Some(idx) = dormant.iter().position(|d| key_matches_work(d, want_wake)) else {
-            return Err(("not_dormant", format!("Work '{want_wake}' is not dormant.")));
-        };
-        idx
-    } else {
-        order
-            .iter()
-            .find_map(|ok| dormant.iter().position(|d| key_matches_work(d, ok)))
-            .unwrap_or(0)
-    };
-    let woke_key = dormant.remove(wake_idx);
-    dormant.push(sleep_key.clone());
-    Ok((sleep_key, woke_key))
-}
-
-/// Rule 9 (`cave_abode.gd:189-210`, `RC14-5A-07`): swaps an active work/formation into dormancy
-/// in exchange for waking the earliest dormant entry (or explicit `wake_opt`).
-fn op_abode_sleep(
-    pid: PersonId,
-    work_opt: Option<&str>,
-    wake_opt: Option<&str>,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
-    let raw_target = work_opt.map(str::trim).unwrap_or("");
-    let (target, wake_explicit) = match raw_target.split_once('|') {
-        Some((a, b)) => (a.trim(), Some(b.trim()).filter(|s| !s.is_empty())),
-        None => (
-            raw_target,
-            wake_opt.map(str::trim).filter(|s| !s.is_empty()),
-        ),
-    };
-    if target.is_empty() {
-        return err("not_active", "Specify an active work to put to sleep.");
-    }
-    let Some((home_id, at_home)) = ctx.db.people.get(pid).map(|p| {
-        let h = p.home_id.clone().unwrap_or_default();
-        (
-            h.clone(),
-            !h.is_empty() && p.location_id.as_deref() == Some(h.as_str()),
-        )
-    }) else {
-        return err("no_player", "character missing");
-    };
-    if !at_home {
-        return err("not_at_abode", "You choose sleeping works at your home.");
-    }
-    let pid_str = pid.to_string();
-    let mut held_keys: Vec<String> = Vec::new();
-    let mut push_key = |k: String| {
-        if !held_keys.contains(&k) {
-            held_keys.push(k);
-        }
-    };
-    if let Some(p) = ctx.db.people.get(pid) {
-        for v in p
-            .extras
-            .get("abode_works")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-        {
-            if let Some(w) = v.as_str() {
-                push_key(if w.contains(':') {
-                    w.to_owned()
-                } else {
-                    format!("w:{w}")
-                });
-            }
-        }
-        for (f, lv) in p
+        if !forms.is_empty() {
+            p.formations = Some(Value::Object(forms));
+        } else if p
             .formations
             .as_ref()
-            .and_then(Value::as_object)
-            .into_iter()
-            .flatten()
+            .is_some_and(|v| !v.as_object().is_some_and(serde_json::Map::is_empty))
         {
-            if lv.as_i64().unwrap_or(0) > 0 {
-                push_key(if f.contains(':') {
-                    f.clone()
-                } else {
-                    format!("f:{f}")
-                });
-            }
+            p.formations = None;
         }
     }
-    if let Some(lid) = parse_place_id(&home_id)
-        && let Some(qi) = ctx.db.places.get(lid).and_then(|pl| pl.qi.as_ref())
-    {
-        for (w, entry) in qi
-            .get("layer1")
-            .and_then(|l1| l1.get(&pid_str))
-            .and_then(Value::as_object)
-            .into_iter()
-            .flatten()
-        {
-            if !entry.get("left").and_then(Value::as_bool).unwrap_or(false)
-                && entry.get("level").and_then(Value::as_i64).unwrap_or(0) > 0
-            {
-                push_key(format!("w:{w}"));
-            }
-        }
-        for (f, v) in qi
-            .get("abode")
-            .and_then(|a| a.get("formations"))
-            .and_then(Value::as_object)
-            .into_iter()
-            .flatten()
-        {
-            if v.as_i64().unwrap_or(0) > 0 {
-                push_key(format!("f:{f}"));
-            }
-        }
-    }
-    let to_str_vec = |v: Option<&Value>| -> Vec<String> {
-        v.and_then(Value::as_array)
-            .map(|a| {
-                a.iter()
-                    .filter_map(Value::as_str)
-                    .map(str::to_owned)
-                    .collect()
-            })
-            .unwrap_or_default()
-    };
-    if let Some(lid) = parse_place_id(&home_id)
-        && let Some(ab) = ctx.db.places.get_mut(lid).and_then(|pl| {
-            pl.qi
-                .as_mut()?
-                .as_object_mut()?
-                .get_mut("abode")?
-                .as_object_mut()
-        })
-    {
-        let mut dormant = to_str_vec(ab.get("dormant"));
-        let order = to_str_vec(ab.get("order"));
-        let (sleep_key, woke_key) =
-            match swap_dormant_slot(&mut dormant, &held_keys, &order, target, wake_explicit) {
-                Ok(pair) => pair,
-                Err((code, msg)) => return err(code, msg),
-            };
-        ab.insert(
-            "dormant".to_owned(),
-            Value::Array(dormant.into_iter().map(Value::String).collect()),
-        );
-        return ack(
-            "abode_sleep",
-            format!("put '{sleep_key}' to sleep; woke '{woke_key}'"),
-        );
-    }
-    let Some(p) = ctx.db.people.get_mut(pid) else {
-        return err("no_player", "character missing");
-    };
-    let mut dormant = to_str_vec(p.extras.get("dormant_works"));
-    let (sleep_key, woke_key) =
-        match swap_dormant_slot(&mut dormant, &held_keys, &[], target, wake_explicit) {
-            Ok(pair) => pair,
-            Err((code, msg)) => return err(code, msg),
-        };
-    p.extras.insert(
-        "dormant_works".to_owned(),
-        Value::Array(dormant.into_iter().map(Value::String).collect()),
-    );
-    ack(
-        "abode_sleep",
-        format!("put '{sleep_key}' to sleep; woke '{woke_key}'"),
-    )
 }
 
 /// Computes oracle `maintain_feed = max(1, ceil(maintain_feed_frac * swarm_feed_season - 1e-9))`

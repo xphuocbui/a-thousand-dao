@@ -241,6 +241,7 @@ export class AsyncSfxLoader {
   private readonly inFlight = new Map<string, Promise<SfxBufferLike | null>>();
   private readonly failedUntilMs = new Map<string, number>();
   private readonly readyCallbacks = new Map<string, Array<(buf: SfxBufferLike) => void>>();
+  private combatLoadEpoch = 0;
   private static readonly FAILURE_RETRY_TTL_MS = 15_000;
 
   constructor(options: AsyncSfxLoaderOptions) {
@@ -315,15 +316,22 @@ export class AsyncSfxLoader {
       return Promise.resolve(null);
     }
 
+    const isUiStem = clean.startsWith("ui/");
+    const loadEpoch = this.combatLoadEpoch;
     const promise = this.fetchFn(url)
       .then(async (res) => {
         if (!res.ok) {
-          this.markFailed(clean);
-          this.readyCallbacks.delete(clean);
+          if (isUiStem || this.combatLoadEpoch === loadEpoch) {
+            this.markFailed(clean);
+            this.readyCallbacks.delete(clean);
+          }
           return null;
         }
         const bytes = await res.arrayBuffer();
         const decoded = await ctx.decodeAudioData(bytes);
+        if (!isUiStem && this.combatLoadEpoch !== loadEpoch) {
+          return null;
+        }
         this.failedUntilMs.delete(clean);
         this.cache.set(clean, decoded);
         const cbs = this.readyCallbacks.get(clean);
@@ -336,12 +344,16 @@ export class AsyncSfxLoader {
         return decoded;
       })
       .catch(() => {
-        this.markFailed(clean);
-        this.readyCallbacks.delete(clean);
+        if (isUiStem || this.combatLoadEpoch === loadEpoch) {
+          this.markFailed(clean);
+          this.readyCallbacks.delete(clean);
+        }
         return null;
       })
       .finally(() => {
-        this.inFlight.delete(clean);
+        if (this.inFlight.get(clean) === promise) {
+          this.inFlight.delete(clean);
+        }
       });
 
     this.inFlight.set(clean, promise);
@@ -358,6 +370,17 @@ export class AsyncSfxLoader {
       }
       seen.add(clean);
       void this.loadAsync(clean);
+    }
+  }
+
+  /** Invalidates all in-flight non-`ui/` decodes so late resolutions never repopulate a cleared combat cache (`RC16-7B-P3-01`). */
+  invalidateCombatLoads(): void {
+    this.combatLoadEpoch += 1;
+    for (const key of [...this.inFlight.keys()]) {
+      if (!key.startsWith("ui/")) this.inFlight.delete(key);
+    }
+    for (const key of [...this.readyCallbacks.keys()]) {
+      if (!key.startsWith("ui/")) this.readyCallbacks.delete(key);
     }
   }
 

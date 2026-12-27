@@ -55,6 +55,17 @@ pub fn can_pair_dao_lu_db(db: &WorldDb, root: &PersonRecord, other: &PersonRecor
     can_pair_dao_lu_ex(db, root, other, false)
 }
 
+/// Returns `true` when `p` is blocked from taking a Dao Companion by rank (`CLOSED_HIGH_RANKS`,
+/// NPC-only) or sect celibacy vows (`RC16-4A-P2-10` / `interaction_rules.gd:790,899`).
+#[must_use]
+pub(crate) fn is_root_dao_lu_rank_or_vow_blocked(db: &WorldDb, p: &PersonRecord) -> bool {
+    if p.is_player {
+        p.romance_open != Some(true) && crate::cast_life::marriages::is_celibate_blocked(db, p)
+    } else {
+        crate::cast_life::marriages::is_high_rank_or_celibate_blocked(db, p)
+    }
+}
+
 /// Extended `dao_lu` check matching v1 `interaction_rules.gd:960-1015`.
 /// When `allow_already_spouses` is `true` (story stages), an existing identical living spouse pair
 /// passes idempotently. When `require_attainable` is checked by callers (non-story events),
@@ -65,6 +76,20 @@ pub fn can_pair_dao_lu_ex(
     root: &PersonRecord,
     other: &PersonRecord,
     allow_already_spouses: bool,
+) -> bool {
+    can_pair_dao_lu_with_vow(db, root, other, allow_already_spouses, false)
+}
+
+/// Variant of [`can_pair_dao_lu_ex`] supporting authored `allow_vow_break` overrides on
+/// vow/celibacy guards while keeping all liveness, single-status, kin, `su_do`, mourning, and
+/// hostility invariants strictly enforced (`RC16-4A-P0-01`).
+#[must_use]
+pub(crate) fn can_pair_dao_lu_with_vow(
+    db: &WorldDb,
+    root: &PersonRecord,
+    other: &PersonRecord,
+    allow_already_spouses: bool,
+    allow_vow_break: bool,
 ) -> bool {
     let (Ok(a), Ok(b)) = (root.id.parse::<PersonId>(), other.id.parse::<PersonId>()) else {
         return false;
@@ -120,7 +145,20 @@ pub fn can_pair_dao_lu_ex(
     if already_spouses && allow_already_spouses {
         return true;
     }
-    if !is_dao_lu_eligible_for_template(root, other) {
+    if allow_vow_break {
+        for r in [root, other] {
+            if !r.alive
+                || r.is_beast
+                || r.age < 18.0
+                || r.spouse_id.as_deref().is_some_and(|s| !s.is_empty())
+                || r.marital_status
+                    .as_deref()
+                    .is_some_and(|ms| ms.trim().eq_ignore_ascii_case("married"))
+            {
+                return false;
+            }
+        }
+    } else if !is_dao_lu_eligible_for_template(root, other) {
         return false;
     }
     let cached = crate::data_cache::story_data();
@@ -131,15 +169,9 @@ pub fn can_pair_dao_lu_ex(
     {
         return false;
     }
-    let rank_or_celibate_blocked = |p: &PersonRecord| {
-        if p.is_player {
-            p.romance_open != Some(true) && crate::cast_life::marriages::is_celibate_blocked(db, p)
-        } else {
-            crate::cast_life::marriages::is_high_rank_or_celibate_blocked(db, p)
-        }
-    };
-    if rank_or_celibate_blocked(root)
-        || rank_or_celibate_blocked(other)
+    if (!allow_vow_break
+        && (is_root_dao_lu_rank_or_vow_blocked(db, root)
+            || is_root_dao_lu_rank_or_vow_blocked(db, other)))
         || crate::cast_life::marriages::has_living_dao_lu_tie(db, a)
         || crate::cast_life::marriages::has_living_dao_lu_tie(db, b)
         || crate::cast_life::marriages::has_pending_dao_lu_or_ket_nghia(db, a, b)
@@ -380,7 +412,7 @@ pub(crate) fn materialize_event_with_vars(
         if !matches!(ch.show_conditions, Condition::Always)
             && !evaluate_condition(&ch.show_conditions, &env, db)
         {
-            if !ch.visible_when_locked {
+            if !ch.visible_when_locked || source == "npc" {
                 continue;
             }
             ch.locked = true;
@@ -450,13 +482,17 @@ pub(crate) fn materialize_event_with_vars(
         }
         choices.push(ch);
     }
-    // Never softlock a broke player when every unlocked choice requires more stones than they hold.
+    // Never softlock player modals when visible choices are all locked or exceed stones (`P0-2`).
+    // Off-screen NPCs (`source == "npc"`) skip all-locked events cleanly in `pulse_hooks`/`validator`
+    // instead of synthesizing a modal `free_exit` (v1 `event_validator.gd:113-132`).
     let unlocked_any = choices.iter().any(|c| !c.locked);
-    if unlocked_any
-        && choices
-            .iter()
-            .filter(|c| !c.locked)
-            .all(|c| c.stone_cost > env.root_stones + 1e-9)
+    if !choices.is_empty()
+        && ((source != "npc" && !unlocked_any)
+            || (unlocked_any
+                && choices
+                    .iter()
+                    .filter(|c| !c.locked)
+                    .all(|c| c.stone_cost > env.root_stones + 1e-9)))
     {
         let (exit_label, exit_text) = {
             let eb = &story_data().events_budgets;
@@ -475,7 +511,8 @@ pub(crate) fn materialize_event_with_vars(
         choices.push(EventChoice {
             id: format!("choice_{}", choices.len()),
             label: exit_label,
-            orig_idx: choices.len(),
+            orig_idx: tpl.choices.len(),
+            tags: vec![crate::events::l10n_overlay::FREE_EXIT_TAG.to_owned()],
             on_success: crate::events::stories::ChoiceOutcome {
                 text: exit_text,
                 effects: Vec::new(),
@@ -576,6 +613,16 @@ fn build_subs(
         .and_then(PersonRecord::parsed_sect_id)
         .and_then(|sid| db.sects.get(sid))
         .map_or_else(String::new, |s| s.name.clone());
+    let (npc_hist_vi, npc_hist_en, npc_hist_zh) = if need_history.0 {
+        history_lines(db, npc, &data.l10n_overlays)
+    } else {
+        (String::new(), String::new(), String::new())
+    };
+    let (other_hist_vi, other_hist_en, other_hist_zh) = if need_history.1 {
+        history_lines(db, other, &data.l10n_overlays)
+    } else {
+        (String::new(), String::new(), String::new())
+    };
     let mut subs = OrdMap::new();
     for (key, val) in [
         ("root", name(root)),
@@ -592,24 +639,20 @@ fn build_subs(
         ("root_realm", realm(root)),
         ("npc_realm", realm(npc)),
         ("other_realm", realm(other)),
-        (
-            "npc_history",
-            if need_history.0 {
-                history_line(db, npc)
-            } else {
-                String::new()
-            },
-        ),
-        (
-            "other_history",
-            if need_history.1 {
-                history_line(db, other)
-            } else {
-                String::new()
-            },
-        ),
+        ("npc_history", npc_hist_vi),
+        ("other_history", other_hist_vi),
     ] {
         subs.insert(key.to_owned(), val);
+    }
+    for (key, val) in [
+        ("npc_history_en", npc_hist_en),
+        ("npc_history_zh", npc_hist_zh),
+        ("other_history_en", other_hist_en),
+        ("other_history_zh", other_hist_zh),
+    ] {
+        if !val.is_empty() {
+            subs.insert(key.to_owned(), val);
+        }
     }
     if let Some(vars) = story.and_then(|s| s.variables.as_object()) {
         for (k, v) in vars {
@@ -629,19 +672,47 @@ fn build_subs(
     subs
 }
 
-fn history_line(db: &WorldDb, person: Option<&PersonRecord>) -> String {
+fn history_lines(
+    db: &WorldDb,
+    person: Option<&PersonRecord>,
+    store: &sim_data::Tier2L10nStore,
+) -> (String, String, String) {
     let Some(p) = person else {
-        return String::new();
+        return (String::new(), String::new(), String::new());
     };
-    db.events
+    let picked = db
+        .events
         .iter()
         .filter(|(_, e)| {
-            e.event_type.as_deref() != Some("hidden")
-                && !e.text.trim().is_empty()
+            !crate::events::l10n_chronicle::is_hidden_chronicle(db, e)
+                && (!e.text.trim().is_empty()
+                    || e.text_params.is_some()
+                    || e.data.as_ref().and_then(|d| d.get("l10n_id")).is_some())
                 && e.people.iter().any(|x| x.as_str() == Some(p.id.as_str()))
         })
-        .last()
-        .map_or_else(|| "sống ẩn dật".to_owned(), |(_, e)| e.text.clone())
+        .last();
+    let Some((_, ev)) = picked else {
+        return (
+            "sống ẩn dật".to_owned(),
+            "lived in seclusion".to_owned(),
+            "隐居修行".to_owned(),
+        );
+    };
+    let clean = |s: &str| s.trim().trim_end_matches(['.', '。']).to_owned();
+    let base = clean(&ev.text);
+    let vi = crate::events::l10n_chronicle::resolve_event_l10n_text(ev, store, "vi")
+        .map(|s| clean(&s))
+        .filter(|s| !s.is_empty())
+        .unwrap_or(base);
+    let en = crate::events::l10n_chronicle::resolve_event_l10n_text(ev, store, "en")
+        .map(|s| clean(&s))
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| vi.clone());
+    let zh = crate::events::l10n_chronicle::resolve_event_l10n_text(ev, store, "zh_CN")
+        .map(|s| clean(&s))
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| en.clone());
+    (vi, en, zh)
 }
 
 /// Counts player event slots already spent by `root_id` during `(year, season)`.

@@ -8,6 +8,8 @@ use sim_core::{OrdMap, SimError, SimResult};
 use crate::data_val::DataVal;
 use crate::loader::{AssetSource, parse_json_strict, strip_json_suffix_ci, validate_logical_path};
 
+pub use crate::l10n_store::{TIER2_CORE_DOMAINS, TIER2_VI_META_DOMAINS, Tier2L10nStore};
+
 /// Exact `traits.json["personality"]` catalogue order (`37` entries) used to keep
 /// `tone_by_trait` deterministic across `serde_json` (`BTreeMap`) overlays (`IC-W15-M1-01`).
 pub const CANONICAL_PERSONALITY_ORDER: &[&str; 37] = &[
@@ -134,16 +136,19 @@ impl L10nOverlayLoader {
     /// Lists all available JSON domain stems under `l10n/<locale>/`.
     pub fn list_domains(source: &dyn AssetSource, locale: Locale) -> SimResult<Vec<String>> {
         let dir = format!("l10n/{}", locale.dir_name());
-        let mut files = source.list_json_files(&dir)?;
-        files.sort();
-        Ok(files
-            .into_iter()
-            .filter_map(|name| {
-                strip_json_suffix_ci(&name)
-                    .filter(|stem| !stem.is_empty())
-                    .map(str::to_owned)
-            })
-            .collect())
+        let files = source.list_json_files(&dir)?;
+        let mut by_low: OrdMap<String, String> = OrdMap::new();
+        for name in files {
+            if let Some(stem) = strip_json_suffix_ci(&name).filter(|s| !s.is_empty()) {
+                let low = stem.to_ascii_lowercase();
+                if !by_low.contains_key(&low) {
+                    by_low.insert(low, stem.to_owned());
+                }
+            }
+        }
+        let mut out: Vec<String> = by_low.values().cloned().collect();
+        out.sort();
+        Ok(out)
     }
 
     /// Lazily loads (or returns from cache) the overlay for `(locale, domain)`.
@@ -158,7 +163,8 @@ impl L10nOverlayLoader {
         locale: Locale,
         domain: &str,
     ) -> SimResult<&L10nOverlay> {
-        let cache_key = format!("{}:{domain}", locale.dir_name());
+        let canon_domain = domain.to_ascii_lowercase();
+        let cache_key = format!("{}:{canon_domain}", locale.dir_name());
         if self.cache.get(&cache_key).is_none() {
             let overlay = fetch_overlay(source, locale, domain)?;
             self.cache.insert(cache_key.clone(), overlay);
@@ -182,7 +188,8 @@ impl L10nOverlayLoader {
 
     /// Evicts the cached overlay for `(locale, domain)`, returning `true` if one was present.
     pub fn invalidate(&mut self, locale: Locale, domain: &str) -> bool {
-        let cache_key = format!("{}:{domain}", locale.dir_name());
+        let canon_domain = domain.to_ascii_lowercase();
+        let cache_key = format!("{}:{canon_domain}", locale.dir_name());
         self.cache.shift_remove(&cache_key).is_some()
     }
 }
@@ -255,7 +262,7 @@ fn fetch_overlay(
         let actual = dom_val.as_str().ok_or_else(|| SimError::Invariant {
             reason: format!("l10n overlay '{path}' header 'domain' must be a string"),
         })?;
-        if actual != domain {
+        if !actual.eq_ignore_ascii_case(domain) {
             return Err(SimError::Invariant {
                 reason: format!(
                     "l10n overlay '{path}' header domain '{actual}' does not match '{domain}'"
@@ -267,7 +274,7 @@ fn fetch_overlay(
     for (k, v) in obj {
         entries.insert(k.clone(), DataVal::from_json(v));
     }
-    if domain == "npc_dialogue_lines"
+    if domain.eq_ignore_ascii_case("npc_dialogue_lines")
         && let Some(DataVal::Map(inner)) = entries.get_mut("tone_by_trait")
     {
         let prev = std::mem::take(&mut **inner);

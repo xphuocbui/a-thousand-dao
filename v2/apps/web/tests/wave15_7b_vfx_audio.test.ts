@@ -60,7 +60,7 @@ const { isRespecShrink } = await import("../src/render/dao_do/dao_scene.js");
 const { SpatialGridPicker } = await import("../src/render/dao_do/grid_picker.js");
 const { HaloTextureCache, MedallionAtlasLoader } = await import("../src/render/dao_do/medallion_atlas.js");
 const { NON_COMBAT_FX_SPECS } = await import("../src/render/fx/non_combat_catalog.js");
-const { NonCombatFxController } = await import("../src/render/fx/non_combat_fx.js");
+const { NonCombatFxController, resetGlobalFlashLimiterForTest } = await import("../src/render/fx/non_combat_fx.js");
 const { clearFlipbookCanvasCache, drawFlipbookCanvasFrame } = await import("../src/render/fx/non_combat_fx_canvas.js");
 const { AudioBusEngine } = await import("../src/audio/audio_engine.js");
 const { AudioRuntime } = await import("../src/audio/audio_runtime.js");
@@ -520,7 +520,7 @@ describe("Wave 15 7B P2 & P3 Regressions (RC15-7B-P2-01..05, RC15-7B-P3-01)", ()
     const widgetSrc = fs.readFileSync(path.join(webSrc, "audio/MusicPlayerWidget.tsx"), "utf8");
     assert.match(widgetSrc, /useLayoutEffect/);
     assert.match(widgetSrc, /\[compact,\s*volumeOpen,\s*expanded\]/);
-    assert.match(widgetSrc, /var\(--ttd-z-music-popover,\s*48\)/);
+    assert.match(widgetSrc, /var\(--ttd-z-music-popover,\s*43\)/);
     assert.match(widgetSrc, /isCoveredByHigherSurface/);
     assert.doesNotMatch(widgetSrc, /bottom:\s*44,\s*right:\s*12/);
 
@@ -561,10 +561,11 @@ describe("Wave 15 7B P2 & P3 Regressions (RC15-7B-P2-01..05, RC15-7B-P3-01)", ()
 
   it("RC15-7B-P2-05 & P3-01: succession flashClass, Calm non-combat FX, non-additive crossfade, and FightScene cleanup", async () => {
     assert.equal(NON_COMBAT_FX_SPECS.succession.flashClass, true);
+    resetGlobalFlashLimiterForTest();
     const ctrl = new NonCombatFxController(false);
     ctrl.setReducedMotion(true);
     ctrl.trigger("tribulation");
-    assert.equal(ctrl.getRecentFlashCount(), 0);
+    assert.equal(ctrl.getRecentFlashCount(), 1);
     const active = ctrl.getActive();
     assert.equal(active[0]?.flipbookUrl, null);
     assert.equal(active[0]?.reducedMotion, true);

@@ -12,7 +12,9 @@ use sim_rules::character::beasts::{
 };
 use sim_state::{Holder, WorldDb};
 
-use self::upkeep::{NpcBeastFeedTables, burn_npc_feed_above_reserve};
+use self::upkeep::{
+    ColonyFeedCtx, NpcBeastFeedTables, burn_npc_feed_above_reserve, settle_npc_colony_feed,
+};
 
 /// Target wild spirit beast bounds mirroring v1 `world_ticker_demographics.gd`.
 pub const WILD_BEAST_TARGET: usize = 48;
@@ -491,7 +493,7 @@ pub fn run_s6_beasts(db: &mut WorldDb, gd: &GameData, npc_beasts: &[PersonId]) -
                     p.realm_index,
                 )
             });
-        if !has_colonies {
+        if !has_colonies || owner_is_player {
             continue;
         }
         let has_pen = owner_has_active_beast_pen(db, pid, home_id_opt.as_deref());
@@ -555,27 +557,27 @@ pub fn run_s6_beasts(db: &mut WorldDb, gd: &GameData, npc_beasts: &[PersonId]) -
                     .unwrap_or("maintain")
                     .to_owned();
                 let mut paid_full = true;
-                if !owner_is_player && cv.population > 0 {
-                    let due = feed_tbl.colony_feed_cost(
-                        cv.realm_index,
-                        owner_realm,
-                        cv.population,
-                        &mode,
+                if cv.population > 0 {
+                    let (pf, decayed) = settle_npc_colony_feed(
+                        db,
+                        &ColonyFeedCtx {
+                            feed_tbl: &feed_tbl,
+                            reserves,
+                            pid,
+                            owner_realm,
+                            colony_realm: cv.realm_index,
+                            population: cv.population,
+                            mode: &mode,
+                        },
+                        obj,
                     );
-                    if due > 0.0 {
-                        let paid = burn_npc_feed_above_reserve(db, pid, owner_realm, reserves, due);
-                        paid_full = paid + 1e-6 >= due;
-                        if !paid_full && mode == "breed" {
-                            let next_mode = if paid > 0.0 { "maintain" } else { "dormant" };
-                            obj.insert("mode".to_owned(), Value::String(next_mode.to_owned()));
-                            if next_mode == "dormant" {
-                                obj.insert("dormant".to_owned(), Value::Bool(true));
-                            }
-                        }
+                    paid_full = pf;
+                    if decayed {
+                        res.colonies_decayed += 1;
                     }
                 }
                 // Gate NPC `+10%` breed growth strictly on paid feed (`RC15-3B-P1-02`).
-                if !owner_is_player && paid_full && mode == "breed" && cv.population > 0 {
+                if paid_full && mode == "breed" && cv.population > 0 {
                     let max_pop = obj
                         .get("max_population")
                         .and_then(Value::as_u64)

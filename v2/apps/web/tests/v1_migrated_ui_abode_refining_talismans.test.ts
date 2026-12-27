@@ -56,7 +56,6 @@ const {
   ABODE_HUD_LT_URL,
   ABODE_HUD_QI_URL,
   ABODE_HUD_SECT_URL,
-  ABODE_MONUMENT_URL,
   ABODE_SEAL_JADE_URL,
   resolveAbodeHerbIcon,
   resolveAbodePlacePlate,
@@ -177,7 +176,6 @@ describe("U11 Abode Screen UI & logic contracts", () => {
   it("resolves verified on-disk painted art for abode chrome, herbs, works, and place plates", () => {
     for (const url of [
       ABODE_EMBLEM_URL,
-      ABODE_MONUMENT_URL,
       ABODE_HUD_QI_URL,
       ABODE_HUD_LT_URL,
       ABODE_HUD_SECT_URL,
@@ -216,7 +214,9 @@ describe("U11 Abode Screen UI & logic contracts", () => {
     assert.ok(hdr.includes("confirmLeave"), "leaving cave abode must arm confirm first");
     assert.ok(hdr.includes("confirmOpenCave"), "opening wilderness cave must arm confirm first");
     assert.ok(hdr.includes("abandoning your cave abode"), "warning copy names cave abode abandonment");
-    assert.ok(hdr.includes('op: "abode_sleep"'));
+    assert.equal(hdr.includes('op: "abode_sleep"'), false, "RC16-8B-P1-09: blind abode_sleep removed");
+    assert.ok(hdr.includes("GREAT_PROJECT_KINDS"), "RC16-8B-P1-09: great project kind picker present");
+    assert.ok(hdr.includes('data-testid="select-abode-gp-kind"'));
     assert.ok(hdr.includes('op: "scavenge_ruin"'));
     assert.ok(hdr.includes('op: "commission_own_great_project"'));
 
@@ -322,7 +322,7 @@ describe("U11 Refining 4-Tab Workbench UI & logic contracts", () => {
     ]);
     assert.deepEqual(
       filtered.map((t) => t.item_id),
-      ["ok_art", "ok_evade", "ok_combat"],
+      ["ok_art", "ok_evade"],
     );
   });
 
@@ -408,7 +408,9 @@ describe("U11 Refining 4-Tab Workbench UI & logic contracts", () => {
 
   it("enforces RefiningItemsTab, Kiln, and RecipesTab structural guards", () => {
     const itemsSrc = readWin("refining", "RefiningItemsTab.tsx");
-    assert.ok(itemsSrc.includes('const blockedMaxTier = op === "commission_tier_raise" && atMaxTier;'));
+    assert.ok(
+      itemsSrc.includes('const blockedMaxTier = op === "commission_tier_raise" && (atMaxTier || it.is_zero_stat || selectedMaterials.length === 0);'),
+    );
     assert.ok(itemsSrc.includes('const alreadyNatal = op === "attune_natal" && it.is_natal;'));
     assert.ok(itemsSrc.includes('const blockedReattune = op === "reattune_masterwork_art" && it.grade < 3;'));
     assert.ok(itemsSrc.includes('const blockedTemper = op === "temper_affixes" && (it.affix_count ?? 1) === 0;'));
@@ -421,7 +423,9 @@ describe("U11 Refining 4-Tab Workbench UI & logic contracts", () => {
     assert.ok(kilnSrc.includes('const continueNeedsPaused = op === "multi_continue" && !isJobPaused;'));
 
     const recipesSrc = readWin("refining", "RefiningRecipesTab.tsx");
-    assert.ok(recipesSrc.includes("disabled={busyCmd || !rec.known}"));
+    const alchemySrc = readWin("refining", "RefiningAlchemyTab.tsx");
+    assert.ok(alchemySrc.includes("disabled={busyCmd || !rec.known}"));
+    assert.ok(recipesSrc.includes("disabled={busyCmd || !canForge}"));
     assert.ok(recipesSrc.includes('op: isNamedBlueprintRow ? "named_forge" : "custom_forge"'));
   });
 });
@@ -542,7 +546,7 @@ describe("U11 Talismans Screen & Touchpoints UI contracts", () => {
     assert.ok(arsenalSrc.includes("disabled={busyCmd || !pat.known || pat.is_phu_bao}"));
 
     const drawSrc = readWin("talismans", "TalismanDrawCanvas.tsx");
-    assert.ok(drawSrc.includes("disabled={busyCmd || activePattern === null || !activePattern.known || activePattern.is_phu_bao}"));
+    assert.ok(drawSrc.includes("disabled={busyCmd || activePattern === null || !activePattern.known || activePattern.is_phu_bao || missingQualifyingMat}"));
     assert.ok(drawSrc.includes("verifyDrawCount: true"));
 
     const routeSrc = readWin("talismans", "route.tsx");

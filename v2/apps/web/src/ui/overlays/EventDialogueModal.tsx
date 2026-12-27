@@ -1,26 +1,29 @@
 /**
  * Auto-registered `event_modal` Z7 overlay (`zLayer: "z7"`).
  *
- * Upgraded to authentic Song-Ming warm parchment scroll framing matching v1 `centre_window.gd`:
- * - Real painted event banners (`resolveBannerArt` for all event banner artworks)
- * - Real speaker/medallion portrait (`resolvePortraitUrl` hydrated via `portraits.json`)
- * - Bagua watermark, corner flourishes, brass filigree divider, choice check/odds chips
- * - Live `resolve_event_choice`, `choose_mercy`, `commit_perk`, and audio cues.
- * Uses strictly painted art, CSS theme variables, and safe `RichMarkupText` parsing.
+ * 1:1 Song-Ming v1 Event & Mercy dialogue (`V20` M-EV-01..04, M-MC-01..03):
+ * - Wrapped in `<RosewoodModalFrame width={720}>` with carved `#24150E` `HeaderPlaque`
+ *   strictly ABOVE an unobstructed `120px` `sceneSlot` (`event_*.png`, 4 brass corners, ZERO overlaid text!).
+ * - `BodyWell` above `10px` filigree brass divider + semantic choice cards (`EventChoicesList`).
+ * - Dedicated `EventMercySection` with `1`/`2` keyboard shortcuts for Spare/Execute.
  */
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import type { PendingModalPayload, PendingModalView } from "@ttd/bridge-types";
+import type { CharacterView, PendingModalPayload, PendingModalView } from "@ttd/bridge-types";
 import { playGameSfx, playUiCue } from "../../audio/index.js";
+import { normalizeCastPortraitUrl } from "../hud/hud_format.js";
 import { useSimSession } from "../hud/use_world_session.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
+import { RosewoodModalFrame } from "../components/RosewoodModalFrame.js";
 import { useModalFocusTrap } from "./modal_focus.js";
+import { EventMercySection } from "./EventMercySection.js";
 import { EventChoicesList, InlinePerkOffers } from "./EventModalSections.js";
 import {
+  formatCleanAckToast,
   inferEventBannerId,
   isPendingModalPayload,
-  mercyOptionHint,
-  mercyOptionLabel,
+  mercyActionFallback,
+  resolveMercyOptionForKey,
   resolveWireChoiceId,
 } from "./event_modal_helpers.js";
 import {
@@ -50,50 +53,31 @@ export const overlay: OverlayMeta = {
   zLayer: "z7",
 };
 
-const BACKDROP_STYLE: CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  backgroundColor: "var(--ttd-backdrop)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  padding: 12,
-  zIndex: "var(--ttd-z-event-modal)",
-  pointerEvents: "auto",
-};
-
-const SCROLL_FRAME_STYLE: CSSProperties = {
-  position: "relative",
-  width: 600,
-  maxWidth: "calc(100vw - 24px)",
-  maxHeight: "calc(100vh - 36px)",
-  display: "flex",
-  flexDirection: "column",
-  borderRadius: 5,
-  border: "2px solid var(--ttd-brass-bright)",
-  backgroundColor: "var(--ttd-lacquer-deep)",
-  boxShadow: "0 16px 40px var(--ttd-shadow)",
-  overflow: "hidden",
-};
-
-const BODY_SCROLL_STYLE: CSSProperties = {
-  position: "relative",
-  display: "flex",
-  flexDirection: "column",
-  gap: 10,
-  padding: "12px 16px 14px",
+const BODY_WELL_STYLE: CSSProperties = {
+  minHeight: 112,
+  maxHeight: 380,
   overflowY: "auto",
+  padding: "11px 13px",
+  borderRadius: 2,
+  border: "1px solid var(--ttd-parchment-border)",
+  backgroundColor: "var(--ttd-parchment-light)",
+  fontSize: "var(--ttd-text-small)",
+  color: "var(--ttd-ink-dark)",
+  lineHeight: 1.6,
 };
 
-const WATERMARK_STYLE: CSSProperties = {
-  position: "absolute",
-  right: -24,
-  bottom: -24,
-  width: 170,
-  height: 170,
-  opacity: 0.07,
-  pointerEvents: "none",
-  objectFit: "contain",
+const HEADER_PILL_STYLE: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  padding: "1px 7px",
+  borderRadius: 2,
+  border: "1px solid var(--ttd-brass-line)",
+  backgroundColor: "var(--ttd-lacquer-deep)",
+  color: "var(--ttd-amber-wood)",
+  fontSize: "var(--ttd-text-xs)",
+  fontWeight: 700,
+  textTransform: "uppercase",
+  letterSpacing: "0.06em",
 };
 
 function EventDialogueModal({ payload, onClose }: OverlayProps) {
@@ -115,9 +99,7 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
     void loadPortraitManifest().then((loaded) => {
       if (!cancelled && loaded !== null) setManifest(loaded);
     });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [manifest]);
 
   const overridePayload = isPendingModalPayload(payload) ? payload : null;
@@ -128,22 +110,40 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
   );
 
   const activePayload: PendingModalPayload = overridePayload ?? query.data?.payload ?? { kind: "none" };
+  const mercyOppId = activePayload.kind === "mercy" ? activePayload.opponent_id : "";
+  const oppQuery = useWindowQuery<CharacterView & { readonly kind: "character_detail" }>(
+    `mercy_opp:${mercyOppId}`,
+    { kind: "character_detail", person_id: mercyOppId },
+    mercyOppId.length > 0,
+  );
+  const oppDetail = oppQuery.data;
   const bannerUrl = resolveBannerArt(inferEventBannerId(activePayload));
-  const isSquareSeal = activePayload.kind !== "mercy";
 
-  const speakerPortraitUrl =
+  const mercyPortraitRaw =
     activePayload.kind === "mercy"
-      ? resolvePortraitUrl(
-          {
-            person_id: activePayload.opponent_id,
-            name: activePayload.opponent_name,
-            age: 40,
-            realm_index: 2,
-            sect_id: null,
-            sect_name: null,
-          },
-          manifest,
-        )
+      ? normalizeCastPortraitUrl(
+          resolvePortraitUrl(
+            {
+              person_id: activePayload.opponent_id,
+              name: activePayload.opponent_name,
+              age: oppDetail?.age ?? 0,
+              realm_index: oppDetail?.realm_index ?? 0,
+              sect_id: oppDetail?.sect_id ?? null,
+              sect_name: oppDetail?.sect_name ?? null,
+              sex: oppDetail?.sex ?? null,
+              portrait_path: oppDetail?.portrait_path ?? null,
+            },
+            manifest,
+          ),
+        ) ?? "/assets/icons/ui/win_character.png"
+      : "/assets/icons/ui/win_character.png";
+
+  const opponentPortraitUrl =
+    failedPortraitUrl === mercyPortraitRaw ? "/assets/icons/ui/win_character.png" : mercyPortraitRaw;
+
+  const headerEmblemUrl =
+    activePayload.kind === "mercy"
+      ? "/assets/icons/symbols/sym_karma.png"
       : activePayload.kind === "life_over"
         ? "/assets/icons/ui/badge_memorial_tablet.png"
         : activePayload.kind === "perk_picker"
@@ -165,10 +165,20 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
                 ? uiText(lang, "Tribulation Reward", "Phần Thưởng Độ Kiếp", "渡劫机缘")
                 : uiText(lang, "Event Ledger", "Nhật Ký Sự Kiện", "事件录");
 
+  const badgeText =
+    activePayload.kind === "event"
+      ? uiText(lang, "Chronicle Event", "Biến Cố", "红尘事变")
+      : activePayload.kind === "mercy"
+        ? uiText(lang, "Mercy", "Định Đoạt", "裁决")
+        : activePayload.kind === "perk_picker"
+          ? uiText(lang, "Heavenly Mandate", "Thiên Mệnh", "天命")
+          : null;
+
   const runAction = async (
     fn: () => Promise<WindowCommandResult>,
     sfxCue?: string,
     closeOnOk = false,
+    fallbackToast?: string,
   ): Promise<void> => {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -182,8 +192,9 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
       if (sfxCue !== undefined) playGameSfx(sfxCue);
       else playUiCue("button_click");
       if (closeOnOk) {
-        if (res.message.length > 0 && res.message !== "Updated") {
-          window.dispatchEvent(new CustomEvent("ttd:toast", { detail: { kind: "notice", title: res.message } }));
+        const cleanToast = formatCleanAckToast(res.message, lang, fallbackToast);
+        if (cleanToast.length > 0) {
+          window.dispatchEvent(new CustomEvent("ttd:toast", { detail: { kind: "notice", title: cleanToast } }));
         }
         onClose();
       } else {
@@ -202,9 +213,9 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
     activePayload.kind === "perk_picker" ||
     activePayload.kind === "life_over";
 
-  // Scoped `1`-`9` choice hotkeys gated on topmost overlay, IME, and form elements (`RC508-P0-01`).
+  // Scoped `1`-`9` choice hotkeys on Event AND `1` (Spare) / `2` (Execute) on Mercy (`M-MC-02`).
   useEffect(() => {
-    if (activePayload.kind !== "event" || busy) return undefined;
+    if ((activePayload.kind !== "event" && activePayload.kind !== "mercy") || busy) return undefined;
     const onKey = (ev: KeyboardEvent): void => {
       if (ev.isComposing || ev.keyCode === 229) return;
       if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat) return;
@@ -221,6 +232,20 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
       const overlays = activeOverlaysRef.current;
       const topOverlay = overlays[overlays.length - 1];
       if (topOverlay !== undefined && topOverlay.id !== "event_modal") return;
+
+      if (activePayload.kind === "mercy") {
+        const mercyOpt = resolveMercyOptionForKey(activePayload.options, ev.key);
+        if (mercyOpt === null || busyRef.current) return;
+        ev.preventDefault();
+        void runActionRef.current(
+          () => dispatchWindowCommand({ kind: "choose_mercy", fight_id: activePayload.fight_id, action: mercyOpt }),
+          mercyOpt === "execute" ? "sfx_mercy_execute" : "sfx_mercy_spare",
+          true,
+          mercyActionFallback(mercyOpt, activePayload.opponent_name, lang),
+        );
+        return;
+      }
+
       const n = Number.parseInt(ev.key, 10);
       if (!Number.isInteger(n) || n < 1 || n > 9) return;
       const ch = activePayload.choices[n - 1];
@@ -235,130 +260,75 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
           }),
         undefined,
         true,
+        uiText(lang, "Event choice resolved.", "Đã xử lý lựa chọn sự kiện.", "已处理事件抉择。"),
       );
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [activePayload, busy, lang, onClose, query]);
 
-  return (
-    <div style={BACKDROP_STYLE} role="presentation" onClick={isBlockingCard ? undefined : onClose} data-testid="overlay-event_modal-backdrop">
+  const sceneSlot = (
+    <div style={{ position: "relative", height: 120, overflow: "hidden" }}>
+      <img
+        src={bannerUrl}
+        alt={titleText}
+        onError={() => {
+          if (activePayload.kind === "mercy") setFailedPortraitUrl(mercyPortraitRaw);
+        }}
+        style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+      />
       <div
-        ref={dialogRef}
-        className="ttd-kit-card-framed"
-        style={SCROLL_FRAME_STYLE}
-        role="dialog"
-        aria-modal="true"
-        aria-label={uiText(lang, "Narrative Event", "Sự Kiện", "叙事事件")}
-        data-testid="overlay-event_modal"
-        onClick={(ev) => ev.stopPropagation()}
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          inset: 0,
+          background: "linear-gradient(180deg, transparent 62%, var(--ttd-ribbon-scrim-end) 100%)",
+          pointerEvents: "none",
+        }}
+      />
+    </div>
+  );
+
+  const headerRight = isBlockingCard ? (
+    <button
+      type="button"
+      className="ttd-wood-btn"
+      style={{ padding: "2px 9px", fontSize: "var(--ttd-text-xs)" }}
+      onClick={() => openOverlay("game_menu")}
+      data-testid="btn-event-menu"
+    >
+      {uiText(lang, "Menu", "Thực đơn", "菜单")}
+    </button>
+  ) : undefined;
+
+  return (
+    <div ref={dialogRef}>
+      <RosewoodModalFrame
+        width={720}
+        maxHeight="calc(100vh - 36px)"
+        title={titleText}
+        emblemUrl={headerEmblemUrl}
+        {...(badgeText !== null ? { badges: <span style={HEADER_PILL_STYLE}>{badgeText}</span> } : {})}
+        {...(headerRight !== undefined ? { headerRight } : {})}
+        sceneSlot={sceneSlot}
+        scrimClose={!isBlockingCard}
+        {...(!isBlockingCard ? { onClose } : {})}
+        closeTestId="btn-event-close"
+        testId="overlay-event_modal"
+        backdropTestId="overlay-event_modal-backdrop"
+        zIndexVar="--ttd-z-event-modal"
       >
-        <img src="/assets/ui/ornaments/corner_flourish_brass.png" alt="" aria-hidden="true" className="ttd-kit-corner-tl" />
-        <img src="/assets/ui/ornaments/corner_flourish_brass.png" alt="" aria-hidden="true" className="ttd-kit-corner-tr" />
-
-        {/* Painted Event Banner Hero */}
-        <div style={{ position: "relative", height: 118, overflow: "hidden", flexShrink: 0, borderBottom: "2px solid var(--ttd-brass-bright)" }}>
+        <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 10 }}>
           <img
-            src={bannerUrl}
-            alt={titleText}
-            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-          />
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              background: "linear-gradient(180deg, transparent 15%, var(--ttd-lacquer-translucent) 96%)",
-            }}
-          />
-          <div
-            style={{
-              position: "absolute",
-              left: 14,
-              right: 12,
-              bottom: 10,
-              display: "flex",
-              alignItems: "flex-end",
-              gap: 10,
-            }}
-          >
-            <div
-              className="ttd-kit-crest-socket"
-              style={{ width: 52, height: 52, flexShrink: 0, border: "1.5px solid var(--ttd-brass-bright)" }}
-            >
-              <img
-                src={failedPortraitUrl === speakerPortraitUrl ? "/assets/icons/ui/win_character.png" : speakerPortraitUrl}
-                alt={titleText}
-                onError={() => setFailedPortraitUrl(speakerPortraitUrl)}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: isSquareSeal || failedPortraitUrl === speakerPortraitUrl ? "contain" : "cover",
-                  objectPosition: isSquareSeal || failedPortraitUrl === speakerPortraitUrl ? "center" : "top center",
-                  borderRadius: isSquareSeal || failedPortraitUrl === speakerPortraitUrl ? 4 : "50%",
-                  display: "block",
-                }}
-              />
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-amber-wood)", textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 700 }}>
-                {activePayload.kind === "event"
-                  ? uiText(lang, "Chronicle Event", "Biến Cố Nhân Gian", "红尘事变")
-                  : activePayload.kind === "mercy"
-                    ? uiText(lang, "Victor's Judgment", "Phán Quyết Thắng Trận", "胜者裁决")
-                    : activePayload.kind === "perk_picker"
-                      ? uiText(lang, "Heavenly Mandate", "Thiên Mệnh Ban Ân", "天命垂赐")
-                      : uiText(lang, "Scroll Record", "Trục Thư", "卷轴记载")}
-              </div>
-              <h2
-                style={{
-                  margin: 0,
-                  fontFamily: "var(--ttd-font-heading)",
-                  fontSize: "var(--ttd-text-heading)",
-                  color: "var(--ttd-gold-text)",
-                  lineHeight: 1.15,
-                  textShadow: "0 2px 6px var(--ttd-shadow)",
-                }}
-              >
-                {titleText}
-              </h2>
-            </div>
-            {isBlockingCard ? (
-              <button
-                type="button"
-                className="ttd-btn ttd-btn-compact"
-                onClick={() => openOverlay("game_menu")}
-                data-testid="btn-event-menu"
-              >
-                {uiText(lang, "Menu", "Thực đơn", "菜单")}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="ttd-chrome-btn"
-                onClick={onClose}
-                aria-label={uiText(lang, "Close", "Đóng", "关闭")}
-                data-testid="btn-event-close"
-              >
-                ×
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Warm Parchment Scroll Interior */}
-        <div className="ttd-parchment-window" style={BODY_SCROLL_STYLE}>
-          <img src={WATERMARK_BAGUA_URL} alt="" aria-hidden="true" style={WATERMARK_STYLE} />
-
-          <img
-            src="/assets/ui/ornaments/divider_brass_filigree.png"
+            src={WATERMARK_BAGUA_URL}
             alt=""
             aria-hidden="true"
-            style={{ width: "100%", height: 10, objectFit: "contain", opacity: 0.85, display: "block" }}
+            style={{ position: "absolute", right: -22, bottom: -22, width: 170, height: 170, opacity: 0.06, pointerEvents: "none", objectFit: "contain" }}
           />
 
           {status !== null && (
             <div style={status.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE} role={status.ok ? "status" : "alert"} data-testid="event-modal-status">
-              {status.ok ? status.message : formatUserCommandError(status, lang)}
+              {status.ok ? (formatCleanAckToast(status.message, lang) || uiText(lang, "Action completed.", "Đã hoàn tất thao tác.", "操作已完成。")) : formatUserCommandError(status, lang)}
             </div>
           )}
 
@@ -402,10 +372,7 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
                 <button
                   type="button"
                   className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                  onClick={() => {
-                    onClose();
-                    navigateToWindow("dao_do", "", "the_way");
-                  }}
+                  onClick={() => { onClose(); navigateToWindow("dao_do", "", "the_way"); }}
                 >
                   {uiText(lang, "Open Đạo Đồ → The Way", "Mở Đạo Đồ → Đại Đạo", "打开道图 → 大道")}
                 </button>
@@ -427,10 +394,7 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
                 <button
                   type="button"
                   className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                  onClick={() => {
-                    onClose();
-                    navigateToWindow("tribulation");
-                  }}
+                  onClick={() => { onClose(); navigateToWindow("tribulation"); }}
                 >
                   {uiText(lang, "Open Tribulation", "Mở Thiên Kiếp", "打开天劫界面")}
                 </button>
@@ -440,19 +404,10 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
 
           {activePayload.kind === "event" && (
             <section style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", gap: 10 }} data-testid="event-payload-event">
-              <div
-                style={{
-                  padding: "10px 12px",
-                  borderRadius: 4,
-                  border: "1px solid var(--ttd-parchment-border)",
-                  backgroundColor: "var(--ttd-parchment-light)",
-                  fontSize: "var(--ttd-text-small)",
-                  color: "var(--ttd-ink-dark)",
-                  lineHeight: 1.6,
-                }}
-              >
+              <div style={BODY_WELL_STYLE}>
                 <RichMarkupText markup={activePayload.body_markup} testId="event-body-markup" />
               </div>
+              <span className="ttd-filigree-rule" aria-hidden="true" />
               <EventChoicesList
                 payload={activePayload}
                 lang={lang}
@@ -463,6 +418,7 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
                     () => dispatchWindowCommand({ kind: "resolve_event_choice", event_id: eventId, choice_id: choiceId }),
                     undefined,
                     true,
+                    uiText(lang, "Event choice resolved.", "Đã xử lý lựa chọn sự kiện.", "已处理事件抉择。"),
                   )
                 }
               />
@@ -470,44 +426,20 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
           )}
 
           {activePayload.kind === "mercy" && (
-            <section style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", gap: 10 }} data-testid="event-payload-mercy">
-              <div style={{ padding: "10px 12px", borderRadius: 4, border: "1px solid var(--ttd-parchment-border)", backgroundColor: "var(--ttd-parchment-light)", fontSize: "var(--ttd-text-body)", color: "var(--ttd-ink-dark)" }}>
-                {uiText(
-                  lang,
-                  `Defeated ${activePayload.opponent_name}. Decide their fate:`,
-                  `Đã đánh bại ${activePayload.opponent_name}. Hãy quyết định số phận:`,
-                  `已击败 ${activePayload.opponent_name}，请裁决其命运：`,
-                )}
-              </div>
-              <div style={FILTER_ROW_STYLE}>
-                {activePayload.options.map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    className={`ttd-btn ttd-btn-compact ${opt === "execute" ? "ttd-btn-commit" : ""}`}
-                    disabled={busy}
-                    data-testid={`btn-mercy-${opt}`}
-                    aria-label={`${mercyOptionLabel(opt, lang)} — ${mercyOptionHint(opt, lang)}`}
-                    style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-                    onClick={() =>
-                      void runAction(
-                        () => dispatchWindowCommand({ kind: "choose_mercy", fight_id: activePayload.fight_id, action: opt }),
-                        opt === "execute" ? "sfx_mercy_execute" : "sfx_mercy_spare",
-                        true,
-                      )
-                    }
-                  >
-                    <img
-                      src={opt === "execute" ? "/assets/icons/ui/badge_combat_jian.png" : opt === "rob" ? "/assets/icons/hud/res_linh_thach.png" : "/assets/icons/ui/seal_thien_dao.png"}
-                      alt=""
-                      width={14}
-                      height={14}
-                    />
-                    {mercyOptionLabel(opt, lang)}
-                  </button>
-                ))}
-              </div>
-            </section>
+            <EventMercySection
+              payload={activePayload}
+              opponentPortraitUrl={opponentPortraitUrl}
+              lang={lang}
+              busy={busy}
+              onChoose={(opt) =>
+                void runAction(
+                  () => dispatchWindowCommand({ kind: "choose_mercy", fight_id: activePayload.fight_id, action: opt }),
+                  opt === "execute" ? "sfx_mercy_execute" : "sfx_mercy_spare",
+                  true,
+                  mercyActionFallback(opt, activePayload.opponent_name, lang),
+                )
+              }
+            />
           )}
 
           {activePayload.kind === "perk_picker" && (
@@ -520,6 +452,7 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
                   () => dispatchWindowCommand({ kind: "commit_perk", perk_id: perkId }),
                   "breakthrough",
                   true,
+                  uiText(lang, "Destiny perk claimed.", "Đã nhận cơ duyên khí vận.", "已领取天命特质。"),
                 )
               }
             />
@@ -527,7 +460,7 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
 
           {activePayload.kind === "life_over" && (
             <section style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", gap: 10 }} data-testid="event-payload-life-over">
-              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 4, border: "1px solid var(--ttd-delta-neg)", backgroundColor: "var(--ttd-parchment-light)", fontSize: "var(--ttd-text-body)", color: "var(--ttd-delta-neg)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 2, border: "1px solid var(--ttd-delta-neg)", backgroundColor: "var(--ttd-parchment-light)", fontSize: "var(--ttd-text-body)", color: "var(--ttd-delta-neg)" }}>
                 <img src="/assets/icons/ui/badge_memorial_tablet.png" alt="" width={30} height={30} />
                 <span>{activePayload.person_name}: {activePayload.death_cause}</span>
               </div>
@@ -545,10 +478,7 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
                 <button
                   type="button"
                   className="ttd-btn ttd-btn-compact ttd-btn-active"
-                  onClick={() => {
-                    onClose();
-                    navigateToWindow("succession", "", "post_death");
-                  }}
+                  onClick={() => { onClose(); navigateToWindow("succession", "", "post_death"); }}
                 >
                   {uiText(lang, "Proceed to Succession", "Chuyển Sang Truyền Thừa", "进入传承界面")}
                 </button>
@@ -556,7 +486,7 @@ function EventDialogueModal({ payload, onClose }: OverlayProps) {
             </section>
           )}
         </div>
-      </div>
+      </RosewoodModalFrame>
     </div>
   );
 }

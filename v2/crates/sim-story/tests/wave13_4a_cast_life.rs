@@ -321,8 +321,9 @@ fn w13_4a_natal_sync_pauses_on_slot_overflow() {
     assert_eq!(p_resumed.natal_base_seasons, Some(14));
 }
 
-/// `RC6-04-P1-05`: Omitted `permanent` writes temporary `npc_traits.gained` (`expires: +40,
-/// authored: false`) without flat `p.traits`; explicit `permanent: true` sets `expires: -1`.
+/// `RC6-04-P1-05` / `RC17-4A-04`: Omitted `permanent` on a `"gained"` trait writes temporary
+/// `npc_traits.gained` (`expires: +40, authored: false`) without flat `p.traits`; explicit
+/// `permanent: true` sets `expires: -1`.
 #[test]
 fn w13_4a_scenario_grant_traits_temporary_default() {
     let mut db = base_world();
@@ -332,7 +333,7 @@ fn w13_4a_scenario_grant_traits_temporary_default() {
 
     let mut temp_entry = OrdMap::new();
     temp_entry.insert("actor_idx".to_owned(), DataVal::Int(0));
-    temp_entry.insert("trait".to_owned(), DataVal::Str("cold_toxin".to_owned()));
+    temp_entry.insert("trait".to_owned(), DataVal::Str("renowned".to_owned()));
     let mut perm_entry = OrdMap::new();
     perm_entry.insert("actor_idx".to_owned(), DataVal::Int(0));
     perm_entry.insert(
@@ -363,14 +364,14 @@ fn w13_4a_scenario_grant_traits_temporary_default() {
     assert_eq!(res.event_ids.len(), 1);
 
     let p = db.people.get(pid(1)).expect("p1");
-    assert!(!p.traits.iter().any(|v| v.as_str() == Some("cold_toxin")));
+    assert!(!p.traits.iter().any(|v| v.as_str() == Some("renowned")));
     assert!(
         p.traits
             .iter()
             .any(|v| v.as_str() == Some("battle_hardened"))
     );
     let gained = &p.npc_traits.as_ref().expect("npc_traits").gained;
-    let temp = gained.iter().find(|g| g.id == "cold_toxin").expect("temp");
+    let temp = gained.iter().find(|g| g.id == "renowned").expect("temp");
     assert_eq!(temp.expires, 4820 + 40);
     assert!(!temp.authored);
     let perm = gained

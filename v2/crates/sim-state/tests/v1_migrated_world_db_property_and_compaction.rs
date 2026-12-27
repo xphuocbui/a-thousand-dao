@@ -657,7 +657,7 @@ fn m21_lossless_v3_compaction_dead_stubs_tref_guard_and_json_float_hydration() {
     assert_eq!(p1.created_by.as_deref(), Some("worldgen"));
     assert_eq!(p1.gender.as_deref(), Some("male"));
     assert_eq!(p1.sect_rank.as_deref(), Some("noi_mon"));
-    assert_eq!(p1.home_id.as_deref(), Some(""));
+    assert_eq!(p1.home_id, None);
     assert_eq!(p1.tree_nodes, vec![1, 2, 1025, 9031]);
     assert_eq!(p1.thien_phu.as_ref().expect("tp").ngo_tinh, 60.0);
     let shared_tv = p1.techniques.get("shared_t").expect("shared_t");
@@ -693,7 +693,7 @@ fn m21_lossless_v3_compaction_dead_stubs_tref_guard_and_json_float_hydration() {
     assert_eq!(p3.cast_compacted, Some(true));
     assert_eq!(p3.sect_id.as_deref(), Some("s2"));
     assert_eq!(p3.sect_rank.as_deref(), Some("truong_lao"));
-    assert_eq!(p3.authored_rank.as_deref(), Some(""));
+    assert_eq!(p3.authored_rank, None);
     assert_eq!(p3.milestone_founded_clan, Some(true));
     assert_eq!(p3.signature_forged_item_name.as_deref(), Some("Thiên Kiếm"));
     assert_eq!(p3.memories.len(), 1);

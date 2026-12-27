@@ -8,6 +8,7 @@ import mimetypes
 import os
 import pathlib
 import re
+import signal
 import socket
 import socketserver
 import subprocess
@@ -129,12 +130,26 @@ def kill_proc_tree(proc: subprocess.Popen[str]) -> None:
             capture_output=True,
             check=False,
         )
-    else:
-        proc.terminate()
+        try:
+            proc.wait(timeout=8)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        return
+    try:
+        os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+    except ProcessLookupError:
+        return
     try:
         proc.wait(timeout=8)
     except subprocess.TimeoutExpired:
-        proc.kill()
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+        except ProcessLookupError:
+            return
+        try:
+            proc.wait(timeout=8)
+        except subprocess.TimeoutExpired:
+            proc.kill()
 
 
 def _parse_resolution(resolution: str) -> tuple[int, int]:
@@ -384,6 +399,7 @@ def _capture_v2_electron(
             text=True,
             encoding="utf-8",
             errors="replace",
+            start_new_session=(sys.platform != "win32"),
         )
         def _drain() -> None:
             assert proc.stderr is not None
@@ -449,6 +465,7 @@ def _capture_v2_playwright(
                 text=True,
                 encoding="utf-8",
                 errors="replace",
+                start_new_session=(sys.platform != "win32"),
             )
             wait_http_ok(f"http://127.0.0.1:{listen_port}/", timeout_s=25.0, proc=server_proc)
             if bundle_path:
@@ -667,7 +684,9 @@ try {{
   await openRail("sect");
   await page.getByTestId("sect-name").waitFor({{ state: "visible", timeout: 25000 }});
   await page.waitForTimeout(400);
-  const sectRows = Number((await page.getByTestId("sect-roster-virtual").getAttribute("data-total-rows")) ?? "0");
+  const sectRows = (await page.getByTestId("sect-roster-virtual").isVisible().catch(() => false))
+    ? Number((await page.getByTestId("sect-roster-virtual").getAttribute("data-total-rows")) ?? "0")
+    : 0;
   await snap("sect", {{ rosterRows: sectRows }});
 
   await openRail("market");

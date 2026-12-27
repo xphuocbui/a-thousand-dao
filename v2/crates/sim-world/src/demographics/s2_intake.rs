@@ -498,6 +498,7 @@ pub fn spawn_intake_cultivators_with_gd(
         {
             let cidx = children_idx.get_or_insert_with(|| ChildrenIndex::from_all_people(db));
             Families::link_with_index(db, pid, par_id, abs_season, cidx);
+            crate::demographics::s2_bt_helpers::enroll_child_blood_lineage(db, par_id, pid);
             cidx.push_child(par_id, pid);
             if let Some(cp_id) = db
                 .people

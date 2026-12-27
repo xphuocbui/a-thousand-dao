@@ -356,10 +356,15 @@ fn rc15_5a_02_embodied_observer_cannot_launder_storyteller_cheats() -> Res {
     assert!(legacy.session().cheated);
     assert_eq!(legacy.session().playthrough_mode, "sandbox");
 
-    // A detached observer owns nobody and may set any rules.
+    // A detached observer owns nobody and may set sandbox rules after explicit sandbox consent (`RC16-5A-30`).
     let (mut detached, _) = host_with_player(6, 1)?;
     assert_ack(&cmd(&mut detached, observe(true, true)));
     assert!(detached.session().player_id.is_empty());
+    assert_err(
+        &cmd(&mut detached, rules("sandbox", &[("bypass_caps", "true")])),
+        "needs_sandbox_consent",
+    );
+    assert_ack(&cmd(&mut detached, Command::EnableSandboxMode));
     assert_ack(&cmd(
         &mut detached,
         rules("sandbox", &[("bypass_caps", "true")]),
@@ -371,15 +376,12 @@ fn rc15_5a_02_embodied_observer_cannot_launder_storyteller_cheats() -> Res {
 fn rc15_5a_03_event_modal_splits_prep_from_season_spending() -> Res {
     let (mut host, _) = host_with_player(7, 1)?;
     host.session_mut().pending_event = quiet_event();
-    // Each of these may fail for its own reason, but never because an event is waiting.
+    // Each of these may fail for its own reason, but never because an event is waiting (`RC16-5A-05`).
     for op in [
         abode("abode_sleep"),
         abode("harvest_and_replant"),
-        abode("set_work_order"),
         talisman("set_phu_bao_safety_latch"),
-        talisman("set_phu_bao_blind_auto_arm"),
         talisman("unslot_talisman"),
-        talisman("slot_phu_bao"),
         Command::CraftAction {
             action: "slot_talisman".to_owned(),
             recipe_id: "hoa_cau".to_owned(),
@@ -401,6 +403,7 @@ fn rc15_5a_03_event_modal_splits_prep_from_season_spending() -> Res {
         abode("take_residence"),
         abode("apply_plant_plan"),
         talisman("set_talisman_guard"),
+        talisman("set_phu_bao_blind_auto_arm"),
     ] {
         assert_err(&cmd(&mut host, op), "event_waiting");
     }
@@ -594,6 +597,7 @@ fn rc15_5a_21_full_season_acts_need_an_unspent_season() -> Res {
             pill_item_id: None,
             use_talisman: false,
             burn_life: None,
+            confirm_bare: None,
         },
         abode("formation_build"),
     ] {

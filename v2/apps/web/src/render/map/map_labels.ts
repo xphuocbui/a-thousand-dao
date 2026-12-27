@@ -13,6 +13,7 @@ import {
   MAP_BOTTOM_SAFE_MARGIN_PX,
   MAP_GRID_HEIGHT,
   MAP_GRID_WIDTH,
+  computeMapRightRailClearancePx,
   type MapCameraController,
 } from "./map_camera.js";
 import {
@@ -23,6 +24,7 @@ import {
   overlapArea,
   placeGreatSect,
   placeLabelFontSize,
+  placeSeatAvoidingHeaders,
   rectFromCenter,
   smoothstep,
   splitTwoLines,
@@ -31,7 +33,9 @@ import {
   type MapLabelKind,
   type PlacedRect,
 } from "./map_label_layout.js";
+import { buildGreatSectSlotMaps, resolvePoliticalColorSlot } from "./map_palettes.js";
 import { isAtTile, placeRevealPx, projectIconSlot, type MapPlace } from "./map_place_marks.js";
+import { resolvePoliticalHolderId } from "./map_scene_helpers.js";
 
 export type { LabelAnchor, MapFloatingLabel, MapLabelKind };
 
@@ -51,7 +55,7 @@ const SLOT_SECT_META: Readonly<
   2: { key: "tung_dao", lines: ["TÙNG ĐÀO CUNG"], twoLines: ["TÙNG ĐÀO", "CUNG"], han: "松濤宮" },
   3: { key: "lac_ha", lines: ["LẠC HÀ TÔNG"], twoLines: ["LẠC HÀ", "TÔNG"], han: "落霞宗" },
   4: { key: "thinh_vu", lines: ["THÍNH VŨ LÂU"], twoLines: ["THÍNH VŨ", "LÂU"], han: "聽雨樓" },
-  5: { key: "bang_tam", lines: ["BĂNG TÂM", "CÁC"], twoLines: ["BĂNG TÂM", "CÁC"], han: "冰心閣" },
+  5: { key: "bang_tam", lines: ["BĂNG TÂM CÁC"], twoLines: ["BĂNG TÂM", "CÁC"], han: "冰心閣" },
   6: { key: "thuy_vi", lines: ["THÚY VI TÔNG"], twoLines: ["THÚY VI", "TÔNG"], han: "翠微宗" },
   7: { key: "phuong_minh", lines: ["PHƯỢNG MINH", "CUNG"], twoLines: ["PHƯỢNG MINH", "CUNG"], han: "鳳鳴宮" },
 };
@@ -107,17 +111,35 @@ export interface MapLabelProjectOptions {
   readonly allNames?: boolean;
   /** World tile centres (`tile + 0.5`) of `great_seat` icons treated as occupied obstacle boxes. */
   readonly seatTiles?: readonly (readonly [number, number])[];
-  /** When true (non-political analytical choropleth), great-sect headers use ivory-on-espresso polarity. */
+  /** Extra screen-space obstacle boxes (player portrait medallion, abode beacon, trade hubs/pills). */
+  readonly extraObstacles?: readonly PlacedRect[];
+  /** When true (non-political analytical choropleth), great-sect headers use analytical styling. */
   readonly analyticalLens?: boolean;
   /** Bottom HUD safe margin clearance in CSS px (defaults to `cameraCtrl.getBottomSafeMarginPx()` / `112`, `RC607-P1-09`). */
   readonly bottomSafePx?: number;
+  /** Currently hovered place ID (`l<id>` -> numeric id) allowed to display its nameplate even at fit zoom (`V04 F10`). */
+  readonly hoverPlaceId?: number | null;
 }
 
-/** Ports v1 `_compute_realm_anchors` on a 2x-downsampled per-province ownership grid. */
+/** Minimum zoom (px/tile) before unhovered seat nameplates appear (`V04 F10`, `v1/01_map.png` parity). */
+export const FIT_ZOOM_SEAT_LABEL_MIN_PX = 4.5;
+
+/** Ports v1 `_compute_realm_anchors` (`map_view.gd:4406`) on a 2x-downsampled per-province ownership grid. */
 function computeRealmAnchors(
   staticData: MapStaticData,
   provinceSlot: ReadonlyMap<number, number>,
-): Map<number, { readonly tileX: number; readonly tileY: number; readonly widthTiles: number }> {
+): Map<
+  number,
+  {
+    readonly tileX: number;
+    readonly tileY: number;
+    readonly widthTiles: number;
+    readonly spanMinX: number;
+    readonly spanMaxX: number;
+    readonly spanMinY: number;
+    readonly spanMaxY: number;
+  }
+> {
   const step = 2;
   const gw = Math.floor(MAP_GRID_WIDTH / step);
   const gh = Math.floor(MAP_GRID_HEIGHT / step);
@@ -138,6 +160,8 @@ function computeRealmAnchors(
   const dist = new Int32Array(n);
   const runL = new Int32Array(n);
   const runR = new Int32Array(n);
+  const runU = new Int32Array(n);
+  const runD = new Int32Array(n);
 
   for (let gy = 0; gy < gh; gy += 1) {
     const ro = gy * gw;
@@ -151,6 +175,7 @@ function computeRealmAnchors(
         own[idx - gw] !== oid || own[idx + gw] !== oid;
       dist[idx] = onEdge ? 1 : Math.min(dist[idx - 1] ?? 0, dist[idx - gw] ?? 0) + 1;
       runL[idx] = gx > 0 && own[idx - 1] === oid ? (runL[idx - 1] ?? 0) + 1 : 1;
+      runU[idx] = gy > 0 && own[idx - gw] === oid ? (runU[idx - gw] ?? 0) + 1 : 1;
     }
     for (let gx = gw - 1; gx >= 0; gx -= 1) {
       const idx = ro + gx;
@@ -165,6 +190,9 @@ function computeRealmAnchors(
     const ro = gy * gw;
     for (let gx = gw - 1; gx >= 0; gx -= 1) {
       const idx = ro + gx;
+      const oid = own[idx] ?? 0;
+      if (oid === 0) continue;
+      runD[idx] = gy + 1 < gh && own[idx + gw] === oid ? (runD[idx + gw] ?? 0) + 1 : 1;
       const d = dist[idx] ?? 0;
       if (gy > 0 && gy < gh - 1 && gx > 0 && gx < gw - 1 && d > 1) {
         dist[idx] = Math.min(d, Math.min(dist[idx + 1] ?? 0, dist[idx + gw] ?? 0) + 1);
@@ -179,23 +207,44 @@ function computeRealmAnchors(
     if (oid === 0) continue;
     const rl = runL[idx] ?? 0;
     const rr = runR[idx] ?? 0;
-    const score = (dist[idx] ?? 0) * 3.0 + Math.min(rl, rr) * 1.4 + Math.min(rl + rr - 1, 80) * 0.35;
+    // Exact oracle `map_view.gd:4406` weights: keeps Thiên Xu centered clear of east border & Lạc Hà clear of player start.
+    const score =
+      (dist[idx] ?? 0) * 3.0 +
+      Math.min(rl, rr) * 1.4 +
+      Math.min(rl + rr - 1, 80) * 0.35;
     if (!bestScore.has(oid) || score > (bestScore.get(oid) ?? -1)) {
       bestScore.set(oid, score);
       bestIdx.set(oid, idx);
     }
   }
 
-  const out = new Map<number, { readonly tileX: number; readonly tileY: number; readonly widthTiles: number }>();
+  const out = new Map<
+    number,
+    {
+      readonly tileX: number;
+      readonly tileY: number;
+      readonly widthTiles: number;
+      readonly spanMinX: number;
+      readonly spanMaxX: number;
+      readonly spanMinY: number;
+      readonly spanMaxY: number;
+    }
+  >();
   for (const [slot, idx] of bestIdx.entries()) {
     const gx = idx % gw;
     const gy = Math.floor(idx / gw);
     const sminX = (gx - ((runL[idx] ?? 1) - 1)) * step;
     const smaxX = (gx + (runR[idx] ?? 1)) * step;
+    const sminY = (gy - ((runU[idx] ?? 1) - 1)) * step;
+    const smaxY = (gy + (runD[idx] ?? 1)) * step;
     out.set(slot, {
       tileX: gx * step + 0.5,
       tileY: gy * step + 0.5,
       widthTiles: Math.max(8, smaxX - sminX),
+      spanMinX: sminX,
+      spanMaxX: smaxX,
+      spanMinY: sminY,
+      spanMaxY: smaxY,
     });
   }
   return out;
@@ -236,13 +285,13 @@ export function buildMapLabelAnchors(
   const regionSums = new Map<number, { x: number; y: number; count: number }>();
 
   if (snapshot !== null && snapshot.provinces.length > 0) {
+    const { greatSlotByHolder, regionMajority } = buildGreatSectSlotMaps(snapshot.provinces);
     for (const cell of snapshot.provinces) {
-      const slot = cell.color_slot >= 1 && cell.color_slot <= 7 ? cell.color_slot : 0;
+      const resolved = resolvePoliticalColorSlot(cell, greatSlotByHolder, regionMajority);
+      const slot = resolved >= 1 && resolved <= 7 ? resolved : 0;
       provinceSlot.set(cell.id, slot);
       if (slot >= 1 && !slotSectIds.has(slot)) {
-        const sid =
-          (cell.region_holder_id != null && cell.region_holder_id.length > 0 ? cell.region_holder_id : null) ??
-          (cell.owner_sect_id != null && cell.owner_sect_id.length > 0 ? cell.owner_sect_id : null);
+        const sid = resolvePoliticalHolderId(cell);
         if (sid !== null) slotSectIds.set(slot, sid);
       }
     }
@@ -261,12 +310,6 @@ export function buildMapLabelAnchors(
   }
 
   const realmAnchors = computeRealmAnchors(staticData, provinceSlot);
-  const liveSeats: Array<{ readonly x: number; readonly y: number }> = [];
-  if (snapshot !== null) {
-    for (const p of snapshot.places) {
-      if (p.kind === "great_seat") liveSeats.push({ x: p.tile[0] + 0.5, y: p.tile[1] + 0.5 });
-    }
-  }
 
   const zh = isZhLocale(locale);
   const sectLabels = snapshot?.sect_labels;
@@ -276,12 +319,7 @@ export function buildMapLabelAnchors(
     const meta = SLOT_SECT_META[slot];
     if (meta === undefined) continue;
     const tx = pos.tileX;
-    let ty = pos.tileY;
-    for (const seat of liveSeats) {
-      const dx = tx - seat.x;
-      const dy = ty - seat.y;
-      if (Math.abs(dx) < 30 && Math.abs(dy) < 16) ty += dy >= 0 ? 18 : -18;
-    }
+    const ty = pos.tileY;
     const holderId = slotSectIds.get(slot);
     const liveOverride =
       sectLabels?.[meta.key] ??
@@ -322,6 +360,10 @@ export function buildMapLabelAnchors(
       tileX: tx,
       tileY: ty,
       widthTiles: pos.widthTiles,
+      spanMinX: pos.spanMinX,
+      spanMaxX: pos.spanMaxX,
+      spanMinY: pos.spanMinY,
+      spanMaxY: pos.spanMaxY,
       priority: 300,
     });
   }
@@ -402,11 +444,12 @@ export function projectMapLabels(
   const analytical = options.analyticalLens ?? false;
   const seatObsList = buildSeatObstacles(options.seatTiles ?? [], cameraCtrl, cam.pxPerTile);
   const seatRects = seatObsList.map((o) => o.rect);
+  const extraObstacles = options.extraObstacles ?? [];
   const nearFit = cam.pxPerTile <= cam.fitZoomPx * 1.35;
 
   const bottomSafePx = options.bottomSafePx ?? cameraCtrl.getBottomSafeMarginPx?.() ?? MAP_BOTTOM_SAFE_MARGIN_PX;
   const minX = 18;
-  const maxX = cam.viewportWidth - 136;
+  const maxX = cam.viewportWidth - computeMapRightRailClearancePx(cam.viewportWidth);
   const minY = 92;
   const maxY = cam.viewportHeight - bottomSafePx;
   const regionCap = cam.pxPerTile >= 8.1 ? 24 : 20;
@@ -428,7 +471,7 @@ export function projectMapLabels(
       }
       const result = placeGreatSect(
         anchor, sx, sy, cam.pxPerTile, cam.viewportWidth, cam.viewportHeight,
-        nearFit, sectOpacity, analytical, headerPlaced, seatRects, bottomSafePx,
+        nearFit, sectOpacity, analytical, headerPlaced, seatRects, bottomSafePx, extraObstacles,
       );
       if (!nearFit && result.rect.y1 > maxY) continue;
       headerPlaced.push(result.rect);
@@ -451,6 +494,7 @@ export function projectMapLabels(
         if (rect.x0 < minX || rect.x1 > maxX || rect.y0 < minY || rect.y1 > maxY) continue;
         if (headerPlaced.some((prev) => overlapArea(rect, prev) > 0)) continue;
         if (seatObsList.some((obs) => overlapArea(rect, obs.rect) > 0)) continue;
+        if (extraObstacles.some((obs) => overlapArea(rect, obs) > 0)) continue;
         headerPlaced.push(rect);
         regionsPlaced += 1;
         out.push({
@@ -462,32 +506,47 @@ export function projectMapLabels(
   }
 
   // Phase 2b: seat nameplates collide only with seatPlaced and other seats' icon obstacles.
+  // Suppress unhovered fit-zoom seat nameplates (`pxPerTile < 4.5`) matching clean v1 `01_map.png` (`V04 F10`).
+  const hoveredSeatId = options.hoverPlaceId != null && options.hoverPlaceId > 0 ? `seat:${options.hoverPlaceId}` : null;
   let seatsPlaced = 0;
   for (const anchor of anchors) {
     if (anchor.kind !== "seat") continue;
+    const isHoveredSeat = hoveredSeatId !== null && anchor.id === hoveredSeatId;
+    if (cam.pxPerTile < FIT_ZOOM_SEAT_LABEL_MIN_PX && !isHoveredSeat) continue;
     const isMinor = anchor.placeKind === "village" || anchor.placeKind === "mine";
     const hasProject = anchor.hasProject === true;
     const isCompletedProject = anchor.isCompletedProject === true;
-    if (seatsPlaced >= seatCap && anchor.alwaysShow !== true && !hasProject) continue;
-    if (isMinor && !allNames && anchor.alwaysShow !== true && !hasProject) continue;
-    if (!isCompletedProject && !hasProject && anchor.alwaysShow !== true && cam.pxPerTile < 8.1) continue;
-    if (cam.pxPerTile < (anchor.revealPx ?? 0) && anchor.alwaysShow !== true) continue;
+    if (seatsPlaced >= seatCap && anchor.alwaysShow !== true && !hasProject && !isHoveredSeat) continue;
+    if (isMinor && !allNames && anchor.alwaysShow !== true && !hasProject && !isHoveredSeat) continue;
+    if (!isCompletedProject && !hasProject && anchor.alwaysShow !== true && !isHoveredSeat && cam.pxPerTile < 8.1) continue;
+    if (cam.pxPerTile < (anchor.revealPx ?? 0) && anchor.alwaysShow !== true && !isHoveredSeat) continue;
 
     const fontSize = placeLabelFontSize("seat", anchor.placeKind);
     const [sx, sy] = cameraCtrl.tileToScreen(anchor.tileX, anchor.tileY);
     const [w, h] = estimateBox(anchor.lines, "seat", fontSize);
-    const cy = sy + h * 0.5 + (anchor.placeKind === "great_seat" ? 12 : 6);
-    const rect = rectFromCenter(sx, cy, w, h, 6, 4);
-    if (rect.x0 < minX || rect.x1 > maxX || rect.y0 < minY || rect.y1 > maxY) continue;
-    if (seatPlaced.some((prev) => overlapArea(rect, prev) > 0)) continue;
-    if (seatObsList.some((obs) => Math.hypot(obs.tileX - anchor.tileX, obs.tileY - anchor.tileY) >= 0.01 && overlapArea(rect, obs.rect) > 0)) continue;
+    let cx = sx;
+    let cy = sy + h * 0.5 + (anchor.placeKind === "great_seat" ? 12 : 6);
+    let rect = rectFromCenter(cx, cy, w, h, 6, 4);
+    if (cam.pxPerTile < 6.6 && anchor.alwaysShow === true && headerPlaced.length > 0) {
+      const placedSeat = placeSeatAvoidingHeaders(
+        anchor, sx, sy, w, h, { minX, maxX, minY, maxY }, headerPlaced, seatPlaced, seatObsList,
+      );
+      if (placedSeat === null) continue;
+      cx = placedSeat.cx;
+      cy = placedSeat.cy;
+      rect = placedSeat.rect;
+    } else {
+      if (rect.x0 < minX || rect.x1 > maxX || rect.y0 < minY || rect.y1 > maxY) continue;
+      if (seatPlaced.some((prev) => overlapArea(rect, prev) > 0)) continue;
+      if (seatObsList.some((obs) => Math.hypot(obs.tileX - anchor.tileX, obs.tileY - anchor.tileY) >= 0.01 && overlapArea(rect, obs.rect) > 0)) continue;
+    }
 
     const isFarLandmark = isCompletedProject || hasProject || anchor.alwaysShow === true;
     seatPlaced.push(rect);
     seatsPlaced += 1;
     out.push({
       id: anchor.id, text: anchor.text, lines: anchor.lines, kind: "seat",
-      screenX: Math.round(sx), screenY: Math.round(cy), fontSize,
+      screenX: Math.round(cx), screenY: Math.round(cy), fontSize,
       opacity: labelFadeOpacity("seat", cam.pxPerTile, isFarLandmark),
     });
   }

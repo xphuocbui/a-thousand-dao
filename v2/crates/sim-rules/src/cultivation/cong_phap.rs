@@ -438,6 +438,29 @@ pub fn slotted_with_gd(
     slotted_with_cap(person, lc, cfg.second_main_capability, Some(gd))
 }
 
+/// Returns `true` when `person.main_tech` refers to a valid slotted main technique.
+///
+/// With `gd = Some(g)`, validates full template/def resolution and root usability via
+/// [`main_entry_with_gd`]. With `gd = None`, preserves canonical v2 unhydrated template-backed
+/// records (`rec.def.is_none()`) while rejecting missing keys or unusable hydrated records.
+pub(super) fn has_valid_main_tech(
+    person: &PersonRecord,
+    lc: &LinhCan,
+    gd: Option<&GameData>,
+) -> bool {
+    let Some(main_key) = person.main_tech.as_deref().filter(|k| !k.is_empty()) else {
+        return false;
+    };
+    match gd {
+        Some(g) => main_entry_with_gd(person, lc, g).is_some(),
+        None => match person.techniques.get(main_key) {
+            None => false,
+            Some(rec) if rec.def.is_none() => true,
+            Some(_) => main_entry(person, lc).is_some(),
+        },
+    }
+}
+
 fn slotted_with_cap(
     person: &PersonRecord,
     lc: &LinhCan,
@@ -450,10 +473,7 @@ fn slotted_with_cap(
     {
         out.push(m.to_owned());
     }
-    let has_main = gd.map_or_else(
-        || main_entry(person, lc).is_some(),
-        |g| main_entry_with_gd(person, lc, g).is_some(),
-    );
+    let has_main = has_valid_main_tech(person, lc, gd);
     if let Some(sec) = person.second_tech.as_deref()
         && !sec.is_empty()
         && has_main

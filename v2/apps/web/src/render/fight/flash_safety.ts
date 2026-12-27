@@ -6,6 +6,14 @@
  * wall-clock gating (`FlashSafetyLimiter` on `performance.now()`) share one contract.
  */
 
+import {
+  getGlobalFlashesInWindow,
+  resetGlobalFlashLimiterForTest,
+  tryAdmitGlobalFlash,
+} from "../fx/fx_flash_limiter.js";
+
+export { resetGlobalFlashLimiterForTest };
+
 /** Hard photosensitive safety cap mandated by Blueprint §4.2 & wave3-spec (`<= 3 flash/s`). */
 export const MAX_FLASHES_PER_SECOND = 3;
 export const FLASH_WINDOW_MS = 1000;
@@ -174,15 +182,16 @@ export interface WallBeatGateOutput {
 }
 
 /**
- * Per-beat wall-clock flash gate backing `FightScene` (`RC15-7B-P0-01`).
+ * Per-beat wall-clock flash gate backing `FightScene` (`RC15-7B-P0-01`, `RC16-7B-P0-01`).
  *
  * Pins each active beat's wall-clock admission for its ENTIRE lifetime (preventing `t + 241 ms`
- * mid-animation pop-in) while NEVER resetting the underlying `FlashSafetyLimiter` across mount,
- * playback swaps, or `reducedMotion` toggles so trailing-1000 ms display flashes remain protected.
+ * mid-animation pop-in) while sharing the single global wall-clock flash ledger across Fight
+ * and Non-Combat FX routes so trailing-1000 ms display flashes remain protected across mount,
+ * playback swaps, route transitions, and `reducedMotion` toggles.
  */
 export class WallBeatFlashGate {
-  private readonly limiter = new FlashSafetyLimiter();
   private readonly activeDecisions = new Map<string, boolean>();
+  private suppressedTotal = 0;
   private lastTMs: number | null = null;
   private playbackGen = 0;
 
@@ -226,16 +235,19 @@ export class WallBeatFlashGate {
         this.activeDecisions.set(scopedKey, false);
         wallAllowed = false;
       } else {
-        const admitted = this.limiter.tryAdmit(input.nowWallMs, false);
+        const admitted = tryAdmitGlobalFlash(input.nowWallMs, 0);
         this.activeDecisions.set(scopedKey, admitted);
-        if (!admitted) wallAllowed = false;
+        if (!admitted) {
+          this.suppressedTotal += 1;
+          wallAllowed = false;
+        }
       }
     }
 
     return {
       flashAdmitted: input.simFlashAdmitted && wallAllowed,
-      wallSuppressed: this.limiter.suppressedCount,
-      wallFlashesInWindow: this.limiter.flashesInWindow(input.nowWallMs),
+      wallSuppressed: this.suppressedTotal,
+      wallFlashesInWindow: getGlobalFlashesInWindow(input.nowWallMs),
     };
   }
 }

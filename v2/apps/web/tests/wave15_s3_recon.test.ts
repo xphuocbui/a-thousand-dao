@@ -30,7 +30,7 @@ moduleApi.registerHooks({
 });
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(HERE, "../../..");
+const REPO_ROOT = path.resolve(HERE, "../../../..");
 const FIGHT_DIR = path.resolve(HERE, "../src/ui/windows/fight");
 
 const { filterPrepTalismans, resolveTalismanUseKind } = await import(
@@ -101,8 +101,8 @@ describe("Wave 15 S3-Recon FormationBoard fight-prep use_kind contract", () => {
 
   it("wires FormationBoard.tsx strictly through filterPrepTalismans without empty use_kind fallback", () => {
     const boardSrc = fs.readFileSync(path.join(FIGHT_DIR, "FormationBoard.tsx"), "utf8");
-    assert.ok(boardSrc.includes('filterPrepTalismans(ownedTalismans, talismanUseMap, "prep_offense")'));
-    assert.ok(boardSrc.includes('filterPrepTalismans(ownedTalismans, talismanUseMap, "prep_defense")'));
+    assert.ok(boardSrc.includes('filterPrepTalismans(ownedTalismans, talismanUseMap, "prep_offense", playerRealmIndex)'));
+    assert.ok(boardSrc.includes('filterPrepTalismans(ownedTalismans, talismanUseMap, "prep_defense", playerRealmIndex)'));
     assert.equal(boardSrc.includes("kind.length === 0"), false);
   });
 });

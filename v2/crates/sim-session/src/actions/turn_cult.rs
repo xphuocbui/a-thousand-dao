@@ -21,7 +21,9 @@ mod turn_cult_trib;
 #[path = "turn_cult_tests.rs"]
 mod turn_cult_tests;
 
-pub use self::turn_cult_bt::{attempt_breakthrough, attempt_breakthrough_with};
+pub use self::turn_cult_bt::{
+    attempt_breakthrough, attempt_breakthrough_ex, attempt_breakthrough_with,
+};
 pub(crate) use self::turn_cult_death::{
     PlayerDeathSettlement, end_player_life, settle_player_death_world_effects,
 };
@@ -489,7 +491,7 @@ pub fn meditate_heart_demon(ctx: &mut ActionCtx<'_>) -> Reply {
         return err("no_player", "no active character");
     };
     if has_real_pending_event(&ctx.session.pending_event) {
-        return err("event_waiting", "event_waiting");
+        return err("event_waiting", crate::actions::guards::EVENT_WAITING_MSG);
     }
     let Some(snap) = ctx.db.people.get(pid).cloned() else {
         return err("no_player", "character missing");

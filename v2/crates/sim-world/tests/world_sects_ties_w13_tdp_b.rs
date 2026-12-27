@@ -504,6 +504,7 @@ fn p1_36_gc_items_exempts_cast_active_arc_and_immediate_stranger_gc() {
                 name: Some(format!("Mundane {raw}")),
                 kind: Some("material".to_owned()),
                 rarity: Some(1),
+                tier: Some(1),
                 owner_id: owner,
                 ..ItemRecord::default()
             },

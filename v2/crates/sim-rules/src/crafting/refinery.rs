@@ -1,8 +1,10 @@
 //! Pure artifact refining (`luyen khi`) formulas and strict `fuel + fee` kiln pre-checks.
 //!
-//! Commit `64b8fa496` invariant: when a Great Project `dan_lo` Master Kiln is active with
-//! `gp_fee > 0`, `total_lt = fuel + gp_fee` MUST be checked BEFORE execution and refused if
-//! `purse < total_lt` (never silently dropping `gp_fee` or executing underfunded).
+//! Oracle `refinery.gd:626-640` (commit `64b8fa496`): when a Great Project `dan_lo` Master Kiln
+//! is active with `gp_fee > 0` and `purse < fuel_with_gp + gp_fee`, `quote_gp_kiln_strict` cleanly
+//! falls back to non-kiln crafting (`use_gp_kiln = false`, `gp_fee = 0`, undiscounted `fuel_no_gp`)
+//! and refuses only when `purse < fuel_no_gp` (never dropping `gp_fee` while keeping discounted
+//! `fuel_with_gp`).
 
 use sim_core::{Breakdown, OrdMap, gmath};
 use sim_data::{DataVal, GameData};
@@ -305,24 +307,24 @@ pub fn commission_success_chance(
         refining_success: (forge_level.max(0) as f64) * per_lv_rs,
         ..RefineRequest::default()
     };
-    success_chance_core(gd, &req, false)
+    success_chance_core(gd, &req)
 }
 
 /// Refining success odds [`Breakdown`] using the failure divider. Furnace levels add to
 /// `refining_success` inside the divider (`refinery.gd:249`).
 #[must_use]
 pub fn success_chance(gd: &GameData, req: &RefineRequest) -> Breakdown {
-    success_chance_inner(gd, req, req.gp_active)
+    success_chance_inner(gd, req)
 }
 
-fn success_chance_inner(gd: &GameData, req: &RefineRequest, use_gp_kiln: bool) -> Breakdown {
+fn success_chance_inner(gd: &GameData, req: &RefineRequest) -> Breakdown {
     if req.op == OP_COMMISSION {
         return commission_success_chance(gd, req.tier, req.forge_level_eff.unwrap_or(0), req.rho);
     }
-    success_chance_core(gd, req, use_gp_kiln)
+    success_chance_core(gd, req)
 }
 
-fn success_chance_core(gd: &GameData, req: &RefineRequest, use_gp_kiln: bool) -> Breakdown {
+fn success_chance_core(gd: &GameData, req: &RefineRequest) -> Breakdown {
     let diff = effective_difficulty(gd, req.tier, &req.op, req.grade);
     let mut b = Breakdown::new("refining_success_pct");
     b.base("difficulty", 100.0 - diff);
@@ -346,8 +348,8 @@ fn success_chance_core(gd: &GameData, req: &RefineRequest, use_gp_kiln: bool) ->
     if rho_bonus > 0.0 {
         b.add("rho_bonus", rho_bonus);
     }
-    let gp_div = if use_gp_kiln && req.op != OP_COMMISSION {
-        req.gp_craft_divider_pts
+    let gp_div = if req.op != OP_COMMISSION {
+        req.gp_craft_divider_pts.max(0.0)
     } else {
         0.0
     };
@@ -395,7 +397,7 @@ pub fn plan_refine(gd: &GameData, req: &RefineRequest) -> CraftPlan {
                 0,
                 0,
                 false,
-                success_chance_inner(gd, req, false),
+                success_chance_inner(gd, req),
             );
         }
         found
@@ -416,7 +418,7 @@ pub fn plan_refine(gd: &GameData, req: &RefineRequest) -> CraftPlan {
                 0,
                 0,
                 false,
-                success_chance_inner(gd, req, false),
+                success_chance_inner(gd, req),
             );
         }
     }
@@ -427,7 +429,7 @@ pub fn plan_refine(gd: &GameData, req: &RefineRequest) -> CraftPlan {
             0,
             0,
             false,
-            success_chance_inner(gd, req, false),
+            success_chance_inner(gd, req),
         );
     }
     if req.op == OP_TIER_RAISE || req.op == OP_COMMISSION {
@@ -438,7 +440,7 @@ pub fn plan_refine(gd: &GameData, req: &RefineRequest) -> CraftPlan {
                 0,
                 0,
                 false,
-                success_chance_inner(gd, req, false),
+                success_chance_inner(gd, req),
             );
         }
         if req.tier != req.from_tier + 1 {
@@ -453,7 +455,7 @@ pub fn plan_refine(gd: &GameData, req: &RefineRequest) -> CraftPlan {
                 0,
                 0,
                 false,
-                success_chance_inner(gd, req, false),
+                success_chance_inner(gd, req),
             );
         }
     }
@@ -467,7 +469,7 @@ pub fn plan_refine(gd: &GameData, req: &RefineRequest) -> CraftPlan {
             0,
             0,
             false,
-            success_chance_inner(gd, req, false),
+            success_chance_inner(gd, req),
         );
     }
     if req.op == OP_NAMED {
@@ -480,7 +482,7 @@ pub fn plan_refine(gd: &GameData, req: &RefineRequest) -> CraftPlan {
                 0,
                 0,
                 false,
-                success_chance_inner(gd, req, false),
+                success_chance_inner(gd, req),
             );
         }
     }
@@ -493,7 +495,7 @@ pub fn plan_refine(gd: &GameData, req: &RefineRequest) -> CraftPlan {
             0,
             0,
             false,
-            success_chance_inner(gd, req, false),
+            success_chance_inner(gd, req),
         );
     }
     let gp_active = req.gp_active && req.op != OP_COMMISSION;
@@ -506,7 +508,7 @@ pub fn plan_refine(gd: &GameData, req: &RefineRequest) -> CraftPlan {
         fuel_with_gp,
         fuel_no_gp,
     );
-    let chance_bd = success_chance_inner(gd, req, q.use_gp_kiln);
+    let chance_bd = success_chance_inner(gd, req);
     let nom_lv = required_min_level(gd, req.tier, &req.op, req.grade);
     let stretch_min = if req.op == OP_COMMISSION {
         0
@@ -520,9 +522,9 @@ pub fn plan_refine(gd: &GameData, req: &RefineRequest) -> CraftPlan {
                 "tier {} refining needs Khi Dao level {} (stretch min {}, have {})",
                 req.tier, nom_lv, stretch_min, req.skill_level
             ),
-            0,
-            0,
-            false,
+            q.fuel,
+            q.gp_fee,
+            q.use_gp_kiln,
             chance_bd,
         );
     }
@@ -660,6 +662,6 @@ pub fn recipe_quote_gd(gd: &GameData, req: &RefineRequest) -> (Breakdown, KilnQu
         fuel_with_gp,
         fuel_no_gp,
     );
-    let odds = success_chance_inner(gd, req, quote.use_gp_kiln);
+    let odds = success_chance_inner(gd, req);
     (odds, quote)
 }

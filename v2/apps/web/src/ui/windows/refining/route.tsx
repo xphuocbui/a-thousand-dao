@@ -1,11 +1,11 @@
 /**
- * Auto-registered `refining` full-screen warm-parchment 4-tab Artifact Refining & Alchemy
- * workshop (`Forge`, `Alchemy`, `Temper & Nurture`, `Named Forge`) backed by
+ * Auto-registered `refining` full-screen 1:1 v1 4-tab Artifact Refining & Alchemy
+ * workbench (`Forge`, `Alchemy`, `Temper & Nurture`, `Named Forge`) backed by
  * `ViewReq::RefiningDetail`.
  *
- * Uses `IllustratedFrame`, `BuildPreflightStrip`, painted `artifact_*.png` /
- * `resolveItemIcon` sockets, kiln success gauges, `NonCombatFxController`
- * (`heal_golden_furnace` / `craft_masterwork` flipbooks), and audio cues.
+ * Wrapped in `<FullScreenParchmentShell kind="refining" columnWidth={1440}>` with
+ * zero stretched banners, R1 dark mahogany tab bar, R2 compact parchment context strip,
+ * and 45%/55% 2-column Forge workbench + pinned R5 commit bar.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -19,38 +19,34 @@ import type {
 import { fold } from "../../../l10n/text_norm.js";
 import { useSimSession } from "../../hud/use_world_session.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
+import { useWindowDynamicTitle } from "../../shell/WindowHostFooterContext.js";
 import { NonCombatFxController } from "../../../render/fx/non_combat_fx.js";
 import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
-import { BuildPreflightStrip, type PreflightBadgeItem } from "../../components/BuildPreflightStrip.js";
-import { IllustratedFrame } from "../../components/IllustratedFrame.js";
+import { FullScreenParchmentShell } from "../../components/FullScreenParchmentShell.js";
 import {
   ERROR_NOTICE_STYLE,
-  FILTER_ROW_STYLE,
-  KPI_BOX_STYLE,
-  KPI_VALUE_STYLE,
-  LIST_STACK_STYLE,
   NOTICE_STYLE,
   SUBTLE_LABEL_STYLE,
-  formatLt,
+  SpiritStoneAmount,
   formatUserCommandError,
   uiText,
   useResolvedSection,
   useWindowLocale,
   useWindowQuery,
   useWindowRuntimeEpoch,
+  warmImageUrls,
   type WindowCommandResult,
 } from "../../components/index.js";
 import { expandMaterialCounts, reconcileMaterialCounts } from "../beasts/beasts_logic.js";
 import { useEffectiveReducedMotion } from "../fight/reduced_motion.js";
 import { usePaginatedInventory } from "../inventory/use_paginated_inventory.js";
 import {
-  REFINING_BANNER_ID,
   REFINING_FORGE_ICON,
-  REFINING_LT_ICON,
   REFINING_SCREEN_STYLE,
   REFINING_SCROLL_STYLE,
   REFINING_TABS,
   isAlchemyRecipe,
+  resolveRecipeIcon,
   type RefiningTabId,
 } from "./refining_helpers.js";
 import { RefiningRecipesTab } from "./RefiningRecipesTab.js";
@@ -82,11 +78,17 @@ function RefiningScreen(props: WindowRouteProps) {
   const fxRef = useRef<NonCombatFxController | null>(null);
   const [tab, setTab] = useState<RefiningTabId>(() => resolveRefiningTab(resolvedSection));
 
+  useWindowDynamicTitle(
+    "refining",
+    uiText(lang, "Artifact Refining Workbench (Khí Đạo)", "Đài Luyện Khí (Khí Đạo)", "炼器台（器道）"),
+  );
+
   useEffect(() => {
     if (resolvedSection.length > 0) {
       setTab(resolveRefiningTab(resolvedSection));
     }
   }, [resolvedSection]);
+
   const [recipeFilterFolded, setRecipeFilterFolded] = useState("");
   const [customName, setCustomName] = useState("");
   const [selectedMaterialCounts, setSelectedMaterialCounts] = useState<Readonly<Record<string, number>>>({});
@@ -164,7 +166,6 @@ function RefiningScreen(props: WindowRouteProps) {
     return map;
   }, [invItems]);
 
-  // Prune consumed/removed material IDs and clamp counts against live stack quantities.
   useEffect(() => {
     if (invQuery.data === null) return;
     setSelectedMaterialCounts((prev) => reconcileMaterialCounts(prev, invItems));
@@ -199,6 +200,49 @@ function RefiningScreen(props: WindowRouteProps) {
     });
   };
 
+  const clearMaterials = (): void => {
+    setSelectedMaterialCounts({});
+  };
+
+  const autoFillMaterials = (ids: readonly string[]): void => {
+    if (ids.length === 0) return;
+    setSelectedMaterialCounts((prev) => {
+      const next = { ...prev };
+      for (const id of ids) {
+        const maxQty = Math.max(1, Math.floor(itemById.get(id)?.qty ?? 1));
+        next[id] = Math.min(maxQty, Math.max(1, next[id] ?? 1));
+      }
+      return next;
+    });
+  };
+
+  // Local `Ctrl+F` focuses the active Refining search field (`W21-09-11`).
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const onKeyDown = (ev: KeyboardEvent): void => {
+      if ((ev.ctrlKey || ev.metaKey) && (ev.key === "f" || ev.key === "F")) {
+        const input = document.getElementById("refining-recipe-search");
+        if (input instanceof HTMLInputElement) {
+          ev.preventDefault();
+          input.focus();
+          input.select();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // Pre-warm Refining tab, bench, and recipe icons (`W21-09-12`).
+  useEffect(() => {
+    const urls = [
+      REFINING_FORGE_ICON,
+      ...REFINING_TABS.map((t) => t.icon),
+      ...(query.data?.recipes.slice(0, 32).map((r) => resolveRecipeIcon(r)) ?? []),
+    ];
+    warmImageUrls(urls);
+  }, [query.data?.recipes.length]);
+
   const busyOrLocked = busyCmd || props.locked;
   const data = query.data;
   const blueprintScrolls = invItems.filter((it) =>
@@ -224,241 +268,221 @@ function RefiningScreen(props: WindowRouteProps) {
     playUiCue("window_open");
     openOverlay("material_picker", "", {
       mode: "material",
-      title: uiText(lang, "Select Refining Material", "Chọn Nguyên Liệu Luyện Khí"),
+      title: uiText(lang, "Select Refining Material", "Chọn Nguyên Liệu Luyện Khí", "选择炼器材料"),
       onSelect: (id: string) => {
         adjustMaterial(id, 1);
       },
     });
   };
 
-  const preflightItems: PreflightBadgeItem[] = [];
-  if (data !== null) {
-    preflightItems.push({
-      id: "blueprints",
-      label: uiText(
-        lang,
-        `${data.known_blueprint_count} Blueprints`,
-        `${data.known_blueprint_count} Đồ Phổ`,
-      ),
-      tone: data.known_blueprint_count > 0 ? "ok" : "warn",
-      icon: data.known_blueprint_count > 0 ? "ok" : "warn",
-    });
-    preflightItems.push({
-      id: "materials",
-      label: uiText(
-        lang,
-        `${selectedMaterials.length} Slotted Materials`,
-        `${selectedMaterials.length} Nguyên Liệu`,
-      ),
-      tone: selectedMaterials.length > 0 ? "ok" : "neutral",
-      icon: selectedMaterials.length > 0 ? "ok" : "warn",
-    });
-    preflightItems.push({
-      id: "kiln_state",
-      label:
-        data.active_multi_job !== null
-          ? uiText(lang, `Kiln Step ${data.multi_step_index}`, `Lò Bước ${data.multi_step_index}`)
-          : uiText(lang, "Furnace Idle", "Lò Đang Rảnh"),
-      tone: data.active_multi_job !== null ? "warn" : "ok",
-      icon: data.active_multi_job !== null ? "warn" : "ok",
-    });
-  }
+  const stickyHeader = (
+    <div style={{ display: "flex", flexDirection: "column" }} data-testid="refining-workbench-header">
+      {/* R1 Dark Mahogany Tab Bar */}
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 8,
+          padding: "6px 12px",
+          backgroundColor: "var(--ttd-lacquer-bg)",
+          borderBottom: "2px solid var(--ttd-brass-dim)",
+        }}
+        data-testid="refining-r1-tabs"
+      >
+        <div className="ttd-tab-bar">
+          {REFINING_TABS.map((t, idx) => (
+            <button
+              key={t.id}
+              type="button"
+              className={`ttd-v1-tab ${tab === t.id ? "ttd-v1-tab-active" : ""}`}
+              data-testid={t.testId}
+              onClick={() => {
+                playUiCue("tab_switch");
+                setTab(t.id);
+              }}
+            >
+              <img src={t.icon} alt="" aria-hidden="true" width={16} height={16} decoding="sync" style={{ objectFit: "contain" }} />
+              <span>{idx + 1}. {uiText(lang, t.en, t.vi, t.zh)}</span>
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="ttd-wood-btn"
+          disabled={busyOrLocked}
+          data-testid="btn-refining-pick-material"
+          onClick={handlePickMaterial}
+        >
+          {uiText(
+            lang,
+            `Pick Materials (${selectedMaterials.length})`,
+            `Chọn Nguyên Liệu (${selectedMaterials.length})`,
+            `选择材料 (${selectedMaterials.length})`,
+          )}
+        </button>
+      </div>
+
+      {/* R2 Warm Parchment Context Strip */}
+      {data !== null && (
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 10,
+            padding: "6px 12px",
+            backgroundColor: "var(--ttd-parchment-card)",
+            color: "var(--ttd-ink-dark)",
+            fontSize: "var(--ttd-text-compact)",
+          }}
+          data-testid="refining-r2-context"
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontWeight: 700, color: "var(--ttd-ink-gilt)" }}>
+              <img src={REFINING_FORGE_ICON} alt="" aria-hidden="true" width={16} height={16} decoding="sync" />
+              {uiText(lang, "Artifact & Alchemy Furnace", "Lò Luyện Khí & Luyện Đan", "炼器炼丹炉")}
+            </span>
+            <span>
+              <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Named Blueprints", "Đồ Phổ Danh Bảo", "名器图谱")}: </span>
+              <strong data-testid="refining-blueprint-count">{data.known_blueprint_count}</strong>
+            </span>
+            <span>
+              <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Kiln", "Lò", "炼炉")}: </span>
+              <strong>{activeJobLabel ?? uiText(lang, "Idle", "Rảnh", "空闲")}</strong>
+              {activeJobLabel !== null ? ` · ${uiText(lang, `Step ${data.multi_step_index}`, `Bước ${data.multi_step_index}`, `第${data.multi_step_index}步`)}` : ""}
+            </span>
+          </div>
+
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <span style={{ fontWeight: 700, color: "var(--ttd-ink-gilt)" }} data-testid="refining-balance">
+              <SpiritStoneAmount amount={data.player_balance} mode="icon_unit" size={14} />
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 
   return (
-    <div
-      ref={fxStageRef}
-      className="ttd-parchment-window"
-      style={REFINING_SCREEN_STYLE}
-      data-testid="window-refining"
-    >
-      <div style={{ ...LIST_STACK_STYLE, ...REFINING_SCROLL_STYLE }}>
-        {cmdStatus !== null && (
-          <div
-            style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE}
-            role={cmdStatus.ok ? "status" : "alert"}
-            data-testid="refining-command-status"
-          >
-            {cmdStatus.ok ? cmdStatus.message : formatUserCommandError(cmdStatus, lang)}
-          </div>
-        )}
-
-        {paginatedInv.pageError !== null && (
-          <div
-            style={{ ...ERROR_NOTICE_STYLE, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}
-            role="alert"
-            data-testid="refining-inv-page-error"
-          >
-            <span>
-              {uiText(
-                lang,
-                `Failed to load remaining workshop materials (${paginatedInv.pageError}).`,
-                `Không tải được phần nguyên liệu còn lại (${paginatedInv.pageError}).`,
-                `加载其余炼器材料失败（${paginatedInv.pageError}）。`,
-              )}
-            </span>
-            <button type="button" className="ttd-btn ttd-btn-compact" onClick={paginatedInv.retryPage}>
-              {uiText(lang, "Retry", "Thử lại", "重试")}
-            </button>
-          </div>
-        )}
-
-        {paginatedInv.loadingExtra && (
-          <div style={NOTICE_STYLE} data-testid="refining-inv-loading-extra">
-            {uiText(lang, "Loading remaining workshop inventory...", "Đang tải thêm vật phẩm luyện khí...", "正在加载其余炼器物品...")}
-          </div>
-        )}
-
-        {query.loading && data === null && (
-          <div style={NOTICE_STYLE}>
-            {uiText(lang, "Loading Refining Furnace...", "Đang tải Luyện Đan / Luyện Khí...")}
-          </div>
-        )}
-
-        {query.error !== null && (
-          <div style={ERROR_NOTICE_STYLE} role="alert">
-            {formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}
-          </div>
-        )}
-
-        {data !== null && (
-          <>
-            <IllustratedFrame
-              title={uiText(lang, "Refining & Alchemy Furnace", "Luyện Khí & Đan Lô")}
-              subtitle={uiText(
-                lang,
-                "Forge diagrams, alchemy pills, custom/named artifacts, tempering & natal attunement.",
-                "Rèn theo đồ phổ, luyện đan, rèn danh bảo, tôi luyện và tế luyện bản mệnh.",
-              )}
-              iconUrl={REFINING_FORGE_ICON}
-              bannerId={REFINING_BANNER_ID}
-              compact
-              headerAction={
-                <button
-                  type="button"
-                  className="ttd-btn ttd-btn-compact"
-                  disabled={busyOrLocked}
-                  data-testid="btn-refining-pick-material"
-                  onClick={handlePickMaterial}
-                >
-                  {uiText(
-                    lang,
-                    `Pick Materials (${selectedMaterials.length})`,
-                    `Chọn Nguyên Liệu (${selectedMaterials.length})`,
-                  )}
-                </button>
-              }
+    <FullScreenParchmentShell kind="refining" columnWidth={1440} stickyHeader={stickyHeader}>
+      <div
+        ref={fxStageRef}
+        style={REFINING_SCREEN_STYLE}
+        data-testid="window-refining"
+      >
+        <div style={REFINING_SCROLL_STYLE}>
+          {cmdStatus !== null && (
+            <div
+              style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE}
+              role={cmdStatus.ok ? "status" : "alert"}
+              data-testid="refining-command-status"
             >
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
-                  gap: 6,
-                }}
-              >
-                <div style={KPI_BOX_STYLE}>
-                  <span style={{ ...SUBTLE_LABEL_STYLE, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                    <img src={REFINING_LT_ICON} alt="" aria-hidden="true" width={12} height={12} />
-                    {uiText(lang, "Player Balance", "Linh thạch")}
-                  </span>
-                  <span style={KPI_VALUE_STYLE} data-testid="refining-balance">
-                    {formatLt(data.player_balance)}
-                  </span>
-                </div>
-                <div style={KPI_BOX_STYLE}>
-                  <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Known Blueprints", "Đồ phổ đã học")}</span>
-                  <span style={KPI_VALUE_STYLE} data-testid="refining-blueprint-count">
-                    {data.known_blueprint_count}
-                  </span>
-                </div>
-                <div style={KPI_BOX_STYLE}>
-                  <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Active Kiln Job", "Lò đang chạy")}</span>
-                  <span style={KPI_VALUE_STYLE}>
-                    {activeJobLabel ?? uiText(lang, "Idle", "Rảnh")}
-                  </span>
-                </div>
-                <div style={KPI_BOX_STYLE}>
-                  <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Kiln Step", "Bước hiện tại")}</span>
-                  <span style={KPI_VALUE_STYLE}>{data.multi_step_index}</span>
-                </div>
-              </div>
+              {cmdStatus.ok ? cmdStatus.message : formatUserCommandError(cmdStatus, lang)}
+            </div>
+          )}
 
-              <BuildPreflightStrip
-                items={preflightItems}
-                lang={lang}
-                compact
-                testId="refining-preflight"
-              />
+          {paginatedInv.pageError !== null && (
+            <div
+              style={{ ...ERROR_NOTICE_STYLE, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}
+              role="alert"
+              data-testid="refining-inv-page-error"
+            >
+              <span>
+                {uiText(
+                  lang,
+                  `Failed to load remaining workshop materials (${paginatedInv.pageError}).`,
+                  `Không tải được phần nguyên liệu còn lại (${paginatedInv.pageError}).`,
+                  `加载其余炼器材料失败（${paginatedInv.pageError}）。`,
+                )}
+              </span>
+              <button type="button" className="ttd-wood-btn" onClick={paginatedInv.retryPage}>
+                {uiText(lang, "Retry", "Thử lại", "重试")}
+              </button>
+            </div>
+          )}
 
-              <div style={FILTER_ROW_STYLE}>
-                {REFINING_TABS.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className={`ttd-btn ttd-btn-compact ${tab === t.id ? "ttd-btn-active" : ""}`}
-                    style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
-                    data-testid={t.testId}
-                    onClick={() => {
-                      playUiCue("tab_switch");
-                      setTab(t.id);
-                    }}
-                  >
-                    <img src={t.icon} alt="" aria-hidden="true" width={16} height={16} style={{ objectFit: "contain" }} />
-                    {uiText(lang, t.en, t.vi)}
-                  </button>
-                ))}
-              </div>
-            </IllustratedFrame>
+          {paginatedInv.loadingExtra && (
+            <div style={NOTICE_STYLE} data-testid="refining-inv-loading-extra">
+              {uiText(lang, "Loading remaining workshop inventory...", "Đang tải thêm vật phẩm luyện khí...", "正在加载其余炼器物品...")}
+            </div>
+          )}
 
-            {(tab === "recipes" || tab === "alchemy") && (
-              <RefiningRecipesTab
-                mode={tab === "alchemy" ? "alchemy" : "forge"}
-                recipes={filteredRecipes}
-                blueprintScrolls={blueprintScrolls}
-                selectedMaterials={selectedMaterials}
-                itemById={itemById}
-                onRemoveMaterial={removeMaterial}
-                onFilterChange={setRecipeFilterFolded}
-                customName={customName}
-                onCustomNameCommit={setCustomName}
-                busyCmd={busyOrLocked}
-                lang={lang}
-                onRunAction={runAction}
-              />
-            )}
+          {query.loading && data === null && (
+            <div style={NOTICE_STYLE}>
+              {uiText(lang, "Loading Refining Furnace...", "Đang tải Luyện Đan / Luyện Khí...", "正在加载炼器炼丹炉...")}
+            </div>
+          )}
 
-            {tab === "kiln" && (
-              <RefiningKilnAndNamedTab
-                data={data}
-                ownedTalismans={ownedTalismans}
-                isJobPaused={isJobPaused}
-                selectedMaterials={selectedMaterials}
-                selectedMaterialCounts={selectedMaterialCounts}
-                itemById={itemById}
-                onRemoveMaterial={removeMaterial}
-                onAdjustMaterial={adjustMaterial}
-                onPickMaterial={handlePickMaterial}
-                customName={customName}
-                onCustomNameCommit={setCustomName}
-                busyCmd={busyOrLocked}
-                lang={lang}
-                onRunAction={runAction}
-              />
-            )}
+          {query.error !== null && (
+            <div style={ERROR_NOTICE_STYLE} role="alert">
+              {formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}
+            </div>
+          )}
 
-            {tab === "items" && (
-              <RefiningItemsTab
-                items={data.items}
-                recipes={data.recipes}
-                selectedMaterials={selectedMaterials}
-                busyCmd={busyOrLocked}
-                lang={lang}
-                onRunAction={runAction}
-              />
-            )}
-          </>
-        )}
+          {data !== null && (
+            <>
+              {(tab === "recipes" || tab === "alchemy") && (
+                <RefiningRecipesTab
+                  mode={tab === "alchemy" ? "alchemy" : "forge"}
+                  recipes={filteredRecipes}
+                  playerBalance={data.player_balance}
+                  invItems={invItems}
+                  blueprintScrolls={blueprintScrolls}
+                  selectedMaterials={selectedMaterials}
+                  qualifiedVariantElems={data.qualified_variant_elems}
+                  itemById={itemById}
+                  onPickMaterial={handlePickMaterial}
+                  onAutoFillMaterials={autoFillMaterials}
+                  onClearMaterials={clearMaterials}
+                  onRemoveMaterial={removeMaterial}
+                  onAdjustMaterial={adjustMaterial}
+                  onFilterChange={setRecipeFilterFolded}
+                  customName={customName}
+                  onCustomNameCommit={setCustomName}
+                  busyCmd={busyOrLocked}
+                  lang={lang}
+                  onRunAction={runAction}
+                />
+              )}
+
+              {tab === "kiln" && (
+                <RefiningKilnAndNamedTab
+                  data={data}
+                  ownedTalismans={ownedTalismans}
+                  sealingExhaustionSeasons={talQuery.data?.sealing_exhaustion_seasons ?? 0}
+                  isJobPaused={isJobPaused}
+                  selectedMaterials={selectedMaterials}
+                  selectedMaterialCounts={selectedMaterialCounts}
+                  itemById={itemById}
+                  onRemoveMaterial={removeMaterial}
+                  onAdjustMaterial={adjustMaterial}
+                  onPickMaterial={handlePickMaterial}
+                  customName={customName}
+                  onCustomNameCommit={setCustomName}
+                  busyCmd={busyOrLocked}
+                  lang={lang}
+                  onRunAction={runAction}
+                />
+              )}
+
+              {tab === "items" && (
+                <RefiningItemsTab
+                  items={data.items}
+                  recipes={data.recipes}
+                  selectedMaterials={selectedMaterials}
+                  busyCmd={busyOrLocked}
+                  lang={lang}
+                  onRunAction={runAction}
+                />
+              )}
+            </>
+          )}
+        </div>
       </div>
-    </div>
+    </FullScreenParchmentShell>
   );
 }
 

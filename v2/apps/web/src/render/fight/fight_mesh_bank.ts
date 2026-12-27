@@ -224,6 +224,7 @@ export function createFightMeshBank(scope: ResourceScope, scene: THREE.Scene): F
       uOpacity: { value: 0.62 }, uAbsorbPulse: { value: 0 }, uCrackAmount: { value: 0 },
       uShatterProgress: { value: 0 }, uColourblindDashed: { value: 0 },
       uFrameSize: { value: new THREE.Vector2(240, 320) }, uReducedMotion: { value: 0 },
+      uCalmMode: { value: 0 }, uFlashAllowed: { value: 0 },
       uFacing: { value: side === "A" ? 1 : -1 }, uShellTex: { value: blankTex },
       uUseShellTex: { value: 0 }, uHitUv: { value: new THREE.Vector2(0.66, 0.5) },
       uRippleProgress: { value: 1 }, uRippleStrength: { value: 0 }, uCrackLevel: { value: 0 },
@@ -264,7 +265,7 @@ export function createFightMeshBank(scope: ResourceScope, scene: THREE.Scene): F
 
   register("qiBeam", "vfx_qi_beam", {
     uTime: { value: 0 }, uProgress: { value: 0 }, uOpacity: { value: 0.95 }, uEnergyBoost: { value: 1.3 },
-    uBeamStyle: { value: 0 }, uSeed: { value: 1.2 }, uReducedMotion: { value: 0 },
+    uBeamStyle: { value: 0 }, uSeed: { value: 1.2 }, uReducedMotion: { value: 0 }, uFlashAllowed: { value: 0 },
     uInkColor: { value: new THREE.Vector3(...SEMANTIC_RGB.ink) },
     uMidColor: { value: new THREE.Vector3(...SEMANTIC_RGB.amber) },
     uCoreColor: { value: new THREE.Vector3(...SEMANTIC_RGB.hotIvory) }, uModAlpha: { value: 1 },
@@ -328,6 +329,7 @@ export function createFightMeshBank(scope: ResourceScope, scene: THREE.Scene): F
       uCoreColor: { value: new THREE.Vector3(...SEMANTIC_RGB.hotIvory) },
       uAccentColor: { value: new THREE.Vector3(...SEMANTIC_RGB.amber) },
       uIntensity: { value: 1.1 }, uTime: { value: 0 }, uShimmer: { value: 0.22 },
+      uReducedMotion: { value: 0 }, uFlashAllowed: { value: 0 },
       uAlphaScale: { value: 0.95 }, uModAlpha: { value: 1 },
     }, 1.92 + i * 0.01, 20);
     sprite.mesh.visible = false;

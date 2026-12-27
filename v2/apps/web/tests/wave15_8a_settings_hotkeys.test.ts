@@ -177,11 +177,11 @@ describe("Wave 15 8A Mandatory P1 Regression Tests (Theme Scale, Settings, Audio
       assert.equal(merged.quiet_season_mode, "modal");
       assert.equal(resetDefaultsPatch().letter_hotkeys, true);
 
-      // Verify SettingsModal guards slider drafts on settings prop update (not busy: true -> false) and commits ui_scale on pointer/key/blur.
+      // Verify SettingsModal reconciles slider drafts strictly once !busy and fresh settings arrive (`RC16-8A-P1-04`).
       const modalSrc = fs.readFileSync(path.join(SRC, "ui/settings/SettingsModal.tsx"), "utf8");
-      assert.ok(modalSrc.includes("const settingsUpdated = settings !== prevSettingsRef.current;"));
+      assert.ok(modalSrc.includes("if (busy || settings === prevSettingsRef.current) return;"));
       assert.ok(modalSrc.includes("patchPersistedSettings({ ui_scale:"));
-      assert.ok(modalSrc.includes("Retreat wake preferences saved."));
+      assert.ok(modalSrc.includes('setWakeStatus(res.ok ? tx("Saved."'));
       assert.ok(modalSrc.includes("audioEngine.setBusVolumePct(bus, v)"));
     } finally {
       resetPersistedSettingsCacheForTest();
@@ -191,7 +191,7 @@ describe("Wave 15 8A Mandatory P1 Regression Tests (Theme Scale, Settings, Audio
     }
   });
 
-  it("RC15-8A-P1-03: dispatchWindowCommand(update_settings) persists audio changes & GameMenuAudioStrip guards in-flight drafts", async () => {
+  it("RC15-8A-P1-03: dispatchWindowCommand(update_settings) persists audio changes", async () => {
     const storage = makeMemoryStorage();
     const prevStorage = (globalThis as { localStorage?: unknown }).localStorage;
     const prevWin = (globalThis as { window?: unknown }).window;
@@ -218,10 +218,7 @@ describe("Wave 15 8A Mandatory P1 Regression Tests (Theme Scale, Settings, Audio
       const parsed = JSON.parse(raw) as Record<string, unknown>;
       assert.equal(parsed["audio_mute"], true);
       assert.equal(parsed["audio_master"], 40);
-
-      const stripSrc = fs.readFileSync(path.join(SRC, "ui/overlays/GameMenuAudioStrip.tsx"), "utf8");
-      assert.ok(stripSrc.includes("inFlightCountRef.current > 0"), "must guard in-flight drafts against stale settings props");
-      assert.ok(stripSrc.includes("langRef.current"), "must read live langRef on unmount flush");
+      assert.equal(fs.existsSync(path.join(SRC, "ui/overlays/GameMenuAudioStrip.tsx")), false, "dead GameMenuAudioStrip.tsx was removed in W21-07");
     } finally {
       resetPersistedSettingsCacheForTest();
       (globalThis as { localStorage?: unknown }).localStorage = prevStorage;

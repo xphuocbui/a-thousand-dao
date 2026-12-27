@@ -92,6 +92,8 @@ impl SimHost {
         self.rng = GodotPcg32::from_raw(loaded.rng_state, default_inc);
         self.frontend = loaded.frontend;
         self.session = loaded.session;
+        self.session.year = i64::from(loaded.year);
+        self.session.season = i64::from(loaded.season);
         self.session.seed = loaded.seed.to_string();
         self.session.rng_state = loaded.rng_state.to_string();
         self.session.frontend = merge_frontend_block(&self.frontend, &self.session.frontend);
@@ -121,6 +123,10 @@ impl SimHost {
             let sect_cfg = sim_world::sects::economy::SectEconomyConfig::from_game_data(gd);
             sim_world::sects::economy::seed_investment(&sect_cfg, &mut self.db);
         }
+        if let Some(pid) = crate::actions::parse_person_id(&self.session.player_id) {
+            // RC16-5A-07: hydrate `abode_work_levels`/`abode_works` from v1 `place.qi["layer1"]`.
+            crate::actions::abode_beasts::sync_person_home_works(&mut self.db, pid);
+        }
         if !crate::actions::story::has_real_pending_event(&self.session.pending_event) {
             self.session.pending_event = serde_json::Value::Null;
         }
@@ -131,7 +137,7 @@ impl SimHost {
             if self.observer_mode || self.session.player_id.is_empty() {
                 self.session.pending_event = serde_json::Value::Null;
             }
-        } else if !crate::actions::story::has_real_pending_event(&self.session.pending_event)
+        } else if crate::actions::guards::highest_open_modal(&self.session, &self.db).is_none()
             && let Some(ev) = sim_story::events::pulse::deliver_pending_event(&self.db)
             && crate::actions::story::has_real_pending_event(&ev)
         {

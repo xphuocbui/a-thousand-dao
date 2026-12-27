@@ -5,7 +5,7 @@
 
 use serde_json::Value;
 use sim_core::{PlaceId, SectId, gmath};
-use sim_data::{DataVal, GreatProjectRecord, PlaceRecord};
+use sim_data::GreatProjectRecord;
 use sim_state::{WorldDb, parse_prefixed_id};
 
 use super::great_projects::{
@@ -170,7 +170,7 @@ fn sect_free_level(db: &WorldDb, sid: SectId) -> i64 {
 
 /// Opens or retargets a work order while preserving already-pooled stones (`min(pool_lt, target)`,
 /// `RC6-03-P1-12` / `great_projects_sim.gd:44-52`). Only `close_order` clears `pool_lt`.
-fn open_order(rec: &mut GreatProjectRecord, mode: &str, target: f64) {
+pub(super) fn open_order(rec: &mut GreatProjectRecord, mode: &str, target: f64) {
     rec.work_mode = mode.to_owned();
     rec.target_cost = target;
     rec.pool_lt = rec.pool_lt.clamp(0.0, target.max(0.0));
@@ -189,7 +189,10 @@ pub(super) fn close_order(rec: &mut GreatProjectRecord) {
     rec.pool_lt = 0.0;
     rec.player_pledged_stage = 0;
     rec.seasons_left = 0;
-    rec.work_phase = if rec.stage >= cached_kind_spec(&rec.kind).max_stages {
+    rec.work_phase = if rec.standing_state == STANDING_INTACT
+        && rec.damaged_stage <= 0
+        && rec.stage >= cached_kind_spec(&rec.kind).max_stages
+    {
         "completed"
     } else {
         "idle"
@@ -248,7 +251,7 @@ pub fn ensure_stage_order(db: &mut WorldDb, key: &str) {
             }
             .to_owned();
         }
-        if rec.founder_sect_id.is_none() {
+        if rec.founder_sect_id.as_deref().is_none_or(str::is_empty) {
             rec.founder_sect_id = payer;
         }
     }
@@ -514,7 +517,15 @@ fn found_project(
         let cid = place.continent_id.unwrap_or(i64::MAX);
         for (kind, spec) in &kinds {
             let cost = step_cost(kind, 1, free);
-            if cost > max_cost || !eligible(db, place, spec.eligibility.as_ref(), &specialty) {
+            if cost > max_cost
+                || !is_place_eligible_for_kind(
+                    db,
+                    place,
+                    kind,
+                    spec.eligibility.as_ref(),
+                    &specialty,
+                )
+            {
                 continue;
             }
             let score = affinity(&specialty, place.kind.as_deref().unwrap_or(""), kind);
@@ -567,68 +578,4 @@ fn affinity(specialty: &str, place_kind: &str, kind: &str) -> i64 {
     10 + seat + if matched { 10 } else { 0 }
 }
 
-/// Site rules of `great_projects.json`. Clauses that need tile maps (distances, biomes,
-/// elevation) are not readable from the world records and count as not met.
-fn eligible(db: &WorldDb, place: &PlaceRecord, rule: Option<&DataVal>, specialty: &str) -> bool {
-    let Some(rule) = rule else {
-        return false;
-    };
-    let kind = place.kind.as_deref().unwrap_or("");
-    let has = |v: Option<&DataVal>, want: &str| match v {
-        Some(DataVal::List(items)) => items.iter().any(|i| i.as_str() == Some(want)),
-        _ => false,
-    };
-    if has(rule.get("always_place_kinds"), kind) {
-        return true;
-    }
-    let pk_restricted =
-        matches!(rule.get("place_kinds"), Some(DataVal::List(items)) if !items.is_empty());
-    if pk_restricted && !has(rule.get("place_kinds"), kind) {
-        return false;
-    }
-    if rule.get("require_market").and_then(DataVal::as_bool) == Some(true)
-        && place.market != Some(true)
-    {
-        return false;
-    }
-    let Some(DataVal::List(clauses)) = rule.get("any_of") else {
-        return true;
-    };
-    let truthy = |v: &Option<Value>| match v {
-        Some(Value::Bool(b)) => *b,
-        Some(Value::Null) | None => false,
-        Some(_) => true,
-    };
-    let prov = place
-        .province_id
-        .as_deref()
-        .and_then(|v| parse_prefixed_id::<sim_core::ProvinceId>("v", v))
-        .and_then(|v| db.provinces.get(v));
-    clauses.iter().any(|cl| {
-        if let Some(DataVal::List(kinds)) = cl.get("province_has_place_kind") {
-            return prov.is_some_and(|p| {
-                p.places.iter().any(|pid| {
-                    parse_prefixed_id::<PlaceId>("l", pid)
-                        .and_then(|l| db.places.get(l))
-                        .and_then(|l| l.kind.as_deref())
-                        .is_some_and(|k| kinds.iter().any(|want| want.as_str() == Some(k)))
-                })
-            });
-        }
-        if let Some(flag) = cl.get("place_flag").and_then(DataVal::as_str) {
-            return match flag {
-                "port" => truthy(&place.port),
-                "coast" => truthy(&place.coast),
-                "famous" => place.famous == Some(true),
-                _ => false,
-            };
-        }
-        if let Some(min) = cl.get("place_density_min").and_then(DataVal::as_f64) {
-            return place.density.unwrap_or(0.0) + 1e-9 >= min;
-        }
-        if let Some(min) = cl.get("province_river_tiles_gt").and_then(DataVal::as_f64) {
-            return prov.is_some_and(|p| p.river_tiles.unwrap_or(0) as f64 > min);
-        }
-        has(cl.get("place_kind_in"), kind) || has(cl.get("holder_specialty_in"), specialty)
-    })
-}
+pub use super::great_projects_elig::is_place_eligible_for_kind;

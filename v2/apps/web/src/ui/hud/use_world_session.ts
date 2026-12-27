@@ -3,26 +3,10 @@
  * cached `useView` snapshots, command dispatch, and overlay stack controls.
  */
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
-  CharacterView,
-  Command,
-  FrontendBlock,
-  Locale,
-  MapSnapshotView,
-  ProvinceListView,
-  SettingsPatch,
-  SettingsView,
-  TooltipView,
-  TravelerScope,
-  WireReply,
-  WorldSummaryView,
+  CharacterView, Command, FrontendBlock, Locale, MapSnapshotView, ProvinceListView,
+  SettingsPatch, SettingsView, TooltipView, TravelerScope, WireReply, WorldSummaryView,
 } from "@ttd/bridge-types";
 import { createGameClient, detectClientTransport } from "../../client/create_client.js";
 import { ElectronGameClient } from "../../client/electron_client.js";
@@ -34,61 +18,33 @@ import {
   notifyWindowRuntimeRevision,
   resetWindowRuntimeState,
 } from "../components/window_runtime.js";
-import { saveNamedSlotFromHost } from "../overlays/game_menu_storage.js";
 import { patchPersistedSettings } from "../settings/settings_helpers.js";
 import {
-  DEFAULT_SETTINGS,
-  SHARED_CORE_DATA_FILES,
-  borrowSharedClient,
-  clearSharedRevisionBump,
-  ensureSharedGameDataLoaded,
-  ensureSharedWorldLoaded,
-  getCachedSharedDataText,
-  makePlaceholderTip,
-  makeWireEnvelope,
-  markSharedWorldLoaded,
-  notifySharedRevision,
-  numericProvId,
-  parseWireReply,
-  publishSharedClient,
-  resetSharedSessionCachesIfOwner,
-  setSharedRevisionBump,
-  toWireLocale,
-  waitForSharedClient,
+  DEFAULT_SETTINGS, SHARED_CORE_DATA_FILES, borrowSharedClient, clearSharedRevisionBump,
+  ensureSharedGameDataLoaded, ensureSharedWorldLoaded, getCachedSharedDataText, makePlaceholderTip,
+  makeWireEnvelope, markSharedWorldLoaded, notifySharedRevision, numericProvId, parseWireReply,
+  publishSharedClient, resetSharedSessionCachesIfOwner, setSharedRevisionBump, toWireLocale, waitForSharedClient,
 } from "../shell/shared_session.js";
 import {
-  assertWireReplyOk,
-  buildAdvanceSeasonCommand,
-  executeImportY200,
-  executeSessionCommand,
-  setBoundedTooltip,
+  assertWireReplyOk, buildAdvanceSeasonCommand, executeImportY200, executeSessionCommand, setBoundedTooltip,
 } from "../shell/session_ops.js";
 import { SPEED_INTERVAL_MS } from "../shell/shell_host_helpers.js";
 import type { ObserverSpeed } from "../turn/TurnControls.js";
 import { parseRealmCurves, type RealmCurveSpec } from "./hud_format.js";
 import { PROVINCE_PAGE_SIZE } from "./ProvinceLedgerPanel.js";
 import {
-  SessionMutationQueue,
-  attachElectronClientHandlers,
-  coalescePendingFrontend,
-  coalescePendingSettings,
-  fetchTooltipWithDedup,
-  formatPendingRewardBlockerMessage,
-  isTransientReconnectError,
-  makeTransportError,
-  replayPersistedSettingsToClient,
-  resolveDrainedFrontendBlock,
-  type PendingFrontendEntry,
+  SessionMutationQueue, attachElectronClientHandlers, coalescePendingFrontend, coalescePendingSettings,
+  fetchTooltipWithDedup, formatPendingRewardBlockerMessage, isTransientReconnectError, makeTransportError,
+  replayPersistedSettingsToClient, resolveDrainedFrontendBlock, type PendingFrontendEntry,
 } from "./session_mutation_queue.js";
 import {
-  SimSessionContext,
-  selectActiveTravelerScope,
-  useSimSession,
-  type ActiveOverlayEntry,
-  type AdvanceSeasonOptions,
-  type AdvanceSeasonResult,
-  type SimSessionContextValue,
+  SimSessionContext, selectActiveTravelerScope, useSimSession,
+  type ActiveOverlayEntry, type AdvanceSeasonOptions, type AdvanceSeasonResult, type SimSessionContextValue,
 } from "./world_session_types.js";
+import {
+  dispatchReplyAudioCues, executeAdvanceSeasonRpc, runWebAutosaveRing,
+  shouldAcceptCommittedFrontend, type LiveWorldSaveMeta,
+} from "./web_autosave_helpers.js";
 
 export {
   DEFAULT_SETTINGS, SHARED_CORE_DATA_FILES, SimSessionContext, borrowSharedClient,
@@ -96,6 +52,13 @@ export {
   makePlaceholderTip, notifySharedRevision, numericProvId, useSimSession, waitForSharedClient,
   type ActiveOverlayEntry, type AdvanceSeasonOptions, type AdvanceSeasonResult, type SimSessionContextValue,
 };
+
+/** Formats the post-switch locale status bar label strictly in the newly committed target locale (`RC19-8A-05`). */
+export function formatLocaleSwitchStatus(locale: string): string {
+  const lang: SupportedUiLocale =
+    locale === "vi" || locale === "zh_CN" || locale === PSEUDO_LOCALE ? locale : "en";
+  return `${trUiText(lang, "Locale", "Ngôn ngữ", "语言")}: ${locale}`;
+}
 
 /** Owns the single app-wide `PortGameClient`, cached `useView` snapshots, commands, and overlays. */
 export function useWorldSession() {
@@ -115,7 +78,10 @@ export function useWorldSession() {
   const committedFrontendRevRef = useRef(-1);
   const revisionRef = useRef(0);
   const webAutosaveTickRef = useRef(0);
+  const webAutosaveSlotSeqRef = useRef(0);
   const webDirtyRef = useRef(false);
+  const activeSeedRef = useRef<string>("0");
+  const summaryMetaRef = useRef<LiveWorldSaveMeta>({ year: 0, season: 0, seed: "0" });
 
   const [client, setClient] = useState<PortGameClient | null>(null);
   const [transport, setTransport] = useState(() => detectClientTransport());
@@ -161,11 +127,13 @@ export function useWorldSession() {
     committedFrontendRef.current = null;
     committedFrontendRevRef.current = -1;
     webAutosaveTickRef.current = 0;
+    webAutosaveSlotSeqRef.current = 0;
     webDirtyRef.current = false;
     tooltipCacheRef.current.clear();
     inFlightTooltipsRef.current.clear();
     clearViewCache();
     resetWindowRuntimeState();
+    setErrorMessage(null);
     setWorldResetNonce((n) => n + 1);
     setRevision((r) => r + 1);
   }, []);
@@ -226,15 +194,20 @@ export function useWorldSession() {
             getLocale: () => activeLocaleRef.current,
             replayPersistedSettings: () => replayPersistedSettingsToClient(c, () => cancelled),
           });
+          if (c.isDisposed) {
+            return;
+          }
         }
         publishSharedClient(c);
         setClient(c);
         setTransport(c.transport);
-        setStatusMessage(`${txStatus("Connected", "Đã kết nối", "已连接")} (${c.transport})`);
+        if (!reconnectingRef.current) {
+          setStatusMessage(`${txStatus("Connected", "Đã kết nối", "已连接")} (${c.transport})`);
+        }
         setRevision((r) => r + 1);
         mutationQueueRef.current.pause();
         void ensureSharedGameDataLoaded((msg) => {
-          if (!cancelled) setStatusMessage(msg);
+          if (!cancelled && !reconnectingRef.current) setStatusMessage(msg);
         })
           .then(async () => {
             if (cancelled || reconnectingRef.current) return;
@@ -252,9 +225,9 @@ export function useWorldSession() {
             setStatusMessage(txStatus("Data load failed", "Tải dữ liệu thất bại", "数据加载失败"));
           })
           .finally(() => {
-            if (!reconnectingRef.current) {
+            if (!cancelled && !reconnectingRef.current) {
               mutationQueueRef.current.resume();
-              if (!cancelled && !mutationQueueRef.current.isRunning) {
+              if (!mutationQueueRef.current.isRunning) {
                 drainQueuedMutationsRef.current();
               }
             }
@@ -333,6 +306,13 @@ export function useWorldSession() {
             setStatusMessage,
           );
           if (reply.kind === "error" || reply.kind === "sim_fault") return reply;
+          setErrorMessage(null);
+          if (reply.kind === "action_ack" || reply.kind === "season_report") {
+            dispatchReplyAudioCues(reply.audio_cues);
+          }
+          if (command.kind === "new_game") {
+            activeSeedRef.current = command.seed;
+          }
           if (replacedWorld) {
             markSharedWorldLoaded(true);
             setProvinceOffset(0);
@@ -373,31 +353,40 @@ export function useWorldSession() {
 
   const summaryFrontendRef = useRef<FrontendBlock | null>(null);
   summaryFrontendRef.current = summary?.frontend ?? null;
+  if (summary !== null) {
+    summaryMetaRef.current = { year: summary.year, season: summary.season, seed: activeSeedRef.current };
+  }
   revisionRef.current = revision;
   if (
     summary?.frontend !== undefined &&
-    (committedFrontendRef.current === null || revision > committedFrontendRevRef.current)
+    shouldAcceptCommittedFrontend(
+      summaryView.isStale,
+      summaryView.revision,
+      committedFrontendRevRef.current,
+      committedFrontendRef.current !== null,
+    )
   ) {
     committedFrontendRef.current = summary.frontend;
+    committedFrontendRevRef.current = summaryView.revision ?? revision;
   }
 
-  const triggerWebAutosave = useCallback(async (slotNum: number): Promise<void> => {
-    const c = clientRef.current;
-    if (c === null || c.transport === "electron" || !webDirtyRef.current) return;
-    webDirtyRef.current = false;
-    const slotId = `autosave_${((Math.max(1, slotNum) - 1) % 3) + 1}`;
-    await saveNamedSlotFromHost(
-      async (sid, lbl) => {
-        const res = await c.post(makeWireEnvelope({ kind: "command", command: { kind: "save_to_slot", slot_id: sid, label: lbl }, locale: "en" }, "en"));
-        return res.ok ? (parseWireReply(res.payloadJson) as { kind: string; ttd2_base64?: string }) : { kind: "error" };
-      },
-      slotId, `Autosave Y${summary?.year ?? 0}`, summary?.year ?? 0, summary?.season ?? 0,
-    ).catch(() => undefined);
-  }, [summary?.season, summary?.year]);
+  const triggerWebAutosave = useCallback(
+    (serialize = true): Promise<boolean> =>
+      runWebAutosaveRing({
+        getClient: () => clientRef.current,
+        getMeta: () => summaryMetaRef.current,
+        isDirty: () => webDirtyRef.current,
+        setDirty: (d) => { webDirtyRef.current = d; },
+        nextSlotSeq: () => ++webAutosaveSlotSeqRef.current,
+        mutationQueue: mutationQueueRef.current,
+        serialize,
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
-    const onPageHide = (): void => { void triggerWebAutosave(webAutosaveTickRef.current + 1); };
+    const onPageHide = (): void => { void triggerWebAutosave(false); };
     window.addEventListener("pagehide", onPageHide);
     return () => window.removeEventListener("pagehide", onPageHide);
   }, [triggerWebAutosave]);
@@ -407,7 +396,7 @@ export function useWorldSession() {
       const c = clientRef.current;
       if (c === null) return;
       const latestBase = committedFrontendRef.current ?? summaryFrontendRef.current;
-      if (busyRef.current || reconnectingRef.current || mutationQueueRef.current.isRunning) {
+      if (busyRef.current || reconnectingRef.current || mutationQueueRef.current.isRunning || mutationQueueRef.current.isPaused) {
         pendingFrontendRef.current = coalescePendingFrontend(
           pendingFrontendRef.current,
           next,
@@ -455,7 +444,7 @@ export function useWorldSession() {
     async (patch: SettingsPatch): Promise<void> => {
       const c = clientRef.current;
       if (c === null) return;
-      if (busyRef.current || reconnectingRef.current || mutationQueueRef.current.isRunning) {
+      if (busyRef.current || reconnectingRef.current || mutationQueueRef.current.isRunning || mutationQueueRef.current.isPaused) {
         pendingSettingsRef.current = coalescePendingSettings(pendingSettingsRef.current, patch);
         return;
       }
@@ -479,7 +468,9 @@ export function useWorldSession() {
           void patchPersistedSettings(reply.kind === "settings" ? reply : effectivePatch);
           bumpRevision();
           if (effectivePatch.locale !== null && effectivePatch.locale !== undefined && effectivePatch.locale.length > 0) {
-            setStatusMessage(`${txStatus("Locale", "Ngôn ngữ", "语言")}: ${effectivePatch.locale}`);
+            const nextLocale = effectivePatch.locale;
+            activeLocaleRef.current = nextLocale;
+            setStatusMessage(formatLocaleSwitchStatus(nextLocale));
           }
         } catch (err: unknown) {
           if (!isTransientReconnectError(err) && !reconnectingRef.current) {
@@ -491,11 +482,11 @@ export function useWorldSession() {
         }
       });
     },
-    [activeLocale, bumpRevision, txStatus],
+    [activeLocale, bumpRevision],
   );
 
   drainQueuedMutationsRef.current = () => {
-    if (busyRef.current || reconnectingRef.current || mutationQueueRef.current.isRunning) return;
+    if (busyRef.current || reconnectingRef.current || mutationQueueRef.current.isRunning || mutationQueueRef.current.isPaused) return;
     if (pendingSettingsRef.current !== null) {
       const nextPatch = pendingSettingsRef.current;
       pendingSettingsRef.current = null;
@@ -533,7 +524,7 @@ export function useWorldSession() {
   const advanceSeason = useCallback(
     async (options?: AdvanceSeasonOptions): Promise<AdvanceSeasonResult> => {
       if (clientRef.current === null) return "stopped";
-      if (busyRef.current || reconnectingRef.current) return "busy";
+      if (busyRef.current || reconnectingRef.current || mutationQueueRef.current.isPaused) return "busy";
       return mutationQueueRef.current.enqueue(async (): Promise<AdvanceSeasonResult> => {
         const c = clientRef.current;
         if (c === null) return "stopped";
@@ -544,35 +535,35 @@ export function useWorldSession() {
             options?.focusVerb ?? "cultivate",
             options?.targetId ?? null,
           );
-          const res = await c.post(makeWireEnvelope({ kind: "command", command, locale: wireLocale }, wireLocale));
-          if (!res.ok) {
-            const errWithDomain = res.error as SimErrorWithDomain;
-            const blockerMsg = formatPendingRewardBlockerMessage(errWithDomain.domainCode, activeLocaleRef.current);
-            if (blockerMsg !== null) { setErrorMessage(blockerMsg); setStatusMessage(blockerMsg); bumpRevision(); return "stopped"; }
-            throw makeTransportError(errWithDomain);
-          }
-          const reply = parseWireReply(res.payloadJson);
-          const replyBlockerMsg = reply.kind === "error" ? formatPendingRewardBlockerMessage(reply.error.code, activeLocaleRef.current) : null;
-          if (replyBlockerMsg !== null) { setErrorMessage(replyBlockerMsg); setStatusMessage(replyBlockerMsg); bumpRevision(); return "stopped"; }
-          assertWireReplyOk(reply);
-          webDirtyRef.current = true;
-          webAutosaveTickRef.current += 1;
-          bumpRevision();
-          if (c.transport !== "electron" && webAutosaveTickRef.current % 4 === 0) {
-            void triggerWebAutosave(Math.floor(webAutosaveTickRef.current / 4));
-          }
-          if (reply.kind === "season_report" && reply.blocker !== null) {
-            setStatusMessage(`${txStatus("Paused", "Tạm dừng", "已暂停")}: ${reply.blocker.title}`);
-            return "stopped";
-          }
-          return "ok";
+          const out = await executeAdvanceSeasonRpc({
+            client: c,
+            command,
+            wireLocale,
+            activeLocale: activeLocaleRef.current,
+            spoilerSafeDefault: summaryFrontendRef.current?.observer_auto_pause.spoiler_safe_duels ?? true,
+            isReconnecting: () => reconnectingRef.current,
+            formatBlocker: formatPendingRewardBlockerMessage,
+            txPaused: () => txStatus("Paused", "Tạm dừng", "已暂停"),
+            onMeta: (year, season) => { summaryMetaRef.current = { ...summaryMetaRef.current, year, season }; },
+            onDirtyTick: () => {
+              webDirtyRef.current = true;
+              webAutosaveTickRef.current += 1;
+              if (c.transport !== "electron" && webAutosaveTickRef.current % 4 === 0) {
+                void triggerWebAutosave(true);
+              }
+            },
+            onBumpRevision: bumpRevision,
+            onError: setErrorMessage,
+            onStatus: setStatusMessage,
+          });
+          return out;
         } catch (err: unknown) {
           if (!isTransientReconnectError(err) && !reconnectingRef.current) setErrorMessage(err instanceof Error ? err.message : String(err));
           return "stopped";
         } finally { busyRef.current = false; setBusy(false); }
       });
     },
-    [bumpRevision, txStatus, wireLocale],
+    [bumpRevision, triggerWebAutosave, txStatus, wireLocale],
   );
 
   const clearErrorMessage = useCallback(() => { setErrorMessage(null); }, []);
@@ -583,7 +574,7 @@ export function useWorldSession() {
 
   return {
     client, contextValue, canImport: client !== null, transport, revision, worldResetNonce,
-    setObserverModeActive, bumpRevision, postCommand, openOverlay, closeOverlay, activeOverlays,
+    observerModeActive, setObserverModeActive, bumpRevision, postCommand, openOverlay, closeOverlay, activeOverlays,
     provinceOffset, setProvinceOffset, busy, statusMessage, setStatusMessage, errorMessage, clearErrorMessage,
     settings, activeLocale, summary, activeLens, activeSpeed, travelerScope,
     mapSnapshot: mapView.data, provinces: provincesView.data, playerView: hasPlayer ? playerViewState.data : null,

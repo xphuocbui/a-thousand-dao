@@ -88,6 +88,17 @@ pub fn has_divine_checkpoint(host_uid: u64, session: &SessionState) -> bool {
         .unwrap_or(false)
 }
 
+/// Returns `(year, decree_label)` for the active in-memory divine checkpoint (`IC-W16-M3-INT-03`).
+#[must_use]
+pub(crate) fn checkpoint_meta(host_uid: u64, session: &SessionState) -> Option<(i32, String)> {
+    let token = read_checkpoint_token(session)?;
+    checkpoint_store()
+        .lock()
+        .ok()?
+        .get(&(host_uid, token))
+        .map(|snap| (snap.year, snap.decree_label.clone()))
+}
+
 /// Evicts all in-memory divine checkpoints belonging to `host_uid` (call on NewGame/load/drop).
 pub(crate) fn clear_checkpoints_for_host(host_uid: u64) {
     if let Ok(mut store) = checkpoint_store().lock() {

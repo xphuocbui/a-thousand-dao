@@ -1,10 +1,11 @@
 //! Honest 35-check evaluation, checkpoint decode timing, and multi-seed aggregation.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::io::Write;
 
 use serde_json::Value;
 use sim_core::{SimError, SimResult, gmath};
-use sim_state::WorldDb;
+use sim_state::{SessionState, WorldDb};
 
 use super::{SOAK_PASS_CHECK_NAMES, SeedSoakReport, SoakConfig, SoakEnvelopeReport};
 use crate::save_world::decode_world_ttd2;
@@ -62,17 +63,19 @@ pub fn compute_arc_timeout_pct(db: &WorldDb) -> (Option<f64>, usize) {
     }
     (Some((timed_out as f64) * 100.0 / (closed as f64)), closed)
 }
-/// Lowercase name tokens (persons, sects, places; length >= 3) used to mask entities in
-/// headline statistics (`RC15-5B-13`).
+/// Full lowercase entity names (persons, sects, places) used for phrase-level entity masking
+/// in headline stem statistics (`RC16-5B-05`: never splits into single generic Vietnamese words!).
 #[must_use]
 pub fn collect_name_tokens(db: &WorldDb) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     let mut add = |name: &str| {
-        for t in name.to_lowercase().split_whitespace() {
-            let t = t.trim_matches(|c: char| !c.is_alphanumeric());
-            if t.chars().count() >= 3 {
-                out.insert(t.to_owned());
-            }
+        let norm = name.trim().to_lowercase();
+        if norm.is_empty() {
+            return;
+        }
+        let words = norm.split_whitespace().count();
+        if words >= 2 || norm.chars().count() >= 4 {
+            out.insert(norm);
         }
     };
     for (_, p) in db.people.iter() {
@@ -85,6 +88,54 @@ pub fn collect_name_tokens(db: &WorldDb) -> BTreeSet<String> {
         add(&pl.name);
     }
     out
+}
+
+/// Replaces whole-phrase occurrences of entity names in `line` with `<name>`, matching longest
+/// phrases first at word boundaries so generic Vietnamese words are never corrupted (`RC16-5B-05`).
+#[must_use]
+pub fn mask_entity_phrases(line: &str, phrases: &[String]) -> String {
+    if line.is_empty() || phrases.is_empty() {
+        return line.to_lowercase();
+    }
+    let mut sorted: Vec<String> = phrases
+        .iter()
+        .map(|p| p.trim().to_lowercase())
+        .filter(|p| !p.is_empty())
+        .collect();
+    sorted.sort_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
+    sorted.dedup();
+
+    let mut cur = line.to_lowercase();
+    for pat in &sorted {
+        if !cur.contains(pat.as_str()) {
+            continue;
+        }
+        let mut next = String::with_capacity(cur.len());
+        let mut rest = cur.as_str();
+        while let Some(pos) = rest.find(pat.as_str()) {
+            let before_ok = rest[..pos]
+                .chars()
+                .next_back()
+                .is_none_or(|c| !c.is_alphanumeric());
+            let after_idx = pos + pat.len();
+            let after_ok = rest[after_idx..]
+                .chars()
+                .next()
+                .is_none_or(|c| !c.is_alphanumeric());
+            if before_ok && after_ok {
+                next.push_str(&rest[..pos]);
+                next.push_str("<name>");
+                rest = &rest[after_idx..];
+            } else {
+                let step = rest[pos..].chars().next().map_or(1, char::len_utf8);
+                next.push_str(&rest[..pos + step]);
+                rest = &rest[pos + step..];
+            }
+        }
+        next.push_str(rest);
+        cur = next;
+    }
+    cur
 }
 
 /// Full oracle prose-entropy metrics (`phase4_gate2_soak.gd:1250-1360`, `RC14-5B-21`).
@@ -121,33 +172,28 @@ fn normalized_shannon_entropy<K>(counts: &BTreeMap<K, usize>, total: usize) -> f
 /// top-10 stem share, and distinct 3-word stem count (`RC14-5B-21`).
 #[must_use]
 pub fn compute_headline_stats(headlines: &[String]) -> HeadlineStats {
-    compute_headline_stats_masked(headlines, &BTreeSet::new())
+    compute_headline_stats_with_masked_stems(headlines, headlines)
 }
 
-/// Normalizes one headline for stem/duplicate statistics: lowercases, splits on whitespace and
-/// the oracle separators `, ; : — . ( )`, and masks known person/sect/place name tokens
-/// (`phase4_gate2_soak.gd:1170-1290`, `RC15-5B-13`).
-fn normalized_tokens(line: &str, names: &BTreeSet<String>) -> Vec<String> {
+/// Normalizes one headline into lowercase tokens split on whitespace and oracle separators
+/// `, ; : — . ( )` (`phase4_gate2_soak.gd:1170-1290`).
+fn raw_normalized_tokens(line: &str) -> Vec<String> {
     line.to_lowercase()
         .split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | ':' | '—' | '.' | '(' | ')'))
         .filter(|t| !t.is_empty())
-        .map(|t| {
-            if names.contains(t) {
-                "<name>".to_owned()
-            } else {
-                t.to_owned()
-            }
-        })
+        .map(str::to_owned)
         .collect()
 }
 
-/// [`compute_headline_stats`] with entity masking: `names` holds lowercase name tokens.
+/// Oracle `_measure_prose_corpus` (`phase4_gate2_soak.gd:1278-1290`, `RC16-5B-05`):
+/// keys `exact` counts (`exact_dup_ratio`, `h_headline`) strictly on RAW unmasked normalized
+/// headlines and applies entity masking ONLY to 3-word `stem` counts.
 #[must_use]
-pub fn compute_headline_stats_masked(
-    headlines: &[String],
-    names: &BTreeSet<String>,
+pub fn compute_headline_stats_with_masked_stems(
+    raw_headlines: &[String],
+    masked_for_stems: &[String],
 ) -> HeadlineStats {
-    let n = headlines.len();
+    let n = raw_headlines.len();
     if n == 0 {
         return HeadlineStats::default();
     }
@@ -157,10 +203,19 @@ pub fn compute_headline_stats_masked(
     let use_slice = n > 2500;
     let mut next_si = 0usize;
     let mut next_idx = if use_slice { Some(0usize) } else { None };
-    for (i, line) in headlines.iter().enumerate() {
-        let toks = normalized_tokens(line, names);
-        *exact.entry(toks.join(" ")).or_insert(0) += 1;
-        let stem: String = toks.iter().take(3).cloned().collect::<Vec<_>>().join(" ");
+    for (i, raw_line) in raw_headlines.iter().enumerate() {
+        let raw_toks = raw_normalized_tokens(raw_line);
+        *exact.entry(raw_toks.join(" ")).or_insert(0) += 1;
+        let stem_src = masked_for_stems
+            .get(i)
+            .map_or(raw_line.as_str(), String::as_str);
+        let stem_toks = raw_normalized_tokens(stem_src);
+        let stem: String = stem_toks
+            .iter()
+            .take(3)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(" ");
         *stems.entry(stem.clone()).or_insert(0) += 1;
         while next_idx == Some(i) {
             *slice_stems.entry(stem.clone()).or_insert(0) += 1;
@@ -208,6 +263,24 @@ pub fn compute_headline_stats_masked(
         top10_stem_ratio: (top10 as f64) / total,
         distinct_stems: stems.len(),
     }
+}
+
+/// [`compute_headline_stats`] with phrase-level entity masking on stems only (`RC16-5B-05`):
+/// `exact` counts remain unmasked; `names` holds entity phrases masked strictly for 3-word stems.
+#[must_use]
+pub fn compute_headline_stats_masked(
+    headlines: &[String],
+    names: &BTreeSet<String>,
+) -> HeadlineStats {
+    if names.is_empty() {
+        return compute_headline_stats_with_masked_stems(headlines, headlines);
+    }
+    let phrases: Vec<String> = names.iter().cloned().collect();
+    let masked: Vec<String> = headlines
+        .iter()
+        .map(|line| mask_entity_phrases(line, &phrases))
+        .collect();
+    compute_headline_stats_with_masked_stems(headlines, &masked)
 }
 
 /// Records measured checkpoint decode latency (in seconds) and updates `pass_load_le_2s`.
@@ -422,4 +495,136 @@ pub fn aggregate_soak_reports(reports: &[SeedSoakReport], cfg: &SoakConfig) -> S
         checks,
         seed_reports: reports.to_vec(),
     }
+}
+
+struct ByteCountWriter(usize);
+
+impl Write for ByteCountWriter {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0 = self.0.saturating_add(buf.len());
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+fn strip_nulls_deep(v: &mut Value) {
+    match v {
+        Value::Object(map) => {
+            map.retain(|_, val| !val.is_null());
+            for val in map.values_mut() {
+                strip_nulls_deep(val);
+            }
+        }
+        Value::Array(arr) => {
+            for val in arr.iter_mut() {
+                strip_nulls_deep(val);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn write_sparse_json<T: serde::Serialize>(w: &mut ByteCountWriter, val: &T) {
+    if let Ok(mut v) = serde_json::to_value(val) {
+        strip_nulls_deep(&mut v);
+        let _ = serde_json::to_writer(w, &v);
+    }
+}
+
+/// Measures the REAL deep-sparse serialized UTF-8 JSON size across all `WorldDb` tables + `session`
+/// including outer table keys and structural JSON delimiters (`RC5B-P2-05`).
+pub(crate) fn measure_save_utf8_bytes(db: &WorldDb, session: &SessionState) -> usize {
+    let mut w = ByteCountWriter(2);
+    let mut write_table = |key: &str, count: usize, f: &mut dyn FnMut(&mut ByteCountWriter)| {
+        w.0 += key.len() + 6 + count.saturating_sub(1);
+        f(&mut w);
+    };
+    write_table("people", db.people.len(), &mut |bw| {
+        for (_, p) in db.people.iter() {
+            write_sparse_json(bw, p);
+        }
+    });
+    write_table("items", db.items.len(), &mut |bw| {
+        for (_, it) in db.items.iter() {
+            write_sparse_json(bw, it);
+        }
+    });
+    write_table("places", db.places.len(), &mut |bw| {
+        for (_, pl) in db.places.iter() {
+            write_sparse_json(bw, pl);
+        }
+    });
+    write_table("provinces", db.provinces.len(), &mut |bw| {
+        for (_, pr) in db.provinces.iter() {
+            write_sparse_json(bw, pr);
+        }
+    });
+    write_table("sects", db.sects.len(), &mut |bw| {
+        for (_, s) in db.sects.iter() {
+            write_sparse_json(bw, s);
+        }
+    });
+    write_table("regions", db.regions.len(), &mut |bw| {
+        for (_, r) in db.regions.iter() {
+            write_sparse_json(bw, r);
+        }
+    });
+    write_table("ties", db.ties.len(), &mut |bw| {
+        for (_, t) in db.ties.iter() {
+            write_sparse_json(bw, t);
+        }
+    });
+    write_table("events", db.events.len(), &mut |bw| {
+        for (_, ev) in db.events.iter() {
+            write_sparse_json(bw, ev);
+        }
+    });
+    write_table("ratings", db.ratings.len(), &mut |bw| {
+        for (_, rt) in db.ratings.iter() {
+            write_sparse_json(bw, rt);
+        }
+    });
+    write_table("markets", db.markets.len(), &mut |bw| {
+        for (_, mk) in db.markets.iter() {
+            write_sparse_json(bw, mk);
+        }
+    });
+    write_table("great_projects", db.great_projects.len(), &mut |bw| {
+        for (_, gp) in db.great_projects.iter() {
+            write_sparse_json(bw, gp);
+        }
+    });
+    write_table("auctions", db.auctions.len(), &mut |bw| {
+        for (_, auc) in db.auctions.iter() {
+            write_sparse_json(bw, auc);
+        }
+    });
+    write_table("standing", db.standing.len(), &mut |bw| {
+        for (_, st) in db.standing.iter() {
+            write_sparse_json(bw, st);
+        }
+    });
+    for (k, val_fn) in [
+        (
+            "world",
+            (&|bw: &mut ByteCountWriter| write_sparse_json(bw, &db.world))
+                as &dyn Fn(&mut ByteCountWriter),
+        ),
+        ("ledger", &|bw| write_sparse_json(bw, &db.ledger)),
+        ("event_store", &|bw| write_sparse_json(bw, &db.event_store)),
+        ("quests", &|bw| write_sparse_json(bw, &db.quests)),
+        ("quest_boards", &|bw| {
+            write_sparse_json(bw, &db.quest_boards)
+        }),
+        ("quest_meta", &|bw| write_sparse_json(bw, &db.quest_meta)),
+        ("next_ids", &|bw| write_sparse_json(bw, &db.next_ids)),
+        ("session", &|bw| write_sparse_json(bw, session)),
+    ] {
+        w.0 += k.len() + 4;
+        val_fn(&mut w);
+    }
+    w.0
 }

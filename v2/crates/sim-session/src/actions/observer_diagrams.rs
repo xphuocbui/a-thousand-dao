@@ -315,6 +315,20 @@ pub fn place_diagram_art(
         if diag.level <= 0 {
             diag.level = 1;
         }
+        // RC19-5A-01: preserve pre-existing v1 `placement` entries before resizing `slots`.
+        if diag.slots.is_empty() && !diag.placement.is_empty() {
+            diag.slots = diag
+                .placement
+                .iter()
+                .map(|raw| {
+                    let s = raw.trim();
+                    sim_data::records_entities::DiagramSlotRecord {
+                        art_id: (!s.is_empty()).then(|| s.to_owned()),
+                        condition: None,
+                    }
+                })
+                .collect();
+        }
         let idx = slot_index as usize;
         if diag.slots.len() <= idx {
             diag.slots.resize(
@@ -459,6 +473,7 @@ pub fn raise_diagram(diagram_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
             }
         }
     }
+    let _ = sim_story::quests::on_formation_crafted(ctx.db, pid, ctx.abs_season());
     ack(
         "raise_diagram",
         format!("diagram {diagram_id} raised to Lv.{next_lv} ({cost:.0} LT)"),

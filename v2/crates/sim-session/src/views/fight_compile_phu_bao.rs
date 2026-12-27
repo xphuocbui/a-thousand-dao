@@ -418,23 +418,27 @@ pub(super) fn resolve_slot_guards(g: &GuardLookup<'_>) -> (Vec<Value>, bool) {
 }
 
 /// Port of v1 `FighterCompiler::_apply_npc_pill_belt` (`fighter_compiler.gd:718-769`, `RC14-5C-06`).
-/// Applied in ranking mode too (`RC15-5C-14`); callers skip it for blind fights, pure arenas, and tribulations.
+/// Applied in ranking mode too (`RC15-5C-14`), while skipping persisted `fight_prep["pill"]` when
+/// `for_ranking == true` (`RC16-5C-13`); callers skip it for blind fights, pure arenas, and tribulations.
 pub(super) fn apply_npc_pill_belt(
     person: &PersonRecord,
     held_effects: &[String],
     tech_effects: &[Value],
     realm_idx: usize,
+    for_ranking: bool,
     out: &mut Value,
 ) {
-    let prep_pill = person
-        .extras
-        .get("fight_prep")
-        .and_then(|fp| fp.get("pill"))
-        .or_else(|| person.extras.get("pill"))
-        .filter(|v| v.as_object().is_some_and(|m| !m.is_empty()));
-    if let Some(pp) = prep_pill {
-        out["pill"] = pp.clone();
-        return;
+    if !for_ranking {
+        let prep_pill = person
+            .extras
+            .get("fight_prep")
+            .and_then(|fp| fp.get("pill"))
+            .or_else(|| person.extras.get("pill"))
+            .filter(|v| v.as_object().is_some_and(|m| !m.is_empty()));
+        if let Some(pp) = prep_pill {
+            out["pill"] = pp.clone();
+            return;
+        }
     }
     if out.get("pill").is_some() || person.is_player {
         return;
@@ -540,19 +544,47 @@ pub(super) fn has_slotted_shield_ward(
             let Some(obj) = raw_st.as_object() else {
                 continue;
             };
-            let tpl = obj
-                .get("template_id")
-                .or_else(|| obj.get("template"))
+            // RC16-5C-28: whenever `item_id` is present, ALWAYS verify live owned stock BEFORE
+            // trusting cached `template_id` so depleted/sold/reserved shield talismans never pass.
+            let iid = obj
+                .get("item_id")
                 .and_then(Value::as_str)
-                .filter(|s| !s.is_empty())
-                .or_else(|| {
-                    let iid = obj.get("item_id").and_then(Value::as_str)?;
-                    owned_items
+                .map(str::trim)
+                .filter(|s| !s.is_empty());
+            let tpl = if let Some(item_id) = iid {
+                let Some(live_it) = owned_items
+                    .iter()
+                    .find(|x| x.id == item_id && is_live_tal(x))
+                else {
+                    continue;
+                };
+                item_template_id(live_it)
+                    .or_else(|| {
+                        obj.get("template_id")
+                            .or_else(|| obj.get("template"))
+                            .and_then(Value::as_str)
+                            .filter(|s| !s.is_empty())
+                    })
+                    .unwrap_or("")
+            } else {
+                let raw_tpl = obj
+                    .get("template_id")
+                    .or_else(|| obj.get("template"))
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or("");
+                if raw_tpl.is_empty() {
+                    continue;
+                }
+                if person.is_player
+                    && !owned_items
                         .iter()
-                        .find(|x| x.id == iid && is_live_tal(x))
-                        .and_then(item_template_id)
-                })
-                .unwrap_or("");
+                        .any(|x| is_live_tal(x) && item_template_id(x) == Some(raw_tpl))
+                {
+                    continue;
+                }
+                raw_tpl
+            };
             if !tpl.is_empty() && tal_has_shield(tpl) {
                 return true;
             }

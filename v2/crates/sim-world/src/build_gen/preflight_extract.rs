@@ -14,7 +14,8 @@ use super::preflight::{
     analyze_ex,
 };
 use super::preflight_clocks::{
-    PreflightStatOverride, dv_f64, dv_str, resolve_art_from_lib, short_eff_name,
+    PreflightStatOverride, dv_f64, dv_str, equipped_item_ids, named_item_sources,
+    resolve_art_from_lib, short_eff_name,
 };
 
 /// Runs pure preflight analysis on a [`PreflightInput`] + [`PreflightContext`],
@@ -122,14 +123,17 @@ pub fn analyze_person(
         }
     }
 
-    // 3. Dao Do cluster masteries -> held effects.
+    // 3. Dao Do cluster masteries -> held effects (values are option IDs; keys are numeric cluster IDs).
     if let Some(Value::Object(mmap)) = person.dao_do_masteries.as_ref() {
-        for (gid, opt_v) in mmap {
+        for opt_v in mmap.values() {
             let Some(opt_id) = opt_v.as_str() else {
                 continue;
             };
-            if let Some(grp) = gd.dao_do_masteries.groups.get(gid)
-                && let Some(opt) = grp.options.iter().find(|o| o.id == opt_id)
+            if let Some(opt) = gd
+                .dao_do_masteries
+                .groups
+                .values()
+                .find_map(|grp| grp.options.iter().find(|o| o.id == opt_id))
                 && !opt.effect.is_empty()
             {
                 add_eff(&opt.effect);
@@ -233,13 +237,8 @@ pub fn analyze_person(
     }
 
     // 5. Equipped items (named + rolled) from WorldDb.
-    if let Some(world) = db
-        && let Some(Value::Array(eq)) = person.equipped.as_ref()
-    {
-        for raw_id in eq {
-            let Some(iid_s) = raw_id.as_str() else {
-                continue;
-            };
+    if let Some(world) = db {
+        for iid_s in equipped_item_ids(person.equipped.as_ref()) {
             let Some(rec) = iid_s
                 .parse::<ItemId>()
                 .ok()
@@ -255,9 +254,9 @@ pub fn analyze_person(
                 .to_owned();
             let named_id = rec.named.as_deref().unwrap_or("");
             if !named_id.is_empty()
-                && let Some(it_lib) = gd.combat_items.get_by_key(named_id)
+                && let Some((arts, modifiers, effects)) = named_item_sources(gd, named_id)
             {
-                for av in &it_lib.arts {
+                for av in arts {
                     let aids = av.as_str().unwrap_or("");
                     if !aids.is_empty() && !seen_arts.iter().any(|s| s == aids) {
                         seen_arts.push(aids.to_owned());
@@ -266,7 +265,7 @@ pub fn analyze_person(
                             .push(resolve_art_from_lib(aids, gd, false, false));
                     }
                 }
-                for m in &it_lib.modifiers {
+                for m in modifiers {
                     if m.scope.is_empty() {
                         add_unscoped(&mut ctx.unscoped_stats, &m.key, m.value);
                     } else {
@@ -280,7 +279,7 @@ pub fn analyze_person(
                         });
                     }
                 }
-                for ef in &it_lib.effects {
+                for ef in effects {
                     if let Some(s) = ef.as_str() {
                         add_eff(s);
                     } else if let DataVal::Map(m) = ef {

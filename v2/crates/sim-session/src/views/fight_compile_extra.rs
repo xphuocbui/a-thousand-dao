@@ -714,3 +714,52 @@ pub(crate) fn diagram_open_node_count(diag_def: &sim_data::DiagramDef, level: i6
 pub(crate) fn diagram_slot_count_u32(diag_def: &sim_data::DiagramDef) -> u32 {
     diagram_node_list(diag_def).map_or(3, |l| len_u32(l.len()))
 }
+
+/// Resolves effective combat talisman tier per oracle `talismans.gd:2734-2742` (`RC16-5C-05`):
+/// `tier_mode == "fixed"` keeps its `fixed_tier` even above `realm_index` (e.g., `than_hanh`),
+/// while scaled talismans exceeding `realm_index` are rejected (`None`), never clamped down.
+pub(super) fn resolve_combat_talisman_tier(
+    tdef: &sim_data::TalismanDef,
+    raw_tier: i64,
+    realm_idx: i64,
+    max_r: i64,
+) -> Option<i64> {
+    if tdef.fields.get("tier_mode").and_then(DataVal::as_str) == Some("fixed") {
+        let fixed = tdef
+            .fields
+            .get("fixed_tier")
+            .and_then(DataVal::as_i64)
+            .unwrap_or(raw_tier);
+        Some(fixed.clamp(0, max_r))
+    } else if raw_tier > realm_idx {
+        None
+    } else {
+        Some(raw_tier.clamp(0, max_r))
+    }
+}
+
+pub(super) fn is_usable_talisman(x: &ItemRecord) -> bool {
+    x.kind.as_deref().is_none_or(|k| k == "talisman")
+        && x.is_phu_bao != Some(true)
+        && !x.reserved.unwrap_or(false)
+        && !x.consigned.unwrap_or(false)
+        && crate::views::is_item_not_lost_or_destroyed(x)
+        && x.qty.unwrap_or(0.0) > 0.0
+}
+
+pub(super) fn sum_talisman_stack_qty(
+    owned_items: &[ItemRecord],
+    tpl: &str,
+    tier: i64,
+    max_r: i64,
+) -> i64 {
+    owned_items
+        .iter()
+        .filter(|x| {
+            is_usable_talisman(x)
+                && crate::views::item_template_id(x) == Some(tpl)
+                && x.tier.or(x.grade).unwrap_or(0).clamp(0, max_r) == tier
+        })
+        .map(|x| sim_core::gmath::floori(x.qty.unwrap_or(0.0)).max(0))
+        .sum()
+}

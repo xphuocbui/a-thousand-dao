@@ -8,6 +8,29 @@ use super::pack_expr::{j_f64, j_str};
 use super::raw_expr::compile_raw_cond;
 use crate::types::{ArtDef, Constants, FeedDef, Profile};
 
+/// Applies a diagram payload onto an already-compiled [`Profile`], clearing any stale
+/// Phù Bảo diagram gate conditions before re-applying and synchronizing guard flags
+/// (`tribulation_runner.gd:751-759`, `IC-W16-M1-11`).
+pub fn apply_diagram_payload_to_profile(
+    k: &Constants,
+    lib: &LibraryData,
+    p: &mut Profile,
+    pay: &Value,
+) -> Result<(), String> {
+    p.phu_bao.gate_conds.clear();
+    p.has_phu_bao_conds = false;
+    let mut pb_ready_cd = p.phu_bao.ready_cd_ms as f64 / 1000.0;
+    apply_diagram_payload(k, lib, p, &mut pb_ready_cd, pay)?;
+    p.has_art_guards = p
+        .arts
+        .iter()
+        .chain(p.alt_arts.iter())
+        .any(|a| !a.guards.is_empty());
+    p.has_phu_bao_conds =
+        p.phu_bao.present && (!p.phu_bao.guards.is_empty() || !p.phu_bao.gate_conds.is_empty());
+    Ok(())
+}
+
 /// Applies optional rating-panel / combat diagram payload onto `p`.
 pub(super) fn apply_diagram_payload(
     k: &Constants,
@@ -36,9 +59,6 @@ pub(super) fn apply_diagram_payload(
     let open_n = nodes.iter().filter(|n| is_open(n)).count() as i32;
     let res_share = j_f64(rec, "reserve_share", 0.0);
     let res_diag = res_share * (1.0 - eff.min(50.0) / 100.0);
-    if open_n > slots || p.reserved + res_diag > k.reserve_cap + 1e-9 {
-        return Ok(());
-    }
 
     let placement: Vec<&str> = pay
         .get("placement")
@@ -66,8 +86,8 @@ pub(super) fn apply_diagram_payload(
         } else {
             ""
         };
-        if !aid.is_empty() && !pb_id.is_empty() && (aid == pb_id || aid == "phu_bao") {
-            if p.phu_bao.armed && p.phu_bao.uses_per_fight > 0 {
+        if !aid.is_empty() && (aid == "phu_bao" || (!pb_id.is_empty() && aid == pb_id)) {
+            if !pb_id.is_empty() && p.phu_bao.armed && p.phu_bao.uses_per_fight > 0 {
                 pb_node = Some(ni);
             }
             continue;
@@ -86,6 +106,17 @@ pub(super) fn apply_diagram_payload(
             placed.push(aid.to_owned());
             node_arts[ni] = Some(cand.clone());
         }
+    }
+
+    // Rule 9a partial-fill occupancy (diagrams.gd:237-300, 961-971, 1170-1185):
+    // empty placement preserves offline open_n check; non-empty counts valid placed arts.
+    let occ = if placement.is_empty() {
+        open_n
+    } else {
+        placed.len() as i32
+    };
+    if occ > slots || p.reserved + res_diag > k.reserve_cap + 1e-9 {
+        return Ok(());
     }
 
     let links = rec

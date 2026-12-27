@@ -369,26 +369,26 @@ pub fn roll_npc_events(
             ) else {
                 continue;
             };
-            let npc_id = bound.npc_id;
             let post_env = crate::events::stories::build_env(
                 db,
                 &pid_str,
-                &npc_id,
+                &bound.npc_id,
                 None,
                 ctx.year,
                 ctx.season,
                 ctx.abs_season,
             );
             if crate::events::gates::eligible_weight(db, cand, &post_env) <= 0.0 {
-                crate::events::binding::rollback_spawned_npc(db, bound.spawned);
+                crate::events::binding::rollback_bind(db, &bound);
                 continue;
             }
-            picked_live = Some((cand, npc_id, bound.spawned));
+            picked_live = Some((cand, bound));
             break;
         }
-        let Some((chosen, npc_id, spawned_npc)) = picked_live else {
+        let Some((chosen, bound)) = picked_live else {
             continue;
         };
+        let npc_id = bound.npc_id.clone();
         let live =
             crate::events::stories::materialize_event(db, chosen, &pid_str, &npc_id, "", "npc", "");
         let npc_bal = db.ledger.person_balance(pid);
@@ -412,7 +412,7 @@ pub fn roll_npc_events(
             })
             .collect();
         if unlocked.is_empty() {
-            crate::events::binding::rollback_spawned_npc(db, spawned_npc);
+            crate::events::binding::rollback_bind(db, &bound);
             continue;
         }
         let uw: Vec<f64> = unlocked.iter().map(|(_, w)| *w).collect();
@@ -429,7 +429,7 @@ pub fn roll_npc_events(
             ctx.abs_season,
         );
         if !out.ok {
-            crate::events::binding::rollback_spawned_npc(db, spawned_npc);
+            crate::events::binding::rollback_bind(db, &bound);
             continue;
         }
         for sid in &out.start_stories {
@@ -486,25 +486,49 @@ pub fn roll_npc_events(
             } else {
                 ""
             };
-            let title_clean = live.title.trim();
-            let log_clean = live.log.trim();
-            let line_en = if !log_clean.is_empty() {
-                log_clean.to_owned()
+            let mut live_en = live.clone();
+            crate::events::l10n_overlay::localize_live_event_with_store(
+                &mut live_en,
+                &story_rules.l10n_overlays,
+                "en",
+            );
+            let title_en = live_en.title.trim();
+            let log_en = live_en.log.trim();
+            let title_vi = live.title.trim();
+            let log_vi = live.log.trim();
+            let line_en = if !log_en.is_empty() {
+                log_en.to_owned()
             } else if other_name.is_empty() {
-                format!("{person_name} faced a minor turn of fortune: {title_clean}.")
+                format!("{person_name} faced a minor turn of fortune: {title_en}.")
             } else {
-                format!("{person_name} crossed paths with {other_name}: {title_clean}.")
+                format!("{person_name} crossed paths with {other_name}: {title_en}.")
             };
-            let line_vi = if !log_clean.is_empty() {
-                log_clean.to_owned()
+            let line_vi = if !log_vi.is_empty() {
+                log_vi.to_owned()
             } else if other_name.is_empty() {
-                format!("{person_name} gặp phải cơ duyên: {title_clean}.")
+                format!("{person_name} gặp phải cơ duyên: {title_vi}.")
             } else {
-                format!("{person_name} chạm mặt {other_name}: {title_clean}.")
+                format!("{person_name} chạm mặt {other_name}: {title_vi}.")
             };
             let mut tp = OrdMap::new();
             tp.insert("vi".to_owned(), Value::String(line_vi));
             tp.insert("en".to_owned(), Value::String(line_en.clone()));
+            let l10n_dom = crate::events::l10n_overlay::event_l10n_domain_in_store(
+                &live.source_domain,
+                &chosen.id,
+                &story_rules.l10n_overlays,
+            )
+            .unwrap_or("events_templates");
+            let mut l10n_subs = serde_json::Map::new();
+            for (k, v) in live.subs.iter() {
+                l10n_subs.insert(k.clone(), Value::String(v.clone()));
+            }
+            let mut data_map = serde_json::Map::new();
+            data_map.insert("template_id".to_owned(), Value::String(chosen.id.clone()));
+            data_map.insert("l10n_domain".to_owned(), Value::String(l10n_dom.to_owned()));
+            data_map.insert("l10n_id".to_owned(), Value::String(chosen.id.clone()));
+            data_map.insert("l10n_field".to_owned(), Value::String("log".to_owned()));
+            data_map.insert("l10n_subs".to_owned(), Value::Object(l10n_subs));
             let mut people = vec![Value::String(pid_str.clone())];
             if !npc_id.is_empty() {
                 people.push(Value::String(npc_id));
@@ -521,6 +545,7 @@ pub fn roll_npc_events(
                     text_params: Some(tp),
                     news: Some(chosen.gates.newsworthy),
                     people,
+                    data: Some(Value::Object(data_map)),
                     ..sim_data::EventRecord::default()
                 },
             );

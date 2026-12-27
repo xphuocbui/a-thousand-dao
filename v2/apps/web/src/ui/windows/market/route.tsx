@@ -1,12 +1,10 @@
 /**
- * Auto-registered `market` panel implementing v1 `06_market.png` warm parchment parity.
+ * Auto-registered `market` panel implementing v1 `17_market.png` warm parchment parity (`V12`).
  *
- * Fixes RC08-P0-18 (`isAtMarketHere` matches ALL 501 regional market towns via server
- * `is_local_market` or exact `market_detail(playerLocationId).market_id === data.market_id`),
- * RC08-P1-33 (item lock filtering & pagination > 500), RC08-P1-34 (cargo capacity,
- * Formula G sell quote, black-market hub fallback, gated Auction enter nav, claim box count),
- * RC08-P1-47 (`locked`), RC08-P2-15 (removed dead `auctionQuery`, dynamic tier badge),
- * and RC08-P3-09 (removed redundant `<WindowTooltipPortal />`).
+ * Pushes dynamic `WindowHost` title via `useWindowDynamicTitle`, mounts frameless
+ * `MarketHeaderBar` + dark R-3 `MarketFilterChrome`, groups Buy/Sell into v1's 10-slot
+ * `MARKET_CATEGORY_ORDER` inside `.ttd-v1-ground` `minmax(0, 1fr) 350px` split panes,
+ * and preserves all live colocation, pagination, cargo, pawn, collector & shadow contracts.
  */
 
 import { useEffect, useMemo, useState } from "react";
@@ -18,17 +16,17 @@ import type {
   PlaceDetailView,
   SectView,
 } from "@ttd/bridge-types";
-import { playUiCue } from "../../../audio/ui_cues.js";
+import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
 import { fold } from "../../../l10n/text_norm.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
-import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
-import { PANEL_TAB_STYLE } from "../../components/panel_styles.js";
+import { useWindowDynamicTitle } from "../../shell/WindowHostFooterContext.js";
 import {
   ERROR_NOTICE_STYLE,
   NOTICE_STYLE,
   dispatchWindowCommand,
   fetchWindowView,
   formatUserCommandError,
+  humanizeSlug,
   useResolvedSection,
   useResolvedSubject,
   useWindowLocale,
@@ -37,25 +35,18 @@ import {
   type WindowCommandResult,
 } from "../../components/index.js";
 import {
-  buildMarketListings,
-  computeArbitrageSummary,
-  computeCargoCapacity,
-  computeCarryWeight,
-  extractMarketSectId,
-  formatMarketTitle,
-  isMarketShadowDeskActive,
-  isShowcaseLotBuyableHere,
-  resolveMarketClassId,
-  trMarket,
-  type ExtendedMarketItemDto,
-  type MarketCategoryFilter,
-  type MarketListing,
-  type MarketSortMode,
-  type MarketTabId,
+  buildListingItemCard, buildMarketListings, computeArbitrageSummary,
+  computeCargoCapacity, computeCarryWeight, executeSurplusBatchSell,
+  extractMarketSectId, formatMarketTitle, isMarketShadowDeskActive,
+  isShowcaseLotBuyableHere, matchesMarketBuyCategory, matchesMarketSellCategory,
+  orderListingsByCategory, resolveMarketClassId, sortDefaultMarketListings, trMarket,
+  type ExtendedMarketItemDto, type MarketCategoryFilter, type MarketListing,
+  type MarketSortMode, type MarketStoneFormat, type MarketTabId,
 } from "./market_helpers.js";
 import { MarketDetailPane } from "./MarketDetailPane.js";
+import { MarketFilterChrome, type MarketTabDescriptor } from "./MarketFilterChrome.js";
 import { MarketHeaderBar } from "./MarketHeaderBar.js";
-import { MarketListPane } from "./MarketListPane.js";
+import { MARKET_CATEGORY_PILLS, MarketListPane } from "./MarketListPane.js";
 import { MarketAuctionsTab, MarketPavilionTab } from "./MarketNetworkTabs.js";
 import { MarketSellTab } from "./MarketSellTab.js";
 import { MarketShadowDeskTab } from "./MarketShadowDeskTab.js";
@@ -92,6 +83,7 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
   const [foldedSearch, setFoldedSearch] = useState("");
   const [catFilter, setCatFilter] = useState<MarketCategoryFilter>("all");
   const [sortMode, setSortMode] = useState<MarketSortMode>("default");
+  const [stoneFormat, setStoneFormat] = useState<MarketStoneFormat>("plain");
   const [selectedListingId, setSelectedListingId] = useState<string | null>(null);
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
@@ -150,7 +142,6 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
     { kind: "place_detail", place_id: playerLocationId ?? "" },
     playerLocationId !== null && playerLocationId.length > 0,
   );
-  // Resolve the player's own regional market ID directly via Rust `market_of_region`.
   const playerMarketQuery = useWindowQuery<MarketView & { readonly kind: "market_detail" }>(
     `market_detail:local_loc:${playerLocationId ?? "none"}`,
     { kind: "market_detail", market_id: playerLocationId ?? null },
@@ -199,7 +190,6 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
     ownerSectId !== null,
   );
 
-  // Key Shadow Desk strictly on the viewed market (`RC608-P0-05`), never `playerLocationId`.
   const hasShadowDesk = isMarketShadowDeskActive(data);
   const shadowFenceRate = data !== null ? data.shadow_fence_mult : 0;
   const visibleTabs = hasShadowDesk ? BASE_TABS : BASE_TABS.filter((t) => t.id !== "shadow_desk");
@@ -211,10 +201,12 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
     const res = await fn();
     setBusyCmd(false);
     setCmdStatus(res);
-    playUiCue(res.ok ? "button_click" : "refusal");
     if (res.ok) {
+      playGameSfx("sfx_trade_spirit_stones");
       query.refetch();
       invQuery.refetch();
+    } else {
+      playUiCue("refusal");
     }
     return res.ok;
   };
@@ -244,7 +236,7 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
 
   const filteredListings = useMemo(() => {
     const out = allListings.filter((item) => {
-      if (catFilter !== "all" && item.category !== catFilter) return false;
+      if (!matchesMarketBuyCategory(item, catFilter)) return false;
       if (foldedSearch.length > 0) {
         const hay = fold(`${item.name} ${item.subtitle} ${item.goodId ?? ""} ${item.classId ?? ""}`);
         if (!hay.includes(foldedSearch)) return false;
@@ -253,13 +245,19 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
     });
     if (sortMode === "price_asc") out.sort((a, b) => a.priceLt - b.priceLt);
     else if (sortMode === "price_desc") out.sort((a, b) => b.priceLt - a.priceLt);
-    else if (sortMode === "delta_desc" || sortMode === "default") out.sort((a, b) => b.priceIndex - a.priceIndex);
+    else if (sortMode === "delta_desc") out.sort((a, b) => b.priceIndex - a.priceIndex);
+    else if (sortMode === "default") out.sort(sortDefaultMarketListings);
     else if (sortMode === "stock_desc") out.sort((a, b) => b.stock - a.stock);
     return out;
   }, [allListings, catFilter, foldedSearch, sortMode]);
 
+  const orderedListings = useMemo(() => orderListingsByCategory(filteredListings), [filteredListings]);
   const activeListing: MarketListing | null =
-    filteredListings.find((l) => l.id === selectedListingId) ?? filteredListings[0] ?? null;
+    orderedListings.find((l) => l.id === selectedListingId) ?? orderedListings[0] ?? null;
+  const activeItemCard = useMemo(
+    () => (activeListing !== null ? buildListingItemCard(activeListing) : null),
+    [activeListing],
+  );
 
   const allInvItems = useMemo<readonly ExtendedMarketItemDto[]>(
     () => [...((invQuery.data?.items ?? []) as readonly ExtendedMarketItemDto[]), ...extraInvItems],
@@ -274,7 +272,6 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
   const carryWeight = cargoVerified ? data.cargo_weight : computeCarryWeight(allInvItems);
   const cargoCap = cargoVerified ? data.cargo_capacity : computeCargoCapacity(allInvItems);
 
-  // Fail closed while location queries resolve; separate market Open/Closed from remote read-only.
   const locationPending =
     data !== null &&
     typeof data.is_local_market !== "boolean" &&
@@ -290,40 +287,117 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
     if (playerMarketQuery.loading || playerMarketQuery.data === null) return false;
     return playerMarketQuery.data.market_id === data.market_id;
   }, [data, placeQuery.data, placeQuery.loading, playerLocationId, playerMarketQuery.data, playerMarketQuery.loading]);
+  const isExactPlace =
+    data !== null && typeof data.is_exact_place === "boolean" ? data.is_exact_place : isAtMarketHere;
   const isMarketOpen = data !== null && (data.prices.length > 0 || data.showcase_lots.length > 0);
   const disabledAll = busyCmd || locked;
+
+  const placeKindLabel = placeQuery.data?.place_kind ? humanizeSlug(placeQuery.data.place_kind) : "";
+  const dynamicTitle =
+    data !== null
+      ? `${marketTitle}${placeKindLabel.length > 0 && isAtMarketHere ? ` · ${placeKindLabel}` : ""}${tierRangeLabel} · ${
+          isMarketOpen ? trMarket(lang, "Open", "Mở cửa", "营业中") : trMarket(lang, "Closed", "Đóng cửa", "已歇业")
+        }`
+      : null;
+  useWindowDynamicTitle("market", dynamicTitle);
+
+  const { presentCategories, categoryCounts } = useMemo(() => {
+    const set = new Set<MarketCategoryFilter>(["all"]);
+    const counts = new Map<MarketCategoryFilter, number>();
+    if (effectiveTab === "sell") {
+      const sellable = allInvItems.filter((it) => it.planted !== true);
+      counts.set("all", sellable.length);
+      for (const pill of MARKET_CATEGORY_PILLS) {
+        if (pill.id === "all") continue;
+        const c = sellable.filter((it) => matchesMarketSellCategory(it, pill.id)).length;
+        if (c > 0) {
+          set.add(pill.id);
+          counts.set(pill.id, c);
+        }
+      }
+    } else {
+      counts.set("all", allListings.length);
+      for (const pill of MARKET_CATEGORY_PILLS) {
+        if (pill.id === "all") continue;
+        const c = allListings.filter((item) => matchesMarketBuyCategory(item, pill.id)).length;
+        if (c > 0) {
+          set.add(pill.id);
+          counts.set(pill.id, c);
+        }
+      }
+    }
+    return { presentCategories: set, categoryCounts: counts };
+  }, [allInvItems, allListings, effectiveTab]);
+
+  const tabDescriptors = useMemo<readonly MarketTabDescriptor[]>(() => {
+    const openAuction = data?.auctions.some((a) => a.status.toLowerCase() === "open") ?? false;
+    return visibleTabs.map((t) => {
+      const tabCount =
+        t.id === "buy"
+          ? allListings.length
+          : t.id === "sell"
+            ? allInvItems.length
+            : t.id === "pavilion"
+              ? (data?.showcase_lots.length ?? 0)
+              : t.id === "auctions"
+                ? (data?.auctions.length ?? 0)
+                : null;
+      const base = trMarket(lang, t.en, t.vi, t.zh);
+      const countText = tabCount !== null ? ` (${tabCount})` : "";
+      const auctionTag =
+        t.id === "auctions" && openAuction
+          ? ` · ${trMarket(lang, "Open", "Mở", "开拍")}`
+          : "";
+      return {
+        id: t.id,
+        label: `${base}${countText}${auctionTag}`,
+        icon: t.icon,
+      };
+    });
+  }, [allInvItems.length, allListings.length, data?.auctions, data?.showcase_lots.length, lang, visibleTabs]);
+
+  const handleSellSurplusBatch = async (
+    batch: ReadonlyArray<{ readonly itemId: string; readonly qty: number; readonly itemLabel: string }>,
+  ): Promise<void> => {
+    if (data === null || !isAtMarketHere || batch.length === 0) return;
+    setBusyCmd(true);
+    setCmdStatus(null);
+    const { sold, total, lastErr } = await executeSurplusBatchSell(batch, (itemId, qty) =>
+      dispatchWindowCommand({ kind: "market_trade", market_id: data.market_id, good_id: itemId, side: "sell", qty }),
+    );
+    setBusyCmd(false);
+    playUiCue(lastErr === null ? "button_click" : sold > 0 ? "button_click" : "refusal");
+    if (lastErr === null) playGameSfx("sfx_trade_spirit_stones");
+    setCmdStatus({
+      ok: lastErr === null || sold > 0,
+      message:
+        lastErr === null
+          ? trMarket(lang, `Sold ${sold} of ${total} surplus stack(s).`, `Đã bán ${sold}/${total} lô hàng dư.`, `已出售 ${sold}/${total} 批余货。`)
+          : sold > 0
+            ? trMarket(lang, `Sold ${sold} of ${total} stack(s) before stopping: ${formatUserCommandError(lastErr, lang)}`, `Đã bán ${sold}/${total} lô trước khi dừng: ${formatUserCommandError(lastErr, lang)}`, `已售 ${sold}/${total} 批后停止：${formatUserCommandError(lastErr, lang)}`)
+            : formatUserCommandError(lastErr, lang),
+      errorCode: lastErr?.errorCode ?? null,
+    });
+    query.refetch();
+    invQuery.refetch();
+  };
 
   const handleBuy = (listing: MarketListing, qty: number): void => {
     if (data === null || !isAtMarketHere) return;
     const showcaseItemId = listing.itemId;
     if (listing.source === "showcase" && showcaseItemId !== undefined) {
-      if (!isShowcaseLotBuyableHere({ place_id: listing.placeId ?? null }, playerLocationId, isAtMarketHere)) {
-        return;
-      }
-      void runAction(() =>
-        dispatchWindowCommand({ kind: "market_buy_showcase", market_id: data.market_id, item_id: showcaseItemId }),
-      );
+      if (!isShowcaseLotBuyableHere({ place_id: listing.placeId ?? null }, playerLocationId, isAtMarketHere)) return;
+      void runAction(() => dispatchWindowCommand({ kind: "market_buy_showcase", market_id: data.market_id, item_id: showcaseItemId }));
       return;
     }
-    const targetGoodId =
-      listing.goodId ??
-      listing.classId ??
-      resolveMarketClassId(listing.id, listing.category, listing.grade);
+    const targetGoodId = listing.goodId ?? listing.classId ?? resolveMarketClassId(listing.id, listing.category, listing.grade);
     if (targetGoodId.length > 0) {
-      void runAction(() =>
-        dispatchWindowCommand({
-          kind: "market_trade",
-          market_id: data.market_id,
-          good_id: targetGoodId,
-          side: "buy",
-          qty,
-        }),
-      );
+      void runAction(() => dispatchWindowCommand({ kind: "market_trade", market_id: data.market_id, good_id: targetGoodId, side: "buy", qty }));
     }
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 6, color: "var(--ttd-ink-dark)" }} data-testid="window-market">
+    <div style={{ display: "flex", flexDirection: "column", gap: 7, color: "var(--ttd-ink-dark)" }} data-testid="window-market">
       {cmdStatus !== null && (
         <div
           style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE}
@@ -358,12 +432,7 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
         <>
           {!locationPending && !isAtMarketHere && (
             <div style={NOTICE_STYLE} role="status" data-testid="market-remote-readonly">
-              {trMarket(
-                lang,
-                "Browsing a remote market (read-only). Travel to a market town in this region to trade.",
-                "Đang xem phường thị ở xa (chỉ đọc). Hãy tới trấn/thành có chợ trong khu vực này để mua bán.",
-                "正在远程浏览坊市（只读）。请前往此区域内的坊市城镇进行交易。",
-              )}
+              {trMarket(lang, "Browsing a remote market (read-only). Travel to a market town in this region to trade.", "Đang xem phường thị ở xa (chỉ đọc). Hãy tới trấn/thành có chợ trong khu vực này để mua bán.", "正在远程浏览坊市（只读）。请前往此区域内的坊市城镇进行交易。")}
             </div>
           )}
 
@@ -378,91 +447,53 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
             carryWeight={carryWeight}
             cargoCap={cargoCap}
             cargoVerified={cargoVerified}
+            stoneFormat={stoneFormat}
+            onToggleStoneFormat={() => setStoneFormat((prev) => (prev === "plain" ? "graded" : "plain"))}
+            claimBoxCount={data.claim_box_count ?? 0}
+            canClaimHere={isExactPlace}
+            onClaimBox={() => void runAction(() => dispatchWindowCommand({ kind: "collect_claim_box", auction_id: null }))}
+            busyCmd={disabledAll}
             lang={lang}
           />
 
-          <div role="tablist" style={{ display: "grid", gridTemplateColumns: `repeat(${visibleTabs.length}, minmax(0, 1fr))`, gap: 3 }}>
-            {visibleTabs.map((t) => {
-              const active = effectiveTab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setActiveTab(t.id)}
-                  data-testid={`market-tab-${t.id}`}
-                  style={{
-                    ...PANEL_TAB_STYLE,
-                    border: active ? "1px solid var(--ttd-brass-bright)" : "1px solid var(--ttd-sepia-line)",
-                    backgroundColor: active ? "var(--ttd-tab-active-bg)" : "var(--ttd-parchment-tab)",
-                    color: active ? "var(--ttd-tab-active-fg)" : "var(--ttd-ink-dark)",
-                    justifyContent: "center",
-                    fontSize: "var(--ttd-text-compact)",
-                    padding: "4px 6px",
-                  }}
-                >
-                  <img src={t.icon} alt="" width={14} height={14} style={{ objectFit: "contain" }} />
-                  {trMarket(lang, t.en, t.vi, t.zh)}
-                </button>
-              );
-            })}
-          </div>
-
-          {(effectiveTab === "buy" || effectiveTab === "sell") && (
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 104px 104px", gap: 4 }}>
-              <UncontrolledTextInput
-                id="market-search-input"
-                className="ttd-input"
-                type="search"
-                defaultValue={rawSearch}
-                ariaLabel={trMarket(lang, "Search market items", "Tìm vật phẩm phường thị", "搜索坊市货品")}
-                placeholder={trMarket(lang, "Search items... (Ctrl+F)", "Tìm vật phẩm...", "搜索物品...")}
-                debounceMs={80}
-                onDebouncedChange={(raw, folded) => {
-                  setRawSearch(raw);
-                  setFoldedSearch(folded);
-                }}
-              />
-              <select
-                className="ttd-input"
-                aria-label={trMarket(lang, "Category filter", "Lọc loại", "分类筛选")}
-                value={catFilter}
-                onChange={(e) => setCatFilter(e.target.value as MarketCategoryFilter)}
-                style={{ fontSize: "var(--ttd-text-xs)", padding: "2px 4px" }}
-              >
-                <option value="all">{trMarket(lang, "All", "Tất cả", "全部")}</option>
-                <option value="herb">{trMarket(lang, "Herbs", "Linh thảo", "灵草")}</option>
-                <option value="pill">{trMarket(lang, "Pills", "Đan dược", "丹药")}</option>
-                <option value="talisman">{trMarket(lang, "Talismans", "Phù lục", "符箓")}</option>
-                <option value="ore">{trMarket(lang, "Ores", "Linh khoáng", "灵矿")}</option>
-                <option value="beast">{trMarket(lang, "Beast", "Yêu tài", "妖材")}</option>
-                <option value="special">{trMarket(lang, "Special", "Kỳ vật", "奇物")}</option>
-                <option value="gear">{trMarket(lang, "Gear", "Pháp bảo", "法宝")}</option>
-                <option value="art">{trMarket(lang, "Arts", "Công pháp", "功法")}</option>
-              </select>
-              <select
-                className="ttd-input"
-                aria-label={trMarket(lang, "Sort order", "Sắp xếp", "排序")}
-                value={sortMode}
-                onChange={(e) => setSortMode(e.target.value as MarketSortMode)}
-                style={{ fontSize: "var(--ttd-text-xs)", padding: "2px 4px" }}
-              >
-                <option value="default">{trMarket(lang, "Default", "Mặc định", "默认")}</option>
-                <option value="delta_desc">{trMarket(lang, "Spread ↓", "Biến động ↓", "价差 ↓")}</option>
-                <option value="price_asc">{trMarket(lang, "Price ↑", "Giá ↑", "价格 ↑")}</option>
-                <option value="price_desc">{trMarket(lang, "Price ↓", "Giá ↓", "价格 ↓")}</option>
-                <option value="stock_desc">{trMarket(lang, "Stock ↓", "Tồn kho ↓", "库存 ↓")}</option>
-              </select>
-            </div>
-          )}
+          <MarketFilterChrome
+            tabs={tabDescriptors}
+            activeTab={effectiveTab}
+            onSelectTab={setActiveTab}
+            showFilters={effectiveTab === "buy" || effectiveTab === "sell"}
+            rawSearch={rawSearch}
+            onSearchChange={(raw, folded) => {
+              setRawSearch(raw);
+              setFoldedSearch(folded);
+            }}
+            sortMode={sortMode}
+            onSortChange={setSortMode}
+            catFilter={catFilter}
+            onCatChange={setCatFilter}
+            presentCategories={presentCategories}
+            categoryCounts={categoryCounts}
+            lang={lang}
+          />
 
           {effectiveTab === "buy" && (
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.32fr) minmax(0, 0.94fr)", gap: 7, alignItems: "start" }}>
+            <div
+              className="ttd-v1-ground"
+              style={{
+                display: "grid",
+                gridTemplateColumns: "minmax(0, 1fr) 350px",
+                gap: 8,
+                padding: 6,
+                borderRadius: 2,
+                border: "1px solid var(--ttd-sepia-line)",
+                alignItems: "start",
+              }}
+            >
               <MarketListPane
-                listings={filteredListings}
+                listings={orderedListings}
                 selectedId={activeListing?.id ?? null}
                 onSelect={setSelectedListingId}
+                playerBalanceLt={data.player_balance_lt}
+                stoneFormat={stoneFormat}
                 spreadsCount={spreads.length}
                 readyRoutes={arbitrage.readyRoutes}
                 blockedRoutes={arbitrage.blockedRoutes}
@@ -470,7 +501,13 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
               />
               <MarketDetailPane
                 listing={activeListing}
+                itemCard={activeItemCard}
+                placeKind={placeQuery.data?.place_kind ?? null}
                 playerBalanceLt={data.player_balance_lt}
+                poolBalanceLt={data.pool_balance_lt}
+                carryWeight={carryWeight}
+                cargoCap={cargoCap}
+                stoneFormat={stoneFormat}
                 playerLocationId={playerLocationId}
                 isLocalMarket={isAtMarketHere}
                 busy={disabledAll || !isAtMarketHere}
@@ -486,42 +523,19 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
               items={allInvItems}
               prices={data.prices}
               placeKind={placeQuery.data?.place_kind ?? null}
+              playerBalanceLt={data.player_balance_lt}
+              carryWeight={carryWeight}
+              cargoCap={cargoCap}
+              stoneFormat={stoneFormat}
               foldedSearch={foldedSearch}
               catFilter={catFilter}
               sortMode={sortMode}
               busy={disabledAll || !isAtMarketHere}
               lang={lang}
-              onSell={(itemId, qty) =>
-                void runAction(() =>
-                  dispatchWindowCommand({
-                    kind: "market_trade",
-                    market_id: data.market_id,
-                    good_id: itemId,
-                    side: "sell",
-                    qty,
-                  }),
-                )
-              }
-              onPawn={(itemId) =>
-                void runAction(() =>
-                  dispatchWindowCommand({
-                    kind: "pawn_item",
-                    market_id: data.market_id,
-                    item_id: itemId,
-                  }),
-                )
-              }
-              onSellCollector={(itemId, quoteLt) =>
-                void runAction(() =>
-                  dispatchWindowCommand({
-                    kind: "auction_extra_op",
-                    op: "sell_phu_bao_collector",
-                    auction_id: data.market_id,
-                    lot_id: itemId,
-                    bid_lt: quoteLt,
-                  }),
-                )
-              }
+              onSell={(itemId, qty) => void runAction(() => dispatchWindowCommand({ kind: "market_trade", market_id: data.market_id, good_id: itemId, side: "sell", qty }))}
+              onSellSurplusBatch={handleSellSurplusBatch}
+              onPawn={(itemId) => void runAction(() => dispatchWindowCommand({ kind: "pawn_item", market_id: data.market_id, item_id: itemId }))}
+              onSellCollector={(itemId, quoteLt) => void runAction(() => dispatchWindowCommand({ kind: "auction_extra_op", op: "sell_phu_bao_collector", auction_id: data.market_id, lot_id: itemId, bid_lt: quoteLt }))}
             />
           )}
 
@@ -531,6 +545,7 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
               spreads={spreads}
               busyCmd={disabledAll}
               isAtMarketHere={isAtMarketHere}
+              isExactPlace={isExactPlace}
               playerLocationId={playerLocationId}
               {...(data.claim_box_count !== undefined ? { claimBoxCount: data.claim_box_count } : {})}
               lang={lang}
@@ -547,6 +562,7 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
               data={data}
               busyCmd={disabledAll}
               isAtMarketHere={isAtMarketHere}
+              isExactPlace={isExactPlace}
               playerLocationId={playerLocationId}
               {...(data.claim_box_count !== undefined ? { claimBoxCount: data.claim_box_count } : {})}
               lang={lang}
@@ -559,6 +575,7 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
               marketId={data.market_id}
               isBlackMarket={hasShadowDesk}
               isAtMarketHere={isAtMarketHere}
+              isExactPlace={isExactPlace}
               playerBalanceLt={data.player_balance_lt}
               fenceRate={shadowFenceRate}
               {...(data.shadow_lots !== undefined ? { shadowLots: data.shadow_lots } : {})}

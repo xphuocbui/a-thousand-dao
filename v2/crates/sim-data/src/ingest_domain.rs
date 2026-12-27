@@ -11,15 +11,19 @@ use crate::defs::{
     GlossaryTermDef, ItemSetBonusDef, ItemSetDef, ItemSetsDef, StatLabelDef, TalismanDef,
     TribulationBossDef, TribulationRulesDef,
 };
-use crate::ingest_combat::{json_arr_to_dataval_vec, json_obj_to_dataval_map, parse_f64_map};
+use crate::ingest_combat::{
+    json_arr_to_dataval_vec, json_obj_to_dataval_map, json_obj_to_dataval_map_ordered,
+    parse_f64_map,
+};
 use crate::ingest_dao::parse_scoped_mods;
 use crate::ingest_util::{
-    opt_bool, opt_dataval_map, opt_opt_f64, opt_opt_u32, parse_str_map, parse_str_vec_map,
-    strip_doc_omit_map,
+    opt_bool, opt_dataval_map, opt_opt_u32, ordered_object_entries, parse_str_map,
+    parse_str_vec_map, strip_doc_omit_map, strip_doc_omit_map_ordered,
 };
+use crate::loader::OrderedKeyTree;
 use crate::registry::GameData;
 use crate::registry_ingest::{
-    opt_f64, opt_str, opt_str_vec, opt_u32, req_array, req_non_empty_str,
+    opt_f64, opt_nonneg_f64, opt_str, opt_str_vec, opt_u32, req_array, req_non_empty_str,
 };
 
 /// Parses `items_sets.json` (`173` sets).
@@ -80,7 +84,10 @@ pub fn parse_character_attributes(value: &Value) -> CharacterAttributesDef {
 
 /// Parses `character_elements.json`.
 #[must_use]
-pub fn parse_character_elements(value: &Value) -> CharacterElementsDef {
+pub fn parse_character_elements(
+    value: &Value,
+    order: Option<&OrderedKeyTree>,
+) -> CharacterElementsDef {
     let mut tiers = OrdMap::new();
     if let Some(obj) = value.get("tiers").and_then(Value::as_object) {
         for (k, v) in obj {
@@ -99,7 +106,7 @@ pub fn parse_character_elements(value: &Value) -> CharacterElementsDef {
         cycle: opt_str_vec(value, "cycle"),
         elements: value
             .get("elements")
-            .map(json_obj_to_dataval_map)
+            .map(|v| json_obj_to_dataval_map_ordered(v, order.and_then(|o| o.get("elements"))))
             .unwrap_or_default(),
         tiers,
         element_effects: parse_f64_map(value.get("element_effects")),
@@ -110,14 +117,18 @@ pub fn parse_character_elements(value: &Value) -> CharacterElementsDef {
 
 /// Parses `character_stat_labels.json`.
 #[must_use]
-pub fn parse_character_stat_labels(value: &Value) -> CharacterStatLabelsDef {
+pub fn parse_character_stat_labels(
+    value: &Value,
+    order: Option<&OrderedKeyTree>,
+) -> CharacterStatLabelsDef {
     let mut labels = OrdMap::new();
-    if let Some(obj) = value.get("labels").and_then(Value::as_object) {
-        for (k, v) in obj {
+    if let Some(labels_val) = value.get("labels") {
+        let labels_ord = order.and_then(|o| o.get("labels"));
+        for (k, v, _) in ordered_object_entries(labels_val, labels_ord) {
             labels.insert(
-                k.clone(),
+                k.to_owned(),
                 StatLabelDef {
-                    key: k.clone(),
+                    key: k.to_owned(),
                     name: opt_str(v, "name"),
                     unit: opt_str(v, "unit"),
                     fight_only: v
@@ -261,13 +272,19 @@ pub fn ingest_tribulation_bosses(data: &mut GameData, value: &Value) -> SimResul
     data.tribulation_bosses = Interner::with_capacity(arr.len());
     for b in arr {
         let id = req_non_empty_str(b, "id", "tribulation_bosses.bosses")?;
+        let weight = opt_nonneg_f64(
+            b,
+            "weight",
+            1.0,
+            &format!("tribulation_bosses.bosses['{id}']"),
+        )?;
         data.tribulation_bosses.try_intern_unique(
             id.clone(),
             TribulationBossDef {
                 id,
                 name: opt_str(b, "name"),
                 main_kind: opt_str(b, "main_kind"),
-                weight: opt_opt_f64(b, "weight").unwrap_or(1.0),
+                weight,
                 boss_pool_mult: opt_f64(b, "boss_pool_mult"),
                 fields: json_obj_to_dataval_map(b),
             },
@@ -279,9 +296,9 @@ pub fn ingest_tribulation_bosses(data: &mut GameData, value: &Value) -> SimResul
 
 /// Parses `creatures_linh_thu.json` or `creatures_linh_trung.json`.
 #[must_use]
-pub fn parse_creatures_config(value: &Value) -> CreaturesConfigDef {
+pub fn parse_creatures_config(value: &Value, order: Option<&OrderedKeyTree>) -> CreaturesConfigDef {
     CreaturesConfigDef {
-        config: strip_doc_omit_map(value, &["schema_version"]),
+        config: strip_doc_omit_map_ordered(value, order, &["schema_version"]),
     }
 }
 

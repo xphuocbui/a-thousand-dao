@@ -127,6 +127,8 @@ pub(super) struct CauseResolveCtx<'a> {
     pub core_tpl: &'a str,
     pub use_place_wrap: bool,
     pub use_sect_wrap: bool,
+    pub item_embeds_place: bool,
+    pub item_embeds_sect: bool,
 }
 
 /// Resolves the cause clause (`prose_composer.gd:2405-2605`), honoring explicit `cause` / `cause_key`
@@ -188,10 +190,17 @@ pub(super) fn resolve_cause_phrase(records: &DataVal, req: &CauseResolveCtx<'_>)
     let core_has_loc_or_sect = core_tpl.contains("{place}")
         || core_tpl.contains("{sect}")
         || core_tpl.contains("{other_sect}");
-    let can_anchor_sect =
-        !slot("sect").is_empty() && !use_place_wrap && !use_sect_wrap && !core_has_loc_or_sect;
-    let can_anchor_place =
-        !slot("place").is_empty() && !use_place_wrap && !use_sect_wrap && !core_has_loc_or_sect;
+    let item_embeds_loc = req.item_embeds_place || req.item_embeds_sect;
+    let can_anchor_sect = !slot("sect").is_empty()
+        && !use_place_wrap
+        && !use_sect_wrap
+        && !core_has_loc_or_sect
+        && !item_embeds_loc;
+    let can_anchor_place = !slot("place").is_empty()
+        && !use_place_wrap
+        && !use_sect_wrap
+        && !core_has_loc_or_sect
+        && !item_embeds_loc;
     if can_anchor_sect && matches!(ckey, "sect_standing" | "border_claim" | "sect_schism") {
         let sect_pool = strings(records.get("cause_phrases_with_sect"));
         if !sect_pool.is_empty()

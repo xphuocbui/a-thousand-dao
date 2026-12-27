@@ -485,6 +485,9 @@ pub(super) fn seed_places_and_provinces(
             .get(&pldef.id)
             .copied()
             .or_else(|| seat_to_prov.get(&pldef.id).copied())
+            .or_else(|| {
+                crate::ticker::lineage_boot::nearest_province_id(gd, pldef.tile, pldef.region_id)
+            })
             .or_else(|| prov_first_by_reg.get(&pldef.region_id).copied());
         let qi_src = prov_id_opt.and_then(|prid| prov_qi_by_id.get(&prid));
         // Preserve full authored `pldef.qi` (shares, variants, land_density, part, part_biome, land_danger).

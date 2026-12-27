@@ -206,6 +206,19 @@ export function isAdditiveFlipbookUrl(url: string | null | undefined, isHeal = f
   return true;
 }
 
+/** True when a flipbook URL is an impact/KO/Tier-3/tribulation strobe sheet requiring flash-cap & Calm gating. */
+export function isStrobeFlipbookUrl(url: string | null | undefined): boolean {
+  if (url === null || url === undefined || url.length === 0) return false;
+  const slash = url.lastIndexOf("/");
+  const base = (slash >= 0 ? url.slice(slash + 1) : url).toLowerCase();
+  return (
+    base.startsWith("imp_") ||
+    base.startsWith("t3_") ||
+    base.startsWith("trib_tk_") ||
+    base.startsWith("trib_")
+  );
+}
+
 /**
  * Maps any v1 `support_rig` key (matching `fight_vfx_layer.gd:6864-6903`), or an element/archetype
  * fallback, onto one of the 14 real `assets/vfx/xianxia/*.webp` textures.

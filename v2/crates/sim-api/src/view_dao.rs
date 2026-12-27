@@ -44,8 +44,10 @@ pub struct DaoSideTreeNodeDto {
     /// Node kind (`"root"`, `"minor"`, `"notable"`).
     pub kind: String,
     /// Normalized layout X.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f32")]
     pub x: f32,
     /// Normalized layout Y.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f32")]
     pub y: f32,
     /// Current rank invested.
     pub rank: u32,
@@ -126,6 +128,7 @@ pub struct DaoBuildDeltaDto {
     /// Stat key.
     pub stat: String,
     /// Signed delta magnitude.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub delta: f64,
 }
 
@@ -160,6 +163,7 @@ pub struct DaoDoView {
     pub has_pending_glimpse: bool,
     /// Optional pinned Way ID for the pending glimpse (e.g. from a `dao_glimpse_slip`).
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub pending_glimpse_way_id: Option<String>,
     /// True when `person_id` is the active player character.
     #[serde(default)]
@@ -167,6 +171,13 @@ pub struct DaoDoView {
     /// Unlocked Dao Do capability IDs granted by open nodes.
     #[serde(default)]
     pub capabilities: Vec<u32>,
+    /// Number of rerolls already spent on the current pending Dao Way glimpse (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub pending_glimpse_rerolls_used: u32,
+    /// Active Dao Way category focus filter (`IC-W16-M1-04`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub dao_focus_category: Option<String>,
 }
 
 /// Columnar static topology for all 8,066 Dao Do v5 nodes, 8,933 edges, and cluster hulls.
@@ -184,8 +195,10 @@ pub struct DaoDoTopologyView {
     /// Raw node IDs (`len == node_count`).
     pub node_ids: Vec<u32>,
     /// Node X coordinates (`len == node_count`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_vec_finite_f32")]
     pub node_x: Vec<f32>,
     /// Node Y coordinates (`len == node_count`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_vec_finite_f32")]
     pub node_y: Vec<f32>,
     /// Node kinds (`"start"`, `"minor"`, `"notable"`, `"keystone"`, `"road"`, ...).
     pub node_kinds: Vec<String>,
@@ -201,17 +214,20 @@ pub struct DaoDoTopologyView {
     pub edge_from: Vec<u32>,
     /// Edge target node IDs (`len == edge_count`).
     pub edge_to: Vec<u32>,
-    /// Distinct non-keystone cluster count (`863`).
+    /// Distinct non-keystone cluster count (`862`).
     pub non_keystone_cluster_count: u32,
     /// Distinct keystone-only cluster count (`43` / `58` on live JSON).
     pub keystone_cluster_count: u32,
     /// Flattened cluster hull centers `[cluster_id, cx, cy, radius, is_keystone]` encoded via parallel arrays.
     pub cluster_ids: Vec<u32>,
     /// Cluster centroid X coordinates.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_vec_finite_f32")]
     pub cluster_cx: Vec<f32>,
     /// Cluster centroid Y coordinates.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_vec_finite_f32")]
     pub cluster_cy: Vec<f32>,
     /// Cluster enclosing radii.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_vec_finite_f32")]
     pub cluster_radii: Vec<f32>,
     /// True when cluster is keystone-only.
     pub cluster_is_keystone: Vec<bool>,
@@ -224,8 +240,10 @@ pub struct DaoWayGraphNodeDto {
     /// Local node index.
     pub id: u32,
     /// Layout X coordinate.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f32")]
     pub x: f32,
     /// Layout Y coordinate.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f32")]
     pub y: f32,
     /// Normalized Way node kind (`"start"`, `"road"`, `"small"`, `"notable"`, `"keystone"`, `"capstone"`).
     pub kind: String,

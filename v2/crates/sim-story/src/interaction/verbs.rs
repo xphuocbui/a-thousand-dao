@@ -7,7 +7,7 @@ use sim_state::WorldDb;
 use sim_world::memories::record_memory;
 
 use crate::interaction::dialogue_voice::{
-    BilingualLineInput, npc_attitude_band, select_dialogue_line_bilingual_with_history,
+    BilingualLineInput, npc_attitude_band, select_dialogue_line_bilingual_with_lore,
 };
 use crate::interaction::reqs::{check_requirements, check_trait_side};
 use crate::interaction::service::InteractionOutcome;
@@ -173,11 +173,25 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
     {
         return refuse("verb_on_cooldown");
     }
-    // Enforce pending-event block (`RC15-4B-P2-06`) and `vdef.time` focus-time budget (`RC6-04-P1-23`).
+    // Compute Formula F7 trait alignment (`tam_ma_raw`, `cost_mult`) without
+    // mutating DB yet (`RC15-4B-P1-13`, `RC16-4B-P2-18`, `interaction_rules.gd:489-509`).
+    let f7_used_before = actor_snap
+        .heart_demon_used
+        .as_ref()
+        .and_then(Value::as_f64)
+        .unwrap_or(0.0)
+        .max(0.0);
+    let f7 = eval_f7_trait_alignment(&actor_snap, &vdef.tags, f7_used_before, req.interactions);
+    let eff_time = if vdef.time > 0.0 {
+        (vdef.time * f7.cost_mult).clamp(0.0, vdef.time)
+    } else {
+        0.0
+    };
+    // Enforce pending-event block (`RC15-4B-P2-06`) and F7-scaled `vdef.time` focus-time budget (`RC6-04-P1-23`).
     if vdef.time > 0.0 && crate::events::pulse::has_pending_event_in_world(req.db) {
         return refuse("pending_event_blocks_timed_verb");
     }
-    if vdef.time > 0.0 && actor_snap.season_time_used.unwrap_or(0.0) + vdef.time > 1.0 + 1e-6 {
+    if eff_time > 0.0 && actor_snap.season_time_used.unwrap_or(0.0) + eff_time > 1.0 + 1e-6 {
         return refuse("insufficient_focus_time");
     }
 
@@ -206,14 +220,19 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .unwrap_or(if cid == "help" { "loan" } else { "" });
-    // Normalize numeric loan amounts on `help` to `"loan"` before querying `sub_b_v_map` (`RC4B-P2-06`).
+    // Normalize numeric loan amounts and optional `"loan:"` prefix on `help` to `"loan"` (`IC-W17-M2-04`).
     let sub_kind = if raw_sub == "intro" {
         "introduction"
-    } else if cid == "help"
-        && !matches!(raw_sub, "guide" | "introduction" | "loan")
-        && raw_sub.parse::<f64>().is_ok()
-    {
-        "loan"
+    } else if cid == "help" {
+        let stripped = crate::interaction::verb_prevalidate::strip_loan_prefix(raw_sub);
+        if stripped.len() != raw_sub.len()
+            || raw_sub.eq_ignore_ascii_case("loan")
+            || (!matches!(raw_sub, "guide" | "introduction") && stripped.parse::<f64>().is_ok())
+        {
+            "loan"
+        } else {
+            raw_sub
+        }
     } else {
         raw_sub
     };
@@ -377,49 +396,7 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
     ) {
         return refuse(err);
     }
-    // Compute `f7_trait_conflict` heart-demon (`tam_ma`) cost without mutating DB yet (`RC15-4B-P1-13`):
-    // commit ONLY after all fallible effects succeed, preserving calming verb offset (`RC4B-P2-16`).
-    let f7_used_before = actor_snap
-        .heart_demon_used
-        .as_ref()
-        .and_then(Value::as_f64)
-        .unwrap_or(0.0)
-        .max(0.0);
-    let f7_raw_tm = if !vdef.tags.is_empty()
-        && let Some(cached) = crate::data_cache::get_cached_story_data()
-    {
-        let mut n_against = 0_usize;
-        for tid in crate::story_facts::held_trait_ids(&actor_snap) {
-            let Some(tdef) = cached.facts.rules.traits.get_by_key(&tid) else {
-                continue;
-            };
-            let Some(tmap) = tdef.tags.as_map() else {
-                continue;
-            };
-            let mut p_t = 1.0_f64;
-            let mut neg = false;
-            for g in &vdef.tags {
-                if let Some(w) = tmap.get(g).and_then(DataVal::as_f64) {
-                    if w <= 0.0 {
-                        neg = true;
-                        break;
-                    }
-                    p_t *= w;
-                }
-            }
-            if neg || p_t < 0.99 {
-                n_against += 1;
-            }
-        }
-        if n_against > 0 {
-            (k_num("f7_tm_a", 2.0) * (n_against as f64))
-                .min((k_num("f7_tm_cap", 6.0) - f7_used_before).max(0.0))
-        } else {
-            0.0
-        }
-    } else {
-        0.0
-    };
+    let f7_raw_tm = f7.tam_ma_raw;
 
     let mut delta_att = 0_i64;
     let mut moved = 0.0_f64;
@@ -467,19 +444,21 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
             return refuse(err);
         }
     }
-    if (f7_raw_tm > 0.0 || tam_ma_delta != 0.0)
+    if let Some(ro) = result_override {
+        result_key = ro;
+    }
+    let is_nothing_new = result_key == "nothing_new";
+    let apply_f7_tm = !is_nothing_new && f7_raw_tm > 0.0;
+    if (apply_f7_tm || tam_ma_delta != 0.0)
         && let Some(a) = req.db.people.get_mut(req.actor_id)
     {
-        if f7_raw_tm > 0.0 {
+        if apply_f7_tm {
             a.tam_ma = (a.tam_ma + f7_raw_tm).max(0.0);
             a.heart_demon_used = Some(json!(f7_used_before + f7_raw_tm));
         }
         if tam_ma_delta != 0.0 {
             a.tam_ma = (a.tam_ma + tam_ma_delta).max(0.0);
         }
-    }
-    if let Some(ro) = result_override {
-        result_key = ro;
     }
 
     // Guard `greet_cnt` and `greet_gain` on `!first_meeting` (`RC4B-P1-15`).
@@ -518,7 +497,6 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
             });
         }
     }
-    let is_nothing_new = result_key == "nothing_new";
     if is_nothing_new {
         delta_att = 0;
     }
@@ -533,12 +511,12 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
         delta_att = delta_att.clamp(-att_cap, att_cap);
     }
 
-    // Deduct `vdef.time` focus time on timed verbs (`RC6-04-P1-23`).
+    // Deduct F7-scaled `vdef.time` focus time on timed verbs (`RC6-04-P1-23`, `RC16-4B-P2-18`).
     if !is_nothing_new
-        && vdef.time > 0.0
+        && eff_time > 0.0
         && let Some(actor_mut) = req.db.people.get_mut(req.actor_id)
     {
-        let next_time = (actor_mut.season_time_used.unwrap_or(0.0) + vdef.time).clamp(0.0, 1.0);
+        let next_time = (actor_mut.season_time_used.unwrap_or(0.0) + eff_time).clamp(0.0, 1.0);
         actor_mut.season_time_used = Some(next_time);
     }
 
@@ -614,10 +592,7 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
         .and_then(|pid| req.db.people.get(pid))
         .and_then(|p| p.cast_key.as_deref())
         .unwrap_or("");
-    let history_txt = lore_snippet
-        .as_ref()
-        .map_or("", |s| s.history_text.as_str());
-    let mut line = select_dialogue_line_bilingual_with_history(
+    let mut line = select_dialogue_line_bilingual_with_lore(
         &BilingualLineInput {
             db: req.db,
             dl: req.dialogue,
@@ -634,35 +609,10 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
             seed_key: &format!("{}:{}:{}:{}", req.year, req.season, req.npc_id, cid),
             locale: req.locale,
         },
-        history_txt,
+        lore_snippet.as_ref(),
     );
     if let Some(snip) = lore_snippet {
-        if !snip.text_vi.is_empty() && !line.text_vi.contains(&snip.text_vi) {
-            line.text_vi = if line.text_vi.is_empty() {
-                snip.text_vi.clone()
-            } else {
-                format!("{} {}", line.text_vi, snip.text_vi)
-            };
-        }
-        if !snip.text_en.is_empty() && !line.text_en.contains(&snip.text_en) {
-            line.text_en = if line.text_en.is_empty() {
-                snip.text_en.clone()
-            } else {
-                format!("{} {}", line.text_en, snip.text_en)
-            };
-        }
-        let active_snip = if req.locale.starts_with("vi") {
-            &snip.text_vi
-        } else {
-            &snip.text_en
-        };
-        if !active_snip.is_empty() && !line.text.contains(active_snip) {
-            line.text = if line.text.is_empty() {
-                active_snip.clone()
-            } else {
-                format!("{} {}", line.text, active_snip)
-            };
-        }
+        crate::interaction::verb_lore::merge_lore_snippet_into_line(&mut line, &snip, req.locale);
     }
 
     let final_refused = !accepted || matches!(result_key, "refuse" | "ambush");
@@ -681,6 +631,81 @@ pub fn exec_verb_from_data(req: &mut VerbExecReq<'_>) -> InteractionOutcome {
         stones_moved: moved,
         line: Some(line),
         event_id: None,
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+struct F7TraitAlignment {
+    tam_ma_raw: f64,
+    cost_mult: f64,
+}
+
+fn eval_f7_trait_alignment(
+    actor: &sim_data::PersonRecord,
+    tags: &[String],
+    f7_used_before: f64,
+    interactions: &NpcInteractionsDef,
+) -> F7TraitAlignment {
+    let neutral = F7TraitAlignment {
+        tam_ma_raw: 0.0,
+        cost_mult: 1.0,
+    };
+    if tags.is_empty() {
+        return neutral;
+    }
+    let Some(cached) = crate::data_cache::get_cached_story_data() else {
+        return neutral;
+    };
+    let mut n_with = 0_usize;
+    let mut n_against = 0_usize;
+    for tid in crate::story_facts::held_trait_ids(actor) {
+        let Some(tdef) = cached.facts.rules.traits.get_by_key(&tid) else {
+            continue;
+        };
+        let Some(tmap) = tdef.tags.as_map() else {
+            continue;
+        };
+        let mut p_t = 1.0_f64;
+        let mut neg = false;
+        for g in tags {
+            if let Some(w) = tmap.get(g).and_then(DataVal::as_f64) {
+                if w <= 0.0 {
+                    neg = true;
+                    break;
+                }
+                p_t *= w;
+            }
+        }
+        if neg || p_t < 0.99 {
+            n_against += 1;
+        } else if p_t > 1.01 {
+            n_with += 1;
+        }
+    }
+    let knob = |k: &str, d: f64| {
+        interactions
+            .knobs
+            .get(&k.to_owned())
+            .and_then(DataVal::as_f64)
+            .unwrap_or(d)
+    };
+    let tam_ma_raw = if n_against > 0 {
+        (knob("f7_tm_a", 2.0) * (n_against as f64))
+            .min((knob("f7_tm_cap", 6.0) - f7_used_before).max(0.0))
+    } else {
+        0.0
+    };
+    let discount = knob("f7_in_char_discount", 0.10).clamp(0.0, 0.95);
+    let max_tr = knob("f7_in_char_max_traits", 2.0).max(0.0).round() as usize;
+    let exp = n_with.min(max_tr) as i32;
+    let cost_mult = if exp > 0 {
+        sim_core::gmath::pow(1.0 - discount, f64::from(exp))
+    } else {
+        1.0
+    };
+    F7TraitAlignment {
+        tam_ma_raw,
+        cost_mult,
     }
 }
 

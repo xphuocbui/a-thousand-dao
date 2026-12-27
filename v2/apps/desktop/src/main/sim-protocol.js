@@ -23,25 +23,28 @@ const WORLD_REPLACE_COMMANDS = new Set([
   "finalize_sandbox_death",
 ]);
 const WORLD_REPLACE_MISC_OPS = new Set(["retire_peacefully", "end_playthrough"]);
-// World replacements whose resulting world is already on disk / ended (RC15-6-02): stay clean after the
-// command. Every other replacement (`new_game`, `succeed_life`, `possess_npc`, ...) yields unsaved state.
-const LOAD_FROM_DISK_COMMANDS = new Set(["load_ttd2", "end_playthrough"]);
-const END_PLAYTHROUGH_OP_RE = /"op"\s*:\s*"end_playthrough"/;
+// World replacements whose resulting world is already on disk: stay clean after the command.
+// `end_playthrough` mutates retirement/karma/observer state in memory and MUST dirty the world (RC16-6-03).
+const LOAD_FROM_DISK_COMMANDS = new Set(["load_ttd2"]);
 const SEASON_ADVANCE_COMMANDS = new Set([
   "pass_season",
   "run_turn_verb",
   "attempt_breakthrough",
   "meditate_heart_demon",
   "choose_tribulation_reward",
+  "pick_perk",
+  "choose_dao_way",
 ]);
 const READ_ONLY_COMMANDS = new Set(["ping", "save_snapshot", "replay_spectator_fight"]);
 const NON_SIM_UI_COMMANDS = new Set(["update_settings", "update_frontend", "set_frontend_block"]);
 const NON_WORLD_DIRTY_COMMANDS = new Set([
   ...READ_ONLY_COMMANDS,
   ...NON_SIM_UI_COMMANDS,
-  ...WORLD_REPLACE_COMMANDS,
+  ...[...WORLD_REPLACE_COMMANDS].filter((k) => k !== "end_playthrough"),
   "load_from_slot",
   "load_game_data_files",
+  "save_to_slot",
+  "delete_save_slot",
 ]);
 const STANDARD_SIM_ERROR_CODES = new Set([
   "invalid_command",
@@ -65,7 +68,8 @@ const NON_FAULT_REPLY_KIND_RE =
 const REPLY_SUMMARY_KIND_RE = /"kind"\s*:\s*"(?:world_summary|hud_summary|season_report)"/;
 const REPLY_YEAR_PREFIX_RE = /"year"\s*:\s*(-?\d+)/;
 const REPLY_SEASON_PREFIX_RE = /"season"\s*:\s*(\d+)/;
-const ABODE_OP_FORMATION_BUILD_RE = /"op"\s*:\s*"formation_build"/;
+const ABODE_OP_SEASON_RE = /"op"\s*:\s*"(?:formation_build|open_abode)"/;
+const SEASON_REPORT_KIND_RE = /"kind"\s*:\s*"season_report"/;
 const WORLD_MISC_REPLACE_OP_RE = /"op"\s*:\s*"(?:retire_peacefully|end_playthrough)"/;
 
 function toUint8Array(value) {
@@ -219,6 +223,35 @@ function shouldMarkWorldDirty(cmdKind) {
   return cmdKind === null || !NON_WORLD_DIRTY_COMMANDS.has(cmdKind);
 }
 
+/** `true` when a command mutates live world/session state and must trigger shutdown autosave. */
+function isWorldDirtyingCommand(cmdKindOrObj, cmdObj, inputBytes) {
+  if (cmdKindOrObj && typeof cmdKindOrObj === "object") {
+    const inner = cmdKindOrObj.command && typeof cmdKindOrObj.command === "object"
+      ? cmdKindOrObj.command
+      : cmdKindOrObj;
+    const kind = typeof inner.kind === "string"
+      ? inner.kind
+      : (typeof inner.type === "string" ? inner.type : null);
+    return isWorldDirtyingCommand(kind, cmdKindOrObj, null);
+  }
+  const cmdKind = cmdKindOrObj ?? null;
+  if (cmdKind === "world_misc_op") {
+    const op = cmdObj && (cmdObj.command?.op ?? cmdObj.op);
+    if (op === "end_playthrough") {
+      return true;
+    }
+    if (typeof op !== "string" && inputBytes && inputBytes.byteLength > 0) {
+      const head = decoder.decode(
+        inputBytes.subarray(0, Math.min(inputBytes.byteLength, PREFIX_PEEK_BYTES)),
+      );
+      if (WORLD_MISC_REPLACE_OP_RE.test(head)) {
+        return true;
+      }
+    }
+  }
+  return shouldMarkWorldDirty(cmdKind);
+}
+
 function normalizeWireError(value) {
   if (value.kind === "sim_fault") {
     return {
@@ -290,24 +323,17 @@ function isWorldReplaceCommand(cmdKind, cmdObj, inputBytes) {
 }
 
 /** `true` when a world-replacing command leaves the world identical to what is already on disk. */
-function isCleanWorldReplace(cmdKind, cmdObj, inputBytes) {
-  if (LOAD_FROM_DISK_COMMANDS.has(cmdKind)) {
-    return true;
+function isCleanWorldReplace(cmdKind) {
+  if (cmdKind && typeof cmdKind === "object") {
+    const inner = cmdKind.command && typeof cmdKind.command === "object"
+      ? cmdKind.command
+      : cmdKind;
+    const kind = typeof inner.kind === "string"
+      ? inner.kind
+      : (typeof inner.type === "string" ? inner.type : null);
+    return LOAD_FROM_DISK_COMMANDS.has(kind);
   }
-  if (cmdKind !== "world_misc_op") {
-    return false;
-  }
-  const op = cmdObj && cmdObj.command && cmdObj.command.op;
-  if (typeof op === "string") {
-    return op === "end_playthrough";
-  }
-  if (!inputBytes || inputBytes.byteLength === 0) {
-    return false;
-  }
-  const head = decoder.decode(
-    inputBytes.subarray(0, Math.min(inputBytes.byteLength, PREFIX_PEEK_BYTES)),
-  );
-  return END_PLAYTHROUGH_OP_RE.test(head);
+  return LOAD_FROM_DISK_COMMANDS.has(cmdKind);
 }
 
 function isSeasonAdvancingCommand(cmdKind, cmdObj, inputBytes) {
@@ -327,7 +353,7 @@ function isSeasonAdvancingCommand(cmdKind, cmdObj, inputBytes) {
     typeof cmdObj.command === "object" &&
     typeof cmdObj.command.op === "string"
   ) {
-    return cmdObj.command.op === "formation_build";
+    return cmdObj.command.op === "formation_build" || cmdObj.command.op === "open_abode";
   }
   if (!inputBytes || inputBytes.byteLength === 0) {
     return false;
@@ -335,7 +361,7 @@ function isSeasonAdvancingCommand(cmdKind, cmdObj, inputBytes) {
   const head = decoder.decode(
     inputBytes.subarray(0, Math.min(inputBytes.byteLength, PREFIX_PEEK_BYTES)),
   );
-  if (ABODE_OP_FORMATION_BUILD_RE.test(head)) {
+  if (ABODE_OP_SEASON_RE.test(head)) {
     return true;
   }
   if (inputBytes.byteLength <= SMALL_JSON_PARSE_LIMIT) {
@@ -345,7 +371,7 @@ function isSeasonAdvancingCommand(cmdKind, cmdObj, inputBytes) {
         parsed &&
           typeof parsed === "object" &&
           parsed.command &&
-          parsed.command.op === "formation_build",
+          (parsed.command.op === "formation_build" || parsed.command.op === "open_abode"),
       );
     } catch {
       return false;
@@ -354,7 +380,11 @@ function isSeasonAdvancingCommand(cmdKind, cmdObj, inputBytes) {
   const tail = decoder.decode(
     inputBytes.subarray(Math.max(0, inputBytes.byteLength - PREFIX_PEEK_BYTES)),
   );
-  return ABODE_OP_FORMATION_BUILD_RE.test(tail);
+  return ABODE_OP_SEASON_RE.test(tail);
+}
+
+function isSeasonReportReplyPrefix(replyPrefix) {
+  return SEASON_REPORT_KIND_RE.test(replyPrefix);
 }
 
 function extractReplyYearSeasonFromPrefix(replyPrefix) {
@@ -402,9 +432,11 @@ module.exports = {
   safeParseJson,
   readEnvelopeMeta,
   shouldMarkWorldDirty,
+  isWorldDirtyingCommand,
   isWorldReplaceCommand,
   isCleanWorldReplace,
   isSeasonAdvancingCommand,
+  isSeasonReportReplyPrefix,
   normalizeWireError,
   extractReplyYearSeasonFromPrefix,
 };

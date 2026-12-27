@@ -36,6 +36,17 @@ export {
   sampleTravelerRouteArc,
 } from "./map_marker_art.js";
 
+const CAST_P1_PORTRAIT_RE = /^(\/assets\/portraits\/cast\/[^?#]+)__p1\.webp([?#].*)?$/;
+
+function normalizeCastPortraitUrl(url: string): string {
+  const match = CAST_P1_PORTRAIT_RE.exec(url);
+  return match === null ? url : `${match[1]}.webp${match[2] ?? ""}`;
+}
+
+function stripAnyP1Suffix(url: string): string | null {
+  const match = /^([^?#]+)__p1\.webp([?#].*)?$/.exec(url);
+  return match === null ? null : `${match[1]}.webp${match[2] ?? ""}`;
+}
 const MAX_TRAVELER_INSTANCES = 512;
 const MAX_ARC_VERTICES = 4096;
 const ABODE_ICON_URL = "/assets/icons/ui/bubble_abode.png";
@@ -103,6 +114,7 @@ export class MapMarkerLayers {
   private readonly onAssetReady: (() => void) | undefined;
   private loadedPortraitUrl: string | null = null;
   private pendingPortraitUrl: string | null = null;
+  private portraitSeq = 0;
   private travelersVisible = true;
   private disposed = false;
 
@@ -168,7 +180,7 @@ export class MapMarkerLayers {
     this.routeArcGeom.setAttribute("position", arcAttr);
     this.routeArcGeom.setDrawRange(0, 0);
     const arcMat = scope.own(new THREE.LineBasicMaterial({
-      color: new THREE.Color(200 / 255, 162 / 255, 88 / 255),
+      color: new THREE.Color().setRGB(200 / 255, 162 / 255, 88 / 255, THREE.SRGBColorSpace),
       transparent: true,
       opacity: 0.72,
       depthTest: false,
@@ -277,11 +289,13 @@ export class MapMarkerLayers {
     this.routeArcLines.visible = this.travelersVisible && arcVertexCount > 0;
   }
 
-  /** Explicitly updates the player portrait medallion texture whenever `url` changes (`RC607-P3-07`). */
+  /** Explicitly updates the player portrait medallion texture whenever `url` changes (`RC607-P3-07`, `RC16-7A-P1-06`, `RC16-7A-P3-01`). */
   setPlayerPortraitUrl(url: string | null): void {
-    const nextUrl = url !== null && url.length > 0 ? url : null;
+    const rawUrl = url !== null && url.length > 0 ? url : null;
+    const nextUrl = rawUrl === null ? null : normalizeCastPortraitUrl(rawUrl);
     if (nextUrl === this.loadedPortraitUrl && this.pendingPortraitUrl === null) return;
     if (nextUrl === null) {
+      this.portraitSeq += 1;
       this.pendingPortraitUrl = null;
       this.loadedPortraitUrl = null;
       this.playerBubble.tex.image = drawMedallionCanvas("player", null);
@@ -289,21 +303,30 @@ export class MapMarkerLayers {
       return;
     }
     if (nextUrl === this.pendingPortraitUrl) return;
+    const seq = (this.portraitSeq += 1);
     this.pendingPortraitUrl = nextUrl;
-    void loadImageElement(nextUrl).then((img) => {
-      if (this.disposed || this.pendingPortraitUrl !== nextUrl) return;
+    const applyLoaded = (resolvedUrl: string | null, img: HTMLImageElement | null): void => {
+      if (this.disposed || this.portraitSeq !== seq) return;
       this.pendingPortraitUrl = null;
-      if (img === null) {
-        this.loadedPortraitUrl = null;
-        this.playerBubble.tex.image = drawMedallionCanvas("player", null);
-        this.playerBubble.tex.needsUpdate = true;
-        this.onAssetReady?.();
-        return;
-      }
-      this.loadedPortraitUrl = nextUrl;
+      this.loadedPortraitUrl = img === null ? null : resolvedUrl;
       this.playerBubble.tex.image = drawMedallionCanvas("player", img);
       this.playerBubble.tex.needsUpdate = true;
       this.onAssetReady?.();
+    };
+    void loadImageElement(nextUrl).then((img) => {
+      if (this.disposed || this.portraitSeq !== seq) return;
+      if (img !== null) {
+        applyLoaded(nextUrl, img);
+        return;
+      }
+      const fallbackUrl = stripAnyP1Suffix(nextUrl);
+      if (fallbackUrl !== null && fallbackUrl !== nextUrl) {
+        void loadImageElement(fallbackUrl).then((fbImg) => {
+          applyLoaded(fallbackUrl, fbImg);
+        });
+        return;
+      }
+      applyLoaded(null, null);
     });
   }
 

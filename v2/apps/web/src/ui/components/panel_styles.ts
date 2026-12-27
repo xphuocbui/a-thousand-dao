@@ -1,25 +1,25 @@
 /**
  * Shared Song-Ming Rosewood + Warm Parchment semantic style helpers and formatters.
  *
- * Strictly references custom properties defined in `src/theme/rosewood.css` —
- * zero raw `#hex` literals anywhere in `src/ui/components/` or `src/ui/windows/`.
+ * Strictly references custom properties defined in `src/theme/rosewood.css` and
+ * `src/theme/panel_v1_clone.css` — zero raw `#hex` literals anywhere in `src/ui/`.
  *
- * Context-aware `--ttd-surface-*` tokens ensure every ledger window inside
- * `.ttd-parchment-window` inherits warm cream parchment + dark espresso ink,
- * while dark celestial/lacquer overlays (Dao Do, Fight, Game Menu) keep high-contrast
- * dark lacquer surfaces. Explicit `PANEL_*_STYLE` helpers always use the warm
- * parchment palette directly for Wave 6 window overhauls.
+ * Uses v1 `illustrated.gd` `2px` woodcut corners, corrected `PAPER` (`--ttd-parchment-card`)
+ * lighter than `GROUND` (`--ttd-parchment-base`), dark R-3 mahogany tab styling, and
+ * filigree brass rule helpers.
  */
 
 import type { CSSProperties } from "react";
 import { PSEUDO_LOCALE, getDefaultUiL10nStore, pseudoTransform, trUiText } from "../../l10n/index.js";
+import { formatStoneCount } from "../hud/hud_format.js";
+import { getCachedPersistedSettings } from "../settings/settings_helpers.js";
 
 export type UiLang = "en" | "vi" | "zh_CN" | typeof PSEUDO_LOCALE;
 
 const REALM_NAMES_EN = [
   "Qi Refining",
   "Foundation Establishment",
-  "Core Formation",
+  "Golden Core",
   "Nascent Soul",
   "Deity Transformation",
 ] as const;
@@ -56,12 +56,16 @@ function intlTagFor(lang?: UiLang): string {
   return "en-US";
 }
 
-/** Formats a numeric Linh Thach balance cleanly with locale-aware tabular digits & units (`RC8A-P3-22`). */
-export function formatLt(value: number, lang?: UiLang): string {
+/** Formats a numeric Linh Thach balance cleanly with locale-aware tabular digits, honoring `"graded"` format (`RC16-8A-P1-04`). */
+export function formatLt(value: number, lang?: UiLang, formatMode?: string): string {
   const code = lang ?? getDefaultUiL10nStore()?.activeLocale() ?? "en";
   const unit = code === "zh_CN" ? "灵石" : "LT";
   if (!Number.isFinite(value)) {
     return `0 ${unit}`;
+  }
+  const activeMode = formatMode ?? getCachedPersistedSettings().spirit_stone_format ?? "plain";
+  if (activeMode === "graded") {
+    return formatStoneCount(value, code, "graded");
   }
   const abs = Math.abs(value);
   if (abs >= 1_000_000) {
@@ -165,8 +169,21 @@ export function diplomacyColorVar(status: string): string {
 }
 
 /* =========================================================================
- * Context-Aware Shared Styles (Parchment inside side panels, Lacquer outside)
+ * Context-Aware Shared Styles (2px woodcut corners, PAPER lighter than GROUND)
  * ========================================================================= */
+
+export const FILIGREE_RULE_STYLE: CSSProperties = {
+  display: "block",
+  width: "100%",
+  height: 10,
+  backgroundImage: 'url("/assets/ui/ornaments/divider_brass_filigree.png")',
+  backgroundRepeat: "no-repeat",
+  backgroundPosition: "center",
+  backgroundSize: "contain",
+  border: 0,
+  margin: 0,
+  flexShrink: 0,
+};
 
 export const SECTION_STYLE: CSSProperties = {
   display: "flex",
@@ -174,7 +191,7 @@ export const SECTION_STYLE: CSSProperties = {
   gap: 8,
   padding: "8px 10px",
   border: "1px solid var(--ttd-surface-border)",
-  borderRadius: 4,
+  borderRadius: 2,
   backgroundColor: "var(--ttd-surface-card)",
   color: "var(--ttd-surface-ink)",
 };
@@ -209,7 +226,7 @@ export const STAT_GRID_STYLE: CSSProperties = {
 export const KPI_BOX_STYLE: CSSProperties = {
   padding: "5px 8px",
   border: "1px solid var(--ttd-surface-divider)",
-  borderRadius: 3,
+  borderRadius: 2,
   backgroundColor: "var(--ttd-surface-recess)",
   display: "flex",
   flexDirection: "column",
@@ -231,7 +248,7 @@ export const PILL_BADGE_STYLE: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   padding: "1px 6px",
-  borderRadius: 3,
+  borderRadius: 2,
   border: "1px solid var(--ttd-surface-border)",
   backgroundColor: "var(--ttd-surface-badge-bg)",
   fontSize: "var(--ttd-text-xs)",
@@ -255,7 +272,7 @@ export const LIST_STACK_STYLE: CSSProperties = {
 
 export const NOTICE_STYLE: CSSProperties = {
   padding: "6px 8px",
-  borderRadius: 3,
+  borderRadius: 2,
   border: "1px solid var(--ttd-surface-border)",
   backgroundColor: "var(--ttd-surface-recess)",
   fontSize: "var(--ttd-text-compact)",
@@ -284,7 +301,7 @@ export const TABLE_CELL_STYLE: CSSProperties = {
 };
 
 /* =========================================================================
- * Explicit Warm Parchment Panel Helpers (Wave 6 Window Standard)
+ * Explicit Warm Matte Parchment Panel Helpers (v1 PAPER #e3d4ae vs GROUND #d9c9a3)
  * ========================================================================= */
 
 export const PANEL_SECTION_STYLE: CSSProperties = {
@@ -293,7 +310,7 @@ export const PANEL_SECTION_STYLE: CSSProperties = {
   gap: 8,
   padding: "8px 10px",
   border: "1px solid var(--ttd-sepia-line)",
-  borderRadius: 4,
+  borderRadius: 2,
   backgroundColor: "var(--ttd-parchment-card)",
   color: "var(--ttd-ink-dark)",
 };
@@ -304,16 +321,16 @@ export const PANEL_CARD_STYLE: CSSProperties = {
   gap: 6,
   padding: "8px 10px",
   border: "1px solid var(--ttd-parchment-border)",
-  borderRadius: 3,
-  backgroundColor: "var(--ttd-parchment-light)",
+  borderRadius: 2,
+  backgroundColor: "var(--ttd-parchment-card)",
   color: "var(--ttd-ink-dark)",
 };
 
 export const PANEL_KPI_STYLE: CSSProperties = {
   padding: "5px 8px",
   border: "1px solid var(--ttd-parchment-border)",
-  borderRadius: 3,
-  backgroundColor: "var(--ttd-parchment-recess)",
+  borderRadius: 2,
+  backgroundColor: "var(--ttd-parchment-base)",
   color: "var(--ttd-ink-dark)",
   display: "flex",
   flexDirection: "column",
@@ -326,11 +343,11 @@ export const PANEL_BUTTON_STYLE: CSSProperties = {
   alignItems: "center",
   justifyContent: "center",
   gap: 6,
-  padding: "5px 10px",
-  borderRadius: 3,
-  border: "1px solid var(--ttd-sepia-line)",
-  backgroundColor: "var(--ttd-parchment-tab)",
-  color: "var(--ttd-ink-dark)",
+  padding: "4px 10px",
+  borderRadius: 2,
+  border: "1px solid var(--ttd-brass-line)",
+  backgroundColor: "var(--ttd-lacquer-bg)",
+  color: "var(--ttd-gold-text)",
   fontFamily: "var(--ttd-font-body)",
   fontSize: "var(--ttd-text-compact)",
   fontWeight: 600,
@@ -349,10 +366,10 @@ export const PANEL_TAB_STYLE: CSSProperties = {
   alignItems: "center",
   gap: 5,
   padding: "4px 10px",
-  borderRadius: 3,
-  border: "1px solid var(--ttd-sepia-line)",
-  backgroundColor: "var(--ttd-parchment-tab)",
-  color: "var(--ttd-ink-dark)",
+  borderRadius: 2,
+  border: "1px solid var(--ttd-brass-line)",
+  backgroundColor: "var(--ttd-lacquer-header)",
+  color: "var(--ttd-gold-text)",
   fontFamily: "var(--ttd-font-body)",
   fontSize: "var(--ttd-text-compact)",
   fontWeight: 600,
@@ -363,6 +380,10 @@ export const PANEL_TAB_STYLE: CSSProperties = {
 export const PANEL_TAB_ACTIVE_STYLE: CSSProperties = {
   ...PANEL_TAB_STYLE,
   borderColor: "var(--ttd-brass-bright)",
+  borderTopWidth: 2,
+  borderBottomWidth: 2,
+  borderTopColor: "var(--ttd-gold-underline)",
+  borderBottomColor: "var(--ttd-gold-underline)",
   backgroundColor: "var(--ttd-tab-active-bg)",
   color: "var(--ttd-tab-active-fg)",
 };

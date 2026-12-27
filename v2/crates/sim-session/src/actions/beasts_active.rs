@@ -41,8 +41,143 @@ pub(super) fn apply_natal_severance(
     }
 }
 
-/// Activates or benches an owned beast (`RC15-5A-17`, `game_session.gd:6426-6480`): Cap #17 benches
-/// every other companion on activation; otherwise only one higher-realm beast may be active.
+/// Target companion kept active by [`enforce_cap17_radio_bench`] (`RC16-5A-10`).
+#[derive(Clone, Copy)]
+pub(super) enum Cap17ActiveTarget<'a> {
+    Beast(PersonId),
+    Colony(&'a str),
+}
+
+/// Benches every other living beast and insect colony owned by `owner_pid` under Cap #17
+/// (`RC16-5A-10`, oracle `game_session.gd:6426-6643`), clearing `deployed`, `active`, and `deploy_count`.
+pub(super) fn enforce_cap17_radio_bench(
+    db: &mut sim_state::WorldDb,
+    owner_pid: PersonId,
+    keep: Cap17ActiveTarget<'_>,
+) -> usize {
+    let Some(p) = db.people.get(owner_pid) else {
+        return 0;
+    };
+    if !sim_rules::dao::person_capabilities(p).contains(&17) {
+        return 0;
+    }
+    let beasts: Vec<PersonId> = p
+        .beasts
+        .iter()
+        .filter_map(|v| v.as_str()?.parse::<PersonId>().ok())
+        .collect();
+    let mut benched = 0_usize;
+    for oid in beasts {
+        if matches!(keep, Cap17ActiveTarget::Beast(k) if k == oid) {
+            continue;
+        }
+        if let Some(b) = db.people.get_mut(oid)
+            && b.alive
+            && b.active_in_combat.unwrap_or(true)
+        {
+            b.active_in_combat = Some(false);
+            benched += 1;
+        }
+    }
+    if let Some(cols) = db
+        .people
+        .get_mut(owner_pid)
+        .and_then(|p| p.insect_colonies.as_mut())
+        .and_then(Value::as_array_mut)
+    {
+        for c in cols.iter_mut().filter_map(Value::as_object_mut) {
+            let cid = c.get("id").and_then(Value::as_str).unwrap_or("");
+            if matches!(keep, Cap17ActiveTarget::Colony(k) if k == cid) {
+                continue;
+            }
+            let was_on = c.get("deploy_count").and_then(Value::as_i64).unwrap_or(0) > 0
+                || c.get("deployed").and_then(Value::as_bool).unwrap_or(false)
+                || c.get("active").and_then(Value::as_bool).unwrap_or(false);
+            if was_on {
+                c.insert("deployed".to_owned(), Value::Bool(false));
+                c.insert("active".to_owned(), Value::Bool(false));
+                c.insert("deploy_count".to_owned(), json!(0));
+                if c.get("mode").and_then(Value::as_str) == Some("combat") {
+                    c.insert("mode".to_owned(), Value::String("maintain".to_owned()));
+                }
+                benched += 1;
+            }
+        }
+    }
+    benched
+}
+
+/// Returns `true` when `owner_pid` already has any active combat beast or deployed colony.
+pub(super) fn has_any_active_companion(
+    db: &sim_state::WorldDb,
+    owner_pid: PersonId,
+    exclude_beast: Option<PersonId>,
+) -> bool {
+    let Some(p) = db.people.get(owner_pid) else {
+        return false;
+    };
+    let beast_active = p
+        .beasts
+        .iter()
+        .filter_map(|v| v.as_str()?.parse::<PersonId>().ok())
+        .filter(|&b| exclude_beast != Some(b))
+        .any(|b| {
+            db.people
+                .get(b)
+                .is_some_and(|r| r.alive && r.active_in_combat.unwrap_or(true))
+        });
+    if beast_active {
+        return true;
+    }
+    p.insect_colonies
+        .as_ref()
+        .and_then(Value::as_array)
+        .is_some_and(|cols| {
+            cols.iter().any(|c| {
+                c.get("deploy_count").and_then(Value::as_i64).unwrap_or(0) > 0
+                    || c.get("deployed").and_then(Value::as_bool).unwrap_or(false)
+                    || c.get("active").and_then(Value::as_bool).unwrap_or(false)
+            })
+        })
+}
+
+/// Oracle `beast_keeper.gd:725-727`: `bid` is active and NO other beast or insect colony is active.
+pub(super) fn is_sole_active_companion(
+    db: &sim_state::WorldDb,
+    owner_pid: PersonId,
+    bid: PersonId,
+) -> bool {
+    let bid_active = db
+        .people
+        .get(bid)
+        .is_some_and(|b| b.alive && b.active_in_combat.unwrap_or(true));
+    bid_active && !has_any_active_companion(db, owner_pid, Some(bid))
+}
+
+/// Counts living owned beasts strictly above `owner.realm_index` (excluding `exclude_beast`).
+pub(super) fn count_cross_realm_beasts(
+    db: &sim_state::WorldDb,
+    owner_pid: PersonId,
+    exclude_beast: Option<PersonId>,
+) -> usize {
+    let Some(p) = db.people.get(owner_pid) else {
+        return 0;
+    };
+    let owner_r = p.realm_index;
+    p.beasts
+        .iter()
+        .filter_map(|v| v.as_str()?.parse::<PersonId>().ok())
+        .filter(|&b| exclude_beast != Some(b))
+        .filter(|&b| {
+            db.people
+                .get(b)
+                .is_some_and(|r| r.alive && r.realm_index > owner_r)
+        })
+        .count()
+}
+
+/// Activates or benches an owned beast (`RC15-5A-17`, `RC16-5A-10`, `game_session.gd:6426-6480`):
+/// Cap #17 benches every other companion on activation; otherwise only one higher-realm beast may be active.
 pub(crate) fn set_beast_active_checked(
     pid: PersonId,
     id: &str,
@@ -71,29 +206,7 @@ pub(crate) fn set_beast_active_checked(
     };
     let mut benched = 0_usize;
     if active && has_cap17 {
-        for oid in others {
-            if let Some(b) = ctx.db.people.get_mut(oid)
-                && b.alive
-                && b.active_in_combat.unwrap_or(true)
-            {
-                b.active_in_combat = Some(false);
-                benched += 1;
-            }
-        }
-        if let Some(cols) = ctx
-            .db
-            .people
-            .get_mut(pid)
-            .and_then(|p| p.insect_colonies.as_mut())
-            .and_then(Value::as_array_mut)
-        {
-            for c in cols.iter_mut().filter_map(Value::as_object_mut) {
-                if c.get("deploy_count").and_then(Value::as_i64).unwrap_or(0) > 0 {
-                    c.insert("deploy_count".to_owned(), json!(0));
-                    benched += 1;
-                }
-            }
-        }
+        benched = enforce_cap17_radio_bench(ctx.db, pid, Cap17ActiveTarget::Beast(bid));
     } else if active {
         let above = |b: PersonId| {
             ctx.db

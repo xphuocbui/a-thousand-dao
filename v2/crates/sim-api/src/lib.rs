@@ -36,14 +36,14 @@ pub use view::{
 };
 pub use view_character::{
     CharacterTieSummaryDto, CharacterView, CongPhapSlotDto, EquipSlotDto, FormationSummaryDto,
-    InventoryView, ItemCardDto, SetBonusDto, StatSheetRowDto, TraitRowDto,
+    InventoryView, ItemCardDto, PlainArtEntryDto, SetBonusDto, StatSheetRowDto, TraitRowDto,
 };
 pub use view_craft_abode::{
     AbodeDetailView, AbodePlotDto, AbodeWorkDto, AuctionDetailView, AuctionLotDto,
     AuctionSessionDto, BarterDetailView, BarterItemDto, BarterPeerDto, BeastDto, BeastsDetailView,
-    EconomyDetailView, EconomySpreadDto, InsectColonyDto, PlaceDetailView, PlaceResidentSummaryDto,
-    RefiningDetailView, RefiningItemDto, RefiningRecipeDto, SealableArtDto, SectTreasuryRowDto,
-    TalismanDetailView, TalismanItemDto, TalismanPatternDto,
+    DiscoveryClueDto, EconomyDetailView, EconomySpreadDto, InsectColonyDto, PlaceDetailView,
+    PlaceResidentSummaryDto, RefiningDetailView, RefiningItemDto, RefiningRecipeDto,
+    SealableArtDto, SectTreasuryRowDto, TalismanDetailView, TalismanItemDto, TalismanPatternDto,
 };
 pub use view_dao::{
     DaoBuildDeltaDto, DaoDoTopologyView, DaoDoView, DaoMasterySlotDto, DaoPointBudgetDto,
@@ -52,18 +52,19 @@ pub use view_dao::{
 };
 pub use view_fight::{
     DiagramArtPoolDto, DiagramSlotDto, DiagramSummaryDto, FightPlaybackView, FighterLookDto,
-    FormationBoardView, LogRowDto, MissedCastDto,
+    FormationBoardView, LogRowDto, MissedCastDto, PrepChoiceDto,
 };
 pub use view_lifecycle::{
-    CodexEntryDto, CodexStateView, HeirCandidateDto, OriginOptionDto, PastLifeDto,
-    PendingChoiceDto, PendingModalPayload, PendingModalView, PerkOfferDto, RootOptionDto,
-    SaveSlotDto, SaveSlotsView, StorytellerPresetDto, SuccessionDetailView, TitleStateView,
-    TribulationDetailView, TribulationRewardDto,
+    CodexAchievementDto, CodexEntryDto, CodexStateView, HeirCandidateDto, OriginOptionDto,
+    PastLifeDto, PendingChoiceDto, PendingModalPayload, PendingModalView, PerkOfferDto,
+    RootOptionDto, SaveSlotDto, SaveSlotsView, StorytellerPresetDto, SuccessionDetailView,
+    TitleStateView, TribulationDetailView, TribulationRewardDto,
 };
 pub use view_observer_god::{
     CharacterFinderRowDto, CharacterFinderView, EraTimelineEntryDto, GodModeStateView,
     GreatPowerLegendDto, LegendPersonDto, LegendRelicDto, LegendWarDto, ObserverDashboardView,
-    ObserverWatchEntryDto, ObserverWatchlistItemDto, StorySeedDto, WorldLegendsView,
+    ObserverPauseEventDto, ObserverWatchEntryDto, ObserverWatchlistItemDto, StorySeedDto,
+    WorldLegendsView,
 };
 pub use view_story::{
     NewsView, QuestBoardSlotDto, QuestSummaryDto, QuestsView, RelationshipsView, TieRowDto,
@@ -71,9 +72,9 @@ pub use view_story::{
 };
 pub use view_world::{
     AuctionSummaryDto, GreatProjectSummaryDto, MarketPriceDto, MarketShadowLotDto,
-    MarketShowcaseLotDto, MarketView, NewsRowDto, PendingBlockerDto, ProvinceBuildingDto,
-    ProvinceDetailView, ProvincePlaceDto, RankingRowDto, RankingsView, SectLeverDto,
-    SectMemberRowDto, SectShopItemDto, SectView, SectWarDto, SectWorkDto,
+    MarketShowcaseLotDto, MarketView, NewsRowDto, PendingBlockerDto, ProvinceBuildableDto,
+    ProvinceBuildingDto, ProvinceDetailView, ProvincePlaceDto, RankingRowDto, RankingsView,
+    SectLeverDto, SectMemberRowDto, SectShopItemDto, SectView, SectWarDto, SectWorkDto,
 };
 
 use serde::{Deserialize, Serialize};
@@ -130,6 +131,7 @@ pub fn export_all_bindings_with(cfg: &ts_rs::Config) -> Result<(), ts_rs::Export
     TraitRowDto::export_all(cfg)?;
     CharacterTieSummaryDto::export_all(cfg)?;
     FormationSummaryDto::export_all(cfg)?;
+    PlainArtEntryDto::export_all(cfg)?;
     CharacterView::export_all(cfg)?;
     ItemCardDto::export_all(cfg)?;
     SetBonusDto::export_all(cfg)?;
@@ -149,6 +151,7 @@ pub fn export_all_bindings_with(cfg: &ts_rs::Config) -> Result<(), ts_rs::Export
     DiagramSummaryDto::export_all(cfg)?;
     DiagramSlotDto::export_all(cfg)?;
     DiagramArtPoolDto::export_all(cfg)?;
+    PrepChoiceDto::export_all(cfg)?;
     FormationBoardView::export_all(cfg)?;
     FighterLookDto::export_all(cfg)?;
     LogRowDto::export_all(cfg)?;
@@ -164,6 +167,7 @@ pub fn export_all_bindings_with(cfg: &ts_rs::Config) -> Result<(), ts_rs::Export
     SectView::export_all(cfg)?;
     ProvincePlaceDto::export_all(cfg)?;
     ProvinceBuildingDto::export_all(cfg)?;
+    ProvinceBuildableDto::export_all(cfg)?;
     GreatProjectSummaryDto::export_all(cfg)?;
     ProvinceDetailView::export_all(cfg)?;
     RankingRowDto::export_all(cfg)?;
@@ -192,6 +196,7 @@ pub fn export_all_bindings_with(cfg: &ts_rs::Config) -> Result<(), ts_rs::Export
     TribulationRewardDto::export_all(cfg)?;
     TribulationDetailView::export_all(cfg)?;
     CodexEntryDto::export_all(cfg)?;
+    CodexAchievementDto::export_all(cfg)?;
     PastLifeDto::export_all(cfg)?;
     CodexStateView::export_all(cfg)?;
     PendingChoiceDto::export_all(cfg)?;
@@ -221,6 +226,7 @@ pub fn export_all_bindings_with(cfg: &ts_rs::Config) -> Result<(), ts_rs::Export
     SectTreasuryRowDto::export_all(cfg)?;
     EconomyDetailView::export_all(cfg)?;
     PlaceResidentSummaryDto::export_all(cfg)?;
+    DiscoveryClueDto::export_all(cfg)?;
     PlaceDetailView::export_all(cfg)?;
     CharacterFinderRowDto::export_all(cfg)?;
     CharacterFinderView::export_all(cfg)?;
@@ -232,6 +238,7 @@ pub fn export_all_bindings_with(cfg: &ts_rs::Config) -> Result<(), ts_rs::Export
     WorldLegendsView::export_all(cfg)?;
     ObserverWatchEntryDto::export_all(cfg)?;
     ObserverWatchlistItemDto::export_all(cfg)?;
+    ObserverPauseEventDto::export_all(cfg)?;
     ObserverDashboardView::export_all(cfg)?;
     StorySeedDto::export_all(cfg)?;
     GodModeStateView::export_all(cfg)?;

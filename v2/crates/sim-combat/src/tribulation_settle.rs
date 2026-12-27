@@ -120,16 +120,22 @@ pub struct TalismanSettlePlan {
     pub deductions: Vec<TalismanDeduction>,
 }
 
-/// Computes the deterministic post-run talisman & Phù Bảo settlement plan.
+/// Computes the deterministic post-run talisman & Phù Bảo settlement plan, exempting up to
+/// `free_uses_per_talisman` firings per slotted combat talisman from both `p_keep` RNG draws
+/// and inventory deductions (matching `Talismans.settle_post_fight`, `talismans.gd:3278-3292`).
 ///
-/// Order matches `tribulation_runner.gd:500-630`:
+/// Order matches `tribulation_runner.gd:500-630` and `talismans.gd:3255-3310`:
 /// 1. Phù Bảo charges commit unconditionally (never roll `p_keep`).
 /// 2. `offense_prep`
 /// 3. `defense_prep`
-/// 4. `slotted_combat` (non-free before free, ascending `slot`, firing `1..=fired`)
+/// 4. `slotted_combat` (non-free before free, ascending `slot`, exempting first `free_n` firings
+///    from RNG draws and deductions, then rolling `p_keep` on billable firings `(free_n + 1)..=fired`)
 /// 5. Sorted `legacy_stock` keys not already settled via `slotted_combat`.
 #[must_use]
-pub fn settle_talismans(input: &TalismanSettleInput) -> TalismanSettlePlan {
+pub fn settle_talismans_with_free_uses(
+    input: &TalismanSettleInput,
+    free_uses_per_talisman: i32,
+) -> TalismanSettlePlan {
     let keep_seed = talisman_keep_seed(input.world_seed, input.tribulation_id);
     let mut keep_rng = GodotPcg32::from_seed(u64::from(keep_seed));
     let p_keep = keep_chance(input.talisman_keep_pct, input.keep_half_k);
@@ -187,6 +193,7 @@ pub fn settle_talismans(input: &TalismanSettleInput) -> TalismanSettlePlan {
         }
     }
 
+    let free_per_talisman = free_uses_per_talisman.max(0);
     let mut settled_keys: Vec<String> = Vec::new();
     let mut usages = input.slotted_combat.clone();
     usages.sort_by_key(|u| (u.free_slot, u.slot));
@@ -200,8 +207,11 @@ pub fn settle_talismans(input: &TalismanSettleInput) -> TalismanSettlePlan {
         if u.fired <= 0 || u.template.is_empty() {
             continue;
         }
+        let free_n = u.fired.min(free_per_talisman);
+        plan.kept_count += free_n;
+        let billable = u.fired - free_n;
         let mut unkept = 0;
-        for fi in 0..u.fired {
+        for fi in 0..billable {
             let kept = roll_keep(p_keep, &mut keep_rng);
             plan.draw_order.push(TalismanDrawRecord {
                 source: "slotted_combat",
@@ -209,7 +219,7 @@ pub fn settle_talismans(input: &TalismanSettleInput) -> TalismanSettlePlan {
                 free_slot: Some(u.free_slot),
                 template: u.template.clone(),
                 tier: u.tier,
-                index: fi + 1,
+                index: free_n + fi + 1,
                 kept,
             });
             if kept {
@@ -265,4 +275,12 @@ pub fn settle_talismans(input: &TalismanSettleInput) -> TalismanSettlePlan {
     }
 
     plan
+}
+
+/// Existing entrypoint — delegates to [`settle_talismans_with_free_uses`]`(input, 0)` (zero
+/// breaking changes; preserves 4/4 `TribulationRunner.settle_talismans` oracle vectors and
+/// `turn_cult_trib.rs`).
+#[must_use]
+pub fn settle_talismans(input: &TalismanSettleInput) -> TalismanSettlePlan {
+    settle_talismans_with_free_uses(input, 0)
 }

@@ -18,6 +18,8 @@ const DEFAULT_SMALL_BONUS: [[i64; 3]; 5] = [
     [20, 20, 20],
     [33, 33, 33],
 ];
+const DEFAULT_RATING_ANCHORS: [f64; 5] = [1000.0, 21800.952, 43644.938, 65668.123, 87764.517];
+const DEFAULT_POWER_BASES: [f64; 5] = [100.0, 1000.0, 10_000.0, 100_000.0, 1_000_000.0];
 
 /// Returns the inclusive `[lo, hi]` level band for `realm_idx`.
 #[must_use]
@@ -190,7 +192,7 @@ pub fn is_capped(person: &PersonRecord, gd: &GameData) -> bool {
 #[must_use]
 pub fn at_great_perfection(person: &PersonRecord, gd: &GameData) -> bool {
     let hi = band(gd, person.realm_index)[1];
-    person.level >= hi && (person.realm_index as usize) < realm_count(gd).saturating_sub(1)
+    person.level >= hi && (person.realm_index.max(0) as usize) < realm_count(gd).saturating_sub(1)
 }
 
 /// True when the bottleneck bar is filled and a great breakthrough may be attempted.
@@ -289,4 +291,57 @@ fn ladder_list<'a>(gd: &'a GameData, key: &str) -> Option<&'a [DataVal]> {
         .get("ladder")
         .and_then(|s| s.get(key))
         .and_then(DataVal::as_list)
+}
+
+fn round_3sf(x: f64) -> f64 {
+    if x <= 0.0 || !x.is_finite() {
+        return 0.0;
+    }
+    let e = gmath::floori(gmath::ln(x) / gmath::ln(10.0));
+    let scale = gmath::pow(10.0, (e - 2) as f64);
+    gmath::roundf(x / scale) * scale
+}
+
+/// Converts raw Elo (`base + offset`) into v1's displayed log-linear power number (`>= 1`,
+/// rounded to 3 significant figures), matching `RatingLadder.power_number` (`rating_ladder.gd:225-247`).
+/// Uses `gd.combat_rankings.anchors` and `gd.realms[*].power_base` with live defaults when empty.
+#[must_use]
+pub fn rating_power_number(gd: &GameData, rating: f64) -> i64 {
+    if !rating.is_finite() {
+        return 1;
+    }
+    let anchors: &[f64] = if gd.combat_rankings.anchors.len() >= 2 {
+        &gd.combat_rankings.anchors
+    } else {
+        &DEFAULT_RATING_ANCHORS
+    };
+    let n = anchors.len();
+    let realm_bases: Vec<f64> = gd.realms.iter().map(|(_, _, r)| r.power_base).collect();
+    let power_bases: &[f64] = if realm_bases.len() >= n
+        && realm_bases
+            .iter()
+            .take(n)
+            .all(|&b| b.is_finite() && b > 0.0)
+    {
+        &realm_bases
+    } else {
+        &DEFAULT_POWER_BASES
+    };
+    if power_bases.len() < n {
+        return 1;
+    }
+    let mut rs = 0_usize;
+    for r in (0..=(n - 2)).rev() {
+        if anchors[r] <= rating {
+            rs = r;
+            break;
+        }
+    }
+    let denom = anchors[rs + 1] - anchors[rs];
+    if !denom.is_finite() || gmath::is_zero_approx(denom) {
+        return 1;
+    }
+    let exp = ((rating - anchors[rs]) / denom).clamp(-30.0, 12.0);
+    let raw = power_bases[rs] * gmath::pow(10.0, exp);
+    gmath::roundf(round_3sf(raw)).max(1.0) as i64
 }

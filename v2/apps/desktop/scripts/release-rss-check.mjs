@@ -42,9 +42,11 @@ export function computeMaxSourceMtimeMs(v2Root) {
     "apps/desktop/src",
     "apps/desktop/scripts",
     "apps/web/src",
+    "apps/web/public",
     "packages/bridge-types/src",
     "crates",
     "edge",
+    "tests",
   ].map((rel) => path.join(v2Root, rel));
   // RC15-6-29: pack-dir.mjs stages every `assets/*` subdir (data, l10n, audio, fonts, icons, portraits,
   // map, ...), so all of them count toward source staleness (minus never-staged `.import` / `_src`).

@@ -47,4 +47,12 @@ matches: number,
 /**
  * Character age in years when known.
  */
-age: number | null, };
+age?: number | null, 
+/**
+ * Biological sex slug (`"male"` / `"female"`) when known (`IC-W16-M1-10`).
+ */
+sex?: string | null, 
+/**
+ * Resolved portrait asset path (`assets/art/portraits/...`) when available (`IC-W16-M1-10`).
+ */
+portrait_path?: string | null, };

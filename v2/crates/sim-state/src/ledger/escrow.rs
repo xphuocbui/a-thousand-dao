@@ -3,8 +3,9 @@
 use sim_core::{IdKey, MAX_TABLE_ID, PersonId, SectId, SimError, SimResult};
 
 use super::checked_math::{
-    MAX_EXACT_WHOLE_STONES_F64, checked_bounded_f64_add, checked_bounded_f64_sub,
-    checked_escrow_whole_stones, checked_f64_add, checked_source_balance,
+    MAX_EXACT_WHOLE_STONES, MAX_EXACT_WHOLE_STONES_F64, checked_bounded_f64_add,
+    checked_bounded_f64_sub, checked_escrow_whole_stones, checked_exact_ceiling,
+    checked_non_player_credit, checked_source_balance,
 };
 use super::{EscrowHold, FeeLotKey, Holder, MarketKey, MoneyLedger};
 
@@ -152,7 +153,9 @@ impl MoneyLedger {
                     "release_fee player balance",
                 )?
             } else {
-                checked_f64_add(cur_bal, amt, "release_fee balance")?
+                let nb = checked_non_player_credit(cur_bal, amt, "release_fee balance")?;
+                checked_exact_ceiling("release_fee balance", nb)?;
+                nb
             };
             (payer, next_released, next_bal)
         };
@@ -197,37 +200,42 @@ impl MoneyLedger {
     /// Verifies listing-fee escrow invariant: `Σ held == Σ deposited - Σ released`,
     /// rejects negative holds, and rejects anything [`Self::check_finite`] rejects.
     pub fn check_escrow_invariant(&self) -> SimResult<()> {
+        let mut held_sum: i128 = 0;
         for (lot, hold) in self.escrow_held.iter() {
             check_lot_key(lot)?;
             checked_escrow_whole_stones(hold.whole_stones, &format!("escrow hold on '{}'", lot.0))?;
             parse_holder_token(&hold.payer)?;
+            held_sum = held_sum
+                .checked_add(i128::from(hold.whole_stones))
+                .ok_or_else(|| SimError::Invariant {
+                    reason: "escrow held sum overflow".to_owned(),
+                })?;
         }
         self.check_finite()?;
-        if self.escrow_deposited < 0.0 || self.escrow_released < 0.0 {
+        if held_sum > i128::from(MAX_EXACT_WHOLE_STONES) {
             return Err(SimError::Invariant {
                 reason: format!(
-                    "negative escrow cumulative total: deposited={}, released={}",
-                    self.escrow_deposited, self.escrow_released
+                    "escrow held sum {held_sum} exceeds exact whole-stone ceiling {MAX_EXACT_WHOLE_STONES}"
                 ),
             });
         }
-        if self.escrow_deposited > MAX_EXACT_WHOLE_STONES_F64
-            || self.escrow_released > MAX_EXACT_WHOLE_STONES_F64
-        {
-            return Err(SimError::Invariant {
-                reason: format!(
-                    "escrow cumulative total exceeds exact whole-stone ceiling {MAX_EXACT_WHOLE_STONES_F64}: deposited={}, released={}",
-                    self.escrow_deposited, self.escrow_released
-                ),
-            });
+        for (label, v) in [
+            ("escrow_deposited", self.escrow_deposited),
+            ("escrow_released", self.escrow_released),
+        ] {
+            if v < 0.0 || v > MAX_EXACT_WHOLE_STONES_F64 || v != v.trunc() {
+                return Err(SimError::Invariant {
+                    reason: format!(
+                        "{label} must be a whole integer in 0..={MAX_EXACT_WHOLE_STONES}, got {v}"
+                    ),
+                });
+            }
         }
-        let held_sum = self.total_held_fees();
-        let expected = self.escrow_deposited - self.escrow_released;
-        let diff = (held_sum - expected).abs();
-        if !held_sum.is_finite() || !expected.is_finite() || !diff.is_finite() || diff >= 1e-5 {
+        let expected = (self.escrow_deposited as i128) - (self.escrow_released as i128);
+        if held_sum != expected {
             return Err(SimError::Invariant {
                 reason: format!(
-                    "escrow invariant violated: held={held_sum}, deposited-released={expected}, diff={diff}"
+                    "escrow invariant violated: held={held_sum}, deposited-released={expected}"
                 ),
             });
         }

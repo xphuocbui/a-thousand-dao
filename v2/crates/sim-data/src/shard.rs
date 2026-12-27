@@ -9,7 +9,9 @@
 use serde_json::{Map, Value};
 use sim_core::{OrdMap, SimError, SimResult};
 
-use crate::loader::{AssetSource, parse_json_strict, strip_json_suffix_ci, validate_stem};
+use crate::loader::{
+    AssetSource, OrderedKeyTree, parse_json_strict_ordered, strip_json_suffix_ci, validate_stem,
+};
 
 /// Subdirectories always skipped during active data discovery.
 pub const IGNORED_TOP_LEVEL_DIRS: &[&str] = &["l10n", "archive"];
@@ -130,11 +132,15 @@ pub fn discover_active_stems(source: &dyn AssetSource) -> SimResult<Vec<String>>
             }
         }
 
-        for (low, stem) in monoliths.iter() {
-            all_by_lower.insert(low.clone(), stem.clone());
+        for (low, _stem) in monoliths.iter() {
+            if !all_by_lower.contains_key(low) {
+                all_by_lower.insert(low.clone(), low.clone());
+            }
         }
-        for (low, stem) in shard_dirs.iter() {
-            all_by_lower.insert(low.clone(), stem.clone());
+        for (low, _stem) in shard_dirs.iter() {
+            if !all_by_lower.contains_key(low) {
+                all_by_lower.insert(low.clone(), low.clone());
+            }
         }
     }
 
@@ -150,6 +156,15 @@ pub fn load_logical_stem(
     source: &dyn AssetSource,
     stem: &str,
 ) -> SimResult<(Value, LoadedSourceKind, u64)> {
+    let (value, _order, kind, len) = load_logical_stem_ordered(source, stem)?;
+    Ok((value, kind, len))
+}
+
+/// Loads a single logical asset stem along with its authored [`OrderedKeyTree`].
+pub(crate) fn load_logical_stem_ordered(
+    source: &dyn AssetSource,
+    stem: &str,
+) -> SimResult<(Value, OrderedKeyTree, LoadedSourceKind, u64)> {
     let (mono_path, manifest_path) = validate_stem(stem)?;
     if is_ignored_top_level(stem) {
         return Err(SimError::InvalidRequest {
@@ -160,12 +175,12 @@ pub fn load_logical_stem(
         Some(LoadedSourceKind::Monolith) => {
             let bytes = source.read_bytes(&mono_path)?;
             let len = bytes.len() as u64;
-            let value = parse_json_strict(&bytes, &mono_path)?;
-            Ok((value, LoadedSourceKind::Monolith, len))
+            let (value, order) = parse_json_strict_ordered(&bytes, &mono_path)?;
+            Ok((value, order, LoadedSourceKind::Monolith, len))
         }
         Some(LoadedSourceKind::Sharded) => {
-            let (value, total_bytes) = load_sharded_stem(source, stem, &manifest_path)?;
-            Ok((value, LoadedSourceKind::Sharded, total_bytes))
+            let (value, order, total_bytes) = load_sharded_stem(source, stem, &manifest_path)?;
+            Ok((value, order, LoadedSourceKind::Sharded, total_bytes))
         }
         None => Err(SimError::NotFound {
             kind: "active_data_stem",
@@ -178,7 +193,7 @@ fn load_sharded_stem(
     source: &dyn AssetSource,
     stem: &str,
     manifest_path: &str,
-) -> SimResult<(Value, u64)> {
+) -> SimResult<(Value, OrderedKeyTree, u64)> {
     let manifest_is_override = source.try_is_override_path(manifest_path)?;
     let read_layer = |path: &str| {
         if manifest_is_override {
@@ -189,35 +204,47 @@ fn load_sharded_stem(
     };
     let manifest_bytes = read_layer(manifest_path)?;
     let mut total_bytes = manifest_bytes.len() as u64;
-    let manifest_val = parse_json_strict(&manifest_bytes, manifest_path)?;
+    let (manifest_val, _) = parse_json_strict_ordered(&manifest_bytes, manifest_path)?;
     let manifest = parse_manifest(stem, manifest_val, manifest_path)?;
 
     let mut merged = Map::new();
+    let mut merged_order: OrdMap<String, OrderedKeyTree> = OrdMap::new();
     let meta_path = format!("{stem}/{SHARD_META_FILE}");
     let meta_res = read_layer(&meta_path);
     match meta_res {
         Ok(meta_bytes) => {
             total_bytes = total_bytes.saturating_add(meta_bytes.len() as u64);
-            let meta_val = parse_json_strict(&meta_bytes, &meta_path)?;
+            let (meta_val, meta_tree) = parse_json_strict_ordered(&meta_bytes, &meta_path)?;
             let meta_obj = meta_val.as_object().ok_or_else(|| SimError::Invariant {
                 reason: format!("shard meta '{meta_path}' must be a JSON object"),
             })?;
-            for (k, v) in meta_obj {
-                if k != "schema_version" && !k.starts_with('_') && manifest.merge.get(k).is_none() {
+            let meta_order = meta_tree.as_object_order();
+            let iter_keys: Vec<String> = match meta_order {
+                Some(entries) => entries.iter().map(|(k, _)| k.clone()).collect(),
+                None => meta_obj.keys().cloned().collect(),
+            };
+            for k in iter_keys {
+                let Some(v) = meta_obj.get(&k) else {
+                    continue;
+                };
+                if k != "schema_version" && !k.starts_with('_') && manifest.merge.get(&k).is_none()
+                {
                     return Err(SimError::Invariant {
                         reason: format!(
                             "undeclared top-level key '{k}' in shard meta '{meta_path}' (not listed in manifest.merge)"
                         ),
                     });
                 }
-                if let Some(strat) = manifest.merge.get(k)
+                if let Some(strat) = manifest.merge.get(&k)
                     && !matches!(strat, MergeStrategy::Scalar)
                 {
                     return Err(SimError::Invariant {
                         reason: format!("shard meta '{meta_path}' defines non-scalar key '{k}'"),
                     });
                 }
+                let child_tree = meta_tree.get(&k).cloned().unwrap_or(OrderedKeyTree::Leaf);
                 merged.insert(k.clone(), v.clone());
+                merged_order.insert(k, child_tree);
             }
         }
         Err(SimError::NotFound { .. }) => {}
@@ -239,13 +266,21 @@ fn load_sharded_stem(
         let shard_path = format!("{stem}/{shard_file}");
         let shard_bytes = read_layer(&shard_path)?;
         total_bytes = total_bytes.saturating_add(shard_bytes.len() as u64);
-        let shard_val = parse_json_strict(&shard_bytes, &shard_path)?;
+        let (shard_val, shard_tree) = parse_json_strict_ordered(&shard_bytes, &shard_path)?;
         let shard_obj = shard_val.as_object().ok_or_else(|| SimError::Invariant {
             reason: format!("shard file '{shard_path}' must be a JSON object"),
         })?;
+        let shard_keys: Vec<String> = match shard_tree.as_object_order() {
+            Some(entries) => entries.iter().map(|(k, _)| k.clone()).collect(),
+            None => shard_obj.keys().cloned().collect(),
+        };
 
-        for (k, v) in shard_obj {
-            let strategy = match manifest.merge.get(k) {
+        for k in shard_keys {
+            let Some(v) = shard_obj.get(&k) else {
+                continue;
+            };
+            let v_tree = shard_tree.get(&k);
+            let strategy = match manifest.merge.get(&k) {
                 Some(s) => s.clone(),
                 None if k == "schema_version" || k.starts_with('_') => MergeStrategy::Scalar,
                 None => {
@@ -259,8 +294,11 @@ fn load_sharded_stem(
             match strategy {
                 MergeStrategy::Scalar => {
                     if k == "_doc" {
-                        merged.insert(k.clone(), v.clone());
-                    } else if merged.contains_key(k) {
+                        if !merged.contains_key(&k) {
+                            merged.insert(k.clone(), v.clone());
+                            merged_order.insert(k, v_tree.cloned().unwrap_or(OrderedKeyTree::Leaf));
+                        }
+                    } else if merged.contains_key(&k) {
                         return Err(SimError::Invariant {
                             reason: format!(
                                 "duplicate scalar/meta key '{k}' in shard '{shard_path}'"
@@ -268,6 +306,7 @@ fn load_sharded_stem(
                         });
                     } else {
                         merged.insert(k.clone(), v.clone());
+                        merged_order.insert(k, v_tree.cloned().unwrap_or(OrderedKeyTree::Leaf));
                     }
                 }
                 MergeStrategy::ConcatList { ref unique_key } => {
@@ -284,16 +323,24 @@ fn load_sharded_stem(
                             "key '{k}' in '{stem}' conflicts with non-array meta entry"
                         ),
                     })?;
+                    let src_ord_arr = v_tree.and_then(OrderedKeyTree::as_array);
+                    if !merged_order.contains_key(&k) {
+                        merged_order.insert(k.clone(), OrderedKeyTree::Array(Vec::new()));
+                    }
+                    let mut dst_ord_arr = match merged_order.get_mut(&k) {
+                        Some(OrderedKeyTree::Array(vec)) => Some(vec),
+                        _ => None,
+                    };
                     if let Some(uk) = unique_key {
-                        if seen_list_keys.get(k).is_none() {
+                        if seen_list_keys.get(&k).is_none() {
                             seen_list_keys.insert(k.clone(), OrdMap::new());
                         }
-                        let Some(seen) = seen_list_keys.get_mut(k) else {
+                        let Some(seen) = seen_list_keys.get_mut(&k) else {
                             return Err(SimError::Invariant {
                                 reason: format!("missing unique-key tracker for '{k}'"),
                             });
                         };
-                        for item in src_arr {
+                        for (idx, item) in src_arr.iter().enumerate() {
                             let id_val = item
                                 .as_object()
                                 .and_then(|obj| obj.get(uk))
@@ -315,10 +362,26 @@ fn load_sharded_stem(
                             }
                             seen.insert(id_token, ());
                             dst_arr.push(item.clone());
+                            if let Some(ord_vec) = dst_ord_arr.as_deref_mut() {
+                                ord_vec.push(
+                                    src_ord_arr
+                                        .and_then(|a| a.get(idx))
+                                        .cloned()
+                                        .unwrap_or(OrderedKeyTree::Leaf),
+                                );
+                            }
                         }
                     } else {
-                        for item in src_arr {
+                        for (idx, item) in src_arr.iter().enumerate() {
                             dst_arr.push(item.clone());
+                            if let Some(ord_vec) = dst_ord_arr.as_deref_mut() {
+                                ord_vec.push(
+                                    src_ord_arr
+                                        .and_then(|a| a.get(idx))
+                                        .cloned()
+                                        .unwrap_or(OrderedKeyTree::Leaf),
+                                );
+                            }
                         }
                     }
                 }
@@ -336,8 +399,23 @@ fn load_sharded_stem(
                             "key '{k}' in '{stem}' conflicts with non-object meta entry"
                         ),
                     })?;
-                    for (entry_k, entry_v) in src_obj {
-                        if dst_obj.contains_key(entry_k) {
+                    if !merged_order.contains_key(&k) {
+                        merged_order.insert(k.clone(), OrderedKeyTree::Object(Vec::new()));
+                    }
+                    let mut dst_ord_obj = match merged_order.get_mut(&k) {
+                        Some(OrderedKeyTree::Object(vec)) => Some(vec),
+                        _ => None,
+                    };
+                    let entry_keys: Vec<String> =
+                        match v_tree.and_then(OrderedKeyTree::as_object_order) {
+                            Some(entries) => entries.iter().map(|(ek, _)| ek.clone()).collect(),
+                            None => src_obj.keys().cloned().collect(),
+                        };
+                    for entry_k in entry_keys {
+                        let Some(entry_v) = src_obj.get(&entry_k) else {
+                            continue;
+                        };
+                        if dst_obj.contains_key(&entry_k) {
                             return Err(SimError::Invariant {
                                 reason: format!(
                                     "duplicate dict key '{entry_k}' in merge_dict '{k}' at shard '{shard_path}'"
@@ -345,13 +423,26 @@ fn load_sharded_stem(
                             });
                         }
                         dst_obj.insert(entry_k.clone(), entry_v.clone());
+                        if let Some(ord_vec) = dst_ord_obj.as_deref_mut() {
+                            let child_tree = v_tree
+                                .and_then(|t| t.get(&entry_k))
+                                .cloned()
+                                .unwrap_or(OrderedKeyTree::Leaf);
+                            ord_vec.push((entry_k, child_tree));
+                        }
                     }
                 }
             }
         }
     }
 
-    Ok((Value::Object(merged), total_bytes))
+    let root_order = OrderedKeyTree::Object(
+        merged_order
+            .iter()
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect(),
+    );
+    Ok((Value::Object(merged), root_order, total_bytes))
 }
 
 fn canonical_unique_token(val: &Value) -> String {
@@ -418,10 +509,10 @@ fn parse_manifest(expected_stem: &str, value: Value, path: &str) -> SimResult<Sh
         .ok_or_else(|| SimError::Invariant {
             reason: format!("shard manifest '{path}' missing stem"),
         })?;
-    if stem != expected_stem {
+    if stem != stem.to_ascii_lowercase() || !stem.eq_ignore_ascii_case(expected_stem) {
         return Err(SimError::Invariant {
             reason: format!(
-                "shard manifest '{path}' stem '{stem}' does not match directory '{expected_stem}'"
+                "shard manifest '{path}' stem '{stem}' must be canonical lowercase matching directory '{expected_stem}'"
             ),
         });
     }

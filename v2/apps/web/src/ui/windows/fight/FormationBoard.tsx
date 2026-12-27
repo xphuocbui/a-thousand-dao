@@ -10,7 +10,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormationBoardView, ItemCardDto, TalismanItemDto } from "@ttd/bridge-types";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import type { PortGameClient } from "../../../client/port_protocol.js";
-import { useWindowLocale } from "../../components/window_runtime.js";
+import { InlineSymbol } from "../../components/InlineSymbol.js";
+import { notifyWindowRuntimeRevision, useWindowLocale } from "../../components/window_runtime.js";
 import { SYM_FORMATION_ICON, artIconUrl } from "./fight_dashboard_data.js";
 import { trFight } from "./fight_l10n.js";
 import {
@@ -23,6 +24,10 @@ import {
   PRESETS,
   buildFeedArrowPath,
   filterPrepTalismans,
+  formatConditionLabel,
+  formatGuardModeLabel,
+  formatLayModeLabel,
+  formatPresetLabel,
   loadTalismanUseMap,
   polarityColor,
   polarityGlyph,
@@ -33,6 +38,7 @@ import {
   buildSetFightPrepCommand,
   hydratePrepTalismanId,
 } from "./FormationPrepPanel.js";
+import { FormationPrepChoicesSection } from "./FormationPrepChoicesSection.js";
 import {
   buildApplyAdvisorPrepPresetCommand,
   buildSetCombatBeltPillCommand,
@@ -65,6 +71,7 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
   const [ownedTalismans, setOwnedTalismans] = useState<readonly TalismanItemDto[]>([]);
   const [beltPills, setBeltPills] = useState<readonly ItemCardDto[]>([]);
   const [selectedBeltPill, setSelectedBeltPill] = useState("");
+  const [playerRealmIndex, setPlayerRealmIndex] = useState<number | null>(null);
   const [talismanUseMap, setTalismanUseMap] = useState<ReadonlyMap<string, string>>(() => new Map());
   const [offensePrep, setOffensePrep] = useState("");
   const [defensePrep, setDefensePrep] = useState("");
@@ -101,6 +108,22 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
         postFightWire(client, { kind: "view", view: { kind: "inventory", filter: null, category: "pill", offset: 0, limit: 200 }, locale }).catch(() => null),
         loadTalismanUseMap(),
       ]);
+      // Paginate pill inventory past 200 items so equipped/belt pills are never dropped (`RC16-8B-P1-02`).
+      let allPills: ItemCardDto[] = [];
+      if (pillReply !== null && pillReply.kind === "inventory") {
+        allPills = [...pillReply.items];
+        let offset = allPills.length;
+        while (offset < pillReply.total && offset > 0) {
+          const page = await postFightWire(client, {
+            kind: "view",
+            view: { kind: "inventory", filter: null, category: "pill", offset, limit: 200 },
+            locale,
+          }).catch(() => null);
+          if (page === null || page.kind !== "inventory" || page.items.length === 0) break;
+          allPills.push(...page.items);
+          offset += page.items.length;
+        }
+      }
       if (!mountedRef.current || seq !== refreshSeqRef.current || targetPreset !== activePresetRef.current) return;
       setTalismanUseMap(useMap);
       setView(next);
@@ -116,14 +139,23 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
       const artObj = next.art_pool.find((a) => a.art_id === picked);
       setChosenArt(picked);
       if (artObj !== undefined) setGuardMode(artObj.guard_mode || "auto");
+      const realmIdx = talReply !== null && talReply.kind === "talisman_detail" ? talReply.player_realm_index : null;
+      setPlayerRealmIndex(realmIdx);
       if (talReply !== null && talReply.kind === "talisman_detail") {
         const list = talReply.talismans.filter((t) => t.charges > 0 && !t.is_phu_bao && !t.reserved && !t.consigned);
         setOwnedTalismans(list);
-        setOffensePrep(hydratePrepTalismanId(next.offense_talisman, filterPrepTalismans(list, useMap, "prep_offense")));
-        setDefensePrep(hydratePrepTalismanId(next.defense_talisman, filterPrepTalismans(list, useMap, "prep_defense")));
+        setOffensePrep(hydratePrepTalismanId(next.offense_talisman, filterPrepTalismans(list, useMap, "prep_offense", realmIdx)));
+        setDefensePrep(hydratePrepTalismanId(next.defense_talisman, filterPrepTalismans(list, useMap, "prep_defense", realmIdx)));
       }
       if (pillReply !== null && pillReply.kind === "inventory") {
-        setBeltPills(filterCombatBeltPills(pillReply.items));
+        const combatPills = filterCombatBeltPills(allPills);
+        setBeltPills(combatPills);
+        const hydratedBelt = (next.armed_belt_pills ?? []).filter((id) => id.trim().length > 0);
+        if (hydratedBelt.length > 0) {
+          setSelectedBeltPill(hydratedBelt.join(","));
+        } else {
+          setSelectedBeltPill((prev) => (prev.length > 0 && combatPills.some((p) => p.id === prev) ? prev : ""));
+        }
       }
       setStatus(trFight(locale, `${next.diagrams.length} diagrams loaded (${next.preset_slot})`, `Đã tải ${next.diagrams.length} trận đồ (${next.preset_slot})`, `已加载 ${next.diagrams.length} 张阵图（${next.preset_slot}）`));
     } catch (err: unknown) {
@@ -154,6 +186,7 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
       if (!mountedRef.current) return;
       if (activePresetRef.current !== cmdPreset) { setBusy(false); return; }
       setStatus(label);
+      notifyWindowRuntimeRevision();
       await refresh(cmdPreset);
     } catch (err: unknown) {
       if (!mountedRef.current) return;
@@ -170,8 +203,8 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
     : 0;
   const activeSlot = view?.slots.find((s) => s.slot_index === safeSlotIndex) ?? view?.slots[0] ?? null;
   const isDisabled = busy || disabled;
-  const offenseTalismans = filterPrepTalismans(ownedTalismans, talismanUseMap, "prep_offense");
-  const defenseTalismans = filterPrepTalismans(ownedTalismans, talismanUseMap, "prep_defense");
+  const offenseTalismans = filterPrepTalismans(ownedTalismans, talismanUseMap, "prep_offense", playerRealmIndex);
+  const defenseTalismans = filterPrepTalismans(ownedTalismans, talismanUseMap, "prep_defense", playerRealmIndex);
 
   const activeDiag = view?.diagrams.find((d) => d.id === view.active_diagram_id) ?? null;
   const applyPrepTalismans = async (): Promise<void> => {
@@ -214,8 +247,9 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
                 onClick={() => void sendCommand(trFight(locale, `Set diagram: ${diag.name}`, `Đã chọn trận đồ: ${diag.name}`, `已切换阵图：${diag.name}`), { kind: "set_diagram", preset_slot: preset, diagram_id: diag.id })}
                 data-testid={`btn-diagram-${diag.id}`}
               >
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {diag.unlocked ? "◈ " : "◇ "}{diag.name}
+                <span style={{ display: "inline-flex", alignItems: "center", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <InlineSymbol id={diag.unlocked ? "bullet_seal" : "lock"} size={14} gapRight={4} />
+                  <span>{diag.name}</span>
                 </span>
                 <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)", marginLeft: 6, whiteSpace: "nowrap", flexShrink: 0 }}>
                   G{diag.grade} · {diag.slot_count}s
@@ -243,7 +277,7 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
                 }}
                 data-testid={`btn-preset-${slot}`}
               >
-                {slot}
+                {formatPresetLabel(slot, locale)}
               </button>
             ))}
           </div>
@@ -251,18 +285,26 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
             <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
               {trFight(locale, "Lay:", "Bố trận:", "布阵：")}
             </span>
-            {LAY_MODES.map((m) => (
-              <button
-                key={m}
-                type="button"
-                className={`ttd-btn ttd-btn-compact ${view?.lay_mode === m ? "ttd-btn-active" : ""}`}
-                disabled={isDisabled}
-                onClick={() => void sendCommand(trFight(locale, `Lay mode: ${m}`, `Chế độ bố trận: ${m}`, `布阵方式：${m}`), { kind: "set_diagram_lay", preset_slot: preset, lay_mode: m })}
-                data-testid={`btn-lay-${m}`}
-              >
-                {m}
-              </button>
-            ))}
+            {LAY_MODES.map((m) => {
+              const ambushLocked = preset === "ambush" && m !== "off";
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  className={`ttd-btn ttd-btn-compact ${view?.lay_mode === m ? "ttd-btn-active" : ""}`}
+                  disabled={isDisabled || ambushLocked}
+                  title={
+                    ambushLocked
+                      ? trFight(locale, "Ambush formations are always carried (lay mode locked to off).", "Phục kích luôn mang theo trận (chỉ cho phép off).", "伏击阵法仅支持关闭布阵（off）。")
+                      : undefined
+                  }
+                  onClick={() => void sendCommand(trFight(locale, `Lay mode: ${formatLayModeLabel(m, locale)}`, `Chế độ bố trận: ${formatLayModeLabel(m, locale)}`, `布阵方式：${formatLayModeLabel(m, locale)}`), { kind: "set_diagram_lay", preset_slot: preset, lay_mode: m })}
+                  data-testid={`btn-lay-${m}`}
+                >
+                  {formatLayModeLabel(m, locale)}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -355,7 +397,7 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
                     {slot.art_name ? slot.art_name.split(" (")[0]?.slice(0, 16) : trFight(locale, `Slot ${slot.slot_index + 1}`, `Ô ${slot.slot_index + 1}`, `阵眼 ${slot.slot_index + 1}`)}
                   </text>
                   <text x={pos.x} y={pos.y + 33} textAnchor="middle" fill="var(--ttd-amber-wood)" fontSize={10}>
-                    {slot.condition ?? trFight(locale, "open", "mở", "常开")}
+                    {slot.condition ? formatConditionLabel(slot.condition, locale) : trFight(locale, "open", "mở", "常开")}
                   </text>
                   {/* Polarity badge */}
                   <circle cx={pos.x + 30} cy={pos.y - 30} r={11} fill="var(--ttd-recess)" stroke={polarityColor(slot.polarity)} strokeWidth={1.8} />
@@ -402,7 +444,7 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
             </div>
             <div style={{ padding: 6, border: "1px solid var(--ttd-gilt)", borderRadius: 3, backgroundColor: "var(--ttd-rosewood)" }} data-testid="formation-slot-assignment">
               {activeSlot?.art_name ?? activeSlot?.art_id ?? trFight(locale, "(empty slot)", "(ô trống)", "（空位）")}
-              {activeSlot?.condition ? ` · ${activeSlot.condition}` : ""}
+              {activeSlot?.condition ? ` · ${formatConditionLabel(activeSlot.condition, locale)}` : ""}
             </div>
           </div>
 
@@ -441,7 +483,7 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
             >
               {CONDITIONS.map((c) => (
                 <option key={c || "none"} value={c}>
-                  {c || trFight(locale, "Always (no condition)", "Luôn thi triển", "总是（无条件）")}
+                  {formatConditionLabel(c, locale)}
                 </option>
               ))}
             </select>
@@ -460,9 +502,9 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
             <span style={{ color: "var(--ttd-brass)" }}>{trFight(locale, "Art Guard Mode", "Quy Tắc Hộ Thân", "施法守御条件")}</span>
             <div style={{ display: "flex", gap: 6 }}>
               <select className="ttd-input" value={guardMode} onChange={(ev) => setGuardMode(ev.currentTarget.value)} data-testid="select-art-guard">
-                {GUARD_MODES.map((g) => (<option key={g} value={g}>{g}</option>))}
+                {GUARD_MODES.map((g) => (<option key={g} value={g}>{formatGuardModeLabel(g, locale)}</option>))}
               </select>
-              <button type="button" className="ttd-btn ttd-btn-compact" disabled={isDisabled || chosenArt.length === 0} data-testid="btn-set-art-guard" onClick={() => void sendCommand(trFight(locale, `Guard set: ${guardMode}`, `Đã đặt hộ thân: ${guardMode}`, `已设守御：${guardMode}`), { kind: "set_art_guard", art_id: chosenArt, guard_mode: guardMode })}>
+              <button type="button" className="ttd-btn ttd-btn-compact" disabled={isDisabled || chosenArt.length === 0} data-testid="btn-set-art-guard" onClick={() => void sendCommand(trFight(locale, `Guard set: ${formatGuardModeLabel(guardMode, locale)}`, `Đã đặt hộ thân: ${formatGuardModeLabel(guardMode, locale)}`, `已设守御：${formatGuardModeLabel(guardMode, locale)}`), { kind: "set_art_guard", art_id: chosenArt, guard_mode: guardMode })}>
                 {trFight(locale, "Set", "Đặt", "设定")}
               </button>
             </div>
@@ -483,10 +525,17 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
                 {trFight(locale, "Belt", "Đeo", "佩戴")}
               </button>
             </div>
-            <button type="button" className="ttd-btn ttd-btn-compact" disabled={isDisabled} data-testid="btn-apply-advisor-prep-preset" onClick={() => void sendCommand(trFight(locale, `Applied advisor preset: ${preset}`, `Đã áp dụng trận mẫu: ${preset}`, `已应用军师预设：${preset}`), buildApplyAdvisorPrepPresetCommand(preset))}>
-              {trFight(locale, `Apply Advisor Preset (${preset})`, `Áp Dụng Mẫu Khuyến Nghị (${preset})`, `应用军师预设（${preset}）`)}
+            <button type="button" className="ttd-btn ttd-btn-compact" disabled={isDisabled} data-testid="btn-apply-advisor-prep-preset" onClick={() => void sendCommand(trFight(locale, `Applied advisor preset: ${formatPresetLabel(preset, locale)}`, `Đã áp dụng trận mẫu: ${formatPresetLabel(preset, locale)}`, `已应用军师预设：${formatPresetLabel(preset, locale)}`), buildApplyAdvisorPrepPresetCommand(preset))}>
+              {trFight(locale, `Apply Advisor Preset (${formatPresetLabel(preset, locale)})`, `Áp Dụng Mẫu Khuyến Nghị (${formatPresetLabel(preset, locale)})`, `应用军师预设（${formatPresetLabel(preset, locale)}）`)}
             </button>
           </div>
+
+          <FormationPrepChoicesSection
+            view={view}
+            locale={locale}
+            disabled={isDisabled}
+            onSendCommand={(label, cmd) => void sendCommand(label, cmd)}
+          />
 
           <FormationPrepPanel
             locale={locale}

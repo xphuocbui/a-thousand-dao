@@ -24,6 +24,7 @@ mod sim_build_helpers;
 pub mod vocab;
 
 pub use build_compile::compile_build_json;
+pub use build_diagram::apply_diagram_payload_to_profile;
 pub use constants::{constants_from_game_data, unpack_constants_json};
 pub use library::{CompiledEffect, LibraryData, compile_library};
 pub use pack_expr::unpack_setup_json;

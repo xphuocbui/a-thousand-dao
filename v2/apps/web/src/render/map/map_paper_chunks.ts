@@ -9,13 +9,13 @@ export const MAX_PAPER_HI_TILES = 30;
 /** GPU budget of the whole chunk pool (fits 24 half-res or 6 full-res chunks = 88.6 MiB). */
 export const PAPER_HI_BUDGET_BYTES = 96 * 1024 * 1024;
 
-/** The 4096 px overview holds 7.6 px per tile, so chunks fade in before v1's 14 px (its overview held 12). */
-const MIN_FADE_FROM_PX = 9.5;
-const FADE_SPAN_PX = 2.5;
+/** Chunks fade in early (5.8 px/tile floor, 1.8 px span) so mid-zoom hills stay crisp with zero blur gap. */
+const MIN_FADE_FROM_PX = 5.8;
+const FADE_SPAN_PX = 1.8;
 /** Zoom hysteresis below fade-in before loaded chunk textures are freed back to overview VRAM. */
 const EVICT_HYSTERESIS_PX = 2.5;
-/** Largest view, in square tiles, whose chunks always fit in the 30-chunk pool (`14 px/tile` at 1440p, `10.5` at 1080p). */
-const MAX_VIEW_TILES = 18800;
+/** Largest view, in square tiles, whose chunks always fit in the 30-chunk pool (`13.6 px/tile` at 1440p, `10.2` at 1080p). */
+const MAX_VIEW_TILES = 20000;
 /** Above this many device pixels per tile a half-resolution chunk (24 px per tile) looks soft. */
 const FULL_RES_FROM_DEVICE_PX = 28;
 /** Enter/exit full-res (`1.0x`, 14.77 MiB/chunk) hysteresis strictly within `PAPER_HI_BUDGET_BYTES` (`6 * 14.77 = 88.65 MiB <= 96 MiB`, `RC607-P1-01`). */

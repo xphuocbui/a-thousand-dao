@@ -8,13 +8,20 @@
 
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { TooltipView } from "@ttd/bridge-types";
-import { TooltipLayer, type TooltipAnchor } from "../tooltip/TooltipLayer.js";
+import { TooltipLayer, type TooltipAnchor, type TooltipAvoidRect } from "../tooltip/TooltipLayer.js";
 import {
   MOUSE_BUTTON_LEFT,
   MOUSE_BUTTON_MIDDLE,
   TooltipChain,
+  closeAllRegisteredTooltipChains,
+  getMostRecentActiveChainId,
+  notifyTooltipChainActivated,
+  registerTooltipChain,
   type TooltipConfig,
 } from "../tooltip/tooltip_chain.js";
+import { collectTriggerAvoidRects } from "../tooltip/tooltip_layout.js";
+
+export { closeAllRegisteredTooltipChains, getMostRecentActiveChainId, notifyTooltipChainActivated, registerTooltipChain };
 import { PSEUDO_LOCALE, trUiText } from "../../l10n/index.js";
 import {
   fetchWindowTooltip,
@@ -25,13 +32,17 @@ import {
   useWindowLocale,
 } from "./window_runtime.js";
 
+const WINDOW_TOOLTIP_CHAIN_ID = "window";
 const chain = new TooltipChain<TooltipView>();
 let portalAnchor: TooltipAnchor = { x: 420, y: 140 };
-let pointerHit: { level: number; word: string; source: string; content: TooltipView | null } = {
+let activeTriggerEl: Element | null = null;
+let portalAvoidRects: readonly TooltipAvoidRect[] = [];
+let pointerHit: { level: number; word: string; source: string; content: TooltipView | null; inSafeTriangle?: boolean } = {
   level: -1,
   word: "",
   source: "",
   content: null,
+  inSafeTriangle: false,
 };
 let clockTimer: number | null = null;
 let lastClockMs = 0;
@@ -98,7 +109,35 @@ function makeUnavailableTooltip(key: string): TooltipView & { readonly loading: 
 }
 
 function resetPointerHit(): void {
-  pointerHit = { level: -1, word: "", source: "", content: null };
+  activeTriggerEl = null;
+  portalAvoidRects = [];
+  pointerHit = { level: -1, word: "", source: "", content: null, inSafeTriangle: false };
+}
+
+/** Exposes current portal avoidRects for Wave 22 unit tests (`W22-WEB-P1-05`). */
+export function getWindowTooltipAvoidRects(): readonly TooltipAvoidRect[] {
+  return portalAvoidRects;
+}
+
+/**
+ * Unmount watchdog: immediately clears orphaned `pointerHit.source` and closes
+ * unlocked tooltips when their hovered trigger disconnects without `onMouseLeave` (`W22-WEB-P1-05`).
+ */
+export function checkWindowTooltipTriggerConnected(): boolean {
+  if (activeTriggerEl !== null && !activeTriggerEl.isConnected) {
+    const prevSource = pointerHit.source || chain.levels[0]?.source || "";
+    activeTriggerEl = null;
+    if (pointerHit.level < 0) {
+      portalAvoidRects = [];
+      pointerHit = { level: -1, word: "", source: "", content: null, inSafeTriangle: false };
+    }
+    if (!chain.isLocked() && prevSource.length > 0) {
+      chain.sourceGone(prevSource);
+      notify();
+    }
+    return false;
+  }
+  return true;
 }
 
 /** Exposes current pointerHit snapshot for Wave 15 unit tests (`RC15-8A-P1-10`). */
@@ -106,9 +145,14 @@ export function getWindowTooltipPointerHit(): { readonly level: number; readonly
   return { level: pointerHit.level, word: pointerHit.word, source: pointerHit.source };
 }
 
+/** Exposes current portal anchor coordinates for unit tests (`RC16-8A-P1-05`). */
+export function getWindowTooltipAnchor(): TooltipAnchor {
+  return { ...portalAnchor };
+}
+
 /** Updates pointerHit level directly (shared with TooltipLayer hover handlers & tests). */
 export function setWindowTooltipPointerLevel(level: number, word = ""): void {
-  pointerHit = { level, word, source: "", content: null };
+  pointerHit = { level, word, source: "", content: null, inSafeTriangle: false };
 }
 
 function loadAndUpdate(key: string): void {
@@ -133,6 +177,16 @@ chain.resolve = (key: string): TooltipView | null => {
   return makeLoadingTooltip(key);
 };
 
+/** Advances the shared `WindowTooltipPortal` chain by `dt` seconds (for isolated unit tests). */
+export function advanceWindowTooltipForTest(dt: number): void {
+  checkWindowTooltipTriggerConnected();
+  const prevVersion = chain.version;
+  chain.advance(dt, pointerHit);
+  if (chain.version !== prevVersion) {
+    notify();
+  }
+}
+
 function startClock(): void {
   if (clockTimer !== null || typeof window === "undefined") {
     return;
@@ -142,8 +196,13 @@ function startClock(): void {
     const nowMs = performance.now();
     const dt = Math.min(0.2, Math.max(0.01, (nowMs - lastClockMs) / 1000));
     lastClockMs = nowMs;
+    checkWindowTooltipTriggerConnected();
+    const wasOpen = chain.isOpen();
     const prevVersion = chain.version;
     chain.advance(dt, pointerHit);
+    if (!wasOpen && chain.isOpen()) {
+      notifyTooltipChainActivated(WINDOW_TOOLTIP_CHAIN_ID);
+    }
     if (chain.version !== prevVersion) {
       notify();
     }
@@ -157,18 +216,24 @@ function stopClockIfIdle(): void {
   }
 }
 
-/** Signals pointer entering an entity/item tooltip trigger. */
+/** Signals pointer entering an entity/item tooltip trigger (no-op while chain is locked, `RC16-8A-P1-05`). */
 export function hoverWindowTooltip(
   key: string,
   x: number,
   y: number,
   inlineFallback?: TooltipView,
+  triggerEl?: Element | null,
 ): void {
+  if (chain.isLocked()) {
+    return;
+  }
   const cleanKey = key.trim();
   if (cleanKey.length === 0) {
     return;
   }
   portalAnchor = { x, y };
+  activeTriggerEl = triggerEl ?? null;
+  portalAvoidRects = collectTriggerAvoidRects(activeTriggerEl);
   const initial = inlineFallback ?? getCachedWindowTooltip(cleanKey) ?? makeLoadingTooltip(cleanKey);
   pointerHit = { level: -1, word: "", source: cleanKey, content: initial };
   if (inlineFallback === undefined && getCachedWindowTooltip(cleanKey) === null) {
@@ -179,6 +244,7 @@ export function hoverWindowTooltip(
 /** Signals pointer leaving an entity/item tooltip trigger. */
 export function leaveWindowTooltip(): void {
   if (pointerHit.level < 0) {
+    activeTriggerEl = null;
     pointerHit = { level: -1, word: "", source: "", content: null };
   }
 }
@@ -189,13 +255,17 @@ export function openWindowTooltipImmediate(
   x: number,
   y: number,
   inlineFallback?: TooltipView,
+  triggerEl?: Element | null,
 ): void {
   const cleanKey = key.trim();
   if (cleanKey.length === 0) {
     return;
   }
   portalAnchor = { x, y };
+  activeTriggerEl = triggerEl ?? null;
+  portalAvoidRects = collectTriggerAvoidRects(activeTriggerEl);
   const initial = inlineFallback ?? getCachedWindowTooltip(cleanKey) ?? makeLoadingTooltip(cleanKey);
+  notifyTooltipChainActivated(WINDOW_TOOLTIP_CHAIN_ID);
   chain.openKeyboard(cleanKey, initial);
   notify();
   if (inlineFallback === undefined && getCachedWindowTooltip(cleanKey) === null) {
@@ -257,6 +327,11 @@ export function WindowTooltipPortal(): ReactNode {
   useEffect(() => {
     mountedOwners.add(ownerToken);
     startClock();
+    const unregisterChain = registerTooltipChain(
+      WINDOW_TOOLTIP_CHAIN_ID,
+      closeAllWindowTooltips,
+      isWindowTooltipOpen,
+    );
     const syncOwner = (): void => {
       setIsOwner(getCurrentOwner() === ownerToken);
     };
@@ -266,12 +341,24 @@ export function WindowTooltipPortal(): ReactNode {
     const onChange = (): void => setTick((t) => t + 1);
     listeners.add(onChange);
 
+    const onShellNav = (): void => {
+      closeAllRegisteredTooltipChains();
+      resetPointerHit();
+    };
+    if (typeof window !== "undefined") {
+      window.addEventListener("ttd:shell-nav", onShellNav);
+    }
+
     return () => {
+      if (typeof window !== "undefined") {
+        window.removeEventListener("ttd:shell-nav", onShellNav);
+      }
       listeners.delete(onChange);
       ownerListeners.delete(syncOwner);
       mountedOwners.delete(ownerToken);
       if (mountedOwners.size === 0) {
-        pointerHit = { level: -1, word: "", source: "", content: null };
+        unregisterChain();
+        resetPointerHit();
       }
       notifyOwners();
       stopClockIfIdle();
@@ -302,8 +389,16 @@ export function WindowTooltipPortal(): ReactNode {
       }
       const btn = ev.button === 1 ? MOUSE_BUTTON_MIDDLE : MOUSE_BUTTON_LEFT;
       const sourceClickable =
-        target instanceof Element && target.closest("button, a, [role='button']") !== null;
+        target instanceof Element &&
+        target.closest("button, a, [role='button'], [role='tab'], [role='menuitem'], [role='option']") !== null;
+      const wasLocked = chain.isLocked();
       const consumed = chain.click(btn, pointerHit, sourceClickable);
+      if (!wasLocked && btn === MOUSE_BUTTON_LEFT && chain.isOpen()) {
+        chain.closeAll();
+      }
+      if (!chain.isOpen()) {
+        resetPointerHit();
+      }
       notify();
       if (consumed) {
         ev.preventDefault();
@@ -347,10 +442,14 @@ export function WindowTooltipPortal(): ReactNode {
       chain={chain}
       version={chain.version}
       anchor={portalAnchor}
+      avoidRects={portalAvoidRects}
       l10n={getWindowL10n()}
       idPrefix="ttd-win-tooltip-card"
       onPointerLevelChange={(level, word) => {
         setWindowTooltipPointerLevel(level, word);
+      }}
+      onSafeTriangleChange={(inCorridor) => {
+        pointerHit = { ...pointerHit, inSafeTriangle: inCorridor };
       }}
       onPressWord={(level, key, keyboard) => {
         const res = chain.pressWord(level, key, keyboard);

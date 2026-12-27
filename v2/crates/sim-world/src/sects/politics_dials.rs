@@ -26,6 +26,7 @@ struct TraitDialPull {
     dials: [f64; 5],
     thriving: [f64; 5],
     loyalty: f64,
+    rebel_odds: Option<f64>,
     bold: bool,
     never_bold: bool,
     needs_halved: bool,
@@ -75,6 +76,13 @@ pub fn init_leader_trait_pulls_from_gd(gd: &GameData) {
         }
         if let Some(loy) = tdef.pulls.get("loyalty").and_then(DataVal::as_f64) {
             p.loyalty += loy;
+            any = true;
+        }
+        if let Some(ro) = tdef.pulls.get("rebel_odds").and_then(DataVal::as_f64)
+            && ro.is_finite()
+            && ro > 0.0
+        {
+            p.rebel_odds = Some(ro);
             any = true;
         }
         for (flag, slot) in [
@@ -154,6 +162,36 @@ fn collect_leader_trait_ids(leader: &sim_data::PersonRecord) -> Vec<String> {
         }
     }
     out
+}
+
+/// Multiplies `base_odds` by leader trait `"rebel_odds"` pulls (`sect_politics.gd:6147`,
+/// `traits.json`: `brave = 0.8`, `cautious = 1.3`, `RC16-3B-P2-04`).
+pub(crate) fn leader_rebel_odds(db: &WorldDb, s: &sim_data::SectRecord, base_odds: f64) -> f64 {
+    let Some(lid_s) = s.leader_id.as_deref() else {
+        return base_odds;
+    };
+    let Some(pid) = fast_parse_person_id(lid_s) else {
+        return base_odds;
+    };
+    let Some(leader) = db.people.get(pid).filter(|p| p.alive) else {
+        return base_odds;
+    };
+    let cached = TRAIT_DIAL_PULLS_CACHE.lock().ok().and_then(|g| g.clone());
+    let mut mult = 1.0_f64;
+    for tid in collect_leader_trait_ids(leader) {
+        let ro = match cached.as_ref() {
+            Some(cache) => cache.map.get(&tid).and_then(|tp| tp.rebel_odds),
+            None => match tid.as_str() {
+                "brave" => Some(0.8),
+                "cautious" => Some(1.3),
+                _ => None,
+            },
+        };
+        if let Some(v) = ro {
+            mult *= v;
+        }
+    }
+    (base_odds * mult).max(0.1)
 }
 
 /// Sums leader trait `"loyalty"` pulls for vassal loyalty updates (`sect_politics.gd:3986`, `RC15-3B-P2-08`).

@@ -6,9 +6,8 @@ use serde_json::Value;
 use sim_api::{Command, Reply, U64Str, WireError};
 use sim_core::PersonId;
 
-use crate::actions::abode_beasts::ABODE_TRIP_KEY;
-use crate::actions::story::has_real_pending_event;
-use crate::actions::{ActionCtx, handle_wave3_command, has_pending_value};
+use crate::actions::guards::{highest_open_modal, modal_blocker_code_msg};
+use crate::actions::{ActionCtx, handle_wave3_command};
 use crate::god_mode;
 use crate::host::{SimHost, WIRE_PROTOCOL_VERSION};
 use crate::host_frontend::merge_frontend_block;
@@ -31,26 +30,34 @@ impl SimHost {
                 state_hash: U64Str::from_u64(self.state_hash()),
             },
             Command::PassSeason { observer_only } => {
-                // RC14-5A-26: Never allow an embodied mortal session to bypass aging/blockers
-                // via `observer_only: true`.
-                let embodied_mortal = !self.observer_mode && !self.session.player_id.is_empty();
-                if observer_only && embodied_mortal {
-                    return err(
-                        "not_observer_mode",
-                        "PassSeason observer_only requires observer mode.",
-                    );
-                }
-                let eff_observer = !embodied_mortal;
-                if !eff_observer {
+                // RC14-5A-26 / RC16-5A-02: Non-detached observer peek (`observer_mode == true`
+                // while `player_id` is still non-empty) must NEVER advance the world silently;
+                // only truly detached Observer (`player_id.is_empty()`) steps in observer mode.
+                let detached_observer = self.session.player_id.trim().is_empty();
+                if !detached_observer {
+                    if self.observer_mode {
+                        return err(
+                            "observer_peek_only",
+                            "Observer peek on a living playthrough cannot advance time; detach to observer or return to mortal play.",
+                        );
+                    }
+                    if observer_only {
+                        return err(
+                            "not_observer_mode",
+                            "PassSeason observer_only requires observer mode.",
+                        );
+                    }
                     if let Some(refused) = self.check_embodied_mortal_ready() {
                         return refused;
                     }
                     if let Some(blocked) = self.pending_blocker_reply() {
                         return blocked;
                     }
+                    // `mortal_pre_tick` scales passive cultivation by remaining `1.0 - season_time_used`.
+                    let out = self.step_with_observer(false, "cultivate", None);
+                    return self.outcome_to_season_report(out);
                 }
-                // `mortal_pre_tick` scales passive cultivation by remaining `1.0 - season_time_used`.
-                let out = self.step_with_observer(eff_observer, "cultivate", None);
+                let out = self.step_with_observer(true, "cultivate", None);
                 self.outcome_to_season_report(out)
             }
             Command::RunTurnVerb {
@@ -86,14 +93,24 @@ impl SimHost {
                 root_id,
                 observer_start,
                 storyteller_preset,
-            } => lifecycle::handle_new_game(
+                playthrough_mode,
+                birth_mode,
+                tribulation_enabled,
+                gender,
+            } => lifecycle::handle_new_game_with_opts(
                 self,
-                &seed,
-                name,
-                origin_id,
-                root_id,
-                observer_start,
-                storyteller_preset,
+                lifecycle::NewGameRequest {
+                    seed: &seed,
+                    name,
+                    origin_id,
+                    root_id,
+                    observer_start,
+                    storyteller_preset,
+                    playthrough_mode,
+                    birth_mode,
+                    tribulation_enabled,
+                    gender,
+                },
             ),
             Command::SaveToSlot { slot_id, label } => {
                 lifecycle::handle_save_to_slot(self, &slot_id, &label)
@@ -131,13 +148,26 @@ impl SimHost {
             }
             Command::RollbackDivineCheckpoint => god_mode::handle_rollback_divine_checkpoint(self),
             Command::ReplaySpectatorFight { replay_id } => {
-                lifecycle::handle_replay_spectator_fight(self, &replay_id)
+                let reply = lifecycle::handle_replay_spectator_fight(self, &replay_id);
+                if matches!(reply, Reply::FightPlayback(_)) {
+                    crate::ticker::helpers_cycles::unlock_observer_milestone(
+                        &mut self.db,
+                        "spectated_duel",
+                    );
+                }
+                reply
             }
             Command::AttemptBreakthrough {
                 pill_item_id,
                 use_talisman,
                 burn_life,
-            } => self.handle_attempt_breakthrough(pill_item_id, use_talisman, burn_life),
+                confirm_bare,
+            } => self.handle_attempt_breakthrough(
+                pill_item_id,
+                use_talisman,
+                burn_life,
+                confirm_bare,
+            ),
             Command::ChooseTribulationReward { reward_id } => {
                 self.handle_choose_tribulation_reward(reward_id)
             }
@@ -149,8 +179,11 @@ impl SimHost {
                 plot_index,
                 seasons,
             } => {
+                if op.trim() == "open_abode" {
+                    return self.run_open_abode_cmd(place_id.as_deref(), seasons.unwrap_or(0));
+                }
                 let is_formation_build = op.trim() == "formation_build";
-                let is_open_abode = op.trim() == "open_abode";
+                let is_build_work = op.trim() == "build_work";
                 let reply = self.dispatch_domain_command(Command::AbodeOp {
                     op,
                     place_id,
@@ -159,8 +192,37 @@ impl SimHost {
                     plot_index,
                     seasons,
                 });
-                if is_open_abode && matches!(reply, Reply::ActionAck { .. }) {
-                    return self.pass_abode_trip(reply);
+                // RC16-5A-07: permanent multi-season works advance their remaining seasons cleanly.
+                if is_build_work
+                    && let Reply::ActionAck {
+                        action,
+                        message,
+                        audio_cues,
+                        ..
+                    } = reply
+                {
+                    let extra_s = self
+                        .session
+                        .player_id
+                        .parse::<PersonId>()
+                        .ok()
+                        .and_then(|pid| self.db.people.get_mut(pid))
+                        .and_then(|p| p.extras.shift_remove("pending_build_work_seasons"))
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0);
+                    for _ in 0..extra_s {
+                        if self.session.life_over || self.pending_blocker_kind().is_some() {
+                            break;
+                        }
+                        let _ = self.step_with_observer(false, "", None);
+                    }
+                    self.recompute_sim_hash();
+                    return Reply::ActionAck {
+                        action,
+                        message,
+                        state_hash: U64Str::from_u64(self.sim_hash()),
+                        audio_cues,
+                    };
                 }
                 // v1 `game_session.gd:6263`: formation_build advances 1 idle season on success.
                 if is_formation_build
@@ -281,11 +343,13 @@ impl SimHost {
         pill_item_id: Option<String>,
         use_talisman: bool,
         burn_life: Option<bool>,
+        confirm_bare: Option<bool>,
     ) -> Reply {
         let reply = self.dispatch_domain_command(Command::AttemptBreakthrough {
             pill_item_id,
             use_talisman,
             burn_life,
+            confirm_bare,
         });
         if let Reply::ActionAck {
             action,
@@ -346,7 +410,7 @@ impl SimHost {
     }
 
     /// Drains any deferred post-breakthrough idle season & story hooks once all modal blockers
-    /// have cleared (`RC5A-P1-02`: prevents `"way"` tribulation rewards from orphaning followup).
+    /// have cleared (`RC5A-P1-02`, `RC16-5A-08`: persists remaining hooks across modal breaks).
     fn drain_pending_breakthrough_followup(&mut self) {
         if self.session.life_over || self.pending_blocker_kind().is_some() {
             return;
@@ -360,17 +424,72 @@ impl SimHost {
             .and_then(|p| p.extras.shift_remove("pending_breakthrough_followup"));
         if let Some(tag) = pending.as_ref().and_then(Value::as_str) {
             self.run_breakthrough_followup(tag == "succeeded");
+        } else {
+            self.drain_pending_breakthrough_hooks();
         }
     }
 
     fn run_breakthrough_followup(&mut self, succeeded: bool) {
+        let mut hooks: Vec<Value> = Vec::new();
+        if self
+            .session
+            .player_id
+            .parse::<PersonId>()
+            .ok()
+            .and_then(|pid| self.db.people.get_mut(pid))
+            .and_then(|p| p.extras.shift_remove("tribulation_completed"))
+            .is_some()
+        {
+            hooks.push(Value::String("on_tribulation_end".to_owned()));
+        }
+        hooks.push(Value::String("on_breakthrough".to_owned()));
+        if succeeded {
+            hooks.push(Value::String("on_realm_enter".to_owned()));
+        }
+        if let Ok(pid) = self.session.player_id.parse::<PersonId>()
+            && let Some(p) = self.db.people.get_mut(pid)
+        {
+            p.extras
+                .insert("pending_breakthrough_hooks".to_owned(), Value::Array(hooks));
+        }
         let _ = self.step_with_observer(false, "", None);
-        if !self.session.life_over && self.pending_blocker_kind().is_none() {
-            self.fire_tribulation_end_if_completed();
-            self.fire_player_hook("on_breakthrough", "");
-            if succeeded {
-                self.fire_player_hook("on_realm_enter", "");
-            }
+        self.drain_pending_breakthrough_hooks();
+    }
+
+    /// Fires queued post-breakthrough milestone hooks one by one while no modal is open,
+    /// preserving any remaining hooks in `p.extras["pending_breakthrough_hooks"]` (`RC16-5A-08`).
+    fn drain_pending_breakthrough_hooks(&mut self) {
+        while !self.session.life_over && self.pending_blocker_kind().is_none() {
+            let next_hook = self
+                .session
+                .player_id
+                .parse::<PersonId>()
+                .ok()
+                .and_then(|pid| self.db.people.get_mut(pid))
+                .and_then(|p| {
+                    let mut arr = p
+                        .extras
+                        .get("pending_breakthrough_hooks")
+                        .and_then(Value::as_array)
+                        .cloned()
+                        .unwrap_or_default();
+                    if arr.is_empty() {
+                        p.extras.shift_remove("pending_breakthrough_hooks");
+                        return None;
+                    }
+                    let first = arr.remove(0);
+                    if arr.is_empty() {
+                        p.extras.shift_remove("pending_breakthrough_hooks");
+                    } else {
+                        p.extras
+                            .insert("pending_breakthrough_hooks".to_owned(), Value::Array(arr));
+                    }
+                    first.as_str().map(str::to_owned)
+                });
+            let Some(hook_id) = next_hook else {
+                break;
+            };
+            self.fire_player_hook(&hook_id, "");
         }
     }
 
@@ -418,7 +537,7 @@ impl SimHost {
             &tctx,
         )
         .is_some()
-            && !has_real_pending_event(&self.session.pending_event)
+            && highest_open_modal(&self.session, &self.db).is_none()
             && let Some(ev) = sim_story::events::pulse::deliver_pending_event(&self.db)
         {
             self.session.pending_event = ev;
@@ -433,16 +552,20 @@ impl SimHost {
                 | Command::ChooseMercy { .. }
                 | Command::CommitPerk { .. }
         );
+        let is_succeed_life = matches!(command, Command::SucceedLife { .. });
         let post_hook: Option<(&'static str, String)> = match &command {
             Command::JoinSect { .. } => Some(("on_join_sect", String::new())),
-            Command::CraftAction { action, .. } if action == "craft" => {
-                Some(("on_craft", String::new()))
+            Command::LeaveSect => Some(("on_leave_sect", String::new())),
+            Command::SectPromote { target_id }
+                if target_id.is_none()
+                    || target_id.as_deref() == Some(self.session.player_id.as_str()) =>
+            {
+                Some(("on_rank_change", String::new()))
             }
-            Command::MarketTrade { .. } => Some(("on_market_trade", String::new())),
             Command::InteractNpc {
                 target_id, verb, ..
             } if matches!(verb.as_str(), "greet" | "talk" | "chat") => {
-                Some(("on_greet", target_id.clone()))
+                Some(("on_talk", target_id.clone()))
             }
             _ => None,
         };
@@ -494,13 +617,39 @@ impl SimHost {
             claims: Some(&mut self.ticker_rt.claims),
         };
         let mut reply = handle_wave3_command(command, &mut ctx);
+        let pending_fight_end = self
+            .session
+            .player_id
+            .parse::<PersonId>()
+            .ok()
+            .and_then(|pid| self.db.people.get_mut(pid))
+            .and_then(|p| p.extras.shift_remove("pending_fight_end_hook"))
+            .is_some();
+        let pending_discover = self
+            .session
+            .player_id
+            .parse::<PersonId>()
+            .ok()
+            .and_then(|pid| self.db.people.get_mut(pid))
+            .and_then(|p| p.extras.shift_remove("pending_discover_hook"))
+            .is_some();
         if matches!(reply, Reply::ActionAck { .. }) {
+            if is_succeed_life {
+                self.frontend =
+                    crate::host_frontend::frontend_state_to_block(&self.session.frontend);
+            }
             if let Some((hook_id, npc_id)) = post_hook {
                 self.fire_player_hook(hook_id, &npc_id);
+            }
+            if pending_discover && self.pending_blocker_kind().is_none() {
+                self.fire_player_hook("on_discover", "");
             }
             if modal_closer {
                 self.drain_pending_breakthrough_followup();
             }
+        }
+        if pending_fight_end && !self.session.life_over && self.pending_blocker_kind().is_none() {
+            self.fire_player_hook("on_fight_end", "");
         }
         // RC5A-P1-13: Always recompute `sim_hash` even on `Reply::Error` (e.g. `lost_challenge`
         // mutating cooldown/vitality/standing) so `cached_sim_hash` can never go stale.
@@ -511,78 +660,14 @@ impl SimHost {
         reply
     }
 
-    /// RC15-5A-28: passes the travel seasons of a successful `open_abode`, then books the season's
-    /// digging work. Death or a pending decision on the road ends the passing early.
-    fn pass_abode_trip(&mut self, reply: Reply) -> Reply {
-        let Ok(pid) = self.session.player_id.parse::<PersonId>() else {
-            return reply;
-        };
-        let trip = self
-            .db
-            .people
-            .get_mut(pid)
-            .and_then(|p| p.extras.shift_remove(ABODE_TRIP_KEY))
-            .and_then(|v| v.as_u64())
-            .unwrap_or(0);
-        for _ in 0..trip {
-            if self.session.life_over || self.pending_blocker_kind().is_some() {
-                break;
-            }
-            let _ = self.step_with_observer(false, "", None);
-        }
-        if !self.session.life_over && self.session.player_id == pid.to_string() {
-            self.session.season_time_used = 1.0;
-            if let Some(p) = self.db.people.get_mut(pid) {
-                p.season_time_used = Some(1.0);
-            }
-        }
-        self.recompute_sim_hash();
-        match reply {
-            Reply::ActionAck {
-                action,
-                message,
-                audio_cues,
-                ..
-            } => Reply::ActionAck {
-                action,
-                message,
-                state_hash: U64Str::from_u64(self.sim_hash()),
-                audio_cues,
-            },
-            other => other,
-        }
-    }
-
     pub(crate) fn pending_blocker_kind(&self) -> Option<String> {
         self.pending_blocker().map(|(code, _)| code.to_owned())
     }
 
-    /// Canonical blocker in v1 order `[life_over, perk_pick_waiting, way_glimpse_waiting,
-    /// tribulation_reward_waiting, event_waiting, mercy_waiting]` (`RC15-5A-60`): the single source
-    /// for both [`Self::pending_blocker_kind`] and [`Self::pending_blocker_reply`].
+    /// Canonical blocker in v1 order (`IC-W16-M3-INT-01`, `RC16-5A-01`): delegates directly to
+    /// [`highest_open_modal`] so `guards.rs`, `host_commands.rs`, and `views` never diverge.
     fn pending_blocker(&self) -> Option<(&'static str, &'static str)> {
-        let s = &self.session;
-        if s.life_over {
-            Some(("life_over", "Your life has ended."))
-        } else if !s.pending_perk_offer.is_empty() {
-            Some(("perk_pick_waiting", "Claim your pending perk first."))
-        } else if has_pending_value(&s.pending_way_glimpse) {
-            Some((
-                "way_glimpse_waiting",
-                "Resolve your pending Way glimpse first.",
-            ))
-        } else if has_pending_value(&s.pending_tribulation_reward) {
-            Some((
-                "tribulation_reward_waiting",
-                "Claim your tribulation reward first.",
-            ))
-        } else if has_real_pending_event(&s.pending_event) {
-            Some(("event_waiting", "event_waiting"))
-        } else if has_pending_value(&s.pending_mercy) {
-            Some(("mercy_waiting", "Choose mercy outcome first."))
-        } else {
-            None
-        }
+        highest_open_modal(&self.session, &self.db).map(modal_blocker_code_msg)
     }
 
     pub(crate) fn pending_blocker_reply(&self) -> Option<Reply> {
@@ -619,6 +704,7 @@ impl SimHost {
             blocker: out.blocker,
             highlights: out.highlights,
             audio_cues: out.audio_cues,
+            observer_pause_events: out.observer_pause_events,
         }
     }
 

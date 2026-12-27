@@ -470,10 +470,17 @@ pub(super) fn make_bought_item(mkey: &str, t: &BuyTarget) -> ItemRecord {
         .and_then(|c| c.to_digit(10))
         .map_or(1, i64::from);
     let item_kind = good.map_or_else(|| kind_of_class(&t.class_id), |g| g.item_kind);
+    let art_stats = good.filter(|g| g.item_kind == "artifact").and_then(|g| {
+        goods_catalogue().and_then(|c| c.artifact_combat_stats(&g.template_id, g.tier, g.grade))
+    });
     let mut extras = OrdMap::new();
     extras.insert("market_class".to_owned(), json!(t.class_id));
     if let Some(age) = good.and_then(|g| g.age) {
         extras.insert("age".to_owned(), json!(age));
+    }
+    if let Some(st) = art_stats.as_ref() {
+        extras.insert("damage_type".to_owned(), json!(st.damage_type));
+        extras.insert("weight".to_owned(), json!(st.weight));
     }
     // Stamp `shelf_origin = true` on bought blueprints/manuals/patterns/techniques (`RC6-03-P2-09`).
     if matches!(
@@ -484,6 +491,9 @@ pub(super) fn make_bought_item(mkey: &str, t: &BuyTarget) -> ItemRecord {
     }
     ItemRecord {
         kind: Some(item_kind.to_owned()),
+        base: good
+            .filter(|g| g.item_kind == "artifact")
+            .map(|g| g.template_id.clone()),
         template_id: Some(t.template_id.clone()),
         name: Some(good.map_or_else(|| t.template_id.clone(), |g| g.name.clone())),
         element: good.map(|g| g.element.clone()).filter(|e| !e.is_empty()),
@@ -491,6 +501,8 @@ pub(super) fn make_bought_item(mkey: &str, t: &BuyTarget) -> ItemRecord {
         grade: good.filter(|g| g.item_kind == "artifact").map(|g| g.grade),
         rarity: Some(good.map_or(band, |g| g.rarity)),
         age: good.and_then(|g| g.age),
+        attack: art_stats.as_ref().map(|s| s.attack),
+        defense: art_stats.as_ref().map(|s| s.defense),
         value: Some(t.unit_value),
         v_q0: Some(t.unit_value),
         qty: Some(1.0),

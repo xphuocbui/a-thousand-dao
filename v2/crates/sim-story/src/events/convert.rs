@@ -333,7 +333,11 @@ fn choice_has_dao_lu(ch: &EventChoice) -> bool {
             .iter()
             .chain(ch.on_failure.effects.iter())
             .chain(ch.always.iter())
-            .any(|e| matches!(e, EventEffect::OfferDaoLu))
+            .any(|e| match e {
+                EventEffect::OfferDaoLu => true,
+                EventEffect::TieOp { op, .. } => matches!(op.as_str(), "pin_dao_lu" | "dao_lu"),
+                _ => false,
+            })
 }
 
 fn convert_choice(ch: &EventChoiceDef, idx: usize) -> EventChoice {
@@ -493,8 +497,7 @@ fn convert_check(chk: &EventCheckDef, choice_label: &str) -> EventCheck {
                     "conceal",
                 ]
                 .iter()
-                .any(|kw| folded.contains(kw))
-                    || folded.split_whitespace().any(|w| matches!(w, "an" | "len"));
+                .any(|kw| folded.contains(kw));
                 if is_hide_lbl {
                     "hide".to_owned()
                 } else if ["bo chay", "chay", "thoat", "flee", "escape", "run"]

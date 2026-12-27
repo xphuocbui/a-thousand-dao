@@ -61,7 +61,7 @@ has_pending_glimpse: boolean,
 /**
  * Optional pinned Way ID for the pending glimpse (e.g. from a `dao_glimpse_slip`).
  */
-pending_glimpse_way_id: string | null, 
+pending_glimpse_way_id?: string | null, 
 /**
  * True when `person_id` is the active player character.
  */
@@ -69,4 +69,12 @@ is_player: boolean,
 /**
  * Unlocked Dao Do capability IDs granted by open nodes.
  */
-capabilities: Array<number>, };
+capabilities: Array<number>, 
+/**
+ * Number of rerolls already spent on the current pending Dao Way glimpse (`IC-W16-M1-04`).
+ */
+pending_glimpse_rerolls_used: number, 
+/**
+ * Active Dao Way category focus filter (`IC-W16-M1-04`).
+ */
+dao_focus_category?: string | null, };

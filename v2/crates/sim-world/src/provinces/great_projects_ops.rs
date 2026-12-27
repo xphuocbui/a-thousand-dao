@@ -1,17 +1,58 @@
 //! Holder-change, insertion, and player/sect contribution helpers for `great_projects`.
 
 use serde_json::{Map, Value, json};
-use sim_core::{PersonId, PlaceId, SimError, SimResult, gmath};
-use sim_data::GreatProjectRecord;
+use sim_core::{PersonId, PlaceId, SectId, SimError, SimResult, gmath};
+use sim_data::{DataVal, GameData, GreatProjectRecord};
 use sim_state::{Holder, MoneyCause, WorldDb, parse_prefixed_id};
 
 use crate::bilingual::{BilingualEvent, log_bilingual};
 
+use super::super::great_projects_sim as gp_sim;
 use super::{
-    STANDING_DAMAGED, STANDING_INTACT, STANDING_UNPAID, add_funds, cached_kind_spec,
-    cached_kind_spec_ref, effective_stage, funding_need, great_project_config, paying_sect,
-    rec_owner_player_id,
+    STANDING_DAMAGED, STANDING_INTACT, STANDING_UNPAID, a_cap, add_funds, cached_kind_spec,
+    cached_kind_spec_ref, check_gp_access, effective_stage, funding_need, great_project_config,
+    max_stages_for_kind, paying_sect, project_kind_def, rec_owner_player_id,
 };
+
+/// Returns `tang_kinh_cac` Grand Archive Study Hall mastery multiplier (F5-gated, `IC-W16-M2-08`,
+/// oracle `great_projects_perks.gd:1011-1025`): `1.0 + a_cap(mastery_m, mastery_c, refinement)`.
+#[must_use]
+pub fn study_mastery_mult(gd: &GameData, db: &WorldDb, actor_id: PersonId, place_id: &str) -> f64 {
+    if place_id.is_empty() {
+        return 1.0;
+    }
+    let Some(rec) = db
+        .great_projects
+        .get(&place_id.to_owned())
+        .or_else(|| db.great_projects.values().find(|r| r.place_id == place_id))
+    else {
+        return 1.0;
+    };
+    if rec.kind != "tang_kinh_cac" {
+        return 1.0;
+    }
+    let max_s = max_stages_for_kind(gd, &rec.kind);
+    if max_s <= 0
+        || rec.standing_state != STANDING_INTACT
+        || rec.damaged_stage != 0
+        || effective_stage(rec) < max_s
+    {
+        return 1.0;
+    }
+    if check_gp_access(db, rec, actor_id).is_err() {
+        return 1.0;
+    }
+    let perk = project_kind_def(gd, "tang_kinh_cac").map(|d| &d.perk);
+    let mastery_m = perk
+        .and_then(|pk| pk.get("mastery_m"))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(0.25);
+    let mastery_c = perk
+        .and_then(|pk| pk.get("mastery_c"))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(0.50);
+    1.0 + a_cap(mastery_m, mastery_c, rec.refinement.max(0) as f64)
+}
 
 /// Batch O(K) province bonus maps `(infra, cap_b, herb_out)` (`great_projects_perks.gd:573-590`).
 #[derive(Debug, Default, Clone)]
@@ -146,8 +187,144 @@ pub fn try_insert_project(db: &mut WorldDb, rec: GreatProjectRecord) -> SimResul
     Ok(())
 }
 
+fn inv(reason: impl Into<String>) -> SimError {
+    SimError::Invariant {
+        reason: reason.into(),
+    }
+}
+
+fn check_gp_actor_access(
+    db: &WorldDb,
+    rec_snap: &GreatProjectRecord,
+    actor_id: PersonId,
+    require_sect_authority: bool,
+) -> SimResult<Option<SectId>> {
+    let actor_s = actor_id.to_string();
+    let holder_sect = paying_sect(db, rec_snap);
+    let place_sect_id = parse_prefixed_id::<PlaceId>("l", &rec_snap.place_id)
+        .and_then(|pl| db.places.get(pl))
+        .and_then(|p| p.sect_id.as_deref())
+        .filter(|s| !s.is_empty());
+    if holder_sect.is_none()
+        && place_sect_id.is_none()
+        && let Some(owner_s) = rec_owner_player_id(rec_snap)
+    {
+        if actor_s != owner_s {
+            return Err(inv("not_owner: monument belongs to another cultivator"));
+        }
+        if db
+            .people
+            .get(actor_id)
+            .is_some_and(|p| p.location_id.as_deref() != Some(rec_snap.place_id.as_str()))
+        {
+            return Err(inv("away: must be at own-ground monument"));
+        }
+    }
+    if let Some(h_sid) = holder_sect {
+        let hs = h_sid.to_string();
+        let c = &great_project_config().constants;
+        let st_val = db
+            .standing
+            .get(&format!("{hs}:{actor_s}"))
+            .map_or(0.0, |s| s.standing.clamp(-100.0, 100.0));
+        let actor_opt = db.people.get(actor_id);
+        let at_war = actor_opt
+            .and_then(|p| p.sect_id.as_deref())
+            .is_some_and(|ps| crate::economy::sects_at_war(db, ps, &hs));
+        if st_val <= c.hostile_threshold || at_war {
+            return Err(inv("hostile_or_war: hostile or at war with holding sect"));
+        }
+        if require_sect_authority {
+            let is_leader =
+                db.sects.get(h_sid).and_then(|s| s.leader_id.as_deref()) == Some(actor_s.as_str());
+            let in_sect = actor_opt.and_then(|p| p.sect_id.as_deref()) == Some(hs.as_str());
+            let rank_ok = matches!(
+                actor_opt.and_then(|p| p.sect_rank.as_deref()),
+                Some("truong_lao" | "tong_chu")
+            );
+            if !(in_sect && (is_leader || rank_ok)) {
+                return Err(inv(
+                    "not_authorized: only an Elder or Sect Head may open a refinement order",
+                ));
+            }
+        }
+    }
+    Ok(holder_sect)
+}
+
+/// Opens a `MODE_REFINEMENT` funding order on a completed, intact Great Project
+/// (`IC-W17-M2-09`, oracle `great_projects_sim.gd:1035-1182`). Verifies owner-at-place
+/// (own-ground) or non-hostile Elder/Sect-Head authority (sect monument), province not busy,
+/// no active order, `standing_state == "intact"`, and `stage >= max_stages`.
+/// Returns the opened order's `target_cost` in Linh Thạch.
+pub fn start_refinement_order(
+    db: &mut WorldDb,
+    project_id: &str,
+    actor_id: PersonId,
+) -> SimResult<f64> {
+    let Some(actor) = db.people.get(actor_id) else {
+        return Err(SimError::NotFound {
+            kind: "person",
+            id: actor_id.to_string(),
+        });
+    };
+    if !actor.alive || actor.is_beast {
+        return Err(inv(format!("actor {actor_id} is not a living cultivator")));
+    }
+    let key = project_id.to_owned();
+    let Some(rec_snap) = db.great_projects.get(&key).cloned() else {
+        return Err(SimError::NotFound {
+            kind: "great_project",
+            id: project_id.to_owned(),
+        });
+    };
+    let max_s = cached_kind_spec(&rec_snap.kind).max_stages;
+    if rec_snap.standing_state != STANDING_INTACT
+        || rec_snap.damaged_stage > 0
+        || rec_snap.stage < max_s
+    {
+        return Err(inv(format!(
+            "not_ready_for_refinement: great project {project_id}"
+        )));
+    }
+    if !matches!(rec_snap.work_phase.as_str(), "" | "idle" | "completed") {
+        return Err(inv(format!(
+            "project_already_active: great project {project_id}"
+        )));
+    }
+    let vid = if !rec_snap.province_id.is_empty() {
+        rec_snap.province_id.clone()
+    } else {
+        parse_prefixed_id::<PlaceId>("l", &rec_snap.place_id)
+            .and_then(|pl| db.places.get(pl))
+            .and_then(|p| p.province_id.clone())
+            .unwrap_or_default()
+    };
+    if !vid.is_empty()
+        && db.great_projects.iter().any(|(ok, orec)| {
+            ok != &key
+                && orec.place_id != rec_snap.place_id
+                && orec.province_id == vid
+                && matches!(orec.work_phase.as_str(), "funding" | "building")
+        })
+    {
+        return Err(inv(
+            "province_project_busy: another Great Project is underway in this province",
+        ));
+    }
+    let _ = check_gp_actor_access(db, &rec_snap, actor_id, true)?;
+    let free = gp_sim::free_level_for(db, &rec_snap);
+    let target = gp_sim::step_cost(&rec_snap.kind, max_s + rec_snap.refinement.max(0) + 1, free);
+    if let Some(rec) = db.great_projects.get_mut(&key) {
+        gp_sim::open_order(rec, gp_sim::MODE_REFINEMENT, target);
+    }
+    Ok(target)
+}
+
 /// Player or sect contribution toward a great project (burns via `MoneyLedger` and credits `pool_lt`).
-/// Guards against exceeding `max_stages_for_kind` and updates `target_cost` / `completed` / `damaged_stage`.
+/// Pre-validates `min_pledge`, owner/away, hostile/war, and balance BEFORE opening any stage order
+/// (`RC16-3A-P2-03`, oracle `great_projects_sim.gd:812-925`), then updates `pledges_total`/`patron_ids`
+/// and grants sect CP and seasonal-capped standing.
 pub fn contribute_project(
     db: &mut WorldDb,
     project_id: &str,
@@ -167,53 +344,213 @@ pub fn contribute_project(
             reason: format!("contributor {contributor} is not a living cultivator"),
         });
     }
-    let Some(rec_ref) = db.great_projects.get(&project_id.to_owned()) else {
+    let Some(rec_snap) = db.great_projects.get(&project_id.to_owned()).cloned() else {
         return Err(SimError::NotFound {
             kind: "great_project",
             id: project_id.to_owned(),
         });
     };
-    let max_s = cached_kind_spec(&rec_ref.kind).max_stages;
-    if rec_ref.standing_state != STANDING_DAMAGED
-        && rec_ref.damaged_stage <= 0
-        && (rec_ref.work_phase == "completed"
-            || (rec_ref.stage >= max_s && rec_ref.target_cost <= 0.0))
+    let max_s = cached_kind_spec(&rec_snap.kind).max_stages;
+    let is_active_refinement =
+        rec_snap.work_mode == gp_sim::MODE_REFINEMENT && rec_snap.target_cost > 0.0;
+    if !is_active_refinement
+        && rec_snap.standing_state != STANDING_DAMAGED
+        && rec_snap.damaged_stage <= 0
+        && (rec_snap.work_phase == "completed"
+            || (rec_snap.stage >= max_s && rec_snap.target_cost <= 0.0))
     {
-        return Err(SimError::Invariant {
-            reason: format!("great project {project_id} is already completed"),
-        });
+        return Err(inv(format!(
+            "great project {project_id} is already completed"
+        )));
     }
-    if rec_ref.standing_state == STANDING_UNPAID {
-        return Err(SimError::Invariant {
-            reason: format!("great project {project_id} is unpaid and accepts no work"),
-        });
+    if rec_snap.standing_state == STANDING_UNPAID {
+        return Err(inv(format!(
+            "great project {project_id} is unpaid and accepts no work"
+        )));
     }
-    // Opens (or repairs) the stage order first, so no stone burns into a project with no target.
-    super::super::great_projects_sim::ensure_stage_order(db, project_id);
-    let need = db
-        .great_projects
-        .get(&project_id.to_owned())
-        .map_or(0.0, funding_need);
-    let pay = amount.min(gmath::ceil(need));
-    if pay <= 0.0 {
-        return Err(SimError::Invariant {
-            reason: format!("great project {project_id} is fully funded and under construction"),
-        });
+
+    // Read-only prospective target & remaining need BEFORE any mutation (`RC16-3A-P2-03`).
+    let is_damaged = rec_snap.standing_state == STANDING_DAMAGED && rec_snap.stage > 0;
+    let has_order = !rec_snap.work_mode.is_empty() && rec_snap.work_mode != "none";
+    let (prospective_target, prospective_need) = if is_damaged {
+        if rec_snap.work_mode == "repair" && rec_snap.target_cost > 0.0 {
+            (rec_snap.target_cost, funding_need(&rec_snap))
+        } else {
+            let free = gp_sim::free_level_for(db, &rec_snap);
+            let d_stg = if rec_snap.damaged_stage > 0 {
+                rec_snap.damaged_stage
+            } else {
+                rec_snap.stage
+            };
+            let t = gp_sim::repair_cost_for(&rec_snap.kind, d_stg, free);
+            (t, (t - rec_snap.pool_lt.clamp(0.0, t.max(0.0))).max(0.0))
+        }
+    } else if has_order && rec_snap.target_cost > 0.0 {
+        (rec_snap.target_cost, funding_need(&rec_snap))
+    } else if rec_snap.stage < max_s {
+        let free = gp_sim::free_level_for(db, &rec_snap);
+        let t = gp_sim::step_cost(&rec_snap.kind, rec_snap.stage + 1, free);
+        (t, (t - rec_snap.pool_lt.clamp(0.0, t.max(0.0))).max(0.0))
+    } else {
+        (0.0, 0.0)
+    };
+    let rem_lt = gmath::ceil(prospective_need);
+    if rem_lt <= 0.0 {
+        return Err(inv(format!(
+            "great project {project_id} is fully funded and under construction"
+        )));
     }
+    let c = &great_project_config().constants;
+    let min_p = rem_lt.min((c.min_pledge.max(1)) as f64);
+    if amount + 1e-9 < min_p {
+        return Err(inv(format!(
+            "below_min_pledge: minimum pledge is {min_p} linh thach"
+        )));
+    }
+
+    let contributor_s = contributor.to_string();
+    let holder_sect = check_gp_actor_access(db, &rec_snap, contributor, false)?;
+
+    let pay = amount.min(rem_lt);
     let is_player = db.ledger.player_id() == Some(contributor);
     let holder = if is_player {
         Holder::Player
     } else {
         Holder::Npc(contributor)
     };
+    let bal = db.ledger.balance(&holder);
+    if bal + 1e-9 < pay {
+        return Err(SimError::Invariant {
+            reason: format!("insufficient_stones: need {pay}, available {bal}"),
+        });
+    }
+
+    // All gates passed: open/retarget stage order and burn atomically.
+    super::super::great_projects_sim::ensure_stage_order(db, project_id);
     let burned = db
         .ledger
         .burn(&holder, pay, &MoneyCause::BurnGreatProject)?;
+    let burned_i = gmath::floori(burned + 0.5);
     if let Some(rec) = db.great_projects.get_mut(&project_id.to_owned()) {
+        let eff_target = rec.target_cost.max(prospective_target);
         if is_player {
-            rec.player_pledged_stage += gmath::floori(burned + 0.5);
+            rec.player_pledged_stage += burned_i;
+        }
+        let mut pledges = rec
+            .pledges_total
+            .take()
+            .and_then(|v| v.as_object().cloned())
+            .unwrap_or_default();
+        let new_total = pledges
+            .get(&contributor_s)
+            .and_then(Value::as_i64)
+            .unwrap_or(0)
+            + burned_i;
+        pledges.insert(contributor_s.clone(), json!(new_total));
+        rec.pledges_total = Some(Value::Object(pledges));
+
+        let stage_thr = gmath::ceili(c.patron_threshold_frac * eff_target - 1e-9);
+        if new_total >= c.patron_lt_abs || (is_player && rec.player_pledged_stage >= stage_thr) {
+            let mut patrons = rec
+                .patron_ids
+                .take()
+                .and_then(|v| v.as_object().cloned())
+                .unwrap_or_default();
+            patrons.insert(contributor_s.clone(), Value::Bool(true));
+            rec.patron_ids = Some(Value::Object(patrons));
         }
         let _ = add_funds(rec, burned);
+    }
+
+    // Grant CP (for same-sect members) & seasonal-capped standing on sect monuments.
+    if let Some(h_sid) = holder_sect {
+        let hs = h_sid.to_string();
+        let in_sect = db
+            .people
+            .get(contributor)
+            .and_then(|p| p.sect_id.as_deref())
+            == Some(hs.as_str());
+        let st_key = format!("{hs}:{contributor_s}");
+        if in_sect {
+            let cp_gain = gmath::floori(burned * c.gp_cp_per_lt);
+            if cp_gain > 0 {
+                if !db.standing.contains_key(&st_key) {
+                    db.standing.insert(
+                        st_key.clone(),
+                        sim_data::StandingRecord {
+                            id: st_key.clone(),
+                            sect: hs.clone(),
+                            person: contributor_s.clone(),
+                            ..sim_data::StandingRecord::default()
+                        },
+                    );
+                }
+                if let Some(st_rec) = db.standing.get_mut(&st_key) {
+                    st_rec.contribution += cp_gain as f64;
+                }
+            }
+        }
+        let s_idx = db
+            .world
+            .w_clock
+            .as_ref()
+            .and_then(|clk| clk.get("season").and_then(Value::as_i64))
+            .unwrap_or(0);
+        let st_unit = c.gp_st_lt_unit.max(1);
+        let st_cap = c.gp_st_cap_season.max(0);
+        if st_cap > 0 && burned_i > 0 {
+            if !db.standing.contains_key(&st_key) {
+                db.standing.insert(
+                    st_key.clone(),
+                    sim_data::StandingRecord {
+                        id: st_key.clone(),
+                        sect: hs.clone(),
+                        person: contributor_s.clone(),
+                        ..sim_data::StandingRecord::default()
+                    },
+                );
+            }
+            if let Some(st_rec) = db.standing.get_mut(&st_key) {
+                let prev_s = st_rec
+                    .extras
+                    .get("gp_patron_season")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(-999_999);
+                let (prev_lt, prev_raw) = if prev_s == s_idx {
+                    (
+                        st_rec
+                            .extras
+                            .get("gp_patron_lt")
+                            .and_then(Value::as_i64)
+                            .unwrap_or(0),
+                        st_rec
+                            .extras
+                            .get("gp_patron_raw_credited")
+                            .and_then(Value::as_i64)
+                            .unwrap_or(0),
+                    )
+                } else {
+                    st_rec
+                        .extras
+                        .insert("gp_patron_season".to_owned(), json!(s_idx));
+                    (0, 0)
+                };
+                let new_lt = prev_lt + burned_i;
+                let new_raw = (new_lt / st_unit).min(st_cap);
+                let delta_raw = (new_raw - prev_raw).max(0);
+                st_rec
+                    .extras
+                    .insert("gp_patron_lt".to_owned(), json!(new_lt));
+                st_rec
+                    .extras
+                    .insert("gp_patron_raw_credited".to_owned(), json!(new_raw));
+                if delta_raw > 0 {
+                    let cur_st = st_rec.standing.clamp(-100.0, 100.0);
+                    let eff_gain = (delta_raw as f64) * (1.0 - cur_st.max(0.0) / 100.0);
+                    st_rec.standing = (cur_st + eff_gain).clamp(-100.0, 100.0);
+                }
+            }
+        }
     }
     Ok(burned)
 }

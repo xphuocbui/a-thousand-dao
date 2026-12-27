@@ -5,11 +5,36 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 use sim_combat::tribulation_rules::{is_tribulation_enabled, realm_slug_index};
-use sim_core::{OrdMap, PlaceId};
+use sim_core::{OrdMap, PersonId, PlaceId};
 use sim_data::{AchievementDef, DataVal, GameData, PersonRecord};
 use sim_state::{SessionState, WorldDb, parse_prefixed_id};
 
 use super::super::extract_root_state;
+
+/// Returns `true` when sandbox mode has been latched on `w_observer_state` (`RC16-5B-17`, `RC16-5C-06`).
+#[must_use]
+pub(crate) fn is_sandbox_latched(db: &WorldDb) -> bool {
+    db.world
+        .w_observer_state
+        .as_ref()
+        .and_then(|m| m.get("sandbox_latched"))
+        .and_then(Value::as_bool)
+        == Some(true)
+}
+
+/// Resolves a realm slug or localized display name (e.g. `"truc_co"` or `"Trúc Cơ"`) to its realm index.
+fn realm_slug_or_name_index(gd: &GameData, raw: &str) -> Option<i64> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    realm_slug_index(gd, trimmed).or_else(|| {
+        gd.realms
+            .iter()
+            .position(|(_, k, r)| k == trimmed || r.id == trimmed || r.name == trimmed)
+            .map(|idx| idx as i64)
+    })
+}
 
 /// Pre-indexed Dao Do keystone node IDs and player event history so achievement evaluation
 /// avoids `O(N_open * 8066)` scans and supports v1 event-history fallbacks (`RC5C-P2-04`).
@@ -20,7 +45,12 @@ pub(super) struct AchievementEvalCtx {
 }
 
 impl AchievementEvalCtx {
-    pub(super) fn build(player: Option<&PersonRecord>, db: &WorldDb, gd: &GameData) -> Self {
+    pub(super) fn build(
+        player: Option<&PersonRecord>,
+        session: &SessionState,
+        db: &WorldDb,
+        gd: &GameData,
+    ) -> Self {
         let mut keystone_ids = BTreeSet::new();
         for nd in &gd.dao_do_map.nodes {
             if nd.kind == "keystone" {
@@ -31,6 +61,38 @@ impl AchievementEvalCtx {
         let mut event_bt_ages: OrdMap<i64, f64> = OrdMap::new();
         if let Some(p) = player {
             let pid_str = p.id.as_str();
+            let spy = gd
+                .cultivation_realms_meta
+                .sections
+                .get("cultivation")
+                .and_then(DataVal::as_map)
+                .and_then(|m| m.get("seasons_per_year"))
+                .and_then(DataVal::as_f64)
+                .unwrap_or(4.0)
+                .max(1.0);
+            let spy_i = (spy.round() as i64).max(1);
+            let cur_year = db
+                .world
+                .w_clock
+                .as_ref()
+                .and_then(|c| c.get("year"))
+                .and_then(Value::as_i64)
+                .unwrap_or(session.year);
+            let cur_season = db
+                .world
+                .w_clock
+                .as_ref()
+                .and_then(|c| c.get("season_i"))
+                .and_then(Value::as_i64)
+                .or_else(|| {
+                    db.world
+                        .w_clock
+                        .as_ref()
+                        .and_then(|c| c.get("season"))
+                        .and_then(Value::as_i64)
+                        .map(|s| s.rem_euclid(spy_i))
+                })
+                .unwrap_or(session.season);
             for (_, ev) in db.events.iter() {
                 let involves_player = ev.people.iter().any(|v| v.as_str() == Some(pid_str))
                     || ev
@@ -68,25 +130,27 @@ impl AchievementEvalCtx {
                             .or_else(|| data.get("realm_index"))
                             .and_then(Value::as_i64)
                             .or_else(|| {
-                                // v1 `player_breakthrough` keeps the slug in `data.refs.realm`.
+                                // v1 `player_breakthrough` stores slug or display name in `data.refs.realm`.
                                 data.get("realm")
                                     .or_else(|| data.get("refs").and_then(|r| r.get("realm")))
                                     .and_then(Value::as_str)
-                                    .and_then(|slug| realm_slug_index(gd, slug))
+                                    .and_then(|raw| realm_slug_or_name_index(gd, raw))
                             });
-                        let spy = gd
-                            .cultivation_realms_meta
-                            .sections
-                            .get("cultivation")
-                            .and_then(DataVal::as_map)
-                            .and_then(|m| m.get("seasons_per_year"))
-                            .and_then(DataVal::as_f64)
-                            .unwrap_or(4.0)
-                            .max(1.0);
-                        // RC15-5C-19: keep the fractional season (`achievements.gd:251-255`).
+                        // RC16-5C-06: compute exact breakthrough age without requiring `born_year`
+                        // (`achievements.gd:251-254`).
                         let ev_age = data.get("age").and_then(Value::as_f64).or_else(|| {
-                            p.born_year
-                                .map(|by| (ev.year - by).max(0) as f64 + ev.season as f64 / spy)
+                            if cur_year == 0 && cur_season == 0 && p.born_year.is_some() {
+                                p.born_year
+                                    .map(|by| (ev.year - by).max(0) as f64 + ev.season as f64 / spy)
+                            } else if ev.year > cur_year
+                                || (ev.year == cur_year && ev.season > cur_season)
+                            {
+                                Some(f64::INFINITY)
+                            } else {
+                                let elapsed = (cur_year - ev.year) as f64
+                                    + (cur_season - ev.season) as f64 / spy;
+                                Some((p.age - elapsed).max(0.0))
+                            }
                         });
                         if let (Some(ri), Some(age)) = (r_idx, ev_age) {
                             let prev = event_bt_ages.get(&ri).copied();
@@ -113,14 +177,102 @@ pub(super) fn unlocked_achievement_ids(
     db: &WorldDb,
     gd: &GameData,
 ) -> OrdMap<String, ()> {
-    let ctx = AchievementEvalCtx::build(player, db, gd);
+    let ctx = AchievementEvalCtx::build(player, session, db, gd);
     let mut ids = OrdMap::new();
     for (_, _, a) in gd.meta_achievements.achievements.iter() {
         if achievement_unlocked_with_ctx(a, player, session, db, gd, &ctx) {
             ids.insert(a.id.clone(), ());
         }
     }
+    if let Some(p) = player {
+        for persisted in persisted_achievement_ids(p, session) {
+            ids.insert(persisted, ());
+        }
+    }
     ids
+}
+
+/// Collects previously persisted achievement IDs from `player.extras` and `session.knowledge`.
+pub(super) fn persisted_achievement_ids(
+    player: &PersonRecord,
+    session: &SessionState,
+) -> Vec<String> {
+    let mut out = Vec::new();
+    for src in [
+        player.extras.get("achievements_unlocked"),
+        session.knowledge.get("achievements_unlocked"),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        if let Some(arr) = src.as_array() {
+            for v in arr {
+                if let Some(id) = v.as_str().map(str::trim).filter(|s| !s.is_empty())
+                    && !out.iter().any(|x| x == id)
+                {
+                    out.push(id.to_owned());
+                }
+            }
+        } else if let Some(obj) = src.as_object() {
+            for (k, v) in obj {
+                if v != &Value::Bool(false) && !k.trim().is_empty() && !out.iter().any(|x| x == k) {
+                    out.push(k.clone());
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Canonical single-source achievement evaluator & recorder (`IC-W16-M3-INT-04`).
+/// Invoked by both the seasonal ticker (`5B`) and views (`5C`) so zero split-brain exists.
+pub fn evaluate_and_record_achievements(
+    db: &mut WorldDb,
+    gd: &GameData,
+    session: &SessionState,
+    pid: PersonId,
+) {
+    if gd.meta_achievements.achievements.is_empty()
+        || session.cheated
+        || is_sandbox_latched(db)
+        || matches!(session.playthrough_mode.as_str(), "observer" | "sandbox")
+    {
+        return;
+    }
+    let Some(person) = db.people.get(pid) else {
+        return;
+    };
+    if person.birth_mode.as_deref() != Some("thien_dinh") {
+        return;
+    }
+    let ctx = AchievementEvalCtx::build(Some(person), session, db, gd);
+    let mut unlocked: Vec<String> = person
+        .extras
+        .get("achievements_unlocked")
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut changed = false;
+    for (_, _, ach) in gd.meta_achievements.achievements.iter() {
+        if unlocked.contains(&ach.id) {
+            continue;
+        }
+        if achievement_unlocked_with_ctx(ach, Some(person), session, db, gd, &ctx) {
+            unlocked.push(ach.id.clone());
+            changed = true;
+        }
+    }
+    if changed && let Some(p) = db.people.get_mut(pid) {
+        p.extras.insert(
+            "achievements_unlocked".to_owned(),
+            Value::Array(unlocked.into_iter().map(Value::String).collect()),
+        );
+    }
 }
 
 /// Shared origin unlock check comparing achievement ID slugs against `unlocked_ids` (`RC505-P1-35`).
@@ -156,8 +308,9 @@ pub(super) fn achievement_unlocked_with_ctx(
     ctx: &AchievementEvalCtx,
 ) -> bool {
     let Some(p) = player else { return false };
-    // Rule 2 eligibility gates matching `achievements.gd:40-108`.
+    // Rule 2 eligibility gates matching `achievements.gd:40-108` + `sandbox_latched` (`RC16-5B-17`).
     if session.cheated
+        || is_sandbox_latched(db)
         || matches!(session.playthrough_mode.as_str(), "observer" | "sandbox")
         || p.birth_mode.as_deref() != Some("thien_dinh")
     {
@@ -185,7 +338,7 @@ pub(super) fn achievement_unlocked_with_ctx(
     let has_mile = |mid: &str| -> bool {
         has_persisted_mile(mid) || (!session.is_heir_life && ctx.player_event_tags.contains(mid))
     };
-    let h_realm = |target: i64| -> bool {
+    let h_realm = |target: i64, slug: &str| -> bool {
         if p.realm_index < target {
             return false;
         }
@@ -195,9 +348,11 @@ pub(super) fn achievement_unlocked_with_ctx(
         if target > session.start_realm_this_life {
             return true;
         }
-        p.breakthrough_ages
-            .as_ref()
-            .is_some_and(|ba| ba.get(target.to_string().as_str()).is_some())
+        p.breakthrough_ages.as_ref().is_some_and(|ba| {
+            ba.get(target.to_string().as_str())
+                .or_else(|| (!slug.is_empty()).then(|| ba.get(slug)).flatten())
+                .is_some()
+        })
     };
     let h_up = |key: &str, val: f64, req: f64| -> bool {
         if val < req {
@@ -241,7 +396,7 @@ pub(super) fn achievement_unlocked_with_ctx(
             let Some(need) = realm_slug_index(gd, slug) else {
                 return false;
             };
-            if !h_realm(need) {
+            if !h_realm(need, slug) {
                 return false;
             }
             if let Some(mx) = cond.get("max_age").and_then(DataVal::as_f64) {
@@ -311,7 +466,11 @@ pub(super) fn achievement_unlocked_with_ctx(
                 }
             }
             for d in &p.known_diagrams {
-                if let Some(lv) = d.get("level").and_then(Value::as_i64) {
+                let lv = d
+                    .get("level")
+                    .and_then(Value::as_i64)
+                    .or_else(|| d.as_str().map(|_| 1));
+                if let Some(lv) = lv {
                     lv_max = lv_max.max(lv);
                 }
             }
@@ -431,7 +590,7 @@ pub(super) fn achievement_unlocked_with_ctx(
                 let Some(orec) = db.ratings.get(&o.id) else {
                     continue;
                 };
-                if orec.state.as_deref() == Some("gone") {
+                if orec.state.as_deref() != Some("rated") {
                     continue;
                 }
                 let Some(other_rating) = orec.base.map(|b| b + orec.offset.unwrap_or(0.0)) else {

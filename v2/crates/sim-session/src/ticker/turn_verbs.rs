@@ -1,6 +1,8 @@
 //! Turn-verb execution helpers extracted from `host_commands.rs` (`Travel`, `Explore`, `Mission`,
 //! `DrawTalisman`, `RetreatUntilRipe`).
 
+#[path = "talisman_inputs.rs"]
+mod talisman_inputs;
 #[path = "turn_verbs_craft.rs"]
 mod turn_verbs_craft;
 pub(crate) use turn_verbs_craft::{exec_draw_talisman_turn_verb, exec_explore_turn_verb};
@@ -63,6 +65,10 @@ pub(crate) fn start_travel_turn_verb(
             "travel_in_progress",
             format!("Already traveling to {prev_dest} ({rem} seasons remaining)."),
         ));
+    }
+    // RC16-5B-21: refuse same-place travel instead of clamping 0.0 seasons to 1.
+    if cur_lid_opt == Some(dest) {
+        return Err(("already_there", "Already at this location.".to_owned()));
     }
     let dest_tile = host
         .db
@@ -127,9 +133,10 @@ pub(crate) fn start_travel_turn_verb(
         }
         let _ = host.db.set_person_location(pid, Some(dest));
         let _ = sim_story::quests::stages::on_arrive_place(&mut host.db, pid, &dest_s);
-        super::helpers::mark_person_visited_and_known(
+        super::helpers::mark_person_visited_and_known_with_gd(
             &mut host.db,
             &mut host.session,
+            host.game_data.as_deref(),
             pid,
             &dest_s,
         );
@@ -151,9 +158,13 @@ pub(crate) fn start_travel_turn_verb(
 }
 
 /// Executes a real sect `Mission` scaled by `session_actions.mission` (LT, standing, contrib, injury).
-pub(crate) fn exec_mission_turn_verb(host: &mut SimHost) {
+/// Returns `Err((code, msg))` on cap/standing/sect failure (`RC16-5B-21`) and defers vitality loss
+/// via `pending_mission_injury` (`RC16-5B-16`).
+pub(crate) fn exec_mission_turn_verb(
+    host: &mut SimHost,
+) -> Result<(), (&'static str, &'static str)> {
     let Ok(pid) = host.session.player_id.parse::<PersonId>() else {
-        return;
+        return Err(("no_player", "No active embodied player character."));
     };
     let max_r = host
         .game_data
@@ -168,7 +179,10 @@ pub(crate) fn exec_mission_turn_verb(host: &mut SimHost) {
             .then_some(())?;
         Some((sid, (p.realm_index.max(0) as usize).min(max_r)))
     }) else {
-        return;
+        return Err((
+            "no_active_sect",
+            "No active sect membership for sect mission.",
+        ));
     };
     // Enforce annual mission cap & non-hostile standing (`RC05-P3-15`).
     let max_per_year = host
@@ -201,7 +215,10 @@ pub(crate) fn exec_mission_turn_verb(host: &mut SimHost) {
         0
     };
     if cur_cnt >= max_per_year {
-        return;
+        return Err((
+            "mission_cap_reached",
+            "Maximum sect missions completed this year.",
+        ));
     }
     let st_key = sim_world::sects::members::standing_key(sid, pid);
     let standing_ok = host
@@ -210,7 +227,10 @@ pub(crate) fn exec_mission_turn_verb(host: &mut SimHost) {
         .get(&st_key)
         .is_none_or(|st| st.standing >= -10.0);
     if !standing_ok {
-        return;
+        return Err((
+            "hostile_standing",
+            "Your sect standing is too low to accept sect missions.",
+        ));
     }
     let scales = [1.0, 8.0, 60.0, 400.0, 3_000.0];
     let (base_income, scale, injury_p, loss_pct) = host
@@ -241,7 +261,21 @@ pub(crate) fn exec_mission_turn_verb(host: &mut SimHost) {
             ))
         })
         .unwrap_or((10.0, scales[realm_idx], 0.1, 20.0));
-    let pay = (base_income * scale).min(host.db.ledger.balance(&Holder::Sect(sid)).max(0.0));
+    let income_mult = host
+        .game_data
+        .as_deref()
+        .zip(host.db.people.get(pid))
+        .map_or(1.0, |(gd, p)| {
+            let graphs = super::runtime::runtime_graphs(&host.ticker_rt);
+            let sheet =
+                crate::views::fight::fight_compile::build_full_sheet(p, &host.db, gd, graphs);
+            let lc = sim_rules::character::LinhCan::from_person(p);
+            sim_rules::character::mission_income(&lc, gd, &sheet)
+                .total
+                .max(0.0)
+        });
+    let pay = (base_income * scale * income_mult)
+        .min(host.db.ledger.balance(&Holder::Sect(sid)).max(0.0));
     if pay > 0.0 {
         let _ = host.db.ledger.transfer(
             &Holder::Sect(sid),
@@ -257,11 +291,21 @@ pub(crate) fn exec_mission_turn_verb(host: &mut SimHost) {
         p.extras
             .insert("mission_count_year".to_owned(), json!(cur_cnt + 1));
     }
+    // RC16-5B-16 / IC-W16-M3-INT-02: defer vitality loss until after `+vit_recov` in `mortal_pre_tick`.
     if f64::from(host.rng.randf()) < injury_p
         && let Some(p) = host.db.people.get_mut(pid)
     {
-        p.vitality = (p.vitality - loss_pct * 0.01).clamp(0.1, 1.0);
+        let prev = p
+            .extras
+            .get("pending_mission_injury")
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0);
+        p.extras.insert(
+            "pending_mission_injury".to_owned(),
+            json!(prev + loss_pct * 0.01),
+        );
     }
+    Ok(())
 }
 
 pub(crate) fn player_has_ripe_herb(host: &SimHost, target_opt: Option<&str>) -> bool {
@@ -291,7 +335,7 @@ pub(crate) fn player_has_ripe_herb(host: &SimHost, target_opt: Option<&str>) -> 
             return false;
         };
         if it.kind.as_deref() != Some("herb")
-            || it.plot.as_ref().is_none_or(Value::is_null)
+            || super::helpers::herb_growth::parse_plot_index(it.plot.as_ref()).is_none()
             || it
                 .extras
                 .get("destroyed_year")

@@ -2,21 +2,166 @@
 //! `share_news`, `drink_rumour`, `describe_person`, and `ask_history_lore` (`RC4B-P2-14`).
 
 use serde_json::{Value, json};
-use sim_core::PersonId;
-use sim_data::{DataVal, EventRecord, PersonRecord};
+use sim_core::{OrdMap, PersonId};
+use sim_data::{DataVal, EventRecord, NpcDialogueLinesDef, PersonRecord, RegionalRumourDef};
+use sim_rules::text::{DialogueExtras, DialogueOverlays};
 use sim_state::WorldDb;
 use sim_world::memories::record_memory;
 
+use crate::events::l10n_chronicle::{is_hidden_chronicle, resolve_event_l10n_text};
+use crate::interaction::dialogue_voice::{
+    BilingualLineInput, DialogueLine, select_dialogue_line_localized,
+};
 use crate::interaction::season_tick::compute_npc_opinion;
 use crate::interaction::verb_effects::EffCtx;
 use crate::interaction::verbs::VerbExecReq;
 
-/// Retrieved bilingual lore/news/description snippet returned to `verbs.rs` for `outcome.line`.
+/// Retrieved trilingual lore/news/description snippet returned to `verbs.rs` for `outcome.line`.
 #[derive(Debug, Default, Clone)]
 pub(super) struct LoreSnippet {
     pub(super) text_vi: String,
     pub(super) text_en: String,
+    pub(super) text_zh: String,
     pub(super) history_text: String,
+    pub(super) append_if_missing: bool,
+}
+
+impl LoreSnippet {
+    pub(super) fn for_locale(&self, locale: &str) -> &str {
+        let low = locale.trim().to_ascii_lowercase();
+        if low.starts_with("vi") {
+            &self.text_vi
+        } else if low.starts_with("zh") {
+            if !self.text_zh.is_empty() {
+                &self.text_zh
+            } else {
+                &self.text_en
+            }
+        } else {
+            &self.text_en
+        }
+    }
+}
+
+fn scope_table_with_rumour(
+    src: &NpcDialogueLinesDef,
+    cast_key: &str,
+    verb: &str,
+    result: &str,
+    rumour_text: &str,
+) -> NpcDialogueLinesDef {
+    let mut out = NpcDialogueLinesDef {
+        tone_by_trait: src.tone_by_trait.clone(),
+        address_table: src.address_table.clone(),
+        ..NpcDialogueLinesDef::default()
+    };
+    if !cast_key.is_empty()
+        && let Some(by_verb) = src.person_lines.get(cast_key)
+        && let Some(by_res) = by_verb.get(verb)
+    {
+        let mut inner = OrdMap::new();
+        inner.insert(verb.to_owned(), by_res.clone());
+        out.person_lines.insert(cast_key.to_owned(), inner);
+    }
+    if let Some(by_res) = src.lines.get(verb)
+        && let Some(by_style) = by_res.get(result)
+    {
+        let mut res_map = OrdMap::new();
+        res_map.insert(result.to_owned(), by_style.clone());
+        out.lines.insert(verb.to_owned(), res_map);
+    }
+    let clean = rumour_text.trim().trim_end_matches(['.', '。']);
+    if !clean.is_empty() {
+        out.regional_rumours.push(RegionalRumourDef {
+            id: "lore_override".to_owned(),
+            text: clean.to_owned(),
+            ..RegionalRumourDef::default()
+        });
+    }
+    out
+}
+
+/// Renders localized dialogue, wiring `lore` into `{rumour}` interpolation for `news`,
+/// `ask_history`, `command_mortals`, and `drink_with` so bogus/duplicate rumours never emit.
+pub(super) fn render_dialogue_with_lore(
+    input: &BilingualLineInput<'_>,
+    overlays: &DialogueOverlays,
+    extras: &DialogueExtras<'_>,
+    lore: Option<&LoreSnippet>,
+) -> DialogueLine {
+    let Some(snip) = lore.filter(|_| {
+        input.result == "accept"
+            && matches!(
+                input.verb,
+                "news" | "ask_history" | "command_mortals" | "drink_with"
+            )
+    }) else {
+        return select_dialogue_line_localized(input, overlays, extras);
+    };
+    let cast_key = input.speaker.cast_key.as_deref().unwrap_or("");
+    let zh_rum = if !snip.text_zh.is_empty() {
+        snip.text_zh.as_str()
+    } else {
+        snip.text_en.as_str()
+    };
+    let scoped_vi =
+        scope_table_with_rumour(input.dl, cast_key, input.verb, input.result, &snip.text_vi);
+    let scoped_overlays = DialogueOverlays {
+        en: overlays
+            .en
+            .as_ref()
+            .map(|t| scope_table_with_rumour(t, cast_key, input.verb, input.result, &snip.text_en)),
+        zh_cn: overlays
+            .zh_cn
+            .as_ref()
+            .map(|t| scope_table_with_rumour(t, cast_key, input.verb, input.result, zh_rum)),
+        en_meta: overlays.en_meta.clone(),
+        zh_meta: overlays.zh_meta.clone(),
+    };
+    let mut scoped_input = input.clone();
+    scoped_input.dl = &scoped_vi;
+    select_dialogue_line_localized(&scoped_input, &scoped_overlays, extras)
+}
+
+fn contains_snippet(haystack: &str, needle: &str) -> bool {
+    let clean = needle.trim().trim_end_matches(['.', '。']);
+    if clean.is_empty() {
+        return true;
+    }
+    if haystack.contains(clean) {
+        return true;
+    }
+    let norm = |s: &str| {
+        s.split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase()
+    };
+    norm(haystack).contains(&norm(clean))
+}
+
+/// Appends `snip` to `line` only when `snip.append_if_missing` is set and the template did not
+/// already interpolate it via `{rumour}` (selecting `zh_CN` text under Chinese locales).
+pub(super) fn merge_lore_snippet_into_line(
+    line: &mut DialogueLine,
+    snip: &LoreSnippet,
+    locale: &str,
+) {
+    if !snip.append_if_missing {
+        return;
+    }
+    let append_if = |dst: &mut String, piece: &str| {
+        if !piece.is_empty() && !contains_snippet(dst, piece) {
+            if dst.is_empty() {
+                *dst = piece.to_owned();
+            } else {
+                *dst = format!("{dst} {piece}");
+            }
+        }
+    };
+    append_if(&mut line.text_vi, &snip.text_vi);
+    append_if(&mut line.text_en, &snip.text_en);
+    append_if(&mut line.text, snip.for_locale(locale));
 }
 
 fn read_seen_list(actor: &PersonRecord, key: &str) -> Vec<String> {
@@ -53,48 +198,23 @@ fn push_seen_ids(db: &mut WorldDb, actor_id: PersonId, key: &str, ids: &[String]
     }
 }
 
-fn is_hidden_chronicle(ev: &EventRecord) -> bool {
-    ev.data
-        .as_ref()
-        .and_then(|d| d.get("hidden"))
-        .and_then(Value::as_bool)
-        == Some(true)
-        || ev.extras.get("hidden").and_then(Value::as_bool) == Some(true)
-}
-
-fn event_bilingual_text(ev: &EventRecord) -> (String, String) {
-    let base = ev.text.trim().trim_end_matches('.');
-    let vi = ev
-        .text_params
-        .as_ref()
-        .and_then(|tp| tp.get("vi"))
-        .and_then(Value::as_str)
-        .or_else(|| {
-            ev.data
-                .as_ref()
-                .and_then(|d| d.get("headline_vi").or_else(|| d.get("text_vi")))
-                .and_then(Value::as_str)
-        })
-        .map(|s| s.trim().trim_end_matches('.'))
+fn event_localized_texts(ev: &EventRecord) -> (String, String, String) {
+    let data = crate::data_cache::story_data();
+    let strip = |s: &str| s.trim().trim_end_matches(['.', '。']).to_owned();
+    let base = strip(&ev.text);
+    let vi = resolve_event_l10n_text(ev, &data.l10n_overlays, "vi")
+        .map(|s| strip(&s))
         .filter(|s| !s.is_empty())
-        .unwrap_or(base)
-        .to_owned();
-    let en = ev
-        .text_params
-        .as_ref()
-        .and_then(|tp| tp.get("en"))
-        .and_then(Value::as_str)
-        .or_else(|| {
-            ev.data
-                .as_ref()
-                .and_then(|d| d.get("headline_en").or_else(|| d.get("text_en")))
-                .and_then(Value::as_str)
-        })
-        .map(|s| s.trim().trim_end_matches('.'))
+        .unwrap_or_else(|| base.clone());
+    let en = resolve_event_l10n_text(ev, &data.l10n_overlays, "en")
+        .map(|s| strip(&s))
         .filter(|s| !s.is_empty())
-        .unwrap_or(base)
-        .to_owned();
-    (vi, en)
+        .unwrap_or(base);
+    let zh = resolve_event_l10n_text(ev, &data.l10n_overlays, "zh_CN")
+        .map(|s| strip(&s))
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| en.clone());
+    (vi, en, zh)
 }
 
 fn ev_mentions_str(list: &[Value], needle: &str) -> bool {
@@ -141,53 +261,65 @@ fn pull_unseen_news(
     req: &mut VerbExecReq<'_>,
     actor: &PersonRecord,
     npc: &PersonRecord,
-) -> Option<(String, String, String)> {
+) -> Option<(String, String, String, String)> {
     let seen_ev = read_seen_list(actor, "seen_news_events");
     let npc_place = npc.location_id.as_deref().unwrap_or("");
     let npc_sect = npc.sect_id.as_deref().unwrap_or("");
-    let all_evs: Vec<&EventRecord> = req.db.events.iter().map(|(_, ev)| ev).collect();
-    for ev in all_evs.into_iter().rev() {
-        if ev.id.is_empty() || seen_ev.iter().any(|s| s == &ev.id) || is_hidden_chronicle(ev) {
-            continue;
-        }
-        let etype = ev.event_type.as_deref().unwrap_or("");
-        if etype.starts_with("interaction_") || etype == "player_born" {
-            continue;
-        }
-        let ev_abs = ev.year * 4 + ev.season;
-        if ev_abs > req.abs_season {
-            continue;
-        }
-        let is_scripted = ev
-            .data
-            .as_ref()
-            .and_then(|d| d.get("scripted"))
-            .and_then(Value::as_bool)
-            == Some(true);
-        let is_news = ev.news == Some(true) || is_scripted;
-        let max_age = if is_news { 8 } else { 4 };
-        if req.abs_season - ev_abs > max_age {
-            continue;
-        }
-        let relevant = is_news
-            || ev_mentions_str(&ev.places, npc_place)
-            || ev.place.as_ref().and_then(Value::as_str) == Some(npc_place)
-            || ev_mentions_sect(ev, npc_sect);
-        if !relevant {
-            continue;
-        }
-        let (vi, en) = event_bilingual_text(ev);
-        if vi.is_empty() && en.is_empty() {
-            continue;
-        }
-        let eid = ev.id.clone();
+    let picked_ev = req
+        .db
+        .events
+        .iter()
+        .map(|(_, ev)| ev)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .find_map(|ev| {
+            if ev.id.is_empty()
+                || seen_ev.iter().any(|s| s == &ev.id)
+                || is_hidden_chronicle(req.db, ev)
+            {
+                return None;
+            }
+            let etype = ev.event_type.as_deref().unwrap_or("");
+            if etype.starts_with("interaction_") || etype == "player_born" {
+                return None;
+            }
+            let ev_abs = ev.year * 4 + ev.season;
+            if ev_abs > req.abs_season {
+                return None;
+            }
+            let is_scripted = ev
+                .data
+                .as_ref()
+                .and_then(|d| d.get("scripted"))
+                .and_then(Value::as_bool)
+                == Some(true);
+            let is_news = ev.news == Some(true) || is_scripted;
+            let max_age = if is_news { 8 } else { 4 };
+            if req.abs_season - ev_abs > max_age {
+                return None;
+            }
+            let relevant = is_news
+                || ev_mentions_str(&ev.places, npc_place)
+                || ev.place.as_ref().and_then(Value::as_str) == Some(npc_place)
+                || ev_mentions_sect(ev, npc_sect);
+            if !relevant {
+                return None;
+            }
+            let (vi, en, zh) = event_localized_texts(ev);
+            if vi.is_empty() && en.is_empty() && zh.is_empty() {
+                return None;
+            }
+            Some((ev.id.clone(), vi, en, zh))
+        });
+    if let Some((eid, vi, en, zh)) = picked_ev {
         push_seen_ids(
             req.db,
             req.actor_id,
             "seen_news_events",
             std::slice::from_ref(&eid),
         );
-        return Some((eid, vi, en));
+        return Some((eid, vi, en, zh));
     }
 
     // Fallback: unseen authored regional rumour matching speaker's sect/region.
@@ -251,7 +383,8 @@ fn pull_unseen_news(
     });
     if let Some(rr) = picked {
         let rrid = rr.id.clone();
-        let vi = rr.text.trim().trim_end_matches('.').to_owned();
+        let strip = |s: &str| s.trim().trim_end_matches(['.', '。']).to_owned();
+        let vi = strip(&rr.text);
         let cached = crate::data_cache::get_cached_story_data();
         let fallback_ov = crate::data_cache::get_dialogue_overlays();
         let overlays = cached
@@ -261,16 +394,23 @@ fn pull_unseen_news(
             .en
             .as_ref()
             .and_then(|ov| ov.regional_rumours.iter().find(|x| x.id == rrid))
-            .map(|x| x.text.trim().trim_end_matches('.').to_owned())
+            .map(|x| strip(&x.text))
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| vi.clone());
+        let zh = overlays
+            .zh_cn
+            .as_ref()
+            .and_then(|ov| ov.regional_rumours.iter().find(|x| x.id == rrid))
+            .map(|x| strip(&x.text))
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| en.clone());
         push_seen_ids(
             req.db,
             req.actor_id,
             "seen_regional_rumours",
             std::slice::from_ref(&rrid),
         );
-        return Some((rrid, vi, en));
+        return Some((rrid, vi, en, zh));
     }
     None
 }
@@ -278,11 +418,13 @@ fn pull_unseen_news(
 /// Handles `share_news` for `news` and `command_mortals`.
 pub(super) fn apply_share_news(req: &mut VerbExecReq<'_>, eff: &DataVal, ec: &mut EffCtx<'_>) {
     let source = eff.get("source").and_then(DataVal::as_str).unwrap_or("");
-    if let Some((_id, vi, en)) = pull_unseen_news(req, ec.actor, ec.npc) {
+    if let Some((_id, vi, en, zh)) = pull_unseen_news(req, ec.actor, ec.npc) {
         *ec.lore_snippet = Some(LoreSnippet {
             text_vi: vi,
             text_en: en,
+            text_zh: zh,
             history_text: String::new(),
+            append_if_missing: true,
         });
         record_memory(
             req.db,
@@ -292,17 +434,25 @@ pub(super) fn apply_share_news(req: &mut VerbExecReq<'_>, eff: &DataVal, ec: &mu
     } else if ec.vdef.id == "news" && source.is_empty() {
         *ec.result_override = Some("nothing_new");
     } else {
-        let pl_name = ec
+        let pl_opt = ec
             .actor
             .location_id
             .as_deref()
             .and_then(crate::data_cache::parse_place_id_any)
             .and_then(|pid| req.db.places.get(pid))
-            .map_or("this region", |pl| pl.name.as_str());
+            .map(|pl| pl.name.as_str())
+            .filter(|s| !s.is_empty());
+        let (pl_vi, pl_en, pl_zh) = (
+            pl_opt.unwrap_or("vùng này"),
+            pl_opt.unwrap_or("this region"),
+            pl_opt.unwrap_or("此地"),
+        );
         *ec.lore_snippet = Some(LoreSnippet {
-            text_vi: format!("Tình hình quanh {pl_name} tạm yên ổn."),
-            text_en: format!("All remains calm around {pl_name}."),
+            text_vi: format!("Tình hình quanh {pl_vi} tạm yên ổn"),
+            text_en: format!("All remains calm around {pl_en}"),
+            text_zh: format!("{pl_zh}一带暂且安稳"),
             history_text: String::new(),
+            append_if_missing: true,
         });
         record_memory(
             req.db,
@@ -337,11 +487,34 @@ pub(super) fn apply_drink_rumour(req: &mut VerbExecReq<'_>, eff: &DataVal, ec: &
         );
         f64::from(rng.randf()) < chance
     };
-    if triggered && let Some((_id, vi, en)) = pull_unseen_news(req, ec.actor, ec.npc) {
+    if triggered && let Some((_id, vi, en, zh)) = pull_unseen_news(req, ec.actor, ec.npc) {
         *ec.lore_snippet = Some(LoreSnippet {
             text_vi: vi,
             text_en: en,
+            text_zh: zh,
             history_text: String::new(),
+            append_if_missing: true,
+        });
+    } else {
+        let pl_opt = ec
+            .actor
+            .location_id
+            .as_deref()
+            .and_then(crate::data_cache::parse_place_id_any)
+            .and_then(|pid| req.db.places.get(pid))
+            .map(|pl| pl.name.as_str())
+            .filter(|s| !s.is_empty());
+        let (pl_vi, pl_en, pl_zh) = (
+            pl_opt.unwrap_or("vùng này"),
+            pl_opt.unwrap_or("this region"),
+            pl_opt.unwrap_or("此地"),
+        );
+        *ec.lore_snippet = Some(LoreSnippet {
+            text_vi: format!("chuyện trà dư tửu hậu quanh {pl_vi}"),
+            text_en: format!("idle wine-cup chatter around {pl_en}"),
+            text_zh: format!("{pl_zh}一带的茶余酒后闲谈"),
+            history_text: String::new(),
+            append_if_missing: false,
         });
     }
     record_memory(
@@ -404,15 +577,15 @@ pub(super) fn apply_describe_person(req: &mut VerbExecReq<'_>, ec: &mut EffCtx<'
         .find(|ev| {
             !ev.id.is_empty()
                 && !seen_deeds.iter().any(|s| s == &ev.id)
-                && !is_hidden_chronicle(ev)
+                && !is_hidden_chronicle(req.db, ev)
                 && !ev.text.trim().is_empty()
                 && ev_mentions_str(&ev.people, &t_str)
         })
         .map(|ev| {
-            let (vi, en) = event_bilingual_text(ev);
-            (ev.id.clone(), vi, en)
+            let (vi, en, zh) = event_localized_texts(ev);
+            (ev.id.clone(), vi, en, zh)
         });
-    if let Some((ref eid, _, _)) = deed {
+    if let Some((ref eid, _, _, _)) = deed {
         push_seen_ids(
             req.db,
             req.actor_id,
@@ -426,18 +599,16 @@ pub(super) fn apply_describe_person(req: &mut VerbExecReq<'_>, ec: &mut EffCtx<'
         "rumour_seen_people",
         std::slice::from_ref(&t_str),
     );
-    let sect_name_vi = target
+    let sect_opt = target
         .parsed_sect_id()
         .and_then(|sid| req.db.sects.get(sid))
         .map(|s| s.name.trim())
-        .filter(|s| !s.is_empty())
-        .unwrap_or("Tán tu");
-    let sect_name_en = target
-        .parsed_sect_id()
-        .and_then(|sid| req.db.sects.get(sid))
-        .map(|s| s.name.trim())
-        .filter(|s| !s.is_empty())
-        .unwrap_or("Rogue Cultivator");
+        .filter(|s| !s.is_empty());
+    let (sect_vi, sect_en, sect_zh) = (
+        sect_opt.unwrap_or("Tán tu"),
+        sect_opt.unwrap_or("Rogue Cultivator"),
+        sect_opt.unwrap_or("散修"),
+    );
     let place_name = target
         .location_id
         .as_deref()
@@ -445,35 +616,45 @@ pub(super) fn apply_describe_person(req: &mut VerbExecReq<'_>, ec: &mut EffCtx<'
         .and_then(|pl| req.db.places.get(pl))
         .map_or("", |pl| pl.name.as_str());
     let op = compute_npc_opinion(req.db, ec.npc, &target, req.abs_season).round() as i64;
-    let (mut vi, mut en) = if place_name.is_empty() {
+    let (mut vi, mut en, mut zh) = if place_name.is_empty() {
         (
-            format!("{} ({sect_name_vi}, ấn tượng {op:+})", target.name),
-            format!("{} ({sect_name_en}, opinion {op:+})", target.name),
+            format!("{} ({sect_vi}, ấn tượng {op:+})", target.name),
+            format!("{} ({sect_en}, opinion {op:+})", target.name),
+            format!("{}（{sect_zh}，印象 {op:+}）", target.name),
         )
     } else {
         (
             format!(
-                "{} ({sect_name_vi}, tại {place_name}, ấn tượng {op:+})",
+                "{} ({sect_vi}, tại {place_name}, ấn tượng {op:+})",
                 target.name
             ),
             format!(
-                "{} ({sect_name_en}, at {place_name}, opinion {op:+})",
+                "{} ({sect_en}, at {place_name}, opinion {op:+})",
+                target.name
+            ),
+            format!(
+                "{}（{sect_zh}，位于{place_name}，印象 {op:+}）",
                 target.name
             ),
         )
     };
-    if let Some((_, d_vi, d_en)) = deed {
+    if let Some((_, d_vi, d_en, d_zh)) = deed {
         if !d_vi.is_empty() {
             vi = format!("{vi}: {d_vi}.");
         }
         if !d_en.is_empty() {
             en = format!("{en}: {d_en}.");
         }
+        if !d_zh.is_empty() {
+            zh = format!("{zh}：{d_zh}。");
+        }
     }
     *ec.lore_snippet = Some(LoreSnippet {
         text_vi: vi,
         text_en: en,
+        text_zh: zh,
         history_text: String::new(),
+        append_if_missing: true,
     });
     record_memory(
         req.db,
@@ -501,11 +682,12 @@ pub(super) fn apply_ask_history_lore(
     let mut picked_ids = Vec::new();
     let mut lines_vi = Vec::new();
     let mut lines_en = Vec::new();
+    let mut lines_zh = Vec::new();
     for ev in all_evs.into_iter().rev() {
         if ev.id.is_empty()
             || seen.iter().any(|s| s == &ev.id)
             || picked_ids.iter().any(|s| s == &ev.id)
-            || is_hidden_chronicle(ev)
+            || is_hidden_chronicle(req.db, ev)
         {
             continue;
         }
@@ -528,13 +710,14 @@ pub(super) fn apply_ask_history_lore(
         if !relevant {
             continue;
         }
-        let (vi, en) = event_bilingual_text(ev);
-        if vi.is_empty() && en.is_empty() {
+        let (vi, en, zh) = event_localized_texts(ev);
+        if vi.is_empty() && en.is_empty() && zh.is_empty() {
             continue;
         }
         picked_ids.push(ev.id.clone());
         lines_vi.push(vi);
         lines_en.push(en);
+        lines_zh.push(zh);
         if picked_ids.len() >= max_events {
             break;
         }
@@ -546,15 +729,21 @@ pub(super) fn apply_ask_history_lore(
     push_seen_ids(req.db, req.actor_id, "seen_history_events", &picked_ids);
     let summary_vi = lines_vi.join("; ");
     let summary_en = lines_en.join("; ");
-    let history_text = if req.locale.starts_with("en") {
-        summary_en.clone()
-    } else {
+    let summary_zh = lines_zh.join("；");
+    let loc_low = req.locale.trim().to_ascii_lowercase();
+    let history_text = if loc_low.starts_with("vi") {
         summary_vi.clone()
+    } else if loc_low.starts_with("zh") {
+        summary_zh.clone()
+    } else {
+        summary_en.clone()
     };
     *ec.lore_snippet = Some(LoreSnippet {
         text_vi: summary_vi,
         text_en: summary_en,
+        text_zh: summary_zh,
         history_text,
+        append_if_missing: true,
     });
     record_memory(
         req.db,

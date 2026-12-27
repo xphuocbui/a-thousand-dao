@@ -445,7 +445,7 @@ impl MasteryIndex {
             return out;
         }
         let mut cids: Vec<u32> = active_masteries.keys().copied().collect();
-        cids.sort();
+        cids.sort_by_key(|a| a.to_string());
         let mut amp_by_cluster: OrdMap<u32, (f64, String)> = OrdMap::new();
         for cid in cids {
             let Some(mid) = active_masteries.get(&cid) else {

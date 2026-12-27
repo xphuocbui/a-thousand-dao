@@ -140,7 +140,201 @@ pub(super) fn mark_glimpse_slot_used(
     }
 }
 
-/// Executes 1-time `way_reroll_glimpse` on an active `pending_way_glimpse` (`RC14-5A-46`).
+fn parse_glimpse_category(val: &Value, person: &PersonRecord) -> String {
+    let clean = |s: &str| {
+        let t = s.trim();
+        (!t.is_empty() && !t.eq_ignore_ascii_case("any")).then(|| t.to_owned())
+    };
+    val.get("category")
+        .and_then(Value::as_str)
+        .and_then(clean)
+        .or_else(|| {
+            val.get("focus_category")
+                .and_then(Value::as_str)
+                .and_then(clean)
+        })
+        .or_else(|| {
+            person
+                .extras
+                .get("dao_focus_category")
+                .and_then(Value::as_str)
+                .and_then(clean)
+        })
+        .unwrap_or_default()
+}
+
+fn parse_preferred_ways(val: &Value) -> Vec<String> {
+    val.get("preferred_ways")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Materializes canonical non-empty `offers` / `offer` arrays onto an event-triggered
+/// `pending_way_glimpse` when `way_id` / `offers` were deferred (`RC16-5A-29`, `IC-W16-M2-09`).
+pub(crate) fn materialize_event_dao_glimpse(
+    pid: PersonId,
+    glimpse: &mut Value,
+    ctx: &crate::actions::ActionCtx<'_>,
+) {
+    use crate::views::dao::{build_signals_from_person, way_state_from_person};
+    use sim_rules::dao::way::{DaoWayCatalog, glimpse_offers_with_manuals};
+    use sim_rules::dao::way_glimpse::{GlimpseDrawParams, ManualAffinity};
+
+    let Some(obj) = glimpse.as_object_mut() else {
+        return;
+    };
+    // Strip empty `"way_id": ""` emitted by legacy/v1 payloads.
+    if obj
+        .get("way_id")
+        .and_then(Value::as_str)
+        .is_some_and(|s| s.trim().is_empty())
+    {
+        obj.remove("way_id");
+    }
+    let existing_offers: Vec<String> = obj
+        .get("offers")
+        .or_else(|| obj.get("offer"))
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
+    if !existing_offers.is_empty() {
+        obj.insert("offers".to_owned(), json!(existing_offers));
+        obj.insert("offer".to_owned(), json!(existing_offers));
+        let is_fixed_existing = obj.get("fixed_offer").and_then(Value::as_bool) == Some(true)
+            || obj
+                .get("pinned_way_id")
+                .and_then(Value::as_str)
+                .is_some_and(|s| !s.trim().is_empty())
+            || obj.get("slot_key").and_then(Value::as_str) == Some("tribulation_reward")
+            || obj
+                .get("source_event")
+                .and_then(Value::as_str)
+                .is_some_and(|s| {
+                    s.starts_with("tribulation_reward:")
+                        || (s.starts_with("dao_slip:") && existing_offers.len() <= 1)
+                });
+        if existing_offers.len() > 1 && !is_fixed_existing {
+            obj.remove("way_id");
+        } else if is_fixed_existing && existing_offers.len() == 1 {
+            obj.insert("fixed_offer".to_owned(), Value::Bool(true));
+            if !obj.contains_key("way_id") {
+                obj.insert(
+                    "way_id".to_owned(),
+                    Value::String(existing_offers[0].clone()),
+                );
+            }
+        }
+        return;
+    }
+    if let Some(wid) = obj
+        .get("way_id")
+        .or_else(|| obj.get("pinned_way_id"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+    {
+        obj.insert("way_id".to_owned(), Value::String(wid.clone()));
+        obj.insert("fixed_offer".to_owned(), Value::Bool(true));
+        obj.insert("offers".to_owned(), json!([wid]));
+        obj.insert("offer".to_owned(), json!([wid]));
+        return;
+    }
+    let (Some(gd), Some(person)) = (ctx.game_data, ctx.db.people.get(pid)) else {
+        return;
+    };
+    let owned_cat;
+    let cat = match ctx.way_catalog {
+        Some(c) => c,
+        None if !gd.dao_ways.is_empty() => {
+            owned_cat = DaoWayCatalog::from_game_data_unchecked(gd);
+            &owned_cat
+        }
+        None => return,
+    };
+    let state = way_state_from_person(person, ctx.db);
+    let signals = build_signals_from_person(person, ctx.db, Some(gd), ctx.mastery_idx);
+    let manuals = ManualAffinity::from_person(person, gd);
+    let fcat = parse_glimpse_category(&Value::Object(obj.clone()), person);
+    let ev_bonus = obj
+        .get("bonus")
+        .or_else(|| obj.get("offer_bonus"))
+        .and_then(Value::as_i64)
+        .unwrap_or(0)
+        .max(0) as u32;
+    let base_bonus = person
+        .extras
+        .get("dao_offer_bonus")
+        .and_then(Value::as_u64)
+        .map_or(0_u32, |n| n.min(u64::from(u32::MAX)) as u32);
+    let offer_bonus = base_bonus.saturating_add(ev_bonus);
+    let preferred = parse_preferred_ways(&Value::Object(obj.clone()));
+    let src = obj
+        .get("source_event")
+        .and_then(Value::as_str)
+        .unwrap_or("event");
+    let draw_seed = format!("{}:event_glimpse:{src}:{}", ctx.seed, ctx.abs_season());
+    let mut offers = glimpse_offers_with_manuals(
+        cat,
+        &state,
+        &signals,
+        &manuals,
+        gd,
+        &GlimpseDrawParams {
+            game_seed: &draw_seed,
+            offer_bonus,
+            focus_category: &fcat,
+        },
+    );
+    // Prioritize eligible `preferred_ways` when authored by the event effect.
+    if !preferred.is_empty() {
+        let desired_k = offers.len().max(3 + offer_bonus as usize);
+        let mut prioritized = Vec::new();
+        for pw in &preferred {
+            if cat.way(pw).is_some()
+                && !state.ways_unlocked.contains(pw)
+                && !prioritized.contains(pw)
+            {
+                prioritized.push(pw.clone());
+            }
+        }
+        for o in offers {
+            if prioritized.len() >= desired_k {
+                break;
+            }
+            if !prioritized.contains(&o) {
+                prioritized.push(o);
+            }
+        }
+        offers = prioritized;
+    }
+    if !offers.is_empty() {
+        obj.remove("way_id");
+        obj.insert("offers".to_owned(), json!(offers));
+        obj.insert("offer".to_owned(), json!(offers));
+        if !fcat.is_empty() {
+            obj.insert("focus_category".to_owned(), Value::String(fcat));
+        }
+    }
+}
+
+/// Executes 1-time `way_reroll_glimpse` on an active `pending_way_glimpse`
+/// (`RC14-5A-46`, `RC16-5A-11`, `RC16-5A-29`).
 pub(super) fn reroll_pending_way_glimpse(
     slot_index: u32,
     ctx: &mut crate::actions::ActionCtx<'_>,
@@ -157,9 +351,30 @@ pub(super) fn reroll_pending_way_glimpse(
     let (Some(cat), Some(gd)) = (ctx.way_catalog, ctx.game_data) else {
         return err("glimpse_unavailable", "glimpse_unavailable");
     };
-    let used = ctx
-        .session
-        .pending_way_glimpse
+    // RC16-5A-11: Fixed single-Way grants (tribulation rewards, bound dao slips) cannot be rerolled.
+    let pending = &ctx.session.pending_way_glimpse;
+    let offer_count = pending
+        .get("offers")
+        .or_else(|| pending.get("offer"))
+        .and_then(Value::as_array)
+        .map_or(0, Vec::len);
+    let is_fixed = pending.get("fixed_offer").and_then(Value::as_bool) == Some(true)
+        || pending
+            .get("pinned_way_id")
+            .and_then(Value::as_str)
+            .is_some_and(|s| !s.trim().is_empty())
+        || pending.get("slot_key").and_then(Value::as_str) == Some("tribulation_reward")
+        || pending
+            .get("source_event")
+            .and_then(Value::as_str)
+            .is_some_and(|s| {
+                s.starts_with("tribulation_reward:")
+                    || (s.starts_with("dao_slip:") && offer_count <= 1)
+            });
+    if is_fixed {
+        return err("reroll_not_allowed", "Fixed Way grants cannot be rerolled.");
+    }
+    let used = pending
         .get("rerolls_used")
         .and_then(Value::as_i64)
         .unwrap_or(0);
@@ -172,12 +387,11 @@ pub(super) fn reroll_pending_way_glimpse(
     let Some(person) = ctx.db.people.get(pid) else {
         return err("no_player", "character missing");
     };
-    let mut state = way_state_from_person(person, ctx.db);
-    let prev_offer: Vec<String> = ctx
-        .session
-        .pending_way_glimpse
+    let orig_state = way_state_from_person(person, ctx.db);
+    let mut fresh_state = orig_state.clone();
+    let prev_offer: Vec<String> = pending
         .get("offer")
-        .or_else(|| ctx.session.pending_way_glimpse.get("offers"))
+        .or_else(|| pending.get("offers"))
         .and_then(Value::as_array)
         .map(|arr| {
             arr.iter()
@@ -187,46 +401,57 @@ pub(super) fn reroll_pending_way_glimpse(
         })
         .unwrap_or_default();
     for wid in &prev_offer {
-        if !state.ways_unlocked.contains(wid) {
-            state.ways_unlocked.push(wid.clone());
+        if !fresh_state.ways_unlocked.contains(wid) {
+            fresh_state.ways_unlocked.push(wid.clone());
         }
     }
-    let fcat = person
-        .extras
-        .get("dao_focus_category")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .or_else(|| {
-            ctx.session
-                .pending_way_glimpse
-                .get("focus_category")
-                .and_then(Value::as_str)
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-        })
-        .unwrap_or("")
-        .to_owned();
-    let offer_bonus = person
+    let fcat = parse_glimpse_category(pending, person);
+    let ev_bonus = pending
+        .get("bonus")
+        .or_else(|| pending.get("offer_bonus"))
+        .and_then(Value::as_i64)
+        .unwrap_or(0)
+        .max(0) as u32;
+    let base_bonus = person
         .extras
         .get("dao_offer_bonus")
         .and_then(Value::as_u64)
         .map_or(0_u32, |n| n.min(u64::from(u32::MAX)) as u32);
+    let offer_bonus = base_bonus.saturating_add(ev_bonus);
+    let preferred = parse_preferred_ways(pending);
     let signals = build_signals_from_person(person, ctx.db, Some(gd), ctx.mastery_idx);
     let manuals = ManualAffinity::from_person(person, gd);
     let reroll_seed = format!("{}:reroll:{}", ctx.seed, used + 1);
-    let offers = glimpse_offers_with_manuals(
-        cat,
-        &state,
-        &signals,
-        &manuals,
-        gd,
-        &GlimpseDrawParams {
-            game_seed: &reroll_seed,
-            offer_bonus,
-            focus_category: &fcat,
-        },
-    );
+    let draw_params = GlimpseDrawParams {
+        game_seed: &reroll_seed,
+        offer_bonus,
+        focus_category: &fcat,
+    };
+    let desired_k = prev_offer.len().max(3 + offer_bonus as usize);
+    let mut offers =
+        glimpse_offers_with_manuals(cat, &fresh_state, &signals, &manuals, gd, &draw_params);
+    // RC16-5A-11 (`dao_way.gd:2488`): when fewer than `k` unoffered Ways remain in the fresh
+    // pool, fall back to the full eligible unlocked pool (excluding only truly unlocked Ways).
+    if offers.len() < desired_k {
+        let full =
+            glimpse_offers_with_manuals(cat, &orig_state, &signals, &manuals, gd, &draw_params);
+        if full.len() > offers.len() {
+            offers = full;
+        }
+    }
+    if !preferred.is_empty() && offers.len() < desired_k {
+        for pw in &preferred {
+            if offers.len() >= desired_k {
+                break;
+            }
+            if cat.way(pw).is_some()
+                && !orig_state.ways_unlocked.contains(pw)
+                && !offers.contains(pw)
+            {
+                offers.push(pw.clone());
+            }
+        }
+    }
     if offers.is_empty() {
         return err(
             "no_alternate_ways",
@@ -239,7 +464,7 @@ pub(super) fn reroll_pending_way_glimpse(
         .cloned()
         .unwrap_or_default();
     if let Some(obj) = ctx.session.pending_way_glimpse.as_object_mut() {
-        obj.insert("way_id".to_owned(), Value::String(primary.clone()));
+        obj.remove("way_id");
         obj.insert("offer".to_owned(), json!(offers));
         obj.insert("offers".to_owned(), json!(offers));
         obj.insert("rerolls_used".to_owned(), json!(used + 1));

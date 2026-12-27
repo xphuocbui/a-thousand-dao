@@ -11,7 +11,7 @@ import {
   type DaoIconsCatalog, type MedallionSpriteEntry,
 } from "./medallion_atlas.js";
 import {
-  AREA_PALETTE_RGB, CB_FIRE_RGB, CB_WOOD_RGB,
+  AREA_PALETTE_RGB, CB_FIRE_RGB, CB_WOOD_RGB, DEFAULT_OPEN_SCALE,
   NODE_FLAG_GATED, NODE_FLAG_HAS_CAP, NODE_FLAG_HAS_EFFECT,
   NODE_HI_CAP, NODE_HI_DIM, NODE_HI_EFFECT, NODE_HI_GATED, NODE_HI_HOVER,
   NODE_HI_MASTERY_CLUSTER, NODE_HI_MATCH, NODE_HI_SELECTED,
@@ -88,6 +88,7 @@ varying vec4 vIconUvRect;
 varying vec4 vIconMeta;
 varying vec3 vIconTint;
 
+uniform float uScale;
 uniform float uTime;
 uniform float uReducedMotion;
 uniform float uColorblind;
@@ -165,7 +166,8 @@ void main() {
   vec3 areaLin = fallbackAreaColor(areaIdx);
   float dist = length(vLocal);
   float aa = max(1.25 / max(vRadiusPx, 1.5), 0.036);
-  float detailFade = smoothstep(5.5, 11.5, vRadiusPx);
+  // Match v1 icons_from = 9.0 spread units so road/small nodes stay crisp painted medallions at opening zoom.
+  float detailFade = smoothstep(8.2, 9.6, uScale);
   float pulse = mix(1.0, 0.86 + 0.14 * sin(uTime * 3.6), 1.0 - clamp(uReducedMotion, 0.0, 1.0));
   float dimFactor = isDim > 0.5 ? 0.16 : 1.0;
 
@@ -336,16 +338,21 @@ function drawRank(kc: number, isCap: boolean): number {
   return kc === NODE_KIND_ROAD ? 0 : 1;
 }
 
-function resolveSprite(payload: GraphScenePayload, denseIdx: number, icons: DaoIconsCatalog | null): MedallionSpriteEntry | null {
+function resolveSprite(
+  payload: GraphScenePayload,
+  denseIdx: number,
+  icons: DaoIconsCatalog | null,
+  maxTextureSize?: number,
+): MedallionSpriteEntry | null {
   const rawId = payload.rawIds[denseIdx] ?? -1;
   const kc = payload.kindCodes[denseIdx] ?? 0;
   if (payload.mode === "way" && payload.wayMeta !== undefined) {
     return resolveWayNodeSprite(
       icons, payload.wayMeta, rawId, kc, payload.names[denseIdx] ?? "",
-      payload.primaryStats?.[denseIdx] || null, payload.wayMeta.accentSrgb,
+      payload.primaryStats?.[denseIdx] || null, payload.wayMeta.accentSrgb, maxTextureSize,
     );
   }
-  return resolveMainNodeSprite(icons, rawId, kc);
+  return resolveMainNodeSprite(icons, rawId, kc, maxTextureSize);
 }
 
 /** Creates the single `InstancedMesh` + RGBA `DataTexture` state buffer for all nodes. */
@@ -354,6 +361,7 @@ export function createNodeMesh(
   payload: GraphScenePayload,
   iconsCatalog: DaoIconsCatalog | null,
   fallbackTex: THREE.DataTexture,
+  maxTextureSize?: number,
 ): NodeMeshHandle {
   const n = Math.max(payload.nodeCount, 1);
   const { width, height } = chooseTextureDims(n, 64);
@@ -371,7 +379,7 @@ export function createNodeMesh(
   const order = new Int32Array(payload.nodeCount);
   const ranks = new Uint8Array(payload.nodeCount);
   for (let i = 0; i < payload.nodeCount; i += 1) {
-    const sp = resolveSprite(payload, i, iconsCatalog);
+    const sp = resolveSprite(payload, i, iconsCatalog, maxTextureSize);
     sprites[i] = sp;
     order[i] = i;
     ranks[i] = drawRank(payload.kindCodes[i] ?? 0, sp?.isCapability === true || ((payload.flags[i] ?? 0) & NODE_FLAG_HAS_CAP) !== 0);
@@ -423,7 +431,7 @@ export function createNodeMesh(
     depthWrite: false,
     uniforms: {
       uCenter: { value: new THREE.Vector2(0, 0) },
-      uScale: { value: 36.0 },
+      uScale: { value: DEFAULT_OPEN_SCALE },
       uViewSize: { value: new THREE.Vector2(1280, 720) },
       uStateTex: { value: stateTex },
       uStateTexSize: { value: new THREE.Vector2(width, height) },

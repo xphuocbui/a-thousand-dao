@@ -12,7 +12,7 @@ use sim_world::economy::{EconomyConfig, economy_config, economy_config_from_gd};
 use sim_world::ties::TiesConfig;
 
 use crate::actions::ActionCtx;
-use crate::ticker::helpers::credit_player_death_karma_with_gd;
+use crate::ticker::helpers::helpers_player::credit_player_death_karma_checked;
 
 /// Arguments for [`settle_player_death_world_effects`] (locked cross-lane seam `#139`/`#140`).
 pub(crate) struct PlayerDeathSettlement<'a> {
@@ -284,6 +284,8 @@ pub(crate) fn settle_player_death_world_effects(args: PlayerDeathSettlement<'_>)
             }),
         );
         let _ = sim_world::ties::tie_tick::run_s8b_ties(db, tcfg, abs_s);
+        // IC-W16-M2-07: promote next Dao Lineage heir when the player dies.
+        let _ = sim_story::agency::dao_lineages::on_person_death(db, pid);
     }
 }
 
@@ -365,7 +367,7 @@ pub(crate) fn end_player_life(
 
     if !was_life_over {
         if let Some(person) = snap.as_ref() {
-            credit_player_death_karma_with_gd(ctx.game_data, ctx.session, person, ascended);
+            credit_player_death_karma_checked(ctx.db, ctx.game_data, ctx.session, person, ascended);
         }
         if let Some(eid) = EventId::from_u32(ctx.db.alloc_id("events")) {
             ctx.db.upsert_event(

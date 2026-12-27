@@ -16,11 +16,42 @@ import { resolvePackedPaths } from "./packed-paths.mjs";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const desktopRoot = path.resolve(__dirname, "..");
-const { exePath, manifestPath } = resolvePackedPaths(desktopRoot);
+const { exePath, manifestPath, appAsarPath } = resolvePackedPaths(desktopRoot);
+
+/**
+ * Validates packaged build-flavor manifest metadata before spawning Electron (`RC16-6-08`).
+ * Fails fast if a smoke build is handed to release verification, or if a non-smoke build is
+ * launched under `--smoke-exit`.
+ */
+export function validateBuildFlavorPreflight(manifest, { requireSmokeBuild, asarSmokeBuild } = {}) {
+  const smokeFlag =
+    typeof manifest?.smokeBuild === "boolean"
+      ? manifest.smokeBuild
+      : typeof manifest?.ttdSmokeBuild === "boolean"
+        ? manifest.ttdSmokeBuild
+        : typeof asarSmokeBuild === "boolean"
+          ? asarSmokeBuild
+          : null;
+  if (requireSmokeBuild === true && smokeFlag === false) {
+    return { ok: false, error: "build manifest marks non-smoke release build (smokeBuild=false); cannot run --smoke-exit" };
+  }
+  if (requireSmokeBuild === false && smokeFlag === true) {
+    return { ok: false, error: "smoke-instrumented build (smokeBuild=true / ttdSmokeBuild=true) cannot pass retail release verification" };
+  }
+  return { ok: true, smokeFlag, error: null };
+}
 
 async function main() {
   if (!fs.existsSync(exePath)) {
     console.error(`[smoke-packaged] FAIL: missing ${exePath}`);
+    process.exit(1);
+  }
+  const manifest = fs.existsSync(manifestPath)
+    ? JSON.parse(fs.readFileSync(manifestPath, "utf8"))
+    : null;
+  const preflight = validateBuildFlavorPreflight(manifest, { requireSmokeBuild: true });
+  if (!preflight.ok) {
+    console.error(`[smoke-packaged] FAIL: ${preflight.error} (appAsar=${appAsarPath})`);
     process.exit(1);
   }
 
@@ -54,11 +85,9 @@ async function main() {
     process.exit(1);
   }
 
-  const manifest = fs.existsSync(manifestPath)
-    ? JSON.parse(fs.readFileSync(manifestPath, "utf8"))
-    : null;
+  const preflightManifest = manifest;
 
-  console.log(JSON.stringify({ manifest, smoke: report }, null, 2));
+  console.log(JSON.stringify({ manifest: preflightManifest, smoke: report }, null, 2));
 
   const consoleErrorCount = Array.isArray(report.consoleErrors) ? report.consoleErrors.length : -1;
   const cloudOk = report.cloudBeforeExit?.ok === true;
@@ -93,7 +122,10 @@ async function main() {
   );
 }
 
-main().catch((err) => {
-  console.error("[smoke-packaged] FAIL:", err instanceof Error ? (err.stack ?? err.message) : String(err));
-  process.exit(1);
-});
+// Only invoke CLI `main()` when executed directly (allows unit-testing `validateBuildFlavorPreflight`).
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  main().catch((err) => {
+    console.error("[smoke-packaged] FAIL:", err instanceof Error ? (err.stack ?? err.message) : String(err));
+    process.exit(1);
+  });
+}

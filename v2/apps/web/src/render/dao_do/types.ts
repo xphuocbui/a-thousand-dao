@@ -58,8 +58,8 @@ export const NODE_HI_MASTERY_CLUSTER = 128;
 /** Visual spread matching frozen oracle `dao_do_canvas.gd` (`VISUAL_SPREAD = 1.30`). */
 export const VISUAL_SPREAD = 1.30;
 
-/** Default zoomed-in opening scale framing ~60-90 rich nodes around the Start Vortex. */
-export const DEFAULT_OPEN_SCALE = 36.0;
+/** Default zoomed-in opening scale matching v1 `open_scale = 54` (`54 / VISUAL_SPREAD`). */
+export const DEFAULT_OPEN_SCALE = 41.54;
 
 /** Primary start selector options shown before first allocated mark (matching v1 StartRow). */
 export interface DaoStartOption {
@@ -169,6 +169,8 @@ export interface ProjectedNodeLabel {
   readonly isOpen: boolean;
   readonly isMatch: boolean;
   readonly isSelected: boolean;
+  /** True for subtle zoomed-in ambient Keystone/Start landmark orientation labels. */
+  readonly isAmbient?: boolean;
 }
 
 /** Camera snapshot exposed to minimap, labels, and tests. */

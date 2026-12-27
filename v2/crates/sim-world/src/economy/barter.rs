@@ -101,12 +101,17 @@ pub fn npc_barter_items(db: &WorldDb, npc_id: PersonId) -> Vec<BarterCatalogEntr
 
 fn current_abs_season(db: &WorldDb) -> i64 {
     db.world.w_clock.as_ref().map_or(0, |c| {
-        if let Some(s) = c.get("season").and_then(Value::as_i64) {
-            s
-        } else {
-            let y = c.get("year").and_then(Value::as_i64).unwrap_or(0);
-            let si = c.get("season_i").and_then(Value::as_i64).unwrap_or(0);
-            y * 4 + si
+        let season = c.get("season").and_then(Value::as_i64);
+        let season_i = c.get("season_i").and_then(Value::as_i64);
+        let year = c.get("year").and_then(Value::as_i64);
+        match (season, season_i, year) {
+            (Some(s), _, _) if s >= 4 => s,
+            (Some(_), Some(si), Some(y)) if y > 0 => y * 4 + si.clamp(0, 3),
+            (Some(s), None, Some(y)) => y * 4 + s.clamp(0, 3),
+            (None, Some(si), Some(y)) => y * 4 + si.clamp(0, 3),
+            (Some(s), _, None) => s.max(0),
+            (None, Some(si), None) => si.max(0),
+            _ => 0,
         }
     })
 }

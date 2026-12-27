@@ -5,7 +5,7 @@ use sim_core::OrdMap;
 
 use super::build_compile::bind_all_indices;
 use super::index_of_name;
-use super::pack_expr::{j_bool, j_f64, j_i64, j_str, unpack_status_spec};
+use super::pack_expr::{j_bool, j_f64, j_i64, j_str, unpack_raw_status_spec};
 use super::raw_expr::{compile_raw_conds, compile_raw_effect, compile_raw_override};
 use super::sim_build_helpers::{
     compile_misc_fields, compile_stack_tables, compile_states_and_counters_dedup,
@@ -388,7 +388,7 @@ fn compile_sim_art(k: &Constants, d: &Value, p: &mut Profile) -> Result<ArtDef, 
     }
     if let Some(sts) = d.get("statuses").and_then(Value::as_array) {
         for elem in sts {
-            art.base.statuses.push(unpack_status_spec(k, elem, true)?);
+            art.base.statuses.push(unpack_raw_status_spec(k, elem)?);
         }
     }
     if let Some(gs) = d.get("guards").filter(|x| !x.is_null()) {

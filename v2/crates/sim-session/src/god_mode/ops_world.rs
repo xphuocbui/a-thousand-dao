@@ -15,6 +15,7 @@ mod ops_world_sects;
 use ops_world_sects::{
     op_bless_bloodline, op_create_cultivator, op_drop_relic_lure, op_edit_sect_politics,
     op_edit_sect_treasury, op_found_sect, op_set_storyteller_rules, op_shatter_sect,
+    op_shift_land_qi,
 };
 
 use super::{
@@ -499,8 +500,36 @@ fn op_relocate_npc(
     host.db
         .set_person_location(pid, Some(lid))
         .map_err(|e| ("relocate_failed", e.to_string()))?;
+    // RC16-5B-14: clear active travel state, mark hook dirty, and update player map discovery.
+    if let Some(p) = host.db.people.get_mut(pid) {
+        p.extras.shift_remove("travel_job");
+        if let Some(ag) = p.agent.as_mut().and_then(Value::as_object_mut) {
+            ag.remove("travel");
+            let is_travel = ag
+                .get("state")
+                .and_then(Value::as_str)
+                .is_some_and(|s| matches!(s, "TRAVELING" | "traveling" | "STATE_TRAVELING"));
+            if is_travel {
+                ag.insert(
+                    "state".to_owned(),
+                    Value::String("IDLE_CULTIVATING".to_owned()),
+                );
+            }
+        }
+    }
+    host.db.mark_hook_dirty(pid);
     mark_person_divine_touched(host, pid);
     let pk = place_key(lid);
+    if host.db.ledger.player_id() == Some(pid) {
+        let gd_opt = host.game_data.clone();
+        crate::ticker::helpers_state::mark_person_visited_and_known_with_gd(
+            &mut host.db,
+            &mut host.session,
+            gd_opt.as_deref(),
+            pid,
+            &pk,
+        );
+    }
     divine_finish(
         host,
         "divine_relocate_npc",
@@ -522,6 +551,14 @@ fn op_force_duel(
             "A duel requires two distinct cultivators.".to_owned(),
         ));
     }
+    // RC16-5B-15: reject embodied player directly matching oracle `god_mode_ops.gd:3737-3742`.
+    if host.db.ledger.player_id().is_some_and(|p| p == a || p == b) {
+        return Err((
+            "cannot_target_embodied_player",
+            "Detach to Observer Mode first; cannot force a duel targeting the embodied player."
+                .to_owned(),
+        ));
+    }
     let Some(gd) = host.game_data.clone() else {
         return Err((
             "no_data",
@@ -529,15 +566,33 @@ fn op_force_duel(
         ));
     };
     let replay_id = format!("divine_duel_{}", host.next_fight_seq);
+    let fight_seed = host.seed ^ u64::from(host.next_fight_seq.saturating_add(1));
     let mut fake_session = host.session.clone();
     fake_session.player_id = a.to_string();
-    let playback = v_fight::run_live_practice_fight(
+    let graphs = crate::views::fight::fight_compile::CompileGraphs {
+        dao_graph: host
+            .ticker_rt
+            .cached_dao_graph
+            .as_deref()
+            .or(host.cached_dao_graph.as_deref()),
+        mastery_idx: host
+            .ticker_rt
+            .cached_mastery_idx
+            .as_deref()
+            .or(host.cached_mastery_index.as_deref()),
+        way_catalog: host.ticker_rt.cached_way_catalog.as_deref(),
+        equip_config: host.ticker_rt.cached_equip_config.as_deref(),
+        cong_phap_config: host.ticker_rt.cached_cong_phap_config.as_deref(),
+        trait_effects: host.ticker_rt.cached_trait_effects.as_deref(),
+    };
+    let playback = v_fight::run_live_practice_fight_with_graphs(
         replay_id.clone(),
         Some(&b.to_string()),
-        host.seed ^ u64::from(host.next_fight_seq.saturating_add(1)),
+        fight_seed,
         &fake_session,
         &host.db,
         &gd,
+        graphs,
     )
     .map_err(|reason| ("duel_failed", reason))?;
     host.next_fight_seq = host.next_fight_seq.saturating_add(1);
@@ -545,6 +600,13 @@ fn op_force_duel(
     let winner = playback.win_code.clone();
     host.practice_fights
         .insert(replay_id.clone(), playback.clone());
+    // RC16-5B-15: bound `practice_fights` FIFO to 32 entries alongside `replay_descriptors`.
+    while host.practice_fights.len() > 32 {
+        let Some(oldest) = host.practice_fights.keys().next().cloned() else {
+            break;
+        };
+        let _ = host.practice_fights.shift_remove(&oldest);
+    }
     host.last_fight = Some(playback);
     // RC5B-P1-16: apply world outcome (lethal death when `args.flag == Some(true)` + replay record).
     let lethal = args.flag == Some(true);
@@ -591,9 +653,16 @@ fn op_force_duel(
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default();
+    let winner_id_s = win_pid.map(|p| p.to_string()).unwrap_or_default();
     descriptors.push(json!({
         "replay_id": replay_id,
+        "replay_kind": "forced_duel",
         "kind": "forced_duel",
+        "situation": "divine_duel",
+        "fight_seed": fight_seed,
+        "a_id": a.to_string(),
+        "b_id": b.to_string(),
+        "winner_id": winner_id_s,
         "a": a.to_string(),
         "b": b.to_string(),
         "winner": winner,
@@ -663,53 +732,5 @@ fn op_trigger_world_cycle(
         Vec::new(),
         format!("Divine decree ignited world cycle '{cycle_id}'."),
         None,
-    )
-}
-
-fn op_shift_land_qi(
-    host: &mut SimHost,
-    args: &GodModeArgs<'_>,
-) -> Result<String, (&'static str, String)> {
-    let lid = parse_place(host, args.target_id)?;
-    let mult = args.amount.unwrap_or(1.5);
-    if !mult.is_finite() || mult <= 0.0 || mult > 20.0 {
-        return Err(("invalid_qi_mult", format!("Invalid qi_mult {mult}.")));
-    }
-    let reset = args.flag.unwrap_or(false);
-    let new_mult = if let Some(pl) = host.db.places.get_mut(lid) {
-        if reset {
-            pl.extras.shift_remove("qi_mult_divine");
-            if let Some(Value::Object(qi)) = pl.qi.as_mut() {
-                qi.remove("qi_mult_divine");
-                qi.remove("divine_qi_mult");
-            }
-            1.0
-        } else {
-            let cur = pl
-                .extras
-                .get("qi_mult_divine")
-                .or_else(|| pl.qi.as_ref()?.get("qi_mult_divine"))
-                .or_else(|| pl.qi.as_ref()?.get("divine_qi_mult"))
-                .and_then(Value::as_f64)
-                .unwrap_or(1.0);
-            let m = (cur * mult).clamp(0.25, 5.0);
-            // Canonical top-level `qi_mult_divine` (`god_mode_ops.gd:4067`, `RC505-P1-24`).
-            pl.extras.insert("qi_mult_divine".to_owned(), json!(m));
-            if let Some(Value::Object(qi)) = pl.qi.as_mut() {
-                qi.insert("qi_mult_divine".to_owned(), json!(m));
-                qi.remove("divine_qi_mult");
-            }
-            m
-        }
-    } else {
-        1.0
-    };
-    let pk = place_key(lid);
-    divine_finish(
-        host,
-        "divine_shift_land_qi",
-        Vec::new(),
-        format!("Divine decree shifted Qi multiplier at {pk} to {new_mult:.2}x."),
-        Some(pk),
     )
 }

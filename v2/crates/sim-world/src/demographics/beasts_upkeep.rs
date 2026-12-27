@@ -16,6 +16,8 @@ pub(super) struct NpcBeastFeedTables {
     pub colony_n_ref: [f64; 5],
     pub colony_cross_mult: f64,
     pub colony_maintain_frac: f64,
+    pub unpaid_cull_same_realm: f64,
+    pub unpaid_cull_cross_realm: f64,
 }
 
 impl NpcBeastFeedTables {
@@ -53,6 +55,20 @@ impl NpcBeastFeedTables {
                 .get("maintain_feed_frac")
                 .and_then(DataVal::as_f64)
                 .unwrap_or(0.35)
+                .clamp(0.0, 1.0),
+            unpaid_cull_same_realm: gd
+                .creatures_linh_trung
+                .config
+                .get("unpaid_cull_same_realm")
+                .and_then(DataVal::as_f64)
+                .unwrap_or(0.10)
+                .clamp(0.0, 1.0),
+            unpaid_cull_cross_realm: gd
+                .creatures_linh_trung
+                .config
+                .get("unpaid_cull_cross_realm")
+                .and_then(DataVal::as_f64)
+                .unwrap_or(0.15)
                 .clamp(0.0, 1.0),
         }
     }
@@ -111,6 +127,18 @@ fn parse_f64_table(val: Option<&DataVal>, defaults: &[f64; 5]) -> [f64; 5] {
     out
 }
 
+fn disposable_above_reserve(
+    db: &WorldDb,
+    owner_id: PersonId,
+    owner_realm: i64,
+    reserves: &[f64],
+) -> f64 {
+    let idx = (owner_realm.max(0) as usize).min(reserves.len().saturating_sub(1));
+    let reserve = reserves.get(idx).copied().unwrap_or(0.0);
+    let bal = db.ledger.person_balance(owner_id);
+    gmath::floori((bal - reserve).max(0.0)).max(0) as f64
+}
+
 /// Burns NPC beast/colony seasonal feed via `MoneyCause::CraftFuel`, strictly preserving
 /// `economy::reserve_by_realm[owner_realm]`, and returns the actual amount burned.
 pub(super) fn burn_npc_feed_above_reserve(
@@ -123,10 +151,7 @@ pub(super) fn burn_npc_feed_above_reserve(
     if cost <= 0.0 {
         return 0.0;
     }
-    let idx = (owner_realm.max(0) as usize).min(reserves.len().saturating_sub(1));
-    let reserve = reserves.get(idx).copied().unwrap_or(0.0);
-    let bal = db.ledger.person_balance(owner_id);
-    let avail = gmath::floori((bal - reserve).max(0.0)).max(0) as f64;
+    let avail = disposable_above_reserve(db, owner_id, owner_realm, reserves);
     let paid = cost.min(avail);
     if paid > 0.0 {
         db.ledger
@@ -135,4 +160,84 @@ pub(super) fn burn_npc_feed_above_reserve(
     } else {
         0.0
     }
+}
+
+/// Parameters for [`settle_npc_colony_feed`].
+pub(super) struct ColonyFeedCtx<'a> {
+    pub feed_tbl: &'a NpcBeastFeedTables,
+    pub reserves: &'a [f64],
+    pub pid: PersonId,
+    pub owner_realm: i64,
+    pub colony_realm: i64,
+    pub population: u32,
+    pub mode: &'a str,
+}
+
+/// Handles NPC insect colony seasonal feed upkeep and unpaid starvation cull (`RC16-3B-P1-05`,
+/// oracle `insect_colony_keeper.gd:941-971, 1044-1064`). Checks disposable stones above reserve
+/// BEFORE burning and clamps unpaid cull population to `>= 1`. Returns `(paid_full, decayed)`.
+pub(super) fn settle_npc_colony_feed(
+    db: &mut WorldDb,
+    ctx: &ColonyFeedCtx<'_>,
+    obj: &mut serde_json::Map<String, serde_json::Value>,
+) -> (bool, bool) {
+    let ColonyFeedCtx {
+        feed_tbl,
+        reserves,
+        pid,
+        owner_realm,
+        colony_realm,
+        population,
+        mode,
+    } = *ctx;
+    if population == 0 {
+        return (true, false);
+    }
+    let due = feed_tbl.colony_feed_cost(colony_realm, owner_realm, population, mode);
+    if due <= 0.0 {
+        return (true, false);
+    }
+    let avail = disposable_above_reserve(db, pid, owner_realm, reserves);
+    if avail + 1e-6 >= due {
+        let _ = burn_npc_feed_above_reserve(db, pid, owner_realm, reserves, due);
+        return (true, false);
+    }
+    if mode == "breed" {
+        let maint_due =
+            feed_tbl.colony_feed_cost(colony_realm, owner_realm, population, "maintain");
+        if maint_due <= 0.0 || avail + 1e-6 >= maint_due {
+            if maint_due > 0.0 {
+                let _ = burn_npc_feed_above_reserve(db, pid, owner_realm, reserves, maint_due);
+            }
+            obj.insert(
+                "mode".to_owned(),
+                serde_json::Value::String("maintain".to_owned()),
+            );
+            return (false, false);
+        }
+    }
+    let cull_frac = if colony_realm > owner_realm {
+        feed_tbl.unpaid_cull_cross_realm
+    } else {
+        feed_tbl.unpaid_cull_same_realm
+    };
+    let next_pop = (((f64::from(population) * (1.0 - cull_frac)) + 1e-9)
+        .floor()
+        .max(1.0)) as u32;
+    obj.insert("population".to_owned(), serde_json::Value::from(next_pop));
+    obj.insert("count".to_owned(), serde_json::Value::from(next_pop));
+    let deploy = obj
+        .get("deploy_count")
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or(0) as u32;
+    obj.insert(
+        "deploy_count".to_owned(),
+        serde_json::Value::from(deploy.min(next_pop)),
+    );
+    obj.insert(
+        "mode".to_owned(),
+        serde_json::Value::String("dormant".to_owned()),
+    );
+    obj.insert("dormant".to_owned(), serde_json::Value::Bool(true));
+    (false, next_pop < population)
 }

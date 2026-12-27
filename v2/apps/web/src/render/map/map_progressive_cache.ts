@@ -21,7 +21,7 @@ import {
   type PaperHiManifest,
   type PaperView,
 } from "./map_paper_chunks.js";
-import { configureArtTexture, uploadPicture } from "./map_texture_upload.js";
+import { configureArtTexture, releasePicture, uploadPicture } from "./map_texture_upload.js";
 
 const PAPER_HI_MANIFEST_URL = "/assets/map/paper_hi/manifest.json";
 /** Decoding a chunk briefly holds 15 MB, so only a few load at once. */
@@ -264,13 +264,11 @@ export class MapProgressiveCache {
     for (const slot of this.slots) {
       slot.loadGen += 1;
       slot.abortCtrl = null;
-      slot.tex.dispose();
-      slot.mesh.visible = false;
-      slot.key = null;
-      slot.state = "empty";
-      slot.bytes = 0;
+      releasePicture(slot.tex.image); slot.tex.image = null; slot.tex.dispose();
+      slot.mesh.visible = false; slot.key = null; slot.state = "empty"; slot.bytes = 0;
     }
     this.byKey.clear();
+    this.retryAtMs.clear();
   }
 
   /** Alias for `clear()` so callers/tests can dispose the cache directly (`RC15-7A-P1-02`). */
@@ -473,13 +471,9 @@ export class MapProgressiveCache {
       ctrl.abort();
     }
     if (slot.key !== null) this.byKey.delete(slot.key);
-    slot.tex.dispose();
-    slot.mesh.visible = false;
-    slot.landAlpha.value = 0;
-    slot.readyAtMs = 0;
-    slot.key = null;
-    slot.state = "empty";
-    slot.bytes = 0;
+    releasePicture(slot.tex.image); slot.tex.image = null; slot.tex.dispose();
+    slot.mesh.visible = false; slot.landAlpha.value = 0; slot.readyAtMs = 0;
+    slot.key = null; slot.state = "empty"; slot.bytes = 0;
   }
 
   private createSlot(): ChunkSlot {
@@ -504,6 +498,16 @@ export class MapProgressiveCache {
     const slot: ChunkSlot = { key: null, scale: 0.5, centerX: 0, centerY: 0, lastUsedTick: 0, state: "empty", bytes: 0, readyAtMs: 0, loadGen: 0, abortCtrl: null, mesh, tex, landRect, landAlpha };
     this.slots.push(slot);
     return slot;
+  }
+
+  private failChunk(slot: ChunkSlot, key: string, retry: boolean): void {
+    if (retry) {
+      const nextRetry = performance.now() + RETRY_MS;
+      this.retryAtMs.set(key, nextRetry);
+      this.scheduleRetryWake(nextRetry);
+    }
+    this.release(slot);
+    this.scheduleWake();
   }
 
   private async loadChunk(slot: ChunkSlot, key: string, chunk: PaperChunk, scale: 1 | 0.5, m: PaperHiManifest): Promise<void> {
@@ -549,13 +553,7 @@ export class MapProgressiveCache {
     }
     if (bitmap === null || timedOut) {
       bitmap?.close();
-      if (!aborted || timedOut) {
-        const nextRetry = performance.now() + RETRY_MS;
-        this.retryAtMs.set(key, nextRetry);
-        this.scheduleRetryWake(nextRetry);
-      }
-      this.release(slot);
-      this.scheduleWake();
+      this.failChunk(slot, key, !aborted || timedOut);
       return;
     }
     const opposite = this.byKey.get(chunkKey(chunk, scale === 1 ? 0.5 : 1));
@@ -577,7 +575,12 @@ export class MapProgressiveCache {
     // The picture carries `pad` extra pixels on every side, so neighbours filter across the seam.
     const padTiles = m.pad / m.px_per_tile;
     slot.landRect.set(chunk.x0 - padTiles, chunk.y0 - padTiles, 1 / (chunk.tilesW + 2 * padTiles), 1 / (chunk.tilesH + 2 * padTiles));
-    uploadPicture(slot.tex, bitmap, this.renderer, this.scope);
+    const ctxLost = this.renderer?.getContext?.()?.isContextLost?.() ?? false;
+    if (ctxLost) bitmap.close();
+    if (ctxLost || !uploadPicture(slot.tex, bitmap, this.renderer, this.scope)) {
+      this.failChunk(slot, key, true);
+      return;
+    }
     slot.state = "ready";
     this.retryAtMs.delete(key);
     // Atomic swap: snap straight to full opacity and release the replaced same-chunk stand-in only when active scale matches.

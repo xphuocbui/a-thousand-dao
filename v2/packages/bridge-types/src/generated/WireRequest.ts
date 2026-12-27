@@ -11,7 +11,7 @@ export type WireRequest = { "kind": "command",
  */
 command: Command, 
 /**
- * Optional BCP-47 locale tag (`"en"`, `"vi"`, `"zh_CN"`).
+ * Optional BCP-47 locale tag (`"en"`, `"vi"`, `"zh_CN"`, `"en_PSEUDO"`).
  */
 locale: string | null, } | { "kind": "view", 
 /**
@@ -19,6 +19,6 @@ locale: string | null, } | { "kind": "view",
  */
 view: ViewReq, 
 /**
- * Optional BCP-47 locale tag (`"en"`, `"vi"`, `"zh_CN"`).
+ * Optional BCP-47 locale tag (`"en"`, `"vi"`, `"zh_CN"`, `"en_PSEUDO"`).
  */
 locale: string | null, };

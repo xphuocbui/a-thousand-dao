@@ -19,6 +19,7 @@ pub struct CharacterFinderRowDto {
     /// Stage inside realm (`0..=3`).
     pub stage: i32,
     /// Age in years.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub age: f64,
     /// Living flag.
     pub alive: bool,
@@ -29,10 +30,19 @@ pub struct CharacterFinderRowDto {
     /// Current place ID.
     pub location_id: Option<String>,
     /// Cached combat rating score when ranked.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
     pub rating: Option<f64>,
     /// True when this entity is a spirit beast rather than a human cultivator.
     #[serde(default)]
     pub is_beast: bool,
+    /// Character gender/sex token when known (`IC-W16-M1-10`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub sex: Option<String>,
+    /// Resolved portrait asset path when available (`IC-W16-M1-10`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub portrait_path: Option<String>,
 }
 
 /// Paginated virtualized NPC directory view (supports 5,000+ cultivators).
@@ -100,7 +110,11 @@ pub struct LegendPersonDto {
     /// Cause of death or epitaph.
     pub epitaph: String,
     /// Age at death or current age when known.
-    #[serde(default)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub age: Option<f64>,
 }
 
@@ -182,6 +196,53 @@ pub struct ObserverWatchEntryDto {
     pub label: String,
     /// Optional status detail.
     pub detail: String,
+    /// Living flag for watched person entries when known (`IC-W16-M1-10`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub alive: Option<bool>,
+    /// Priority star tier (`1` or `2`) when known (`IC-W16-M1-10`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub star_level: Option<u8>,
+    /// Resolved portrait asset path when available (`IC-W16-M1-10`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub portrait_path: Option<String>,
+    /// Current location place ID when known (`IC-W16-M1-10`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub place_id: Option<String>,
+}
+
+/// Auto-pause event emitted on [`crate::Reply::SeasonReport`] when an observer trigger fires (`IC-W16-M1-05`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ObserverPauseEventDto {
+    /// Stable event identifier.
+    pub id: String,
+    /// Trigger key from `AutoPauseConfig` / `observer_mode.json`.
+    pub trigger_key: String,
+    /// Spoiler-safe display headline.
+    pub headline: String,
+    /// True when this pause event corresponds to a duel.
+    #[serde(default)]
+    pub is_duel: bool,
+    /// Full unmasked text revealed when spoiler-safe mode is off or expanded.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub spoiler_text: Option<String>,
+    /// Associated spectator fight replay ID when applicable.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub replay_id: Option<String>,
+    /// Associated primary entity ID (`"p1"`, `"s1"`, `"l1"`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub entity_id: Option<String>,
+    /// Associated primary entity kind (`"person"`, `"sect"`, `"place"`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub entity_kind: Option<String>,
 }
 
 /// Compact starred watchlist entry for tracked arcs or fallen memorials in Observer Dashboard.
@@ -237,6 +298,15 @@ pub struct ObserverDashboardView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub active_era_id: Option<String>,
+    /// Count of currently active sect wars (`IC-W16-M1-10`).
+    #[serde(default)]
+    pub active_war_count: u32,
+    /// Count of active emergent drama arcs (`IC-W16-M1-10`).
+    #[serde(default)]
+    pub active_drama_count: u32,
+    /// Count of active regional markets (`IC-W16-M1-10`).
+    #[serde(default)]
+    pub active_market_count: u32,
 }
 
 /// Story seed descriptor shown in the God Mode drawer.
@@ -271,4 +341,12 @@ pub struct GodModeStateView {
     pub story_seeds: Vec<StorySeedDto>,
     /// Last executed god-mode action summary.
     pub last_op_summary: Option<String>,
+    /// Calendar year of the stored divine checkpoint when present (`IC-W16-M1-04`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub checkpoint_year: Option<i32>,
+    /// Decree/label recorded on the stored divine checkpoint when present (`IC-W16-M1-04`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub checkpoint_decree: Option<String>,
 }

@@ -192,7 +192,7 @@ pub fn breakthrough_extras_breakdown(
         0.0
     };
     if pill_rank < 0
-        || (person.realm_index as usize) >= ladder::realm_count(gd).saturating_sub(1)
+        || (person.realm_index.max(0) as usize) >= ladder::realm_count(gd).saturating_sub(1)
         || (!gd.realms.is_empty() && next_entry_requirement(gd, person.realm_index).is_none())
     {
         return BreakthroughExtras {
@@ -393,7 +393,8 @@ pub fn tu_vi_step_plan(person: &PersonRecord, gd: &GameData, amount: f64) -> TuV
     let mut levels_gained = 0_i64;
     let mut tree_points_gained = 0_i64;
     let hi = ladder::band(gd, person.realm_index)[1];
-    let has_next_realm = (person.realm_index as usize) < ladder::realm_count(gd).saturating_sub(1);
+    let has_next_realm =
+        (person.realm_index.max(0) as usize) < ladder::realm_count(gd).saturating_sub(1);
 
     loop {
         if level >= hi {

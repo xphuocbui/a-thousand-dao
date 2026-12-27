@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { ItemCardDto, TalismanDetailView, TalismanItemDto } from "@ttd/bridge-types";
 import {
   FILTER_ROW_STYLE,
+  InlineSymbol,
   LIST_STACK_STYLE,
   NOTICE_STYLE,
   PILL_BADGE_STYLE,
@@ -20,6 +21,7 @@ import {
   type UiLang,
   type WindowCommandResult,
 } from "../../components/index.js";
+import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
   GUARD_OPTIONS,
   TALISMAN_CARD_STYLE,
@@ -27,11 +29,16 @@ import {
   VALID_UTILITY_CONTEXTS,
   buildTalismanGuardCommand,
   buildUnslotTalismanCommand,
+  formatTalismanElementLabel,
+  formatTalismanRangeLabel,
   formatTalismanTierLabel,
   resolveTalismanIcon,
 } from "./talisman_helpers.js";
 import { normalizeTalismanGuardRule } from "./talisman_logic.js";
-import { buildRefiningMultiCommand, clampMultiJobTier, getAllowedMultiJobTiers } from "../refining/refining_logic.js";
+export {
+  TalismanSealControlBar,
+  type TalismanSealControlBarProps,
+} from "./TalismanSealControlBar.js";
 
 export { buildTalismanGuardCommand, buildUnslotTalismanCommand, formatTalismanTierLabel };
 
@@ -65,182 +72,6 @@ export interface TalismanArsenalTabProps {
   ) => Promise<void>;
 }
 
-export interface TalismanSealControlBarProps {
-  readonly data: TalismanDetailView;
-  readonly lang: UiLang;
-  readonly busyOrLocked: boolean;
-  readonly isSealingPaused: boolean;
-  readonly sealableTalismans: readonly TalismanItemDto[];
-  readonly activeSealTalismanId: string;
-  readonly onSelectSealTalisman: (id: string) => void;
-  readonly selectedSealTier: number;
-  readonly onSelectSealTier: (tier: number) => void;
-  readonly sealableArts: ReadonlyArray<{ readonly id: string; readonly name: string }>;
-  readonly activeSealArtId: string;
-  readonly onSelectSealArt: (id: string) => void;
-  readonly selectedSealMaterials: readonly string[];
-  readonly onPickSealMaterial: () => void;
-  readonly onClearSealMaterials?: () => void;
-  readonly onRunAction: TalismanArsenalTabProps["onRunAction"];
-}
-
-/** Sealing job step/resume/cancel or new Phù Bảo sealing controls (`RC15-8B-P1-03`). */
-export function TalismanSealControlBar({
-  data,
-  lang,
-  busyOrLocked,
-  isSealingPaused,
-  sealableTalismans,
-  activeSealTalismanId,
-  onSelectSealTalisman,
-  selectedSealTier,
-  onSelectSealTier,
-  sealableArts,
-  activeSealArtId,
-  onSelectSealArt,
-  selectedSealMaterials,
-  onPickSealMaterial,
-  onClearSealMaterials,
-  onRunAction,
-}: TalismanSealControlBarProps) {
-  if (data.active_sealing_job !== null) {
-    return (
-      <div style={FILTER_ROW_STYLE}>
-        <button
-          type="button"
-          className="ttd-btn ttd-btn-compact ttd-btn-commit"
-          disabled={busyOrLocked || isSealingPaused}
-          title={isSealingPaused ? uiText(lang, "Resume the paused sealing job before stepping.", "Hãy tiếp tục công việc phong ấn trước khi bước kế.", "请先恢复暂停的封印工序。") : undefined}
-          data-testid="btn-talisman-step-sealing"
-          onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "refining_op", op: "multi_step", item_id: null, recipe_id: data.active_sealing_job, tier: null, material_ids: [], extra_key: null }), "seal_glow", "sfx_talisman_brush_seal")}
-        >
-          {uiText(lang, "Step Sealing (1 Season)", "Tiến Hành Phong Ấn (1 Quý)", "推进封印（1季）")}
-        </button>
-        <button
-          type="button"
-          className="ttd-btn ttd-btn-compact"
-          disabled={busyOrLocked || !isSealingPaused}
-          title={!isSealingPaused ? uiText(lang, "Only available while the sealing job is paused.", "Chỉ khả dụng khi công việc phong ấn đang tạm dừng.", "仅在封印任务暂停时可用。") : undefined}
-          data-testid="btn-talisman-continue-sealing"
-          onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "refining_op", op: "multi_continue", item_id: null, recipe_id: data.active_sealing_job, tier: null, material_ids: [], extra_key: null }), "seal_glow", "sfx_talisman_brush_seal")}
-        >
-          {uiText(lang, "Resume Sealing", "Tiếp Tục Phong Ấn", "继续封印")}
-        </button>
-        <button
-          type="button"
-          className="ttd-btn ttd-btn-compact"
-          disabled={busyOrLocked}
-          data-testid="btn-talisman-cancel-sealing"
-          onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "talisman_op", op: "cancel_sealing_job", pattern_id: data.active_sealing_job, item_id: null, slot_index: null, flag: null }))}
-        >
-          {uiText(lang, "Cancel Sealing Job", "Hủy Công Việc Phong Ấn", "取消封印")}
-        </button>
-      </div>
-    );
-  }
-  return (
-    <div style={FILTER_ROW_STYLE}>
-      <select
-        className="ttd-input"
-        style={{ flex: "none", width: 64 }}
-        value={selectedSealTier}
-        disabled={busyOrLocked}
-        aria-label={uiText(lang, "Phù Bảo sealing tier", "Bậc phong ấn Phù Bảo", "符宝封印品阶")}
-        data-testid="talismans-seal-tier-select"
-        onChange={(ev) => onSelectSealTier(clampMultiJobTier("seal_phu_bao", Number(ev.target.value)))}
-      >
-        {getAllowedMultiJobTiers("seal_phu_bao").map((t) => (
-          <option key={t} value={t}>T{t}</option>
-        ))}
-      </select>
-      <select
-        className="ttd-input"
-        style={{ flex: "none", maxWidth: 180 }}
-        value={activeSealTalismanId}
-        disabled={busyOrLocked}
-        aria-label={uiText(lang, "Talisman to seal", "Lá phù để phong ấn", "选择封印符箓")}
-        data-testid="talismans-seal-source-select"
-        onChange={(ev) => onSelectSealTalisman(ev.target.value)}
-      >
-        <option value="">{uiText(lang, "Art-only / Auto-pick", "Chỉ pháp thuật / Tự chọn", "仅法术 / 自动选择")}</option>
-        {sealableTalismans.map((tal) => (
-          <option key={tal.item_id} value={tal.item_id}>{tal.name}</option>
-        ))}
-      </select>
-      <select
-        className="ttd-input"
-        style={{ flex: "none", maxWidth: 170 }}
-        value={activeSealArtId}
-        disabled={busyOrLocked}
-        aria-label={uiText(lang, "Sealed combat art", "Pháp thuật phong ấn", "封印法术")}
-        data-testid="talismans-seal-art-select"
-        onChange={(ev) => onSelectSealArt(ev.target.value)}
-      >
-        <option value="">
-          {sealableArts.length === 0
-            ? uiText(lang, "No known sealable arts", "Chưa có pháp thuật phong ấn", "无已学可封印法术")
-            : uiText(lang, "Auto-select known art", "Tự chọn pháp thuật", "自动选择法术")}
-        </option>
-        {sealableArts.map((a) => (
-          <option key={a.id} value={a.id}>{a.name}</option>
-        ))}
-      </select>
-      <button
-        type="button"
-        className="ttd-btn ttd-btn-compact"
-        disabled={busyOrLocked}
-        data-testid="btn-talisman-pick-seal-material"
-        onClick={onPickSealMaterial}
-      >
-        {uiText(lang, `Materials (${selectedSealMaterials.length})`, `Nguyên liệu (${selectedSealMaterials.length})`, `材料 (${selectedSealMaterials.length})`)}
-      </button>
-      {selectedSealMaterials.length > 0 && onClearSealMaterials !== undefined && (
-        <button
-          type="button"
-          className="ttd-btn ttd-btn-compact"
-          disabled={busyOrLocked}
-          data-testid="btn-talisman-clear-seal-materials"
-          onClick={onClearSealMaterials}
-        >
-          ✕
-        </button>
-      )}
-      <button
-        type="button"
-        className="ttd-btn ttd-btn-compact"
-        disabled={busyOrLocked}
-        data-testid="btn-talisman-seal-phu-bao"
-        title={uiText(
-          lang,
-          "Seals a combat art or combat talisman into a Phù Bảo (leave materials empty for auto-pick).",
-          "Phong ấn pháp thuật hoặc chiến phù thành Phù Bảo (để trống nguyên liệu để tự chọn).",
-          "将法术或战斗符箓封印为符宝（材料留空将自动挑选）。",
-        )}
-        onClick={() =>
-          void onRunAction(
-            () =>
-              dispatchWindowCommand(
-                buildRefiningMultiCommand({
-                  op: "multi_begin",
-                  activeJob: null,
-                  jobKind: "seal_phu_bao",
-                  selectedTalismanId: activeSealTalismanId,
-                  selectedTier: selectedSealTier,
-                  selectedMaterials: selectedSealMaterials,
-                  sealArtKey: activeSealArtId.length > 0 ? activeSealArtId : null,
-                }),
-              ),
-            "seal_glow",
-            "sfx_talisman_brush_seal",
-          )
-        }
-      >
-        {uiText(lang, "Seal Phù Bảo", "Phong Ấn Phù Bảo", "封印符宝")}
-      </button>
-    </div>
-  );
-}
-
 /** Displays all known/locked talisman patterns with real painted icons and study/slot actions. */
 export function TalismanArsenalTab({
   data,
@@ -250,15 +81,17 @@ export function TalismanArsenalTab({
   onRunAction,
 }: TalismanArsenalTabProps) {
   const useCb = isDocumentColorblind();
+  const [drawTiers, setDrawTiers] = useState<Readonly<Record<string, number>>>({});
+  const realmIdx = Math.max(0, Math.trunc(data.player_realm_index ?? 0));
   return (
     <section style={SECTION_STYLE}>
       <h3 style={SECTION_TITLE_STYLE}>
-        <span>{uiText(lang, "Talisman Arsenal & Patterns", "Phù Khố & Đồ Phổ")}</span>
+        <span>{uiText(lang, "Talisman Arsenal & Patterns", "Phù Khố & Đồ Phổ", "符库与符图")}</span>
         <span style={SUBTLE_LABEL_STYLE}>{data.patterns.length}</span>
       </h3>
       {data.patterns.length === 0 ? (
         <div style={NOTICE_STYLE}>
-          {uiText(lang, "No talisman patterns loaded.", "Chưa có phù đồ nào.")}
+          {uiText(lang, "No talisman patterns loaded.", "Chưa có phù đồ nào.", "暂无符图数据。")}
         </div>
       ) : (
         <div
@@ -278,6 +111,7 @@ export function TalismanArsenalTab({
                       alt={pat.name}
                       width={34}
                       height={34}
+                      decoding="sync"
                       style={{ objectFit: "contain" }}
                     />
                   </div>
@@ -286,112 +120,175 @@ export function TalismanArsenalTab({
                       {pat.name}
                     </strong>
                     <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
-                      <img src={resolveElementIcon(pat.element, useCb)} alt="" aria-hidden="true" width={12} height={12} />
-                      <span>{humanizeSlug(pat.element)} · {formatTalismanTierLabel(pat.tier)}</span>
+                      {pat.element.trim().length > 0 ? (
+                        <img src={resolveElementIcon(pat.element, useCb)} alt="" aria-hidden="true" width={14} height={14} decoding="sync" />
+                      ) : (
+                        <InlineSymbol id="bullet_seal" size={14} />
+                      )}
+                      <span>
+                        {formatTalismanElementLabel(pat.element, lang)} ·{" "}
+                        {formatTalismanRangeLabel(pat.is_scaled, pat.tier, pat.max_tier, realmIdx)}
+                      </span>
                     </div>
                   </div>
                 </div>
                 <span style={PILL_BADGE_STYLE}>
-                  {pat.is_phu_bao ? "Phù Bảo" : pat.known ? uiText(lang, "Known", "Đã học") : uiText(lang, "Locked", "Khóa")}
+                  {pat.is_phu_bao ? "Phù Bảo" : pat.known ? uiText(lang, "Known", "Đã học", "已掌握") : uiText(lang, "Locked", "Khóa", "未解锁")}
                 </span>
               </div>
               <div style={FILTER_ROW_STYLE}>
-                <button
-                  type="button"
-                  className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                  disabled={busyCmd || !pat.known || pat.is_phu_bao}
-                  title={
-                    pat.is_phu_bao
-                      ? uiText(lang, "Use Seal Phù Bảo to craft a Phù Bảo.", "Hãy dùng Phong Ấn Phù Bảo.")
-                      : !pat.known
-                        ? uiText(lang, "Study the matching pattern scroll first.", "Cần lĩnh ngộ quyển phù đồ trước.")
-                        : uiText(lang, "Spends 1 season.", "Tốn 1 quý.")
-                  }
-                  onClick={() =>
-                    void onRunAction(
-                      () =>
-                        dispatchWindowCommand({
-                          kind: "run_turn_verb",
-                          verb: { kind: "draw_talisman" },
-                          count: 1,
-                          target_id: pat.pattern_id,
-                        }),
-                      "seal_glow",
-                      "sfx_talisman_brush_seal",
-                      { verifyDrawCount: true },
-                    )
-                  }
-                >
-                  {uiText(lang, "Draw (1s)", "Họa phù")}
-                </button>
-                {(() => {
-                  const ownedMatching = data.talismans.some(
-                    (t) =>
-                      t.charges > 0 &&
-                      !t.reserved &&
-                      !t.consigned &&
-                      (t.template_id === pat.pattern_id ||
-                        t.item_id === pat.pattern_id ||
-                        t.name.toLowerCase() === pat.name.toLowerCase()),
-                  );
+                {pat.is_scaled && !pat.is_phu_bao && (() => {
+                  const maxT = Math.max(0, Math.min(pat.max_tier, realmIdx));
+                  const selT = Math.max(0, Math.min(maxT, drawTiers[pat.pattern_id] ?? 0));
                   return (
-                    <button
-                      type="button"
-                      className="ttd-btn ttd-btn-compact"
-                      disabled={busyCmd || !ownedMatching}
-                      title={
-                        !ownedMatching
-                          ? uiText(lang, "No owned talisman of this pattern to slot.", "Chưa có lá phù này trong hành trang để gắn.")
-                          : undefined
-                      }
-                      onClick={() =>
-                        void onRunAction(
-                          () =>
-                            dispatchWindowCommand({
-                              kind: "craft_action",
-                              action: "slot_talisman",
-                              recipe_id: pat.pattern_id,
-                              qty: 1,
-                              target_item_id: null,
-                            }),
-                          "talisman",
-                          "craft_talisman",
-                        )
-                      }
+                    <select
+                      className="ttd-input"
+                      style={{ flex: "none", width: 58 }}
+                      value={selT}
+                      aria-label={`Draw tier for ${pat.name}`}
+                      data-testid={`select-talisman-tier-${pat.pattern_id}`}
+                      onChange={(ev) => {
+                        const next = Math.max(0, Math.min(maxT, Math.trunc(Number(ev.currentTarget.value) || 0)));
+                        setDrawTiers((prev) => ({ ...prev, [pat.pattern_id]: next }));
+                      }}
                     >
-                      {uiText(lang, "Slot", "Gắn ô")}
-                    </button>
+                      {Array.from({ length: maxT + 1 }, (_, t) => (
+                        <option key={t} value={t}>T{t + 1}</option>
+                      ))}
+                    </select>
+                  );
+                })()}
+                <span
+                  style={{ display: "inline-flex" }}
+                  {...createTooltipTriggerProps({
+                    entityKey: `ui:talisman:draw:${pat.pattern_id}`,
+                    inlineFallback: buildInlineTooltip(
+                      `ui:talisman:draw:${pat.pattern_id}`,
+                      uiText(lang, `Draw ${pat.name}`, `Họa ${pat.name}`, `绘制${pat.name}`),
+                      pat.is_phu_bao
+                        ? uiText(lang, "Use Seal Phù Bảo to craft a Phù Bảo.", "Hãy dùng Phong Ấn Phù Bảo.", "请使用封印符宝。")
+                        : !pat.known
+                          ? uiText(lang, "Study the matching pattern scroll first.", "Cần lĩnh ngộ quyển phù đồ trước.", "请先研习对应符图。")
+                          : uiText(lang, "Spends 1 season.", "Tốn 1 quý.", "消耗1季。"),
+                    ),
+                  })}
+                >
+                  <button
+                    type="button"
+                    className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                    disabled={busyCmd || !pat.known || pat.is_phu_bao}
+                    onClick={() => {
+                      const maxT = Math.max(0, Math.min(pat.max_tier, realmIdx));
+                      const selT = Math.max(0, Math.min(maxT, drawTiers[pat.pattern_id] ?? 0));
+                      void onRunAction(
+                        () =>
+                          dispatchWindowCommand({
+                            kind: "run_turn_verb",
+                            verb: { kind: "draw_talisman" },
+                            count: 1,
+                            target_id: pat.is_scaled ? `${pat.pattern_id}:${selT}` : pat.pattern_id,
+                          }),
+                        "seal_glow",
+                        "sfx_talisman_brush_seal",
+                        { verifyDrawCount: true },
+                      );
+                    }}
+                  >
+                    {uiText(lang, "Draw (1 season)", "Họa phù (1 quý)", "绘制 (1季)")}
+                  </button>
+                </span>
+                {(() => {
+                  const ownedMatching =
+                    pat.is_combat_slottable &&
+                    data.talismans.some(
+                      (t) =>
+                        t.charges > 0 &&
+                        !t.reserved &&
+                        !t.consigned &&
+                        t.is_phu_bao === pat.is_phu_bao &&
+                        (t.template_id !== null && t.template_id !== undefined && t.template_id.length > 0
+                          ? t.template_id === pat.pattern_id
+                          : t.item_id === pat.pattern_id),
+                    );
+                  return (
+                    <span
+                      style={{ display: "inline-flex" }}
+                      {...createTooltipTriggerProps({
+                        entityKey: `ui:talisman:slot:${pat.pattern_id}`,
+                        inlineFallback: buildInlineTooltip(
+                          `ui:talisman:slot:${pat.pattern_id}`,
+                          uiText(lang, "Slot Talisman", "Gắn Ô Phù", "装配符箓"),
+                          !pat.is_combat_slottable
+                            ? uiText(lang, "Non-combat talismans cannot be slotted into combat pouches.", "Phù phi chiến đấu không thể gắn ô.", "非战斗符箓不可装入战斗符袋。")
+                            : !ownedMatching
+                              ? uiText(lang, "No owned talisman of this pattern to slot.", "Chưa có lá phù này trong hành trang để gắn.", "行囊中暂无此符可装配。")
+                              : uiText(lang, "Place this talisman into your combat belt pouch.", "Đặt lá phù này vào túi chiến đấu.", "将此符装入战斗符袋。"),
+                        ),
+                      })}
+                    >
+                      <button
+                        type="button"
+                        className="ttd-btn ttd-btn-compact"
+                        disabled={busyCmd || !ownedMatching}
+                        data-testid={`btn-slot-talisman-${pat.pattern_id}`}
+                        onClick={() =>
+                          void onRunAction(
+                            () =>
+                              dispatchWindowCommand({
+                                kind: "craft_action",
+                                action: "slot_talisman",
+                                recipe_id: pat.pattern_id,
+                                qty: 1,
+                                target_item_id: null,
+                              }),
+                            "talisman",
+                            "craft_talisman",
+                          )
+                        }
+                      >
+                        {uiText(lang, "Slot", "Gắn ô", "装配")}
+                      </button>
+                    </span>
                   );
                 })()}
                 {(() => {
                   const scroll =
                     patternScrolls.find((s) => s.template_id === pat.pattern_id) ?? null;
                   return (
-                    <button
-                      type="button"
-                      className="ttd-btn ttd-btn-compact"
-                      disabled={busyCmd || scroll === null}
-                      title={
-                        scroll === null
-                          ? uiText(lang, "Requires owning the matching pattern scroll.", "Cần sở hữu quyển phù đồ tương ứng.")
-                          : undefined
-                      }
-                      onClick={() => {
-                        if (scroll === null) return;
-                        void onRunAction(() =>
-                          dispatchWindowCommand({
-                            kind: "talisman_op",
-                            op: "learn_talisman_pattern",
-                            pattern_id: pat.pattern_id,
-                            item_id: scroll.id,
-                            slot_index: null,
-                            flag: null,
-                          }),
-                        );
-                      }}
+                    <span
+                      style={{ display: "inline-flex" }}
+                      {...createTooltipTriggerProps({
+                        entityKey: `ui:talisman:study:${pat.pattern_id}`,
+                        inlineFallback: buildInlineTooltip(
+                          `ui:talisman:study:${pat.pattern_id}`,
+                          uiText(lang, "Study Pattern Scroll", "Lĩnh Ngộ Phù Đồ", "研习符图"),
+                          scroll === null
+                            ? uiText(lang, "Requires owning the matching pattern scroll.", "Cần sở hữu quyển phù đồ tương ứng.", "需持有对应符图卷轴。")
+                            : uiText(lang, `Learn ${pat.name} from ${scroll.name}.`, `Lĩnh ngộ ${pat.name} từ ${scroll.name}.`, `研习${scroll.name}以掌握${pat.name}。`),
+                        ),
+                      })}
                     >
-                      {uiText(lang, "Study", "Lĩnh ngộ")}
-                    </button>
+                      <button
+                        type="button"
+                        className="ttd-btn ttd-btn-compact"
+                        disabled={busyCmd || scroll === null}
+                        onClick={() => {
+                          if (scroll === null) return;
+                          void onRunAction(() =>
+                            dispatchWindowCommand({
+                              kind: "talisman_op",
+                              op: "learn_talisman_pattern",
+                              pattern_id: pat.pattern_id,
+                              item_id: scroll.id,
+                              slot_index: null,
+                              flag: null,
+                            }),
+                          );
+                        }}
+                      >
+                        {uiText(lang, "Study", "Lĩnh ngộ", "研习")}
+                      </button>
+                    </span>
                   );
                 })()}
               </div>
@@ -414,12 +311,12 @@ export function TalismanGuardsTab({
   return (
     <section style={SECTION_STYLE}>
       <h3 style={SECTION_TITLE_STYLE}>
-        <span>{uiText(lang, "Wards, Guards & Owned Talismans", "Hộ Thân & Phù Đang Giữ")}</span>
+        <span>{uiText(lang, "Wards, Guards & Owned Talismans", "Hộ Thân & Phù Đang Giữ", "护身与持有符箓")}</span>
         <span style={SUBTLE_LABEL_STYLE}>{data.talismans.length}</span>
       </h3>
       {data.talismans.length === 0 ? (
         <div style={NOTICE_STYLE} data-testid="talismans-owned-empty">
-          {uiText(lang, "No crafted talismans in inventory yet.", "Chưa có lá phù nào trong hành trang.")}
+          {uiText(lang, "No crafted talismans in inventory yet.", "Chưa có lá phù nào trong hành trang.", "行囊中暂无已绘制的符箓。")}
         </div>
       ) : (
         <div style={LIST_STACK_STYLE}>
@@ -446,6 +343,7 @@ export function TalismanGuardsTab({
                         alt={tal.name}
                         width={34}
                         height={34}
+                        decoding="sync"
                         style={{ objectFit: "contain" }}
                       />
                     </div>
@@ -454,8 +352,8 @@ export function TalismanGuardsTab({
                         {tal.name}{stackQty > 1 ? ` ×${stackQty}` : ""}
                       </strong>
                       <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
-                        {tal.is_phu_bao ? "Phù Bảo" : uiText(lang, "Talisman", "Bùa chú")}
-                        {beltSlotIndex !== null ? ` · #${beltSlotIndex + 1}` : ""}
+                        {tal.is_phu_bao ? "Phù Bảo" : uiText(lang, "Talisman", "Bùa chú", "符箓")}
+                        {beltSlotIndex !== null && beltSlotIndex !== undefined ? ` · #${beltSlotIndex + 1}` : ""}
                         {tal.active_contexts.length > 0
                           ? ` · ${tal.active_contexts.map(humanizeSlug).join(", ")}`
                           : ""}
@@ -488,7 +386,7 @@ export function TalismanGuardsTab({
                       >
                         {allowedUtilCtxs.map((ctx) => (
                           <option key={ctx} value={ctx}>
-                            {humanizeSlug(ctx)}{tal.active_contexts.includes(ctx) ? " ✓" : ""}
+                            {humanizeSlug(ctx)}{tal.active_contexts.includes(ctx) ? ` (${uiText(lang, "On", "Bật", "开")})` : ""}
                           </option>
                         ))}
                       </select>
@@ -505,52 +403,67 @@ export function TalismanGuardsTab({
                                 op: "toggle_utility_talisman",
                                 pattern_id: utilCtx,
                                 item_id: tal.item_id,
-                                slot_index: beltSlotIndex,
+                                slot_index: beltSlotIndex ?? null,
                                 flag: !isCtxActive,
                               }),
                             "talisman",
                           )
                         }
                       >
-                        {isCtxActive ? uiText(lang, "Active", "Đang bật") : uiText(lang, "Standby", "Tạm nghỉ")}
+                        {isCtxActive ? uiText(lang, "Active", "Đang bật", "启用") : uiText(lang, "Standby", "Tạm nghỉ", "待机")}
                       </button>
                     </>
                   )}
                   {isSlotted && (
-                    <button
-                      type="button"
-                      className="ttd-btn ttd-btn-compact"
+                    <span
+                      style={{ display: "inline-flex" }}
+                      {...createTooltipTriggerProps({
+                        entityKey: `ui:talisman:unslot:${tal.item_id}`,
+                        inlineFallback: buildInlineTooltip(
+                          `ui:talisman:unslot:${tal.item_id}`,
+                          uiText(lang, "Unslot Talisman", "Tháo Ô Phù", "卸下符箓"),
+                          isLocked
+                            ? uiText(lang, "Reserved or consigned items cannot be unslotted.", "Vật phẩm đang phong ấn hoặc ký gửi không thể tháo ô.", "已预留或寄售的符箓无法卸下。")
+                            : uiText(lang, "Remove this talisman from its combat belt slot.", "Tháo lá phù này khỏi ô hộ thân.", "从战斗符袋卸下此符箓。"),
+                        ),
+                      })}
+                    >
+                      <button
+                        type="button"
+                        className="ttd-btn ttd-btn-compact"
+                        disabled={busyCmd || isLocked}
+                        data-testid={`btn-unslot-talisman-${tal.item_id}`}
+                        onClick={() =>
+                          void onRunAction(() => dispatchWindowCommand(buildUnslotTalismanCommand(tal)))
+                        }
+                      >
+                        {uiText(lang, "Unslot", "Tháo ô", "卸下")}
+                      </button>
+                    </span>
+                  )}
+                  {(tal.is_phu_bao ||
+                    tal.use_kind === "combat_art" ||
+                    tal.use_kind === "evade" ||
+                    tal.template_id === "than_hanh") && (
+                    <select
+                      className="ttd-input"
                       disabled={busyCmd || isLocked}
-                      title={
-                        isLocked
-                          ? uiText(lang, "Reserved or consigned items cannot be unslotted.", "Vật phẩm đang phong ấn hoặc ký gửi không thể tháo ô.")
-                          : uiText(lang, "Remove this talisman from its combat belt slot.", "Tháo lá phù này khỏi ô hộ thân.")
-                      }
-                      data-testid={`btn-unslot-talisman-${tal.item_id}`}
-                      onClick={() =>
-                        void onRunAction(() => dispatchWindowCommand(buildUnslotTalismanCommand(tal)))
+                      value={normalizeTalismanGuardRule(tal.guard_rule)}
+                      aria-label={`Guard rule for ${tal.name}`}
+                      data-testid={`select-talisman-guard-${tal.item_id}`}
+                      onChange={(ev) =>
+                        void onRunAction(() =>
+                          dispatchWindowCommand(buildTalismanGuardCommand(tal, ev.target.value)),
+                        )
                       }
                     >
-                      {uiText(lang, "Unslot", "Tháo ô", "卸下")}
-                    </button>
+                      {GUARD_OPTIONS.map((g) => (
+                        <option key={g} value={g}>
+                          {humanizeSlug(g)}
+                        </option>
+                      ))}
+                    </select>
                   )}
-                  <select
-                    className="ttd-input"
-                    disabled={busyCmd || isLocked}
-                    value={normalizeTalismanGuardRule(tal.guard_rule)}
-                    aria-label={`Guard rule for ${tal.name}`}
-                    onChange={(ev) =>
-                      void onRunAction(() =>
-                        dispatchWindowCommand(buildTalismanGuardCommand(tal, ev.target.value)),
-                      )
-                    }
-                  >
-                    {GUARD_OPTIONS.map((g) => (
-                      <option key={g} value={g}>
-                        {humanizeSlug(g)}
-                      </option>
-                    ))}
-                  </select>
                 </div>
               </div>
             );

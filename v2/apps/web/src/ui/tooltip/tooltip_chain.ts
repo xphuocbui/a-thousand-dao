@@ -10,6 +10,137 @@ export const TOOLTIP_EPS = 1e-6;
 export const MOUSE_BUTTON_LEFT = 0;
 export const MOUSE_BUTTON_MIDDLE = 1;
 
+export interface TooltipPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface TooltipRect {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+const SAFE_TRIANGLE_PAD_PX = 8;
+
+function cross2d(o: TooltipPoint, a: TooltipPoint, b: TooltipPoint): number {
+  return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+}
+
+/**
+ * Returns `true` when pointer `pt` lies inside `targetRect` or within the diagonal
+ * safe-triangle corridor connecting `apex` to the facing edge of `targetRect`.
+ */
+export function isPointInSafeTriangle(
+  pt: TooltipPoint,
+  apex: TooltipPoint,
+  targetRect: TooltipRect,
+): boolean {
+  if (
+    pt.x >= targetRect.left &&
+    pt.x <= targetRect.right &&
+    pt.y >= targetRect.top &&
+    pt.y <= targetRect.bottom
+  ) {
+    return true;
+  }
+  const pad = SAFE_TRIANGLE_PAD_PX;
+  let c1: TooltipPoint;
+  let c2: TooltipPoint;
+  if (apex.x < targetRect.left) {
+    c1 = { x: targetRect.left, y: targetRect.top - pad };
+    c2 = { x: targetRect.left, y: targetRect.bottom + pad };
+  } else if (apex.x > targetRect.right) {
+    c1 = { x: targetRect.right, y: targetRect.top - pad };
+    c2 = { x: targetRect.right, y: targetRect.bottom + pad };
+  } else if (apex.y < targetRect.top) {
+    c1 = { x: targetRect.left - pad, y: targetRect.top };
+    c2 = { x: targetRect.right + pad, y: targetRect.top };
+  } else if (apex.y > targetRect.bottom) {
+    c1 = { x: targetRect.left - pad, y: targetRect.bottom };
+    c2 = { x: targetRect.right + pad, y: targetRect.bottom };
+  } else {
+    return false;
+  }
+  const d1 = cross2d(pt, apex, c1);
+  const d2 = cross2d(pt, c1, c2);
+  const d3 = cross2d(pt, c2, apex);
+  const hasNeg = d1 < 0 || d2 < 0 || d3 < 0;
+  const hasPos = d1 > 0 || d2 > 0 || d3 > 0;
+  return !(hasNeg && hasPos);
+}
+
+interface RegisteredTooltipChain {
+  readonly id: string;
+  readonly closeAll: () => void;
+  readonly isOpen?: () => boolean;
+}
+
+const registeredTooltipChains = new Map<string, RegisteredTooltipChain>();
+let chainActivationOrder: string[] = [];
+
+/**
+ * Registers a `TooltipChain` host (`"map"`, `"window"`, `"dao_do"`, ...) with the
+ * app-wide coordinator so opening one chain dismisses competing popovers (`W21-02-01`).
+ */
+export function registerTooltipChain(
+  id: string,
+  closeAllFn: () => void,
+  isOpenFn?: () => boolean,
+): () => void {
+  const entry: RegisteredTooltipChain =
+    isOpenFn !== undefined ? { id, closeAll: closeAllFn, isOpen: isOpenFn } : { id, closeAll: closeAllFn };
+  registeredTooltipChains.set(id, entry);
+  return () => {
+    if (registeredTooltipChains.get(id) === entry) {
+      registeredTooltipChains.delete(id);
+      chainActivationOrder = chainActivationOrder.filter((item) => item !== id);
+    }
+  };
+}
+
+/**
+ * Marks `id` as the most recently activated tooltip chain and closes every other
+ * registered chain so competing top-layer tooltip popovers never stack simultaneously.
+ */
+export function notifyTooltipChainActivated(id: string): void {
+  for (const [otherId, entry] of registeredTooltipChains) {
+    if (otherId !== id) {
+      entry.closeAll();
+    }
+  }
+  chainActivationOrder = [...chainActivationOrder.filter((item) => item !== id), id];
+}
+
+/** Returns the ID of the most recently activated registered tooltip chain that is open. */
+export function getMostRecentActiveChainId(): string | null {
+  for (let i = chainActivationOrder.length - 1; i >= 0; i -= 1) {
+    const id = chainActivationOrder[i];
+    if (id === undefined) continue;
+    const entry = registeredTooltipChains.get(id);
+    if (entry === undefined) continue;
+    if (entry.isOpen === undefined || entry.isOpen()) {
+      return id;
+    }
+  }
+  return null;
+}
+
+/** Resets the module-level coordinator registry (for isolated unit tests). */
+export function resetTooltipChainCoordinatorForTest(): void {
+  registeredTooltipChains.clear();
+  chainActivationOrder = [];
+}
+
+/** Closes every registered tooltip chain (`map`, `window`, `dao_do`, ...), e.g. on shell navigation (`W22-WEB-P1-05`). */
+export function closeAllRegisteredTooltipChains(): void {
+  for (const entry of registeredTooltipChains.values()) {
+    entry.closeAll();
+  }
+  chainActivationOrder = [];
+}
+
 export interface TooltipConfig {
   readonly tooltip_delay?: number;
   readonly tooltip_lock_delay?: number;
@@ -47,6 +178,8 @@ export interface TooltipHit<TContent = Record<string, unknown>> {
   readonly source?: string;
   /** Content payload for `source`. */
   readonly content?: TContent | null;
+  /** True while pointer sweeps inside the safe-triangle corridor toward an open card. */
+  readonly inSafeTriangle?: boolean;
 }
 
 export type PressWordResult = "" | "opened" | "wiki";
@@ -172,6 +305,7 @@ export class TooltipChain<TContent = Record<string, unknown>> {
     }
 
     // Unlocked levels close once pointer stays off them, their source, and children for grace.
+    const inSafeCorridor = hit.inSafeTriangle === true && this.levels.length > 0;
     for (let i = this.levels.length - 1; i >= 0; i -= 1) {
       const levelObj = this.levels[i];
       if (levelObj === undefined) {
@@ -180,7 +314,7 @@ export class TooltipChain<TContent = Record<string, unknown>> {
       if (levelObj.locked) {
         break;
       }
-      const inside = lvl >= i || this.onSourceOf(i, lvl, word, source);
+      const inside = lvl >= i || this.onSourceOf(i, lvl, word, source) || inSafeCorridor;
       if (inside) {
         levelObj.off = 0;
       } else {
@@ -244,6 +378,11 @@ export class TooltipChain<TContent = Record<string, unknown>> {
   click(button: number, hit: TooltipHit<TContent>, sourceClickable: boolean): boolean {
     const lvl = hit.level ?? -1;
     const source = hit.source ?? "";
+
+    if (!this.isLocked() && button === MOUSE_BUTTON_LEFT && sourceClickable) {
+      this.closeAll();
+      return false;
+    }
 
     if (lvl >= 0 && lvl < this.levels.length) {
       if (button === MOUSE_BUTTON_MIDDLE && this.lockMiddle) {

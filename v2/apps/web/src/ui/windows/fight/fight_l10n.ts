@@ -134,3 +134,19 @@ export function formatVerdictCopy(params: {
       : trFight(lang, "Steady exchange", "Giao đấu cân bằng", "势均力敌");
   return { headline, bulletOne, bulletTwo, bulletThree, qiExhaustLabel, turningPoint };
 }
+
+/** Localizes the 5 canonical floating callout tokens (`KO!`, `LAST STAND!`, `REFUSED!`, `EVADE`, `WARD`) (`W21-06-08`). */
+export function localizeFloatingNumberText(
+  text: string,
+  kind: "damage" | "crit" | "heal" | "evade" | "ward" | "status" | "ko",
+  lang: SupportedUiLocale,
+): string {
+  if (kind === "damage" || kind === "crit") return `-${text}`;
+  const up = text.trim().toUpperCase();
+  if (up === "KO!") return trFight(lang, "KO!", "HẠ GỤC!", "击倒！");
+  if (up === "LAST STAND!") return trFight(lang, "LAST STAND!", "HỒI QUANG!", "绝境回光！");
+  if (up === "REFUSED!") return trFight(lang, "REFUSED!", "KHÁNG TỬ!", "逆命拒死！");
+  if (up === "EVADE") return trFight(lang, "EVADE", "NÉ TRÁNH", "闪避");
+  if (up === "WARD") return trFight(lang, "WARD", "HỘ THUẪN", "护盾");
+  return text;
+}

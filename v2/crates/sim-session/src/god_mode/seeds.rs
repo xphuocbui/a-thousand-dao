@@ -5,7 +5,7 @@ use sim_core::{PersonId, PlaceId, SectId};
 
 use crate::SimHost;
 
-use super::{GodModeArgs, dispatch_god_op_unchecked, place_key};
+use super::{GodModeArgs, GodOpOutcome, dispatch_god_op_unchecked, place_key};
 
 /// Returns metadata descriptors for all 10 curated narrative story seeds (English).
 #[must_use]
@@ -159,7 +159,7 @@ pub(super) fn execute_story_seed(
     host: &mut SimHost,
     seed_id: &str,
     target_id: Option<&str>,
-) -> Result<String, (&'static str, String)> {
+) -> Result<GodOpOutcome, (&'static str, String)> {
     let npcs = pick_living_npcs(host, 4);
     let sects = pick_active_sects(host, 3);
     let places = pick_places(host, 3);
@@ -577,7 +577,15 @@ pub(super) fn execute_story_seed(
             ));
         }
     };
-    Ok(format!("story seed '{seed_id}' executed ({steps} steps)"))
+    if steps == 0 {
+        Ok(GodOpOutcome::NoOp(format!(
+            "story seed '{seed_id}' had no eligible targets (no-op)"
+        )))
+    } else {
+        Ok(GodOpOutcome::Applied(format!(
+            "story seed '{seed_id}' executed ({steps} steps)"
+        )))
+    }
 }
 
 fn pick_living_npcs(host: &SimHost, limit: usize) -> Vec<PersonId> {

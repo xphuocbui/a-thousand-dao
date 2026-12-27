@@ -53,6 +53,28 @@ const FILENAME_TO_OVERLAY_ID: Readonly<Record<string, { readonly id: string; rea
   MapContextMenu: { id: "map_context", zLayer: "modal" },
 };
 
+/** Non-modal/non-blocking overlays that do not block map input, Observer auto-advance, or shell hotkeys (`W22-WEB-P1-01`). */
+export const NON_BLOCKING_OVERLAY_IDS: ReadonlySet<string> = new Set([
+  "god_mode",
+  "places_panel",
+  "map_context",
+]);
+
+/** Returns true when an overlay ID represents a blocking modal/Z7 surface (`W22-WEB-P1-01`). */
+export function isBlockingOverlayId(id: string): boolean {
+  return !NON_BLOCKING_OVERLAY_IDS.has(id);
+}
+
+/** Returns true when `activeIds` includes at least one blocking overlay (`W22-WEB-P1-01`). */
+export function hasBlockingOverlay(activeIds: readonly string[]): boolean {
+  return activeIds.some(isBlockingOverlayId);
+}
+
+/** Filters `activeIds` down to blocking overlay IDs for modal/Z7 layer checks (`W22-WEB-P1-01`). */
+export function filterBlockingOverlayIds(activeIds: readonly string[]): string[] {
+  return activeIds.filter(isBlockingOverlayId);
+}
+
 const OVERLAY_MODULES = import.meta.glob<OverlayModule>("../overlays/*.tsx", {
   eager: true,
 });

@@ -71,11 +71,11 @@ describe("Wave 13 8B Beasts & Insect Colonies P1 invariants", () => {
 
   it("excludes bound/reserved/consigned eggs and unknown/non-feedable feed IDs (RC608-P1-31)", () => {
     const items = [
-      { id: "e1", kind: "beast_egg", bound: false, reserved: false, consigned: false },
-      { id: "e2", kind: "beast_egg", bound: true, reserved: false, consigned: false },
-      { id: "e3", kind: "beast_egg", bound: false, reserved: true, consigned: false },
-      { id: "e4", kind: "beast_egg", bound: false, reserved: false, consigned: true },
-      { id: "e5", kind: "herb", bound: false, reserved: false, consigned: false },
+      { id: "e1", kind: "beast_egg", qty: 1, bound: false, reserved: false, consigned: false },
+      { id: "e2", kind: "beast_egg", qty: 1, bound: true, reserved: false, consigned: false },
+      { id: "e3", kind: "beast_egg", qty: 1, bound: false, reserved: true, consigned: false },
+      { id: "e4", kind: "beast_egg", qty: 1, bound: false, reserved: false, consigned: true },
+      { id: "e5", kind: "herb", qty: 1, bound: false, reserved: false, consigned: false },
     ];
     const hatchable = filterHatchableItems(items as never, "egg");
     assert.deepEqual(

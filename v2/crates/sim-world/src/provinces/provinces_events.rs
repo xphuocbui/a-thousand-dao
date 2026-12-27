@@ -45,6 +45,25 @@ pub(super) fn is_unpaid_upkept(
     building_upkeep_for_sites(bkind, lv, site_vals) > 0.0
 }
 
+/// SSOT effective building level matching oracle `province_buildings.gd:486-492` (`RC16-3A-P1-06`):
+/// preserves existing `level > 0` during `"building"` upgrades, returning `0` only when ruined,
+/// cancelled, or an unpaid upkept building.
+#[must_use]
+pub(crate) fn effective_building_level(
+    bkind: &str,
+    entry: &Value,
+    site_vals: &OrdMap<String, f64>,
+) -> i64 {
+    if is_ruined(entry) || is_unpaid_upkept(bkind, entry, site_vals) {
+        return 0;
+    }
+    entry
+        .get("level")
+        .and_then(Value::as_i64)
+        .unwrap_or(0)
+        .max(0)
+}
+
 /// Identifies regions whose active holder sect is at war (checks BOTH `s.wars` AND `s.relation == "war"`).
 pub(super) fn build_reg_at_war(db: &WorldDb, max_rid: usize) -> Vec<bool> {
     let mut reg_at_war = vec![false; max_rid];
@@ -127,9 +146,40 @@ pub(super) fn build_reg_cover(db: &WorldDb, max_rid: usize) -> Vec<f64> {
     reg_cover
 }
 
-/// Reads regional local demand per base kind (`d_r` aggregated over `herb`/`ore`/`beast`/`special`).
+/// Reads regional local demand per base kind (`reg.d_loc` primary SSOT per `RC16-3A-P1-07`,
+/// falling back to market-scaled `d_r` only when `d_loc` is absent on legacy saves).
 pub(super) fn build_reg_local_demand(db: &WorldDb, max_rid: usize) -> Vec<Option<[f64; 4]>> {
     let mut out = vec![None; max_rid];
+    for (rid, reg) in db.regions.iter() {
+        let Some(dl) = reg.d_loc.as_ref().and_then(Value::as_object) else {
+            continue;
+        };
+        if dl.is_empty() {
+            continue;
+        }
+        let sums = [
+            dl.get("herb")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0)
+                .max(0.0),
+            dl.get("ore")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0)
+                .max(0.0),
+            dl.get("beast")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0)
+                .max(0.0),
+            dl.get("special")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0)
+                .max(0.0),
+        ];
+        let idx = rid.as_u32() as usize;
+        if idx < out.len() {
+            out[idx] = Some(sums);
+        }
+    }
     for (_, mkt) in db.markets.iter() {
         if !mkt.id.starts_with("mk:") {
             continue;
@@ -138,10 +188,14 @@ pub(super) fn build_reg_local_demand(db: &WorldDb, max_rid: usize) -> Vec<Option
             continue;
         };
         for (rid_s, rv) in regs {
-            let Some(dr) = rv.get("d_r").and_then(Value::as_object) else {
+            let Some(rid) = fast_parse_region_id(rid_s) else {
                 continue;
             };
-            let Some(rid) = fast_parse_region_id(rid_s) else {
+            let idx = rid.as_u32() as usize;
+            if idx >= out.len() || out[idx].is_some() {
+                continue;
+            }
+            let Some(dr) = rv.get("d_r").and_then(Value::as_object) else {
                 continue;
             };
             let mut sums = [0.0_f64; 4];
@@ -157,10 +211,7 @@ pub(super) fn build_reg_local_demand(db: &WorldDb, max_rid: usize) -> Vec<Option
                     sums[3] += val;
                 }
             }
-            let idx = rid.as_u32() as usize;
-            if idx < out.len() {
-                out[idx] = Some(sums);
-            }
+            out[idx] = Some(sums);
         }
     }
     out
@@ -174,6 +225,7 @@ pub(super) struct ModRollOutcome {
     pub infra_mod_mult: f64,
     pub has_tide: bool,
     pub has_event_mod: bool,
+    pub bldg_ruined: bool,
     /// Newly triggered Great Project disaster shock causes on onset (`"beast_tide"`, `"war_raid"`).
     pub onset_shocks: Vec<&'static str>,
 }
@@ -194,6 +246,7 @@ pub(super) fn tick_and_roll_modifiers(
     prov: &mut ProvinceRecord,
     ctx: &ModRollCtx<'_>,
     gp_shock: GpShockMults,
+    site_vals: &OrdMap<String, f64>,
     new_events: &mut Vec<BilingualEvent>,
 ) -> ModRollOutcome {
     let cfg = ctx.cfg;
@@ -263,15 +316,12 @@ pub(super) fn tick_and_roll_modifiers(
     let is_set = prov.kind.as_deref() == Some("settlement");
     let mut wall_lv = 0.0_f64;
     visit_buildings(prov.buildings.as_ref(), |_, k, w| {
-        if k == "warding_wall" && !is_ruined(w) {
-            let st = w.get("state").and_then(Value::as_str).unwrap_or("active");
-            let unpaid = w.get("unpaid").and_then(Value::as_i64).unwrap_or(0);
-            if st == "active" && unpaid == 0 {
-                wall_lv += w.get("level").and_then(Value::as_i64).unwrap_or(0).max(0) as f64;
-            }
+        if k == "warding_wall" {
+            wall_lv += effective_building_level(k, w, site_vals) as f64;
         }
     });
     let mut onset_shocks: Vec<&'static str> = Vec::new();
+    let mut bldg_ruined = false;
 
     fn ev_name_of(m: &Value) -> &str {
         m.get("event")
@@ -358,6 +408,7 @@ pub(super) fn tick_and_roll_modifiers(
                     if let Some(bobj) = bmap.get_mut(pick).and_then(Value::as_object_mut) {
                         bobj.insert("ruined".to_owned(), Value::Bool(true));
                         bobj.insert("state".to_owned(), Value::String("ruined".to_owned()));
+                        bldg_ruined = true;
                     }
                 }
             }
@@ -393,6 +444,7 @@ pub(super) fn tick_and_roll_modifiers(
         infra_mod_mult,
         has_tide,
         has_event_mod,
+        bldg_ruined,
         onset_shocks,
     }
 }

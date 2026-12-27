@@ -434,7 +434,7 @@ fn live_person_extraction_items_way_arts_mastery_and_stat_sheet() {
     person.tree_nodes = vec![9000]; // Keen Edge -> zeroes block_rating.
     person.ways_unlocked = Some(json!(["kiem"]));
     person.way_nodes_open = Some(json!({"kiem": [0, 1]}));
-    person.dao_do_masteries = Some(json!({"fire_offense": mast_opt_id}));
+    person.dao_do_masteries = Some(json!({"42": mast_opt_id}));
     person.quest_boons = Some(json!([{
         "quest_id": "test_sheet_boon",
         "mods": [{"stat": "block_rating", "value": 42.0}, {"stat": "healing_pct", "value": 16.0}],

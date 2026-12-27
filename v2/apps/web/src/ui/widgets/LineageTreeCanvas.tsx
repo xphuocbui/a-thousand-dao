@@ -43,6 +43,8 @@ export interface LineageTreeCanvasProps {
   readonly edges?: readonly LineageEdge[];
   readonly locale?: string;
   readonly height?: number;
+  readonly nodeMinWidth?: number;
+  readonly nodeMaxWidth?: number;
   readonly onSelectPerson: (personId: string) => void;
 }
 
@@ -120,8 +122,17 @@ export function LineageTreeCanvas({
   edges = [],
   locale = "en",
   height = 320,
+  nodeMinWidth,
+  nodeMaxWidth,
   onSelectPerson,
 }: LineageTreeCanvasProps) {
+  const cardW = useMemo(() => {
+    const minW = Math.max(CARD_W, nodeMinWidth ?? CARD_W);
+    const maxW = nodeMaxWidth !== undefined ? Math.max(minW, nodeMaxWidth) : Math.max(minW, 220);
+    const longestNameLen = nodes.reduce((acc, n) => Math.max(acc, n.name.length), 0);
+    const needed = longestNameLen > 0 ? Math.ceil(64 + longestNameLen * 8.2) : CARD_W;
+    return Math.max(minW, Math.min(maxW, needed));
+  }, [nodeMaxWidth, nodeMinWidth, nodes]);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const [filter, setFilter] = useState<LineageFilterMode>("all");
   const [zoom, setZoom] = useState(1);
@@ -167,7 +178,7 @@ export function LineageTreeCanvas({
       }
       rowSlices.set(gen, shown);
       const extraSlots = !expanded && all.length > shown.length ? 1 : 0;
-      const rw = (shown.length + extraSlots) * CARD_W + Math.max(0, shown.length + extraSlots - 1) * COL_GAP + 48;
+      const rw = (shown.length + extraSlots) * cardW + Math.max(0, shown.length + extraSlots - 1) * COL_GAP + 48;
       if (rw > maxRowWidth) maxRowWidth = rw;
     }
 
@@ -179,12 +190,12 @@ export function LineageTreeCanvas({
       const rowNodes = rowSlices.get(gen) ?? [];
       const hiddenCount = Math.max(0, all.length - rowNodes.length);
       const slotCount = rowNodes.length + (hiddenCount > 0 ? 1 : 0);
-      const rw = slotCount * CARD_W + Math.max(0, slotCount - 1) * COL_GAP;
+      const rw = slotCount * cardW + Math.max(0, slotCount - 1) * COL_GAP;
       const xStart = (maxRowWidth - rw) * 0.5;
       const yTop = 20 + rowIdx * ROW_STRIDE;
       rowNodes.forEach((node, colIdx) => {
         positions.set(node.id, {
-          x: xStart + colIdx * (CARD_W + COL_GAP),
+          x: xStart + colIdx * (cardW + COL_GAP),
           y: yTop,
           node,
         });
@@ -192,7 +203,7 @@ export function LineageTreeCanvas({
       if (hiddenCount > 0) {
         overflowBadges.push({
           gen,
-          x: xStart + rowNodes.length * (CARD_W + COL_GAP),
+          x: xStart + rowNodes.length * (cardW + COL_GAP),
           y: yTop,
           count: hiddenCount,
         });
@@ -205,7 +216,7 @@ export function LineageTreeCanvas({
     });
 
     return { width: maxRowWidth, height: totalH, positions, visibleEdges, overflowBadges };
-  }, [edges, expandedGens, filter, filteredNodes]);
+  }, [cardW, edges, expandedGens, filter, filteredNodes]);
 
   // Keep latest layout readable by the reset effect without re-centering on filter/expand toggles.
   const layoutRef = useRef(layout);
@@ -220,7 +231,7 @@ export function LineageTreeCanvas({
     const vpH = viewportRef.current?.clientHeight || height;
     const subjPos = currentLayout.positions.get(subjectId);
     if (subjPos !== undefined) {
-      const cx = vpW * 0.5 - (subjPos.x + CARD_W * 0.5);
+      const cx = vpW * 0.5 - (subjPos.x + cardW * 0.5);
       const cy = vpH * 0.5 - (subjPos.y + CARD_H * 0.5);
       const maxPanX = currentLayout.width * 0.75;
       const maxPanY = currentLayout.height * 0.75;
@@ -231,7 +242,7 @@ export function LineageTreeCanvas({
     } else {
       setPan({ x: 0, y: 0 });
     }
-  }, [height, subjectId]);
+  }, [cardW, height, subjectId]);
 
   // Center initial pan on subject node and reset pan/zoom on character switch (`RC508-P2-17`).
   useEffect(() => {
@@ -393,9 +404,9 @@ export function LineageTreeCanvas({
                 const a = layout.positions.get(edge.fromId);
                 const b = layout.positions.get(edge.toId);
                 if (!a || !b) return null;
-                const x1 = a.x + CARD_W * 0.5;
+                const x1 = a.x + cardW * 0.5;
                 const y1 = a.y + CARD_H;
-                const x2 = b.x + CARD_W * 0.5;
+                const x2 = b.x + cardW * 0.5;
                 const y2 = b.y;
                 const midY = (y1 + y2) * 0.5;
                 const isSuMon = edge.branch === "su_mon";
@@ -447,7 +458,9 @@ export function LineageTreeCanvas({
                     position: "absolute",
                     left: x,
                     top: y,
-                    width: CARD_W,
+                    width: cardW,
+                    minWidth: nodeMinWidth,
+                    maxWidth: nodeMaxWidth,
                     height: CARD_H,
                     display: "flex",
                     alignItems: "center",
@@ -531,7 +544,7 @@ export function LineageTreeCanvas({
                   position: "absolute",
                   left: badge.x,
                   top: badge.y,
-                  width: CARD_W,
+                  width: cardW,
                   height: CARD_H,
                   borderRadius: 4,
                   border: "1.5px dashed var(--ttd-sepia-line)",

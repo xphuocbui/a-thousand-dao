@@ -297,6 +297,7 @@ fn resolve_address_forms_inner(
             .find_map(|k| entry.get(*k).filter(|s| !s.is_empty()))
             .cloned()
     };
+    let get_present = |keys: &[&str]| keys.iter().find_map(|k| entry.get(*k)).cloned();
     let speaker_f = is_female(input.speaker_gender);
     let listener_f = is_female(input.listener_gender);
     let same_gender = row == "dao_lu" && speaker_f == listener_f;
@@ -307,9 +308,9 @@ fn resolve_address_forms_inner(
     if vocative_mode {
         let by_gender = gendered("vocative", listener_f);
         let vocative = if same_gender {
-            get(&["vocative_same", "vocative"])
+            get_present(&["vocative_same", "vocative"])
         } else {
-            get(&[by_gender.as_str(), "vocative"])
+            get_present(&[by_gender.as_str(), "vocative"])
         }
         .unwrap_or_else(|| en_vocative_default(row, listener_f, same_gender).to_owned());
         return AddressForms {

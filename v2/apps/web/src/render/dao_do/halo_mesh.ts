@@ -4,14 +4,25 @@
  * allocated Notables, committed Mastery clusters, and 301-Way Start/Capstone nodes.
  *
  * Uses one tiny `clusterTex` RGBA `DataTexture`, one shared quad `BufferGeometry`,
- * `THREE.AdditiveBlending`, `#include <colorspace_fragment>`, and lazy
- * 256x256 textures registered solely inside `ResourceScope`.
+ * `THREE.AdditiveBlending`, `#include <colorspace_fragment>`, and native 512x512
+ * textures registered solely inside `ResourceScope`.
  */
 
 import * as THREE from "three";
 import type { ResourceScope } from "../resource_scope.js";
 import {
-  ICON_DIAMETER_BY_FRAME,
+  KEYSTONE_HALO_RADIUS_V1,
+  NOTABLE_HALO_RADIUS_V1,
+  START_HALO_RADIUS_V1,
+  clusterHaloDiameterWorld,
+  computeClusterAnimParams,
+  computeNodeAnimParams,
+  computeWayAnimParams,
+  evalHaloAlpha,
+  evalHaloRotation,
+  type HaloAnimParams,
+} from "./halo_anim_helpers.js";
+import {
   resolveClusterHaloUrl,
   resolveNodeHaloUrl,
   resolveWayNodeHaloUrl,
@@ -19,6 +30,7 @@ import {
   type HaloTextureCache,
 } from "./medallion_atlas.js";
 import {
+  DEFAULT_OPEN_SCALE,
   MASTERY_GROUP_RGB,
   NODE_KIND_KEYSTONE,
   NODE_KIND_NOTABLE,
@@ -29,8 +41,8 @@ import {
   type WorldRect,
 } from "./types.js";
 
-// Kept at 20 so MAX_PAINTED_HALOS (20) + vortex (1) + pulse (1) = 22 <= MAX_CACHED_HALOS (24).
-const MAX_PAINTED_HALOS = 20;
+/** 36 painted slots + Start Vortex (1) + Awakening Pulse (1) = 38 <= MAX_CACHED_HALOS (38). */
+export const MAX_PAINTED_HALOS = 36;
 
 const HALO_VERT = /* glsl */ `
 attribute vec2 aClusterPos;
@@ -106,32 +118,39 @@ void main() {
   float gIdx = floor(vMeta.b * 255.0 + 0.5);
   float isKeystone = step(0.5, vMeta.a);
 
-  vec3 col = isKeystone > 0.5 ? vec3(0.91, 0.42, 0.24) : groupColor(gIdx);
-  float baseAlpha = isKeystone > 0.5 ? 0.055 : 0.032;
+  // Outside Mastery Mode, suppress uncommitted cluster rings completely (matches v1/03_dao_do.png; RC17-7B-02).
+  if (uMasteryMode < 0.5 && stateCode < 2.5) discard;
+
+  vec3 goldTint = vec3(0.94, 0.82, 0.48);
+  vec3 rawCol = isKeystone > 0.5 ? vec3(0.91, 0.54, 0.30) : groupColor(gIdx);
+  vec3 col = mix(rawCol, goldTint, 0.58);
+  float baseAlpha = isKeystone > 0.5 ? 0.045 : 0.020;
   float ringAlpha = 0.0;
 
   if (stateCode > 2.5) {
-    baseAlpha = 0.14;
-    ringAlpha = exp(-abs(d - 0.88) * 30.0) * 0.58;
-    col = mix(col, vec3(0.98, 0.86, 0.46), 0.48);
+    baseAlpha = 0.11;
+    ringAlpha = exp(-abs(d - 0.88) * 32.0) * 0.44;
+    col = mix(rawCol, goldTint, 0.72);
   } else if (stateCode > 1.5) {
-    baseAlpha = 0.09;
-    ringAlpha = exp(-abs(d - 0.88) * 32.0) * (0.28 + uMasteryMode * 0.34);
-  } else if (uMasteryMode > 0.5) {
+    baseAlpha = 0.075;
+    ringAlpha = exp(-abs(d - 0.88) * 32.0) * 0.42;
+    col = mix(rawCol, goldTint, 0.62);
+  } else {
     baseAlpha = 0.015;
   }
 
   if (isHover > 0.5) {
-    baseAlpha = max(baseAlpha, 0.13);
-    ringAlpha = max(ringAlpha, exp(-abs(d - 0.88) * 24.0) * 0.72);
+    baseAlpha = max(baseAlpha, 0.11);
+    ringAlpha = max(ringAlpha, exp(-abs(d - 0.88) * 26.0) * 0.58);
+    col = mix(col, goldTint, 0.55);
   }
 
   float softDisc = pow(max(1.0 - d, 0.0), 2.4) * baseAlpha;
-  float faintRing = exp(-abs(d - 0.88) * 38.0) * (isKeystone > 0.5 ? 0.18 : 0.08);
+  float faintRing = exp(-abs(d - 0.88) * 38.0) * (uMasteryMode > 0.5 ? (isKeystone > 0.5 ? 0.14 : 0.06) : 0.0);
   float zoomFade = smoothstep(0.6, 2.8, uScale) * (1.0 - 0.55 * smoothstep(22.0, 40.0, uScale) * (stateCode > 1.5 || isHover > 0.5 ? 0.0 : 1.0));
   float a = (softDisc + faintRing + ringAlpha) * zoomFade;
   if (a < 0.01) discard;
-  gl_FragColor = vec4(col, clamp(a, 0.0, 0.65));
+  gl_FragColor = vec4(col, clamp(a, 0.0, 0.55));
 }
 `;
 
@@ -205,14 +224,14 @@ interface PaintedCandidate {
   readonly wx: number;
   readonly wy: number;
   readonly radiusWorld: number;
-  readonly alpha: number;
-  readonly rot: number;
+  readonly anim: HaloAnimParams;
   readonly url: string;
 }
 
 interface PaintedSlot {
   readonly mesh: THREE.Mesh;
   readonly material: THREE.ShaderMaterial;
+  anim: HaloAnimParams | null;
 }
 
 export interface HaloMeshHandle {
@@ -222,6 +241,7 @@ export interface HaloMeshHandle {
   readonly paintedGroup: THREE.Group;
   uploadClusters(payload: GraphScenePayload, overlay: GraphStateOverlay): void;
   syncCamera(cx: number, cy: number, scale: number, vw: number, vh: number, masteryMode: boolean): void;
+  updateAnimation(timeSec: number, reducedMotion: boolean): void;
   syncPaintedHalos(
     payload: GraphScenePayload,
     overlay: GraphStateOverlay,
@@ -249,62 +269,36 @@ export function createHaloMesh(
   if (count > 0) {
     const { width, height } = chooseTextureDims(count, 32);
     clusterBytes = new Uint8Array(width * height * 4);
-    clusterTex = scope.createDataTexture(
-      clusterBytes,
-      width,
-      height,
-      THREE.RGBAFormat,
-      THREE.UnsignedByteType,
-    );
-    clusterTex.magFilter = THREE.NearestFilter;
-    clusterTex.minFilter = THREE.NearestFilter;
-    clusterTex.flipY = false;
-    clusterTex.needsUpdate = true;
+    clusterTex = scope.createDataTexture(clusterBytes, width, height, THREE.RGBAFormat, THREE.UnsignedByteType);
+    clusterTex.magFilter = THREE.NearestFilter; clusterTex.minFilter = THREE.NearestFilter;
+    clusterTex.flipY = false; clusterTex.needsUpdate = true;
 
     const geom = scope.createBufferGeometry();
-    const quad = new Float32Array([
-      -1, -1, 0, 1, -1, 0, 1, 1, 0,
-      -1, -1, 0, 1, 1, 0, -1, 1, 0,
-    ]);
-    geom.setAttribute("position", new THREE.BufferAttribute(quad, 3));
+    geom.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
 
-    const posBuf = new Float32Array(count * 2);
-    const radBuf = new Float32Array(count);
-    const idxBuf = new Float32Array(count);
+    const posBuf = new Float32Array(count * 2), radBuf = new Float32Array(count), idxBuf = new Float32Array(count);
     for (let i = 0; i < count; i += 1) {
       const hull = payload.clusters[i];
-      posBuf[i * 2] = hull?.cx ?? 0;
-      posBuf[i * 2 + 1] = hull?.cy ?? 0;
-      radBuf[i] = Math.max((hull?.radius ?? 4) * 0.48, 2.2);
-      idxBuf[i] = i;
+      posBuf[i * 2] = hull?.cx ?? 0; posBuf[i * 2 + 1] = hull?.cy ?? 0;
+      radBuf[i] = Math.max((hull?.radius ?? 4) * 0.48, 2.2); idxBuf[i] = i;
     }
-
     geom.setAttribute("aClusterPos", new THREE.InstancedBufferAttribute(posBuf, 2));
     geom.setAttribute("aClusterRadius", new THREE.InstancedBufferAttribute(radBuf, 1));
     geom.setAttribute("aClusterIdx", new THREE.InstancedBufferAttribute(idxBuf, 1));
 
     const paletteUniform = MASTERY_GROUP_RGB.map(([r, g, b]) => new THREE.Vector3(r, g, b));
     clusterMat = scope.createShaderMaterial({
-      vertexShader: HALO_VERT,
-      fragmentShader: HALO_FRAG,
-      side: THREE.DoubleSide,
-      transparent: true,
-      depthTest: false,
-      depthWrite: false,
+      vertexShader: HALO_VERT, fragmentShader: HALO_FRAG,
+      side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false,
       uniforms: {
-        uCenter: { value: new THREE.Vector2(0, 0) },
-        uScale: { value: 4.0 },
-        uViewSize: { value: new THREE.Vector2(1280, 720) },
-        uClusterTex: { value: clusterTex },
-        uClusterTexSize: { value: new THREE.Vector2(width, height) },
-        uMasteryMode: { value: 0 },
+        uCenter: { value: new THREE.Vector2(0, 0) }, uScale: { value: 4.0 },
+        uViewSize: { value: new THREE.Vector2(1280, 720) }, uClusterTex: { value: clusterTex },
+        uClusterTexSize: { value: new THREE.Vector2(width, height) }, uMasteryMode: { value: 0 },
         uGroupPalette: { value: paletteUniform },
       },
     });
-
     clusterMesh = scope.own(new THREE.InstancedMesh(geom, clusterMat, count));
-    clusterMesh.frustumCulled = false;
-    clusterMesh.renderOrder = 1;
+    clusterMesh.frustumCulled = false; clusterMesh.renderOrder = 1;
   }
 
   // Fixed pool of lightweight additive quads sharing 1 single BufferGeometry.
@@ -327,7 +321,7 @@ export function createHaloMesh(
       depthWrite: false,
       uniforms: {
         uCenter: { value: new THREE.Vector2(0, 0) },
-        uScale: { value: 36.0 },
+        uScale: { value: DEFAULT_OPEN_SCALE },
         uViewSize: { value: new THREE.Vector2(1280, 720) },
         uHaloWorld: { value: new THREE.Vector2(0, 0) },
         uHaloRadius: { value: 1.5 },
@@ -341,8 +335,9 @@ export function createHaloMesh(
     m.visible = false;
     m.renderOrder = 3;
     paintedGroup.add(m);
-    slots.push({ mesh: m, material: mat });
+    slots.push({ mesh: m, material: mat, anim: null });
   }
+  let lastTimeSec = 0;
 
   const uploadClusters = (graph: GraphScenePayload, overlay: GraphStateOverlay): void => {
     if (clusterBytes === null || clusterTex === null) return;
@@ -385,6 +380,16 @@ export function createHaloMesh(
     }
   };
 
+  const updateAnimation = (timeSec: number, reducedMotion: boolean): void => {
+    lastTimeSec = reducedMotion ? 0 : timeSec;
+    for (let i = 0; i < slots.length; i += 1) {
+      const slot = slots[i];
+      if (slot === undefined || !slot.mesh.visible || slot.anim === null) continue;
+      setUniformValue(slot.material, "uRotation", evalHaloRotation(slot.anim, lastTimeSec, reducedMotion));
+      setUniformValue(slot.material, "uAlpha", evalHaloAlpha(slot.anim, lastTimeSec, reducedMotion));
+    }
+  };
+
   const syncPaintedHalos = (
     graph: GraphScenePayload,
     overlay: GraphStateOverlay,
@@ -397,11 +402,12 @@ export function createHaloMesh(
   ): void => {
     for (const slot of slots) {
       slot.mesh.visible = false;
+      slot.anim = null;
       setUniformValue(slot.material, "uHaloTex", fallbackTex);
     }
     if (haloCatalog === null || haloCache === null) return;
 
-    const pad = 5.5;
+    const pad = 6.5;
     const minX = rect.minX - pad;
     const maxX = rect.maxX + pad;
     const minY = rect.minY - pad;
@@ -410,23 +416,21 @@ export function createHaloMesh(
     const candidates: PaintedCandidate[] = [];
 
     if (graph.mode === "main") {
-      // 1. Committed Mastery cluster interior halos.
+      // 1. Committed Mastery cluster interior halos (`±0.09 rad/s`, `0.69 ± 0.07` breath).
       const grpMap = overlay.masteryGroupsByCluster;
       if (grpMap !== undefined && overlay.activeMasteryClusters.size > 0) {
         for (const hull of graph.clusters) {
           if (!overlay.activeMasteryClusters.has(hull.clusterId)) continue;
           if (hull.cx < minX || hull.cx > maxX || hull.cy < minY || hull.cy > maxY) continue;
-          const gid = grpMap.get(hull.clusterId) ?? "";
-          const url = resolveClusterHaloUrl(haloCatalog, gid);
+          const url = resolveClusterHaloUrl(haloCatalog, grpMap.get(hull.clusterId) ?? "");
           if (url === null) continue;
-          const diam = Math.min(11.5, Math.max(4.2, hull.radius * 1.45));
+          const dim = overlay.masteryMode && overlay.hoveredClusterId === hull.clusterId ? 1.0 : masteryDim;
           candidates.push({
             priority: 0,
             wx: hull.cx,
             wy: hull.cy,
-            radiusWorld: diam * 0.5,
-            alpha: 0.72 * masteryDim,
-            rot: (hull.clusterId % 2 === 0 ? 1 : -1) * 0.2,
+            radiusWorld: clusterHaloDiameterWorld(hull.radius) * 0.5,
+            anim: computeClusterAnimParams(hull.clusterId, dim),
             url,
           });
         }
@@ -436,34 +440,26 @@ export function createHaloMesh(
         const rawId = graph.rawIds[i] ?? -1;
         const kc = graph.kindCodes[i] ?? 0;
         if (kc !== NODE_KIND_NOTABLE && kc !== NODE_KIND_KEYSTONE && kc !== NODE_KIND_START) continue;
-        if (rawId === overlay.startId) continue; // Rendered by vortex_mesh.ts.
+        if (rawId === overlay.startId || !overlay.openIds.has(rawId)) continue;
         const wx = graph.posX[i] ?? 0;
         const wy = graph.posY[i] ?? 0;
         if (wx < minX || wx > maxX || wy < minY || wy > maxY) continue;
-        const isOpen = overlay.openIds.has(rawId);
-        if (!isOpen) continue;
-        const isMajor = kc === NODE_KIND_START || kc === NODE_KIND_KEYSTONE;
-        const url = resolveNodeHaloUrl(
-          haloCatalog,
-          rawId,
-          kc,
-          graph.areas[i] ?? "exact",
-          graph.primaryStats?.[i] || null,
-        );
+        const area = graph.areas[i] ?? "exact";
+        const url = resolveNodeHaloUrl(haloCatalog, rawId, kc, area, graph.primaryStats?.[i] || null);
         if (url === null) continue;
-        const baseD =
+        const isMajor = kc === NODE_KIND_START || kc === NODE_KIND_KEYSTONE;
+        const radiusWorld =
           kc === NODE_KIND_START
-            ? (ICON_DIAMETER_BY_FRAME["start"] ?? 1.79)
+            ? START_HALO_RADIUS_V1
             : kc === NODE_KIND_KEYSTONE
-              ? (ICON_DIAMETER_BY_FRAME["keystone"] ?? 1.62)
-              : (ICON_DIAMETER_BY_FRAME["notable"] ?? 1.02);
+              ? KEYSTONE_HALO_RADIUS_V1
+              : NOTABLE_HALO_RADIUS_V1;
         candidates.push({
           priority: isMajor ? 1 : 2,
           wx,
           wy,
-          radiusWorld: baseD * (isMajor ? 3.05 : 2.05) * 0.5,
-          alpha: (isMajor ? 0.92 : 0.85) * masteryDim,
-          rot: ((i % 7) - 3) * 0.14,
+          radiusWorld,
+          anim: computeNodeAnimParams(i, isMajor, area, masteryDim),
           url,
         });
       }
@@ -478,16 +474,12 @@ export function createHaloMesh(
         const url = resolveWayNodeHaloUrl(haloCatalog, graph.wayMeta, kc);
         if (url === null) continue;
         const isStart = kc === NODE_KIND_START;
-        const baseD = isStart
-          ? (ICON_DIAMETER_BY_FRAME["start"] ?? 1.79)
-          : (ICON_DIAMETER_BY_FRAME["keystone"] ?? 1.62);
         candidates.push({
           priority: isStart ? 0 : 2,
           wx,
           wy,
-          radiusWorld: baseD * (isStart ? 3.05 : 2.55) * 0.5,
-          alpha: isStart ? 0.84 : 0.50,
-          rot: (i % 5) * 0.22,
+          radiusWorld: isStart ? START_HALO_RADIUS_V1 : KEYSTONE_HALO_RADIUS_V1 * 0.85,
+          anim: computeWayAnimParams(i, isStart),
           url,
         });
       }
@@ -497,6 +489,7 @@ export function createHaloMesh(
     const limit = Math.min(candidates.length, MAX_PAINTED_HALOS);
     haloCache.pin("painted", candidates.slice(0, limit).map((c) => c.url));
     const requestedUrls = new Set<string>();
+    const t = overlay.reducedMotion ? 0 : lastTimeSec;
     for (let i = 0; i < limit; i += 1) {
       const c = candidates[i];
       if (c === undefined) continue;
@@ -511,11 +504,12 @@ export function createHaloMesh(
       const slot = slots[i];
       if (slot === undefined) continue;
       slot.mesh.visible = true;
+      slot.anim = c.anim;
       setUniformVec2(slot.material, "uHaloWorld", c.wx, c.wy);
       setUniformValue(slot.material, "uHaloRadius", c.radiusWorld);
-      setUniformValue(slot.material, "uRotation", c.rot);
+      setUniformValue(slot.material, "uRotation", evalHaloRotation(c.anim, t, overlay.reducedMotion));
       setUniformValue(slot.material, "uHaloTex", tex);
-      setUniformValue(slot.material, "uAlpha", c.alpha);
+      setUniformValue(slot.material, "uAlpha", evalHaloAlpha(c.anim, t, overlay.reducedMotion));
     }
   };
 
@@ -526,6 +520,7 @@ export function createHaloMesh(
     paintedGroup,
     uploadClusters,
     syncCamera,
+    updateAnimation,
     syncPaintedHalos,
   };
 }

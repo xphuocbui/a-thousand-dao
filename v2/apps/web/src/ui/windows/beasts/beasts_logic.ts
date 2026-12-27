@@ -20,35 +20,55 @@ const FEEDABLE_ITEM_KINDS: ReadonlySet<string> = new Set([
 
 const FORBIDDEN_FEED_TEMPLATE = "linh_thach_khoang";
 
-/** Pure filter helper for hatchable beast eggs / insect broods (`RC608-P1-31`). */
+/** Minimum swarm population required to evolve a colony at each tier (`beasts_colonies_ops.rs:422-454`). */
+export const COLONY_EVOLVE_MIN_COUNTS = [100, 250, 600, 1500] as const;
+
+/** Maximum tier index (exclusive of final apex) eligible for `evolve_swarm`. */
+export const COLONY_MAX_TIER = COLONY_EVOLVE_MIN_COUNTS.length;
+
+/** Returns minimum swarm population required to evolve from `tier`, or `null` if already at max tier. */
+export function getColonyEvolveMinCount(tier: number): number | null {
+  const t = Math.max(0, Math.trunc(tier));
+  if (t >= COLONY_EVOLVE_MIN_COUNTS.length) return null;
+  return COLONY_EVOLVE_MIN_COUNTS[t] ?? null;
+}
+
+/** Pure filter helper for hatchable beast eggs / insect broods (`RC608-P1-31`, `RC16-8B-P1-11`). */
 export function filterHatchableItems(
   items: readonly ItemCardDto[],
   kindToken: "egg" | "brood",
 ): readonly ItemCardDto[] {
   return items.filter(
     (it) =>
+      it.qty > 0 &&
       !it.bound &&
       !it.reserved &&
       !it.consigned &&
+      it.lost !== true &&
       it.kind.toLowerCase().includes(kindToken),
   );
 }
 
 /**
  * Pure filter helper for beast feed items matching Rust `beasts_colonies_ops.rs:204-229`
- * (`RC8B-P1-01`, `RC15-8B-P1-02`, `IC-W15-M4-06`).
- * Trusts authoritative `feedItemIds` from Rust (never falls back to unfiltered inventory
- * when empty), accepts only `"material"`, `"beast_material"`, and `"herb"`, and rejects
- * bound/reserved/consigned/zero-qty items and raw spirit stone ore.
+ * (`RC8B-P1-01`, `RC15-8B-P1-02`, `RC16-8B-P1-11`).
+ * Trusts authoritative `feedItemIds` from Rust (preserving server IDs while inventory map
+ * is still loading), accepts only `"material"`, `"beast_material"`, and `"herb"`, and rejects
+ * bound/reserved/consigned/lost/planted/zero-qty items and raw spirit stone ore.
  */
 export function filterBeastFeedCoreIds(
   feedItemIds: readonly string[],
   itemKindById: ReadonlyMap<string, string>,
   items?: readonly (Pick<ItemCardDto, "id" | "kind" | "template_id" | "qty" | "reserved" | "consigned"> & {
     readonly bound?: boolean;
+    readonly lost?: boolean;
+    readonly planted?: boolean;
   })[],
 ): readonly string[] {
   if (feedItemIds.length === 0) return [];
+  if (itemKindById.size === 0 && (items === undefined || items.length === 0)) {
+    return [...feedItemIds];
+  }
   const itemById =
     items !== undefined
       ? new Map(items.map((it) => [it.id, it]))
@@ -61,7 +81,16 @@ export function filterBeastFeedCoreIds(
     if (!FEEDABLE_ITEM_KINDS.has(kind)) return false;
     const card = itemById?.get(fid);
     if (card !== undefined) {
-      if (card.qty <= 0 || Boolean(card.bound) || card.reserved || card.consigned) return false;
+      if (
+        card.qty <= 0 ||
+        Boolean(card.bound) ||
+        card.reserved ||
+        card.consigned ||
+        card.lost === true ||
+        card.planted === true
+      ) {
+        return false;
+      }
       if ((card.template_id ?? "").trim().toLowerCase() === FORBIDDEN_FEED_TEMPLATE) return false;
     }
     return true;
@@ -70,14 +99,43 @@ export function filterBeastFeedCoreIds(
   return feedItemIds.filter(isEligible);
 }
 
-/** Filters inventory items eligible as real advancement/evolution materials (`RC8B-P1-05`, `RC15-8B-P1-02`). */
+/**
+ * Resolves a live valid feed item ID against `feedItemIds`, falling back cleanly when a
+ * previously selected qty-1 spirit core has been consumed (`RC18-8B-07`).
+ */
+export function resolveValidBeastFeedId(
+  preferred: string | undefined,
+  fallback: string,
+  feedItemIds: readonly string[],
+): string {
+  if (preferred !== undefined && preferred.length > 0 && feedItemIds.includes(preferred)) {
+    return preferred;
+  }
+  if (fallback.length > 0 && feedItemIds.includes(fallback)) {
+    return fallback;
+  }
+  return feedItemIds[0] ?? "";
+}
+
+/** Filters inventory items eligible as real advancement/evolution materials (`RC8B-P1-05`, `RC16-8B-P1-11`). */
 export function filterCompanionAdvanceMaterials<
   T extends Pick<ItemCardDto, "id" | "name" | "kind" | "template_id" | "qty" | "reserved" | "consigned"> & {
     readonly bound?: boolean;
+    readonly lost?: boolean;
+    readonly planted?: boolean;
   },
 >(items: readonly T[]): readonly T[] {
   return items.filter((it) => {
-    if (it.qty <= 0 || Boolean(it.bound) || it.reserved || it.consigned) return false;
+    if (
+      it.qty <= 0 ||
+      Boolean(it.bound) ||
+      it.reserved ||
+      it.consigned ||
+      it.lost === true ||
+      it.planted === true
+    ) {
+      return false;
+    }
     const kind = it.kind.trim().toLowerCase();
     if (kind !== "material" && kind !== "beast_material" && kind !== "herb") return false;
     if ((it.template_id ?? "").trim().toLowerCase() === FORBIDDEN_FEED_TEMPLATE) return false;
@@ -184,4 +242,117 @@ export function formatColonyRealmSuffix(
   formatRealmFn: (idx: number) => string,
 ): string {
   return realmIndex !== null ? ` · ${formatRealmFn(realmIndex)}` : "";
+}
+
+/** Verified painted spirit-insect icon slugs on disk under `/assets/icons/insects/`. */
+export const VERIFIED_INSECT_SLUGS = [
+  "bich_doc",
+  "han_tam",
+  "huyet_sat",
+  "loi_cham",
+  "thiet_khai",
+  "thon_linh",
+  "u_anh",
+  "xich_diem",
+] as const;
+
+const INSECT_SLUG_SET: ReadonlySet<string> = new Set(VERIFIED_INSECT_SLUGS);
+
+function simpleStableHash(input: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/** Resolves a verified painted `/assets/icons/insects/*.png` URL from a species slug. */
+export function resolveInsectIcon(species: string): string {
+  const slug = species
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[đĐ]/g, "d")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  if (INSECT_SLUG_SET.has(slug)) return `/assets/icons/insects/${slug}.png`;
+  for (const key of VERIFIED_INSECT_SLUGS) {
+    if (slug.includes(key)) return `/assets/icons/insects/${key}.png`;
+  }
+  const fallback =
+    VERIFIED_INSECT_SLUGS[simpleStableHash(slug || "swarm") % VERIFIED_INSECT_SLUGS.length] ??
+    "thiet_khai";
+  return `/assets/icons/insects/${fallback}.png`;
+}
+
+/** Diacritic-insensitive filter for spirit beast roster search. */
+export function filterBeastsByQuery<T extends { readonly name: string; readonly species: string }>(
+  beasts: readonly T[],
+  rawQuery: string,
+): readonly T[] {
+  const needle = rawQuery
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[đĐ]/g, "d")
+    .toLowerCase()
+    .trim();
+  if (needle.length === 0) return beasts;
+  return beasts.filter((b) => {
+    const hay = `${b.name} ${b.species}`
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[đĐ]/g, "d")
+      .toLowerCase();
+    return hay.includes(needle);
+  });
+}
+
+export interface BeastsSummaryCounts {
+  readonly beastCount: number;
+  readonly activeBeastCount: number;
+  readonly colonyCount: number;
+  readonly deployedColonyCount: number;
+  readonly feedCoreCount: number;
+  readonly natalBeastName: string | null;
+  readonly eggCount: number;
+  readonly broodCount: number;
+}
+
+/** Sums total item quantities across eligible feed core IDs (falls back to ID count when items unloaded). */
+export function sumFeedCoreQty(
+  feedIds: readonly string[],
+  items: readonly Pick<ItemCardDto, "id" | "qty">[],
+): number {
+  if (feedIds.length === 0) return 0;
+  if (items.length === 0) return feedIds.length;
+  const qtyById = new Map<string, number>();
+  for (const it of items) qtyById.set(it.id, Math.max(1, Math.floor(it.qty)));
+  let total = 0;
+  for (const fid of feedIds) {
+    total += qtyById.get(fid) ?? 1;
+  }
+  return total;
+}
+
+/** Computes honest DTO-backed counts for the 4 v1 summary tiles (never fabricates missing caps). */
+export function computeBeastsSummary(
+  beasts: readonly { readonly name: string; readonly active_in_combat: boolean; readonly is_natal: boolean }[],
+  colonies: readonly { readonly deployed: boolean }[],
+  feedCoreCount: number,
+  eggCount: number,
+  broodCount: number,
+): BeastsSummaryCounts {
+  const natal = beasts.find((b) => b.is_natal) ?? null;
+  return {
+    beastCount: beasts.length,
+    activeBeastCount: beasts.filter((b) => b.active_in_combat).length,
+    colonyCount: colonies.length,
+    deployedColonyCount: colonies.filter((c) => c.deployed).length,
+    feedCoreCount,
+    natalBeastName: natal !== null ? natal.name : null,
+    eggCount,
+    broodCount,
+  };
 }

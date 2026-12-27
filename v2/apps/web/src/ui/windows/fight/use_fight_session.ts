@@ -8,8 +8,10 @@ import type { FightPlaybackView, FormationBoardView } from "@ttd/bridge-types";
 import { getAudioRuntime, updateAudioShellContext } from "../../../audio/audio_runtime.js";
 import type { CombatSfxMixer } from "../../../audio/sfx_mixer.js";
 import type { SupportedUiLocale } from "../../../l10n/ui_text.js";
+import type { PlaybackSpeed } from "./PlaybackBar.js";
 import { trFight } from "./fight_l10n.js";
 import { activeFightLocale } from "./fight_playback_helpers.js";
+import { parsePlaceLocationId } from "./fight_screen_helpers.js";
 import { formatFightError } from "./formation_prep_helpers.js";
 import {
   bootstrapFightSession,
@@ -34,8 +36,13 @@ export interface UseFightSessionArgs {
   readonly setLoadingMsg: Dispatch<SetStateAction<string | null>>;
   readonly setErrorMsg: Dispatch<SetStateAction<string | null>>;
   readonly setSettingsReducedMotion: Dispatch<SetStateAction<boolean>>;
+  readonly setSpeed?: Dispatch<SetStateAction<PlaybackSpeed>>;
+  readonly setAutoPace?: Dispatch<SetStateAction<boolean>>;
+  readonly userToggledSpeedRef?: MutableRefObject<boolean>;
+  readonly userToggledAutoPaceRef?: MutableRefObject<boolean>;
   readonly setColorblind: Dispatch<SetStateAction<boolean>>;
   readonly setPlayerPersonId: Dispatch<SetStateAction<string | null>>;
+  readonly setPlaceContinentId?: Dispatch<SetStateAction<number | null>>;
   readonly setFormationView: Dispatch<SetStateAction<FormationBoardView | null>>;
   readonly setSessionReady: Dispatch<SetStateAction<boolean>>;
 }
@@ -57,8 +64,13 @@ export function useFightSession({
   setLoadingMsg,
   setErrorMsg,
   setSettingsReducedMotion,
+  setSpeed,
+  setAutoPace,
+  userToggledSpeedRef,
+  userToggledAutoPaceRef,
   setColorblind,
   setPlayerPersonId,
+  setPlaceContinentId,
   setFormationView,
   setSessionReady,
 }: UseFightSessionArgs): void {
@@ -85,9 +97,21 @@ export function useFightSession({
           if (!userToggledReducedMotionRef.current) {
             setSettingsReducedMotion(settingsReply.reduced_motion);
           }
+          if (setSpeed !== undefined && !userToggledSpeedRef?.current) {
+            const rawSpd = settingsReply.fight_speed;
+            const validSpd: PlaybackSpeed = rawSpd === 0.5 || rawSpd === 1 || rawSpd === 2 || rawSpd === 4 ? rawSpd : 1;
+            setSpeed(validSpd);
+            sfxRef.current?.setSpeed(validSpd);
+          }
+          if (setAutoPace !== undefined && !userToggledAutoPaceRef?.current) {
+            setAutoPace(settingsReply.fight_auto_pace === true);
+          }
           setColorblind(settingsReply.colorblind);
         }
-        if (charReply !== null && charReply.kind === "character_detail") setPlayerPersonId(charReply.person_id);
+        if (charReply !== null && charReply.kind === "character_detail") {
+          setPlayerPersonId(charReply.person_id);
+          setPlaceContinentId?.(parsePlaceLocationId(charReply.location_id));
+        }
         setFormationView(liveBoard);
         if (liveFight !== null) applyPlayback(liveFight, handle);
         setSessionReady(true);

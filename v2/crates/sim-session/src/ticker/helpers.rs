@@ -9,10 +9,11 @@ use sim_rules::character::rules::{
     dan_doc_decay as rule_dan_doc_decay, herb_growth as rule_herb_growth, lifespan_max,
 };
 use sim_rules::cultivation::cong_phap::CongPhapConfig;
-use sim_rules::cultivation::cong_phap_progress::season_tick as cong_phap_season_tick;
+use sim_rules::cultivation::cong_phap_progress::season_tick_with_gd as cong_phap_season_tick_with_gd;
 use sim_rules::cultivation::rules::{cultivation_rate, tu_vi_step_plan};
-use sim_state::{Holder, MoneyCause, SessionState, WorldDb, parse_prefixed_id};
+use sim_state::{SessionState, WorldDb, parse_prefixed_id};
 use sim_story::agency::{DynamicAgesConfig, active_era_modifier};
+use sim_story::quests::generator::templates_from_game_data;
 use sim_story::quests::stages::on_arrive_place;
 use sim_story::quests::{check_quest_deadlines, default_templates, refresh_place_board};
 use sim_world::NewsEntry;
@@ -22,18 +23,24 @@ use sim_world::economy::{EconomyConfig, tick_manual_leaks};
 use sim_world::sects::members::{join_sect, leave_sect};
 use sim_world::ties::ties_ops::TiesConfig;
 
-use super::gd_bridge::quest_templates_from_gd;
 use super::helpers_cycles::{consume_god_mode_player_flags, evaluate_achievements};
 use crate::views::fight::fight_compile::CompileGraphs;
+#[path = "helpers_abode_upkeep.rs"]
+mod helpers_abode_upkeep;
+#[path = "helpers_beasts.rs"]
+mod helpers_beasts;
 #[path = "helpers_player.rs"]
 pub(crate) mod helpers_player;
-pub(crate) use super::helpers_state::{bump_state_revision, mark_person_visited_and_known};
-pub(crate) use helpers_player::credit_player_death_karma_with_gd;
+#[path = "herb_growth.rs"]
+pub(crate) mod herb_growth;
+pub(crate) use super::helpers_state::{
+    bump_state_revision, mark_person_visited_and_known, mark_person_visited_and_known_with_gd,
+};
+pub(crate) use helpers_player::compute_land_match_mult;
 pub(super) use helpers_player::pay_player_sect_stipend;
 use helpers_player::{
-    compute_land_match_mult, compute_player_pre_tick_mods, finalize_player_old_age_death,
-    player_study_mult, resolve_disciple_errands, step_player_beasts_season,
-    step_player_natal_nourishment,
+    compute_player_pre_tick_mods, finalize_player_old_age_death, player_study_mult,
+    resolve_disciple_errands, step_player_beasts_season, step_player_natal_nourishment,
 };
 
 /// Number of seasons per calendar year when `GameData` is absent.
@@ -82,20 +89,11 @@ pub(super) fn mortal_pre_tick(
         p.extras.insert("cd_warmup".to_owned(), Value::Bool(true));
     }
 
-    // 1. Abode works/formations density bonus + upkeep & bloodline bonus.
-    let (abode_bonus, abode_upkeep, bloodline_mult) =
+    // 1. MapWorks.upkeep all-or-nothing billing (`RC17-5B-07`) & bloodline bonus
+    //    (density comes from canonical `stacked_density`).
+    let (_abode_bonus, _abode_upkeep, bloodline_mult) =
         compute_player_pre_tick_mods(db, gd, player_id);
-    if abode_upkeep > 0.0 {
-        let holder = if db.ledger.player_id() == Some(player_id) {
-            Holder::Player
-        } else {
-            Holder::Npc(player_id)
-        };
-        let pay = abode_upkeep.min(db.ledger.balance(&holder).max(0.0));
-        if pay > 0.0 {
-            let _ = db.ledger.burn(&holder, pay, &MoneyCause::Abode);
-        }
-    }
+    helpers_abode_upkeep::step_player_abode_works_upkeep(db, gd, player_id);
 
     // 2. Technique mastery FIRST (matching `game_session.gd:1570-1579`), then cultivation & tu_vi
     //    using cached `CompileGraphs`, `da_cfg`, capability gates (#7/#8), Great Projects study_mult,
@@ -104,6 +102,7 @@ pub(super) fn mortal_pre_tick(
     let has_cap8;
     let mut rule_dd_decay_opt: Option<f64> = None;
     let mut rule_herb_growth_opt: Option<f64> = None;
+    let mut final_sheet: Option<sim_rules::character::stat_sheet::StatSheet> = None;
     if let Some(data) = gd {
         let snapshot = db.people.get(player_id).cloned();
         if let Some(person) = snapshot {
@@ -120,10 +119,10 @@ pub(super) fn mortal_pre_tick(
                     &fallback_cp_cfg
                 }
             };
-            let study_mult = player_study_mult(db, &person);
+            let study_mult = player_study_mult(data, db, player_id, &person);
             let eff_comp = sheet.effective("ngo_tinh", &person);
             let advanced = if let Some(p) = db.people.get_mut(player_id) {
-                cong_phap_season_tick(p, cp_cfg, eff_comp, cultivating, study_mult)
+                cong_phap_season_tick_with_gd(p, cp_cfg, eff_comp, cultivating, study_mult, data)
             } else {
                 Vec::new()
             };
@@ -162,37 +161,14 @@ pub(super) fn mortal_pre_tick(
                     .as_deref()
                     .and_then(|s| parse_prefixed_id::<PlaceId>("l", s))
                     .and_then(|pl| db.places.get(pl));
-                let (base_density, div_qi_mult) = cur_place.map_or((1.0, 1.0), |pl| {
-                    let d = pl
-                        .qi
-                        .as_ref()
-                        .and_then(|q| q.get("land_density"))
-                        .and_then(Value::as_f64)
-                        .or(pl.density)
-                        .unwrap_or(1.0);
-                    let dq = pl
-                        .extras
-                        .get("qi_mult_divine")
-                        .or_else(|| pl.qi.as_ref().and_then(|q| q.get("qi_mult_divine")))
-                        .or_else(|| pl.qi.as_ref().and_then(|q| q.get("divine_qi_mult")))
-                        .and_then(Value::as_f64)
-                        .unwrap_or(1.0)
-                        .clamp(0.25, 5.0);
-                    (d, dq)
-                });
                 let land_match_mult =
                     cur_place.map_or(1.0, |pl| compute_land_match_mult(&person_after, data, pl));
                 let era_cult = active_era_modifier(db, "cult_mult", da_cfg);
-                let st_qi = db
-                    .world
-                    .w_storyteller_rules
-                    .as_ref()
-                    .and_then(|r| r.get("qi_mult"))
-                    .and_then(Value::as_f64)
-                    .filter(|v| v.is_finite() && *v > 0.0)
-                    .unwrap_or(1.0);
-                // Feed Storyteller `qi_mult` into density rather than bypassing `cultivation_rate`.
-                let density = ((base_density + abode_bonus) * div_qi_mult * st_qi).max(0.1);
+                // RC16-5B-09 / IC-W16-M3-INT-02: single canonical `stacked_density` (includes
+                // layer3 `abode_vein_core`, layer2, prebuilt, seat_array, GP, furnish, qi_mult, cap).
+                let density =
+                    crate::actions::land_density::stacked_density(db, data, &person_after, &sheet)
+                        .max(0.1);
                 let mut rate = cultivation_rate(
                     &person_after,
                     data,
@@ -247,6 +223,7 @@ pub(super) fn mortal_pre_tick(
                 }
                 hit_pinnacle = plan.capped;
             }
+            final_sheet = Some(sheet);
         }
     }
 
@@ -267,13 +244,8 @@ pub(super) fn mortal_pre_tick(
             )
         });
     let dan_doc_decay = rule_dd_decay_opt.unwrap_or(fb_dd_decay);
-    let abode_herb_mult = 1.0
-        + if abode_bonus > 0.0 {
-            (abode_bonus * 0.25).min(0.5)
-        } else {
-            0.0
-        };
-    let growth_mult = rule_herb_growth_opt.unwrap_or(1.0) * abode_herb_mult;
+    // RC16-5B-02: oracle `herb_field.gd:220` uses pure `herb_growth` (zero oracle-absent `abode_herb_mult`).
+    let growth_mult = rule_herb_growth_opt.unwrap_or(1.0);
     let mut arrived_dest: Option<PlaceId> = None;
     let mut travel_hazard_hit = 0.0_f64;
     if let Some(p) = db.people.get_mut(player_id) {
@@ -310,15 +282,26 @@ pub(super) fn mortal_pre_tick(
         {
             p.vitality = (p.vitality - hz).clamp(0.05, 1.0);
         }
+        // RC16-5B-16 / IC-W16-M3-INT-02: apply deferred mission vitality injury AFTER vit_recov.
+        if let Some(mi) = p
+            .extras
+            .shift_remove("pending_mission_injury")
+            .and_then(|v| v.as_f64())
+            .filter(|v| v.is_finite() && *v > 0.0)
+        {
+            p.vitality = (p.vitality - mi).clamp(0.1, 1.0);
+            p.injured_seasons = Some(p.injured_seasons.unwrap_or(0).max(1));
+            p.injured_this_season = Some(true);
+        }
         p.age += aging / f64::from(spy.max(1));
 
-        // Grow legacy `herb_plots` every season (marks ripe once age >= mature_age).
+        // Grow legacy `herb_plots` every season (unbounded aging per `RC16-5B-02`).
         if let Some(Value::Array(plots)) = p.extras.get_mut("herb_plots") {
             for slot in plots.iter_mut() {
                 if let Some(obj) = slot.as_object_mut() {
                     let age = obj.get("age").and_then(Value::as_f64).unwrap_or(0.0);
                     let mature = obj.get("mature_age").and_then(Value::as_f64).unwrap_or(4.0);
-                    let next_age = (age + growth_mult).min(mature + 16.0);
+                    let next_age = age + growth_mult;
                     obj.insert("age".to_owned(), json!(next_age));
                     obj.insert("ripe".to_owned(), Value::Bool(next_age >= mature));
                 }
@@ -377,33 +360,19 @@ pub(super) fn mortal_pre_tick(
         }
     }
     let _ = travel_hazard_hit;
-    // Grow item-backed planted herbs (`ItemRecord { kind: "herb", plot: Some(_) }`) (`RC505-P1-20`).
-    let pid_s = player_id.to_string();
-    let planted_iids: Vec<sim_core::ItemId> = db.items_by_owner(&pid_s).to_vec();
-    let dt_years = growth_mult / f64::from(spy.max(1));
-    for iid in planted_iids {
-        if let Some(it) = db.items.get_mut(iid)
-            && it.kind.as_deref() == Some("herb")
-            && it.plot.as_ref().is_some_and(|v| !v.is_null())
-            && it.extras.get("destroyed_year").is_none_or(Value::is_null)
-        {
-            let cur_age = it.age.unwrap_or(0.0);
-            let mature_y = gd
-                .and_then(|d| {
-                    it.template_id
-                        .as_deref()
-                        .and_then(|tid| d.items_herbs.herbs.get_by_key(tid))
-                })
-                .map_or(1.0, |h| h.mature_years.max(0.25));
-            let next_age = (cur_age + dt_years).min(mature_y + 16.0);
-            it.age = Some(next_age);
-        }
-    }
+    // Grow item-backed planted herbs with HerbFit, GP linh_dien, Spirit Garden & Cap #12 (`RC16-5B-02`).
+    herb_growth::step_player_herb_growth(db, gd, player_id, final_sheet.as_ref(), growth_mult, spy);
     if let Some(dest) = arrived_dest {
         let _ = db.set_person_location(player_id, Some(dest));
         // R2-06 P0-B: advance any active "visit" quest stage matching the arrived place.
         let _ = on_arrive_place(db, player_id, &format!("l{}", dest.get()));
-        mark_person_visited_and_known(db, session, player_id, &format!("l{}", dest.get()));
+        mark_person_visited_and_known_with_gd(
+            db,
+            session,
+            gd,
+            player_id,
+            &format!("l{}", dest.get()),
+        );
         // Relocate living owned spirit beasts alongside the player.
         let beasts: Vec<PersonId> = db
             .people
@@ -513,20 +482,20 @@ pub(super) fn reconcile_post_tick(args: PostTickArgs<'_>, died: &mut bool) {
     {
         let realm = db.people.get(pid).map_or(0, |p| p.realm_index);
         let q_tpls = gd
-            .map(quest_templates_from_gd)
+            .map(templates_from_game_data)
             .filter(|v| !v.is_empty())
             .unwrap_or_else(default_templates);
         let _ = refresh_place_board(db, &loc, &q_tpls, realm, seed, abs_s, 3);
     }
 
     if let Some(data) = gd {
-        // RC5B-P1-11: step player-owned Spirit Beasts and Cave Abode grade upkeep.
-        step_player_beasts_season(db, data, pid, spy);
+        // RC17-5B-03 / IC-W17-M2-07: full seasonal player Spirit Beasts & Insect Colonies lifecycle.
+        step_player_beasts_season(db, data, pid, spy, graphs);
     }
     if let Some(data) = gd
         && let Some(person) = db.people.get(pid).cloned()
     {
-        evaluate_achievements(db, data, session, pid, &person);
+        evaluate_achievements(db, data, session, pid);
         let sheet = crate::views::fight::fight_compile::build_full_sheet(&person, db, data, graphs);
         let max_life = lifespan_max(&person, data, &sheet).total.max(0.0);
         if person.alive && person.age >= max_life {
@@ -652,54 +621,34 @@ pub(super) fn active_player_id(
         .filter(|&pid| db.people.get(pid).is_some_and(|p| p.alive))
 }
 
-fn has_modal_value(val: &Value) -> bool {
-    if sim_story::events::pulse::is_empty_pending_event(val) {
-        return false;
-    }
-    match val {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::String(s) => !s.trim().is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(m) => !m.is_empty(),
-        Value::Number(_) => true,
-    }
-}
-
 pub(crate) fn detect_blocker(
     session: &SessionState,
     db: &WorldDb,
     player_id: Option<PersonId>,
 ) -> Option<PendingBlockerDto> {
-    // Canonical modal priority aligned with `views/lifecycle_modals.rs` (`RC14-5C-37`):
-    // [life_over, event, mercy, tribulation, way_glimpse, perk, auction].
+    // Canonical modal priority SSOT (`IC-W16-M3-INT-01`, `RC16-5B-09`):
+    // LifeOver > Perk > WayGlimpse > TribulationReward > Event > Mercy > Auction.
+    use crate::actions::guards::{ModalKind, highest_open_modal};
     let modal = |kind: &str, title: &str| PendingBlockerDto {
         kind: kind.to_owned(),
         target_id: session.player_id.clone(),
         title: title.to_owned(),
     };
-    if session.life_over
-        || session.playthrough_status == "ended"
-        || player_id
-            .and_then(|pid| db.people.get(pid))
-            .is_some_and(|p| !p.alive)
+    if let Some(top) = highest_open_modal(session, db) {
+        return Some(match top {
+            ModalKind::LifeOver => modal("life_over", "Playthrough ended"),
+            ModalKind::Perk => modal("perk", "Pending perk choice"),
+            ModalKind::WayGlimpse => modal("way_glimpse", "Pending Dao Way glimpse"),
+            ModalKind::TribulationReward => modal("tribulation", "Tribulation reward waiting"),
+            ModalKind::Event => modal("event", "Pending event choice"),
+            ModalKind::Mercy => modal("mercy", "Pending mercy decision"),
+        });
+    }
+    if player_id
+        .and_then(|pid| db.people.get(pid))
+        .is_some_and(|p| !p.alive)
     {
         return Some(modal("life_over", "Playthrough ended"));
-    }
-    if crate::actions::story::has_real_pending_event(&session.pending_event) {
-        return Some(modal("event", "Pending event choice"));
-    }
-    if has_modal_value(&session.pending_mercy) {
-        return Some(modal("mercy", "Pending mercy decision"));
-    }
-    if has_modal_value(&session.pending_tribulation_reward) {
-        return Some(modal("tribulation", "Tribulation reward waiting"));
-    }
-    if has_modal_value(&session.pending_way_glimpse) {
-        return Some(modal("way_glimpse", "Pending Dao Way glimpse"));
-    }
-    if !session.pending_perk_offer.is_empty() {
-        return Some(modal("perk", "Pending perk choice"));
     }
     let p_str = player_id?.to_string();
     db.auctions.iter().find_map(|(_, a)| {
@@ -757,20 +706,29 @@ pub(super) fn build_season_audio_cues(
     died: bool,
     blocker: &Option<PendingBlockerDto>,
 ) -> Vec<AudioCue> {
+    // RC16-5B-22 / IC-W16-M1-12: emit strictly canonical `assets/data/audio_config.json` keys.
     let mut cues = vec![AudioCue::SeasonAdvance { season }];
     if year_rolled {
-        cues.push(AudioCue::UiClick {
-            cue_id: "year_chime".to_owned(),
+        cues.push(AudioCue::Sfx {
+            cue_id: "turn_settle".to_owned(),
         });
     }
     if died {
         cues.push(AudioCue::UiClick {
-            cue_id: "life_end_bell".to_owned(),
+            cue_id: "alert_warn".to_owned(),
         });
     } else if blocker.is_some() {
         cues.push(AudioCue::UiClick {
-            cue_id: "blocker_alert".to_owned(),
+            cue_id: "toast_notify".to_owned(),
         });
     }
     cues
+}
+
+pub(crate) fn evaluate_observer_auto_pause_readonly(
+    db: &WorldDb,
+    ap: &sim_state::AutoPauseState,
+    prev_event_max: u32,
+) -> Vec<sim_api::ObserverPauseEventDto> {
+    super::observer_pause::evaluate_observer_auto_pause(db, ap, prev_event_max)
 }

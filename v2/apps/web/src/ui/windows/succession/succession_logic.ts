@@ -12,3 +12,17 @@ export function doesModeBlockContinue(playthroughMode: string | null | undefined
     playthroughMode !== "continue"
   );
 }
+
+/**
+ * Resolves post-retire navigation flags (`IC-W16-M4-01`, `RC16-8C-P1-05`):
+ * Continue-mode peaceful retirement stays on Succession for heir selection (`exitOnSuccess: false, openTitleOnSuccess: false`),
+ * while `one_life` / non-continue retirement exits and opens the Title screen.
+ */
+export function resolveRetireNavigationFlags(
+  playthroughMode: string | null | undefined,
+): { readonly exitOnSuccess: boolean; readonly openTitleOnSuccess: boolean } {
+  if (playthroughMode === "continue") {
+    return { exitOnSuccess: false, openTitleOnSuccess: false };
+  }
+  return { exitOnSuccess: true, openTitleOnSuccess: true };
+}

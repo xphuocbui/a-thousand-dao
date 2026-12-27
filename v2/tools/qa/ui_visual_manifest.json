@@ -1,0 +1,415 @@
+{
+  "schemaVersion": 1,
+  "description": "Wave 20 automated 1920x1080 v1-vs-v2 visual fidelity, sharpness, DPR & animation manifest.",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "defaults": {
+    "sharpnessRatioMin": 0.85,
+    "rgbMadMax": 35.0,
+    "blurRatioMin": 0.85,
+    "aspectDistortionMax": 2.0,
+    "minImgSizePx": 16,
+    "dprRatioMin": 0.98,
+    "daoDoProbeWaitMs": 650,
+    "maxModalOverflowPx": 2
+  },
+  "screens": [
+    {
+      "id": "map",
+      "v1": "mortal/01_map.png",
+      "v2": "01_map.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "map_lens", "target": "sect_realms", "testId": "btn-lens-sect_realms", "waitMs": 350 },
+      "thresholds": { "sharpnessRatioMin": 0.92, "rgbMadMax": 24.0 },
+      "rois": [
+        { "name": "OCEAN_WEST", "box": [40, 220, 220, 600], "sharpnessRatioMin": 0.90 },
+        { "name": "tx_hills_center", "box": [760, 420, 1160, 680], "sharpnessRatioMin": 0.92 },
+        { "name": "thuy_vi_interior", "box": [540, 195, 720, 340], "darkInkLumaMax": 75.0, "darkInkRatioMax": 1.45 },
+        { "name": "thien_xu_interior", "box": [860, 520, 1150, 660], "darkInkLumaMax": 75.0, "darkInkRatioMax": 1.45 },
+        { "name": "phuong_minh_interior", "box": [1300, 500, 1480, 750], "darkInkLumaMax": 75.0, "darkInkRatioMax": 1.45 }
+      ]
+    },
+    {
+      "id": "map_prosperity",
+      "v1": "mortal/02_map_development.png",
+      "v2": "02_map_prosperity.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "map_lens", "target": "prosperity", "testId": "btn-lens-tax_base", "waitMs": 350 },
+      "thresholds": { "sharpnessRatioMin": 0.90, "rgbMadMax": 22.0 },
+      "rois": []
+    },
+    {
+      "id": "map_trade_routes",
+      "v1": "mortal/03_map_economy_trade.png",
+      "v2": "03_map_trade_routes.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "map_lens", "target": "trade_routes", "testId": "btn-lens-trade_routes", "waitMs": 350 },
+      "thresholds": { "sharpnessRatioMin": 0.90, "rgbMadMax": 18.0 },
+      "rois": []
+    },
+    {
+      "id": "map_danger",
+      "v1": "mortal/04_map_qi_danger.png",
+      "v2": "04_map_danger.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "map_lens", "target": "danger_beasts", "testId": "btn-lens-danger_beasts", "waitMs": 350 },
+      "thresholds": { "sharpnessRatioMin": 0.90, "rgbMadMax": 18.0 },
+      "rois": []
+    },
+    {
+      "id": "places",
+      "v1": "mortal/05_places.png",
+      "v2": "05_places.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "window", "target": "places", "testId": "btn-open-window-places", "waitMs": 350 },
+      "thresholds": { "sharpnessRatioMin": 0.85, "rgbMadMax": 30.0 },
+      "rois": []
+    },
+    {
+      "id": "character",
+      "v1": "mortal/06_character.png",
+      "v2": "06_character.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "window", "target": "character", "testId": "btn-open-window-character", "waitMs": 350 },
+      "thresholds": { "sharpnessRatioMin": 0.95, "rgbMadMax": 22.0 },
+      "rois": [
+        { "name": "interior_parchment", "box": [120, 180, 1180, 860], "rgbMadMax": 20.0 }
+      ]
+    },
+    {
+      "id": "inventory",
+      "v1": "mortal/07_inventory.png",
+      "v2": "07_inventory.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "window", "target": "inventory", "testId": "btn-open-window-inventory", "waitMs": 350 },
+      "thresholds": { "sharpnessRatioMin": 0.90, "rgbMadMax": 24.0 },
+      "rois": []
+    },
+    {
+      "id": "sect",
+      "v1": "mortal/08_sect.png",
+      "v2": "08_sect.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "window", "target": "sect", "testId": "btn-open-window-sect", "waitMs": 350 },
+      "thresholds": { "sharpnessRatioMin": 0.90, "rgbMadMax": 24.0 },
+      "rois": []
+    },
+    {
+      "id": "dao_do",
+      "v1": "mortal/09_dao_do.png",
+      "v2": "09_dao_do.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "dao_do", "target": "dao_do", "testId": "btn-open-window-dao_do", "waitMs": 600 },
+      "thresholds": { "sharpnessRatioMin": 0.95, "rgbMadMax": 15.0 },
+      "rois": [
+        { "name": "canvas_only", "box": [50, 265, 1650, 1000], "sharpnessRatioMin": 0.95, "brightLumaThreshold": 200, "brightPctMin": 1.0 },
+        { "name": "vortex_crop", "box": [820, 480, 1100, 760], "sharpnessRatioMin": 0.95 },
+        { "name": "minimap", "box": [1671, 819, 1892, 1040], "sharpnessRatioMin": 0.95 }
+      ]
+    },
+    {
+      "id": "economy",
+      "v1": "mortal/10_economy.png",
+      "v2": "10_economy.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "window", "target": "economy", "testId": "btn-open-window-economy", "waitMs": 350 },
+      "thresholds": { "sharpnessRatioMin": 0.90, "rgbMadMax": 26.0 },
+      "rois": []
+    },
+    {
+      "id": "rankings",
+      "v1": "mortal/11_rankings.png",
+      "v2": "11_rankings.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "window", "target": "rankings", "testId": "btn-open-window-rankings", "waitMs": 350 },
+      "thresholds": { "sharpnessRatioMin": 0.90, "rgbMadMax": 24.0 },
+      "rois": []
+    },
+    {
+      "id": "news",
+      "v1": "mortal/12_news.png",
+      "v2": "12_news.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "window", "target": "news", "testId": "btn-open-window-news", "waitMs": 350 },
+      "thresholds": { "sharpnessRatioMin": 0.90, "rgbMadMax": 24.0 },
+      "rois": []
+    },
+    {
+      "id": "legends",
+      "v1": "mortal/13_legends.png",
+      "v2": "13_legends.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "window", "target": "world_legends", "testId": "btn-open-window-world_legends", "waitMs": 350 },
+      "thresholds": { "sharpnessRatioMin": 0.90, "rgbMadMax": 28.0 },
+      "rois": []
+    },
+    {
+      "id": "quests",
+      "v1": "mortal/14_quests.png",
+      "v2": "14_quests.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "window", "target": "quests", "testId": "btn-open-window-quests", "waitMs": 350 },
+      "thresholds": { "sharpnessRatioMin": 0.90, "rgbMadMax": 24.0 },
+      "rois": []
+    },
+    {
+      "id": "relationships",
+      "v1": "mortal/15_relationships.png",
+      "v2": "15_relationships.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "window", "target": "relationships", "testId": "btn-open-window-relationships", "waitMs": 350 },
+      "thresholds": { "sharpnessRatioMin": 0.90, "rgbMadMax": 24.0 },
+      "rois": []
+    },
+    {
+      "id": "beasts",
+      "v1": "mortal/16_beasts.png",
+      "v2": "16_beasts.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "window", "target": "beasts", "testId": "btn-open-window-beasts", "waitMs": 350 },
+      "thresholds": { "sharpnessRatioMin": 0.90, "rgbMadMax": 24.0 },
+      "rois": []
+    },
+    {
+      "id": "market",
+      "v1": "mortal/17_market.png",
+      "v2": "17_market.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "window", "target": "market", "testId": "btn-open-window-market", "waitMs": 350 },
+      "thresholds": { "sharpnessRatioMin": 0.90, "rgbMadMax": 24.0 },
+      "rois": [
+        { "name": "interior_parchment", "box": [120, 180, 1180, 860], "rgbMadMax": 22.0 }
+      ]
+    },
+    {
+      "id": "provinces",
+      "v1": "mortal/18_provinces.png",
+      "v2": "18_provinces.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "window", "target": "provinces", "testId": "btn-open-window-provinces", "waitMs": 350 },
+      "thresholds": { "sharpnessRatioMin": 0.85, "rgbMadMax": 28.0 },
+      "rois": []
+    },
+    {
+      "id": "codex",
+      "v1": "mortal/19_codex.png",
+      "v2": "19_codex.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "window", "target": "codex", "testId": "btn-open-window-codex", "waitMs": 350 },
+      "thresholds": { "sharpnessRatioMin": 0.90, "rgbMadMax": 24.0 },
+      "rois": []
+    },
+    {
+      "id": "wiki",
+      "v1": "mortal/20_wiki.png",
+      "v2": "20_wiki.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "window", "target": "wiki", "testId": "btn-open-window-wiki", "waitMs": 350 },
+      "thresholds": { "sharpnessRatioMin": 0.90, "rgbMadMax": 24.0 },
+      "rois": [
+        { "name": "interior_parchment", "box": [320, 180, 1460, 860], "rgbMadMax": 22.0 }
+      ]
+    },
+    {
+      "id": "abode",
+      "v1": "mortal/21_abode.png",
+      "v2": "21_abode.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "window", "target": "abode", "testId": "btn-open-window-abode", "waitMs": 400 },
+      "thresholds": { "sharpnessRatioMin": 0.88, "rgbMadMax": 28.0 },
+      "rois": [
+        { "name": "left_gutter", "box": [0, 80, 180, 1000], "maxMeanRgb": [35, 22, 16] }
+      ]
+    },
+    {
+      "id": "refining",
+      "v1": "mortal/22_refining.png",
+      "v2": "22_refining.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "window", "target": "refining", "testId": "btn-open-window-refining", "waitMs": 400 },
+      "thresholds": { "sharpnessRatioMin": 0.88, "rgbMadMax": 28.0 },
+      "rois": [
+        { "name": "left_gutter", "box": [0, 80, 180, 1000], "maxMeanRgb": [35, 22, 16] }
+      ]
+    },
+    {
+      "id": "talismans",
+      "v1": "mortal/23_talismans.png",
+      "v2": "23_talismans.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "window", "target": "talismans", "testId": "btn-open-window-talismans", "waitMs": 400 },
+      "thresholds": { "sharpnessRatioMin": 0.88, "rgbMadMax": 28.0 },
+      "rois": [
+        { "name": "left_gutter", "box": [0, 80, 180, 1000], "maxMeanRgb": [35, 22, 16] }
+      ]
+    },
+    {
+      "id": "tribulation",
+      "v1": "mortal/24_tribulation.png",
+      "v2": "24_tribulation.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "window", "target": "tribulation", "testId": "btn-open-window-tribulation", "waitMs": 400 },
+      "thresholds": { "sharpnessRatioMin": 0.85, "rgbMadMax": 30.0 },
+      "rois": []
+    },
+    {
+      "id": "succession",
+      "v1": "mortal/25_succession.png",
+      "v2": "v19_succession.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "window", "target": "succession", "testId": "btn-open-window-succession", "waitMs": 400 },
+      "thresholds": { "sharpnessRatioMin": 0.85, "rgbMadMax": 32.0 },
+      "rois": []
+    },
+    {
+      "id": "combat",
+      "v1": "mortal/26_combat.png",
+      "v2": "28_combat.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "fight", "target": "midplay", "testId": "btn-open-window-fight", "waitMs": 600 },
+      "thresholds": { "sharpnessRatioMin": 0.85, "rgbMadMax": 20.0 },
+      "rois": [
+        { "name": "arena_band", "box": [0, 72, 1920, 540], "sharpnessRatioMin": 0.85 },
+        { "name": "deck_band", "box": [0, 640, 1920, 1080], "sharpnessRatioMin": 0.85 }
+      ]
+    },
+    {
+      "id": "combat_autopsy",
+      "v1": "mortal/26_combat.png",
+      "v2": "28_combat_autopsy.png",
+      "mode": "mortal",
+      "hasV1Pair": true,
+      "probe": { "type": "fight", "target": "autopsy", "testId": "btn-toggle-autopsy", "waitMs": 450 },
+      "thresholds": { "sharpnessRatioMin": 0.80, "rgbMadMax": 28.0 },
+      "rois": []
+    },
+    {
+      "id": "menu",
+      "v1": "mortal/27_menu.png",
+      "v2": "v20_menu.png",
+      "mode": "modal",
+      "hasV1Pair": true,
+      "probe": { "type": "overlay", "target": "game_menu", "testId": "btn-open-game-menu", "dialogTestId": "overlay-game_menu", "waitMs": 250 },
+      "thresholds": { "sharpnessRatioMin": 0.85, "rgbMadMax": 28.0 },
+      "rois": []
+    },
+    {
+      "id": "settings",
+      "v1": "mortal/28_menu_settings.png",
+      "v2": "v20_settings.png",
+      "mode": "modal",
+      "hasV1Pair": true,
+      "probe": { "type": "overlay", "target": "settings", "testId": "btn-open-settings", "dialogTestId": "settings-modal", "checkNoScroll": true, "waitMs": 250 },
+      "thresholds": { "sharpnessRatioMin": 0.88, "rgbMadMax": 26.0 },
+      "rois": []
+    },
+    {
+      "id": "new_game",
+      "v1": "mortal/29_menu_new_game.png",
+      "v2": "v20_title_new_game.png",
+      "mode": "modal",
+      "hasV1Pair": true,
+      "probe": { "type": "overlay", "target": "title_new_game", "testId": "btn-game-menu-return-title", "dialogTestId": "overlay-title_new_game", "waitMs": 300 },
+      "thresholds": { "sharpnessRatioMin": 0.85, "rgbMadMax": 30.0 },
+      "rois": []
+    },
+    {
+      "id": "observer",
+      "v1": "observer/01_observer.png",
+      "v2": "v19_observer.png",
+      "mode": "observer",
+      "hasV1Pair": true,
+      "probe": { "type": "none", "target": "observer", "waitMs": 300 },
+      "thresholds": { "sharpnessRatioMin": 0.85, "rgbMadMax": 30.0 },
+      "rois": []
+    },
+    {
+      "id": "watchlist",
+      "v1": "observer/02_watchlist.png",
+      "v2": "v19_watchlist.png",
+      "mode": "observer",
+      "hasV1Pair": true,
+      "probe": { "type": "none", "target": "watchlist", "waitMs": 300 },
+      "thresholds": { "sharpnessRatioMin": 0.85, "rgbMadMax": 30.0 },
+      "rois": []
+    },
+    {
+      "id": "god_mode",
+      "v1": "observer/03_god_mode.png",
+      "v2": "v19_god_mode.png",
+      "mode": "observer",
+      "hasV1Pair": true,
+      "probe": { "type": "none", "target": "god_mode", "waitMs": 300 },
+      "thresholds": { "sharpnessRatioMin": 0.85, "rgbMadMax": 30.0 },
+      "rois": []
+    },
+    {
+      "id": "auction",
+      "v1": null,
+      "v2": "25_auction.png",
+      "mode": "mortal",
+      "hasV1Pair": false,
+      "probe": { "type": "window", "target": "auction", "testId": "btn-open-window-auction", "waitMs": 350 },
+      "thresholds": {},
+      "rois": []
+    },
+    {
+      "id": "barter",
+      "v1": null,
+      "v2": "26_barter.png",
+      "mode": "mortal",
+      "hasV1Pair": false,
+      "probe": { "type": "window", "target": "barter", "testId": "btn-open-window-barter", "waitMs": 350 },
+      "thresholds": {},
+      "rois": []
+    },
+    {
+      "id": "character_finder",
+      "v1": null,
+      "v2": "27_character_finder.png",
+      "mode": "mortal",
+      "hasV1Pair": false,
+      "probe": { "type": "window", "target": "character_finder", "testId": "btn-open-window-character_finder", "waitMs": 350 },
+      "thresholds": {},
+      "rois": []
+    },
+    {
+      "id": "event_modal",
+      "v1": null,
+      "v2": "v20_event_modal.png",
+      "mode": "modal",
+      "hasV1Pair": false,
+      "probe": { "type": "none", "target": "event_modal", "waitMs": 250 },
+      "thresholds": {},
+      "rois": []
+    }
+  ]
+}

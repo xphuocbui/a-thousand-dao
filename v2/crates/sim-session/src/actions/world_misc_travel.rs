@@ -76,7 +76,23 @@ pub(super) fn op_blink(pid: PersonId, target_id: Option<&str>, ctx: &mut ActionC
     }
     mark_person_visited_and_known(ctx.db, ctx.session, pid, dest_s);
     let _ = sim_story::quests::stages::on_arrive_place(ctx.db, pid, dest_s);
+    crate::actions::story::refresh_local_quest_board(
+        ctx.db,
+        ctx.game_data,
+        pid,
+        dest_s,
+        ctx.seed,
+        ctx.abs_season(),
+    );
     ack("blink", format!("blinked to l{}", lid.get()))
+}
+
+/// Returns `true` when `pl` carries a teleport array in either v1 (`Value::Bool(true)`) or
+/// v2 (`{"teleport": true}`) schema (`RC16-5A-09`, `game_session.gd:3478`).
+pub(crate) fn place_has_teleport_array(pl: &sim_data::PlaceRecord) -> bool {
+    pl.array.as_ref().is_some_and(|v| {
+        v.as_bool() == Some(true) || v.get("teleport").and_then(Value::as_bool) == Some(true)
+    })
 }
 
 pub(super) fn op_teleport(
@@ -102,13 +118,17 @@ pub(super) fn op_teleport(
     if cur_lid == dest_lid {
         return err("already_there", "You are already at that array.");
     }
-    let has_arr = |l| {
-        ctx.db
-            .places
-            .get(l)
-            .and_then(|pl| pl.array.as_ref())
-            .is_some_and(|v| v.get("teleport").and_then(Value::as_bool).unwrap_or(false))
-    };
+    // RC16-5A-09: never allow teleporting directly into an undiscovered `hidden: true` place.
+    let dest_visible = ctx.db.places.get(dest_lid).is_some_and(|pl| {
+        crate::views::is_place_visible(pl, Some(ctx.session), ctx.db, *ctx.observer_mode)
+    });
+    if !dest_visible {
+        return err(
+            "place_not_visible",
+            "Cannot teleport to an undiscovered location.",
+        );
+    }
+    let has_arr = |l| ctx.db.places.get(l).is_some_and(place_has_teleport_array);
     if !has_arr(cur_lid) || !has_arr(dest_lid) {
         return err(
             "no_teleport_array",
@@ -259,6 +279,14 @@ pub(super) fn op_teleport(
     mark_person_visited_and_known(ctx.db, ctx.session, pid, &dest_key);
     commit_season_budget(ctx, pid, next_season);
     let _ = sim_story::quests::stages::on_arrive_place(ctx.db, pid, &dest_key);
+    crate::actions::story::refresh_local_quest_board(
+        ctx.db,
+        ctx.game_data,
+        pid,
+        &dest_key,
+        ctx.seed,
+        ctx.abs_season(),
+    );
     ack(
         "teleport",
         format!("teleported to l{} (paid {fee:.0} LT)", dest_lid.get()),
@@ -435,9 +463,13 @@ pub(super) fn op_toggle_gp_access(
                 || rec.extras.get("founder_person_id").and_then(Value::as_str)
                     == Some(p_str.as_str());
             let holder_sid = paying_sect(ctx.db, rec);
+            let founder_sect_match = rec
+                .founder_sect_id
+                .as_deref()
+                .filter(|s| !s.is_empty())
+                .is_some_and(|fs| p_sect.as_deref().filter(|s| !s.is_empty()) == Some(fs));
             let sect_auth = is_sect_leader
-                && ((rec.founder_sect_id.is_some() && rec.founder_sect_id == p_sect)
-                    || (holder_sid.is_some() && holder_sid == p_sid));
+                && (founder_sect_match || (holder_sid.is_some() && holder_sid == p_sid));
             (founder, sect_auth)
         })
     else {

@@ -311,14 +311,16 @@ pub(in crate::actions::refining) fn op_set_talisman_guard(
             format!("Invalid talisman guard '{gs}'."),
         );
     }
+    // RC16-5A-21 (`game_session.gd:5321-5331`): validate slotted membership & bounds BEFORE
+    // mutating `it.default_guard` or `p.extras["combat_talisman_guards"]`.
     let clean_item = item_opt.map(str::trim).filter(|s| !s.is_empty());
-    let (mut is_pb, mut target_id) = (false, None);
+    let (mut is_pb, mut target_iid, mut target_id) = (false, None, None);
     if let Some(raw) = clean_item {
         let Some(iid) = parse_item_id(raw) else {
             return err("not_owned", format!("item '{raw}' is not owned"));
         };
         let p_str = pid.to_string();
-        let Some(it) = ctx.db.items.get_mut(iid).filter(|i| {
+        let Some(it) = ctx.db.items.get(iid).filter(|i| {
             i.owner_id.as_deref() == Some(p_str.as_str())
                 && (i.is_phu_bao == Some(true)
                     || i.kind.as_deref().is_some_and(|k| k.contains("talisman")))
@@ -334,56 +336,95 @@ pub(in crate::actions::refining) fn op_set_talisman_guard(
             );
         };
         is_pb = it.is_phu_bao == Some(true);
-        it.default_guard = Some(Value::String(gs.to_owned()));
+        target_iid = Some(iid);
         target_id = Some(iid.to_string());
     }
-    if let Some(p) = ctx.db.people.get_mut(pid) {
-        if is_pb {
-            if let Some(Value::Object(pb)) = p.slotted_phu_bao.as_mut()
-                && pb.get("item_id").and_then(Value::as_str) == target_id.as_deref()
-            {
-                pb.insert(
-                    "guard_spec".to_owned(),
-                    Value::Array(vec![Value::String(gs.to_owned())]),
-                );
-            }
-            return ack("set_talisman_guard", format!("set Phù Bảo guard '{gs}'"));
-        }
-        let resolved_slot = if let Some(ref tid) = target_id {
-            p.slotted_talismans
-                .as_ref()
-                .and_then(Value::as_array)
-                .and_then(|arr| {
-                    arr.iter().enumerate().find_map(|(idx, v)| {
-                        let m = v.get("item_id").and_then(Value::as_str) == Some(tid.as_str())
-                            || v.as_str() == Some(tid.as_str());
-                        m.then(|| {
-                            v.get("slot")
-                                .and_then(Value::as_u64)
-                                .map_or(idx as u32, |s| s as u32)
-                        })
-                    })
-                })
-                .or(slot_index)
-        } else {
-            slot_index
-        };
-        if let Some(sidx) = resolved_slot {
-            let mut guards = p
-                .extras
-                .get(TALISMAN_GUARDS_KEY)
-                .and_then(Value::as_object)
-                .cloned()
-                .unwrap_or_default();
-            guards.insert(sidx.to_string(), Value::String(gs.to_owned()));
-            p.extras
-                .insert(TALISMAN_GUARDS_KEY.to_owned(), Value::Object(guards));
-        } else if target_id.is_none() {
+    let Some(p_snap) = ctx.db.people.get(pid) else {
+        return err("no_player", "character missing");
+    };
+    if is_pb {
+        let slotted = p_snap.slotted_phu_bao.as_ref().is_some_and(|pb| {
+            pb.get("item_id").and_then(Value::as_str) == target_id.as_deref()
+                || pb.as_str() == target_id.as_deref()
+        });
+        if !slotted {
             return err(
-                "missing_target",
-                "Specify an item_id or slot_index to set a talisman guard.",
+                "not_slotted",
+                "Phù Bảo must be slotted before changing its guard.",
             );
         }
+        if let Some(iid) = target_iid
+            && let Some(it) = ctx.db.items.get_mut(iid)
+        {
+            it.default_guard = Some(Value::String(gs.to_owned()));
+        }
+        if let Some(p) = ctx.db.people.get_mut(pid)
+            && let Some(Value::Object(pb)) = p.slotted_phu_bao.as_mut()
+        {
+            pb.insert(
+                "guard_spec".to_owned(),
+                Value::Array(vec![Value::String(gs.to_owned())]),
+            );
+        }
+        return ack("set_talisman_guard", format!("set Phù Bảo guard '{gs}'"));
+    }
+    let slotted_list = p_snap.slotted_talismans.as_ref().and_then(Value::as_array);
+    let resolved_slot = if let Some(ref tid) = target_id {
+        let found = slotted_list.and_then(|arr| {
+            arr.iter().enumerate().find_map(|(idx, v)| {
+                let m = v.get("item_id").and_then(Value::as_str) == Some(tid.as_str())
+                    || v.as_str() == Some(tid.as_str());
+                m.then(|| {
+                    v.get("slot")
+                        .and_then(Value::as_u64)
+                        .map_or(idx as u32, |s| s as u32)
+                })
+            })
+        });
+        if found.is_none() {
+            return err(
+                "not_slotted",
+                format!("Talisman '{tid}' is not currently slotted."),
+            );
+        }
+        found
+    } else if let Some(sidx) = slot_index {
+        let valid_slot = slotted_list.is_some_and(|arr| {
+            (sidx as usize) < arr.len()
+                || arr
+                    .iter()
+                    .any(|v| v.get("slot").and_then(Value::as_u64) == Some(u64::from(sidx)))
+        });
+        if !valid_slot {
+            return err(
+                "not_slotted",
+                format!("No talisman slotted at slot {sidx}."),
+            );
+        }
+        Some(sidx)
+    } else {
+        return err(
+            "missing_target",
+            "Specify an item_id or slot_index to set a talisman guard.",
+        );
+    };
+    if let Some(iid) = target_iid
+        && let Some(it) = ctx.db.items.get_mut(iid)
+    {
+        it.default_guard = Some(Value::String(gs.to_owned()));
+    }
+    if let Some(sidx) = resolved_slot
+        && let Some(p) = ctx.db.people.get_mut(pid)
+    {
+        let mut guards = p
+            .extras
+            .get(TALISMAN_GUARDS_KEY)
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        guards.insert(sidx.to_string(), Value::String(gs.to_owned()));
+        p.extras
+            .insert(TALISMAN_GUARDS_KEY.to_owned(), Value::Object(guards));
     }
     ack("set_talisman_guard", format!("set guard '{gs}'"))
 }
@@ -471,6 +512,29 @@ pub(in crate::actions::refining) fn op_unslot_talisman(
     ack("unslot_talisman", "unslotted all talismans".to_owned())
 }
 
+fn utility_talisman_ack_msg(context: &str, enabled: bool) -> String {
+    let label = match context {
+        "breakthrough" => "Breakthrough",
+        "event" => "Event",
+        "travel" => "Travel",
+        "evade" => "Evade",
+        "conceal" => "Conceal",
+        _ => "Utility",
+    };
+    let state = if enabled { "Active" } else { "Standby" };
+    format!("{label} utility talisman set to {state}.")
+}
+
+fn phu_bao_flag_ack_msg(key: &str, enabled: bool) -> String {
+    let label = match key {
+        "phu_bao_blind_auto_arm" => "Phù Bảo blind auto-arm",
+        "phu_bao_safety_latch" => "Phù Bảo safety latch",
+        _ => "Phù Bảo setting",
+    };
+    let state = if enabled { "enabled" } else { "disabled" };
+    format!("{label} {state}.")
+}
+
 pub(in crate::actions::refining) fn op_toggle_utility_talisman(
     pid: PersonId,
     context_opt: Option<&str>,
@@ -485,6 +549,13 @@ pub(in crate::actions::refining) fn op_toggle_utility_talisman(
             format!("Unknown utility talisman context '{context}'."),
         );
     }
+    // RC16-5A-05 (`game_session.gd:5081-5182`): `"breakthrough"` and `"travel"` utility
+    // talismans cannot be toggled while a blocking event is pending.
+    if context != "event"
+        && crate::actions::story::has_real_pending_event(&ctx.session.pending_event)
+    {
+        return err("event_waiting", crate::actions::guards::EVENT_WAITING_MSG);
+    }
     if !flag.unwrap_or(true) {
         if let Some(p) = ctx.db.people.get_mut(pid) {
             p.extras
@@ -494,7 +565,7 @@ pub(in crate::actions::refining) fn op_toggle_utility_talisman(
         }
         return ack(
             "toggle_utility_talisman",
-            format!("{context}: enabled=false"),
+            utility_talisman_ack_msg(context, false),
         );
     }
     let Some(p) = ctx.db.people.get(pid) else {
@@ -595,7 +666,7 @@ pub(in crate::actions::refining) fn op_toggle_utility_talisman(
     }
     ack(
         "toggle_utility_talisman",
-        format!("{context}: enabled=true"),
+        utility_talisman_ack_msg(context, true),
     )
 }
 
@@ -643,5 +714,5 @@ pub(in crate::actions::refining) fn op_set_phu_bao_flag(
     if let Some(p) = ctx.db.people.get_mut(pid) {
         p.extras.insert(key.to_owned(), Value::Bool(val));
     }
-    ack(key, format!("{key}={val}"))
+    ack(key, phu_bao_flag_ack_msg(key, val))
 }

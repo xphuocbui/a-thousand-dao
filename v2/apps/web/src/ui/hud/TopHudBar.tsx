@@ -1,19 +1,21 @@
 /**
- * Authentic v1 Song-Ming Rosewood top HUD bar (`01_map.png`).
+ * Authentic v1 Song-Ming Rosewood top HUD bar (`01_map.png`, `V02` F-01..F-11, `IC-W20-06`).
  *
- * Shows ONLY clean player vitals (Spirit Stones, Lifespan, Realm/Cultivation bar),
- * the docked Music Player deck, full readable Season & Year plaque, and square
- * carved brass buttons for Outliner, Settings, and Game Menu.
+ * Floats inset at `top: 16px; left: 16px; right: 16px; height: 56px` showing open
+ * socketed vitals (`topbar_socket.png` + `topbar_divider.png`), stacked `288-324px`
+ * gold cultivation bar (`var(--ttd-cult-gold)`), docked Music Player pill, overhanging
+ * `topbar_cartouche.png` Season & Year plaque, and `[Wiki]` + `[Menu]` controls.
  *
- * Dev telemetry (`transport`, `ledger_gap`, `sim_hash`, `provinces`, `sects`) stays
- * hidden inside `.ttd-sr-only` for screen readers & E2E verification, and expands into
- * a slim Rosewood strip strictly when `?dev=1` is present in the URL.
+ * In `observerMode`, hides mortal vitals & duplicate date cartouche and exposes
+ * `#ttd-topbar-observer-slot` for `ObserverClockBar` (`IC-W20-06`).
  */
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import type { CharacterView, ClientTransport, WorldSummaryView } from "@ttd/bridge-types";
 import { playGameSfx, playUiCue } from "../../audio/index.js";
 import { PSEUDO_LOCALE, pseudoTransform, type L10nStore } from "../../l10n/index.js";
+import { InlineSymbol } from "../components/InlineSymbol.js";
+import { buildInlineTooltip, useTooltipTrigger } from "../tooltip/use_tooltip_trigger.js";
 import {
   formatCultivationHud,
   formatDateLong,
@@ -34,10 +36,12 @@ export interface TopHudBarProps {
   readonly busy: boolean;
   readonly canImport: boolean;
   readonly devMode: boolean;
+  readonly compact?: boolean;
   readonly outlinerOpen: boolean;
   readonly ledgerOpen: boolean;
   readonly observerMode?: boolean;
   readonly hideVitals?: boolean;
+  readonly spiritStoneFormat?: string;
   readonly worldResetNonce?: number;
   readonly l10n?: L10nStore;
   readonly musicWidget?: ReactNode;
@@ -47,25 +51,9 @@ export interface TopHudBarProps {
   readonly onImportY200: () => void;
   readonly onOpenSettings: () => void;
   readonly onOpenGameMenu: () => void;
+  readonly onOpenWiki?: () => void;
+  readonly onOpenWindow?: (kind: string) => void;
 }
-
-const VITAL_ICON_STYLE: CSSProperties = {
-  width: 24,
-  height: 24,
-  objectFit: "contain",
-  flexShrink: 0,
-  filter: "drop-shadow(0 1px 2px var(--ttd-shadow))",
-};
-
-const CULT_TRACK_STYLE: CSSProperties = {
-  width: 78,
-  height: 7,
-  borderRadius: 3,
-  backgroundColor: "var(--ttd-recess)",
-  border: "1px solid var(--ttd-brass-line)",
-  overflow: "hidden",
-  flexShrink: 0,
-};
 
 const DEV_KV_STYLE: CSSProperties = {
   display: "inline-flex",
@@ -92,7 +80,7 @@ function formatCount(value: number, locale: string): string {
 
 function SettingsIcon() {
   return (
-    <svg width={18} height={18} viewBox="0 0 18 18" aria-hidden="true">
+    <svg width={14} height={14} viewBox="0 0 18 18" aria-hidden="true">
       <circle cx={9} cy={9} r={3} fill="none" stroke="currentColor" strokeWidth={1.6} />
       <path
         d="M9 2v2M9 14v2M2 9h2M14 9h2M4.1 4.1l1.4 1.4M12.5 12.5l1.4 1.4M13.9 4.1l-1.4 1.4M5.5 12.5l-1.4 1.4"
@@ -106,7 +94,7 @@ function SettingsIcon() {
 
 function OutlinerIcon() {
   return (
-    <svg width={18} height={18} viewBox="0 0 18 18" aria-hidden="true">
+    <svg width={14} height={14} viewBox="0 0 18 18" aria-hidden="true">
       <rect x={2} y={3} width={14} height={12} rx={1.5} fill="none" stroke="currentColor" strokeWidth={1.5} />
       <line x1={9} y1={3} x2={9} y2={15} stroke="currentColor" strokeWidth={1.3} />
       <line x1={4.5} y1={6.5} x2={7} y2={6.5} stroke="currentColor" strokeWidth={1.2} />
@@ -119,15 +107,21 @@ function OutlinerIcon() {
 
 function MenuIcon() {
   return (
-    <svg width={18} height={18} viewBox="0 0 18 18" aria-hidden="true">
-      <line x1={3} y1={4.5} x2={15} y2={4.5} stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
-      <line x1={3} y1={9} x2={15} y2={9} stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
-      <line x1={3} y1={13.5} x2={15} y2={13.5} stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
+    <svg width={20} height={20} viewBox="0 0 20 20" aria-hidden="true">
+      <line x1={4} y1={5.5} x2={16} y2={5.5} stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
+      <circle cx={4} cy={5.5} r={1.3} fill="currentColor" />
+      <circle cx={16} cy={5.5} r={1.3} fill="currentColor" />
+      <line x1={4} y1={10} x2={16} y2={10} stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
+      <circle cx={4} cy={10} r={1.3} fill="currentColor" />
+      <circle cx={16} cy={10} r={1.3} fill="currentColor" />
+      <line x1={4} y1={14.5} x2={16} y2={14.5} stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
+      <circle cx={4} cy={14.5} r={1.3} fill="currentColor" />
+      <circle cx={16} cy={14.5} r={1.3} fill="currentColor" />
     </svg>
   );
 }
 
-/** Single-row carved Song-Ming Rosewood top HUD bar matching v1 `01_map.png`. */
+/** Single-row floating Song-Ming Rosewood top HUD bar matching v1 `01_map.png`. */
 export function TopHudBar({
   transport,
   summary,
@@ -139,10 +133,12 @@ export function TopHudBar({
   busy,
   canImport,
   devMode,
+  compact = false,
   outlinerOpen,
   ledgerOpen,
   observerMode = false,
   hideVitals = false,
+  spiritStoneFormat = "plain",
   worldResetNonce = 0,
   musicWidget,
   onToggleOutliner,
@@ -151,9 +147,13 @@ export function TopHudBar({
   onImportY200,
   onOpenSettings,
   onOpenGameMenu,
+  onOpenWiki,
+  onOpenWindow,
 }: TopHudBarProps) {
   const worldLoaded = summary !== null && summary.living_count > 0;
-  const showMortalVitals = !observerMode && !hideVitals && !(worldLoaded && player === null);
+  const hasEmbodiedPlayer =
+    summary !== null && summary.player_id !== null && summary.player_id.length > 0;
+  const showMortalVitals = !observerMode && !hideVitals && hasEmbodiedPlayer;
   const prevTurnRef = useRef<{ year: number; season: number } | null>(null);
   const lastResetNonceRef = useRef(worldResetNonce);
   useEffect(() => {
@@ -171,8 +171,11 @@ export function TopHudBar({
       prevTurnRef.current = null;
     }
   }, [worldLoaded, worldResetNonce, summary?.year, summary?.season]);
+
   const stonesText =
-    summary !== null ? formatStoneCount(player?.balance_lt ?? summary.player_balance, locale) : "—";
+    summary !== null
+      ? formatStoneCount(player?.balance_lt ?? summary.player_balance, locale, spiritStoneFormat)
+      : "—";
   const life =
     player !== null ? formatLifespanLeft(player.age, player.lifespan_max, locale) : null;
   const cult = formatCultivationHud(player, realmSpecs, locale);
@@ -183,33 +186,98 @@ export function TopHudBar({
   const txBar = (en: string, vi: string, zh: string): string =>
     isPseudo ? pseudoTransform(en) : locale === "vi" ? vi : locale === "zh_CN" ? zh : en;
   const hudAria = txBar("Campaign World HUD", "Giao diện thế giới", "世界界面");
+  const stonesLabel = txBar("Spirit Stones", "Linh thạch", "灵石");
+  const lifespanLabel = txBar("Lifespan", "Thọ nguyên", "寿元");
+  const lifespanDetail =
+    player !== null
+      ? `${Math.floor(player.age)} / ${Math.floor(player.lifespan_max)}`
+      : lifespanLabel;
+  const stonesTip = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: "ui:hud:stones",
+    inlineFallback: buildInlineTooltip("ui:hud:stones", stonesLabel, `${stonesText} — ${txBar("Open Inventory (I)", "Mở Hành trang (I)", "打开行囊 (I)")}`),
+    disabled: !showMortalVitals,
+  });
+  const lifespanTip = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: "ui:hud:lifespan",
+    inlineFallback: buildInlineTooltip("ui:hud:lifespan", lifespanLabel, `${lifespanDetail} — ${txBar("Open Character (C)", "Mở Nhân vật (C)", "打开人物 (C)")}`),
+    disabled: !showMortalVitals,
+  });
+  const cultTip = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: "ui:hud:cultivation",
+    inlineFallback: buildInlineTooltip("ui:hud:cultivation", txBar("Cultivation", "Tu vi", "修为"), `${cult.label}${cult.deltaText ? ` (${cult.deltaText})` : ""}`),
+    disabled: !showMortalVitals,
+  });
+  const dateTip = useTooltipTrigger<HTMLDivElement>({
+    entityKey: "ui:hud:date",
+    inlineFallback: buildInlineTooltip("ui:hud:date", dateText, statusMessage),
+    disabled: observerMode,
+  });
+  const outlinerTip = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: "ui:hud:outliner",
+    inlineFallback: buildInlineTooltip("ui:hud:outliner", txBar("Outliner", "Sổ ghi nhớ", "速览"), txBar("Toggle Outliner (O)", "Sổ ghi nhớ (O)", "切换速览 (O)")),
+    disabled: observerMode,
+  });
+  const settingsTip = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: "ui:hud:settings",
+    inlineFallback: buildInlineTooltip("ui:hud:settings", txBar("Settings", "Cài đặt", "设置"), txBar(`Settings (${locale})`, `Cài đặt (${locale})`, `设置 (${locale})`)),
+  });
+  const wikiTip = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: "ui:hud:wiki",
+    inlineFallback: buildInlineTooltip("ui:hud:wiki", txBar("Wiki", "Bách khoa", "百科"), txBar("Open Dao Codex / Wiki (F1)", "Mở Bách khoa (F1)", "打开百科 (F1)")),
+  });
+  const menuTip = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: "ui:hud:game_menu",
+    inlineFallback: buildInlineTooltip("ui:hud:game_menu", txBar("Game Menu", "Thực đơn trò chơi", "菜单"), txBar("Game Menu (Esc)", "Thực đơn (Esc)", "菜单 (Esc)")),
+  });
+
+  const openVitalTarget = (kind: string): void => {
+    if (onOpenWindow === undefined) return;
+    playUiCue("button_click");
+    onOpenWindow(kind);
+  };
 
   return (
     <>
       <header
-        className="ttd-topbar"
+        className={`ttd-topbar ${compact ? "ttd-topbar-compact" : ""}`}
         aria-label={hudAria}
         data-testid="top-hud-bar"
       >
-        {/* Left vitals cluster matching v1: Spirit Stones | Lifespan | Realm & Cultivation (hidden in Observer/post-death) */}
+        {/* IC-W20-06 Observer Portal Target (replaces mortal vitals & duplicate date cartouche) */}
+        {observerMode && (
+          <div
+            id="ttd-topbar-observer-slot"
+            className="ttd-topbar-observer-slot"
+            data-testid="topbar-observer-slot"
+          />
+        )}
+
+        {/* Left vitals cluster matching v1: Spirit Stones | Lifespan | Stacked Gold Cultivation */}
         {showMortalVitals && (
-          <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flexShrink: 1 }}>
-            <div className="ttd-topbar-vital" title={txBar("Spirit Stones", "Linh thạch", "灵石")}>
-              <img src="/assets/icons/hud/res_linh_thach.png" alt="" style={VITAL_ICON_STYLE} />
+          <div style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0, flexShrink: 1 }}>
+            <button
+              type="button"
+              className="ttd-topbar-vital"
+              {...stonesTip}
+              onClick={() => openVitalTarget("inventory")}
+            >
+              <span className="ttd-topbar-socket" aria-hidden="true">
+                <img src="/assets/icons/hud/res_linh_thach.png" alt="" />
+              </span>
               <span data-testid="hud-stones">{stonesText}</span>
-            </div>
+            </button>
 
             <span className="ttd-topbar-divider" aria-hidden="true" />
 
-            <div
+            <button
+              type="button"
               className="ttd-topbar-vital"
-              title={
-                player !== null
-                  ? `${Math.floor(player.age)} / ${Math.floor(player.lifespan_max)}`
-                  : txBar("Lifespan", "Thọ nguyên", "寿元")
-              }
+              {...lifespanTip}
+              onClick={() => openVitalTarget("character")}
             >
-              <img src="/assets/icons/hud/res_lifespan.png" alt="" style={VITAL_ICON_STYLE} />
+              <span className="ttd-topbar-socket" aria-hidden="true">
+                <img src="/assets/icons/hud/res_lifespan.png" alt="" />
+              </span>
               <span
                 data-testid="hud-lifespan"
                 style={
@@ -222,129 +290,165 @@ export function TopHudBar({
               >
                 {life !== null ? life.text : "—"}
               </span>
-            </div>
+            </button>
 
             <span className="ttd-topbar-divider" aria-hidden="true" />
 
-            <div
-              className="ttd-topbar-vital"
-              style={{ gap: 8, maxWidth: 360, overflow: "hidden" }}
-              title={cult.label}
+            <button
+              type="button"
+              className="ttd-topbar-vital ttd-topbar-vital-cult"
+              {...cultTip}
+              onClick={() => openVitalTarget("character")}
             >
-              <img src="/assets/icons/hud/res_cultivation.png" alt="" style={VITAL_ICON_STYLE} />
-              <span
-                style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                data-testid="hud-cultivation"
-              >
-                {cult.label}
+              <span className="ttd-topbar-socket" aria-hidden="true">
+                <img src="/assets/icons/hud/res_cultivation.png" alt="" />
               </span>
-              {worldLoaded && (
-                <>
+              <span className="ttd-topbar-cult-stack">
+                <span className="ttd-topbar-cult-row">
                   <span
-                    style={CULT_TRACK_STYLE}
+                    style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                    data-testid="hud-cultivation"
+                  >
+                    {cult.label}
+                  </span>
+                  {worldLoaded && cult.deltaText.length > 0 && (
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 2,
+                        fontSize: "var(--ttd-text-caption)",
+                        color: "var(--ttd-delta-pos-wood)",
+                        fontWeight: 600,
+                        flexShrink: 0,
+                      }}
+                    >
+                      <InlineSymbol id="trend_up" size={14} />
+                      <span>{cult.deltaText}</span>
+                    </span>
+                  )}
+                </span>
+                {worldLoaded && (
+                  <span
+                    className="ttd-topbar-cult-track"
                     role="progressbar"
                     aria-label={cult.label}
                     aria-valuenow={cult.pct}
                     aria-valuemin={0}
                     aria-valuemax={100}
                   >
-                    <span
-                      style={{
-                        display: "block",
-                        width: `${cult.pct}%`,
-                        height: "100%",
-                        backgroundColor: "var(--ttd-cult-bar-fill)",
-                      }}
-                    />
+                    <span className="ttd-topbar-cult-fill" style={{ width: `${cult.pct}%` }} />
                   </span>
-                  {cult.deltaText.length > 0 && (
-                    <span
-                      style={{
-                        fontSize: "var(--ttd-text-caption)",
-                        color: "var(--ttd-delta-pos-wood)",
-                        fontWeight: 600,
-                      }}
-                    >
-                      ▲ {cult.deltaText}
-                    </span>
-                  )}
-                </>
-              )}
-            </div>
+                )}
+              </span>
+            </button>
           </div>
         )}
 
-        {/* Center flexible gap showing the Song-Ming carved key-fret meander strip */}
-        <div style={{ flex: 1, minWidth: 16 }} aria-hidden="true" />
+        {/* Center flexible gap showing the carved Greek-key meander strip */}
+        {!observerMode && <div style={{ flex: 1, minWidth: 12 }} aria-hidden="true" />}
 
         {/* Show load CTA cleanly only before a world is imported (or in ?dev=1) */}
         {(!worldLoaded || devMode) && (
           <button
             type="button"
             className="ttd-btn ttd-btn-compact ttd-btn-commit"
+            style={{ minWidth: 140 }}
             disabled={busy || !canImport}
             onClick={() => { playUiCue("button_click"); onImportY200(); }}
             data-testid="btn-import-y200"
           >
-            {busy ? "..." : txBar("Import Y200 World", "Nhập thế giới Y200", "导入 Y200 世界")}
+            {busy
+              ? txBar("Importing…", "Đang nhập…", "正在导入…")
+              : txBar("Import Y200 World", "Nhập thế giới Y200", "导入 Y200 世界")}
           </button>
         )}
 
         {/* Right-center docked Music Player deck matching v1 */}
         {musicWidget !== undefined && <div className="ttd-music-topbar">{musicWidget}</div>}
 
-        {/* Season & Year Cartouche matching v1 */}
-        <div
-          className="ttd-topbar-cartouche"
-          data-testid="stat-year-season"
-          title={statusMessage}
-        >
-          <img
-            src={seasonSrc}
-            alt=""
-            width={22}
-            height={22}
-            style={{ objectFit: "contain", flexShrink: 0 }}
-          />
-          <span>{dateText}</span>
-        </div>
+        {/* Overhanging Season & Year Cartouche (`topbar_cartouche.png`, hidden visually in Observer Mode) */}
+        {observerMode ? (
+          <span className="ttd-sr-only" data-testid="stat-year-season">
+            {dateText}
+          </span>
+        ) : (
+          <div
+            className="ttd-topbar-cartouche"
+            data-testid="stat-year-season"
+            {...dateTip}
+          >
+            <img
+              src={seasonSrc}
+              alt=""
+              width={28}
+              height={28}
+              style={{ objectFit: "contain", flexShrink: 0 }}
+            />
+            <span>{dateText}</span>
+          </div>
+        )}
 
-        {/* Square framed top-right control icons: Outliner, Settings, Game Menu */}
+        {/* Low-profile E2E-safe Outliner & Settings micro-buttons beside v1's prominent [Wiki] + [Menu] */}
+        {!observerMode && (
+          <button
+            type="button"
+            className={`ttd-topbar-icon-btn ttd-topbar-micro-btn ${outlinerOpen ? "ttd-btn-active" : ""}`}
+            aria-label={txBar("Outliner", "Sổ ghi nhớ", "速览")}
+            aria-expanded={outlinerOpen}
+            {...outlinerTip}
+            data-testid="btn-toggle-outliner-bar"
+            onClick={() => { playUiCue("button_click"); onToggleOutliner(); }}
+          >
+            <OutlinerIcon />
+          </button>
+        )}
+
         <button
           type="button"
-          className={`ttd-topbar-icon-btn ${outlinerOpen ? "ttd-btn-active" : ""}`}
-          aria-label={txBar("Outliner", "Sổ ghi nhớ", "速览")}
-          aria-expanded={outlinerOpen}
-          title={txBar("Toggle Outliner (O)", "Sổ ghi nhớ (O)", "切换速览 (O)")}
-          data-testid="btn-toggle-outliner-bar"
-          onClick={() => { playUiCue("button_click"); onToggleOutliner(); }}
-        >
-          <OutlinerIcon />
-        </button>
-
-        <button
-          type="button"
-          className="ttd-topbar-icon-btn"
+          className="ttd-topbar-icon-btn ttd-topbar-micro-btn"
           aria-label={txBar(`Settings (${locale})`, `Cài đặt (${locale})`, `设置 (${locale})`)}
-          title={txBar(`Settings (${locale})`, `Cài đặt (${locale})`, `设置 (${locale})`)}
+          {...settingsTip}
           data-testid="btn-open-settings"
           onClick={() => { playUiCue("button_click"); onOpenSettings(); }}
         >
           <SettingsIcon />
         </button>
 
+        {/* Prominent v1 40x40 [Wiki] and [Game Menu] carved buttons */}
+        <button
+          type="button"
+          className="ttd-topbar-icon-btn"
+          aria-label={txBar("Wiki (F1)", "Bách khoa (F1)", "百科 (F1)")}
+          {...wikiTip}
+          data-testid="btn-open-wiki"
+          onClick={() => {
+            playUiCue("button_click");
+            if (onOpenWiki !== undefined) onOpenWiki();
+            else onOpenWindow?.("wiki");
+          }}
+        >
+          <img
+            src="/assets/icons/ui/win_wiki.png"
+            alt=""
+            width={22}
+            height={22}
+            style={{ objectFit: "contain", display: "block" }}
+          />
+        </button>
+
         <button
           type="button"
           className="ttd-topbar-icon-btn"
           aria-label={txBar("Game Menu", "Thực đơn trò chơi", "菜单")}
-          title={txBar("Game Menu (Esc)", "Thực đơn (Esc)", "菜单 (Esc)")}
+          {...menuTip}
           data-testid="btn-open-game-menu"
           onClick={() => { playUiCue("button_click"); onOpenGameMenu(); }}
         >
           <MenuIcon />
         </button>
 
-        {/* Hidden screen-reader / E2E telemetry metadata (zero visual clutter in player view) */}
+        {/* Hidden screen-reader / E2E telemetry metadata */}
         {!devMode && (
           <div className="ttd-sr-only" aria-hidden="true">
             <span data-testid="hud-status">{statusMessage}</span>

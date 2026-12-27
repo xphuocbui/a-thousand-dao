@@ -1,21 +1,26 @@
 /**
- * Verified v1 Wiki category tabs, exact `entry.category` + slug-set classification
- * (zero brittle `body_markup` substring matching — fixes C05 P1-17 & H09 P0-01),
- * and painted entry icon resolver across all icon directories.
+ * Verified v1 Wiki category tabs, exact `entry.category` + slug-set classification,
+ * v1 term-priority sorting, and painted entry icon resolver across all icon directories.
  *
- * Strictly zero raw `#hex` literals — references CSS custom properties from `rosewood.css`.
+ * Strictly zero raw `#hex` literals — references CSS custom properties from `wiki.css`.
  */
 
 import type { CSSProperties } from "react";
 import type { WikiEntryDto } from "@ttd/bridge-types";
 import { trUiText } from "../../../l10n/ui_text.js";
-import { getWindowL10n, type UiLang } from "../../components/index.js";
+import type { UiLang } from "../../components/panel_styles.js";
+import { getWindowL10n } from "../../components/window_runtime.js";
 import {
   isDocumentColorblind,
   resolveElementIcon,
   resolveItemIcon,
   stableAssetHash,
 } from "../../components/asset_resolvers.js";
+import {
+  V1_GUIDE_ART_PATHS,
+  V1_TERM_ART_PATHS,
+  WIKI_TERMS_PRIORITY_ORDER,
+} from "./wiki_art_maps.js";
 
 export type WikiTabId =
   | "terms"
@@ -72,7 +77,7 @@ export interface WikiTabSpec {
   readonly icon: string;
 }
 
-/** Exact Wiki tabs mapped directly to all 13 canonical backend categories (no client-side post-pagination slicing). */
+/** Exact Wiki tabs mapped directly to all 13 canonical backend categories. */
 export const WIKI_TABS: readonly WikiTabSpec[] = [
   { id: "terms", backendCategory: "glossary", en: "Terms", vi: "Thuật ngữ", zh: "术语", icon: "/assets/icons/ui/win_wiki.png" },
   { id: "traits", backendCategory: "trait", en: "Traits", vi: "Đặc tính", zh: "特质", icon: "/assets/icons/traits/calm.png" },
@@ -84,12 +89,11 @@ export const WIKI_TABS: readonly WikiTabSpec[] = [
   { id: "formations", backendCategory: "formation", en: "Formations", vi: "Trận đồ", zh: "阵图", icon: "/assets/icons/items/diagram_manual.png" },
   { id: "effects", backendCategory: "effect", en: "Effects", vi: "Hiệu ứng", zh: "效果", icon: "/assets/icons/ui/badge_star_dao.png" },
   { id: "guides", backendCategory: "guide", en: "Guides", vi: "Hướng dẫn", zh: "指南", icon: "/assets/icons/buildings/scripture_pavilion.png" },
-  { id: "dao_nodes", backendCategory: "dao_node", en: "Dao Nodes", vi: "Đạo Đồ", zh: "道图节点", icon: "/assets/icons/dao_do/_src/start_hon_don.webp" },
-  { id: "dao_ways", backendCategory: "dao_way", en: "Dao Ways", vi: "Đạo Lộ", zh: "道途", icon: "/assets/icons/dao_do/_src/idea_five_phases_cycle.webp" },
+  { id: "dao_nodes", backendCategory: "dao_node", en: "Dao Nodes", vi: "Đạo Đồ", zh: "道图节点", icon: "/assets/icons/ui/seal_way_keystoned.png" },
+  { id: "dao_ways", backendCategory: "dao_way", en: "Dao Ways", vi: "Đạo Lộ", zh: "道途", icon: "/assets/icons/ui/seal_way_mastered.png" },
   { id: "sects", backendCategory: "sect", en: "Sects", vi: "Tông môn", zh: "宗门", icon: "/assets/icons/ui/win_sect.png" },
 ];
 
-/** Exact glossary leaf slugs for Elements, Ties, Realms, Artifacts, and Formations. */
 export const ELEMENT_GLOSSARY_SLUGS: ReadonlySet<string> = new Set([
   "kim", "moc", "thuy", "hoa", "tho", "bang", "loi", "phong", "huyet", "quang", "am", "hu_khong", "hon_don", "linh_can",
 ]);
@@ -116,7 +120,18 @@ export function wikiSlugLeaf(slug: string): string {
   return (slug.includes("/") ? (slug.split("/").pop() ?? slug) : slug).trim().toLowerCase();
 }
 
-/** Normalizes legacy Wiki deep-link prefixes (e.g. `dao_do/node_42` -> `dao_node/42`, `RC608-P2-35`). */
+/** Pins v1's 11 core glossary terms first when browsing `Terms` without an active search query (`DATA-02`). */
+export function sortTermsByV1Priority(entries: readonly WikiEntryDto[]): WikiEntryDto[] {
+  const rank = new Map<string, number>();
+  WIKI_TERMS_PRIORITY_ORDER.forEach((slug, idx) => rank.set(slug, idx));
+  return [...entries].sort((a, b) => {
+    const ra = rank.get(wikiSlugLeaf(a.slug)) ?? 999;
+    const rb = rank.get(wikiSlugLeaf(b.slug)) ?? 999;
+    return ra - rb;
+  });
+}
+
+/** Normalizes legacy Wiki deep-link prefixes (e.g. `dao_do/node_42` -> `dao_node/42`). */
 export function normalizeWikiSubject(subject: string): string {
   const trimmed = subject.trim();
   const daoNodeMatch = /^dao_do\/node_(\d+)$/i.exec(trimmed);
@@ -126,7 +141,7 @@ export function normalizeWikiSubject(subject: string): string {
   return trimmed;
 }
 
-/** Resolves a deep-link slug prefix (`"herb/foo"`, `"dao_way/am"`, `"guides/x"`) into a backend category. */
+/** Resolves a deep-link slug prefix into a backend category. */
 export function resolveDeepLinkCategory(subject: string): WikiBackendCategory | null {
   const normalized = normalizeWikiSubject(subject);
   if (!normalized.includes("/")) return null;
@@ -184,18 +199,25 @@ export function classifyWikiEntry(entry: WikiEntryDto): WikiTabId {
 }
 
 const TERM_ICON_BY_SLUG: Readonly<Record<string, string>> = {
-  linh_thach: "/assets/icons/hud/res_linh_thach.png",
-  linh_khi: "/assets/icons/buildings/qi_channel.png",
-  tu_vi: "/assets/icons/hud/res_cultivation.png",
-  tho_nguyen: "/assets/icons/hud/res_lifespan.png",
-  dot_pha: "/assets/icons/items/pill_truc_co_dan.png",
-  binh_canh: "/assets/icons/ui/badge_lock_brass.png",
-  dong_phu: "/assets/icons/ui/win_abode.png",
-  mua: "/assets/icons/hud/season_spring.png",
-  dao_do: "/assets/icons/dao_do/_src/start_hon_don.webp",
-  the_way: "/assets/icons/dao_do/_src/idea_five_phases_cycle.webp",
-  thien_thu: "/assets/icons/ui/win_codex.png",
-  van_dinh_bang: "/assets/icons/ui/win_rankings.png",
+  ...V1_TERM_ART_PATHS,
+  thien_dinh: "/assets/icons/ui/seal_thien_dao.png",
+  tu_dinh: "/assets/icons/ui/badge_watch_star_double.png",
+  linh_can: "/assets/icons/symbols/elem_hon_don.png",
+  phap_bao: "/assets/icons/symbols/sym_artifact.png",
+  cong_phap: "/assets/icons/items/cong_phap_kim.png",
+  luyen_bao: "/assets/icons/symbols/sym_forge.png",
+  luyen_dan: "/assets/icons/symbols/sym_alchemy.png",
+  tran_phap: "/assets/icons/symbols/sym_formation.png",
+  phu_luc: "/assets/icons/symbols/sym_talisman.png",
+  khi_huyet: "/assets/icons/symbols/sym_hp.png",
+  linh_luc: "/assets/icons/symbols/sym_qi.png",
+  than_thuc: "/assets/icons/symbols/sym_than_thuc.png",
+  co_duyen: "/assets/icons/symbols/sym_karma.png",
+  ky_ngo: "/assets/icons/ui/badge_star_dao.png",
+  khi_dao: "/assets/icons/symbols/sym_artifact.png",
+  chan_truyen_bi_tich: "/assets/icons/symbols/sym_scroll.png",
+  tang_luyen_khi: "/assets/icons/symbols/realm_luyen_khi.png",
+  tang_cong_phap: "/assets/icons/items/cong_phap_hoa.png",
   thien_nguyen: "/assets/icons/ui/win_provinces.png",
   thien_nguyen_calendar: "/assets/icons/hud/season_autumn.png",
   bac_than_uoc: "/assets/icons/ui/sect_founded.png",
@@ -203,8 +225,7 @@ const TERM_ICON_BY_SLUG: Readonly<Record<string, string>> = {
   thien_kiep: "/assets/icons/ui/medallion_battle_clash.png",
   be_quan: "/assets/icons/buildings/meditation_chamber.png",
   bi_canh: "/assets/icons/ui/win_places.png",
-  dao_van: "/assets/icons/dao_do/_src/effect_before_heaven.webp",
-  dao_nguyen: "/assets/icons/dao_do/_src/idea_yin_and_yang.webp",
+  dao_van: "/assets/icons/ui/badge_star_dao.png",
   tam_ma: "/assets/icons/ui/tp_dao_tam.png",
   dan_doc: "/assets/icons/ui/badge_lock_brass.png",
   ngo_tinh: "/assets/icons/ui/tp_ngo_tinh.png",
@@ -236,16 +257,16 @@ const ART_ICON_POOL: readonly string[] = [
   "/assets/icons/arts/art_bell_of_waking.png",
 ];
 
-const DAO_DO_SRC_POOL: readonly string[] = [
-  "/assets/icons/dao_do/_src/start_hon_don.webp",
-  "/assets/icons/dao_do/_src/effect_before_heaven.webp",
-  "/assets/icons/dao_do/_src/idea_five_phases_cycle.webp",
-  "/assets/icons/dao_do/_src/keystone_hidden_moon.webp",
-  "/assets/icons/dao_do/_src/keystone_rising_tide.webp",
-  "/assets/icons/dao_do/_src/idea_sword_intent.webp",
-  "/assets/icons/dao_do/_src/idea_water_trigram.webp",
-  "/assets/icons/dao_do/_src/idea_earth_veins.webp",
-  "/assets/icons/dao_do/_src/idea_five_metals.webp",
+const DAO_DO_ICON_POOL: readonly string[] = [
+  "/assets/icons/ui/seal_way_glimpsed.png",
+  "/assets/icons/ui/seal_way_keystoned.png",
+  "/assets/icons/ui/seal_way_mastered.png",
+  "/assets/icons/ui/badge_star_dao.png",
+  "/assets/icons/ui/seal_thien_dao.png",
+  "/assets/icons/symbols/elem_hon_don.png",
+  "/assets/icons/symbols/elem_kim.png",
+  "/assets/icons/symbols/elem_thuy.png",
+  "/assets/icons/symbols/elem_tho.png",
 ];
 
 const TRAIT_POOL: readonly string[] = [
@@ -266,14 +287,18 @@ export function resolveWikiEntryIcon(
   colorblind = isDocumentColorblind(),
 ): string {
   const leaf = wikiSlugLeaf(entry.slug);
+  const cat = entry.category.toLowerCase();
+  if (cat === "guide") {
+    const guideIcon = V1_GUIDE_ART_PATHS[leaf];
+    if (guideIcon !== undefined) return guideIcon;
+  }
   const direct = TERM_ICON_BY_SLUG[leaf];
   if (direct !== undefined) return direct;
 
   const h = stableAssetHash(entry.slug);
-  const cat = entry.category.toLowerCase();
   if (cat === "sect") return "/assets/icons/ui/win_sect.png";
   if (cat === "dao_node" || cat === "dao_way") {
-    return DAO_DO_SRC_POOL[h % DAO_DO_SRC_POOL.length] ?? "/assets/icons/dao_do/_src/start_hon_don.webp";
+    return DAO_DO_ICON_POOL[h % DAO_DO_ICON_POOL.length] ?? "/assets/icons/ui/seal_way_keystoned.png";
   }
   if (cat === "art") {
     return ART_ICON_POOL[h % ART_ICON_POOL.length] ?? "/assets/icons/arts/art_blade_sword_rain.png";
@@ -293,10 +318,20 @@ export function resolveWikiEntryIcon(
     return TRAIT_POOL[h % TRAIT_POOL.length] ?? "/assets/icons/traits/calm.png";
   }
   if (tabId === "ties") {
-    if (leaf.includes("su_phu") || leaf.includes("master")) return "/assets/icons/ties/master.png";
-    if (leaf.includes("do_nhi") || leaf.includes("disciple")) return "/assets/icons/ties/disciple.png";
+    if (leaf.includes("su_phu") || leaf.includes("master") || leaf.includes("tien_boi")) return "/assets/icons/ties/master.png";
+    if (leaf.includes("do_nhi") || leaf.includes("chan_truyen_de_tu") || leaf.includes("disciple") || leaf.includes("van_boi") || leaf.includes("tieu_huu")) {
+      return "/assets/icons/ties/disciple.png";
+    }
     if (leaf.includes("dao_lu")) return "/assets/icons/ties/dao_lu.png";
     if (leaf.includes("dong_mon")) return "/assets/icons/ties/companion.png";
+    if (leaf.includes("su_huynh") || leaf.includes("su_ty") || leaf.includes("su_de") || leaf.includes("su_muoi") || leaf.includes("kin")) {
+      return "/assets/icons/ties/kin.png";
+    }
+    if (leaf.includes("dao_huu") || leaf.includes("ket_nghia")) return "/assets/icons/ties/ket_nghia.png";
+    if (leaf.includes("rival")) return "/assets/icons/ties/rival.png";
+    if (leaf.includes("debt")) return "/assets/icons/ties/debt.png";
+    if (leaf.includes("enmity")) return "/assets/icons/ties/enmity.png";
+    if (leaf.includes("feud")) return "/assets/icons/ties/feud.png";
     return "/assets/icons/ties/friend.png";
   }
   if (tabId === "artifacts") return resolveItemIcon(leaf, entry.title, null, null);
@@ -304,35 +339,148 @@ export function resolveWikiEntryIcon(
   return "/assets/icons/ui/win_wiki.png";
 }
 
-/** Shared dark-wood brass-rimmed square icon socket matching `07_wiki.png`. */
+/** Shared dark-wood brass-rimmed square icon socket matching `v1/20_wiki.png` (`44px` outer / `38px` art). */
 export function wikiIconSocketStyle(size: number): CSSProperties {
   return {
     width: size,
     height: size,
     flexShrink: 0,
-    borderRadius: 4,
-    border: "1.5px solid var(--ttd-brass-line)",
-    backgroundColor: "var(--ttd-lacquer-deep)",
+    borderRadius: 3,
+    border: "1px solid var(--ttd-wiki-brass)",
+    backgroundColor: "var(--ttd-wiki-socket-bg)",
+    padding: 2,
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
-    boxShadow: "inset 0 1px 2px var(--ttd-shadow)",
+    boxSizing: "border-box",
+    boxShadow: "inset 0 1px 2px var(--ttd-wiki-shadow)",
   };
 }
 
-/** Jade-framed numeric pill badge matching `07_wiki.png` header & section counts. */
+/** Jade-framed numeric pill badge matching `v1/20_wiki.png` header & section counts. */
 export const WIKI_JADE_PILL_STYLE: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   gap: 4,
-  padding: "1px 8px",
+  padding: "2px 8px",
   borderRadius: 3,
-  border: "1px solid var(--ttd-sepia-line)",
-  backgroundColor: "var(--ttd-parchment-light)",
-  color: "var(--ttd-ink-dark)",
+  border: "1px solid var(--ttd-wiki-sepia)",
+  backgroundColor: "var(--ttd-wiki-tile)",
+  color: "var(--ttd-wiki-ink)",
   fontSize: "var(--ttd-text-compact)",
   fontWeight: 700,
   fontVariantNumeric: "tabular-nums",
   whiteSpace: "nowrap",
 };
+
+/** Left `CONTENTS` sidebar card matching `v1/20_wiki.png`. */
+export const WIKI_CONTENTS_SIDEBAR_STYLE: CSSProperties = {
+  display: "flex",
+  flexDirection: "column",
+  gap: 3,
+  padding: 6,
+  borderRadius: 2,
+  border: "1px solid var(--ttd-wiki-sepia)",
+  backgroundColor: "var(--ttd-wiki-ground)",
+};
+
+/** Spacious parchment term card matching `v1/20_wiki.png`. */
+export const WIKI_ENTRY_PILL_STYLE: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 7,
+  minHeight: 54,
+  padding: "4px 8px 4px 6px",
+  borderRadius: 3,
+  borderTop: "1px solid var(--ttd-wiki-sepia-soft)",
+  borderLeft: "1px solid var(--ttd-wiki-sepia-soft)",
+  borderRight: "1px solid var(--ttd-wiki-sepia-soft)",
+  borderBottom: "2px solid var(--ttd-wiki-sepia-soft)",
+  backgroundColor: "var(--ttd-wiki-tile)",
+  color: "var(--ttd-wiki-link)",
+  fontFamily: "var(--ttd-font-body)",
+  fontSize: "var(--ttd-text-small)",
+  fontWeight: 400,
+  textAlign: "left",
+  cursor: "pointer",
+  maxWidth: "100%",
+};
+
+export type ArtifactSubFilterId =
+  | "all"
+  | "gear"
+  | "pills"
+  | "herbs"
+  | "materials"
+  | "talismans"
+  | "recipes"
+  | "treasures";
+
+export type TraitSubFilterId =
+  | "all"
+  | "innate"
+  | "cultivation"
+  | "combat"
+  | "social"
+  | "craft"
+  | "other";
+
+export interface WikiSubFilterOption<T extends string> {
+  readonly id: T;
+  readonly en: string;
+  readonly vi: string;
+  readonly zh: string;
+}
+
+export const ARTIFACT_SUB_FILTERS: readonly WikiSubFilterOption<ArtifactSubFilterId>[] = [
+  { id: "all", en: "All", vi: "Tất cả", zh: "全部" },
+  { id: "gear", en: "Gear", vi: "Pháp khí", zh: "法器" },
+  { id: "pills", en: "Pills", vi: "Đan dược", zh: "丹药" },
+  { id: "herbs", en: "Herbs", vi: "Linh thảo", zh: "灵草" },
+  { id: "materials", en: "Materials", vi: "Vật liệu", zh: "材料" },
+  { id: "talismans", en: "Talismans", vi: "Phù lục", zh: "符箓" },
+  { id: "recipes", en: "Recipes", vi: "Đan phương", zh: "丹方" },
+  { id: "treasures", en: "Treasures", vi: "Kỳ bảo", zh: "奇宝" },
+];
+
+export const TRAIT_SUB_FILTERS: readonly WikiSubFilterOption<TraitSubFilterId>[] = [
+  { id: "all", en: "All", vi: "Tất cả", zh: "全部" },
+  { id: "innate", en: "Innate", vi: "Thiên phú", zh: "天赋" },
+  { id: "cultivation", en: "Cultivation", vi: "Tu luyện", zh: "修行" },
+  { id: "combat", en: "Combat", vi: "Chiến đấu", zh: "斗法" },
+  { id: "social", en: "Social", vi: "Giao tế", zh: "社交" },
+  { id: "craft", en: "Craft", vi: "Luyện chế", zh: "百艺" },
+  { id: "other", en: "Other", vi: "Khác", zh: "其他" },
+];
+
+/** Classifies an `item` / `named_item` wiki entry into an `Artifacts` sub-category filter chip (`W21-11-06`). */
+export function classifyArtifactSubFilter(entry: Pick<WikiEntryDto, "slug" | "title">): Exclude<ArtifactSubFilterId, "all"> {
+  const s = entry.slug.toLowerCase();
+  const prefix = s.includes("/") ? (s.split("/")[0] ?? "") : "";
+  const leaf = wikiSlugLeaf(entry.slug);
+  if (prefix === "herb" || /_(?:thao|hoa|lien|chi|sam|qua|dang|truc|diep|lan)$/.test(leaf)) return "herbs";
+  if (prefix === "recipe" || leaf.startsWith("recipe_") || leaf.includes("_recipe") || leaf.includes("phuong")) return "recipes";
+  if (prefix === "talisman" || leaf.startsWith("talisman_") || leaf.includes("phu_bao") || /_phu$/.test(leaf)) return "talismans";
+  if (prefix === "material" || /(?:thach|thiet|ngoc|dong|cot|bi|tinh|sa|khoang|moc)$/.test(leaf)) return "materials";
+  if (leaf.startsWith("pill_") || /(?:_dan|_hoan)$/.test(leaf)) return "pills";
+  if (prefix === "treasure" || leaf.includes("treasure") || leaf.includes("di_bao") || leaf.includes("co_bao") || leaf.includes("named_")) return "treasures";
+  return "gear";
+}
+
+/** Classifies a `trait` wiki entry into a `Traits` sub-category filter chip (`W21-11-06`). */
+export function classifyTraitSubFilter(entry: Pick<WikiEntryDto, "slug" | "title" | "body_markup">): Exclude<TraitSubFilterId, "all"> {
+  const hay = `${entry.slug} ${entry.title}`.toLowerCase();
+  if (/(alchem|forge|refin|craft|talisman|formation|luyen|dan|phu|tran|khi_dao)/.test(hay)) return "craft";
+  if (/(brave|fierce|sword|blade|combat|duel|battle|martial|killer|war|chien|kiem|dao_khach|blood)/.test(hay)) return "combat";
+  if (/(cultivat|meditat|qi|dao|mind|insight|focus|calm|scholar|quick_mind|tu_vi|ngo_tinh|linh)/.test(hay)) return "cultivation";
+  if (/(social|charm|kind|generous|loyal|sect|elder|diplomat|merchant|greedy|envious|deceit|honest|giao|tinh)/.test(hay)) return "social";
+  if (/(born|innate|body|root|spirit_root|physique|bloodline|talent|genie|luck|fate|thien|can_cot|khi_van)/.test(hay)) return "innate";
+  return "other";
+}
+
+/** Returns true when `value` matches one of the 13 canonical `WikiTabId`s. */
+export function isWikiTabId(value: string | undefined): value is WikiTabId {
+  if (value === undefined) return false;
+  return WIKI_TABS.some((t) => t.id === value);
+}

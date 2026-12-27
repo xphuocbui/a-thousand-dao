@@ -219,6 +219,7 @@ fn rc14_5a_01_pending_event_and_mercy_guard_split() -> Result<(), String> {
                 pill_item_id: None,
                 use_talisman: false,
                 burn_life: None,
+                confirm_bare: None,
             },
         ),
         "event_waiting",

@@ -121,7 +121,7 @@ describe("Wave 13 8A RC608-P1-05 / Wave 14 RC8A-P1-02: Escape precedence & guard
     for (const rel of [
       "ui/shell/WindowIconRail.tsx",
       "ui/hud/AlertRow.tsx",
-      "ui/hud/ObserverHudSuite.tsx",
+      "ui/hud/ObserverWatchlistPopover.tsx",
     ]) {
       const src = fs.readFileSync(path.join(SRC, rel), "utf8");
       assert.ok(

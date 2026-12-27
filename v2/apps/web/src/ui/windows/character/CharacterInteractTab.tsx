@@ -37,6 +37,7 @@ import {
   type InteractVerbCategoryId,
   type NpcInteractVerbEntry,
 } from "./character_interact_catalog.js";
+import { CharacterInteractParamBar } from "./CharacterInteractParamBar.js";
 
 let duelCounter = 0;
 
@@ -121,6 +122,8 @@ export function CharacterInteractTab({
 }: CharacterInteractTabProps) {
   const [activeCategory, setActiveCategory] = useState<"all" | InteractVerbCategoryId>("all");
   const [armedVerbId, setArmedVerbId] = useState<string | null>(null);
+  const [paramVerb, setParamVerb] = useState<NpcInteractVerbEntry | null>(null);
+  const [natalConfirmItemId, setNatalConfirmItemId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [status, setStatus] = useState<WindowCommandResult | null>(null);
   const [coResideOverride, setCoResideOverride] = useState<boolean | null>(null);
@@ -131,6 +134,8 @@ export function CharacterInteractTab({
     setStatus(null);
     setCoResideOverride(null);
     setArmedVerbId(null);
+    setParamVerb(null);
+    setNatalConfirmItemId(null);
   }, [data.person_id]);
 
   const liveCoResiding = coResideOverride ?? data.co_residing;
@@ -154,23 +159,35 @@ export function CharacterInteractTab({
     }
   };
 
-  const runCatalogVerb = async (verb: NpcInteractVerbEntry): Promise<void> => {
+  const runCatalogVerb = async (verb: NpcInteractVerbEntry, noteOverride?: string | null): Promise<void> => {
     const reqPersonId = data.person_id;
+    const finalNote = noteOverride !== undefined ? noteOverride : (verb.defaultNote ?? null);
     setBusyId(verb.id);
     setArmedVerbId(null);
     setStatus(null);
     const res = await dispatchWindowCommand(
-      buildInteractNpcCommand(data.person_id, verb.id, verb.defaultNote ?? null),
+      buildInteractNpcCommand(data.person_id, verb.id, finalNote),
     );
     if (activePersonIdRef.current !== reqPersonId) return;
     setBusyId(null);
     setStatus(res);
-    if (res.ok) onRefetch();
+    if (res.ok) {
+      setNatalConfirmItemId(null);
+      setParamVerb(null);
+      onRefetch();
+      if (verb.id === "trade") navigateToWindow("barter", data.person_id);
+    } else if (verb.id === "trade_curio" && res.errorCode === "natal_confirm_required" && finalNote !== null && !finalNote.startsWith("confirm:")) {
+      setNatalConfirmItemId(finalNote);
+    }
   };
 
   const visibleVerbs = activeCategory === "all"
     ? NPC_INTERACTION_CATALOG
     : NPC_INTERACTION_CATALOG.filter((v) => v.category === activeCategory);
+  const catalogHasAskWork = NPC_INTERACTION_CATALOG.some((v) => v.id === "work");
+  const visibleSpecialActions = catalogHasAskWork
+    ? SPECIAL_ACTIONS.filter((a) => a.id !== "ask_work")
+    : SPECIAL_ACTIONS;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }} data-testid="character-interact-tab">
@@ -216,7 +233,7 @@ export function CharacterInteractTab({
             {data.sect_id !== null && /^s\d+$/i.test(data.sect_id) ? (
               <>
                 <EntityLink entityKey={data.sect_id} label={data.sect_name ?? data.sect_id} targetKind="sect" />
-                {data.sect_rank !== null && data.sect_rank !== "none" ? ` · ${formatSectRank(data.sect_rank)}` : ""}
+                {data.sect_rank !== null && data.sect_rank !== "none" ? ` · ${formatSectRank(data.sect_rank, lang)}` : ""}
               </>
             ) : (
               trChar(lang, "Loose Cultivator", "Tán tu", "散修")
@@ -312,7 +329,7 @@ export function CharacterInteractTab({
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-              {SPECIAL_ACTIONS.map((act) => {
+              {visibleSpecialActions.map((act) => {
                 const label =
                   act.id === "dao_lu_coreside"
                     ? liveCoResiding
@@ -359,18 +376,42 @@ export function CharacterInteractTab({
               ))}
             </div>
 
+            {paramVerb !== null && (
+              <CharacterInteractParamBar
+                key={paramVerb.id}
+                verb={paramVerb}
+                target={data}
+                lang={lang}
+                busy={locked || busyId !== null}
+                natalConfirmItemId={natalConfirmItemId}
+                onSubmit={(note) => void runCatalogVerb(paramVerb, note)}
+                onCancel={() => {
+                  setParamVerb(null);
+                  setNatalConfirmItemId(null);
+                }}
+              />
+            )}
+
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 5 }}>
               {visibleVerbs.map((verb) => {
                 const isArmed = armedVerbId === verb.id;
+                const isParamOpen = paramVerb?.id === verb.id;
                 const label = trChar(lang, verb.en, verb.vi, verb.zh);
+                const needsPicker = verb.paramKind !== undefined && verb.paramKind !== "trade";
                 return (
                   <button
                     key={verb.id}
                     type="button"
-                    className={`ttd-btn ttd-btn-compact ${isArmed || verb.danger ? "ttd-btn-commit" : ""}`}
+                    className={`ttd-btn ttd-btn-compact ${isArmed || isParamOpen || verb.danger ? "ttd-btn-commit" : ""}`}
                     disabled={locked || busyId !== null}
                     data-testid={`btn-interact-${verb.id}`}
                     onClick={() => {
+                      if (needsPicker) {
+                        setArmedVerbId(null);
+                        setNatalConfirmItemId(null);
+                        setParamVerb(isParamOpen ? null : verb);
+                        return;
+                      }
                       if (verb.confirm && !isArmed) {
                         setArmedVerbId(verb.id);
                         return;

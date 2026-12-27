@@ -5,11 +5,12 @@
 
 pub mod admission;
 pub mod beasts;
-mod death_events;
+pub(crate) mod death_events;
 pub mod duels;
+pub mod s2_bt_helpers;
 pub mod s2_intake;
 pub mod s2_people;
-mod traits_grant;
+pub(crate) mod traits_grant;
 
 use serde_json::json;
 use sim_core::{IdKey, PersonId, SimResult};
@@ -215,15 +216,24 @@ pub fn npc_death(db: &mut WorldDb, req: &DeathRequest<'_>) -> SimResult<Option<P
 
 /// Tick-pipeline death settlement (`S5_duels`, `S8.3` arcs & colocation): defers non-old-age
 /// Hóa Thần (`realm_index >= 4`) heirless estates strictly for `S10b` `ht_fall` ruin diversion
-/// (`IC-W15-M2-05`). Suppresses duplicate `"tick_death"` on agency duel causes that emit their
-/// own lethal chronicle events.
+/// (`IC-W15-M2-05`). Emits `"tick_death"` ONLY for natural `"old_age"` deaths (`RC16-3B-P2-03`).
 pub fn npc_death_deferred(db: &mut WorldDb, req: &DeathRequest<'_>) -> SimResult<Option<PersonId>> {
-    let emit_tick_death = !matches!(req.cause_key, "arc_duel" | "coloc_duel");
+    let emit_tick_death = req.cause_key == "old_age";
     npc_death_inner(db, req, None, true, emit_tick_death)
 }
 
 /// Internal deferred death entry for `S5_duels` which immediately logs `"tick_duel_kill"`.
 pub(crate) fn npc_death_deferred_silent(
+    db: &mut WorldDb,
+    req: &DeathRequest<'_>,
+) -> SimResult<Option<PersonId>> {
+    npc_death_inner(db, req, None, true, false)
+}
+
+/// Internal war-casualty death entry (`RC16-3B-P1-02`): defers heirless non-sect Hóa Thần estates,
+/// emits `0` `"tick_death"` events (preventing `S10b` double-count), and routes active-sect spirit
+/// stones to the sect treasury instead of personal heirs (`sect_politics.gd:3112`).
+pub(crate) fn npc_death_war(
     db: &mut WorldDb,
     req: &DeathRequest<'_>,
 ) -> SimResult<Option<PersonId>> {
@@ -294,16 +304,25 @@ fn npc_death_inner(
     }
 
     // Drain dead NPC (or detached former player) purse cleanly via `economy::settle_death`.
-    // `IC-W15-M2-05`: defer Hóa Thần (`realm_index >= 4`) non-old-age heirless estates ONLY on
-    // tick-pipeline paths (`npc_death_deferred`), settling immediately on mid-season `npc_death`.
-    let defer_ht_estate =
-        allow_defer_ht && !is_beast && realm_index >= 4 && req.cause_key != "old_age";
+    // `IC-W15-M2-05` / `RC16-3B-P1-02` / `RC16-3B-P2-03`: defer Hóa Thần (`realm_index >= 4`)
+    // non-old-age heirless estates ONLY on live continent worlds (`w_meta.is_some()`), and pass
+    // `heir = None` for war deaths so active-sect members revert stones to sect treasury.
+    let defer_ht_estate = allow_defer_ht
+        && db.world.w_meta.is_some()
+        && !is_beast
+        && realm_index >= 4
+        && req.cause_key != "old_age";
+    let stone_heir = if req.cause_key == "war" {
+        None
+    } else {
+        chosen_heir.or(target_player)
+    };
     if !is_beast && db.ledger.balance(&Holder::Npc(pid)) > 0.0 {
         let _ = crate::economy::settle_death(
             db,
             crate::economy::economy_config(),
             pid,
-            chosen_heir.or(target_player),
+            stone_heir,
             defer_ht_estate,
         );
     } else if is_beast && estate > 0.0 {
@@ -427,9 +446,7 @@ fn npc_death_inner(
                     it.lost = Some(true);
                     it.lost_since = Some(i64::from(req.year));
                 }
-                if let Some(ref dp) = drop_place {
-                    let _ = db.set_item_owner(iid, Some(dp.clone()));
-                }
+                let _ = db.set_item_owner(iid, drop_place.clone());
             }
         }
     }

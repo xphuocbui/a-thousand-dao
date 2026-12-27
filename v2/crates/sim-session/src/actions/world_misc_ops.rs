@@ -400,12 +400,24 @@ pub(super) fn op_enter_tournament(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Rep
             track_telemetry: false,
             setup: Setup::default(),
         };
-        Some(run_fight(&pa, &pb, &k, seed, &opts).win_code() == "A")
+        let res = run_fight(&pa, &pb, &k, seed, &opts);
+        Some((
+            res.win_code() == "A",
+            res.a_end.life_cost_years,
+            res.b_end.life_cost_years,
+        ))
     });
-    let player_won = bout.unwrap_or_else(|| {
+    let (player_won, a_life_cost, b_life_cost) = bout.unwrap_or_else(|| {
         let power = |id| ctx.db.people.get(id).and_then(|p| p.power).unwrap_or(100.0);
-        power(pid) >= power(oid)
+        (power(pid) >= power(oid), 0.0, 0.0)
     });
+    // RC16-5A-13 / RC16-5A-31: apply `SideEnd.life_cost_years` and raise `on_fight_end`.
+    crate::actions::combat_settle::apply_combat_life_cost(ctx.db, pid, a_life_cost);
+    crate::actions::combat_settle::apply_combat_life_cost(ctx.db, oid, b_life_cost);
+    if let Some(p) = ctx.db.people.get_mut(pid) {
+        p.extras
+            .insert("pending_fight_end_hook".to_owned(), Value::Bool(true));
+    }
     let abs_season = ctx.abs_season();
     let outcome = resolve_player_tournament_challenge_with_claims(
         ctx.db,
@@ -499,6 +511,6 @@ pub(super) fn op_quest_ask_work(
     }
     ack(
         "quest_ask_work",
-        format!("offered quest '{}' ({})", offer.title, offer.id),
+        crate::actions::story_ack_l10n::quest_offer_ack_msg(ctx.locale, &offer.title),
     )
 }

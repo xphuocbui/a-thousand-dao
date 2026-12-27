@@ -55,7 +55,7 @@ co_residing: boolean,
 /**
  * Counterparty age in years when known.
  */
-target_age: number | null, 
+target_age?: number | null, 
 /**
  * True when counterparty is a disciple of the subject person.
  */
@@ -71,4 +71,16 @@ target_sect_id?: string | null,
 /**
  * True when pinning this tie conflicts with an existing pinned tie slot.
  */
-has_conflicting_pin: boolean, };
+has_conflicting_pin: boolean, 
+/**
+ * True when the counterparty is physically colocated at the same place as the subject (`IC-W16-M1-02`).
+ */
+colocated: boolean, 
+/**
+ * Counterparty gender/sex token when known (`IC-W16-M1-10`).
+ */
+sex?: string | null, 
+/**
+ * Counterparty resolved portrait asset path when available (`IC-W16-M1-10`).
+ */
+portrait_path?: string | null, };

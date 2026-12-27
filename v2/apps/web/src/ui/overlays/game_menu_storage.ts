@@ -517,14 +517,36 @@ export async function saveNamedSlotFromHost(
   label: string,
   year: number,
   season: number,
+  seed = "0",
+  rollbackFn?: (slotId: string) => Promise<unknown>,
 ): Promise<boolean> {
   const reply = await postFn(slotId, label);
   if (reply.kind !== "save_snapshot" || typeof reply.ttd2_base64 !== "string") return false;
   const meta: SaveSlotDto = {
-    slot_id: slotId, label, year, season, seed: "0",
+    slot_id: slotId, label, year, season, seed: seed.length > 0 ? seed : "0",
     byte_len: base64ByteLength(reply.ttd2_base64), schema_version: 1, is_autosave: isAutosaveSlotId(slotId),
   };
   const wr = await writeOpfsSlot(slotId, reply.ttd2_base64, meta);
-  if (!isDesktopIpcAvailable() && wr.ok) MEMORY_SLOT_STORE.set(slotId, { base64: reply.ttd2_base64, slot: meta });
-  return wr.ok;
+  if (!wr.ok) {
+    if (rollbackFn !== undefined) {
+      await rollbackFn(slotId).catch(() => undefined);
+    }
+    return false;
+  }
+  if (!isDesktopIpcAvailable()) MEMORY_SLOT_STORE.set(slotId, { base64: reply.ttd2_base64, slot: meta });
+  return true;
 }
+
+/** Hotkey reference rows displayed in `GameMenuOverlay` Help tab. */
+export const GAME_MENU_HOTKEY_ROWS: ReadonlyArray<readonly [string, string, string, string]> = [
+  ["C / I / S", "Character / Items / Sect", "Nhân vật / Hành trang / Tông môn", "人物 / 行囊 / 宗门"],
+  ["P / V / M", "Places / Provinces / Market", "Địa điểm / Châu quận / Phường thị", "地点 / 州郡 / 坊市"],
+  ["R / J / N", "Relationships / Quests / News", "Nhân duyên / Nhiệm vụ / Tin tức", "关系 / 任务 / 消息"],
+  ["K / L / X", "Rankings / World Legends / Codex", "Xếp hạng / Truyền kỳ / Điển tịch", "排行 / 世间传说 / 图鉴"],
+  ["D", "Dao Do Constellation & 301-Way", "Đạo Đồ & Tam Bách Nhất Đạo", "道图与三百一道"],
+  ["A / U / F / T", "Abode / Auction / Refining / Talismans", "Động phủ / Đấu giá / Luyện bảo / Phù lục", "洞府 / 拍卖 / 炼宝 / 符箓"],
+  ["B / E / O", "Beasts / Economy / Outliner", "Linh thú / Kinh tế / Sổ ghi nhớ", "灵兽 / 经济 / 速览"],
+  ["G", "God Mode (Observer Mode)", "Thiên Đạo (Quan Sát)", "天道权能（观想模式）"],
+  ["Q / F2", "Inspect tooltip on selected focus", "Xem chú giải mục đang chọn", "查看当前焦点提示"],
+  ["F1 / Esc", "Wiki / Unwind or Game Menu", "Bách khoa / Đóng tầng hoặc Thực đơn", "百科 / 返回或菜单"],
+];

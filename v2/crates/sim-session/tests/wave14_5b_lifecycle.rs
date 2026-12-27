@@ -305,11 +305,16 @@ fn rc14_5b_30_new_game_carryover_profile_preserves_meta_progress() -> TestRes {
             root_id: "balanced".to_owned(),
             observer_start: false,
             storyteller_preset: "standard".to_owned(),
+            playthrough_mode: None,
+            birth_mode: None,
+            tribulation_enabled: None,
+            gender: None,
         },
     )?;
     assert!(matches!(ng, Reply::WorldSummary(_)));
-    assert_eq!(host.session().karma, 777);
-    assert_eq!(host.session().past_ties.len(), 1);
+    // RC16-5B-04: per-world karma & past_ties reset on NewGame; clean account codex/achievements carry over.
+    assert_ne!(host.session().karma, 777);
+    assert!(host.session().past_ties.is_empty());
     assert!(host.session().knowledge.contains_key("recipes"));
     assert!(
         host.session()
@@ -319,8 +324,8 @@ fn rc14_5b_30_new_game_carryover_profile_preserves_meta_progress() -> TestRes {
     Ok(())
 }
 
-/// `RC14-5C-37`: `detect_blocker` aligns with `views/lifecycle_modals.rs` priority
-/// `[life_over, event, mercy, tribulation, way_glimpse, perk, auction]`.
+/// `RC14-5C-37` / `RC16-5B-09` (`IC-W16-M3-INT-01`): `detect_blocker` aligns with canonical oracle
+/// modal priority `[life_over, perk, way_glimpse, tribulation, event, mercy, auction]`.
 #[test]
 fn rc14_5c_37_detect_blocker_matches_canonical_modal_priority() -> TestRes {
     let mut host = load_y200_host(false)?;
@@ -330,8 +335,8 @@ fn rc14_5c_37_detect_blocker_matches_canonical_modal_priority() -> TestRes {
     let out = host.step_with_observer(false, "cultivate", None);
     assert_eq!(
         out.blocker.as_ref().map(|b| b.kind.as_str()),
-        Some("event"),
-        "pending_event must outrank pending_way_glimpse and pending_perk_offer"
+        Some("perk"),
+        "IC-W16-M3-INT-01: pending_perk_offer must outrank pending_way_glimpse and pending_event"
     );
     let _ = post_view(&mut host, ViewReq::PendingModal)?;
     Ok(())

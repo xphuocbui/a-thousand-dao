@@ -157,6 +157,7 @@ pub(super) fn materialize_tribulation_reward(
                 "slot_key": "tribulation_reward",
                 "realm": realm_idx,
                 "source_event": format!("tribulation_reward:{way_id}"),
+                "fixed_offer": true,
                 "way_id": way_id,
                 "offer": [way_id],
                 "offers": [way_id],

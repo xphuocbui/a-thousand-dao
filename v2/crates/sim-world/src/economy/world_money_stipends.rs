@@ -24,7 +24,13 @@ pub(super) fn run_mines(
             let auc_fee = s.auction_fee_income.unwrap_or(0.0).max(0.0);
             s.gross_income = Some(auc_fee);
             s.auction_fee_income = Some(0.0);
-            s.cash_costs = Some(json!(0.0));
+            let war_cost = s
+                .extras
+                .shift_remove("war_cost_season")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0)
+                .max(0.0);
+            s.cash_costs = Some(json!(war_cost));
             if s.status.as_deref() == Some("active") {
                 let h_lv = s
                     .levels

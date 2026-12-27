@@ -4,7 +4,7 @@
 
 import { useEffect, type MutableRefObject } from "react";
 import type { DaoDoScene } from "../../../render/dao_do/dao_scene.js";
-import type { DaoSceneStats, GraphScenePayload } from "../../../render/dao_do/types.js";
+import { DEFAULT_OPEN_SCALE, type DaoSceneStats, type GraphScenePayload } from "../../../render/dao_do/types.js";
 import type { WebGLHost } from "../../../render/webgl_host.js";
 import type { DaoTabId } from "./DaoDoToolbar.js";
 
@@ -125,9 +125,9 @@ export function useDaoTestControls({
       getNodeScreenPoint: (rawId: number) => sceneRef.current?.getNodeScreenPoint(rawId) ?? null,
       openMastery: onOpenMastery,
       switchTab: onSwitchTab,
-      fitView: () => sceneRef.current?.fitView(),
-      focusMyMarks: () => sceneRef.current?.focusMyMarks(),
-      focusNode: (rawId: number, scale?: number) => sceneRef.current?.focusNode(rawId, scale) ?? false,
+      fitView: () => sceneRef.current?.fitView(false),
+      focusMyMarks: () => sceneRef.current?.focusMyMarks(undefined, DEFAULT_OPEN_SCALE, false),
+      focusNode: (rawId: number, scale?: number) => sceneRef.current?.focusNode(rawId, scale, false) ?? false,
     };
     return () => {
       delete window.__ttdDaoDoStats;

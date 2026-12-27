@@ -1,65 +1,102 @@
 /* =========================================================================
  * Song-Ming Rosewood Kit (assets/ui/kit.json) 9-Slice Frames & Ornaments
- * Covers all 9 remaining kit pieces + shared buttons/panels/inputs/tooltips
- * moved out of rosewood.css to keep rosewood.css <= 600 LOC.
+ * Exact 1x native slice margins with @media (min-resolution: 1.5dppx) 2x
+ * masters so key-fret endcaps, brass rivets, and plaques never stretch blurry.
  * ========================================================================= */
 
-/* 1. frame_board (655x452, margins 188, 55, 189, 14) */
-.ttd-kit-frame-board {
-  border-style: solid;
-  border-width: 14px 24px 8px 24px;
-  border-image-source: url("/assets/ui/frames/frame_board.png");
-  border-image-slice: 55 189 14 188 fill;
-  border-image-width: 14px 24px 8px 24px;
-  border-image-repeat: stretch;
-  background-color: transparent;
-}
-
-/* 2. frame_window (655x452, margins 188, 55, 189, 14) */
+/* 1. frame_window (655x452 @2x / 327x226 @1x; kit.json [L,T,R,B]=[188,55,189,14] => T28 R95 B7 L94 @1x) */
 .ttd-kit-frame-window {
   border-style: solid;
-  border-width: 14px 24px 8px 24px;
-  border-image-source: url("/assets/ui/frames/frame_window.png");
-  border-image-slice: 55 189 14 188 fill;
-  border-image-width: 14px 24px 8px 24px;
+  border-width: 28px 8px 7px 8px;
+  border-image-source: url("/assets/ui/frames/frame_window_1x.png");
+  border-image-slice: 28 95 7 94 fill;
+  border-image-width: 28px 95px 7px 94px;
+  border-image-repeat: stretch;
+  background-color: transparent;
+  box-shadow: 0 14px 36px var(--ttd-shadow);
+  pointer-events: auto;
+}
+
+.ttd-kit-frame-window-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 2. frame_board (655x452 @2x / 327x226 @1x; transparent center vs -fill modifier for Fight bays) */
+.ttd-kit-frame-board {
+  border-style: solid;
+  border-width: 28px 8px 7px 8px;
+  border-image-source: url("/assets/ui/frames/frame_board_1x.png");
+  border-image-slice: 28 95 7 94;
+  border-image-width: 28px 95px 7px 94px;
   border-image-repeat: stretch;
   background-color: transparent;
 }
 
-/* 3. bar_trough (256x27, margins 8, 8, 8, 8) */
+.ttd-kit-frame-board-fill {
+  border-style: solid;
+  border-width: 28px 8px 7px 8px;
+  border-image-source: url("/assets/ui/frames/frame_board_1x.png");
+  border-image-slice: 28 95 7 94 fill;
+  border-image-width: 28px 95px 7px 94px;
+  border-image-repeat: stretch;
+  background-color: transparent;
+}
+
+/* 3. bar_trough (256x27 @2x / 128x13 @1x; margins 4px @1x, thin bars keep 2px painted rim) */
 .ttd-kit-bar-trough {
   position: relative;
   border-style: solid;
-  border-width: 3px;
-  border-image-source: url("/assets/ui/bars/bar_trough.png");
-  border-image-slice: 8 8 8 8 fill;
-  border-image-width: 3px;
+  border-width: 1px;
+  border-image-source: url("/assets/ui/bars/bar_trough_1x.png");
+  border-image-slice: 4 4 4 4 fill;
+  border-image-width: 2px;
   border-image-repeat: stretch;
   background-color: var(--ttd-lacquer-deep);
-  border-radius: 3px;
+  border-radius: 2px;
   overflow: hidden;
-  padding: 1px;
+  padding: 0;
+  min-height: 8px;
 }
 
-/* 4. card_tooltip (212x123, margins 18, 18, 18, 18) */
+.ttd-kit-bar-trough-lg {
+  position: relative;
+  border-style: solid;
+  border-width: 4px;
+  border-image-source: url("/assets/ui/bars/bar_trough_1x.png");
+  border-image-slice: 4 4 4 4 fill;
+  border-image-width: 4px;
+  border-image-repeat: stretch;
+  background-color: transparent;
+  overflow: hidden;
+  padding: 0;
+  min-height: 14px;
+}
+
+/* 4. card_tooltip (212x123 @2x / 106x61 @1x; margins 9px @1x, transparent bg so painted edges stay crisp) */
 .ttd-kit-tooltip-card {
   position: fixed;
-  padding: 12px 14px;
+  max-width: 340px;
+  padding: 10px 12px;
   border-style: solid;
   border-width: 9px;
-  border-image-source: url("/assets/ui/frames/card_tooltip.png");
-  border-image-slice: 18 18 18 18 fill;
+  border-image-source: url("/assets/ui/frames/card_tooltip_1x.png");
+  border-image-slice: 9 9 9 9 fill;
   border-image-width: 9px;
   border-image-repeat: stretch;
-  background-color: var(--ttd-recess-translucent);
-  border-radius: 4px;
+  background-color: transparent;
   box-shadow: 0 10px 28px var(--ttd-shadow);
-  color: var(--ttd-bone);
+  color: var(--ttd-ink-dark);
   font-family: var(--ttd-font-body);
   font-size: var(--ttd-text-compact);
   line-height: 1.45;
   pointer-events: auto;
   z-index: var(--ttd-z-tooltip-base, 90);
+  animation: ttd-popover-enter var(--ttd-dur-popover) var(--ttd-ease-out);
 }
 
 .ttd-kit-tooltip-card[data-locked="true"] {
@@ -84,21 +121,24 @@
   z-index: 2;
 }
 
-/* 6. header_ribbon_wood (320x56, margins 44, 12, 44, 12) */
+/* 6. header_ribbon_wood (320x56 @2x / 160x28 @1x; margins [44,12,44,12] @2x => 6px 22px @1x) */
 .ttd-kit-header-ribbon {
+  --ttd-bone: var(--ttd-gold-text);
+  --ttd-bone-muted: var(--ttd-gold-tab);
+  --ttd-surface-ink: var(--ttd-gold-text);
+  --ttd-surface-muted: var(--ttd-gold-tab);
   position: relative;
   border-style: solid;
-  border-width: 4px 16px;
-  border-image-source: url("/assets/ui/ornaments/header_ribbon_wood.png");
-  border-image-slice: 12 44 12 44 fill;
-  border-image-width: 4px 16px;
+  border-width: 6px 22px;
+  border-image-source: url("/assets/ui/ornaments/header_ribbon_wood_1x.png");
+  border-image-slice: 6 22 6 22 fill;
+  border-image-width: 6px 22px;
   border-image-repeat: stretch;
-  background-color: var(--ttd-lacquer-header);
+  background-color: transparent;
   color: var(--ttd-gold-text);
-  border-radius: 3px;
 }
 
-/* 7. corner_flourish_brass (64x64 brass corner caps) */
+/* 7. corner_flourish_brass (64x64 brass corner caps, 22x22 full opacity pinned at 0px) */
 .ttd-kit-card-framed {
   position: relative;
 }
@@ -108,38 +148,38 @@
 .ttd-kit-corner-bl,
 .ttd-kit-corner-br {
   position: absolute;
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   object-fit: contain;
   pointer-events: none;
-  opacity: 0.78;
+  opacity: 1;
   z-index: 2;
 }
 
 .ttd-kit-corner-tl {
-  top: 2px;
-  left: 2px;
+  top: 0;
+  left: 0;
 }
 
 .ttd-kit-corner-tr {
-  top: 2px;
-  right: 2px;
+  top: 0;
+  right: 0;
   transform: scaleX(-1);
 }
 
 .ttd-kit-corner-bl {
-  bottom: 2px;
-  left: 2px;
+  bottom: 0;
+  left: 0;
   transform: scaleY(-1);
 }
 
 .ttd-kit-corner-br {
-  bottom: 2px;
-  right: 2px;
+  bottom: 0;
+  right: 0;
   transform: scale(-1, -1);
 }
 
-/* 8. crest_socket_realm (160x160, margins 32, 32, 32, 32) */
+/* 8. crest_socket_realm (160x160, margins 32) */
 .ttd-kit-crest-socket {
   display: inline-flex;
   align-items: center;
@@ -155,7 +195,7 @@
   box-shadow: inset 0 1px 3px var(--ttd-shadow);
 }
 
-/* 9. rarity_ribbon_mask (128x36, margins 20, 8, 20, 8) */
+/* 9. Rarity ribbon badge (solid dark-tinted fill, >= 4.5:1 contrast across all 6 tiers) */
 .ttd-rarity-ribbon {
   display: inline-flex;
   align-items: center;
@@ -163,13 +203,8 @@
   flex-shrink: 0;
   padding: 1px 8px;
   border-radius: 2px;
-  border: 1px solid var(--ttd-brass-line);
-  border-image-source: url("/assets/ui/ornaments/rarity_ribbon_mask.png");
-  border-image-slice: 8 20 8 20 fill;
-  border-image-width: 4px 10px 4px 10px;
+  border: 1px solid var(--ttd-brass-bright);
   background-color: var(--ttd-lacquer-deep);
-  background-blend-mode: overlay;
-  background-size: 100% 100%;
   color: var(--ttd-gold-text);
   text-shadow: 0 1px 2px var(--ttd-shadow);
   font-weight: 700;
@@ -178,72 +213,219 @@
   white-space: nowrap;
 }
 
+/* 10. Heading outline on dark wood & filigree brass divider rule */
+.ttd-heading-on-wood {
+  text-shadow:
+    0 1px 0 #140b06,
+    0 -1px 0 #140b06,
+    1px 0 0 #140b06,
+    -1px 0 0 #140b06;
+}
+
+.ttd-filigree-rule {
+  display: block;
+  width: 100%;
+  height: 10px;
+  background-image: url("/assets/ui/ornaments/divider_brass_filigree.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  border: 0;
+  margin: 0;
+  flex-shrink: 0;
+}
+
 /* =========================================================================
- * Generic Buttons, Panels, Inputs & Tooltips
+ * 9-Slice Plaque Buttons, Focus Rings, Capsule Switches, Panels & Inputs
  * ========================================================================= */
 
-.ttd-btn {
+.ttd-btn,
+.ttd-parchment-window .ttd-btn {
   flex: 1;
-  padding: 6px 10px;
-  background-color: var(--ttd-rosewood);
-  color: var(--ttd-bone);
-  border: 1px solid var(--ttd-brass);
-  border-radius: 3px;
+  padding: 2px 8px;
+  border-style: solid;
+  border-width: 6px;
+  border-image-source: url("/assets/ui/plaques/plaque_wood_1x.png");
+  border-image-slice: 6 6 6 6 fill;
+  border-image-width: 6px;
+  border-image-repeat: stretch;
+  background-color: transparent;
+  color: var(--ttd-gold-text);
+  border-radius: 2px;
   font-family: var(--ttd-font-body);
   font-size: var(--ttd-text-small);
   cursor: pointer;
+  transition:
+    background-color var(--ttd-dur-press) var(--ttd-ease-out),
+    border-color var(--ttd-dur-press) var(--ttd-ease-out),
+    color var(--ttd-dur-press) var(--ttd-ease-out),
+    filter var(--ttd-dur-press) var(--ttd-ease-out),
+    transform var(--ttd-dur-press) var(--ttd-ease-out);
 }
 
-.ttd-btn:hover:not(:disabled) {
-  background-color: var(--ttd-rosewood-hover);
+.ttd-btn:hover:not(:disabled),
+.ttd-parchment-window .ttd-btn:hover:not(:disabled) {
+  filter: brightness(1.16) saturate(1.04);
 }
 
-.ttd-btn:focus-visible {
+.ttd-btn:active:not(:disabled),
+.ttd-parchment-window .ttd-btn:active:not(:disabled),
+.ttd-btn-commit:active:not(:disabled),
+.ttd-parchment-window .ttd-btn-commit:active:not(:disabled) {
+  filter: brightness(0.82);
+  transform: scale(var(--ttd-press-scale));
+}
+
+.ttd-btn:focus-visible,
+.ttd-btn-commit:focus-visible,
+.ttd-chrome-btn:focus-visible,
+.ttd-switch-capsule:focus-visible,
+select:focus-visible {
   outline: 2px solid var(--ttd-focus-outer);
-  outline-offset: 1px;
+  outline-offset: 0;
+  box-shadow: inset 0 0 0 2px var(--ttd-focus-inner);
 }
 
 .ttd-btn:disabled {
-  opacity: 0.5;
+  filter: none;
+  transform: none;
+  border-image-source: none;
+  border: 1px solid var(--ttd-brass-line);
+  border-radius: 2px;
+  background-color: var(--ttd-lacquer-deep);
+  color: var(--ttd-bone-muted);
+  opacity: 0.62;
   cursor: not-allowed;
 }
 
-.ttd-btn-commit {
-  background-color: var(--ttd-crimson-lacquer);
-  border-color: var(--ttd-brass-bright);
-  color: var(--ttd-gold-text);
+.ttd-parchment-window .ttd-btn:disabled,
+.ttd-parchment-disabled {
+  filter: none;
+  transform: none;
+  border-image-source: none;
+  border: 1px solid var(--ttd-sepia-line);
+  border-radius: 2px;
+  background-color: #d6c59e;
+  color: #3e2f21;
+  opacity: 1;
+  cursor: not-allowed;
 }
 
-.ttd-btn-commit:hover:not(:disabled) {
-  background-color: var(--ttd-crimson-hover);
+.ttd-btn-commit,
+.ttd-parchment-window .ttd-btn-commit {
+  border-style: solid;
+  border-width: 6px;
+  border-image-source: url("/assets/ui/plaques/plaque_cinnabar_1x.png");
+  border-image-slice: 6 6 6 6 fill;
+  border-image-width: 6px;
+  border-image-repeat: stretch;
+  background-color: transparent;
+  color: var(--ttd-gold-text);
+  transition:
+    background-color var(--ttd-dur-press) var(--ttd-ease-out),
+    border-color var(--ttd-dur-press) var(--ttd-ease-out),
+    filter var(--ttd-dur-press) var(--ttd-ease-out),
+    transform var(--ttd-dur-press) var(--ttd-ease-out);
+}
+
+.ttd-btn-commit:hover:not(:disabled),
+.ttd-parchment-window .ttd-btn-commit:hover:not(:disabled) {
+  filter: brightness(1.14) saturate(1.04);
 }
 
 .ttd-btn-compact {
   flex: none;
-  padding: 4px 8px;
+  padding: 1px 7px;
   font-size: var(--ttd-text-compact);
   white-space: nowrap;
 }
 
 .ttd-btn-active {
-  background-color: var(--ttd-ink-gilt);
-  border-color: var(--ttd-amber-wood);
-  color: var(--ttd-gold-tab);
+  border-image-source: none;
+  background-color: var(--ttd-tab-active-bg);
+  border: 1px solid var(--ttd-brass-bright);
+  border-top: 2px solid var(--ttd-gold-underline);
+  border-bottom: 2px solid var(--ttd-gold-underline);
+  color: var(--ttd-tab-active-fg);
+}
+
+/* Capsule toggle switch (38x20 track + 13px ivory knob, zero native checkbox) */
+.ttd-switch-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-small);
+  cursor: pointer;
+}
+
+.ttd-switch-capsule:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ttd-switch-capsule-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 38px;
+  height: 20px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--ttd-brass-line);
+  background-color: var(--ttd-switch-track-off);
+  box-shadow: inset 0 1px 3px var(--ttd-shadow);
+  flex-shrink: 0;
+  transition:
+    background-color var(--ttd-dur-enter) var(--ttd-ease-out),
+    border-color var(--ttd-dur-enter) var(--ttd-ease-out),
+    filter var(--ttd-dur-press) var(--ttd-ease-out);
+}
+
+.ttd-switch-capsule:active:not(:disabled) .ttd-switch-capsule-track {
+  filter: brightness(0.9);
+}
+
+.ttd-switch-capsule[data-checked="true"] .ttd-switch-capsule-track {
+  background-color: var(--ttd-switch-track-on);
+  border-color: var(--ttd-brass-bright);
+}
+
+.ttd-switch-capsule-knob {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background-color: var(--ttd-switch-knob);
+  border: 1px solid var(--ttd-lacquer-deep);
+  box-shadow: 0 1px 2px var(--ttd-shadow);
+  transform: translateX(1px);
+  transition:
+    transform var(--ttd-dur-enter) var(--ttd-ease-out),
+    background-color var(--ttd-dur-enter) var(--ttd-ease-out);
+}
+
+.ttd-switch-capsule[data-checked="true"] .ttd-switch-capsule-knob {
+  background-color: var(--ttd-switch-knob-on);
+  transform: translateX(18px);
 }
 
 .ttd-panel {
   background-color: var(--ttd-lacquer-translucent);
   border: 1.5px solid var(--ttd-brass-bright);
-  border-radius: 4px;
+  border-radius: 2px;
   box-shadow:
-    inset 0 0 0 1px rgba(200, 162, 88, 0.18),
+    inset 0 0 0 1px rgba(201, 162, 90, 0.18),
     0 8px 24px var(--ttd-shadow);
   pointer-events: auto;
 }
 
 .ttd-tooltip-link {
   display: inline;
-  padding: 0 2px;
+  padding: 0;
   border: none;
   border-bottom: 1px dotted var(--ttd-amber-wood);
   background: transparent;
@@ -252,6 +434,9 @@
   font-size: inherit;
   line-height: inherit;
   cursor: pointer;
+  transition:
+    background-color var(--ttd-dur-press) var(--ttd-ease-out),
+    color var(--ttd-dur-press) var(--ttd-ease-out);
 }
 
 .ttd-tooltip-link:hover,
@@ -259,6 +444,11 @@
   background-color: var(--ttd-parchment-dim);
   color: var(--ttd-gold-text);
   outline: none;
+}
+
+.ttd-tooltip-link:focus-visible {
+  outline: 2px solid var(--ttd-focus-outer);
+  outline-offset: 1px;
 }
 
 .ttd-tooltip-popover {
@@ -273,15 +463,23 @@
 
 .ttd-input,
 .ttd-outliner-input {
-  flex: 1;
   min-width: 0;
   padding: 3px 6px;
   background-color: var(--ttd-recess);
   color: var(--ttd-bone);
   border: 1px solid var(--ttd-gilt);
-  border-radius: 3px;
+  border-radius: 2px;
   font-family: var(--ttd-font-body);
   font-size: var(--ttd-text-compact);
+}
+
+.ttd-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ttd-outliner-input {
+  flex: 1;
 }
 
 .ttd-input:focus-visible,
@@ -294,4 +492,53 @@
   display: inline-flex;
   align-items: center;
   position: relative;
+}
+
+/* =========================================================================
+ * HiDPI >= 1.5dppx 2x Masters (exact 2x kit.json slice coordinates)
+ * ========================================================================= */
+
+@media (min-resolution: 1.5dppx) {
+  .ttd-kit-frame-window {
+    border-image-source: url("/assets/ui/frames/frame_window.png");
+    border-image-slice: 55 189 14 188 fill;
+  }
+
+  .ttd-kit-frame-board {
+    border-image-source: url("/assets/ui/frames/frame_board.png");
+    border-image-slice: 55 189 14 188;
+  }
+
+  .ttd-kit-frame-board-fill {
+    border-image-source: url("/assets/ui/frames/frame_board.png");
+    border-image-slice: 55 189 14 188 fill;
+  }
+
+  .ttd-kit-bar-trough,
+  .ttd-kit-bar-trough-lg {
+    border-image-source: url("/assets/ui/bars/bar_trough.png");
+    border-image-slice: 8 8 8 8 fill;
+  }
+
+  .ttd-kit-tooltip-card {
+    border-image-source: url("/assets/ui/frames/card_tooltip.png");
+    border-image-slice: 18 18 18 18 fill;
+  }
+
+  .ttd-kit-header-ribbon {
+    border-image-source: url("/assets/ui/ornaments/header_ribbon_wood.png");
+    border-image-slice: 12 44 12 44 fill;
+  }
+
+  .ttd-btn,
+  .ttd-parchment-window .ttd-btn {
+    border-image-source: url("/assets/ui/plaques/plaque_wood.png");
+    border-image-slice: 12 12 12 12 fill;
+  }
+
+  .ttd-btn-commit,
+  .ttd-parchment-window .ttd-btn-commit {
+    border-image-source: url("/assets/ui/plaques/plaque_cinnabar.png");
+    border-image-slice: 12 12 12 12 fill;
+  }
 }

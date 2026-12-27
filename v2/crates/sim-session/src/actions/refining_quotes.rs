@@ -22,6 +22,7 @@ pub(super) const ELEMENT_TIE_ORDER: &[&str] = &["kim", "moc", "thuy", "hoa", "th
 /// Resolved local Great Project `dan_lo` Master Kiln bonuses from `great_projects.json`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct DanLoTerms {
+    pub(crate) complete: bool,
     pub(crate) fee: i64,
     pub(crate) fuel_mult: f64,
     pub(crate) craft_divider_pts: f64,
@@ -125,6 +126,7 @@ pub(crate) fn active_dan_lo_terms(pid: PersonId, ctx: &ActionCtx<'_>) -> Option<
     };
     let perk_or_zero = |v: f64| if complete { v } else { 0.0 };
     Some(DanLoTerms {
+        complete,
         fee,
         fuel_mult: if complete { fuel_mult } else { 1.0 },
         craft_divider_pts: seat_div * (eff_stage as f64 + gmath::ln(1.0 + r_eff)),
@@ -713,15 +715,16 @@ pub(super) fn resolve_custom_element_and_weights(
     (chosen_el, weights)
 }
 
-/// Grants crafting skill XP with level-up rollover capped at `max_lv`.
-pub(crate) fn add_skill_xp(
+/// Grants crafting skill XP with oracle quadratic rollover `xp_per_lv * (level + 1)`
+/// and max-level zeroing (`character.gd:360-367`, `RC16-5A-12`).
+pub fn add_skill_xp(
     p: &mut PersonRecord,
     skill_key: &str,
     amount: f64,
     xp_per_lv: f64,
     max_lv: i64,
 ) {
-    if amount <= 0.0 {
+    if amount <= 0.0 || !amount.is_finite() {
         return;
     }
     let sk_map = p.skills.get_or_insert_with(OrdMap::new);
@@ -732,10 +735,22 @@ pub(crate) fn add_skill_xp(
         );
     }
     if let Some(entry) = sk_map.get_mut(skill_key) {
+        if entry.level >= max_lv {
+            entry.xp = 0.0;
+            return;
+        }
         entry.xp += amount;
-        while entry.level < max_lv && entry.xp + 1e-6 >= xp_per_lv {
-            entry.xp = (entry.xp - xp_per_lv).max(0.0);
+        let base = xp_per_lv.max(1.0);
+        while entry.level < max_lv {
+            let req = base * ((entry.level + 1) as f64);
+            if entry.xp + 1e-6 < req {
+                break;
+            }
+            entry.xp = (entry.xp - req).max(0.0);
             entry.level += 1;
+        }
+        if entry.level >= max_lv {
+            entry.xp = 0.0;
         }
     }
 }

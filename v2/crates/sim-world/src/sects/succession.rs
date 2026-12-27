@@ -16,11 +16,12 @@ pub use cfg::{SuccessionConfig, canonical_ladder_rank, init_succession_config_fr
 use cfg::{abs_season_of, current_cfg};
 use trial::find_eligible_player_for_opp;
 pub use trial::{
-    challenge_sect_head, challenge_sect_head_with_cfg, claim_sect_succession,
-    claim_sect_succession_with_cfg, pick_successor, pick_successor_with_cfg,
+    challenge_sect_head, challenge_sect_head_with_cfg, challenge_sect_head_with_cfg_and_duel,
+    challenge_sect_head_with_duel, claim_sect_succession, claim_sect_succession_with_cfg,
+    pick_successor, pick_successor_with_cfg,
 };
 
-fn dissolve_minor_sect(db: &mut WorldDb, sect_id: SectId, year: i32) {
+fn dissolve_minor_sect(db: &mut WorldDb, sect_id: SectId, year: i32, season: u32) {
     let sid_s = sect_id.to_string();
     let (lord_opt, region_opt) = db
         .sects
@@ -38,26 +39,8 @@ fn dissolve_minor_sect(db: &mut WorldDb, sect_id: SectId, year: i32) {
         });
     let dest_sid_s = active_lord.map(|l| l.to_string());
 
-    let mut opps = Vec::new();
-    if let Some(Value::Array(arr)) = db.world.w_wars.as_mut().and_then(|m| m.get_mut("wars")) {
-        arr.retain(|v| {
-            let wa = v.get("a").and_then(Value::as_str).unwrap_or("");
-            let wd = v.get("d").and_then(Value::as_str).unwrap_or("");
-            if wa == sid_s {
-                if let Ok(opp) = wd.parse::<SectId>() {
-                    opps.push(opp);
-                }
-                false
-            } else if wd == sid_s {
-                if let Ok(opp) = wa.parse::<SectId>() {
-                    opps.push(opp);
-                }
-                false
-            } else {
-                true
-            }
-        });
-    }
+    let opps =
+        super::wars_ledger::archive_all_wars_for_sect(db, sect_id, "dissolved", (year, season));
     for opp in opps {
         if let Some(os) = db.sects.get_mut(opp) {
             crate::sects::wars::wars_state_remove_war(os, &sid_s);
@@ -350,7 +333,7 @@ pub fn force_succession_with_cfg(
             .get(sect_id)
             .is_some_and(|s| s.kind.as_deref() == Some("minor"));
         if is_minor && living_members == 0 {
-            dissolve_minor_sect(db, sect_id, year);
+            dissolve_minor_sect(db, sect_id, year, season);
             let _ =
                 record_sect_succession_change(db, sect_id, old_leader, None, cause, year, season);
             return Ok(None);

@@ -32,13 +32,40 @@ const ASSET_MIME_TYPES: Readonly<Record<string, string>> = {
   ".woff2": "font/woff2",
 };
 
+/** Cache-Control policy for `/assets/*` (1h in dev for fast reloads, 1y immutable in preview). */
+export function resolveAssetCacheControl(isPreview: boolean): string {
+  return isPreview ? "public, max-age=31536000, immutable" : "public, max-age=3600";
+}
+
+function isConditionalCacheFresh(req: IncomingMessage, etag: string, mtimeMs: number): boolean {
+  const inmHeader = req.headers["if-none-match"];
+  const inm = Array.isArray(inmHeader) ? inmHeader[0] : inmHeader;
+  if (typeof inm === "string" && inm.trim().length > 0) {
+    const tokens = inm.split(",").map((s) => s.trim());
+    if (tokens.includes("*") || tokens.includes(etag)) {
+      return true;
+    }
+  }
+  const imsHeader = req.headers["if-modified-since"];
+  const ims = Array.isArray(imsHeader) ? imsHeader[0] : imsHeader;
+  if (typeof ims === "string" && ims.trim().length > 0) {
+    const parsedMs = Date.parse(ims);
+    const fileSecMs = Math.floor(mtimeMs / 1000) * 1000;
+    if (Number.isFinite(parsedMs) && parsedMs >= fileSecMs) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Serves the repository's top-level `assets/` folder at `/assets/*` in dev/preview
- * without duplicating assets, supporting HTTP Range for streamed audio.
+ * without duplicating assets, supporting HTTP Range for streamed audio plus
+ * `Cache-Control`, `Last-Modified`, `ETag`, and conditional `304 Not Modified`.
  * Under `vite preview`, built bundle files in `dist/assets/` always win first so
  * hashed JS/CSS/WASM chunks are never shadowed with 404s.
  */
-function serveRepoAssetsPlugin(): Plugin {
+export function serveRepoAssetsPlugin(): Plugin {
   const createMiddleware =
     (isPreview: boolean) =>
     (req: IncomingMessage, res: ServerResponse, next: () => void): void => {
@@ -119,11 +146,26 @@ function serveRepoAssetsPlugin(): Plugin {
       }
 
       const ext = path.extname(filePath).toLowerCase();
+      const etag = `W/"${stat.size}-${Math.trunc(stat.mtimeMs)}"`;
+      const lastModified = stat.mtime.toUTCString();
       res.setHeader("Content-Type", ASSET_MIME_TYPES[ext] ?? "application/octet-stream");
       res.setHeader("Accept-Ranges", "bytes");
+      res.setHeader("Cache-Control", resolveAssetCacheControl(isPreview));
+      res.setHeader("Last-Modified", lastModified);
+      res.setHeader("ETag", etag);
 
       const rangeHeader = req.headers["range"];
       const rangeValue = Array.isArray(rangeHeader) ? rangeHeader[0] : rangeHeader;
+      const method = (req.method ?? "GET").toUpperCase();
+      if (
+        typeof rangeValue !== "string" &&
+        (method === "GET" || method === "HEAD") &&
+        isConditionalCacheFresh(req, etag, stat.mtimeMs)
+      ) {
+        res.statusCode = 304;
+        res.end();
+        return;
+      }
       if (typeof rangeValue === "string") {
         const match = /^bytes=(\d*)-(\d*)$/.exec(rangeValue.trim());
         if (match === null) {
@@ -152,12 +194,20 @@ function serveRepoAssetsPlugin(): Plugin {
         res.statusCode = 206;
         res.setHeader("Content-Range", `bytes ${start}-${end}/${stat.size}`);
         res.setHeader("Content-Length", end - start + 1);
+        if (method === "HEAD") {
+          res.end();
+          return;
+        }
         fs.createReadStream(filePath, { start, end }).pipe(res);
         return;
       }
 
       res.statusCode = 200;
       res.setHeader("Content-Length", stat.size);
+      if (method === "HEAD") {
+        res.end();
+        return;
+      }
       fs.createReadStream(filePath).pipe(res);
     };
 

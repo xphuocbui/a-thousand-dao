@@ -505,7 +505,8 @@ describe("Wave 13 7B Audio P2/P3 hardening (P2-11..P2-17, P3-09, P3-14, P3-15, P
       path.join(repoRoot, "v2/apps/web/src/audio/MusicPlayerWidget.tsx"),
       "utf8",
     );
-    assert.equal(widgetSrc.includes("rgba("), false);
-    assert.equal(widgetSrc.includes("var(--ttd-shadow)"), true);
+    const widgetCode = widgetSrc.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+    assert.equal(widgetCode.includes("rgba("), false);
+    assert.equal(widgetCode.includes("var(--ttd-shadow)"), true);
   });
 });

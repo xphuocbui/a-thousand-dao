@@ -18,10 +18,13 @@ mod worldgen_relics;
 #[path = "worldgen_topo.rs"]
 mod worldgen_topo;
 
-use serde_json::{Map, Value, json};
-use sim_core::{GodotPcg32, IdKey, OrdMap, PersonId, PlaceId, SectId, SimError, SimResult, TieId};
+use crate::ticker::lineage_boot::{
+    resolve_root_elements, seed_extra_soft_ties, seed_historical_grudges,
+};
+use serde_json::{Value, json};
+use sim_core::{GodotPcg32, IdKey, OrdMap, PersonId, PlaceId, SectId, SimError, SimResult};
 use sim_data::records_entities::{BtFateRecord, SkillEntryRecord};
-use sim_data::{DataVal, GameData, PersonRecord, TieRecord};
+use sim_data::{DataVal, GameData, PersonRecord};
 use sim_rules::cultivation::ladder::stage_first_level;
 use sim_rules::dao::allocator::AllocatorConfig;
 use sim_rules::dao::mastery::MasteryIndex;
@@ -66,6 +69,9 @@ pub struct WorldGenOptions {
     pub observer_start: bool,
     pub storyteller_preset: String,
     pub playthrough_mode: Option<String>,
+    pub birth_mode: Option<String>,
+    pub tribulation_enabled: Option<bool>,
+    pub gender: Option<String>,
 }
 
 impl Default for WorldGenOptions {
@@ -77,6 +83,9 @@ impl Default for WorldGenOptions {
             observer_start: false,
             storyteller_preset: "standard".to_owned(),
             playthrough_mode: None,
+            birth_mode: None,
+            tribulation_enabled: None,
+            gender: None,
         }
     }
 }
@@ -104,6 +113,7 @@ pub fn generate_world(
     let mut rng = GodotPcg32::from_seed(seed);
 
     let sect_key_to_id = seed_sects(gd, &mut db);
+    seed_historical_grudges(gd, &mut db, &sect_key_to_id);
     let (region_ids, region_holder_sect) = seed_regions(gd, &mut db, &sect_key_to_id);
     let topo = seed_places_and_provinces(gd, &mut db, &sect_key_to_id);
     let _market_sect_ids =
@@ -229,6 +239,26 @@ pub fn generate_world(
             )
         })
         .flatten();
+    if let Some(pid) = player_id
+        && let Some(p) = db.people.get_mut(pid)
+    {
+        if let Some(bm) = opts
+            .birth_mode
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            p.birth_mode = Some(bm.to_owned());
+        }
+        if let Some(g) = opts
+            .gender
+            .as_deref()
+            .map(|s| s.trim().to_ascii_lowercase())
+            .filter(|s| matches!(s.as_str(), "male" | "female"))
+        {
+            p.gender = Some(g);
+        }
+    }
     worldgen_land::refresh_region_populations(&mut db);
     seed_world_ledgers(
         gd,
@@ -259,36 +289,9 @@ pub fn generate_world(
     if let Some(pid) = player_id {
         seed_initial_map_knowledge(&mut db, &mut session, Some(gd), pid);
     }
+    sim_state::normalize_world_empty_sentinels(&mut db);
     db.audit()?;
     Ok((session, db))
-}
-
-fn resolve_root_elements(root_id: &str) -> SimResult<Map<String, Value>> {
-    let key = root_id.trim();
-    let mut m = Map::new();
-    match key {
-        "" | "balanced" => {
-            for el in ELEMENTS {
-                m.insert(el.to_owned(), json!(38.0));
-            }
-        }
-        "dual_earth_wood" => {
-            m.insert("tho".to_owned(), json!(65.0));
-            m.insert("moc".to_owned(), json!(65.0));
-        }
-        "single_metal" => {
-            m.insert("kim".to_owned(), json!(90.0));
-        }
-        el if ELEMENTS.contains(&el) => {
-            m.insert(el.to_owned(), json!(85.0));
-        }
-        other => {
-            return Err(SimError::Invariant {
-                reason: format!("unknown spirit root id '{other}'"),
-            });
-        }
-    }
-    Ok(m)
 }
 
 fn build_session(
@@ -299,7 +302,11 @@ fn build_session(
 ) -> SessionState {
     let is_sandbox =
         crate::ticker::helpers_cycles::normalize_storyteller_preset(&opts.storyteller_preset)
-            == Some("sandbox");
+            == Some("sandbox")
+            || opts
+                .playthrough_mode
+                .as_deref()
+                .is_some_and(|m| m.trim().eq_ignore_ascii_case("sandbox"));
     let (mode, status) = if opts.observer_start {
         (if is_sandbox { "sandbox" } else { "observer" }, "observer")
     } else {
@@ -330,7 +337,7 @@ fn build_session(
         cheated: is_sandbox,
         playthrough_id: format!("pt_{seed}"),
         playthrough_status: status.to_owned(),
-        tribulation_enabled: true,
+        tribulation_enabled: opts.tribulation_enabled.unwrap_or(true),
         frontend: FrontendState::default(),
         ..SessionState::default()
     }
@@ -378,6 +385,7 @@ fn generate_minimal_fallback(
         meta.insert("ledger".to_owned(), json!({}));
         db.world.w_meta = Some(meta);
     }
+    sim_state::normalize_world_empty_sentinels(&mut db);
     let pid = db.ledger.player_id();
     Ok((build_session(seed, rng.state(), pid, opts), db))
 }
@@ -423,7 +431,12 @@ fn fill_ordinary_population(
         opts,
     } = *fill;
     let target = TARGET_LIVING_COUNT.saturating_sub(usize::from(!opts.observer_start));
-    let already = db.living().len();
+    // RC16-5B-20: count living human cultivators only (exclude authored Spirit Beasts).
+    let already = db
+        .living()
+        .iter()
+        .filter(|&&id| db.people.get(id).is_some_and(|p| !p.is_beast))
+        .count();
     if already >= target {
         return Vec::new();
     }
@@ -483,6 +496,13 @@ fn fill_ordinary_population(
     let w_lk = realm_weight(gd, "luyen_khi", 3_882.0);
     let w_tc = realm_weight(gd, "truc_co", 844.0);
     let lk_share = w_lk / (w_lk + w_tc).max(1.0);
+    // RC16-5B-20: split any buffer above the 5,000 realm_distribution weights deterministically
+    // between LK and TC so realm headcounts stay identical across every world seed.
+    let deficit_sum: usize = deficits.iter().sum();
+    let extra = (target - already).saturating_sub(deficit_sum);
+    let extra_tc = ((extra as f64) * (1.0 - lk_share)).round() as usize;
+    deficits[1] += extra_tc.min(extra);
+    deficits[0] += extra.saturating_sub(extra_tc.min(extra));
     let mut created = Vec::with_capacity(target - already);
     for i in 0..(target - already) {
         let Some(pid) = PersonId::from_u32(db.alloc_id("people")) else {
@@ -606,38 +626,6 @@ fn fill_ordinary_population(
         created.push(pid);
     }
     created
-}
-
-fn seed_extra_soft_ties(db: &mut WorldDb, rng: &mut GodotPcg32, all_npcs: &[PersonId]) {
-    let cap = all_npcs.len().min(300);
-    if cap < 20 {
-        return;
-    }
-    for i in 0..40 {
-        let (a, b) = (all_npcs[i % cap], all_npcs[(i * 7 + 13) % cap]);
-        if a == b || db.tie_by_pair(a, b).is_some() {
-            continue;
-        }
-        let Some(tid) = TieId::from_u32(db.alloc_id("ties")) else {
-            continue;
-        };
-        let (lo, hi) = if a.get() <= b.get() { (a, b) } else { (b, a) };
-        let kind = if rng.rand_bounded(2) == 0 {
-            "friend"
-        } else {
-            "rival"
-        };
-        db.upsert_tie(
-            tid,
-            TieRecord {
-                id: tid.to_string(),
-                a: lo.to_string(),
-                b: hi.to_string(),
-                soft: Some(json!({"kind": kind, "s": 3500, "set": i64::from(WORLD_START_YEAR) * 4, "cause": {"kind": "worldgen"}})),
-                ..TieRecord::default()
-            },
-        );
-    }
 }
 
 /// Oracle equilibrium `(stage, age)` roll (`build_generator.gd:1214-1285`, `RC14-5B-08`).

@@ -3,21 +3,29 @@
 use serde_json::{Value, json};
 use sim_api::Reply;
 use sim_story::events::pulse::{is_empty_pending_event, match_choice_index};
-use sim_story::events::resolver::{MercyChoice, apply_mercy_action, resolve_choice_with_gd};
+use sim_story::events::resolver::{
+    CombatCheckOutcome, CombatCheckRequest, MercyChoice, apply_mercy_action,
+    resolve_choice_with_combat,
+};
 use sim_story::events::stories::{LiveEvent, TemplateLibrary, find_stage, materialize_event};
 use sim_story::events::{EventEngine, EventEngineConfig, StartStoryRequest};
 use sim_world::memories::record_memory;
 
-use crate::actions::{ActionCtx, ack, err, parse_person_id, push_story_event};
+use crate::actions::{
+    ActionCtx, StoryEventMeta, ack, build_localized_story_outcome, err, parse_person_id,
+    push_story_event_with_meta,
+};
 
 #[path = "story_life.rs"]
 mod story_life;
 #[path = "story_ops.rs"]
 mod story_ops;
+pub(crate) use story_life::clear_exhausted_duel_prep;
 pub use story_life::{
     call_sworn_sibling_help_cmd, co_reside_dao_lu_cmd, great_project_action_cmd, succeed_life_cmd,
 };
 pub use story_ops::{commit_perk_cmd, interact_npc_cmd, quest_action_cmd};
+pub(crate) use story_ops::{render_loc_clone, resolve_duel_prep};
 
 /// Returns `true` when `val` represents an active pending event (a JSON object with a non-empty
 /// `event_id`, `id`, or `template_id`, or a non-empty `choices` array).
@@ -143,14 +151,61 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
         return err("unknown_choice", format!("unknown choice '{choice_id}'"));
     };
 
-    let out = resolve_choice_with_gd(
+    // IC-W16-M2-01 / RC16-5A-13: wire real `sim-combat` + full settlement into `EventCheck::Combat`.
+    let gd_opt = ctx.game_data;
+    let graphs = crate::views::fight::CompileGraphs {
+        dao_graph: ctx.dao_graph,
+        mastery_idx: ctx.mastery_idx,
+        way_catalog: ctx.way_catalog,
+        ..crate::views::fight::CompileGraphs::default()
+    };
+    let world_seed = ctx.seed;
+    let mut combat_cb = |db: &mut sim_state::WorldDb,
+                         req: &CombatCheckRequest<'_>,
+                         _rng: &mut sim_core::GodotPcg32|
+     -> Option<CombatCheckOutcome> {
+        let gd = gd_opt?;
+        let enemy_pid = req.enemy_id?;
+        if enemy_pid == req.root_pid || !db.people.get(enemy_pid).is_some_and(|e| e.alive) {
+            return None;
+        }
+        let spec = crate::actions::combat_settle::PlayerDuelSpec {
+            player_pid: req.root_pid,
+            opponent_pid: enemy_pid,
+            situation: req.situation,
+            no_heal: req.no_heal,
+            pure_arena: false,
+            save_meters: true,
+            mark_fight_end_hook: true,
+            seed_tag: "event_combat",
+            ground_tags: &req.ground_tags,
+        };
+        let duel = crate::actions::combat_settle::run_and_settle_player_duel(
+            db,
+            gd,
+            graphs,
+            world_seed,
+            req.abs_season,
+            &spec,
+        )?;
+        let line = if duel.player_won {
+            "combat_victory".to_owned()
+        } else {
+            "combat_defeat".to_owned()
+        };
+        Some(CombatCheckOutcome {
+            won: duel.player_won,
+            lines: vec![line],
+        })
+    };
+    let out = resolve_choice_with_combat(
         ctx.db,
         ctx.game_data,
         ctx.rng,
         &live,
         choice_idx,
-        ctx.year,
-        ctx.abs_season(),
+        (ctx.year, ctx.abs_season()),
+        Some(&mut combat_cb),
     );
     if !out.ok {
         ctx.session.pending_event = pending;
@@ -179,32 +234,9 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
         if let Some(mut glimpse) = glimpse_opt
             && !is_empty_pending_event(&glimpse)
         {
-            // IC-08: Ensure canonical `offers` + `way_id` keys exist on `pending_way_glimpse`.
-            if let Some(obj) = glimpse.as_object_mut() {
-                if !obj.contains_key("offers") {
-                    if let Some(arr) = obj.get("offer").and_then(Value::as_array).cloned() {
-                        obj.insert("offers".to_owned(), Value::Array(arr));
-                    } else if let Some(wid) = obj
-                        .get("way_id")
-                        .or_else(|| obj.get("pinned_way_id"))
-                        .and_then(Value::as_str)
-                        .filter(|s| !s.is_empty())
-                        .map(str::to_owned)
-                    {
-                        obj.insert("offers".to_owned(), json!([wid]));
-                    }
-                }
-                if !obj.contains_key("way_id")
-                    && let Some(first) = obj
-                        .get("offers")
-                        .and_then(Value::as_array)
-                        .and_then(|a| a.first())
-                        .and_then(Value::as_str)
-                        .map(str::to_owned)
-                {
-                    obj.insert("way_id".to_owned(), Value::String(first));
-                }
-            }
+            // RC16-5A-29 (`IC-W16-M2-09`): materialize real Dao Way offers when an event
+            // `dao_glimpse` carries no pinned `way_id` (864/864 live JSON effects).
+            crate::actions::dao::materialize_event_dao_glimpse(pid, &mut glimpse, ctx);
             ctx.session.pending_way_glimpse = glimpse;
         }
     }
@@ -214,28 +246,31 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
         None
     };
 
-    // Record world chronicle event & player memory.
-    let mut summary_text = if !out.text.is_empty() {
-        out.text.clone()
-    } else {
-        format!("{} ({})", live.title, out.lines.join(", "))
-    };
-    if let Some(note) = unseal_note {
-        summary_text.push(' ');
-        summary_text.push_str(note);
-    }
+    // Record world chronicle event & player memory (ADR-0007 deterministic bilingual metadata).
+    let loc_out = build_localized_story_outcome(
+        &live,
+        ctx.game_data,
+        ctx.locale,
+        choice_idx,
+        &out,
+        unseal_note,
+    );
     let mut people = vec![Value::String(root_id.clone())];
     if !npc_id.is_empty() {
         people.push(Value::String(npc_id.clone()));
     }
-    push_story_event(
+    push_story_event_with_meta(
         ctx,
-        "story",
-        Some(&live.template_id),
-        summary_text.clone(),
-        true,
-        people,
-        Vec::new(),
+        StoryEventMeta {
+            event_type: "story",
+            kind: Some(&live.template_id),
+            text: loc_out.vi_summary,
+            text_params: Some(loc_out.text_params),
+            data: Some(loc_out.data),
+            news: true,
+            people,
+            places: Vec::new(),
+        },
     );
     let choice_had_combat_win = out.success
         && out.mercy_offer.is_none()
@@ -271,22 +306,33 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
     if let Some(pid) = parse_person_id(&root_id)
         && pid.to_string() == ctx.session.player_id
     {
+        if out.pending_ascension_tribulation {
+            let asc_reply = crate::actions::turn_cult::attempt_ascension(ctx);
+            if matches!(asc_reply, Reply::Error { .. }) && !ctx.session.life_over {
+                ctx.session.pending_event = pending;
+                ctx.session.pending_meta = saved_meta;
+                if let Some(ext) = saved_ext {
+                    ctx.db.world.extras.insert(saved_ext_key, ext);
+                }
+            }
+            return asc_reply;
+        }
         if out.pending_ascension {
             crate::actions::turn_cult::end_player_life(
                 ctx,
                 pid,
-                format!("Ascended through event '{}'.", live.title),
+                format!("Ascended through event '{}'.", loc_out.en_title),
                 None,
                 "player_ascended",
                 true,
             );
-            return ack("resolve_event_choice", summary_text);
+            return ack("resolve_event_choice", loc_out.toast_summary);
         }
         if out.root_lethal {
-            let cause = if !out.text.is_empty() {
-                out.text.clone()
+            let cause = if !loc_out.en_outcome.trim().is_empty() {
+                loc_out.en_outcome
             } else {
-                format!("Perished in event '{}'.", live.title)
+                format!("Perished in event '{}'.", loc_out.en_title)
             };
             let killer = (!npc_id.is_empty()).then_some(npc_id.as_str());
             crate::actions::turn_cult::end_player_life(
@@ -297,7 +343,7 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
                 "player_event_death",
                 false,
             );
-            return ack("resolve_event_choice", summary_text);
+            return ack("resolve_event_choice", loc_out.toast_summary);
         }
     }
 
@@ -340,6 +386,8 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
         if let Some(rec) = ctx.db.event_store.stories.get_mut(&story_instance_id) {
             rec.stage = next_stage_id.clone();
             rec.stage_fired.clear();
+            rec.extras
+                .insert("stage_entered_season".to_owned(), json!(abs_s));
             story_scopes_other = rec
                 .scopes
                 .get("other")
@@ -435,19 +483,25 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
     }
 
     if let Some(ref status) = out.end_story_status {
-        let abs_s = ctx.abs_season();
         if let Some(rec) = ctx.db.event_store.stories.get_mut(&story_instance_id) {
             rec.status = status.clone();
             rec.ended_season = Some(abs_s);
         }
+    } else if out.advance_stages.is_empty()
+        && !story_instance_id.is_empty()
+        && let Some(tlib) = lib
+    {
+        let _ = sim_story::events::close_story_if_terminal_stage(
+            ctx.db,
+            tlib,
+            &story_instance_id,
+            &story_stage,
+            &out,
+            (ctx.year, ctx.season, abs_s),
+        );
     }
 
-    let detail = if out.lines.is_empty() {
-        summary_text
-    } else {
-        format!("{summary_text} [{}]", out.lines.join(", "))
-    };
-    ack("resolve_event_choice", detail)
+    ack("resolve_event_choice", loc_out.toast_summary)
 }
 
 fn build_live_event(
@@ -562,7 +616,14 @@ pub fn choose_mercy_cmd(fight_id: &str, action: &str, ctx: &mut ActionCtx<'_>) -
                 }
             }
         }
-        ack("choose_mercy", msg)
+        let clean = crate::actions::story_ack_l10n::mercy_ack_msg(
+            ctx.db,
+            ctx.locale,
+            action,
+            &offer.npc_id,
+            out.paid,
+        );
+        ack("choose_mercy", clean)
     } else {
         ctx.session.pending_mercy = mercy_val;
         err(&out.reason, msg)
@@ -671,6 +732,41 @@ fn enforce_sect_murder(
             Value::String(reason.to_owned()),
         );
     }
+}
+
+/// Refreshes the local quest board for `player_id` at their current place (`RC18-5A-09`).
+pub(crate) fn refresh_player_board(
+    db: &mut sim_state::WorldDb,
+    gd: Option<&sim_data::GameData>,
+    player_id: &str,
+    seed: u64,
+    abs_s: i64,
+) {
+    if let Some(pid) = parse_person_id(player_id)
+        && let Some(loc) = db.people.get(pid).and_then(|p| p.location_id.clone())
+    {
+        refresh_local_quest_board(db, gd, pid, &loc, seed, abs_s);
+    }
+}
+
+/// Refreshes the local quest board at `loc` for `pid` (`RC18-5A-09`, `game_session.gd:2682,3452`).
+pub(crate) fn refresh_local_quest_board(
+    db: &mut sim_state::WorldDb,
+    gd: Option<&sim_data::GameData>,
+    pid: sim_core::PersonId,
+    loc: &str,
+    seed: u64,
+    abs_s: i64,
+) {
+    if loc.is_empty() {
+        return;
+    }
+    let realm = db.people.get(pid).map_or(0, |p| p.realm_index);
+    let q_tpls = gd
+        .map(sim_story::quests::generator::templates_from_game_data)
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(sim_story::quests::default_templates);
+    let _ = sim_story::quests::refresh_place_board(db, loc, &q_tpls, realm, seed, abs_s, 3);
 }
 
 #[cfg(test)]

@@ -7,10 +7,8 @@ use sim_core::{PersonId, SectId, gmath};
 use sim_data::{DataVal, GameData};
 use sim_state::{Holder, MoneyCause, WorldDb};
 
-use super::wars_log::shift_attitude;
-use super::wars_state::{
-    has_active_war, is_sect_at_war, remove_active_war, set_relation_pair, shift_warscore,
-};
+use super::wars_log::{log_war_truce, shift_attitude};
+use super::wars_state::{has_active_war, is_sect_at_war, set_relation_pair, shift_warscore};
 use crate::sects::members::{change_standing, standing_key};
 
 /// Player/sect diplomacy action kind.
@@ -204,11 +202,12 @@ fn truce_willing(
         .get(target)
         .and_then(|s| s.attitude.as_ref()?.get(&actor_s)?.as_f64())
         .unwrap_or(0.0);
+    // Oracle `sect_politics.gd:6415`: callers are elder+ (`truong_lao` / `tong_chu`).
     let canon = canonical_ladder_rank(rank);
-    let rank_bonus = match canon {
-        "tong_chu" => params.rank_bonus_head,
-        "truong_lao" | "pho_tong_chu" => params.rank_bonus_elder,
-        _ => 0.0,
+    let rank_bonus = if canon == "tong_chu" {
+        params.rank_bonus_head
+    } else {
+        params.rank_bonus_elder
     };
     let st_bonus = (standing_val * 0.2).clamp(0.0, 20.0);
     let score = (rel_ws as f64) + opp_w * 0.6 + opp_att * 0.25 + rank_bonus + st_bonus;
@@ -224,6 +223,7 @@ struct DiploExecCtx<'a> {
     standing_val: f64,
     action: DiplomacyAction,
     params: &'a DiploParams,
+    abs_season: Option<i64>,
 }
 
 fn execute_diplo_inner(db: &mut WorldDb, ctx: DiploExecCtx<'_>) -> bool {
@@ -235,6 +235,7 @@ fn execute_diplo_inner(db: &mut WorldDb, ctx: DiploExecCtx<'_>) -> bool {
         standing_val,
         action,
         params,
+        abs_season,
     } = ctx;
     let canon = canonical_ladder_rank(rank);
     match action {
@@ -245,8 +246,20 @@ fn execute_diplo_inner(db: &mut WorldDb, ctx: DiploExecCtx<'_>) -> bool {
             if !truce_willing(db, actor, target, rank, standing_val, params) {
                 return false;
             }
-            remove_active_war(db, actor, target);
+            let abs = abs_season
+                .or_else(|| crate::rating_bg_compile::ephemeral_key::resolve_db_abs_season(db))
+                .unwrap_or(0);
+            let (yr, sn) = (abs.div_euclid(4) as i32, abs.rem_euclid(4) as u32);
+            crate::sects::wars_ledger::close_and_archive_war(
+                db,
+                (actor, target),
+                None,
+                None,
+                "truce",
+                (yr, sn),
+            );
             set_relation_pair(db, actor, target, "truce");
+            log_war_truce(db, actor, target, yr, sn);
             // Rank bonus applies strictly inside `_truce_willingness`, never attitude shift.
             shift_attitude(db, actor, target, params.attitude_gain);
             shift_attitude(db, target, actor, params.attitude_gain);
@@ -376,6 +389,7 @@ pub fn diplomacy_action_with_gd(
             standing_val: st_val,
             action,
             params: &params,
+            abs_season: None,
         },
     )
 }
@@ -556,6 +570,7 @@ pub fn diplomacy_action_gated_with_gd(
             standing_val: st,
             action,
             params: &params,
+            abs_season: Some(abs_season),
         },
     ) {
         // Atomic rollback on inner failure (`RC6-03-P1-22`): restore stones and contribution.

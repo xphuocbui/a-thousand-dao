@@ -1,0 +1,260 @@
+/* =========================================================================
+ * Cave Abode (`V09`) 1:1 v1 Visual Clone Stylesheet
+ * Scoped strictly to `[data-testid="window-abode"]` inside FullScreenParchmentShell.
+ * ========================================================================= */
+
+.ttd-abode-screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--ttd-ink-dark);
+}
+
+.ttd-abode-hero-band {
+  display: grid;
+  grid-template-columns: minmax(320px, 500px) minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+
+.ttd-abode-hero-box {
+  position: relative;
+  width: 100%;
+  height: 220px;
+  border: 1.5px solid var(--ttd-sepia-line);
+  border-radius: 2px;
+  overflow: hidden;
+  background-color: var(--ttd-lacquer-deep);
+  flex-shrink: 0;
+}
+
+.ttd-abode-hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 36%;
+  display: block;
+}
+
+.ttd-abode-hero-fx-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.ttd-abode-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(15, 13, 10, 0.08) 0%,
+    rgba(15, 13, 10, 0.14) 55%,
+    rgba(15, 13, 10, 0.56) 100%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.ttd-abode-hero-plaque {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 2px;
+  border: 1.5px solid var(--ttd-brass-bright);
+  background-color: rgba(15, 13, 10, 0.86);
+  color: var(--ttd-gold-text);
+  box-shadow: 0 4px 12px var(--ttd-shadow);
+}
+
+.ttd-abode-hero-title {
+  font-family: var(--ttd-font-heading);
+  font-size: var(--ttd-text-heading);
+  font-weight: 700;
+  color: var(--ttd-gold-tab);
+  letter-spacing: 0.02em;
+}
+
+.ttd-abode-here-pill {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 2px;
+  border: 1px solid var(--ttd-brass-bright);
+  background-color: rgba(25, 56, 40, 0.92);
+  color: var(--ttd-gold-tab);
+  font-size: var(--ttd-text-compact);
+  font-weight: 600;
+  box-shadow: 0 2px 8px var(--ttd-shadow);
+}
+
+.ttd-abode-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-content: stretch;
+}
+
+.ttd-abode-kpi-tile {
+  min-height: 52px;
+  padding: 6px 10px;
+  border-radius: 2px;
+  border: 1px solid var(--ttd-brass-bright);
+  border-bottom-width: 2px;
+  background-color: var(--ttd-parchment-base);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.ttd-abode-kpi-socket {
+  width: 30px;
+  height: 30px;
+  border-radius: 2px;
+  border: 1px solid var(--ttd-brass-bright);
+  background-color: var(--ttd-lacquer-header);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ttd-abode-kpi-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ttd-abode-jump-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 2px;
+  border: 1px solid var(--ttd-brass-dim);
+  background-color: var(--ttd-lacquer-bg);
+}
+
+.ttd-abode-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.ttd-abode-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ttd-abode-inset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--ttd-sepia-line);
+  border-radius: 2px;
+  background-color: var(--ttd-parchment-card);
+  color: var(--ttd-ink-dark);
+}
+
+.ttd-abode-section-h3 {
+  margin: 0;
+  font-family: var(--ttd-font-heading);
+  font-size: var(--ttd-text-small);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ttd-ink-gilt);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ttd-abode-plot-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--ttd-parchment-border);
+  border-radius: 2px;
+  background-color: var(--ttd-parchment-base);
+  color: var(--ttd-ink-dark);
+  font-size: var(--ttd-text-compact);
+}
+
+.ttd-abode-plot-row-empty {
+  min-height: 46px;
+  padding: 5px 10px;
+}
+
+.ttd-abode-ripe-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 2px;
+  border: 1px solid var(--ttd-jade);
+  background-color: var(--ttd-delta-pos-bg);
+  color: var(--ttd-delta-pos);
+  font-size: var(--ttd-text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ttd-abode-monument-frame {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  height: 176px;
+  border-radius: 2px;
+  overflow: hidden;
+  border: 1.5px solid var(--ttd-brass-bright);
+  background-color: var(--ttd-lacquer-deep);
+}
+
+.ttd-abode-monument-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding: 5px 10px;
+  background-color: rgba(15, 13, 10, 0.84);
+  color: var(--ttd-gold-text);
+  font-size: var(--ttd-text-xs);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+@media (max-width: 900px) {
+  .ttd-abode-hero-band {
+    grid-template-columns: 1fr;
+  }
+  .ttd-abode-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ttd-abode-two-col {
+    grid-template-columns: 1fr;
+  }
+}

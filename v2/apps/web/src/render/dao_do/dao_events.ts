@@ -11,7 +11,16 @@ import { DRAG_THRESHOLD_PX, type DaoCameraController } from "./dao_camera.js";
 import type { SpatialGridPicker } from "./grid_picker.js";
 import type { DaoSceneCallbacks } from "./types.js";
 
-export interface DaoEventBindingsDeps {
+export interface DaoCanvasBindOptions {
+  /** Optional gate disabling hotkeys while `side_trees` or overlays block the canvas (RC507-P1-09). */
+  readonly isInteractive?: (() => boolean) | undefined;
+  /** Optional v1 keyboard callbacks (`RC16-7B-P1-02`, `IC-W17-M4-INT-01`: Shift+Arrow, Home, Enter/P). */
+  readonly onStepSelection?: ((dx: number, dy: number) => void) | undefined;
+  readonly onCenterOpen?: (() => void) | undefined;
+  readonly onActivateSelected?: (() => void) | undefined;
+}
+
+export interface DaoEventBindingsDeps extends DaoCanvasBindOptions {
   readonly cameraCtrl: DaoCameraController;
   readonly picker: SpatialGridPicker;
   readonly callbacks: DaoSceneCallbacks;
@@ -20,8 +29,88 @@ export interface DaoEventBindingsDeps {
   readonly onFitView: () => void;
   readonly onZoomStep: (factor: number) => void;
   readonly onPanScreen: (dx: number, dy: number) => void;
-  /** Optional gate disabling hotkeys while `side_trees` or overlays block the canvas (RC507-P1-09). */
-  readonly isInteractive?: (() => boolean) | undefined;
+}
+
+/** Minimal DOM element shape for focus/target interactive-control guards (Node-testable). */
+export interface InteractiveElementLike {
+  readonly tagName?: string;
+  readonly role?: string | null;
+  readonly tabIndex?: number;
+  readonly isContentEditable?: boolean;
+  readonly contentEditable?: string;
+  readonly href?: string;
+  readonly parentElement?: InteractiveElementLike | null;
+  readonly getAttribute?: (name: string) => string | null;
+  readonly closest?: (selector: string) => unknown;
+}
+
+const INTERACTIVE_TAGS: ReadonlySet<string> = new Set([
+  "BUTTON", "INPUT", "SELECT", "TEXTAREA", "SUMMARY", "OPTION",
+]);
+
+const INTERACTIVE_ROLES: ReadonlySet<string> = new Set([
+  "button", "tab", "link", "menuitem", "menuitemcheckbox", "menuitemradio",
+  "option", "checkbox", "radio", "switch", "combobox", "listbox", "slider",
+  "spinbutton", "textbox", "searchbox",
+]);
+
+const INTERACTIVE_CONTROL_SELECTOR =
+  'button, a[href], input, select, textarea, summary, option, [role="button"], [role="tab"], [role="link"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="checkbox"], [role="radio"], [role="switch"], [role="option"], [role="combobox"], [role="listbox"], [role="slider"], [role="spinbutton"], [role="textbox"], [role="searchbox"], [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]';
+
+function isInteractiveElement(el: InteractiveElementLike | null | undefined): boolean {
+  if (el === null || el === undefined) return false;
+  const leafTag = (el.tagName ?? "").toUpperCase();
+  if (leafTag !== "BODY" && leafTag !== "HTML" && leafTag !== "CANVAS") {
+    const tiAttr = el.getAttribute?.("tabindex");
+    if (tiAttr === "0" || (tiAttr == null && typeof el.tabIndex === "number" && el.tabIndex >= 0)) {
+      return true;
+    }
+  }
+  if (typeof el.closest === "function") {
+    try {
+      if (el.closest(INTERACTIVE_CONTROL_SELECTOR) !== null) return true;
+    } catch {
+      // Ignore selector errors on synthetic stubs.
+    }
+  }
+  let cur: InteractiveElementLike | null | undefined = el;
+  for (let depth = 0; depth < 12 && cur !== null && cur !== undefined; depth += 1) {
+    const tag = (cur.tagName ?? "").toUpperCase();
+    if (tag === "BODY" || tag === "HTML") break;
+    if (INTERACTIVE_TAGS.has(tag)) return true;
+    if (tag === "A" && (cur.getAttribute?.("href") != null || (typeof cur.href === "string" && cur.href.length > 0))) {
+      return true;
+    }
+    const role = (cur.getAttribute?.("role") ?? cur.role ?? "").trim().toLowerCase();
+    if (INTERACTIVE_ROLES.has(role)) return true;
+    if (cur.isContentEditable === true) return true;
+    const ce = cur.contentEditable ?? cur.getAttribute?.("contenteditable") ?? null;
+    if (ce === "" || ce === "true" || ce === "plaintext-only") return true;
+    cur = cur.parentElement;
+  }
+  return false;
+}
+
+/**
+ * Returns true when `activeElement` (or `eventTarget`) is a focused interactive control
+ * (`<button>`, `[role="button"]` like `DaoDoMinimap`, `[role="tab"]`, `a[href]`, form control,
+ * or focusable `[tabindex="0"]` control) so capture-phase canvas hotkeys never swallow native `Enter`.
+ */
+export function isInteractiveActionTarget(
+  activeElement?: InteractiveElementLike | null,
+  eventTarget?: EventTarget | null,
+): boolean {
+  const active =
+    activeElement !== undefined
+      ? activeElement
+      : typeof document !== "undefined"
+        ? (document.activeElement as InteractiveElementLike | null)
+        : null;
+  if (isInteractiveElement(active)) return true;
+  if (eventTarget !== undefined && eventTarget !== null && typeof eventTarget === "object") {
+    if (isInteractiveElement(eventTarget as InteractiveElementLike)) return true;
+  }
+  return false;
 }
 
 /** Attaches capture-phase listeners owned by `scope` onto the persistent `<canvas>`. */
@@ -38,6 +127,9 @@ export function bindDaoCanvasEvents(
   let dragStartY = 0;
   let lastPointerX = 0;
   let lastPointerY = 0;
+  let lastMoveTimeMs = 0;
+  let dragVelX = 0;
+  let dragVelY = 0;
   let lastHoverKey = "";
 
   const captureOpts: AddEventListenerOptions = { capture: true };
@@ -75,6 +167,10 @@ export function bindDaoCanvasEvents(
       dragStartY = ev.clientY;
       lastPointerX = ev.clientX;
       lastPointerY = ev.clientY;
+      lastMoveTimeMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+      dragVelX = 0;
+      dragVelY = 0;
+      deps.cameraCtrl.cancelMotion();
       try {
         canvas.setPointerCapture?.(ev.pointerId);
       } catch {
@@ -105,10 +201,15 @@ export function bindDaoCanvasEvents(
         const dy = ev.clientY - lastPointerY;
         lastPointerX = ev.clientX;
         lastPointerY = ev.clientY;
+        const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+        const dtSec = Math.max(0.004, Math.min(0.1, (nowMs - lastMoveTimeMs) / 1000));
+        lastMoveTimeMs = nowMs;
         if (!dragMoved && Math.hypot(ev.clientX - dragStartX, ev.clientY - dragStartY) >= DRAG_THRESHOLD_PX) {
           dragMoved = true;
         }
         if (dragMoved) {
+          dragVelX = dragVelX * 0.45 + (dx / dtSec) * 0.55;
+          dragVelY = dragVelY * 0.45 + (dy / dtSec) * 0.55;
           deps.cameraCtrl.panByScreenDelta(dx, dy);
           deps.onCameraMoved();
         }
@@ -138,8 +239,16 @@ export function bindDaoCanvasEvents(
         return;
       }
       const wasDrag = dragMoved;
+      const vx = dragVelX;
+      const vy = dragVelY;
+      const releaseAgeMs = (typeof performance !== "undefined" ? performance.now() : Date.now()) - lastMoveTimeMs;
       endDrag();
-      if (!wasDrag && ev.button === 0) {
+      if (wasDrag) {
+        if (releaseAgeMs < 90) {
+          deps.cameraCtrl.applyPanImpulse(vx, vy);
+          deps.onCameraMoved();
+        }
+      } else if (ev.button === 0) {
         const rect = canvas.getBoundingClientRect();
         deps.onViewport(rect.width, rect.height);
         const sx = ev.clientX - rect.left;
@@ -216,6 +325,7 @@ export function bindDaoCanvasEvents(
       return;
     }
     const key = ev.key.toLowerCase();
+    const interactiveFocus = isInteractiveActionTarget(undefined, ev.target);
     if (key === "0") {
       ev.stopImmediatePropagation();
       deps.onFitView();
@@ -225,18 +335,56 @@ export function bindDaoCanvasEvents(
     } else if (key === "-") {
       ev.stopImmediatePropagation();
       deps.onZoomStep(1 / 1.28);
-    } else if (key === "arrowleft" || key === "a") {
-      ev.stopImmediatePropagation();
-      deps.onPanScreen(90, 0);
+    } else if (key === "home") {
+      if (!interactiveFocus && deps.onCenterOpen !== undefined) {
+        ev.stopImmediatePropagation();
+        deps.onCenterOpen();
+      }
+    } else if (key === "enter" || key === "p") {
+      if (!interactiveFocus && deps.onActivateSelected !== undefined) {
+        ev.stopImmediatePropagation();
+        deps.onActivateSelected();
+      }
+    } else if (key === "arrowleft") {
+      if (ev.shiftKey) {
+        if (deps.onStepSelection !== undefined) {
+          ev.stopImmediatePropagation();
+          deps.onStepSelection(-1, 0);
+        }
+      } else {
+        ev.stopImmediatePropagation();
+        deps.onPanScreen(90, 0);
+      }
     } else if (key === "arrowright") {
-      ev.stopImmediatePropagation();
-      deps.onPanScreen(-90, 0);
-    } else if (key === "arrowup" || key === "w") {
-      ev.stopImmediatePropagation();
-      deps.onPanScreen(0, 90);
-    } else if (key === "arrowdown" || key === "s") {
-      ev.stopImmediatePropagation();
-      deps.onPanScreen(0, -90);
+      if (ev.shiftKey) {
+        if (deps.onStepSelection !== undefined) {
+          ev.stopImmediatePropagation();
+          deps.onStepSelection(1, 0);
+        }
+      } else {
+        ev.stopImmediatePropagation();
+        deps.onPanScreen(-90, 0);
+      }
+    } else if (key === "arrowup") {
+      if (ev.shiftKey) {
+        if (deps.onStepSelection !== undefined) {
+          ev.stopImmediatePropagation();
+          deps.onStepSelection(0, -1);
+        }
+      } else {
+        ev.stopImmediatePropagation();
+        deps.onPanScreen(0, 90);
+      }
+    } else if (key === "arrowdown") {
+      if (ev.shiftKey) {
+        if (deps.onStepSelection !== undefined) {
+          ev.stopImmediatePropagation();
+          deps.onStepSelection(0, 1);
+        }
+      } else {
+        ev.stopImmediatePropagation();
+        deps.onPanScreen(0, -90);
+      }
     }
   };
   window.addEventListener("keydown", onKeyDown, true);

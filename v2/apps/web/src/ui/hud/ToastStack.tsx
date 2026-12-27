@@ -85,7 +85,7 @@ const KIND_META: Readonly<
 
 const STACK_STYLE: CSSProperties = {
   position: "fixed",
-  bottom: 108,
+  bottom: 162,
   left: "50%",
   transform: "translateX(-50%)",
   zIndex: "var(--ttd-z-toast, 62)",

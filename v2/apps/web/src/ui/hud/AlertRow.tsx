@@ -11,6 +11,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
 import {
+  buildInlineTooltip,
+  createTooltipTriggerProps,
+  useTooltipTrigger,
+} from "../tooltip/use_tooltip_trigger.js";
+import {
   isCoveredByHigherSurface,
   isImeComposingEvent,
   isTextInputActive,
@@ -88,6 +93,7 @@ const SEVERITY_STYLE: Readonly<
 const STRIP_STYLE: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
+  minHeight: 40,
   gap: 6,
   padding: "3px 6px",
   borderRadius: 4,
@@ -180,6 +186,29 @@ export function AlertRow({
     };
   }, [overflowMode, popoverAlerts.length]);
 
+  const blockingOverflowLabel = alertText(
+    locale,
+    `${hiddenBlocking} more blocking alerts`,
+    `${hiddenBlocking} cảnh báo khẩn khác`,
+    `另有 ${hiddenBlocking} 条紧急提醒`,
+  );
+  const otherOverflowLabel = alertText(
+    locale,
+    `${hiddenOther} more alerts`,
+    `${hiddenOther} cảnh báo khác`,
+    `另有 ${hiddenOther} 条提醒`,
+  );
+  const blockingOverflowTip = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: "ui:alerts:overflow_blocking",
+    inlineFallback: buildInlineTooltip("ui:alerts:overflow_blocking", blockingOverflowLabel, alertText(locale, "Click to view remaining urgent alerts.", "Nhấp để xem các cảnh báo khẩn khác.", "点击查看其余紧急提醒。")),
+    disabled: hiddenBlocking === 0,
+  });
+  const otherOverflowTip = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: "ui:alerts:overflow_other",
+    inlineFallback: buildInlineTooltip("ui:alerts:overflow_other", otherOverflowLabel, alertText(locale, "Click to view remaining alerts.", "Nhấp để xem các cảnh báo khác.", "点击查看其余提醒。")),
+    disabled: hiddenOther === 0,
+  });
+
   if (alerts.length === 0) {
     return null;
   }
@@ -198,13 +227,22 @@ export function AlertRow({
         const sev = SEVERITY_STYLE[alert.severity];
         const iconUrl = ALERT_ICON_MAP[alert.iconKey] ?? "/assets/icons/ui/win_news.png";
         const canSnooze = alert.snoozable !== false && alert.severity !== "blocking" && onSnooze !== undefined;
+        const alertTip = createTooltipTriggerProps<HTMLButtonElement>({
+          entityKey: `ui:alert:${alert.id}`,
+          inlineFallback: buildInlineTooltip(
+            `ui:alert:${alert.id}`,
+            alert.title,
+            alert.summary ?? alert.title,
+            canSnooze ? alertText(locale, "Right-click or Delete to snooze", "Nhấp phải hoặc Delete để ẩn tạm", "右键或按 Delete 暂隐") : null,
+          ),
+        });
         return (
           <button
             key={alert.id}
             type="button"
             data-testid={`alert-btn-${alert.id}`}
             data-alert-severity={alert.severity}
-            title={alert.summary ? `${alert.title} — ${alert.summary}` : alert.title}
+            {...alertTip}
             aria-label={alert.title}
             onClick={() => onActivate(alert)}
             onContextMenu={(ev) => {
@@ -216,7 +254,9 @@ export function AlertRow({
               if (ev.key === "Delete" && canSnooze) {
                 ev.preventDefault();
                 onSnooze(alert.id);
+                return;
               }
+              alertTip.onKeyDown(ev);
             }}
             style={{
               position: "relative",
@@ -261,8 +301,8 @@ export function AlertRow({
             cursor: "pointer",
           }}
           aria-expanded={overflowMode === "blocking"}
-          aria-label={alertText(locale, `${hiddenBlocking} more blocking alerts`, `${hiddenBlocking} cảnh báo khẩn khác`, `另有 ${hiddenBlocking} 条紧急提醒`)}
-          title={alertText(locale, `${hiddenBlocking} more blocking alerts`, `${hiddenBlocking} cảnh báo khẩn khác`, `另有 ${hiddenBlocking} 条紧急提醒`)}
+          aria-label={blockingOverflowLabel}
+          {...blockingOverflowTip}
           onClick={() => setOverflowMode((m) => (m === "blocking" ? null : "blocking"))}
           data-testid="alert-overflow-blocking"
         >
@@ -275,8 +315,8 @@ export function AlertRow({
           type="button"
           style={{ ...OVERFLOW_CHIP_STYLE, cursor: "pointer" }}
           aria-expanded={overflowMode === "other"}
-          aria-label={alertText(locale, `${hiddenOther} more alerts`, `${hiddenOther} cảnh báo khác`, `另有 ${hiddenOther} 条提醒`)}
-          title={alertText(locale, `${hiddenOther} more alerts`, `${hiddenOther} cảnh báo khác`, `另有 ${hiddenOther} 条提醒`)}
+          aria-label={otherOverflowLabel}
+          {...otherOverflowTip}
           onClick={() => setOverflowMode((m) => (m === "other" ? null : "other"))}
           data-testid="alert-overflow-other"
         >

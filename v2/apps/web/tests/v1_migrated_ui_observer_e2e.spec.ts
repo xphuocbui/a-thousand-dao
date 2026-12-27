@@ -286,6 +286,9 @@ test("U22 (3/3): God Mode drawer sandbox gate, tab input clearing (RC15-8A-P2-05
   await expect(amountInput).toHaveValue("");
   await expect(textInput).toHaveValue("");
 
+  // Wave 20 houses Story Seeds under the Rules & Forge (`god-tab-forge`) tab.
+  await page.getByTestId("god-tab-forge").click();
+
   // Trigger the first non-target Story Seed to create a live Divine Checkpoint.
   const enabledSeedBtn = godDrawer.locator('[data-testid^="story-seed-"]:not([disabled])').first();
   await expect(enabledSeedBtn).toBeVisible({ timeout: 10_000 });

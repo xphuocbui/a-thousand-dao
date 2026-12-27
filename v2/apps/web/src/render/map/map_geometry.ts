@@ -46,24 +46,6 @@ export function createUnitQuadGeometry(scope: ResourceScope): THREE.BufferGeomet
   return geom;
 }
 
-/** Builds the traveler ring quad with per-instance colour, pulse phase, and scale. */
-export function createMarkerQuadGeometry(
-  scope: ResourceScope,
-  halfSize: number,
-  maxInstances: number,
-): { readonly geometry: THREE.BufferGeometry; readonly colors: Float32Array; readonly scales: Float32Array } {
-  const geometry = createUnitQuadGeometry(scope);
-  geometry.scale(halfSize * 2, halfSize * 2, 1);
-  const colors = new Float32Array(maxInstances * 3);
-  const phases = new Float32Array(maxInstances);
-  const scales = new Float32Array(maxInstances).fill(1);
-  for (let i = 0; i < maxInstances; i += 1) phases[i] = (i * 0.61803398875) % 1;
-  geometry.setAttribute("aColor", new THREE.InstancedBufferAttribute(colors, 3));
-  geometry.setAttribute("aPhase", new THREE.InstancedBufferAttribute(phases, 1));
-  geometry.setAttribute("aScale", new THREE.InstancedBufferAttribute(scales, 1));
-  return { geometry, colors, scales };
-}
-
 /** Uploads all border lines as one ribbon geometry. */
 export function createBorderLinesGeometry(
   scope: ResourceScope,

@@ -21,8 +21,11 @@ import {
   type WindowCommandResult,
 } from "../../components/index.js";
 import {
+  formatCongPhapSlotLabel,
   iconSocketStyle,
+  isCongPhapSlotFilled,
   resolveCongPhapIconUrl,
+  resolveTechniqueIconUrl,
   trChar,
 } from "./character_helpers.js";
 import {
@@ -150,10 +153,12 @@ export function CharacterCongPhapEditor({
       )}
 
       {editableSlots.map((slot) => {
-        const currentId = slot.tech_id ?? "";
+        const hasManual = isCongPhapSlotFilled(slot);
+        const currentId = hasManual ? (slot.tech_id ?? "").trim() : "";
         const selectedId = drafts[slot.slot] ?? currentId;
         const disabled = locked || busySlot !== null;
-        const slotOptions = collectEligibleManualOptions(data, slot.slot, slot.tech_id);
+        const slotOptions = collectEligibleManualOptions(data, slot.slot, hasManual ? slot.tech_id : null);
+        const slotLabel = formatCongPhapSlotLabel(slot.slot, lang);
         return (
           <div
             key={slot.slot}
@@ -166,15 +171,28 @@ export function CharacterCongPhapEditor({
               padding: "4px 6px",
               borderRadius: 3,
               border: "1px solid var(--ttd-parchment-border)",
-              backgroundColor: "var(--ttd-parchment-light)",
+              backgroundColor: hasManual ? "var(--ttd-parchment-light)" : "var(--ttd-parchment-recess)",
               fontSize: "var(--ttd-text-compact)",
             }}
           >
-            <span style={iconSocketStyle(26)}>
-              <img src={resolveCongPhapIconUrl(slot.elements)} alt="" width={22} height={22} style={{ objectFit: "contain" }} />
+            <span style={{ ...iconSocketStyle(26), opacity: hasManual ? 1 : 0.38 }}>
+              <img
+                src={hasManual ? resolveTechniqueIconUrl(slot.tech_id, slot.elements, slot.tech_kind) : resolveCongPhapIconUrl(slot.elements)}
+                alt=""
+                width={24}
+                height={24}
+                decoding="sync"
+                onError={(ev) => {
+                  const fallback = resolveCongPhapIconUrl(slot.elements);
+                  if (ev.currentTarget.getAttribute("src") !== fallback) {
+                    ev.currentTarget.src = fallback;
+                  }
+                }}
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              />
             </span>
             <span style={{ fontWeight: 700, color: "var(--ttd-ink-gilt)", minWidth: 52 }}>
-              {humanizeSlug(slot.slot)}
+              {slotLabel}
             </span>
             {data.is_player ? (
               <>
@@ -183,7 +201,7 @@ export function CharacterCongPhapEditor({
                   style={{ flex: 1, minWidth: 130 }}
                   value={selectedId}
                   disabled={disabled}
-                  aria-label={`${humanizeSlug(slot.slot)} Cong Phap manual`}
+                  aria-label={`${slotLabel} Cong Phap manual`}
                   data-testid={`select-cong-phap-${slot.slot}`}
                   onChange={(ev) => {
                     const val = ev.currentTarget.value;
@@ -220,10 +238,10 @@ export function CharacterCongPhapEditor({
               </>
             ) : (
               <>
-                <span style={{ flex: 1, color: "var(--ttd-ink-dark)" }}>
-                  {slot.name || trChar(lang, "Empty", "Trống", "空")}
+                <span style={{ flex: 1, color: hasManual ? "var(--ttd-ink-dark)" : "var(--ttd-ink-muted)" }}>
+                  {hasManual ? (slot.name.trim() || humanizeSlug(slot.tech_id ?? "")) : trChar(lang, "Empty", "Trống", "空槽")}
                 </span>
-                {slot.layer > 0 && (
+                {hasManual && slot.layer > 0 && (
                   <span style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 700, color: "var(--ttd-ink-muted)" }}>
                     L{slot.layer}
                   </span>

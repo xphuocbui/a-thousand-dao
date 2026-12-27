@@ -161,16 +161,17 @@ fn rc15_3b_p0_01_ht_death_immediate_vs_deferred_and_tick_events() {
     let _l1 = mk_place(&mut db, 1);
 
     // 1. Mid-season `npc_death` settles heirless HT balance immediately & logs `"tick_death"`.
+    db.world.w_meta = Some(Default::default());
     let ht_mid = mk_person(&mut db, 1, 4, 700.0);
     db.ledger.seed_balance(&Holder::Npc(ht_mid), 8_000.0);
     let _ = npc_death(&mut db, &dreq(ht_mid, 1210, 1, "Bị sát hại", "slain")).expect("npc_death");
     assert!(db.ledger.balance(&Holder::Npc(ht_mid)).abs() < 1e-6);
     assert!(
-        db.world
-            .w_meta
-            .as_ref()
-            .and_then(|m| m.get("_ht_heirless_estate"))
-            .is_none()
+        db.people
+            .get(ht_mid)
+            .and_then(|p| p.extras.get("_ht_heirless_estate"))
+            .is_none(),
+        "mid-season npc_death must not defer _ht_heirless_estate"
     );
     let has_death = db.events.iter().any(|(_, ev)| {
         ev.event_type.as_deref() == Some("tick_death")
@@ -187,14 +188,16 @@ fn rc15_3b_p0_01_ht_death_immediate_vs_deferred_and_tick_events() {
     db.ledger.seed_balance(&Holder::Npc(ht_def), 6_000.0);
     let _ = npc_death_deferred(&mut db, &dreq(ht_def, 1210, 1, "Tử trận", "duel"))
         .expect("npc_death_deferred");
-    let deferred = db
-        .world
-        .w_meta
-        .as_ref()
-        .and_then(|m| m.get("_ht_heirless_estate"))
-        .is_some()
-        || db.ledger.balance(&Holder::Npc(ht_def)) > 0.0;
-    assert!(deferred, "npc_death_deferred must defer HT estate for S10b");
+    let deferred_val = db
+        .people
+        .get(ht_def)
+        .and_then(|p| p.extras.get("_ht_heirless_estate"))
+        .and_then(Value::as_f64);
+    assert_eq!(
+        deferred_val,
+        Some(6_000.0),
+        "npc_death_deferred must record exact _ht_heirless_estate on dead.extras"
+    );
 
     // 3. S5_duels lethal duel logs `"tick_duel_kill"` with winner/loser/victim_id/lethal=true.
     let mut db_duel = WorldDb::new();
@@ -337,7 +340,7 @@ fn rc15_3b_p1_02_colony_tier_key_two_step_ceil_and_no_free_breed() {
         Some(110)
     );
 
-    // 2. Broke NPC at reserve gets ZERO free breed growth & downgrades mode.
+    // 2. Broke NPC at reserve gets unpaid cross-realm cull (15%) & turns dormant (`RC16-3B-P1-05`).
     let mut db2 = WorldDb::new();
     let _l1 = mk_place(&mut db2, 1);
     let broke = mk_person(&mut db2, 2, 0, 30.0);
@@ -353,8 +356,8 @@ fn rc15_3b_p1_02_colony_tier_key_two_step_ceil_and_no_free_breed() {
         .insect_colonies
         .as_ref()
         .expect("c")[0];
-    assert_eq!(after["count"].as_i64(), Some(100));
-    assert_ne!(after["mode"].as_str(), Some("breed"));
+    assert_eq!(after["count"].as_i64(), Some(85));
+    assert_eq!(after["mode"].as_str(), Some("dormant"));
 
     // 3. Exact two-step ceiling in maintain mode.
     let mut db3 = WorldDb::new();

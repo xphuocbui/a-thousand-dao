@@ -19,6 +19,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const TSX_STUBS: Readonly<Record<string, string>> = {
   "EntityLink.tsx": "export function EntityLink() { return null; } export function RichMarkupText() { return null; }",
+  "InlineSymbol.tsx":
+    "export function InlineSymbol() { return null; } export function SpiritStoneAmount() { return null; } export function getAllRegisteredSymbolIds() { return []; } export function resolveEntityInlineIcon() { return null; } export function resolveSymbolIcon() { return null; }",
   "ItemCardView.tsx": "export function ItemCardView() { return null; }",
   "PlaceLandPlate.tsx": "export function PlaceLandPlate() { return null; }",
   "FocusComparison.tsx": "export function FocusComparison() { return null; }",
@@ -369,10 +371,11 @@ describe("U18 — Wiki 13-category deep-links, icons & Rankings / Character Find
     const finderSrc = fs.readFileSync(path.join(WIN_DIR, "character_finder/route.tsx"), "utf8");
     const wikiSrc = fs.readFileSync(path.join(WIN_DIR, "wiki/route.tsx"), "utf8");
 
-    // Rankings: real rank preserved under search, podium medals suppressed when filtered or on sects tab, pagination & unbacked notice.
+    // Rankings: real rank preserved under search, podium medals suppressed when filtered or on sects tab, pagination & zero leaked RankingsView (`RC16-8C-P2-01`).
     assert.ok(rankingsSrc.includes("export function computeRankingRowPresentation("));
     assert.ok(rankingsSrc.includes('const showMedal = !isFiltered && params.ladderTab !== "sects" && displayRank <= 3;'));
-    assert.ok(rankingsSrc.includes('data-testid="rankings-unbacked-notice"'));
+    assert.ok(!rankingsSrc.includes('data-testid="rankings-unbacked-notice"'));
+    assert.ok(!rankingsSrc.includes("host RankingsView"));
     assert.ok(rankingsSrc.includes('data-testid="rankings-sample-caveat"'));
     assert.ok(rankingsSrc.includes("const PAGE_LIMIT = 500;"));
     for (const medal of [
@@ -385,7 +388,7 @@ describe("U18 — Wiki 13-category deep-links, icons & Rankings / Character Find
 
     // Finder: monotonic worldResetEpoch key, Watched filter, Alive toggle, O(1) character_detail watched hydration.
     assert.ok(finderSrc.includes("export function buildFinderWorldKey(worldResetEpoch: number)"));
-    assert.ok(finderSrc.includes('data-testid="finder-alive-toggle"'));
+    assert.ok(finderSrc.includes('testId="finder-alive-toggle"') || finderSrc.includes('data-testid="finder-alive-toggle"'));
     assert.ok(finderSrc.includes('data-testid="finder-watched-toggle"'));
     assert.ok(finderSrc.includes('data-testid="btn-finder-load-more"'));
     assert.ok(wikiSrc.includes("resolveDeepLinkCategory("));

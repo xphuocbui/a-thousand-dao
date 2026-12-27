@@ -332,6 +332,8 @@ fn worldgen_cast_hydration_graph_power_masteries_ways_and_seed() -> TestRes {
 #[test]
 fn save_meta_persists_year_across_ttd2_roundtrip() -> TestRes {
     let mut host = load_y200_host(true)?;
+    host.session_mut().year = 1242;
+    host.session_mut().season = 2;
     let fe = FrontendBlock::default();
     let meta = SaveMeta {
         schema_version: 1,
@@ -463,7 +465,7 @@ fn possess_npc_clears_travel_arcs_and_actor_claims() -> TestRes {
             .as_ref()
             .and_then(|a| a.get("state"))
             .and_then(Value::as_str),
-        Some("idle")
+        Some("IDLE_CULTIVATING")
     );
     let arcs = host.db().world.w_npc_arcs.as_ref().expect("w_npc_arcs");
     assert!(

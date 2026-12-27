@@ -2,9 +2,13 @@
 
 use serde_json::{Value, json};
 use sim_api::Reply;
+use sim_combat::compiler::{
+    apply_diagram_payload_to_profile, compile_build_json, compile_sim_build_json,
+};
 use sim_combat::tribulation::{
     TalismanSettleInput, TribulationBossWave, TribulationRunParams,
-    effective_pool_mult_with_sanctuary, run_tribulation, settle_talismans,
+    effective_pool_mult_with_sanctuary, run_tribulation_arc, run_tribulation_arc_with_diagram,
+    settle_talismans,
 };
 use sim_combat::tribulation_rules::{
     TribulationStepConfig, bosses_for_step, compile_tribulation_boss,
@@ -17,21 +21,33 @@ use sim_data::{DataVal, GameData, PersonRecord};
 use super::turn_cult_death::end_player_life;
 use super::turn_cult_equip::{clear_exhausted_prep_slot, resolve_fight_prep_slot};
 use super::{PavilionQuote, is_item_available, pay_pavilion_fee, tinh_that_pavilion_quote};
-use crate::actions::combat_settle::has_slotted_shield_ward;
+use crate::actions::combat_settle::{apply_combat_life_cost, has_slotted_shield_ward};
 use crate::actions::story::has_real_pending_event;
 use crate::actions::{ActionCtx, ack, err, parse_item_id};
 use crate::views::fight::{
-    CompileGraphs, FightCompileContext, compile_person_profile_with_ctx,
-    get_or_compile_combat_env_arc,
+    CompileGraphs, FightCompileContext, get_or_compile_combat_env_arc,
+    person_to_sim_build_full_with_ctx,
 };
 use crate::views::resolve_person_id;
 
-/// Oracle `tribulation_rules.gd::setup_hash` (Rule 4, AC-TK-17/21): FNV-1a 32-bit hash of the
-/// compiled profile's canonical stat text plus the locked foreseen prep (`RC15-5A-67`).
-fn setup_hash(prof: &sim_combat::types::profile::Profile, prep: &str) -> i64 {
+/// Oracle `tribulation_rules.gd::setup_hash` (Rule 4, AC-TK-17/21, `RC16-5A-13`): FNV-1a 32-bit
+/// hash of the compiled profile's stats PLUS `arts`, `wards`, `purity`, `diagram`, `effects`, and `prep`.
+fn setup_hash(
+    prof: &sim_combat::types::profile::Profile,
+    build_json: &Value,
+    diag_pay: Option<&Value>,
+    prep: &str,
+) -> i64 {
     let res: Vec<String> = prof.resist.iter().map(|r| format!("{r:.6}")).collect();
+    let j = |key: &str| {
+        build_json
+            .get(key)
+            .map(Value::to_string)
+            .unwrap_or_default()
+    };
+    let diag_s = diag_pay.map(Value::to_string).unwrap_or_default();
     let text = format!(
-        "r={};sm={:.6};m={:.6};nb={:.6};nq={:.6}|w={:.6},{:.6},{:.6},{:.6};b={:.6},{:.6},{:.6},{:.6}|c={:.6},{:.6},{:.6},{:.6};rg={:.6},{:.6},{:.6},{:.6},{:.6}|res={}|prep={prep}",
+        "r={};sm={:.6};m={:.6};nb={:.6};nq={:.6}|w={:.6},{:.6},{:.6},{:.6};b={:.6},{:.6},{:.6},{:.6}|c={:.6},{:.6},{:.6},{:.6};rg={:.6},{:.6},{:.6},{:.6},{:.6}|res={}|arts={}|wards={}|purity={}|te={}|tr={}|pc={}|diag={diag_s}|prep={prep}",
         prof.realm,
         prof.stage_mult,
         prof.m,
@@ -55,6 +71,12 @@ fn setup_hash(prof: &sim_combat::types::profile::Profile, prep: &str) -> i64 {
         prof.cost_red,
         prof.reserved,
         res.join(","),
+        j("arts"),
+        j("wards"),
+        j("purity"),
+        j("tech_effects"),
+        j("tree_effects"),
+        j("prep_choices"),
     );
     let mut h: u32 = 0x811c_9dc5;
     for b in text.bytes() {
@@ -144,32 +166,57 @@ pub(super) fn run_tribulation_step(
             return Err(("tribulation_compile_failed", e));
         }
     };
-    // RC15-5A-13 / RC15-5A-52 (`IC-W15-M3-INT-03`): tribulations never compile combat belt pills
-    // and always resolve fight prep from the `"foreseen"` preset (v1 `game_session.gd:8903-8925`).
-    let player_prof = match compile_person_profile_with_ctx(
+    // RC15-5A-13 / RC16-5A-13 / RC16-5A-34 (`IC-W16-M1-11`): tribulations force `FORESEEN`,
+    // exclude belt pills, and extract `diagram` payload BEFORE base compilation so Wave 2+
+    // re-evaluates `adj_mod` and `phu_bao.gate_conds` cleanly against live remaining stock!
+    let caps_p = sim_rules::dao::person_capabilities(person);
+    if caps_p.contains(&16) && caps_p.contains(&17) {
+        refund(ctx);
+        return Err((
+            "tribulation_compile_failed",
+            "Capabilities #16 and #17 are mutually exclusive.".to_owned(),
+        ));
+    }
+    let compile_graphs = CompileGraphs {
+        dao_graph: ctx.dao_graph,
+        mastery_idx: ctx.mastery_idx,
+        way_catalog: ctx.way_catalog,
+        ..CompileGraphs::default()
+    };
+    let mut build_json = person_to_sim_build_full_with_ctx(
         person,
         ctx.db,
         gd,
-        &k,
-        &lib,
-        CompileGraphs {
-            dao_graph: ctx.dao_graph,
-            mastery_idx: ctx.mastery_idx,
-            way_catalog: ctx.way_catalog,
-            ..CompileGraphs::default()
-        },
+        compile_graphs,
         FightCompileContext {
+            situation: Some("foreseen"),
             exclude_belt_pills: true,
             prep_preset_override: Some("foreseen"),
             ..FightCompileContext::default()
         },
-    ) {
-        Ok(p) => p,
-        Err(e) => {
-            refund(ctx);
-            return Err(("tribulation_compile_failed", e));
+    );
+    let diag_pay = build_json.as_object_mut().and_then(|o| o.remove("diagram"));
+    let player_base = if gd.combat_arts.is_empty() {
+        match compile_sim_build_json(&k, &build_json) {
+            Ok(p) => p,
+            Err(e) => {
+                refund(ctx);
+                return Err(("tribulation_compile_failed", e));
+            }
+        }
+    } else {
+        match compile_build_json(&k, &lib, &build_json) {
+            Ok(p) => p,
+            Err(e) => {
+                refund(ctx);
+                return Err(("tribulation_compile_failed", e));
+            }
         }
     };
+    let mut hash_prof = player_base.clone();
+    if let Some(ref dp) = diag_pay {
+        let _ = apply_diagram_payload_to_profile(&k, &lib, &mut hash_prof, dp);
+    }
     let prep_key = person
         .diagram_preset_foreseen
         .as_ref()
@@ -186,7 +233,7 @@ pub(super) fn run_tribulation_step(
         .get("fight_prep")
         .and_then(|fp| fp.get("setup_h"))
         .and_then(Value::as_i64)
-        .unwrap_or_else(|| setup_hash(&player_prof, &prep_key));
+        .unwrap_or_else(|| setup_hash(&hash_prof, &build_json, diag_pay.as_ref(), &prep_key));
     let tk_id = compute_tribulation_id_with_setup(
         ctx.seed as i64,
         &person.id,
@@ -270,14 +317,15 @@ pub(super) fn run_tribulation_step(
     }
 
     // Commit point: charge formation lay fuel AFTER profile + boss waves compile cleanly.
-    // RC15-5A-68: `diagram_always` is a StatSheet FLAG, not a held effect name.
+    // RC15-5A-68 / RC16-5A-34: `diagram_always` is a StatSheet FLAG; validate Rule 9a occupancy/reserve.
     let has_diagram_always = sheet.has_flag("diagram_always");
-    let _ = crate::actions::observer::charge_formation_lay_fuel(
+    let _ = crate::actions::observer::charge_formation_lay_fuel_with_sheet(
         ctx.db,
         gd,
         pid,
         false,
         has_diagram_always,
+        Some(&sheet),
     );
 
     // RC14-5A-17 (`IC-W14-M1-05`): Key per-tier talisman stock strictly by `tal:<tpl>:t<tier>`
@@ -380,28 +428,37 @@ pub(super) fn run_tribulation_step(
     let offense_prep = off_resolved.map(|(u, _)| u);
     let defense_prep = def_resolved.map(|(u, _)| u);
 
-    let tk_res = run_tribulation(
-        &player_prof,
-        &waves,
-        &TribulationRunParams {
-            world_seed: ctx.seed as i64,
-            tribulation_id: tk_id,
-            start_vitality: person.vitality,
-            rest_pulses: step.rest_pulses,
-            bonus_rest_pulses,
-            sanctuary_prep_mult,
-            sanctuary_m_eff_floor,
-            wave_raw_m_eff,
-            sanctuary_already_applied: true,
-            fight_stock_cap,
-            pb_armed,
-            run_pb_charges: pb_charges_init,
-            stock,
-            run_remaining,
-            ..TribulationRunParams::default()
-        },
-        &k,
-    );
+    let run_params = TribulationRunParams {
+        world_seed: ctx.seed as i64,
+        tribulation_id: tk_id,
+        start_vitality: person.vitality,
+        rest_pulses: step.rest_pulses,
+        bonus_rest_pulses,
+        sanctuary_prep_mult,
+        sanctuary_m_eff_floor,
+        wave_raw_m_eff,
+        sanctuary_already_applied: true,
+        fight_stock_cap,
+        pb_armed,
+        run_pb_charges: pb_charges_init,
+        stock,
+        run_remaining,
+        ..TribulationRunParams::default()
+    };
+    let tk_res = if let Some(ref dp) = diag_pay {
+        run_tribulation_arc_with_diagram(&player_base, &waves, &run_params, &k, |wave_player, _| {
+            let _ = apply_diagram_payload_to_profile(&k, &lib, wave_player, dp);
+        })
+    } else {
+        run_tribulation_arc(&player_base, &waves, &run_params, &k)
+    };
+    // RC16-5A-13 (`combat_service.gd:158-167`): apply total BurnLife `life_cost_years` across waves.
+    let total_life_cost: f64 = tk_res
+        .waves
+        .iter()
+        .map(|w| w.result.a_end.life_cost_years.max(0.0))
+        .sum();
+    apply_combat_life_cost(ctx.db, pid, total_life_cost);
     let settle_plan = settle_talismans(&TalismanSettleInput {
         world_seed: ctx.seed as i64,
         tribulation_id: tk_id,
@@ -623,7 +680,7 @@ pub(super) fn attempt_ascension_inner(ctx: &mut ActionCtx<'_>) -> Reply {
         return err("no_player", "no active character");
     };
     if has_real_pending_event(&ctx.session.pending_event) {
-        return err("event_waiting", "event_waiting");
+        return err("event_waiting", crate::actions::guards::EVENT_WAITING_MSG);
     }
     let Some(gd) = ctx.game_data else {
         return err("game_data_not_loaded", "ascension requires GameData");

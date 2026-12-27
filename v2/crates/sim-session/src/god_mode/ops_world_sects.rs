@@ -3,12 +3,12 @@
 use serde_json::{Value, json};
 use sim_core::SectId;
 use sim_state::MoneyCause;
-use sim_world::sects::wars::{DiplomacyAction, WarRecord, diplomacy_action, open_war};
+use sim_world::sects::wars::{WarRecord, open_war};
 
 use crate::SimHost;
 use crate::god_mode::{
-    GodModeArgs, VALID_SECT_POLITICS_ACTIONS, VALID_SECT_RELATIONS, mark_sect_divine_touched,
-    parse_living_person, parse_sect,
+    GodModeArgs, VALID_SECT_POLITICS_ACTIONS, VALID_SECT_RELATIONS, abs_season,
+    mark_sect_divine_touched, parse_living_person, parse_place, parse_sect, place_key,
 };
 
 use super::divine_finish;
@@ -173,16 +173,65 @@ pub(super) fn op_edit_sect_politics(
                     },
                 ),
                 "truce" | "peace" => {
-                    let accepted =
-                        diplomacy_action(&mut host.db, sid, oid, DiplomacyAction::ProposeTruce);
-                    if !accepted {
-                        force_close_wars_between(host, sid, oid, "divine_peace");
+                    // RC16-5B-14: direct divine war closure + symmetric truce/attitude update
+                    // independent of mortal player sect rank/standing.
+                    force_close_wars_between(
+                        host,
+                        sid,
+                        oid,
+                        if rel == "truce" {
+                            "divine_truce"
+                        } else {
+                            "divine_peace"
+                        },
+                    );
+                    let truce_until = abs_season(host) + 20;
+                    for (x, y) in [(sid, oid), (oid, sid)] {
+                        if let Some(s) = host.db.sects.get_mut(x) {
+                            let y_s = y.to_string();
+                            let mut tr = s
+                                .truce
+                                .as_ref()
+                                .and_then(Value::as_object)
+                                .cloned()
+                                .unwrap_or_default();
+                            if rel == "truce" {
+                                tr.insert(y_s.clone(), json!(truce_until));
+                            } else {
+                                tr.remove(&y_s);
+                            }
+                            s.truce = Some(Value::Object(tr));
+                            let mut att = s
+                                .attitude
+                                .as_ref()
+                                .and_then(Value::as_object)
+                                .cloned()
+                                .unwrap_or_default();
+                            let prev = att.get(&y_s).and_then(Value::as_f64).unwrap_or(0.0);
+                            att.insert(y_s, json!(prev.max(0.0).clamp(-100.0, 100.0)));
+                            s.attitude = Some(Value::Object(att));
+                        }
                     }
                 }
                 "pact" => {
                     force_close_wars_between(host, sid, oid, "divine_pact");
-                    let _ =
-                        diplomacy_action(&mut host.db, sid, oid, DiplomacyAction::SendPactEnvoy);
+                    for (x, y) in [(sid, oid), (oid, sid)] {
+                        if let Some(s) = host.db.sects.get_mut(x) {
+                            let y_s = y.to_string();
+                            if let Some(tr) = s.truce.as_mut().and_then(Value::as_object_mut) {
+                                tr.remove(&y_s);
+                            }
+                            let mut att = s
+                                .attitude
+                                .as_ref()
+                                .and_then(Value::as_object)
+                                .cloned()
+                                .unwrap_or_default();
+                            let prev = att.get(&y_s).and_then(Value::as_f64).unwrap_or(0.0);
+                            att.insert(y_s, json!(prev.max(40.0).clamp(-100.0, 100.0)));
+                            s.attitude = Some(Value::Object(att));
+                        }
+                    }
                 }
                 "feud" => {
                     // RC14-5B-18: close any active war cleanly before setting relation = "feud".
@@ -401,5 +450,53 @@ pub(super) fn op_edit_sect_treasury(
         Vec::new(),
         format!("Divine decree adjusted {sid} treasury by {delta:+.0} LT."),
         None,
+    )
+}
+
+pub(super) fn op_shift_land_qi(
+    host: &mut SimHost,
+    args: &GodModeArgs<'_>,
+) -> Result<String, (&'static str, String)> {
+    let lid = parse_place(host, args.target_id)?;
+    let mult = args.amount.unwrap_or(1.5);
+    if !mult.is_finite() || mult <= 0.0 || mult > 20.0 {
+        return Err(("invalid_qi_mult", format!("Invalid qi_mult {mult}.")));
+    }
+    let reset = args.flag.unwrap_or(false);
+    let new_mult = if let Some(pl) = host.db.places.get_mut(lid) {
+        if reset {
+            pl.extras.shift_remove("qi_mult_divine");
+            if let Some(Value::Object(qi)) = pl.qi.as_mut() {
+                qi.remove("qi_mult_divine");
+                qi.remove("divine_qi_mult");
+            }
+            1.0
+        } else {
+            let cur = pl
+                .extras
+                .get("qi_mult_divine")
+                .or_else(|| pl.qi.as_ref()?.get("qi_mult_divine"))
+                .or_else(|| pl.qi.as_ref()?.get("divine_qi_mult"))
+                .and_then(Value::as_f64)
+                .unwrap_or(1.0);
+            let m = (cur * mult).clamp(0.25, 5.0);
+            // Canonical top-level `qi_mult_divine` (`god_mode_ops.gd:4067`, `RC505-P1-24`).
+            pl.extras.insert("qi_mult_divine".to_owned(), json!(m));
+            if let Some(Value::Object(qi)) = pl.qi.as_mut() {
+                qi.insert("qi_mult_divine".to_owned(), json!(m));
+                qi.remove("divine_qi_mult");
+            }
+            m
+        }
+    } else {
+        1.0
+    };
+    let pk = place_key(lid);
+    divine_finish(
+        host,
+        "divine_shift_land_qi",
+        Vec::new(),
+        format!("Divine decree shifted Qi multiplier at {pk} to {new_mult:.2}x."),
+        Some(pk),
     )
 }

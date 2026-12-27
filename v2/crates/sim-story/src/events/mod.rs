@@ -5,7 +5,7 @@
 //! follow-up cancellation across all dispatch paths.
 
 pub mod binding;
-mod claims;
+pub(crate) mod claims;
 pub mod conditions;
 pub mod conditions_custom;
 pub mod conditions_items;
@@ -14,12 +14,15 @@ mod convert_effects;
 mod effects_apply;
 pub(crate) mod effects_artifact;
 mod effects_budget;
+mod effects_creatures;
 pub(crate) mod effects_items;
 mod effects_world;
 pub mod engine;
 mod engine_queue;
 pub mod gates;
 mod housekeeping;
+pub(crate) mod l10n_chronicle;
+pub mod l10n_overlay;
 pub mod materialize;
 pub mod mercy_perk;
 pub mod pulse;
@@ -35,10 +38,13 @@ pub use engine::{
     EventEngine, EventEngineConfig, POST_SECLUSION_COOLDOWN_SEASONS, POST_SECLUSION_MIN_SEASONS,
     PRIO_FOLLOWUP, PRIO_HOOK, PRIO_PULSE, QueuedEvent, REALM_MATCHED_PULSE_WEIGHT_MULT,
     S8ClaimsPrepassResult, S8EventSeasonResult, StartStoryRequest, StoryStartResult,
-    cleanup_stale_actor_claims, followup_other_id, is_followup_other_dead, tick_s8_claims_prepass,
-    tick_s8_event_engine,
+    cleanup_stale_actor_claims, close_story_if_terminal_stage, followup_other_id,
+    is_followup_other_dead, tick_s8_claims_prepass, tick_s8_event_engine,
 };
 pub use gates::HookGatePayload;
+pub use l10n_overlay::{
+    event_l10n_domain, localize_live_event, localize_pending_event_json, localized_free_exit_choice,
+};
 pub use mercy_perk::{
     MercyChoice, MercyOutcome, PerkOffer, PerkOutcome, apply_mercy_action, choose_mercy,
     commit_perk,
@@ -50,7 +56,10 @@ pub use pulse::{
     raise_hook_with_engine_payload, raise_hook_with_payload, roll_player_pulse,
     store_pending_event,
 };
-pub use resolver::{ResolveOutcome, resolve_choice, resolve_choice_with_gd};
+pub use resolver::{
+    CombatCheckOutcome, CombatCheckRequest, ResolveOutcome, resolve_choice,
+    resolve_choice_with_combat, resolve_choice_with_gd,
+};
 pub use stories::{
     ChoiceOutcome, EventCheck, EventChoice, EventEffect, EventTemplate, FollowupSpec, LiveEvent,
     StoryStage, StoryTemplate, TemplateLibrary, choice_offers_dao_lu,

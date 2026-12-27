@@ -1,24 +1,10 @@
 //! Pure metric aggregation, honest EN/VI prose QA, and deep-sparse JSON UTF-8 byte measurement.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::Write;
 
 use serde_json::Value;
-use sim_core::PersonId;
-use sim_state::{Holder, SessionState, WorldDb};
-
-struct ByteCountWriter(usize);
-
-impl Write for ByteCountWriter {
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        self.0 = self.0.saturating_add(buf.len());
-        Ok(buf.len())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
+use sim_core::{PersonId, PlaceId, SectId};
+use sim_state::{Holder, WorldDb, parse_prefixed_id};
 
 /// Computes minimum `pool_bal / last_comm_paid` across markets that paid commission.
 /// Returns `None` if no market paid commission yet; returns `Some(0.0)` when ANY paying pool is bankrupt!
@@ -176,33 +162,46 @@ pub(crate) fn compute_cast_memory_stats(
     (median(&mut mems), mem_mean, median(&mut kinds_v), kind_mean)
 }
 
-/// Computes `(p50_yr, p95_yr)` inter-memory beat spacing for living cast members
-/// within the rolling 60-year active memory window (matching v1 `phase4_gate2_soak.gd`).
-pub(crate) fn compute_cast_pacing_stats(
-    db: &WorldDb,
-    cast_ids: &[PersonId],
-    end_year: i32,
-) -> (f64, f64) {
-    let min_yr = (end_year - 60) as f64;
+/// Computes `(p50_yr, p95_yr)` inter-memory beat spacing for cast members who lived `>= 100y`
+/// (alive or dead, using `death_year` when deceased) including the trailing gap
+/// `end_yr - last_beat_yr` within the rolling 60-year window (`phase4_gate2_soak.gd`, `RC16-5B-05`).
+pub fn compute_cast_pacing_stats(db: &WorldDb, cast_ids: &[PersonId], end_year: i32) -> (f64, f64) {
     let mut gaps_yr = Vec::new();
     for &pid in cast_ids {
         let Some(p) = db.people.get(pid) else {
             continue;
         };
-        if !p.alive {
-            continue;
-        }
+        let cap_yr = if p.alive {
+            f64::from(end_year)
+        } else {
+            let death_yr = p
+                .death_year
+                .map(|y| y as f64)
+                .or_else(|| p.born_year.map(|b| (b as f64) + p.age.max(0.0)));
+            let lived_yr = match (p.born_year, death_yr) {
+                (Some(b), Some(d)) => (d - (b as f64)).max(p.age),
+                _ => p.age,
+            };
+            if lived_yr < 100.0 {
+                continue;
+            }
+            death_yr
+                .unwrap_or_else(|| f64::from(end_year))
+                .min(f64::from(end_year))
+        };
+        let min_yr = cap_yr - 60.0;
         let apply_window = p.memories.len() >= 16;
         let mut yrs: Vec<f64> = p
             .memories
             .iter()
             .filter_map(|m| {
                 let yr = m.get("yr").and_then(Value::as_f64)?;
-                if apply_window && yr < min_yr {
+                let s = m.get("s").and_then(Value::as_f64).unwrap_or(0.0);
+                let ts = yr + s * 0.25;
+                if ts > cap_yr + 1e-6 || (apply_window && yr < min_yr) {
                     return None;
                 }
-                let s = m.get("s").and_then(Value::as_f64).unwrap_or(0.0);
-                Some(yr + s * 0.25)
+                Some(ts)
             })
             .collect();
         yrs.sort_by(f64::total_cmp);
@@ -210,6 +209,12 @@ pub(crate) fn compute_cast_pacing_stats(
             let d = (w[1] - w[0]).max(0.0);
             if d > 0.0 {
                 gaps_yr.push(d);
+            }
+        }
+        if let Some(&last_yr) = yrs.last() {
+            let tail = cap_yr - last_yr;
+            if tail > 0.0 {
+                gaps_yr.push(tail);
             }
         }
     }
@@ -224,15 +229,30 @@ pub(crate) fn compute_cast_pacing_stats(
     (p50, gaps_yr[p95_idx])
 }
 
+/// Detects colon-prefixed (`foo_bar:x`) OR colon-less raw snake_case machine IDs
+/// (`[a-z][a-z0-9]*_[a-z0-9_]+`, oracle `phase4_gate2_soak.gd:1501-1513`, `RC16-5B-05`).
 fn is_raw_machine_key(s: &str) -> bool {
-    let Some((prefix, _)) = s.trim().split_once(':') else {
-        return false;
-    };
-    !prefix.is_empty()
+    if let Some((prefix, _)) = s.trim().split_once(':')
+        && !prefix.is_empty()
         && prefix.contains('_')
         && prefix
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+    {
+        return true;
+    }
+    s.split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+        .any(|tok| {
+            let bytes = tok.as_bytes();
+            bytes.len() >= 3
+                && bytes[0].is_ascii_lowercase()
+                && bytes.contains(&b'_')
+                && bytes.iter().any(|b| b.is_ascii_alphanumeric())
+                && bytes
+                    .iter()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'_')
+                && tok.split('_').filter(|part| !part.is_empty()).count() >= 2
+        })
 }
 
 fn has_vi_diacritic(s: &str) -> bool {
@@ -291,13 +311,18 @@ fn has_whole_word_ci(s: &str, word: &str) -> bool {
         .any(|tok| tok.eq_ignore_ascii_case(word))
 }
 
-fn line_clean(s: &str) -> bool {
+/// Checks single prose line hygiene matching oracle `phase4_gate2_soak.gd:1501-1513` (`RC16-5B-05`):
+/// rejects single/double braces `{`/`}`, `[MISSING:]`, `%s`, `NaN`, `undefined`, `null`, `TODO`,
+/// double spaces, unbalanced brackets, and raw snake_case machine IDs.
+pub fn line_clean(s: &str) -> bool {
     !s.is_empty()
         && !s.contains("NaN")
         && !has_whole_word_ci(s, "undefined")
         && !s.contains("TODO")
         && !s.contains("%s")
-        && !s.contains("{{")
+        && !s.contains('{')
+        && !s.contains('}')
+        && !s.contains("[MISSING:")
         && !s.contains("  ")
         && !has_whole_word_ci(s, "null")
         && !is_raw_machine_key(s)
@@ -326,7 +351,9 @@ pub(crate) fn check_prose_hygiene_vi(
 
 pub(crate) struct HeadlineBufs {
     pub(crate) en: Vec<String>,
+    pub(crate) en_masked: Vec<String>,
     pub(crate) vi: Vec<String>,
+    pub(crate) vi_masked: Vec<String>,
     pub(crate) missing_vi_count: usize,
     pub(crate) macro_count: usize,
     /// `(year, importance_tier, seq, event_type, war_pair_key)` matching v1 `world_headlines(sort="importance")`.
@@ -337,7 +364,9 @@ impl HeadlineBufs {
     pub(crate) fn new() -> Self {
         Self {
             en: Vec::new(),
+            en_masked: Vec::new(),
             vi: Vec::new(),
+            vi_masked: Vec::new(),
             missing_vi_count: 0,
             macro_count: 0,
             top50_entries: Vec::new(),
@@ -388,15 +417,133 @@ impl HeadlineBufs {
     }
 }
 
-/// Collects ONLY runtime non-authored news events with real `text_vi` (never synthesizes fake VI!).
-/// Does NOT double-count era/great-power auto-pauses already tracked by the soak loop.
+fn push_person_name(out: &mut Vec<String>, db: &WorldDb, id_s: &str) {
+    if let Ok(pid) = id_s.parse::<PersonId>()
+        && let Some(p) = db.people.get(pid)
+        && !p.name.trim().is_empty()
+    {
+        out.push(p.name.trim().to_owned());
+    }
+}
+
+fn push_sect_name(out: &mut Vec<String>, db: &WorldDb, id_s: &str) {
+    if let Ok(sid) = id_s.parse::<SectId>()
+        && let Some(s) = db.sects.get(sid)
+        && !s.name.trim().is_empty()
+    {
+        out.push(s.name.trim().to_owned());
+    }
+}
+
+fn push_place_name(out: &mut Vec<String>, db: &WorldDb, id_s: &str) {
+    if let Some(lid) = parse_prefixed_id::<PlaceId>("l", id_s)
+        && let Some(pl) = db.places.get(lid)
+        && !pl.name.trim().is_empty()
+    {
+        out.push(pl.name.trim().to_owned());
+    }
+}
+
+fn collect_event_entity_phrases(db: &WorldDb, ev: &sim_data::EventRecord) -> Vec<String> {
+    let mut phrases = Vec::new();
+    for v in &ev.people {
+        if let Some(s) = v.as_str() {
+            if s.starts_with('s') {
+                push_sect_name(&mut phrases, db, s);
+            } else {
+                push_person_name(&mut phrases, db, s);
+            }
+        }
+    }
+    for v in &ev.places {
+        if let Some(s) = v.as_str() {
+            push_place_name(&mut phrases, db, s);
+        }
+    }
+    if let Some(data) = ev.data.as_ref() {
+        for key in ["sect_id", "attacker", "defender"] {
+            if let Some(s) = data.get(key).and_then(Value::as_str) {
+                push_sect_name(&mut phrases, db, s);
+            }
+        }
+        if let Some(arr) = data.get("sects").and_then(Value::as_array) {
+            for v in arr {
+                if let Some(s) = v.as_str() {
+                    push_sect_name(&mut phrases, db, s);
+                }
+            }
+        }
+        if let Some(s) = data.get("place_id").and_then(Value::as_str) {
+            push_place_name(&mut phrases, db, s);
+        }
+    }
+    if let Some(arr) = ev.extras.get("sects").and_then(Value::as_array) {
+        for v in arr {
+            if let Some(s) = v.as_str() {
+                push_sect_name(&mut phrases, db, s);
+            }
+        }
+    }
+    phrases
+}
+
+fn push_unique_str_arr(ids: &mut Vec<String>, arr: &[Value]) {
+    for v in arr {
+        if let Some(s) = v.as_str().filter(|s| !s.is_empty())
+            && !ids.iter().any(|x| x == s)
+        {
+            ids.push(s.to_owned());
+        }
+    }
+}
+
+fn extract_war_pair_key(ev: &sim_data::EventRecord, fallback: &str) -> String {
+    let mut ids: Vec<String> = Vec::new();
+    if let Some(arr) = ev
+        .data
+        .as_ref()
+        .and_then(|d| d.get("sects"))
+        .and_then(Value::as_array)
+    {
+        push_unique_str_arr(&mut ids, arr);
+    }
+    if ids.is_empty()
+        && let Some(arr) = ev.extras.get("sects").and_then(Value::as_array)
+    {
+        push_unique_str_arr(&mut ids, arr);
+    }
+    if ids.is_empty()
+        && let Some(d) = ev.data.as_ref()
+    {
+        for k in ["attacker", "defender"] {
+            if let Some(s) = d.get(k).and_then(Value::as_str).filter(|s| !s.is_empty())
+                && !ids.iter().any(|x| x == s)
+            {
+                ids.push(s.to_owned());
+            }
+        }
+    }
+    if ids.is_empty() {
+        push_unique_str_arr(&mut ids, &ev.people);
+    }
+    if ids.is_empty() {
+        fallback.to_owned()
+    } else {
+        ids.sort();
+        ids.join(":")
+    }
+}
+
+/// Collects runtime composed narrative news events with per-event full-name stem masking and
+/// honest VI parity across ALL audited prose news events (`RC16-5B-05`, `IC-W16-M2-06`).
+/// Returns the count of `ht_fallen` / `ht_ascended` Realm-4 exit events seen in `[from_id, to_id)`.
 pub(crate) fn collect_vi_en_events(
     db: &WorldDb,
     from_id: u32,
     to_id: u32,
     bufs: &mut HeadlineBufs,
 ) -> usize {
-    let mut war_pauses = 0usize;
+    let mut ht_exit_events = 0usize;
     for raw_eid in from_id..to_id {
         let Some(eid) = sim_core::EventId::from_u32(raw_eid) else {
             continue;
@@ -404,6 +551,10 @@ pub(crate) fn collect_vi_en_events(
         let Some(ev) = db.events.get(eid) else {
             continue;
         };
+        let et = ev.event_type.as_deref().unwrap_or("");
+        if matches!(et, "ht_fallen" | "ht_ascended") {
+            ht_exit_events += 1;
+        }
         if ev.news != Some(true) {
             continue;
         }
@@ -421,7 +572,6 @@ pub(crate) fn collect_vi_en_events(
         if line_en.is_empty() {
             continue;
         }
-        let et = ev.event_type.as_deref().unwrap_or("");
         let real_vi = ev
             .data
             .as_ref()
@@ -436,7 +586,15 @@ pub(crate) fn collect_vi_en_events(
                     .filter(|s| !s.trim().is_empty())
             })
             .map(str::to_owned);
-        let tracked = matches!(
+        let has_prose_comp = ev
+            .data
+            .as_ref()
+            .and_then(|d| d.get("prose"))
+            .or_else(|| ev.extras.get("prose"))
+            .and_then(|p| p.get("comp_id"))
+            .and_then(Value::as_str)
+            .is_some_and(|s| !s.trim().is_empty());
+        let narrative_kind = matches!(
             et,
             "war_declared"
                 | "war_ended"
@@ -449,9 +607,6 @@ pub(crate) fn collect_vi_en_events(
                 | "realm_opened"
                 | "realm_closed"
         );
-        // RC15-5B-23: audit EVERY `news == true` headline (oracle `_audit_world_headlines`);
-        // only tracked kinds carry authored VI text, so VI accounting stays scoped to them.
-        bufs.en.push(line_en.to_owned());
         let imp: u8 = match et {
             "dynamic_era_shift" | "sect_fallen" | "ruin_formed" => 4,
             "war_ended" | "war_declared" | "great_power_shift" => 3,
@@ -460,40 +615,41 @@ pub(crate) fn collect_vi_en_events(
         };
         let seq = bufs.top50_entries.len();
         let war_pair_key = if et == "war_declared" {
-            let mut ids: Vec<&str> = ev.people.iter().filter_map(Value::as_str).collect();
-            ids.sort();
-            if ids.is_empty() {
-                line_en.to_owned()
-            } else {
-                ids.join(":")
-            }
+            extract_war_pair_key(ev, line_en)
         } else {
             String::new()
         };
         bufs.top50_entries
             .push((ev.year, imp, seq, et.to_owned(), war_pair_key));
-        if tracked {
+        // RC16-5B-05: mirror oracle `phase4_gate2_soak.gd:7217-7238` — audit composed narrative
+        // prose events with per-event full-name masking and check VI parity on EVERY audited row.
+        if has_prose_comp || real_vi.is_some() || narrative_kind {
+            let phrases = collect_event_entity_phrases(db, ev);
+            bufs.en.push(line_en.to_owned());
+            bufs.en_masked
+                .push(crate::soak_runner::mask_entity_phrases(line_en, &phrases));
             match real_vi {
-                Some(v) => bufs.vi.push(v),
+                Some(v) => {
+                    bufs.vi_masked
+                        .push(crate::soak_runner::mask_entity_phrases(&v, &phrases));
+                    bufs.vi.push(v);
+                }
                 None => bufs.missing_vi_count += 1,
             }
         }
-        match et {
-            "war_declared" => {
-                bufs.macro_count += 1;
-                war_pauses += 1;
-            }
-            "war_ended" | "sect_fallen" | "ruin_formed" => {
-                bufs.macro_count += 1;
-                war_pauses += 1;
-            }
-            "dynamic_era_shift" | "great_power_shift" => {
-                bufs.macro_count += 1;
-            }
-            _ => {}
+        if matches!(
+            et,
+            "war_declared"
+                | "war_ended"
+                | "sect_fallen"
+                | "ruin_formed"
+                | "dynamic_era_shift"
+                | "great_power_shift"
+        ) {
+            bufs.macro_count += 1;
         }
     }
-    war_pauses
+    ht_exit_events
 }
 
 pub(crate) fn count_relationship_violations(db: &WorldDb) -> usize {
@@ -553,124 +709,4 @@ pub(crate) fn count_relationship_violations(db: &WorldDb) -> usize {
             })
             .count()
         + living_dao_lu_count.values().filter(|&&cnt| cnt > 1).count()
-}
-
-fn strip_nulls_deep(v: &mut Value) {
-    match v {
-        Value::Object(map) => {
-            map.retain(|_, val| !val.is_null());
-            for val in map.values_mut() {
-                strip_nulls_deep(val);
-            }
-        }
-        Value::Array(arr) => {
-            for val in arr.iter_mut() {
-                strip_nulls_deep(val);
-            }
-        }
-        _ => {}
-    }
-}
-
-fn write_sparse_json<T: serde::Serialize>(w: &mut ByteCountWriter, val: &T) {
-    if let Ok(mut v) = serde_json::to_value(val) {
-        strip_nulls_deep(&mut v);
-        let _ = serde_json::to_writer(w, &v);
-    }
-}
-
-/// Measures the REAL deep-sparse serialized UTF-8 JSON size across all `WorldDb` tables + `session`
-/// including outer table keys and structural JSON delimiters (`RC5B-P2-05`).
-pub(crate) fn measure_save_utf8_bytes(db: &WorldDb, session: &SessionState) -> usize {
-    let mut w = ByteCountWriter(2); // outer `{}`
-    let mut write_table = |key: &str, count: usize, f: &mut dyn FnMut(&mut ByteCountWriter)| {
-        // `"<key>":[...],` wrapper overhead + per-record comma separators.
-        w.0 += key.len() + 6 + count.saturating_sub(1);
-        f(&mut w);
-    };
-    write_table("people", db.people.len(), &mut |bw| {
-        for (_, p) in db.people.iter() {
-            write_sparse_json(bw, p);
-        }
-    });
-    write_table("items", db.items.len(), &mut |bw| {
-        for (_, it) in db.items.iter() {
-            write_sparse_json(bw, it);
-        }
-    });
-    write_table("places", db.places.len(), &mut |bw| {
-        for (_, pl) in db.places.iter() {
-            write_sparse_json(bw, pl);
-        }
-    });
-    write_table("provinces", db.provinces.len(), &mut |bw| {
-        for (_, pr) in db.provinces.iter() {
-            write_sparse_json(bw, pr);
-        }
-    });
-    write_table("sects", db.sects.len(), &mut |bw| {
-        for (_, s) in db.sects.iter() {
-            write_sparse_json(bw, s);
-        }
-    });
-    write_table("regions", db.regions.len(), &mut |bw| {
-        for (_, r) in db.regions.iter() {
-            write_sparse_json(bw, r);
-        }
-    });
-    write_table("ties", db.ties.len(), &mut |bw| {
-        for (_, t) in db.ties.iter() {
-            write_sparse_json(bw, t);
-        }
-    });
-    write_table("events", db.events.len(), &mut |bw| {
-        for (_, ev) in db.events.iter() {
-            write_sparse_json(bw, ev);
-        }
-    });
-    write_table("ratings", db.ratings.len(), &mut |bw| {
-        for (_, rt) in db.ratings.iter() {
-            write_sparse_json(bw, rt);
-        }
-    });
-    write_table("markets", db.markets.len(), &mut |bw| {
-        for (_, mk) in db.markets.iter() {
-            write_sparse_json(bw, mk);
-        }
-    });
-    write_table("great_projects", db.great_projects.len(), &mut |bw| {
-        for (_, gp) in db.great_projects.iter() {
-            write_sparse_json(bw, gp);
-        }
-    });
-    write_table("auctions", db.auctions.len(), &mut |bw| {
-        for (_, auc) in db.auctions.iter() {
-            write_sparse_json(bw, auc);
-        }
-    });
-    write_table("standing", db.standing.len(), &mut |bw| {
-        for (_, st) in db.standing.iter() {
-            write_sparse_json(bw, st);
-        }
-    });
-    for (k, val_fn) in [
-        (
-            "world",
-            (&|bw: &mut ByteCountWriter| write_sparse_json(bw, &db.world))
-                as &dyn Fn(&mut ByteCountWriter),
-        ),
-        ("ledger", &|bw| write_sparse_json(bw, &db.ledger)),
-        ("event_store", &|bw| write_sparse_json(bw, &db.event_store)),
-        ("quests", &|bw| write_sparse_json(bw, &db.quests)),
-        ("quest_boards", &|bw| {
-            write_sparse_json(bw, &db.quest_boards)
-        }),
-        ("quest_meta", &|bw| write_sparse_json(bw, &db.quest_meta)),
-        ("next_ids", &|bw| write_sparse_json(bw, &db.next_ids)),
-        ("session", &|bw| write_sparse_json(bw, session)),
-    ] {
-        w.0 += k.len() + 4;
-        val_fn(&mut w);
-    }
-    w.0
 }

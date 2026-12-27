@@ -25,7 +25,9 @@ mod dao_helpers;
 use dao_helpers::{
     consume_respec_pills, encode_way_nodes_open, mark_glimpse_slot_used, resolve_glimpse_slot_key,
 };
-pub(crate) use dao_helpers::{encode_side_tree_ranks, parse_side_tree_ranks};
+pub(crate) use dao_helpers::{
+    encode_side_tree_ranks, materialize_event_dao_glimpse, parse_side_tree_ranks,
+};
 
 use crate::actions::{ActionCtx, ack, err};
 use crate::views::dao::{
@@ -96,7 +98,9 @@ pub fn allocate_plan(node_ids: &[u32], ctx: &mut ActionCtx<'_>) -> Reply {
         return err("no_player", "character missing");
     };
     let mut open = extract_open_tree_nodes(person);
-    let mut points = person.tree_points.unwrap_or(0).max(0) as u32;
+    let initial_points = person.tree_points.unwrap_or(0).max(0) as u32;
+    let mut points = initial_points;
+    let needed = u32::try_from(node_ids.len()).unwrap_or(u32::MAX);
     let realm = person.realm_index.max(0) as u32;
     let mut root = extract_root_state(person);
     let meta = VariantMeta::from_game_data(gd);
@@ -115,6 +119,15 @@ pub fn allocate_plan(node_ids: &[u32], ctx: &mut ActionCtx<'_>) -> Reply {
         };
         let plan = graph.plan_allocate(&req, gd);
         if !plan.ok {
+            if plan.reason_code == "insufficient_points" {
+                return err(
+                    "insufficient_points",
+                    sim_rules::dao::tree::DaoDoGraph::insufficient_points_reason(
+                        needed,
+                        initial_points,
+                    ),
+                );
+            }
             return err(&plan.reason_code, plan.reason);
         }
         if let Some(c) = plan.cap_granted {
@@ -550,7 +563,6 @@ pub fn way_glimpse(slot_index: u32, ctx: &mut ActionCtx<'_>) -> Reply {
         "slot_index": slot_index,
         "slot_key": slot_key,
         "realm": person.realm_index,
-        "way_id": primary,
         "offer": offers,
         "offers": offers,
         "rerolls_used": 0,

@@ -59,7 +59,7 @@ impl Default for AutoPauseState {
             world_realm_ascension_hoa_than_plus: true,
             watched_sect_war_or_treaty: true,
             watched_sect_succession_or_rebellion: true,
-            world_catastrophe_or_cycle: true,
+            world_catastrophe_or_cycle: false,
             watched_betrayal: true,
             watched_npc_arc_climax: true,
             watched_milestone: true,

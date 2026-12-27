@@ -1,18 +1,17 @@
 /**
- * Reusable Quest card components for the Song-Ming Quest Journal.
+ * v1-framed Quest Journal & Commission Board cards (`V16` Q-05).
  *
- * Fixes RC08-P1-38 (remote offers show Travel/Locate instead of failing Accept,
- * `Locate` passes target ID, formatted `Y{year} {season}` deadline, `board_name`),
- * RC08-P2-04 (`zh_CN`), and RC08-P3-10 (honest progress calc instead of fake 42%).
+ * Renders `44x44` dark-wood brass emblem sockets, `0.06` Bagua watermark,
+ * dark lacquer brass reward pills, `6px` progress gauges, recessed `CurrentStageWell`,
+ * demoted cinnabar-outline `Abandon` controls, and framed offer/board dossiers.
  */
 
 import { useState } from "react";
 import type { QuestBoardSlotDto, QuestSummaryDto } from "@ttd/bridge-types";
 import {
   FILTER_ROW_STYLE,
-  PILL_BADGE_STYLE,
   RichMarkupText,
-  formatLt,
+  SpiritStoneAmount,
   formatSeason,
   humanizeSlug,
   navigateToWindow,
@@ -21,7 +20,7 @@ import {
   uiText,
   type UiLang,
 } from "../../components/index.js";
-import { PANEL_CARD_STYLE } from "../../components/panel_styles.js";
+import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 
 /** Shared seasons-per-year constant for quest deadlines (RC508-P2-40). */
 export const SEASONS_PER_YEAR = 4;
@@ -132,92 +131,93 @@ export function ActiveQuestCard({
   const targetPlaceId = quest.target_place_id ?? placeFromObj;
   const targetProvinceId = quest.target_province_id ?? provFromObj;
   const hasLocateTarget = targetPlaceId !== null || targetProvinceId !== null;
+  const hasPlaceVista = targetPlaceId !== null && targetPlaceId.length > 0;
+  const statusPillClass =
+    failed || urgent ? "ttd-quest-pill ttd-quest-pill-urgent" : completed ? "ttd-quest-pill ttd-quest-pill-done" : "ttd-quest-pill";
+  const gaugeFillClass =
+    failed || urgent
+      ? "ttd-quest-gauge-fill ttd-quest-gauge-fill-urgent"
+      : completed
+        ? "ttd-quest-gauge-fill ttd-quest-gauge-fill-done"
+        : "ttd-quest-gauge-fill";
+
+  const questCardTip = createTooltipTriggerProps<HTMLElement>({
+    entityKey: `ui:quest:${quest.quest_id}`,
+    inlineFallback: buildInlineTooltip(
+      `ui:quest:${quest.quest_id}`,
+      quest.title,
+      `${uiText(lang, "Stage", "Giai đoạn", "阶段")} ${quest.stage} · ${humanizeSlug(quest.status)} (${pct.toFixed(0)}%)`,
+      quest.deadline_season !== null ? `${uiText(lang, "Due", "Hạn", "截止")}: ${formatDeadline(quest.deadline_season, lang)}` : null,
+    ),
+  });
 
   return (
     <article
-      style={{
-        ...PANEL_CARD_STYLE,
-        borderColor: failed || urgent ? "var(--ttd-cinnabar-light)" : "var(--ttd-parchment-border)",
-      }}
+      className={`ttd-quest-card${failed || urgent ? " ttd-quest-card-urgent" : ""}`}
       data-testid={`quest-card-${quest.quest_id}`}
+      tabIndex={0}
+      {...questCardTip}
     >
-      <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-        <div
-          style={{
-            width: 52,
-            height: 44,
-            borderRadius: 3,
-            overflow: "hidden",
-            flexShrink: 0,
-            border: "1px solid var(--ttd-brass-line)",
-            backgroundColor: "var(--ttd-lacquer-deep)",
-          }}
-        >
+      <div className="ttd-quest-card-watermark" aria-hidden="true" />
+      <div style={{ display: "flex", gap: 9, alignItems: "flex-start", position: "relative" }}>
+        <div className="ttd-quest-socket">
           <img
-            src={resolvePlaceArt(targetPlaceId ?? quest.quest_id, quest.title, null)}
+            src={hasPlaceVista ? resolvePlaceArt(targetPlaceId, quest.title, null) : "/assets/icons/ui/win_quests.png"}
             alt={quest.title}
-            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+            style={
+              hasPlaceVista
+                ? { width: "100%", height: "100%", objectFit: "cover", display: "block" }
+                : { width: 30, height: 30, objectFit: "contain", display: "block" }
+            }
           />
         </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 6 }}>
+        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 6, flexWrap: "wrap" }}>
             <strong style={{ color: "var(--ttd-ink-dark)", fontSize: "var(--ttd-text-small)" }}>
               {quest.title}
             </strong>
-            <span
-              style={{
-                ...PILL_BADGE_STYLE,
-                borderColor: failed || urgent ? "var(--ttd-cinnabar-light)" : completed ? "var(--ttd-jade)" : "var(--ttd-brass)",
-                color: failed || urgent ? "var(--ttd-cinnabar-light)" : completed ? "var(--ttd-jade)" : "var(--ttd-ink-gilt)",
-              }}
-            >
-              {humanizeSlug(quest.status)}
-            </span>
-          </div>
-          {quest.objective.length > 0 && (
-            <div style={{ color: "var(--ttd-ink-muted)", fontSize: "var(--ttd-text-caption)", marginTop: 2 }}>
-              <RichMarkupText markup={quest.objective} />
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
+              <span className="ttd-quest-pill">
+                <img src="/assets/icons/ui/badge_star_dao.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
+                {uiText(lang, "Stage", "Giai đoạn", "阶段")} {quest.stage}
+                {typeof quest.total_stages === "number" && quest.total_stages > 0 && !quest.stage.includes("/")
+                  ? `/${quest.total_stages}`
+                  : ""}
+              </span>
+              <span className={statusPillClass}>{humanizeSlug(quest.status)}</span>
             </div>
-          )}
-        </div>
-      </div>
+          </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontVariantNumeric: "tabular-nums" }}>
-          <span>
-            {uiText(lang, "Stage", "Giai đoạn", "阶段")}: <strong style={{ color: "var(--ttd-ink-dark)" }}>{quest.stage}</strong>
-          </span>
-          {quest.deadline_season !== null && (
-            <span style={{ color: urgent ? "var(--ttd-cinnabar-light)" : "var(--ttd-ink-gilt)", fontWeight: 600 }}>
-              <img
-                src="/assets/icons/ui/badge_warn_brass.png"
-                alt=""
-                aria-hidden="true"
-                width={11}
-                height={11}
-                style={{ objectFit: "contain", marginRight: 3, verticalAlign: "middle" }}
-              />
-              {uiText(lang, "Due", "Hạn", "截止")}: {formatDeadline(quest.deadline_season, lang)}
-            </span>
-          )}
-        </div>
-        <div className="ttd-kit-bar-trough" style={{ height: 8 }}>
-          <div
-            style={{
-              width: `${pct.toFixed(0)}%`,
-              height: "100%",
-              backgroundColor: failed || urgent ? "var(--ttd-cinnabar-light)" : completed ? "var(--ttd-jade)" : "var(--ttd-brass)",
-            }}
-          />
+          <div className="ttd-quest-stage-well">
+            {quest.objective.length > 0 && (
+              <div style={{ color: "var(--ttd-ink-dark)", fontSize: "var(--ttd-text-compact)", lineHeight: 1.4 }}>
+                <RichMarkupText markup={quest.objective} />
+              </div>
+            )}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontVariantNumeric: "tabular-nums" }}>
+              <span>
+                {uiText(lang, "Progress", "Tiến độ", "进度")}: <strong style={{ color: "var(--ttd-ink-dark)" }}>{pct.toFixed(0)}%</strong>
+              </span>
+              {quest.deadline_season !== null && (
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 3, color: urgent ? "var(--ttd-cinnabar-light)" : "var(--ttd-ink-gilt)", fontWeight: 700 }}>
+                  <img src="/assets/icons/ui/badge_warn_brass.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
+                  {uiText(lang, "Due", "Hạn", "截止")}: {formatDeadline(quest.deadline_season, lang)}
+                </span>
+              )}
+            </div>
+            <div className="ttd-quest-gauge">
+              <div className={gaugeFillClass} style={{ width: `${pct.toFixed(0)}%` }} />
+            </div>
+          </div>
         </div>
       </div>
 
       {!archived && (
-        <div style={FILTER_ROW_STYLE}>
+        <div style={{ ...FILTER_ROW_STYLE, position: "relative" }}>
           {isMissionStage && onMission !== undefined ? (
             <button
               type="button"
-              className="ttd-btn ttd-btn-compact ttd-btn-active"
+              className="ttd-wood-btn"
               disabled={busy}
               title={uiText(
                 lang,
@@ -228,13 +228,13 @@ export function ActiveQuestCard({
               data-testid={`btn-quest-mission-${quest.quest_id}`}
               onClick={() => onMission(quest.quest_id)}
             >
-              {uiText(lang, "Work Mission (1s)", "Làm nhiệm vụ (1m)", "执行任务 (1季)")}
+              {uiText(lang, "Work Mission (1 season)", "Làm nhiệm vụ (1 mùa)", "执行任务 (1季)")}
             </button>
           ) : (
             onAdvance !== undefined && (
               <button
                 type="button"
-                className="ttd-btn ttd-btn-compact"
+                className="ttd-wood-btn"
                 disabled={busy || isDeliverStage}
                 title={
                   isDeliverStage
@@ -265,12 +265,12 @@ export function ActiveQuestCard({
             data-testid={`btn-quest-deliver-${quest.quest_id}`}
             onClick={() => onDeliver(quest.quest_id)}
           >
-            <img src="/assets/icons/ui/badge_verdict_yes.png" alt="" aria-hidden="true" width={12} height={12} style={{ objectFit: "contain", marginRight: 3 }} />
+            <img src="/assets/icons/ui/badge_verdict_yes.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain", marginRight: 3 }} />
             {uiText(lang, "Deliver", "Giao nộp", "交付")}
           </button>
           <button
             type="button"
-            className="ttd-btn ttd-btn-compact"
+            className="ttd-wood-btn"
             disabled={!hasLocateTarget}
             title={!hasLocateTarget ? uiText(lang, "No target place recorded for this quest.", "Nhiệm vụ này không gắn địa điểm cụ thể.", "此任务未指定目标地点。") : undefined}
             onClick={() => {
@@ -278,7 +278,7 @@ export function ActiveQuestCard({
               else if (targetProvinceId !== null) navigateToWindow("provinces", targetProvinceId);
             }}
           >
-            <img src="/assets/icons/ui/win_places.png" alt="" aria-hidden="true" width={12} height={12} style={{ objectFit: "contain", marginRight: 3 }} />
+            <img src="/assets/icons/ui/win_places.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
             {uiText(lang, "Locate", "Vị trí", "定位")}
           </button>
           {confirmAbandon ? (
@@ -296,18 +296,17 @@ export function ActiveQuestCard({
               >
                 {uiText(lang, "Confirm Abandon", "Xác nhận hủy", "确认放弃")}
               </button>
-              <button type="button" className="ttd-btn ttd-btn-compact" disabled={busy} onClick={() => setConfirmAbandon(false)}>
+              <button type="button" className="ttd-wood-btn" disabled={busy} onClick={() => setConfirmAbandon(false)}>
                 {uiText(lang, "Cancel", "Giữ lại", "取消")}
               </button>
             </>
           ) : (
             <button
               type="button"
-              className="ttd-btn ttd-btn-compact"
+              className="ttd-quest-abandon-btn"
               disabled={busy}
               data-testid={`btn-quest-abandon-${quest.quest_id}`}
               onClick={() => setConfirmAbandon(true)}
-              style={{ marginLeft: "auto" }}
             >
               {uiText(lang, "Abandon", "Hủy", "放弃")}
             </button>
@@ -335,77 +334,96 @@ export function QuestBoardCard({
 }: QuestBoardCardProps) {
   const rewardIcon = resolveItemIcon(offer.kind, offer.kind, null, offer.reward_lt >= 300 ? 3 : 1);
   const boardLabel = formatBoardLabel(offer, lang);
+  const boardTarget = offer.board_id.split(":")[0] ?? offer.board_id;
+  const canLocateBoard = /^(?:s|l|v)\d+$/i.test(boardTarget);
+
+  const offerTip = createTooltipTriggerProps<HTMLElement>({
+    entityKey: `ui:quest-offer:${offer.board_id}:${offer.offer_id}`,
+    inlineFallback: buildInlineTooltip(
+      `ui:quest-offer:${offer.board_id}:${offer.offer_id}`,
+      offer.title,
+      `${humanizeSlug(offer.kind)} · ${boardLabel}\n${uiText(lang, "Reward", "Phần thưởng", "报酬")}: ${Math.round(offer.reward_lt)} LT`,
+      isLocal ? uiText(lang, "Available here", "Có thể nhận tại đây", "可在本地接取") : uiText(lang, "Remote board", "Bảng ở xa", "异地榜单"),
+    ),
+  });
 
   return (
-    <article style={PANEL_CARD_STYLE} data-testid={`quest-offer-${offer.board_id}-${offer.offer_id}`}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span
-          style={{
-            width: 38,
-            height: 38,
-            borderRadius: 4,
-            flexShrink: 0,
-            border: "1px solid var(--ttd-brass-line)",
-            backgroundColor: "var(--ttd-lacquer-deep)",
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            overflow: "hidden",
-          }}
-        >
+    <article className="ttd-quest-card" data-testid={`quest-offer-${offer.board_id}-${offer.offer_id}`} tabIndex={0} {...offerTip}>
+      <div className="ttd-quest-card-watermark" aria-hidden="true" />
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 9, position: "relative" }}>
+        <span className="ttd-quest-socket">
           <img
             src={rewardIcon}
             alt={offer.kind}
-            width={30}
-            height={30}
-            style={{ width: 30, height: 30, objectFit: "contain" }}
+            width={34}
+            height={34}
+            decoding="sync"
+            style={{ width: 34, height: 34, objectFit: "contain" }}
           />
         </span>
 
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ fontWeight: 600, fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-dark)" }}>
-            {offer.title}
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", marginTop: 2 }}>
-            <span style={PILL_BADGE_STYLE}>{humanizeSlug(offer.kind)}</span>
-            <span>{boardLabel}</span>
-            {!isLocal && (
-              <span style={{ color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>
-                {uiText(lang, "Remote", "Ở xa", "异地")}
-              </span>
-            )}
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 3, color: "var(--ttd-ink-gilt)", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
-              <img src="/assets/icons/hud/res_linh_thach.png" alt="" aria-hidden="true" width={12} height={12} style={{ objectFit: "contain" }} />
-              {formatLt(offer.reward_lt)}
+        <div style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: 5 }}>
+          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 6, flexWrap: "wrap" }}>
+            <strong style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-dark)" }}>
+              {offer.title}
+            </strong>
+            <span className="ttd-quest-reward-pill">
+              <SpiritStoneAmount amount={offer.reward_lt} size={14} />
             </span>
           </div>
-        </div>
 
-        {isLocal ? (
-          <button
-            type="button"
-            className="ttd-btn ttd-btn-compact ttd-btn-commit"
-            disabled={busy}
-            data-testid={`btn-quest-accept-${offer.offer_id}`}
-            onClick={() => onAccept(offer.offer_id)}
-          >
-            {uiText(lang, "Accept", "Nhận", "接取")}
-          </button>
-        ) : /^(?:s|l|v)\d+$/i.test(offer.board_id.split(":")[0] ?? offer.board_id) ? (
-          <button
-            type="button"
-            className="ttd-btn ttd-btn-compact"
-            data-testid={`btn-quest-locate-board-${offer.offer_id}`}
-            onClick={() => {
-              const target = offer.board_id.split(":")[0] ?? offer.board_id;
-              if (/^s\d+$/i.test(target)) navigateToWindow("sect", target);
-              else if (/^l\d+$/i.test(target)) navigateToWindow("places", target);
-              else if (/^v\d+$/i.test(target)) navigateToWindow("provinces", target);
-            }}
-          >
-            {uiText(lang, "Visit Board", "Tới bảng", "前往榜单")}
-          </button>
-        ) : null}
+          <div className="ttd-quest-stage-well">
+            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
+              <span className="ttd-quest-pill">{humanizeSlug(offer.kind)}</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--ttd-ink-dark)" }}>
+                <img
+                  src={offer.board_id.startsWith("s") ? "/assets/icons/ui/bubble_sect.png" : "/assets/icons/ui/win_places.png"}
+                  alt=""
+                  aria-hidden="true"
+                  width={14}
+                  height={14}
+                  decoding="sync"
+                  style={{ objectFit: "contain" }}
+                />
+                {boardLabel}
+              </span>
+              {!isLocal && (
+                <span className="ttd-quest-pill">
+                  {uiText(lang, "Remote", "Ở xa", "异地")}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div style={FILTER_ROW_STYLE}>
+            {isLocal ? (
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                disabled={busy}
+                data-testid={`btn-quest-accept-${offer.offer_id}`}
+                onClick={() => onAccept(offer.offer_id)}
+              >
+                <img src="/assets/ui/ornaments/seal_jade.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain", marginRight: 3 }} />
+                {uiText(lang, "Accept", "Nhận", "接取")}
+              </button>
+            ) : canLocateBoard ? (
+              <button
+                type="button"
+                className="ttd-wood-btn"
+                data-testid={`btn-quest-locate-board-${offer.offer_id}`}
+                onClick={() => {
+                  if (/^s\d+$/i.test(boardTarget)) navigateToWindow("sect", boardTarget);
+                  else if (/^l\d+$/i.test(boardTarget)) navigateToWindow("places", boardTarget);
+                  else if (/^v\d+$/i.test(boardTarget)) navigateToWindow("provinces", boardTarget);
+                }}
+              >
+                <img src="/assets/icons/ui/win_places.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
+                {uiText(lang, "Visit Board", "Tới bảng", "前往榜单")}
+              </button>
+            ) : null}
+          </div>
+        </div>
       </div>
     </article>
   );

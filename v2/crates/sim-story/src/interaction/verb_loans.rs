@@ -6,10 +6,23 @@ use sim_core::PersonId;
 use sim_data::DataVal;
 use sim_state::{MoneyCause, WorldDb};
 
-use crate::data_cache::enqueue_story_tie_op;
 use crate::interaction::verb_manuals::holder_for;
-use crate::interaction::verb_prevalidate::parse_positive_amount_param;
+use crate::interaction::verb_prevalidate::{parse_positive_amount_param, strip_loan_prefix};
 use crate::interaction::verbs::VerbExecReq;
+
+fn parse_loan_amount_param(param: Option<&str>) -> Result<Option<f64>, &'static str> {
+    let Some(raw) = param.map(str::trim).filter(|s| !s.is_empty()) else {
+        return Ok(None);
+    };
+    if raw.eq_ignore_ascii_case("loan") {
+        return Ok(None);
+    }
+    let stripped = strip_loan_prefix(raw);
+    if stripped.is_empty() {
+        return Ok(None);
+    }
+    parse_positive_amount_param(Some(stripped), None)
+}
 
 /// Recomputes `lender.interaction_flags["owes_loan"|"owes_loan_overdue"]` strictly over loans
 /// where `debtor_id == active_player_id` so NPC-to-NPC loans or multi-borrower repayments never
@@ -185,7 +198,7 @@ pub(super) fn check_loan_issue_precond(
     req: &VerbExecReq<'_>,
     eff: &DataVal,
 ) -> Option<&'static str> {
-    let parsed_amt = match parse_positive_amount_param(req.param, Some("loan")) {
+    let parsed_amt = match parse_loan_amount_param(req.param) {
         Ok(v) => v,
         Err(e) => return Some(e),
     };
@@ -320,61 +333,128 @@ fn has_owed_favour_pin(db: &WorldDb, actor_id: PersonId, npc_id: PersonId) -> bo
         })
 }
 
-pub(super) fn check_loan_repay_precond(req: &VerbExecReq<'_>) -> Option<&'static str> {
-    let a_str = req.actor_id.to_string();
-    let n_str = req.npc_id.to_string();
-    let mut owed = None;
-    if let Some(items) = req
-        .db
+enum RepayTarget<'a> {
+    Any,
+    TieDebt,
+    Favour,
+    LoanId(&'a str),
+}
+
+fn parse_repay_target(param: Option<&str>) -> RepayTarget<'_> {
+    let raw = param.map(str::trim).unwrap_or("");
+    if raw.is_empty() {
+        return RepayTarget::Any;
+    }
+    if matches!(raw, "tie_debt" | "debt") {
+        return RepayTarget::TieDebt;
+    }
+    if raw == "favour" {
+        return RepayTarget::Favour;
+    }
+    if raw.eq_ignore_ascii_case("loan") {
+        return RepayTarget::LoanId("");
+    }
+    RepayTarget::LoanId(strip_loan_prefix(raw))
+}
+
+fn find_open_loan(
+    db: &WorldDb,
+    a_str: &str,
+    n_str: &str,
+    want_id: &str,
+    fallback_season: i64,
+) -> Option<(usize, String, f64, i64, i64)> {
+    let items = db
         .world
         .extras
         .get("w_loans")
         .and_then(|m| m.get("items"))
-        .and_then(Value::as_array)
-    {
-        for l in items {
-            let st = l.get("status").and_then(Value::as_str).unwrap_or("");
-            let deb = l
-                .get("debtor_id")
-                .or_else(|| l.get("borrower_id"))
-                .and_then(Value::as_str)
-                .unwrap_or("");
-            let len = l.get("lender_id").and_then(Value::as_str).unwrap_or("");
-            if matches!(st, "open" | "overdue") && deb == a_str && len == n_str {
-                owed = Some(l.get("amount").and_then(Value::as_f64).unwrap_or(0.0));
-                break;
-            }
+        .and_then(Value::as_array)?;
+    for (i, l) in items.iter().enumerate() {
+        let st = l.get("status").and_then(Value::as_str).unwrap_or("");
+        let deb = l
+            .get("debtor_id")
+            .or_else(|| l.get("borrower_id"))
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        let len = l.get("lender_id").and_then(Value::as_str).unwrap_or("");
+        let lid = l.get("id").and_then(Value::as_str).unwrap_or("");
+        let id_ok = want_id.is_empty() || lid == want_id;
+        if matches!(st, "open" | "overdue") && deb == a_str && len == n_str && id_ok {
+            let owed = l.get("amount").and_then(Value::as_f64).unwrap_or(0.0);
+            let taken_s = l
+                .get("taken_season")
+                .and_then(Value::as_i64)
+                .unwrap_or(fallback_season);
+            let due_s = l
+                .get("due_season")
+                .and_then(Value::as_i64)
+                .unwrap_or(fallback_season);
+            return Some((i, lid.to_owned(), owed, taken_s, due_s));
         }
     }
-    let Some(amt) = owed else {
-        // Check non-decayed tie debt (`RC6-04-P2-25`) OR sworn-sibling `pin["favour"]` (`RC4B-P1-12`).
-        let tie_debt_owed = has_active_tie_debt(req.db, req.actor_id, req.npc_id, req.abs_season);
-        if tie_debt_owed {
-            return None;
-        }
-        let favour_owed = has_owed_favour_pin(req.db, req.actor_id, req.npc_id);
-        if !favour_owed {
-            return Some("no_open_obligation");
-        }
-        let npc_realm = req.db.people.get(req.npc_id).map_or(0, |p| p.realm_index);
-        let fcost = favour_repay_cost(npc_realm);
-        let from = holder_for(req.db, req.actor_id);
-        if req.db.ledger.balance(&from) + 1e-9 < fcost {
-            return Some("insufficient_stones");
-        }
-        return None;
-    };
+    None
+}
+
+fn check_favour_precond(req: &VerbExecReq<'_>) -> Option<&'static str> {
+    if !has_owed_favour_pin(req.db, req.actor_id, req.npc_id) {
+        return Some("no_open_obligation");
+    }
+    let npc_realm = req.db.people.get(req.npc_id).map_or(0, |p| p.realm_index);
+    let fcost = favour_repay_cost(npc_realm);
     let from = holder_for(req.db, req.actor_id);
-    if amt <= 0.0 || req.db.ledger.balance(&from) + 1e-9 < amt {
+    if req.db.ledger.balance(&from) + 1e-9 < fcost {
         return Some("insufficient_stones");
     }
     None
 }
 
+pub(super) fn check_loan_repay_precond(req: &VerbExecReq<'_>) -> Option<&'static str> {
+    let a_str = req.actor_id.to_string();
+    let n_str = req.npc_id.to_string();
+    let check_loan_amt = |amt: f64| {
+        let from = holder_for(req.db, req.actor_id);
+        if amt <= 0.0 || req.db.ledger.balance(&from) + 1e-9 < amt {
+            Some("insufficient_stones")
+        } else {
+            None
+        }
+    };
+    match parse_repay_target(req.param) {
+        RepayTarget::TieDebt => {
+            if has_active_tie_debt(req.db, req.actor_id, req.npc_id, req.abs_season) {
+                None
+            } else {
+                Some("no_open_obligation")
+            }
+        }
+        RepayTarget::Favour => check_favour_precond(req),
+        RepayTarget::LoanId(want_id) => {
+            let Some((_, _, amt, _, _)) =
+                find_open_loan(req.db, &a_str, &n_str, want_id, req.abs_season)
+            else {
+                return Some("no_open_obligation");
+            };
+            check_loan_amt(amt)
+        }
+        RepayTarget::Any => {
+            if let Some((_, _, amt, _, _)) =
+                find_open_loan(req.db, &a_str, &n_str, "", req.abs_season)
+            {
+                return check_loan_amt(amt);
+            }
+            if has_active_tie_debt(req.db, req.actor_id, req.npc_id, req.abs_season) {
+                return None;
+            }
+            check_favour_precond(req)
+        }
+    }
+}
+
 pub(super) fn apply_loan_issue(
     req: &mut VerbExecReq<'_>,
     eff: &DataVal,
-    etype: &str,
+    _etype: &str,
     moved: &mut f64,
 ) -> Option<&'static str> {
     let a_str = req.actor_id.to_string();
@@ -382,7 +462,7 @@ pub(super) fn apply_loan_issue(
     if let Some(err) = check_loan_issue_precond(req, eff) {
         return Some(err);
     }
-    let parsed_amt = match parse_positive_amount_param(req.param, Some("loan")) {
+    let parsed_amt = match parse_loan_amount_param(req.param) {
         Ok(v) => v,
         Err(e) => return Some(e),
     };
@@ -419,15 +499,6 @@ pub(super) fn apply_loan_issue(
     };
     if paid > 0.0 {
         *moved += paid;
-        enqueue_story_tie_op(
-            req.db,
-            "debt",
-            req.actor_id,
-            req.npc_id,
-            (paid / 10.0).round().max(1.0) as i64,
-            req.abs_season,
-            etype,
-        );
         let mut loans = req
             .db
             .world
@@ -475,46 +546,22 @@ pub(super) fn apply_loan_repay(
 ) -> Option<&'static str> {
     let a_str = req.actor_id.to_string();
     let n_str = req.npc_id.to_string();
-    let mut loan_idx = None;
-    let mut loan_id = String::new();
-    let mut owed = 0.0;
-    let mut taken_s = req.abs_season;
-    let mut due_s = req.abs_season;
-    if let Some(items) = req
-        .db
-        .world
-        .extras
-        .get("w_loans")
-        .and_then(|m| m.get("items"))
-        .and_then(Value::as_array)
-    {
-        for (i, l) in items.iter().enumerate() {
-            let st = l.get("status").and_then(Value::as_str).unwrap_or("");
-            let deb = l
-                .get("debtor_id")
-                .or_else(|| l.get("borrower_id"))
-                .and_then(Value::as_str)
-                .unwrap_or("");
-            let len = l.get("lender_id").and_then(Value::as_str).unwrap_or("");
-            if matches!(st, "open" | "overdue") && deb == a_str && len == n_str {
-                loan_idx = Some(i);
-                loan_id = l.get("id").and_then(Value::as_str).unwrap_or("").to_owned();
-                owed = l.get("amount").and_then(Value::as_f64).unwrap_or(0.0);
-                taken_s = l
-                    .get("taken_season")
-                    .and_then(Value::as_i64)
-                    .unwrap_or(req.abs_season);
-                due_s = l
-                    .get("due_season")
-                    .and_then(Value::as_i64)
-                    .unwrap_or(req.abs_season);
-                break;
-            }
+    let target = parse_repay_target(req.param);
+    let loan_hit = match target {
+        RepayTarget::Any => find_open_loan(req.db, &a_str, &n_str, "", req.abs_season),
+        RepayTarget::LoanId(want_id) => {
+            find_open_loan(req.db, &a_str, &n_str, want_id, req.abs_season)
         }
-    }
-    let Some(idx) = loan_idx else {
+        RepayTarget::TieDebt | RepayTarget::Favour => None,
+    };
+    let Some((idx, loan_id, owed, taken_s, due_s)) = loan_hit else {
+        if matches!(target, RepayTarget::LoanId(_)) {
+            return Some("no_open_obligation");
+        }
         // Synchronously clear active tie gratitude debt to prevent same-season `repay` spam (`RC15-4B-P2-05`).
-        if has_active_tie_debt(req.db, req.actor_id, req.npc_id, req.abs_season) {
+        if matches!(target, RepayTarget::Any | RepayTarget::TieDebt)
+            && has_active_tie_debt(req.db, req.actor_id, req.npc_id, req.abs_season)
+        {
             sim_world::ties::ties_pin::end_part(
                 req.db,
                 req.actor_id,
@@ -532,7 +579,9 @@ pub(super) fn apply_loan_repay(
         }
         // Sworn-sibling `favour` repayment: charge realm-scaled `fcost` via MoneyLedger (`"favour_repay"`),
         // clear `favour` synchronously, and grant ZERO unauthored attitude / `soft_friend` bonuses (`RC4B-P1-12`).
-        if has_owed_favour_pin(req.db, req.actor_id, req.npc_id) {
+        if matches!(target, RepayTarget::Any | RepayTarget::Favour)
+            && has_owed_favour_pin(req.db, req.actor_id, req.npc_id)
+        {
             let npc_realm = req.db.people.get(req.npc_id).map_or(0, |p| p.realm_index);
             let fcost = favour_repay_cost(npc_realm);
             let from = holder_for(req.db, req.actor_id);
@@ -597,13 +646,6 @@ pub(super) fn apply_loan_repay(
     }
     cancel_loan_followups(req.db, &loan_id, &a_str, &n_str);
     refresh_lender_loan_flags(req.db, req.npc_id);
-    sim_world::ties::enqueue_tie_op(
-        req.db,
-        "repay",
-        req.actor_id,
-        req.npc_id,
-        json!({ "debtor": a_str, "creditor": n_str }),
-    );
     let cd_until = req
         .db
         .people

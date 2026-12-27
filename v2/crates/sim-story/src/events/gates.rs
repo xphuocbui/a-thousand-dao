@@ -447,7 +447,7 @@ fn dao_lu_fits(db: &WorldDb, tpl: &EventTemplate, env: &ConditionEnv<'_>) -> boo
         None => {
             !matches!(tpl.gates.npc.mode.as_str(), "bound" | "cast_key")
                 && may_take_dao_lu(root)
-                && !crate::cast_life::marriages::is_high_rank_or_celibate_blocked(db, root)
+                && !crate::events::materialize::is_root_dao_lu_rank_or_vow_blocked(db, root)
                 && root
                     .id
                     .parse::<sim_core::PersonId>()
@@ -566,13 +566,9 @@ pub fn eligible_weight_with_payload(
                 || !hp.secret_realm_name.is_empty()
                 || !hp.secret_realm_slot.is_empty())
         {
-            let phase_ok = hp.secret_realm_phase.is_empty() || g_phase == hp.secret_realm_phase;
-            let name_ok = hp.secret_realm_name.is_empty()
-                || g_name.is_empty()
-                || g_name == hp.secret_realm_name;
-            let slot_ok = hp.secret_realm_slot.is_empty()
-                || g_slot.is_empty()
-                || g_slot == hp.secret_realm_slot;
+            let phase_ok = g_phase.is_empty() || g_phase == hp.secret_realm_phase;
+            let name_ok = g_name.is_empty() || g_name == hp.secret_realm_name;
+            let slot_ok = g_slot.is_empty() || g_slot == hp.secret_realm_slot;
             return phase_ok && name_ok && slot_ok;
         }
         let sr_open = |k: &str, v: &str| {

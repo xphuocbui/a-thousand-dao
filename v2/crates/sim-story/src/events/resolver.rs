@@ -3,11 +3,11 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sim_core::{GodotPcg32, PersonId, SectId};
-use sim_data::{EventFlagRecord, EventFollowupRecord, GameData};
+use sim_data::{EventFlagRecord, GameData};
 use sim_state::{Holder, MoneyCause, WorldDb};
 use sim_world::{memories::record_memory, sects::apply_sect_event_effect};
 
-use crate::data_cache::{StoryTieOpts, enqueue_story_tie_op, enqueue_story_tie_op_opts};
+use crate::data_cache::{StoryTieOpts, enqueue_story_tie_op_opts};
 use crate::events::conditions::{Condition, evaluate_condition, render_text};
 
 pub(super) use crate::events::effects_world::resolve_event_scope;
@@ -16,7 +16,12 @@ pub use crate::events::mercy_perk::{
     MercyChoice, MercyOutcome, PerkOffer, PerkOutcome, apply_mercy_action, choose_mercy,
     commit_perk,
 };
-use crate::events::resolver_checks::{CheckInputs, evaluate_check};
+use crate::events::resolver_checks::{
+    CheckInputs, DaoLuCommitCtx, apply_event_tam_ma, check_choice_dao_lu_eligible,
+    count_promised_grants, evaluate_check, extract_place_ground_tags, resolve_combat_enemy_pid,
+    schedule_event_followup, try_commit_event_dao_lu,
+};
+pub use crate::events::resolver_checks::{CombatCheckOutcome, CombatCheckRequest};
 use crate::events::stories::{EventCheck, EventEffect, LiveEvent, choice_offers_dao_lu};
 
 /// Result returned from [`resolve_choice`].
@@ -49,9 +54,13 @@ pub struct ResolveOutcome {
     /// True when `khi_huyet_loss_pct` drove vitality to `<= 0.0` (player death signal).
     #[serde(default)]
     pub root_lethal: bool,
-    /// True when `ascend_upper_realm` requests session-layer ascension/tribulation handling.
+    /// True when `ascend_upper_realm` requests session-layer direct ascension handling.
     #[serde(default)]
     pub pending_ascension: bool,
+    /// True when `ascend_upper_realm` must launch the 4-wave Ascension Tribulation
+    /// (`tribulation_enabled == true` and not yet cleared) instead of instant ascension.
+    #[serde(default)]
+    pub pending_ascension_tribulation: bool,
     /// Cluster/event identifier when `unseal_open` / `unseal_sealed` requests cluster unsealing.
     #[serde(default)]
     pub pending_unseal: Option<String>,
@@ -64,6 +73,13 @@ struct ResolveCtx<'a> {
     season: u32,
     abs_season: i64,
 }
+
+/// Type alias for optional event combat check callbacks (`IC-W16-M2-01`).
+type CombatCb<'a> = &'a mut dyn FnMut(
+    &mut WorldDb,
+    &CombatCheckRequest<'_>,
+    &mut GodotPcg32,
+) -> Option<CombatCheckOutcome>;
 
 /// Resolves `choice_index` on `event`, routing all currency deltas strictly through `MoneyLedger`.
 pub fn resolve_choice(
@@ -86,6 +102,7 @@ pub fn resolve_choice(
             season,
             abs_season,
         },
+        None,
     )
 }
 
@@ -99,7 +116,29 @@ pub fn resolve_choice_with_gd(
     year: i32,
     abs_season: i64,
 ) -> ResolveOutcome {
+    type NoCb =
+        fn(&mut WorldDb, &CombatCheckRequest<'_>, &mut GodotPcg32) -> Option<CombatCheckOutcome>;
+    resolve_choice_with_combat::<NoCb>(db, gd, rng, event, choice_index, (year, abs_season), None)
+}
+
+/// Resolves `choice_index` using [`GameData`] and an optional caller-supplied combat callback
+/// (`IC-W16-M2-01` / `RC16-4A-P0-02`) for `EventCheck::Combat` choices.
+/// `time` carries `(year, abs_season)`.
+pub fn resolve_choice_with_combat<F>(
+    db: &mut WorldDb,
+    gd: Option<&GameData>,
+    rng: &mut GodotPcg32,
+    event: &LiveEvent,
+    choice_index: usize,
+    time: (i32, i64),
+    combat_cb: Option<&mut F>,
+) -> ResolveOutcome
+where
+    F: FnMut(&mut WorldDb, &CombatCheckRequest<'_>, &mut GodotPcg32) -> Option<CombatCheckOutcome>,
+{
+    let (year, abs_season) = time;
     let season = abs_season.rem_euclid(4) as u32;
+    let dyn_cb: Option<CombatCb<'_>> = combat_cb.map(|f| f as CombatCb<'_>);
     resolve_choice_inner(
         db,
         rng,
@@ -111,6 +150,7 @@ pub fn resolve_choice_with_gd(
             season,
             abs_season,
         },
+        dyn_cb,
     )
 }
 
@@ -120,6 +160,7 @@ fn resolve_choice_inner(
     event: &LiveEvent,
     choice_index: usize,
     rc: &ResolveCtx<'_>,
+    combat_cb: Option<CombatCb<'_>>,
 ) -> ResolveOutcome {
     let gd = rc.gd;
     let year = rc.year;
@@ -176,34 +217,13 @@ fn resolve_choice_inner(
     };
 
     // Revalidate Dao Companion oath eligibility before committing any reward/cost/flag.
-    if choice_offers_dao_lu(choice) {
-        let is_story = event.source == "story";
-        let dl_other_id = if !event.npc_id.is_empty() {
-            event.npc_id.as_str()
-        } else {
-            event.story_anchor_id.as_str()
+    if choice_offers_dao_lu(choice) && !check_choice_dao_lu_eligible(db, event, choice, root_pid) {
+        return ResolveOutcome {
+            ok: false,
+            blocked: true,
+            reason: "dao_lu_ineligible".to_owned(),
+            ..ResolveOutcome::default()
         };
-        let eligible = match (
-            db.people.get(root_pid),
-            dl_other_id
-                .parse::<PersonId>()
-                .ok()
-                .and_then(|id| db.people.get(id)),
-        ) {
-            (Some(r), Some(o)) => {
-                crate::events::materialize::can_pair_dao_lu_ex(db, r, o, is_story)
-                    && (is_story || crate::events::materialize::dao_lu_attainable_ok(db, r, o))
-            }
-            _ => false,
-        };
-        if !eligible {
-            return ResolveOutcome {
-                ok: false,
-                blocked: true,
-                reason: "dao_lu_ineligible".to_owned(),
-                ..ResolveOutcome::default()
-            };
-        }
     }
 
     let mut out = ResolveOutcome {
@@ -268,19 +288,59 @@ fn resolve_choice_inner(
     for eff in &choice.always {
         apply_effect(db, rng, &ctx, eff, &mut out);
     }
-    let success = evaluate_check(
-        &choice.check,
-        &CheckInputs {
-            db,
-            gd,
-            root_pid,
-            root_realm,
-            root_power,
-            enemy_power,
-            thien_phu: &stat_score_fn_val,
+    let combat_override = if let (
+        Some(cb),
+        EventCheck::Combat {
+            enemy_id,
+            base_prob,
+            situation,
+            no_heal,
+            ..
         },
-        rng,
-    );
+    ) = (combat_cb, &choice.check)
+    {
+        let place_owned = if !event.place_id.is_empty() {
+            event.place_id.clone()
+        } else {
+            db.people
+                .get(root_pid)
+                .and_then(|p| p.location_id.clone())
+                .unwrap_or_default()
+        };
+        let req = CombatCheckRequest {
+            root_pid,
+            enemy_id: resolve_combat_enemy_pid(event, enemy_id),
+            enemy_spec: enemy_id.as_str(),
+            situation: situation.as_str(),
+            no_heal: *no_heal,
+            place_id: place_owned.as_str(),
+            ground_tags: extract_place_ground_tags(db, &place_owned),
+            base_prob: *base_prob,
+            year,
+            abs_season,
+        };
+        cb(db, &req, rng)
+    } else {
+        None
+    };
+    let success = if let Some(res) = combat_override {
+        out.lines.extend(res.lines);
+        res.won
+    } else {
+        evaluate_check(
+            &choice.check,
+            &CheckInputs {
+                db,
+                gd,
+                root_pid,
+                root_realm,
+                root_power,
+                enemy_power,
+                thien_phu: &stat_score_fn_val,
+            },
+            rng,
+        )
+    };
     out.success = success;
     let outcome = if success {
         &choice.on_success
@@ -293,32 +353,7 @@ fn resolve_choice_inner(
         apply_effect(db, rng, &ctx, eff, &mut out);
     }
     let outcome_lines = &out.lines[lines_before..];
-    let promised_grants = outcome
-        .effects
-        .iter()
-        .filter(|e| match e {
-            EventEffect::StonesDelta { amount, .. } => *amount > 0.0,
-            EventEffect::Custom {
-                effect_type,
-                payload,
-            } => match effect_type.as_str() {
-                "insight" | "reveal_place" | "dao_glimpse" | "build_piece" | "plan_herb"
-                | "breakthrough_pill" | "artifact" | "pill" | "herb" | "material" | "talisman"
-                | "treasure" | "cong_phap" | "beast_egg" | "insect_brood" | "diagram"
-                | "diagram_manual" => true,
-                "linh_thach_routed" => {
-                    payload.get("amount").and_then(Value::as_f64).unwrap_or(0.0) > 0.0
-                }
-                "linh_thach_budget" => {
-                    let lo = payload.get("lo").and_then(Value::as_f64).unwrap_or(0.0);
-                    let hi = payload.get("hi").and_then(Value::as_f64).unwrap_or(lo);
-                    hi > 0.0
-                }
-                _ => false,
-            },
-            _ => false,
-        })
-        .count();
+    let promised_grants = count_promised_grants(&outcome.effects);
     let empty_grants = outcome_lines
         .iter()
         .filter(|l| l.ends_with(":empty"))
@@ -337,6 +372,7 @@ fn resolve_choice_inner(
     let mut subs = event.subs.clone();
     subs.insert("paid".to_owned(), format!("{:.0}", out.paid));
     out.text = render_text(raw_text, &subs);
+    let is_combat_check = matches!(&choice.check, EventCheck::Combat { .. });
     let combat_mercy = matches!(
         &choice.check,
         EventCheck::Combat {
@@ -345,7 +381,7 @@ fn resolve_choice_inner(
         }
     );
     if success
-        && (combat_mercy || event.mercy_choice)
+        && (combat_mercy || (event.mercy_choice && is_combat_check))
         && out.mercy_offer.is_none()
         && !event.npc_id.is_empty()
         && event
@@ -444,9 +480,8 @@ fn apply_effect(
             }
         }
         EventEffect::TamMaDelta { amount } => {
-            if let Some(p) = db.people.get_mut(root_pid) {
-                p.tam_ma = (p.tam_ma + *amount).max(0.0);
-                out.lines.push(format!("tam_ma:{amount:+.1}"));
+            if let Some(applied) = apply_event_tam_ma(db, ctx.gd, root_pid, *amount, true) {
+                out.lines.push(format!("tam_ma:{applied:+.1}"));
             }
         }
         EventEffect::SetFlag {
@@ -548,25 +583,21 @@ fn apply_effect(
                     (other_pid, root_pid)
                 };
                 if matches!(op.as_str(), "pin_dao_lu" | "dao_lu") {
-                    let ok = match (db.people.get(root_pid), db.people.get(other_pid)) {
-                        (Some(r), Some(o)) => crate::events::materialize::can_pair_dao_lu_ex(
-                            db,
-                            r,
-                            o,
-                            event.source == "story",
-                        ),
-                        _ => false,
+                    let dl_ctx = DaoLuCommitCtx {
+                        is_story: event.source == "story",
+                        authored: *authored || event.source == "story",
+                        allow_vow_break: *allow_vow_break,
+                        abs_season,
+                        cause_kind: "event",
                     };
-                    if !ok {
-                        return;
+                    if try_commit_event_dao_lu(db, root_pid, other_pid, &dl_ctx) {
+                        out.lines.push(format!("tie_op:{op}:{oid}:{holder}"));
+                    } else {
+                        out.lines.push("dao_lu:blocked".to_owned());
                     }
-                    crate::story_facts::set_synchronous_dao_lu(db, root_pid, other_pid);
+                    return;
                 }
-                let is_authored = *authored
-                    || matches!(
-                        op.as_str(),
-                        "pinned" | "pin_dao_lu" | "dao_lu" | "pin_kin" | "kin"
-                    );
+                let is_authored = *authored || matches!(op.as_str(), "pinned" | "pin_kin" | "kin");
                 enqueue_story_tie_op_opts(
                     db,
                     op,
@@ -579,6 +610,7 @@ fn apply_effect(
                         allow_taboo: false,
                         authored: is_authored,
                         allow_vow_break: *allow_vow_break,
+                        deed: false,
                     },
                 );
                 out.lines.push(format!("tie_op:{op}:{oid}:{holder}"));
@@ -614,82 +646,8 @@ fn apply_effect(
             }
         }
         EventEffect::ScheduleFollowup { spec } => {
-            let raw_id = db.alloc_id("event_followups");
-            let fid = format!("u{raw_id}");
-            let swap_root =
-                matches!(spec.target_root.as_str(), "other" | "npc") && !event.npc_id.is_empty();
-            let fu_root = if swap_root {
-                event.npc_id.clone()
-            } else {
-                event.root_id.clone()
-            };
-            let fu_other = if swap_root {
-                event.root_id.clone()
-            } else {
-                event.npc_id.clone()
-            };
-            let mut scopes = serde_json::Map::new();
-            if let Some(st_scopes) = (!event.story_instance_id.is_empty())
-                .then(|| db.event_store.stories.get(&event.story_instance_id))
-                .flatten()
-                .and_then(|s| s.scopes.as_object())
-            {
-                for k in ["sect", "place", "other2"] {
-                    if let Some(v) = st_scopes.get(k) {
-                        scopes.insert(k.to_owned(), v.clone());
-                    }
-                }
-            }
-            if !event.sect_id.is_empty() && !scopes.contains_key("sect") {
-                scopes.insert("sect".to_owned(), Value::String(event.sect_id.clone()));
-            }
-            if !event.place_id.is_empty() && !scopes.contains_key("place") {
-                scopes.insert("place".to_owned(), Value::String(event.place_id.clone()));
-            }
-            scopes.insert("root".to_owned(), Value::String(fu_root.clone()));
-            if !fu_other.is_empty() {
-                scopes.insert("other".to_owned(), Value::String(fu_other));
-            }
-            let mut extras = sim_core::OrdMap::new();
-            if spec.allow_dead_other {
-                extras.insert("allow_dead_other".to_owned(), Value::Bool(true));
-            }
-            let lo = spec.delay_seasons.max(0);
-            let hi = spec.delay_max_seasons.max(lo);
-            let delay = if hi > lo {
-                lo + rng.rand_bounded((hi - lo + 1) as u32) as i64
-            } else {
-                lo
-            };
-            let active_chain_id = if !event.story_instance_id.is_empty() {
-                db.event_store
-                    .stories
-                    .get(&event.story_instance_id)
-                    .map(|s| s.chain_id.clone())
-                    .unwrap_or_default()
-            } else {
-                crate::events::effects_budget::ensure_followup_chain_budget(
-                    db,
-                    ctx.gd,
-                    root_pid,
-                    &event.chain_id,
-                )
-            };
-            db.event_store.set_followup(EventFollowupRecord {
-                id: fid.clone(),
-                event_id: spec.event_id.clone(),
-                root_id: fu_root,
-                scheduled_at: abs_season,
-                due_season: abs_season + delay,
-                wait_seasons: spec.wait_seasons.max(1),
-                hook: spec.hook.clone(),
-                hook_place_id: spec.hook_place_id.clone(),
-                chain_id: active_chain_id,
-                followup_of: event.template_id.clone(),
-                scopes: Value::Object(scopes),
-                extras,
-            });
-            out.lines.push(format!("followup:{fid}:{}", spec.event_id));
+            let line = schedule_event_followup(db, ctx.gd, rng, root_pid, event, spec, abs_season);
+            out.lines.push(line);
         }
         EventEffect::StartStory { story_id } => out.start_stories.push(story_id.clone()),
         EventEffect::AdvanceStory { next_stage } => out.advance_stages.push(next_stage.clone()),
@@ -718,21 +676,19 @@ fn apply_effect(
             } else {
                 event.story_anchor_id.as_str()
             };
+            let dl_ctx = DaoLuCommitCtx {
+                is_story: event.source == "story",
+                authored: true,
+                allow_vow_break: false,
+                abs_season,
+                cause_kind: "event_dao_lu",
+            };
             if let Ok(other_pid) = dl_target.parse::<PersonId>()
-                && other_pid != root_pid
+                && try_commit_event_dao_lu(db, root_pid, other_pid, &dl_ctx)
             {
-                // Synchronously mark spouse fields to block same-season bigamy before S8b tie flush.
-                crate::story_facts::set_synchronous_dao_lu(db, root_pid, other_pid);
-                enqueue_story_tie_op(
-                    db,
-                    "pinned",
-                    root_pid,
-                    other_pid,
-                    0,
-                    abs_season,
-                    "event_dao_lu",
-                );
                 out.lines.push(format!("dao_lu:{dl_target}"));
+            } else {
+                out.lines.push("dao_lu:blocked".to_owned());
             }
         }
         EventEffect::Custom {

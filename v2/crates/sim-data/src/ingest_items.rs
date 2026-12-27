@@ -18,7 +18,7 @@ use crate::ingest_util::{
 };
 use crate::registry::GameData;
 use crate::registry_ingest::{
-    opt_f64, opt_str, opt_str_vec, opt_u32, req_array, req_non_empty_str,
+    opt_f64, opt_nonneg_f64, opt_str, opt_str_vec, opt_u32, req_array, req_non_empty_str,
 };
 
 /// Parses `items_named.json` (`754` named relics/items).
@@ -218,6 +218,12 @@ pub fn ingest_items_materials(data: &mut GameData, value: &Value) -> SimResult<(
     data.items_materials = Interner::with_capacity(arr.len());
     for m in arr {
         let id = req_non_empty_str(m, "id", "items_materials.materials")?;
+        let weight = opt_nonneg_f64(
+            m,
+            "weight",
+            0.0,
+            &format!("items_materials.materials['{id}']"),
+        )?;
         data.items_materials.try_intern_unique(
             id.clone(),
             MaterialDef {
@@ -227,7 +233,7 @@ pub fn ingest_items_materials(data: &mut GameData, value: &Value) -> SimResult<(
                 base_value: opt_f64(m, "base_value"),
                 rarity: opt_u32(m, "rarity"),
                 resource_kind: opt_str(m, "resource_kind"),
-                weight: opt_f64(m, "weight"),
+                weight,
                 desc: opt_str(m, "desc"),
             },
             "items_materials.materials",

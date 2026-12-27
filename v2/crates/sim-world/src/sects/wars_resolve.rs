@@ -6,11 +6,12 @@ use serde_json::{Map, Value};
 use sim_core::{GodotPcg32, IdKey, OrdMap, PersonId, SectId, SimResult, gmath};
 use sim_state::{Holder, MarketKey, MoneyCause, WorldDb};
 
-use super::wars_log::log_war_ended;
+use super::wars_log::{log_war_mega_battle, log_war_truce};
 use super::wars_state::{has_active_war, remove_active_war, set_relation_pair};
 use super::{conclude_war, conclude_war_failed, sanitize_fallen_roster};
 use crate::demographics::s2_people::fast_parse_place_id;
-use crate::demographics::{DeathRequest, npc_death};
+use crate::demographics::traits_grant::{DEFAULT_GAINED_FADE_SEASONS, grant_gained_trait};
+use crate::demographics::{DeathRequest, npc_death_war};
 use crate::sects::economy;
 
 const DEF_SEAT: f64 = 1.2;
@@ -32,7 +33,8 @@ const HO_THANH_DEF_C: f64 = 0.5;
 /// Military investment is already included in `strengths()` and is never double-counted here.
 #[must_use]
 pub fn war_defense_mult(db: &WorldDb, defender: SectId) -> f64 {
-    war_defense_mult_for(db, defender, None, "region")
+    let seat = db.sects.get(defender).and_then(|s| s.region_id.as_deref());
+    war_defense_mult_for(db, defender, seat, "region")
 }
 
 /// Formula F8 defense multiplier scoped to a specific war target (`goal`, `target_id`).
@@ -47,11 +49,8 @@ pub fn war_defense_mult_for(
         return 1.0;
     };
     let seat_region = s.region_id.as_deref().unwrap_or("");
-    let is_seat = if let Some(tid) = target_id.filter(|t| !t.is_empty()) {
-        goal == "region" && tid == seat_region
-    } else {
-        s.kind.as_deref() == Some("great")
-    };
+    let is_seat =
+        goal == "region" && target_id.is_some_and(|tid| !tid.is_empty() && tid == seat_region);
     let base_def = if is_seat { DEF_SEAT } else { 1.0 };
     let target_rid = war_target_region_id(db, s.region_id.as_deref(), target_id, goal);
     if target_rid.is_empty() || db.great_projects.is_empty() {
@@ -197,6 +196,7 @@ pub fn resolve_wars_with_stats_cfg_seeded(
             .get("_forced_truce")
             .and_then(Value::as_bool)
             .unwrap_or(false)
+            || obj.get("status").and_then(Value::as_str) == Some("ended")
         {
             continue;
         }
@@ -283,7 +283,20 @@ pub fn resolve_wars_with_stats_cfg_seeded(
         let ld = LOSS_K * sa / denom_s;
         let cas_a = apply_war_casualties(db, a, la, year, season)?;
         let cas_d = apply_war_casualties(db, d, ld, year, season)?;
-        war_deaths = war_deaths.saturating_add(cas_a + cas_d);
+        let season_cas = cas_a.saturating_add(cas_d);
+        war_deaths = war_deaths.saturating_add(season_cas);
+        let both_great = db
+            .sects
+            .get(a)
+            .is_some_and(|s| s.kind.as_deref() == Some("great"))
+            && db
+                .sects
+                .get(d)
+                .is_some_and(|s| s.kind.as_deref() == Some("great"));
+        if season_cas >= 12 || (both_great && season_cas >= 6) {
+            let battle_place = resolve_battle_place(db, d, target_id.as_deref(), &goal);
+            log_war_mega_battle(db, a, d, &battle_place, season_cas, year, season);
+        }
 
         let w_a = obj.get("w_a").and_then(Value::as_f64).unwrap_or(0.0)
             + WEARINESS_BASE
@@ -338,10 +351,12 @@ pub fn resolve_wars_with_stats_cfg_seeded(
 
         match end {
             "won" => {
+                crate::sects::wars_ledger::add_active_war_casualties(db, a, d, season_cas);
                 conclude_war(db, a, d, year, season)?;
                 concluded += 1;
             }
             "failed" => {
+                crate::sects::wars_ledger::add_active_war_casualties(db, a, d, season_cas);
                 conclude_war_failed(db, a, d, &goal, year, season);
                 concluded += 1;
             }
@@ -360,7 +375,7 @@ pub fn resolve_wars_with_stats_cfg_seeded(
                     .get("casualties")
                     .and_then(Value::as_u64)
                     .unwrap_or(0)
-                    .saturating_add(cas_a + cas_d);
+                    .saturating_add(season_cas);
                 apply_cold_peace_drift(db, a, d);
                 remove_active_war(db, a, d);
                 set_relation_pair(db, a, d, "truce");
@@ -393,7 +408,7 @@ pub fn resolve_wars_with_stats_cfg_seeded(
                         casualties: tot_cas,
                     },
                 );
-                log_war_ended(db, a, d, year, season);
+                log_war_truce(db, a, d, year, season);
                 concluded += 1;
             }
             _ => {
@@ -419,6 +434,7 @@ pub fn resolve_wars_with_stats_cfg_seeded(
         if v.get("_forced_truce")
             .and_then(Value::as_bool)
             .unwrap_or(false)
+            || v.get("status").and_then(Value::as_str) == Some("ended")
         {
             return false;
         }
@@ -452,6 +468,31 @@ pub fn resolve_wars_with_stats_cfg_seeded(
     Ok((concluded, war_deaths))
 }
 
+fn resolve_battle_place(
+    db: &WorldDb,
+    defender: SectId,
+    target_id: Option<&str>,
+    goal: &str,
+) -> String {
+    if let Some(tid) = target_id.filter(|s| !s.is_empty()) {
+        if goal == "site" && fast_parse_place_id(tid).is_some() {
+            return tid.to_owned();
+        }
+        if goal == "region"
+            && let Some((_, pl)) = db
+                .places
+                .iter()
+                .find(|(_, pl)| pl.region_id.as_deref() == Some(tid))
+        {
+            return pl.id.clone();
+        }
+    }
+    db.sects
+        .get(defender)
+        .and_then(|s| s.hq_place_id.clone())
+        .unwrap_or_default()
+}
+
 fn apply_war_casualties(
     db: &mut WorldDb,
     sid: SectId,
@@ -462,6 +503,14 @@ fn apply_war_casualties(
     if share <= 0.0 {
         return Ok(0);
     }
+    let (is_great, leader_id_opt) = db.sects.get(sid).map_or((false, None), |s| {
+        (
+            s.kind.as_deref() == Some("great"),
+            s.leader_id
+                .as_deref()
+                .and_then(|l| l.parse::<PersonId>().ok()),
+        )
+    });
     let mut alive: Vec<(i64, PersonId)> = db
         .by_sect(sid)
         .iter()
@@ -486,9 +535,21 @@ fn apply_war_casualties(
         return Ok(0);
     }
     alive.sort_by(|x, y| x.0.cmp(&y.0).then_with(|| x.1.cmp_numeric(y.1)));
+    let abs_season = i64::from(year) * 4 + i64::from(season);
     let mut killed = 0u64;
-    for (_, pid) in alive.into_iter().take(dead_n) {
-        let res = npc_death(
+    let mut leader_fell = false;
+    let mut survivors_ids: Vec<PersonId> = Vec::new();
+    for (idx, (realm_idx, pid)) in alive.into_iter().enumerate() {
+        if idx >= dead_n {
+            survivors_ids.push(pid);
+            continue;
+        }
+        let place_s = db
+            .people
+            .get(pid)
+            .and_then(|p| p.location_id.clone())
+            .unwrap_or_default();
+        let res = npc_death_war(
             db,
             &DeathRequest {
                 person_id: pid,
@@ -505,8 +566,74 @@ fn apply_war_casualties(
             continue;
         }
         killed += 1;
+        if leader_id_opt == Some(pid) {
+            leader_fell = true;
+        }
+        // Report slain Hóa Thần war casualties for `S10b` `ht_falls` without `"tick_death"` (`RC16-3B-P1-02`).
+        if realm_idx >= 4 {
+            let pid_s = pid.to_string();
+            let name_en = crate::demographics::death_events::person_display_name(db, pid, false);
+            let name_vi = crate::demographics::death_events::person_display_name(db, pid, true);
+            let _ = crate::bilingual::log_bilingual(
+                db,
+                crate::bilingual::BilingualEvent {
+                    year: i64::from(year),
+                    season: i64::from(season),
+                    event_type: "npc_agency_death".to_owned(),
+                    en: format!("{name_en} fell in sect warfare."),
+                    vi: format!("{name_vi} tử trận trong chiến tranh tông môn."),
+                    people: vec![pid_s.clone()],
+                    places: if place_s.is_empty() {
+                        Vec::new()
+                    } else {
+                        vec![place_s]
+                    },
+                    data: serde_json::json!({
+                        "victim_id": pid_s,
+                        "dead": pid_s,
+                        "lethal": true,
+                        "cause": "war",
+                        "realm_index": realm_idx,
+                    })
+                    .as_object()
+                    .cloned()
+                    .unwrap_or_default(),
+                    news: true,
+                },
+            );
+        }
     }
     if killed > 0 {
+        // Great Sect leader war death pressure (`RC16-3B-P2-04`, `sect_politics.gd:3128-3134`).
+        if leader_fell
+            && is_great
+            && let Some(s) = db.sects.get_mut(sid)
+        {
+            let prev_col = s
+                .extras
+                .get("collapse_pressure")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0);
+            let prev_sch = s
+                .extras
+                .get("schism_pressure")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0);
+            s.extras
+                .insert("collapse_pressure".to_owned(), Value::from(prev_col + 22.0));
+            s.extras
+                .insert("schism_pressure".to_owned(), Value::from(prev_sch + 18.0));
+        }
+        // Grant `"scarred"` to up to `min(killed, 3)` surviving combatants (`RC16-3B-P2-04`).
+        let scar_cap = (killed as usize).min(3);
+        for spid in survivors_ids.into_iter().take(scar_cap) {
+            if let Some(sp) = db.people.get_mut(spid)
+                && sp.alive
+            {
+                let _ =
+                    grant_gained_trait(sp, "scarred", "", abs_season, DEFAULT_GAINED_FADE_SEASONS);
+            }
+        }
         sanitize_fallen_roster(db, sid);
     }
     Ok(killed)
@@ -574,12 +701,18 @@ fn charge_war_cost(db: &mut WorldDb, sid: SectId) -> SimResult<()> {
             &MoneyCause::Custom("war_cost".to_owned()),
         )?
     };
-    // Book paid war cost into `sect.cash_costs` (`RC6-03-P2-24`).
+    // Accumulate paid war cost in `sect.extras["war_cost_season"]` (`RC16-3B-P2-05`, `IC-W16-M2-11`)
+    // so `#16 S7a_money` drains it into `sect.cash_costs` without wiping it to `0.0`.
     if paid > 0.0
         && let Some(s) = db.sects.get_mut(sid)
     {
-        let prev = s.cash_costs.as_ref().and_then(Value::as_f64).unwrap_or(0.0);
-        s.cash_costs = Some(Value::from(prev + paid));
+        let prev = s
+            .extras
+            .get("war_cost_season")
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0);
+        s.extras
+            .insert("war_cost_season".to_owned(), Value::from(prev + paid));
     }
     Ok(())
 }

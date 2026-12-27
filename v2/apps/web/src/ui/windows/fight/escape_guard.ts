@@ -5,6 +5,7 @@
  * already-handled events, and higher-z shell modals/tooltips are NEVER hijacked.
  */
 
+import { useEffect, useRef } from "react";
 import {
   isImeComposingEvent,
   isTextInputActive,
@@ -12,7 +13,11 @@ import {
   type KeyboardEventLike,
 } from "../../input/input_guards.js";
 
+/** Cancelable window event dispatched by `use_shell_hotkeys.ts` before exiting a full screen (`IC-W16-M4-INT-01`). */
+export const FULLSCREEN_ESC_UNWIND_EVENT = "ttd:fullscreen-esc-unwind";
+
 const HIGHER_Z_OVERLAY_SELECTOR = [
+  '[data-testid="settings-modal"]',
   '[data-testid="overlay-settings_modal"]',
   '[data-testid="overlay-game_menu"]',
   '[data-testid="overlay-title_new_game"]',
@@ -44,4 +49,37 @@ export function shouldIgnoreWindowEscape(
   if (isTextInputActive(ev, activeElement)) return true;
   if (isHigherZOverlayOpen(root)) return true;
   return false;
+}
+
+/**
+ * Subscribes a full-screen sub-modal or armed confirm to `ttd:fullscreen-esc-unwind`
+ * (`IC-W16-M4-INT-01`) with a guarded `keydown` fallback for standalone mounts.
+ * `handler` returns `true` when it consumed the Escape unwind (preventing exit).
+ */
+export function useFullScreenEscUnwind(handler: () => boolean, active = true): void {
+  const handlerRef = useRef(handler);
+  handlerRef.current = handler;
+
+  useEffect(() => {
+    if (!active || typeof window === "undefined") return undefined;
+    const onUnwind = (ev: Event): void => {
+      if (ev.defaultPrevented) return;
+      if (isHigherZOverlayOpen()) return;
+      if (handlerRef.current()) {
+        ev.preventDefault();
+      }
+    };
+    const onKey = (ev: KeyboardEvent): void => {
+      if (shouldIgnoreWindowEscape(ev)) return;
+      if (handlerRef.current()) {
+        ev.preventDefault();
+      }
+    };
+    window.addEventListener(FULLSCREEN_ESC_UNWIND_EVENT, onUnwind);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener(FULLSCREEN_ESC_UNWIND_EVENT, onUnwind);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [active]);
 }

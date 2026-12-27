@@ -78,7 +78,7 @@ const {
 describe("Wave 15 8B P1 mandatory regression tests (8/8)", () => {
   it("RC15-8B-P1-01: beasts_natal_bind_disables_when_occupied_and_release_warns_violent_severance", () => {
     const src = readWin("beasts", "BeastsTab.tsx");
-    assert.ok(src.includes("disabled={busy || (!beast.is_natal && existingNatalOther !== null)}"));
+    assert.ok(src.includes("!beast.is_natal && (existingNatalOther !== null || beast.loyalty < 70)"));
     assert.ok(!src.includes("Displaces ${existingNatalOther.name}"));
     assert.ok(!src.includes("Replace ${existingNatalOther.name}"));
     assert.ok(src.includes("Confirm Release (+15 Tâm Ma, -10% Tu Vi)"));
@@ -117,7 +117,7 @@ describe("Wave 15 8B P1 mandatory regression tests (8/8)", () => {
     assert.equal(cleaned, cleaned.normalize("NFC"));
     assert.ok(Array.from(cleaned).length <= BEAST_RENAME_MAX_CHARS);
     assert.ok(readWin("beasts", "route.tsx").includes("const busyRef = useRef(false)"));
-    assert.ok(readWin("beasts", "BeastsTab.tsx").includes("maxLengthCommit={BEAST_RENAME_MAX_CHARS}"));
+    assert.ok(readWin("beasts", "BeastDetailPane.tsx").includes("maxLengthCommit={BEAST_RENAME_MAX_CHARS}"));
   });
 
   it("RC15-8B-P1-03: refining_and_talismans_remove_dead_nurture_wire_sealable_arts_stacks_and_gates", () => {
@@ -133,7 +133,7 @@ describe("Wave 15 8B P1 mandatory regression tests (8/8)", () => {
     assert.ok(kilnSrc.includes("data.sealable_arts"));
     assert.ok(kilnSrc.includes('typeof rec.grade === "number" && rec.grade >= 4'));
     assert.ok(kilnSrc.includes("disabled={busyCmd || !blueprintKnown}"));
-    assert.ok(kilnSrc.includes('const beginBlocked = op === "multi_begin" && hasActiveJob;'));
+    assert.ok(kilnSrc.includes('const beginBlocked = op === "multi_begin" && (hasActiveJob || sealExhausted);'));
     assert.ok(kilnSrc.includes('const stepBlockedPaused = op === "multi_step" && isJobPaused;'));
 
     // Auto-pick & art-only sealing: empty selectedTalismanId and empty selectedMaterials build valid command.
@@ -163,7 +163,7 @@ describe("Wave 15 8B P1 mandatory regression tests (8/8)", () => {
     const refRouteSrc = readWin("refining", "route.tsx");
     assert.ok(!refRouteSrc.includes('msgLow.includes("failed")'));
 
-    const talTabSrc = readWin("talismans", "TalismanArsenalTab.tsx");
+    const talTabSrc = readWin("talismans", "TalismanArsenalTab.tsx") + readWin("talismans", "TalismanSealControlBar.tsx");
     assert.ok(talTabSrc.includes("disabled={busyOrLocked || isSealingPaused}"));
     assert.ok(talTabSrc.includes("if (tal.is_phu_bao) return [];"));
     assert.ok(talTabSrc.includes("allowedUtilCtxs.length > 0"));
@@ -282,6 +282,7 @@ describe("Wave 15 8B P1 mandatory regression tests (8/8)", () => {
       pill_item_id: "p4",
       use_talisman: true,
       burn_life: true,
+      confirm_bare: null,
     });
     assert.equal(buildAttemptBreakthroughCommand("", false, false).burn_life, null);
     assert.ok(readWin("tribulation", "TribulationPrepControls.tsx").includes("checkbox-tribulation-burn-life"));
@@ -289,7 +290,8 @@ describe("Wave 15 8B P1 mandatory regression tests (8/8)", () => {
 
   it("RC15-8B-P1-08: six_v1_abode_fight_character_actions_emit_exact_wire_payloads", () => {
     const abodeHdr = readWin("abode", "AbodeHeaderActions.tsx");
-    assert.ok(abodeHdr.includes('op: "abode_sleep"'));
+    const abodeWorks = readWin("abode", "AbodeWorksSection.tsx");
+    assert.ok(abodeWorks.includes('op: "abode_sleep"'));
     assert.ok(abodeHdr.includes('op: "scavenge_ruin"'));
     assert.ok(abodeHdr.includes('op: "commission_own_great_project"'));
 
@@ -315,13 +317,13 @@ describe("Wave 15 8B P1 mandatory regression tests (8/8)", () => {
       flag: null,
     });
     assert.ok(filterCombatBeltPills([
-      { id: "p1", name: "Heal", kind: "pill", qty: 2, reserved: false, consigned: false, lost: false },
-      { id: "p2", name: "Lost", kind: "pill", qty: 1, reserved: false, consigned: false, lost: true },
-      { id: "m1", name: "Ore", kind: "material", qty: 5, reserved: false, consigned: false, lost: false },
+      { id: "p1", name: "Heal", kind: "pill", qty: 2, reserved: false, consigned: false, lost: false, is_combat_pill: true },
+      { id: "p2", name: "Lost", kind: "pill", qty: 1, reserved: false, consigned: false, lost: true, is_combat_pill: true },
+      { id: "m1", name: "Ore", kind: "material", qty: 5, reserved: false, consigned: false, lost: false, is_combat_pill: false },
     ]).map((x) => x.id).join(",") === "p1");
     assert.ok(readWin("fight", "FormationBoard.tsx").includes("btn-set-combat-belt-pill"));
     assert.ok(readWin("fight", "FormationBoard.tsx").includes("btn-apply-advisor-prep-preset"));
-    assert.ok(readWin("character", "CharacterTabs.tsx").includes("btn-reorder-plain-art-up-"));
+    assert.ok(readWin("character", "CharacterCombatTab.tsx").includes("btn-reorder-plain-art-up-"));
   });
 });
 
@@ -332,7 +334,9 @@ describe("Wave 15 8B P2 & P3 regression invariants", () => {
     const shippedIds = new Set(parsed.verbs.map((v) => v.id));
     const catalogIds = new Set(NPC_INTERACTION_CATALOG.map((v) => v.id));
     assert.equal(shippedIds.size, 36);
-    assert.equal(catalogIds.size, 36);
+    assert.equal(catalogIds.size, 37);
+    assert.ok(catalogIds.has("call_favour"));
+    catalogIds.delete("call_favour");
     assert.deepEqual([...catalogIds].sort(), [...shippedIds].sort());
     assert.equal(INTERACT_VERB_CATEGORIES.length, 5);
 

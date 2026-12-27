@@ -8,40 +8,22 @@
  */
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import type {
-  AbodeDetailView,
-  CharacterView,
-  DaoDoView,
-  FrontendBlock,
-  ProvinceDetailView,
-} from "@ttd/bridge-types";
+import type { AbodeDetailView, CharacterView, DaoDoView, FrontendBlock, ProvinceDetailView } from "@ttd/bridge-types";
 import { playUiCue } from "../../audio/index.js";
+import { trUiText } from "../../l10n/index.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
 import { useSimSession } from "../hud/use_world_session.js";
 import { UI_OUTLINER_PINS_MAX } from "../shell/ui_windows_config.js";
 import { useModalFocusTrap } from "./modal_focus.js";
+import { formatCleanAckToast } from "./event_modal_helpers.js";
 import {
-  MAP_CONTEXT_RIGHT_DRAG_PX,
-  buildUpdatedOutlinerPins,
-  computeMapContextActions,
-  computeMapContextPosition,
-  ctxText,
-  hasBlinkMarkCapability,
-  parseMapContextPayload,
-  shouldAllowOutsideRepick,
+  MAP_CONTEXT_DEV_TOP_SAFE_Y, MAP_CONTEXT_RIGHT_DRAG_PX, MAP_CONTEXT_TOP_BAR_SAFE_Y,
+  buildUpdatedOutlinerPins, computeMapContextActions, computeMapContextPosition, ctxText,
+  formatMapContextSubtitle, hasBlinkMarkCapability, parseMapContextPayload,
+  resolveMapContextDisabledReasons, shouldAllowOutsideRepick,
 } from "./map_context_actions.js";
-import {
-  ERROR_NOTICE_STYLE,
-  NOTICE_STYLE,
-  SUBTLE_LABEL_STYLE,
-  dispatchWindowCommand,
-  fetchWindowView,
-  formatUserCommandError,
-  jumpToProvinceTile,
-  navigateToWindow,
-  useWindowLocale,
-  type WindowCommandResult,
-} from "../components/index.js";
+import { ERROR_NOTICE_STYLE, NOTICE_STYLE, dispatchWindowCommand, fetchWindowView, formatUserCommandError, getWindowL10n, jumpToProvinceTile, navigateToWindow, useWindowLocale, type WindowCommandResult } from "../components/index.js";
+import { buildInlineTooltip, useTooltipTrigger } from "../tooltip/use_tooltip_trigger.js";
 
 export const overlay: OverlayMeta = {
   id: "map_context",
@@ -49,39 +31,30 @@ export const overlay: OverlayMeta = {
 };
 
 const ROW_BTN_STYLE: CSSProperties = {
-  width: "100%",
-  display: "flex",
-  alignItems: "center",
-  gap: 8,
-  textAlign: "left",
-  padding: "6px 9px",
-  fontSize: "var(--ttd-text-compact)",
+  width: "100%", display: "flex", alignItems: "center", gap: 8, textAlign: "left", padding: "6px 9px", fontSize: "var(--ttd-text-compact)",
 };
 
 interface MenuRowProps {
-  readonly testId: string;
-  readonly icon: string;
-  readonly label: string;
-  readonly disabled?: boolean | undefined;
-  readonly title?: string | undefined;
-  readonly onClick: () => void;
+  readonly testId: string; readonly icon: string; readonly label: string;
+  readonly disabled?: boolean | undefined; readonly disabledReason?: string | undefined; readonly onClick: () => void;
 }
 
-function MenuRow({ testId, icon, label, disabled = false, title, onClick }: MenuRowProps) {
+function MenuRow({ testId, icon, label, disabled = false, disabledReason, onClick }: MenuRowProps) {
+  const tipKey = `ui:map_ctx:${testId}`;
+  const hasTip = disabled && disabledReason !== undefined && disabledReason.length > 0;
+  const triggerProps = useTooltipTrigger<HTMLDivElement>({
+    entityKey: tipKey,
+    inlineFallback: hasTip ? buildInlineTooltip(tipKey, label, disabledReason) : undefined,
+    disabled: !hasTip,
+    placement: "right",
+  });
   return (
-    <button
-      type="button"
-      role="menuitem"
-      className="ttd-btn ttd-btn-compact"
-      style={ROW_BTN_STYLE}
-      disabled={disabled}
-      title={title}
-      data-testid={testId}
-      onClick={onClick}
-    >
-      <img src={icon} alt="" width={15} height={15} />
-      <span>{label}</span>
-    </button>
+    <div style={{ width: "100%" }} {...triggerProps}>
+      <button type="button" role="menuitem" className="ttd-btn ttd-btn-compact" style={ROW_BTN_STYLE} disabled={disabled} data-testid={testId} onClick={onClick}>
+        <img src={icon} alt="" width={15} height={15} />
+        <span>{label}</span>
+      </button>
+    </div>
   );
 }
 
@@ -91,6 +64,7 @@ function MapContextMenu({ subject, payload, onClose }: OverlayProps) {
   const menuRef = useRef<HTMLDivElement | null>(null);
   const mountedRef = useRef(true);
   const openSeqRef = useRef(0);
+  const prevOpenKeyRef = useRef<string | null>(null);
   const rightDownPosRef = useRef<{ x: number; y: number } | null>(null);
   const rightDraggedRef = useRef(false);
   const rightDragSuppressUntilRef = useRef(0);
@@ -102,9 +76,12 @@ function MapContextMenu({ subject, payload, onClose }: OverlayProps) {
   }, []);
 
   const ctx = parseMapContextPayload(payload);
+  const devMode =
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("dev") === "1";
   const [status, setStatus] = useState<WindowCommandResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [resolvedSeatId, setResolvedSeatId] = useState("");
+  const [provinceSubtitle, setProvinceSubtitle] = useState("");
   const [pinnedIds, setPinnedIds] = useState<readonly string[]>([]);
   const [playerLocationId, setPlayerLocationId] = useState<string | null>(null);
   const [playerAbodePlaceId, setPlayerAbodePlaceId] = useState<string | null>(null);
@@ -116,6 +93,11 @@ function MapContextMenu({ subject, payload, onClose }: OverlayProps) {
 
   const rawProvinceId = ctx.provinceId?.trim() || (subject.startsWith("v") ? subject : "");
   const rawClickedPlaceId = ctx.placeId?.trim() || (subject.startsWith("l") ? subject : "");
+  const openKey = `${subject}|${rawProvinceId}|${rawClickedPlaceId}|${ctx.x ?? ""}|${ctx.y ?? ""}`;
+  if (prevOpenKeyRef.current !== openKey) {
+    prevOpenKeyRef.current = openKey;
+    openSeqRef.current += 1;
+  }
   const actions = computeMapContextActions({
     subject,
     ctx,
@@ -126,51 +108,66 @@ function MapContextMenu({ subject, payload, onClose }: OverlayProps) {
     playerHasBlinkMark,
   });
 
+  const isOceanTile = actions.clickedPlaceId.length === 0 && actions.provinceId.length === 0;
   const label =
     ctx.label ??
     (subject.length > 0
       ? subject
-      : actions.provinceId || ctxText("ui.map.context.site_fallback", "Map Site", "Địa Điểm", "地图地点"));
+      : actions.provinceId ||
+        (isOceanTile
+          ? trUiText(lang, "Open Sea", "Biển Khơi", "茫茫海域", getWindowL10n())
+          : ctxText("ui.map.context.site_fallback", "Map Site", "Địa Điểm", "地图地点")));
   const isPinned = actions.pinId.length > 0 && pinnedIds.includes(actions.pinId);
 
-  // Reset transient command status and bump `openSeqRef` whenever the menu re-opens (`RC607-P2-07`, `RC15-7A-P3-02`);
-  // `resolvedSeatId` is owned by the province_detail effect below so same-province repicks keep Market enabled (`RC7A-P2-02`).
+  // Reset transient command status whenever the menu re-opens (`openSeqRef` bumped synchronously above, `RC16-7A-P2-02`).
   useEffect(() => {
-    openSeqRef.current += 1;
     setStatus(null);
     setBusy(false);
-  }, [subject, rawProvinceId, rawClickedPlaceId, ctx.x, ctx.y]);
+  }, [openKey]);
 
   useEffect(() => {
     let cancelled = false;
     setResolvedSeatId("");
+    setProvinceSubtitle("");
+    setPlayerLocationId(null);
+    setPlayerAbodePlaceId(null);
+    setPlayerHasBlinkMark(false);
     void fetchWindowView<{ readonly kind: "frontend_state"; readonly frontend: FrontendBlock }>({ kind: "frontend_state" })
       .then((res) => { if (!cancelled) setPinnedIds(res.frontend.outliner_pins); })
-      .catch(() => undefined);
-    if (rawClickedPlaceId.length === 0 && rawProvinceId.startsWith("v")) {
+      .catch(() => { if (!cancelled) setPinnedIds([]); });
+    if (rawProvinceId.startsWith("v")) {
       void fetchWindowView<ProvinceDetailView & { readonly kind: "province_detail" }>({
         kind: "province_detail",
         province_id: rawProvinceId,
       })
         .then((res) => {
-          const seat = res.places.find((p) => p.kind.includes("seat")) ?? res.places[0];
-          if (!cancelled && seat !== undefined) setResolvedSeatId(seat.id);
+          if (cancelled) return;
+          setProvinceSubtitle(formatMapContextSubtitle(res.owner_sect_name, res.region_name));
+          if (rawClickedPlaceId.length === 0) {
+            const seat = res.places.find((p) => p.kind.includes("seat")) ?? res.places[0];
+            if (seat !== undefined) setResolvedSeatId(seat.id);
+          }
         })
-        .catch(() => undefined);
+        .catch(() => {
+          if (!cancelled) {
+            setResolvedSeatId("");
+            setProvinceSubtitle("");
+          }
+        });
     }
     if (!sim.observerModeActive) {
       void fetchWindowView<CharacterView & { readonly kind: "character_detail" }>({ kind: "character_detail", person_id: null })
         .then((res) => { if (!cancelled && res.is_player) setPlayerLocationId(res.location_id); })
-        .catch(() => undefined);
+        .catch(() => { if (!cancelled) setPlayerLocationId(null); });
       void fetchWindowView<AbodeDetailView & { readonly kind: "abode_detail" }>({ kind: "abode_detail" })
         .then((res) => { if (!cancelled) setPlayerAbodePlaceId(res.has_abode ? res.place_id : null); })
-        .catch(() => undefined);
+        .catch(() => { if (!cancelled) setPlayerAbodePlaceId(null); });
       void fetchWindowView<DaoDoView & { readonly kind: "dao_do_state" }>({ kind: "dao_do_state", person_id: null })
         .then((res) => { if (!cancelled && res.is_player) setPlayerHasBlinkMark(hasBlinkMarkCapability(res)); })
-        .catch(() => undefined);
+        .catch(() => { if (!cancelled) setPlayerHasBlinkMark(false); });
     }
     return () => { cancelled = true; };
-  }, [rawProvinceId, rawClickedPlaceId, sim.observerModeActive]);
+  }, [rawProvinceId, rawClickedPlaceId, sim.observerModeActive, sim.revision]);
 
   // Track window RMB movement/release across menu and HUD boundaries (`RC7A-P2-03`).
   useEffect(() => {
@@ -216,30 +213,33 @@ function MapContextMenu({ subject, payload, onClose }: OverlayProps) {
   }, []);
 
   const [menuPos, setMenuPos] = useState<{ readonly left: number; readonly top: number }>(() =>
-    computeMapContextPosition(ctx.x, ctx.y, 256, 410, vp.w, vp.h),
+    computeMapContextPosition(ctx.x, ctx.y, 296, 420, vp.w, vp.h, devMode),
   );
 
   // Re-clamp menu position whenever rendered dimensions change (async rows/status, `RC7A-P3-03`).
   useEffect(() => {
     const el = menuRef.current;
     const updatePos = (): void => {
-      const w = el ? Math.max(256, el.getBoundingClientRect().width) : 256;
-      const h = el ? el.getBoundingClientRect().height : 410;
-      setMenuPos(computeMapContextPosition(ctx.x, ctx.y, w, h, vp.w, vp.h));
+      const w = el ? Math.max(296, el.getBoundingClientRect().width) : 296;
+      const h = el ? el.getBoundingClientRect().height : 420;
+      setMenuPos(computeMapContextPosition(ctx.x, ctx.y, w, h, vp.w, vp.h, devMode));
     };
     updatePos();
     if (el === null || typeof ResizeObserver === "undefined") return undefined;
     const obs = new ResizeObserver(updatePos);
     obs.observe(el);
     return () => obs.disconnect();
-  }, [ctx.x, ctx.y, status, vp.h, vp.w]);
+  }, [ctx.x, ctx.y, devMode, status, vp.h, vp.w]);
 
+  const minTopInset = devMode ? MAP_CONTEXT_DEV_TOP_SAFE_Y : MAP_CONTEXT_TOP_BAR_SAFE_Y;
+  const bottomMarginInset = vp.h >= 600 ? 64 : 12;
   const menuStyle: CSSProperties = {
     position: "fixed",
     left: menuPos.left,
     top: menuPos.top,
-    width: 256,
-    maxHeight: "calc(100vh - 24px)",
+    minWidth: 296,
+    maxWidth: 360,
+    maxHeight: `calc(100vh - ${minTopInset + bottomMarginInset}px)`,
     overflowY: "auto",
     zIndex: "calc(var(--ttd-z-map-context, 71) + 1)",
     display: "flex",
@@ -253,13 +253,29 @@ function MapContextMenu({ subject, payload, onClose }: OverlayProps) {
     pointerEvents: "auto",
   };
 
-  const finishMenuAction = (res: WindowCommandResult, seq: number): void => {
+  const subjectTagKind: "place" | "province" | "ocean" =
+    actions.clickedPlaceId.length > 0 ? "place" : actions.provinceId.length > 0 ? "province" : "ocean";
+  const subjectTagLabel =
+    subjectTagKind === "place"
+      ? ctxText("ui.map.context.tag_place", "Place", "Địa điểm", "地点")
+      : subjectTagKind === "province"
+        ? ctxText("ui.map.context.tag_province", "Province", "Châu quận", "州郡")
+        : trUiText(lang, "Ocean", "Biển khơi", "海域", getWindowL10n());
+  const subjectTagBg =
+    subjectTagKind === "place"
+      ? "var(--ttd-lacquer-header)"
+      : subjectTagKind === "province"
+        ? "var(--ttd-codex-known-bg, var(--ttd-lacquer-deep))"
+        : "var(--ttd-qi-pill-bg, var(--ttd-lacquer-deep))";
+
+  const finishMenuAction = (res: WindowCommandResult, seq: number, fallbackToast?: string): void => {
     if (!mountedRef.current || openSeqRef.current !== seq) return;
     setBusy(false);
     playUiCue(res.ok ? "button_click" : "refusal");
     if (res.ok) {
-      if (res.message.length > 0 && typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("ttd:toast", { detail: { kind: "notice", title: res.message } }));
+      const cleanToast = formatCleanAckToast(res.message, lang, fallbackToast);
+      if (cleanToast.length > 0 && typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("ttd:toast", { detail: { kind: "notice", title: cleanToast } }));
       }
       onClose();
     } else {
@@ -353,13 +369,8 @@ function MapContextMenu({ subject, payload, onClose }: OverlayProps) {
     { kind: "observer_watch", watch_kind: actions.watchTargetKind ?? "place", target_id: actions.watchTargetId, watched: true },
   );
 
-  const observerTooltip = ctxText(
-    "ui.map.context.observer_disabled",
-    "Unavailable in detached Observer Mode.",
-    "Không khả dụng trong Chế Độ Quan Sát.",
-    "观想模式下不可执行凡尘行动。",
-  );
-  const travelLabel = ctxText("ui.map.travel_here", "Travel Here", "Di Chuyển", "前往此处");
+  const disabledReasons = resolveMapContextDisabledReasons(actions, sim.observerModeActive);
+  const travelLabel = ctxText("ui.map.travel_here", "Travel here", "Đi tới đây", "前往此处");
   const blinkLabel = ctxText("ui.map.context.blink", "Blink (Mark)", "Độn Ảnh (Ấn)", "缩地（印记）");
   const teleportLabel = ctxText("ui.map.context.teleport", "Teleport (Array)", "Truyền Tống (Trận)", "阵法传送");
   const abodeLabel = actions.isPlayerAbode
@@ -430,22 +441,32 @@ function MapContextMenu({ subject, payload, onClose }: OverlayProps) {
             ev.key === "Home" ? 0
               : ev.key === "End" ? buttons.length - 1
                 : ev.key === "ArrowDown" ? (curIdx + 1) % buttons.length
-                  : (curIdx - 1 + buttons.length) % buttons.length;
+                  : curIdx < 0 ? buttons.length - 1
+                    : (curIdx - 1 + buttons.length) % buttons.length;
           buttons[nextIdx]?.focus();
         }}
       >
-        <div className="ttd-kit-header-ribbon" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, padding: "4px 6px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
-            <img src="/assets/icons/ui/win_places.png" alt="" width={20} height={20} style={{ objectFit: "contain", flexShrink: 0 }} />
+        <div className="ttd-kit-header-ribbon" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "5px 7px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+            <div style={{ width: 28, height: 28, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, borderRadius: 3, border: "1px solid var(--ttd-brass-bright)", backgroundColor: "var(--ttd-lacquer-deep)" }}>
+              <img src="/assets/icons/ui/win_places.png" alt="" width={20} height={20} style={{ objectFit: "contain" }} />
+            </div>
             <div style={{ minWidth: 0 }}>
-              <div style={{ ...SUBTLE_LABEL_STYLE, color: "var(--ttd-gold-tab)" }}>
-                {actions.isWildOrUnheldTile
-                  ? ctxText("ui.map.context.wild_tile", "Wilderness Tile", "Vùng Hoang Dã", "荒野地块")
-                  : ctxText("ui.map.context.site_fallback", "Map Site", "Địa Điểm", "地图地点")}
-              </div>
-              <strong style={{ display: "block", fontSize: "var(--ttd-text-compact)", color: "var(--ttd-gold-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <span data-testid="map-ctx-subject-pill" data-subject-kind={subjectTagKind} style={{
+                display: "inline-block", fontSize: 10, fontWeight: 700, letterSpacing: "0.06em",
+                textTransform: "uppercase", padding: "1px 6px", borderRadius: 3, marginBottom: 2,
+                backgroundColor: subjectTagBg, border: "1px solid var(--ttd-brass-bright)", color: "var(--ttd-gold-tab)",
+              }}>
+                {subjectTagLabel}
+              </span>
+              <strong style={{ display: "block", fontSize: "var(--ttd-text-small)", color: "var(--ttd-gold-text)", textShadow: "0 1px 0 var(--ttd-recess), 0 -1px 0 var(--ttd-recess), 1px 0 0 var(--ttd-recess), -1px 0 0 var(--ttd-recess)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {label}
               </strong>
+              {provinceSubtitle.length > 0 && (
+                <div data-testid="map-ctx-subtitle" style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {provinceSubtitle}
+                </div>
+              )}
             </div>
           </div>
           <button type="button" className="ttd-chrome-btn" onClick={onClose} data-testid="btn-close-map_context" aria-label={ctxText("ui.common.close", "Close", "Đóng", "关闭")}>×</button>
@@ -456,20 +477,20 @@ function MapContextMenu({ subject, payload, onClose }: OverlayProps) {
         <MenuRow
           testId="map-ctx-travel" icon="/assets/icons/symbols/sym_travel.png" label={travelLabel}
           disabled={busy || !actions.canTravel}
-          title={sim.observerModeActive ? observerTooltip : actions.isSelfTile ? ctxText("ui.map.context.already_here", "Already at this location.", "Bạn đang ở tại đây.", "你已身处此处。") : undefined}
+          disabledReason={disabledReasons.travel}
           onClick={() => void handleTravel()}
         />
         <MenuRow
           testId="map-ctx-blink" icon="/assets/icons/symbols/sym_travel.png" label={blinkLabel}
           disabled={busy || !actions.canBlink}
-          title={sim.observerModeActive ? observerTooltip : undefined}
+          disabledReason={disabledReasons.blink}
           onClick={() => void handleBlink()}
         />
         {actions.showTeleportRow && (
           <MenuRow
             testId="map-ctx-teleport" icon="/assets/icons/symbols/sym_travel.png" label={teleportLabel}
             disabled={busy || !actions.canTeleport}
-            title={sim.observerModeActive ? observerTooltip : undefined}
+            disabledReason={disabledReasons.teleport}
             onClick={() => void handleTeleport()}
           />
         )}
@@ -500,6 +521,7 @@ function MapContextMenu({ subject, payload, onClose }: OverlayProps) {
           testId="map-ctx-market" icon="/assets/icons/ui/bubble_market.png"
           label={ctxText("ui.map.context.open_market", "Open Market", "Mở Phường Thị", "打开坊市")}
           disabled={actions.marketTarget.length === 0}
+          disabledReason={disabledReasons.market}
           onClick={() => { playUiCue("button_click"); navigateToWindow("market", actions.marketTarget); onClose(); }}
         />
         {actions.travelerId.length > 0 && (
@@ -546,13 +568,14 @@ function MapContextMenu({ subject, payload, onClose }: OverlayProps) {
         <MenuRow
           testId="map-ctx-abode" icon="/assets/icons/ui/bubble_abode.png" label={abodeLabel}
           disabled={busy || !actions.canActAbode}
-          title={sim.observerModeActive ? observerTooltip : undefined}
+          disabledReason={disabledReasons.abode}
           onClick={() => { playUiCue("button_click"); navigateToWindow("abode", actions.abodeTileArg); onClose(); }}
         />
         <MenuRow
           testId="map-ctx-watch" icon="/assets/icons/ui/badge_watch_star.png"
           label={ctxText("ui.map.context.watch_observer", "Watch in Observer", "Theo Dõi Quan Sát", "在观想中关注")}
           disabled={busy || !actions.canWatchTarget}
+          disabledReason={disabledReasons.watch}
           onClick={() => void handleWatchObserver()}
         />
         <MenuRow
@@ -564,7 +587,7 @@ function MapContextMenu({ subject, payload, onClose }: OverlayProps) {
 
         {status !== null && (
           <div style={status.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE} role={status.ok ? "status" : "alert"} data-testid="map-ctx-status">
-            {status.ok ? status.message : formatUserCommandError(status, lang)}
+            {status.ok ? (formatCleanAckToast(status.message, lang) || ctxText("ui.common.updated", "Updated.", "Đã cập nhật.", "已更新。")) : formatUserCommandError(status, lang)}
           </div>
         )}
       </div>

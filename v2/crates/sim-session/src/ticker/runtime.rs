@@ -69,6 +69,8 @@ pub struct WorldTickerRuntime {
     )>,
     pub cached_ratings_ladder: Option<Arc<sim_combat::ranking::LadderData>>,
     pub caches_initialized: bool,
+    /// When `true` (e.g. headless soak with `ratings_mode == "off"`), suppresses live rating batches (`RC16-5B-07`).
+    pub suppress_live_ratings: bool,
 }
 
 impl Default for WorldTickerRuntime {
@@ -103,6 +105,7 @@ impl Default for WorldTickerRuntime {
             cached_combat_env: None,
             cached_ratings_ladder: None,
             caches_initialized: false,
+            suppress_live_ratings: false,
         }
     }
 }

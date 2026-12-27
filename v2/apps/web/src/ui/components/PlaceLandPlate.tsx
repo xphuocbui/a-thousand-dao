@@ -25,6 +25,7 @@ export interface PlaceLandPlateProps {
   readonly place: PlaceDetailView;
   readonly lang?: UiLang;
   readonly testId?: string;
+  readonly onAfterNavigate?: () => void;
 }
 
 function qiTier(density: number, lang: UiLang): {
@@ -67,6 +68,7 @@ export function PlaceLandPlate({
   place,
   lang = "en",
   testId = "place-land-plate",
+  onAfterNavigate,
 }: PlaceLandPlateProps) {
   const tier = qiTier(place.qi_density, lang);
   const dangerHigh = place.danger >= 3.0;
@@ -96,7 +98,7 @@ export function PlaceLandPlate({
   };
 
   return (
-    <article style={containerStyle} data-testid={testId}>
+    <article style={containerStyle} data-testid={testId} data-place-id={place.place_id}>
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
         <div style={plateFrameStyle}>
           <img
@@ -106,6 +108,7 @@ export function PlaceLandPlate({
               width: "100%",
               height: "100%",
               objectFit: "cover",
+              objectPosition: "50% 42%",
               display: "block",
             }}
           />
@@ -134,7 +137,6 @@ export function PlaceLandPlate({
             >
               {place.name}
             </strong>
-            <span style={SUBTLE_LABEL_STYLE}>{place.place_id}</span>
           </div>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
@@ -148,7 +150,7 @@ export function PlaceLandPlate({
             >
               {tier.label}
             </span>
-            {place.has_market && (
+            {place.has_market && place.place_kind.toLowerCase() !== "market" && (
               <span style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-amber-wood)", color: "var(--ttd-amber-wood)" }}>
                 {uiText(lang, "Market", "Phường Thị", "坊市")}
               </span>
@@ -164,6 +166,7 @@ export function PlaceLandPlate({
                 label={place.owner_sect_name ?? place.owner_sect_id}
                 targetKind="sect"
                 style={{ fontSize: "var(--ttd-text-xs)" }}
+                {...(onAfterNavigate !== undefined ? { onAfterNavigate } : {})}
               />
             )}
           </div>
@@ -173,7 +176,7 @@ export function PlaceLandPlate({
       <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "var(--ttd-text-xs)" }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--ttd-surface-muted)" }}>
-            <img src="/assets/icons/hud/res_cultivation.png" alt="" aria-hidden="true" width={13} height={13} style={{ objectFit: "contain" }} />
+            <img src="/assets/icons/hud/res_cultivation.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
             {uiText(lang, "Ambient Qi Density", "Mật Độ Linh Khí", "灵气浓度")}
           </span>
           <span style={{ color: tier.colorVar, fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>
@@ -202,7 +205,7 @@ export function PlaceLandPlate({
       >
         <div style={KPI_BOX_STYLE}>
           <span style={{ ...SUBTLE_LABEL_STYLE, display: "inline-flex", alignItems: "center", gap: 3 }}>
-            <img src="/assets/icons/ui/prov_access.png" alt="" aria-hidden="true" width={11} height={11} style={{ objectFit: "contain" }} />
+            <img src="/assets/icons/ui/prov_access.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
             {uiText(lang, "Danger", "Nguy hiểm", "危险")}
           </span>
           <span

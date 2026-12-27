@@ -115,11 +115,22 @@ pub fn attempt_breakthrough_with(
     burn_life: bool,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
+    attempt_breakthrough_ex(pill_item_id, use_talisman, burn_life, None, ctx)
+}
+
+/// Attempts a breakthrough with explicit `confirm_bare` acknowledgment (`IC-W16-M1-01`, `RC16-5A-08`).
+pub fn attempt_breakthrough_ex(
+    pill_item_id: Option<&str>,
+    use_talisman: bool,
+    burn_life: bool,
+    confirm_bare: Option<bool>,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
     if has_real_pending_event(&ctx.session.pending_event) {
-        return err("event_waiting", "event_waiting");
+        return err("event_waiting", crate::actions::guards::EVENT_WAITING_MSG);
     }
     let Some(gd) = ctx.game_data else {
         return err("game_data_not_loaded", "breakthrough requires GameData");
@@ -152,80 +163,90 @@ pub fn attempt_breakthrough_with(
         crate::actions::land_density::stacked_density(ctx.db, gd, &person, &sheet).max(0.1);
     let cond = check_realm_condition(&person, gd, eff_density);
 
-    // R3_C02 P1-10: never silently discard an explicit pill into a bare attempt.
+    // R3_C02 P1-10 / RC16-5A-08 (`IC-W16-M1-01`): honor `confirm_bare == Some(true)` (or legacy
+    // `extras["confirm_bare"]`) to run a bare attempt burning NO pill when `!cond.met`.
+    let legacy_confirm = person.extras.get("confirm_bare").and_then(Value::as_bool) == Some(true);
+    let bare_confirmed = confirm_bare == Some(true) || (confirm_bare.is_none() && legacy_confirm);
     let mut pill_rank = -1_i64;
     let mut pill_to_consume: Option<ItemId> = None;
     let p_str = pid.to_string();
     if let Some(pi) = pill_item_id {
         if !cond.met {
-            return err(
-                "needs_confirm",
-                "Realm breakthrough condition is not met; cannot use a pill here.",
-            );
+            if !bare_confirmed {
+                let bare = breakthrough_chance(&person, gd, &sheet, -1, false, 0.0).total;
+                return err(
+                    "needs_confirm",
+                    format!(
+                        "Realm breakthrough condition is not met. Confirm bare attempt ({:.3}%) to proceed without burning a pill.",
+                        100.0 * bare
+                    ),
+                );
+            }
+            if legacy_confirm && let Some(p) = ctx.db.people.get_mut(pid) {
+                p.extras.shift_remove("confirm_bare");
+            }
+        } else {
+            let Some(iid) = parse_item_id(pi) else {
+                return err("pill_not_owned", format!("pill '{pi}' is not owned"));
+            };
+            let Some(pill_it) = ctx
+                .db
+                .items
+                .get(iid)
+                .filter(|it| is_item_available(it, &p_str))
+                .cloned()
+            else {
+                return err(
+                    "pill_not_owned",
+                    format!("pill '{pi}' is not owned or unavailable"),
+                );
+            };
+            if pill_it.kind.as_deref() != Some("pill") {
+                return err("invalid_pill", format!("{pi} is not a breakthrough pill."));
+            }
+            let p_tpl = pill_it
+                .template_id
+                .as_deref()
+                .filter(|s| !s.is_empty())
+                .or_else(|| pill_it.template.as_ref().and_then(Value::as_str))
+                .unwrap_or("");
+            let req_tag = gd
+                .realms
+                .iter()
+                .nth((person.realm_index + 1).max(0) as usize)
+                .and_then(|(_, _, r)| r.entry_requirement.as_ref())
+                .and_then(|er| er.get("item_tag"))
+                .and_then(DataVal::as_str);
+            if let Some(tag) = req_tag
+                && p_tpl != tag
+            {
+                return err(
+                    "wrong_pill",
+                    format!("Breakthrough requires {tag}, not {p_tpl}."),
+                );
+            }
+            let Some(rec) = gd.items_recipes.recipes.get_by_key(p_tpl) else {
+                return err("invalid_pill", format!("Unknown pill recipe '{p_tpl}'."));
+            };
+            if rec.effect.get("type").and_then(DataVal::as_str) != Some("breakthrough") {
+                return err(
+                    "invalid_pill",
+                    format!("{} is not a breakthrough pill.", rec.name),
+                );
+            }
+            pill_rank = pill_it
+                .quality
+                .as_ref()
+                .and_then(|v| v.as_i64().or_else(|| v.as_f64().map(|f| f as i64)))
+                .unwrap_or(0)
+                .max(0);
+            pill_to_consume = Some(iid);
         }
-        let Some(iid) = parse_item_id(pi) else {
-            return err("pill_not_owned", format!("pill '{pi}' is not owned"));
-        };
-        let Some(pill_it) = ctx
-            .db
-            .items
-            .get(iid)
-            .filter(|it| is_item_available(it, &p_str))
-            .cloned()
-        else {
-            return err(
-                "pill_not_owned",
-                format!("pill '{pi}' is not owned or unavailable"),
-            );
-        };
-        if pill_it.kind.as_deref() != Some("pill") {
-            return err("invalid_pill", format!("{pi} is not a breakthrough pill."));
-        }
-        let p_tpl = pill_it
-            .template_id
-            .as_deref()
-            .filter(|s| !s.is_empty())
-            .or_else(|| pill_it.template.as_ref().and_then(Value::as_str))
-            .unwrap_or("");
-        let req_tag = gd
-            .realms
-            .iter()
-            .nth((person.realm_index + 1).max(0) as usize)
-            .and_then(|(_, _, r)| r.entry_requirement.as_ref())
-            .and_then(|er| er.get("item_tag"))
-            .and_then(DataVal::as_str);
-        if let Some(tag) = req_tag
-            && p_tpl != tag
-        {
-            return err(
-                "wrong_pill",
-                format!("Breakthrough requires {tag}, not {p_tpl}."),
-            );
-        }
-        let Some(rec) = gd.items_recipes.recipes.get_by_key(p_tpl) else {
-            return err("invalid_pill", format!("Unknown pill recipe '{p_tpl}'."));
-        };
-        if rec.effect.get("type").and_then(DataVal::as_str) != Some("breakthrough") {
-            return err(
-                "invalid_pill",
-                format!("{} is not a breakthrough pill.", rec.name),
-            );
-        }
-        pill_rank = pill_it
-            .quality
-            .as_ref()
-            .and_then(|v| v.as_i64().or_else(|| v.as_f64().map(|f| f as i64)))
-            .unwrap_or(0)
-            .max(0);
-        pill_to_consume = Some(iid);
     } else if let Some((iid, q)) = auto_pick_breakthrough_pill(pid, &person, gd, ctx) {
-        // RC15-5A-38 (`game_session.gd:8507-8517`): holding the right pill while the realm
-        // condition is unmet must ask for confirmation instead of silently burning a bare attempt
-        // (one-shot `confirm_bare` extra acknowledges it).
+        // RC15-5A-38 / RC16-5A-08 (`game_session.gd:8507-8517`): holding the right pill while the
+        // realm condition is unmet must ask for confirmation unless `confirm_bare` acknowledges it.
         if !cond.met {
-            let confirmed =
-                person.extras.get("confirm_bare").and_then(Value::as_bool) == Some(true);
-            if !confirmed {
+            if !bare_confirmed {
                 let bare = breakthrough_chance(&person, gd, &sheet, -1, false, 0.0).total;
                 return err(
                     "needs_confirm",
@@ -235,7 +256,7 @@ pub fn attempt_breakthrough_with(
                     ),
                 );
             }
-            if let Some(p) = ctx.db.people.get_mut(pid) {
+            if legacy_confirm && let Some(p) = ctx.db.people.get_mut(pid) {
                 p.extras.shift_remove("confirm_bare");
             }
         } else {
@@ -490,6 +511,9 @@ pub fn attempt_breakthrough_with(
         } else {
             out.points
         };
+        let sandbox_tainted = ctx.session.cheated
+            || ctx.session.playthrough_mode == "sandbox"
+            || crate::lifecycle::is_sandbox_latched(ctx.db);
         if let Some(p) = ctx.db.people.get_mut(pid)
             && p.realm_index > prev_realm
         {
@@ -502,6 +526,23 @@ pub fn attempt_breakthrough_with(
                 .unwrap_or_default();
             ages.insert(p.realm_index.to_string(), json!(p.age));
             p.breakthrough_ages = Some(Value::Object(ages));
+            // RC16-5A-08 (`game_session.gd:9572-9574`): unlock heirloom insect colonies within realm+1.
+            let new_realm = p.realm_index;
+            if let Some(cols) = p.insect_colonies.as_mut().and_then(Value::as_array_mut) {
+                for c in cols.iter_mut().filter_map(Value::as_object_mut) {
+                    if c.get("heirloom_locked").and_then(Value::as_bool) == Some(true) {
+                        let col_tier = c
+                            .get("tier")
+                            .or_else(|| c.get("realm_index"))
+                            .and_then(Value::as_i64)
+                            .unwrap_or(0)
+                            .clamp(0, 4);
+                        if col_tier <= new_realm + 1 {
+                            c.insert("heirloom_locked".to_owned(), Value::Bool(false));
+                        }
+                    }
+                }
+            }
             // RC15-5A-12 (`IC-W15-M1-C02B`): Capability #24 (Mutation Awakening) rolls the
             // linh-can awakening pass on every realm breakthrough (`game_session.gd:~9583`).
             if caps.contains(&24) {
@@ -511,35 +552,37 @@ pub fn attempt_breakthrough_with(
                     lc.write_to_person(p);
                 }
             }
+            // RC16-5A-08 (`game_session.gd:9566-9569`): preserve non-zero `hoa_than_root_tier`,
+            // clamp `1..=5`, and gate `hoa_than_root_tiers` knowledge on non-sandbox legitimacy.
             if p.realm_index >= 4 && prev_realm < 4 {
-                let el_count = p
-                    .linh_can
-                    .as_ref()
-                    .and_then(|lc| lc.get("elements"))
-                    .and_then(Value::as_object)
-                    .map_or(0_i64, |m| {
-                        m.values()
-                            .filter(|v| v.as_f64().unwrap_or(0.0) > 0.0)
-                            .count() as i64
-                    });
-                p.hoa_than_root_tier = Some(el_count);
-                let mut tiers = ctx
-                    .session
-                    .knowledge
-                    .get("hoa_than_root_tiers")
-                    .and_then(Value::as_array)
-                    .cloned()
-                    .unwrap_or_default();
-                let tv = json!(el_count);
-                if !tiers.contains(&tv) {
-                    tiers.push(tv);
+                let tier_val = if p.hoa_than_root_tier.unwrap_or(0) > 0 {
+                    p.hoa_than_root_tier.unwrap_or(1).clamp(1, 5)
+                } else {
+                    let bc = (sim_rules::character::linh_can::LinhCan::from_person(p).base_count()
+                        as i64)
+                        .clamp(1, 5);
+                    p.hoa_than_root_tier = Some(bc);
+                    bc
+                };
+                if !sandbox_tainted {
+                    let mut tiers = ctx
+                        .session
+                        .knowledge
+                        .get("hoa_than_root_tiers")
+                        .and_then(Value::as_array)
+                        .cloned()
+                        .unwrap_or_default();
+                    let tv = json!(tier_val);
+                    if !tiers.contains(&tv) {
+                        tiers.push(tv);
+                    }
+                    ctx.session.knowledge.insert(
+                        "hoa_than_root_tiers".to_owned(),
+                        Value::Array(tiers.clone()),
+                    );
+                    p.extras
+                        .insert("hoa_than_root_tiers".to_owned(), Value::Array(tiers));
                 }
-                ctx.session.knowledge.insert(
-                    "hoa_than_root_tiers".to_owned(),
-                    Value::Array(tiers.clone()),
-                );
-                p.extras
-                    .insert("hoa_than_root_tiers".to_owned(), Value::Array(tiers));
             }
             p.bare_attempts = 0;
             p.talisman_used = Some(false);

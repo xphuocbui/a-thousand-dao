@@ -181,9 +181,7 @@ export function fullScreenHostReducer<TState = unknown>(
         action.wikiOpened === false ||
         !state.visible ||
         state.active === null ||
-        !state.backVisible ||
-        state.active.postDeathSuccession ||
-        FULL_SCREEN_F1_LOCKED_KINDS.has(state.active.kind)
+        isFullScreenF1Locked(state)
       ) {
         return state;
       }
@@ -365,7 +363,18 @@ export function isFullScreenLocked<TState>(state: FullScreenHostState<TState>): 
   return state.visible && (!state.backVisible || state.active?.postDeathSuccession === true);
 }
 
-/** Pure post-await predicate gating `F1` / Wiki navigation across all 3 shell entry points (`RC15-8A-P2-04`). */
+/** Returns true when `F1` / Wiki navigation is blocked on the active full-screen surface (`W22-WEB-P1-03`). */
+export function isFullScreenF1Locked<TState>(state: FullScreenHostState<TState>): boolean {
+  return (
+    state.visible &&
+    (!isFullScreenBackVisible(state) ||
+      isFullScreenLocked(state) ||
+      (state.active?.kind !== "fight" &&
+        FULL_SCREEN_F1_LOCKED_KINDS.has(state.active?.kind ?? "")))
+  );
+}
+
+/** Pure post-await predicate gating `F1` / Wiki navigation across all 3 shell entry points (`RC15-8A-P2-04`, `W22-WEB-P1-03`). */
 export function canPushWikiForState<TState>(
   fs: FullScreenHostState<TState>,
   settingsOpen: boolean,
@@ -380,12 +389,33 @@ export function canPushWikiForState<TState>(
   ) {
     return false;
   }
-  if (isFullScreenLocked(fs)) return false;
-  if (
-    fs.visible &&
-    (!isFullScreenBackVisible(fs) || FULL_SCREEN_F1_LOCKED_KINDS.has(fs.active?.kind ?? ""))
-  ) {
+  if (isFullScreenLocked(fs) || isFullScreenF1Locked(fs)) {
     return false;
   }
   return true;
+}
+
+/** Modal overlay IDs that block background drawer window navigation (`RC16-8A-P2-07`). */
+export const BLOCKING_DRAWER_NAV_OVERLAYS: ReadonlySet<string> = new Set([
+  "game_menu",
+  "title_new_game",
+  "event_modal",
+  "perk_picker",
+]);
+
+/** Pure predicate validating whether `routeNav` may push a window given active full-screen, settings, and overlays (`RC16-8A-P2-07`). */
+export function canRouteNavWindowForState<TState>(
+  cleanKind: string,
+  fs: FullScreenHostState<TState>,
+  settingsOpen: boolean,
+  lensMenuOpen: boolean,
+  hasBlockingOverlay: boolean,
+  hasZ7Overlay: boolean,
+  overlayIds: readonly string[],
+): boolean {
+  if (cleanKind === "wiki") {
+    return canPushWikiForState(fs, settingsOpen, lensMenuOpen, hasBlockingOverlay);
+  }
+  if (settingsOpen || hasZ7Overlay) return false;
+  return !overlayIds.some((id) => BLOCKING_DRAWER_NAV_OVERLAYS.has(id));
 }

@@ -173,10 +173,10 @@ impl SimHost {
         self.load_game_data_from_source(&sim_data::FsAssetSource::new(dir.to_path_buf(), None))
     }
 
-    /// Clears checkpoints, memory save slots, ephemeral buffers, and seasonal runtime state.
+    /// Clears per-world transient checkpoints, ephemeral buffers, and seasonal runtime state
+    /// without wiping per-host save-slot metadata (`RC16-5A-25`: slots clear only in `Drop`).
     pub(crate) fn reset_transient_host_state(&mut self) {
         crate::god_mode::clear_checkpoints_for_host(self.host_uid);
-        crate::lifecycle::clear_slots_for_host(self.host_uid);
         self.last_fight = None;
         self.practice_fights.clear();
         self.next_fight_seq = 1;
@@ -185,8 +185,12 @@ impl SimHost {
         self.active_diagram_preset = "default".to_owned();
         self.storyteller_preset = "standard".to_owned();
         self.storyteller_overrides.clear();
-        // IC-W15-M3-INT-04: never leak a prior game's queued Winter rating batch.
+        self.frontend = FrontendBlock::default();
+        // IC-W15-M3-INT-04 / RC16-5A-25: never leak prior world's rating batches or mirrors.
         self.session.rating_pending = Default::default();
+        self.session.rating_current = Default::default();
+        self.session.rating_mirror_pending = serde_json::Value::Null;
+        self.session.rating_mirror_current = serde_json::Value::Null;
         let ee = self
             .ticker_rt
             .event_engine
@@ -197,8 +201,10 @@ impl SimHost {
     }
 
     /// Copies hashed host-level play state into `SessionState` before a save
-    /// (`IC-W15-M3-03`, `RC15-5A-54`).
+    /// (`IC-W15-M3-03`, `RC15-5A-54`, `RC16-5A-35`).
     pub(crate) fn sync_persisted_host_fields(&mut self) {
+        self.session.year = i64::from(self.year);
+        self.session.season = i64::from(self.season);
         self.session
             .active_diagram_preset
             .clone_from(&self.active_diagram_preset);
@@ -396,6 +402,12 @@ impl SimHost {
         &self.settings
     }
 
+    /// Read-only access to the live ADR-0007 [`FrontendBlock`].
+    #[must_use]
+    pub const fn frontend(&self) -> &FrontendBlock {
+        &self.frontend
+    }
+
     /// Builds a live 705-province [`MapSnapshotView`] for `lens`.
     #[must_use]
     pub fn map_snapshot(&self, lens: &str) -> MapSnapshotView {
@@ -463,15 +475,25 @@ impl SimHost {
     /// Advances the simulation by one full 32-hook season and returns `Reply::HudSummary`
     /// (required by `wasm_worker.ts` and desktop `sim-process.js`).
     pub fn step(&mut self) -> Vec<u8> {
-        let observer = self.observer_mode || self.session.player_id.is_empty();
-        if !observer
+        // RC16-5A-02: only a detached observer (`player_id.is_empty()`) may advance world-only
+        // seasons; non-detached observer peek (`!player_id.is_empty() && observer_mode`) refuses.
+        let detached_observer = self.session.player_id.trim().is_empty();
+        if !detached_observer && self.observer_mode {
+            return serialize_reply(&Reply::Error {
+                error: WireError {
+                    code: "observer_peek_only".to_owned(),
+                    message: "Exit observer view or detach to advance seasons.".to_owned(),
+                },
+            });
+        }
+        if !detached_observer
             && let Some(blocked) = self
                 .check_embodied_mortal_ready()
                 .or_else(|| self.pending_blocker_reply())
         {
             return serialize_reply(&blocked);
         }
-        let out = self.step_with_observer(observer, "cultivate", None);
+        let out = self.step_with_observer(detached_observer, "cultivate", None);
         let reply = Reply::HudSummary {
             season: out.season,
             seed: sim_api::U64Str::from_u64(self.seed),

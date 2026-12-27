@@ -1,12 +1,11 @@
 /**
- * Auto-registered `succession` full-screen Samsara & Succession hall backed by live
- * `ViewReq::SuccessionDetail`.
+ * Auto-registered `succession` full-screen Samsara & Succession hall (`V19` SU-01..SU-05).
  *
- * Fixes RC08-P0-05 (post-death lock sync & exit on completion without dead Escape loops),
- * RC08-P1-33 (item lock filtering & pagination beyond 500), RC08-P1-45 (Karma balance &
- * per-heir cost display, aligned retire gate, canonical Deity Transformation naming),
- * RC08-P1-47 (`locked` guard preserving post-death actions), RC08-P2-04 (`zh_CN`),
- * RC08-P3-09 (removed redundant `WindowTooltipPortal`), and RC08-P3-10 testid rename.
+ * Mounted inside `<FullScreenParchmentShell kind="succession" columnWidth={1440}>`
+ * with sticky `SuccessionKarmaBar`, dark rosewood `SuccessionEpitaphPlaque` (removing
+ * the wrong `thien_dao_header.png` banner), 2-column `HEIRS` vs `REBIRTH & HEIRLOOM`
+ * split, collapsible `LineageTreeCanvas` (hidden when `heirs.length === 0`), and
+ * sticky `SuccessionActionBar` footer.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -16,24 +15,14 @@ import { NonCombatFxController } from "../../../render/fx/non_combat_fx.js";
 import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
 import { useSimSession } from "../../hud/use_world_session.js";
 import { useEffectiveReducedMotion } from "../fight/reduced_motion.js";
-import { IllustratedFrame } from "../../components/IllustratedFrame.js";
+import { FullScreenParchmentShell } from "../../components/FullScreenParchmentShell.js";
 import {
   ERROR_NOTICE_STYLE,
   FILTER_ROW_STYLE,
-  KPI_BOX_STYLE,
-  KPI_VALUE_STYLE,
-  LIST_STACK_STYLE,
   NOTICE_STYLE,
-  PILL_BADGE_STYLE,
-  SECTION_STYLE,
-  SECTION_TITLE_STYLE,
-  SUBTLE_LABEL_STYLE,
   WATERMARK_BAGUA_URL,
   clearPostDeathSuccession,
   closeActiveFullScreen,
-  formatLt,
-  formatNum,
-  formatRealm,
   formatUserCommandError,
   navigateToWindow,
   syncFullScreenBackVisible,
@@ -43,6 +32,7 @@ import {
   useWindowRuntimeEpoch,
   type WindowCommandResult,
 } from "../../components/index.js";
+import { FILIGREE_RULE_STYLE } from "../../components/panel_styles.js";
 import { LineageTreeCanvas } from "../../widgets/LineageTreeCanvas.js";
 import {
   getCachedPortraitManifest,
@@ -50,19 +40,18 @@ import {
   type PortraitManifest,
 } from "../character/portrait_resolver.js";
 import {
-  SUCCESSION_BANNER_ID,
   SUCCESSION_MEMORIAL_ICON,
-  SUCCESSION_SEAL_JADE,
-  SUCCESSION_SEAL_VERMILION,
   buildSuccessionLineageGraph,
 } from "./succession_helpers.js";
 import { SuccessionActionBar, type SuccessionArmedAction } from "./SuccessionActionBar.js";
+import { SuccessionEpitaphPlaque } from "./SuccessionEpitaphPlaque.js";
 import {
   SuccessionHeirloomsSection,
   SuccessionHeirsSection,
   type ExtendedHeirCandidateDto,
   type ExtendedItemCardDto,
 } from "./SuccessionHeirGrid.js";
+import { SuccessionKarmaBar } from "./SuccessionKarmaBar.js";
 import { useSuccessionInventory } from "./use_succession_inventory.js";
 
 export const route: WindowRouteMeta = {
@@ -103,9 +92,9 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
   const [loadingStalled, setLoadingStalled] = useState(false);
+  const [showLineageTree, setShowLineageTree] = useState(true);
   const [manifest, setManifest] = useState<PortraitManifest | null>(() => getCachedPortraitManifest());
 
-  // RC508-P3-20: disarm confirmation whenever the selected heir changes.
   useEffect(() => {
     setArmedAction(null);
   }, [selectedHeirId]);
@@ -121,7 +110,6 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
     fxRef.current = controller;
     if (fxStageRef.current !== null) {
       controller.attachOverlay(fxStageRef.current);
-      controller.attachSamsaraBackdrop();
     }
     return () => {
       controller.dispose();
@@ -167,7 +155,6 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
       activeHeirObj?.realm_index ?? null,
     );
 
-  // Reveal Retry / Return to Title fallback if loading stalls under post-death lock.
   useEffect(() => {
     if (!query.loading || data !== null) {
       setLoadingStalled(false);
@@ -177,7 +164,6 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
     return () => clearTimeout(timer);
   }, [data, query.loading]);
 
-  // Keep shell post-death lock synchronized with live `data.post_death`.
   useEffect(() => {
     if (data === null) return;
     onSetPostDeathLock?.(data.post_death);
@@ -226,7 +212,6 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
     openOverlay("title_new_game");
   };
 
-  // Preserve post-death action interactivity when shell passes `locked={busy || isFullScreenLocked}`.
   const actionDisabled = busyCmd || (!(data?.post_death ?? false) && locked);
   const karmaTotal = data !== null ? data.karma_total : null;
   const activeHeir = activeHeirObj?.person_id ?? null;
@@ -236,100 +221,98 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
       : null;
   const insufficientKarma =
     karmaTotal !== null && activeHeirKarmaCost !== null && karmaTotal < activeHeirKarmaCost;
-
   const canRetirePeacefully = data !== null ? data.can_retire_peacefully : false;
-
-  const handleLivingExit = (): void => {
-    requestFullScreenClose(onClose, true);
-  };
 
   const lineageGraph = useMemo(() => {
     if (data === null) return null;
-    return buildSuccessionLineageGraph(data, manifest);
-  }, [data, manifest]);
+    return buildSuccessionLineageGraph(data, manifest, lang);
+  }, [data, lang, manifest]);
 
   return (
-    <div
-      ref={fxStageRef}
-      data-testid="window-succession"
-      data-post-death={data?.post_death ? "true" : "false"}
-      style={{
-        position: "relative",
-        height: "100%",
-        overflow: "hidden",
-        backgroundColor: "var(--ttd-lacquer-deep)",
-      }}
+    <FullScreenParchmentShell
+      kind="succession"
+      columnWidth={1440}
+      testId="window-succession"
+      stickyHeader={
+        data !== null ? (
+          <SuccessionKarmaBar
+            karmaTotal={karmaTotal}
+            spendKarma={activeHeirKarmaCost}
+            postDeath={data.post_death}
+            lang={lang}
+          />
+        ) : undefined
+      }
+      footer={
+        data !== null ? (
+          <SuccessionActionBar
+            postDeath={data.post_death}
+            sandboxActive={data.sandbox_active}
+            canDetachObserver={data.can_detach_observer}
+            canRetirePeacefully={canRetirePeacefully}
+            playthroughMode={data.playthrough_mode}
+            heirCount={data.heirs.length}
+            activeHeirId={activeHeir}
+            activeHeirName={activeHeirObj?.name ?? null}
+            activeHeirKarmaCost={activeHeirKarmaCost}
+            defaultHeirKarmaCost={typeof data.heirs[0]?.karma_cost === "number" ? data.heirs[0].karma_cost : null}
+            karmaTotal={karmaTotal}
+            insufficientKarma={insufficientKarma}
+            armedAction={armedAction}
+            onArm={setArmedAction}
+            busyCmd={busyCmd}
+            actionDisabled={actionDisabled}
+            lang={lang}
+            onLivingExit={() => requestFullScreenClose(onClose, true)}
+            onRunAction={runAction}
+          />
+        ) : undefined
+      }
     >
-      <img
-        src={WATERMARK_BAGUA_URL}
-        alt=""
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          right: "4%",
-          bottom: "4%",
-          width: 280,
-          height: 280,
-          objectFit: "contain",
-          opacity: 0.06,
-          pointerEvents: "none",
-          zIndex: 1,
-        }}
-      />
-
       <div
-        style={{
-          position: "relative",
-          zIndex: 10,
-          height: "100%",
-          overflowY: "auto",
-          overflowX: "hidden",
-          padding: 16,
-        }}
+        ref={fxStageRef}
+        data-post-death={data?.post_death ? "true" : "false"}
+        style={{ position: "relative", display: "flex", flexDirection: "column", gap: 10 }}
       >
-        <div style={{ ...LIST_STACK_STYLE, maxWidth: 980, margin: "0 auto" }}>
+        <img
+          src={WATERMARK_BAGUA_URL}
+          alt=""
+          aria-hidden="true"
+          data-testid="succession-hall-bagua-watermark"
+          style={{
+            position: "fixed",
+            left: "50%",
+            top: "52%",
+            transform: "translate(-50%, -50%)",
+            width: 420,
+            height: 420,
+            objectFit: "contain",
+            opacity: 0.06,
+            pointerEvents: "none",
+            zIndex: 0,
+          }}
+        />
         {cmdStatus !== null && (
-          <div
-            style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE}
-            role={cmdStatus.ok ? "status" : "alert"}
-            data-testid="succession-command-status"
-          >
+          <div style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE} role={cmdStatus.ok ? "status" : "alert"} data-testid="succession-command-status">
             {cmdStatus.ok ? cmdStatus.message : formatUserCommandError(cmdStatus, lang)}
           </div>
         )}
 
         {invPageError !== null && (
           <div style={ERROR_NOTICE_STYLE} role="alert" data-testid="succession-inv-page-warning">
-            {uiText(
-              lang,
-              `Partial heirloom list loaded (pagination error: ${invPageError}).`,
-              `Chỉ tải được một phần di vật (lỗi phân trang: ${invPageError}).`,
-              `仅载入部分遗物（分页失败：${invPageError}）。`,
-            )}
+            {uiText(lang, `Partial heirloom list loaded (${invPageError}).`, `Chỉ tải được một phần di vật (${invPageError}).`, `仅载入部分遗物（${invPageError}）。`)}
           </div>
         )}
 
         {query.loading && data === null && (
           <div style={{ ...NOTICE_STYLE, display: "flex", flexDirection: "column", gap: 6 }}>
-            <span>
-              {uiText(lang, "Loading lineage ledger...", "Đang tải sổ truyền thừa...", "正在载入传承录...")}
-            </span>
+            <span>{uiText(lang, "Loading lineage ledger...", "Đang tải sổ truyền thừa...", "正在载入传承录...")}</span>
             {loadingStalled && (
               <div style={FILTER_ROW_STYLE}>
-                <button
-                  type="button"
-                  className="ttd-btn ttd-btn-compact"
-                  data-testid="btn-succession-loading-retry"
-                  onClick={() => query.refetch()}
-                >
+                <button type="button" className="ttd-wood-btn" data-testid="btn-succession-loading-retry" onClick={() => query.refetch()}>
                   {uiText(lang, "Retry", "Thử lại", "重试")}
                 </button>
-                <button
-                  type="button"
-                  className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                  data-testid="btn-succession-loading-title"
-                  onClick={handleReturnToTitle}
-                >
+                <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" data-testid="btn-succession-loading-title" onClick={handleReturnToTitle}>
                   {uiText(lang, "Return to Title", "Về màn hình chính", "返回标题")}
                 </button>
               </div>
@@ -341,20 +324,10 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
           <div style={{ ...ERROR_NOTICE_STYLE, display: "flex", flexDirection: "column", gap: 6 }} role="alert" data-testid="succession-error-box">
             <span>{formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}</span>
             <div style={FILTER_ROW_STYLE}>
-              <button
-                type="button"
-                className="ttd-btn ttd-btn-compact"
-                data-testid="btn-succession-retry"
-                onClick={() => query.refetch()}
-              >
+              <button type="button" className="ttd-wood-btn" data-testid="btn-succession-retry" onClick={() => query.refetch()}>
                 {uiText(lang, "Retry", "Thử lại", "重试")}
               </button>
-              <button
-                type="button"
-                className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                data-testid="btn-succession-error-title"
-                onClick={handleReturnToTitle}
-              >
+              <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" data-testid="btn-succession-error-title" onClick={handleReturnToTitle}>
                 {uiText(lang, "Return to Title", "Về màn hình chính", "返回标题")}
               </button>
             </div>
@@ -362,138 +335,151 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
         )}
 
         {data !== null && (
-          <div className="ttd-parchment-window" style={{ borderRadius: 6, padding: 12, display: "flex", flexDirection: "column", gap: 12 }}>
-            <IllustratedFrame
-              title={
-                data.post_death
-                  ? uiText(lang, "Legacy & Succession", "Di Trạch & Truyền Thừa", "遗泽与传承")
-                  : uiText(lang, "Lineage & Heir Planning", "Gia Tộc & Người Kế Vị", "世系与继承筹划")
-              }
-              subtitle={
-                data.death_cause !== null
-                  ? `${data.person_name} — ${data.death_cause}`
-                  : data.person_name
-              }
-              iconUrl={data.post_death ? SUCCESSION_SEAL_VERMILION : SUCCESSION_SEAL_JADE}
-              bannerId={SUCCESSION_BANNER_ID}
-              realmTone={data.peak_realm_index}
-              badge={
-                <span
-                  style={{
-                    ...PILL_BADGE_STYLE,
-                    borderColor: data.post_death ? "var(--ttd-cinnabar-light)" : "var(--ttd-jade)",
-                    color: data.post_death ? "var(--ttd-cinnabar-light)" : "var(--ttd-jade)",
-                  }}
-                >
-                  {data.post_death
-                    ? uiText(lang, "Fallen (Back Locked)", "Đã Vẫn Lạc", "已陨落（锁定）")
-                    : uiText(lang, "Living", "Còn Sống", "在世")}
-                </span>
-              }
-            >
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8 }}>
-                <div style={KPI_BOX_STYLE}>
-                  <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Age", "Tuổi thọ", "寿元")}</span>
-                  <span style={KPI_VALUE_STYLE}>{formatNum(data.age, 1)}</span>
-                </div>
-                <div style={KPI_BOX_STYLE}>
-                  <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Peak Realm", "Cảnh giới cao nhất", "最高境界")}</span>
-                  <span style={KPI_VALUE_STYLE}>{formatRealm(data.peak_realm_index, lang)}</span>
-                </div>
-                <div style={KPI_BOX_STYLE}>
-                  <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Estate", "Di sản", "家产")}</span>
-                  <span style={KPI_VALUE_STYLE}>{formatLt(data.estate_lt)}</span>
-                </div>
-                <div style={KPI_BOX_STYLE}>
-                  <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Past Lives", "Tiền kiếp", "前世")}</span>
-                  <span style={KPI_VALUE_STYLE}>{data.past_lives_count}</span>
-                </div>
-                {karmaTotal !== null && (
-                  <div style={KPI_BOX_STYLE}>
-                    <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Karma", "Nghiệp lực", "业力")}</span>
-                    <span style={KPI_VALUE_STYLE} data-testid="succession-karma-total">{karmaTotal}</span>
-                  </div>
+          <>
+            <SuccessionEpitaphPlaque data={data} lang={lang} />
+
+            {data.post_death && (
+              <div style={ERROR_NOTICE_STYLE}>
+                {uiText(
+                  lang,
+                  "This life has ended. Return-to-map is disabled until you choose an heir, detach to Observer mode, or end this playthrough.",
+                  "Đời này đã khép lại. Không thể quay về bản đồ trước khi chọn người kế vị, chuyển sang Quan Sát hoặc kết thúc kiếp này.",
+                  "此世已终。须择定继承人、转为观察模式或结束本局后方可返回。",
                 )}
               </div>
-
-              {data.post_death && (
-                <div style={ERROR_NOTICE_STYLE}>
-                  {uiText(
-                    lang,
-                    "This life has ended. Return-to-map is disabled until you choose an heir, reincarnate, or detach to Observer mode.",
-                    "Đời này đã khép lại. Không thể quay về bản đồ trước khi chọn người kế vị, luân hồi hoặc chuyển sang Quan Sát.",
-                    "此世已终。须择定继承人、转世或转为观察模式后方可返回地图。",
-                  )}
-                </div>
-              )}
-
-              <SuccessionActionBar
-                postDeath={data.post_death}
-                sandboxActive={data.sandbox_active}
-                canDetachObserver={data.can_detach_observer}
-                canRetirePeacefully={canRetirePeacefully}
-                playthroughMode={data.playthrough_mode}
-                heirCount={data.heirs.length}
-                activeHeirId={activeHeir}
-                activeHeirName={activeHeirObj?.name ?? null}
-                activeHeirKarmaCost={activeHeirKarmaCost}
-                defaultHeirKarmaCost={typeof data.heirs[0]?.karma_cost === "number" ? data.heirs[0].karma_cost : null}
-                karmaTotal={karmaTotal}
-                insufficientKarma={insufficientKarma}
-                armedAction={armedAction}
-                onArm={setArmedAction}
-                busyCmd={busyCmd}
-                actionDisabled={actionDisabled}
-                lang={lang}
-                onLivingExit={handleLivingExit}
-                onRunAction={runAction}
-              />
-            </IllustratedFrame>
-
-            {lineageGraph !== null && (
-              <section style={SECTION_STYLE}>
-                <h3 style={SECTION_TITLE_STYLE}>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                    <img src={SUCCESSION_MEMORIAL_ICON} alt="" aria-hidden="true" width={16} height={16} />
-                    {uiText(lang, "Blood & Master-Disciple Lineage Tree", "Gia Phả Huyết Mạch & Sư Môn", "血脉与师门谱系")}
-                  </span>
-                </h3>
-                <LineageTreeCanvas
-                  nodes={lineageGraph.nodes}
-                  edges={lineageGraph.edges}
-                  locale={lang}
-                  height={250}
-                  onSelectPerson={(personId) => {
-                    if (data.heirs.some((h) => h.person_id === personId)) {
-                      setSelectedHeirId(personId);
-                    } else {
-                      navigateToWindow("character", personId);
-                    }
-                  }}
-                />
-              </section>
             )}
 
-            <SuccessionHeirloomsSection
-              items={transferableHeirlooms}
-              totalItems={invQuery.data?.total ?? allInvItems.length}
-              lockFlagsVerified={lockFlagsVerified}
-              lang={lang}
-            />
+            {/* v1 Two-Column Split: HEIRS left vs REBIRTH & HEIRLOOM right */}
+            <div
+              data-testid="succession-two-col-hall"
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(420px, 1fr))",
+                gap: 12,
+                alignItems: "start",
+              }}
+            >
+              <SuccessionHeirsSection
+                heirs={data.heirs}
+                activeHeirId={activeHeir}
+                karmaTotal={karmaTotal}
+                postDeath={data.post_death}
+                manifest={manifest}
+                lang={lang}
+                onSelectHeir={setSelectedHeirId}
+              />
 
-            <SuccessionHeirsSection
-              heirs={data.heirs}
-              activeHeirId={activeHeir}
-              karmaTotal={karmaTotal}
-              manifest={manifest}
-              lang={lang}
-              onSelectHeir={setSelectedHeirId}
-            />
-          </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <section className="ttd-v1-inset" style={{ padding: "8px 10px", display: "flex", flexDirection: "column", gap: 8 }} data-testid="succession-rebirth-panel">
+                  <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-large)", color: "var(--ttd-ink-gilt)", textTransform: "uppercase" }}>
+                    {uiText(lang, "REBIRTH — +16 YEARS", "LUÂN HỒI — +16 NĂM", "轮回转世 — +16年")}
+                  </strong>
+                  <hr style={FILIGREE_RULE_STYLE} />
+                  <p style={{ margin: 0, fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)" }}>
+                    {data.post_death
+                      ? uiText(
+                          lang,
+                          "To begin a fresh mortal incarnation without passing the mantle to an heir, choose End this playthrough in the bar below to open New Game.",
+                          "Để bắt đầu một kiếp mới mà không truyền vị cho người kế thừa, hãy chọn Kết Thúc Lượt Chơi ở thanh bên dưới để mở Màn Hình Mới.",
+                          "若欲不经继承而开启新世，请在底部选择结束本局以开启新游。",
+                        )
+                      : uiText(
+                          lang,
+                          "Your mortal life continues. Plan heirs and prepare heirlooms here, or choose Retire Peacefully once eligible — rebirth paths unlock when this life concludes.",
+                          "Đời tu hành vẫn đang tiếp diễn. Hãy chuẩn bị người kế vị và di vật tại đây, hoặc Quy Ẩn Thanh Nhàn khi đủ điều kiện — các đường luân hồi sẽ mở khi kiếp này khép lại.",
+                          "此世修行尚未终结。可在此筹划继承人与遗物，或达标后安然归隐——轮回转世路径将于此世终结后开启。",
+                        )}
+                  </p>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6 }}>
+                    {(
+                      [
+                        {
+                          id: "rogue",
+                          title: uiText(lang, "Rogue Cultivator", "Tán Tu", "散修出身"),
+                          desc: uiText(lang, "Unbound wanderer starting free of sect obligations.", "Tự do hành tẩu không vướng quy củ tông môn.", "自由散修，无宗门束缚。"),
+                        },
+                        {
+                          id: "sect",
+                          title: uiText(lang, "Sect Disciple", "Đệ Tử Tông Môn", "宗门弟子"),
+                          desc: uiText(lang, "Guided start with sect stipend, library, and missions.", "Khởi đầu có bổng lộc, tàng kinh các và nhiệm vụ.", "享有宗门俸禄、藏经与任务指引。"),
+                        },
+                        {
+                          id: "clan",
+                          title: uiText(lang, "Clan Heir", "Hậu Duệ Thế Gia", "世家传人"),
+                          desc: uiText(lang, "Inherited bloodline renown and family spiritual roots.", "Thừa hưởng danh vọng huyết mạch và linh căn gia tộc.", "承袭世家声望与族脉底蕴。"),
+                        },
+                      ] as const
+                    ).map((path) => (
+                      <div
+                        key={path.id}
+                        style={{
+                          padding: "6px 8px",
+                          borderRadius: 2,
+                          border: "1px solid var(--ttd-parchment-border)",
+                          backgroundColor: "var(--ttd-parchment-base)",
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: 3,
+                        }}
+                      >
+                        <strong style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-gilt)" }}>{path.title}</strong>
+                        <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", lineHeight: 1.35 }}>{path.desc}</span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <SuccessionHeirloomsSection
+                  items={transferableHeirlooms}
+                  totalItems={invQuery.data?.total ?? allInvItems.length}
+                  lockFlagsVerified={lockFlagsVerified}
+                  lang={lang}
+                />
+              </div>
+            </div>
+
+            {/* Lineage Tree (open by default even when heirs.length === 0 for full ceremonial weight) */}
+            {lineageGraph !== null && (
+              <section className="ttd-v1-inset" style={{ padding: "8px 10px", display: "flex", flexDirection: "column", gap: 6 }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 700, color: "var(--ttd-ink-gilt)" }}>
+                    <img src={SUCCESSION_MEMORIAL_ICON} alt="" aria-hidden="true" width={16} height={16} decoding="sync" />
+                    {uiText(lang, "Blood & Master-Disciple Lineage Tree", "Gia Phả Huyết Mạch & Sư Môn", "血脉与师门谱系")}
+                  </span>
+                  <button
+                    type="button"
+                    className="ttd-wood-btn"
+                    data-testid="btn-succession-toggle-tree"
+                    onClick={() => setShowLineageTree((v) => !v)}
+                  >
+                    {showLineageTree
+                      ? uiText(lang, "Hide Tree", "Ẩn gia phả", "隐藏谱系")
+                      : uiText(lang, "Show Lineage Tree", "Xem gia phả", "展开谱系")}
+                  </button>
+                </div>
+                {showLineageTree && (
+                  <LineageTreeCanvas
+                    nodes={lineageGraph.nodes}
+                    edges={lineageGraph.edges}
+                    locale={lang}
+                    height={250}
+                    nodeMinWidth={196}
+                    nodeMaxWidth={220}
+                    onSelectPerson={(personId) => {
+                      if (data.heirs.some((h) => h.person_id === personId)) {
+                        setSelectedHeirId(personId);
+                      } else if (!data.post_death) {
+                        navigateToWindow("character", personId);
+                      }
+                    }}
+                  />
+                )}
+              </section>
+            )}
+          </>
         )}
-        </div>
       </div>
-    </div>
+    </FullScreenParchmentShell>
   );
 }
 

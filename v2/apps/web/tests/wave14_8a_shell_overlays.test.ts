@@ -166,7 +166,7 @@ describe("Wave 14 8A Mandatory P1 Regression Tests (RC8A-P1-01..10)", () => {
       (globalThis as { document?: unknown }).document = prevDoc;
     }
 
-    for (const rel of ["ui/shell/WindowIconRail.tsx", "ui/hud/AlertRow.tsx", "ui/hud/ObserverHudSuite.tsx"]) {
+    for (const rel of ["ui/shell/WindowIconRail.tsx", "ui/hud/AlertRow.tsx", "ui/hud/ObserverWatchlistPopover.tsx"]) {
       const src = fs.readFileSync(path.join(SRC, rel), "utf8");
       assert.ok(/addEventListener\(\s*["']keydown["'],\s*\w+,\s*\{\s*capture:\s*true\s*\}\)/.test(src), `${rel} capture Escape`);
       assert.ok(src.includes("isCoveredByHigherSurface()"), `${rel} checks isCoveredByHigherSurface()`);

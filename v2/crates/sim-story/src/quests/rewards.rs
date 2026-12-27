@@ -304,7 +304,6 @@ pub(crate) fn grant_stage_reward_item(
     if item_val <= 0.0 {
         return None;
     }
-    let iid = ItemId::from_u32(db.alloc_id("items"))?;
     let cap = realm_rarity_cap(quest_realm, 0);
     let seed = db
         .world
@@ -317,6 +316,31 @@ pub(crate) fn grant_stage_reward_item(
         seed,
         &format!("quest_stage_item:{quest_id}:{stage_idx}:{item_type}"),
     );
+    if item_type == "artifact" {
+        let req = crate::quests::rewards_items::StageArtifactReq {
+            actor_id,
+            stage_idx,
+            item_val,
+            quest_realm,
+            cap,
+        };
+        return crate::quests::rewards_items::mint_stage_artifact_item(db, &req, &mut rng);
+    }
+    if item_type == "cong_phap" {
+        let req = crate::quests::rewards_items::CongPhapRewardReq {
+            actor_id,
+            quest_id,
+            quest_kind: "",
+            stage_idx: Some(stage_idx),
+            fallback_title: "Cultivation Manual",
+            target_rarity: cap,
+            realm: quest_realm,
+            above_cap: false,
+            value_override: Some(item_val),
+        };
+        return crate::quests::rewards_items::mint_cong_phap_reward_item(db, &req, &mut rng);
+    }
+    let iid = ItemId::from_u32(db.alloc_id("items"))?;
     let (tpl_id, name, rarity, grade) = pick_catalogue_item(item_type, cap, &mut rng);
     let mut extras = sim_core::OrdMap::new();
     extras.insert("quest_id".to_owned(), Value::String(quest_id.to_owned()));
@@ -408,8 +432,12 @@ pub(crate) fn compute_formula_a_rewards_with_share(
     let budget = compute_formula_a_budget(tier, realm_index, stages, stage_kinds, travel_seasons);
     let reward_stones = if let Some(share) = cash_share_override {
         let eff_share = share.clamp(0.0, 1.0);
-        let er_cap = (eff_share * budget.e_r + 1e-6).floor().max(0.0);
-        (eff_share * budget.b + 1e-6).floor().min(er_cap).max(0.0)
+        let (_, cap_mult) = tier_reward_and_cap_mult(tier);
+        let tier_cap = (eff_share * cap_mult * budget.e_r + 1e-6).floor().max(0.0);
+        (eff_share * budget.b + 1e-6)
+            .floor()
+            .min(tier_cap)
+            .max(0.0)
     } else {
         let cash_scale = (0.85 + jitter_01.clamp(0.0, 1.0) * 0.15).min(1.0);
         (budget.cash_max * cash_scale + 1e-6)
@@ -630,61 +658,19 @@ fn grant_above_cap_item(
     if quest_kind != "legendary" {
         return;
     }
-    let Some(iid) = ItemId::from_u32(db.alloc_id("items")) else {
-        return;
-    };
     let realm = db.people.get(actor_id).map_or(0, |p| p.realm_index);
     let leg_bonus = rule_i64("legendary_rarity_bonus", 1).max(0);
     let cap = realm_rarity_cap(realm, leg_bonus);
-    let item_class = rare
-        .get("item_class")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-        .unwrap_or("artifact");
-    let target_rarity = rare
-        .get("rarity")
-        .and_then(Value::as_i64)
-        .unwrap_or(cap)
-        .clamp(1, cap);
-    let item_name = rare
-        .get("name")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-        .unwrap_or(if title.is_empty() {
-            "Legendary Relic"
-        } else {
-            title
-        });
-    let mut extras = sim_core::OrdMap::new();
-    extras.insert("above_cap".to_owned(), Value::Bool(true));
-    extras.insert("quest_id".to_owned(), Value::String(quest_id.to_owned()));
-    if !quest_kind.is_empty() {
-        extras.insert(
-            "quest_kind".to_owned(),
-            Value::String(quest_kind.to_owned()),
-        );
-    }
-    let tier_val = if item_class == "cong_phap" {
-        (realm + 1).clamp(1, 4)
-    } else {
-        (realm + 1).clamp(1, 5)
+    let req = crate::quests::rewards_items::AboveCapQuestReq {
+        actor_id,
+        quest_id,
+        quest_kind,
+        title,
+        rare,
+        cap,
+        realm,
     };
-    db.upsert_item(
-        iid,
-        ItemRecord {
-            id: iid.to_string(),
-            owner_id: Some(actor_id.to_string()),
-            kind: Some(item_class.to_owned()),
-            name: Some(item_name.to_owned()),
-            rarity: Some(target_rarity),
-            tier: Some(tier_val),
-            grade: Some(4),
-            qty: Some(1.0),
-            value: Some(220.0 * (1.0 + realm.max(0) as f64)),
-            extras,
-            ..ItemRecord::default()
-        },
-    );
+    crate::quests::rewards_items::mint_above_cap_quest_item(db, &req);
 }
 
 fn grant_legacy_rare_treasure(db: &mut WorldDb, actor_id: PersonId, quest_kind: &str, title: &str) {

@@ -7,6 +7,7 @@ pub mod buildings_halls;
 pub mod cave_abode;
 mod cave_abode_npc;
 pub mod great_projects;
+mod great_projects_elig;
 mod great_projects_plan;
 pub mod great_projects_sim;
 mod great_projects_tick;
@@ -37,9 +38,9 @@ pub use cave_abode::{
     raise_abode, set_home_array_density, slots as abode_slots, top_grade,
 };
 pub use great_projects::{
-    GreatProjectConfig, check_gp_access, compute_gp_use_fee, contribute_project,
+    GreatProjectConfig, a_cap, check_gp_access, compute_gp_use_fee, contribute_project,
     effective_max_grade, effective_stage, h_red, is_gp_complete_active, on_holder_changed,
-    plan_sect_allocation, scar_mult,
+    plan_sect_allocation, scar_mult, start_refinement_order, study_mastery_mult,
 };
 pub use map_change::{
     CAUSE_CONQUEST, CAUSE_GOD_SHATTER, RealmCycleState, abs_season, is_conquest_cause, realm_state,
@@ -48,6 +49,7 @@ pub use map_change::{
 pub use map_production::{
     MapProductionConfig, MapProductionReport, next_reserve, reserve_factor, s6_map_prod,
 };
+pub(crate) use provinces_events::effective_building_level;
 pub use provinces_season::{ProvEconCache, ProvinceConfig, ProvinceSeasonReport, s6_provinces};
 
 /// Item rarity configuration derived from [`GameData::items_rarity`].

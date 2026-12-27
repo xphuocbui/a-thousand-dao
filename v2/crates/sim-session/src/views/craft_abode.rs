@@ -2,6 +2,8 @@
 
 #[path = "craft_abode_auction.rs"]
 mod craft_abode_auction;
+#[path = "craft_abode_beasts.rs"]
+mod craft_abode_beasts;
 #[cfg(test)]
 #[path = "craft_char_w13_tests.rs"]
 mod craft_char_w13_tests;
@@ -11,6 +13,9 @@ mod extra;
 mod workshop;
 
 pub use craft_abode_auction::*;
+pub use craft_abode_beasts::{
+    build_beasts_detail, build_beasts_detail_with_data, build_beasts_detail_with_locale,
+};
 pub use extra::{
     build_barter_detail, build_barter_detail_for, build_economy_detail, build_place_detail,
     build_place_detail_for,
@@ -19,12 +24,8 @@ pub use workshop::{
     build_refining_detail, build_refining_detail_with_graphs, build_talisman_detail,
 };
 
-use std::collections::BTreeSet;
-
 use serde_json::Value;
-use sim_api::{
-    AbodeDetailView, AbodePlotDto, AbodeWorkDto, BeastDto, BeastsDetailView, InsectColonyDto,
-};
+use sim_api::{AbodeDetailView, AbodePlotDto, AbodeWorkDto};
 use sim_core::{PlaceId, gmath};
 use sim_data::{DataVal, GameData, ItemRecord};
 use sim_rules::character::{field_plots, linh_can::LinhCan};
@@ -32,18 +33,33 @@ use sim_state::{Holder, SessionState, WorldDb, parse_prefixed_id};
 
 use super::character::build_full_character_sheet_with_graphs;
 use super::fight::fight_compile::CompileGraphs;
-use super::{beast_loyalty, item_template_id, json_f64, json_str, resolve_person_id};
+use super::{item_template_id, json_f64, json_str, resolve_person_id};
 
-/// Canonical `items_materials.json` material IDs with `resource_kind == "beast"`.
-const BEAST_RESOURCE_MATERIAL_IDS: [&str; 7] = [
-    "yeu_dan",
-    "yeu_cot",
-    "yeu_thu_bi",
-    "yeu_vuong_cot",
-    "hoa_hinh_yeu_dan",
-    "yeu_dan_kim",
-    "yeu_hon_tinh",
-];
+/// Float-tolerant herb plot index parser (`0.0` -> `Some(0)`, `-1` -> `None`, `RC16-5C-15`).
+fn parse_plot_index(raw: Option<&Value>) -> Option<usize> {
+    let v = raw?;
+    let idx = v.as_i64().or_else(|| {
+        v.as_f64()
+            .filter(|f| f.is_finite() && *f >= 0.0 && (*f - f.trunc()).abs() < 1e-9)
+            .map(|f| f as i64)
+    })?;
+    usize::try_from(idx).ok()
+}
+
+fn dormant_val_contains(val: Option<&Value>, wid: &str) -> bool {
+    let w_key = format!("w:{wid}");
+    match val {
+        Some(Value::Array(arr)) => arr
+            .iter()
+            .filter_map(Value::as_str)
+            .any(|s| s == wid || s == w_key),
+        Some(Value::Object(m)) => {
+            m.get(wid).and_then(Value::as_bool) == Some(true)
+                || m.get(&w_key).and_then(Value::as_bool) == Some(true)
+        }
+        _ => false,
+    }
+}
 
 /// Builds live [`AbodeDetailView`] from player abode state and hosting place.
 #[must_use]
@@ -125,16 +141,6 @@ pub fn build_abode_detail_with_graphs(
         .as_deref()
         .and_then(|raw| parse_prefixed_id::<PlaceId>("l", raw))
         .and_then(|lid| db.places.get(lid));
-    let qi_density = place
-        .and_then(|pl| {
-            pl.qi
-                .as_ref()
-                .and_then(|q| q.get("land_density"))
-                .and_then(Value::as_f64)
-                .or(pl.density)
-        })
-        .unwrap_or(1.0);
-
     let owned_items: Vec<ItemRecord> = person.map_or_else(Vec::new, |p| {
         db.items_by_owner(&p.id)
             .iter()
@@ -143,8 +149,30 @@ pub fn build_abode_detail_with_graphs(
             .cloned()
             .collect()
     });
-    let plot_count = match (person, gd) {
-        (Some(p), Some(d)) => {
+    let sheet_opt = match (person, gd) {
+        (Some(p), Some(d)) => Some(build_full_character_sheet_with_graphs(
+            p,
+            db,
+            d,
+            &owned_items,
+            graphs,
+        )),
+        _ => None,
+    };
+    let qi_density = match (person, gd, sheet_opt.as_ref()) {
+        (Some(p), Some(d), Some(sh)) => crate::actions::land_density::stacked_density(db, d, p, sh),
+        _ => place
+            .and_then(|pl| {
+                pl.qi
+                    .as_ref()
+                    .and_then(|q| q.get("land_density"))
+                    .and_then(Value::as_f64)
+                    .or(pl.density)
+            })
+            .unwrap_or(1.0),
+    };
+    let plot_count = match (person, gd, sheet_opt.as_ref()) {
+        (Some(p), Some(d), Some(sh)) => {
             let base = d
                 .session_actions
                 .sections
@@ -152,8 +180,7 @@ pub fn build_abode_detail_with_graphs(
                 .and_then(|f| f.get("base_plots"))
                 .and_then(DataVal::as_i64)
                 .unwrap_or(3);
-            let sh = build_full_character_sheet_with_graphs(p, db, d, &owned_items, graphs);
-            field_plots(&LinhCan::from_person(p), d, &sh, base)
+            field_plots(&LinhCan::from_person(p), d, sh, base)
                 .total
                 .max(1.0) as usize
         }
@@ -165,8 +192,7 @@ pub fn build_abode_detail_with_graphs(
             if it.kind.as_deref() != Some("herb") {
                 return None;
             }
-            let idx = it.plot.as_ref().and_then(Value::as_i64)?;
-            usize::try_from(idx).ok().map(|i| (i, it))
+            parse_plot_index(it.plot.as_ref()).map(|i| (i, it))
         })
         .collect();
     let saved_plots = person
@@ -179,12 +205,7 @@ pub fn build_abode_detail_with_graphs(
     let plots = (0..total_plots)
         .map(|i| {
             if let Some((_, it)) = item_plots.iter().find(|(pi, _)| *pi == i) {
-                let hid = it.template_id.clone().or_else(|| {
-                    it.template
-                        .as_ref()
-                        .and_then(Value::as_str)
-                        .map(str::to_owned)
-                });
+                let hid = item_template_id(it).map(str::to_owned);
                 let hdef = hid
                     .as_deref()
                     .and_then(|k| gd.and_then(|d| d.items_herbs.herbs.get_by_key(k)));
@@ -296,6 +317,32 @@ pub fn build_abode_detail_with_graphs(
             .unwrap_or(0.0);
         from_extra.max(from_l1).max(0.0)
     };
+    let abode_dormant = place
+        .and_then(|pl| pl.qi.as_ref())
+        .and_then(|q| q.get("abode"))
+        .and_then(|a| a.get("dormant"));
+    let res_dormant = person.and_then(|p| {
+        place
+            .and_then(|pl| pl.qi.as_ref())
+            .and_then(|q| q.get("residences"))
+            .and_then(|r| r.get(&p.id))
+            .and_then(|r| r.get("dormant"))
+    });
+    let extra_dormant = person.and_then(|p| p.extras.get("dormant_works"));
+    let is_work_dormant = |wid: &str| -> bool {
+        dormant_val_contains(abode_dormant, wid)
+            || dormant_val_contains(res_dormant, wid)
+            || dormant_val_contains(extra_dormant, wid)
+            || layer1_rec
+                .and_then(|rec| {
+                    rec.get("works")
+                        .and_then(|w| w.get(wid))
+                        .or_else(|| rec.get(wid))
+                })
+                .and_then(|v| v.get("dormant"))
+                .and_then(Value::as_bool)
+                == Some(true)
+    };
     let eff_grade = grade.max(1);
     let mut highest_next_lv = 1_i64;
     let mut works: Vec<AbodeWorkDto> = if let Some(data) = gd
@@ -338,6 +385,7 @@ pub fn build_abode_detail_with_graphs(
                     saved_lt: saved_lt_of(wid),
                     level: cur_lv as i32,
                     max_level: 0,
+                    dormant: is_work_dormant(wid),
                 }
             })
             .collect()
@@ -371,6 +419,7 @@ pub fn build_abode_detail_with_graphs(
                     saved_lt: saved_lt_of(wid),
                     level: cur_lv as i32,
                     max_level: 0,
+                    dormant: is_work_dormant(wid),
                 }
             })
             .collect()
@@ -429,6 +478,12 @@ pub fn build_abode_detail_with_graphs(
             let cost_lt = gmath::round(
                 base * def_mult * abode_mult * gmath::pow(growth, cur_lv.max(0) as f64),
             );
+            let form_dormant = is_work_dormant(fid)
+                || form_map
+                    .and_then(|m| m.get(fid))
+                    .and_then(|v| v.get("dormant"))
+                    .and_then(Value::as_bool)
+                    == Some(true);
             works.push(AbodeWorkDto {
                 work_id: fid.to_owned(),
                 name: fdef.name.clone(),
@@ -438,6 +493,7 @@ pub fn build_abode_detail_with_graphs(
                 saved_lt: saved_lt_of(fid),
                 level: cur_lv as i32,
                 max_level: formation_max_level as i32,
+                dormant: form_dormant,
             });
         }
     }
@@ -450,14 +506,42 @@ pub fn build_abode_detail_with_graphs(
         })
         .unwrap_or(0) as i32;
 
+    // RC18-5C-10 (`IC-W18-M3-03`): gate `known_herbs` by v1 `seed_rarity_by_realm` catalog.
     let known_herbs: Vec<String> = if let Some(data) = gd
         && !data.items_herbs.herbs.is_empty()
     {
-        data.items_herbs
-            .herbs
-            .iter()
-            .map(|(_, key, _)| key.to_owned())
-            .collect()
+        let seed_rarities: Vec<i64> = data
+            .session_actions
+            .sections
+            .get("field")
+            .and_then(|f| f.get("seed_rarity_by_realm"))
+            .and_then(DataVal::as_list)
+            .map(|l| l.iter().filter_map(DataVal::as_i64).collect())
+            .unwrap_or_default();
+        if let Some(p) = person
+            && !seed_rarities.is_empty()
+        {
+            data.items_herbs
+                .herbs
+                .iter()
+                .filter(|(_, key, _)| {
+                    sim_rules::crafting::herbs::herb_def_from_gd(data, key).is_some_and(|hdef| {
+                        sim_rules::crafting::herbs::is_seed_allowed_at_realm(
+                            &hdef,
+                            p.realm_index,
+                            &seed_rarities,
+                        )
+                    })
+                })
+                .map(|(_, key, _)| key.to_owned())
+                .collect()
+        } else {
+            data.items_herbs
+                .herbs
+                .iter()
+                .map(|(_, key, _)| key.to_owned())
+                .collect()
+        }
     } else {
         Vec::new()
     };
@@ -507,243 +591,5 @@ pub fn build_abode_detail_with_graphs(
         price_mult,
         is_rented,
         can_leave_abode,
-    }
-}
-
-/// Builds live [`BeastsDetailView`] from owned spirit beasts and insect colonies,
-/// filtering locked eggs/broods and restricting `feed_item_ids` to beast cores & matching herbs
-/// (`RC5C-P1-12`).
-#[must_use]
-pub fn build_beasts_detail(session: &SessionState, db: &WorldDb) -> BeastsDetailView {
-    build_beasts_detail_with_data(session, db, None)
-}
-
-/// Builds live [`BeastsDetailView`] resolving localized insect species names & `tier` (`RC14-5C-38`)
-/// and shared canonical beast loyalty (`RC14-5C-39`).
-#[must_use]
-pub fn build_beasts_detail_with_data(
-    session: &SessionState,
-    db: &WorldDb,
-    gd: Option<&GameData>,
-) -> BeastsDetailView {
-    build_beasts_detail_with_locale(session, db, gd, "")
-}
-
-/// Builds live [`BeastsDetailView`] honoring `locale` for localized insect species names
-/// (`RC15-5C-33`).
-#[must_use]
-pub fn build_beasts_detail_with_locale(
-    session: &SessionState,
-    db: &WorldDb,
-    gd: Option<&GameData>,
-    locale: &str,
-) -> BeastsDetailView {
-    let pid = resolve_person_id(None, session, db);
-    let person = pid.and_then(|id| db.people.get(id));
-    let owner_key = pid.map(|id| id.to_string()).unwrap_or_default();
-
-    let mut beasts = Vec::new();
-    let mut beast_elements: BTreeSet<String> = BTreeSet::new();
-    for &bid in db.living() {
-        let Some(b) = db.people.get(bid) else {
-            continue;
-        };
-        if !b.is_beast || b.owner_id.as_deref() != Some(owner_key.as_str()) {
-            continue;
-        }
-        let is_locked = b.extras.get("reserved").and_then(Value::as_bool) == Some(true)
-            || b.extras.get("consigned").and_then(Value::as_bool) == Some(true);
-        if is_locked && b.hatched == Some(false) {
-            continue;
-        }
-        if let Some(el) = b
-            .extras
-            .get("element")
-            .and_then(Value::as_str)
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-        {
-            beast_elements.insert(el.to_ascii_lowercase());
-        }
-        if let Some(lc) = b
-            .linh_can
-            .as_ref()
-            .and_then(|v| v.get("elements"))
-            .and_then(Value::as_object)
-        {
-            for (el, val) in lc {
-                if val.as_f64().unwrap_or(0.0) > 0.0 {
-                    beast_elements.insert(el.to_ascii_lowercase());
-                }
-            }
-        }
-        beasts.push(BeastDto {
-            entity_id: bid.to_string(),
-            name: b.name.clone(),
-            // Prefer typed `family_id` when `species` is absent (`RC505-P1-38`, `RC505-P1-40`).
-            species: b
-                .species
-                .clone()
-                .filter(|s| !s.is_empty())
-                .or_else(|| b.family_id.clone().filter(|s| !s.is_empty()))
-                .or_else(|| {
-                    b.extras
-                        .get("family_id")
-                        .and_then(Value::as_str)
-                        .filter(|s| !s.is_empty())
-                        .map(str::to_owned)
-                })
-                .unwrap_or_else(|| "spirit_beast".to_owned()),
-            realm_index: b.realm_index as i32,
-            hatched: true,
-            // Align default `active_in_combat` to `true` matching `fight_companions.rs` (`RC505-P3-08`).
-            active_in_combat: b.active_in_combat.unwrap_or(true),
-            is_natal: b.is_natal.unwrap_or(false),
-            loyalty: beast_loyalty(b),
-        });
-    }
-
-    let insect_species_map = gd.and_then(|data| {
-        data.creatures_linh_trung
-            .config
-            .get("species")
-            .and_then(DataVal::as_map)
-    });
-    let mut colonies = Vec::new();
-    if let Some(arr) = person
-        .and_then(|p| p.insect_colonies.as_ref())
-        .and_then(Value::as_array)
-    {
-        for (idx, c) in arr.iter().enumerate() {
-            if c.get("reserved").and_then(Value::as_bool) == Some(true)
-                || c.get("consigned").and_then(Value::as_bool) == Some(true)
-            {
-                continue;
-            }
-            let mode = json_str(Some(c), "mode").unwrap_or_else(|| {
-                if c.get("dormant").and_then(Value::as_bool) == Some(true) {
-                    "dormant".to_owned()
-                } else {
-                    "breed".to_owned()
-                }
-            });
-            let deployed =
-                if mode == "dormant" || c.get("dormant").and_then(Value::as_bool) == Some(true) {
-                    false
-                } else if let Some(d) = c.get("deploy_count").and_then(Value::as_i64) {
-                    d > 0
-                } else {
-                    c.get("deployed")
-                        .or_else(|| c.get("active"))
-                        .and_then(Value::as_bool)
-                        .unwrap_or(false)
-                };
-            let species = json_str(Some(c), "species_id")
-                .or_else(|| json_str(Some(c), "species"))
-                .or_else(|| json_str(Some(c), "family_id"))
-                .unwrap_or_else(|| "spirit_insect".to_owned());
-            let catalog_name = insect_species_map
-                .and_then(|m| m.get(&species))
-                .and_then(|s| {
-                    // RC15-5C-33: locale-aware `name_vi` / `name_en` before the generic `name`.
-                    let pick =
-                        |k: &str| s.get(k).and_then(DataVal::as_str).filter(|v| !v.is_empty());
-                    if locale.starts_with("vi") {
-                        pick("name_vi").or_else(|| pick("name"))
-                    } else {
-                        pick("name_en").or_else(|| pick("name"))
-                    }
-                })
-                .map(str::to_owned);
-            let name = json_str(Some(c), "name")
-                .or(catalog_name)
-                .unwrap_or_else(|| format!("Swarm #{}", idx + 1));
-            colonies.push(InsectColonyDto {
-                colony_id: json_str(Some(c), "id").unwrap_or_else(|| format!("col_{idx}")),
-                name,
-                species,
-                population: c
-                    .get("population")
-                    .or_else(|| c.get("count"))
-                    .and_then(Value::as_i64)
-                    .unwrap_or(10) as i32,
-                mode,
-                deployed,
-                stone_substitute: c
-                    .get("stone_substitute")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false),
-                breed_target: c
-                    .get("breed_target")
-                    .and_then(Value::as_u64)
-                    .map(|n| n as u32),
-                realm_index: c
-                    .get("tier")
-                    .or_else(|| c.get("realm_index"))
-                    .and_then(Value::as_i64)
-                    .map(|n| n as i32),
-            });
-        }
-    }
-
-    let feed_item_ids = if owner_key.is_empty() {
-        Vec::new()
-    } else {
-        // Strictly allow ONLY `resource_kind == "beast"` cores/materials and unplanted
-        // matching-element herbs (NEVER non-core ore/pill fallbacks or locked/egg/brood items, `RC5C-P1-12`).
-        let mut cores: Vec<String> = Vec::new();
-        let mut herbs: Vec<String> = Vec::new();
-        for iid in db.items_by_owner(&owner_key) {
-            let Some(it) = db.items.get(*iid) else {
-                continue;
-            };
-            if sim_world::economy::outbound::is_destroyed(it)
-                || sim_world::economy::outbound::is_planted_herb(it)
-                || it.reserved.unwrap_or(false)
-                || it.bound.unwrap_or(false)
-                || it.consigned.unwrap_or(false)
-                || it.lost.unwrap_or(false)
-                || it.qty.unwrap_or(1.0) <= 0.0
-                || item_template_id(it) == Some("linh_thach_khoang")
-                || it.id == "linh_thach_khoang"
-            {
-                continue;
-            }
-            let kind = it.kind.as_deref().unwrap_or("");
-            if kind.contains("egg") || kind.contains("brood") {
-                continue;
-            }
-            let is_beast_resource = it.extras.get("resource_kind").and_then(Value::as_str)
-                == Some("beast")
-                || item_template_id(it)
-                    .is_some_and(|tid| BEAST_RESOURCE_MATERIAL_IDS.contains(&tid));
-            if is_beast_resource {
-                cores.push(it.id.clone());
-            } else if kind == "herb" {
-                let herb_el = it
-                    .element
-                    .as_deref()
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                    .map(str::to_ascii_lowercase);
-                let element_matches = match (beast_elements.is_empty(), herb_el.as_deref()) {
-                    (false, Some(el)) => beast_elements.contains(el),
-                    (false, None) => false,
-                    (true, Some(_)) => true,
-                    (true, None) => false,
-                };
-                if element_matches {
-                    herbs.push(it.id.clone());
-                }
-            }
-        }
-        cores.extend(herbs);
-        cores
-    };
-
-    BeastsDetailView {
-        beasts,
-        colonies,
-        feed_item_ids,
     }
 }

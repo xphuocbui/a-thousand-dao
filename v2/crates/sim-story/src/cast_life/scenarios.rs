@@ -214,6 +214,7 @@ pub(super) fn tick_scenarios(
             db,
             &actors,
             &chosen.effects,
+            &chosen.id,
             ctx.year,
             ctx.season,
             ctx.abs_season,

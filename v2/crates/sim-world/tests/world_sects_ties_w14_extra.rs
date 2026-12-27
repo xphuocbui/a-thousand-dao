@@ -263,6 +263,7 @@ fn rc3b_p2_05_06_07_08_09_and_p3_07_demographics_intake_death_beasts_duels_admis
 
     // `RC3B-P2-06` (`IC-W14-M2-05`): Hóa Thần non-old-age death defers heirless estate, clears all 5 natal
     // fields, and grants timed `"grieving"` + `"grudge"` onto living close pinned ties.
+    db.world.w_meta = Some(Default::default());
     let ht = mk_person(&mut db, 50, 4, 800.0);
     let friend = mk_person(&mut db, 51, 2, 100.0);
     let killer = mk_person(&mut db, 52, 4, 700.0);
@@ -295,14 +296,13 @@ fn rc3b_p2_05_06_07_08_09_and_p3_07_demographics_intake_death_beasts_duels_admis
     assert!(ht_after.natal_anchor_season.is_none());
     assert!(ht_after.natal_base_seasons.is_none());
     assert!(ht_after.natal_seasons.is_none());
-    assert!(
-        db.world
-            .w_meta
-            .as_ref()
-            .and_then(|m| m.get("_ht_heirless_estate"))
-            .is_some()
-            || db.ledger.balance(&Holder::Npc(ht)) > 0.0,
-        "Hóa Thần non-old-age heirless estate must defer via defer_ht_estate=true"
+    assert_eq!(
+        ht_after
+            .extras
+            .get("_ht_heirless_estate")
+            .and_then(Value::as_f64),
+        Some(5_000.0),
+        "Hóa Thần non-old-age heirless estate must defer onto dead.extras._ht_heirless_estate"
     );
     let gained = &db
         .people

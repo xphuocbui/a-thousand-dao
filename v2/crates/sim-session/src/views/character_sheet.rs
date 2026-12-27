@@ -173,32 +173,12 @@ pub(super) fn compute_cultivation_land_factors(
         }
     }
 
-    let land_match_mult = cur_place
-        .and_then(|pl| pl.qi.as_ref())
-        .and_then(|q| {
-            q.get("elements")
-                .or_else(|| q.get("shares"))
-                .and_then(Value::as_object)
-        })
-        .map_or(1.0, |shares| {
-            let total_share: f64 = shares
-                .values()
-                .filter_map(Value::as_f64)
-                .filter(|&v| v > 0.0)
-                .sum();
-            if total_share <= 1e-9 {
-                return 1.0;
-            }
-            let matched_share: f64 = shares
-                .iter()
-                .filter_map(|(el, v)| {
-                    let s = v.as_f64().filter(|&x| x > 0.0)?;
-                    (linh_can.purity(el) > 0.0).then_some(s)
-                })
-                .sum();
-            let ratio = (matched_share / total_share).clamp(0.0, 1.0);
-            1.0 + (ratio * 0.15)
-        });
+    let _ = linh_can;
+    // RC16-5C-15 & IC-W16-M3-INT-02: delegate land-match multiplier directly to canonical
+    // Formula A (`ticker::helpers::compute_land_match_mult`).
+    let land_match_mult = cur_place.map_or(1.0, |pl| {
+        crate::ticker::helpers::compute_land_match_mult(person, gd, pl)
+    });
 
     (abode_work_density, land_match_mult)
 }

@@ -27,7 +27,9 @@ mod ingest_story;
 mod ingest_util;
 mod ingest_world;
 pub mod l10n;
+pub mod l10n_store;
 mod load_checks;
+mod load_checks_social;
 pub mod loader;
 #[cfg(not(target_arch = "wasm32"))]
 mod loader_fs;
@@ -39,7 +41,7 @@ mod registry_ingest;
 pub mod shard;
 mod stem_shapes;
 
-pub use data_val::DataVal;
+pub use data_val::{DataVal, is_doc_key};
 pub use def_id::{DefId, Interner};
 pub use defs::{
     ActiveFileSummary, ArtTagGrantDef, CharacterAttributesDef, CharacterEdgesDef,
@@ -94,12 +96,13 @@ pub use l10n::{
     CANONICAL_PERSONALITY_ORDER, L10nOverlay, L10nOverlayLoader, Locale,
     canonicalize_tone_by_trait_map,
 };
+pub use l10n_store::{TIER2_CORE_DOMAINS, TIER2_VI_META_DOMAINS, Tier2L10nStore};
 pub use load_checks::REQUIRED_STEMS;
 #[cfg(not(target_arch = "wasm32"))]
 pub use loader::FsAssetSource;
 pub use loader::{
-    AssetRootLayer, AssetSource, MemoryAssetSource, StrictValue, parse_json_strict,
-    validate_logical_path,
+    AssetRootLayer, AssetSource, MemoryAssetSource, OrderedKeyTree, StrictValue, parse_json_strict,
+    parse_json_strict_ordered, validate_logical_path,
 };
 pub use records::{
     AuctionRecord, BtFateRecord, CopingTraitRecord, DiagramSlotRecord, EventFlagRecord,

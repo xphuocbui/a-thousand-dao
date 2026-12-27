@@ -282,11 +282,18 @@ fn run_one_seed(
         .map_err(|err| format!("seed {seed} soak failed: {err}"))?;
     let seed_ms = elapsed_ms_since(t0);
 
-    let t_dec = start_timer();
-    let _ = decode_world_ttd2(&archive)
-        .map_err(|err| format!("seed {seed} checkpoint decode failed: {err}"))?;
-    let load_s = elapsed_ms_since(t_dec) / 1000.0;
-    apply_checkpoint_load_timing(&mut rep, load_s);
+    // RC16-6-13: `run_seed_soak` already decodes & measures `save_load_s`; only decode here if unmeasured.
+    if !rep.save_load_s.is_finite() {
+        let t_dec = start_timer();
+        let _ = decode_world_ttd2(&archive)
+            .map_err(|err| format!("seed {seed} checkpoint decode failed: {err}"))?;
+        let load_s = elapsed_ms_since(t_dec) / 1000.0;
+        apply_checkpoint_load_timing(&mut rep, load_s);
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = peak_rss_mib();
+    }
     Ok((rep, seed_ms))
 }
 
@@ -368,10 +375,15 @@ pub fn peak_rss_mib() -> Option<f64> {
     Some((bytes as f64) / (1024.0 * 1024.0))
 }
 
-/// Samples current RSS (MiB) on macOS via `ps -o rss=` bounded by the same 5 s timeout as the
-/// Windows probe (RC15-6-21).
+/// Samples monotonic high-water RSS (MiB) on macOS via `ps -o rss=` bounded by a 5 s timeout.
+///
+/// Tracks the observed maximum in an atomic across seed completions because `#![forbid(unsafe_code)]`
+/// prevents calling `libc::getrusage(RUSAGE_SELF)` directly (`RC16-6-13`).
 #[cfg(target_os = "macos")]
-pub fn peak_rss_mib() -> Option<f64> {
+static MACOS_PEAK_RSS_BITS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+#[cfg(target_os = "macos")]
+pub fn current_rss_mib() -> Option<f64> {
     let pid = std::process::id().to_string();
     let mut cmd = std::process::Command::new("ps");
     cmd.args(["-o", "rss=", "-p", &pid]);
@@ -380,9 +392,30 @@ pub fn peak_rss_mib() -> Option<f64> {
         .ok()?;
     Some((kb as f64) / 1024.0)
 }
+
 #[cfg(target_os = "macos")]
-pub fn current_rss_mib() -> Option<f64> {
-    peak_rss_mib()
+pub fn peak_rss_mib() -> Option<f64> {
+    use std::sync::atomic::Ordering;
+    if let Some(cur) = current_rss_mib() {
+        let mut prev_bits = MACOS_PEAK_RSS_BITS.load(Ordering::Relaxed);
+        loop {
+            let prev = f64::from_bits(prev_bits);
+            if cur <= prev {
+                return Some(prev);
+            }
+            match MACOS_PEAK_RSS_BITS.compare_exchange_weak(
+                prev_bits,
+                cur.to_bits(),
+                Ordering::Relaxed,
+                Ordering::Relaxed,
+            ) {
+                Ok(_) => return Some(cur),
+                Err(actual) => prev_bits = actual,
+            }
+        }
+    }
+    let best = f64::from_bits(MACOS_PEAK_RSS_BITS.load(Ordering::Relaxed));
+    (best > 0.0).then_some(best)
 }
 
 #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]

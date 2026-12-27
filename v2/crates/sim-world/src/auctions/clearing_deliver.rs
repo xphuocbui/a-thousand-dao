@@ -280,12 +280,16 @@ pub fn collect_claim_box(
     let wanted: Vec<ItemId> = if requested.is_empty() {
         avail
     } else {
+        let mut dedup: Vec<ItemId> = Vec::with_capacity(requested.len());
         for &id in requested {
             if !avail.contains(&id) {
                 return Err("item_not_in_claim_box");
             }
+            if !dedup.contains(&id) {
+                dedup.push(id);
+            }
         }
-        requested.to_vec()
+        dedup
     };
     let add_wt: i64 = wanted
         .iter()

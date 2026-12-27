@@ -1,8 +1,12 @@
 /**
- * Extracted Story Seeds section of `GodModeDrawer` keeping `GodModeDrawer.tsx` under 540 LOC.
- * Named exports only so `overlay_registry.ts` skips this helper.
+ * Extracted Story Seeds & Rollback Confirm sections of `GodModeDrawer` (`V19` GM-04).
+ *
+ * Uses neutral carved wood styling on disabled `Seed` buttons (eliminating washed
+ * pale-pink disabled cinnabar buttons) while preserving Cancel-first rollback order
+ * and `seed.requires_target && readTargetLive().length === 0` target guard.
  */
 
+import type { CSSProperties } from "react";
 import type { GodModeStateView } from "@ttd/bridge-types";
 import {
   ERROR_NOTICE_STYLE,
@@ -12,6 +16,7 @@ import {
   SECTION_STYLE,
   SECTION_TITLE_STYLE,
   SUBTLE_LABEL_STYLE,
+  humanizeSlug,
   uiText,
   type UiLang,
 } from "../components/index.js";
@@ -37,7 +42,7 @@ export interface GodModeRollbackConfirmProps {
   readonly onConfirm: () => void;
 }
 
-/** Cancel-first armed confirmation banner for Divine Rollback showing years lost (`god_mode_v2_ui_contract_test.gd:839`). */
+/** Cancel-first armed confirmation banner for Divine Rollback showing years lost. */
 export function GodModeRollbackConfirm({
   lang,
   currentYear,
@@ -65,7 +70,7 @@ export function GodModeRollbackConfirm({
       <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
         <button
           type="button"
-          className="ttd-btn ttd-btn-compact"
+          className="ttd-wood-btn"
           disabled={busyCmd}
           data-testid="btn-god-rollback-cancel"
           onClick={onCancel}
@@ -97,6 +102,79 @@ export interface GodModeSeedsSectionProps {
   readonly onRunSeed: (seedId: string) => void;
 }
 
+const GOD_TOKEN_LABELS: Readonly<Record<string, readonly [string, string, string]>> = {
+  secret_realm: ["Secret Realm", "Bí Cảnh", "秘境现世"],
+  beast_tide: ["Beast Tide", "Thú Triều", "兽潮来袭"],
+  demonic_incursion: ["Demonic Incursion", "Ma Tộc Xâm Lược", "魔道入侵"],
+  grand_gathering: ["Grand Gathering", "Đại Hội Tu Tiên", "修仙盛会"],
+  grand_auction: ["Grand Auction", "Đại Đấu Giá", "盛大拍卖"],
+  sect_tournament: ["Sect Tournament", "Tông Môn Đại Tỷ", "宗门大比"],
+  prodigy_wave: ["Prodigy Wave", "Làn Sóng Thiên Kiêu", "天骄井喷"],
+  force_succession: ["Force Succession", "Ép Kế Vị", "强制更迭"],
+  force_rebellion: ["Force Rebellion", "Ép Phản Loạn", "挑起叛乱"],
+  set_vassal_loyalty: ["Set Vassal Loyalty", "Đặt Trung Thành Phiên Thuộc", "调整附庸忠诚"],
+  standard: ["Standard", "Tiêu Chuẩn", "标准"],
+  peaceful_dao: ["Peaceful Dao", "Thái Bình Đạo", "太平大道"],
+  turbulent_jianghu: ["Turbulent Jianghu", "Giang Hồ Loạn Thế", "动荡江湖"],
+  cataclysmic_chaos: ["Cataclysmic Chaos", "Đại Kiếp Hỗn Mang", "大劫混沌"],
+  dao_lu: ["Dao Companion", "Đạo Lữ", "道侣"],
+  ket_nghia: ["Sworn Kin", "Kết Nghĩa", "结义"],
+  su_do: ["Master & Disciple", "Sư Đồ", "师徒"],
+  feud: ["Feud", "Huyết Thù", "血仇"],
+  enmity: ["Enmity", "Cừu Hận", "仇怨"],
+  rival: ["Rival", "Đối Thủ", "宿敌"],
+  friend: ["Friend", "Bằng Hữu", "好友"],
+  clear: ["Clear Tie", "Xóa Quan Hệ", "清除羁绊"],
+  blood_vendetta: ["Blood Vendetta", "Huyết Thù", "血海深仇"],
+  forbidden_bond: ["Forbidden Bond", "Nghiệt Duyên", "禁忌之缘"],
+  relic_scramble: ["Relic Scramble", "Tranh Đoạt Cổ Bảo", "古宝争夺"],
+  mentor_betrayal: ["Mentor Betrayal", "Sư Đồ Phản Bội", "师徒反目"],
+  prodigy_rivalry: ["Prodigy Rivalry", "Thiên Kiêu Tranh Phong", "天骄争锋"],
+  sect_schism: ["Sect Schism", "Tông Môn Phân Liệt", "宗门分裂"],
+  fallen_sect_revival: ["Fallen Sect Revival", "Phục Hưng Cố Tông", "旧宗复兴"],
+  hermit_inheritance: ["Hermit Inheritance", "Truyền Thừa Ẩn Sĩ", "隐士传承"],
+  war: ["War", "Chiến Tranh", "开战"],
+  peace: ["Peace", "Hòa Bình", "媾和"],
+  pact: ["Pact", "Minh Ước", "盟约"],
+  truce: ["Truce", "Đình Chiến", "休战"],
+};
+
+/** Humanizes canonical snake_case God Mode token slugs for UI display while keeping wire values intact (`LP-04`). */
+export function formatGodTokenLabel(token: string, lang: UiLang = "en"): string {
+  const clean = token.trim();
+  if (clean.length === 0) return "";
+  if (clean.startsWith("set_relation:")) {
+    const rel = clean.slice("set_relation:".length).trim().toLowerCase();
+    const relEntry = GOD_TOKEN_LABELS[rel];
+    const relLabel = relEntry !== undefined ? uiText(lang, relEntry[0], relEntry[1], relEntry[2]) : humanizeSlug(rel);
+    return `${uiText(lang, "Set Relation", "Đặt Quan Hệ", "设置关系")}: ${relLabel}`;
+  }
+  const entry = GOD_TOKEN_LABELS[clean.toLowerCase()];
+  if (entry !== undefined) return uiText(lang, entry[0], entry[1], entry[2]);
+  return humanizeSlug(clean);
+}
+
+const TOKEN_SELECT_STYLE: CSSProperties = {
+  flex: 1,
+  minWidth: 0,
+  height: 26,
+  padding: "2px 8px",
+  borderRadius: 2,
+  border: "1px solid var(--ttd-brass-line)",
+  backgroundColor: "var(--ttd-lacquer-deep)",
+  color: "var(--ttd-bone)",
+  fontFamily: "var(--ttd-font-body)",
+  fontSize: "var(--ttd-text-xs)",
+  fontWeight: 600,
+  cursor: "pointer",
+  colorScheme: "dark",
+};
+
+const TOKEN_OPTION_STYLE: CSSProperties = {
+  backgroundColor: "var(--ttd-lacquer-bg)",
+  color: "var(--ttd-bone)",
+};
+
 /** Quick-token preset selector extracted from `GodModeDrawer.tsx`. */
 export function GodModeTokenSelect({
   lang,
@@ -113,28 +191,44 @@ export function GodModeTokenSelect({
 }) {
   if (!currentTab.ops.some((o) => o.tokenChoices !== undefined)) return null;
   return (
-    <label style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-      <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Quick Token:", "Mã chọn nhanh:", "快捷词条：")}</span>
+    <label style={{ display: "flex", alignItems: "center", gap: 5, width: "100%" }}>
+      <span style={{ color: "var(--ttd-bone-muted)", fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap" }}>
+        {uiText(lang, "Token:", "Mã:", "词条：")}
+      </span>
       <select
-        className="ttd-input"
-        style={{ flex: "none", width: 156 }}
+        className="ttd-select ttd-wood-btn"
+        style={TOKEN_SELECT_STYLE}
         value={value}
         data-testid="god-token-select"
         onChange={(ev) => onChange(ev.target.value)}
       >
-        <option value="">{uiText(lang, "— select token —", "— chọn mã —", "— 选择词条 —")}</option>
+        <option value="" style={TOKEN_OPTION_STYLE}>
+          {uiText(lang, "— select token —", "— chọn mã —", "— 选择词条 —")}
+        </option>
         {activeTab === "world" ? (
           <>
-            <optgroup label={uiText(lang, "World Cycles", "Chu kỳ thế giới", "世界周期")}>
-              {GOD_WORLD_CYCLE_IDS.map((tok) => <option key={tok} value={tok}>{tok}</option>)}
+            <optgroup label={uiText(lang, "World Cycles", "Chu kỳ thế giới", "世界周期")} style={TOKEN_OPTION_STYLE}>
+              {GOD_WORLD_CYCLE_IDS.map((tok) => (
+                <option key={tok} value={tok} style={TOKEN_OPTION_STYLE}>
+                  {formatGodTokenLabel(tok, lang)}
+                </option>
+              ))}
             </optgroup>
-            <optgroup label={uiText(lang, "Sect Politics", "Chính trị tông môn", "宗门政治")}>
-              {GOD_SECT_POLITICS_ACTIONS.map((tok) => <option key={tok} value={tok}>{tok}</option>)}
+            <optgroup label={uiText(lang, "Sect Politics", "Chính trị tông môn", "宗门政治")} style={TOKEN_OPTION_STYLE}>
+              {GOD_SECT_POLITICS_ACTIONS.map((tok) => (
+                <option key={tok} value={tok} style={TOKEN_OPTION_STYLE}>
+                  {formatGodTokenLabel(tok, lang)}
+                </option>
+              ))}
             </optgroup>
-            <optgroup label={uiText(lang, "Sect Relations", "Quan hệ tông môn", "宗门外交关系")}>
+            <optgroup label={uiText(lang, "Sect Relations", "Quan hệ tông môn", "宗门外交关系")} style={TOKEN_OPTION_STYLE}>
               {GOD_SECT_RELATIONS.map((rel) => {
                 const token = `set_relation:${rel}`;
-                return <option key={`rel-${rel}`} value={token}>{token}</option>;
+                return (
+                  <option key={`rel-${rel}`} value={token} style={TOKEN_OPTION_STYLE}>
+                    {formatGodTokenLabel(token, lang)}
+                  </option>
+                );
               })}
             </optgroup>
           </>
@@ -142,7 +236,11 @@ export function GodModeTokenSelect({
           currentTab.ops
             .flatMap((o) => o.tokenChoices ?? [])
             .filter((v, idx, arr) => arr.indexOf(v) === idx)
-            .map((tok) => <option key={tok} value={tok}>{tok}</option>)
+            .map((tok) => (
+              <option key={tok} value={tok} style={TOKEN_OPTION_STYLE}>
+                {formatGodTokenLabel(tok, lang)}
+              </option>
+            ))
         )}
       </select>
     </label>
@@ -161,8 +259,8 @@ export function GodModeSeedsSection({
   onRunSeed,
 }: GodModeSeedsSectionProps) {
   return (
-    <section style={{ ...SECTION_STYLE, position: "relative", zIndex: 1 }}>
-      <h3 style={SECTION_TITLE_STYLE}>
+    <section style={{ ...SECTION_STYLE, backgroundColor: "var(--ttd-parchment-card)", color: "var(--ttd-ink-dark)", borderColor: "var(--ttd-sepia-line)" }}>
+      <h3 style={{ ...SECTION_TITLE_STYLE, fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-gilt)" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
           <img src="/assets/icons/ui/medallion_drama_climax.png" alt="" width={16} height={16} />
           {uiText(lang, "Story Seeds (10)", "Hạt Giống Cốt Truyện (10)", "剧情种子 (10)")}
@@ -181,70 +279,40 @@ export function GodModeSeedsSection({
             const locSeed = STORY_SEED_LOCALIZED[seed.seed_id];
             const seedTitle = locSeed !== undefined ? uiText(lang, locSeed[0], locSeed[1], locSeed[2]) : seed.title;
             const seedSummary = locSeed !== undefined ? uiText(lang, locSeed[3], locSeed[4], locSeed[5]) : seed.summary;
+            const seedDisabled = busyCmd || !sandboxOn || (seed.requires_target && readTargetLive().length === 0);
             return (
               <div
                 key={seed.seed_id}
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: 8,
-                  padding: 6,
+                  gap: 6,
+                  padding: 5,
                   border: "1px solid var(--ttd-parchment-border)",
-                  borderRadius: 4,
-                  backgroundColor: "var(--ttd-parchment-light)",
+                  borderRadius: 2,
+                  backgroundColor: "var(--ttd-parchment-base)",
                 }}
               >
-                <div
-                  style={{
-                    position: "relative",
-                    width: 52,
-                    height: 42,
-                    borderRadius: 3,
-                    overflow: "hidden",
-                    flexShrink: 0,
-                    border: "1px solid var(--ttd-sepia-line)",
-                  }}
-                >
-                  <img
-                    src={resolveStorySeedBanner(seed.seed_id)}
-                    alt=""
-                    style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                  />
-                  <img
-                    src={resolveStorySeedIcon(seed.seed_id, idx)}
-                    alt=""
-                    width={18}
-                    height={18}
-                    style={{ position: "absolute", right: 2, bottom: 2, objectFit: "contain" }}
-                  />
+                <div style={{ position: "relative", width: 42, height: 34, borderRadius: 2, overflow: "hidden", flexShrink: 0, border: "1px solid var(--ttd-sepia-line)" }}>
+                  <img src={resolveStorySeedBanner(seed.seed_id)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                  <img src={resolveStorySeedIcon(seed.seed_id, idx)} alt="" width={14} height={14} style={{ position: "absolute", right: 2, bottom: 2, objectFit: "contain" }} />
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
-                    <strong style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-dark)" }}>
-                      {seedTitle}
-                    </strong>
-                    {seed.requires_target && (
-                      <span
-                        style={{
-                          ...PILL_BADGE_STYLE,
-                          borderColor: "var(--ttd-delta-warn)",
-                          color: "var(--ttd-delta-warn)",
-                        }}
-                      >
-                        {uiText(lang, "Target", "Cần mục tiêu", "需指定目标")}
-                      </span>
-                    )}
+                  <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
+                    <strong style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-dark)" }}>{seedTitle}</strong>
+                    {seed.requires_target && <span style={PILL_BADGE_STYLE}>{uiText(lang, "Target", "Mục tiêu", "目标")}</span>}
                   </div>
-                  <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>{seedSummary}</div>
+                  <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", lineHeight: 1.25 }}>{seedSummary}</div>
                 </div>
                 <button
                   type="button"
-                  className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                  disabled={busyCmd || !sandboxOn || (seed.requires_target && readTargetLive().length === 0)}
+                  className={seedDisabled ? "ttd-wood-btn" : "ttd-btn-gold"}
+                  disabled={seedDisabled}
                   data-testid={`story-seed-${seed.seed_id}`}
                   onClick={() => onRunSeed(seed.seed_id)}
+                  style={{ padding: "3px 8px", fontSize: "var(--ttd-text-xs)" }}
                 >
-                  {uiText(lang, "Seed", "Gieo", "播下种子")}
+                  {uiText(lang, "Seed", "Gieo", "播种")}
                 </button>
               </div>
             );

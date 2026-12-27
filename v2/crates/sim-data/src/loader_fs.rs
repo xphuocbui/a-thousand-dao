@@ -3,10 +3,11 @@
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use sim_core::{OrdMap, SimError, SimResult};
+use sim_core::{SimError, SimResult};
 
 use crate::loader::{
-    AssetRootLayer, AssetSource, strip_json_suffix_ci, validate_logical_path, validate_stem,
+    AssetRootLayer, AssetSource, merge_ci_names, strip_json_suffix_ci, validate_logical_path,
+    validate_stem,
 };
 
 /// Maximum bytes read from any single filesystem asset file (`64 MiB`).
@@ -97,9 +98,43 @@ impl FsAssetSource {
         Ok(Some(canon))
     }
 
-    /// Walks each `/` segment of `normalized` under `root`, verifying containment inside
-    /// `canon_root` at every prefix before probing deeper segments. Prevents escaping
-    /// intermediate symlinks or NTFS junctions from returning `Ok(None)` on missing leaves.
+    /// Resolves a single path segment ASCII case-insensitively inside an already-canonical
+    /// directory `cur_dir`, failing closed if >1 same-layer entries collide on case.
+    fn resolve_segment_ci(
+        cur_dir: &Path,
+        seg: &str,
+        normalized: &str,
+    ) -> SimResult<Option<PathBuf>> {
+        let entries = std::fs::read_dir(cur_dir).map_err(|err| SimError::Invariant {
+            reason: format!("failed to read directory while resolving '{normalized}': {err}"),
+        })?;
+        let mut matched: Option<(String, PathBuf)> = None;
+        for entry in entries {
+            let entry = entry.map_err(|err| SimError::Invariant {
+                reason: format!(
+                    "failed to iterate directory while resolving '{normalized}': {err}"
+                ),
+            })?;
+            let path = entry.path();
+            let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            if name.eq_ignore_ascii_case(seg) {
+                if let Some((prev_name, _)) = &matched {
+                    return Err(SimError::Invariant {
+                        reason: format!(
+                            "case-colliding filesystem entries '{prev_name}' and '{name}' while resolving '{normalized}'"
+                        ),
+                    });
+                }
+                matched = Some((name.to_owned(), path));
+            }
+        }
+        Ok(matched.map(|(_, path)| path))
+    }
+
+    /// Walks each `/` segment of `normalized` under `root` ASCII case-insensitively, verifying
+    /// containment inside `canon_root` and rejecting same-layer case collisions at every prefix.
     fn walk_canonical_within(
         root: &Path,
         normalized: &str,
@@ -114,8 +149,10 @@ impl FsAssetSource {
         let segments: Vec<&str> = normalized.split('/').collect();
         let mut cur = canon_root.clone();
         for (idx, seg) in segments.iter().enumerate() {
-            cur.push(seg);
-            let meta = match std::fs::symlink_metadata(&cur) {
+            let Some(next_path) = Self::resolve_segment_ci(&cur, seg, normalized)? else {
+                return Ok(None);
+            };
+            let meta = match std::fs::symlink_metadata(&next_path) {
                 Ok(m) => m,
                 Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(None),
                 Err(err) => {
@@ -124,7 +161,7 @@ impl FsAssetSource {
                     });
                 }
             };
-            let canon = std::fs::canonicalize(&cur).map_err(|err| SimError::Invariant {
+            let canon = std::fs::canonicalize(&next_path).map_err(|err| SimError::Invariant {
                 reason: if meta.file_type().is_symlink() {
                     format!("dangling or unreadable symlink for '{normalized}': {err}")
                 } else {
@@ -166,30 +203,79 @@ impl FsAssetSource {
         Self::canonical_file_within(&self.base_dir, normalized, false)
     }
 
-    fn dir_candidates(&self, dir: &str) -> SimResult<Vec<(PathBuf, PathBuf)>> {
+    fn resolve_dir_in_root(
+        root: &Path,
+        normalized: &str,
+        optional: bool,
+    ) -> SimResult<Option<(PathBuf, PathBuf)>> {
+        let Some((canon_root, canon_candidate)) =
+            Self::walk_canonical_within(root, normalized, optional)?
+        else {
+            return Ok(None);
+        };
+        if !canon_candidate.is_dir() {
+            return Ok(None);
+        }
+        Ok(Some((canon_root, canon_candidate)))
+    }
+
+    fn collect_dir_entries(
+        canon_root: &Path,
+        canon_dir: &Path,
+        dir: &str,
+        want_dirs: bool,
+    ) -> SimResult<Vec<String>> {
+        let entries = std::fs::read_dir(canon_dir).map_err(|err| SimError::Invariant {
+            reason: format!("failed to read asset dir '{dir}': {err}"),
+        })?;
+        let mut names = Vec::new();
+        for entry in entries {
+            let entry = entry.map_err(|err| SimError::Invariant {
+                reason: format!("failed to iterate asset dir '{dir}': {err}"),
+            })?;
+            let path = entry.path();
+            let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            let canon_entry = Self::canonical_entry_within(
+                canon_root,
+                &path,
+                &format!("asset dir '{dir}' entry '{name}'"),
+            )?;
+            let keep = if want_dirs {
+                canon_entry.is_dir()
+            } else {
+                canon_entry.is_file() && strip_json_suffix_ci(name).is_some()
+            };
+            if keep {
+                names.push(name.to_owned());
+            }
+        }
+        Ok(names)
+    }
+
+    fn list_layer_entries(&self, dir: &str, want_dirs: bool, ctx: &str) -> SimResult<Vec<String>> {
         let normalized = if dir.is_empty() {
             String::new()
         } else {
             validate_logical_path(dir)?
         };
-        let mut dirs = Vec::new();
-        let mut push_root = |root: &Path, optional: bool| -> SimResult<()> {
-            let Some((canon_root, canon_candidate)) =
-                Self::walk_canonical_within(root, &normalized, optional)?
-            else {
-                return Ok(());
-            };
-            if !canon_candidate.is_dir() {
-                return Ok(());
+        let base_names = match Self::resolve_dir_in_root(&self.base_dir, &normalized, false)? {
+            Some((canon_root, canon_dir)) => {
+                Self::collect_dir_entries(&canon_root, &canon_dir, dir, want_dirs)?
             }
-            dirs.push((canon_root, canon_candidate));
-            Ok(())
+            None => Vec::new(),
         };
-        push_root(&self.base_dir, false)?;
-        if let Some(ov) = &self.override_dir {
-            push_root(ov, true)?;
-        }
-        Ok(dirs)
+        let ov_names = match &self.override_dir {
+            Some(ov) => match Self::resolve_dir_in_root(ov, &normalized, true)? {
+                Some((canon_root, canon_dir)) => {
+                    Self::collect_dir_entries(&canon_root, &canon_dir, dir, want_dirs)?
+                }
+                None => Vec::new(),
+            },
+            None => Vec::new(),
+        };
+        merge_ci_names(base_names, ov_names, ctx)
     }
 
     fn scan_root_layer(root: &Path, optional: bool) -> SimResult<AssetRootLayer> {
@@ -299,61 +385,11 @@ impl AssetSource for FsAssetSource {
     }
 
     fn list_json_files(&self, dir: &str) -> SimResult<Vec<String>> {
-        let mut seen: OrdMap<String, ()> = OrdMap::new();
-        for (canon_root, canon_dir) in self.dir_candidates(dir)? {
-            let entries = std::fs::read_dir(&canon_dir).map_err(|err| SimError::Invariant {
-                reason: format!("failed to read asset dir '{dir}': {err}"),
-            })?;
-            for entry in entries {
-                let entry = entry.map_err(|err| SimError::Invariant {
-                    reason: format!("failed to iterate asset dir '{dir}': {err}"),
-                })?;
-                let path = entry.path();
-                let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
-                    continue;
-                };
-                let canon_entry = Self::canonical_entry_within(
-                    &canon_root,
-                    &path,
-                    &format!("asset dir '{dir}' entry '{name}'"),
-                )?;
-                if canon_entry.is_file() && strip_json_suffix_ci(name).is_some() {
-                    seen.insert(name.to_owned(), ());
-                }
-            }
-        }
-        let mut out: Vec<String> = seen.iter().map(|(k, ())| k.clone()).collect();
-        out.sort();
-        Ok(out)
+        self.list_layer_entries(dir, false, &format!("json files in '{dir}'"))
     }
 
     fn list_subdirs(&self, dir: &str) -> SimResult<Vec<String>> {
-        let mut seen: OrdMap<String, ()> = OrdMap::new();
-        for (canon_root, canon_dir) in self.dir_candidates(dir)? {
-            let entries = std::fs::read_dir(&canon_dir).map_err(|err| SimError::Invariant {
-                reason: format!("failed to read asset dir '{dir}': {err}"),
-            })?;
-            for entry in entries {
-                let entry = entry.map_err(|err| SimError::Invariant {
-                    reason: format!("failed to iterate asset dir '{dir}': {err}"),
-                })?;
-                let path = entry.path();
-                let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
-                    continue;
-                };
-                let canon_entry = Self::canonical_entry_within(
-                    &canon_root,
-                    &path,
-                    &format!("asset dir '{dir}' entry '{name}'"),
-                )?;
-                if canon_entry.is_dir() {
-                    seen.insert(name.to_owned(), ());
-                }
-            }
-        }
-        let mut out: Vec<String> = seen.iter().map(|(k, ())| k.clone()).collect();
-        out.sort();
-        Ok(out)
+        self.list_layer_entries(dir, true, &format!("subdirectories in '{dir}'"))
     }
 
     fn discover_layers(&self) -> SimResult<Option<Vec<AssetRootLayer>>> {

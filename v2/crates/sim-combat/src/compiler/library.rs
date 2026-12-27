@@ -328,7 +328,7 @@ pub fn compile_library(k: &mut Constants, gd: &GameData) -> Result<LibraryData, 
     }
     unpack_prep_choices_map(&Value::Object(pc_map), &mut lib.prep_choices)?;
     load_character_mods(k, gd, &mut lib)?;
-    load_library_constants(gd, &mut lib);
+    load_library_constants(gd, &mut lib)?;
 
     for el_name in ["fire", "water", "earth", "metal", "wood"] {
         let ei = index_of_name(&k.el_names, el_name);
@@ -424,7 +424,7 @@ fn load_character_mods(k: &Constants, gd: &GameData, lib: &mut LibraryData) -> R
     Ok(())
 }
 
-fn load_library_constants(gd: &GameData, lib: &mut LibraryData) {
+fn load_library_constants(gd: &GameData, lib: &mut LibraryData) -> Result<(), String> {
     let meta = &gd.combat_library_meta;
     let c = &meta.constants;
     let get_f = |m: &sim_core::OrdMap<String, DataVal>, key: &str, d: f64| {
@@ -482,6 +482,18 @@ fn load_library_constants(gd: &GameData, lib: &mut LibraryData) {
     }
     lib.ward_slot_sense_step = get_f(c, "ward_slot_sense_step", 1.75);
     lib.cost_scale = get_f(c, "cost_scale", 0.5);
+    for (name, val) in [
+        ("w_ref", lib.w_ref),
+        ("drain_44", lib.drain_44),
+        ("cost_scale", lib.cost_scale),
+        ("ward_slot_sense_step", lib.ward_slot_sense_step),
+    ] {
+        if !val.is_finite() || val <= 0.0 {
+            return Err(format!(
+                "combat_library.constants.{name} must be finite and > 0 (got {val})"
+            ));
+        }
+    }
 
     let fd = &meta.file_defaults;
     let fc = get_fv(fd, "crit");
@@ -550,6 +562,7 @@ fn load_library_constants(gd: &GameData, lib: &mut LibraryData) {
         stage_mult: get_f(bd, "stage_mult", 1.0),
         ..Profile::default()
     };
+    Ok(())
 }
 
 /// Parses modifier lines JSON array into `(static_lines, optional_always_passive)`.

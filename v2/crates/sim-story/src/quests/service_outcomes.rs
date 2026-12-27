@@ -204,6 +204,18 @@ pub(crate) fn apply_quest_outcomes(
                 }
             }
             "death" if matches!(role, "adversary" | "offerer") => {
+                if role == "adversary"
+                    && db
+                        .quests
+                        .get(&rec.id)
+                        .unwrap_or(rec)
+                        .fields
+                        .get("adversary_killed_at_knockout")
+                        .and_then(Value::as_bool)
+                        == Some(true)
+                {
+                    continue;
+                }
                 if let Some(pid) = resolve_role_person(rec, role)
                     && pid != actor_id
                     && db.people.get(pid).is_some_and(|p| p.alive && !p.is_player)
@@ -214,7 +226,7 @@ pub(crate) fn apply_quest_outcomes(
                         season: abs_season.rem_euclid(4) as u32,
                         cause: "Quest outcome death",
                         cause_key: "quest_outcome",
-                        killer: Some(actor_id),
+                        killer: (role == "adversary").then_some(actor_id),
                         heir: None,
                         next_player_id: None,
                     };
@@ -240,4 +252,64 @@ pub(crate) fn apply_quest_outcomes(
         applied.push(ws);
     }
     applied
+}
+
+/// Executes authored adversary `"death"` outcomes immediately at `"defeat"` stage knockout
+/// (Rule 17, `quest_service.gd:883-903`, `RC16-4B-P2-05`) and marks `adversary_killed_at_knockout`
+/// so final `deliver_quest` never re-runs the kill.
+pub(crate) fn apply_adversary_death_at_knockout(
+    db: &mut WorldDb,
+    actor_id: PersonId,
+    rec: &QuestRecord,
+    abs_season: i64,
+) -> bool {
+    if db
+        .quests
+        .get(&rec.id)
+        .unwrap_or(rec)
+        .fields
+        .get("adversary_killed_at_knockout")
+        .and_then(Value::as_bool)
+        == Some(true)
+    {
+        return false;
+    }
+    let has_adv_death = rec
+        .fields
+        .get("outcomes")
+        .and_then(Value::as_array)
+        .is_some_and(|arr| {
+            arr.iter().any(|oc| {
+                oc.get("on").and_then(Value::as_str) == Some("completed")
+                    && oc.get("role").and_then(Value::as_str) == Some("adversary")
+                    && oc.get("effect").and_then(Value::as_str) == Some("death")
+            })
+        });
+    if !has_adv_death {
+        return false;
+    }
+    let Some(pid) = resolve_role_person(rec, "adversary") else {
+        return false;
+    };
+    if pid == actor_id || !db.people.get(pid).is_some_and(|p| p.alive && !p.is_player) {
+        return false;
+    }
+    let req = DeathRequest {
+        person_id: pid,
+        year: (abs_season / 4) as i32,
+        season: abs_season.rem_euclid(4) as u32,
+        cause: "Quest outcome death",
+        cause_key: "quest_outcome",
+        killer: Some(actor_id),
+        heir: None,
+        next_player_id: None,
+    };
+    if npc_death(db, &req).is_ok() {
+        if let Some(q) = db.quests.get_mut(&rec.id) {
+            q.fields
+                .insert("adversary_killed_at_knockout".to_owned(), Value::Bool(true));
+        }
+        return true;
+    }
+    false
 }

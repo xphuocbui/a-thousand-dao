@@ -168,6 +168,9 @@ function makeObserverDashboard(overrides: Partial<ObserverDashboardView> = {}): 
     memorials: [],
     pinned_replays: [],
     milestones: [],
+    active_war_count: 0,
+    active_drama_count: 0,
+    active_market_count: 0,
     ...overrides,
   };
 }
@@ -472,7 +475,7 @@ describe("U06.4: Grand-Sim Map Lenses v2, Palette Uniqueness & Buffer Packing", 
     assert.equal(normalizeLensId("political"), "sect_realms");
     assert.equal(normalizeLensId("terrain"), "geography");
     assert.equal(normalizeLensId("qi"), "qi_density");
-    assert.equal(normalizeLensId("development"), "population");
+    assert.equal(normalizeLensId("development"), "tax_base");
     assert.equal(normalizeLensId("prosperity"), "tax_base");
     assert.equal(normalizeLensId("wonders"), "great_projects");
     assert.equal(normalizeLensId("qi_danger"), "danger_beasts");

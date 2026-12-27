@@ -12,7 +12,8 @@ use crate::economy::{economy_config, market_access_check, npc_cash_max};
 
 use super::bidding_lots::{
     PopulateLotsCtx, advance_live_lot, finish_active_lot, populate_auction_lots,
-    read_active_lot_for_leave, read_open_lot, step_one_npc_response, write_budgets_to_ls,
+    prune_dead_live_bidders, read_active_lot_for_leave, read_open_lot, step_one_npc_response,
+    write_budgets_to_ls,
 };
 pub(crate) use super::bidding_wtp::select_lot_finalists_from_pool;
 use super::pool::{
@@ -163,14 +164,19 @@ pub fn create_announced_auction(
         .saturating_sub(cfg.min_lots)
         .saturating_add(1)
         .max(1) as u32;
-    let n_lots = cfg.min_lots + (local_rng.next_u32() % span) as usize;
+    let mut n_lots = cfg.min_lots + (local_rng.next_u32() % span) as usize;
+    let era_mult = super::house_lots::era_auction_mult(db);
+    if (era_mult - 1.0).abs() >= 1e-5 {
+        n_lots = gmath::round((n_lots as f64) * era_mult).max(1.0) as usize;
+    }
     let (grand_venue_id, specialty_categories, sealed_screen) =
-        venue_match.unwrap_or((-1, Vec::new(), is_great_seat));
+        venue_match.unwrap_or((-1, Vec::new(), false));
     let owner_key = auction_owner(&auc_id_str);
     let lots = populate_auction_lots(
         db,
         &PopulateLotsCtx {
             place_id,
+            region_id: &region_id,
             auc_id_str: &auc_id_str,
             owner_key: &owner_key,
             is_great_seat,
@@ -287,37 +293,6 @@ pub fn auction_enter(db: &mut WorldDb, player_id: PersonId, auction_id: &str) ->
     }
 }
 
-fn prune_dead_live_bidders(
-    db: &WorldDb,
-    bidders: &mut Vec<Finalist>,
-    player_id: PersonId,
-    leader_id: &mut String,
-    current_bid: &mut i64,
-) {
-    let pid_str = player_id.to_string();
-    bidders.retain(|f| {
-        if f.npc_id == pid_str {
-            return true;
-        }
-        f.npc_id
-            .parse::<PersonId>()
-            .ok()
-            .and_then(|pid| db.people.get(pid))
-            .is_some_and(|p| p.alive && !p.is_beast)
-    });
-    if !leader_id.is_empty()
-        && *leader_id != pid_str
-        && !leader_id
-            .parse::<PersonId>()
-            .ok()
-            .and_then(|pid| db.people.get(pid))
-            .is_some_and(|p| p.alive && !p.is_beast)
-    {
-        leader_id.clear();
-        *current_bid = 0;
-    }
-}
-
 /// Submits a player bid during turn-stepped English bidding, stepping one NPC counter-bid
 /// before settling (never settles on the 1st bid if any NPC finalist can raise).
 pub fn auction_bid(
@@ -426,7 +401,7 @@ pub fn auction_bid(
     prune_dead_live_bidders(
         db,
         &mut bidders,
-        player_id,
+        Some(player_id),
         &mut leader_id,
         &mut current_bid,
     );
@@ -661,7 +636,13 @@ pub fn auction_pass(
             Ok(v) => v,
             Err(r) => return BidOutcome::fail(r),
         };
-    prune_dead_live_bidders(db, &mut bidders, player_id, &mut cur_leader, &mut cur_bid);
+    prune_dead_live_bidders(
+        db,
+        &mut bidders,
+        Some(player_id),
+        &mut cur_leader,
+        &mut cur_bid,
+    );
     if let Some(ls) = db
         .auctions
         .get_mut(aid)
@@ -740,7 +721,13 @@ pub fn auction_leave(
         lot_val,
     )) = active_lot
     {
-        prune_dead_live_bidders(db, &mut bidders, player_id, &mut cur_leader, &mut cur_bid);
+        prune_dead_live_bidders(
+            db,
+            &mut bidders,
+            Some(player_id),
+            &mut cur_leader,
+            &mut cur_bid,
+        );
         let (winner, hammer) = finish_active_lot(
             db,
             Some(player_id),

@@ -17,7 +17,7 @@ import {
   sampleSignaturePath,
   volleyWindow,
 } from "./archetypes.js";
-import type { Pose, Vec2 } from "./fighter_visual.js";
+import { PORTRAIT_CARD_W, type Pose, type Vec2 } from "./fighter_visual.js";
 import {
   clampFlashEvents,
   resolveElementPalette,
@@ -53,7 +53,7 @@ import {
   type VfxRecipesBundle,
 } from "./vfx_recipes_loader.js";
 import { isRealKoRow } from "../../audio/combat_row_state.js";
-import { resolveFrameFlashAdmission, scanFightTimeline } from "./vfx_timeline_scan.js";
+import { resolveFrameFlashAdmission, resolveRowVfxRecipeKey, scanFightTimeline } from "./vfx_timeline_scan.js";
 import { evaluateFightFlipbook, type FightFlipbookState } from "./vfx_flipbook_eval.js";
 import { DUEL_HALF_X, DUEL_HALF_Y, BOLT_POOL_SIZE } from "./fight_constants.js";
 export { DUEL_HALF_X, DUEL_HALF_Y, BOLT_POOL_SIZE };
@@ -208,7 +208,7 @@ function chooseStageRow(
   tMs: number,
 ): LogRowDto | null {
   if (recipeRow === null || activeRow === null) return recipeRow ?? activeRow;
-  const recipe = lookupVfxRecipe(recipes, recipeRow.vfx_recipe_key ?? recipeRow.name);
+  const recipe = lookupVfxRecipe(recipes, resolveRowVfxRecipeKey(recipes, recipeRow));
   const recipeDone = tMs - recipeRow.t_ms > effectiveRecipeDurationMs(recipe);
   const opponentActed = actingSide(activeRow) !== actingSide(recipeRow) && !isReactionRow(activeRow);
   return recipeDone && opponentActed ? activeRow : recipeRow;
@@ -299,11 +299,14 @@ export function evalFightFrame(
     if (playback.side_b.down) downB = true;
   }
 
-  const flash = clampFlashEvents(candidateFlashMs, tMs, options.reducedMotion, {
+  const koActive = downA || downB;
+  const koFallbackMs = koActive && scan.koRowMs === null ? Math.round(durationMs * 0.985) : null;
+  const allFlashCandidates = koFallbackMs !== null ? [...candidateFlashMs, koFallbackMs] : candidateFlashMs;
+  const flash = clampFlashEvents(allFlashCandidates, tMs, options.reducedMotion, {
     playbackSpeed: options.playbackSpeed,
   });
   const chosenRow = chooseStageRow(recipes, recipeRow, activeRow, tMs);
-  const artKey = chosenRow?.vfx_recipe_key ?? chosenRow?.name ?? (isTrib ? "tribulation_strike" : "basic_attack");
+  const artKey = resolveRowVfxRecipeKey(recipes, chosenRow, isTrib);
   const recipe = lookupVfxRecipe(recipes, artKey);
   const archName = recipe?.archetype ?? (isTrib ? "lightning_pillar" : "single_slash");
   const arch = resolveArchetype(archName);
@@ -311,21 +314,24 @@ export function evalFightFrame(
   const isActing = activeRow !== null || recipeRow !== null;
   const beatDur = effectiveRecipeDurationMs(recipe);
   const beatElapsedMs = chosenRow !== null ? Math.max(0, tMs - chosenRow.t_ms) : progress01 * beatDur;
+  // End action visuals once `beatElapsedMs` exceeds `beatDur` so completed beats never freeze mid-stage (`W21-06-01`).
+  const isRowAnimating = chosenRow !== null && beatElapsedMs <= beatDur;
   const localT = chosenRow !== null ? Math.min(1, beatElapsedMs / beatDur) : (progress01 * 4) % 1;
   const beatMix = evalActiveBeats(recipe, beatElapsedMs, localT, options.reducedMotion);
-  const koActive = downA || downB;
   const isTribBossTurn =
     isTrib && isActing && (activeSide === "B" || artKey === "tribulation_strike");
   const {
     flashAdmitted,
     flipbookAdmitted,
     tribPillarAdmitted,
+    absorbAdmittedA,
+    absorbAdmittedB,
     effFlashIntensity,
     activeFlashBeatKeys,
   } = resolveFrameFlashAdmission(
     recipes, tMs, options.reducedMotion, isTrib, isTribBossTurn, koActive,
     chosenRow, activeRow, beatElapsedMs, beatDur, scan,
-    flash.admittedSet, flash.flashIntensity, flash.latestFlashMs,
+    flash.admittedSet, flash.flashIntensity, flash.latestFlashMs, koFallbackMs,
   );
 
   const beatPal: ElementPalette = recipe?.icon_primary_hex !== undefined
@@ -415,7 +421,7 @@ export function evalFightFrame(
     const showBolt = i < boltCount && bt >= 0 && bt <= 1 && (beatMix.hasTravelOrStrike || arch.style === "bolt" || arch.style === "drop" || arch.style === "swarm" || !isActing);
     const pt = sampleSignaturePath(sig?.path_style ?? arch.defaultPath, fromPos, toPos, Math.min(1, Math.max(0, bt)), i, boltCount, options.reducedMotion);
     bolts.push({
-      active: showBolt && isActing,
+      active: showBolt && isRowAnimating,
       x: pt.x, y: pt.y, angle: pt.angle,
       scale: (recipe?.scale ?? 1.0) * (boltCount === 1 ? 1.85 : 1.35) * (beatMix.hasTravelOrStrike ? Math.max(0.85, beatMix.strikeScale * 0.9) : 1),
       progress: Math.min(1, Math.max(0, bt)),
@@ -500,7 +506,7 @@ export function evalFightFrame(
     toPos,
     palette: beatPal,
     reducedMotion: options.reducedMotion,
-    flashAdmitted: flipbookAdmitted,
+    flashAdmitted: flipbookAdmitted && tribPillarAdmitted,
   });
   const isPbRow = chosenRow?.kind === "pb_start" || chosenRow?.kind === "pb_interrupt";
   const propBurnKey = isPbRow ? "prop_phubao_channel_seal" : (propId.length > 0 && propId in PROP_TEXTURE_PATHS ? propId : "");
@@ -513,6 +519,8 @@ export function evalFightFrame(
   );
   const sideAScreenX01 = projectWorldToScreen01(baseA, halfX, halfY).x01;
   const sideBScreenX01 = projectWorldToScreen01(baseB, halfX, halfY).x01;
+  const auraAActive = !downA && ((activeSide === "A" && isActing) || statuses.some((s) => s.side === "A"));
+  const auraBActive = !downB && ((activeSide === "B" && isActing) || statuses.some((s) => s.side === "B"));
 
   return {
     tMs, durationMs, progress01, isTribulation: isTrib,
@@ -524,15 +532,15 @@ export function evalFightFrame(
     sideAWard: {
       side: "A", active: wardA.active, ratio: wardA.ratio,
       style: wardStyleA, textureUrl: wardTexA, crackLevel: wardA.crackLevel,
-      absorbPulse: wardA.absorbPulse, shatterProgress: wardA.shatterProgress,
-      hitUv: wardA.hitUv, rippleProgress: wardA.rippleProgress, rippleStrength: wardA.rippleStrength,
+      absorbPulse: absorbAdmittedA ? wardA.absorbPulse : 0, shatterProgress: wardA.shatterProgress,
+      hitUv: wardA.hitUv, rippleProgress: wardA.rippleProgress, rippleStrength: absorbAdmittedA ? wardA.rippleStrength : 0,
       tintRgb: wardTintA, coreRgb: wardPalA.core, rotationRadPerSec: wardRotA,
     },
     sideBWard: {
       side: "B", active: wardB.active, ratio: wardB.ratio,
       style: wardStyleB, textureUrl: wardTexB, crackLevel: wardB.crackLevel,
-      absorbPulse: wardB.absorbPulse, shatterProgress: wardB.shatterProgress,
-      hitUv: wardB.hitUv, rippleProgress: wardB.rippleProgress, rippleStrength: wardB.rippleStrength,
+      absorbPulse: absorbAdmittedB ? wardB.absorbPulse : 0, shatterProgress: wardB.shatterProgress,
+      hitUv: wardB.hitUv, rippleProgress: wardB.rippleProgress, rippleStrength: absorbAdmittedB ? wardB.rippleStrength : 0,
       tintRgb: wardTintB, coreRgb: wardPalB.core, rotationRadPerSec: wardRotB,
     },
     sideAStance: resolveFighterStance(sideAHp, sideAQi, recentToB, recentToA),
@@ -546,32 +554,38 @@ export function evalFightFrame(
       palette: tribulation.active ? { ink: tribulation.shadow, mid: tribulation.primary, core: tribulation.core } : beatPal,
     },
     daoArray: {
-      active: isActing || beatMix.hasCastSigil,
-      x: isActing ? (activeSide === "A" ? baseA.x : baseB.x) : 0,
-      y: isActing ? (activeSide === "A" ? baseA.y : baseB.y) : -0.1,
-      scale: (isActing ? 4.3 : 5.4) * (beatMix.hasCastSigil ? Math.max(0.85, beatMix.castScale) : 1),
-      progress: beatMix.hasCastSigil ? Math.max(0.22, beatMix.castProgress) : isActing ? Math.max(0.22, localT) : 0.45,
+      active: isRowAnimating || beatMix.hasCastSigil,
+      x: isRowAnimating ? (activeSide === "A" ? baseA.x : baseB.x) : 0,
+      y: isRowAnimating ? (activeSide === "A" ? baseA.y : baseB.y) : -0.1,
+      scale: (isRowAnimating ? 4.3 : 5.4) * (beatMix.hasCastSigil ? Math.max(0.85, beatMix.castScale) : 1),
+      progress: beatMix.hasCastSigil ? Math.max(0.22, beatMix.castProgress) : isRowAnimating ? Math.max(0.22, localT) : 0.45,
       motif: mandala?.inner_motif ?? arch.daoMotif, outerBand: mandala?.outer_band_style ?? arch.outerBand,
       symmetryN: mandala?.symmetry_n ?? 8, ringCount: mandala?.ring_count ?? 3, palette: daoPalette,
       accentRgb: mandala?.accent_hex !== undefined ? rgbFromHex(mandala.accent_hex, beatPal.core) : beatPal.core,
     },
-    auraA: { active: true, mode: activeSide === "A" && isActing ? arch.auraMode : 4, progress: activeSide === "A" && isActing ? Math.max(0.25, localT) : 0.55, palette: palA },
-    auraB: { active: true, mode: activeSide === "B" && isActing ? arch.auraMode : 4, progress: activeSide === "B" && isActing ? Math.max(0.25, localT) : 0.55, palette: palB },
-    bladeArc: { active: isActing && (beatMix.strikeStyle === "ink_slash" || beatMix.hasTravelOrStrike) && (arch.style === "slash" || arch.style === "mirror"), x: toPos.x, y: toPos.y, flipDir: dir, rotZ: beatMix.hasTravelOrStrike ? beatMix.strikeRotationRad : (arch.arcSpanDeg * Math.PI) / 180, scale: 3.4 * (beatMix.hasTravelOrStrike ? Math.max(0.8, beatMix.strikeScale) : 1), progress: beatMix.hasTravelOrStrike ? beatMix.strikeProgress : localT, palette: beatPal },
+    auraA: { active: auraAActive, mode: activeSide === "A" && isRowAnimating ? arch.auraMode : 4, progress: activeSide === "A" && isRowAnimating ? Math.max(0.25, localT) : 0.55, palette: palA },
+    auraB: { active: auraBActive, mode: activeSide === "B" && isRowAnimating ? arch.auraMode : 4, progress: activeSide === "B" && isRowAnimating ? Math.max(0.25, localT) : 0.55, palette: palB },
+    bladeArc: { active: isRowAnimating && (beatMix.strikeStyle === "ink_slash" || beatMix.hasTravelOrStrike) && (arch.style === "slash" || arch.style === "mirror"), x: toPos.x, y: toPos.y, flipDir: dir, rotZ: beatMix.hasTravelOrStrike ? beatMix.strikeRotationRad : (arch.arcSpanDeg * Math.PI) / 180, scale: 3.6 * (beatMix.hasTravelOrStrike ? Math.max(0.85, beatMix.strikeScale) : 1), progress: beatMix.hasTravelOrStrike ? beatMix.strikeProgress : localT, palette: beatPal },
     qiBeam: {
-      active: isActing && (arch.style === "beam" || beatMix.strikeStyle === "tether" || beatMix.strikeStyle === "plunge" || isTribBossTurn),
-      x: isTribBossTurn ? toPos.x : (fromPos.x + toPos.x) * 0.5, y: isTribBossTurn ? 0.75 : (fromPos.y + toPos.y) * 0.5,
-      width: isTribBossTurn ? 5.8 : Math.hypot(toPos.x - fromPos.x, toPos.y - fromPos.y) * 1.05, height: isTribBossTurn ? 2.8 : 2.1,
-      angle: isTribBossTurn ? -Math.PI * 0.5 : Math.atan2(toPos.y - fromPos.y, toPos.x - fromPos.x),
+      active: isRowAnimating && (arch.style === "beam" || beatMix.strikeStyle === "tether" || beatMix.strikeStyle === "plunge" || isTribBossTurn),
+      x: isTribBossTurn ? toPos.x : (baseA.x + baseB.x) * 0.5, y: isTribBossTurn ? 0.75 : (baseA.y + baseB.y) * 0.5,
+      width: isTribBossTurn ? 5.8 : Math.max(0.8, (baseB.x - baseA.x) - PORTRAIT_CARD_W * 1.12), height: isTribBossTurn ? 2.4 : 1.42,
+      angle: isTribBossTurn ? -Math.PI * 0.5 : (activeSide === "A" ? 0 : Math.PI),
       style: arch.beamStyle, progress: beatMix.hasTravelOrStrike ? beatMix.strikeProgress : localT, palette: beatPal,
     },
     bolts,
-    inkRing: { active: isActing || beatMix.hasCastSigil || beatMix.hasImpact || progress01 < 0.05, x: beatMix.hasImpact ? toPos.x : isActing ? (beatMix.hasCastSigil ? fromPos.x : toPos.x) : 0, y: beatMix.hasImpact ? toPos.y : isActing ? (beatMix.hasCastSigil ? fromPos.y : toPos.y) : -0.1, scale: isActing ? 2.8 * (beatMix.hasImpact ? Math.max(1, beatMix.impactIntensity * 0.9) : 1) : 3.2, count: arch.ringCount, progress: beatMix.hasImpact ? beatMix.impactProgress : beatMix.hasCastSigil ? beatMix.castProgress : isActing ? localT : 0.36, palette: beatPal },
-    inkRibbon: { active: isActing && (recipe?.ribbon === true || arch.style === "slash" || arch.style === "bolt" || beatMix.strikeStyle === "qi_arc" || beatMix.strikeStyle === "qi_thread"), x: (fromPos.x + toPos.x) * 0.5, y: (fromPos.y + toPos.y) * 0.5, angle: Math.atan2(toPos.y - fromPos.y, toPos.x - fromPos.x), scale: 5.4, headT: Math.min(1.25, (beatMix.hasTravelOrStrike ? beatMix.strikeProgress : localT) * 1.65), tailT: Math.max(-0.2, (beatMix.hasTravelOrStrike ? beatMix.strikeProgress : localT) * 1.2 - 0.55), palette: beatPal },
-    fissure: { active: isActing && arch.useFissure && (isHit || beatMix.hasImpact), x: toPos.x, y: toPos.y - 1.15, scale: 3.1, progress: beatMix.hasImpact ? beatMix.impactProgress : localT, palette: beatPal },
-    bloom: { active: isActing && (isHit || beatMix.hasQiSpark || beatMix.hasImpact || localT > 0.35), x: isHit || beatMix.hasImpact ? toPos.x : fromPos.x, y: isHit || beatMix.hasImpact ? toPos.y : fromPos.y, mode: isHit || beatMix.hasImpact ? 0 : 1, scale: isHit || beatMix.hasImpact ? 3.2 : 2.4, progress: beatMix.hasImpact ? beatMix.impactProgress : beatMix.hasQiSpark ? beatMix.sparkProgress : localT, palette: beatPal },
+    inkRing: { active: isRowAnimating || beatMix.hasCastSigil || beatMix.hasImpact || (!isActing && progress01 < 0.05), x: beatMix.hasImpact ? toPos.x : isRowAnimating ? (beatMix.hasCastSigil ? fromPos.x : toPos.x) : 0, y: beatMix.hasImpact ? toPos.y : isRowAnimating ? (beatMix.hasCastSigil ? fromPos.y : toPos.y) : -0.1, scale: isRowAnimating ? 2.9 * (beatMix.hasImpact ? Math.max(1, beatMix.impactIntensity * 0.9) : 1) : 3.2, count: arch.ringCount, progress: beatMix.hasImpact ? beatMix.impactProgress : beatMix.hasCastSigil ? beatMix.castProgress : isRowAnimating ? localT : 0.36, palette: beatPal },
+    inkRibbon: {
+      active: isRowAnimating && (beatMix.hasTravelOrStrike || localT < 0.95) && (recipe?.ribbon === true || arch.style === "slash" || arch.style === "bolt" || beatMix.strikeStyle === "qi_arc" || beatMix.strikeStyle === "qi_thread"),
+      x: (fromPos.x + toPos.x) * 0.5, y: (fromPos.y + toPos.y) * 0.5, angle: Math.atan2(toPos.y - fromPos.y, toPos.x - fromPos.x), scale: 5.4,
+      headT: Math.min(1.25, (beatMix.hasTravelOrStrike ? beatMix.strikeProgress : localT) * 1.75),
+      tailT: Math.max(-0.2, (beatMix.hasTravelOrStrike ? beatMix.strikeProgress : localT) * 1.65 - 0.55),
+      palette: beatPal,
+    },
+    fissure: { active: isRowAnimating && arch.useFissure && (isHit || beatMix.hasImpact), x: toPos.x, y: toPos.y - 1.15, scale: 3.1, progress: beatMix.hasImpact ? beatMix.impactProgress : localT, palette: beatPal },
+    bloom: { active: isRowAnimating && (isHit || beatMix.hasQiSpark || beatMix.hasImpact || localT > 0.35), x: isHit || beatMix.hasImpact ? toPos.x : fromPos.x, y: isHit || beatMix.hasImpact ? toPos.y : fromPos.y, mode: isHit || beatMix.hasImpact ? 0 : 1, scale: isHit || beatMix.hasImpact ? 3.5 : 2.6, progress: beatMix.hasImpact ? beatMix.impactProgress : beatMix.hasQiSpark ? beatMix.sparkProgress : localT, palette: beatPal },
     flipbook,
-    propBurn: { active: isActing && !koActive && propBurnKey.length > 0, x: fromPos.x + dir * 0.35, y: fromPos.y + 0.5, scale: isPbRow ? 1.35 : 1.05, dissolve: beatMix.hasAfterglow ? beatMix.afterglowProgress : Math.max(0, (localT - 0.45) / 0.55), url: normalizeVfxUrl(propBurnKey.length > 0 ? PROP_TEXTURE_PATHS[propBurnKey] : undefined), palette: beatPal },
+    propBurn: { active: isRowAnimating && !koActive && propBurnKey.length > 0, x: fromPos.x + dir * 0.35, y: fromPos.y + 0.5, scale: isPbRow ? 1.35 : 1.05, dissolve: beatMix.hasAfterglow ? beatMix.afterglowProgress : Math.max(0, (localT - 0.45) / 0.55), url: normalizeVfxUrl(propBurnKey.length > 0 ? PROP_TEXTURE_PATHS[propBurnKey] : undefined), palette: beatPal },
     xianxiaRig, tribulation, particles, statuses, companion, floatingNumbers,
   };
 }

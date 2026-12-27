@@ -6,11 +6,12 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 use sim_api::{LegendRelicDto, LegendWarDto, ObserverWatchlistItemDto};
 use sim_core::{OrdMap, PersonId, PlaceId, SectId};
+use sim_data::GameData;
 use sim_state::{SessionState, WorldDb, parse_prefixed_id};
 
-use super::super::{Lang, sect_name};
+use super::super::{Lang, is_place_visible, item_template_id, sect_name};
 
-pub(super) fn collect_legend_wars(year: i32, db: &WorldDb) -> Vec<LegendWarDto> {
+pub(super) fn collect_legend_wars(year: i32, abs_season: i64, db: &WorldDb) -> Vec<LegendWarDto> {
     let mut by_id: OrdMap<String, LegendWarDto> = OrdMap::new();
     let mut push_war = |w: &Value, default_status: &str, idx: usize| {
         let attacker_id = w
@@ -37,12 +38,25 @@ pub(super) fn collect_legend_wars(year: i32, db: &WorldDb) -> Vec<LegendWarDto> 
             .filter(|s| !s.is_empty())
             .map(str::to_owned)
             .unwrap_or_else(|| format!("war:{attacker_id}:{defender_id}:{idx}"));
-        let status = w
+        let raw_status = w
             .get("status")
             .and_then(Value::as_str)
             .filter(|s| !s.is_empty())
-            .unwrap_or(default_status)
-            .to_owned();
+            .unwrap_or(default_status);
+        // RC16-5C-17: wars between sects under an active truce are never reported as `"active"`.
+        let status = if raw_status == "active"
+            && !attacker_id.is_empty()
+            && !defender_id.is_empty()
+            && crate::host_views::sects_have_active_truce(
+                db,
+                &attacker_id,
+                &defender_id,
+                abs_season,
+            ) {
+            "truce".to_owned()
+        } else {
+            raw_status.to_owned()
+        };
         let start_year = w
             .get("start_year")
             .or_else(|| w.get("year"))
@@ -94,7 +108,12 @@ pub(super) fn collect_legend_wars(year: i32, db: &WorldDb) -> Vec<LegendWarDto> 
         for (_, s) in db.sects.iter() {
             if let Some(rel) = s.relation.as_ref().and_then(Value::as_object) {
                 for (other_id, v) in rel {
-                    if v.as_str() == Some("war") && s.id < *other_id {
+                    if v.as_str() == Some("war")
+                        && s.id < *other_id
+                        && !crate::host_views::sects_have_active_truce(
+                            db, &s.id, other_id, abs_season,
+                        )
+                    {
                         let war_id = format!("war:{}:{other_id}", s.id);
                         by_id.insert(
                             war_id.clone(),
@@ -126,36 +145,85 @@ pub(super) fn collect_legend_wars(year: i32, db: &WorldDb) -> Vec<LegendWarDto> 
     wars
 }
 
-fn resolve_holder_display(
+fn person_encountered_by_player(p: &sim_data::PersonRecord) -> bool {
+    if p.is_player || p.met_player == Some(true) {
+        return true;
+    }
+    if p.extras.get("encountered").and_then(Value::as_bool) == Some(true) {
+        return true;
+    }
+    let att = p
+        .attitude
+        .as_ref()
+        .and_then(|v| v.as_i64().or_else(|| v.as_f64().map(|f| f as i64)))
+        .unwrap_or(0);
+    att != 0
+}
+
+fn unknown_holder_label(lang: Lang) -> String {
+    lang.pick(
+        "Unknown / Unencountered",
+        "Chưa rõ / Chưa gặp",
+        "未知 / 尚未谋面",
+    )
+    .to_owned()
+}
+
+/// Resolves `(holder_id, holder_name, masked)` applying strict Mortal FoW when `!is_observer`
+/// (`RC16-5C-03`, `query_chronicle.gd:6158-6201`).
+fn resolve_holder_display_fow(
     db: &WorldDb,
     raw_holder: Option<&str>,
-) -> (Option<String>, Option<String>) {
+    session: Option<&SessionState>,
+    is_observer: bool,
+    lang: Lang,
+) -> (Option<String>, Option<String>, bool) {
     let Some(h) = raw_holder.map(str::trim).filter(|s| !s.is_empty()) else {
-        return (None, None);
+        return (None, None, false);
     };
     if let Ok(pid) = h.parse::<PersonId>()
         && let Some(p) = db.people.get(pid)
     {
-        return (Some(p.id.clone()), Some(p.name.clone()));
+        if !is_observer && !person_encountered_by_player(p) {
+            return (None, Some(unknown_holder_label(lang)), true);
+        }
+        return (Some(p.id.clone()), Some(p.name.clone()), false);
     }
     let sect_clean = h.strip_prefix("sect:").unwrap_or(h);
     if let Ok(sid) = sect_clean.parse::<SectId>()
         && let Some(s) = db.sects.get(sid)
     {
-        return (Some(s.id.clone()), Some(s.name.clone()));
+        return (Some(s.id.clone()), Some(s.name.clone()), false);
     }
-    if let Some(lid) = parse_prefixed_id::<PlaceId>("l", h)
+    let place_candidate = h
+        .strip_prefix("place:")
+        .or_else(|| h.strip_prefix("showcase:"))
+        .or_else(|| {
+            h.strip_prefix("claim:")
+                .and_then(|rest| rest.split(':').next())
+        })
+        .unwrap_or(h);
+    if let Some(lid) = parse_prefixed_id::<PlaceId>("l", place_candidate)
         && let Some(pl) = db.places.get(lid)
     {
-        return (Some(pl.id.clone()), Some(pl.name.clone()));
+        if !is_observer && !is_place_visible(pl, session, db, false) {
+            return (None, Some(unknown_holder_label(lang)), true);
+        }
+        return (Some(pl.id.clone()), Some(pl.name.clone()), false);
     }
-    (Some(h.to_owned()), None)
+    (Some(h.to_owned()), None, false)
 }
 
-pub(super) fn collect_legend_relics(db: &WorldDb) -> Vec<LegendRelicDto> {
+pub(super) fn collect_legend_relics(
+    db: &WorldDb,
+    session: Option<&SessionState>,
+    is_observer: bool,
+    lang: Lang,
+) -> Vec<LegendRelicDto> {
     let mut by_id: OrdMap<String, LegendRelicDto> = OrdMap::new();
-    // RC15-5C-04: v1 stores `artifacts` as a dict keyed by `item_id`; accept dict (sorted by key)
-    // and legacy array shapes.
+    let mut chronicled_keys: BTreeSet<String> = BTreeSet::new();
+    // RC15-5C-04 & RC16-5C-03: v1 stores `artifacts` as a dict keyed by `item_id` or `named` key;
+    // inspect `sect_id`/`sect_name` alongside `person_id`/`person_name` and enforce Mortal FoW.
     let entries: Vec<(Option<&str>, &Value)> = match db
         .world
         .w_world_ledgers
@@ -179,16 +247,29 @@ pub(super) fn collect_legend_relics(db: &WorldDb) -> Vec<LegendRelicDto> {
                 .filter(|s| !s.is_empty())
                 .or(key)
                 .map_or_else(|| format!("relic_{idx}"), str::to_owned);
+            chronicled_keys.insert(relic_id.clone());
+            if let Some(k) = key.filter(|s| !s.is_empty()) {
+                chronicled_keys.insert(k.to_owned());
+            }
+            for alias_k in ["named", "template_id", "template", "item_id", "key"] {
+                if let Some(ak) = a
+                    .get(alias_k)
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+                {
+                    chronicled_keys.insert(ak.to_owned());
+                }
+            }
             let name = a
                 .get("name")
                 .and_then(Value::as_str)
                 .filter(|s| !s.is_empty())
                 .unwrap_or(&relic_id)
                 .to_owned();
-            // Latest event naming a holder (`events.last()` with a person).
+            // Latest event naming a person OR sect holder (`RC16-5C-03`).
             let last_holder_event = a.get("events").and_then(Value::as_array).and_then(|evs| {
                 evs.iter().rev().find(|e| {
-                    !["person_id", "person_name"]
+                    !["person_id", "person_name", "sect_id", "sect_name"]
                         .iter()
                         .all(|k| e.get(*k).and_then(Value::as_str).is_none_or(str::is_empty))
                 })
@@ -197,16 +278,25 @@ pub(super) fn collect_legend_relics(db: &WorldDb) -> Vec<LegendRelicDto> {
                 .get("holder_id")
                 .or_else(|| a.get("owner_id"))
                 .or_else(|| a.get("holder"))
+                .or_else(|| a.get("sect_id"))
                 .and_then(Value::as_str)
                 .filter(|s| !s.is_empty())
                 .or_else(|| {
                     last_holder_event
-                        .and_then(|e| e.get("person_id"))
+                        .and_then(|e| e.get("person_id").or_else(|| e.get("sect_id")))
                         .and_then(Value::as_str)
                         .filter(|s| !s.is_empty())
                 });
-            let (holder_id, resolved_name) = resolve_holder_display(db, raw_holder);
-            let holder_name = [a.get("holder_name"), a.get("person_name")]
+            let (holder_id, resolved_name, masked) =
+                resolve_holder_display_fow(db, raw_holder, session, is_observer, lang);
+            let holder_name = if masked {
+                resolved_name
+            } else {
+                [
+                    a.get("holder_name"),
+                    a.get("person_name"),
+                    a.get("sect_name"),
+                ]
                 .into_iter()
                 .flatten()
                 .filter_map(Value::as_str)
@@ -214,12 +304,13 @@ pub(super) fn collect_legend_relics(db: &WorldDb) -> Vec<LegendRelicDto> {
                 .map(str::to_owned)
                 .or_else(|| {
                     last_holder_event
-                        .and_then(|e| e.get("person_name"))
+                        .and_then(|e| e.get("person_name").or_else(|| e.get("sect_name")))
                         .and_then(Value::as_str)
                         .filter(|s| !s.is_empty())
                         .map(str::to_owned)
                 })
-                .or(resolved_name);
+                .or(resolved_name)
+            };
             let grade = a
                 .get("grade")
                 .or_else(|| a.get("rarity"))
@@ -243,6 +334,7 @@ pub(super) fn collect_legend_relics(db: &WorldDb) -> Vec<LegendRelicDto> {
             .extras
             .get("destroyed_year")
             .is_some_and(|v| !v.is_null())
+            || it.lost == Some(true)
         {
             continue;
         }
@@ -252,10 +344,26 @@ pub(super) fn collect_legend_relics(db: &WorldDb) -> Vec<LegendRelicDto> {
         if !(is_named && is_unique) && it.unique != Some(true) {
             continue;
         }
-        if by_id.contains_key(&it.id) {
+        // RC16-5C-03: deduplicate against chronicled relics AND already-accepted items by `id`, `named`, and `template_id`.
+        if by_id.contains_key(&it.id)
+            || chronicled_keys.contains(&it.id)
+            || it
+                .named
+                .as_deref()
+                .is_some_and(|n| chronicled_keys.contains(n))
+            || item_template_id(it).is_some_and(|t| chronicled_keys.contains(t))
+        {
             continue;
         }
-        let (holder_id, holder_name) = resolve_holder_display(db, it.owner_id.as_deref());
+        chronicled_keys.insert(it.id.clone());
+        if let Some(n) = it.named.as_deref().filter(|s| !s.is_empty()) {
+            chronicled_keys.insert(n.to_owned());
+        }
+        if let Some(t) = item_template_id(it).filter(|s| !s.is_empty()) {
+            chronicled_keys.insert(t.to_owned());
+        }
+        let (holder_id, holder_name, _masked) =
+            resolve_holder_display_fow(db, it.owner_id.as_deref(), session, is_observer, lang);
         by_id.insert(
             it.id.clone(),
             LegendRelicDto {
@@ -289,10 +397,27 @@ pub(super) fn collect_legend_relics(db: &WorldDb) -> Vec<LegendRelicDto> {
     relics
 }
 
+fn extract_arc_role_pid(arc: &Value, key: &str) -> Option<PersonId> {
+    let raw = arc
+        .get("roles")
+        .and_then(|r| r.get(key))
+        .or_else(|| arc.get(key))?;
+    let id_str = raw.as_str().or_else(|| {
+        raw.as_object().and_then(|m| {
+            m.get("pid")
+                .or_else(|| m.get("person_id"))
+                .or_else(|| m.get("id"))
+                .and_then(Value::as_str)
+        })
+    })?;
+    id_str.trim().parse::<PersonId>().ok()
+}
+
 pub(super) fn collect_observer_arcs(
     db: &WorldDb,
     obs_state: Option<&OrdMap<String, Value>>,
     mortal_session: Option<&SessionState>,
+    gd: Option<&GameData>,
 ) -> Vec<ObserverWatchlistItemDto> {
     let mut watched_arc_ids: OrdMap<String, ()> = OrdMap::new();
     if let Some(arr) = obs_state
@@ -347,27 +472,17 @@ pub(super) fn collect_observer_arcs(
             .filter(|s| !s.is_empty())
             .unwrap_or(&id);
         let stage = arc.get("stage").and_then(Value::as_i64).unwrap_or(0);
-        let lead_name = arc
-            .get("roles")
-            .and_then(|r| r.get("lead_a"))
-            .or_else(|| arc.get("lead_a"))
-            .and_then(Value::as_str)
-            .and_then(|s| s.parse::<PersonId>().ok())
-            .and_then(|pid| db.people.get(pid))
-            .map(|p| p.name.as_str());
+        let lead_a = extract_arc_role_pid(arc, "lead_a").and_then(|pid| db.people.get(pid));
+        let lead_b = extract_arc_role_pid(arc, "lead_b").and_then(|pid| db.people.get(pid));
+        let lead_name = lead_a.or(lead_b).map(|p| p.name.as_str());
         if let Some(sess) = mortal_session {
-            // Mortal FoW: only arcs whose lead passes the NPC agency gate are listed.
+            // RC16-5C-08: Mortal FoW checks BOTH `lead_a` and `lead_b` with live `gd`.
             let abs = crate::views::resolve_abs_season(sess, db);
-            let lead_rec = arc
-                .get("roles")
-                .and_then(|r| r.get("lead_a"))
-                .or_else(|| arc.get("lead_a"))
-                .and_then(Value::as_str)
-                .and_then(|s| s.parse::<PersonId>().ok())
-                .and_then(|pid| db.people.get(pid));
-            if !lead_rec.is_some_and(|p| {
-                crate::views::map_snapshot::can_see_npc_agency(p, sess, db, None, abs)
-            }) {
+            let visible = [lead_a, lead_b]
+                .into_iter()
+                .flatten()
+                .any(|p| crate::views::map_snapshot::can_see_npc_agency(p, sess, db, gd, abs));
+            if !visible {
                 continue;
             }
         }

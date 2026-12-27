@@ -3,10 +3,10 @@
 
 use serde_json::Value;
 use sim_api::{
-    BarterDetailView, BarterItemDto, BarterPeerDto, EconomyDetailView, EconomySpreadDto,
-    PlaceDetailView, PlaceResidentSummaryDto, SectTreasuryRowDto,
+    BarterDetailView, BarterItemDto, BarterPeerDto, DiscoveryClueDto, EconomyDetailView,
+    EconomySpreadDto, PlaceDetailView, PlaceResidentSummaryDto, SectTreasuryRowDto,
 };
-use sim_core::{Breakdown, PersonId, PlaceId, SectId};
+use sim_core::{Breakdown, IdKey, PersonId, PlaceId, SectId};
 use sim_state::{Holder, SessionState, WorldDb, parse_prefixed_id};
 
 use super::super::{len_u32, parse_tile, resolve_person_id, sect_name};
@@ -15,6 +15,41 @@ use super::super::{len_u32, parse_tile, resolve_person_id, sect_name};
 #[must_use]
 pub fn build_barter_detail(session: &SessionState, db: &WorldDb) -> BarterDetailView {
     build_barter_detail_for(None, session, db)
+}
+
+/// Returns `true` when `npc_id` is non-hostile (`attitude >= -20`) and holds at least one
+/// Tier-1 fungible barter item matching `op_barter_tier1` (`world_misc_auction.rs:71-97`, `P1-S5`).
+fn peer_has_tier1_barter_stock(db: &WorldDb, npc_id: PersonId) -> bool {
+    let Some(npc) = db.people.get(npc_id) else {
+        return false;
+    };
+    if sim_world::economy::barter::barter_partner_attitude(npc) < -20 {
+        return false;
+    }
+    let npc_protected = sim_world::economy::outbound::protected_item_ids(npc);
+    let npc_str = npc_id.to_string();
+    db.items_by_owner(&npc_str).iter().copied().any(|id| {
+        db.items.get(id).is_some_and(|it| {
+            let basic_ok = it.bound != Some(true)
+                && it.reserved != Some(true)
+                && it.consigned != Some(true)
+                && it.lost != Some(true)
+                && it.qty.unwrap_or(1.0) > 0.0
+                && !sim_world::economy::outbound::is_planted_herb(it)
+                && it
+                    .plot
+                    .as_ref()
+                    .and_then(Value::as_f64)
+                    .is_none_or(|pl| pl < 0.0)
+                && it.extras.get("destroyed_year").is_none_or(Value::is_null)
+                && !npc_protected.contains(&it.id);
+            basic_ok
+                && !sim_world::economy::is_non_fungible(it)
+                && !sim_world::economy::market_eval::is_item_unique(it)
+                && !it.named.as_deref().is_some_and(|s| !s.is_empty())
+                && it.tier.unwrap_or(0) <= 1
+        })
+    })
 }
 
 /// Builds live [`BarterDetailView`] enforcing colocation, `npc_barter_items` gating/pricing
@@ -29,7 +64,7 @@ pub fn build_barter_detail_for(
     let player = pid.and_then(|id| db.people.get(id));
     let self_key = pid.map(|id| id.to_string()).unwrap_or_default();
     let player_loc = player.and_then(|p| p.location_id.clone());
-    let mut partner_ids: Vec<String> = player_loc
+    let mut candidate_pids: Vec<PersonId> = player_loc
         .as_deref()
         .and_then(|loc| parse_prefixed_id::<PlaceId>("l", loc))
         .map(|lid| {
@@ -40,23 +75,32 @@ pub fn build_barter_detail_for(
                     id.to_string() != self_key
                         && db.people.get(*id).is_some_and(|p| p.alive && !p.is_beast)
                 })
-                .take(20)
-                .map(|id| id.to_string())
                 .collect()
         })
         .unwrap_or_default();
-    if partner_ids.is_empty() && player_loc.is_none() {
-        partner_ids = db
+    if candidate_pids.is_empty() && player_loc.is_none() {
+        candidate_pids = db
             .living()
             .iter()
             .copied()
             .filter(|id| {
                 id.to_string() != self_key && db.people.get(*id).is_some_and(|p| !p.is_beast)
             })
-            .take(20)
-            .map(|id| id.to_string())
             .collect();
     }
+    let has_requested = requested_partner_id
+        .map(str::trim)
+        .is_some_and(|s| !s.is_empty());
+    if !has_requested {
+        // P1-S5: rank non-hostile Tier-1-capable peers ahead of Tier-2-only/empty peers
+        // while preserving `PersonId` order within each tier.
+        candidate_pids.sort_by_key(|&id| (!peer_has_tier1_barter_stock(db, id), id.get()));
+    }
+    let mut partner_ids: Vec<String> = candidate_pids
+        .into_iter()
+        .take(20)
+        .map(|id| id.to_string())
+        .collect();
     let partner_pid = requested_partner_id
         .map(str::trim)
         .filter(|s| !s.is_empty() && *s != self_key)
@@ -68,8 +112,15 @@ pub fn build_barter_detail_for(
         })
         .or_else(|| partner_ids.first().and_then(|s| s.parse::<PersonId>().ok()));
     let partner_id = partner_pid.map(|id| id.to_string());
+    // RC16-5C-10 (`R9_N20 P3-01`): keep active `partner_id` in `partner_ids` even past `.take(20)`.
+    if let Some(ref active_pid) = partner_id
+        && !partner_ids.iter().any(|x| x == active_pid)
+    {
+        partner_ids.push(active_pid.clone());
+    }
     let partner = partner_pid.and_then(|id| db.people.get(id));
 
+    let loc_str = player_loc.as_deref().unwrap_or("");
     let player_items = if let Some(p) = player {
         let protected = sim_world::economy::outbound::protected_item_ids(p);
         db.items_by_owner(&self_key)
@@ -78,7 +129,9 @@ pub fn build_barter_detail_for(
             .filter(|it| {
                 !sim_world::economy::outbound::is_destroyed(it)
                     && it.lost != Some(true)
+                    && it.shelf_protected != Some(true)
                     && !sim_world::economy::outbound::is_planted_herb(it)
+                    && !sim_world::economy::outbound::is_forbidden_manual_here(db, it, loc_str)
                     && !it.bound.unwrap_or(false)
                     && !it.reserved.unwrap_or(false)
                     && !it.consigned.unwrap_or(false)
@@ -134,6 +187,9 @@ pub fn build_barter_detail_for(
     let partner_attitude = partner.map_or(0, |npc| {
         sim_world::economy::barter::barter_partner_attitude(npc).clamp(-100, 100) as i32
     });
+    let partner_cash_max = partner.map_or(0.0, |npc| {
+        sim_world::economy::market_eval::npc_cash_max(db, npc) as f64
+    });
 
     BarterDetailView {
         partner_id,
@@ -146,6 +202,7 @@ pub fn build_barter_detail_for(
         peers,
         partner_age: partner.map(|p| p.age),
         partner_realm_index: partner.map(|p| p.realm_index as i32),
+        partner_cash_max,
     }
 }
 
@@ -242,6 +299,43 @@ pub fn build_economy_detail(db: &WorldDb) -> EconomyDetailView {
     conservation.add("economy.player_purse", player_balance);
     conservation.add("economy.formula_h_gap", ledger_gap);
 
+    let open_tournament_id = db.world.w_world_ledgers.as_ref().and_then(|l| {
+        let meta = l.get("open_tournament_meta");
+        let settled = meta.is_some_and(|m| {
+            m.get("status").and_then(Value::as_str) == Some("settled")
+                || m.get("player_challenged").and_then(Value::as_bool) == Some(true)
+        });
+        let is_open = !settled
+            && (l
+                .get("open_tournament")
+                .or_else(|| l.get("open_tournament_open"))
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+                || meta
+                    .and_then(|m| m.get("status"))
+                    .and_then(Value::as_str)
+                    .is_some_and(|st| matches!(st, "open" | "announced" | "active")));
+        if !is_open {
+            return None;
+        }
+        l.get("open_tournament_id")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .or_else(|| {
+                l.get("open_tournament_meta")
+                    .and_then(|m| m.get("tournament_id").or_else(|| m.get("id")))
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+            })
+            .or_else(|| {
+                l.get("open_tournament_place_id")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+            })
+            .map(str::to_owned)
+            .or_else(|| Some("open_tournament".to_owned()))
+    });
+
     EconomyDetailView {
         total_money_m,
         player_balance,
@@ -251,6 +345,7 @@ pub fn build_economy_detail(db: &WorldDb) -> EconomyDetailView {
         spreads,
         conservation,
         sect_treasuries,
+        open_tournament_id,
     }
 }
 
@@ -320,6 +415,59 @@ pub fn build_place_detail_for(
         .find(|k| k.as_str() == pl.id.as_str())
         .cloned();
 
+    let clues: Vec<DiscoveryClueDto> = session
+        .and_then(|s| s.knowledge.get("clues"))
+        .and_then(Value::as_array)
+        .map(|arr| {
+            let found_map = session
+                .and_then(|s| s.knowledge.get("found"))
+                .and_then(Value::as_object);
+            arr.iter()
+                .enumerate()
+                .filter_map(|(idx, clue)| {
+                    let obj = clue.as_object()?;
+                    if obj.get("debunked").and_then(Value::as_bool) == Some(true) {
+                        return None;
+                    }
+                    let c_place = obj.get("place_id").and_then(Value::as_str).unwrap_or("");
+                    let c_reg = obj.get("region_id").and_then(Value::as_str).unwrap_or("");
+                    let matches_here = c_place == pl.id
+                        || (c_place.is_empty()
+                            && !c_reg.is_empty()
+                            && pl.region_id.as_deref() == Some(c_reg));
+                    if !matches_here {
+                        return None;
+                    }
+                    let clue_id = obj
+                        .get("id")
+                        .or_else(|| obj.get("slot"))
+                        .and_then(Value::as_str)
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_owned)
+                        .unwrap_or_else(|| format!("clue_{idx}"));
+                    let text = obj
+                        .get("text")
+                        .or_else(|| obj.get("hint"))
+                        .or_else(|| obj.get("title"))
+                        .and_then(Value::as_str)
+                        .unwrap_or(&clue_id)
+                        .to_owned();
+                    let slot = obj.get("slot").and_then(Value::as_str).unwrap_or("");
+                    let resolved = obj
+                        .get("resolved")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false)
+                        || (!slot.is_empty() && found_map.is_some_and(|f| f.contains_key(slot)));
+                    Some(DiscoveryClueDto {
+                        clue_id,
+                        text,
+                        resolved,
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
     Some(PlaceDetailView {
         place_id: pl.id.clone(),
         name: pl.name.clone(),
@@ -349,5 +497,6 @@ pub fn build_place_detail_for(
             .filter(|s| !s.is_empty())
             .map(str::to_owned),
         residents: living_residents,
+        clues,
     })
 }

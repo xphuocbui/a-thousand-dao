@@ -1,7 +1,7 @@
 //! Real `items_treasures.json` treasure consumption helpers used by `turn_cult::use_item`.
 
 use serde_json::{Value, json};
-use sim_core::{OrdMap, PersonId};
+use sim_core::PersonId;
 use sim_data::{DataVal, GameData, ItemRecord, PersonRecord};
 use sim_rules::character::linh_can::{LinhCan, element_cycle, weakest_element};
 use sim_rules::cultivation::ladder;
@@ -615,7 +615,6 @@ pub(super) fn apply_real_treasure_effect(
                         }));
                     }
                 }
-                pl.density = Some(pl.density.unwrap_or(1.0) + d_val);
             }
             format!(
                 "anchored {}: +{d_val:.2} density, +{push_amt:.0} {el}",
@@ -644,18 +643,8 @@ pub(super) fn apply_real_treasure_effect(
                 return Err(("no_player", "character missing".to_owned()));
             };
             if !sk.is_empty() && xp_v > 0.0 {
-                let skills = p.skills.get_or_insert_with(OrdMap::new);
-                let sk_key = sk.to_owned();
-                let mut entry = skills
-                    .get(&sk_key)
-                    .cloned()
-                    .unwrap_or(sim_data::records_entities::SkillEntryRecord { level: 0, xp: 0.0 });
-                entry.xp += xp_v;
-                while entry.level < 9 && entry.xp >= 100.0 {
-                    entry.xp -= 100.0;
-                    entry.level += 1;
-                }
-                skills.insert(sk_key, entry);
+                // RC16-5A-12: share canonical quadratic `add_skill_xp` rollover.
+                crate::actions::refining::add_skill_xp(p, sk, xp_v, 100.0, 9);
             }
             if !b_stat.is_empty() && b_val != 0.0 {
                 let buffs = p.interaction_buffs.get_or_insert_with(|| json!([]));

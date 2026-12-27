@@ -15,7 +15,7 @@ pub use super::bilingual_address::{
 use super::bilingual_address::{
     flags_allow, matches_or_any, pick_regional_rumour, resolve_address_forms_with_mode_lang,
 };
-use super::bilingual_compose::{Lang, compose_reply_en, compose_reply_vi, tidy_line};
+use super::bilingual_compose::{Lang, compose_reply_en, compose_reply_vi, tidy_line_with_mode};
 pub use super::bilingual_overlay::{
     DIALOGUE_DOMAIN, DialogueOverlayMeta, DialogueOverlays, dialogue_table_from_overlay,
 };
@@ -262,7 +262,7 @@ fn render_dialogue_with_meta(
     let (text_vi, vi_source_tier, rumour_vi) = match vi {
         Some(r) => (r.text, r.source_tier, r.rumour),
         None => {
-            let rumour = if tells_rumour(req.verb) {
+            let rumour = if tells_rumour(req.verb) && req.result == "accept" {
                 pick_regional_rumour(dl_vi, req, extras).unwrap_or_default()
             } else {
                 String::new()
@@ -397,7 +397,7 @@ fn render_from_table(
         is_pseudo,
         gd,
     } = opts;
-    let rumour_opt = if tells_rumour(req.verb) {
+    let rumour_opt = if tells_rumour(req.verb) && req.result == "accept" {
         pick_regional_rumour(table, req, extras)
     } else {
         None
@@ -412,7 +412,7 @@ fn render_from_table(
     )?;
     let rumour = if let Some(r) = rumour_opt {
         r
-    } else if line.template.contains("{rumour}") {
+    } else if line.template.contains("{rumour}") && req.result == "accept" {
         pick_regional_rumour(table, req, extras).unwrap_or_default()
     } else {
         String::new()
@@ -495,9 +495,9 @@ fn render_from_table(
     let tokens = build_tokens(req, extras, &forms, line.target_name, &rumour, lang, meta);
     let text = if is_pseudo {
         let pseudo_tpl = pseudo_transform(line.template, DEFAULT_PSEUDO_EXPANSION_PCT);
-        tidy_line(&substitute_tokens(&pseudo_tpl, &tokens))
+        tidy_line_with_mode(&substitute_tokens(&pseudo_tpl, &tokens), true)
     } else {
-        tidy_line(&substitute_tokens(line.template, &tokens))
+        tidy_line_with_mode(&substitute_tokens(line.template, &tokens), false)
     };
     Some(TableReply {
         text,

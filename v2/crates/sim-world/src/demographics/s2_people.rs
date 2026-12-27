@@ -19,7 +19,7 @@ use self::helpers::{
     stamp_life_memories_batch,
 };
 
-use sim_core::{GodotPcg32, OrdMap, PersonId, ProvinceId, RegionId, SectId, gmath};
+use sim_core::{GodotPcg32, OrdMap, PersonId, ProvinceId, RegionId, SectId};
 use sim_data::records_entities::{BtFateRecord, NpcTraitsRecord};
 use sim_data::{DataVal, GameData};
 use sim_state::WorldDb;
@@ -67,7 +67,7 @@ impl Default for S2Config {
             mortality_mult: 1.0,
             breakthrough_mult: 1.0,
             cult_mult: 1.0,
-            fated_bt_per_season: 0.05,
+            fated_bt_per_season: 0.08,
             waning_share: 0.10,
             bypass_caps: false,
             ht_damp_at_5: 0.001,
@@ -81,7 +81,9 @@ impl Default for S2Config {
 }
 
 impl S2Config {
-    /// Derives realm lifespans, beast lifespans, stage durations, and HT dampeners from [`GameData`].
+    /// Derives realm lifespans, beast lifespans, stage durations, HT dampeners,
+    /// `fated_breakthrough_per_season` (`character_edges.json:npc`), and `waning_share`
+    /// (`traits.json:roll_v2`) from [`GameData`] (`RC16-3B-P1-04`).
     #[must_use]
     pub fn from_game_data(gd: &GameData) -> Self {
         let mut cfg = Self::default();
@@ -103,6 +105,24 @@ impl S2Config {
                     cfg.beast_lifespans[idx] = n;
                 }
             }
+        }
+        if let Some(fb) = gd
+            .character_edges
+            .sections
+            .get("npc")
+            .and_then(|n| n.get("fated_breakthrough_per_season"))
+            .and_then(DataVal::as_f64)
+        {
+            cfg.fated_bt_per_season = fb.max(0.0);
+        }
+        if let Some(ws) = gd
+            .traits_meta
+            .config
+            .get("roll_v2")
+            .and_then(|rv| rv.get("waning_share"))
+            .and_then(DataVal::as_f64)
+        {
+            cfg.waning_share = ws.clamp(0.0, 1.0);
         }
         if let Some(tick) = gd.world_generation.sections.get("tick") {
             if let Some(ss) = tick
@@ -209,84 +229,6 @@ fn authored_fate_for(p: &sim_data::PersonRecord, realm_idx: usize) -> Option<boo
         Some("won't" | "wont") => Some(false),
         _ => None,
     }
-}
-
-fn npc_bt_step_chance(
-    p: &sim_data::PersonRecord,
-    realm_idx: usize,
-    gd_opt: Option<&GameData>,
-    snap_ht: usize,
-    apply_live_macro: bool,
-    bt_mult: f64,
-) -> f64 {
-    const DEF_STEPS: [(f64, f64, f64); 4] = [
-        (0.123, 0.70, 6.0),
-        (0.078, 0.70, 6.0),
-        (0.059, 0.30, 6.0),
-        (0.032, 0.20, 6.0),
-    ];
-    let npc_cfg = gd_opt.and_then(|gd| gd.character_edges.sections.get("npc"));
-    let gi = realm_idx.min(3);
-    let (lo, hi, epow) = npc_cfg
-        .and_then(|c| c.get("gate_steps"))
-        .and_then(DataVal::as_list)
-        .and_then(|l| l.get(gi))
-        .map_or(DEF_STEPS[gi], |g| {
-            (
-                g.get("base")
-                    .and_then(DataVal::as_f64)
-                    .unwrap_or(DEF_STEPS[gi].0),
-                g.get("max")
-                    .and_then(DataVal::as_f64)
-                    .unwrap_or(DEF_STEPS[gi].1),
-                g.get("edge_power")
-                    .and_then(DataVal::as_f64)
-                    .unwrap_or(DEF_STEPS[gi].2),
-            )
-        });
-    let mut score = 0.0_f64;
-    if let Some(serde_json::Value::Object(lc)) = p.linh_can.as_ref() {
-        if let Some(serde_json::Value::Object(els)) = lc.get("elements")
-            && !els.is_empty()
-        {
-            let avg = els
-                .values()
-                .filter_map(serde_json::Value::as_f64)
-                .sum::<f64>()
-                / (els.len() as f64);
-            let frac = ((avg - 60.0) / 30.0).clamp(0.0, 1.0);
-            score += frac * 0.35;
-        }
-        if let Some(serde_json::Value::Object(vars)) = lc.get("variants")
-            && !vars.is_empty()
-        {
-            score += ((vars.len() as f64) * 0.1).min(0.2);
-        }
-    }
-    score += match p.sect_rank.as_deref().unwrap_or("") {
-        "noi_mon" => 0.1,
-        "truong_lao" => 0.25,
-        "tong_chu" => 0.35,
-        _ => 0.0,
-    };
-    if p.background.as_ref().and_then(serde_json::Value::as_str) == Some("rich_family") {
-        score += 0.30;
-    }
-    score += (p.perks.len() as f64) * 0.35;
-    let e = score.clamp(0.0, 1.0);
-    let mut step_p = if e > 0.0 {
-        lo + gmath::pow(e, epow) * (hi - lo)
-    } else {
-        lo
-    };
-    step_p = step_p.clamp(lo, hi);
-    if realm_idx == 3 && apply_live_macro && snap_ht <= 3 {
-        step_p = (step_p * if snap_ht <= 2 { 4.0 } else { 2.0 }).clamp(0.0, 1.0);
-    }
-    if (bt_mult - 1.0).abs() > 1e-9 {
-        step_p = (step_p * bt_mult.max(0.0)).clamp(0.0, 1.0);
-    }
-    step_p
 }
 
 /// First level for `(realm_idx, stage)` matching `sim_rules::cultivation::ladder::stage_first_level`.
@@ -458,6 +400,40 @@ pub fn run_s2_people_with_gd(
         let mut final_r = 0usize;
         let mut skip_rest = false;
 
+        // Pre-compute read-only lineage cultivation bonus & gate step chance before mutable borrow.
+        let (extra_cult_pct, pre_step_p) = match db.people.get(pid) {
+            Some(p) if p.alive && !p.is_player && !p.is_beast => {
+                let r_idx = p.realm_index.clamp(0, 4) as usize;
+                let cult = crate::demographics::s2_bt_helpers::s2_extra_cult_pct(db, p);
+                let step = if p.stage >= cfg.max_stages[r_idx]
+                    && r_idx < 4
+                    && p.bt_fate
+                        .as_ref()
+                        .is_none_or(|f| f.realm != Some(r_idx as i64))
+                    && authored_fate_for(p, r_idx).is_none()
+                {
+                    Some(crate::demographics::s2_bt_helpers::npc_bt_step_chance(
+                        db,
+                        p,
+                        gd_opt,
+                        crate::demographics::s2_bt_helpers::BtStepCtx {
+                            realm_idx: r_idx,
+                            snap_tc,
+                            snap_kd,
+                            snap_na,
+                            snap_ht,
+                            apply_live_macro,
+                            bt_mult: cfg.breakthrough_mult,
+                        },
+                    ))
+                } else {
+                    None
+                };
+                (cult, step)
+            }
+            _ => (0.0, None),
+        };
+
         // Single mutable borrow per living person per season.
         {
             let Some(p) = db.people.get_mut(pid) else {
@@ -565,7 +541,8 @@ pub fn run_s2_people_with_gd(
                         let base_sc =
                             (1.0 / cfg.stage_seasons_per_realm[realm_idx].max(1.0)) * cfg.cult_mult;
                         let stage_p =
-                            (base_sc * econ_mult * (1.0 + tie_pct * 0.01)).clamp(0.0, 1.0);
+                            (base_sc * econ_mult * (1.0 + (tie_pct + extra_cult_pct) * 0.01))
+                                .clamp(0.0, 1.0);
                         if roll_chance(rng, stage_p) {
                             let old_peak = p.level_peak;
                             p.stage += 1;
@@ -591,14 +568,7 @@ pub fn run_s2_people_with_gd(
                             });
                             auth_ok
                         } else {
-                            let step_p = npc_bt_step_chance(
-                                p,
-                                realm_idx,
-                                gd_opt,
-                                snap_ht,
-                                apply_live_macro,
-                                cfg.breakthrough_mult,
-                            );
+                            let step_p = pre_step_p.unwrap_or(0.0);
                             let rolled = roll_chance(rng, step_p);
                             p.bt_fate = Some(BtFateRecord {
                                 realm: Some(realm_idx as i64),

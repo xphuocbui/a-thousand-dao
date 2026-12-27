@@ -12,7 +12,10 @@ use crate::defs::{
     EffectRecordDef, EffectStateDef, PrepChoiceSpecDef, SheetFromDef,
 };
 use crate::defs_combat::EffectCountDef;
-use crate::ingest_util::{opt_opt_f64, opt_opt_u32, opt_str_or_vec_non_empty};
+use crate::ingest_util::{
+    opt_opt_f64, opt_opt_u32, opt_str_or_vec_non_empty, ordered_object_entries,
+};
+use crate::loader::OrderedKeyTree;
 use crate::registry::GameData;
 use crate::registry_ingest::{opt_f64, opt_str, opt_str_vec, opt_u32, req_object};
 
@@ -228,37 +231,39 @@ pub fn ingest_combat_library(data: &mut GameData, value: &Value) -> SimResult<()
 
 /// Parses `combat_engine.json` (`K`, `U`, `SUPP`, `BLOCK_UNIT`, `BUFF`, `DEBUFF`, `STATUS`, `PREP_CHOICES`, etc.).
 #[must_use]
-pub fn parse_combat_engine(value: &Value) -> CombatEngineDef {
+pub fn parse_combat_engine(value: &Value, order: Option<&OrderedKeyTree>) -> CombatEngineDef {
     let mut status = OrdMap::new();
-    if let Some(obj) = value.get("STATUS").and_then(Value::as_object) {
-        for (sid, sv) in obj {
+    if let Some(status_val) = value.get("STATUS") {
+        let status_ord = order.and_then(|o| o.get("STATUS"));
+        for (sid, sv, sv_ord) in ordered_object_entries(status_val, status_ord) {
             status.insert(
-                sid.clone(),
+                sid.to_owned(),
                 CombatStatusDef {
-                    id: sid.clone(),
+                    id: sid.to_owned(),
                     kind: opt_str(sv, "kind"),
                     dtype: opt_str(sv, "dtype"),
                     c_tick: opt_f64(sv, "c_tick"),
                     dur: opt_opt_f64(sv, "dur"),
                     cap: opt_opt_u32(sv, "cap"),
                     own_timers: opt_bool(sv, "own_timers"),
-                    fields: json_obj_to_dataval_map(sv),
+                    fields: json_obj_to_dataval_map_ordered(sv, sv_ord),
                 },
             );
         }
     }
     let mut prep_choices = OrdMap::new();
-    if let Some(obj) = value.get("PREP_CHOICES").and_then(Value::as_object) {
-        for (pid, pv) in obj {
+    if let Some(prep_val) = value.get("PREP_CHOICES") {
+        let prep_ord = order.and_then(|o| o.get("PREP_CHOICES"));
+        for (pid, pv, pv_ord) in ordered_object_entries(prep_val, prep_ord) {
             prep_choices.insert(
-                pid.clone(),
+                pid.to_owned(),
                 PrepChoiceSpecDef {
-                    id: pid.clone(),
+                    id: pid.to_owned(),
                     way: opt_str(pv, "way"),
                     requires_effect: opt_str(pv, "requires_effect"),
                     allowed_situations: opt_str_vec(pv, "allowed_situations"),
                     mode: opt_str(pv, "mode"),
-                    fields: json_obj_to_dataval_map(pv),
+                    fields: json_obj_to_dataval_map_ordered(pv, pv_ord),
                 },
             );
         }
@@ -266,7 +271,7 @@ pub fn parse_combat_engine(value: &Value) -> CombatEngineDef {
     CombatEngineDef {
         k: value
             .get("K")
-            .map(json_obj_to_dataval_map)
+            .map(|v| json_obj_to_dataval_map_ordered(v, order.and_then(|o| o.get("K"))))
             .unwrap_or_default(),
         u: opt_f64_vec(value, "U"),
         supp: opt_f64_vec(value, "SUPP"),
@@ -281,14 +286,21 @@ pub fn parse_combat_engine(value: &Value) -> CombatEngineDef {
         actions: opt_str_vec(value, "ACTIONS"),
         character_mods: value
             .get("CHARACTER_MODS")
-            .map(json_obj_to_dataval_map)
+            .map(|v| {
+                json_obj_to_dataval_map_ordered(v, order.and_then(|o| o.get("CHARACTER_MODS")))
+            })
             .unwrap_or_default(),
         event_alias: parse_str_map(value.get("EVENT_ALIAS")),
         request_tags: opt_str_vec(value, "REQUEST_TAGS"),
         prep_choices,
         beast_standalone_strikes: value
             .get("BEAST_STANDALONE_STRIKES")
-            .map(json_obj_to_dataval_map)
+            .map(|v| {
+                json_obj_to_dataval_map_ordered(
+                    v,
+                    order.and_then(|o| o.get("BEAST_STANDALONE_STRIKES")),
+                )
+            })
             .unwrap_or_default(),
     }
 }
@@ -495,11 +507,19 @@ fn parse_combat_wards(value: Option<&Value>) -> Vec<CombatWardDef> {
 }
 
 pub(crate) fn json_obj_to_dataval_map(value: &Value) -> OrdMap<String, DataVal> {
+    json_obj_to_dataval_map_ordered(value, None)
+}
+
+pub(crate) fn json_obj_to_dataval_map_ordered(
+    value: &Value,
+    order: Option<&OrderedKeyTree>,
+) -> OrdMap<String, DataVal> {
     let mut out = OrdMap::new();
-    if let Some(obj) = value.as_object() {
-        for (k, v) in obj {
-            out.insert(k.clone(), DataVal::from_json(v));
-        }
+    for (k, v, child_ord) in ordered_object_entries(value, order) {
+        out.insert(
+            k.to_owned(),
+            DataVal::from_json_ordered_strip_docs(v, child_ord),
+        );
     }
     out
 }

@@ -203,8 +203,23 @@ pub fn build_auction_detail_for_watched(
         });
     }
 
-    // IC-W15-M4-03: per-venue claim box (`claim:<loc>:<pid>`) plus legacy venue-less `claim:<pid>`
-    // entries (claimable anywhere, so they also count as "here").
+    // RC17-5C-06 (`IC-W17-M3-05`): sort active/open auctions first, then announced, then settled,
+    // matching `views/world_market.rs`.
+    let auc_status_rank = |st: &str| match st {
+        "open" | "live" => 0_u8,
+        "announced" => 1_u8,
+        _ => 2_u8,
+    };
+    auctions.sort_by(|a, b| {
+        auc_status_rank(&a.status)
+            .cmp(&auc_status_rank(&b.status))
+            .then_with(|| a.year.cmp(&b.year))
+            .then_with(|| a.season.cmp(&b.season))
+            .then_with(|| a.auction_id.cmp(&b.auction_id))
+    });
+
+    // IC-W16-M3-INT-04 & RC16-5C-09: delegate claim-box eligibility to `actions::economy::is_item_claimable_at`,
+    // excluding lost/destroyed items and filtering legacy `claim:<pid>` by `claim_place_id` / `place_id`.
     let player_loc = player_id
         .parse::<sim_core::PersonId>()
         .ok()
@@ -217,38 +232,43 @@ pub fn build_auction_detail_for_watched(
         let exact = format!("claim:{player_id}");
         let suffix = format!(":{player_id}");
         for (_, it) in db.items.iter() {
-            if it
-                .extras
-                .get("destroyed_year")
-                .is_some_and(|v| !v.is_null())
-            {
+            if !super::super::is_item_not_lost_or_destroyed(it) {
                 continue;
             }
             let Some(ow) = it.owner_id.as_deref() else {
                 continue;
             };
             let venue = if ow == exact {
-                None
+                it.extras
+                    .get("claim_place_id")
+                    .or_else(|| it.extras.get("place_id"))
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
             } else if let Some(loc) = ow
                 .strip_prefix("claim:")
                 .and_then(|rest| rest.strip_suffix(suffix.as_str()))
             {
-                Some(loc)
+                Some(loc).filter(|s| !s.is_empty())
             } else {
                 continue;
             };
             claim_box_count = claim_box_count.saturating_add(1);
-            match venue {
-                Some(loc) if !loc.is_empty() => {
-                    if loc == player_loc {
-                        claim_box_here_count = claim_box_here_count.saturating_add(1);
-                    }
-                    claim_places.insert(loc.to_owned());
-                }
-                _ => claim_box_here_count = claim_box_here_count.saturating_add(1),
+            if crate::actions::economy::is_item_claimable_at(it, player_id, &player_loc) {
+                claim_box_here_count = claim_box_here_count.saturating_add(1);
+            }
+            if let Some(loc) = venue {
+                claim_places.insert(loc.to_owned());
             }
         }
     }
+    let session_watched = selected_id
+        .as_deref()
+        .is_some_and(|sid| watched_targets.contains_key(sid));
+    let claim_box_place_ids: Vec<String> = claim_places.into_iter().collect();
+    let claim_box_place_names: Vec<String> = claim_box_place_ids
+        .iter()
+        .map(|loc| place_name(db, Some(loc)).unwrap_or_else(|| loc.clone()))
+        .collect();
     AuctionDetailView {
         active_auction_id: selected_id,
         auctions,
@@ -258,6 +278,8 @@ pub fn build_auction_detail_for_watched(
         player_balance: db.ledger.balance(&Holder::Player),
         player_entered: selected_player_entered,
         claim_box_here_count,
-        claim_box_place_ids: claim_places.into_iter().collect(),
+        claim_box_place_ids,
+        session_watched,
+        claim_box_place_names,
     }
 }

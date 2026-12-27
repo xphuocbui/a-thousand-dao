@@ -5,10 +5,13 @@ mod world_market;
 #[path = "world_province.rs"]
 mod world_province;
 
+pub(crate) use world_market::lookup_good_meta;
 pub use world_market::{
     build_market_detail, build_market_detail_for, build_market_detail_for_locale,
 };
-pub use world_province::{build_province_detail, build_province_detail_for};
+pub use world_province::{
+    build_province_detail, build_province_detail_for, build_province_detail_for_data,
+};
 use world_province::{parse_province_buildings, province_owner_sect_id};
 
 use serde_json::Value;
@@ -21,8 +24,8 @@ use sim_data::GameData;
 use sim_state::{SessionState, WorldDb};
 
 use super::{
-    item_template_id, len_u32, resolve_abs_season, resolve_clock_abs_season, resolve_person_id,
-    sect_name, sect_rank_label,
+    canonical_sect_rank_slug, item_template_id, len_u32, resolve_abs_season,
+    resolve_clock_abs_season, resolve_person_id, resolve_portrait_path_with_data, sect_name,
 };
 
 /// Builds a live [`SectView`] backed by `WorldDb::sects`, `by_sect`, and `MoneyLedger`.
@@ -236,12 +239,14 @@ pub fn build_sect_detail_with_data(
         .iter()
         .filter_map(|&pid| db.people.get(pid))
         .map(|p| {
-            let raw_rank = p.sect_rank.as_deref().unwrap_or("outer");
-            let rank = gd
-                .and_then(|d| d.sects_members.rank_names.get(raw_rank))
+            // RC18-5C-04 (`IC-W18-M3-05`): emit canonical sect rank slugs matching `views/character.rs`.
+            let raw_rank = p
+                .sect_rank
+                .as_deref()
+                .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .cloned()
-                .unwrap_or_else(|| sect_rank_label(raw_rank));
+                .unwrap_or("ngoai_mon");
+            let rank = canonical_sect_rank_slug(raw_rank);
             SectMemberRowDto {
                 person_id: p.id.clone(),
                 name: p.name.clone(),
@@ -321,9 +326,16 @@ pub fn build_sect_detail_with_data(
     }
 
     let mut levers = Vec::new();
-    // IC-W15-M4-04: `compact_keeper` sects may never push `expansion` above 1.0.
-    let is_compact_keeper =
-        sect.doctrine.as_ref().and_then(Value::as_str) == Some("compact_keeper");
+    // RC16-5C-02: detect `compact_keeper` across key (`thien_xu`), `archetype`, `doctrine`,
+    // `extras["doctrine"]`, and `gd.sects_members.sect_archetypes` matching `sects_politics.rs`.
+    let is_compact_keeper = sect.key == "thien_xu"
+        || sect.archetype.as_deref() == Some("compact_keeper")
+        || sect.doctrine.as_ref().and_then(Value::as_str) == Some("compact_keeper")
+        || sect.extras.get("doctrine").and_then(Value::as_str) == Some("compact_keeper")
+        || gd
+            .and_then(|d| d.sects_members.sect_archetypes.get(&sect.key))
+            .map(String::as_str)
+            == Some("compact_keeper");
     let lever_max = |k: &str| {
         if is_compact_keeper && k == "expansion" {
             1.0
@@ -391,12 +403,11 @@ pub fn build_sect_detail_with_data(
         {
             continue;
         }
-        let base_cost = it
-            .value
-            .filter(|&v| v > 0.0)
-            .or_else(|| it.v_q0.filter(|&v| v > 0.0))
-            .unwrap_or(0.0)
-            .max(0.0);
+        // RC16-5C-02: align owned `sect:<sid>` treasury shop pricing with `actions/sects_shop.rs:294-298`.
+        let base_cost = (sim_world::economy::market_eval::v_appraised(it) as f64)
+            .max(it.value.unwrap_or(10.0))
+            .max(1.0)
+            .round();
         let tpl = item_template_id(it);
         let pav_terms = gd
             .zip(tpl)
@@ -407,15 +418,7 @@ pub fn build_sect_detail_with_data(
                 )
             })
             .and_then(|(data, mid)| sim_world::sects::pavilion_manual_terms(data, &sect.key, mid));
-        let cost_contrib = pav_terms.as_ref().map_or_else(
-            || {
-                it.extras
-                    .get("cost_contrib")
-                    .and_then(Value::as_f64)
-                    .unwrap_or(0.0)
-            },
-            |t| t.contrib_cost.max(0.0),
-        );
+        let cost_contrib = 0.0;
         let min_rank = pav_terms.as_ref().map_or_else(
             || {
                 it.extras
@@ -450,23 +453,76 @@ pub fn build_sect_detail_with_data(
         });
     }
 
+    // RC16-5C-02: check canonical `standing_key(sid, pid)` (`{sid}:{pid}`) + key + legacy reversed.
     let player_expelled = player_pid.is_some_and(|pid| {
-        [format!("{pid}:{}", sect.id), format!("{pid}:{}", sect.key)]
-            .iter()
-            .any(|key| {
-                db.standing
-                    .get(key)
-                    .and_then(|s| s.extras.get("expelled_from_sect"))
-                    .and_then(Value::as_bool)
-                    == Some(true)
-            })
+        [
+            sim_world::sects::members::standing_key(sid, pid),
+            format!("{}:{pid}", sect.key),
+            format!("{pid}:{}", sect.id),
+            format!("{pid}:{}", sect.key),
+        ]
+        .iter()
+        .any(|key| {
+            db.standing
+                .get(key)
+                .and_then(|s| s.extras.get("expelled_from_sect"))
+                .and_then(Value::as_bool)
+                == Some(true)
+        })
     });
 
     let standing_rec = player_pid.and_then(|pid| {
-        [format!("{pid}:{}", sect.id), format!("{}:{pid}", sect.id)]
-            .iter()
-            .find_map(|key| db.standing.get(key))
+        [
+            sim_world::sects::members::standing_key(sid, pid),
+            format!("{pid}:{}", sect.id),
+        ]
+        .iter()
+        .find_map(|key| db.standing.get(key))
     });
+
+    // IC-W16-M1-10 & RC16-5C-30: sect sovereign priority fields.
+    let pinned_wonder_id = sect
+        .extras
+        .get("pinned_wonder_id")
+        .or_else(|| sect.extras.get("pinned_wonder"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned);
+    let pinned_work_key = sect
+        .extras
+        .get("pinned_work_key")
+        .or_else(|| sect.extras.get("pinned_work"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned);
+    let pinnable_wonders: Vec<SectWorkDto> = db
+        .great_projects
+        .iter()
+        .filter(|(_, gp)| {
+            gp.founder_sect_id.as_deref() == Some(sect.id.as_str())
+                || gp
+                    .province_id
+                    .strip_prefix('v')
+                    .and_then(|n| n.parse::<u32>().ok())
+                    .and_then(sim_core::ProvinceId::from_u32)
+                    .and_then(|vid| db.provinces.get(vid))
+                    .is_some_and(|pr| {
+                        province_owner_sect_id(pr, db).as_deref() == Some(sect.id.as_str())
+                    })
+        })
+        .map(|(k, gp)| SectWorkDto {
+            id: k.clone(),
+            label: gp
+                .custom_name_en
+                .clone()
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| gp.kind.replace('_', " ")),
+            saved_lt: gp.pool_lt,
+            due_lt: gp.target_cost,
+        })
+        .collect();
 
     Some(SectView {
         sect_id: sect.id.clone(),
@@ -499,6 +555,9 @@ pub fn build_sect_detail_with_data(
         player_expelled,
         player_contribution: standing_rec.map(|s| s.contribution),
         player_standing: standing_rec.map(|s| s.standing),
+        pinned_wonder_id,
+        pinned_work_key,
+        pinnable_wonders,
     })
 }
 
@@ -509,6 +568,19 @@ pub fn build_rankings(
     offset: u32,
     limit: u32,
     db: &WorldDb,
+) -> RankingsView {
+    build_rankings_with_data(realm_filter, offset, limit, db, None)
+}
+
+/// Builds the live paginated `T-1` combat power [`RankingsView`] with `GameData` for accurate
+/// portrait resolution (`IC-W16-M1-10`, `RC16-5C-30`).
+#[must_use]
+pub fn build_rankings_with_data(
+    realm_filter: Option<i32>,
+    offset: u32,
+    limit: u32,
+    db: &WorldDb,
+    gd: Option<&GameData>,
 ) -> RankingsView {
     let ratings_season = db
         .ratings
@@ -528,6 +600,11 @@ pub fn build_rankings(
         })
         .unwrap_or(0) as i32;
 
+    let to_power = |raw: f64| {
+        gd.map_or(raw, |d| {
+            sim_rules::cultivation::ladder::rating_power_number(d, raw) as f64
+        })
+    };
     let mut scored: Vec<(f64, u32, f64, PersonId, RankingRowDto)> = Vec::new();
     for (key, rec) in db.ratings.iter() {
         if key.starts_with('~') || rec.state.as_deref() == Some("gone") {
@@ -548,14 +625,14 @@ pub fn build_rankings(
         {
             continue;
         }
-        let rating = rec
+        let raw_elo = rec
             .base
             .map(|b| b + rec.offset.unwrap_or(0.0))
             .or(rec.prev)
             .unwrap_or(0.0);
         let matches = rec.n.unwrap_or(0).max(0) as u32;
         scored.push((
-            rating,
+            raw_elo,
             matches,
             p.age,
             pid,
@@ -567,10 +644,12 @@ pub fn build_rankings(
                 sect_name: sect_name(db, p.sect_id.as_deref()),
                 realm_index: r_idx,
                 level: p.level as i32,
-                rating,
-                prev_rating: rec.prev,
+                rating: to_power(raw_elo),
+                prev_rating: rec.prev.map(to_power),
                 matches,
                 age: Some(p.age),
+                sex: p.gender.clone(),
+                portrait_path: resolve_portrait_path_with_data(p, db, gd),
             },
         ));
     }

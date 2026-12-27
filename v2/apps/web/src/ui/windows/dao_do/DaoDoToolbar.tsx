@@ -7,13 +7,20 @@
  * Strictly uses Rosewood CSS custom properties (`var(--ttd-...)`), zero `three`, zero `#hex`.
  */
 
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import type { DaoDoTopologyView, DaoDoView } from "@ttd/bridge-types";
 import { PRIMARY_START_OPTIONS, type DaoStartOption } from "../../../render/dao_do/types.js";
 import { trUiText } from "../../../l10n/ui_text.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
-import { shouldIgnoreWindowEscape } from "../fight/escape_guard.js";
+import { useFullScreenEscUnwind } from "../fight/escape_guard.js";
+import {
+  DaoBtnIcon,
+  DaoPointsAndMasteryGroups,
+  DaoStartRow,
+  DaoTabsGroup,
+  DaoToolbarGroup,
+} from "./DaoDoToolbarGroups.js";
 import { DAO_ELEMENT_FILTERS, type DaoKindFilter } from "./dao_filters.js";
 
 export type DaoTabId = "dao_do" | "side_trees" | "the_way";
@@ -68,7 +75,42 @@ export interface DaoDoToolbarProps {
   readonly onTogglePill: (next: boolean) => void;
 }
 
-function resolveStartOptions(topology: DaoDoTopologyView | null | undefined): readonly DaoStartOption[] {
+const CANONICAL_START_KEY_BY_ID: Readonly<Record<number, string>> = {
+  0: "hon_don",
+  36: "hoa",
+  69: "tho",
+  104: "kim",
+  133: "thuy",
+  174: "bang",
+  187: "moc",
+  296: "phong",
+  520: "quang",
+  551: "loi",
+  624: "am",
+};
+
+function inferStartElementKey(id: number, rawArea: string, rawName: string): string {
+  const byId = CANONICAL_START_KEY_BY_ID[id];
+  if (byId !== undefined) return byId;
+  const cleanArea = rawArea.replace(/^el:/, "").replace(/^var:/, "").trim().toLowerCase();
+  if (cleanArea.length > 0 && cleanArea !== "exact") return cleanArea;
+  const lowerName = rawName.toLowerCase();
+  if (lowerName.includes("chaos") || lowerName.includes("hỗn độn")) return "hon_don";
+  if (lowerName.includes("fire") || lowerName.includes("hỏa")) return "hoa";
+  if (lowerName.includes("earth") || lowerName.includes("thổ")) return "tho";
+  if (lowerName.includes("metal") || lowerName.includes("kim")) return "kim";
+  if (lowerName.includes("water") || lowerName.includes("thủy")) return "thuy";
+  if (lowerName.includes("ice") || lowerName.includes("băng")) return "bang";
+  if (lowerName.includes("wood") || lowerName.includes("mộc")) return "moc";
+  if (lowerName.includes("wind") || lowerName.includes("phong")) return "phong";
+  if (lowerName.includes("light") || lowerName.includes("quang")) return "quang";
+  if (lowerName.includes("thunder") || lowerName.includes("lôi")) return "loi";
+  if (lowerName.includes("dark") || lowerName.includes("ám")) return "am";
+  return `start_${id}`;
+}
+
+/** Resolves Dao Do start node options with unique canonical element keys (`RC17-8B-03`). */
+export function resolveStartOptions(topology: DaoDoTopologyView | null | undefined): readonly DaoStartOption[] {
   if (topology === null || topology === undefined) return PRIMARY_START_OPTIONS;
   const out: DaoStartOption[] = [];
   for (let i = 0; i < topology.node_count; i += 1) {
@@ -76,11 +118,37 @@ function resolveStartOptions(topology: DaoDoTopologyView | null | undefined): re
     const id = topology.node_ids[i];
     if (id === undefined) continue;
     const area = topology.node_areas[i] ?? "";
-    const key = area.replace(/^el:/, "").replace(/^var:/, "") || `start_${id}`;
     const rawName = (topology.node_names[i] ?? "").trim();
-    out.push({ id, key, label: rawName.length > 0 ? rawName : `${key} start`, element: area });
+    const key = inferStartElementKey(id, area, rawName);
+    out.push({ id, key, label: rawName.length > 0 ? rawName : `${key} start`, element: key });
   }
   return out.length > 0 ? out : PRIMARY_START_OPTIONS;
+}
+
+const PRIMARY_START_KEYS: ReadonlySet<string> = new Set(PRIMARY_START_OPTIONS.map((o) => o.key));
+
+/** Filters start options, always exposing Earth/Metal/Water primary roots while hiding sealed Chaos (`hon_don`) (`RC17-8B-03`, `W21-05-05`). */
+export function filterVisibleStartOptions(
+  startOptions: readonly DaoStartOption[],
+  rootElements: readonly string[],
+  chaosGateOpen: boolean,
+  showAllStarts: boolean,
+): { readonly visible: readonly DaoStartOption[]; readonly hasRootFilter: boolean; readonly unlockedCount: number } {
+  const unlocked = startOptions.filter((opt) => opt.key !== "hon_don" || chaosGateOpen);
+  const pool = unlocked.length > 0 ? unlocked : startOptions;
+  const normalizedRoots = new Set(rootElements.map((e) => e.trim().toLowerCase()).filter((e) => e.length > 0));
+  const matched = pool.filter(
+    (opt) =>
+      PRIMARY_START_KEYS.has(opt.key.toLowerCase()) ||
+      normalizedRoots.has(opt.key.toLowerCase()) ||
+      normalizedRoots.has(opt.element.toLowerCase()),
+  );
+  const hasRootFilter = matched.length > 0 && matched.length < pool.length;
+  return {
+    visible: hasRootFilter && !showAllStarts ? matched : pool,
+    hasRootFilter,
+    unlockedCount: pool.length,
+  };
 }
 
 export function DaoDoToolbar({
@@ -125,162 +193,149 @@ export function DaoDoToolbar({
   const sideTreeCount = daoState?.side_trees.length ?? 0;
   const startOptions = resolveStartOptions(topology);
   const canChooseStart =
-    activeTab === "dao_do" && (daoState === null || daoState.open_nodes.length <= 1);
+    activeTab === "dao_do" && daoState !== null && daoState.open_nodes.length <= 1;
   const activeStartId = daoState?.start_id ?? startOptions[0]?.id ?? 0;
   const [armedStartId, setArmedStartId] = useState<number | null>(null);
   const [showAllStarts, setShowAllStarts] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsAnchorRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setArmedStartId(null);
+    setToolsOpen(false);
   }, [activeTab, activeStartId]);
 
   useEffect(() => {
-    if (armedStartId === null) return undefined;
-    const onEsc = (ev: KeyboardEvent): void => {
-      if (shouldIgnoreWindowEscape(ev)) return;
-      ev.preventDefault();
-      setArmedStartId(null);
+    if (!toolsOpen || typeof document === "undefined") return undefined;
+    const onPointerDown = (ev: PointerEvent): void => {
+      if (toolsAnchorRef.current !== null && ev.target instanceof Node && !toolsAnchorRef.current.contains(ev.target)) {
+        setToolsOpen(false);
+      }
     };
-    window.addEventListener("keydown", onEsc);
-    return () => window.removeEventListener("keydown", onEsc);
-  }, [armedStartId]);
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => document.removeEventListener("pointerdown", onPointerDown, true);
+  }, [toolsOpen]);
 
-  const normalizedRoots = new Set(rootElements.map((e) => e.trim().toLowerCase()));
-  const matchedStarts =
-    normalizedRoots.size > 0
-      ? startOptions.filter((opt) => {
-          const el = opt.key.toLowerCase();
-          return normalizedRoots.has(el) || opt.element.toLowerCase().startsWith("var:");
-        })
-      : startOptions;
-  const hasRootFilter = normalizedRoots.size > 0 && matchedStarts.length > 0 && matchedStarts.length < startOptions.length;
-  const visibleStarts = hasRootFilter && !showAllStarts ? matchedStarts : startOptions;
+  useFullScreenEscUnwind(() => {
+    if (toolsOpen) {
+      setToolsOpen(false);
+      return true;
+    }
+    if (armedStartId === null) return false;
+    setArmedStartId(null);
+    return true;
+  }, armedStartId !== null || toolsOpen);
+
+  const { visible: visibleStarts, hasRootFilter, unlockedCount } = filterVisibleStartOptions(
+    startOptions,
+    rootElements,
+    daoState?.chaos_gate_open === true,
+    showAllStarts,
+  );
 
   return (
     <div className="dao-chrome">
       <header className="dao-topbar">
-        <div className="dao-tabs">
-          <button
-            type="button"
-            className={`ttd-btn ttd-btn-compact ${activeTab === "dao_do" ? "ttd-btn-active" : ""}`}
-            data-testid="tab-dao-do"
-            title={trUiText(locale, "Main 8,066-node Dao Do constellation", "Tinh bàn Đạo Đồ chính (8.066 nút)", "主道图星盘（8,066节点）", l10n)}
-            onClick={() => onSwitchTab("dao_do")}
-          >
-            {locale === "zh_CN" ? "道图" : "Đạo Đồ"}
-          </button>
-          <button
-            type="button"
-            className={`ttd-btn ttd-btn-compact ${activeTab === "side_trees" ? "ttd-btn-active" : ""}`}
-            data-testid="tab-side-trees"
-            title={trUiText(locale, "Equipped technique and artifact side-trees", "Nhánh phụ công pháp và pháp bảo", "已装备功法与法宝支脉", l10n)}
-            onClick={() => onSwitchTab("side_trees")}
-          >
-            {trUiText(locale, "Side-Trees", "Nhánh Phụ", "支脉", l10n)} ({sideTreeCount})
-          </button>
-          <button
-            type="button"
-            className={`ttd-btn ttd-btn-compact ${activeTab === "the_way" ? "ttd-btn-active" : ""}`}
-            data-testid="tab-the-way"
-            title={trUiText(locale, "Glimpse and cultivate the 301 Dao Ways", "Lĩnh ngộ và tu hành 301 Đại Đạo", "参悟并修习三百零一大道", l10n)}
-            onClick={() => onSwitchTab("the_way")}
-          >
-            {trUiText(locale, "The Way (Đạo)", "Đại Đạo", "大道", l10n)}
-          </button>
-        </div>
+        <DaoTabsGroup
+          activeTab={activeTab}
+          sideTreeCount={sideTreeCount}
+          locale={locale}
+          l10n={l10n}
+          onSwitchTab={onSwitchTab}
+        />
 
-        <div className="dao-budget-pill" data-testid="dao-budget-pill">
-          <span className="dao-budget-accent">
-            <span data-testid="dao-unspent">{daoState?.budget.unspent ?? 0}</span>{" "}
-            {trUiText(locale, "points unspent", "điểm chưa dùng", "未分配点数", l10n)}
-          </span>
-          <span className="dao-budget-sep">·</span>
-          <span>{locale === "zh_CN" ? "道图" : "Đạo Đồ"} {daoState?.budget.open ?? 0}</span>
-          <span className="dao-budget-sep">·</span>
-          <span>{trUiText(locale, "Side", "Phụ", "支", l10n)} {daoState?.budget.side ?? 0}</span>
-          <span className="dao-budget-sep">·</span>
-          <span>{trUiText(locale, "Way", "Đạo", "道", l10n)} {daoState?.budget.way ?? 0}</span>
-          <span className="dao-sr-only" data-testid="dao-open-count">
-            {daoState?.open_nodes.length ?? 0}
-          </span>
-        </div>
-
-        <button
-          type="button"
-          className="ttd-btn ttd-btn-compact dao-mastery-pill"
-          data-testid="btn-open-mastery-popover"
-          onClick={onOpenMasteryPopover}
-        >
-          {trUiText(locale, "Mastery", "Tinh Thông", "精通", l10n)}: {masteryActiveCount}/{masteryCount}
-        </button>
+        <DaoPointsAndMasteryGroups
+          daoState={daoState}
+          masteryActiveCount={masteryActiveCount}
+          masteryCount={masteryCount}
+          locale={locale}
+          l10n={l10n}
+          onOpenMasteryPopover={onOpenMasteryPopover}
+        />
 
         {activeTab === "dao_do" && (
           <div className="dao-topbar-right">
-            <div className="dao-search-wrap">
-              <UncontrolledTextInput
-                type="search"
-                inputRef={searchInputRef}
-                className="ttd-input dao-search-input"
-                placeholder={trUiText(locale, "Search (Ctrl+F)", "Tìm kiếm (Ctrl+F)", "搜索 (Ctrl+F)", l10n)}
-                ariaLabel={trUiText(locale, "Search Dao Do nodes", "Tìm nút Đạo Đồ", "搜索道图节点", l10n)}
-                onDebouncedChange={(_raw, folded) => onSearchChange(folded)}
-              />
-              {hasActiveFilter && (
-                <span className="dao-match-badge" data-testid="dao-match-count">
-                  {matchCount}
-                </span>
-              )}
-              <button
-                type="button"
-                className="ttd-btn ttd-btn-compact dao-step-btn"
-                aria-label={trUiText(locale, "Previous search match", "Kết quả trước", "上一个匹配", l10n)}
-                disabled={!hasActiveFilter || matchCount === 0}
-                onClick={() => onStepMatch(-1)}
-              >
-                &lt;
-              </button>
-              <button
-                type="button"
-                className="ttd-btn ttd-btn-compact dao-step-btn"
-                aria-label={trUiText(locale, "Next search match", "Kết quả tiếp", "下一个匹配", l10n)}
-                disabled={!hasActiveFilter || matchCount === 0}
-                onClick={() => onStepMatch(1)}
-              >
-                &gt;
-              </button>
-            </div>
+            <DaoToolbarGroup groupId="search">
+              <div className="dao-search-wrap">
+                <UncontrolledTextInput
+                  type="search"
+                  inputRef={searchInputRef}
+                  className="ttd-input dao-search-input"
+                  placeholder={trUiText(locale, "Search (Ctrl+F)", "Tìm kiếm (Ctrl+F)", "搜索 (Ctrl+F)", l10n)}
+                  ariaLabel={trUiText(locale, "Search Dao Do nodes", "Tìm nút Đạo Đồ", "搜索道图节点", l10n)}
+                  onDebouncedChange={(_raw, folded) => onSearchChange(folded)}
+                />
+                {hasActiveFilter && (
+                  <span className="dao-match-badge" data-testid="dao-match-count">
+                    {matchCount}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="ttd-btn ttd-btn-compact dao-step-btn"
+                  aria-label={trUiText(locale, "Previous search match", "Kết quả trước", "上一个匹配", l10n)}
+                  disabled={!hasActiveFilter || matchCount === 0}
+                  onClick={() => onStepMatch(-1)}
+                >
+                  &lt;
+                </button>
+                <button
+                  type="button"
+                  className="ttd-btn ttd-btn-compact dao-step-btn"
+                  aria-label={trUiText(locale, "Next search match", "Kết quả tiếp", "下一个匹配", l10n)}
+                  disabled={!hasActiveFilter || matchCount === 0}
+                  onClick={() => onStepMatch(1)}
+                >
+                  &gt;
+                </button>
+              </div>
+            </DaoToolbarGroup>
 
-            <button
-              type="button"
-              className={`ttd-btn ttd-btn-compact ${plannedCount > 0 ? "ttd-btn-commit" : ""}`}
-              disabled={busy || readOnly || plannedCount === 0}
-              data-testid="btn-dao-allocate"
-              onClick={onAllocatePlan}
-            >
-              {plannedCount > 0
-                ? trUiText(locale, `Allocate (${plannedCount})`, `Phân bổ (${plannedCount})`, `分配 (${plannedCount})`, l10n)
-                : trUiText(locale, "Apply (0)", "Áp dụng (0)", "应用 (0)", l10n)}
-            </button>
-            <button
-              type="button"
-              className="ttd-btn ttd-btn-compact"
-              disabled={plannedCount === 0}
-              data-testid="btn-dao-clear-plan"
-              onClick={onClearPlan}
-            >
-              {trUiText(locale, "Reset", "Đặt lại", "重置", l10n)}
-            </button>
-            {canRespecSelected && (
+            <DaoToolbarGroup groupId="plan">
+              <button
+                type="button"
+                className={`ttd-btn ttd-btn-compact dao-icon-btn ${plannedCount > 0 ? "ttd-btn-commit" : ""}`}
+                disabled={busy || readOnly || plannedCount === 0}
+                data-testid="btn-dao-allocate"
+                onClick={onAllocatePlan}
+              >
+                <DaoBtnIcon src="/assets/icons/ui/seal_way_mastered.png" />
+                <span>
+                  {plannedCount > 0
+                    ? trUiText(locale, `Allocate (${plannedCount})`, `Phân bổ (${plannedCount})`, `分配 (${plannedCount})`, l10n)
+                    : trUiText(locale, "Apply (0)", "Áp dụng (0)", "应用 (0)", l10n)}
+                </span>
+              </button>
               <button
                 type="button"
                 className="ttd-btn ttd-btn-compact"
-                disabled={busy || readOnly}
+                disabled={plannedCount === 0}
+                data-testid="btn-dao-clear-plan"
+                onClick={onClearPlan}
+              >
+                {trUiText(locale, "Reset", "Đặt lại", "重置", l10n)}
+              </button>
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact"
+                disabled={busy || readOnly || !canRespecSelected}
+                title={
+                  !canRespecSelected
+                    ? trUiText(
+                        locale,
+                        "Select an allocated non-start node to respec its subtree.",
+                        "Chọn một nút đã mở (không phải điểm khởi đầu) để tẩy nhánh.",
+                        "选中已点亮的非起点节点即可洗点其分支。",
+                        l10n,
+                      )
+                    : undefined
+                }
                 data-testid="btn-dao-respec"
                 onClick={onRespecSelected}
               >
                 {trUiText(locale, "Respec", "Tẩy điểm", "洗点", l10n)}
               </button>
-            )}
+            </DaoToolbarGroup>
           </div>
         )}
       </header>
@@ -306,126 +361,112 @@ export function DaoDoToolbar({
                 {trUiText(locale, chip.en, chip.vi, chip.zh, l10n)}
               </button>
             ))}
-            <select
-              className="dao-select"
-              aria-label={trUiText(locale, "Filter element", "Lọc ngũ hành", "筛选五行", l10n)}
-              data-testid="dao-element-filter"
-              value={elementFilter}
-              onChange={(ev) => onSetElementFilter(ev.target.value)}
-            >
-              {DAO_ELEMENT_FILTERS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-            <span
-              className={`dao-gate-pill ${daoState?.chaos_gate_open ? "dao-gate-open" : ""}`}
-              data-testid="dao-chaos-gate"
-            >
-              {trUiText(locale, "Chaos Gate", "Cổng Hỗn Độn", "混沌之门", l10n)}:{" "}
-              {daoState?.chaos_gate_open
-                ? trUiText(locale, "OPEN", "MỞ", "已开启", l10n)
-                : trUiText(locale, "SEALED", "PHONG", "已封印", l10n)}
-            </span>
           </div>
 
           <div className="dao-toolbar-right">
-            <label className="dao-pill-toggle dao-pill-chip">
-              <input
-                type="checkbox"
-                data-testid="toggle-dao-pill"
-                checked={payWithPill}
-                onChange={(ev) => onTogglePill(ev.target.checked)}
-              />
-              {pillLabel}
-            </label>
-            <button
-              type="button"
-              className={`ttd-btn ttd-btn-compact ${seedsOpen ? "ttd-btn-active" : ""}`}
-              data-testid="btn-dao-build-seeds"
-              onClick={onToggleSeeds}
-            >
-              {trUiText(locale, "Build Seeds", "Đạo Chủng", "道种", l10n)}
-            </button>
-            <button
-              type="button"
-              className="ttd-btn ttd-btn-compact"
-              disabled={benchmarkBusy || readOnly}
-              title={readOnly ? trUiText(locale, "Benchmark is disabled while inspecting another cultivator.", "Không thể chạy đánh giá khi đang xem Đạo Đồ của người khác.", "查看他人道图时无法运行演武评测。", l10n) : undefined}
-              data-testid="btn-dao-benchmark"
-              onClick={onRunBenchmark}
-            >
-              {benchmarkBusy
-                ? trUiText(locale, "Running...", "Đang chạy...", "评测中...", l10n)
-                : trUiText(locale, "Benchmark", "Đánh giá", "演武评测", l10n)}
-            </button>
-            <button
-              type="button"
-              className={`ttd-btn ttd-btn-compact ${masteryMode ? "ttd-btn-active" : ""}`}
-              data-testid="btn-mastery-mode"
-              onClick={onToggleMasteryMode}
-            >
-              {trUiText(locale, "Mastery Mode", "Chế độ Tinh Thông", "精通模式", l10n)}
-            </button>
+            <DaoToolbarGroup groupId="secondary">
+              <select
+                className="dao-select"
+                aria-label={trUiText(locale, "Filter element", "Lọc ngũ hành", "筛选五行", l10n)}
+                data-testid="dao-element-filter"
+                value={elementFilter}
+                onChange={(ev) => onSetElementFilter(ev.target.value)}
+              >
+                {DAO_ELEMENT_FILTERS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className={`ttd-btn ttd-btn-compact ${masteryMode ? "ttd-btn-active" : ""}`}
+                data-testid="btn-mastery-mode"
+                onClick={onToggleMasteryMode}
+              >
+                {trUiText(locale, "Mastery Mode", "Chế độ Tinh Thông", "精通模式", l10n)}
+              </button>
+            </DaoToolbarGroup>
+
+            <div className="dao-tools-anchor" ref={toolsAnchorRef}>
+              <button
+                type="button"
+                className={`ttd-btn ttd-btn-compact dao-icon-btn ${toolsOpen || seedsOpen || benchmarkBusy || payWithPill ? "ttd-btn-active" : ""}`}
+                data-testid="btn-dao-tools-menu"
+                aria-expanded={toolsOpen}
+                aria-haspopup="true"
+                onClick={() => setToolsOpen((v) => !v)}
+              >
+                <DaoBtnIcon src="/assets/icons/symbols/sym_dao_mark.png" compact />
+                <span>{trUiText(locale, "Tools", "Công cụ", "工具", l10n)}</span>
+              </button>
+              {toolsOpen && (
+                <div className="dao-tools-popover" data-testid="dao-tools-popover">
+                  <span
+                    className={`dao-gate-pill ${daoState?.chaos_gate_open ? "dao-gate-open" : ""}`}
+                    data-testid="dao-chaos-gate"
+                  >
+                    {trUiText(locale, "Chaos Gate", "Cổng Hỗn Độn", "混沌之门", l10n)}:{" "}
+                    {daoState?.chaos_gate_open
+                      ? trUiText(locale, "OPEN", "MỞ", "已开启", l10n)
+                      : trUiText(locale, "SEALED", "PHONG", "已封印", l10n)}
+                  </span>
+                  <label className="dao-pill-toggle dao-pill-chip">
+                    <input
+                      type="checkbox"
+                      data-testid="toggle-dao-pill"
+                      checked={payWithPill}
+                      onChange={(ev) => onTogglePill(ev.target.checked)}
+                    />
+                    {pillLabel}
+                  </label>
+                  <button
+                    type="button"
+                    className={`ttd-btn ttd-btn-compact dao-icon-btn ${seedsOpen ? "ttd-btn-active" : ""}`}
+                    data-testid="btn-dao-build-seeds"
+                    onClick={() => { setToolsOpen(false); onToggleSeeds(); }}
+                  >
+                    <DaoBtnIcon src="/assets/icons/symbols/sym_dao_mark.png" compact />
+                    <span>{trUiText(locale, "Build Seeds (Đạo Chủng)", "Đạo Chủng", "道种", l10n)}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="ttd-btn ttd-btn-compact dao-icon-btn"
+                    disabled={benchmarkBusy || readOnly}
+                    title={readOnly ? trUiText(locale, "Benchmark is disabled while inspecting another cultivator.", "Không thể chạy đánh giá khi đang xem Đạo Đồ của người khác.", "查看他人道图时无法运行演武评测。", l10n) : undefined}
+                    data-testid="btn-dao-benchmark"
+                    onClick={() => { setToolsOpen(false); onRunBenchmark(); }}
+                  >
+                    <DaoBtnIcon src="/assets/icons/ui/badge_combat_jian.png" compact />
+                    <span>
+                      {benchmarkBusy
+                        ? trUiText(locale, "Running...", "Đang chạy...", "评测中...", l10n)
+                        : trUiText(locale, "Benchmark (24 Fights)", "Đánh giá (24 trận)", "演武评测 (24场)", l10n)}
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
 
       {canChooseStart && (
-        <div className="dao-start-row" data-testid="dao-start-row">
-          <span className="dao-start-label">
-            {trUiText(locale, "Start (until your first mark):", "Điểm khởi đầu (trước dấu ấn đầu):", "起点（首次点亮前可选）：", l10n)}
-          </span>
-          {visibleStarts.map((opt) => {
-            const isActive = activeStartId === opt.id;
-            const isArmed = armedStartId === opt.id;
-            return (
-              <button
-                key={`${opt.key}-${opt.id}`}
-                type="button"
-                className={`ttd-btn ttd-btn-compact dao-start-btn ${isActive ? "ttd-btn-active" : isArmed ? "ttd-btn-commit" : ""}`}
-                disabled={busy || readOnly}
-                data-testid={`btn-dao-start-${opt.key}`}
-                aria-pressed={isActive}
-                onClick={() => {
-                  if (isActive) return;
-                  if (!isArmed) {
-                    setArmedStartId(opt.id);
-                    return;
-                  }
-                  setArmedStartId(null);
-                  onSelectStart(opt.id);
-                }}
-              >
-                {isArmed
-                  ? trUiText(locale, `Confirm ${opt.label}?`, `Xác nhận ${opt.label}?`, `确认 ${opt.label}?`, l10n)
-                  : `${opt.label}${isActive ? " ✓" : ""}`}
-              </button>
-            );
-          })}
-          {armedStartId !== null && (
-            <button
-              type="button"
-              className="ttd-btn ttd-btn-compact"
-              onClick={() => setArmedStartId(null)}
-            >
-              {trUiText(locale, "Cancel", "Hủy", "取消", l10n)}
-            </button>
-          )}
-          {hasRootFilter && (
-            <button
-              type="button"
-              className="ttd-btn ttd-btn-compact"
-              data-testid="btn-dao-toggle-all-starts"
-              onClick={() => setShowAllStarts((v) => !v)}
-            >
-              {showAllStarts
-                ? trUiText(locale, "Root matches only", "Chỉ gốc linh căn", "仅显示灵根匹配", l10n)
-                : trUiText(locale, `Show all (${startOptions.length})`, `Hiện tất cả (${startOptions.length})`, `显示全部 (${startOptions.length})`, l10n)}
-            </button>
-          )}
-        </div>
+        <DaoStartRow
+          visibleStarts={visibleStarts}
+          activeStartId={activeStartId}
+          armedStartId={armedStartId}
+          busy={busy}
+          readOnly={readOnly}
+          hasRootFilter={hasRootFilter}
+          showAllStarts={showAllStarts}
+          unlockedCount={unlockedCount}
+          locale={locale}
+          l10n={l10n}
+          onArmStart={setArmedStartId}
+          onSelectStart={onSelectStart}
+          onToggleShowAll={() => setShowAllStarts((v) => !v)}
+        />
       )}
     </div>
   );

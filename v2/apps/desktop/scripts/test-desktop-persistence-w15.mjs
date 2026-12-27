@@ -148,7 +148,11 @@ export async function runWave15Tests(test) {
     assert.equal(protocol.isCleanWorldReplace("load_ttd2", null, null), true);
     assert.equal(protocol.isCleanWorldReplace("new_game", null, null), false);
     const misc = (op) => ({ command: { kind: "world_misc_op", op } });
-    assert.equal(protocol.isCleanWorldReplace("world_misc_op", misc("end_playthrough"), null), true);
+    // RC16-6-03: `end_playthrough` mutates retirement/karma/observer state in memory and must stay dirty.
+    assert.equal(protocol.isCleanWorldReplace("end_playthrough", null, null), false);
+    assert.equal(protocol.isCleanWorldReplace("world_misc_op", misc("end_playthrough"), null), false);
+    assert.equal(protocol.isWorldDirtyingCommand("end_playthrough", null, null), true);
+    assert.equal(protocol.isWorldDirtyingCommand("world_misc_op", misc("end_playthrough"), null), true);
     assert.equal(protocol.isCleanWorldReplace("world_misc_op", misc("retire_peacefully"), null), false);
     assert.ok(protocol.NON_FAULT_REPLY_KIND_RE.test('{"kind":"settings"'));
   });

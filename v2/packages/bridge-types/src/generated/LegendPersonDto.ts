@@ -27,4 +27,4 @@ epitaph: string,
 /**
  * Age at death or current age when known.
  */
-age: number | null, };
+age?: number | null, };

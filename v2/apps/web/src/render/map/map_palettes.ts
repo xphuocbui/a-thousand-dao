@@ -50,18 +50,18 @@ export function getActiveLensLegendSwatches(lens: MapLensId): readonly LensLegen
       ];
     case "qi_density":
       return [
-        { id: "sparse", key: "ui.map.lens.legend_low_power", en: "Low Density", vi: "Mật độ thấp", zh: "灵气稀薄", swatchVar: "var(--ttd-parchment-recess)" },
-        { id: "rich", key: "ui.map.lens.legend_rich_qi", en: "Rich Qi", vi: "Linh mạch dồi dào", zh: "灵脉充沛", swatchVar: "var(--ttd-jade)" },
+        { id: "sparse", key: "ui.map.lens.legend_low_power", en: "Low Density", vi: "Mật Độ Thấp", zh: "灵气稀薄", swatchVar: "var(--ttd-parchment-recess)" },
+        { id: "rich", key: "ui.map.lens.legend_rich_qi", en: "Rich Qi", vi: "Linh Khí Dồi Dào", zh: "灵脉充沛", swatchVar: "var(--ttd-lens-rich-qi, var(--ttd-jade))" },
       ];
     case "population":
       return [
         { id: "low", key: "ui.map.lens.legend_sparse_pop", en: "Low Density", vi: "Thưa thớt", zh: "稀少", swatchVar: "var(--ttd-parchment-recess)" },
-        { id: "dense", key: "ui.map.lens.legend_thriving", en: "Thriving", vi: "Phồn thịnh", zh: "人烟稠密", swatchVar: "var(--ttd-cinnabar-light)" },
+        { id: "dense", key: "ui.map.lens.legend_thriving", en: "Thriving", vi: "Phồn Thịnh", zh: "人烟稠密", swatchVar: "var(--ttd-lens-pop-high, var(--ttd-cinnabar-light))" },
       ];
     case "tax_base":
       return [
         { id: "modest", key: "ui.map.lens.legend_modest", en: "Modest", vi: "Khiêm tốn", zh: "薄产", swatchVar: "var(--ttd-parchment-recess)" },
-        { id: "prosperous", key: "ui.map.lens.legend_thriving", en: "Thriving", vi: "Phồn thịnh", zh: "繁盛富庶", swatchVar: "var(--ttd-brass-bright)" },
+        { id: "prosperous", key: "ui.map.lens.legend_thriving", en: "Thriving", vi: "Phồn Thịnh", zh: "繁盛富庶", swatchVar: "var(--ttd-brass-bright)" },
       ];
     case "great_projects":
       return [
@@ -70,19 +70,25 @@ export function getActiveLensLegendSwatches(lens: MapLensId): readonly LensLegen
       ];
     case "danger_beasts":
       return [
-        { id: "safe", key: "ui.map.lens.legend_safe", en: "Safe", vi: "An toàn", zh: "安宁", swatchVar: "var(--ttd-parchment-recess)" },
-        { id: "danger", key: "ui.map.lens.legend_danger_tide", en: "High Danger / Beast Tide", vi: "Hiểm họa yêu thú", zh: "妖兽险境", swatchVar: "var(--ttd-cinnabar)" },
+        { id: "rich_qi", key: "ui.map.lens.legend_rich_qi", en: "Rich Qi", vi: "Linh Khí Dồi Dào", zh: "灵脉充沛", swatchVar: "var(--ttd-lens-rich-qi, var(--ttd-jade))" },
+        { id: "root_match", key: "ui.map.lens.legend_root_match", en: "Root Match", vi: "Hợp Linh Căn", zh: "灵根契合", swatchVar: "var(--ttd-el-water)" },
+        { id: "safe", key: "ui.map.lens.legend_safe", en: "Safe", vi: "An toàn", zh: "安宁", swatchVar: "var(--ttd-amber-wood)" },
+        { id: "danger", key: "ui.map.lens.legend_danger_tide", en: "High Danger / Beast Tide", vi: "Hiểm Nguy Cao / Thú Triều", zh: "妖兽险境", swatchVar: "var(--ttd-cinnabar)" },
       ];
     case "trade_routes":
       return [
-        { id: "road", key: "ui.map.lens.legend_trade_flow", en: "Trade Flow", vi: "Quan đạo", zh: "官道商路", swatchVar: "var(--ttd-amber-wood)" },
-        { id: "hub", key: "ui.map.lens.legend_trade_hub", en: "Trade Hub", vi: "Thương cảng", zh: "交易枢纽", swatchVar: "var(--ttd-brass-bright)" },
+        { id: "thriving", key: "ui.map.lens.legend_thriving", en: "Thriving", vi: "Phồn Thịnh", zh: "繁盛", swatchVar: "var(--ttd-jade)" },
+        { id: "moderate", key: "ui.map.lens.legend_moderate", en: "Moderate", vi: "Trung Bình", zh: "平稳", swatchVar: "var(--ttd-amber-wood)" },
+        { id: "struggling", key: "ui.map.lens.legend_struggling", en: "Struggling", vi: "Khó Khăn", zh: "困顿", swatchVar: "var(--ttd-ink-muted)" },
+        { id: "road", key: "ui.map.lens.legend_trade_flow", en: "Trade Flow", vi: "Luồng Giao Thương", zh: "官道商路", swatchVar: "var(--ttd-brass-bright)" },
+        { id: "hub", key: "ui.map.lens.legend_trade_hub", en: "Trade Hub", vi: "Thương Trấn", zh: "交易枢纽", swatchVar: "var(--ttd-lens-trade-hub, var(--ttd-brass-bright))" },
+        { id: "shortage", key: "ui.map.lens.legend_shortage", en: "Shortage", vi: "Thiếu Hụt", zh: "短缺", swatchVar: "var(--ttd-cinnabar)" },
       ];
     case "diplomatic":
       return [
-        { id: "war", key: "ui.map.lens.legend_at_war", en: "At War", vi: "Chiến tranh", zh: "交战", swatchVar: "var(--ttd-cinnabar)" },
-        { id: "feud", key: "ui.map.lens.legend_feud", en: "Feud", vi: "Thù oán", zh: "仇怨", swatchVar: "var(--ttd-amber-wood)" },
-        { id: "ally", key: "ui.map.lens.legend_ally", en: "Pact / Ally", vi: "Đồng minh", zh: "盟友", swatchVar: "var(--ttd-jade)" },
+        { id: "war", key: "ui.map.lens.legend_at_war", en: "At War", vi: "Đang Giao Chiến", zh: "交战", swatchVar: "var(--ttd-lens-war, var(--ttd-cinnabar))" },
+        { id: "feud", key: "ui.map.lens.legend_feud", en: "Feud", vi: "Thù Oán", zh: "仇怨", swatchVar: "var(--ttd-lens-feud, var(--ttd-amber-wood))" },
+        { id: "ally", key: "ui.map.lens.legend_ally", en: "Pact / Ally", vi: "Minh Ước / Đồng Minh", zh: "盟友", swatchVar: "var(--ttd-lens-ally, var(--ttd-jade))" },
         { id: "neutral", key: "ui.map.lens.legend_neutral", en: "Neutral", vi: "Trung lập", zh: "中立", swatchVar: "var(--ttd-parchment-recess)" },
       ];
     case "calamity":
@@ -94,12 +100,15 @@ export function getActiveLensLegendSwatches(lens: MapLensId): readonly LensLegen
     case "sect_realms":
     default:
       return [
-        { id: "great_sect", key: "ui.map.lens.legend_sect_held", en: "Sect Territory", vi: "Đại tông môn", zh: "大宗疆域", swatchVar: "var(--ttd-brass-bright)" },
+        { id: "great_sect", key: "ui.map.lens.legend_sect_held", en: "Sect Territory", vi: "Lãnh Địa Tông Môn", zh: "大宗疆域", swatchVar: "var(--ttd-brass-bright)" },
         { id: "seat", key: "ui.map.lens.legend_great_seat", en: "Great Seat", vi: "Sơn môn", zh: "宗门驻地", swatchVar: "var(--ttd-jade)" },
-        { id: "unclaimed", key: "ui.map.lens.legend_terrain_wilds", en: "Wilds & Realms", vi: "Hoang địa", zh: "无主荒域", swatchVar: "var(--ttd-parchment-recess)" },
+        { id: "unclaimed", key: "ui.map.lens.legend_terrain_wilds", en: "Wilds & Realms", vi: "Hoang Dã & Bí Cảnh", zh: "无主荒域", swatchVar: "var(--ttd-parchment-recess)" },
       ];
   }
 }
+
+/** Exact v1 `_ensure_land_desat_mask()` sepia-slate land veil opacity (`140 / 255`). */
+export const ANALYTICAL_LAND_DESAT_ALPHA = 140 / 255;
 
 /** Shader uniform overrides driving visual differentiation across all 10 map lenses. */
 export interface LensShaderParams {
@@ -113,6 +122,8 @@ export interface LensShaderParams {
   readonly weaveIntensity: number;
   /** Near-zoom opacity floor for the province tint (0.45 for political terrain, 1.0 for analytical lenses). */
   readonly nearTintFloor: number;
+  /** Land-only warm sepia-slate veil opacity (0.0 on terrain/geography, 0.549 on analytical lenses). */
+  readonly landDesatAlpha: number;
 }
 
 /** Returns shader mode parameters for each of the 10 distinct map lenses. */
@@ -120,184 +131,89 @@ export function getLensShaderParams(lens: MapLensId): LensShaderParams {
   switch (lens) {
     case "geography":
       return {
-        washScale: 0.16,
-        qiEssenceStrength: 0.18,
-        reliefStrength: 0.44,
-        riverStrength: 0.95,
-        roadOverlay: 0.12,
-        dangerOverlay: 0.0,
-        elevTint: 0.34,
-        weaveIntensity: 0.18,
-        nearTintFloor: 1.0,
+        washScale: 0.16, qiEssenceStrength: 0.18, reliefStrength: 0.44, riverStrength: 0.95,
+        roadOverlay: 0.12, dangerOverlay: 0.0, elevTint: 0.34, weaveIntensity: 0.18,
+        nearTintFloor: 1.0, landDesatAlpha: 0.0,
       };
     case "qi_density":
       return {
-        washScale: 0.85,
-        qiEssenceStrength: 1.35,
-        reliefStrength: 0.24,
-        riverStrength: 0.82,
-        roadOverlay: 0.0,
-        dangerOverlay: 0.0,
-        elevTint: 0.0,
-        weaveIntensity: 1.0,
-        nearTintFloor: 1.0,
+        washScale: 0.92, qiEssenceStrength: 1.35, reliefStrength: 0.24, riverStrength: 0.82,
+        roadOverlay: 0.0, dangerOverlay: 0.0, elevTint: 0.0, weaveIntensity: 1.0,
+        nearTintFloor: 1.0, landDesatAlpha: ANALYTICAL_LAND_DESAT_ALPHA,
       };
     case "population":
       return {
-        washScale: 0.92,
-        qiEssenceStrength: 0.14,
-        reliefStrength: 0.20,
-        riverStrength: 0.72,
-        roadOverlay: 0.16,
-        dangerOverlay: 0.0,
-        elevTint: 0.0,
-        weaveIntensity: 0.16,
-        nearTintFloor: 1.0,
+        washScale: 0.92, qiEssenceStrength: 0.14, reliefStrength: 0.20, riverStrength: 0.72,
+        roadOverlay: 0.16, dangerOverlay: 0.0, elevTint: 0.0, weaveIntensity: 0.16,
+        nearTintFloor: 1.0, landDesatAlpha: ANALYTICAL_LAND_DESAT_ALPHA,
       };
     case "tax_base":
       return {
-        washScale: 0.92,
-        qiEssenceStrength: 0.14,
-        reliefStrength: 0.20,
-        riverStrength: 0.72,
-        roadOverlay: 0.36,
-        dangerOverlay: 0.0,
-        elevTint: 0.0,
-        weaveIntensity: 0.16,
-        nearTintFloor: 1.0,
+        washScale: 1.0, qiEssenceStrength: 0.14, reliefStrength: 0.18, riverStrength: 0.72,
+        roadOverlay: 0.24, dangerOverlay: 0.0, elevTint: 0.0, weaveIntensity: 0.16,
+        nearTintFloor: 1.0, landDesatAlpha: ANALYTICAL_LAND_DESAT_ALPHA,
       };
     case "great_projects":
       return {
-        washScale: 0.62,
-        qiEssenceStrength: 0.32,
-        reliefStrength: 0.26,
-        riverStrength: 0.70,
-        roadOverlay: 0.20,
-        dangerOverlay: 0.0,
-        elevTint: 0.06,
-        weaveIntensity: 0.36,
-        nearTintFloor: 1.0,
+        washScale: 0.82, qiEssenceStrength: 0.32, reliefStrength: 0.26, riverStrength: 0.70,
+        roadOverlay: 0.20, dangerOverlay: 0.0, elevTint: 0.06, weaveIntensity: 0.36,
+        nearTintFloor: 1.0, landDesatAlpha: ANALYTICAL_LAND_DESAT_ALPHA,
       };
     case "danger_beasts":
       return {
-        washScale: 0.88,
-        qiEssenceStrength: 0.20,
-        reliefStrength: 0.32,
-        riverStrength: 0.65,
-        roadOverlay: 0.0,
-        dangerOverlay: 0.82,
-        elevTint: 0.08,
-        weaveIntensity: 0.24,
-        nearTintFloor: 1.0,
+        washScale: 1.0, qiEssenceStrength: 1.0, reliefStrength: 0.22, riverStrength: 0.72,
+        roadOverlay: 0.0, dangerOverlay: 0.0, elevTint: 0.0, weaveIntensity: 1.0,
+        nearTintFloor: 1.0, landDesatAlpha: ANALYTICAL_LAND_DESAT_ALPHA,
       };
     case "trade_routes":
       return {
-        washScale: 0.72,
-        qiEssenceStrength: 0.10,
-        reliefStrength: 0.22,
-        riverStrength: 0.86,
-        roadOverlay: 0.92,
-        dangerOverlay: 0.0,
-        elevTint: 0.0,
-        weaveIntensity: 0.14,
-        nearTintFloor: 1.0,
+        washScale: 1.0, qiEssenceStrength: 0.10, reliefStrength: 0.18, riverStrength: 0.82,
+        roadOverlay: 1.0, dangerOverlay: 0.0, elevTint: 0.0, weaveIntensity: 0.14,
+        nearTintFloor: 1.0, landDesatAlpha: ANALYTICAL_LAND_DESAT_ALPHA,
       };
     case "diplomatic":
       return {
-        washScale: 0.96,
-        qiEssenceStrength: 0.22,
-        reliefStrength: 0.22,
-        riverStrength: 0.68,
-        roadOverlay: 0.16,
-        dangerOverlay: 0.0,
-        elevTint: 0.0,
-        weaveIntensity: 0.26,
-        nearTintFloor: 1.0,
+        washScale: 0.96, qiEssenceStrength: 0.22, reliefStrength: 0.22, riverStrength: 0.68,
+        roadOverlay: 0.16, dangerOverlay: 0.0, elevTint: 0.0, weaveIntensity: 0.26,
+        nearTintFloor: 1.0, landDesatAlpha: ANALYTICAL_LAND_DESAT_ALPHA,
       };
     case "calamity":
       return {
-        washScale: 0.92,
-        qiEssenceStrength: 0.16,
-        reliefStrength: 0.30,
-        riverStrength: 0.62,
-        roadOverlay: 0.0,
-        dangerOverlay: 0.48,
-        elevTint: 0.06,
-        weaveIntensity: 0.22,
-        nearTintFloor: 1.0,
+        washScale: 0.92, qiEssenceStrength: 0.16, reliefStrength: 0.30, riverStrength: 0.62,
+        roadOverlay: 0.0, dangerOverlay: 0.48, elevTint: 0.06, weaveIntensity: 0.22,
+        nearTintFloor: 1.0, landDesatAlpha: ANALYTICAL_LAND_DESAT_ALPHA,
       };
     case "sect_realms":
     default:
       // v1 draws rivers at 0.9 strength, qi veins/ribbons at full strength, and skips relief multiply on painted land.
       return {
-        washScale: 1.0,
-        qiEssenceStrength: 1.0,
-        reliefStrength: 0.0,
-        riverStrength: 0.90,
-        roadOverlay: 0.0,
-        dangerOverlay: 0.0,
-        elevTint: 0.0,
-        weaveIntensity: 1.0,
-        nearTintFloor: 0.45,
+        washScale: 1.0, qiEssenceStrength: 1.0, reliefStrength: 0.0, riverStrength: 0.90,
+        roadOverlay: 0.0, dangerOverlay: 0.0, elevTint: 0.0, weaveIntensity: 1.0,
+        nearTintFloor: 0.45, landDesatAlpha: 0.0,
       };
   }
 }
 
+const LENS_ALIASES: Readonly<Record<string, MapLensId>> = {
+  geography: "geography", terrain: "geography", biomes: "geography", biome: "geography",
+  qi_density: "qi_density", spirit: "qi_density", qi: "qi_density", density: "qi_density",
+  population: "population",
+  tax_base: "tax_base", production: "tax_base", development: "tax_base", dev: "tax_base", prosperity: "tax_base", wealth: "tax_base",
+  great_projects: "great_projects", works: "great_projects", projects: "great_projects",
+  monuments: "great_projects", wonders: "great_projects", titans_relics: "great_projects",
+  danger_beasts: "danger_beasts", danger: "danger_beasts", beasts: "danger_beasts",
+  qi_danger: "danger_beasts", legacy_ruins: "danger_beasts",
+  trade_routes: "trade_routes", trade: "trade_routes", goods: "trade_routes",
+  economy: "trade_routes", market_auctions: "trade_routes",
+  diplomatic: "diplomatic", diplomatic_war: "diplomatic", wars: "diplomatic",
+  war: "diplomatic", diplomacy: "diplomatic", influence: "diplomatic", travelers: "diplomatic",
+  calamity: "calamity", calamities: "calamity", era: "calamity", live_dramas: "calamity",
+  political: "sect_realms", politics: "sect_realms", sects: "sect_realms", sect_realms: "sect_realms",
+};
+
 /** Normalizes all 10 canonical lens IDs and bidirectional Rust/v1 aliases (`IC-X01` / `RC607-P1-08`). */
 export function normalizeLensId(lens: string): MapLensId {
-  switch (lens.trim().toLowerCase()) {
-    case "geography":
-    case "terrain":
-    case "biomes":
-    case "biome":
-      return "geography";
-    case "qi_density":
-    case "spirit":
-    case "qi":
-      return "qi_density";
-    case "population":
-    case "development":
-    case "dev":
-      return "population";
-    case "tax_base":
-    case "production":
-    case "prosperity":
-    case "wealth":
-      return "tax_base";
-    case "great_projects":
-    case "works":
-    case "projects":
-    case "monuments":
-    case "wonders":
-      return "great_projects";
-    case "danger_beasts":
-    case "danger":
-    case "beasts":
-    case "qi_danger":
-      return "danger_beasts";
-    case "trade_routes":
-    case "trade":
-    case "goods":
-    case "economy":
-      return "trade_routes";
-    case "diplomatic":
-    case "diplomatic_war":
-    case "wars":
-    case "war":
-    case "diplomacy":
-    case "influence":
-    case "travelers":
-      return "diplomatic";
-    case "calamity":
-    case "calamities":
-    case "era":
-      return "calamity";
-    case "political":
-    case "sects":
-    case "sect_realms":
-    default:
-      return "sect_realms";
-  }
+  return LENS_ALIASES[lens.trim().toLowerCase()] ?? "sect_realms";
 }
 
 /** Exact v1 `assets/data/ui_hud.json` `sect_colours` in canonical `great_sect_keys` slot order (1..=7). */
@@ -311,6 +227,19 @@ export const SECT_REALM_PALETTE: readonly RgbNorm[] = [
   [0.659, 0.180, 0.227], // 7. phuong_minh Cinnabar Rose-Crimson
   [0.740, 0.485, 0.560], // 8. Extended slot 8
   [0.415, 0.690, 0.735], // 9. Extended slot 9
+];
+
+/** Exact v1 `assets/data/ui_hud.json` `sect_colours_cb` for default political terrain view in colorblind mode. */
+export const SECT_POLITICAL_PALETTE_CB: readonly RgbNorm[] = [
+  [0.941, 0.816, 0.188], // 1. thien_xu
+  [0.106, 0.310, 0.659], // 2. tung_dao
+  [0.722, 0.290, 0.078], // 3. lac_ha
+  [0.420, 0.580, 0.910], // 4. thinh_vu
+  [0.471, 0.769, 0.961], // 5. bang_tam
+  [0.902, 0.624, 0.000], // 6. thuy_vi
+  [0.306, 0.165, 0.361], // 7. phuong_minh
+  [0.110, 0.071, 0.329], // 8. Extended slot 8
+  [0.361, 0.078, 0.196], // 9. Extended slot 9
 ];
 
 /** CVD-safe Sect Realms palette matching v1 `_SECT_REALM_CARTO_PALETTE_CB` (all 36 pairs CIE Lab dE76 >= 26 under deut & prot). */
@@ -335,7 +264,7 @@ export const SECT_EXT_PALETTE: readonly RgbNorm[] = [
 ];
 
 export const SECT_EXT_PALETTE_CB: readonly RgbNorm[] = [
-  [0.420, 0.480, 0.860],
+  [0.118, 0.118, 0.941],
   [0.860, 0.910, 0.680],
   [0.540, 0.550, 0.675],
   [0.785, 0.490, 0.310],
@@ -346,11 +275,40 @@ export const MINOR_COLOR_CB: RgbNorm = [0.680, 0.680, 0.650];
 
 function lerpRgb(a: RgbNorm, b: RgbNorm, t: number): RgbNorm {
   const k = Math.min(1, Math.max(0, t));
-  return [
-    a[0] + (b[0] - a[0]) * k,
-    a[1] + (b[1] - a[1]) * k,
-    a[2] + (b[2] - a[2]) * k,
-  ];
+  return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+}
+
+/** Exact v1 `map_screen.gd:_build_economy_trade_lens` 4-stop slate -> amber -> emerald -> gold ramp. */
+function economyTradeRamp(norm: number, colorblind: boolean): RgbNorm {
+  const m = Math.min(1, Math.max(0, norm));
+  if (colorblind) {
+    if (m < 0.30) return lerpRgb([0.294, 0.376, 0.451], [0.902, 0.624, 0.000], m / 0.30);
+    if (m < 0.65) return lerpRgb([0.902, 0.624, 0.000], [0.000, 0.620, 0.451], (m - 0.30) / 0.35);
+    return lerpRgb([0.000, 0.620, 0.451], [0.941, 0.894, 0.259], (m - 0.65) / 0.35);
+  }
+  if (m < 0.30) return lerpRgb([0.298, 0.353, 0.408], [0.780, 0.561, 0.208], m / 0.30);
+  if (m < 0.65) return lerpRgb([0.780, 0.561, 0.208], [0.184, 0.620, 0.408], (m - 0.30) / 0.35);
+  return lerpRgb([0.184, 0.620, 0.408], [0.898, 0.729, 0.255], (m - 0.65) / 0.35);
+}
+
+/** Exact v1 `map_screen.gd` Development cream-to-crimson heatmap via `sqrt(norm)`. */
+function developmentRamp(norm: number, colorblind: boolean): RgbNorm {
+  const t = Math.sqrt(Math.min(1, Math.max(0, norm)));
+  return colorblind
+    ? lerpRgb([0.953, 0.902, 0.745], [0.651, 0.251, 0.059], t)
+    : lerpRgb([0.961, 0.902, 0.722], [0.620, 0.122, 0.078], t);
+}
+
+/** Exact v1 `map_screen.gd:_build_qi_danger_lens` olive-gold to emerald-teal Qi fill with cyan peak radiance. */
+function qiDangerFillRamp(qiT: number, colorblind: boolean): RgbNorm {
+  const t = Math.min(1, Math.max(0, qiT));
+  const richCol: RgbNorm = colorblind ? [0.000, 0.620, 0.451] : [0.173, 0.541, 0.427];
+  const rootCol: RgbNorm = colorblind ? [0.337, 0.706, 0.914] : [0.235, 0.651, 0.831];
+  let fill = lerpRgb([0.788, 0.706, 0.447], richCol, t);
+  if (t >= 0.65) {
+    fill = lerpRgb(fill, rootCol, Math.min(0.45, (t - 0.65) * 0.85));
+  }
+  return fill;
 }
 
 function heatRamp(norm: number, lens: MapLensId, colorblind: boolean): RgbNorm {
@@ -365,21 +323,15 @@ function heatRamp(norm: number, lens: MapLensId, colorblind: boolean): RgbNorm {
         ? lerpRgb([0.90, 0.87, 0.78], [0.30, 0.38, 0.74], t)
         : lerpRgb([0.90, 0.87, 0.78], [0.72, 0.34, 0.22], t);
     case "tax_base":
-      return colorblind
-        ? lerpRgb([0.90, 0.87, 0.77], [0.95, 0.82, 0.24], t)
-        : lerpRgb([0.90, 0.87, 0.77], [0.89, 0.68, 0.22], t);
+      return developmentRamp(norm, colorblind);
     case "great_projects":
       return colorblind
         ? lerpRgb([0.91, 0.88, 0.80], [0.92, 0.76, 0.20], t)
         : lerpRgb([0.91, 0.88, 0.80], [0.88, 0.69, 0.24], t);
     case "danger_beasts":
-      return colorblind
-        ? lerpRgb([0.89, 0.86, 0.78], [0.76, 0.26, 0.14], t)
-        : lerpRgb([0.89, 0.86, 0.78], [0.80, 0.22, 0.20], t);
+      return qiDangerFillRamp(norm, colorblind);
     case "trade_routes":
-      return colorblind
-        ? lerpRgb([0.90, 0.87, 0.79], [0.24, 0.52, 0.76], t)
-        : lerpRgb([0.90, 0.87, 0.79], [0.86, 0.66, 0.24], t);
+      return economyTradeRamp(norm, colorblind);
     case "diplomatic":
       return colorblind
         ? lerpRgb([0.88, 0.86, 0.80], [0.36, 0.44, 0.80], t)
@@ -426,12 +378,86 @@ export function collectProjectProvinceIds(
   return ids;
 }
 
+/**
+ * Finds the dominant Great Sect slot (`1..=9`) per region so unclaimed sibling wilderness provinces
+ * (`color_slot === 0` with no distinct `owner_sect_id`) stay contiguous inside their region (`V04 F04`).
+ */
+export function computeRegionMajoritySlots(provinces: readonly MapProvinceCell[]): Map<number, number> {
+  const countsByRegion = new Map<number, Map<number, number>>();
+  for (let i = 0; i < provinces.length; i += 1) {
+    const cell = provinces[i];
+    if (cell === undefined || cell.region_id <= 0 || cell.color_slot < 1 || cell.color_slot > 9) continue;
+    let map = countsByRegion.get(cell.region_id);
+    if (map === undefined) {
+      map = new Map<number, number>();
+      countsByRegion.set(cell.region_id, map);
+    }
+    map.set(cell.color_slot, (map.get(cell.color_slot) ?? 0) + 1);
+  }
+  const out = new Map<number, number>();
+  for (const [regionId, slotCounts] of countsByRegion.entries()) {
+    let bestSlot = 0;
+    let bestCount = 0;
+    let secondCount = 0;
+    for (const [slot, count] of slotCounts.entries()) {
+      if (count > bestCount) {
+        secondCount = bestCount;
+        bestCount = count;
+        bestSlot = slot;
+      } else if (count > secondCount) {
+        secondCount = count;
+      }
+    }
+    if (bestSlot > 0 && bestCount > secondCount) {
+      out.set(regionId, bestSlot);
+    }
+  }
+  return out;
+}
+
+/** Builds shared Great Sect political slot maps (`1..=9`) + per-region majority fallback. */
+export function buildGreatSectSlotMaps(provinces: readonly MapProvinceCell[]): {
+  readonly greatSlotByHolder: Map<string, number>;
+  readonly regionMajority: Map<number, number>;
+} {
+  const greatSlotByHolder = new Map<string, number>();
+  for (let i = 0; i < provinces.length; i += 1) {
+    const cell = provinces[i];
+    if (cell === undefined || cell.color_slot < 1 || cell.color_slot > 9) continue;
+    const owner = cell.owner_sect_id;
+    const regHolder = cell.region_holder_id;
+    if (owner !== null && owner.length > 0 && !greatSlotByHolder.has(owner)) {
+      greatSlotByHolder.set(owner, cell.color_slot);
+    }
+    if (regHolder != null && regHolder.length > 0 && (owner === null || owner.length === 0 || owner === regHolder) && !greatSlotByHolder.has(regHolder)) {
+      greatSlotByHolder.set(regHolder, cell.color_slot);
+    }
+  }
+  return { greatSlotByHolder, regionMajority: computeRegionMajoritySlots(provinces) };
+}
+
+/** Resolves a province's political color slot (Great Sects `1..=9` keep own slot; minor/unclaimed inherit held region). */
+export function resolvePoliticalColorSlot(
+  cell: Pick<MapProvinceCell, "region_id" | "region_holder_id" | "color_slot">,
+  greatSlotByHolder: ReadonlyMap<string, number>,
+  regionMajority: ReadonlyMap<number, number>,
+): number {
+  if (cell.color_slot >= 1 && cell.color_slot <= 9) return cell.color_slot;
+  const regHolder = cell.region_holder_id;
+  if (regHolder != null && regHolder.length > 0) {
+    const holderSlot = greatSlotByHolder.get(regHolder);
+    if (holderSlot !== undefined) return holderSlot;
+  }
+  return regionMajority.get(cell.region_id) ?? cell.color_slot;
+}
+
 /** Resolves the display tint RGB for a single province cell under the active lens. */
 export function resolveProvinceColor(
   cell: MapProvinceCell | undefined,
   lens: MapLensId,
   colorblind: boolean,
   projectProvinceIds?: ReadonlySet<number>,
+  qiNormByProv?: ReadonlyMap<number, number>,
 ): { readonly rgb: RgbNorm; readonly alpha: number } {
   if (cell === undefined) {
     return {
@@ -442,10 +468,18 @@ export function resolveProvinceColor(
   if (lens === "geography") {
     return { rgb: [0.88, 0.84, 0.74], alpha: 0.08 };
   }
-  if (lens === "danger_beasts" || lens === "trade_routes") {
-    // Subtle metric_norm heat tint (0.08..0.28) highlights live Beast Tides / Trade Hubs over DAN1..3 & ROAD (`RC15-7A-P3-01`).
+  if (lens === "trade_routes") {
     const m = Math.min(1, Math.max(0, cell.metric_norm));
-    return { rgb: heatRamp(m, lens, colorblind), alpha: 0.08 + 0.20 * m };
+    return { rgb: economyTradeRamp(m, colorblind), alpha: (0.46 + 0.28 * m) * 0.92 };
+  }
+  if (lens === "danger_beasts") {
+    const rawQi = Math.min(1, Math.max(0, qiNormByProv?.get(cell.id) ?? cell.metric_norm));
+    const qiT = Math.pow(rawQi, 0.85);
+    return { rgb: qiDangerFillRamp(qiT, colorblind), alpha: (0.45 + 0.27 * qiT) * 0.92 };
+  }
+  if (lens === "tax_base") {
+    const m = Math.min(1, Math.max(0, cell.metric_norm));
+    return { rgb: developmentRamp(m, colorblind), alpha: Math.min(0.85, 0.35 + 0.50 * Math.sqrt(m)) };
   }
   if (lens === "diplomatic") {
     // Shade diplomatic state strictly from `metric_norm` (`IC-X01` / `RC607-P1-08`):
@@ -496,7 +530,7 @@ export function resolveProvinceColor(
   }
   const slot = cell.color_slot;
   if (slot >= 1 && slot <= 9) {
-    const pal = colorblind ? SECT_REALM_PALETTE_CB : SECT_REALM_PALETTE;
+    const pal = colorblind ? SECT_POLITICAL_PALETTE_CB : SECT_REALM_PALETTE;
     return { rgb: pal[slot - 1] ?? MINOR_COLOR, alpha: colorblind ? 0.50 : 0.35 };
   }
   // Minor sects and unclaimed lands stay untinted in the default Terrain/political look (v1 parity).
@@ -516,9 +550,11 @@ export function fillProvincePaletteBuffer(
   lens: string,
   colorblind: boolean,
   projectProvinceIds?: ReadonlySet<number>,
+  qiNormByProv?: ReadonlyMap<number, number>,
 ): void {
   const normLens = normalizeLensId(lens);
   const shaderParams = getLensShaderParams(normLens);
+  const slotMaps = normLens === "sect_realms" ? buildGreatSectSlotMaps(provinces) : null;
   buffer.fill(0);
 
   const baseColor = colorblind ? MINOR_COLOR_CB : MINOR_COLOR;
@@ -536,7 +572,12 @@ export function fillProvincePaletteBuffer(
     if (cell === undefined || cell.id < 1 || cell.id >= PALETTE_TEX_WIDTH) {
       continue;
     }
-    const { rgb, alpha } = resolveProvinceColor(cell, normLens, colorblind, projectProvinceIds);
+    const resolvedSlot =
+      slotMaps !== null
+        ? resolvePoliticalColorSlot(cell, slotMaps.greatSlotByHolder, slotMaps.regionMajority)
+        : cell.color_slot;
+    const effectiveCell = resolvedSlot === cell.color_slot ? cell : { ...cell, color_slot: resolvedSlot };
+    const { rgb, alpha } = resolveProvinceColor(effectiveCell, normLens, colorblind, projectProvinceIds, qiNormByProv);
     const off = cell.id * 4;
     buffer[off] = Math.round(rgb[0] * 255);
     buffer[off + 1] = Math.round(rgb[1] * 255);

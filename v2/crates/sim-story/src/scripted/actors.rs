@@ -226,7 +226,11 @@ pub(super) fn branch_marriages_eligible(
     }
     if let Some(ties) = branch.mutations.get("ties_add").and_then(Value::as_array) {
         for t in ties {
-            if t.get("kind").and_then(Value::as_str) == Some("dao_lu") {
+            if t.get("kind")
+                .and_then(Value::as_str)
+                .map(|k| k.strip_prefix("pin_").unwrap_or(k))
+                == Some("dao_lu")
+            {
                 let a_k = t.get("a").and_then(Value::as_str).unwrap_or("");
                 let b_k = t.get("b").and_then(Value::as_str).unwrap_or("");
                 let allow_vow = t

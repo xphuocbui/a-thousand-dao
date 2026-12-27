@@ -3,36 +3,13 @@
 use sim_core::{IdKey, MAX_TABLE_ID, OrdMap, PersonId, SimError, SimResult};
 
 use super::checked_math::{
-    MAX_EXACT_WHOLE_STONES_F64, checked_bounded_f64_add, checked_bounded_f64_sub,
-    checked_counter_add, checked_f64_add, checked_non_player_debit, checked_player_whole_stones,
-    checked_source_balance,
+    MAX_EXACT_WHOLE_STONES_F64, checked_book_cause, checked_bounded_f64_add,
+    checked_bounded_f64_sub, checked_counter_add, checked_non_player_credit,
+    checked_non_player_debit, checked_player_whole_stones, checked_source_balance,
 };
 use super::{Holder, MarketKey, MoneyCause, MoneyLedger, set_counter};
 
 impl MoneyLedger {
-    /// Transfers up to `raw_amount` from `from` to `to` without dropping `from` below `floor`.
-    pub fn transfer_above_floor(
-        &mut self,
-        from: &Holder,
-        to: &Holder,
-        raw_amount: f64,
-        floor: f64,
-        cause: &MoneyCause,
-    ) -> SimResult<f64> {
-        self.check_attached_holder(from)?;
-        self.check_attached_holder(to)?;
-        if !raw_amount.is_finite() || raw_amount <= 0.0 || !floor.is_finite() {
-            return Ok(0.0);
-        }
-        let bal = checked_source_balance(self.balance(from), "transfer_above_floor")?;
-        let available = (bal - floor.max(0.0)).max(0.0);
-        let amt = raw_amount.min(available);
-        if amt <= 0.0 {
-            return Ok(0.0);
-        }
-        self.transfer(from, to, amt, cause)
-    }
-
     /// Pays a batch of NPCs in deterministic slice order from `from`.
     ///
     /// Strictly atomic: validates the entire batch before mutating any balance or book counter.
@@ -54,7 +31,8 @@ impl MoneyLedger {
         let mut sim_avail = checked_source_balance(self.balance(from), "pay_out_npcs")?;
         let mut sim_player_bal = self.player_balance;
         let mut sim_player_net = self.player_net;
-        let mut sim_moved = self.moved.get(cause.as_key()).copied().unwrap_or(0.0);
+        let cause_key = cause.as_key();
+        let mut sim_moved = self.moved.get(cause_key).copied().unwrap_or(0.0);
         let mut sim_npcs: OrdMap<PersonId, f64> = OrdMap::new();
         let mut total = 0.0;
         let mut moved_any = false;
@@ -119,7 +97,8 @@ impl MoneyLedger {
                     .get(&pid)
                     .copied()
                     .unwrap_or_else(|| self.npc_slot(pid));
-                let next_npc = checked_f64_add(cur_npc, actual, "pay_out_npcs destination")?;
+                let next_npc =
+                    checked_non_player_credit(cur_npc, actual, "pay_out_npcs destination")?;
                 sim_npcs.insert(pid, next_npc);
                 if from_is_player {
                     sim_player_bal = next_avail;
@@ -131,7 +110,9 @@ impl MoneyLedger {
                     )?;
                 }
             }
-            sim_moved = checked_f64_add(sim_moved, actual, "pay_out_npcs moved")?;
+            if !cause_key.is_empty() {
+                sim_moved = checked_non_player_credit(sim_moved, actual, "pay_out_npcs moved")?;
+            }
             sim_avail = next_avail;
             total += actual;
             moved_any = true;
@@ -146,7 +127,9 @@ impl MoneyLedger {
             }
             self.player_balance = sim_player_bal;
             self.player_net = sim_player_net;
-            set_counter(&mut self.moved, cause.as_key(), sim_moved);
+            if !cause_key.is_empty() {
+                set_counter(&mut self.moved, cause_key, sim_moved);
+            }
         }
         Ok(total)
     }
@@ -190,13 +173,34 @@ impl MoneyLedger {
         &mut self,
         pool_keys: &[MarketKey],
         count: usize,
-        mut params_at: F,
+        params_at: F,
         mut on_settled: impl FnMut(usize, f64, f64),
         strict: bool,
     ) -> SimResult<(f64, f64, Vec<f64>)>
     where
         F: FnMut(usize) -> (PersonId, usize, f64, f64, f64, f64),
     {
+        let items: Vec<_> = (0..count).map(params_at).collect();
+        if strict {
+            for &(pid, ms_idx, ..) in &items {
+                if pool_keys.get(ms_idx).is_none() {
+                    continue;
+                }
+                if pid.get() > MAX_TABLE_ID {
+                    return Err(SimError::Invariant {
+                        reason: format!("settle batch person id '{pid}' exceeds {MAX_TABLE_ID}"),
+                    });
+                }
+                let purse = self.person_balance(pid);
+                if !purse.is_finite() {
+                    return Err(SimError::Invariant {
+                        reason: format!(
+                            "non-finite purse for '{pid}' in settle_npc_baskets_and_stones_batch: {purse}"
+                        ),
+                    });
+                }
+            }
+        }
         let mut canon_keys: Vec<&MarketKey> = Vec::new();
         let mut ms_to_canon: Vec<usize> = Vec::with_capacity(pool_keys.len());
         for key in pool_keys {
@@ -221,7 +225,7 @@ impl MoneyLedger {
                     let d = pending.get(canon_idx).copied().unwrap_or(0.0);
                     if d > 0.0 {
                         let cur = ledger.pool_balances.get(*key).copied().unwrap_or(0.0);
-                        match checked_f64_add(cur, d, "basket pool settle") {
+                        match checked_non_player_credit(cur, d, "basket pool settle") {
                             Ok(new_bal) => next_pools.push((canon_idx, new_bal)),
                             Err(e) if strict => return Err(e),
                             Err(_) => {}
@@ -265,8 +269,9 @@ impl MoneyLedger {
                 Ok(())
             };
 
-        for i in 0..count {
-            let (pid, ms_idx, raw_cost, raw_floor, raw_s_spend, raw_cap_lt) = params_at(i);
+        for (i, &(pid, ms_idx, raw_cost, raw_floor, raw_s_spend, raw_cap_lt)) in
+            items.iter().enumerate()
+        {
             let Some(pool_key) = pool_keys.get(ms_idx) else {
                 on_settled(i, 0.0, 0.0);
                 continue;
@@ -343,8 +348,16 @@ impl MoneyLedger {
                     0.0
                 };
                 let burned = if burned_want > 0.0 && burned_want.is_finite() {
-                    let res = self.burn(&holder, burned_want, &MoneyCause::Stones);
-                    if strict { res? } else { res.unwrap_or(0.0) }
+                    match self.burn(&holder, burned_want, &MoneyCause::Stones) {
+                        Ok(v) => v,
+                        Err(e) if strict => {
+                            if moved > 0.0 {
+                                on_settled(i, moved, 0.0);
+                            }
+                            return Err(e);
+                        }
+                        Err(_) => 0.0,
+                    }
                 } else {
                     0.0
                 };
@@ -355,6 +368,12 @@ impl MoneyLedger {
             }
             if pid.get() > MAX_TABLE_ID {
                 if strict {
+                    flush_fast(
+                        self,
+                        &mut pending_pool_credits,
+                        &mut fast_baskets,
+                        &mut fast_stones,
+                    )?;
                     return Err(SimError::Invariant {
                         reason: format!("settle batch person id '{pid}' exceeds {MAX_TABLE_ID}"),
                     });
@@ -366,6 +385,12 @@ impl MoneyLedger {
             let purse = self.npc_balances.get(idx).copied().unwrap_or(0.0);
             if !purse.is_finite() {
                 if strict {
+                    flush_fast(
+                        self,
+                        &mut pending_pool_credits,
+                        &mut fast_baskets,
+                        &mut fast_stones,
+                    )?;
                     return Err(SimError::Invariant {
                         reason: format!(
                             "non-finite npc purse for '{pid}' in settle_npc_baskets_and_stones_batch: {purse}"
@@ -389,11 +414,17 @@ impl MoneyLedger {
                 let cur_pending = pending_pool_credits.get(canon_idx).copied().unwrap_or(0.0);
                 let can_credit = checked_non_player_debit(purse, want_paid, "basket npc debit")
                     .and_then(|next_rem| {
-                        let next_pending =
-                            checked_f64_add(cur_pending, want_paid, "basket pool credit")?;
-                        checked_f64_add(cur_pool, next_pending, "basket pool balance")?;
-                        let next_fast =
-                            checked_f64_add(fast_baskets, want_paid, "basket fast_baskets")?;
+                        let next_pending = checked_non_player_credit(
+                            cur_pending,
+                            want_paid,
+                            "basket pool credit",
+                        )?;
+                        checked_non_player_credit(cur_pool, next_pending, "basket pool balance")?;
+                        let next_fast = checked_non_player_credit(
+                            fast_baskets,
+                            want_paid,
+                            "basket fast_baskets",
+                        )?;
                         checked_counter_add(&self.moved, "basket", next_fast, "basket moved")?;
                         Ok((next_rem, next_pending, next_fast))
                     });
@@ -435,8 +466,11 @@ impl MoneyLedger {
             let burned = if burned_want > 0.0 && burned_want.is_finite() {
                 let can_burn = checked_non_player_debit(rem, burned_want, "stones npc debit")
                     .and_then(|next_rem| {
-                        let next_fast =
-                            checked_f64_add(fast_stones, burned_want, "stones fast_stones")?;
+                        let next_fast = checked_non_player_credit(
+                            fast_stones,
+                            burned_want,
+                            "stones fast_stones",
+                        )?;
                         checked_counter_add(&self.burned, "stones", next_fast, "stones burned")?;
                         Ok((next_rem, next_fast))
                     });
@@ -460,6 +494,9 @@ impl MoneyLedger {
                             &mut fast_baskets,
                             &mut fast_stones,
                         )?;
+                        if paid > 0.0 {
+                            on_settled(i, paid, 0.0);
+                        }
                         return Err(e);
                     }
                     Err(_) => 0.0,
@@ -505,7 +542,8 @@ impl MoneyLedger {
         let mut sim_to_bal = self.balance(to);
         let mut sim_player_bal = self.player_balance;
         let mut sim_player_net = self.player_net;
-        let mut sim_moved = self.moved.get(cause.as_key()).copied().unwrap_or(0.0);
+        let cause_key = cause.as_key();
+        let mut sim_moved = self.moved.get(cause_key).copied().unwrap_or(0.0);
         let mut sim_npcs: OrdMap<PersonId, f64> = OrdMap::new();
         let mut total = 0.0;
         let mut moved_any = false;
@@ -572,7 +610,7 @@ impl MoneyLedger {
                     Holder::Npc(dst_pid) => sim_npcs.get(dst_pid).copied().unwrap_or(sim_to_bal),
                     _ => sim_to_bal,
                 };
-                checked_f64_add(cur_dest, actual, "collect_in_npcs destination")?
+                checked_non_player_credit(cur_dest, actual, "collect_in_npcs destination")?
             };
             let next_pnet = if to_is_player && !from_is_player {
                 checked_bounded_f64_add(
@@ -591,7 +629,9 @@ impl MoneyLedger {
             } else {
                 sim_player_net
             };
-            sim_moved = checked_f64_add(sim_moved, actual, "collect_in_npcs moved")?;
+            if !cause_key.is_empty() {
+                sim_moved = checked_non_player_credit(sim_moved, actual, "collect_in_npcs moved")?;
+            }
             if from_is_player {
                 sim_player_bal = next_from;
             } else {
@@ -619,7 +659,9 @@ impl MoneyLedger {
             }
             self.player_balance = sim_player_bal;
             self.player_net = sim_player_net;
-            set_counter(&mut self.moved, cause.as_key(), sim_moved);
+            if !cause_key.is_empty() {
+                set_counter(&mut self.moved, cause_key, sim_moved);
+            }
         }
         Ok(total)
     }
@@ -632,6 +674,7 @@ impl MoneyLedger {
         burns: &[(PersonId, f64)],
         cause: &MoneyCause,
     ) -> SimResult<f64> {
+        checked_book_cause(cause.as_key(), "burn_many_npcs")?;
         for &(pid, amount) in burns {
             if amount.is_finite() && amount > 0.0 && pid.get() > MAX_TABLE_ID {
                 return Err(SimError::Invariant {
@@ -703,7 +746,7 @@ impl MoneyLedger {
             } else {
                 sim_player_net
             };
-            sim_burned = checked_f64_add(sim_burned, actual, "burn_many_npcs burned")?;
+            sim_burned = checked_non_player_credit(sim_burned, actual, "burn_many_npcs burned")?;
             if from_is_player {
                 sim_player_bal = next_from;
             } else {
@@ -723,30 +766,5 @@ impl MoneyLedger {
             set_counter(&mut self.burned, cause.as_key(), sim_burned);
         }
         Ok(total)
-    }
-
-    /// Refunds a deposit to `person_id`, handling detached non-player holders without leaking `M`.
-    pub fn refund_person_deposit(
-        &mut self,
-        person_id: PersonId,
-        amount: f64,
-        source: &Holder,
-        cause: &MoneyCause,
-    ) -> SimResult<f64> {
-        self.check_attached_holder(source)?;
-        if !amount.is_finite() || amount <= 0.0 {
-            return Ok(0.0);
-        }
-        let target = if self.player_id == Some(person_id) {
-            Holder::Player
-        } else {
-            Holder::Npc(person_id)
-        };
-        let avail = checked_source_balance(self.balance(source), "refund_person_deposit")?;
-        let actual = amount.min(avail);
-        if actual <= 0.0 {
-            return Ok(0.0);
-        }
-        self.transfer(source, &target, actual, cause)
     }
 }

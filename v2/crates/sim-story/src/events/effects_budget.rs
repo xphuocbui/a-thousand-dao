@@ -439,12 +439,11 @@ pub(super) fn apply_reveal_place_effect(
             .or_else(|| db.places.iter().find(|(_, pl)| pl.hidden == Some(true)))
             .map(|(_, pl)| pl.id.clone())
     });
-    if let Some(pl_key) = target_pl {
-        if let Some(pl_id) = crate::data_cache::parse_place_id_any(&pl_key)
-            && let Some(pl) = db.places.get_mut(pl_id)
-        {
-            pl.hidden = Some(false);
-        }
+    if let Some(pl_key) = target_pl
+        && let Some(pl_id) = crate::data_cache::parse_place_id_any(&pl_key)
+        && let Some(pl) = db.places.get_mut(pl_id)
+    {
+        pl.hidden = Some(false);
         if let Some(p) = db.people.get_mut(ctx.root_pid) {
             let mut rev = p
                 .extras
@@ -499,4 +498,149 @@ pub(super) fn apply_scar_effect(
         );
     }
     out.lines.push(format!("scar:{target_pl}:{d_density:+.2}"));
+}
+
+/// Applies `tie_weaken`, `tie_end`, and `trait_trigger` custom effects (`RC16-4A-P3-08`).
+pub(super) fn apply_tie_or_trait_trigger(
+    db: &mut WorldDb,
+    ctx: &CustomEffectCtx<'_>,
+    effect_type: &str,
+    payload: &Value,
+    out: &mut ResolveOutcome,
+) {
+    let root_pid = ctx.root_pid;
+    let event = ctx.event;
+    let abs_season = ctx.abs_season;
+    match effect_type {
+        "tie_weaken" => {
+            let kind = payload
+                .get("kind")
+                .and_then(Value::as_str)
+                .unwrap_or("friend");
+            let op = if kind == "debt" {
+                "debt".to_owned()
+            } else {
+                format!("soft_{kind}")
+            };
+            let scope = payload
+                .get("npc_id")
+                .or_else(|| payload.get("npc"))
+                .or_else(|| payload.get("other"))
+                .and_then(Value::as_str)
+                .unwrap_or("npc");
+            let oid = crate::events::resolver::resolve_event_scope(scope, event);
+            let mag = payload
+                .get("delta")
+                .or_else(|| payload.get("amount"))
+                .and_then(Value::as_i64)
+                .unwrap_or(20)
+                .abs();
+            let holder = payload
+                .get("holder")
+                .and_then(Value::as_str)
+                .unwrap_or("npc");
+            if let Ok(other_pid) = oid.parse::<PersonId>()
+                && other_pid != root_pid
+            {
+                let (h_pid, t_pid) = if holder == "player" {
+                    (root_pid, other_pid)
+                } else {
+                    (other_pid, root_pid)
+                };
+                crate::data_cache::enqueue_story_tie_op(
+                    db, &op, h_pid, t_pid, -mag, abs_season, "event",
+                );
+                out.lines.push(format!("tie_weaken:{op}:{oid}"));
+            }
+        }
+        "tie_end" => {
+            let scope = payload
+                .get("npc_id")
+                .or_else(|| payload.get("npc"))
+                .or_else(|| payload.get("other"))
+                .and_then(Value::as_str)
+                .unwrap_or("npc");
+            let oid = crate::events::resolver::resolve_event_scope(scope, event);
+            let holder = payload
+                .get("holder")
+                .and_then(Value::as_str)
+                .unwrap_or("npc");
+            let reason = payload
+                .get("reason")
+                .and_then(Value::as_str)
+                .unwrap_or("parted");
+            if let Ok(other_pid) = oid.parse::<PersonId>()
+                && other_pid != root_pid
+            {
+                let (a_pid, b_pid) = if holder == "player" {
+                    (root_pid, other_pid)
+                } else {
+                    (other_pid, root_pid)
+                };
+                sim_world::ties::enqueue_tie_op(
+                    db,
+                    "end",
+                    a_pid,
+                    b_pid,
+                    json!({
+                        "a": a_pid.to_string(),
+                        "b": b_pid.to_string(),
+                        "reason": reason,
+                        "season": abs_season,
+                    }),
+                );
+                out.lines.push(format!("tie_end:{oid}:{reason}"));
+            }
+        }
+        "trait_trigger" => {
+            let sc = crate::events::resolver::resolve_event_scope(
+                payload
+                    .get("scope")
+                    .and_then(Value::as_str)
+                    .unwrap_or("root"),
+                event,
+            );
+            let tpid = sc.parse::<PersonId>().ok().unwrap_or(root_pid);
+            let trig = payload
+                .get("trigger")
+                .or_else(|| payload.get("id"))
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            if !trig.is_empty() {
+                let cached = crate::data_cache::story_data();
+                let rules = ctx.gd.unwrap_or(&cached.facts.rules);
+                let found = rules.traits.iter().find_map(|(_, _, td)| {
+                    if !matches!(td.category.as_str(), "gained" | "coping") {
+                        return None;
+                    }
+                    let raw = td
+                        .fields
+                        .get("trigger")
+                        .or_else(|| td.fields.get("triggers"))?;
+                    let hit = match raw {
+                        sim_data::DataVal::Str(s) => s == trig,
+                        sim_data::DataVal::List(l) => l.iter().any(|x| x.as_str() == Some(trig)),
+                        _ => false,
+                    };
+                    hit.then(|| (td.id.clone(), td.category.clone()))
+                });
+                if let Some((tid, cat)) = found
+                    && let Some(p) = db.people.get_mut(tpid)
+                {
+                    if cat == "coping" {
+                        let nt = p.npc_traits.get_or_insert_with(Default::default);
+                        nt.coping = Some(sim_data::records_entities::CopingTraitRecord {
+                            id: tid.clone(),
+                            expires: abs_season + 40,
+                            ..Default::default()
+                        });
+                    } else {
+                        crate::data_cache::grant_person_trait(p, &tid, false, None, abs_season);
+                    }
+                    out.lines.push(format!("trait_trigger:{trig}->{tid}"));
+                }
+            }
+        }
+        _ => {}
+    }
 }

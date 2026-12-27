@@ -37,6 +37,11 @@ impl WorldDb {
             id_of: impl Fn(&T) -> &str,
         ) -> SimResult<()> {
             for (k, rec) in map.iter() {
+                if k.is_empty() {
+                    return Err(SimError::SaveCorrupt {
+                        reason: format!("{label} contains empty map key"),
+                    });
+                }
                 let actual = id_of(rec);
                 if actual != k.as_str() {
                     return Err(SimError::SaveCorrupt {
@@ -70,6 +75,11 @@ impl WorldDb {
         check_map("standing", &self.standing, |r| r.id.as_str())?;
         check_map("markets", &self.markets, |r| r.id.as_str())?;
         for (k, rec) in self.markets.iter() {
+            if k == "mk:" {
+                return Err(SimError::SaveCorrupt {
+                    reason: "markets key 'mk:' has empty market key".to_owned(),
+                });
+            }
             check_embedded_id("markets", k, &rec.fields)?;
         }
         check_map("great_projects", &self.great_projects, |r| r.id.as_str())?;
@@ -113,6 +123,11 @@ impl WorldDb {
             }
         }
         for (key, fields) in self.world.extras.iter() {
+            if key.is_empty() {
+                return Err(SimError::SaveCorrupt {
+                    reason: "world.extras contains empty map key".to_owned(),
+                });
+            }
             if key == "pending_event" {
                 // `sim_story::events::pulse::store_pending_event` mirrors a serialized
                 // `LiveEvent` under `world.extras["pending_event"]` whose `"id"` holds
@@ -184,6 +199,13 @@ impl WorldDb {
             });
         }
         self.audit_ledger_parity()?;
+        for &pid in self.hook_dirty_people.keys() {
+            if self.people.get(pid).is_none() {
+                return Err(SimError::Invariant {
+                    reason: format!("hook_dirty_people references missing person '{pid}'"),
+                });
+            }
+        }
         Ok(())
     }
 
@@ -230,16 +252,21 @@ impl WorldDb {
                         expected_prefix: "p",
                         raw: payer.to_owned(),
                     })?;
-                if self.people.get(pid).is_none() {
+                let Some(person) = self.people.get(pid) else {
                     return Err(SimError::Invariant {
                         reason: format!("escrow hold references missing person '{payer}'"),
                     });
-                }
+                };
                 if ledger_pid == Some(pid) {
                     return Err(SimError::Invariant {
                         reason: format!(
                             "active player '{pid}' has non-canonical escrow hold under '{payer}'"
                         ),
+                    });
+                }
+                if !person.alive {
+                    return Err(SimError::Invariant {
+                        reason: format!("escrow hold references dead non-player person '{payer}'"),
                     });
                 }
             } else if payer.starts_with('s') {

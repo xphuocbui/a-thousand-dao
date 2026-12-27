@@ -308,8 +308,16 @@ describe("U03 — Outliner Pins, TurnControls, ToastStack, Onboarding & FocusCom
     assert.equal(UI_COMPACT_WIDTH, 1500);
     assert.equal(UI_HISTORY_MAX, 20);
     assert.equal(UI_PANEL_SHARE, 0.33);
-    assert.equal(UI_WIDTH_OVERRIDE_KINDS["economy"], 0.68);
-    assert.ok(computePanelDrawerWidthPx(1280, "character") <= 1280 - 140);
+    assert.equal(UI_WIDTH_OVERRIDE_KINDS["economy"], 0.46);
+    assert.equal(UI_WIDTH_OVERRIDE_KINDS["world_legends"], 0.62);
+    assert.equal(UI_WIDTH_OVERRIDE_KINDS["character_finder"], 0.70);
+    assert.equal(computePanelDrawerWidthPx(1920, "economy"), 880);
+    assert.equal(computePanelDrawerWidthPx(1920, "inventory"), 980);
+    assert.equal(computePanelDrawerWidthPx(1920, "world_legends"), 1190);
+    assert.equal(computePanelDrawerWidthPx(1920, "character_finder"), 1344);
+    assert.equal(computePanelDrawerWidthPx(1920, "provinces"), 462);
+    assert.equal(computePanelDrawerWidthPx(1920, "provinces", { provinceWorksWingOpen: true }), 832);
+    assert.ok(computePanelDrawerWidthPx(1280, "character") <= 1280 - 132);
     assert.ok(computePanelDrawerWidthPx(1920, "wiki") >= 440);
 
     let fb = makeFrontend();

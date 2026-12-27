@@ -15,19 +15,24 @@ export interface ManagedScene {
   dispose(): void;
 }
 
-const MAX_PIXEL_RATIO = 1.5;
-/** Caps backing store near `2.6M px` so high-DPR Windows displays (e.g. DPR 2.52) stay sharp without blowing VRAM. */
-const MAX_FRAMEBUFFER_PIXELS = 2_600_000;
+/** Maximum WebGL backing-store pixel ratio (`IC-W20-08`: raised 1.5 -> 2.0 for crisp HiDPI art). */
+export const MAX_PIXEL_RATIO = 2.0;
+/** Default framebuffer pixel budget (`IC-W20-08`: 1920x1080 @ 1.5x = 4,665,600 px, < 20 MiB swapchain). */
+export const MAX_FRAMEBUFFER_PIXELS = 4_665_600;
+/** Optional low-VRAM fallback framebuffer pixel budget (`2.6M px`). */
+export const LOW_VRAM_FRAMEBUFFER_PIXELS = 2_600_000;
 
-/** Computes crisp pixel ratio up to 1.5x within the safe `2.6M px` framebuffer pixel budget. */
+/** Computes crisp pixel ratio up to 2.0x within the safe `4.67M px` framebuffer pixel budget. */
 export function pickPixelRatio(
   width: number,
   height: number,
   rawDpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1,
+  lowVram = false,
 ): number {
   const safeDpr = Number.isFinite(rawDpr) && rawDpr > 0 ? rawDpr : 1;
   const area = Math.max(1, width * height);
-  const budgetCap = Math.sqrt(MAX_FRAMEBUFFER_PIXELS / area);
+  const pixelBudget = lowVram ? LOW_VRAM_FRAMEBUFFER_PIXELS : MAX_FRAMEBUFFER_PIXELS;
+  const budgetCap = Math.sqrt(pixelBudget / area);
   return Math.max(1, Math.min(safeDpr, MAX_PIXEL_RATIO, budgetCap));
 }
 
@@ -51,6 +56,28 @@ export interface WebGLHostDeps {
   readonly renderer?: THREE.WebGLRenderer;
 }
 
+const SW_HIGH_RES_PIXEL_BUDGET = 1_500_000;
+const SW_SLOW_FRAME_MS = 40;
+const SW_YIELD_MS = 24;
+
+function detectSoftwareWebGL(renderer: THREE.WebGLRenderer): boolean {
+  try {
+    const gl = renderer.getContext?.();
+    if (gl === undefined || gl === null || typeof gl.getParameter !== "function") return false;
+    const ext = gl.getExtension?.("WEBGL_debug_renderer_info") as {
+      readonly UNMASKED_RENDERER_WEBGL?: number;
+    } | null;
+    const unmasked =
+      ext?.UNMASKED_RENDERER_WEBGL !== undefined
+        ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) ?? "")
+        : "";
+    const basic = String(gl.getParameter(gl.RENDERER) ?? "");
+    return /swiftshader|llvmpipe|software|microsoft basic render/i.test(`${unmasked} ${basic}`);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Single persistent `THREE.WebGLRenderer` + `<canvas>` owner for the lifetime of the app.
  * Blueprint §4.1: WebGLRenderer + GLSL only (no WebGPURenderer, no TSL, no fallback shim).
@@ -65,6 +92,8 @@ export class WebGLHost {
   private activeScope: ResourceScope | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private rafId: number | null = null;
+  private swYieldTimerId: ReturnType<typeof setTimeout> | null = null;
+  private readonly softwareRenderer: boolean;
   private lastFrameMs = 0;
   private elapsedSeconds = 0;
   private contextLostCount = 0;
@@ -93,7 +122,7 @@ export class WebGLHost {
     event.preventDefault();
     this.contextLostCount += 1;
     this.contextLost = true;
-    const wasRunning = this.loopRunning;
+    const wasRunning = this.loopRunning || this.wasLoopRunning;
     this.stopLoop();
     this.wasLoopRunning = wasRunning;
   };
@@ -157,9 +186,10 @@ export class WebGLHost {
         powerPreference: "high-performance",
         preserveDrawingBuffer: false,
       });
+    this.softwareRenderer = detectSoftwareWebGL(this.renderer);
     this.applyPixelRatio(width, height);
     this.renderer.setSize(width, height, false);
-    this.renderer.setClearColor(new THREE.Color(42 / 255, 26 / 255, 18 / 255), 1);
+    this.renderer.setClearColor(new THREE.Color().setRGB(42 / 255, 26 / 255, 18 / 255, THREE.SRGBColorSpace), 1);
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(45, width / Math.max(height, 1), 0.1, 100);
@@ -192,15 +222,20 @@ export class WebGLHost {
     const scope = new ResourceScope();
     this.activeScope = scope;
     this.activeScene = scene;
-    scene.mount(scope, this.scene, this.camera);
+    try {
+      scene.mount(scope, this.scene, this.camera);
+    } catch (err) {
+      this.unmountScene();
+      throw err;
+    }
     this.mountCycleCount += 1;
     this.renderOnce();
   }
 
   /** Unmounts the active scene and deterministically disposes every owned GPU resource. */
   unmountScene(): void {
+    this.stopLoop();
     this.sceneGen += 1;
-    this.loopControlGen += 1;
     const scene = this.activeScene;
     const scope = this.activeScope;
     this.activeScene = null;
@@ -257,9 +292,19 @@ export class WebGLHost {
       }
       const dtSeconds = Math.min(Math.max((nowMs - this.lastFrameMs) / 1000, 0), 0.1);
       this.lastFrameMs = nowMs;
+      const frameStartMs = this.softwareRenderer ? performance.now() : 0;
       this.renderOnce(dtSeconds);
       if (!this.loopRunning || this.disposed || this.contextLost) {
         this.rafId = null;
+        return;
+      }
+      if (this.softwareRenderer && performance.now() - frameStartMs > SW_SLOW_FRAME_MS) {
+        this.rafId = null;
+        this.swYieldTimerId = setTimeout(() => {
+          this.swYieldTimerId = null;
+          if (!this.loopRunning || this.disposed || this.contextLost) return;
+          this.rafId = requestAnimationFrame(tick);
+        }, SW_YIELD_MS);
         return;
       }
       this.rafId = requestAnimationFrame(tick);
@@ -271,6 +316,10 @@ export class WebGLHost {
     this.loopControlGen += 1;
     this.loopRunning = false;
     this.wasLoopRunning = false;
+    if (this.swYieldTimerId !== null) {
+      clearTimeout(this.swYieldTimerId);
+      this.swYieldTimerId = null;
+    }
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -326,7 +375,13 @@ export class WebGLHost {
   private applyPixelRatio(width: number, height: number): void {
     this.viewportW = width;
     this.viewportH = height;
-    const dpr = pickPixelRatio(width, height);
+    let dpr: number;
+    if (this.softwareRenderer) {
+      const area = Math.max(1, width * height);
+      dpr = area > 2_073_600 ? Math.max(0.5, Math.min(1, Math.sqrt(SW_HIGH_RES_PIXEL_BUDGET / area))) : 1;
+    } else {
+      dpr = pickPixelRatio(width, height);
+    }
     if (Math.abs(dpr - this.lastDpr) > 0.001) {
       this.lastDpr = dpr;
       this.renderer.setPixelRatio(dpr);

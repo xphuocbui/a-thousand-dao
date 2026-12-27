@@ -23,15 +23,22 @@ pub struct QuestSummaryDto {
     pub objective: String,
     /// Target place ID for map/place location jump.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub target_place_id: Option<String>,
     /// Target province ID for map/province location jump.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub target_province_id: Option<String>,
     /// Optional completion progress percentage (`0.0..=100.0`).
-    #[serde(default)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub progress_pct: Option<f64>,
     /// Total number of stages in the quest template when known.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub total_stages: Option<u32>,
     /// Canonical kind slug of the active stage (`"deliver"`, `"visit"`, `"fight"`, ...) when known.
     #[serde(default)]
@@ -52,6 +59,7 @@ pub struct QuestBoardSlotDto {
     /// Kind slug.
     pub kind: String,
     /// Reward summary in Linh Thach.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub reward_lt: f64,
     /// Display name of the posting board/place.
     #[serde(default)]
@@ -106,10 +114,13 @@ pub struct TieRowDto {
     /// Primary relation label.
     pub label: String,
     /// Affinity/bond score.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub affinity: f64,
     /// Feud score when present.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub feud_score: f64,
     /// Actual Linh Thach currency debt (`0.0` when absent).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub debt_lt: f64,
     /// True when counterparty is living.
     pub alive: bool,
@@ -117,13 +128,20 @@ pub struct TieRowDto {
     #[serde(default)]
     pub co_residing: bool,
     /// Counterparty age in years when known.
-    #[serde(default)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub target_age: Option<f64>,
     /// True when counterparty is a disciple of the subject person.
     #[serde(default)]
     pub is_disciple: bool,
     /// Dimensionless favour/debt strength (`0.0..=100.0`, distinct from LT currency).
-    #[serde(default)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
     pub debt_strength: f64,
     /// Counterparty's affiliated sect ID when known (`IC-W15-M4-06`).
     #[serde(default)]
@@ -132,6 +150,17 @@ pub struct TieRowDto {
     /// True when pinning this tie conflicts with an existing pinned tie slot.
     #[serde(default)]
     pub has_conflicting_pin: bool,
+    /// True when the counterparty is physically colocated at the same place as the subject (`IC-W16-M1-02`).
+    #[serde(default)]
+    pub colocated: bool,
+    /// Counterparty gender/sex token when known (`IC-W16-M1-10`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub sex: Option<String>,
+    /// Counterparty resolved portrait asset path when available (`IC-W16-M1-10`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub portrait_path: Option<String>,
 }
 
 /// Live relationships view centered on `person_id`.

@@ -223,7 +223,7 @@ fn lowest_herb_for_element(data: &GameData, element: &str) -> Option<String> {
     best.map(|(_, _, k)| k)
 }
 
-fn per_realm_i64(
+pub(super) fn per_realm_i64(
     budgets: &sim_data::EventsBudgetsDef,
     realm: i64,
     key: &str,
@@ -239,22 +239,6 @@ fn per_realm_i64(
         return val;
     }
     fallback[realm.clamp(0, 4) as usize]
-}
-
-fn per_realm_treasures(budgets: &sim_data::EventsBudgetsDef, realm: i64) -> Option<Vec<String>> {
-    let slug = crate::data_cache::realm_index_to_slug(realm);
-    let r_num = realm.clamp(0, 4).to_string();
-    let rmap = budgets
-        .per_realm
-        .get(&slug.to_owned())
-        .or_else(|| budgets.per_realm.get(&r_num))?;
-    let list = rmap.get("treasures")?.as_list()?;
-    Some(
-        list.iter()
-            .filter_map(DataVal::as_str)
-            .map(str::to_owned)
-            .collect(),
-    )
 }
 
 fn budget_default_offset(budgets: &sim_data::EventsBudgetsDef, key: &str, default: i64) -> i64 {
@@ -326,17 +310,29 @@ pub(super) fn grant_event_item(
         [150, 1500, 8000, 60000, 400000],
     ) as f64;
 
+    let g_default = art_cap + art_def_off;
     let grade = payload
         .get("grade")
         .and_then(Value::as_i64)
-        .map(|g| g.clamp(0, art_cap))
         .unwrap_or_else(|| {
-            let off = payload
-                .get("grade_offset")
-                .and_then(Value::as_i64)
-                .unwrap_or(art_def_off);
-            (art_cap + off).clamp(1, art_cap)
-        });
+            g_default
+                + payload
+                    .get("grade_offset")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(0)
+        })
+        .clamp(0, art_cap);
+    if matches!(kind, "beast_egg" | "insect_brood") {
+        return crate::events::effects_creatures::grant_creature_event_item(
+            db,
+            data,
+            rng,
+            owner,
+            kind,
+            payload,
+            (egg_rar_cap, brood_tier_cap),
+        );
+    }
     if kind == "artifact" {
         let explicit_named = payload
             .get("named")
@@ -390,28 +386,32 @@ pub(super) fn grant_event_item(
         }
         return Some(iid);
     }
-    let tier = match kind {
-        "cong_phap" => payload
-            .get("tier")
-            .and_then(Value::as_i64)
-            .map(|t| t.clamp(1, cp_cap))
-            .unwrap_or_else(|| {
-                let off = payload
-                    .get("tier_offset")
-                    .and_then(Value::as_i64)
-                    .unwrap_or(cp_def_off);
-                (cp_cap + off).clamp(1, cp_cap)
-            }),
-        "insect_brood" => {
-            if template_id.is_empty() && brood_tier_cap <= 0 {
-                return None;
-            }
+    let mut tier = match kind {
+        "cong_phap" => {
+            let t_default = cp_cap + cp_def_off;
             payload
                 .get("tier")
                 .and_then(Value::as_i64)
-                .unwrap_or(brood_tier_cap)
-                .clamp(0, brood_tier_cap.max(0))
+                .unwrap_or_else(|| {
+                    t_default
+                        + payload
+                            .get("tier_offset")
+                            .and_then(Value::as_i64)
+                            .unwrap_or(0)
+                })
+                .clamp(0, cp_cap)
         }
+        "talisman" => payload
+            .get("tier")
+            .and_then(Value::as_i64)
+            .or_else(|| {
+                payload
+                    .get("tier_offset")
+                    .and_then(Value::as_i64)
+                    .map(|off| realm + off)
+            })
+            .unwrap_or(realm)
+            .clamp(0, 4),
         _ => payload
             .get("tier")
             .and_then(Value::as_i64)
@@ -436,21 +436,12 @@ pub(super) fn grant_event_item(
         .map(|r| r.clamp(1, kind_rar_cap))
         .unwrap_or(kind_rar_cap);
 
+    // Realm-budget treasure allowlists & pill price caps apply strictly to random/procedural
+    // picks (`template_id.is_empty()`), matching oracle `event_resolver.gd:2319-2330` (`RC17-4A-06`).
     if template_id.is_empty() {
         if kind == "treasure" {
-            let allowed = per_realm_treasures(budgets, realm).unwrap_or_else(|| {
-                if realm <= 0 {
-                    Vec::new()
-                } else {
-                    data.map(|d| {
-                        d.items_treasures
-                            .iter()
-                            .map(|(_, k, _)| k.to_owned())
-                            .collect()
-                    })
-                    .unwrap_or_default()
-                }
-            });
+            let allowed =
+                crate::events::effects_creatures::allowed_treasures_for_realm(budgets, data, realm);
             if allowed.is_empty() {
                 return None;
             }
@@ -469,13 +460,7 @@ pub(super) fn grant_event_item(
             );
             if matches!(
                 kind,
-                "herb"
-                    | "material"
-                    | "pill"
-                    | "cong_phap"
-                    | "talisman"
-                    | "beast_egg"
-                    | "insect_brood"
+                "herb" | "material" | "pill" | "cong_phap" | "talisman"
             ) && pick_opt.is_none()
             {
                 return None;
@@ -486,12 +471,20 @@ pub(super) fn grant_event_item(
     if template_id.is_empty() {
         template_id = kind.to_owned();
     }
+    if kind == "talisman"
+        && let Some(tdef) = data.and_then(|d| d.crafting_talismans.talismans.get_by_key(&template_id))
+        && tdef.fields.get("tier_mode").and_then(DataVal::as_str) == Some("fixed")
+        && let Some(ft) = tdef.fields.get("fixed_tier").and_then(DataVal::as_i64)
+    {
+        tier = ft.clamp(0, 4);
+    }
     let mut named_id: Option<String> = None;
     let mut is_unique: Option<bool> = None;
     if let Some(d) = data
         && let Some(ndef) = d.named_items.get_by_key(&template_id)
     {
-        if ndef.unique {
+        let uniq = is_named_unique(d, ndef);
+        if uniq {
             let already_exists = db.items_by_named().iter().any(|&iid| {
                 db.items
                     .get(iid)
@@ -502,7 +495,7 @@ pub(super) fn grant_event_item(
             }
         }
         named_id = Some(ndef.id.clone());
-        is_unique = Some(ndef.unique);
+        is_unique = Some(uniq);
     }
     let (name, val) = resolve_item_meta(data, kind, &template_id, realm);
     let raw = db.alloc_id("items");
@@ -529,6 +522,14 @@ pub(super) fn grant_event_item(
         .get("bypass_age_cap")
         .and_then(Value::as_bool)
         .unwrap_or(false);
+    let quality = if kind == "pill" {
+        payload
+            .get("quality")
+            .and_then(|v| v.as_i64().or_else(|| v.as_f64().map(|f| f.round() as i64)))
+            .map(|q| Value::Number(q.clamp(0, 3).into()))
+    } else {
+        None
+    };
     let age = payload
         .get("age")
         .and_then(Value::as_f64)
@@ -538,6 +539,7 @@ pub(super) fn grant_event_item(
             let hi = arr.get(1).and_then(Value::as_f64).unwrap_or(lo).max(lo);
             Some((lo + f64::from(rng.randf()) * (hi - lo)).round().max(1.0))
         })
+        .or_else(|| (kind == "herb").then_some(5.0))
         .map(|a| {
             if kind == "herb" && !bypass_age_cap {
                 a.min(herb_age_cap).max(1.0)
@@ -564,6 +566,7 @@ pub(super) fn grant_event_item(
             element,
             age,
             grade: Some(grade),
+            quality,
             rarity: Some(rarity),
             tier: Some(tier),
             qty: Some(qty),

@@ -571,10 +571,12 @@ pub(super) fn apply_dao_glimpse_slip(
             format!("No eligible Ways remain to glimpse with {}.", tdef.name),
         ));
     };
+    let is_fixed_slip = bound_way.is_some();
     ctx.session.pending_way_glimpse = json!({
         "slot_key": slot_key,
         "realm": person_snap.realm_index,
         "source_event": format!("dao_slip:{primary}"),
+        "fixed_offer": is_fixed_slip,
         "way_id": primary,
         "offer": offers,
         "offers": offers,

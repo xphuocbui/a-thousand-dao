@@ -2,8 +2,8 @@
 //! market pulse (`evergreen_world_cycles.gd:1828-1934`, `RC4B-P1-13`).
 
 use serde_json::{Value, json};
-use sim_core::{AuctionId, GodotPcg32, ItemId, OrdMap, PlaceId, gmath};
-use sim_data::{AuctionRecord, ItemRecord};
+use sim_core::{AuctionId, GodotPcg32, ItemId, OrdMap, PersonId, PlaceId, gmath};
+use sim_data::{AuctionRecord, GameData, ItemRecord};
 use sim_rules::text::ProseComposer;
 use sim_state::WorldDb;
 use sim_world::{
@@ -11,6 +11,9 @@ use sim_world::{
     economy::v_appraised,
     tick_ctx::TickCtx,
 };
+
+use crate::events::effects_artifact::{AuthoredArtifactSpec, build_authored_artifact_item};
+use crate::quests::rewards::data_val_to_json;
 
 use super::CYCLE_GRAND_GATHERING;
 use super::select::{is_place_visible_and_open, set_world_flag};
@@ -150,36 +153,42 @@ fn inject_grand_auction_lots(
     };
     let owner_key = auction_owner(&auc_id_str);
     let mut new_lots = Vec::with_capacity(2);
-    const GRAND_LOT_NAMES: [(&str, &str, i64, f64); 2] = [
-        ("Thiên Huyền Bảo Giám", "artifact", 4, 800.0),
-        ("Thái Cổ Linh Châu", "treasure", 5, 1_200.0),
+    let cached = crate::data_cache::get_cached_story_data();
+    let gd: Option<&GameData> = cached.as_deref().map(|c| &c.facts.rules);
+    let mut lot_rng = GodotPcg32::keyed(
+        ctx.seed,
+        &format!("evergreen_grand_lots:{}:{count}", ctx.abs_season),
+    );
+    let lot_specs: [(Option<ItemId>, f64); 2] = [
+        (
+            mint_grand_auction_artifact(
+                db,
+                gd,
+                &mut lot_rng,
+                &owner_key,
+                &auc_id_str,
+                count,
+                800.0,
+            ),
+            800.0,
+        ),
+        (
+            mint_grand_auction_treasure(
+                db,
+                gd,
+                &mut lot_rng,
+                &owner_key,
+                &auc_id_str,
+                count,
+                1_200.0,
+            ),
+            1_200.0,
+        ),
     ];
-    for (slot_i, &(lot_name, item_kind, rarity, base_val)) in GRAND_LOT_NAMES.iter().enumerate() {
-        let Some(iid) = ItemId::from_u32(db.alloc_id("items")) else {
-            break;
+    for (iid_opt, base_val) in lot_specs {
+        let Some(iid) = iid_opt else {
+            continue;
         };
-        let mut i_extras = OrdMap::new();
-        i_extras.insert("evergreen_grand_lot".to_owned(), Value::Bool(true));
-        i_extras.insert("evergreen_cycle_index".to_owned(), json!(count + 1));
-        db.upsert_item(
-            iid,
-            ItemRecord {
-                id: iid.to_string(),
-                owner_id: Some(owner_key.clone()),
-                kind: Some(item_kind.to_owned()),
-                name: Some(format!("{lot_name} #{}", count + 1 + slot_i as u32)),
-                rarity: Some(rarity),
-                tier: Some(3),
-                grade: Some(3),
-                qty: Some(1.0),
-                value: Some(base_val),
-                consigned: Some(true),
-                consignor_id: Some(String::new()),
-                consigned_auction_id: Some(auc_id_str.clone()),
-                extras: i_extras,
-                ..ItemRecord::default()
-            },
-        );
         let v_app = db
             .items
             .get(iid)
@@ -219,6 +228,185 @@ fn inject_grand_auction_lots(
         0
     };
     (auc_id_str, total_lots)
+}
+
+/// Mints a real stat-bearing artifact lot for Evergreen Grand Auctions (`RC16-4B-P3-02` `[P1-Impact]`).
+fn mint_grand_auction_artifact(
+    db: &mut WorldDb,
+    gd: Option<&GameData>,
+    rng: &mut GodotPcg32,
+    owner_key: &str,
+    auc_id_str: &str,
+    count: u32,
+    floor_val: f64,
+) -> Option<ItemId> {
+    let tmp_owner = PersonId::from_u32(1)?;
+    let spec = AuthoredArtifactSpec {
+        tier: Some(3),
+        grade: Some(3),
+        ..AuthoredArtifactSpec::default()
+    };
+    let iid = build_authored_artifact_item(db, gd, rng, tmp_owner, &spec, 3)?;
+    let _ = db.set_item_owner(iid, Some(owner_key.to_owned()));
+    if let Some(it) = db.items.get_mut(iid) {
+        it.rarity = Some(4);
+        it.value = Some(it.value.unwrap_or(0.0).max(floor_val));
+        it.consigned = Some(true);
+        it.consignor_id = None;
+        it.consigned_auction_id = Some(auc_id_str.to_owned());
+        it.extras
+            .insert("evergreen_grand_lot".to_owned(), Value::Bool(true));
+        it.extras
+            .insert("evergreen_cycle_index".to_owned(), json!(count + 1));
+    }
+    Some(iid)
+}
+
+/// Mints a real template-backed high-rarity treasure lot for Evergreen Grand Auctions (`RC16-4B-P3-02` `[P1-Impact]`).
+fn mint_grand_auction_treasure(
+    db: &mut WorldDb,
+    gd: Option<&GameData>,
+    rng: &mut GodotPcg32,
+    owner_key: &str,
+    auc_id_str: &str,
+    count: u32,
+    floor_val: f64,
+) -> Option<ItemId> {
+    let iid = ItemId::from_u32(db.alloc_id("items"))?;
+    let picked = gd.and_then(|d| {
+        let all: Vec<_> = d.items_treasures.iter().map(|(_, _, tr)| tr).collect();
+        if all.is_empty() {
+            return None;
+        }
+        let high: Vec<_> = all.iter().copied().filter(|tr| tr.rarity >= 4).collect();
+        let pool = if high.is_empty() { all } else { high };
+        Some(pool[rng.rand_bounded(pool.len() as u32) as usize].clone())
+    });
+    let mut i_extras = OrdMap::new();
+    i_extras.insert("evergreen_grand_lot".to_owned(), Value::Bool(true));
+    i_extras.insert("evergreen_cycle_index".to_owned(), json!(count + 1));
+    let (tpl_id, name, rarity, effects, val) = if let Some(tr) = picked {
+        let eff_map: serde_json::Map<String, Value> = tr
+            .effect
+            .iter()
+            .map(|(k, v)| (k.clone(), data_val_to_json(v)))
+            .collect();
+        let eff_val = (!eff_map.is_empty()).then_some(Value::Object(eff_map));
+        (
+            Some(tr.id),
+            tr.name,
+            i64::from(tr.rarity.max(4)),
+            eff_val,
+            tr.base_value.max(floor_val),
+        )
+    } else {
+        (
+            None,
+            format!("Thái Cổ Linh Châu #{}", count + 2),
+            5,
+            None,
+            floor_val,
+        )
+    };
+    db.upsert_item(
+        iid,
+        ItemRecord {
+            id: iid.to_string(),
+            owner_id: Some(owner_key.to_owned()),
+            kind: Some("treasure".to_owned()),
+            template_id: tpl_id,
+            name: Some(name),
+            rarity: Some(rarity),
+            tier: Some(3),
+            grade: Some(3),
+            effects,
+            qty: Some(1.0),
+            value: Some(val),
+            consigned: Some(true),
+            consignor_id: None,
+            consigned_auction_id: Some(auc_id_str.to_owned()),
+            extras: i_extras,
+            ..ItemRecord::default()
+        },
+    );
+    Some(iid)
+}
+
+/// Mints a real stat-bearing, localized Great Sect Tournament champion medallion (`RC16-4B-P3-02` `[P1-Impact]`).
+pub(super) fn mint_tournament_champion_relic(
+    db: &mut WorldDb,
+    player_id: PersonId,
+    player_realm: i64,
+    host_sect_id: &str,
+    host_sect_name: &str,
+    cycle_index: u64,
+    year: i32,
+) -> String {
+    let player_name = db
+        .people
+        .get(player_id)
+        .map_or_else(|| player_id.to_string(), |p| p.name.clone());
+    let cached = crate::data_cache::get_cached_story_data();
+    let gd: Option<&GameData> = cached.as_deref().map(|c| &c.facts.rules);
+    let seed = db
+        .world
+        .w_meta
+        .as_ref()
+        .and_then(|m| m.get("seed"))
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let mut rng = GodotPcg32::keyed(
+        seed,
+        &format!("eg_trn_relic:{player_id}:{cycle_index}:{year}"),
+    );
+    let tier = player_realm.clamp(0, 4);
+    let grade = (1 + tier / 2).min(2);
+    let name_en = format!("Champion Medallion — {host_sect_name}");
+    let name_vi = format!("Khôi Thủ Lệnh Bài — {host_sect_name}");
+    let spec = AuthoredArtifactSpec {
+        tier: Some(tier),
+        grade: Some(grade),
+        name_en: Some(&name_en),
+        name_vi: Some(&name_vi),
+        ..AuthoredArtifactSpec::default()
+    };
+    let Some(iid) = build_authored_artifact_item(db, gd, &mut rng, player_id, &spec, tier) else {
+        return String::new();
+    };
+    let floor_val = 120.0 * (1.0 + tier as f64);
+    if let Some(it) = db.items.get_mut(iid) {
+        it.name = Some(name_en);
+        it.name_key = Some("ui.evergreen.tournament_relic_name".to_owned());
+        it.name_params = Some(json!({ "host": host_sect_name }));
+        it.value = Some(it.value.unwrap_or(0.0).max(floor_val));
+        it.extras
+            .insert("tournament_relic".to_owned(), Value::Bool(true));
+        it.extras
+            .insert("tournament_cycle_index".to_owned(), json!(cycle_index));
+        it.extras.insert("tournament_year".to_owned(), json!(year));
+        it.extras.insert(
+            "tournament_host_sect_id".to_owned(),
+            Value::String(host_sect_id.to_owned()),
+        );
+        let prov = format!(
+            "Awarded to {player_name} as Champion of the {host_sect_name} Great Sect Tournament (Year {year})."
+        );
+        let prov_params = json!({ "actor": player_name, "host": host_sect_name, "year": year });
+        it.extras
+            .insert("provenance".to_owned(), Value::String(prov));
+        it.extras.insert(
+            "provenance_key".to_owned(),
+            Value::String("ui.evergreen.tournament_relic_provenance".to_owned()),
+        );
+        it.extras
+            .insert("provenance_params".to_owned(), prov_params.clone());
+        it.extras.insert(
+            "text_key".to_owned(),
+            Value::String("ui.evergreen.tournament_relic_provenance".to_owned()),
+        );
+        it.extras.insert("text_params".to_owned(), prov_params);
+    }
+    iid.to_string()
 }
 
 /// Resolves the host market sect ID (`"s<N>"`) for a Grand Auction venue (`IC-W15-M2-09`, `RC15-4B-P3-09`).

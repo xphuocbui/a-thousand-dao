@@ -124,14 +124,24 @@ pub struct HeirCandidateDto {
     /// Realm index (`0..=4`).
     pub realm_index: i32,
     /// Age in years.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub age: f64,
     /// Optional sect name.
     pub sect_name: Option<String>,
     /// Inherited Linh Thach estimate.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub estate_lt: f64,
     /// Karma required to succeed into this heir.
     #[serde(default)]
     pub karma_cost: i32,
+    /// Candidate gender/sex token when known (`IC-W16-M1-10`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub sex: Option<String>,
+    /// Candidate resolved portrait asset path when available (`IC-W16-M1-10`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub portrait_path: Option<String>,
 }
 
 /// Live Succession / Life-End summary view.
@@ -147,6 +157,7 @@ pub struct SuccessionDetailView {
     /// Active or fallen character display name.
     pub person_name: String,
     /// Final or current age.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub age: f64,
     /// Peak realm index reached.
     pub peak_realm_index: i32,
@@ -155,6 +166,7 @@ pub struct SuccessionDetailView {
     /// Number of past lives recorded in this lineage.
     pub past_lives_count: u32,
     /// Estimated estate value in Linh Thach.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub estate_lt: f64,
     /// Eligible heirs.
     pub heirs: Vec<HeirCandidateDto>,
@@ -202,6 +214,7 @@ pub struct TribulationDetailView {
     /// Total strike waves expected.
     pub strike_waves: u32,
     /// Estimated survival chance (`0.0..=1.0`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub survival_estimate: f64,
     /// True when a tribulation is currently pending or active.
     pub pending: bool,
@@ -214,6 +227,9 @@ pub struct TribulationDetailView {
     /// Count of owned Pha Canh talismans available for breakthrough defense.
     #[serde(default)]
     pub pha_canh_count: u32,
+    /// True when Cap #23 Burn Life is available for this breakthrough (`IC-W16-M1-01`).
+    #[serde(default)]
+    pub burn_life_available: bool,
 }
 
 /// Single Codex / Thien Thu entry row.
@@ -245,9 +261,22 @@ pub struct PastLifeDto {
     /// Peak realm label.
     pub peak_realm: String,
     /// Lifespan in years.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub years_lived: f64,
     /// Cause of death or retirement.
     pub ending: String,
+}
+
+/// Structured achievement row for Web Codex & Desktop Steam sync (`IC-W16-M1-09`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct CodexAchievementDto {
+    /// Canonical ASCII achievement ID from `meta_achievements.json`.
+    pub id: String,
+    /// Localized display title.
+    pub name: String,
+    /// True when unlocked.
+    pub unlocked: bool,
 }
 
 /// Live Codex / Achievements / Karmic Carryover state view.
@@ -260,7 +289,7 @@ pub struct CodexStateView {
     pub discovered_count: u32,
     /// Total catalog entries count.
     pub total_count: u32,
-    /// Milestone achievement labels unlocked.
+    /// Legacy milestone achievement labels (retained for backward compatibility).
     pub achievements: Vec<String>,
     /// Unlocked origin IDs carried across runs.
     pub unlocked_origins: Vec<String>,
@@ -271,6 +300,9 @@ pub struct CodexStateView {
     /// Total number of achievements in the Codex catalog.
     #[serde(default)]
     pub achievements_total: u32,
+    /// Structured achievement catalog rows with canonical ASCII IDs and unlock state (`IC-W16-M1-09`).
+    #[serde(default)]
+    pub achievement_rows: Vec<CodexAchievementDto>,
 }
 
 /// Choice option attached to a pending narrative event modal.

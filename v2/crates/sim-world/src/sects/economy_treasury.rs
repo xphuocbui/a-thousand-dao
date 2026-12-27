@@ -609,9 +609,9 @@ pub fn treasury_stock_for(
         out.push(make_treasury_entry(&entry_ctx, out.len(), mat));
     }
 
-    // Slot 4: Breakthrough sub-ingredient (never breakthrough main herbs).
+    // Slot 4: Breakthrough sub-ingredient (never breakthrough main herbs; dedup against `used_herbs`).
     if out.len() < target_slots {
-        let bt_pool: Vec<(&BreakthroughSubSpec, &HerbDef)> = tcfg
+        let bt_all: Vec<(&BreakthroughSubSpec, &HerbDef)> = tcfg
             .breakthrough_sub_ingredients
             .iter()
             .filter(|bd| !barred_bt.contains_key(&bd.herb_id) && bd.min_institutions <= inst_lv)
@@ -622,6 +622,16 @@ pub fn treasury_stock_for(
                     .map(|h| (bd, h))
             })
             .collect();
+        let bt_dedup: Vec<(&BreakthroughSubSpec, &HerbDef)> = bt_all
+            .iter()
+            .copied()
+            .filter(|(bd, _)| !used_herbs.contains_key(&bd.herb_id))
+            .collect();
+        let bt_pool = if !bt_dedup.is_empty() {
+            bt_dedup
+        } else {
+            bt_all
+        };
         if !bt_pool.is_empty() {
             let (chosen_b, hdef) = bt_pool[(rng.randi() as usize) % bt_pool.len()];
             used_herbs.insert(chosen_b.herb_id.clone(), true);

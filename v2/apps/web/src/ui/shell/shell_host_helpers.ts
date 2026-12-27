@@ -1,7 +1,7 @@
 /**
  * Extracted helper definitions & route loader hook for `ShellWindowHosts.tsx`.
- * Keeps `ShellWindowHosts.tsx` compact and provides the single canonical hotkey map
- * shared by `WindowIconRail`, `ShellWindowHosts`, and `use_shell_hotkeys`.
+ * Keeps `ShellWindowHosts.tsx` compact and provides the single canonical hotkey map,
+ * host frame/layout kind sets (`IC-W20-04`), and localized static window titles.
  */
 
 import { useEffect, useState, type ComponentType } from "react";
@@ -11,6 +11,30 @@ import type { UiLang } from "../components/panel_styles.js";
 import { windowRegistry, type WindowRouteProps } from "./window_registry.js";
 
 const RAW_TOKEN_RE = /\{[A-Za-z_][A-Za-z0-9_]*\}/;
+
+/** Side-panel kinds that render their own custom outer frame instead of `frame_window` + parchment padding (`IC-W20-04`). */
+export const CUSTOM_FRAME_KINDS: ReadonlySet<string> = new Set(["world_legends"]);
+
+/** Side-panel kinds whose body uses `display: flex; flex-direction: column; overflow: hidden` so internal split panes avoid double-scroll (`IC-W20-04`). */
+export const FLEX_FILL_KINDS: ReadonlySet<string> = new Set([
+  "wiki",
+  "quests",
+  "news",
+  "codex",
+  "rankings",
+  "character_finder",
+  "sect",
+  "inventory",
+  "beasts",
+  "market",
+  "barter",
+]);
+
+/** Full-screen kinds that own their own top bar / full viewport and omit `FullScreenTopBar` (`IC-W20-03`). */
+export const NO_FULLSCREEN_HEADER_KINDS: ReadonlySet<string> = new Set([
+  "dao_do",
+  "fight",
+]);
 
 interface FullScreenTitleSpec {
   readonly l10nKey?: string;
@@ -28,30 +52,41 @@ export const FULL_SCREEN_TITLES: Readonly<Record<string, FullScreenTitleSpec>> =
     zh_CN: "拍卖行",
   },
   barter: { en: "Barter", vi: "Trao Đổi", zh_CN: "以物易物" },
-  beasts: { en: "Beasts & Insects", vi: "Linh Thú & Trùng", zh_CN: "灵兽灵虫" },
+  beasts: {
+    en: "Companions — Spirit Beasts & Spirit Insects",
+    vi: "Đồng Hành — Linh Thú & Linh Trùng",
+    zh_CN: "灵兽与灵虫",
+  },
   character: { en: "Character", vi: "Nhân Vật", zh_CN: "人物" },
   character_finder: { en: "Character Finder", vi: "Tìm Nhân Vật", zh_CN: "寻人" },
-  codex: { en: "Codex", vi: "Điển Tịch", zh_CN: "图鉴" },
+  codex: { en: "Codex: Recipes", vi: "Điển Tịch: Đan Phương", zh_CN: "图鉴：丹方" },
   dao_do: { l10nKey: "ui.dao_do.ao_o", en: "Đạo Đồ", vi: "Đạo Đồ", zh_CN: "道图" },
-  economy: { en: "Economy", vi: "Kinh Tế", zh_CN: "经济" },
+  economy: {
+    en: "World Economy · Trade Goods",
+    vi: "Kinh Tế Thế Giới · Hàng Hóa",
+    zh_CN: "世界经济 · 商贸",
+  },
   fight: { en: "Fight Arena", vi: "Đấu Pháp Trường", zh_CN: "斗法场" },
   inventory: { en: "Inventory", vi: "Hành Trang", zh_CN: "行囊" },
   market: { en: "Market", vi: "Phường Thị", zh_CN: "坊市" },
-  news: { en: "News", vi: "Tin Tức", zh_CN: "消息" },
+  news: { en: "News & Chronicles", vi: "Tin Tức & Biên Niên", zh_CN: "消息与编年" },
   places: { en: "Places", vi: "Địa Điểm", zh_CN: "地点" },
   provinces: { en: "Provinces", vi: "Châu Quận", zh_CN: "州郡" },
   quests: { en: "Quests", vi: "Nhiệm Vụ", zh_CN: "任务" },
   rankings: { en: "Rankings", vi: "Bảng Xếp Hạng", zh_CN: "排行" },
   refining: {
-    l10nKey: "ui.places.artifact_refining",
-    en: "Artifact Refining",
-    vi: "Luyện Bảo",
-    zh_CN: "炼宝",
+    en: "Artifact Refining Workbench (Khí Đạo)",
+    vi: "Lò Luyện Bảo (Khí Đạo)",
+    zh_CN: "炼宝工坊（器道）",
   },
   relationships: { en: "Relationships", vi: "Quan Hệ", zh_CN: "关系" },
   sect: { en: "Sect", vi: "Tông Môn", zh_CN: "宗门" },
   succession: { en: "Succession", vi: "Luân Hồi Kế Thừa", zh_CN: "轮回传承" },
-  talismans: { l10nKey: "ui.dyn.talismans", en: "Talismans", vi: "Phù lục", zh_CN: "符箓" },
+  talismans: {
+    en: "Talisman Desk (Phù Đạo Workbench)",
+    vi: "Án Vẽ Phù (Phù Đạo)",
+    zh_CN: "画符案台（符道）",
+  },
   tribulation: {
     l10nKey: "ui.dyn.heavenly_tribulation",
     en: "Heavenly Tribulation",
@@ -62,7 +97,7 @@ export const FULL_SCREEN_TITLES: Readonly<Record<string, FullScreenTitleSpec>> =
   world_legends: { en: "World Legends", vi: "Truyền Kỳ", zh_CN: "世间传说" },
 };
 
-/** Resolves a localized display title for a full-screen route kind (never raw snake_case). */
+/** Resolves a localized display title for a window or full-screen route kind (never raw snake_case). */
 export function resolveFullScreenTitle(
   kind: string,
   locale: UiLang,

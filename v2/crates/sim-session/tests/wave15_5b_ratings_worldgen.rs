@@ -101,10 +101,15 @@ fn give(host: &mut SimHost, owner: PersonId, mut fields: Value) -> TestRes<ItemI
 fn rc15_5b_05_19_mortal_ratings_run_every_season_and_reach_rated() -> TestRes {
     let gd = shared_gd()?;
     let mut watcher = y200(true)?;
+    // RC16-5B-07: first observer tick pins `observer_rating_anchor` and rates; next tick is idle.
     watcher.step_with_observer(true, "observer", None);
-    assert_eq!(watcher.season(), 1);
+    assert!(
+        !watcher.session().rating_pending.panels.is_empty(),
+        "anchor observer season must plan a batch"
+    );
+    watcher.step_with_observer(true, "observer", None);
     let idle = &watcher.session().rating_pending.panels;
-    assert!(idle.is_empty(), "observers only rate in Winter");
+    assert!(idle.is_empty(), "off-stride observer season must stay idle");
 
     let mut host = y200(false)?;
     host.db_mut().ratings.clear();
@@ -205,16 +210,14 @@ struct Draw {
     talisman: Option<ItemRecord>,
 }
 
-/// Living cost of the season every turn verb also steps, on top of the ink.
-const SEASON_COST: f64 = 10.0;
-
-/// Draws one Tier-2 Fireball Talisman from a clean bag at `phu_luc` level 5.
-fn draw(host: &mut SimHost, pid: PersonId) -> TestRes<Draw> {
+/// Draws one Tier-2 Fireball Talisman from a clean bag at `phu_luc` level 5, subtracting
+/// `works_upkeep` (`RC17-5B-07` Layer-1 `talisman_altar` seasonal upkeep) from the season purse delta.
+fn draw(host: &mut SimHost, pid: PersonId, works_upkeep: f64) -> TestRes<Draw> {
     for iid in host.db().items_by_owner(&pid.to_string()).to_vec() {
         host.db_mut().remove_item(iid);
     }
     let mat = json!({
-        "kind": "material", "qty": 3.0, "value": 500.0, "rarity": 4, "origin_market": "mk_w15"
+        "kind": "material", "element": "hoa", "qty": 3.0, "value": 500.0, "rarity": 4, "origin_market": "mk_w15"
     });
     give(host, pid, mat)?;
     let cause = MoneyCause::Custom("test".to_owned());
@@ -235,9 +238,29 @@ fn draw(host: &mut SimHost, pid: PersonId) -> TestRes<Draw> {
     let bag = db.items_by_owner(&pid.to_string()).iter();
     let mut bag = bag.filter_map(|&i| db.items.get(i));
     Ok(Draw {
-        ink: purse - db.ledger.balance(&Holder::Player) - SEASON_COST,
+        ink: purse - db.ledger.balance(&Holder::Player) - works_upkeep,
         talisman: bag.find(|i| i.kind.as_deref() == Some("talisman")).cloned(),
     })
+}
+
+/// Computes expected `RC17-5B-07` Layer-1 `talisman_altar` seasonal upkeep (`ceil(12 * lv * (1 - tho_cut))`).
+fn altar_upkeep(host: &SimHost, pid: PersonId, level: i64, dormant: bool) -> f64 {
+    if dormant || level <= 0 {
+        return 0.0;
+    }
+    let tho = host
+        .db()
+        .people
+        .get(pid)
+        .map(|p| {
+            sim_rules::character::LinhCan::from_person(p)
+                .purity("tho")
+                .max(0.0)
+        })
+        .unwrap_or(0.0);
+    let cut = (tho * 0.004).clamp(0.0, 0.9);
+    let raw = sim_core::gmath::snappedf(12.0 * (level as f64) * (1.0 - cut), 0.000_001);
+    if raw > 0.0 { raw.ceil().max(1.0) } else { 0.0 }
 }
 
 /// `RC15-5B-08` (P1), `-16`, `-17` (P2), `-28` (P3): only the `talisman_altar` home work discounts
@@ -271,28 +294,39 @@ fn rc15_5b_08_16_17_28_talisman_altar_calligrapher_yield_origin_and_mastery_cap(
     };
 
     altar(&mut host, 0, false)?;
-    let plain = draw(&mut host, pid)?.ink;
+    let plain = draw(&mut host, pid, 0.0)?.ink;
     assert!(plain > 0.0);
     person(&mut host, pid)?.formations = Some(json!({"thanh_mac_phu": 5}));
-    assert_eq!(draw(&mut host, pid)?.ink, plain, "a formation is no altar");
+    assert_eq!(
+        draw(&mut host, pid, 0.0)?.ink,
+        plain,
+        "a formation is no altar"
+    );
     person(&mut host, pid)?.formations = Some(json!({}));
     altar(&mut host, 3, false)?;
-    let cut = draw(&mut host, pid)?.ink;
+    let lv3_upkeep = altar_upkeep(&host, pid, 3, false);
+    assert!(lv3_upkeep > 0.0, "RC17-5B-07 bills active talisman_altar");
+    let cut = draw(&mut host, pid, lv3_upkeep)?.ink;
     // d = 3 x 0.03 cuts 0.5d / (d + 0.5) = 7.6% of the ink.
     let want = plain * (1.0 - 0.5 * 0.09 / 0.59);
     assert!((cut - want).abs() <= 1.0, "{plain} -> {cut}, not {want}");
     altar(&mut host, 3, true)?;
-    assert_eq!(draw(&mut host, pid)?.ink, plain, "a dormant altar is off");
+    assert_eq!(
+        draw(&mut host, pid, 0.0)?.ink,
+        plain,
+        "a dormant altar is off"
+    );
 
     // (calligrapher, altar level) -> distinct ink burnt on failure, distinct yields on success.
     let mut sample = |calligrapher: bool, level: i64| -> TestRes<(Vec<f64>, BTreeSet<i64>)> {
         altar(&mut host, level, false)?;
+        let upkeep = altar_upkeep(&host, pid, level, false);
         let lifestyle = calligrapher.then_some("calligrapher");
         person(&mut host, pid)?.npc_traits =
             Some(serde_json::from_value(json!({ "lifestyle": lifestyle }))?);
         let (mut burnt, mut yields) = (Vec::new(), BTreeSet::new());
         for _ in 0..12 {
-            let d = draw(&mut host, pid)?;
+            let d = draw(&mut host, pid, upkeep)?;
             let Some(t) = d.talisman else {
                 burnt.push(d.ink);
                 continue;
@@ -342,7 +376,7 @@ fn draw_setup(host: &mut SimHost, pid: PersonId, level: i64, xp: f64) -> TestRes
     give(
         host,
         pid,
-        json!({"kind": "material", "qty": 1.0, "value": 50.0, "rarity": 2}),
+        json!({"kind": "material", "element": "hoa", "qty": 1.0, "value": 50.0, "rarity": 2}),
     )?;
     let cause = MoneyCause::Custom("test".to_owned());
     host.db_mut().ledger.mint(&Holder::Player, 500.0, &cause)?;
@@ -460,7 +494,8 @@ fn rc15_5b_13_29_headline_masking_prose_gates_and_pool_cover() -> TestRes {
     let lines = lines.map(str::to_owned);
     let st = compute_headline_stats_masked(&lines, &names);
     assert_eq!(st.distinct_stems, 1);
-    assert!((st.exact_dup_ratio - 2.0 / 3.0).abs() < 1e-9);
+    // RC16-5B-05: exact duplicates are keyed on unmasked normalized headlines (2 of 3 are "zhang slew the foe").
+    assert!((st.exact_dup_ratio - 1.0 / 3.0).abs() < 1e-9);
 
     let cfg = SoakConfig {
         seeds: 1,

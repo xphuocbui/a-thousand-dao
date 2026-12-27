@@ -8,7 +8,7 @@
 
 import { shouldSuppressHotkey } from "../../ui/input/input_guards.js";
 import type { ResourceScope } from "../resource_scope.js";
-import { DRAG_THRESHOLD_PX, type MapCameraController } from "./map_camera.js";
+import { DRAG_THRESHOLD_PX, MAP_ZOOM_STEP_FACTOR, type MapCameraController } from "./map_camera.js";
 import { MAP_LENSES, type MapLensId } from "./map_palettes.js";
 
 /** Global event requesting a fresh context-menu hit-test at viewport coordinates after outside RMB. */
@@ -19,9 +19,9 @@ export interface MapContextRepickDetail {
   readonly clientY: number;
 }
 
-/** DOM blockers that suppress campaign-map hotkeys & arrow panning (`RC607-P2-01` / `IC-M4-01`). */
+/** DOM blockers that suppress campaign-map hotkeys & arrow panning (`RC607-P2-01` / `IC-M4-01` / `W22-WEB-P1-01`). */
 export const MODAL_BLOCKER_SELECTOR =
-  '[role="dialog"], [role="alertdialog"], [role="menu"], [data-testid="settings-modal"], [data-testid="full-screen-host"]';
+  '[role="dialog"]:not([aria-modal="false"]), [role="alertdialog"], [role="menu"], [data-testid="settings-modal"], [data-testid="full-screen-host"]';
 
 /** Window after `pointerup(button=2)` within which a right-drag suppresses Windows/Linux `contextmenu` (`RC607-P1-04`). */
 const RIGHT_DRAG_SUPPRESS_WINDOW_MS = 250;
@@ -169,8 +169,9 @@ export function bindMapCanvasEvents(
     h.onLoopDemandChanged?.();
   };
 
+  const blocked = (): boolean => isMapInputBlocked() || h.isInteractive?.() === false;
+
   scope.ownListener(canvas, "pointerdown", (ev) => {
-    if (isMapInputBlocked() || h.isInteractive?.() === false) return;
     if (ev.button === 2) {
       rightPressPos = { x: ev.clientX, y: ev.clientY };
       rightDragged = false;
@@ -178,6 +179,7 @@ export function bindMapCanvasEvents(
       suppressContextMenuUntilMs = 0;
       return;
     }
+    if (blocked()) return;
     if (ev.button !== 0 && ev.button !== 1) return;
     if (activePointerId !== null) return;
     dragging = true;
@@ -198,6 +200,10 @@ export function bindMapCanvasEvents(
 
   scope.ownListener(canvas, "pointermove", (ev) => {
     trackRightMove(ev.clientX, ev.clientY);
+    if (blocked()) {
+      if (dragging) endDrag(ev.pointerId);
+      return;
+    }
     const rect = syncRect();
     if (dragging) {
       if (activePointerId === null || ev.pointerId !== activePointerId) return;
@@ -282,7 +288,7 @@ export function bindMapCanvasEvents(
         Math.hypot(ev.clientX - rightPressPos.x, ev.clientY - rightPressPos.y) > DRAG_THRESHOLD_PX);
     rightPressPos = null;
     rightDragged = false;
-    if (wasDragMoved || movedRight) return;
+    if (wasDragMoved || movedRight || blocked()) return;
     const rect = syncRect();
     h.onNavigationStarted?.();
     h.onContextMenu?.(ev.clientX - rect.left, ev.clientY - rect.top, ev.clientX, ev.clientY);
@@ -292,7 +298,7 @@ export function bindMapCanvasEvents(
     canvas,
     "wheel",
     (ev) => {
-      if (isMapInputBlocked() || h.isInteractive?.() === false) return;
+      if (blocked()) return;
       ev.preventDefault();
       if (ev.deltaY === 0) return;
       h.onUserMove();
@@ -300,7 +306,7 @@ export function bindMapCanvasEvents(
       h.cameraCtrl.zoomAtScreen(
         ev.clientX - rect.left,
         ev.clientY - rect.top,
-        ev.deltaY < 0 ? 1.16 : 1 / 1.16,
+        ev.deltaY < 0 ? MAP_ZOOM_STEP_FACTOR : 1 / MAP_ZOOM_STEP_FACTOR,
       );
       h.onSyncCamera();
       h.onNavigationStarted?.();
@@ -333,10 +339,9 @@ export function bindMapCanvasEvents(
       ev.metaKey ||
       ev.altKey ||
       shouldSuppressHotkey(ev) ||
-      isMapInputBlocked() ||
-      h.isInteractive?.() === false
+      blocked()
     ) {
-      if (isMapInputBlocked() || h.isInteractive?.() === false) clearAllPressedKeys();
+      if (blocked()) clearAllPressedKeys();
       return;
     }
     const shiftLens = resolveShiftDigitLens(ev);
@@ -361,11 +366,11 @@ export function bindMapCanvasEvents(
       h.onNavigationStarted?.();
     } else if (key === "+" || key === "=") {
       ev.preventDefault();
-      h.onZoomStep(1.25);
+      h.onZoomStep(MAP_ZOOM_STEP_FACTOR);
       h.onNavigationStarted?.();
     } else if (key === "-") {
       ev.preventDefault();
-      h.onZoomStep(0.8);
+      h.onZoomStep(1 / MAP_ZOOM_STEP_FACTOR);
       h.onNavigationStarted?.();
     } else if (key.startsWith("arrow")) {
       setPressedKey(key, true);
@@ -381,7 +386,7 @@ export function bindMapCanvasEvents(
     rightDragged = false;
   };
   const onContextRepick = (ev: Event): void => {
-    if (isMapInputBlocked() || h.isInteractive?.() === false) return;
+    if (blocked()) return;
     const detail = (ev as CustomEvent<MapContextRepickDetail | undefined>).detail;
     if (detail === undefined || typeof detail.clientX !== "number" || typeof detail.clientY !== "number") return;
     h.onContextRepick?.(detail.clientX, detail.clientY);

@@ -1,17 +1,23 @@
 /**
- * Verified painted asset paths, 3-tab specs, and helpers for Talisman Hall (`talismans/`).
+ * Verified painted asset paths, 3-tab specs, category filter chips, and read-only
+ * `crafting_talismans.json` metadata loader for Talisman Hall (`talismans/`).
  *
  * Strictly zero raw `#hex` literals, zero `three` imports, zero placeholder frames.
  */
 
 import type { CSSProperties } from "react";
 import { resolveBuildingIcon, resolveItemIcon } from "../../components/index.js";
+import { uiText, type UiLang } from "../../components/panel_styles.js";
+import { formatAccentedSlug } from "../character/character_helpers.js";
 import {
   GUARD_OPTIONS,
   VALID_UTILITY_CONTEXTS,
   buildTalismanGuardCommand,
   buildUnslotTalismanCommand,
+  estimateTalismanDrawPreview,
+  formatTalismanRangeLabel,
   formatTalismanTierLabel,
+  sumQualifyingTalismanMaterialsLt,
 } from "./talisman_logic.js";
 
 export {
@@ -19,21 +25,179 @@ export {
   VALID_UTILITY_CONTEXTS,
   buildTalismanGuardCommand,
   buildUnslotTalismanCommand,
+  estimateTalismanDrawPreview,
+  formatTalismanRangeLabel,
   formatTalismanTierLabel,
+  sumQualifyingTalismanMaterialsLt,
 };
 
 export type TalismanTabId = "draw" | "arsenal" | "guards";
+export type TalismanCategoryChipId = "all" | "slotted_combat" | "fight_prep" | "world_utility";
+
+export interface TalismanCatalogMeta {
+  readonly id: string;
+  readonly category: string;
+  readonly desc: string;
+  readonly yieldBase: number;
+  readonly baseValue: number;
+}
+
+export const TALISMAN_CATEGORY_CHIPS: ReadonlyArray<{
+  readonly id: TalismanCategoryChipId;
+  readonly en: string;
+  readonly vi: string;
+  readonly zh: string;
+}> = [
+  { id: "all", en: "All", vi: "Tất cả", zh: "全部" },
+  { id: "slotted_combat", en: "Slotted Combat", vi: "Chiến Phù", zh: "战斗符箓" },
+  { id: "fight_prep", en: "Fight Prep", vi: "Chuẩn Bị", zh: "战前准备" },
+  { id: "world_utility", en: "World Utility", vi: "Hành Tẩu", zh: "行旅奇用" },
+];
+
+let talismanCatalogPromise: Promise<ReadonlyMap<string, TalismanCatalogMeta>> | null = null;
+let materialRarityPromise: Promise<ReadonlyMap<string, number>> | null = null;
+
+export interface TalismanCatalogConfig {
+  readonly inkFrac: number;
+  readonly phuBaoInkFrac: number;
+  readonly vMatTable: readonly number[];
+  readonly minRarityTable: readonly number[];
+  readonly xpBaseTable: readonly number[];
+}
+
+export const DEFAULT_TALISMAN_CONFIG: TalismanCatalogConfig = {
+  inkFrac: 0.44,
+  phuBaoInkFrac: 1.25,
+  vMatTable: [10, 55, 300, 1600, 9000],
+  minRarityTable: [1, 2, 3, 4, 4],
+  xpBaseTable: [25, 50, 100, 180, 280],
+};
+
+let cachedTalismanConfig: TalismanCatalogConfig = DEFAULT_TALISMAN_CONFIG;
+
+/** Returns the cached `crafting_talismans.json` formula config (with safe defaults). */
+export function getCachedTalismanConfig(): TalismanCatalogConfig {
+  return cachedTalismanConfig;
+}
+
+const ELEMENT_EN_GLOSS: Readonly<Record<string, string>> = {
+  kim: "Metal", moc: "Wood", thuy: "Water", hoa: "Fire", tho: "Earth",
+  bang: "Ice", loi: "Lightning", phong: "Wind", quang: "Light", am: "Dark", hon_don: "Chaos",
+};
+
+/** Formats element label with EN gloss (`Hỏa (Fire)`) or localized Neutral (`W21-09-10/11`). */
+export function formatTalismanElementLabel(element: string, lang: UiLang): string {
+  const key = element.trim().toLowerCase();
+  if (key.length === 0) return uiText(lang, "Neutral", "Trung Tính", "无属性");
+  const acc = formatAccentedSlug(key);
+  const gloss = ELEMENT_EN_GLOSS[key];
+  return lang === "en" && gloss !== undefined ? `${acc} (${gloss})` : acc;
+}
+
+/** Loads read-only talisman category & description metadata from `crafting_talismans.json`. */
+export function loadTalismanCatalogMeta(): Promise<ReadonlyMap<string, TalismanCatalogMeta>> {
+  if (talismanCatalogPromise !== null) return talismanCatalogPromise;
+  if (typeof fetch !== "function") {
+    return Promise.resolve(new Map());
+  }
+  talismanCatalogPromise = fetch("/assets/data/crafting_talismans.json")
+    .then(async (res) => {
+      if (!res.ok) {
+        talismanCatalogPromise = null;
+        return new Map<string, TalismanCatalogMeta>();
+      }
+      const raw = (await res.json()) as {
+        readonly ink_frac?: unknown;
+        readonly phu_bao_ink_frac?: unknown;
+        readonly V_mat_talisman?: unknown;
+        readonly min_rarity?: unknown;
+        readonly xp_base?: unknown;
+        readonly talismans?: unknown;
+      };
+      cachedTalismanConfig = {
+        inkFrac: typeof raw.ink_frac === "number" && Number.isFinite(raw.ink_frac) ? raw.ink_frac : 0.44,
+        phuBaoInkFrac: typeof raw.phu_bao_ink_frac === "number" && Number.isFinite(raw.phu_bao_ink_frac) ? raw.phu_bao_ink_frac : 1.25,
+        vMatTable: Array.isArray(raw.V_mat_talisman) ? raw.V_mat_talisman.filter((n): n is number => typeof n === "number") : DEFAULT_TALISMAN_CONFIG.vMatTable,
+        minRarityTable: Array.isArray(raw.min_rarity) ? raw.min_rarity.filter((n): n is number => typeof n === "number") : DEFAULT_TALISMAN_CONFIG.minRarityTable,
+        xpBaseTable: Array.isArray(raw.xp_base) ? raw.xp_base.filter((n): n is number => typeof n === "number") : DEFAULT_TALISMAN_CONFIG.xpBaseTable,
+      };
+      const map = new Map<string, TalismanCatalogMeta>();
+      if (Array.isArray(raw.talismans)) {
+        for (const item of raw.talismans) {
+          if (typeof item !== "object" || item === null) continue;
+          const t = item as {
+            id?: unknown;
+            category?: unknown;
+            desc?: unknown;
+            yield_base?: unknown;
+            base_value?: unknown;
+          };
+          if (typeof t.id !== "string" || t.id.length === 0) continue;
+          map.set(t.id, {
+            id: t.id,
+            category: typeof t.category === "string" ? t.category : "world_utility",
+            desc: typeof t.desc === "string" ? t.desc : "",
+            yieldBase: typeof t.yield_base === "number" && Number.isFinite(t.yield_base) ? t.yield_base : 1,
+            baseValue: typeof t.base_value === "number" && Number.isFinite(t.base_value) ? t.base_value : 0,
+          });
+        }
+      }
+      return map;
+    })
+    .catch(() => {
+      talismanCatalogPromise = null;
+      return new Map<string, TalismanCatalogMeta>();
+    });
+  return talismanCatalogPromise;
+}
+
+/** Parses `items_materials.json` into a `template_id -> rarity` lookup map (`R23-WEB-P1-02`). */
+export function parseMaterialRarityMap(raw: unknown): ReadonlyMap<string, number> {
+  const map = new Map<string, number>();
+  if (typeof raw !== "object" || raw === null) return map;
+  const list = (raw as { readonly materials?: unknown }).materials;
+  if (!Array.isArray(list)) return map;
+  for (const entry of list) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const item = entry as { readonly id?: unknown; readonly rarity?: unknown };
+    if (typeof item.id !== "string" || item.id.length === 0) continue;
+    if (typeof item.rarity !== "number" || !Number.isFinite(item.rarity) || item.rarity <= 0) continue;
+    map.set(item.id, Math.trunc(item.rarity));
+  }
+  return map;
+}
+
+/** Loads read-only material template rarities from `items_materials.json` (`R23-WEB-P1-02`). */
+export function loadTalismanMaterialRarities(): Promise<ReadonlyMap<string, number>> {
+  if (materialRarityPromise !== null) return materialRarityPromise;
+  if (typeof fetch !== "function") {
+    return Promise.resolve(new Map());
+  }
+  materialRarityPromise = fetch("/assets/data/items_materials.json")
+    .then(async (res) => {
+      if (!res.ok) {
+        materialRarityPromise = null;
+        return new Map<string, number>();
+      }
+      return parseMaterialRarityMap(await res.json());
+    })
+    .catch(() => {
+      materialRarityPromise = null;
+      return new Map<string, number>();
+    });
+  return materialRarityPromise;
+}
 
 export const TALISMAN_HALL_ICON = resolveBuildingIcon("talisman_hall");
 export const TALISMAN_SEAL_ICON = "/assets/ui/ornaments/seal_vermilion.png";
 export const TALISMAN_MANUAL_ICON = "/assets/icons/items/diagram_manual.png";
 export const TALISMAN_PHU_BAO_ICON = "/assets/icons/items/talisman_phu_bao.png";
-export const TALISMAN_BANNER_ID = "event_spirit_vein";
 
 export const TALISMAN_TABS: ReadonlyArray<{
   readonly id: TalismanTabId;
   readonly en: string;
   readonly vi: string;
+  readonly zh: string;
   readonly icon: string;
   readonly testId: string;
 }> = [
@@ -41,6 +205,7 @@ export const TALISMAN_TABS: ReadonlyArray<{
     id: "draw",
     en: "Draw",
     vi: "Vẽ Phù",
+    zh: "绘符",
     icon: "/assets/icons/items/talisman_hoa_cau.png",
     testId: "talismans-tab-draw",
   },
@@ -48,6 +213,7 @@ export const TALISMAN_TABS: ReadonlyArray<{
     id: "arsenal",
     en: "Arsenal",
     vi: "Phù Khố",
+    zh: "符库",
     icon: "/assets/icons/items/talisman_pha_canh.png",
     testId: "talismans-tab-arsenal",
   },
@@ -55,6 +221,7 @@ export const TALISMAN_TABS: ReadonlyArray<{
     id: "guards",
     en: "Wards & Guards",
     vi: "Hộ Thân",
+    zh: "护身",
     icon: "/assets/icons/items/talisman_kim_cuong.png",
     testId: "talismans-tab-guards",
   },
@@ -72,41 +239,52 @@ export function resolveTalismanIcon(
 
 export const TALISMAN_SCREEN_STYLE: CSSProperties = {
   position: "relative",
-  height: "100%",
-  overflow: "hidden",
+  display: "flex",
+  flexDirection: "column",
+  gap: 10,
+  minHeight: "100%",
 };
 
 export const TALISMAN_SCROLL_STYLE: CSSProperties = {
   position: "relative",
   zIndex: 10,
-  height: "100%",
-  overflowY: "auto",
-  overflowX: "hidden",
-  padding: 14,
   display: "flex",
   flexDirection: "column",
-  gap: 12,
+  gap: 10,
+  flex: 1,
 };
 
 export const TALISMAN_CARD_STYLE: CSSProperties = {
   display: "flex",
   flexDirection: "column",
   gap: 7,
-  padding: "9px 10px",
+  padding: "8px 10px",
   border: "1px solid var(--ttd-parchment-border)",
-  borderRadius: 4,
-  backgroundColor: "var(--ttd-parchment-light)",
+  borderRadius: 2,
+  backgroundColor: "var(--ttd-parchment-base)",
   color: "var(--ttd-ink-dark)",
   fontSize: "var(--ttd-text-compact)",
+};
+
+export const TALISMAN_CHIP_STYLE: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 5,
+  padding: "3px 8px",
+  borderRadius: 2,
+  border: "1px solid var(--ttd-brass-dim)",
+  backgroundColor: "var(--ttd-lacquer-header)",
+  color: "var(--ttd-gold-text)",
+  fontSize: "var(--ttd-text-xs)",
 };
 
 export const TALISMAN_SOCKET_STYLE: CSSProperties = {
   width: 40,
   height: 40,
   flexShrink: 0,
-  borderRadius: 4,
+  borderRadius: 2,
   border: "1.5px solid var(--ttd-sepia-line)",
-  backgroundColor: "var(--ttd-lacquer-deep)",
+  backgroundColor: "var(--ttd-meter-trough)",
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",

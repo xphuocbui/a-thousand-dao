@@ -35,4 +35,8 @@ level: number,
 /**
  * Maximum upgrade level allowed for this abode/formation.
  */
-max_level: number, };
+max_level: number, 
+/**
+ * True when the work is currently dormant/inactive (`IC-W16-M1-04`).
+ */
+dormant: boolean, };

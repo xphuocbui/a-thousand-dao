@@ -22,6 +22,7 @@ const {
   isWorldReplaceCommand,
   isCleanWorldReplace,
   isSeasonAdvancingCommand,
+  isSeasonReportReplyPrefix,
   normalizeWireError,
   extractReplyYearSeasonFromPrefix,
   computeSeasonDelta,
@@ -166,57 +167,45 @@ function applySeasonAdvance(prevAbs, year, season) {
 function writeCrashRecoverySnapshot(options = {}) {
   const alsoWriteAutosave = Boolean(options && options.alsoWriteAutosave === true);
   const skipRecovery = Boolean(options && options.skipRecovery === true);
+  const keepDirty = Boolean(options && options.keepDirty === true);
   const snapshotDirtySeq = worldDirtySeq;
-  if (alsoWriteAutosave) {
-    inFlightAutosaveDirtySeq = snapshotDirtySeq;
-  }
+  if (alsoWriteAutosave && !keepDirty) inFlightAutosaveDirtySeq = snapshotDirtySeq;
   const started = saveRecoverySnapshot({
-    sim,
-    recoveryTtd2Path,
-    savesDir,
-    alsoWriteAutosave,
-    skipRecovery,
+    sim, recoveryTtd2Path, savesDir, alsoWriteAutosave, skipRecovery,
     onPoisoned: maybeRestartIfPoisoned,
-    onAutosaveSaved: alsoWriteAutosave
+    onAutosaveSaved: alsoWriteAutosave && !keepDirty
       ? () => {
-          if (inFlightAutosaveDirtySeq === snapshotDirtySeq) {
-            inFlightAutosaveDirtySeq = null;
-          }
-          if (worldDirtySeq === snapshotDirtySeq) {
-            worldDirtySinceAutosave = false;
-          }
+          if (inFlightAutosaveDirtySeq === snapshotDirtySeq) inFlightAutosaveDirtySeq = null;
+          if (worldDirtySeq === snapshotDirtySeq) worldDirtySinceAutosave = false;
         }
       : null,
     onAutosaveFailed: alsoWriteAutosave
       ? () => {
-          if (inFlightAutosaveDirtySeq === snapshotDirtySeq) {
-            inFlightAutosaveDirtySeq = null;
-          }
+          if (inFlightAutosaveDirtySeq === snapshotDirtySeq) inFlightAutosaveDirtySeq = null;
           worldDirtySinceAutosave = true;
         }
       : null,
   });
-  if (!started && alsoWriteAutosave && inFlightAutosaveDirtySeq === snapshotDirtySeq) {
+  if (!started && alsoWriteAutosave && !keepDirty && inFlightAutosaveDirtySeq === snapshotDirtySeq) {
     inFlightAutosaveDirtySeq = null;
   }
+  return started;
 }
 
 function flushOutgoingAutosaveBeforeReplace() {
   cancelDeferredRecoverySnapshot();
   if (hasLoadedWorld && worldDirtySinceAutosave && inFlightAutosaveDirtySeq !== worldDirtySeq) {
-    writeCrashRecoverySnapshot({ skipRecovery: true, alsoWriteAutosave: true });
+    // RC16-6-06: keep dirty bit set until the replacement command actually returns Ok.
+    writeCrashRecoverySnapshot({ skipRecovery: true, alsoWriteAutosave: true, keepDirty: true });
   }
 }
 
 function flushAutosaveOnShutdown() {
   cancelDeferredRecoverySnapshot();
-  if (!hasLoadedWorld || !worldDirtySinceAutosave) {
-    return;
+  if (!hasLoadedWorld || !worldDirtySinceAutosave || inFlightAutosaveDirtySeq === worldDirtySeq) {
+    return true;
   }
-  if (inFlightAutosaveDirtySeq === worldDirtySeq) {
-    return;
-  }
-  writeCrashRecoverySnapshot({ skipRecovery: true, alsoWriteAutosave: true });
+  return writeCrashRecoverySnapshot({ skipRecovery: true, alsoWriteAutosave: true });
 }
 
 function cancelDeferredRecoverySnapshot() {
@@ -380,9 +369,12 @@ function handlePortMessage(event) {
           if (cal.year !== null || cal.season !== null) {
             syncCalendar(cal.year, cal.season);
           }
+          const replyAdvanced =
+            isSeasonReportReplyPrefix(head) ||
+            (prevAbs !== null && lastAbsSeason !== null && lastAbsSeason > prevAbs);
           if (isWorldReplace) {
             applyWorldReplace(cmdKind, req.cmd, inputBytes);
-          } else if (isSeasonAdvancingCommand(cmdKind, req.cmd, inputBytes)) {
+          } else if (replyAdvanced || isSeasonAdvancingCommand(cmdKind, req.cmd, inputBytes)) {
             applySeasonAdvance(prevAbs, cal.year, cal.season);
           }
         }
@@ -432,9 +424,12 @@ function handlePortMessage(event) {
         if (!isWorldReplace && shouldMarkWorldDirty(cmdKind)) {
           markWorldDirty();
         }
+        const replyAdvanced =
+          value.kind === "season_report" ||
+          (prevAbs !== null && lastAbsSeason !== null && lastAbsSeason > prevAbs);
         if (isWorldReplace) {
           applyWorldReplace(cmdKind, req.cmd, inputBytes);
-        } else if (isSeasonAdvancingCommand(cmdKind, req.cmd, inputBytes)) {
+        } else if (replyAdvanced || isSeasonAdvancingCommand(cmdKind, req.cmd, inputBytes)) {
           applySeasonAdvance(prevAbs, value.year, value.season);
         }
       }
@@ -555,6 +550,8 @@ process.parentPort.on(
     markWorldLoaded: () => {
       hasLoadedWorld = true;
     },
+    markWorldRestoredDirty: () => markWorldDirty(),
+    isWorldDirty: () => worldDirtySinceAutosave,
     bumpRevision: () => {
       revision += 1;
     },

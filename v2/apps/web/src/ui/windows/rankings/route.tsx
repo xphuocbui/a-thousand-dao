@@ -1,29 +1,28 @@
 /**
- * Auto-registered `rankings` panel backed by live `ViewReq::Rankings`.
+ * Auto-registered `rankings` v1-clone panel backed by live `ViewReq::Rankings` (`V18` RL-R01..R11).
  *
- * Fixes RC08-P1-42 (server pagination >500, ladder-specific rank/medals on re-sorted tabs,
- * removes 6-sect cap on `sectSummary`, localized unbacked tab notices), RC08-P1-45 (canonical
- * `Deity` label), RC08-P1-47 (hotkey `"k"`), RC08-P2-04 (`zh_CN`), RC08-P3-09 (ARIA
- * `tablist`/`tab` + removed redundant tooltip portal), and RC08-P3-10 (real age when present).
+ * Removes the fabricated dark lacquer header slab and fixed `440px` VirtualList,
+ * restoring v1's parchment standing header, unified 7-tab dark rosewood strip,
+ * `ControlsRow` w/ `Jump to me`, Top-3 Podium, 8-column full-height flex ledger,
+ * Sect Hegemony table, and pinned `Character ›` footer.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { RankingRowDto, RankingsView } from "@ttd/bridge-types";
 import { fold } from "../../../l10n/text_norm.js";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
+import { WindowHostFooter } from "../../shell/WindowHostFooterContext.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
 import { loadPortraitManifest } from "../character/portrait_resolver.js";
 import {
   ERROR_NOTICE_STYLE,
-  FILTER_ROW_STYLE,
-  LIST_STACK_STYLE,
+  InlineSymbol,
   NOTICE_STYLE,
-  PILL_BADGE_STYLE,
-  SUBTLE_LABEL_STYLE,
   VirtualList,
   formatNum,
   formatRealm,
+  formatSeason,
   formatUserCommandError,
   navigateToWindow,
   resolvePortraitUrl,
@@ -31,12 +30,18 @@ import {
   useResolvedSubject,
   useWindowLocale,
   useWindowQuery,
+  warmImageUrls,
+  type UiLang,
 } from "../../components/index.js";
+import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
-  PANEL_SECTION_STYLE,
-  PANEL_TAB_ACTIVE_STYLE,
-  PANEL_TAB_STYLE,
-} from "../../components/panel_styles.js";
+  RANKINGS_GRID_COLUMNS,
+  RankingsOffState,
+  RankingsPodiumStrip,
+  RankingsTableHeader,
+  SectHegemonyTable,
+  realmRingVar,
+} from "./RankingsPodiumAndTable.js";
 
 export const route: WindowRouteMeta = {
   kind: "rankings",
@@ -46,30 +51,20 @@ export const route: WindowRouteMeta = {
 };
 
 const PAGE_LIMIT = 500;
-type LadderTabId = "power" | "sects" | "wealth" | "renown" | "talents" | "beasts";
+type LadderTabId = "power" | "sects" | "talents";
 
-const LADDER_TABS: ReadonlyArray<{
-  readonly id: LadderTabId;
+const REALM_TABS: ReadonlyArray<{
+  readonly realm: number;
   readonly en: string;
   readonly vi: string;
   readonly zh: string;
   readonly iconUrl: string;
 }> = [
-  { id: "power", en: "Combat Power", vi: "Chiến lực", zh: "战力", iconUrl: "/assets/icons/ui/medallion_realm_power.png" },
-  { id: "sects", en: "Great Sects", vi: "Tông môn", zh: "宗门", iconUrl: "/assets/icons/ui/medallion_sect_politics.png" },
-  { id: "wealth", en: "Wealth", vi: "Tài phú", zh: "财富", iconUrl: "/assets/icons/ui/medallion_prosperity.png" },
-  { id: "renown", en: "Renown", vi: "Danh vọng", zh: "声望", iconUrl: "/assets/icons/hud/res_renown.png" },
-  { id: "talents", en: "Dao Talents", vi: "Thiên tài", zh: "天骄", iconUrl: "/assets/icons/ui/badge_star_dao.png" },
-  { id: "beasts", en: "Beasts", vi: "Linh thú", zh: "灵兽", iconUrl: "/assets/icons/ui/win_beasts.png" },
-];
-
-const REALM_FILTERS: ReadonlyArray<{ readonly id: number | null; readonly en: string; readonly vi: string; readonly zh: string }> = [
-  { id: null, en: "All", vi: "Tất cả", zh: "全部" },
-  { id: 0, en: "Qi", vi: "Luyện Khí", zh: "炼气" },
-  { id: 1, en: "Found.", vi: "Trúc Cơ", zh: "筑基" },
-  { id: 2, en: "Core", vi: "Kết Đan", zh: "结丹" },
-  { id: 3, en: "Soul", vi: "Nguyên Anh", zh: "元婴" },
-  { id: 4, en: "Deity", vi: "Hóa Thần", zh: "化神" },
+  { realm: 0, en: "Qi Refining", vi: "Luyện Khí", zh: "炼气", iconUrl: "/assets/icons/symbols/realm_luyen_khi.png" },
+  { realm: 1, en: "Foundation", vi: "Trúc Cơ", zh: "筑基", iconUrl: "/assets/icons/symbols/realm_truc_co.png" },
+  { realm: 2, en: "Golden Core", vi: "Kết Đan", zh: "结丹", iconUrl: "/assets/icons/symbols/realm_ket_dan.png" },
+  { realm: 3, en: "Nascent Soul", vi: "Nguyên Anh", zh: "元婴", iconUrl: "/assets/icons/symbols/realm_nguyen_anh.png" },
+  { realm: 4, en: "Deity Transformation", vi: "Hóa Thần", zh: "化神", iconUrl: "/assets/icons/symbols/realm_hoa_than.png" },
 ];
 
 function rankMedalUrl(rank: number): string | null {
@@ -79,10 +74,16 @@ function rankMedalUrl(rank: number): string | null {
   return null;
 }
 
+/** Formats raw monotonic season index (`4808`) into readable `Y1202 · Spring` (`RC17-8C-07`). */
+export function formatRankingsSeasonBadge(ratingsSeason: number, lang: UiLang): string {
+  const safe = Number.isFinite(ratingsSeason) ? Math.max(0, Math.trunc(ratingsSeason)) : 0;
+  return `Y${Math.floor(safe / 4)} · ${formatSeason(((safe % 4) + 4) % 4, lang)}`;
+}
+
 /**
  * Computes displayed rank and podium medal eligibility (`RC8C-P2-10`):
  * - On `"power"`, always preserves real `rowRank` even when filtered.
- * - Suppresses `#1/#2/#3` medals when filtered or on alphabetical `"sects"` views.
+ * - Suppresses `#1/#2/#3` medals when filtered or on `"sects"` views.
  */
 export function computeRankingRowPresentation(params: {
   readonly ladderTab: LadderTabId;
@@ -106,10 +107,46 @@ function RankingsPanel({ subject }: WindowRouteProps) {
   const [realmFilter, setRealmFilter] = useState<number | null>(null);
   const [searchFold, setSearchFold] = useState("");
   const [offset, setOffset] = useState(0);
-  const [, setManifestReady] = useState(0);
+  const [listHeight, setListHeight] = useState(420);
+  const [manifestReady, setManifestReady] = useState(0);
+  const listContainerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     void loadPortraitManifest().then(() => setManifestReady((v) => v + 1));
+    void warmImageUrls([
+      ...REALM_TABS.map((r) => r.iconUrl),
+      "/assets/icons/ui/medal_rank_1_gold.png",
+      "/assets/icons/ui/medal_rank_2_silver.png",
+      "/assets/icons/ui/medal_rank_3_bronze.png",
+      "/assets/icons/ui/win_rankings.png",
+      "/assets/icons/ui/win_sect.png",
+      "/assets/icons/ui/medallion_realm_power.png",
+    ]);
+  }, []);
+
+  useEffect(() => {
+    const el = listContainerRef.current;
+    if (el === null || typeof ResizeObserver === "undefined") return undefined;
+    const obs = new ResizeObserver((entries) => {
+      const h = entries[0]?.contentRect.height ?? 0;
+      if (h >= 120) setListHeight(Math.floor(h));
+    });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [ladderTab, offset, searchFold]);
+
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "f") {
+        const el = document.getElementById("rankings-search-input");
+        if (el instanceof HTMLInputElement) {
+          ev.preventDefault();
+          el.focus();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   const query = useWindowQuery<RankingsView & { readonly kind: "rankings" }>(
@@ -130,34 +167,33 @@ function RankingsPanel({ subject }: WindowRouteProps) {
     }
   }, [data, offset]);
 
-  const activeTabSpec = LADDER_TABS.find((t) => t.id === ladderTab) ?? LADDER_TABS[0] ?? {
-    id: "power" as const,
-    en: "Combat Power",
-    vi: "Chiến lực",
-    zh: "战力",
-    iconUrl: "/assets/icons/ui/medallion_realm_power.png",
-  };
-  const isUnbackedLadder = ladderTab === "wealth" || ladderTab === "renown" || ladderTab === "beasts";
-
   const displayRows = useMemo(() => {
-    if (data === null || isUnbackedLadder) return [] as readonly RankingRowDto[];
+    if (data === null) return [] as readonly RankingRowDto[];
     const rows = data.rows;
-    const base = searchFold.length === 0
-      ? rows
-      : rows.filter(
-          (r) =>
-            fold(r.name).includes(searchFold) ||
-            fold(r.sect_name ?? "").includes(searchFold) ||
-            fold(r.person_id).includes(searchFold),
-        );
-    if (ladderTab === "sects") {
-      return [...base].sort((a, b) => (a.sect_name ?? "zzz").localeCompare(b.sect_name ?? "zzz") || b.rating - a.rating);
-    }
-    if (ladderTab === "talents") {
-      return [...base].sort((a, b) => b.realm_index - a.realm_index || b.level - a.level || b.rating - a.rating);
-    }
-    return base;
-  }, [data, isUnbackedLadder, ladderTab, searchFold]);
+    if (searchFold.length === 0) return rows;
+    return rows.filter(
+      (r) =>
+        fold(r.name).includes(searchFold) ||
+        fold(r.sect_name ?? "").includes(searchFold) ||
+        fold(r.person_id).includes(searchFold),
+    );
+  }, [data, searchFold]);
+
+  useEffect(() => {
+    const topUrls = displayRows.slice(0, 20).map((row) =>
+      resolvePortraitUrl({
+        person_id: row.person_id,
+        name: row.name,
+        age: row.age ?? 30,
+        realm_index: row.realm_index,
+        sect_id: row.sect_id,
+        sect_name: row.sect_name,
+        sex: row.sex ?? null,
+        portrait_path: row.portrait_path ?? null,
+      }),
+    );
+    if (topUrls.length > 0) void warmImageUrls(topUrls);
+  }, [displayRows, manifestReady]);
 
   const sectSummary = useMemo(() => {
     if (data === null) return [];
@@ -172,260 +208,204 @@ function RankingsPanel({ subject }: WindowRouteProps) {
     return [...map.values()].sort((a, b) => b.totalRating - a.totalRating);
   }, [data]);
 
-  const renderRow = (row: RankingRowDto, idx: number) => {
-    const { displayRank, showMedal, showOriginalRank } = computeRankingRowPresentation({
-      ladderTab,
-      searchFold,
-      offset,
-      idx,
-      rowRank: row.rank,
-    });
-    const medal = showMedal ? rankMedalUrl(displayRank) : null;
-    const portrait = resolvePortraitUrl({
-      person_id: row.person_id,
-      name: row.name,
-      age: row.age ?? 30,
-      realm_index: row.realm_index,
-      sect_id: row.sect_id,
-      sect_name: row.sect_name,
-    });
-    const delta = row.prev_rating !== null ? row.rating - row.prev_rating : 0;
-    const isSubjectMatch = resolvedSubject.length > 0 && row.person_id === resolvedSubject;
+  const subjectRow = useMemo(() => {
+    if (data === null) return null;
+    const targetId = resolvedSubject.length > 0 ? resolvedSubject : "p1";
+    return data.rows.find((r) => r.person_id === targetId) ?? null;
+  }, [data, resolvedSubject]);
 
-    return (
-      <button
-        type="button"
-        data-testid={`ranking-row-${row.person_id}`}
-        data-rank={displayRank}
-        data-highlighted={isSubjectMatch ? "true" : "false"}
-        onClick={() => {
-          playUiCue("button_click");
-          navigateToWindow("character", row.person_id);
-        }}
-        style={{
-          width: "100%",
-          height: 48,
-          display: "flex",
-          alignItems: "center",
-          gap: 8,
-          padding: "4px 8px",
-          border: isSubjectMatch ? "1.5px solid var(--ttd-brass-bright)" : "none",
-          borderBottom: isSubjectMatch ? "1.5px solid var(--ttd-brass-bright)" : "1px solid var(--ttd-parchment-border)",
-          backgroundColor: isSubjectMatch
-            ? "var(--ttd-parchment-recess)"
-            : showMedal
-              ? "var(--ttd-parchment-light)"
-              : "transparent",
-          color: "var(--ttd-ink-dark)",
-          fontFamily: "var(--ttd-font-body)",
-          fontSize: "var(--ttd-text-compact)",
-          fontVariantNumeric: "tabular-nums",
-          cursor: "pointer",
-          textAlign: "left",
-        }}
-      >
-        <span style={{ width: 30, display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700, color: "var(--ttd-ink-gilt)", flexShrink: 0 }}>
-          {medal !== null ? (
-            <img src={medal} alt={`#${displayRank}`} width={22} height={22} style={{ objectFit: "contain" }} />
-          ) : (
-            `#${displayRank}`
-          )}
-        </span>
+  const isOffState = data !== null && data.total === 0 && data.ratings_season === 0;
+  const showPodium = ladderTab === "power" && searchFold.length === 0 && offset === 0 && displayRows.length > 0;
 
-        <span
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: "50%",
-            overflow: "hidden",
-            flexShrink: 0,
-            border: "1.5px solid var(--ttd-brass-line)",
-            backgroundColor: "var(--ttd-lacquer-deep)",
-          }}
-        >
-          <img
-            src={portrait}
-            alt={row.name}
-            width={34}
-            height={34}
-            style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", display: "block" }}
-          />
-        </span>
-
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: "flex", alignItems: "center", gap: 5, overflow: "hidden", whiteSpace: "nowrap" }}>
-            <strong style={{ color: "var(--ttd-ink-dark)", overflow: "hidden", textOverflow: "ellipsis" }}>{row.name}</strong>
-            {showOriginalRank && (
-              <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
-                (#{row.rank})
-              </span>
-            )}
-          </span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
-            <img src="/assets/icons/ui/badge_cat_realm.png" alt="" aria-hidden="true" width={11} height={11} style={{ objectFit: "contain" }} />
-            {formatRealm(row.realm_index, lang)} · Lv.{row.level}
-            {row.sect_name !== null && (
-              <>
-                {" · "}
-                <img src="/assets/icons/hud/res_sect.png" alt="" aria-hidden="true" width={11} height={11} style={{ objectFit: "contain" }} />
-                {row.sect_name}
-              </>
-            )}
-          </span>
-        </span>
-
-        <span style={{ textAlign: "right", flexShrink: 0 }}>
-          <strong style={{ display: "block", color: "var(--ttd-ink-gilt)", fontSize: "var(--ttd-text-small)" }}>
-            {formatNum(row.rating, 0)}
-          </strong>
-          <span style={{ fontSize: "var(--ttd-text-xs)", color: delta > 0 ? "var(--ttd-jade)" : delta < 0 ? "var(--ttd-cinnabar-light)" : "var(--ttd-ink-muted)" }}>
-            {delta > 0
-              ? `+${formatNum(delta, 0)}`
-              : delta < 0
-                ? formatNum(delta, 0)
-                : row.prev_rating !== null
-                  ? "±0"
-                  : `${row.matches} ${uiText(lang, "m", "trận", "场")}`}
-          </span>
-        </span>
-      </button>
-    );
+  const handleJumpToMe = () => {
+    if (subjectRow === null) return;
+    playUiCue("button_click");
+    const scroller = listContainerRef.current?.querySelector<HTMLElement>('[data-testid="rankings-virtual-list"]');
+    const targetIdx = displayRows.findIndex((r) => r.person_id === subjectRow.person_id);
+    if (scroller !== null && scroller !== undefined && targetIdx >= 0) {
+      scroller.scrollTop = Math.max(0, targetIdx * 48 - Math.floor(listHeight / 3));
+    }
   };
 
   return (
-    <div style={LIST_STACK_STYLE} data-testid="window-rankings">
-      <header
-        className="ttd-kit-header-ribbon"
-        style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 10px" }}
+    <div
+      data-testid="window-rankings"
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 8,
+        flex: 1,
+        minHeight: 0,
+        height: "100%",
+      }}
+    >
+      {/* Parchment HeaderStandingRow (no dark ribbon slab) */}
+      <div
+        data-testid="rankings-standing-header"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 8,
+          flexWrap: "wrap",
+          flexShrink: 0,
+          paddingBottom: 2,
+          borderBottom: "1px solid var(--ttd-parchment-border)",
+        }}
       >
-        <span className="ttd-kit-crest-socket" style={{ width: 38, height: 38, flexShrink: 0 }}>
-          <img src="/assets/icons/ui/win_rankings.png" alt="" aria-hidden="true" width={24} height={24} style={{ objectFit: "contain" }} />
-        </span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-large)", fontWeight: 600, color: "var(--ttd-gold-text)" }}>
-            {uiText(lang, "Heavenly Rankings", "Thiên Địa Bảng", "天地榜")}
-          </div>
-          <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
-            {uiText(lang, "Season T-1 ratings across the realm", "Bảng xếp hạng chiến lực toàn châu lục", "天下修士上季战力榜单")}
-          </div>
-        </div>
-        {data !== null && (
-          <span style={{ ...PILL_BADGE_STYLE, backgroundColor: "var(--ttd-lacquer-deep)", color: "var(--ttd-gold-tab)", borderColor: "var(--ttd-brass-bright)" }}>
-            S{data.ratings_season} · {data.total}
-          </span>
-        )}
-      </header>
-
-      <section style={PANEL_SECTION_STYLE}>
-        <div role="tablist" aria-label={uiText(lang, "Ranking ladders", "Các bảng xếp hạng", "榜单分页")} style={FILTER_ROW_STYLE}>
-          {LADDER_TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={ladderTab === t.id}
-              style={ladderTab === t.id ? PANEL_TAB_ACTIVE_STYLE : PANEL_TAB_STYLE}
-              data-testid={`rankings-tab-${t.id}`}
-              onClick={() => {
-                setLadderTab(t.id);
-                playUiCue("tab_switch");
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+          <img src="/assets/icons/ui/win_rankings.png" alt="" aria-hidden="true" width={20} height={20} />
+          {subjectRow !== null && (
+            <span
+              style={{
+                padding: "1px 7px",
+                borderRadius: 2,
+                backgroundColor: "var(--ttd-lacquer-header)",
+                border: "1px solid var(--ttd-brass-bright)",
+                color: "var(--ttd-gold-tab)",
+                fontSize: "var(--ttd-text-xs)",
+                fontWeight: 700,
               }}
             >
-              <img src={t.iconUrl} alt="" aria-hidden="true" width={14} height={14} style={{ objectFit: "contain" }} />
-              {uiText(lang, t.en, t.vi, t.zh)}
-            </button>
-          ))}
+              #{subjectRow.rank}
+            </span>
+          )}
+          <span style={{ fontSize: "var(--ttd-text-small)", fontWeight: 600, color: "var(--ttd-ink-dark)" }}>
+            {subjectRow !== null
+              ? `${subjectRow.name} · ${formatNum(subjectRow.rating, 0)}`
+              : uiText(lang, "Heavenly Rankings · Realm Combat Ratings", "Thiên Địa Bảng · Chiến Lực Toàn Cõi", "天地榜 · 天下修士战力榜")}
+          </span>
         </div>
+        {data !== null && (
+          <span
+            data-testid="rankings-season-badge"
+            style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-gilt)", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}
+          >
+            {formatRankingsSeasonBadge(data.ratings_season, lang)} · {formatNum(data.total, 0)}
+          </span>
+        )}
+      </div>
 
-        <UncontrolledTextInput
-          id="rankings-search-input"
-          className="ttd-input"
-          type="search"
-          ariaLabel={uiText(lang, "Search rankings", "Tìm kiếm trên bảng", "搜索榜单")}
-          placeholder={uiText(lang, "Filter name, ID, or sect...", "Lọc tên, mã, hoặc tông môn...", "筛选姓名、编号或宗门...")}
-          debounceMs={80}
-          onDebouncedChange={(_raw, folded) => setSearchFold(folded)}
-        />
-
-        <div style={FILTER_ROW_STYLE}>
-          {REALM_FILTERS.map((rf) => (
+      {/* Unified 7 Dark-Wood R-3 Tabs (5 Realms + Vấn Đỉnh Bảng + Sect Hegemony) */}
+      <div
+        role="tablist"
+        aria-label={uiText(lang, "Ranking boards", "Các bảng xếp hạng", "榜单分页")}
+        className="ttd-tab-bar"
+        style={{ flexShrink: 0 }}
+      >
+        {REALM_TABS.map((rt) => {
+          const active = ladderTab === "power" && realmFilter === rt.realm;
+          return (
             <button
-              key={rf.id === null ? "all" : `r-${rf.id}`}
+              key={rt.realm}
               type="button"
-              className={`ttd-btn ttd-btn-compact ${realmFilter === rf.id ? "ttd-btn-active" : ""}`}
-              data-testid={`rankings-realm-${rf.id === null ? "all" : rf.id}`}
+              role="tab"
+              aria-selected={active}
+              className={`ttd-v1-tab ${active ? "ttd-v1-tab-active" : ""}`}
+              data-testid={`rankings-realm-${rt.realm}`}
               onClick={() => {
-                setRealmFilter(rf.id);
+                setLadderTab("power");
+                setRealmFilter(rt.realm);
                 setOffset(0);
                 playUiCue("tab_switch");
               }}
             >
-              {uiText(lang, rf.en, rf.vi, rf.zh)}
+              <img src={rt.iconUrl} alt="" aria-hidden="true" width={18} height={18} decoding="sync" style={{ objectFit: "contain" }} />
+              <span>{uiText(lang, rt.en, rt.vi, rt.zh)}</span>
             </button>
-          ))}
-        </div>
-        <span style={SUBTLE_LABEL_STYLE}>
-          {uiText(lang, "Click any row to inspect character", "Nhấp vào một dòng để xem nhân vật", "点击条目查看人物详情")}
-        </span>
-      </section>
+          );
+        })}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={ladderTab === "power" && realmFilter === null}
+          className={`ttd-v1-tab ${ladderTab === "power" && realmFilter === null ? "ttd-v1-tab-active" : ""}`}
+          data-testid="rankings-tab-power"
+          onClick={() => {
+            setLadderTab("power");
+            setRealmFilter(null);
+            setOffset(0);
+            playUiCue("tab_switch");
+          }}
+        >
+          <img src="/assets/icons/ui/win_rankings.png" alt="" aria-hidden="true" width={18} height={18} decoding="sync" style={{ objectFit: "contain" }} />
+          <span>{uiText(lang, "Apex Board", "Vấn Đỉnh Bảng", "问鼎榜")}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={ladderTab === "sects"}
+          className={`ttd-v1-tab ${ladderTab === "sects" ? "ttd-v1-tab-active" : ""}`}
+          data-testid="rankings-tab-sects"
+          onClick={() => {
+            setLadderTab("sects");
+            playUiCue("tab_switch");
+          }}
+        >
+          <img src="/assets/icons/ui/win_sect.png" alt="" aria-hidden="true" width={18} height={18} decoding="sync" style={{ objectFit: "contain" }} />
+          <span>{uiText(lang, "Sect Hegemony", "Cường Quyền Tông Môn", "宗门霸权")}</span>
+        </button>
+      </div>
 
-      {data !== null && !isUnbackedLadder && (ladderTab === "sects" || ladderTab === "talents") && data.total > PAGE_LIMIT && (
+      {/* ControlsRow: Search + Jump to me + Pager */}
+      <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0, flexWrap: "wrap" }}>
+        <div style={{ flex: 1, minWidth: 180, display: "flex" }}>
+          <UncontrolledTextInput
+            id="rankings-search-input"
+            className="ttd-input"
+            type="search"
+            ariaLabel={uiText(lang, "Search rankings", "Tìm kiếm trên bảng", "搜索榜单")}
+            placeholder={uiText(lang, "Search names... (Ctrl+F)", "Tìm danh tính... (Ctrl+F)", "搜索姓名... (Ctrl+F)")}
+            debounceMs={80}
+            onDebouncedChange={(_raw, folded) => setSearchFold(folded)}
+          />
+        </div>
+        <button
+          type="button"
+          className="ttd-wood-btn"
+          data-testid="btn-rankings-jump-to-me"
+          disabled={subjectRow === null}
+          onClick={handleJumpToMe}
+          style={{ height: 32 }}
+        >
+          <img src="/assets/icons/ui/win_rankings.png" alt="" aria-hidden="true" width={15} height={15} />
+          <span>{uiText(lang, "Jump to me", "Tới vị trí ta", "定位自己")}</span>
+        </button>
+        {data !== null && (offset > 0 || offset + PAGE_LIMIT < data.total) && (
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+            <button
+              type="button"
+              className="ttd-wood-btn"
+              disabled={offset === 0}
+              data-testid="btn-rankings-prev-page"
+              onClick={() => setOffset((o) => Math.max(0, o - PAGE_LIMIT))}
+            >
+              ‹
+            </button>
+            <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontVariantNumeric: "tabular-nums" }}>
+              {offset + 1}–{Math.min(offset + data.rows.length, data.total)} / {data.total}
+            </span>
+            <button
+              type="button"
+              className="ttd-wood-btn"
+              disabled={offset + PAGE_LIMIT >= data.total}
+              data-testid="btn-rankings-next-page"
+              onClick={() => setOffset((o) => o + PAGE_LIMIT)}
+            >
+              ›
+            </button>
+          </div>
+        )}
+      </div>
+
+      {data !== null && ladderTab === "sects" && data.total > PAGE_LIMIT && (
         <div style={NOTICE_STYLE} role="status" data-testid="rankings-sample-caveat">
           {uiText(
             lang,
-            `Page sample (${data.rows.length} / ${data.total}): re-sorting and sect totals reflect only the currently loaded page.`,
-            `Mẫu trang (${data.rows.length} / ${data.total}): sắp xếp lại và tổng tông môn chỉ tính trên trang hiện tại.`,
-            `分页样本（${data.rows.length} / ${data.total}）：重排与宗门汇总仅基于当前已载入页。`,
+            `Page sample (${data.rows.length} / ${data.total}): sect totals reflect the currently loaded page.`,
+            `Mẫu trang (${data.rows.length} / ${data.total}): tổng tông môn tính trên trang hiện tại.`,
+            `分页样本（${data.rows.length} / ${data.total}）：宗门汇总基于当前页。`,
           )}
-        </div>
-      )}
-
-      {ladderTab === "sects" && sectSummary.length > 0 && (
-        <section style={PANEL_SECTION_STYLE}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6 }}>
-            {sectSummary.map((s, idx) => (
-              <button
-                key={s.id}
-                type="button"
-                className="ttd-btn ttd-btn-compact"
-                style={{ justifyContent: "space-between", display: "flex", textAlign: "left" }}
-                onClick={() => navigateToWindow("sect", s.id)}
-              >
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  #{idx + 1} {s.name}
-                </span>
-                <span style={{ color: "var(--ttd-ink-gilt)", fontVariantNumeric: "tabular-nums" }}>
-                  {formatNum(s.totalRating, 0)}
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {data !== null && !isUnbackedLadder && (offset > 0 || offset + PAGE_LIMIT < data.total) && (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-          <button
-            type="button"
-            className="ttd-btn ttd-btn-compact"
-            disabled={offset === 0}
-            data-testid="btn-rankings-prev-page"
-            onClick={() => setOffset((o) => Math.max(0, o - PAGE_LIMIT))}
-          >
-            {uiText(lang, "‹ Prev", "‹ Trước", "‹ 上一页")}
-          </button>
-          <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontVariantNumeric: "tabular-nums" }}>
-            {offset + 1}–{Math.min(offset + data.rows.length, data.total)} / {data.total}
-          </span>
-          <button
-            type="button"
-            className="ttd-btn ttd-btn-compact"
-            disabled={offset + PAGE_LIMIT >= data.total}
-            data-testid="btn-rankings-next-page"
-            onClick={() => setOffset((o) => o + PAGE_LIMIT)}
-          >
-            {uiText(lang, "Next ›", "Tiếp ›", "下一页 ›")}
-          </button>
         </div>
       )}
 
@@ -439,31 +419,113 @@ function RankingsPanel({ subject }: WindowRouteProps) {
         </div>
       )}
 
-      {data !== null && isUnbackedLadder && (
-        <div style={NOTICE_STYLE} role="status" data-testid="rankings-unbacked-notice">
-          {uiText(
-            lang,
-            `The current host RankingsView provides combat rating, realm/level, and match counts only — dedicated ${activeTabSpec.en} metrics are not yet exposed.`,
-            `Máy chủ RankingsView hiện chỉ trả chiến lực, cảnh giới/cấp và số trận — chưa có dữ liệu ${activeTabSpec.vi} chuyên biệt.`,
-            `当前榜单接口仅提供战力、境界/等级与战绩，尚未开放${activeTabSpec.zh}专项排行。`,
-          )}
-        </div>
-      )}
+      {isOffState ? (
+        <RankingsOffState lang={lang} />
+      ) : data !== null && ladderTab === "sects" ? (
+        <SectHegemonyTable sects={sectSummary} lang={lang} />
+      ) : data !== null ? (
+        <>
+          {showPodium && <RankingsPodiumStrip rows={displayRows} lang={lang} />}
+          <div
+            className="ttd-v1-inset"
+            style={{
+              flex: 1,
+              minHeight: 0,
+              display: "flex",
+              flexDirection: "column",
+              overflow: "hidden",
+            }}
+          >
+            <RankingsTableHeader lang={lang} />
+            <div ref={listContainerRef} style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
+              <VirtualList
+                items={displayRows}
+                estimateSize={48}
+                height={listHeight}
+                overscan={10}
+                testId="rankings-virtual-list"
+                ariaLabel={uiText(lang, "Combat rankings ladder", "Bảng xếp hạng chiến lực", "战力排行榜")}
+                getItemKey={(row) => row.person_id}
+                style={{ border: "none", borderRadius: 0, backgroundColor: "transparent" }}
+                emptyState={
+                  <div style={{ padding: 14, textAlign: "center", color: "var(--ttd-ink-muted)", fontSize: "var(--ttd-text-compact)" }}>
+                    {uiText(lang, "No ranked cultivators match filter.", "Không có tu sĩ phù hợp.", "无符合条件的修士。")}
+                  </div>
+                }
+                renderItem={(row, idx) => {
+                  const { displayRank, showMedal } = computeRankingRowPresentation({ ladderTab, searchFold, offset, idx, rowRank: row.rank });
+                  const medal = showMedal ? rankMedalUrl(displayRank) : null;
+                  const portrait = resolvePortraitUrl({
+                    person_id: row.person_id, name: row.name, age: row.age ?? 30, realm_index: row.realm_index,
+                    sect_id: row.sect_id, sect_name: row.sect_name, sex: row.sex ?? null, portrait_path: row.portrait_path ?? null,
+                  });
+                  const delta = row.prev_rating !== null ? row.rating - row.prev_rating : null;
+                  const isSubject = resolvedSubject.length > 0 && row.person_id === resolvedSubject;
+                  const rankBg = displayRank === 1 ? "var(--ttd-rank-1-border)" : displayRank === 2 ? "var(--ttd-rank-2-border)" : displayRank === 3 ? "var(--ttd-rank-3-border)" : "transparent";
+                  const rowTip = createTooltipTriggerProps<HTMLButtonElement>({
+                    entityKey: row.person_id,
+                    inlineFallback: buildInlineTooltip(
+                      row.person_id,
+                      `#${displayRank} ${row.name}`,
+                      `${formatRealm(row.realm_index, lang)} · L${row.level} · ${row.sect_name ?? uiText(lang, "Rogue", "Tán tu", "散修")}\n${uiText(lang, "Power", "Chiến lực", "战力")}: ${formatNum(row.rating, 0)} · ${uiText(lang, "Fights", "Trận", "战次")}: ${row.matches}`,
+                    ),
+                  });
+                  return (
+                    <button
+                      type="button"
+                      data-testid={`ranking-row-${row.person_id}`}
+                      data-rank={displayRank}
+                      data-highlighted={isSubject ? "true" : "false"}
+                      onClick={() => { playUiCue("button_click"); navigateToWindow("character", row.person_id); }}
+                      {...rowTip}
+                      style={{
+                        width: "100%", height: 48, display: "grid", gridTemplateColumns: RANKINGS_GRID_COLUMNS,
+                        alignItems: "center", gap: 8, padding: "5px 8px", boxSizing: "border-box",
+                        border: isSubject ? "2px solid var(--ttd-brass-bright)" : "none",
+                        borderBottom: isSubject ? "2px solid var(--ttd-brass-bright)" : "1px solid var(--ttd-parchment-border)",
+                        backgroundColor: isSubject ? "var(--ttd-row-paper-sel)" : idx % 2 === 1 ? "var(--ttd-parchment-base)" : "var(--ttd-parchment-card)",
+                        color: "var(--ttd-ink-dark)", fontFamily: "var(--ttd-font-body)", fontSize: "var(--ttd-text-compact)",
+                        fontVariantNumeric: "tabular-nums", cursor: "pointer", textAlign: "left",
+                      }}
+                    >
+                      <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3, fontWeight: 700 }}>
+                        {medal !== null ? (
+                          <img src={medal} alt={`#${displayRank}`} width={20} height={20} decoding="sync" style={{ objectFit: "contain" }} />
+                        ) : (
+                          <span style={{ padding: "1px 5px", borderRadius: 2, backgroundColor: rankBg, color: displayRank <= 3 ? "var(--ttd-gold-tab)" : "var(--ttd-ink-gilt)" }}>#{displayRank}</span>
+                        )}
+                      </span>
+                      <span style={{ width: 36, height: 36, borderRadius: "50%", overflow: "hidden", border: `2px solid ${realmRingVar(row.realm_index)}`, backgroundColor: "var(--ttd-lacquer-deep)" }}>
+                        <img src={portrait} alt={row.name} width={36} height={36} decoding="sync" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", display: "block" }} />
+                      </span>
+                      <span style={{ fontWeight: 700, color: "var(--ttd-ink-link)", textDecoration: "underline", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.name}</span>
+                      <span style={{ color: "var(--ttd-ink-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.sect_name ?? uiText(lang, "Rogue", "Tán tu", "散修")}</span>
+                      <span style={{ color: "var(--ttd-ink-dark)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{formatRealm(row.realm_index, lang)} · L{row.level}</span>
+                      <strong style={{ textAlign: "right", color: "var(--ttd-ink-gilt)" }}>{formatNum(row.rating, 0)}</strong>
+                      <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "flex-end", gap: 2, fontWeight: 600, color: delta === null ? "var(--ttd-ink-muted)" : delta > 0 ? "var(--ttd-delta-pos)" : delta < 0 ? "var(--ttd-delta-neg)" : "var(--ttd-ink-muted)" }}>
+                        {delta === null ? uiText(lang, "new", "mới", "新") : delta > 0 ? <><InlineSymbol id="trend_up" size={14} />{formatNum(delta, 0)}</> : delta < 0 ? <><InlineSymbol id="trend_down" size={14} />{formatNum(Math.abs(delta), 0)}</> : "="}
+                      </span>
+                      <span style={{ textAlign: "right", color: "var(--ttd-ink-muted)" }}>{row.matches}</span>
+                    </button>
+                  );
+                }}
+              />
+            </div>
+          </div>
+        </>
+      ) : null}
 
-      {data !== null && !isUnbackedLadder && (
-        <div style={{ border: "1px solid var(--ttd-parchment-border)", borderRadius: 4, backgroundColor: "var(--ttd-parchment-card)", overflow: "hidden" }}>
-          <VirtualList
-            items={displayRows}
-            estimateSize={48}
-            height={440}
-            getItemKey={(row) => row.person_id}
-            renderItem={(row, idx) => renderRow(row, idx)}
-            testId="rankings-virtual-list"
-            ariaLabel={uiText(lang, "Combat rankings ladder", "Bảng xếp hạng chiến lực", "战力排行榜")}
-            emptyState={uiText(lang, "No ranked cultivators match filter.", "Không có tu sĩ phù hợp.", "无符合条件的修士。")}
-          />
-        </div>
-      )}
+      <WindowHostFooter>
+        <button
+          type="button"
+          className="ttd-v1-footer-btn"
+          data-testid="btn-rankings-footer-character"
+          onClick={() => navigateToWindow("character")}
+        >
+          <img src="/assets/icons/ui/win_character.png" alt="" aria-hidden="true" width={15} height={15} />
+          <span>{uiText(lang, "Character ›", "Nhân vật ›", "人物 ›")}</span>
+        </button>
+      </WindowHostFooter>
     </div>
   );
 }

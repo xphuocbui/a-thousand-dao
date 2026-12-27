@@ -8,7 +8,8 @@
  *   heal flipbooks at static `progress = 0.48` with `opacity <= 0.35`.
  */
 
-import { isAdditiveFlipbookUrl, normalizeVfxUrl } from "./archetypes.js";
+import { isAdditiveFlipbookUrl, isStrobeFlipbookUrl, normalizeVfxUrl } from "./archetypes.js";
+export { isStrobeFlipbookUrl };
 import type { Vec2 } from "./fighter_visual.js";
 import type { ElementPalette } from "./palette.js";
 import type { BeatLayerMix, TribulationVfxState } from "./vfx_beats.js";
@@ -42,18 +43,6 @@ export interface EvalFlipbookParams {
   readonly palette: ElementPalette;
   readonly reducedMotion: boolean;
   readonly flashAdmitted?: boolean | undefined;
-}
-
-/** True when a flipbook URL represents a strobe/impact/KO/T3/tribulation sheet unsafe under `Calm`. */
-export function isStrobeFlipbookUrl(url: string | null): boolean {
-  if (url === null || url.length === 0) return false;
-  const base = (url.split("/").pop() ?? "").toLowerCase();
-  return (
-    base.startsWith("imp_") ||
-    base.startsWith("t3_") ||
-    base.startsWith("trib_tk_") ||
-    base.startsWith("trib_")
-  );
 }
 
 /** Evaluates active flipbook command with strict `reducedMotion` suppression & calm heal clamp. */
@@ -134,7 +123,7 @@ export function evaluateFightFlipbook(params: EvalFlipbookParams): FightFlipbook
     };
   }
 
-  if (!flashAdmitted && additive) {
+  if (!flashAdmitted && (koActive || additive || isStrobeFlipbookUrl(url))) {
     return {
       active: false,
       additive,

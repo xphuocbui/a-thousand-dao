@@ -19,4 +19,20 @@ label: string,
 /**
  * Optional status detail.
  */
-detail: string, };
+detail: string, 
+/**
+ * Living flag for watched person entries when known (`IC-W16-M1-10`).
+ */
+alive?: boolean | null, 
+/**
+ * Priority star tier (`1` or `2`) when known (`IC-W16-M1-10`).
+ */
+star_level?: number | null, 
+/**
+ * Resolved portrait asset path when available (`IC-W16-M1-10`).
+ */
+portrait_path?: string | null, 
+/**
+ * Current location place ID when known (`IC-W16-M1-10`).
+ */
+place_id?: string | null, };

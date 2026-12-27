@@ -54,10 +54,30 @@ describe("Wave 13 8C RC608-P1-34 market detail buy evaluation", () => {
     assert.equal(res.outOfStock, true);
     assert.equal(res.canAfford, false);
     assert.equal(res.deficit, 0);
+    assert.equal(res.refusalReason, "out_of_stock");
+
+    const poolShort = evaluateMarketDetailBuy(
+      { source: "bulk", stock: 500, priceLt: 100, maxBuyQty: 5 },
+      5000,
+      1,
+      50,
+    );
+    assert.equal(poolShort.refusalReason, "insufficient_pool");
+
+    const stonesShort = evaluateMarketDetailBuy(
+      { source: "bulk", stock: 500, priceLt: 100, maxBuyQty: 5 },
+      30,
+      1,
+      5000,
+    );
+    assert.equal(stonesShort.refusalReason, "insufficient_stones");
+    assert.equal(stonesShort.deficit, 70);
 
     const detailSrc = fs.readFileSync(path.join(MARKET_DIR, "MarketDetailPane.tsx"), "utf8");
-    assert.ok(detailSrc.includes("Out of stock / insufficient pool"));
-    assert.ok(detailSrc.includes("outOfStock || deficit <= 0.001"));
+    assert.equal(detailSrc.includes("Out of stock / insufficient pool"), false, "must never blend refusal reasons");
+    assert.ok(detailSrc.includes('"Out of stock"'));
+    assert.ok(detailSrc.includes('"Insufficient market pool"'));
+    assert.ok(detailSrc.includes("more LT"));
     assert.ok(!detailSrc.includes("market-bulk-curve-note"), "inaccurate buy curve note must be removed");
   });
 });

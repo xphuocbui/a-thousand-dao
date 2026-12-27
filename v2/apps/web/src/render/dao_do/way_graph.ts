@@ -11,9 +11,6 @@ import {
   EDGE_FLAG_MOTIF,
   EDGE_FLAG_TRUNK,
   NODE_FLAG_GATED,
-  NODE_KIND_KEYSTONE,
-  NODE_KIND_NOTABLE,
-  NODE_KIND_ROAD,
   NODE_KIND_START,
   VISUAL_SPREAD,
   areaCodeForSlug,
@@ -154,17 +151,6 @@ export function buildMainGraphPayload(
       fl |= EDGE_FLAG_GATE;
     }
 
-    const kA = kindCodes[df] ?? 0;
-    const kB = kindCodes[dt] ?? 0;
-    const isSpineTrunk =
-      kA === NODE_KIND_START ||
-      kB === NODE_KIND_START ||
-      (kA === NODE_KIND_ROAD && kB === NODE_KIND_ROAD) ||
-      (kA === NODE_KIND_ROAD && kB === NODE_KIND_NOTABLE) ||
-      (kB === NODE_KIND_ROAD && kA === NODE_KIND_NOTABLE) ||
-      kA === NODE_KIND_KEYSTONE ||
-      kB === NODE_KIND_KEYSTONE;
-
     const sk = edgeStyleKey(rf, rt);
     if (edgeStyles !== undefined && edgeStyles !== null && edgeMotifRgb !== null) {
       const rgb = edgeStyles.colors.get(sk);
@@ -177,12 +163,7 @@ export function buildMainGraphPayload(
         if (lum >= 195) {
           fl |= EDGE_FLAG_TRUNK;
         }
-      } else if (isSpineTrunk) {
-        // Elevate structural highway / notable / start spines to luminous ivory silk threads like v1.
-        fl |= EDGE_FLAG_TRUNK;
       }
-    } else if (isSpineTrunk) {
-      fl |= EDGE_FLAG_TRUNK;
     }
 
     if (edgeStyles !== undefined && edgeStyles !== null && edgeArcCenters !== null) {

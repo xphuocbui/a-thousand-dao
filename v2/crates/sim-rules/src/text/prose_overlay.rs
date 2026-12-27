@@ -31,6 +31,7 @@ pub(super) fn assemble(
     comp_id: &str,
     ctx: &ProseFilterContext,
     slots: &OrdMap<String, String>,
+    peer_slots: Option<&OrdMap<String, String>>,
 ) -> Option<String> {
     let records = ov.entries.get("records")?;
     let peer_records = peer_ov.and_then(|p| p.entries.get("records"));
@@ -40,6 +41,7 @@ pub(super) fn assemble(
         c => (c.to_owned(), None),
     };
     let (pre_place, pre_sect) = wrap_kind(&core, "", slots, event_id, comp_id);
+    let (pre_emb_place, pre_emb_sect) = item_embeds_loc(&core, "", slots, peer_slots);
     let cause = resolve_cause_phrase(
         records,
         &CauseResolveCtx {
@@ -50,12 +52,20 @@ pub(super) fn assemble(
             core_tpl: &core,
             use_place_wrap: pre_place,
             use_sect_wrap: pre_sect,
+            item_embeds_place: pre_emb_place,
+            item_embeds_sect: pre_emb_sect,
         },
     );
-    let (place, sect) = if cause.is_empty() {
+    let (raw_place, raw_sect) = if cause.is_empty() {
         (pre_place, pre_sect)
     } else {
         wrap_kind(&core, &cause, slots, event_id, comp_id)
+    };
+    let (emb_place, emb_sect) = item_embeds_loc(&core, &cause, slots, peer_slots);
+    let (place, sect) = if emb_place || emb_sect {
+        (false, false)
+    } else {
+        (raw_place, raw_sect)
     };
     let mut eff_ctx = ctx.clone();
     // Derive scene flags from active + peer `core` templates (`prose_composer.gd:1224-1272`).
@@ -360,8 +370,36 @@ fn pick_grammar(
     pick_clause(&pool, event_id, comp_id, "grammar", ctx).map(|c| c.text)
 }
 
-/// Whether the sentence takes a place or a sect phrase. At most one, and none when the core,
-/// cause, or an embedded `{item}` already names one (`prose_composer.gd:1656-1668`).
+/// Returns `(embeds_place, embeds_sect)` when `{item}` appears in `core` or `cause` and either
+/// active `slots` or `peer_slots` embeds `{place}` or `{sect}` inside `{item}` (`prose_composer.gd:1656-1668`).
+fn item_embeds_loc(
+    core: &str,
+    cause: &str,
+    slots: &OrdMap<String, String>,
+    peer_slots: Option<&OrdMap<String, String>>,
+) -> (bool, bool) {
+    if !core.contains("{item}") && !cause.contains("{item}") {
+        return (false, false);
+    }
+    let check = |s: &OrdMap<String, String>| {
+        let Some(item_val) = s.get("item").filter(|v| !v.is_empty()) else {
+            return (false, false);
+        };
+        let ep = s
+            .get("place")
+            .is_some_and(|p| !p.is_empty() && item_val.contains(p.as_str()));
+        let es = s
+            .get("sect")
+            .is_some_and(|sec| !sec.is_empty() && item_val.contains(sec.as_str()));
+        (ep, es)
+    };
+    let (ap, as_) = check(slots);
+    let (pp, ps) = peer_slots.map_or((false, false), check);
+    (ap || pp, as_ || ps)
+}
+
+/// Whether the sentence takes a place or a sect phrase. At most one, and none when the core or
+/// cause already names one (`item_embeds_loc` suppression runs post-cause in `assemble`).
 fn wrap_kind(
     core: &str,
     cause: &str,
@@ -373,19 +411,6 @@ fn wrap_kind(
         |t: &str| t.contains("{place}") || t.contains("{sect}") || t.contains("{other_sect}");
     if names(core) || names(cause) {
         return (false, false);
-    }
-    if (core.contains("{item}") || cause.contains("{item}"))
-        && let Some(item_val) = slots.get("item").filter(|v| !v.is_empty())
-    {
-        let embeds_place = slots
-            .get("place")
-            .is_some_and(|p| !p.is_empty() && item_val.contains(p.as_str()));
-        let embeds_sect = slots
-            .get("sect")
-            .is_some_and(|s| !s.is_empty() && item_val.contains(s.as_str()));
-        if embeds_place || embeds_sect {
-            return (false, false);
-        }
     }
     let has = |key: &str| {
         slots

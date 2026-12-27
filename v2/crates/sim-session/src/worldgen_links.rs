@@ -91,17 +91,20 @@ pub(crate) fn init_world_clock(gd: &GameData, db: &mut WorldDb) {
     db.world.w_clock = Some(ck);
 }
 
-/// Initializes canonical `db.world.w_observer_state` on observer-mode start (`RC14-5B-17`).
+/// Initializes canonical `db.world.w_observer_state` on observer-mode start (`RC14-5B-17`, `RC16-5B-01`).
 pub(crate) fn init_observer_state(db: &mut WorldDb, is_sandbox: bool) {
     let mut obs = OrdMap::new();
     obs.insert(
         "id".to_owned(),
         Value::String("w_observer_state".to_owned()),
     );
-    obs.insert(
-        "session_mode".to_owned(),
-        Value::String("OBSERVER".to_owned()),
-    );
+    let mode = if is_sandbox {
+        "OBSERVER_GOD"
+    } else {
+        "OBSERVER_READONLY"
+    };
+    obs.insert("session_mode".to_owned(), Value::String(mode.to_owned()));
+    obs.insert("readonly_observer".to_owned(), Value::Bool(!is_sandbox));
     obs.insert("sandbox_latched".to_owned(), Value::Bool(is_sandbox));
     obs.insert("watched_targets".to_owned(), json!({}));
     obs.insert("pinned_replays".to_owned(), json!([]));
@@ -650,6 +653,8 @@ pub(crate) fn seed_world_ledgers(
     let mut war_map = OrdMap::new();
     war_map.insert("wars".to_owned(), Value::Array(Vec::new()));
     db.world.w_wars = Some(war_map);
+    // RC16-5B-13 / IC-W16-M2-07: Y1200 DaoLineages bootstrap (`world_builder.gd:110`).
+    crate::ticker::lineage_boot::bootstrap_initial_lineages(db, WORLD_START_YEAR);
 }
 
 /// Resolves a lost relic's placement site (`world_builder.gd:1782-1813`; float-tolerant `RC14-5B-04`).

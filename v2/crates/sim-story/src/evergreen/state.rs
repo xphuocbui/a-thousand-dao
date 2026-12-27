@@ -507,8 +507,22 @@ pub(super) fn expire_active_cycles(
                         dirty = true;
                     }
                 }
-                if !tournament_still_open && let Some(ledgers) = db.world.w_world_ledgers.as_mut() {
-                    ledgers.shift_remove("tournament_participants");
+                if let Some(ledgers) = db.world.w_world_ledgers.as_mut() {
+                    let meta_expired = ledgers.get(OPEN_TOURNAMENT_META_KEY).is_some_and(|m| {
+                        let m_occ = m.get("occurrence").and_then(Value::as_u64);
+                        let c_occ = c.get("occurrence").and_then(Value::as_u64);
+                        let m_exp = m.get("expires_season").and_then(Value::as_i64);
+                        (m_occ.is_some() && m_occ == c_occ)
+                            || m_exp.is_some_and(|e| abs_season >= e)
+                    });
+                    if !tournament_still_open || meta_expired {
+                        ledgers.insert("open_tournament".to_owned(), Value::Bool(false));
+                        ledgers.shift_remove("tournament_participants");
+                        ledgers.shift_remove(OPEN_TOURNAMENT_UNTIL_KEY);
+                        ledgers.shift_remove("open_tournament_expires");
+                        ledgers.shift_remove(OPEN_TOURNAMENT_META_KEY);
+                        dirty = true;
+                    }
                 }
             }
             _ => {}
@@ -540,4 +554,71 @@ pub(super) fn expire_active_cycles(
         }
     }
     dirty || before != st.active_cycles.len()
+}
+
+/// Returns `true` when an unsettled, unexpired Great Sect Tournament is already open (`RC16-4B-P2-03`).
+pub(super) fn has_open_sect_tournament(db: &WorldDb, st: &EvergreenState, abs_season: i64) -> bool {
+    let ledger_open = db.world.w_world_ledgers.as_ref().is_some_and(|ledgers| {
+        let is_open = ledgers
+            .get("open_tournament")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let until_ok = ledgers
+            .get(OPEN_TOURNAMENT_UNTIL_KEY)
+            .or_else(|| ledgers.get("open_tournament_expires"))
+            .and_then(Value::as_i64)
+            .is_none_or(|exp| exp > abs_season);
+        let unsettled = ledgers.get(OPEN_TOURNAMENT_META_KEY).is_some_and(|m| {
+            m.get("status").and_then(Value::as_str) != Some("settled")
+                && !m
+                    .get("player_challenged")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false)
+        });
+        is_open && until_ok && unsettled
+    });
+    ledger_open
+        || st.active_cycles.iter().any(|c| {
+            c.get("kind").and_then(Value::as_str) == Some("sect_tournament")
+                && c.get("expires_season")
+                    .and_then(Value::as_i64)
+                    .is_none_or(|exp| exp > abs_season)
+        })
+}
+
+/// Collects every distinct contender/incumbent ID across `st.active_cycles` tournament rows
+/// plus `contender_ids` and `incumbent_id` so settlement never leaks claims (`RC16-4B-P2-03`).
+pub(super) fn collect_tournament_release_ids(
+    st: &EvergreenState,
+    contender_ids: &[String],
+    incumbent_id: &str,
+) -> Vec<PersonId> {
+    let mut out: Vec<PersonId> = Vec::new();
+    let mut push = |raw: &str| {
+        if let Ok(pid) = raw.parse::<PersonId>()
+            && !out.contains(&pid)
+        {
+            out.push(pid);
+        }
+    };
+    for c in &st.active_cycles {
+        if c.get("kind").and_then(Value::as_str) != Some("sect_tournament") {
+            continue;
+        }
+        if let Some(arr) = c.get("contender_ids").and_then(Value::as_array) {
+            for v in arr {
+                if let Some(s) = v.as_str() {
+                    push(s);
+                }
+            }
+        }
+        if let Some(s) = c.get("incumbent_id").and_then(Value::as_str) {
+            push(s);
+        }
+    }
+    for s in contender_ids {
+        push(s);
+    }
+    push(incumbent_id);
+    out
 }

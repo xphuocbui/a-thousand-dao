@@ -200,7 +200,7 @@ pub fn build_signals_from_person(
             bump(&mut sig.tags, scope, 1.0);
             bump(&mut sig.categories, cat, 1.0);
         }
-        if let Some(el) = it.element.as_deref() {
+        if let Some(el) = it.element.as_deref().filter(|s| !s.is_empty()) {
             bump(&mut sig.elems, el, 0.5);
         }
     }
@@ -222,7 +222,10 @@ pub fn build_signals_from_person(
         }
     }
     if let Some(data) = gd {
-        for key in slotted_tech_keys(person) {
+        let lc = sim_rules::character::linh_can::LinhCan::from_person(person);
+        for key in crate::views::fight::fight_compile::fight_companions::slotted_tech_keys_with_gd(
+            person, data, &lc,
+        ) {
             let Some(te) = person.techniques.get(&key) else {
                 continue;
             };
@@ -349,7 +352,15 @@ pub(super) fn build_all_side_trees(
     let mut side_spent = 0_u32;
     let mut side_trees = Vec::new();
     let (tech_views, item_views) = build_side_tree_inputs_with_data(person, db, game_data);
-    let slotted_cp = slotted_tech_keys(person);
+    let slotted_cp = match game_data {
+        Some(gd) => {
+            let lc = sim_rules::character::linh_can::LinhCan::from_person(person);
+            crate::views::fight::fight_compile::fight_companions::slotted_tech_keys_with_gd(
+                person, gd, &lc,
+            )
+        }
+        None => slotted_tech_keys(person),
+    };
     let eq_ids: Vec<String> = equipped_slot_map(person).values().cloned().collect();
     let controlled: Vec<String> = game_data
         .map(|gd| {
@@ -611,18 +622,18 @@ pub(super) fn build_glimpse_offers(
 ) -> Vec<DaoWayOfferDto> {
     let is_player =
         person.is_player || (!session.player_id.is_empty() && session.player_id == person.id);
+    let has_pending_glimpse = is_player
+        && !sim_story::events::pulse::is_empty_pending_event(&session.pending_way_glimpse);
+    if has_pending_glimpse {
+        // IC-W16-M2-09 & RC16-5C-24: when a Way glimpse modal is pending, read strictly from
+        // the materialized `pending_way_glimpse` (identical to `PendingModalView`), never
+        // fabricating live-drawn unpickable fallback offers that `way_apply` would reject.
+        return build_pending_glimpse_offers(Some(person), session, db, gd);
+    }
     let Some(data) = gd else {
-        return if is_player {
-            build_pending_glimpse_offers(Some(person), session, db, None)
-        } else {
-            Vec::new()
-        };
+        return Vec::new();
     };
-    let pending_entries = if is_player {
-        extract_pending_offer_entries(&session.pending_way_glimpse)
-    } else {
-        Vec::new()
-    };
+    let pending_entries: Vec<(String, Option<String>)> = Vec::new();
     let sect_key = person
         .sect_id
         .as_deref()

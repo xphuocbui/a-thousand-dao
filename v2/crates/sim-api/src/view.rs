@@ -22,6 +22,7 @@ use crate::view_lifecycle::{
     CodexStateView, PendingModalView, SaveSlotsView, SuccessionDetailView, TitleStateView,
     TribulationDetailView,
 };
+pub use crate::view_observer_god::ObserverPauseEventDto;
 use crate::view_observer_god::{
     CharacterFinderView, GodModeStateView, ObserverDashboardView, WorldLegendsView,
 };
@@ -271,8 +272,10 @@ pub struct WorldSummaryView {
     /// Active player person ID (`"p5267"`), or `null` when absent.
     pub player_id: Option<String>,
     /// Active player linh thach purse balance from `MoneyLedger`.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub player_balance: f64,
     /// Formula H conservation gap (`|gap| < 1e-5` enforced).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub money_ledger_gap: f64,
     /// Deterministic simulation hash strictly excluding `FrontendBlock` (ADR-0007).
     pub sim_hash: U64Str,
@@ -296,15 +299,22 @@ pub struct WorldSummaryView {
     pub playthrough_status: String,
     /// Current player location biome slug when known.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub biome: Option<String>,
     /// Current player location region display name when known.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub region_name: Option<String>,
     /// Current player location climate band slug when known.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub climate_band: Option<String>,
     /// Current player location ambient temperature in Celsius when known.
-    #[serde(default)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub temp_c: Option<f64>,
     /// Wake automatically from multi-season retreat when a narrative event fires.
     #[serde(default = "default_true")]
@@ -332,10 +342,13 @@ pub struct ProvinceRow {
     /// Controlling sect display name when known.
     pub owner_sect_name: Option<String>,
     /// Province population figure.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub population: f64,
     /// Province production/tax base summary (`production_total`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub tax_base: f64,
     /// Ambient qi density summary from the province seat place.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub qi: f64,
     /// Number of places belonging to this province.
     pub place_count: u32,
@@ -368,6 +381,7 @@ pub struct MapProvinceCell {
     /// Palette slot (`0` = minor/unclaimed, `1..=9` = Great Sect primary, `10..=13` = extended).
     pub color_slot: u8,
     /// Normalized metric intensity (`0.0..=1.0`) for heat-map lenses.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub metric_norm: f64,
     /// Display name.
     pub name: String,
@@ -403,13 +417,19 @@ pub struct MapPlacePin {
     pub is_famous: bool,
     /// Great project under way or finished here, when there is one.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub project_key: Option<String>,
     /// Current stage of that project.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub project_stage: Option<i32>,
     /// Whether that project is finished.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub project_completed: Option<bool>,
+    /// True when a teleport array is active at this place (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub has_teleport_array: bool,
 }
 
 /// Clustered living traveler marker placed on a continent tile.
@@ -511,14 +531,14 @@ pub enum WireRequest {
     Command {
         /// Typed command payload.
         command: Command,
-        /// Optional BCP-47 locale tag (`"en"`, `"vi"`, `"zh_CN"`).
+        /// Optional BCP-47 locale tag (`"en"`, `"vi"`, `"zh_CN"`, `"en_PSEUDO"`).
         locale: Option<String>,
     },
     /// Read-only view query request.
     View {
         /// Typed view selector.
         view: ViewReq,
-        /// Optional BCP-47 locale tag (`"en"`, `"vi"`, `"zh_CN"`).
+        /// Optional BCP-47 locale tag (`"en"`, `"vi"`, `"zh_CN"`, `"en_PSEUDO"`).
         locale: Option<String>,
     },
 }
@@ -571,6 +591,7 @@ pub enum Reply {
         /// Deterministic simulation state hash serialized as decimal string.
         state_hash: U64Str,
         /// Formula H ledger conservation gap.
+        #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
         money_gap: f64,
         /// Blocking event/auction/tribulation requiring player resolution.
         blocker: Option<PendingBlockerDto>,
@@ -578,6 +599,9 @@ pub enum Reply {
         highlights: Vec<NewsRowDto>,
         /// Audio cues emitted by the season transition.
         audio_cues: Vec<AudioCue>,
+        /// Observer auto-pause events triggered during this season (`IC-W16-M1-05`).
+        #[serde(default)]
+        observer_pause_events: Vec<ObserverPauseEventDto>,
     },
     /// Current persisted frontend preferences.
     FrontendState {
@@ -705,3 +729,7 @@ mod w14_tests;
 #[cfg(test)]
 #[path = "view_w15_tests.rs"]
 mod w15_tests;
+
+#[cfg(test)]
+#[path = "view_w16_tests.rs"]
+mod w16_tests;

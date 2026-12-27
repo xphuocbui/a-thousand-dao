@@ -130,7 +130,7 @@ pub(super) fn preflight_stage0(
         },
         Some(&stage_vars),
     );
-    if dry_ev.choices.is_empty() {
+    if !dry_ev.choices.iter().any(|c| !c.locked) {
         if let Some(ref b) = bound_rec {
             rollback_bind(db, b);
         }
@@ -413,14 +413,9 @@ pub(super) fn drain_npc_queue_entries(
                         if !t.npc_capable {
                             continue;
                         }
+                        let allow_dead = t.allow_dead_other || entry.hook_id == "on_known_death";
                         if let Some(root) = env.root
-                            && !can_bind_ex(
-                                db,
-                                &t.gates.npc,
-                                root,
-                                &entry.npc_id,
-                                t.allow_dead_other,
-                            )
+                            && !can_bind_ex(db, &t.gates.npc, root, &entry.npc_id, allow_dead)
                         {
                             continue;
                         }
@@ -445,7 +440,7 @@ pub(super) fn drain_npc_queue_entries(
                         BindRequest {
                             root_id: &entry.root_id,
                             bound_npc: &entry.npc_id,
-                            allow_dead: tpl.allow_dead_other,
+                            allow_dead: tpl.allow_dead_other || entry.hook_id == "on_known_death",
                             year: ctx.year,
                         },
                         &mut lrng,
@@ -510,6 +505,16 @@ pub(super) fn drain_npc_queue_entries(
         let uw: Vec<f64> = unlocked.iter().map(|(_, w)| *w).collect();
         let ch_pos = weighted_index(&uw, f64::from(lrng.randf())).unwrap_or(0);
         let ch_idx = unlocked[ch_pos].0;
+        let prev_stage_fired = match &commit {
+            NpcDrainCommit::Story { inst_id, stage, .. } => {
+                db.event_store.stories.get_mut(inst_id).map(|rec| {
+                    let prev = rec.stage_fired.clone();
+                    rec.stage_fired = stage.clone();
+                    (inst_id.clone(), prev)
+                })
+            }
+            _ => None,
+        };
         let out = engine.resolve_event_with_gd(
             db,
             Some(&story_rules.facts.rules),
@@ -519,6 +524,11 @@ pub(super) fn drain_npc_queue_entries(
             ctx,
         );
         if !out.ok {
+            if let Some((inst_id, prev)) = prev_stage_fired
+                && let Some(rec) = db.event_store.stories.get_mut(&inst_id)
+            {
+                rec.stage_fired = prev;
+            }
             if let Some(ref b) = bound_rec {
                 rollback_bind(db, b);
             }
@@ -529,14 +539,7 @@ pub(super) fn drain_npc_queue_entries(
                 db.event_store.remove_followup(&fid);
                 mark_template_fired(db, &tpl, &entry.root_id, ctx.abs_season);
             }
-            NpcDrainCommit::Story {
-                inst_id,
-                stage,
-                tpl,
-            } => {
-                if let Some(rec) = db.event_store.stories.get_mut(&inst_id) {
-                    rec.stage_fired = stage;
-                }
+            NpcDrainCommit::Story { tpl, .. } => {
                 mark_template_fired(db, &tpl, &entry.root_id, ctx.abs_season);
             }
             NpcDrainCommit::Hook { tpl } => {
@@ -557,4 +560,35 @@ pub(super) fn is_closed_door(p: &sim_data::PersonRecord) -> bool {
             .get("turn_mode")
             .and_then(Value::as_str)
             .is_some_and(|m| matches!(m, "closed_door" | "be_quan"))
+}
+
+/// Returns a deterministic RNG key salted with a per-season monotonic attempt counter so
+/// repeated same-season hooks roll independent probabilities (`P1-ST10`).
+pub(super) fn next_hook_rng_key(
+    db: &mut WorldDb,
+    hook_id: &str,
+    root_id: &str,
+    npc_id: &str,
+    abs_season: i64,
+) -> String {
+    let key = format!("flag:{root_id}|hook_try_{hook_id}_{abs_season}");
+    let attempt = db
+        .event_store
+        .get_flag(&key)
+        .and_then(|r| r.value.as_i64())
+        .unwrap_or(0);
+    db.event_store.set_flag(sim_data::EventFlagRecord {
+        id: key,
+        kind: "flag".to_owned(),
+        scope_id: root_id.to_owned(),
+        name: format!("hook_try_{hook_id}_{abs_season}"),
+        value: Value::Number((attempt + 1).into()),
+        expires_season: Some(abs_season + 1),
+        ..sim_data::EventFlagRecord::default()
+    });
+    if attempt == 0 {
+        format!("hook:{hook_id}:{root_id}:{npc_id}:{abs_season}")
+    } else {
+        format!("hook:{hook_id}:{root_id}:{npc_id}:{abs_season}:{attempt}")
+    }
 }

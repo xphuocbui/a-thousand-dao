@@ -3,14 +3,11 @@
 #[path = "story_wiki.rs"]
 mod story_wiki;
 
-pub(crate) use story_wiki::interpolate_dao_do_glossary;
+pub(crate) use story_wiki::glossary_player_body;
 pub use story_wiki::{build_wiki_index, build_wiki_index_paged, wiki_category_counts};
 
 use serde_json::Value;
-use sim_api::{
-    NewsRowDto, NewsView, QuestBoardSlotDto, QuestSummaryDto, QuestsView, RelationshipsView,
-    TieRowDto,
-};
+use sim_api::{QuestBoardSlotDto, QuestSummaryDto, QuestsView, RelationshipsView, TieRowDto};
 use sim_core::PersonId;
 use sim_data::{DataVal, GameData};
 use sim_state::{SessionState, WorldDb};
@@ -84,15 +81,42 @@ pub fn build_quests_state(db: &WorldDb) -> QuestsView {
     build_quests_state_for(&empty_session, db, None)
 }
 
-/// Builds player-scoped [`QuestsView`] exposing `"active" | "accepted" | "open" | "orphaned" |
-/// "completed" | "failed" | "expired" | "abandoned"` quests and surfacing player-owned `"offered"`
-/// quests in `board_offers` (`RC505-P0-25`).
+/// Builds player-scoped [`QuestsView`] in English; see [`build_quests_state_for_locale`].
 #[must_use]
 pub fn build_quests_state_for(
     session: &SessionState,
     db: &WorldDb,
     gd: Option<&GameData>,
 ) -> QuestsView {
+    build_quests_state_for_locale(session, db, gd, "en")
+}
+
+/// Builds player-scoped [`QuestsView`] in `locale` (`RC17-5C-09`, `IC-W17-M3-10`), overlaying
+/// Tier-2 `l10n/{locale}/quest_templates.json` across active quests, offered quests, and board
+/// offers.
+#[must_use]
+pub fn build_quests_state_for_locale(
+    session: &SessionState,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+    locale: &str,
+) -> QuestsView {
+    let lang = super::Lang::of(locale);
+    let apply_quest_l10n =
+        |fields: &sim_core::OrdMap<String, Value>| -> Option<serde_json::Map<String, Value>> {
+            let data = gd?;
+            let is_evergreen = fields.get("template_id").and_then(Value::as_str)
+                == Some("evergreen_beast_tide_defense");
+            if lang == super::Lang::Vi && !is_evergreen {
+                return None;
+            }
+            let mut map = serde_json::Map::with_capacity(fields.len());
+            for (k, v) in fields.iter() {
+                map.insert(k.clone(), v.clone());
+            }
+            sim_story::quests::localize_quest_json(&mut map, db, data, locale);
+            Some(map)
+        };
     let player_id = session.player_id.as_str();
     let belongs_to_player = |rec: &sim_data::QuestRecord| -> bool {
         if player_id.is_empty() {
@@ -135,17 +159,24 @@ pub fn build_quests_state_for(
             {
                 return None;
             }
+            let loc_map = apply_quest_l10n(&rec.fields);
             let tpl = rec
                 .fields
                 .get("template_id")
                 .and_then(Value::as_str)
                 .and_then(|tid| gd.and_then(|d| d.quest_templates.get_by_key(tid)));
-            let title = rec
-                .fields
-                .get("title")
-                .or_else(|| rec.fields.get("name"))
+            let title = loc_map
+                .as_ref()
+                .and_then(|m| m.get("title").or_else(|| m.get("name")))
                 .and_then(Value::as_str)
                 .filter(|s| !s.is_empty())
+                .or_else(|| {
+                    rec.fields
+                        .get("title")
+                        .or_else(|| rec.fields.get("name"))
+                        .and_then(Value::as_str)
+                        .filter(|s| !s.is_empty())
+                })
                 .or_else(|| tpl.map(|t| t.name.as_str()).filter(|s| !s.is_empty()))
                 .unwrap_or(qid)
                 .to_owned();
@@ -229,10 +260,11 @@ pub fn build_quests_state_for(
                         .or_else(|| rec.fields.get("deadline"))
                         .and_then(Value::as_i64)
                         .map(|n| n as i32),
-                    objective: rec
-                        .fields
-                        .get("objective")
+                    objective: loc_map
+                        .as_ref()
+                        .and_then(|m| m.get("objective"))
                         .and_then(Value::as_str)
+                        .or_else(|| rec.fields.get("objective").and_then(Value::as_str))
                         .unwrap_or("")
                         .to_owned(),
                     target_place_id,
@@ -258,17 +290,24 @@ pub fn build_quests_state_for(
         if status != Some("offered") || !belongs_to_player(rec) {
             continue;
         }
+        let loc_map = apply_quest_l10n(&rec.fields);
         let tpl = rec
             .fields
             .get("template_id")
             .and_then(Value::as_str)
             .and_then(|tid| gd.and_then(|d| d.quest_templates.get_by_key(tid)));
-        let title = rec
-            .fields
-            .get("title")
-            .or_else(|| rec.fields.get("name"))
+        let title = loc_map
+            .as_ref()
+            .and_then(|m| m.get("title").or_else(|| m.get("name")))
             .and_then(Value::as_str)
             .filter(|s| !s.is_empty())
+            .or_else(|| {
+                rec.fields
+                    .get("title")
+                    .or_else(|| rec.fields.get("name"))
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+            })
             .or_else(|| tpl.map(|t| t.name.as_str()).filter(|s| !s.is_empty()))
             .unwrap_or(qid)
             .to_owned();
@@ -303,7 +342,10 @@ pub fn build_quests_state_for(
             .filter(|s| !s.is_empty())
             .map(str::to_owned)
             .or_else(|| super::place_name(db, offer_place_id))
-            .unwrap_or_else(|| "Personal Offer".to_owned());
+            .unwrap_or_else(|| {
+                lang.pick("Personal Offer", "Ủy thác cá nhân", "个人委托")
+                    .to_owned()
+            });
         let is_local = match (offer_place_id, player_loc) {
             (Some(pl), Some(loc)) => loc == pl,
             (Some(_), None) => false,
@@ -323,14 +365,30 @@ pub fn build_quests_state_for(
         let board_name = super::place_name(db, Some(bid)).unwrap_or_else(|| bid.clone());
         let is_local = player_loc.is_some_and(|loc| loc == bid.as_str());
         for (idx, slot) in board.slots.iter().enumerate() {
+            let is_evergreen = slot.get("template_id").and_then(Value::as_str)
+                == Some("evergreen_beast_tide_defense");
+            let loc_slot = match (gd, slot.as_object()) {
+                (Some(data), Some(obj)) if lang != super::Lang::Vi || is_evergreen => {
+                    let mut m = obj.clone();
+                    sim_story::quests::localize_quest_json(&mut m, db, data, locale);
+                    Some(m)
+                }
+                _ => None,
+            };
             let tpl = slot
                 .get("template_id")
                 .and_then(Value::as_str)
                 .and_then(|tid| gd.and_then(|d| d.quest_templates.get_by_key(tid)));
-            let title = json_str(Some(slot), "name")
+            let title = loc_slot
+                .as_ref()
+                .and_then(|m| m.get("title").or_else(|| m.get("name")))
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+                .or_else(|| json_str(Some(slot), "name"))
                 .or_else(|| json_str(Some(slot), "title"))
                 .or_else(|| tpl.map(|t| t.name.clone()).filter(|s| !s.is_empty()))
-                .unwrap_or_else(|| "Commission".to_owned());
+                .unwrap_or_else(|| lang.pick("Commission", "Ủy thác", "委托").to_owned());
             let kind = json_str(Some(slot), "offer_kind")
                 .or_else(|| json_str(Some(slot), "kind"))
                 .or_else(|| tpl.and_then(|t| t.offer_kinds.first().cloned()))
@@ -363,182 +421,13 @@ pub fn build_quests_state_for(
     }
 }
 
-/// Builds paginated [`NewsView`] backed by `WorldDb::events` in reverse chronological order.
-#[must_use]
-pub fn build_news_feed(category: Option<&str>, offset: u32, limit: u32, db: &WorldDb) -> NewsView {
-    build_news_feed_localized(category, offset, limit, "en", db)
-}
-
-fn news_matches_category(cat: &str, filter: &str) -> bool {
-    let low = cat.to_ascii_lowercase();
-    match filter {
-        "sects" | "sect" => {
-            low.contains("sect")
-                || low.contains("war")
-                || low.contains("truce")
-                || low.contains("pact")
-                || low.contains("hegemon")
-                || low.contains("ruin")
-                || low.contains("vassal")
-                || low.contains("diploma")
-        }
-        "cast" | "people" => {
-            low.contains("duel")
-                || low.contains("breakthrough")
-                || low.contains("death")
-                || low.contains("arc")
-                || low.contains("marriage")
-                || low.contains("disciple")
-                || low.contains("tribulation")
-                || low.contains("npc")
-                || low.contains("cast")
-        }
-        "eras" | "era" | "calamity" => {
-            low.contains("era")
-                || low.contains("calamit")
-                || low.contains("tide")
-                || low.contains("incursion")
-                || low.contains("compact")
-                || low.contains("evergreen")
-                || low.contains("world")
-        }
-        _ => low.contains(filter),
-    }
-}
-
-/// Builds paginated localized [`NewsView`] selecting `ev.text_params[locale]` or `ev.data["text_*"]`,
-/// filtering `sects`/`cast`/`eras` tabs BEFORE pagination (`RC05-P2-23`).
-#[must_use]
-pub fn build_news_feed_localized(
-    category: Option<&str>,
-    offset: u32,
-    limit: u32,
-    locale: &str,
-    db: &WorldDb,
-) -> NewsView {
-    let cat_filter = category
-        .map(|s| s.trim().to_ascii_lowercase())
-        .filter(|s| !s.is_empty() && s != "all");
-
-    let all_events: Vec<_> = db.events.iter().collect();
-    let mut rows: Vec<NewsRowDto> = all_events
-        .into_iter()
-        .rev()
-        .filter_map(|(_, ev)| {
-            let cat = ev
-                .kind
-                .clone()
-                .or_else(|| ev.event_type.clone())
-                .unwrap_or_else(|| "world".to_owned());
-            if let Some(ref filter) = cat_filter
-                && !news_matches_category(&cat, filter)
-            {
-                return None;
-            }
-            let entity_ids: Vec<String> = ev
-                .people
-                .iter()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect();
-            let mut entity_labels = std::collections::BTreeMap::new();
-            for eid in &entity_ids {
-                if let Ok(pid) = eid.parse::<PersonId>()
-                    && let Some(p) = db.people.get(pid)
-                {
-                    entity_labels.insert(eid.clone(), p.name.clone());
-                } else if let Some(sn) = super::sect_name(db, Some(eid)) {
-                    entity_labels.insert(eid.clone(), sn);
-                } else if let Some(pn) = super::place_name(db, Some(eid)) {
-                    entity_labels.insert(eid.clone(), pn);
-                }
-            }
-            let text_markup = localized_event_text(ev, locale);
-            Some(NewsRowDto {
-                id: ev.id.clone(),
-                year: ev.year as i32,
-                season: ev.season.max(0) as u32,
-                category: cat,
-                text_markup,
-                entity_ids,
-                entity_labels,
-            })
-        })
-        .collect();
-
-    let total = len_u32(rows.len());
-    let applied_limit = limit.clamp(1, 500);
-    rows = rows
-        .into_iter()
-        .skip(offset as usize)
-        .take(applied_limit as usize)
-        .collect();
-
-    NewsView {
-        category: category.map(str::to_owned),
-        offset,
-        limit: applied_limit,
-        total,
-        rows,
-    }
-}
-
-/// Resolves localized headline/body text from `ev.text_params`, falling back to `ev.data["text_*"]`
-/// and finally `ev.text`. Shared with `observer_god.rs::build_observer_dashboard`.
-#[must_use]
-pub(crate) fn localized_event_text(ev: &sim_data::EventRecord, locale: &str) -> String {
-    let keys: &[&str] = if locale.starts_with("vi") {
-        &["vi", locale]
-    } else if locale.starts_with("zh") {
-        &["zh_CN", "zh", locale]
-    } else {
-        &["en", locale]
-    };
-    if let Some(tp) = ev.text_params.as_ref() {
-        for key in keys {
-            if let Some(s) = tp
-                .get(*key)
-                .and_then(Value::as_str)
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-            {
-                return s.to_owned();
-            }
-        }
-    }
-    if let Some(data) = ev.data.as_ref() {
-        let data_keys: &[&str] = if locale.starts_with("vi") {
-            &["text_vi", "text_en"]
-        } else if locale.starts_with("zh") {
-            &["text_zh_CN", "text_zh", "text_en", "text_vi"]
-        } else {
-            &["text_en", "text_vi"]
-        };
-        for dk in data_keys {
-            if let Some(s) = data
-                .get(*dk)
-                .and_then(Value::as_str)
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-            {
-                return s.to_owned();
-            }
-        }
-    }
-    if let Some(tp) = ev.text_params.as_ref() {
-        for fallback in ["en", "vi"] {
-            if let Some(s) = tp
-                .get(fallback)
-                .and_then(Value::as_str)
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-            {
-                return s.to_owned();
-            }
-        }
-    }
-    ev.text.clone()
-}
+#[path = "story_news.rs"]
+mod story_news;
+pub use story_news::{
+    build_news_feed, build_news_feed_for, build_news_feed_for_data, build_news_feed_localized,
+    localized_event_text, localized_event_text_with_gd,
+};
+pub(crate) use story_news::{is_hidden_chronicle, localized_event_text_with_context};
 
 /// Builds live [`RelationshipsView`] centered on `person_id`.
 #[must_use]
@@ -708,6 +597,16 @@ pub fn build_relationships_with_data(
         let co_residing = subject_person
             .zip(other)
             .is_some_and(|(sp, op)| super::is_co_residing(db, sp, op));
+        // IC-W16-M1-02: physical colocation distinct from Dao Lu `co_residing`.
+        let colocated = subject_person.zip(other).is_some_and(|(sp, op)| {
+            sp.location_id
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .is_some_and(|sloc| op.location_id.as_deref().map(str::trim) == Some(sloc))
+        });
+        let sex = other.and_then(|p| p.gender.clone());
+        let portrait_path = other.and_then(|p| super::resolve_portrait_path_with_data(p, db, gd));
         // IC-W15-M4-06: a pair may hold at most one exclusive pin (`dao_lu`/`su_do`/`ket_nghia`).
         let exclusive_pins = tie.pin.as_ref().and_then(Value::as_object).map_or(0, |m| {
             ["dao_lu", "su_do", "ket_nghia"]
@@ -735,6 +634,9 @@ pub fn build_relationships_with_data(
                 .and_then(|p| p.sect_id.clone())
                 .filter(|s| !s.is_empty()),
             has_conflicting_pin: exclusive_pins > 1,
+            colocated,
+            sex,
+            portrait_path,
         });
     }
     // Unpinned ties conflict once every pin slot is taken (`IC-W15-M4-06`).

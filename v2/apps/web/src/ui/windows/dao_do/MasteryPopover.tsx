@@ -6,9 +6,25 @@
 import { useEffect, useState } from "react";
 import type { DaoMasterySlotDto } from "@ttd/bridge-types";
 import { trUiText } from "../../../l10n/ui_text.js";
+import { humanizeSlug } from "../../components/panel_styles.js";
 import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
-import { shouldIgnoreWindowEscape } from "../fight/escape_guard.js";
+import { useFullScreenEscUnwind } from "../fight/escape_guard.js";
 import type { DaoUiCatalogs, MasteryGroupMeta } from "./dao_data_client.js";
+
+function formatMasteryOptionLabel(
+  catalogs: DaoUiCatalogs,
+  groupId: string | null | undefined,
+  masteryId: string,
+): string {
+  const group = groupId ? catalogs.masteryGroupById.get(groupId) : undefined;
+  const opt = group?.options.find((o) => o.id === masteryId);
+  if (opt !== undefined && opt.name.trim().length > 0) return opt.name;
+  for (const g of catalogs.masteryGroups) {
+    const hit = g.options.find((o) => o.id === masteryId);
+    if (hit !== undefined && hit.name.trim().length > 0) return hit.name;
+  }
+  return humanizeSlug(masteryId);
+}
 
 export interface MasteryPopoverProps {
   readonly clusterId: number;
@@ -45,15 +61,10 @@ export function MasteryPopover({
     setSelectedGroupId(defaultGroupId);
   }, [clusterId, defaultGroupId]);
 
-  useEffect(() => {
-    const onKey = (ev: KeyboardEvent): void => {
-      if (shouldIgnoreWindowEscape(ev)) return;
-      ev.preventDefault();
-      onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useFullScreenEscUnwind(() => {
+    onClose();
+    return true;
+  });
 
   const activeGroup: MasteryGroupMeta | undefined =
     catalogs.masteryGroupById.get(selectedGroupId) ?? catalogs.masteryGroups[0];
@@ -84,13 +95,19 @@ export function MasteryPopover({
           </strong>
           <div className="dao-muted">
             {slot !== null
-              ? trUiText(
-                  locale,
-                  `Open nodes: ${slot.open_nodes_in_cluster} · Active: ${slot.active_mastery_id ?? "none"}`,
-                  `Nút đã mở: ${slot.open_nodes_in_cluster} · Đang chọn: ${slot.active_mastery_id ?? "không"}`,
-                  `已解锁节点：${slot.open_nodes_in_cluster} · 当前：${slot.active_mastery_id ?? "无"}`,
-                  l10n,
-                )
+              ? (() => {
+                  const activeLabel =
+                    slot.active_mastery_id !== null
+                      ? formatMasteryOptionLabel(catalogs, slot.group_id, slot.active_mastery_id)
+                      : null;
+                  return trUiText(
+                    locale,
+                    `Open nodes: ${slot.open_nodes_in_cluster} · Active: ${activeLabel ?? "none"}`,
+                    `Nút đã mở: ${slot.open_nodes_in_cluster} · Đang chọn: ${activeLabel ?? "không"}`,
+                    `已解锁节点：${slot.open_nodes_in_cluster} · 当前：${activeLabel ?? "无"}`,
+                    l10n,
+                  );
+                })()
               : trUiText(locale, "Browse all 19 Mastery groups", "Duyệt 19 nhóm Tinh Thông", "浏览全部 19 组精通", l10n)}
           </div>
         </div>
@@ -119,7 +136,7 @@ export function MasteryPopover({
           >
             {catalogs.masteryGroups.map((g) => (
               <option key={g.id} value={g.id}>
-                {g.id.replace(/_/g, " ")} ({g.options.length})
+                {humanizeSlug(g.id)} ({g.options.length})
               </option>
             ))}
           </select>
@@ -133,13 +150,16 @@ export function MasteryPopover({
             data-testid="btn-unallocate-mastery"
             onClick={() => onUnallocate(clusterId)}
           >
-            {trUiText(
-              locale,
-              `Clear active mastery (${slot.active_mastery_id})`,
-              `Gỡ tinh thông hiện tại (${slot.active_mastery_id})`,
-              `清除当前精通（${slot.active_mastery_id}）`,
-              l10n,
-            )}
+            {(() => {
+              const activeLabel = formatMasteryOptionLabel(catalogs, slot.group_id, slot.active_mastery_id);
+              return trUiText(
+                locale,
+                `Clear active mastery (${activeLabel})`,
+                `Gỡ tinh thông hiện tại (${activeLabel})`,
+                `清除当前精通（${activeLabel}）`,
+                l10n,
+              );
+            })()}
           </button>
         )}
 
@@ -166,7 +186,7 @@ export function MasteryPopover({
                       : slot === null || slot.open_nodes_in_cluster <= 0
                         ? trUiText(locale, "Allocate a node in this cluster first.", "Hãy phân bổ một nút trong cụm này trước.", "请先在此星簇中分配至少一个节点。", l10n)
                         : activeGroup?.id !== slot.group_id
-                          ? trUiText(locale, `This cluster accepts group "${slot.group_id}" only.`, `Cụm này chỉ nhận nhóm "${slot.group_id}".`, `此星簇仅接受分组「${slot.group_id}」。`, l10n)
+                          ? trUiText(locale, `This cluster accepts group "${humanizeSlug(slot.group_id ?? "")}" only.`, `Cụm này chỉ nhận nhóm "${humanizeSlug(slot.group_id ?? "")}".`, `此星簇仅接受分组「${humanizeSlug(slot.group_id ?? "")}」。`, l10n)
                           : undefined
                   }
                   data-testid={`btn-apply-mastery-${opt.id}`}

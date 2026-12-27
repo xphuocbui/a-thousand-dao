@@ -41,12 +41,12 @@ const {
 describe("Wave 13 8B RC608-P1-24 Refining Phù Bảo sealing & tier lock", () => {
   it("filters only non-Phù-Bảo, unreserved, unconsigned, combat talismans with charges > 0", () => {
     const list = [
-      { item_id: "t1", is_phu_bao: false, reserved: false, consigned: false, charges: 3, use_kind: "combat" },
-      { item_id: "t2", is_phu_bao: true, reserved: false, consigned: false, charges: 3, use_kind: "combat" },
-      { item_id: "t3", is_phu_bao: false, reserved: true, consigned: false, charges: 3, use_kind: "combat" },
-      { item_id: "t4", is_phu_bao: false, reserved: false, consigned: true, charges: 3, use_kind: "combat" },
-      { item_id: "t5", is_phu_bao: false, reserved: false, consigned: false, charges: 0, use_kind: "combat" },
-      { item_id: "t6", is_phu_bao: false, reserved: false, consigned: false, charges: 2, use_kind: "utility" },
+      { item_id: "t1", is_phu_bao: false, reserved: false, consigned: false, charges: 3, qty: 1, use_kind: "combat_art" },
+      { item_id: "t2", is_phu_bao: true, reserved: false, consigned: false, charges: 3, qty: 1, use_kind: "combat_art" },
+      { item_id: "t3", is_phu_bao: false, reserved: true, consigned: false, charges: 3, qty: 1, use_kind: "combat_art" },
+      { item_id: "t4", is_phu_bao: false, reserved: false, consigned: true, charges: 3, qty: 1, use_kind: "combat_art" },
+      { item_id: "t5", is_phu_bao: false, reserved: false, consigned: false, charges: 0, qty: 1, use_kind: "combat_art" },
+      { item_id: "t6", is_phu_bao: false, reserved: false, consigned: false, charges: 2, qty: 1, use_kind: "utility" },
     ];
     const sealable = filterSealableCombatTalismans(list as never);
     assert.deepEqual(

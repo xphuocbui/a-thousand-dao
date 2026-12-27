@@ -173,9 +173,11 @@ pub struct TribulationRunParams {
     pub sanctuary_m_eff_floor: f64,
     /// Optional per-wave pre-sanctuary `m_eff` values used to compute exact
     /// `apply_sanctuary_m_eff(raw_m_eff, sanctuary_prep_mult, floor) / raw_m_eff` ratios.
-    /// When omitted (or non-positive / non-finite), [`run_tribulation`] falls back to
-    /// `apply_sanctuary_m_eff(1.0, sanctuary_prep_mult, floor.min(1.0))`. Callers that
-    /// pre-apply [`effective_pool_mult_with_sanctuary`] should set `sanctuary_already_applied: true`.
+    /// When omitted (or non-positive / non-finite), [`run_tribulation`] infers `raw_m_eff`
+    /// from the wave boss's positive `n_body` (`apply_sanctuary_m_eff(n_body, mult, floor) / n_body`)
+    /// so floors are always enforced in the physical `m_eff` domain. Callers whose bosses
+    /// have non-unit base `n_body` should pass explicit `wave_raw_m_eff` or pre-apply
+    /// [`effective_pool_mult_with_sanctuary`] with `sanctuary_already_applied: true`.
     pub wave_raw_m_eff: Vec<f64>,
     /// Set `true` when bosses were already compiled with
     /// [`effective_pool_mult_with_sanctuary`] so [`run_tribulation`] skips post-scaling.
@@ -276,10 +278,46 @@ pub fn run_tribulation_arc(
     params: &TribulationRunParams,
     k: &Arc<Constants>,
 ) -> TribulationRunResult {
+    run_tribulation_arc_inner(player_base, waves_in, params, k, None)
+}
+
+/// Runs a multi-wave Heavenly Tribulation, re-applying `diagram_apply_fn(&mut wave_player, k_wave)`
+/// on every wave after per-wave `talisman_stock` and `phu_bao.uses_per_fight` are updated and
+/// stale `phu_bao.gate_conds` / `has_phu_bao_conds` are cleared (`tribulation_runner.gd:751-759`).
+#[must_use]
+pub fn run_tribulation_arc_with_diagram<F>(
+    player_base: &Profile,
+    waves_in: &[TribulationBossWave],
+    params: &TribulationRunParams,
+    k: &Arc<Constants>,
+    mut diagram_apply_fn: F,
+) -> TribulationRunResult
+where
+    F: FnMut(&mut Profile, usize),
+{
+    run_tribulation_arc_inner(
+        player_base,
+        waves_in,
+        params,
+        k,
+        Some(&mut diagram_apply_fn),
+    )
+}
+
+type DiagramApplyFn<'a> = &'a mut dyn FnMut(&mut Profile, usize);
+
+fn run_tribulation_arc_inner(
+    player_base: &Profile,
+    waves_in: &[TribulationBossWave],
+    params: &TribulationRunParams,
+    k: &Arc<Constants>,
+    mut diagram_apply_fn: Option<DiagramApplyFn<'_>>,
+) -> TribulationRunResult {
     let fight_stock_cap = params.fight_stock_cap.max(1);
     let mut stock = params.stock.clone();
     let mut run_remaining = params.run_remaining.clone();
     let mut slotted_fired: OrdMap<(String, bool, usize), TalismanUsage> = OrdMap::new();
+    let mut orig_slots_by_key: OrdMap<(String, bool), Vec<usize>> = OrdMap::new();
     let mut slotted_templates: Vec<(String, String)> = Vec::new();
     let mut legacy_spent_stock: OrdMap<String, i32> = OrdMap::new();
 
@@ -294,6 +332,12 @@ pub fn run_tribulation_arc(
             art.base.talisman_template.clone()
         };
         slotted_templates.push((aid.clone(), tpl.clone()));
+        let key = (aid.clone(), art.base.talisman_free_slot);
+        if let Some(list) = orig_slots_by_key.get_mut(&key) {
+            list.push(ai);
+        } else {
+            orig_slots_by_key.insert(key, vec![ai]);
+        }
         if run_remaining.get(&aid).is_none() {
             let init_rem = stock
                 .get(&aid)
@@ -378,7 +422,31 @@ pub fn run_tribulation_arc(
             }
         }
         wave_player.arts = kept_arts;
-        if !wave_player.feeds.is_empty() {
+        if wave_player.phu_bao.present {
+            wave_player.phu_bao.armed = params.pb_armed;
+            wave_player.phu_bao.uses_per_fight = if params.pb_armed {
+                run_pb_charges.min(pb_uses_per_wave).max(0)
+            } else {
+                0
+            };
+            if run_pb_charges <= 0 {
+                wave_player.phu_bao.unarmed_reason = "Out of charges".to_owned();
+            } else if !params.pb_armed {
+                wave_player.phu_bao.unarmed_reason = "Safety Latch SAFE".to_owned();
+            }
+        }
+        for mdef in &mut wave_player.meters {
+            if let Some(&mv) = carried_meters.get(&mdef.id) {
+                mdef.start = mv.clamp(0.0, 1.0);
+            }
+        }
+        if let Some(apply_fn) = diagram_apply_fn.as_deref_mut() {
+            wave_player.phu_bao.gate_conds.clear();
+            wave_player.has_phu_bao_conds =
+                wave_player.phu_bao.present && !wave_player.phu_bao.guards.is_empty();
+            wave_player.feeds.clear();
+            apply_fn(&mut wave_player, k_wave);
+        } else if !wave_player.feeds.is_empty() {
             let mut pruned_feeds = Vec::with_capacity(wave_player.feeds.len());
             for fd in wave_player.feeds.drain(..) {
                 let (Some(&Some(fi)), Some(&Some(ti))) =
@@ -404,24 +472,6 @@ pub fn run_tribulation_arc(
                 });
             }
             wave_player.feeds = pruned_feeds;
-        }
-        if wave_player.phu_bao.present {
-            wave_player.phu_bao.armed = params.pb_armed;
-            wave_player.phu_bao.uses_per_fight = if params.pb_armed {
-                run_pb_charges.min(pb_uses_per_wave).max(0)
-            } else {
-                0
-            };
-            if run_pb_charges <= 0 {
-                wave_player.phu_bao.unarmed_reason = "Out of charges".to_owned();
-            } else if !params.pb_armed {
-                wave_player.phu_bao.unarmed_reason = "Safety Latch SAFE".to_owned();
-            }
-        }
-        for mdef in &mut wave_player.meters {
-            if let Some(&mv) = carried_meters.get(&mdef.id) {
-                mdef.start = mv.clamp(0.0, 1.0);
-            }
         }
         let mut opt = FightOptions {
             fixed_order: false,
@@ -457,8 +507,12 @@ pub fn run_tribulation_arc(
             {
                 let att = apply_sanctuary_m_eff(raw, params.sanctuary_prep_mult, safe_floor);
                 att / raw
+            } else if bw.profile.n_body.is_finite() && bw.profile.n_body > 1e-9 {
+                let inferred = bw.profile.n_body;
+                let att = apply_sanctuary_m_eff(inferred, params.sanctuary_prep_mult, safe_floor);
+                att / inferred
             } else {
-                apply_sanctuary_m_eff(1.0, params.sanctuary_prep_mult, safe_floor.min(1.0))
+                apply_sanctuary_m_eff(1.0, params.sanctuary_prep_mult, safe_floor)
             };
             let mut bp = bw.profile.clone();
             bp.n_body *= scale;
@@ -506,11 +560,34 @@ pub fn run_tribulation_arc(
                     }
                 }
             }
-            let canonical_slot = orig_slot_by_wave_slot
-                .get(u.slot as usize)
+            let wave_slot = u.slot as usize;
+            let (match_aid, match_free) = wave_player
+                .arts
+                .get(wave_slot)
+                .map_or((u.art_id.as_str(), u.free_slot), |a| {
+                    (a.base.id.as_str(), a.base.talisman_free_slot)
+                });
+            let occ_idx = wave_player
+                .arts
+                .iter()
+                .take(wave_slot)
+                .filter(|a| {
+                    a.base.is_talisman
+                        && a.base.id == match_aid
+                        && a.base.talisman_free_slot == match_free
+                })
+                .count();
+            let canonical_slot = orig_slots_by_key
+                .get(&(match_aid.to_owned(), match_free))
+                .and_then(|slots| slots.get(occ_idx).or_else(|| slots.first()))
                 .copied()
-                .unwrap_or(u.slot as usize);
-            let slot_key = (u.art_id.clone(), u.free_slot, canonical_slot);
+                .unwrap_or_else(|| {
+                    orig_slot_by_wave_slot
+                        .get(wave_slot)
+                        .copied()
+                        .unwrap_or(wave_slot)
+                });
+            let slot_key = (match_aid.to_owned(), match_free, canonical_slot);
             if let Some(rec) = slotted_fired.get_mut(&slot_key) {
                 rec.fired += take;
             } else {
@@ -518,8 +595,8 @@ pub fn run_tribulation_arc(
                     slot_key,
                     TalismanUsage {
                         slot: canonical_slot,
-                        free_slot: u.free_slot,
-                        art_id: u.art_id.clone(),
+                        free_slot: match_free,
+                        art_id: match_aid.to_owned(),
                         template: tpl.clone(),
                         tier: u.tier,
                         fired: take,

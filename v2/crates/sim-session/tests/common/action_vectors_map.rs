@@ -101,6 +101,7 @@ pub(super) fn map_vector_to_command(
                 pill_item_id: None,
                 use_talisman: false,
                 burn_life: None,
+                confirm_bare: None,
             }
         }
         "choose_tribulation_reward" => Command::ChooseTribulationReward {

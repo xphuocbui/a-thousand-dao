@@ -33,18 +33,8 @@ const ALLOWED_DIALS: [&str; 5] = [
 ];
 
 fn current_abs_season(db: &WorldDb) -> (i32, u32, i64) {
-    let (yr, sn) = db
-        .world
-        .w_clock
-        .as_ref()
-        .map(|c| {
-            (
-                c.get("year").and_then(Value::as_i64).unwrap_or(0) as i32,
-                c.get("season_i").and_then(Value::as_i64).unwrap_or(0) as u32,
-            )
-        })
-        .unwrap_or((0, 0));
-    (yr, sn, i64::from(yr) * 4 + i64::from(sn))
+    let abs = crate::rating_bg_compile::ephemeral_key::resolve_db_abs_season(db).unwrap_or(0);
+    (abs.div_euclid(4) as i32, abs.rem_euclid(4) as u32, abs)
 }
 
 /// Data-driven recruit standing threshold (`RC6-03-P2-25`, `sect_members.gd:641`).

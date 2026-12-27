@@ -51,26 +51,69 @@ export async function replayPersistedSettingsToClient(
   }
 }
 
-/** Formats guided blocker message for `glimpse_waiting` / `tribulation_reward_waiting` (`RC8A-P3-23`). */
+/** Domain error codes representing pending modal/reward blockers requiring a revision resync (`W22-WEB-P1-02`). */
+export const MODAL_BLOCKER_DOMAIN_CODES: ReadonlySet<string> = new Set([
+  "event_waiting",
+  "mercy_waiting",
+  "perk_waiting",
+  "life_over",
+  "glimpse_waiting",
+  "tribulation_reward_waiting",
+]);
+
+/** Formats guided blocker message for pending modal & reward blockers (`RC8A-P3-23`, `W22-WEB-P1-02`). */
 export function formatPendingRewardBlockerMessage(code: string | undefined, locale: string): string | null {
-  if (code !== "glimpse_waiting" && code !== "tribulation_reward_waiting") {
+  if (code === undefined || !MODAL_BLOCKER_DOMAIN_CODES.has(code)) {
     return null;
   }
   const lang: SupportedUiLocale =
     locale === "vi" || locale === "zh_CN" || locale === PSEUDO_LOCALE ? locale : "en";
-  return code === "glimpse_waiting"
-    ? trUiText(
+  switch (code) {
+    case "glimpse_waiting":
+      return trUiText(
         lang,
         "Dao Way Glimpse awaiting choice — open Dao Do -> The Way.",
         "Đạo Đồ Đốn Ngộ đang chờ chọn — mở Đạo Đồ -> Đạo Lộ.",
         "大道顿悟待抉择——请打开道图 -> 大道。",
-      )
-    : trUiText(
+      );
+    case "tribulation_reward_waiting":
+      return trUiText(
         lang,
         "Tribulation reward awaiting choice — open Tribulation.",
         "Thưởng Độ Kiếp đang chờ chọn — mở Độ Kiếp.",
         "渡劫奖励待领取——请打开渡劫界面。",
       );
+    case "event_waiting":
+      return trUiText(
+        lang,
+        "Pending event awaiting choice — resolve the event before advancing.",
+        "Sự kiện đang chờ lựa chọn — hãy giải quyết sự kiện trước khi sang mùa.",
+        "有待决事件尚未处理——请先完成抉择再推进季节。",
+      );
+    case "mercy_waiting":
+      return trUiText(
+        lang,
+        "Post-fight mercy decision awaiting choice — resolve it before advancing.",
+        "Quyết định sau trận đấu đang chờ chọn — hãy xử lý trước khi tiếp tục.",
+        "战后处置抉择尚未完成——请先处理再继续推进。",
+      );
+    case "perk_waiting":
+      return trUiText(
+        lang,
+        "Pending perk awaiting choice — pick a perk before advancing.",
+        "Thiên phú đang chờ chọn — hãy chọn thiên phú trước khi sang mùa.",
+        "有待选天赋尚未领取——请先选择天赋再推进季节。",
+      );
+    case "life_over":
+      return trUiText(
+        lang,
+        "This life has ended — choose a successor to continue.",
+        "Kiếp này đã khép lại — hãy chọn người kế thừa để tiếp tục.",
+        "此生已尽——请选择传人以续道统。",
+      );
+    default:
+      return null;
+  }
 }
 
 /** Creates an `Error` preserving the transport error `code` so reconnect guards recognize it (`RC8A-P2-03`). */
@@ -202,6 +245,7 @@ export interface PendingFrontendEntry {
   readonly next: FrontendBlock;
   readonly base: FrontendBlock | null;
   readonly dirtyKeys?: ReadonlySet<string>;
+  readonly lastTouchedKeys?: ReadonlySet<string>;
   readonly message?: string;
 }
 
@@ -219,26 +263,55 @@ export function resolveDrainedFrontendBlock(
   return applyFrontendDirtyKeys(latestFrontend, queued.next, queued.dirtyKeys);
 }
 
-/** Accumulates rapid frontend preference updates into one coalesced delta entry, preserving explicit reverts (`RC15-8A-P1-04`). */
+/**
+ * Accumulates rapid frontend preference updates into one coalesced delta entry (`RC16-8A-P1-01`).
+ * Preserves unrelated queued fields when one field reverts to baseline and supports simultaneous
+ * revert-A + modify-B as well as explicit `explicitPatchKeys`.
+ */
 export function coalescePendingFrontend(
   current: PendingFrontendEntry | null,
   incoming: FrontendBlock,
   summaryFrontend: FrontendBlock | null,
   message?: string,
+  explicitPatchKeys?: ReadonlySet<string> | readonly string[],
 ): PendingFrontendEntry {
   const base = current?.base ?? summaryFrontend;
-  const fromBase = computeFrontendDirtyKeys(base, incoming);
-  const changed = fromBase.size > 0 ? fromBase : computeFrontendDirtyKeys(current?.next ?? base, incoming);
+  let changed: Set<string>;
+  if (explicitPatchKeys !== undefined) {
+    changed = new Set<string>(explicitPatchKeys);
+  } else if (current === null) {
+    changed = computeFrontendDirtyKeys(base, incoming);
+  } else {
+    const fromBase = computeFrontendDirtyKeys(base, incoming);
+    const fromCurrent = computeFrontendDirtyKeys(current.next, incoming);
+    const priorDirty = current.dirtyKeys ?? new Set<string>();
+    const carriesPriorDirty = Array.from(priorDirty).some((k) => fromBase.has(k));
+    if (carriesPriorDirty) {
+      // Caller derived `incoming` from `current.next`: `fromCurrent` captures both reverts and new edits without wiping untouched dirty keys.
+      changed = fromCurrent;
+    } else if (fromBase.size > 0) {
+      // Caller derived `incoming` from stale `base` to mutate unrelated fields: apply only `fromBase`.
+      changed = fromBase;
+    } else {
+      // Caller passed exact `base` (reverting the last-touched field back to baseline without wiping older queued fields).
+      const revertScope = current.lastTouchedKeys ?? priorDirty;
+      changed = new Set<string>(Array.from(fromCurrent).filter((k) => revertScope.has(k)));
+    }
+  }
   const dirtyKeys = new Set<string>(current?.dirtyKeys ?? []);
   for (const k of changed) {
     dirtyKeys.add(k);
   }
   const merged = current === null ? incoming : applyFrontendDirtyKeys(current.next, incoming, changed);
-  return message !== undefined
-    ? { next: merged, base, dirtyKeys, message }
-    : current?.message !== undefined
-      ? { next: merged, base, dirtyKeys, message: current.message }
-      : { next: merged, base, dirtyKeys };
+  const lastTouchedKeys = changed.size > 0 ? changed : current?.lastTouchedKeys;
+  const outMsg = message ?? current?.message;
+  return {
+    next: merged,
+    base,
+    dirtyKeys,
+    ...(lastTouchedKeys !== undefined ? { lastTouchedKeys } : {}),
+    ...(outMsg !== undefined ? { message: outMsg } : {}),
+  };
 }
 
 /** Accumulates rapid settings patches into one coalesced `SettingsPatch`. */

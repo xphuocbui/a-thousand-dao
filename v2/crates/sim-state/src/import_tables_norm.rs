@@ -100,28 +100,30 @@ pub(super) fn hydrate_world_ledgers_eras(wl: &mut OrdMap<String, Value>) {
     }
 }
 
-/// Remaps v1 `markets.classes[*]` (`stock -> s`, `s -> supply_last`, copying `d -> d_last`).
-pub(super) fn normalize_v1_market_classes(fields: &mut OrdMap<String, Value>) {
-    let Some(Value::Object(classes)) = fields.get_mut("classes") else {
-        return;
-    };
-    for val in classes.values_mut() {
-        let Some(obj) = val.as_object_mut() else {
+/// Remaps v1 `markets.{classes,crafted}[*]` (`stock -> s`, `s -> supply_last`, copying `d -> d_last`).
+pub(crate) fn normalize_v1_market_classes(fields: &mut OrdMap<String, Value>) {
+    for bucket in ["classes", "crafted"] {
+        let Some(Value::Object(entries)) = fields.get_mut(bucket) else {
             continue;
         };
-        if obj.contains_key("stock") && !obj.contains_key("supply_last") {
-            let stock = obj.remove("stock");
-            let old_s = obj.remove("s");
-            if let Some(st) = stock {
-                obj.insert("s".to_owned(), st);
-            }
-            if let Some(s) = old_s {
-                obj.insert("supply_last".to_owned(), s);
-            }
-            if !obj.contains_key("d_last")
-                && let Some(d) = obj.get("d").cloned()
-            {
-                obj.insert("d_last".to_owned(), d);
+        for val in entries.values_mut() {
+            let Some(obj) = val.as_object_mut() else {
+                continue;
+            };
+            if obj.contains_key("stock") && !obj.contains_key("supply_last") {
+                let stock = obj.remove("stock");
+                let old_s = obj.remove("s");
+                if let Some(st) = stock {
+                    obj.insert("s".to_owned(), st);
+                }
+                if let Some(s) = old_s {
+                    obj.insert("supply_last".to_owned(), s);
+                }
+                if !obj.contains_key("d_last")
+                    && let Some(d) = obj.get("d").cloned()
+                {
+                    obj.insert("d_last".to_owned(), d);
+                }
             }
         }
     }

@@ -147,9 +147,31 @@ pub(super) fn op_barter_tier1(
         .and_then(DataVal::as_f64)
         .unwrap_or(1.25);
     let eff_markup = (ask_mult - (n_att.clamp(-20, 100) as f64) * 0.002).clamp(1.05, 1.50);
-    let unit_price = ((appraised as f64) * eff_markup)
+    let base_unit_price = ((appraised as f64) * eff_markup)
         .ceil()
         .max(appraised as f64);
+    // IC-W16-M2-10 (`RC16-5A-35`): honor seasonal NPC `"haggle"` / `"trade_boon"` discount on Tier-1 trade.
+    let haggled =
+        ctx.db.people.get(npc_id).is_some_and(|n| {
+            sim_story::interaction::is_npc_haggled_this_season(n, ctx.abs_season())
+        });
+    let unit_price = if haggled {
+        let base_buy_i = base_unit_price.round().max(1.0) as i64;
+        let base_sell_i = appraised.max(1);
+        sim_story::interaction::haggle_quote(&sim_story::interaction::HaggleQuoteReq {
+            base_buy: base_buy_i,
+            base_sell: base_sell_i,
+            haggled: true,
+            exempt: false,
+            item_kind: item_snap.kind.as_deref().unwrap_or("material"),
+            item_rarity: item_snap.rarity.unwrap_or(1),
+            median_rarity: 2.0,
+            attitude: n_att,
+        })
+        .map_or(base_unit_price, |q| (q.buy as f64).max(1.0))
+    } else {
+        base_unit_price
+    };
     let total = (qty * unit_price).round().max(1.0);
     let payer = ctx.holder_of(pid);
     if ctx.db.ledger.balance(&payer) < total {
@@ -492,11 +514,14 @@ pub(super) fn op_buy_shadow_lot(
     if let Some(iid) = real_iid {
         if let Some(it) = ctx.db.items.get_mut(iid) {
             it.lost = Some(false);
-            if it.maker_id.is_none() {
+            if it.maker_id.as_deref().is_none_or(str::is_empty) {
                 it.maker_id = lot_maker.or_else(|| {
-                    it.extras
-                        .shift_remove("maker_id")
-                        .and_then(|v| v.as_str().map(str::to_owned))
+                    it.extras.shift_remove("maker_id").and_then(|v| {
+                        v.as_str()
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty())
+                            .map(str::to_owned)
+                    })
                 });
             }
         }

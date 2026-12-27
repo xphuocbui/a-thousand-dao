@@ -125,7 +125,7 @@ pub fn handle_auction_extra_op(
     }
 }
 
-/// Dispatches all 23 `Command::WorldMiscOp` verbs.
+/// Dispatches all `Command::WorldMiscOp` verbs.
 pub fn handle_world_misc_op(
     op: &str,
     target_id: Option<&str>,
@@ -133,6 +133,10 @@ pub fn handle_world_misc_op(
     flag: Option<bool>,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
+    // IC-W16-M1-10 (`RC16-5A-35`): Observer HUD watch priority star works without an embodied player.
+    if op.trim() == "set_watch_star" {
+        return op_set_watch_star(target_id, aux_id, ctx);
+    }
     let Some(pid) = strict_player_id(ctx) else {
         return err("no_player", "no active character");
     };
@@ -169,12 +173,36 @@ pub fn handle_world_misc_op(
             if tag.starts_with("__") || tag.len() > 64 {
                 return err("invalid_tag", format!("Invalid chosen tag '{tag}'."));
             }
+            // RC16-5A-28 (`game_session.gd:5984-5987`): setting a non-empty tag requires
+            // holding Dao Way effect `"Forget the Self"` (clearing with `""` always allowed).
+            if !tag.is_empty()
+                && let Some(gd) = ctx.game_data
+            {
+                let held = ctx.db.people.get(pid).is_some_and(|p| {
+                    let sh = crate::views::fight::build_full_sheet(
+                        p,
+                        ctx.db,
+                        gd,
+                        crate::views::fight::CompileGraphs {
+                            dao_graph: ctx.dao_graph,
+                            mastery_idx: ctx.mastery_idx,
+                            way_catalog: ctx.way_catalog,
+                            ..crate::views::fight::CompileGraphs::default()
+                        },
+                    );
+                    sh.has_held_effect("Forget the Self")
+                });
+                if !held {
+                    return err("effect_not_held", "Requires Si Đạo node 'Forget the Self'.");
+                }
+            }
             if let Some(p) = ctx.db.people.get_mut(pid) {
                 p.si_chosen_tag = (!tag.is_empty()).then(|| tag.to_owned());
                 p.extras.shift_remove("si_chosen_tag");
             }
             ack(op, format!("set si_chosen_tag='{tag}'"))
         }
+        "set_dao_focus_category" => op_set_dao_focus_category(pid, target_id, ctx),
         "reorder_plain_art" => op_reorder_plain_art(pid, target_id, aux_id, ctx),
         "set_prep_choice_preset" => op_set_prep_choice(pid, target_id, aux_id, ctx),
         "buy_sect_starter_companion" => op_buy_sect_starter_companion(pid, target_id, aux_id, ctx),
@@ -207,6 +235,92 @@ pub fn handle_world_misc_op(
     }
 }
 
+/// Persists Observer HUD star priority (`1` or `2`) in `w_observer_state["watchlist_stars"]`
+/// without altering `sim_hash` (`IC-W16-M1-10`, `RC16-5A-35`).
+fn op_set_watch_star(
+    target_id: Option<&str>,
+    aux_id: Option<&str>,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
+    let tid = target_id.map(str::trim).unwrap_or("");
+    if tid.is_empty() || tid.len() > 64 || tid.starts_with("__") {
+        return err("invalid_target", "Valid watch target ID required.");
+    }
+    let level: i64 = match aux_id.map(str::trim).unwrap_or("") {
+        "1" => 1,
+        "2" => 2,
+        other => {
+            return err(
+                "invalid_star_level",
+                format!("Watch star level must be '1' or '2' (got '{other}')."),
+            );
+        }
+    };
+    let obs = ctx
+        .db
+        .world
+        .w_observer_state
+        .get_or_insert_with(Default::default);
+    obs.insert(
+        "id".to_owned(),
+        Value::String("w_observer_state".to_owned()),
+    );
+    let mut stars = obs
+        .get("watchlist_stars")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    stars.insert(tid.to_owned(), serde_json::json!(level));
+    obs.insert("watchlist_stars".to_owned(), Value::Object(stars));
+    crate::ticker::helpers::bump_state_revision(ctx.db);
+    ack("set_watch_star", format!("set star={level} on '{tid}'"))
+}
+
+/// Persists `p.extras["dao_focus_category"]` validated against live `gd.dao_ways` categories
+/// (`IC-W16-M3-01`, `RC16-5A-11`). Passing `""` clears the focus category.
+fn op_set_dao_focus_category(
+    pid: PersonId,
+    target_id: Option<&str>,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
+    let cat = target_id.map(str::trim).unwrap_or("");
+    if !cat.is_empty() {
+        if cat.starts_with("__") || cat.len() > 64 {
+            return err(
+                "invalid_category",
+                format!("Invalid Dao focus category '{cat}'."),
+            );
+        }
+        if let Some(gd) = ctx.game_data
+            && !gd.dao_ways.is_empty()
+            && !gd.dao_ways.iter().any(|(_, _, w)| w.category == cat)
+        {
+            return err(
+                "invalid_category",
+                format!("Unknown Dao focus category '{cat}'."),
+            );
+        }
+    }
+    if let Some(p) = ctx.db.people.get_mut(pid) {
+        if cat.is_empty() {
+            p.extras.shift_remove("dao_focus_category");
+        } else {
+            p.extras.insert(
+                "dao_focus_category".to_owned(),
+                Value::String(cat.to_owned()),
+            );
+        }
+    }
+    ack(
+        "set_dao_focus_category",
+        if cat.is_empty() {
+            "cleared dao_focus_category".to_owned()
+        } else {
+            format!("set dao_focus_category='{cat}'")
+        },
+    )
+}
+
 fn op_reorder_plain_art(
     pid: PersonId,
     target_id: Option<&str>,
@@ -214,13 +328,35 @@ fn op_reorder_plain_art(
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
     let art_id = target_id.map(str::trim).unwrap_or("");
-    let in_pool = !art_id.is_empty()
-        && ctx
-            .db
-            .people
-            .get(pid)
-            .is_some_and(|p| p.techniques.contains_key(&art_id.to_owned()));
-    if !in_pool {
+    if art_id.is_empty() {
+        return err("art_not_in_pool", "art_not_in_pool");
+    }
+    // RC16-5A-16 (`IC-W16-M3-INT-05`): validate against compiled regular combat `ArtDef.id`s
+    // (NOT `p.techniques` Công Pháp IDs, which have 0 overlap with `combat_library.json["arts"]`).
+    let pool_ids: Vec<String> = {
+        let Some(p) = ctx.db.people.get(pid) else {
+            return err("no_player", "character missing");
+        };
+        if let Some(gd) = ctx.game_data
+            && !gd.combat_arts.is_empty()
+        {
+            let graphs = crate::views::fight::CompileGraphs {
+                dao_graph: ctx.dao_graph,
+                mastery_idx: ctx.mastery_idx,
+                way_catalog: ctx.way_catalog,
+                ..crate::views::fight::CompileGraphs::default()
+            };
+            crate::views::fight::fight_compile::regular_combat_art_ids_for_person(
+                p, ctx.db, gd, graphs,
+            )
+            .into_iter()
+            .map(|(id, _)| id)
+            .collect()
+        } else {
+            p.techniques.keys().cloned().collect()
+        }
+    };
+    if !pool_ids.iter().any(|id| id == art_id) {
         return err("art_not_in_pool", "art_not_in_pool");
     }
     let desired_idx = aux_id.and_then(|s| s.parse::<usize>().ok()).unwrap_or(0);
@@ -232,10 +368,16 @@ fn op_reorder_plain_art(
             .map(|a| {
                 a.iter()
                     .filter_map(Value::as_str)
+                    .filter(|s| pool_ids.iter().any(|pid_s| pid_s == s))
                     .map(str::to_owned)
                     .collect()
             })
-            .unwrap_or_else(|| p.techniques.keys().cloned().collect());
+            .unwrap_or_default();
+        for id in &pool_ids {
+            if !order.iter().any(|x| x == id) {
+                order.push(id.clone());
+            }
+        }
         order.retain(|x| x != art_id);
         let pos = desired_idx.min(order.len());
         order.insert(pos, art_id.to_owned());

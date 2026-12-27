@@ -189,12 +189,66 @@ fn preferred_base_slot(item: &ItemRecord, cfg: &EquipConfig) -> Option<&'static 
         Some("ring")
     } else if matches!(
         base.as_str(),
-        "necklace" | "pendant" | "ngoc_boi" | "day_chuyen" | "phu_boi"
+        "necklace" | "pendant" | "lien" | "ngoc_boi" | "day_chuyen" | "phu_boi"
     ) {
         Some("necklace")
     } else {
         None
     }
+}
+
+fn fallback_equip_cfg() -> EquipConfig {
+    let mut cfg = EquipConfig::default();
+    for (bases, role) in [
+        (
+            &[
+                "weapon", "sword", "saber", "spear", "staff", "bow", "blade", "kiem", "phi_kiem",
+                "dao", "thuong", "con", "phu", "cung", "quyen", "phien",
+            ][..],
+            "weapon",
+        ),
+        (
+            &["armour", "armor", "robe", "giap", "bao", "y", "dao_bao"][..],
+            "body_gear",
+        ),
+        (&["ring", "nhan", "gioi_chi"][..], "ring"),
+        (
+            &[
+                "necklace",
+                "pendant",
+                "lien",
+                "ngoc_boi",
+                "day_chuyen",
+                "phu_boi",
+            ][..],
+            "necklace",
+        ),
+    ] {
+        for &b in bases {
+            cfg.base_roles.insert(b.to_owned(), vec![role.to_owned()]);
+        }
+    }
+    cfg
+}
+
+fn derived_npc_base_than_thuc(p: &sim_data::PersonRecord, cfg: &EquipConfig) -> f64 {
+    if let Some(tt) = p
+        .extras
+        .get("than_thuc")
+        .and_then(Value::as_f64)
+        .filter(|&v| v.is_finite() && v > 0.0)
+    {
+        return tt;
+    }
+    let than_hon = p
+        .thien_phu
+        .as_ref()
+        .map(|tp| tp.than_hon)
+        .filter(|&v| v.is_finite() && v > 0.0)
+        .unwrap_or(50.0);
+    let rl = (p.realm_index.max(0) as usize).min(cfg.ds_ref_by_realm.len().saturating_sub(1));
+    let realm_mult = cfg.ds_ref_by_realm.get(rl).copied().unwrap_or(1.0).max(1.0);
+    than_hon * realm_mult
 }
 
 /// Auto-equips a won or bartered superior artifact on a living non-player NPC (`RC15-3A-P2-03`).
@@ -230,12 +284,10 @@ pub(crate) fn maybe_auto_equip_npc_item(db: &mut WorldDb, npc_pid: PersonId, iid
         .iter()
         .filter_map(|&oid| db.items.get(oid).cloned())
         .collect();
-    let eq_cfg = EquipConfig::default();
-    let base_tt = npc_snap
-        .extras
-        .get("than_thuc")
-        .and_then(Value::as_f64)
-        .unwrap_or(0.0);
+    let eq_cfg = crate::economy::goods::goods_catalogue()
+        .filter(|c| !c.equip_cfg.base_roles.is_empty())
+        .map_or_else(fallback_equip_cfg, |c| c.equip_cfg.clone());
+    let base_tt = derived_npc_base_than_thuc(&npc_snap, &eq_cfg);
     let ctrl = controlled(
         &npc_snap,
         &GameData::default(),

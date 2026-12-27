@@ -19,6 +19,97 @@ import type {
   SpotlightEntry,
   WatchlistEntry,
 } from "../hud/ObserverHudSuite.js";
+import { normalizeCastPortraitUrl } from "../hud/hud_format.js";
+import type { AutoPausePresetId } from "./observer_auto_pause_presets.js";
+
+const PULSE_STOP_WORDS: ReadonlySet<string> = new Set([
+  "the", "and", "for", "with", "from", "that", "this", "into", "over", "after", "before",
+  "during", "about", "under", "was", "were", "has", "have", "had", "been", "are", "its",
+  "his", "her", "their", "của", "tại", "cho", "với", "một", "các", "đã", "đang", "trong",
+]);
+
+const PROPER_PHRASE_LEADING_NOISE: ReadonlySet<string> = new Set([
+  "the", "a", "an", "in", "at", "on", "of", "by", "to", "for", "from", "after", "before",
+  "during", "bereavement", "duel", "war", "battle", "trade", "market", "spring", "summer",
+  "autumn", "winter", "year", "breaking", "alert", "news", "chronicle", "event", "arc",
+]);
+
+function normalizePulseHeadline(raw: string): string {
+  return raw
+    .replace(/\(\s*Y\d+[^)]*\)|\[\s*Y\d+[^\]]*\]/gi, " ")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractPulseEntityKeys(row: PulseFeedRow): ReadonlySet<string> {
+  const keys = new Set<string>();
+  if ((row.targetKind === "character" || row.targetKind === "sect") && row.targetId?.trim()) {
+    keys.add(`${row.targetKind}:${row.targetId.trim().toLowerCase()}`);
+  }
+  for (const m of row.headline.match(/\b[ps]\d+\b/gi) ?? []) {
+    const low = m.toLowerCase();
+    keys.add(low.startsWith("p") ? `character:${low}` : `sect:${low}`);
+  }
+  return keys;
+}
+
+function extractPulseProperNames(headline: string): ReadonlySet<string> {
+  const names = new Set<string>();
+  const re = /\p{Lu}[\p{L}\p{M}'-]+(?:\s+\p{Lu}[\p{L}\p{M}'-]+)+/gu;
+  for (let match = re.exec(headline); match !== null; match = re.exec(headline)) {
+    const words = match[0].trim().split(/\s+/);
+    while (words.length > 0 && PROPER_PHRASE_LEADING_NOISE.has(words[0]!.toLowerCase())) words.shift();
+    if (words.length >= 2) names.add(words.join(" ").toLowerCase());
+  }
+  return names;
+}
+
+/** Returns true when two World Pulse rows represent the same or overlapping story (`LP-04`). */
+export function arePulseRowsOverlapping(a: PulseFeedRow, b: PulseFeedRow): boolean {
+  if (a.id === b.id) return true;
+  const normA = normalizePulseHeadline(a.headline);
+  const normB = normalizePulseHeadline(b.headline);
+  if (normA.length > 0 && normA === normB) return true;
+  if (normA.length >= 14 && normB.length >= 14 && (normA.includes(normB) || normB.includes(normA))) return true;
+  const entitiesA = extractPulseEntityKeys(a);
+  for (const k of extractPulseEntityKeys(b)) if (entitiesA.has(k)) return true;
+  const namesA = extractPulseProperNames(a.headline);
+  for (const n of extractPulseProperNames(b.headline)) if (namesA.has(n)) return true;
+  const tokA = new Set(normA.split(" ").filter((w) => w.length >= 3 && !PULSE_STOP_WORDS.has(w)));
+  const tokB = new Set(normB.split(" ").filter((w) => w.length >= 3 && !PULSE_STOP_WORDS.has(w)));
+  const minLen = Math.min(tokA.size, tokB.size);
+  if (minLen >= 2) {
+    let shared = 0;
+    for (const t of tokA) if (tokB.has(t)) shared += 1;
+    if (shared >= 2 && shared / minLen >= 0.6) return true;
+  }
+  return false;
+}
+
+/** Partitions World Pulse feed into deduplicated `stories` (max 2) and non-overlapping `rows` (max 25). */
+export function partitionPulseFeed(
+  feed: readonly PulseFeedRow[],
+  filter: "all" | PulseFeedRow["category"],
+): { readonly stories: readonly PulseFeedRow[]; readonly rows: readonly PulseFeedRow[] } {
+  const stories: PulseFeedRow[] = [];
+  for (const item of feed) {
+    if (item.category !== "dramas" && item.category !== "wars") continue;
+    if (stories.some((existing) => arePulseRowsOverlapping(existing, item))) continue;
+    stories.push(item);
+    if (stories.length >= 2) break;
+  }
+  const filtered = filter === "all" ? feed : feed.filter((r) => r.category === filter);
+  const rows: PulseFeedRow[] = [];
+  for (const item of filtered) {
+    if (stories.some((st) => arePulseRowsOverlapping(st, item))) continue;
+    if (rows.some((existing) => arePulseRowsOverlapping(existing, item))) continue;
+    rows.push(item);
+    if (rows.length >= 25) break;
+  }
+  return { stories, rows };
+}
 
 const HINT_STORAGE_KEY = "ttd2_onboarding_hint_dismissed_v1";
 
@@ -206,22 +297,100 @@ export function buildSpotlightEntries(
     .filter((w) => isPersonWatchKind(w.target_kind))
     .slice(0, 4)
     .map((w) => {
-      const ext = w as typeof w & { readonly alive?: boolean };
       const detailLow = w.detail.toLowerCase();
       const alive =
-        typeof ext.alive === "boolean"
-          ? ext.alive
+        typeof w.alive === "boolean"
+          ? w.alive
           : !detailLow.includes("fallen") &&
             !detailLow.includes("dead") &&
             !detailLow.includes("deceased") &&
             !detailLow.includes("已故") &&
             !detailLow.includes("陨落") &&
             !detailLow.includes("đã mất");
+      const rawPortrait =
+        typeof w.portrait_path === "string" && w.portrait_path.trim().length > 0
+          ? w.portrait_path.trim()
+          : null;
+      const portraitUrl = normalizeCastPortraitUrl(
+        rawPortrait !== null
+          ? rawPortrait.startsWith("/") ? rawPortrait : `/${rawPortrait.replace(/^res:\/\//, "")}`
+          : null,
+      );
+      const placeId =
+        typeof w.place_id === "string" && w.place_id.trim().length > 0
+          ? w.place_id.trim()
+          : undefined;
       return {
         pid: w.target_id,
         name: w.label,
         realmLabel: w.detail || uiText(lang, "Watched", "Đang theo dõi", "关注中"),
         alive,
+        ...(portraitUrl !== null ? { portraitUrl } : {}),
+        ...(placeId !== undefined ? { placeId } : {}),
+      };
+    });
+}
+
+export function buildPulseFeedRows(
+  observerData: ObserverDashboardView | null,
+  dateLabel: string,
+): PulseFeedRow[] {
+  const watched = observerData?.watched ?? [];
+  return (observerData?.recent_headlines ?? [])
+    .filter((h) => h.trim().length > 0)
+    .map((headline, idx) => {
+      const category = classifyHeadline(headline);
+      let targetKind: PulseFeedRow["targetKind"];
+      let targetId: string | undefined;
+      let placeId: string | undefined;
+      const pidMatch = /\b(p\d+)\b/i.exec(headline);
+      const sidMatch = /\b(s\d+)\b/i.exec(headline);
+      const lidMatch = /\b(l\d+)\b/i.exec(headline);
+      if (lidMatch?.[1] !== undefined) {
+        placeId = lidMatch[1].toLowerCase();
+      }
+      if (pidMatch?.[1] !== undefined) {
+        targetKind = "character";
+        targetId = pidMatch[1].toLowerCase();
+      } else if (sidMatch?.[1] !== undefined) {
+        targetKind = "sect";
+        targetId = sidMatch[1].toLowerCase();
+      } else if (placeId !== undefined) {
+        targetKind = "places";
+        targetId = placeId;
+      } else {
+        const low = headline.toLowerCase();
+        const hit = watched.find(
+          (w) => w.label.trim().length >= 2 && low.includes(w.label.trim().toLowerCase()),
+        );
+        if (hit !== undefined) {
+          if (hit.target_kind === "sect") {
+            targetKind = "sect";
+            targetId = hit.target_id;
+          } else if (hit.target_kind === "place") {
+            targetKind = "places";
+            targetId = hit.target_id;
+            placeId = hit.target_id;
+          } else if (isPersonWatchKind(hit.target_kind)) {
+            targetKind = "character";
+            targetId = hit.target_id;
+            if (typeof hit.place_id === "string" && hit.place_id.trim().length > 0) {
+              placeId = hit.place_id.trim();
+            }
+          }
+        }
+      }
+      if (targetKind === undefined) {
+        targetKind = category === "economy" ? "economy" : "world_legends";
+      }
+      return {
+        id: `pulse-${idx}`,
+        category,
+        headline,
+        dateLabel,
+        targetKind,
+        ...(targetId !== undefined ? { targetId } : {}),
+        ...(placeId !== undefined ? { placeId } : {}),
       };
     });
 }
@@ -232,16 +401,16 @@ export function buildWatchlistGroups(observerData: ObserverDashboardView | null)
   readonly places: WatchlistEntry[];
 } {
   const watched = observerData?.watched ?? [];
+  const toEntry = (w: ObserverDashboardView["watched"][number]): WatchlistEntry => ({
+    id: w.target_id,
+    name: w.label,
+    subtitle: w.detail,
+    starLevel: w.star_level === 2 ? 2 : 1,
+  });
   return {
-    npcs: watched
-      .filter((w) => isPersonWatchKind(w.target_kind))
-      .map((w) => ({ id: w.target_id, name: w.label, subtitle: w.detail, starLevel: 1 })),
-    sects: watched
-      .filter((w) => w.target_kind === "sect")
-      .map((w) => ({ id: w.target_id, name: w.label, subtitle: w.detail, starLevel: 1 })),
-    places: watched
-      .filter((w) => w.target_kind === "place")
-      .map((w) => ({ id: w.target_id, name: w.label, subtitle: w.detail, starLevel: 1 })),
+    npcs: watched.filter((w) => isPersonWatchKind(w.target_kind)).map(toEntry),
+    sects: watched.filter((w) => w.target_kind === "sect").map(toEntry),
+    places: watched.filter((w) => w.target_kind === "place").map(toEntry),
   };
 }
 
@@ -350,19 +519,24 @@ export async function persistObserverAutoPause(
   summary: WorldSummaryView | null,
   nextAutoPause: FrontendBlock["observer_auto_pause"],
   onRollback: () => void,
-  updateFrontend?: (next: FrontendBlock) => Promise<void>,
-): Promise<void> {
-  if (summary === null) return;
+  updateFrontend?: (next: FrontendBlock) => Promise<boolean | void>,
+): Promise<boolean> {
+  if (summary === null) return false;
   const nextFrontend: FrontendBlock = { ...summary.frontend, observer_auto_pause: nextAutoPause };
   if (updateFrontend !== undefined) {
     try {
-      await updateFrontend(nextFrontend);
+      const result = await updateFrontend(nextFrontend);
+      if (result === false) {
+        onRollback();
+        return false;
+      }
+      return true;
     } catch (err: unknown) {
       onRollback();
       const msg = err instanceof Error ? err.message : String(err);
       window.dispatchEvent(new CustomEvent("ttd:toast", { detail: { kind: "warning", title: msg } }));
+      return false;
     }
-    return;
   }
   const res = await dispatchWindowCommand({
     kind: "update_frontend",
@@ -373,11 +547,13 @@ export async function persistObserverAutoPause(
     window.dispatchEvent(
       new CustomEvent("ttd:toast", { detail: { kind: "warning", title: res.message } }),
     );
+    return false;
   }
+  return true;
 }
 
-export function normalizePausePreset(raw: string | undefined): "quiet" | "story" | "everything" {
-  if (raw === "quiet" || raw === "everything") return raw;
+export function normalizePausePreset(raw: string | undefined): AutoPausePresetId {
+  if (raw === "quiet" || raw === "everything" || raw === "custom") return raw;
   return "story";
 }
 
@@ -393,5 +569,26 @@ export function buildDiscoveryCommand(
     target_id: targetId !== null && targetId.trim().length > 0 ? targetId.trim() : null,
     aux_id: auxId !== null && auxId.trim().length > 0 ? auxId.trim() : null,
     flag: null,
+  };
+}
+
+/** Builds baseline state for an Observer `Run Until...` job (`RC608-P1-13`). */
+export function createRunUntilState(
+  predicate: string,
+  summary: WorldSummaryView | null,
+  observerData: ObserverDashboardView | null,
+): RunUntilState {
+  const startAbsSeason = summary !== null ? summary.year * 4 + summary.season : 0;
+  return {
+    predicate,
+    startAbsSeason,
+    baselineHeadlineCount: observerData?.recent_headlines.length ?? 0,
+    baselineArcCount: observerData?.arcs.length ?? 0,
+    baselinePreset: observerData?.storyteller_preset ?? "",
+    ...(observerData?.total_events_count !== undefined
+      ? { baselineTotalEvents: observerData.total_events_count }
+      : {}),
+    baselineEraId: observerData?.active_era_id ?? null,
+    baselineHeadHeadline: observerData?.recent_headlines[0] ?? "",
   };
 }

@@ -749,9 +749,12 @@ fn rc14_5c_37_38_39_44_modals_beasts_colonies_and_ended_pin_guard() {
         ..SessionState::default()
     };
 
-    // RC14-5C-37: Event takes priority over PerkPicker.
+    // RC16-5C-03 & IC-W16-M3-INT-01: canonical precedence puts PerkPicker ahead of Event.
     let modal = build_pending_modal_with_data(&session, &db, Some(gd));
-    assert!(matches!(modal.payload, PendingModalPayload::Event { .. }));
+    assert!(matches!(
+        modal.payload,
+        PendingModalPayload::PerkPicker { .. }
+    ));
 
     // RC14-5C-38 & 39: colony reads `tier` and catalog species name; unset beast loyalty defaults to 0.0.
     let bv = build_beasts_detail_with_data(&session, &db, Some(gd));

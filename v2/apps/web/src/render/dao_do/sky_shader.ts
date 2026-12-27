@@ -7,6 +7,7 @@
 
 import * as THREE from "three";
 import type { ResourceScope } from "../resource_scope.js";
+import { DEFAULT_OPEN_SCALE } from "./types.js";
 
 const SKY_VERT = /* glsl */ `
 varying vec2 vUv;
@@ -115,11 +116,11 @@ void main() {
   float motion = 1.0 - clamp(uReducedMotion, 0.0, 1.0);
   bool cb = uColorblind > 0.5;
 
-  // Deep midnight-ink celestial obsidian backdrop so ivory silk edges & gold medallions pop sharply.
+  // Rich midnight-indigo celestial obsidian backdrop matching oracle dao_do_sky.gdshader.
   vec2 cuv = (vUv - 0.5) * vec2(1.65, 1.85);
   float vr = length(cuv);
-  vec3 col = mix(vec3(0.042, 0.058, 0.105), vec3(0.020, 0.029, 0.058), smoothstep(0.0, 0.60, vr));
-  col = mix(col, vec3(0.009, 0.013, 0.028), smoothstep(0.48, 1.18, vr));
+  vec3 col = mix(vec3(0.051, 0.080, 0.141), vec3(0.027, 0.043, 0.082), smoothstep(0.0, 0.58, vr));
+  col = mix(col, vec3(0.012, 0.020, 0.039), smoothstep(0.48, 1.18, vr));
 
   float drift = uTime * 0.014 * motion;
   vec2 np = wp * 0.018;
@@ -135,58 +136,54 @@ void main() {
   float gateF = clamp(uGateOpen, 0.0, 1.0);
   if (uIsWayMode < 0.5) {
     vec3 neb = vec3(0.0);
-    neb += nebulaContrib(wp, vec2(0.0, 54.0) * spread, 62.0, fireTint, 0.09, cloudMod);
-    neb += nebulaContrib(wp, vec2(54.0, 18.0) * spread, 60.0, vec3(0.76, 0.57, 0.28), 0.08, cloudMod);
-    neb += nebulaContrib(wp, vec2(32.0, -44.0) * spread, 60.0, vec3(0.85, 0.73, 0.34), 0.08, cloudMod);
-    neb += nebulaContrib(wp, vec2(-34.0, -47.0) * spread, 60.0, vec3(0.26, 0.54, 0.88), 0.09, cloudMod);
-    neb += nebulaContrib(wp, vec2(-53.0, 16.0) * spread, 62.0, woodTint, 0.08, cloudMod);
-    neb += nebulaContrib(wp, vec2(0.0, 122.0) * spread, 50.0, vec3(0.95, 0.84, 0.41), 0.09, cloudMod);
-    neb += nebulaContrib(wp, vec2(0.0, -106.0) * spread, 52.0, vec3(0.45, 0.47, 0.75), 0.09, cloudMod);
-    neb += nebulaContrib(wp, vec2(-120.0, -37.0) * spread, 50.0, vec3(0.64, 0.45, 0.91), 0.09, cloudMod);
+    neb += nebulaContrib(wp, vec2(0.0, 54.0) * spread, 62.0, fireTint, 0.12, cloudMod);
+    neb += nebulaContrib(wp, vec2(54.0, 18.0) * spread, 60.0, vec3(0.76, 0.57, 0.28), 0.11, cloudMod);
+    neb += nebulaContrib(wp, vec2(32.0, -44.0) * spread, 60.0, vec3(0.85, 0.73, 0.34), 0.11, cloudMod);
+    neb += nebulaContrib(wp, vec2(-34.0, -47.0) * spread, 60.0, vec3(0.26, 0.54, 0.88), 0.12, cloudMod);
+    neb += nebulaContrib(wp, vec2(-53.0, 16.0) * spread, 62.0, woodTint, 0.11, cloudMod);
+    neb += nebulaContrib(wp, vec2(0.0, 122.0) * spread, 50.0, vec3(0.95, 0.84, 0.41), 0.12, cloudMod);
+    neb += nebulaContrib(wp, vec2(0.0, -106.0) * spread, 52.0, vec3(0.45, 0.47, 0.75), 0.12, cloudMod);
+    neb += nebulaContrib(wp, vec2(-120.0, -37.0) * spread, 50.0, vec3(0.64, 0.45, 0.91), 0.12, cloudMod);
     col += neb;
 
     float rWorld = length(wp);
-    voidMask = 1.0 - smoothstep(30.5, 42.2, rWorld);
+    // Keep Chaos ink-void well strictly inside Wu Xing start orbit (r = 27.0 * spread = 35.1; RC17-7B-02).
+    voidMask = 1.0 - smoothstep(19.0 * spread, 26.5 * spread, rWorld);
     if (voidMask > 0.001) {
       // Ported v1 ink_turb & mist_ring inside the Chaos ink-void well (RC07-P3-13).
       float inkTurb = fbm(wp * 0.048 + (warp - 0.5) * 1.15 - vec2(drift * 0.8, drift * 0.5));
       float wellDepth = mix(0.82, 0.50, gateF) * voidMask * mix(0.82, 1.0, inkTurb);
-      col = mix(col, vec3(0.007, 0.011, 0.025), clamp(wellDepth, 0.0, 0.90));
+      col = mix(col, vec3(0.008, 0.012, 0.027), clamp(wellDepth, 0.0, 0.90));
       float mistRing = smoothstep(0.38, 0.78, wisp)
-        * (1.0 - smoothstep(19.0 * spread, 32.5 * spread, rWorld))
-        * smoothstep(5.5 * spread, 18.0 * spread, rWorld);
+        * (1.0 - smoothstep(16.0 * spread, 26.5 * spread, rWorld))
+        * smoothstep(5.5 * spread, 16.0 * spread, rWorld);
       col += vec3(0.56, 0.63, 0.75) * (mistRing * mix(0.042, 0.032, gateF));
     }
 
     float pxW = 1.0 / safeScale;
-    float ringFade = 1.0 - smoothstep(68.0, 120.0, safeScale);
+    float ringFade = 1.0 - smoothstep(65.0, 125.0, safeScale);
     if (ringFade > 0.005) {
-      float halfW = 0.70 * pxW;
-      float thinW = 0.48 * pxW;
+      float halfW = 0.55 * pxW;
+      float thinW = 0.42 * pxW;
       float tau = 6.2831853;
-      float sealOuter = aaLine(abs(rWorld - 31.8 * spread), halfW * 1.15, pxW) * 0.24;
-      float sealInner = aaLine(abs(rWorld - 30.85 * spread), thinW, pxW) * 0.14;
+      float sealOuter = aaLine(abs(rWorld - 31.8 * spread), halfW * 1.15, pxW) * 0.145;
+      float sealInner = aaLine(abs(rWorld - 30.85 * spread), thinW, pxW) * 0.085;
       float angBagua = atan(wp.y, wp.x);
       float arc8 = abs(fract(angBagua * 8.0 / tau + 0.5) - 0.5) * (tau / 8.0) * max(rWorld, 0.001);
       float arc24 = abs(fract(angBagua * 24.0 / tau + 0.5) - 0.5) * (tau / 24.0) * max(rWorld, 0.001);
-      float bandSeal = 1.0 - smoothstep(1.6, 2.3, abs(rWorld - 31.32 * spread));
+      float bandSeal = 1.0 - smoothstep(1.35, 1.75, abs(rWorld - 31.32 * spread));
       float bandSealMin = 1.0 - smoothstep(0.45, 0.72, abs(rWorld - 31.32 * spread));
-      float sealTicks = max(aaLine(arc8, halfW, pxW) * bandSeal * 0.19, aaLine(arc24, thinW, pxW) * bandSealMin * 0.08);
-      float sealA = max(max(sealOuter, sealInner), sealTicks) * mix(1.0, 0.52, gateF) * ringFade;
-      col = mix(col, vec3(0.76, 0.78, 0.84), clamp(sealA, 0.0, 0.28));
+      float sealTicks = max(aaLine(arc8, halfW * 1.05, pxW) * bandSeal * 0.14, aaLine(arc24, thinW, pxW) * bandSealMin * 0.08);
+      float sealA = clamp(max(max(sealOuter, sealInner), sealTicks), 0.0, 0.18) * mix(1.0, 0.52, gateF) * ringFade;
+      col = mix(col, vec3(0.76, 0.74, 0.68), sealA);
 
-      // Sweeping orbital astrolabe rings + 60 fine degree ticks (RC07-P3-13).
-      float orbitA = max(
-        aaLine(abs(rWorld - 24.5 * spread), thinW * 1.1, pxW) * 0.12,
-        aaLine(abs(rWorld - 44.0 * spread), thinW * 1.1, pxW) * 0.10
-      );
+      // Exact v1 antique-brass orbital astrolabe rings (68, 94/95.8, 132) + 60 fine degree ticks.
       float rA = max(
-        aaLine(abs(rWorld - 68.0 * spread), halfW, pxW) * 0.18,
-        aaLine(abs(rWorld - 94.0 * spread), halfW, pxW) * 0.18
+        aaLine(abs(rWorld - 68.0 * spread), halfW, pxW) * 0.115,
+        aaLine(abs(rWorld - 94.0 * spread), halfW, pxW) * 0.115
       );
       float ringAll = max(rA, aaLine(abs(rWorld - 95.8 * spread), thinW, pxW) * 0.042);
-      ringAll = max(ringAll, aaLine(abs(rWorld - 132.0 * spread), thinW, pxW) * 0.10);
-      ringAll = max(ringAll, orbitA);
+      ringAll = max(ringAll, aaLine(abs(rWorld - 132.0 * spread), thinW, pxW) * 0.052);
       float ang = angBagua - 1.5707963;
       float arc5 = abs(fract(ang * 5.0 / tau + 0.5) - 0.5) * (tau / 5.0) * max(rWorld, 0.001);
       float arc60 = abs(fract(ang * 60.0 / tau + 0.5) - 0.5) * (tau / 60.0) * max(rWorld, 0.001);
@@ -196,10 +193,11 @@ void main() {
       float band94Min = 1.0 - smoothstep(0.95, 1.25, abs(rWorld - 94.0 * spread));
       ringAll = max(ringAll, aaLine(arc5, halfW, pxW) * max(band68Maj, band94Maj) * 0.11);
       ringAll = max(ringAll, aaLine(arc60, thinW, pxW) * max(band68Min, band94Min) * 0.068);
-      float merMask = smoothstep(20.0 * spread, 26.0 * spread, rWorld) * (1.0 - smoothstep(138.0 * spread, 156.0 * spread, rWorld));
-      ringAll = max(ringAll, aaLine(arc5, thinW, pxW) * merMask * 0.11);
+      float merInner = smoothstep(32.5 * spread, 34.5 * spread, rWorld) * (1.0 - smoothstep(92.0 * spread, 94.0 * spread, rWorld));
+      float merOuter = smoothstep(94.0 * spread, 96.0 * spread, rWorld) * (1.0 - smoothstep(138.0 * spread, 152.0 * spread, rWorld));
+      ringAll = max(ringAll, aaLine(arc5, thinW, pxW) * max(merInner * 0.055, merOuter * 0.045));
       // Antique brass tint matching v1 dao_do_sky.gdshader (RC507-P3-11).
-      col = mix(col, vec3(0.84, 0.64, 0.34), clamp(ringAll * ringFade, 0.0, 0.24));
+      col = mix(col, vec3(0.84, 0.64, 0.34), clamp(ringAll * ringFade, 0.0, 0.20));
     }
   } else {
     // 301-Way subtle brass meridian compass pinned in world space (RC507-P3-11).
@@ -217,8 +215,8 @@ void main() {
 
   vec2 panPx = uCenter * safeScale;
   float starVeil = 1.0 - voidMask * mix(0.45, 0.22, gateF);
-  col += (starLayer(localPx + panPx * 0.03, 38.0, 0.36, 0.95, 0.38, motion, 3.7)
-    + starLayer(localPx + panPx * 0.07, 84.0, 0.24, 1.55, 0.62, motion, 19.1)) * starVeil;
+  col += (starLayer(localPx + panPx * 0.03, 38.0, 0.36, 0.95, 0.42, motion, 3.7)
+    + starLayer(localPx + panPx * 0.07, 84.0, 0.24, 1.55, 0.68, motion, 19.1)) * starVeil;
 
   gl_FragColor = vec4(col, 1.0);
 }
@@ -245,7 +243,7 @@ export function createSkyLayer(scope: ResourceScope): SkyLayerHandle {
     depthWrite: false,
     uniforms: {
       uCenter: { value: new THREE.Vector2(0, 0) },
-      uScale: { value: 36.0 },
+      uScale: { value: DEFAULT_OPEN_SCALE },
       uViewSize: { value: new THREE.Vector2(1280, 720) },
       uTime: { value: 0 },
       uReducedMotion: { value: 0 },

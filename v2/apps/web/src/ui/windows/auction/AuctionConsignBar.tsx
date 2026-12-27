@@ -1,13 +1,12 @@
 /**
  * Consignment escrow panel with real painted item preview, reserve clamp `[fee, 10*v_app]`,
  * and `status === "announced"` gate for Grand Auction House (`RC08-P1-35`).
+ * Uses carved wood button chrome (zero cinnabar red buttons).
  */
 
 import type { ItemCardDto } from "@ttd/bridge-types";
 import {
   PILL_BADGE_STYLE,
-  SECTION_STYLE,
-  SECTION_TITLE_STYLE,
   dispatchWindowCommand,
   formatLt,
   resolveItemIcon,
@@ -16,6 +15,29 @@ import {
   type WindowCommandResult,
 } from "../../components/index.js";
 import { AUCTION_SOCKET_STYLE, ESCROW_FEE_RATE } from "./auction_helpers.js";
+import { resolveConsignAppraisedValue } from "./auction_logic.js";
+
+export { resolveConsignAppraisedValue };
+
+/** Computes consignment escrow preview and `[fee, 10 * v_app]` reserve bounds (`RC16-8C-P1-01`). */
+export function computeConsignBounds(
+  item: Pick<ItemCardDto, "value_lt" | "appraised_lt"> | null | undefined,
+  rawReserve: string,
+): {
+  readonly appraisedBase: number;
+  readonly escrowPreviewLt: number;
+  readonly maxReserveLt: number;
+  readonly clampedReserve: number;
+} {
+  const parsedReserve = Math.floor(Number(rawReserve));
+  const safeParsed = Number.isFinite(parsedReserve) ? parsedReserve : 100;
+  const itemAppraised = resolveConsignAppraisedValue(item);
+  const appraisedBase = itemAppraised > 0 ? itemAppraised : Math.max(100, safeParsed);
+  const escrowPreviewLt = Math.max(1, Math.floor(appraisedBase * ESCROW_FEE_RATE));
+  const maxReserveLt = Math.max(escrowPreviewLt, Math.floor(appraisedBase * 10));
+  const clampedReserve = Math.max(escrowPreviewLt, Math.min(maxReserveLt, safeParsed));
+  return { appraisedBase, escrowPreviewLt, maxReserveLt, clampedReserve };
+}
 
 export interface AuctionConsignBarProps {
   readonly consignableItems: readonly ItemCardDto[];
@@ -31,13 +53,13 @@ export interface AuctionConsignBarProps {
   readonly onRunAction: (fn: () => Promise<WindowCommandResult>) => Promise<void>;
 }
 
-/** True when an item can be consigned based on Rust SSOT `ItemCardDto.consign_eligible` (`IC-W14-M1-02`). */
+/** True when an item can be consigned based on Rust SSOT `ItemCardDto.consign_eligible`. */
 export function isAuctionItemConsignable(it: ItemCardDto): boolean {
   if (it.bound || it.equipped || it.reserved || it.consigned || it.is_natal) return false;
   return Boolean(it.consign_eligible);
 }
 
-/** Evaluates whether consignment is permitted for the given session status and colocation state (`RC8C-P2-05`). */
+/** Evaluates whether consignment is permitted for the given session status and colocation state. */
 export function canSubmitAuctionConsign(
   activeSessionStatus: string | null,
   isAtAuctionHouse: boolean,
@@ -45,7 +67,7 @@ export function canSubmitAuctionConsign(
   return isAtAuctionHouse && activeSessionStatus !== null && activeSessionStatus.toLowerCase() === "announced";
 }
 
-/** Renders the consignment selector with painted item preview, reserve clamping on blur/submit, and 2% escrow fee. */
+/** Renders the consignment selector with painted item preview, reserve clamping, and 2% escrow fee. */
 export function AuctionConsignBar({
   consignableItems,
   activeConsignItem,
@@ -60,45 +82,60 @@ export function AuctionConsignBar({
   onRunAction,
 }: AuctionConsignBarProps) {
   const chosenItem = consignableItems.find((it) => it.id === activeConsignItem) ?? null;
-  const parsedReserve = Math.floor(Number(reserveDraft));
-  const safeParsed = Number.isFinite(parsedReserve) ? parsedReserve : 100;
-  const appraisedBase = chosenItem !== null && chosenItem.value_lt > 0 ? chosenItem.value_lt : Math.max(100, safeParsed);
-  const escrowPreviewLt = Math.max(1, Math.floor(appraisedBase * ESCROW_FEE_RATE));
-  const maxReserveLt = Math.max(escrowPreviewLt, Math.floor(appraisedBase * 10));
-  const clampedReserve = Math.max(escrowPreviewLt, Math.min(maxReserveLt, safeParsed));
+  const { escrowPreviewLt, maxReserveLt, clampedReserve } = computeConsignBounds(chosenItem, reserveDraft);
   const sessionAnnounced = activeSessionStatus !== null && activeSessionStatus.toLowerCase() === "announced";
   const canConsign = canSubmitAuctionConsign(activeSessionStatus, isAtAuctionHouse);
 
   return (
-    <section style={SECTION_STYLE}>
-      <h3 style={SECTION_TITLE_STYLE}>
-        <span>{uiText(lang, "Consign Item (2% Escrow Preview)", "Ký Gửi Vật Phẩm (Xem trước cọc 2%)", "寄售物品（2%托管预估）")}</span>
-      </h3>
-      {!sessionAnnounced && (
-        <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }} data-testid="auction-consign-closed-note">
-          {uiText(
-            lang,
-            "Consignment is only open while the auction session is announced.",
-            "Chỉ nhận ký gửi khi phiên đấu giá đang ở trạng thái đã công bố.",
-            "仅在拍卖场次处于预告阶段时开放寄售。",
-          )}
-        </div>
-      )}
-      {sessionAnnounced && !isAtAuctionHouse && (
-        <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }} data-testid="auction-consign-remote-note">
-          {uiText(
-            lang,
-            "Travel to this auction house venue to consign items.",
-            "Hãy tới hội trường đấu giá này để ký gửi vật phẩm.",
-            "请前往该拍卖会场馆后再寄售物品。",
-          )}
-        </div>
-      )}
+    <section
+      className="ttd-v1-inset"
+      style={{ padding: "8px 10px", display: "flex", flexDirection: "column", gap: 6 }}
+      data-testid="auction-consign-bar"
+    >
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+        <strong
+          style={{
+            fontFamily: "var(--ttd-font-heading)",
+            fontSize: "var(--ttd-text-small)",
+            letterSpacing: "0.05em",
+            textTransform: "uppercase",
+            color: "var(--ttd-ink-gilt)",
+          }}
+        >
+          {uiText(lang, "Consign Item (2% Escrow)", "Ký Gửi Vật Phẩm (Cọc 2%)", "寄售物品（2%托管）")}
+        </strong>
+        {!sessionAnnounced && (
+          <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-sepia)" }} data-testid="auction-consign-closed-note">
+            {uiText(
+              lang,
+              "Open only while session is announced.",
+              "Chỉ nhận ký gửi khi phiên đang công bố.",
+              "仅在预告阶段开放寄售。",
+            )}
+          </span>
+        )}
+        {sessionAnnounced && !isAtAuctionHouse && (
+          <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-sepia)" }} data-testid="auction-consign-remote-note">
+            {uiText(
+              lang,
+              "Travel to this auction house venue to consign items.",
+              "Hãy tới hội trường đấu giá này để ký gửi vật phẩm.",
+              "请前往该拍卖会场馆后再寄售物品。",
+            )}
+          </span>
+        )}
+      </div>
+
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
         <div style={{ ...AUCTION_SOCKET_STYLE, width: 38, height: 38 }}>
           <img
             src={resolveItemIcon(
-              chosenItem?.template_id ?? chosenItem?.id ?? "artifact_nhan",
+              (() => {
+                if (chosenItem === null) return "artifact_nhan";
+                const tid = (chosenItem.template_id ?? "").trim();
+                if (tid.length > 0 && !/^(?:i\d+|lot_)/i.test(tid)) return tid;
+                return /^(?:i\d+|lot_)/i.test(chosenItem.id.trim()) ? chosenItem.name : chosenItem.id;
+              })(),
               chosenItem?.kind ?? "artifact",
               chosenItem?.element,
               chosenItem?.rarity,
@@ -118,7 +155,8 @@ export function AuctionConsignBar({
             const nextId = ev.target.value;
             onChangeConsignItem(nextId);
             const nextItem = consignableItems.find((it) => it.id === nextId) ?? null;
-            onChangeReserveDraft(String(nextItem !== null && nextItem.value_lt > 0 ? Math.max(1, Math.floor(nextItem.value_lt)) : 100));
+            const nextBase = resolveConsignAppraisedValue(nextItem);
+            onChangeReserveDraft(String(nextBase > 0 ? Math.max(1, Math.floor(nextBase)) : 100));
           }}
         >
           {consignableItems.length === 0 ? (
@@ -126,13 +164,13 @@ export function AuctionConsignBar({
           ) : (
             consignableItems.map((it) => (
               <option key={it.id} value={it.id}>
-                {it.name} ({formatLt(it.value_lt)})
+                {it.name} ({formatLt(resolveConsignAppraisedValue(it) || it.value_lt, lang)})
               </option>
             ))
           )}
         </select>
         <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "var(--ttd-text-compact)" }}>
-          <span style={{ color: "var(--ttd-surface-muted)" }}>
+          <span style={{ color: "var(--ttd-ink-sepia)" }}>
             {uiText(lang, "Reserve:", "Giá sàn:", "起拍价：")}
           </span>
           <input
@@ -147,12 +185,19 @@ export function AuctionConsignBar({
             onBlur={() => onChangeReserveDraft(String(clampedReserve))}
           />
         </label>
-        <span style={PILL_BADGE_STYLE} data-testid="auction-escrow-preview">
-          {uiText(lang, "2% Escrow:", "Cọc 2%:", "托管 2%:")} {formatLt(escrowPreviewLt)}
+        <span
+          style={{
+            ...PILL_BADGE_STYLE,
+            backgroundColor: "var(--ttd-parchment-base)",
+            color: "var(--ttd-ink-dark)",
+          }}
+          data-testid="auction-escrow-preview"
+        >
+          {uiText(lang, "2% Escrow:", "Cọc 2%:", "托管 2%:")} {formatLt(escrowPreviewLt, lang)}
         </span>
         <button
           type="button"
-          className="ttd-btn ttd-btn-compact ttd-btn-commit"
+          className="ttd-wood-btn"
           disabled={busyCmd || !canConsign || activeAuctionId.length === 0 || activeConsignItem.length === 0}
           data-testid="btn-auction-consign"
           onClick={() => {

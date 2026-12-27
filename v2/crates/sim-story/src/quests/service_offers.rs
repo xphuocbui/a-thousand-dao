@@ -80,10 +80,16 @@ pub(crate) fn ask_work_with_templates(
     }
 
     let offer_idx = next_offer_seq(db);
-    let source = if npc_sect.is_empty() {
-        "person"
+    let sect_active = !npc_sect.is_empty()
+        && npc_sect
+            .parse::<SectId>()
+            .ok()
+            .and_then(|sid| db.sects.get(sid))
+            .is_some_and(|s| s.status.as_deref().unwrap_or("active") == "active");
+    let (source, eff_sect) = if sect_active {
+        ("sect", npc_sect.as_str())
     } else {
-        "sect"
+        ("person", "")
     };
     let issuer_s = npc_id.to_string();
     let mut exclude_tpls: Vec<String> = Vec::new();
@@ -114,7 +120,7 @@ pub(crate) fn ask_work_with_templates(
             source,
             place_id: &actor_loc,
             issuer_id: &issuer_s,
-            sect_id: &npc_sect,
+            sect_id: eff_sect,
             applicant_realm: actor_realm,
             seed,
             abs_season,
@@ -153,13 +159,52 @@ pub(super) fn validate_accept_preconditions(
     if !place_id.is_empty() && actor_loc != place_id {
         return Some("wrong_place");
     }
-    if !target_id.is_empty() {
-        let target_alive = target_id
-            .parse::<PersonId>()
+    if !target_id.is_empty() && !accept_target_alive(db, target_id) {
+        return Some("target_dead");
+    }
+    None
+}
+
+fn accept_target_alive(db: &WorldDb, target_id: &str) -> bool {
+    if target_id.starts_with('s') && target_id.parse::<SectId>().is_ok() {
+        return target_id
+            .parse::<SectId>()
             .ok()
-            .and_then(|tpid| db.people.get(tpid))
-            .is_some_and(|p| p.alive);
-        if !target_alive {
+            .and_then(|sid| db.sects.get(sid))
+            .is_some_and(|s| s.status.as_deref().unwrap_or("active") == "active");
+    }
+    target_id
+        .parse::<PersonId>()
+        .ok()
+        .and_then(|tpid| db.people.get(tpid))
+        .is_some_and(|p| p.alive)
+}
+
+fn validate_offer_stage_targets(
+    db: &WorldDb,
+    stages: &[crate::quests::generator::QuestStageMeta],
+) -> Option<&'static str> {
+    for st in stages {
+        let tid = st.target_id.trim();
+        if !tid.is_empty() && st.if_target_lost != "skip" && !accept_target_alive(db, tid) {
+            return Some("target_dead");
+        }
+    }
+    None
+}
+
+fn validate_json_stage_targets(db: &WorldDb, stages: &[Value]) -> Option<&'static str> {
+    for st in stages {
+        let tid = st
+            .get("target_id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim();
+        let policy = st
+            .get("if_target_lost")
+            .and_then(Value::as_str)
+            .unwrap_or("orphan");
+        if !tid.is_empty() && policy != "skip" && !accept_target_alive(db, tid) {
             return Some("target_dead");
         }
     }
@@ -262,10 +307,16 @@ pub(super) fn accept_direct_offered_quest(
                     .and_then(Value::as_str)
                     .unwrap_or("")
                     .to_owned(),
+                q.fields
+                    .get("stages")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default(),
             )
         })
     })?;
-    let (dl, offer_exp, dl_span, src, iss_id, sec_id, offer_place, target_id) = direct_offered;
+    let (dl, offer_exp, dl_span, src, iss_id, sec_id, offer_place, target_id, stages_json) =
+        direct_offered;
     if dl <= abs_season || offer_exp <= abs_season {
         // Mark expired direct offer `status = "expired"` on rejection (`RC4B-P3-05`).
         if let Some(q) = db.quests.get_mut(&quest_id.to_owned()) {
@@ -274,7 +325,9 @@ pub(super) fn accept_direct_offered_quest(
         }
         return Some(refuse("quest_expired", quest_id));
     }
-    if let Some(err) = validate_accept_preconditions(db, actor_id, &offer_place, &target_id) {
+    if let Some(err) = validate_accept_preconditions(db, actor_id, &offer_place, &target_id)
+        .or_else(|| validate_json_stage_targets(db, &stages_json))
+    {
         return Some(refuse(err, quest_id));
     }
     if let Some(err) = validate_accept_issuer_and_sect(db, actor_id, &src, &iss_id, &sec_id) {
@@ -322,6 +375,7 @@ pub fn accept_quest(
     }
     if let Some(err) =
         validate_accept_preconditions(db, actor_id, &offer.place_id, &offer.target_id)
+            .or_else(|| validate_offer_stage_targets(db, &offer.stages))
     {
         return refuse(err, &offer.id);
     }
@@ -446,8 +500,9 @@ pub(crate) fn board_holder_sect(db: &WorldDb, rec: &QuestRecord) -> Option<SectI
         .and_then(|s| s.parse::<SectId>().ok())
 }
 
-/// Conserved v1 quest cash payout (`RC15-4B-P0-02` AC-QS-54):
-/// - Non-board (`"person"`/`"sect"`): living offerer -> dead offerer conserved `estate_at_death` -> active sect treasury (NEVER town Pool/Stash!).
+/// Conserved v1 quest cash payout (`RC15-4B-P0-02` AC-QS-54, `P1-ST17`):
+/// - Orphaned non-board (`"person"`/`"sect"`): living offerer -> dead offerer conserved `estate_at_death` -> active sect treasury (NEVER town Pool/Stash!).
+/// - Active non-board (`"person"`/`"sect"`): living offerer -> dead offerer conserved `estate_at_death` -> active sect treasury -> floored market pool -> stash -> truncate.
 /// - Board (`"board"`): holding active sect -> floored market pool -> stash -> truncate.
 pub(crate) fn pay_quest_reward_conserved(
     db: &mut WorldDb,
@@ -477,6 +532,7 @@ pub(crate) fn pay_quest_reward_conserved(
         .get("source")
         .and_then(Value::as_str)
         .unwrap_or("person");
+    let is_orphaned = rec.fields.get("status").and_then(Value::as_str) == Some("orphaned");
     if source != "board" {
         if let Some(iss_s) = rec
             .fields
@@ -555,12 +611,16 @@ pub(crate) fn pay_quest_reward_conserved(
                 && let Ok(got) = db.ledger.transfer(&Holder::Sect(sid), &to, take, &cause)
             {
                 paid += got;
+                rem -= got;
             }
         }
-        return paid;
+        if is_orphaned || rem <= 0.0 {
+            return paid;
+        }
     }
 
-    if let Some(sid) = board_holder_sect(db, rec)
+    if source == "board"
+        && let Some(sid) = board_holder_sect(db, rec)
         && db
             .sects
             .get(sid)

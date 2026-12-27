@@ -488,6 +488,7 @@ fn unlocked_abilities_with_gd_and_season_tick_guards() {
     assert!(ab_with_cap6.len() > ab_no_cap6.len());
 
     let _ = cong_phap_progress::season_tick(&mut p, &cfg, 50.0, true, 1.0);
+    assert_eq!(p.main_tech.as_deref(), Some("thien_kim"));
     assert_eq!(
         p.techniques.get("thien_kim").and_then(|t| t.seal_seasons),
         None
@@ -655,7 +656,24 @@ fn refinery_commission_master_odds_zero_stat_jewellery_and_empty_base() {
     };
     let (paid, unpaid) = (run_alch(10_000), run_alch(100));
     assert!(paid.use_gp_kiln && !unpaid.use_gp_kiln);
-    assert!(paid.breakdown.total > unpaid.breakdown.total);
+    // RC17-2A-01 (`IC-W17-M1-03`): both paid and fee-fallback brews share the standing Layer-1
+    // `craft_divider_pts`; only `alchemy_rho_bonus` / `fee_lt` / `fuel_mult_gp` remain gated on `use_gp_kiln`.
+    assert!((paid.breakdown.total - unpaid.breakdown.total).abs() < 1e-9);
+    assert!(
+        paid.output_item_spec
+            .as_ref()
+            .expect("paid output")
+            .meta
+            .contains_key("alchemy_rho_bonus")
+    );
+    assert!(
+        !unpaid
+            .output_item_spec
+            .as_ref()
+            .expect("unpaid output")
+            .meta
+            .contains_key("alchemy_rho_bonus")
+    );
 }
 
 /// RC2A-P2-05 (`IC-W14-M2-07`) & RC2A-P3-12: empty `speaker_sect_name` never leaks raw `req.speaker_sect`.

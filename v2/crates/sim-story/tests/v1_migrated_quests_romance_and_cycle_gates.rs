@@ -254,7 +254,8 @@ fn m17_p1_quests_lint_formulas_hostility_and_caps() {
     let mut d = mk_db(Some(r#"{"realm_index":2,"age":40.0}"#));
     ap(&mut d, 2, r#"{"realm_index":2,"attitude":-30}"#);
     ap(&mut d, 3, r#"{"sect_id":"s2"}"#);
-    ap(&mut d, 4, r#"{"sect_id":"s2"}"#);
+    // `RC16-4B-P1-06`: Formula B defeat_hold requires `f_opp / f_player > fight_ratio_max` (0.35).
+    ap(&mut d, 4, r#"{"sect_id":"s2","realm_index":2}"#);
     assert!(quests::ask_work(&mut d, gd, pid(1), pid(2), 7, 4800).is_none());
     let of = r#""place_id":"l1","issuer_id":"p2","deadline_season":4820,"total_stages":1"#;
     for (id, src, a0, a1) in [("q_ab", "person", -20, -29), ("q_b", "board", 10, 10)] {

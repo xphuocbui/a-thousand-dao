@@ -1,0 +1,133 @@
+/**
+ * Reusable rich Rosewood tooltip trigger hook and pure prop factory (`W21-02-03`).
+ *
+ * Binds pointer hover, keyboard focus, and `Q`/`F2` immediate inspection to the
+ * shared `WindowTooltipPortal` `TooltipChain` while unconditionally suppressing
+ * unstyled native OS `title=` boxes (`title: undefined`).
+ */
+
+import type { FocusEvent, KeyboardEvent, MouseEvent } from "react";
+import type { TooltipView } from "@ttd/bridge-types";
+import { isImeComposingEvent } from "../input/input_guards.js";
+import { getCachedPersistedSettings } from "../settings/settings_helpers.js";
+import {
+  hoverWindowTooltip,
+  leaveWindowTooltip,
+  openWindowTooltipImmediate,
+  useActiveWindowTooltipRootKey,
+} from "../components/WindowTooltipPortal.js";
+
+export type TooltipTriggerPlacement = "bottom-left" | "top-left" | "right";
+
+export interface UseTooltipTriggerOptions {
+  /** Backend entity key (`"item:i1"`, `"v12"`, `"s1"`) or unique synthetic UI key (`"ui:turn:speed"`). */
+  readonly entityKey: string;
+  /** Optional immediate/inline `TooltipView` payload (shown right away without waiting on backend RPC). */
+  readonly inlineFallback?: TooltipView | undefined;
+  /** Disables hover, focus, and keyboard tooltip triggers when `true`. */
+  readonly disabled?: boolean | undefined;
+  /** Anchor corner relative to the trigger element bounding rect (default `"bottom-left"`). */
+  readonly placement?: TooltipTriggerPlacement | undefined;
+  /** Trigger hover preview on keyboard focus as well as pointer hover (default `true`). */
+  readonly openOnFocus?: boolean | undefined;
+  /** Enable immediate locked tooltip open via `Q` / `F2` while focused (default `true`). */
+  readonly enableKeyboard?: boolean | undefined;
+}
+
+export interface TooltipTriggerProps<T extends HTMLElement = HTMLElement> {
+  readonly onMouseEnter: (ev: MouseEvent<T>) => void;
+  readonly onMouseLeave: (ev: MouseEvent<T>) => void;
+  readonly onFocus: (ev: FocusEvent<T>) => void;
+  readonly onBlur: (ev: FocusEvent<T>) => void;
+  readonly onKeyDown: (ev: KeyboardEvent<T>) => void;
+  readonly "aria-describedby": string | undefined;
+  readonly title: undefined;
+}
+
+/** Builds a compact inline `TooltipView` for synthetic HUD/button/refusal tooltips. */
+export function buildInlineTooltip(
+  key: string,
+  title: string,
+  bodyMarkup: string,
+  subtitle: string | null = null,
+  wikiSlug: string | null = null,
+): TooltipView {
+  return {
+    key,
+    title,
+    subtitle,
+    body_markup: bodyMarkup,
+    breakdown: null,
+    wiki_slug: wikiSlug,
+  };
+}
+
+function resolveTriggerAnchor(
+  el: HTMLElement,
+  placement: TooltipTriggerPlacement,
+): { readonly x: number; readonly y: number } {
+  const rect = el.getBoundingClientRect();
+  if (placement === "top-left") return { x: rect.left, y: rect.top };
+  if (placement === "right") return { x: rect.right, y: rect.top };
+  return { x: rect.left, y: rect.bottom };
+}
+
+/**
+ * Pure non-hook prop factory for `.map()` lists or helper elements that cannot call
+ * a React hook per item. Always sets `title: undefined` to prevent OS tooltips.
+ */
+export function createTooltipTriggerProps<T extends HTMLElement = HTMLElement>(
+  options: UseTooltipTriggerOptions,
+  activeRootKey: string | null = null,
+): TooltipTriggerProps<T> {
+  const cleanKey = options.entityKey.trim();
+  const isDisabled = options.disabled === true || cleanKey.length === 0;
+  const placement: TooltipTriggerPlacement = options.placement ?? "bottom-left";
+  const openOnFocus = options.openOnFocus !== false;
+  const enableKeyboard = options.enableKeyboard !== false;
+
+  return {
+    onMouseEnter: (ev) => {
+      if (isDisabled) return;
+      const { x, y } = resolveTriggerAnchor(ev.currentTarget, placement);
+      hoverWindowTooltip(cleanKey, x, y, options.inlineFallback, ev.currentTarget);
+    },
+    onMouseLeave: () => {
+      if (isDisabled) return;
+      leaveWindowTooltip();
+    },
+    onFocus: (ev) => {
+      if (isDisabled || !openOnFocus) return;
+      const { x, y } = resolveTriggerAnchor(ev.currentTarget, placement);
+      hoverWindowTooltip(cleanKey, x, y, options.inlineFallback, ev.currentTarget);
+    },
+    onBlur: () => {
+      if (isDisabled) return;
+      leaveWindowTooltip();
+    },
+    onKeyDown: (ev) => {
+      if (isDisabled || !enableKeyboard || isImeComposingEvent(ev.nativeEvent)) return;
+      const allowQ = getCachedPersistedSettings().letter_hotkeys !== false;
+      const wantsTip = ev.key === "F2" || ((ev.key === "q" || ev.key === "Q") && allowQ);
+      if (!wantsTip) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const { x, y } = resolveTriggerAnchor(ev.currentTarget, placement);
+      openWindowTooltipImmediate(cleanKey, x, y, options.inlineFallback, ev.currentTarget);
+    },
+    "aria-describedby":
+      !isDisabled && activeRootKey === cleanKey ? "ttd-win-tooltip-card-0" : undefined,
+    title: undefined,
+  };
+}
+
+/**
+ * React hook returning spreadable hover, focus, `Q`/`F2`, and `aria-describedby` props
+ * backed by the shared `WindowTooltipPortal` `TooltipChain`.
+ */
+export function useTooltipTrigger<T extends HTMLElement = HTMLElement>(
+  options: UseTooltipTriggerOptions,
+): TooltipTriggerProps<T> {
+  const activeRootKey = useActiveWindowTooltipRootKey();
+  return createTooltipTriggerProps<T>(options, activeRootKey);
+}

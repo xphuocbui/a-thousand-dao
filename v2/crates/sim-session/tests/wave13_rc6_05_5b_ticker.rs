@@ -324,7 +324,7 @@ fn draw_talisman_turn_verb_enforces_materials_tier_odds_and_xp() -> TestRes {
         &MoneyCause::Custom("test".to_owned()),
     );
     let gd = shared_gd()?;
-    let tpl_id = gd
+    let (tpl_id, tpl_elem) = gd
         .crafting_talismans
         .talismans
         .iter()
@@ -334,7 +334,15 @@ fn draw_talisman_turn_verb_enforces_materials_tier_odds_and_xp() -> TestRes {
                 .and_then(sim_data::DataVal::as_bool)
                 .unwrap_or(false)
         })
-        .map(|(_, _, t)| t.id.clone())
+        .map(|(_, _, t)| {
+            let elem = t
+                .fields
+                .get("element")
+                .and_then(sim_data::DataVal::as_str)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned);
+            (t.id.clone(), elem)
+        })
         .expect("basic talisman");
     let no_mat = post_cmd(
         &mut host,
@@ -356,6 +364,7 @@ fn draw_talisman_turn_verb_enforces_materials_tier_odds_and_xp() -> TestRes {
             id: miid.to_string(),
             name: Some("Spirit Ink Paper".to_owned()),
             kind: Some("material".to_owned()),
+            element: tpl_elem,
             owner_id: Some(pid_s),
             qty: Some(5.0),
             rarity: Some(2),

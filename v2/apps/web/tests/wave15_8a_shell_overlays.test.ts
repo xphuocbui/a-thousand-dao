@@ -296,10 +296,10 @@ describe("Wave 15 8A Mandatory P1 Regression Tests (Shell, Client, Overlays & To
 
     assert.ok(30 < hudStack, "TopHudBar (30) < hud-stack");
     assert.ok(hudStack < drawer, `hud-stack (${hudStack}) < drawer (${drawer})`);
-    assert.ok(drawer < mapLens, `drawer (${drawer}) < map-lens (${mapLens})`);
+    assert.ok(drawer < musicPopover, `drawer (${drawer}) < music-popover (${musicPopover})`);
+    assert.ok(musicPopover < mapLens, `music-popover (${musicPopover}) < map-lens (${mapLens})`);
     assert.ok(mapLens < fullscreen, `map-lens (${mapLens}) < fullscreen (${fullscreen})`);
-    assert.ok(fullscreen < musicPopover, `fullscreen (${fullscreen}) < music-popover (${musicPopover})`);
-    assert.ok(musicPopover < toast, `music-popover (${musicPopover}) < toast (${toast})`);
+    assert.ok(fullscreen < toast, `fullscreen (${fullscreen}) < toast (${toast})`);
     assert.ok(toast < settingsModal && settingsModal < tooltipBase);
 
     const hostsSrc = fs.readFileSync(path.join(SRC, "ui/shell/ShellWindowHosts.tsx"), "utf8");
@@ -441,8 +441,10 @@ describe("Wave 15 8A Mandatory P1 Regression Tests (Shell, Client, Overlays & To
       kind: "world_misc_op", op: "track_set_rumor", target_id: "set_thunder", aux_id: null, flag: null,
     });
     const overlaySrc = fs.readFileSync(path.join(SRC, "ui/overlays/PlacesPanelOverlay.tsx"), "utf8");
+    const discoverySrc = fs.readFileSync(path.join(SRC, "ui/overlays/places_discovery_section.tsx"), "utf8");
     assert.ok(overlaySrc.includes("<PlacesDiscoverySection"));
-    assert.ok(overlaySrc.includes("matchedProject?.stage ?? 0"), "RC15-8A-P3-01: default GP stage must be 0");
+    assert.ok(overlaySrc.includes("<PlacesGreatProjectSection"));
+    assert.ok(discoverySrc.includes("matchedProject?.stage ?? 0"), "RC15-8A-P3-01: default GP stage must be 0");
   });
 });
 

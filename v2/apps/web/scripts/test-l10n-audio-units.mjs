@@ -137,7 +137,7 @@ function testRealL10nCatalogs() {
   const zhCat = parsePo(zhSrc);
 
   assert.ok(enCat.count >= contract.l10n.en.total_entries);
-  assert.equal(enCat.count, 8727);
+  assert.equal(enCat.count, 8766);
   assert.equal(enCat.missingCount, 0);
   assert.equal(enCat.msgctxtCount, 19);
   assert.equal(enCat.pluralCount, 6);

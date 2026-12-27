@@ -23,6 +23,8 @@ const EXPECTED_OVERRIDE_KINDS = [
   "market",
   "barter",
   "economy",
+  "world_legends",
+  "character_finder",
 ] as const;
 
 const SETTINGS_STORAGE_KEY = "ttd:settings:v1";
@@ -182,12 +184,12 @@ test("U20 (1/3): ui_windows_config drawer math & clampUiScale contract in live b
 
   expect(result.compactWidth).toBe(1500);
   expect(result.panelShare).toBe(0.33);
-  expect(result.overrideKeys).toHaveLength(13);
+  expect(result.overrideKeys).toHaveLength(15);
   for (const kind of EXPECTED_OVERRIDE_KINDS) {
     expect(result.overrideKeys, `Missing width override kind ${kind}`).toContain(kind);
     const ratio = result.overrideMap[kind] ?? 0;
-    expect(ratio).toBeGreaterThanOrEqual(0.5);
-    expect(ratio).toBeLessThanOrEqual(0.68);
+    expect(ratio).toBeGreaterThanOrEqual(0.45);
+    expect(ratio).toBeLessThanOrEqual(0.70);
   }
 
   expect(result.clamps.low).toBe(75);
@@ -202,11 +204,18 @@ test("U20 (1/3): ui_windows_config drawer math & clampUiScale contract in live b
 
   for (const row of result.widths) {
     const minFloor = row.vw < 1500 ? 420 : 440;
-    const maxAllowed = Math.max(420, row.vw - 140);
+    const clearance = row.vw >= 1500 ? 260 : 132;
+    const maxAllowed = Math.max(420, row.vw - clearance);
     expect(row.px, `${row.vw}px/${row.kind} below floor`).toBeGreaterThanOrEqual(minFloor);
     expect(row.px, `${row.vw}px/${row.kind} exceeds maxAllowed`).toBeLessThanOrEqual(maxAllowed);
     if (row.kind === "default_panel" && row.vw >= 1500) {
       expect(row.px).toBe(Math.round(Math.min(maxAllowed, Math.max(440, row.vw * 0.33))));
+    }
+    if (row.kind === "economy" && row.vw >= 1500) {
+      expect(row.px).toBe(880);
+    }
+    if (row.kind === "inventory" && row.vw >= 1500) {
+      expect(row.px).toBeLessThanOrEqual(980);
     }
   }
   expect(result.badViewportFallback).toBe(Math.round(1280 * 0.62));
@@ -320,7 +329,8 @@ test("U20 (2/3): --ttd-ui-scale cascades across rosewood shell, drawer, settings
 test("U20 (3/3): 720p, 1080p & 1440p responsive viewport containment across HUD chrome and drawers", async ({
   page,
 }) => {
-  test.setTimeout(180_000);
+  // Cumulative SwiftShader runtime across 3 viewports x 10 scale stops x 2 drawers + cleanup exceeds 180s.
+  test.setTimeout(300_000);
   const { consoleErrors, webglWarnings, pageErrors } = attachErrorCollectors(page);
   await bootY200World(page, 1280, 720);
 
@@ -367,7 +377,7 @@ test("U20 (3/3): 720p, 1080p & 1440p responsive viewport containment across HUD 
         `${vp.tag}@${scalePct}% HUD containment failed: ${chromeBoxAudit.join("; ")}`,
       ).toEqual([]);
 
-      // Verify Character (0.62) & Economy (0.68) drawer widths match computePanelDrawerWidthPx bounds.
+      // Verify Character (0.62) & Economy (v1 880px desktop / 72% compact) drawer widths match computePanelDrawerWidthPx bounds.
       for (const kind of ["character", "economy"] as const) {
         await openDrawer(page, kind);
         await page.waitForTimeout(120);
@@ -375,12 +385,17 @@ test("U20 (3/3): 720p, 1080p & 1440p responsive viewport containment across HUD 
           const el = document.querySelector('[data-testid="window-host-drawer"]');
           if (!(el instanceof HTMLElement)) return null;
           const r = el.getBoundingClientRect();
-          const share = k === "economy" ? 0.68 : 0.62;
           const vw = window.innerWidth;
-          const maxAllowed = Math.max(420, vw - 140);
-          const minFloor = vw < 1500 ? 420 : 440;
-          const computed = Math.round(Math.min(maxAllowed, Math.max(minFloor, vw * share)));
-          const expected = Math.min(computed, Math.max(420, vw - 132));
+          const clearance = vw >= 1500 ? 260 : 132;
+          const maxAllowed = Math.max(420, vw - clearance);
+          let expected: number;
+          if (k === "economy") {
+            const desired = vw >= 1500 ? 880 : vw >= 1100 ? Math.min(820, Math.max(660, vw * 0.72)) : Math.min(740, Math.max(340, vw - 32));
+            expected = Math.round(Math.min(maxAllowed, desired));
+          } else {
+            const minFloor = vw < 1500 ? 420 : 440;
+            expected = Math.round(Math.min(maxAllowed, Math.max(minFloor, vw * 0.62)));
+          }
           return {
             width: r.width,
             left: r.left,

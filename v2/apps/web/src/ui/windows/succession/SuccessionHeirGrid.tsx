@@ -1,31 +1,35 @@
 /**
- * Extracted Heirloom preview and Eligible Heirs card grid for `succession/route.tsx`
- * (keeps `succession/route.tsx` well under 500 LOC).
- *
- * Strictly zero raw `#hex` literals — uses CSS custom properties from `rosewood.css`.
+ * Heirloom preview and Eligible Heirs card column for `succession/route.tsx` (`V19` SU-02).
+ * Preserves `portrait_path:`, `sex:`, `heir-inspect-${heir.person_id}`, and
+ * `"Show heir summary inline while post-death succession is active."` contracts.
  */
 
+import { useState } from "react";
 import type { HeirCandidateDto, ItemCardDto } from "@ttd/bridge-types";
 import {
   FILTER_ROW_STYLE,
   NOTICE_STYLE,
   PILL_BADGE_STYLE,
-  SECTION_STYLE,
-  SECTION_TITLE_STYLE,
   SUBTLE_LABEL_STYLE,
   formatLt,
   formatNum,
   formatRealm,
   humanizeSlug,
   navigateToWindow,
+  realmApertureInsetStyle,
   resolvePortraitUrl,
   uiText,
   type UiLang,
 } from "../../components/index.js";
+import { FILIGREE_RULE_STYLE } from "../../components/panel_styles.js";
+import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import type { PortraitManifest } from "../character/portrait_resolver.js";
 import { resolveHeirloomIcon, resolveRealmRingFrame } from "./succession_helpers.js";
 
-export type ExtendedItemCardDto = ItemCardDto & {
+export type ExtendedItemCardDto = Omit<
+  ItemCardDto,
+  "reserved" | "consigned" | "is_phu_bao" | "is_natal" | "planted" | "is_bt" | "lost" | "is_combat_pill"
+> & {
   readonly reserved?: boolean;
   readonly consigned?: boolean;
   readonly is_phu_bao?: boolean;
@@ -33,6 +37,7 @@ export type ExtendedItemCardDto = ItemCardDto & {
   readonly planted?: boolean;
   readonly is_bt?: boolean;
   readonly lost?: boolean;
+  readonly is_combat_pill?: boolean;
 };
 
 export type ExtendedHeirCandidateDto = HeirCandidateDto & {
@@ -46,18 +51,21 @@ export interface SuccessionHeirloomsProps {
   readonly lang: UiLang;
 }
 
-/** Displays estate-transferable heirlooms eligible for legacy transfer (`estate.rs:83-102`). */
+/** Displays estate-transferable heirlooms eligible for legacy transfer. */
 export function SuccessionHeirloomsSection({ items, totalItems, lockFlagsVerified = true, lang }: SuccessionHeirloomsProps) {
   return (
-    <section style={SECTION_STYLE}>
-      <h3 style={SECTION_TITLE_STYLE}>
-        <span>{uiText(lang, "Heirloom & Dao Legacy Preview", "Di Sản & Truyền Thừa Đạo Thống", "遗泽与道统传承")}</span>
+    <section className="ttd-v1-inset" style={{ padding: "8px 10px", display: "flex", flexDirection: "column", gap: 6 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-large)", color: "var(--ttd-ink-gilt)", textTransform: "uppercase" }}>
+          {uiText(lang, "HEIRLOOM & DAO LEGACY", "DI SẢN & ĐẠO THỐNG", "遗泽与道统")}
+        </strong>
         <span style={SUBTLE_LABEL_STYLE} data-testid="succession-heirlooms-count">
           {totalItems > items.length
             ? uiText(lang, `${items.length} eligible / ${totalItems} total`, `${items.length} hợp lệ / ${totalItems} tổng`, `${items.length} 可传 / 共 ${totalItems}`)
             : items.length}
         </span>
-      </h3>
+      </div>
+      <hr style={FILIGREE_RULE_STYLE} />
       {!lockFlagsVerified && (
         <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontStyle: "italic" }} data-testid="succession-heirlooms-lock-note">
           {uiText(
@@ -78,18 +86,29 @@ export function SuccessionHeirloomsSection({ items, totalItems, lockFlagsVerifie
           )}
         </div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(185px, 1fr))", gap: 8 }}>
-          {items.slice(0, 12).map((item) => (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(185px, 1fr))", gap: 6 }}>
+          {items.slice(0, 12).map((item) => {
+            const itemTip = createTooltipTriggerProps<HTMLDivElement>({
+              entityKey: `item:${item.template_id ?? item.id}`,
+              inlineFallback: buildInlineTooltip(
+                `item:${item.template_id ?? item.id}`,
+                item.name,
+                `${humanizeSlug(item.kind)} · G${item.grade} · ${formatLt(item.value_lt)}`,
+              ),
+            });
+            return (
             <div
               key={item.id}
+              tabIndex={0}
+              {...itemTip}
               style={{
                 display: "flex",
                 alignItems: "center",
                 gap: 8,
-                padding: "7px 9px",
-                borderRadius: 4,
+                padding: "6px 8px",
+                borderRadius: 2,
                 border: "1px solid var(--ttd-parchment-border)",
-                backgroundColor: "var(--ttd-parchment-light)",
+                backgroundColor: "var(--ttd-parchment-base)",
                 fontSize: "var(--ttd-text-compact)",
               }}
             >
@@ -98,11 +117,12 @@ export function SuccessionHeirloomsSection({ items, totalItems, lockFlagsVerifie
                 alt={item.name}
                 width={30}
                 height={30}
+                decoding="sync"
                 style={{
                   flexShrink: 0,
                   objectFit: "contain",
-                  borderRadius: 3,
-                  backgroundColor: "var(--ttd-lacquer-deep)",
+                  borderRadius: 2,
+                  backgroundColor: "var(--ttd-lacquer-header)",
                   padding: 2,
                 }}
               />
@@ -116,7 +136,8 @@ export function SuccessionHeirloomsSection({ items, totalItems, lockFlagsVerifie
                 </span>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </section>
@@ -127,37 +148,43 @@ export interface SuccessionHeirsProps {
   readonly heirs: readonly ExtendedHeirCandidateDto[];
   readonly activeHeirId: string | null;
   readonly karmaTotal: number | null;
+  readonly postDeath?: boolean;
   readonly manifest: PortraitManifest | null;
   readonly lang: UiLang;
   readonly onSelectHeir: (personId: string) => void;
 }
 
-/** Renders eligible heir portrait cards with realm frames and Karma cost badges. */
+/** Left column `HEIRS` panel with realm-framed portraits, relation pills, and Karma cost badges. */
 export function SuccessionHeirsSection({
   heirs,
   activeHeirId,
   karmaTotal,
+  postDeath = false,
   manifest,
   lang,
   onSelectHeir,
 }: SuccessionHeirsProps) {
+  const [inspectedHeirId, setInspectedHeirId] = useState<string | null>(null);
   return (
-    <section style={SECTION_STYLE}>
-      <h3 style={SECTION_TITLE_STYLE}>
-        <span>{uiText(lang, "Eligible Heirs", "Ứng Viên Kế Thừa", "可选传承人")}</span>
+    <section className="ttd-v1-inset" style={{ padding: "8px 10px", display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-large)", color: "var(--ttd-ink-gilt)", textTransform: "uppercase" }}>
+          {uiText(lang, "HEIRS", "NGƯỜI KẾ VỊ", "继承人选")}
+        </strong>
         <span style={SUBTLE_LABEL_STYLE}>{heirs.length}</span>
-      </h3>
+      </div>
+      <hr style={FILIGREE_RULE_STYLE} />
       {heirs.length === 0 ? (
-        <div style={NOTICE_STYLE}>
+        <div style={NOTICE_STYLE} data-testid="succession-no-heirs">
           {uiText(
             lang,
-            "No eligible children or disciples found. Detach to Observer mode to continue watching the realm.",
-            "Chưa có con cháu hoặc đệ tử hợp lệ. Có thể chuyển sang Quan Sát để tiếp tục dõi theo thế gian.",
-            "暂无符合条件的子女或弟子。可转为观察模式继续见证天地变迁。",
+            "No eligible children or disciples found. Detach to Observer mode to continue watching the realm, or end this playthrough to start anew.",
+            "Chưa có con cháu hoặc đệ tử hợp lệ. Có thể chuyển sang Quan Sát hoặc kết thúc kiếp này.",
+            "暂无符合条件的子女或弟子。可转为观察模式继续观世，或结束本局开启新世。",
           )}
         </div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(245px, 1fr))", gap: 8 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {heirs.map((heir) => {
             const selected = activeHeirId === heir.person_id;
             const heirCost = typeof heir.karma_cost === "number" ? heir.karma_cost : null;
@@ -170,44 +197,52 @@ export function SuccessionHeirsSection({
                 realm_index: heir.realm_index,
                 sect_id: null,
                 sect_name: heir.sect_name,
+                sex: heir.sex ?? null,
+                portrait_path: heir.portrait_path ?? null,
               },
               manifest,
             );
+            const heirTip = createTooltipTriggerProps<HTMLDivElement>({
+              entityKey: heir.person_id,
+              inlineFallback: buildInlineTooltip(
+                heir.person_id,
+                heir.name,
+                `${humanizeSlug(heir.relation)} · ${formatRealm(heir.realm_index, lang)} (${formatNum(heir.age, 0)} ${uiText(lang, "yr", "tuổi", "岁")})\n${uiText(lang, "Estate", "Di sản", "家产")}: ${formatLt(heir.estate_lt)}`,
+              ),
+            });
             return (
               <div
                 key={heir.person_id}
+                tabIndex={0}
+                {...heirTip}
                 style={{
                   display: "flex",
-                  gap: 9,
+                  gap: 10,
                   alignItems: "center",
                   padding: 10,
-                  borderRadius: 4,
-                  border: `1.5px solid ${selected ? "var(--ttd-brass-bright)" : "var(--ttd-parchment-border)"}`,
-                  backgroundColor: selected ? "var(--ttd-parchment-recess)" : "var(--ttd-parchment-light)",
+                  borderRadius: 2,
+                  border: `${selected ? 2 : 1}px solid ${selected ? "var(--ttd-brass-bright)" : "var(--ttd-sepia-line)"}`,
+                  backgroundColor: selected ? "var(--ttd-row-paper-sel)" : "var(--ttd-parchment-base)",
                 }}
               >
-                <div style={{ position: "relative", width: 39, height: 52, flexShrink: 0, overflow: "hidden", borderRadius: 3, backgroundColor: "var(--ttd-lacquer-deep)" }}>
-                  <img
-                    src={portraitUrl}
-                    alt={heir.name}
-                    width={39}
-                    height={52}
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                      objectPosition: "top center",
-                      display: "block",
-                    }}
-                  />
+                <div style={{ position: "relative", width: 44, height: 58, flexShrink: 0, overflow: "hidden", borderRadius: 2, backgroundColor: "var(--ttd-lacquer-deep)" }}>
+                  <div style={realmApertureInsetStyle(heir.realm_index)}>
+                    <img
+                      src={portraitUrl}
+                      alt={heir.name}
+                      width={44}
+                      height={58}
+                      decoding="sync"
+                      style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", display: "block" }}
+                    />
+                  </div>
                   <img
                     src={resolveRealmRingFrame(heir.realm_index)}
                     alt=""
                     aria-hidden="true"
-                    width={39}
-                    height={52}
+                    width={44}
+                    height={58}
+                    decoding="sync"
                     style={{ position: "relative", width: "100%", height: "100%", objectFit: "contain", display: "block", pointerEvents: "none" }}
                   />
                 </div>
@@ -224,16 +259,14 @@ export function SuccessionHeirsSection({
                     {heir.sect_name !== null ? ` · ${heir.sect_name}` : ""}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: "var(--ttd-text-xs)" }}>
-                    <span style={{ color: "var(--ttd-ink-gilt)", fontWeight: 600 }}>
-                      {formatLt(heir.estate_lt)}
-                    </span>
+                    <span style={{ color: "var(--ttd-ink-gilt)", fontWeight: 600 }}>{formatLt(heir.estate_lt)}</span>
                     {heirCost !== null && (
                       <span
                         data-testid={`heir-karma-cost-${heir.person_id}`}
                         style={{
                           ...PILL_BADGE_STYLE,
-                          borderColor: cantAffordKarma ? "var(--ttd-cinnabar-light)" : "var(--ttd-brass-line)",
-                          color: cantAffordKarma ? "var(--ttd-cinnabar-light)" : "var(--ttd-ink-dark)",
+                          borderColor: cantAffordKarma ? "var(--ttd-cinnabar)" : "var(--ttd-brass-line)",
+                          color: cantAffordKarma ? "var(--ttd-delta-neg)" : "var(--ttd-ink-dark)",
                         }}
                       >
                         {uiText(lang, `Karma ${heirCost}`, `Nghiệp ${heirCost}`, `业力 ${heirCost}`)}
@@ -243,7 +276,8 @@ export function SuccessionHeirsSection({
                   <div style={FILTER_ROW_STYLE}>
                     <button
                       type="button"
-                      className={`ttd-btn ttd-btn-compact ${selected ? "ttd-btn-active" : ""}`}
+                      className={`ttd-v1-tab ${selected ? "ttd-v1-tab-active" : ""}`}
+                      style={{ minHeight: 26, padding: "2px 10px" }}
                       data-testid={`heir-select-${heir.person_id}`}
                       onClick={() => onSelectHeir(heir.person_id)}
                     >
@@ -251,12 +285,57 @@ export function SuccessionHeirsSection({
                     </button>
                     <button
                       type="button"
-                      className="ttd-btn ttd-btn-compact"
-                      onClick={() => navigateToWindow("character", heir.person_id)}
+                      className={`ttd-wood-btn ${postDeath && inspectedHeirId === heir.person_id ? "ttd-v1-tab-active" : ""}`}
+                      data-testid={`heir-inspect-${heir.person_id}`}
+                      title={
+                        postDeath
+                          ? uiText(
+                              lang,
+                              "Show heir summary inline while post-death succession is active.",
+                              "Xem nhanh hồ sơ người kế thừa ngay tại đây khi đang truyền thừa.",
+                              "身后传承期间在此展开查看继承人详情。",
+                            )
+                          : undefined
+                      }
+                      onClick={() => {
+                        if (postDeath) {
+                          setInspectedHeirId((prev) => (prev === heir.person_id ? null : heir.person_id));
+                        } else {
+                          navigateToWindow("character", heir.person_id);
+                        }
+                      }}
                     >
-                      {uiText(lang, "Inspect", "Xem", "查看")}
+                      {postDeath && inspectedHeirId === heir.person_id
+                        ? uiText(lang, "Hide Details", "Thu gọn", "收起")
+                        : uiText(lang, "Inspect", "Xem", "查看")}
                     </button>
                   </div>
+                  {postDeath && inspectedHeirId === heir.person_id && (
+                    <div
+                      data-testid={`heir-inline-detail-${heir.person_id}`}
+                      style={{
+                        marginTop: 4,
+                        padding: "5px 7px",
+                        borderRadius: 2,
+                        border: "1px solid var(--ttd-sepia-line)",
+                        backgroundColor: "var(--ttd-parchment-card)",
+                        fontSize: "var(--ttd-text-xs)",
+                        color: "var(--ttd-ink-dark)",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 2,
+                      }}
+                    >
+                      <div>
+                        <strong>{uiText(lang, "Lineage:", "Quan hệ:", "关系：")}</strong> {humanizeSlug(heir.relation)} ·{" "}
+                        {formatRealm(heir.realm_index, lang)} ({formatNum(heir.age, 0)} {uiText(lang, "yr", "tuổi", "岁")})
+                      </div>
+                      <div>
+                        <strong>{uiText(lang, "Sect / Estate:", "Tông môn / Tài sản:", "宗门/家产：")}</strong>{" "}
+                        {heir.sect_name ?? uiText(lang, "Rogue Cultivator (Tán Tu)", "Tán Tu", "散修")} · {formatLt(heir.estate_lt)}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             );

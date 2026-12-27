@@ -38,6 +38,9 @@ export const DEFAULT_DISPLAY_PREFS: PersistedDisplayPrefs = {
   window_mode: "fullscreen",
 };
 
+/** Discrete v1 UI text scale steps matching `assets/data/ui_windows.json` (`RC16-8A-P2-04`). */
+export const UI_SCALE_STEPS: readonly number[] = [75, 90, 100, 115, 125, 150];
+
 export const DEFAULT_RETREAT_WAKE_PREFS: RetreatWakePrefs = {
   wake_on_event: true,
   wake_on_season_cap: true,
@@ -209,6 +212,9 @@ export function sanitizePersistedSettings(raw: unknown): PersistedSettingsPayloa
   if (typeof rec["quiet_season_mode"] === "string" && VALID_QUIET_MODES.has(rec["quiet_season_mode"])) {
     out["quiet_season_mode"] = rec["quiet_season_mode"];
   }
+  if (typeof rec["borders"] === "boolean") out["borders"] = rec["borders"];
+  if (typeof rec["fight_formation_diagram"] === "boolean") out["fight_formation_diagram"] = rec["fight_formation_diagram"];
+  if (typeof rec["outliner_open"] === "boolean") out["outliner_open"] = rec["outliner_open"];
   if (typeof rec["ui_scale"] === "number" && Number.isFinite(rec["ui_scale"])) {
     out["ui_scale"] = clampUiScale(rec["ui_scale"]);
   }
@@ -351,20 +357,29 @@ export function buildSettingsReplayPatch(
     spirit_stone_format: d.spirit_stone_format ?? null,
     new_player_hints: d.new_player_hints ?? null,
     quiet_season_mode: d.quiet_season_mode ?? null,
+    borders: d.borders ?? null,
+    fight_formation_diagram: d.fight_formation_diagram ?? null,
+    outliner_open: d.outliner_open ?? null,
   });
 }
 
-/** Applies local display preferences (`--ttd-ui-scale` CSS var and Desktop window mode IPC, `RC15-8A-P1-02`). */
+/** Applies DOM-only display preferences (`--ttd-ui-scale` CSS var); Desktop `window_mode` persists via `patchPersistedSettings` (`RC16-8A-P2-04`). */
 export function applyDisplayPrefsToDocument(prefs: Partial<PersistedDisplayPrefs>): void {
   if (prefs.ui_scale !== undefined && typeof document !== "undefined") {
     const scalePct = clampUiScale(prefs.ui_scale);
     document.documentElement.style.setProperty("--ttd-ui-scale", String(scalePct / 100));
   }
-  if (prefs.window_mode !== undefined && typeof window !== "undefined") {
-    const desktop = window.ttdDesktop;
-    if (desktop !== undefined && typeof desktop.setWindowMode === "function") {
-      void desktop.setWindowMode(normalizeWindowMode(prefs.window_mode)).catch(() => undefined);
+}
+
+/** Requests or exits browser Fullscreen API when running outside Electron Desktop (`RC16-8A-P2-04`). */
+export function applyWebWindowMode(mode: DisplayWindowMode): void {
+  if (typeof document === "undefined") return;
+  if (mode === "fullscreen") {
+    if (document.fullscreenElement === null && typeof document.documentElement.requestFullscreen === "function") {
+      void Promise.resolve(document.documentElement.requestFullscreen()).catch(() => undefined);
     }
+  } else if (document.fullscreenElement !== null && typeof document.exitFullscreen === "function") {
+    void Promise.resolve(document.exitFullscreen()).catch(() => undefined);
   }
 }
 
@@ -408,6 +423,9 @@ export function partialSettingsPatch(overrides: Partial<SettingsPatch>): Setting
     spirit_stone_format: null,
     new_player_hints: null,
     quiet_season_mode: null,
+    borders: null,
+    fight_formation_diagram: null,
+    outliner_open: null,
     ...overrides,
   };
 }
@@ -453,6 +471,9 @@ export function resetDefaultsPatch(): SettingsPatch {
     spirit_stone_format: DEFAULT_SETTINGS.spirit_stone_format,
     new_player_hints: DEFAULT_SETTINGS.new_player_hints,
     quiet_season_mode: DEFAULT_SETTINGS.quiet_season_mode,
+    borders: DEFAULT_SETTINGS.borders ?? true,
+    fight_formation_diagram: DEFAULT_SETTINGS.fight_formation_diagram ?? true,
+    outliner_open: DEFAULT_SETTINGS.outliner_open ?? true,
   };
 }
 

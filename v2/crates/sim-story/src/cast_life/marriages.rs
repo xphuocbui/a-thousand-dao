@@ -64,15 +64,34 @@ fn collect_active_actor_claims(db: &WorldDb, abs_season: i64) -> sim_core::OrdMa
         return out;
     };
     for (k, entry) in claims {
-        let active = entry
-            .get("until_season")
-            .and_then(Value::as_i64)
-            .is_none_or(|until| until >= abs_season);
-        if active && let Ok(pid) = k.parse::<PersonId>() {
+        if crate::events::claims::is_persisted_claim_active(entry, abs_season)
+            && let Ok(pid) = k.parse::<PersonId>()
+        {
             out.insert(pid, ());
         }
     }
     out
+}
+
+fn normalized_surname(name: &str) -> String {
+    name.split_whitespace()
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_lowercase()
+}
+
+fn normalized_clan(clan_id: Option<&str>) -> String {
+    clan_id.unwrap_or("").trim().to_ascii_lowercase()
+}
+
+fn share_same_parent(a: &sim_data::PersonRecord, b: &sim_data::PersonRecord) -> bool {
+    let a_pars = [a.parent_id.as_deref(), a.co_parent_id.as_deref()];
+    let b_pars = [b.parent_id.as_deref(), b.co_parent_id.as_deref()];
+    a_pars
+        .iter()
+        .flatten()
+        .any(|ap| !ap.is_empty() && b_pars.iter().flatten().any(|bp| !bp.is_empty() && ap == bp))
 }
 
 fn is_female(p: &sim_data::PersonRecord) -> bool {
@@ -236,18 +255,21 @@ pub fn tick_s8_marriages_with_claims(
             continue;
         };
         let a_fem = is_female(pa_snap);
-        let a_loc = pa_snap.location_id.as_deref();
-        let a_sect = pa_snap.sect_id.as_deref();
+        let a_loc = pa_snap.location_id.as_deref().filter(|s| !s.is_empty());
+        let a_sect = pa_snap.sect_id.as_deref().filter(|s| !s.is_empty());
         let a_sect_s = a_sect.unwrap_or("");
         let a_realm = pa_snap.realm_index;
         let a_age = pa_snap.age;
+        let a_clan = normalized_clan(pa_snap.clan_id.as_deref());
+        let a_sur = normalized_surname(&pa_snap.name);
         let a_reg = a_loc
             .and_then(crate::data_cache::parse_place_id_any)
             .and_then(|pl| db.places.get(pl))
-            .and_then(|pl| pl.region_id.as_deref());
+            .and_then(|pl| pl.region_id.as_deref())
+            .filter(|s| !s.is_empty());
 
         // Prefer opposite-sex partner in the same place, sect, or region within age/realm band
-        // and never pair warring-sect enemies (`RC4A-P1-10`).
+        // and never pair warring-sect enemies, same-clan/surname, or shared-parent siblings (`RC16-4A-P2-02`).
         let mut bucket: Vec<PersonId> = singles
             .iter()
             .copied()
@@ -261,30 +283,41 @@ pub fn tick_s8_marriages_with_claims(
                 if is_female(pb) == a_fem {
                     return false;
                 }
+                if (!a_clan.is_empty() && a_clan == normalized_clan(pb.clan_id.as_deref()))
+                    || (!a_sur.is_empty() && a_sur == normalized_surname(&pb.name))
+                    || share_same_parent(pa_snap, pb)
+                {
+                    return false;
+                }
                 if (a_realm - pb.realm_index).abs() > max_realm_gap {
                     return false;
                 }
-                let max_age_gap = cfg_max_age_gap.unwrap_or_else(|| {
-                    40.0 + 40.0 * ((a_realm + pb.realm_index) as f64 * 0.5).max(0.0)
-                });
-                if (a_age - pb.age).abs() > max_age_gap {
+                let base_gap = cfg_max_age_gap.unwrap_or(45.0);
+                let min_rl = a_realm.min(pb.realm_index);
+                let eff_max_age_gap = if min_rl <= 1 || a_age.min(pb.age) < 60.0 {
+                    base_gap
+                } else {
+                    base_gap * (min_rl as f64)
+                };
+                if (a_age - pb.age).abs() > eff_max_age_gap {
                     return false;
                 }
                 let b_sect_s = pb.sect_id.as_deref().unwrap_or("");
                 if are_sects_at_war(db, a_sect_s, b_sect_s) {
                     return false;
                 }
-                let same_loc = a_loc.is_some() && pb.location_id.as_deref() == a_loc;
-                let same_sect = a_sect.is_some() && pb.sect_id.as_deref() == a_sect;
+                let b_loc = pb.location_id.as_deref().filter(|s| !s.is_empty());
+                let b_sect = pb.sect_id.as_deref().filter(|s| !s.is_empty());
+                let same_loc = a_loc.is_some() && b_loc == a_loc;
+                let same_sect = a_sect.is_some() && b_sect == a_sect;
                 if same_loc || same_sect {
                     return true;
                 }
-                let b_reg = pb
-                    .location_id
-                    .as_deref()
+                let b_reg = b_loc
                     .and_then(crate::data_cache::parse_place_id_any)
                     .and_then(|pl| db.places.get(pl))
-                    .and_then(|pl| pl.region_id.as_deref());
+                    .and_then(|pl| pl.region_id.as_deref())
+                    .filter(|s| !s.is_empty());
                 a_reg.is_some() && b_reg == a_reg
             })
             .collect();

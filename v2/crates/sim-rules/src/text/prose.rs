@@ -444,8 +444,32 @@ pub fn render_event_with_peer(
     overlay: Option<&L10nOverlay>,
     peer_overlay: Option<&L10nOverlay>,
 ) -> String {
-    let is_pseudo = locale == PSEUDO_LOCALE;
-    let is_en = locale.starts_with("en")
+    render_event_with_peer_slots(
+        event_id,
+        comp_id,
+        slots,
+        locale,
+        overlay,
+        peer_overlay,
+        None,
+    )
+}
+
+/// Like [`render_event_with_peer`], also accepting peer-locale entity slots so `item_embeds_loc`
+/// (`prose_composer.gd:1656-1668`) suppresses place/sect wrapping symmetrically across EN and VI.
+#[must_use]
+pub fn render_event_with_peer_slots(
+    event_id: &str,
+    comp_id: &str,
+    slots: &OrdMap<String, String>,
+    locale: &str,
+    overlay: Option<&L10nOverlay>,
+    peer_overlay: Option<&L10nOverlay>,
+    peer_slots: Option<&OrdMap<String, String>>,
+) -> String {
+    let loc_trimmed = locale.trim();
+    let is_pseudo = loc_trimmed == PSEUDO_LOCALE;
+    let is_en = loc_trimmed.to_ascii_lowercase().starts_with("en")
         || is_pseudo
         || overlay.is_some_and(|ov| ov.resolved == sim_data::Locale::En);
     let raw_kind = slots.get("kind").map(String::as_str).unwrap_or("");
@@ -491,12 +515,14 @@ pub fn render_event_with_peer(
         is_mourning: comp_id == "tie_end"
             || (comp_id == "memory_entry" && is_mourn_tok(mem_kind))
             || (comp_id != "memory_entry" && is_mourn_tok(raw_kind)),
-        non_personal_ruin_or_fall: matches!(comp_id, "ruin_formed" | "sect_shattered")
-            || (comp_id == "great_power_shift"
-                && matches!(
-                    raw_kind,
-                    "sect_shattered" | "sect_fall" | "sect_dissolution"
-                )),
+        non_personal_ruin_or_fall: matches!(
+            comp_id,
+            "ruin_formed" | "ruin_deepened" | "sect_shattered" | "sect_schism"
+        ) || (comp_id == "great_power_shift"
+            && matches!(
+                raw_kind,
+                "sect_shattered" | "sect_fall" | "sect_dissolution"
+            )),
         is_alchemy: {
             let is_alch = |s: &str| {
                 matches!(
@@ -566,8 +592,29 @@ pub fn render_event_with_peer(
         );
     }
 
+    let peer_resolved = peer_slots.map(|ps| {
+        let mut p = ps.clone();
+        if peer_overlay.is_some_and(|po| po.resolved == sim_data::Locale::En)
+            && let Some(place) = p.get("place").cloned()
+        {
+            p.insert(
+                "place".to_owned(),
+                localize_dynamic_place_name(&place, true),
+            );
+        }
+        p
+    });
+
     let template = overlay.and_then(|ov| {
-        super::prose_overlay::assemble(ov, peer_overlay, event_id, comp_id, &ctx, &resolved_slots)
+        super::prose_overlay::assemble(
+            ov,
+            peer_overlay,
+            event_id,
+            comp_id,
+            &ctx,
+            &resolved_slots,
+            peer_resolved.as_ref(),
+        )
     });
     match template {
         Some(tpl) => {
@@ -603,6 +650,11 @@ pub fn render_event_with_peer(
     }
 }
 
+/// Normalizes Vietnamese text to trimmed NFC lowercase for matching against NFC probe literals.
+pub(super) fn normalize_vi_probe(s: &str) -> String {
+    sim_core::text_norm::to_nfc(s.trim()).to_lowercase()
+}
+
 /// Translates dynamic Vietnamese ruin/abode/remnant place names into English when `is_en` is true.
 #[must_use]
 pub fn localize_dynamic_place_name(raw_name: &str, is_en: bool) -> String {
@@ -610,10 +662,11 @@ pub fn localize_dynamic_place_name(raw_name: &str, is_en: bool) -> String {
     if !is_en || trimmed.is_empty() {
         return raw_name.to_owned();
     }
-    let low = trimmed.to_lowercase();
+    let nfc = sim_core::text_norm::to_nfc(trimmed);
+    let low = nfc.to_lowercase();
     for &(vi_pref, en_pref) in VI_DYNAMIC_PLACE_PREFIXES {
         if low.starts_with(vi_pref) {
-            let rest = trimmed
+            let rest = nfc
                 .chars()
                 .skip(vi_pref.chars().count())
                 .collect::<String>();
@@ -625,11 +678,8 @@ pub fn localize_dynamic_place_name(raw_name: &str, is_en: bool) -> String {
     }
     for &(vi_suf, en_suf) in VI_DYNAMIC_PLACE_SUFFIXES {
         if low.ends_with(vi_suf) {
-            let keep_len = trimmed
-                .chars()
-                .count()
-                .saturating_sub(vi_suf.chars().count());
-            let head: String = trimmed.chars().take(keep_len).collect();
+            let keep_len = nfc.chars().count().saturating_sub(vi_suf.chars().count());
+            let head: String = nfc.chars().take(keep_len).collect();
             let head = head.trim();
             if !head.is_empty() {
                 return format!("{head}{en_suf}");

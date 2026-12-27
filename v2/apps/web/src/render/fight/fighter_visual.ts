@@ -12,6 +12,14 @@
 
 import * as THREE from "three";
 import type { ResourceScope } from "../resource_scope.js";
+import {
+  DEFEATED_BORDER_RGB,
+  PORTRAIT_CARD_H,
+  PORTRAIT_CARD_W,
+  SIDE_A_ACCENT_RGB,
+  SIDE_B_ACCENT_RGB,
+  getRealmFrameAperture,
+} from "./fight_stage_layout.js";
 import { SEMANTIC_RGB, resolveElementPalette, rgbToCss } from "./palette.js";
 import {
   resolveFighterPortraitCandidates,
@@ -78,9 +86,7 @@ export interface FighterVisual {
   dispose(): void;
 }
 
-/** Card dimensions matching `frame_portrait_realm_{0..4}.png` (`320x426` = `0.751`). */
-export const PORTRAIT_CARD_W = 3.0;
-export const PORTRAIT_CARD_H = 4.0;
+export { PORTRAIT_CARD_H, PORTRAIT_CARD_W };
 const CARD_ASPECT = PORTRAIT_CARD_W / PORTRAIT_CARD_H;
 
 function createUnitQuad(scope: ResourceScope, w: number, h: number): THREE.BufferGeometry {
@@ -151,6 +157,7 @@ const PORTRAIT_CARD_FRAG = /* glsl */ `
   uniform float uCardAspect;
   uniform float uDefeated;
   uniform vec3 uAccent;
+  uniform vec4 uAperture;
   varying vec2 vUv;
 
   float hash21(vec2 p) {
@@ -179,13 +186,20 @@ const PORTRAIT_CARD_FRAG = /* glsl */ `
     float desat = clamp(uShatter * 0.45 + uDefeated * 0.38, 0.0, 0.72);
     float lum = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
     vec3 col = mix(tex.rgb, vec3(lum), desat);
-    // Subtle crimson tint along KO edges to echo v1 defeated styling while preserving painted face detail.
-    col = mix(col, col * vec3(0.78, 0.62, 0.58), clamp(uDefeated * 0.55, 0.0, 0.55));
+    // Match v1 defeated tint (0.55, 0.48, 0.46) while preserving painted face detail.
+    col = mix(col, col * vec3(0.55, 0.48, 0.46), clamp(uDefeated * 0.85, 0.0, 0.85));
     col = mix(col, uAccent, clamp(uTintFlash * 0.32, 0.0, 0.42));
 
-    // Tiny inset margin so portrait stays cleanly nestled inside ornate realm frame rails.
-    float inset = smoothstep(0.025, 0.04, vUv.x) * smoothstep(0.025, 0.04, 1.0 - vUv.x)
-      * smoothstep(0.02, 0.035, vUv.y) * smoothstep(0.02, 0.035, 1.0 - vUv.y);
+    // Exact per-realm aperture inset (illustrated.gd:32-38, top-down [l, t, r, b] -> bottom-up vUv.y).
+    float apL = uAperture.x;
+    float apR = uAperture.z;
+    float apBot = 1.0 - uAperture.w;
+    float apTop = 1.0 - uAperture.y;
+    float feather = 0.012;
+    float inset = smoothstep(apL - feather, apL + feather, vUv.x)
+      * smoothstep(1.0 - apR - feather, 1.0 - apR + feather, 1.0 - vUv.x)
+      * smoothstep(apBot - feather, apBot + feather, vUv.y)
+      * smoothstep(1.0 - apTop - feather, 1.0 - apTop + feather, 1.0 - vUv.y);
     gl_FragColor = vec4(col, tex.a * fade * uOpacity * inset);
   }
 `;
@@ -197,22 +211,28 @@ const FRAME_OVERLAY_FRAG = /* glsl */ `
   uniform float uDefeated;
   uniform vec3 uBrass;
   uniform vec3 uDefeatedRim;
+  uniform vec3 uSideAccent;
   varying vec2 vUv;
 
   void main() {
+    float accentMask = (1.0 - smoothstep(0.0, 0.012, vUv.y)) * step(0.04, vUv.x) * step(vUv.x, 0.96);
     if (uHasFrame > 0.5) {
       // Uploaded premultiplied: the PNG border texels are transparent BLACK, so filtering straight
       // alpha would bleed that black into the rail edge. Undo the multiply after filtering.
       vec4 tex = texture2D(uTexture, vUv);
       vec3 art = min(tex.rgb / max(tex.a, 0.0039), vec3(1.0));
-      vec3 col = mix(art, mix(art, uDefeatedRim, 0.42), uDefeated);
-      gl_FragColor = vec4(col, tex.a * uOpacity);
+      vec3 col = mix(art, mix(art, uDefeatedRim, 0.58), uDefeated);
+      vec3 accentCol = mix(uSideAccent, uDefeatedRim, uDefeated);
+      col = mix(col, accentCol, accentMask * 0.88);
+      float outA = max(tex.a, accentMask * 0.92);
+      gl_FragColor = vec4(col, outA * uOpacity);
     } else {
       float dx = min(vUv.x, 1.0 - vUv.x);
       float dy = min(vUv.y, 1.0 - vUv.y);
       float border = 1.0 - smoothstep(0.022, 0.034, min(dx, dy));
       vec3 col = mix(uBrass, uDefeatedRim, uDefeated);
-      gl_FragColor = vec4(col, border * uOpacity);
+      col = mix(col, mix(uSideAccent, uDefeatedRim, uDefeated), accentMask * 0.88);
+      gl_FragColor = vec4(col, max(border, accentMask * 0.92) * uOpacity);
     }
   }
 `;
@@ -268,6 +288,8 @@ export class PortraitCardVisual implements FighterVisual {
     backingTex.colorSpace = THREE.NoColorSpace;
     backingTex.needsUpdate = true;
 
+    const aperture = getRealmFrameAperture(art.realmIndex);
+    const sideAccentRgb = art.side === "A" ? SIDE_A_ACCENT_RGB : SIDE_B_ACCENT_RGB;
     const cardGeom = createUnitQuad(scope, PORTRAIT_CARD_W, PORTRAIT_CARD_H);
     const cardMat = scope.createShaderMaterial({
       vertexShader: PORTRAIT_QUAD_VERT,
@@ -283,6 +305,7 @@ export class PortraitCardVisual implements FighterVisual {
         uCardAspect: { value: CARD_ASPECT },
         uDefeated: { value: 0 },
         uAccent: { value: new THREE.Vector3(pal.core[0], pal.core[1], pal.core[2]) },
+        uAperture: { value: new THREE.Vector4(aperture[0], aperture[1], aperture[2], aperture[3]) },
       },
     });
     const cardMesh = new THREE.Mesh(cardGeom, cardMat);
@@ -303,7 +326,8 @@ export class PortraitCardVisual implements FighterVisual {
         uOpacity: { value: 1 },
         uDefeated: { value: 0 },
         uBrass: { value: new THREE.Vector3(...SEMANTIC_RGB.brass) },
-        uDefeatedRim: { value: new THREE.Vector3(...SEMANTIC_RGB.cinnabarLight) },
+        uDefeatedRim: { value: new THREE.Vector3(...DEFEATED_BORDER_RGB) },
+        uSideAccent: { value: new THREE.Vector3(...sideAccentRgb) },
       },
     });
     const frameMesh = new THREE.Mesh(frameGeom, frameMat);
@@ -410,7 +434,7 @@ export class PortraitCardVisual implements FighterVisual {
       const arc = Math.sin(t * Math.PI);
       dx = p.facing * 0.85 * arc * (p.reducedMotion ? 0.25 : 1);
       dy = 0.08 * arc * motion;
-      rotZ = -p.facing * 0.04 * arc * motion;
+      rotZ = -p.facing * 0.028 * arc * motion;
       scale = 1 + 0.045 * arc * motion;
     } else if (p.kind === "cast" || p.kind === "channel") {
       const pulse = Math.sin(t * Math.PI);
@@ -420,7 +444,7 @@ export class PortraitCardVisual implements FighterVisual {
     } else if (p.kind === "recoil") {
       const kick = Math.sin(t * Math.PI);
       dx = -p.facing * 0.36 * kick * (p.reducedMotion ? 0.2 : 1);
-      rotZ = p.facing * 0.05 * kick * motion;
+      rotZ = p.facing * 0.025 * kick * motion;
       scale = 1 - 0.02 * kick * motion;
     } else if (p.kind === "guard") {
       dx = -p.facing * 0.08 * motion;
@@ -428,7 +452,7 @@ export class PortraitCardVisual implements FighterVisual {
     } else if (p.kind === "ko") {
       shatter = p.reducedMotion ? 0 : Math.min(0.45, t * 0.55);
       dy = -0.14 * shatter * motion;
-      rotZ = -p.facing * 0.04 * shatter * motion;
+      rotZ = -p.facing * 0.03 * shatter * motion;
       scale = 1 - 0.04 * shatter * motion;
     }
 

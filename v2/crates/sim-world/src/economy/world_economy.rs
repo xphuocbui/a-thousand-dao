@@ -13,7 +13,7 @@ use crate::provinces::ProvEconCache;
 
 use super::EconomyConfig;
 use super::world_economy_cal::{
-    CraftedInputs, calibrate_markets, extract_regions_with_acc, step_crafted_goods,
+    CalibrateCtx, CraftedInputs, calibrate_markets, extract_regions_with_acc, step_crafted_goods,
 };
 use super::world_economy_craft_inputs::{
     collect_region_wset, collect_sect_raw_demand, draw_crafted_inputs, market_need_for_kind,
@@ -22,8 +22,8 @@ use super::world_economy_craft_inputs::{
 use super::world_economy_flows::{PreRawClass, apply_intermarket_flows};
 pub use super::world_economy_local::scarcity_factor;
 use super::world_economy_local::{
-    ComposePoolArgs, collect_market_craft_bonuses, collect_mil_by_great, compose_raw_pool,
-    compute_local_prices, prepare_pool_export_shares, read_good_map,
+    ComposePoolArgs, LocalPriceCtx, collect_market_craft_bonuses, collect_mil_by_great,
+    compose_raw_pool, compute_local_prices, prepare_pool_export_shares, read_good_map,
 };
 
 /// Summary metrics emitted by `s7_economy`.
@@ -361,6 +361,7 @@ pub fn s7_economy(
         }
     }
 
+    let wset_by_region = collect_region_wset(db, cfg);
     let needs_cal = classes_grew
         || !db.markets.contains_key("mk_calibration")
         || market_keys.iter().any(|mk| {
@@ -374,11 +375,16 @@ pub fn s7_economy(
                 })
         });
     if needs_cal {
-        calibrate_markets(db, cfg, &market_keys, reg_val_by_class, &reg_need);
+        let cal_ctx = CalibrateCtx {
+            reg_val_by_class,
+            reg_goods_by_class: &reg_goods_by_class,
+            reg_heads_by_realm: &reg_heads_by_realm,
+            wset_by_region: &wset_by_region,
+        };
+        calibrate_markets(db, cfg, &market_keys, &cal_ctx);
     }
 
     // Step 1: Build pre-settlement raw class states across all markets (`IC-M2-08`, `RC6-03-P1-13`, `RC15-3A-P1-06`).
-    let wset_by_region = collect_region_wset(db, cfg);
     let sect_raw_all = collect_sect_raw_demand(db, cfg);
     let mut pre_raw: OrdMap<String, OrdMap<String, PreRawClass>> = OrdMap::new();
     let mut mkt_regs_map: OrdMap<String, Vec<(String, f64)>> = OrdMap::new();
@@ -675,8 +681,11 @@ pub fn s7_economy(
                     let geom = pre_c.p_prev
                         * gmath::pow(target_p.max(1e-6) / pre_c.p_prev, cfg.price.alpha);
                     // `RC15-3A-P1-05`: apply `p_hi` only to `target_p`; step bound stays `[p_prev/delta, p_prev*delta]`.
-                    let p_next = gmath::clamp_f64(geom, pre_c.p_prev / delta, pre_c.p_prev * delta)
-                        .clamp(p_min, p_maxeff);
+                    let p_next = gmath::snappedf(
+                        gmath::clamp_f64(geom, pre_c.p_prev / delta, pre_c.p_prev * delta)
+                            .clamp(p_min, p_maxeff),
+                        1e-6,
+                    );
 
                     if has_pool_activity {
                         let d_for_pool = (pre_c.d_final - pre_c.craft_in - pre_c.pl_g_net).max(0.0);
@@ -733,15 +742,13 @@ pub fn s7_economy(
         }
 
         // Step 4: Formula L1 per-region local prices & `m.regions[rid].trades` decay (`RC6-03-P1-04`).
-        compute_local_prices(
-            db,
-            cfg,
-            mkey,
+        let lp_ctx = LocalPriceCtx {
             regs_with_acc,
             reg_val_by_class,
-            &reg_need,
-            market_need,
-        );
+            reg_heads_by_realm: &reg_heads_by_realm,
+            wset_by_region: &wset_by_region,
+        };
+        compute_local_prices(db, cfg, mkey, &lp_ctx);
         report.markets_updated += 1;
     }
 

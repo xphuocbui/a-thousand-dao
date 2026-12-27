@@ -104,12 +104,14 @@ fn ic_w15_m1_c02a_and_c02c_additive_command_fields_default_and_export() {
             pill_item_id: None,
             use_talisman: true,
             burn_life: None,
+            confirm_bare: None,
         }
     );
     let with_burn = Command::AttemptBreakthrough {
         pill_item_id: Some("i9".to_owned()),
         use_talisman: false,
         burn_life: Some(true),
+        confirm_bare: Some(false),
     };
     assert_eq!(from_mini::<Command>(to_mini(&with_burn)), with_burn);
 

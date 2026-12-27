@@ -329,6 +329,25 @@ pub(crate) fn step_milestones_precollected(
     candidates.sort_by(|a, b| a.2.cmp(&b.2).then_with(|| a.0.cmp_numeric(b.0)));
 
     for (pid, is_sc, _last_n) in candidates {
+        // `RC16-4B-P1-08`: re-verify actor is still alive & non-player/non-beast (earlier S8.3
+        // steps may have killed a pre-collected candidate); clear any stale milestone claim.
+        if !db
+            .people
+            .get(pid)
+            .is_some_and(|p| p.alive && !p.is_player && !p.is_beast)
+        {
+            claims.release(pid, Some(MILESTONE_CLAIM_OWNER));
+            crate::agency::arcs::clear_persisted_actor_claim(db, pid, Some(MILESTONE_CLAIM_OWNER));
+            if let Some(ag) = db
+                .people
+                .get_mut(pid)
+                .and_then(|p| p.agent.as_mut())
+                .and_then(Value::as_object_mut)
+            {
+                ag.remove("milestone");
+            }
+            continue;
+        }
         // 1. Progress/complete any in-flight multi-season milestone (`RC6-04-P2-30`).
         let active_ms = db
             .people
@@ -359,7 +378,9 @@ pub(crate) fn step_milestones_precollected(
             claims.release(pid, Some(MILESTONE_CLAIM_OWNER));
             crate::agency::arcs::clear_persisted_actor_claim(db, pid, Some(MILESTONE_CLAIM_OWNER));
             res.resolved += 1;
-            apply_milestone_lineage_hook(db, pid, &kind, ctx.year, ctx.season);
+            crate::agency::dao_lineages::apply_milestone_lineage_hook(
+                db, pid, &kind, ctx.year, ctx.season,
+            );
             record_memory(
                 db,
                 pid,
@@ -507,79 +528,6 @@ pub(crate) fn step_milestones_precollected(
             res.started += 1;
         } else {
             claims.release(pid, Some(MILESTONE_CLAIM_OWNER));
-        }
-    }
-}
-
-fn apply_milestone_lineage_hook(
-    db: &mut WorldDb,
-    pid: PersonId,
-    kind: &str,
-    year: i32,
-    season: u32,
-) {
-    use crate::agency::dao_lineages::{
-        KIND_BLOOD, KIND_SU_MON, RegisterLineageReq, add_renown, register_lineage,
-    };
-    let (blood_id, sumon_id) = db
-        .people
-        .get(pid)
-        .map(|p| {
-            (
-                p.extras
-                    .get("dao_lineage_id")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_owned(),
-                p.extras
-                    .get("su_mon_lineage_id")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_owned(),
-            )
-        })
-        .unwrap_or_default();
-    match kind {
-        "found_branch_clan" => {
-            let _ = register_lineage(
-                db,
-                &RegisterLineageReq {
-                    founder_id: pid,
-                    kind: KIND_BLOOD,
-                    lineage_name: "",
-                    founded_year: year,
-                    sect_id: "",
-                    initial_points: 25.0,
-                    emit_event: false,
-                    season,
-                },
-            );
-        }
-        "take_protege" => {
-            if !sumon_id.is_empty() {
-                let _ = add_renown(db, &sumon_id, 10.0);
-            } else {
-                let _ = register_lineage(
-                    db,
-                    &RegisterLineageReq {
-                        founder_id: pid,
-                        kind: KIND_SU_MON,
-                        lineage_name: "",
-                        founded_year: year,
-                        sect_id: "",
-                        initial_points: 15.0,
-                        emit_event: false,
-                        season,
-                    },
-                );
-            }
-        }
-        _ => {
-            if !blood_id.is_empty() {
-                let _ = add_renown(db, &blood_id, 8.0);
-            } else if !sumon_id.is_empty() {
-                let _ = add_renown(db, &sumon_id, 8.0);
-            }
         }
     }
 }

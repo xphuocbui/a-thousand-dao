@@ -2,21 +2,55 @@
 
 use serde_json::{Value, json};
 use sim_api::Reply;
-use sim_combat::engine::run_fight;
-use sim_combat::types::{FightOptions, Setup};
-use sim_core::fnv1a_64_str;
+use sim_combat::tribulation::PrepTalismanUse;
+use sim_core::ItemId;
+use sim_data::records_entities::PersonDiagramRecord;
+use sim_data::{DataVal, GameData, ItemRecord, PersonRecord};
+use sim_state::WorldDb;
 use sim_story::events::resolver::{PerkOffer, commit_perk};
-use sim_story::interaction::service::{InteractionVerb, interact_npc};
+use sim_story::interaction::service::{InteractionVerb, interact_npc_with_locale};
 use sim_story::interaction::verbs::{InteractMeta, interact_npc_with_gd};
 use sim_story::quests::service::{QuestAction, execute_quest_action};
 
-use crate::actions::combat_settle::{apply_spar_loss, settle_combat_belt_pill};
-use crate::actions::observer::charge_formation_lay_fuel;
-use crate::actions::{ActionCtx, ack, err, parse_person_id};
-use crate::views::fight::{
-    CompileGraphs, build_full_sheet, compile_person_profile_with_env, get_or_compile_combat_env_arc,
+use crate::actions::combat_settle::{
+    PlayerDuelSpec, apply_spar_loss, is_free_stock, run_and_settle_friendly_spar,
+    run_and_settle_player_duel,
 };
+use crate::actions::{ActionCtx, ack, err, item_template_id, parse_item_id, parse_person_id};
+use crate::views::fight::CompileGraphs;
 use crate::views::resolve_person_id;
+
+/// Renders a localized clone of `live` for `locale` (`RC18-5A-06`).
+pub(crate) fn render_loc_clone(
+    live: &sim_story::events::LiveEvent,
+    gd: Option<&GameData>,
+    locale: &str,
+    out: &sim_story::events::ResolveOutcome,
+    (idx, empty): (usize, bool),
+) -> (String, String, String) {
+    let mut loc = live.clone();
+    if let Some(d) = gd {
+        sim_story::events::localize_live_event(&mut loc, d, locale);
+    }
+    let mut subs = loc.subs.clone();
+    subs.insert("paid".to_owned(), format!("{:.0}", out.paid));
+    let raw = loc
+        .choices
+        .get(idx)
+        .map_or("", |c| match (out.success, empty) {
+            (true, true) if !c.success_empty_text.trim().is_empty() => &c.success_empty_text,
+            (false, true) if !c.failure_empty_text.trim().is_empty() => &c.failure_empty_text,
+            (true, _) => &c.on_success.text,
+            (false, _) => &c.on_failure.text,
+        });
+    let outcome = sim_story::events::render_text(raw, &subs);
+    let summary = match (!outcome.trim().is_empty(), !loc.log.trim().is_empty()) {
+        (true, _) => outcome.clone(),
+        (_, true) => loc.log,
+        _ => loc.title.clone(),
+    };
+    (loc.title, outcome, summary)
+}
 
 /// Maps machine error codes to clean user-facing sentences without duplicating raw tokens (`RC14-5A-49`).
 fn humanize_story_error(code: &str) -> String {
@@ -281,7 +315,10 @@ pub fn commit_perk_cmd(perk_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
         if ctx.session.pending_perk_offer.is_empty() {
             ctx.session.pending_perk_context.clear();
         }
-        ack("commit_perk", format!("committed perk {}", out.perk_id))
+        ack(
+            "commit_perk",
+            crate::actions::story_ack_l10n::perk_ack_msg(ctx.game_data, ctx.locale, &out.perk_id),
+        )
     } else {
         err(&out.reason, humanize_story_error(&out.reason))
     }
@@ -297,6 +334,19 @@ pub fn quest_action_cmd(quest_id: &str, action: &str, ctx: &mut ActionCtx<'_>) -
         .get(pid)
         .and_then(|p| p.location_id.clone())
         .unwrap_or_default();
+    let loc = ctx.locale;
+    let pre_title = crate::actions::story_ack_l10n::resolve_quest_title(ctx.db, quest_id);
+    let q_ack = |db: &WorldDb, act: &str, st: &str| {
+        let m = crate::actions::story_ack_l10n::quest_action_ack_msg(
+            db,
+            loc,
+            act,
+            quest_id,
+            st,
+            pre_title.as_deref(),
+        );
+        ack("quest_action", m)
+    };
     if action == "mission" {
         let abs_s = ctx.abs_season();
         let last_s = ctx
@@ -324,10 +374,7 @@ pub fn quest_action_cmd(quest_id: &str, action: &str, ctx: &mut ActionCtx<'_>) -
                 q.fields
                     .insert("last_mission_season".to_owned(), json!(abs_s));
             }
-            ack(
-                "quest_action",
-                format!("mission {quest_id} -> {} (stage {})", out.status, out.stage),
-            )
+            q_ack(ctx.db, "mission", &out.status)
         } else {
             err(&out.reason, humanize_story_error(&out.reason))
         };
@@ -341,13 +388,7 @@ pub fn quest_action_cmd(quest_id: &str, action: &str, ctx: &mut ActionCtx<'_>) -
             if let Some(ev) = out.pending_event {
                 ctx.session.pending_event = ev;
             }
-            ack(
-                "quest_action",
-                format!(
-                    "{action} {quest_id} -> {} (stage {})",
-                    out.status, out.stage
-                ),
-            )
+            q_ack(ctx.db, action, &out.status)
         } else {
             err(&out.reason, humanize_story_error(&out.reason))
         };
@@ -374,13 +415,7 @@ pub fn quest_action_cmd(quest_id: &str, action: &str, ctx: &mut ActionCtx<'_>) -
                 if let Some(ev) = out.pending_event {
                     ctx.session.pending_event = ev;
                 }
-                ack(
-                    "quest_action",
-                    format!(
-                        "{action} {quest_id} -> {} (stage {})",
-                        out.status, out.stage
-                    ),
-                )
+                q_ack(ctx.db, action, &out.status)
             } else {
                 err(&out.reason, humanize_story_error(&out.reason))
             };
@@ -389,13 +424,7 @@ pub fn quest_action_cmd(quest_id: &str, action: &str, ctx: &mut ActionCtx<'_>) -
     if action == "deliver" {
         let stage_out = sim_story::quests::stages::submit_deliver(ctx.db, pid, quest_id, None);
         if stage_out.ok {
-            return ack(
-                "quest_action",
-                format!(
-                    "deliver {quest_id} -> {} (stage {})",
-                    stage_out.status, stage_out.stage
-                ),
-            );
+            return q_ack(ctx.db, "deliver", &stage_out.status);
         }
         if stage_out.reason != "stage_not_deliver" {
             return err(&stage_out.reason, humanize_story_error(&stage_out.reason));
@@ -419,13 +448,7 @@ pub fn quest_action_cmd(quest_id: &str, action: &str, ctx: &mut ActionCtx<'_>) -
     };
     let out = execute_quest_action(ctx.db, pid, &qa, ctx.abs_season());
     if out.ok {
-        ack(
-            "quest_action",
-            format!(
-                "{action} {quest_id} -> {} (stage {})",
-                out.status, out.stage
-            ),
-        )
+        q_ack(ctx.db, action, &out.status)
     } else {
         err(&out.reason, humanize_story_error(&out.reason))
     }
@@ -477,17 +500,22 @@ pub fn interact_npc_cmd(
                 param: note.map(str::to_owned),
             },
         };
-        interact_npc(
+        interact_npc_with_locale(
             ctx.db,
             pid,
             npc_id,
             &parsed_verb,
-            ctx.year,
-            ctx.season,
-            ctx.abs_season(),
+            &InteractMeta {
+                param: note,
+                year: ctx.year,
+                season: ctx.season,
+                abs_season: ctx.abs_season(),
+                locale: ctx.locale,
+            },
         )
     };
     if out.ok {
+        crate::actions::guards::sync_revealed_places_to_knowledge(ctx.db, ctx.session, pid);
         if matches!(verb, "greet" | "talk" | "chat") {
             let _ = sim_story::quests::stages::on_greet_npc(ctx.db, pid, npc_id);
         }
@@ -496,64 +524,106 @@ pub fn interact_npc_cmd(
             .people
             .get(npc_id)
             .map_or_else(|| "the cultivator".to_owned(), |p| p.name.clone());
-        // RC14-5A-25 + RC14-5A-45: Execute live non-lethal spar combat when `pending_spar` is set,
-        // burning formation lay fuel AFTER compiling builds.
+        // RC14-5A-25 / RC16-5A-13: Execute live non-lethal spar (`situation: "foreseen"`, real
+        // `diagram_always` lay fuel, belt pill + `life_cost_years`, no `fight_meters` save).
         let spar_flag = format!("flag:{pid}|pending_spar_{npc_id}");
-        let mut spar_note: Option<String> = None;
+        let provoke_flag = format!("flag:{pid}|open_provoke_{npc_id}");
+        let graphs = CompileGraphs {
+            dao_graph: ctx.dao_graph,
+            mastery_idx: ctx.mastery_idx,
+            way_catalog: ctx.way_catalog,
+            ..CompileGraphs::default()
+        };
+        let mut duel_note: Option<String> = None;
         if ctx.db.event_store.get_flag(&spar_flag).is_some() {
             ctx.db.event_store.flags.shift_remove(&spar_flag);
-            let graphs = CompileGraphs {
-                dao_graph: ctx.dao_graph,
-                mastery_idx: ctx.mastery_idx,
-                way_catalog: ctx.way_catalog,
-                ..CompileGraphs::default()
-            };
-            if let Some(gd) = ctx.game_data
-                && let (Some(p_rec), Some(n_rec)) = (
-                    ctx.db.people.get(pid).cloned(),
-                    ctx.db.people.get(npc_id).cloned(),
-                )
-                && let Ok((k, lib)) = get_or_compile_combat_env_arc(gd)
-                && let Ok(pa) =
-                    compile_person_profile_with_env(&p_rec, ctx.db, gd, &k, &lib, graphs)
-                && let Ok(pb) =
-                    compile_person_profile_with_env(&n_rec, ctx.db, gd, &k, &lib, graphs)
-            {
-                let _ = charge_formation_lay_fuel(ctx.db, gd, pid, false, false);
-                let _ = charge_formation_lay_fuel(ctx.db, gd, npc_id, false, false);
-                let seed = fnv1a_64_str(&format!(
-                    "{}:spar:{}:{pid}:{npc_id}",
-                    ctx.seed,
-                    ctx.abs_season()
-                ));
-                let res = run_fight(
-                    &pa,
-                    &pb,
-                    &k,
-                    seed,
-                    &FightOptions {
-                        fixed_order: true,
-                        log_enabled: true,
-                        track_telemetry: false,
-                        setup: Setup::default(),
-                    },
-                );
-                // RC15-5A-50: a spar is not a real fight, so `fight_meters` are never written back.
-                let sheet = build_full_sheet(&p_rec, ctx.db, gd, graphs);
-                settle_combat_belt_pill(ctx.db, gd, pid, &sheet, &res.log);
-                let player_won = res.win_code() == "A";
-                apply_spar_loss(ctx.db, gd, if player_won { npc_id } else { pid });
-                if player_won {
-                    let _ = sim_story::quests::stages::on_defeat_npc(ctx.db, pid, npc_id);
-                    spar_note = Some(format!("You prevailed in a friendly spar with {npc_name}."));
-                } else {
-                    spar_note = Some(format!("{npc_name} got the better of you in the spar."));
+            let abs_s = ctx.abs_season();
+            if let Some(gd) = ctx.game_data {
+                let spec = PlayerDuelSpec {
+                    player_pid: pid,
+                    opponent_pid: npc_id,
+                    situation: "foreseen",
+                    no_heal: false,
+                    pure_arena: false,
+                    save_meters: false,
+                    mark_fight_end_hook: true,
+                    seed_tag: "spar",
+                    ground_tags: &[],
+                };
+                if let Some(duel) =
+                    run_and_settle_friendly_spar(ctx.db, gd, graphs, ctx.seed, abs_s, &spec)
+                {
+                    apply_spar_loss(ctx.db, gd, if duel.player_won { npc_id } else { pid });
+                    if duel.player_won {
+                        let _ = sim_story::quests::stages::on_defeat_npc(ctx.db, pid, npc_id);
+                        duel_note =
+                            Some(format!("You prevailed in a friendly spar with {npc_name}."));
+                    } else {
+                        duel_note = Some(format!("{npc_name} got the better of you in the spar."));
+                    }
                 }
+            }
+        } else if ctx.db.event_store.get_flag(&provoke_flag).is_some() {
+            // IC-W16-M2-10 / RC16-5A-13 (`interaction_service.gd:1696-1725`): execute foreseen
+            // `"provoke_duel"` combat with full settlement and raise `pending_mercy` on win.
+            ctx.db.event_store.flags.shift_remove(&provoke_flag);
+            let abs_s = ctx.abs_season();
+            let player_won = if let Some(gd) = ctx.game_data {
+                let spec = PlayerDuelSpec {
+                    player_pid: pid,
+                    opponent_pid: npc_id,
+                    situation: "foreseen",
+                    no_heal: false,
+                    pure_arena: false,
+                    save_meters: true,
+                    mark_fight_end_hook: true,
+                    seed_tag: "provoke_duel",
+                    ground_tags: &[],
+                };
+                run_and_settle_player_duel(ctx.db, gd, graphs, ctx.seed, abs_s, &spec)
+                    .map(|d| d.player_won)
+            } else {
+                None
+            }
+            .unwrap_or_else(|| {
+                let pa = ctx
+                    .db
+                    .people
+                    .get(pid)
+                    .and_then(|p| p.power)
+                    .unwrap_or(100.0);
+                let pb = ctx
+                    .db
+                    .people
+                    .get(npc_id)
+                    .and_then(|p| p.power)
+                    .unwrap_or(100.0);
+                pa >= pb
+            });
+            if player_won {
+                ctx.session.pending_mercy = json!({
+                    "fight_id": format!("provoke_{pid}_{npc_id}_{abs_s}"),
+                    "root_id": pid.to_string(),
+                    "npc_id": npc_id.to_string(),
+                    "opponent_id": npc_id.to_string(),
+                    "reason": "provoke_duel",
+                    "mercy_choice": true,
+                });
+                duel_note = Some(format!(
+                    "You defeated {npc_name} in the provoked duel; decide their fate."
+                ));
+            } else {
+                if let Some(gd) = ctx.game_data {
+                    apply_spar_loss(ctx.db, gd, pid);
+                } else if let Some(p) = ctx.db.people.get_mut(pid) {
+                    p.vitality = (p.vitality - 0.15).max(0.1);
+                }
+                duel_note = Some(format!("{npc_name} defeated you in the provoked duel."));
             }
         }
         // RC14-5A-49 (`IC-W14-M4-04`): Clean user-facing message without raw IDs or debug equations.
-        let msg = if let Some(sn) = spar_note {
-            sn
+        let msg = if let Some(dn) = duel_note {
+            dn
         } else if let Some(text) = out
             .line
             .as_ref()
@@ -568,4 +638,126 @@ pub fn interact_npc_cmd(
     } else {
         err(&out.reason, humanize_story_error(&out.reason))
     }
+}
+
+pub(super) fn prep_token_str(v: &Value) -> Option<&str> {
+    v.as_str()
+        .or_else(|| v.get("item_id").and_then(Value::as_str))
+        .or_else(|| v.get("template").and_then(Value::as_str))
+        .or_else(|| v.get("template_id").and_then(Value::as_str))
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+}
+
+/// Resolves an armed offense/defense fight-prep talisman matching `fight_compile_talismans` (`RC17-5A-03`).
+pub(crate) fn resolve_duel_prep(
+    p: &PersonRecord,
+    db: &WorldDb,
+    gd: &GameData,
+    eff_sit: &str,
+    is_off: bool,
+    has_ward: bool,
+) -> Option<(PrepTalismanUse, ItemId)> {
+    let (leg_k, want_use) = if is_off {
+        ("offense_prep", "prep_offense")
+    } else {
+        ("defense_prep", "prep_defense")
+    };
+    let has_c = |d: &&PersonDiagramRecord| {
+        d.offense_talisman
+            .as_deref()
+            .is_some_and(|s| !s.trim().is_empty())
+            || d.defense_talisman
+                .as_deref()
+                .is_some_and(|s| !s.trim().is_empty())
+            || d.diagram_id.as_deref().is_some_and(|s| !s.is_empty())
+            || !d.id.is_empty()
+    };
+    let preset = if eff_sit.eq_ignore_ascii_case("ambush") {
+        p.diagram_preset_ambush.as_ref()
+    } else {
+        p.diagram_preset_foreseen.as_ref()
+    }
+    .filter(has_c)
+    .or(p.diagram.as_ref());
+    let slot_raw = preset
+        .and_then(|d| {
+            if is_off {
+                d.offense_talisman.as_deref()
+            } else {
+                d.defense_talisman.as_deref()
+            }
+        })
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let tok = p
+        .extras
+        .get("fight_prep")
+        .and_then(|fp| fp.get(leg_k))
+        .and_then(prep_token_str)
+        .or(slot_raw)
+        .or_else(|| p.extras.get(leg_k).and_then(prep_token_str))?;
+    let p_str = p.id.as_str();
+    let check = |iid: ItemId, it: &ItemRecord| -> Option<(PrepTalismanUse, ItemId)> {
+        if !is_free_stock(it, p_str)
+            || it.kind.as_deref() != Some("talisman")
+            || it.is_phu_bao == Some(true)
+        {
+            return None;
+        }
+        let tpl = item_template_id(it);
+        let tdef = gd.crafting_talismans.talismans.get_by_key(tpl)?;
+        let cat = tdef
+            .fields
+            .get("category")
+            .and_then(DataVal::as_str)
+            .unwrap_or(tdef.category.as_str());
+        let use_k = tdef
+            .fields
+            .get("use")
+            .and_then(DataVal::as_str)
+            .unwrap_or(tdef.use_kind.as_str());
+        let tier = it.tier.or(it.grade).unwrap_or(0);
+        let gate = tdef
+            .fields
+            .get("fight_payload")
+            .and_then(|fp| fp.get("scope_gate"))
+            .and_then(DataVal::as_str)
+            .unwrap_or("");
+        if cat != "fight_prep"
+            || use_k != want_use
+            || tier > p.realm_index
+            || ((tpl == "huyen_thuan_phu" || gate == "has_slotted_shield_ward") && !has_ward)
+        {
+            return None;
+        }
+        Some((
+            PrepTalismanUse {
+                template: tpl.to_owned(),
+                tier: tier as i32,
+            },
+            iid,
+        ))
+    };
+    if let Some(iid) = parse_item_id(tok)
+        && let Some(it) = db.items.get(iid)
+    {
+        return check(iid, it);
+    }
+    let mut best: Option<(i64, String, PrepTalismanUse, ItemId)> = None;
+    for &iid in db.items_by_owner(p_str) {
+        if let Some(it) = db.items.get(iid)
+            && (it.id == tok || item_template_id(it) == tok)
+            && let Some((u, id)) = check(iid, it)
+        {
+            let t = i64::from(u.tier);
+            if best
+                .as_ref()
+                .is_none_or(|(bt, bid, _, _)| t > *bt || (t == *bt && it.id < *bid))
+            {
+                best = Some((t, it.id.clone(), u, id));
+            }
+        }
+    }
+    best.map(|(_, _, u, id)| (u, id))
 }

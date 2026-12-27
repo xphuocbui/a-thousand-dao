@@ -133,7 +133,8 @@ pub fn resolve_portrait_path_with_data(
         return Some(format!("assets/portraits/beasts/{picked}.webp"));
     }
 
-    // 3. Authored cast portrait with aging stage variant (`__p2`, `__p1`) honoring `base_stage`.
+    // 3. Authored cast portrait with aging stage variant (`__p2` only; `*__p1.webp` is stripped
+    // from packaged Desktop builds per `IC-W16-M4-03`, `RC16-5C-20`).
     if let Some(cast_key) = person
         .cast_key
         .as_deref()
@@ -152,17 +153,6 @@ pub fn resolve_portrait_path_with_data(
             let p2 = format!("{cast_key}__p2");
             if cat.cast.contains_key(&p2) {
                 return Some(format!("assets/portraits/cast/{p2}.webp"));
-            }
-            if base_stage == 0 {
-                let p1 = format!("{cast_key}__p1");
-                if cat.cast.contains_key(&p1) {
-                    return Some(format!("assets/portraits/cast/{p1}.webp"));
-                }
-            }
-        } else if stage == 1 {
-            let p1 = format!("{cast_key}__p1");
-            if cat.cast.contains_key(&p1) {
-                return Some(format!("assets/portraits/cast/{p1}.webp"));
             }
         }
         if cat.cast.contains_key(cast_key) {
@@ -239,6 +229,12 @@ fn verify_portrait_rel_path(norm: &str, cat: &PortraitCatalog) -> Option<String>
             .then(|| format!("assets/portraits/beasts/{key}.webp"));
     }
     if let Some(key) = stem.strip_prefix("cast/") {
+        if let Some(base_key) = key.strip_suffix("__p1") {
+            return cat
+                .cast
+                .contains_key(base_key)
+                .then(|| format!("assets/portraits/cast/{base_key}.webp"));
+        }
         return cat
             .cast
             .contains_key(key)

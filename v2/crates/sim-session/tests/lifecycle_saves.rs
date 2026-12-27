@@ -125,6 +125,10 @@ fn lifecycle_possess_sandbox_end_playthrough_and_new_game_seam()
             root_id: "balanced".to_owned(),
             observer_start: false,
             storyteller_preset: "story".to_owned(),
+            playthrough_mode: None,
+            birth_mode: None,
+            tribulation_enabled: None,
+            gender: None,
         },
     )?;
     assert!(

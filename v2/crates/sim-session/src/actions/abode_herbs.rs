@@ -6,6 +6,7 @@ use sim_data::{DataVal, GameData, HerbDef};
 use sim_rules::crafting::herbs::{herb_def_from_gd, herb_value_gd, is_seed_allowed_at_realm};
 use sim_state::{Holder, MarketKey, MoneyCause};
 
+use crate::actions::land_density::herb_fit_at_place;
 use crate::actions::{ActionCtx, ack, err, parse_place_id};
 
 /// Parses a non-negative integer plot index from either integer or whole-float JSON (`plot: 0.0`).
@@ -115,7 +116,7 @@ pub(super) fn op_apply_plant_plan(
     let mut planted = 0_usize;
     let mut harvested = 0_usize;
     if can_tend {
-        let main_herbs: Vec<String> = recipe
+        let mut main_herbs: Vec<String> = recipe
             .ingredients
             .iter()
             .filter_map(|ing| match ing {
@@ -125,6 +126,47 @@ pub(super) fn op_apply_plant_plan(
                 _ => None,
             })
             .collect();
+        // RC16-5A-03: when a recipe uses element-value herbs only, pick matching plantable
+        // realm-allowed herbs so `apply_plant_plan` populates plots cleanly.
+        if main_herbs.is_empty() {
+            let seed_rarities = seed_rarity_caps_from_gd(gd);
+            let realm_idx = ctx.db.people.get(pid).map_or(0, |p| p.realm_index);
+            let home_pl = ctx
+                .db
+                .people
+                .get(pid)
+                .and_then(|p| p.home_id.as_deref())
+                .and_then(parse_place_id)
+                .and_then(|lid| ctx.db.places.get(lid));
+            for ing in &recipe.ingredients {
+                if let sim_rules::crafting::alchemy::RecipeIngredient::ElementValue {
+                    element, ..
+                } = ing
+                    && let Some(best_id) = gd
+                        .items_herbs
+                        .herbs
+                        .iter()
+                        .filter(|(_, _, hd)| {
+                            (hd.element == *element || hd.elements.iter().any(|e| e == element))
+                                && herb_def_from_gd(gd, &hd.id).is_some_and(|hr| {
+                                    is_seed_allowed_at_realm(&hr, realm_idx, &seed_rarities)
+                                })
+                                && home_pl.is_none_or(|pl| {
+                                    herb_fit_at_place(gd, hd, pl, ctx.db).plantable
+                                })
+                        })
+                        .min_by(|(_, _, a), (_, _, b)| {
+                            a.seed_price
+                                .total_cmp(&b.seed_price)
+                                .then_with(|| a.id.cmp(&b.id))
+                        })
+                        .map(|(_, _, hd)| hd.id.clone())
+                    && !main_herbs.contains(&best_id)
+                {
+                    main_herbs.push(best_id);
+                }
+            }
+        }
         let p_str = pid.to_string();
         let ripe_plots: Vec<u32> = ctx
             .db
@@ -358,7 +400,8 @@ fn harvest_and_replant(
         }
         let harvested_val = herb_value_gd(gd, &old_herb, age_years)
             .unwrap_or_else(|| old_hdef.map_or(12.0, |oh| oh.base_value.max(1.0)));
-        // Complete harvest unconditionally BEFORE attempting replant.
+        let origin_market = resolve_home_market_key(ctx, pid).map(|mk| format!("mk:{}", mk.0));
+        // Complete harvest unconditionally BEFORE attempting replant, stamping `origin_market`.
         if let Some(it) = ctx.db.items.get_mut(planted_iid) {
             it.plot = None;
             it.qty = Some(it.qty.unwrap_or(1.0).max(1.0));
@@ -366,6 +409,9 @@ fn harvest_and_replant(
                 it.name = Some(oh.name.clone());
             }
             it.value = Some(harvested_val.max(1.0));
+            if let Some(ref om) = origin_market {
+                it.origin_market = Some(om.clone());
+            }
         }
         let replant_herb = requested_herb.unwrap_or_else(|| old_herb.clone());
         let Some(replant_hdef) = gd.items_herbs.herbs.get_by_key(&replant_herb) else {
@@ -442,6 +488,7 @@ fn harvest_and_replant(
     {
         plots[idx] = Value::Null;
     }
+    let origin_market = resolve_home_market_key(ctx, pid).map(|mk| format!("mk:{}", mk.0));
     if let Some(iid) = sim_core::ItemId::from_u32(ctx.db.alloc_id("items")) {
         ctx.db.upsert_item(
             iid,
@@ -456,6 +503,7 @@ fn harvest_and_replant(
                 value: Some(harvested_val.max(1.0)),
                 rarity: Some(old_rar),
                 element: old_el,
+                origin_market,
                 ..sim_data::ItemRecord::default()
             },
         );
@@ -505,6 +553,22 @@ fn finish_replant(ctx: &mut ActionCtx<'_>, req: ReplantReq<'_>, replanted: &mut 
     let Some(gd) = ctx.game_data else {
         return err("no_data", "game data not loaded");
     };
+    if let Some(home_pl) = ctx
+        .db
+        .people
+        .get(pid)
+        .and_then(|p| p.home_id.as_deref())
+        .and_then(parse_place_id)
+        .and_then(|lid| ctx.db.places.get(lid))
+        && !herb_fit_at_place(gd, replant_hdef, home_pl, ctx.db).plantable
+    {
+        return ack(
+            "harvest_and_replant",
+            format!(
+                "harvested plot {plot_index} ({old_herb}); '{replant_herb}' cannot grow in this climate"
+            ),
+        );
+    }
     let realm_idx = ctx.db.people.get(pid).map_or(0, |p| p.realm_index);
     if let Some(seed_iid) = find_usable_seed(ctx, p_str, replant_herb) {
         consume_one_seed(ctx, seed_iid);

@@ -18,12 +18,13 @@ import { setRegisteredOverlayIds, shouldSuppressHotkey } from "../input/index.js
 import type { ActiveOverlayEntry, SimSessionContextValue } from "../hud/use_world_session.js";
 import {
   canPushWikiForState,
+  canRouteNavWindowForState,
   isFullScreenLocked,
   isHostedFullScreenKind,
   type FullScreenHostAction,
   type FullScreenHostState,
 } from "./full_screen_host.js";
-import { overlayRegistry } from "./overlay_registry.js";
+import { filterBlockingOverlayIds, overlayRegistry } from "./overlay_registry.js";
 import { resolveFullScreenTitle } from "./shell_host_helpers.js";
 import { windowRegistry } from "./window_registry.js";
 import {
@@ -35,18 +36,44 @@ import {
   type WindowHostState,
 } from "./window_host.js";
 
-/** Shared post-await validator gating `F1` / Wiki navigation across all 3 shell entry points (`RC15-8A-P2-04`). */
+/** Custom event emitted whenever shell navigation switches drawers, full screens, or opens an overlay (`W22-WEB-P1-05`). */
+export const SHELL_NAV_EVENT = "ttd:shell-nav";
+
+/** Dismisses active window tooltips and notifies cross-chain tooltip listeners of shell navigation (`W22-WEB-P1-05`). */
+export function emitShellNavDismiss(): void {
+  closeAllWindowTooltips();
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(SHELL_NAV_EVENT));
+  }
+}
+
+/** Shared post-await validator gating `F1` / Wiki navigation across all 3 shell entry points (`RC15-8A-P2-04`, `W22-WEB-P1-01`). */
 export function canPushWikiNow(
   fs: FullScreenHostState,
   settingsOpen: boolean,
   lensMenuOpen: boolean,
   activeOverlays: readonly ActiveOverlayEntry[],
 ): boolean {
-  const overlayIds = activeOverlays.map((o) => o.id);
+  const blockingIds = filterBlockingOverlayIds(activeOverlays.map((o) => o.id));
   const hasBlockingOverlay =
-    overlayRegistry.hasOpenLayer(overlayIds, "modal") ||
-    overlayRegistry.hasOpenLayer(overlayIds, "z7");
+    overlayRegistry.hasOpenLayer(blockingIds, "modal") ||
+    overlayRegistry.hasOpenLayer(blockingIds, "z7");
   return canPushWikiForState(fs, settingsOpen, lensMenuOpen, hasBlockingOverlay);
+}
+
+/** Validates whether `routeNav` may push a window given active full-screen, settings, and blocking overlays (`RC16-8A-P2-07`, `W22-WEB-P1-01`). */
+export function canRouteNavWindow(
+  cleanKind: string,
+  fs: FullScreenHostState,
+  settingsOpen: boolean,
+  lensMenuOpen: boolean,
+  activeOverlays: readonly ActiveOverlayEntry[],
+): boolean {
+  const overlayIds = activeOverlays.map((o) => o.id);
+  const blockingIds = filterBlockingOverlayIds(overlayIds);
+  const hasZ7 = overlayRegistry.hasOpenLayer(blockingIds, "z7");
+  const hasBlocking = overlayRegistry.hasOpenLayer(blockingIds, "modal") || hasZ7;
+  return canRouteNavWindowForState(cleanKind, fs, settingsOpen, lensMenuOpen, hasBlocking, hasZ7, overlayIds);
 }
 
 export interface UseShellWindowEffectsArgs {
@@ -58,6 +85,7 @@ export interface UseShellWindowEffectsArgs {
   readonly activeLocale: UiLang;
   readonly l10n: L10nStore;
   readonly settingsOpen: boolean;
+  readonly observerMode?: boolean;
   readonly lensMenuOpen?: boolean;
   readonly letterHotkeys?: boolean;
   readonly selectedProvId: number;
@@ -77,6 +105,7 @@ export function useShellWindowEffects({
   activeLocale,
   l10n,
   settingsOpen,
+  observerMode = false,
   lensMenuOpen = false,
   letterHotkeys = true,
   selectedProvId,
@@ -109,7 +138,7 @@ export function useShellWindowEffects({
       inPauseMenu: ids.includes("game_menu"),
       onTitleScreen: ids.includes("title_new_game"),
       inFight: activeFullKind === "fight",
-      inTribulation: activeFullKind === "tribulation",
+      ...(activeFullKind !== "fight" ? { inTribulation: activeFullKind === "tribulation" } : {}),
       inSuccession: activeFullKind === "succession",
       inAbode: activeFullKind === "abode" || activeFullKind === "refining" || activeFullKind === "talismans",
       inWorkshop: activeFullKind === "refining" || activeFullKind === "talismans",
@@ -129,6 +158,7 @@ export function useShellWindowEffects({
     }
     const openedOverlay = ids.find((id) => !prev.overlays.includes(id));
     if (openedOverlay !== undefined) {
+      emitShellNavDismiss();
       if (openedOverlay === "event_modal") playGameSfx("event_open");
       else playUiCue("window_open");
     } else if (prev.overlays.some((id) => !ids.includes(id))) {
@@ -156,13 +186,15 @@ export function useShellWindowEffects({
       if (ev.key.length !== 1) return;
       const lower = ev.key.toLowerCase();
       if (lower !== "o" && lower !== "p") return;
+      if (observerMode && lower === "o") return;
       const overlayIds = sessionContext.activeOverlays.map((o) => o.id);
       if (overlayIds.includes("observer_journal") && lower === "o") return;
+      const blockingIds = filterBlockingOverlayIds(overlayIds);
       const blockedByModal =
         settingsOpen ||
         fullScreenState.visible ||
-        overlayRegistry.hasOpenLayer(overlayIds, "modal") ||
-        overlayRegistry.hasOpenLayer(overlayIds, "z7") ||
+        overlayRegistry.hasOpenLayer(blockingIds, "modal") ||
+        overlayRegistry.hasOpenLayer(blockingIds, "z7") ||
         document.querySelector('[data-testid="settings-modal"]') !== null ||
         document.querySelector('[data-testid="map-lens-popover"]') !== null;
       if (blockedByModal) {
@@ -183,6 +215,7 @@ export function useShellWindowEffects({
   }, [
     fullScreenState.visible,
     letterHotkeys,
+    observerMode,
     onToggleOutliner,
     selectedProvId,
     sessionContext.activeOverlays,
@@ -204,6 +237,38 @@ export function useShellWindowEffects({
     prevWinVisibleRef.current = windowState.visible;
   }, [windowState.navigationGen, windowState.visible]);
 
+  // Auto-dismiss `places_panel` (z:66) whenever any WindowHost drawer or FullScreenHost opens/switches (`LP-03` P1).
+  const prevWindowSurfaceSigRef = useRef<string>("");
+  useEffect(() => {
+    const winSig =
+      windowState.visible && activePanel !== null
+        ? `win:${activePanel.kind}:${activePanel.subject}:${activePanel.section}:${windowState.navigationGen}`
+        : "win:closed";
+    const fullSig =
+      fullScreenState.visible && activeFullKind !== null
+        ? `full:${activeFullKind}`
+        : "full:closed";
+    const nextSig = `${winSig}|${fullSig}`;
+    const prevSig = prevWindowSurfaceSigRef.current;
+    prevWindowSurfaceSigRef.current = nextSig;
+    if (prevSig.length === 0 || prevSig === nextSig) return;
+    const openedOrChangedWin = winSig !== "win:closed" && !prevSig.startsWith(`${winSig}|`);
+    const openedOrChangedFull = fullSig !== "full:closed" && !prevSig.endsWith(`|${fullSig}`);
+    if (
+      (openedOrChangedWin || openedOrChangedFull) &&
+      navGuardsRef.current.overlays.some((o) => o.id === "places_panel")
+    ) {
+      sessionContext.closeOverlay("places_panel");
+    }
+  }, [
+    activeFullKind,
+    activePanel,
+    fullScreenState.visible,
+    sessionContext.closeOverlay,
+    windowState.navigationGen,
+    windowState.visible,
+  ]);
+
   // Clear `wikiSuspendedFull` whenever WindowHost steps Back/Forward away from `"wiki"` (`RC508-P2-03`).
   useEffect(() => {
     if (
@@ -223,7 +288,10 @@ export function useShellWindowEffects({
 
   useEffect(() => {
     bindFullScreenControls({
-      close: () => dispatchFullScreen({ type: "close" }),
+      close: () => {
+        emitShellNavDismiss();
+        dispatchFullScreen({ type: "close" });
+      },
       syncBackVisible: (visible, kind) => {
         // Forward caller-supplied `kind` verbatim — NEVER read `fsRef.current.active?.kind` (`RC8A-P1-04`, `IC-W14-M4-INT-03`).
         dispatchFullScreen(
@@ -276,9 +344,9 @@ export function useShellWindowEffects({
             : false;
         wikiNavGenRef.current += 1;
         // Close side drawer, places panel, and stale window tooltips before opening full screen (`RC608-P1-06`).
+        emitShellNavDismiss();
         dispatchWindow({ type: "close" });
         sessionContext.closeOverlay("places_panel");
-        closeAllWindowTooltips();
         dispatchFullScreen({
           type: "open",
           kind: cleanKind,
@@ -288,9 +356,9 @@ export function useShellWindowEffects({
         });
         return;
       }
-      if (cleanKind === "wiki" && fs.visible) {
+      if (cleanKind === "wiki") {
         const g0 = navGuardsRef.current;
-        if (!canPushWikiNow(fs, g0.settingsOpen, g0.lensMenuOpen, g0.overlays)) {
+        if (!canRouteNavWindow(cleanKind, fs, g0.settingsOpen, g0.lensMenuOpen, g0.overlays)) {
           return;
         }
         const myGen = ++wikiNavGenRef.current;
@@ -298,12 +366,14 @@ export function useShellWindowEffects({
           if (loaded === null || wikiNavGenRef.current !== myGen) return;
           const latestFs = fsRef.current;
           const g = navGuardsRef.current;
-          if (!canPushWikiNow(latestFs, g.settingsOpen, g.lensMenuOpen, g.overlays)) {
+          if (!canRouteNavWindow(cleanKind, latestFs, g.settingsOpen, g.lensMenuOpen, g.overlays)) {
             return;
           }
+          emitShellNavDismiss();
           if (latestFs.visible) {
             dispatchFullScreen({ type: "suspend_for_wiki", wikiOpened: true });
           }
+          sessionContext.closeOverlay("places_panel");
           dispatchWindow({
             type: "push",
             kind: cleanKind,
@@ -315,7 +385,12 @@ export function useShellWindowEffects({
         });
         return;
       }
+      const gDrawer = navGuardsRef.current;
+      if (!canRouteNavWindow(cleanKind, fs, gDrawer.settingsOpen, gDrawer.lensMenuOpen, gDrawer.overlays)) {
+        return;
+      }
       wikiNavGenRef.current += 1;
+      emitShellNavDismiss();
       if (cleanKind !== "wiki" && fs.visible) {
         if (isFullScreenLocked(fs)) return;
         dispatchFullScreen({ type: "close" });
@@ -323,6 +398,7 @@ export function useShellWindowEffects({
         if (isFullScreenLocked(fs)) return;
         dispatchFullScreen({ type: "dismiss_suspended_for_window", windowKind: cleanKind });
       }
+      sessionContext.closeOverlay("places_panel");
       dispatchWindow({
         type: "push",
         kind: cleanKind,
@@ -352,10 +428,10 @@ export function useShellWindowEffects({
     const onMouseDown = (ev: MouseEvent): void => {
       if (!winRef.current.visible || settingsOpen || fsRef.current.visible) return;
       if (document.querySelector('[data-testid="map-lens-popover"]') !== null) return;
-      const overlayIds = sessionContext.activeOverlays.map((o) => o.id);
+      const blockingIds = filterBlockingOverlayIds(sessionContext.activeOverlays.map((o) => o.id));
       if (
-        overlayRegistry.hasOpenLayer(overlayIds, "modal") ||
-        overlayRegistry.hasOpenLayer(overlayIds, "z7")
+        overlayRegistry.hasOpenLayer(blockingIds, "modal") ||
+        overlayRegistry.hasOpenLayer(blockingIds, "z7")
       ) {
         return;
       }
@@ -366,6 +442,7 @@ export function useShellWindowEffects({
       if (!canStep) return;
       ev.preventDefault();
       playUiCue("tab_switch");
+      emitShellNavDismiss();
       dispatchWindow({ type: dir, fromScrollY: drawerScrollRef.current?.scrollTop ?? 0 });
     };
     window.addEventListener("mousedown", onMouseDown);

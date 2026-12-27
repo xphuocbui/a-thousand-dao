@@ -97,4 +97,16 @@ new_player_hints?: boolean | null,
 /**
  * Presentation mode for quiet seasons (`"toast"` or `"modal"`).
  */
-quiet_season_mode?: string | null, };
+quiet_season_mode?: string | null, 
+/**
+ * Show province/realm border overlays on the world map (`IC-W16-M1-13`).
+ */
+borders?: boolean | null, 
+/**
+ * Show the formation diagram overlay during fight playback (`IC-W16-M1-13`).
+ */
+fight_formation_diagram?: boolean | null, 
+/**
+ * Start the HUD outliner rail expanded (`IC-W16-M1-13`).
+ */
+outliner_open?: boolean | null, };

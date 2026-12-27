@@ -3,6 +3,7 @@ import type { CharacterTieSummaryDto } from "./CharacterTieSummaryDto.js";
 import type { CongPhapSlotDto } from "./CongPhapSlotDto.js";
 import type { EquipSlotDto } from "./EquipSlotDto.js";
 import type { FormationSummaryDto } from "./FormationSummaryDto.js";
+import type { PlainArtEntryDto } from "./PlainArtEntryDto.js";
 import type { StatSheetRowDto } from "./StatSheetRowDto.js";
 import type { TraitRowDto } from "./TraitRowDto.js";
 
@@ -125,8 +126,24 @@ co_residing: boolean,
 /**
  * Canonical sect rank identifier when affiliated.
  */
-sect_rank_id: string | null, 
+sect_rank_id?: string | null, 
 /**
  * Learned Cong Phap manuals eligible for slotting via `Command::SetCongPhapSlot`.
  */
-known_manuals: Array<CongPhapSlotDto>, };
+known_manuals: Array<CongPhapSlotDto>, 
+/**
+ * Regular combat arts available for Plain Art Priority ordering (`IC-W16-M1-03`).
+ */
+plain_arts: Array<PlainArtEntryDto>, 
+/**
+ * Qualified variant element slugs unlocked by this character (`IC-W16-M1-04`).
+ */
+qualified_variant_elems: Array<string>, 
+/**
+ * Character gender/sex token when known (`IC-W16-M1-10`).
+ */
+sex?: string | null, 
+/**
+ * Resolved portrait asset path when available (`IC-W16-M1-10`).
+ */
+portrait_path?: string | null, };

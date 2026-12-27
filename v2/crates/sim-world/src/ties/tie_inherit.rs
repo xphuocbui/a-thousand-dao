@@ -85,7 +85,8 @@ pub(crate) fn inherit_on_death(
         return;
     };
     let did = *dead;
-    let living_killer = killer.filter(|k| *known && !dead_map.contains_key(k));
+    let is_alive = |db: &WorldDb, id: PersonId| db.people.get(id).is_some_and(|p| p.alive);
+    let living_killer = killer.filter(|&k| *known && !dead_map.contains_key(&k) && is_alive(db, k));
     let payload = json!({
         "dead": did.to_string(),
         "killer": living_killer.map(|k| k.to_string()).unwrap_or_default(),
@@ -96,23 +97,35 @@ pub(crate) fn inherit_on_death(
     });
     let close = close_ties(db, did);
     let mut children = children_of(db, did);
+    children.retain(|&id| is_alive(db, id));
     sort_eldest_first(db, &mut children);
-    let mut disciples = close.disciples.clone();
+    let mut disciples: Vec<PersonId> = close
+        .disciples
+        .iter()
+        .copied()
+        .filter(|&id| is_alive(db, id))
+        .collect();
     sort_eldest_first(db, &mut disciples);
     let mut other_kin: Vec<PersonId> = close
         .kin
         .iter()
         .copied()
-        .filter(|k| !children.contains(k))
+        .filter(|&k| is_alive(db, k) && !children.contains(&k))
         .collect();
     sort_eldest_first(db, &mut other_kin);
 
     let mut mourn_order = Vec::new();
-    mourn_order.extend_from_slice(&close.dao_lu);
-    mourn_order.extend_from_slice(&close.master);
+    mourn_order.extend(close.dao_lu.iter().copied().filter(|&id| is_alive(db, id)));
+    mourn_order.extend(close.master.iter().copied().filter(|&id| is_alive(db, id)));
     mourn_order.extend_from_slice(&children);
     mourn_order.extend_from_slice(&other_kin);
-    mourn_order.extend_from_slice(&close.ket_nghia);
+    mourn_order.extend(
+        close
+            .ket_nghia
+            .iter()
+            .copied()
+            .filter(|&id| is_alive(db, id)),
+    );
     mourn_order.extend_from_slice(&disciples);
 
     if let Some(k) = living_killer {
@@ -121,7 +134,7 @@ pub(crate) fn inherit_on_death(
         struck.push(k);
         let mut avengers: Vec<(i64, PersonId)> = Vec::new();
         for &o in &close.all {
-            if struck.contains(&o) {
+            if struck.contains(&o) || !is_alive(db, o) {
                 continue;
             }
             if let Some(tid) = db.tie_by_pair(o, k)
@@ -152,9 +165,9 @@ pub(crate) fn inherit_on_death(
         avengers.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp_numeric(b.1)));
         let av_ids: Vec<PersonId> = avengers.into_iter().map(|(_, id)| id).collect();
         let mut heirs = Vec::new();
-        uniq_push(&mut heirs, &av_ids, &struck, cfg.inherit_feud_max);
-        uniq_push(&mut heirs, &children, &struck, cfg.inherit_feud_max);
-        uniq_push(&mut heirs, &disciples, &struck, cfg.inherit_feud_max);
+        uniq_push(db, &mut heirs, &av_ids, &struck, cfg.inherit_feud_max);
+        uniq_push(db, &mut heirs, &children, &struck, cfg.inherit_feud_max);
+        uniq_push(db, &mut heirs, &disciples, &struck, cfg.inherit_feud_max);
         let mut taken = struck.clone();
         for &h in &heirs {
             let own = av_ids.contains(&h);
@@ -171,7 +184,7 @@ pub(crate) fn inherit_on_death(
             taken.push(h);
         }
         let mut mourners = Vec::new();
-        uniq_push(&mut mourners, &mourn_order, &taken, cfg.mourner_max);
+        uniq_push(db, &mut mourners, &mourn_order, &taken, cfg.mourner_max);
         for m in mourners {
             ties_ops::write_soft(
                 cfg,
@@ -203,7 +216,7 @@ pub(crate) fn inherit_on_death(
         let Some(target) = ties_ops::other_endpoint(&rec, did) else {
             continue;
         };
-        if dead_map.contains_key(&target) {
+        if dead_map.contains_key(&target) || !is_alive(db, target) {
             continue;
         }
         if let Some(fd) = rec
@@ -217,8 +230,8 @@ pub(crate) fn inherit_on_death(
             struck2.push(did);
             struck2.push(target);
             let mut heirs2 = Vec::new();
-            uniq_push(&mut heirs2, &children, &struck2, cfg.inherit_feud_max);
-            uniq_push(&mut heirs2, &disciples, &struck2, cfg.inherit_feud_max);
+            uniq_push(db, &mut heirs2, &children, &struck2, cfg.inherit_feud_max);
+            uniq_push(db, &mut heirs2, &disciples, &struck2, cfg.inherit_feud_max);
             let next_gen = fd.get("generation").and_then(Value::as_i64).unwrap_or(0) + 1;
             let already_inh = fd
                 .get("inherited")
@@ -262,7 +275,7 @@ pub(crate) fn inherit_on_death(
             let mut taken2 = struck2.clone();
             taken2.extend_from_slice(&heirs2);
             let mut mourners2 = Vec::new();
-            uniq_push(&mut mourners2, &mourn_order, &taken2, cfg.mourner_max);
+            uniq_push(db, &mut mourners2, &mourn_order, &taken2, cfg.mourner_max);
             for m in mourners2 {
                 ties_ops::write_soft(
                     cfg,
@@ -293,8 +306,8 @@ pub(crate) fn inherit_on_death(
                 struck3.push(did);
                 struck3.push(target);
                 let mut heirs3 = Vec::new();
-                uniq_push(&mut heirs3, &children, &struck3, cfg.inherit_feud_max);
-                uniq_push(&mut heirs3, &disciples, &struck3, cfg.inherit_feud_max);
+                uniq_push(db, &mut heirs3, &children, &struck3, cfg.inherit_feud_max);
+                uniq_push(db, &mut heirs3, &disciples, &struck3, cfg.inherit_feud_max);
                 for h in heirs3 {
                     ties_ops::write_debt_opts(
                         cfg,
@@ -402,12 +415,19 @@ pub(crate) fn inherit_on_death(
     }
 }
 
-fn uniq_push(out: &mut Vec<PersonId>, cands: &[PersonId], struck: &[PersonId], max_n: usize) {
+fn uniq_push(
+    db: &WorldDb,
+    out: &mut Vec<PersonId>,
+    cands: &[PersonId],
+    struck: &[PersonId],
+    max_n: usize,
+) {
     for &id in cands {
         if out.len() >= max_n {
             return;
         }
-        if !struck.contains(&id) && !out.contains(&id) {
+        if !struck.contains(&id) && !out.contains(&id) && db.people.get(id).is_some_and(|p| p.alive)
+        {
             out.push(id);
         }
     }

@@ -1,7 +1,7 @@
 //! Heir estate settlement: items, planted herbs, purse taxation, spirit beasts, and insect colonies.
 
 use serde_json::{Value, json};
-use sim_core::{ItemId, PersonId};
+use sim_core::{ItemId, PersonId, SimResult};
 use sim_data::ItemRecord;
 use sim_state::{Holder, MarketKey, MoneyCause, WorldDb};
 
@@ -15,6 +15,7 @@ pub struct EstateSettlement {
     pub heir_purse_received: f64,
     pub taxed_to_sink: f64,
     pub excluded_count: usize,
+    pub switch_error: Option<String>,
 }
 
 /// Settles the dead predecessor's purse (50% estate tax + realm purse cap, excess routed cleanly
@@ -25,21 +26,11 @@ pub fn settle_heir_estate(
     new_pid: PersonId,
 ) -> EstateSettlement {
     let old_str = old_pid.to_string();
-    let prev_grade = db
-        .people
-        .get(old_pid)
-        .and_then(|p| p.abode_grade)
-        .unwrap_or(0);
     let already_inherited = db.people.get(new_pid).is_some_and(|h| {
         let g = h.abode_grade.unwrap_or(0);
         let from_old =
             h.extras.get("abode_inherited_from").and_then(Value::as_str) == Some(old_str.as_str());
-        let reattune = h
-            .extras
-            .get("abode_reattune_needed")
-            .and_then(Value::as_bool)
-            == Some(true);
-        g > 0 && (from_old || (prev_grade == 0 && reattune))
+        g > 0 && from_old
     });
     let abode_inherited =
         already_inherited || super::abode::can_inherit_abode(db, old_pid, new_pid);
@@ -53,6 +44,32 @@ pub fn settle_heir_estate_ex(
     new_pid: PersonId,
     abode_inherited: bool,
 ) -> EstateSettlement {
+    match settle_heir_estate_inner(db, old_pid, new_pid, abode_inherited) {
+        Ok(out) => out,
+        Err((mut out, err)) => {
+            out.switch_error = Some(err.to_string());
+            out
+        }
+    }
+}
+
+/// Fallible variant of [`settle_heir_estate_ex`] propagating `try_switch_player` and
+/// fractional-remainder ledger errors (`RC16-4B-P0-01`, `IC-W16-M2-03`).
+pub fn try_settle_heir_estate_ex(
+    db: &mut WorldDb,
+    old_pid: PersonId,
+    new_pid: PersonId,
+    abode_inherited: bool,
+) -> SimResult<EstateSettlement> {
+    settle_heir_estate_inner(db, old_pid, new_pid, abode_inherited).map_err(|(_, err)| err)
+}
+
+fn settle_heir_estate_inner(
+    db: &mut WorldDb,
+    old_pid: PersonId,
+    new_pid: PersonId,
+    abode_inherited: bool,
+) -> Result<EstateSettlement, (EstateSettlement, sim_core::SimError)> {
     let mut out = EstateSettlement::default();
     let (heir_realm, heir_loc) = db
         .people
@@ -64,9 +81,9 @@ pub fn settle_heir_estate_ex(
     let dead_equipped = equipped_item_ids(db, old_pid);
 
     // 1. Item partitioning with v1 exclusions (`session_succession.gd:1519-1558`) and 3/5 caps,
-    // including global `ascension_ids` / `w_succession_escrow["ascension_heirlooms"]` (`RC15-4B-P3-10`).
+    // including global `ascension_ids` / `w_succession_escrow["ascension_heirlooms"]` (`RC15-4B-P3-10`, `RC16-4B-P1-03`).
     let mut item_ids: Vec<ItemId> = db.items_by_owner(&old_str).to_vec();
-    let global_asc_ids = super::abode::collect_global_ascension_item_ids(db);
+    let global_asc_ids = super::abode::collect_global_ascension_item_ids(db, &old_str);
     for aid in &global_asc_ids {
         if !item_ids.contains(aid) {
             item_ids.push(*aid);
@@ -94,8 +111,14 @@ pub fn settle_heir_estate_ex(
         let is_planted = kind == "herb" && is_planted_herb(it);
         let tier_too_high =
             matches!(kind, "cong_phap" | "manual") && it.tier.unwrap_or(0) > heir_realm + 1;
-        if is_bt || is_planted || tier_too_high {
+        if is_bt || tier_too_high {
             out.excluded_count += 1;
+            continue;
+        }
+        if is_planted {
+            if !abode_inherited {
+                out.excluded_count += 1;
+            }
             continue;
         }
         let is_asc = global_asc_ids.contains(&iid)
@@ -165,13 +188,15 @@ pub fn settle_heir_estate_ex(
             moved_ids.push(iid);
         }
     }
+    // Clear one-shot global ascension escrow keys so Gen 3+ cannot steal sold/gifted heirlooms (`RC16-4B-P1-03`).
+    super::abode::clear_ascension_escrow(db);
 
-    // Dispose non-inherited predecessor items (`RC04-P0-11`, `RC15-4B-P2-11`, `RC15-4B-P2-19`):
+    // Dispose non-inherited predecessor items (`RC04-P0-11`, `RC15-4B-P2-11`, `RC15-4B-P2-19`, `RC16-4B-P1-01`, `RC16-4B-P2-10`):
     // NEVER mark `consigned`, `bound`, or pre-existing `destroyed_year` items `lost = true`;
-    // un-inherited breakthrough items ARE disposed on predecessor death (`RC15-4B-P2-11`),
-    // and planted herbs use `sim_rules::character::rules::field_plots` (`RC15-4B-P2-19`).
+    // un-inherited breakthrough items (including planted breakthrough herbs) ARE disposed on predecessor death,
+    // and non-bound disposed items move to `death_place_id` (or `None`) without stamping `destroyed_year`.
+    let heir_eq = equipped_item_ids(db, new_pid);
     let max_plots = if abode_inherited {
-        let heir_eq = equipped_item_ids(db, new_pid);
         super::abode::heir_plot_cap(db, new_pid, &heir_eq)
     } else {
         0
@@ -203,7 +228,12 @@ pub fn settle_heir_estate_ex(
         }
     }
     let remaining_items: Vec<ItemId> = db.items_by_owner(&old_str).to_vec();
-    let death_year = crate::story_facts::abs_season_of_db(db).div_euclid(4);
+    let death_place_id: Option<String> = db
+        .people
+        .get(old_pid)
+        .and_then(|p| p.location_id.as_deref())
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned);
     for iid in remaining_items {
         if moved_ids.contains(&iid) {
             continue;
@@ -223,30 +253,47 @@ pub fn settle_heir_estate_ex(
         }
         if it_snap.kind.as_deref() == Some("herb")
             && is_planted_herb(&it_snap)
+            && !is_breakthrough_item(&it_snap)
             && abode_inherited
-            && used_plots.len() < max_plots
         {
-            let next_plot = (0..max_plots as i64)
-                .find(|p| !used_plots.contains(p))
-                .unwrap_or(0);
-            if db.set_item_owner(iid, Some(new_str.clone())).is_ok() {
-                if let Some(it) = db.items.get_mut(iid) {
-                    it.plot = Some(json!(next_plot));
+            if used_plots.len() < max_plots {
+                let next_plot = (0..max_plots as i64)
+                    .find(|p| !used_plots.contains(p))
+                    .unwrap_or(0);
+                if db.set_item_owner(iid, Some(new_str.clone())).is_ok() {
+                    if let Some(it) = db.items.get_mut(iid) {
+                        it.plot = Some(json!(next_plot));
+                    }
+                    used_plots.push(next_plot);
+                    continue;
                 }
-                used_plots.push(next_plot);
-                continue;
+            } else {
+                out.excluded_count += 1;
             }
         }
+        let _ = db.set_item_owner(iid, death_place_id.clone());
         if let Some(it) = db.items.get_mut(iid) {
             it.lost = Some(true);
+            it.lost_since = None;
             it.extras
                 .insert("lost_reason".to_owned(), json!("predecessor_death"));
-            it.extras
-                .insert("destroyed_year".to_owned(), json!(death_year));
         }
     }
 
-    // 2. Estate tax (50%) + realm purse cap (excess circulates to detached-aware active market pool — `RC6-04-P1-32`, `RC6-04-P2-20`).
+    // 2. Estate tax (50%) + realm purse cap (excess circulates to detached-aware active market pool —
+    // `RC6-04-P1-32`, `RC6-04-P2-20`, `RC16-4B-P0-01`, `IC-W16-M2-03`).
+    let old_loc = db
+        .people
+        .get(old_pid)
+        .and_then(|p| p.location_id.as_deref())
+        .map(str::to_owned);
+    let old_sink_mk: Option<MarketKey> =
+        crate::quests::stage_items::resolve_active_market_fallback(db, old_loc.as_deref())
+            .map(MarketKey);
+    let sink = old_sink_mk.as_ref().map_or_else(
+        || Holder::Stash(MarketKey("estate_tax".to_owned())),
+        |mk| Holder::Pool(mk.clone()),
+    );
     let old_holder = if db.ledger.player_id() == Some(old_pid) {
         Holder::Player
     } else {
@@ -257,6 +304,20 @@ pub fn settle_heir_estate_ex(
     } else {
         Holder::Npc(new_pid)
     };
+    if old_holder == Holder::Player {
+        let frac_cause = if old_sink_mk.is_some() {
+            MoneyCause::Moved("estate_frac_settle".to_owned())
+        } else {
+            MoneyCause::Custom("estate_frac_settle".to_owned())
+        };
+        match db
+            .ledger
+            .settle_player_fractional_remainder(old_sink_mk.as_ref(), &frac_cause)
+        {
+            Ok(frac) => out.taxed_to_sink += frac,
+            Err(err) => return Err((out, err)),
+        }
+    }
     let purse_dead = db.ledger.balance(&old_holder).max(0.0);
     if purse_dead > 0.0 {
         let after_tax = (purse_dead * (1.0 - DEFAULT_ESTATE_TAX_RATE))
@@ -275,26 +336,15 @@ pub fn settle_heir_estate_ex(
         {
             out.heir_purse_received = paid;
         }
-        if tax_excess > 0.0 {
-            let old_loc = db
-                .people
-                .get(old_pid)
-                .and_then(|p| p.location_id.as_deref())
-                .map(str::to_owned);
-            let sink =
-                crate::quests::stage_items::resolve_active_market_fallback(db, old_loc.as_deref())
-                    .map_or_else(
-                        || Holder::Stash(MarketKey("estate_tax".to_owned())),
-                        |mk| Holder::Pool(MarketKey(mk)),
-                    );
-            if let Ok(taxed) = db.ledger.transfer(
+        if tax_excess > 0.0
+            && let Ok(taxed) = db.ledger.transfer(
                 &old_holder,
                 &sink,
                 tax_excess,
                 &MoneyCause::Moved("estate_tax".to_owned()),
-            ) {
-                out.taxed_to_sink = taxed;
-            }
+            )
+        {
+            out.taxed_to_sink += taxed;
         }
     }
 
@@ -355,8 +405,37 @@ pub fn settle_heir_estate_ex(
         .unwrap_or("")
         .to_owned();
 
-    // 4. Switch active player exclusively via `db.switch_player` so `by_clan` stays in sync (`RC504-P1-23`).
-    db.switch_player(Some(new_pid));
+    // 4. Switch active player via `db.try_switch_player` (`RC504-P1-23`, `RC16-4B-P0-01`, `IC-W16-M2-03`),
+    // then settle any fractional NPC remainder on the promoted `Holder::Player` and sweep dead dust.
+    if let Err(err) = db.try_switch_player(Some(new_pid)) {
+        return Err((out, err));
+    }
+    let heir_sink_mk: Option<MarketKey> =
+        crate::quests::stage_items::resolve_active_market_fallback(db, heir_loc.as_deref())
+            .map(MarketKey)
+            .or_else(|| old_sink_mk.clone());
+    let promote_cause = if heir_sink_mk.is_some() {
+        MoneyCause::Moved("heir_promote_frac_settle".to_owned())
+    } else {
+        MoneyCause::Custom("heir_promote_frac_settle".to_owned())
+    };
+    if let Err(err) = db
+        .ledger
+        .settle_player_fractional_remainder(heir_sink_mk.as_ref(), &promote_cause)
+    {
+        return Err((out, err));
+    }
+    if old_pid != new_pid {
+        let dead_rem = db.ledger.balance(&Holder::Npc(old_pid));
+        if dead_rem > 0.0 {
+            let _ = db.ledger.transfer(
+                &Holder::Npc(old_pid),
+                &sink,
+                dead_rem,
+                &MoneyCause::Moved("estate_tax_dust".to_owned()),
+            );
+        }
+    }
 
     // 5. Reset per-life typed progression fields on the heir and transfer eligible beasts (`session_succession.gd:1737-1806`).
     let max_inherit_realm = (heir_realm + 1).clamp(0, 4);
@@ -382,13 +461,7 @@ pub fn settle_heir_estate_ex(
             existing_heir_beasts.push(raw_id.to_owned());
         }
     }
-    let bonus_slots = db
-        .people
-        .get(new_pid)
-        .and_then(|h| h.extras.get("bonus_beast_slots").and_then(Value::as_i64))
-        .unwrap_or(0)
-        .max(0) as usize;
-    let total_slots = (1 + bonus_slots + heir_realm.max(0) as usize).max(1);
+    let total_slots = super::abode::heir_beast_slots_cap(db, new_pid, &heir_eq);
     let free_slots = total_slots.saturating_sub(existing_heir_beasts.len());
     let mut eligible_beasts: Vec<(bool, i64, i64, f64, String, PersonId)> = Vec::new();
     let mut release_beasts: Vec<PersonId> = Vec::new();
@@ -472,7 +545,7 @@ pub fn settle_heir_estate_ex(
     // 6. Inherit eligible & over-realm heirloom spirit insect colonies (`RC15-4B-P1-09`).
     super::abode::inherit_insect_colonies(db, new_pid, prev_colonies_raw, max_inherit_realm);
 
-    out
+    Ok(out)
 }
 
 fn planted_plot_index(it: &ItemRecord) -> Option<i64> {

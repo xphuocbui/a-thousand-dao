@@ -1,4 +1,23 @@
 export { EntityLink, RichMarkupText, type EntityLinkProps, type RichMarkupTextProps } from "./EntityLink.js";
+export {
+  InlineSymbol,
+  SpiritStoneAmount,
+  getAllRegisteredSymbolIds,
+  resolveEntityInlineIcon,
+  resolveSymbolIcon,
+  type InlineSymbolProps,
+  type MicroGlyphPreset,
+  type SpiritStoneAmountProps,
+  type SpiritStoneDisplayMode,
+} from "./InlineSymbol.js";
+export {
+  CORE_UI_PRELOAD_URLS,
+  getWarmedImageCount,
+  isImageWarmed,
+  preloadCoreUiAssets,
+  warmImageUrls,
+  type WarmImagesOptions,
+} from "./asset_preloader.js";
 export { ItemCardView, type ItemCardViewProps } from "./ItemCardView.js";
 export { PlaceLandPlate, type PlaceLandPlateProps } from "./PlaceLandPlate.js";
 export { FocusComparison, type ComparisonMetricRow, type ComparisonSubject, type FocusComparisonProps } from "./FocusComparison.js";
@@ -8,11 +27,13 @@ export { BuildPreflightStrip, type BuildPreflightStripProps, type PreflightBadge
 export { PlaceholderArt, type PlaceholderArtProps } from "./PlaceholderArt.js";
 export { VirtualList, type VirtualListProps } from "./VirtualList.js";
 export {
+  NAMED_ITEM_ICON_SET,
   PLACE_ART_COUNT,
   RARITY_RIBBON_URL,
   REALM_FRAME_APERTURES,
   WATERMARK_BAGUA_URL,
   isDocumentColorblind,
+  isElementColorblindFallback,
   useDocumentColorblind,
   realmApertureInsetStyle,
   resolveBannerArt,

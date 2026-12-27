@@ -474,7 +474,13 @@ pub(super) fn compute_power_score_with_regs(
         .places
         .iter()
         .filter(|(_, pl)| {
-            pl.holder.as_ref().and_then(Value::as_str) == Some(sect_str.as_str())
+            pl.hidden != Some(true)
+                && pl
+                    .site
+                    .as_ref()
+                    .and_then(Value::as_object)
+                    .is_some_and(|m| !m.is_empty())
+                && pl.holder.as_ref().and_then(Value::as_str) == Some(sect_str.as_str())
                 && pl
                     .extras
                     .get("status")
@@ -486,7 +492,7 @@ pub(super) fn compute_power_score_with_regs(
         .great_projects
         .values()
         .filter(|gp| {
-            gp.founder_sect_id.as_deref() == Some(sect_str.as_str())
+            sim_world::provinces::great_projects::paying_sect(db, gp) == Some(sect_id)
                 && sim_world::provinces::is_gp_complete_active(gp)
         })
         .count() as f64;
@@ -501,14 +507,14 @@ pub(super) fn compute_power_score_with_regs(
                 .and_then(Value::as_f64)
                 .unwrap_or(0.0)
         });
-    let war_wins = super::telemetry::count_recent_war_wins_20y(db, &sect_str, ledgers)
+    let war_wins = super::metrics::count_recent_war_wins_20y(db, &sect_str, ledgers)
         .unwrap_or_else(|| {
             sect_opt
                 .and_then(|s| s.extras.get("war_wins"))
                 .and_then(Value::as_f64)
                 .unwrap_or(0.0)
         });
-    let dyn_renown = super::telemetry::sum_lineage_renown_for_sect(db, &sect_str, ledgers)
+    let dyn_renown = super::metrics::sum_lineage_renown_for_sect(db, &sect_str, ledgers)
         .unwrap_or_else(|| {
             sect_opt
                 .and_then(|s| s.extras.get("renown"))
@@ -551,6 +557,17 @@ pub fn compute_coalition_friction_ex(
     )
 }
 
+/// Inputs for [`compute_coalition_friction_full`] keeping `overext_ten` and `r1_ten` distinct
+/// (`RC16-4B-P2-17`, oracle `dynamic_ages_engine.gd:1058-1071`).
+pub(super) struct CoalitionInput {
+    pub score_1: f64,
+    pub score_2: f64,
+    pub r1_region_share: f64,
+    pub overext_ten: i64,
+    pub r1_ten: i64,
+    pub st_war: f64,
+}
+
 /// Full Formula C including turbulent/cataclysmic `st_war > 1.3 && rho > 1.25` anti-monopoly
 /// coalition boost (`dynamic_ages_engine.gd:1077-1084`, `RC15-4B-P3-08`).
 #[must_use]
@@ -562,7 +579,28 @@ pub fn compute_coalition_friction_with_war_mult(
     st_war: f64,
     cfg: &DynamicAgesConfig,
 ) -> CoalitionTerms {
-    let rho = score_1 / score_2.max(1.0);
+    compute_coalition_friction_full(
+        &CoalitionInput {
+            score_1,
+            score_2,
+            r1_region_share,
+            overext_ten: overext_tenure_years,
+            r1_ten: overext_tenure_years,
+            st_war,
+        },
+        cfg,
+    )
+}
+
+/// Exact oracle Formula C keeping `overext_ten` and `r1_ten` separate (`RC16-4B-P2-17`):
+/// `r1_ten >= thr` can activate `overextended` alongside `r1_region_share > share_thr`, while
+/// `ten_mult` scales strictly from `overext_ten`.
+#[must_use]
+pub(super) fn compute_coalition_friction_full(
+    input: &CoalitionInput,
+    cfg: &DynamicAgesConfig,
+) -> CoalitionTerms {
+    let rho = input.score_1 / input.score_2.max(1.0);
     let base_active = rho > cfg.hegemony_ratio_threshold;
     let mut cf = if base_active {
         (gmath::roundf(cfg.coalition_friction_slope * (rho - cfg.hegemony_ratio_threshold)) as i64)
@@ -573,28 +611,31 @@ pub fn compute_coalition_friction_with_war_mult(
     };
     let base_pact_b = cfg.coalition_pact_bonus.max(0.0);
     let mut pact_val = if base_active { base_pact_b } else { 0.0 };
+    let overext_ten = input.overext_ten.max(0);
+    let r1_ten = input.r1_ten.max(0);
     let overextended = rho >= cfg.hegemon_overext_ratio
-        || (r1_region_share > cfg.hegemon_overext_region_share
+        || (input.r1_region_share > cfg.hegemon_overext_region_share
             && cfg.hegemon_overext_tenure_years > 0
-            && overext_tenure_years >= cfg.hegemon_overext_tenure_years);
+            && (overext_ten >= cfg.hegemon_overext_tenure_years
+                || r1_ten >= cfg.hegemon_overext_tenure_years));
     let cap_oe = cfg
         .hegemon_overext_friction_cap
         .max(cfg.coalition_friction_cap) as f64;
     if overextended {
         let thr = cfg.hegemon_overext_tenure_years.max(1) as f64;
-        let ten_mult = if overext_tenure_years >= cfg.hegemon_overext_tenure_years {
+        let ten_mult = if overext_ten >= cfg.hegemon_overext_tenure_years {
             1.25
         } else {
-            1.0 + gmath::clamp_f64(overext_tenure_years.max(0) as f64 / thr, 0.0, 1.0) * 0.25
+            1.0 + gmath::clamp_f64(overext_ten as f64 / thr, 0.0, 1.0) * 0.25
         };
-        let share_excess = (r1_region_share - cfg.hegemon_overext_region_share).max(0.0);
+        let share_excess = (input.r1_region_share - cfg.hegemon_overext_region_share).max(0.0);
         let extra = (cfg.hegemon_overext_extra_friction.max(0.0) + share_excess * 40.0) * ten_mult;
         cf = (cf + extra).min(cap_oe);
         pact_val = pact_val.max(base_pact_b) * 1.25;
     }
-    let turbulent_boost = st_war.is_finite() && st_war > 1.3 && rho > 1.25;
+    let turbulent_boost = input.st_war.is_finite() && input.st_war > 1.3 && rho > 1.25;
     if turbulent_boost {
-        let boost = 1.0 + gmath::clamp_f64((st_war - 1.3) * 1.25, 0.0, 0.90);
+        let boost = 1.0 + gmath::clamp_f64((input.st_war - 1.3) * 1.25, 0.0, 0.90);
         let base_cf = cf.max(gmath::roundf(cfg.coalition_friction_slope * (rho - 1.25)));
         cf = (base_cf * boost).max(12.0).min(cap_oe);
         pact_val = pact_val.max(base_pact_b * 1.40);

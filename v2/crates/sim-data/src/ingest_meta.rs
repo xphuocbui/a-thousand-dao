@@ -20,14 +20,15 @@ use crate::defs_world::{
     ProvinceBuildingsDef, StartingGreatProjectDef,
 };
 use crate::ingest_util::{
-    opt_bool, opt_dataval, opt_dataval_map, opt_dataval_vec, opt_f64_vec, opt_str_or_vec_non_empty,
-    opt_u32_vec, parse_f64_map_clean, parse_i32_map, parse_str_map, parse_str_vec_map,
-    strip_doc_map, strip_doc_omit_map,
+    opt_bool, opt_dataval, opt_dataval_map, opt_dataval_map_ordered, opt_dataval_vec, opt_f64_vec,
+    opt_opt_nonneg_f32, opt_str_or_vec_non_empty, opt_u32_vec, parse_f64_map_clean, parse_i32_map,
+    parse_str_map, parse_str_vec_map, strip_doc_omit_map, strip_doc_omit_map_ordered,
 };
+use crate::loader::OrderedKeyTree;
 use crate::registry::GameData;
 use crate::registry_ingest::{
-    opt_f64, opt_opt_nonneg_f64, opt_str, opt_str_vec, opt_u32, req_array, req_non_empty_str,
-    req_object, req_strict_u32, req_u32,
+    opt_f64, opt_str, opt_str_vec, opt_u32, req_array, req_non_empty_str, req_object,
+    req_strict_u32, req_u32,
 };
 
 /// Parses `traits.json` across all list categories WITH full modifiers, exclusions,
@@ -53,8 +54,7 @@ pub fn ingest_traits_full(data: &mut GameData, value: &Value) -> SimResult<()> {
             let opposed = opt_str_or_vec_non_empty(t, "opposed");
             let tags = opt_dataval(t, "tags");
             let fields = strip_doc_omit_map(t, &["id", "name", "name_vi", "weight"]);
-            let weight = opt_opt_nonneg_f64(t, "weight", &format!("traits.{cat}['{id}']"))?
-                .map(|v| v as f32);
+            let weight = opt_opt_nonneg_f32(t, "weight", &format!("traits.{cat}['{id}']"))?;
             let def_id = data.traits.try_intern_unique(
                 key,
                 TraitDef {
@@ -379,6 +379,7 @@ pub fn parse_cast_ratings(value: &Value) -> SimResult<CastRatingsDef> {
         schema_version: req_strict_u32(value, "schema_version", "cast_ratings")?,
         data_version: opt_str(value, "data_version"),
         asset_digest: opt_str(value, "asset_digest"),
+        computed_asset_digest: String::new(),
         world_history_version: opt_str(value, "world_history_version"),
         world_data_version: req_strict_u32(value, "world_data_version", "cast_ratings")?,
         count: req_u32(value, "count", "cast_ratings")?,
@@ -518,19 +519,22 @@ pub fn parse_map_resources(value: &Value) -> MapResourcesDef {
 
 /// Parses `map_works.json` (replaces `include_str!` in `sim-world`).
 #[must_use]
-pub fn parse_map_works(value: &Value) -> MapWorksDef {
+pub fn parse_map_works(value: &Value, order: Option<&OrderedKeyTree>) -> MapWorksDef {
     MapWorksDef {
-        works: opt_dataval_map(value, "works"),
-        config: strip_doc_omit_map(value, &["schema_version", "works"]),
+        works: opt_dataval_map_ordered(value, order, "works"),
+        config: strip_doc_omit_map_ordered(value, order, &["schema_version", "works"]),
     }
 }
 
 /// Parses `province_buildings.json` (replaces `include_str!` in `sim-world`).
 #[must_use]
-pub fn parse_province_buildings(value: &Value) -> ProvinceBuildingsDef {
+pub fn parse_province_buildings(
+    value: &Value,
+    order: Option<&OrderedKeyTree>,
+) -> ProvinceBuildingsDef {
     ProvinceBuildingsDef {
-        kinds: opt_dataval_map(value, "kinds"),
-        config: strip_doc_omit_map(value, &["schema_version", "kinds"]),
+        kinds: opt_dataval_map_ordered(value, order, "kinds"),
+        config: strip_doc_omit_map_ordered(value, order, &["schema_version", "kinds"]),
     }
 }
 
@@ -550,6 +554,11 @@ pub fn parse_great_projects(value: &Value) -> SimResult<GreatProjectsDef> {
         "key", "name", "name_en", "name_vi", "desc", "desc_en", "desc_vi", "stages", "perk",
     ];
     for (k, v) in obj {
+        if !v.is_object() {
+            return Err(SimError::Invariant {
+                reason: format!("great_projects.kinds['{k}'] must be a JSON object"),
+            });
+        }
         kinds.try_intern_unique(
             k.clone(),
             GreatProjectKindDef {
@@ -595,8 +604,13 @@ pub fn parse_great_projects(value: &Value) -> SimResult<GreatProjectsDef> {
 }
 
 /// Stores one presentation/UI/audio config stem into [`PresentationConfigsDef`].
-pub fn ingest_presentation(dst: &mut PresentationConfigsDef, stem: &str, value: &Value) {
-    let cleaned = strip_doc_map(value);
+pub fn ingest_presentation(
+    dst: &mut PresentationConfigsDef,
+    stem: &str,
+    value: &Value,
+    order: Option<&OrderedKeyTree>,
+) {
+    let cleaned = strip_doc_omit_map_ordered(value, order, &["schema_version"]);
     match stem {
         "audio_config" => dst.audio_config = cleaned,
         "dao_do_edge_styles" => dst.dao_do_edge_styles = cleaned,

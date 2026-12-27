@@ -12,16 +12,20 @@ use super::config_defaults::{
     crafted_alpha_p, crafted_c_lo, crafted_delta_p, crafted_half, crafted_twentieth,
     default_auction_resale_barter_cap, default_auction_resale_lock_seasons, default_barter_bid_cap,
     default_buy_disc_asym, default_buy_disc_half, default_ch_max, default_ch_step,
-    default_crafted_fill_tol, default_crafted_tp_by_realm, default_crafted_v_lo, default_d_reach,
-    default_eval_half, default_f_buy_floor, default_f_sell_ceil, default_fodder_mult_base,
+    default_crafted_fill_tol, default_crafted_tp_by_realm, default_crafted_v_lo,
+    default_d_min_share, default_d_reach, default_demand_mix, default_eval_half,
+    default_f_buy_floor, default_f_sell_ceil, default_fodder_mult_base,
     default_fodder_mult_collector_bonus, default_goods_eta, default_goods_sigma,
-    default_goods_wsh_min, default_grade2, default_lambda_road, default_linh_thach_khoang_buy,
-    default_linh_thach_khoang_sell, default_max_uses_upgrade_cap, default_phu_bao_collector_ratio,
+    default_goods_wsh_min, default_grade2, default_lambda_road, default_lambda_war,
+    default_linh_thach_khoang_buy, default_linh_thach_khoang_sell, default_macro_sub_eff,
+    default_max_uses_upgrade_cap, default_one_i64, default_phu_bao_collector_ratio,
     default_provenance_resale_cap, default_rarity3, default_rarity4, default_road_danger,
-    default_sell_bonus_asym, default_sell_bonus_half, default_sell_penalty_floor,
-    default_showcase_hold_years, default_specialty_bias, default_st_buy_step, default_st_sell_step,
-    default_storage_names_by_rarity, default_tau_array, default_tau_tile, default_tau0,
-    default_tier1, default_true, fallback_economy_config,
+    default_sell_bonus_asym, default_sell_bonus_half, default_sell_penalty_floor, default_set_w,
+    default_shortage_cooldown_seasons, default_shortage_plan_step_min,
+    default_shortage_streak_seasons, default_showcase_hold_years, default_specialty_bias,
+    default_st_buy_step, default_st_sell_step, default_storage_names_by_rarity, default_sub_floor,
+    default_tau_array, default_tau_tile, default_tau0, default_tier1, default_true,
+    fallback_economy_config,
 };
 use super::goods;
 
@@ -47,6 +51,8 @@ pub struct EconomyConfig {
     pub auction: AuctionCfg,
     #[serde(default)]
     pub grand_auctions: GrandAuctionsCfg,
+    #[serde(default)]
+    pub black_markets: BlackMarketsCfg,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -103,6 +109,8 @@ pub struct ClassesConfig {
     #[serde(default)]
     pub p_maxeff: OrdMap<String, f64>,
     pub delta: OrdMap<String, f64>,
+    #[serde(default = "default_sub_floor")]
+    pub sub_floor: OrdMap<String, f64>,
     pub bmix: OrdMap<String, f64>,
 }
 
@@ -113,6 +121,8 @@ pub struct AccessCfg {
     pub d_reach: f64,
     #[serde(default = "default_lambda_road")]
     pub lambda_road: f64,
+    #[serde(default = "default_lambda_war")]
+    pub lambda_war: f64,
     #[serde(default = "default_road_danger")]
     pub road_danger: f64,
 }
@@ -127,13 +137,23 @@ pub struct SupplyCfg {
 #[derive(Debug, Clone, Deserialize)]
 pub struct DemandCfg {
     pub basket: Vec<f64>,
+    #[serde(default = "default_set_w")]
+    pub set_w: f64,
     pub goods_frac: f64,
+    #[serde(default = "default_d_min_share")]
+    pub d_min_share: f64,
+    #[serde(default = "default_demand_mix")]
+    pub mix: OrdMap<String, OrdMap<String, f64>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct PriceCfg {
     pub alpha: f64,
     pub c_short: f64,
+    #[serde(default = "default_shortage_streak_seasons")]
+    pub shortage_streak_seasons: i64,
+    #[serde(default = "default_shortage_cooldown_seasons")]
+    pub shortage_event_cooldown_seasons: i64,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -251,6 +271,10 @@ pub struct CraftedCfg {
     pub phi_p: f64,
     #[serde(default = "crafted_twentieth")]
     pub rho_ref: f64,
+    #[serde(default = "default_macro_sub_eff")]
+    pub macro_sub_eff: f64,
+    #[serde(default = "default_shortage_plan_step_min")]
+    pub shortage_plan_step_min: f64,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -341,6 +365,20 @@ pub struct GrandVenueCfg {
 pub struct GrandAuctionsCfg {
     #[serde(default)]
     pub venues: Vec<GrandVenueCfg>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct BlackMarketsCfg {
+    #[serde(default = "default_one_i64")]
+    pub thien_xu_heat_decay_per_year: i64,
+}
+
+impl Default for BlackMarketsCfg {
+    fn default() -> Self {
+        Self {
+            thien_xu_heat_decay_per_year: default_one_i64(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]

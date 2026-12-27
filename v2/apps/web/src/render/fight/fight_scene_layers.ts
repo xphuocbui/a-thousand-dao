@@ -19,8 +19,9 @@ import {
   setV3,
   type FightMeshBank,
 } from "./fight_mesh_bank.js";
+import { isStrobeFlipbookUrl } from "./archetypes.js";
 import type { Vec2 } from "./fighter_visual.js";
-import { resolveElementPalette, type Rgb } from "./palette.js";
+import { resolveElementPalette, resolveStatusAuraColorblindTint, type Rgb } from "./palette.js";
 import { resolveCompanionElement } from "./persistent_layer.js";
 import type { FightFrameState } from "./vfx_timeline.js";
 
@@ -158,9 +159,11 @@ export function applyFlipbookMeshes(
   const fbAddMat = bank.mats.get("flipbookAdd");
   const fbNormMesh = bank.meshes.get("flipbook");
   const fbNormMat = bank.mats.get("flipbook");
-  // Defensive photosensitive guard: additive flipbooks are suppressed under Calm/reducedMotion or flash cap denial.
-  const showAdd = !reducedMotion && f.flashAdmitted !== false && f.flipbook.active && f.flipbook.additive && fbTex !== null;
-  const showNorm = f.flipbook.active && !f.flipbook.additive && fbTex !== null;
+  // Defensive photosensitive guard: additive AND strobe non-additive flipbooks (`imp_*`, `t3_*`, `trib_*`) are suppressed under Calm or flash cap denial (`RC16-7B-P0-01`).
+  const strobeFlip = isStrobeFlipbookUrl(f.flipbook.url);
+  const flashGate = !reducedMotion && f.flashAdmitted !== false;
+  const showAdd = flashGate && f.flipbook.active && f.flipbook.additive && fbTex !== null;
+  const showNorm = f.flipbook.active && !f.flipbook.additive && fbTex !== null && (!strobeFlip || flashGate);
 
   if (fbAddMesh !== undefined) {
     fbAddMesh.visible = showAdd;
@@ -236,10 +239,10 @@ export function applyBoltSprites(
         psMesh.scale.set(h * asp, h, 1);
         setF(psMat, "uTime", elapsedSeconds);
         const flashAllowedF = rm < 0.5 && f.flashAdmitted !== false ? 1 : 0;
-        if (psMat.uniforms["uReducedMotion"] !== undefined) psMat.uniforms["uReducedMotion"].value = rm;
-        else psMat.uniforms["uReducedMotion"] = { value: rm };
-        if (psMat.uniforms["uFlashAllowed"] !== undefined) psMat.uniforms["uFlashAllowed"].value = flashAllowedF;
-        else psMat.uniforms["uFlashAllowed"] = { value: flashAllowedF };
+        setF(psMat, "uReducedMotion", rm);
+        setF(psMat, "uFlashAllowed", flashAllowedF);
+        setF(psMat, "uAlphaScale", flashAllowedF > 0.5 ? 0.95 : 0.45);
+        setF(psMat, "uIntensity", flashAllowedF > 0.5 ? 1.1 : 0.65);
         setV3(psMat, "uPrimaryColor", cmd.palette.mid);
         setV3(psMat, "uCoreColor", cmd.palette.core);
         setV3(psMat, "uAccentColor", cmd.palette.ink);
@@ -303,6 +306,7 @@ export function applyStatusAurasAndCompanion(
   cardScale: number,
   elapsedSeconds: number,
   reducedMotion: boolean,
+  colorblind = false,
 ): void {
   const bySide = {
     A: f.statuses.filter((s) => s.side === "A").slice(0, STATUS_AURA_POOL_PER_SIDE),
@@ -311,20 +315,22 @@ export function applyStatusAurasAndCompanion(
   for (const side of ["A", "B"] as const) {
     const base = side === "A" ? sideAPos : sideBPos;
     const list = bySide[side];
+    const sideKo = side === "A" ? f.poseA.kind === "ko" : f.poseB.kind === "ko";
     for (let i = 0; i < STATUS_AURA_POOL_PER_SIDE; i += 1) {
       const mesh = bank.statusAuraMeshes[side][i];
       const mat = bank.statusAuraMats[side][i];
       const st = list[i];
       if (mesh === undefined || mat === undefined) continue;
-      const tex = st !== undefined ? ensureTexture(st.textureUrl) : null;
-      mesh.visible = st !== undefined && tex !== null;
-      if (st !== undefined && tex !== null) {
+      const tex = !sideKo && st !== undefined ? ensureTexture(st.textureUrl) : null;
+      mesh.visible = !sideKo && st !== undefined && tex !== null;
+      if (!sideKo && st !== undefined && tex !== null) {
         if (mat.map !== tex) {
           mat.map = tex;
           mat.needsUpdate = true;
         }
         const pulse = reducedMotion ? 1 : 1 + 0.05 * Math.sin(elapsedSeconds * 2.4 + i * 1.3);
         mat.opacity = Math.min(0.72, st.intensity * 0.62);
+        setSpriteTint(mat, colorblind ? resolveStatusAuraColorblindTint(st.textureUrl || st.key) : [1, 1, 1]);
         mesh.position.set(base.x, base.y + (i - 0.5) * 0.16, 0.36 + i * 0.01);
         // Keep `512x682` portrait status aura frames upright so the empty center oval stays over the face.
         mesh.rotation.z = 0;
@@ -408,13 +414,15 @@ export function applyXianxiaAndTribulation(
   }
 
   const sealTex = trib.active ? ensureTexture(trib.sealUrl) : null;
-  bank.tribSealMesh.visible = trib.active && sealTex !== null && trib.sealOpacity > 0.01;
+  const sealAllowed = !reducedMotion && f.flashAdmitted !== false;
+  const sealOpacity = sealAllowed ? trib.sealOpacity : 0;
+  bank.tribSealMesh.visible = trib.active && sealTex !== null && sealOpacity > 0.01;
+  bank.tribSealMat.opacity = sealOpacity;
   if (bank.tribSealMesh.visible && sealTex !== null) {
     if (bank.tribSealMat.map !== sealTex) {
       bank.tribSealMat.map = sealTex;
       bank.tribSealMat.needsUpdate = true;
     }
-    bank.tribSealMat.opacity = trib.sealOpacity;
     setSpriteTint(bank.tribSealMat, mixRgb(trib.primary, trib.core, 0.35));
     bank.tribSealMesh.position.set(trib.sealX, trib.sealY, 1.80);
     bank.tribSealMesh.scale.setScalar(trib.sealScale);

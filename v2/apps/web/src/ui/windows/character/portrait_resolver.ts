@@ -27,11 +27,11 @@ export interface CharacterPortraitInput {
  * `frame_portrait_realm_0..4.png` (`320x426`) matching `illustrated.gd`.
  */
 export const REALM_FRAME_APERTURES: readonly (readonly [number, number, number, number])[] = [
-  [0.066, 0.047, 0.931, 0.948],
-  [0.084, 0.066, 0.912, 0.920],
-  [0.103, 0.110, 0.894, 0.911],
-  [0.103, 0.122, 0.894, 0.892],
-  [0.097, 0.171, 0.900, 0.901],
+  [0.05, 0.04, 0.95, 0.96],
+  [0.069, 0.053, 0.928, 0.935],
+  [0.088, 0.095, 0.91, 0.925],
+  [0.088, 0.11, 0.91, 0.908],
+  [0.08, 0.15, 0.92, 0.92],
 ];
 
 /** Returns normalized `[left, top, right, bottom]` aperture coordinates for realm index `0..=4`. */
@@ -69,10 +69,14 @@ function normalizeExplicitPortrait(raw: string | null | undefined): string | nul
   if (raw === null || raw === undefined) return null;
   const trimmed = raw.trim();
   if (trimmed.length === 0) return null;
-  if (trimmed.startsWith("res://assets/")) return `/assets/${trimmed.slice("res://assets/".length)}`;
-  if (trimmed.startsWith("/assets/") || trimmed.startsWith("http")) return trimmed;
-  if (trimmed.startsWith("portraits/")) return `/assets/${trimmed}`;
-  return null;
+  let url: string | null = null;
+  if (trimmed.startsWith("res://assets/")) url = `/assets/${trimmed.slice("res://assets/".length)}`;
+  else if (trimmed.startsWith("/assets/") || trimmed.startsWith("http")) url = trimmed;
+  else if (trimmed.startsWith("portraits/")) url = `/assets/${trimmed}`;
+  if (url === null) return null;
+  // IC-W16-M4-03: packaged desktop builds exclude superseded *__p1.webp cast portraits;
+  // always normalize saved/legacy __p1.webp paths to guaranteed-shipped base .webp.
+  return url.replace(/\/portraits\/cast\/([^/?#]+)__p1\.webp(?=($|[?#]))/i, "/portraits/cast/$1.webp");
 }
 
 function inferAttireSlug(sectId: string | null, sectName: string | null): string {
@@ -139,9 +143,6 @@ export function resolveCharacterPortraitUrl(
     if (ageRatio !== null && ageRatio >= 0.92 && manifest.castSet.has(`${nameSlug}__p2`)) {
       return `/assets/portraits/cast/${nameSlug}__p2.webp`;
     }
-    if (ageRatio !== null && ageRatio >= 0.65 && manifest.castSet.has(`${nameSlug}__p1`)) {
-      return `/assets/portraits/cast/${nameSlug}__p1.webp`;
-    }
     if (manifest.castSet.has(nameSlug)) {
       return `/assets/portraits/cast/${nameSlug}.webp`;
     }
@@ -150,7 +151,12 @@ export function resolveCharacterPortraitUrl(
   if (manifest.typeList.length === 0) return null;
   const h = stableHash(`${person.person_id}:${person.name}`);
   const rawSex = (person.sex ?? "").trim().toLowerCase();
-  const sex = rawSex === "m" || rawSex === "male" ? "m" : rawSex === "f" || rawSex === "female" ? "f" : (h % 2 === 0 ? "m" : "f");
+  const sex =
+    rawSex === "m" || rawSex === "male" || rawSex === "nam"
+      ? "m"
+      : rawSex === "f" || rawSex === "female" || rawSex === "nu" || rawSex === "nữ"
+        ? "f"
+        : (h % 2 === 0 ? "m" : "f");
   const ageBand =
     person.age < 26 && (ageRatio === null || ageRatio < 0.35)
       ? "youth"

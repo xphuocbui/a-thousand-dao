@@ -46,6 +46,7 @@ pub(super) fn apply_courtship_ties(
             .get("allow_taboo")
             .and_then(Value::as_bool)
             .unwrap_or(false);
+        let deed = td.get("deed").and_then(Value::as_bool).unwrap_or(false);
         let norm = kind.strip_prefix("pin_").unwrap_or(kind);
         if norm == "dao_lu" {
             // Enforce single/mourning/vow guards before synchronously syncing spouse fields.
@@ -66,6 +67,7 @@ pub(super) fn apply_courtship_ties(
                 allow_taboo,
                 authored: true,
                 allow_vow_break,
+                deed,
             },
         );
     }

@@ -5,7 +5,7 @@
  */
 
 import { useRef, useState } from "react";
-import type { Command, PlaceResidentSummaryDto } from "@ttd/bridge-types";
+import type { CharacterView, Command, DiscoveryClueDto, GreatProjectSummaryDto, PlaceDetailView, PlaceResidentSummaryDto } from "@ttd/bridge-types";
 import { playUiCue } from "../../audio/index.js";
 import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
 import {
@@ -15,6 +15,7 @@ import {
   SECTION_TITLE_STYLE,
   SUBTLE_LABEL_STYLE,
   dispatchWindowCommand,
+  resolveGreatProjectArt,
   uiText,
   type UiLang,
   type WindowCommandResult,
@@ -34,17 +35,24 @@ export interface PlacesDiscoverySectionProps {
   readonly placeKind: string;
   readonly playerAtPlace: boolean;
   readonly residents: readonly PlaceResidentSummaryDto[];
-  readonly clues?: readonly DiscoveryClueCard[];
+  readonly clues?: readonly (DiscoveryClueCard | DiscoveryClueDto)[];
   readonly busy: boolean;
   readonly lang: UiLang;
   readonly onResult?: (res: WindowCommandResult) => void;
   readonly onDispatch?: (cmd: Command) => Promise<WindowCommandResult>;
 }
 
+function normalizeClueEntry(c: DiscoveryClueCard | DiscoveryClueDto): DiscoveryClueCard {
+  if ("clue_id" in c) {
+    return { id: c.clue_id, label: c.text, corroborated: c.resolved };
+  }
+  return c;
+}
+
 /** Places & Discovery section exposing Search Wilds, Track Set Rumor, and Discovery Clue actions. */
 export function PlacesDiscoverySection({
   placeId,
-  placeKind,
+  placeKind: _placeKind,
   playerAtPlace,
   residents,
   clues = [],
@@ -82,7 +90,7 @@ export function PlacesDiscoverySection({
   const disabled = busy || localBusy;
   const activeClueId = (clueInputRef.current?.value ?? clueIdDraft).trim();
   const activeRumorSet = (rumorInputRef.current?.value ?? rumorSetDraft).trim();
-  const isCity = placeKind.toLowerCase().includes("city");
+  const normalizedClues = clues.map(normalizeClueEntry);
 
   return (
     <section style={SECTION_STYLE} data-testid="places-discovery-section">
@@ -91,14 +99,14 @@ export function PlacesDiscoverySection({
           <img src="/assets/icons/ui/badge_search_lens.png" alt="" width={14} height={14} />
           {uiText(lang, "Discovery & Rumors", "Khám Phá & Tin Đồn", "探索与传闻")}
         </span>
-        <span style={SUBTLE_LABEL_STYLE}>{clues.length}</span>
+        <span style={SUBTLE_LABEL_STYLE}>{normalizedClues.length}</span>
       </h3>
 
       <div style={FILTER_ROW_STYLE}>
         <button
           type="button"
           className="ttd-btn ttd-btn-compact"
-          disabled={disabled || !playerAtPlace || isCity}
+          disabled={disabled || !playerAtPlace}
           data-testid="btn-places-search-wilds"
           onClick={() => void runDiscoveryOp("search", placeId)}
         >
@@ -110,8 +118,8 @@ export function PlacesDiscoverySection({
             id="places-rumor-set-input"
             inputRef={rumorInputRef}
             className="ttd-input"
-            ariaLabel={uiText(lang, "Relic set ID to track", "Mã bộ pháp bảo theo dõi", "追踪套装编号")}
-            placeholder={uiText(lang, "Set ID (rumor)...", "Mã bộ tin đồn...", "套装编号...")}
+            ariaLabel={uiText(lang, "Relic set name or ID to track", "Tên hoặc mã bộ pháp bảo theo dõi", "追踪套装名称或编号")}
+            placeholder={uiText(lang, "Relic set name or ID...", "Tên hoặc mã bộ pháp bảo...", "输入套装名称或编号...")}
             debounceMs={60}
             onRawInput={(raw) => setRumorSetDraft(raw.trim())}
             onCommit={(v) => setRumorSetDraft(v.trim())}
@@ -149,9 +157,9 @@ export function PlacesDiscoverySection({
         </label>
       )}
 
-      {clues.length > 0 ? (
+      {normalizedClues.length > 0 ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }} data-testid="places-clue-list">
-          {clues.map((clue) => (
+          {normalizedClues.map((clue) => (
             <div
               key={clue.id}
               style={{
@@ -160,9 +168,9 @@ export function PlacesDiscoverySection({
                 justifyContent: "space-between",
                 gap: 6,
                 padding: "4px 6px",
-                borderRadius: 3,
+                borderRadius: 2,
                 border: "1px solid var(--ttd-parchment-border)",
-                backgroundColor: "var(--ttd-parchment-light)",
+                backgroundColor: "var(--ttd-row-paper)",
               }}
             >
               <span style={{ fontSize: "var(--ttd-text-caption)", color: "var(--ttd-ink-dark)" }}>
@@ -177,7 +185,7 @@ export function PlacesDiscoverySection({
                 <button
                   type="button"
                   className="ttd-btn ttd-btn-compact"
-                  disabled={disabled || clue.corroborated === true || effectiveContactId.length === 0}
+                  disabled={disabled || !playerAtPlace || clue.corroborated === true || effectiveContactId.length === 0}
                   data-testid={`btn-clue-corroborate-${clue.id}`}
                   onClick={() => void runDiscoveryOp("corroborate_discovery_clue", clue.id, effectiveContactId)}
                 >
@@ -197,34 +205,171 @@ export function PlacesDiscoverySection({
           ))}
         </div>
       ) : (
-        <div style={FILTER_ROW_STYLE}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }} data-testid="places-clue-empty-hint">
+            {uiText(
+              lang,
+              "No active clues recorded here yet — search the wilds to uncover leads.",
+              "Chưa có manh mối nào tại đây — hãy lục tìm hoang dã để phát hiện đầu mối.",
+              "此处暂无已记录线索——搜寻荒野以发掘端倪。",
+            )}
+          </div>
+          <div style={FILTER_ROW_STYLE}>
+            <UncontrolledTextInput
+              id="places-clue-id-input"
+              inputRef={clueInputRef}
+              className="ttd-input"
+              ariaLabel={uiText(lang, "Recorded discovery clue", "Manh mối đã ghi nhận", "已记录线索")}
+              placeholder={uiText(lang, "Recorded clue...", "Nhập manh mối đã biết...", "输入已知线索...")}
+              debounceMs={60}
+              onRawInput={(raw) => setClueIdDraft(raw.trim())}
+              onCommit={(v) => setClueIdDraft(v.trim())}
+            />
+            <button
+              type="button"
+              className="ttd-btn ttd-btn-compact"
+              disabled={disabled || !playerAtPlace || activeClueId.length === 0 || effectiveContactId.length === 0}
+              data-testid="btn-places-corroborate-clue"
+              onClick={() => void runDiscoveryOp("corroborate_discovery_clue", activeClueId, effectiveContactId)}
+            >
+              {uiText(lang, "Corroborate", "Đối Chiếu", "核验")}
+            </button>
+            <button
+              type="button"
+              className="ttd-btn ttd-btn-compact"
+              disabled={disabled || activeClueId.length === 0}
+              data-testid="btn-places-discard-clue"
+              onClick={() => void runDiscoveryOp("discard_discovery_clue", activeClueId)}
+            >
+              {uiText(lang, "Discard", "Hủy Bỏ", "丢弃")}
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export interface PlacesGreatProjectSectionProps {
+  readonly place: PlaceDetailView;
+  readonly matchedProject: GreatProjectSummaryDto | undefined;
+  readonly player: CharacterView | null;
+  readonly playerAtPlace: boolean;
+  readonly observerMode: boolean;
+  readonly busy: boolean;
+  readonly lang: UiLang;
+  readonly onRunAction: (action: string, amountLt: number) => Promise<void>;
+}
+
+/** Great Project Pledge / Fund / Repair / Rename panel with `needs_repair`, colocation & balance guards (`RC16-8A-P1-08`, `F04-15`). */
+export function PlacesGreatProjectSection({
+  place,
+  matchedProject,
+  player,
+  playerAtPlace,
+  observerMode,
+  busy,
+  lang,
+  onRunAction,
+}: PlacesGreatProjectSectionProps) {
+  const fundInputRef = useRef<HTMLInputElement | null>(null);
+  const renameInputRef = useRef<HTMLInputElement | null>(null);
+  const [fundAmountText, setFundAmountText] = useState("100");
+  const [renameText, setRenameText] = useState("");
+
+  const rawAmt = (fundInputRef.current?.value ?? fundAmountText).trim();
+  const parsedAmt = Number.parseFloat(rawAmt);
+  const validAmt = Number.isFinite(parsedAmt) && parsedAmt > 0;
+  const hasBalance = player === null || !validAmt || player.balance_lt >= parsedAmt;
+  const hasProject = place.great_project_id !== null;
+  const canActHere = !busy && !observerMode && hasProject && playerAtPlace;
+  const needsRepair = matchedProject?.needs_repair === true;
+  const canRename =
+    canActHere &&
+    player !== null &&
+    matchedProject !== undefined &&
+    (matchedProject.owner_player_id === player.person_id ||
+      (matchedProject.founder_sect_id !== null &&
+        matchedProject.founder_sect_id !== undefined &&
+        matchedProject.founder_sect_id === player.sect_id));
+  const cleanRename = (renameInputRef.current?.value ?? renameText).trim();
+
+  return (
+    <section style={SECTION_STYLE} data-testid="places-great-project-section">
+      <h3 style={SECTION_TITLE_STYLE}>
+        <span>{uiText(lang, "Great Project", "Đại Công Trình", "奇观工程")}</span>
+        <span style={PILL_BADGE_STYLE}>{place.great_project_id ?? uiText(lang, "Site Slot", "Địa điểm", "工程位")}</span>
+      </h3>
+      {place.great_project_id !== null && (
+        <img
+          src={resolveGreatProjectArt(
+            matchedProject?.kind ?? place.great_project_id,
+            matchedProject?.stage ?? 0,
+          )}
+          alt={matchedProject?.name ?? place.great_project_id}
+          style={{ width: "100%", height: 92, objectFit: "cover", borderRadius: 3, border: "1px solid var(--ttd-sepia-line)" }}
+        />
+      )}
+      <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+        <UncontrolledTextInput
+          id="places-fund-input"
+          inputRef={fundInputRef}
+          className="ttd-input"
+          ariaLabel={uiText(lang, "Great project funding amount", "Số Linh Thạch đóng góp công trình", "奇观工程出资额")}
+          defaultValue={fundAmountText}
+          placeholder="100"
+          debounceMs={60}
+          onDebouncedChange={(raw) => setFundAmountText(raw.trim())}
+          onCommit={(v) => setFundAmountText(v.trim())}
+        />
+        <button
+          type="button"
+          className="ttd-btn ttd-btn-compact"
+          disabled={!canActHere || !validAmt || !hasBalance}
+          data-testid="btn-great-project-pledge"
+          onClick={() => void onRunAction("pledge", parsedAmt)}
+        >
+          {uiText(lang, "Pledge", "Cam kết", "认捐")}
+        </button>
+        <button
+          type="button"
+          className="ttd-btn ttd-btn-compact ttd-btn-commit"
+          disabled={!canActHere || !validAmt || !hasBalance}
+          data-testid="btn-great-project-fund"
+          onClick={() => void onRunAction("fund", parsedAmt)}
+        >
+          {uiText(lang, "Fund", "Đóng góp", "出资")}
+        </button>
+        <button
+          type="button"
+          className="ttd-btn ttd-btn-compact"
+          disabled={!canActHere || !needsRepair || !validAmt || !hasBalance}
+          data-testid="btn-great-project-repair"
+          onClick={() => void onRunAction("repair", parsedAmt)}
+        >
+          {uiText(lang, "Repair", "Tu sửa", "修缮")}
+        </button>
+      </div>
+      {canRename && (
+        <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 4 }}>
           <UncontrolledTextInput
-            id="places-clue-id-input"
-            inputRef={clueInputRef}
+            id="places-gp-rename-input"
+            inputRef={renameInputRef}
             className="ttd-input"
-            ariaLabel={uiText(lang, "Discovery clue ID", "Mã manh mối", "线索编号")}
-            placeholder={uiText(lang, "Clue ID...", "Mã manh mối...", "线索编号...")}
+            ariaLabel={uiText(lang, "Rename Great Project", "Đổi tên Đại Công Trình", "重命名奇观工程")}
+            placeholder={uiText(lang, "New project name...", "Tên công trình mới...", "输入新工程名...")}
             debounceMs={60}
-            onRawInput={(raw) => setClueIdDraft(raw.trim())}
-            onCommit={(v) => setClueIdDraft(v.trim())}
+            onRawInput={(raw) => setRenameText(raw.trim())}
+            onCommit={(v) => setRenameText(v.trim())}
           />
           <button
             type="button"
             className="ttd-btn ttd-btn-compact"
-            disabled={disabled || activeClueId.length === 0 || effectiveContactId.length === 0}
-            data-testid="btn-places-corroborate-clue"
-            onClick={() => void runDiscoveryOp("corroborate_discovery_clue", activeClueId, effectiveContactId)}
+            disabled={busy || cleanRename.length === 0}
+            data-testid="btn-great-project-rename"
+            onClick={() => void onRunAction(`name:${cleanRename}`, 0)}
           >
-            {uiText(lang, "Corroborate", "Đối Chiếu", "核验")}
-          </button>
-          <button
-            type="button"
-            className="ttd-btn ttd-btn-compact"
-            disabled={disabled || activeClueId.length === 0}
-            data-testid="btn-places-discard-clue"
-            onClick={() => void runDiscoveryOp("discard_discovery_clue", activeClueId)}
-          >
-            {uiText(lang, "Discard", "Hủy Bỏ", "丢弃")}
+            {uiText(lang, "Rename", "Đổi Tên", "改名")}
           </button>
         </div>
       )}

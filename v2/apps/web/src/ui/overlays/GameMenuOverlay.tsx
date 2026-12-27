@@ -1,61 +1,33 @@
 /**
  * Auto-registered `game_menu` pause overlay (`zLayer: "modal"`).
  *
- * Full authentic v1 Game Menu on warm parchment + rosewood chrome:
- * - Resume, Save Slots (`save_to_slot`, `load_ttd2`/`load_from_slot`, `delete_save_slot`,
- *   Export `.ttd2`, Import `.ttd2` or legacy JSON) via `game_menu_storage.ts`
- * - Quick Audio Mute & Master/Music/SFX volume strip wired to `AudioBusEngine` + Rust settings
- * - Observer Mode toggle + Settings shortcut (`ttd:open-settings`)
- * - Help & Hotkeys + Credits tabs, Retire Peacefully, Return to Title, Desktop Quit.
- * Uses strictly painted art and CSS theme variables.
+ * 1:1 Song-Ming v1 Game Menu (`V20` M-GM-01..06) wrapped in `<RosewoodModalFrame>`:
+ * - Main page (`544px`): 150px `places/5.webp` hero banner, vertical `plaque_wood`
+ *   stack with right-aligned gold hotkeys, inset `New Game` plaque, seed/Credits/Copy Seed footer.
+ * - Subpages: `"save"`, `"load"`, `"help"`, `"credits"` with `< Back` footer navigation.
  */
 
-import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
-import type {
-  ObserverDashboardView,
-  SaveSlotDto,
-  SaveSlotsView,
-  SettingsView,
-  WorldSummaryView,
-} from "@ttd/bridge-types";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import type { ObserverDashboardView, SaveSlotDto, SaveSlotsView, WorldSummaryView } from "@ttd/bridge-types";
 import { playUiCue } from "../../audio/index.js";
 import { useSimSession } from "../hud/use_world_session.js";
 import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
-import { GameMenuAudioStrip } from "./GameMenuAudioStrip.js";
+import { RosewoodModalFrame } from "../components/RosewoodModalFrame.js";
+import { GameMenuCreditsPage } from "./GameMenuCreditsPage.js";
+import { GameMenuMainPage } from "./GameMenuMainPage.js";
 import { GameMenuSaveList } from "./GameMenuSaveList.js";
 import { useModalFocusTrap } from "./modal_focus.js";
 import {
-  ERROR_NOTICE_STYLE,
-  FILTER_ROW_STYLE,
-  NOTICE_STYLE,
-  PILL_BADGE_STYLE,
-  SECTION_STYLE,
-  SECTION_TITLE_STYLE,
-  SUBTLE_LABEL_STYLE,
-  WATERMARK_BAGUA_URL,
-  closeActiveWindowPanel,
-  dispatchWindowCommand,
-  formatNum,
-  formatSeason,
-  formatUserCommandError,
-  uiText,
-  useWindowLocale,
-  useWindowQuery,
-  type WindowCommandResult,
+  ERROR_NOTICE_STYLE, NOTICE_STYLE, PILL_BADGE_STYLE, SECTION_STYLE,
+  SECTION_TITLE_STYLE, SUBTLE_LABEL_STYLE, WATERMARK_BAGUA_URL, closeActiveWindowPanel,
+  dispatchWindowCommand, formatNum, formatSeason, formatUserCommandError, navigateToWindow,
+  uiText, useWindowLocale, useWindowQuery, type WindowCommandResult,
 } from "../components/index.js";
 import {
-  MEMORY_SLOT_STORE,
-  base64ByteLength,
-  deleteOpfsSlot,
-  downloadTtd2File,
-  fileToBase64,
-  getDesktopQuitFn,
-  isDesktopIpcAvailable,
-  listPersistedSlots,
-  nextFreeSlotId,
-  readOpfsSlot,
-  writeOpfsSlot,
+  GAME_MENU_HOTKEY_ROWS, MEMORY_SLOT_STORE, base64ByteLength, deleteOpfsSlot,
+  downloadTtd2File, fileToBase64, getDesktopQuitFn, isDesktopIpcAvailable,
+  listPersistedSlots, nextFreeSlotId, readOpfsSlot, writeOpfsSlot,
 } from "./game_menu_storage.js";
 
 export const overlay: OverlayMeta = {
@@ -63,60 +35,33 @@ export const overlay: OverlayMeta = {
   zLayer: "modal",
 };
 
-const BACKDROP_STYLE: CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  backgroundColor: "var(--ttd-backdrop)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  padding: 12,
-  zIndex: "var(--ttd-z-game-menu)",
-  pointerEvents: "auto",
-};
+type MenuPage = "menu" | "save" | "load" | "help" | "credits";
 
-const FRAME_STYLE: CSSProperties = {
-  position: "relative",
-  width: 650,
-  maxWidth: "calc(100vw - 24px)",
-  maxHeight: "calc(100vh - 34px)",
-  display: "flex",
-  flexDirection: "column",
-  borderRadius: 5,
-  border: "2px solid var(--ttd-brass-bright)",
-  backgroundColor: "var(--ttd-lacquer-deep)",
-  boxShadow: "0 16px 40px var(--ttd-shadow)",
-  overflow: "hidden",
-};
+function parseInitialPage(payload: unknown): MenuPage {
+  if (typeof payload !== "object" || payload === null) return "menu";
+  const p = (payload as { readonly page?: unknown }).page;
+  if (p === "save" || p === "load" || p === "help" || p === "credits") return p;
+  return "menu";
+}
 
-const HOTKEY_ROWS: ReadonlyArray<readonly [string, string, string, string]> = [
-  ["C / I / S", "Character / Items / Sect", "Nhân vật / Hành trang / Tông môn", "人物 / 行囊 / 宗门"],
-  ["P / V / M", "Places / Provinces / Market", "Địa điểm / Châu quận / Phường thị", "地点 / 州郡 / 坊市"],
-  ["R / J / N", "Relationships / Quests / News", "Nhân duyên / Nhiệm vụ / Tin tức", "关系 / 任务 / 消息"],
-  ["K / L / X", "Rankings / World Legends / Codex", "Xếp hạng / Truyền kỳ / Điển tịch", "排行 / 世间传说 / 图鉴"],
-  ["D", "Dao Do Constellation & 301-Way", "Đạo Đồ & Tam Bách Nhất Đạo", "道图与三百一道"],
-  ["A / U / F / T", "Abode / Auction / Refining / Talismans", "Động phủ / Đấu giá / Luyện bảo / Phù lục", "洞府 / 拍卖 / 炼宝 / 符箓"],
-  ["B / E / O", "Beasts / Economy / Outliner", "Linh thú / Kinh tế / Sổ ghi nhớ", "灵兽 / 经济 / 速览"],
-  ["G", "God Mode (Observer Mode)", "Thiên Đạo (Quan Sát)", "天道权能（观想模式）"],
-  ["Q / F2", "Inspect tooltip on selected focus", "Xem chú giải mục đang chọn", "查看当前焦点提示"],
-  ["F1 / Esc", "Wiki / Unwind or Game Menu", "Bách khoa / Đóng tầng hoặc Thực đơn", "百科 / 返回或菜单"],
-];
-
-type MenuTab = "saves" | "help" | "credits";
-
-function GameMenuOverlay({ onClose }: OverlayProps) {
+function GameMenuOverlay({ payload, onClose }: OverlayProps) {
   const lang = useWindowLocale();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   useModalFocusTrap(dialogRef);
   const { postCommand, openOverlay, closeOverlay, activeOverlays } = useSimSession();
-  const [tab, setTab] = useState<MenuTab>("saves");
+  const [page, setPage] = useState<MenuPage>(() => parseInitialPage(payload));
   const desktopMode = isDesktopIpcAvailable();
   const [localSlots, setLocalSlots] = useState<readonly SaveSlotDto[]>(() =>
     desktopMode ? [] : Array.from(MEMORY_SLOT_STORE.values()).map((r) => r.slot),
   );
   const [busy, setBusy] = useState(false);
   const [confirmRetire, setConfirmRetire] = useState(false);
-  const [confirmSlotAction, setConfirmSlotAction] = useState<{ readonly kind: "overwrite" | "delete" | "load"; readonly slotId: string } | null>(null);
+  const [confirmDetach, setConfirmDetach] = useState(false);
+  const [copiedSeed, setCopiedSeed] = useState(false);
+  const [confirmSlotAction, setConfirmSlotAction] = useState<{
+    readonly kind: "overwrite" | "delete" | "load";
+    readonly slotId: string;
+  } | null>(null);
   const [status, setStatus] = useState<WindowCommandResult | null>(null);
   const labelRef = useRef<HTMLInputElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -127,7 +72,6 @@ function GameMenuOverlay({ onClose }: OverlayProps) {
     "menu_world_summary",
     { kind: "world_summary" },
   );
-  const settingsQuery = useWindowQuery<SettingsView & { readonly kind: "settings" }>("menu_settings", { kind: "settings" });
   const obsQuery = useWindowQuery<ObserverDashboardView & { readonly kind: "observer_dashboard" }>(
     "menu_observer_state",
     { kind: "observer_dashboard" },
@@ -143,9 +87,7 @@ function GameMenuOverlay({ onClose }: OverlayProps) {
     void listPersistedSlots().then((persisted) => {
       if (active) setLocalSlots(persisted);
     });
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, []);
 
   const handleSaveSlot = async (explicitSlotId?: string): Promise<void> => {
@@ -178,10 +120,7 @@ function GameMenuOverlay({ onClose }: OverlayProps) {
         };
         const writeRes = await writeOpfsSlot(slotId, reply.ttd2_base64, meta);
         if (!isDesktopIpcAvailable() && writeRes.ok) {
-          MEMORY_SLOT_STORE.set(slotId, {
-            base64: reply.ttd2_base64,
-            slot: meta,
-          });
+          MEMORY_SLOT_STORE.set(slotId, { base64: reply.ttd2_base64, slot: meta });
         }
         await refreshLocalList();
         if (!writeRes.ok) {
@@ -201,12 +140,9 @@ function GameMenuOverlay({ onClose }: OverlayProps) {
           return;
         }
         playUiCue("save_ok");
+        if (labelRef.current !== null) labelRef.current.value = "";
         const whereLabel =
-          writeRes.backend === "desktop"
-            ? " (Desktop)"
-            : writeRes.backend === "localStorage"
-              ? " (localStorage)"
-              : "";
+          writeRes.backend === "desktop" ? " (Desktop)" : writeRes.backend === "localStorage" ? " (localStorage)" : "";
         setStatus({
           ok: true,
           message: uiText(
@@ -241,9 +177,16 @@ function GameMenuOverlay({ onClose }: OverlayProps) {
     try {
       const diskBase64 = await readOpfsSlot(slotId);
       const base64 = diskBase64 ?? (isDesktopIpcAvailable() ? null : (MEMORY_SLOT_STORE.get(slotId)?.base64 ?? null));
-      const reply = base64 !== null
-        ? await postCommand({ kind: "load_ttd2", base64_bytes: base64 })
-        : await postCommand({ kind: "load_from_slot", slot_id: slotId });
+      if (base64 === null) {
+        playUiCue("refusal");
+        setStatus({
+          ok: false,
+          message: uiText(lang, "No saved bytes found for this slot.", "Không tìm thấy dữ liệu lưu cho ô này.", "未找到该槽位的存档数据。"),
+          errorCode: "host_storage_required",
+        });
+        return;
+      }
+      const reply = await postCommand({ kind: "load_ttd2", base64_bytes: base64 });
       if (reply.kind === "world_summary") {
         playUiCue("save_ok");
         closeActiveWindowPanel();
@@ -303,11 +246,7 @@ function GameMenuOverlay({ onClose }: OverlayProps) {
       query.refetch();
       if (!delRes.ok) {
         playUiCue("refusal");
-        setStatus({
-          ok: false,
-          message: delRes.error ?? uiText(lang, `Failed to delete ${slotId}.`, `Không thể xóa ${slotId}.`, `删除 ${slotId} 失败。`),
-          errorCode: "delete_failed",
-        });
+        setStatus({ ok: false, message: delRes.error ?? uiText(lang, `Failed to delete ${slotId}.`, `Không thể xóa ${slotId}.`, `删除 ${slotId} 失败。`), errorCode: "delete_failed" });
         return;
       }
       playUiCue("button_click");
@@ -350,17 +289,64 @@ function GameMenuOverlay({ onClose }: OverlayProps) {
     }
   };
 
+  const hasWorld = (worldQuery.data?.living_count ?? 0) > 0;
+  const hasEmbodiedPlayer =
+    worldQuery.data?.player_id !== null &&
+    worldQuery.data?.player_id !== undefined &&
+    worldQuery.data.player_id.length > 0;
+  const worldKnownEmpty = !worldQuery.loading && worldQuery.data !== null && worldQuery.data.living_count <= 0;
+  const playthroughEnded = worldQuery.data?.playthrough_status === "ended";
+  const canMutateWorld = hasWorld && !playthroughEnded && !busy;
+
   const handleToggleObserver = async (): Promise<void> => {
     const cur = Boolean(obsQuery.data?.observer_mode);
     setBusy(true);
     const res = await dispatchWindowCommand({ kind: "set_observer_mode", enabled: !cur, detach: false });
     setBusy(false);
+    setStatus(
+      res.ok && !cur && hasEmbodiedPlayer
+        ? { ok: true, errorCode: null, message: uiText(lang, "Observer Peek: ON (read-only) — Detach to Observer View to advance seasons.", "Quan Sát Tạm: BẬT (chỉ đọc) — Tách sang Quan Sát để qua mùa.", "观想预览：开（只读）——脱离角色后方可推进季节。") }
+        : res,
+    );
+    if (res.ok) { playUiCue("button_click"); obsQuery.refetch(); }
+    else playUiCue("refusal");
+  };
+
+  const handleDetachObserver = async (): Promise<void> => {
+    if (!confirmDetach) { setConfirmDetach(true); return; }
+    setConfirmDetach(false);
+    setBusy(true);
+    const res = await dispatchWindowCommand({ kind: "set_observer_mode", enabled: true, detach: true });
+    setBusy(false);
     setStatus(res);
-    if (res.ok) {
-      playUiCue("button_click");
-      obsQuery.refetch();
-    } else {
+    if (res.ok) { playUiCue("button_click"); obsQuery.refetch(); worldQuery.refetch(); onClose(); }
+    else playUiCue("refusal");
+  };
+
+  const handleRetire = async (): Promise<void> => {
+    if (!confirmRetire) { setConfirmRetire(true); return; }
+    setConfirmRetire(false);
+    setBusy(true);
+    try {
+      const reply = await postCommand({ kind: "end_playthrough", retire_peacefully: true });
+      if (reply.kind === "action_ack") {
+        setStatus({ ok: true, message: reply.message, errorCode: null });
+        onClose();
+      } else if (reply.kind === "error") {
+        playUiCue("refusal");
+        const msg = reply.error.code === "not_at_pinnacle"
+          ? uiText(lang, "Reach Deity Transformation pinnacle before retiring peacefully.", "Cần đạt Hóa Thần Đại Viên Mãn để ẩn cư.", "需达到化神大圆满方可退隐。")
+          : reply.error.message;
+        setStatus({ ok: false, message: msg, errorCode: reply.error.code });
+      } else if (reply.kind === "sim_fault") {
+        playUiCue("refusal");
+        setStatus({ ok: false, message: reply.reason, errorCode: "sim_fault" });
+      }
+    } catch (err: unknown) {
       playUiCue("refusal");
+      setStatus({ ok: false, message: err instanceof Error ? err.message : String(err), errorCode: "retire_failed" });
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -370,16 +356,23 @@ function GameMenuOverlay({ onClose }: OverlayProps) {
     if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("ttd:open-settings"));
   };
 
-  const hasWorld = (worldQuery.data?.living_count ?? 0) > 0;
-  const worldKnownEmpty = !worldQuery.loading && worldQuery.data !== null && worldQuery.data.living_count <= 0;
-  const playthroughEnded = worldQuery.data?.playthrough_status === "ended";
-  const canMutateWorld = hasWorld && !playthroughEnded && !busy;
   const handleResumeOrClose = (): void => {
     onClose();
     if (worldKnownEmpty && !activeOverlays.some((o) => o.id === "title_new_game")) {
       openOverlay("title_new_game");
     }
   };
+
+  const activeSeed = query.data?.active_seed ?? "7";
+  const handleCopySeed = (): void => {
+    if (typeof navigator !== "undefined" && navigator.clipboard !== undefined) {
+      void navigator.clipboard.writeText(activeSeed).catch(() => undefined);
+    }
+    playUiCue("button_click");
+    setCopiedSeed(true);
+    window.setTimeout(() => setCopiedSeed(false), 1600);
+  };
+
   const localIdSet = new Set(localSlots.map((s) => s.slot_id));
   const memoryKeySet = desktopMode ? new Set<string>() : new Set(MEMORY_SLOT_STORE.keys());
   const mergedSlots = new Map<string, SaveSlotDto>();
@@ -388,72 +381,104 @@ function GameMenuOverlay({ onClose }: OverlayProps) {
   }
   for (const s of localSlots) {
     const existing = mergedSlots.get(s.slot_id);
-    // Never allow a 0-byte orphan OPFS record to overwrite valid server metadata (`RC608-P1-15`).
     if (existing !== undefined && existing.byte_len > 0 && s.byte_len === 0) continue;
     mergedSlots.set(s.slot_id, s);
   }
   const slotList = Array.from(mergedSlots.values()).sort((a, b) =>
     a.slot_id.localeCompare(b.slot_id, undefined, { numeric: true }),
   );
-  const curSettings = settingsQuery.data;
   const obsActive = Boolean(obsQuery.data?.observer_mode);
+  const year = worldQuery.data?.year ?? 0;
+  const seasonText = formatSeason(worldQuery.data?.season ?? 0, lang);
+
+  const pageTitle =
+    page === "save"
+      ? uiText(lang, "Save game", "Lưu trò chơi", "保存游戏")
+      : page === "load"
+        ? uiText(lang, "Load game", "Tải trò chơi", "读取存档")
+        : page === "help"
+          ? uiText(lang, "Hotkeys & Navigation", "Phím tắt & Điều hướng", "快捷键与导航")
+          : page === "credits"
+            ? uiText(lang, "Credits & Licenses", "Thông tin & Giấy phép", "制作名单与许可")
+            : uiText(lang, "Game menu", "Thực đơn trò chơi", "游戏菜单");
+
+  const sceneSlot =
+    page === "menu" ? (
+      <img
+        src="/assets/art/places/5.webp"
+        alt={uiText(lang, "Mountain sanctuary wall", "Sơn môn cổ đạo", "仙山古道")}
+        style={{ width: "100%", height: 150, objectFit: "cover", objectPosition: "50% 35%", display: "block" }}
+      />
+    ) : undefined;
+
+  const footerNode = (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, width: "100%" }}>
+      {page !== "menu" ? (
+        <button
+          type="button"
+          className="ttd-v1-footer-btn"
+          disabled={busy}
+          data-testid="btn-game-menu-back"
+          onClick={() => { playUiCue("tab_switch"); setPage("menu"); }}
+        >
+          {uiText(lang, "Back", "Quay lại", "返回")}
+        </button>
+      ) : null}
+      <div style={{ flex: 1, minWidth: 0, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", lineHeight: 1.35 }}>
+        {uiText(
+          lang,
+          `World seed ${activeSeed} · ${seasonText}, year ${year} · v2.0.0`,
+          `Hạt giống ${activeSeed} · ${seasonText}, năm ${year} · v2.0.0`,
+          `世界种子 ${activeSeed} · ${seasonText}，第 ${year} 年 · v2.0.0`,
+        )}
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+        {page === "menu" && (
+          <button
+            type="button"
+            className="ttd-v1-footer-btn"
+            disabled={busy}
+            data-testid="game-menu-tab-credits"
+            onClick={() => { playUiCue("tab_switch"); setPage("credits"); }}
+          >
+            {uiText(lang, "Credits & Licenses", "Thông tin & Giấy phép", "制作名单")}
+          </button>
+        )}
+        <button
+          type="button"
+          className="ttd-v1-footer-btn"
+          disabled={busy}
+          data-testid="btn-game-menu-copy-seed"
+          onClick={handleCopySeed}
+        >
+          {copiedSeed ? uiText(lang, "Copied", "Đã chép", "已复制") : uiText(lang, "Copy Seed", "Chép Seed", "复制种子")}
+        </button>
+      </div>
+    </div>
+  );
 
   return (
-    <div style={BACKDROP_STYLE} role="presentation" onClick={busy ? undefined : handleResumeOrClose} data-testid="overlay-game_menu-backdrop">
-      <div ref={dialogRef} className="ttd-kit-card-framed" style={FRAME_STYLE} role="dialog" aria-modal="true" aria-label={uiText(lang, "Game Menu", "Thực Đơn Trò Chơi", "游戏菜单")} data-testid="overlay-game_menu" onClick={(ev) => ev.stopPropagation()}>
-        <img src="/assets/ui/ornaments/corner_flourish_brass.png" alt="" aria-hidden="true" className="ttd-kit-corner-tl" />
-        <img src="/assets/ui/ornaments/corner_flourish_brass.png" alt="" aria-hidden="true" className="ttd-kit-corner-tr" />
-
-        {/* Rosewood Header */}
-        <div className="ttd-window-header" style={{ padding: "9px 14px", gap: 10 }}>
-          <span className="ttd-kit-crest-socket" style={{ width: 40, height: 40, flexShrink: 0 }}>
-            <img src="/assets/icons/ui/seal_thien_dao.png" alt="" width={26} height={26} style={{ objectFit: "contain" }} />
-          </span>
-          <h2 style={{ flex: 1, margin: 0, fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-heading)", color: "var(--ttd-gold-text)" }}>
-            {uiText(lang, "Game Menu", "Thực Đơn Trò Chơi", "游戏菜单")}
-          </h2>
-          <button type="button" className="ttd-btn ttd-btn-compact" disabled={busy} onClick={handleOpenSettings} data-testid="btn-game-menu-settings">
-            {uiText(lang, "Settings", "Cài Đặt", "设置")}
-          </button>
-          <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={busy} onClick={handleResumeOrClose} data-testid="btn-game-menu-resume">
-            {uiText(lang, "Resume", "Tiếp tục", "继续")}
-          </button>
-        </div>
-
-        {/* Warm Parchment Interior */}
-        <div className="ttd-parchment-window" style={{ position: "relative", padding: "10px 14px 14px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 9 }}>
-          <img src={WATERMARK_BAGUA_URL} alt="" aria-hidden="true" style={{ position: "absolute", right: -30, bottom: -30, width: 200, height: 200, opacity: 0.05, objectFit: "contain", pointerEvents: "none" }} />
-
-          {/* Quick Audio + Observer Strip (optimistic merged debounce + flush on unmount) */}
-          <GameMenuAudioStrip
-            lang={lang}
-            settings={curSettings}
-            obsActive={obsActive}
-            hasWorld={hasWorld && !playthroughEnded}
-            busy={busy}
-            onToggleObserver={() => void handleToggleObserver()}
+    <div ref={dialogRef}>
+      <RosewoodModalFrame
+        width={page === "credits" ? 656 : 544}
+        title={pageTitle}
+        emblemUrl="/assets/icons/ui/seal_thien_dao.png"
+        {...(sceneSlot !== undefined ? { sceneSlot } : {})}
+        footer={footerNode}
+        scrimClose={!busy}
+        {...(!busy ? { onClose: handleResumeOrClose } : {})}
+        closeTestId="btn-game-menu-close"
+        testId="overlay-game_menu"
+        backdropTestId="overlay-game_menu-backdrop"
+        zIndexVar="--ttd-z-game-menu"
+      >
+        <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 9 }}>
+          <img
+            src={WATERMARK_BAGUA_URL}
+            alt=""
+            aria-hidden="true"
+            style={{ position: "absolute", right: -24, bottom: -24, width: 180, height: 180, opacity: 0.05, objectFit: "contain", pointerEvents: "none" }}
           />
-
-          <div style={{ ...FILTER_ROW_STYLE, position: "relative", zIndex: 1 }}>
-            {([
-              ["saves", "Save / Load (TTD2)", "Lưu / Tải (TTD2)", "保存 / 读取 (TTD2)"],
-              ["help", "Help & Hotkeys", "Phím Tắt", "帮助与快捷键"],
-              ["credits", "Credits", "Thông Tin", "制作名单"],
-            ] as const).map(([id, en, vi, zh]) => (
-              <button
-                key={id}
-                type="button"
-                className={`ttd-btn ttd-btn-compact ${tab === id ? "ttd-btn-active" : ""}`}
-                data-testid={`game-menu-tab-${id}`}
-                onClick={() => {
-                  playUiCue("tab_switch");
-                  setTab(id);
-                }}
-              >
-                {uiText(lang, en, vi, zh)}
-              </button>
-            ))}
-          </div>
 
           {status !== null && (
             <div style={status.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE} role={status.ok ? "status" : "alert"} data-testid="game-menu-status">
@@ -461,25 +486,74 @@ function GameMenuOverlay({ onClose }: OverlayProps) {
             </div>
           )}
 
-          {tab === "saves" && (
+          {page === "menu" && (
+            <GameMenuMainPage
+              lang={lang}
+              busy={busy}
+              hasWorld={hasWorld}
+              hasEmbodiedPlayer={hasEmbodiedPlayer}
+              canMutateWorld={canMutateWorld}
+              obsActive={obsActive}
+              confirmRetire={confirmRetire}
+              confirmDetach={confirmDetach}
+              hasDesktopQuit={quitDesktop !== null}
+              detachTestId="btn-game-menu-detach-observer"
+              onResume={handleResumeOrClose}
+              onOpenSave={() => { playUiCue("tab_switch"); setPage("save"); }}
+              onOpenLoad={() => { playUiCue("tab_switch"); setPage("load"); }}
+              onToggleObserver={() => void handleToggleObserver()}
+              onDetachObserver={() => void handleDetachObserver()}
+              onCancelDetach={() => setConfirmDetach(false)}
+              onOpenSettings={handleOpenSettings}
+              onOpenWiki={() => { playUiCue("button_click"); onClose(); navigateToWindow("wiki"); }}
+              onOpenHelp={() => { playUiCue("tab_switch"); setPage("help"); }}
+              onRetire={() => void handleRetire()}
+              onCancelRetire={() => setConfirmRetire(false)}
+              onNewGame={() => { playUiCue("button_click"); onClose(); openOverlay("title_new_game", "", { view: "new_game" }); }}
+              onQuitDesktop={() => { if (quitDesktop !== null) quitDesktop(); }}
+            />
+          )}
+
+          {(page === "save" || page === "load") && (
             <section style={{ ...SECTION_STYLE, position: "relative", zIndex: 1 }}>
               <h3 style={SECTION_TITLE_STYLE}>
                 <span>{uiText(lang, "TTD2 Save Slots", "Ô Lưu TTD2", "TTD2 存档槽位")}</span>
                 {query.data !== null && <span style={SUBTLE_LABEL_STYLE}>{slotList.length} / {query.data.max_manual_slots}</span>}
               </h3>
-
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-                <UncontrolledTextInput id="game-menu-save-label" inputRef={labelRef} className="ttd-input" ariaLabel={uiText(lang, "Save slot label", "Nhãn ô lưu", "存档槽位名称")} placeholder={uiText(lang, "Save label...", "Tên bản lưu...", "存档备注名称...")} />
-                <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={!canMutateWorld} data-testid="btn-save-slot-new" onClick={() => void handleSaveSlot()}>
-                  {uiText(lang, "Save New Slot", "Lưu Ô Mới", "保存到新槽位")}
-                </button>
+                {page === "save" && (
+                  <>
+                    <UncontrolledTextInput
+                      id="game-menu-save-label"
+                      inputRef={labelRef}
+                      className="ttd-input"
+                      ariaLabel={uiText(lang, "Save slot label", "Nhãn ô lưu", "存档槽位名称")}
+                      placeholder={uiText(lang, "Save label...", "Tên bản lưu...", "存档备注名称...")}
+                    />
+                    <button
+                      type="button"
+                      className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                      disabled={!canMutateWorld}
+                      data-testid="btn-save-slot-new"
+                      onClick={() => void handleSaveSlot()}
+                    >
+                      {uiText(lang, "Save New Slot", "Lưu Ô Mới", "保存到新槽位")}
+                    </button>
+                  </>
+                )}
                 <input ref={fileInputRef} type="file" accept=".ttd2,.json,application/json" style={{ display: "none" }} onChange={(ev) => void handleFileImport(ev)} />
-                <button type="button" className="ttd-btn ttd-btn-compact" disabled={busy} data-testid="btn-import-legacy-json" onClick={() => fileInputRef.current?.click()}>
+                <button
+                  type="button"
+                  className="ttd-btn ttd-btn-compact"
+                  disabled={busy}
+                  data-testid="btn-import-legacy-json"
+                  onClick={() => fileInputRef.current?.click()}
+                >
                   {uiText(lang, "Import .ttd2 / JSON", "Nhập .ttd2 / JSON", "导入 .ttd2 / JSON")}
                 </button>
               </div>
-
               <GameMenuSaveList
+                mode={page}
                 slotList={slotList}
                 localIdSet={localIdSet}
                 memoryKeys={memoryKeySet}
@@ -497,11 +571,13 @@ function GameMenuOverlay({ onClose }: OverlayProps) {
             </section>
           )}
 
-          {tab === "help" && (
+          {page === "help" && (
             <section style={{ ...SECTION_STYLE, position: "relative", zIndex: 1 }}>
-              <h3 style={SECTION_TITLE_STYLE}><span>{uiText(lang, "Hotkeys & Shell Navigation", "Phím Tắt & Điều Hướng", "快捷键与界面导航")}</span></h3>
+              <h3 style={SECTION_TITLE_STYLE}>
+                <span>{uiText(lang, "Hotkeys & Shell Navigation", "Phím Tắt & Điều Hướng", "快捷键与界面导航")}</span>
+              </h3>
               <div style={{ display: "flex", flexDirection: "column", gap: 5, fontSize: "var(--ttd-text-compact)" }}>
-                {HOTKEY_ROWS.map(([key, en, vi, zh]) => (
+                {GAME_MENU_HOTKEY_ROWS.map(([key, en, vi, zh]) => (
                   <div key={key} style={{ display: "flex", justifyContent: "space-between", gap: 10, borderBottom: "1px solid var(--ttd-parchment-border)", paddingBottom: 4 }}>
                     <span style={PILL_BADGE_STYLE}>{key}</span>
                     <span style={{ color: "var(--ttd-ink-dark)", textAlign: "right" }}>{uiText(lang, en, vi, zh)}</span>
@@ -511,79 +587,9 @@ function GameMenuOverlay({ onClose }: OverlayProps) {
             </section>
           )}
 
-          {tab === "credits" && (
-            <section style={{ ...SECTION_STYLE, position: "relative", zIndex: 1 }}>
-              <h3 style={SECTION_TITLE_STYLE}><span>{uiText(lang, "Credits & Licenses", "Thông Tin Tác Phẩm & Giấy Phép", "制作名单与许可")}</span></h3>
-              <p style={{ margin: 0, fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-dark)", lineHeight: 1.55 }}>
-                {uiText(
-                  lang,
-                  "Ten Thousand Daos (Vạn Đạo) — Xianxia Grand Strategy & Life Simulation built on Rust WASM / N-API SimHost, Three.js WebGLRenderer, and React Song-Ming Rosewood Shell.",
-                  "Vạn Đạo (Ten Thousand Daos) — Trò chơi mô phỏng tu tiên đại chiến lược xây dựng trên nền tảng Rust WASM / N-API SimHost, Three.js WebGLRenderer và giao diện React Song-Ming Rosewood.",
-                  "万道 (Ten Thousand Daos) — 基于 Rust WASM / N-API SimHost、Three.js WebGLRenderer 与 React 宋明红木界面构建的修仙大战略模拟游戏。",
-                )}
-              </p>
-              <p style={{ margin: 0, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", lineHeight: 1.5 }}>
-                {uiText(
-                  lang,
-                  "Third-Party Fonts & Libraries: Literata, Cormorant Garamond, Noto Serif CJK SC, Noto Symbols 2 (SIL Open Font License 1.1); React, Three.js, Vite (MIT License).",
-                  "Phông chữ & Thư viện bên thứ ba: Literata, Cormorant Garamond, Noto Serif CJK SC, Noto Symbols 2 (Giấy phép SIL OFL 1.1); React, Three.js, Vite (Giấy phép MIT).",
-                  "第三方字体与库：Literata、Cormorant Garamond、Noto Serif CJK SC、Noto Symbols 2（SIL OFL 1.1 许可）；React、Three.js、Vite（MIT 许可）。",
-                )}
-              </p>
-            </section>
-          )}
-
-          <img src="/assets/ui/ornaments/divider_brass_filigree.png" alt="" aria-hidden="true" style={{ width: "100%", height: 8, objectFit: "contain", opacity: 0.8 }} />
-
-          <div style={{ ...FILTER_ROW_STYLE, position: "relative", zIndex: 1, justifyContent: "space-between" }}>
-            <div style={FILTER_ROW_STYLE}>
-              <button type="button" className={`ttd-btn ttd-btn-compact ${confirmRetire ? "ttd-btn-commit" : ""}`} disabled={!canMutateWorld} data-testid="btn-game-menu-retire" onClick={() => void (async () => {
-                if (!confirmRetire) { setConfirmRetire(true); return; }
-                setConfirmRetire(false);
-                setBusy(true);
-                try {
-                  const reply = await postCommand({ kind: "end_playthrough", retire_peacefully: true });
-                  if (reply.kind === "action_ack") {
-                    setStatus({ ok: true, message: reply.message, errorCode: null });
-                    onClose();
-                  } else if (reply.kind === "error") {
-                    playUiCue("refusal");
-                    const msg = reply.error.code === "not_at_pinnacle"
-                      ? uiText(lang, "Reach Deity Transformation pinnacle before retiring peacefully.", "Cần đạt Hóa Thần Đại Viên Mãn để ẩn cư.", "需达到化神大圆满方可退隐。")
-                      : reply.error.message;
-                    setStatus({ ok: false, message: msg, errorCode: reply.error.code });
-                  } else if (reply.kind === "sim_fault") {
-                    playUiCue("refusal");
-                    setStatus({ ok: false, message: reply.reason, errorCode: "sim_fault" });
-                  }
-                } catch (err: unknown) {
-                  playUiCue("refusal");
-                  setStatus({ ok: false, message: err instanceof Error ? err.message : String(err), errorCode: "retire_failed" });
-                } finally {
-                  setBusy(false);
-                }
-              })()}>
-                {confirmRetire ? uiText(lang, "Confirm Retire?", "Xác nhận ẩn cư?", "确认退隐？") : uiText(lang, "Retire Peacefully", "Ẩn Cư", "退隐归山")}
-              </button>
-              {confirmRetire && (
-                <button type="button" className="ttd-btn ttd-btn-compact" disabled={busy} onClick={() => setConfirmRetire(false)}>
-                  {uiText(lang, "Cancel", "Hủy", "取消")}
-                </button>
-              )}
-            </div>
-            <div style={FILTER_ROW_STYLE}>
-              <button type="button" className="ttd-btn ttd-btn-compact" disabled={busy} data-testid="btn-game-menu-return-title" onClick={() => { onClose(); openOverlay("title_new_game"); }}>
-                {uiText(lang, "Return to Title", "Về Màn Hình Chính", "返回标题界面")}
-              </button>
-              {quitDesktop !== null && (
-                <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={busy} data-testid="btn-game-menu-quit" onClick={() => quitDesktop()}>
-                  {uiText(lang, "Quit", "Thoát", "退出")}
-                </button>
-              )}
-            </div>
-          </div>
+          {page === "credits" && <GameMenuCreditsPage lang={lang} />}
         </div>
-      </div>
+      </RosewoodModalFrame>
     </div>
   );
 }

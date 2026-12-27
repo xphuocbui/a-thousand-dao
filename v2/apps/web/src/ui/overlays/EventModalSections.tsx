@@ -1,14 +1,15 @@
 /**
- * Extracted inline `perk_picker` and choice list sections for `EventDialogueModal.tsx`
- * so `EventDialogueModal.tsx` stays well under 600 LOC (RC508-P0-01).
+ * Extracted Event choice cards & inline perk offers for `EventDialogueModal.tsx`
+ * (`V20` M-EV-02). Adds semantic odds polarity pills (`--ttd-odds-{high,mid,low}-*`),
+ * gold `SpecialBranch` frames, lock/deadly/cost/trait badges, and zero raw `#hex`.
  * Named exports only so `overlay_registry.ts` skips this helper file.
  */
 
+import type { CSSProperties } from "react";
 import type { PendingModalPayload } from "@ttd/bridge-types";
 import {
   LIST_STACK_STYLE,
   NOTICE_STYLE,
-  PILL_BADGE_STYLE,
   RARITY_RIBBON_URL,
   humanizeSlug,
   uiText,
@@ -18,6 +19,61 @@ import { parseHintChips, resolveWireChoiceId } from "./event_modal_helpers.js";
 
 type EventPayload = Extract<PendingModalPayload, { readonly kind: "event" }>;
 type PerkPayload = Extract<PendingModalPayload, { readonly kind: "perk_picker" }>;
+
+type ChipKind = "odds_high" | "odds_mid" | "odds_low" | "special" | "cost" | "lock" | "neutral";
+
+function classifyHintChip(chip: string): ChipKind {
+  const pctMatch = /(\d{1,3})\s*%/.exec(chip);
+  if (pctMatch !== null) {
+    const pct = Number.parseInt(pctMatch[1] ?? "0", 10);
+    if (pct >= 70) return "odds_high";
+    if (pct >= 40) return "odds_mid";
+    return "odds_low";
+  }
+  const lower = chip.toLowerCase();
+  if (/deadly|lethal|fatal|death|danger|nguy|chết|致命|危险/.test(lower)) return "odds_low";
+  if (/lock|require|hidden|need|cần|khóa|需|锁定/.test(lower)) return "lock";
+  if (/way|dao|trait|root|special|đạo|thiên phú|linh căn|大道|特质|灵根/.test(lower)) return "special";
+  if (/-\d|cost|spend|pay|lt|stone|tốn|linh thạch|消耗|灵石/.test(lower)) return "cost";
+  return "neutral";
+}
+
+function chipStyle(kind: ChipKind): CSSProperties {
+  const base: CSSProperties = {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 4,
+    padding: "1px 7px",
+    borderRadius: 2,
+    border: "1px solid var(--ttd-sepia-line)",
+    fontSize: "var(--ttd-text-xs)",
+    fontWeight: 700,
+    lineHeight: 1.35,
+  };
+  if (kind === "odds_high") {
+    return { ...base, backgroundColor: "var(--ttd-odds-high-bg)", color: "var(--ttd-odds-high-fg)", borderColor: "var(--ttd-odds-high-fg)" };
+  }
+  if (kind === "odds_mid" || kind === "cost") {
+    return { ...base, backgroundColor: "var(--ttd-odds-mid-bg)", color: "var(--ttd-odds-mid-fg)", borderColor: "var(--ttd-brass-line)" };
+  }
+  if (kind === "odds_low") {
+    return { ...base, backgroundColor: "var(--ttd-odds-low-bg)", color: "var(--ttd-odds-low-fg)", borderColor: "var(--ttd-odds-low-fg)" };
+  }
+  if (kind === "special") {
+    return { ...base, backgroundColor: "var(--ttd-lacquer-bg)", color: "var(--ttd-gold-tab)", borderColor: "var(--ttd-brass-bright)" };
+  }
+  if (kind === "lock") {
+    return { ...base, backgroundColor: "var(--ttd-parchment-well)", color: "var(--ttd-ink-muted)", borderColor: "var(--ttd-parchment-border)" };
+  }
+  return { ...base, backgroundColor: "var(--ttd-parchment-base)", color: "var(--ttd-ink-gilt)" };
+}
+
+function chipIcon(kind: ChipKind): string | null {
+  if (kind === "odds_low") return "/assets/icons/ui/status_warn.png";
+  if (kind === "lock") return "/assets/icons/ui/status_lock.png";
+  if (kind === "special") return "/assets/icons/ui/badge_star_dao.png";
+  return null;
+}
 
 function perkRarityBorder(rarity: string): string {
   switch (rarity.toLowerCase()) {
@@ -35,6 +91,7 @@ function perkRarityBorder(rarity: string): string {
   }
 }
 
+/** v1-calibrated Event choices stack with semantic odds pills & SpecialBranch highlights. */
 export function EventChoicesList({
   payload,
   lang,
@@ -60,62 +117,86 @@ export function EventChoicesList({
       )}
       {payload.choices.map((ch, idx) => {
         const chips = parseHintChips(ch.hint);
+        const classified = chips.map((chip) => ({ chip, kind: classifyHintChip(chip) }));
+        const isSpecialBranch = classified.some((c) => c.kind === "special");
         const wireChoiceId = resolveWireChoiceId(ch.choice_id, idx);
+
         return (
           <button
             key={`${wireChoiceId}-${idx}`}
             type="button"
-            className="ttd-btn"
+            className={ch.disabled ? "ttd-parchment-disabled" : "ttd-v1-inset"}
             disabled={busy || ch.disabled}
             style={{
+              width: "100%",
               textAlign: "left",
               display: "flex",
               alignItems: "flex-start",
               gap: 10,
               padding: "9px 11px",
-              borderRadius: 4,
-              border: ch.disabled ? "1px solid var(--ttd-parchment-border)" : "1.5px solid var(--ttd-sepia-line)",
-              backgroundColor: ch.disabled ? "var(--ttd-parchment-recess)" : "var(--ttd-parchment-light)",
+              borderRadius: 2,
+              border: ch.disabled
+                ? "1px solid var(--ttd-sepia-line)"
+                : isSpecialBranch
+                  ? "2px solid var(--ttd-brass-bright)"
+                  : "1.5px solid var(--ttd-sepia-line)",
+              backgroundColor: ch.disabled
+                ? undefined
+                : isSpecialBranch
+                  ? "var(--ttd-row-paper-sel)"
+                  : "var(--ttd-row-paper)",
+              cursor: busy || ch.disabled ? "not-allowed" : "pointer",
             }}
             data-testid={`btn-event-choice-${wireChoiceId}`}
             onClick={() => onPickChoice(payload.event_id, wireChoiceId)}
           >
             <span
+              data-testid={`event-choice-keycap-${idx + 1}`}
               style={{
-                width: 22,
-                height: 22,
-                borderRadius: 3,
+                width: 24,
+                height: 24,
+                borderRadius: 2,
                 flexShrink: 0,
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: ch.disabled ? "var(--ttd-parchment-tab)" : "var(--ttd-tab-active-bg)",
+                border: "1px solid var(--ttd-brass-line)",
+                backgroundColor: ch.disabled ? "var(--ttd-parchment-well)" : "var(--ttd-lacquer-bg)",
                 color: ch.disabled ? "var(--ttd-ink-muted)" : "var(--ttd-gold-tab)",
                 fontSize: "var(--ttd-text-caption)",
                 fontWeight: 700,
               }}
             >
-              {ch.disabled ? <img src="/assets/icons/ui/status_lock.png" alt="" width={12} height={12} /> : idx + 1}
+              {idx + 1}
             </span>
             <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-              <span style={{ fontWeight: 700, fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-dark)" }}>
-                {ch.label}
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  fontWeight: 700,
+                  fontSize: "var(--ttd-text-small)",
+                  color: "var(--ttd-ink-dark)",
+                }}
+              >
+                {ch.disabled && <img src="/assets/icons/ui/status_lock.png" alt="" width={12} height={12} style={{ flexShrink: 0 }} />}
+                {isSpecialBranch && !ch.disabled && (
+                  <img src="/assets/icons/ui/badge_star_dao.png" alt="" width={13} height={13} style={{ flexShrink: 0 }} />
+                )}
+                <span>{ch.label}</span>
               </span>
-              {chips.length > 0 && (
-                <span style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                  {chips.map((chip, cIdx) => (
-                    <span
-                      key={`${ch.choice_id}-chip-${cIdx}`}
-                      style={{
-                        ...PILL_BADGE_STYLE,
-                        borderColor: "var(--ttd-sepia-line)",
-                        backgroundColor: "var(--ttd-parchment-card)",
-                        color: "var(--ttd-ink-gilt)",
-                      }}
-                    >
-                      {chip}
-                    </span>
-                  ))}
+              {classified.length > 0 && (
+                <span style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                  {classified.map(({ chip, kind }, cIdx) => {
+                    const iconSrc = chipIcon(kind);
+                    return (
+                      <span key={`${ch.choice_id}-chip-${cIdx}`} style={chipStyle(kind)} data-chip-kind={kind}>
+                        {iconSrc !== null && <img src={iconSrc} alt="" width={11} height={11} style={{ objectFit: "contain" }} />}
+                        <span>{chip}</span>
+                      </span>
+                    );
+                  })}
                 </span>
               )}
             </span>
@@ -152,15 +233,17 @@ export function InlinePerkOffers({
               style={{
                 padding: "8px 10px",
                 border: `1.5px solid ${border}`,
-                borderRadius: 4,
-                backgroundColor: "var(--ttd-parchment-light)",
+                borderRadius: 2,
+                backgroundColor: "var(--ttd-row-paper)",
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
                 gap: 10,
               }}
             >
-              <img src="/assets/icons/ui/medallion_breakthrough.png" alt="" width={28} height={28} style={{ objectFit: "contain", flexShrink: 0 }} />
+              <span className="ttd-kit-crest-socket" style={{ width: 38, height: 38, flexShrink: 0 }}>
+                <img src="/assets/icons/ui/medallion_breakthrough.png" alt="" width={24} height={24} style={{ objectFit: "contain" }} />
+              </span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                   <strong style={{ color: "var(--ttd-ink-gilt)" }}>{offer.title}</strong>

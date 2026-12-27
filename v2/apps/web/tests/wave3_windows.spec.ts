@@ -108,8 +108,20 @@ test("Wave 3a Lane 3F: 10 auto-registered WindowHost panels, live Y200 data, his
       await page.waitForTimeout(300);
       await page.screenshot({ path: PNG_CHARACTER, fullPage: false, timeout: 20_000 });
     } else if (kind === "sect") {
+      // Rogue start opens loose-cultivator view (`SectRogueView`); wait for either the rogue view
+      // or a joined sect's treasury to load before inspecting a Great Sect detail view.
+      const rogueView = page.getByTestId("sect-rogue-view");
+      const sectTreasury = page.getByTestId("sect-treasury");
+      await expect(rogueView.or(sectTreasury)).toBeVisible({ timeout: 20_000 });
+      if (await rogueView.isVisible()) {
+        const inspectS1 = page.getByTestId("btn-sect-inspect-s1");
+        const firstInspect = page.locator('[data-testid^="btn-sect-inspect-"]').first();
+        const targetBtn = (await inspectS1.count()) > 0 ? inspectS1 : firstInspect;
+        await expect(targetBtn).toBeVisible({ timeout: 15_000 });
+        await targetBtn.click();
+      }
       await expect(page.getByTestId("sect-name")).toBeVisible({ timeout: 20_000 });
-      await expect(page.getByTestId("sect-treasury")).toBeVisible();
+      await expect(sectTreasury).toBeVisible({ timeout: 20_000 });
       const sectRows = Number(
         (await page.getByTestId("sect-roster-virtual").getAttribute("data-total-rows")) ?? "0",
       );
@@ -137,10 +149,15 @@ test("Wave 3a Lane 3F: 10 auto-registered WindowHost panels, live Y200 data, his
       await expect(page.getByTestId("ties-pinned-cap")).toBeVisible({ timeout: 20_000 });
     } else if (kind === "wiki") {
       await expect(page.getByTestId("wiki-total")).toBeVisible({ timeout: 20_000 });
-      const wikiTotal = Number(
-        ((await page.getByTestId("wiki-total").textContent()) ?? "0").replace(/,/g, "").trim(),
-      );
-      expect(wikiTotal).toBeGreaterThan(50);
+      await expect
+        .poll(
+          async () =>
+            Number(
+              ((await page.getByTestId("wiki-total").textContent()) ?? "0").replace(/[^\d]/g, ""),
+            ),
+          { timeout: 20_000 },
+        )
+        .toBeGreaterThan(50);
     }
 
     await assertNoMissingOrRawTokens(page, `en/${kind}`);
@@ -199,35 +216,28 @@ test("Wave 3a Lane 3F: 10 auto-registered WindowHost panels, live Y200 data, his
   // Test UncontrolledTextInput Vietnamese filtering in Wiki + F1 suspend/resume.
   await openRailWindow(page, "wiki");
   await waitForWindowSettled(page, "wiki");
-  const wikiCountBefore = Number(
-    ((await page.getByTestId("wiki-total").textContent()) ?? "0").replace(/,/g, "").trim(),
-  );
+  const readWikiTotal = async () =>
+    Number(((await page.getByTestId("wiki-total").textContent()) ?? "0").replace(/[^\d]/g, ""));
+  await expect.poll(readWikiTotal, { timeout: 20_000 }).toBeGreaterThan(50);
+  const wikiCountBefore = await readWikiTotal();
   const wikiInput = page.locator("#wiki-search-input");
   await wikiInput.fill("đạo");
   await expect(wikiInput).toHaveValue("đạo");
   await expect
     .poll(
-      async () =>
-        Number(((await page.getByTestId("wiki-total").textContent()) ?? "0").replace(/,/g, "").trim()),
-      { timeout: 10_000 },
+      async () => {
+        const n = await readWikiTotal();
+        return n > 0 && n < wikiCountBefore;
+      },
+      { timeout: 15_000 },
     )
-    .toBeLessThan(wikiCountBefore);
-  const wikiCountFiltered = Number(
-    ((await page.getByTestId("wiki-total").textContent()) ?? "0").replace(/,/g, "").trim(),
-  );
+    .toBe(true);
+  const wikiCountFiltered = await readWikiTotal();
   expect(wikiCountFiltered).toBeGreaterThan(0);
   expect(wikiCountFiltered).toBeLessThan(wikiCountBefore);
   await wikiInput.fill("");
-  await expect
-    .poll(
-      async () =>
-        Number(((await page.getByTestId("wiki-total").textContent()) ?? "0").replace(/,/g, "").trim()),
-      { timeout: 10_000 },
-    )
-    .toBe(wikiCountBefore);
-  const wikiCountAfter = Number(
-    ((await page.getByTestId("wiki-total").textContent()) ?? "0").replace(/,/g, "").trim(),
-  );
+  await expect.poll(readWikiTotal, { timeout: 15_000 }).toBe(wikiCountBefore);
+  const wikiCountAfter = await readWikiTotal();
   expect(wikiCountAfter).toBe(wikiCountBefore);
 
   // Capture retained Vietnamese Wiki screenshot showing Literata font rendering.

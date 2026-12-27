@@ -283,14 +283,17 @@ pub fn unpack_constants_json(d: &Value) -> Result<Constants, String> {
     if k.pulse_ms <= 0 {
         return Err("pulse_ms must be > 0".to_owned());
     }
-    if !k.cooldown_min.is_finite() || k.cooldown_min <= 0.0 {
-        return Err("cooldown_min must be finite and > 0".to_owned());
-    }
-    if !k.regen_k.is_finite() || k.regen_k <= 0.0 {
-        return Err("regen_k must be finite and > 0".to_owned());
-    }
-    if !k.cost_scale.is_finite() || k.cost_scale <= 0.0 {
-        return Err("cost_scale must be finite and > 0".to_owned());
+    for (name, val) in [
+        ("cooldown_min", k.cooldown_min),
+        ("regen_k", k.regen_k),
+        ("cost_scale", k.cost_scale),
+        ("health_units", k.health_units),
+        ("health_mult", k.health_mult),
+        ("qi_units", k.qi_units),
+    ] {
+        if !val.is_finite() || val <= 0.0 {
+            return Err(format!("{name} must be finite and > 0"));
+        }
     }
     k.u = read_f64_vec(d, "u");
     if k.u.is_empty() || k.u.iter().any(|&v| !v.is_finite() || v <= 0.0) {

@@ -19,6 +19,7 @@ import type {
 import type { PortGameClient } from "../../client/port_protocol.js";
 import { clearViewCache, invalidateViewCache } from "../../client/use_view.js";
 import { PSEUDO_LOCALE, getDefaultUiL10nStore, trUiText } from "../../l10n/index.js";
+import { fetchTier2L10nOverlaysIntoMap } from "./shared_l10n_overlays.js";
 
 export const DEFAULT_SETTINGS: SettingsView = {
   locale: "en",
@@ -44,6 +45,9 @@ export const DEFAULT_SETTINGS: SettingsView = {
   spirit_stone_format: "plain",
   new_player_hints: true,
   quiet_season_mode: "toast",
+  borders: true,
+  fight_formation_diagram: true,
+  outliner_open: true,
 };
 
 function makeCodedError(message: string, code: string): Error & { readonly code: string } {
@@ -100,6 +104,9 @@ export function mergeSettingsPatch(base: SettingsPatch | null, incoming: Setting
     spirit_stone_format: incoming.spirit_stone_format ?? base.spirit_stone_format ?? null,
     new_player_hints: incoming.new_player_hints ?? base.new_player_hints ?? null,
     quiet_season_mode: incoming.quiet_season_mode ?? base.quiet_season_mode ?? null,
+    borders: incoming.borders ?? base.borders ?? null,
+    fight_formation_diagram: incoming.fight_formation_diagram ?? base.fight_formation_diagram ?? null,
+    outliner_open: incoming.outliner_open ?? base.outliner_open ?? null,
   };
 }
 
@@ -456,6 +463,7 @@ export async function ensureSharedGameDataLoaded(
       const batch = SHARED_CORE_DATA_FILES.slice(i, i + FETCH_BATCH_SIZE);
       await Promise.all(batch.map((name) => fetchStemIntoMap(name, files)));
     }
+    await fetchTier2L10nOverlaysIntoMap(files, FETCH_BATCH_SIZE);
     if (sharedClientEpoch !== myEpoch || sharedClient !== client) {
       return {};
     }
@@ -526,6 +534,21 @@ export async function ensureSharedWorldLoaded(onStatus?: (msg: string) => void):
       }
     }
     onStatus?.("Importing Y200 world into shared SimHost...");
+    if (
+      client.transport === "electron" &&
+      typeof window !== "undefined" &&
+      typeof window.ttdDesktop?.importY200Fixture === "function"
+    ) {
+      const directRes = await window.ttdDesktop.importY200Fixture();
+      if (!directRes.ok) {
+        throw new Error(directRes.error ?? "Direct Y200 fixture import failed");
+      }
+      if (sharedClientEpoch === myEpoch && sharedClient === client) {
+        sharedWorldLoadedEpoch = myEpoch;
+        notifySharedRevision();
+      }
+      return;
+    }
     const response = await fetch(Y200_FIXTURE_URL);
     if (!response.ok) {
       throw new Error(`HTTP ${response.status} loading ${Y200_FIXTURE_URL}`);

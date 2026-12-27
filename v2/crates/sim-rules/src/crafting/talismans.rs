@@ -3,7 +3,9 @@
 use sim_core::{Breakdown, GodotPcg32, OrdMap, gmath};
 use sim_data::{DataVal, GameData};
 
-pub use super::talismans_sealable::{is_sealable_art, resolve_art_sealed_element};
+pub use super::talismans_sealable::{
+    is_sealable_art, map_engine_element, resolve_art_sealed_element,
+};
 use super::{ConsumedItem, CraftPlan, OutputItemSpec};
 use crate::character::stat_sheet::StatSheet;
 
@@ -31,6 +33,20 @@ pub fn fight_stock_cap(sheet: Option<&StatSheet>, gd: &GameData) -> i64 {
         .map(|s| gmath::floori(s.total("talisman_stock")).max(0))
         .unwrap_or(0);
     (base_stock + bonus).max(1)
+}
+
+/// Per-fight free stock uses per slotted combat talisman (`Thousand Talismans` keystone grants `2`,
+/// matching `Talismans.free_uses_per_talisman`, `talismans.gd:2682-2689`).
+#[must_use]
+pub fn free_uses_per_talisman(held_effects: &[String]) -> i32 {
+    if held_effects
+        .iter()
+        .any(|ef| crate::dao::base_effect_name(ef) == "Thousand Talismans")
+    {
+        2
+    } else {
+        0
+    }
 }
 
 /// F4 dampened talisman preservation probability `p_keep = keep_raw / (keep_raw + keep_half_k)`.
@@ -196,7 +212,8 @@ pub fn ink_cost_full(
     ceil_pos((unit_value.max(1) as f64) * yield_base.max(1.0) * frac * mult)
 }
 
-/// F2 ink cost in linh thach with asymptotic Water purity & altar discounts (yield_base = 1).
+/// F2 ink cost in linh thach with asymptotic Water purity & altar discounts
+/// (`yield_base = pb.charges` for `is_phu_bao`, else `1.0`).
 #[must_use]
 pub fn ink_cost(
     gd: &GameData,
@@ -205,13 +222,18 @@ pub fn ink_cost(
     altar_level_eff: i64,
     is_phu_bao: bool,
 ) -> i64 {
+    let yield_base = if is_phu_bao {
+        pb_f64(gd, "charges", 3.0).max(1.0)
+    } else {
+        1.0
+    };
     ink_cost_full(
         gd,
         unit_value,
         thuy_purity,
         altar_level_eff,
         is_phu_bao,
-        1.0,
+        yield_base,
         0.0,
     )
 }
@@ -221,7 +243,9 @@ pub fn ink_cost(
 pub struct TalismanDrawInput<'a> {
     /// Talisman template ID.
     pub template_id: &'a str,
-    /// Target tier (`0..=4`, or `-1` sentinel for `is_phu_bao`); ignored by fixed-tier templates.
+    /// Target tier (`0..=4`; `plan_draw` requires explicit `min_realm..=max_tier` for `is_phu_bao`,
+    /// while read-out helpers [`talisman_tier_value_gd`] / [`talisman_odds_gd`] accept `-1` as
+    /// `min_realm`); ignored by fixed-tier templates.
     pub tier: i64,
     /// Optional crafter realm index (`0..=4`); when `Some(r)`, scaled/Phù Bảo `tier > r` is refused (`realm_too_low`).
     pub realm_index: Option<i64>,
@@ -524,7 +548,13 @@ pub fn plan_draw(gd: &GameData, input: &TalismanDrawInput<'_>) -> CraftPlan {
             facts.yield_base as u32
         },
         element: if is_phu_bao && !input.sealed_element.trim().is_empty() {
-            input.sealed_element.trim().to_owned()
+            let trimmed = input.sealed_element.trim();
+            let mapped = map_engine_element(trimmed);
+            if mapped.is_empty() {
+                trimmed.to_owned()
+            } else {
+                mapped
+            }
         } else {
             facts.element
         },

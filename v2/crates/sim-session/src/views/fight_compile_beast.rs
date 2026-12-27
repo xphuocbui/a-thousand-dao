@@ -539,7 +539,6 @@ pub(crate) fn compile_beast_build_file(
         .and_then(DataVal::as_map)
         .and_then(|m| m.get(&fid));
     let root = extract_root_state(person);
-    let mut best_el = ("", "", 0.0_f64);
     let mut purity = serde_json::Map::new();
     for (el, val) in root
         .elements
@@ -548,21 +547,47 @@ pub(crate) fn compile_beast_build_file(
         .chain(root.road.iter())
     {
         if *val > 0.0
-            && let Some((vi, eng)) = SCOPE_TO_ENGINE.iter().find(|(vi, _)| *vi == el.as_str())
+            && let Some((_, eng)) = SCOPE_TO_ENGINE.iter().find(|(vi, _)| *vi == el.as_str())
         {
-            let pv = root.purity(el);
-            purity.insert((*eng).to_owned(), json!(pv));
-            if pv > best_el.2 {
-                best_el = (vi, eng, pv);
+            purity.insert((*eng).to_owned(), json!(root.purity(el)));
+        }
+    }
+    // RC16-5C-12 (`fighter_compiler.gd:1423-1464`): populate `purity` from `person.root` whenever
+    // `person.linh_can` is empty, and resolve primary element via shared `resolve_beast_primary_vi`
+    // (`combat.strikes` -> strongest variant -> strongest base element -> `default_element`).
+    if purity.is_empty()
+        && let Some(root_val) = person.root.as_ref()
+    {
+        for sub in ["elements", "variants", "road"] {
+            if let Some(map) = root_val.get(sub).and_then(Value::as_object) {
+                for (el, v) in map {
+                    let pv = v.as_f64().unwrap_or(0.0);
+                    if pv > 0.0
+                        && let Some((_, eng)) =
+                            SCOPE_TO_ENGINE.iter().find(|(vi, _)| *vi == el.as_str())
+                    {
+                        let prev = purity.get(*eng).and_then(Value::as_f64).unwrap_or(0.0);
+                        purity.insert((*eng).to_owned(), json!(prev + pv));
+                    }
+                }
             }
         }
     }
-    let mut primary_vi = best_el.0;
-    let mut eng_el = if is_combat_element(best_el.1) {
-        best_el.1
-    } else {
-        ""
-    };
+    let primary_vi_owned = super::fight_companions::resolve_beast_primary_vi(person, fdef);
+    let mut primary_vi = "";
+    let mut eng_el = "";
+    if let Some((vi, eng)) = SCOPE_TO_ENGINE
+        .iter()
+        .find(|(vi, _)| *vi == primary_vi_owned.as_str())
+    {
+        primary_vi = vi;
+        if is_combat_element(eng) {
+            eng_el = eng;
+        }
+    } else if is_combat_element(primary_vi_owned.as_str()) {
+        primary_vi = primary_vi_owned.as_str();
+        eng_el = primary_vi_owned.as_str();
+    }
     if eng_el.is_empty()
         && let Some(def_el) = fdef
             .and_then(|d| d.get("default_element"))

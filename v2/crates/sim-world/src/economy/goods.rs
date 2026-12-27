@@ -12,7 +12,11 @@ use sim_core::OrdMap;
 use sim_data::{DataVal, GameData, ItemRecord};
 
 pub(super) use super::goods_helpers::normalize_market_classes;
-use super::goods_helpers::{f64_list, load_creature_pool};
+pub use super::goods_helpers::{ArtifactBaseMeta, ArtifactCombatStats, PhuBaoCuratedCfg};
+use super::goods_helpers::{
+    ArtifactMetaTable, build_crafted_mu, build_macro_artifact_vref, f64_list,
+    finalize_curated_pools,
+};
 use super::world_economy::kind_of_class;
 
 /// Unrefined spirit-stone ore: no class, traded at a fixed price everywhere (AC-TG-01b).
@@ -62,12 +66,20 @@ pub struct CuratedPools {
     pub talisman_patterns: Vec<(String, String, i64, bool, i64)>,
     /// Phù Bảo templates: `(id, name, base_value, max_charges)`.
     pub phu_bao_templates: Vec<(String, String, f64, f64)>,
+    /// Authored Phù Bảo pricing, charge, and pattern-value config (`RC17-3A-02`).
+    pub phu_bao_config: PhuBaoCuratedCfg,
+    /// Eligible 5-element sealed combat arts: `(art_id, art_name, vi_element)` (`RC17-3A-02`).
+    pub phu_bao_seal_arts: Vec<(String, String, String)>,
     /// Permanent `max_uses > 0` pills for `"max_uses_pill"` house auction lots: `(id, name, price, max_uses)`.
     pub permanent_pills: Vec<(String, String, f64, i64)>,
     /// Spirit beast egg templates: `(species, name, rarity, value)`.
     pub beast_eggs: Vec<(String, String, i64, f64)>,
     /// Spirit insect brood templates: `(species, name, tier, value)`.
     pub insect_broods: Vec<(String, String, i64, f64)>,
+    /// 1-indexed egg base values by rarity (`[rarity - 1]`).
+    pub egg_value_by_rarity: Vec<f64>,
+    /// 0-indexed brood base values by tier (`[tier]`).
+    pub brood_value_by_tier: Vec<f64>,
     /// Treasure templates: `(id, name, rarity, value)` (excludes `"dao_an"` and `"dao_slip"`).
     pub treasures: Vec<(String, String, i64, f64)>,
 }
@@ -99,8 +111,16 @@ pub struct GoodsCatalogue {
     artifact_tier_scales: Vec<f64>,
     /// `items_artifacts` grade value multipliers (`grades[i].value_mult`).
     artifact_grade_mults: Vec<f64>,
+    /// Macro crafted reference unit values (including Tier-2 `artifact4..6`, `IC-W18-M2-01`).
+    macro_crafted_vref: OrdMap<String, f64>,
+    /// Per-crafted-class recipe value-add ratios `mu = out / in` (`RC19-3A-05`).
+    crafted_mu: OrdMap<String, f64>,
+    /// Artifact base stats and tier/grade power scaling for Tier-1 bulk-bought gear.
+    pub(super) artifact_meta: ArtifactMetaTable,
     /// Curated template pools for Showcase & House Auction lot generation.
     pub curated: CuratedPools,
+    /// Cached equipment slot / base-role configuration built from `GameData` (`RC16-3A-P1-12`).
+    pub equip_cfg: sim_rules::items::slots::EquipConfig,
 }
 
 static GOODS_CACHE: OnceLock<GoodsCatalogue> = OnceLock::new();
@@ -138,6 +158,7 @@ impl GoodsCatalogue {
             } else {
                 gd.items_rarity.pill_band_edges.clone()
             },
+            equip_cfg: sim_rules::items::slots::EquipConfig::from_game_data(gd),
             ..Self::default()
         };
         for (_, _, h) in gd.items_herbs.herbs.iter() {
@@ -255,8 +276,22 @@ impl GoodsCatalogue {
         }
         cat.push_talismans(gd);
         cat.push_artifacts(gd);
+        cat.crafted_mu = build_crafted_mu(gd, &cat.band_edges);
         cat.populate_appraisal_and_curated(gd);
         cat.sort_classes();
+        let crafted_keys: Vec<String> = cat
+            .by_class
+            .keys()
+            .filter(|c| is_crafted_class(c))
+            .cloned()
+            .collect();
+        for cid in crafted_keys {
+            if !cat.macro_crafted_vref.contains_key(&cid)
+                && let Some(g) = cat.class_good(&cid)
+            {
+                cat.macro_crafted_vref.insert(cid, g.unit_value);
+            }
+        }
         cat
     }
 
@@ -370,6 +405,8 @@ impl GoodsCatalogue {
         let grades = col(&gd.items_artifacts.grades, "value_mult");
         self.artifact_tier_scales.clone_from(&tiers);
         self.artifact_grade_mults.clone_from(&grades);
+        self.artifact_meta = ArtifactMetaTable::from_game_data(gd);
+        self.macro_crafted_vref = build_macro_artifact_vref(gd, &tiers, &grades);
         for b in &gd.items_artifacts.bases {
             let Some(id) = b.get("id").and_then(DataVal::as_str) else {
                 continue;
@@ -381,8 +418,11 @@ impl GoodsCatalogue {
                 .artifact_bases
                 .push((id.to_owned(), name.to_owned(), base));
         }
+        // Match oracle `market.gd:267-274` & `craft_economy.gd:443`: Tier-1 shelves carry `t_idx 0..2`
+        // (`artifact2..3`, never phantom `artifact1`) at `grade <= 2` (`RC19-3A-04`).
         for (t_idx, t_mult) in tiers.iter().enumerate().take(2) {
-            for (g_idx, g_mult) in grades.iter().take(3).enumerate() {
+            let class_id = format!("artifact{}", t_idx + 2);
+            for (g_idx, g_mult) in grades.iter().enumerate().take(3) {
                 for b in &gd.items_artifacts.bases {
                     let Some(id) = b.get("id").and_then(DataVal::as_str) else {
                         continue;
@@ -397,9 +437,9 @@ impl GoodsCatalogue {
                             .unwrap_or(id)
                             .to_owned(),
                         item_kind: "artifact",
-                        class_id: format!("artifact{}", tier_of_value(&self.band_edges, value)),
+                        class_id: class_id.clone(),
                         unit_value: value,
-                        rarity: g_idx as i64 + 1,
+                        rarity: (g_idx as i64 + 1).min(6),
                         tier: t_idx as i64,
                         grade: g_idx as i64,
                         element: String::new(),
@@ -470,33 +510,7 @@ impl GoodsCatalogue {
                 tr.base_value.max(100.0),
             ));
         }
-        let egg_vals = f64_list(gd.creatures_linh_thu.config.get("egg_value_by_rarity"));
-        self.curated.beast_eggs = load_creature_pool(
-            &gd.creatures_linh_thu.config,
-            &["beast_families", "species", "beasts", "catalogue"],
-            "rarity",
-            3,
-            &egg_vals,
-            800.0,
-        );
-        let brood_vals = f64_list(gd.creatures_linh_trung.config.get("brood_value_by_tier"));
-        self.curated.insect_broods = load_creature_pool(
-            &gd.creatures_linh_trung.config,
-            &["species", "insects", "colonies", "catalogue"],
-            "tier",
-            1,
-            &brood_vals,
-            450.0,
-        );
-        self.curated.artifact_bases.sort_by(|a, b| a.0.cmp(&b.0));
-        self.curated.diagram_manuals.sort_by(|a, b| a.0.cmp(&b.0));
-        self.curated.blueprints.sort_by(|a, b| a.0.cmp(&b.0));
-        self.curated.talisman_patterns.sort_by(|a, b| a.0.cmp(&b.0));
-        self.curated.phu_bao_templates.sort_by(|a, b| a.0.cmp(&b.0));
-        self.curated.permanent_pills.sort_by(|a, b| a.0.cmp(&b.0));
-        self.curated.beast_eggs.sort_by(|a, b| a.0.cmp(&b.0));
-        self.curated.insect_broods.sort_by(|a, b| a.0.cmp(&b.0));
-        self.curated.treasures.sort_by(|a, b| a.0.cmp(&b.0));
+        finalize_curated_pools(&mut self.curated, gd);
     }
 
     fn sort_classes(&mut self) {
@@ -621,16 +635,43 @@ impl GoodsCatalogue {
         out
     }
 
+    /// Rolled baseline combat stats for artifact `(base_id, tier, grade)`.
+    #[must_use]
+    pub fn artifact_combat_stats(
+        &self,
+        base_id: &str,
+        tier: i64,
+        grade: i64,
+    ) -> Option<ArtifactCombatStats> {
+        self.artifact_meta.combat_stats(base_id, tier, grade)
+    }
+
+    /// Recipe value-add ratio `mu = out / in` for crafted class `class_id` (default `1.0`).
+    #[must_use]
+    pub fn crafted_mu(&self, class_id: &str) -> f64 {
+        self.crafted_mu.get(class_id).copied().unwrap_or(1.0)
+    }
+
+    /// Reference unit value for `class_id` (Tier-1 shelf good, else macro crafted `v_ref`).
+    #[must_use]
+    pub fn class_unit_value(&self, class_id: &str) -> Option<f64> {
+        self.class_good(class_id)
+            .map(|g| g.unit_value)
+            .or_else(|| self.macro_crafted_vref.get(class_id).copied())
+    }
+
     /// Crafted class IDs (`pill*`, `talisman*`, `artifact*`) present in the catalogue, sorted.
     #[must_use]
     pub fn crafted_classes(&self) -> Vec<String> {
         let mut out: Vec<String> = self
             .by_class
             .keys()
+            .chain(self.macro_crafted_vref.keys())
             .filter(|c| is_crafted_class(c))
             .cloned()
             .collect();
         out.sort();
+        out.dedup();
         out
     }
 
@@ -658,9 +699,7 @@ pub fn goods_catalogue() -> Option<&'static GoodsCatalogue> {
 /// Real base value of one unit of `class_id`, when the catalogue knows the class.
 #[must_use]
 pub fn class_unit_value(class_id: &str) -> Option<f64> {
-    goods_catalogue()?
-        .class_good(class_id)
-        .map(|g| g.unit_value)
+    goods_catalogue()?.class_unit_value(class_id)
 }
 
 /// Template ID of an item (`template_id`, falling back to a string `template`).
@@ -696,7 +735,7 @@ pub fn item_class_key(it: &ItemRecord) -> String {
     let value = super::market_eval::item_base_value(it).unwrap_or(1.0);
     let edges = goods_catalogue().map_or(&FALLBACK_BAND_EDGES[..], |c| c.band_edges.as_slice());
     match kind {
-        "artifact" => format!("artifact{}", tier_of_value(edges, value)),
+        "artifact" => format!("artifact{}", tier_of_value(edges, value).max(2)),
         "talisman" => format!("talisman{}", (it.tier.unwrap_or(0) + 1).clamp(1, 4)),
         "pill" => goods_catalogue().and_then(|c| c.good(tpl)).map_or_else(
             || format!("pill{}", tier_of_value(edges, value)),

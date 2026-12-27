@@ -61,7 +61,7 @@ edge_from: Array<number>,
  */
 edge_to: Array<number>, 
 /**
- * Distinct non-keystone cluster count (`863`).
+ * Distinct non-keystone cluster count (`862`).
  */
 non_keystone_cluster_count: number, 
 /**

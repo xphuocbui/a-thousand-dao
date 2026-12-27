@@ -44,8 +44,8 @@ BRIDGE_TYPES_DIR = V2_ROOT / "packages" / "bridge-types"
 
 PASS, FAIL, SKIP = "PASS", "FAIL", "SKIP"
 
-SOFT_LOC_LIMIT = 800
-HARD_LOC_LIMIT = 1200
+RUST_PROD_LOC_LIMIT = 780
+TS_PROD_LOC_LIMIT = 600
 WAIVER_LOC_LIMIT = 1500
 WAIVER_HEADER_LINES = 20
 CMD_TIMEOUT_S = 300
@@ -65,9 +65,22 @@ SKIP_DIRS = frozenset({
 })
 SIZE_EXTS = frozenset({".rs", ".ts", ".tsx", ".css"})
 DESKTOP_SRC_JS_PREFIX = "v2/apps/desktop/src/"
+SIM_API_BINDINGS_PREFIX = "v2/crates/sim-api/bindings/"
+TEST_FILE_PATTERNS = (
+    "*_tests.rs",
+    "*_tests_*.rs",
+    "*_test.rs",
+    "*.test.ts",
+    "*.test.tsx",
+    "*.spec.ts",
+    "*.spec.tsx",
+    "*.test.js",
+    "*.test.mjs",
+    "test-*.mjs",
+)
 JS_EXTS = frozenset({".ts", ".tsx", ".js", ".mjs", ".cjs"})
 TS_EXTS = frozenset({".ts", ".tsx"})
-LOC_WAIVER_RE = re.compile(r"(?://|/\*)\s*LOC-WAIVER:\s*(\S.*?)(?:\*/|$)")
+LOC_WAIVER_RE = re.compile(r"(?://|/\*)[ \t]*LOC-WAIVER:[ \t]*(\S.*?)(?:\*/|$)", re.MULTILINE)
 
 # Note: Superset of the 4 core paths listed in `v2/AGENTS.md` §5 to additionally protect
 # Cargo manifests, parity manifests, mutation gates, and checker scripts.
@@ -159,6 +172,19 @@ def _is_exempt_generated_or_fixture(rel_path: str) -> bool:
     return False
 
 
+def _is_size_exempt_test_or_bindings(rel_path: str) -> bool:
+    """Exempt test files and ts-rs bindings from `gate_sizes()` only (never `gate_banned()`)."""
+    norm = rel_path.replace("\\", "/").lstrip("./")
+    if norm.startswith(SIM_API_BINDINGS_PREFIX):
+        return True
+    parts = norm.split("/")
+    dir_parts = parts[:-1]
+    if "tests" in dir_parts or "__tests__" in dir_parts:
+        return True
+    name = parts[-1]
+    return any(fnmatch.fnmatch(name, pat) for pat in TEST_FILE_PATTERNS)
+
+
 def _iter_v2_files(root: Path = V2_ROOT) -> list[Path]:
     if not root.is_dir():
         return []
@@ -183,32 +209,33 @@ def gate_sizes() -> GateResult:
     warnings: list[str] = []
     errors: list[str] = []
     checked = 0
+    exempt = 0
     for path in _iter_v2_files():
         rel = _rel_posix(path)
         is_desktop_src_js = path.suffix == ".js" and rel.startswith(DESKTOP_SRC_JS_PREFIX)
         if path.suffix not in SIZE_EXTS and not is_desktop_src_js:
             continue
-        if _is_exempt_generated_or_fixture(rel):
+        if _is_exempt_generated_or_fixture(rel) or _is_size_exempt_test_or_bindings(rel):
+            exempt += 1
             continue
         checked += 1
         text = _read_text(path)
         header = "\n".join(text.splitlines()[:WAIVER_HEADER_LINES])
         waiver_match = LOC_WAIVER_RE.search(header)
         waived = waiver_match is not None and bool(waiver_match.group(1).strip())
-        countable = strip_rust_cfg_test(text) if path.suffix == ".rs" else text
+        is_rust = path.suffix == ".rs"
+        prod_limit = RUST_PROD_LOC_LIMIT if is_rust else TS_PROD_LOC_LIMIT
+        countable = strip_rust_cfg_test(text) if is_rust else text
         loc = len(countable.splitlines()) if countable else 0
         if waived:
             if loc > WAIVER_LOC_LIMIT:
                 errors.append(f"{rel}: {loc} LOC (exceeds waiver hard cap {WAIVER_LOC_LIMIT})")
-            elif loc > HARD_LOC_LIMIT:
-                warnings.append(f"{rel}: {loc} LOC (LOC-WAIVER active; soft {HARD_LOC_LIMIT}, hard {WAIVER_LOC_LIMIT})")
-        else:
-            if loc > HARD_LOC_LIMIT:
-                errors.append(f"{rel}: {loc} LOC (exceeds hard cap {HARD_LOC_LIMIT}; add LOC-WAIVER only for tables)")
-            elif loc > SOFT_LOC_LIMIT:
-                warnings.append(f"{rel}: {loc} LOC (exceeds soft cap {SOFT_LOC_LIMIT})")
+            elif loc > prod_limit:
+                warnings.append(f"{rel}: {loc} LOC (LOC-WAIVER active; prod cap {prod_limit}, hard {WAIVER_LOC_LIMIT})")
+        elif loc > prod_limit:
+            errors.append(f"{rel}: {loc} LOC (exceeds production hard cap {prod_limit}; add LOC-WAIVER only for tables)")
     status = FAIL if errors else PASS
-    note = f"{checked} file(s) checked, {len(warnings)} warning(s), {len(errors)} error(s)"
+    note = f"{checked} prod file(s) checked, {exempt} exempt, {len(warnings)} warning(s), {len(errors)} error(s)"
     return GateResult("sizes", status, time.monotonic() - started, note, warnings, errors)
 
 
@@ -572,7 +599,7 @@ def gate_node_script(name: str, rel_script: str, ci: bool) -> GateResult:
 
 def build_gate_registry(crate: Optional[str], ci: bool) -> dict[str, tuple[str, Callable[[], GateResult]]]:
     return {
-        "sizes": ("file-size caps (<=800 warn / <=1200 fail; 1500 LOC-WAIVER; excludes #[cfg(test)]; includes desktop src .js)", gate_sizes),
+        "sizes": ("production file-size caps (<=780 .rs / <=600 .ts,.tsx,.css,desktop src .js; 1500 LOC-WAIVER; excludes #[cfg(test)], tests/**, test/spec files, sim-api/bindings/**)", gate_sizes),
         "banned": ("banned patterns (slotmap, deny.toml crates, HashMap/HashSet in crates/, .sendSync(, SharedArrayBuffer, nodeIntegration:true, Buffer::from_external, #[ignore], allow/expect/cfg_attr clippy/unsafe_code/warnings, as any, as unknown as, @ts-ignore, @ts-nocheck)", gate_banned),
         "code-map": ("validate v2/code-map.json and verify v2/code-map.md sync", gate_code_map),
         "bridge-types-dist": ("verify v2/packages/bridge-types/dist/ declarations match src/", gate_bridge_types_dist),

@@ -618,7 +618,7 @@ mod tests {
             p.get("sect_rank").and_then(Value::as_str),
             Some("truong_lao")
         );
-        assert_eq!(p.get("authored_rank").and_then(Value::as_str), Some(""));
+        assert!(p.get("authored_rank").is_none());
         let ll0 = p
             .get("life_ledger")
             .and_then(Value::as_array)

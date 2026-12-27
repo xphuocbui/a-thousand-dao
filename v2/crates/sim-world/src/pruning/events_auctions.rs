@@ -394,7 +394,7 @@ fn collect_watched_ids(db: &WorldDb) -> PersonIdSet {
                 if let Some(s) = item.as_str().filter(|s| !s.is_empty()) {
                     dst.insert(s);
                 } else {
-                    for k in ["pid", "person_id", "id"] {
+                    for k in ["pid", "person_id", "id", "target_id"] {
                         if let Some(s) = item
                             .get(k)
                             .and_then(Value::as_str)
@@ -419,7 +419,7 @@ fn collect_watched_ids(db: &WorldDb) -> PersonIdSet {
         _ => {}
     };
     if let Some(obs) = db.world.w_observer_state.as_ref() {
-        for lk in ["watchlist_npcs", "memorials"] {
+        for lk in ["watched_targets", "watchlist_npcs", "memorials"] {
             if let Some(v) = obs.get(lk) {
                 push_container(v, &mut out);
             }

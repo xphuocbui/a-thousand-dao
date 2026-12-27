@@ -85,6 +85,32 @@ export const ELEMENT_PALETTES: Readonly<Record<string, ElementPalette>> = {
   curse: { ink: [0.12, 0.06, 0.14], mid: [0.58, 0.22, 0.44], core: [0.92, 0.68, 0.82] },
 };
 
+/** Okabe-Ito CVD-safe status aura tints matching v1 oracle `fight_vfx_layer.gd:10986-11008` (`RC16-7B-P2-01`). */
+export const STATUS_AURA_CB_TINTS: Readonly<Record<string, Rgb>> = {
+  burn: [242 / 255, 166 / 255, 41 / 255],
+  bleed: [230 / 255, 97 / 255, 0],
+  frost: [184 / 255, 238 / 255, 1],
+  poison: [0, 180 / 255, 216 / 255],
+  curse: [204 / 255, 121 / 255, 167 / 255],
+  sealed: [240 / 255, 228 / 255, 66 / 255],
+  empowered: [1, 244 / 255, 184 / 255],
+  regen: [86 / 255, 180 / 255, 233 / 255],
+};
+
+/** Resolves the Okabe-Ito colorblind tint for a status aura URL or canonical key. */
+export function resolveStatusAuraColorblindTint(textureUrlOrKey: string): Rgb {
+  const s = textureUrlOrKey.trim().toLowerCase();
+  if (s.includes("burn")) return STATUS_AURA_CB_TINTS["burn"]!;
+  if (s.includes("bleed")) return STATUS_AURA_CB_TINTS["bleed"]!;
+  if (s.includes("frost")) return STATUS_AURA_CB_TINTS["frost"]!;
+  if (s.includes("poison")) return STATUS_AURA_CB_TINTS["poison"]!;
+  if (s.includes("curse") || s.includes("shadow")) return STATUS_AURA_CB_TINTS["curse"]!;
+  if (s.includes("sealed") || s.includes("bound")) return STATUS_AURA_CB_TINTS["sealed"]!;
+  if (s.includes("empower")) return STATUS_AURA_CB_TINTS["empowered"]!;
+  if (s.includes("regen") || s.includes("vitality")) return STATUS_AURA_CB_TINTS["regen"]!;
+  return [1, 1, 1];
+}
+
 /** Resolves a normalized 3-stop palette for any element slug (English or Vietnamese). */
 export function resolveElementPalette(element: string): ElementPalette {
   const key = element.trim().toLowerCase();

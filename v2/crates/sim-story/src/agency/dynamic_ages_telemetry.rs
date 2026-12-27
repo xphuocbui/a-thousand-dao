@@ -1,199 +1,11 @@
-//! Live world telemetry, qi-tide phase, GP eligibility, and era history helpers
-//! extracted from `agency::dynamic_ages` to keep `dynamic_ages.rs` well under 780 LOC.
+//! Seasonal telemetry collection, qi-tide phase, GP eligibility, era history, natural ruin
+//! stamping (`IC-W16-M2-05`), and Dao Lineage death hooks (`IC-W16-M2-07`).
 
 use serde_json::{Value, json};
 use sim_core::{OrdMap, PersonId, SectId, fnv1a_32_str, gmath};
 use sim_state::WorldDb;
 
 use super::DynamicAgesConfig;
-
-/// Live active-war metrics (`active_wars`, `recent_wars_5y`, `demon_war_share`).
-#[derive(Debug, Default, Clone, Copy)]
-pub(super) struct WarMetrics {
-    pub active_wars: usize,
-    pub recent_wars_5y: usize,
-    pub demon_war_share: f64,
-}
-
-/// Counts active wars, recent wars started/ended within the last 5 years (across both active
-/// `w_wars` and concluded `w_world_ledgers["wars"]`), and demon-sect war share (`RC15-4B-P2-02`).
-pub(super) fn collect_war_metrics(
-    db: &WorldDb,
-    year: i32,
-    ledgers: Option<&OrdMap<String, Value>>,
-) -> WarMetrics {
-    let eff = ledgers.or(db.world.w_world_ledgers.as_ref());
-    let tables = [
-        (
-            db.world
-                .w_wars
-                .as_ref()
-                .and_then(|m| m.get("wars"))
-                .and_then(Value::as_array),
-            false,
-        ),
-        (
-            eff.and_then(|l| l.get("wars")).and_then(Value::as_array),
-            true,
-        ),
-    ];
-    let demon_keys = [
-        "attacker_id",
-        "defender_id",
-        "attacker",
-        "defender",
-        "side_a",
-        "side_b",
-        "a",
-        "b",
-    ];
-    let (mut active, mut recent, mut demon) = (0usize, 0usize, 0usize);
-    let mut seen_ids: OrdMap<String, ()> = OrdMap::new();
-    let in_win = |y: i64| y >= i64::from(year - 5) && y <= i64::from(year);
-    for (arr_opt, from_ledger) in tables {
-        for obj in arr_opt.into_iter().flatten().filter_map(Value::as_object) {
-            let wid = obj.get("id").and_then(Value::as_str).unwrap_or("");
-            if !wid.is_empty() && seen_ids.contains_key(wid) {
-                continue;
-            }
-            if !wid.is_empty() {
-                seen_ids.insert(wid.to_owned(), ());
-            }
-            let status = obj
-                .get("status")
-                .and_then(Value::as_str)
-                .unwrap_or(if from_ledger { "ended" } else { "active" });
-            if !from_ledger && !matches!(status, "ended" | "peace" | "closed" | "resolved") {
-                active += 1;
-                if demon_keys
-                    .iter()
-                    .filter_map(|k| obj.get(*k).and_then(Value::as_str))
-                    .any(|raw| {
-                        raw.parse::<SectId>()
-                            .ok()
-                            .and_then(|sid| db.sects.get(sid))
-                            .is_some_and(|s| {
-                                matches!(
-                                    s.alignment.as_deref(),
-                                    Some("demonic" | "demon" | "ma" | "evil")
-                                )
-                            })
-                    })
-                {
-                    demon += 1;
-                }
-            }
-            let sy = first_i64(obj, &["started_year", "start_year", "year"])
-                .or_else(|| first_i64(obj, &["started_season", "start_season"]).map(|s| s / 4));
-            let ey = first_i64(obj, &["end_year"])
-                .or_else(|| first_i64(obj, &["end_season"]).map(|s| s / 4));
-            if sy.is_some_and(in_win) || ey.is_some_and(in_win) {
-                recent += 1;
-            }
-        }
-    }
-    WarMetrics {
-        active_wars: active,
-        recent_wars_5y: recent,
-        demon_war_share: if active > 0 {
-            (demon as f64) / (active as f64)
-        } else {
-            0.0
-        },
-    }
-}
-
-fn first_i64(obj: &serde_json::Map<String, Value>, keys: &[&str]) -> Option<i64> {
-    keys.iter()
-        .find_map(|k| obj.get(*k).and_then(Value::as_i64))
-}
-
-/// Counts unique bilateral sect pacts (`sid_a < sid_b`).
-pub(super) fn count_unique_pacts(db: &WorldDb) -> usize {
-    let mut count = 0usize;
-    for (_, s) in db.sects.iter() {
-        let Some(rel) = s.relation.as_ref().and_then(Value::as_object) else {
-            continue;
-        };
-        for (other, v) in rel {
-            if v.as_str() == Some("pact") && s.id.as_str() < other.as_str() {
-                count += 1;
-            }
-        }
-    }
-    count
-}
-
-/// Computes live average world Qi ratio across places (`1.0` when unset).
-/// Reads `qi["ratio"]`, falling back to `cur / base` where `cur = qi["density"].or(pl.density)`
-/// and `base = qi["base_density" | "land_density" | "base"].or(extras["base_density"])`
-/// (`RC6-04-P1-38`, oracle `dynamic_ages_engine.gd:2861`).
-#[must_use]
-pub fn avg_world_qi_ratio(db: &WorldDb) -> f64 {
-    let mut sum = 0.0_f64;
-    let mut cnt = 0usize;
-    for (_, pl) in db.places.iter() {
-        let qi_obj = pl.qi.as_ref().and_then(Value::as_object);
-        let ratio = qi_obj
-            .and_then(|q| q.get("ratio").and_then(Value::as_f64))
-            .or_else(|| {
-                let cur = qi_obj
-                    .and_then(|q| q.get("density").and_then(Value::as_f64))
-                    .or(pl.density)?;
-                let base = qi_obj
-                    .and_then(|q| {
-                        q.get("base_density")
-                            .or_else(|| q.get("land_density"))
-                            .or_else(|| q.get("base"))
-                            .and_then(Value::as_f64)
-                    })
-                    .or_else(|| pl.extras.get("base_density").and_then(Value::as_f64))?;
-                (base > 1e-6).then_some(cur / base)
-            });
-        if let Some(r) = ratio
-            && r.is_finite()
-            && r >= 0.0
-        {
-            sum += r;
-            cnt += 1;
-        }
-    }
-    if cnt > 0 {
-        (sum / cnt as f64).clamp(0.40, 1.60)
-    } else {
-        1.0
-    }
-}
-
-/// Computes live average market price index across active markets (`1.0` when unset).
-pub(super) fn avg_market_price_idx(db: &WorldDb) -> f64 {
-    let mut sum = 0.0_f64;
-    let mut cnt = 0usize;
-    for (mk_id, m) in db.markets.iter() {
-        if !mk_id.starts_with("mk:")
-            || m.fields.get("detached").and_then(Value::as_bool) == Some(true)
-        {
-            continue;
-        }
-        let idx = m
-            .fields
-            .get("price_idx")
-            .or_else(|| m.fields.get("price_index"))
-            .and_then(Value::as_f64);
-        if let Some(p) = idx
-            && p.is_finite()
-            && p > 0.0
-        {
-            sum += p;
-            cnt += 1;
-        }
-    }
-    if cnt > 0 {
-        (sum / cnt as f64).clamp(0.50, 2.50)
-    } else {
-        1.0
-    }
-}
 
 /// Seeded 92-year continental Qi-tide ebb/surge terms matching v1 `dynamic_ages_engine.gd:1804-1807`.
 pub(super) fn qi_tide_terms(year: i32, seed: u64) -> (f64, f64) {
@@ -286,34 +98,57 @@ pub(super) fn minor_seat_eligible_for_promotion(db: &WorldDb, sid: SectId) -> bo
     matches!(lord_st.as_str(), "strained" | "collapsing" | "fallen")
 }
 
-/// Computes fatigue multiplier for candidate era `aid` across closed `dynamic_eras` history.
+/// Computes recency & occurrence-count damping for candidate era `aid` across closed
+/// `dynamic_eras` history (`RC16-4B-P2-01`, decoupled from outgoing `era_fatigue_max`,
+/// oracle `dynamic_ages_engine.gd:1849-1870`).
 pub(super) fn era_fatigue_mult(
     ledgers: &OrdMap<String, Value>,
     aid: &str,
+    prev_closed: &str,
     cfg: &DynamicAgesConfig,
 ) -> f64 {
-    let visited = ledgers.get("visited_era_counts").and_then(Value::as_object);
-    let visits = visited
-        .and_then(|m| m.get(aid))
-        .and_then(Value::as_u64)
-        .unwrap_or(0);
-    let floor = (1.0 - cfg.era_fatigue_max).clamp(0.40, 1.0);
-    let mut mult = gmath::pow(0.84, visits as f64).max(floor);
+    let recent_pen = cfg.era_recent_penalty.clamp(0.50, 1.0);
+    let mut rec_mult = 1.0_f64;
+    let mut occ_n = 0u64;
     if let Some(dyn_eras) = ledgers.get("dynamic_eras").and_then(Value::as_array) {
         let closed: Vec<&str> = dyn_eras
             .iter()
             .filter(|e| e.get("end_year").and_then(Value::as_i64).unwrap_or(-1) >= 0)
             .filter_map(|e| e.get("archetype_id").and_then(Value::as_str))
+            .filter(|s| !s.is_empty())
             .collect();
-        let n = closed.len();
-        if n >= 2 && closed[n - 2] == aid {
-            mult *= cfg.era_recent_penalty.min(0.72);
+        for &c in &closed {
+            if c == aid {
+                occ_n += 1;
+            }
         }
-        if n >= 3 && closed[n - 3] == aid {
-            mult *= cfg.era_recent_penalty;
+        let n = closed.len();
+        if aid != prev_closed {
+            if n >= 2 && closed[n - 2] == aid {
+                rec_mult = rec_mult.min(recent_pen.min(0.72));
+            }
+            if n >= 3 && closed[n - 3] == aid {
+                rec_mult = rec_mult.min(recent_pen.min(0.82));
+            }
+            if n >= 4 && closed[n - 4] == aid {
+                rec_mult = rec_mult.min(0.90);
+            }
         }
     }
-    mult
+    if occ_n == 0 {
+        occ_n = ledgers
+            .get("visited_era_counts")
+            .and_then(Value::as_object)
+            .and_then(|m| m.get(aid))
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+    }
+    let occ_mult = if occ_n > 0 {
+        gmath::pow(0.84, occ_n as f64)
+    } else {
+        1.0
+    };
+    rec_mult * occ_mult
 }
 
 /// Appends the closed outgoing era and opens `new_era` in `ledgers["dynamic_eras"]`.
@@ -372,7 +207,8 @@ pub(super) fn era_title(id: &str) -> &'static str {
     }
 }
 
-/// Collects seasonal telemetry and stamps violent Soul Formation (`realm_index >= 4`) falls as ruins.
+/// Collects seasonal telemetry, stamps natural ruins (`ht_fall`, `sect_fall`, `mega_battle`),
+/// and propagates seasonal deaths into `dao_lineages::on_person_death`.
 pub fn collect_season_stats_and_ht_falls(
     db: &mut WorldDb,
     input: &super::SeasonStatsInput<'_>,
@@ -384,7 +220,8 @@ pub fn collect_season_stats_and_ht_falls(
     collect_season_stats_and_ht_falls_with_cfg(db, input, &cfg)
 }
 
-/// Config-aware variant of [`collect_season_stats_and_ht_falls`] (`RC04-P1-33`, `RC04-P1-35`).
+/// Config-aware variant of [`collect_season_stats_and_ht_falls`] (`RC04-P1-33`, `RC04-P1-35`,
+/// `RC16-4B-P1-12` / `IC-W16-M2-05`, `RC16-4B-P1-13` / `IC-W16-M2-07`).
 pub fn collect_season_stats_and_ht_falls_with_cfg(
     db: &mut WorldDb,
     input: &super::SeasonStatsInput<'_>,
@@ -395,19 +232,82 @@ pub fn collect_season_stats_and_ht_falls_with_cfg(
     let (mut deaths_nat, mut non_agency_duel_kills, mut agency_event_kills, mut high_bt) =
         (0u64, 0u64, 0u64, 0u64);
     let mut ht_falls: Vec<(PersonId, String, f64)> = Vec::new();
+    let mut sect_fall_places: Vec<String> = Vec::new();
+    let mut mega_battle_places: Vec<String> = Vec::new();
+    let mut dead_lineage_pids: Vec<PersonId> = Vec::new();
     let mut consumed_estate: Vec<PersonId> = Vec::new();
     let mut auction_vol = 0.0_f64;
     let mut seen_auction_ids: OrdMap<String, ()> = OrdMap::new();
     let cur_abs_season = i64::from(year) * 4 + i64::from(season);
+    let st_war = db
+        .world
+        .w_storyteller_rules
+        .as_ref()
+        .and_then(|m| m.get("war_mult"))
+        .and_then(Value::as_f64)
+        .filter(|v| v.is_finite() && *v > 0.0)
+        .unwrap_or(1.0);
+    let is_calm_ht = st_war <= 0.75;
+    let ruins_below_2 = db
+        .world
+        .w_world_ledgers
+        .as_ref()
+        .and_then(|l| l.get("ruins"))
+        .and_then(Value::as_array)
+        .map_or(0, Vec::len)
+        < 2;
+
     for &eid in input.season_event_ids {
         let Some(ev) = db.events.get(eid) else {
             continue;
         };
         let ev_ty = ev.event_type.as_deref().unwrap_or("");
         match ev_ty {
-            "tick_death" => deaths_nat += 1,
-            "tick_duel_kill" | "npc_agency_death" | "arc_climax" | "coloc_duel" => {
-                let lethal = matches!(ev_ty, "tick_duel_kill" | "npc_agency_death")
+            "tick_death" => {
+                deaths_nat += 1;
+                let mut tick_dead: Vec<PersonId> = ev
+                    .people
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .filter_map(|s| s.parse::<PersonId>().ok())
+                    .collect();
+                if tick_dead.is_empty()
+                    && let Some(pid) = ev
+                        .data
+                        .as_ref()
+                        .and_then(|d| {
+                            d.get("person_id")
+                                .or_else(|| d.get("victim_id"))
+                                .or_else(|| d.get("dead"))
+                        })
+                        .and_then(Value::as_str)
+                        .and_then(|s| s.parse::<PersonId>().ok())
+                {
+                    tick_dead.push(pid);
+                }
+                for pid in tick_dead {
+                    let Some(p) = db.people.get(pid) else {
+                        continue;
+                    };
+                    if !p.alive {
+                        dead_lineage_pids.push(pid);
+                    }
+                    let has_deferred_estate = p.extras.contains_key("_ht_heirless_estate");
+                    // `RC16-4B-P1-12` (`IC-W16-M2-05`): calm-preset HT passing floor (`npc_agency_guards.gd:862`)
+                    // or explicit deferred `_ht_heirless_estate`.
+                    if !p.alive
+                        && !p.is_beast
+                        && p.realm_index >= 4
+                        && ((is_calm_ht && ruins_below_2) || has_deferred_estate)
+                    {
+                        let divert = take_ht_divert_amount(db, pid, p, &mut consumed_estate);
+                        let place = resolve_event_place(ev, p.location_id.as_deref());
+                        ht_falls.push((pid, place, divert));
+                    }
+                }
+            }
+            "tick_duel_kill" | "npc_agency_death" | "arc_climax" | "coloc_duel" | "war_ht_fall" => {
+                let lethal = matches!(ev_ty, "tick_duel_kill" | "npc_agency_death" | "war_ht_fall")
                     || ev
                         .data
                         .as_ref()
@@ -415,13 +315,18 @@ pub fn collect_season_stats_and_ht_falls_with_cfg(
                         .and_then(Value::as_bool)
                         .unwrap_or(false);
                 if lethal {
+                    let is_war_agency_death = ev_ty == "npc_agency_death"
+                        && ev
+                            .data
+                            .as_ref()
+                            .and_then(|d| d.get("cause"))
+                            .and_then(Value::as_str)
+                            == Some("war");
                     if ev_ty == "tick_duel_kill" {
                         non_agency_duel_kills += 1;
-                    } else {
+                    } else if ev_ty != "war_ht_fall" && !is_war_agency_death {
                         agency_event_kills += 1;
                     }
-                    // Resolve victim strictly from `ev.data["loser" | "victim_id" | "dead"]`
-                    // (falling back to `ev.people` ONLY when `ev.people.len() == 1`, `RC6-04-P1-34`).
                     let victim_raw = ev
                         .data
                         .as_ref()
@@ -429,6 +334,7 @@ pub fn collect_season_stats_and_ht_falls_with_cfg(
                             d.get("loser")
                                 .or_else(|| d.get("victim_id"))
                                 .or_else(|| d.get("dead"))
+                                .or_else(|| d.get("person_id"))
                         })
                         .and_then(Value::as_str)
                         .filter(|s| !s.is_empty())
@@ -441,18 +347,52 @@ pub fn collect_season_stats_and_ht_falls_with_cfg(
                         && let Ok(pid) = s.parse::<PersonId>()
                         && let Some(p) = db.people.get(pid)
                         && !p.alive
-                        && !p.is_beast
-                        && p.realm_index >= 4
                     {
-                        let raw_div = p.extras.get("_ht_heirless_estate").and_then(Value::as_f64);
-                        let divert = if let Some(d) = raw_div {
-                            consumed_estate.push(pid);
-                            d.max(0.0)
-                        } else {
-                            db.ledger.balance(&sim_state::Holder::Npc(pid)).max(0.0)
-                        };
-                        ht_falls.push((pid, p.location_id.clone().unwrap_or_default(), divert));
+                        dead_lineage_pids.push(pid);
+                        if !p.is_beast && p.realm_index >= 4 {
+                            let divert = take_ht_divert_amount(db, pid, p, &mut consumed_estate);
+                            let place = resolve_event_place(ev, p.location_id.as_deref());
+                            ht_falls.push((pid, place, divert));
+                        }
                     }
+                }
+            }
+            "sect_fallen" => {
+                let pl = ev
+                    .data
+                    .as_ref()
+                    .and_then(|d| d.get("hq_place_id").or_else(|| d.get("place_id")))
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .or_else(|| {
+                        ev.places
+                            .first()
+                            .and_then(Value::as_str)
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty())
+                    });
+                if let Some(place_id) = pl {
+                    sect_fall_places.push(place_id.to_owned());
+                }
+            }
+            "war_mega_battle" => {
+                let pl = ev
+                    .data
+                    .as_ref()
+                    .and_then(|d| d.get("place_id").or_else(|| d.get("place")))
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .or_else(|| {
+                        ev.places
+                            .first()
+                            .and_then(Value::as_str)
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty())
+                    });
+                if let Some(place_id) = pl {
+                    mega_battle_places.push(place_id.to_owned());
                 }
             }
             "tick_breakthrough" => {
@@ -475,7 +415,6 @@ pub fn collect_season_stats_and_ht_falls_with_cfg(
                 }
             }
             "auction_settled" => {
-                // `RC4B-P1-10` (`IC-W14-M2-06`): sum sold lot hammer volume from `"auction_settled"`.
                 let ev_data = ev.data.as_ref();
                 let aid = ev_data
                     .and_then(|d| d.get("auction_id"))
@@ -509,6 +448,45 @@ pub fn collect_season_stats_and_ht_falls_with_cfg(
             _ => {}
         }
     }
+
+    // Fallback scan for HQ places stamped `ruin_origin == "sect_fall"` by `sim-world::sects::wars`
+    // without a passed `"sect_fallen"` event (`IC-W16-M2-05`).
+    let existing_sect_ruins: OrdMap<String, ()> = db
+        .world
+        .w_world_ledgers
+        .as_ref()
+        .and_then(|l| l.get("ruins"))
+        .and_then(Value::as_array)
+        .map(|arr| {
+            let mut m = OrdMap::new();
+            for r in arr {
+                if r.get("kind").and_then(Value::as_str) == Some("sect_fall")
+                    && let Some(pl) = r.get("place_id").and_then(Value::as_str)
+                {
+                    m.insert(pl.to_owned(), ());
+                }
+            }
+            m
+        })
+        .unwrap_or_default();
+    let mut marked_origin_places: Vec<sim_core::PlaceId> = Vec::new();
+    for (pl_id, pl) in db.places.iter() {
+        if pl.extras.get("ruin_origin").and_then(Value::as_str) == Some("sect_fall")
+            && pl.extras.get("ruin_formed").and_then(Value::as_bool) != Some(true)
+        {
+            marked_origin_places.push(pl_id);
+            if !existing_sect_ruins.contains_key(&pl.id) {
+                sect_fall_places.push(pl.id.clone());
+            }
+        }
+    }
+    for pl_id in marked_origin_places {
+        if let Some(pl) = db.places.get_mut(pl_id) {
+            pl.extras
+                .insert("ruin_formed".to_owned(), Value::Bool(true));
+        }
+    }
+
     for pid in consumed_estate {
         if let Some(p) = db.people.get_mut(pid) {
             p.extras.shift_remove("_ht_heirless_estate");
@@ -516,7 +494,49 @@ pub fn collect_season_stats_and_ht_falls_with_cfg(
     }
     ht_falls.sort_by(|a, b| a.0.cmp_numeric(b.0));
     ht_falls.dedup_by_key(|x| x.0);
+    sect_fall_places.sort();
+    sect_fall_places.dedup();
+    mega_battle_places.sort();
+    mega_battle_places.dedup();
+
     let mut event_ids = Vec::new();
+    for place_id in &sect_fall_places {
+        if let Some(eid) = super::ruins::form_ruin_with_cfg(
+            db,
+            &super::ruins::RuinFormSpec {
+                place_id,
+                kind: "sect_fall",
+                year,
+                season,
+                source_person: None,
+                divert_estate: 0.0,
+            },
+            cfg,
+        )
+        .event_id
+        {
+            event_ids.push(eid);
+        }
+    }
+    for place_id in &mega_battle_places {
+        if let Some(eid) = super::ruins::form_ruin_with_cfg(
+            db,
+            &super::ruins::RuinFormSpec {
+                place_id,
+                kind: "mega_battle",
+                year,
+                season,
+                source_person: None,
+                divert_estate: 0.0,
+            },
+            cfg,
+        )
+        .event_id
+        {
+            event_ids.push(eid);
+        }
+    }
+
     let mut ht_fall_pids: Vec<PersonId> = Vec::with_capacity(ht_falls.len());
     for (pid, place_id, divert) in ht_falls {
         ht_fall_pids.push(pid);
@@ -538,6 +558,16 @@ pub fn collect_season_stats_and_ht_falls_with_cfg(
             event_ids.push(eid);
         }
     }
+
+    // `RC16-4B-P1-13` (`IC-W16-M2-07`): propagate seasonal deaths into `dao_lineages::on_person_death`
+    // and enforce the hard lineage cap (`<= 128`, O(1) fast-path when already under cap).
+    dead_lineage_pids.sort_by(|a, b| a.cmp_numeric(*b));
+    dead_lineage_pids.dedup();
+    for dead_pid in dead_lineage_pids {
+        let _ = crate::agency::dao_lineages::on_person_death(db, dead_pid);
+    }
+    let _ = crate::agency::dao_lineages::enforce_cap(db, crate::agency::dao_lineages::MAX_LINEAGES);
+
     // `RC4B-P2-29` (`IC-W14-M2-05`): re-settle any unused/leftover deferred `_ht_heirless_estate`
     // (or un-diverted `ht_fall` balances) via `economy::settle_death(..., false)` so
     // `dead_non_player_lt_nz == 0` holds unconditionally at end of `S10b`.
@@ -575,8 +605,8 @@ pub fn collect_season_stats_and_ht_falls_with_cfg(
                 .unwrap_or(0.0)
         })
         .sum();
-    // Also capture auctions settled this season whose `"auction_settled"` event wasn't passed in
-    // `season_event_ids` (`3A` writes `settled_season` + `total_hammer` on `auc.extras`).
+    let is_mortal_world = !sim_world::pruning::is_readonly_observer_mode(db)
+        && (db.ledger.player_id().is_some() || db.people.iter().any(|(_, p)| p.is_player));
     for (aid, a) in db.auctions.iter() {
         let aid_s = aid.to_string();
         if seen_auction_ids.contains_key(&aid_s)
@@ -587,7 +617,12 @@ pub fn collect_season_stats_and_ht_falls_with_cfg(
         let settled_s = a
             .settled_season
             .or_else(|| a.extras.get("settled_season").and_then(Value::as_i64));
-        let settled_now = a.status == "settled" && settled_s == Some(cur_abs_season);
+        let settled_now = a.status == "settled"
+            && if is_mortal_world {
+                settled_s == Some(cur_abs_season - 1)
+            } else {
+                settled_s == Some(cur_abs_season)
+            };
         if settled_now {
             let vol = a
                 .extras
@@ -634,6 +669,39 @@ pub fn collect_season_stats_and_ht_falls_with_cfg(
     }
 }
 
+fn take_ht_divert_amount(
+    db: &WorldDb,
+    pid: PersonId,
+    p: &sim_data::PersonRecord,
+    consumed_estate: &mut Vec<PersonId>,
+) -> f64 {
+    if let Some(d) = p.extras.get("_ht_heirless_estate").and_then(Value::as_f64) {
+        consumed_estate.push(pid);
+        d.max(0.0)
+    } else {
+        db.ledger.balance(&sim_state::Holder::Npc(pid)).max(0.0)
+    }
+}
+
+fn resolve_event_place(ev: &sim_data::EventRecord, fallback_loc: Option<&str>) -> String {
+    ev.data
+        .as_ref()
+        .and_then(|d| d.get("place_id").or_else(|| d.get("place")))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .or_else(|| fallback_loc.map(str::trim).filter(|s| !s.is_empty()))
+        .or_else(|| {
+            ev.places
+                .first()
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+        })
+        .unwrap_or("")
+        .to_owned()
+}
+
 fn sum_sold_lots_hammer(lots: &[Value]) -> f64 {
     lots.iter()
         .filter(|lot| lot.get("status").and_then(Value::as_str) == Some("sold"))
@@ -646,123 +714,4 @@ fn sum_sold_lots_hammer(lots: &[Value]) -> f64 {
                 .unwrap_or(0.0)
         })
         .sum()
-}
-
-/// Counts ended wars won by `sect_str` within the last 20 years (`RC15-4B-P1-01`).
-pub(super) fn count_recent_war_wins_20y(
-    db: &WorldDb,
-    sect_str: &str,
-    ledgers: Option<&OrdMap<String, Value>>,
-) -> Option<f64> {
-    let eff_ledgers = ledgers.or(db.world.w_world_ledgers.as_ref());
-    let cur_year = db
-        .world
-        .w_clock
-        .as_ref()
-        .and_then(|c| c.get("year"))
-        .and_then(Value::as_i64)
-        .or_else(|| {
-            eff_ledgers
-                .and_then(|l| l.get("annual_accum"))
-                .and_then(|a| a.get("year"))
-                .and_then(Value::as_i64)
-        })
-        .unwrap_or(1200);
-    let (mut saw_table, mut wins) = (false, 0usize);
-    let mut seen_ids: OrdMap<String, ()> = OrdMap::new();
-    let tables = [
-        eff_ledgers
-            .and_then(|l| l.get("wars"))
-            .and_then(Value::as_array),
-        db.world
-            .w_wars
-            .as_ref()
-            .and_then(|w| w.get("wars"))
-            .and_then(Value::as_array),
-    ];
-    for arr in tables.into_iter().flatten() {
-        saw_table = true;
-        for w in arr {
-            let Some(obj) = w.as_object() else { continue };
-            let wid = obj.get("id").and_then(Value::as_str).unwrap_or("");
-            if (!wid.is_empty() && seen_ids.contains_key(wid))
-                || war_winner_sect_id(obj) != sect_str
-            {
-                continue;
-            }
-            let end_yr = obj
-                .get("end_year")
-                .or_else(|| obj.get("year"))
-                .and_then(Value::as_i64)
-                .or_else(|| obj.get("end_season").and_then(Value::as_i64).map(|s| s / 4))
-                .unwrap_or(cur_year);
-            if end_yr >= cur_year - 20 && end_yr <= cur_year {
-                if !wid.is_empty() {
-                    seen_ids.insert(wid.to_owned(), ());
-                }
-                wins += 1;
-            }
-        }
-    }
-    saw_table.then_some(wins as f64)
-}
-
-fn war_winner_sect_id(obj: &serde_json::Map<String, Value>) -> &str {
-    if let Some(w) = obj
-        .get("winner")
-        .or_else(|| obj.get("winner_sect_id"))
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-    {
-        return w;
-    }
-    let keys: &[&str] = match obj.get("outcome").and_then(Value::as_str).unwrap_or("") {
-        "attacker_won" | "attacker_win" | "won" | "annex" => {
-            &["attacker_id", "attacker", "side_a", "a"]
-        }
-        "defender_won" | "defender_win" | "failed" => &["defender_id", "defender", "side_b", "b"],
-        _ => return "",
-    };
-    keys.iter()
-        .find_map(|k| {
-            obj.get(*k)
-                .and_then(Value::as_str)
-                .filter(|s| !s.is_empty())
-        })
-        .unwrap_or("")
-}
-
-/// Sums Dao Lineage `renown_points` (fallback `"renown"`) for `sect_str` (`RC15-4B-P1-01`).
-pub(super) fn sum_lineage_renown_for_sect(
-    db: &WorldDb,
-    sect_str: &str,
-    ledgers: Option<&OrdMap<String, Value>>,
-) -> Option<f64> {
-    let val = ledgers
-        .or(db.world.w_world_ledgers.as_ref())
-        .and_then(|l| l.get("dao_lineages"))?;
-    let mut sum = 0.0_f64;
-    let items: Vec<&Value> = match val {
-        Value::Array(a) => a.iter().collect(),
-        Value::Object(m) => m.values().collect(),
-        _ => return None,
-    };
-    for obj in items.into_iter().filter_map(Value::as_object) {
-        let sid = obj
-            .get("sect_id")
-            .or_else(|| obj.get("founder_sect_id"))
-            .and_then(Value::as_str)
-            .unwrap_or("");
-        if sid == sect_str {
-            let r = obj
-                .get("renown_points")
-                .or_else(|| obj.get("renown"))
-                .and_then(Value::as_f64)
-                .unwrap_or(0.0);
-            if r.is_finite() && r > 0.0 {
-                sum += r;
-            }
-        }
-    }
-    Some(sum)
 }

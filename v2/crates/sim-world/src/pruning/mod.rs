@@ -149,6 +149,27 @@ pub(crate) fn mark_pid_bit(bits: &mut [bool], pid: PersonId) {
     }
 }
 
+/// Returns `true` when the world is running in read-only observer mode (`ADR-0002` / `ADR-0017`,
+/// `IC-W16-M2-04`): Spring `S11` dead-stranger compaction and `dao_lineages::enforce_cap` MUST NOT
+/// branch simulation-state mutations on observer watch flags or watchlists when this is `true`.
+#[must_use]
+pub fn is_readonly_observer_mode(db: &WorldDb) -> bool {
+    let Some(obs) = db.world.w_observer_state.as_ref() else {
+        return false;
+    };
+    if obs
+        .get("readonly_observer")
+        .and_then(serde_json::Value::as_bool)
+        == Some(true)
+    {
+        return true;
+    }
+    matches!(
+        obs.get("session_mode").and_then(serde_json::Value::as_str),
+        Some("OBSERVER_READONLY" | "POST_DEATH_OBSERVER")
+    )
+}
+
 pub(crate) fn extract_pid_from_val(v: &serde_json::Value) -> Option<PersonId> {
     if let Some(s) = v.as_str() {
         return fast_parse_person_id(s);
@@ -160,8 +181,12 @@ pub(crate) fn extract_pid_from_val(v: &serde_json::Value) -> Option<PersonId> {
             return Some(pid);
         }
     }
-    if let Some(s) = v.get("pid").and_then(serde_json::Value::as_str) {
-        return fast_parse_person_id(s);
+    for k in ["pid", "target_id"] {
+        if let Some(s) = v.get(k).and_then(serde_json::Value::as_str)
+            && let Some(pid) = fast_parse_person_id(s)
+        {
+            return Some(pid);
+        }
     }
     None
 }
@@ -412,7 +437,7 @@ fn collect_protected_people_bits(
             }
         }
         if let Some(obs) = db.world.w_observer_state.as_ref() {
-            for lk in ["watchlist_npcs", "memorials"] {
+            for lk in ["watched_targets", "watchlist_npcs", "memorials"] {
                 if let Some(v) = obs.get(lk) {
                     collect_pids_from_watch_container(v, &mut protected);
                 }
@@ -493,8 +518,9 @@ pub fn s11_prune(
         season_bucket: bucket,
         ..PruneReport::default()
     };
+    let include_watchlist = !is_readonly_observer_mode(db);
     let protected: Vec<bool> = if bucket == 0 {
-        collect_protected_people_bits(db, player_id, true, true)
+        collect_protected_people_bits(db, player_id, true, include_watchlist)
     } else if bucket == 3 {
         collect_protected_people_bits(db, player_id, false, false)
     } else {

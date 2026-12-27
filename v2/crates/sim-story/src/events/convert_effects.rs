@@ -186,42 +186,70 @@ pub fn convert_effect(dv: &DataVal) -> Option<EventEffect> {
         "pin_dao_lu" | "add_dao_lu" | "marry" => Some(EventEffect::OfferDaoLu),
         "tie_add" | "tie_strengthen" => {
             let kind = str_field(map, "kind");
-            if kind == "dao_lu" && matches!(ty, "tie_add" | "tie_strengthen") {
-                Some(EventEffect::OfferDaoLu)
-            } else {
-                let op = match kind.as_str() {
-                    "dao_lu" => "pin_dao_lu".to_owned(),
-                    "ket_nghia" => "pin_ket_nghia".to_owned(),
-                    "su_do" => "pin_su_do".to_owned(),
-                    "kin" => "pin_kin".to_owned(),
-                    "debt" => "debt".to_owned(),
-                    other => format!("soft_{other}"),
-                };
-                // Preserve `"other"` so story anchor resolution stays distinct from stage cameo `npc_id`.
-                let raw_npc = opt_str_field(map, "npc_id")
-                    .or_else(|| opt_str_field(map, "npc"))
-                    .or_else(|| opt_str_field(map, "other"))
-                    .filter(|s| !matches!(s.as_str(), "event_npc" | "npc"));
-                Some(EventEffect::TieOp {
-                    op,
-                    other_id: raw_npc,
-                    strength: map
-                        .get("delta")
-                        .or_else(|| map.get("amount"))
-                        .and_then(DataVal::as_i64)
-                        .unwrap_or(10),
-                    holder: str_field_or(map, "holder", "npc"),
-                    authored: map
-                        .get("authored")
-                        .and_then(DataVal::as_bool)
-                        .unwrap_or(false),
-                    allow_vow_break: map
-                        .get("allow_vow_break")
-                        .and_then(DataVal::as_bool)
-                        .unwrap_or(false),
-                })
-            }
+            let op = match kind.as_str() {
+                "dao_lu" => "pin_dao_lu".to_owned(),
+                "ket_nghia" => "pin_ket_nghia".to_owned(),
+                "su_do" => "pin_su_do".to_owned(),
+                "kin" => "pin_kin".to_owned(),
+                "debt" => "debt".to_owned(),
+                other => format!("soft_{other}"),
+            };
+            // Preserve `"other"` so story anchor resolution stays distinct from stage cameo `npc_id`.
+            let raw_npc = opt_str_field(map, "npc_id")
+                .or_else(|| opt_str_field(map, "npc"))
+                .or_else(|| opt_str_field(map, "other"))
+                .filter(|s| !matches!(s.as_str(), "event_npc" | "npc"));
+            Some(EventEffect::TieOp {
+                op,
+                other_id: raw_npc,
+                strength: map
+                    .get("delta")
+                    .or_else(|| map.get("amount"))
+                    .and_then(DataVal::as_i64)
+                    .unwrap_or(10),
+                holder: str_field_or(map, "holder", "npc"),
+                authored: map
+                    .get("authored")
+                    .and_then(DataVal::as_bool)
+                    .unwrap_or(false),
+                allow_vow_break: map
+                    .get("allow_vow_break")
+                    .and_then(DataVal::as_bool)
+                    .unwrap_or(false),
+            })
         }
+        "tie_weaken" => {
+            let kind = str_field_or(map, "kind", "friend");
+            let op = match kind.as_str() {
+                "debt" => "debt".to_owned(),
+                other => format!("soft_{other}"),
+            };
+            let raw_npc = opt_str_field(map, "npc_id")
+                .or_else(|| opt_str_field(map, "npc"))
+                .or_else(|| opt_str_field(map, "other"))
+                .filter(|s| !matches!(s.as_str(), "event_npc" | "npc"));
+            let mag = map
+                .get("delta")
+                .or_else(|| map.get("amount"))
+                .and_then(DataVal::as_i64)
+                .unwrap_or(20)
+                .abs();
+            Some(EventEffect::TieOp {
+                op,
+                other_id: raw_npc,
+                strength: -mag,
+                holder: str_field_or(map, "holder", "npc"),
+                authored: map
+                    .get("authored")
+                    .and_then(DataVal::as_bool)
+                    .unwrap_or(false),
+                allow_vow_break: false,
+            })
+        }
+        "tie_end" | "trait_trigger" => Some(EventEffect::Custom {
+            effect_type: ty.to_owned(),
+            payload: dataval_to_json(dv),
+        }),
         other => Some(EventEffect::Custom {
             effect_type: other.to_owned(),
             payload: dataval_to_json(dv),

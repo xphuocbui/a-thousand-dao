@@ -1,17 +1,16 @@
 /**
  * Auto-registered `material_picker` reusable selector modal (`zLayer: "modal"`).
  *
- * Upgraded to Song-Ming warm parchment with real painted icons & portraits:
- * - Items / materials via `ItemCardView` (painted `resolveItemIcon` + rarity ribbon)
- * - Companions via `resolvePortraitUrl` (hydrated from `portraits.json`, realm ring)
- * Uses strictly painted art and CSS theme variables.
+ * Wrapped in `<RosewoodModalFrame>` (`V01-03` / `IC-W20-02`) with real painted icons,
+ * portraits hydrated from `portraits.json`, and realm frame ornaments.
  */
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CharacterFinderView, InventoryView, ItemCardDto } from "@ttd/bridge-types";
 import { playUiCue } from "../../audio/index.js";
 import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
+import { RosewoodModalFrame } from "../components/RosewoodModalFrame.js";
 import { useModalFocusTrap } from "./modal_focus.js";
 import {
   getCachedPortraitManifest,
@@ -47,32 +46,6 @@ export interface MaterialPickerPayload {
   readonly initialCategory?: string;
   readonly onSelect?: (selectedId: string, label: string) => void;
 }
-
-const BACKDROP_STYLE: CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  backgroundColor: "var(--ttd-backdrop)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  padding: 12,
-  zIndex: "var(--ttd-z-companion-picker)",
-  pointerEvents: "auto",
-};
-
-const FRAME_STYLE: CSSProperties = {
-  position: "relative",
-  width: 600,
-  maxWidth: "calc(100vw - 24px)",
-  maxHeight: "calc(100vh - 42px)",
-  display: "flex",
-  flexDirection: "column",
-  borderRadius: 5,
-  border: "2px solid var(--ttd-brass-bright)",
-  backgroundColor: "var(--ttd-lacquer-deep)",
-  boxShadow: "0 16px 38px var(--ttd-shadow)",
-  overflow: "hidden",
-};
 
 const ITEM_CATEGORIES = [
   { id: "all", en: "All", vi: "Tất cả", zh: "全部", icon: "/assets/icons/ui/win_inventory.png" },
@@ -122,7 +95,6 @@ function CompanionMaterialPicker({ payload, onClose }: OverlayProps) {
   const [manifest, setManifest] = useState<PortraitManifest | null>(() => getCachedPortraitManifest());
   const [failedUrls, setFailedUrls] = useState<ReadonlySet<string>>(() => new Set());
 
-  // Reset search DOM value, state, selection, and mode/category whenever picker opens with a new payload (`RC608-P2-15`).
   useEffect(() => {
     setMode(cfg.mode === "companion" ? "companion" : "item");
     setCategory(cfg.initialCategory ?? (cfg.mode === "material" ? "material" : "all"));
@@ -139,9 +111,7 @@ function CompanionMaterialPicker({ payload, onClose }: OverlayProps) {
     void loadPortraitManifest().then((loaded) => {
       if (!cancelled && loaded !== null) setManifest(loaded);
     });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [manifest]);
 
   const invQuery = useWindowQuery<InventoryView & { readonly kind: "inventory" }>(
@@ -199,73 +169,41 @@ function CompanionMaterialPicker({ payload, onClose }: OverlayProps) {
   );
 
   return (
-    <div style={BACKDROP_STYLE} role="presentation" onClick={onClose} data-testid="overlay-material_picker-backdrop">
-      <div
-        ref={dialogRef}
-        className="ttd-kit-card-framed"
-        style={FRAME_STYLE}
-        role="dialog"
-        aria-modal="true"
-        aria-label={cfg.title ?? uiText(lang, "Select Material / Companion", "Chọn Nguyên Liệu / Đồng Hành", "选择材料 / 同伴")}
-        data-testid="overlay-material_picker"
-        onClick={(ev) => ev.stopPropagation()}
+    <div ref={dialogRef}>
+      <RosewoodModalFrame
+        width={620}
+        maxHeight="calc(100vh - 42px)"
+        title={cfg.title ?? uiText(lang, "Material & Companion Picker", "Chọn Nguyên Liệu & Đồng Hành", "材料与同伴选择器")}
+        emblemUrl={mode === "companion" ? "/assets/icons/ui/bubble_people.png" : "/assets/icons/ui/win_inventory.png"}
+        scrimClose
+        onClose={onClose}
+        closeTestId="btn-picker-close"
+        testId="overlay-material_picker"
+        backdropTestId="overlay-material_picker-backdrop"
+        zIndexVar="--ttd-z-companion-picker"
+        showCorners
       >
-        <img src="/assets/ui/ornaments/corner_flourish_brass.png" alt="" aria-hidden="true" className="ttd-kit-corner-tl" />
-        <img src="/assets/ui/ornaments/corner_flourish_brass.png" alt="" aria-hidden="true" className="ttd-kit-corner-tr" />
-
-        <div className="ttd-window-header" style={{ padding: "8px 12px" }}>
-          <img
-            src={mode === "companion" ? "/assets/icons/ui/bubble_people.png" : "/assets/icons/ui/win_inventory.png"}
-            alt=""
-            width={22}
-            height={22}
-            style={{ objectFit: "contain" }}
-          />
-          <h2
-            style={{
-              flex: 1,
-              margin: 0,
-              fontFamily: "var(--ttd-font-heading)",
-              fontSize: "var(--ttd-text-heading)",
-              color: "var(--ttd-gold-text)",
-            }}
-          >
-            {cfg.title ?? uiText(lang, "Material & Companion Picker", "Chọn Nguyên Liệu & Đồng Hành", "材料与同伴选择器")}
-          </h2>
-          <button type="button" className="ttd-chrome-btn" onClick={onClose} aria-label={uiText(lang, "Close", "Đóng", "关闭")} data-testid="btn-picker-close">
-            ×
-          </button>
-        </div>
-
-        <div className="ttd-parchment-window" style={{ padding: "10px 14px 14px", display: "flex", flexDirection: "column", gap: 8, overflowY: "auto" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <div style={FILTER_ROW_STYLE}>
             <button
               type="button"
               aria-pressed={mode === "item"}
-              className={`ttd-btn ttd-btn-compact ${mode === "item" ? "ttd-btn-active" : ""}`}
+              className={`ttd-v1-tab ${mode === "item" ? "ttd-v1-tab-active" : ""}`}
               data-testid="picker-mode-item"
-              style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
-              onClick={() => {
-                playUiCue("tab_switch");
-                setMode("item");
-              }}
+              onClick={() => { playUiCue("tab_switch"); setMode("item"); }}
             >
               <img src="/assets/icons/ui/win_inventory.png" alt="" width={14} height={14} />
-              {uiText(lang, "Items / Materials", "Vật Phẩm / Nguyên Liệu", "物品 / 材料")}
+              <span>{uiText(lang, "Items / Materials", "Vật Phẩm / Nguyên Liệu", "物品 / 材料")}</span>
             </button>
             <button
               type="button"
               aria-pressed={mode === "companion"}
-              className={`ttd-btn ttd-btn-compact ${mode === "companion" ? "ttd-btn-active" : ""}`}
+              className={`ttd-v1-tab ${mode === "companion" ? "ttd-v1-tab-active" : ""}`}
               data-testid="picker-mode-companion"
-              style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
-              onClick={() => {
-                playUiCue("tab_switch");
-                setMode("companion");
-              }}
+              onClick={() => { playUiCue("tab_switch"); setMode("companion"); }}
             >
               <img src="/assets/icons/ui/bubble_people.png" alt="" width={14} height={14} />
-              {uiText(lang, "Companions", "Đồng Hành", "亲友")}
+              <span>{uiText(lang, "Companions", "Đồng Hành", "亲友")}</span>
             </button>
           </div>
 
@@ -294,15 +232,12 @@ function CompanionMaterialPicker({ payload, onClose }: OverlayProps) {
                     key={cat.id}
                     type="button"
                     aria-pressed={category === cat.id}
-                    className={`ttd-btn ttd-btn-compact ${category === cat.id ? "ttd-btn-active" : ""}`}
-                    style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
-                    onClick={() => {
-                      playUiCue("tab_switch");
-                      setCategory(cat.id);
-                    }}
+                    className={`ttd-v1-tab ${category === cat.id ? "ttd-v1-tab-active" : ""}`}
+                    style={{ minHeight: 26, padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }}
+                    onClick={() => { playUiCue("tab_switch"); setCategory(cat.id); }}
                   >
                     <img src={cat.icon} alt="" width={13} height={13} style={{ objectFit: "contain" }} />
-                    {uiText(lang, cat.en, cat.vi, cat.zh)}
+                    <span>{uiText(lang, cat.en, cat.vi, cat.zh)}</span>
                   </button>
                 ))}
               </div>
@@ -347,83 +282,83 @@ function CompanionMaterialPicker({ payload, onClose }: OverlayProps) {
               {charQuery.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{charQuery.error}</div>}
               {charQuery.data !== null && (
                 <>
-                <VirtualList
-                  items={charQuery.data.rows}
-                  estimateSize={66}
-                  height={330}
-                  getItemKey={(r) => r.person_id}
-                  emptyState={uiText(lang, "No matching cultivators.", "Không tìm thấy tu sĩ phù hợp.", "未找到匹配的修士。")}
-                  testId="picker-companions-virtual"
-                  renderItem={(row) => {
-                    const resolved = resolvePortraitUrl(
-                      {
-                        person_id: row.person_id,
-                        name: row.name,
-                        age: row.age,
-                        realm_index: row.realm_index,
-                        sect_id: row.sect_id,
-                        sect_name: row.sect_name,
-                      },
-                      manifest,
-                    );
-                    const imgSrc = failedUrls.has(resolved) ? "/assets/icons/ui/win_character.png" : resolved;
-                    return (
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 9,
-                          padding: "6px 8px",
-                          borderBottom: "1px solid var(--ttd-parchment-border)",
-                          backgroundColor: "var(--ttd-parchment-light)",
-                          fontSize: "var(--ttd-text-compact)",
-                        }}
-                      >
-                        <div style={{ position: "relative", width: 38, height: 51, aspectRatio: "320 / 426", flexShrink: 0, backgroundColor: "transparent", overflow: "visible" }}>
-                          <div style={realmApertureInsetStyle(row.realm_index)}>
+                  <VirtualList
+                    items={charQuery.data.rows}
+                    estimateSize={66}
+                    height={330}
+                    getItemKey={(r) => r.person_id}
+                    emptyState={uiText(lang, "No matching cultivators.", "Không tìm thấy tu sĩ phù hợp.", "未找到匹配的修士。")}
+                    testId="picker-companions-virtual"
+                    renderItem={(row) => {
+                      const resolved = resolvePortraitUrl(
+                        {
+                          person_id: row.person_id,
+                          name: row.name,
+                          age: row.age,
+                          realm_index: row.realm_index,
+                          sect_id: row.sect_id,
+                          sect_name: row.sect_name,
+                        },
+                        manifest,
+                      );
+                      const imgSrc = failedUrls.has(resolved) ? "/assets/icons/ui/win_character.png" : resolved;
+                      return (
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 9,
+                            padding: "6px 8px",
+                            borderBottom: "1px solid var(--ttd-parchment-border)",
+                            backgroundColor: "var(--ttd-parchment-base)",
+                            fontSize: "var(--ttd-text-compact)",
+                          }}
+                        >
+                          <div style={{ position: "relative", width: 38, height: 51, aspectRatio: "320 / 426", flexShrink: 0, overflow: "visible" }}>
+                            <div style={realmApertureInsetStyle(row.realm_index)}>
+                              <img
+                                src={imgSrc}
+                                alt={row.name}
+                                onError={() => setFailedUrls((prev) => new Set(prev).add(resolved))}
+                                style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", display: "block" }}
+                              />
+                            </div>
                             <img
-                              src={imgSrc}
-                              alt={row.name}
-                              onError={() => setFailedUrls((prev) => new Set(prev).add(resolved))}
-                              style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", display: "block" }}
+                              src={realmFrameOrnamentUrl(row.realm_index)}
+                              alt=""
+                              aria-hidden="true"
+                              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", opacity: 1, pointerEvents: "none" }}
                             />
                           </div>
-                          <img
-                            src={realmFrameOrnamentUrl(row.realm_index)}
-                            alt=""
-                            aria-hidden="true"
-                            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", opacity: 1, pointerEvents: "none" }}
-                          />
-                        </div>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <EntityLink entityKey={row.person_id} label={row.name} targetKind="character" onAfterNavigate={onClose} />
-                          <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
-                            {formatRealm(row.realm_index, lang)} {row.sect_name !== null ? `· ${row.sect_name}` : ""}
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <EntityLink entityKey={row.person_id} label={row.name} targetKind="character" onAfterNavigate={onClose} />
+                            <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
+                              {formatRealm(row.realm_index, lang)} {row.sect_name !== null ? `· ${row.sect_name}` : ""}
+                            </div>
                           </div>
+                          <span style={PILL_BADGE_STYLE}>{row.person_id}</span>
+                          <button
+                            type="button"
+                            className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                            onClick={() => handleChoose(row.person_id, row.name)}
+                          >
+                            {uiText(lang, "Select", "Chọn", "选择")}
+                          </button>
                         </div>
-                        <span style={PILL_BADGE_STYLE}>{row.person_id}</span>
-                        <button
-                          type="button"
-                          className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                          onClick={() => handleChoose(row.person_id, row.name)}
-                        >
-                          {uiText(lang, "Select", "Chọn", "选择")}
-                        </button>
-                      </div>
-                    );
-                  }}
-                />
-                {charQuery.data.total > charQuery.data.rows.length && (
-                  <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", textAlign: "right" }}>
-                    {uiText(lang, `Showing ${charQuery.data.rows.length} of ${charQuery.data.total}`, `Hiển thị ${charQuery.data.rows.length} / ${charQuery.data.total}`, `显示 ${charQuery.data.rows.length} / ${charQuery.data.total}`)}
-                  </div>
-                )}
+                      );
+                    }}
+                  />
+                  {charQuery.data.total > charQuery.data.rows.length && (
+                    <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", textAlign: "right" }}>
+                      {uiText(lang, `Showing ${charQuery.data.rows.length} of ${charQuery.data.total}`, `Hiển thị ${charQuery.data.rows.length} / ${charQuery.data.total}`, `显示 ${charQuery.data.rows.length} / ${charQuery.data.total}`)}
+                    </div>
+                  )}
                 </>
               )}
             </>
           )}
         </div>
-      </div>
+      </RosewoodModalFrame>
     </div>
   );
 }

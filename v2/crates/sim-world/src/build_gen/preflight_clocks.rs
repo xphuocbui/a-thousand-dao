@@ -706,3 +706,41 @@ fn collect_str_or_list(v: Option<&DataVal>, out: &mut Vec<String>) {
         _ => {}
     }
 }
+
+pub(super) fn equipped_item_ids(eq: Option<&serde_json::Value>) -> Vec<&str> {
+    let mut out = Vec::new();
+    match eq {
+        Some(serde_json::Value::Array(arr)) => {
+            for v in arr {
+                if let Some(s) = v.as_str().filter(|s| !s.is_empty()) {
+                    out.push(s);
+                }
+            }
+        }
+        Some(serde_json::Value::Object(map)) => {
+            for v in map.values() {
+                if let Some(s) = v.as_str().filter(|s| !s.is_empty()) {
+                    out.push(s);
+                }
+            }
+        }
+        _ => {}
+    }
+    out
+}
+
+pub(super) fn named_item_sources<'a>(
+    gd: &'a GameData,
+    named_id: &str,
+) -> Option<(&'a [DataVal], &'a [sim_data::CombatModDef], &'a [DataVal])> {
+    if let Some(it_lib) = gd.combat_items.get_by_key(named_id) {
+        return Some((&it_lib.arts, &it_lib.modifiers, &it_lib.effects));
+    }
+    gd.named_items.get_by_key(named_id).map(|it_def| {
+        (
+            it_def.arts.as_slice(),
+            it_def.modifiers.as_slice(),
+            it_def.effects.as_slice(),
+        )
+    })
+}

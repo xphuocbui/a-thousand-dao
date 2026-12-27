@@ -78,13 +78,36 @@ export const DUEL_SCROLL_BACKDROP_FRAG = /* glsl */ `
       float veins = pow(clamp(veinRidge, 0.0, 1.0), 6.0) * smoothstep(0.08, 0.88, 1.0 - uv.y) * clouds;
       float pulse = (uReducedMotion > 0.5) ? 0.52 : (0.46 + 0.54 * abs(sin(uTime * 1.15 + uv.x * 3.2) * cos(uTime * 1.75 + 0.9)));
       col += pri * veins * (0.24 + 0.22 * pulse);
-    } else if (uUseTexture > 0.5) {
-      // Three.js textures have flipY=true while FIGHT_QUAD_VERT flips vUv.y to Godot top-down;
-      // flip back here and apply aspect-preserving cover framing so courtyards stay crisp.
+    } else if (uUseTexture > 1.5) {
+      // Mode 1: Fallback arena painting (arena_sect_courtyard / arena_pine_ridge, lum ~50).
+      // Matches v1 _arena_backdrop self_modulate=(0.58, 0.54, 0.52) with zero desaturation
+      // and a gentle radial vignette (no harsh top/bottom black wipe).
       vec2 imgUv = vec2(uv.x, 1.0 - uv.y);
       float rRatio = max(uRectAspect, 0.2) / max(uTexAspect, 0.2);
       if (rRatio > 1.0) {
-        imgUv.y = (imgUv.y - 0.5) / rRatio + 0.5;
+        // Slight upper-horizon focal bias so wide Duel Scroll stages preserve temple eaves & skyline.
+        imgUv.y = (imgUv.y - 0.5) / rRatio + 0.56;
+      } else {
+        imgUv.x = (imgUv.x - 0.5) * rRatio + 0.5;
+      }
+      vec4 tex = texture2D(uTexture, clamp(imgUv, vec2(0.0), vec2(1.0)));
+      col = tex.rgb * vec3(0.58, 0.54, 0.52);
+      float radial = length((uv - vec2(0.5)) * vec2(1.18, 1.32));
+      float innerVig = smoothstep(0.0, 0.52, radial) * 0.16;
+      float outerVig = smoothstep(0.52, 1.08, radial) * 0.62;
+      float arenaVig = clamp((innerVig + outerVig) * uVignetteStrength, 0.0, 0.78);
+      col = mix(col, uVignetteColor, arenaVig);
+      gl_FragColor = vec4(col, 1.0);
+      return;
+    } else if (uUseTexture > 0.5) {
+      // Mode 0: Crisp 1536x864 place painting (assets/art/places/*.webp, lum ~110).
+      // Three.js textures have flipY=true while FIGHT_QUAD_VERT flips vUv.y to Godot top-down;
+      // flip back here and apply aspect-preserving cover framing so landscapes stay sharp.
+      vec2 imgUv = vec2(uv.x, 1.0 - uv.y);
+      float rRatio = max(uRectAspect, 0.2) / max(uTexAspect, 0.2);
+      if (rRatio > 1.0) {
+        // Slight upper-horizon focal bias so wide Duel Scroll stages preserve temple eaves & skyline.
+        imgUv.y = (imgUv.y - 0.5) / rRatio + 0.56;
       } else {
         imgUv.x = (imgUv.x - 0.5) * rRatio + 0.5;
       }
@@ -273,6 +296,7 @@ export const VFX_WARD_MANDALA_FRAG = /* glsl */ `
   uniform float uColourblindDashed;
   uniform vec2 uFrameSize;
   uniform float uReducedMotion;
+  uniform float uCalmMode;
   uniform float uFlashAllowed;
   uniform float uFacing;
   uniform sampler2D uShellTex;
@@ -342,7 +366,8 @@ export const VFX_WARD_MANDALA_FRAG = /* glsl */ `
   void main() {
     float edgeGuard = smoothstep(0.0, 0.05, vUv.x) * smoothstep(0.0, 0.05, 1.0 - vUv.x)
       * smoothstep(0.0, 0.05, vUv.y) * smoothstep(0.0, 0.05, 1.0 - vUv.y);
-    float motionOn = 1.0 - step(0.5, uReducedMotion);
+    float motionOn = 1.0 - step(0.5, max(uReducedMotion, uCalmMode));
+    float flashGate = clamp(uFlashAllowed, 0.0, 1.0) * motionOn;
     float flowT = (uTime * 0.55 + uAngleRad * 0.45) * motionOn;
     vec2 fsz = max(uFrameSize, vec2(48.0));
     vec2 texUv = (uFacing >= 0.0) ? vUv : vec2(1.0 - vUv.x, vUv.y);
@@ -381,7 +406,7 @@ export const VFX_WARD_MANDALA_FRAG = /* glsl */ `
     float breath = mix(1.0, 0.94 + 0.06 * sin(flowT * 2.3), motionOn);
     vec3 rgb = mix(uTintColor, uCoreColor, hot * 0.72) * (luma * mask * 1.18 * shimmer * breath);
 
-    if (uRippleStrength > 0.001 && uRippleProgress < 0.999) {
+    if (uRippleStrength > 0.001 && uRippleProgress < 0.999 && flashGate > 0.001) {
       float progC = clamp(uRippleProgress, 0.0, 1.0);
       vec2 aspect = vec2(fsz.x / max(fsz.y, 1.0), 1.0);
       float hitD = length((vUv - uHitUv) * aspect);
@@ -389,12 +414,12 @@ export const VFX_WARD_MANDALA_FRAG = /* glsl */ `
       float ring1 = exp(-sq((hitD - waveR1) / 0.032));
       float ring2 = exp(-sq((hitD - max(0.0, waveR1 - 0.10)) / 0.024)) * 0.52 * smoothstep(0.08, 0.22, progC);
       float hitBloom = exp(-sq(hitD / 0.070)) * (1.0 - smoothstep(0.0, 0.44, progC)) * 1.15;
-      float ripEnv = (1.0 - smoothstep(0.62, 1.0, progC)) * clamp(uRippleStrength, 0.0, 1.5);
+      float ripEnv = (1.0 - smoothstep(0.62, 1.0, progC)) * clamp(uRippleStrength, 0.0, 1.5) * flashGate;
       rgb += mix(uTintColor, uCoreColor, 0.72) * ((ring1 * 1.10 + ring2 * 0.55 + hitBloom) * ripEnv * (0.35 + 1.25 * luma) * mask);
     }
 
-    if (uAbsorbPulse > 0.001) {
-      rgb += mix(uTintColor, uCoreColor, 0.65) * (clamp(uAbsorbPulse, 0.0, 1.0) * 0.48 * mask * (0.4 + luma));
+    if (uAbsorbPulse > 0.001 && flashGate > 0.001) {
+      rgb += mix(uTintColor, uCoreColor, 0.65) * (clamp(uAbsorbPulse, 0.0, 1.0) * 0.48 * flashGate * mask * (0.4 + luma));
     }
 
     float effCrack = max(clamp(uCrackLevel, 0.0, 1.0), clamp(uCrackAmount, 0.0, 1.0));

@@ -25,6 +25,7 @@ pub use fight_compile_sheet::{
     get_or_compile_combat_env, get_or_compile_combat_env_arc,
 };
 pub use fight_compile_slots::FightCompileContext;
+pub(crate) use fight_compile_slots::regular_combat_art_ids_for_person;
 
 use serde_json::{Value, json};
 use sim_combat::compiler::constants::data_val_to_json;
@@ -45,24 +46,22 @@ use self::fight_companions::{
     character_mod_keys, collect_companions_json, merge_effects, scaled_artifact_numbers,
     weapon_element_art_override,
 };
-use self::fight_compile_extra::{
-    DiagramPayloadCtx, TechCompileOut, build_diagram_panel_payload, compile_slotted_techniques,
-};
+use self::fight_compile_extra::{TechCompileOut, compile_slotted_techniques};
 use self::fight_compile_gear::{
     build_counts_tags_life_meters, cap16_inline_effect, collect_art_guards_json,
     compile_beast_build_file,
 };
 use self::fight_compile_loadout::{
-    BeltPillCtx, BuildExtras, TalismanCompileCtx, append_combat_belt_pills,
-    append_slotted_talismans, apply_npc_pill_belt, apply_sheet_convert_tags, collect_phu_bao_json,
-    finalize_build_json_extras, is_combat_worn_gear, minimal_sim_build_json, npc_power_mult,
-    resolve_compile_now_season, strip_body_as_l3_if_worn,
+    BeltPillCtx, BuildExtras, PostBuildCtx, TalismanCompileCtx, append_combat_belt_pills,
+    append_slotted_talismans, apply_post_build_steps, apply_sheet_convert_tags,
+    collect_phu_bao_json, finalize_build_json_extras, is_combat_worn_gear, minimal_sim_build_json,
+    npc_power_mult, resolve_compile_now_season, strip_body_as_l3_if_worn,
 };
 use self::fight_compile_phu_bao::{append_way_arts, build_purity_map, compute_own_l2};
 use self::fight_compile_sheet::compute_full_sheet_bundle;
 use self::fight_compile_slots::{
-    ArtPushCtx, FreeSlotTracker, TrackCPreCtx, apply_track_c_post_json, apply_track_c_pre_json,
-    prune_companion_hooks, push_lib_art_with_free, resolve_fight_mode, scan_effect_flags,
+    ArtPushCtx, FreeSlotTracker, TrackCPreCtx, apply_track_c_pre_json, prune_companion_hooks,
+    push_lib_art_with_free, resolve_fight_mode, scan_effect_flags,
 };
 use self::fight_compile_talismans::count_ordinary_arts;
 
@@ -588,13 +587,25 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
             "layers": [0.0, 100.0 * fg("layer_gear_scale", 0.47) * a_b, 0.0, 0.0],
         })
     });
-    let (is_blind, extras_for_ranking, situation) = resolve_fight_mode(
+    let extras_pure_arena = person
+        .extras
+        .get("fight_prep")
+        .and_then(|fp| fp.get("pure_arena"))
+        .or_else(|| person.extras.get("pure_arena"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    // `pure_arena` (tournaments) suppresses every consumable like ranking mode, carries the
+    // diagram without laying it, and forces `situation = "foreseen"` (`IC-W15-M3-INT-03`, `RC16-5C-13`).
+    let pure_arena = compile_ctx.pure_arena || extras_pure_arena;
+    let (raw_blind, extras_for_ranking, raw_sit) = resolve_fight_mode(
         person,
         compile_ctx.prep_preset_override.or(compile_ctx.situation),
     );
-    // `pure_arena` (tournaments) suppresses every consumable like ranking mode, and carries the
-    // diagram without laying it (`IC-W15-M3-INT-03`, `game_session.gd:12750`).
-    let pure_arena = compile_ctx.pure_arena;
+    let (is_blind, situation) = if pure_arena {
+        (false, "foreseen")
+    } else {
+        (raw_blind, raw_sit)
+    };
     let for_ranking = compile_ctx.for_ranking || extras_for_ranking;
     let no_consumables = for_ranking || pure_arena;
     let eff_flags = scan_effect_flags(gd, &held_effects, &tech_effects, owned_items, used_ids);
@@ -620,6 +631,7 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
             art_cap,
             free_talisman_slots: free_tracker.total("talisman"),
             is_blind,
+            situation,
             ward_obj: &mut ward_obj,
             body_opt: &mut body_opt,
             arts: &mut arts,
@@ -730,30 +742,25 @@ fn assemble_build_file_json(b: &BuildBundle<'_>) -> Value {
             art_guards,
         },
     );
-    apply_track_c_post_json(person, gd, situation, diagram_always, &mut out);
-    if pure_arena && let Some(obj) = out.as_object_mut() {
-        obj.remove("prep_choices");
-    }
-    // RC15-5C-14: the NPC pill belt is applied in ranking mode too (`fighter_compiler.gd:720-769`);
-    // only blind fights, tribulations (`exclude_belt_pills`), and pure arenas skip it.
-    if !(is_blind || pure_arena || compile_ctx.exclude_belt_pills) {
-        apply_npc_pill_belt(person, &held_effects, &tech_effects, r, &mut out);
-    }
-    if let Some(diag_pay) = build_diagram_panel_payload(DiagramPayloadCtx {
-        person,
-        db,
-        gd,
-        sheet,
-        slots_cap: art_cap,
-        has_diagram_always_effect: diagram_always,
-        situation,
-        for_ranking,
-        pure_arena,
-    }) {
-        out["diagram"] = diag_pay;
-    }
-    if let Some(body_obj) = body_opt {
-        out["body"] = body_obj;
-    }
+    apply_post_build_steps(
+        &mut out,
+        PostBuildCtx {
+            person,
+            db,
+            gd,
+            sheet,
+            held_effects: &held_effects,
+            tech_effects: &tech_effects,
+            r,
+            art_cap,
+            diagram_always,
+            situation,
+            is_blind,
+            for_ranking,
+            pure_arena,
+            exclude_belt_pills: compile_ctx.exclude_belt_pills,
+            body_opt,
+        },
+    );
     out
 }

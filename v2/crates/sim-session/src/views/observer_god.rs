@@ -12,6 +12,7 @@ use sim_api::{
     WorldLegendsView,
 };
 use sim_core::{OrdMap, PersonId, PlaceId, SectId, text_norm};
+use sim_data::GameData;
 use sim_state::{SessionState, WorldDb, parse_prefixed_id};
 
 use crate::god_mode::{GOD_MODE_OPS, story_seed_catalog};
@@ -20,8 +21,12 @@ use self::observer_god_helpers::{
     collect_legend_relics, collect_legend_wars, collect_observer_arcs, collect_observer_memorials,
     era_label, era_summary, structured_era_rows,
 };
-use super::story::localized_event_text;
-use super::{Lang, len_u32, sect_name};
+use super::map_snapshot::can_see_npc_agency;
+use super::story::{is_hidden_chronicle, localized_event_text_with_context};
+use super::{
+    Lang, is_place_visible, len_u32, place_name, resolve_abs_season, resolve_clock_abs_season,
+    resolve_portrait_path_with_data, sect_name,
+};
 
 /// Query parameters for [`build_character_finder_filtered`] (`RC5C-P0-06`).
 pub struct CharacterFinderQuery<'a> {
@@ -69,6 +74,19 @@ pub fn build_character_finder_filtered(
     params: &CharacterFinderQuery<'_>,
     db: &WorldDb,
 ) -> CharacterFinderView {
+    build_character_finder_for(params, db, None, true, None)
+}
+
+/// Builds paginated [`CharacterFinderView`] enforcing Mortal FoW on `location_id` /
+/// `location_filter` (`RC16-5C-08`) and populating `sex` + `portrait_path` (`RC16-5C-30`).
+#[must_use]
+pub fn build_character_finder_for(
+    params: &CharacterFinderQuery<'_>,
+    db: &WorldDb,
+    session: Option<&SessionState>,
+    is_observer: bool,
+    gd: Option<&GameData>,
+) -> CharacterFinderView {
     let folded_query = text_norm::fold(params.query.trim());
     let sect_clean = params
         .sect_filter
@@ -79,7 +97,12 @@ pub fn build_character_finder_filtered(
         .map(str::trim)
         .filter(|s| !s.is_empty());
 
-    let mut matched = Vec::new();
+    let to_power = |raw: f64| {
+        gd.map_or(raw, |d| {
+            sim_rules::cultivation::ladder::rating_power_number(d, raw) as f64
+        })
+    };
+    let mut matched: Vec<(Option<f64>, CharacterFinderRowDto)> = Vec::new();
     for (id, p) in db.people.iter() {
         let id_str = id.to_string();
         if let Some(ids) = params.person_ids {
@@ -102,43 +125,63 @@ pub fn build_character_finder_filtered(
         {
             continue;
         }
+        let visible_loc = p.location_id.as_deref().filter(|loc| {
+            is_observer
+                || parse_prefixed_id::<PlaceId>("l", loc)
+                    .and_then(|lid| db.places.get(lid))
+                    .is_some_and(|pl| is_place_visible(pl, session, db, false))
+        });
         if let Some(loc) = loc_clean
-            && p.location_id.as_deref() != Some(loc)
+            && visible_loc != Some(loc)
         {
             continue;
         }
+        let sect_label = sect_name(db, p.sect_id.as_deref());
         if !folded_query.is_empty() {
-            let name_folded = text_norm::fold(&p.name);
-            if !name_folded.contains(&folded_query) && !id_str.contains(&folded_query) {
+            let name_hit = text_norm::fold(&p.name).contains(&folded_query);
+            let id_hit = id_str.contains(&folded_query);
+            let sect_hit = sect_label
+                .as_deref()
+                .is_some_and(|sn| text_norm::fold(sn).contains(&folded_query));
+            let place_hit = visible_loc
+                .and_then(|loc| place_name(db, Some(loc)))
+                .is_some_and(|pn| text_norm::fold(&pn).contains(&folded_query));
+            if !name_hit && !id_hit && !sect_hit && !place_hit {
                 continue;
             }
         }
-        let rating = db
+        let raw_elo = db
             .ratings
             .get(&id_str)
             .filter(|r| r.state.as_deref() != Some("gone"))
             .and_then(|r| r.base.map(|b| b + r.offset.unwrap_or(0.0)).or(r.prev));
-        matched.push(CharacterFinderRowDto {
-            person_id: id_str,
-            name: p.name.clone(),
-            realm_index: p.realm_index as i32,
-            stage: p.stage as i32,
-            age: p.age,
-            alive: p.alive,
-            sect_name: sect_name(db, p.sect_id.as_deref()),
-            sect_id: p.sect_id.clone(),
-            location_id: p.location_id.clone(),
-            rating,
-            is_beast: p.is_beast,
-        });
+        matched.push((
+            raw_elo,
+            CharacterFinderRowDto {
+                person_id: id_str,
+                name: p.name.clone(),
+                realm_index: p.realm_index as i32,
+                stage: p.stage as i32,
+                age: p.age,
+                alive: p.alive,
+                sect_name: sect_label,
+                sect_id: p.sect_id.clone(),
+                location_id: visible_loc.map(str::to_owned),
+                rating: raw_elo.map(to_power),
+                is_beast: p.is_beast,
+                sex: p.gender.clone(),
+                portrait_path: resolve_portrait_path_with_data(p, db, gd),
+            },
+        ));
     }
 
-    // Prioritize exact ID matches before rating so low-ID NPCs (`p1`) never drown behind `p1xxx` (`RC505-P1-39`).
-    matched.sort_by(|a, b| {
+    // Prioritize exact ID matches before raw Elo so low-ID NPCs (`p1`) never drown behind `p1xxx`
+    // (`RC505-P1-39`) while preserving exact sort order before 3sf `power_number` rounding (`RC18-5C-01`).
+    matched.sort_by(|(raw_a, a), (raw_b, b)| {
         let a_exact = !folded_query.is_empty() && a.person_id == folded_query;
         let b_exact = !folded_query.is_empty() && b.person_id == folded_query;
-        let ra = a.rating.unwrap_or(f64::NEG_INFINITY);
-        let rb = b.rating.unwrap_or(f64::NEG_INFINITY);
+        let ra = raw_a.unwrap_or(f64::NEG_INFINITY);
+        let rb = raw_b.unwrap_or(f64::NEG_INFINITY);
         b_exact
             .cmp(&a_exact)
             .then_with(|| rb.total_cmp(&ra))
@@ -152,6 +195,7 @@ pub fn build_character_finder_filtered(
         .into_iter()
         .skip(params.offset as usize)
         .take(applied_limit as usize)
+        .map(|(_, row)| row)
         .collect();
 
     CharacterFinderView {
@@ -166,6 +210,19 @@ pub fn build_character_finder_filtered(
 /// Builds live [`WorldLegendsView`] over `WorldDb::sects`, `WorldDb::people`, and dynamic eras.
 #[must_use]
 pub fn build_world_legends(year: i32, locale: &str, db: &WorldDb) -> WorldLegendsView {
+    build_world_legends_for(year, locale, db, None, true)
+}
+
+/// Builds live [`WorldLegendsView`] enforcing Mortal FoW on relics/holders (`RC16-5C-03`) and
+/// active-truce exclusion on wars (`RC16-5C-17`).
+#[must_use]
+pub fn build_world_legends_for(
+    year: i32,
+    locale: &str,
+    db: &WorldDb,
+    session: Option<&SessionState>,
+    is_observer: bool,
+) -> WorldLegendsView {
     let mut active_sect_count = 0_u32;
     let mut fallen_sect_count = 0_u32;
     let mut great_powers = Vec::new();
@@ -181,7 +238,13 @@ pub fn build_world_legends(year: i32, locale: &str, db: &WorldDb) -> WorldLegend
         } else {
             active_sect_count = active_sect_count.saturating_add(1);
         }
-        if s.hegemony_rank.is_some() || s.kind.as_deref() == Some("great") {
+        // RC18-5C-08 (`IC-W18-M3-06`): restrict `great_powers` to true Great Sects (`kind == "great"`).
+        let is_great = match s.kind.as_deref() {
+            Some("great") => true,
+            Some(_) => false,
+            None => s.hegemony_rank.is_some_and(|r| (1..=7).contains(&r)),
+        };
+        if is_great {
             great_powers.push(GreatPowerLegendDto {
                 sect_id: s.id.clone(),
                 name: s.name.clone(),
@@ -327,8 +390,12 @@ pub fn build_world_legends(year: i32, locale: &str, db: &WorldDb) -> WorldLegend
         });
     }
 
-    let wars = collect_legend_wars(year, db);
-    let relics = collect_legend_relics(db);
+    let abs_season = session.map_or_else(
+        || resolve_clock_abs_season(year, 0, db),
+        |s| resolve_abs_season(s, db),
+    );
+    let wars = collect_legend_wars(year, abs_season, db);
+    let relics = collect_legend_relics(db, session, is_observer, lang);
 
     WorldLegendsView {
         year,
@@ -364,11 +431,23 @@ pub fn build_observer_dashboard(params: &ObserverDashboardParams<'_>) -> Observe
 }
 
 /// Builds the dashboard like [`build_observer_dashboard`]; in Mortal play (`observer_mode ==
-/// false`) with a `session`, arcs whose leads fail the NPC agency gate stay hidden (`RC15-5C-26`).
+/// false`) with a `session`, arcs, places, and persons failing FoW gates stay hidden (`RC15-5C-26`,
+/// `RC16-5C-08`).
 #[must_use]
 pub fn build_observer_dashboard_for(
     params: &ObserverDashboardParams<'_>,
     session: Option<&SessionState>,
+) -> ObserverDashboardView {
+    build_observer_dashboard_with_gd(params, session, None)
+}
+
+/// Builds live [`ObserverDashboardView`] with `GameData` for agency FoW thresholds and portrait
+/// resolution (`RC16-5C-08`, `RC16-5C-30`, `IC-W16-M1-10`).
+#[must_use]
+pub fn build_observer_dashboard_with_gd(
+    params: &ObserverDashboardParams<'_>,
+    session: Option<&SessionState>,
+    gd: Option<&GameData>,
 ) -> ObserverDashboardView {
     let ObserverDashboardParams {
         year,
@@ -381,11 +460,18 @@ pub fn build_observer_dashboard_for(
         pinned_replays,
         db,
     } = *params;
+    let lang = Lang::of(locale);
+    let mask = lang.pick("???", "???", "？？？");
+    let abs_season = resolve_clock_abs_season(year, season, db);
+    let mortal_session = session.filter(|_| !observer_mode);
     let obs_state = db.world.w_observer_state.as_ref();
     let sandbox_latched = obs_state
         .and_then(|m| m.get("sandbox_latched"))
         .and_then(Value::as_bool)
         .unwrap_or(false);
+    let star_map = obs_state
+        .and_then(|m| m.get("watchlist_stars"))
+        .and_then(Value::as_object);
 
     let mut merged_watched: OrdMap<String, String> = OrdMap::new();
     for (tid, kind) in watched_targets.iter() {
@@ -417,18 +503,44 @@ pub fn build_observer_dashboard_for(
     let watched: Vec<ObserverWatchEntryDto> = merged_watched
         .iter()
         .map(|(target_id, target_kind)| {
-            let (label, detail) = match target_kind.as_str() {
+            let star_level = star_map
+                .and_then(|m| m.get(target_id))
+                .and_then(|v| {
+                    v.as_u64()
+                        .or_else(|| v.as_str().and_then(|s| s.parse::<u64>().ok()))
+                })
+                .map_or(Some(1_u8), |n| Some(n.clamp(1, 2) as u8));
+            let (label, detail, alive, portrait_path, place_id) = match target_kind.as_str() {
                 "person" | "npc" => target_id
                     .parse::<PersonId>()
                     .ok()
                     .and_then(|pid| db.people.get(pid))
                     .map_or_else(
-                        || (target_id.clone(), "missing".to_owned()),
+                        || (target_id.clone(), "missing".to_owned(), None, None, None),
                         |p| {
-                            (
-                                p.name.clone(),
-                                if p.alive { "alive" } else { "fallen" }.to_owned(),
-                            )
+                            let seen = observer_mode
+                                || mortal_session.is_none_or(|sess| {
+                                    can_see_npc_agency(p, sess, db, gd, abs_season)
+                                });
+                            if !seen {
+                                (mask.to_owned(), "unknown".to_owned(), None, None, None)
+                            } else {
+                                let visible_place = p.location_id.as_deref().filter(|loc| {
+                                    observer_mode
+                                        || parse_prefixed_id::<PlaceId>("l", loc)
+                                            .and_then(|lid| db.places.get(lid))
+                                            .is_some_and(|pl| {
+                                                is_place_visible(pl, mortal_session, db, false)
+                                            })
+                                });
+                                (
+                                    p.name.clone(),
+                                    if p.alive { "alive" } else { "fallen" }.to_owned(),
+                                    Some(p.alive),
+                                    resolve_portrait_path_with_data(p, db, gd),
+                                    visible_place.map(str::to_owned),
+                                )
+                            }
                         },
                     ),
                 "sect" => target_id
@@ -436,23 +548,33 @@ pub fn build_observer_dashboard_for(
                     .ok()
                     .and_then(|sid| db.sects.get(sid))
                     .map_or_else(
-                        || (target_id.clone(), "missing".to_owned()),
+                        || (target_id.clone(), "missing".to_owned(), None, None, None),
                         |s| {
                             (
                                 s.name.clone(),
                                 s.status.clone().unwrap_or_else(|| "active".to_owned()),
+                                None,
+                                None,
+                                s.hq_place_id.clone(),
                             )
                         },
                     ),
                 "place" => parse_prefixed_id::<PlaceId>("l", target_id)
                     .and_then(|lid| db.places.get(lid))
                     .map_or_else(
-                        || (target_id.clone(), "missing".to_owned()),
+                        || (target_id.clone(), "missing".to_owned(), None, None, None),
                         |pl| {
-                            (
-                                pl.name.clone(),
-                                pl.kind.clone().unwrap_or_else(|| "site".to_owned()),
-                            )
+                            if !observer_mode && !is_place_visible(pl, mortal_session, db, false) {
+                                (mask.to_owned(), "unknown".to_owned(), None, None, None)
+                            } else {
+                                (
+                                    pl.name.clone(),
+                                    pl.kind.clone().unwrap_or_else(|| "site".to_owned()),
+                                    None,
+                                    None,
+                                    Some(pl.id.clone()),
+                                )
+                            }
                         },
                     ),
                 "auction" => db
@@ -460,17 +582,23 @@ pub fn build_observer_dashboard_for(
                     .iter()
                     .find(|(_, a)| a.id == *target_id)
                     .map_or_else(
-                        || (target_id.clone(), "missing".to_owned()),
+                        || (target_id.clone(), "missing".to_owned(), None, None, None),
                         |(_, a)| {
                             let label = if a.place_name.is_empty() {
                                 a.place_id.clone()
                             } else {
                                 a.place_name.clone()
                             };
-                            (label, a.status.clone())
+                            (
+                                label,
+                                a.status.clone(),
+                                None,
+                                None,
+                                Some(a.place_id.clone()),
+                            )
                         },
                     ),
-                _ => (target_id.clone(), target_kind.clone()),
+                _ => (target_id.clone(), target_kind.clone(), None, None, None),
             };
             ObserverWatchEntryDto {
                 target_id: target_id.clone(),
@@ -481,23 +609,31 @@ pub fn build_observer_dashboard_for(
                 },
                 label,
                 detail,
+                alive,
+                star_level,
+                portrait_path,
+                place_id,
             }
         })
         .collect();
 
-    // Rolling 12-item window avoids allocating a full copy of `db.events` (`RC5C-P3-02`).
-    let mut ring: VecDeque<&sim_data::EventRecord> = VecDeque::with_capacity(13);
+    // Rolling 12-item window avoids allocating a full copy of `db.events` (`RC5C-P3-02`),
+    // filtering hidden chronicles and blank entries (`RC17-5C-02`, `IC-W17-M3-06`).
+    let mut ring: VecDeque<String> = VecDeque::with_capacity(13);
     for (_, ev) in db.events.iter() {
+        if is_hidden_chronicle(ev) {
+            continue;
+        }
+        let text = localized_event_text_with_context(ev, locale, gd, Some(db));
+        if text.trim().is_empty() {
+            continue;
+        }
         if ring.len() == 12 {
             ring.pop_front();
         }
-        ring.push_back(ev);
+        ring.push_back(text);
     }
-    let recent_headlines: Vec<String> = ring
-        .into_iter()
-        .rev()
-        .map(|ev| localized_event_text(ev, locale))
-        .collect();
+    let recent_headlines: Vec<String> = ring.into_iter().rev().collect();
 
     let milestones: Vec<String> = obs_state
         .and_then(|m| {
@@ -518,9 +654,16 @@ pub fn build_observer_dashboard_for(
         })
         .unwrap_or_default();
 
-    let mortal_session = session.filter(|_| !observer_mode);
-    let arcs = collect_observer_arcs(db, obs_state, mortal_session);
+    let arcs = collect_observer_arcs(db, obs_state, mortal_session, gd);
     let memorials = collect_observer_memorials(db, obs_state, &merged_watched);
+    let active_war_count = len_u32(
+        collect_legend_wars(year, abs_season, db)
+            .iter()
+            .filter(|w| w.status == "active")
+            .count(),
+    );
+    let active_drama_count = len_u32(arcs.len());
+    let active_market_count = len_u32(db.markets.keys().filter(|k| k.starts_with("mk:")).count());
 
     let mut all_pinned: Vec<String> = pinned_replays.to_vec();
     if let Some(arr) = obs_state
@@ -585,10 +728,14 @@ pub fn build_observer_dashboard_for(
             .saturating_sub(1)
             .max(len_u32(db.events.len())),
         active_era_id,
+        active_war_count,
+        active_drama_count,
+        active_market_count,
     }
 }
 
-/// Builds live [`GodModeStateView`] surfacing all 25 ops and 10 story seeds.
+/// Builds live [`GodModeStateView`] surfacing all 25 ops, 10 story seeds, and checkpoint metadata
+/// (`IC-W16-M1-04`, `IC-W16-M3-INT-03`).
 #[must_use]
 pub fn build_god_mode_state(
     host_uid: u64,
@@ -596,6 +743,7 @@ pub fn build_god_mode_state(
     override_count: usize,
     session: &SessionState,
 ) -> GodModeStateView {
+    let ckpt_meta = crate::god_mode::checkpoint_meta(host_uid, session);
     GodModeStateView {
         sandbox_enabled: session.playthrough_mode == "sandbox",
         has_divine_checkpoint: crate::god_mode::has_divine_checkpoint(host_uid, session),
@@ -604,5 +752,7 @@ pub fn build_god_mode_state(
         supported_ops: GOD_MODE_OPS.iter().map(|&s| s.to_owned()).collect(),
         story_seeds: story_seed_catalog(),
         last_op_summary: crate::god_mode::last_op_summary(session),
+        checkpoint_year: ckpt_meta.as_ref().map(|(y, _)| *y),
+        checkpoint_decree: ckpt_meta.map(|(_, d)| d),
     }
 }

@@ -7,8 +7,8 @@ use sim_core::{OrdMap, SectId, gmath};
 use sim_state::WorldDb;
 
 use super::{
-    CoalitionTerms, DynamicAgesConfig, S10bSpringResult, ruins::log_shift_event_bilingual, score,
-    telemetry,
+    CoalitionTerms, DynamicAgesConfig, S10bSpringResult, gp_ops, ruins::log_shift_event_bilingual,
+    score, telemetry,
 };
 
 /// Scored Great Sect row used by Top-6 ranking & hysteresis.
@@ -274,7 +274,7 @@ pub(super) fn tick_great_powers_spring(
                 + 1)
             .min(cfg.promote_sustain_years);
             if next >= cfg.promote_sustain_years && active_great < cfg.great_sect_global_cap {
-                apply_gp_promotion(db, row.sid, year);
+                gp_ops::apply_gp_promotion(db, row.sid, year);
                 streaks.remove(&sk);
                 last_shift_yr.insert(sk.clone(), Value::from(i64::from(year)));
                 active_great += 1;
@@ -344,7 +344,8 @@ pub(super) fn tick_great_powers_spring(
                 + 1)
             .min(cfg.demote_sustain_years);
             if next >= cfg.demote_sustain_years {
-                apply_gp_demotion(db, row.sid, year, &mut gp_exit_season);
+                let new_lord =
+                    gp_ops::apply_gp_demotion(db, row.sid, year, &mut gp_exit_season, ledgers);
                 streaks.remove(&sk);
                 last_shift_yr.insert(sk.clone(), Value::from(i64::from(year)));
                 active_great -= 1;
@@ -354,7 +355,7 @@ pub(super) fn tick_great_powers_spring(
                     "year": year,
                     "kind": "sect_demoted",
                     "sect_id": sk,
-                    "prev_sect_id": "",
+                    "prev_sect_id": new_lord,
                     "rank": 0,
                 }));
                 let s_name = db
@@ -418,18 +419,20 @@ pub(super) fn tick_great_powers_spring(
         .first()
         .map(|x| x.sid.to_string())
         .unwrap_or_default();
-    let overext_tenure_est = if !r1_str.is_empty() && r1_str == prev_rank1 {
+    let (overext_ten, r1_ten) = if !r1_str.is_empty() && r1_str == prev_rank1 {
         let oe = gp
             .get("overext_tenure_years")
             .and_then(Value::as_i64)
-            .unwrap_or(0);
+            .unwrap_or(0)
+            .max(0);
         let r1t = gp
             .get("rank1_tenure_years")
             .and_then(Value::as_i64)
-            .unwrap_or(0);
-        oe.max(r1t)
+            .unwrap_or(0)
+            .max(0);
+        (oe, r1t)
     } else {
-        0
+        (0, 0)
     };
     let st_war = db
         .world
@@ -439,12 +442,16 @@ pub(super) fn tick_great_powers_spring(
         .and_then(Value::as_f64)
         .filter(|v| v.is_finite() && *v > 0.0)
         .unwrap_or(1.0);
-    let terms = score::compute_coalition_friction_with_war_mult(
-        ranked.first().map_or(0.0, |x| x.score),
-        ranked.get(1).map_or(0.0, |x| x.score),
-        r1_share,
-        overext_tenure_est,
-        st_war,
+    // `RC16-4B-P2-17`: keep `overext_ten` and `r1_ten` distinct so `ten_mult` scales strictly from `overext_ten`.
+    let terms = score::compute_coalition_friction_full(
+        &score::CoalitionInput {
+            score_1: ranked.first().map_or(0.0, |x| x.score),
+            score_2: ranked.get(1).map_or(0.0, |x| x.score),
+            r1_region_share: r1_share,
+            overext_ten,
+            r1_ten,
+            st_war,
+        },
         cfg,
     );
     res.hegemon_id = (terms.active && !ranked.is_empty()).then(|| ranked[0].sid);
@@ -517,112 +524,11 @@ pub(super) fn tick_great_powers_spring(
         json!(terms.coalition_friction),
     );
     gp.insert("hegemon_id".to_owned(), Value::String(new_hegemon_str));
-    write_gp_metadata(&mut gp, &ranked, terms.active, shift_rows);
+    let overext_now =
+        terms.rho >= cfg.hegemon_overext_ratio || r1_share > cfg.hegemon_overext_region_share;
+    write_gp_metadata(&mut gp, &ranked, overext_now, shift_rows);
     ledgers.insert("great_powers".to_owned(), Value::Object(gp));
     terms
-}
-
-/// Applies promotion side-effects when a sect becomes a Great Power:
-/// clears `lord_id`, sets `loyalty_state = "independent"`, stamps promotion grace, and assigns
-/// seat region when unheld.
-pub(super) fn apply_gp_promotion(db: &mut WorldDb, sid: SectId, year: i32) {
-    let sk = sid.to_string();
-    let seat_region = db
-        .sects
-        .get(sid)
-        .and_then(|s| s.hq_place_id.as_deref())
-        .and_then(crate::data_cache::parse_place_id_any)
-        .and_then(|pl_id| db.places.get(pl_id))
-        .and_then(|pl| pl.region_id.clone());
-    if let Some(sect) = db.sects.get_mut(sid) {
-        sect.kind = Some("great".to_owned());
-        sect.lord_id = None;
-        sect.loyalty_state = Some(Value::String("independent".to_owned()));
-        sect.extras
-            .insert("promoted_year".to_owned(), json!(i64::from(year)));
-        sect.extras
-            .insert("promoted_abs_season".to_owned(), json!(i64::from(year) * 4));
-    }
-    if let Some(rid) = seat_region {
-        for (_, r) in db.regions.iter_mut() {
-            if r.id == rid
-                && r.holder
-                    .as_ref()
-                    .and_then(Value::as_str)
-                    .is_none_or(str::is_empty)
-            {
-                r.holder = Some(Value::String(sk.clone()));
-            }
-        }
-    }
-}
-
-/// Applies demotion side-effects when a Great Power falls to minor status:
-/// validates `fallback_lord` is an existing active `"great"` sect (`RC6-04-P2-27`),
-/// releases vassals, closes active hegemony wars involving it, and records exit season.
-pub(super) fn apply_gp_demotion(
-    db: &mut WorldDb,
-    sid: SectId,
-    year: i32,
-    gp_exit_season: &mut Map<String, Value>,
-) {
-    let sk = sid.to_string();
-    let fallback_lord = db
-        .sects
-        .get(sid)
-        .and_then(|s| s.hq_place_id.as_deref())
-        .and_then(crate::data_cache::parse_place_id_any)
-        .and_then(|pl_id| db.places.get(pl_id))
-        .and_then(|pl| pl.region_id.as_deref())
-        .and_then(|rid| {
-            db.regions
-                .iter()
-                .find(|(_, r)| r.id == rid)
-                .and_then(|(_, r)| r.holder.as_ref().and_then(Value::as_str))
-                .filter(|h| !h.is_empty() && *h != sk.as_str())
-                .and_then(|h| {
-                    let lid = h.parse::<SectId>().ok()?;
-                    let ls = db.sects.get(lid)?;
-                    (ls.status.as_deref().unwrap_or("active") == "active"
-                        && ls.kind.as_deref() == Some("great"))
-                    .then(|| h.to_owned())
-                })
-        });
-    if let Some(sect) = db.sects.get_mut(sid) {
-        sect.kind = Some("minor".to_owned());
-        if let Some(ref lord) = fallback_lord {
-            sect.lord_id = Some(lord.clone());
-            sect.loyalty_state = Some(Value::String("loyal".to_owned()));
-        } else {
-            sect.lord_id = None;
-            sect.loyalty_state = Some(Value::String("independent".to_owned()));
-        }
-    }
-    for (vid, vs) in db.sects.iter_mut() {
-        if vid != sid && vs.lord_id.as_deref() == Some(sk.as_str()) {
-            vs.lord_id = None;
-            vs.loyalty_state = Some(Value::String("independent".to_owned()));
-        }
-    }
-    if let Some(Value::Array(wars)) = db.world.w_wars.as_mut().and_then(|m| m.get_mut("wars")) {
-        for w in wars {
-            if let Some(obj) = w.as_object_mut() {
-                let is_heg = obj
-                    .get("kind")
-                    .or_else(|| obj.get("cause"))
-                    .and_then(Value::as_str)
-                    .is_some_and(|k| k.contains("hegemon"));
-                let touches = ["a", "d", "attacker", "defender", "side_a", "side_b", "b"]
-                    .iter()
-                    .any(|k| obj.get(*k).and_then(Value::as_str) == Some(sk.as_str()));
-                if is_heg && touches {
-                    obj.insert("status".to_owned(), Value::String("ended".to_owned()));
-                    obj.insert("end_year".to_owned(), json!(year));
-                }
-            }
-        }
-    }
-    gp_exit_season.insert(sk, json!(i64::from(year) * 4));
 }
 
 /// Populates v1 `great_powers` summary keys (`ranked`, `rank1_id`, `rank1_tenure_years`,
@@ -630,7 +536,7 @@ pub(super) fn apply_gp_demotion(
 fn write_gp_metadata(
     gp: &mut Map<String, Value>,
     ranked_rows: &[ScoredSect],
-    hegemon_active: bool,
+    overext_now: bool,
     shift_rows: Vec<Value>,
 ) {
     const GREAT_POWER_HISTORY_CAP: usize = 128;
@@ -662,13 +568,19 @@ fn write_gp_metadata(
     } else {
         i64::from(!new_rank1.is_empty())
     };
-    let overext_tenure = if hegemon_active && !new_rank1.is_empty() && new_rank1 == prev_rank1 {
-        gp.get("overext_tenure_years")
-            .and_then(Value::as_i64)
-            .unwrap_or(0)
-            + 1
+    let prev_oe = gp
+        .get("overext_tenure_years")
+        .and_then(Value::as_i64)
+        .unwrap_or(0)
+        .max(0);
+    let overext_tenure = if !new_rank1.is_empty() && new_rank1 == prev_rank1 {
+        if overext_now {
+            prev_oe + 1
+        } else {
+            prev_oe.saturating_sub(1)
+        }
     } else {
-        i64::from(hegemon_active)
+        i64::from(overext_now && !new_rank1.is_empty())
     };
     gp.insert("ranked".to_owned(), Value::Array(ranked));
     gp.insert("rank1_id".to_owned(), Value::String(new_rank1));

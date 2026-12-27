@@ -9,7 +9,8 @@ use sim_state::{SessionState, WorldDb, parse_prefixed_id};
 use crate::views::map_snapshot::{
     OutlinerCtx, TravelerClusterParams, build_all_place_tiles, build_localized_map_labels,
     build_traveler_clusters, diplomatic_tier_for_sect, filter_visible_place_tiles, non_empty_str,
-    non_empty_value_str, parse_tile_value, resolve_outliner_entry, resolve_player_and_abode_tiles,
+    non_empty_value_str, parse_tile_value, province_qi_and_market, resolve_outliner_entry,
+    resolve_player_and_abode_tiles,
 };
 pub use crate::views::tooltips::build_tooltip_detail;
 use crate::views::{is_truce_active, resolve_clock_abs_season};
@@ -22,8 +23,8 @@ pub(crate) fn normalize_map_lens(raw: &str) -> &'static str {
         "sect_realms" | "sects" | "political" | "politics" | "" => "sect_realms",
         "geography" | "terrain" | "biomes" | "biome" => "geography",
         "qi_density" | "qi" | "density" => "qi_density",
-        "population" | "development" => "population",
-        "tax_base" | "production" => "tax_base",
+        "population" => "population",
+        "tax_base" | "production" | "development" | "dev" => "tax_base",
         "great_projects" | "works" | "projects" | "titans_relics" => "great_projects",
         "danger_beasts" | "danger" | "beasts" | "qi_danger" | "legacy_ruins" => "danger_beasts",
         "trade_routes" | "trade" | "goods" | "economy" | "market_auctions" => "trade_routes",
@@ -416,6 +417,17 @@ fn is_gp_visible_on_map(gp: &sim_data::GreatProjectRecord) -> bool {
     gp.stage >= 1 || is_gp_completed(gp)
 }
 
+/// Deterministic 95th-percentile reference ceiling (floored at `1.0`) for skewed province metrics.
+fn percentile_95(values: &[f64]) -> f64 {
+    if values.is_empty() {
+        return 1.0;
+    }
+    let mut sorted: Vec<f64> = values.iter().copied().map(|v| v.max(0.0)).collect();
+    sorted.sort_by(f64::total_cmp);
+    let idx = (sorted.len().saturating_sub(1) * 95) / 100;
+    sorted.get(idx).copied().unwrap_or(1.0).max(1.0)
+}
+
 fn build_province_cells(
     db: &WorldDb,
     game_data: Option<&GameData>,
@@ -483,14 +495,7 @@ fn build_province_cells(
                         .or_else(|| p.sect_id.as_deref().and_then(non_empty_str))
                 })
                 .or_else(|| region_holder.clone());
-            let qi = seat
-                .and_then(|p| {
-                    p.qi.as_ref()
-                        .and_then(|q| q.get("land_density"))
-                        .and_then(Value::as_f64)
-                        .or(p.density)
-                })
-                .unwrap_or(0.0);
+            let (qi, has_mkt) = province_qi_and_market(db, prov, seat);
             // Derive `color_slot` from resolved `owner_sect_id` (fallback `region_holder`, `IC-07`).
             let color_slot = owner_sect_id
                 .as_deref()
@@ -524,10 +529,7 @@ fn build_province_cells(
                     s1.max(s2)
                 }
                 "trade_routes" => {
-                    let has_mkt = f64::from(u8::from(seat.and_then(|p| p.market).unwrap_or(false)));
-                    prov.infra.unwrap_or(0.0)
-                        + prov.production_total.unwrap_or(0.0) * 0.1
-                        + has_mkt * 100.0
+                    prov.infra.unwrap_or(0.0) + prov.production_total.unwrap_or(0.0) * 0.1
                 }
                 "danger_beasts" => prov
                     .places
@@ -555,16 +557,39 @@ fn build_province_cells(
                 region_holder,
                 color_slot,
                 m,
+                has_mkt,
                 prov,
             ));
         }
+        let p95_metric = if matches!(lens, "trade_routes" | "tax_base") {
+            let vals: Vec<f64> = rows.iter().map(|r| r.5).collect();
+            percentile_95(&vals)
+        } else {
+            1.0
+        };
+        let p95_log_denom = p95_metric.ln_1p().max(1e-9);
         return rows
             .into_iter()
             .map(
-                |(id, region_id, owner_sect_id, region_holder_id, color_slot, m, prov)| {
+                |(id, region_id, owner_sect_id, region_holder_id, color_slot, m, has_mkt, prov)| {
                     let metric_norm = match lens {
                         "sect_realms" => f64::from(u8::from(color_slot > 0)),
                         "diplomatic" | "geography" | "calamity" => m.clamp(0.0, 1.0),
+                        "danger_beasts" => (m / 10.0).clamp(0.0, 1.0),
+                        "tax_base" => {
+                            if m <= 0.0 {
+                                0.0
+                            } else {
+                                (m.ln_1p() / p95_log_denom).clamp(0.0, 1.0)
+                            }
+                        }
+                        "trade_routes" => {
+                            let flow_norm = (m.ln_1p() / p95_log_denom).clamp(0.0, 1.0);
+                            let acc_norm =
+                                (prov.access.unwrap_or(1.0).max(0.0) / 1.25).clamp(0.0, 1.0);
+                            let mkt_uplift = if has_mkt { 0.15 } else { 0.0 };
+                            (flow_norm * 0.65 + acc_norm * 0.20 + mkt_uplift).clamp(0.0, 1.0)
+                        }
                         _ => (m / max_metric).clamp(0.0, 1.0),
                     };
                     MapProvinceCell {
@@ -684,6 +709,10 @@ fn build_place_pins(
                 let project_key = gp.map(|g| g.kind.clone()).filter(|s| !s.is_empty());
                 let project_stage = gp.map(|g| g.stage as i32);
                 let project_completed = gp.map(is_gp_completed);
+                let has_teleport_array = p.array.as_ref().is_some_and(|v| {
+                    v.as_bool() == Some(true)
+                        || v.get("teleport").and_then(Value::as_bool) == Some(true)
+                });
                 MapPlacePin {
                     id: pid.get(),
                     name: p.name.clone(),
@@ -698,6 +727,7 @@ fn build_place_pins(
                     project_key,
                     project_stage,
                     project_completed,
+                    has_teleport_array,
                 }
             })
             .collect();
@@ -724,6 +754,7 @@ fn build_place_pins(
             project_key: None,
             project_stage: None,
             project_completed: None,
+            has_teleport_array: false,
         })
         .collect()
 }

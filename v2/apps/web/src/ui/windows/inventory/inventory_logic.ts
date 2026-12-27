@@ -47,10 +47,10 @@ export const INVENTORY_BREAKTHROUGH_PILL_IDS: ReadonlySet<string> = new Set([
 /** Respec pill template IDs handled exclusively in Đạo Đồ (`RC15-8B-P1-06`). */
 export const INVENTORY_RESPEC_PILL_IDS: ReadonlySet<string> = new Set(["tay_mach_dan"]);
 
-/** Non-combat utility/prep talisman templates rejected by combat `slot_talisman` (`RC15-8B-P1-06`). */
+/** Non-combat utility/prep talisman templates rejected by combat `slot_talisman` (`RC15-8B-P1-06`, `RC16-8B-P1-08`).
+ * Note: `than_hanh` is `dual_use_combat: true` in `crafting_talismans.json` and IS slottable. */
 export const NON_COMBAT_TALISMAN_TEMPLATES: ReadonlySet<string> = new Set([
   "pha_canh",
-  "than_hanh",
   "an_than",
   "suc_dia",
   "liet_hoa_phu",
@@ -142,6 +142,42 @@ export function resolveSlotTalismanRecipeId(
   return item.is_phu_bao ? "phu_bao" : item.id;
 }
 
+export type InventoryEquippedActionKind = "unequip_artifact" | "unslot_talisman" | "manage_manual" | "none";
+
+/**
+ * Classifies the safe equipped-item action for Inventory buttons (`RC18-8B-01`, `IC-W18-M3-02`):
+ * - Slotted talismans / Phù Bảo route to `talisman_op { op: "unslot_talisman" }`.
+ * - Equipped Công Pháp manuals route to `"Manage"` (`Character -> Equipment` lifespan-safe editor).
+ * - Real worn artifacts route to `unequip_item { slot: item.id }`.
+ */
+export function resolveInventoryEquippedAction(
+  item: Pick<ItemCardDto, "equipped" | "equipped_slot" | "kind" | "is_phu_bao">,
+): InventoryEquippedActionKind {
+  if (!item.equipped) return "none";
+  const slot = lowerToken(item.equipped_slot);
+  const k = lowerToken(item.kind);
+  if (
+    slot === "manual" ||
+    slot.includes("manual") ||
+    slot.includes("cong_phap") ||
+    k === "cong_phap" ||
+    k === "manual"
+  ) {
+    return "manage_manual";
+  }
+  if (
+    slot === "talisman" ||
+    slot.includes("talisman") ||
+    slot.includes("phu") ||
+    k.includes("talisman") ||
+    k === "phu_bao" ||
+    item.is_phu_bao === true
+  ) {
+    return "unslot_talisman";
+  }
+  return "unequip_artifact";
+}
+
 /** Classifies whether `use_item` on a treasure expects an element target, a Dao Way target, or is a retired relic (`RC608-P1-27`). */
 export function classifyUseTargetKind(
   item: Pick<ItemCardDto, "template_id" | "id">,
@@ -166,16 +202,38 @@ export function getAttunedWayId(item: Pick<ItemCardDto, "attuned_way_id">): stri
   return raw.length > 0 ? raw : null;
 }
 
-/** True when `item` is eligible for `discard_bound_artifact` (bound artifacts only; `RC608-P2-28`). */
-export function canDiscardBoundArtifact(item: Pick<ItemCardDto, "bound" | "kind">): boolean {
-  return item.bound && lowerToken(item.kind) === "artifact";
+/** True when `item` is eligible for `discard_bound_artifact` (`RC608-P2-28`, `RC16-8B-P1-08`). */
+export function canDiscardBoundArtifact(
+  item: Pick<ItemCardDto, "bound" | "kind"> & {
+    readonly reserved?: boolean;
+    readonly consigned?: boolean;
+    readonly lost?: boolean;
+  },
+): boolean {
+  return (
+    item.bound &&
+    lowerToken(item.kind) === "artifact" &&
+    item.reserved !== true &&
+    item.consigned !== true &&
+    item.lost !== true
+  );
 }
 
-/** True when `item` can be pawned at a local market (not equipped, bound, reserved, or consigned; `RC608-P2-28`). */
+/** True when `item` can be pawned at a local market (`RC608-P2-28`, `RC16-8B-P1-08`). */
 export function canPawnInventoryItem(
-  item: Pick<ItemCardDto, "equipped" | "bound" | "reserved" | "consigned">,
+  item: Pick<ItemCardDto, "equipped" | "bound" | "reserved" | "consigned"> & {
+    readonly lost?: boolean;
+    readonly planted?: boolean;
+  },
 ): boolean {
-  return !item.equipped && !item.bound && !item.reserved && !item.consigned;
+  return (
+    !item.equipped &&
+    !item.bound &&
+    !item.reserved &&
+    !item.consigned &&
+    item.lost !== true &&
+    item.planted !== true
+  );
 }
 
 /**
@@ -279,12 +337,12 @@ export function resolveTreasureUseSpec(
 }
 
 /**
- * True when the item has a direct backend `use_item` handler from Inventory (`RC508-P2-31`, `RC15-8B-P1-06`).
- * Excludes breakthrough pills (Tribulation), respec pills (Đạo Đồ), retired `dao_an` keepsakes, and generic `"consumable"`.
+ * True when the item has a direct backend `use_item` handler from Inventory (`RC508-P2-31`, `RC15-8B-P1-06`, `W21-08-16`).
+ * Excludes breakthrough pills (Tribulation), respec pills (Đạo Đồ), and retired `dao_an` keepsakes.
  */
 export function isUsableInventoryItem(item: Pick<ItemCardDto, "kind" | "template_id" | "id">): boolean {
   const k = lowerToken(item.kind);
-  if (k !== "pill" && k !== "treasure") return false;
+  if (k !== "pill" && k !== "treasure" && k !== "consumable") return false;
   return classifySpecialInventoryItemHint(item) === null;
 }
 
@@ -315,4 +373,83 @@ export function computeInventoryExtraOffsets(total: number, pageSize: number): r
     offsets.push(off);
   }
   return offsets;
+}
+
+const STACKABLE_FUNGIBLE_KINDS: ReadonlySet<string> = new Set([
+  "herb",
+  "material",
+  "ore",
+  "spirit_ore",
+  "mineral",
+  "beast_core",
+  "beast_material",
+  "beast_mat",
+  "core",
+  "ingredient",
+]);
+
+export interface StackedInventoryEntry {
+  readonly item: ItemCardDto;
+  readonly stackCount: number;
+  readonly totalQty: number;
+}
+
+/** Counts owned pills and herbs together for the Inventory `Pills & Herbs` KPI (`RC17-8B-04`). */
+export function countPillsAndHerbs(
+  items: readonly Pick<ItemCardDto, "kind" | "qty" | "lost">[],
+  serverPillCount: number,
+): number {
+  let pills = 0;
+  let herbs = 0;
+  for (const it of items) {
+    if (it.lost === true) continue;
+    const k = lowerToken(it.kind);
+    const q = Math.max(1, Math.round(it.qty || 1));
+    if (k === "pill") pills += q;
+    else if (k === "herb") herbs += q;
+  }
+  return Math.max(serverPillCount, pills) + herbs;
+}
+
+/** Collapses identical unequipped fungible herbs/materials into single stacked rows (`RC17-8B-04`). */
+export function stackFungibleInventoryItems(items: readonly ItemCardDto[]): readonly StackedInventoryEntry[] {
+  const out: StackedInventoryEntry[] = [];
+  const indexByKey = new Map<string, number>();
+  for (const item of items) {
+    const k = lowerToken(item.kind);
+    const canStack =
+      STACKABLE_FUNGIBLE_KINDS.has(k) &&
+      !item.equipped &&
+      !item.reserved &&
+      !item.consigned &&
+      item.lost !== true &&
+      item.planted !== true &&
+      item.is_non_fungible !== true;
+    if (!canStack) {
+      out.push({ item, stackCount: 1, totalQty: Math.max(1, Math.round(item.qty || 1)) });
+      continue;
+    }
+    const sig = [
+      (item.template_id ?? item.name).trim().toLowerCase(),
+      k,
+      lowerToken(item.element),
+      item.rarity,
+      item.grade,
+      item.bound ? "1" : "0",
+    ].join("|");
+    const existingIdx = indexByKey.get(sig);
+    const itemQty = Math.max(1, Math.round(item.qty || 1));
+    if (existingIdx === undefined) {
+      indexByKey.set(sig, out.length);
+      out.push({ item, stackCount: 1, totalQty: itemQty });
+    } else {
+      const prev = out[existingIdx]!;
+      out[existingIdx] = {
+        item: prev.item,
+        stackCount: prev.stackCount + 1,
+        totalQty: prev.totalQty + itemQty,
+      };
+    }
+  }
+  return out;
 }

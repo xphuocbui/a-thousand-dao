@@ -37,6 +37,8 @@ export interface SimBroker {
   ) => boolean;
   clearPendingRestartDelivery: () => void;
   hasPendingRestartDelivery: () => boolean;
+  hasPendingCrashRecovery: () => boolean;
+  markPendingCrashRecovery: () => void;
   setPendingRestartNonce: (nonce: string) => void;
   getSimProcess: () => UtilityProcess | null;
   clearSimProcess: () => void;
@@ -389,13 +391,21 @@ export function createSimBroker(ctx: SimBrokerContext): SimBroker {
       simProcess = spawnSimProcess();
     },
     ensureSpawned: () => {
-      if (simProcess === null) {
+      // RC16-6-14: macOS Dock `activate` must respect the restart-rate cap when crashed.
+      if (simProcess === null && !ctx.isQuitting() && canRestartNow()) {
+        if (pendingEarlyCrash !== null || pendingCrashRecovery) {
+          recordRestart();
+        }
         simProcess = spawnSimProcess();
       }
     },
     brokerSimPort,
     clearPendingRestartDelivery,
     hasPendingRestartDelivery: () => pendingRestartDelivery !== null,
+    hasPendingCrashRecovery: () => pendingCrashRecovery,
+    markPendingCrashRecovery: () => {
+      pendingCrashRecovery = true;
+    },
     setPendingRestartNonce: (nonce) => {
       if (pendingRestartDelivery !== null) {
         pendingRestartDelivery.handshakeNonce = nonce;

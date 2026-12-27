@@ -10,6 +10,8 @@
 
 import * as THREE from "three";
 import type { ResourceScope } from "../resource_scope.js";
+import { MAJOR_HALO_ROT_SPEED, START_HALO_RADIUS_V1 } from "./halo_anim_helpers.js";
+import { DEFAULT_OPEN_SCALE } from "./types.js";
 
 const HALO_QUAD_VERT = /* glsl */ `
 uniform vec2 uCenter;
@@ -48,6 +50,7 @@ uniform sampler2D uHaloTex;
 uniform float uHasTex;
 uniform float uAlpha;
 uniform float uGain;
+uniform float uOuterRim;
 uniform float uScale;
 
 float srgbToLin1(float s) {
@@ -82,6 +85,14 @@ void main() {
   float baseStrength = clamp(uAlpha * zoomFade * edgeMask, 0.0, 1.0);
   float gainLin = pow(max(uGain, 0.0), 2.2);
   vec3 outCol = rgb * (srgbToLin1(baseStrength) * gainLin);
+  // Delicate luminous cyan-gold celestial starlight outer framing matching v1/03_dao_do.png (RC17-7B-02).
+  if (uOuterRim > 0.5) {
+    float angMix = r > 0.001 ? 0.5 + 0.5 * sin(atan(p.y, p.x) * 3.0) : 0.5;
+    float rimRing = exp(-abs(r - 0.74) * 26.0) * 0.16 + exp(-abs(r - 0.81) * 44.0) * 0.06;
+    float rimStrength = clamp(rimRing * zoomFade * edgeMask, 0.0, 0.22);
+    vec3 rimSrgb = mix(vec3(0.66, 0.86, 0.98), vec3(0.98, 0.88, 0.58), angMix);
+    outCol += srgbToLin3(rimSrgb) * srgbToLin1(rimStrength);
+  }
   float peak = max(outCol.r, max(outCol.g, outCol.b));
   if (peak < 0.00005) discard;
   gl_FragColor = vec4(outCol, 1.0);
@@ -99,8 +110,8 @@ function setVortexVec2(mat: THREE.ShaderMaterial, key: string, x: number, y: num
   if (u !== undefined && u.value instanceof THREE.Vector2) u.value.set(x, y);
 }
 
-/** Exact v1 Start halo radius (`icon_d.start * 3.10 * 0.5` ≈ 2.77 world units). */
-export const START_HALO_RADIUS_WORLD = 1.79 * 3.15 * 0.5;
+/** Exact v1 Start halo radius (`max(1.79, 0.74 * 2 * VISUAL_SPREAD) * 3.0 * 0.5 = 2.886`). */
+export const START_HALO_RADIUS_WORLD = START_HALO_RADIUS_V1;
 
 export interface VortexMeshHandle {
   readonly mesh: THREE.Mesh;
@@ -116,6 +127,7 @@ export interface VortexMeshHandle {
     visible: boolean,
   ): void;
   setHaloTexture(url: string, tex: THREE.Texture | null): void;
+  updateAnimation(timeSec: number, reducedMotion: boolean, startIdx: number): void;
   showPulse(
     worldX: number,
     worldY: number,
@@ -146,6 +158,7 @@ function createAdditiveHaloMaterial(
   radiusWorld: number,
   alpha: number,
   gain: number,
+  outerRim: number,
 ): THREE.ShaderMaterial {
   return scope.createShaderMaterial({
     vertexShader: HALO_QUAD_VERT,
@@ -157,7 +170,7 @@ function createAdditiveHaloMaterial(
     depthWrite: false,
     uniforms: {
       uCenter: { value: new THREE.Vector2(0, 0) },
-      uScale: { value: 36.0 },
+      uScale: { value: DEFAULT_OPEN_SCALE },
       uViewSize: { value: new THREE.Vector2(1280, 720) },
       uHaloWorld: { value: new THREE.Vector2(0, 0) },
       uHaloRadius: { value: radiusWorld },
@@ -166,6 +179,7 @@ function createAdditiveHaloMaterial(
       uHasTex: { value: 0 },
       uAlpha: { value: alpha },
       uGain: { value: gain },
+      uOuterRim: { value: outerRim },
     },
   });
 }
@@ -176,12 +190,13 @@ export function createVortexMesh(
   fallbackTex: THREE.DataTexture,
 ): VortexMeshHandle {
   const geom = createHaloQuadGeometry(scope);
-  const material = createAdditiveHaloMaterial(scope, fallbackTex, START_HALO_RADIUS_WORLD, 0.90, 1.18);
+  // uOuterRim = 0.0 removes the synthetic blurry double ring; crisp 512x512 painted vortex only (v1 parity).
+  const material = createAdditiveHaloMaterial(scope, fallbackTex, START_HALO_RADIUS_WORLD, 0.86, 1.05, 0.0);
   const mesh = new THREE.Mesh(geom, material);
   mesh.frustumCulled = false;
   mesh.renderOrder = 3;
 
-  const pulseMaterial = createAdditiveHaloMaterial(scope, fallbackTex, 2.2, 0.0, 1.25);
+  const pulseMaterial = createAdditiveHaloMaterial(scope, fallbackTex, 2.2, 0.0, 1.25, 0.0);
   const pulseMesh = new THREE.Mesh(geom, pulseMaterial);
   pulseMesh.frustumCulled = false;
   pulseMesh.visible = false;
@@ -240,6 +255,14 @@ export function createVortexMesh(
     setVortexUniform(pulseMaterial, "uHasTex", 0);
   };
 
+  const updateAnimation = (timeSec: number, reducedMotion: boolean, startIdx: number): void => {
+    const dir = startIdx % 2 === 0 ? 1 : -1;
+    const rot = reducedMotion ? 0 : timeSec * MAJOR_HALO_ROT_SPEED * dir;
+    const breath = reducedMotion ? 0 : 0.05 * Math.sin(timeSec * 1.45 + startIdx * 1.13);
+    setVortexUniform(material, "uRotation", rot);
+    setVortexUniform(material, "uAlpha", Math.min(0.96, Math.max(0.25, 0.86 + breath)));
+  };
+
   return {
     mesh,
     material,
@@ -248,6 +271,7 @@ export function createVortexMesh(
     activeHaloUrl: () => currentUrl,
     setAnchor,
     setHaloTexture,
+    updateAnimation,
     showPulse,
     hidePulse,
   };

@@ -82,10 +82,24 @@ fn rc4b_p2_21_22_p3_08_power_score_coalition_overext_and_era_gt_damp() -> Res {
             ..SectRecord::default()
         },
     );
+    let l1 = PlaceId::from_u32(1).must("l1")?;
+    db.upsert_place(
+        l1,
+        PlaceRecord {
+            id: "l1".to_owned(),
+            name: "S1 Seat".to_owned(),
+            sect_id: Some("s1".to_owned()),
+            holder: Some(json!("s1")),
+            open: Some(json!(true)),
+            hidden: Some(false),
+            ..PlaceRecord::default()
+        },
+    );
     db.great_projects.insert(
         "gp_wip".to_owned(),
         GreatProjectRecord {
             id: "gp_wip".to_owned(),
+            place_id: "l1".to_owned(),
             kind: "dan_lo".to_owned(),
             founder_sect_id: Some("s1".to_owned()),
             standing_state: "intact".to_owned(),
@@ -99,6 +113,7 @@ fn rc4b_p2_21_22_p3_08_power_score_coalition_overext_and_era_gt_damp() -> Res {
         "gp_done".to_owned(),
         GreatProjectRecord {
             id: "gp_done".to_owned(),
+            place_id: "l1".to_owned(),
             kind: "dan_lo".to_owned(),
             founder_sect_id: Some("s1".to_owned()),
             standing_state: "intact".to_owned(),

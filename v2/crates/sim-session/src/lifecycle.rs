@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use sim_api::{AudioCue, Reply, SaveSlotDto, U64Str, WireError};
 use sim_core::{EventId, OrdMap, PersonId, PlaceId};
 use sim_data::EventRecord;
-use sim_state::{Holder, MarketKey, MoneyCause, SessionState, WorldDb, parse_prefixed_id};
+use sim_state::{Holder, MarketKey, MoneyCause, WorldDb, parse_prefixed_id};
 
 use crate::SimHost;
 use crate::actions::turn_cult::{PlayerDeathSettlement, settle_player_death_world_effects};
@@ -19,6 +19,9 @@ use crate::save::{SaveMeta, encode_base64};
 use crate::save_world::{WorldSaveInput, encode_world_ttd2};
 use crate::ticker::helpers::bump_state_revision;
 use crate::worldgen::{WorldGenOptions, generate_world};
+
+#[path = "lifecycle_replay.rs"]
+mod lifecycle_replay;
 
 type SlotEntry = (u64, SaveSlotDto);
 type SlotMap = BTreeMap<(u64, String), SlotEntry>;
@@ -72,120 +75,24 @@ pub fn list_memory_slots(seed: u64) -> Vec<SaveSlotDto> {
         .unwrap_or_default()
 }
 
-/// Cross-world meta profile carried forward across [`handle_new_game`] (`RC14-5B-30`).
-#[derive(Default)]
-struct CarryoverProfile {
-    karma: i64,
-    past_ties: Vec<Value>,
-    codex_knowledge: OrdMap<String, Value>,
-    achievements_unlocked: Vec<String>,
+/// Full parameter bundle for [`handle_new_game_with_opts`] (`IC-W16-M1-04`, `RC16-5B-04`).
+#[derive(Debug, Clone)]
+pub(crate) struct NewGameRequest<'a> {
+    pub(crate) seed: &'a U64Str,
+    pub(crate) name: String,
+    pub(crate) origin_id: String,
+    pub(crate) root_id: String,
+    pub(crate) observer_start: bool,
+    pub(crate) storyteller_preset: String,
+    pub(crate) playthrough_mode: Option<String>,
+    pub(crate) birth_mode: Option<String>,
+    pub(crate) tribulation_enabled: Option<bool>,
+    pub(crate) gender: Option<String>,
 }
 
-const CARRYOVER_KEYS: &[&str] = &[
-    "known",
-    "seen",
-    "found",
-    "recipes",
-    "variants",
-    "secrets",
-    "cast",
-    "history",
-    "techniques",
-    "items",
-    "beasts",
-    "herbs",
-    "hoa_than_root_tiers",
-    "achievements_unlocked",
-];
-
-fn extract_carryover_profile(host: &SimHost) -> CarryoverProfile {
-    let mut prof = CarryoverProfile {
-        karma: host.session.karma,
-        past_ties: host.session.past_ties.clone(),
-        ..CarryoverProfile::default()
-    };
-    for &k in CARRYOVER_KEYS {
-        if let Some(v) = host.session.knowledge.get(&k.to_owned()) {
-            prof.codex_knowledge.insert(k.to_owned(), v.clone());
-        }
-    }
-    let mut achs: Vec<String> = host
-        .session
-        .knowledge
-        .get(&"achievements_unlocked".to_owned())
-        .and_then(Value::as_array)
-        .map(|a| {
-            a.iter()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect()
-        })
-        .unwrap_or_default();
-    if let Ok(pid) = host.session.player_id.parse::<PersonId>()
-        && let Some(arr) = host
-            .db
-            .people
-            .get(pid)
-            .and_then(|p| p.extras.get("achievements_unlocked"))
-            .and_then(Value::as_array)
-    {
-        for id in arr.iter().filter_map(Value::as_str) {
-            if !achs.iter().any(|x| x == id) {
-                achs.push(id.to_owned());
-            }
-        }
-    }
-    prof.achievements_unlocked = achs;
-    prof
-}
-
-fn apply_carryover_profile(prof: CarryoverProfile, session: &mut SessionState, db: &mut WorldDb) {
-    session.karma = session.karma.max(prof.karma);
-    if !prof.past_ties.is_empty() && session.past_ties.is_empty() {
-        session.past_ties = prof.past_ties;
-    }
-    for (k, v) in prof.codex_knowledge.iter() {
-        if !session.knowledge.contains_key(k) {
-            session.knowledge.insert(k.clone(), v.clone());
-        }
-    }
-    if !prof.achievements_unlocked.is_empty() {
-        let arr: Vec<Value> = prof
-            .achievements_unlocked
-            .into_iter()
-            .map(Value::String)
-            .collect();
-        session.knowledge.insert(
-            "achievements_unlocked".to_owned(),
-            Value::Array(arr.clone()),
-        );
-        if let Ok(pid) = session.player_id.parse::<PersonId>()
-            && let Some(p) = db.people.get_mut(pid)
-        {
-            p.extras
-                .insert("achievements_unlocked".to_owned(), Value::Array(arr));
-        }
-    }
-}
-
-fn sync_observer_state(db: &mut WorldDb, session_mode: &str, sandbox_latched: Option<bool>) {
-    let obs = db.world.w_observer_state.get_or_insert_with(OrdMap::new);
-    obs.insert(
-        "id".to_owned(),
-        Value::String("w_observer_state".to_owned()),
-    );
-    obs.insert(
-        "session_mode".to_owned(),
-        Value::String(session_mode.to_owned()),
-    );
-    if let Some(latched) = sandbox_latched {
-        let prev = obs
-            .get("sandbox_latched")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
-        obs.insert("sandbox_latched".to_owned(), Value::Bool(prev || latched));
-    }
-}
+pub(crate) use crate::ticker::helpers_state::{
+    is_sandbox_authorized, is_sandbox_latched, sync_observer_session_mode,
+};
 
 fn resolve_person_local_market_pool(db: &WorldDb, pid: PersonId) -> Option<MarketKey> {
     let reg_id = db
@@ -217,17 +124,41 @@ pub fn handle_new_game(
     observer_start: bool,
     storyteller_preset: String,
 ) -> Reply {
+    handle_new_game_with_opts(
+        host,
+        NewGameRequest {
+            seed,
+            name,
+            origin_id,
+            root_id,
+            observer_start,
+            storyteller_preset,
+            playthrough_mode: None,
+            birth_mode: None,
+            tribulation_enabled: None,
+            gender: None,
+        },
+    )
+}
+
+/// Handles `Command::NewGame` with full Wave 16 `IC-W16-M1-04` parity options.
+pub(crate) fn handle_new_game_with_opts(host: &mut SimHost, req: NewGameRequest<'_>) -> Reply {
     let Some(gd) = host.game_data.clone() else {
         return err(
             "game_data_not_loaded",
             "NewGame requires loaded GameData definitions",
         );
     };
-    let parsed_seed = match seed.to_u64() {
+    let parsed_seed = match req.seed.to_u64() {
         Ok(s) => s,
-        Err(e) => return err("invalid_seed", format!("Invalid seed '{}': {e}", seed.0)),
+        Err(e) => {
+            return err(
+                "invalid_seed",
+                format!("Invalid seed '{}': {e}", req.seed.0),
+            );
+        }
     };
-    let trimmed_preset = storyteller_preset.trim();
+    let trimmed_preset = req.storyteller_preset.trim();
     let canon_preset = if trimmed_preset.is_empty() {
         "standard".to_owned()
     } else {
@@ -236,19 +167,23 @@ pub fn handle_new_game(
             None => {
                 return err(
                     "unknown_storyteller_preset",
-                    format!("Unknown storyteller preset '{storyteller_preset}'"),
+                    format!("Unknown storyteller preset '{}'", req.storyteller_preset),
                 );
             }
         }
     };
-    let carryover = extract_carryover_profile(host);
+    let carryover =
+        crate::ticker::helpers_state::extract_carryover_profile(&host.session, &host.db);
     let opts = WorldGenOptions {
-        player_name: name,
-        origin_id,
-        root_id,
-        observer_start,
+        player_name: req.name,
+        origin_id: req.origin_id,
+        root_id: req.root_id,
+        observer_start: req.observer_start,
         storyteller_preset: canon_preset.clone(),
-        ..WorldGenOptions::default()
+        playthrough_mode: req.playthrough_mode,
+        birth_mode: req.birth_mode,
+        tribulation_enabled: req.tribulation_enabled,
+        gender: req.gender,
     };
     match generate_world(&gd, parsed_seed, &opts) {
         Ok((mut session, mut db)) => {
@@ -260,15 +195,24 @@ pub fn handle_new_game(
                 session.playthrough_mode = "sandbox".to_owned();
                 session.cheated = true;
             }
-            apply_carryover_profile(carryover, &mut session, &mut db);
-            if canon_preset == "sandbox" && !observer_start {
-                // RC15-5B-27: latch sandbox on non-observer sandbox starts (`game_session.gd`).
-                sync_observer_state(&mut db, "POSSESSED_SANDBOX", Some(true));
+            crate::ticker::helpers_state::apply_carryover_profile(carryover, &mut session, &mut db);
+            if canon_preset == "sandbox" || req.observer_start {
+                sync_observer_session_mode(&mut db, &session, req.observer_start);
             }
             // RC15-5B-02 / IC-W15-M3-INT-04: install the NEW session BEFORE `install_world_state`
             // hydrates the ticker so the prior game's Winter `rating_pending` never leaks.
             host.session = session;
-            host.install_world_state(year, season, parsed_seed, rng_state, db, observer_start);
+            host.install_world_state(year, season, parsed_seed, rng_state, db, req.observer_start);
+            if !req.observer_start {
+                let abs = i64::from(year) * 4 + i64::from(season);
+                crate::actions::story::refresh_player_board(
+                    &mut host.db,
+                    Some(&gd),
+                    &host.session.player_id,
+                    parsed_seed,
+                    abs,
+                );
+            }
             host.ticker_rt.share_host_graphs(
                 host.cached_dao_graph.clone(),
                 host.cached_mastery_index.clone(),
@@ -302,11 +246,8 @@ pub fn handle_save_to_slot(host: &mut SimHost, slot_id: &str, label: &str) -> Re
         seed: host.seed.to_string(),
         label: display_label.clone(),
     };
-    // RC15-5B-40 (`IC-W15-M3-03`): persist the host-side fight counter + diagram preset.
-    host.session.next_fight_seq = host.next_fight_seq;
-    host.session
-        .active_diagram_preset
-        .clone_from(&host.active_diagram_preset);
+    // RC15-5B-40 (`IC-W15-M3-03`) & RC16-1B-P1-04: sync clock, fight counter, and diagram preset.
+    host.sync_persisted_host_fields();
     // RC15-5B-37: persist "no pending event" as the v1 `{}` shape (`y200_prestate.json`).
     let no_event = !crate::actions::story::has_real_pending_event(&host.session.pending_event);
     if no_event {
@@ -441,8 +382,9 @@ pub fn handle_end_playthrough(host: &mut SimHost, retire_peacefully: bool) -> Re
         && person.alive
         && !host.session.life_over
     {
-        // Peaceful retirement is NOT ascension (`ascended = false`, `RC505-P0-20`).
-        crate::ticker::helpers::credit_player_death_karma_with_gd(
+        // Peaceful retirement is NOT ascension (`ascended = false`, `RC505-P0-20`, `RC16-5B-17`).
+        crate::ticker::helpers::helpers_player::credit_player_death_karma_checked(
+            &host.db,
             host.game_data.as_deref(),
             &mut host.session,
             person,
@@ -516,10 +458,10 @@ pub fn handle_end_playthrough(host: &mut SimHost, retire_peacefully: bool) -> Re
         }
     }
     clear_all_pending_modals(host);
-    host.session.life_over = true;
     host.session.season_time_used = 0.0;
     bump_state_revision(&mut host.db);
     if continue_succession {
+        host.session.life_over = true;
         host.session.playthrough_status = "succession".to_owned();
         host.session.epitaph = "Retired peacefully at pinnacle cultivation.".to_owned();
         host.recompute_sim_hash();
@@ -529,10 +471,25 @@ pub fn handle_end_playthrough(host: &mut SimHost, retire_peacefully: bool) -> Re
             host.sim_hash(),
         );
     }
+    // RC16-5B-01 / IC-W16-M4-01: clear `life_over`, `epitaph`, `last_death` on observer detach.
+    host.session.life_over = false;
+    host.session.epitaph.clear();
+    host.session.last_death.clear();
     host.session.player_id.clear();
     host.session.playthrough_status = "ended".to_owned();
     host.observer_mode = true;
-    sync_observer_state(&mut host.db, "OBSERVER", None);
+    {
+        let obs = host
+            .db
+            .world
+            .w_observer_state
+            .get_or_insert_with(OrdMap::new);
+        obs.insert(
+            "detached_origin".to_owned(),
+            Value::String("post_death".to_owned()),
+        );
+    }
+    sync_observer_session_mode(&mut host.db, &host.session, true);
     host.recompute_sim_hash();
     let msg = if retire_peacefully {
         "Retired peacefully; detached to observer mode."
@@ -551,7 +508,7 @@ pub fn handle_possess_npc(host: &mut SimHost, person_id: &str) -> Reply {
             "Detach to Observer Mode before possessing another cultivator.",
         );
     }
-    if host.session.playthrough_mode != "sandbox" {
+    if !is_sandbox_authorized(&host.session, &host.db) {
         return err(
             "needs_sandbox_consent",
             "Enable sandbox mode before possessing a cultivator.",
@@ -600,6 +557,12 @@ pub fn handle_possess_npc(host: &mut SimHost, person_id: &str) -> Reply {
         local_pool.as_ref(),
         &MoneyCause::Custom("possess_rounding".to_owned()),
     );
+    let target_realm = host
+        .db
+        .people
+        .get(target)
+        .map_or(0, |p| p.realm_index.max(0));
+    let gd_arc = host.game_data.clone();
     if let Some(p) = host.db.people.get_mut(target) {
         p.season_time_used = Some(0.0);
         if p.home_id.as_deref().is_none_or(str::is_empty) {
@@ -612,9 +575,39 @@ pub fn handle_possess_npc(host: &mut SimHost, person_id: &str) -> Reply {
             let is_traveling = ag
                 .get("state")
                 .and_then(Value::as_str)
-                .is_some_and(|st| matches!(st, "traveling" | "STATE_TRAVELING"));
+                .is_some_and(|st| st.eq_ignore_ascii_case("traveling") || st == "STATE_TRAVELING");
             if is_traveling {
-                ag.insert("state".to_owned(), Value::String("idle".to_owned()));
+                ag.insert(
+                    "state".to_owned(),
+                    Value::String("IDLE_CULTIVATING".to_owned()),
+                );
+            }
+        }
+        // RC16-5B-01: oracle starter guards (`game_session.gd:14456-14474`).
+        if let Some(gd) = gd_arc.as_deref() {
+            if p.known_diagrams.is_empty()
+                && let Some((_, _, d)) = gd
+                    .crafting_diagrams
+                    .diagrams
+                    .iter()
+                    .find(|(_, _, d)| d.grade <= 1)
+            {
+                p.known_diagrams.push(json!({"id": d.id, "level": 1}));
+            }
+            if p.tree_nodes.is_empty() {
+                let lc = sim_rules::character::LinhCan::from_person(p);
+                let strongest = ["kim", "moc", "thuy", "hoa", "tho"]
+                    .into_iter()
+                    .max_by(|a, b| lc.purity(a).total_cmp(&lc.purity(b)))
+                    .unwrap_or("moc");
+                if let Some(&start_nid) = gd
+                    .dao_do_map
+                    .starts
+                    .get(&strongest.to_owned())
+                    .or_else(|| gd.dao_do_map.starts.values().next())
+                {
+                    p.tree_nodes.push(start_nid);
+                }
             }
         }
     }
@@ -627,9 +620,10 @@ pub fn handle_possess_npc(host: &mut SimHost, person_id: &str) -> Reply {
         host.game_data.as_deref(),
     );
     host.session.player_id = target.to_string();
-    // Oracle possession step 2: the new host starts from its own map baseline, never from the
-    // previous host's discoveries (`IC-W15-M3-INT-01`).
-    host.session.knowledge.shift_remove(&"places".to_owned());
+    // RC16-5B-01: clear ALL per-character knowledge keys before seeding the new host's baseline.
+    for k in ["places", "known", "found", "crossed", "clues"] {
+        host.session.knowledge.shift_remove(&k.to_owned());
+    }
     crate::ticker::helpers_state::seed_initial_map_knowledge(
         &mut host.db,
         &mut host.session,
@@ -640,11 +634,20 @@ pub fn handle_possess_npc(host: &mut SimHost, person_id: &str) -> Reply {
     host.session.life_over = false;
     host.session.playthrough_status = "active".to_owned();
     host.session.epitaph.clear();
+    host.session.last_death.clear();
+    host.session.k_new_this_life = 0;
+    host.session.start_realm_this_life = target_realm;
+    host.session.is_heir_life = false;
+    host.session.recognition_used = 0;
     clear_all_pending_modals(host);
     host.session.cheated = true;
     host.observer_mode = false;
     host.session.playthrough_mode = "sandbox".to_owned();
-    sync_observer_state(&mut host.db, "POSSESSED_SANDBOX", Some(true));
+    if let Some(obs) = host.db.world.w_observer_state.as_mut() {
+        obs.insert("detached_origin".to_owned(), Value::String(String::new()));
+    }
+    sync_observer_session_mode(&mut host.db, &host.session, false);
+    crate::ticker::helpers_cycles::unlock_observer_milestone(&mut host.db, "first_possession");
     bump_state_revision(&mut host.db);
     host.recompute_sim_hash();
     ack(
@@ -658,12 +661,11 @@ pub fn handle_possess_npc(host: &mut SimHost, person_id: &str) -> Reply {
 pub fn handle_enable_sandbox_mode(host: &mut SimHost) -> Reply {
     host.session.playthrough_mode = "sandbox".to_owned();
     host.session.cheated = true;
-    let mode_label = if host.observer_mode || host.session.player_id.is_empty() {
-        "OBSERVER"
-    } else {
-        "POSSESSED_SANDBOX"
-    };
-    sync_observer_state(&mut host.db, mode_label, Some(true));
+    sync_observer_session_mode(
+        &mut host.db,
+        &host.session,
+        host.session.player_id.is_empty() || host.session.playthrough_status == "observer",
+    );
     bump_state_revision(&mut host.db);
     host.recompute_sim_hash();
     ack(
@@ -676,7 +678,7 @@ pub fn handle_enable_sandbox_mode(host: &mut SimHost) -> Reply {
 /// Finalizes sandbox death state transition (refuses outside sandbox, detached/ended, or
 /// living host; marks `prior_player = true` and resets `season_time_used`, `RC14-5B-10`).
 pub fn handle_finalize_sandbox_death(host: &mut SimHost) -> Reply {
-    if host.session.playthrough_mode != "sandbox" {
+    if !is_sandbox_authorized(&host.session, &host.db) {
         return err("not_sandbox", "not_sandbox");
     }
     // RC15-5B-01: real sandbox deaths (`old_age`, tribulation/backlash) leave
@@ -721,8 +723,10 @@ pub fn handle_finalize_sandbox_death(host: &mut SimHost) -> Reply {
     clear_all_pending_modals(host);
     host.observer_mode = true;
     host.session.life_over = false;
+    host.session.epitaph.clear();
+    host.session.last_death.clear();
     host.session.playthrough_status = "observer".to_owned();
-    sync_observer_state(&mut host.db, "OBSERVER", Some(true));
+    sync_observer_session_mode(&mut host.db, &host.session, true);
     bump_state_revision(&mut host.db);
     host.recompute_sim_hash();
     ack(
@@ -732,7 +736,7 @@ pub fn handle_finalize_sandbox_death(host: &mut SimHost) -> Reply {
     )
 }
 
-/// Replays a stored spectator fight by replay ID.
+/// Replays a stored spectator fight by replay ID (reconstructing persisted descriptors on miss).
 pub fn handle_replay_spectator_fight(host: &SimHost, replay_id: &str) -> Reply {
     if let Some(found) = host.practice_fights.get(&replay_id.to_owned()) {
         return Reply::FightPlayback(found.clone());
@@ -742,10 +746,17 @@ pub fn handle_replay_spectator_fight(host: &SimHost, replay_id: &str) -> Reply {
     {
         return Reply::FightPlayback(last.clone());
     }
-    err(
-        "replay_not_found",
-        format!("Spectator fight replay '{replay_id}' not found"),
-    )
+    lifecycle_replay::reconstruct_spectator_replay(host, replay_id)
+}
+
+/// Evaluates ADR-0007 observer auto-pause triggers purely read-only over events in
+/// `prev_event_max..db.events.next_id()` (zero DB/RNG mutations).
+pub fn evaluate_observer_auto_pause_readonly(
+    db: &sim_state::WorldDb,
+    ap: &sim_state::AutoPauseState,
+    prev_event_max: u32,
+) -> Vec<sim_api::ObserverPauseEventDto> {
+    crate::ticker::helpers::evaluate_observer_auto_pause_readonly(db, ap, prev_event_max)
 }
 
 fn ack(action: &str, message: String, state_hash: u64) -> Reply {
@@ -754,7 +765,7 @@ fn ack(action: &str, message: String, state_hash: u64) -> Reply {
         message,
         state_hash: U64Str::from_u64(state_hash),
         audio_cues: vec![AudioCue::UiClick {
-            cue_id: "ui_confirm".to_owned(),
+            cue_id: "button_click".to_owned(),
         }],
     }
 }

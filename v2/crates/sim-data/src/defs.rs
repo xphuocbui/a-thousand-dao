@@ -72,6 +72,8 @@ pub struct WMetaAnchors {
     pub world_history_data_version: String,
     /// `cast_ratings.json` `data_version` hash string.
     pub cast_ratings_data_version: String,
+    /// Deterministic 16-hex SHA-256 content digest computed from loaded cast/build stems.
+    pub computed_cast_asset_digest: String,
     /// `world_place_lore.json` top-level `status` metadata string.
     pub world_place_lore_status: String,
 }

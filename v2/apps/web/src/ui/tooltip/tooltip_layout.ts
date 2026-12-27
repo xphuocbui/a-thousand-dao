@@ -4,7 +4,7 @@
  */
 
 import type { TooltipView } from "@ttd/bridge-types";
-import type { L10nStore } from "../../l10n/index.js";
+import { PSEUDO_LOCALE, trUiText, type L10nStore, type MarkupNode, type SupportedUiLocale } from "../../l10n/index.js";
 
 export interface TooltipAnchor {
   readonly x: number;
@@ -30,7 +30,12 @@ export const CASCADE_STEP_Y = 28;
 export const SIDE_BY_SIDE_GAP = 8;
 export const LOADING_SUBTITLE_FALLBACK_MS = 1400;
 
-const RAW_ENTITY_ID_RE = /^(?:[psvl]\d+|mk[:\s][A-Za-z0-9_]+)$/i;
+const RAW_ENTITY_ID_RE = /^(?:[psvli]\d+|mk[:\s][A-Za-z0-9_]+|item[:\s][A-Za-z0-9_\s-]+)$/i;
+
+/** Returns true when `key` identifies a campaign-map province tooltip (`v12` or `prov:*`). */
+export function isProvinceTooltipKey(key: string): boolean {
+  return /^(?:v\d+|prov(?:ince)?:.+)$/i.test(key.trim());
+}
 
 /** Returns true while a tooltip placeholder is still awaiting its live backend payload. */
 export function isPendingLoadingView(view: TooltipView & { readonly loading?: boolean }): boolean {
@@ -67,16 +72,37 @@ export function tooltipLabel(l10n: L10nStore | undefined, key: string, fallback:
   return fallback;
 }
 
-/** Replaces raw entity IDs (`p12`, `v4`, `mk:s1`) with friendly record titles while loading. */
+/** Replaces raw entity IDs (`p12`, `v4`, `mk:s1`, `item:i1`) with friendly localized record titles while loading (`RC16-8A-P3-01`, `W21-02-04`). */
 export function formatTooltipTitle(view: TooltipView, pending: boolean, l10n?: L10nStore): string {
-  if (pending && RAW_ENTITY_ID_RE.test(view.title.trim())) {
-    const id = view.title.trim().toLowerCase();
-    if (id.startsWith("p")) return tooltipLabel(l10n, "ui.tooltip.character_record", "Character details");
-    if (id.startsWith("s")) return tooltipLabel(l10n, "ui.tooltip.sect_record", "Sect details");
-    if (id.startsWith("v")) return tooltipLabel(l10n, "ui.tooltip.province_record", "Province details");
-    if (id.startsWith("l")) return tooltipLabel(l10n, "ui.tooltip.place_record", "Place details");
+  const trimmedTitle = view.title.trim();
+  const keyLower = view.key.trim().toLowerCase();
+  if (pending && (RAW_ENTITY_ID_RE.test(trimmedTitle) || keyLower.startsWith("item:"))) {
+    const rawLoc = l10n?.activeLocale() ?? "en";
+    const lang: SupportedUiLocale =
+      rawLoc === "vi" || rawLoc === "zh_CN" || rawLoc === PSEUDO_LOCALE ? rawLoc : "en";
+    const id = trimmedTitle.toLowerCase();
+    if (
+      keyLower.startsWith("item:") ||
+      id.startsWith("item:") ||
+      id.startsWith("item ") ||
+      /^i\d+$/.test(id)
+    ) {
+      return tooltipLabel(l10n, "ui.tooltip.item_record", trUiText(lang, "Item details", "Chi tiết vật phẩm", "物品详情", l10n));
+    }
+    if (id.startsWith("p")) {
+      return tooltipLabel(l10n, "ui.tooltip.character_record", trUiText(lang, "Character details", "Chi tiết nhân vật", "人物详情", l10n));
+    }
+    if (id.startsWith("s")) {
+      return tooltipLabel(l10n, "ui.tooltip.sect_record", trUiText(lang, "Sect details", "Chi tiết tông môn", "宗门详情", l10n));
+    }
+    if (id.startsWith("v")) {
+      return tooltipLabel(l10n, "ui.tooltip.province_record", trUiText(lang, "Province details", "Chi tiết châu quận", "州郡详情", l10n));
+    }
+    if (id.startsWith("l")) {
+      return tooltipLabel(l10n, "ui.tooltip.place_record", trUiText(lang, "Place details", "Chi tiết địa điểm", "地点详情", l10n));
+    }
     if (id.startsWith("mk:") || id.startsWith("mk ")) {
-      return tooltipLabel(l10n, "ui.tooltip.market_record", "Market details");
+      return tooltipLabel(l10n, "ui.tooltip.market_record", trUiText(lang, "Market details", "Chi tiết phường thị", "坊市详情", l10n));
     }
   }
   return view.title;
@@ -90,6 +116,90 @@ function overlapsRect(
   rect: TooltipAvoidRect,
 ): boolean {
   return left < rect.right && left + width > rect.left && top < rect.bottom && top + height > rect.top;
+}
+
+function overlapsAnyRect(
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+  rects: readonly TooltipAvoidRect[],
+): boolean {
+  for (const rect of rects) {
+    if (overlapsRect(left, top, width, height, rect)) return true;
+  }
+  return false;
+}
+
+function hasExternalMarkupLink(nodes: readonly MarkupNode[], currentKey: string): boolean {
+  const curNorm = currentKey.trim().toLowerCase();
+  for (const node of nodes) {
+    if (node.kind === "link") {
+      if (node.key !== currentKey && (curNorm.length === 0 || node.key.trim().toLowerCase() !== curNorm)) {
+        return true;
+      }
+    } else if (node.kind === "italic" && hasExternalMarkupLink(node.children, currentKey)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Returns `true` when a tooltip card needs pointer events (`pointerEvents: "auto"`)
+ * to preserve locked controls, `Open in wiki` button clicks, or nested `[[link]]` hover-retention (`W22-WEB-P1-05`).
+ * Pure informational unlocked tooltips return `false` (`pointerEvents: "none"`) so adjacent clicks pass through.
+ */
+export function hasTooltipInteractiveContent(
+  locked: boolean,
+  view: TooltipView,
+  nodes: readonly MarkupNode[],
+): boolean {
+  return locked || view.wiki_slug !== null || hasExternalMarkupLink(nodes, view.key);
+}
+
+/**
+ * Collects bounding rects for the hovered trigger and any nearby `[role="tablist"]`
+ * inside its host container so unlocked tooltips clear tab strips (`W22-WEB-P1-05`).
+ */
+export function collectTriggerAvoidRects(triggerEl: Element | null): readonly TooltipAvoidRect[] {
+  if (triggerEl === null || !triggerEl.isConnected || typeof triggerEl.getBoundingClientRect !== "function") {
+    return [];
+  }
+  const rects: TooltipAvoidRect[] = [];
+  const pushValid = (raw: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number }): void => {
+    if (raw.right > raw.left && raw.bottom > raw.top) {
+      rects.push({ left: raw.left, top: raw.top, right: raw.right, bottom: raw.bottom });
+    }
+  };
+  const triggerRect = triggerEl.getBoundingClientRect();
+  pushValid(triggerRect);
+
+  const seen = new Set<Element>();
+  const addTablist = (el: Element | null): void => {
+    if (el === null || seen.has(el) || !el.isConnected || typeof el.getBoundingClientRect !== "function") return;
+    seen.add(el);
+    pushValid(el.getBoundingClientRect());
+  };
+  if (typeof triggerEl.closest === "function") {
+    addTablist(triggerEl.closest('[role="tablist"]'));
+    const scope =
+      triggerEl.closest('[data-testid="window-host-drawer"], [data-testid="full-screen-host"], [role="dialog"], aside, section') ??
+      (typeof document !== "undefined" ? document : null);
+    if (scope !== null && typeof scope.querySelectorAll === "function") {
+      const lists = scope.querySelectorAll('[role="tablist"]');
+      for (const list of lists) {
+        if (seen.has(list) || typeof list.getBoundingClientRect !== "function") continue;
+        const r = list.getBoundingClientRect();
+        if (r.right <= r.left || r.bottom <= r.top) continue;
+        const verticalDist = Math.min(Math.abs(r.top - triggerRect.bottom), Math.abs(triggerRect.top - r.bottom));
+        if (verticalDist <= 220) {
+          addTablist(list);
+        }
+      }
+    }
+  }
+  return rects;
 }
 
 /** Computes clamped viewport coordinates for tooltip card `index`, honoring `avoidRects` and prior `placedRects` (`RC15-8A-P1-10`). */
@@ -123,20 +233,47 @@ export function computeCardPosition(
     }
     let clampedLeft = clampLeft(left);
     let clampedTop = clampTop(top);
-    if (avoidRects !== undefined && avoidRects.length > 0) {
+    if (avoidRects !== undefined && avoidRects.length > 0 && overlapsAnyRect(clampedLeft, clampedTop, CARD_WIDTH, cardH, avoidRects)) {
+      let minRTop = Number.POSITIVE_INFINITY;
+      let maxRBottom = Number.NEGATIVE_INFINITY;
+      let minRLeft = Number.POSITIVE_INFINITY;
+      let maxRRight = Number.NEGATIVE_INFINITY;
       for (const rect of avoidRects) {
-        if (overlapsRect(clampedLeft, clampedTop, CARD_WIDTH, cardH, rect)) {
-          const above = rect.top - cardH - CARD_GAP_Y;
-          const below = rect.bottom + CARD_GAP_Y;
-          if (above >= minTop) {
-            clampedTop = clampTop(above);
-          } else if (below + cardH + EDGE_MARGIN <= vh) {
-            clampedTop = clampTop(below);
-          } else {
-            const toLeft = rect.left - CARD_WIDTH - CARD_GAP_X;
-            const toRight = rect.right + CARD_GAP_X;
-            if (toRight + CARD_WIDTH + EDGE_MARGIN <= vw) clampedLeft = clampLeft(toRight);
-            else if (toLeft >= EDGE_MARGIN) clampedLeft = clampLeft(toLeft);
+        if (rect.top < minRTop) minRTop = rect.top;
+        if (rect.bottom > maxRBottom) maxRBottom = rect.bottom;
+        if (rect.left < minRLeft) minRLeft = rect.left;
+        if (rect.right > maxRRight) maxRRight = rect.right;
+      }
+      const candidates: Array<{ readonly left: number; readonly top: number }> = [
+        { left: clampedLeft, top: clampTop(maxRBottom + CARD_GAP_Y) },
+        { left: clampedLeft, top: clampTop(minRTop - cardH - CARD_GAP_Y) },
+        { left: clampLeft(maxRRight + CARD_GAP_X), top: clampedTop },
+        { left: clampLeft(minRLeft - CARD_WIDTH - CARD_GAP_X), top: clampedTop },
+      ];
+      let resolved = false;
+      for (const cand of candidates) {
+        if (!overlapsAnyRect(cand.left, cand.top, CARD_WIDTH, cardH, avoidRects)) {
+          clampedLeft = cand.left;
+          clampedTop = cand.top;
+          resolved = true;
+          break;
+        }
+      }
+      if (!resolved) {
+        for (const rect of avoidRects) {
+          if (overlapsRect(clampedLeft, clampedTop, CARD_WIDTH, cardH, rect)) {
+            const above = rect.top - cardH - CARD_GAP_Y;
+            const below = rect.bottom + CARD_GAP_Y;
+            if (above >= minTop) {
+              clampedTop = clampTop(above);
+            } else if (below + cardH + EDGE_MARGIN <= vh) {
+              clampedTop = clampTop(below);
+            } else {
+              const toLeft = rect.left - CARD_WIDTH - CARD_GAP_X;
+              const toRight = rect.right + CARD_GAP_X;
+              if (toRight + CARD_WIDTH + EDGE_MARGIN <= vw) clampedLeft = clampLeft(toRight);
+              else if (toLeft >= EDGE_MARGIN) clampedLeft = clampLeft(toLeft);
+            }
           }
         }
       }
@@ -176,4 +313,32 @@ export function computeCardPosition(
     left: clampLeft(parentPos.left + CASCADE_STEP_X),
     top: clampTop(parentPos.top + CASCADE_STEP_Y),
   };
+}
+
+/** Handles ADR-0005 Tab / Shift+Tab focus wrapping inside an active locked tooltip card (`RC16-8A-P1-05`). */
+export function wrapTooltipCardTabKey(
+  ev: { readonly key: string; readonly shiftKey: boolean; preventDefault: () => void },
+  cardEl: HTMLElement | undefined,
+): void {
+  if (ev.key !== "Tab" || cardEl === undefined || typeof document === "undefined") return;
+  const focusables = Array.from(
+    cardEl.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ),
+  );
+  if (focusables.length === 0) {
+    ev.preventDefault();
+    cardEl.focus();
+    return;
+  }
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  const active = document.activeElement;
+  if (ev.shiftKey && (active === first || active === cardEl || !cardEl.contains(active))) {
+    ev.preventDefault();
+    last?.focus();
+  } else if (!ev.shiftKey && (active === last || !cardEl.contains(active))) {
+    ev.preventDefault();
+    first?.focus();
+  }
 }

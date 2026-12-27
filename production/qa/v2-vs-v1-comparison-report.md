@@ -1,6 +1,6 @@
 # Ten Thousand Daos — Live v1 vs v2 Comparison Report
 
-- **Generated:** `2026-12-26T19:12:22Z` by `v2/tools/compare_v1_v2.py`
+- **Generated:** `2026-12-27T12:29:19Z` by `v2/tools/compare_v1_v2.py`
 - **Evidence Root:** `C:\Users\xphuo\IdeaProjects\my-game\production\qa\evidence\v1-vs-v2`
 - **Oracle:** `oracle-ref-v1` (`ec1fde9a9`) · clean=`True` · deviations=`0`
 
@@ -43,17 +43,17 @@
 | `coverage_summary.json` | `471` total (`464` mapped, `7` retired, `0` pending) |
 | `query_map_v2.json` | `276` total (`246` mapped, `30` dropped, `0` pending) |
 
-## 3. Side-by-Side Visual Contact Sheets (1280×720)
+## 3. Side-by-Side Visual Contact Sheets (1920×1080)
 
 | Screen | Contact Sheet | v1 Bytes | v2 Bytes | v2 Lum σ | v2 Overflow X |
 |---|---|---:|---:|---:|---|
-| Map + Rosewood HUD | [map_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/map_v1_vs_v2.png) | `1,467,096` | `1,426,388` | `58.26` | `False` |
-| Character / StatSheet | [character_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/character_v1_vs_v2.png) | `967,695` | `867,615` | `77.63` | `False` |
-| Dao Do (8,066-node Constellation) | [dao_do_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/dao_do_v1_vs_v2.png) | `482,277` | `448,828` | `39.98` | `False` |
-| Combat / Fight P4a + Formation | [combat_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/combat_v1_vs_v2.png) | `633,540` | `632,306` | `31.99` | `False` |
-| Sect Overview & Roster | [sect_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/sect_v1_vs_v2.png) | `962,795` | `831,819` | `74.72` | `False` |
-| Local Market | [market_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/market_v1_vs_v2.png) | `930,844` | `835,790` | `77.68` | `False` |
-| Wiki / Dao Codex (F1) | [wiki_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/wiki_v1_vs_v2.png) | `943,860` | `812,319` | `78.7` | `False` |
+| Map + Rosewood HUD | [map_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/map_v1_vs_v2.png) | `3,283,618` | `2,967,134` | `53.42` | `False` |
+| Character / StatSheet | [character_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/character_v1_vs_v2.png) | `1,800,194` | `1,735,270` | `70.72` | `False` |
+| Dao Do (8,066-node Constellation) | [dao_do_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/dao_do_v1_vs_v2.png) | `885,306` | `866,737` | `30.35` | `False` |
+| Combat / Fight P4a + Formation | [combat_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/combat_v1_vs_v2.png) | `1,312,966` | `1,385,160` | `29.86` | `False` |
+| Sect Overview & Roster | [sect_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/sect_v1_vs_v2.png) | `1,923,937` | `1,820,690` | `69.32` | `False` |
+| Local Market | [market_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/market_v1_vs_v2.png) | `1,735,058` | `1,662,228` | `71.07` | `False` |
+| Wiki / Dao Codex (F1) | [wiki_v1_vs_v2.png](C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/v1-vs-v2/wiki_v1_vs_v2.png) | `1,811,199` | `1,698,351` | `70.89` | `False` |
 
 - **v2 Console errors:** `0` · **Page errors:** `0` · **WebGL warnings:** `0`
 - **v1 Godot clean after capture:** `True`

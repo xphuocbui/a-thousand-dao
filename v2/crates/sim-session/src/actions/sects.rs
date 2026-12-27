@@ -5,7 +5,7 @@ use sim_world::sects::members::{
     adopt_disciple, atone_sect_expulsion, disciple_errand_params, is_at_sect_seat_or_hall,
     join_sect, leave_sect, promote_member, promotion_step_from_gd, standing_key,
 };
-use sim_world::sects::succession::{challenge_sect_head, claim_sect_succession};
+use sim_world::sects::succession::{challenge_sect_head_with_duel, claim_sect_succession};
 
 use crate::actions::{ActionCtx, ack, err, parse_person_id, parse_sect_id};
 use crate::views::resolve_person_id;
@@ -56,7 +56,7 @@ pub fn join_sect_cmd(sect_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
 
 pub fn leave_sect_cmd(ctx: &mut ActionCtx<'_>) -> Reply {
     if crate::actions::story::has_real_pending_event(&ctx.session.pending_event) {
-        return err("event_waiting", "event_waiting");
+        return err("event_waiting", crate::actions::guards::EVENT_WAITING_MSG);
     }
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
@@ -369,7 +369,72 @@ pub fn challenge_head_cmd(sect_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> Rep
             );
         }
     }
-    match challenge_sect_head(ctx.db, sid, pid, ctx.year, ctx.season) {
+    // IC-W16-M2-01 / RC16-5A-13: run real `sim-combat` duel for Sect Head challenge + full settle.
+    let gd_opt = ctx.game_data;
+    let graphs = crate::views::fight::CompileGraphs {
+        dao_graph: ctx.dao_graph,
+        mastery_idx: ctx.mastery_idx,
+        way_catalog: ctx.way_catalog,
+        ..crate::views::fight::CompileGraphs::default()
+    };
+    let world_seed = ctx.seed;
+    let mut executed_duel: Option<(
+        sim_core::PersonId,
+        crate::actions::combat_settle::ExecutedDuel,
+    )> = None;
+    let challenge_res = challenge_sect_head_with_duel(
+        ctx.db,
+        sid,
+        pid,
+        ctx.year,
+        ctx.season,
+        |w, challenger, head| {
+            if let Some(gd) = gd_opt {
+                let spec = crate::actions::combat_settle::PlayerDuelSpec {
+                    player_pid: challenger,
+                    opponent_pid: head,
+                    situation: "foreseen",
+                    no_heal: false,
+                    pure_arena: false,
+                    save_meters: true,
+                    mark_fight_end_hook: true,
+                    seed_tag: "sect_head_duel",
+                    ground_tags: &[],
+                };
+                if let Some(duel) = crate::actions::combat_settle::execute_compiled_duel(
+                    w, gd, graphs, world_seed, abs_s, &spec,
+                ) {
+                    let won = duel.player_won;
+                    executed_duel = Some((head, duel));
+                    return won;
+                }
+            }
+            let c_pow = w
+                .people
+                .get(challenger)
+                .and_then(|p| p.power)
+                .unwrap_or(0.0);
+            let h_pow = w.people.get(head).and_then(|p| p.power).unwrap_or(0.0);
+            c_pow > h_pow
+        },
+    );
+    if let (Some(gd), Some((head_pid, duel))) = (gd_opt, executed_duel.as_ref()) {
+        let spec = crate::actions::combat_settle::PlayerDuelSpec {
+            player_pid: pid,
+            opponent_pid: *head_pid,
+            situation: "foreseen",
+            no_heal: false,
+            pure_arena: false,
+            save_meters: true,
+            mark_fight_end_hook: true,
+            seed_tag: "sect_head_duel",
+            ground_tags: &[],
+        };
+        crate::actions::combat_settle::settle_executed_duel(
+            ctx.db, gd, graphs, world_seed, &spec, duel,
+        );
+    }
+    match challenge_res {
         Ok(res) if res.ok && res.detail != "lost_challenge" && res.detail != "already_head" => {
             if let Some(p) = ctx.db.people.get_mut(pid) {
                 p.extras.insert(
@@ -384,19 +449,18 @@ pub fn challenge_head_cmd(sect_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> Rep
             }
             ack("challenge_sect_head", res.detail)
         }
-        Ok(res) if res.ok => {
-            if res.detail == "lost_challenge" {
-                if let Some(p) = ctx.db.people.get_mut(pid) {
-                    p.extras.insert(
-                        "last_head_challenge_season".to_owned(),
-                        serde_json::json!(abs_s),
-                    );
-                    p.vitality = (p.vitality - 0.15).max(0.1);
-                }
-                let _ = sim_world::sects::members::change_standing(ctx.db, sid, pid, -5.0, 0.0);
+        Ok(res) if res.code == "lost_challenge" || res.detail == "lost_challenge" => {
+            if let Some(p) = ctx.db.people.get_mut(pid) {
+                p.extras.insert(
+                    "last_head_challenge_season".to_owned(),
+                    serde_json::json!(abs_s),
+                );
+                p.vitality = (p.vitality - 0.15).max(0.1);
             }
-            err(&res.detail, "Sect Head challenge failed.")
+            let _ = sim_world::sects::members::change_standing(ctx.db, sid, pid, -5.0, 0.0);
+            err("lost_challenge", "Sect Head challenge failed.")
         }
+        Ok(res) if res.ok => err(&res.detail, "Sect Head challenge failed."),
         Ok(res) => err(&res.code, res.detail),
         Err(e) => err("sect_error", e.to_string()),
     }
@@ -498,6 +562,87 @@ pub fn adopt_disciple_cmd(person_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
     } else {
         err(&res.code, res.detail)
     }
+}
+
+/// Elevates an existing living disciple into an adopted legal child-heir
+/// (`IC-W16-M1-02`, `RC16-5A-16`, oracle `relationships_window.gd:486, 1149`).
+pub fn adopt_disciple_as_child_cmd(person_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
+    let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
+        return err("no_player", "no active character");
+    };
+    let Some(target) = parse_person_id(person_id) else {
+        return err("unknown_person", format!("unknown person '{person_id}'"));
+    };
+    if target == pid {
+        return err("invalid_target", "Cannot adopt yourself as a child.");
+    }
+    let pid_str = pid.to_string();
+    let Some((t_alive, t_beast, t_loc, t_parent, t_master)) = ctx.db.people.get(target).map(|p| {
+        (
+            p.alive,
+            p.is_beast,
+            p.location_id.clone(),
+            p.parent_id.clone(),
+            p.master_id.clone(),
+        )
+    }) else {
+        return err("unknown_person", format!("unknown person '{person_id}'"));
+    };
+    if !t_alive || t_beast {
+        return err("invalid_target", "Target must be a living cultivator.");
+    }
+    let my_loc = ctx.db.people.get(pid).and_then(|m| m.location_id.clone());
+    if my_loc != t_loc {
+        return err(
+            "not_colocated",
+            "Travel to your disciple before adopting them as your child.",
+        );
+    }
+    if t_parent.as_deref() == Some(pid_str.as_str()) {
+        return err("already_child", "This disciple is already your child.");
+    }
+    let tie_opt = ctx.db.tie_by_pair(pid, target);
+    let pin_obj = tie_opt
+        .and_then(|tid| ctx.db.ties.get(tid))
+        .and_then(|t| t.pin.as_ref())
+        .and_then(serde_json::Value::as_object);
+    let is_disciple = t_master.as_deref() == Some(pid_str.as_str())
+        || pin_obj.is_some_and(|pin| {
+            pin.get("su_do").and_then(serde_json::Value::as_str) == Some(pid_str.as_str())
+        });
+    if !is_disciple {
+        return err(
+            "not_disciple",
+            "Only your living disciple may be adopted as a child.",
+        );
+    }
+    if pin_obj.is_some_and(|pin| {
+        pin.contains_key("dao_lu") || pin.contains_key("ket_nghia") || pin.contains_key("kin")
+    }) {
+        return err(
+            "tie_conflict",
+            "An existing bond prevents adopting this disciple as your child.",
+        );
+    }
+    if let Some(t) = ctx.db.people.get_mut(target) {
+        t.parent_id = Some(pid_str.clone());
+    }
+    if let Some(tid) = tie_opt
+        && let Some(t) = ctx.db.ties.get_mut(tid)
+        && let Some(pin) = t
+            .pin
+            .get_or_insert_with(|| serde_json::json!({}))
+            .as_object_mut()
+    {
+        pin.insert(
+            "kin".to_owned(),
+            serde_json::Value::String("parent_child".to_owned()),
+        );
+    }
+    ack(
+        "adopt_disciple_as_child",
+        format!("adopted disciple {person_id} as child"),
+    )
 }
 
 pub fn dispatch_errand_cmd(disciple_id: &str, errand_kind: &str, ctx: &mut ActionCtx<'_>) -> Reply {

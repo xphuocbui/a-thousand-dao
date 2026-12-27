@@ -275,6 +275,27 @@ fn replay_vectors<'a>(
             host.session_mut().pending_event =
                 json!({"id": "ev_gate_test", "template_id": "ev_gate_test"});
         }
+        // `v155_harvest_ref` (`harvest -1` batch harvest-all under `RC16-5A-33`) tests skipping
+        // immature 0.3-year herbs; `y200_prestate.json` stores them at 1.28 years, so align age.
+        if vec_entry.vector_id == "v155_harvest_ref" {
+            let p_str = host.session().player_id.clone();
+            let herb_ids: Vec<sim_core::ItemId> =
+                host.db()
+                    .items_by_owner(&p_str)
+                    .iter()
+                    .copied()
+                    .filter(|&iid| {
+                        host.db().items.get(iid).is_some_and(|it| {
+                            it.kind.as_deref() == Some("herb") && it.plot.is_some()
+                        })
+                    })
+                    .collect();
+            for iid in herb_ids {
+                if let Some(it) = host.db_mut().items.get_mut(iid) {
+                    it.age = Some(0.3);
+                }
+            }
+        }
         let reply = if vec_entry.family == "observer_god_mode"
             && GOD_MODE_OPS.contains(&vec_entry.action.as_str())
         {

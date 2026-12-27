@@ -285,7 +285,7 @@ fn auto_pick_structural_inner(
             if it.owner_id.as_deref() != Some(p_str.as_str())
                 || it.bound == Some(true)
                 || !is_usable_craft_material(it)
-                || it.id == "linh_thach_khoang"
+                || crate::actions::item_template_id(it) == "linh_thach_khoang"
                 || is_equipped_id(eq_vals, &iid.to_string())
                 || !is_material_kind(it.kind.as_deref().unwrap_or(""))
             {
@@ -370,7 +370,7 @@ pub(crate) fn auto_pick_tier_raise_materials(
             if it.owner_id.as_deref() != Some(p_str.as_str())
                 || it.bound == Some(true)
                 || !is_usable_craft_material(it)
-                || it.id == "linh_thach_khoang"
+                || crate::actions::item_template_id(it) == "linh_thach_khoang"
                 || is_equipped_id(eq_vals, &iid.to_string())
                 || !is_material_kind(it.kind.as_deref().unwrap_or(""))
                 || !item_matches_element(ctx.game_data, it, &req_elems, target_elem)

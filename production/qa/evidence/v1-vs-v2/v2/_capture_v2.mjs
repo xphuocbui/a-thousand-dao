@@ -20,7 +20,7 @@ const browser = await chromium.launch({
     "--js-flags=--expose-gc",
   ],
 });
-const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
 const page = await context.newPage();
 
 const consoleErrors = [];
@@ -114,7 +114,9 @@ try {
   await openRail("sect");
   await page.getByTestId("sect-name").waitFor({ state: "visible", timeout: 25000 });
   await page.waitForTimeout(400);
-  const sectRows = Number((await page.getByTestId("sect-roster-virtual").getAttribute("data-total-rows")) ?? "0");
+  const sectRows = (await page.getByTestId("sect-roster-virtual").isVisible().catch(() => false))
+    ? Number((await page.getByTestId("sect-roster-virtual").getAttribute("data-total-rows")) ?? "0")
+    : 0;
   await snap("sect", { rosterRows: sectRows });
 
   await openRail("market");

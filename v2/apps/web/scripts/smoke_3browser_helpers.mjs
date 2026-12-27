@@ -20,6 +20,7 @@ export const distDir = path.join(webRoot, "dist");
 export const y200Path = path.join(v2Root, "tests", "sim-oracle-tests", "fixtures", "y200_prestate.json");
 const bundleBudgetScript = path.join(__dirname, "check_bundle_budget.mjs");
 const sharedSessionPath = path.join(webRoot, "src", "ui", "shell", "shared_session.ts");
+const sharedL10nOverlaysPath = path.join(webRoot, "src", "ui", "shell", "shared_l10n_overlays.ts");
 const dataDir = path.join(repoRoot, "assets", "data");
 
 export const PREVIEW_PORT = 4176;
@@ -27,6 +28,7 @@ export const PREVIEW_URL = `http://127.0.0.1:${PREVIEW_PORT}`;
 export const SEASONS_TO_STEP = 4;
 export const MAX_EVENT_BLOCKERS_PER_SEASON = 8;
 export const EXPECTED_ACTIVE_DATA_FILES = 85;
+export const EXPECTED_TIER2_L10N_FILES = 32;
 
 const SEASON_NAMES = ["Spring", "Summer", "Autumn", "Winter"];
 const EXCLUDED_DATA = new Set(["services_llm.json", "events_prompts.json", "combat_rating_workers.json"]);
@@ -95,21 +97,26 @@ export function findSimCliPath() {
   throw new Error("Could not locate sim-cli in CARGO_TARGET_DIR, v2/target, or any v2/.targets/slot-* directory");
 }
 
+function parseJsonManifest(filePath, constName, expectedCount) {
+  const src = fs.readFileSync(filePath, "utf8");
+  const match = new RegExp(`export const ${constName}\\s*=\\s*\\[([\\s\\S]*?)\\]\\s*as const`).exec(src);
+  if (!match) throw new Error(`Could not parse ${constName} from ${filePath}`);
+  const names = [...match[1].matchAll(/"([^"]+\.json)"/g)].map((m) => m[1]);
+  if (names.length !== expectedCount) throw new Error(`Expected ${expectedCount} entries in ${constName}, got ${names.length}`);
+  return names;
+}
+
 export function loadCoreDataFiles() {
-  const src = fs.readFileSync(sharedSessionPath, "utf8");
-  const blockMatch = /export const SHARED_CORE_DATA_FILES\s*=\s*\[([\s\S]*?)\]\s*as const/.exec(src);
-  if (!blockMatch) throw new Error(`Could not parse SHARED_CORE_DATA_FILES from ${sharedSessionPath}`);
-  const names = [...blockMatch[1].matchAll(/"([^"]+\.json)"/g)].map((m) => m[1]);
-  if (names.length !== EXPECTED_ACTIVE_DATA_FILES) {
-    throw new Error(`Expected ${EXPECTED_ACTIVE_DATA_FILES} active gameplay files, got ${names.length}`);
-  }
+  const coreNames = parseJsonManifest(sharedSessionPath, "SHARED_CORE_DATA_FILES", EXPECTED_ACTIVE_DATA_FILES);
   for (const excluded of EXCLUDED_DATA) {
-    if (names.includes(excluded)) throw new Error(`Excluded file ${excluded} in SHARED_CORE_DATA_FILES`);
+    if (coreNames.includes(excluded)) throw new Error(`Excluded file ${excluded} in SHARED_CORE_DATA_FILES`);
   }
+  const l10nNames = parseJsonManifest(sharedL10nOverlaysPath, "SHARED_TIER2_L10N_FILES", EXPECTED_TIER2_L10N_FILES);
+  const names = [...coreNames, ...l10nNames];
   const files = {};
   for (const name of names) {
     const fp = path.join(dataDir, name);
-    if (!fs.existsSync(fp)) throw new Error(`Missing active gameplay data file: ${fp}`);
+    if (!fs.existsSync(fp)) throw new Error(`Missing data/l10n file: ${fp}`);
     files[name] = fs.readFileSync(fp, "utf8");
   }
   return { names, files };

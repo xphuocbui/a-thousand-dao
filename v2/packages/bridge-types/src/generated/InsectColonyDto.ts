@@ -35,8 +35,8 @@ stone_substitute: boolean,
 /**
  * Target population count for colony breeding when configured.
  */
-breed_target: number | null, 
+breed_target?: number | null, 
 /**
  * Current insect swarm realm index (`0..=4`) when known.
  */
-realm_index: number | null, };
+realm_index?: number | null, };

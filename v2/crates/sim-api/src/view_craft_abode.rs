@@ -26,6 +26,7 @@ pub struct AbodePlotDto {
     /// Display herb name.
     pub herb_name: String,
     /// Growth progress (`0.0..=1.0`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub progress: f64,
     /// Seasons remaining until ripe.
     pub seasons_left: u32,
@@ -46,8 +47,10 @@ pub struct AbodeWorkDto {
     /// True when already constructed.
     pub built: bool,
     /// Cost in Linh Thach.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub cost_lt: f64,
     /// Saved progress in Linh Thach.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub saved_lt: f64,
     /// Current upgrade level (`0` when unbuilt).
     #[serde(default)]
@@ -55,6 +58,9 @@ pub struct AbodeWorkDto {
     /// Maximum upgrade level allowed for this abode/formation.
     #[serde(default)]
     pub max_level: i32,
+    /// True when the work is currently dormant/inactive (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub dormant: bool,
 }
 
 /// Live Cave Abode detail view.
@@ -72,12 +78,14 @@ pub struct AbodeDetailView {
     /// Hosting place display name.
     pub place_name: String,
     /// Ambient qi density inside the abode.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub qi_density: f64,
     /// Active Tu Linh array level.
     pub array_level: i32,
     /// Unpaid rent/upkeep seasons.
     pub unpaid_seasons: i32,
     /// Player Linh Thach balance.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub player_balance: f64,
     /// Herb garden plots.
     pub plots: Vec<AbodePlotDto>,
@@ -86,7 +94,10 @@ pub struct AbodeDetailView {
     /// Known herb template IDs available to plant.
     pub known_herbs: Vec<String>,
     /// Local abode/formation cost price multiplier (`1.0` nominal).
-    #[serde(default = "default_price_mult")]
+    #[serde(
+        default = "default_price_mult",
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
     pub price_mult: f64,
     /// True when the current abode is rented rather than owned outright.
     #[serde(default)]
@@ -109,13 +120,16 @@ pub struct AuctionLotDto {
     /// Category tag (`"artifact"`, `"pill"`, `"manual"`, ...).
     pub category: String,
     /// Reserve floor price in Linh Thach.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub reserve_lt: f64,
     /// Current high bid in Linh Thach.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub current_bid_lt: f64,
     /// Current high bidder ID when known.
     pub leader_id: Option<String>,
     /// Current high bidder display name when known.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub leader_name: Option<String>,
     /// True when player is watching this lot.
     pub watched: bool,
@@ -160,8 +174,10 @@ pub struct AuctionDetailView {
     /// Unclaimed settled items/refunds in claim box.
     pub claim_box_count: u32,
     /// Player reserved listing-fee escrow total.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub reserved_fee_lt: f64,
     /// Player liquid Linh Thach balance.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub player_balance: f64,
     /// True when the active player has entered this auction session.
     #[serde(default)]
@@ -172,6 +188,12 @@ pub struct AuctionDetailView {
     /// Canonical place IDs where the player currently holds unclaimed auction box entries.
     #[serde(default)]
     pub claim_box_place_ids: Vec<String>,
+    /// True when the player is watching the active auction session (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub session_watched: bool,
+    /// Display names corresponding to `claim_box_place_ids` (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub claim_box_place_names: Vec<String>,
 }
 
 /// Refining / alchemy recipe row.
@@ -187,8 +209,10 @@ pub struct RefiningRecipeDto {
     /// Recipe tier (`1..=5`).
     pub tier: u32,
     /// Kiln/furnace fee in Linh Thach.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub kiln_fee_lt: f64,
     /// Estimated success chance (`0.0..=1.0`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub success_rate: f64,
     /// True when the player knows this blueprint.
     pub known: bool,
@@ -220,10 +244,23 @@ pub struct RefiningItemDto {
     pub is_natal: bool,
     /// Optional crafting/artifact base or named template ID.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub template_id: Option<String>,
     /// Count of rolled affixes currently present on this artifact (`IC-W15-M4-02`).
     #[serde(default)]
     pub affix_count: u32,
+    /// True when currently equipped (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub equipped: bool,
+    /// True when this is a named relic/artifact (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub is_named: bool,
+    /// True when this is a unique relic (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub is_unique: bool,
+    /// True when this artifact carries zero stat modifiers (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub is_zero_stat: bool,
 }
 
 /// Live Refining / Alchemy workshop detail view.
@@ -233,6 +270,7 @@ pub struct RefiningDetailView {
     /// Player person ID.
     pub player_id: Option<String>,
     /// Player Linh Thach balance.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub player_balance: f64,
     /// Active multi-step kiln session identifier if in progress.
     pub active_multi_job: Option<String>,
@@ -250,6 +288,9 @@ pub struct RefiningDetailView {
     /// Sealable combat arts known by the player (`IC-W15-M4-02`).
     #[serde(default)]
     pub sealable_arts: Vec<SealableArtDto>,
+    /// Variant elements the player qualifies to attune during refining (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub qualified_variant_elems: Vec<String>,
 }
 
 /// Known talisman pattern row.
@@ -268,6 +309,18 @@ pub struct TalismanPatternDto {
     pub known: bool,
     /// True when this is a Phu Bao pattern.
     pub is_phu_bao: bool,
+    /// True when this pattern scales across tiers (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub is_scaled: bool,
+    /// Minimum talisman skill level required (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub min_level: i32,
+    /// Maximum craftable tier for this pattern (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub max_tier: u32,
+    /// True when crafted talismans from this pattern can slot into combat pouches (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub is_combat_slottable: bool,
 }
 
 /// Slotted or owned talisman item row.
@@ -279,8 +332,10 @@ pub struct TalismanItemDto {
     /// Display name.
     pub name: String,
     /// Remaining charges.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub charges: f64,
     /// Max charges.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub max_charges: f64,
     /// True when Phu Bao.
     pub is_phu_bao: bool,
@@ -296,12 +351,14 @@ pub struct TalismanItemDto {
     pub active_contexts: Vec<String>,
     /// Optional talisman template/pattern ID.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub template_id: Option<String>,
     /// True when currently slotted into a combat talisman or Phu Bao pouch.
     #[serde(default)]
     pub slotted: bool,
     /// Zero-based combat pouch slot index when slotted.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub slot_index: Option<u32>,
     /// True when reserved for an active auction, sealing job, or work.
     #[serde(default)]
@@ -312,6 +369,9 @@ pub struct TalismanItemDto {
     /// Stack quantity (`1` default for legacy payloads).
     #[serde(default = "default_one_u32")]
     pub qty: u32,
+    /// Talisman tier (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub tier: u32,
 }
 
 /// Live Talisman & Phu Bao workshop view.
@@ -338,6 +398,9 @@ pub struct TalismanDetailView {
     /// Sealable combat arts known by the player (`IC-W15-M4-02`).
     #[serde(default)]
     pub sealable_arts: Vec<SealableArtDto>,
+    /// Active player's realm index (`0..=4`; `IC-W16-M1-04`).
+    #[serde(default)]
+    pub player_realm_index: i32,
 }
 
 /// Spirit beast row.
@@ -359,6 +422,7 @@ pub struct BeastDto {
     /// True when bound as natal beast.
     pub is_natal: bool,
     /// Loyalty/bond score.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub loyalty: f64,
 }
 
@@ -382,9 +446,11 @@ pub struct InsectColonyDto {
     pub stone_substitute: bool,
     /// Target population count for colony breeding when configured.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub breed_target: Option<u32>,
     /// Current insect swarm realm index (`0..=4`) when known.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub realm_index: Option<i32>,
 }
 
@@ -409,6 +475,7 @@ pub struct BarterItemDto {
     /// Display name.
     pub name: String,
     /// Appraised value in Linh Thach.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub value_lt: f64,
     /// Category slug.
     pub category: String,
@@ -423,6 +490,7 @@ pub struct BarterPeerDto {
     /// Counterparty display name.
     pub name: String,
     /// Counterparty age in years.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub age: f64,
     /// Counterparty realm index (`0..=4`).
     pub realm_index: i32,
@@ -445,16 +513,28 @@ pub struct BarterDetailView {
     /// Partner items eligible to request.
     pub partner_items: Vec<BarterItemDto>,
     /// Player liquid balance.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub player_balance: f64,
     /// Detailed nearby peer summaries for partner selection.
     #[serde(default)]
     pub peers: Vec<BarterPeerDto>,
     /// Selected counterparty age in years when known.
-    #[serde(default)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub partner_age: Option<f64>,
     /// Selected counterparty realm index (`0..=4`) when known.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub partner_realm_index: Option<i32>,
+    /// Maximum Linh Thach boot the selected counterparty can pay (`IC-W16-M1-04`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_finite_f64"
+    )]
+    pub partner_cash_max: f64,
 }
 
 /// Regional price-spread entry inside Economy overview.
@@ -468,8 +548,10 @@ pub struct EconomySpreadDto {
     /// Display label.
     pub label: String,
     /// Local price index scalar.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub price_index: f64,
     /// Estimated pool balance in Linh Thach.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub pool_balance_lt: f64,
 }
 
@@ -482,6 +564,7 @@ pub struct SectTreasuryRowDto {
     /// Sect display name.
     pub name: String,
     /// Treasury balance in Linh Thach from `MoneyLedger`.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub treasury_lt: f64,
     /// Living member count.
     pub member_count: u32,
@@ -492,10 +575,13 @@ pub struct SectTreasuryRowDto {
 #[ts(export)]
 pub struct EconomyDetailView {
     /// Total non-player money supply `M`.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub total_money_m: f64,
     /// Active player liquid Linh Thach balance.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub player_balance: f64,
     /// Formula H conservation gap (`|gap| < 1e-5`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub ledger_gap: f64,
     /// Number of active regional markets.
     pub market_count: u32,
@@ -509,6 +595,10 @@ pub struct EconomyDetailView {
     /// Per-sect treasury summary rows.
     #[serde(default)]
     pub sect_treasuries: Vec<SectTreasuryRowDto>,
+    /// Active open tournament ID when one is accepting entries (`IC-W16-M1-04`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub open_tournament_id: Option<String>,
 }
 
 /// Compact living resident summary row attached to [`PlaceDetailView`].
@@ -519,6 +609,19 @@ pub struct PlaceResidentSummaryDto {
     pub person_id: String,
     /// Resident display name.
     pub name: String,
+}
+
+/// Discovery clue row attached to [`PlaceDetailView`] (`IC-W16-M1-04`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DiscoveryClueDto {
+    /// Canonical clue identifier.
+    pub clue_id: String,
+    /// Localized clue text.
+    pub text: String,
+    /// True when this clue has been resolved.
+    #[serde(default)]
+    pub resolved: bool,
 }
 
 /// Live single Place detail view powering `places_panel` and `PlaceLandPlate`.
@@ -540,8 +643,10 @@ pub struct PlaceDetailView {
     /// Controlling sect display name.
     pub owner_sect_name: Option<String>,
     /// Ambient qi density.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub qi_density: f64,
     /// Danger rating.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub danger: f64,
     /// True when a regional market is active here.
     pub has_market: bool,
@@ -557,8 +662,12 @@ pub struct PlaceDetailView {
     pub great_project_id: Option<String>,
     /// Owning sect ID when this place is a branch hall.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub hall_of: Option<String>,
     /// Structured living residents list at this place.
     #[serde(default)]
     pub residents: Vec<PlaceResidentSummaryDto>,
+    /// Discovery clues gathered or active at this place (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub clues: Vec<DiscoveryClueDto>,
 }

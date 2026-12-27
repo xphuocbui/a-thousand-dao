@@ -1,16 +1,18 @@
 //! Spirit beast & insect colony core lifecycle handlers split from `abode_beasts.rs`.
 
+use std::collections::BTreeMap;
+
 use serde_json::{Value, json};
 use sim_api::Reply;
-use sim_core::PersonId;
-use sim_data::DataVal;
+use sim_core::{ItemId, OrdMap, PersonId};
+use sim_data::{DataVal, PersonRecord};
 use sim_state::MoneyCause;
 
 use crate::actions::{
     ActionCtx, ack, check_season_budget, commit_season_budget, err, parse_item_id, parse_person_id,
 };
 
-use super::{apply_natal_severance, try_burn_lt};
+use super::{apply_natal_severance, cfg_f, cfg_i, cfg_list_f, try_burn_lt};
 
 #[path = "beasts_colonies_ops.rs"]
 mod ops;
@@ -108,7 +110,7 @@ pub(super) fn op_tend_beast(pid: PersonId, beast_id: &str, ctx: &mut ActionCtx<'
     let abs_s = ctx.abs_season();
     let (realm, last_s) = ctx.db.people.get(bid).map_or((0, -999), |b| {
         (
-            b.realm_index.clamp(0, 4) as usize,
+            b.realm_index.clamp(0, 4),
             b.extras
                 .get("last_tended_season")
                 .and_then(Value::as_i64)
@@ -125,38 +127,49 @@ pub(super) fn op_tend_beast(pid: PersonId, beast_id: &str, ctx: &mut ActionCtx<'
         Ok(s) => s,
         Err(r) => return *r,
     };
-    let (feed_lt, tend_frac, tend_gain, max_loy) = ctx.game_data.map_or_else(
-        || ([2.0, 10.0, 75.0, 500.0, 3750.0][realm], 0.5, 15.0, 100.0),
-        |gd| {
+    let (tend_frac, tend_gain, max_loy, healthy_min) =
+        ctx.game_data.map_or((0.5, 15.0, 100.0, 70.0), |gd| {
             let cfg = &gd.creatures_linh_thu.config;
-            let fl = cfg
-                .get("feed_lt_by_season")
-                .and_then(DataVal::as_list)
-                .and_then(|l| l.get(realm.min(l.len().saturating_sub(1))))
-                .and_then(DataVal::as_f64)
-                .unwrap_or([2.0, 10.0, 75.0, 500.0, 3750.0][realm]);
             let tf = cfg
                 .get("tend_cost_frac")
                 .and_then(DataVal::as_f64)
                 .unwrap_or(0.5);
             let loy = cfg.get("loyalty");
-            let tg = loy
-                .and_then(|l| l.get("tend_gain"))
-                .and_then(DataVal::as_f64)
-                .unwrap_or(15.0);
-            let ml = loy
-                .and_then(|l| l.get("max"))
-                .and_then(DataVal::as_f64)
-                .unwrap_or(100.0);
-            (fl, tf, tg, ml)
-        },
-    );
-    let cost = (feed_lt * tend_frac).round().max(1.0);
+            (
+                tf,
+                loy.and_then(|l| l.get("tend_gain"))
+                    .and_then(DataVal::as_f64)
+                    .unwrap_or(15.0),
+                loy.and_then(|l| l.get("max"))
+                    .and_then(DataVal::as_f64)
+                    .unwrap_or(100.0),
+                loy.and_then(|l| l.get("tend_healthy_min"))
+                    .and_then(DataVal::as_f64)
+                    .unwrap_or(70.0),
+            )
+        });
+    let (injured_s, cur_loy) = ctx.db.people.get(bid).map_or((0, 0.0), |b| {
+        (b.injured_seasons.unwrap_or(0), b.loyalty.unwrap_or(0.0))
+    });
+    if injured_s <= 0 && cur_loy >= healthy_min {
+        return err(
+            "already_healthy",
+            "This spirit beast is already healthy and loyal.",
+        );
+    }
+    let feed_lt = ctx
+        .db
+        .people
+        .get(pid)
+        .map_or(1.0, |o| ops::beast_feed_season_lt(ctx, pid, o, realm));
+    let cost = (feed_lt * tend_frac - 1e-9).ceil().max(1.0);
     if let Some(r) = try_burn_lt(ctx, pid, cost, MoneyCause::Custom("tend_beast".to_owned())) {
         return r;
     }
     if let Some(b) = ctx.db.people.get_mut(bid) {
         b.loyalty = Some((b.loyalty.unwrap_or(50.0) + tend_gain).clamp(0.0, max_loy));
+        b.injured_seasons = Some(0);
+        b.injured_this_season = Some(false);
         b.extras
             .insert("last_tended_season".to_owned(), json!(abs_s));
     }
@@ -165,6 +178,14 @@ pub(super) fn op_tend_beast(pid: PersonId, beast_id: &str, ctx: &mut ActionCtx<'
         "tend_beast",
         format!("tended beast {beast_id} (paid {cost:.0} LT)"),
     )
+}
+
+fn person_colonies(p: &PersonRecord) -> Vec<Value> {
+    p.insect_colonies
+        .as_ref()
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default()
 }
 
 pub(super) fn op_reorder_colony(
@@ -176,12 +197,7 @@ pub(super) fn op_reorder_colony(
     let Some(p) = ctx.db.people.get_mut(pid) else {
         return err("no_player", "character missing");
     };
-    let mut cols = p
-        .insect_colonies
-        .as_ref()
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
+    let mut cols = person_colonies(p);
     let Some(pos) = cols
         .iter()
         .position(|c| c.get("id").and_then(Value::as_str) == Some(entity_id))
@@ -319,13 +335,14 @@ pub(super) fn op_hatch_egg(
             Err(r) => return *r,
         };
         consume_one_item(ctx, iid, qty);
+        // RC19-5A-07 (`insect_colony_keeper.gd:414-424`): initialize `deploy_count` unless Cap #17 conflicts.
+        let cap17_conflict = ctx.db.people.get(pid).is_some_and(|p| {
+            sim_rules::dao::person_capabilities(p).contains(&17)
+                && super::beasts_active::has_any_active_companion(ctx.db, pid, None)
+        });
+        let init_deploy = if cap17_conflict { 0 } else { hatch_cnt };
         if let Some(p) = ctx.db.people.get_mut(pid) {
-            let mut cols = p
-                .insect_colonies
-                .as_ref()
-                .and_then(Value::as_array)
-                .cloned()
-                .unwrap_or_default();
+            let mut cols = person_colonies(p);
             let seq = p
                 .extras
                 .get("next_colony_seq")
@@ -342,17 +359,25 @@ pub(super) fn op_hatch_egg(
                 "realm_index": egg_realm,
                 "population": hatch_cnt,
                 "count": hatch_cnt,
-                "deploy_count": 0,
+                "deploy_count": init_deploy,
                 "mode": "breed",
-                "active": false,
-                "deployed": false,
+                "active": init_deploy > 0,
+                "deployed": init_deploy > 0,
                 "dormant": false,
                 "dormant_seasons": 0,
                 "evolve_insight_pp": 0.0,
+                "hatched_this_season": true,
             }));
             p.insect_colonies = Some(Value::Array(cols));
         }
         commit_season_budget(ctx, pid, next_season);
+        // RC16-5A-20: award `ngu_thu` XP on insect brood hatch (`xp_per_hatch_insect`).
+        let hatch_xp = ctx
+            .game_data
+            .and_then(|gd| gd.creatures_linh_trung.config.get("xp_per_hatch_insect"))
+            .and_then(DataVal::as_f64)
+            .unwrap_or(40.0);
+        award_ngu_thu_xp(ctx, pid, hatch_xp);
         return ack("hatch_insect", format!("hatched brood {egg_id}"));
     }
 
@@ -376,56 +401,69 @@ pub(super) fn op_hatch_egg(
         );
     }
     let loc_id = ctx.db.people.get(pid).and_then(|p| p.location_id.clone());
-    let (family_id, beast_name, def_elem, hatch_loy, base_share) = if let Some(gd) = ctx.game_data {
-        let fam_map = gd
-            .creatures_linh_thu
-            .config
-            .get("beast_families")
-            .and_then(DataVal::as_map);
-        let Some(v) = fam_map.and_then(|m| m.get(&item_species_hint)) else {
-            return err(
-                "unknown_species",
-                format!("Unknown spirit beast family '{item_species_hint}'."),
-            );
+    let (family_id, beast_name, def_elem, hatch_loy, base_share, family_tags) =
+        if let Some(gd) = ctx.game_data {
+            let fam_map = gd
+                .creatures_linh_thu
+                .config
+                .get("beast_families")
+                .and_then(DataVal::as_map);
+            let Some(v) = fam_map.and_then(|m| m.get(&item_species_hint)) else {
+                return err(
+                    "unknown_species",
+                    format!("Unknown spirit beast family '{item_species_hint}'."),
+                );
+            };
+            let loy = gd
+                .creatures_linh_thu
+                .config
+                .get("loyalty")
+                .and_then(|l| l.get("hatch_start"))
+                .and_then(DataVal::as_f64)
+                .unwrap_or(85.0);
+            let share = gd
+                .creatures_linh_thu
+                .config
+                .get("beast_base_share")
+                .and_then(DataVal::as_f64)
+                .unwrap_or(0.35);
+            let ftags: Vec<String> = v
+                .get("tags")
+                .and_then(DataVal::as_list)
+                .map(|l| {
+                    l.iter()
+                        .filter_map(DataVal::as_str)
+                        .map(str::to_owned)
+                        .collect()
+                })
+                .unwrap_or_default();
+            (
+                item_species_hint.clone(),
+                v.get("name")
+                    .and_then(DataVal::as_str)
+                    .unwrap_or("Spirit Beast")
+                    .to_owned(),
+                v.get("default_element")
+                    .and_then(DataVal::as_str)
+                    .unwrap_or("phong")
+                    .to_owned(),
+                loy,
+                share,
+                ftags,
+            )
+        } else {
+            if item_species_hint.is_empty() {
+                return err("unknown_species", "Unknown spirit beast family.");
+            }
+            (
+                item_species_hint.clone(),
+                "Spirit Beast".to_owned(),
+                "phong".to_owned(),
+                85.0,
+                0.35,
+                Vec::new(),
+            )
         };
-        let loy = gd
-            .creatures_linh_thu
-            .config
-            .get("loyalty")
-            .and_then(|l| l.get("hatch_start"))
-            .and_then(DataVal::as_f64)
-            .unwrap_or(85.0);
-        let share = gd
-            .creatures_linh_thu
-            .config
-            .get("beast_base_share")
-            .and_then(DataVal::as_f64)
-            .unwrap_or(0.35);
-        (
-            item_species_hint.clone(),
-            v.get("name")
-                .and_then(DataVal::as_str)
-                .unwrap_or("Spirit Beast")
-                .to_owned(),
-            v.get("default_element")
-                .and_then(DataVal::as_str)
-                .unwrap_or("phong")
-                .to_owned(),
-            loy,
-            share,
-        )
-    } else {
-        if item_species_hint.is_empty() {
-            return err("unknown_species", "Unknown spirit beast family.");
-        }
-        (
-            item_species_hint.clone(),
-            "Spirit Beast".to_owned(),
-            "phong".to_owned(),
-            85.0,
-            0.35,
-        )
-    };
     let next_season = match check_season_budget(ctx, pid, 1.0) {
         Ok(s) => s,
         Err(r) => return *r,
@@ -450,7 +488,23 @@ pub(super) fn op_hatch_egg(
     });
     let mut extras = sim_core::OrdMap::new();
     extras.insert("element".to_owned(), Value::String(elem.clone()));
-    let beast = sim_data::PersonRecord {
+    // RC16-5A-10: under Cap #17, never hatch a second active companion when one is already active.
+    let hatch_active = !ctx.db.people.get(pid).is_some_and(|p| {
+        sim_rules::dao::person_capabilities(p).contains(&17)
+            && super::beasts_active::has_any_active_companion(ctx.db, pid, None)
+    });
+    let mut btags: Vec<Value> = family_tags
+        .into_iter()
+        .filter(|t| t != "mount")
+        .map(Value::String)
+        .collect();
+    if !btags.iter().any(|t| t.as_str() == Some("companion")) {
+        btags.push(Value::String("companion".to_owned()));
+    }
+    let hatch_lv = ctx.game_data.map_or(1, |gd| {
+        sim_rules::cultivation::ladder::stage_first_level(gd, egg_realm, 0)
+    });
+    let mut beast = sim_data::PersonRecord {
         id: bid.to_string(),
         name: beast_name,
         alive: true,
@@ -458,11 +512,18 @@ pub(super) fn op_hatch_egg(
         owner_id: Some(p_str),
         location_id: loc_id,
         realm_index: egg_realm,
+        level: hatch_lv,
+        level_peak: hatch_lv,
         stage: 0,
+        vitality: 1.0,
+        tags: btags,
         hatched: Some(true),
+        hatched_this_season: Some(true),
+        injured_seasons: Some(0),
+        injured_this_season: Some(false),
         loyalty: Some(hatch_loy),
         bond_years: Some(0.0),
-        active_in_combat: Some(true),
+        active_in_combat: Some(hatch_active),
         family_id: Some(family_id),
         linh_can: Some(linh_can_val.clone()),
         root: Some(linh_can_val),
@@ -470,12 +531,50 @@ pub(super) fn op_hatch_egg(
         extras,
         ..sim_data::PersonRecord::default()
     };
+    if let Some(gd) = ctx.game_data {
+        sync_mount_maturation(gd, &mut beast);
+    }
     ctx.db.upsert_person(bid, beast);
     if let Some(p) = ctx.db.people.get_mut(pid) {
         p.beasts.push(Value::String(bid.to_string()));
     }
+    // RC16-5A-20: award `ngu_thu` XP on spirit beast hatch (`xp_per_hatch_beast`).
+    let hatch_xp = ctx
+        .game_data
+        .and_then(|gd| gd.creatures_linh_thu.config.get("xp_per_hatch_beast"))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(60.0);
+    award_ngu_thu_xp(ctx, pid, hatch_xp);
     commit_season_budget(ctx, pid, next_season);
     ack("hatch_beast", format!("hatched beast {bid} from {egg_id}"))
+}
+
+/// Unlocks `"mount"` on a hatched beast once it reaches its family's `mount_unlock` threshold.
+fn sync_mount_maturation(gd: &sim_data::GameData, b: &mut PersonRecord) {
+    if b.hatched != Some(true) || b.tags.iter().any(|v| v.as_str() == Some("mount")) {
+        return;
+    }
+    let tags_s: Vec<String> = b
+        .tags
+        .iter()
+        .filter_map(|v| v.as_str().map(str::to_owned))
+        .collect();
+    let fid = b
+        .family_id
+        .as_deref()
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .or_else(|| sim_rules::character::beasts::infer_family(gd, &tags_s));
+    let u = fid
+        .and_then(|k| gd.creatures_linh_thu.config.get("beast_families")?.get(&k))
+        .filter(|fd| fd.get("mount_eligible").and_then(DataVal::as_bool) == Some(true))
+        .and_then(|fd| fd.get("mount_unlock")?.as_map());
+    if let Some(u) = u
+        && b.realm_index >= u.get("min_realm").and_then(DataVal::as_i64).unwrap_or(0)
+        && b.stage >= u.get("min_stage").and_then(DataVal::as_i64).unwrap_or(0)
+    {
+        b.tags.push(Value::String("mount".to_owned()));
+    }
 }
 
 fn consume_one_item(ctx: &mut ActionCtx<'_>, iid: sim_core::ItemId, qty: f64) {
@@ -549,10 +648,11 @@ pub(super) fn op_release_beast(pid: PersonId, beast_id: &str, ctx: &mut ActionCt
         b.bond_years = Some(0.0);
         b.extras.shift_remove("natal_bond_years");
     }
+    let canon_bid = bid.to_string();
     if let Some(p) = ctx.db.people.get_mut(pid) {
-        p.beasts.retain(|v| v.as_str() != Some(beast_id));
+        p.beasts.retain(|v| v.as_str() != Some(canon_bid.as_str()));
     }
-    ack("release_beast", format!("released beast {beast_id}"))
+    ack("release_beast", format!("released beast {canon_bid}"))
 }
 
 pub(super) fn op_colony_mut(
@@ -569,12 +669,7 @@ pub(super) fn op_colony_mut(
     let Some(p) = ctx.db.people.get_mut(pid) else {
         return err("no_player", "character missing");
     };
-    let mut cols = p
-        .insect_colonies
-        .as_ref()
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
+    let mut cols = person_colonies(p);
     let total = cols.len();
     let Some(pos) = cols
         .iter()
@@ -597,12 +692,7 @@ pub(super) fn op_disband_colony(pid: PersonId, colony_id: &str, ctx: &mut Action
     let Some(p) = ctx.db.people.get_mut(pid) else {
         return err("no_player", "character missing");
     };
-    let mut cols = p
-        .insect_colonies
-        .as_ref()
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
+    let mut cols = person_colonies(p);
     let before = cols.len();
     cols.retain(|c| c.get("id").and_then(Value::as_str) != Some(colony_id));
     if cols.len() == before {
@@ -610,4 +700,78 @@ pub(super) fn op_disband_colony(pid: PersonId, colony_id: &str, ctx: &mut Action
     }
     p.insect_colonies = Some(Value::Array(cols));
     ack("disband_colony", format!("disbanded colony {colony_id}"))
+}
+
+pub(super) fn owner_elem_purity(p: &PersonRecord, elem: &str) -> f64 {
+    if elem.is_empty() {
+        return 0.0;
+    }
+    p.linh_can
+        .as_ref()
+        .and_then(|lc| {
+            lc.get("elements")
+                .and_then(|m| m.get(elem)?.as_f64())
+                .or_else(|| lc.get("variants").and_then(|m| m.get(elem)?.as_f64()))
+        })
+        .unwrap_or(0.0)
+        .max(0.0)
+}
+
+pub(super) fn award_ngu_thu_xp(ctx: &mut ActionCtx<'_>, pid: PersonId, xp_gain: f64) {
+    if xp_gain <= 0.0 {
+        return;
+    }
+    let cfg = ctx.game_data.map(|gd| &gd.creatures_linh_thu.config);
+    let sk = cfg
+        .and_then(|c| c.get("skill")?.as_str())
+        .unwrap_or("ngu_thu");
+    let xp_per_lv = cfg_f(cfg, "xp_per_level", 100.0).max(1.0);
+    let max_lv = cfg_i(cfg, "max_level", 9);
+    if let Some(p) = ctx.db.people.get_mut(pid) {
+        crate::actions::refining::add_skill_xp(p, sk, xp_gain, xp_per_lv, max_lv);
+    }
+}
+
+pub(super) fn companion_odds(
+    cfg: Option<&OrdMap<String, DataVal>>,
+    owner: &PersonRecord,
+    elem: &str,
+    insight_pp: f64,
+    target_r: i64,
+    prefix: &str,
+    base_fb: [f64; 5],
+) -> f64 {
+    let idx = target_r.clamp(0, 4) as usize;
+    let sk = cfg
+        .and_then(|c| c.get("skill")?.as_str())
+        .unwrap_or("ngu_thu");
+    let lv = owner
+        .skills
+        .as_ref()
+        .and_then(|m| m.get(sk))
+        .map_or(0, |s| s.level) as f64;
+    let base = cfg_list_f(cfg, &format!("{prefix}_base"), idx, base_fb[idx]);
+    let per_lv = cfg_f(cfg, &format!("{prefix}_per_skill_level"), 0.04);
+    let per_el = cfg_f(cfg, &format!("{prefix}_elem_match_per_purity"), 0.0015);
+    let cross_pen = cfg_f(cfg, &format!("{prefix}_cross_realm_penalty"), 0.15);
+    let mut p =
+        base + lv * per_lv + owner_elem_purity(owner, elem) * per_el + insight_pp.max(0.0) / 100.0;
+    if target_r > owner.realm_index {
+        p -= cross_pen;
+    }
+    p.clamp(
+        cfg_f(cfg, &format!("{prefix}_min"), 0.10),
+        cfg_f(cfg, &format!("{prefix}_max"), 0.95),
+    )
+}
+
+pub(super) fn consume_material_plan(ctx: &mut ActionCtx<'_>, plan: &BTreeMap<u32, (ItemId, f64)>) {
+    for &(iid, take) in plan.values() {
+        let left = ctx.db.items.get(iid).and_then(|it| it.qty).unwrap_or(1.0) - take;
+        if left <= 1e-6 {
+            let _ = ctx.db.remove_item(iid);
+        } else if let Some(it) = ctx.db.items.get_mut(iid) {
+            it.qty = Some(left);
+        }
+    }
 }

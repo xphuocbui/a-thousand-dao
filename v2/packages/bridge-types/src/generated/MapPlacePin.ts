@@ -47,12 +47,16 @@ is_famous: boolean,
 /**
  * Great project under way or finished here, when there is one.
  */
-project_key: string | null, 
+project_key?: string | null, 
 /**
  * Current stage of that project.
  */
-project_stage: number | null, 
+project_stage?: number | null, 
 /**
  * Whether that project is finished.
  */
-project_completed: boolean | null, };
+project_completed?: boolean | null, 
+/**
+ * True when a teleport array is active at this place (`IC-W16-M1-04`).
+ */
+has_teleport_array: boolean, };

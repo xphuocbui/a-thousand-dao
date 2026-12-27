@@ -11,7 +11,7 @@ use sim_world::economy::market_eval::{cargo_capacity, cargo_weight};
 
 use crate::SimHost;
 
-use super::tile_xy;
+use super::{talisman_inputs, tile_xy};
 
 /// Executes a real `Explore` action against hidden slots, tile secrets, relic lures, and herbs.
 pub(crate) fn exec_explore_turn_verb(host: &mut SimHost) {
@@ -409,62 +409,6 @@ fn inherited_origin_market(
     local.or_else(|| origins.into_iter().min())
 }
 
-/// One material stack eligible for a draw: `(unit value, item, available qty, rarity)`.
-type MaterialStack = (f64, ItemId, f64, i64);
-
-/// Free `material` stacks `owner` holds, cheapest first (spirit-stone ore never burns as paper).
-fn talisman_material_stacks(host: &SimHost, gd: &GameData, owner: &str) -> Vec<MaterialStack> {
-    let mut out: Vec<MaterialStack> = host
-        .db
-        .items_by_owner(owner)
-        .iter()
-        .filter_map(|&iid| {
-            let it = host.db.items.get(iid)?;
-            if it.kind.as_deref() != Some("material")
-                || it.reserved == Some(true)
-                || it.consigned == Some(true)
-                || it.lost == Some(true)
-                || it
-                    .extras
-                    .get("destroyed_year")
-                    .is_some_and(|v| !v.is_null())
-            {
-                return None;
-            }
-            let qty = it.qty.unwrap_or(0.0);
-            if qty <= 0.0 {
-                return None;
-            }
-            let mat_tpl = it
-                .template_id
-                .as_deref()
-                .filter(|s| !s.is_empty())
-                .or_else(|| {
-                    it.template
-                        .as_ref()
-                        .and_then(Value::as_str)
-                        .filter(|s| !s.is_empty())
-                });
-            if mat_tpl == Some("linh_thach_khoang") {
-                return None;
-            }
-            let mat_def = mat_tpl.and_then(|k| gd.items_materials.get_by_key(k));
-            let rar = it
-                .rarity
-                .or_else(|| mat_def.map(|m| i64::from(m.rarity)))
-                .unwrap_or(1);
-            let unit_v = it
-                .v_q0
-                .or(it.value)
-                .or_else(|| mat_def.map(|m| m.base_value))
-                .unwrap_or(0.0);
-            (unit_v > 0.0).then_some((unit_v, iid, qty, rar))
-        })
-        .collect();
-    out.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp_numeric(b.1)));
-    out
-}
-
 /// Structural requirement `(V_mat_talisman, min_rarity)` of a tier.
 fn talisman_material_need(gd: &GameData, tier: i64) -> (f64, i64) {
     let t = tier.clamp(0, 4) as usize;
@@ -476,31 +420,6 @@ fn talisman_material_need(gd: &GameData, tier: i64) -> (f64, i64) {
     );
     let r = config_f64_at(gd, "min_rarity", t, [1.0, 2.0, 3.0, 4.0, 4.0][t]).round();
     (v, r as i64)
-}
-
-/// Greedy cheapest-first pick of `(item, take qty, unit value)` covering `req_v`; returns the
-/// covered value too.
-fn pick_talisman_materials(
-    stacks: &[MaterialStack],
-    req_v: f64,
-    min_rarity: i64,
-) -> (Vec<(ItemId, f64, f64)>, f64) {
-    let mut picked = Vec::new();
-    let mut covered = 0.0_f64;
-    for &(unit_v, iid, avail, rarity) in stacks {
-        if covered + 1e-9 >= req_v {
-            break;
-        }
-        if rarity < min_rarity {
-            continue;
-        }
-        let take = ((req_v - covered) / unit_v).ceil().min(avail);
-        if take > 0.0 {
-            picked.push((iid, take, unit_v));
-            covered += take * unit_v;
-        }
-    }
-    (picked, covered)
 }
 
 /// Executes a real `DrawTalisman` via `sim_rules::crafting::talismans::plan_draw` enforcing
@@ -539,19 +458,20 @@ pub(crate) fn exec_draw_talisman_turn_verb(
         .map_or(0, |e| e.level);
     let than_hon = sheet.effective("than_hon", &person_snap);
     let thuy_purity = lc.purity("thuy");
-    let tpl_elem = tdef
-        .fields
-        .get("element")
-        .and_then(DataVal::as_str)
-        .unwrap_or("");
-    let elem_match_purity = if tpl_elem.is_empty() {
-        0.0
+    let tpl_elem = if !tdef.element.is_empty() {
+        tdef.element.as_str()
     } else {
-        lc.purity(tpl_elem)
+        tdef.fields
+            .get("element")
+            .and_then(DataVal::as_str)
+            .unwrap_or("")
     };
-    // RC15-5B-08 (`IC-W15-M3-INT-02`): the Spirit-Brush Altar is the `talisman_altar` home work;
-    // `thanh_mac_phu` already reaches the odds through `sheet.total("talisman_success")`.
+    let elem_match_purity = talisman_inputs::element_match_purity(&gd, &lc, tpl_elem);
+    // RC15-5B-08 & RC16-5B-08: Spirit-Brush Altar (`talisman_altar`) never stacks with a sect
+    // Talisman Hall seat bonus already present on `sheet.total("talisman_success")` (Rule 4).
     let altar_lv = crate::actions::refining::home_work_eff_level(&host.db, pid, "talisman_altar");
+    let seat_hall_success =
+        talisman_inputs::seat_hall_talisman_success(&gd, &host.db, &person_snap);
     let is_calligrapher = holds_calligrapher(&gd, &person_snap);
     let (p_altar, p_crit) =
         bonus_yield_chances(&gd, altar_lv, sheet.effective("khi_van", &person_snap));
@@ -572,8 +492,21 @@ pub(crate) fn exec_draw_talisman_turn_verb(
         .clamp(0, max_r);
     let pid_s = pid.to_string();
     let (req_v_mat, min_rarity) = talisman_material_need(&gd, target_tier);
-    let stacks = talisman_material_stacks(host, &gd, &pid_s);
-    let (to_consume, covered_v) = pick_talisman_materials(&stacks, req_v_mat, min_rarity);
+    let pick_res = talisman_inputs::smart_pick_talisman_inputs(
+        &host.db, &gd, &pid_s, req_v_mat, min_rarity, tpl_elem,
+    );
+    let structural_for_plan: Vec<ConsumedItem> = pick_res
+        .as_ref()
+        .map(|p| {
+            p.structural
+                .iter()
+                .map(|(iid, q, _)| ConsumedItem {
+                    item_id: iid.to_string(),
+                    qty: q.ceil() as u32,
+                })
+                .collect()
+        })
+        .unwrap_or_default();
     let purse_lt = host.db.ledger.balance(&Holder::Player).floor() as i64;
     let plan = plan_draw(
         &gd,
@@ -590,16 +523,10 @@ pub(crate) fn exec_draw_talisman_turn_verb(
             elem_match_purity,
             altar_level_eff: altar_lv,
             talisman_success_total: sheet.total("talisman_success"),
-            seat_hall_success: 0.0,
+            seat_hall_success,
             talisman_ink_pct: sheet.total("talisman_ink_pct"),
             purse_lt,
-            materials: to_consume
-                .iter()
-                .map(|(iid, q, _)| ConsumedItem {
-                    item_id: iid.to_string(),
-                    qty: q.ceil() as u32,
-                })
-                .collect(),
+            materials: structural_for_plan,
         },
     );
     if !plan.ok {
@@ -622,26 +549,23 @@ pub(crate) fn exec_draw_talisman_turn_verb(
     let out_tier = out_spec.tier;
     let base_qty = out_spec.qty.max(1);
     let tier_u = (out_tier as usize).min(4);
-    if covered_v + 1e-9 < req_v_mat {
-        return Err((
-            "insufficient_materials",
-            format!("Need materials worth {req_v_mat:.0} LT (rarity >= {min_rarity})."),
-        ));
-    }
+    let picked = pick_res?;
+    let to_consume = picked.all_consumed();
 
-    // Check cargo capacity for output talisman stack (accounting for consumed materials).
+    // Check cargo capacity for output talisman stack (accounting for consumed materials + catalyst).
     let cur_cargo = cargo_weight(&host.db, pid);
     let max_cargo = cargo_capacity(&host.db, pid);
     let freed_w: i64 = to_consume.iter().map(|(_, q, _)| q.ceil() as i64).sum();
-    let add_w = i64::from(base_qty);
-    if (cur_cargo - freed_w).max(0) + add_w > max_cargo {
+    let after_consume = (cur_cargo - freed_w).max(0);
+    let headroom = (max_cargo - after_consume).max(0);
+    if i64::from(base_qty) > headroom {
         return Err((
             "cargo_full",
             format!("Not enough cargo capacity ({cur_cargo}/{max_cargo})."),
         ));
     }
 
-    // Consume materials & evaluate roll via canonical `plan.breakdown.total`.
+    // Consume materials + catalyst & evaluate roll via canonical `plan.breakdown.total`.
     let origin_market = inherited_origin_market(host, pid, &to_consume);
     for (iid, take_q, _) in to_consume {
         let mut remove = false;
@@ -659,7 +583,7 @@ pub(crate) fn exec_draw_talisman_turn_verb(
     }
     let p_ok = (plan.breakdown.total / 100.0).clamp(0.0, 1.0);
     let succeeded = f64::from(host.rng.randf()) < p_ok;
-    // RC15-5B-17: strict oracle roll order success -> altar bonus -> khi_van crit bonus.
+    // RC15-5B-17 & RC16-5B-08: strict oracle roll order success -> altar -> crit, capped to cargo headroom.
     let allows_bonus = tdef
         .fields
         .get("allow_bonus_yield")
@@ -670,6 +594,7 @@ pub(crate) fn exec_draw_talisman_turn_verb(
         out_qty += u32::from(is_calligrapher);
         out_qty += u32::from(roll_chance(host, p_altar));
         out_qty += u32::from(roll_chance(host, p_crit));
+        out_qty = out_qty.min(headroom as u32).max(base_qty);
     }
     let ink_lt = (plan.cost_stones.max(0)) as f64;
     // RC15-5B-16: only a Calligrapher salvages ink from a failed draw.
@@ -732,6 +657,9 @@ pub(crate) fn exec_draw_talisman_turn_verb(
                 ..ItemRecord::default()
             },
         );
+        let spy = super::super::helpers::seasons_per_year(Some(&gd));
+        let abs_s = super::super::helpers::abs_season(host.year, host.season, spy);
+        let _ = sim_story::quests::stages::on_item_crafted(&mut host.db, pid, iid, abs_s);
     }
     Ok(())
 }

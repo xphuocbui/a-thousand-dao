@@ -1,23 +1,26 @@
 /**
  * Auto-registered `perk_picker` Z7 overlay for breakthrough & protagonist perks.
  *
- * Upgraded to Song-Ming warm parchment matching v1 `perk_picker_overlay.gd`:
- * - `/assets/ui/ornaments/seal_vermilion.png` imperial stamp & Bagua watermark
- * - Painted element/rarity medallions (`medallion_breakthrough`, `medallion_realm_power`,
- *   `medallion_relic_spark`, `badge_star_dao` + `rarity_ribbon_mask.png`)
- * - Concise stat/mechanic preview notes + live `commit_perk` & audio cues.
- * Uses strictly painted art and CSS theme variables.
+ * 1:1 Song-Ming v1 `perk_picker_overlay.gd` (`V20` M-PK-01):
+ * - Wrapped in `<RosewoodModalFrame width={offers.length >= 4 ? 1180 : 1080}>`.
+ * - Dark-rosewood `CeremonyBanner` (`34x34` karma emblem + prompt).
+ * - Cards feature carved `#24150E` `CardCrestPlaque` (`48x48` emblem + centered title),
+ *   4 brass corners on premier (`rare`/`legendary`) perks, recessed effect pills, and
+ *   click-to-select highlight.
+ * - Single pinned footer CTA (`Open Game Menu` left + vermilion-seal `Confirm Destiny Perk` right).
  */
 
-import { useRef, useState, type CSSProperties } from "react";
+import { useRef, useState } from "react";
 import type { PendingModalView, PerkOfferDto } from "@ttd/bridge-types";
 import { playGameSfx, playUiCue } from "../../audio/index.js";
 import { useSimSession } from "../hud/use_world_session.js";
 import { isImeComposingEvent } from "../input/input_guards.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
+import { RosewoodModalFrame } from "../components/RosewoodModalFrame.js";
 import { useModalFocusTrap } from "./modal_focus.js";
 import {
   ERROR_NOTICE_STYLE,
+  InlineSymbol,
   NOTICE_STYLE,
   RARITY_RIBBON_URL,
   WATERMARK_BAGUA_URL,
@@ -41,6 +44,8 @@ interface PerkPayloadShape {
   readonly prompt?: string;
   readonly offers?: readonly PerkOfferDto[];
 }
+
+const CORNER_URL = "/assets/ui/ornaments/corner_flourish_brass.png";
 
 const PERK_MECHANIC_HINTS: Readonly<Record<string, readonly (readonly [string, string, string])[]>> = {
   dao_cot: [
@@ -85,47 +90,21 @@ function parsePerkPayload(payload: unknown): PerkPayloadShape | null {
   return Array.isArray(candidate.offers) ? candidate : null;
 }
 
-function perkRarityMeta(rarity: string): { readonly border: string; readonly icon: string } {
+function perkRarityMeta(rarity: string): { readonly border: string; readonly icon: string; readonly premier: boolean } {
   switch (rarity.toLowerCase()) {
     case "legendary":
     case "heaven":
-      return { border: "var(--ttd-rarity-4)", icon: "/assets/icons/ui/medallion_realm_power.png" };
+      return { border: "var(--ttd-rarity-4)", icon: "/assets/icons/ui/medallion_realm_power.png", premier: true };
     case "rare":
     case "earth":
-      return { border: "var(--ttd-rarity-2)", icon: "/assets/icons/ui/medallion_relic_spark.png" };
+      return { border: "var(--ttd-rarity-2)", icon: "/assets/icons/ui/medallion_relic_spark.png", premier: true };
     case "uncommon":
     case "spirit":
-      return { border: "var(--ttd-rarity-1)", icon: "/assets/icons/ui/medallion_breakthrough.png" };
+      return { border: "var(--ttd-rarity-1)", icon: "/assets/icons/ui/medallion_breakthrough.png", premier: false };
     default:
-      return { border: "var(--ttd-sepia-line)", icon: "/assets/icons/ui/badge_star_dao.png" };
+      return { border: "var(--ttd-sepia-line)", icon: "/assets/icons/ui/badge_star_dao.png", premier: false };
   }
 }
-
-const BACKDROP_STYLE: CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  zIndex: "var(--ttd-z-perk-picker, 75)",
-  backgroundColor: "var(--ttd-backdrop)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  padding: 14,
-  pointerEvents: "auto",
-};
-
-const FRAME_STYLE: CSSProperties = {
-  position: "relative",
-  width: 720,
-  maxWidth: "calc(100vw - 28px)",
-  maxHeight: "calc(100vh - 36px)",
-  borderRadius: 5,
-  border: "2px solid var(--ttd-brass-bright)",
-  backgroundColor: "var(--ttd-lacquer-deep)",
-  boxShadow: "0 18px 42px var(--ttd-shadow)",
-  display: "flex",
-  flexDirection: "column",
-  overflow: "hidden",
-};
 
 function PerkPickerOverlay({ payload, onClose }: OverlayProps) {
   const lang = useWindowLocale();
@@ -137,13 +116,14 @@ function PerkPickerOverlay({ payload, onClose }: OverlayProps) {
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
 
+  const fallbackPayload = parsePerkPayload(payload);
   const query = useWindowQuery<PendingModalView & { readonly kind: "pending_modal" }>(
     "pending_modal:perk",
     { kind: "pending_modal" },
+    fallbackPayload === null,
   );
 
   const livePerk = query.data?.payload.kind === "perk_picker" ? query.data.payload : null;
-  const fallbackPayload = parsePerkPayload(payload);
   const prompt = livePerk?.prompt ?? fallbackPayload?.prompt ?? uiText(lang, "Select one destiny perk.", "Chọn một thiên phú mệnh cách.", "选择一项天命特质。");
   const offers: readonly PerkOfferDto[] = livePerk?.offers ?? fallbackPayload?.offers ?? [];
 
@@ -166,55 +146,90 @@ function PerkPickerOverlay({ payload, onClose }: OverlayProps) {
   const effectiveSelectedId = offers.some((o) => o.perk_id === selectedId)
     ? selectedId
     : (offers[0]?.perk_id ?? "");
+  const selectedOffer = offers.find((o) => o.perk_id === effectiveSelectedId) ?? null;
+  const isSelectedStub = selectedOffer !== null && /^perk_\d+$/.test(selectedOffer.perk_id);
   const cbMode = useDocumentColorblind();
+  const modalWidth = offers.length >= 4 ? 1180 : 1080;
+
+  const footerNode = (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, width: "100%", flexWrap: "wrap" }}>
+      <button
+        type="button"
+        className="ttd-v1-footer-btn"
+        onClick={() => openOverlay("game_menu")}
+        data-testid="btn-perk-menu"
+      >
+        {uiText(lang, "Game Menu", "Thực Đơn", "游戏菜单")}
+      </button>
+      <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
+        {selectedOffer !== null
+          ? uiText(lang, `Selected: ${selectedOffer.title}`, `Đã chọn: ${selectedOffer.title}`, `已选：${selectedOffer.title}`)
+          : uiText(lang, "Choose a destiny perk card above", "Chọn một thẻ thiên phú phía trên", "请在上方选择一项天命特质")}
+      </div>
+      {selectedOffer !== null && (
+        <button
+          type="button"
+          className="ttd-btn ttd-btn-compact ttd-btn-commit"
+          style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 14px", fontWeight: 700 }}
+          data-testid={`btn-perk-claim-${selectedOffer.perk_id}`}
+          disabled={busyCmd || isSelectedStub}
+          onClick={() => void handleCommit(selectedOffer.perk_id)}
+        >
+          <img src="/assets/ui/ornaments/seal_vermilion.png" alt="" width={16} height={16} style={{ objectFit: "contain" }} />
+          <span>{uiText(lang, "Confirm Destiny Perk", "Xác Nhận Thiên Phú", "确认天命特质")}</span>
+        </button>
+      )}
+    </div>
+  );
 
   return (
-    <div style={BACKDROP_STYLE} role="presentation" onClick={hasPendingOffers ? undefined : onClose}>
-      <div
-        ref={dialogRef}
-        className="ttd-kit-card-framed"
-        style={FRAME_STYLE}
-        data-testid="overlay-perk_picker"
-        role="dialog"
-        aria-modal="true"
-        aria-label={uiText(lang, "Destiny Perk Picker", "Chọn Thiên Phú", "天命特质选择")}
-        onClick={(ev) => ev.stopPropagation()}
+    <div ref={dialogRef}>
+      <RosewoodModalFrame
+        width={modalWidth}
+        maxWidth="calc(100vw - 28px)"
+        maxHeight="calc(100vh - 36px)"
+        title={uiText(lang, "Destiny Perk Selection", "Chọn Thiên Phú Mệnh Cách", "选择天命特质")}
+        emblemUrl="/assets/ui/ornaments/seal_vermilion.png"
+        footer={footerNode}
+        scrimClose={!hasPendingOffers}
+        {...(!hasPendingOffers ? { onClose } : {})}
+        closeTestId="btn-close-perk_picker"
+        testId="overlay-perk_picker"
+        backdropTestId="overlay-perk_picker-backdrop"
+        zIndexVar="--ttd-z-perk-picker"
       >
-        <img src="/assets/ui/ornaments/corner_flourish_brass.png" alt="" aria-hidden="true" className="ttd-kit-corner-tl" />
-        <img src="/assets/ui/ornaments/corner_flourish_brass.png" alt="" aria-hidden="true" className="ttd-kit-corner-tr" />
+        <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 11 }}>
+          <img
+            src={WATERMARK_BAGUA_URL}
+            alt=""
+            aria-hidden="true"
+            style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: 280, height: 280, opacity: 0.05, objectFit: "contain", pointerEvents: "none" }}
+          />
 
-        {/* Rosewood Header with Vermilion Seal */}
-        <div className="ttd-window-header" style={{ padding: "10px 14px", gap: 10 }}>
-          <span className="ttd-kit-crest-socket" style={{ width: 42, height: 42, flexShrink: 0 }}>
-            <img src="/assets/ui/ornaments/seal_vermilion.png" alt="" aria-hidden="true" width={28} height={28} style={{ objectFit: "contain" }} />
-          </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <h2 style={{ margin: 0, fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-heading)", color: "var(--ttd-gold-text)" }}>
-              {uiText(lang, "Destiny Perk Selection", "Chọn Thiên Phú Mệnh Cách", "选择天命特质")}
-            </h2>
-            <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-gold-tab)" }}>{prompt}</div>
+          {/* CeremonyBanner */}
+          <div
+            style={{
+              position: "relative",
+              zIndex: 1,
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              padding: "8px 12px",
+              borderRadius: 2,
+              border: "1px solid var(--ttd-brass-bright)",
+              backgroundColor: "var(--ttd-lacquer-header)",
+              color: "var(--ttd-gold-text)",
+            }}
+            data-testid="perk-ceremony-banner"
+          >
+            <img src="/assets/icons/symbols/sym_karma.png" alt="" width={34} height={34} style={{ objectFit: "contain", flexShrink: 0 }} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-brass-bright)", textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 700 }}>
+                {uiText(lang, "Heavenly Mandate Ceremony", "Nghi Thức Ban Thiên Phú", "天命垂赐大典")}
+              </div>
+              <div style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-gold-tab)" }}>{prompt}</div>
+            </div>
           </div>
-          {hasPendingOffers ? (
-            <button
-              type="button"
-              className="ttd-btn ttd-btn-compact"
-              onClick={() => openOverlay("game_menu")}
-              data-testid="btn-perk-menu"
-            >
-              {uiText(lang, "Menu", "Thực đơn", "菜单")}
-            </button>
-          ) : (
-            <button type="button" className="ttd-chrome-btn" onClick={onClose} data-testid="btn-close-perk_picker" aria-label={uiText(lang, "Close", "Đóng", "关闭")}>
-              ×
-            </button>
-          )}
-        </div>
-
-        {/* Warm Parchment Card Grid */}
-        <div className="ttd-parchment-window" style={{ position: "relative", padding: "14px 16px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
-          <img src={WATERMARK_BAGUA_URL} alt="" aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: 280, height: 280, opacity: 0.05, objectFit: "contain", pointerEvents: "none" }} />
-
-          <img src="/assets/ui/ornaments/divider_brass_filigree.png" alt="" aria-hidden="true" style={{ width: "100%", height: 10, objectFit: "contain", opacity: 0.85 }} />
 
           {cmdStatus !== null && (
             <div style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE} role={cmdStatus.ok ? "status" : "alert"} data-testid="perk-command-status">
@@ -246,7 +261,13 @@ function PerkPickerOverlay({ payload, onClose }: OverlayProps) {
               role="radiogroup"
               aria-label={uiText(lang, "Destiny Perk Offers", "Danh sách Thiên Phú", "天命特质列表")}
               data-testid="perk-payload-pending"
-              style={{ position: "relative", zIndex: 1, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10 }}
+              style={{
+                position: "relative",
+                zIndex: 1,
+                display: "grid",
+                gridTemplateColumns: `repeat(${Math.min(4, Math.max(1, offers.length))}, minmax(0, 1fr))`,
+                gap: 12,
+              }}
             >
               {offers.map((offer, offerIdx) => {
                 const meta = perkRarityMeta(offer.rarity);
@@ -255,123 +276,168 @@ function PerkPickerOverlay({ payload, onClose }: OverlayProps) {
                 const isStubPerkId = /^perk_\d+$/.test(offer.perk_id);
                 const hasElementIcon = REAL_ELEMENT_TOKEN_RE.test(offer.perk_id);
                 return (
-                  <div
+                  <article
                     key={offer.perk_id}
+                    ref={(el) => {
+                      if (el !== null) cardRefsMap.current.set(offer.perk_id, el);
+                      else cardRefsMap.current.delete(offer.perk_id);
+                    }}
+                    className="ttd-kit-card-framed"
+                    role="radio"
+                    aria-checked={selected}
+                    aria-labelledby={`perk-offer-title-${offer.perk_id}`}
+                    tabIndex={selected ? 0 : -1}
+                    data-testid={`perk-offer-${offer.perk_id}`}
+                    onClick={() => { playUiCue("tab_switch"); setSelectedId(offer.perk_id); }}
+                    onKeyDown={(ev) => {
+                      if (isImeComposingEvent(ev.nativeEvent)) return;
+                      if (ev.target !== ev.currentTarget) return;
+                      if (ev.key === "Enter" || ev.key === " ") {
+                        ev.preventDefault();
+                        if (ev.key === "Enter" && selected && !busyCmd && !isStubPerkId) {
+                          void handleCommit(offer.perk_id);
+                        } else {
+                          setSelectedId(offer.perk_id);
+                        }
+                      } else if (ev.key === "ArrowRight" || ev.key === "ArrowDown") {
+                        ev.preventDefault();
+                        const next = offers[(offerIdx + 1) % offers.length];
+                        if (next !== undefined) {
+                          setSelectedId(next.perk_id);
+                          cardRefsMap.current.get(next.perk_id)?.focus();
+                        }
+                      } else if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") {
+                        ev.preventDefault();
+                        const prev = offers[(offerIdx - 1 + offers.length) % offers.length];
+                        if (prev !== undefined) {
+                          setSelectedId(prev.perk_id);
+                          cardRefsMap.current.get(prev.perk_id)?.focus();
+                        }
+                      }
+                    }}
                     style={{
                       display: "flex",
                       flexDirection: "column",
-                      gap: 7,
-                      padding: 11,
-                      borderRadius: 4,
+                      gap: 9,
+                      padding: 10,
+                      borderRadius: 2,
                       border: selected ? "2px solid var(--ttd-crimson-lacquer)" : `1.5px solid ${meta.border}`,
-                      backgroundColor: selected ? "var(--ttd-parchment-light)" : "var(--ttd-parchment-card)",
-                      boxShadow: selected ? "0 0 0 1px var(--ttd-brass-bright), 0 6px 18px var(--ttd-shadow)" : "0 3px 10px var(--ttd-shadow)",
+                      backgroundColor: selected ? "var(--ttd-row-paper-sel)" : "var(--ttd-parchment-card)",
+                      boxShadow: selected
+                        ? "0 0 0 1px var(--ttd-gold-underline), 0 8px 22px var(--ttd-shadow)"
+                        : "0 3px 10px var(--ttd-shadow)",
+                      cursor: "pointer",
                     }}
                   >
-                    <article
-                      ref={(el) => {
-                        if (el !== null) cardRefsMap.current.set(offer.perk_id, el);
-                        else cardRefsMap.current.delete(offer.perk_id);
+                    {meta.premier && (
+                      <>
+                        <img src={CORNER_URL} alt="" aria-hidden="true" className="ttd-kit-corner-tl" />
+                        <img src={CORNER_URL} alt="" aria-hidden="true" className="ttd-kit-corner-tr" />
+                        <img src={CORNER_URL} alt="" aria-hidden="true" className="ttd-kit-corner-bl" />
+                        <img src={CORNER_URL} alt="" aria-hidden="true" className="ttd-kit-corner-br" />
+                      </>
+                    )}
+
+                    {/* Carved #24150E CardCrestPlaque */}
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        gap: 6,
+                        padding: "10px 8px",
+                        borderRadius: 2,
+                        border: "1px solid var(--ttd-brass-line)",
+                        backgroundColor: "var(--ttd-lacquer-header)",
+                        textAlign: "center",
                       }}
-                      role="radio"
-                      aria-checked={selected}
-                      aria-labelledby={`perk-offer-title-${offer.perk_id}`}
-                      tabIndex={selected ? 0 : -1}
-                      data-testid={`perk-offer-${offer.perk_id}`}
-                      onClick={() => setSelectedId(offer.perk_id)}
-                      onKeyDown={(ev) => {
-                        if (isImeComposingEvent(ev.nativeEvent)) return;
-                        if (ev.target !== ev.currentTarget) return;
-                        if (ev.key === "Enter" || ev.key === " ") {
-                          ev.preventDefault();
-                          if (ev.key === "Enter" && selected && !busyCmd && !isStubPerkId) {
-                            void handleCommit(offer.perk_id);
-                          } else {
-                            setSelectedId(offer.perk_id);
-                          }
-                        } else if (ev.key === "ArrowRight" || ev.key === "ArrowDown") {
-                          ev.preventDefault();
-                          const next = offers[(offerIdx + 1) % offers.length];
-                          if (next !== undefined) {
-                            setSelectedId(next.perk_id);
-                            cardRefsMap.current.get(next.perk_id)?.focus();
-                          }
-                        } else if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") {
-                          ev.preventDefault();
-                          const prev = offers[(offerIdx - 1 + offers.length) % offers.length];
-                          if (prev !== undefined) {
-                            setSelectedId(prev.perk_id);
-                            cardRefsMap.current.get(prev.perk_id)?.focus();
-                          }
-                        }
-                      }}
-                      style={{ display: "flex", flexDirection: "column", gap: 7, flex: 1, cursor: "pointer" }}
                     >
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <span className="ttd-kit-crest-socket" style={{ width: 42, height: 42, flexShrink: 0, position: "relative" }}>
-                          <img src={meta.icon} alt="" width={28} height={28} style={{ objectFit: "contain" }} />
-                          {hasElementIcon && (
-                            <img src={resolveElementIcon(offer.perk_id, cbMode)} alt="" width={13} height={13} style={{ position: "absolute", right: 1, bottom: 1 }} />
-                          )}
-                        </span>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <strong id={`perk-offer-title-${offer.perk_id}`} style={{ display: "block", color: "var(--ttd-ink-dark)", fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-body)", lineHeight: 1.15 }}>
-                            {offer.title}
-                          </strong>
-                          <span
-                            className="ttd-rarity-ribbon"
+                      <span className="ttd-kit-crest-socket" style={{ width: 48, height: 48, position: "relative" }}>
+                        <img src={meta.icon} alt="" width={32} height={32} style={{ objectFit: "contain" }} />
+                        {hasElementIcon && (
+                          <img src={resolveElementIcon(offer.perk_id, cbMode)} alt="" width={14} height={14} style={{ position: "absolute", right: 1, bottom: 1 }} />
+                        )}
+                      </span>
+                      <strong
+                        id={`perk-offer-title-${offer.perk_id}`}
+                        className="ttd-heading-on-wood"
+                        style={{ color: "var(--ttd-gold-tab)", fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-large)", lineHeight: 1.15 }}
+                      >
+                        {offer.title}
+                      </strong>
+                      <span
+                        className="ttd-rarity-ribbon"
+                        style={{
+                          fontSize: "var(--ttd-text-xs)",
+                          borderColor: meta.border,
+                          borderLeftWidth: 3,
+                          backgroundColor: meta.border,
+                          backgroundImage: `linear-gradient(90deg, var(--ttd-ribbon-scrim-start), var(--ttd-ribbon-scrim-end)), url("${RARITY_RIBBON_URL}")`,
+                        }}
+                      >
+                        {humanizeSlug(offer.rarity)}
+                      </span>
+                    </div>
+
+                    <p style={{ margin: 0, fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-dark)", lineHeight: 1.5 }}>
+                      {offer.summary}
+                    </p>
+
+                    {notes.length > 0 && (
+                      <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: "auto" }}>
+                        {notes.map(([en, vi, zh], i) => (
+                          <div
+                            key={`${offer.perk_id}-n-${i}`}
                             style={{
-                              marginTop: 3,
+                              padding: "4px 7px",
+                              borderRadius: 2,
+                              border: "1px solid var(--ttd-parchment-border)",
+                              backgroundColor: "var(--ttd-parchment-well)",
                               fontSize: "var(--ttd-text-xs)",
-                              borderColor: meta.border,
-                              borderLeftWidth: 3,
-                              backgroundColor: meta.border,
-                              backgroundImage: `linear-gradient(90deg, var(--ttd-ribbon-scrim-start), var(--ttd-ribbon-scrim-end)), url("${RARITY_RIBBON_URL}")`,
+                              color: "var(--ttd-ink-gilt)",
+                              fontWeight: 600,
                             }}
                           >
-                            {humanizeSlug(offer.rarity)}
-                          </span>
-                        </div>
+                            {uiText(lang, en, vi, zh)}
+                          </div>
+                        ))}
                       </div>
+                    )}
 
-                      <p style={{ margin: 0, flex: 1, fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-dark)", lineHeight: 1.45 }}>
-                        {offer.summary}
-                      </p>
+                    {isStubPerkId && (
+                      <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-delta-neg)" }}>
+                        {uiText(lang, "Waiting for canonical perk ID from host.", "Chưa nhận được mã thiên phú chuẩn từ máy chủ.", "等待服务端返回标准特质编号。")}
+                      </div>
+                    )}
 
-                      {notes.length > 0 && (
-                        <ul style={{ margin: 0, paddingLeft: 16, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-gilt)", display: "flex", flexDirection: "column", gap: 2 }}>
-                          {notes.map(([en, vi, zh], i) => (
-                            <li key={`${offer.perk_id}-n-${i}`}>{uiText(lang, en, vi, zh)}</li>
-                          ))}
-                        </ul>
-                      )}
-
-                      {isStubPerkId && (
-                        <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-delta-neg)" }}>
-                          {uiText(lang, "Waiting for canonical perk ID from host.", "Chưa nhận được mã thiên phú chuẩn từ máy chủ.", "等待服务端返回标准特质编号。")}
-                        </div>
-                      )}
-                    </article>
-
-                    <button
-                      type="button"
-                      className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                      data-testid={`btn-perk-claim-${offer.perk_id}`}
-                      disabled={busyCmd || isStubPerkId}
-                      onClick={(ev) => {
-                        ev.stopPropagation();
-                        void handleCommit(offer.perk_id);
+                    <div
+                      style={{
+                        marginTop: notes.length === 0 ? "auto" : 2,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 4,
+                        fontSize: "var(--ttd-text-xs)",
+                        fontWeight: 700,
+                        color: selected ? "var(--ttd-crimson-lacquer)" : "var(--ttd-ink-muted)",
                       }}
                     >
-                      {uiText(lang, "Claim Perk", "Nhận Thiên Phú", "领取天命特质")}
-                    </button>
-                  </div>
+                      {selected ? (
+                        <>
+                          <InlineSymbol id="check_done" size={14} />
+                          <span>{uiText(lang, "Selected", "Đang chọn", "已选中")}</span>
+                        </>
+                      ) : (
+                        <span>{uiText(lang, "Click to select", "Nhấp để chọn", "点击选择")}</span>
+                      )}
+                    </div>
+                  </article>
                 );
               })}
             </div>
           )}
         </div>
-      </div>
+      </RosewoodModalFrame>
     </div>
   );
 }

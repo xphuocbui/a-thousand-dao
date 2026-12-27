@@ -100,7 +100,11 @@ impl Fight {
             }
         }
         let base_m = self.side(side_idx).profile.m;
-        base_m * mm * self.m_of(&nu, seal) / self.m_of(&base, -1)
+        let denom = self.m_of(&base, -1);
+        if !denom.is_finite() || denom.abs() <= 1e-12 {
+            return 0.0;
+        }
+        base_m * mm * self.m_of(&nu, seal) / denom
     }
 
     /// Realm suppression factor for `att_idx -> dfn_idx`.

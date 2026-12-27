@@ -291,8 +291,8 @@ fn rc15_5c_07_fight_prep_rejects_forged_unowned_and_ungated_entries() -> TestRes
     Ok(())
 }
 
-/// `RC15-5C-07` + `RC15-5C-20`: slotted combat slips are capped at the wielder's realm, and lost
-/// slips never compile.
+/// `RC16-5C-05` + `RC15-5C-20`: over-realm scaled combat slips are rejected (never clamped down),
+/// realm-matched slips compile, and lost slips never compile.
 #[test]
 fn rc15_5c_07_and_20_slotted_talisman_realm_cap_and_lost_items() -> TestRes {
     let d = gd()?;
@@ -301,11 +301,15 @@ fn rc15_5c_07_and_20_slotted_talisman_realm_cap_and_lost_items() -> TestRes {
     let hi = add_tal(&mut db, 3020, &pl.id, "hoa_cau", 4)?;
     pl.slotted_talismans = Some(json!([{ "item_id": hi }]));
     db.upsert_person(pid, pl.clone());
+    assert!(talismans(&build(&pl, &db, d)).is_empty());
+    let ok_id = add_tal(&mut db, 3021, &pl.id, "hoa_cau", 1)?;
+    pl.slotted_talismans = Some(json!([{ "item_id": ok_id }]));
+    db.upsert_person(pid, pl.clone());
     assert_eq!(
         talismans(&build(&pl, &db, d)),
         vec![("tal:hoa_cau:t1".to_owned(), false)]
     );
-    let iid = ItemId::from_u32(3020).ok_or("id")?;
+    let iid = ItemId::from_u32(3021).ok_or("id")?;
     if let Some(it) = db.items.get_mut(iid) {
         it.lost = Some(true);
     }

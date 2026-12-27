@@ -540,15 +540,20 @@ describe("Wave 15 7A P2 & P3 regressions", () => {
     }
   });
 
-  it("RC15-7A-P3-01: danger_beasts & trade_routes heat-tint cleanly, great_projects matches gold swatch, population uses legend_sparse_pop", () => {
+  it("RC15-7A-P3-01: danger_beasts & trade_routes use full v1 analytical tint alphas (0.41..0.68), great_projects matches gold swatch, population uses legend_sparse_pop", () => {
     const mk = (metric_norm: number) => ({ id: 1, region_id: 1, owner_sect_id: null, color_slot: 0, metric_norm, name: "P1" });
-    for (const lens of ["danger_beasts", "trade_routes"] as const) {
-      const low = resolveProvinceColor(mk(0.0), lens, false);
-      const high = resolveProvinceColor(mk(1.0), lens, false);
-      assert.ok(Math.abs(low.alpha - 0.08) < 1e-6);
-      assert.ok(Math.abs(high.alpha - 0.28) < 1e-6);
-      assert.notDeepEqual(low.rgb, high.rgb);
-    }
+    const tradeLow = resolveProvinceColor(mk(0.0), "trade_routes", false);
+    const tradeHigh = resolveProvinceColor(mk(1.0), "trade_routes", false);
+    assert.ok(Math.abs(tradeLow.alpha - 0.46 * 0.92) < 1e-6);
+    assert.ok(Math.abs(tradeHigh.alpha - 0.74 * 0.92) < 1e-6);
+    assert.notDeepEqual(tradeLow.rgb, tradeHigh.rgb);
+
+    const dangerLow = resolveProvinceColor(mk(0.0), "danger_beasts", false);
+    const dangerHigh = resolveProvinceColor(mk(1.0), "danger_beasts", false);
+    assert.ok(Math.abs(dangerLow.alpha - 0.45 * 0.92) < 1e-6);
+    assert.ok(Math.abs(dangerHigh.alpha - 0.72 * 0.92) < 1e-6);
+    assert.notDeepEqual(dangerLow.rgb, dangerHigh.rgb);
+
     const gp = resolveProvinceColor(mk(0.95), "great_projects", false, new Set([1]));
     assert.ok(gp.rgb[0] > 0.75 && gp.rgb[1] > 0.55 && gp.rgb[2] < 0.40, "active GP tint should be warm gold");
     assert.equal(getActiveLensLegendSwatches("population")[0]?.key, "ui.map.lens.legend_sparse_pop");

@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use super::index_of_name;
 use super::library::{LibArtEntry, LibraryData};
-use super::pack_expr::unpack_status_spec;
+use super::pack_expr::unpack_raw_status_spec;
 use super::raw_expr::compile_raw_conds;
 use crate::types::{
     ArtDef, Constants, DT_LEAST_RESISTED, Pool, TAG_NONE, fnv1a_64_nz, rebuild_art_ctx,
@@ -237,7 +237,7 @@ pub(super) fn apply_lib_art_overrides(
                 a.base.statuses.clear();
                 if let Some(arr) = val.as_array() {
                     for elem in arr {
-                        a.base.statuses.push(unpack_status_spec(k, elem, true)?);
+                        a.base.statuses.push(unpack_raw_status_spec(k, elem)?);
                     }
                 }
                 base_changed = true;

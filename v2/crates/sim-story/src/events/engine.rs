@@ -177,30 +177,16 @@ impl EventEngine {
                 vec![Value::String(event.place_id.clone())]
             };
             if let Some(eid) = EventId::from_u32(db.alloc_id("events")) {
-                let text = if event.log.is_empty() {
-                    format!(
-                        "{} — {}",
-                        event.title,
-                        if out.success { "ok" } else { "fail" }
-                    )
-                } else {
-                    event.log.clone()
-                };
-                db.upsert_event(
+                let rec = build_resolved_event_record(
                     eid,
-                    EventRecord {
-                        id: eid.to_string(),
-                        year: i64::from(year),
-                        season: i64::from(season),
-                        event_type: Some("story".to_owned()),
-                        kind: Some(event.source.clone()),
-                        text,
-                        news: Some(event.newsworthy),
-                        people,
-                        places,
-                        ..EventRecord::default()
-                    },
+                    event,
+                    gd,
+                    out.success,
+                    (year, season),
+                    people,
+                    places,
                 );
+                db.upsert_event(eid, rec);
             }
             for sid in &out.start_stories {
                 if event.source == "npc"
@@ -259,19 +245,15 @@ impl EventEngine {
                         season,
                         abs_season,
                     );
-                } else if out.advance_stages.is_empty()
-                    && let Some(srec) = db
-                        .event_store
-                        .stories
-                        .get(&event.story_instance_id)
-                        .cloned()
-                    && srec.status == "active"
-                    && !srec.is_quest
-                    && let Some(st_def) = self.templates.get_story(&srec.story_id).cloned()
-                    && let Some(stg) = find_stage(&st_def, &event.story_stage)
-                    && !stg.end_status.is_empty()
-                {
-                    self.end_story(db, &srec.id, &stg.end_status, year, season, abs_season);
+                } else {
+                    close_story_if_terminal_stage(
+                        db,
+                        &self.templates,
+                        &event.story_instance_id,
+                        &event.story_stage,
+                        &out,
+                        (year, season, abs_season),
+                    );
                 }
             }
         }
@@ -508,11 +490,13 @@ impl EventEngine {
                 other,
             )
         };
-        let text = crate::events::story_helpers::render_story_end_log(
+        let bundle = crate::events::story_helpers::render_story_end_log_bilingual(
             db,
             templates.get_story(&story_id),
+            &story_id,
             &story_name,
             &root_id,
+            &other_id,
             status,
         );
         let eid = EventId::from_u32(db.alloc_id("events"))?;
@@ -520,6 +504,23 @@ impl EventEngine {
         if !other_id.is_empty() && other_id != root_id {
             people.push(Value::String(other_id));
         }
+        let mut tp = OrdMap::new();
+        tp.insert("vi".to_owned(), Value::String(bundle.text_vi));
+        tp.insert("en".to_owned(), Value::String(bundle.text_en.clone()));
+        let mut data_map = serde_json::Map::new();
+        data_map.insert("story_id".to_owned(), Value::String(story_id.clone()));
+        data_map.insert(
+            "story_instance_id".to_owned(),
+            Value::String(instance_id.to_owned()),
+        );
+        data_map.insert("status".to_owned(), Value::String(status.to_owned()));
+        data_map.insert(
+            "l10n_domain".to_owned(),
+            Value::String("events_stories".to_owned()),
+        );
+        data_map.insert("l10n_id".to_owned(), Value::String(story_id));
+        data_map.insert("l10n_field".to_owned(), Value::String(bundle.l10n_field));
+        data_map.insert("l10n_subs".to_owned(), Value::Object(bundle.l10n_subs));
         db.upsert_event(
             eid,
             EventRecord {
@@ -528,8 +529,10 @@ impl EventEngine {
                 season: i64::from(season),
                 event_type: Some("story_end".to_owned()),
                 kind: Some(status.to_owned()),
-                text,
+                text: bundle.text_en,
+                text_params: Some(tp),
                 people,
+                data: Some(Value::Object(data_map)),
                 ..EventRecord::default()
             },
         );
@@ -541,5 +544,171 @@ impl EventEngine {
     }
 }
 
+/// Closes `story_instance_id` using `stg.end_status` when the resolved stage is terminal
+/// (`out.advance_stages.is_empty() && out.end_story_status.is_none()`), mirroring
+/// [`EventEngine::resolve_event_with_gd`] (`IC-W17-M2-05`).
+///
+/// `time` carries `(year, season, abs_season)`. Returns `true` if closed.
+pub fn close_story_if_terminal_stage(
+    db: &mut WorldDb,
+    lib: &TemplateLibrary,
+    story_instance_id: &str,
+    story_stage: &str,
+    out: &ResolveOutcome,
+    time: (i32, u32, i64),
+) -> bool {
+    if story_instance_id.is_empty()
+        || !out.advance_stages.is_empty()
+        || out.end_story_status.is_some()
+    {
+        return false;
+    }
+    let Some(srec) = db.event_store.stories.get(story_instance_id).cloned() else {
+        return false;
+    };
+    if srec.status != "active" || srec.is_quest {
+        return false;
+    }
+    let Some(st_def) = lib.get_story(&srec.story_id) else {
+        return false;
+    };
+    let stage_id = if story_stage.is_empty() {
+        srec.stage.as_str()
+    } else {
+        story_stage
+    };
+    let Some(stg) = find_stage(st_def, stage_id) else {
+        return false;
+    };
+    if stg.end_status.is_empty() {
+        return false;
+    }
+    let (year, season, abs_season) = time;
+    EventEngine::end_story_ref(lib, db, &srec.id, &stg.end_status, year, season, abs_season);
+    true
+}
+
 /// Pipeline hook `S8_event_engine`: re-exported from [`crate::events::pulse`].
 pub use crate::events::pulse::tick_s8_event_engine;
+
+fn build_resolved_event_record(
+    eid: EventId,
+    event: &LiveEvent,
+    gd: Option<&sim_data::GameData>,
+    success: bool,
+    time: (i32, u32),
+    people: Vec<Value>,
+    places: Vec<Value>,
+) -> EventRecord {
+    let (year, season) = time;
+    let cached = crate::data_cache::story_data();
+    let store = match gd {
+        Some(g) if g.l10n_overlays.loaded_domain_count() > 0 => g.l10n_overlays.as_ref(),
+        _ => cached.l10n_overlays.as_ref(),
+    };
+    let mut live_en = event.clone();
+    crate::events::l10n_overlay::localize_live_event_with_store(&mut live_en, store, "en");
+    let mut live_vi = event.clone();
+    crate::events::l10n_overlay::localize_live_event_with_store(&mut live_vi, store, "vi");
+
+    let log_en = live_en.log.trim();
+    let log_vi = live_vi.log.trim();
+    let line_en = if !log_en.is_empty() {
+        log_en.to_owned()
+    } else {
+        format!(
+            "{} — {}",
+            live_en.title.trim(),
+            if success { "succeeded" } else { "failed" }
+        )
+    };
+    let line_vi = if !log_vi.is_empty() {
+        log_vi.to_owned()
+    } else {
+        format!(
+            "{} — {}",
+            live_vi.title.trim(),
+            if success {
+                "thành công"
+            } else {
+                "thất bại"
+            }
+        )
+    };
+
+    let mut tp = OrdMap::new();
+    tp.insert("vi".to_owned(), Value::String(line_vi));
+    tp.insert("en".to_owned(), Value::String(line_en.clone()));
+    if event.template_id.starts_with("qev_") {
+        let mut live_zh = event.clone();
+        crate::events::l10n_overlay::localize_live_event_with_store(&mut live_zh, store, "zh_CN");
+        let zh_title = live_zh.title.trim();
+        if !zh_title.is_empty() && zh_title != live_vi.title.trim() {
+            tp.insert(
+                "zh_CN".to_owned(),
+                Value::String(format!(
+                    "{zh_title} — {}",
+                    if success { "成功" } else { "失败" }
+                )),
+            );
+        }
+    }
+
+    let mut data_map = serde_json::Map::new();
+    data_map.insert("success".to_owned(), Value::Bool(success));
+    if !event.template_id.trim().is_empty() {
+        let l10n_dom = crate::events::l10n_overlay::event_l10n_domain_in_store(
+            &event.source_domain,
+            &event.template_id,
+            store,
+        )
+        .unwrap_or(if event.source_domain.is_empty() {
+            "events_templates"
+        } else {
+            event.source_domain.as_str()
+        });
+        let l10n_field = if !log_en.is_empty() || !log_vi.is_empty() {
+            "log"
+        } else {
+            "title"
+        };
+        let mut l10n_subs = serde_json::Map::new();
+        for (k, v) in event.subs.iter() {
+            l10n_subs.insert(k.clone(), Value::String(v.clone()));
+        }
+        data_map.insert(
+            "template_id".to_owned(),
+            Value::String(event.template_id.clone()),
+        );
+        data_map.insert("l10n_domain".to_owned(), Value::String(l10n_dom.to_owned()));
+        data_map.insert(
+            "l10n_id".to_owned(),
+            Value::String(event.template_id.clone()),
+        );
+        data_map.insert(
+            "l10n_field".to_owned(),
+            Value::String(l10n_field.to_owned()),
+        );
+        data_map.insert("l10n_subs".to_owned(), Value::Object(l10n_subs));
+    }
+
+    let ev_type = if event.source == "npc" {
+        "npc_event"
+    } else {
+        "story"
+    };
+    EventRecord {
+        id: eid.to_string(),
+        year: i64::from(year),
+        season: i64::from(season),
+        event_type: Some(ev_type.to_owned()),
+        kind: Some(event.source.clone()),
+        text: line_en,
+        text_params: Some(tp),
+        news: Some(event.newsworthy),
+        people,
+        places,
+        data: Some(Value::Object(data_map)),
+        ..EventRecord::default()
+    }
+}

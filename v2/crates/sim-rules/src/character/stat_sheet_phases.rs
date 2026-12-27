@@ -81,7 +81,6 @@ pub fn build_combat_pre_item(
 ) -> StatSheet {
     let mut sheet = StatSheet::new(gd, true, true);
     run_phases(&mut sheet, person, gd, ctx, &[], true);
-    sheet.finalize_pre_item_split();
     sheet
 }
 
@@ -95,8 +94,8 @@ pub(super) fn run_phases(
 ) {
     let lc = LinhCan::from_person(person);
     sheet.merge_held_effects(ctx.held_effects);
-    sheet.merge_way_held_effects(ctx.way_held_effects);
     sheet.merge_mastery_held_effects(ctx.mastery_held_effects);
+    sheet.merge_way_held_effects(ctx.way_held_effects);
 
     // Phase 1: LinhCan pairs+variants -> Dao Do -> tech Side-Trees -> Masteries -> Way -> effect lines
     sheet.push_phase("phase1_roots_dao");

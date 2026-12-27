@@ -57,7 +57,11 @@ pub(crate) fn cancel_sealing_job_inner(
                 restored_ids.push(s.to_owned());
             }
         };
-        if let Some(tid) = obj.get("target_item_id").and_then(Value::as_str) {
+        if let Some(tid) = obj
+            .get("source_item_id")
+            .or_else(|| obj.get("target_item_id"))
+            .and_then(Value::as_str)
+        {
             push(tid);
         }
         if let Some(arr) = obj.get("reserved_items").and_then(Value::as_array) {
@@ -352,10 +356,10 @@ pub(super) fn op_multi_begin(
             format!("Need {ink_fee} LT ink escrow to begin sealing."),
         );
     }
+    // RC16-5A-14 (`talismans.gd:2207-2350`): Phù Bảo sealing consumes ONLY structural materials
+    // and escrowed ink — optional source artifact/talisman (`src_iid`) is locked separately and
+    // NEVER inserted into `reserved_items` (consumed list).
     let mut reserve_plan: BTreeMap<u32, usize> = BTreeMap::new();
-    if let Some(siid) = src_iid {
-        *reserve_plan.entry(siid.as_u32()).or_insert(0) += 1;
-    }
     for (raw_id, cnt) in mat_takes {
         *reserve_plan.entry(raw_id).or_insert(0) += cnt;
     }
@@ -412,6 +416,15 @@ pub(super) fn op_multi_begin(
             reserved_item_ids.push(iid.to_string());
         }
     }
+    if let Some(siid) = src_iid
+        && let Some(it) = ctx.db.items.get_mut(siid)
+    {
+        it.reserved = Some(true);
+        it.extras.insert(
+            "reserved_reason".to_owned(),
+            Value::String("talisman_sealing_source".to_owned()),
+        );
+    }
     let season_idx = (eff_tier - min_realm).max(0) as usize;
     let max_steps = gd
         .crafting_talismans
@@ -423,10 +436,13 @@ pub(super) fn op_multi_begin(
         .unwrap_or(2)
         .max(1);
     if let Some(pm) = ctx.db.people.get_mut(pid) {
+        let src_s = src_iid.map(|i| i.to_string());
         let job = json!({
             "kind": kind, "template_id": src_tpl, "sealed_art_id": sealed_art_id,
             "sealed_element": sealed_element, "tier": eff_tier, "step": 0, "max_steps": max_steps,
-            "paused": false, "reserved_ink": ink_fee, "target_item_id": src_iid.map(|i| i.to_string()),
+            "paused": false, "reserved_ink": ink_fee,
+            "source_item_id": src_s,
+            "target_item_id": src_s,
             "reserved_items": reserved_item_ids,
         });
         pm.sealing_job = Some(job.clone());
@@ -589,6 +605,11 @@ pub(super) fn op_multi_step(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
                 .collect()
         })
         .unwrap_or_default();
+    let source_item_id = job
+        .get("source_item_id")
+        .or_else(|| job.get("target_item_id"))
+        .and_then(Value::as_str)
+        .map(str::to_owned);
     if let Some(p) = ctx.db.people.get_mut(pid) {
         p.sealing_job = None;
         p.extras.shift_remove("multi_job");
@@ -596,6 +617,7 @@ pub(super) fn op_multi_step(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
     crate::actions::commit_season_budget(ctx, pid, next_season);
     let sealed_mats: Vec<(ItemId, f64, f64)> = reserved_ids
         .iter()
+        .filter(|rid| source_item_id.as_deref() != Some(rid.as_str()))
         .filter_map(|rid| {
             let iid = parse_item_id(rid)?;
             let it = ctx.db.items.get(iid)?;
@@ -604,9 +626,20 @@ pub(super) fn op_multi_step(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
         .collect();
     let origin_market = origin_market_of_materials(ctx.db, &sealed_mats);
     for rid in &reserved_ids {
+        // RC16-5A-14: never destroy optional source reference item even on legacy saved jobs.
+        if source_item_id.as_deref() == Some(rid.as_str()) {
+            continue;
+        }
         if let Some(iid) = parse_item_id(rid) {
             let _ = ctx.db.remove_item(iid);
         }
+    }
+    if let Some(ref sraw) = source_item_id
+        && let Some(siid) = parse_item_id(sraw)
+        && let Some(it) = ctx.db.items.get_mut(siid)
+    {
+        it.reserved = Some(false);
+        it.extras.shift_remove("reserved_reason");
     }
     let xp_gain = scfg.xp_base * scfg.xp_mult * if succeeded { 1.0 } else { scfg.fail_frac };
     if let Some(pm) = ctx.db.people.get_mut(pid) {
@@ -684,6 +717,7 @@ pub(super) fn op_multi_step(pid: PersonId, ctx: &mut ActionCtx<'_>) -> Reply {
             ..ItemRecord::default()
         },
     );
+    let _ = sim_story::quests::stages::on_item_crafted(ctx.db, pid, sealed_id, ctx.abs_season());
     ack(
         "multi_step",
         format!(

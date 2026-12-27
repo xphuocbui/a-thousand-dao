@@ -9,6 +9,23 @@ import { STORYTELLER_PRESET_IDS } from "./storyteller_presets.js";
 
 export type GodTabId = "sculpt" | "fate" | "world" | "forge";
 
+export type GodDrawerTabId = "sculpt" | "fate" | "world" | "incarnate" | "ripples" | "forge";
+
+export const GOD_DRAWER_TABS: readonly {
+  readonly id: GodDrawerTabId;
+  readonly en: string;
+  readonly vi: string;
+  readonly zh: string;
+  readonly icon: string;
+}[] = [
+  { id: "sculpt", en: "Sculpt", vi: "Tạc", zh: "塑形", icon: "/assets/icons/ui/medallion_divine_decree.png" },
+  { id: "fate", en: "Weave", vi: "Dệt", zh: "因果", icon: "/assets/icons/ui/medallion_battle_clash.png" },
+  { id: "world", en: "World", vi: "Thế", zh: "天下", icon: "/assets/icons/ui/medallion_world_happenings.png" },
+  { id: "incarnate", en: "Incarnate", vi: "Nhập", zh: "降世", icon: "/assets/icons/ui/win_character.png" },
+  { id: "ripples", en: "Ripples", vi: "Sóng", zh: "涟漪", icon: "/assets/icons/ui/medallion_drama_climax.png" },
+  { id: "forge", en: "Rules & Forge", vi: "Lò & Luật", zh: "法则", icon: "/assets/icons/ui/medallion_realm_power.png" },
+];
+
 export interface GodOpDef {
   readonly op: string;
   readonly en: string;
@@ -19,6 +36,10 @@ export interface GodOpDef {
   readonly needsSecondary?: boolean;
   readonly needsText?: boolean;
   readonly destructive?: boolean;
+  readonly flagLabelEn?: string;
+  readonly flagLabelVi?: string;
+  readonly flagLabelZh?: string;
+  readonly flagDefault?: boolean;
   readonly pickerMode?: "companion" | "item" | "material";
   readonly secondaryPickerMode?: "companion" | "item" | "material" | null;
   readonly tokenChoices?: readonly string[];
@@ -27,39 +48,26 @@ export interface GodOpDef {
   readonly hintZh: string;
 }
 
+export const GOD_ARC_FAMILIES: readonly string[] = [
+  "blood_vendetta", "forbidden_bond", "relic_scramble", "mentor_betrayal",
+  "prodigy_rivalry", "sect_schism", "fallen_sect_revival", "hermit_inheritance",
+];
+
 export const GOD_TIE_KINDS: readonly string[] = [
-  "dao_lu",
-  "ket_nghia",
-  "su_do",
-  "feud",
-  "enmity",
-  "rival",
-  "friend",
-  "clear",
+  "dao_lu", "ket_nghia", "su_do", "feud", "enmity", "rival", "friend", "clear",
 ];
 
 export const GOD_WORLD_CYCLE_IDS: readonly string[] = [
-  "secret_realm",
-  "beast_tide",
-  "demonic_incursion",
-  "grand_gathering",
-  "grand_auction",
-  "sect_tournament",
-  "prodigy_wave",
+  "secret_realm", "beast_tide", "demonic_incursion", "grand_gathering",
+  "grand_auction", "sect_tournament", "prodigy_wave",
 ];
 
 export const GOD_SECT_POLITICS_ACTIONS: readonly string[] = [
-  "force_succession",
-  "force_rebellion",
-  "set_vassal_loyalty",
+  "force_succession", "force_rebellion", "set_vassal_loyalty",
 ];
 
 export const GOD_SECT_RELATIONS: readonly string[] = [
-  "war",
-  "peace",
-  "pact",
-  "feud",
-  "truce",
+  "war", "peace", "pact", "feud", "truce",
 ];
 
 export const GOD_STORYTELLER_PRESETS: readonly string[] = STORYTELLER_PRESET_IDS;
@@ -141,10 +149,14 @@ export const GOD_TABS: readonly GodTabDef[] = [
         zh: "提升境界",
         icon: "/assets/icons/ui/medallion_breakthrough.png",
         needsAmount: true,
+        flagLabelEn: "Allow realm downgrade",
+        flagLabelVi: "Cho phép hạ cảnh giới",
+        flagLabelZh: "允许降境",
+        flagDefault: false,
         pickerMode: "companion",
-        hintEn: "Target realm 0-4; blank = +1",
-        hintVi: "Cảnh giới mục tiêu 0-4; để trống = +1",
-        hintZh: "目标境界 0-4；留空为 +1",
+        hintEn: "Target realm 0-4; blank = +1 (check flag to allow downgrade)",
+        hintVi: "Cảnh giới mục tiêu 0-4; để trống = +1 (bật cờ để hạ cảnh giới)",
+        hintZh: "目标境界 0-4；留空为 +1（勾选允许降境）",
       },
       {
         op: "grant_technique",
@@ -188,6 +200,10 @@ export const GOD_TABS: readonly GodTabDef[] = [
         zh: "修改特质",
         icon: "/assets/icons/ui/badge_star_dao.png",
         needsText: true,
+        flagLabelEn: "Trait Mode: Add (unchecked = Remove)",
+        flagLabelVi: "Đặc tính: Thêm (bỏ chọn = Gỡ)",
+        flagLabelZh: "特质模式：添加（取消勾选 = 移除）",
+        flagDefault: true,
         pickerMode: "companion",
         hintEn: "Toggle trait slug on target NPC",
         hintVi: "Thêm hoặc gỡ đặc tính theo mã",
@@ -236,6 +252,7 @@ export const GOD_TABS: readonly GodTabDef[] = [
         needsText: true,
         pickerMode: "companion",
         secondaryPickerMode: "companion",
+        tokenChoices: GOD_ARC_FAMILIES,
         hintEn: "Advance or seed NPC drama arc (optional Secondary = counterpart NPC, Text = arc family)",
         hintVi: "Khởi tạo hoặc đẩy tiến trình biến cố (Phụ tùy chọn = NPC đối ứng, Chuỗi = dòng biến cố)",
         hintZh: "播种或推进修士动态剧情线（次要可选 = 对手修士，文本 = 剧情线族）",
@@ -252,9 +269,9 @@ export const GOD_TABS: readonly GodTabDef[] = [
         pickerMode: "companion",
         secondaryPickerMode: "companion",
         tokenChoices: GOD_TIE_KINDS,
-        hintEn: "Text = tie kind (dao_lu, ket_nghia, su_do, feud, enmity, rival, friend, clear)",
-        hintVi: "Chuỗi = loại quan hệ (dao_lu, ket_nghia, su_do, feud, enmity, rival, friend, clear)",
-        hintZh: "文本 = 羁绊类型（dao_lu、ket_nghia、su_do、feud、enmity、rival、friend、clear）",
+        hintEn: "Token = tie kind (Dao Companion, Sworn Kin, Master & Disciple, Feud, Enmity, Rival, Friend, Clear)",
+        hintVi: "Mã = loại quan hệ (Đạo Lữ, Kết Nghĩa, Sư Đồ, Huyết Thù, Cừu Hận, Đối Thủ, Bằng Hữu, Xóa)",
+        hintZh: "词条 = 羁绊类型（道侣、结义、师徒、血仇、仇怨、宿敌、好友、清除）",
       },
       {
         op: "relocate_npc",
@@ -277,11 +294,15 @@ export const GOD_TABS: readonly GodTabDef[] = [
         icon: "/assets/icons/ui/badge_combat_jian.png",
         needsSecondary: true,
         destructive: true,
+        flagLabelEn: "Lethal duel",
+        flagLabelVi: "Đấu pháp sinh tử",
+        flagLabelZh: "生死斗法",
+        flagDefault: false,
         pickerMode: "companion",
         secondaryPickerMode: "companion",
-        hintEn: "Target = fighter A (p*), Secondary = fighter B (p*)",
-        hintVi: "Mục tiêu = tu sĩ A (p*), Phụ = tu sĩ B (p*)",
-        hintZh: "目标 = 甲方修士 (p*)，次要 = 乙方修士 (p*)",
+        hintEn: "Target = fighter A (p*), Secondary = fighter B (p*) — check flag for lethal duel",
+        hintVi: "Mục tiêu = tu sĩ A (p*), Phụ = tu sĩ B (p*) — bật cờ để đấu sinh tử",
+        hintZh: "目标 = 甲方修士 (p*)，次要 = 乙方修士 (p*) — 勾选可触发死斗",
       },
     ],
   },
@@ -301,9 +322,9 @@ export const GOD_TABS: readonly GodTabDef[] = [
         icon: "/assets/icons/ui/badge_cat_era.png",
         needsText: true,
         tokenChoices: GOD_WORLD_CYCLE_IDS,
-        hintEn: "Text = cycle ID (secret_realm, beast_tide, grand_auction, ...)",
-        hintVi: "Chuỗi = mã chu kỳ (secret_realm, beast_tide, grand_auction, ...)",
-        hintZh: "文本 = 周期标识（secret_realm、beast_tide、grand_auction 等）",
+        hintEn: "Optional Target = region (r*), Token = cycle (Secret Realm, Beast Tide, Grand Auction, ...)",
+        hintVi: "Mục tiêu tùy chọn = vùng (r*), Mã = chu kỳ (Bí Cảnh, Thú Triều, Đại Đấu Giá, ...)",
+        hintZh: "可选目标 = 区域 (r*)，词条 = 周期（秘境现世、兽潮来袭、盛大拍卖等）",
       },
       {
         op: "shift_land_qi",
@@ -312,6 +333,10 @@ export const GOD_TABS: readonly GodTabDef[] = [
         zh: "改易地脉灵气",
         icon: "/assets/icons/ui/prov_dev.png",
         needsAmount: true,
+        flagLabelEn: "Shift Land Qi: Reset to 1.0",
+        flagLabelVi: "Đổi Linh Khí: Đặt lại về 1.0",
+        flagLabelZh: "调整地气：重置为 1.0",
+        flagDefault: false,
         hintEn: "Target = place (l*), Amount = multiplier (use Reset toggle for 1.0)",
         hintVi: "Mục tiêu = địa điểm (l*), Số lượng = hệ số nhân (bật Đặt Lại để về 1.0)",
         hintZh: "目标 = 地点 (l*)，数值 = 倍率（勾选重置恢复 1.0）",
@@ -327,9 +352,9 @@ export const GOD_TABS: readonly GodTabDef[] = [
         needsText: true,
         secondaryPickerMode: null,
         tokenChoices: GOD_SECT_POLITICS_ACTIONS,
-        hintEn: "Target = sect (s*), Secondary = sect (s*), Text = set_relation:<...> or set_vassal_loyalty (Amount = loyalty)",
-        hintVi: "Mục tiêu = tông (s*), Phụ = tông (s*), Chuỗi = set_relation:<...> hoặc set_vassal_loyalty (Số lượng = trung thành)",
-        hintZh: "目标 = 宗门 (s*)，次要 = 宗门 (s*)，文本 = set_relation:<...> 或 set_vassal_loyalty",
+        hintEn: "Target = sect (s*), Secondary = sect (s*), Token = Force Succession, Force Rebellion, Set Vassal Loyalty, or Set Relation (War, Peace, Pact, Feud, Truce)",
+        hintVi: "Mục tiêu = tông (s*), Phụ = tông (s*), Mã = Ép Kế Vị, Ép Phản Loạn, Đặt Trung Thành Phiên Thuộc hoặc Đặt Quan Hệ (Chiến, Hòa, Minh Ước, Thù, Đình Chiến)",
+        hintZh: "目标 = 宗门 (s*)，次要 = 宗门 (s*)，词条 = 强制更迭、挑起叛乱、调整附庸忠诚或设置关系（开战、媾和、盟约、世仇、休战）",
       },
       {
         op: "edit_sect_treasury",
@@ -360,9 +385,9 @@ export const GOD_TABS: readonly GodTabDef[] = [
         icon: "/assets/icons/ui/badge_auto_pause_gear.png",
         needsText: true,
         tokenChoices: GOD_STORYTELLER_PRESETS,
-        hintEn: "Text = preset slug (standard, peaceful_dao, turbulent_jianghu, cataclysmic_chaos)",
-        hintVi: "Chuỗi = mã thiết lập (standard, peaceful_dao, turbulent_jianghu, cataclysmic_chaos)",
-        hintZh: "文本 = 预设标识（standard、peaceful_dao、turbulent_jianghu、cataclysmic_chaos）",
+        hintEn: "Token = preset (Standard, Peaceful Dao, Turbulent Jianghu, Cataclysmic Chaos)",
+        hintVi: "Mã = thiết lập (Tiêu Chuẩn, Thái Bình Đạo, Giang Hồ Loạn Thế, Đại Kiếp Hỗn Mang)",
+        hintZh: "词条 = 预设（标准、太平大道、动荡江湖、大劫混沌）",
       },
       {
         op: "create_cultivator",
@@ -397,6 +422,7 @@ export const GOD_TABS: readonly GodTabDef[] = [
         needsAmount: true,
         needsText: true,
         needsSecondary: true,
+        pickerMode: "companion",
         hintEn: "Target = leader (p*), Secondary = HQ place (l*), Text = name, Amount = treasury LT",
         hintVi: "Mục tiêu = tông chủ (p*), Phụ = tổng đàn (l*), Chuỗi = tên tông môn, Số lượng = ngân khố",
         hintZh: "目标 = 宗主 (p*)，次要 = 总坛 (l*)，文本 = 宗名，数值 = 初始灵石",
@@ -543,4 +569,28 @@ export function formatDivineRollbackConfirm(
     summaryVi: `Hồi quy về điểm lưu trước sắc lệnh${cleanDecree !== null ? ` (${cleanDecree})` : ""}? Số năm trôi qua từ lúc đó sẽ bị mất.`,
     summaryZh: `回溯至敕令前检查点${cleanDecree !== null ? `（${cleanDecree}）` : ""}？此后流逝的年数将被清除。`,
   };
+}
+
+/** Returns true when `liveTarget` belongs to an incompatible entity prefix for `nextTab` (`RC16-8A-P1-06`). */
+export function shouldClearGodTargetOnTabSwitch(nextTab: GodTabId, liveTarget: string): boolean {
+  const clean = liveTarget.trim();
+  if (clean.length === 0) return false;
+  if (nextTab === "world" || nextTab === "forge") return /^p\d+$/i.test(clean);
+  if (nextTab === "sculpt" || nextTab === "fate") return /^[svlr]\d+$/i.test(clean);
+  return false;
+}
+
+/** Resolves a localized Story Seed decree label from `STORY_SEED_LOCALIZED` (`RC16-8A-P1-06`). */
+export function localizeStorySeedDecree(
+  rawDecree: string | null | undefined,
+  lang: "en" | "vi" | "zh_CN" | "en_PSEUDO",
+): string | null {
+  if (rawDecree === null || rawDecree === undefined) return null;
+  const trimmed = rawDecree.trim();
+  if (trimmed.length === 0) return null;
+  const entry = STORY_SEED_LOCALIZED[trimmed.toLowerCase()];
+  if (entry === undefined) return trimmed;
+  if (lang === "vi") return entry[1];
+  if (lang === "zh_CN") return entry[2];
+  return entry[0];
 }

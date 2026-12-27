@@ -1,17 +1,16 @@
 /**
- * Auto-registered `character` panel implementing v1 `02_character.png` warm parchment parity.
- *
- * Structure:
- * - Top status strip: Age / lifespan, Rating, Realm · Stage, Sect / Loose Cultivator, person_id.
- * - 5 v1 tabs with painted icons: Overview | Biography | Combat | Equipment | Fate & life.
- * - Overview renders the exact 2-column v1 layout (portrait + name plate + Thiên Phú | Cultivation + Traits + Linh Căn + Vitals).
- * - Bottom quick-links bar: Inventory › · Đạo Đồ › · Rankings › · Companions › · Ascend to Observer View.
+ * Auto-registered `character` panel implementing v1 `06_character.png` warm aged parchment parity (`V07`):
+ * - Borderless top status strip on `#D9C9A3` ground (`Power <n>` prefix, distributed left-to-mid).
+ * - Dark carved rosewood tabs (`.ttd-v1-tab` / `.ttd-v1-tab-active` with `2px #E8C166` active gilt rails).
+ * - 2-column 1080p Overview (266px portrait, 270px col, 54px crest, brass bar, tall 64×64 Công Pháp cards).
+ * - Pinned `<WindowHostFooter>` with `Companions ›` -> `beasts` (`win_beasts.png`) and inline
+ *   `.ttd-wood-btn` `Ascend to Observer View` directly after `Companions ›` (`CHAR-P1-09`).
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CharacterView } from "@ttd/bridge-types";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
-import { PANEL_TAB_STYLE } from "../../components/panel_styles.js";
+import { WindowHostFooter } from "../../shell/WindowHostFooterContext.js";
 import {
   ERROR_NOTICE_STYLE,
   EntityLink,
@@ -24,9 +23,11 @@ import {
   useResolvedSubject,
   useWindowLocale,
   useWindowQuery,
+  warmImageUrls,
   type WindowCommandResult,
 } from "../../components/index.js";
 import { useSimSession } from "../../hud/use_world_session.js";
+import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
   CHARACTER_TABS,
   formatCharRealm,
@@ -37,6 +38,7 @@ import {
   trChar,
   type CharacterTabId,
 } from "./character_helpers.js";
+import { CHAR_TAB_BASE_STYLE } from "./character_styles.js";
 import { CharacterInteractTab } from "./CharacterInteractTab.js";
 import { CharacterOverviewTab } from "./CharacterOverviewTab.js";
 import {
@@ -65,11 +67,30 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
   const [observerBusy, setObserverBusy] = useState(false);
   const [observerStatus, setObserverStatus] = useState<WindowCommandResult | null>(null);
   const [armedPossess, setArmedPossess] = useState(false);
+  const [armedObserver, setArmedObserver] = useState(false);
+  const tabScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    void warmImageUrls([
+      ...CHARACTER_TABS.map((t) => t.icon),
+      "/assets/icons/hud/res_lifespan.png",
+      "/assets/icons/hud/res_rating.png",
+      "/assets/icons/hud/res_sect.png",
+      "/assets/icons/hud/res_cultivation.png",
+      "/assets/icons/ui/badge_observer_eye.png",
+      realmIconUrl(0),
+      realmIconUrl(1),
+      realmIconUrl(2),
+      realmIconUrl(3),
+      realmIconUrl(4),
+    ]);
+  }, []);
 
   useEffect(() => {
     const requested = resolveCharacterTab(resolvedSection);
     if (requested !== null) setActiveTab(requested);
     setArmedPossess(false);
+    setArmedObserver(false);
   }, [resolvedSection, resolvedPersonId]);
 
   const query = useWindowQuery<CharacterView & { readonly kind: "character_detail" }>(
@@ -95,11 +116,15 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
   const effectiveTab: CharacterTabId =
     data?.is_player === true && activeTab === "interact" ? "overview" : activeTab;
 
+  useEffect(() => {
+    if (tabScrollRef.current !== null) tabScrollRef.current.scrollTop = 0;
+  }, [effectiveTab]);
+
   const allQuickLinks = [
     { id: "inventory", label: trChar(lang, "Inventory", "Hành trang", "行囊"), icon: "/assets/icons/ui/win_inventory.png", target: "inventory" },
     { id: "dao_do", label: lang === "zh_CN" ? "道图" : "Đạo Đồ", icon: "/assets/icons/ui/win_dao_do.png", target: "dao_do", testId: "btn-character-dao-do" },
     { id: "rankings", label: trChar(lang, "Rankings", "Bảng xếp hạng", "榜单"), icon: "/assets/icons/ui/win_rankings.png", target: "rankings" },
-    { id: "ties", label: trChar(lang, "Companions", "Nhân duyên", "亲友"), icon: "/assets/icons/ui/win_relationships.png", target: "relationships" },
+    { id: "companions", label: trChar(lang, "Companions", "Linh thú", "灵兽"), icon: "/assets/icons/ui/win_beasts.png", target: "beasts" },
   ] as const;
   const quickLinks = data?.is_player === true
     ? allQuickLinks
@@ -107,6 +132,11 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
 
   const handleAscendObserver = async (): Promise<void> => {
     if (data === null || observerBusy) return;
+    if (!armedObserver) {
+      setArmedObserver(true);
+      return;
+    }
+    setArmedObserver(false);
     setObserverBusy(true);
     setObserverStatus(null);
     const res = await dispatchWindowCommand({
@@ -144,14 +174,26 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
   };
 
   const ratingInfo = data !== null ? formatCombatRating(data.combat_rating, lang, 0) : null;
+  const hasNumericRating = data !== null && data.combat_rating !== null && Number.isFinite(data.combat_rating);
+  const ratingDisplay =
+    ratingInfo !== null
+      ? hasNumericRating && (data?.combat_rating ?? 0) > 0
+        ? `${trChar(lang, "Power", "Chiến lực", "战力")} ${ratingInfo.text}`
+        : ratingInfo.text
+      : "";
 
   return (
     <div
-      style={{ display: "flex", flexDirection: "column", gap: 6, color: "var(--ttd-ink-dark)" }}
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 6,
+        minHeight: "100%",
+        color: "var(--ttd-ink-dark)",
+      }}
       data-testid="window-character"
       data-person-id={data?.person_id ?? ""}
     >
-
       {observerStatus !== null && !observerStatus.ok && (
         <div style={ERROR_NOTICE_STYLE} role="alert" data-testid="character-observer-status">
           {formatUserCommandError(observerStatus, lang)}
@@ -172,46 +214,62 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
 
       {data !== null && ratingInfo !== null && (
         <>
-          {/* Top v1 status strip (raw person_id kept in data-person-id/title only) */}
+          {/* Borderless v1 status strip sitting directly on warm parchment ground */}
           <div
             style={{
               display: "flex",
               flexWrap: "wrap",
               alignItems: "center",
-              gap: "4px 10px",
-              padding: "3px 6px",
-              borderRadius: 3,
-              border: "1px solid var(--ttd-parchment-border)",
-              backgroundColor: "var(--ttd-parchment-card)",
-              fontSize: "var(--ttd-text-xs)",
+              gap: "4px 18px",
+              padding: "2px 6px",
+              fontSize: "var(--ttd-text-small)",
               color: "var(--ttd-ink-dark)",
               fontVariantNumeric: "tabular-nums",
             }}
-            title={data.person_id}
           >
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-              <img src="/assets/icons/hud/res_lifespan.png" alt="" width={13} height={13} style={{ objectFit: "contain" }} />
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+              <img src="/assets/icons/hud/res_lifespan.png" alt="" width={16} height={16} decoding="sync" style={{ objectFit: "contain" }} />
               {trChar(lang, "Age", "Tuổi", "年龄")} {formatNum(data.age, 0)} / {formatNum(data.lifespan_max, 0)}{" "}
               <span style={{ color: "var(--ttd-ink-muted)" }}>
-                ({Math.max(0, Math.round(data.lifespan_max - data.age))}y {trChar(lang, "left", "còn", "余")})
+                ({trChar(
+                  lang,
+                  `${Math.max(0, Math.round(data.lifespan_max - data.age))}y left`,
+                  `còn ${Math.max(0, Math.round(data.lifespan_max - data.age))} năm`,
+                  `余 ${Math.max(0, Math.round(data.lifespan_max - data.age))} 年`,
+                )})
               </span>
             </span>
 
             <span
-              style={{ display: "inline-flex", alignItems: "center", gap: 3 }}
-              title={ratingInfo.clamped ? `Clamped from ${formatNum(data.combat_rating ?? 0, 1)}` : undefined}
+              style={{ display: "inline-flex", alignItems: "center", gap: 5, fontWeight: 600 }}
+              tabIndex={ratingInfo.clamped ? 0 : undefined}
+              {...(ratingInfo.clamped
+                ? createTooltipTriggerProps({
+                    entityKey: `ui:char:rating:${data.person_id}`,
+                    inlineFallback: buildInlineTooltip(
+                      `ui:char:rating:${data.person_id}`,
+                      trChar(lang, "Combat Rating", "Chiến lực", "战力评级"),
+                      trChar(
+                        lang,
+                        `Displayed power clamped from raw value ${formatNum(data.combat_rating ?? 0, 1)}.`,
+                        `Chiến lực hiển thị được giới hạn từ giá trị gốc ${formatNum(data.combat_rating ?? 0, 1)}.`,
+                        `显示战力由原始值 ${formatNum(data.combat_rating ?? 0, 1)} 截断。`,
+                      ),
+                    ),
+                  })
+                : {})}
             >
-              <img src="/assets/icons/hud/res_rating.png" alt="" width={13} height={13} style={{ objectFit: "contain" }} />
-              {ratingInfo.text}
+              <img src="/assets/icons/hud/res_rating.png" alt="" width={16} height={16} decoding="sync" style={{ objectFit: "contain" }} />
+              {ratingDisplay}
             </span>
 
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontWeight: 600 }}>
-              <img src={realmIconUrl(data.realm_index)} alt="" width={13} height={13} style={{ objectFit: "contain" }} />
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontWeight: 600 }}>
+              <img src={realmIconUrl(data.realm_index)} alt="" width={16} height={16} decoding="sync" style={{ objectFit: "contain" }} />
               {formatCharRealm(data.realm_index, lang)} · {formatStageLabel(data.stage, lang)}
             </span>
 
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 3, marginLeft: "auto" }}>
-              <img src="/assets/icons/hud/res_sect.png" alt="" width={13} height={13} style={{ objectFit: "contain" }} />
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+              <img src="/assets/icons/hud/res_sect.png" alt="" width={16} height={16} decoding="sync" style={{ objectFit: "contain" }} />
               {data.sect_id !== null && /^s\d+$/i.test(data.sect_id) ? (
                 <EntityLink entityKey={data.sect_id} label={data.sect_name ?? data.sect_id} targetKind="sect" />
               ) : (
@@ -220,36 +278,47 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
             </span>
           </div>
 
-          {/* 5 v1 tabs on player sheet; 6 tabs (+ Interact) when viewing another NPC */}
+          {/* Dark carved rosewood tabs matching .ttd-v1-tab / .ttd-v1-tab-active */}
           <div
             role="tablist"
+            className="ttd-tab-bar"
             aria-label={trChar(lang, "Character sections", "Các mục nhân vật", "人物分页")}
-            style={{ display: "flex", flexWrap: "nowrap", gap: 3, overflowX: "auto" }}
+            style={{ flexWrap: "nowrap", overflowX: "auto", paddingLeft: 4 }}
+            onKeyDown={(ev) => {
+              if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight" && ev.key !== "Home" && ev.key !== "End") return;
+              const idx = visibleTabs.findIndex((t) => t.id === effectiveTab);
+              if (idx < 0) return;
+              ev.preventDefault();
+              let nextIdx = idx;
+              if (ev.key === "ArrowRight") nextIdx = (idx + 1) % visibleTabs.length;
+              else if (ev.key === "ArrowLeft") nextIdx = (idx - 1 + visibleTabs.length) % visibleTabs.length;
+              else if (ev.key === "Home") nextIdx = 0;
+              else if (ev.key === "End") nextIdx = visibleTabs.length - 1;
+              const nextTab = visibleTabs[nextIdx];
+              if (nextTab !== undefined) {
+                setActiveTab(nextTab.id);
+                const btn = ev.currentTarget.querySelector<HTMLButtonElement>(`[data-testid="character-tab-${nextTab.id}"]`);
+                btn?.focus();
+              }
+            }}
           >
             {visibleTabs.map((tab) => {
               const active = effectiveTab === tab.id;
               return (
                 <button
                   key={tab.id}
+                  id={`character-tab-btn-${tab.id}`}
                   type="button"
                   role="tab"
                   aria-selected={active}
+                  aria-controls="character-tabpanel"
+                  tabIndex={active ? 0 : -1}
                   onClick={() => setActiveTab(tab.id)}
                   data-testid={`character-tab-${tab.id}`}
-                  style={{
-                    ...PANEL_TAB_STYLE,
-                    border: active
-                      ? "1px solid var(--ttd-brass-bright)"
-                      : "1px solid var(--ttd-sepia-line)",
-                    backgroundColor: active
-                      ? "var(--ttd-tab-active-bg)"
-                      : "var(--ttd-parchment-tab)",
-                    color: active ? "var(--ttd-tab-active-fg)" : "var(--ttd-ink-dark)",
-                    padding: "4px 8px",
-                    fontSize: "var(--ttd-text-compact)",
-                  }}
+                  className={active ? "ttd-v1-tab ttd-v1-tab-active" : "ttd-v1-tab"}
+                  style={CHAR_TAB_BASE_STYLE}
                 >
-                  <img src={tab.icon} alt="" width={14} height={14} style={{ objectFit: "contain" }} />
+                  <img src={tab.icon} alt="" width={18} height={18} decoding="sync" style={{ objectFit: "contain" }} />
                   {trChar(lang, tab.en, tab.vi, tab.zh)}
                 </button>
               );
@@ -257,130 +326,194 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
           </div>
 
           {/* Tab content */}
-          {effectiveTab === "interact" && (
-            <CharacterInteractTab
-              data={data}
-              lang={lang}
-              locked={locked}
-              onOpenBiography={() => setActiveTab("biography")}
-              onRefetch={query.refetch}
-            />
-          )}
-          {effectiveTab === "overview" && <CharacterOverviewTab data={data} lang={lang} />}
-          {effectiveTab === "biography" && <CharacterBiographyTab data={data} lang={lang} />}
-          {effectiveTab === "combat" && (
-            <CharacterCombatTab data={data} lang={lang} locked={locked} onRefetch={query.refetch} />
-          )}
-          {effectiveTab === "equipment" && (
-            <CharacterEquipmentTab data={data} lang={lang} locked={locked} onRefetch={query.refetch} />
-          )}
-          {effectiveTab === "fate" && <CharacterFateTab data={data} lang={lang} />}
-
-          {/* Bottom quick-links bar matching 02_character.png */}
           <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              gap: 6,
-              paddingTop: 4,
-              borderTop: "1px solid var(--ttd-sepia-line)",
-              flexShrink: 0,
-            }}
+            ref={tabScrollRef}
+            id="character-tabpanel"
+            role="tabpanel"
+            aria-labelledby={`character-tab-btn-${effectiveTab}`}
+            style={{ flex: 1, minHeight: 0, overflowY: "auto" }}
           >
-            {quickLinks.map((ql) => (
-              <button
-                key={ql.id}
-                type="button"
-                data-testid={"testId" in ql ? ql.testId : undefined}
-                onClick={() => navigateToWindow(ql.target, data.person_id)}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 4,
-                  padding: "2px 4px",
-                  border: "none",
-                  background: "transparent",
-                  color: "var(--ttd-ink-dark)",
-                  fontFamily: "var(--ttd-font-body)",
-                  fontSize: "var(--ttd-text-xs)",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                <img src={ql.icon} alt="" width={13} height={13} style={{ objectFit: "contain" }} />
-                {ql.label} ›
-              </button>
-            ))}
+            {effectiveTab === "interact" && (
+              <CharacterInteractTab
+                data={data}
+                lang={lang}
+                locked={locked}
+                onOpenBiography={() => setActiveTab("biography")}
+                onRefetch={query.refetch}
+              />
+            )}
+            {effectiveTab === "overview" && (
+              <CharacterOverviewTab
+                data={data}
+                lang={lang}
+                locked={locked}
+                onRefetch={query.refetch}
+              />
+            )}
+            {effectiveTab === "biography" && <CharacterBiographyTab data={data} lang={lang} />}
+            {effectiveTab === "combat" && (
+              <CharacterCombatTab data={data} lang={lang} locked={locked} onRefetch={query.refetch} />
+            )}
+            {effectiveTab === "equipment" && (
+              <CharacterEquipmentTab data={data} lang={lang} locked={locked} onRefetch={query.refetch} />
+            )}
+            {effectiveTab === "fate" && <CharacterFateTab data={data} lang={lang} />}
+          </div>
 
-            {sim.observerModeActive && !data.is_player && data.alive && (
-              <>
+          {/* Pinned footer bar: Inventory › Đạo Đồ › Rankings › Companions › [Ascend to Observer View] inline */}
+          <WindowHostFooter>
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                gap: 10,
+                width: "100%",
+              }}
+            >
+              {quickLinks.map((ql) => (
                 <button
+                  key={ql.id}
                   type="button"
-                  disabled={observerBusy || locked}
-                  data-testid="btn-character-possess-npc"
-                  onClick={() => void handlePossessNpc()}
+                  data-testid={"testId" in ql ? ql.testId : undefined}
+                  onClick={() => navigateToWindow(ql.target, data.person_id)}
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
-                    gap: 4,
-                    padding: "3px 8px",
-                    borderRadius: 3,
-                    border: "1px solid var(--ttd-cinnabar-light)",
-                    backgroundColor: armedPossess ? "var(--ttd-crimson-lacquer)" : "var(--ttd-tab-active-bg)",
-                    color: "var(--ttd-gold-tab)",
+                    gap: 5,
+                    padding: "3px 6px",
+                    border: "none",
+                    background: "transparent",
+                    color: "var(--ttd-gold-text)",
                     fontFamily: "var(--ttd-font-body)",
-                    fontSize: "var(--ttd-text-xs)",
+                    fontSize: "var(--ttd-text-small)",
                     fontWeight: 600,
                     cursor: "pointer",
                     whiteSpace: "nowrap",
                   }}
                 >
-                  {armedPossess
-                    ? trChar(lang, "Confirm Possess?", "Xác nhận nhập xác?", "确认附身？")
-                    : trChar(lang, "Possess Cultivator", "Đoạt Xá / Nhập Xác", "附身此修")}
+                  <img src={ql.icon} alt="" width={15} height={15} style={{ objectFit: "contain" }} />
+                  {ql.label} ›
                 </button>
-                {armedPossess && (
+              ))}
+
+              {sim.observerModeActive && !data.is_player && data.alive && (
+                <>
+                  <button
+                    type="button"
+                    className="ttd-wood-btn"
+                    disabled={observerBusy || locked}
+                    data-testid="btn-character-possess-npc"
+                    onClick={() => void handlePossessNpc()}
+                    style={{
+                      padding: "6px 12px",
+                      backgroundColor: armedPossess ? "var(--ttd-crimson-lacquer)" : undefined,
+                      borderColor: "var(--ttd-cinnabar-light)",
+                    }}
+                  >
+                    {armedPossess
+                      ? trChar(lang, "Confirm Possess?", "Xác nhận nhập xác?", "确认附身？")
+                      : trChar(lang, "Possess Cultivator", "Đoạt Xá / Nhập Xác", "附身此修")}
+                  </button>
+                  {armedPossess && (
+                    <button
+                      type="button"
+                      className="ttd-btn ttd-btn-compact"
+                      onClick={() => setArmedPossess(false)}
+                    >
+                      {trChar(lang, "Cancel", "Hủy", "取消")}
+                    </button>
+                  )}
+                </>
+              )}
+
+              <button
+                type="button"
+                className="ttd-wood-btn"
+                disabled={observerBusy || locked}
+                data-testid="btn-character-observer-mode"
+                title={
+                  armedObserver
+                    ? trChar(
+                        lang,
+                        "Enter read-only Peek Observer mode with time paused. Click Return anytime to resume your mortal body.",
+                        "Vào chế độ Quan Sát Tạm (chỉ xem, thời gian tạm dừng). Nhấn Quay lại bất kỳ lúc nào.",
+                        "进入只读观想预览（时间暂停），可随时返回原身。",
+                      )
+                    : undefined
+                }
+                onClick={() => void handleAscendObserver()}
+                style={{
+                  padding: "6px 12px",
+                  fontSize: "var(--ttd-text-small)",
+                  backgroundColor: armedObserver ? "var(--ttd-crimson-lacquer)" : undefined,
+                  borderColor: armedObserver ? "var(--ttd-cinnabar-light)" : undefined,
+                }}
+              >
+                <img src="/assets/icons/ui/badge_observer_eye.png" alt="" width={15} height={15} decoding="sync" style={{ objectFit: "contain" }} />
+                {observerBusy
+                  ? "..."
+                  : armedObserver
+                    ? trChar(lang, "Peek Observer (Paused)", "Quan Sát Tạm (Tạm Dừng)", "观想预览（已暂停）")
+                    : trChar(lang, "Ascend to Observer View", "Thiên Đạo Quan Sát", "升入天道观想")}
+              </button>
+              {armedObserver && (
+                <>
+                  <button
+                    type="button"
+                    className="ttd-wood-btn"
+                    disabled={observerBusy || locked}
+                    data-testid="btn-character-observer-detach"
+                    title={trChar(
+                      lang,
+                      "Opens Succession so you can permanently detach from your mortal body and watch the world with time advancing.",
+                      "Mở Truyền Thừa để rời bỏ thân xác vĩnh viễn và quan sát thế giới khi thời gian trôi.",
+                      "前往传承殿永久离体观世，并可推进世界时间。",
+                    )}
+                    onClick={() => {
+                      setArmedObserver(false);
+                      navigateToWindow("succession", data.person_id);
+                    }}
+                    style={{
+                      padding: "6px 12px",
+                      fontSize: "var(--ttd-text-small)",
+                    }}
+                  >
+                    {trChar(
+                      lang,
+                      "Full Detached Observer (Advance Time)",
+                      "Thoát Xác Quan Sát (Chạy Thời Gian)",
+                      "离体观世（推进时间）",
+                    )}
+                  </button>
                   <button
                     type="button"
                     className="ttd-btn ttd-btn-compact"
-                    onClick={() => setArmedPossess(false)}
+                    data-testid="btn-character-observer-cancel"
+                    onClick={() => setArmedObserver(false)}
                   >
                     {trChar(lang, "Cancel", "Hủy", "取消")}
                   </button>
-                )}
-              </>
-            )}
-
-            <button
-              type="button"
-              disabled={observerBusy || locked}
-              data-testid="btn-character-observer-mode"
-              onClick={() => void handleAscendObserver()}
-              style={{
-                marginLeft: "auto",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 4,
-                padding: "3px 8px",
-                borderRadius: 3,
-                border: "1px solid var(--ttd-brass-bright)",
-                backgroundColor: "var(--ttd-tab-active-bg)",
-                color: "var(--ttd-gold-tab)",
-                fontFamily: "var(--ttd-font-body)",
-                fontSize: "var(--ttd-text-xs)",
-                fontWeight: 600,
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-              }}
-            >
-              <img src="/assets/icons/ui/badge_observer_eye.png" alt="" width={13} height={13} style={{ objectFit: "contain" }} />
-              {observerBusy
-                ? "..."
-                : trChar(lang, "Ascend to Observer View", "Thiên Đạo Quan Sát", "升入天道观想")}
-            </button>
-          </div>
+                  <span
+                    data-testid="character-observer-mode-hint"
+                    style={{
+                      fontSize: "var(--ttd-text-xs)",
+                      color: "var(--ttd-gold-text)",
+                      opacity: 0.9,
+                      fontStyle: "italic",
+                    }}
+                  >
+                    {trChar(
+                      lang,
+                      "Peek pauses time (read-only). Detaching leaves your mortal body.",
+                      "Quan Sát Tạm tạm dừng thời gian (chỉ xem). Thoát Xác sẽ rời bỏ thân xác.",
+                      "观想预览会暂停时间（只读）；离体将永久离开凡身。",
+                    )}
+                  </span>
+                </>
+              )}
+            </div>
+          </WindowHostFooter>
         </>
       )}
     </div>

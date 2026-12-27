@@ -484,7 +484,7 @@ fn m12_p3_inheritance_bereavement_ripple_and_hereditary_clan() {
     seed_b(&mut db, s1, s2);
     let mk_it = |d: &mut WorldDb, n: u32, own: PersonId, bnd: bool| -> ItemId {
         let i: ItemId = id(n);
-        d.upsert_item(i, fj!({"id": i.to_string(), "kind": "artifact", "owner_id": own.to_string(), "bound": bnd, "value": 100.0}));
+        d.upsert_item(i, fj!({"id": i.to_string(), "kind": "artifact", "tier": 1, "owner_id": own.to_string(), "bound": bnd, "value": 100.0}));
         i
     };
     let duel = |x: &mut WorldDb, p| die(x, p, None, "duel");

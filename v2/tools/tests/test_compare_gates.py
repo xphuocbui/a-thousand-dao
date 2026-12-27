@@ -15,12 +15,13 @@ if str(TOOLS_DIR) not in sys.path:
 
 from compare_gates import (
     REQUIRED_RSS_PHASES,
+    _max_source_mtime,
     _resolve_platform_packed_paths,
     collect_failed_gates,
     validate_desktop_rss_report,
     write_report,
 )
-from compare_preview import _build_capture_mjs, _wait_cdp_ws_url
+from compare_preview import _build_capture_mjs, _wait_cdp_ws_url, kill_proc_tree
 from compare_v1_v2 import _can_reuse_cached_nextest, _count_po_file
 
 
@@ -392,6 +393,54 @@ class CompareGatesWave15Tests(unittest.TestCase):
             _wait_cdp_ws_url(lines, timeout_s=1.0),
             "ws://127.0.0.1:9222/devtools/browser/abc",
         )
+
+    def test_max_source_mtime_tracks_tests_and_web_public(self) -> None:
+        # RC16-6-09: edits to v2/tests/ or v2/apps/web/public/ must invalidate stale reports.
+        with tempfile.TemporaryDirectory(prefix="ttd_cg_w16_") as tmp:
+            v2_root, packed_dir = _make_fresh_package(pathlib.Path(tmp))
+            for rel in ("tests/sim-oracle-tests/fixtures/y200_prestate.json", "apps/web/public/logo.webp"):
+                fp = v2_root / rel
+                _touch(fp, _BASE_TS - 60.0)
+            ok, reasons = self._validate(packed_dir)
+            self.assertTrue(ok, f"expected pass, got {reasons}")
+            for i, rel in enumerate(("tests/sim-oracle-tests/fixtures/y200_prestate.json", "apps/web/public/logo.webp")):
+                bumped = _BASE_TS + 120.0 + i
+                os.utime(v2_root / rel, (bumped, bumped))
+                self.assertGreaterEqual(_max_source_mtime(v2_root), bumped)
+                ok_stale, reasons_stale = self._validate(packed_dir)
+                self.assertFalse(ok_stale, f"{rel} must mark package stale")
+                self.assertIn("packaged executable predates v2 source files", reasons_stale)
+                os.utime(v2_root / rel, (_BASE_TS - 60.0, _BASE_TS - 60.0))
+
+    def test_kill_proc_tree_uses_process_group_on_posix(self) -> None:
+        # RC16-6-15: POSIX branch must kill process group via os.killpg, and Popen uses start_new_session.
+        preview_src = (TOOLS_DIR / "compare_preview.py").read_text(encoding="utf-8")
+        self.assertGreaterEqual(preview_src.count("start_new_session=(sys.platform != \"win32\")"), 2)
+        self.assertIn("os.killpg(os.getpgid(proc.pid), signal.SIGTERM)", preview_src)
+        self.assertIn("os.killpg(os.getpgid(proc.pid), signal.SIGKILL)", preview_src)
+        calls: list[tuple[int, int]] = []
+        import unittest.mock as mock
+
+        class _FakeProc:
+            pid = 4242
+
+            def poll(self) -> None:
+                return None
+
+            def wait(self, timeout: int = 8) -> int:
+                return 0
+
+            def kill(self) -> None:
+                raise AssertionError("should terminate via killpg")
+
+        with (
+            mock.patch("compare_preview.sys.platform", "linux"),
+            mock.patch("compare_preview.os.getpgid", create=True, return_value=4242),
+            mock.patch("compare_preview.os.killpg", create=True, side_effect=lambda pg, sig: calls.append((pg, sig))),
+        ):
+            kill_proc_tree(_FakeProc())  # type: ignore[arg-type]
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][0], 4242)
 
 _DROP = object()
 

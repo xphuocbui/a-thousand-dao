@@ -4,21 +4,26 @@
 #[path = "life_dao_w13_tests.rs"]
 mod life_dao_w13_tests;
 #[path = "lifecycle_achievements.rs"]
-mod lifecycle_achievements;
+pub(crate) mod lifecycle_achievements;
 #[path = "lifecycle_codex.rs"]
 mod lifecycle_codex;
 #[path = "lifecycle_modals.rs"]
 mod lifecycle_modals;
+#[path = "lifecycle_title.rs"]
+mod lifecycle_title;
 
+pub use lifecycle_achievements::evaluate_and_record_achievements;
 pub use lifecycle_codex::{build_codex_state, build_codex_state_with_locale};
 pub use lifecycle_modals::{
-    build_pending_modal, build_pending_modal_with_data, build_pending_modal_with_locale,
+    build_pending_modal, build_pending_modal_for, build_pending_modal_with_data,
+    build_pending_modal_with_locale,
 };
+pub use lifecycle_title::{TitleStateParams, build_title_state_localized};
 
 use serde_json::Value;
 use sim_api::{
-    HeirCandidateDto, OriginOptionDto, RootOptionDto, SaveSlotsView, StorytellerPresetDto,
-    SuccessionDetailView, TitleStateView, TribulationDetailView, TribulationRewardDto, U64Str,
+    HeirCandidateDto, SaveSlotsView, SuccessionDetailView, TitleStateView, TribulationDetailView,
+    TribulationRewardDto, U64Str,
 };
 use sim_combat::tribulation_rules::{
     bosses_for_step, is_tribulation_enabled, reward_choices_from_bosses, step_by_id, step_for_realm,
@@ -27,7 +32,10 @@ use sim_core::PersonId;
 use sim_data::{DataVal, GameData};
 use sim_state::{Holder, SessionState, WorldDb};
 
-use super::{json_str, len_u32, realm_display_name, resolve_person_id, sect_name};
+use super::{
+    Lang, json_str, len_u32, realm_display_name, resolve_person_id,
+    resolve_portrait_path_with_data, sect_name,
+};
 
 /// Builds live [`TitleStateView`] from host state and loaded definitions.
 #[must_use]
@@ -39,7 +47,16 @@ pub fn build_title_state(
     session: &SessionState,
     db: &WorldDb,
 ) -> TitleStateView {
-    build_title_state_with_data(year, season, seed, storyteller_preset, session, db, None)
+    build_title_state_localized(&TitleStateParams {
+        year,
+        season,
+        seed,
+        storyteller_preset,
+        locale: "en",
+        session,
+        db,
+        gd: None,
+    })
 }
 
 /// Builds live [`TitleStateView`] reading real origins and storyteller presets from `GameData`.
@@ -53,230 +70,16 @@ pub fn build_title_state_with_data(
     db: &WorldDb,
     gd: Option<&GameData>,
 ) -> TitleStateView {
-    let has_active_world = !db.people.is_empty();
-    let active_player = session
-        .player_id
-        .parse::<PersonId>()
-        .ok()
-        .and_then(|pid| db.people.get(pid));
-    let active_player_name = active_player.map(|p| p.name.clone());
-    let unlocked_ach =
-        gd.map(|d| lifecycle_achievements::unlocked_achievement_ids(active_player, session, db, d));
-
-    let origins = gd
-        .and_then(|d| {
-            d.character_attributes
-                .sections
-                .get("origins")
-                .and_then(DataVal::as_list)
-        })
-        .filter(|l| !l.is_empty())
-        .map(|list| {
-            list.iter()
-                .filter_map(|o| {
-                    let origin_id = o.get("id").and_then(DataVal::as_str)?.to_owned();
-                    let name = o
-                        .get("name")
-                        .and_then(DataVal::as_str)
-                        .unwrap_or(&origin_id)
-                        .to_owned();
-                    let summary = o
-                        .get("desc")
-                        .or_else(|| o.get("summary"))
-                        .and_then(DataVal::as_str)
-                        .unwrap_or("")
-                        .to_owned();
-                    let unlocked = unlocked_ach.as_ref().is_none_or(|ids| {
-                        lifecycle_achievements::origin_is_unlocked(o, ids, session)
-                    });
-                    Some(OriginOptionDto {
-                        origin_id,
-                        name,
-                        summary,
-                        unlocked,
-                        root_hint: o
-                            .get("root_hint")
-                            .and_then(DataVal::as_str)
-                            .map(str::to_owned),
-                    })
-                })
-                .collect()
-        })
-        .unwrap_or_else(|| {
-            vec![
-                OriginOptionDto {
-                    origin_id: "tan_tu".to_owned(),
-                    name: "Wandering Cultivator (Tán Tu)".to_owned(),
-                    summary: "A solitary seeker arriving with modest stones and sharp insight."
-                        .to_owned(),
-                    unlocked: true,
-                    root_hint: Some("balanced".to_owned()),
-                },
-                OriginOptionDto {
-                    origin_id: "tong_mon".to_owned(),
-                    name: "Sect Disciple (Tông Môn)".to_owned(),
-                    summary: "Raised near a mountain gate with early access to outer manuals."
-                        .to_owned(),
-                    unlocked: true,
-                    root_hint: Some("dual_earth_wood".to_owned()),
-                },
-                OriginOptionDto {
-                    origin_id: "gia_toc".to_owned(),
-                    name: "Clan Scion (Gia Tộc)".to_owned(),
-                    summary: "Carries an heirloom relic and lingering family rivalries.".to_owned(),
-                    unlocked: true,
-                    root_hint: Some("single_metal".to_owned()),
-                },
-            ]
-        });
-
-    let roots = gd
-        .and_then(|d| {
-            d.character_attributes
-                .sections
-                .get("linh_can")
-                .and_then(|lc| lc.get("tiers").or_else(|| lc.get("presets")))
-                .and_then(DataVal::as_list)
-        })
-        .filter(|l| !l.is_empty())
-        .map(|list| {
-            list.iter()
-                .filter_map(|r| {
-                    let root_id = r.get("id").and_then(DataVal::as_str)?.to_owned();
-                    let name = r
-                        .get("name")
-                        .and_then(DataVal::as_str)
-                        .unwrap_or(&root_id)
-                        .to_owned();
-                    let elements_label = r
-                        .get("elements_label")
-                        .or_else(|| r.get("desc"))
-                        .and_then(DataVal::as_str)
-                        .unwrap_or("")
-                        .to_owned();
-                    Some(RootOptionDto {
-                        root_id,
-                        name,
-                        elements_label,
-                    })
-                })
-                .collect()
-        })
-        .unwrap_or_else(|| {
-            vec![
-                RootOptionDto {
-                    root_id: "balanced".to_owned(),
-                    name: "Three-Element Root".to_owned(),
-                    elements_label: "Wood / Fire / Earth".to_owned(),
-                },
-                RootOptionDto {
-                    root_id: "dual_earth_wood".to_owned(),
-                    name: "Dual Root (Earth & Wood)".to_owned(),
-                    elements_label: "Earth / Wood".to_owned(),
-                },
-                RootOptionDto {
-                    root_id: "single_metal".to_owned(),
-                    name: "Heavenly Metal Root".to_owned(),
-                    elements_label: "Metal".to_owned(),
-                },
-            ]
-        });
-
-    let storyteller_presets = gd
-        .and_then(|d| {
-            d.observer_mode
-                .storyteller_rules
-                .get("presets")
-                .and_then(DataVal::as_map)
-        })
-        .filter(|m| !m.is_empty())
-        .map(|presets| {
-            presets
-                .iter()
-                .map(|(pid, pval)| {
-                    let (def_name, def_summary) = match pid.as_str() {
-                        "standard" => (
-                            "Standard Jianghu",
-                            "Balanced sect competition, breakthroughs, and attrition.",
-                        ),
-                        "peaceful_dao" => (
-                            "Peaceful Dao",
-                            "Gentler mortality, faster breakthroughs, richer qi, fewer wars.",
-                        ),
-                        "turbulent_jianghu" => (
-                            "Turbulent Jianghu",
-                            "Frequent wars, sharper arcs, and restless calamity cycles.",
-                        ),
-                        "cataclysmic_chaos" => (
-                            "Cataclysmic Chaos",
-                            "Relentless sect warfare, crises, and high mortality across the realm.",
-                        ),
-                        _ => (pid.as_str(), ""),
-                    };
-                    StorytellerPresetDto {
-                        preset_id: pid.clone(),
-                        name: pval
-                            .get("name")
-                            .and_then(DataVal::as_str)
-                            .filter(|s| !s.is_empty())
-                            .unwrap_or(def_name)
-                            .to_owned(),
-                        summary: pval
-                            .get("desc")
-                            .or_else(|| pval.get("summary"))
-                            .and_then(DataVal::as_str)
-                            .filter(|s| !s.is_empty())
-                            .unwrap_or(def_summary)
-                            .to_owned(),
-                    }
-                })
-                .collect()
-        })
-        .unwrap_or_else(|| {
-            vec![
-                StorytellerPresetDto {
-                    preset_id: "standard".to_owned(),
-                    name: "Standard Jianghu".to_owned(),
-                    summary: "Balanced sect competition, breakthroughs, and attrition.".to_owned(),
-                },
-                StorytellerPresetDto {
-                    preset_id: "peaceful_dao".to_owned(),
-                    name: "Peaceful Dao".to_owned(),
-                    summary: "Gentler mortality, faster breakthroughs, richer qi, fewer wars."
-                        .to_owned(),
-                },
-                StorytellerPresetDto {
-                    preset_id: "turbulent_jianghu".to_owned(),
-                    name: "Turbulent Jianghu".to_owned(),
-                    summary: "Frequent wars, sharper arcs, and restless calamity cycles."
-                        .to_owned(),
-                },
-                StorytellerPresetDto {
-                    preset_id: "cataclysmic_chaos".to_owned(),
-                    name: "Cataclysmic Chaos".to_owned(),
-                    summary:
-                        "Relentless sect warfare, crises, and high mortality across the realm."
-                            .to_owned(),
-                },
-            ]
-        });
-
-    TitleStateView {
-        has_active_world,
-        playthrough_mode: if has_active_world {
-            session.playthrough_mode.clone()
-        } else {
-            "none".to_owned()
-        },
-        current_year: year,
-        current_season: season,
-        current_seed: U64Str::from_u64(seed),
-        storyteller_preset: storyteller_preset.to_owned(),
-        origins,
-        roots,
-        storyteller_presets,
-        active_player_name,
-    }
+    build_title_state_localized(&TitleStateParams {
+        year,
+        season,
+        seed,
+        storyteller_preset,
+        locale: "en",
+        session,
+        db,
+        gd,
+    })
 }
 
 /// Builds live [`SaveSlotsView`] scoped strictly to `host_uid` (`RC505-P1-32`).
@@ -331,7 +134,14 @@ pub fn build_succession_detail_with_data(
     let known_killer = person
         .and_then(|p| p.extras.get("last_death_killer"))
         .and_then(Value::as_str)
-        .and_then(|s| s.parse::<PersonId>().ok());
+        .and_then(|s| s.parse::<PersonId>().ok())
+        .or_else(|| {
+            session
+                .last_death
+                .get("killer")
+                .and_then(Value::as_str)
+                .and_then(|s| s.parse::<PersonId>().ok())
+        });
     let peak_realm_index = person.map_or(0, |p| {
         gd.map_or(p.realm_index, |d| {
             sim_rules::cultivation::ladder::realm_of_level(d, p.level_peak.max(p.level))
@@ -359,6 +169,8 @@ pub fn build_succession_detail_with_data(
                     sect_name: sect_name(db, cand.sect_id.as_deref()),
                     estate_lt: heir_estate,
                     karma_cost: sim_story::succession::heir_karma_cost(cand.realm_index) as i32,
+                    sex: cand.gender.clone(),
+                    portrait_path: resolve_portrait_path_with_data(cand, db, gd),
                 })
             })
             .collect()
@@ -385,7 +197,7 @@ pub fn build_succession_detail_with_data(
         past_lives_count: len_u32(session.past_ties.len()),
         estate_lt: (gross_balance * 0.5).floor(),
         heirs,
-        can_detach_observer: true,
+        can_detach_observer: !session.player_id.is_empty(),
         karma_total: session
             .karma
             .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32,
@@ -427,6 +239,33 @@ fn best_breakthrough_pill_rank(p: &sim_data::PersonRecord, db: &WorldDb, data: &
         .unwrap_or(-1)
 }
 
+fn localized_realm_name(gd: Option<&GameData>, realm_index: i64, locale: &str) -> String {
+    let lang = Lang::of(locale);
+    if let Some(data) = gd
+        && let Ok(idx) = usize::try_from(realm_index.max(0))
+        && let Some((_, key, r)) = data.realms.iter().nth(idx)
+    {
+        if let Some(tr) = data.l10n_str(locale, "cultivation_realms", key, "name") {
+            return tr.to_owned();
+        }
+        let static_tr = match (key, lang) {
+            ("luyen_khi", Lang::En) => Some("Qi Refining"),
+            ("truc_co", Lang::En) => Some("Foundation Establishment"),
+            ("ket_dan", Lang::En) => Some("Core Formation"),
+            ("nguyen_anh", Lang::En) => Some("Nascent Soul"),
+            ("hoa_than", Lang::En) => Some("Deity Transformation"),
+            ("luyen_khi", Lang::Zh) => Some("炼气"),
+            ("truc_co", Lang::Zh) => Some("筑基"),
+            ("ket_dan", Lang::Zh) => Some("结丹"),
+            ("nguyen_anh", Lang::Zh) => Some("元婴"),
+            ("hoa_than", Lang::Zh) => Some("化神"),
+            _ => None,
+        };
+        return static_tr.map_or_else(|| r.name.clone(), str::to_owned);
+    }
+    realm_display_name(gd, realm_index)
+}
+
 /// Builds live [`TribulationDetailView`] using real `sim_combat::tribulation` rules,
 /// wave counts, boss pool matching, reward definitions, and deterministic breakthrough odds.
 #[must_use]
@@ -435,6 +274,18 @@ pub fn build_tribulation_detail(
     db: &WorldDb,
     gd: Option<&GameData>,
 ) -> TribulationDetailView {
+    build_tribulation_detail_localized(session, db, gd, "en")
+}
+
+/// Builds live localized [`TribulationDetailView`] across EN/VI/ZH (`RC18-5C-11`, `IC-W18-M3-07`).
+#[must_use]
+pub fn build_tribulation_detail_localized(
+    session: &SessionState,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+    locale: &str,
+) -> TribulationDetailView {
+    let lang = Lang::of(locale);
     let pid = resolve_person_id(None, session, db);
     let person = pid.and_then(|id| db.people.get(id));
     let max_realm = gd.map_or(4, |d| d.realms.len().saturating_sub(1) as i64);
@@ -444,7 +295,7 @@ pub fn build_tribulation_detail(
     } else {
         (cur_realm + 1).clamp(1, max_realm)
     };
-    let target_name = realm_display_name(gd, target_realm);
+    let target_name = localized_realm_name(gd, target_realm, locale);
 
     // Only map realms with an authored tribulation step (do NOT fake Golden Core waves on realms 0-1, `RC505-P1-36`).
     let step_opt = gd.and_then(|d| {
@@ -524,18 +375,15 @@ pub fn build_tribulation_detail(
             let pool = bosses_for_step(data, &step.id);
             let pending_rewards = lifecycle_modals::extract_tribulation_rewards(
                 &session.pending_tribulation_reward,
-                crate::views::Lang::En,
+                Some(data),
+                locale,
             );
             let real_rewards: Vec<TribulationRewardDto> = if !pending_rewards.is_empty() {
                 pending_rewards
             } else {
                 reward_choices_from_bosses(&pool)
                     .into_iter()
-                    .map(|r| TribulationRewardDto {
-                        reward_id: r.reward_id,
-                        title: r.label,
-                        summary: r.summary,
-                    })
+                    .map(|r| lifecycle_modals::localize_tribulation_reward_choice(&r, data, locale))
                     .collect()
             };
             let revealed_boss_id = if resolved_trib {
@@ -557,9 +405,8 @@ pub fn build_tribulation_detail(
                 };
             let revealed_boss_name = revealed_boss_id
                 .as_deref()
-                .and_then(|bid| data.tribulation_bosses.get_by_key(bid))
-                .map(|b| b.name.clone())
-                .unwrap_or_else(|| step.name.clone());
+                .and_then(|bid| lifecycle_modals::localized_boss_name(data, bid, locale))
+                .unwrap_or_else(|| lifecycle_modals::localized_step_name(data, step, locale));
             let est = if is_tribulation_enabled(data) && session.tribulation_enabled {
                 person.map_or(0.5, |p| {
                     let sheet = super::fight::fight_compile::build_full_sheet(
@@ -573,8 +420,8 @@ pub fn build_tribulation_detail(
                             .get(&format!("breakthrough_talisman_used:{}", p.realm_index))
                             .and_then(Value::as_bool)
                             == Some(true);
-                    let use_pha_canh = pha_canh_count > 0 && !tal_used;
                     let best_pill_rank = best_breakthrough_pill_rank(p, db, data);
+                    let use_pha_canh = best_pill_rank >= 0 && pha_canh_count > 0 && !tal_used;
                     let bt_odds = sim_rules::cultivation::rules::breakthrough_chance(
                         p,
                         data,
@@ -638,7 +485,9 @@ pub fn build_tribulation_detail(
                         data,
                         &sheet,
                         best_pill_rank,
-                        pha_canh_count > 0 && !p.talisman_used.unwrap_or(false),
+                        best_pill_rank >= 0
+                            && pha_canh_count > 0
+                            && !p.talisman_used.unwrap_or(false),
                         0.0,
                     )
                     .total
@@ -646,9 +495,14 @@ pub fn build_tribulation_detail(
                 }
                 _ => 1.0,
             };
+            let default_boss_name = match lang {
+                Lang::Vi => format!("Đột Phá {target_name}"),
+                Lang::Zh => format!("{target_name} 突破"),
+                Lang::En => format!("{target_name} Breakthrough"),
+            };
             (
                 revealed_boss_id,
-                format!("{target_name} Breakthrough"),
+                default_boss_name,
                 0,
                 est,
                 Vec::new(),
@@ -656,16 +510,57 @@ pub fn build_tribulation_detail(
             )
         };
 
-    let mut prep_notes = vec![
-        "Equip defensive talismans before triggering breakthrough.".to_owned(),
-        "Reduce heart demon (tam_ma) via meditation to raise survival odds.".to_owned(),
-    ];
+    let mut prep_notes = match lang {
+        Lang::Vi => vec![
+            "Trang bị phù lục hộ thân trước khi kích hoạt đột phá.".to_owned(),
+            "Hạ thấp Tâm Ma bằng cách tĩnh tọa để tăng tỉ lệ sống sót.".to_owned(),
+        ],
+        Lang::Zh => vec![
+            "突破前请先装备护身符箓。".to_owned(),
+            "通过打坐静心降低心魔，以提高渡劫生还率。".to_owned(),
+        ],
+        Lang::En => vec![
+            "Equip defensive talismans before triggering breakthrough.".to_owned(),
+            "Reduce heart demon (Tâm Ma) via meditation to raise survival odds.".to_owned(),
+        ],
+    };
     if let Some(step) = step_opt.as_ref() {
-        prep_notes.push(format!(
-            "Step '{}': {} wave(s), {} rest pulse(s) between waves.",
-            step.name, step.wave_count, step.rest_pulses
-        ));
+        let step_label = gd.map_or_else(
+            || step.name.clone(),
+            |data| lifecycle_modals::localized_step_name(data, step, locale),
+        );
+        prep_notes.push(match lang {
+            Lang::Vi => format!(
+                "Độ kiếp '{}': {} đợt lôi kiếp, {} nhịp hồi phục giữa các đợt.",
+                step_label, step.wave_count, step.rest_pulses
+            ),
+            Lang::Zh => format!(
+                "渡劫「{}」：共 {} 波天劫，波间休整 {} 息。",
+                step_label, step.wave_count, step.rest_pulses
+            ),
+            Lang::En => format!(
+                "Step '{}': {} wave(s), {} rest pulse(s) between waves.",
+                step_label, step.wave_count, step.rest_pulses
+            ),
+        });
     }
+
+    let burn_life_available = match (person, gd) {
+        (Some(p), Some(data)) => {
+            let caps = sim_rules::dao::person_capabilities(p);
+            let cap_used = |k: &str| {
+                p.cap_used
+                    .as_ref()
+                    .and_then(Value::as_object)
+                    .and_then(|m| m.get(k))
+                    .and_then(Value::as_bool)
+                    == Some(true)
+            };
+            let step_used = cap_used("22") || cap_used("23");
+            caps.contains(&23) && !step_used && best_breakthrough_pill_rank(p, db, data) >= 0
+        }
+        _ => false,
+    };
 
     TribulationDetailView {
         person_id: pid.map(|id| id.to_string()),
@@ -681,5 +576,6 @@ pub fn build_tribulation_detail(
         rewards,
         prep_notes,
         pha_canh_count,
+        burn_life_available,
     }
 }

@@ -9,22 +9,24 @@ use sim_world::{memories::record_memory, sects::members::change_standing};
 
 use crate::quests::board::{peek_board_offer, take_from_board};
 use crate::quests::generator::{QuestOffer, offer_to_fields};
+use crate::quests::service_deadlines::apply_quest_tu_vi;
 pub use crate::quests::service_deadlines::{
     QuestOrphanReport, abandon_quest, check_quest_deadlines, reconcile_quest_orphaning,
 };
-use crate::quests::service_deadlines::{apply_quest_tu_vi, compute_orphan_payout};
 use crate::quests::service_offers::pay_quest_reward_conserved;
 pub use crate::quests::service_offers::{accept_quest, ask_work};
 use crate::quests::service_outcomes::{
-    apply_quest_outcomes, has_completed_offerer_standing_outcome,
+    apply_adversary_death_at_knockout, apply_quest_outcomes, has_completed_offerer_standing_outcome,
 };
-use crate::quests::stage_events::{finish_orphaned_quest_at_stage, pay_stage_rewards};
+use crate::quests::stage_events::{
+    compute_unpaid_orphan_payout, finish_orphaned_quest_at_stage, pay_stage_rewards,
+};
 use crate::quests::stages::{
     consume_deliver_requirement, find_matching_item, stage_kind_at, stage_objective_met,
 };
 pub use crate::quests::stages::{
-    mark_quest_stage_progress, on_arrive_place, on_defeat_npc, on_event_resolved, on_greet_npc,
-    on_item_crafted, on_mission_tick, submit_deliver,
+    mark_quest_stage_progress, on_arrive_place, on_defeat_npc, on_event_resolved,
+    on_formation_crafted, on_greet_npc, on_item_crafted, on_mission_tick, submit_deliver,
 };
 
 /// Maximum concurrently accepted quests for a single actor (`quest_rules.json: active_cap = 3`).
@@ -264,6 +266,10 @@ pub fn advance_quest_stage(
         rec.fields
             .insert("objective".to_owned(), Value::String(next_title));
     }
+    // Rule 17 (`RC16-4B-P2-05`): execute authored adversary `"death"` immediately at defeat knockout.
+    if st_kind == "defeat" {
+        let _ = apply_adversary_death_at_knockout(db, actor_id, &rec_snap, abs_season);
+    }
     // Rule 10 (`RC15-4B-P0-02`): finishing the current stage of an `"orphaned"` quest completes it
     // immediately with proportional payout `floor(orphan_reward_share * unpaid * s_cur / s_rem)`.
     if status == "orphaned" {
@@ -344,6 +350,9 @@ pub fn deliver_quest(
                     fail_rel_penalty(true),
                 );
             }
+        }
+        if !was_orphaned {
+            let _ = apply_quest_outcomes(db, actor_id, &rec, "lapsed", abs_season);
         }
         return refuse("quest_expired", quest_id);
     }
@@ -462,7 +471,7 @@ pub fn deliver_quest(
                 })
             });
     let paid = if was_orphaned {
-        let effective_stones = compute_orphan_payout(reward_stones, 1, 1);
+        let effective_stones = compute_unpaid_orphan_payout(db, &rec, None);
         pay_quest_reward_conserved(db, actor_id, &rec, effective_stones)
     } else if has_stage_rewards {
         let mut total_paid = 0.0;
@@ -532,7 +541,11 @@ pub fn deliver_quest(
         .get("stage_kinds")
         .and_then(Value::as_array)
         .is_some_and(|arr| arr.iter().any(|s| s.as_str() == Some("defeat")));
+    let is_board_no_attitude = quest_source == "board"
+        || rec.fields.get("offer_kind").and_then(Value::as_str) == Some("board")
+        || rec.fields.get("board_no_attitude").and_then(Value::as_bool) == Some(true);
     if !was_orphaned
+        && !is_board_no_attitude
         && !issuer_id.is_empty()
         && let Ok(ipid) = issuer_id.parse::<PersonId>()
         && let Some(npc) = db.people.get_mut(ipid)
@@ -618,6 +631,11 @@ pub fn deliver_quest(
         }),
     );
     if let Some(eid) = EventId::from_u32(db.alloc_id("events")) {
+        let tp = crate::quests::l10n_overlay::quest_completed_text_params(db, &rec, &title, false);
+        let text_en = tp
+            .get("en")
+            .and_then(Value::as_str)
+            .map_or_else(|| format!("Completed quest: {title}"), str::to_owned);
         db.upsert_event(
             eid,
             EventRecord {
@@ -626,7 +644,8 @@ pub fn deliver_quest(
                 season: abs_season.rem_euclid(4),
                 event_type: Some("quest_completed".to_owned()),
                 kind: Some(quest_kind.to_owned()),
-                text: format!("Completed quest: {title}"),
+                text: text_en,
+                text_params: Some(tp),
                 people: vec![Value::String(actor_str)],
                 data: Some(json!({ "quest_id": quest_id, "stones_paid": paid })),
                 ..EventRecord::default()

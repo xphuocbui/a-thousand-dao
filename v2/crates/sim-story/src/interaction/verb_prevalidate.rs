@@ -25,17 +25,39 @@ pub(super) struct PrevalidateInput<'a> {
     pub(super) npc: &'a PersonRecord,
 }
 
-/// Validates an optional numeric `param` string (`RC6-04-P2-24`), returning `Ok(None)` when
-/// empty (or matching `allowed_sentinel`), `Ok(Some(v))` for finite `v > 0.0`, and
-/// `Err("invalid_amount")` for non-numeric / non-finite / `<= 0.0` input.
+/// Strips an optional case-insensitive `"loan:"` prefix and surrounding whitespace so both
+/// bare `"10"` and legacy UI-formatted `"loan:10"` resolve identically (`IC-W17-M2-04`).
+pub(super) fn strip_loan_prefix(raw: &str) -> &str {
+    let trimmed = raw.trim();
+    if trimmed.len() >= 5
+        && trimmed.is_char_boundary(5)
+        && trimmed[..5].eq_ignore_ascii_case("loan:")
+    {
+        trimmed[5..].trim()
+    } else {
+        trimmed
+    }
+}
+
+/// Validates an optional numeric `param` string (`RC6-04-P2-24`, `IC-W17-M2-04`), returning
+/// `Ok(None)` when empty (or matching `allowed_sentinel` / empty `"loan:"`), `Ok(Some(v))` for
+/// finite `v > 0.0`, and `Err("invalid_amount")` for non-numeric / non-finite / `<= 0.0` input.
 pub(super) fn parse_positive_amount_param(
     param: Option<&str>,
     allowed_sentinel: Option<&str>,
 ) -> Result<Option<f64>, &'static str> {
-    let Some(raw) = param.map(str::trim).filter(|s| !s.is_empty()) else {
+    let Some(raw_trimmed) = param.map(str::trim).filter(|s| !s.is_empty()) else {
         return Ok(None);
     };
-    if allowed_sentinel.is_some_and(|s| raw.eq_ignore_ascii_case(s)) {
+    if allowed_sentinel.is_some_and(|s| raw_trimmed.eq_ignore_ascii_case(s)) {
+        return Ok(None);
+    }
+    let raw = if allowed_sentinel.is_some_and(|s| s.eq_ignore_ascii_case("loan")) {
+        strip_loan_prefix(raw_trimmed)
+    } else {
+        raw_trimmed
+    };
+    if raw.is_empty() {
         return Ok(None);
     }
     let Ok(val) = raw.parse::<f64>() else {
@@ -609,7 +631,14 @@ pub(super) fn apply_favour_boon(
     );
     match boon {
         "sect_intro" => {
-            let Some(sid) = npc.parsed_sect_id().filter(|_| actor_sect != npc_sect) else {
+            let Some(sid) = npc.parsed_sect_id().filter(|&sid| {
+                actor_sect != npc_sect
+                    && req
+                        .db
+                        .sects
+                        .get(sid)
+                        .is_some_and(|s| s.status.as_deref().unwrap_or("active") == "active")
+            }) else {
                 return Err("invalid_introduction");
             };
             let _ =
@@ -636,6 +665,25 @@ pub(super) fn apply_favour_boon(
             }
             Ok(0.0)
         }
+        "guide" => {
+            let revealed = crate::interaction::verb_effects_ext::reveal_unknown_place_for_actor(
+                req.db,
+                req.actor_id,
+                actor,
+                npc,
+            );
+            if revealed.is_none() {
+                crate::interaction::verb_manuals::record_active_buff(
+                    req.db,
+                    req.actor_id,
+                    "call_favour",
+                    "cultivation_speed_pct",
+                    10.0,
+                    req.abs_season + 2,
+                );
+            }
+            Ok(0.0)
+        }
         "stones" | "aid" | "lt" => {
             let (from, to) = (
                 holder_for(req.db, req.npc_id),
@@ -650,12 +698,13 @@ pub(super) fn apply_favour_boon(
                     cap,
                     &sim_state::MoneyCause::Moved("call_favour".to_owned()),
                 )
+                && paid > 0.0
             {
                 return Ok(paid);
             }
-            Ok(0.0)
+            Err("npc_cannot_pay")
         }
-        _ => {
+        "insight" | "guidance" | "cultivation" => {
             crate::interaction::verb_manuals::record_active_buff(
                 req.db,
                 req.actor_id,
@@ -669,5 +718,6 @@ pub(super) fn apply_favour_boon(
             }
             Ok(0.0)
         }
+        _ => Err("invalid_boon"),
     }
 }

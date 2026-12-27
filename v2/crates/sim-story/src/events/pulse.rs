@@ -47,6 +47,7 @@ pub fn live_event_to_pending_json(ev: &LiveEvent) -> Value {
                     ch.insert("id".to_owned(), Value::String(cid));
                     let locked = ch.get("locked").and_then(Value::as_bool).unwrap_or(false);
                     ch.insert("disabled".to_owned(), Value::Bool(locked));
+                    crate::events::l10n_overlay::fill_pending_choice_hint(ch);
                 }
             }
         }
@@ -255,7 +256,7 @@ pub fn roll_player_pulse(
             continue;
         }
         let ev = materialize_event(db, chosen, &ps, &bound.npc_id, "", "pulse", "");
-        if ev.choices.is_empty() {
+        if !ev.choices.iter().any(|c| !c.locked) {
             rollback_bind(db, &bound);
             continue;
         }
@@ -290,10 +291,10 @@ pub fn raise_hook_with_payload(
     payload: Option<&HookGatePayload<'_>>,
     ctx: &TickCtx,
 ) -> Option<LiveEvent> {
-    let mut lrng = GodotPcg32::keyed(
-        ctx.seed,
-        &format!("hook:{hook_id}:{root_id}:{npc_id}:{}", ctx.abs_season),
+    let hook_rng_key = crate::events::pulse_hooks::next_hook_rng_key(
+        db, hook_id, root_id, npc_id, ctx.abs_season,
     );
+    let mut lrng = GodotPcg32::keyed(ctx.seed, &hook_rng_key);
     let hc = story_data().facts.hook_chance(hook_id);
     if hc.chance < 1.0 && f64::from(lrng.randf()) >= hc.chance {
         return None;
@@ -371,7 +372,7 @@ pub fn raise_hook_with_payload(
             continue;
         }
         let ev = materialize_event(db, chosen, root_id, &final_npc, "", "hook", hook_id);
-        if ev.choices.is_empty() {
+        if !ev.choices.iter().any(|c| !c.locked) {
             rollback_bind(db, &bound);
             continue;
         }
@@ -621,7 +622,7 @@ pub fn drain_player_hooks(
     let ps = player_id.to_string();
     // If busy or a pending event is already open, `raise_hook_with_engine` queues at `PRIO_HOOK`.
     let ev = raise_hook_with_engine(db, engine, hook_id, &ps, npc_id, ctx)?;
-    if !ev.choices.is_empty() {
+    if ev.choices.iter().any(|c| !c.locked) {
         store_pending_event(db, &ev);
     }
     Some(ev)
@@ -688,7 +689,7 @@ fn deliver_player_event_inner(
                     .flatten()
             })
             .or_else(|| {
-                if ctx.season == 0 {
+                if !closed && ctx.season == 0 {
                     raise_hook_with_engine(db, engine, "on_year_start", &ps, "", ctx)
                 } else {
                     None
@@ -696,7 +697,7 @@ fn deliver_player_event_inner(
             })
             .or_else(|| roll_player_pulse(db, engine, player_id, rng, ctx));
         if let Some(ev) = picked {
-            if !ev.choices.is_empty() {
+            if ev.choices.iter().any(|c| !c.locked) {
                 store_pending_event(db, &ev);
             } else {
                 ctx.news.push(sim_world::tick_ctx::NewsEntry {

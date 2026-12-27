@@ -50,7 +50,12 @@ export function filterBreakthroughPills(
       ? Math.trunc(targetRealmIndex)
       : null;
   return items.filter((it) => {
-    if (Boolean(it.reserved) || Boolean(it.consigned) || (typeof it.qty === "number" && it.qty <= 0)) {
+    if (
+      Boolean(it.reserved) ||
+      Boolean(it.consigned) ||
+      Boolean(it.lost) ||
+      (typeof it.qty === "number" && it.qty <= 0)
+    ) {
       return false;
     }
     const pillRealm = inferPillTargetRealmIndex(it);
@@ -60,11 +65,12 @@ export function filterBreakthroughPills(
   });
 }
 
-/** Builds the canonical `attempt_breakthrough` command with Cap #23 `burn_life` opt-in (`IC-W15-M1-C02A`). */
+/** Builds the canonical `attempt_breakthrough` command with Cap #23 `burn_life` & `confirm_bare` (`IC-W16-M1-01`). */
 export function buildAttemptBreakthroughCommand(
   pillItemId: string,
   useTalisman: boolean,
   burnLife: boolean,
+  confirmBare = false,
 ): Extract<Command, { readonly kind: "attempt_breakthrough" }> {
   const cleanPill = pillItemId.trim();
   return {
@@ -72,6 +78,7 @@ export function buildAttemptBreakthroughCommand(
     pill_item_id: cleanPill.length > 0 ? cleanPill : null,
     use_talisman: useTalisman,
     burn_life: burnLife ? true : null,
+    confirm_bare: confirmBare ? true : null,
   };
 }
 

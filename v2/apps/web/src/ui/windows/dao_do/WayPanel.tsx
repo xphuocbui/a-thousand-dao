@@ -27,6 +27,7 @@ export interface WayPanelProps {
   readonly hasPendingGlimpse?: boolean;
   readonly onSelectWay: (wayId: string) => void;
   readonly onGlimpse: (slotIndex: number) => void;
+  readonly onSetFocusCategory?: (category: string) => void;
   readonly onConfirmUnlock: (wayId: string, startNodeId: number) => void;
   readonly onDeclineGlimpse: () => void;
   readonly onOpenGlimpseModal: (slotIndex?: number) => void;
@@ -60,6 +61,7 @@ export function WayPanel({
   hasPendingGlimpse = false,
   onSelectWay,
   onGlimpse,
+  onSetFocusCategory,
   onConfirmUnlock,
   onDeclineGlimpse,
   onOpenGlimpseModal,
@@ -131,6 +133,19 @@ export function WayPanel({
             )}
           </div>
           <div className="dao-row">
+            {hasPendingGlimpse &&
+              (state.pending_glimpse_rerolls_used ?? 0) < 1 &&
+              (state.pending_glimpse_way_id === null || state.pending_glimpse_way_id === undefined || state.pending_glimpse_way_id.trim().length === 0) && (
+                <button
+                  type="button"
+                  className="ttd-btn ttd-btn-compact"
+                  disabled={busy || readOnly}
+                  data-testid="btn-way-reroll-glimpse"
+                  onClick={() => onGlimpse(0)}
+                >
+                  {trUiText(locale, "Reroll Glimpse (1/1)", "Đổi Cơ Duyên (1/1)", "重随灵光 (1/1)", l10n)}
+                </button>
+              )}
             {pendingUnlockOffers.map((offer) => {
               const startId = activeWay?.way_id === offer.way_id ? activeWay.start_id : 0;
               const armKey = `unlock:${offer.way_id}`;
@@ -220,6 +235,23 @@ export function WayPanel({
             </button>
           )}
         </div>
+        {onSetFocusCategory !== undefined && (
+          <label className="dao-row" style={{ justifyContent: "space-between", gap: 6, fontSize: "var(--ttd-text-xs)" }}>
+            <span className="dao-muted">{trUiText(locale, "Focus Category", "Tập Trung Hạng Mục", "聚焦类别", l10n)}</span>
+            <select
+              className="ttd-input"
+              value={state.dao_focus_category ?? ""}
+              disabled={busy || readOnly}
+              data-testid="select-dao-focus-category"
+              onChange={(ev) => onSetFocusCategory(ev.currentTarget.value)}
+            >
+              <option value="">{trUiText(locale, "Balanced (All)", "Cân bằng (Tất cả)", "均衡（全部）", l10n)}</option>
+              {BASE_WAY_CATEGORIES.filter((c) => c !== "all").map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+        )}
         {state.glimpse_offers.length === 0 ? (
           <div className="dao-muted">
             {trUiText(locale, "No glimpse offers currently available.", "Hiện chưa có cơ duyên Đại Đạo nào.", "当前暂无大道感悟机会。", l10n)}

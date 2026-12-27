@@ -11,8 +11,8 @@ import { buildMainGraphPayload, buildWayGraphPayload } from "../../../render/dao
 import { trUiText } from "../../../l10n/ui_text.js";
 import type { SupportedUiLocale } from "../../../l10n/ui_text.js";
 import { getWindowL10n, syncFullScreenBackVisible } from "../../components/window_runtime.js";
-import { isImeComposingEvent } from "../../input/input_guards.js";
-import { shouldIgnoreWindowEscape } from "../fight/escape_guard.js";
+import { isImeComposingEvent, shouldSuppressHotkey } from "../../input/input_guards.js";
+import { useFullScreenEscUnwind } from "../fight/escape_guard.js";
 import {
   bootstrapDaoSession,
   fetchDaoState,
@@ -40,8 +40,10 @@ export interface UseDaoSessionParams {
   readonly benchCancelRef: MutableRefObject<boolean>;
   readonly bundle: DaoBootstrapBundle | null;
   readonly masteryPopoverCluster: number | null;
+  readonly masteryMode?: boolean;
   readonly seedsOpen: boolean;
   readonly benchOpen: boolean;
+  readonly setMasteryMode?: Dispatch<SetStateAction<boolean>>;
   readonly setBundle: Dispatch<SetStateAction<DaoBootstrapBundle | null>>;
   readonly setDaoState: Dispatch<SetStateAction<DaoDoView | null>>;
   readonly setPlayerPersonId: Dispatch<SetStateAction<string | null>>;
@@ -76,8 +78,10 @@ export function useDaoSession(params: UseDaoSessionParams): void {
     benchCancelRef,
     bundle,
     masteryPopoverCluster,
+    masteryMode = false,
     seedsOpen,
     benchOpen,
+    setMasteryMode,
     setBundle,
     setDaoState,
     setPlayerPersonId,
@@ -233,7 +237,29 @@ export function useDaoSession(params: UseDaoSessionParams): void {
     };
   }, [bundle, locale, setRootElements, subjectPersonId]);
 
-  // Bubble-phase Ctrl+F and guarded Escape (zero capture-phase hijacks; `RC608-P1-29`).
+  // Cancelable Escape unwind (`IC-W16-M4-INT-01`) covering sub-modals & Mastery Mode.
+  useFullScreenEscUnwind(() => {
+    if (masteryPopoverCluster !== null) {
+      setMasteryPopoverCluster(null);
+      return true;
+    }
+    if (seedsOpen) {
+      setSeedsOpen(false);
+      return true;
+    }
+    if (benchOpen) {
+      benchCancelRef.current = true;
+      setBenchOpen(false);
+      return true;
+    }
+    if (masteryMode && setMasteryMode !== undefined) {
+      setMasteryMode(false);
+      return true;
+    }
+    return false;
+  });
+
+  // Bubble-phase Ctrl+F and `M` Mastery Mode toggle (`RC16-8B-P1-04`).
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent): void => {
       if (isImeComposingEvent(ev)) return;
@@ -242,20 +268,19 @@ export function useDaoSession(params: UseDaoSessionParams): void {
         if (input !== null) { ev.preventDefault(); input.focus(); input.select(); }
         return;
       }
-      if (shouldIgnoreWindowEscape(ev)) return;
-      if (masteryPopoverCluster !== null) {
+      if (
+        !ev.ctrlKey &&
+        !ev.metaKey &&
+        !ev.altKey &&
+        (ev.key === "m" || ev.key === "M") &&
+        setMasteryMode !== undefined &&
+        !shouldSuppressHotkey(ev)
+      ) {
         ev.preventDefault();
-        setMasteryPopoverCluster(null);
-      } else if (seedsOpen) {
-        ev.preventDefault();
-        setSeedsOpen(false);
-      } else if (benchOpen) {
-        ev.preventDefault();
-        benchCancelRef.current = true;
-        setBenchOpen(false);
+        setMasteryMode((v) => !v);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [benchCancelRef, benchOpen, masteryPopoverCluster, searchInputRef, seedsOpen, setBenchOpen, setMasteryPopoverCluster, setSeedsOpen]);
+  }, [searchInputRef, setMasteryMode]);
 }

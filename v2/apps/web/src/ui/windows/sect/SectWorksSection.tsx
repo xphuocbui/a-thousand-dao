@@ -4,7 +4,7 @@
  * Strictly zero raw `#hex` literals — uses CSS custom properties from `rosewood.css`.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { SectView } from "@ttd/bridge-types";
 import { PANEL_CARD_STYLE } from "../../components/panel_styles.js";
 import {
@@ -15,14 +15,16 @@ import {
   type WindowCommandResult,
 } from "../../components/index.js";
 import { trSect } from "./sect_helpers.js";
+import { resolveInitialSovereignPriority } from "./sect_gates.js";
 
 const SOVEREIGN_PRIORITIES = [
-  { id: "defense", en: "Defense", vi: "Phòng thủ", zh: "防御" },
-  { id: "expansion", en: "Expansion", vi: "Mở rộng", zh: "扩张" },
-  { id: "economy", en: "Economy", vi: "Kinh tế", zh: "经济" },
-  { id: "cultivation", en: "Cultivation", vi: "Tu luyện", zh: "修炼" },
-  { id: "diplomacy", en: "Diplomacy", vi: "Ngoại giao", zh: "外交" },
   { id: "balanced", en: "Balanced", vi: "Cân bằng", zh: "均衡" },
+  { id: "defense", en: "Defense", vi: "Phòng thủ", zh: "防御" },
+  { id: "economy", en: "Economy", vi: "Kinh tế", zh: "经济" },
+  { id: "recruitment", en: "Recruitment", vi: "Chiêu mộ", zh: "招徒" },
+  { id: "cultivation", en: "Cultivation", vi: "Tu luyện", zh: "修炼" },
+  { id: "expansion", en: "Expansion", vi: "Mở rộng", zh: "扩张" },
+  { id: "diplomacy", en: "Diplomacy", vi: "Ngoại giao", zh: "外交" },
   { id: "war", en: "War", vi: "Chiến sự", zh: "备战" },
   { id: "treasury", en: "Treasury", vi: "Quốc khố", zh: "国库" },
 ] as const;
@@ -31,7 +33,11 @@ export interface SectWorksSectionProps {
   readonly sectId?: string;
   readonly works: readonly SectView["works"][number][];
   readonly levers: readonly SectView["levers"][number][];
+  readonly pinnableWonders?: readonly SectView["pinnable_wonders"][number][];
+  readonly pinnedWonderId?: string | null;
+  readonly pinnedWorkKey?: string | null;
   readonly canLeadSect: boolean;
+  readonly canAdjustLevers?: boolean;
   readonly isSectHead?: boolean;
   readonly disabledAll: boolean;
   readonly lang: UiLang;
@@ -43,13 +49,28 @@ export function SectWorksSection({
   sectId = "",
   works,
   levers,
+  pinnableWonders = [],
+  pinnedWonderId = null,
+  pinnedWorkKey = null,
   canLeadSect,
+  canAdjustLevers,
   isSectHead = false,
   disabledAll,
   lang,
   onRunAction,
 }: SectWorksSectionProps) {
-  const [priority, setPriority] = useState<string>("defense");
+  const initialPriority = resolveInitialSovereignPriority(pinnedWonderId, pinnedWorkKey);
+  const [priority, setPriority] = useState<string>(initialPriority);
+  useEffect(() => {
+    setPriority(resolveInitialSovereignPriority(pinnedWonderId, pinnedWorkKey));
+  }, [sectId, pinnedWonderId, pinnedWorkKey]);
+  const allowLevers = canAdjustLevers ?? canLeadSect;
+  const knownOptionIds = new Set<string>([
+    ...SOVEREIGN_PRIORITIES.map((p) => p.id),
+    ...pinnableWonders.map((w) => w.id),
+    ...works.map((w) => w.id),
+  ]);
+  const hasCustomPinned = priority.length > 0 && !knownOptionIds.has(priority);
 
   return (
     <section style={PANEL_CARD_STYLE}>
@@ -83,7 +104,7 @@ export function SectWorksSection({
                 <button
                   type="button"
                   className="ttd-btn ttd-btn-compact"
-                  disabled={disabledAll || !canLeadSect || lever.value <= lever.min}
+                  disabled={disabledAll || !allowLevers || lever.value <= lever.min}
                   data-testid={`btn-sect-lever-dec-${lever.id}`}
                   onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "sect_lever", lever_id: lever.id, value: -1 }))}
                 >
@@ -95,7 +116,7 @@ export function SectWorksSection({
                 <button
                   type="button"
                   className="ttd-btn ttd-btn-compact"
-                  disabled={disabledAll || !canLeadSect || lever.value >= lever.max}
+                  disabled={disabledAll || !allowLevers || lever.value >= lever.max}
                   data-testid={`btn-sect-lever-inc-${lever.id}`}
                   onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "sect_lever", lever_id: lever.id, value: 1 }))}
                 >
@@ -127,18 +148,41 @@ export function SectWorksSection({
           <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
             <select
               className="ttd-input"
-              style={{ flex: "none", width: 124, fontSize: "var(--ttd-text-xs)", padding: "2px 4px" }}
+              style={{ flex: "none", width: 168, fontSize: "var(--ttd-text-xs)", padding: "2px 4px" }}
               value={priority}
               disabled={disabledAll || !isSectHead}
               aria-label={trSect(lang, "Sovereign priority", "Ưu tiên tông chủ", "宗主方针")}
               data-testid="sect-sovereign-priority-select"
               onChange={(ev) => setPriority(ev.currentTarget.value)}
             >
-              {SOVEREIGN_PRIORITIES.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {trSect(lang, p.en, p.vi, p.zh)}
-                </option>
-              ))}
+              <optgroup label={trSect(lang, "Focus Tracks", "Phương Hướng", "发展方向")}>
+                {SOVEREIGN_PRIORITIES.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {trSect(lang, p.en, p.vi, p.zh)}
+                  </option>
+                ))}
+              </optgroup>
+              {pinnableWonders.length > 0 && (
+                <optgroup label={trSect(lang, "Great Projects", "Đại Công Trình", "宗门奇观")}>
+                  {pinnableWonders.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.label}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {works.length > 0 && (
+                <optgroup label={trSect(lang, "Sect Works", "Công Trình Tông Môn", "宗门工程")}>
+                  {works.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.label}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {hasCustomPinned && (
+                <option value={priority}>{priority}</option>
+              )}
             </select>
             <button
               type="button"

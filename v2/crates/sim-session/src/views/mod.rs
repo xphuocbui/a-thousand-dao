@@ -291,6 +291,16 @@ pub(crate) fn item_template_id(it: &sim_data::ItemRecord) -> Option<&str> {
         })
 }
 
+/// Resolves an item card's visual template slug (`template_id -> template -> base`) strictly for
+/// `ItemCardDto` and `RefiningItemDto` (`RC19-5C-07`, `IC-W19-ITEM-TEMPLATE-ID`).
+///
+/// Kept separate from [`item_template_id`] so World Legends relic deduplication never collapses
+/// distinct legendary artifacts sharing a common weapon `base`.
+#[must_use]
+pub(crate) fn item_card_template_id(it: &sim_data::ItemRecord) -> Option<&str> {
+    item_template_id(it).or_else(|| it.base.as_deref().filter(|s| !s.is_empty()))
+}
+
 /// True when `it` is neither marked `lost` nor stamped `destroyed_year` (`RC15-5C-20`).
 #[must_use]
 pub(crate) fn is_item_not_lost_or_destroyed(it: &sim_data::ItemRecord) -> bool {
@@ -418,11 +428,20 @@ pub(crate) fn mortal_knows_place(session: &SessionState, place_id: &str) -> bool
     false
 }
 
+/// Returns `true` when `place_id` was recorded in `player.extras["revealed_places"]` (`P1-ST27`).
+fn player_revealed_place(player: &PersonRecord, place_id: &str) -> bool {
+    match player.extras.get("revealed_places") {
+        Some(Value::Array(arr)) => arr.iter().any(|v| v.as_str() == Some(place_id)),
+        Some(Value::Object(m)) => m.get(place_id).is_some_and(|v| v != &Value::Bool(false)),
+        _ => false,
+    }
+}
+
 /// Canonical place visibility gate mirroring v1 `game_query.gd:_shown()` (`RC14-5C-01`):
 /// - Places with `hidden == Some(true)` (secret realms) are hidden in BOTH Mortal and Observer modes.
 /// - Non-hidden places are always visible in Observer mode or when no place-knowledge bucket exists.
 /// - In Mortal mode with populated place knowledge, visible iff player is here, owns home here,
-///   or `mortal_knows_place(session, &p.id)` holds.
+///   `player.extras["revealed_places"]` lists it, or `mortal_knows_place(session, &p.id)` holds.
 #[must_use]
 pub(crate) fn is_place_visible(
     p: &sim_data::PlaceRecord,
@@ -445,7 +464,8 @@ pub(crate) fn is_place_visible(
     if let Ok(pid) = sess.player_id.parse::<PersonId>()
         && let Some(player) = db.people.get(pid)
         && (player.location_id.as_deref() == Some(p.id.as_str())
-            || player.home_id.as_deref() == Some(p.id.as_str()))
+            || player.home_id.as_deref() == Some(p.id.as_str())
+            || player_revealed_place(player, &p.id))
     {
         return true;
     }

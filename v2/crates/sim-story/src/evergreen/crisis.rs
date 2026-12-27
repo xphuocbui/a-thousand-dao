@@ -456,6 +456,10 @@ pub fn record_defense_bounty_completed(db: &mut WorldDb, region_id: &str, abs_se
             Some(CYCLE_BEAST_TIDE | "demonic_incursion")
         ) {
             if cyc.get("region_id").and_then(Value::as_str) == Some(region_id)
+                && cyc
+                    .get("expires_season")
+                    .and_then(Value::as_i64)
+                    .is_some_and(|exp| exp > abs_season && new_exp < exp)
                 && let Some(obj) = cyc.as_object_mut()
             {
                 obj.insert("expires_season".to_owned(), json!(new_exp));

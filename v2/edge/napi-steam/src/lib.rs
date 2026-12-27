@@ -98,6 +98,13 @@ pub fn steam_init(app_id: Option<u32>) -> SteamInitResult {
                     reason: Some("steam disabled after repeated panics".to_owned()),
                 };
             }
+            if state.shutdown_pending {
+                return SteamInitResult {
+                    initialized: false,
+                    offline: true,
+                    reason: Some("steam shutdown pending".to_owned()),
+                };
+            }
             if state.client.is_some() || state.callbacks_in_flight {
                 return SteamInitResult {
                     initialized: true,
@@ -687,6 +694,35 @@ mod tests {
         });
         assert!(matches!(lease_client(), Lease::Disabled));
         with_state(|state| state.disabled = false);
+    }
+
+    #[test]
+    fn steam_init_refuses_while_shutdown_pending_until_drain_finishes() {
+        with_state(|state| {
+            state.disabled = false;
+            state.callbacks_in_flight = true;
+            state.shutdown_pending = false;
+        });
+        steam_shutdown();
+        assert!(with_state(|state| state.shutdown_pending));
+        let init = steam_init(Some(480));
+        assert!(!init.initialized);
+        assert!(init.offline);
+        assert!(
+            init.reason
+                .as_deref()
+                .is_some_and(|r| r.contains("shutdown pending"))
+        );
+        with_state(|state| {
+            state.callbacks_in_flight = false;
+            if state.shutdown_pending {
+                state.shutdown_pending = false;
+                drop_client_handles(state);
+            }
+        });
+        assert!(with_state(
+            |state| state.client.is_none() && !state.shutdown_pending
+        ));
     }
 
     #[test]

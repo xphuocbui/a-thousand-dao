@@ -41,10 +41,41 @@ export function buildApplyAdvisorPrepPresetCommand(
   };
 }
 
-/** Filters inventory items down to usable combat-belt pills matching Rust `world_misc.rs:171-189`. */
+/** Builds `world_misc_op("set_prep_choice_preset")` for an effect prep choice (`IC-W16-M1-03`). */
+export function buildSetPrepChoicePresetCommand(
+  effectId: string,
+  value: string,
+): Extract<Command, { readonly kind: "world_misc_op" }> {
+  return {
+    kind: "world_misc_op",
+    op: "set_prep_choice_preset",
+    target_id: effectId.trim(),
+    aux_id: value.trim(),
+    flag: null,
+  };
+}
+
+/** Builds `world_misc_op("set_si_chosen_tag")` for Situational Insight (`IC-W16-M1-03`). */
+export function buildSetSiChosenTagCommand(
+  tag: string,
+): Extract<Command, { readonly kind: "world_misc_op" }> {
+  return {
+    kind: "world_misc_op",
+    op: "set_si_chosen_tag",
+    target_id: tag.trim(),
+    aux_id: null,
+    flag: null,
+  };
+}
+
+/**
+ * Filters inventory items down to usable combat-belt pills matching Rust `world_misc.rs:171-189`
+ * and `IC-W16-M1-03` (`is_combat_pill === true`).
+ */
 export function filterCombatBeltPills<
   T extends Pick<ItemCardDto, "id" | "name" | "kind" | "qty" | "reserved" | "consigned"> & {
     readonly lost?: boolean;
+    readonly is_combat_pill?: boolean;
   },
 >(items: readonly T[]): readonly T[] {
   return items.filter(
@@ -53,7 +84,8 @@ export function filterCombatBeltPills<
       it.qty > 0 &&
       !it.reserved &&
       !it.consigned &&
-      it.lost !== true,
+      it.lost !== true &&
+      it.is_combat_pill === true,
   );
 }
 

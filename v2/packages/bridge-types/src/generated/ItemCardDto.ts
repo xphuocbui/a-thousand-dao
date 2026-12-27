@@ -127,4 +127,8 @@ is_bt: boolean,
 /**
  * Cultivation or crafting tier when applicable.
  */
-tier?: number | null, };
+tier?: number | null, 
+/**
+ * True when this item is a combat belt pill (`IC-W16-M1-03`).
+ */
+is_combat_pill: boolean, };

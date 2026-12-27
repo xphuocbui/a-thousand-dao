@@ -465,10 +465,16 @@ pub fn compile_build_json(k: &Constants, lib: &LibraryData, d: &Value) -> Result
     st.base_m = lib.offence_m(&st.base_x);
     st.bonus_slots = j_i64(d, "bonus_slots", 0) as i32;
     if let Some(v) = d.get("n_body").and_then(Value::as_f64) {
+        if !v.is_finite() || v <= 0.0 {
+            return Err(format!("{who}: n_body must be finite and > 0 (got {v})"));
+        }
         st.has_n_body = true;
         st.n_body = v;
     }
     if let Some(v) = d.get("n_qi").and_then(Value::as_f64) {
+        if !v.is_finite() || v <= 0.0 {
+            return Err(format!("{who}: n_qi must be finite and > 0 (got {v})"));
+        }
         st.has_n_qi = true;
         st.n_qi = v;
     }

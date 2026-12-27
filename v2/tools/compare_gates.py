@@ -102,9 +102,11 @@ def _max_source_mtime(v2_root: pathlib.Path) -> float:
             "apps/desktop/src",
             "apps/desktop/scripts",
             "apps/web/src",
+            "apps/web/public",
             "packages/bridge-types/src",
             "crates",
             "edge",
+            "tests",
         )
     ]
     # RC15-6-29: every packaged `assets/*` subdir (pack-dir.mjs stages all of `assets/`), not just data.

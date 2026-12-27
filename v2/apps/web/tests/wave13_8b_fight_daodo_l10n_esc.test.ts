@@ -96,8 +96,10 @@ describe("Wave 13 8B RC608-P1-29 Escape guard, Fight/DaoDo l10n & LF hygiene", (
     }
 
     const autopsySrc = fs.readFileSync(path.join(WINDOWS_DIR, "fight", "AutopsyPanel.tsx"), "utf8");
-    const l10nMatches = autopsySrc.match(/l10n=\{l10n\}/g) ?? [];
-    assert.equal(l10nMatches.length, 2, "both BreakdownTable instances must pass l10n");
+    const allBreakdowns = autopsySrc.match(/<BreakdownTable\b[^>]*>/g) ?? [];
+    const l10nMatches = autopsySrc.match(/<BreakdownTable\b[^>]*\bl10n=\{(?:l10n|autopsyL10n)\}/g) ?? [];
+    assert.ok(allBreakdowns.length >= 1, "AutopsyPanel must render BreakdownTable on Tab 2");
+    assert.equal(l10nMatches.length, allBreakdowns.length, "every BreakdownTable instance must pass l10n");
     assert.ok(autopsySrc.includes("disabled={locked || busy}"));
 
     const artIconRaw = fs.readFileSync(path.join(WINDOWS_DIR, "fight", "art_icon_set.ts"), "utf8");

@@ -163,7 +163,8 @@ describe("U05 — Character Portraits Manifest, Determinism, Aging & Realm Apert
         { person_id: "c2", name: baseP1, age: 70, lifespan_max: 100, realm_index: 1, sect_id: null, sect_name: null },
         manifest,
       );
-      assert.equal(midUrl, `/assets/portraits/cast/${baseP1}__p1.webp`);
+      assert.equal(midUrl, `/assets/portraits/cast/${baseP1}.webp`);
+      assert.equal(fs.existsSync(assetUrlToDisk(midUrl!)), true);
     }
 
     // Sect attire & explicit res:// path normalization + null-manifest safe fallback.

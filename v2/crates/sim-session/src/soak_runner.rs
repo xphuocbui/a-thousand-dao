@@ -9,23 +9,22 @@ mod soak_runner_eval;
 #[path = "soak_runner_ratings.rs"]
 mod soak_runner_ratings;
 
-use soak_runner_eval::measure_ttd2_decode_s;
 pub use soak_runner_eval::{
     HeadlineStats, aggregate_soak_reports, apply_checkpoint_load_timing, collect_name_tokens,
     compute_arc_timeout_pct, compute_headline_stats, compute_headline_stats_masked,
-    evaluate_35_checks,
+    compute_headline_stats_with_masked_stems, evaluate_35_checks, mask_entity_phrases,
 };
+use soak_runner_eval::{measure_save_utf8_bytes, measure_ttd2_decode_s};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sim_api::FrontendBlock;
 use sim_core::{PersonId, SimResult};
 use sim_data::GameData;
-use sim_world::rating_bg_compile::run_season_batch;
 
 use crate::host::SimHost;
 use crate::save::SaveMeta;
@@ -34,7 +33,10 @@ use crate::soak_runner_metrics::{
     HeadlineBufs, check_prose_hygiene_en, check_prose_hygiene_vi, collect_vi_en_events,
     compute_cast_memory_stats, compute_cast_pacing_stats, count_great_sects, count_permanent_ruins,
     count_relationship_violations, great_sect_set, living_realm_counts, living_realm_ids,
-    measure_annual_series_bytes, measure_save_utf8_bytes, min_pool_cover_seasons, read_active_era,
+    measure_annual_series_bytes, min_pool_cover_seasons, read_active_era,
+};
+pub use crate::soak_runner_metrics::{
+    compute_cast_pacing_stats as cast_pacing_stats, line_clean as is_prose_line_clean,
 };
 use crate::worldgen::{WORLD_START_YEAR, WorldGenOptions, generate_world};
 
@@ -291,8 +293,8 @@ pub fn run_seed_soak(
     gd: Arc<GameData>,
     seed: u64,
     cfg: &SoakConfig,
-    ref_fighters_json: Option<&Value>,
-    rankings_json: Option<&Value>,
+    _ref_fighters_json: Option<&Value>,
+    _rankings_json: Option<&Value>,
 ) -> SimResult<(SeedSoakReport, Vec<u8>)> {
     let opts = WorldGenOptions {
         observer_start: true,
@@ -305,6 +307,9 @@ pub fn run_seed_soak(
     // RC15-5B-02 (`IC-W15-M3-INT-04`): install the fresh session BEFORE the ticker hydrates.
     host.session = session;
     host.install_world_state(WORLD_START_YEAR, 0, seed, rng_state, db, true);
+    let ratings_mode = cfg.ratings_mode.as_str();
+    // RC16-5B-07: honor `ratings_mode == "off"` inside the live ticker so 0 rating work runs.
+    host.ticker_rt.suppress_live_ratings = ratings_mode == "off";
     let spy = gd
         .cultivation_realms_meta
         .sections
@@ -315,7 +320,6 @@ pub fn run_seed_soak(
         .and_then(|v| u32::try_from(v.max(1)).ok())
         .unwrap_or(4);
     let window_seasons = spy.saturating_mul(50).max(1);
-    let mut cached_graphs = soak_runner_ratings::SoakGraphCache::build(&gd, host.db());
 
     let mut max_abs_gap = 0.0_f64;
     let mut audit_violations = 0usize;
@@ -337,7 +341,7 @@ pub fn run_seed_soak(
         era_seen.insert(prev_era.clone());
     }
     let mut prev_great_sects = great_sect_set(host.db());
-    let mut great_power_shifts = 0usize;
+    let mut great_power_shifts_fallback = 0usize;
     let mut bufs = HeadlineBufs::new();
     let mut auto_pause_by_window: BTreeMap<u32, usize> = BTreeMap::new();
     let mut auto_pause_total = 0usize;
@@ -361,18 +365,14 @@ pub fn run_seed_soak(
     if watched_ids.is_empty() {
         watched_ids.extend(cast_ids.iter().copied().take(16));
     }
+    let mut all_watched_ids: Vec<PersonId> = watched_ids.clone();
+    // RC16-5B-05: mark `watched_ids` on `PersonRecord.observer_watched` and `w_observer_state`.
+    sync_soak_watchlist(&mut host, &watched_ids, &prev_great_sects);
 
-    let ratings_mode = cfg.ratings_mode.as_str();
-    let ratings_stride = if ratings_mode == "full" { 20 } else { 40 };
-    // Scale sample cap honestly with requested `ratings_budget` (no hardcoded `.min(240)`).
-    let ratings_sample_cap = if ratings_mode == "full" {
-        cfg.ratings_budget.max(1) as usize
-    } else {
-        (cfg.ratings_budget as usize).clamp(64, 240)
-    };
     let mut ratings_batches_run = 0usize;
     let mut ratings_fighters_rated = 0usize;
-    let mut ratings_errors = 0usize;
+    let ratings_errors = 0usize;
+    let mut last_live_rating_season = i64::MIN;
     let mut ratings_hasher = Sha256::new();
     let mut max_checkpoint_utf8_mib = 0.0_f64;
 
@@ -388,6 +388,34 @@ pub fn run_seed_soak(
         let out = host.step_with_observer(true, "observer", None);
         seasons_run += 1;
         let win_idx = step / window_seasons;
+
+        // RC16-5B-05 & RC16-5B-10: drive auto-pause counts from live `observer_pause_events`.
+        if !out.observer_pause_events.is_empty() {
+            let n_pauses = out.observer_pause_events.len();
+            auto_pause_total += n_pauses;
+            *auto_pause_by_window.entry(win_idx).or_insert(0) += n_pauses;
+        }
+
+        // RC16-5B-07: record real live ticker rating batches (zero duplicate discarded run).
+        if ratings_mode != "off" {
+            let rp = &host.session.rating_pending;
+            if rp.season > last_live_rating_season
+                && (!rp.panels.is_empty() || rp.panel_fights > 0 || rp.pair_fights > 0)
+            {
+                last_live_rating_season = rp.season;
+                ratings_batches_run += 1;
+                ratings_fighters_rated += rp.panels.len();
+                ratings_hasher.update(rp.season.to_le_bytes());
+                ratings_hasher.update(rp.panel_fights.to_le_bytes());
+                ratings_hasher.update(rp.pair_fights.to_le_bytes());
+                for p in &rp.panels {
+                    ratings_hasher.update(p.id.as_bytes());
+                    ratings_hasher.update(p.realm.to_le_bytes());
+                    ratings_hasher.update(p.sig.as_bytes());
+                    ratings_hasher.update(p.panels_before.to_le_bytes());
+                }
+            }
+        }
 
         let gap_abs = out.money_gap.abs();
         if gap_abs > max_abs_gap {
@@ -415,9 +443,7 @@ pub fn run_seed_soak(
         }
         let shifts = gs.symmetric_difference(&prev_great_sects).count();
         if shifts > 0 {
-            great_power_shifts += shifts;
-            auto_pause_total += shifts;
-            *auto_pause_by_window.entry(win_idx).or_insert(0) += shifts;
+            great_power_shifts_fallback += shifts;
             prev_great_sects = gs;
         }
 
@@ -431,8 +457,6 @@ pub fn run_seed_soak(
             }
             era_start_year = out.year;
             era_transitions += 1;
-            auto_pause_total += 1;
-            *auto_pause_by_window.entry(win_idx).or_insert(0) += 1;
             if out.year >= 1350 {
                 era_post_1350 += 1;
             }
@@ -440,62 +464,29 @@ pub fn run_seed_soak(
             prev_era = cur_era;
         }
 
-        // RC5B-P2-05: sample `ht_turnover` every season so intra-year HT churn is never missed.
-        let cur_ht = living_realm_ids(host.db(), 4);
-        let died_n = prev_ht.difference(&cur_ht).count();
-        let ascended_n = cur_ht.difference(&prev_ht).count();
-        let turn = died_n + ascended_n;
-        if turn > 0 {
-            // RC15-5B-30: auto-pause counts deaths AND ascensions (sum, not max).
-            let pause_n = turn;
-            ht_turnover += turn;
-            if pause_n > 0 {
-                auto_pause_total += pause_n;
-                *auto_pause_by_window.entry(win_idx).or_insert(0) += pause_n;
-            }
-            prev_ht = cur_ht;
-        }
-
         let next_ev_id = host.db().events.next_id();
-        if next_ev_id > seen_event_id {
-            let war_pauses = collect_vi_en_events(host.db(), seen_event_id, next_ev_id, &mut bufs);
-            if war_pauses > 0 {
-                auto_pause_total += war_pauses;
-                *auto_pause_by_window.entry(win_idx).or_insert(0) += war_pauses;
-            }
+        let ev_ht_exits = if next_ev_id > seen_event_id {
+            let n = collect_vi_en_events(host.db(), seen_event_id, next_ev_id, &mut bufs);
             seen_event_id = next_ev_id;
-        }
+            n
+        } else {
+            0
+        };
 
-        // Rate REAL living `WorldDb` fighters compiled via `compile_person_profile_with_env`.
-        if ratings_mode != "off" && !gd.realms.is_empty() && step % ratings_stride == 0 {
-            match soak_runner_ratings::build_ratings_batch_from_db_cached(
-                host.db(),
-                &gd,
-                Some(&mut cached_graphs),
-                ref_fighters_json,
-                rankings_json,
-                soak_runner_ratings::RatingsBatchOpts {
-                    budget_cap: cfg.ratings_budget,
-                    sample_limit: ratings_sample_cap,
-                    full_ladder: true,
-                },
-            ) {
-                Ok((mut batch, _)) => {
-                    batch.season = i64::from(step + 1);
-                    batch.game_seed = seed as i64;
-                    let res = run_season_batch(&batch);
-                    // RC15-5B-24: count panels the batch really completed (never discard `res`).
-                    let rated_n = res.panel_outputs.iter().filter(|o| o.completed).count();
-                    ratings_batches_run += 1;
-                    ratings_fighters_rated += rated_n;
-                    ratings_hasher.update(res.digest_hex.as_bytes());
-                    ratings_hasher.update(b"\n");
-                }
-                Err(_) => {
-                    ratings_errors += 1;
-                }
-            }
-        }
+        // RC16-5B-05: count ONLY Realm-4 exits (`prev_ht - cur_ht` / `ht_fallen` / `ht_ascended`),
+        // NEVER promotions into Realm 4 (`phase4_gate2_soak.gd:7144-7150`).
+        let cur_ht = living_realm_ids(host.db(), 4);
+        let exited_ht = prev_ht.difference(&cur_ht).count();
+        ht_turnover += exited_ht.max(ev_ht_exits);
+        prev_ht = cur_ht;
+
+        // Auto-refill dead watched NPCs so pacing and auto-pause remain active across centuries.
+        refill_dead_watched(
+            &mut host,
+            &mut watched_ids,
+            &mut all_watched_ids,
+            &prev_great_sects,
+        );
 
         if (step + 1) % check_interval == 0 || step + 1 == cfg.seasons {
             let utf8_bytes = measure_save_utf8_bytes(host.db(), host.session());
@@ -505,6 +496,19 @@ pub fn run_seed_soak(
             }
         }
     }
+
+    // RC16-5B-05: read authoritative `great_power_shifts` from `w_world_ledgers["great_powers"]["history"]`.
+    let great_power_shifts = host
+        .db()
+        .world
+        .w_world_ledgers
+        .as_ref()
+        .and_then(|wl| wl.get("great_powers"))
+        .and_then(|gp| gp.get("history"))
+        .and_then(Value::as_array)
+        .map(|arr| arr.len())
+        .filter(|&n| n > 0)
+        .unwrap_or(great_power_shifts_fallback);
 
     if pool_min_cover == f64::MAX {
         pool_min_cover = 0.0;
@@ -560,10 +564,9 @@ pub fn run_seed_soak(
     let (all_cast_p50_yr, all_cast_p95_yr) =
         compute_cast_pacing_stats(host.db(), &cast_ids, end_year);
     let (watched_cast_p50_yr, watched_cast_p95_yr) =
-        compute_cast_pacing_stats(host.db(), &watched_ids, end_year);
-    let name_tokens = collect_name_tokens(host.db());
-    let hs_en = compute_headline_stats_masked(&bufs.en, &name_tokens);
-    let hs_vi = compute_headline_stats_masked(&bufs.vi, &name_tokens);
+        compute_cast_pacing_stats(host.db(), &all_watched_ids, end_year);
+    let hs_en = compute_headline_stats_with_masked_stems(&bufs.en, &bufs.en_masked);
+    let hs_vi = compute_headline_stats_with_masked_stems(&bufs.vi, &bufs.vi_masked);
     let (war_ended_in_top50, war_decl_repeat_max) =
         bufs.top50_war_stats(end_year, seasons_run, spy);
     let living_by_realm_end = living_realm_counts(host.db());
@@ -650,4 +653,73 @@ pub fn run_seed_soak(
     };
     report.checks = evaluate_35_checks(&report, prose_en, prose_vi);
     Ok((report, archive))
+}
+
+fn sync_soak_watchlist(host: &mut SimHost, watched_ids: &[PersonId], great_sects: &BTreeSet<u32>) {
+    for &pid in watched_ids {
+        if let Some(p) = host.db.people.get_mut(pid) {
+            p.observer_watched = Some(true);
+        }
+    }
+    let obs = host
+        .db
+        .world
+        .w_observer_state
+        .get_or_insert_with(sim_core::OrdMap::new);
+    let npcs: Vec<Value> = watched_ids
+        .iter()
+        .map(|pid| Value::String(pid.to_string()))
+        .collect();
+    let sects: Vec<Value> = great_sects
+        .iter()
+        .map(|&sid| Value::String(format!("s{sid}")))
+        .collect();
+    obs.insert("watchlist_npcs".to_owned(), Value::Array(npcs));
+    obs.insert("watchlist_sects".to_owned(), Value::Array(sects));
+    obs.insert("auto_pause_active".to_owned(), json!(true));
+}
+
+fn refill_dead_watched(
+    host: &mut SimHost,
+    watched_ids: &mut Vec<PersonId>,
+    all_watched_ids: &mut Vec<PersonId>,
+    great_sects: &BTreeSet<u32>,
+) {
+    let before_len = watched_ids.len();
+    watched_ids.retain(|&pid| host.db.people.get(pid).is_some_and(|p| p.alive));
+    if watched_ids.len() == before_len && watched_ids.len() >= 16 {
+        return;
+    }
+    let mut changed = watched_ids.len() != before_len;
+    if watched_ids.len() < 16 {
+        let mut cands: Vec<PersonId> = host
+            .db
+            .living()
+            .iter()
+            .copied()
+            .filter(|&pid| {
+                !watched_ids.contains(&pid)
+                    && host.db.people.get(pid).is_some_and(|p| {
+                        !p.is_beast && (p.realm_index >= 3 || p.cast_key.is_some())
+                    })
+            })
+            .collect();
+        cands.sort_by_key(|&pid| {
+            let r = host.db.people.get(pid).map_or(0, |p| p.realm_index);
+            (std::cmp::Reverse(r), pid.as_u32())
+        });
+        for pid in cands {
+            if watched_ids.len() >= 16 {
+                break;
+            }
+            watched_ids.push(pid);
+            if !all_watched_ids.contains(&pid) {
+                all_watched_ids.push(pid);
+            }
+            changed = true;
+        }
+    }
+    if changed {
+        sync_soak_watchlist(host, watched_ids, great_sects);
+    }
 }

@@ -41,17 +41,18 @@ const ARCHIVED_EVENT_DATA_KEYS: &[&str] = &[
 ];
 
 /// Transient Spring S11 watch-retained telemetry snapshot (`RC3B-P3-01`: never persisted into `db.world.extras`).
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct WatchRetainedSnapshot {
     pub year: i32,
     pub news_keep_years: i64,
     pub agency_keep_years: i64,
     pub retain_full_years: i64,
     pub events_count: usize,
+    pub retained_dead_strangers: Vec<String>,
 }
 
 /// Computes the transient Spring S11 watch-retained snapshot without mutating persisted `db.world.extras`
-/// (`world_ticker.gd:2595-2656`, `RC3B-P3-01`).
+/// (`world_ticker.gd:2595-2656`, `RC3B-P3-01`, `RC16-3B-P1-07`).
 #[must_use]
 pub fn record_s11_watch_retained(
     db: &WorldDb,
@@ -61,12 +62,35 @@ pub fn record_s11_watch_retained(
     agency_keep_years: i64,
     retain_full_years: i64,
 ) -> WatchRetainedSnapshot {
+    let mut retained_dead_strangers = Vec::new();
+    if !crate::pruning::is_readonly_observer_mode(db) && retain_full_years > 0 {
+        let watched = super::collect_watched_ids(db);
+        let cur_y = i64::from(year);
+        for (pid, p) in db.people.iter() {
+            if p.alive || p.compacted == Some(true) || p.cast_compacted == Some(true) || p.is_player
+            {
+                continue;
+            }
+            let dy = p
+                .death_year
+                .or_else(|| p.extras.get("died_year").and_then(Value::as_i64));
+            if dy.is_none_or(|y| cur_y - y <= retain_full_years) {
+                continue;
+            }
+            let ps = pid.to_string();
+            if p.observer_watched == Some(true) || watched.contains(&ps) {
+                retained_dead_strangers.push(ps);
+            }
+        }
+        retained_dead_strangers.sort();
+    }
     WatchRetainedSnapshot {
         year,
         news_keep_years,
         agency_keep_years,
         retain_full_years,
         events_count: db.events.len(),
+        retained_dead_strangers,
     }
 }
 

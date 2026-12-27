@@ -6,6 +6,7 @@
  * Every path is verified against `assets/audio/` on disk — zero 404 URLs.
  */
 
+import type { AudioCue } from "@ttd/bridge-types";
 import { DEFAULT_AUDIO_ASSET_PREFIX, normalizeAssetUrl } from "./audio_types.js";
 
 /** All 5 ambience pools mapped strictly to verified `.ogg` files on disk. */
@@ -262,6 +263,22 @@ export function playGameSfx(cue: GameSfxCueKey | string, opts?: PlayCueOptions):
     return false;
   }
   return activeHandler.playSfx(id, opts);
+}
+
+/** Dispatches backend `Reply.audio_cues` entries (`IC-W16-M1-12`) to `playUiCue` / `playGameSfx`. */
+export function dispatchReplyAudioCues(cues: readonly AudioCue[] | null | undefined): number {
+  if (cues === null || cues === undefined || cues.length === 0) {
+    return 0;
+  }
+  let played = 0;
+  for (const cue of cues) {
+    if (cue.kind === "ui_click") {
+      if (playUiCue(cue.cue_id)) played += 1;
+    } else if (cue.kind === "sfx") {
+      if (playGameSfx(cue.cue_id)) played += 1;
+    }
+  }
+  return played;
 }
 
 /** Dispatches a decoupled `ttd:audio-ui` CustomEvent on `window` when available. */

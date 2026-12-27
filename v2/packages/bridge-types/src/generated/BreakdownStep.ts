@@ -16,7 +16,7 @@ value: number,
 /**
  * Optional detail key (for example source item or dao node).
  */
-source_key: string | null, 
+source_key?: string | null, 
 /**
  * Operation applied by this step.
  */
@@ -24,24 +24,24 @@ op: BreakdownOp,
 /**
  * Running total immediately after applying this step.
  */
-after: number | null, 
+after?: number | null, 
 /**
  * Original percentage passed to [`Breakdown::add_pct`], when applicable.
  */
-pct: number | null, 
+pct?: number | null, 
 /**
  * Lower clamp bound when `op` is [`BreakdownOp::Clamp`] (`None` = unbounded below).
  */
-lo: number | null, 
+lo?: number | null, 
 /**
  * Upper clamp bound when `op` is [`BreakdownOp::Clamp`] (`None` = unbounded above).
  */
-hi: number | null, 
+hi?: number | null, 
 /**
  * Bound classification (`"floor"`, `"ceil"`, `"range"` or custom tag).
  */
-bound_kind: string | null, 
+bound_kind?: string | null, 
 /**
  * Which bound actually clamped the value (`"floor"` or `"ceil"`).
  */
-clamped_side: string | null, };
+clamped_side?: string | null, };

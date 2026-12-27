@@ -334,13 +334,21 @@ pub(crate) fn validate_msgpack_strict(bytes: &[u8], max_depth: usize) -> SimResu
 }
 
 /// Validates unauthenticated `SaveMeta` header fields against the authenticated world payload
-/// (`IC-W15-M3-02`, preserving legacy `meta.year == 0` headers).
+/// (`IC-W15-M3-02`, preserving legacy `meta.year == 0` headers) and enforces `season <= 3`.
 pub(crate) fn verify_world_save_meta(
     meta: &SaveMeta,
     year: i32,
     season: u32,
     seed: u64,
 ) -> SimResult<()> {
+    if season > 3 || meta.season > 3 {
+        return Err(SimError::SaveCorrupt {
+            reason: format!(
+                "out-of-range save season: meta.season={}, payload.season={season} (expected 0..=3)",
+                meta.season
+            ),
+        });
+    }
     let meta_seed = parse_godot_u64(&meta.seed);
     let year_ok = meta.year == 0 || meta.year == year;
     if meta.season != season || meta_seed != Some(seed) || !year_ok {
@@ -348,6 +356,32 @@ pub(crate) fn verify_world_save_meta(
             reason: format!(
                 "SaveMeta header mismatch: meta(year={}, season={}, seed='{}') != payload(year={year}, season={season}, seed={seed})",
                 meta.year, meta.season, meta.seed
+            ),
+        });
+    }
+    Ok(())
+}
+
+/// Verifies that `session.{year,season}` are in bounds (`0..=3`) and match the world payload clock.
+pub(crate) fn verify_session_clock_parity(
+    session: &SessionState,
+    year: i32,
+    season: u32,
+) -> SimResult<()> {
+    if season > 3 || !(0..=3).contains(&session.season) {
+        return Err(SimError::SaveCorrupt {
+            reason: format!(
+                "out-of-range season: payload.season={season}, session.season={}",
+                session.season
+            ),
+        });
+    }
+    let year_matches = (session.year == 0 && year == 0) || session.year == i64::from(year);
+    if !year_matches || session.season != i64::from(season) {
+        return Err(SimError::SaveCorrupt {
+            reason: format!(
+                "session clock mismatch: session(year={}, season={}) != payload(year={year}, season={season})",
+                session.year, session.season
             ),
         });
     }

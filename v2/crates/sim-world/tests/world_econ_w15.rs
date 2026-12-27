@@ -463,7 +463,12 @@ fn rc15_3a_p1_03_consigned_fee_self_sub_accounting() {
 #[test]
 fn rc15_3a_p1_04_crafted_military_shares_fill_throttling_and_plan_ref() {
     let (mut db, _p, s1, cfg) = econ_setup(false, 0.0);
-    let half = 25.0 / cfg.crafted.ps.max(0.1);
+    // `RC18-3A-03`: `artifact2` maps to Luyện Khí (`rl 0`), so seed a `realm_index = 0` cultivator.
+    put_person(&mut db, "p9", 0, "l1");
+    let tal2_mu = sim_world::economy::goods::goods_catalogue()
+        .map_or(1.0, |c| c.crafted_mu("talisman2"))
+        .max(0.1);
+    let half = 25.0 / (cfg.crafted.ps.max(0.1) * tal2_mu);
     for (cid, kind, s) in [
         ("herb1", "herb", half),
         ("herb3", "herb", 200.0),
@@ -509,7 +514,11 @@ fn rc15_3a_p1_05_formula_e_shortage_recovery_respects_delta() {
         2.4
     ));
     let pill_p = f64_at(mkf(&db, "mk:s1", "crafted"), &["pill2", "p"]);
-    assert!(near(pill_p, 2.5 / 1.15));
+    // `RC16-3A-P3-03` quantizes persisted market prices to 4 decimals (`round(2.5 / 1.15 * 1e4) / 1e4 = 2.1739`).
+    assert!(near(
+        pill_p,
+        ((2.5 / 1.15) * 10_000.0_f64).round() / 10_000.0
+    ));
 }
 
 #[test]

@@ -15,9 +15,9 @@ import type {
   WireRequest,
 } from "@ttd/bridge-types";
 import type { PortGameClient } from "../../../client/port_protocol.js";
-import type { DaoDoScene } from "../../../render/dao_do/dao_scene.js";
+import type { DaoCanvasBindOptions, DaoDoScene } from "../../../render/dao_do/dao_scene.js";
 import { MAX_PROJECTED_LABELS } from "../../../render/dao_do/dao_scene.js";
-import { NODE_KIND_KEYSTONE, NODE_KIND_START, type ProjectedNodeLabel } from "../../../render/dao_do/types.js";
+import { NODE_KIND_KEYSTONE, NODE_KIND_START, type GraphScenePayload, type ProjectedNodeLabel } from "../../../render/dao_do/types.js";
 import type { ResourceScope } from "../../../render/resource_scope.js";
 import type { WebGLHost } from "../../../render/webgl_host.js";
 import {
@@ -42,7 +42,7 @@ export function applyProjectedLabelsToPool(
     el.style.display = "block";
     el.style.transform = `translate(${item.screenX + 10}px, ${item.screenY - 9}px)`;
     el.textContent = item.text;
-    el.className = item.isSelected
+    const baseClass = item.isSelected
       ? "dao-node-label dao-node-label-selected"
       : item.isMatch
         ? "dao-node-label dao-node-label-match"
@@ -51,6 +51,7 @@ export function applyProjectedLabelsToPool(
           : item.kindCode === NODE_KIND_KEYSTONE
             ? "dao-node-label dao-node-label-keystone"
             : "dao-node-label";
+    el.className = item.isAmbient === true ? `${baseClass} dao-node-label-ambient` : baseClass;
   }
 }
 
@@ -61,13 +62,48 @@ export function readDaoWireLocale(fallback: Locale): Locale {
   return raw === "vi" || raw === "zh_CN" || raw === "en_PSEUDO" ? raw : "en";
 }
 
-type DaoDoSceneWithInteractive = DaoDoScene & {
+type DaoDoSceneWithOptions = DaoDoScene & {
   bindCanvasEvents(
     canvas: HTMLCanvasElement,
     scope: ResourceScope,
-    isInteractive?: () => boolean,
+    optsOrIsInteractive?: (() => boolean) | DaoCanvasBindOptions,
   ): void;
 };
+
+/** Picks the nearest graph node in direction `(dx, dy)` from `fromRawId` (`IC-W17-M4-INT-01`). */
+export function findDirectionalNeighborNode(
+  payload: Pick<GraphScenePayload, "rawIds" | "denseByRaw" | "posX" | "posY"> | null,
+  fromRawId: number | null,
+  dx: number,
+  dy: number,
+): number | null {
+  if (payload === null || payload.rawIds.length === 0) return null;
+  const dirLen = Math.hypot(dx, dy);
+  if (dirLen === 0) return null;
+  const ux = dx / dirLen;
+  const uy = dy / dirLen;
+  const startDense = fromRawId !== null ? payload.denseByRaw.get(fromRawId) : undefined;
+  if (startDense === undefined) return payload.rawIds[0] ?? null;
+  const ox = payload.posX[startDense] ?? 0;
+  const oy = payload.posY[startDense] ?? 0;
+  let bestRawId: number | null = null;
+  let bestScore = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < payload.rawIds.length; i += 1) {
+    if (i === startDense) continue;
+    const vx = (payload.posX[i] ?? 0) - ox;
+    const vy = (payload.posY[i] ?? 0) - oy;
+    const dist = Math.hypot(vx, vy);
+    if (dist < 1e-4) continue;
+    const dot = (vx * ux + vy * uy) / dist;
+    if (dot < 0.35) continue;
+    const score = dist / Math.max(0.35, dot * dot);
+    if (score < bestScore) {
+      bestScore = score;
+      bestRawId = payload.rawIds[i] ?? null;
+    }
+  }
+  return bestRawId;
+}
 
 /** Reads `has_pending_glimpse` from typed `DaoDoView`. */
 export function readPendingGlimpse(state: DaoDoView | null): boolean {
@@ -211,14 +247,14 @@ export async function fetchPlayerRootElements(
   }
 }
 
-/** Forwards optional `isInteractive` gate to `DaoDoScene.bindCanvasEvents` cleanly across lanes. */
+/** Forwards interactive gate & keyboard navigation callbacks to `DaoDoScene.bindCanvasEvents` (`IC-W17-M4-INT-01`). */
 export function bindDaoSceneEvents(
   scene: DaoDoScene,
   canvas: HTMLCanvasElement,
   scope: ResourceScope,
-  isInteractive: () => boolean,
+  optsOrIsInteractive: (() => boolean) | DaoCanvasBindOptions,
 ): void {
-  (scene as DaoDoSceneWithInteractive).bindCanvasEvents(canvas, scope, isInteractive);
+  (scene as DaoDoSceneWithOptions).bindCanvasEvents(canvas, scope, optsOrIsInteractive);
 }
 
 /**
@@ -235,12 +271,12 @@ export function scheduleMapRemountIfIdle(webglHost: WebGLHost): void {
   });
 }
 
+/** CSS selector for modal overlays that block Dao Do canvas interaction (excludes non-modal drawers like `GodModeDrawer`). */
+export const DAO_MODAL_BLOCKER_SELECTOR =
+  '[role="dialog"]:not([aria-modal="false"]):not([data-testid="dao-mastery-popover"]):not([data-testid="way-glimpse-modal"]), [role="alertdialog"], [data-testid="settings-modal"], [data-testid="overlay-game_menu"], [data-testid="overlay-event_modal"]';
+
 /** Returns true when a blocking overlay/dialog is open above Dao Do. */
 export function hasBlockingDaoOverlay(): boolean {
   if (typeof document === "undefined") return false;
-  return (
-    document.querySelector(
-      '[role="dialog"]:not([data-testid="dao-mastery-popover"]):not([data-testid="way-glimpse-modal"]), [role="alertdialog"], [data-testid="settings-modal"], [data-testid="overlay-game_menu"], [data-testid="overlay-event_modal"]',
-    ) !== null
-  );
+  return document.querySelector(DAO_MODAL_BLOCKER_SELECTOR) !== null;
 }

@@ -561,7 +561,10 @@ fn rc15_4a_p1_07_dead_npc_mercy_rejected_and_charge_routes_to_pool() -> Res {
     )?;
     assert!(r1.ok && r2.ok);
     assert!((db.ledger.balance(&Holder::Player) - 230.0).abs() < 1e-9);
-    assert!((db.ledger.balance(&pool) - 570.0).abs() < 1e-9);
+    // Under RC16-4A-P1-06 (oracle `money_ledger.gd:446-456`), charges to fallen sects or dead
+    // `"other_purse"` burn cleanly without crediting an unrelated market pool or dead holder.
+    assert!((db.ledger.balance(&pool) - 500.0).abs() < 1e-9);
+    assert!((db.ledger.balance(&Holder::Npc(pid(2)))).abs() < 1e-9);
     assert!(db.ledger_gap().abs() < 1e-5);
     Ok(())
 }

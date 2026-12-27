@@ -117,6 +117,7 @@ function makeTie(overrides: Record<string, unknown> = {}) {
     debt_strength: 25,
     alive: true,
     co_residing: false,
+    colocated: true,
     target_age: 28,
     is_disciple: false,
     ...overrides,
@@ -227,13 +228,14 @@ describe("Wave 14 8C mandatory P1 regressions (11/11)", () => {
 
   it("RC8C-P1-05 (W13-E2E-03): character_finder_discards_stale_fetch_and_exposes_loading_query_attrs", () => {
     const finderSrc = fs.readFileSync(path.join(WIN_DIR, "character_finder/route.tsx"), "utf8");
+    const finderHeaderSrc = fs.readFileSync(path.join(WIN_DIR, "character_finder/FinderHeader.tsx"), "utf8");
     assert.ok(finderSrc.includes("useWindowRuntimeEpoch()"));
     assert.ok(finderSrc.includes("requestEpochRef"));
     assert.ok(finderSrc.includes("requestEpochRef.current !== expectedEpoch"));
     assert.ok(finderSrc.includes("`${worldResetEpoch}:"));
-    assert.ok(finderSrc.includes('data-loading={loading ? "true" : "false"}'));
-    assert.ok(finderSrc.includes("data-query={foldedQuery}"));
-    assert.ok(finderSrc.includes('loading ? "…" : total.toLocaleString("en-US")'));
+    assert.ok(finderHeaderSrc.includes('data-loading={loading ? "true" : "false"}'));
+    assert.ok(finderHeaderSrc.includes("data-query={foldedQuery}"));
+    assert.ok(finderHeaderSrc.includes('loading ? "…" : total.toLocaleString("en-US")'));
     assert.ok(!finderSrc.includes("setTotal(0);"), "must not setTotal(0) mid-fetch");
     assert.ok(finderSrc.includes("`${idx}:${row.person_id}`"));
 
@@ -249,10 +251,10 @@ describe("Wave 14 8C mandatory P1 regressions (11/11)", () => {
     const cardsSrc = fs.readFileSync(path.join(WIN_DIR, "quests/QuestCards.tsx"), "utf8");
     const routeSrc = fs.readFileSync(path.join(WIN_DIR, "quests/route.tsx"), "utf8");
     assert.ok(cardsSrc.includes("current_stage_kind"));
-    assert.ok(cardsSrc.includes('"Work Mission (1s)"'));
+    assert.ok(cardsSrc.includes('"Work Mission (1 season)"'));
     assert.ok(cardsSrc.includes("btn-quest-mission-"));
     assert.ok(routeSrc.includes('"accept" | "stage" | "mission" | "deliver" | "abandon"'));
-    assert.ok(routeSrc.includes('onMission={(id) => void runQuestAction(id, "mission")}'));
+    assert.ok(routeSrc.includes('onMission={(id) => void runQuestAction(id, "mission", q.title)}'));
   });
 
   it("RC8C-P1-07: sect_treasury_shop_matches_rust_pavilion_manual_quote_and_standing_gate", () => {
@@ -409,7 +411,7 @@ describe("Wave 14 8C P2 & P3 invariants", () => {
     assert.ok(detailSrc.includes("disabled={busy || outOfStock"));
 
     const netSrc = fs.readFileSync(path.join(WIN_DIR, "market/MarketNetworkTabs.tsx"), "utf8");
-    assert.ok(netSrc.includes("busyCmd || !isAtMarketHere || (claimBoxCount !== undefined && claimBoxCount <= 0)"));
+    assert.ok(netSrc.includes("busyCmd || !canClaimHere || (claimBoxCount !== undefined && claimBoxCount <= 0)"));
   });
 
   it("RC8C-P2-05, P2-06, P3-04: Auction consign_eligible, Barter uncapped player boot & peer age", () => {

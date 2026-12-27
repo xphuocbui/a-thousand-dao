@@ -424,6 +424,7 @@ describe("U13 Đạo Đồ read-only guard, async gate, glimpse & benchmark cont
       glimpse_offers: [],
       has_pending_glimpse: false,
       pending_glimpse_way_id: null,
+      pending_glimpse_rerolls_used: 0,
       build_deltas: [],
       topology_loaded: true,
       capabilities: [],
@@ -537,7 +538,7 @@ describe("U13 Shipped Dao data & Mastery/SideTree/Way TSX contracts", () => {
     assert.ok(masterySrc.includes("m.cluster_id !== clusterId && m.active_mastery_id !== null"));
     assert.ok(masterySrc.includes("takenGlobally.add(m.active_mastery_id)"));
     assert.ok(masterySrc.includes("disabled={busy || isCurrent || isTakenOther || clusterLocked}"));
-    assert.ok(masterySrc.includes("shouldIgnoreWindowEscape(ev)"));
+    assert.ok(masterySrc.includes("useFullScreenEscUnwind("));
 
     const sideSrc = readWin("dao_do", "SideTreePanel.tsx");
     assert.ok(sideSrc.includes("Equip a technique or artifact with a side-tree to allocate ranks."));

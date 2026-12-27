@@ -83,7 +83,7 @@ fn turn(host: &mut SimHost, verb: &str, target: &str) -> String {
     }
 }
 fn mint(h: &mut SimHost, who: &Holder, lt: f64) {
-    let _ = (h.db_mut().ledger).mint(who, lt, &MoneyCause::Custom(String::new()));
+    let _ = (h.db_mut().ledger).mint(who, lt, &MoneyCause::Custom("test".to_owned()));
 }
 fn clock(h: &SimHost) -> i64 {
     i64::from(h.year()) * 4 + i64::from(h.season())
@@ -324,11 +324,16 @@ fn world_structure_sects_routes_headcounts_and_relics() -> Res {
     };
     let (all, cast) = (heads(&db, false), heads(&db, true));
     let targets = realm_targets(5_000, &weights);
-    // v2 fills to a fixed 5,050 living rows (beasts included), a handful above v1's exact T_r.
+    // RC16-5B-20: v2 fills living humans (excluding 44 authored beasts) to TARGET_LIVING_COUNT
+    // (5,050), distributing the +50 buffer above v1's 5,000 exact T_r across realms 0 and 1.
     let want: Vec<usize> = (0..5).map(|r| targets[r].max(cast[r])).collect();
     assert_eq!(all[2..], want[2..], "Formula B: the high realms are exact");
+    assert_eq!(all.iter().sum::<usize>(), 5_050, "living humans == 5,050");
     let over = |r: usize| all[r].checked_sub(want[r]).unwrap_or(usize::MAX);
-    assert!(over(0) < 10 && over(1) < 10, "{all:?} vs {want:?}");
+    assert!(
+        over(0) + over(1) == 50 && over(1) <= 15,
+        "{all:?} vs {want:?}"
+    );
     assert_eq!(all, heads(&other, false), "the same in every world");
 
     // Every canonical relic exists exactly once: held by a living holder or lost at a real place.
@@ -697,9 +702,16 @@ fn bug_0014_0017_0018_deaths_settle_everything_once() -> Res {
         };
         let die = |h: &mut SimHost| npc_death(h.db_mut(), &req).map_err(|e| e.to_string());
         assert_eq!(die(&mut host)?, Some(p1), "{cause}: the master inherits");
-        // Whole stones go to the player heir, the fraction to the sect; nothing is lost.
+        // Non-war deaths send whole stones to the player heir and the fraction to the sect;
+        // war deaths (`RC16-3B-P1-02`, oracle `sect_politics.gd:3112`) revert an active-sect
+        // member's entire purse directly to the sect treasury. Nothing is lost in either case.
         let after = purses(&host);
-        assert_eq!(after, [before[0] + 123.0, 0.0, before[2] + 0.5], "{cause}");
+        let expected = if cause == "war" {
+            [before[0], 0.0, before[2] + 123.5]
+        } else {
+            [before[0] + 123.0, 0.0, before[2] + 0.5]
+        };
+        assert_eq!(after, expected, "{cause}");
         let again = die(&mut host)?;
         assert_eq!((again, purses(&host)), (None, after), "{cause}: only once");
         let row = host.db().sects.get(s1).ok_or("s1")?;

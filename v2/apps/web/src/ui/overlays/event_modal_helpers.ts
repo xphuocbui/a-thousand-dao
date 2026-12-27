@@ -44,6 +44,16 @@ export function resolveWireChoiceId(rawId: string, idx: number): string {
   return clean.length > 0 ? clean : `choice_${idx}`;
 }
 
+/** Maps numeric keys `"1"`..`"9"` sequentially onto the rendered Mercy options array (`LP-01`). */
+export function resolveMercyOptionForKey(
+  options: readonly string[],
+  key: string,
+): string | null {
+  if (!/^[1-9]$/.test(key)) return null;
+  const idx = Number.parseInt(key, 10) - 1;
+  return options[idx] ?? null;
+}
+
 export function mercyOptionLabel(opt: string, lang: UiLang): string {
   if (opt === "spare") return uiText(lang, "Spare", "Tha Mạng", "饶其一命");
   if (opt === "rob") return uiText(lang, "Rob & Refuse", "Cướp Đoạt", "搜刮战利");
@@ -65,4 +75,45 @@ export function parseHintChips(hint: string | null): readonly string[] {
     .map((s) => s.trim())
     .filter((s) => s.length > 0)
     .slice(0, 4);
+}
+
+const RAW_BRACKET_TOKENS_RE = /\[[^\]\n]*(?:_|:\s*[+-]?\d|:i\d+|,\s*[a-z]+_)[^\]\n]*\]/gi;
+const RAW_ENTITY_ID_RE = /(?:^|[\s:(,=])(?:[piq]\d+|q_qt_[a-z0-9_]+|item:[a-z0-9_:]+)(?=$|[\s),.;\]])/i;
+const RAW_DEBUG_CLAUSE_RE = /\(\s*paid\s*=\s*-?\d+\s*\)|->\s*active\s*\(stage\s+\d+\)/i;
+const RAW_SNAKE_SLUG_RE = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/;
+
+/**
+ * Sanitizes backend `ActionAck.message` strings for player-facing toasts (`RC19-8A-04`, `IC-W19-MERCY-TOAST`).
+ * Strips raw bracketed token lists and falls back to localized prose whenever bare entity IDs or internal slugs leak.
+ */
+export function formatCleanAckToast(
+  message: string | null | undefined,
+  lang: UiLang,
+  fallback?: string,
+): string {
+  const raw = (message ?? "").trim();
+  if (raw.length === 0 || raw === "Updated") return "";
+  const defaultFallback =
+    fallback !== undefined && fallback.trim().length > 0
+      ? fallback.trim()
+      : uiText(lang, "Action completed.", "Đã hoàn tất thao tác.", "操作已完成。");
+  const stripped = raw.replace(RAW_BRACKET_TOKENS_RE, "").replace(/[:;\-–—]\s*$/, "").trim();
+  if (stripped.length === 0) return defaultFallback;
+  if (
+    RAW_ENTITY_ID_RE.test(stripped) ||
+    RAW_DEBUG_CLAUSE_RE.test(stripped) ||
+    RAW_SNAKE_SLUG_RE.test(stripped)
+  ) {
+    return defaultFallback;
+  }
+  return stripped;
+}
+
+/** Localized player-facing fallback for Mercy decisions (`RC19-8A-04`). */
+export function mercyActionFallback(opt: string, opponentName: string, lang: UiLang): string {
+  const name = opponentName.trim() || uiText(lang, "the opponent", "đối thủ", "对手");
+  if (opt === "spare") return uiText(lang, `Spared ${name}.`, `Đã tha mạng ${name}.`, `已饶恕${name}。`);
+  if (opt === "rob") return uiText(lang, `Seized spoils from ${name}.`, `Đã đoạt chiến lợi phẩm của ${name}.`, `已搜刮${name}的战利品。`);
+  if (opt === "execute") return uiText(lang, `Executed ${name}.`, `Đã trảm sát ${name}.`, `已格杀${name}。`);
+  return uiText(lang, "Judgment carried out.", "Đã thi hành phán quyết.", "已执行裁决。");
 }

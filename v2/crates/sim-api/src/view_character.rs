@@ -15,6 +15,7 @@ pub struct StatSheetRowDto {
     /// Display unit token (`"pct"`, `"flat"`, `"years"`, `"flag"`).
     pub unit: String,
     /// Final quantized stat value.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub total: f64,
     /// Full calculation breakdown tree.
     #[serde(serialize_with = "crate::breakdown_wire::serialize_breakdown")]
@@ -80,20 +81,28 @@ pub struct CharacterTieSummaryDto {
     /// Primary relation kind (`"spouse"`, `"sworn"`, `"master"`, `"feud"`, ...).
     pub relation: String,
     /// Affinity or bond score.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub score: f64,
     /// True when pinned within the 6/16 tie cap.
     pub pinned: bool,
     /// Counterparty age in years when known.
-    #[serde(default)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
     pub age: Option<f64>,
     /// Counterparty realm index (`0..=4`) when known.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub realm_index: Option<i32>,
     /// Whether counterparty is living when known.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub alive: Option<bool>,
     /// Counterparty gender/sex token when known.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub sex: Option<String>,
 }
 
@@ -111,6 +120,16 @@ pub struct FormationSummaryDto {
     pub slotted_arts: u32,
 }
 
+/// Regular combat art entry for Plain Art Priority ordering (`IC-W16-M1-03`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PlainArtEntryDto {
+    /// Canonical combat art ID from `combat_library.json`.
+    pub art_id: String,
+    /// Localized display name.
+    pub name: String,
+}
+
 /// Full live character inspection view backed by `WorldDb` and 8-phase `StatSheet`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -126,8 +145,10 @@ pub struct CharacterView {
     /// True when living.
     pub alive: bool,
     /// Current age in years.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub age: f64,
     /// Estimated maximum lifespan in years.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub lifespan_max: f64,
     /// Realm index (`0..=4`).
     pub realm_index: i32,
@@ -138,10 +159,13 @@ pub struct CharacterView {
     /// Character level.
     pub level: i32,
     /// Current cultivation XP (`tu_vi`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub tu_vi: f64,
     /// Pill toxin (`dan_doc`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub dan_doc: f64,
     /// Heart demon (`tam_ma`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub tam_ma: f64,
     /// Current sect ID when affiliated.
     pub sect_id: Option<String>,
@@ -154,8 +178,10 @@ pub struct CharacterView {
     /// Current location display name.
     pub location_name: Option<String>,
     /// Current purse balance from `MoneyLedger`.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub balance_lt: f64,
     /// Combat rating (`T-1` ratings table).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
     pub combat_rating: Option<f64>,
     /// 8-phase `StatSheet` rows with full `Breakdown` trees.
     pub stats: Vec<StatSheetRowDto>,
@@ -174,10 +200,25 @@ pub struct CharacterView {
     pub co_residing: bool,
     /// Canonical sect rank identifier when affiliated.
     #[serde(default)]
+    #[ts(optional = nullable)]
     pub sect_rank_id: Option<String>,
     /// Learned Cong Phap manuals eligible for slotting via `Command::SetCongPhapSlot`.
     #[serde(default)]
     pub known_manuals: Vec<CongPhapSlotDto>,
+    /// Regular combat arts available for Plain Art Priority ordering (`IC-W16-M1-03`).
+    #[serde(default)]
+    pub plain_arts: Vec<PlainArtEntryDto>,
+    /// Qualified variant element slugs unlocked by this character (`IC-W16-M1-04`).
+    #[serde(default)]
+    pub qualified_variant_elems: Vec<String>,
+    /// Character gender/sex token when known (`IC-W16-M1-10`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub sex: Option<String>,
+    /// Resolved portrait asset path when available (`IC-W16-M1-10`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub portrait_path: Option<String>,
 }
 
 /// Paginated inventory item card DTO.
@@ -199,8 +240,10 @@ pub struct ItemCardDto {
     /// Rarity tier (`0..=5`).
     pub rarity: i32,
     /// Stack quantity.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub qty: f64,
     /// Estimated valuation in Linh Thach.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub value_lt: f64,
     /// True when currently equipped.
     pub equipped: bool,
@@ -242,15 +285,24 @@ pub struct ItemCardDto {
     #[serde(default)]
     pub consign_eligible: bool,
     /// Remaining consumable/talisman charges when applicable (`IC-W15-M4-01`).
-    #[serde(default)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
     #[ts(optional = nullable)]
     pub charges: Option<f64>,
     /// Maximum charges when applicable.
-    #[serde(default)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
     #[ts(optional = nullable)]
     pub max_charges: Option<f64>,
     /// Appraised valuation in Linh Thach when computed.
-    #[serde(default)]
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
     #[ts(optional = nullable)]
     pub appraised_lt: Option<f64>,
     /// True when the item is marked lost/unclaimed.
@@ -266,6 +318,9 @@ pub struct ItemCardDto {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub tier: Option<i32>,
+    /// True when this item is a combat belt pill (`IC-W16-M1-03`).
+    #[serde(default)]
+    pub is_combat_pill: bool,
 }
 
 /// Active equipment set bonus summary.
@@ -309,5 +364,6 @@ pub struct InventoryView {
     /// Count of pills held.
     pub pill_count: u32,
     /// Current player balance from `MoneyLedger`.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub balance_lt: f64,
 }

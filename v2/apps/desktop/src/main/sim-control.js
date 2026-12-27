@@ -81,7 +81,12 @@ function createParentMessageHandler(ctx) {
               if (value && value.ok === true) {
                 worldRestored = true;
                 restoreError = null;
-                ctx.markWorldLoaded();
+                // RC16-6-02: crash-recovered worlds are unsaved relative to autosave_*.ttd2 until flushed.
+                if (typeof ctx.markWorldRestoredDirty === "function") {
+                  ctx.markWorldRestoredDirty();
+                } else {
+                  ctx.markWorldLoaded();
+                }
                 ctx.syncCalendar(value.year, value.season);
                 ctx.bumpRevision();
                 break;
@@ -342,14 +347,14 @@ function createParentMessageHandler(ctx) {
       if (typeof ctx.cancelDeferredRecoverySnapshot === "function") {
         ctx.cancelDeferredRecoverySnapshot();
       }
-      if (typeof ctx.flushAutosaveOnShutdown === "function") {
-        ctx.flushAutosaveOnShutdown();
-      } else {
-        ctx.flushAutosaveIfDirty();
-      }
-      await flushPendingAtomicWrites(1000);
+      const saved = typeof ctx.flushAutosaveOnShutdown === "function"
+        ? ctx.flushAutosaveOnShutdown()
+        : (ctx.flushAutosaveIfDirty(), true);
+      const flushed = await flushPendingAtomicWrites(1000);
+      const stillDirty = typeof ctx.isWorldDirty === "function" ? ctx.isWorldDirty() : false;
       ctx.disposeSim();
-      process.exit(0);
+      // RC16-6-02: never exit 0 when shutdown flush failed, timed out, or left the world dirty.
+      process.exit(saved !== false && flushed && !stillDirty ? 0 : 1);
     }
   };
 }

@@ -75,7 +75,7 @@ export interface TerrainExtraData {
   readonly qi: QiFields;
   /** `540x360` RGBA8: R = elev norm, G = road norm, B = temp raw (`C = v/2 - 50`), A = danger `0..255`. */
   readonly elevRoadTempRgba: Uint8Array;
-  /** `2160x1440` R8 downsampled river mask (2x2 max-pooled from `4320x2880` for crisp connected rivers). */
+  /** `2160x1440` R8 downsampled river mask (2x2 box average from `4320x2880` matching v1 river_cut 0.38). */
   readonly riverR8: Uint8Array;
   readonly riverW: number;
   readonly riverH: number;
@@ -106,12 +106,29 @@ async function decompressBytes(raw: ArrayBuffer, format: "deflate" | "gzip"): Pr
   return new Uint8Array(buf);
 }
 
+/** Default timeout (ms) for singleton map asset fetches (`RC16-7A-P2-01`). */
+export const MAP_ASSET_FETCH_TIMEOUT_MS = 15_000;
+
+/** Wraps `fetch()` with an `AbortController` timeout so transient stalls fail cleanly (`RC16-7A-P2-01`). */
+export async function fetchWithTimeout(
+  url: string,
+  timeoutMs = MAP_ASSET_FETCH_TIMEOUT_MS,
+): Promise<Response> {
+  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = ctrl !== null ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  try {
+    return await fetch(url, ctrl === null ? undefined : { signal: ctrl.signal });
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
+}
+
 async function parseDaoGridFile(url: string): Promise<{
   readonly width: number;
   readonly height: number;
   readonly layers: Map<string, DaoLayer>;
 }> {
-  const res = await fetch(url);
+  const res = await fetchWithTimeout(url);
   if (!res.ok) {
     throw new Error(`HTTP ${res.status} fetching ${url}`);
   }
@@ -178,7 +195,7 @@ function readU16(layer: DaoLayer | undefined, i: number): number {
 
 async function fetchOptionalGzip(url: string): Promise<Uint8Array | null> {
   try {
-    const res = await fetch(url);
+    const res = await fetchWithTimeout(url);
     if (!res.ok) return null;
     const buf = await res.arrayBuffer();
     return await decompressBytes(buf, "gzip");
@@ -201,7 +218,7 @@ export function loadTerrainExtraData(): Promise<TerrainExtraData | null> {
     const [gridRes, qiRes, metaRes] = await Promise.all([
       parseDaoGridFile(GRID_BIN_URL).catch(() => null),
       parseDaoGridFile(QI_BIN_URL).catch(() => null),
-      fetch(TERRAIN_META_URL)
+      fetchWithTimeout(TERRAIN_META_URL)
         .then((r) => (r.ok ? (r.json() as Promise<{ slices?: number }>) : null))
         .catch(() => null),
     ]);
@@ -292,7 +309,7 @@ export function loadTerrainExtraData(): Promise<TerrainExtraData | null> {
       elevRoadTempRgba[eo + 3] = Math.max(0, Math.min(255, Math.round((Math.min(6, danger) / 6) * 255)));
     }
 
-    // Downsample river.bin (4320x2880 R8) -> 2160x1440 R8 (2x2 max-pool) for crisp connected rivers.
+    // Downsample river.bin (4320x2880 R8) -> 2160x1440 R8 (2x2 box average) to avoid 2x stroke dilation.
     const riverR8 = new Uint8Array(FINE_RIVER_W * FINE_RIVER_H);
     {
       const riverRaw = await fetchOptionalGzip(TERRAIN_RIVER_URL);
@@ -304,8 +321,10 @@ export function loadTerrainExtraData(): Promise<TerrainExtraData | null> {
             const sx0 = dx * 2;
             const r0 = sy0 * srcW + sx0;
             const r1 = (sy0 + 1) * srcW + sx0;
-            const mx = Math.max(riverRaw[r0] ?? 0, riverRaw[r0 + 1] ?? 0, riverRaw[r1] ?? 0, riverRaw[r1 + 1] ?? 0);
-            riverR8[dy * FINE_RIVER_W + dx] = mx;
+            const avg = Math.round(
+              ((riverRaw[r0] ?? 0) + (riverRaw[r0 + 1] ?? 0) + (riverRaw[r1] ?? 0) + (riverRaw[r1 + 1] ?? 0)) * 0.25,
+            );
+            riverR8[dy * FINE_RIVER_W + dx] = avg;
           }
         }
       }

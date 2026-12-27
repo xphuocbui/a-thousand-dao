@@ -8,10 +8,12 @@ use sim_core::{OrdMap, PlaceId, gmath};
 use sim_state::{WorldDb, parse_prefixed_id};
 
 use crate::demographics::s2_people::fast_parse_region_id;
-use crate::provinces::buildings::visit_buildings;
+use crate::provinces::buildings::{has_unpaid_building, province_site_values, visit_buildings};
+use crate::provinces::effective_building_level;
 use crate::provinces::great_projects::{STANDING_INTACT, cached_kind_spec_ref, effective_stage};
 
 use super::world_economy::{kind_of_class, sorted_market_keys};
+use super::world_economy_craft_inputs::{region_need_for_kind, sect_mil_spend_mean};
 use super::{EconomyConfig, economy_config};
 
 /// Dust pruning fraction matching `economy.json:goods.dust` (`trade_goods.gd:354`, `RC15-3A-P2-08`).
@@ -189,24 +191,53 @@ pub(super) fn compose_raw_pool(args: &ComposePoolArgs<'_>) -> ComposeResult {
     ComposeResult { pool: out, shelved }
 }
 
-/// Quantizes a local price to `1e-6` matching oracle `world_economy.gd:2824` (`RC15-3A-P2-08`).
+/// Quantizes a local price to 4 decimal places matching oracle `economy_fast_helpers.gd:143-155`
+/// (`RC16-3A-P3-03`), with optional inward band clamp to `[p_q * (1 - band), p_q * (1 + band)]`.
 #[must_use]
-fn quantize_p_loc(v: f64) -> f64 {
-    gmath::snappedf(v, 1e-6)
+fn quantize_p_loc(v: f64, class_p_and_band: Option<(f64, f64)>) -> f64 {
+    let qv = gmath::round(v * 10_000.0) / 10_000.0;
+    let Some((p_q, band)) = class_p_and_band else {
+        return qv;
+    };
+    if band < 0.0 {
+        return qv;
+    }
+    let lo_q = gmath::ceil(p_q * (1.0 - band) * 10_000.0 - 1e-9) / 10_000.0;
+    let hi_q = gmath::floor(p_q * (1.0 + band) * 10_000.0 + 1e-9) / 10_000.0;
+    if lo_q > hi_q {
+        p_q
+    } else {
+        gmath::clamp_f64(qv, lo_q, hi_q)
+    }
 }
 
-/// Computes Formula L1 per-region local prices (`p_loc`) for one market, decays
-/// `m.regions[rid].trades` by `cfg.local.pl_mem`, and writes `db.regions[rid].price_index`
-/// (`RC6-03-P1-04`, mirroring `economy_rules.gd:344-360` & `world_economy.gd:2716-2860`).
+fn raw_kind_idx(kind: &str) -> usize {
+    match kind {
+        "herb" => 0,
+        "ore" => 1,
+        "beast" => 2,
+        _ => 3,
+    }
+}
+
+/// Computes Formula L1 per-region local prices (`p_loc`) for one market, populates `RegionRecord::d_loc`,
+/// decays `m.regions[rid].trades` by `cfg.local.pl_mem`, and writes `db.regions[rid].price_index`
+/// (`RC6-03-P1-04`, `RC16-3A-P1-07`, `RC16-3A-P3-03`).
+pub(super) struct LocalPriceCtx<'a> {
+    pub regs_with_acc: &'a [(String, f64)],
+    pub reg_val_by_class: &'a OrdMap<String, OrdMap<String, f64>>,
+    pub reg_heads_by_realm: &'a OrdMap<String, Vec<usize>>,
+    pub wset_by_region: &'a OrdMap<String, f64>,
+}
+
 pub(super) fn compute_local_prices(
     db: &mut WorldDb,
     cfg: &EconomyConfig,
     mkey: &str,
-    regs_with_acc: &[(String, f64)],
-    reg_val_by_class: &OrdMap<String, OrdMap<String, f64>>,
-    reg_need: &OrdMap<String, f64>,
-    market_need: f64,
+    ctx: &LocalPriceCtx<'_>,
 ) {
+    let regs_with_acc = ctx.regs_with_acc;
+    let reg_val_by_class = ctx.reg_val_by_class;
     let mem = cfg.local.pl_mem.clamp(0.0, 1.0);
     let band = cfg.local.loc_band.clamp(0.0, 0.99);
     let lo_f = 1.0 - band;
@@ -215,6 +246,51 @@ pub(super) fn compute_local_prices(
     let Some(m) = db.markets.get_mut(mkey) else {
         return;
     };
+    let fill_vec: Vec<f64> = m
+        .fields
+        .get("fill")
+        .and_then(Value::as_array)
+        .map(|a| a.iter().filter_map(Value::as_f64).collect())
+        .unwrap_or_default();
+
+    let mut d_loc_by_reg: OrdMap<String, [f64; 4]> = OrdMap::new();
+    for (rid, _) in regs_with_acc {
+        let dl = [
+            region_need_for_kind(
+                cfg,
+                rid,
+                ctx.reg_heads_by_realm,
+                ctx.wset_by_region,
+                &fill_vec,
+                "herb",
+            ),
+            region_need_for_kind(
+                cfg,
+                rid,
+                ctx.reg_heads_by_realm,
+                ctx.wset_by_region,
+                &fill_vec,
+                "ore",
+            ),
+            region_need_for_kind(
+                cfg,
+                rid,
+                ctx.reg_heads_by_realm,
+                ctx.wset_by_region,
+                &fill_vec,
+                "beast",
+            ),
+            region_need_for_kind(
+                cfg,
+                rid,
+                ctx.reg_heads_by_realm,
+                ctx.wset_by_region,
+                &fill_vec,
+                "special",
+            ),
+        ];
+        d_loc_by_reg.insert(rid.clone(), dl);
+    }
 
     // Snapshot class parameters & crafted prices first so we can mutably update `m.fields["regions"]`.
     struct RawClassMeta {
@@ -227,7 +303,6 @@ pub(super) fn compute_local_prices(
         inv_rho: f64,
     }
     let mut raw_meta: Vec<RawClassMeta> = Vec::new();
-    let n_regs = regs_with_acc.len().max(1) as f64;
 
     if let Some(classes) = m.fields.get("classes").and_then(Value::as_object) {
         for (cid, cv) in classes {
@@ -248,6 +323,7 @@ pub(super) fn compute_local_prices(
             let bmix = cfg.classes.bmix.get(&kind).copied().unwrap_or(0.05);
             let eps = cfg.classes.eps.get(&kind).copied().unwrap_or(0.6);
             let bs_ds_bmix = bs * d_scale * bmix;
+            let kidx = raw_kind_idx(&kind);
 
             let mut tv = 0.0_f64;
             let mut td = 0.0_f64;
@@ -258,15 +334,8 @@ pub(super) fn compute_local_prices(
                     .copied()
                     .unwrap_or(0.0)
                     .max(0.0);
-                let rn = reg_need.get(rid).copied().unwrap_or(0.0);
-                let d_r = if rn > 0.0 {
-                    bs_ds_bmix * rn
-                } else if market_need > 0.0 {
-                    0.0
-                } else {
-                    cd / n_regs
-                };
-                td += d_r;
+                let dl_k = d_loc_by_reg.get(rid).map_or(0.0, |a| a[kidx]);
+                td += bs_ds_bmix * dl_k;
             }
             let rho = if tv <= 0.0 || td <= 0.0 { 1.0 } else { tv / td };
             raw_meta.push(RawClassMeta {
@@ -329,7 +398,7 @@ pub(super) fn compute_local_prices(
             let mut p_loc = Map::new();
             let mut d_own = Map::new();
             let mut kind_sums: OrdMap<String, (f64, f64)> = OrdMap::new();
-            let rn = reg_need.get(rid).copied().unwrap_or(0.0);
+            let dl_arr = d_loc_by_reg.get(rid).copied().unwrap_or([0.0; 4]);
 
             for meta in &raw_meta {
                 let val_r = reg_val_by_class
@@ -338,14 +407,8 @@ pub(super) fn compute_local_prices(
                     .copied()
                     .unwrap_or(0.0)
                     .max(0.0);
-                let d_r = if rn > 0.0 {
-                    meta.bs_ds_bmix * rn
-                } else if market_need > 0.0 {
-                    0.0
-                } else {
-                    meta.d / n_regs
-                };
-                d_own.insert(meta.cid.clone(), json!(d_r.max(0.01)));
+                let d_r = (meta.bs_ds_bmix * dl_arr[raw_kind_idx(&meta.kind)]).max(0.0);
+                d_own.insert(meta.cid.clone(), json!(d_r));
 
                 let (sell_pl, buy_pl) = if had_trades {
                     if let Some(tv_obj) = trades.get_mut(&meta.cid).and_then(Value::as_object_mut) {
@@ -370,12 +433,18 @@ pub(super) fn compute_local_prices(
                 };
 
                 let lp = if !had_trades && one_m_acc <= 1e-12 {
-                    quantize_p_loc(gmath::clamp_f64(meta.p, meta.p * lo_f, meta.p * hi_f))
+                    quantize_p_loc(
+                        gmath::clamp_f64(meta.p, meta.p * lo_f, meta.p * hi_f),
+                        Some((meta.p, band)),
+                    )
                 } else {
                     let bal = ((val_r + sell_pl + 1.0) / (d_r + buy_pl + 1.0)) * meta.inv_rho;
                     let expo = -meta.eps * one_m_acc;
                     let raw_lp = meta.p * gmath::pow(bal.max(1e-9), expo);
-                    quantize_p_loc(gmath::clamp_f64(raw_lp, meta.p * lo_f, meta.p * hi_f))
+                    quantize_p_loc(
+                        gmath::clamp_f64(raw_lp, meta.p * lo_f, meta.p * hi_f),
+                        Some((meta.p, band)),
+                    )
                 };
                 p_loc.insert(meta.cid.clone(), json!(lp));
                 if let Some((num, den)) = kind_sums.get_mut(&meta.kind) {
@@ -388,7 +457,7 @@ pub(super) fn compute_local_prices(
 
             // Include crafted classes and their weighted base-kind averages.
             for (cid, kind, p, w) in &crafted_prices {
-                let qp = quantize_p_loc(*p);
+                let qp = quantize_p_loc(*p, None);
                 p_loc.insert(cid.clone(), json!(qp));
                 if let Some((num, den)) = kind_sums.get_mut(kind) {
                     *num += *w * qp;
@@ -400,7 +469,10 @@ pub(super) fn compute_local_prices(
 
             for (kind, &(num, den)) in kind_sums.iter() {
                 if den > 0.0 {
-                    p_loc.insert(kind.clone(), json!(quantize_p_loc(num / den.max(1e-12))));
+                    p_loc.insert(
+                        kind.clone(),
+                        json!(quantize_p_loc(num / den.max(1e-12), None)),
+                    );
                 }
             }
 
@@ -437,6 +509,14 @@ pub(super) fn compute_local_prices(
         if let Some(rid) = fast_parse_region_id(&rid_str)
             && let Some(reg) = db.regions.get_mut(rid)
         {
+            if let Some(dl) = d_loc_by_reg.get(&rid_str) {
+                reg.d_loc = Some(json!({
+                    "herb": dl[0],
+                    "ore": dl[1],
+                    "beast": dl[2],
+                    "special": dl[3],
+                }));
+            }
             if !matches!(reg.price_index, Some(Value::Object(_))) {
                 reg.price_index = Some(Value::Object(Map::new()));
             }
@@ -591,6 +671,10 @@ pub(super) fn collect_market_craft_bonuses(
         if has_bldg_records {
             regs_with_prov_bldgs.insert(prov.region_id.clone(), ());
         }
+        let empty_sv = OrdMap::new();
+        let owned_sv =
+            has_unpaid_building(prov.buildings.as_ref()).then(|| province_site_values(db, prov));
+        let sv_ref = owned_sv.as_ref().unwrap_or(&empty_sv);
         visit_buildings(prov.buildings.as_ref(), |_, bkind, bval| {
             let kind = match bkind {
                 "alchemy_hall" => "pill",
@@ -598,16 +682,7 @@ pub(super) fn collect_market_craft_bonuses(
                 "talisman_hall" => "talisman",
                 _ => return,
             };
-            let is_active = bval
-                .get("state")
-                .and_then(Value::as_str)
-                .is_none_or(|s| s == "active")
-                && !bval.get("ruined").and_then(Value::as_bool).unwrap_or(false)
-                && bval.get("unpaid").and_then(Value::as_i64).unwrap_or(0) == 0;
-            if !is_active {
-                return;
-            }
-            let lv = bval.get("level").and_then(Value::as_f64).unwrap_or(0.0);
+            let lv = effective_building_level(bkind, bval, sv_ref) as f64;
             if lv > 0.0 {
                 let prev = halls.get(kind).copied().unwrap_or(0.0);
                 halls.insert(kind.to_owned(), prev + lv);
@@ -642,7 +717,7 @@ pub(super) fn collect_market_craft_bonuses(
     }
     let mut dan_lo_equiv = 0.0_f64;
     for (_, rec) in db.great_projects.iter() {
-        if rec.kind != "dan_lo" || rec.standing_state != STANDING_INTACT {
+        if rec.kind != "dan_lo" {
             continue;
         }
         let s_eff = effective_stage(rec);
@@ -659,7 +734,10 @@ pub(super) fn collect_market_craft_bonuses(
         let Some(spec) = cached_kind_spec_ref(&rec.kind) else {
             continue;
         };
-        let r_eff = if s_eff >= spec.max_stages {
+        let r_eff = if rec.standing_state == STANDING_INTACT
+            && rec.damaged_stage == 0
+            && s_eff >= spec.max_stages
+        {
             rec.refinement.max(0) as f64
         } else {
             0.0
@@ -681,16 +759,7 @@ pub(super) fn collect_mil_by_great(db: &WorldDb) -> OrdMap<String, f64> {
         if s.status.as_deref() != Some("active") {
             continue;
         }
-        let ms = s
-            .mil_hist
-            .as_ref()
-            .and_then(Value::as_array)
-            .filter(|a| !a.is_empty())
-            .map(|a| {
-                let sum: f64 = a.iter().filter_map(Value::as_f64).sum();
-                sum / (a.len() as f64)
-            })
-            .unwrap_or(0.0);
+        let ms = sect_mil_spend_mean(s);
         if ms <= 0.0 {
             continue;
         }

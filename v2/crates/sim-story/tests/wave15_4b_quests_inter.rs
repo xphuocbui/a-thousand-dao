@@ -403,12 +403,19 @@ fn rc15_4b_p1_06_quest_outcomes_runner_and_war_quest_warscore_shift() -> Res {
     assert!((w.p(1)?.vitality - 0.80).abs() < 1e-6 && !w.p(2)?.alive);
     assert!(w.db.ledger_gap().abs() < 1e-5);
 
-    let mut tf = tpl("qt_out_fail", "ordinary", "person", m1());
+    let mut tf = tpl(
+        "qt_out_fail",
+        "ordinary",
+        "person",
+        vec![stg("mission", 1, ""), stg("mission", 1, "")],
+    );
     tf.outcomes = vec![oe("failed", "offerer", "injury", Some(0.15), None)];
     let of = w
         .off(&tf, ("person", "p2", "s1"), 1, &[], None)
         .ok_or("of")?;
     w.acc(&of);
+    mark_quest_stage_progress(&mut w.db, w.p[0], &of.id, 0);
+    assert!(advance_quest_stage(&mut w.db, w.p[0], &of.id).ok);
     assert!(abandon_quest(&mut w.db, w.p[0], &of.id).ok);
     assert!((w.p(1)?.vitality - 0.65).abs() < 1e-6);
 

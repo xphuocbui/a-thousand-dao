@@ -15,7 +15,7 @@ pub mod works;
 pub mod works_eval;
 
 use sim_core::{SectId, SimError, SimResult};
-use sim_state::{Holder, MoneyCause, WorldDb};
+use sim_state::{Holder, MarketKey, MoneyCause, WorldDb};
 
 pub use economy::{
     SECT_TRACKS, SectEconomyConfig, TreasuryStockEntry, effective_level, free_levels_all,
@@ -35,8 +35,8 @@ pub use politics::{
     loyalty_state, run_s3_sects, strengths, tick_fallen_loyalist_drift,
 };
 pub use succession::{
-    challenge_sect_head, claim_sect_succession, force_succession, pick_successor,
-    record_sect_succession_change,
+    challenge_sect_head, challenge_sect_head_with_duel, claim_sect_succession, force_succession,
+    pick_successor, record_sect_succession_change,
 };
 pub use wars::{
     DiplomacyAction, WarRecord, check_fall, conclude_war, conclude_war_failed, diplomacy_action,
@@ -49,7 +49,62 @@ pub use works::{
     build_best_with_gd, free_level, upkeep_works, upkeep_works_with_goods_frac, work_max,
 };
 
-/// Applies a narrative/event effect to `sect_id`, routing treasury deltas strictly via `MoneyLedger`.
+fn resolve_active_market_pool_for_sect(
+    db: &WorldDb,
+    sect_id: SectId,
+    prefer_funded: bool,
+) -> Option<MarketKey> {
+    let is_active_mk = |mk: &str| {
+        db.markets.get(mk).is_some_and(|m| {
+            m.fields
+                .get("detached")
+                .and_then(serde_json::Value::as_bool)
+                != Some(true)
+        })
+    };
+    let own_s = sect_id.to_string();
+    let own_mk = format!("mk:{own_s}");
+    if is_active_mk(&own_mk) {
+        return Some(MarketKey(own_s));
+    }
+    if let Some(lord_s) = db
+        .sects
+        .get(sect_id)
+        .and_then(|s| s.lord_id.as_deref())
+        .filter(|l| !l.is_empty())
+    {
+        let bare = lord_s.strip_prefix("mk:").unwrap_or(lord_s);
+        let lmk = format!("mk:{bare}");
+        if is_active_mk(&lmk) {
+            return Some(MarketKey(bare.to_owned()));
+        }
+    }
+    let mut first_active: Option<MarketKey> = None;
+    for (mk, m) in db.markets.iter() {
+        let Some(bare) = mk.strip_prefix("mk:") else {
+            continue;
+        };
+        if m.fields
+            .get("detached")
+            .and_then(serde_json::Value::as_bool)
+            == Some(true)
+        {
+            continue;
+        }
+        let key = MarketKey(bare.to_owned());
+        if prefer_funded && db.ledger.balance(&Holder::Pool(key.clone())) > 0.0 {
+            return Some(key);
+        }
+        if first_active.is_none() {
+            first_active = Some(key);
+        }
+    }
+    first_active
+}
+
+/// Applies a narrative/event effect to `sect_id`, routing treasury deltas through active market
+/// pools for Formula H conservation (falling back to `mint`/`burn` only when `db.markets` is empty,
+/// `RC16-3B-P3-04`).
 pub fn apply_sect_event_effect(
     db: &mut WorldDb,
     sect_id: SectId,
@@ -64,13 +119,27 @@ pub fn apply_sect_event_effect(
         });
     }
     if treasury_delta > 0.0 {
-        db.ledger
-            .mint(&Holder::Sect(sect_id), treasury_delta, cause)?;
+        if let Some(mk) = resolve_active_market_pool_for_sect(db, sect_id, true) {
+            let _ = db.ledger.transfer_above_floor(
+                &Holder::Pool(mk),
+                &Holder::Sect(sect_id),
+                treasury_delta,
+                0.0,
+                cause,
+            )?;
+        } else if db.markets.is_empty() {
+            db.ledger
+                .mint(&Holder::Sect(sect_id), treasury_delta, cause)?;
+        }
     } else if treasury_delta < 0.0 {
         let holder = Holder::Sect(sect_id);
-        let burn_amt = (-treasury_delta).min(db.ledger.balance(&holder));
-        if burn_amt > 0.0 {
-            db.ledger.burn(&holder, burn_amt, cause)?;
+        let amt = (-treasury_delta).min(db.ledger.balance(&holder));
+        if amt > 0.0 {
+            if let Some(mk) = resolve_active_market_pool_for_sect(db, sect_id, false) {
+                let _ = db.ledger.transfer(&holder, &Holder::Pool(mk), amt, cause)?;
+            } else if db.markets.is_empty() {
+                db.ledger.burn(&holder, amt, cause)?;
+            }
         }
     }
     if loyalty_delta != 0.0

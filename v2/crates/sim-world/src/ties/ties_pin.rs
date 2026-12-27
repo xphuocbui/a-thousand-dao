@@ -462,10 +462,11 @@ pub fn add_pinned_checked(
     rec.pin = Some(Value::Object(pin));
     rec.outside_cap = None;
     db.upsert_tie(tid, rec);
-    if kind == "su_do"
-        && let Some(disciple) = db.people.get_mut(b)
-    {
-        disciple.master_id = Some(a.to_string());
+    if kind == "su_do" {
+        if let Some(disciple) = db.people.get_mut(b) {
+            disciple.master_id = Some(a.to_string());
+        }
+        crate::demographics::s2_bt_helpers::enroll_disciple_su_mon_lineage(db, a, b);
     }
     db.mark_hook_dirty(a);
     db.mark_hook_dirty(b);
@@ -587,30 +588,16 @@ fn end_part_inner(
     }
     if is_pinned_part(part) {
         let news_tok = end_reason_news_token(reason);
-        let mut data = json!({
-            "has_pin": true,
-            "tie_kind": part,
-            "part": part,
-            "reason": reason,
-        })
-        .as_object()
-        .cloned()
-        .unwrap_or_default();
-        if !news_tok.is_empty() {
-            data.insert("news".to_owned(), Value::String(news_tok.to_owned()));
-        }
-        let _ = crate::bilingual::log_bilingual(
+        crate::demographics::death_events::log_pinned_tie_end(
             db,
-            crate::bilingual::BilingualEvent {
-                year: i64::from(year),
-                season: i64::from(s),
-                event_type: "tie_end".to_owned(),
-                en: format!("Bond ({part}) between {a_s} and {b_s} ended ({reason})."),
-                vi: format!("Duyên ({part}) giữa {a_s} và {b_s} kết thúc ({reason})."),
-                people: vec![a_s, b_s],
-                data,
-                news: !news_tok.is_empty(),
-                ..crate::bilingual::BilingualEvent::default()
+            &crate::demographics::death_events::TieEndLog {
+                a,
+                b,
+                part,
+                reason,
+                year,
+                season: s,
+                news_tok,
             },
         );
     }
@@ -732,10 +719,11 @@ fn clear_spouse_field(
                 Some((_, nm, rl, by, dy)) => (nm, rl, by, dy),
                 None => (other_s.to_owned(), 0, None, i64::from(year)),
             };
-            if p.late_spouse.is_none() {
+            let empty_val = |v: &Value| v.is_null() || v.as_str().is_some_and(str::is_empty);
+            if p.late_spouse.as_ref().is_none_or(empty_val) {
                 p.late_spouse = Some(Value::String(other_name.clone()));
             }
-            if p.late_dao_lu.is_none() {
+            if p.late_dao_lu.as_ref().is_none_or(empty_val) {
                 p.late_dao_lu = Some(json!({
                     "id": other_s,
                     "name": other_name,

@@ -585,14 +585,14 @@ fn rc14_5b_16_winter_rollback_hydrates_pending_ratings_for_spring_determinism() 
     let _ = post_cmd(&mut host_ctrl, Command::EnableSandboxMode)?;
     let _ = post_cmd(&mut host_rb, Command::EnableSandboxMode)?;
 
+    // RC16-5B-07: observer ratings fire on `(cur_abs - anchor) % stride == 0` (pinned on first tick).
     for _ in 0..6 {
         let _ = host_ctrl.step_with_observer(true, "observer", None);
         let _ = host_rb.step_with_observer(true, "observer", None);
-        if host_ctrl.season() == 3 {
+        if !host_rb.session().rating_pending.panels.is_empty() {
             break;
         }
     }
-    assert_eq!(host_ctrl.season(), 3);
     assert!(!host_rb.session().rating_pending.panels.is_empty());
 
     let (npc_a, _) = pick_two_npcs(&host_rb)?;
@@ -610,22 +610,21 @@ fn rc14_5b_16_winter_rollback_hydrates_pending_ratings_for_spring_determinism() 
     assert_eq!(
         host_rb.sim_hash(),
         host_ctrl.sim_hash(),
-        "rollback before Spring must restore exact Winter sim_hash"
+        "rollback before roll season must restore exact sim_hash"
     );
     assert!(
         !host_rb.session().rating_pending.panels.is_empty(),
-        "rollback must preserve Winter pending rating batch"
+        "rollback must preserve pending rating batch"
     );
 
     let _ = host_ctrl.step_with_observer(true, "observer", None);
     let _ = host_rb.step_with_observer(true, "observer", None);
-    assert_eq!(host_ctrl.season(), 0);
-    assert_eq!(host_rb.season(), 0);
+    assert_eq!(host_rb.season(), host_ctrl.season());
     assert_eq!(host_rb.db().ratings.len(), host_ctrl.db().ratings.len());
     assert_eq!(
         host_rb.sim_hash(),
         host_ctrl.sim_hash(),
-        "Winter -> Decree -> Rollback -> Spring must match uninterrupted run bit-for-bit"
+        "Batch -> Decree -> Rollback -> Next Season must match uninterrupted run bit-for-bit"
     );
     Ok(())
 }

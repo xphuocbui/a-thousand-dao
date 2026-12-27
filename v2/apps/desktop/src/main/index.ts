@@ -19,10 +19,12 @@ import {
   buildSimSettingsPatch,
   drainAllSettingsWrites,
   normalizeWindowMode,
+  readInitialVsyncPreference,
   readSettingsFile,
   type DesktopDisplayWindowMode,
 } from "./settings-store.js";
 import { createSimBroker } from "./sim-broker.js";
+import { inspectAndPromoteCrashRecovery } from "./sim-persistence.js";
 import { runSmokeExitCheck } from "./smoke-runner.js";
 import {
   app,
@@ -111,6 +113,10 @@ if (typeof explicitUserData === "string" && explicitUserData.length > 0) {
 // `--in-process-gpu` is strictly opt-in and never enabled by default.
 if (ALLOW_IN_PROCESS_GPU) {
   app.commandLine.appendSwitch("in-process-gpu");
+}
+// IC-W16-M4-02 / RC16-6-05: honor persisted `settings.vsync` before `app.whenReady()`.
+if (!readInitialVsyncPreference(app.getPath("userData"))) {
+  app.commandLine.appendSwitch("disable-gpu-vsync");
 }
 
 function resolveSavesDir(): string {
@@ -483,7 +489,7 @@ if (!gotSingleInstanceLock) {
       return;
     }
 
-    void finishQuit(true).then(() => {
+    void finishQuit(!simBroker.hasPendingCrashRecovery()).then(() => {
       app.quit();
     });
   });
@@ -498,8 +504,13 @@ if (!gotSingleInstanceLock) {
     if (app.isPackaged) {
       Menu.setApplicationMenu(null);
     }
-    // Discard stale crash-recovery and orphan .tmp files left by a prior unclean session exit.
-    cleanupCrashRecoveryFiles();
+    // RC16-6-02: inspect & promote any valid crash-recovery snapshot instead of deleting it blindly.
+    const recovery = inspectAndPromoteCrashRecovery(resolveCrashRecoveryPath(), resolveSavesDir());
+    if (recovery.hasRecovery) {
+      simBroker.markPendingCrashRecovery();
+    } else if (recovery.sawCorruptFiles) {
+      cleanupCrashRecoveryFiles();
+    }
     sweepStaleTempFiles(app.getPath("userData"));
     sweepStaleTempFiles(resolveSavesDir());
     const devOrigin = resolveDevOrigin();

@@ -1,11 +1,14 @@
 //! Extracted `TooltipDetail` view builders split from `host_views.rs` (`<= 780` LOC).
 
+#[path = "tooltips_items.rs"]
+mod tooltips_items;
+
 use sim_api::{SettingsView, TooltipView};
 use sim_core::{Breakdown, PersonId, PlaceId, ProvinceId, RegionId, SectId};
 use sim_data::{DataVal, GameData};
 use sim_state::{SessionState, WorldDb, parse_prefixed_id};
 
-use super::{Lang, zh_name};
+use super::{Lang, item_template_id, zh_name};
 
 /// Builds a structured [`TooltipView`] resolving glossary terms, stats, Dao/combat defs, and live entities.
 #[must_use]
@@ -56,6 +59,16 @@ pub fn build_tooltip_detail_for(
     }
 }
 
+fn format_pop_num(v: f64) -> String {
+    let s = format!("{v:.2}");
+    let trimmed = s.trim_end_matches('0').trim_end_matches('.');
+    if trimmed == "-0" {
+        "0".to_owned()
+    } else {
+        trimmed.to_owned()
+    }
+}
+
 fn tip_view(key: &str, parts: (String, String, String, Option<String>)) -> TooltipView {
     let (title, sub, body_markup, wiki_slug) = parts;
     TooltipView {
@@ -79,10 +92,13 @@ fn resolve_entity_tooltip(
     let lang = Lang::of(locale);
     let is_vi = lang == Lang::Vi;
     let is_zh = lang == Lang::Zh;
-    let raw = ["prov:", "place:", "person:", "sect:", "region:"]
+    let raw = ["prov:", "place:", "person:", "sect:", "region:", "item:"]
         .into_iter()
         .find_map(|p| key.strip_prefix(p))
         .unwrap_or(key);
+    if let Some(tip) = tooltips_items::resolve_live_item_tooltip(key, raw, lang, db, game_data) {
+        return Some(tip);
+    }
     if let Some(vid) = parse_prefixed_id::<ProvinceId>("v", raw)
         && let Some(prov) = db.provinces.get(vid)
     {
@@ -104,34 +120,40 @@ fn resolve_entity_tooltip(
             .filter_map(|lid| db.places.get(lid))
             .filter(|pl| super::is_place_visible(pl, session, db, is_observer))
             .count();
+        let pop_str = format_pop_num(pop);
         let (sub, body) = if is_vi {
             (
                 format!("Châu · {region_name}"),
                 format!(
-                    "{} có {} địa điểm thuộc [[{}|{region_name}]]. Dân số {:.0} · Thuế cơ sở {:.0} linh thạch.",
-                    prov.name, visible_places, prov.region_id, pop, tax
+                    "{} có {} địa điểm thuộc [[{}|{region_name}]]. Dân số {pop_str} · Thuế cơ sở {:.0} linh thạch.",
+                    prov.name, visible_places, prov.region_id, tax
                 ),
             )
         } else if is_zh {
             (
                 format!("州 · {region_name}"),
                 format!(
-                    "{} 辖 {} 处地点，隶属 [[{}|{region_name}]]。人口 {:.0} · 税基 {:.0} 灵石。",
-                    prov.name, visible_places, prov.region_id, pop, tax
+                    "{} 辖 {} 处地点，隶属 [[{}|{region_name}]]。人口 {pop_str} · 税基 {:.0} 灵石。",
+                    prov.name, visible_places, prov.region_id, tax
                 ),
             )
         } else {
+            let place_word = if visible_places == 1 {
+                "place"
+            } else {
+                "places"
+            };
             (
                 format!("Province · {region_name}"),
                 format!(
-                    "{} holds {} places in [[{}|{region_name}]]. Population {:.0} · Tax base {:.0} LT.",
-                    prov.name, visible_places, prov.region_id, pop, tax
+                    "{} holds {} {place_word} in [[{}|{region_name}]]. Population {pop_str} · Tax base {:.0} LT.",
+                    prov.name, visible_places, prov.region_id, tax
                 ),
             )
         };
         // Provinces are absent from WikiIndex (`RC05-P3-18`).
         let mut tip = tip_view(key, (prov.name.clone(), sub, body, None));
-        tip.breakdown = Some(bd);
+        tip.breakdown = (pop > 0.0).then_some(bd);
         return Some(tip);
     }
     if let Ok(rid) = raw.parse::<RegionId>()
@@ -171,9 +193,14 @@ fn resolve_entity_tooltip(
             let h = holder_link
                 .map(|l| format!(" · Held by {l}"))
                 .unwrap_or_default();
+            let prov_word = if prov_count == 1 {
+                "province"
+            } else {
+                "provinces"
+            };
             (
                 "Region".to_owned(),
-                format!("{} spans {prov_count} provinces{h}.", reg.name),
+                format!("{} spans {prov_count} {prov_word}{h}.", reg.name),
             )
         };
         return Some(tip_view(key, (reg.name.clone(), sub, body, None)));
@@ -274,7 +301,7 @@ fn resolve_glossary_parts(
     } else {
         &t.en
     };
-    let body = super::story::interpolate_dao_do_glossary(&t.id, &t.context_notes, lang, gd);
+    let body = super::story::glossary_player_body(t, lang, gd);
     Some((
         title.clone(),
         format!(
@@ -389,188 +416,6 @@ fn resolve_realm_parts(
     ))
 }
 
-fn resolve_item_parts(
-    clean: &str,
-    lang: Lang,
-    gd: &GameData,
-) -> Option<(String, String, String, Option<String>)> {
-    let rarity = lang.pick("Rarity", "Phẩm", "稀有度");
-    if let Some(ni) = gd.named_items.get_by_key(clean) {
-        return Some((
-            ni.name.clone(),
-            format!(
-                "{} {}",
-                lang.pick("Named Item · Grade", "Danh khí · Phẩm", "名器 · 品阶"),
-                ni.grade
-            ),
-            ni.lore.clone(),
-            Some(format!("named_item/{}", ni.id)),
-        ));
-    }
-    if let Some(tr) = gd.items_treasures.get_by_key(clean) {
-        return Some((
-            tr.name.clone(),
-            format!(
-                "{} · {rarity} {}",
-                lang.pick("Treasure", "Kỳ bảo", "奇宝"),
-                tr.rarity
-            ),
-            tr.desc.clone(),
-            Some(format!("treasure/{}", tr.id)),
-        ));
-    }
-    if let Some(h) = gd.items_herbs.herbs.get_by_key(clean) {
-        return Some((
-            h.name.clone(),
-            format!(
-                "{} · {rarity} {}",
-                lang.pick("Herb", "Linh thảo", "灵草"),
-                h.rarity
-            ),
-            h.desc.clone(),
-            Some(format!("herb/{}", h.id)),
-        ));
-    }
-    if let Some(m) = gd.items_materials.get_by_key(clean) {
-        return Some((
-            m.name.clone(),
-            format!(
-                "{} · {rarity} {}",
-                lang.pick("Material", "Nguyên liệu", "材料"),
-                m.rarity
-            ),
-            m.desc.clone(),
-            Some(format!("material/{}", m.id)),
-        ));
-    }
-    if let Some(r) = gd.items_recipes.recipes.get_by_key(clean) {
-        return Some((
-            r.name.clone(),
-            format!(
-                "{} {}",
-                lang.pick(
-                    "Recipe · Min Lv",
-                    "Đan phương · Cấp tối thiểu",
-                    "丹方 · 最低等级"
-                ),
-                r.min_level
-            ),
-            r.desc.clone(),
-            Some(format!("recipe/{}", r.id)),
-        ));
-    }
-    if let Some(tf) = gd.crafting_talismans.talismans.get_by_key(clean) {
-        let title = if let Some(zh) = zh_name(&tf.fields).filter(|_| lang == Lang::Zh) {
-            zh.to_owned()
-        } else if lang == Lang::Vi || tf.name_en.is_empty() {
-            tf.name.clone()
-        } else {
-            tf.name_en.clone()
-        };
-        return Some((
-            title,
-            format!(
-                "{} · {}",
-                lang.pick("Talisman", "Phù lục", "符箓"),
-                tf.category
-            ),
-            tf.fields
-                .get("desc")
-                .and_then(DataVal::as_str)
-                .unwrap_or("")
-                .to_owned(),
-            Some(format!("talisman/{}", tf.id)),
-        ));
-    }
-    if let Some(ci) = gd.combat_items.get_by_key(clean) {
-        let title = if ci.name.is_empty() {
-            ci.id.clone()
-        } else {
-            ci.name.clone()
-        };
-        return Some((
-            title,
-            format!(
-                "{} · {}",
-                lang.pick("Combat Item", "Pháp khí", "战斗法器"),
-                ci.role
-            ),
-            format!(
-                "{} {} · {} {} · {} {}.",
-                ci.modifier_count,
-                lang.pick("modifiers", "dòng", "词条"),
-                ci.art_count,
-                lang.pick("arts", "chiêu", "招式"),
-                ci.ward_count,
-                lang.pick("wards", "hộ thuẫn", "护盾")
-            ),
-            Some(format!("item/{}", ci.id)),
-        ));
-    }
-    if let Some(cb) = gd.combat_bases.get_by_key(clean) {
-        let roles = if cb.roles.is_empty() {
-            "artifact".to_owned()
-        } else {
-            cb.roles.join(", ")
-        };
-        let desc = cb
-            .common_art
-            .as_deref()
-            .map(|a| {
-                format!(
-                    "{}: {a}.",
-                    lang.pick("Common art", "Chiêu thường", "通用招式")
-                )
-            })
-            .unwrap_or_else(|| {
-                lang.pick(
-                    "Artifact combat base.",
-                    "Phôi pháp bảo chiến đấu.",
-                    "法宝战斗胚体。",
-                )
-                .to_owned()
-            });
-        return Some((
-            cb.id.clone(),
-            format!(
-                "{} · {roles}",
-                lang.pick("Artifact Base", "Phôi pháp bảo", "法宝胚体")
-            ),
-            desc,
-            Some(format!("artifact_base/{}", cb.id)),
-        ));
-    }
-    let base = gd
-        .items_artifacts
-        .bases
-        .iter()
-        .find(|b| b.get("id").and_then(DataVal::as_str) == Some(clean))?;
-    let title = base
-        .get("name")
-        .and_then(DataVal::as_str)
-        .filter(|s| !s.is_empty())
-        .unwrap_or(clean)
-        .to_owned();
-    let slot = base
-        .get("slot")
-        .and_then(DataVal::as_str)
-        .unwrap_or("artifact");
-    let desc = base
-        .get("desc")
-        .and_then(DataVal::as_str)
-        .unwrap_or(lang.pick("Artifact forging base.", "Phôi luyện khí.", "炼器胚体。"))
-        .to_owned();
-    Some((
-        title,
-        format!(
-            "{} · {slot}",
-            lang.pick("Artifact Base", "Phôi pháp bảo", "法宝胚体")
-        ),
-        desc,
-        Some(format!("artifact_base/{clean}")),
-    ))
-}
-
 fn resolve_static_tooltip(key: &str, locale: &str, gd: &GameData) -> Option<TooltipView> {
     let lang = Lang::of(locale);
     let prefix = [
@@ -614,7 +459,7 @@ fn resolve_static_tooltip(key: &str, locale: &str, gd: &GameData) -> Option<Tool
                 Some(format!("dao_node/{}", nd.id)),
             )
         }
-        Some("item:") => resolve_item_parts(clean, lang, gd)?,
+        Some("item:") => tooltips_items::resolve_item_parts(clean, lang, gd)?,
         Some("trait:") => {
             let tr = gd.traits.get_by_key(clean).or_else(|| {
                 gd.traits

@@ -319,6 +319,7 @@ fn breakthrough_runs_real_tribulation_and_materializes_reward()
             pill_item_id: None,
             use_talisman: false,
             burn_life: None,
+            confirm_bare: None,
         },
     )?;
     let p_after = must(host.db().people.get(pid), "player present")?;
@@ -562,10 +563,22 @@ fn codex_craft_world_views_and_crafting_helpers_expose_full_data()
     );
 
     let abode = build_abode_detail_with_data(host.session(), host.db(), Some(&gd));
+    // RC18-5C-10 (`IC-W18-M3-03`): Realm-1 exposes the Realm-1 seed catalog subset (`< 28`);
+    // elevating to Realm-4 exposes all 28 herbs.
+    assert!(
+        !abode.known_herbs.is_empty() && abode.known_herbs.len() < 28,
+        "Realm-1 abode must expose realm-gated seed subset, got {}",
+        abode.known_herbs.len()
+    );
+    let mut r4_db = host.db().clone();
+    if let Some(pr) = r4_db.people.get_mut(pid) {
+        pr.realm_index = 4;
+    }
+    let abode_r4 = build_abode_detail_with_data(host.session(), &r4_db, Some(&gd));
     assert_eq!(
-        abode.known_herbs.len(),
+        abode_r4.known_herbs.len(),
         28,
-        "abode must expose all 28 herbs"
+        "Realm-4 abode must expose all 28 herbs"
     );
     assert!(
         abode.works.len() >= 11,
@@ -628,7 +641,9 @@ fn beasts_schema_build_gen_and_rating_bg_work_on_world_db() -> Result<(), Box<dy
             },
         );
     }
-    let (pid, mut p) = base_person(1, "Tamer", 2, 1, 50)?;
+    // Use an NPC tamer (matching `Holder::Npc(pid)`): `RC17-3B-01` / `IC-W17-M2-07` skips player
+    // colonies in `run_s6_beasts` because `5B` (`step_player_beasts_and_colonies`) owns them.
+    let (pid, mut p) = base_person(2, "Tamer", 2, 1, 50)?;
     // Test both legacy (count/mode) and canonical (population/dormant) colony keys.
     p.insect_colonies = Some(json!([
         {"id": "c1", "species": "fire_ant", "count": 40, "mode": "dormant", "dormant_seasons": 9},

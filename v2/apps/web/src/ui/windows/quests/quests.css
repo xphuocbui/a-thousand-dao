@@ -1,0 +1,140 @@
+/* V16 Quests Window 1:1 v1 Visual Clone (14_quests.png) */
+
+.ttd-quests-shell {
+  height: 100%; display: flex; flex-direction: column; min-height: 0;
+  background-color: #d9c9a3; color: #2a1a10;
+}
+
+.ttd-quests-header-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 10px; background-color: #d9c9a3;
+  border-bottom: 1px solid rgba(122, 92, 56, 0.52); flex-shrink: 0;
+}
+
+.ttd-quests-summary {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  font-size: var(--ttd-text-compact); color: #2a1a10; font-variant-numeric: tabular-nums;
+}
+
+.ttd-quests-summary-item { display: inline-flex; align-items: center; gap: 4px; }
+.ttd-quests-sep { color: #7a5c38; font-weight: 700; }
+
+.ttd-quests-sort-select {
+  min-width: 112px; height: 28px; padding: 2px 8px; border-radius: 2px;
+  border: 1px solid #8a6d3b; background-color: #24160f; color: #f2e5c6;
+  font-family: var(--ttd-font-body); font-size: var(--ttd-text-compact); font-weight: 600; cursor: pointer;
+}
+.ttd-quests-sort-select:hover { border-color: #c9a25a; }
+
+.ttd-quests-status-wrap { padding: 6px 10px 0; flex-shrink: 0; }
+
+.ttd-quests-body {
+  flex: 1; min-height: 0; display: flex; gap: 10px; padding: 8px 10px 10px; overflow: hidden;
+}
+
+.ttd-quests-sidebar {
+  width: 256px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px;
+  min-height: 0; overflow-y: auto;
+}
+
+.ttd-quests-inset {
+  background-color: #e3d4ae; border: 1px solid rgba(122, 92, 56, 0.78);
+  border-radius: 2px; padding: 8px 10px; color: #2a1a10;
+}
+
+.ttd-quests-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.ttd-quests-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+
+.ttd-quests-sec-hdr { display: flex; align-items: center; gap: 6px; margin: 0 0 8px 0; }
+.ttd-quests-sec-title {
+  font-family: var(--ttd-font-heading); font-size: var(--ttd-text-small); font-weight: 700;
+  color: #6e4e18; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; flex-shrink: 0;
+}
+.ttd-quests-sec-filigree {
+  flex: 1; min-width: 16px; height: 10px; opacity: 0.88;
+  background: url("/assets/ui/ornaments/divider_brass_filigree.png") center / 100% 100% no-repeat;
+}
+
+.ttd-quests-nav-list { display: flex; flex-direction: column; gap: 5px; }
+.ttd-quests-nav-btn { width: 100%; justify-content: flex-start; text-align: left; padding: 6px 10px; }
+
+.ttd-quests-cap-row {
+  display: flex; align-items: center; gap: 6px; font-size: var(--ttd-text-xs);
+  color: #3e2b1a; margin-bottom: 6px;
+}
+.ttd-quests-cap-trough {
+  height: 9px; border-radius: 2px; background-color: #1f140d;
+  border: 1px solid #8a6d3b; overflow: hidden;
+}
+.ttd-quests-cap-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #8a6d3b, #c9a25a); }
+
+.ttd-quests-empty { color: #3a2618; font-size: var(--ttd-text-compact); line-height: 1.5; margin: 0; padding: 2px 2px 4px; }
+
+.ttd-quests-ask-bar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+  padding: 6px 8px; background-color: #d9c9a3; border: 1px solid rgba(122, 92, 56, 0.58);
+  border-radius: 2px; margin-bottom: 4px;
+}
+.ttd-quests-ask-label { display: inline-flex; align-items: center; gap: 5px; font-size: var(--ttd-text-xs); font-weight: 600; color: #4b341c; }
+.ttd-quests-ask-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ttd-quests-ask-select {
+  min-width: 136px; max-width: 200px; height: 26px; padding: 1px 8px; border-radius: 2px;
+  border: 1px solid #8a6d3b; background-color: #24160f; color: #f2e5c6;
+  font-family: var(--ttd-font-body); font-size: var(--ttd-text-xs);
+}
+
+.ttd-quest-card {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 7px;
+  padding: 9px 10px; background-color: #e3d4ae; border: 2px solid #9e7b40; border-radius: 2px; color: #2a1a10;
+}
+.ttd-quest-card-urgent { border-color: #9e2a22; }
+.ttd-quest-card-watermark {
+  position: absolute; right: 6px; bottom: 4px; width: 72px; height: 72px; opacity: 0.06; pointer-events: none;
+  background: url("/assets/ui/ornaments/watermark_bagua.png") center / contain no-repeat;
+}
+
+.ttd-quest-socket {
+  width: 44px; height: 44px; flex-shrink: 0; border-radius: 2px;
+  border: 1.5px solid #c9a25a; background-color: #22150e;
+  display: inline-flex; align-items: center; justify-content: center; overflow: hidden;
+}
+
+.ttd-quest-reward-pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 2px;
+  background-color: #24150e; border: 1px solid #c9a25a; color: #f2e5c6;
+  font-size: var(--ttd-text-xs); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
+.ttd-quest-pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 2px;
+  background-color: #d4c39c; border: 1px solid rgba(122, 92, 56, 0.72);
+  color: #2a1a10; font-size: var(--ttd-text-xs); font-weight: 600; white-space: nowrap;
+}
+.ttd-quest-pill-urgent { background-color: #3a1d16; border-color: #b84234; color: #f7dfc8; }
+.ttd-quest-pill-done { background-color: #1f3b2c; border-color: #6ea884; color: #e2f5e9; }
+
+.ttd-quest-stage-well {
+  padding: 6px 8px; border-radius: 2px; background-color: #d9c9a3;
+  border: 1px solid rgba(122, 92, 56, 0.56); display: flex; flex-direction: column; gap: 4px;
+}
+
+.ttd-quest-gauge { height: 6px; border-radius: 2px; background-color: #1f140d; border: 1px solid #7a5e36; overflow: hidden; }
+.ttd-quest-gauge-fill { height: 100%; background-color: #c9a25a; }
+.ttd-quest-gauge-fill-urgent { background-color: #b83a2d; }
+.ttd-quest-gauge-fill-done { background-color: #3f8f5f; }
+
+.ttd-quest-abandon-btn {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 2px;
+  background-color: transparent; border: 1px solid #8c2a22; color: #7a1f18;
+  font-family: var(--ttd-font-body); font-size: var(--ttd-text-xs); font-weight: 600;
+  cursor: pointer; margin-left: auto;
+}
+.ttd-quest-abandon-btn:hover:not(:disabled) { background-color: rgba(140, 42, 34, 0.12); }
+.ttd-quest-abandon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.ttd-quests-footer {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font-size: var(--ttd-text-xs); color: #e8d9b5;
+}
+.ttd-quests-footer-info { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.ttd-quests-pager { display: flex; justify-content: center; align-items: center; gap: 8px; padding-top: 4px; }

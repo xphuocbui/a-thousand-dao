@@ -411,13 +411,13 @@ impl Fight {
         }
         if !reflected {
             let mut chance = spec.chance;
-            if chance <= 0.0 {
+            if chance.is_nan() || chance <= 0.0 {
                 return false;
             }
             if self.has_mods(src_idx) && self.may_mod(src_idx, ModKeyId::StatusChance) {
                 chance = (chance + self.m(src_idx, ModKeyId::StatusChance, Some(&sctx)) / 100.0)
                     .max(0.0);
-                if chance <= 0.0 {
+                if chance.is_nan() || chance <= 0.0 {
                     return false;
                 }
             }
@@ -432,7 +432,7 @@ impl Fight {
                     self.k.status_chance_min,
                     self.k.status_chance_max.max(self.k.status_chance_min),
                 );
-                if self.roll_randf() >= p {
+                if !p.is_finite() || self.roll_randf() >= p {
                     return false;
                 }
             }

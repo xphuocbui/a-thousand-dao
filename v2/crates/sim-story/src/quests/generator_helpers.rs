@@ -213,6 +213,11 @@ pub(super) fn convert_template(t: &QuestTemplateDef) -> QuestTemplate {
                 .unwrap_or("")
                 .to_owned(),
             seasons: u32::try_from(s.seasons.unwrap_or(1).max(1)).unwrap_or(1),
+            use_mission_param: s
+                .extra
+                .get("use_mission_param")
+                .and_then(DataVal::as_bool)
+                .unwrap_or(false),
             window: s.window.map(i64::from),
             place_id: String::new(),
             target_id: String::new(),
@@ -305,6 +310,11 @@ pub(super) fn convert_template(t: &QuestTemplateDef) -> QuestTemplate {
         has_rare_reward: rare_reward.is_some(),
         rare_reward,
         outcomes,
+        cash_share_range: crate::quests::generator_slots::parse_cash_share_range(&t.params),
+        mission_seasons_range: crate::quests::generator_slots::parse_mission_seasons_range(
+            &t.params,
+        ),
+        slots: crate::quests::generator_slots::convert_slot_defs(&t.slots),
     }
 }
 
@@ -506,14 +516,14 @@ pub(crate) fn resolve_wealth_amount(oc: &Value, b_val: f64, wealth_cap: i64) -> 
 }
 
 pub(crate) fn resolve_role_person(rec: &QuestRecord, role: &str) -> Option<PersonId> {
-    let key = if role == "offerer" {
-        "issuer_id"
+    let raw = if role == "offerer" {
+        rec.fields.get("issuer_id")
     } else {
-        "target_id"
+        rec.fields
+            .get("target_id")
+            .or_else(|| rec.fields.get("adversary_id"))
     };
-    rec.fields
-        .get(key)
-        .and_then(Value::as_str)
+    raw.and_then(Value::as_str)
         .filter(|s| !s.is_empty())
         .and_then(|s| s.parse::<PersonId>().ok())
 }

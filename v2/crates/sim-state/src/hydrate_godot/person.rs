@@ -65,9 +65,7 @@ pub fn hydrate_person(person: &mut Map<String, Value>, pools: &CompactionPools) 
         } else if (sm & 64) != 0 && !person.contains_key("sect_rank") {
             person.insert("sect_rank".to_owned(), Value::String("noi_mon".to_owned()));
         }
-        if (sm & 128) != 0 && !person.contains_key("home_id") {
-            person.insert("home_id".to_owned(), Value::String(String::new()));
-        }
+        // Bit 128 encodes an unset `home_id` (`""` in v1), which corresponds to `None` in v2.
         if (sm & 256) != 0 && !person.contains_key("has_ledger_or_biography_milestone") {
             person.insert(
                 "has_ledger_or_biography_milestone".to_owned(),
@@ -336,7 +334,7 @@ fn restore_dead_legend_header(person: &mut Map<String, Value>) {
                 .map(|s| s.trim().to_ascii_lowercase())
             && LOW_AUTHORED_RANKS.contains(&ark.as_str())
         {
-            person.insert("authored_rank".to_owned(), Value::String(String::new()));
+            person.remove("authored_rank");
         }
     }
 }

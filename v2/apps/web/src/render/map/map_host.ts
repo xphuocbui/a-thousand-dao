@@ -12,6 +12,7 @@ import {
 } from "../spike_scene.js";
 import { WebGLHost, type ManagedScene, type RenderStats } from "../webgl_host.js";
 import { registerSharedWebGLHost, unregisterSharedWebGLHost } from "../webgl_context.js";
+import { MAP_ZOOM_STEP_FACTOR } from "./map_camera.js";
 import { MapScene, type MapSceneCallbacks, type MapSceneInfo } from "./map_scene.js";
 import type { AliveLayerStats } from "./map_alive_layer.js";
 import type { ProgressiveCacheStats } from "./map_progressive_cache.js";
@@ -325,8 +326,8 @@ export function mountMapHost(
     resetWorldEffects: () => mapScene.resetWorldEffects(),
     setLoopPaused: (paused) => loopCtrl.setLoopPaused(paused),
     focusTile: (tile, zoomPx) => mapScene.focusTile(tile, zoomPx),
-    zoomIn: () => mapScene.zoomStep(1.28),
-    zoomOut: () => mapScene.zoomStep(1 / 1.28),
+    zoomIn: () => mapScene.zoomStep(MAP_ZOOM_STEP_FACTOR),
+    zoomOut: () => mapScene.zoomStep(1 / MAP_ZOOM_STEP_FACTOR),
     resetView: () => mapScene.resetView(),
     dispose: () => {
       delete window.__ttdRenderStats;

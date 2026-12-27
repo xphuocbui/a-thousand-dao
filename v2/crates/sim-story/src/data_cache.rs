@@ -19,6 +19,10 @@ use crate::quests::generator::QuestTemplate;
 use crate::scripted::ScriptedEventDef;
 use crate::story_facts::StoryFacts;
 
+#[path = "trait_grant.rs"]
+mod trait_grant;
+pub(crate) use trait_grant::{grant_coping_trait, grant_person_trait, grant_person_trait_with_gd};
+
 /// Immutable snapshot of narrative-domain `GameData` tables.
 #[derive(Debug, Default, Clone)]
 pub struct CachedStoryData {
@@ -50,6 +54,8 @@ pub struct CachedStoryData {
     pub dynamic_ages: DynamicAgesDef,
     /// Loaded `l10n/{en,zh_CN}/npc_dialogue_lines.json` overlays (populated via [`install_dialogue_overlays`]).
     pub dialogue_overlays: sim_rules::text::DialogueOverlays,
+    /// Shared Tier-2 localization overlays (`O(1)` cloneable; `IC-W17-M1-02` / `IC-W17-M2-03`).
+    pub l10n_overlays: Arc<sim_data::Tier2L10nStore>,
     /// Rule facts (realm ladder, traits, Ways, items, price bands) consulted without `GameData`.
     pub facts: StoryFacts,
 }
@@ -137,6 +143,14 @@ pub(crate) fn get_cached_template_library() -> Option<crate::events::stories::Te
 /// tables onto the existing snapshot.
 pub fn install_from_game_data(gd: &GameData) {
     if gd.templates_released {
+        if gd.l10n_overlays.loaded_domain_count() > 0
+            && let Ok(mut guard) = cache_cell().write()
+            && let Some(existing) = guard.as_ref()
+        {
+            let mut updated = (**existing).clone();
+            updated.l10n_overlays = Arc::clone(&gd.l10n_overlays);
+            *guard = Some(Arc::new(updated));
+        }
         return;
     }
     let has_core_narrative = !gd.stories.is_empty()
@@ -165,7 +179,9 @@ pub fn install_from_game_data(gd: &GameData) {
         || !gd.dao_do_capabilities.is_empty()
         || !gd.character_attributes.sections.is_empty()
         || !gd.great_projects.kinds.is_empty()
-        || !gd.crafting_diagrams.diagrams.is_empty();
+        || !gd.crafting_diagrams.diagrams.is_empty()
+        || !gd.tribulation_rules.config.is_empty()
+        || gd.l10n_overlays.loaded_domain_count() > 0;
     if !has_core_narrative && !has_aux {
         return;
     }
@@ -226,6 +242,9 @@ fn merge_snapshot(prev: &CachedStoryData, gd: &GameData) -> CachedStoryData {
     }
     if !gd.dynamic_ages.archetypes.is_empty() {
         out.dynamic_ages = gd.dynamic_ages.clone();
+    }
+    if gd.l10n_overlays.loaded_domain_count() > 0 {
+        out.l10n_overlays = Arc::clone(&gd.l10n_overlays);
     }
     merge_story_facts(&mut out.facts, gd);
     out
@@ -384,6 +403,11 @@ fn merge_story_facts(dst: &mut StoryFacts, gd: &GameData) {
         r.world_generation,
         fr.world_generation
     );
+    m!(
+        !gd.tribulation_rules.config.is_empty(),
+        r.tribulation_rules,
+        gd.tribulation_rules.clone()
+    );
     m!(!f.ways.is_empty(), dst.ways, f.ways);
     m!(!f.cast_wants.is_empty(), dst.cast_wants, f.cast_wants);
     m!(!f.cast_secrets.is_empty(), dst.cast_secrets, f.cast_secrets);
@@ -417,7 +441,11 @@ pub fn build_snapshot(gd: &GameData) -> CachedStoryData {
     if gd.templates_released
         && let Some(cached) = get_cached_story_data()
     {
-        return (*cached).clone();
+        let mut out = (*cached).clone();
+        if gd.l10n_overlays.loaded_domain_count() > 0 {
+            out.l10n_overlays = Arc::clone(&gd.l10n_overlays);
+        }
+        return out;
     }
     let raw_scripted_events: Vec<DataScriptedEventDef> = gd
         .scripted_events
@@ -427,6 +455,10 @@ pub fn build_snapshot(gd: &GameData) -> CachedStoryData {
     let scripted_events = crate::scripted::convert_scripted_events(gd);
     let (cast_arrivals, courtship_arcs) = crate::cast_life::arrivals::convert_cast_life(gd);
     let quest_templates = crate::quests::generator::templates_from_game_data(gd);
+    let mut facts = StoryFacts::from_game_data(gd);
+    if !gd.tribulation_rules.config.is_empty() {
+        facts.rules.tribulation_rules = gd.tribulation_rules.clone();
+    }
     CachedStoryData {
         scripted_events,
         raw_scripted_events,
@@ -442,7 +474,8 @@ pub fn build_snapshot(gd: &GameData) -> CachedStoryData {
         npc_emergent_arcs: gd.npc_emergent_arcs.clone(),
         dynamic_ages: gd.dynamic_ages.clone(),
         dialogue_overlays: (*get_dialogue_overlays()).clone(),
-        facts: StoryFacts::from_game_data(gd),
+        l10n_overlays: Arc::clone(&gd.l10n_overlays),
+        facts,
     }
 }
 
@@ -461,6 +494,9 @@ pub struct StoryTieOpts<'a> {
     pub authored: bool,
     /// Whether a `dao_lu` pin may override an existing celibacy/widow vow.
     pub allow_vow_break: bool,
+    /// Whether a soft tie delta (`rival`/`enmity`) carries deed authority to override a stronger
+    /// existing `friend` tie (`RC16-4A-P1-04` / `sim-world/src/ties/ties_ops.rs:594`).
+    pub deed: bool,
 }
 
 /// Normalizes any story-layer tie op (`"pin_dao_lu"`, `"pin_ket_nghia"`, `"pin_su_do"`,
@@ -488,6 +524,7 @@ pub fn enqueue_story_tie_op(
             allow_taboo: false,
             authored: true,
             allow_vow_break: false,
+            deed: false,
         },
     );
 }
@@ -509,6 +546,7 @@ pub fn enqueue_story_tie_op_opts(
         allow_taboo,
         authored,
         allow_vow_break,
+        deed,
     } = opts;
     use serde_json::json;
     if a == b {
@@ -576,6 +614,7 @@ pub fn enqueue_story_tie_op_opts(
                     "other": b_str,
                     "sk": mapped,
                     "delta": strength,
+                    "deed": deed,
                     "cause": cause,
                     "season": abs_season,
                 }),
@@ -699,50 +738,6 @@ pub fn map_authored_rank(raw_rank: &str) -> String {
         "noi_mon" | "chap_su" | "chan_truyen" => "noi_mon".to_owned(),
         "ngoai_mon" | "tap_dich" => "ngoai_mon".to_owned(),
         _ => norm.to_owned(),
-    }
-}
-
-/// Grants `trait_id` into typed `p.npc_traits.gained` (with TTL or `-1` permanent) and syncs
-/// flat `p.traits` strictly when permanent (preventing temporary traits from leaking into
-/// permanent `p.traits`).
-pub(crate) fn grant_person_trait(
-    p: &mut sim_data::PersonRecord,
-    trait_id: &str,
-    permanent: bool,
-    ttl_seasons: Option<i64>,
-    abs_season: i64,
-) {
-    if trait_id.is_empty() {
-        return;
-    }
-    let is_perm = permanent && ttl_seasons.is_none_or(|t| t < 0);
-    let expires = if is_perm {
-        -1
-    } else {
-        abs_season + ttl_seasons.filter(|&t| t >= 0).unwrap_or(40)
-    };
-    if is_perm {
-        let v = serde_json::Value::String(trait_id.to_owned());
-        if !p.traits.contains(&v) {
-            p.traits.push(v);
-        }
-    }
-    let nt = p.npc_traits.get_or_insert_with(Default::default);
-    if let Some(existing) = nt.gained.iter_mut().find(|g| g.id == trait_id) {
-        if is_perm {
-            existing.expires = -1;
-            existing.authored = true;
-        } else if existing.expires >= 0 && expires > existing.expires {
-            existing.expires = expires;
-        }
-    } else {
-        nt.gained
-            .push(sim_data::records_entities::GainedTraitRecord {
-                id: trait_id.to_owned(),
-                expires,
-                target: String::new(),
-                authored: is_perm,
-            });
     }
 }
 

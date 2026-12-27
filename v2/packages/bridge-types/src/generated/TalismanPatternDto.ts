@@ -27,4 +27,20 @@ known: boolean,
 /**
  * True when this is a Phu Bao pattern.
  */
-is_phu_bao: boolean, };
+is_phu_bao: boolean, 
+/**
+ * True when this pattern scales across tiers (`IC-W16-M1-04`).
+ */
+is_scaled: boolean, 
+/**
+ * Minimum talisman skill level required (`IC-W16-M1-04`).
+ */
+min_level: number, 
+/**
+ * Maximum craftable tier for this pattern (`IC-W16-M1-04`).
+ */
+max_tier: number, 
+/**
+ * True when crafted talismans from this pattern can slot into combat pouches (`IC-W16-M1-04`).
+ */
+is_combat_slottable: boolean, };

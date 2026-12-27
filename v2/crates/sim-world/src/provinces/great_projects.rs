@@ -7,9 +7,13 @@ mod ops;
 
 pub use self::ops::{
     ProvinceFlowMaps, contribute_project, on_holder_changed, pay_player_own_ground_upkeep,
-    province_flow_maps, try_insert_project, upkeep_player_ground,
+    province_flow_maps, start_refinement_order, study_mastery_mult, try_insert_project,
+    upkeep_player_ground,
 };
 pub(crate) use self::ops::{bill_single_non_sect_gp, log_project_event};
+pub use super::great_projects_elig::{
+    init_starting_projects, project_per_stage_bonus, project_perk_value, stage_description,
+};
 pub use super::great_projects_plan::{
     ProjectAllocPlan, check_gp_access, compute_gp_use_fee, credit_sect_allocation, funding_need,
     is_gp_complete_active, paying_sect, plan_sect_allocation, province_shock_mult,
@@ -32,10 +36,12 @@ pub const STANDING_UNPAID: &str = "unpaid";
 /// Standing state of a foundation with no finished stage.
 pub const STANDING_UNBUILT: &str = "unbuilt";
 
-/// Subset of `assets/data/great_projects.json` constants.
+/// Subset of `assets/data/great_projects.json` constants and place overrides.
 #[derive(Debug, Clone, Deserialize)]
 pub struct GreatProjectConfig {
     pub constants: GreatProjectConstants,
+    #[serde(default)]
+    pub place_overrides: OrdMap<String, Vec<String>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -105,6 +111,24 @@ pub struct GreatProjectConstants {
     /// Warding-wall setback dampening slope.
     #[serde(default = "default_wall_setback_k")]
     pub wall_setback_k: f64,
+    /// Minimum pledge in stones (`100`).
+    #[serde(default = "default_min_pledge")]
+    pub min_pledge: i64,
+    /// Sect contribution points granted per pledged stone (`0.5`).
+    #[serde(default = "default_gp_cp_per_lt")]
+    pub gp_cp_per_lt: f64,
+    /// Stones per seasonal standing unit (`1000`).
+    #[serde(default = "default_gp_st_lt_unit")]
+    pub gp_st_lt_unit: i64,
+    /// Maximum raw standing units earned per season per sect (`10`).
+    #[serde(default = "default_gp_st_cap_season")]
+    pub gp_st_cap_season: i64,
+    /// Fraction of stage cost pledged to earn Patron status (`0.25`).
+    #[serde(default = "default_patron_threshold_frac")]
+    pub patron_threshold_frac: f64,
+    /// Lifetime stones pledged to earn Patron status (`10000`).
+    #[serde(default = "default_patron_lt_abs")]
+    pub patron_lt_abs: i64,
 }
 
 const fn default_scar_c() -> f64 {
@@ -202,6 +226,24 @@ fn default_p_base() -> sim_core::OrdMap<String, f64> {
 const fn default_wall_setback_k() -> f64 {
     0.20
 }
+const fn default_min_pledge() -> i64 {
+    100
+}
+const fn default_gp_cp_per_lt() -> f64 {
+    0.5
+}
+const fn default_gp_st_lt_unit() -> i64 {
+    1000
+}
+const fn default_gp_st_cap_season() -> i64 {
+    10
+}
+const fn default_patron_threshold_frac() -> f64 {
+    0.25
+}
+const fn default_patron_lt_abs() -> i64 {
+    10_000
+}
 
 /// Per-kind numbers the season step needs without [`GameData`].
 #[derive(Debug, Clone)]
@@ -249,7 +291,14 @@ fn default_great_project_config() -> GreatProjectConfig {
             standing_slope: default_standing_slope(),
             p_base: default_p_base(),
             wall_setback_k: default_wall_setback_k(),
+            min_pledge: default_min_pledge(),
+            gp_cp_per_lt: default_gp_cp_per_lt(),
+            gp_st_lt_unit: default_gp_st_lt_unit(),
+            gp_st_cap_season: default_gp_st_cap_season(),
+            patron_threshold_frac: default_patron_threshold_frac(),
+            patron_lt_abs: default_patron_lt_abs(),
         },
+        place_overrides: OrdMap::new(),
     }
 }
 
@@ -336,13 +385,21 @@ pub fn great_project_config_from_gd(gd: &GameData) -> GreatProjectConfig {
             standing_slope: num("standing_slope", default_standing_slope()),
             p_base,
             wall_setback_k: num("wall_setback_k", default_wall_setback_k()),
+            min_pledge: num("min_pledge", default_min_pledge() as f64) as i64,
+            gp_cp_per_lt: num("gp_cp_per_lt", default_gp_cp_per_lt()),
+            gp_st_lt_unit: num("gp_st_lt_unit", default_gp_st_lt_unit() as f64) as i64,
+            gp_st_cap_season: num("gp_st_cap_season", default_gp_st_cap_season() as f64) as i64,
+            patron_threshold_frac: num("patron_threshold_frac", default_patron_threshold_frac()),
+            patron_lt_abs: num("patron_lt_abs", default_patron_lt_abs() as f64) as i64,
         },
+        place_overrides: gd.great_projects.place_overrides.clone(),
     }
 }
 
 /// Seeds cached [`GreatProjectConfig`], settlement `max_grade` table, and per-kind stage specs
 /// from loaded [`GameData`].
 pub fn init_great_project_config_from_gd(gd: &GameData) {
+    super::great_projects_elig::init_static_geo_from_gd(gd);
     if !gd.great_projects.constants.is_empty() {
         let _ = GP_CFG_CACHE.set(great_project_config_from_gd(gd));
     }
@@ -518,134 +575,15 @@ pub fn stage_upgrade_cost(gd: &GameData, kind: &str, next_stage: i64) -> f64 {
     gmath::round(c0 * gmath::pow(g_stage, (next_stage.max(1) - 1) as f64))
 }
 
-/// Evaluates a named `per_stage` multiplier or perk bonus for `rec` from `gd.great_projects`.
+/// Formula F4 asymptotic bounded cap bonus `A_cap(m, c, R) = m * (z / (1 + z))`
+/// where `z = c * (1 + max(0, R))` (`great_projects_perks.gd:36-40`).
 #[must_use]
-pub fn project_per_stage_bonus(gd: &GameData, rec: &GreatProjectRecord, stat: &str) -> f64 {
-    let eff_s = effective_stage(rec);
-    if eff_s <= 0 {
+pub fn a_cap(m_asym: f64, c_a: f64, refinement: f64) -> f64 {
+    if m_asym <= 0.0 || c_a <= 0.0 {
         return 0.0;
     }
-    let Some(def) = project_kind_def(gd, &rec.kind) else {
-        return 0.0;
-    };
-    def.fields
-        .get("per_stage")
-        .and_then(|ps| ps.get(stat))
-        .and_then(DataVal::as_f64)
-        .map_or(0.0, |per| per * (eff_s as f64))
-}
-
-/// Returns the authored perk payload value for `field` when `rec` has reached `>= 2` effective stages.
-#[must_use]
-pub fn project_perk_value(gd: &GameData, rec: &GreatProjectRecord, field: &str) -> Option<f64> {
-    if effective_stage(rec) < 2 {
-        return None;
-    }
-    project_kind_def(gd, &rec.kind)?
-        .perk
-        .get(field)
-        .and_then(DataVal::as_f64)
-}
-
-/// Returns the authored stage description text (`stages[stage-1].what`) for `kind`.
-#[must_use]
-pub fn stage_description(gd: &GameData, kind: &str, stage: i64) -> Option<String> {
-    let def = project_kind_def(gd, kind)?;
-    let idx = stage.max(1) as usize - 1;
-    def.stages
-        .get(idx)?
-        .get("what")
-        .and_then(DataVal::as_str)
-        .map(str::to_owned)
-}
-
-/// Seeds all authored `gd.great_projects.starting_projects` into `db.great_projects`.
-pub fn init_starting_projects(
-    gd: &GameData,
-    db: &mut WorldDb,
-    place_by_continent_id: &sim_core::OrdMap<u32, String>,
-    sect_by_key: &sim_core::OrdMap<String, sim_core::SectId>,
-) -> usize {
-    let mut inserted = 0usize;
-    for sp in &gd.great_projects.starting_projects {
-        let Some(place_id) = place_by_continent_id.get(&sp.continent_id) else {
-            continue;
-        };
-        let founder_sect_id = sect_by_key
-            .get(&sp.founder_sect_key)
-            .map(|sid| sid.to_string());
-        let stage = i64::from(sp.stage.max(1));
-        let max_s = max_stages_for_kind(gd, &sp.kind);
-        let next_cost = if stage < max_s {
-            stage_upgrade_cost(gd, &sp.kind, stage + 1)
-        } else {
-            0.0
-        };
-        let mut extras = sim_core::OrdMap::new();
-        if !sp.custom_name_en.is_empty() {
-            extras.insert(
-                "custom_name_en".to_owned(),
-                serde_json::Value::String(sp.custom_name_en.clone()),
-            );
-        }
-        if !sp.custom_name_vi.is_empty() {
-            extras.insert(
-                "custom_name_vi".to_owned(),
-                serde_json::Value::String(sp.custom_name_vi.clone()),
-            );
-        }
-        if !sp.lore_en.is_empty() {
-            extras.insert(
-                "lore_en".to_owned(),
-                serde_json::Value::String(sp.lore_en.clone()),
-            );
-        }
-        if !sp.lore_vi.is_empty() {
-            extras.insert(
-                "lore_vi".to_owned(),
-                serde_json::Value::String(sp.lore_vi.clone()),
-            );
-        }
-        if let Some(def) = project_kind_def(gd, &sp.kind) {
-            if let Some(fee) = def.fields.get("fee_base").and_then(DataVal::as_f64) {
-                extras.insert("use_fee".to_owned(), serde_json::json!(fee.round() as i64));
-            }
-            if let Some(perk_id) = def.perk.get("id").and_then(DataVal::as_str) {
-                extras.insert(
-                    "perk_id".to_owned(),
-                    serde_json::Value::String(perk_id.to_owned()),
-                );
-            }
-        }
-        let province_id = parse_prefixed_id::<PlaceId>("l", place_id)
-            .and_then(|pl| db.places.get(pl))
-            .and_then(|p| p.province_id.clone())
-            .unwrap_or_default();
-        let rec = GreatProjectRecord {
-            id: place_id.clone(),
-            place_id: place_id.clone(),
-            province_id,
-            continent_id: i64::from(sp.continent_id),
-            kind: sp.kind.clone(),
-            stage,
-            damaged_stage: 0,
-            refinement: 0,
-            standing_state: STANDING_INTACT.to_owned(),
-            work_phase: if stage >= max_s {
-                "completed".to_owned()
-            } else {
-                "idle".to_owned()
-            },
-            founder_sect_id,
-            target_cost: next_cost,
-            pool_lt: 0.0,
-            extras,
-            ..GreatProjectRecord::default()
-        };
-        db.great_projects.insert(place_id.clone(), rec);
-        inserted += 1;
-    }
-    inserted
+    let z = c_a * (1.0 + refinement.max(0.0));
+    m_asym * (z / (1.0 + z))
 }
 
 /// Reduction curve `H_red(E, c) = 1 / (1 + c * E)` for battle-scar density loss mitigation.

@@ -8,10 +8,10 @@ use sim_combat::types::{Constants, FightOptions, Profile};
 use sim_core::{GodotPcg32, PersonId, gmath};
 use sim_state::WorldDb;
 
-use crate::demographics::death_events::log_tick_duel_kill;
+use crate::demographics::death_events::{TickDuelLog, log_tick_duel, log_tick_duel_kill};
 use crate::demographics::traits_grant::{DEFAULT_GAINED_FADE_SEASONS, grant_gained_trait};
 use crate::demographics::{DeathRequest, npc_death_deferred_silent};
-use crate::ties::{TiesConfig, enqueue_tie_op};
+use crate::ties::enqueue_tie_op;
 
 /// Default observer replay ring buffer capacity (`observer_mode.json:caps.replay_ring`).
 pub const DEFAULT_REPLAY_RING_CAP: usize = 32;
@@ -25,6 +25,7 @@ pub struct DuelConfig {
     pub elo_kill_scale: f64,
     pub rival_gap: f64,
     pub rival_power_ratio: f64,
+    pub delta_close_fight_rival: i64,
     pub replay_ring_cap: usize,
     pub health_elo: f64,
     pub injured_power_floor: f64,
@@ -42,6 +43,7 @@ impl Default for DuelConfig {
             elo_kill_scale: 800.0,
             rival_gap: 100.0,
             rival_power_ratio: 0.85,
+            delta_close_fight_rival: 30,
             replay_ring_cap: DEFAULT_REPLAY_RING_CAP,
             health_elo: 2207.449,
             injured_power_floor: 0.4,
@@ -120,6 +122,45 @@ impl DuelConfig {
             && v.is_finite()
         {
             cfg.max_win_chance = v.clamp(cfg.min_win_chance, 1.0);
+        }
+        if let Some(v) = gd
+            .npc_relationships
+            .config
+            .get("rival_gap")
+            .and_then(sim_data::DataVal::as_f64)
+            && v.is_finite()
+            && v > 0.0
+        {
+            cfg.rival_gap = v;
+        }
+        if let Some(v) = gd
+            .npc_relationships
+            .config
+            .get("rival_power_ratio")
+            .and_then(sim_data::DataVal::as_f64)
+            && v.is_finite()
+            && v > 0.0
+        {
+            cfg.rival_power_ratio = v.clamp(0.0, 1.0);
+        }
+        if let Some(v) = gd
+            .npc_relationships
+            .config
+            .get("delta")
+            .and_then(|d| d.get("close_fight_rival"))
+            .and_then(sim_data::DataVal::as_i64)
+            && v > 0
+        {
+            cfg.delta_close_fight_rival = v;
+        }
+        if let Some(v) = gd
+            .observer_mode
+            .caps
+            .get("replay_ring")
+            .and_then(sim_data::DataVal::as_i64)
+            && v > 0
+        {
+            cfg.replay_ring_cap = v as usize;
         }
         cfg
     }
@@ -255,6 +296,17 @@ fn build_replay_fighter_snapshot(db: &WorldDb, pid: PersonId) -> (Value, String)
 /// Includes ADR-0017 Decision 4 fields (`replay_kind`, `build_a`, `build_b`,
 /// `build_fp_a`, `build_fp_b`, `cause_ref`, `RC3B-P2-08`).
 pub fn capture_spectator_replay(db: &mut WorldDb, cap: usize, req: &ReplayCapture<'_>) -> Value {
+    capture_spectator_replay_with_cause(db, cap, req, "")
+}
+
+/// Captures a spectator replay descriptor linking `cause_ref` to the originating `"tick_duel"` event
+/// (`RC16-3B-P2-02`, `world_ticker.gd:1293-1317`).
+pub fn capture_spectator_replay_with_cause(
+    db: &mut WorldDb,
+    cap: usize,
+    req: &ReplayCapture<'_>,
+    cause_ref: &str,
+) -> Value {
     let key = format!(
         "{}|{}|{}|{}|{}|{}",
         req.seed, req.situation, req.year, req.season, req.a_id, req.b_id
@@ -286,7 +338,7 @@ pub fn capture_spectator_replay(db: &mut WorldDb, cap: usize, req: &ReplayCaptur
         "build_b": build_b,
         "build_fp_a": build_fp_a,
         "build_fp_b": build_fp_b,
-        "cause_ref": "",
+        "cause_ref": cause_ref,
     });
     let obs = db
         .world
@@ -447,10 +499,24 @@ pub fn run_s5_duels_with_profiles(
     if is_lethal && is_protected_bond_pair(db, winner, loser) {
         is_lethal = false;
     }
+    let is_underdog = duel_is_underdog(w_elo, l_elo);
+    let duel_eid = log_tick_duel(
+        db,
+        &TickDuelLog {
+            winner,
+            loser,
+            year,
+            season,
+            place: &place,
+            upset: is_underdog,
+            lethal: is_lethal,
+        },
+    );
+    let cause_ref = duel_eid.map(|id| id.to_string()).unwrap_or_default();
     // Only record spectator replays for player-adjacent or observer-watched duels (`RC6-03-P1-34`).
     let is_watched = is_duelist_watched(db, a) || is_duelist_watched(db, b);
     if is_watched {
-        let _ = capture_spectator_replay(
+        let _ = capture_spectator_replay_with_cause(
             db,
             cfg.replay_ring_cap,
             &ReplayCapture {
@@ -466,9 +532,9 @@ pub fn run_s5_duels_with_profiles(
                 situation: "world_duel",
                 seed,
             },
+            &cause_ref,
         );
     }
-    let is_underdog = duel_is_underdog(w_elo, l_elo);
     if is_lethal {
         let _ = npc_death_deferred_silent(
             db,
@@ -485,7 +551,7 @@ pub fn run_s5_duels_with_profiles(
         );
         log_tick_duel_kill(db, winner, loser, year, season, &place, is_underdog);
     }
-    let rival_delta = TiesConfig::default().delta_close_fight_rival;
+    let rival_delta = cfg.delta_close_fight_rival;
     if is_underdog {
         let abs_season = i64::from(year) * 4 + i64::from(season);
         if !is_lethal && let Some(lp) = db.people.get_mut(loser) {
@@ -494,35 +560,12 @@ pub fn run_s5_duels_with_profiles(
         if let Some(wp) = db.people.get_mut(winner) {
             let _ = grant_gained_trait(wp, "renowned", "", abs_season, DEFAULT_GAINED_FADE_SEASONS);
         }
-        if !is_lethal {
-            let _ = crate::bilingual::log_bilingual(
-                db,
-                crate::bilingual::BilingualEvent {
-                    year: i64::from(year),
-                    season: i64::from(season),
-                    event_type: "tick_duel".to_owned(),
-                    en: format!("{winner} upset {loser} in a duel."),
-                    vi: format!("{winner} vượt cấp đánh bại {loser}."),
-                    people: vec![winner.to_string(), loser.to_string()],
-                    places: if place.is_empty() {
-                        Vec::new()
-                    } else {
-                        vec![place.clone()]
-                    },
-                    data: json!({"upset": true, "lethal": false})
-                        .as_object()
-                        .cloned()
-                        .unwrap_or_default(),
-                    news: false,
-                },
-            );
-        }
         enqueue_tie_op(
             db,
             "soft",
             winner,
             loser,
-            json!({"sk": "rival", "delta": rival_delta, "cause": {"kind": "underdog_duel"}}),
+            json!({"sk": "rival", "delta": rival_delta, "cause": {"kind": "underdog_duel", "event": cause_ref}}),
         );
     } else if (use_elo && (w_elo - l_elo).abs() <= cfg.rival_gap)
         || (!use_elo && w_elo.min(l_elo) >= cfg.rival_power_ratio * w_elo.max(l_elo))
@@ -532,7 +575,7 @@ pub fn run_s5_duels_with_profiles(
             "soft",
             a,
             b,
-            json!({"sk": "rival", "delta": rival_delta, "cause": {"kind": "close_fight"}}),
+            json!({"sk": "rival", "delta": rival_delta, "cause": {"kind": "close_fight", "event": cause_ref}}),
         );
     }
     DuelTickResult {
@@ -589,6 +632,8 @@ fn watch_container_contains(val: Option<&Value>, ps: &str) -> bool {
         v.as_str() == Some(ps)
             || v.get("pid").and_then(Value::as_str) == Some(ps)
             || v.get("id").and_then(Value::as_str) == Some(ps)
+            || v.get("person_id").and_then(Value::as_str) == Some(ps)
+            || v.get("target_id").and_then(Value::as_str) == Some(ps)
     };
     match val {
         Some(Value::Array(arr)) => arr.iter().any(entry_matches),
@@ -598,8 +643,8 @@ fn watch_container_contains(val: Option<&Value>, ps: &str) -> bool {
 }
 
 /// Returns `true` when `pid` is the player or observer-watched via typed `observer_watched`,
-/// `w_meta["watch_ids"]`, or `w_observer_state["watchlist_npcs" | "memorials"]` (handling both
-/// `Array` and `Object` containers, `RC6-03-P1-34`, `RC3B-P2-08`).
+/// `w_meta["watch_ids"]`, or `w_observer_state["watched_targets" | "watchlist_npcs" | "memorials"]`
+/// (`RC6-03-P1-34`, `RC3B-P2-08`, `IC-W16-M2-04`).
 #[must_use]
 pub fn is_duelist_watched(db: &WorldDb, pid: PersonId) -> bool {
     if db
@@ -615,24 +660,97 @@ pub fn is_duelist_watched(db: &WorldDb, pid: PersonId) -> bool {
         &ps,
     );
     let in_obs = db.world.w_observer_state.as_ref().is_some_and(|m| {
-        watch_container_contains(m.get("watchlist_npcs"), &ps)
+        watch_container_contains(m.get("watched_targets"), &ps)
+            || watch_container_contains(m.get("watchlist_npcs"), &ps)
             || watch_container_contains(m.get("memorials"), &ps)
     });
     in_meta || in_obs
 }
 
-fn is_protected_bond_pair(db: &WorldDb, a: PersonId, b: PersonId) -> bool {
-    let Some(tid) = db.tie_by_pair(a, b) else {
+fn has_betrayal_memory_of(db: &WorldDb, pid: PersonId, other_s: &str) -> bool {
+    let Some(p) = db.people.get(pid) else {
         return false;
     };
-    db.ties
-        .get(tid)
+    p.memories.iter().any(|m| {
+        let kind = m.get("kind").and_then(Value::as_str).unwrap_or("");
+        if kind != "betrayal" && kind != "betrayed_by_ally" {
+            return false;
+        }
+        m.get("ref_id").and_then(Value::as_str) == Some(other_s)
+            || m.get("params")
+                .and_then(Value::as_object)
+                .is_some_and(|pm| {
+                    ["other_id", "counterpart", "target_id", "actor_id"]
+                        .iter()
+                        .any(|k| pm.get(*k).and_then(Value::as_str) == Some(other_s))
+                })
+    })
+}
+
+fn has_pending_protected_pin(db: &WorldDb, a_s: &str, b_s: &str) -> bool {
+    let Some(q) = db.world.w_tie_queue.as_ref() else {
+        return false;
+    };
+    ["queue", "items", "ops"].iter().any(|key| {
+        let Some(Value::Array(ops)) = q.get(*key) else {
+            return false;
+        };
+        ops.iter().any(|op| {
+            let raw_kind = op
+                .get("op")
+                .or_else(|| op.get("kind"))
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            let oa = op.get("a").and_then(Value::as_str).unwrap_or("");
+            let ob = op.get("b").and_then(Value::as_str).unwrap_or("");
+            if !((oa == a_s && ob == b_s) || (oa == b_s && ob == a_s)) {
+                return false;
+            }
+            if matches!(raw_kind, "pin_ket_nghia" | "pin_su_do") {
+                return true;
+            }
+            if raw_kind != "pinned" && raw_kind != "pin" {
+                return false;
+            }
+            let part = op
+                .get("part")
+                .or_else(|| op.get("kind"))
+                .or_else(|| {
+                    op.get("payload")
+                        .and_then(|p| p.get("part").or_else(|| p.get("kind")))
+                })
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            matches!(part, "ket_nghia" | "su_do")
+        })
+    })
+}
+
+/// Protected-bond kill guard matching oracle `npc_agency_guards.gd:749-769` (`RC16-3B-P2-02`):
+/// protects `ket_nghia` and `su_do` (including `master_id` and pending `w_tie_queue` pins)
+/// unless either side holds a `"betrayal"` / `"betrayed_by_ally"` memory against the other.
+fn is_protected_bond_pair(db: &WorldDb, a: PersonId, b: PersonId) -> bool {
+    let a_s = a.to_string();
+    let b_s = b.to_string();
+    if has_betrayal_memory_of(db, a, &b_s) || has_betrayal_memory_of(db, b, &a_s) {
+        return false;
+    }
+    let has_active_pin = db
+        .tie_by_pair(a, b)
+        .and_then(|tid| db.ties.get(tid))
         .and_then(|t| t.pin.as_ref())
         .and_then(Value::as_object)
-        .is_some_and(|pin| {
-            pin.contains_key("ket_nghia")
-                || pin.contains_key("su_do")
-                || pin.contains_key("dao_lu")
-                || pin.contains_key("kin")
-        })
+        .is_some_and(|pin| pin.contains_key("ket_nghia") || pin.contains_key("su_do"));
+    if has_active_pin {
+        return true;
+    }
+    let has_master = db
+        .people
+        .get(a)
+        .is_some_and(|p| p.master_id.as_deref() == Some(b_s.as_str()))
+        || db
+            .people
+            .get(b)
+            .is_some_and(|p| p.master_id.as_deref() == Some(a_s.as_str()));
+    has_master || has_pending_protected_pin(db, &a_s, &b_s)
 }

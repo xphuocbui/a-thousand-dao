@@ -1,38 +1,45 @@
 /**
  * Auto-registered `title_new_game` modal overlay (`zLayer: "modal"`).
  *
- * Authentic Song-Ming title & new chronicle creator with real painted assets:
- * - `/assets/art/ui_banners/thien_dao_header.png` hero banner
- * - `/assets/ui/ornaments/watermark_bagua.png` subtle backdrop watermark
- * - `/assets/icons/ui/seal_thien_dao.png` imperial seal crest
- * - Warm parchment Origin, Spiritual Root (element icons), and Storyteller Preset cards
- * - Unikey/EVKey-safe `<UncontrolledTextInput>`, Observer Mode start, Continue / Load / New Game.
- * Uses strictly painted art and CSS theme variables.
+ * 1:1 Song-Ming v1 Title & New Game screen (`V20` M-TG-01..05) wrapped in `<RosewoodModalFrame>`:
+ * - `view === "title"` (`544px`): `places/5.webp` 150px hero banner + `TitleLandingPage`.
+ * - `view === "new_game"` (`590px`): vertical carved dark-wood plaques (`29_menu_new_game.png`),
+ *   cinnabar selected `Heavenly Tribulation` & `Origin` (default `"tong_mon"`), single authoritative
+ *   plaque controls (zero native checkboxes or duplicate switches), mortal-play gating on Sandbox /
+ *   Roots / Storyteller Presets, inline One-Life disclosure, and live-seed `Copy Seed` footer.
  */
 
-import { useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TitleStateView } from "@ttd/bridge-types";
 import { playUiCue } from "../../audio/index.js";
 import { useSimSession } from "../hud/use_world_session.js";
 import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
+import { RosewoodModalFrame } from "../components/RosewoodModalFrame.js";
+import { partialSettingsPatch } from "../settings/settings_helpers.js";
+import { getDesktopQuitFn } from "./game_menu_storage.js";
 import { useModalFocusTrap } from "./modal_focus.js";
 import { STORYTELLER_PRESETS, normalizeStorytellerPresetId } from "./storyteller_presets.js";
 import {
+  TITLE_SECTION_LABEL_STYLE,
+  TitleLandingPage,
+  TitleOriginCards,
+  TitlePresetCards,
+  TitleRootCards,
+  formatTitleFooterSeedLabel,
+  titlePlaqueStyle,
+} from "./TitleLandingPage.js";
+import {
   ERROR_NOTICE_STYLE,
-  FILTER_ROW_STYLE,
-  LIST_STACK_STYLE,
+  InlineSymbol,
   NOTICE_STYLE,
-  PILL_BADGE_STYLE,
-  SECTION_STYLE,
-  SECTION_TITLE_STYLE,
   SUBTLE_LABEL_STYLE,
   WATERMARK_BAGUA_URL,
   closeActiveWindowPanel,
+  dispatchWindowCommand,
   formatSeason,
   formatUserCommandError,
-  resolveBannerArt,
-  resolveElementIcon,
+  navigateToWindow,
   uiText,
   useDocumentColorblind,
   useWindowLocale,
@@ -45,93 +52,38 @@ export const overlay: OverlayMeta = {
   zLayer: "modal",
 };
 
-const BACKDROP_STYLE: CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  backgroundColor: "var(--ttd-backdrop)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  padding: 12,
-  zIndex: "var(--ttd-z-title-new-game)",
-  pointerEvents: "auto",
-};
+type TitleViewMode = "title" | "new_game";
 
-const FRAME_STYLE: CSSProperties = {
-  position: "relative",
-  width: 760,
-  maxWidth: "calc(100vw - 24px)",
-  maxHeight: "calc(100vh - 28px)",
-  display: "flex",
-  flexDirection: "column",
-  borderRadius: 5,
-  border: "2px solid var(--ttd-brass-bright)",
-  backgroundColor: "var(--ttd-lacquer-deep)",
-  boxShadow: "0 18px 44px var(--ttd-shadow)",
-  overflow: "hidden",
-};
-
-const CHOICE_GRID_STYLE: CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-  gap: 8,
-};
-
-function choiceCardStyle(selected: boolean): CSSProperties {
-  return {
-    textAlign: "left",
-    padding: "8px 10px",
-    border: selected ? "2px solid var(--ttd-crimson-lacquer)" : "1px solid var(--ttd-parchment-border)",
-    borderRadius: 4,
-    backgroundColor: selected ? "var(--ttd-parchment-light)" : "var(--ttd-parchment-recess)",
-    color: "var(--ttd-ink-dark)",
-    cursor: "pointer",
-    display: "flex",
-    flexDirection: "column",
-    gap: 5,
-    fontFamily: "var(--ttd-font-body)",
-    boxShadow: selected ? "0 0 0 1px var(--ttd-brass-bright), 0 3px 10px var(--ttd-shadow)" : "none",
-  };
+function parseInitialView(payload: unknown): TitleViewMode | null {
+  if (typeof payload !== "object" || payload === null) return null;
+  const v = (payload as { readonly view?: unknown }).view;
+  return v === "title" || v === "new_game" ? v : null;
 }
 
-function originIcon(originId: string): string {
-  const s = originId.toLowerCase();
-  if (s === "tong_mon" || s.includes("sect") || s.includes("disciple")) return "/assets/icons/ui/win_sect.png";
-  if (s === "gia_toc" || s.includes("noble") || s.includes("clan")) return "/assets/icons/ui/medal_rank_1_gold.png";
-  if (s === "tan_tu" || s.includes("hermit") || s.includes("cave")) return "/assets/icons/ui/win_abode.png";
-  if (s.includes("merchant") || s.includes("trade")) return "/assets/icons/ui/medallion_trade_flow.png";
-  if (s.includes("alchemy") || s.includes("pill")) return "/assets/icons/symbols/sym_alchemy.png";
-  return "/assets/icons/ui/win_character.png";
-}
-
-function presetIcon(presetId: string): string {
-  const canonical = normalizeStorytellerPresetId(presetId);
-  const spec = STORYTELLER_PRESETS.find((p) => p.preset_id === canonical);
-  return spec?.icon ?? "/assets/icons/ui/seal_thien_dao.png";
-}
-
-function formatPlaythroughMode(raw: string, lang: ReturnType<typeof useWindowLocale>): string {
-  const s = raw.trim().toLowerCase();
-  if (s === "observer") return uiText(lang, "Observer", "Quan Sát", "观想");
-  if (s === "sandbox") return uiText(lang, "Sandbox", "Sandbox", "沙盒");
-  return uiText(lang, "Mortal", "Phàm Trần", "红尘");
-}
-
-function TitleNewGameModal({ onClose }: OverlayProps) {
+function TitleNewGameModal({ payload, onClose }: OverlayProps) {
   const lang = useWindowLocale();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   useModalFocusTrap(dialogRef);
   const { postCommand, openOverlay } = useSimSession();
   const nameRef = useRef<HTMLInputElement | null>(null);
   const seedRef = useRef<HTMLInputElement | null>(null);
+  const explicitView = parseInitialView(payload);
+  const [viewOverride, setViewOverride] = useState<TitleViewMode | null>(explicitView);
   const [originId, setOriginId] = useState<string>("");
   const [rootId, setRootId] = useState<string>("");
   const [rootTouched, setRootTouched] = useState(false);
   const [presetId, setPresetId] = useState<string>("");
+  const [playthroughMode, setPlaythroughMode] = useState<"one_life" | "continue">("continue");
+  const [birthMode, setBirthMode] = useState<"fated" | "custom">("fated");
+  const [tribulationEnabled, setTribulationEnabled] = useState(true);
+  const [gender, setGender] = useState<"male" | "female">("male");
   const [observerStart, setObserverStart] = useState(false);
+  const [seedDraft, setSeedDraft] = useState<string>("");
   const [confirmNewGame, setConfirmNewGame] = useState(false);
+  const [copiedSeed, setCopiedSeed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<WindowCommandResult | null>(null);
+  const quitDesktop = getDesktopQuitFn();
 
   const query = useWindowQuery<TitleStateView & { readonly kind: "title_state" }>(
     "title_state",
@@ -139,20 +91,27 @@ function TitleNewGameModal({ onClose }: OverlayProps) {
   );
 
   const data = query.data;
-  const unlockedOrigin = data?.origins.find((o) => o.unlocked)?.origin_id ?? "";
-  const activeOrigin = originId.length > 0 ? originId : unlockedOrigin;
+  const view: TitleViewMode =
+    viewOverride ?? (data !== null && !data.has_active_world ? "title" : "new_game");
+
+  const preferredOrigin =
+    data?.origins.find((o) => o.origin_id === "tong_mon" && o.unlocked)?.origin_id ??
+    data?.origins.find((o) => o.unlocked)?.origin_id ??
+    "";
+  const activeOrigin = originId.length > 0 ? originId : preferredOrigin;
   const activeRoot = rootId.length > 0 ? rootId : (data?.roots[0]?.root_id ?? "");
-  const canonicalHostPresets = STORYTELLER_PRESETS.map((spec) => {
+  const presetOptions = STORYTELLER_PRESETS.map((spec) => {
     const matched = data?.storyteller_presets.find(
       (st) => normalizeStorytellerPresetId(st.preset_id) === spec.preset_id,
     );
+    const localizedName = uiText(lang, spec.en, spec.vi, spec.zh);
+    const localizedSummary = uiText(lang, spec.summaryEn, spec.summaryVi, spec.summaryZh);
     return {
       preset_id: spec.preset_id,
-      name: matched?.name ?? uiText(lang, spec.en, spec.vi, spec.zh),
-      summary: matched?.summary ?? uiText(lang, spec.summaryEn, spec.summaryVi, spec.summaryZh),
+      name: lang !== "en" ? localizedName : (matched?.name ?? localizedName),
+      summary: lang !== "en" ? localizedSummary : (matched?.summary ?? localizedSummary),
     };
   });
-  const presetOptions = canonicalHostPresets;
   const hostDefaultPreset = normalizeStorytellerPresetId(data?.storyteller_preset) ?? "";
   const activePreset =
     presetId.length > 0
@@ -162,6 +121,13 @@ function TitleNewGameModal({ onClose }: OverlayProps) {
         : (presetOptions[0]?.preset_id ?? "standard");
   const canDismissBackdrop = Boolean(data?.has_active_world) && !busy;
   const cbMode = useDocumentColorblind();
+  const displaySeed = data?.current_seed ?? "7";
+  const activeSeed = seedDraft.trim().length > 0 ? seedDraft.trim() : displaySeed;
+
+  useEffect(() => {
+    if (view !== "new_game" || data === null) return;
+    nameRef.current?.focus({ preventScroll: true });
+  }, [view, data !== null]);
 
   const handleStartNewGame = async (): Promise<void> => {
     if (Boolean(data?.has_active_world) && !confirmNewGame) {
@@ -175,17 +141,12 @@ function TitleNewGameModal({ onClose }: OverlayProps) {
       playUiCue("refusal");
       setStatus({
         ok: false,
-        message: uiText(
-          lang,
-          "World seed must contain digits only (non-negative integer).",
-          "Hạt giống thế giới chỉ được chứa chữ số (số nguyên không âm).",
-          "世界种子只能包含数字（非负整数）。",
-        ),
+        message: uiText(lang, "World seed must contain digits only (non-negative integer).", "Hạt giống thế giới chỉ được chứa chữ số (số nguyên không âm).", "世界种子只能包含数字（非负整数）。"),
         errorCode: "invalid_seed",
       });
       return;
     }
-    const seed = rawSeed.length > 0 ? rawSeed : (data?.current_seed ?? "7");
+    const seed = rawSeed.length > 0 ? rawSeed : displaySeed;
 
     setBusy(true);
     setStatus(null);
@@ -198,6 +159,10 @@ function TitleNewGameModal({ onClose }: OverlayProps) {
         root_id: activeRoot,
         observer_start: observerStart,
         storyteller_preset: activePreset,
+        playthrough_mode: observerStart ? "observer" : playthroughMode,
+        birth_mode: birthMode,
+        tribulation_enabled: tribulationEnabled,
+        gender,
       });
       if (reply.kind === "world_summary") {
         playUiCue("save_ok");
@@ -220,90 +185,100 @@ function TitleNewGameModal({ onClose }: OverlayProps) {
 
   const handleOpenSaves = (): void => {
     playUiCue("button_click");
-    // Keep `title_new_game` (z 84) mounted beneath `game_menu` (z 86) so Resume/Esc never strands a sessionless player (`RC608-P1-15`).
-    openOverlay("game_menu");
+    openOverlay("game_menu", "", { page: "load" });
   };
 
+  const handleCopySeed = (): void => {
+    if (typeof navigator !== "undefined" && navigator.clipboard !== undefined) {
+      void navigator.clipboard.writeText(activeSeed).catch(() => undefined);
+    }
+    playUiCue("button_click");
+    setCopiedSeed(true);
+    window.setTimeout(() => setCopiedSeed(false), 1600);
+  };
+
+  const seasonLabel = formatSeason(data?.current_season ?? 0, lang);
+  const yearVal = data?.current_year ?? 0;
+
+  const headerRight =
+    view === "new_game" ? (
+      <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+        <button type="button" className="ttd-wood-btn" style={{ padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }} disabled={busy} data-testid="btn-title-load-saves" onClick={handleOpenSaves}>
+          {uiText(lang, "Load Save", "Tải Lưu", "读档")}
+        </button>
+      </div>
+    ) : undefined;
+
+  const sceneSlot =
+    view === "title" ? (
+      <img src="/assets/art/places/5.webp" alt={uiText(lang, "Ten Thousand Daos", "Vạn Đạo", "万道长生")} style={{ width: "100%", height: 150, objectFit: "cover", objectPosition: "50% 35%", display: "block" }} />
+    ) : undefined;
+
+  const footerNode = (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, width: "100%", flexWrap: "wrap" }}>
+      {view === "new_game" ? (
+        <button
+          type="button"
+          className="ttd-v1-footer-btn"
+          disabled={busy}
+          data-testid="btn-title-back"
+          onClick={() => {
+            playUiCue("tab_switch");
+            if (Boolean(data?.has_active_world) && explicitView === "new_game") onClose();
+            else setViewOverride("title");
+          }}
+        >
+          {uiText(lang, "Back", "Quay lại", "返回")}
+        </button>
+      ) : (
+        <button type="button" className="ttd-v1-footer-btn" disabled={busy} data-testid="btn-title-credits" onClick={() => { playUiCue("button_click"); openOverlay("game_menu", "", { page: "credits" }); }}>
+          {uiText(lang, "Credits & Licenses", "Thông tin & Giấy phép", "制作名单")}
+        </button>
+      )}
+      <span style={{ flex: 1, minWidth: 140, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }} data-testid="title-footer-seed">
+        {formatTitleFooterSeedLabel({ view, seedDraft, activeSeed, seasonLabel, yearVal, lang })}
+      </span>
+      <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+        <button type="button" className="ttd-v1-footer-btn" disabled={busy} data-testid="btn-title-copy-seed" onClick={handleCopySeed}>
+          {copiedSeed ? uiText(lang, "Copied", "Đã chép", "已复制") : uiText(lang, "Copy Seed", "Chép Seed", "复制种子")}
+        </button>
+        {view === "new_game" && confirmNewGame && (
+          <button type="button" className="ttd-v1-footer-btn" disabled={busy} data-testid="btn-title-cancel-new-game" onClick={() => setConfirmNewGame(false)}>
+            {uiText(lang, "Cancel", "Hủy", "取消")}
+          </button>
+        )}
+        {view === "new_game" && (
+          <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={busy} data-testid="btn-title-new-game" onClick={() => void handleStartNewGame()}>
+            {confirmNewGame
+              ? uiText(lang, "Confirm New Game?", "Xác nhận khởi tạo?", "确认开启新局？")
+              : observerStart
+                ? uiText(lang, "Begin Observer", "Bắt Đầu Quan Sát", "开启观想")
+                : uiText(lang, "Begin New Life", "Bắt Đầu Cuộc Đời", "开启新世")}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
   return (
-    <div style={BACKDROP_STYLE} role="presentation" onClick={canDismissBackdrop ? onClose : undefined} data-testid="overlay-title_new_game-backdrop">
-      <div
-        ref={dialogRef}
-        className="ttd-kit-card-framed"
-        style={FRAME_STYLE}
-        role="dialog"
-        aria-modal="true"
-        aria-label={uiText(lang, "Ten Thousand Daos — New Chronicle", "Vạn Đạo — Khởi Tạo Hành Trình", "万道 — 开启新篇章")}
-        data-testid="overlay-title_new_game"
-        data-dismissible={canDismissBackdrop ? "true" : "false"}
-        onClick={(ev) => ev.stopPropagation()}
+    <div ref={dialogRef} data-dismissible={canDismissBackdrop ? "true" : "false"}>
+      <RosewoodModalFrame
+        width={view === "title" ? 544 : 590}
+        maxHeight="calc(100vh - 28px)"
+        title={view === "title" ? uiText(lang, "Ten Thousand Daos", "Vạn Đạo", "万道长生") : uiText(lang, "New Game", "Cuộc Đời Mới", "新游戏")}
+        emblemUrl="/assets/icons/ui/seal_thien_dao.png"
+        {...(headerRight !== undefined ? { headerRight } : {})}
+        {...(sceneSlot !== undefined ? { sceneSlot } : {})}
+        footer={footerNode}
+        scrimClose={canDismissBackdrop}
+        {...(canDismissBackdrop ? { onClose } : {})}
+        closeTestId="btn-title-close"
+        testId="overlay-title_new_game"
+        backdropTestId="overlay-title_new_game-backdrop"
+        zIndexVar="--ttd-z-title-new-game"
       >
-        <img src="/assets/ui/ornaments/corner_flourish_brass.png" alt="" aria-hidden="true" className="ttd-kit-corner-tl" />
-        <img src="/assets/ui/ornaments/corner_flourish_brass.png" alt="" aria-hidden="true" className="ttd-kit-corner-tr" />
-
-        {/* Painted Title Hero Banner */}
-        <div style={{ position: "relative", height: 126, overflow: "hidden", flexShrink: 0, borderBottom: "2px solid var(--ttd-brass-bright)" }}>
-          <img
-            src={resolveBannerArt("thien_dao_header")}
-            alt={uiText(lang, "Ten Thousand Daos", "Vạn Đạo", "万道长生")}
-            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-          />
-          <img
-            src={WATERMARK_BAGUA_URL}
-            alt=""
-            aria-hidden="true"
-            style={{ position: "absolute", right: 16, top: -18, width: 152, height: 152, opacity: 0.16, objectFit: "contain", pointerEvents: "none" }}
-          />
-          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg, var(--ttd-lacquer-translucent) 15%, transparent 90%)" }} />
-          <div style={{ position: "absolute", inset: 0, padding: "12px 18px", display: "flex", alignItems: "center", gap: 14 }}>
-            <div className="ttd-kit-crest-socket" style={{ width: 64, height: 64, flexShrink: 0 }}>
-              <img
-                src="/assets/icons/ui/seal_thien_dao.png"
-                alt=""
-                aria-hidden="true"
-                style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }}
-              />
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <h2
-                style={{
-                  margin: 0,
-                  fontFamily: "var(--ttd-font-heading)",
-                  fontSize: "var(--ttd-text-title)",
-                  color: "var(--ttd-gold-text)",
-                  textShadow: "0 2px 8px var(--ttd-shadow)",
-                }}
-              >
-                {uiText(lang, "Ten Thousand Daos", "Vạn Đạo", "万道长生")}
-              </h2>
-              {data !== null && (
-                <div style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-gold-tab)", marginTop: 2 }}>
-                  {data.has_active_world
-                    ? uiText(
-                        lang,
-                        `Active: ${data.active_player_name ?? "Observer"} · Y${data.current_year} ${formatSeason(data.current_season, lang)} (${formatPlaythroughMode(data.playthrough_mode, lang)})`,
-                        `Hiện hành: ${data.active_player_name ?? "Quan sát"} · N${data.current_year} ${formatSeason(data.current_season, lang)} (${formatPlaythroughMode(data.playthrough_mode, lang)})`,
-                        `当前世界：${data.active_player_name ?? "观想"} · ${data.current_year}年 ${formatSeason(data.current_season, lang)} (${formatPlaythroughMode(data.playthrough_mode, lang)})`,
-                      )
-                    : uiText(lang, "No active world loaded yet.", "Chưa có thế giới nào đang mở.", "尚未载入世界。")}
-                </div>
-              )}
-            </div>
-            <div style={FILTER_ROW_STYLE}>
-              <button type="button" className="ttd-btn ttd-btn-compact" disabled={busy} onClick={handleOpenSaves} data-testid="btn-title-load-saves">
-                {uiText(lang, "Load Save", "Tải Bản Lưu", "载入存档")}
-              </button>
-              {Boolean(data?.has_active_world) && (
-                <button type="button" className="ttd-btn ttd-btn-compact" disabled={busy} onClick={onClose} data-testid="btn-title-continue">
-                  {uiText(lang, "Continue", "Tiếp Tục", "继续")}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Warm Parchment Creation Form */}
-        <div className="ttd-parchment-window" style={{ position: "relative", padding: "12px 16px 14px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
-          <img src={WATERMARK_BAGUA_URL} alt="" aria-hidden="true" style={{ position: "absolute", right: -30, bottom: -30, width: 220, height: 220, opacity: 0.06, objectFit: "contain", pointerEvents: "none" }} />
+        <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 10 }}>
+          <img src={WATERMARK_BAGUA_URL} alt="" aria-hidden="true" style={{ position: "absolute", right: -24, bottom: -24, width: 180, height: 180, opacity: 0.05, objectFit: "contain", pointerEvents: "none" }} />
 
           {status !== null && (
             <div style={status.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE} role={status.ok ? "status" : "alert"} data-testid="title-command-status">
@@ -314,176 +289,162 @@ function TitleNewGameModal({ onClose }: OverlayProps) {
           {query.loading && data === null && (
             <div style={NOTICE_STYLE}>{uiText(lang, "Loading chronicle options...", "Đang tải tùy chọn khai cuộc...", "正在加载开局选项...")}</div>
           )}
-
           {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{query.error}</div>}
 
-          {data !== null && (
-            <div style={{ ...LIST_STACK_STYLE, position: "relative", zIndex: 1 }}>
-              <section style={SECTION_STYLE}>
-                <h3 style={SECTION_TITLE_STYLE}>
-                  <span>{uiText(lang, "Identity & World Seed", "Danh Xưng & Hạt Giống", "名号与世界种子")}</span>
-                  <img src="/assets/ui/ornaments/seal_jade.png" alt="" width={18} height={18} style={{ objectFit: "contain" }} />
-                </h3>
-                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.3fr) minmax(0, 0.7fr)", gap: 8 }}>
-                  <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                    <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Protagonist Name", "Đạo Danh / Tên", "主角道号 / 姓名")}</span>
-                    <UncontrolledTextInput
-                      id="title-name-input"
-                      inputRef={nameRef}
-                      className="ttd-input"
-                      defaultValue=""
-                      ariaLabel={uiText(lang, "Protagonist name", "Tên nhân vật", "主角姓名")}
-                      placeholder={uiText(lang, "e.g. Nguyễn Thanh Vân", "VD: Nguyễn Thanh Vân", "例如：清云散人")}
-                    />
-                  </label>
-                  <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                    <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "World Seed", "Hạt giống thế giới", "世界种子")}</span>
-                    <UncontrolledTextInput
-                      id="title-seed-input"
-                      inputRef={seedRef}
-                      className="ttd-input"
-                      defaultValue={data.current_seed}
-                      ariaLabel={uiText(lang, "World seed", "Hạt giống thế giới", "世界种子")}
-                      placeholder="7"
-                    />
-                  </label>
+          {view === "title" && (
+            <TitleLandingPage
+              lang={lang}
+              data={data}
+              busy={busy}
+              hasDesktopQuit={quitDesktop !== null}
+              onContinue={onClose}
+              onNewLife={() => { playUiCue("button_click"); setViewOverride("new_game"); }}
+              onLoadGame={handleOpenSaves}
+              onOpenCodex={() => { playUiCue("button_click"); onClose(); navigateToWindow("codex"); }}
+              onChangeLocale={(loc) => {
+                playUiCue("button_click");
+                void dispatchWindowCommand({ kind: "update_settings", settings: partialSettingsPatch({ locale: loc }) });
+              }}
+              onOpenSettings={() => {
+                playUiCue("button_click");
+                if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("ttd:open-settings"));
+              }}
+              onQuitDesktop={() => { if (quitDesktop !== null) quitDesktop(); }}
+            />
+          )}
+
+          {view === "new_game" && data !== null && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 9, position: "relative", zIndex: 1 }}>
+              <div>
+                <div style={TITLE_SECTION_LABEL_STYLE}>
+                  {uiText(lang, "Play Style", "Phong cách chơi", "游玩方式")}
                 </div>
-                <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "var(--ttd-text-compact)", cursor: "pointer", paddingTop: 2 }}>
-                  <input type="checkbox" checked={observerStart} onChange={(ev) => setObserverStart(ev.target.checked)} />
-                  <img src="/assets/icons/ui/badge_observer_eye.png" alt="" width={16} height={16} />
-                  <span>{uiText(lang, "Start directly in Observer Mode", "Bắt đầu ở chế độ Quan Sát", "直接以观想模式开局")}</span>
-                  {observerStart && <img src="/assets/icons/ui/seal_sandbox.png" alt="" width={16} height={16} />}
-                </label>
-              </section>
-
-              {!observerStart && (
-                <section style={SECTION_STYLE}>
-                  <h3 style={SECTION_TITLE_STYLE}>
-                    <span>{uiText(lang, "Origin", "Xuất Thân", "出身")}</span>
-                  </h3>
-                  <div style={CHOICE_GRID_STYLE}>
-                    {data.origins.map((orig) => (
-                      <button
-                        key={orig.origin_id}
-                        type="button"
-                        aria-pressed={activeOrigin === orig.origin_id}
-                        style={choiceCardStyle(activeOrigin === orig.origin_id)}
-                        disabled={busy || !orig.unlocked}
-                        data-testid={`title-origin-${orig.origin_id}`}
-                        onClick={() => {
-                          playUiCue("tab_switch");
-                          setOriginId(orig.origin_id);
-                          if (!rootTouched && orig.root_hint !== null) setRootId(orig.root_hint);
-                        }}
-                      >
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
-                          <img src={originIcon(orig.origin_id)} alt="" width={22} height={22} style={{ objectFit: "contain", flexShrink: 0 }} />
-                          <strong style={{ color: "var(--ttd-ink-gilt)", fontSize: "var(--ttd-text-small)" }}>{orig.name}</strong>
-                        </span>
-                        <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", lineHeight: 1.4 }}>{orig.summary}</span>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              {!observerStart && (
-                <section style={SECTION_STYLE}>
-                  <h3 style={SECTION_TITLE_STYLE}>
-                    <span>{uiText(lang, "Spiritual Root", "Linh Căn", "灵根")}</span>
-                  </h3>
-                  <div style={CHOICE_GRID_STYLE}>
-                    {data.roots.map((rt) => (
-                      <button
-                        key={rt.root_id}
-                        type="button"
-                        aria-pressed={activeRoot === rt.root_id}
-                        disabled={busy}
-                        style={choiceCardStyle(activeRoot === rt.root_id)}
-                        data-testid={`title-root-${rt.root_id}`}
-                        onClick={() => {
-                          playUiCue("tab_switch");
-                          setRootTouched(true);
-                          setRootId(rt.root_id);
-                        }}
-                      >
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
-                          <img src={resolveElementIcon(rt.elements_label || rt.root_id, cbMode)} alt="" width={20} height={20} style={{ objectFit: "contain", flexShrink: 0 }} />
-                          <strong style={{ color: "var(--ttd-ink-dark)", fontSize: "var(--ttd-text-small)" }}>{rt.name}</strong>
-                        </span>
-                        <span style={PILL_BADGE_STYLE}>{rt.elements_label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              <section style={SECTION_STYLE}>
-                <h3 style={SECTION_TITLE_STYLE}>
-                  <span>{uiText(lang, "Storyteller Preset", "Người Kể Chuyện", "叙事者预设")}</span>
-                </h3>
-                <div style={CHOICE_GRID_STYLE}>
-                  {presetOptions.map((st) => (
-                    <button
-                      key={st.preset_id}
-                      type="button"
-                      disabled={busy}
-                      aria-pressed={activePreset === st.preset_id}
-                      style={choiceCardStyle(activePreset === st.preset_id)}
-                      data-testid={`title-preset-${st.preset_id}`}
-                      onClick={() => {
-                        playUiCue("tab_switch");
-                        setPresetId(st.preset_id);
-                      }}
-                    >
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
-                        <img src={presetIcon(st.preset_id)} alt="" width={22} height={22} style={{ objectFit: "contain", flexShrink: 0 }} />
-                        <strong style={{ color: "var(--ttd-ink-gilt)", fontSize: "var(--ttd-text-small)" }}>{st.name}</strong>
-                      </span>
-                      <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", lineHeight: 1.4 }}>{st.summary}</span>
-                    </button>
-                  ))}
-                </div>
-              </section>
-
-              <img src="/assets/ui/ornaments/divider_brass_filigree.png" alt="" aria-hidden="true" style={{ width: "100%", height: 10, objectFit: "contain", opacity: 0.8 }} />
-
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
-                  <img src="/assets/ui/ornaments/seal_vermilion.png" alt="" width={16} height={16} />
-                  {uiText(lang, "Deterministic Chronicle Simulation", "Biên Niên Sử Tu Tiên Tất Định", "确定性修仙编年史模拟")}
-                </span>
-                <div style={FILTER_ROW_STYLE}>
-                  {confirmNewGame && (
-                    <button
-                      type="button"
-                      className="ttd-btn ttd-btn-compact"
-                      disabled={busy}
-                      data-testid="btn-title-cancel-new-game"
-                      onClick={() => setConfirmNewGame(false)}
-                    >
-                      {uiText(lang, "Cancel", "Hủy", "取消")}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                    disabled={busy}
-                    data-testid="btn-title-new-game"
-                    onClick={() => void handleStartNewGame()}
-                  >
-                    {confirmNewGame
-                      ? uiText(lang, "Confirm New Chronicle?", "Xác nhận khởi tạo thế giới mới?", "确认开启新世界？")
-                      : observerStart
-                        ? uiText(lang, "Begin Observer Chronicle", "Khởi Hành Quan Sát", "开启观想历程")
-                        : uiText(lang, "Begin New Chronicle", "Khởi Hành Thế Giới Mới", "开启全新世界")}
+                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 6 }}>
+                  <button type="button" disabled={busy} aria-pressed={!observerStart} style={titlePlaqueStyle(!observerStart)} data-testid="title-playstyle-mortal" onClick={() => { playUiCue("tab_switch"); setObserverStart(false); }}>
+                    {!observerStart && <InlineSymbol id="check_done" size={14} />}
+                    <span>{uiText(lang, "Mortal Play", "Phàm Trần Tu Đạo", "红尘修行")}</span>
+                  </button>
+                  <button type="button" disabled={busy} aria-pressed={observerStart} style={titlePlaqueStyle(observerStart)} data-testid="title-playstyle-observer" onClick={() => { playUiCue("tab_switch"); setObserverStart(true); }}>
+                    {observerStart && <InlineSymbol id="check_done" size={14} />}
+                    <span>{uiText(lang, "Observer (Heavenly Dao)", "Quan Sát (Thiên Đạo)", "观想（天道）")}</span>
                   </button>
                 </div>
               </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.3fr) minmax(0, 0.7fr)", gap: 8 }}>
+                <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                  <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Protagonist Name", "Đạo Danh / Tên", "主角道号 / 姓名")}</span>
+                  <UncontrolledTextInput id="title-name-input" inputRef={nameRef} className="ttd-input" defaultValue="" ariaLabel={uiText(lang, "Protagonist name", "Tên nhân vật", "主角姓名")} placeholder={uiText(lang, "e.g. Nguyễn Thanh Vân", "VD: Nguyễn Thanh Vân", "例如：清云散人")} />
+                </label>
+                <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                  <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "World Seed", "Hạt giống thế giới", "世界种子")}</span>
+                  <UncontrolledTextInput
+                    id="title-seed-input"
+                    inputRef={seedRef}
+                    className="ttd-input"
+                    defaultValue={data.current_seed}
+                    ariaLabel={uiText(lang, "World seed", "Hạt giống thế giới", "世界种子")}
+                    placeholder="7"
+                    onRawInput={(raw) => setSeedDraft(raw)}
+                    onCommit={(val) => setSeedDraft(val)}
+                  />
+                </label>
+              </div>
+
+              {!observerStart && (
+                <>
+                  <div>
+                    <div style={TITLE_SECTION_LABEL_STYLE}>{uiText(lang, "Playthrough mode (fixed for the entire playthrough)", "Chế độ chơi (cố định suốt đời)", "游玩模式（整局固定）")}</div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                      <button type="button" disabled={busy} aria-pressed={playthroughMode === "continue"} style={titlePlaqueStyle(playthroughMode === "continue")} data-testid="title-mode-continue" onClick={() => { playUiCue("tab_switch"); setPlaythroughMode("continue"); }}>
+                        {playthroughMode === "continue" && <InlineSymbol id="check_done" size={14} />}
+                        <span>{uiText(lang, "Continue (Succession) · Recommended — On death, continue in the same world as an heir or reborn successor.", "Kế Thừa (Luân Hồi) · Khuyên dùng · Truyền Thừa & Nhân Quả — Khi viên tịch, tiếp tục thế giới này bằng hậu duệ hoặc chuyển thế.", "传承模式（轮回传承）· 推荐 · 继承与因果——身陨后可由传人或转世在同一世界延续。")}</span>
+                      </button>
+                      <button type="button" disabled={busy} aria-pressed={playthroughMode === "one_life"} style={titlePlaqueStyle(playthroughMode === "one_life")} data-testid="title-mode-one_life" onClick={() => { playUiCue("tab_switch"); setPlaythroughMode("one_life"); }}>
+                        {playthroughMode === "one_life" && <InlineSymbol id="check_done" size={14} />}
+                        <span>{uiText(lang, "One Life (Ironman) · Prestige — First death ends the playthrough. Eligible for One Life achievements.", "Nhất Sinh · Thiết Nhân · Thành Tựu — Cái chết đầu tiên khép lại hành trình. Đủ điều kiện nhận thành tựu Nhất Sinh.", "一世铁人 · 荣誉成就——首次身陨即结束本局，可解锁一世荣誉成就。")}</span>
+                      </button>
+                      <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>
+                        {uiText(lang, "F5 still quicksaves, but F9 Quick Load is disabled; reloading an older save after death voids One Life prestige.", "F5 vẫn lưu nhanh nhưng F9 bị khóa; tải lại bản lưu cũ sau khi chết sẽ hủy danh hiệu Nhất Sinh.", "仍可使用 F5 快速存档，但禁用 F9 读档；身陨后回档将失去一世荣誉资格。")}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.3fr) minmax(0, 0.7fr)", gap: 8 }}>
+                    <div>
+                      <div style={TITLE_SECTION_LABEL_STYLE}>{uiText(lang, "Birth mode", "Xuất thế", "降生方式")}</div>
+                      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 6 }}>
+                        {([["fated", "Fated (Random Root)", "Thiên Định", "天定"], ["custom", "Self-made (Pick Root)", "Tự Định", "自定"]] as const).map(([b, en, vi, zh]) => (
+                          <button key={b} type="button" disabled={busy} aria-pressed={birthMode === b} style={titlePlaqueStyle(birthMode === b)} data-testid={`title-birth-${b}`} onClick={() => { playUiCue("tab_switch"); setBirthMode(b); }}>
+                            {birthMode === b && <InlineSymbol id="check_done" size={14} />}
+                            <span>{uiText(lang, en, vi, zh)}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <div style={TITLE_SECTION_LABEL_STYLE}>{uiText(lang, "Gender", "Giới tính", "性别")}</div>
+                      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 6 }}>
+                        {([["male", "Male", "Nam", "男"], ["female", "Female", "Nữ", "女"]] as const).map(([g, en, vi, zh]) => (
+                          <button key={g} type="button" disabled={busy} aria-pressed={gender === g} style={titlePlaqueStyle(gender === g)} data-testid={`title-gender-${g}`} onClick={() => { playUiCue("tab_switch"); setGender(g); }}>
+                            {gender === g && <InlineSymbol id="check_done" size={14} />}
+                            <span>{uiText(lang, en, vi, zh)}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style={TITLE_SECTION_LABEL_STYLE}>
+                      {uiText(lang, "Heavenly Tribulation", "Thiên Kiếp", "天劫")}
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 6 }}>
+                      <button type="button" disabled={busy} aria-pressed={tribulationEnabled} style={titlePlaqueStyle(tribulationEnabled, true)} data-testid="title-tribulation-on" onClick={() => { playUiCue("tab_switch"); setTribulationEnabled(true); }}>
+                        {tribulationEnabled && <InlineSymbol id="check_done" size={14} />}
+                        <span>{uiText(lang, "On · 2-step Heavenly Tribulation (Nascent Soul & Deity Transformation)", "Bật · Thiên Kiếp 2 tầng (Nguyên Anh & Hóa Thần)", "开启 · 二阶天劫（元婴与化神）")}</span>
+                      </button>
+                      <button type="button" disabled={busy} aria-pressed={!tribulationEnabled} style={titlePlaqueStyle(!tribulationEnabled)} data-testid="title-tribulation-off" onClick={() => { playUiCue("tab_switch"); setTribulationEnabled(false); }}>
+                        {!tribulationEnabled && <InlineSymbol id="check_done" size={14} />}
+                        <span>{uiText(lang, "Off — Classic breakthrough roll", "Tắt — Đột phá cổ điển", "关闭 — 经典破境掷骰")}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <TitleOriginCards
+                    origins={data.origins}
+                    activeOrigin={activeOrigin}
+                    busy={busy}
+                    lang={lang}
+                    onSelectOrigin={(id, hint) => { setOriginId(id); if (!rootTouched && hint !== null) setRootId(hint); }}
+                  />
+
+                  {birthMode === "custom" && data.roots.length > 0 && (
+                    <TitleRootCards
+                      roots={data.roots}
+                      activeRoot={activeRoot}
+                      busy={busy}
+                      cbMode={cbMode}
+                      lang={lang}
+                      onSelectRoot={(id) => { setRootTouched(true); setRootId(id); }}
+                    />
+                  )}
+                </>
+              )}
+
+              {observerStart && (
+                <TitlePresetCards
+                  presets={presetOptions}
+                  activePreset={activePreset}
+                  busy={busy}
+                  lang={lang}
+                  onSelectPreset={setPresetId}
+                />
+              )}
             </div>
           )}
         </div>
-      </div>
+      </RosewoodModalFrame>
     </div>
   );
 }
