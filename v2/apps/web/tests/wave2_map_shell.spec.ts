@@ -119,7 +119,7 @@ test("Wave 2 Map Shell: 705-province WebGL map, TooltipChain, Outliner/Lens ADR-
   await expect(page.getByTestId("stat-map-lens")).toHaveText("qi_density");
   expect((await page.getByTestId("stat-sim-hash").textContent())?.trim()).toBe(hashBefore);
 
-  // Click real province directly on the WebGL map -> opens locked TooltipView with BreakdownTable + [[wiki]] link.
+  // Click real province directly on the WebGL map -> v1 parity opens Provinces window.
   const provScreen = await page.evaluate(() => {
     const controls = window.__ttdMapControls;
     if (controls === undefined) return null;
@@ -133,6 +133,13 @@ test("Wave 2 Map Shell: 705-province WebGL map, TooltipChain, Outliner/Lens ADR-
   });
   expect(provScreen).not.toBeNull();
   await page.mouse.click(provScreen!.x, provScreen!.y);
+  await expect(page.getByTestId("window-provinces")).toBeVisible({ timeout: 10_000 });
+  await page.getByTestId("btn-window-close").click();
+  await expect(page.getByTestId("window-provinces")).toHaveCount(0);
+
+  // Verify tooltip chain via hover + Q hotkey -> opens locked TooltipView with BreakdownTable + [[wiki]] link.
+  await page.mouse.move(provScreen!.x, provScreen!.y);
+  await page.keyboard.press("q");
   await expect(page.getByTestId("tooltip-card-0")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId("tooltip-locked-0")).toBeVisible();
   await expect(page.getByTestId("breakdown-table")).toBeVisible();

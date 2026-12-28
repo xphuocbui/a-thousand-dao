@@ -277,6 +277,174 @@ class UiVisualFidelityAuditTests(unittest.TestCase):
             self.assertTrue(s.get("v1"))
             self.assertTrue(s.get("v2"))
 
+    def test_map_interaction_parity_gates_pass_and_catch_all_regressions(self) -> None:
+        clean_probe = {
+            "mapInteractionParity": {
+                "hoverProvinceId": 142,
+                "pxPerTile": 20.0,
+                "provincesWindowOpened": True,
+                "lockedTooltipOpened": False,
+            }
+        }
+        self.assertEqual(audit.evaluate_probe_gates(clean_probe, {}), [])
+
+        no_hover = {
+            "mapInteractionParity": {
+                "hoverProvinceId": 0,
+                "pxPerTile": 20.0,
+                "provincesWindowOpened": True,
+                "lockedTooltipOpened": False,
+            }
+        }
+        self.assertEqual(
+            [f["check"] for f in audit.evaluate_probe_gates(no_hover, {})],
+            ["MAP_ZOOM_HOVER_MISSING"],
+        )
+
+        low_zoom = {
+            "mapInteractionParity": {
+                "hoverProvinceId": 142,
+                "pxPerTile": 12.5,
+                "provincesWindowOpened": True,
+                "lockedTooltipOpened": False,
+            }
+        }
+        self.assertEqual(
+            [f["check"] for f in audit.evaluate_probe_gates(low_zoom, {})],
+            ["MAP_ZOOM_HOVER_MISSING"],
+        )
+
+        click_drift = {
+            "mapInteractionParity": {
+                "hoverProvinceId": 142,
+                "pxPerTile": 19.0,
+                "provincesWindowOpened": False,
+                "lockedTooltipOpened": True,
+            }
+        }
+        self.assertEqual(
+            {f["check"] for f in audit.evaluate_probe_gates(click_drift, {})},
+            {"MAP_PROVINCE_CLICK_NO_WINDOW", "MAP_PROVINCE_CLICK_LOCKED_TOOLTIP"},
+        )
+
+    def test_dao_do_hover_parity_gates_pass_and_catch_all_regressions(self) -> None:
+        clean_probe = {
+            "daoDoHoverParity": {
+                "notableCardPresent": True,
+                "notableTitle": "Fire Start",
+                "notableHasMedallion": True,
+                "roadCardPresent": True,
+                "roadTitle": "Minor Qi Node",
+                "roadHasStatsOrGrants": True,
+                "genericTooltipVisible": False,
+                "genericBreakdownVisible": False,
+                "dualSurfaceDetected": False,
+            }
+        }
+        self.assertEqual(audit.evaluate_probe_gates(clean_probe, {}), [])
+
+        missing_cards = {
+            "daoDoHoverParity": {
+                **clean_probe["daoDoHoverParity"],
+                "notableCardPresent": False,
+                "roadCardPresent": True,
+            }
+        }
+        self.assertEqual(
+            [f["check"] for f in audit.evaluate_probe_gates(missing_cards, {})],
+            ["DAO_DO_HOVER_CARD_MISSING"],
+        )
+
+        missing_road = {
+            "daoDoHoverParity": {
+                **clean_probe["daoDoHoverParity"],
+                "roadCardPresent": False,
+            }
+        }
+        self.assertEqual(
+            [f["check"] for f in audit.evaluate_probe_gates(missing_road, {})],
+            ["DAO_DO_HOVER_CARD_MISSING"],
+        )
+
+        blank_title = {
+            "daoDoHoverParity": {
+                **clean_probe["daoDoHoverParity"],
+                "roadTitle": "   ",
+            }
+        }
+        self.assertEqual(
+            [f["check"] for f in audit.evaluate_probe_gates(blank_title, {})],
+            ["DAO_DO_HOVER_BLANK_TITLE"],
+        )
+
+        missing_medallion = {
+            "daoDoHoverParity": {
+                **clean_probe["daoDoHoverParity"],
+                "notableHasMedallion": False,
+            }
+        }
+        self.assertEqual(
+            [f["check"] for f in audit.evaluate_probe_gates(missing_medallion, {})],
+            ["DAO_DO_HOVER_MEDALLION_MISSING"],
+        )
+
+        generic_tooltip = {
+            "daoDoHoverParity": {
+                **clean_probe["daoDoHoverParity"],
+                "genericTooltipVisible": True,
+                "genericBreakdownVisible": False,
+            }
+        }
+        self.assertEqual(
+            [f["check"] for f in audit.evaluate_probe_gates(generic_tooltip, {})],
+            ["DAO_DO_HOVER_GENERIC_TOOLTIP"],
+        )
+
+        generic_breakdown = {
+            "daoDoHoverParity": {
+                **clean_probe["daoDoHoverParity"],
+                "genericTooltipVisible": False,
+                "genericBreakdownVisible": True,
+            }
+        }
+        self.assertEqual(
+            [f["check"] for f in audit.evaluate_probe_gates(generic_breakdown, {})],
+            ["DAO_DO_HOVER_GENERIC_TOOLTIP"],
+        )
+
+        dual_surface = {
+            "daoDoHoverParity": {
+                **clean_probe["daoDoHoverParity"],
+                "dualSurfaceDetected": True,
+            }
+        }
+        self.assertEqual(
+            [f["check"] for f in audit.evaluate_probe_gates(dual_surface, {})],
+            ["DAO_DO_CLICK_DUAL_SURFACE"],
+        )
+
+    def test_terrain_shader_is_seam_static_guard(self) -> None:
+        self.assertEqual(
+            audit.check_terrain_shader_no_is_seam(audit.DEFAULT_TERRAIN_SHADER),
+            [],
+        )
+        with tempfile.TemporaryDirectory(prefix="ttd_shader_") as tmp:
+            root = pathlib.Path(tmp)
+            clean_shader = root / "clean.ts"
+            clean_shader.write_text(
+                "// removed isSeam check\n/* old isSeam */\nfloat edge = 0.0;\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(audit.check_terrain_shader_no_is_seam(clean_shader), [])
+
+            dirty_shader = root / "dirty.ts"
+            dirty_shader.write_text(
+                "float isSeam = abs(idL - provId);\nif (isSeam > 0.5) land += 0.2;\n",
+                encoding="utf-8",
+            )
+            failures = audit.check_terrain_shader_no_is_seam(dirty_shader)
+            self.assertEqual([f["check"] for f in failures], ["MAP_TERRAIN_SHADER_IS_SEAM"])
+
     def test_end_to_end_cli_writes_lf_scorecard_and_gate_exit_code(self) -> None:
         with tempfile.TemporaryDirectory(prefix="ttd_vc00_") as tmp:
             root = pathlib.Path(tmp)

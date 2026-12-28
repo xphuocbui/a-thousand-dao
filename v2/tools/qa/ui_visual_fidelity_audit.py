@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import re
 import subprocess
 import sys
 from typing import Any
@@ -35,8 +36,10 @@ except ImportError as exc:
     ) from exc
 
 SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
+REPO_ROOT = SCRIPT_DIR.parents[2]
 DEFAULT_MANIFEST = SCRIPT_DIR / "ui_visual_manifest.json"
 DEFAULT_PROBE_SCRIPT = SCRIPT_DIR / "ui_live_probe.mjs"
+DEFAULT_TERRAIN_SHADER = REPO_ROOT / "v2/apps/web/src/render/map/map_terrain_shader.ts"
 DEFAULT_V1_DIR = pathlib.Path("production/qa/ui-visual-clone/v1-1080p")
 DEFAULT_V2_DIR = pathlib.Path("production/qa/ui-visual-clone/v2-1080p")
 DEFAULT_OUT = pathlib.Path("production/qa/ui-visual-clone/preflight_scorecard.json")
@@ -266,6 +269,33 @@ def audit_screens(
     return results, missing
 
 
+_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
+_LINE_COMMENT_RE = re.compile(r"//[^\n]*")
+_IS_SEAM_RE = re.compile(r"\bisSeam\b")
+
+
+def check_terrain_shader_no_is_seam(
+    shader_path: pathlib.Path | None = None,
+) -> list[dict[str, Any]]:
+    """Static shift-left guard ensuring `map_terrain_shader.ts` has zero `isSeam` hover illumination."""
+    target = shader_path if shader_path is not None else DEFAULT_TERRAIN_SHADER
+    if not target.is_file():
+        return []
+    src = target.read_text(encoding="utf-8")
+    stripped = _LINE_COMMENT_RE.sub("", _BLOCK_COMMENT_RE.sub("", src))
+    matches = _IS_SEAM_RE.findall(stripped)
+    if not matches:
+        return []
+    return [
+        {
+            "check": "MAP_TERRAIN_SHADER_IS_SEAM",
+            "screen": "map",
+            "actual": {"path": _fmt_path(target), "occurrences": len(matches)},
+            "expected": "zero isSeam border-tile hover illumination in map_terrain_shader.ts",
+        }
+    ]
+
+
 def evaluate_probe_gates(
     live_probe: dict[str, Any] | None,
     defaults: dict[str, Any],
@@ -375,6 +405,103 @@ def evaluate_probe_gates(
                         "lens": map_audit.get("lens"),
                     },
                     "expected": "intraRegionDoubleBorderCount == 0",
+                }
+            )
+    map_interact = live_probe.get("mapInteractionParity")
+    if isinstance(map_interact, dict):
+        hover_prov = int(map_interact.get("hoverProvinceId", 0) or 0)
+        px_per_tile = float(map_interact.get("pxPerTile", 0.0) or 0.0)
+        if hover_prov <= 0 or px_per_tile < 16.0:
+            failures.append(
+                {
+                    "check": "MAP_ZOOM_HOVER_MISSING",
+                    "screen": "01_map",
+                    "actual": {
+                        "hoverProvinceId": hover_prov,
+                        "pxPerTile": px_per_tile,
+                    },
+                    "expected": "hoverProvinceId > 0 and pxPerTile >= 16",
+                }
+            )
+        if map_interact.get("provincesWindowOpened") is not True:
+            failures.append(
+                {
+                    "check": "MAP_PROVINCE_CLICK_NO_WINDOW",
+                    "screen": "01_map",
+                    "actual": map_interact.get("provincesWindowOpened"),
+                    "expected": True,
+                }
+            )
+        if map_interact.get("lockedTooltipOpened") is True:
+            failures.append(
+                {
+                    "check": "MAP_PROVINCE_CLICK_LOCKED_TOOLTIP",
+                    "screen": "01_map",
+                    "actual": True,
+                    "expected": False,
+                }
+            )
+    dao_hover = live_probe.get("daoDoHoverParity")
+    if isinstance(dao_hover, dict):
+        notable_present = dao_hover.get("notableCardPresent") is True
+        road_present = dao_hover.get("roadCardPresent") is True
+        if not notable_present or not road_present:
+            failures.append(
+                {
+                    "check": "DAO_DO_HOVER_CARD_MISSING",
+                    "screen": "dao_do",
+                    "actual": {
+                        "notableCardPresent": notable_present,
+                        "roadCardPresent": road_present,
+                    },
+                    "expected": "notableCardPresent == true and roadCardPresent == true",
+                }
+            )
+        notable_title = str(dao_hover.get("notableTitle") or "").strip()
+        road_title = str(dao_hover.get("roadTitle") or "").strip()
+        if notable_title == "" or road_title == "":
+            failures.append(
+                {
+                    "check": "DAO_DO_HOVER_BLANK_TITLE",
+                    "screen": "dao_do",
+                    "actual": {
+                        "notableTitle": notable_title,
+                        "roadTitle": road_title,
+                    },
+                    "expected": "non-empty notableTitle and roadTitle",
+                }
+            )
+        if dao_hover.get("notableHasMedallion") is not True:
+            failures.append(
+                {
+                    "check": "DAO_DO_HOVER_MEDALLION_MISSING",
+                    "screen": "dao_do",
+                    "actual": dao_hover.get("notableHasMedallion"),
+                    "expected": True,
+                }
+            )
+        if (
+            dao_hover.get("genericTooltipVisible") is True
+            or dao_hover.get("genericBreakdownVisible") is True
+        ):
+            failures.append(
+                {
+                    "check": "DAO_DO_HOVER_GENERIC_TOOLTIP",
+                    "screen": "dao_do",
+                    "actual": {
+                        "genericTooltipVisible": dao_hover.get("genericTooltipVisible"),
+                        "genericBreakdownVisible": dao_hover.get("genericBreakdownVisible"),
+                    },
+                    "expected": "genericTooltipVisible == false and genericBreakdownVisible == false",
+                }
+            )
+        if dao_hover.get("dualSurfaceDetected") is True:
+            failures.append(
+                {
+                    "check": "DAO_DO_CLICK_DUAL_SURFACE",
+                    "screen": "dao_do",
+                    "actual": True,
+                    "expected": False,
                 }
             )
     return failures
@@ -502,6 +629,20 @@ def format_summary_markdown(report: dict[str, Any]) -> str:
             if isinstance(ma, dict)
             else ""
         )
+        mip = probe.get("mapInteractionParity")
+        mip_summary = (
+            f", `mapInteract.hover={mip.get('hoverProvinceId')}@{mip.get('pxPerTile')}`, "
+            f"`win={mip.get('provincesWindowOpened')}`, `locked={mip.get('lockedTooltipOpened')}`"
+            if isinstance(mip, dict)
+            else ""
+        )
+        ddh = probe.get("daoDoHoverParity")
+        ddh_summary = (
+            f", `daoHover.notable={ddh.get('notableCardPresent')}`, "
+            f"`road={ddh.get('roadCardPresent')}`, `dual={ddh.get('dualSurfaceDetected')}`"
+            if isinstance(ddh, dict)
+            else ""
+        )
         lines.extend(
             [
                 "",
@@ -509,7 +650,7 @@ def format_summary_markdown(report: dict[str, Any]) -> str:
                 f"`canvases={len(probe.get('canvases', []))}`, "
                 f"`daoDo.identicalFrames={anim.get('identicalFrames')}`, "
                 f"`daoDo.renderCountDelta={anim.get('renderCountDelta')}`"
-                f"{ma_summary}",
+                f"{ma_summary}{mip_summary}{ddh_summary}",
             ]
         )
     failures = report.get("gate_failures", [])
@@ -598,6 +739,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     defaults = manifest.get("defaults", {})
     failures = evaluate_gate(screen_results, live_probe, defaults)
+    failures.extend(check_terrain_shader_no_is_seam(DEFAULT_TERRAIN_SHADER))
     report: dict[str, Any] = {
         "schemaVersion": 1,
         "mode": args.mode,

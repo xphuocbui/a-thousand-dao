@@ -44,7 +44,31 @@ limit: number, } | { "kind": "dao_do_state",
 /**
  * Optional target person ID (defaults to active player).
  */
-person_id: string | null, } | { "kind": "dao_do_topology" } | { "kind": "dao_way_graph", 
+person_id: string | null, } | { "kind": "dao_do_topology" } | { "kind": "dao_do_node_detail", 
+/**
+ * Raw Dao Do node ID.
+ */
+node_id: number, 
+/**
+ * Currently staged pending node IDs (exclusive of committed open marks).
+ */
+pending_nodes: Array<number>, 
+/**
+ * Optional target person ID (defaults to active player).
+ */
+person_id?: string | null, } | { "kind": "dao_do_cluster_mastery", 
+/**
+ * Cluster ID.
+ */
+cluster_id: number, 
+/**
+ * Currently staged pending node IDs (counted toward cluster unlock preview).
+ */
+pending_nodes: Array<number>, 
+/**
+ * Optional target person ID (defaults to active player).
+ */
+person_id?: string | null, } | { "kind": "dao_way_graph", 
 /**
  * Canonical Dao Way ID.
  */

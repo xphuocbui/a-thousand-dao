@@ -24,6 +24,7 @@ import { MAP_RENDER_ORDER } from "./map_layers.js";
 import { MapMarkerLayers } from "./map_markers.js";
 import { PALETTE_TEX_WIDTH, collectProjectProvinceIds, fillProvincePaletteBuffer, getLensShaderParams, normalizeLensId, type MapLensId } from "./map_palettes.js";
 import { MapProgressiveCache, type ProgressiveCacheStats } from "./map_progressive_cache.js";
+import { MapProvinceOutlineLayer } from "./map_province_outline.js";
 import { bindTerrainExtraTextures, buildBorderLookupMaps, buildTerrainUniforms, classifyBorderKinds, computeMapAuditStats, computeProvinceQiNorms, createMapMountTextures, makeMapDataTex, registerMapAuditHook, seasonSnowShiftC, syncBorderMaterialUniforms, syncTerrainLensUniforms, unregisterMapAuditHook, type MapAuditStats, type MapContextMenuEvent } from "./map_scene_helpers.js";
 import { MapLensTransition, computeSceneLabelsWithObstacles, computeViewTileRect, emitMapContextPick, isClientPointOnCanvas, pickMapAtScreen, readDocumentLocale, resolveMapProvinceName, syncCameraViewport, type MapClickEvent, type MapHoverEvent } from "./map_scene_interact.js";
 import { BORDER_FRAG, BORDER_VERT, TERRAIN_FRAG, TERRAIN_VERT } from "./map_shaders.js";
@@ -75,8 +76,9 @@ export class MapScene implements ManagedScene {
   private borderMat: THREE.ShaderMaterial | null = null; private borderGeom: THREE.BufferGeometry | null = null;
   private markers: MapMarkerLayers | null = null; private symbols: MapSymbolLayers | null = null;
   private alive: MapAliveLayer | null = null; private progressive: MapProgressiveCache | null = null;
-  private tradeRoutes: MapTradeRoutesLayer | null = null; private paletteTex: THREE.DataTexture | null = null;
-  private borderAccentTex: THREE.DataTexture | null = null; private qiNormByProv: ReadonlyMap<number, number> | undefined = undefined;
+  private provinceOutline: MapProvinceOutlineLayer | null = null; private tradeRoutes: MapTradeRoutesLayer | null = null;
+  private paletteTex: THREE.DataTexture | null = null; private borderAccentTex: THREE.DataTexture | null = null;
+  private qiNormByProv: ReadonlyMap<number, number> | undefined = undefined;
 
   private staticData: MapStaticData | null = null; private terrainExtra: TerrainExtraData | null = null;
   private staticApplied = false; private extraApplied = false;
@@ -107,7 +109,7 @@ export class MapScene implements ManagedScene {
   /** Clears held arrow-pan keys immediately when a modal/blocker opens (`RC607-P2-01`, `RC7A-P1-07`). */
   clearPressedKeys(): void { if (this.pressedKeys.size === 0) return; this.pressedKeys.clear(); this.callbacks.onLoopDemandChanged?.(); }
   /** Resets transient world-state ripple tracking & selection on New Game / world reload (`RC7A-P3-08`, `RC16-7A-P2-01`). */
-  resetWorldEffects(): void { this.alive?.resetWorldEffects(); this.selectedProvId = 0; this.syncUniform("uSelectedProvId", 0); this.callbacks.onRenderNeeded?.(); }
+  resetWorldEffects(): void { this.alive?.resetWorldEffects(); this.selectedProvId = 0; this.provinceOutline?.setSelectedProvince(0); this.callbacks.onRenderNeeded?.(); }
   /** True when the scene requires continuous per-frame updates (moving keys, glide, lens fade, or animation). */
   needsContinuousLoop(): boolean {
     return !this.reducedMotion || this.pressedKeys.size > 0 || this.cameraCtrl.isGliding() || this.lensTransition.isActive();
@@ -191,8 +193,8 @@ export class MapScene implements ManagedScene {
     this.symbols = new MapSymbolLayers(scope, scene, camSnap.pxPerTile);
     this.alive = new MapAliveLayer(scope, scene, this.rendererRef, notifyAssetReady);
     this.alive.setReducedMotion(this.reducedMotion); this.alive.setWeaveIntensity(lp.weaveIntensity);
-    this.progressive = new MapProgressiveCache(scope, scene, this.terrainMat, this.rendererRef, notifyAssetReady);
-    this.progressive.setReducedMotion(this.reducedMotion);
+    this.progressive = new MapProgressiveCache(scope, scene, this.terrainMat, this.rendererRef, notifyAssetReady); this.progressive.setReducedMotion(this.reducedMotion);
+    this.provinceOutline = new MapProvinceOutlineLayer(scope, scene, this.viewportVec); this.provinceOutline.setSelectedProvince(this.selectedProvId); this.provinceOutline.setHoverProvince(this.hoverProvId);
     this.tradeRoutes = new MapTradeRoutesLayer(scope, scene, this.reducedMotion, notifyAssetReady);
 
     if (this.canvasRef !== null) this.bindCanvasEvents(this.canvasRef, scope);
@@ -214,7 +216,7 @@ export class MapScene implements ManagedScene {
       onContextRepick: (cx, cy) => this.pickContextMenuAtClient(cx, cy),
       onLeave: () => {
         if (this.disposed || (this.hoverProvId === 0 && !this.hasHover)) return;
-        this.hoverProvId = 0; this.hasHover = false; this.syncUniform("uHoverProvId", 0);
+        this.hoverProvId = 0; this.hasHover = false; this.provinceOutline?.setHoverProvince(0);
         this.callbacks.onProvinceHover?.(null); this.callbacks.onRenderNeeded?.();
       },
       onResetView: () => this.resetView(),
@@ -229,7 +231,7 @@ export class MapScene implements ManagedScene {
     const prev = this.snapshot;
     if (snap === null || (prev !== null && (snap.year < prev.year || (snap.year === prev.year && snap.season < prev.season)))) {
       this.alive?.resetWorldEffects();
-      if (snap === null) { this.selectedProvId = 0; this.syncUniform("uSelectedProvId", 0); }
+      if (snap === null) { this.selectedProvId = 0; this.provinceOutline?.setSelectedProvince(0); }
     }
     this.snapshot = snap;
     this.syncUniform("uSnowShiftC", seasonSnowShiftC(snap?.season ?? 0));
@@ -278,7 +280,7 @@ export class MapScene implements ManagedScene {
   }
   /** Compatibility alias forwarding to `setAllNames` (`App.tsx` & `map_host.ts`). */
   setNamesVisible(visible: boolean): void { this.setAllNames(visible); }
-  setSelectedProvince(provinceId: number): void { this.selectedProvId = provinceId; this.syncUniform("uSelectedProvId", provinceId); this.callbacks.onRenderNeeded?.(); }
+  setSelectedProvince(provinceId: number): void { this.selectedProvId = provinceId; this.provinceOutline?.setSelectedProvince(provinceId); this.callbacks.onRenderNeeded?.(); }
   focusTile(tile: readonly [number, number], targetZoomPx?: number): void {
     this.userMovedCamera = true;
     if (!this.reducedMotion && this.scope !== null) this.cameraCtrl.glideToTile(tile[0], tile[1], targetZoomPx);
@@ -366,10 +368,10 @@ export class MapScene implements ManagedScene {
       this.hoverProvId = 0; this.hasHover = false; this.lastLabelKey = ""; this.repulsedTravelerTiles = [];
       this.callbacks.onProvinceHover?.(null); this.callbacks.onLabelsUpdate?.([]);
     }
-    this.progressive?.clear();
+    this.progressive?.clear(); this.provinceOutline?.dispose();
     this.scope = null; this.sceneRef = null; this.cameraRef = null;
     this.terrainMat = null; this.borderMat = null; this.borderGeom = null;
-    this.markers = null; this.symbols = null; this.alive = null; this.progressive = null; this.tradeRoutes = null; this.paletteTex = null; this.borderAccentTex = null;
+    this.markers = null; this.symbols = null; this.alive = null; this.progressive = null; this.provinceOutline = null; this.tradeRoutes = null; this.paletteTex = null; this.borderAccentTex = null;
   }
 
   /** Performs a fresh hit-test at viewport coordinates only when `canvasRef` is directly under cursor (`RC607-P1-05`). */
@@ -466,7 +468,7 @@ export class MapScene implements ManagedScene {
     const uId = this.terrainMat?.uniforms["uIdTex"]; const uCoast = this.terrainMat?.uniforms["uCoastTex"];
     if (uId !== undefined) uId.value = makeMapDataTex(scope, data.idRgba, MAP_GRID_WIDTH, MAP_GRID_HEIGHT, THREE.RGBAFormat, THREE.NearestFilter);
     if (uCoast !== undefined) uCoast.value = makeMapDataTex(scope, data.coastDist, MAP_GRID_WIDTH, MAP_GRID_HEIGHT, THREE.RedFormat, THREE.LinearFilter);
-    this.syncUniform("uHasIdGrid", 1); this.syncUniform("uHasCoastTex", 1);
+    this.syncUniform("uHasIdGrid", 1); this.syncUniform("uHasCoastTex", 1); this.provinceOutline?.setIdGrid(data.idGrid);
     if (this.borderGeom === null && this.borderMat !== null) {
       const { regionByProv, slotByProv, holderByProv } = buildBorderLookupMaps(data.provinces, this.snapshot?.provinces ?? []);
       this.borderRegions = regionByProv; this.borderKinds = classifyBorderKinds(data.borderLines, regionByProv, slotByProv, holderByProv);
@@ -538,30 +540,31 @@ export class MapScene implements ManagedScene {
     if (this.disposed) return;
     emitMapContextPick(this.pickState(), screenX, screenY, clientX, clientY, (id) => this.setSelectedProvince(id), this.callbacks.onContextMenu);
   }
+  private pickMedallion(pick: object): "player" | "abode" | null | undefined {
+    const v: unknown = "medallionKind" in pick ? pick.medallionKind : undefined;
+    return v === "player" || v === "abode" || v === null ? v : undefined;
+  }
   private emitHoverAt(screenX: number, screenY: number): void {
     if (this.disposed) return;
     const pick = pickMapAtScreen(this.pickState(), screenX, screenY);
     if (pick.provinceId !== this.hoverProvId) {
-      this.hoverProvId = pick.provinceId;
-      this.syncUniform("uHoverProvId", pick.provinceId);
-      this.callbacks.onRenderNeeded?.();
+      this.hoverProvId = pick.provinceId; this.provinceOutline?.setHoverProvince(pick.provinceId); this.callbacks.onRenderNeeded?.();
     }
-    this.hasHover = pick.provinceId !== 0 || pick.place !== null || pick.traveler !== null;
-    this.callbacks.onProvinceHover?.(!this.hasHover
-      ? null
-      : { provinceId: pick.provinceId, name: resolveMapProvinceName(pick.provinceId, this.snapshot, this.staticData), screenX, screenY, place: pick.place, traveler: pick.traveler });
+    const medallionKind = this.pickMedallion(pick);
+    this.hasHover = pick.provinceId !== 0 || pick.place !== null || pick.traveler !== null || medallionKind != null;
+    const ev = { provinceId: pick.provinceId, name: resolveMapProvinceName(pick.provinceId, this.snapshot, this.staticData), screenX, screenY, place: pick.place, traveler: pick.traveler, ...(medallionKind !== undefined ? { medallionKind } : {}) };
+    this.callbacks.onProvinceHover?.(this.hasHover ? ev : null);
   }
   private emitClickAt(screenX: number, screenY: number): void {
     if (this.disposed) return;
     const pick = pickMapAtScreen(this.pickState(), screenX, screenY);
     if (pick.provinceId > 0) this.setSelectedProvince(pick.provinceId);
-    this.callbacks.onProvinceClick?.({ provinceId: pick.provinceId, name: resolveMapProvinceName(pick.provinceId, this.snapshot, this.staticData), screenX, screenY, tileX: pick.tileX, tileY: pick.tileY, place: pick.place, traveler: pick.traveler });
+    const medallionKind = this.pickMedallion(pick);
+    const ev = { provinceId: pick.provinceId, name: resolveMapProvinceName(pick.provinceId, this.snapshot, this.staticData), screenX, screenY, tileX: pick.tileX, tileY: pick.tileY, place: pick.place, traveler: pick.traveler, ...(medallionKind !== undefined ? { medallionKind } : {}) };
+    this.callbacks.onProvinceClick?.(ev);
   }
 
-  private syncUniform(name: string, value: number): void {
-    const u = this.terrainMat?.uniforms[name];
-    if (u !== undefined) u.value = value;
-  }
+  private syncUniform(name: string, value: number): void { const u = this.terrainMat?.uniforms[name]; if (u !== undefined) u.value = value; }
 
   private syncCameraToThree(): void {
     const snap = this.cameraCtrl.snapshot();
@@ -572,9 +575,8 @@ export class MapScene implements ManagedScene {
       this.cameraRef.updateProjectionMatrix();
     }
     this.syncUniform("uPxPerTile", snap.pxPerTile);
-    this.markers?.setZoomOpacity(snap.pxPerTile);
-    this.tradeRoutes?.setZoomOpacity(snap.pxPerTile);
-    this.tradeRoutes?.setViewport(snap.viewportWidth, snap.viewportHeight);
+    this.markers?.setZoomOpacity(snap.pxPerTile); this.tradeRoutes?.setZoomOpacity(snap.pxPerTile);
+    this.tradeRoutes?.setViewport(snap.viewportWidth, snap.viewportHeight); this.provinceOutline?.setViewport(snap.viewportWidth, snap.viewportHeight);
     this.symbols?.setPxPerTile(snap.pxPerTile);
     this.progressive?.updateCamera({ centerTileX: snap.viewTileX, centerTileY: snap.viewTileY, pxPerTile: snap.pxPerTile, viewportW: snap.viewportWidth, viewportH: snap.viewportHeight });
     const activeLens = normalizeLensId(this.snapshot?.lens ?? "sect_realms");

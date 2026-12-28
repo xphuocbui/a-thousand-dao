@@ -60,8 +60,6 @@ export const TERRAIN_FRAG = /* glsl */ `
   uniform float uTime;
   uniform float uReducedMotion;
   uniform float uColorblind;
-  uniform float uHoverProvId;
-  uniform float uSelectedProvId;
   uniform float uSnowShiftC;
   uniform float uNearTintFloor;
   uniform float uQiStrength;
@@ -454,15 +452,6 @@ export const TERRAIN_FRAG = /* glsl */ `
             float danMask = pow(max(smoothstep(0.18, 0.98, ert.a), 1e-6), 0.72) * uDangerOverlay * inkPreserve;
             vec3 danColSrgb = uColorblind > 0.5 ? vec3(0.835, 0.369, 0.000) : vec3(0.651, 0.149, 0.149);
             land = srgbToLin(mix(linToSrgb(land), danColSrgb, danMask * 0.52));
-          }
-
-          // Hover & selection highlight ONLY (no permanent per-tile brown grid seam).
-          bool isSeam = (abs(idL - provId) > 0.5) || (abs(idR - provId) > 0.5)
-                     || (abs(idU - provId) > 0.5) || (abs(idD - provId) > 0.5);
-          if (abs(provId - uSelectedProvId) < 0.5 && uSelectedProvId > 0.5) {
-            land = srgbToLin(mix(linToSrgb(land), vec3(0.96, 0.80, 0.36), isSeam ? 0.82 : 0.20));
-          } else if (abs(provId - uHoverProvId) < 0.5 && uHoverProvId > 0.5) {
-            land = srgbToLin(mix(linToSrgb(land), vec3(0.95, 0.89, 0.74), isSeam ? 0.68 : 0.14));
           }
 
           outCol = mix(land, seaCol, waterCov);

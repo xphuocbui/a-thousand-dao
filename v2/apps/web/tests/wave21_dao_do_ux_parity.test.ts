@@ -238,13 +238,15 @@ describe("W21-05-03: TooltipChain configure, RAF advance(dt), hover-into-tooltip
     assert.equal(chain.isOpen(), false, "unlocked tooltip must close after grace when pointer leaves");
 
     const screenSrc = readWeb("ui/windows/dao_do/DaoDoScreen.tsx");
-    assert.match(screenSrc, /useDaoTooltipLifecycle\(/);
-    assert.doesNotMatch(screenSrc, /onHover:[\s\S]{0,240}closeAll\(\)/);
-    const inspSrc = readWeb("ui/windows/dao_do/DaoNodeInspector.tsx");
-    assert.match(inspSrc, /data-testid="dao-node-inspector"/);
-    assert.match(inspSrc, /data-testid="btn-inspector-allocate"/);
-    assert.match(inspSrc, /data-testid="btn-inspector-respec"/);
-    assert.match(inspSrc, /formatDaoAreaSlug\(/);
+    assert.match(screenSrc, /useDaoHoverCard\(/);
+    assert.match(screenSrc, /<DaoNodeHoverCard\b/);
+    assert.doesNotMatch(screenSrc, /<TooltipLayer\b/);
+    assert.doesNotMatch(screenSrc, /<DaoNodeInspector\b/);
+    const cardSrc = readWeb("ui/windows/dao_do/DaoNodeHoverCard.tsx");
+    assert.match(cardSrc, /data-testid="dao-node-hover-card"/);
+    assert.match(cardSrc, /data-testid="btn-inspector-allocate"/);
+    assert.match(cardSrc, /data-testid="btn-inspector-respec"/);
+    assert.match(cardSrc, /formatDaoAreaSlug\(/);
 
     // W21b: Humanized localized Dao Do area slugs (zero raw el:tho leaks).
     assert.equal(formatDaoAreaSlug("el:tho", "en"), "Earth");
@@ -266,12 +268,12 @@ describe("W21-05-04..08 & Part 2 WayGlimpse: Minimap, Toolbar, Camera Glide, Toa
     assert.match(cssSrc, /\.dao-minimap\s*\{[\s\S]*?box-sizing:\s*content-box;[\s\S]*?width:\s*220px;\s*height:\s*220px;/);
     assert.match(cssSrc, /\.dao-minimap-canvas\s*\{[\s\S]*?image-rendering:\s*pixelated;/);
     assert.match(cssSrc, /\.dao-toast-stack\s*\{[\s\S]*?left:\s*16px;\s*bottom:\s*58px;/);
-    // W21b: .dao-chrome & .dao-tools-popover strictly stack above .dao-node-inspector (z-index: 8).
+    // W21b/W24: .dao-chrome & .dao-tools-popover strictly stack above .dao-hover-card (z-index: 16).
     const chromeZ = Number(/\.dao-chrome\s*\{[\s\S]*?z-index:\s*(\d+)/.exec(cssSrc)?.[1] ?? "0");
     const toolsZ = Number(/\.dao-tools-popover\s*\{[\s\S]*?z-index:\s*(\d+)/.exec(cssSrc)?.[1] ?? "0");
-    const inspZ = Number(/\.dao-node-inspector\s*\{[\s\S]*?z-index:\s*(\d+)/.exec(cssSrc)?.[1] ?? "99");
-    assert.ok(chromeZ > inspZ, `dao-chrome z-index (${chromeZ}) must exceed dao-node-inspector (${inspZ})`);
-    assert.ok(toolsZ > inspZ, `dao-tools-popover z-index (${toolsZ}) must exceed dao-node-inspector (${inspZ})`);
+    const cardZ = Number(/\.dao-hover-card\s*\{[\s\S]*?z-index:\s*(\d+)/.exec(cssSrc)?.[1] ?? "99");
+    assert.ok(chromeZ > cardZ, `dao-chrome z-index (${chromeZ}) must exceed dao-hover-card (${cardZ})`);
+    assert.ok(toolsZ > cardZ, `dao-tools-popover z-index (${toolsZ}) must exceed dao-hover-card (${cardZ})`);
     assert.match(cssSrc, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
     assert.match(cssSrc, /\[data-reduced-motion="true"\]\s*\.dao-pill-toggle input\[type="checkbox"\]::before/);
     assert.doesNotMatch(cssSrc, /rgba\(|rgb\(|hsl\(|#[0-9a-fA-F]{3,8}\b/);
@@ -432,6 +434,9 @@ describe("W21-05-04..08 & Part 2 WayGlimpse: Minimap, Toolbar, Camera Glide, Toa
       "render/dao_do/dao_labels.ts",
       "render/dao_do/types.ts",
       "ui/windows/dao_do/DaoDoScreen.tsx",
+      "ui/windows/dao_do/DaoNodeHoverCard.tsx",
+      "ui/windows/dao_do/dao_card_format.ts",
+      "ui/windows/dao_do/use_dao_hover_card.ts",
       "ui/windows/dao_do/dao_tooltip_helper.ts",
       "ui/windows/dao_do/DaoNodeInspector.tsx",
       "ui/windows/dao_do/DaoDoToolbar.tsx",

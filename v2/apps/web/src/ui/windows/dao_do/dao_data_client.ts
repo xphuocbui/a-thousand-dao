@@ -8,6 +8,8 @@
 
 import type {
   CommandEnvelope,
+  DaoDoClusterMasteryView,
+  DaoDoNodeDetailView,
   DaoDoTopologyView,
   DaoDoView,
   DaoWayGraphView,
@@ -64,9 +66,16 @@ export interface SideTreeCatalogEntry {
   readonly nodeCount: number;
 }
 
+export interface DaoNodeMetaModEntry {
+  readonly stat: string;
+  readonly value: number;
+  readonly scope?: readonly string[];
+}
+
 export interface DaoNodeMetaEntry {
   readonly statKeys: readonly string[];
-  readonly mods?: ReadonlyArray<{ readonly stat: string; readonly value: number }>;
+  readonly mods?: readonly DaoNodeMetaModEntry[];
+  readonly grants?: Readonly<Record<string, number>>;
   readonly desc: string;
   readonly effect: string | null;
   readonly closes: string | null;
@@ -212,22 +221,39 @@ function parseNodeMeta(rawText: string): Map<number, DaoNodeMetaEntry> {
     if (typeof id !== "number") continue;
     const mods = Array.isArray(rec["mods"]) ? rec["mods"] : [];
     const statKeys: string[] = [];
-    const modEntries: Array<{ readonly stat: string; readonly value: number }> = [];
+    const modEntries: DaoNodeMetaModEntry[] = [];
     const descParts: string[] = [];
     for (const m of mods) {
       if (typeof m !== "object" || m === null) continue;
       const mr = m as Record<string, unknown>;
       const stat = typeof mr["stat"] === "string" ? mr["stat"] : "";
       const val = typeof mr["value"] === "number" ? mr["value"] : 0;
+      const rawScope = Array.isArray(mr["scope"])
+        ? mr["scope"].filter((s): s is string => typeof s === "string" && s.length > 0)
+        : [];
       if (stat.length > 0) {
         statKeys.push(stat);
-        modEntries.push({ stat, value: val });
+        modEntries.push(
+          rawScope.length > 0 ? { stat, value: val, scope: rawScope } : { stat, value: val },
+        );
         descParts.push(`${stat}: ${val >= 0 ? "+" : ""}${val}`);
       }
+    }
+    const rawGrants = rec["grants"];
+    let grants: Record<string, number> | undefined;
+    if (typeof rawGrants === "object" && rawGrants !== null && !Array.isArray(rawGrants)) {
+      const parsedGrants: Record<string, number> = {};
+      for (const [el, amt] of Object.entries(rawGrants as Record<string, unknown>)) {
+        if (typeof amt === "number" && Number.isFinite(amt) && amt !== 0) {
+          parsedGrants[el] = amt;
+        }
+      }
+      if (Object.keys(parsedGrants).length > 0) grants = parsedGrants;
     }
     out.set(id, {
       statKeys,
       mods: modEntries,
+      ...(grants !== undefined ? { grants } : {}),
       desc: descParts.join(" · "),
       effect: typeof rec["effect"] === "string" && rec["effect"].length > 0 ? rec["effect"] : null,
       closes: typeof rec["closes"] === "string" && rec["closes"].length > 0 ? rec["closes"] : null,
@@ -344,6 +370,84 @@ export async function fetchDaoState(
   const reply = parseReply(res.payloadJson);
   if (reply.kind !== "dao_do_state") {
     throw new Error(`Expected dao_do_state, got ${reply.kind}`);
+  }
+  return reply;
+}
+
+export async function fetchDaoNodeDetail(
+  client: PortGameClient,
+  nodeId: number,
+  pendingNodes: readonly number[] = [],
+  personId: string | null = null,
+): Promise<DaoDoNodeDetailView> {
+  const viewPayload: {
+    readonly kind: "dao_do_node_detail";
+    readonly node_id: number;
+    readonly pending_nodes: number[];
+    readonly person_id?: string | null;
+  } =
+    personId !== null && personId.length > 0
+      ? {
+          kind: "dao_do_node_detail",
+          node_id: nodeId,
+          pending_nodes: Array.from(pendingNodes),
+          person_id: personId,
+        }
+      : {
+          kind: "dao_do_node_detail",
+          node_id: nodeId,
+          pending_nodes: Array.from(pendingNodes),
+        };
+  const res = await client.post(
+    makeEnvelope({
+      kind: "view",
+      view: viewPayload,
+      locale: activeWireLocale(),
+    }),
+  );
+  if (!res.ok) throw new Error(res.error.message);
+  const reply = parseReply(res.payloadJson);
+  if (reply.kind !== "dao_do_node_detail") {
+    throw new Error(`Expected dao_do_node_detail, got ${reply.kind}`);
+  }
+  return reply;
+}
+
+export async function fetchDaoClusterMastery(
+  client: PortGameClient,
+  clusterId: number,
+  pendingNodes: readonly number[] = [],
+  personId: string | null = null,
+): Promise<DaoDoClusterMasteryView> {
+  const viewPayload: {
+    readonly kind: "dao_do_cluster_mastery";
+    readonly cluster_id: number;
+    readonly pending_nodes: number[];
+    readonly person_id?: string | null;
+  } =
+    personId !== null && personId.length > 0
+      ? {
+          kind: "dao_do_cluster_mastery",
+          cluster_id: clusterId,
+          pending_nodes: Array.from(pendingNodes),
+          person_id: personId,
+        }
+      : {
+          kind: "dao_do_cluster_mastery",
+          cluster_id: clusterId,
+          pending_nodes: Array.from(pendingNodes),
+        };
+  const res = await client.post(
+    makeEnvelope({
+      kind: "view",
+      view: viewPayload,
+      locale: activeWireLocale(),
+    }),
+  );
+  if (!res.ok) throw new Error(res.error.message);
+  const reply = parseReply(res.payloadJson);
+  if (reply.kind !== "dao_do_cluster_mastery") {
+    throw new Error(`Expected dao_do_cluster_mastery, got ${reply.kind}`);
   }
   return reply;
 }

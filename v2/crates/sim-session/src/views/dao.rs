@@ -12,13 +12,15 @@ pub(crate) use dao_helpers::{
 use serde_json::Value;
 use sim_api::{
     DaoBuildDeltaDto, DaoDoTopologyView, DaoDoView, DaoMasterySlotDto, DaoPointBudgetDto,
-    DaoWayGraphEdgeDto, DaoWayGraphNodeDto, DaoWayGraphView, DaoWaySummaryDto,
+    DaoScaledModDto, DaoWayGraphEdgeDto, DaoWayGraphNodeDto, DaoWayGraphView, DaoWaySummaryDto,
 };
 use sim_core::{OrdMap, gmath};
 use sim_data::{DaoWayDef, DataVal, GameData};
 use sim_rules::dao::mastery::MasteryIndex;
 use sim_rules::dao::tree::{DaoDoGraph, NODE_FLAG_GATED, NODE_FLAG_HAS_CAP, NodeKind};
-use sim_rules::dao::way::{DaoWayCatalog, node_cost as way_node_cost};
+use sim_rules::dao::way::{
+    DaoWayCatalog, node_cost as way_node_cost, shared_minor_holder, way_stat_scale,
+};
 use sim_rules::dao::{DaoPointBudget, VariantMeta};
 use sim_state::{SessionState, WorldDb};
 
@@ -499,19 +501,40 @@ pub fn build_dao_way_graph_for_person(
     let open_nodes = person
         .and_then(|p| extract_way_nodes_open(p).get(way_id).cloned())
         .unwrap_or_default();
+    let way_state = person
+        .map(|p| way_state_from_person(p, db))
+        .unwrap_or_default();
+    let stat_scale = way_stat_scale(&way_state, way_id);
+    let owned_cat;
+    let cat_opt = if let Some(c) = way_catalog {
+        Some(c)
+    } else if !way_state.way_nodes_open.is_empty() {
+        owned_cat = DaoWayCatalog::from_game_data_unchecked(gd);
+        Some(&owned_cat)
+    } else {
+        None
+    };
 
     let nodes = def
         .nodes
         .iter()
         .map(|nd| {
-            let mod_summaries = nd
+            let mods: Vec<DaoScaledModDto> = nd
                 .mod_row
                 .and_then(|row| def.mods.get(row as usize))
-                .map_or_else(Vec::new, |mods| {
-                    mods.iter()
-                        .map(|m| format!("{}: {:+.2}", m.stat, m.value))
+                .map_or_else(Vec::new, |rows| {
+                    rows.iter()
+                        .map(|m| DaoScaledModDto {
+                            stat: m.stat.clone(),
+                            value: m.value * stat_scale,
+                            scope: m.scope.clone(),
+                        })
                         .collect()
                 });
+            let mod_summaries = mods
+                .iter()
+                .map(|m| format!("{}: {:+.2}", m.stat, m.value))
+                .collect();
             let kind = match nd.kind_name.as_str() {
                 "capstone" => "keystone".to_owned(),
                 "" if nd.kind == "K" => "keystone".to_owned(),
@@ -529,6 +552,48 @@ pub fn build_dao_way_graph_for_person(
             } else {
                 kind.clone()
             };
+            let facet = nd
+                .facet
+                .and_then(|fi| def.facets.get(fi as usize))
+                .map(|f| {
+                    if !f.name.trim().is_empty() {
+                        f.name.clone()
+                    } else {
+                        f.id.clone()
+                    }
+                })
+                .unwrap_or_default();
+            let effect_def = nd
+                .effect
+                .as_deref()
+                .and_then(|e| super::dao_node_detail::lookup_effect_def(gd, e));
+            let effect_rule = effect_def
+                .map(|d| d.rule.trim())
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned);
+            let not_run = effect_def.is_some_and(|d| d.not_run);
+            let effect_tier = nd.effect_tier.clone().unwrap_or_default();
+            let closes = nd
+                .closes
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned);
+            let art_id = nd
+                .art_id
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned);
+            let shared_minor_source_way = if nd.effect_tier.as_deref() == Some("minor") {
+                nd.effect
+                    .as_deref()
+                    .filter(|s| !s.trim().is_empty())
+                    .and_then(|eff| cat_opt.and_then(|c| shared_minor_holder(c, &way_state, eff)))
+                    .and_then(|(holder_way, _)| (holder_way != way_id).then_some(holder_way))
+            } else {
+                None
+            };
             DaoWayGraphNodeDto {
                 id: nd.local_id,
                 x: nd.x,
@@ -538,6 +603,15 @@ pub fn build_dao_way_graph_for_person(
                 effect: nd.effect.clone(),
                 mod_summaries,
                 open: open_nodes.contains(&nd.local_id),
+                facet: Some(facet),
+                mods: Some(mods),
+                effect_rule,
+                effect_tier: Some(effect_tier),
+                closes,
+                rivals: Some(nd.rivals.clone()),
+                art_id,
+                not_run: Some(not_run),
+                shared_minor_source_way,
             }
         })
         .collect();

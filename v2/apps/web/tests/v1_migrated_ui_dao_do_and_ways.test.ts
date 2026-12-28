@@ -333,7 +333,7 @@ describe("U13 Đạo Đồ search, filters, stat labels & tooltips", () => {
     assert.deepEqual(computeFilteredMatches(payload, catalogs, "vitality", "all", "all").orderedMatches, [40]);
   });
 
-  it("localizes canonical stat keys and formats Dao & Way node tooltips with breakdown steps", () => {
+  it("localizes canonical stat keys and formats Dao & Way node tooltips cleanly without synthetic enum breakdowns", () => {
     assert.equal(formatDaoStatKey("crit_chance_pct", "en"), "Crit Chance %");
     assert.equal(formatDaoStatKey("crit_chance_pct", "vi"), "Bạo Kích %");
     assert.equal(formatDaoStatKey("crit_chance_pct", "zh_CN"), "暴击率%");
@@ -344,27 +344,30 @@ describe("U13 Đạo Đồ search, filters, stat labels & tooltips", () => {
 
     const tipNotable = buildDaoNodeTooltip(payload, catalogs, 30, false, true, 2, "en");
     assert.ok(tipNotable !== null);
-    assert.ok(tipNotable.body_markup.includes("Crit Chance %: +12"));
+    assert.ok(tipNotable.body_markup.includes("+12% Crit Chance"));
     assert.ok(tipNotable.body_markup.includes("[[blazing_edge|Blazing Edge]]"));
     assert.ok(tipNotable.body_markup.includes("Trade-off:"));
-    assert.equal(tipNotable.breakdown?.total, 2);
+    assert.equal(tipNotable.breakdown, null);
 
     const tipCap = buildDaoNodeTooltip(payload, catalogs, 40, true, false, 3, "vi");
     assert.ok(tipCap !== null);
     assert.ok(tipCap.body_markup.includes("Thiêu Thọ Đột Phá"));
-    assert.equal(tipCap.breakdown?.total, 0, "open node reports 0 route cost");
+    assert.equal(tipCap.breakdown, null);
 
-    const tipGate = buildDaoNodeTooltip(payload, catalogs, 50, false, false, 1, "vi");
-    assert.ok(tipGate !== null && tipGate.body_markup.includes("Khóa Hỗn Độn"));
+    const tipGateClosed = buildDaoNodeTooltip(payload, catalogs, 50, false, false, 1, "vi", false);
+    assert.ok(tipGateClosed !== null && tipGateClosed.body_markup.includes("Khóa Hỗn Độn"));
+    const tipGateOpen = buildDaoNodeTooltip(payload, catalogs, 50, false, false, 1, "vi", true);
+    assert.ok(tipGateOpen !== null && !tipGateOpen.body_markup.includes("Khóa Hỗn Độn"));
 
     const wayTip = buildWayNodeTooltip(
       "Kiếm Đạo",
       { id: 103, x: 0, y: 0, kind: "capstone", label: "", mod_summaries: ["Attack +15%"], effect: "sword_intent", open: true },
       "vi",
     );
+    assert.equal(wayTip.title, "Đỉnh Cao");
     assert.ok(wayTip.subtitle?.includes("Đỉnh Cao"));
     assert.ok(wayTip.body_markup.includes("Hiệu ứng:"));
-    assert.equal(wayTip.breakdown?.total, 1);
+    assert.equal(wayTip.breakdown, null);
   });
 });
 

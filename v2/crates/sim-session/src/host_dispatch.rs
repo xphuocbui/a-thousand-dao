@@ -8,8 +8,9 @@ use sim_state::{Holder, parse_prefixed_id};
 use crate::SimHost;
 use crate::host::MAX_PROVINCE_LIST_LIMIT;
 use crate::views::{
-    character as v_char, craft_abode as v_craft, dao as v_dao, fight as v_fight,
-    lifecycle as v_life, observer_god as v_obs, story as v_story, world as v_world,
+    character as v_char, craft_abode as v_craft, dao as v_dao, dao_node_detail as v_dao_detail,
+    fight as v_fight, lifecycle as v_life, observer_god as v_obs, story as v_story,
+    world as v_world,
 };
 
 impl SimHost {
@@ -357,6 +358,59 @@ impl SimHost {
                     "DaoDoTopology requires loaded dao_do_map.json",
                 ),
             },
+            ViewReq::DaoDoNodeDetail {
+                node_id,
+                pending_nodes,
+                person_id,
+            } => {
+                let Some(gd) = self.game_data.as_deref() else {
+                    return err_reply(
+                        "game_data_not_loaded",
+                        "DaoDoNodeDetail requires loaded dao_do_map.json",
+                    );
+                };
+                match v_dao_detail::build_dao_do_node_detail(&v_dao_detail::DaoNodeDetailQuery {
+                    node_id,
+                    pending_nodes: &pending_nodes,
+                    requested_person_id: person_id.as_deref(),
+                    session: &self.session,
+                    db: &self.db,
+                    gd,
+                    dao_graph: self.cached_dao_graph.as_deref(),
+                    mastery_idx: self.cached_mastery_index.as_deref(),
+                    way_catalog: self.cached_way_catalog.as_deref(),
+                }) {
+                    Some(view) => Reply::DaoDoNodeDetail(view),
+                    None => not_found(&format!("unknown Dao Do node #{node_id} or character")),
+                }
+            }
+            ViewReq::DaoDoClusterMastery {
+                cluster_id,
+                pending_nodes,
+                person_id,
+            } => {
+                let Some(gd) = self.game_data.as_deref() else {
+                    return err_reply(
+                        "game_data_not_loaded",
+                        "DaoDoClusterMastery requires loaded dao_do_masteries.json",
+                    );
+                };
+                match v_dao_detail::build_dao_do_cluster_mastery(
+                    &v_dao_detail::DaoClusterMasteryQuery {
+                        cluster_id,
+                        pending_nodes: &pending_nodes,
+                        requested_person_id: person_id.as_deref(),
+                        session: &self.session,
+                        db: &self.db,
+                        gd,
+                        dao_graph: self.cached_dao_graph.as_deref(),
+                        mastery_idx: self.cached_mastery_index.as_deref(),
+                    },
+                ) {
+                    Some(view) => Reply::DaoDoClusterMastery(view),
+                    None => not_found("no character available for DaoDoClusterMastery"),
+                }
+            }
             ViewReq::DaoWayGraph { way_id, person_id } => {
                 let Some(gd) = self.game_data.as_deref() else {
                     return err_reply(

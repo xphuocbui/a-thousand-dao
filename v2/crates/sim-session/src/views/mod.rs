@@ -4,6 +4,7 @@ pub mod character;
 pub(crate) mod character_preflight;
 pub mod craft_abode;
 pub mod dao;
+pub mod dao_node_detail;
 pub mod fight;
 pub mod lifecycle;
 pub(crate) mod map_snapshot;

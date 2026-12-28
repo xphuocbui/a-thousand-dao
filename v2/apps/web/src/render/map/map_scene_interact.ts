@@ -305,6 +305,7 @@ export interface MapHoverEvent {
   readonly screenY: number;
   readonly place: MapPlacePin | null;
   readonly traveler: MapTravelerCluster | null;
+  readonly medallionKind?: "player" | "abode" | null;
 }
 
 export interface MapClickEvent {
@@ -316,6 +317,7 @@ export interface MapClickEvent {
   readonly tileY: number;
   readonly place: MapPlacePin | null;
   readonly traveler: MapTravelerCluster | null;
+  readonly medallionKind?: "player" | "abode" | null;
 }
 
 export interface MapPickContextState {
@@ -392,6 +394,7 @@ export function pickMapAtScreen(
     fitPx: state.cameraCtrl.fitZoomPx(),
     allNames: state.allNames,
     playerTile: state.snapshot?.player_tile ?? null,
+    abodeTile: state.snapshot?.abode_tile ?? null,
     emphasizeMonuments: normalizeLensId(state.snapshot?.lens ?? "sect_realms") === "great_projects",
   };
   return pickMapEntity(

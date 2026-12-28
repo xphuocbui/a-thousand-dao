@@ -452,8 +452,19 @@ fn resolve_static_tooltip(key: &str, locale: &str, gd: &GameData) -> Option<Tool
                 lang.pick("Kind", "Loại", "类型"),
                 nd.kind
             );
+            let title = if !nd.name.trim().is_empty() {
+                nd.name.clone()
+            } else if nd.kind == "small" {
+                lang.pick("Dao Mark", "Đạo văn", "道纹").to_owned()
+            } else if nd.kind == "road" {
+                lang.pick("Road", "Đạo lộ", "道路").to_owned()
+            } else if !nd.kind.trim().is_empty() {
+                nd.kind.clone()
+            } else {
+                format!("#{}", nd.id)
+            };
             (
-                nd.name.clone(),
+                title,
                 format!("{} · {}", lang.pick("Dao Node", "Đạo văn", "道纹"), nd.kind),
                 body,
                 Some(format!("dao_node/{}", nd.id)),

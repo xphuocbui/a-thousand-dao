@@ -332,6 +332,8 @@ export function useShellWindowEffects({
           : /^l\d+$/i.test(cleanKind)
             ? cleanKind
             : cleanSubject;
+        emitShellNavDismiss();
+        dispatchWindow({ type: "close" });
         sessionContext.openOverlay("places_panel", placeSub);
         return;
       }

@@ -35,15 +35,14 @@ import { trUiText, type SupportedUiLocale } from "./l10n/index.js";
 import { withUpdatedTravelerScope } from "./ui/hud/world_session_types.js";
 import { closeAllWindowTooltips, configureWindowTooltipChain } from "./ui/components/WindowTooltipPortal.js";
 import { ShellWindowHosts } from "./ui/shell/ShellWindowHosts.js";
+import { resolveMapClickAction, resolveMapHoverLabel, resolveMapHoverTooltipKey } from "./ui/shell/map_click_router.js";
 import { computePanelDrawerWidthPx, UI_COMPACT_WIDTH } from "./ui/shell/ui_windows_config.js";
 import { createWindowHostState, currentWindowEntry, windowHostReducer } from "./ui/shell/window_host.js";
 import { TooltipLayer, type TooltipAnchor } from "./ui/tooltip/TooltipLayer.js";
 import { TooltipChain, notifyTooltipChainActivated } from "./ui/tooltip/tooltip_chain.js";
 import { useTooltipChainBridge, type TooltipPointerState } from "./ui/tooltip/use_tooltip_chain_bridge.js";
 import { TRAVELER_ORDER } from "./ui/shell/shell_host_helpers.js";
-import {
-  getCachedPortraitManifest, loadPortraitManifest, resolveCharacterPortraitUrl, type PortraitManifest,
-} from "./ui/windows/character/portrait_resolver.js";
+import { getCachedPortraitManifest, loadPortraitManifest, resolveCharacterPortraitUrl, type PortraitManifest } from "./ui/windows/character/portrait_resolver.js";
 import { TurnControls } from "./ui/turn/TurnControls.js";
 import { DebugConsoleDrawer } from "./ui/debug/DebugConsoleDrawer.js";
 
@@ -51,9 +50,7 @@ export function App() {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const mapHostRef = useRef<MapHostHandle | null>(null);
   const tooltipChainRef = useRef<TooltipChain<TooltipView>>(new TooltipChain<TooltipView>());
-  const pointerHitRef = useRef<TooltipPointerState>({
-    level: -1, word: "", source: "", content: null, inSafeTriangle: false,
-  });
+  const pointerHitRef = useRef<TooltipPointerState>({ level: -1, word: "", source: "", content: null, inSafeTriangle: false });
 
   const devMode = useMemo(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("dev") === "1", []);
   const session = useWorldSession();
@@ -143,17 +140,17 @@ export function App() {
 
   const initialMapSyncRef = useRef({ reducedMotion: effectiveReducedMotion, colorblind: settings.colorblind, locale: activeLocale, mapSnapshot });
   initialMapSyncRef.current = { reducedMotion: effectiveReducedMotion, colorblind: settings.colorblind, locale: activeLocale, mapSnapshot };
-  const latestRef = useRef({ getCachedTooltip: session.getCachedTooltip, loadTooltip, bumpTooltip });
+  const latestRef = useRef({ getCachedTooltip: session.getCachedTooltip, loadTooltip, bumpTooltip, observerModeActive, mapSnapshot, fullScreenLocked: false });
 
   useEffect(() => {
-    latestRef.current = { getCachedTooltip: session.getCachedTooltip, loadTooltip, bumpTooltip };
+    latestRef.current = { getCachedTooltip: session.getCachedTooltip, loadTooltip, bumpTooltip, observerModeActive, mapSnapshot, fullScreenLocked: isFullScreenLocked(fullScreenState) };
     tooltipChainRef.current.resolve = (key: string) => {
       const cached = session.getCachedTooltip(key);
       if (cached !== null) return cached;
       void loadTooltip(key);
       return makePlaceholderTip(key);
     };
-  }, [bumpTooltip, loadTooltip, session.getCachedTooltip]);
+  }, [bumpTooltip, fullScreenState, loadTooltip, mapSnapshot, observerModeActive, session.getCachedTooltip]);
 
   const mapContextOpen = session.activeOverlays.some((o) => o.id === "map_context");
   const mapContextOpenRef = useRef(mapContextOpen);
@@ -195,10 +192,10 @@ export function App() {
             if (pointerHitRef.current.level < 0) pointerHitRef.current = { level: -1, word: "", source: "", content: null };
             return;
           }
-          setHoverLabel(ev.place !== null ? `${ev.place.name} (${ev.name})` : ev.name);
+          setHoverLabel(resolveMapHoverLabel(ev));
           if (mapContextOpenRef.current) return;
-          if (pointerHitRef.current.level < 0 && ev.provinceId > 0) {
-            const key = `v${ev.provinceId}`;
+          const key = resolveMapHoverTooltipKey(ev);
+          if (pointerHitRef.current.level < 0 && key !== null) {
             const cached = latestRef.current.getCachedTooltip(key);
             if (!tooltipChainRef.current.isLocked()) setTooltipAnchor({ x: ev.screenX, y: ev.screenY });
             pointerHitRef.current = { level: -1, word: "", source: key, content: cached ?? makePlaceholderTip(key) };
@@ -208,24 +205,23 @@ export function App() {
         onProvinceClick: (ev) => {
           const consumed = tooltipChainRef.current.click(0, pointerHitRef.current, true);
           latestRef.current.bumpTooltip();
-          if (consumed || ev.provinceId <= 0) return;
-          const key = `v${ev.provinceId}`;
-          setSelectedProv({ id: ev.provinceId, name: ev.name });
-          setTooltipAnchor({ x: ev.screenX, y: ev.screenY });
-          const reqSeq = ++tooltipReqSeqRef.current;
-          void latestRef.current.loadTooltip(key).then((tip) => {
-            if (tip !== null && reqSeq === tooltipReqSeqRef.current) {
-              notifyTooltipChainActivated("map");
-              tooltipChainRef.current.openKeyboard(key, tip);
-              latestRef.current.bumpTooltip();
-            }
-          });
+          if (consumed) return;
+          const snap = latestRef.current.mapSnapshot;
+          const action = resolveMapClickAction(ev, { observerMode: latestRef.current.observerModeActive, playerTile: snap?.player_tile ?? null, abodeTile: snap?.abode_tile ?? null, pxPerTile: mapHostRef.current?.mapScene.info().pxPerTile });
+          if (action === null) return;
+          tooltipChainRef.current.closeAll();
+          latestRef.current.bumpTooltip();
+          if (ev.provinceId > 0) setSelectedProv({ id: ev.provinceId, name: ev.name });
+          if (latestRef.current.fullScreenLocked) return;
+          if (action.kind === "window") {
+            if (action.windowKind === "provinces" && ev.provinceId > 0) mapHostRef.current?.setSelectedProvince(ev.provinceId);
+            navigateToWindow(action.windowKind, action.subject, action.section);
+          } else {
+            navigateToWindow("places_panel", action.subject, "");
+          }
         },
         onNavigationStarted: () => {
-          if (tooltipChainRef.current.isOpen()) {
-            tooltipChainRef.current.closeAll();
-            latestRef.current.bumpTooltip();
-          }
+          if (tooltipChainRef.current.isOpen()) { tooltipChainRef.current.closeAll(); latestRef.current.bumpTooltip(); }
         },
         onLabelsUpdate: (labels) => setMapLabels(labels),
       },
@@ -321,6 +317,7 @@ export function App() {
     [observerModeActive, session.updateFrontend, summary],
   );
   const activePanelEntry = currentWindowEntry(windowState);
+  useEffect(() => { if (!windowState.visible || activePanelEntry?.kind !== "provinces") mapHostRef.current?.setSelectedProvince(0); }, [activePanelEntry?.kind, windowState.visible]);
   useEffect(() => { if (worldLoaded && !observerModeActive && activePanelEntry?.kind === "market") markFirstStepDone("market"); }, [activePanelEntry?.kind, markFirstStepDone, observerModeActive, worldLoaded]);
   useEffect(() => {
     if (!worldLoaded || summary === null) return;

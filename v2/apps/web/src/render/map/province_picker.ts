@@ -7,20 +7,31 @@ import type { MapPlacePin, MapTravelerCluster } from "@ttd/bridge-types";
 import { MAP_GRID_HEIGHT, MAP_GRID_WIDTH } from "./map_camera.js";
 import { isAtTile, placeMarks, type MapPlace } from "./map_place_marks.js";
 
+/** Visual diameters and world-up pixel offsets (`+x` right, `+y` north) matching `map_markers.ts`. */
+export const PICK_PLAYER_MEDALLION_PX = 38;
+export const PICK_ABODE_MEDALLION_PX = 32;
+export const PICK_PLAYER_MEDALLION_OFFSET_PX: readonly [number, number] = [-22, 22];
+export const PICK_ABODE_MEDALLION_SAME_TILE_OFFSET_PX: readonly [number, number] = [22, 18];
+export const PICK_ABODE_MEDALLION_SOLO_OFFSET_PX: readonly [number, number] = [0, 20];
+
 export interface MapPickResult {
   readonly tileX: number;
   readonly tileY: number;
   readonly provinceId: number;
   readonly place: MapPlacePin | null;
   readonly traveler: MapTravelerCluster | null;
+  readonly medallionKind?: "player" | "abode" | null;
 }
 
 export interface PlacePickContext {
   readonly fitPx?: number;
   readonly allNames?: boolean;
   readonly playerTile?: readonly [number, number] | null;
+  readonly abodeTile?: readonly [number, number] | null;
   readonly emphasizeMonuments?: boolean;
 }
+
+export type PickContext = PlacePickContext;
 
 function smoothstep(a: number, b: number, v: number): number {
   const t = Math.min(1, Math.max(0, (v - a) / Math.max(1e-4, b - a)));
@@ -168,7 +179,43 @@ export function pickTravelerCluster(
   return best;
 }
 
-/** Performs combined O(1) province + place + traveler picking at a tile coordinate. */
+/**
+ * Hit-tests the screen-constant Player (38 px) and Abode (32 px) map medallions
+ * matching `map_markers.ts` `uOffsetPx` (`+x` right, `+y` north/up => screen `y - offsetY`).
+ */
+export function pickMedallionKind(
+  tileX: number,
+  tileY: number,
+  pxPerTile: number,
+  playerTile?: readonly [number, number] | null,
+  abodeTile?: readonly [number, number] | null,
+): "player" | "abode" | null {
+  const safePx = Math.max(pxPerTile, 0.25);
+  if (playerTile != null) {
+    const dxPx = (tileX - (playerTile[0] + 0.5)) * safePx - PICK_PLAYER_MEDALLION_OFFSET_PX[0];
+    const dyPx = (tileY - (playerTile[1] + 0.5)) * safePx + PICK_PLAYER_MEDALLION_OFFSET_PX[1];
+    const r = PICK_PLAYER_MEDALLION_PX * 0.5;
+    if (dxPx * dxPx + dyPx * dyPx <= r * r) {
+      return "player";
+    }
+  }
+  if (abodeTile != null) {
+    const sameTile =
+      playerTile != null && playerTile[0] === abodeTile[0] && playerTile[1] === abodeTile[1];
+    const off = sameTile
+      ? PICK_ABODE_MEDALLION_SAME_TILE_OFFSET_PX
+      : PICK_ABODE_MEDALLION_SOLO_OFFSET_PX;
+    const dxPx = (tileX - (abodeTile[0] + 0.5)) * safePx - off[0];
+    const dyPx = (tileY - (abodeTile[1] + 0.5)) * safePx + off[1];
+    const r = PICK_ABODE_MEDALLION_PX * 0.5;
+    if (dxPx * dxPx + dyPx * dyPx <= r * r) {
+      return "abode";
+    }
+  }
+  return null;
+}
+
+/** Performs combined O(1) province + place + traveler + medallion picking at a tile coordinate. */
 export function pickMapEntity(
   idGrid: Uint16Array | null,
   places: readonly MapPlacePin[],
@@ -179,6 +226,13 @@ export function pickMapEntity(
   ctx?: PlacePickContext,
   repulsedTiles?: readonly (readonly [number, number])[] | null,
 ): MapPickResult {
+  const medallionKind = pickMedallionKind(
+    tileX,
+    tileY,
+    pxPerTile,
+    ctx?.playerTile ?? null,
+    ctx?.abodeTile ?? null,
+  );
   const rawProvinceId = pickProvinceId(idGrid, tileX, tileY);
   const traveler = pickTravelerCluster(travelers, tileX, tileY, pxPerTile, 14, repulsedTiles);
   const rawPlace = pickPlacePin(places, tileX, tileY, pxPerTile, 12, ctx);
@@ -220,5 +274,6 @@ export function pickMapEntity(
     provinceId,
     place,
     traveler,
+    medallionKind,
   };
 }

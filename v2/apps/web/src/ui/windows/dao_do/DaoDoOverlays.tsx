@@ -16,7 +16,6 @@ import { DEFAULT_OPEN_SCALE, type ProjectedNodeLabel, type WorldRect } from "../
 import { trUiText, type SupportedUiLocale } from "../../../l10n/ui_text.js";
 import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
 import { DaoDoMinimap } from "./DaoDoMinimap.js";
-import { DaoNodeInspector } from "./DaoNodeInspector.js";
 import { DaoBtnIcon } from "./DaoDoToolbarGroups.js";
 import {
   BENCHMARK_SAMPLE_COUNT,
@@ -36,42 +35,26 @@ import type { GraphScenePayload } from "../../../render/dao_do/types.js";
 export interface DaoDoCanvasHudProps {
   readonly activeTab: DaoTabId;
   readonly activePayload: GraphScenePayload | null;
-  readonly bundle?: DaoBootstrapBundle | null;
   readonly viewportRect: WorldRect;
   readonly openSet: ReadonlySet<number>;
   readonly plannedIds?: readonly number[];
-  readonly selectedNodeId?: number | null;
-  readonly canRespecSelected?: boolean;
-  readonly busy?: boolean;
-  readonly readOnly?: boolean;
   readonly statusMsg: string;
   readonly loadingMsg?: string;
   readonly labelPoolRefs: { current: Array<HTMLDivElement | null> };
   readonly sceneRef: { current: DaoDoScene | null };
-  readonly onAllocatePlan?: () => void;
-  readonly onRespecSelected?: () => void;
-  readonly onCloseInspector?: () => void;
 }
 
-/** Label pool, zoom pill, stacked status/loading toasts, docked node inspector, and minimap. */
+/** Label pool, zoom pill, stacked status/loading toasts, and minimap. */
 export function DaoDoCanvasHud({
   activeTab,
   activePayload,
-  bundle = null,
   viewportRect,
   openSet,
   plannedIds = [],
-  selectedNodeId = null,
-  canRespecSelected = false,
-  busy = false,
-  readOnly = false,
   statusMsg,
   loadingMsg = "",
   labelPoolRefs,
   sceneRef,
-  onAllocatePlan,
-  onRespecSelected,
-  onCloseInspector,
 }: DaoDoCanvasHudProps) {
   const locale = useWindowLocale();
   const l10n = getWindowL10n();
@@ -129,25 +112,6 @@ export function DaoDoCanvasHud({
           )}
         </div>
       )}
-      {activeTab === "dao_do" &&
-        selectedNodeId !== null &&
-        activePayload !== null &&
-        bundle !== null && (
-          <DaoNodeInspector
-            payload={activePayload}
-            bundle={bundle}
-            nodeId={selectedNodeId}
-            isOpen={openSet.has(selectedNodeId)}
-            plannedRoute={plannedIds}
-            canRespecSelected={canRespecSelected}
-            busy={busy}
-            readOnly={readOnly}
-            sceneRef={sceneRef}
-            onAllocatePlan={() => onAllocatePlan?.()}
-            onRespecSelected={() => onRespecSelected?.()}
-            onClose={() => onCloseInspector?.()}
-          />
-        )}
       {activeTab !== "side_trees" && (
         <DaoDoMinimap
           payload={activePayload}

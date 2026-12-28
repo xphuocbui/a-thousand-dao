@@ -233,6 +233,213 @@ pub struct DaoDoTopologyView {
     pub cluster_is_keystone: Vec<bool>,
 }
 
+/// Single scaled stat modifier row preserving scope tags.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DaoScaledModDto {
+    /// Stat key slug (e.g., `"attack_pct"`, `"breakthrough_chance"`).
+    pub stat: String,
+    /// Modifier value after applying root/area or Avatar scaling.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub value: f64,
+    /// Optional scope tags (empty when unscoped).
+    pub scope: Vec<String>,
+}
+
+/// Single road-node spiritual root purity grant (`weight * road_purity`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DaoPurityGrantDto {
+    /// Element or variant slug (e.g., `"hoa"`, `"kim"`).
+    pub element: String,
+    /// Purity amount granted on allocation.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub amount: f64,
+}
+
+/// Spiritual root purity preview across a planned Dao Do route (`now -> after`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DaoPurityPreviewDto {
+    /// Element or variant slug.
+    pub element: String,
+    /// Character's current total purity in this element.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub now: f64,
+    /// Projected total purity after allocating the route.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub after: f64,
+}
+
+/// Compact Cluster Mastery summary attached to a Dao Do node hover card.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DaoNodeMasteryHintDto {
+    /// Owning cluster ID.
+    pub cluster_id: u32,
+    /// Mastery group slug (one of the 19 groups).
+    pub group_id: String,
+    /// Mastery group display name.
+    pub group_name: String,
+    /// True when at least one notable in this cluster is open or staged.
+    pub unlocked: bool,
+    /// Remaining unspent Cluster Mastery points for the character.
+    pub remaining_points: u32,
+    /// Currently committed mastery option ID on this cluster, if any.
+    pub chosen_mastery_id: Option<String>,
+    /// Display name of the committed mastery option, if any.
+    pub chosen_mastery_name: Option<String>,
+    /// Description of the committed mastery option, if any.
+    pub chosen_mastery_desc: Option<String>,
+    /// Ordered display names of all selectable options in this mastery group.
+    pub option_names: Vec<String>,
+}
+
+/// Authoritative live detail payload for a single Dao Do node hover card and route preview.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DaoDoNodeDetailView {
+    /// Raw Dao Do node ID.
+    pub node_id: u32,
+    /// Display name (never empty).
+    pub name: String,
+    /// Node kind (`"start"`, `"road"`, `"small"`, `"notable"`, `"keystone"`).
+    /// Named `node_kind` to avoid colliding with `Reply`'s internally tagged `"kind"` field.
+    pub node_kind: String,
+    /// Area slug (`"exact"`, `"el:hoa"`, `"border:moc:hoa"`, `"var:bang"`, `"chaos"`).
+    pub area: String,
+    /// True when this node sits behind the Chaos land gate.
+    pub gated: bool,
+    /// True when the Chaos land gate is currently open for the character.
+    pub gate_open: bool,
+    /// Root/area scaling multiplier applied to this node's modifiers.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub scale: f64,
+    /// Node stat modifiers already multiplied by `scale`, preserving scope tags.
+    pub mods: Vec<DaoScaledModDto>,
+    /// Road purity grants (`w * road_purity`) conferred by this node.
+    pub grants: Vec<DaoPurityGrantDto>,
+    /// Optional combat/rule effect name.
+    pub effect: Option<String>,
+    /// Optional inline combat/rule prose resolved from `combat_effects.json`.
+    pub effect_rule: Option<String>,
+    /// Optional trade-off / closure description (`closes`).
+    pub closes: Option<String>,
+    /// Optional capability ID (`1..=25`).
+    pub cap_id: Option<u32>,
+    /// Capability display name when `cap_id` is present.
+    pub cap_name: Option<String>,
+    /// Capability description when `cap_id` is present.
+    pub cap_desc: Option<String>,
+    /// True when the capability is suppressed by a held effect or rival capability conflict.
+    pub cap_suppressed: bool,
+    /// Human-readable suppression or mutual-exclusion reason when `cap_suppressed` is true.
+    pub cap_reason: Option<String>,
+    /// True when this node is currently committed open.
+    pub open: bool,
+    /// True when this node is in the staged `pending_nodes` plan (and not yet committed open).
+    pub planned: bool,
+    /// True when this node can currently be planned/reached along `route`.
+    pub ok: bool,
+    /// Refusal or status reason when `!ok`.
+    pub reason: Option<String>,
+    /// Shortest value-maximizing route from open+pending marks to `node_id` (inclusive).
+    pub route: Vec<u32>,
+    /// Point cost of `route` (`route.len()`).
+    pub route_cost: u32,
+    /// Aggregated net scaled stat modifiers across `route` (populated when `route.len() > 1`).
+    pub route_net_mods: Vec<DaoScaledModDto>,
+    /// Spiritual root purity previews (`now -> after`) for all road grants along `route`.
+    pub route_purity_previews: Vec<DaoPurityPreviewDto>,
+    /// Pre-curve breakthrough extras (percentage points) when this node carries a `breakthrough_chance` mod.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
+    pub breakthrough_raw_pp: Option<f64>,
+    /// Soft-knee curved breakthrough extras (percentage points) when this node carries a `breakthrough_chance` mod.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
+    pub breakthrough_curved_pp: Option<f64>,
+    /// Owning cluster's Mastery hint when this node belongs to a non-keystone mastery cluster.
+    pub cluster_mastery: Option<DaoNodeMasteryHintDto>,
+    /// True when this open node can be unallocated as a single leaf without disconnecting or orphaning masteries.
+    pub can_unallocate_leaf: bool,
+    /// Linh Thach cost to unallocate a single leaf mark at the character's realm.
+    pub unallocate_cost_lt: u32,
+    /// Unreserved Meridian-Cleansing Pill (`tay_mach_dan`) count held by the character.
+    pub respec_pills: u32,
+    /// Total marks pruned if this open node's subtree is respecced (`0` when not open).
+    pub subtree_respec_count: u32,
+    /// Total Linh Thach fee (nodes + orphaned mastery reallocation) to respec this subtree.
+    pub subtree_respec_cost_lt: u32,
+    /// Required `tay_mach_dan` pills to respec this subtree.
+    pub subtree_respec_pills: u32,
+    /// Number of active Cluster Masteries that would be orphaned by pruning this subtree.
+    pub subtree_orphaned_masteries: u32,
+}
+
+/// Single selectable option inside a Dao Do Cluster Mastery hover/picker card.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DaoClusterMasteryOptionDto {
+    /// Option slug ID.
+    pub id: String,
+    /// Display name.
+    pub name: String,
+    /// Prose description.
+    pub desc: String,
+    /// Direct scoped modifiers granted while this mastery is active.
+    pub mods: Vec<DaoScaledModDto>,
+    /// Optional percentage amplification applied to allocated marks in the owning cluster.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub cluster_amp_pct: f64,
+    /// Optional combat/rule effect name.
+    pub effect: Option<String>,
+    /// Optional inline combat/rule prose resolved from `combat_effects.json`.
+    pub effect_rule: Option<String>,
+    /// True when another cluster already holds this globally-unique mastery option.
+    pub taken_elsewhere: bool,
+    /// True when this option is currently committed on this cluster.
+    pub committed: bool,
+    /// True when the character can currently allocate/switch to this option on this cluster.
+    pub selectable: bool,
+    /// Human-readable refusal reason when `!selectable`.
+    pub disable_reason: Option<String>,
+}
+
+/// Authoritative live Cluster Mastery detail payload for one Dao Do cluster.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DaoDoClusterMasteryView {
+    /// Target cluster ID.
+    pub cluster_id: u32,
+    /// True when `cluster_id` is a valid non-keystone cluster supporting Mastery.
+    pub valid: bool,
+    /// Mastery group slug (empty when `!valid`).
+    pub group_id: String,
+    /// Mastery group display name.
+    pub group_name: String,
+    /// Accent hex color from `dao_do_masteries.json`.
+    pub accent: String,
+    /// True when at least one notable in this cluster is open or staged in `pending_nodes`.
+    pub unlocked: bool,
+    /// Raw node IDs of notables belonging to this cluster.
+    pub notable_ids: Vec<u32>,
+    /// Currently committed mastery option ID on this cluster, if any.
+    pub chosen_mastery_id: Option<String>,
+    /// Display name of the committed mastery option, if any.
+    pub chosen_mastery_name: Option<String>,
+    /// Description of the committed mastery option, if any.
+    pub chosen_mastery_desc: Option<String>,
+    /// True when Cluster Mastery reallocation is enabled in `dao_do_masteries.json`.
+    pub allow_reallocate: bool,
+    /// Total Mastery Point budget for the character.
+    pub budget: u32,
+    /// Mastery Points currently spent across all clusters.
+    pub spent: u32,
+    /// Remaining unspent Mastery Points (`budget.saturating_sub(spent)`).
+    pub remaining_points: u32,
+    /// Ordered selectable options in this cluster's mastery group.
+    pub options: Vec<DaoClusterMasteryOptionDto>,
+}
+
 /// Single node inside a 301-Way constellation graph.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -255,6 +462,42 @@ pub struct DaoWayGraphNodeDto {
     pub mod_summaries: Vec<String>,
     /// True when allocated by the active character.
     pub open: bool,
+    /// Owning facet display name (empty for start/unfaceted nodes).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub facet: Option<String>,
+    /// Structured scoped modifiers with Avatar 5th-Way `way_stat_scale` applied.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub mods: Option<Vec<DaoScaledModDto>>,
+    /// Optional inline combat/rule prose resolved from `combat_effects.json`.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub effect_rule: Option<String>,
+    /// Optional effect tier (`"major"`, `"minor"`, `"keystone"`, `"enabler"`, or empty).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub effect_tier: Option<String>,
+    /// Optional trade-off / closure description (`closes`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub closes: Option<String>,
+    /// Optional rival capstone references (`"<way_id>:<node_id>"` or effect names).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub rivals: Option<Vec<String>>,
+    /// Optional bound combat art ID granted by this node.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub art_id: Option<String>,
+    /// True when this node's effect is marked `not_run` (non-combat / inert in combat engine).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub not_run: Option<bool>,
+    /// Canonical Way ID that already holds this node's shared minor effect on the character, if another Way holds it.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub shared_minor_source_way: Option<String>,
 }
 
 /// Edge pair inside a 301-Way constellation graph.

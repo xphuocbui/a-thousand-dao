@@ -48,9 +48,10 @@ pub use view_craft_abode::{
     SealableArtDto, SectTreasuryRowDto, TalismanDetailView, TalismanItemDto, TalismanPatternDto,
 };
 pub use view_dao::{
-    DaoBuildDeltaDto, DaoDoTopologyView, DaoDoView, DaoMasterySlotDto, DaoPointBudgetDto,
-    DaoSideTreeDto, DaoSideTreeNodeDto, DaoWayGraphEdgeDto, DaoWayGraphNodeDto, DaoWayGraphView,
-    DaoWayOfferDto, DaoWaySummaryDto,
+    DaoBuildDeltaDto, DaoClusterMasteryOptionDto, DaoDoClusterMasteryView, DaoDoNodeDetailView,
+    DaoDoTopologyView, DaoDoView, DaoMasterySlotDto, DaoNodeMasteryHintDto, DaoPointBudgetDto,
+    DaoPurityGrantDto, DaoPurityPreviewDto, DaoScaledModDto, DaoSideTreeDto, DaoSideTreeNodeDto,
+    DaoWayGraphEdgeDto, DaoWayGraphNodeDto, DaoWayGraphView, DaoWayOfferDto, DaoWaySummaryDto,
 };
 pub use view_fight::{
     DiagramArtPoolDto, DiagramSlotDto, DiagramSummaryDto, FightPlaybackView, FighterLookDto,
@@ -150,6 +151,13 @@ pub fn export_all_bindings_with(cfg: &ts_rs::Config) -> Result<(), ts_rs::Export
     DaoWaySummaryDto::export_all(cfg)?;
     DaoWayOfferDto::export_all(cfg)?;
     DaoBuildDeltaDto::export_all(cfg)?;
+    DaoScaledModDto::export_all(cfg)?;
+    DaoPurityGrantDto::export_all(cfg)?;
+    DaoPurityPreviewDto::export_all(cfg)?;
+    DaoNodeMasteryHintDto::export_all(cfg)?;
+    DaoDoNodeDetailView::export_all(cfg)?;
+    DaoClusterMasteryOptionDto::export_all(cfg)?;
+    DaoDoClusterMasteryView::export_all(cfg)?;
     DaoDoView::export_all(cfg)?;
     DaoDoTopologyView::export_all(cfg)?;
     DaoWayGraphNodeDto::export_all(cfg)?;

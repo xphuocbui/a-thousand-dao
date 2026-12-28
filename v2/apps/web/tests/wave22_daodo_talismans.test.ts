@@ -109,14 +109,17 @@ describe("Wave 22 w22-w4-daodo-talismans Regression Contracts", () => {
       const tipVi = buildDaoNodeTooltip(payload, catalogs, 101, false, false, 1, "vi");
       const tipZh = buildDaoNodeTooltip(payload, catalogs, 101, false, false, 1, "zh_CN");
 
-      assert.equal(tipEn?.breakdown?.steps[1]?.source_key, expectedEn);
-      assert.equal(tipVi?.breakdown?.steps[1]?.source_key, expectedVi);
-      assert.equal(tipZh?.breakdown?.steps[1]?.source_key, expectedZh);
+      assert.ok(tipEn?.subtitle?.includes(expectedEn));
+      assert.ok(tipVi?.subtitle?.includes(expectedVi));
+      assert.ok(tipZh?.subtitle?.includes(expectedZh));
+      assert.equal(tipEn?.breakdown, null);
+      assert.equal(tipVi?.breakdown, null);
+      assert.equal(tipZh?.breakdown, null);
 
       for (const tip of [tipEn, tipVi, tipZh]) {
-        const key = tip?.breakdown?.steps[1]?.source_key ?? "";
-        assert.doesNotMatch(key, /\bel:/i);
-        assert.doesNotMatch(key, /El Tho|El Thuy/i);
+        const sub = tip?.subtitle ?? "";
+        assert.doesNotMatch(sub, /\bel:/i);
+        assert.doesNotMatch(sub, /El Tho|El Thuy/i);
       }
     }
   });

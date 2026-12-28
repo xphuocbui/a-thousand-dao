@@ -366,7 +366,7 @@ describe("Wave 14 8B P2 & P3 regression invariants", () => {
       1,
       "vi",
     );
-    assert.ok(tip !== null && tip.body_markup.includes("Khí Huyết %: +5") && tip.body_markup.includes("Hiệu ứng:"));
+    assert.ok(tip !== null && tip.body_markup.includes("+5% Khí Huyết") && tip.body_markup.includes("Hiệu ứng:"));
 
     // RC8B-P2-15: backlash preview multiplies by (1 + qi_deviation_pct / 100)
     assert.equal(computeBacklashPreviewPct(60, 40, 25), 50);

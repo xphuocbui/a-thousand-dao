@@ -327,6 +327,394 @@ async function probeDaoDoAnimation(page, waitMs, reducedMotion) {
   };
 }
 
+async function isSelectorVisible(page, selector) {
+  return page.evaluate((sel) => {
+    const els = Array.from(document.querySelectorAll(sel));
+    for (const el of els) {
+      const style = window.getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden") continue;
+      if (Number(style.opacity || "1") <= 0.01) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) return true;
+    }
+    return false;
+  }, selector);
+}
+
+async function waitForRafFrames(page, frames = 2) {
+  await page.evaluate(
+    (count) =>
+      new Promise((resolve) => {
+        let left = Math.max(1, count);
+        const step = () => {
+          left -= 1;
+          if (left <= 0) resolve();
+          else requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }),
+    frames,
+  );
+}
+
+async function probeMapInteractionParity(page, outDir) {
+  const prep = await page.evaluate(() => {
+    const ctrl = window.__ttdMapControls;
+    if (!ctrl || typeof ctrl.getInfo !== "function" || typeof ctrl.getProvinceScreenPoint !== "function") {
+      return null;
+    }
+    const info = ctrl.getInfo();
+    const vw = window.innerWidth || 1920;
+    const vh = window.innerHeight || 1080;
+    const cx = vw * 0.5;
+    const cy = vh * 0.5;
+    const maxId = Math.max(0, Number(info.provinceCount || 0));
+    const candidates = [];
+    for (let id = 1; id <= maxId; id += 1) {
+      const pt = ctrl.getProvinceScreenPoint(id);
+      if (!pt || !Number.isFinite(pt[0]) || !Number.isFinite(pt[1])) continue;
+      if (pt[0] < 160 || pt[0] > vw - 160 || pt[1] < 140 || pt[1] > vh - 180) continue;
+      const dist = Math.hypot(pt[0] - cx, pt[1] - cy);
+      candidates.push({ id, x: pt[0], y: pt[1], dist });
+    }
+    candidates.sort((a, b) => a.dist - b.dist);
+    return {
+      vw,
+      vh,
+      origX: Number(info.centerTileX || 0),
+      origY: Number(info.centerTileY || 0),
+      origZoom: Number(info.pxPerTile || 1.5),
+      candidates: candidates.slice(0, 6),
+    };
+  });
+
+  if (!prep || prep.candidates.length === 0) {
+    return {
+      available: false,
+      targetProvinceId: 0,
+      hoverProvinceId: 0,
+      pxPerTile: 0,
+      provincesWindowOpened: false,
+      lockedTooltipOpened: false,
+      screenshot: null,
+      screenshots: [],
+    };
+  }
+
+  const target = prep.candidates[0];
+  const approxTx = prep.origX + (target.x - prep.vw * 0.5) / Math.max(prep.origZoom, 0.01);
+  const approxTy = prep.origY + (target.y - prep.vh * 0.5) / Math.max(prep.origZoom, 0.01);
+
+  await page.evaluate(
+    ([tx, ty]) => {
+      window.__ttdMapControls?.focusTile([tx, ty], 20);
+    },
+    [approxTx, approxTy],
+  );
+
+  const zoomDeadline = Date.now() + 1800;
+  let infoAfterZoom = null;
+  while (Date.now() < zoomDeadline) {
+    infoAfterZoom = await page.evaluate(() => window.__ttdMapControls?.getInfo() ?? null);
+    if (infoAfterZoom && Number(infoAfterZoom.pxPerTile || 0) >= 18) break;
+    await page.waitForTimeout(100);
+  }
+  await waitForRafFrames(page, 2);
+
+  const hoverCandidates = await page.evaluate(
+    ({ id, vw, vh }) => {
+      const minX = 160;
+      const maxX = Math.max(minX, vw - 300);
+      const minY = 120;
+      const maxY = Math.max(minY, vh - 180);
+      const isCanvasAt = (x, y) => {
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+        if (x < minX || x > maxX || y < minY || y > maxY) return false;
+        return document.elementFromPoint(x, y)?.tagName === "CANVAS";
+      };
+
+      const pts = [];
+      const seen = new Set();
+      const pushIfCanvas = (x, y) => {
+        const rx = Math.round(x);
+        const ry = Math.round(y);
+        const key = `${rx},${ry}`;
+        if (seen.has(key)) return;
+        if (!isCanvasAt(rx, ry)) return;
+        seen.add(key);
+        pts.push([rx, ry]);
+      };
+
+      const pt = window.__ttdMapControls?.getProvinceScreenPoint(id);
+      if (pt && Number.isFinite(pt[0]) && Number.isFinite(pt[1])) {
+        pushIfCanvas(pt[0], pt[1]);
+      }
+
+      const baseX = vw * 0.42;
+      const baseY = vh * 0.48;
+      const gridOffsets = [
+        [0, 0],
+        [-90, 0],
+        [90, 0],
+        [0, -90],
+        [0, 90],
+        [-120, -90],
+        [120, -90],
+        [-120, 90],
+        [120, 90],
+        [-200, 0],
+        [200, 0],
+        [0, -160],
+        [0, 160],
+      ];
+      for (const [dx, dy] of gridOffsets) {
+        pushIfCanvas(baseX + dx, baseY + dy);
+      }
+      return pts;
+    },
+    { id: target.id, vw: prep.vw, vh: prep.vh },
+  );
+
+  let hx = hoverCandidates.length > 0 ? hoverCandidates[0][0] : Math.round(prep.vw * 0.42);
+  let hy = hoverCandidates.length > 0 ? hoverCandidates[0][1] : Math.round(prep.vh * 0.48);
+  let hoverInfo = null;
+  let hoverProvinceId = 0;
+
+  for (let i = 0; i < hoverCandidates.length; i += 1) {
+    const [cx, cy] = hoverCandidates[i];
+    await page.mouse.move(cx, cy);
+    await page.waitForTimeout(160);
+    await waitForRafFrames(page, 2);
+    const info = await page.evaluate(() => window.__ttdMapControls?.getInfo() ?? null);
+    const pid = Number(info?.hoverProvinceId ?? 0);
+    hx = cx;
+    hy = cy;
+    hoverInfo = info;
+    hoverProvinceId = pid;
+    if (pid > 0) break;
+  }
+
+  if (!hoverInfo) {
+    await page.mouse.move(hx, hy);
+    await page.waitForTimeout(220);
+    await waitForRafFrames(page, 2);
+    hoverInfo = await page.evaluate(() => window.__ttdMapControls?.getInfo() ?? null);
+    hoverProvinceId = Number(hoverInfo?.hoverProvinceId ?? 0);
+  }
+  const pxPerTile = Math.round(Number(hoverInfo?.pxPerTile ?? 0) * 100) / 100;
+
+  const shotName = "map_zoom_hover_prov.png";
+  await page.screenshot({ path: path.join(outDir, shotName), type: "png" });
+  const screenshots = [shotName];
+
+  let provincesWindowOpened = false;
+  let lockedTooltipOpened = false;
+  const clickOffsets = [
+    [0, 0],
+    [36, 0],
+    [-36, 0],
+    [0, 36],
+    [0, -36],
+  ];
+  for (let i = 0; i < clickOffsets.length; i += 1) {
+    const cx = hx + clickOffsets[i][0];
+    const cy = hy + clickOffsets[i][1];
+    await page.mouse.click(cx, cy);
+    await page
+      .locator(
+        '[data-testid="window-provinces"], [data-testid="window-host-drawer"][data-window-kind="provinces"], [data-testid="tooltip-locked-0"]',
+      )
+      .first()
+      .waitFor({ state: "visible", timeout: 2000 })
+      .catch(() => undefined);
+    provincesWindowOpened =
+      (await isSelectorVisible(page, '[data-testid="window-provinces"]')) ||
+      (await isSelectorVisible(page, '[data-testid="window-host-drawer"][data-window-kind="provinces"]'));
+    lockedTooltipOpened = await isSelectorVisible(page, '[data-testid="tooltip-locked-0"]');
+    if (provincesWindowOpened) {
+      await page.waitForTimeout(150);
+      const clickShotName = "map_click_provinces.png";
+      await page.screenshot({ path: path.join(outDir, clickShotName), type: "png" });
+      screenshots.push(clickShotName);
+    }
+    if (provincesWindowOpened || lockedTooltipOpened) break;
+    // Retry an offset only if a pin/place/character/abode/works window intercepted the province center.
+    const interceptedByPin = await page.evaluate(() =>
+      ["window-places", "window-works", "window-character", "window-abode"].some((id) => {
+        const el = document.querySelector(`[data-testid="${id}"]`);
+        if (!el) return false;
+        const st = window.getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        return st.display !== "none" && st.visibility !== "hidden" && r.width > 0 && r.height > 0;
+      }),
+    );
+    if (!interceptedByPin) break;
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(150);
+    hx = cx;
+    hy = cy;
+  }
+
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(150);
+  await page.evaluate(
+    ([ox, oy, oz]) => {
+      window.__ttdMapControls?.focusTile([ox, oy], oz);
+    },
+    [prep.origX, prep.origY, prep.origZoom],
+  );
+  const restoreDeadline = Date.now() + 1200;
+  while (Date.now() < restoreDeadline) {
+    const cur = await page.evaluate(() => window.__ttdMapControls?.getInfo() ?? null);
+    if (cur && Math.abs(Number(cur.pxPerTile || 0) - prep.origZoom) < 0.25) break;
+    await page.waitForTimeout(100);
+  }
+  await waitForRafFrames(page, 2);
+
+  return {
+    available: true,
+    targetProvinceId: target.id,
+    hoverProvinceId,
+    pxPerTile,
+    provincesWindowOpened,
+    lockedTooltipOpened,
+    screenshot: shotName,
+    screenshots,
+  };
+}
+
+async function probeDaoDoHoverParity(page, outDir) {
+  const hasControls = await page.evaluate(
+    () => typeof window.__ttdDaoDoControls === "object" && window.__ttdDaoDoControls !== null,
+  );
+  if (!hasControls) {
+    return {
+      available: false,
+      notableNodeId: null,
+      roadNodeId: null,
+      notableCardPresent: false,
+      notableTitle: "",
+      notableHasMedallion: false,
+      roadCardPresent: false,
+      roadTitle: "",
+      roadHasStatsOrGrants: false,
+      genericTooltipVisible: false,
+      genericBreakdownVisible: false,
+      dualSurfaceDetected: false,
+      screenshots: [],
+    };
+  }
+
+  const resolvedIds = await page.evaluate(() => {
+    const ctrl = window.__ttdDaoDoControls;
+    const findFirstValid = (candidates) => {
+      for (const id of candidates) {
+        try {
+          if (ctrl.getNodeScreenPoint(id) !== null) return id;
+        } catch {
+          // Ignore missing IDs.
+        }
+      }
+      return candidates[0];
+    };
+    // Live dao_do_map.json: #693 = notable "Fire Start (Hỏa Khởi)", #1 = unnamed road node.
+    return {
+      notableId: findFirstValid([693, 694, 695, 696, 697]),
+      roadId: findFirstValid([1, 2, 3, 4, 5]),
+    };
+  });
+
+  const sampleHoverCard = async (nodeId, shotName) => {
+    await page.evaluate((id) => {
+      const ctrl = window.__ttdDaoDoControls;
+      if (!ctrl) return;
+      if (typeof ctrl.focusNode === "function") ctrl.focusNode(id);
+      ctrl.hoverNodeById(id);
+    }, nodeId);
+    await page.waitForTimeout(320);
+    await waitForRafFrames(page, 2);
+
+    const dom = await page.evaluate(() => {
+      const isVis = (sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return false;
+        const style = window.getComputedStyle(el);
+        if (style.display === "none" || style.visibility === "hidden") return false;
+        if (Number(style.opacity || "1") <= 0.01) return false;
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      };
+      const titleEl = document.querySelector('[data-testid="dao-hover-title"]');
+      const statsEl = document.querySelector('[data-testid="dao-hover-stats"]');
+      return {
+        cardPresent: isVis('[data-testid="dao-node-hover-card"]'),
+        title: (titleEl?.textContent ?? "").trim(),
+        hasMedallion: isVis('[data-testid="dao-hover-medallion"]'),
+        hasStatsOrGrants: isVis('[data-testid="dao-hover-stats"]') && (statsEl?.textContent ?? "").trim().length > 0,
+        genericTooltipVisible: isVis('[data-testid="tooltip-card-0"]'),
+        genericBreakdownVisible: isVis('[data-testid="breakdown-table"]'),
+      };
+    });
+
+    await page.screenshot({ path: path.join(outDir, shotName), type: "png" });
+    return dom;
+  };
+
+  const notable = await sampleHoverCard(resolvedIds.notableId, "dao_do_hover_notable.png");
+  const road = await sampleHoverCard(resolvedIds.roadId, "dao_do_hover_road.png");
+
+  await page.evaluate((id) => {
+    const ctrl = window.__ttdDaoDoControls;
+    if (!ctrl) return;
+    if (typeof ctrl.focusNode === "function") ctrl.focusNode(id);
+    ctrl.selectNodeById(id);
+  }, resolvedIds.notableId);
+  await page.waitForTimeout(320);
+  await waitForRafFrames(page, 2);
+
+  const clickState = await page.evaluate(() => {
+    const isVis = (sel) => {
+      const el = document.querySelector(sel);
+      if (!el) return false;
+      const style = window.getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden") return false;
+      if (Number(style.opacity || "1") <= 0.01) return false;
+      const rect = el.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0;
+    };
+    const tooltipVisible = isVis('[data-testid="tooltip-card-0"]');
+    const inspectorVisible = isVis('[data-testid="dao-node-inspector"]');
+    const hoverCardVisible = isVis('[data-testid="dao-node-hover-card"]');
+    return {
+      tooltipVisible,
+      inspectorVisible,
+      hoverCardVisible,
+      dualSurfaceDetected:
+        (tooltipVisible && inspectorVisible) || (hoverCardVisible && tooltipVisible),
+    };
+  });
+
+  // Dismiss any selected card/inspector so closeActiveChrome cleanly closes dao_do.
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(150);
+
+  return {
+    available: true,
+    notableNodeId: resolvedIds.notableId,
+    roadNodeId: resolvedIds.roadId,
+    notableCardPresent: notable.cardPresent,
+    notableTitle: notable.title,
+    notableHasMedallion: notable.hasMedallion,
+    roadCardPresent: road.cardPresent,
+    roadTitle: road.title,
+    roadHasStatsOrGrants: road.hasStatsOrGrants,
+    genericTooltipVisible: notable.genericTooltipVisible || road.genericTooltipVisible,
+    genericBreakdownVisible: notable.genericBreakdownVisible || road.genericBreakdownVisible,
+    dualSurfaceDetected: clickState.dualSurfaceDetected,
+    screenshots: ["dao_do_hover_notable.png", "dao_do_hover_road.png"],
+  };
+}
+
 async function readMapAuditStats(page) {
   return page.evaluate(() => {
     if (typeof window.__ttdMapAuditStats !== "function") return null;
@@ -494,10 +882,24 @@ async function navigateToScreen(page, entry) {
   const probe = entry.probe;
   if (!probe || probe.type === "none") return { ok: true, reason: null };
   if (probe.type === "map_lens") {
-    let res = await tryClickTestId(page, probe.testId, { waitVisibleMs: 1000 });
+    const loc = page.locator(`[data-testid="${probe.testId}"]:visible`).first();
+    const alreadyActive =
+      (await loc.isVisible().catch(() => false)) &&
+      (await loc.getAttribute("aria-pressed").catch(() => null)) === "true";
+    if (alreadyActive) {
+      await page.waitForTimeout(probe.waitMs ?? 350);
+      return { ok: true, reason: null };
+    }
+    let res = await tryClickTestId(page, probe.testId, {
+      waitVisibleMs: 1000,
+      clickTimeoutMs: 6000,
+    });
     if (!res.ok && res.reason === "click_failed") {
       await dismissOverlappingBanners(page);
-      res = await tryClickTestId(page, probe.testId, { waitVisibleMs: 1000 });
+      res = await tryClickTestId(page, probe.testId, {
+        waitVisibleMs: 1000,
+        clickTimeoutMs: 6000,
+      });
     }
     if (res.ok) await page.waitForTimeout(probe.waitMs ?? 350);
     return res;
@@ -674,7 +1076,9 @@ async function main() {
     blurryImgs: [],
     modalChecks: [],
     daoDoAnimation: null,
+    daoDoHoverParity: null,
     mapAudit: null,
+    mapInteractionParity: null,
     shots: [],
     skipped: [],
     summary: null,
@@ -737,11 +1141,27 @@ async function main() {
         );
         if (mc) report.modalChecks.push(mc);
       }
+      if (
+        report.mapInteractionParity === null &&
+        (entry.id === "map" ||
+          entry.id === "map_campaign" ||
+          entry.id === "map_sect_realms" ||
+          screenName === "01_map")
+      ) {
+        report.mapInteractionParity = await probeMapInteractionParity(
+          page,
+          opts.outDir,
+        );
+      }
       if (entry.id === "dao_do") {
         report.daoDoAnimation = await probeDaoDoAnimation(
           page,
           opts.waitMs,
           opts.reducedMotion,
+        );
+        report.daoDoHoverParity = await probeDaoDoHoverParity(
+          page,
+          opts.outDir,
         );
       }
       const keepFightOpen =
@@ -771,6 +1191,8 @@ async function main() {
     canvases: report.canvases.length,
     mapAudit: report.mapAudit,
     mapAuditFailed,
+    mapInteractionParity: report.mapInteractionParity,
+    daoDoHoverParity: report.daoDoHoverParity,
   };
 
   const jsonText = JSON.stringify(report, null, 2).replace(/\r\n/g, "\n") + "\n";

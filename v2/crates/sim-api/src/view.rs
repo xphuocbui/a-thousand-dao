@@ -16,7 +16,9 @@ use crate::view_craft_abode::{
     AbodeDetailView, AuctionDetailView, BarterDetailView, BeastsDetailView, EconomyDetailView,
     PlaceDetailView, RefiningDetailView, TalismanDetailView,
 };
-use crate::view_dao::{DaoDoTopologyView, DaoDoView, DaoWayGraphView};
+use crate::view_dao::{
+    DaoDoClusterMasteryView, DaoDoNodeDetailView, DaoDoTopologyView, DaoDoView, DaoWayGraphView,
+};
 use crate::view_fight::{FightPlaybackView, FormationBoardView};
 use crate::view_lifecycle::{
     CodexStateView, PendingModalView, SaveSlotsView, SuccessionDetailView, TitleStateView,
@@ -85,6 +87,30 @@ pub enum ViewReq {
     },
     /// Returns columnar static topology for all 8,066 Dao Do v5 nodes and 8,933 edges.
     DaoDoTopology,
+    /// Returns live single-node inspector, route preview, and respec details for one Dao Do node.
+    DaoDoNodeDetail {
+        /// Raw Dao Do node ID.
+        node_id: u32,
+        /// Currently staged pending node IDs (exclusive of committed open marks).
+        #[serde(default)]
+        pending_nodes: Vec<u32>,
+        /// Optional target person ID (defaults to active player).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        person_id: Option<String>,
+    },
+    /// Returns live Cluster Mastery group metadata, unlock status, and options for one cluster.
+    DaoDoClusterMastery {
+        /// Cluster ID.
+        cluster_id: u32,
+        /// Currently staged pending node IDs (counted toward cluster unlock preview).
+        #[serde(default)]
+        pending_nodes: Vec<u32>,
+        /// Optional target person ID (defaults to active player).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        person_id: Option<String>,
+    },
     /// Returns one of the 301 Dao Way graphs.
     DaoWayGraph {
         /// Canonical Dao Way ID.
@@ -644,6 +670,10 @@ pub enum Reply {
     DaoDoState(DaoDoView),
     /// Columnar Dao Do v5 topology (8,066 nodes / 8,933 edges).
     DaoDoTopology(DaoDoTopologyView),
+    /// Live single-node Dao Do hover/inspector detail and route preview.
+    DaoDoNodeDetail(DaoDoNodeDetailView),
+    /// Live Dao Do Cluster Mastery detail and selectable options.
+    DaoDoClusterMastery(DaoDoClusterMasteryView),
     /// Single 301-Way constellation graph.
     DaoWayGraph(DaoWayGraphView),
     /// Live 50-diagram Formation Board state.

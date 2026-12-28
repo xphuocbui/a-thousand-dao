@@ -103,7 +103,7 @@ export function resolveProvinceTargetId(params: {
   return "";
 }
 
-function ProvincesPanel({ subject, locked }: WindowRouteProps) {
+function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
   const lang = useWindowLocale();
   const explicitSubject = useResolvedSubject("provinces", subject);
   const worksWing = useProvinceWorksWing();
@@ -125,6 +125,9 @@ function ProvincesPanel({ subject, locked }: WindowRouteProps) {
 
   const setWingOpen = worksWing.setOpen;
   useEffect(() => () => setWingOpen(false), [setWingOpen]);
+  useEffect(() => {
+    if (section === "works") setWingOpen(true);
+  }, [section, setWingOpen, explicitSubject]);
 
   useEffect(() => {
     void warmImageUrls([
