@@ -1,13 +1,14 @@
 /**
  * V1-cloned sticky header for Relationships (`REL-01`, `REL-02`, `REL-03`):
- * Row 1 metadata bar, Row 2 `Ctrl+F` search + match count + sort dropdown,
- * Row 3 5 unified dark-rosewood `.ttd-v1-tab` tabs with live counts.
+ * Row 1 metadata bar (with `outside_cap` & exact `next_evict`), Row 2 `Ctrl+F` search +
+ * match count + Dim/Hide toggle + sort dropdown, Row 3 5 unified dark-rosewood tabs.
  */
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { playUiCue } from "../../../audio/ui_cues.js";
-import { uiText, type UiLang } from "../../components/index.js";
-import type { TieFilterTabId, TieSortKey } from "./tie_logic.js";
+import { humanizeSlug, uiText, type UiLang } from "../../components/index.js";
+import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
+import type { NextEvictDto, TieFilterTabId, TieSortKey } from "./tie_logic.js";
 
 export interface RelationshipsTabCounts {
   readonly all: number;
@@ -23,8 +24,12 @@ export interface RelationshipsHeaderProps {
   readonly isSelfSubject: boolean;
   readonly capsSlot: ReactNode;
   readonly softRoom: number;
+  readonly outsideCap?: number;
+  readonly nextEvict?: NextEvictDto | null;
   readonly searchText: string;
   readonly onSearchChange: (next: string) => void;
+  readonly dimNonMatches: boolean;
+  readonly onToggleDimNonMatches: () => void;
   readonly matchedCount: number;
   readonly totalCount: number;
   readonly sortKey: TieSortKey;
@@ -54,13 +59,13 @@ const META_BAR_STYLE: CSSProperties = {
 };
 
 const SEARCH_STYLE: CSSProperties = {
-  flex: 1, minWidth: 184, height: 30, padding: "4px 8px", borderRadius: 2,
+  flex: 1, minWidth: 168, height: 30, padding: "4px 8px", borderRadius: 2,
   backgroundColor: "var(--ttd-parchment-light)", color: "var(--ttd-ink-dark)",
   border: "1px solid var(--ttd-ink-sepia)", fontSize: "var(--ttd-text-compact)",
 };
 
 const SORT_STYLE: CSSProperties = {
-  minWidth: 144, height: 30, padding: "3px 8px", borderRadius: 2,
+  minWidth: 136, height: 30, padding: "3px 8px", borderRadius: 2,
   backgroundColor: "var(--ttd-lacquer-bg)", color: "var(--ttd-gold-text)",
   border: "1px solid var(--ttd-brass-dim)", fontFamily: "var(--ttd-font-body)",
   fontSize: "var(--ttd-text-compact)", fontWeight: 600, cursor: "pointer",
@@ -73,7 +78,8 @@ const SUBJECT_PILL_STYLE: CSSProperties = {
 };
 
 export function RelationshipsHeader({
-  lang, headerName, isSelfSubject, capsSlot, softRoom, searchText, onSearchChange,
+  lang, headerName, isSelfSubject, capsSlot, softRoom, outsideCap = 0, nextEvict = null,
+  searchText, onSearchChange, dimNonMatches, onToggleDimNonMatches,
   matchedCount, totalCount, sortKey, onSortChange, activeFilter, onFilterChange, counts,
 }: RelationshipsHeaderProps) {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -90,11 +96,35 @@ export function RelationshipsHeader({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const hasRoom = softRoom > 0;
-  const sealUrl = hasRoom ? "/assets/ui/ornaments/seal_jade.png" : "/assets/ui/ornaments/seal_vermilion.png";
-  const roomCopy = hasRoom
-    ? uiText(lang, `Room for ${softRoom} more soft ties or debts.`, `Còn chỗ cho ${softRoom} giao tình hoặc ân nợ.`, `尚可容纳 ${softRoom} 段泛交或恩债。`)
-    : uiText(lang, "Soft slots full — oldest soft tie will fade next.", "Đã đầy giao tình — mối cũ nhất sẽ phai kế tiếp.", "泛交已满——最旧泛交将先淡去。");
+  const hasEvict = nextEvict !== null;
+  const sealUrl = hasEvict ? "/assets/ui/ornaments/seal_vermilion.png" : "/assets/ui/ornaments/seal_jade.png";
+  const roomCopy = hasEvict
+    ? uiText(
+        lang,
+        `Next to go if a new tie forms: ${nextEvict.partner} (${humanizeSlug(nextEvict.kind)}, ${humanizeSlug(nextEvict.band)}).`,
+        `Sẽ phai trước nếu có mối mới: ${nextEvict.partner} (${humanizeSlug(nextEvict.kind)}, ${humanizeSlug(nextEvict.band)}).`,
+        `若结新缘将先淡去：${nextEvict.partner}（${humanizeSlug(nextEvict.kind)}，${humanizeSlug(nextEvict.band)}）。`,
+      )
+    : uiText(
+        lang,
+        `Room for ${softRoom} more soft ties or debts.`,
+        `Còn chỗ cho ${softRoom} giao tình hoặc ân nợ.`,
+        `尚可容纳 ${softRoom} 段泛交或恩债。`,
+      );
+
+  const evictTip = createTooltipTriggerProps<HTMLDivElement>({
+    entityKey: "ui:rel:next_evict",
+    inlineFallback: buildInlineTooltip(
+      "ui:rel:next_evict",
+      uiText(lang, "Who Goes First", "Ai Phai Nhạt Trước", "先淡去者"),
+      uiText(
+        lang,
+        "When soft tie slots fill up, the weakest unpinned soft tie or debt fades first when a new tie forms.",
+        "Khi ô giao tình đầy, mối chưa ghim yếu nhất sẽ phai trước khi phát sinh nhân duyên mới.",
+        "泛交栏满时，新结羁绊将优先取代最薄弱且未命定的泛交或恩债。",
+      ),
+    ),
+  });
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -102,11 +132,21 @@ export function RelationshipsHeader({
         <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <img src="/assets/icons/ui/win_relationships.png" alt="" aria-hidden="true" width={18} height={18} style={{ objectFit: "contain", flexShrink: 0 }} />
           {capsSlot}
+          {outsideCap > 0 && (
+            <span data-testid="ties-outside-cap" style={{ color: "var(--ttd-ink-muted)", fontWeight: 600 }}>
+              {uiText(lang, `(${outsideCap} outside cap)`, `(${outsideCap} ngoài giới hạn)`, `（${outsideCap} 项不占上限）`)}
+            </span>
+          )}
           {!isSelfSubject && headerName.length > 0 && (
             <span data-testid="relationships-subject-name" style={SUBJECT_PILL_STYLE}>{headerName}</span>
           )}
         </div>
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "var(--ttd-ink-muted)" }}>
+        <div
+          data-testid="ties-next-evict"
+          tabIndex={0}
+          style={{ display: "inline-flex", alignItems: "center", gap: 5, color: hasEvict ? "var(--ttd-cinnabar)" : "var(--ttd-ink-muted)", fontWeight: hasEvict ? 600 : 400 }}
+          {...evictTip}
+        >
           <img src={sealUrl} alt="" aria-hidden="true" width={16} height={16} style={{ objectFit: "contain" }} />
           <span>{roomCopy}</span>
         </div>
@@ -124,10 +164,25 @@ export function RelationshipsHeader({
           data-testid="relationships-search-input"
           style={SEARCH_STYLE}
         />
+        <button
+          type="button"
+          className={dimNonMatches ? "ttd-v1-tab ttd-v1-tab-active" : "ttd-v1-tab"}
+          style={{ minHeight: 28, padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }}
+          aria-pressed={dimNonMatches}
+          data-testid="relationships-dim-toggle"
+          onClick={() => {
+            onToggleDimNonMatches();
+            playUiCue("tab_switch");
+          }}
+        >
+          {dimNonMatches
+            ? uiText(lang, "Dim non-matches", "Làm mờ mục khác", "淡化非匹配")
+            : uiText(lang, "Hide non-matches", "Ẩn mục khác", "隐藏非匹配")}
+        </button>
         <span
           aria-live="polite"
           data-testid="relationships-match-count"
-          style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", marginRight: 10 }}
+          style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
         >
           {uiText(lang, `${matchedCount} of ${totalCount}`, `${matchedCount} / ${totalCount}`, `${matchedCount} / ${totalCount}`)}
         </span>

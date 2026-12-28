@@ -224,7 +224,8 @@ fn wcmd(op: &str, target_id: Option<&str>, aux_id: Option<&str>, flag: Option<bo
         target_id: target_id.map(str::to_owned),
         aux_id: aux_id.map(str::to_owned),
         flag,
-    }
+            use_treasury_copay: false,
+}
 }
 
 #[test]

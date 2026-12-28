@@ -539,7 +539,8 @@ fn rc16_5a_09_teleport_accepts_v1_bool_array_and_blocks_hidden_place() -> Res {
                 target_id: Some("l3".to_owned()),
                 aux_id: None,
                 flag: None,
-            },
+            use_treasury_copay: false,
+},
         ),
         "place_not_visible",
     );
@@ -551,7 +552,8 @@ fn rc16_5a_09_teleport_accepts_v1_bool_array_and_blocks_hidden_place() -> Res {
             target_id: Some("l4".to_owned()),
             aux_id: None,
             flag: None,
-        },
+            use_treasury_copay: false,
+},
     ));
     assert_eq!(
         host.db()
@@ -943,7 +945,8 @@ fn rc16_5a_11_17_28_29_way_glimpse_materialization_vein_core_and_forget_self() -
                 target_id: Some("sword".to_owned()),
                 aux_id: None,
                 flag: None,
-            },
+            use_treasury_copay: false,
+},
         ),
         "effect_not_held",
     );
@@ -966,7 +969,8 @@ fn rc16_5a_11_17_28_29_way_glimpse_materialization_vein_core_and_forget_self() -
                 target_id: Some("sword".to_owned()),
                 aux_id: None,
                 flag: None,
-            },
+            use_treasury_copay: false,
+},
         ));
         assert_eq!(
             host.db()
@@ -992,7 +996,8 @@ fn rc16_5a_11_17_28_29_way_glimpse_materialization_vein_core_and_forget_self() -
                 target_id: Some("not_a_real_category_xyz".to_owned()),
                 aux_id: None,
                 flag: None,
-            },
+            use_treasury_copay: false,
+},
         ),
         "invalid_category",
     );
@@ -1003,7 +1008,8 @@ fn rc16_5a_11_17_28_29_way_glimpse_materialization_vein_core_and_forget_self() -
             target_id: Some(valid_cat.clone()),
             aux_id: None,
             flag: None,
-        },
+            use_treasury_copay: false,
+},
     ));
     assert_eq!(
         host.db()
@@ -1063,6 +1069,8 @@ fn rc16_5a_11_17_28_29_way_glimpse_materialization_vein_core_and_forget_self() -
         Command::ResolveEventChoice {
             event_id: "ev_dao_glimpse_live".to_owned(),
             choice_id: "c0".to_owned(),
+            use_check_talisman: None,
+            prep_preset: None,
         },
     ));
     let pending_offers: Vec<String> = host

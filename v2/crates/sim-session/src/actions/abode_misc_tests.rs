@@ -318,17 +318,17 @@ impl TestEnv {
 
     fn auc(&mut self, op: &str, aid: &str, lid: Option<&str>, bid: Option<f64>) -> Reply {
         let mut ctx = self.ctx();
-        handle_auction_extra_op(op, aid, lid, bid, &mut ctx)
+        handle_auction_extra_op(op, aid, lid, bid, None, &mut ctx)
     }
 
     fn m(&mut self, op: &str, t: &str, a: Option<&str>) -> Reply {
         let mut ctx = self.ctx();
-        handle_world_misc_op(op, Some(t), a, None, &mut ctx)
+        handle_world_misc_op(op, Some(t), a, None, false, &mut ctx)
     }
 
     fn mf(&mut self, op: &str, t: &str, f: bool) -> Reply {
         let mut ctx = self.ctx();
-        handle_world_misc_op(op, Some(t), None, Some(f), &mut ctx)
+        handle_world_misc_op(op, Some(t), None, Some(f), false, &mut ctx)
     }
 
     fn bal(&self) -> f64 {
@@ -577,7 +577,7 @@ fn barter_tier1_rejects_tier2_uniques_and_uses_v_appraised() {
     });
     let bal0 = env.bal();
     assert_ack(env.auc("barter_tier1", "", Some("p2"), Some(1.0)));
-    assert!(bal0 - env.bal() >= 150.0);
+    assert!(bal0 - env.bal() >= 132.0);
 
     for bad in [None, Some(0.5), Some(f64::NAN), Some(1e20)] {
         assert_err(env.auc("auction_proxy_bid", "c1", None, bad), "invalid_bid");

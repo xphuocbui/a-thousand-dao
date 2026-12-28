@@ -236,7 +236,8 @@ describe("Wave 20 vc-13 — V19 Tribulation, Succession, God Mode & Observer HUD
   it("verifies non-modal 340px God Mode drawer, 6 tabs, and Observer HUD portal + 493px Watchlist", () => {
     assert.equal(GOD_DRAWER_TABS.length, 6);
     const godSrc = readSrc("ui/overlays/GodModeDrawer.tsx");
-    assert.ok(godSrc.includes("width: 340"));
+    const godChromeSrc = readSrc("ui/overlays/god_mode_chrome.tsx");
+    assert.ok(godChromeSrc.includes("width: 340") && godSrc.includes("GOD_DOCKED_DRAWER_STYLE"));
     assert.ok(godSrc.includes('aria-modal="false"'));
     assert.equal(godSrc.includes("var(--ttd-backdrop)"), false, "GodModeDrawer must not dim the map");
     assert.ok(readSrc("ui/overlays/god_mode_sculpt_tab.tsx").includes("btn-god-stones-preset-"));

@@ -1,6 +1,7 @@
 //! Canonical 11 tie kinds and 21 guides for the in-game Wiki (`W21-00-W02`), matching v1
 //! `wiki_data.gd` and `V1_GUIDE_ART_PATHS` with `[[entity|shown]]` cross-references.
 
+use sim_api::view_story::WikiLinkDto;
 use sim_data::GameData;
 
 use crate::views::Lang;
@@ -443,4 +444,34 @@ pub(super) fn resolve_guide_entry(
         body = format!("{body}\n\n{see_also}");
     }
     (title, body)
+}
+
+/// Returns related/opposed cross-links for one canonical tie kind (`wiki_data.gd`).
+pub(super) fn tie_wiki_links(tie_id: &str, lang: Lang) -> Vec<WikiLinkDto> {
+    let find_title = |id: &str| -> String {
+        WIKI_TIE_SPECS
+            .iter()
+            .find(|s| s.id == id)
+            .map_or_else(|| id.to_owned(), |s| lang.pick(s.en_title, s.vi_title, s.zh_title).to_owned())
+    };
+    let pairs: &[(&str, &str)] = match tie_id {
+        "master" => &[("disciple", "related")],
+        "disciple" => &[("master", "related")],
+        "friend" => &[("ket_nghia", "related"), ("enmity", "opposed")],
+        "rival" => &[("friend", "related"), ("enmity", "related")],
+        "enmity" => &[("feud", "related"), ("friend", "opposed")],
+        "feud" => &[("enmity", "related"), ("friend", "opposed")],
+        "dao_lu" => &[("kin", "related"), ("feud", "opposed")],
+        "ket_nghia" => &[("friend", "related"), ("feud", "opposed")],
+        "debt" => &[("friend", "related"), ("enmity", "opposed")],
+        _ => &[],
+    };
+    pairs
+        .iter()
+        .map(|(target, kind)| WikiLinkDto {
+            key: format!("tie/{target}"),
+            title: find_title(target),
+            kind: Some((*kind).to_owned()),
+        })
+        .collect()
 }

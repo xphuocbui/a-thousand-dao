@@ -60,4 +60,32 @@ can_retire_peacefully: boolean,
 /**
  * Active playthrough mode slug (`"mortal"`, `"observer"`, `"sandbox"`, ...).
  */
-playthrough_mode: string, };
+playthrough_mode: string, 
+/**
+ * Itemized fresh Karma earned this life keyed by source (`"realm"`, `"discoveries"`, `"ascension"`, ...).
+ */
+fresh_karma_breakdown?: { [key in string]: number } | null, 
+/**
+ * Escrowed cave abode place display name when an abode can be inherited.
+ */
+abode_place_name?: string | null, 
+/**
+ * Escrowed cave abode grade (`1..=5`) when present.
+ */
+abode_grade?: number | null, 
+/**
+ * Estimated Linh Thach fee to re-attune the inherited cave abode.
+ */
+abode_reattune_fee_lt?: number | null, 
+/**
+ * Short life epitaph summary line.
+ */
+epitaph?: string | null, 
+/**
+ * True when the character ended this life by ascending to the Upper Realm.
+ */
+ascended?: boolean | null, 
+/**
+ * Birth mode slug (`"thien_dinh"` or `"tu_dinh"`) of this life.
+ */
+birth_mode?: string | null, };

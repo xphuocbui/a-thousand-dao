@@ -1,16 +1,90 @@
 /**
- * Pure relationship tie predicates, grouping, strength bands, sorting, and favour helpers
- * extracted from `TieCard.tsx` for zero-DOM unit verification (`RC608-P1-38`, `V17`).
+ * Pure relationship tie predicates, grouping, strength bands, sorting, met acquaintance
+ * derivation, search dimming, and Giang Hồ metadata helpers (`RC608-P1-38`, `V17`).
  */
 
-import type { TieRowDto } from "@ttd/bridge-types";
+import type { CharacterFinderRowDto, TieRowDto } from "@ttd/bridge-types";
+import { fold } from "../../../l10n/text_norm.js";
 import type { UiLang } from "../../components/panel_styles.js";
 
+/** Extended tie row capturing optional v1 metadata fields without unsafe casts. */
 export type ExtendedTieRowDto = Omit<TieRowDto, "has_conflicting_pin" | "colocated"> & {
   readonly has_conflicting_pin?: boolean;
   readonly colocated?: boolean;
   readonly role?: string;
+  readonly direction?: string | null;
+  readonly inherited?: boolean;
+  readonly cause?: string | null;
+  readonly favour?: string | null;
+  readonly favour_call_seasons?: number | null;
+  readonly favour_refuse_delta?: number | null;
+  readonly favour_cost_lt?: number | null;
+  readonly place_id?: string | null;
+  readonly place_name?: string | null;
+  readonly daolu_cult_pct?: number | null;
+  readonly can_protect?: boolean;
+  readonly protector_active?: boolean;
+  readonly protector_bonus_pct?: number | null;
+  readonly travel_guard_active?: boolean;
+  readonly travel_guard_hazard_mult?: number | null;
+  readonly in_player_region?: boolean;
+  readonly ambush_chance?: number | null;
+  readonly vendetta_cooldown_left?: number | null;
+  readonly alarm_protected?: boolean;
+  readonly errand_eligible?: boolean;
+  readonly errand_cost_lt?: number | null;
+  readonly errand_budget_lt?: number | null;
+  readonly errand_reason?: string | null;
+  readonly errand_cooldown_left?: number | null;
+  readonly can_call_help?: boolean;
+  readonly favour_owed?: boolean;
+  readonly help_cooldown_left?: number | null;
+  readonly p_help?: number | null;
+  readonly can_adopt_child?: boolean;
 };
+
+/** Real `Met, no tie` acquaintance row from `view.met` or `character_finder` cross-reference. */
+export interface MetAcquaintanceDto {
+  readonly id: string;
+  readonly name: string;
+  readonly realm_index: number;
+  readonly alive: boolean;
+  readonly age?: number | null;
+  readonly sect_id?: string | null;
+  readonly sect_name?: string | null;
+  readonly location_id?: string | null;
+  readonly place_name?: string | null;
+  readonly attitude?: number | null;
+  readonly sex?: string | null;
+  readonly portrait_path?: string | null;
+}
+
+/** Candidate row for v1 `Adoptable Candidates` strip (`adopt_disciple_as_child`). */
+export interface AdoptableCandidateDto {
+  readonly id: string;
+  readonly name: string;
+  readonly realm_index: number;
+  readonly age?: number | null;
+  readonly attitude?: number | null;
+  readonly is_disciple: boolean;
+}
+
+/** Optional `next_evict` descriptor mirroring v1 `v.next_evict`. */
+export interface NextEvictDto {
+  readonly partner_id?: string;
+  readonly partner: string;
+  readonly kind: string;
+  readonly band: string;
+}
+
+/** Optional extra fields that Rust `RelationshipsView` may supply in sync passes. */
+export interface RelationshipsViewExtras {
+  readonly outside_cap?: number;
+  readonly next_evict?: NextEvictDto | null;
+  readonly met?: readonly MetAcquaintanceDto[];
+  readonly adoptable_candidates?: readonly AdoptableCandidateDto[];
+  readonly adoptable_child_candidates?: readonly AdoptableCandidateDto[];
+}
 
 export type TieGroup = "pinned" | "feud" | "soft";
 export type TieSortKey = "kind" | "strength" | "name" | "realm";
@@ -90,6 +164,139 @@ export function attitudeWord(att: number, lang: UiLang = "en"): string {
   if (att > -30) return lang === "vi" ? "Bình thường" : lang === "zh_CN" ? "中立" : "Neutral";
   if (att > -60) return lang === "vi" ? "Lạnh nhạt" : lang === "zh_CN" ? "冷淡" : "Cold";
   return lang === "vi" ? "Thù địch" : lang === "zh_CN" ? "敌视" : "Hostile";
+}
+
+/** Localizes tie direction metadata mirroring v1 `DIRECTIONS`. */
+export function formatDirectionLabel(dir: string | null | undefined, lang: UiLang = "en"): string {
+  const key = (dir ?? "").trim().toLowerCase();
+  if (key.length === 0) return "";
+  if (key === "mutual" || key === "both" || key === "bidirectional") {
+    return lang === "vi" ? "Song phương" : lang === "zh_CN" ? "双向" : "Mutual";
+  }
+  if (key === "outbound" || key === "you_to_them" || key === "one_way_out") {
+    return lang === "vi" ? "Từ bạn → họ" : lang === "zh_CN" ? "你 → 对方" : "From you";
+  }
+  if (key === "inbound" || key === "them_to_you" || key === "one_way_in") {
+    return lang === "vi" ? "Từ họ → bạn" : lang === "zh_CN" ? "对方 → 你" : "Toward you";
+  }
+  return dir ?? "";
+}
+
+/** Computes opacity for in-place search dimming (`0.45` non-match opacity matching v1). */
+export function computeSearchDimOpacity(matches: boolean, dimMode: boolean): number {
+  return dimMode && !matches ? 0.45 : 1;
+}
+
+/** Tests whether a tie row matches the folded search text. */
+export function matchesTieSearch(
+  tie: ExtendedTieRowDto,
+  foldedSearch: string,
+  sectName: string = "",
+): boolean {
+  if (foldedSearch.length === 0) return true;
+  return fold(`${tie.target_name} ${tie.label} ${tie.category} ${sectName} ${tie.place_name ?? ""}`).includes(foldedSearch);
+}
+
+/** Tests whether a `Met, no tie` row matches the folded search text. */
+export function matchesMetSearch(
+  met: MetAcquaintanceDto,
+  foldedSearch: string,
+  sectName: string = "",
+): boolean {
+  if (foldedSearch.length === 0) return true;
+  return fold(`${met.name} ${sectName} ${met.place_name ?? ""}`).includes(foldedSearch);
+}
+
+/**
+ * Derives real `Met, no tie` acquaintances by merging authoritative `view.met` (when Rust
+ * provides it) with real cross-referenced cultivators from `character_finder`, excluding the
+ * subject, player, and anyone already linked by an active tie.
+ */
+export function deriveMetAcquaintances(
+  viewMet: readonly MetAcquaintanceDto[] | undefined,
+  finderRows: readonly CharacterFinderRowDto[],
+  subjectId: string,
+  playerId: string | null,
+  ties: readonly Pick<TieRowDto, "target_id">[],
+  maxFallback: number = 24,
+): MetAcquaintanceDto[] {
+  const excluded = new Set<string>([subjectId]);
+  if (playerId !== null && playerId.length > 0) excluded.add(playerId);
+  for (const t of ties) excluded.add(t.target_id);
+
+  const out: MetAcquaintanceDto[] = [];
+  const seen = new Set<string>();
+  if (Array.isArray(viewMet)) {
+    for (const m of viewMet) {
+      if (excluded.has(m.id) || seen.has(m.id)) continue;
+      seen.add(m.id);
+      out.push(m);
+    }
+    return out;
+  }
+
+  for (const row of finderRows) {
+    if (row.is_beast || excluded.has(row.person_id) || seen.has(row.person_id)) continue;
+    seen.add(row.person_id);
+    out.push({
+      id: row.person_id,
+      name: row.name,
+      realm_index: row.realm_index,
+      alive: row.alive,
+      age: row.age,
+      sect_id: row.sect_id,
+      sect_name: row.sect_name,
+      location_id: row.location_id,
+      place_name: null,
+      attitude: 0,
+      sex: row.sex ?? null,
+      portrait_path: row.portrait_path ?? null,
+    });
+    if (out.length >= maxFallback) break;
+  }
+  return out;
+}
+
+/** Derives adoptable candidates from DTO extras or eligible living disciples in `ties`. */
+export function deriveAdoptableCandidates(
+  extras: RelationshipsViewExtras,
+  ties: readonly ExtendedTieRowDto[],
+  isSelfSubject: boolean,
+): AdoptableCandidateDto[] {
+  const raw = extras.adoptable_child_candidates ?? extras.adoptable_candidates;
+  if (Array.isArray(raw) && raw.length > 0) return [...raw];
+  if (!isSelfSubject) return [];
+  const out: AdoptableCandidateDto[] = [];
+  for (const t of ties) {
+    if (canAdoptDiscipleAsChild(t, isSelfSubject) || t.can_adopt_child === true) {
+      out.push({
+        id: t.target_id,
+        name: t.target_name,
+        realm_index: t.target_realm_index,
+        age: t.target_age ?? null,
+        attitude: t.affinity,
+        is_disciple: t.is_disciple,
+      });
+    }
+  }
+  return out;
+}
+
+/** Resolves `next_evict` from DTO extras or falls back to the weakest soft tie when at cap. */
+export function resolveNextEvict(
+  extras: RelationshipsViewExtras,
+  ties: readonly ExtendedTieRowDto[],
+  softCount: number,
+  softCap: number,
+): NextEvictDto | null {
+  if (extras.next_evict && extras.next_evict.partner) return extras.next_evict;
+  if (softCap <= 0 || softCount < softCap) return null;
+  const softTies = ties.filter((t) => classifyTieGroup(t) === "soft");
+  if (softTies.length === 0) return null;
+  softTies.sort((a, b) => tieSortStrength(a) - tieSortStrength(b) || a.target_name.localeCompare(b.target_name));
+  const first = softTies[0]!;
+  const band = tieStrengthBand(first);
+  return { partner_id: first.target_id, partner: first.target_name, kind: first.label || first.category, band: band.en };
 }
 
 const HERO_TIE_TOKENS = ["dao_lu", "spouse", "companion", "ket_nghia", "sworn", "master", "disciple", "su_do", "kin", "family"] as const;

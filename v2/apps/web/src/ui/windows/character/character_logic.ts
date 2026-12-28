@@ -1,6 +1,7 @@
 /**
- * Pure zero-JSX Character Cong Phap manual eligibility, unlocked slot logic,
- * backlash preview, and lineage classification (`RC608-P1-26`, `RC8B-P1-04`, `RC8B-P2-15`, `IC-W14-M1-02`).
+ * Pure zero-JSX Character Cong Phap manual eligibility, chooser row classification,
+ * dynamic layer catalog lookup, unlocked slot logic, backlash preview, and
+ * multi-generation lineage classification (`RC608-P1-26`, `RC8B-P1-04`, `RC8B-P2-15`, `IC-W14-M1-02`).
  */
 
 import type { CharacterView, CongPhapSlotDto } from "@ttd/bridge-types";
@@ -12,7 +13,134 @@ export interface ManualOption {
   readonly elements: readonly string[];
 }
 
+export type ChooserDisableReason = "unusable" | "already_slotted" | "in_this_slot" | null;
+
+export interface CongPhapChooserRow {
+  readonly id: string;
+  readonly name: string;
+  readonly label: string;
+  readonly layer: number;
+  readonly maxLayers: number;
+  readonly slotKind: "main" | "aux" | "any";
+  readonly elements: readonly string[];
+  readonly disableReason: ChooserDisableReason;
+  readonly mastery?: number | null;
+  readonly nextCost?: number | null;
+  readonly gated?: boolean;
+  readonly lore?: string | null;
+}
+
+export interface CongPhapTemplateMeta {
+  readonly id: string;
+  readonly layers: number;
+  readonly tier: number;
+  readonly maxRealmIndex: number;
+  readonly lore: string | null;
+}
+
 const BASE_ROOTS: ReadonlySet<string> = new Set(["kim", "moc", "thuy", "hoa", "tho"]);
+const TIER_LAYERS: readonly number[] = [6, 9, 12, 15];
+const REALM_SLUG_TO_INDEX: Readonly<Record<string, number>> = {
+  luyen_khi: 0,
+  truc_co: 1,
+  ket_dan: 2,
+  nguyen_anh: 3,
+  hoa_than: 4,
+};
+
+let cachedCongPhapCatalog: ReadonlyMap<string, CongPhapTemplateMeta> | null = null;
+let congPhapCatalogPromise: Promise<ReadonlyMap<string, CongPhapTemplateMeta>> | null = null;
+
+/** Loads and caches dynamic `layers`, `tier`, and `lore` from `/assets/data/items_cong_phap.json`. */
+export function loadCongPhapMetaCatalog(): Promise<ReadonlyMap<string, CongPhapTemplateMeta>> {
+  if (cachedCongPhapCatalog !== null) return Promise.resolve(cachedCongPhapCatalog);
+  if (congPhapCatalogPromise !== null) return congPhapCatalogPromise;
+  congPhapCatalogPromise = fetch("/assets/data/items_cong_phap.json")
+    .then(async (res) => {
+      if (!res.ok) {
+        congPhapCatalogPromise = null;
+        return new Map<string, CongPhapTemplateMeta>();
+      }
+      const json = (await res.json()) as { tiers?: unknown; templates?: unknown };
+      const tierMaxRealm = new Map<number, number>();
+      const tierLayers = new Map<number, number>();
+      if (Array.isArray(json.tiers)) {
+        for (const t of json.tiers) {
+          if (typeof t !== "object" || t === null) continue;
+          const tr = t as Record<string, unknown>;
+          const rank = Number(tr["rank"] ?? 0);
+          const layers = Number(tr["layers"] ?? TIER_LAYERS[rank] ?? 6);
+          const mr = REALM_SLUG_TO_INDEX[String(tr["max_realm"] ?? "").toLowerCase()] ?? Math.min(4, rank + 1);
+          tierLayers.set(rank, layers);
+          tierMaxRealm.set(rank, mr);
+        }
+      }
+      const out = new Map<string, CongPhapTemplateMeta>();
+      if (Array.isArray(json.templates)) {
+        for (const item of json.templates) {
+          if (typeof item !== "object" || item === null) continue;
+          const rec = item as Record<string, unknown>;
+          const id = typeof rec["id"] === "string" ? rec["id"].trim() : "";
+          if (id.length === 0) continue;
+          const tier = Math.max(0, Math.min(3, Math.trunc(Number(rec["tier"] ?? 0))));
+          const rawLayers = Number(rec["layers"] ?? tierLayers.get(tier) ?? TIER_LAYERS[tier] ?? 6);
+          const lore = typeof rec["lore"] === "string" && rec["lore"].trim().length > 0 ? rec["lore"].trim() : null;
+          out.set(id, {
+            id,
+            layers: Number.isFinite(rawLayers) && rawLayers > 0 ? Math.trunc(rawLayers) : 6,
+            tier,
+            maxRealmIndex: tierMaxRealm.get(tier) ?? Math.min(4, tier + 1),
+            lore,
+          });
+        }
+      }
+      cachedCongPhapCatalog = out;
+      return out;
+    })
+    .catch(() => {
+      congPhapCatalogPromise = null;
+      return new Map<string, CongPhapTemplateMeta>();
+    });
+  return congPhapCatalogPromise;
+}
+
+export function getCachedCongPhapMetaCatalog(): ReadonlyMap<string, CongPhapTemplateMeta> | null {
+  return cachedCongPhapCatalog;
+}
+
+export type CongPhapExtendedDto = CongPhapSlotDto & {
+  readonly layers?: number | null;
+  readonly max_layers?: number | null;
+  readonly mastery?: number | null;
+  readonly next_cost?: number | null;
+  readonly gated?: boolean | null;
+  readonly usable?: boolean | null;
+  readonly lore?: string | null;
+  readonly tier?: number | null;
+};
+
+/** Resolves a technique's dynamic max layers (never blindly hardcoding `/6` when metadata specifies 9/12/15). */
+export function resolveCongPhapMaxLayers(
+  slot: CongPhapExtendedDto,
+  catalog: ReadonlyMap<string, CongPhapTemplateMeta> | null = cachedCongPhapCatalog,
+): number {
+  if (typeof slot.layers === "number" && Number.isFinite(slot.layers) && slot.layers > 0) {
+    return Math.trunc(slot.layers);
+  }
+  if (typeof slot.max_layers === "number" && Number.isFinite(slot.max_layers) && slot.max_layers > 0) {
+    return Math.trunc(slot.max_layers);
+  }
+  const tid = (slot.tech_id ?? "").trim();
+  const meta = tid.length > 0 ? catalog?.get(tid) : undefined;
+  if (meta !== undefined && meta.layers > 0) return meta.layers;
+  if (typeof slot.tier === "number" && Number.isFinite(slot.tier) && slot.tier >= 0) {
+    return TIER_LAYERS[Math.min(3, Math.trunc(slot.tier))] ?? 6;
+  }
+  if (tid.startsWith("thien_")) return 15;
+  if (tid.startsWith("dia_")) return 12;
+  if (tid.startsWith("huyen_") || tid.includes("_high")) return 9;
+  return Math.max(6, Math.trunc(slot.layer));
+}
 
 /** Unicode-safe title-case formatter for fallback manual slugs (`RC18-8B-03`). */
 export function fallbackTitle(slug: string): string {
@@ -48,10 +176,12 @@ function extractOwnedRootSet(data: Pick<CharacterView, "stats">): ReadonlySet<st
   return owned;
 }
 
-function manualUsableForRoots(
+/** Returns true when the character's owned spiritual roots satisfy a manual's base elements. */
+export function isManualUsableForCharacter(
   elements: readonly string[],
-  ownedRoots: ReadonlySet<string>,
+  data: Pick<CharacterView, "stats">,
 ): boolean {
+  const ownedRoots = extractOwnedRootSet(data);
   if (ownedRoots.size === 0 || elements.length === 0) return true;
   const requiredBase = elements
     .map((e) => e.trim().toLowerCase())
@@ -70,10 +200,30 @@ export function collectEligibleManualOptions(
   slotKey: string,
   currentlySlottedId: string | null = null,
 ): readonly ManualOption[] {
+  const rows = collectCongPhapChooserRows(data, slotKey, currentlySlottedId);
+  return rows
+    .filter((r) => r.disableReason === null || (currentlySlottedId !== null && r.id === currentlySlottedId))
+    .map((r) => ({
+      id: r.id,
+      label: r.label,
+      slotKind: r.slotKind,
+      elements: r.elements,
+    }));
+}
+
+/**
+ * Collects ALL learned Cong Phap manuals matching `slotKey`'s slot kind, preserving
+ * root-unusable, already-slotted, and currently-slotted entries as disabled rows with explicit reasons.
+ */
+export function collectCongPhapChooserRows(
+  data: Pick<CharacterView, "known_manuals" | "cong_phap" | "stats">,
+  slotKey: string,
+  currentlySlottedId: string | null = null,
+  catalog: ReadonlyMap<string, CongPhapTemplateMeta> | null = cachedCongPhapCatalog,
+): readonly CongPhapChooserRow[] {
   const normSlot = slotKey.trim().toLowerCase();
   const isAuxSlot = normSlot.startsWith("aux");
-  const ownedRoots = extractOwnedRootSet(data);
-  const byId = new Map<string, ManualOption>();
+  const byId = new Map<string, CongPhapExtendedDto>();
 
   const slottedElsewhere = new Set<string>();
   for (const s of data.cong_phap) {
@@ -83,42 +233,57 @@ export function collectEligibleManualOptions(
     }
   }
 
-  const register = (entry: CongPhapSlotDto): void => {
+  const register = (entry: CongPhapExtendedDto): void => {
     const id = (entry.tech_id ?? "").trim();
     if (id.length === 0) return;
     const prev = byId.get(id);
-    const kind = resolveManualSlotKind(entry);
     if (prev !== undefined) {
-      // Upgrade slotKind if a later entry carries explicit `tech_kind`.
-      if (entry.tech_kind && prev.slotKind !== kind) {
-        byId.set(id, { ...prev, slotKind: kind });
+      if (entry.tech_kind && !prev.tech_kind) {
+        byId.set(id, { ...prev, tech_kind: entry.tech_kind });
       }
       return;
     }
-    const base = entry.name.trim().length > 0 ? entry.name.trim() : fallbackTitle(id);
-    const layerSuffix = entry.layer > 0 ? ` (L${entry.layer})` : "";
-    byId.set(id, {
-      id,
-      label: `${base}${layerSuffix}`,
-      slotKind: kind,
-      elements: entry.elements,
-    });
+    byId.set(id, entry);
   };
 
-  for (const known of data.known_manuals) {
-    register(known);
-  }
-  for (const slotted of data.cong_phap) {
-    register(slotted);
-  }
+  for (const known of data.known_manuals) register(known);
+  for (const slotted of data.cong_phap) register(slotted);
 
-  return [...byId.values()].filter((opt) => {
-    if (currentlySlottedId !== null && opt.id === currentlySlottedId) return true;
-    if (slottedElsewhere.has(opt.id)) return false;
-    if (isAuxSlot && opt.slotKind === "main") return false;
-    if (!isAuxSlot && opt.slotKind === "aux") return false;
-    return manualUsableForRoots(opt.elements, ownedRoots);
-  });
+  const out: CongPhapChooserRow[] = [];
+  for (const [id, entry] of byId.entries()) {
+    const kind = resolveManualSlotKind(entry);
+    if (isAuxSlot && kind === "main") continue;
+    if (!isAuxSlot && kind === "aux") continue;
+
+    const name = entry.name.trim().length > 0 ? entry.name.trim() : fallbackTitle(id);
+    const maxLayers = resolveCongPhapMaxLayers(entry, catalog);
+    const layer = Math.max(0, Math.trunc(entry.layer));
+    const layerSuffix = layer > 0 ? ` (L${layer}/${maxLayers})` : "";
+    const usable =
+      typeof entry.usable === "boolean" ? entry.usable : isManualUsableForCharacter(entry.elements, data);
+
+    let disableReason: ChooserDisableReason = null;
+    if (!usable) disableReason = "unusable";
+    else if (slottedElsewhere.has(id)) disableReason = "already_slotted";
+    else if (currentlySlottedId !== null && id === currentlySlottedId) disableReason = "in_this_slot";
+
+    const meta = catalog?.get(id);
+    out.push({
+      id,
+      name,
+      label: `${name}${layerSuffix}`,
+      layer,
+      maxLayers,
+      slotKind: kind,
+      elements: entry.elements,
+      disableReason,
+      mastery: entry.mastery ?? null,
+      nextCost: entry.next_cost ?? null,
+      gated: entry.gated === true,
+      lore: entry.lore ?? meta?.lore ?? null,
+    });
+  }
+  return out;
 }
 
 /**
@@ -156,9 +321,9 @@ export function computeBacklashPreviewPct(
 }
 
 export type LineageBranch = "blood" | "su_mon";
-export type LineageGenerationKind = "grand" | "parent" | "self" | "child";
+export type LineageGenerationKind = "grand" | "parent" | "self" | "child" | "grandchild";
 
-/** Classifies a relationship slug into lineage branch, generation, and edge direction (`RC608-P2-27`). */
+/** Classifies a relationship slug into lineage branch, generation (5-gen), and edge direction (`RC608-P2-27`). */
 export function classifyLineageTie(relation: string): {
   readonly branch: LineageBranch;
   readonly generation: LineageGenerationKind;
@@ -170,12 +335,17 @@ export function classifyLineageTie(relation: string): {
     .replace(/[đĐ]/g, "d")
     .trim()
     .toLowerCase();
-  if (rel.includes("grandmaster") || rel.includes("ancestor")) {
-    return {
-      branch: rel.includes("ancestor") ? "blood" : "su_mon",
-      generation: "grand",
-      parentToChild: true,
-    };
+  if (rel.includes("grandmaster") || rel.includes("su_to") || rel.includes("suto")) {
+    return { branch: "su_mon", generation: "grand", parentToChild: true };
+  }
+  if (rel.includes("grandparent") || rel.includes("grandfather") || rel.includes("grandmother") || rel.includes("ancestor")) {
+    return { branch: "blood", generation: "grand", parentToChild: true };
+  }
+  if (rel.includes("granddisciple") || rel.includes("grand_disciple") || rel.includes("do_ton")) {
+    return { branch: "su_mon", generation: "grandchild", parentToChild: false };
+  }
+  if (rel.includes("grandchild") || rel.includes("grandson") || rel.includes("granddaughter")) {
+    return { branch: "blood", generation: "grandchild", parentToChild: false };
   }
   if (rel.includes("master") || rel.includes("mentor") || rel.includes("teacher")) {
     return { branch: "su_mon", generation: "parent", parentToChild: true };

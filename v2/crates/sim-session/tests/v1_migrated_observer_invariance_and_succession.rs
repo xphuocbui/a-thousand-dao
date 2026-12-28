@@ -215,7 +215,7 @@ fn possess(pid: impl ToString) -> Command {
 
 fn succeed(heir: impl ToString) -> Command {
     let heir_id = Some(heir.to_string());
-    Command::SucceedLife { heir_id }
+    Command::SucceedLife { heir_id, inherit_abode: None, reattune_abode: None, priority_item_ids: None, extra_perks: None, rebirth_name: None, rebirth_gender: None, rebirth_birth_mode: None, rebirth_origin_id: None, rebirth_custom_talents: None, rebirth_custom_purities: None, rebirth_custom_variants: None, }
 }
 
 const DETACH: Command = Command::SetObserverMode {
@@ -336,6 +336,7 @@ fn m19_sandbox_latch_is_irreversible_and_never_feeds_meta_progress() -> TestRes 
         amount: Some(100.0),
         text: None,
         flag: None,
+        params: None,
     };
     refused(&mut host, grant.clone(), "needs_sandbox_consent")?;
     assert!(!latched(&host) && !host.session().cheated);
@@ -542,7 +543,7 @@ fn m19_continue_death_escrows_abode_and_one_life_or_ending_ruins_it() -> TestRes
         let lid = open_abode(&mut host, dead)?;
         die_of_old_age(&mut host)?;
         if mode == "continue" {
-            refused(&mut host, Command::SucceedLife { heir_id: None }, "no_heir")?;
+            refused(&mut host, Command::SucceedLife { heir_id: None, inherit_abode: None, reattune_abode: None, priority_item_ids: None, extra_perks: None, rebirth_name: None, rebirth_gender: None, rebirth_birth_mode: None, rebirth_origin_id: None, rebirth_custom_talents: None, rebirth_custom_purities: None, rebirth_custom_variants: None, }, "no_heir")?;
             let retire_peacefully = false;
             post_ok(&mut host, Command::EndPlaythrough { retire_peacefully })?;
         }

@@ -4,20 +4,22 @@
  * 1:1 Song-Ming v1 `perk_picker_overlay.gd` (`V20` M-PK-01):
  * - Wrapped in `<RosewoodModalFrame width={offers.length >= 4 ? 1180 : 1080}>`.
  * - Dark-rosewood `CeremonyBanner` (`34x34` karma emblem + prompt).
- * - Cards feature carved `#24150E` `CardCrestPlaque` (`48x48` emblem + centered title),
+ * - Cards feature carved dark-rosewood `CardCrestPlaque` (`48x48` emblem + centered title),
  *   4 brass corners on premier (`rare`/`legendary`) perks, recessed effect pills, and
  *   click-to-select highlight.
  * - Single pinned footer CTA (`Open Game Menu` left + vermilion-seal `Confirm Destiny Perk` right).
  */
 
 import { useRef, useState } from "react";
-import type { PendingModalView, PerkOfferDto } from "@ttd/bridge-types";
+import type { CharacterView, PendingModalView, PerkOfferDto } from "@ttd/bridge-types";
 import { playGameSfx, playUiCue } from "../../audio/index.js";
 import { useSimSession } from "../hud/use_world_session.js";
 import { isImeComposingEvent } from "../input/input_guards.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
 import { RosewoodModalFrame } from "../components/RosewoodModalFrame.js";
 import { useModalFocusTrap } from "./modal_focus.js";
+import { buildInlineTooltip, createTooltipTriggerProps } from "../tooltip/use_tooltip_trigger.js";
+import { CUSTOM_TALENT_SPECS } from "./CustomBirthBuilder.js";
 import {
   ERROR_NOTICE_STYLE,
   InlineSymbol,
@@ -43,6 +45,7 @@ export const overlay: OverlayMeta = {
 interface PerkPayloadShape {
   readonly prompt?: string;
   readonly offers?: readonly PerkOfferDto[];
+  readonly resumed?: boolean;
 }
 
 const CORNER_URL = "/assets/ui/ornaments/corner_flourish_brass.png";
@@ -122,8 +125,18 @@ function PerkPickerOverlay({ payload, onClose }: OverlayProps) {
     { kind: "pending_modal" },
     fallbackPayload === null,
   );
-
+  const playerQuery = useWindowQuery<CharacterView & { readonly kind: "character_detail" }>(
+    "perk_picker_player",
+    { kind: "character_detail", person_id: null },
+  );
+  const player = playerQuery.data;
+  const rolledTalents = CUSTOM_TALENT_SPECS.map((spec) => {
+    const stat = player?.stats.find((s) => s.key === spec.id || s.key === `talent_${spec.id}`);
+    return { ...spec, value: stat !== undefined ? Math.round(stat.total) : null };
+  });
+  const heldPerks = (player?.traits ?? []).filter((tr) => tr.category !== "personality");
   const livePerk = query.data?.payload.kind === "perk_picker" ? query.data.payload : null;
+  const isResumedPick = livePerk?.resumed === true || fallbackPayload?.resumed === true;
   const prompt = livePerk?.prompt ?? fallbackPayload?.prompt ?? uiText(lang, "Select one destiny perk.", "Chọn một thiên phú mệnh cách.", "选择一项天命特质。");
   const offers: readonly PerkOfferDto[] = livePerk?.offers ?? fallbackPayload?.offers ?? [];
 
@@ -143,9 +156,7 @@ function PerkPickerOverlay({ payload, onClose }: OverlayProps) {
   };
 
   const hasPendingOffers = offers.length > 0;
-  const effectiveSelectedId = offers.some((o) => o.perk_id === selectedId)
-    ? selectedId
-    : (offers[0]?.perk_id ?? "");
+  const effectiveSelectedId = offers.some((o) => o.perk_id === selectedId) ? selectedId : "";
   const selectedOffer = offers.find((o) => o.perk_id === effectiveSelectedId) ?? null;
   const isSelectedStub = selectedOffer !== null && /^perk_\d+$/.test(selectedOffer.perk_id);
   const cbMode = useDocumentColorblind();
@@ -166,19 +177,17 @@ function PerkPickerOverlay({ payload, onClose }: OverlayProps) {
           ? uiText(lang, `Selected: ${selectedOffer.title}`, `Đã chọn: ${selectedOffer.title}`, `已选：${selectedOffer.title}`)
           : uiText(lang, "Choose a destiny perk card above", "Chọn một thẻ thiên phú phía trên", "请在上方选择一项天命特质")}
       </div>
-      {selectedOffer !== null && (
-        <button
-          type="button"
-          className="ttd-btn ttd-btn-compact ttd-btn-commit"
-          style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 14px", fontWeight: 700 }}
-          data-testid={`btn-perk-claim-${selectedOffer.perk_id}`}
-          disabled={busyCmd || isSelectedStub}
-          onClick={() => void handleCommit(selectedOffer.perk_id)}
-        >
-          <img src="/assets/ui/ornaments/seal_vermilion.png" alt="" width={16} height={16} style={{ objectFit: "contain" }} />
-          <span>{uiText(lang, "Confirm Destiny Perk", "Xác Nhận Thiên Phú", "确认天命特质")}</span>
-        </button>
-      )}
+      <button
+        type="button"
+        className="ttd-btn ttd-btn-compact ttd-btn-commit"
+        style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 14px", fontWeight: 700 }}
+        data-testid={selectedOffer !== null ? `btn-perk-claim-${selectedOffer.perk_id}` : "btn-perk-claim-none"}
+        disabled={busyCmd || selectedOffer === null || isSelectedStub}
+        onClick={() => { if (selectedOffer !== null) void handleCommit(selectedOffer.perk_id); }}
+      >
+        <img src="/assets/ui/ornaments/seal_vermilion.png" alt="" width={16} height={16} style={{ objectFit: "contain" }} />
+        <span>{uiText(lang, "Confirm Destiny Perk", "Xác Nhận Thiên Phú", "确认天命特质")}</span>
+      </button>
     </div>
   );
 
@@ -229,7 +238,64 @@ function PerkPickerOverlay({ payload, onClose }: OverlayProps) {
               </div>
               <div style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-gold-tab)" }}>{prompt}</div>
             </div>
+            {isResumedPick && (
+              <span
+                data-testid="perk-resumed-banner"
+                style={{
+                  padding: "2px 7px", borderRadius: 3, border: "1px solid var(--ttd-brass-bright)",
+                  backgroundColor: "var(--ttd-lacquer-deep)", color: "var(--ttd-amber-wood)", fontSize: "var(--ttd-text-xs)", fontWeight: 700,
+                }}
+              >
+                {uiText(lang, "Resumed Selection", "Tiếp Tục Lựa Chọn", "继续天命选择")}
+              </span>
+            )}
           </div>
+
+          {/* Player Rolled Roots, 6-Talent Preview & Held Perks Strip (`perk_picker_overlay.gd:63-128`) */}
+          {player !== null && (
+            <div
+              data-testid="perk-player-profile-strip"
+              style={{
+                position: "relative", zIndex: 1, display: "flex", flexDirection: "column", gap: 6,
+                padding: "7px 10px", borderRadius: 2, border: "1px solid var(--ttd-parchment-border)",
+                backgroundColor: "var(--ttd-parchment-well)", fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-dark)",
+              }}
+            >
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+                <strong>{player.name}</strong>
+                <span>{player.realm_name}</span>
+                {player.qualified_variant_elems.length > 0 && (
+                  <span data-testid="perk-rolled-roots" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                    <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Roots:", "Linh căn:", "灵根：")}</span>
+                    {player.qualified_variant_elems.map((el) => (
+                      <span key={el} style={{ display: "inline-flex", alignItems: "center", gap: 2, padding: "0 5px", borderRadius: 2, border: "1px solid var(--ttd-sepia-line)", backgroundColor: "var(--ttd-row-paper)" }}>
+                        <img src={resolveElementIcon(el, cbMode)} alt="" width={12} height={12} />
+                        <span>{humanizeSlug(el)}</span>
+                      </span>
+                    ))}
+                  </span>
+                )}
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }} data-testid="perk-rolled-talents">
+                {rolledTalents.map((t) => (
+                  <span key={t.id} style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 6px", borderRadius: 2, border: "1px solid var(--ttd-parchment-border)", backgroundColor: "var(--ttd-parchment-base)" }}>
+                    <img src={`/assets/icons/ui/tp_${t.id}.png`} alt="" width={12} height={12} />
+                    <span>{uiText(lang, t.en, t.vi, t.zh)}: <strong>{t.value ?? "—"}</strong></span>
+                  </span>
+                ))}
+              </div>
+              {heldPerks.length > 0 && (
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5 }} data-testid="perk-held-list">
+                  <span style={{ color: "var(--ttd-ink-muted)", fontWeight: 600 }}>{uiText(lang, "Already Held:", "Đang Sở Hữu:", "已拥有特质：")}</span>
+                  {heldPerks.slice(0, 8).map((hp) => (
+                    <span key={hp.id} style={{ padding: "1px 6px", borderRadius: 2, border: "1px solid var(--ttd-brass-line)", backgroundColor: "var(--ttd-row-paper)" }}>
+                      {hp.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {cmdStatus !== null && (
             <div style={cmdStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE} role={cmdStatus.ok ? "status" : "alert"} data-testid="perk-command-status">
@@ -275,6 +341,14 @@ function PerkPickerOverlay({ payload, onClose }: OverlayProps) {
                 const notes = PERK_MECHANIC_HINTS[offer.perk_id] ?? [];
                 const isStubPerkId = /^perk_\d+$/.test(offer.perk_id);
                 const hasElementIcon = REAL_ELEMENT_TOKEN_RE.test(offer.perk_id);
+                const cardTipProps = createTooltipTriggerProps<HTMLElement>({
+                  entityKey: `perk:${offer.perk_id}`,
+                  inlineFallback: buildInlineTooltip(
+                    `perk:${offer.perk_id}`,
+                    `${offer.title} (${humanizeSlug(offer.rarity)})`,
+                    [offer.summary, ...notes.map(([en, vi, zh]) => `• ${uiText(lang, en, vi, zh)}`)].join("\n"),
+                  ),
+                });
                 return (
                   <article
                     key={offer.perk_id}
@@ -289,6 +363,10 @@ function PerkPickerOverlay({ payload, onClose }: OverlayProps) {
                     tabIndex={selected ? 0 : -1}
                     data-testid={`perk-offer-${offer.perk_id}`}
                     onClick={() => { playUiCue("tab_switch"); setSelectedId(offer.perk_id); }}
+                    onMouseEnter={cardTipProps.onMouseEnter}
+                    onMouseLeave={cardTipProps.onMouseLeave}
+                    onFocus={cardTipProps.onFocus}
+                    onBlur={cardTipProps.onBlur}
                     onKeyDown={(ev) => {
                       if (isImeComposingEvent(ev.nativeEvent)) return;
                       if (ev.target !== ev.currentTarget) return;
@@ -338,7 +416,7 @@ function PerkPickerOverlay({ payload, onClose }: OverlayProps) {
                       </>
                     )}
 
-                    {/* Carved #24150E CardCrestPlaque */}
+                    {/* Carved dark-rosewood CardCrestPlaque */}
                     <div
                       style={{
                         display: "flex",

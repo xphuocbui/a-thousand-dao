@@ -943,6 +943,8 @@ fn rc18_5a_06_resolved_player_event_stamps_bilingual_l10n_and_en_toast_adr0007()
         Command::ResolveEventChoice {
             event_id: "ev_a7h_201".to_owned(),
             choice_id: first_choice.clone(),
+            use_check_talisman: None,
+            prep_preset: None,
         },
         "en",
     );
@@ -951,6 +953,8 @@ fn rc18_5a_06_resolved_player_event_stamps_bilingual_l10n_and_en_toast_adr0007()
         Command::ResolveEventChoice {
             event_id: "ev_a7h_201".to_owned(),
             choice_id: first_choice,
+            use_check_talisman: None,
+            prep_preset: None,
         },
         "vi",
     );
@@ -1146,6 +1150,9 @@ fn rc18_5a_08_open_abode_skips_digging_season_upkeep_and_unpaid() -> Res {
             gender: None,
             fighter_preset: None,
             portrait_key: None,
+            custom_talents: None,
+            custom_purities: None,
+            custom_variants: None,
         },
     );
     assert!(matches!(ng, Reply::WorldSummary(_)), "got {ng:?}");
@@ -1288,6 +1295,9 @@ fn rc18_5a_09_teleport_blink_and_new_game_refresh_local_quest_board() -> Res {
             gender: None,
             fighter_preset: None,
             portrait_key: None,
+            custom_talents: None,
+            custom_purities: None,
+            custom_variants: None,
         },
     );
     assert!(matches!(ng, Reply::WorldSummary(_)), "got {ng:?}");
@@ -1312,7 +1322,8 @@ fn rc18_5a_09_teleport_blink_and_new_game_refresh_local_quest_board() -> Res {
             target_id: Some("l2".to_owned()),
             aux_id: None,
             flag: None,
-        },
+            use_treasury_copay: false,
+},
     ));
     let offers_tp = th.db().quest_boards.get("l2").map_or(0, |b| b.slots.len());
     assert!(
@@ -1335,7 +1346,8 @@ fn rc18_5a_09_teleport_blink_and_new_game_refresh_local_quest_board() -> Res {
             target_id: Some("l1".to_owned()),
             aux_id: None,
             flag: None,
-        },
+            use_treasury_copay: false,
+},
     ));
     let offers_blink = th.db().quest_boards.get("l1").map_or(0, |b| b.slots.len());
     assert!(

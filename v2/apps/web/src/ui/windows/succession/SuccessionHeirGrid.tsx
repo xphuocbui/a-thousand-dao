@@ -42,6 +42,12 @@ export type ExtendedItemCardDto = Omit<
 
 export type ExtendedHeirCandidateDto = HeirCandidateDto & {
   readonly karma_cost?: number;
+  readonly roots_label?: string | null;
+  readonly root_elements?: readonly string[] | null;
+  readonly traits?: readonly string[] | null;
+  readonly perks?: readonly string[] | null;
+  readonly dao_way?: string | null;
+  readonly notable_ties?: readonly string[] | null;
 };
 
 export interface SuccessionHeirloomsProps {
@@ -86,8 +92,8 @@ export function SuccessionHeirloomsSection({ items, totalItems, lockFlagsVerifie
           )}
         </div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(185px, 1fr))", gap: 6 }}>
-          {items.slice(0, 12).map((item) => {
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(185px, 1fr))", gap: 6, maxHeight: 260, overflowY: "auto" }}>
+          {items.map((item) => {
             const itemTip = createTooltipTriggerProps<HTMLDivElement>({
               entityKey: `item:${item.template_id ?? item.id}`,
               inlineFallback: buildInlineTooltip(
@@ -202,12 +208,49 @@ export function SuccessionHeirsSection({
               },
               manifest,
             );
+            const rootText =
+              heir.roots_label?.trim() ||
+              (heir.root_elements && heir.root_elements.length > 0
+                ? heir.root_elements.map((e) => humanizeSlug(e)).join(" · ")
+                : null);
+            const tipLines: string[] = [
+              `${humanizeSlug(heir.relation)} · ${formatRealm(heir.realm_index, lang)} (${formatNum(heir.age, 0)} ${uiText(lang, "yr", "tuổi", "岁")})`,
+              `${uiText(lang, "Sect", "Tông môn", "宗门")}: ${heir.sect_name ?? uiText(lang, "Rogue Cultivator (Tán Tu)", "Tán Tu", "散修")}`,
+              `${uiText(lang, "Estate", "Di sản", "家产")}: ${formatLt(heir.estate_lt)}${heirCost !== null ? ` · ${uiText(lang, "Karma", "Nghiệp", "业力")} ${heirCost}` : ""}`,
+            ];
+            if (rootText) tipLines.push(`${uiText(lang, "Spiritual Roots", "Linh Căn", "灵根")}: ${rootText}`);
+            if (heir.dao_way) tipLines.push(`${uiText(lang, "Dao Way", "Đạo Lộ", "大道")}: ${humanizeSlug(heir.dao_way)}`);
+            if (heir.traits && heir.traits.length > 0) {
+              tipLines.push(`${uiText(lang, "Traits", "Đặc tính", "特性")}: ${heir.traits.map((t) => humanizeSlug(t)).join(", ")}`);
+            }
+            if (heir.perks && heir.perks.length > 0) {
+              tipLines.push(`${uiText(lang, "Destiny Perks", "Thiên Mệnh", "天命")}: ${heir.perks.map((p) => humanizeSlug(p)).join(", ")}`);
+            }
+            if (heir.notable_ties && heir.notable_ties.length > 0) {
+              tipLines.push(`${uiText(lang, "Notable Ties", "Nhân Duyên", "重要关系")}: ${heir.notable_ties.join(", ")}`);
+            }
             const heirTip = createTooltipTriggerProps<HTMLDivElement>({
               entityKey: heir.person_id,
               inlineFallback: buildInlineTooltip(
                 heir.person_id,
                 heir.name,
-                `${humanizeSlug(heir.relation)} · ${formatRealm(heir.realm_index, lang)} (${formatNum(heir.age, 0)} ${uiText(lang, "yr", "tuổi", "岁")})\n${uiText(lang, "Estate", "Di sản", "家产")}: ${formatLt(heir.estate_lt)}`,
+                tipLines.join("\n"),
+                `${humanizeSlug(heir.relation)} · ${formatRealm(heir.realm_index, lang)}`,
+              ),
+            });
+            const inspectTip = createTooltipTriggerProps<HTMLButtonElement>({
+              entityKey: `ui:succession:heir-inspect:${heir.person_id}`,
+              inlineFallback: buildInlineTooltip(
+                `ui:succession:heir-inspect:${heir.person_id}`,
+                uiText(lang, `Inspect ${heir.name}`, `Xem ${heir.name}`, `查看 ${heir.name}`),
+                postDeath
+                  ? uiText(
+                      lang,
+                      "Show heir summary inline while post-death succession is active.",
+                      "Xem nhanh hồ sơ người kế thừa ngay tại đây khi đang truyền thừa.",
+                      "身后传承期间在此展开查看继承人详情。",
+                    )
+                  : uiText(lang, "Open full character sheet for this heir.", "Mở trang nhân vật đầy đủ của người kế thừa.", "打开此继承人的完整人物面板。"),
               ),
             });
             return (
@@ -287,16 +330,7 @@ export function SuccessionHeirsSection({
                       type="button"
                       className={`ttd-wood-btn ${postDeath && inspectedHeirId === heir.person_id ? "ttd-v1-tab-active" : ""}`}
                       data-testid={`heir-inspect-${heir.person_id}`}
-                      title={
-                        postDeath
-                          ? uiText(
-                              lang,
-                              "Show heir summary inline while post-death succession is active.",
-                              "Xem nhanh hồ sơ người kế thừa ngay tại đây khi đang truyền thừa.",
-                              "身后传承期间在此展开查看继承人详情。",
-                            )
-                          : undefined
-                      }
+                      {...inspectTip}
                       onClick={() => {
                         if (postDeath) {
                           setInspectedHeirId((prev) => (prev === heir.person_id ? null : heir.person_id));

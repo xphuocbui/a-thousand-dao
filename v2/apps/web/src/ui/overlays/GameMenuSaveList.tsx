@@ -53,7 +53,19 @@ function resolveSeasonIcon(season: number): string {
   return SEASON_ICONS[idx] ?? SEASON_ICONS[0]!;
 }
 
+const REALM_ICON_URLS: readonly string[] = [
+  "/assets/icons/symbols/realm_luyen_khi.png",
+  "/assets/icons/symbols/realm_truc_co.png",
+  "/assets/icons/symbols/realm_ket_dan.png",
+  "/assets/icons/symbols/realm_nguyen_anh.png",
+  "/assets/icons/symbols/realm_hoa_than.png",
+];
+
 function inferSlotMode(slot: SaveSlotDto): "observer" | "sandbox" | "one_life" | "continue" {
+  if (slot.sandbox_mode === true || slot.playthrough_mode === "sandbox") return "sandbox";
+  if (slot.playthrough_mode === "observer") return "observer";
+  if (slot.playthrough_mode === "one_life") return "one_life";
+  if (slot.playthrough_mode === "continue") return "continue";
   const hay = `${slot.slot_id} ${slot.label}`.toLowerCase();
   if (hay.includes("observer") || hay.includes("quan sat")) return "observer";
   if (hay.includes("sandbox")) return "sandbox";
@@ -148,10 +160,12 @@ export function GameMenuSaveList({
         const isAutosave = slot.is_autosave || isAutosaveSlotId(slot.slot_id);
         const isCheckpoint = /checkpoint|divine/i.test(`${slot.slot_id} ${slot.label}`);
         const slotMode = inferSlotMode(slot);
+        const realmIdx = typeof slot.realm_index === "number" ? Math.max(0, Math.min(REALM_ICON_URLS.length - 1, Math.trunc(slot.realm_index))) : 0;
+        const realmStageTag = typeof slot.realm_index === "number" && typeof slot.stage === "number" ? `R${slot.realm_index + 1}·S${slot.stage + 1}` : null;
         const emblemSrc =
           slotMode === "observer"
             ? "/assets/icons/ui/badge_observer_eye.png"
-            : "/assets/icons/symbols/realm_luyen_khi.png";
+            : (REALM_ICON_URLS[realmIdx] ?? REALM_ICON_URLS[0]!);
         const armedOverwrite =
           confirmSlotAction?.kind === "overwrite" && confirmSlotAction.slotId === slot.slot_id;
         const armedLoad =
@@ -196,6 +210,7 @@ export function GameMenuSaveList({
                     <img src={resolveSeasonIcon(slot.season)} alt="" width={13} height={13} />
                     <span>Y{slot.year} {formatSeason(slot.season, lang)}</span>
                   </span>
+                  {realmStageTag !== null && slotMode !== "observer" && <span>{realmStageTag}</span>}
                   <span style={META_ITEM_STYLE}>
                     <img src="/assets/icons/symbols/sym_time.png" alt="" width={12} height={12} />
                     <span>{slot.slot_id}</span>

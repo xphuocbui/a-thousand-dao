@@ -205,13 +205,14 @@ export function getAttunedWayId(item: Pick<ItemCardDto, "attuned_way_id">): stri
 /** True when `item` is eligible for `discard_bound_artifact` (`RC608-P2-28`, `RC16-8B-P1-08`). */
 export function canDiscardBoundArtifact(
   item: Pick<ItemCardDto, "bound" | "kind"> & {
+    readonly is_natal?: boolean;
     readonly reserved?: boolean;
     readonly consigned?: boolean;
     readonly lost?: boolean;
   },
 ): boolean {
   return (
-    item.bound &&
+    (item.bound || item.is_natal === true) &&
     lowerToken(item.kind) === "artifact" &&
     item.reserved !== true &&
     item.consigned !== true &&

@@ -322,6 +322,10 @@ fn breakdown_wire_sanitizes_all_five_sim_api_breakdown_fields() {
         conservation: dirty_breakdown(),
         sect_treasuries: Vec::new(),
         open_tournament_id: None,
+        player_market_id: None,
+        observer_mode: false,
+        active_auctions_count: 0,
+        great_wonders_count: 0,
     };
     let econ_wire = to_mini(&econ);
     assert_all_floats_finite(&econ_wire);
@@ -362,6 +366,18 @@ fn breakdown_wire_sanitizes_all_five_sim_api_breakdown_fields() {
         has_dipper: None,
         has_soul_art: None,
         ward_intents: None,
+        sect_name: None,
+        primary_way_name: None,
+        combat_power: None,
+        block_val: None,
+        evade_rate: None,
+        crit_rate: None,
+        divine_sense: None,
+        atk_rating: None,
+        speed_rating: None,
+        soul_res: None,
+        resistances: None,
+        techniques: None,
     };
     let fight = FightPlaybackView {
         fight_id: "f1".to_owned(),
@@ -403,6 +419,15 @@ fn breakdown_wire_sanitizes_all_five_sim_api_breakdown_fields() {
         buildable_kinds: Vec::new(),
         slots_used: 0,
         slots_cap: 0,
+        dev: 0.0,
+        pop_cap: 0.0,
+        access_pct: 0.0,
+        qi_density: 0.0,
+        upkeep_lt: 0.0,
+        states: Vec::new(),
+        good_outputs: Vec::new(),
+        incoming_travelers: Vec::new(),
+        market_id: None,
     };
     let prov_wire = to_mini(&prov);
     assert_all_floats_finite(&prov_wire);

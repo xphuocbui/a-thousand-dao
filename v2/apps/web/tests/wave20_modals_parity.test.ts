@@ -83,8 +83,8 @@ describe("Wave 20 vc-05-modals: 1:1 v1 Visual Clone Contracts", () => {
       ["ui/overlays/TitleNewGameModal.tsx", 'width={view === "title" ? 544 : 590}'],
       ["ui/overlays/EventDialogueModal.tsx", "width={720}"],
       ["ui/overlays/PerkPickerOverlay.tsx", "offers.length >= 4 ? 1180 : 1080"],
-      ["ui/overlays/CompanionMaterialPicker.tsx", "width={620}"],
-      ["ui/windows/dao_do/WayGlimpseModal.tsx", "width={1120}"],
+      ["ui/overlays/CompanionMaterialPicker.tsx", "width={640}"],
+      ["ui/windows/dao_do/WayGlimpseModal.tsx", "width={1140}"],
     ];
     for (const [rel, widthSnippet] of expectedFrames) {
       const src = readSrc(rel);
@@ -122,7 +122,7 @@ describe("Wave 20 vc-05-modals: 1:1 v1 Visual Clone Contracts", () => {
     assert.equal(titleSrc.includes("<CapsuleSwitch"), false, "W21-07 removed duplicate <CapsuleSwitch> controls from TitleNewGameModal");
     assert.ok(titleSrc.includes('o.origin_id === "tong_mon"'), "Default origin must prefer tong_mon (M-TG-05)");
     assert.equal(titleSrc.includes("title-mode-sandbox"), false, "Sandbox mode must not be exposed in Mortal Play");
-    assert.ok(titleSrc.includes('birthMode === "custom" && data.roots.length > 0'), "Spiritual Root cards must be gated to Self-made birth mode");
+    assert.ok(titleSrc.includes('birthMode === "tu_dinh" &&'), "Spiritual Root cards must be gated to Self-made birth mode");
     assert.ok(titleSrc.includes("{observerStart && ("), "Storyteller Preset 2x2 cards must be gated to Observer mode");
   });
 

@@ -435,13 +435,16 @@ describe("U15 — Continental Economy 53 trade goods catalog & cutout icon integ
 
     assert.deepEqual(
       ECONOMY_TABS.map((t) => t.id),
-      ["overview", "goods", "sects", "markets", "arbitrage", "auctions", "trends"],
+      ["overview", "goods", "sects", "markets", "arbitrage", "auctions", "wonders", "trends"],
     );
   });
 
   it("verifies Market & Economy route wiring: 4+1 tabs, read-only remote banner, World Economy deep-link, zero raw #hex", () => {
     const marketRoute = fs.readFileSync(path.join(WIN_DIR, "market/route.tsx"), "utf8");
-    const marketSell = fs.readFileSync(path.join(WIN_DIR, "market/MarketSellTab.tsx"), "utf8");
+    const marketSell =
+      fs.readFileSync(path.join(WIN_DIR, "market/MarketSellTab.tsx"), "utf8") +
+      "\n" +
+      fs.readFileSync(path.join(WIN_DIR, "market/MarketSellDetailPane.tsx"), "utf8");
     const marketDetail = fs.readFileSync(path.join(WIN_DIR, "market/MarketDetailPane.tsx"), "utf8");
     const ecoRoute = fs.readFileSync(path.join(WIN_DIR, "economy/route.tsx"), "utf8");
     const ecoTabs = fs.readFileSync(path.join(WIN_DIR, "economy/EconomySubTabs.tsx"), "utf8");
@@ -453,7 +456,7 @@ describe("U15 — Continental Economy 53 trade goods catalog & cutout icon integ
     assert.ok(marketSell.includes("disabled={busy || activeLocked}"));
     assert.ok(marketDetail.includes('navigateToWindow("economy")'));
     assert.ok(marketDetail.includes('data-testid="market-showcase-remote-host"'));
-    assert.ok(ecoTabs.includes('navigateToWindow("market", "", good.id)'));
+    assert.ok(ecoTabs.includes('navigateToWindow("market", localMarketId ?? "", id)'));
     assert.ok(ecoTabs.includes('navigateToWindow("sect", st.sect_id)'));
     assert.ok(ecoRoute.includes('data-testid="economy-ledger-status"'));
 

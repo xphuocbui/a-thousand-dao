@@ -4,13 +4,16 @@
 #[path = "story_news_l10n.rs"]
 mod story_news_l10n;
 
+use std::collections::BTreeMap;
+
 use serde_json::Value;
+use sim_api::view_story::NewsRowMetaDto;
 use sim_api::{NewsRowDto, NewsView};
 use sim_core::PersonId;
 use sim_data::GameData;
 use sim_state::WorldDb;
 
-use super::super::len_u32;
+use super::super::{len_u32, resolve_portrait_path_with_data};
 
 /// Returns `true` when `ev` is an unrevealed secret/hidden chronicle that MUST never appear in
 /// `NewsView` (`event_engine.gd:1208-1211`, `game_query.gd:9419`, `RC16-5C-22`).
@@ -102,6 +105,34 @@ fn news_matches_category(
                 || low.contains("npc")
                 || low.contains("cast")
         }
+        "divine" | "decree" => is_divine_event(ev, &low),
+        "world" => {
+            !is_divine_event(ev, &low)
+                && low != "story"
+                && !low.starts_with("player_")
+                && !low.starts_with("st_")
+                && !low.starts_with("ev_")
+                && (low.contains("era")
+                    || low.contains("calamit")
+                    || low.contains("tide")
+                    || low.contains("incursion")
+                    || low.contains("compact")
+                    || low.contains("evergreen")
+                    || low.contains("world")
+                    || low.contains("auction")
+                    || low.contains("market")
+                    || low.contains("trade")
+                    || low.contains("econ")
+                    || low.contains("relic")
+                    || low.contains("wonder")
+                    || low.contains("great_project")
+                    || low.contains("ruin")
+                    || low.contains("breakthrough")
+                    || low.contains("tribulation")
+                    || low.contains("tournament")
+                    || low.contains("hegemon")
+                    || ev.news == Some(true))
+        }
         "eras" | "era" | "calamity" => {
             low.contains("era")
                 || low.contains("calamit")
@@ -112,6 +143,72 @@ fn news_matches_category(
                 || low.contains("world")
         }
         _ => low.contains(filter),
+    }
+}
+
+fn is_divine_event(ev: &sim_data::EventRecord, low: &str) -> bool {
+    let data_divine = ev.data.as_ref().is_some_and(|d| {
+        d.get("divine").and_then(Value::as_bool) == Some(true)
+            || d.get("cause_ref")
+                .and_then(Value::as_str)
+                .is_some_and(|s| s.starts_with("div:"))
+            || d.get("category")
+                .and_then(Value::as_str)
+                .is_some_and(|c| c.eq_ignore_ascii_case("divine"))
+    });
+    let et_divine = ev
+        .event_type
+        .as_deref()
+        .is_some_and(|s| s.starts_with("divine_") || s.starts_with("god_"));
+    let kind_divine = ev
+        .kind
+        .as_deref()
+        .is_some_and(|s| s.starts_with("divine_") || s.starts_with("god_"));
+    data_divine || et_divine || kind_divine || low.contains("divine") || low.contains("decree")
+}
+
+fn build_news_row_meta(
+    ev: &sim_data::EventRecord,
+    entity_ids: &[String],
+    db: &WorldDb,
+    gd: Option<&GameData>,
+) -> NewsRowMetaDto {
+    let data = ev.data.as_ref();
+    let str_key = |keys: &[&str]| -> Option<String> {
+        let d = data?;
+        keys.iter()
+            .find_map(|&k| d.get(k).and_then(Value::as_str))
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+    };
+    let headline = str_key(&["headline", "title", "name"]);
+    let tier = str_key(&["tier", "chronicle_tier"]).or_else(|| {
+        data.and_then(|d| {
+            (d.get("uncovered").and_then(Value::as_bool) == Some(true))
+                .then(|| "chronicle".to_owned())
+        })
+    });
+    let status = str_key(&["status", "state"]).or_else(|| {
+        data.and_then(|d| {
+            (d.get("uncovered").and_then(Value::as_bool) == Some(true))
+                .then(|| "uncovered".to_owned())
+        })
+    });
+    let consequence = str_key(&["consequence", "aftermath", "outcome", "effect_summary"]);
+    let portrait_path = str_key(&["portrait_path"]).or_else(|| {
+        entity_ids.iter().find_map(|eid| {
+            let pid = eid.parse::<PersonId>().ok()?;
+            let person = db.people.get(pid)?;
+            resolve_portrait_path_with_data(person, db, gd)
+        })
+    });
+    NewsRowMetaDto {
+        headline,
+        tier,
+        status,
+        consequence,
+        portrait_path,
     }
 }
 
@@ -165,20 +262,52 @@ pub fn build_news_feed_for_data(
         .filter(|s| !s.is_empty() && s != "all");
     let clean_pid = player_id.map(str::trim).filter(|s| !s.is_empty());
 
+    let last_seen_id = db
+        .world
+        .w_meta
+        .as_ref()
+        .and_then(|m| m.get("last_seen_news_id"))
+        .and_then(Value::as_str)
+        .or_else(|| {
+            db.world
+                .w_observer_state
+                .as_ref()
+                .and_then(|m| m.get("last_seen_news_id"))
+                .and_then(Value::as_str)
+        });
+    let clock_year = db
+        .world
+        .w_clock
+        .as_ref()
+        .and_then(|c| c.get("year"))
+        .and_then(Value::as_i64);
+    let clock_season = db
+        .world
+        .w_clock
+        .as_ref()
+        .and_then(|c| c.get("season_i").or_else(|| c.get("season")))
+        .and_then(Value::as_i64)
+        .map(|s| s.rem_euclid(4));
+
     let all_events: Vec<_> = db.events.iter().collect();
-    let mut rows: Vec<NewsRowDto> = all_events
+    let mut unread_ids: Vec<String> = Vec::new();
+    let mut hit_seen = false;
+    let mut entries: Vec<(NewsRowDto, NewsRowMetaDto)> = all_events
         .into_iter()
         .rev()
         .filter_map(|(_, ev)| {
             if is_hidden_chronicle(ev) {
                 return None;
             }
-            let cat = if ev.event_type.as_deref() == Some("story")
+            let cat = if is_divine_event(ev, ev.kind.as_deref().unwrap_or("")) {
+                "divine".to_owned()
+            } else if ev.event_type.as_deref() == Some("story")
                 || ev.kind.as_deref().is_some_and(|k| {
                     k.as_bytes().get(..3).is_some_and(|p| {
                         p.eq_ignore_ascii_case(b"st_") || p.eq_ignore_ascii_case(b"ev_")
                     })
-                }) {
+                })
+            {
                 "story".to_owned()
             } else {
                 ev.kind
@@ -197,7 +326,7 @@ pub fn build_news_feed_for_data(
                 .filter_map(Value::as_str)
                 .map(str::to_owned)
                 .collect();
-            let mut entity_labels = std::collections::BTreeMap::new();
+            let mut entity_labels = BTreeMap::new();
             for eid in &entity_ids {
                 if let Ok(pid) = eid.parse::<PersonId>()
                     && let Some(p) = db.people.get(pid)
@@ -213,25 +342,55 @@ pub fn build_news_feed_for_data(
             if text_markup.trim().is_empty() {
                 return None;
             }
-            Some(NewsRowDto {
-                id: ev.id.clone(),
-                year: ev.year as i32,
-                season: ev.season.max(0) as u32,
-                category: cat,
-                text_markup,
-                entity_ids,
-                entity_labels,
-            })
+            let is_unread = if let Some(seen) = last_seen_id {
+                if ev.id == seen {
+                    hit_seen = true;
+                }
+                !hit_seen
+            } else if ev
+                .data
+                .as_ref()
+                .and_then(|d| d.get("unread"))
+                .and_then(Value::as_bool)
+                == Some(true)
+            {
+                true
+            } else {
+                clock_year.is_some_and(|cy| ev.year == cy)
+                    && clock_season.is_none_or(|cs| ev.season.rem_euclid(4) == cs)
+            };
+            if is_unread && unread_ids.len() < 128 {
+                unread_ids.push(ev.id.clone());
+            }
+            let meta = build_news_row_meta(ev, &entity_ids, db, gd);
+            Some((
+                NewsRowDto {
+                    id: ev.id.clone(),
+                    year: ev.year as i32,
+                    season: ev.season.max(0) as u32,
+                    category: cat,
+                    text_markup,
+                    entity_ids,
+                    entity_labels,
+                },
+                meta,
+            ))
         })
         .collect();
 
-    let total = len_u32(rows.len());
+    let total = len_u32(entries.len());
     let applied_limit = limit.clamp(1, 500);
-    rows = rows
+    entries = entries
         .into_iter()
         .skip(offset as usize)
         .take(applied_limit as usize)
         .collect();
+    let mut rows = Vec::with_capacity(entries.len());
+    let mut row_meta = BTreeMap::new();
+    for (row, meta) in entries {
+        row_meta.insert(row.id.clone(), meta);
+        rows.push(row);
+    }
 
     NewsView {
         category: category.map(str::to_owned),
@@ -239,6 +398,8 @@ pub fn build_news_feed_for_data(
         limit: applied_limit,
         total,
         rows,
+        unread_ids: Some(unread_ids),
+        row_meta: Some(row_meta),
     }
 }
 

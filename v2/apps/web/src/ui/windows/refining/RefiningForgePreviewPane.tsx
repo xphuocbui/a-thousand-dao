@@ -1,10 +1,11 @@
 /**
  * Right-column R4 Live Preview + pinned R5 Commit Bar for the Artifact Refining
- * `Forge` workbench (`V10` R-03..R-06).
+ * `Forge` workbench (`V10` R-03..R-06, audit #26, #27, #29).
  *
- * Displays selected base shape metadata from read-only `items_artifacts.json`, real
- * DTO kiln fee & success rate gauge, honest `DTO-GAP` notices for Grade Odds / Affix
- * Bias, inscription & variant selectors, and the single pinned R5 commit bar.
+ * Displays base metadata, live 5-segment Grade Odds Bar (`Hạ / Trung / Thượng / Cực / Tuyệt`
+ * with `GradeCapMarker` and per-grade hover tooltips), `Khí Vận Crit (+1 rank)` readout,
+ * Affix Weight Bias multiplier grid, Itemized Fuel & XP Breakdown (Fire-cut %, burn vs
+ * commission fee, post-craft balance, success/fail XP), and Cancel-first pre-commit confirm.
  */
 
 import type { ReactNode } from "react";
@@ -29,6 +30,15 @@ import {
   type ArtifactBaseMeta,
 } from "./refining_helpers.js";
 import { computeTierScaledForgePreview } from "./refining_logic.js";
+import {
+  GRADE_LABELS,
+  computeAffixBiasWeights,
+  computeItemizedFuelBreakdown,
+  computeRefiningGradeOdds,
+  deriveCrafterSnapshot,
+  type CrafterStatsSnapshot,
+  type ForgeConfirmCheck,
+} from "./refining_preview_logic.js";
 
 export interface RefiningForgePreviewPaneProps {
   readonly activeRecipe: RefiningRecipeDto | null;
@@ -37,6 +47,14 @@ export interface RefiningForgePreviewPaneProps {
   readonly baseMeta: ArtifactBaseMeta | null;
   readonly playerBalance: number;
   readonly selectedMaterialsCount: number;
+  readonly selectedMaterialItems?: readonly ItemCardDto[];
+  readonly variantElem?: string;
+  readonly isBoundMode?: boolean;
+  readonly crafter?: CrafterStatsSnapshot;
+  readonly confirmCheck?: ForgeConfirmCheck | null;
+  readonly armedConfirm?: boolean;
+  readonly onConfirmCommit?: () => void;
+  readonly onCancelConfirm?: () => void;
   readonly variantControlSlot?: ReactNode;
   readonly onCustomNameCommit: (val: string) => void;
   readonly matchingScroll: ItemCardDto | null;
@@ -54,6 +72,14 @@ export function RefiningForgePreviewPane({
   baseMeta,
   playerBalance,
   selectedMaterialsCount,
+  selectedMaterialItems = [],
+  variantElem = "",
+  isBoundMode = false,
+  crafter,
+  confirmCheck = null,
+  armedConfirm = false,
+  onConfirmCommit,
+  onCancelConfirm,
   variantControlSlot,
   onCustomNameCommit,
   matchingScroll,
@@ -62,6 +88,7 @@ export function RefiningForgePreviewPane({
   commitSlot,
   lang,
 }: RefiningForgePreviewPaneProps) {
+  const effectiveCrafter = crafter ?? deriveCrafterSnapshot(null);
   const displayName = activeRecipe !== null ? activeRecipe.name : formatRefiningBaseName(selectedBase);
   const scaled = activeRecipe !== null
     ? computeTierScaledForgePreview(activeRecipe, selectedTier)
@@ -70,24 +97,52 @@ export function RefiningForgePreviewPane({
         selectedTier,
       );
   const displayTier = scaled.displayTier;
+  const zeroTier = Math.max(0, Math.min(4, displayTier - 1));
+  const isNamedBlueprint = activeRecipe?.category.trim().toLowerCase() === "named_forge";
   const ratePct = activeRecipe !== null ? Math.max(0, Math.min(100, scaled.successRate * 100)) : null;
-  const kilnFeeLt = scaled.kilnFeeLt;
-  const affordable = playerBalance >= kilnFeeLt;
+
+  const slottedMatValueLt = selectedMaterialItems.reduce(
+    (acc, m) => acc + Math.max(0, m.value_lt),
+    0,
+  );
+  const avgMatRarity = selectedMaterialItems.length > 0
+    ? selectedMaterialItems.reduce((acc, m) => acc + Math.max(1, m.rarity || 1), 0) / selectedMaterialItems.length
+    : Math.max(1, zeroTier + 1);
+
+  const gradeOdds = computeRefiningGradeOdds({
+    zeroBasedTier: zeroTier,
+    skillLevel: effectiveCrafter.skillLevel,
+    hoaPurity: effectiveCrafter.firePurity,
+    furnaceLevel: effectiveCrafter.furnaceLevel,
+    khiVan: effectiveCrafter.khiVan,
+    slottedMatValueLt,
+    avgMatRarity,
+    hasForgeScarred: effectiveCrafter.hasForgeScarred,
+  });
+
+  const affixBias = computeAffixBiasWeights({
+    selectedMaterials: selectedMaterialItems,
+    variantElem,
+    lang,
+  });
+
+  const fuelBreakdown = computeItemizedFuelBreakdown({
+    zeroBasedTier: zeroTier,
+    baseKilnFeeLt: scaled.kilnFeeLt,
+    playerBalance,
+    hoaPurity: effectiveCrafter.firePurity,
+    furnaceLevel: effectiveCrafter.furnaceLevel,
+    isBoundMode,
+    isNamedBlueprint,
+  });
+
+  const affordable = fuelBreakdown.balanceAfterLt >= 0;
   const iconUrl = activeRecipe !== null
     ? resolveRecipeIcon(activeRecipe)
     : resolveRecipeIcon({ recipe_id: selectedBase, category: "forge", tier: selectedTier, name: displayName });
 
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 10,
-        minWidth: 0,
-        height: "100%",
-      }}
-      data-testid="refining-r4-preview"
-    >
+    <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0, height: "100%" }} data-testid="refining-r4-preview">
       <section style={{ ...PANEL_SECTION_STYLE, flex: 1 }}>
         <h3
           style={{
@@ -105,7 +160,7 @@ export function RefiningForgePreviewPane({
           }}
         >
           <span>{uiText(lang, "Live Forge Preview", "Xem Trước Luyện Bảo", "炼器实时预览")}</span>
-          <span style={PILL_BADGE_STYLE} data-testid="refining-preview-tier-badge">T{displayTier}</span>
+          <span style={PILL_BADGE_STYLE} data-testid="refining-preview-tier-badge">T{zeroTier} (Tier {displayTier})</span>
         </h3>
         <hr style={FILIGREE_RULE_STYLE} aria-hidden="true" />
 
@@ -120,31 +175,20 @@ export function RefiningForgePreviewPane({
             backgroundColor: "var(--ttd-parchment-base)",
           }}
         >
-          <div style={{ ...REFINING_SOCKET_STYLE, width: 54, height: 54, borderColor: "var(--ttd-brass-bright)" }}>
-            <img src={iconUrl} alt={displayName} width={44} height={44} decoding="sync" style={{ objectFit: "contain" }} />
+          <div style={{ ...REFINING_SOCKET_STYLE, width: 50, height: 50, borderColor: "var(--ttd-brass-bright)" }}>
+            <img src={iconUrl} alt={displayName} width={40} height={40} decoding="sync" style={{ objectFit: "contain" }} />
           </div>
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
-            <strong style={{ fontSize: "var(--ttd-text-body)", color: "var(--ttd-ink-dark)" }}>
-              {displayName}
-            </strong>
+            <strong style={{ fontSize: "var(--ttd-text-body)", color: "var(--ttd-ink-dark)" }}>{displayName}</strong>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
-              {baseMeta !== null && baseMeta.roles.length > 0 && (
-                <span>{baseMeta.roles.map(humanizeSlug).join(" · ")}</span>
-              )}
+              {baseMeta !== null && baseMeta.roles.length > 0 && <span>{baseMeta.roles.map(humanizeSlug).join(" · ")}</span>}
               {baseMeta !== null && (
-                <span>
-                  ATK {formatNum(baseMeta.attack, 0)} · DEF {formatNum(baseMeta.defense, 0)} · Wt {formatNum(baseMeta.weight, 0)}
-                </span>
+                <span>ATK {formatNum(baseMeta.attack, 0)} · DEF {formatNum(baseMeta.defense, 0)} · Wt {formatNum(baseMeta.weight, 0)}</span>
               )}
             </div>
           </div>
           {matchingScroll !== null && onLearnMatchingScroll !== null && (
-            <button
-              type="button"
-              className="ttd-wood-btn"
-              disabled={busyCmd}
-              onClick={onLearnMatchingScroll}
-            >
+            <button type="button" className="ttd-wood-btn" disabled={busyCmd} onClick={onLearnMatchingScroll}>
               {uiText(lang, "Learn Scroll", "Học Đồ Phổ", "学习图谱")}
             </button>
           )}
@@ -158,28 +202,17 @@ export function RefiningForgePreviewPane({
             inlineFallback: buildInlineTooltip(
               "ui:refining:preview:odds",
               uiText(lang, "Estimated Success Rate", "Tỷ Lệ Thành Công Dự Tính", "预估成功率"),
-              scaled.isScaledEstimate
-                ? uiText(
-                    lang,
-                    `Tier-scaled estimate for T${displayTier} (difficulty ${scaled.difficulty}). Final odds adjust with Khí Đạo level, Kim/Hỏa purity, and furnace bonus.`,
-                    `Ước tính theo bậc T${displayTier} (độ khó ${scaled.difficulty}). Tỷ lệ cuối phụ thuộc tạo nghệ Khí Đạo và hỏa lò.`,
-                    `按 T${displayTier} 品阶（难度 ${scaled.difficulty}）估算，最终概率受器道造诣与地火炉加成影响。`,
-                  )
-                : uiText(
-                    lang,
-                    `Live base success estimate from the furnace (difficulty ${scaled.difficulty}).`,
-                    `Tỷ lệ cơ bản từ lò rèn (độ khó ${scaled.difficulty}).`,
-                    `炼炉实时基础成功率（难度 ${scaled.difficulty}）。`,
-                  ),
+              uiText(
+                lang,
+                `T${zeroTier} difficulty ${scaled.difficulty}. Adjusts with Khí Đạo Lv.${effectiveCrafter.skillLevel}, Metal ${effectiveCrafter.metalPurity}, Fire ${effectiveCrafter.firePurity}, and furnace Lv.${effectiveCrafter.furnaceLevel}.`,
+                `Độ khó T${zeroTier}: ${scaled.difficulty}. Điều chỉnh theo Khí Đạo C${effectiveCrafter.skillLevel}, Kim ${effectiveCrafter.metalPurity}, Hỏa ${effectiveCrafter.firePurity} và lò C${effectiveCrafter.furnaceLevel}.`,
+                `T${zeroTier} 难度 ${scaled.difficulty}，依器道 ${effectiveCrafter.skillLevel}级、金 ${effectiveCrafter.metalPurity}、火 ${effectiveCrafter.firePurity} 与地火炉调整。`,
+              ),
             ),
           })}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "var(--ttd-text-compact)" }}>
-            <span style={SUBTLE_LABEL_STYLE}>
-              {scaled.isScaledEstimate
-                ? uiText(lang, `Success Chance (T${displayTier} est.)`, `Tỷ lệ thành công (ước T${displayTier})`, `成功率（T${displayTier}预估）`)
-                : uiText(lang, "Success Chance", "Tỷ lệ thành công", "成功率")}
-            </span>
+            <span style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Success Chance", "Tỷ lệ thành công", "成功率")}</span>
             <strong
               data-testid="refining-preview-rate"
               style={{ color: ratePct !== null && ratePct >= 65 ? "var(--ttd-delta-pos)" : "var(--ttd-ink-gilt)" }}
@@ -187,111 +220,226 @@ export function RefiningForgePreviewPane({
               {ratePct !== null ? `${formatNum(ratePct, 1)}%` : uiText(lang, "Calculated on forge", "Tính khi khai lò", "开炉结算")}
             </strong>
           </div>
-          <div className="ttd-kit-bar-trough" style={{ height: 14, minHeight: 14 }}>
+          <div className="ttd-kit-bar-trough" style={{ height: 12, minHeight: 12 }}>
             <div
               style={{
                 height: "100%",
                 width: `${(ratePct ?? 0).toFixed(1)}%`,
-                backgroundColor:
-                  ratePct !== null && ratePct >= 65
-                    ? "var(--ttd-cult-bar-fill)"
-                    : "var(--ttd-brass-bright)",
+                backgroundColor: ratePct !== null && ratePct >= 65 ? "var(--ttd-cult-bar-fill)" : "var(--ttd-brass-bright)",
                 borderRadius: 2,
               }}
             />
           </div>
         </div>
 
+        {/* Live 5-Segment Grade Odds Bar + GradeCapMarker + Khí Vận Crit */}
         <div
+          data-testid="refining-grade-odds-section"
           style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-            gap: 8,
-            padding: "8px 10px",
-            borderRadius: 2,
-            border: "1px solid var(--ttd-parchment-border)",
-            backgroundColor: "var(--ttd-parchment-base)",
-            fontSize: "var(--ttd-text-compact)",
-          }}
-        >
-          <div>
-            <div style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Itemized Kiln Fee", "Phí khai lò", "开炉耗费")}</div>
-            <div
-              data-testid="refining-preview-fee"
-              style={{ display: "inline-flex", alignItems: "center", gap: 4, fontWeight: 700, color: affordable ? "var(--ttd-ink-gilt)" : "var(--ttd-delta-neg)", marginTop: 2 }}
-            >
-              <SpiritStoneAmount amount={kilnFeeLt} mode="icon_unit" size={14} />
-            </div>
-          </div>
-          <div>
-            <div style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Slotted Structural Materials", "Nguyên liệu đã đặt", "已置入主材")}</div>
-            <div style={{ fontWeight: 700, color: selectedMaterialsCount > 0 ? "var(--ttd-ink-dark)" : "var(--ttd-delta-neg)", marginTop: 2 }}>
-              {selectedMaterialsCount} {uiText(lang, "unit(s)", "món", "件")}
-            </div>
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-            gap: 8,
-            padding: "8px 10px",
-            borderRadius: 2,
-            border: "1px solid var(--ttd-parchment-border)",
-            backgroundColor: "var(--ttd-parchment-base)",
-            fontSize: "var(--ttd-text-xs)",
-          }}
-          data-testid="refining-preview-breakdown-cards"
-        >
-          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <strong style={{ color: "var(--ttd-ink-gilt)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-              {uiText(lang, "Structural Value Target", "Định mức Linh Tài", "主材估值基准")}
-            </strong>
-            <span style={{ color: "var(--ttd-ink-dark)", fontWeight: 600 }}>
-              {formatNum(scaled.structuralValueReq, 0)} {uiText(lang, "equiv. (T" + displayTier + ")", "điểm (T" + displayTier + ")", "基准（T" + displayTier + "）")}
-            </span>
-            <span style={{ color: "var(--ttd-ink-muted)" }}>
-              {uiText(lang, "Exceeding target boosts grade odds.", "Vượt định mức tăng tỷ lệ thượng phẩm.", "超额投入可提升成器品阶。")}
-            </span>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <strong style={{ color: "var(--ttd-ink-gilt)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-              {uiText(lang, "Fuel & Difficulty", "Hệ Số Lửa & Độ Khó", "炉耗倍率与难度")}
-            </strong>
-            <span style={{ color: "var(--ttd-ink-dark)", fontWeight: 600 }}>
-              {Math.round(scaled.fuelRate * 100)}% {uiText(lang, "fuel · Diff", "nhiên liệu · Khó", "炉耗 · 难度")} {scaled.difficulty}
-            </span>
-            <span style={{ color: "var(--ttd-ink-muted)" }}>
-              {uiText(lang, "Earth Fire Furnace & Fire root lower fee.", "Địa Hỏa Lò và Hỏa căn giảm phí lửa.", "地火炉与火灵根可降低炉费。")}
-            </span>
-          </div>
-        </div>
-
-        <div
-          style={{
-            padding: "8px 10px",
-            borderRadius: 2,
-            border: "1px solid var(--ttd-parchment-border)",
-            backgroundColor: "var(--ttd-parchment-base)",
-            fontSize: "var(--ttd-text-xs)",
-            color: "var(--ttd-ink-muted)",
             display: "flex",
             flexDirection: "column",
-            gap: 4,
+            gap: 5,
+            padding: "8px 10px",
+            borderRadius: 2,
+            border: "1px solid var(--ttd-parchment-border)",
+            backgroundColor: "var(--ttd-parchment-base)",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, flexWrap: "wrap", fontSize: "var(--ttd-text-xs)" }}>
+            <strong style={{ color: "var(--ttd-ink-gilt)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+              {uiText(lang, "Grade Odds Bar", "Tỷ Lệ Phẩm Cấp", "品阶概率分布")}
+            </strong>
+            <span style={{ color: "var(--ttd-ink-muted)" }}>
+              {uiText(lang, "Cap", "Trần", "上限")}: <strong>{uiText(lang, GRADE_LABELS[gradeOdds.gradeCap]?.en ?? "Hạ", GRADE_LABELS[gradeOdds.gradeCap]?.vi ?? "Hạ", GRADE_LABELS[gradeOdds.gradeCap]?.zh ?? "下品")}</strong>
+              {effectiveCrafter.hasForgeScarred ? ` · ${uiText(lang, "Forge-Scarred", "Thương Lò", "伤炉")}` : ""}
+            </span>
+          </div>
+
+          <div
+            data-testid="refining-grade-odds-bar"
+            style={{
+              display: "flex",
+              alignItems: "stretch",
+              gap: 1,
+              height: 20,
+              padding: 2,
+              borderRadius: 2,
+              border: "2px solid var(--ttd-brass-dim)",
+              backgroundColor: "var(--ttd-ink-dark)",
+            }}
+          >
+            {GRADE_LABELS.map((g, idx) => {
+              const prob = gradeOdds.probs[idx] ?? 0;
+              const pct = prob * 100;
+              const showMarker = idx === gradeOdds.gradeCap && gradeOdds.gradeCap < 4;
+              return (
+                <div key={g.idx} style={{ display: "contents" }}>
+                  {prob > 0.0005 && (
+                    <div
+                      data-testid={`refining-grade-seg-${idx}`}
+                      tabIndex={0}
+                      style={{
+                        flexGrow: Math.max(0.01, prob),
+                        flexBasis: 0,
+                        minWidth: 4,
+                        backgroundColor: g.barColorVar,
+                        borderRadius: 1,
+                        cursor: "help",
+                      }}
+                      {...createTooltipTriggerProps({
+                        entityKey: `ui:refining:grade:${idx}`,
+                        inlineFallback: buildInlineTooltip(
+                          `ui:refining:grade:${idx}`,
+                          uiText(lang, g.en, g.vi, g.zh),
+                          uiText(lang, `${pct.toFixed(1)}% chance to roll this grade.`, `${pct.toFixed(1)}% cơ hội ra phẩm cấp này.`, `出现该品阶概率为 ${pct.toFixed(1)}%。`),
+                        ),
+                      })}
+                    />
+                  )}
+                  {showMarker && (
+                    <div
+                      data-testid="refining-grade-cap-marker"
+                      tabIndex={0}
+                      style={{ width: 3, backgroundColor: "var(--ttd-bone)", flexShrink: 0, cursor: "help" }}
+                      {...createTooltipTriggerProps({
+                        entityKey: "ui:refining:grade:cap",
+                        inlineFallback: buildInlineTooltip(
+                          "ui:refining:grade:cap",
+                          uiText(lang, "Grade Cap Marker", "Mốc Trần Phẩm Cấp", "品阶上限标记"),
+                          uiText(lang, `Capped at ${g.en}. Raise Khí Đạo level or slot higher-value materials (rho >= 1.5x) to unlock higher grades.`, `Chạm trần tại ${g.vi}. Nâng Khí Đạo hoặc thêm vật liệu giá trị cao để mở rộng.`, `当前上限为${g.zh}。提升器道等级或超额投入可解锁更高品阶。`),
+                        ),
+                      })}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: "var(--ttd-text-xs)" }} data-testid="refining-grade-odds-legend">
+            {GRADE_LABELS.map((g, idx) => {
+              const pct = (gradeOdds.probs[idx] ?? 0) * 100;
+              return (
+                <span key={g.idx} style={{ color: g.textColorVar, fontWeight: idx === gradeOdds.gradeCap ? 700 : 500 }}>
+                  {uiText(lang, g.en.split(" ")[0] ?? g.vi, g.vi.split(" ")[0] ?? g.vi, g.zh)} {pct.toFixed(1)}%
+                  {idx === gradeOdds.gradeCap ? ` [${uiText(lang, "Cap", "Trần", "上限")}]` : ""}
+                </span>
+              );
+            })}
+          </div>
+
+          <div
+            data-testid="refining-khi-van-crit"
+            tabIndex={0}
+            style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-delta-neg)", fontWeight: 700, cursor: "help" }}
+            {...createTooltipTriggerProps({
+              entityKey: "ui:refining:crit",
+              inlineFallback: buildInlineTooltip(
+                "ui:refining:crit",
+                uiText(lang, "Khí Vận Critical Forge", "Khí Vận Chí Mạng", "气运暴击"),
+                uiText(lang, `${gradeOdds.pCritPct.toFixed(1)}% chance to elevate the rolled artifact by +1 grade rank (derived from Khí Vận ${effectiveCrafter.khiVan}).`, `${gradeOdds.pCritPct.toFixed(1)}% cơ hội nâng +1 phẩm cấp pháp bảo (theo Khí Vận ${effectiveCrafter.khiVan}).`, `${gradeOdds.pCritPct.toFixed(1)}% 几率令成器品阶+1（依气运 ${effectiveCrafter.khiVan} 计算）。`),
+              ),
+            })}
+          >
+            {uiText(
+              lang,
+              `Khí Vận Crit (+1 grade rank): ${gradeOdds.pCritPct.toFixed(1)}%`,
+              `Khí Vận Chí Mạng (+1 phẩm): ${gradeOdds.pCritPct.toFixed(1)}%`,
+              `气运暴击（+1品）：${gradeOdds.pCritPct.toFixed(1)}%`,
+            )}
+          </div>
+        </div>
+
+        {/* Affix Weight Bias Multiplier Grid */}
+        <div
+          data-testid="refining-affix-bias-section"
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 5,
+            padding: "8px 10px",
+            borderRadius: 2,
+            border: "1px solid var(--ttd-parchment-border)",
+            backgroundColor: "var(--ttd-parchment-base)",
+            fontSize: "var(--ttd-text-xs)",
           }}
         >
           <strong style={{ color: "var(--ttd-ink-gilt)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-            {uiText(lang, "Material Affinity & Affix Bias", "Ngũ Hành Tương Tính & Từ Điều", "材料亲和与词条倾向")}
+            {uiText(lang, "Affix Weight Bias", "Trọng Số Từ Điều", "词条权重倾向")}
           </strong>
-          <span>
-            {uiText(
-              lang,
-              "Final grade tier, critical masterwork chance, and elemental affix weights are computed by the furnace from your Khí Đạo mastery and slotted materials upon ignition.",
-              "Phẩm cấp cuối, tỷ lệ tuyệt phẩm và trọng số từ điều ngũ hành được lò tính trực tiếp từ tạo nghệ Khí Đạo và nguyên liệu khi khai lò.",
-              "成器品阶、绝品暴击及词条权重将于开炉时依器道造诣与所置主材实时结算。",
-            )}
-          </span>
+          {affixBias.length === 0 ? (
+            <span style={{ color: "var(--ttd-ink-muted)" }}>
+              {uiText(lang, "Baseline weights (slot elemental, beast, or rare materials to bias affixes).", "Trọng số cơ bản (thêm nguyên liệu ngũ hành/yêu thú để nghiêng từ điều).", "当前为基础权重（置入五行/妖兽/珍稀材料可偏向词条）。")}
+            </span>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 4 }}>
+              {affixBias.map((entry) => (
+                <span
+                  key={entry.key}
+                  data-testid={`refining-bias-${entry.key}`}
+                  tabIndex={0}
+                  style={{ ...PILL_BADGE_STYLE, justifyContent: "space-between", color: "var(--ttd-delta-pos)", borderColor: "var(--ttd-jade)", cursor: "help" }}
+                  {...createTooltipTriggerProps({
+                    entityKey: `ui:refining:bias:${entry.key}`,
+                    inlineFallback: buildInlineTooltip(
+                      `ui:refining:bias:${entry.key}`,
+                      `${entry.label} (${entry.multiplier.toFixed(1)}×)`,
+                      uiText(lang, `Biased by ${entry.source} materials inside the furnace.`, `Được tăng tỷ lệ bởi nguyên liệu ${entry.source}.`, `受炉内${entry.source}材料影响而提升权重。`),
+                    ),
+                  })}
+                >
+                  <span>{entry.label}</span>
+                  <strong>×{entry.multiplier.toFixed(1)}</strong>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Itemized Fuel & XP Breakdown */}
+        <div
+          data-testid="refining-itemized-fuel-section"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+            gap: 6,
+            padding: "8px 10px",
+            borderRadius: 2,
+            border: "1px solid var(--ttd-parchment-border)",
+            backgroundColor: "var(--ttd-parchment-base)",
+            fontSize: "var(--ttd-text-xs)",
+          }}
+        >
+          <div>
+            <div style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Burn Fee (Fire-cut)", "Phí lửa (Giảm Hỏa căn)", "炉火费（火灵根减免）")}</div>
+            <div data-testid="refining-preview-fee" style={{ fontWeight: 700, color: affordable ? "var(--ttd-ink-gilt)" : "var(--ttd-delta-neg)", display: "inline-flex", alignItems: "center", gap: 4 }}>
+              <SpiritStoneAmount amount={fuelBreakdown.burnFeeLt} mode="icon_unit" size={14} />
+              <span>(-{fuelBreakdown.fireCutPct.toFixed(1)}%)</span>
+            </div>
+          </div>
+          <div>
+            <div style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Commission Fee", "Phí ủy thác", "委托工费")}</div>
+            <strong style={{ color: "var(--ttd-ink-dark)" }}>
+              {fuelBreakdown.commissionFeeLt > 0 ? `${fuelBreakdown.commissionFeeLt} LT (${fuelBreakdown.payeeLabel})` : uiText(lang, "0 LT (self-forge)", "0 LT (tự rèn)", "0 灵石（自炼）")}
+            </strong>
+          </div>
+          <div>
+            <div style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Post-Craft Balance", "Số dư sau khai lò", "开炉后余额")}</div>
+            <strong data-testid="refining-post-balance" style={{ color: affordable ? "var(--ttd-delta-pos)" : "var(--ttd-delta-neg)" }}>
+              {fuelBreakdown.balanceAfterLt} LT{!affordable ? ` (${uiText(lang, "Short", "Thiếu", "不足")})` : ""}
+            </strong>
+          </div>
+          <div>
+            <div style={SUBTLE_LABEL_STYLE}>{uiText(lang, "Khí Đạo XP (Succ / Fail)", "Kinh nghiệm (Thành / Bại)", "器道经验（成/败）")}</div>
+            <strong data-testid="refining-preview-xp" style={{ color: "var(--ttd-ink-dark)" }}>
+              +{fuelBreakdown.xpSuccess} / +{fuelBreakdown.xpFail} XP
+            </strong>
+          </div>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }} data-testid="refining-preview-slot-count">
+          <span>{uiText(lang, "Slotted Materials:", "Nguyên liệu đã đặt:", "已置入主材：")}</span>
+          <strong style={{ color: selectedMaterialsCount > 0 ? "var(--ttd-ink-dark)" : "var(--ttd-delta-neg)" }}>{selectedMaterialsCount}</strong>
         </div>
 
         <div style={FILTER_ROW_STYLE}>
@@ -310,7 +458,7 @@ export function RefiningForgePreviewPane({
         style={{
           padding: "10px 12px",
           borderRadius: 2,
-          border: "1.5px solid var(--ttd-brass-bright)",
+          border: `1.5px solid ${armedConfirm ? "var(--ttd-delta-neg)" : "var(--ttd-brass-bright)"}`,
           backgroundColor: "var(--ttd-parchment-card)",
           display: "flex",
           flexDirection: "column",
@@ -318,7 +466,23 @@ export function RefiningForgePreviewPane({
         }}
         data-testid="refining-r5-commit-bar"
       >
-        {commitSlot}
+        {armedConfirm && confirmCheck !== null && confirmCheck.required ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }} data-testid="refining-confirm-strip">
+            <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-delta-neg)", fontWeight: 600 }}>
+              {confirmCheck.reasons.join(" ")}
+            </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+              <button type="button" className="ttd-wood-btn" autoFocus data-testid="btn-refining-confirm-cancel" onClick={onCancelConfirm}>
+                {uiText(lang, "Cancel", "Hủy", "取消")}
+              </button>
+              <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={busyCmd} data-testid="btn-refining-confirm-go" onClick={onConfirmCommit}>
+                {uiText(lang, `Confirm Forge (${confirmCheck.totalCostLt} LT)`, `Xác Nhận Rèn (${confirmCheck.totalCostLt} LT)`, `确认开炉 (${confirmCheck.totalCostLt} 灵石)`)}
+              </button>
+            </div>
+          </div>
+        ) : (
+          commitSlot
+        )}
       </div>
     </div>
   );

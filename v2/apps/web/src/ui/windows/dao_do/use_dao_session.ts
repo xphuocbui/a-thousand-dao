@@ -42,10 +42,12 @@ export interface UseDaoSessionParams {
   readonly masteryPopoverCluster: number | null;
   readonly masteryMode?: boolean;
   readonly cardPinned?: boolean;
+  readonly plannedRouteCount?: number;
   readonly seedsOpen: boolean;
   readonly benchOpen: boolean;
   readonly setMasteryMode?: Dispatch<SetStateAction<boolean>>;
   readonly onUnpinCard?: () => void;
+  readonly onClearPlan?: () => void;
   readonly setBundle: Dispatch<SetStateAction<DaoBootstrapBundle | null>>;
   readonly setDaoState: Dispatch<SetStateAction<DaoDoView | null>>;
   readonly setPlayerPersonId: Dispatch<SetStateAction<string | null>>;
@@ -82,10 +84,12 @@ export function useDaoSession(params: UseDaoSessionParams): void {
     masteryPopoverCluster,
     masteryMode = false,
     cardPinned = false,
+    plannedRouteCount = 0,
     seedsOpen,
     benchOpen,
     setMasteryMode,
     onUnpinCard,
+    onClearPlan,
     setBundle,
     setDaoState,
     setPlayerPersonId,
@@ -241,7 +245,8 @@ export function useDaoSession(params: UseDaoSessionParams): void {
     };
   }, [bundle, locale, setRootElements, subjectPersonId]);
 
-  // Cancelable Escape unwind (`IC-W16-M4-INT-01`) covering sub-modals, pinned card & Mastery Mode.
+  // Cancelable Escape unwind (`IC-W16-M4-INT-01`, W25a):
+  // popover/modal -> pinned hover card -> planned route -> mastery mode -> close DaoDoScreen.
   useFullScreenEscUnwind(() => {
     if (masteryPopoverCluster !== null) {
       setMasteryPopoverCluster(null);
@@ -258,6 +263,10 @@ export function useDaoSession(params: UseDaoSessionParams): void {
     }
     if (cardPinned && onUnpinCard !== undefined) {
       onUnpinCard();
+      return true;
+    }
+    if (plannedRouteCount > 0 && onClearPlan !== undefined) {
+      onClearPlan();
       return true;
     }
     if (masteryMode && setMasteryMode !== undefined) {

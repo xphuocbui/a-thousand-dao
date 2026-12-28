@@ -3,36 +3,4 @@
 /**
  * Clustered living traveler marker placed on a continent tile.
  */
-export type MapTravelerCluster = { 
-/**
- * Continent grid coordinates `[x, y]`.
- */
-tile: [number, number], 
-/**
- * Associated place ID when docked at a place.
- */
-place_id: number | null, 
-/**
- * Number of living people grouped at this tile.
- */
-count: number, 
-/**
- * Representative person ID (`"p123"`).
- */
-sample_person_id: string | null, 
-/**
- * Representative person display name.
- */
-sample_name: string, 
-/**
- * True when at least one person in the cluster is watched/pinned.
- */
-has_watched: boolean, 
-/**
- * Highest realm tier (`0..=4`) among travelers in this cluster when known.
- */
-lead_realm_tier?: number | null, 
-/**
- * Ordered travel path tiles `[x, y]` for active movement display.
- */
-route_tiles: Array<[number, number]>, };
+export type MapTravelerCluster = { tile: [number, number], place_id: number | null, count: number, sample_person_id: string | null, sample_name: string, has_watched: boolean, lead_realm_tier?: number | null, route_tiles: Array<[number, number]>, member_ids?: Array<string>, dest_name?: string | null, eta_seasons?: number | null, goal_label?: string | null, agency_visible?: boolean, };

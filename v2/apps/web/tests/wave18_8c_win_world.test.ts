@@ -265,7 +265,7 @@ describe("Wave 18 Sub-Lane 8C-win-world — All 4 RCs (RC18-8C-01..04)", () => {
     assert.equal(localHtml.includes('data-testid="tie-remote-t_local"'), false);
 
     const ecoSrc = fs.readFileSync(path.join(WIN_DIR, "economy/route.tsx"), "utf8");
-    assert.ok(ecoSrc.includes("{hasOpenTournament && ("));
+    assert.ok(ecoSrc.includes("hasOpenTournament"));
     assert.ok(ecoSrc.includes('className="ttd-btn-gold"'));
     assert.ok(ecoSrc.includes('data-testid="btn-economy-enter-evergreen"'));
 

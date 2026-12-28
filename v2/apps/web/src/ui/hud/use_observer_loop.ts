@@ -46,13 +46,13 @@ export function useObserverAutoAdvance({
         const t0 = performance.now();
         const res = await nextSeasonRef.current();
         if (cancelled || res === "stopped") return;
-        const target = SPEED_INTERVAL_MS[speedRef.current] ?? 900;
+        const target = SPEED_INTERVAL_MS[speedRef.current] ?? 1200;
         const elapsed = performance.now() - t0;
-        const nextDelay = res === "busy" ? 120 : Math.max(60, Math.round(target - elapsed));
+        const nextDelay = res === "busy" ? 120 : Math.max(16, Math.round(target - elapsed));
         schedule(nextDelay);
       }, delayMs);
     };
-    schedule(Math.max(60, SPEED_INTERVAL_MS[activeSpeed] ?? 900));
+    schedule(Math.max(16, SPEED_INTERVAL_MS[activeSpeed] ?? 1200));
     return () => {
       cancelled = true;
       if (timerId !== null) window.clearTimeout(timerId);

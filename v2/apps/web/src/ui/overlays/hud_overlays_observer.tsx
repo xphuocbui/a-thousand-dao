@@ -149,18 +149,24 @@ export function routeWatchEntityToShell(
 
 export interface ObserverSideChromeProps {
   readonly spotlightEntries: readonly SpotlightEntry[];
+  readonly suggestedSpotlights?: readonly SpotlightEntry[];
   readonly followedPid: string;
+  readonly focusedPid?: string;
   readonly locale: string;
   readonly topAnchor: number;
   readonly compact: boolean;
   readonly mapBarHeightPx?: number;
   readonly dateLabel: string;
   readonly livingCount: number;
+  readonly livingDelta?: number;
   readonly activeWarCount?: number;
   readonly activeDramaCount?: number;
+  readonly climaxCount?: number;
   readonly activeMarketCount?: number;
+  readonly auctionCount?: number;
   readonly pulseFeed: readonly PulseFeedRow[];
   readonly onFollow: (pid: string) => void;
+  readonly onPinSuggested?: (pid: string) => void;
   readonly onLocateTomb?: (pid: string, placeId: string) => void;
   readonly onOpenWatchlist?: () => void;
   readonly onOpenOverlay?: (id: string, subject?: string) => void;
@@ -214,18 +220,24 @@ export function routePulseFeedRow(
 /** Renders the flush bottom-left 2x2 Spotlight Strip and right-docked `340px` World Pulse Dock. */
 export function ObserverSideChrome({
   spotlightEntries,
+  suggestedSpotlights = [],
   followedPid,
+  focusedPid = "",
   locale,
   topAnchor,
   compact,
   mapBarHeightPx = 0,
   dateLabel,
   livingCount,
+  livingDelta = 0,
   activeWarCount,
   activeDramaCount,
+  climaxCount = 0,
   activeMarketCount,
+  auctionCount = 0,
   pulseFeed,
   onFollow,
+  onPinSuggested,
   onLocateTomb,
   onOpenWatchlist,
   onOpenOverlay,
@@ -241,10 +253,14 @@ export function ObserverSideChrome({
       <div style={{ position: "absolute", bottom: dockBottom, left: 12, zIndex: 23, pointerEvents: "none" }}>
         <ObserverSpotlightStrip
           entries={spotlightEntries}
+          suggestedEntries={suggestedSpotlights}
           followedPid={followedPid}
+          focusedPid={focusedPid}
+          compact={compact}
           locale={locale}
           onFollow={onFollow}
           onInspect={(pid) => onOpenWindow("character", pid, "Character")}
+          {...(onPinSuggested !== undefined ? { onPinSuggested } : {})}
           {...(onLocateTomb !== undefined ? { onLocate: onLocateTomb } : {})}
           {...(onOpenWatchlist !== undefined ? { onOpenWatchlist } : {})}
         />
@@ -265,18 +281,21 @@ export function ObserverSideChrome({
         <ObserverWorldPulseDock
           dateLabel={dateLabel}
           livingCount={livingCount}
+          livingDelta={livingDelta}
           warCount={activeWarCount ?? pulseFeed.filter((r) => r.category === "wars").length}
           dramaCount={activeDramaCount ?? pulseFeed.filter((r) => r.category === "dramas").length}
+          climaxCount={climaxCount}
           marketCount={activeMarketCount ?? pulseFeed.filter((r) => r.category === "economy").length}
+          auctionCount={auctionCount}
           feed={pulseFeed}
           locale={locale}
           maxHeightExpr={dockMaxHeight}
           onRequestMode={(modeId) => {
             if (onSelectMapLens !== undefined) {
               onSelectMapLens(modeId);
-            } else if (modeId === "diplomatic") onOpenWindow("rankings", "", "Rankings");
-            else if (modeId === "danger_beasts") onOpenWindow("news", "", "wars");
-            else if (modeId === "great_projects") onOpenWindow("world_legends", "", "Legends");
+            } else if (modeId === "sect_realms") onOpenWindow("rankings", "", "Rankings");
+            else if (modeId === "diplomatic") onOpenWindow("news", "", "wars");
+            else if (modeId === "calamity") onOpenWindow("world_legends", "", "Legends");
             else if (modeId === "trade_routes") onOpenWindow("economy", "", "Economy");
           }}
           onOpenLegends={() => onOpenWindow("world_legends", "", "Legends")}

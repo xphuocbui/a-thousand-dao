@@ -226,6 +226,8 @@ fn rc17_5a_01_ascend_upper_realm_event_launches_4_wave_tribulation() -> Res {
             Command::ResolveEventChoice {
                 event_id: "ev_hook_pinnacle_hoa_than_110".to_owned(),
                 choice_id: choice_id.clone(),
+                use_check_talisman: None,
+                prep_preset: None,
             },
         ),
         "not_ready_for_ascension",
@@ -254,6 +256,8 @@ fn rc17_5a_01_ascend_upper_realm_event_launches_4_wave_tribulation() -> Res {
         Command::ResolveEventChoice {
             event_id: "ev_hook_pinnacle_hoa_than_110".to_owned(),
             choice_id: choice_id.clone(),
+            use_check_talisman: None,
+            prep_preset: None,
         },
     ));
     let p_after = host.db().people.get(pid(1)).ok_or("missing p1")?;
@@ -306,6 +310,8 @@ fn rc17_5a_01_ascend_upper_realm_event_launches_4_wave_tribulation() -> Res {
         Command::ResolveEventChoice {
             event_id: "ev_hook_pinnacle_hoa_than_110".to_owned(),
             choice_id,
+            use_check_talisman: None,
+            prep_preset: None,
         },
     ));
     assert!(host_off.session().life_over);
@@ -392,7 +398,11 @@ fn rc17_5a_02_y200_bounty_towns_pay_lt_and_remote_sect_member_does_bounty() -> R
             verb: TurnVerb::Mission,
             count: 1,
             target_id: None,
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     );
     assert!(matches!(rep, Reply::SeasonReport { .. }), "got {rep:?}");
     let p_after = host.db().ledger.balance(&Holder::Player);
@@ -456,7 +466,11 @@ fn rc17_5a_02_y200_bounty_towns_pay_lt_and_remote_sect_member_does_bounty() -> R
             verb: TurnVerb::Mission,
             count: 1,
             target_id: None,
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     );
     assert!(matches!(rep2, Reply::SeasonReport { .. }), "got {rep2:?}");
     let contrib_after = host
@@ -827,6 +841,8 @@ fn rc17_5a_05_normal_way_glimpse_omits_fixed_way_id_and_allows_reroll() -> Res {
         Command::ResolveEventChoice {
             event_id: "ev_fixed_way_slip".to_owned(),
             choice_id: "c0".to_owned(),
+            use_check_talisman: None,
+            prep_preset: None,
         },
     ));
     assert_eq!(
@@ -907,6 +923,8 @@ fn rc17_5a_06_story_stage_entered_season_and_terminal_done_closure() -> Res {
         Command::ResolveEventChoice {
             event_id: "ev_stage_adv_test".to_owned(),
             choice_id: "c0".to_owned(),
+            use_check_talisman: None,
+            prep_preset: None,
         },
     ));
     let srec_wait = host
@@ -968,6 +986,8 @@ fn rc17_5a_06_story_stage_entered_season_and_terminal_done_closure() -> Res {
         Command::ResolveEventChoice {
             event_id: "ev_term_done_test".to_owned(),
             choice_id: "c0".to_owned(),
+            use_check_talisman: None,
+            prep_preset: None,
         },
     ));
     let srec_term = host
@@ -1132,6 +1152,7 @@ fn rc17_5a_07_seal_phu_bao_and_formation_build_advance_craft_quests() -> Res {
                 material_ids: vec!["i81".to_owned(); 4],
                 extra_key: Some("answering-cut".to_owned()),
                 variant_elem: None,
+                bound: None,
             },
         ));
         let mut last_msg = String::new();
@@ -1159,6 +1180,7 @@ fn rc17_5a_07_seal_phu_bao_and_formation_build_advance_craft_quests() -> Res {
                     material_ids: Vec::new(),
                     extra_key: None,
                     variant_elem: None,
+                    bound: None,
                 },
             ) {
                 last_msg = message;
@@ -1248,7 +1270,8 @@ fn rc17_5a_08_empty_string_sentinel_defense_in_depth_gp_abode_shadow() -> Res {
                 target_id: Some("l181".to_owned()),
                 aux_id: None,
                 flag: Some(true),
-            },
+            use_treasury_copay: false,
+},
         ),
         "forbidden",
     );
@@ -1316,6 +1339,7 @@ fn rc17_5a_08_empty_string_sentinel_defense_in_depth_gp_abode_shadow() -> Res {
             auction_id: String::new(),
             lot_id: Some("lot_91".to_owned()),
             bid_lt: Some(300.0),
+            watch: None,
         },
     ));
     assert_eq!(

@@ -19,13 +19,22 @@ import {
   prettySlug,
   resolveChannelSymbolId,
 } from "./fight_dashboard_data.js";
+import { HitBreakdownPanel } from "./HitBreakdownPanel.js";
 import { trFight } from "./fight_l10n.js";
 import { formatFightLogEntryText } from "./fight_screen_helpers.js";
 import { FIGHT_LOG_MODE_TOGGLE_EVENT } from "./use_fight_playback.js";
 
+export interface FightLogArtFilter {
+  readonly side: "A" | "B";
+  readonly artId: string;
+  readonly label: string;
+}
+
 export interface FightLogDrawerProps {
   readonly playback: FightPlaybackView | null;
   readonly tMs: number;
+  readonly artFilter?: FightLogArtFilter | null;
+  readonly onClearArtFilter?: () => void;
   readonly onSeekMs: (ms: number) => void;
   readonly onClose: () => void;
 }
@@ -119,10 +128,19 @@ function LogRowEventIcon({ row }: { readonly row: LogRowDto }) {
   return <InlineSymbol id={resolveLogRowSymbolId(row)} size={14} style={{ verticalAlign: "middle" }} />;
 }
 
-export function FightLogDrawer({ playback, tMs, onSeekMs, onClose }: FightLogDrawerProps) {
+export function FightLogDrawer({
+  playback,
+  tMs,
+  artFilter = null,
+  onClearArtFilter,
+  onSeekMs,
+  onClose,
+}: FightLogDrawerProps) {
   const lang = useWindowLocale();
   const [category, setCategory] = useState<LogCategory>("all");
-  const [summaryMode, setSummaryMode] = useState(false);
+  // v1 parity (`fight_screen.gd:182`): default Fight Log to Summary mode (`true`).
+  const [summaryMode, setSummaryMode] = useState(true);
+  const [selectedBreakdownRow, setSelectedBreakdownRow] = useState<LogRowDto | null>(null);
   const [talismansExpanded, setTalismansExpanded] = useState(false);
 
   useEffect(() => {
@@ -136,8 +154,17 @@ export function FightLogDrawer({ playback, tMs, onSeekMs, onClose }: FightLogDra
     [playback],
   );
   const rows = useMemo(
-    () => nonPulseRows.filter((r) => matchesLogCategory(r, category) && (!summaryMode || isSummaryRow(r))),
-    [category, nonPulseRows, summaryMode],
+    () =>
+      nonPulseRows.filter((r) => {
+        if (!matchesLogCategory(r, category)) return false;
+        if (artFilter !== null) {
+          const normArt = artFilter.artId.trim().toLowerCase();
+          if (r.side !== artFilter.side) return false;
+          return r.name.trim().toLowerCase() === normArt;
+        }
+        return !summaryMode || isSummaryRow(r);
+      }),
+    [artFilter, category, nonPulseRows, summaryMode],
   );
   const talismanEntries = useMemo(() => {
     const counts = new Map<string, { readonly label: string; readonly count: number }>();
@@ -232,6 +259,49 @@ export function FightLogDrawer({ playback, tMs, onSeekMs, onClose }: FightLogDra
             </button>
           </div>
 
+          {artFilter !== null && (
+            <div
+              data-testid="fight-log-art-filter-banner"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 8,
+                padding: "5px 10px",
+                borderBottom: "1px solid var(--ttd-brass-line)",
+                backgroundColor: "var(--ttd-row-paper-sel)",
+                color: "var(--ttd-ink-dark)",
+                fontSize: "var(--ttd-text-xs)",
+              }}
+            >
+              <span>
+                {trFight(lang, "Filtered to:", "Đang lọc theo:", "已筛选法术：")}{" "}
+                <strong>{artFilter.label}</strong> ({artFilter.side === "A" ? sideAName : sideBName})
+              </span>
+              {onClearArtFilter !== undefined && (
+                <button
+                  type="button"
+                  className="ttd-wood-btn"
+                  style={{ padding: "1px 7px", fontSize: "var(--ttd-text-xs)" }}
+                  data-testid="btn-fight-log-clear-art-filter"
+                  onClick={onClearArtFilter}
+                >
+                  {trFight(lang, "Clear Filter", "Bỏ Lọc", "清除筛选")}
+                </button>
+              )}
+            </div>
+          )}
+
+          {selectedBreakdownRow !== null && (
+            <HitBreakdownPanel
+              row={selectedBreakdownRow}
+              attackerName={selectedBreakdownRow.side === "A" ? sideAName : sideBName}
+              defenderName={selectedBreakdownRow.side === "A" ? sideBName : sideAName}
+              lang={lang}
+              onClose={() => setSelectedBreakdownRow(null)}
+            />
+          )}
+
           <div style={{ flex: 1, overflowY: "auto", padding: 8, display: "flex", flexDirection: "column", gap: 4 }}>
             {rows.length === 0 ? (
               <div style={{ padding: 12, color: "var(--ttd-ink-muted)", fontSize: "var(--ttd-text-compact)" }}>
@@ -266,7 +336,13 @@ export function FightLogDrawer({ playback, tMs, onSeekMs, onClose }: FightLogDra
                   <button
                     key={r.index}
                     type="button"
-                    onClick={() => onSeekMs(r.t_ms)}
+                    data-testid={`fight-log-row-${r.index}`}
+                    onClick={() => {
+                      onSeekMs(r.t_ms);
+                      if (isDmg || r.kind === "hit" || r.kind === "soul" || r.kind === "tick") {
+                        setSelectedBreakdownRow(r);
+                      }
+                    }}
                     style={{
                       display: "grid",
                       gridTemplateColumns: "46px 16px minmax(84px, 136px) 1fr auto",

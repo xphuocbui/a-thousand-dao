@@ -419,6 +419,12 @@ fn use_item_and_retreat_wake_prefs_use_real_data() -> Result<(), Box<dyn std::er
             wake_on_event: true,
             wake_on_season_cap: true,
             max_seasons: 16,
+            wake_quest_deadline: None,
+            wake_heart_demon: None,
+            wake_watched_auction: None,
+            wake_upkeep_shortfall: None,
+            wake_open_secret_realm: None,
+            wake_ripe_herb: None,
         },
     )?;
     assert_eq!(

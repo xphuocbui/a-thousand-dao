@@ -89,20 +89,20 @@ pub fn build_pending_modal_for(
     if let Some(first_offer) = session.pending_perk_offer.first() {
         let offers = expand_perk_offers(first_offer, &session.pending_perk_offer, gd);
         if !offers.is_empty() {
+            let resumed = first_offer.get("resumed").and_then(Value::as_bool) == Some(true)
+                || session.pending_perk_context.to_ascii_lowercase().contains("resum");
+            let prompt = if session.pending_perk_context.is_empty() {
+                lang.pick("Choose a destiny perk.", "Chọn một mệnh cách.", "选择一项命格。")
+                    .to_owned()
+            } else {
+                session.pending_perk_context.clone()
+            };
             return PendingModalView {
                 has_pending: true,
                 payload: PendingModalPayload::PerkPicker {
-                    prompt: if session.pending_perk_context.is_empty() {
-                        lang.pick(
-                            "Choose a destiny perk.",
-                            "Chọn một mệnh cách.",
-                            "选择一项命格。",
-                        )
-                        .to_owned()
-                    } else {
-                        session.pending_perk_context.clone()
-                    },
+                    prompt,
                     offers,
+                    resumed: Some(resumed),
                 },
             };
         }
@@ -203,6 +203,16 @@ pub fn build_pending_modal_for(
                     .collect()
             })
             .unwrap_or_default();
+        let chain_id = ["chain_id", "story_id", "chain"]
+            .iter()
+            .find_map(|k| localized.get(*k).and_then(Value::as_str).map(str::trim))
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
+        let speaker_id = ["speaker_id", "npc_id", "actor_id"]
+            .iter()
+            .find_map(|k| localized.get(*k).and_then(Value::as_str).map(str::trim))
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
         return PendingModalView {
             has_pending: true,
             payload: PendingModalPayload::Event {
@@ -210,6 +220,8 @@ pub fn build_pending_modal_for(
                 title,
                 body_markup,
                 choices,
+                chain_id,
+                speaker_id,
             },
         };
     }
@@ -233,6 +245,13 @@ pub fn build_pending_modal_for(
         let fight_id = json_str(Some(&session.pending_mercy), "fight_id")
             .or_else(|| json_str(Some(&session.pending_mercy), "reason"))
             .unwrap_or_else(|| "duel".to_owned());
+        let (effect_lines, target_close_ties) = super::lifecycle_extra::resolve_mercy_modal_extras(
+            &session.pending_mercy,
+            &opponent_id,
+            &session.player_id,
+            db,
+            lang,
+        );
         return PendingModalView {
             has_pending: true,
             payload: PendingModalPayload::Mercy {
@@ -240,6 +259,8 @@ pub fn build_pending_modal_for(
                 opponent_id,
                 opponent_name,
                 options: vec!["spare".to_owned(), "rob".to_owned(), "execute".to_owned()],
+                effect_lines: (!effect_lines.is_empty()).then_some(effect_lines),
+                target_close_ties: Some(target_close_ties),
             },
         };
     }

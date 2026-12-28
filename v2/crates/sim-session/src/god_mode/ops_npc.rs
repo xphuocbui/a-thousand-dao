@@ -32,6 +32,10 @@ pub(super) fn exec_npc_op(
     match args.op.trim() {
         "grant_stones" => op_grant_stones(host, args).map(GodOpOutcome::Applied),
         "drain_stones" => op_drain_stones(host, args),
+        "grant_dao_points" => ops_npc_trib::op_grant_dao_points(host, args).map(GodOpOutcome::Applied),
+        "grant_mastery_points" => {
+            ops_npc_trib::op_grant_mastery_points(host, args).map(GodOpOutcome::Applied)
+        }
         "spawn_item" => op_spawn_item(host, args).map(GodOpOutcome::Applied),
         "transfer_artifact" => op_transfer_artifact(host, args).map(GodOpOutcome::Applied),
         "advance_realm" => op_advance_realm(host, args),
@@ -403,52 +407,47 @@ fn op_transfer_artifact(
     Ok(format!("transferred {iid} to {pid}"))
 }
 
+fn parse_god_stage(text: Option<&str>) -> Option<i64> {
+    let raw = text?.trim();
+    if raw.is_empty() {
+        return None;
+    }
+    if let Ok(n) = raw.parse::<i64>() {
+        return Some(n.clamp(0, 3));
+    }
+    match raw.to_ascii_lowercase().as_str() {
+        "early" | "so_ky" | "sơ kỳ" | "initial" => Some(0),
+        "mid" | "middle" | "trung_ky" | "trung kỳ" => Some(1),
+        "late" | "hau_ky" | "hậu kỳ" => Some(2),
+        "peak" | "vien_man" | "viên mãn" | "dinh_phong" => Some(3),
+        _ => None,
+    }
+}
+
 fn op_advance_realm(
     host: &mut SimHost,
     args: &GodModeArgs<'_>,
 ) -> Result<GodOpOutcome, (&'static str, String)> {
     let pid = parse_living_person(host, args.target_id)?;
-    let max_realm = host
-        .game_data
-        .as_deref()
-        .map_or(4_i64, |gd| gd.realms.len().saturating_sub(1) as i64);
-    let cur_realm = host.db.people.get(pid).map_or(0, |p| p.realm_index);
-    let target_realm = args.amount.map_or((cur_realm + 1).min(max_realm), |r| {
-        (r.floor() as i64).clamp(0, max_realm)
-    });
-    let allow_downgrade = args.flag == Some(true);
-    // RC14-5B-14: reject silent realm downgrade unless explicit `allow_downgrade` flag is set.
-    if target_realm < cur_realm && !allow_downgrade {
-        return Err((
-            "realm_downgrade_not_allowed",
-            format!(
-                "Cannot downgrade {pid} from realm {cur_realm} to {target_realm} without allow_downgrade."
-            ),
-        ));
+    let max_realm = host.game_data.as_deref().map_or(4_i64, |gd| gd.realms.len().saturating_sub(1) as i64);
+    let (cur_realm, cur_stage) = host.db.people.get(pid).map_or((0, 0), |p| (p.realm_index, p.stage));
+    let target_realm = args.amount.map_or((cur_realm + 1).min(max_realm), |r| (r.floor() as i64).clamp(0, max_realm));
+    let parsed_stage = parse_god_stage(args.text);
+    let target_stage = parsed_stage.unwrap_or(0);
+    if target_realm < cur_realm && args.flag != Some(true) {
+        return Err(("realm_downgrade_not_allowed", format!("Cannot downgrade {pid} from realm {cur_realm} to {target_realm} without allow_downgrade.")));
     }
-    // RC16-5B-11: same-realm request is a clean no-op (no checkpoint eviction, no misleading event).
-    if target_realm == cur_realm {
-        return Ok(GodOpOutcome::NoOp(format!(
-            "{pid} is already at realm {cur_realm} (no-op)"
-        )));
+    if target_realm == cur_realm && (parsed_stage.is_none() || target_stage == cur_stage) {
+        return Ok(GodOpOutcome::NoOp(format!("{pid} is already at realm {cur_realm} (no-op)")));
     }
-    let first_lvl = host
-        .game_data
-        .as_deref()
-        .map_or(target_realm * 3 + 1, |gd| {
-            stage_first_level(gd, target_realm, 0)
-        });
+    let first_lvl = host.game_data.as_deref().map_or(target_realm * 3 + 1 + target_stage, |gd| stage_first_level(gd, target_realm, target_stage));
     let gd_arc = host.game_data.clone();
-    let is_demotion = target_realm < cur_realm;
-    let is_promotion = target_realm > cur_realm;
+    let is_demotion = target_realm < cur_realm || (target_realm == cur_realm && target_stage < cur_stage);
+    let is_promotion = target_realm > cur_realm || (target_realm == cur_realm && target_stage > cur_stage);
     if let Some(p) = host.db.people.get_mut(pid) {
         if is_promotion || is_demotion {
             let old_lv = p.level;
-            let new_lv = if is_demotion {
-                first_lvl
-            } else {
-                first_lvl.max(p.level)
-            };
+            let new_lv = if is_demotion { first_lvl } else { first_lvl.max(p.level) };
             let delta_pts = if is_demotion {
                 0
             } else if let Some(gd) = gd_arc.as_deref() {
@@ -457,13 +456,12 @@ fn op_advance_realm(
                 (target_realm - cur_realm).max(0) * 2
             };
             p.realm_index = target_realm;
-            p.stage = 0;
+            p.stage = target_stage;
             p.level = new_lv;
             p.level_peak = p.level_peak.max(p.level);
             p.tu_vi = 0.0;
             p.tree_points = Some(p.tree_points.unwrap_or(0) + delta_pts);
-            if is_promotion {
-                // RC14-5B-24: reset per-realm Sun That Never Sets cap on realm advance.
+            if target_realm > cur_realm {
                 p.sun_dao_tam_realm_gained = None;
             }
         }

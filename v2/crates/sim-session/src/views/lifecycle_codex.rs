@@ -12,6 +12,7 @@ use super::lifecycle_achievements::{
     AchievementEvalCtx, achievement_unlocked_with_ctx, origin_is_unlocked,
     persisted_achievement_ids,
 };
+use super::lifecycle_extra::codex_achievement_eligibility;
 use super::{json_str, len_u32, resolve_person_id};
 
 /// Builds live [`CodexStateView`] exposing ALL 10 books from `gd.meta_codex`, real discovery
@@ -103,14 +104,45 @@ pub fn build_codex_state_with_locale(
                 summary: format!("{peak} · {ending}"),
                 state: "known".to_owned(),
             });
+            let life_age = val.get("age").and_then(Value::as_f64).unwrap_or(0.0);
+            let cause = json_str(Some(val), "death_cause").or_else(|| json_str(Some(val), "cause"));
+            let epitaph = json_str(Some(val), "epitaph");
+            let realm_index = val
+                .get("realm_index")
+                .or_else(|| val.get("peak_realm_index"))
+                .and_then(Value::as_i64)
+                .map(|r| r as i32);
+            let mode = json_str(Some(val), "mode")
+                .or_else(|| json_str(Some(val), "playthrough_mode"));
+            let karma_earned = val
+                .get("karma_earned")
+                .or_else(|| val.get("karma"))
+                .and_then(Value::as_i64)
+                .map(|k| k as i32);
+            let achievements_earned = val
+                .get("achievements_earned")
+                .and_then(Value::as_u64)
+                .map(|n| n as u32)
+                .or_else(|| {
+                    val.get("achievements")
+                        .and_then(Value::as_array)
+                        .map(|a| len_u32(a.len()))
+                });
             PastLifeDto {
                 life_number: (idx + 1) as u32,
                 name,
                 origin_id: json_str(Some(val), "origin")
                     .unwrap_or_else(|| if is_lineage { "lineage" } else { "wanderer" }.to_owned()),
                 peak_realm: peak,
-                years_lived: val.get("age").and_then(Value::as_f64).unwrap_or(0.0),
+                years_lived: life_age,
                 ending,
+                realm_index,
+                mode,
+                age: Some(life_age),
+                karma_earned,
+                achievements_earned,
+                cause,
+                epitaph,
             }
         })
         .collect();
@@ -141,10 +173,27 @@ pub fn build_codex_state_with_locale(
                 // compatibility while `achievement_rows[].name` carries localized titles (`RC17-5C-07`).
                 achievements.push(a.name.clone());
             }
+            let loc_desc = d
+                .l10n_str(locale, "meta_achievements", &a.id, "desc")
+                .unwrap_or(a.desc.as_str())
+                .to_owned();
+            let earned_meta = unlocked.then(|| {
+                player
+                    .and_then(|p| p.extras.get("achievements_meta"))
+                    .or_else(|| session.knowledge.get("achievements_meta"))
+                    .and_then(|m| m.get(&a.id))
+                    .and_then(Value::as_str)
+                    .map(str::to_owned)
+            }).flatten();
             achievement_rows.push(CodexAchievementDto {
                 id: a.id.clone(),
                 name: loc_name,
                 unlocked,
+                category: (!a.category.is_empty()).then(|| a.category.clone()),
+                desc: (!loc_desc.is_empty()).then_some(loc_desc),
+                earned_meta,
+                requires_one_life: Some(a.one_life),
+                requires_tribulation: Some(a.requires_tribulation),
             });
         }
     }
@@ -167,6 +216,11 @@ pub fn build_codex_state_with_locale(
     let total_count = len_u32(entries.len());
     let discovered_count = len_u32(entries.iter().filter(|e| e.state != "unknown").count());
 
+    let (eligibility_ok, eligibility_reasons) = codex_achievement_eligibility(player, session, db);
+    let karma_total = session
+        .karma
+        .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
+
     CodexStateView {
         books,
         discovered_count,
@@ -177,6 +231,10 @@ pub fn build_codex_state_with_locale(
         past_lives,
         achievements_total,
         achievement_rows,
+        karma_total: Some(karma_total),
+        playthrough_mode: Some(session.playthrough_mode.clone()),
+        eligibility_ok: Some(eligibility_ok),
+        eligibility_reasons: (!eligibility_reasons.is_empty()).then_some(eligibility_reasons),
     }
 }
 

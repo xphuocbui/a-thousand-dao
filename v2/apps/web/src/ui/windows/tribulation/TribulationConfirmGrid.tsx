@@ -1,18 +1,20 @@
 /**
- * v1 Tribulation Attempt Confirmation Body (`V19` TR-04, TR-05, TR-06):
+ * v1 Tribulation Attempt Confirmation Body (`V19` TR-04..TR-06, Wave 25c parity):
  * - Crimson `HIGH-STAKES WARNING — HEAVENLY TRIBULATION` banner
  * - 2x2 Matte Parchment Grid:
- *   1. `PRE-FLIGHT LOADOUT CHECK (NO-HEAL RULE)`
+ *   1. `PRE-FLIGHT LOADOUT CHECK (NO-HEAL RULE)` — itemized `suppressed_heal_sources` + sanctuary rest-pulse bonus
  *   2. `TRIBULATION OMEN CHECKLIST`
- *   3. `ATTEMPT & ODDS` (`PillRollChanceGauge` + prep controls)
- *   4. `YOUR SETUP (LOCKED ON CONFIRM)` (`StartingVitalityGauge` + defense talismans)
+ *   3. `ATTEMPT & ODDS` — `PillRollChanceGauge` w/ breakdown tooltip, `Tĩnh Thất Pavilion`, `Hộ Pháp Protector`, post-fail Heart Demon/burn-life rows
+ *   4. `YOUR SETUP (LOCKED ON CONFIRM)` — true `Starting Vitality` HP ratio (NEVER `100 - dan_doc`), Formation, Ground Tags, Slotted Arts, Prepared Talismans, Phù Bảo carry-over
+ * - Optional `AscensionSanctuaryCard` for peak realm / sanctuary prep
  * - `TRIBULATION BOSS POOL` inset (strictly respects AC-TK-80 `bossRevealed` secrecy)
  */
 
 import type { ReactNode } from "react";
-import type { CharacterView, TalismanItemDto, TribulationDetailView } from "@ttd/bridge-types";
+import type { CharacterView, TalismanDetailView, TalismanItemDto, TribulationDetailView } from "@ttd/bridge-types";
 import {
   PILL_BADGE_STYLE,
+  formatLt,
   formatNum,
   formatRealm,
   uiText,
@@ -20,11 +22,27 @@ import {
 } from "../../components/index.js";
 import { FILIGREE_RULE_STYLE } from "../../components/panel_styles.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
+import { SYM_FORMATION_ICON, artIconUrl } from "../fight/fight_dashboard_data.js";
+import { TribulationAscensionCard } from "./TribulationAscensionCard.js";
+import { TribulationBossPoolCard } from "./TribulationBossPoolCard.js";
 import { TRIBULATION_BADGE_ICON } from "./tribulation_helpers.js";
+import {
+  collectSuppressedHealSources,
+  computeTribulationOddsDetails,
+  resolveStartingVitalityPct,
+  type ExtendedTribulationDetailView,
+  type SuppressedHealSource,
+} from "./tribulation_logic.js";
 
 export interface TribulationConfirmGridProps {
   readonly data: TribulationDetailView;
   readonly charData: CharacterView | null;
+  readonly talismanDetail?: TalismanDetailView | null;
+  readonly abodeGrade?: number;
+  readonly abodeArrayLevel?: number;
+  readonly useTalisman?: boolean;
+  readonly burnLife?: boolean;
+  readonly isPeakRealm?: boolean;
   readonly isHeavenlyTribulation: boolean;
   readonly bossRevealed: boolean;
   readonly bossPortraitUrl: string;
@@ -48,10 +66,27 @@ const CARD_HEADER_STYLE = {
   letterSpacing: "0.04em",
 };
 
-/** v1 Crimson High-Stakes Warning + 2x2 Confirmation Grid + Boss Pool inset. */
+function suppressedCategoryLabel(cat: SuppressedHealSource["category"], lang: UiLang): string {
+  switch (cat) {
+    case "pill": return uiText(lang, "Pill", "Đan", "丹药");
+    case "stat": return uiText(lang, "Stat", "Chỉ số", "属性");
+    case "trait": return uiText(lang, "Trait", "Đặc tính", "特性");
+    case "gear": return uiText(lang, "Gear", "Trang bị", "法宝");
+    case "abode": return uiText(lang, "Abode", "Động phủ", "洞府");
+    default: return uiText(lang, "Art", "Pháp thuật", "术法");
+  }
+}
+
+/** v1 Crimson High-Stakes Warning + 2x2 Confirmation Grid + Ascension Sanctuary + Boss Pool inset. */
 export function TribulationConfirmGrid({
   data,
   charData,
+  talismanDetail = null,
+  abodeGrade = 0,
+  abodeArrayLevel = 0,
+  useTalisman = false,
+  burnLife = false,
+  isPeakRealm = false,
   isHeavenlyTribulation,
   bossRevealed,
   bossPortraitUrl,
@@ -62,24 +97,64 @@ export function TribulationConfirmGrid({
   prepControlsSlot,
   lang,
 }: TribulationConfirmGridProps) {
-  const survivalPct = Math.round(data.survival_estimate * 100);
+  const extData = data as ExtendedTribulationDetailView;
+  const odds = computeTribulationOddsDetails(extData, charData, {
+    useTalisman,
+    burnLife,
+    abodeGrade,
+    abodeArrayLevel,
+  });
+  const displayOddsPct = burnLife && data.burn_life_available ? odds.burnLifeCombinedPct : odds.effectiveChancePct;
   const oddsToneBg =
-    survivalPct >= 70
+    displayOddsPct >= 70
       ? "var(--ttd-odds-high-bg)"
-      : survivalPct >= 45
+      : displayOddsPct >= 45
         ? "var(--ttd-odds-mid-bg)"
         : "var(--ttd-odds-low-bg)";
   const oddsToneFg =
-    survivalPct >= 70
+    displayOddsPct >= 70
       ? "var(--ttd-odds-high-fg)"
-      : survivalPct >= 45
+      : displayOddsPct >= 45
         ? "var(--ttd-odds-mid-fg)"
         : "var(--ttd-odds-low-fg)";
 
-  const vitalityPct =
-    charData !== null
-      ? Math.max(10, Math.min(100, Math.round(100 - Math.max(0, charData.dan_doc))))
-      : 100;
+  // CRITICAL FIX: Read actual pre-breakthrough HP vitality ratio (NEVER `100 - charData.dan_doc`).
+  const vitalityPct = resolveStartingVitalityPct(extData, charData);
+  const suppressedSources = collectSuppressedHealSources(extData, charData);
+  const baseRestPulses = typeof extData.base_rest_pulses === "number" ? extData.base_rest_pulses : isHeavenlyTribulation ? Math.max(1, data.strike_waves - 1) : 0;
+  const bonusRestPulses = typeof extData.bonus_rest_pulses === "number" ? extData.bonus_rest_pulses : (abodeGrade >= 3 || abodeArrayLevel >= 2 ? 1 : 0);
+  const totalRestPulses = typeof extData.rest_pulses === "number" ? extData.rest_pulses : baseRestPulses + bonusRestPulses;
+
+  const formationName = charData?.formation?.diagram_name?.trim() || uiText(lang, "Plain Row", "Hàng Ngang", "平排阵");
+  const groundTags: string[] = [...(extData.place_tags ?? [])];
+  if (isHeavenlyTribulation && !groundTags.some((t) => t.toLowerCase() === "tribulation")) {
+    groundTags.unshift("tribulation");
+  }
+  if (abodeArrayLevel > 0 && !groundTags.some((t) => t.toLowerCase() === "vein")) {
+    groundTags.push("vein");
+  }
+  const slottedArts = charData?.plain_arts ?? [];
+  const phuBaoItems = (talismanDetail?.talismans ?? []).filter((t) => t.is_phu_bao && !t.reserved && !t.consigned);
+  const activePhuBao = phuBaoItems.find((t) => t.charges > 0) ?? phuBaoItems[0] ?? null;
+  const phuBaoArmed = talismanDetail !== null ? !talismanDetail.phu_bao_safety_latch : false;
+
+  const oddsBreakdownTip = createTooltipTriggerProps<HTMLDivElement>({
+    entityKey: "ui:tribulation:odds-breakdown",
+    inlineFallback: buildInlineTooltip(
+      "ui:tribulation:odds-breakdown",
+      uiText(lang, "Breakthrough Odds Breakdown", "Chi Tiết Tỷ Lệ Đột Phá", "破境机率明细"),
+      odds.breakdownLines.join("\n"),
+      uiText(lang, `Effective: ${displayOddsPct.toFixed(1)}%`, `Hiệu lực: ${displayOddsPct.toFixed(1)}%`, `综合机率：${displayOddsPct.toFixed(1)}%`),
+    ),
+  });
+  const phuBaoTip = createTooltipTriggerProps<HTMLDivElement>({
+    entityKey: "ui:tribulation:phu-bao-carryover",
+    inlineFallback: buildInlineTooltip(
+      "ui:tribulation:phu-bao-carryover",
+      uiText(lang, "Tribulation Phù Bảo Carry-Over", "Phù Bảo Mang Theo Độ Kiếp", "渡劫符宝结余"),
+      uiText(lang, "Phù Bảo charges carry across all strike waves in this tribulation. SAFE keeps the seal locked until armed.", "Lượt dùng Phù Bảo giữ nguyên qua mọi đợt lôi kiếp. Chế độ AN TOÀN khóa không tự kích hoạt.", "符宝充能将跨所有雷劫波次承继。安全锁开启时不会自动消耗。"),
+    ),
+  });
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -136,32 +211,108 @@ export function TribulationConfirmGrid({
         <section className="ttd-v1-inset" style={{ padding: "8px 10px", display: "flex", flexDirection: "column", gap: 6 }}>
           <div style={CARD_HEADER_STYLE}>
             <span>{uiText(lang, "PRE-FLIGHT LOADOUT CHECK (NO-HEAL RULE)", "KIỂM TRA HÀNH TRANG (KHÔNG HỒI MÁU)", "渡劫前查验（禁疗规则）")}</span>
-            <span style={{ ...PILL_BADGE_STYLE, backgroundColor: oddsToneBg, color: oddsToneFg }}>
+            <span data-testid="tribulation-preflight-hp-pill" style={{ ...PILL_BADGE_STYLE, backgroundColor: oddsToneBg, color: oddsToneFg }}>
               {vitalityPct}% HP
             </span>
           </div>
           <hr style={FILIGREE_RULE_STYLE} />
-          <div style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-dark)", display: "flex", flexDirection: "column", gap: 4 }}>
-            <div>
-              {uiText(
-                lang,
-                "HP carries directly from wave to wave — bring defense talismans and reliable damage mitigation before confirming.",
-                "Sinh lực giữ nguyên giữa các đợt sét — hãy mang theo phù hộ thân và công pháp phòng ngự trước khi xác nhận.",
-                "各波天雷间气血直接承继——请备齐护身符箓与减伤功法后再行启阵。",
-              )}
-            </div>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              <span style={PILL_BADGE_STYLE}>
+          <div style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-dark)", display: "flex", flexDirection: "column", gap: 6 }}>
+            {suppressedSources.length > 0 ? (
+              <div
+                data-testid="tribulation-suppressed-heal-box"
+                style={{
+                  padding: "6px 8px",
+                  borderRadius: 2,
+                  border: "1px solid var(--ttd-cinnabar)",
+                  backgroundColor: "var(--ttd-parchment-recess)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 4,
+                }}
+              >
+                <strong style={{ color: "var(--ttd-cinnabar)", fontSize: "var(--ttd-text-xs)" }}>
+                  {uiText(
+                    lang,
+                    `${suppressedSources.length} suppressed healing source(s) detected under no-heal rule:`,
+                    `Phát hiện ${suppressedSources.length} nguồn hồi máu bị vô hiệu hóa khi độ kiếp:`,
+                    `检测到 ${suppressedSources.length} 项治疗来源在禁疗规则下失效：`,
+                  )}
+                </strong>
+                {suppressedSources.map((src, idx) => {
+                  const srcTip = createTooltipTriggerProps<HTMLDivElement>({
+                    entityKey: `ui:tribulation:suppressed:${src.id}`,
+                    inlineFallback: buildInlineTooltip(
+                      `ui:tribulation:suppressed:${src.id}`,
+                      src.label,
+                      src.detail,
+                      suppressedCategoryLabel(src.category, lang),
+                    ),
+                  });
+                  return (
+                    <div
+                      key={src.id}
+                      tabIndex={0}
+                      data-testid={`tribulation-suppressed-source-${idx}`}
+                      style={{ display: "flex", alignItems: "center", gap: 6, cursor: "help" }}
+                      {...srcTip}
+                    >
+                      <span
+                        style={{
+                          ...PILL_BADGE_STYLE,
+                          backgroundColor: "var(--ttd-crimson-lacquer)",
+                          borderColor: "var(--ttd-brass-bright)",
+                          color: "var(--ttd-gold-tab)",
+                          fontSize: "var(--ttd-text-xs)",
+                        }}
+                      >
+                        {suppressedCategoryLabel(src.category, lang)}
+                      </span>
+                      <span>{src.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div data-testid="tribulation-no-heal-clean" style={{ color: "var(--ttd-jade)", fontWeight: 600 }}>
                 {uiText(
                   lang,
-                  `Defense Talismans: ${ownedDefTalismans.length}`,
-                  `Phù Hộ Thân: ${ownedDefTalismans.length}`,
-                  `护身符：${ownedDefTalismans.length}`,
+                  "✓ No wasted healing sources detected in current loadout.",
+                  "✓ Không phát hiện nguồn hồi máu lãng phí trong đội hình hiện tại.",
+                  "✓ 当前配置未检测到浪费的治疗来源。",
                 )}
-              </span>
-              <span style={PILL_BADGE_STYLE}>
-                {uiText(lang, `Phá Cảnh Phù: ${phaCanhCount}`, `Phá Cảnh Phù: ${phaCanhCount}`, `破境符：${phaCanhCount}`)}
-              </span>
+              </div>
+            )}
+
+            <div
+              data-testid="tribulation-rest-pulse-note"
+              style={{
+                padding: "5px 7px",
+                borderRadius: 2,
+                border: "1px solid var(--ttd-parchment-border)",
+                backgroundColor: "var(--ttd-parchment-base)",
+                fontSize: "var(--ttd-text-xs)",
+                color: "var(--ttd-ink-muted)",
+              }}
+            >
+              <div>
+                {uiText(
+                  lang,
+                  "HP carries wave-to-wave without healing. Qi recovers between waves via rest pulses:",
+                  "Sinh lực giữ nguyên giữa các đợt sét. Linh lực hồi phục giữa các đợt qua nhịp điều tức:",
+                  "各波雷劫间气血承继不回血，灵力于波间通过休整恢复：",
+                )}{" "}
+                <strong style={{ color: "var(--ttd-ink-dark)" }}>
+                  {totalRestPulses}
+                  {bonusRestPulses > 0
+                    ? ` (${baseRestPulses} + ${bonusRestPulses} ${uiText(lang, "Sanctuary", "Thánh Địa", "圣地")})`
+                    : ""}
+                </strong>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <span style={PILL_BADGE_STYLE}>{uiText(lang, `Defense Talismans: ${ownedDefTalismans.length}`, `Phù Hộ Thân: ${ownedDefTalismans.length}`, `护身符：${ownedDefTalismans.length}`)}</span>
+              <span style={PILL_BADGE_STYLE}>{uiText(lang, `Phá Cảnh Phù: ${phaCanhCount}`, `Phá Cảnh Phù: ${phaCanhCount}`, `破境符：${phaCanhCount}`)}</span>
             </div>
           </div>
         </section>
@@ -196,29 +347,59 @@ export function TribulationConfirmGrid({
         </section>
 
         {/* Quadrant 3: ATTEMPT & ODDS */}
-        <section className="ttd-v1-inset" style={{ padding: "8px 10px", display: "flex", flexDirection: "column", gap: 8 }}>
+        <section className="ttd-v1-inset" style={{ padding: "8px 10px", display: "flex", flexDirection: "column", gap: 7 }}>
           <div style={CARD_HEADER_STYLE}>
             <span>{uiText(lang, "ATTEMPT & ODDS", "XÁC SUẤT & ĐAN DƯỢC", "破境机率与筹备")}</span>
-            <span style={{ ...PILL_BADGE_STYLE, backgroundColor: oddsToneBg, color: oddsToneFg, fontWeight: 700 }}>
-              {formatNum(survivalPct, 0)}%
+            <span
+              tabIndex={0}
+              data-testid="tribulation-odds-badge"
+              style={{ ...PILL_BADGE_STYLE, backgroundColor: oddsToneBg, color: oddsToneFg, fontWeight: 700, cursor: "help" }}
+              {...oddsBreakdownTip}
+            >
+              {burnLife && data.burn_life_available
+                ? `${formatNum(odds.effectiveChancePct, 1)}% → ${formatNum(odds.burnLifeCombinedPct, 1)}%`
+                : `${formatNum(displayOddsPct, 1)}%`}
             </span>
           </div>
           <hr style={FILIGREE_RULE_STYLE} />
-          <div className="ttd-kit-bar-trough" style={{ height: 12 }}>
             <div
-              style={{
-                height: "100%",
-                width: `${Math.max(4, Math.min(100, survivalPct))}%`,
-                backgroundColor:
-                  survivalPct >= 70
-                    ? "var(--ttd-cult-bar-fill)"
-                    : survivalPct >= 45
-                      ? "var(--ttd-brass-bright)"
-                      : "var(--ttd-cinnabar)",
-                borderRadius: 2,
-              }}
-            />
+              tabIndex={0}
+              data-testid="tribulation-pill-roll-gauge"
+              className="ttd-kit-bar-trough"
+              style={{ height: 12, cursor: "help" }}
+              {...oddsBreakdownTip}
+            >
+              <div style={{ height: "100%", width: `${Math.max(4, Math.min(100, displayOddsPct))}%`, backgroundColor: displayOddsPct >= 70 ? "var(--ttd-cult-bar-fill)" : displayOddsPct >= 45 ? "var(--ttd-brass-bright)" : "var(--ttd-cinnabar)", borderRadius: 2 }} />
+            </div>
+
+          {/* Tĩnh Thất Pavilion / Hộ Pháp Protector / Post-Fail Heart Demon rows */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-dark)" }}>
+            {odds.pavilionAvailable && (
+              <div data-testid="tribulation-pavilion-row" style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
+                <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Tĩnh Thất Pavilion", "Tĩnh Thất", "静室庇护")}</span>
+                <strong style={{ color: odds.pavilionAffordable ? "var(--ttd-jade)" : "var(--ttd-cinnabar)" }}>
+                  {odds.pavilionLabel}
+                  {odds.pavilionFeeLt > 0 ? ` · ${formatLt(odds.pavilionFeeLt)}` : ""}
+                  {odds.pavilionBacklashReducePct > 0 ? ` · −${odds.pavilionBacklashReducePct}% Tâm Ma` : ""}
+                </strong>
+              </div>
+            )}
+            <div data-testid="tribulation-protector-row" style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
+              <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Hộ Pháp Protector", "Hộ Pháp", "护法守护")}</span>
+              <strong style={{ color: odds.protectorName !== null ? "var(--ttd-jade)" : "var(--ttd-ink-muted)" }}>
+                {odds.protectorName !== null
+                  ? `${odds.protectorName} (−${odds.protectorTuViSavePct}% Tu Vi · −${odds.protectorTamMaSavePct}% Tâm Ma · 0% odds Δ)`
+                  : uiText(lang, "None assigned", "Chưa có Hộ Pháp", "暂无护法")}
+              </strong>
+            </div>
+            <div data-testid="tribulation-post-fail-row" style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
+              <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Post-Fail Backlash", "Phản Phệ Khi Thất Bại", "失败反噬")}</span>
+              <strong style={{ color: "var(--ttd-cinnabar)" }}>
+                {odds.backlashAfterFailPct}% ({uiText(lang, "Heart Demon", "Tâm Ma", "心魔")} +{odds.projectedFailTamMaGain} → {odds.projectedFailTamMa})
+              </strong>
+            </div>
           </div>
+
           {prepControlsSlot}
         </section>
 
@@ -234,18 +415,60 @@ export function TribulationConfirmGrid({
               <span style={{ color: "var(--ttd-ink-muted)" }}>
                 {uiText(lang, "Starting Vitality", "Sinh lực khởi đầu", "初始气血")}
               </span>
-              <strong>{vitalityPct}%</strong>
+              <strong data-testid="tribulation-starting-vitality-val">{vitalityPct}%</strong>
             </div>
             <div className="ttd-kit-bar-trough" style={{ height: 9 }}>
-              <div
-                style={{
-                  height: "100%",
-                  width: `${vitalityPct}%`,
-                  backgroundColor: "var(--ttd-cult-bar-fill)",
-                  borderRadius: 2,
-                }}
-              />
+              <div style={{ height: "100%", width: `${vitalityPct}%`, backgroundColor: vitalityPct >= 80 ? "var(--ttd-cult-bar-fill)" : vitalityPct >= 50 ? "var(--ttd-brass-bright)" : "var(--ttd-cinnabar)", borderRadius: 2 }} />
             </div>
+
+            <div data-testid="tribulation-setup-formation" style={{ display: "flex", justifyContent: "space-between", gap: 6, fontSize: "var(--ttd-text-xs)" }}>
+              <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Formation", "Trận pháp", "阵法")}</span>
+              <strong>{formationName}</strong>
+            </div>
+
+            <div data-testid="tribulation-setup-ground-tags" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, flexWrap: "wrap", fontSize: "var(--ttd-text-xs)" }}>
+              <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Ground Tags", "Địa thế", "地脉标签")}</span>
+              <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                {groundTags.length > 0 ? (
+                  groundTags.map((tg) => (
+                    <span key={tg} style={PILL_BADGE_STYLE}>
+                      {tg}
+                    </span>
+                  ))
+                ) : (
+                  <span style={{ color: "var(--ttd-ink-muted)" }}>—</span>
+                )}
+              </div>
+            </div>
+
+            <div data-testid="tribulation-setup-slotted-arts" style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: "var(--ttd-text-xs)" }}>
+              <span style={{ color: "var(--ttd-ink-muted)" }}>
+                {uiText(lang, `Slotted Arts (${slottedArts.length})`, `Pháp Thuật Gắn Sẵn (${slottedArts.length})`, `已装配术法（${slottedArts.length}）`)}
+              </span>
+              <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                {slottedArts.length > 0 ? (
+                  slottedArts.map((art) => (
+                    <span key={art.art_id} style={{ ...PILL_BADGE_STYLE, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      <img
+                        src={artIconUrl(art.art_id)}
+                        alt=""
+                        aria-hidden="true"
+                        width={14}
+                        height={14}
+                        style={{ borderRadius: 2, objectFit: "cover" }}
+                        onError={(ev) => { ev.currentTarget.src = SYM_FORMATION_ICON; }}
+                      />
+                      <span>{art.name}</span>
+                    </span>
+                  ))
+                ) : (
+                  <span style={{ color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>
+                    {uiText(lang, "None slotted.", "Chưa gắn pháp thuật.", "未装配术法。")}
+                  </span>
+                )}
+              </div>
+            </div>
+
             <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginTop: 2 }}>
               {ownedDefTalismans.length > 0 ? (
                 ownedDefTalismans.slice(0, 6).map((t) => (
@@ -254,99 +477,50 @@ export function TribulationConfirmGrid({
                   </span>
                 ))
               ) : (
-                <span style={{ color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>
+                <span style={{ color: "var(--ttd-ink-muted)", fontStyle: "italic", fontSize: "var(--ttd-text-xs)" }}>
                   {uiText(lang, "No prepared defense talismans.", "Chưa có phù hộ thân nào.", "未备护身符箓。")}
                 </span>
               )}
+            </div>
+
+            <div
+              tabIndex={0}
+              data-testid="tribulation-setup-phu-bao"
+              style={{ display: "flex", justifyContent: "space-between", gap: 6, fontSize: "var(--ttd-text-xs)", cursor: "help" }}
+              {...phuBaoTip}
+            >
+              <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Phù Bảo Carry-Over", "Phù Bảo Mang Theo", "符宝承继")}</span>
+              <strong style={{ color: activePhuBao !== null && phuBaoArmed ? "var(--ttd-ink-gilt)" : "var(--ttd-ink-dark)" }}>
+                {activePhuBao !== null
+                  ? `${activePhuBao.charges}/${Math.max(1, activePhuBao.max_charges)} · ${phuBaoArmed ? uiText(lang, "ARMED", "SẴN SÀNG", "已解锁") : uiText(lang, "SAFE", "AN TOÀN", "安全锁")}`
+                  : uiText(lang, "None slotted", "Không có", "未装配")}
+              </strong>
             </div>
           </div>
         </section>
       </div>
 
+      {/* Ascension Sanctuary Card (peak realm or sanctuary-eligible) */}
+      {(isPeakRealm || abodeGrade >= 2 || typeof extData.sanctuary_prep_mult === "number") && (
+        <TribulationAscensionCard
+          data={extData}
+          abodeGrade={abodeGrade}
+          abodeArrayLevel={abodeArrayLevel}
+          playerBalanceLt={charData?.balance_lt ?? 0}
+          lang={lang}
+        />
+      )}
+
       {/* TRIBULATION BOSS POOL inset (TR-06 — respects AC-TK-80 boss secrecy) */}
-      <section
-        data-testid="tribulation-boss-pool"
-        tabIndex={0}
-        className="ttd-v1-inset"
-        style={{ padding: "8px 10px", display: "flex", flexDirection: "column", gap: 8 }}
-        {...createTooltipTriggerProps<HTMLElement>({
-          entityKey: `ui:tribulation:boss:${data.boss_id || "sealed"}`,
-          inlineFallback: buildInlineTooltip(
-            `ui:tribulation:boss:${data.boss_id || "sealed"}`,
-            isHeavenlyTribulation ? data.boss_name : uiText(lang, "Major Realm Breakthrough", "Đột Phá Đại Cảnh Giới", "大境界突破"),
-            bossRevealed
-              ? uiText(lang, "Manifested guardian for this tribulation cycle.", "Thủ lĩnh thiên kiếp đã hiển lộ trong kỳ này.", "此劫镇守灵尊已然显形。")
-              : uiText(lang, "Guardian identity stays sealed until attempt confirmation.", "Thủ lĩnh thiên kiếp được phong ấn tới khi xác nhận.", "具体灵尊于启阵前方才揭晓。"),
-          ),
-        })}
-      >
-        <div style={CARD_HEADER_STYLE}>
-          <span>{uiText(lang, "TRIBULATION BOSS POOL", "THIÊN KIẾP THỦ LĨNH", "天劫镇守灵尊")}</span>
-          <span style={PILL_BADGE_STYLE}>
-            {bossRevealed
-              ? uiText(lang, "Manifested", "Đã Hiện Hình", "已显形")
-              : uiText(lang, "Draw Sealed Until Confirm", "Ẩn Cho Tới Khi Xác Nhận", "启阵前方显真身")}
-          </span>
-        </div>
-        <hr style={FILIGREE_RULE_STYLE} />
-        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-            <div
-              style={{
-                width: 68,
-                height: 68,
-                borderRadius: 3,
-                overflow: "hidden",
-                border: "2px solid var(--ttd-brass-bright)",
-                backgroundColor: "var(--ttd-lacquer-header)",
-              }}
-            >
-              <img
-                src={bossPortraitUrl}
-                alt={data.boss_name}
-                style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", display: "block" }}
-              />
-            </div>
-            {bossRevealed && (
-              <button
-                type="button"
-                className="ttd-wood-btn"
-                style={{ fontSize: "var(--ttd-text-xs)", padding: "2px 6px" }}
-                onClick={onTogglePhase2}
-              >
-                {phase2Preview
-                  ? uiText(lang, "Phase 1 Form", "Hình Thái 1", "一阶形态")
-                  : uiText(lang, "Phase 2 Wrath", "Hình Thái 2", "二阶狂怒")}
-              </button>
-            )}
-          </div>
-          <div style={{ flex: 1, minWidth: 220, display: "flex", flexDirection: "column", gap: 3 }}>
-            <strong
-              data-testid="tribulation-boss-name"
-              style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-large)", color: "var(--ttd-ink-link)" }}
-            >
-              {isHeavenlyTribulation
-                ? data.boss_name
-                : uiText(lang, "Major Realm Breakthrough (no heavenly boss)", "Đột phá đại cảnh giới (không có thiên kiếp)", "大境界突破（无天劫boss）")}
-            </strong>
-            <span style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)" }}>
-              {bossRevealed
-                ? uiText(
-                    lang,
-                    "Guardian spirit manifested for this tribulation cycle. Survive all strike waves to claim heavenly rewards.",
-                    "Lôi kiếp thủ lĩnh đã hiển lộ trong kỳ này. Vượt qua tất cả các đợt sét để lĩnh thưởng thiên địa.",
-                    "此劫镇守灵尊已然显形，撑过全部雷劫波次即可领取天地赐福。",
-                  )
-                : uiText(
-                    lang,
-                    "The exact guardian draw stays sealed until you confirm the attempt — prepare balanced elemental defenses.",
-                    "Thủ lĩnh thiên kiếp được phong ấn cho tới khi xác nhận độ kiếp — hãy chuẩn bị phòng ngự ngũ hành cân bằng.",
-                    "具体天劫灵尊于启阵前方才揭晓，请均衡备战五行防御。",
-                  )}
-            </span>
-          </div>
-        </div>
-      </section>
+      <TribulationBossPoolCard
+        data={data}
+        isHeavenlyTribulation={isHeavenlyTribulation}
+        bossRevealed={bossRevealed}
+        bossPortraitUrl={bossPortraitUrl}
+        phase2Preview={phase2Preview}
+        onTogglePhase2={onTogglePhase2}
+        lang={lang}
+      />
     </div>
   );
 }

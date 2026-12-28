@@ -7,7 +7,8 @@ use sim_data::{DataVal, ItemRecord};
 use sim_state::{Holder, MoneyCause};
 
 use crate::actions::sects::{
-    pavilion_diagram_terms, pick_sect_starter_companion, player_diplo_costs,
+    compute_treasury_copay_lt, pavilion_diagram_terms, pick_sect_starter_companion,
+    player_diplo_costs,
 };
 use crate::actions::{ActionCtx, ack, err, parse_sect_id};
 
@@ -102,12 +103,31 @@ pub(super) fn op_buy_sect_starter_companion(
             "Starter companion may only be claimed once per life.",
         );
     }
-    let cost = 50.0;
+    let bh_cfg = ctx
+        .game_data
+        .and_then(|gd| gd.sects_members.config.get("beast_hall"));
+    let min_standing = bh_cfg
+        .and_then(|c| c.get("min_standing"))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(10.0);
+    let skey = sim_world::sects::members::standing_key(sid, pid);
+    let cur_standing = ctx.db.standing.get(&skey).map_or(0.0, |s| s.standing);
+    if cur_standing + 1e-9 < min_standing {
+        return err(
+            "insufficient_standing",
+            format!("Beast Hall requires standing >= {min_standing:.0} (have {cur_standing:.0})."),
+        );
+    }
+    let cost = bh_cfg
+        .and_then(|c| c.get("price_lt").or_else(|| c.get("cost_lt")))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(144.0)
+        .max(1.0);
     let payer = ctx.holder_of(pid);
     if ctx.db.ledger.balance(&payer) < cost {
         return err(
             "insufficient_stones",
-            "insufficient stones for starter companion",
+            format!("Need {cost:.0} LT for starter companion."),
         );
     }
     if !crate::actions::can_alloc_table_ids(ctx.db, "items", 1) {
@@ -360,25 +380,40 @@ fn focus_track(word: &str) -> Option<&'static str> {
         "defense" | "war" => Some("military"),
         "expansion" => Some("holdings"),
         "economy" | "treasury" => Some("trade"),
-        "cultivation" => Some("institutions"),
+        "cultivation" | "recruitment" => Some("institutions"),
         _ => None,
     }
 }
 
-/// Keys `matches_pinned_work` can match: a track, a building kind, or `<province>:<kind>`.
+/// Keys `matches_pinned_work` can match: a track, `works:<sect>`, a building kind,
+/// `<province>:<kind>`, or `<province>:<kind>:<idx>`.
 fn is_sect_work_key(ctx: &ActionCtx<'_>, key: &str) -> bool {
     let is_kind = |k: &str| {
         ctx.game_data
             .is_some_and(|gd| gd.province_buildings.kinds.contains_key(&k.to_owned()))
+            || matches!(k, "hall" | "array" | "market" | "mine" | "farm" | "academy" | "wall" | "pavilion")
     };
     if sim_world::sects::economy::SECT_TRACKS.contains(&key) || is_kind(key) {
         return true;
     }
-    key.split_once([':', '|']).is_some_and(|(prov, kind)| {
-        is_kind(kind)
-            && sim_state::parse_prefixed_id::<sim_core::ProvinceId>("v", prov)
-                .is_some_and(|v| ctx.db.provinces.get(v).is_some())
-    })
+    if let Some(rest) = key.strip_prefix("works:") {
+        return !rest.is_empty() && parse_sect_id(rest).is_some_and(|s| ctx.db.sects.get(s).is_some());
+    }
+    let parts: Vec<&str> = key.split([':', '|']).collect();
+    match parts.as_slice() {
+        [prov, kind] => {
+            is_kind(kind)
+                && sim_state::parse_prefixed_id::<sim_core::ProvinceId>("v", prov)
+                    .is_some_and(|v| ctx.db.provinces.get(v).is_some())
+        }
+        [prov, kind, idx] => {
+            idx.parse::<usize>().is_ok()
+                && is_kind(kind)
+                && sim_state::parse_prefixed_id::<sim_core::ProvinceId>("v", prov)
+                    .is_some_and(|v| ctx.db.provinces.get(v).is_some())
+        }
+        _ => false,
+    }
 }
 
 fn require_elder_member(
@@ -419,9 +454,51 @@ fn shift_sect_attitude(db: &mut sim_state::WorldDb, sid: sim_core::SectId, key: 
     }
 }
 
+struct CopayPayReq<'a> {
+    pid: PersonId,
+    sid: sim_core::SectId,
+    recipient_sid: sim_core::SectId,
+    actor_rank: &'a str,
+    stone_cost: f64,
+    use_treasury_copay: bool,
+    cause_tag: &'a str,
+}
+
+fn pay_sect_lever_with_copay(
+    ctx: &mut ActionCtx<'_>,
+    req: &CopayPayReq<'_>,
+) -> Result<(f64, f64), Box<Reply>> {
+    let payer = ctx.holder_of(req.pid);
+    let copay_lt = if req.use_treasury_copay && req.stone_cost > 0.0 {
+        compute_treasury_copay_lt(ctx, req.sid, req.actor_rank, req.stone_cost)
+            .map_err(|(c, m)| Box::new(err(c, m)))?
+    } else {
+        0.0
+    };
+    let player_need = (req.stone_cost - copay_lt).max(0.0);
+    if ctx.db.ledger.balance(&payer) + 1e-9 < player_need {
+        return Err(Box::new(err("insufficient_stones", format!("Requires {player_need:.0} LT."))));
+    }
+    if copay_lt > 0.0 {
+        let c = MoneyCause::Moved("sect_treasury_copay".to_owned());
+        ctx.db.ledger.transfer(&Holder::Sect(req.sid), &Holder::Sect(req.recipient_sid), copay_lt, &c)
+            .map_err(|e| Box::new(err("ledger_error", e.to_string())))?;
+    }
+    if player_need > 0.0 {
+        let c = MoneyCause::Moved(req.cause_tag.to_owned());
+        ctx.db.ledger.transfer(&payer, &Holder::Sect(req.recipient_sid), player_need, &c)
+            .map_err(|e| Box::new(err("ledger_error", e.to_string())))?;
+    }
+    if copay_lt > 0.0 && let Some(sect) = ctx.db.sects.get_mut(req.sid) {
+        sect.extras.insert("last_treasury_copay_year".to_owned(), json!(ctx.year));
+    }
+    Ok((player_need, copay_lt))
+}
+
 pub(super) fn op_petition_thien_xu(
     pid: PersonId,
     aggressor_opt: Option<&str>,
+    use_treasury_copay: bool,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
     let (sid, actor_rank, actor_realm) = match require_elder_member(
@@ -515,80 +592,26 @@ pub(super) fn op_petition_thien_xu(
             "Thiên Xu Tông currently holds a truce with that sect.",
         );
     }
-    let pc = ctx.game_data.and_then(|gd| {
-        gd.sects_members
-            .config
-            .get("politics")?
-            .get("player_diplomacy")?
-            .get("levers")?
-            .get("petition_thien_xu")
-    });
-    let min_breach = pc
-        .and_then(|c| c.get("min_target_breach"))
-        .and_then(DataVal::as_f64)
-        .unwrap_or(1.5);
-    let breach_boost = pc
-        .and_then(|c| c.get("breach_boost"))
-        .and_then(DataVal::as_f64)
-        .unwrap_or(0.75);
-    let att_pen = pc
-        .and_then(|c| c.get("attitude_penalty"))
-        .and_then(DataVal::as_f64)
-        .unwrap_or(-10.0);
+    let pc = ctx.game_data.and_then(|gd| gd.sects_members.config.get("politics")?.get("player_diplomacy")?.get("levers")?.get("petition_thien_xu"));
+    let min_breach = pc.and_then(|c| c.get("min_target_breach")).and_then(DataVal::as_f64).unwrap_or(1.5);
+    let breach_boost = pc.and_then(|c| c.get("breach_boost")).and_then(DataVal::as_f64).unwrap_or(0.75);
+    let att_pen = pc.and_then(|c| c.get("attitude_penalty")).and_then(DataVal::as_f64).unwrap_or(-10.0);
     if t_br + 1e-9 < min_breach {
-        return err(
-            "insufficient_breach",
-            format!("Target compact breach ({t_br:.2}) is below {min_breach:.2}."),
-        );
+        return err("insufficient_breach", format!("Target compact breach ({t_br:.2}) is below {min_breach:.2}."));
     }
     let costs = player_diplo_costs(ctx.game_data, "petition_thien_xu", actor_realm, &actor_rank);
     let abs_s = ctx.abs_season();
-    let last_s = ctx
-        .db
-        .sects
-        .get(sid)
-        .and_then(|s| s.extras.get("last_petition_season"))
-        .and_then(Value::as_i64)
-        .unwrap_or(-999);
+    let last_s = ctx.db.sects.get(sid).and_then(|s| s.extras.get("last_petition_season")).and_then(Value::as_i64).unwrap_or(-999);
     if abs_s - last_s < costs.cooldown_seasons {
-        return err(
-            "cooldown",
-            format!(
-                "Must wait {} more season(s) before petitioning again.",
-                costs.cooldown_seasons - (abs_s - last_s)
-            ),
-        );
+        return err("cooldown", format!("Must wait {} more season(s) before petitioning again.", costs.cooldown_seasons - (abs_s - last_s)));
     }
     let skey = sim_world::sects::members::standing_key(sid, pid);
     let have_cp = ctx.db.standing.get(&skey).map_or(0.0, |s| s.contribution);
     if have_cp + 1e-9 < costs.contrib_cost {
-        return err(
-            "insufficient_contribution",
-            format!(
-                "Petitioning Thiên Xu Tông requires {:.0} contribution.",
-                costs.contrib_cost
-            ),
-        );
+        return err("insufficient_contribution", format!("Petitioning Thiên Xu Tông requires {:.0} contribution.", costs.contrib_cost));
     }
-    let payer = ctx.holder_of(pid);
-    if ctx.db.ledger.balance(&payer) + 1e-9 < costs.stone_cost {
-        return err(
-            "insufficient_stones",
-            format!(
-                "Petitioning Thiên Xu Tông requires {:.0} LT.",
-                costs.stone_cost
-            ),
-        );
-    }
-    if costs.stone_cost > 0.0
-        && let Err(e) = ctx.db.ledger.transfer(
-            &payer,
-            &Holder::Sect(keeper_sid),
-            costs.stone_cost,
-            &MoneyCause::Moved("petition_thien_xu".to_owned()),
-        )
-    {
-        return err("ledger_error", e.to_string());
+    if let Err(r) = pay_sect_lever_with_copay(ctx, &CopayPayReq { pid, sid, recipient_sid: keeper_sid, actor_rank: &actor_rank, stone_cost: costs.stone_cost, use_treasury_copay, cause_tag: "petition_thien_xu" }) {
+        return *r;
     }
     if costs.contrib_cost > 0.0
         && let Some(st) = ctx.db.standing.get_mut(&skey)
@@ -624,6 +647,7 @@ pub(super) fn op_sect_lever_vassal(
     pid: PersonId,
     target_id: Option<&str>,
     aux_id: Option<&str>,
+    use_treasury_copay: bool,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
     let (sid, actor_rank, actor_realm) =
@@ -681,42 +705,18 @@ pub(super) fn op_sect_lever_vassal(
         .max(0.0);
     let costs = player_diplo_costs(ctx.game_data, "vassal_decree", actor_realm, &actor_rank);
     let cd_key = "last_vassal_decree_season".to_owned();
-    let last_v = ctx
-        .db
-        .sects
-        .get(v_sid)
-        .and_then(|vs| vs.extras.get(&cd_key))
-        .and_then(Value::as_i64)
-        .unwrap_or(-999);
-    let last_lord = ctx
-        .db
-        .sects
-        .get(sid)
-        .and_then(|ls| ls.extras.get(&cd_key))
-        .and_then(Value::as_i64)
-        .unwrap_or(-999);
+    let last_v = ctx.db.sects.get(v_sid).and_then(|vs| vs.extras.get(&cd_key)).and_then(Value::as_i64).unwrap_or(-999);
+    let last_lord = ctx.db.sects.get(sid).and_then(|ls| ls.extras.get(&cd_key)).and_then(Value::as_i64).unwrap_or(-999);
     if abs_s - last_v.max(last_lord) < costs.cooldown_seasons {
-        return err(
-            "cooldown",
-            "This vassal lever is on cooldown until next year.",
-        );
+        return err("cooldown", "This vassal lever is on cooldown until next year.");
     }
     let msg = if action == "demand_tribute" {
-        let trib = (ctx.db.ledger.balance(&Holder::Sect(v_sid)).max(0.0) * press_frac)
-            .min(press_max)
-            .floor();
+        let trib = (ctx.db.ledger.balance(&Holder::Sect(v_sid)).max(0.0) * press_frac).min(press_max).floor();
         if trib <= 0.0 {
-            return err(
-                "empty_treasury",
-                "Vassal sect treasury has no spirit stones.",
-            );
+            return err("empty_treasury", "Vassal sect treasury has no spirit stones.");
         }
-        if let Err(e) = ctx.db.ledger.transfer(
-            &Holder::Sect(v_sid),
-            &Holder::Sect(sid),
-            trib,
-            &MoneyCause::Moved("vassal_tribute".to_owned()),
-        ) {
+        let cause = MoneyCause::Moved("vassal_tribute".to_owned());
+        if let Err(e) = ctx.db.ledger.transfer(&Holder::Sect(v_sid), &Holder::Sect(sid), trib, &cause) {
             return err("ledger_error", e.to_string());
         }
         if let Some(vs) = ctx.db.sects.get_mut(v_sid) {
@@ -728,44 +728,20 @@ pub(super) fn op_sect_lever_vassal(
         let skey = sim_world::sects::members::standing_key(sid, pid);
         let have_cp = ctx.db.standing.get(&skey).map_or(0.0, |s| s.contribution);
         if have_cp + 1e-9 < costs.contrib_cost {
-            return err(
-                "insufficient_contribution",
-                format!(
-                    "Soothing a vassal requires {:.0} contribution (have {have_cp:.0}).",
-                    costs.contrib_cost
-                ),
-            );
+            return err("insufficient_contribution", format!("Soothing a vassal requires {:.0} contribution (have {have_cp:.0}).", costs.contrib_cost));
         }
-        let payer = ctx.holder_of(pid);
-        if ctx.db.ledger.balance(&payer) + 1e-9 < costs.stone_cost {
-            return err(
-                "insufficient_stones",
-                format!("Soothing a vassal requires {:.0} LT.", costs.stone_cost),
-            );
-        }
-        if costs.stone_cost > 0.0
-            && let Err(e) = ctx.db.ledger.transfer(
-                &payer,
-                &Holder::Sect(v_sid),
-                costs.stone_cost,
-                &MoneyCause::Moved("vassal_decree_soothe".to_owned()),
-            )
-        {
-            return err("ledger_error", e.to_string());
-        }
-        if costs.contrib_cost > 0.0
-            && let Some(st) = ctx.db.standing.get_mut(&skey)
-        {
+        let (player_need, copay_lt) = match pay_sect_lever_with_copay(ctx, &CopayPayReq { pid, sid, recipient_sid: v_sid, actor_rank: &actor_rank, stone_cost: costs.stone_cost, use_treasury_copay, cause_tag: "vassal_decree_soothe" }) {
+            Ok(v) => v,
+            Err(r) => return *r,
+        };
+        if costs.contrib_cost > 0.0 && let Some(st) = ctx.db.standing.get_mut(&skey) {
             st.contribution = (st.contribution - costs.contrib_cost).max(0.0);
         }
         if let Some(vs) = ctx.db.sects.get_mut(v_sid) {
             vs.loyalty = Some((vs.loyalty.unwrap_or(50.0) + soothe_gain).clamp(0.0, 100.0));
             vs.extras.insert(cd_key.clone(), json!(abs_s));
         }
-        format!(
-            "reassured {v_sid} (paid {:.0} LT, {:.0} contrib)",
-            costs.stone_cost, costs.contrib_cost
-        )
+        format!("reassured {v_sid} (paid {player_need:.0} LT, copay {copay_lt:.0} LT, {:.0} contrib)", costs.contrib_cost)
     };
     if let Some(ls) = ctx.db.sects.get_mut(sid) {
         ls.extras.insert(cd_key, json!(abs_s));

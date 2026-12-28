@@ -16,6 +16,7 @@ import {
   type UiLang,
 } from "../components/index.js";
 import { parseHintChips, resolveWireChoiceId } from "./event_modal_helpers.js";
+import { buildInlineTooltip, createTooltipTriggerProps } from "../tooltip/use_tooltip_trigger.js";
 
 type EventPayload = Extract<PendingModalPayload, { readonly kind: "event" }>;
 type PerkPayload = Extract<PendingModalPayload, { readonly kind: "perk_picker" }>;
@@ -120,6 +121,21 @@ export function EventChoicesList({
         const classified = chips.map((chip) => ({ chip, kind: classifyHintChip(chip) }));
         const isSpecialBranch = classified.some((c) => c.kind === "special");
         const wireChoiceId = resolveWireChoiceId(ch.choice_id, idx);
+        const hintText = ch.hint ?? "";
+        const breakdownLines = [
+          hintText.trim().length > 0 ? `${uiText(lang, "Check breakdown", "Chi tiết kiểm tra", "检定明细")}: ${hintText}` : null,
+          isSpecialBranch ? uiText(lang, "Dao Way / Special affinity branch unlocked.", "Nhánh Đại Đạo / Đặc biệt được mở khóa.", "已解锁大道/特质专属分支。") : null,
+          ch.disabled ? uiText(lang, "Unavailable — requirements not met.", "Không khả dụng — chưa đủ điều kiện.", "当前不可选——未满足前置条件。") : uiText(lang, `Hotkey [${idx + 1}] · Click to resolve.`, `Phím tắt [${idx + 1}] · Nhấp để quyết định.`, `快捷键 [${idx + 1}] · 点击执行。`),
+        ].filter((s): s is string => s !== null);
+        const choiceTip = createTooltipTriggerProps<HTMLButtonElement>({
+          entityKey: `ui:event_choice:${payload.event_id}:${wireChoiceId}`,
+          inlineFallback: buildInlineTooltip(
+            `ui:event_choice:${payload.event_id}:${wireChoiceId}`,
+            ch.label,
+            breakdownLines.join("\n"),
+          ),
+          placement: "right",
+        });
 
         return (
           <button
@@ -127,6 +143,7 @@ export function EventChoicesList({
             type="button"
             className={ch.disabled ? "ttd-parchment-disabled" : "ttd-v1-inset"}
             disabled={busy || ch.disabled}
+            {...choiceTip}
             style={{
               width: "100%",
               textAlign: "left",
@@ -169,6 +186,15 @@ export function EventChoicesList({
             >
               {idx + 1}
             </span>
+            {isSpecialBranch && (
+              <span
+                className="ttd-kit-crest-socket"
+                style={{ width: 26, height: 26, flexShrink: 0 }}
+                data-testid={`event-choice-way-medallion-${wireChoiceId}`}
+              >
+                <img src="/assets/icons/ui/seal_way_mastered.png" alt="" width={16} height={16} style={{ objectFit: "contain" }} />
+              </span>
+            )}
             <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
               <span
                 style={{

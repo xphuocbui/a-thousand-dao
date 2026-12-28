@@ -5,10 +5,12 @@ import { MusicPlayerWidget } from "./audio/index.js";
 import { mountMapHost, type MapHostHandle } from "./render/map/map_host.js";
 import type { MapFloatingLabel } from "./render/map/map_labels.js";
 import { MapBottomBar } from "./ui/hud/MapBottomBar.js";
+import { MapActionBubbles } from "./ui/hud/MapActionBubbles.js";
 import { MapFloatingLabels } from "./ui/hud/MapFloatingLabels.js";
 import { MAP_LENS_OPTIONS, MapLensPopover } from "./ui/hud/MapLensPopover.js";
 import { PlayerPortraitDock } from "./ui/hud/PlayerPortraitDock.js";
 import { RightRailStack } from "./ui/hud/RightRailStack.js";
+import { TravelerClusterPopover } from "./ui/hud/TravelerClusterPopover.js";
 import { HudOverlaysMount } from "./ui/overlays/HudOverlaysMount.js";
 import { PROVINCE_PAGE_SIZE, ProvinceLedgerPanel } from "./ui/hud/ProvinceLedgerPanel.js";
 import { TopHudBar } from "./ui/hud/TopHudBar.js";
@@ -35,7 +37,11 @@ import { trUiText, type SupportedUiLocale } from "./l10n/index.js";
 import { withUpdatedTravelerScope } from "./ui/hud/world_session_types.js";
 import { closeAllWindowTooltips, configureWindowTooltipChain } from "./ui/components/WindowTooltipPortal.js";
 import { ShellWindowHosts } from "./ui/shell/ShellWindowHosts.js";
-import { resolveMapClickAction, resolveMapHoverLabel, resolveMapHoverTooltipKey } from "./ui/shell/map_click_router.js";
+import { resolveMapClickAction } from "./ui/shell/map_click_router.js";
+import {
+  INITIAL_STAGED_FOCUS, computePlayerActionBubbleContext, normalizeStagedFocusDetail,
+  resolveShellMapHover, routeMapActionBubbleClick, type ClusterPopoverState, type StagedFocusState,
+} from "./ui/shell/app_hud_wiring.js";
 import { computePanelDrawerWidthPx, UI_COMPACT_WIDTH } from "./ui/shell/ui_windows_config.js";
 import { createWindowHostState, currentWindowEntry, windowHostReducer } from "./ui/shell/window_host.js";
 import { TooltipLayer, type TooltipAnchor } from "./ui/tooltip/TooltipLayer.js";
@@ -69,7 +75,9 @@ export function App() {
   const [ledgerOpen, setLedgerOpen] = useState(devMode);
   const [showBorders, setShowBorders] = useState(true);
   const [showNames, setShowNames] = useState(false);
-  const [turnFocus, setTurnFocus] = useState("cultivate");
+  const [isNearZoom, setIsNearZoom] = useState(false);
+  const [stagedFocus, setStagedFocus] = useState<StagedFocusState>(INITIAL_STAGED_FOCUS);
+  const [clusterPopover, setClusterPopover] = useState<ClusterPopoverState | null>(null);
   const [observerRunning, setObserverRunning] = useState(false);
   const observerModeActive = session.observerModeActive;
   const [hoverLabel, setHoverLabel] = useState("");
@@ -82,18 +90,15 @@ export function App() {
   const [fullScreenState, dispatchFullScreen] = useReducer(fullScreenHostReducer, undefined, createFullScreenHostState);
   const bumpTooltip = useCallback(() => setTooltipVersion(tooltipChainRef.current.version), []);
   useTooltipChainBridge("map", tooltipChainRef, pointerHitRef, bumpTooltip);
-  const loadTooltip = useCallback(
-    async (key: string): Promise<TooltipView | null> =>
-      session.fetchTooltipDetail(key, () => {
-        const cached = session.getCachedTooltip(key);
-        if (cached !== null) {
-          tooltipChainRef.current.updateLevelContent(key, cached);
-          if (pointerHitRef.current.source === key) pointerHitRef.current = { ...pointerHitRef.current, content: cached };
-        }
-        bumpTooltip();
-      }),
-    [bumpTooltip, session.fetchTooltipDetail, session.getCachedTooltip],
-  );
+  const loadTooltip = useCallback(async (key: string): Promise<TooltipView | null> =>
+    session.fetchTooltipDetail(key, () => {
+      const cached = session.getCachedTooltip(key);
+      if (cached !== null) {
+        tooltipChainRef.current.updateLevelContent(key, cached);
+        if (pointerHitRef.current.source === key) pointerHitRef.current = { ...pointerHitRef.current, content: cached };
+      }
+      bumpTooltip();
+    }), [bumpTooltip, session.fetchTooltipDetail, session.getCachedTooltip]);
   useEffect(() => subscribeOsReducedMotion(setOsReducedMotion), []);
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -119,38 +124,28 @@ export function App() {
     return () => { document.documentElement.dataset.observerMode = "false"; };
   }, [observerModeActive]);
   useEffect(() => {
-    if (session.worldResetNonce > 0) {
-      startAbsSeasonRef.current = null;
-      setSeenNewsCount(null);
-      tooltipReqSeqRef.current += 1;
-      tooltipChainRef.current.closeAll();
-      closeAllWindowTooltips();
-      pointerHitRef.current = { level: -1, word: "", source: "", content: null };
-      bumpTooltip();
-      setSelectedProv({ id: 0, name: "" });
-      setHoverLabel("");
-      setLensMenuOpen(false);
-      session.closeOverlay("map_context");
-      mapHostRef.current?.resetWorldEffects();
-      dispatchWindow({ type: "reset" });
-      dispatchFullScreen({ type: "reset" });
-      setObserverRunning(false);
-    }
+    if (session.worldResetNonce <= 0) return;
+    startAbsSeasonRef.current = null; setSeenNewsCount(null); tooltipReqSeqRef.current += 1;
+    tooltipChainRef.current.closeAll(); closeAllWindowTooltips();
+    pointerHitRef.current = { level: -1, word: "", source: "", content: null }; bumpTooltip();
+    setSelectedProv({ id: 0, name: "" }); setHoverLabel(""); setLensMenuOpen(false);
+    setClusterPopover(null); setStagedFocus(INITIAL_STAGED_FOCUS); session.closeOverlay("map_context");
+    mapHostRef.current?.resetWorldEffects(); dispatchWindow({ type: "reset" }); dispatchFullScreen({ type: "reset" }); setObserverRunning(false);
   }, [bumpTooltip, session.closeOverlay, session.worldResetNonce]);
 
   const initialMapSyncRef = useRef({ reducedMotion: effectiveReducedMotion, colorblind: settings.colorblind, locale: activeLocale, mapSnapshot });
   initialMapSyncRef.current = { reducedMotion: effectiveReducedMotion, colorblind: settings.colorblind, locale: activeLocale, mapSnapshot };
-  const latestRef = useRef({ getCachedTooltip: session.getCachedTooltip, loadTooltip, bumpTooltip, observerModeActive, mapSnapshot, fullScreenLocked: false });
+  const latestRef = useRef({ getCachedTooltip: session.getCachedTooltip, loadTooltip, bumpTooltip, observerModeActive, mapSnapshot, activeLens, activeLocale, fullScreenLocked: false });
 
   useEffect(() => {
-    latestRef.current = { getCachedTooltip: session.getCachedTooltip, loadTooltip, bumpTooltip, observerModeActive, mapSnapshot, fullScreenLocked: isFullScreenLocked(fullScreenState) };
+    latestRef.current = { getCachedTooltip: session.getCachedTooltip, loadTooltip, bumpTooltip, observerModeActive, mapSnapshot, activeLens, activeLocale, fullScreenLocked: isFullScreenLocked(fullScreenState) };
     tooltipChainRef.current.resolve = (key: string) => {
       const cached = session.getCachedTooltip(key);
       if (cached !== null) return cached;
       void loadTooltip(key);
       return makePlaceholderTip(key);
     };
-  }, [bumpTooltip, fullScreenState, loadTooltip, mapSnapshot, observerModeActive, session.getCachedTooltip]);
+  }, [activeLens, activeLocale, bumpTooltip, fullScreenState, loadTooltip, mapSnapshot, observerModeActive, session.getCachedTooltip]);
 
   const mapContextOpen = session.activeOverlays.some((o) => o.id === "map_context");
   const mapContextOpenRef = useRef(mapContextOpen);
@@ -192,14 +187,17 @@ export function App() {
             if (pointerHitRef.current.level < 0) pointerHitRef.current = { level: -1, word: "", source: "", content: null };
             return;
           }
-          setHoverLabel(resolveMapHoverLabel(ev));
+          const hovered = resolveShellMapHover({
+            ev, lens: latestRef.current.activeLens, pxPerTile: mapHostRef.current?.mapScene.info().pxPerTile,
+            snapshot: latestRef.current.mapSnapshot, locale: latestRef.current.activeLocale,
+            getCachedTooltip: latestRef.current.getCachedTooltip,
+          });
+          setHoverLabel(hovered.label);
           if (mapContextOpenRef.current) return;
-          const key = resolveMapHoverTooltipKey(ev);
-          if (pointerHitRef.current.level < 0 && key !== null) {
-            const cached = latestRef.current.getCachedTooltip(key);
+          if (pointerHitRef.current.level < 0 && hovered.key !== null) {
             if (!tooltipChainRef.current.isLocked()) setTooltipAnchor({ x: ev.screenX, y: ev.screenY });
-            pointerHitRef.current = { level: -1, word: "", source: key, content: cached ?? makePlaceholderTip(key) };
-            if (cached === null) void latestRef.current.loadTooltip(key);
+            pointerHitRef.current = { level: -1, word: "", source: hovered.key, content: hovered.tip ?? makePlaceholderTip(hovered.key) };
+            if (!hovered.synthetic && hovered.tip === null) void latestRef.current.loadTooltip(hovered.key);
           }
         },
         onProvinceClick: (ev) => {
@@ -213,6 +211,11 @@ export function App() {
           latestRef.current.bumpTooltip();
           if (ev.provinceId > 0) setSelectedProv({ id: ev.provinceId, name: ev.name });
           if (latestRef.current.fullScreenLocked) return;
+          if (action.kind === "traveler_cluster") {
+            setClusterPopover({ cluster: action.traveler, x: action.screenX, y: action.screenY });
+            return;
+          }
+          setClusterPopover(null);
           if (action.kind === "window") {
             if (action.windowKind === "provinces" && ev.provinceId > 0) mapHostRef.current?.setSelectedProvince(ev.provinceId);
             navigateToWindow(action.windowKind, action.subject, action.section);
@@ -222,6 +225,8 @@ export function App() {
         },
         onNavigationStarted: () => {
           if (tooltipChainRef.current.isOpen()) { tooltipChainRef.current.closeAll(); latestRef.current.bumpTooltip(); }
+          setClusterPopover(null);
+          setIsNearZoom((mapHostRef.current?.mapScene.info().pxPerTile ?? 0) >= 6.0);
         },
         onLabelsUpdate: (labels) => setMapLabels(labels),
       },
@@ -238,28 +243,15 @@ export function App() {
     };
   }, []);
 
-  useEffect(() => {
-    mapHostRef.current?.setReducedMotion(effectiveReducedMotion);
-    mapHostRef.current?.setColorblind(settings.colorblind);
-  }, [effectiveReducedMotion, settings.colorblind]);
+  useEffect(() => { mapHostRef.current?.setReducedMotion(effectiveReducedMotion); mapHostRef.current?.setColorblind(settings.colorblind); }, [effectiveReducedMotion, settings.colorblind]);
   useEffect(() => { mapHostRef.current?.setLocale(activeLocale); }, [activeLocale]);
   useEffect(() => { mapHostRef.current?.setSnapshot(mapSnapshot); }, [mapSnapshot]);
-  useEffect(() => {
-    mapHostRef.current?.setLoopPaused(fullScreenState.visible);
-    if (fullScreenState.visible) setLensMenuOpen(false);
-  }, [fullScreenState.visible]);
+  useEffect(() => { mapHostRef.current?.setLoopPaused(fullScreenState.visible); if (fullScreenState.visible) setLensMenuOpen(false); }, [fullScreenState.visible]);
   useEffect(() => observeMapBottomBarMargin((px) => mapHostRef.current?.setBottomSafeMargin(px)), []);
-  useEffect(
-    () =>
-      startDesktopSteamRuntime({
-        onOverlayActive: () => setObserverRunning(false),
-        getAchievements: () =>
-          fetchWindowView<Extract<WireReply, { kind: "codex_state" }>>({ kind: "codex_state" })
-            .then((v) => extractUnlockedAchievementIds(v))
-            .catch(() => []),
-      }),
-    [],
-  );
+  useEffect(() => startDesktopSteamRuntime({
+    onOverlayActive: () => setObserverRunning(false),
+    getAchievements: () => fetchWindowView<Extract<WireReply, { kind: "codex_state" }>>({ kind: "codex_state" }).then((v) => extractUnlockedAchievementIds(v)).catch(() => []),
+  }), []);
   useEffect(() => { if (settings.borders !== undefined) setShowBorders(settings.borders); }, [settings.borders]);
   useEffect(() => { if (settings.outliner_open !== undefined) setOutlinerOpen(settings.outliner_open); }, [settings.outliner_open]);
   useEffect(() => { mapHostRef.current?.setBordersVisible(showBorders); }, [showBorders]);
@@ -272,23 +264,22 @@ export function App() {
     void loadPortraitManifest().then((loaded) => { if (!cancelled && loaded !== null) setPortraitManifest(loaded); });
     return () => { cancelled = true; };
   }, [portraitManifest]);
-  const hideMortalVitals =
-    observerModeActive ||
-    (fullScreenState.visible && fullScreenState.active?.kind === "succession" && fullScreenState.active.postDeathSuccession);
-  const playerPortraitUrl = useMemo(
-    () => (playerView !== null && !hideMortalVitals ? resolveCharacterPortraitUrl(playerView, portraitManifest) : null),
-    [hideMortalVitals, playerView, portraitManifest],
-  );
+  const hideMortalVitals = observerModeActive || (fullScreenState.visible && fullScreenState.active?.kind === "succession" && fullScreenState.active.postDeathSuccession);
+  const playerPortraitUrl = useMemo(() => (playerView !== null && !hideMortalVitals ? resolveCharacterPortraitUrl(playerView, portraitManifest) : null), [hideMortalVitals, playerView, portraitManifest]);
   useEffect(() => { mapHostRef.current?.setNamesVisible(showNames); }, [showNames]);
   useEffect(() => { mapHostRef.current?.setPlayerPortraitUrl(playerPortraitUrl); }, [playerPortraitUrl]);
   useEffect(() => {
     const onOpenSettings = (): void => setSettingsOpen(true);
+    const onStageFocus = (ev: Event): void => {
+      const next = normalizeStagedFocusDetail((ev as CustomEvent<StagedFocusState | undefined>).detail);
+      if (next !== null) setStagedFocus(next);
+    };
     window.addEventListener("ttd:open-settings", onOpenSettings);
-    return () => window.removeEventListener("ttd:open-settings", onOpenSettings);
+    window.addEventListener("ttd:stage-turn-focus", onStageFocus);
+    return () => { window.removeEventListener("ttd:open-settings", onOpenSettings); window.removeEventListener("ttd:stage-turn-focus", onStageFocus); };
   }, []);
 
-  const busyRef = useRef(session.busy);
-  busyRef.current = session.busy;
+  const busyRef = useRef(session.busy); busyRef.current = session.busy;
   const worldLoaded = (summary?.living_count ?? 0) > 0;
   const outlinerVisible = outlinerOpen && worldLoaded && !observerModeActive;
   const activeOverlayIds = session.activeOverlays.map((o) => o.id);
@@ -296,33 +287,20 @@ export function App() {
   const placesPanelOpen = activeOverlayIds.includes("places_panel");
   const isObserverPeek = observerModeActive && Boolean(summary?.player_id?.trim());
   const canAutoAdvanceRef = useRef(false);
-  canAutoAdvanceRef.current =
-    worldLoaded && !session.busy && !isObserverPeek && !settingsOpen && !lensMenuOpen && !fullScreenState.visible && !hasBlockingOverlayIds(activeOverlayIds);
-
-  const uiLocale: SupportedUiLocale =
-    activeLocale === "vi" || activeLocale === "zh_CN" || activeLocale === "en_PSEUDO" ? activeLocale : "en";
-
+  canAutoAdvanceRef.current = worldLoaded && !session.busy && !isObserverPeek && !settingsOpen && !lensMenuOpen && !fullScreenState.visible && !hasBlockingOverlayIds(activeOverlayIds);
+  const uiLocale: SupportedUiLocale = activeLocale === "vi" || activeLocale === "zh_CN" || activeLocale === "en_PSEUDO" ? activeLocale : "en";
   const currentAbsSeason = summary !== null ? summary.year * 4 + summary.season : 0;
-  if (worldLoaded && startAbsSeasonRef.current === null) {
-    startAbsSeasonRef.current = currentAbsSeason;
-  }
-  const elapsedSeasons =
-    startAbsSeasonRef.current !== null ? Math.max(0, currentAbsSeason - startAbsSeasonRef.current) : 0;
+  if (worldLoaded && startAbsSeasonRef.current === null) startAbsSeasonRef.current = currentAbsSeason;
+  const elapsedSeasons = startAbsSeasonRef.current !== null ? Math.max(0, currentAbsSeason - startAbsSeasonRef.current) : 0;
 
-  const markFirstStepDone = useCallback(
-    (stepId: FirstStepId): void => {
-      if (summary === null || observerModeActive || summary.frontend.first_steps_done.includes(stepId)) return;
-      void session.updateFrontend({ ...summary.frontend, first_steps_done: [...summary.frontend.first_steps_done, stepId] });
-    },
-    [observerModeActive, session.updateFrontend, summary],
-  );
+  const markFirstStepDone = useCallback((stepId: FirstStepId): void => {
+    if (summary === null || observerModeActive || summary.frontend.first_steps_done.includes(stepId)) return;
+    void session.updateFrontend({ ...summary.frontend, first_steps_done: [...summary.frontend.first_steps_done, stepId] });
+  }, [observerModeActive, session.updateFrontend, summary]);
   const activePanelEntry = currentWindowEntry(windowState);
   useEffect(() => { if (!windowState.visible || activePanelEntry?.kind !== "provinces") mapHostRef.current?.setSelectedProvince(0); }, [activePanelEntry?.kind, windowState.visible]);
   useEffect(() => { if (worldLoaded && !observerModeActive && activePanelEntry?.kind === "market") markFirstStepDone("market"); }, [activePanelEntry?.kind, markFirstStepDone, observerModeActive, worldLoaded]);
-  useEffect(() => {
-    if (!worldLoaded || summary === null) return;
-    if (seenNewsCount === null || activePanelEntry?.kind === "news") setSeenNewsCount(summary.event_count);
-  }, [activePanelEntry?.kind, seenNewsCount, summary, worldLoaded]);
+  useEffect(() => { if (!worldLoaded || summary === null) return; if (seenNewsCount === null || activePanelEntry?.kind === "news") setSeenNewsCount(summary.event_count); }, [activePanelEntry?.kind, seenNewsCount, summary, worldLoaded]);
   useEffect(() => {
     if (!worldLoaded || observerModeActive || !fullScreenState.visible) return;
     if (fullScreenState.active?.kind === "abode") markFirstStepDone("abode");
@@ -330,15 +308,21 @@ export function App() {
   }, [fullScreenState.active?.kind, fullScreenState.visible, markFirstStepDone, observerModeActive, worldLoaded]);
   useEffect(() => { if (worldLoaded && !observerModeActive && elapsedSeasons >= 1) markFirstStepDone("focus"); }, [elapsedSeasons, markFirstStepDone, observerModeActive, worldLoaded]);
 
-  const handleNextSeason = useCallback(
-    async (observerOnly?: boolean): Promise<"ok" | "busy" | "stopped"> => {
-      tooltipChainRef.current.closeAll(); closeAllWindowTooltips(); bumpTooltip();
-      const result = await session.advanceSeason({ ...(observerOnly !== undefined ? { observerOnly } : {}), focusVerb: turnFocus });
-      if (result === "stopped") setObserverRunning(false);
-      return result;
-    },
-    [bumpTooltip, session.advanceSeason, turnFocus],
-  );
+  const handleNextSeason = useCallback(async (observerOnly?: boolean): Promise<"ok" | "busy" | "stopped"> => {
+    tooltipChainRef.current.closeAll(); closeAllWindowTooltips(); bumpTooltip();
+    const talismanList = stagedFocus.travelTalismans ? Object.entries(stagedFocus.travelTalismans).filter(([, on]) => on).map(([k]) => k) : null;
+    if (!observerOnly && stagedFocus.focusId === "travel" && stagedFocus.targetId !== null) {
+      await session.postCommand({ kind: "run_turn_verb", verb: { kind: "travel" }, count: Math.max(1, stagedFocus.seasons), target_id: stagedFocus.targetId, route_posture: stagedFocus.routePosture ?? null, travel_talismans: talismanList });
+      setStagedFocus(INITIAL_STAGED_FOCUS); return "ok";
+    }
+    if (!observerOnly && stagedFocus.seasons > 1 && (stagedFocus.focusId === "closed_door" || stagedFocus.focusId === "cultivate" || stagedFocus.focusId === "explore" || stagedFocus.focusId === "mission" || stagedFocus.focusId === "draw_talisman" || stagedFocus.focusId === "retreat_until_ripe")) {
+      await session.postCommand({ kind: "run_turn_verb", verb: { kind: stagedFocus.focusId }, count: Math.max(1, stagedFocus.seasons), target_id: null });
+      setStagedFocus(INITIAL_STAGED_FOCUS); return "ok";
+    }
+    const result = await session.advanceSeason({ ...(observerOnly !== undefined ? { observerOnly } : {}), focusVerb: stagedFocus.focusId });
+    if (result === "stopped") setObserverRunning(false);
+    return result;
+  }, [bumpTooltip, session, stagedFocus.focusId, stagedFocus.routePosture, stagedFocus.seasons, stagedFocus.targetId, stagedFocus.travelTalismans]);
   useObserverAutoAdvance({ observerRunning, activeSpeed, busyRef, canAutoAdvanceRef, onNextSeason: handleNextSeason });
 
   const handleQuickSave = useCallback(() => {
@@ -446,6 +430,8 @@ export function App() {
   const remainingFirstSteps = countRemainingFirstSteps(worldLoaded, observerModeActive, summary?.frontend.first_steps_dismissed ?? false, summary?.frontend.first_steps_done ?? []);
   const newsUnreadCount = worldLoaded && summary !== null && seenNewsCount !== null ? Math.max(0, summary.event_count - seenNewsCount) : 0;
   const mapTooltipOpen = tooltipChainRef.current.isOpen();
+  const actionBubbleCtx = computePlayerActionBubbleContext({ mapHost: mapHostRef.current, snapshot: mapSnapshot, player: playerView, bottomSafeMarginPx: mapBarHeightPx });
+  const sampleActionBubbleAnchor = useCallback(() => computePlayerActionBubbleContext({ mapHost: mapHostRef.current, snapshot: latestRef.current.mapSnapshot, player: playerView, bottomSafeMarginPx: mapBarHeightPx }), [mapBarHeightPx, playerView]);
 
   return (
     <ShellWindowHosts
@@ -464,6 +450,8 @@ export function App() {
       <div ref={stageRef} className="ttd-stage" data-testid="webgl-stage" />
       <div className="ttd-viewport-vignette" aria-hidden="true" />
       <MapFloatingLabels labels={mapLabels} />
+      <MapActionBubbles {...actionBubbleCtx} observerMode={observerModeActive} hidden={hasBlockingOverlay || mapContextOpen} locale={activeLocale} sampleAnchor={sampleActionBubbleAnchor} onActivate={(kind, pid, sid) => routeMapActionBubbleClick(kind, pid, handleOpenWindowSafe, session.openOverlay, sid)} />
+      <TravelerClusterPopover cluster={clusterPopover?.cluster ?? null} anchorX={clusterPopover?.x ?? 0} anchorY={clusterPopover?.y ?? 0} observerMode={observerModeActive} locale={activeLocale} onInspect={(pid) => handleOpenWindowSafe("character", pid)} onFollow={(pid, tile) => { mapHostRef.current?.focusTile(tile, 10); void session.postCommand({ kind: "observer_watch", watch_kind: "person", target_id: pid, watched: true }); }} onClose={() => setClusterPopover(null)} />
 
       <TopHudBar
         transport={session.transport} summary={summary} player={playerView} realmSpecs={realmSpecs}
@@ -475,7 +463,7 @@ export function App() {
         onToggleOutliner={handleToggleOutliner} onToggleLedger={() => setLedgerOpen((prev) => !prev)}
         onCycleLens={handleCycleLens} onImportY200={() => void session.importY200()}
         onOpenSettings={() => setSettingsOpen(true)} onOpenGameMenu={() => session.openOverlay("game_menu")}
-        onOpenWiki={() => handleOpenWindowSafe("wiki")} onOpenWindow={(kind) => handleOpenWindowSafe(kind)}
+        onOpenWiki={() => handleOpenWindowSafe("wiki")} onOpenWindow={(kind, subj, sec) => handleOpenWindowSafe(kind, subj, sec)}
       />
       <MapLensPopover
         open={lensMenuOpen} activeLens={activeLens} travelerScope={session.travelerScope}
@@ -500,12 +488,14 @@ export function App() {
         items={mapSnapshot?.outliner_items ?? []} pinnedIds={summary?.frontend.outliner_pins ?? []}
         abodeTile={mapSnapshot?.abode_tile ?? null} playerTile={mapSnapshot?.player_tile ?? null}
         homePlaceName={playerView?.location_name ?? null}
+        sectId={playerView?.sect_id ?? null} sectSeatName={playerView?.sect_name ?? null}
         selectedProvinceId={selectedProv.id} selectedProvinceName={selectedProv.name} busy={session.busy}
         onActivateFirstStep={handleActivateFirstStep}
         onDismissFirstSteps={() => { if (summary !== null) void session.updateFrontend({ ...summary.frontend, first_steps_dismissed: true }); }}
         onAddPin={(pinId) => { if (summary === null) return; const { next, capped } = toggleFrontendPin(summary.frontend, pinId); if (!capped && !summary.frontend.outliner_pins.includes(pinId)) void session.updateFrontend(next); }}
         onRemovePin={handleTogglePin}
         onJumpTile={(tile, pinId) => { mapHostRef.current?.focusTile(tile, 8); const numId = numericProvId(pinId); if (numId > 0) mapHostRef.current?.setSelectedProvince(numId); }}
+        onOpenWindow={handleOpenWindowSafe}
         onHoverPin={(pinId, x, y) => {
           if (tooltipChainRef.current.isLocked()) return;
           setTooltipAnchor({ x: x - 330, y });
@@ -519,27 +509,34 @@ export function App() {
       <PlayerPortraitDock player={playerView} locale={activeLocale} observerMode={observerModeActive} hideVitals={hideMortalVitals} onOpenCharacter={() => handleOpenWindowSafe("character")} />
       <MapBottomBar
         activeLens={activeLens} travelerScope={session.travelerScope} showBorders={showBorders} showNames={showNames}
-        lensMenuOpen={lensMenuOpen} disabled={session.busy || summary === null} locale={activeLocale}
+        lensMenuOpen={lensMenuOpen} observerMode={observerModeActive} isNearZoom={isNearZoom} disabled={session.busy || summary === null} locale={activeLocale}
         viewportWidth={viewportWidth} l10n={l10n} onHeightChange={setMapBarHeightPx}
         onSelectLens={handleSelectLens} onToggleLensMenu={() => setLensMenuOpen((prev) => !prev)} onCycleTravelers={handleCycleTravelers}
         onToggleBorders={handleToggleBorders} onToggleNames={() => setShowNames((prev) => !prev)}
         onRegionView={() => {
+          if (isNearZoom) { mapHostRef.current?.resetView(); setIsNearZoom(false); return; }
           const target = resolveRegionFocusTile(mapSnapshot?.player_tile, mapSnapshot?.outliner_items, selectedProv.id, numericProvId);
-          if (target !== null) mapHostRef.current?.focusTile(target, 10);
-          else mapHostRef.current?.resetView();
+          if (target !== null) { mapHostRef.current?.focusTile(target, 10); setIsNearZoom(true); }
+          else { mapHostRef.current?.resetView(); setIsNearZoom(false); }
         }}
-        onZoomIn={() => mapHostRef.current?.zoomIn()} onZoomOut={() => mapHostRef.current?.zoomOut()} onResetView={() => mapHostRef.current?.resetView()}
+        onZoomIn={() => { mapHostRef.current?.zoomIn(); setIsNearZoom((mapHostRef.current?.mapScene.info().pxPerTile ?? 0) >= 6.0); }}
+        onZoomOut={() => { mapHostRef.current?.zoomOut(); setIsNearZoom((mapHostRef.current?.mapScene.info().pxPerTile ?? 0) >= 6.0); }}
+        onResetView={() => { mapHostRef.current?.resetView(); setIsNearZoom(false); }}
       />
       {!observerModeActive && (
         <TurnControls
-          running={observerRunning} speed={activeSpeed} focus={turnFocus} season={summary?.season ?? 0}
+          running={observerRunning} speed={activeSpeed} focus={stagedFocus.focusId}
+          stagedTargetName={stagedFocus.targetName} stagedSeasons={stagedFocus.seasons} season={summary?.season ?? 0}
           reminderCount={remainingFirstSteps} busy={session.busy} hoverLabel={mapTooltipOpen ? "" : hoverLabel}
+          oneLifeEnded={summary?.playthrough_status === "ended"}
           locale={activeLocale} l10n={l10n}
-          onChangeFocus={(nextFocus) => { setTurnFocus(nextFocus); markFirstStepDone("focus"); }}
+          onChangeFocus={(nextFocus) => { setStagedFocus({ focusId: nextFocus, targetId: null, targetName: null, seasons: 1 }); markFirstStepDone("focus"); }}
+          onOpenFocusComparison={() => session.openOverlay("focus_comparison", "", { currentFocusId: stagedFocus.focusId, targetPlaceId: stagedFocus.targetId, targetPlaceName: stagedFocus.targetName, ...(stagedFocus.routePosture !== undefined ? { routePosture: stagedFocus.routePosture } : {}) })}
           onNextSeason={() => void handleNextSeason()}
           onToggleRunning={() => setObserverRunning((prev) => !prev)}
           onSelectSpeed={(speed) => { if (summary !== null) void session.updateFrontend({ ...summary.frontend, observer_last_run_speed: speed }); }}
           onClickReminder={handleFocusFirstSteps}
+          onKeepWatchingWorld={() => void session.postCommand({ kind: "set_observer_mode", enabled: true, detach: true })}
         />
       )}
       <SettingsModal open={settingsOpen} settings={settings} summary={summary ?? null} audioEngine={audioEngine} l10n={l10n} busy={session.busy} onPatchSettings={(patch) => void session.patchSettings(patch)} onClose={() => setSettingsOpen(false)} />

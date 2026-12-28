@@ -1,21 +1,10 @@
 /**
- * Full-screen Fight Arena & Formation Board mirroring v1 `26_combat.png` (`V06`).
- *
- * Mounts `FightScene` onto the single persistent `WebGLHost` singleton (`useWebGLHost()`),
- * drives live deterministic `RunPracticeFight` against Y200 `SimHost`, displays:
- * - Carved `50px` `FightDuelHeader` + `UnitInfoScrim` Vitals Header (`Health` / `Qi` / `Shield`)
- * - `1.08:1.0` Duel Scroll Arena (crisp `1536x864` place backdrop + `200x250` top-pinned portraits)
- * - Outlined floating damage numbers, crimson `DEFEATED` stamps, centered `AutopsyPanel`, `FightLogDrawer`
- * - Dual `BoardPanel` bottom bays (`MiniFormationBoard` + 3-row `FightTrayGrid` w/ `STATUS` & vertical stat plates)
- * - Carved `50px` `PlaybackBar` with brass diamond slider thumb, scrub ticks, and `Auto-Pace` default `true`
+ * Full-screen Fight Arena & Formation Board mirroring v1 `26_combat.png` (`V06`, Wave 25c parity).
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FightPlaybackView, FormationBoardView } from "@ttd/bridge-types";
-import {
-  resetCombatAudioState,
-  syncCombatAudioStateToTime,
-} from "../../../audio/combat_cues.js";
+import { resetCombatAudioState, syncCombatAudioStateToTime } from "../../../audio/combat_cues.js";
 import { createLiveCombatSfxMixer, updateAudioShellContext } from "../../../audio/audio_runtime.js";
 import type { CombatSfxMixer } from "../../../audio/sfx_mixer.js";
 import { playGameSfx } from "../../../audio/ui_cues.js";
@@ -30,24 +19,14 @@ import type { WindowRouteProps } from "../../shell/window_registry.js";
 import { AutopsyPanel } from "./AutopsyPanel.js";
 import { FightBottomTrays } from "./FightBottomTrays.js";
 import { FightDuelHeader } from "./FightDuelHeader.js";
-import { FightLogDrawer } from "./FightLogDrawer.js";
-import {
-  FightPostHintCard,
-  persistFightPostHintDismissed,
-  readFightPostHintDismissed,
-} from "./FightPostHintCard.js";
+import { FightLogDrawer, type FightLogArtFilter } from "./FightLogDrawer.js";
+import { FightPostHintCard, persistFightPostHintDismissed, readFightPostHintDismissed } from "./FightPostHintCard.js";
+import { FightPrepOverlay } from "./FightPrepOverlay.js";
 import { FightVitalsRow } from "./FightVitalsHeader.js";
-import {
-  buildMiniFormationPreview,
-  buildVerdictSummary,
-  computeFighterTraySummary,
-} from "./fight_dashboard_data.js";
+import { buildMiniFormationPreview, buildVerdictSummary, computeFighterTraySummary } from "./fight_dashboard_data.js";
 import { localizeFloatingNumberText, trFight } from "./fight_l10n.js";
-import {
-  activeFightLocale,
-  isSideAPlayer,
-  nextPracticeSeed,
-} from "./fight_playback_helpers.js";
+import { collectFightCompanions, collectSidePhuBaoAndTalismans, computeLiveArtStatsMap } from "./fight_live_art_stats.js";
+import { activeFightLocale, isSideAPlayer, nextPracticeSeed } from "./fight_playback_helpers.js";
 import {
   FIGHT_DEFEATED_STAMP_STYLE, attachExtendedFightControls, buildFormationDiagramData,
   collectScrubTurningPoints, floatingNumberStyle, isFightDevMode, isFightInitialLoading,
@@ -59,14 +38,12 @@ import { FormationBoard } from "./FormationBoard.js";
 import { buildSingleBudgetCombatMixer } from "./fight_audio_helpers.js";
 import { formatFightError } from "./formation_prep_helpers.js";
 import {
-  fetchFightPlaybackLive,
-  fetchFormationBoardLive,
-  postFightWire,
-  runPracticeFightLive,
+  fetchFightPlaybackLive, fetchFormationBoardLive, postFightWire, runPracticeFightLive,
   type FightSessionHandle,
 } from "./game_data_loader.js";
 import { PlaybackBar, type PlaybackSpeed } from "./PlaybackBar.js";
 import { combineReducedMotion, readOsReducedMotion, useEffectiveReducedMotion } from "./reduced_motion.js";
+import { useFightAuxData } from "./use_fight_aux_data.js";
 import { computeEffectivePlaybackSpeed, useFightPlayback } from "./use_fight_playback.js";
 import { useFightSession } from "./use_fight_session.js";
 import "./fight.css";
@@ -74,7 +51,7 @@ import "./fight_living.css";
 
 export { buildSingleBudgetCombatMixer };
 
-/** Fight Arena + dual `BoardPanel` Formation/Tray dashboard + centered Verdict Card. */
+/** Fight Arena + Pre-Fight Prep Overlay + dual `BoardPanel` Formation/Tray dashboard + Verdict Card. */
 export function FightScreen(props: WindowRouteProps) {
   const lang = useWindowLocale();
   const webglHost = useWebGLHost();
@@ -94,9 +71,10 @@ export function FightScreen(props: WindowRouteProps) {
     if (!mutedRef.current) playGameSfx(cue, opts);
   }, []);
 
-  const [tab, setTab] = useState<"fight" | "formation">(
-    props.section === "formation" ? "formation" : "fight",
-  );
+  const [tab, setTab] = useState<"fight" | "formation">(props.section === "formation" ? "formation" : "fight");
+  const [prepOpen, setPrepOpen] = useState<boolean>(props.section === "prep");
+  const [artFilter, setArtFilter] = useState<FightLogArtFilter | null>(null);
+  const [auxRefreshSeq, setAuxRefreshSeq] = useState(0);
   const [autopsyOpen, setAutopsyOpen] = useState(false);
   const [autopsyDismissedAtEnd, setAutopsyDismissedAtEnd] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
@@ -142,10 +120,7 @@ export function FightScreen(props: WindowRouteProps) {
   const ensureMixerForPlayback = useCallback((h: FightSessionHandle, pb: FightPlaybackView): void => {
     sfxRef.current?.stopAll();
     const { mixer, isTribulation } = buildSingleBudgetCombatMixer(
-      h.sfxRecipes,
-      pb,
-      { muted: mutedRef.current, speed: speedRef.current },
-      createLiveCombatSfxMixer,
+      h.sfxRecipes, pb, { muted: mutedRef.current, speed: speedRef.current }, createLiveCombatSfxMixer,
     );
     sfxRef.current = mixer;
     updateAudioShellContext({ inFight: true, inTribulation: isTribulation });
@@ -157,6 +132,7 @@ export function FightScreen(props: WindowRouteProps) {
     lastAudioRowRef.current = -1;
     endSfxPlayedRef.current = false;
     setPlayback(liveFight);
+    setArtFilter(null);
     fightSceneRef.current?.setPlayback(liveFight, h.vfxRecipes);
     tMsRef.current = 0; setTMs(0); fightSceneRef.current?.setTimeMs(0);
     playingRef.current = true;
@@ -184,20 +160,18 @@ export function FightScreen(props: WindowRouteProps) {
 
   useEffect(() => {
     if (props.section === "formation") setTab("formation");
+    else if (props.section === "prep") { setTab("fight"); setPrepOpen(true); }
     else if (props.section === "fight" || props.section === "playback" || props.section === "debug") { setTab("fight"); if (props.section === "debug") setLogOpen(false); }
     setIsReplayView(props.section === "playback");
   }, [props.section]);
 
   const beats = useMemo(() => collectBeatTimestamps(playback), [playback]);
   const scrubMarkers = useMemo(() => collectScrubTurningPoints(playback), [playback]);
-  const isPlayerA = useMemo(
-    () => isSideAPlayer(playback, playerPersonId, isReplayView),
-    [isReplayView, playback, playerPersonId],
-  );
+  const isPlayerA = useMemo(() => isSideAPlayer(playback, playerPersonId, isReplayView), [isReplayView, playback, playerPersonId]);
   const verdict = useMemo(() => buildVerdictSummary(playback, isPlayerA, lang), [isPlayerA, lang, playback]);
   const isEnded = playback !== null && tMs >= Math.max(0, playback.duration_ms - 15);
   const showVerdict = autopsyOpen || (isEnded && !autopsyDismissedAtEnd);
-  const escExitsToMap = isEnded && !logOpen && tab === "fight";
+  const escExitsToMap = isEnded && !logOpen && !prepOpen && tab === "fight";
 
   useEffect(() => { playingRef.current = playing; }, [playing]);
   useEffect(() => { speedRef.current = speed; }, [speed]);
@@ -208,9 +182,7 @@ export function FightScreen(props: WindowRouteProps) {
     const slot = canvasSlotRef.current;
     if (webglHost === null || slot === null) return undefined;
     const scene = new FightScene();
-    scene.setReducedMotion(reducedMotion);
-    scene.setColorblind(colorblind);
-    scene.setFighterStyle(fighterStyleRef.current);
+    scene.setReducedMotion(reducedMotion); scene.setColorblind(colorblind); scene.setFighterStyle(fighterStyleRef.current);
     scene.setSideModeChangeListener((modes) => { if (mountedRef.current) setSideModes(modes); });
     fightSceneRef.current = scene;
     webglHost.attach(slot); webglHost.mountScene(scene); webglHost.startLoop();
@@ -224,17 +196,10 @@ export function FightScreen(props: WindowRouteProps) {
   }, [webglHost]);
   useEffect(() => {
     if (webglHost === null) return;
-    if (tab === "fight") {
-      if (canvasSlotRef.current !== null) webglHost.attach(canvasSlotRef.current);
-      webglHost.startLoop();
-    } else {
-      webglHost.stopLoop();
-    }
+    if (tab === "fight") { if (canvasSlotRef.current !== null) webglHost.attach(canvasSlotRef.current); webglHost.startLoop(); }
+    else webglHost.stopLoop();
   }, [tab, webglHost]);
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => { mountedRef.current = false; };
-  }, []);
+  useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
     const onResize = (): void => setViewportTick((n) => n + 1);
@@ -252,58 +217,37 @@ export function FightScreen(props: WindowRouteProps) {
     fightSceneRef, setFighterStyle, setDiagramOn, userToggledDiagramRef, setTab, setLogOpen,
   });
 
+  const auxData = useFightAuxData(sessionRef.current?.client ?? null, sessionReady, lang, auxRefreshSeq);
+
   const stopAudioImmediate = useCallback((scrubbing: boolean): void => {
     const mixer = sfxRef.current;
     if (mixer === null) return;
-    mixer.setScrubbing(scrubbing);
-    mixer.stopAll();
+    mixer.setScrubbing(scrubbing); mixer.stopAll();
     if (scrubbing) mixer.setScrubbing(false);
   }, []);
 
-  const handleBackToMap = useCallback((): void => {
-    syncFullScreenBackVisible(true, "fight");
-    closeActiveFullScreen();
-  }, []);
+  const handleBackToMap = useCallback((): void => { syncFullScreenBackVisible(true, "fight"); closeActiveFullScreen(); }, []);
 
   const handleRestart = useCallback((): void => {
     stopAudioImmediate(true);
-    if (sfxRef.current !== null && playbackRef.current !== null) {
-      resetCombatAudioState(sfxRef.current, playbackRef.current);
-    }
-    tMsRef.current = 0;
-    lastAudioRowRef.current = -1;
-    endSfxPlayedRef.current = false;
-    setTMs(0);
-    fightSceneRef.current?.setTimeMs(0);
-    setAutopsyOpen(false);
-    setAutopsyDismissedAtEnd(false);
-    playingRef.current = true;
-    setPlaying(true);
+    if (sfxRef.current !== null && playbackRef.current !== null) resetCombatAudioState(sfxRef.current, playbackRef.current);
+    tMsRef.current = 0; lastAudioRowRef.current = -1; endSfxPlayedRef.current = false;
+    setTMs(0); fightSceneRef.current?.setTimeMs(0);
+    setAutopsyOpen(false); setAutopsyDismissedAtEnd(false); playingRef.current = true; setPlaying(true);
   }, [stopAudioImmediate]);
 
   const handleTogglePlay = useCallback((): void => {
     const next = !playingRef.current;
-    if (!next) {
-      stopAudioImmediate(false);
-      playingRef.current = false;
-      setPlaying(false);
-    } else if (tMsRef.current >= (playbackRef.current?.duration_ms ?? 1)) {
-      handleRestart();
-    } else {
-      playingRef.current = true;
-      setPlaying(true);
-    }
+    if (!next) { stopAudioImmediate(false); playingRef.current = false; setPlaying(false); }
+    else if (tMsRef.current >= (playbackRef.current?.duration_ms ?? 1)) handleRestart();
+    else { playingRef.current = true; setPlaying(true); }
   }, [handleRestart, stopAudioImmediate]);
 
   const handleSelectSpeed = useCallback((next: PlaybackSpeed): void => {
-    userToggledSpeedRef.current = true;
-    setSpeed(next);
-    sfxRef.current?.setSpeed(next);
+    userToggledSpeedRef.current = true; setSpeed(next); sfxRef.current?.setSpeed(next);
     void patchPersistedSettings({ fight_speed: next });
     const h = sessionRef.current;
-    if (h !== null) {
-      void postFightWire(h.client, { kind: "command", command: { kind: "update_settings", settings: { fight_speed: next } }, locale: activeFightLocale() }).catch(() => undefined);
-    }
+    if (h !== null) void postFightWire(h.client, { kind: "command", command: { kind: "update_settings", settings: { fight_speed: next } }, locale: activeFightLocale() }).catch(() => undefined);
   }, []);
 
   const handleToggleAutoPace = useCallback((): void => {
@@ -312,9 +256,7 @@ export function FightScreen(props: WindowRouteProps) {
       const next = !v;
       void patchPersistedSettings({ fight_auto_pace: next });
       const h = sessionRef.current;
-      if (h !== null) {
-        void postFightWire(h.client, { kind: "command", command: { kind: "update_settings", settings: { fight_auto_pace: next } }, locale: activeFightLocale() }).catch(() => undefined);
-      }
+      if (h !== null) void postFightWire(h.client, { kind: "command", command: { kind: "update_settings", settings: { fight_auto_pace: next } }, locale: activeFightLocale() }).catch(() => undefined);
       return next;
     });
   }, []);
@@ -323,50 +265,31 @@ export function FightScreen(props: WindowRouteProps) {
     const maxMs = Math.max(playbackRef.current?.duration_ms ?? 1, 1);
     const clamped = Math.min(maxMs, Math.max(0, nextMs));
     stopAudioImmediate(true);
-    if (sfxRef.current !== null && playbackRef.current !== null) {
-      lastAudioRowRef.current = syncCombatAudioStateToTime(sfxRef.current, playbackRef.current, clamped);
-    } else {
-      lastAudioRowRef.current = -1;
-    }
-    tMsRef.current = clamped;
-    setTMs(clamped);
-    if (clamped < maxMs - 15) {
-      endSfxPlayedRef.current = false;
-      setAutopsyDismissedAtEnd(false);
-    }
+    lastAudioRowRef.current = sfxRef.current !== null && playbackRef.current !== null
+      ? syncCombatAudioStateToTime(sfxRef.current, playbackRef.current, clamped)
+      : -1;
+    tMsRef.current = clamped; setTMs(clamped);
+    if (clamped < maxMs - 15) { endSfxPlayedRef.current = false; setAutopsyDismissedAtEnd(false); }
     fightSceneRef.current?.setTimeMs(clamped);
   }, [stopAudioImmediate]);
 
   const handleStepBeat = useCallback((delta: -1 | 1): void => {
-    playingRef.current = false;
-    setPlaying(false);
-    stopAudioImmediate(true);
+    playingRef.current = false; setPlaying(false); stopAudioImmediate(true);
     const cur = tMsRef.current;
-    if (delta > 0) {
-      const nxt = beats.find((b) => b > cur + 5) ?? beats[beats.length - 1] ?? cur;
-      handleScrub(nxt);
-    } else {
-      let prev = 0;
-      for (const b of beats) if (b < cur - 5) prev = b;
-      handleScrub(prev);
-    }
+    if (delta > 0) handleScrub(beats.find((b) => b > cur + 5) ?? beats[beats.length - 1] ?? cur);
+    else { let prev = 0; for (const b of beats) if (b < cur - 5) prev = b; handleScrub(prev); }
   }, [beats, handleScrub, stopAudioImmediate]);
 
   const handleSkipToEnd = useCallback((): void => {
-    playingRef.current = false;
-    setPlaying(false);
+    playingRef.current = false; setPlaying(false);
     handleScrub(playbackRef.current?.duration_ms ?? 0);
-    setAutopsyOpen(false);
-    setAutopsyDismissedAtEnd(false);
-    syncFullScreenBackVisible(true, "fight");
+    setAutopsyOpen(false); setAutopsyDismissedAtEnd(false); syncFullScreenBackVisible(true, "fight");
   }, [handleScrub]);
 
   const handleRunNewDuel = useCallback(async (): Promise<void> => {
     const h = sessionRef.current;
     if (h === null || duelLaunchInFlightRef.current) return;
-    duelLaunchInFlightRef.current = true;
-    setTab("fight");
-    setErrorMsg(null);
+    duelLaunchInFlightRef.current = true; setTab("fight"); setErrorMsg(null);
     setLoadingMsg(trFight(lang, "Running live practice duel...", "Đang chạy trận tỷ thí thử...", "正在运行演武试战..."));
     try {
       const subj = props.subject?.trim() ?? "";
@@ -376,37 +299,31 @@ export function FightScreen(props: WindowRouteProps) {
         fetchFormationBoardLive(h.client, "default").catch(() => null),
       ]);
       if (!mountedRef.current || sessionRef.current !== h) return;
-      setIsReplayView(false);
-      stopAudioImmediate(true);
+      setIsReplayView(false); stopAudioImmediate(true);
       if (liveBoard !== null) setFormationView(liveBoard);
-      applyPlayback(liveFight, h);
-      setLoadingMsg(null);
+      setAuxRefreshSeq((n) => n + 1);
+      applyPlayback(liveFight, h); setLoadingMsg(null);
     } catch (err: unknown) {
-      if (mountedRef.current && sessionRef.current === h) {
-        setErrorMsg(formatFightError(err, lang));
-        setLoadingMsg(null);
-      }
-    } finally {
-      duelLaunchInFlightRef.current = false;
-    }
+      if (mountedRef.current && sessionRef.current === h) { setErrorMsg(formatFightError(err, lang)); setLoadingMsg(null); }
+    } finally { duelLaunchInFlightRef.current = false; }
   }, [applyPlayback, lang, props.subject, stopAudioImmediate]);
+
+  const handleToggleArtFilter = useCallback((side: "A" | "B", artId: string, label: string): void => {
+    setArtFilter((prev) => {
+      if (prev !== null && prev.side === side && prev.artId === artId) return null;
+      setLogOpen(true);
+      return { side, artId, label };
+    });
+  }, []);
 
   const handleToggleCalm = useCallback((): void => {
     userToggledReducedMotionRef.current = true;
     const next = !settingsReducedMotion;
     setSettingsReducedMotion(next);
-    if (typeof document !== "undefined") {
-      document.documentElement.dataset["reducedMotion"] = String(combineReducedMotion(next, readOsReducedMotion()));
-    }
+    if (typeof document !== "undefined") document.documentElement.dataset["reducedMotion"] = String(combineReducedMotion(next, readOsReducedMotion()));
     void patchPersistedSettings({ reduced_motion: next });
     const h = sessionRef.current;
-    if (h !== null) {
-      void postFightWire(h.client, {
-        kind: "command",
-        command: { kind: "update_settings", settings: { reduced_motion: next } },
-        locale: activeFightLocale(),
-      }).catch(() => undefined);
-    }
+    if (h !== null) void postFightWire(h.client, { kind: "command", command: { kind: "update_settings", settings: { reduced_motion: next } }, locale: activeFightLocale() }).catch(() => undefined);
   }, [settingsReducedMotion]);
 
   const handleToggleDiagram = useCallback((): void => {
@@ -415,40 +332,29 @@ export function FightScreen(props: WindowRouteProps) {
       const next = !prev;
       void patchPersistedSettings({ fight_formation_diagram: next });
       const h = sessionRef.current;
-      if (h !== null) {
-        void postFightWire(h.client, { kind: "command", command: { kind: "update_settings", settings: { fight_formation_diagram: next } }, locale: activeFightLocale() }).catch(() => undefined);
-      }
+      if (h !== null) void postFightWire(h.client, { kind: "command", command: { kind: "update_settings", settings: { fight_formation_diagram: next } }, locale: activeFightLocale() }).catch(() => undefined);
       return next;
     });
   }, []);
 
   const handleOpenWiki = useCallback((): void => {
     if (!isEnded) return;
-    syncFullScreenBackVisible(true, "fight");
-    navigateToWindow("wiki", "combat");
+    syncFullScreenBackVisible(true, "fight"); navigateToWindow("wiki", "combat");
   }, [isEnded]);
 
   useEffect(() => { fightSceneRef.current?.setReducedMotion(reducedMotion); }, [reducedMotion]);
   useEffect(() => { fightSceneRef.current?.setColorblind(colorblind); }, [colorblind]);
   useEffect(() => { fightSceneRef.current?.setPlaceContinentId(placeContinentId); }, [placeContinentId]);
   useEffect(() => {
-    const showPlayerDiagram =
-      playback !== null &&
-      playback.side_a.is_player !== false &&
-      (!playback.side_a.person_id || !playerPersonId || playback.side_a.person_id === playerPersonId);
-    fightSceneRef.current?.setFormationDiagram(
-      "A",
-      buildFormationDiagramData(showPlayerDiagram ? formationView : null),
-    );
+    const showPlayerDiagram = playback !== null && playback.side_a.is_player !== false && (!playback.side_a.person_id || !playerPersonId || playback.side_a.person_id === playerPersonId);
+    fightSceneRef.current?.setFormationDiagram("A", buildFormationDiagramData(showPlayerDiagram ? formationView : null));
   }, [formationView, playback, playerPersonId]);
   useEffect(() => { sfxRef.current?.setMuted(muted); }, [muted]);
   useEffect(() => {
     if (playback === null) { setSidePortraits({ A: null, B: null }); return undefined; }
     setSidePortraits({ A: resolveSideHeaderPortraitUrl(playback.side_a), B: resolveSideHeaderPortraitUrl(playback.side_b) });
     let cancelled = false;
-    void resolvePlaybackHeaderPortraits(playback).then((resolved) => {
-      if (!cancelled) setSidePortraits(resolved);
-    });
+    void resolvePlaybackHeaderPortraits(playback).then((resolved) => { if (!cancelled) setSidePortraits(resolved); });
     return () => { cancelled = true; };
   }, [playback]);
 
@@ -465,15 +371,20 @@ export function FightScreen(props: WindowRouteProps) {
   const effectiveSpeed = computeEffectivePlaybackSpeed(playing && tab === "fight", speed, paceMult);
   const frame: FightFrameState = useMemo(() => {
     void viewportTick;
-    const layout = fightSceneRef.current?.getLayoutParams();
     return evalFightFrame(playback, sessionRef.current?.vfxRecipes ?? null, tMs, {
-      reducedMotion, playbackSpeed: effectiveSpeed, ...layout,
+      reducedMotion, playbackSpeed: effectiveSpeed, ...fightSceneRef.current?.getLayoutParams(),
     });
   }, [effectiveSpeed, playback, reducedMotion, tMs, viewportTick]);
   const trayA = useMemo(() => computeFighterTraySummary(playback, "A", tMs, frame.sideAHp, frame.sideAQi, lang), [playback, tMs, frame.sideAHp, frame.sideAQi, lang]);
   const trayB = useMemo(() => computeFighterTraySummary(playback, "B", tMs, frame.sideBHp, frame.sideBQi, lang), [playback, tMs, frame.sideBHp, frame.sideBQi, lang]);
   const formationA = useMemo(() => buildMiniFormationPreview(isPlayerA ? formationView : null, playback, "A", lang), [formationView, isPlayerA, lang, playback]);
   const formationB = useMemo(() => buildMiniFormationPreview(null, playback, "B", lang), [lang, playback]);
+  const liveArtStatsA = useMemo(() => computeLiveArtStatsMap(playback, "A", tMs, isPlayerA ? (formationView?.art_pool ?? []) : []), [formationView, isPlayerA, playback, tMs]);
+  const liveArtStatsB = useMemo(() => computeLiveArtStatsMap(playback, "B", tMs, []), [playback, tMs]);
+  const companionsA = useMemo(() => collectFightCompanions(playback, "A", auxData.beasts, isPlayerA), [auxData.beasts, isPlayerA, playback]);
+  const companionsB = useMemo(() => collectFightCompanions(playback, "B", null, false), [playback]);
+  const slotsA = useMemo(() => collectSidePhuBaoAndTalismans(playback, "A", tMs, auxData.talismans, isPlayerA), [auxData.talismans, isPlayerA, playback, tMs]);
+  const slotsB = useMemo(() => collectSidePhuBaoAndTalismans(playback, "B", tMs, null, false), [playback, tMs]);
   const defaultSideA = trFight(lang, "Fighter A", "Bên A", "甲修");
   const defaultSideB = trFight(lang, "Fighter B", "Bên B", "乙修");
   const centerHeadline = isEnded ? verdict.headline : `${playback?.side_a.name ?? defaultSideA} vs ${playback?.side_b.name ?? defaultSideB}`;
@@ -484,9 +395,9 @@ export function FightScreen(props: WindowRouteProps) {
         lang={lang} isReplayView={isReplayView} durationSec={(playback?.duration_ms ?? 0) / 1000}
         isEnded={isEnded} playing={playing} tab={tab} centerHeadline={centerHeadline}
         canRunNewDuel={!props.locked && sessionRef.current !== null && loadingMsg === null}
-        showDevControls={isFightDevMode()}
-        diagramOn={diagramOn}
+        showDevControls={isFightDevMode()} diagramOn={diagramOn}
         onToggleDiagram={handleToggleDiagram}
+        onOpenPrepOverlay={() => { playingRef.current = false; setPlaying(false); setPrepOpen(true); }}
         onToggleTab={() => setTab((cur) => (cur === "fight" ? "formation" : "fight"))}
         onBackToFightTab={() => setTab("fight")}
         onRunNewDuel={() => void handleRunNewDuel()}
@@ -498,9 +409,11 @@ export function FightScreen(props: WindowRouteProps) {
           sideAElement={playback?.side_a.element ?? "earth"} sideAStance={frame.sideAStance} trayA={trayA}
           qiReserveShareA={isPlayerA ? (formationView?.qi_reserve_share ?? 0) : 0} isPlayerA={isPlayerA}
           sideAPortraitUrl={sidePortraits.A} sideAIsLiving={sideModes.A !== "fallback"} sideADefeated={frame.poseA.kind === "ko"}
+          formationLabelA={formationA.name} observedArtsA={formationA.nodes.filter((n) => n.artName).map((n) => n.artName!)}
           sideBName={playback?.side_b.name ?? defaultSideB} sideBRealm={playback?.side_b.realm_index ?? 0}
           sideBElement={playback?.side_b.element ?? "metal"} sideBStance={frame.sideBStance} trayB={trayB}
           sideBPortraitUrl={sidePortraits.B} sideBIsLiving={sideModes.B !== "fallback"} sideBDefeated={frame.poseB.kind === "ko"}
+          formationLabelB={formationB.name} observedArtsB={formationB.nodes.filter((n) => n.artName).map((n) => n.artName!)}
           playback={playback} tMs={tMs} colorblind={colorblind}
         />
       )}
@@ -540,7 +453,30 @@ export function FightScreen(props: WindowRouteProps) {
               />
             )}
 
-            {logOpen && <FightLogDrawer playback={playback} tMs={tMs} onSeekMs={handleScrub} onClose={() => setLogOpen(false)} />}
+            {logOpen && (
+              <FightLogDrawer
+                playback={playback}
+                tMs={tMs}
+                artFilter={artFilter}
+                onClearArtFilter={() => setArtFilter(null)}
+                onSeekMs={handleScrub}
+                onClose={() => setLogOpen(false)}
+              />
+            )}
+
+            {prepOpen && (
+              <FightPrepOverlay
+                client={sessionRef.current?.client ?? null}
+                playback={playback}
+                formationView={formationView}
+                disabled={props.locked}
+                lang={lang}
+                onClose={() => setPrepOpen(false)}
+                onOpenFormationEditor={() => setTab("formation")}
+                onBeginFight={() => void handleRunNewDuel()}
+                onBoardUpdated={setFormationView}
+              />
+            )}
           </>
         )}
 
@@ -576,6 +512,13 @@ export function FightScreen(props: WindowRouteProps) {
             qiLowA={trayA.qiCur <= Math.max(1, Math.round(trayA.qiMax * 0.1))}
             qiLowB={trayB.qiCur <= Math.max(1, Math.round(trayB.qiMax * 0.1))}
             showFormationDiagram={diagramOn}
+            liveArtStatsA={liveArtStatsA} liveArtStatsB={liveArtStatsB}
+            companionsA={companionsA} companionsB={companionsB}
+            phuBaoA={slotsA.phuBao} phuBaoB={slotsB.phuBao}
+            talismansA={slotsA.talismans} talismansB={slotsB.talismans}
+            activeFilterSide={artFilter?.side ?? null}
+            activeFilterArtId={artFilter?.artId ?? null}
+            onToggleArtFilter={handleToggleArtFilter}
             onOpenFormationEditor={() => setTab("formation")}
           />
           <PlaybackBar

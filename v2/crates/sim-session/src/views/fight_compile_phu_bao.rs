@@ -32,14 +32,23 @@ pub(super) fn tal_f_vec(
 }
 
 pub(super) fn parse_default_guard_text(guard_text: &str) -> Vec<Value> {
-    let s = guard_text.trim().to_ascii_lowercase();
-    if s.is_empty() || s == "none" || s == "always" {
+    let raw = guard_text.trim();
+    let s = raw.to_ascii_lowercase();
+    if s.is_empty() || s == "none" || s == "always" || s == "auto" {
         return Vec::new();
     }
-    if s.contains("cleansable") {
-        return vec![json!({"read": "own.cleansable", "op": ">=", "value": 1.0})];
+    if let Some(conds) = parse_guard_mode_conds(raw) {
+        return conds;
     }
-    let extract_pct = |fallback: f64| -> f64 {
+    let op = ["<=", ">=", "==", "<", ">"]
+        .into_iter()
+        .find(|&op| s.contains(op))
+        .unwrap_or_else(|| if s.contains("cleansable") { ">=" } else { "<=" });
+    let side = if s.contains("foe") { "foe" } else { "own" };
+    if s.contains("cleansable") {
+        return vec![json!({"read": format!("{side}.cleansable"), "op": op, "value": 1.0})];
+    }
+    let extract_num = |fallback: f64| -> f64 {
         let mut buf = String::new();
         for ch in s.chars() {
             if ch.is_ascii_digit() || (ch == '.' && !buf.is_empty() && !buf.contains('.')) {
@@ -48,14 +57,20 @@ pub(super) fn parse_default_guard_text(guard_text: &str) -> Vec<Value> {
                 break;
             }
         }
-        buf.parse::<f64>()
-            .map_or(fallback, |v| if v > 1.0 { v / 100.0 } else { v })
+        buf.parse::<f64>().unwrap_or(fallback)
+    };
+    let extract_pct = |fallback: f64| -> f64 {
+        let v = extract_num(fallback);
+        if v > 1.0 { v / 100.0 } else { v }
     };
     if s.contains("spiritual") || s.contains("qi") || s.contains("linh") {
-        return vec![json!({"read": "own.qi_share", "op": "<=", "value": extract_pct(0.50)})];
+        return vec![json!({"read": format!("{side}.qi_share"), "op": op, "value": extract_pct(0.50)})];
     }
     if s.contains("health") || s.contains("hp") {
-        return vec![json!({"read": "own.hp_share", "op": "<=", "value": extract_pct(0.50)})];
+        return vec![json!({"read": format!("{side}.hp_share"), "op": op, "value": extract_pct(0.50)})];
+    }
+    if s.contains("time") {
+        return vec![json!({"read": "time", "op": op, "value": extract_num(10.0)})];
     }
     Vec::new()
 }

@@ -133,13 +133,17 @@ describe("Wave 13 7A lenses, safe margins, l10n labels, borders & travelers", ()
       assert.ok(getActiveLensLegendSwatches(lens).length >= 2, `lens '${lens}' must expose Row 1 legend swatches`);
     }
 
-    // Shift+1..0 maps cleanly onto all 10 lenses.
+    // Shift+1..0 maps cleanly onto all 10 lenses in canonical v1 popover order.
+    const expectedShiftOrder = [
+      "sect_realms", "calamity", "great_projects", "geography", "population",
+      "tax_base", "trade_routes", "diplomatic", "qi_density", "danger_beasts",
+    ] as const;
     for (let i = 0; i < 10; i += 1) {
       const code = i === 9 ? "Digit0" : `Digit${i + 1}`;
       const resolved = resolveShiftDigitLens({
         shiftKey: true, ctrlKey: false, metaKey: false, altKey: false, code, key: "",
       });
-      assert.equal(resolved, MAP_LENSES[i], `Shift+${code} must select ${MAP_LENSES[i]}`);
+      assert.equal(resolved, expectedShiftOrder[i], `Shift+${code} must select ${expectedShiftOrder[i]}`);
     }
     assert.equal(
       resolveShiftDigitLens({ shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, code: "Digit1", key: "1" }),

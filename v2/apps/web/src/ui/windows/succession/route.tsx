@@ -9,7 +9,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { InventoryView, SettingsView, SuccessionDetailView } from "@ttd/bridge-types";
+import type { AbodeDetailView, InventoryView, SettingsView } from "@ttd/bridge-types";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { NonCombatFxController } from "../../../render/fx/non_combat_fx.js";
 import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
@@ -23,6 +23,7 @@ import {
   WATERMARK_BAGUA_URL,
   clearPostDeathSuccession,
   closeActiveFullScreen,
+  dispatchWindowCommand,
   formatUserCommandError,
   navigateToWindow,
   syncFullScreenBackVisible,
@@ -32,7 +33,6 @@ import {
   useWindowRuntimeEpoch,
   type WindowCommandResult,
 } from "../../components/index.js";
-import { FILIGREE_RULE_STYLE } from "../../components/panel_styles.js";
 import { LineageTreeCanvas } from "../../widgets/LineageTreeCanvas.js";
 import {
   getCachedPortraitManifest,
@@ -43,15 +43,28 @@ import {
   SUCCESSION_MEMORIAL_ICON,
   buildSuccessionLineageGraph,
 } from "./succession_helpers.js";
+import { KeepWatchingModal } from "./KeepWatchingModal.js";
 import { SuccessionActionBar, type SuccessionArmedAction } from "./SuccessionActionBar.js";
 import { SuccessionEpitaphPlaque } from "./SuccessionEpitaphPlaque.js";
+import { SuccessionEstateEscrowPanel } from "./SuccessionEstateEscrowPanel.js";
 import {
-  SuccessionHeirloomsSection,
   SuccessionHeirsSection,
-  type ExtendedHeirCandidateDto,
   type ExtendedItemCardDto,
 } from "./SuccessionHeirGrid.js";
 import { SuccessionKarmaBar } from "./SuccessionKarmaBar.js";
+import {
+  SuccessionRebirthPanel,
+  createInitialRebirthConfig,
+  type RebirthConfigState,
+  type RebirthSelectionKind,
+} from "./SuccessionRebirthPanel.js";
+import {
+  DEFAULT_HEIRLOOM_CAP,
+  DEFAULT_LINEAGE_KARMA_COST,
+  EXTRA_PERK_KARMA_COST,
+  buildKarmaBreakdownEntries,
+  type ExtendedSuccessionView,
+} from "./succession_logic.js";
 import { useSuccessionInventory } from "./use_succession_inventory.js";
 
 export const route: WindowRouteMeta = {
@@ -60,9 +73,7 @@ export const route: WindowRouteMeta = {
   titleKey: "ui.succession.title",
 };
 
-type ExtendedSuccessionDetailView = Omit<SuccessionDetailView, "heirs"> & {
-  readonly heirs: ExtendedHeirCandidateDto[];
-};
+type ExtendedSuccessionDetailView = ExtendedSuccessionView;
 
 type SuccessionRouteProps = WindowRouteProps & {
   readonly onClose?: () => void;
@@ -89,6 +100,12 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
   const fxRef = useRef<NonCombatFxController | null>(null);
   const [selectedHeirId, setSelectedHeirId] = useState<string | null>(null);
   const [armedAction, setArmedAction] = useState<SuccessionArmedAction | null>(null);
+  const [keepWatchingOpen, setKeepWatchingOpen] = useState(false);
+  const [rebirthConfig, setRebirthConfig] = useState<RebirthConfigState>(createInitialRebirthConfig);
+  const [inheritAbode, setInheritAbode] = useState(true);
+  const [reattuneAbode, setReattuneAbode] = useState(false);
+  const [priorityItemIds, setPriorityItemIds] = useState<readonly string[]>([]);
+  const [extraPerks, setExtraPerks] = useState(0);
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
   const [loadingStalled, setLoadingStalled] = useState(false);
@@ -139,6 +156,10 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
   const invQuery = useWindowQuery<InventoryView & { readonly kind: "inventory" }>(
     "succession_heirlooms_inv",
     { kind: "inventory", filter: null, category: null, offset: 0, limit: 500 },
+  );
+  const abodeQuery = useWindowQuery<AbodeDetailView & { readonly kind: "abode_detail" }>(
+    "succession_abode_escrow",
+    { kind: "abode_detail" },
   );
 
   const data = query.data;
@@ -219,9 +240,44 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
     activeHeirObj !== null && typeof activeHeirObj.karma_cost === "number"
       ? activeHeirObj.karma_cost
       : null;
+  const rebirthLineageCost =
+    rebirthConfig.selectionKind === "rebirth_lineage_sect" || rebirthConfig.selectionKind === "rebirth_lineage_clan"
+      ? (data?.lineage?.cost ?? DEFAULT_LINEAGE_KARMA_COST)
+      : 0;
+  const baseSpendKarma =
+    rebirthConfig.selectionKind !== "none" ? rebirthLineageCost : (activeHeirKarmaCost ?? 0);
+  const extraPerkKarma = rebirthConfig.birthMode === "thien_dinh" ? extraPerks * EXTRA_PERK_KARMA_COST : 0;
+  const totalSpendKarma = baseSpendKarma + extraPerkKarma;
   const insufficientKarma =
-    karmaTotal !== null && activeHeirKarmaCost !== null && karmaTotal < activeHeirKarmaCost;
+    karmaTotal !== null && (rebirthConfig.selectionKind !== "none" || activeHeirKarmaCost !== null) && karmaTotal < totalSpendKarma;
   const canRetirePeacefully = data !== null ? data.can_retire_peacefully : false;
+  const karmaBreakdown = useMemo(() => (data !== null ? buildKarmaBreakdownEntries(data) : []), [data]);
+
+  const handleTogglePriorityItem = (itemId: string): void => {
+    setPriorityItemIds((prev) => {
+      if (prev.includes(itemId)) return prev.filter((id) => id !== itemId);
+      if (prev.length >= DEFAULT_HEIRLOOM_CAP) return prev;
+      return [...prev, itemId];
+    });
+  };
+
+  const handleSelectRebirth = (kind: RebirthSelectionKind, originId: string): void => {
+    setRebirthConfig((prev) => ({
+      ...prev,
+      selectionKind: prev.selectionKind === kind && prev.originId === originId ? "none" : kind,
+      originId,
+    }));
+  };
+
+  const handleConfirmKeepWatching = async (watchIds: readonly string[]): Promise<void> => {
+    setKeepWatchingOpen(false);
+    await runAction(async () => {
+      for (const pid of watchIds) {
+        await dispatchWindowCommand({ kind: "observer_watch", watch_kind: "person", target_id: pid, watched: true });
+      }
+      return dispatchWindowCommand({ kind: "set_observer_mode", enabled: true, detach: true });
+    }, false, true, false);
+  };
 
   const lineageGraph = useMemo(() => {
     if (data === null) return null;
@@ -237,7 +293,8 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
         data !== null ? (
           <SuccessionKarmaBar
             karmaTotal={karmaTotal}
-            spendKarma={activeHeirKarmaCost}
+            spendKarma={totalSpendKarma}
+            breakdownEntries={karmaBreakdown}
             postDeath={data.post_death}
             lang={lang}
           />
@@ -258,12 +315,19 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
             defaultHeirKarmaCost={typeof data.heirs[0]?.karma_cost === "number" ? data.heirs[0].karma_cost : null}
             karmaTotal={karmaTotal}
             insufficientKarma={insufficientKarma}
+            inheritAbode={inheritAbode}
+            reattuneAbode={reattuneAbode}
+            priorityItemIds={priorityItemIds}
+            extraPerks={extraPerks}
+            rebirthSelected={rebirthConfig.selectionKind !== "none"}
+            rebirthConfig={rebirthConfig}
             armedAction={armedAction}
             onArm={setArmedAction}
             busyCmd={busyCmd}
             actionDisabled={actionDisabled}
             lang={lang}
             onLivingExit={() => requestFullScreenClose(onClose, true)}
+            onRequestKeepWatching={() => setKeepWatchingOpen(true)}
             onRunAction={runAction}
           />
         ) : undefined
@@ -370,70 +434,35 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
               />
 
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <section className="ttd-v1-inset" style={{ padding: "8px 10px", display: "flex", flexDirection: "column", gap: 8 }} data-testid="succession-rebirth-panel">
-                  <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-large)", color: "var(--ttd-ink-gilt)", textTransform: "uppercase" }}>
-                    {uiText(lang, "REBIRTH — +16 YEARS", "LUÂN HỒI — +16 NĂM", "轮回转世 — +16年")}
-                  </strong>
-                  <hr style={FILIGREE_RULE_STYLE} />
-                  <p style={{ margin: 0, fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)" }}>
-                    {data.post_death
-                      ? uiText(
-                          lang,
-                          "To begin a fresh mortal incarnation without passing the mantle to an heir, choose End this playthrough in the bar below to open New Game.",
-                          "Để bắt đầu một kiếp mới mà không truyền vị cho người kế thừa, hãy chọn Kết Thúc Lượt Chơi ở thanh bên dưới để mở Màn Hình Mới.",
-                          "若欲不经继承而开启新世，请在底部选择结束本局以开启新游。",
-                        )
-                      : uiText(
-                          lang,
-                          "Your mortal life continues. Plan heirs and prepare heirlooms here, or choose Retire Peacefully once eligible — rebirth paths unlock when this life concludes.",
-                          "Đời tu hành vẫn đang tiếp diễn. Hãy chuẩn bị người kế vị và di vật tại đây, hoặc Quy Ẩn Thanh Nhàn khi đủ điều kiện — các đường luân hồi sẽ mở khi kiếp này khép lại.",
-                          "此世修行尚未终结。可在此筹划继承人与遗物，或达标后安然归隐——轮回转世路径将于此世终结后开启。",
-                        )}
-                  </p>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6 }}>
-                    {(
-                      [
-                        {
-                          id: "rogue",
-                          title: uiText(lang, "Rogue Cultivator", "Tán Tu", "散修出身"),
-                          desc: uiText(lang, "Unbound wanderer starting free of sect obligations.", "Tự do hành tẩu không vướng quy củ tông môn.", "自由散修，无宗门束缚。"),
-                        },
-                        {
-                          id: "sect",
-                          title: uiText(lang, "Sect Disciple", "Đệ Tử Tông Môn", "宗门弟子"),
-                          desc: uiText(lang, "Guided start with sect stipend, library, and missions.", "Khởi đầu có bổng lộc, tàng kinh các và nhiệm vụ.", "享有宗门俸禄、藏经与任务指引。"),
-                        },
-                        {
-                          id: "clan",
-                          title: uiText(lang, "Clan Heir", "Hậu Duệ Thế Gia", "世家传人"),
-                          desc: uiText(lang, "Inherited bloodline renown and family spiritual roots.", "Thừa hưởng danh vọng huyết mạch và linh căn gia tộc.", "承袭世家声望与族脉底蕴。"),
-                        },
-                      ] as const
-                    ).map((path) => (
-                      <div
-                        key={path.id}
-                        style={{
-                          padding: "6px 8px",
-                          borderRadius: 2,
-                          border: "1px solid var(--ttd-parchment-border)",
-                          backgroundColor: "var(--ttd-parchment-base)",
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: 3,
-                        }}
-                      >
-                        <strong style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-gilt)" }}>{path.title}</strong>
-                        <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", lineHeight: 1.35 }}>{path.desc}</span>
-                      </div>
-                    ))}
-                  </div>
-                </section>
+                <SuccessionRebirthPanel
+                  data={data}
+                  config={rebirthConfig}
+                  karmaTotal={karmaTotal ?? 0}
+                  disabled={actionDisabled}
+                  lang={lang}
+                  onChange={setRebirthConfig}
+                  onSelectRebirth={handleSelectRebirth}
+                />
 
-                <SuccessionHeirloomsSection
+                <SuccessionEstateEscrowPanel
+                  data={data}
+                  abodeData={abodeQuery.data}
                   items={transferableHeirlooms}
                   totalItems={invQuery.data?.total ?? allInvItems.length}
                   lockFlagsVerified={lockFlagsVerified}
+                  inheritAbode={inheritAbode}
+                  reattuneAbode={reattuneAbode}
+                  priorityItemIds={priorityItemIds}
+                  extraPerks={extraPerks}
+                  karmaRemainingBeforePerks={Math.max(0, (karmaTotal ?? 0) - baseSpendKarma)}
+                  birthMode={rebirthConfig.birthMode}
+                  disabled={actionDisabled}
                   lang={lang}
+                  onToggleInheritAbode={setInheritAbode}
+                  onToggleReattuneAbode={setReattuneAbode}
+                  onTogglePriorityItem={handleTogglePriorityItem}
+                  onClearPriorityItems={() => setPriorityItemIds([])}
+                  onChangeExtraPerks={setExtraPerks}
                 />
               </div>
             </div>
@@ -475,6 +504,16 @@ function SuccessionScreen({ locked, onClose, onSetPostDeathLock }: SuccessionRou
                   />
                 )}
               </section>
+            )}
+
+            {keepWatchingOpen && (
+              <KeepWatchingModal
+                data={data}
+                busy={busyCmd}
+                lang={lang}
+                onCancel={() => setKeepWatchingOpen(false)}
+                onConfirmDetach={(watchIds) => void handleConfirmKeepWatching(watchIds)}
+              />
             )}
           </>
         )}

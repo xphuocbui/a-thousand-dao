@@ -151,4 +151,108 @@ portrait_path?: string | null,
 /**
  * Pure pre-flight combat build diagnostics (`E7`/`E8`/`E9`/`E10`).
  */
-preflight?: BuildPreflightDto | null, };
+preflight?: BuildPreflightDto | null, 
+/**
+ * True when the character's combat rating is still provisional.
+ */
+provisional?: boolean | null, 
+/**
+ * Marital / companionship social status slug or label (`"dao_lu"`, `"widowed"`, `"solitary"`, ...).
+ */
+social_status?: string | null, 
+/**
+ * Current sect contribution balance when affiliated with a sect.
+ */
+sect_contribution?: number | null, 
+/**
+ * Current vitality ratio (`0.0..=1.0`).
+ */
+hp_ratio?: number | null, 
+/**
+ * Current vitality HP (`hp_max * hp_ratio`).
+ */
+hp_cur?: number | null, 
+/**
+ * Maximum vitality HP (`khi_huyet_max`).
+ */
+hp_max?: number | null, 
+/**
+ * Number of bare breakthrough attempts used in the current realm step.
+ */
+bare_attempts?: number | null, 
+/**
+ * Maximum bare breakthrough attempts allowed per realm step.
+ */
+bare_cap?: number | null, 
+/**
+ * True when a Pha Canh breakthrough talisman has already been used in this realm step.
+ */
+bt_talisman_used?: boolean | null, 
+/**
+ * Known formation diagram IDs unlocked by this character.
+ */
+known_diagrams?: Array<string> | null, 
+/**
+ * True when this character has already purchased the sect Beast Hall starter companion.
+ */
+bought_sect_starter_companion?: boolean | null, 
+/**
+ * Character renown (`danh_vong`) score when tracked.
+ */
+renown?: number | null, 
+/**
+ * Birth mode slug (`"thien_dinh"` or `"tu_dinh"`).
+ */
+birth_mode?: string | null, 
+/**
+ * Resolved origin display label.
+ */
+origin_label?: string | null, 
+/**
+ * Resolved background / calling display label.
+ */
+background_label?: string | null, 
+/**
+ * Cause of death recorded on epitaph when fallen.
+ */
+epitaph_cause?: string | null, 
+/**
+ * Calendar year of death recorded on epitaph when fallen.
+ */
+epitaph_year?: number | null, 
+/**
+ * Killer person ID when slain by a known adversary.
+ */
+epitaph_killer_id?: string | null, 
+/**
+ * Killer display name when slain by a known adversary.
+ */
+epitaph_killer_name?: string | null, 
+/**
+ * Affiliated Dao Lineage display name when part of a lineage.
+ */
+dao_lineage_name?: string | null, 
+/**
+ * Affiliated Dao Lineage renown score when part of a lineage.
+ */
+dao_lineage_renown?: number | null, 
+/**
+ * Artifact Refining (Khí Đạo) craft level.
+ */
+khi_dao_level?: number | null, 
+/**
+ * Alchemy (Đan Đạo) craft level.
+ */
+dan_dao_level?: number | null, 
+/**
+ * Talisman (Phù Đạo) craft level.
+ */
+phu_dao_level?: number | null, 
+/**
+ * Formation (Trận Đạo) craft level.
+ */
+tran_dao_level?: number | null, 
+/**
+ * Herbology / Spirit Farming (Linh Thực) craft level.
+ */
+linh_thuc_level?: number | null, };

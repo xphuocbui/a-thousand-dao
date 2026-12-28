@@ -25,6 +25,13 @@ import {
   SettingsSwitchRow,
   WoodSelect,
 } from "./SettingsControls.js";
+import {
+  RETREAT_WAKE_PREF_SPECS,
+  readGranularWakePrefs,
+  saveGranularWakePrefs,
+  type RetreatWakePrefsMap,
+} from "../overlays/focus_comparison_helpers.js";
+import { useState } from "react";
 
 export interface SettingsAccessDisplaySectionProps {
   readonly settings: SettingsView;
@@ -248,10 +255,12 @@ export interface SettingsRetreatSectionProps {
   readonly wakeOnSeasonCap: boolean;
   readonly maxRetreatSeasonsDraft: string;
   readonly wakeStatus: string | null;
+  readonly granularWake?: RetreatWakePrefsMap;
   readonly sectionStyle: CSSProperties;
   readonly tx: (en: string, vi: string, zh: string) => string;
   readonly onChangeWakeOnEvent: (v: boolean) => void;
   readonly onChangeWakeOnSeasonCap: (v: boolean) => void;
+  readonly onChangeGranularWake?: (next: RetreatWakePrefsMap) => void;
   readonly onChangeMaxSeasonsDraft: (v: string) => void;
   readonly onBlurMaxSeasons: () => void;
   readonly onApply: () => void;
@@ -265,15 +274,26 @@ export function SettingsRetreatSection({
   wakeOnSeasonCap,
   maxRetreatSeasonsDraft,
   wakeStatus,
+  granularWake: granularWakeProp,
   sectionStyle,
   tx,
   onChangeWakeOnEvent,
   onChangeWakeOnSeasonCap,
+  onChangeGranularWake,
   onChangeMaxSeasonsDraft,
   onBlurMaxSeasons,
   onApply,
 }: SettingsRetreatSectionProps) {
   const onOff = (v: boolean): string => (v ? tx("on", "bật", "开") : tx("off", "tắt", "关"));
+  const [localGranularWake, setLocalGranularWake] = useState<RetreatWakePrefsMap>(readGranularWakePrefs);
+  const granularWake = granularWakeProp ?? localGranularWake;
+  const toggleGranular = (key: keyof RetreatWakePrefsMap): void => {
+    const next: RetreatWakePrefsMap = { ...granularWake, [key]: !granularWake[key] };
+    setLocalGranularWake(next);
+    onChangeGranularWake?.(next);
+    saveGranularWakePrefs(next);
+    onChangeWakeOnEvent(Object.values(next).some(Boolean));
+  };
 
   return (
     <section
@@ -312,6 +332,28 @@ export function SettingsRetreatSection({
           ariaLabel={tx("Wake on season cap", "Thức tỉnh khi hết hạn mùa", "达上限季数苏醒")}
           onChange={onChangeWakeOnSeasonCap}
         />
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 4, paddingTop: 2 }} data-testid="settings-retreat-granular-prefs">
+        {RETREAT_WAKE_PREF_SPECS.map((spec) => {
+          const on = granularWake[spec.key];
+          return (
+            <button
+              key={spec.key}
+              type="button"
+              disabled={busy}
+              aria-pressed={on}
+              data-testid={`toggle-wake-pref-${spec.key}`}
+              className={`ttd-wood-btn ${on ? "ttd-tab-active" : ""}`}
+              style={{ justifyContent: "space-between", padding: "2px 6px", fontSize: 11 }}
+              onClick={() => toggleGranular(spec.key)}
+            >
+              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {tx(spec.en, spec.vi, spec.zh)}
+              </span>
+              <span style={{ fontSize: 10 }}>{on ? tx("On", "Bật", "开") : tx("Off", "Tắt", "关")}</span>
+            </button>
+          );
+        })}
       </div>
       <div style={{ ...SETTINGS_ROW_STYLE, gap: 6 }}>
         <label style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>

@@ -3,32 +3,4 @@
 /**
  * Showcase item lot available in a regional market.
  */
-export type MarketShowcaseLotDto = { 
-/**
- * Item instance ID.
- */
-item_id: string, 
-/**
- * Display name.
- */
-name: string, 
-/**
- * Item kind.
- */
-kind: string, 
-/**
- * Grade (`0..=5`).
- */
-grade: number, 
-/**
- * Asking price in Linh Thach.
- */
-price_lt: number, 
-/**
- * Hosting place ID for this showcase lot (`IC-W15-M4-03`).
- */
-place_id?: string | null, 
-/**
- * Hosting place display name for this showcase lot.
- */
-place_name?: string | null, };
+export type MarketShowcaseLotDto = { item_id: string, name: string, kind: string, grade: number, price_lt: number, place_id?: string | null, place_name?: string | null, rarity?: number, element?: string | null, affixes?: Array<string>, granted_arts?: Array<string>, set_id?: string | null, };

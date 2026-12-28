@@ -3,36 +3,4 @@
 /**
  * Auction house session summary header.
  */
-export type AuctionSessionDto = { 
-/**
- * Canonical auction ID (`"c1"`).
- */
-auction_id: string, 
-/**
- * Host place ID.
- */
-place_id: string, 
-/**
- * Host place display name.
- */
-place_name: string, 
-/**
- * Lifecycle status (`"announced"`, `"live"`, `"settled"`).
- */
-status: string, 
-/**
- * Firing year.
- */
-year: number, 
-/**
- * Firing season index.
- */
-season: number, 
-/**
- * True for great-seat auctions.
- */
-is_great_seat: boolean, 
-/**
- * Number of open lots.
- */
-open_lots: number, };
+export type AuctionSessionDto = { auction_id: string, place_id: string, place_name: string, status: string, year: number, season: number, is_great_seat: boolean, open_lots: number, sealed_screen?: boolean, specialty_categories?: Array<string>, watched?: boolean, };

@@ -297,7 +297,7 @@ describe("Wave 16 8B P1 mandatory regression tests (13/13)", () => {
   it("RC16-8B-P1-07: talismans scaled tier selector, is_combat_slottable + is_phu_bao match, exhaustion gate, non-combat guard hide", () => {
     const drawSrc = readWin("talismans", "TalismanDrawCanvas.tsx");
     assert.match(drawSrc, /talisman-draw-tier-select/);
-    assert.match(drawSrc, /\$\{activePattern\.pattern_id\}:\$\{Math\.min\(maxScaledTier, selectedTier\)\}/);
+    assert.match(drawSrc, /\$\{activePattern\.pattern_id\}:\$\{activeZeroTier\}/);
 
     const arsenalSrc = readWin("talismans", "TalismanArsenalTab.tsx");
     assert.match(arsenalSrc, /pat\.is_combat_slottable/);
@@ -405,8 +405,9 @@ describe("Wave 16 8B P1 mandatory regression tests (13/13)", () => {
     assert.equal(getColonyEvolveMinCount(4), null);
 
     const bSrc = readWin("beasts", "BeastsTab.tsx");
+    const bModalSrc = readWin("beasts", "BeastsModals.tsx");
     assert.match(bSrc, /beast\.loyalty < 70/);
-    assert.match(bSrc, /btn-confirm-bind-natal-/);
+    assert.match(bModalSrc, /btn-natal-modal-bind/);
     assert.match(bSrc, /select-beast-feed-/);
 
     const iSrc = readWin("beasts", "InsectsTab.tsx");

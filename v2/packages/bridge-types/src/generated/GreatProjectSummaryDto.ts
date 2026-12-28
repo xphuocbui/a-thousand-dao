@@ -51,4 +51,4 @@ founder_sect_id?: string | null,
 /**
  * True when the project is damaged and requires repair (`IC-W16-M1-04`).
  */
-needs_repair: boolean, };
+needs_repair: boolean, refinement?: number, max_stages?: number, seasons_left?: number, damaged_stage?: number, unpaid_seasons?: number, work_phase?: string | null, work_mode?: string | null, player_pass_active?: boolean, };

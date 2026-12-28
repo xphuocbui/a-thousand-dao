@@ -77,4 +77,44 @@ pending_glimpse_rerolls_used: number,
 /**
  * Active Dao Way category focus filter (`IC-W16-M1-04`).
  */
-dao_focus_category?: string | null, };
+dao_focus_category?: string | null, 
+/**
+ * Unreserved Meridian-Cleansing Pill (`tay_mach_dan`) count held by this character.
+ */
+respec_pills?: number | null, 
+/**
+ * Character's current cultivation realm index (`0..=4`).
+ */
+realm_index?: number | null, 
+/**
+ * Localized display name of the character's current cultivation realm.
+ */
+realm_label?: string | null, 
+/**
+ * Total Cluster Mastery point budget granted by peak realm and bonuses.
+ */
+mastery_budget?: number | null, 
+/**
+ * Remaining unspent Cluster Mastery points (`mastery_budget - allocated`).
+ */
+mastery_remaining?: number | null, 
+/**
+ * True when the character has unlocked the 5th Avatar Dao Way slot (`The Avatar Walks`).
+ */
+has_fifth_dao_slot?: boolean | null, 
+/**
+ * Canonical Way ID bound to the 5th Avatar slot when unlocked.
+ */
+avatar_way_id?: string | null, 
+/**
+ * True when the active/pending glimpse draw is for the 5th Avatar slot.
+ */
+is_avatar_glimpse?: boolean | null, 
+/**
+ * Maximum allowed rerolls on the current pending Dao Way glimpse (`0` for fixed offers).
+ */
+max_rerolls?: number | null, 
+/**
+ * True when the pending Dao Way glimpse was resumed from persisted state.
+ */
+resumed?: boolean | null, };

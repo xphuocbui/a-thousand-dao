@@ -28,6 +28,7 @@ import {
   type MiniFormationNode,
   type MiniFormationPreview,
 } from "./fight_formation_data.js";
+import type { LiveArtSlotStats } from "./fight_live_art_stats.js";
 import { trFight } from "./fight_l10n.js";
 import { formatConditionLabel } from "./formation_board_helpers.js";
 
@@ -37,6 +38,9 @@ export interface MiniFormationBoardProps {
   readonly side: "A" | "B";
   readonly qiLow: boolean;
   readonly lang: SupportedUiLocale;
+  readonly liveArtStats?: ReadonlyMap<string, LiveArtSlotStats>;
+  readonly activeFilterArtId?: string | null;
+  readonly onToggleArtFilter?: ((side: "A" | "B", artId: string, label: string) => void) | undefined;
   readonly onClick?: () => void;
 }
 
@@ -80,6 +84,7 @@ function buildNodeTooltip(
   node: MiniFormationNode,
   observedOnly: boolean,
   lang: SupportedUiLocale,
+  liveStats?: LiveArtSlotStats,
 ) {
   const key = `ui:fight:formnode:${side}:${node.id}:${node.artId ?? "empty"}`;
   const artTitle =
@@ -96,6 +101,32 @@ function buildNodeTooltip(
         ? trFight(lang, `Slot ${node.id + 1} · Assigned Art`, `Ô ${node.id + 1} · Đã Gắn Chiêu`, `阵眼 ${node.id + 1} · 已装配`)
         : trFight(lang, `Slot ${node.id + 1} · Unlocked Empty`, `Ô ${node.id + 1} · Đã Mở (Trống)`, `阵眼 ${node.id + 1} · 已解锁（空）`);
   const details: string[] = [];
+  if (liveStats !== undefined) {
+    const meta: string[] = [];
+    if (liveStats.cooldownSec !== null) meta.push(trFight(lang, `CD ${liveStats.cooldownSec.toFixed(1)}s`, `Hồi ${liveStats.cooldownSec.toFixed(1)}s`, `冷却 ${liveStats.cooldownSec.toFixed(1)}秒`));
+    if (liveStats.qiCost !== null) meta.push(trFight(lang, `Qi ${liveStats.qiCost}`, `Linh ${liveStats.qiCost}`, `耗灵 ${liveStats.qiCost}`));
+    if (liveStats.element) meta.push(liveStats.element);
+    if (liveStats.dtype) meta.push(liveStats.dtype);
+    if (meta.length > 0) details.push(meta.join(" · "));
+    if (liveStats.ruleText) details.push(liveStats.ruleText);
+    details.push(
+      trFight(
+        lang,
+        `Fired ${liveStats.firedCount} · Damage ${liveStats.damageSoFar.toLocaleString()} · Charge ${liveStats.chargePct}%`,
+        `Đã tung ${liveStats.firedCount} · Sát thương ${liveStats.damageSoFar.toLocaleString()} · Tụ lực ${liveStats.chargePct}%`,
+        `已施放 ${liveStats.firedCount} · 伤害 ${liveStats.damageSoFar.toLocaleString()} · 充能 ${liveStats.chargePct}%`,
+      ),
+    );
+    if (liveStats.stepMax > 0) {
+      details.push(trFight(lang, `Step ${liveStats.stepCur}/${liveStats.stepMax}`, `Bước ${liveStats.stepCur}/${liveStats.stepMax}`, `阶数 ${liveStats.stepCur}/${liveStats.stepMax}`));
+    }
+    if (liveStats.empowered) {
+      details.push(trFight(lang, "Empowered for next firing", "Đang cường hóa cho lần tung kế", "下次施放蓄势强化"));
+    }
+    if (liveStats.holdReason) {
+      details.push(trFight(lang, `Held: ${liveStats.holdReason}`, `Bị giữ: ${liveStats.holdReason}`, `受阻：${liveStats.holdReason}`));
+    }
+  }
   if (!observedOnly && node.polarity) {
     const polLabel = node.polarity === "plus"
       ? trFight(lang, "Yang (+)", "Dương (+)", "阳 (+)")
@@ -105,16 +136,16 @@ function buildNodeTooltip(
   if (!observedOnly && node.condition && node.condition.length > 0) {
     details.push(trFight(lang, `Trigger: ${formatConditionLabel(node.condition, lang)}`, `Điều kiện: ${formatConditionLabel(node.condition, lang)}`, `触发：${formatConditionLabel(node.condition, lang)}`));
   }
-  if (observedOnly) {
-    details.push(trFight(lang, "Cast observed in this fight's combat log.", "Chiêu thức đã xuất hiện trong nhật ký trận này.", "本场战报中观测到的已施展招式。"));
-  } else if (node.artId === null) {
+  if (node.artId !== null) {
+    details.push(trFight(lang, "Click to filter Fight Log.", "Nhấp để lọc Nhật Ký Đấu.", "点击筛选战报。"));
+  } else {
     details.push(
       node.locked === true
         ? trFight(lang, "Raise this diagram level to unlock this socket.", "Nâng cấp trận đồ để mở khóa ô này.", "提升阵图等级以解锁该阵眼。")
         : trFight(lang, "Open Formation Editor to assign a combat art.", "Mở Trình Sửa Trận để gắn pháp thuật.", "打开阵法编辑以装配法术。"),
     );
   }
-  return { key, tip: buildInlineTooltip(key, artTitle, details.join(" · "), subtitle) };
+  return { key, tip: buildInlineTooltip(key, artTitle, details.join("\n"), subtitle) };
 }
 
 /** Full-height v1-parity Formation Board diagram for Side A or honest Observed Arts for Side B. */
@@ -124,6 +155,9 @@ export function MiniFormationBoard({
   side,
   qiLow,
   lang,
+  liveArtStats,
+  activeFilterArtId = null,
+  onToggleArtFilter,
   onClick,
 }: MiniFormationBoardProps) {
   const mirror = side === "B";
@@ -284,26 +318,36 @@ export function MiniFormationBoard({
             const isLocked = node.locked === true;
             const isUnlockedEmpty = !isLocked && node.artId === null;
             const showNoQi = qiLow && node.id === firstArtNodeId && node.artId !== null;
-            const ringColor = showNoQi
-              ? "var(--ttd-fight-no-qi-fg)"
-              : isLocked
-                ? "var(--ttd-brass-dim)"
-                : isUnlockedEmpty
-                  ? "var(--ttd-brass-bright)"
-                  : node.polarity === "plus"
-                    ? "var(--ttd-jade)"
-                    : "var(--ttd-brass-bright)";
+            const isFiltered = node.artId !== null && activeFilterArtId === node.artId;
+            const ringColor = isFiltered
+              ? "var(--ttd-gold-tab)"
+              : showNoQi
+                ? "var(--ttd-fight-no-qi-fg)"
+                : isLocked
+                  ? "var(--ttd-brass-dim)"
+                  : isUnlockedEmpty
+                    ? "var(--ttd-brass-bright)"
+                    : node.polarity === "plus"
+                      ? "var(--ttd-jade)"
+                      : "var(--ttd-brass-bright)";
             const radius = displayNodes.length > 4 ? 28 : 34;
-            const { key: tipKey, tip } = buildNodeTooltip(side, ownerName, node, preview.observedOnly, lang);
+            const liveStats = node.artId !== null ? liveArtStats?.get(node.artId) : undefined;
+            const { key: tipKey, tip } = buildNodeTooltip(side, ownerName, node, preview.observedOnly, lang, liveStats);
             return (
               <g
                 key={node.id}
                 tabIndex={0}
-                role="note"
+                role={node.artId !== null ? "button" : "note"}
                 aria-label={tip.title}
-                style={{ cursor: "help" }}
+                style={{ cursor: node.artId !== null ? "pointer" : "help" }}
                 data-testid={`mini-formation-node-${side.toLowerCase()}-${node.id}`}
-                onClick={(ev) => ev.stopPropagation()}
+                data-filtered={isFiltered ? "true" : "false"}
+                onClick={(ev) => {
+                  ev.stopPropagation();
+                  if (node.artId !== null && onToggleArtFilter !== undefined) {
+                    onToggleArtFilter(side, node.artId, node.artName || node.artId);
+                  }
+                }}
                 onMouseEnter={(ev) => {
                   const r = ev.currentTarget.getBoundingClientRect();
                   hoverWindowTooltip(tipKey, r.left, r.top, tip);

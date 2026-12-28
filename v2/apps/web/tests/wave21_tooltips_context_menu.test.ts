@@ -359,8 +359,10 @@ describe("W21-02-06..08 & Part 2 §2 — TurnControls, App suppression/unread, F
 
   it("fixes F1 side-panel slug, Ctrl+S/L save/load page payload, and non-blocking god_mode in use_shell_hotkeys.ts", () => {
     const hotkeysSrc = readSrc("ui/hud/use_shell_hotkeys.ts");
+    const overlayRegSrc = readSrc("ui/shell/overlay_registry.ts");
     assert.ok(
-      hotkeysSrc.includes('const blockingModalIds = overlayIds.filter((id) => id !== "god_mode");'),
+      hotkeysSrc.includes("const blockingModalIds = filterBlockingOverlayIds(overlayIds);") &&
+        overlayRegSrc.includes('"god_mode"'),
       "god_mode must be excluded from blockingModalIds",
     );
     assert.ok(

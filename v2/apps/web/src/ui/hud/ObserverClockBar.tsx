@@ -1,15 +1,17 @@
 /**
- * v1 Observer Mode Z1 Clock Bar (`V19` OB-01, OB-04, `IC-W20-06`).
+ * v1 Observer Mode Z1 Clock Bar (`V19` OB-01, OB-04, `IC-W20-06`, Wave 25E Parity).
  *
- * Renders inline beneath `TopHudBar` by default so `top-hud-bar` and
- * `observer-clock-bar` maintain clean zero-overlap bounding geometry at both
- * 1080p and 720p (and supports optional portaling into `#ttd-topbar-observer-slot`
- * when `portalIntoTopbar` is enabled). Renders wide-viewport labeled controls
- * (`Resume`/`Pause`, `+1`, `Watch n/32`, `Thiên Đạo`, `Ratings preview`, active
- * dynamic era pill).
+ * Features:
+ * - Pause/Resume remembers `lastRunSpeed` (`1x`/`4x`/`10x`); Pause stays interactive while `busy` for <=16ms latching
+ * - 5-predicate `Run Until...` menu (`next_watched_event`, `next_arc_climax`, `year_n` with year input,
+ *   `npc_breakthrough_or_death` tied to selected cultivator, `next_era`), armed target label + `Cancel` chip
+ * - Active Dynamic Era pill (`OC11`) with start year, years active, and modifier summary tooltip -> World Legends Ledger
+ * - Clickable `Sandbox` seal with `{n}` divine decree count tooltip
+ * - Rating freshness timestamp tooltip on `Ratings preview`, inline `BusyStatusBanner`, compact icon-only mode (<794px)
+ * - No duplicate `dateLabel` inside the clock bar (date lives once in TopHudBar)
  */
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
 import {
@@ -24,8 +26,10 @@ import {
   isTopHudPopoverEsc,
   registerHudPopoverEsc,
 } from "../input/input_guards.js";
+import { ObserverRunUntilMenu } from "./observer_clock_menu.js";
 
 export type ObserverClockSpeed = "pause" | "1x" | "4x" | "10x";
+export type ObserverRunSpeed = "1x" | "4x" | "10x";
 
 function obsText(locale: string, en: string, vi: string, zh: string): string {
   if (locale === PSEUDO_LOCALE) return pseudoTransform(en);
@@ -62,23 +66,34 @@ const TOPBAR_OBSERVER_SLOT_ID = "ttd-topbar-observer-slot";
 
 export interface ObserverClockBarProps {
   readonly speed: ObserverClockSpeed;
+  readonly lastRunSpeed?: ObserverRunSpeed;
   readonly dateLabel: string;
+  readonly currentYear?: number;
   readonly eraLabel?: string;
+  readonly eraTooltipBody?: string;
   readonly watchCount: number;
   readonly watchCap?: number;
   readonly busy?: boolean;
   readonly peekOnly?: boolean;
   readonly sandboxMode?: boolean;
+  readonly decreeCount?: number;
   readonly runUntilActive?: boolean;
+  readonly runUntilLabel?: string;
+  readonly selectedNpcId?: string;
+  readonly selectedNpcName?: string;
+  readonly ratingsFreshnessLabel?: string;
+  readonly compact?: boolean;
   readonly portalIntoTopbar?: boolean;
   readonly locale?: string;
   readonly onSelectSpeed: (speed: ObserverClockSpeed) => void;
   readonly onStep: () => void;
   readonly onRunUntil?: (predicate: string) => void;
+  readonly onCancelRunUntil?: () => void;
   readonly onExitPeek?: () => void;
   readonly onToggleWatchlist: () => void;
   readonly onOpenLegends?: () => void;
   readonly onToggleGodDrawer?: () => void;
+  readonly onSandboxSealClick?: () => void;
   readonly onOpenFinder?: () => void;
   readonly onOpenRankings?: () => void;
 }
@@ -86,28 +101,48 @@ export interface ObserverClockBarProps {
 /** Z1 Observer Clock Bar portaled into `#ttd-topbar-observer-slot` with safe inline fallback. */
 export function ObserverClockBar({
   speed,
+  lastRunSpeed,
   dateLabel,
+  currentYear = 1200,
   eraLabel,
+  eraTooltipBody,
   watchCount,
   watchCap = 32,
   busy = false,
   peekOnly = false,
   sandboxMode = false,
+  decreeCount = 0,
   runUntilActive = false,
+  runUntilLabel,
+  selectedNpcId = "",
+  selectedNpcName = "",
+  ratingsFreshnessLabel,
+  compact: compactProp,
   portalIntoTopbar = false,
   locale = "en",
   onSelectSpeed,
   onStep,
   onRunUntil,
+  onCancelRunUntil,
   onExitPeek,
   onToggleWatchlist,
   onOpenLegends,
   onToggleGodDrawer,
+  onSandboxSealClick,
   onOpenFinder,
   onOpenRankings,
 }: ObserverClockBarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [slotEl, setSlotEl] = useState<HTMLElement | null>(null);
+  const [yearInput, setYearInput] = useState<string>(() => String(Math.max(1, Math.trunc(currentYear) + 5)));
+  const [narrowViewport, setNarrowViewport] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.innerWidth < 794 : false,
+  );
+  const lastRunSpeedRef = useRef<ObserverRunSpeed>(lastRunSpeed ?? "1x");
+  if (speed !== "pause") lastRunSpeedRef.current = speed;
+  else if (lastRunSpeed !== undefined) lastRunSpeedRef.current = lastRunSpeed;
+
+  const isCompact = compactProp ?? narrowViewport;
   const clockDisabled = busy || peekOnly;
   const peekTip = obsText(
     locale,
@@ -116,6 +151,23 @@ export function ObserverClockBar({
     "观想预览为只读模式——脱离角色或返回凡尘后方可推进季节。",
   );
   const disabledStyle: CSSProperties = { ...BTN_STYLE, opacity: 0.55, cursor: "not-allowed" };
+
+  useEffect(() => {
+    setYearInput((prev) => {
+      const parsed = Number.parseInt(prev, 10);
+      if (!Number.isFinite(parsed) || parsed <= currentYear) {
+        return String(Math.max(1, Math.trunc(currentYear) + 5));
+      }
+      return prev;
+    });
+  }, [currentYear]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const onResize = (): void => setNarrowViewport(window.innerWidth < 794);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   useEffect(() => {
     if (!portalIntoTopbar || typeof document === "undefined") {
@@ -156,9 +208,20 @@ export function ObserverClockBar({
 
   const isPortaled = slotEl !== null;
   const displayEra = eraLabel && eraLabel.trim().length > 0 ? eraLabel : obsText(locale, "Great Compact", "Đại Ước Kỷ", "大契纪元");
+  const resumeTarget = lastRunSpeedRef.current;
+  const ratingsDate = (ratingsFreshnessLabel && ratingsFreshnessLabel.trim().length > 0 ? ratingsFreshnessLabel : dateLabel).trim();
+
   const pauseTip = useTooltipTrigger<HTMLSpanElement>({
     entityKey: "ui:observer:pause",
-    inlineFallback: buildInlineTooltip("ui:observer:pause", obsText(locale, "Pause / Resume", "Tạm dừng / Tiếp tục", "暂停 / 继续"), peekOnly ? peekTip : obsText(locale, "Toggle season auto-advance (Space).", "Bật/tắt tự qua mùa (Space).", "切换自动推进季节 (Space)。")),
+    inlineFallback: buildInlineTooltip(
+      "ui:observer:pause",
+      obsText(locale, "Pause / Resume", "Tạm dừng / Tiếp tục", "暂停 / 继续"),
+      peekOnly
+        ? peekTip
+        : speed === "pause"
+          ? obsText(locale, `Resume auto-advance at ${resumeTarget} (Space).`, `Tiếp tục tự qua mùa ở mức ${resumeTarget} (Space).`, `以 ${resumeTarget} 继续自动推进 (Space)。`)
+          : obsText(locale, "Pause season auto-advance immediately (Space).", "Tạm dừng tự qua mùa ngay lập tức (Space).", "立即暂停自动推进 (Space)。"),
+    ),
   });
   const stepTip = useTooltipTrigger<HTMLSpanElement>({
     entityKey: "ui:observer:step",
@@ -166,7 +229,7 @@ export function ObserverClockBar({
   });
   const runUntilTip = useTooltipTrigger<HTMLSpanElement>({
     entityKey: "ui:observer:run_until",
-    inlineFallback: buildInlineTooltip("ui:observer:run_until", obsText(locale, "Run Until", "Tới khi...", "运行至..."), peekOnly ? peekTip : obsText(locale, "Fast-forward until the selected world milestone.", "Tua nhanh tới cột mốc thế giới đã chọn.", "快进至所选世界节点。")),
+    inlineFallback: buildInlineTooltip("ui:observer:run_until", obsText(locale, "Run Until", "Tới khi...", "运行至..."), peekOnly ? peekTip : obsText(locale, "Fast-forward until the selected milestone, target year, or cultivator event (40-season safety cap).", "Tua nhanh tới cột mốc, năm mục tiêu hoặc biến cố tu sĩ đã chọn (giới hạn 40 mùa).", "快进至所选节点、目标年份或修士大事（40 季安全上限）。")),
   });
   const peekReturnTip = useTooltipTrigger<HTMLSpanElement>({
     entityKey: "ui:observer:exit_peek",
@@ -175,18 +238,54 @@ export function ObserverClockBar({
   });
   const eraTip = useTooltipTrigger<HTMLButtonElement>({
     entityKey: "ui:observer:era",
-    inlineFallback: buildInlineTooltip("ui:observer:era", displayEra, obsText(locale, "Open World Legends & active era chronicle.", "Mở Sử Ký Thế Giới & kỷ nguyên hiện tại.", "打开世间传说与当前纪元编年史。")),
+    inlineFallback: buildInlineTooltip(
+      "ui:observer:era",
+      displayEra,
+      eraTooltipBody && eraTooltipBody.trim().length > 0
+        ? eraTooltipBody
+        : obsText(locale, "Open World Legends → Chronicle Ledger.", "Mở Sử Ký Thế Giới → Biên Niên Sổ.", "打开世间传说 → 纪年名录。"),
+    ),
   });
-  const sandboxTip = useTooltipTrigger<HTMLSpanElement>({
+  const ratingsTip = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: "ui:observer:ratings",
+    inlineFallback: buildInlineTooltip(
+      "ui:observer:ratings",
+      obsText(locale, `Ratings · ${ratingsDate}`, `Bảng xếp hạng · ${ratingsDate}`, `战力榜 · ${ratingsDate}`),
+      obsText(locale, `Combat ratings refreshed as of ${ratingsDate}. Click to open Rankings.`, `Chiến lực cập nhật tính tới ${ratingsDate}. Nhấp để mở Bảng Xếp Hạng.`, `战力评级更新至 ${ratingsDate}。点击查看排行榜。`),
+    ),
+  });
+  const sandboxTip = useTooltipTrigger<HTMLButtonElement>({
     entityKey: "ui:observer:sandbox",
-    inlineFallback: buildInlineTooltip("ui:observer:sandbox", obsText(locale, "Sandbox Mode", "Chế độ Sandbox", "沙盒模式"), obsText(locale, "Divine Thiên Đạo decrees are unlocked for this session.", "Các sắc lệnh Thiên Đạo đang mở khóa.", "本局已开启天道沙盒敕令。")),
+    inlineFallback: buildInlineTooltip(
+      "ui:observer:sandbox",
+      obsText(locale, "Thiên Đạo Sandbox Active", "Thiên Đạo Sandbox đang bật", "天道沙盒已开启"),
+      obsText(
+        locale,
+        `${decreeCount} divine ${decreeCount === 1 ? "decree" : "decrees"} enacted in this run. Click to open Thiên Đạo Drawer.`,
+        `Đã ban hành ${decreeCount} sắc lệnh Thiên Đạo. Nhấp để mở Ngăn Thiên Đạo.`,
+        `本局已降下 ${decreeCount} 道天道敕令。点击打开天道权能抽屉。`,
+      ),
+    ),
     disabled: !sandboxMode,
   });
+
+  const handleSpeedClick = (next: ObserverClockSpeed): void => {
+    if (next !== "pause") lastRunSpeedRef.current = next;
+    onSelectSpeed(next);
+  };
+
+  const handleYearRunUntil = (): void => {
+    const parsed = Number.parseInt(yearInput.trim(), 10);
+    const safeYear = Number.isFinite(parsed) ? Math.max(Math.trunc(currentYear) + 1, parsed) : Math.trunc(currentYear) + 5;
+    setMenuOpen(false);
+    onRunUntil?.(`year_n:${safeYear}`);
+  };
 
   const toolbar = (
     <div
       data-testid="observer-clock-bar"
       data-peek-only={peekOnly ? "true" : "false"}
+      data-compact={isCompact ? "true" : "false"}
       data-portaled={isPortaled ? "true" : "false"}
       role="toolbar"
       style={{
@@ -207,17 +306,20 @@ export function ObserverClockBar({
         pointerEvents: "auto",
       }}
     >
+      {/* Pause stays interactive during busy for <=16ms latching */}
       <span style={{ display: "inline-flex" }} {...pauseTip}>
         <button
           type="button"
           style={peekOnly ? disabledStyle : speed === "pause" ? BTN_ACTIVE_STYLE : BTN_STYLE}
           disabled={peekOnly}
-          onClick={() => onSelectSpeed(speed === "pause" ? "1x" : "pause")}
-          aria-label={obsText(locale, "Pause", "Tạm dừng", "暂停")}
+          onClick={() => handleSpeedClick(speed === "pause" ? resumeTarget : "pause")}
+          aria-label={speed === "pause" ? obsText(locale, "Resume", "Tiếp tục", "继续") : obsText(locale, "Pause", "Tạm dừng", "暂停")}
           data-testid="btn-observer-pause"
         >
           <img src="/assets/icons/ui/badge_clock_pause.png" alt="" width={14} height={14} />
-          <span>{speed === "pause" ? obsText(locale, "Resume", "Tiếp tục", "继续") : obsText(locale, "Pause", "Dừng", "暂停")}</span>
+          {!isCompact && (
+            <span>{speed === "pause" ? obsText(locale, "Resume", "Tiếp tục", "继续") : obsText(locale, "Pause", "Dừng", "暂停")}</span>
+          )}
         </button>
       </span>
 
@@ -245,7 +347,7 @@ export function ObserverClockBar({
               type="button"
               style={peekOnly ? disabledStyle : speed === sp ? BTN_ACTIVE_STYLE : BTN_STYLE}
               disabled={peekOnly}
-              onClick={() => onSelectSpeed(sp)}
+              onClick={() => handleSpeedClick(sp)}
               data-testid={`btn-observer-speed-${sp}`}
             >
               {sp}
@@ -255,60 +357,76 @@ export function ObserverClockBar({
       })}
 
       {onRunUntil !== undefined && (
-        <div style={{ position: "relative" }}>
+        <div style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 4 }}>
           <span style={{ display: "inline-flex" }} {...runUntilTip}>
             <button
               type="button"
               style={clockDisabled ? disabledStyle : runUntilActive ? BTN_ACTIVE_STYLE : BTN_STYLE}
               disabled={clockDisabled}
               onClick={() => setMenuOpen((v) => !v)}
+              data-testid="btn-observer-run-until"
             >
               <img src="/assets/icons/ui/badge_clock_run_until.png" alt="" width={14} height={14} />
-              <span>{obsText(locale, "Run Until", "Tới khi...", "运行至...")}</span>
+              {!isCompact && (
+                <span>
+                  {runUntilActive && runUntilLabel
+                    ? runUntilLabel
+                    : obsText(locale, "Run Until", "Tới khi...", "运行至...")}
+                </span>
+              )}
             </button>
           </span>
-          {menuOpen && !peekOnly && (
-            <div
-              role="menu"
-              style={{
-                position: "absolute",
-                top: "calc(100% + 4px)",
-                left: 0,
-                minWidth: 196,
-                padding: 6,
-                borderRadius: 3,
-                backgroundColor: "var(--ttd-lacquer-deep)",
-                border: "1px solid var(--ttd-brass-bright)",
-                boxShadow: "0 8px 20px var(--ttd-shadow)",
-                display: "flex",
-                flexDirection: "column",
-                gap: 4,
-                zIndex: 4,
-              }}
+          {runUntilActive && (
+            <button
+              type="button"
+              style={{ ...BTN_ACTIVE_STYLE, padding: "0 6px" }}
+              data-testid="btn-observer-run-until-cancel"
+              onClick={() => (onCancelRunUntil ? onCancelRunUntil() : handleSpeedClick("pause"))}
+              aria-label={obsText(locale, "Cancel Run Until", "Hủy Chạy Tới", "取消运行至")}
             >
-              {[
-                ["next_watched_event", obsText(locale, "Next watched event", "Sự kiện theo dõi tiếp", "下次关注事件")],
-                ["next_arc_climax", obsText(locale, "Next arc climax", "Cao trào biến cố tiếp", "下次剧情高潮")],
-                ["next_era", obsText(locale, "Next era shift", "Chuyển kỷ nguyên mới", "下次纪元更迭")],
-              ].map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  style={{ ...BTN_STYLE, justifyContent: "flex-start" }}
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onRunUntil(id!);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-              <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)", paddingTop: 2 }}>
-                {obsText(locale, "Safety cap: 40 seasons", "Giới hạn an toàn: 40 mùa", "安全上限：40 季")}
-              </div>
-            </div>
+              {obsText(locale, "Cancel", "Hủy", "取消")} ×
+            </button>
+          )}
+          {menuOpen && !peekOnly && (
+            <ObserverRunUntilMenu
+              locale={locale}
+              currentYear={currentYear}
+              yearInput={yearInput}
+              selectedNpcId={selectedNpcId}
+              selectedNpcName={selectedNpcName}
+              btnStyle={BTN_STYLE}
+              disabledStyle={disabledStyle}
+              onChangeYearInput={setYearInput}
+              onSelectPredicate={(pred) => {
+                setMenuOpen(false);
+                onRunUntil(pred);
+              }}
+              onTriggerYear={handleYearRunUntil}
+            />
           )}
         </div>
+      )}
+
+      {busy && (
+        <span
+          data-testid="observer-busy-banner"
+          role="status"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            padding: "0 7px",
+            height: 24,
+            borderRadius: 2,
+            backgroundColor: "var(--ttd-lacquer-header)",
+            border: "1px solid var(--ttd-brass-bright)",
+            color: "var(--ttd-gold-tab)",
+            fontSize: "var(--ttd-text-xs)",
+            fontWeight: 600,
+            whiteSpace: "nowrap",
+          }}
+        >
+          {obsText(locale, "Finishing current season...", "Đang hoàn tất mùa hiện tại...", "正在结算本季...")}
+        </span>
       )}
 
       {peekOnly && (
@@ -325,14 +443,12 @@ export function ObserverClockBar({
         </span>
       )}
 
-      <span style={{ padding: "0 6px", fontWeight: 700, color: "var(--ttd-gold-tab)", fontVariantNumeric: "tabular-nums" }}>
-        {dateLabel}
-      </span>
-
       {onOpenLegends !== undefined && (
-        <button type="button" style={BTN_STYLE} onClick={onOpenLegends} {...eraTip}>
+        <button type="button" style={BTN_STYLE} onClick={onOpenLegends} data-testid="btn-observer-era-pill" {...eraTip}>
           <img src="/assets/icons/ui/badge_world_legends.png" alt="" width={14} height={14} />
-          <span style={{ maxWidth: 130, overflow: "hidden", textOverflow: "ellipsis" }}>{displayEra}</span>
+          {!isCompact && (
+            <span style={{ maxWidth: 144, overflow: "hidden", textOverflow: "ellipsis" }}>{displayEra}</span>
+          )}
         </button>
       )}
 
@@ -345,7 +461,7 @@ export function ObserverClockBar({
       <button type="button" style={BTN_STYLE} onClick={onToggleWatchlist} data-testid="btn-observer-watchlist">
         <img src="/assets/icons/ui/badge_watch_star.png" alt="" width={14} height={14} />
         <span>
-          {obsText(locale, "Watch", "Theo dõi", "关注")} {watchCount}/{watchCap}
+          {isCompact ? `${watchCount}/${watchCap}` : `${obsText(locale, "Watch", "Theo dõi", "关注")} ${watchCount}/${watchCap}`}
         </span>
       </button>
 
@@ -358,26 +474,38 @@ export function ObserverClockBar({
           data-testid="btn-observer-god-mode"
         >
           <img src="/assets/icons/ui/seal_thien_dao.png" alt="" width={14} height={14} />
-          <span>{obsText(locale, "Thiên Đạo", "Thiên Đạo", "天道")}</span>
+          {!isCompact && <span>{obsText(locale, "Thiên Đạo", "Thiên Đạo", "天道")}</span>}
         </button>
       )}
 
       {onOpenRankings !== undefined && (
-        <button type="button" style={BTN_STYLE} onClick={onOpenRankings} data-testid="btn-observer-ratings-preview">
+        <button type="button" style={BTN_STYLE} onClick={onOpenRankings} data-testid="btn-observer-ratings-preview" {...ratingsTip}>
           <img src="/assets/icons/ui/win_rankings.png" alt="" width={14} height={14} />
-          <span>{obsText(locale, "Ratings preview", "Xem Bảng", "战力预览")}</span>
+          {!isCompact && <span>{obsText(locale, "Ratings preview", "Xem Bảng", "战力预览")}</span>}
         </button>
       )}
 
       {sandboxMode && (
-        <span style={{ display: "inline-flex", alignItems: "center" }} {...sandboxTip}>
+        <button
+          type="button"
+          data-testid="btn-observer-sandbox-seal"
+          onClick={() => (onSandboxSealClick ?? onToggleGodDrawer)?.()}
+          aria-label={obsText(locale, `Sandbox active (${decreeCount} decrees)`, `Sandbox đang bật (${decreeCount} sắc lệnh)`, `沙盒模式（${decreeCount} 道敕令）`)}
+          style={{
+            ...BTN_ACTIVE_STYLE,
+            padding: "0 5px",
+            gap: 3,
+          }}
+          {...sandboxTip}
+        >
           <img
             src="/assets/icons/ui/seal_sandbox.png"
             alt={obsText(locale, "Sandbox", "Sandbox", "沙盒")}
-            width={18}
-            height={18}
+            width={16}
+            height={16}
           />
-        </span>
+          {decreeCount > 0 && <span style={{ fontSize: "var(--ttd-text-xs)", fontVariantNumeric: "tabular-nums" }}>{decreeCount}</span>}
+        </button>
       )}
     </div>
   );

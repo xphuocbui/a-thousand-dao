@@ -294,7 +294,7 @@ describe("U03 — AlertRow Precedence, Snooze Rules & Overflow Accounting", () =
 
     // AlertRow.tsx enforces blocking -> warning -> opportunity sort, compact 4 / wide 8 caps, +N! / +N overflow, and non-snoozable blocking alerts.
     const alertSrc = fs.readFileSync(path.join(SRC, "ui/hud/AlertRow.tsx"), "utf8");
-    assert.ok(alertSrc.includes("const maxShown = compact ? 4 : 8"));
+    assert.ok(alertSrc.includes("const baseCap = compact ? 4 : 8"));
     assert.ok(alertSrc.includes("SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]"));
     assert.ok(alertSrc.includes('alert.severity !== "blocking"'), "blocking alerts cannot be snoozed");
     assert.ok(alertSrc.includes("+{hiddenBlocking}!") && alertSrc.includes("+{hiddenOther}"));
@@ -412,7 +412,7 @@ describe("U03 — Outliner Pins, TurnControls, ToastStack, Onboarding & FocusCom
 
     const fcSrc = fs.readFileSync(path.join(SRC, "ui/components/FocusComparison.tsx"), "utf8");
     assert.ok(fcSrc.includes("var(--ttd-amber-wood)"), "active selection uses antique-brass/amber border token");
-    assert.ok(fcSrc.includes("var(--ttd-jade)") && fcSrc.includes("var(--ttd-cinnabar-light)"), "delta uses semantic jade/cinnabar tokens");
+    assert.ok(fcSrc.includes("var(--ttd-delta-pos)") && fcSrc.includes("var(--ttd-delta-neg)"), "delta uses semantic jade/cinnabar tokens");
     assert.ok(fcSrc.includes("disabled={chosenId === null}"), "Confirm disabled until a side is selected");
   });
 });

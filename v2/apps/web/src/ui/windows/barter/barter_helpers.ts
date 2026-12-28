@@ -5,8 +5,9 @@
  * Strictly zero raw `#hex` literals — uses CSS custom properties from `rosewood.css`.
  */
 
-import type { BarterDetailView, BarterPeerDto } from "@ttd/bridge-types";
+import type { BarterDetailView, BarterItemDto, BarterPeerDto } from "@ttd/bridge-types";
 import { uiText, type UiLang } from "../../components/panel_styles.js";
+import type { BarterAppraisalResult } from "./barter_appraisal.js";
 
 export const WARM_MIN_ATTITUDE = 10;
 export const FRIENDLY_UNIQUE_MIN_ATTITUDE = 30;
@@ -34,6 +35,9 @@ export type ExtendedBarterDetailView = BarterDetailView & {
   readonly tier2_only?: boolean | null;
   readonly tier1_only_blocked?: boolean | null;
   readonly tier1_partner_ids?: readonly string[] | null;
+  readonly tier1_buy?: Array<BarterItemDto>;
+  readonly tier1_haggled?: boolean;
+  readonly appraisal?: Partial<BarterAppraisalResult> | null;
 };
 
 /** Formats the non-error notice shown when Tier-1 auto-switches away from a Tier-2-only specialist (`W22-WEB-P1-14`). */
@@ -227,43 +231,15 @@ export function classifyBarterAttitude(attitude: number): {
   readonly nameColorVar: string;
 } {
   if (attitude >= FRIENDLY_UNIQUE_MIN_ATTITUDE) {
-    return {
-      tone: "warm",
-      en: "Friendly",
-      vi: "Thân thiện",
-      zh: "亲密",
-      iconUrl: "/assets/ui/ornaments/seal_jade.png",
-      nameColorVar: "var(--ttd-player-paper)",
-    };
+    return { tone: "warm", en: "Friendly", vi: "Thân thiện", zh: "亲密", iconUrl: "/assets/ui/ornaments/seal_jade.png", nameColorVar: "var(--ttd-player-paper)" };
   }
   if (attitude >= WARM_MIN_ATTITUDE) {
-    return {
-      tone: "warm",
-      en: "Warm",
-      vi: "Ấm áp",
-      zh: "友善",
-      iconUrl: "/assets/ui/ornaments/seal_jade.png",
-      nameColorVar: "var(--ttd-player-paper)",
-    };
+    return { tone: "warm", en: "Warm", vi: "Ấm áp", zh: "友善", iconUrl: "/assets/ui/ornaments/seal_jade.png", nameColorVar: "var(--ttd-player-paper)" };
   }
   if (attitude <= -10) {
-    return {
-      tone: "hostile",
-      en: "Cold",
-      vi: "Lạnh nhạt",
-      zh: "冷漠",
-      iconUrl: "/assets/ui/ornaments/seal_vermilion.png",
-      nameColorVar: "var(--ttd-delta-neg)",
-    };
+    return { tone: "hostile", en: "Cold", vi: "Lạnh nhạt", zh: "冷漠", iconUrl: "/assets/ui/ornaments/seal_vermilion.png", nameColorVar: "var(--ttd-delta-neg)" };
   }
-  return {
-    tone: "neutral",
-    en: "Neutral",
-    vi: "Trung lập",
-    zh: "中立",
-    iconUrl: "/assets/icons/ui/badge_star_dao.png",
-    nameColorVar: "var(--ttd-ink-dark)",
-  };
+  return { tone: "neutral", en: "Neutral", vi: "Trung lập", zh: "中立", iconUrl: "/assets/icons/ui/badge_star_dao.png", nameColorVar: "var(--ttd-ink-dark)" };
 }
 
 export interface BarterBootCalc {

@@ -9,7 +9,7 @@
 import { shouldSuppressHotkey } from "../../ui/input/input_guards.js";
 import type { ResourceScope } from "../resource_scope.js";
 import { DRAG_THRESHOLD_PX, MAP_ZOOM_STEP_FACTOR, type MapCameraController } from "./map_camera.js";
-import { MAP_LENSES, type MapLensId } from "./map_palettes.js";
+import { type MapLensId } from "./map_palettes.js";
 
 /** Global event requesting a fresh context-menu hit-test at viewport coordinates after outside RMB. */
 export const MAP_CONTEXT_REPICK_EVENT = "ttd:map-context-repick";
@@ -26,6 +26,21 @@ export const MODAL_BLOCKER_SELECTOR =
 /** Window after `pointerup(button=2)` within which a right-drag suppresses Windows/Linux `contextmenu` (`RC607-P1-04`). */
 const RIGHT_DRAG_SUPPRESS_WINDOW_MS = 250;
 
+/** Target zoom (`px/tile`) for v1 double-click zoom-in (`map_view.gd:7865-7886`). */
+export const MAP_DOUBLE_CLICK_REGION_PX = 12.0;
+
+/** Multiplicative zoom step when already zoomed at or past region scale (`map_view.gd`). */
+export const MAP_DOUBLE_CLICK_ZOOM_FACTOR = 1.45;
+
+/** Computes v1 double-click zoom factor from the current `pxPerTile`. */
+export function computeDoubleClickZoomFactor(pxPerTile: number): number {
+  const safePx = Number.isFinite(pxPerTile) && pxPerTile > 0 ? pxPerTile : 1.55;
+  if (safePx < MAP_DOUBLE_CLICK_REGION_PX - 0.25) {
+    return MAP_DOUBLE_CLICK_REGION_PX / safePx;
+  }
+  return MAP_DOUBLE_CLICK_ZOOM_FACTOR;
+}
+
 const SHIFT_SYMBOL_TO_LENS_INDEX: Readonly<Record<string, number>> = {
   "!": 0, "@": 1, "#": 2, "$": 3, "%": 4, "^": 5, "&": 6, "*": 7, "(": 8, ")": 9,
   "1": 0, "2": 1, "3": 2, "4": 3, "5": 4, "6": 5, "7": 6, "8": 7, "9": 8, "0": 9,
@@ -36,12 +51,26 @@ const DIGIT_CODE_TO_LENS_INDEX: Readonly<Record<string, number>> = {
   Digit6: 5, Digit7: 6, Digit8: 7, Digit9: 8, Digit0: 9,
 };
 
-/** Resolves `Shift+1..0` strategic lens hotkeys onto the 10 canonical map lenses (`RC607-P1-08`). */
+/** Canonical v1 `Shift+1..0` lens order matching `map_lens_specs.ts` / `MapLensPopover.tsx`. */
+export const SHIFT_DIGIT_LENS_ORDER: readonly MapLensId[] = [
+  "sect_realms",
+  "calamity",
+  "great_projects",
+  "geography",
+  "population",
+  "tax_base",
+  "trade_routes",
+  "diplomatic",
+  "qi_density",
+  "danger_beasts",
+];
+
+/** Resolves `Shift+1..0` strategic lens hotkeys onto the 10 canonical v1-ordered map lenses (`RC607-P1-08`). */
 export function resolveShiftDigitLens(ev: Pick<KeyboardEvent, "shiftKey" | "ctrlKey" | "metaKey" | "altKey" | "code" | "key">): MapLensId | null {
   if (!ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey) return null;
   const idx = DIGIT_CODE_TO_LENS_INDEX[ev.code] ?? SHIFT_SYMBOL_TO_LENS_INDEX[ev.key];
   if (idx === undefined) return null;
-  return MAP_LENSES[idx] ?? null;
+  return SHIFT_DIGIT_LENS_ORDER[idx] ?? null;
 }
 
 /** Maps PointerEvent `button` index (`0` LMB, `1` MMB, `2` RMB) to its `buttons` bitmask (`RC15-7A-P2-01`). */
@@ -73,6 +102,7 @@ export interface MapInputHandlers {
   readonly onSyncCamera: () => void;
   readonly onHoverAt: (screenX: number, screenY: number) => void;
   readonly onClickAt: (screenX: number, screenY: number) => void;
+  readonly onDoubleClickAt?: ((screenX: number, screenY: number) => void) | undefined;
   readonly onContextMenu?: ((screenX: number, screenY: number, clientX: number, clientY: number) => void) | undefined;
   readonly onContextRepick?: ((clientX: number, clientY: number) => void) | undefined;
   readonly onLeave: () => void;
@@ -249,8 +279,26 @@ export function bindMapCanvasEvents(
     endDrag(ev.pointerId);
     if (!wasDrag && releasedBtn === 0 && ev.button === 0) {
       const rect = syncRect();
+      if (typeof ev.detail === "number" && ev.detail >= 2) {
+        return;
+      }
       h.onClickAt(ev.clientX - rect.left, ev.clientY - rect.top);
     }
+  });
+
+  scope.ownListener(canvas, "dblclick", (ev) => {
+    if (ev.button !== 0 || blocked()) return;
+    ev.preventDefault();
+    endDrag();
+    const rect = syncRect();
+    const sx = ev.clientX - rect.left;
+    const sy = ev.clientY - rect.top;
+    const factor = computeDoubleClickZoomFactor(h.cameraCtrl.snapshot().pxPerTile);
+    h.onUserMove();
+    h.cameraCtrl.zoomAtScreen(sx, sy, factor);
+    h.onSyncCamera();
+    h.onNavigationStarted?.();
+    h.onDoubleClickAt?.(sx, sy);
   });
 
   scope.ownListener(canvas, "pointercancel", (ev) => {

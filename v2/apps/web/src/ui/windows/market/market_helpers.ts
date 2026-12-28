@@ -7,16 +7,17 @@
  */
 
 import type { CSSProperties } from "react";
-import type { AuctionSummaryDto, EconomySpreadDto, MarketPriceDto, MarketShowcaseLotDto } from "@ttd/bridge-types";
+import type { AuctionSummaryDto, MarketPriceDto, MarketShowcaseLotDto } from "@ttd/bridge-types";
 import { trUiText } from "../../../l10n/ui_text.js";
 import { resolveItemIcon } from "../../components/asset_resolvers.js";
 import { formatLt, formatNum, type UiLang } from "../../components/panel_styles.js";
 import { getWindowL10n } from "../../components/window_runtime.js";
 import {
   GOOD_TO_MARKET_CLASS, MARKET_CATEGORY_ORDER, SUB_KIND_FOLD, TRADE_GOOD_ICON_SET,
-  isRawCutoutGroup, marketRarityInkVar, marketRarityPaperBarVar, marketRarityWoodVar,
-  orderListingsByCategory, resolveV1MarketGroup,
-  type MarketV1GroupKey, type MarketV1GroupSpec,
+  computeArbitrageSummary, extractMarketSectId, inferGoodCategory, isRawCutoutGroup,
+  marketRarityInkVar, marketRarityPaperBarVar, marketRarityWoodVar,
+  orderListingsByCategory, resolveMarketClassId, resolveV1MarketGroup,
+  type InferredGoodCategory, type MarketV1GroupKey, type MarketV1GroupSpec,
 } from "./market_class_map.js";
 import {
   MARKET_CARRY_CAP_WT, PAWN_APPRAISAL_RATE, PHU_BAO_COLLECTOR_RATE, SPIRIT_ORE_FIXED_SELL_LT,
@@ -31,13 +32,13 @@ import {
 export {
   GOOD_TO_MARKET_CLASS, MARKET_CARRY_CAP_WT, MARKET_CATEGORY_ORDER, PAWN_APPRAISAL_RATE,
   PHU_BAO_COLLECTOR_RATE, SPIRIT_ORE_FIXED_SELL_LT, SUB_KIND_FOLD, buildListingItemCard,
-  computeBulkSellUnitQuote, computeCargoCapacity, computeCarryWeight, computeFencePayoutLt,
+  computeArbitrageSummary, computeBulkSellUnitQuote, computeCargoCapacity, computeCarryWeight, computeFencePayoutLt,
   computeMarketFloorQuote, computePhuBaoCollectorQuote, computeRetailMarkupBreakdown,
-  evaluateMarketDetailBuy, executeSurplusBatchSell, isCommonT1SurplusItem, isEligibleFenceItem, isItemMarketLocked, isMarketShadowDeskActive,
+  evaluateMarketDetailBuy, executeSurplusBatchSell, extractMarketSectId, inferGoodCategory, isCommonT1SurplusItem, isEligibleFenceItem, isItemMarketLocked, isMarketShadowDeskActive,
   isPhuBaoItem, isPhuBaoSpent, isRawCutoutGroup, isShowcaseLotBuyableHere, isTier2PawnableItem,
   marketRarityInkVar, marketRarityPaperBarVar, marketRarityWoodVar, orderListingsByCategory,
-  resolveV1MarketGroup,
-  type ExtendedMarketItemDto, type MarketBuyRefusalReason, type MarketV1GroupKey, type MarketV1GroupSpec, type RetailMarkupBreakdown,
+  resolveMarketClassId, resolveV1MarketGroup,
+  type ExtendedMarketItemDto, type InferredGoodCategory, type MarketBuyRefusalReason, type MarketV1GroupKey, type MarketV1GroupSpec, type RetailMarkupBreakdown,
 };
 
 export type MarketTabId = "buy" | "sell" | "pavilion" | "auctions" | "shadow_desk";
@@ -57,21 +58,13 @@ export type MarketCategoryFilter =
   | "special"
   | "materials";
 export type MarketSortMode = "default" | "price_asc" | "price_desc" | "delta_desc" | "stock_desc";
-export type InferredGoodCategory = "herb" | "ore" | "beast" | "special" | "pill" | "talisman" | "artifact";
 export type MarketStoneFormat = "plain" | "graded";
 
 const SELL_MARGIN_BY_PLACE_KIND: Readonly<Record<string, number>> = {
-  city: 1.0,
-  great_seat: 1.0,
-  town: 0.95,
-  sect_hall: 0.95,
-  market: 0.95,
-  minor_seat: 0.95,
-  village: 0.9,
+  city: 1.0, great_seat: 1.0, town: 0.95, sect_hall: 0.95, market: 0.95, minor_seat: 0.95, village: 0.9,
 };
 
 const FINISHED_KIND_TOKENS = ["artifact", "pill", "talisman", "cong_phap", "manual", "diagram", "storage"] as const;
-const KNOWN_CLASS_KEY_RE = /^(?:herb|ore|beast|special|pill|talisman|artifact)\d+$/i;
 
 /** Computes Formula G sell unit multiplier matching `sim-world/src/economy/market_ops.rs:362`. */
 export function computeSellUnitMultiplier(kind: string, placeKind: string | null | undefined): number {
@@ -107,6 +100,21 @@ export interface MarketListing {
   readonly kind?: string;
   readonly placeId?: string | null;
   readonly placeName?: string | null;
+  readonly element?: string | null;
+  readonly rootMatch?: boolean | null;
+  readonly affixes?: readonly string[];
+  readonly grantedArts?: readonly string[];
+  readonly statLabels?: readonly string[];
+  readonly setId?: string | null;
+  readonly lore?: string | null;
+  readonly elixirCapNote?: string | null;
+  readonly chronicShortage?: boolean;
+  readonly breakdownSteps?: ReadonlyArray<{
+    readonly label: string;
+    readonly op?: string | null;
+    readonly value: number;
+    readonly after?: number | null;
+  }>;
 }
 
 /** Locale-aware Market UI copy helper supporting `en`, `vi`, and `zh_CN`. */
@@ -135,61 +143,6 @@ export function normalizeMarketNumber(value: number, maxDigits = 0): number {
   return value === 0 ? 0 : value;
 }
 
-/** Resolves the exact Rust `markets.classes` pool key accepted by `market_trade`. */
-export function resolveMarketClassId(goodOrTemplateId: string, kind = "", grade = 0): string {
-  const norm = goodOrTemplateId.trim().toLowerCase();
-  if (KNOWN_CLASS_KEY_RE.test(norm)) {
-    return norm;
-  }
-  const mapped = GOOD_TO_MARKET_CLASS[norm];
-  if (mapped !== undefined) {
-    return mapped;
-  }
-  const cat = inferGoodCategory(norm || kind);
-  const k = kind.toLowerCase();
-  const tier = Math.max(1, Math.trunc(grade) || 1);
-  if (k.includes("talisman") || cat === "talisman") return `talisman${Math.min(4, tier)}`;
-  if (k.includes("pill") || cat === "pill") return `pill${Math.min(5, tier)}`;
-  if (k.includes("artifact") || cat === "artifact") return `artifact${Math.max(2, Math.min(6, tier))}`;
-  if (k.includes("herb") || cat === "herb") return `herb${Math.min(3, tier)}`;
-  if (k.includes("ore") || k.includes("material") || cat === "ore") return `ore${Math.min(2, tier)}`;
-  if (k.includes("beast") || cat === "beast") return `beast${Math.min(2, tier)}`;
-  return `special${Math.min(2, tier)}`;
-}
-
-/**
- * Computes real cross-market arbitrage opportunities across live regional spreads
- * (pairs where `hi.price_index - lo.price_index >= 0.08`), distinguishing ready
- * routes from liquidity-blocked pools.
- */
-export function computeArbitrageSummary(spreads: readonly EconomySpreadDto[]): {
-  readonly readyRoutes: number;
-  readonly blockedRoutes: number;
-} {
-  let readyRoutes = 0;
-  let blockedRoutes = 0;
-  for (let i = 0; i < spreads.length; i += 1) {
-    const a = spreads[i];
-    if (a === undefined) continue;
-    for (let j = i + 1; j < spreads.length; j += 1) {
-      const b = spreads[j];
-      if (b === undefined) continue;
-      const diff = Math.abs(a.price_index - b.price_index);
-      if (diff >= 0.08) {
-        if (a.pool_balance_lt >= 200 && b.pool_balance_lt >= 200) readyRoutes += 1;
-        else blockedRoutes += 1;
-      }
-    }
-  }
-  return { readyRoutes, blockedRoutes };
-}
-
-/** Extracts the sect ID from a market ID such as `mk:s1` -> `s1`. */
-export function extractMarketSectId(marketId: string): string | null {
-  const m = /^mk:(s\d+)$/i.exec(marketId.trim());
-  return m !== null ? (m[1] ?? null) : null;
-}
-
 /** Formats a readable market heading so raw internal IDs like `mk:s1` are never displayed. */
 export function formatMarketTitle(
   rawName: string,
@@ -215,43 +168,6 @@ export function formatMarketTitle(
     .replace(/^mk:/i, "")
     .replace(/[_.-]+/g, " ")
     .replace(/(^|[\s/(-])(\p{L})/gu, (_m, sep: string, ch: string) => sep + ch.toUpperCase());
-}
-
-/** Classifies a trade good or crafted commodity class ID cleanly. */
-export function inferGoodCategory(goodId: string): InferredGoodCategory {
-  const g = goodId.toLowerCase();
-  if (g.startsWith("talisman")) return "talisman";
-  if (g.startsWith("pill")) return "pill";
-  if (g.startsWith("artifact")) return "artifact";
-  if (g.includes("yeu_") || g.startsWith("beast")) return "beast";
-  if (
-    g.includes("tuyen_thuy") || g.includes("hoa_tinh") || g.includes("bang_tinh") ||
-    g.includes("tho_tinh") || g.includes("loi_kich") || g.includes("moc_tam") ||
-    g === "thien_thuy_ngoc" || g === "tu_kim_sa" || g.startsWith("special")
-  ) {
-    return "special";
-  }
-  if (
-    g.includes("khoang") || g.includes("thach") || g.includes("quang") ||
-    /(?:^|_)dong(?:$|_)/.test(g) || /(?:^|_)ngan(?:$|_)/.test(g) || g.startsWith("ore")
-  ) {
-    return "ore";
-  }
-  if (
-    g.includes("thao") || g.includes("lien") || g.includes("linh_chi") ||
-    g.includes("diep") || g.includes("lan") || g.includes("truc") ||
-    g.includes("dang") || g.includes("qua") || /(?:^|_)hoa(?:$|_)/.test(g) ||
-    /(?:^|_)sam(?:$|_)/.test(g) || /(?:^|_)chi(?:$|_)/.test(g) || g.startsWith("herb")
-  ) {
-    return "herb";
-  }
-  if (
-    g.includes("thiet") || /(?:^|_)kim(?:$|_)/.test(g) ||
-    /(?:^|_)ngoc(?:$|_)/.test(g) || /(?:^|_)sa(?:$|_)/.test(g)
-  ) {
-    return "ore";
-  }
-  return "herb";
 }
 
 /** Formats an item kind token cleanly with Vietnamese diacritics when applicable. */
@@ -297,29 +213,50 @@ export function resolveItemIconUrl(kind: string, name: string, rarity = 1): stri
 
 /** Converts live `MarketPriceDto` + `MarketShowcaseLotDto` arrays into unified UI listings. */
 export function buildMarketListings(
-  prices: readonly MarketPriceDto[],
-  showcaseLots: readonly MarketShowcaseLotDto[],
+  prices: readonly (MarketPriceDto & {
+    readonly chronic_shortage?: boolean | null;
+    readonly lore?: string | null;
+    readonly elixir_cap_note?: string | null;
+    readonly breakdown_steps?: MarketListing["breakdownSteps"] | null;
+  })[],
+  showcaseLots: readonly (MarketShowcaseLotDto & {
+    readonly rarity?: number | null;
+    readonly element?: string | null;
+    readonly root_match?: boolean | null;
+    readonly affixes?: readonly string[] | null;
+    readonly granted_arts?: readonly string[] | null;
+    readonly stat_labels?: readonly string[] | null;
+    readonly set_id?: string | null;
+    readonly lore?: string | null;
+    readonly elixir_cap_note?: string | null;
+    readonly chronic_shortage?: boolean | null;
+    readonly breakdown_steps?: MarketListing["breakdownSteps"] | null;
+  })[],
   lang: UiLang,
 ): MarketListing[] {
   const out: MarketListing[] = [];
 
   for (const lot of showcaseLots) {
-    const isArt = lot.kind === "cong_phap" || lot.kind === "diagram" || lot.kind === "manual";
+    const lk = lot.kind.trim().toLowerCase();
+    const isArt = lk === "cong_phap" || lk === "manual" || lk === "art" || lk === "combat_art";
+    const isDiagram = lk === "diagram" || lk === "diagram_manual" || lk === "formation";
     const cat: MarketListing["category"] = isArt
       ? "art"
-      : lot.kind === "pill"
-        ? "pill"
-        : lot.kind === "talisman"
-          ? "talisman"
-          : lot.kind === "herb"
-            ? "herb"
-            : "gear";
+      : isDiagram
+        ? "diagram"
+        : lk === "pill"
+          ? "pill"
+          : lk === "talisman" || lk === "phu_bao"
+            ? "talisman"
+            : lk === "herb"
+              ? "herb"
+              : "gear";
     const v1Group = resolveV1MarketGroup(lot.kind);
-    const rarity = Math.max(0, Math.min(5, Math.trunc(lot.grade)));
+    const rarity = Math.max(0, Math.min(5, Math.trunc(lot.rarity ?? lot.grade)));
     out.push({
       id: `show:${lot.item_id}`,
       source: "showcase",
-      section: isArt ? "arts" : "gear",
+      section: isArt || isDiagram ? "arts" : "gear",
       v1Group,
       isRawCutout: isRawCutoutGroup(v1Group),
       rarity,
@@ -331,11 +268,21 @@ export function buildMarketListings(
       priceIndex: 1.0,
       stock: 1,
       grade: lot.grade,
-      unitWeight: lot.kind.toLowerCase() === "storage" ? 0 : 1,
+      unitWeight: lk === "storage" ? 0 : 1,
       itemId: lot.item_id,
       kind: lot.kind,
       placeId: lot.place_id ?? null,
       placeName: lot.place_name ?? null,
+      ...(lot.element !== undefined ? { element: lot.element } : {}),
+      ...(lot.root_match !== undefined ? { rootMatch: lot.root_match } : {}),
+      ...(Array.isArray(lot.affixes) ? { affixes: lot.affixes } : {}),
+      ...(Array.isArray(lot.granted_arts) ? { grantedArts: lot.granted_arts } : {}),
+      ...(Array.isArray(lot.stat_labels) ? { statLabels: lot.stat_labels } : {}),
+      ...(lot.set_id !== undefined ? { setId: lot.set_id } : {}),
+      ...(lot.lore !== undefined ? { lore: lot.lore } : {}),
+      ...(lot.elixir_cap_note !== undefined ? { elixirCapNote: lot.elixir_cap_note } : {}),
+      ...(lot.chronic_shortage === true ? { chronicShortage: true } : {}),
+      ...(Array.isArray(lot.breakdown_steps) ? { breakdownSteps: lot.breakdown_steps } : {}),
     });
   }
 
@@ -382,6 +329,10 @@ export function buildMarketListings(
       unitWeight: quote.good_id.toLowerCase().includes("storage") ? 0 : 1,
       goodId: quote.good_id,
       classId,
+      ...(quote.chronic_shortage === true ? { chronicShortage: true } : {}),
+      ...(quote.lore !== undefined ? { lore: quote.lore } : {}),
+      ...(quote.elixir_cap_note !== undefined ? { elixirCapNote: quote.elixir_cap_note } : {}),
+      ...(Array.isArray(quote.breakdown_steps) ? { breakdownSteps: quote.breakdown_steps } : {}),
     });
   }
 

@@ -152,16 +152,17 @@ describe("Wave 19 Lane 8A Shell, Hotkeys, Session, Components & Overlays (RC19-8
     assert.ok(hotkeysSrc.includes('if (s.observerPeek) dispatchObserverHotkey({ type: "step" });'));
     assert.ok(hotkeysSrc.includes("setObserverRunning(!s.observerRunning)"));
 
-    // 4. `HudOverlaysMount.tsx` enforces read-only toast on `step` & `toggle_run`, and tracks `observerRunning` in the peek guard effect.
+    // 4. `HudOverlaysMount.tsx` & `observer_hud_effects.ts` enforce read-only toast on `step` & `toggle_run`.
     const mountSrc = readSrc("ui/overlays/HudOverlaysMount.tsx");
+    const obsEffectsSrc = readSrc("ui/overlays/observer_hud_effects.ts");
     assert.ok(
       mountSrc.includes("[isObserverPeek, observerRunning, onSetObserverRunning]"),
       "peek guard useEffect must include observerRunning so running can never latch true in Observer Peek",
     );
-    const toggleRunIdx = mountSrc.indexOf('action.type === "toggle_run"');
-    assert.ok(toggleRunIdx > 0, "HudOverlaysMount must handle toggle_run observer hotkey");
-    const toggleRunSlice = mountSrc.slice(toggleRunIdx, toggleRunIdx + 160);
-    assert.ok(toggleRunSlice.includes("if (isObserverPeek) { notifyObserverPeekReadOnly(lang); return; }"));
+    const toggleRunIdx = obsEffectsSrc.indexOf('action.type === "toggle_run"');
+    assert.ok(toggleRunIdx > 0, "observer_hud_effects must handle toggle_run observer hotkey");
+    const toggleRunSlice = obsEffectsSrc.slice(toggleRunIdx, toggleRunIdx + 220);
+    assert.ok(toggleRunSlice.includes("if (s.isObserverPeek) { notifyObserverPeekReadOnly(s.lang); return; }"));
 
     // 5. Because `observerRunning` stays false in Observer Peek, Escape opens Game Menu rather than being swallowed by `"stop"`.
     assert.equal(routeEsc({ running: false }), "menu");

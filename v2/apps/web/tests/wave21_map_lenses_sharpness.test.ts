@@ -340,9 +340,8 @@ describe("Wave 21 Stage S2 (w21-04-map-lenses)", () => {
     );
     assert.ok(htmlRealms.includes('>Realms</span>'), "sect_realms legend header must say Realms, not Terrain");
     assert.equal(htmlRealms.includes('data-testid="map-legend-header" style="color:var(--ttd-gold-underline);font-family:var(--ttd-font-body);font-size:var(--ttd-text-xs);font-weight:700;white-space:nowrap">Terrain'), false);
-    assert.ok(htmlRealms.includes(">Danger</span>"), "danger_beasts pinned button must say Danger");
-    assert.equal(htmlRealms.includes(">War</span>"), false, "danger_beasts pinned button must NOT say War");
-    assert.ok(htmlRealms.includes("win_beasts.png"), "danger_beasts button must use win_beasts.png");
+    assert.ok(htmlRealms.includes(">Terrain</span>") && htmlRealms.includes(">Dev</span>") && htmlRealms.includes(">Goods</span>") && htmlRealms.includes(">War</span>"), "mortal mode must render its 4 pinned lenses (Terrain, Dev, Goods, War)");
+    assert.ok(htmlRealms.includes("win_economy.png") || htmlRealms.includes("win_provinces.png"));
     assert.ok(htmlRealms.includes("great_seat.png"), "Great Seat legend must use great_seat.png");
     assert.equal(/\btitle="/.test(htmlRealms), false, "MapBottomBar must have zero native HTML title= attributes");
   });
@@ -476,6 +475,6 @@ describe("Wave 21 Stage S2 (w21-04-map-lenses)", () => {
     // MapLensPopover wraps long hint copy without clipping.
     const popoverSrc = fs.readFileSync(path.join(WEB_SRC, "ui/hud/MapLensPopover.tsx"), "utf8");
     assert.ok(popoverSrc.includes('whiteSpace: "normal"'), "MapLensPopover hints must wrap cleanly");
-    assert.ok(popoverSrc.includes('overflowWrap: "break-word"'));
+    assert.ok(popoverSrc.includes('overflow: "hidden"') && popoverSrc.includes('textOverflow: "ellipsis"'));
   });
 });

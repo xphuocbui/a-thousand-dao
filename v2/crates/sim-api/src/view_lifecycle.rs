@@ -3,6 +3,8 @@
 //! Zero `serde_json::Value` escape hatches; zero bare `u64`/`i64` fields; no top-level
 //! `kind` fields on `*View` structs wrapped inside internally tagged [`crate::Reply`].
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -95,6 +97,22 @@ pub struct SaveSlotDto {
     pub schema_version: u32,
     /// True for rotating autosave slots.
     pub is_autosave: bool,
+    /// Saved playthrough mode (`"continue"`, `"one_life"`, `"observer"`, `"sandbox"`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub playthrough_mode: Option<String>,
+    /// True when sandbox mode was active or latched in this save.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub sandbox_mode: Option<bool>,
+    /// Saved player realm index (`0..=4`) when embodied.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub realm_index: Option<i32>,
+    /// Saved player cultivation stage (`0..=3`) when embodied.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub stage: Option<i32>,
 }
 
 /// List of known save slots surfaced to the Game Menu / Load modal.
@@ -142,6 +160,22 @@ pub struct HeirCandidateDto {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub portrait_path: Option<String>,
+    /// Formatted spirit-root summary label for this heir.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub roots_label: Option<String>,
+    /// Display names of notable traits carried by this heir.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub traits: Option<Vec<String>>,
+    /// Display names of destiny perks carried by this heir.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub perks: Option<Vec<String>>,
+    /// Primary unlocked Dao Way display name when known.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub dao_way: Option<String>,
 }
 
 /// Live Succession / Life-End summary view.
@@ -181,6 +215,51 @@ pub struct SuccessionDetailView {
     /// Active playthrough mode slug (`"mortal"`, `"observer"`, `"sandbox"`, ...).
     #[serde(default)]
     pub playthrough_mode: String,
+    /// Itemized fresh Karma earned this life keyed by source (`"realm"`, `"discoveries"`, `"ascension"`, ...).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub fresh_karma_breakdown: Option<BTreeMap<String, i32>>,
+    /// Escrowed cave abode place display name when an abode can be inherited.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub abode_place_name: Option<String>,
+    /// Escrowed cave abode grade (`1..=5`) when present.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub abode_grade: Option<i32>,
+    /// Estimated Linh Thach fee to re-attune the inherited cave abode.
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub abode_reattune_fee_lt: Option<f64>,
+    /// Short life epitaph summary line.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub epitaph: Option<String>,
+    /// True when the character ended this life by ascending to the Upper Realm.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub ascended: Option<bool>,
+    /// Birth mode slug (`"thien_dinh"` or `"tu_dinh"`) of this life.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub birth_mode: Option<String>,
+}
+
+/// Itemized healing source suppressed under Heavenly Tribulation's no-heal rule.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SuppressedHealSourceDto {
+    /// Source identifier slug.
+    pub id: String,
+    /// Display label.
+    pub label: String,
+    /// Source category (`"art"`, `"pill"`, `"stat"`, `"trait"`, `"gear"`, `"abode"`).
+    pub category: String,
+    /// Short explanation detail.
+    pub detail: String,
 }
 
 /// Tribulation reward choice option shown after surviving a heavenly tribulation.
@@ -230,6 +309,83 @@ pub struct TribulationDetailView {
     /// True when Cap #23 Burn Life is available for this breakthrough (`IC-W16-M1-01`).
     #[serde(default)]
     pub burn_life_available: bool,
+    /// Pre-breakthrough vitality ratio (`hp_cur / hp_max`, `0.0..=1.0`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub vitality: Option<f64>,
+    /// Pre-breakthrough current HP.
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub hp_cur: Option<f64>,
+    /// Pre-breakthrough maximum HP.
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub hp_max: Option<f64>,
+    /// Active healing sources suppressed during Heavenly Tribulation.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub suppressed_heal_sources: Option<Vec<SuppressedHealSourceDto>>,
+    /// Total rest pulses between tribulation waves (`base + bonus`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub rest_pulses: Option<u32>,
+    /// Base rest pulses defined by the tribulation step.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub base_rest_pulses: Option<u32>,
+    /// Bonus rest pulses granted by Sanctuary / Pavilion preparation.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub bonus_rest_pulses: Option<u32>,
+    /// Active Breakthrough Pavilion (`tinh_that`) label at current location when usable.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub pavilion_label: Option<String>,
+    /// Breakthrough Pavilion fee in Linh Thach when active.
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub pavilion_fee_lt: Option<f64>,
+    /// Co-located breakthrough protector (Hộ Pháp) display name when present.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub protector_name: Option<String>,
+    /// Projected Heart Demon (`tam_ma`) total after a failed attempt.
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub projected_fail_tam_ma: Option<f64>,
+    /// Environmental/geomantic tags of the current breakthrough place.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub place_tags: Option<Vec<String>>,
+    /// Sanctuary preparation multiplier (`1.0..=1.5`) when active.
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub sanctuary_prep_mult: Option<f64>,
+    /// Sanctuary usage fee in Linh Thach when applicable.
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub sanctuary_fee_lt: Option<f64>,
 }
 
 /// Single Codex / Thien Thu entry row.
@@ -265,6 +421,37 @@ pub struct PastLifeDto {
     pub years_lived: f64,
     /// Cause of death or retirement.
     pub ending: String,
+    /// Peak realm index (`0..=4`) reached during this life.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub realm_index: Option<i32>,
+    /// Playthrough mode slug recorded for this life.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub mode: Option<String>,
+    /// Final age lived in years.
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub age: Option<f64>,
+    /// Karma points earned from this life when recorded.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub karma_earned: Option<i32>,
+    /// Number of achievements earned in this life when recorded.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub achievements_earned: Option<u32>,
+    /// Raw cause of death/ending string.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub cause: Option<String>,
+    /// Recorded epitaph prose for this life when available.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub epitaph: Option<String>,
 }
 
 /// Structured achievement row for Web Codex & Desktop Steam sync (`IC-W16-M1-09`).
@@ -277,6 +464,26 @@ pub struct CodexAchievementDto {
     pub name: String,
     /// True when unlocked.
     pub unlocked: bool,
+    /// Achievement category slug (`"cultivation"`, `"combat"`, `"world"`, `"social"`, `"crafts"`, `"legacy"`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub category: Option<String>,
+    /// Localized achievement description prose.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub desc: Option<String>,
+    /// Optional earn context metadata (e.g. year/character unlocked).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub earned_meta: Option<String>,
+    /// True when this achievement requires One-Life mode.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub requires_one_life: Option<bool>,
+    /// True when this achievement requires Heavenly Tribulation enabled.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub requires_tribulation: Option<bool>,
 }
 
 /// Live Codex / Achievements / Karmic Carryover state view.
@@ -303,6 +510,22 @@ pub struct CodexStateView {
     /// Structured achievement catalog rows with canonical ASCII IDs and unlock state (`IC-W16-M1-09`).
     #[serde(default)]
     pub achievement_rows: Vec<CodexAchievementDto>,
+    /// Total accumulated Karma balance for the active lineage/session.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub karma_total: Option<i32>,
+    /// Active playthrough mode slug (`"continue"`, `"one_life"`, `"observer"`, `"sandbox"`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub playthrough_mode: Option<String>,
+    /// True when the current run is eligible to earn standard achievements.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub eligibility_ok: Option<bool>,
+    /// Human-readable reasons why achievement earning is currently restricted.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub eligibility_reasons: Option<Vec<String>>,
 }
 
 /// Choice option attached to a pending narrative event modal.
@@ -350,6 +573,14 @@ pub enum PendingModalPayload {
         body_markup: String,
         /// Available choices.
         choices: Vec<PendingChoiceDto>,
+        /// Optional story/chain identifier when part of an event chain.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        chain_id: Option<String>,
+        /// Optional speaker person ID when an NPC speaks in this event.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        speaker_id: Option<String>,
     },
     /// Post-fight mercy / rob / execute prompt.
     Mercy {
@@ -361,6 +592,14 @@ pub enum PendingModalPayload {
         opponent_name: String,
         /// Available actions (`"spare"`, `"rob"`, `"execute"`).
         options: Vec<String>,
+        /// Consequence/effect summary lines for the mercy prompt.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        effect_lines: Option<Vec<String>>,
+        /// Count of living close ties (pinned kin/master/spouse/sworn) who may avenge the target.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        target_close_ties: Option<u32>,
     },
     /// Pending destiny perk offers.
     PerkPicker {
@@ -368,6 +607,10 @@ pub enum PendingModalPayload {
         prompt: String,
         /// Candidate perks.
         offers: Vec<PerkOfferDto>,
+        /// True when this perk pick is resumed after a save reload or later milestone.
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        resumed: Option<bool>,
     },
     /// Life-over prompt routing to Succession.
     LifeOver {

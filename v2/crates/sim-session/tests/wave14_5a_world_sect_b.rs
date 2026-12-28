@@ -228,7 +228,8 @@ fn wcmd(op: &str, target_id: Option<&str>, aux_id: Option<&str>, flag: Option<bo
         target_id: target_id.map(str::to_owned),
         aux_id: aux_id.map(str::to_owned),
         flag,
-    }
+            use_treasury_copay: false,
+}
 }
 
 #[test]
@@ -379,7 +380,7 @@ fn rc14_5a_13_and_21_residence_rent_max_grade_and_sect_hall_join_atone() -> Resu
     assert!((host.db().ledger.balance(&Holder::Player) - b0).abs() < 1e-6);
 
     host.session_mut().pending_event = Value::Null;
-    assert_ack(cmd(&mut host, Command::LeaveSect));
+    assert_ack(cmd(&mut host, Command::LeaveSect { desert: false }));
     let _ = host.db_mut().set_person_location(pid(1), Some(lid(4)));
     reset_season(&mut host, 0.0);
     assert_err(
@@ -463,7 +464,18 @@ fn rc14_5a_22_succeed_life_abode_before_estate_governs_planted_herbs() -> Result
             &mut host,
             Command::SucceedLife {
                 heir_id: Some("p2".into()),
-            },
+                inherit_abode: None,
+                reattune_abode: None,
+                priority_item_ids: None,
+                extra_perks: None,
+            rebirth_name: None,
+            rebirth_gender: None,
+            rebirth_birth_mode: None,
+            rebirth_origin_id: None,
+            rebirth_custom_talents: None,
+            rebirth_custom_purities: None,
+            rebirth_custom_variants: None,
+},
         ));
         let heir_grade = host.db().people.get(pid(2)).and_then(|p| p.abode_grade);
         let plant_owner = host

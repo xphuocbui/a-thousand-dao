@@ -1,8 +1,29 @@
 //! Typed DTOs for `FormationBoard` and `FightPlayback` views (zero `Value`).
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize, Serializer};
-use sim_core::Breakdown;
+use sim_core::{Breakdown, gmath};
 use ts_rs::TS;
+
+fn serialize_opt_map_finite_f64<S: Serializer>(
+    value: &Option<BTreeMap<String, f64>>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    let clean = value.as_ref().map(|map| {
+        map.iter()
+            .map(|(k, &v)| {
+                let finite = if v.is_finite() {
+                    gmath::norm_zero(v)
+                } else {
+                    0.0
+                };
+                (k.clone(), finite)
+            })
+            .collect::<BTreeMap<String, f64>>()
+    });
+    clean.serialize(serializer)
+}
 
 fn serialize_opt_vec_finite_f32<S: Serializer>(
     value: &Option<Vec<f32>>,
@@ -59,6 +80,14 @@ pub struct DiagramSlotDto {
     pub art_name: Option<String>,
     /// Feed target slot indices.
     pub feeds_to: Vec<u32>,
+    /// True when this node is unlocked at the diagram's effective level.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub open: Option<bool>,
+    /// Diagram level required to unlock this slot (`1` when open from start).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub unlock_level: Option<u32>,
 }
 
 /// Available combat art entry in the Formation Board art pool.
@@ -153,6 +182,21 @@ pub struct FormationBoardView {
     /// Configurable pre-fight effect prep choices (`IC-W16-M1-03`).
     #[serde(default)]
     pub prep_choices: Vec<PrepChoiceDto>,
+    /// Compiled `formation_power_pct` bonus from the character's sheet.
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub formation_power_pct: Option<f64>,
+    /// True when the active preset uses Plain Row mode rather than a formation diagram.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub is_plain_row: Option<bool>,
+    /// Formation layout/node diagnostic warning codes or messages.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub node_warnings: Option<Vec<String>>,
 }
 
 /// Fighter visual look and starting caps for Fight P4a playback.
@@ -260,6 +304,78 @@ pub struct FighterLookDto {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub ward_intents: Option<Vec<String>>,
+    /// Fighter sect display name when affiliated.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub sect_name: Option<String>,
+    /// Fighter primary unlocked Dao Way display name when present.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub primary_way_name: Option<String>,
+    /// Fighter combat power / rating number when known.
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub combat_power: Option<f64>,
+    /// Compiled flat/effective block value.
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub block_val: Option<f64>,
+    /// Compiled evade rate fraction (`0.0..=1.0`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub evade_rate: Option<f64>,
+    /// Compiled crit rate fraction (`0.0..=1.0`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub crit_rate: Option<f64>,
+    /// Compiled divine sense (`than_thuc`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub divine_sense: Option<f64>,
+    /// Compiled attack rating / multiplier (`m` or `attack_pct`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub atk_rating: Option<f64>,
+    /// Compiled speed rating (`art_speed_pct` / `speed`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub speed_rating: Option<f64>,
+    /// Compiled soul resistance fraction (`soul_res`).
+    #[serde(
+        default,
+        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
+    )]
+    #[ts(optional = nullable)]
+    pub soul_res: Option<f64>,
+    /// Compiled elemental/physical resistances keyed by damage-type slug.
+    #[serde(default, serialize_with = "serialize_opt_map_finite_f64")]
+    #[ts(optional = nullable)]
+    pub resistances: Option<BTreeMap<String, f64>>,
+    /// Display names of the fighter's slotted Cong Phap techniques.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub techniques: Option<Vec<String>>,
 }
 
 /// One typed combat log row synchronized to `t_ms` playback time.
@@ -303,6 +419,10 @@ pub struct MissedCastDto {
     pub first_t_ms: i32,
     /// Total miss occurrences.
     pub count: u32,
+    /// Per-reason miss count breakdown preserved from `SideEnd::art_misses`.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub by_reason: Option<BTreeMap<String, u32>>,
 }
 
 /// Complete deterministic Fight P4a playback payload.

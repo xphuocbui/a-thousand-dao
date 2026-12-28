@@ -1,19 +1,26 @@
 //! Extracted `InventoryView` builder split from `views/character.rs` (`<= 780` LOC,
 //! `RC505-P2-13`, `RC505-P3-07`).
 
+#[path = "character_inventory_extra.rs"]
+mod extra;
+
+use extra::{ItemCardExtrasCtx, resolve_item_card_extras};
 use serde_json::Value;
 use sim_api::{InventoryView, ItemCardDto};
 use sim_core::{OrdMap, text_norm};
 use sim_data::{GameData, ItemRecord};
 use sim_rules::character::StatSheet;
 use sim_rules::items;
+use sim_rules::items::slots::EquipConfig;
 use sim_state::{SessionState, WorldDb};
 
+use super::character_extra::compute_natal_info;
 use super::character_sheet::{build_full_character_sheet_with_graphs, build_set_bonuses};
 use crate::views::fight::fight_compile::CompileGraphs;
+use crate::views::fight::fight_compile::fight_compile_extra::parse_known_diagrams;
 use crate::views::{
     Lang, equipped_slot_map, humanize_stat_or_art_label, is_item_not_lost_or_destroyed,
-    item_card_template_id, item_template_id, len_u32, resolve_person_id,
+    item_card_template_id, item_template_id, len_u32, resolve_abs_season, resolve_person_id,
 };
 
 /// True when `it` is a breakthrough pill (`effect.type == "breakthrough"`) or a breakthrough
@@ -97,32 +104,10 @@ pub fn build_inventory_with_graphs_for_locale(
         limit,
     } = query;
     let Some(pid) = resolve_person_id(None, session, db) else {
-        return InventoryView {
-            filter: filter.map(str::to_owned),
-            category: category.map(str::to_owned),
-            offset,
-            limit,
-            total: 0,
-            items: Vec::new(),
-            set_bonuses: Vec::new(),
-            material_count: 0,
-            pill_count: 0,
-            balance_lt: 0.0,
-        };
+        return empty_inventory_view(filter, category, offset, limit);
     };
     let Some(person) = db.people.get(pid) else {
-        return InventoryView {
-            filter: filter.map(str::to_owned),
-            category: category.map(str::to_owned),
-            offset,
-            limit,
-            total: 0,
-            items: Vec::new(),
-            set_bonuses: Vec::new(),
-            material_count: 0,
-            pill_count: 0,
-            balance_lt: 0.0,
-        };
+        return empty_inventory_view(filter, category, offset, limit);
     };
 
     let empty_gd = GameData::empty();
@@ -164,6 +149,25 @@ pub fn build_inventory_with_graphs_for_locale(
     let ctrl = sheet.as_ref().and_then(StatSheet::cached_control);
     let protected_ids = sim_world::economy::outbound::protected_item_ids(person);
     let player_loc = person.location_id.as_deref().unwrap_or("");
+    let abs_season = resolve_abs_season(session, db);
+    let (natal_seasons, natal_bonus_pct, natal_paused) = compute_natal_info(person, gd, abs_season);
+    let known_diag_map = parse_known_diagrams(person);
+    let sealing_item_id = person
+        .sealing_job
+        .as_ref()
+        .and_then(|sj| {
+            sj.get("item_id")
+                .or_else(|| sj.get("artifact_id"))
+                .and_then(Value::as_str)
+        })
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let consigned_count = len_u32(
+        owned_all
+            .iter()
+            .filter(|it| it.consigned.unwrap_or(false))
+            .count(),
+    );
 
     // RC17-5C-08 (`IC-W17-M3-02`): mark equipped manuals (`main_tech`/`second_tech`/`aux_tech`)
     // and slotted talismans / Phù Bảo while keeping `overflow`/`controlled` strictly gated on
@@ -429,6 +433,21 @@ pub fn build_inventory_with_graphs_for_locale(
                     .flatten()
             })
             .unwrap_or(0) as i32;
+        let is_natal_item = person.natal_item_id.as_deref() == Some(it.id.as_str());
+        let item_extras = resolve_item_card_extras(
+            it,
+            &k_low,
+            consigned,
+            &ItemCardExtrasCtx {
+                person,
+                db,
+                gd,
+                lang,
+                known_diags: &known_diag_map,
+                sealing_item_id,
+                forbidden_here,
+            },
+        );
         cards.push(ItemCardDto {
             id: it.id.clone(),
             name,
@@ -448,7 +467,7 @@ pub fn build_inventory_with_graphs_for_locale(
             stat_labels,
             reserved,
             consigned,
-            is_natal: person.natal_item_id.as_deref() == Some(it.id.as_str()),
+            is_natal: is_natal_item,
             is_phu_bao: it.is_phu_bao == Some(true),
             attuned_way_id,
             is_non_fungible,
@@ -462,6 +481,29 @@ pub fn build_inventory_with_graphs_for_locale(
             is_bt: is_bt_item(it, &k_low, gd),
             tier: resolved_tier,
             is_combat_pill,
+            attack: it.attack,
+            defense: it.defense,
+            weight: Some(item_extras.weight),
+            unique: item_extras.unique,
+            known: item_extras.known,
+            layers: item_extras.layers,
+            provenance: item_extras.provenance,
+            lore: item_extras.lore,
+            natal_seasons: is_natal_item.then_some(natal_seasons),
+            natal_bonus_pct: is_natal_item.then_some(natal_bonus_pct),
+            natal_paused: is_natal_item.then_some(natal_paused),
+            reserved_sealing: Some(item_extras.reserved_sealing),
+            consigned_place_name: item_extras.consigned_place_name,
+            npc_cap_ratio: item_extras.npc_cap_ratio,
+            sect_owner_id: item_extras.sect_owner_id,
+            contraband_tag: item_extras.contraband_tag,
+            is_forbidden_outside: Some(item_extras.is_forbidden_outside),
+            modifiers: (!item_extras.modifiers.is_empty()).then_some(item_extras.modifiers),
+            granted: (!item_extras.granted.is_empty()).then_some(item_extras.granted),
+            effects: (!item_extras.effects.is_empty()).then_some(item_extras.effects),
+            base_value: item_extras.base_value,
+            herb_value: item_extras.herb_value,
+            resource_kind: item_extras.resource_kind,
         });
     }
 
@@ -475,6 +517,12 @@ pub fn build_inventory_with_graphs_for_locale(
 
     let ctrl_used_opt = ctrl.map(|c| c.used.as_slice());
     let set_bonuses = build_set_bonuses(gd, &slot_map, ctrl_used_opt, &item_by_id);
+    let eq_cfg = EquipConfig::from_game_data(gd);
+    let base_total: u32 = eq_cfg.base_slots.iter().map(|(_, cap)| *cap).sum();
+    let base_used = ctrl.map(|c| len_u32(c.base_used.len())).unwrap_or(0);
+    let extra_used = ctrl.map(|c| len_u32(c.extra.len())).unwrap_or(0);
+    let extra_limit = ctrl.map(|c| c.limit.max(0) as u32).unwrap_or(0);
+    let unslotted_count = ctrl.map(|c| len_u32(c.unslotted.len())).unwrap_or(0);
 
     InventoryView {
         filter: filter.map(str::to_owned),
@@ -487,6 +535,38 @@ pub fn build_inventory_with_graphs_for_locale(
         material_count,
         pill_count,
         balance_lt: db.ledger.person_balance(pid),
+        consigned_count: Some(consigned_count),
+        base_used: Some(base_used),
+        base_total: Some(base_total),
+        extra_used: Some(extra_used),
+        extra_limit: Some(extra_limit),
+        unslotted_count: Some(unslotted_count),
+    }
+}
+
+fn empty_inventory_view(
+    filter: Option<&str>,
+    category: Option<&str>,
+    offset: u32,
+    limit: u32,
+) -> InventoryView {
+    InventoryView {
+        filter: filter.map(str::to_owned),
+        category: category.map(str::to_owned),
+        offset,
+        limit,
+        total: 0,
+        items: Vec::new(),
+        set_bonuses: Vec::new(),
+        material_count: 0,
+        pill_count: 0,
+        balance_lt: 0.0,
+        consigned_count: Some(0),
+        base_used: Some(0),
+        base_total: Some(5),
+        extra_used: Some(0),
+        extra_limit: Some(0),
+        unslotted_count: Some(0),
     }
 }
 
@@ -525,7 +605,7 @@ fn format_signed_num(v: f64) -> String {
     }
 }
 
-fn format_single_stat_line(stat: &str, value: f64, gd: &GameData, lang: Lang) -> String {
+pub(super) fn format_single_stat_line(stat: &str, value: f64, gd: &GameData, lang: Lang) -> String {
     let meta = gd.character_stat_labels.labels.get(stat);
     let label = localized_stat_label(stat, meta.map(|m| m.name.as_str()), lang);
     let unit = meta.map_or_else(

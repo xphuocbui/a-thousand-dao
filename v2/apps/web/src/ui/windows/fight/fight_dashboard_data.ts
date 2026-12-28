@@ -353,7 +353,7 @@ export function computeFighterTraySummary(
       fatigueActive = true;
     } else if (row.kind === "pb_start" && isSelf) {
       pbWindupName = row.name || "phu_bao";
-      pbWindupUntilMs = resolveStatusUntilMs(row.t_ms, row.values[1], 2400);
+      pbWindupUntilMs = resolveStatusUntilMs(row.t_ms, row.values[2], 2400);
     } else if (row.kind === "pb_interrupt" && (isSelf || target === side)) {
       pbWindupUntilMs = -1;
     } else if (isRefusedDeathRow(row) && isSelf) {

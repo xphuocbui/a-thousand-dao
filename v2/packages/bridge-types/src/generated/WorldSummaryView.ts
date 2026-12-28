@@ -121,4 +121,28 @@ retreat_wake_on_season_cap: boolean,
 /**
  * Maximum consecutive seasons per retreat run (`1..=200`, default `20`).
  */
-retreat_max_seasons: number, };
+retreat_max_seasons: number, 
+/**
+ * Granular retreat wake toggle: approaching quest deadline.
+ */
+retreat_wake_quest_deadline?: boolean | null, 
+/**
+ * Granular retreat wake toggle: rising heart demon (`tam_ma`).
+ */
+retreat_wake_heart_demon?: boolean | null, 
+/**
+ * Granular retreat wake toggle: watched auction opening.
+ */
+retreat_wake_watched_auction?: boolean | null, 
+/**
+ * Granular retreat wake toggle: abode upkeep shortfall.
+ */
+retreat_wake_upkeep_shortfall?: boolean | null, 
+/**
+ * Granular retreat wake toggle: secret realm opening.
+ */
+retreat_wake_open_secret_realm?: boolean | null, 
+/**
+ * Granular retreat wake toggle: spirit herb ripening.
+ */
+retreat_wake_ripe_herb?: boolean | null, };

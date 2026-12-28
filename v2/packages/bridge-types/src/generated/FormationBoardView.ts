@@ -67,4 +67,16 @@ si_available_tags: Array<string>,
 /**
  * Configurable pre-fight effect prep choices (`IC-W16-M1-03`).
  */
-prep_choices: Array<PrepChoiceDto>, };
+prep_choices: Array<PrepChoiceDto>, 
+/**
+ * Compiled `formation_power_pct` bonus from the character's sheet.
+ */
+formation_power_pct?: number | null, 
+/**
+ * True when the active preset uses Plain Row mode rather than a formation diagram.
+ */
+is_plain_row?: boolean | null, 
+/**
+ * Formation layout/node diagnostic warning codes or messages.
+ */
+node_warnings?: Array<string> | null, };

@@ -3,12 +3,15 @@
  * (`about`, `gift`, `teach`, `help`, `trade_curio`, `wager`, `repay`, `trade` auto-nav)
  * (`RC16-8B-P1-13`).
  *
+ * Includes proactive outbound natal item confirmation guard on `gift` and `trade_curio`,
+ * while showing soul-bound items as disabled options with reason.
+ *
  * Strictly zero raw `#hex` literals, zero `as any`, zero `three` imports.
  */
 
 import { useEffect, useState } from "react";
 import type { CharacterView, InventoryView, ItemCardDto } from "@ttd/bridge-types";
-import { fetchWindowView, type UiLang } from "../../components/index.js";
+import { ERROR_NOTICE_STYLE, fetchWindowView, type UiLang } from "../../components/index.js";
 import { trChar } from "./character_helpers.js";
 import type { NpcInteractVerbEntry } from "./character_interact_catalog.js";
 
@@ -32,6 +35,14 @@ export interface BuildInteractParamNoteArgs {
   readonly targetPersonId: string;
   readonly obligationNote: string;
   readonly selectedItemId: string;
+}
+
+/** Detects whether an inventory item is a Natal treasure (`is_natal` or name/stat marker). */
+export function isItemNatal(item: ItemCardDto | null | undefined): boolean {
+  if (!item) return false;
+  if (item.is_natal === true) return true;
+  if (item.stat_labels.some((s) => s.toLowerCase().includes("natal"))) return true;
+  return item.name.toLowerCase().includes("natal") || item.name.toLowerCase().includes("bản mệnh");
 }
 
 /** Builds the wire `note` parameter for parameterized NPC interaction verbs (`IC-W17-M2-04`). */
@@ -92,6 +103,7 @@ export function CharacterInteractParamBar({
   const [targetPersonId, setTargetPersonId] = useState(target.ties[0]?.target_id ?? "");
   const [obligationNote, setObligationNote] = useState("");
   const [selectedItemId, setSelectedItemId] = useState("");
+  const [natalGiftConfirmed, setNatalGiftConfirmed] = useState(false);
   const [invItems, setInvItems] = useState<readonly ItemCardDto[]>([]);
   const [invLoading, setInvLoading] = useState(false);
 
@@ -117,10 +129,13 @@ export function CharacterInteractParamBar({
         const filtered =
           verb.paramKind === "curio"
             ? usable.filter((it) => it.rarity >= 2)
-            : usable.filter((it) => !it.bound);
+            : usable;
         setInvItems(filtered);
+        const firstEligible = filtered.find((it) => !it.bound);
         setSelectedItemId((prev) =>
-          prev.length > 0 && filtered.some((it) => it.id === prev) ? prev : (filtered[0]?.id ?? ""),
+          prev.length > 0 && filtered.some((it) => it.id === prev && !it.bound)
+            ? prev
+            : (firstEligible?.id ?? ""),
         );
       })
       .catch(() => {
@@ -134,6 +149,15 @@ export function CharacterInteractParamBar({
     };
   }, [needsInv, verb.paramKind]);
 
+  useEffect(() => {
+    setNatalGiftConfirmed(false);
+  }, [selectedItemId, giftMode]);
+
+  const selectedItem = invItems.find((it) => it.id === selectedItemId) ?? null;
+  const selectedIsNatal =
+    ((verb.paramKind === "gift" && giftMode === "item") || verb.paramKind === "curio") &&
+    isItemNatal(selectedItem);
+
   const teachableManuals = (() => {
     const seen = new Set<string>();
     const out: Array<{ readonly id: string; readonly name: string }> = [];
@@ -146,8 +170,8 @@ export function CharacterInteractParamBar({
     return out;
   })();
 
-  const buildNote = (): string | null =>
-    buildInteractParamNote({
+  const buildNote = (): string | null => {
+    const base = buildInteractParamNote({
       paramKind: verb.paramKind,
       defaultNote: verb.defaultNote ?? null,
       ltAmount,
@@ -158,10 +182,18 @@ export function CharacterInteractParamBar({
       obligationNote,
       selectedItemId,
     });
+    if (selectedIsNatal && natalGiftConfirmed && base !== null && !base.startsWith("confirm:")) {
+      return verb.paramKind === "curio" ? `confirm:${base}` : base;
+    }
+    return base;
+  };
 
   const canSubmit = (): boolean => {
-    if (verb.paramKind === "curio") return selectedItemId.trim().length > 0;
-    if (verb.paramKind === "gift" && giftMode === "item") return selectedItemId.trim().length > 0;
+    if (selectedIsNatal && !natalGiftConfirmed) return false;
+    if (verb.paramKind === "curio") return selectedItemId.trim().length > 0 && !(selectedItem?.bound ?? false);
+    if (verb.paramKind === "gift" && giftMode === "item") {
+      return selectedItemId.trim().length > 0 && !(selectedItem?.bound ?? false);
+    }
     if (verb.paramKind === "person") return targetPersonId.trim().length > 0;
     return true;
   };
@@ -265,7 +297,11 @@ export function CharacterInteractParamBar({
                 <option value="">{invLoading ? "..." : trChar(lang, "No giftable items", "Không có vật phẩm", "无可用物品")}</option>
               )}
               {invItems.map((it) => (
-                <option key={it.id} value={it.id}>{it.name} ×{Math.max(1, Math.round(it.qty))}</option>
+                <option key={it.id} value={it.id} disabled={it.bound}>
+                  {it.name} ×{Math.max(1, Math.round(it.qty))}
+                  {it.bound ? ` — ${trChar(lang, "Bound", "Đã khóa hồn", "已绑定")}` : ""}
+                  {isItemNatal(it) ? ` [${trChar(lang, "Natal", "Bản Mệnh", "本命")}]` : ""}
+                </option>
               ))}
             </select>
           )}
@@ -285,7 +321,11 @@ export function CharacterInteractParamBar({
               <option value="">{invLoading ? "..." : trChar(lang, "No curios (rarity >= 2)", "Không có kỳ vật (phẩm >= 2)", "无奇物（稀有度>=2）")}</option>
             )}
             {invItems.map((it) => (
-              <option key={it.id} value={it.id}>{it.name} (R{it.rarity})</option>
+              <option key={it.id} value={it.id} disabled={it.bound}>
+                {it.name} (R{it.rarity})
+                {it.bound ? ` — ${trChar(lang, "Bound", "Đã khóa hồn", "已绑定")}` : ""}
+                {isItemNatal(it) ? ` [${trChar(lang, "Natal", "Bản Mệnh", "本命")}]` : ""}
+              </option>
             ))}
           </select>
           {natalConfirmItemId !== null && (
@@ -304,6 +344,28 @@ export function CharacterInteractParamBar({
               )}
             </button>
           )}
+        </div>
+      )}
+
+      {selectedIsNatal && (
+        <div style={ERROR_NOTICE_STYLE} data-testid="interact-natal-guard-warning">
+          <div style={{ fontWeight: 700, marginBottom: 4 }}>
+            {trChar(
+              lang,
+              "Natal Treasure Warning: gifting or trading away your Natal weapon severs its nurture bond!",
+              "Cảnh báo Bản Mệnh Pháp Bảo: tặng hoặc đổi sẽ cắt đứt liên kết bản mệnh!",
+              "本命法宝警告：赠出或交易本命法宝将斩断温养羁绊！",
+            )}
+          </div>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={natalGiftConfirmed}
+              data-testid="chk-interact-confirm-natal"
+              onChange={(ev) => setNatalGiftConfirmed(ev.currentTarget.checked)}
+            />
+            <span>{trChar(lang, "I understand — sever Natal bond", "Tôi hiểu — chấp nhận cắt Bản Mệnh", "我已了解 — 确认斩断本命")}</span>
+          </label>
         </div>
       )}
 

@@ -278,7 +278,11 @@ fn travel_turn_verb_flight_qi_drain_no_lt_fee_and_1s_hazard() -> TestRes {
             verb: TurnVerb::Travel,
             count: 1,
             target_id: Some(dest),
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     )?;
     assert!(
         !matches!(reply, Reply::Error { ref error } if error.code == "insufficient_stones"),
@@ -350,7 +354,11 @@ fn draw_talisman_turn_verb_enforces_materials_tier_odds_and_xp() -> TestRes {
             verb: TurnVerb::DrawTalisman,
             count: 1,
             target_id: Some(tpl_id.clone()),
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     )?;
     assert!(
         matches!(no_mat, Reply::Error { ref error } if error.code == "insufficient_materials"),
@@ -385,7 +393,11 @@ fn draw_talisman_turn_verb_enforces_materials_tier_odds_and_xp() -> TestRes {
             verb: TurnVerb::DrawTalisman,
             count: 1,
             target_id: Some(tpl_id),
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     )?;
     assert!(
         !matches!(ok, Reply::Error { .. }),

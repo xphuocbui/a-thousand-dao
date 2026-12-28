@@ -23,4 +23,8 @@ first_t_ms: number,
 /**
  * Total miss occurrences.
  */
-count: number, };
+count: number, 
+/**
+ * Per-reason miss count breakdown preserved from `SideEnd::art_misses`.
+ */
+by_reason?: { [key in string]: number } | null, };

@@ -87,6 +87,41 @@ pub fn build_beasts_detail_with_locale(
                 }
             }
         }
+        let primary_el = b
+            .extras
+            .get("element")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+            .or_else(|| {
+                b.linh_can
+                    .as_ref()
+                    .and_then(|v| v.get("elements"))
+                    .and_then(Value::as_object)
+                    .and_then(|m| {
+                        m.iter()
+                            .filter(|(_, v)| v.as_f64().unwrap_or(0.0) > 0.0)
+                            .max_by(|(_, a), (_, b)| {
+                                a.as_f64().unwrap_or(0.0).total_cmp(&b.as_f64().unwrap_or(0.0))
+                            })
+                            .map(|(k, _)| k.clone())
+                    })
+            });
+        let base_lifespan = match b.realm_index.clamp(0, 4) {
+            0 => 120.0,
+            1 => 250.0,
+            2 => 500.0,
+            3 => 1000.0,
+            _ => 2000.0,
+        };
+        let upkeep_lt = b
+            .extras
+            .get("upkeep_lt")
+            .and_then(Value::as_f64)
+            .unwrap_or_else(|| {
+                [2.0, 8.0, 30.0, 120.0, 400.0][b.realm_index.clamp(0, 4) as usize]
+            });
         beasts.push(BeastDto {
             entity_id: bid.to_string(),
             name: b.name.clone(),
@@ -105,11 +140,20 @@ pub fn build_beasts_detail_with_locale(
                 })
                 .unwrap_or_else(|| "spirit_beast".to_owned()),
             realm_index: b.realm_index as i32,
-            hatched: true,
+            hatched: b.hatched.unwrap_or(true),
             // Align default `active_in_combat` to `true` matching `fight_companions.rs` (`RC505-P3-08`).
             active_in_combat: b.active_in_combat.unwrap_or(true),
             is_natal: b.is_natal.unwrap_or(false),
             loyalty: beast_loyalty(b),
+            alive: b.alive,
+            stage: b.stage as i32,
+            tu_vi: b.tu_vi,
+            age: b.age,
+            lifespan: base_lifespan + b.lifespan_bonus,
+            upkeep_lt,
+            element: primary_el,
+            is_authored: b.authored_rank.is_some(),
+            is_unique: b.extras.get("unique").and_then(Value::as_bool).unwrap_or(false),
         });
     }
 
@@ -171,15 +215,31 @@ pub fn build_beasts_detail_with_locale(
             let name = json_str(Some(c), "name")
                 .or(catalog_name)
                 .unwrap_or_else(|| format!("Swarm #{}", idx + 1));
+            let pop = c
+                .get("population")
+                .or_else(|| c.get("count"))
+                .and_then(Value::as_i64)
+                .unwrap_or(10) as i32;
+            let deploy_count = c
+                .get("deploy_count")
+                .and_then(Value::as_i64)
+                .map_or(if deployed { pop } else { 0 }, |n| n.max(0) as i32);
+            let col_upkeep = c
+                .get("upkeep_lt")
+                .and_then(Value::as_f64)
+                .unwrap_or_else(|| ((pop.max(0) as f64) * 0.25).ceil());
+            let col_elem = json_str(Some(c), "element").or_else(|| {
+                insect_species_map
+                    .and_then(|m| m.get(&species))
+                    .and_then(|s| s.get("element").and_then(DataVal::as_str))
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned)
+            });
             colonies.push(InsectColonyDto {
                 colony_id: json_str(Some(c), "id").unwrap_or_else(|| format!("col_{idx}")),
                 name,
                 species,
-                population: c
-                    .get("population")
-                    .or_else(|| c.get("count"))
-                    .and_then(Value::as_i64)
-                    .unwrap_or(10) as i32,
+                population: pop,
                 mode,
                 deployed,
                 stone_substitute: c
@@ -195,6 +255,9 @@ pub fn build_beasts_detail_with_locale(
                     .or_else(|| c.get("realm_index"))
                     .and_then(Value::as_i64)
                     .map(|n| n as i32),
+                deploy_count,
+                upkeep_lt: col_upkeep,
+                element: col_elem,
             });
         }
     }
@@ -254,9 +317,43 @@ pub fn build_beasts_detail_with_locale(
         cores
     };
 
+    let mastery_level = person
+        .and_then(|p| p.skills.as_ref())
+        .and_then(|m| m.get("ngu_thu"))
+        .map_or(0, |s| s.level as i32);
+    let pen_level = person
+        .and_then(|p| {
+            p.extras
+                .get("abode_work_levels")
+                .and_then(|w| w.get("beast_pen"))
+                .and_then(Value::as_i64)
+        })
+        .unwrap_or(0) as i32;
+    let mount_beast_id = person
+        .and_then(|p| p.extras.get("mount_beast_id"))
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned);
+    let swarm_load: i32 = colonies
+        .iter()
+        .filter(|c| c.deployed)
+        .map(|c| c.deploy_count.max(0))
+        .sum();
+    let realm_i = person.map_or(0, |p| p.realm_index.max(0) as i32);
+    let swarm_budget = (20 + mastery_level * 15 + realm_i * 20).max(10);
+    let beast_cap = (1 + (mastery_level / 2) + (pen_level > 0) as i32).max(1) as u32;
+    let colony_cap = (1 + (mastery_level / 3) + (realm_i / 2)).max(1) as u32;
+
     BeastsDetailView {
         beasts,
         colonies,
         feed_item_ids,
+        mastery_level,
+        pen_level,
+        mount_beast_id,
+        swarm_load,
+        swarm_budget,
+        beast_cap,
+        colony_cap,
     }
 }

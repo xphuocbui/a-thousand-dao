@@ -61,10 +61,18 @@ export function buildSeasonPausePayload(
       ...(ev.replay_id !== null && ev.replay_id !== undefined ? { replayId: ev.replay_id } : {}),
       ...(entityKind !== undefined ? { entityKind } : {}),
       ...(ev.entity_id !== null && ev.entity_id !== undefined ? { entityId: ev.entity_id } : {}),
+      ...(ev.detail !== null && ev.detail !== undefined ? { detail: ev.detail } : {}),
+      ...(ev.category_label !== null && ev.category_label !== undefined ? { categoryLabel: ev.category_label } : {}),
+      ...(ev.linked_duel_id !== null && ev.linked_duel_id !== undefined ? { linkedDuelId: ev.linked_duel_id } : {}),
+      ...(ev.actor_portrait_url !== null && ev.actor_portrait_url !== undefined ? { actorPortraitUrl: ev.actor_portrait_url } : {}),
+      ...(ev.actor_dead !== null && ev.actor_dead !== undefined ? { actorDead: ev.actor_dead } : {}),
+      ...(ev.tile !== null && ev.tile !== undefined ? { tile: ev.tile } : {}),
     };
   });
+  const runUntilReason = events.find((e) => e.run_until_reason)?.run_until_reason ?? undefined;
   return {
     seasonLabel: formatDateLong(year, season, locale),
+    ...(runUntilReason !== undefined ? { runUntilReason } : {}),
     events: rows,
     spoilerSafeDefault,
   };

@@ -257,6 +257,12 @@ fn rc14_5c_18_hydrated_cross_crate_dto_fields_and_pavilion_terms() {
             wake_on_event: false,
             wake_on_season_cap: false,
             max_seasons: 77,
+            wake_quest_deadline: None,
+            wake_heart_demon: None,
+            wake_watched_auction: None,
+            wake_upkeep_shortfall: None,
+            wake_open_secret_realm: None,
+            wake_ripe_herb: None,
         },
         locale: Some("en".to_owned()),
     })

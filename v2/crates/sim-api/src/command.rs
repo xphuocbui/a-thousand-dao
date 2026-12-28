@@ -16,6 +16,21 @@ where
     Ok(Option::<f64>::deserialize(deserializer)?.unwrap_or(0.0))
 }
 
+fn deserialize_bool_or_null<'de, D>(deserializer: D) -> Result<bool, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(Option::<bool>::deserialize(deserializer)?.unwrap_or(false))
+}
+
+/// Atomic Cluster Mastery pick submitted with [`Command::DaoAllocatePlan`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DaoMasteryPick {
+    pub cluster_id: u32,
+    pub mastery_id: String,
+}
+
 /// Turn verbs supported by [`Command::RunTurnVerb`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -89,12 +104,13 @@ pub enum Command {
     // --- Turn / Season / Observer ---
     /// Runs a player turn verb for `count` seasons.
     RunTurnVerb {
-        /// Selected seasonal verb.
         verb: TurnVerb,
-        /// Number of repeats requested (`>= 1`).
         count: u32,
-        /// Optional target entity ID (e.g. destination place for `Travel`).
         target_id: Option<String>,
+        #[serde(default)] #[ts(optional = nullable)] route_posture: Option<String>,
+        #[serde(default)] #[ts(optional = nullable)] travel_talismans: Option<Vec<String>>,
+        #[serde(default)] #[ts(optional = nullable)] manual_material_ids: Option<Vec<String>>,
+        #[serde(default)] #[ts(optional = nullable)] catalyst_id: Option<String>,
     },
     /// Switches between mortal play and observer mode (or detaches player).
     SetObserverMode {
@@ -190,81 +206,46 @@ pub enum Command {
     },
     /// Updates closed-door retreat auto-wake preferences.
     SetRetreatWakePrefs {
-        /// Wake when a blocking event triggers.
         wake_on_event: bool,
-        /// Wake when reaching the seasonal cap.
         wake_on_season_cap: bool,
-        /// Maximum retreat seasons.
         max_seasons: u32,
+        #[serde(default)] #[ts(optional = nullable)] wake_quest_deadline: Option<bool>,
+        #[serde(default)] #[ts(optional = nullable)] wake_heart_demon: Option<bool>,
+        #[serde(default)] #[ts(optional = nullable)] wake_watched_auction: Option<bool>,
+        #[serde(default)] #[ts(optional = nullable)] wake_upkeep_shortfall: Option<bool>,
+        #[serde(default)] #[ts(optional = nullable)] wake_open_secret_realm: Option<bool>,
+        #[serde(default)] #[ts(optional = nullable)] wake_ripe_herb: Option<bool>,
     },
 
     // --- Dao Do / Masteries / Side-Trees / 301-Way ---
     /// Picks a starting Dao Source node on the Dao Do v5 map.
-    DaoChooseStart {
-        /// Raw Dao Do node ID.
-        start_id: u32,
-    },
-    /// Allocates an ordered plan of Dao Do node IDs.
+    DaoChooseStart { start_id: u32 },
+    /// Allocates an ordered plan of Dao Do node IDs (and optional atomic mastery picks).
     DaoAllocatePlan {
-        /// Raw Dao Do node IDs in purchase order.
         node_ids: Vec<u32>,
+        #[serde(default)] #[ts(optional = nullable)] mastery_picks: Option<Vec<DaoMasteryPick>>,
     },
     /// Respecs a subtree rooted at `root_node_id`.
-    DaoRespecSubtree {
-        /// Raw root node ID to prune.
-        root_node_id: u32,
-        /// Pay with `tay_mach_dan` pill instead of Linh Thach.
-        pay_with_pill: bool,
-    },
+    DaoRespecSubtree { root_node_id: u32, pay_with_pill: bool },
     /// Selects a Cluster Mastery option on `cluster_id`.
-    DaoApplyMastery {
-        /// Cluster ID.
-        cluster_id: u32,
-        /// Mastery option ID.
-        mastery_id: String,
-    },
+    DaoApplyMastery { cluster_id: u32, mastery_id: String },
     /// Clears the active Cluster Mastery on `cluster_id`.
     DaoUnallocateMastery {
-        /// Cluster ID.
         cluster_id: u32,
+        #[serde(default, deserialize_with = "deserialize_bool_or_null")]
+        #[ts(as = "Option<bool>", optional = nullable)]
+        pay_with_pill: bool,
     },
     /// Invests one rank into a Side-Tree node.
-    SideTreeApply {
-        /// Side-tree key (`"tech:..."` or `"item:..."`).
-        tree_id: String,
-        /// Local node ID within the side-tree template.
-        node_id: String,
-    },
+    SideTreeApply { tree_id: String, node_id: String },
     /// Refunds one rank from a Side-Tree node.
-    SideTreeUnallocate {
-        /// Side-tree key.
-        tree_id: String,
-        /// Local node ID within the side-tree template.
-        node_id: String,
-        /// Pay with `tay_mach_dan` pill instead of Linh Thach.
-        pay_with_pill: bool,
-    },
+    SideTreeUnallocate { tree_id: String, node_id: String, pay_with_pill: bool },
     /// Glimpses a new 301-Way offer slot.
-    WayGlimpse {
-        /// Offer slot index (`0..=2`).
-        slot_index: u32,
-    },
+    WayGlimpse { slot_index: u32 },
     /// Allocates a node inside an unlocked Dao Way.
-    WayApply {
-        /// Canonical Dao Way ID.
-        way_id: String,
-        /// Local node ID inside the Way graph.
-        node_id: u32,
-    },
+    WayApply { way_id: String, node_id: u32 },
     /// Refunds a node inside an unlocked Dao Way.
-    WayUnallocate {
-        /// Canonical Dao Way ID.
-        way_id: String,
-        /// Local node ID inside the Way graph.
-        node_id: u32,
-        /// Pay with `tay_mach_dan` pill instead of Linh Thach.
-        pay_with_pill: bool,
-    },
+    WayUnallocate { way_id: String, node_id: u32, pay_with_pill: bool },
 
     // --- Fight Playback / Formation Board ---
     /// Sets the active formation diagram for a preset slot.
@@ -323,75 +304,47 @@ pub enum Command {
 
     // --- Sects / Provinces / Rankings ---
     /// Joins the specified sect.
-    JoinSect {
-        /// Target sect ID.
-        sect_id: String,
+    JoinSect { sect_id: String },
+    /// Leaves the player's current sect (amicable when `!desert`, desertion when `desert`).
+    LeaveSect {
+        #[serde(default, deserialize_with = "deserialize_bool_or_null")]
+        #[ts(as = "Option<bool>", optional = nullable)]
+        desert: bool,
     },
-    /// Leaves the player's current sect.
-    LeaveSect,
     /// Requests promotion for self or a sect member.
-    SectPromote {
-        /// Optional target member person ID.
-        target_id: Option<String>,
-    },
+    SectPromote { target_id: Option<String> },
     /// Pays penance or completes atonement after expulsion.
-    AtoneSectExpulsion {
-        /// Target sect ID.
-        sect_id: String,
-    },
+    AtoneSectExpulsion { sect_id: String },
     /// Executes a sect diplomatic action.
     SectDiplomacy {
-        /// Target sect ID.
         target_sect_id: String,
-        /// Diplomatic action verb (`"ally"`, `"truce"`, `"war"`, `"denounce"`).
         action: String,
+        #[serde(default, deserialize_with = "deserialize_bool_or_null")]
+        #[ts(as = "Option<bool>", optional = nullable)]
+        use_treasury_copay: bool,
     },
     /// Challenges the current sect head.
-    ChallengeSectHead {
-        /// Optional sect ID (defaults to player's sect).
-        sect_id: Option<String>,
-    },
+    ChallengeSectHead { sect_id: Option<String> },
     /// Claims sect leadership succession when eligible.
-    ClaimSectSuccession {
-        /// Optional sect ID.
-        sect_id: Option<String>,
-    },
+    ClaimSectSuccession { sect_id: Option<String> },
     /// Buys an item from the sect treasury/shop.
-    SectBuyItem {
-        /// Shop item or template ID.
-        item_id: String,
-        /// Quantity to purchase.
-        qty: u32,
-    },
+    SectBuyItem { item_id: String, qty: u32 },
     /// Learns a manual from the sect pavilion.
-    SectLearnManual {
-        /// Manual ID.
-        manual_id: String,
-    },
+    SectLearnManual { manual_id: String },
     /// Adjusts an internal sect policy lever.
     SectLever {
-        /// Lever identifier.
         lever_id: String,
-        /// Requested numeric value.
         value: f64,
+        #[serde(default, deserialize_with = "deserialize_bool_or_null")]
+        #[ts(as = "Option<bool>", optional = nullable)]
+        use_treasury_copay: bool,
     },
     /// Adopts an eligible disciple.
-    AdoptDisciple {
-        /// Target person ID.
-        person_id: String,
-    },
+    AdoptDisciple { person_id: String },
     /// Promotes an existing colocated disciple to a legal adopted child-heir (`IC-W16-M1-02`).
-    AdoptDiscipleAsChild {
-        /// Target disciple person ID.
-        person_id: String,
-    },
+    AdoptDiscipleAsChild { person_id: String },
     /// Dispatches a disciple on an errand.
-    DispatchDiscipleErrand {
-        /// Disciple person ID.
-        disciple_id: String,
-        /// Errand category token.
-        errand_kind: String,
-    },
+    DispatchDiscipleErrand { disciple_id: String, errand_kind: String },
 
     // --- Market / Auctions / Crafting ---
     /// Executes a bulk commodity trade in a regional market.
@@ -480,84 +433,53 @@ pub enum Command {
     },
     /// Collects settled items and refunds from the auction claim box.
     CollectClaimBox {
-        /// Optional specific auction ID (all when `null`).
         auction_id: Option<String>,
+        #[serde(default)] #[ts(optional = nullable)] item_ids: Option<Vec<String>>,
     },
     /// Performs a crafting, refining, alchemy, or talisman action.
     CraftAction {
-        /// Action verb (`"craft"`, `"slot_talisman"`, `"tier_raise"`, ...).
         action: String,
-        /// Recipe or pattern ID.
         recipe_id: String,
-        /// Quantity to produce.
         qty: u32,
-        /// Optional target item ID.
         target_item_id: Option<String>,
     },
 
     // --- Events / Quests / Ties / Chronicle / Wiki ---
     /// Resolves a choice on a pending narrative event.
     ResolveEventChoice {
-        /// Event instance ID.
         event_id: String,
-        /// Selected choice ID.
         choice_id: String,
+        #[serde(default)] #[ts(optional = nullable)] use_check_talisman: Option<bool>,
+        #[serde(default)] #[ts(optional = nullable)] prep_preset: Option<String>,
     },
     /// Resolves post-fight mercy/execute choice.
-    ChooseMercy {
-        /// Fight record ID.
-        fight_id: String,
-        /// Action verb (`"spare"`, `"rob"`, `"execute"`).
-        action: String,
-    },
+    ChooseMercy { fight_id: String, action: String },
     /// Commits a destiny perk choice.
-    CommitPerk {
-        /// Perk ID.
-        perk_id: String,
-    },
-    /// Accepts, delivers, advances, or abandons a quest.
-    QuestAction {
-        /// Quest or offer ID.
-        quest_id: String,
-        /// Action verb (`"accept"`, `"deliver"`, `"abandon"`, `"stage"`).
-        action: String,
-    },
+    CommitPerk { perk_id: String },
+    /// Accepts, delivers, advances, declines, or abandons a quest.
+    QuestAction { quest_id: String, action: String },
     /// Executes a social interaction verb with an NPC.
-    InteractNpc {
-        /// Target NPC person ID.
-        target_id: String,
-        /// Interaction verb (`"talk"`, `"gift"`, `"spar"`, `"betray"`, ...).
-        verb: String,
-        /// Optional note/item ID context.
-        note: Option<String>,
-    },
+    InteractNpc { target_id: String, verb: String, note: Option<String> },
     /// Starts or ends co-residing with a Dao Lu partner.
-    CoResideDaoLu {
-        /// Partner person ID.
-        target_id: String,
-        /// Desired co-residence state.
-        enable: bool,
-    },
+    CoResideDaoLu { target_id: String, enable: bool },
     /// Calls a sworn sibling for assistance.
-    CallSwornSiblingHelp {
-        /// Sworn sibling person ID.
-        target_id: String,
-        /// Reason token.
-        reason: String,
-    },
+    CallSwornSiblingHelp { target_id: String, reason: String },
     /// Contributes to or manages a provincial Great Project.
-    GreatProjectAction {
-        /// Project (place) ID.
-        project_id: String,
-        /// Action verb (`"pledge"`, `"fund"`, `"repair"`, `"name"`).
-        action: String,
-        /// Optional Linh Thach contribution.
-        amount_lt: f64,
-    },
+    GreatProjectAction { project_id: String, action: String, amount_lt: f64 },
     /// Transitions life to an heir or reincarnates after death.
     SucceedLife {
-        /// Chosen heir person ID, or `null` for default succession.
         heir_id: Option<String>,
+        #[serde(default)] #[ts(optional = nullable)] inherit_abode: Option<bool>,
+        #[serde(default)] #[ts(optional = nullable)] reattune_abode: Option<bool>,
+        #[serde(default)] #[ts(optional = nullable)] priority_item_ids: Option<Vec<String>>,
+        #[serde(default)] #[ts(optional = nullable)] extra_perks: Option<u32>,
+        #[serde(default)] #[ts(optional = nullable)] rebirth_name: Option<String>,
+        #[serde(default)] #[ts(optional = nullable)] rebirth_gender: Option<String>,
+        #[serde(default)] #[ts(optional = nullable)] rebirth_birth_mode: Option<String>,
+        #[serde(default)] #[ts(optional = nullable)] rebirth_origin_id: Option<String>,
+        #[serde(default, alias = "thien_phu")] #[ts(optional = nullable)] rebirth_custom_talents: Option<Box<BTreeMap<String, f64>>>,
+        #[serde(default, alias = "purities")] #[ts(optional = nullable)] rebirth_custom_purities: Option<Box<BTreeMap<String, f64>>>,
+        #[serde(default, alias = "variants")] #[ts(optional = nullable)] rebirth_custom_variants: Option<Box<Vec<String>>>,
     },
 
     // --- Wave 4 Title / New Game / Save Slots / Life End ---
@@ -596,9 +518,10 @@ pub enum Command {
         #[ts(optional = nullable)]
         fighter_preset: Option<String>,
         /// Optional verified youth type portrait key matching the chosen preset (e.g. `"m_youth_minor_chinh_low_0"`).
-        #[serde(default)]
-        #[ts(optional = nullable)]
-        portrait_key: Option<String>,
+        #[serde(default)] #[ts(optional = nullable)] portrait_key: Option<String>,
+        #[serde(default, alias = "thien_phu")] #[ts(optional = nullable)] custom_talents: Option<Box<BTreeMap<String, f64>>>,
+        #[serde(default, alias = "purities")] #[ts(optional = nullable)] custom_purities: Option<Box<BTreeMap<String, f64>>>,
+        #[serde(default, alias = "variants")] #[ts(optional = nullable)] custom_variants: Option<Box<Vec<String>>>,
     },
     /// Requests emitting a `TTD2` snapshot for persistence into `slot_id`.
     SaveToSlot {
@@ -635,104 +558,70 @@ pub enum Command {
     // --- Wave 4 Refining / Talismans / Abode / Beasts / Auction Extra / World Misc ---
     /// Executes one of the refining, alchemy, forge, or natal-attunement operations.
     RefiningOp {
-        /// Refining verb (`"custom_forge"`, `"named_forge"`, `"multi_begin"`, ...).
         op: String,
-        /// Optional target item ID.
         item_id: Option<String>,
-        /// Optional recipe or blueprint ID.
         recipe_id: Option<String>,
-        /// Optional target tier.
         tier: Option<u32>,
-        /// Selected ingredient/material item IDs.
         material_ids: Vec<String>,
-        /// Optional auxiliary key (affix, art, or option token).
         extra_key: Option<String>,
-        /// Optional variant element override for variant-attuned refining (`IC-W15-M1-C02C`).
-        #[serde(default)]
-        #[ts(optional = nullable)]
-        variant_elem: Option<String>,
+        #[serde(default)] #[ts(optional = nullable)] variant_elem: Option<String>,
+        #[serde(default)] #[ts(optional = nullable)] bound: Option<bool>,
     },
     /// Executes a talisman or Phu Bao workshop operation.
     TalismanOp {
-        /// Talisman verb (`"learn_talisman_pattern"`, `"cancel_sealing_job"`, ...).
         op: String,
-        /// Optional pattern ID.
         pattern_id: Option<String>,
-        /// Optional item ID.
         item_id: Option<String>,
-        /// Optional slot index.
         slot_index: Option<u32>,
-        /// Optional toggle flag.
         flag: Option<bool>,
     },
     /// Executes a Cave Abode, formation, herb garden, or retreat operation.
     AbodeOp {
-        /// Abode verb (`"open_abode"`, `"raise_abode"`, `"apply_plant_plan"`, ...).
         op: String,
-        /// Optional place ID.
         place_id: Option<String>,
-        /// Optional work or formation ID.
         work_id: Option<String>,
-        /// Optional herb template ID.
         herb_id: Option<String>,
-        /// Optional plot index.
         plot_index: Option<u32>,
-        /// Optional retreat seasons count.
         seasons: Option<u32>,
     },
     /// Executes one of the 19 spirit beast or insect colony operations.
     BeastColonyOp {
-        /// Beast or colony verb.
         op: String,
-        /// Target beast or colony entity ID.
         entity_id: String,
-        /// Optional secondary target ID (item, mate, preset, ...).
         target_id: Option<String>,
-        /// Optional integer parameter.
         value_i32: Option<i32>,
-        /// Optional boolean parameter.
         value_bool: Option<bool>,
-        /// Optional consumed material/item IDs.
         material_ids: Vec<String>,
     },
     /// Executes extended auction, shadow market, or collector operations.
     AuctionExtraOp {
-        /// Extended verb (`"auction_proxy_bid"`, `"barter_tier1"`, `"fence_shadow_item"`, ...).
         op: String,
-        /// Auction or market ID.
         auction_id: String,
-        /// Optional lot or item ID.
         lot_id: Option<String>,
-        /// Optional Linh Thach bid/price.
         bid_lt: Option<f64>,
+        #[serde(default)] #[ts(optional = nullable)] watch: Option<bool>,
     },
     /// Executes miscellaneous loadout, sect-lever, travel, clue, or Great Project actions.
     WorldMiscOp {
-        /// Operation identifier.
         op: String,
-        /// Optional primary target ID.
         target_id: Option<String>,
-        /// Optional auxiliary ID.
         aux_id: Option<String>,
-        /// Optional toggle flag.
         flag: Option<bool>,
+        #[serde(default, deserialize_with = "deserialize_bool_or_null")]
+        #[ts(as = "Option<bool>", optional = nullable)]
+        use_treasury_copay: bool,
     },
 
     // --- Wave 4 God Mode / Story Seeds / Divine Checkpoint / Spectator Replay ---
-    /// Executes one of the 25 `god_mode_op` sandbox operations.
+    /// Executes one of the `god_mode_op` sandbox operations.
     GodModeOp {
-        /// God-mode verb (`"grant_stones"`, `"advance_realm"`, `"trigger_event"`, ...).
         op: String,
-        /// Optional primary target entity ID.
         target_id: Option<String>,
-        /// Optional secondary target entity ID.
         secondary_id: Option<String>,
-        /// Optional numeric amount parameter.
         amount: Option<f64>,
-        /// Optional text/token parameter.
         text: Option<String>,
-        /// Optional boolean toggle parameter.
         flag: Option<bool>,
+        #[serde(default)] #[ts(optional = nullable)] params: Option<BTreeMap<String, String>>,
     },
     /// Triggers one of the 10 curated narrative story seeds.
     RunStorySeed {

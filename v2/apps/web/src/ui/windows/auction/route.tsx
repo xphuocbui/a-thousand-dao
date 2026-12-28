@@ -43,6 +43,7 @@ import {
   canEnterAuctionSession,
 } from "./auction_helpers.js";
 import { AuctionMetaBar } from "./AuctionMetaBar.js";
+import { AuctionLeaveConfirmPanel } from "./AuctionLeaveConfirmPanel.js";
 import { AuctionLiveBanner } from "./AuctionLiveBanner.js";
 import { AuctionLiveStage, buildWatchAuctionCommand } from "./AuctionLiveStage.js";
 import {
@@ -50,6 +51,8 @@ import {
   isAuctionItemConsignable,
   resolveConsignAppraisedValue,
 } from "./AuctionConsignBar.js";
+import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
+import type { ExtendedAuctionSessionDto } from "./auction_logic.js";
 
 export const route: WindowRouteMeta = {
   kind: "auction",
@@ -98,6 +101,10 @@ function AuctionScreen({ subject, locked }: WindowRouteProps) {
   const [sessionsOpen, setSessionsOpen] = useState(false);
   const [consignOpen, setConsignOpen] = useState(false);
   const [gradedStones, setGradedStones] = useState(false);
+  const [leaveConfirmTarget, setLeaveConfirmTarget] = useState<{
+    readonly auctionId: string;
+    readonly placeName: string;
+  } | null>(null);
 
   const settingsQuery = useWindowQuery<SettingsView & { readonly kind: "settings" }>(
     "settings",
@@ -136,24 +143,14 @@ function AuctionScreen({ subject, locked }: WindowRouteProps) {
 
   useEffect(() => {
     const total = invQuery.data?.total ?? 0;
-    if (total <= 500) {
-      setExtraInvItems([]);
-      setInvPageError(null);
-      return undefined;
-    }
+    if (total <= 500) { setExtraInvItems([]); setInvPageError(null); return undefined; }
     let cancelled = false;
     setInvPageError(null);
     const offsets: number[] = [];
     for (let off = 500; off < total; off += 500) offsets.push(off);
     void Promise.all(
       offsets.map((offset) =>
-        fetchWindowView<InventoryView & { readonly kind: "inventory" }>({
-          kind: "inventory",
-          filter: null,
-          category: null,
-          offset,
-          limit: 500,
-        })
+        fetchWindowView<InventoryView & { readonly kind: "inventory" }>({ kind: "inventory", filter: null, category: null, offset, limit: 500 })
           .then((r) => ({ items: r.items, err: null as string | null }))
           .catch((e: unknown) => ({ items: [] as readonly ItemCardDto[], err: e instanceof Error ? e.message : String(e) })),
       ),
@@ -162,9 +159,7 @@ function AuctionScreen({ subject, locked }: WindowRouteProps) {
       setExtraInvItems(chunks.flatMap((c) => c.items));
       setInvPageError(chunks.find((c) => c.err !== null)?.err ?? null);
     });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [invQuery.data?.total, invQuery.data?.items.length, revision]);
 
   const runAction = async (
@@ -193,17 +188,9 @@ function AuctionScreen({ subject, locked }: WindowRouteProps) {
 
   const data = query.data;
   const disabledAll = busyCmd || locked;
-  const sortedAuctions = useMemo(
-    () => (data !== null ? sortAuctionSessions(data.auctions) : []),
-    [data],
-  );
-  const activeAuctionId =
-    selectedAuctionId.length > 0
-      ? selectedAuctionId
-      : (data?.active_auction_id ?? sortedAuctions[0]?.auction_id ?? "");
-  useEffect(() => {
-    setSpotlightLotId("");
-  }, [activeAuctionId]);
+  const sortedAuctions = useMemo(() => (data !== null ? sortAuctionSessions(data.auctions) : []), [data]);
+  const activeAuctionId = selectedAuctionId.length > 0 ? selectedAuctionId : (data?.active_auction_id ?? sortedAuctions[0]?.auction_id ?? "");
+  useEffect(() => { setSpotlightLotId(""); }, [activeAuctionId]);
   const activeSession = sortedAuctions.find((s) => s.auction_id === activeAuctionId) ?? null;
 
   useWindowDynamicTitle(
@@ -224,6 +211,8 @@ function AuctionScreen({ subject, locked }: WindowRouteProps) {
     () => [...(invQuery.data?.items ?? []), ...extraInvItems],
     [extraInvItems, invQuery.data?.items],
   );
+  const equippedInvItems = useMemo(() => allInvItems.filter((it) => it.equipped), [allInvItems]);
+  const playerId = playerQuery.data?.person_id ?? null;
   const consignableItems = useMemo(() => allInvItems.filter(isAuctionItemConsignable), [allInvItems]);
   const activeConsignItem =
     consignItemId.length > 0 && consignableItems.some((it) => it.id === consignItemId)
@@ -305,7 +294,7 @@ function AuctionScreen({ subject, locked }: WindowRouteProps) {
                 onWatchSession={() =>
                   void runAction(() =>
                     dispatchWindowCommand(
-                      buildWatchAuctionCommand(activeAuctionId, data.lots[0]?.lot_id ?? null),
+                      buildWatchAuctionCommand(activeAuctionId, null),
                     ),
                   )
                 }
@@ -323,7 +312,7 @@ function AuctionScreen({ subject, locked }: WindowRouteProps) {
               />
 
               <AuctionLiveBanner
-                activeSession={activeSession}
+                activeSession={activeSession as ExtendedAuctionSessionDto | null}
                 entryBlocked={data.player_entered === false}
                 entryUnverified={data.player_entered === undefined}
                 lotCount={data.lots.length}
@@ -338,8 +327,34 @@ function AuctionScreen({ subject, locked }: WindowRouteProps) {
                     }),
                   );
                 }}
+                onRequestLeave={() => {
+                  if (activeSession === null) return;
+                  setLeaveConfirmTarget({
+                    auctionId: activeSession.auction_id,
+                    placeName: activeSession.place_name,
+                  });
+                }}
                 lang={lang}
               />
+
+              {leaveConfirmTarget !== null && (
+                <AuctionLeaveConfirmPanel
+                  placeName={leaveConfirmTarget.placeName}
+                  busy={disabledAll}
+                  lang={lang}
+                  onCancel={() => setLeaveConfirmTarget(null)}
+                  onConfirmLeave={() => {
+                    const aid = leaveConfirmTarget.auctionId;
+                    setLeaveConfirmTarget(null);
+                    void runAction(() =>
+                      dispatchWindowCommand({
+                        kind: "auction_leave",
+                        auction_id: aid,
+                      }),
+                    );
+                  }}
+                />
+              )}
 
               {showSessions && (
                 <section className="ttd-v1-inset" style={{ padding: "8px 10px" }}>
@@ -392,43 +407,53 @@ function AuctionScreen({ subject, locked }: WindowRouteProps) {
                               >
                                 {uiText(lang, "View", "Xem", "查看")}
                               </button>
-                              <button
-                                type="button"
-                                className="ttd-wood-btn"
-                                disabled={disabledAll || !canEnter}
-                                style={disabledAll || !canEnter ? AUCTION_DISABLED_CONTROL_STYLE : undefined}
-                                data-testid={`btn-auction-enter-${sess.auction_id}`}
-                                title={
-                                  !canEnter
-                                    ? sess.status.toLowerCase() !== "open"
-                                      ? uiText(lang, "Auction is not open for entry yet.", "Phiên đấu giá chưa mở cửa.", "拍卖会尚未开场。")
-                                      : uiText(lang, `Travel to ${sess.place_name} to enter.`, `Hãy tới ${sess.place_name} để vào phiên.`, `请前往${sess.place_name}入场。`)
-                                    : undefined
-                                }
-                                onClick={() => {
-                                  setSelectedAuctionId(sess.auction_id);
-                                  void runAction(() =>
-                                    dispatchWindowCommand({
-                                      kind: "auction_enter",
-                                      auction_id: sess.auction_id,
-                                    }),
-                                  );
-                                }}
+                              <span
+                                {...createTooltipTriggerProps<HTMLSpanElement>({
+                                  entityKey: `ui:auction:sess_enter:${sess.auction_id}`,
+                                  disabled: canEnter,
+                                  placement: "top-left",
+                                  inlineFallback: !canEnter
+                                    ? buildInlineTooltip(
+                                        `ui:auction:sess_enter:${sess.auction_id}`,
+                                        uiText(lang, "Enter", "Vào", "入场"),
+                                        sess.status.toLowerCase() !== "open"
+                                          ? uiText(lang, "Auction is not open for entry yet.", "Phiên đấu giá chưa mở cửa.", "拍卖会尚未开场。")
+                                          : uiText(lang, `Travel to ${sess.place_name} to enter.`, `Hãy tới ${sess.place_name} để vào phiên.`, `请前往${sess.place_name}入场。`),
+                                      )
+                                    : undefined,
+                                })}
+                                style={{ display: "inline-flex" }}
                               >
-                                {uiText(lang, "Enter", "Vào", "入场")}
-                              </button>
+                                <button
+                                  type="button"
+                                  className="ttd-wood-btn"
+                                  disabled={disabledAll || !canEnter}
+                                  style={disabledAll || !canEnter ? AUCTION_DISABLED_CONTROL_STYLE : undefined}
+                                  data-testid={`btn-auction-enter-${sess.auction_id}`}
+                                  onClick={() => {
+                                    setSelectedAuctionId(sess.auction_id);
+                                    void runAction(() =>
+                                      dispatchWindowCommand({
+                                        kind: "auction_enter",
+                                        auction_id: sess.auction_id,
+                                      }),
+                                    );
+                                  }}
+                                >
+                                  {uiText(lang, "Enter", "Vào", "入场")}
+                                </button>
+                              </span>
                               <button
                                 type="button"
                                 className="ttd-wood-btn"
                                 disabled={disabledAll || isSettled}
                                 style={disabledAll || isSettled ? AUCTION_DISABLED_CONTROL_STYLE : undefined}
+                                data-testid={`btn-auction-leave-${sess.auction_id}`}
                                 onClick={() =>
-                                  void runAction(() =>
-                                    dispatchWindowCommand({
-                                      kind: "auction_leave",
-                                      auction_id: sess.auction_id,
-                                    }),
-                                  )
+                                  setLeaveConfirmTarget({
+                                    auctionId: sess.auction_id,
+                                    placeName: sess.place_name,
+                                  })
                                 }
                               >
                                 {uiText(lang, "Leave", "Rời", "离场")}
@@ -445,7 +470,7 @@ function AuctionScreen({ subject, locked }: WindowRouteProps) {
               <AuctionLiveStage
                 lots={data.lots}
                 activeAuctionId={activeAuctionId}
-                activeSession={activeSession}
+                activeSession={activeSession as ExtendedAuctionSessionDto | null}
                 spotlightLotId={spotlightLotId}
                 onSelectSpotlight={setSpotlightLotId}
                 bidDrafts={bidDrafts}
@@ -465,9 +490,12 @@ function AuctionScreen({ subject, locked }: WindowRouteProps) {
                 canEnterSession={activeSession !== null && canEnterAuctionSession(activeSession, playerLocationId)}
                 sessionWatched={data.session_watched}
                 playerBalance={data.player_balance}
+                playerId={playerId}
+                equippedItems={equippedInvItems}
                 reservedFeeLt={data.reserved_fee_lt}
                 stoneMode={stoneMode}
                 lang={lang}
+                onFinishAuction={() => setSessionsOpen(true)}
                 onRunAction={runAction}
               />
 

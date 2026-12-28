@@ -13,10 +13,8 @@ import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_regis
 import { WindowHostFooter } from "../../shell/WindowHostFooterContext.js";
 import {
   ERROR_NOTICE_STYLE,
-  EntityLink,
   NOTICE_STYLE,
   dispatchWindowCommand,
-  formatNum,
   formatUserCommandError,
   navigateToWindow,
   useResolvedSection,
@@ -27,17 +25,14 @@ import {
   type WindowCommandResult,
 } from "../../components/index.js";
 import { useSimSession } from "../../hud/use_world_session.js";
-import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
   CHARACTER_TABS,
-  formatCharRealm,
-  formatCombatRating,
-  formatStageLabel,
   realmIconUrl,
   resolveCharacterTab,
   trChar,
   type CharacterTabId,
 } from "./character_helpers.js";
+import { CharacterHeaderStrip } from "./CharacterHeaderStrip.js";
 import { CHAR_TAB_BASE_STYLE } from "./character_styles.js";
 import { CharacterInteractTab } from "./CharacterInteractTab.js";
 import { CharacterOverviewTab } from "./CharacterOverviewTab.js";
@@ -173,15 +168,6 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
     }
   };
 
-  const ratingInfo = data !== null ? formatCombatRating(data.combat_rating, lang, 0) : null;
-  const hasNumericRating = data !== null && data.combat_rating !== null && Number.isFinite(data.combat_rating);
-  const ratingDisplay =
-    ratingInfo !== null
-      ? hasNumericRating && (data?.combat_rating ?? 0) > 0
-        ? `${trChar(lang, "Power", "Chiến lực", "战力")} ${ratingInfo.text}`
-        : ratingInfo.text
-      : "";
-
   return (
     <div
       style={{
@@ -212,71 +198,9 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
         </div>
       )}
 
-      {data !== null && ratingInfo !== null && (
+      {data !== null && (
         <>
-          {/* Borderless v1 status strip sitting directly on warm parchment ground */}
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              gap: "4px 18px",
-              padding: "2px 6px",
-              fontSize: "var(--ttd-text-small)",
-              color: "var(--ttd-ink-dark)",
-              fontVariantNumeric: "tabular-nums",
-            }}
-          >
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-              <img src="/assets/icons/hud/res_lifespan.png" alt="" width={16} height={16} decoding="sync" style={{ objectFit: "contain" }} />
-              {trChar(lang, "Age", "Tuổi", "年龄")} {formatNum(data.age, 0)} / {formatNum(data.lifespan_max, 0)}{" "}
-              <span style={{ color: "var(--ttd-ink-muted)" }}>
-                ({trChar(
-                  lang,
-                  `${Math.max(0, Math.round(data.lifespan_max - data.age))}y left`,
-                  `còn ${Math.max(0, Math.round(data.lifespan_max - data.age))} năm`,
-                  `余 ${Math.max(0, Math.round(data.lifespan_max - data.age))} 年`,
-                )})
-              </span>
-            </span>
-
-            <span
-              style={{ display: "inline-flex", alignItems: "center", gap: 5, fontWeight: 600 }}
-              tabIndex={ratingInfo.clamped ? 0 : undefined}
-              {...(ratingInfo.clamped
-                ? createTooltipTriggerProps({
-                    entityKey: `ui:char:rating:${data.person_id}`,
-                    inlineFallback: buildInlineTooltip(
-                      `ui:char:rating:${data.person_id}`,
-                      trChar(lang, "Combat Rating", "Chiến lực", "战力评级"),
-                      trChar(
-                        lang,
-                        `Displayed power clamped from raw value ${formatNum(data.combat_rating ?? 0, 1)}.`,
-                        `Chiến lực hiển thị được giới hạn từ giá trị gốc ${formatNum(data.combat_rating ?? 0, 1)}.`,
-                        `显示战力由原始值 ${formatNum(data.combat_rating ?? 0, 1)} 截断。`,
-                      ),
-                    ),
-                  })
-                : {})}
-            >
-              <img src="/assets/icons/hud/res_rating.png" alt="" width={16} height={16} decoding="sync" style={{ objectFit: "contain" }} />
-              {ratingDisplay}
-            </span>
-
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontWeight: 600 }}>
-              <img src={realmIconUrl(data.realm_index)} alt="" width={16} height={16} decoding="sync" style={{ objectFit: "contain" }} />
-              {formatCharRealm(data.realm_index, lang)} · {formatStageLabel(data.stage, lang)}
-            </span>
-
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-              <img src="/assets/icons/hud/res_sect.png" alt="" width={16} height={16} decoding="sync" style={{ objectFit: "contain" }} />
-              {data.sect_id !== null && /^s\d+$/i.test(data.sect_id) ? (
-                <EntityLink entityKey={data.sect_id} label={data.sect_name ?? data.sect_id} targetKind="sect" />
-              ) : (
-                trChar(lang, "Loose Cultivator", "Tán tu", "散修")
-              )}
-            </span>
-          </div>
+          <CharacterHeaderStrip data={data} lang={lang} />
 
           {/* Dark carved rosewood tabs matching .ttd-v1-tab / .ttd-v1-tab-active */}
           <div
@@ -350,7 +274,9 @@ function CharacterPanel({ subject, section, locked }: WindowRouteProps) {
                 onRefetch={query.refetch}
               />
             )}
-            {effectiveTab === "biography" && <CharacterBiographyTab data={data} lang={lang} />}
+            {effectiveTab === "biography" && (
+              <CharacterBiographyTab data={data} lang={lang} observerMode={sim.observerModeActive} />
+            )}
             {effectiveTab === "combat" && (
               <CharacterCombatTab data={data} lang={lang} locked={locked} onRefetch={query.refetch} />
             )}

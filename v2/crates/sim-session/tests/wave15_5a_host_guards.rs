@@ -163,6 +163,8 @@ fn resolve_quiet() -> Command {
     Command::ResolveEventChoice {
         event_id: "ev_quiet".to_owned(),
         choice_id: "choice_0".to_owned(),
+        use_check_talisman: None,
+        prep_preset: None,
     }
 }
 
@@ -427,6 +429,12 @@ fn rehash(host: &mut SimHost) -> u64 {
             wake_on_event: true,
             wake_on_season_cap: true,
             max_seasons: 4,
+            wake_quest_deadline: None,
+            wake_heart_demon: None,
+            wake_watched_auction: None,
+            wake_upkeep_shortfall: None,
+            wake_open_secret_realm: None,
+            wake_ripe_herb: None,
         },
     );
     host.sim_hash()
@@ -621,7 +629,11 @@ fn rc15_5a_26_hidden_places_are_not_travel_targets() -> Res {
             verb: TurnVerb::Travel,
             count: 1,
             target_id: Some("l2".to_owned()),
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     );
     assert_err(&go, "unknown_place");
     let p = host.db().people.get(pid(1)).ok_or("p1")?;
@@ -724,6 +736,7 @@ fn rc15_5a_57_60_watchlist_and_blocker_codes_have_one_source() -> Res {
             auction_id: "c1".to_owned(),
             lot_id: None,
             bid_lt: None,
+            watch: None,
         },
     ));
     let saved = host
@@ -746,7 +759,11 @@ fn rc15_5a_57_60_watchlist_and_blocker_codes_have_one_source() -> Res {
             verb: TurnVerb::Cultivate,
             count: 1,
             target_id: None,
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     ] {
         assert_err(&cmd(&mut host, act), "way_glimpse_waiting");
     }

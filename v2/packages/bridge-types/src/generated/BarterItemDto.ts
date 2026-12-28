@@ -3,20 +3,4 @@
 /**
  * Barterable item row for peer appraisal.
  */
-export type BarterItemDto = { 
-/**
- * Item ID.
- */
-item_id: string, 
-/**
- * Display name.
- */
-name: string, 
-/**
- * Appraised value in Linh Thach.
- */
-value_lt: number, 
-/**
- * Category slug.
- */
-category: string, };
+export type BarterItemDto = { item_id: string, name: string, value_lt: number, category: string, rarity?: number, element?: string | null, is_natal?: boolean, qty?: number, grade?: number, set_id?: string | null, };

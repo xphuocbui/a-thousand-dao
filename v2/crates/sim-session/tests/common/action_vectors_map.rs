@@ -64,37 +64,65 @@ pub(super) fn map_vector_to_command(
             verb: TurnVerb::Cultivate,
             count: 1,
             target_id: None,
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
         "closed_door" => Command::RunTurnVerb {
             verb: TurnVerb::ClosedDoor,
             count: 1,
             target_id: None,
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
         "explore" => Command::RunTurnVerb {
             verb: TurnVerb::Explore,
             count: 1,
             target_id: None,
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
         "mission" => Command::RunTurnVerb {
             verb: TurnVerb::Mission,
             count: 1,
             target_id: None,
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
         "travel" => Command::RunTurnVerb {
             verb: TurnVerb::Travel,
             count: 1,
             target_id: Some(s_arg(v, 0)),
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
         "draw_talisman" => Command::RunTurnVerb {
             verb: TurnVerb::DrawTalisman,
             count: 1,
             target_id: Some(obj_str(v, 0, "template_id")),
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
         "retreat_until_ripe" => Command::RunTurnVerb {
             verb: TurnVerb::RetreatUntilRipe,
             count: 1,
             target_id: Some(s_arg(v, 0)),
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
         "meditate_heart_demon" => Command::MeditateHeartDemon,
         "breakthrough" | "attempt_breakthrough" | "attempt_ascension" => {
             Command::AttemptBreakthrough {
@@ -111,6 +139,12 @@ pub(super) fn map_vector_to_command(
             wake_on_event: true,
             wake_on_season_cap: true,
             max_seasons: 12,
+            wake_quest_deadline: None,
+            wake_heart_demon: None,
+            wake_watched_auction: None,
+            wake_upkeep_shortfall: None,
+            wake_open_secret_realm: None,
+            wake_ripe_herb: None,
         },
         "tree_choose_start" => Command::DaoChooseStart {
             start_id: if v.vector_id == "v081_tree_choose_start_ok" {
@@ -121,6 +155,7 @@ pub(super) fn map_vector_to_command(
         },
         "tree_step" | "allocate_dao_do_plan" => Command::DaoAllocatePlan {
             node_ids: vec![u32::MAX],
+            mastery_picks: None,
         },
         "tree_unallocate" | "respec_subtree" => Command::DaoRespecSubtree {
             root_node_id: u32::MAX,
@@ -132,6 +167,7 @@ pub(super) fn map_vector_to_command(
         },
         "unallocate_mastery" => Command::DaoUnallocateMastery {
             cluster_id: u32::MAX,
+            pay_with_pill: false,
         },
         "side_tree_apply" => Command::SideTreeApply {
             tree_id: s_arg(v, 0),
@@ -283,6 +319,7 @@ pub(super) fn map_vector_to_command(
         },
         "collect_claim_box" => Command::CollectClaimBox {
             auction_id: Some(s_arg(v, 0)),
+            item_ids: None,
         },
         "commit_barter" => Command::BarterCommit {
             partner_id: s_arg(v, 0),
@@ -296,23 +333,26 @@ pub(super) fn map_vector_to_command(
             auction_id: s_arg(v, 0),
             lot_id: None,
             bid_lt: v.args.get(1).and_then(Value::as_f64),
+            watch: None,
         },
         "barter_tier1" | "fence_shadow_item" | "buy_shadow_lot" => Command::AuctionExtraOp {
             op: v.action.clone(),
             auction_id: String::new(),
             lot_id: opt_str(v, 0),
             bid_lt: None,
+            watch: None,
         },
         "sell_phu_bao_collector" => Command::AuctionExtraOp {
             op: "sell_phu_bao_collector".to_owned(),
             auction_id: s_arg(v, 0),
             lot_id: opt_str(v, 1),
             bid_lt: None,
+            watch: None,
         },
         "join_sect" => Command::JoinSect {
             sect_id: s_arg(v, 0),
         },
-        "leave_sect" => Command::LeaveSect,
+        "leave_sect" => Command::LeaveSect { desert: false },
         "promote" => Command::SectPromote { target_id: None },
         "atone_sect_expulsion" => Command::AtoneSectExpulsion {
             sect_id: s_arg(v, 0),
@@ -320,6 +360,7 @@ pub(super) fn map_vector_to_command(
         "sect_diplomacy_action" => Command::SectDiplomacy {
             target_sect_id: "s10".to_owned(),
             action: obj_str(v, 0, "action"),
+            use_treasury_copay: false,
         },
         "challenge_for_sect_head" => Command::ChallengeSectHead { sect_id: None },
         "claim_sect_head_succession" => Command::ClaimSectSuccession { sect_id: None },
@@ -333,6 +374,7 @@ pub(super) fn map_vector_to_command(
         "use_sect_lever_dial" => Command::SectLever {
             lever_id: "tax".to_owned(),
             value: 1.0,
+            use_treasury_copay: false,
         },
         "adopt_disciple_as_child" => Command::AdoptDisciple {
             person_id: s_arg(v, 0),
@@ -385,7 +427,18 @@ pub(super) fn map_vector_to_command(
         },
         "succeed_heir" | "succeed_rebirth" => Command::SucceedLife {
             heir_id: (!s_arg(v, 0).is_empty()).then(|| s_arg(v, 0)),
-        },
+            inherit_abode: None,
+            reattune_abode: None,
+            priority_item_ids: None,
+            extra_perks: None,
+            rebirth_name: None,
+            rebirth_gender: None,
+            rebirth_birth_mode: None,
+            rebirth_origin_id: None,
+            rebirth_custom_talents: None,
+            rebirth_custom_purities: None,
+            rebirth_custom_variants: None,
+},
         "end_playthrough" => Command::EndPlaythrough {
             retire_peacefully: false,
         },
@@ -418,6 +471,7 @@ pub(super) fn map_vector_to_command(
             material_ids: Vec::new(),
             extra_key: None,
             variant_elem: None,
+            bound: None,
         },
         "commission_tier_raise"
         | "temper_affixes"
@@ -433,6 +487,7 @@ pub(super) fn map_vector_to_command(
             material_ids: Vec::new(),
             extra_key: obj_opt_str(v, 1, "art_id"),
             variant_elem: None,
+            bound: None,
         },
         "multi_begin" | "multi_step" | "multi_continue" | "multi_end" => Command::RefiningOp {
             op: v.action.clone(),
@@ -442,6 +497,7 @@ pub(super) fn map_vector_to_command(
             material_ids: Vec::new(),
             extra_key: None,
             variant_elem: None,
+            bound: None,
         },
         "learn_talisman_pattern" => Command::TalismanOp {
             op: "learn_talisman_pattern".to_owned(),
@@ -613,7 +669,8 @@ pub(super) fn map_vector_to_command(
                 .get(1)
                 .and_then(Value::as_bool)
                 .or_else(|| v.args.get(2).and_then(Value::as_bool)),
-        },
+            use_treasury_copay: false,
+},
         "enable_sandbox_mode" => Command::EnableSandboxMode,
         "finalize_sandbox_death" => Command::FinalizeSandboxDeath,
         "enter_observer_mode" | "detach_to_observer" => Command::SetObserverMode {

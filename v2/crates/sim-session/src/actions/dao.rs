@@ -82,30 +82,36 @@ pub fn choose_start(start_id: u32, ctx: &mut ActionCtx<'_>) -> Reply {
 }
 
 pub fn allocate_plan(node_ids: &[u32], ctx: &mut ActionCtx<'_>) -> Reply {
-    if node_ids.is_empty() {
-        return err("empty_plan", "No Dao Do nodes specified.");
+    allocate_plan_with_masteries(node_ids, None, ctx)
+}
+
+pub fn allocate_plan_with_masteries(
+    node_ids: &[u32],
+    mastery_picks: Option<&[sim_api::command::DaoMasteryPick]>,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
+    let picks = mastery_picks.unwrap_or(&[]);
+    if node_ids.is_empty() && picks.is_empty() {
+        return err("empty_plan", "No Dao Do nodes or masteries specified.");
     }
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
     let (Some(gd), Some(graph)) = (ctx.game_data, ctx.dao_graph) else {
-        return err(
-            "game_data_not_loaded",
-            "Dao Do graph requires loaded GameData",
-        );
+        return err("game_data_not_loaded", "Dao Do graph requires loaded GameData");
     };
-    let Some(person) = ctx.db.people.get_mut(pid) else {
+    let Some(person_snap) = ctx.db.people.get(pid).cloned() else {
         return err("no_player", "character missing");
     };
-    let mut open = extract_open_tree_nodes(person);
-    let initial_points = person.tree_points.unwrap_or(0).max(0) as u32;
+    let mut open = extract_open_tree_nodes(&person_snap);
+    let initial_points = person_snap.tree_points.unwrap_or(0).max(0) as u32;
     let mut points = initial_points;
     let needed = u32::try_from(node_ids.len()).unwrap_or(u32::MAX);
-    let realm = person.realm_index.max(0) as u32;
-    let mut root = extract_root_state(person);
+    let realm = person_snap.realm_index.max(0) as u32;
+    let mut root = extract_root_state(&person_snap);
     let meta = VariantMeta::from_game_data(gd);
     let mut road_delta: OrdMap<String, f64> = OrdMap::new();
-    let mut caps: Vec<u32> = person_capabilities(person);
+    let mut caps: Vec<u32> = person_capabilities(&person_snap);
     let mut allocated = 0_u32;
 
     for &node_id in node_ids {
@@ -154,6 +160,32 @@ pub fn allocate_plan(node_ids: &[u32], ctx: &mut ActionCtx<'_>) -> Reply {
         allocated = allocated.saturating_add(1);
     }
 
+    let mastery_result = if !picks.is_empty() {
+        let Some(mi) = ctx.mastery_idx else {
+            return err("game_data_not_loaded", "Cluster Mastery index not loaded");
+        };
+        match dao_helpers::plan_atomic_mastery_picks(&person_snap, &open, gd, graph, mi, picks) {
+            Ok(res) => Some(res),
+            Err((c, m)) => return err(c, m),
+        }
+    } else {
+        None
+    };
+    if let Some((_, fee_lt)) = mastery_result.as_ref()
+        && *fee_lt > 0
+    {
+        let holder = ctx.holder_of(pid);
+        if let Err(e) = ctx.db.ledger.burn(
+            &holder,
+            *fee_lt as f64,
+            &MoneyCause::Custom("mastery_reallocate".to_owned()),
+        ) {
+            return err("insufficient_stones", e.to_string());
+        }
+    }
+    let Some(person) = ctx.db.people.get_mut(pid) else {
+        return err("no_player", "character missing");
+    };
     person.tree_nodes = open;
     person.tree_points = Some(i64::from(points));
     if !road_delta.is_empty() {
@@ -162,9 +194,12 @@ pub fn allocate_plan(node_ids: &[u32], ctx: &mut ActionCtx<'_>) -> Reply {
     if !caps.is_empty() {
         person.capabilities = Some(json!(caps));
     }
+    if let Some((obj, _)) = mastery_result {
+        person.dao_do_masteries = Some(Value::Object(obj));
+    }
     ack(
         "dao_allocate_plan",
-        format!("allocated {allocated} node(s)"),
+        format!("allocated {allocated} node(s), {} mastery pick(s)", picks.len()),
     )
 }
 
@@ -341,7 +376,11 @@ pub fn apply_mastery(cluster_id: u32, mastery_id: &str, ctx: &mut ActionCtx<'_>)
     )
 }
 
-pub fn unallocate_mastery(cluster_id: u32, ctx: &mut ActionCtx<'_>) -> Reply {
+pub fn unallocate_mastery(
+    cluster_id: u32,
+    pay_with_pill: bool,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
@@ -361,7 +400,11 @@ pub fn unallocate_mastery(cluster_id: u32, ctx: &mut ActionCtx<'_>) -> Reply {
         Ok(fee) => fee,
         Err((code, msg)) => return err(code, msg),
     };
-    if fee_lt > 0 {
+    if pay_with_pill {
+        if let Err(msg) = consume_respec_pills(ctx.db, pid, 1) {
+            return err("no_respec_pill", msg);
+        }
+    } else if fee_lt > 0 {
         let holder = ctx.holder_of(pid);
         if let Err(e) = ctx.db.ledger.burn(
             &holder,
@@ -625,10 +668,7 @@ pub fn way_apply(way_id: &str, node_id: u32, ctx: &mut ActionCtx<'_>) -> Reply {
                 .and_then(Value::as_str)
                 == Some(way_key);
         if !offered {
-            return err(
-                "not_glimpsed",
-                format!("Way '{way_key}' has not been glimpsed."),
-            );
+            return err("not_glimpsed", format!("Way '{way_key}' has not been glimpsed."));
         }
         if state.ways_unlocked.len() >= way_max_ways(cat, &state) {
             return err("max_ways", "Maximum number of Dao Ways already unlocked.");
@@ -637,10 +677,7 @@ pub fn way_apply(way_id: &str, node_id: u32, ctx: &mut ActionCtx<'_>) -> Reply {
             let root = extract_root_state(&person);
             let manuals = ManualAffinity::from_person(&person, gd);
             if !way_meets_requirement_with_techs(wg, &root, gd, &manuals.tech_kinds) {
-                return err(
-                    "requirement_not_met",
-                    format!("Spiritual root does not meet requirement for Way '{way_key}'."),
-                );
+                return err("requirement_not_met", format!("Spiritual root does not meet requirement for Way '{way_key}'."));
             }
         }
         state.ways_unlocked.push(way_key.to_owned());
@@ -649,21 +686,14 @@ pub fn way_apply(way_id: &str, node_id: u32, ctx: &mut ActionCtx<'_>) -> Reply {
         return err("glimpse_waiting", "Resolve your pending Way glimpse first.");
     }
     let start_id = cat.way(way_key).map_or(0, |w| w.start_id);
-    // Picking a glimpsed Way auto-opens its start node at 0 tree points (even when targeting an adjacent node).
     let (point_cost, capstones_len, open_node_opt) = if consumed_glimpse && node_id == start_id {
         (0_u32, 0_usize, Some(start_id))
     } else {
         let mut check_state = state.clone();
         if consumed_glimpse {
             let k = way_key.to_owned();
-            let mut open_list = check_state
-                .way_nodes_open
-                .get(&k)
-                .cloned()
-                .unwrap_or_default();
-            if !open_list.contains(&start_id) {
-                open_list.push(start_id);
-            }
+            let mut open_list = check_state.way_nodes_open.get(&k).cloned().unwrap_or_default();
+            if !open_list.contains(&start_id) { open_list.push(start_id); }
             check_state.way_nodes_open.insert(k, open_list);
         }
         let plan = match way_can_open(cat, &check_state, gd, way_key, &[node_id]) {
@@ -707,20 +737,12 @@ pub fn way_apply(way_id: &str, node_id: u32, ctx: &mut ActionCtx<'_>) -> Reply {
     )
 }
 
-pub fn way_unallocate(
-    way_id: &str,
-    node_id: u32,
-    pay_with_pill: bool,
-    ctx: &mut ActionCtx<'_>,
-) -> Reply {
+pub fn way_unallocate(way_id: &str, node_id: u32, pay_with_pill: bool, ctx: &mut ActionCtx<'_>) -> Reply {
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
     let (Some(cat), Some(gd)) = (ctx.way_catalog, ctx.game_data) else {
-        return err(
-            "not_glimpsed",
-            format!("Way '{way_id}' has not been glimpsed."),
-        );
+        return err("not_glimpsed", format!("Way '{way_id}' has not been glimpsed."));
     };
     let Some(person) = ctx.db.people.get(pid).cloned() else {
         return err("no_player", "character missing");
@@ -736,11 +758,8 @@ pub fn way_unallocate(
         }
     } else if plan.cost_lt > 0 {
         let holder = ctx.holder_of(pid);
-        if let Err(e) = ctx.db.ledger.burn(
-            &holder,
-            plan.cost_lt as f64,
-            &MoneyCause::Custom("way_respec".to_owned()),
-        ) {
+        let cause = MoneyCause::Custom("way_respec".to_owned());
+        if let Err(e) = ctx.db.ledger.burn(&holder, plan.cost_lt as f64, &cause) {
             return err("insufficient_stones", e.to_string());
         }
     }
@@ -752,11 +771,5 @@ pub fn way_unallocate(
         p.way_nodes_open = Some(encode_way_nodes_open(&open_map));
         p.tree_points = Some(p.tree_points.unwrap_or(0) + i64::from(plan.refunded_points));
     }
-    ack(
-        "way_unallocate",
-        format!(
-            "refunded {way_id}:{node_id} (+{} pts)",
-            plan.refunded_points
-        ),
-    )
+    ack("way_unallocate", format!("refunded {way_id}:{node_id} (+{} pts)", plan.refunded_points))
 }

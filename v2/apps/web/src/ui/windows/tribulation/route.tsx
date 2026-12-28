@@ -9,6 +9,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type {
+  AbodeDetailView,
   CharacterView,
   InventoryView,
   SettingsView,
@@ -42,8 +43,14 @@ import { TribulationConfirmGrid } from "./TribulationConfirmGrid.js";
 import { TribulationFooterBar } from "./TribulationFooterBar.js";
 import { TribulationHeroBanner } from "./TribulationHeroBanner.js";
 import { TribulationPrepControls, filterBreakthroughPills } from "./TribulationPrepControls.js";
+import { TribulationResultView } from "./TribulationResultView.js";
 import { TribulationLowerSections } from "./TribulationRewardsSection.js";
-import { resolvePhaCanhCount } from "./tribulation_logic.js";
+import {
+  buildTribulationResultPayload,
+  resolvePhaCanhCount,
+  type ExtendedTribulationDetailView,
+  type TribulationResultPayload,
+} from "./tribulation_logic.js";
 
 export { resolvePhaCanhCount };
 
@@ -83,6 +90,7 @@ function TribulationScreen({ locked }: WindowRouteProps) {
   const [phase2Preview, setPhase2Preview] = useState(false);
   const [talismanUseMap, setTalismanUseMap] = useState<ReadonlyMap<string, string>>(() => new Map());
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
+  const [resultPayload, setResultPayload] = useState<TribulationResultPayload | null>(null);
   const [needsBareConfirm, setNeedsBareConfirm] = useState<string | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
   const [armTriggerSeq, setArmTriggerSeq] = useState(0);
@@ -116,6 +124,10 @@ function TribulationScreen({ locked }: WindowRouteProps) {
   const talQuery = useWindowQuery<TalismanDetailView & { readonly kind: "talisman_detail" }>(
     "tribulation_talismans",
     { kind: "talisman_detail" },
+  );
+  const abodeQuery = useWindowQuery<AbodeDetailView & { readonly kind: "abode_detail" }>(
+    "tribulation_abode",
+    { kind: "abode_detail" },
   );
   const paginatedPills = usePaginatedInventory({
     firstPageItems: pillQuery.data?.items,
@@ -188,6 +200,23 @@ function TribulationScreen({ locked }: WindowRouteProps) {
         } else {
           playGameSfx(isMajorTribulation ? "tribulation_pass" : "breakthrough_success");
           fxControllerRef.current?.trigger("breakthrough", { intensity: 0.85, durationSec: 1.3 });
+        }
+        if (query.data !== null && isMajorTribulation) {
+          const hpStat = charQuery.data?.stats.find((s) => s.key === "hp" || s.key === "hp_max")?.total ?? 600;
+          const qiStat = charQuery.data?.stats.find((s) => s.key === "qi" || s.key === "qi_max")?.total ?? 200;
+          const pb = (talQuery.data?.talismans ?? []).find((t) => t.is_phu_bao && !t.reserved && !t.consigned);
+          setResultPayload(
+            buildTribulationResultPayload(
+              query.data as ExtendedTribulationDetailView,
+              outcome,
+              res.message,
+              kind === "ascension",
+              hpStat,
+              qiStat,
+              pb?.charges ?? 0,
+              pb?.max_charges ?? 0,
+            ),
+          );
         }
       } else {
         playUiCue("button_click");
@@ -329,9 +358,25 @@ function TribulationScreen({ locked }: WindowRouteProps) {
             lang={lang}
           />
 
+          {resultPayload !== null && (
+            <TribulationResultView
+              result={resultPayload}
+              targetRealmIndex={data.target_realm_index}
+              fallbackReplayFightId={data.replay_fight_id}
+              lang={lang}
+              onContinue={() => setResultPayload(null)}
+            />
+          )}
+
           <TribulationConfirmGrid
             data={data}
             charData={charQuery.data}
+            talismanDetail={talQuery.data}
+            abodeGrade={abodeQuery.data?.abode_grade ?? 0}
+            abodeArrayLevel={abodeQuery.data?.array_level ?? 0}
+            useTalisman={useTalisman}
+            burnLife={burnLife}
+            isPeakRealm={isPeakRealm}
             isHeavenlyTribulation={isHeavenlyTribulation}
             bossRevealed={bossRevealed}
             bossPortraitUrl={bossPortraitUrl}

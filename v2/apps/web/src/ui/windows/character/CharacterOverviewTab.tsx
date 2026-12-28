@@ -2,25 +2,16 @@
  * Overview tab matching v1 `06_character.png` (`V07`):
  * - Outer `#D9C9A3` recessed parchment ground (`CHAR_GROUND_STYLE`).
  * - Left column (`270px`, `180px` compact): realm portrait, dark rosewood nameplate, `THIÊN PHÚ` 2×3.
- * - Right column: `CULTIVATION` (`54×54` crest inside `crest_socket_realm.png`, `22px` title,
- *   `15px` antique-brass gauge), `TRAITS`, side-by-side `LINH CĂN` & `VITALS`, and tall `64×64` `CÔNG PHÁP`.
+ * - Right column: `CULTIVATION` (`54×54` crest, brass bar, inline `<CharacterBreakthroughPanel />`
+ *   when at bottleneck), `TRAITS` (real artwork + Roman tier badges), side-by-side `LINH CĂN`
+ *   (with variant root cards) & `VITALS` (with 1-click Quick Heal pills), and `CÔNG PHÁP`.
  *
- * Strictly zero raw `#hex` literals — uses CSS custom properties via `character_styles.ts`.
+ * Strictly zero raw `#hex`/`rgb`/`hsl` literals — uses CSS custom properties via `character_styles.ts`.
  */
 
 import { useEffect, useState } from "react";
 import type { CharacterView } from "@ttd/bridge-types";
-import { playUiCue } from "../../../audio/ui_cues.js";
-import {
-  ERROR_NOTICE_STYLE,
-  NOTICE_STYLE,
-  dispatchWindowCommand,
-  formatNum,
-  formatUserCommandError,
-  navigateToWindow,
-  type UiLang,
-  type WindowCommandResult,
-} from "../../components/index.js";
+import { formatNum, type UiLang } from "../../components/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
   computeLevelCostFromSpec,
@@ -43,6 +34,7 @@ import {
   type CharLayoutMode,
 } from "./character_styles.js";
 import { BrassDivider } from "./CharacterPortraitFrame.js";
+import { CharacterBreakthroughPanel } from "./CharacterBreakthroughPanel.js";
 import { CharacterOverviewLeftCol } from "./CharacterOverviewLeftCol.js";
 import { CharacterOverviewMidCards } from "./CharacterOverviewMidCards.js";
 import { CharacterOverviewCongPhapCard } from "./CharacterOverviewCongPhapCard.js";
@@ -70,14 +62,6 @@ export function CharacterOverviewTab({
     getCachedRealmLadderSpecs(),
   );
   const [layoutMode, setLayoutMode] = useState<CharLayoutMode>(readViewportLayoutMode);
-  const [armedBreakthrough, setArmedBreakthrough] = useState(false);
-  const [btBusy, setBtBusy] = useState(false);
-  const [btStatus, setBtStatus] = useState<WindowCommandResult | null>(null);
-
-  useEffect(() => {
-    setArmedBreakthrough(false);
-    setBtStatus(null);
-  }, [data.person_id]);
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -131,31 +115,7 @@ export function CharacterOverviewTab({
       : null;
 
   const layerNum = Math.max(1, data.level);
-
-  const handleBreakthrough = async (): Promise<void> => {
-    if (btBusy || locked || !data.is_player) return;
-    if (data.realm_index >= 2) {
-      navigateToWindow("tribulation");
-      return;
-    }
-    if (!armedBreakthrough) {
-      setArmedBreakthrough(true);
-      return;
-    }
-    setArmedBreakthrough(false);
-    setBtBusy(true);
-    setBtStatus(null);
-    const res = await dispatchWindowCommand({
-      kind: "attempt_breakthrough",
-      pill_item_id: null,
-      use_talisman: false,
-      confirm_bare: true,
-    });
-    setBtBusy(false);
-    setBtStatus(res);
-    playUiCue(res.ok ? "button_click" : "refusal");
-    if (res.ok) onRefetch?.();
-  };
+  const isAtBottleneck = data.is_player && data.stage >= 3;
 
   const cultTooltipLines = [
     `${trChar(lang, "Tu vi", "Tu vi", "修为")}: ${formatNum(data.tu_vi, 1)}${layerReq !== null ? ` / ${formatNum(layerReq, 1)} (${Math.round(tuViPct)}%)` : ""}`,
@@ -300,43 +260,27 @@ export function CharacterOverviewTab({
                       : trChar(lang, `next level in ${seasonsLeft} seasons`, `còn ${seasonsLeft} mùa`, `${seasonsLeft} 季后进阶`)}
                 </span>
               )}
-              {seasonsLeft === 0 && data.is_player && (
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 5, marginLeft: "auto" }}>
-                  <button
-                    type="button"
-                    className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                    disabled={locked || btBusy}
-                    data-testid="btn-overview-breakthrough"
-                    onClick={() => void handleBreakthrough()}
-                  >
-                    {btBusy
-                      ? "..."
-                      : data.realm_index >= 2
-                        ? trChar(lang, "Prepare Tribulation ›", "Chuẩn bị Độ Kiếp ›", "准备天劫 ›")
-                        : armedBreakthrough
-                          ? trChar(lang, "Confirm Breakthrough?", "Xác nhận đột phá?", "确认突破？")
-                          : trChar(lang, "Attempt Breakthrough", "Đột Phá", "尝试突破")}
-                  </button>
-                  {armedBreakthrough && (
-                    <button
-                      type="button"
-                      className="ttd-btn ttd-btn-compact"
-                      onClick={() => setArmedBreakthrough(false)}
-                    >
-                      {trChar(lang, "Cancel", "Hủy", "取消")}
-                    </button>
-                  )}
-                </span>
-              )}
             </div>
-            {btStatus !== null && (
-              <div style={btStatus.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE} role={btStatus.ok ? "status" : "alert"} data-testid="overview-breakthrough-status">
-                {btStatus.ok ? btStatus.message : formatUserCommandError(btStatus, lang)}
-              </div>
+
+            {isAtBottleneck && (
+              <CharacterBreakthroughPanel
+                data={data}
+                layerReq={layerReq}
+                isFull={seasonsLeft === 0 || tuViPct >= 99.5}
+                lang={lang}
+                locked={locked}
+                {...(onRefetch !== undefined ? { onRefetch } : {})}
+              />
             )}
           </section>
 
-          <CharacterOverviewMidCards data={data} lang={lang} layoutMode={layoutMode} />
+          <CharacterOverviewMidCards
+            data={data}
+            lang={lang}
+            layoutMode={layoutMode}
+            locked={locked}
+            {...(onRefetch !== undefined ? { onRefetch } : {})}
+          />
 
           <CharacterOverviewCongPhapCard
             data={data}

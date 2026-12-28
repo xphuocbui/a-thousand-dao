@@ -551,7 +551,7 @@ describe("Wave 16 7A P2 & P3 regressions", () => {
     assert.ok(barSrc.includes(viPo.get("ui.map.region_view") ?? "__MISSING__"));
 
     const popoverSrc = fs.readFileSync(path.join(WEB_SRC, "ui/hud/MapLensPopover.tsx"), "utf8");
-    assert.ok(popoverSrc.includes(enPo.get("ui.map.lens.diplomatic.hint") ?? "__MISSING__"));
+    assert.ok(popoverSrc.includes('localized(l10n, locale, `ui.map.lens.${opt.id}.hint`, opt.hint'), "MapLensPopover must bind localized lens hints");
     assert.ok(popoverSrc.includes(viPo.get("ui.map.lens.diplomatic.hint") ?? "__MISSING__"));
 
     const menuSrc = fs.readFileSync(path.join(WEB_SRC, "ui/overlays/MapContextMenu.tsx"), "utf8");

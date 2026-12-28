@@ -22,6 +22,7 @@ export interface FightDuelHeaderProps {
   readonly showDevControls: boolean;
   readonly diagramOn?: boolean;
   readonly onToggleDiagram?: () => void;
+  readonly onOpenPrepOverlay?: () => void;
   readonly onToggleTab: () => void;
   readonly onBackToFightTab: () => void;
   readonly onRunNewDuel: () => void;
@@ -40,6 +41,7 @@ export function FightDuelHeader({
   showDevControls,
   diagramOn = true,
   onToggleDiagram,
+  onOpenPrepOverlay,
   onToggleTab,
   onBackToFightTab,
   onRunNewDuel,
@@ -96,6 +98,20 @@ export function FightDuelHeader({
               ? trFight(lang, "Editing Formation", "Đang Sửa Trận Pháp", "正在编辑阵法")
               : trFight(lang, "Edit Formation", "Sửa Trận Pháp", "编辑阵法")}
           </button>
+          {tab === "fight" && onOpenPrepOverlay !== undefined && (
+            <button
+              type="button"
+              className="ttd-btn ttd-btn-compact"
+              style={{ padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }}
+              onClick={() => {
+                playUiCue("tab_switch");
+                onOpenPrepOverlay();
+              }}
+              data-testid="btn-fight-prep"
+            >
+              {trFight(lang, "Fight Prep", "Chuẩn Bị Đấu", "战前筹备")}
+            </button>
+          )}
           {tab === "fight" && onToggleDiagram !== undefined && (
             <button
               type="button"

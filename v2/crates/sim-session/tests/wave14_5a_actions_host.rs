@@ -377,7 +377,11 @@ fn rc14_5a_14_21_37_mission_cap_sect_hall_and_local_bounty() -> Result<(), Strin
             verb: TurnVerb::Mission,
             count: 10,
             target_id: None,
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     );
     assert!(matches!(rep, Reply::SeasonReport { .. }), "got {rep:?}");
     let s_after = host.year() * 4 + host.season() as i32;
@@ -429,6 +433,12 @@ fn rc14_5a_22_23_26_36_38_48_death_dust_reload_parity_and_host_invariants() -> R
             wake_on_event: false,
             wake_on_season_cap: false,
             max_seasons: 2,
+            wake_quest_deadline: None,
+            wake_heart_demon: None,
+            wake_watched_auction: None,
+            wake_upkeep_shortfall: None,
+            wake_open_secret_realm: None,
+            wake_ripe_herb: None,
         },
     ));
     let herb_id = g
@@ -445,7 +455,11 @@ fn rc14_5a_22_23_26_36_38_48_death_dust_reload_parity_and_host_invariants() -> R
             verb: TurnVerb::RetreatUntilRipe,
             count: 25,
             target_id: Some(herb_id),
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     );
     assert!(matches!(rep_ret, Reply::SeasonReport { .. }));
     assert!((h2.year() * 4 + h2.season() as i32) - s_ret0 <= 2);
@@ -462,6 +476,12 @@ fn rc14_5a_22_23_26_36_38_48_death_dust_reload_parity_and_host_invariants() -> R
             wake_on_event: false,
             wake_on_season_cap: false,
             max_seasons: 2,
+            wake_quest_deadline: None,
+            wake_heart_demon: None,
+            wake_watched_auction: None,
+            wake_upkeep_shortfall: None,
+            wake_open_secret_realm: None,
+            wake_ripe_herb: None,
         },
     );
     assert_ne!(h2.sim_hash(), h_pre_clock);

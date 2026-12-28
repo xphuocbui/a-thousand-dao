@@ -35,4 +35,4 @@ compact_breach?: number | null,
 /**
  * Counterparty sect kind (`"great"`, `"minor"`, ...).
  */
-sect_kind: string, };
+sect_kind: string, loyalty?: number | null, truce_seasons_left?: number | null, war_role?: string | null, war_goal?: string | null, warscore?: number | null, war_began_year?: number | null, };

@@ -3,16 +3,4 @@
 /**
  * Building slot summary inside a `ProvinceDetailView`.
  */
-export type ProvinceBuildingDto = { 
-/**
- * Building identifier.
- */
-id: string, 
-/**
- * Display name.
- */
-name: string, 
-/**
- * Current level.
- */
-level: number, };
+export type ProvinceBuildingDto = { id: string, name: string, level: number, state?: string | null, saved_lt?: number | null, due_lt?: number | null, };

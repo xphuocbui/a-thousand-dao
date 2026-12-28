@@ -1,37 +1,24 @@
 /**
  * Bottom-center 2-row Rosewood map legend & combined lens/utility bar (`01_map.png`, `V02` F-16..F-18).
  *
- * At desktop widths (`>= 1500px`), renders v1's sleek 2-row stack (`bottom: 16px`):
- *   Row 1: Gold-headed Legend bar (painted Terrain icons, continuous Dev gradient ramp, Trade flow icon)
- *   Row 2: Single combined row of pinned modes + Lenses + Region view + Zoom + Borders + Travelers + Names
- * Below `1500px`, wraps cleanly into 3 compact rows (`bottom: 8px`) with zero horizontal overflow.
- *
- * Preserves all `btn-lens-*`, `legend-swatch-*`, `Shift+1..0`, ARIA & zero-hex contracts.
+ * Swaps the 4 pinned lenses cleanly between Observer Mode and Mortal Play (`map_lenses_popover.gd:160-172`),
+ * attaches shared Rosewood tooltips to every Z4 control, and toggles `Region view` <-> `Continent view`.
  */
 
 import { useEffect, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from "react";
 import type { TooltipView, TravelerScope } from "@ttd/bridge-types";
 import { PSEUDO_LOCALE, pseudoTransform, trUiText, type L10nStore, type SupportedUiLocale } from "../../l10n/index.js";
 import { isMapInputBlocked, resolveShiftDigitLens } from "../../render/map/map_input.js";
-import {
-  getActiveLensLegendSwatches,
-  normalizeLensId,
-  type MapLensId,
-} from "../../render/map/map_palettes.js";
-import {
-  hoverWindowTooltip,
-  leaveWindowTooltip,
-  openWindowTooltipImmediate,
-} from "../components/WindowTooltipPortal.js";
+import { getActiveLensLegendSwatches, normalizeLensId, type MapLensId } from "../../render/map/map_palettes.js";
+import { hoverWindowTooltip, leaveWindowTooltip, openWindowTooltipImmediate } from "../components/WindowTooltipPortal.js";
 import { shouldSuppressHotkey } from "../input/index.js";
 import { UI_COMPACT_WIDTH } from "../shell/ui_windows_config.js";
 import { MAP_LENS_POPOVER_ID } from "./MapLensPopover.js";
+import { getPinnedLensesForMode, LENS_SPEC_BY_ID } from "./map_lens_specs.js";
 
-/** Unobstructed bottom lane margins clearing `PlayerPortraitDock` (112px) and `TurnControls` (348px). */
 export const MAP_BOTTOM_LANE_LEFT_PX = 112;
 export const MAP_BOTTOM_LANE_RIGHT_PX = 348;
 
-/** Centers `MapBottomBar` inside the unobstructed bottom lane between Portrait Dock and Turn Controls (`W21-04-06`). */
 export function computeMapBottomBarLaneCenterPx(viewportWidth: number): {
   readonly centerX: number;
   readonly maxWidthPx: number;
@@ -74,6 +61,8 @@ export interface MapBottomBarProps {
   readonly showBorders: boolean;
   readonly showNames: boolean;
   readonly lensMenuOpen: boolean;
+  readonly observerMode?: boolean;
+  readonly isNearZoom?: boolean;
   readonly disabled: boolean;
   readonly locale: string;
   readonly viewportWidth?: number;
@@ -87,7 +76,6 @@ export interface MapBottomBarProps {
   readonly onZoomIn: () => void;
   readonly onZoomOut: () => void;
   readonly onResetView: () => void;
-  /** Emits measured bar height via `ResizeObserver` (`IC-W14-M4-INT-01`, `RC7A-P2-05`). */
   readonly onHeightChange?: (heightPx: number) => void;
 }
 
@@ -121,7 +109,7 @@ const LEGEND_HEADERS: Readonly<Record<MapLensId, { readonly en: string; readonly
   population: { en: "Population", vi: "Dân số", zh: "人口分布" },
   great_projects: { en: "Great Projects", vi: "Đại công trình", zh: "大型工程" },
   diplomatic: { en: "Diplomacy", vi: "Ngoại giao", zh: "外交格局" },
-  calamity: { en: "Calamity", vi: "Thiên tai", zh: "天劫" },
+  calamity: { en: "Live Dramas & Calamity", vi: "Biến cố & Thiên tai", zh: "风云与天劫" },
 };
 
 const LEGEND_PAINTED_ICONS: Readonly<Record<string, string>> = {
@@ -154,9 +142,7 @@ function localized(
       }
       if (l10n.activeLocale() === locale) {
         const out = l10n.t(key);
-        if (out.length > 0 && !out.startsWith("[MISSING:")) {
-          return out;
-        }
+        if (out.length > 0 && !out.startsWith("[MISSING:")) return out;
       }
       return entry.msgstr;
     }
@@ -164,13 +150,15 @@ function localized(
   return trUiText(locale, en, vi, zh, l10n);
 }
 
-/** 2-row desktop (3-row compact) bottom-center map legend, pinned lenses & utility dock. */
+/** 2-row desktop (3-row compact) bottom-center map legend, mode-aware pinned lenses & utility dock. */
 export function MapBottomBar({
   activeLens,
   travelerScope,
   showBorders,
   showNames,
   lensMenuOpen,
+  observerMode = false,
+  isNearZoom = false,
   disabled,
   locale,
   viewportWidth: viewportWidthProp,
@@ -198,15 +186,9 @@ export function MapBottomBar({
   );
   const [optimisticLens, setOptimisticLens] = useState<string | null>(null);
 
+  useEffect(() => { setOptimisticLens(null); }, [activeLens]);
   useEffect(() => {
-    setOptimisticLens(null);
-  }, [activeLens]);
-
-  useEffect(() => {
-    if (viewportWidthProp !== undefined) {
-      setMeasuredVw(viewportWidthProp);
-      return undefined;
-    }
+    if (viewportWidthProp !== undefined) { setMeasuredVw(viewportWidthProp); return undefined; }
     if (typeof window === "undefined") return undefined;
     const onResize = (): void => setMeasuredVw(window.innerWidth);
     window.addEventListener("resize", onResize);
@@ -216,18 +198,10 @@ export function MapBottomBar({
   const isDesktop = measuredVw >= UI_COMPACT_WIDTH;
   const lane = computeMapBottomBarLaneCenterPx(measuredVw);
 
-  // Bind oracle `Shift+1..0` strategic lens hotkeys once; exempt `map-lens-popover` (`RC15-7A-P2-02`).
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
     const onKeyDown = (ev: KeyboardEvent): void => {
-      if (
-        disabledRef.current ||
-        ev.defaultPrevented ||
-        shouldSuppressHotkey(ev) ||
-        isMapInputBlocked('[data-testid="map-lens-popover"]')
-      ) {
-        return;
-      }
+      if (disabledRef.current || ev.defaultPrevented || shouldSuppressHotkey(ev) || isMapInputBlocked('[data-testid="map-lens-popover"]')) return;
       const nextLens = resolveShiftDigitLens(ev);
       if (nextLens === null) return;
       ev.preventDefault();
@@ -237,7 +211,6 @@ export function MapBottomBar({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // Measure bar height + bottom offset only when consumer subscribes (`IC-W15-M4-INT-03`, `RC15-7A-P2-02`).
   const hasHeightCallback = onHeightChange !== undefined;
   useEffect(() => {
     if (!hasHeightCallback) return undefined;
@@ -259,72 +232,36 @@ export function MapBottomBar({
   const activeSwatches = getActiveLensLegendSwatches(normalizedLens);
   const legendHeader = LEGEND_HEADERS[normalizedLens];
   const legendHeaderText = trUiText(uiLocale, legendHeader.en, legendHeader.vi, legendHeader.zh, l10n);
-  const handleSelectLens = (lensId: string): void => {
-    setOptimisticLens(lensId);
-    onSelectLens(lensId);
-  };
+  const handleSelectLens = (lensId: string): void => { setOptimisticLens(lensId); onSelectLens(lensId); };
 
-  const pinnedModes: readonly {
-    readonly id: MapLensId;
-    readonly label: string;
-    readonly hint: string;
-    readonly icon: string;
-  }[] = [
-    {
-      id: "sect_realms",
-      label: trUiText(uiLocale, "Realms", "Tông môn", "宗门", l10n),
-      hint: localized(l10n, uiLocale, "ui.map.lens.sect_realms.hint", "Sect territories & borders", "Lãnh địa và biên giới tông môn", "宗门疆域与边界"),
-      icon: "/assets/icons/ui/win_sect.png",
-    },
-    {
-      id: "geography",
-      label: trUiText(uiLocale, "Terrain", "Địa hình", "地形", l10n),
-      hint: localized(l10n, uiLocale, "ui.map.lens.geography.hint", "Elevation, rivers & relief", "Địa hình, sông ngòi và núi non", "海拔、山川与水系"),
-      icon: "/assets/icons/ui/win_places.png",
-    },
-    {
-      id: "tax_base",
-      label: trUiText(uiLocale, "Dev", "Phát triển", "繁荣", l10n),
-      hint: localized(l10n, uiLocale, "ui.map.lens.tax_base.hint", "Provincial economic output", "Sản lượng kinh tế châu quận", "州郡经济与灵石产出"),
-      icon: "/assets/icons/ui/prov_dev.png",
-    },
-    {
-      id: "trade_routes",
-      label: trUiText(uiLocale, "Goods", "Thương lộ", "商贸", l10n),
-      hint: localized(l10n, uiLocale, "ui.map.lens.trade_routes.hint", "Caravan roads & trade hubs", "Quan đạo và trung tâm thương mại", "官道商路与交易枢纽"),
-      icon: "/assets/icons/ui/bubble_market.png",
-    },
-    {
-      id: "danger_beasts",
-      label: trUiText(uiLocale, "Danger", "Hiểm họa", "险境", l10n),
-      hint: localized(l10n, uiLocale, "ui.map.lens.danger_beasts.hint", "Beast danger tiers & threats", "Cấp độ nguy hiểm và yêu thú", "妖兽危险等级与威胁"),
-      icon: "/assets/icons/ui/win_beasts.png",
-    },
-  ];
+  const pinnedIds = getPinnedLensesForMode(observerMode);
+  const pinnedModes = pinnedIds.map((id) => {
+    const spec = LENS_SPEC_BY_ID[id];
+    return {
+      id,
+      label: trUiText(uiLocale, spec.shortEn, spec.shortVi, spec.shortZh, l10n),
+      hint: localized(l10n, uiLocale, `ui.map.lens.${id}.hint`, spec.hintEn, spec.hintVi, spec.hintZh),
+      icon: spec.icon,
+    };
+  });
 
   const tScope = TRAVELER_SCOPE_TEXT[travelerScope];
   const scopeLabel = localized(l10n, uiLocale, tScope.key, tScope.en, tScope.vi, tScope.zh);
   const travelerPrefix = localized(l10n, uiLocale, "ui.map.lens.travelers_short", "Travelers", "Khách", "行旅");
+  const lensesLabel = trUiText(uiLocale, "Lenses", "Lớp Bản Đồ", "图层", l10n);
+  const lensesTip = trUiText(uiLocale, "Open all 10 map lenses & traveler filters (Shift+1..0)", "Mở toàn bộ 10 lớp bản đồ & bộ lọc hành khách (Shift+1..0)", "打开全部 10 种地图图层与行旅筛选 (Shift+1..0)", l10n);
+  const regionToggleLabel = isNearZoom
+    ? localized(l10n, uiLocale, "ui.map.continent_view", "Continent view", "Góc nhìn đại lục", "大陆视图")
+    : localized(l10n, uiLocale, "ui.map.region_view", "Region view", "Góc nhìn khu vực", "区域视图");
+  const regionToggleTip = isNearZoom
+    ? trUiText(uiLocale, "Zoom back out to the full continent view", "Thu nhỏ về toàn cảnh đại lục", "缩回大陆全景视图", l10n)
+    : trUiText(uiLocale, "Zoom in to your current region or selected province", "Phóng to khu vực hiện tại hoặc châu đã chọn", "缩放至当前区域或已选州郡", l10n);
   const zoomOutLabel = localized(l10n, uiLocale, "ui.map.zoom_out_or_the_wheel", "Zoom out (−, or the wheel)", "Thu nhỏ (−, hoặc con lăn chuột)", "缩小");
   const zoomInLabel = localized(l10n, uiLocale, "ui.map.zoom_in_or_the_wheel", "Zoom in (+, or the wheel)", "Phóng to (+, hoặc con lăn chuột)", "放大");
   const resetCamLabel = localized(l10n, uiLocale, "ui.map.continent_view", "Continent view", "Góc nhìn đại lục", "重置视角");
-
-  const bordersTip = localized(
-    l10n,
-    uiLocale,
-    "ui.map.region_and_province_borders_on_the_map_a_set",
-    "Region and province borders on the map (a setting for all saves); the great sects' borders always show",
-    "Hiển thị ranh giới vùng và châu trên bản đồ (áp dụng cho mọi bản lưu); ranh giới của các đại tông môn luôn hiển thị",
-    "切换区域与州郡边界",
-  );
-  const namesTip = localized(
-    l10n,
-    uiLocale,
-    "ui.map.place_names_on_the_map",
-    "Toggle village and mine place names",
-    "Bật/tắt tên thôn làng và mỏ khoáng",
-    "切换村落与矿脉地名",
-  );
+  const travelersTip = trUiText(uiLocale, "Cycle traveler markers shown on the campaign map (Off / Watched / Arc Leads / Elites / All)", "Xoay vòng phạm vi hiển thị hành khách trên bản đồ", "切换地图行旅标记显示范围（关闭/关注/主角/精英/全部）", l10n);
+  const bordersTip = localized(l10n, uiLocale, "ui.map.region_and_province_borders_on_the_map_a_set", "Region and province borders on the map (a setting for all saves); the great sects' borders always show", "Hiển thị ranh giới vùng và châu trên bản đồ; ranh giới đại tông môn luôn hiển thị", "切换区域与州郡边界");
+  const namesTip = localized(l10n, uiLocale, "ui.map.place_names_on_the_map", "Toggle village and mine place names", "Bật/tắt tên thôn làng và mỏ khoáng", "切换村落与矿脉地名");
   const bordersLabel = localized(l10n, uiLocale, "ui.map.borders", "Borders", "Biên giới", "边界");
   const namesLabel = localized(l10n, uiLocale, "ui.map.names", "Names", "Tên gọi", "地名");
 
@@ -358,9 +295,10 @@ export function MapBottomBar({
         className={`ttd-map-pill ${lensMenuOpen ? "ttd-map-pill-active" : ""}`}
         onClick={onToggleLensMenu}
         data-testid="btn-lens-menu"
+        {...rosewoodTipHandlers("hud:map:lenses", lensesLabel, lensesTip)}
       >
         <img src="/assets/icons/ui/badge_observer_eye.png" alt="" style={iconStyle(15)} />
-        <span>{trUiText(uiLocale, "Lenses", "Lớp Bản Đồ", "图层", l10n)}</span>
+        <span>{lensesLabel}</span>
       </button>
     </>
   );
@@ -369,12 +307,14 @@ export function MapBottomBar({
     <>
       <button
         type="button"
-        className="ttd-map-pill"
+        className={`ttd-map-pill ${isNearZoom ? "ttd-map-pill-active" : ""}`}
         onClick={onRegionView}
         data-testid="btn-region-view"
+        data-zoom-mode={isNearZoom ? "continent" : "region"}
+        {...rosewoodTipHandlers("hud:map:region_view", regionToggleLabel, regionToggleTip)}
       >
         <img src="/assets/icons/symbols/sym_travel.png" alt="" style={iconStyle(15)} />
-        <span>{localized(l10n, uiLocale, "ui.map.region_view", "Region view", "Góc nhìn khu vực", "区域视图")}</span>
+        <span>{regionToggleLabel}</span>
       </button>
 
       <span style={DIVIDER_STYLE} aria-hidden="true" />
@@ -386,6 +326,7 @@ export function MapBottomBar({
         onClick={onZoomOut}
         aria-label={zoomOutLabel}
         data-testid="btn-zoom-out"
+        {...rosewoodTipHandlers("hud:map:zoom_out", zoomOutLabel, zoomOutLabel)}
       >
         −
       </button>
@@ -397,6 +338,7 @@ export function MapBottomBar({
         onClick={onZoomIn}
         aria-label={zoomInLabel}
         data-testid="btn-zoom-in"
+        {...rosewoodTipHandlers("hud:map:zoom_in", zoomInLabel, zoomInLabel)}
       >
         +
       </button>
@@ -410,11 +352,7 @@ export function MapBottomBar({
         data-testid="btn-zoom-reset"
         {...rosewoodTipHandlers("hud:map:reset", resetCamLabel, resetCamLabel)}
       >
-        <img
-          src="/assets/icons/ui/zoom_fit.png"
-          alt=""
-          style={{ ...iconStyle(14), filter: "brightness(1.55) contrast(1.1)" }}
-        />
+        <img src="/assets/icons/ui/zoom_fit.png" alt="" style={{ ...iconStyle(14), filter: "brightness(1.55) contrast(1.1)" }} />
       </button>
 
       <button
@@ -435,6 +373,7 @@ export function MapBottomBar({
         disabled={disabled}
         onClick={onCycleTravelers}
         data-testid="btn-cycle-travelers"
+        {...rosewoodTipHandlers("hud:map:travelers", `${travelerPrefix}: ${scopeLabel}`, travelersTip)}
       >
         <img src="/assets/icons/symbols/sym_travel.png" alt="" style={iconStyle(15)} />
         <span>{`${travelerPrefix}: ${scopeLabel}`}</span>
@@ -462,8 +401,8 @@ export function MapBottomBar({
       aria-label={localized(l10n, uiLocale, "ui.map.bottom_bar.label", "Map Controls & Lenses", "Thanh điều khiển bản đồ", "地图控制与图层")}
       data-testid="map-bottom-bar"
       data-layout-rows={isDesktop ? "2" : "3"}
+      data-pinned-mode={observerMode ? "observer" : "mortal"}
     >
-      {/* Row 1: Dynamic active-lens Legend bar with gold header, painted icons & Dev gradient ramp */}
       <div
         style={{
           ...ROW_STYLE,
@@ -492,27 +431,13 @@ export function MapBottomBar({
         {normalizedLens === "tax_base" ? (
           <>
             {activeSwatches[0] !== undefined && (
-              <span
-                data-testid={`legend-swatch-${activeSwatches[0].id}`}
-                style={{
-                  color: "var(--ttd-gold-text)",
-                  fontSize: "var(--ttd-text-xs)",
-                  whiteSpace: "nowrap",
-                }}
-              >
+              <span data-testid={`legend-swatch-${activeSwatches[0].id}`} style={{ color: "var(--ttd-gold-text)", fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap" }}>
                 {trUiText(uiLocale, "Low", "Thấp", "低", l10n)}
               </span>
             )}
             <span className="ttd-legend-ramp" data-testid="legend-dev-ramp" aria-hidden="true" />
             {activeSwatches[1] !== undefined && (
-              <span
-                data-testid={`legend-swatch-${activeSwatches[1].id}`}
-                style={{
-                  color: "var(--ttd-gold-text)",
-                  fontSize: "var(--ttd-text-xs)",
-                  whiteSpace: "nowrap",
-                }}
-              >
+              <span data-testid={`legend-swatch-${activeSwatches[1].id}`} style={{ color: "var(--ttd-gold-text)", fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap" }}>
                 {trUiText(uiLocale, "High", "Cao", "高", l10n)}
               </span>
             )}
@@ -537,17 +462,7 @@ export function MapBottomBar({
                 {paintedIcon !== undefined ? (
                   <img src={paintedIcon} alt="" style={iconStyle(15)} />
                 ) : (
-                  <span
-                    aria-hidden="true"
-                    style={{
-                      width: 9,
-                      height: 9,
-                      borderRadius: 2,
-                      backgroundColor: swatch.swatchVar,
-                      border: "1px solid var(--ttd-brass-line)",
-                      flexShrink: 0,
-                    }}
-                  />
+                  <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 2, backgroundColor: swatch.swatchVar, border: "1px solid var(--ttd-brass-line)", flexShrink: 0 }} />
                 )}
                 <span>{localized(l10n, uiLocale, swatch.key, swatch.en, swatch.vi, swatch.zh)}</span>
               </span>
@@ -556,7 +471,6 @@ export function MapBottomBar({
         )}
       </div>
 
-      {/* Row 2: Desktop combines Modes + Utilities in 1 sleek row; Compact (<1500px) wraps cleanly */}
       {isDesktop ? (
         <div style={ROW_STYLE} data-testid="map-toolbar-combined-row">
           {modeButtons}

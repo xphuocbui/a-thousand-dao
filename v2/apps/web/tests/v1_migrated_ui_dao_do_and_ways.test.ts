@@ -547,7 +547,7 @@ describe("U13 Shipped Dao data & Mastery/SideTree/Way TSX contracts", () => {
     assert.ok(sideSrc.includes("Equip a technique or artifact with a side-tree to allocate ranks."));
     assert.ok(sideSrc.includes("activeTree.free_remaining ?? activeTree.free_available ?? 0"));
     assert.ok(sideSrc.includes("disabled={busy || readOnly || activeNode.rank >= activeNode.max_rank || noPoints}"));
-    assert.ok(sideSrc.includes("disabled={busy || readOnly || activeNode.rank <= 0}"));
+    assert.ok(sideSrc.includes("disabled={busy || readOnly || activeNode.rank <= 0 || !unallocCheck.ok}"));
 
     const waySrc = readWin("dao_do", "WayPanel.tsx");
     assert.ok(waySrc.includes('armedConfirm === "decline"'));

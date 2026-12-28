@@ -414,6 +414,14 @@ pub(super) fn build_all_side_trees(
                     })
                     .collect()
             });
+            let element = super::dao_view_extras::resolve_side_tree_element(
+                desc.kind,
+                &desc.source_id,
+                &tech_views,
+                &item_views,
+                db,
+            );
+            let respec_cost_lt = super::dao_view_extras::side_tree_respec_cost_lt(person, game_data);
             side_trees.push(DaoSideTreeDto {
                 tree_id: desc.tree_id,
                 kind: desc.kind.to_owned(),
@@ -424,6 +432,10 @@ pub(super) fn build_all_side_trees(
                 free_remaining,
                 free_available,
                 nodes,
+                active: Some(desc.active),
+                dormant: Some(!desc.active),
+                element,
+                respec_cost_lt: Some(respec_cost_lt),
             });
         }
     }
@@ -481,13 +493,18 @@ pub(super) fn build_all_side_trees(
                 })
                 .collect()
         });
+        let kind_str = if is_item { "item" } else { "technique" };
+        let element = super::dao_view_extras::resolve_side_tree_element(
+            kind_str,
+            source_id,
+            &tech_views,
+            &item_views,
+            db,
+        );
+        let respec_cost_lt = super::dao_view_extras::side_tree_respec_cost_lt(person, game_data);
         side_trees.push(DaoSideTreeDto {
             tree_id: tree_id.clone(),
-            kind: if is_item {
-                "item".to_owned()
-            } else {
-                "technique".to_owned()
-            },
+            kind: kind_str.to_owned(),
             template_id: tpl.map_or_else(
                 || resolved_tpl_id.unwrap_or(source_id).to_owned(),
                 |t| t.id.clone(),
@@ -498,6 +515,10 @@ pub(super) fn build_all_side_trees(
             free_remaining,
             free_available,
             nodes,
+            active: Some(false),
+            dormant: Some(true),
+            element,
+            respec_cost_lt: Some(respec_cost_lt),
         });
     }
     (side_spent, side_trees)

@@ -1,209 +1,45 @@
 //! Live read-only view builders for CharacterFinder, WorldLegends, ObserverDashboard, and GodModeState.
 
+#[path = "observer_finder_helpers.rs"]
+mod observer_finder_helpers;
 #[path = "observer_god_helpers.rs"]
 mod observer_god_helpers;
+#[path = "observer_legends_helpers.rs"]
+mod observer_legends_helpers;
+#[path = "observer_relics_helpers.rs"]
+mod observer_relics_helpers;
+
+pub use self::observer_finder_helpers::{
+    CharacterFinderQuery, build_character_finder, build_character_finder_filtered,
+    build_character_finder_for,
+};
 
 use serde_json::Value;
 use sim_api::{
-    CharacterFinderRowDto, CharacterFinderView, EraTimelineEntryDto, GodModeStateView,
-    GreatPowerLegendDto, LegendPersonDto, ObserverDashboardView, ObserverWatchEntryDto,
-    WorldLegendsView,
+    EraTimelineEntryDto, GodModeStateView, GreatPowerLegendDto, LegendPersonDto,
+    ObserverDashboardView, ObserverWatchEntryDto, WorldLegendsView,
 };
-use sim_core::{OrdMap, PersonId, PlaceId, SectId, text_norm};
+use sim_core::{OrdMap, PersonId, PlaceId, SectId};
 use sim_data::GameData;
-use sim_state::{SessionState, WorldDb, parse_prefixed_id};
+use sim_state::{Holder, SessionState, WorldDb, parse_prefixed_id};
 
 use crate::god_mode::{GOD_MODE_OPS, story_seed_catalog};
 
 use self::observer_god_helpers::{
-    collect_legend_relics, collect_legend_wars, collect_observer_arcs, collect_observer_memorials,
-    era_label, era_summary, structured_era_rows,
+    collect_legend_wars, collect_observer_arcs, collect_observer_memorials, era_label, era_summary,
+    structured_era_rows,
 };
+use self::observer_legends_helpers::{
+    collect_legend_landmarks, collect_observer_telemetry, collect_top_lineages,
+    extract_annual_series, extract_era_modifiers, extract_sect_tenures, resolve_active_era_info,
+};
+use self::observer_relics_helpers::collect_legend_relics;
 use super::map_snapshot::can_see_npc_agency;
 use super::observer_pulse::collect_recent_pulse;
 use super::{
-    Lang, is_place_visible, len_u32, place_name, resolve_abs_season, resolve_clock_abs_season,
-    resolve_portrait_path_with_data, sect_name,
+    Lang, is_place_visible, len_u32, resolve_abs_season, resolve_clock_abs_season,
+    resolve_portrait_path_with_data,
 };
-
-/// Query parameters for [`build_character_finder_filtered`] (`RC5C-P0-06`).
-pub struct CharacterFinderQuery<'a> {
-    pub query: &'a str,
-    pub realm_filter: Option<i32>,
-    pub sect_filter: Option<&'a str>,
-    pub alive_only: bool,
-    pub offset: u32,
-    pub limit: u32,
-    pub person_ids: Option<&'a [String]>,
-    pub location_filter: Option<&'a str>,
-}
-
-/// Builds paginated [`CharacterFinderView`] supporting 5,000+ cultivators with folded search.
-#[must_use]
-pub fn build_character_finder(
-    query: &str,
-    realm_filter: Option<i32>,
-    sect_filter: Option<&str>,
-    alive_only: bool,
-    offset: u32,
-    limit: u32,
-    db: &WorldDb,
-) -> CharacterFinderView {
-    build_character_finder_filtered(
-        &CharacterFinderQuery {
-            query,
-            realm_filter,
-            sect_filter,
-            alive_only,
-            offset,
-            limit,
-            person_ids: None,
-            location_filter: None,
-        },
-        db,
-    )
-}
-
-/// Builds paginated [`CharacterFinderView`] applying `person_ids` and `location_filter`
-/// BEFORE computing `total` and paginating, and excluding spirit beasts unless explicitly
-/// requested in `person_ids` (`RC5C-P0-06`, `C-09`).
-#[must_use]
-pub fn build_character_finder_filtered(
-    params: &CharacterFinderQuery<'_>,
-    db: &WorldDb,
-) -> CharacterFinderView {
-    build_character_finder_for(params, db, None, true, None)
-}
-
-/// Builds paginated [`CharacterFinderView`] enforcing Mortal FoW on `location_id` /
-/// `location_filter` (`RC16-5C-08`) and populating `sex` + `portrait_path` (`RC16-5C-30`).
-#[must_use]
-pub fn build_character_finder_for(
-    params: &CharacterFinderQuery<'_>,
-    db: &WorldDb,
-    session: Option<&SessionState>,
-    is_observer: bool,
-    gd: Option<&GameData>,
-) -> CharacterFinderView {
-    let folded_query = text_norm::fold(params.query.trim());
-    let sect_clean = params
-        .sect_filter
-        .map(str::trim)
-        .filter(|s| !s.is_empty() && *s != "all");
-    let loc_clean = params
-        .location_filter
-        .map(str::trim)
-        .filter(|s| !s.is_empty());
-
-    let to_power = |raw: f64| {
-        gd.map_or(raw, |d| {
-            sim_rules::cultivation::ladder::rating_power_number(d, raw) as f64
-        })
-    };
-    let mut matched: Vec<(Option<f64>, CharacterFinderRowDto)> = Vec::new();
-    for (id, p) in db.people.iter() {
-        let id_str = id.to_string();
-        if let Some(ids) = params.person_ids {
-            if !ids.iter().any(|x| x == &id_str) {
-                continue;
-            }
-        } else if p.is_beast {
-            continue;
-        }
-        if params.alive_only && !p.alive {
-            continue;
-        }
-        if let Some(rf) = params.realm_filter
-            && (p.realm_index as i32) != rf
-        {
-            continue;
-        }
-        if let Some(sf) = sect_clean
-            && p.sect_id.as_deref() != Some(sf)
-        {
-            continue;
-        }
-        let visible_loc = p.location_id.as_deref().filter(|loc| {
-            is_observer
-                || parse_prefixed_id::<PlaceId>("l", loc)
-                    .and_then(|lid| db.places.get(lid))
-                    .is_some_and(|pl| is_place_visible(pl, session, db, false))
-        });
-        if let Some(loc) = loc_clean
-            && visible_loc != Some(loc)
-        {
-            continue;
-        }
-        let sect_label = sect_name(db, p.sect_id.as_deref());
-        if !folded_query.is_empty() {
-            let name_hit = text_norm::fold(&p.name).contains(&folded_query);
-            let id_hit = id_str.contains(&folded_query);
-            let sect_hit = sect_label
-                .as_deref()
-                .is_some_and(|sn| text_norm::fold(sn).contains(&folded_query));
-            let place_hit = visible_loc
-                .and_then(|loc| place_name(db, Some(loc)))
-                .is_some_and(|pn| text_norm::fold(&pn).contains(&folded_query));
-            if !name_hit && !id_hit && !sect_hit && !place_hit {
-                continue;
-            }
-        }
-        let raw_elo = db
-            .ratings
-            .get(&id_str)
-            .filter(|r| r.state.as_deref() != Some("gone"))
-            .and_then(|r| r.base.map(|b| b + r.offset.unwrap_or(0.0)).or(r.prev));
-        matched.push((
-            raw_elo,
-            CharacterFinderRowDto {
-                person_id: id_str,
-                name: p.name.clone(),
-                realm_index: p.realm_index as i32,
-                stage: p.stage as i32,
-                age: p.age,
-                alive: p.alive,
-                sect_name: sect_label,
-                sect_id: p.sect_id.clone(),
-                location_id: visible_loc.map(str::to_owned),
-                rating: raw_elo.map(to_power),
-                is_beast: p.is_beast,
-                sex: p.gender.clone(),
-                portrait_path: resolve_portrait_path_with_data(p, db, gd),
-            },
-        ));
-    }
-
-    // Prioritize exact ID matches before raw Elo so low-ID NPCs (`p1`) never drown behind `p1xxx`
-    // (`RC505-P1-39`) while preserving exact sort order before 3sf `power_number` rounding (`RC18-5C-01`).
-    matched.sort_by(|(raw_a, a), (raw_b, b)| {
-        let a_exact = !folded_query.is_empty() && a.person_id == folded_query;
-        let b_exact = !folded_query.is_empty() && b.person_id == folded_query;
-        let ra = raw_a.unwrap_or(f64::NEG_INFINITY);
-        let rb = raw_b.unwrap_or(f64::NEG_INFINITY);
-        b_exact
-            .cmp(&a_exact)
-            .then_with(|| rb.total_cmp(&ra))
-            .then_with(|| b.realm_index.cmp(&a.realm_index))
-            .then_with(|| a.person_id.cmp(&b.person_id))
-    });
-
-    let total = len_u32(matched.len());
-    let applied_limit = params.limit.clamp(1, 500);
-    let rows = matched
-        .into_iter()
-        .skip(params.offset as usize)
-        .take(applied_limit as usize)
-        .map(|(_, row)| row)
-        .collect();
-
-    CharacterFinderView {
-        query: folded_query,
-        offset: params.offset,
-        limit: applied_limit,
-        total,
-        rows,
-    }
-}
 
 /// Builds live [`WorldLegendsView`] over `WorldDb::sects`, `WorldDb::people`, and dynamic eras.
 #[must_use]
@@ -243,13 +79,24 @@ pub fn build_world_legends_for(
             None => s.hegemony_rank.is_some_and(|r| (1..=7).contains(&r)),
         };
         if is_great {
+            let (power_score, reg_count) = sim_story::agency::dynamic_ages::compute_power_score(db, sid);
+            let regions = len_u32(reg_count.max(s.regions.len()));
+            let treasury = db.ledger.balance(&Holder::Sect(sid)).max(0.0);
+            let tenures = extract_sect_tenures(db, s, year);
             great_powers.push(GreatPowerLegendDto {
                 sect_id: s.id.clone(),
                 name: s.name.clone(),
                 hegemony_rank: s.hegemony_rank.unwrap_or(99) as i32,
-                status,
+                status: status.clone(),
                 member_count: len_u32(db.by_sect(sid).len()),
                 alignment: s.alignment.clone().unwrap_or_else(|| "neutral".to_owned()),
+                power_score: Some(power_score),
+                regions: Some(regions),
+                treasury: Some(treasury),
+                standing: Some(status),
+                founded_year: s.founded_year.map(|y| y as i32),
+                fell_year: s.fell_year.map(|y| y as i32),
+                tenures: (!tenures.is_empty()).then_some(tenures),
             });
         }
     }
@@ -326,16 +173,35 @@ pub fn build_world_legends_for(
                     .and_then(Value::as_str)
                     .filter(|s| !s.is_empty())
                     .unwrap_or_else(|| era_label(eid, lang));
+                let era_key = if eid == "era" {
+                    format!("era_{idx}")
+                } else {
+                    eid.to_owned()
+                };
+                let name_hv = item
+                    .get("name_hv")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_else(|| era_label(eid, Lang::Vi))
+                    .to_owned();
+                let name_han = item
+                    .get("name_han")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_else(|| era_label(eid, Lang::Zh))
+                    .to_owned();
+                let years_active = (end_y.unwrap_or(year) - start_y).max(0);
+                let modifiers = extract_era_modifiers(eid, Some(item));
                 eras.push(EraTimelineEntryDto {
-                    era_id: if eid == "era" {
-                        format!("era_{idx}")
-                    } else {
-                        eid.to_owned()
-                    },
+                    era_id: era_key,
                     name: name.to_owned(),
                     start_year: start_y,
                     end_year: end_y,
                     summary: era_summary(end_y, year, lang),
+                    name_hv: Some(name_hv),
+                    name_han: Some(name_han),
+                    years_active: Some(years_active),
+                    modifiers: Some(modifiers),
                 });
             }
         } else if let Some(active_id) = ledgers.get("active_era_id").and_then(Value::as_str) {
@@ -358,6 +224,10 @@ pub fn build_world_legends_for(
                     start_year: prev_start,
                     end_year: Some(start_year),
                     summary: era_summary(Some(start_year), year, lang),
+                    name_hv: Some(era_label(prev, Lang::Vi).to_owned()),
+                    name_han: Some(era_label(prev, Lang::Zh).to_owned()),
+                    years_active: Some((start_year - prev_start).max(0)),
+                    modifiers: Some(extract_era_modifiers(prev, None)),
                 });
             }
             eras.push(EraTimelineEntryDto {
@@ -366,6 +236,10 @@ pub fn build_world_legends_for(
                 start_year,
                 end_year: None,
                 summary: era_summary(None, year, lang),
+                name_hv: Some(era_label(active_id, Lang::Vi).to_owned()),
+                name_han: Some(era_label(active_id, Lang::Zh).to_owned()),
+                years_active: Some((year - start_year).max(0)),
+                modifiers: Some(extract_era_modifiers(active_id, None)),
             });
         }
     }
@@ -385,6 +259,10 @@ pub fn build_world_legends_for(
                 Lang::Zh => format!("史册记载至第{year}年。"),
                 Lang::En => format!("Recorded chronicle through year {year}."),
             },
+            name_hv: Some("Kỷ Nguyên Chư Tông".to_owned()),
+            name_han: Some("诸宗纪元".to_owned()),
+            years_active: Some(0),
+            modifiers: Some(Vec::new()),
         });
     }
 
@@ -392,8 +270,52 @@ pub fn build_world_legends_for(
         || resolve_clock_abs_season(year, 0, db),
         |s| resolve_abs_season(s, db),
     );
+    let season = session
+        .map(|s| s.season.max(0) as u32)
+        .or_else(|| {
+            db.world
+                .w_clock
+                .as_ref()
+                .and_then(|c| c.get("season_i").or_else(|| c.get("season")))
+                .and_then(Value::as_i64)
+                .map(|s| s.rem_euclid(4) as u32)
+        })
+        .unwrap_or(0);
     let wars = collect_legend_wars(year, abs_season, db);
     let relics = collect_legend_relics(db, session, is_observer, lang);
+    let p0 = great_powers
+        .first()
+        .and_then(|g| g.power_score)
+        .unwrap_or(0.0);
+    let p1 = great_powers
+        .get(1)
+        .and_then(|g| g.power_score)
+        .unwrap_or(0.0);
+    let hegemony_ratio = db
+        .world
+        .w_world_ledgers
+        .as_ref()
+        .and_then(|l| l.get("hegemony_ratio"))
+        .and_then(Value::as_f64)
+        .or_else(|| (p1 > 0.0).then_some(p0 / p1));
+    let hegemon_id = db
+        .world
+        .w_world_ledgers
+        .as_ref()
+        .and_then(|l| l.get("hegemon_id"))
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .or_else(|| {
+            hegemony_ratio
+                .filter(|&r| r >= 1.5)
+                .and_then(|_| great_powers.first().map(|g| g.sect_id.clone()))
+        });
+    let annual_series = extract_annual_series(db);
+    let landmarks = collect_legend_landmarks(db);
+    let top_lineages = collect_top_lineages(db);
+    let mortal_sess = session.filter(|_| !is_observer);
+    let arcs = collect_observer_arcs(db, db.world.w_observer_state.as_ref(), mortal_sess, None);
 
     WorldLegendsView {
         year,
@@ -406,6 +328,13 @@ pub fn build_world_legends_for(
         fallen_legends_total,
         wars,
         relics,
+        season: Some(season),
+        hegemon_id,
+        hegemony_ratio,
+        annual_series,
+        landmarks: Some(landmarks),
+        top_lineages: Some(top_lineages),
+        arcs: Some(arcs),
     }
 }
 
@@ -507,7 +436,7 @@ pub fn build_observer_dashboard_with_gd(
                     v.as_u64()
                         .or_else(|| v.as_str().and_then(|s| s.parse::<u64>().ok()))
                 })
-                .map_or(Some(1_u8), |n| Some(n.clamp(1, 2) as u8));
+                .map_or(Some(2_u8), |n| Some(n.clamp(1, 2) as u8));
             let (label, detail, alive, portrait_path, place_id) = match target_kind.as_str() {
                 "person" | "npc" => target_id
                     .parse::<PersonId>()
@@ -665,41 +594,16 @@ pub fn build_observer_dashboard_with_gd(
         }
     }
 
-    let active_era_id = db.world.w_world_ledgers.as_ref().and_then(|ledgers| {
-        ledgers
-            .get("active_era_id")
-            .and_then(Value::as_str)
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(str::to_owned)
-            .or_else(|| {
-                // RC15-5C-03: the still-running era is `end_year < 0` / absent, never the `0` sentinel.
-                structured_era_rows(ledgers)
-                    .into_iter()
-                    .rev()
-                    .find(|item| {
-                        item.get("end_year")
-                            .and_then(Value::as_i64)
-                            .is_none_or(|y| y <= 0)
-                    })
-                    .and_then(|item| {
-                        item.get("archetype_id")
-                            .or_else(|| item.get("era_id"))
-                            .or_else(|| item.get("id"))
-                            .and_then(Value::as_str)
-                            .map(str::trim)
-                            .filter(|s| !s.is_empty())
-                            .map(str::to_owned)
-                    })
-            })
-    });
+    let era_info = resolve_active_era_info(db, year, lang);
+    let living_count = len_u32(db.living().len());
+    let tel = collect_observer_telemetry(db, obs_state, living_count);
 
     ObserverDashboardView {
         observer_mode,
         year,
         season,
         storyteller_preset: storyteller_preset.to_owned(),
-        living_count: len_u32(db.living().len()),
+        living_count,
         watched,
         pinned_replays: all_pinned,
         recent_headlines,
@@ -714,10 +618,20 @@ pub fn build_observer_dashboard_with_gd(
             .next_id()
             .saturating_sub(1)
             .max(len_u32(db.events.len())),
-        active_era_id,
+        active_era_id: era_info.id,
         active_war_count,
         active_drama_count,
         active_market_count,
+        active_era_name: era_info.name,
+        active_era_start_year: era_info.start_year,
+        active_era_years_active: era_info.years_active,
+        active_era_modifiers: era_info.modifiers,
+        living_delta: Some(tel.living_delta),
+        climax_arc_count: Some(tel.climax_arc_count),
+        active_auction_count: Some(tel.active_auction_count),
+        decree_count: Some(tel.decree_count),
+        prior_hosts: Some(tel.prior_hosts),
+        ripple_log: Some(tel.ripple_log),
     }
 }
 

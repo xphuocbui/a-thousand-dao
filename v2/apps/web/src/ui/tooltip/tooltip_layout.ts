@@ -202,15 +202,17 @@ export function collectTriggerAvoidRects(triggerEl: Element | null): readonly To
   return rects;
 }
 
-/** Computes clamped viewport coordinates for tooltip card `index`, honoring `avoidRects` and prior `placedRects` (`RC15-8A-P1-10`). */
+/** Computes clamped viewport coordinates for tooltip card `index`, honoring `avoidRects`, `placedRects`, and optional explicit `cardWidth` (`RC15-8A-P1-10`). */
 export function computeCardPosition(
   anchor: TooltipAnchor,
   index: number,
   measuredHeight: number,
   parentPos: { readonly left: number; readonly top: number } | null,
   avoidRects?: readonly TooltipAvoidRect[],
-  placedRects?: ReadonlyArray<{ readonly left: number; readonly top: number; readonly height: number }>,
+  placedRects?: ReadonlyArray<{ readonly left: number; readonly top: number; readonly height: number; readonly width?: number }>,
+  explicitCardWidth?: number,
 ): { readonly left: number; readonly top: number } {
+  const cardW = explicitCardWidth !== undefined && explicitCardWidth > 0 ? explicitCardWidth : CARD_WIDTH;
   const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
   const vh = typeof window !== "undefined" ? window.innerHeight : 720;
   const minTop = Math.min(TOP_BAR_SAFE_Y, Math.max(EDGE_MARGIN, vh - 120));
@@ -218,13 +220,13 @@ export function computeCardPosition(
   const clampTop = (rawTop: number): number =>
     Math.max(minTop, Math.min(vh - cardH - EDGE_MARGIN, rawTop));
   const clampLeft = (rawLeft: number): number =>
-    Math.max(EDGE_MARGIN, Math.min(vw - CARD_WIDTH - EDGE_MARGIN, rawLeft));
+    Math.max(EDGE_MARGIN, Math.min(vw - cardW - EDGE_MARGIN, rawLeft));
 
   if (index === 0 || parentPos === null) {
     let left = anchor.x + CARD_GAP_X;
-    if (left + CARD_WIDTH + EDGE_MARGIN > vw) {
-      const flipped = anchor.x - CARD_WIDTH - CARD_GAP_X;
-      left = flipped >= EDGE_MARGIN ? flipped : vw - CARD_WIDTH - EDGE_MARGIN;
+    if (left + cardW + EDGE_MARGIN > vw) {
+      const flipped = anchor.x - cardW - CARD_GAP_X;
+      left = flipped >= EDGE_MARGIN ? flipped : vw - cardW - EDGE_MARGIN;
     }
     let top = anchor.y + CARD_GAP_Y;
     if (top + cardH + EDGE_MARGIN > vh) {
@@ -233,7 +235,7 @@ export function computeCardPosition(
     }
     let clampedLeft = clampLeft(left);
     let clampedTop = clampTop(top);
-    if (avoidRects !== undefined && avoidRects.length > 0 && overlapsAnyRect(clampedLeft, clampedTop, CARD_WIDTH, cardH, avoidRects)) {
+    if (avoidRects !== undefined && avoidRects.length > 0 && overlapsAnyRect(clampedLeft, clampedTop, cardW, cardH, avoidRects)) {
       let minRTop = Number.POSITIVE_INFINITY;
       let maxRBottom = Number.NEGATIVE_INFINITY;
       let minRLeft = Number.POSITIVE_INFINITY;
@@ -248,11 +250,11 @@ export function computeCardPosition(
         { left: clampedLeft, top: clampTop(maxRBottom + CARD_GAP_Y) },
         { left: clampedLeft, top: clampTop(minRTop - cardH - CARD_GAP_Y) },
         { left: clampLeft(maxRRight + CARD_GAP_X), top: clampedTop },
-        { left: clampLeft(minRLeft - CARD_WIDTH - CARD_GAP_X), top: clampedTop },
+        { left: clampLeft(minRLeft - cardW - CARD_GAP_X), top: clampedTop },
       ];
       let resolved = false;
       for (const cand of candidates) {
-        if (!overlapsAnyRect(cand.left, cand.top, CARD_WIDTH, cardH, avoidRects)) {
+        if (!overlapsAnyRect(cand.left, cand.top, cardW, cardH, avoidRects)) {
           clampedLeft = cand.left;
           clampedTop = cand.top;
           resolved = true;
@@ -261,7 +263,7 @@ export function computeCardPosition(
       }
       if (!resolved) {
         for (const rect of avoidRects) {
-          if (overlapsRect(clampedLeft, clampedTop, CARD_WIDTH, cardH, rect)) {
+          if (overlapsRect(clampedLeft, clampedTop, cardW, cardH, rect)) {
             const above = rect.top - cardH - CARD_GAP_Y;
             const below = rect.bottom + CARD_GAP_Y;
             if (above >= minTop) {
@@ -269,9 +271,9 @@ export function computeCardPosition(
             } else if (below + cardH + EDGE_MARGIN <= vh) {
               clampedTop = clampTop(below);
             } else {
-              const toLeft = rect.left - CARD_WIDTH - CARD_GAP_X;
+              const toLeft = rect.left - cardW - CARD_GAP_X;
               const toRight = rect.right + CARD_GAP_X;
-              if (toRight + CARD_WIDTH + EDGE_MARGIN <= vw) clampedLeft = clampLeft(toRight);
+              if (toRight + cardW + EDGE_MARGIN <= vw) clampedLeft = clampLeft(toRight);
               else if (toLeft >= EDGE_MARGIN) clampedLeft = clampLeft(toLeft);
             }
           }
@@ -287,23 +289,25 @@ export function computeCardPosition(
     if (placedRects !== undefined && placedRects.length > 0) {
       for (let i = 0; i < placedRects.length - 1; i += 1) {
         const anc = placedRects[i];
-        if (anc !== undefined && candX < anc.left + CARD_WIDTH && candX + CARD_WIDTH > anc.left) {
+        const ancW = anc?.width ?? CARD_WIDTH;
+        if (anc !== undefined && candX < anc.left + ancW && candX + cardW > anc.left) {
           top = Math.max(top, anc.top + CASCADE_STEP_Y);
         }
       }
       return top;
     }
-    if (index >= 2 && Math.abs(candX - anchor.x) < CARD_WIDTH) {
+    if (index >= 2 && Math.abs(candX - anchor.x) < cardW) {
       return Math.max(top, parentPos.top + CASCADE_STEP_Y);
     }
     return top;
   };
+  const parentW = placedRects?.[index - 1]?.width ?? CARD_WIDTH;
   if (vw >= NARROW_CASCADE_WIDTH) {
-    const rightX = parentPos.left + CARD_WIDTH + SIDE_BY_SIDE_GAP;
-    if (rightX + CARD_WIDTH + EDGE_MARGIN <= vw) {
+    const rightX = parentPos.left + parentW + SIDE_BY_SIDE_GAP;
+    if (rightX + cardW + EDGE_MARGIN <= vw) {
       return { left: rightX, top: clampTop(ancestorOverlapTop(rightX, parentPos.top)) };
     }
-    const leftX = parentPos.left - SIDE_BY_SIDE_GAP - CARD_WIDTH;
+    const leftX = parentPos.left - SIDE_BY_SIDE_GAP - cardW;
     if (leftX >= EDGE_MARGIN) {
       const baseTop = index >= 2 ? parentPos.top + CASCADE_STEP_Y : parentPos.top;
       return { left: leftX, top: clampTop(ancestorOverlapTop(leftX, baseTop)) };

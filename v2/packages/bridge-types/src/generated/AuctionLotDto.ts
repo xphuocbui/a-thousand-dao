@@ -3,48 +3,4 @@
 /**
  * Active or resolved auction lot row.
  */
-export type AuctionLotDto = { 
-/**
- * Lot identifier.
- */
-lot_id: string, 
-/**
- * Underlying item ID if present.
- */
-item_id: string | null, 
-/**
- * Display name.
- */
-name: string, 
-/**
- * Category tag (`"artifact"`, `"pill"`, `"manual"`, ...).
- */
-category: string, 
-/**
- * Reserve floor price in Linh Thach.
- */
-reserve_lt: number, 
-/**
- * Current high bid in Linh Thach.
- */
-current_bid_lt: number, 
-/**
- * Current high bidder ID when known.
- */
-leader_id: string | null, 
-/**
- * Current high bidder display name when known.
- */
-leader_name?: string | null, 
-/**
- * True when player is watching this lot.
- */
-watched: boolean, 
-/**
- * True when lot belongs to player consignment.
- */
-is_player_consigned: boolean, 
-/**
- * Status string (`"open"`, `"sold"`, `"unsold"`).
- */
-status: string, };
+export type AuctionLotDto = { lot_id: string, item_id: string | null, name: string, category: string, reserve_lt: number, current_bid_lt: number, leader_id: string | null, leader_name?: string | null, watched: boolean, is_player_consigned: boolean, status: string, live_log?: Array<string>, spite_bid?: boolean, hammer?: number | null, fee_eff?: number | null, seller_net?: number | null, listing_fee?: number | null, delivery?: string | null, winner_id?: string | null, element?: string | null, rarity?: number, grade?: number, };

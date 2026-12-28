@@ -2,6 +2,8 @@
 
 #[path = "dao_helpers.rs"]
 mod dao_helpers;
+#[path = "dao_view_extras.rs"]
+mod dao_view_extras;
 
 pub use dao_helpers::build_signals_from_person;
 pub(crate) use dao_helpers::{
@@ -369,6 +371,16 @@ pub fn build_dao_do_state_for_host_seed(q: &DaoStateQuery<'_>) -> Option<DaoDoVi
                 })
                 .flatten()
         });
+    let extras = dao_view_extras::compute_dao_view_extras(&dao_view_extras::DaoViewExtrasInput {
+        person,
+        session,
+        db,
+        game_data,
+        way_catalog,
+        active_masteries: &active_masteries,
+        has_pending_glimpse,
+        pending_rerolls_used: pending_glimpse_rerolls_used,
+    });
     Some(DaoDoView {
         person_id: person.id.clone(),
         budget: DaoPointBudgetDto {
@@ -393,6 +405,16 @@ pub fn build_dao_do_state_for_host_seed(q: &DaoStateQuery<'_>) -> Option<DaoDoVi
         capabilities,
         pending_glimpse_rerolls_used,
         dao_focus_category,
+        respec_pills: Some(extras.respec_pills),
+        realm_index: Some(extras.realm_index),
+        realm_label: Some(extras.realm_label),
+        mastery_budget: Some(extras.mastery_budget),
+        mastery_remaining: Some(extras.mastery_remaining),
+        has_fifth_dao_slot: Some(extras.has_fifth_dao_slot),
+        avatar_way_id: extras.avatar_way_id,
+        is_avatar_glimpse: Some(extras.is_avatar_glimpse),
+        max_rerolls: Some(extras.max_rerolls),
+        resumed: Some(extras.resumed),
     })
 }
 

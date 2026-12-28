@@ -1,10 +1,17 @@
 //! Live `CharacterDetail` and `Inventory` view builders backed by 8-phase `StatSheet`.
 //! `InventoryView` lives in [`character_inventory`] (`<= 780` LOC, `RC505-P3-07`).
 
+#[path = "character_extra.rs"]
+mod character_extra;
 #[path = "character_inventory.rs"]
 mod character_inventory;
 #[path = "character_sheet.rs"]
 mod character_sheet;
+
+use character_extra::{
+    ExtraStatMetrics, append_extra_stat_rows, build_cong_phap_slot_dto, build_tie_summaries,
+    compute_natal_info, resolve_character_profile_extras,
+};
 
 pub(crate) use character_inventory::format_item_stat_labels;
 pub use character_inventory::{
@@ -12,12 +19,12 @@ pub use character_inventory::{
     build_inventory_with_graphs_for_locale,
 };
 pub(crate) use character_sheet::build_full_character_sheet_with_graphs;
-use character_sheet::{build_known_manuals, compute_cultivation_land_factors};
+use character_sheet::{build_known_manuals, build_traits, compute_cultivation_land_factors};
 
 use serde_json::Value;
 use sim_api::{
-    CharacterTieSummaryDto, CharacterView, CongPhapSlotDto, EquipSlotDto, FormationSummaryDto,
-    PlainArtEntryDto, StatSheetRowDto, TraitRowDto,
+    CharacterView, CongPhapSlotDto, EquipSlotDto, FormationSummaryDto, PlainArtEntryDto,
+    StatSheetRowDto,
 };
 use sim_core::{Breakdown, OrdMap, PersonId, PlaceId};
 use sim_data::{GameData, ItemRecord, PersonRecord};
@@ -31,11 +38,8 @@ use sim_rules::cultivation::rules::cultivation_rate;
 use sim_state::{SessionState, WorldDb, parse_prefixed_id};
 
 use super::fight::fight_compile::CompileGraphs;
-use super::fight::fight_compile::fight_compile_extra::{
-    resolve_diagram_id, resolve_tech_template, tpl_elements,
-};
+use super::fight::fight_compile::fight_compile_extra::resolve_diagram_id;
 pub use super::resolve_portrait_path;
-use super::story::ties_config_from_gd;
 use super::{
     canonical_sect_rank_slug, equipped_slot_map, humanize_stat_or_art_label, place_name,
     realm_display_name, resolve_abs_season, resolve_person_id, sect_name,
@@ -185,7 +189,7 @@ pub fn build_character_detail_with_graphs(
         };
         (d, lm)
     };
-    let stats = collect_stat_rows(
+    let mut stats = collect_stat_rows(
         gd,
         person,
         &sheet,
@@ -200,12 +204,15 @@ pub fn build_character_detail_with_graphs(
         .unwrap_or_default();
     let has_ctrl = sheet.cached_control().is_some();
 
-    let cong_phap = build_cong_phap_slots(person, gd);
+    let abs_season = resolve_abs_season(session, db);
+    let (natal_seasons, natal_bonus_pct, natal_paused) = compute_natal_info(person, gd, abs_season);
+    let cong_phap = build_cong_phap_slots(person, gd, &linh_can);
     let slot_map = equipped_slot_map(person);
     let mut gear = Vec::new();
     for (slot, item_id) in slot_map.iter() {
         let item = item_by_id.get(item_id);
         let controlled = item.is_some() && (!has_ctrl || ctrl_used.iter().any(|u| u == item_id));
+        let is_natal = person.natal_item_id.as_deref() == Some(item_id.as_str());
         gear.push(EquipSlotDto {
             slot: slot.clone(),
             item_id: Some(item_id.clone()),
@@ -214,13 +221,33 @@ pub fn build_character_detail_with_graphs(
                 .or_else(|| Some(item_id.clone())),
             grade: item.and_then(|it| it.grade).map_or(0, |g| g.max(0) as u32),
             controlled,
+            is_natal: Some(is_natal),
+            natal_paused: is_natal.then_some(natal_paused),
+            natal_seasons: is_natal.then_some(natal_seasons),
+            natal_bonus_pct: is_natal.then_some(natal_bonus_pct),
         });
     }
 
-    let abs_season = resolve_abs_season(session, db);
     let traits = build_traits(person, gd);
     let ties = build_tie_summaries(pid, db, game_data, abs_season);
     let formation = build_formation_summary(person, gd);
+    let hp_max_val = khi_huyet_max(person, gd, &sheet).total.max(0.0);
+    let hp_ratio_val = person.vitality.clamp(0.0, 1.0);
+    let hp_cur_val = (hp_max_val * hp_ratio_val).max(0.0);
+    let ll_max_val = linh_luc(person, gd, &sheet).total.max(0.0);
+    let prof_extras = resolve_character_profile_extras(pid, person, db, gd, &sheet);
+    append_extra_stat_rows(
+        &mut stats,
+        gd,
+        person,
+        &sheet,
+        &prof_extras,
+        ExtraStatMetrics {
+            hp_ratio: hp_ratio_val,
+            ll_max: ll_max_val,
+            slotted_arts: formation.slotted_arts,
+        },
+    );
 
     // Exclude retired/departed `"gone"` ratings (`RC505-P1-37`) and emit `power_number` (`RC18-5C-01`).
     let combat_rating = db
@@ -312,6 +339,32 @@ pub fn build_character_detail_with_graphs(
         sex,
         portrait_path,
         preflight,
+        provisional: Some(prof_extras.provisional),
+        social_status: prof_extras.social_status,
+        sect_contribution: prof_extras.sect_contribution,
+        hp_ratio: Some(hp_ratio_val),
+        hp_cur: Some(hp_cur_val),
+        hp_max: Some(hp_max_val),
+        bare_attempts: Some(prof_extras.bare_attempts),
+        bare_cap: Some(prof_extras.bare_cap),
+        bt_talisman_used: Some(prof_extras.bt_talisman_used),
+        known_diagrams: Some(prof_extras.known_diagrams),
+        bought_sect_starter_companion: Some(prof_extras.bought_sect_starter_companion),
+        renown: Some(prof_extras.renown),
+        birth_mode: prof_extras.birth_mode,
+        origin_label: prof_extras.origin_label,
+        background_label: prof_extras.background_label,
+        epitaph_cause: prof_extras.epitaph_cause,
+        epitaph_year: prof_extras.epitaph_year,
+        epitaph_killer_id: prof_extras.epitaph_killer_id,
+        epitaph_killer_name: prof_extras.epitaph_killer_name,
+        dao_lineage_name: prof_extras.dao_lineage_name,
+        dao_lineage_renown: prof_extras.dao_lineage_renown,
+        khi_dao_level: Some(prof_extras.khi_dao_level),
+        dan_dao_level: Some(prof_extras.dan_dao_level),
+        phu_dao_level: Some(prof_extras.phu_dao_level),
+        tran_dao_level: Some(prof_extras.tran_dao_level),
+        linh_thuc_level: Some(prof_extras.linh_thuc_level),
     })
 }
 
@@ -502,51 +555,18 @@ fn collect_stat_rows(
     rows
 }
 
-fn build_cong_phap_slots(person: &PersonRecord, gd: &GameData) -> Vec<CongPhapSlotDto> {
+fn build_cong_phap_slots(
+    person: &PersonRecord,
+    gd: &GameData,
+    lc: &LinhCan,
+) -> Vec<CongPhapSlotDto> {
     let cp_cfg = CongPhapConfig::from_game_data(gd);
     let mut slots = Vec::new();
     let push_slot = |out: &mut Vec<CongPhapSlotDto>, slot: &str, tid: Option<&str>| {
         let clean_tid = tid.map(str::trim).filter(|s| !s.is_empty());
-        let tech = clean_tid.and_then(|k| person.techniques.get(k));
-        let tpl = match (clean_tid, tech) {
-            (Some(k), Some(t)) if t.def.is_none() => resolve_tech_template(gd, k, t),
-            (Some(k), None) => gd.items_cong_phap.templates.get_by_key(k),
-            _ => None,
-        };
-        let name = tech
-            .and_then(|t| t.def.as_deref())
-            .map(|d| d.name.as_str())
-            .filter(|s| !s.is_empty())
-            .or_else(|| tpl.map(|d| d.name.as_str()).filter(|s| !s.is_empty()))
-            .map(str::to_owned)
-            .or_else(|| clean_tid.map(humanize_stat_or_art_label))
-            .unwrap_or_default();
-        let layer = tech.and_then(|t| t.layer.or(t.level)).unwrap_or(0).max(0) as u32;
-        let elements = tech
-            .and_then(|t| t.def.as_deref())
-            .map(|d| d.names.clone())
-            .or_else(|| tpl.map(tpl_elements))
-            .unwrap_or_default();
-        let tech_kind = clean_tid.map(|_| {
-            tech.and_then(|t| t.def.as_deref())
-                .map(|d| d.tech_kind.as_str())
-                .filter(|s| !s.is_empty())
-                .or_else(|| tpl.map(|d| d.tech_kind.as_str()).filter(|s| !s.is_empty()))
-                .unwrap_or(if slot.starts_with("aux") {
-                    "aux"
-                } else {
-                    "main"
-                })
-                .to_owned()
-        });
-        out.push(CongPhapSlotDto {
-            slot: slot.to_owned(),
-            tech_id: clean_tid.map(str::to_owned),
-            name,
-            layer,
-            elements,
-            tech_kind,
-        });
+        out.push(build_cong_phap_slot_dto(
+            slot, clean_tid, person, gd, lc, &cp_cfg,
+        ));
     };
     push_slot(&mut slots, "main", person.main_tech.as_deref());
     let has_second_cap =
@@ -568,177 +588,6 @@ fn build_cong_phap_slots(person: &PersonRecord, gd: &GameData) -> Vec<CongPhapSl
         push_slot(&mut slots, &format!("aux:{idx}"), tid);
     }
     slots
-}
-
-fn build_traits(person: &PersonRecord, gd: &GameData) -> Vec<TraitRowDto> {
-    let mut out = Vec::new();
-    let push_trait = |dst: &mut Vec<TraitRowDto>, cat: &str, tid: &str| {
-        if tid.is_empty() || dst.iter().any(|existing| existing.id == tid) {
-            return;
-        }
-        // Resolve `"{cat}:{id}"` interner keys with bare-key fallback (`RC505-P1-37`).
-        let def_opt = gd
-            .traits
-            .get_by_key(&format!("{cat}:{tid}"))
-            .or_else(|| gd.traits.get_by_key(tid))
-            .or_else(|| {
-                gd.traits
-                    .iter()
-                    .find(|(_, _, d)| d.id == tid)
-                    .map(|(_, _, d)| d)
-            });
-        if let Some(def) = def_opt {
-            dst.push(TraitRowDto {
-                id: def.id.clone(),
-                category: def.category.clone(),
-                name: def.name.clone(),
-            });
-        } else {
-            dst.push(TraitRowDto {
-                id: tid.to_owned(),
-                category: cat.to_owned(),
-                name: humanize_stat_or_art_label(tid),
-            });
-        }
-    };
-    if let Some(nt) = person.npc_traits.as_ref() {
-        for tid in &nt.personality {
-            push_trait(&mut out, "personality", tid);
-        }
-        for (cat, opt) in [
-            ("calling", nt.calling.as_deref()),
-            ("upbringing", nt.upbringing.as_deref()),
-            ("lifestyle", nt.lifestyle.as_deref()),
-        ] {
-            if let Some(tid) = opt {
-                push_trait(&mut out, cat, tid);
-            }
-        }
-        for tid in &nt.fate {
-            push_trait(&mut out, "fate", tid);
-        }
-        for tid in &nt.path {
-            push_trait(&mut out, "path", tid);
-        }
-        for tid in &nt.health {
-            push_trait(&mut out, "health", tid);
-        }
-        for g in &nt.gained {
-            push_trait(&mut out, "gained", &g.id);
-        }
-        for t in &nt.talent {
-            push_trait(&mut out, "talent", &t.id);
-        }
-        if let Some(c) = nt.coping.as_ref() {
-            push_trait(&mut out, "coping", &c.id);
-        }
-    }
-    for v in &person.traits {
-        if let Some(tid) = v.as_str() {
-            push_trait(&mut out, "trait", tid);
-        }
-    }
-    out
-}
-
-fn build_tie_summaries(
-    pid: PersonId,
-    db: &WorldDb,
-    gd: Option<&GameData>,
-    abs_season: i64,
-) -> Vec<CharacterTieSummaryDto> {
-    const PIN_PRIORITY: [&str; 7] = [
-        "dao_lu",
-        "spouse",
-        "su_do",
-        "ket_nghia",
-        "kin",
-        "patron",
-        "sworn",
-    ];
-    let tcfg = ties_config_from_gd(gd);
-    let self_id = pid.to_string();
-    let mut out = Vec::new();
-    for &tid in db.ties_by_person(pid) {
-        let Some(tie) = db.ties.get(tid) else {
-            continue;
-        };
-        let other_id = if tie.a == self_id { &tie.b } else { &tie.a };
-        let other_rec = other_id
-            .parse::<PersonId>()
-            .ok()
-            .and_then(|oid| db.people.get(oid));
-        let other_name = other_rec.map_or_else(|| other_id.clone(), |p| p.name.clone());
-        let active_pin = tie.pin.as_ref().and_then(Value::as_object).and_then(|m| {
-            for key in PIN_PRIORITY {
-                if m.get(key).is_some_and(super::is_pin_entry_active) {
-                    return Some(key.to_owned());
-                }
-            }
-            let mut rem: Vec<&String> = m
-                .iter()
-                .filter(|(_, v)| super::is_pin_entry_active(v))
-                .map(|(k, _)| k)
-                .collect();
-            rem.sort();
-            rem.first().map(|k| (*k).clone())
-        });
-        let has_self_feud = tie
-            .feud
-            .as_ref()
-            .and_then(Value::as_object)
-            .is_some_and(|m| m.contains_key(&self_id));
-        let pinned = sim_world::ties::is_pinned(tie);
-        let soft_kind = tie
-            .soft
-            .as_ref()
-            .and_then(|s| s.get("kind"))
-            .and_then(Value::as_str)
-            .unwrap_or("");
-        let relation = if active_pin.as_deref() == Some("su_do") {
-            let su_do_master = tie
-                .pin
-                .as_ref()
-                .and_then(|p| p.get("su_do"))
-                .and_then(Value::as_str);
-            if su_do_master == Some(self_id.as_str()) {
-                "disciple".to_owned()
-            } else {
-                "master".to_owned()
-            }
-        } else {
-            active_pin
-                .or_else(|| has_self_feud.then(|| "feud".to_owned()))
-                .or_else(|| (!soft_kind.is_empty()).then(|| soft_kind.to_owned()))
-                .unwrap_or_else(|| "soft".to_owned())
-        };
-        let soft_val = (sim_world::ties::soft_s(&tcfg, tie, pid, abs_season) as f64) / 100.0;
-        let score = if matches!(soft_kind, "enmity" | "rival") {
-            -soft_val
-        } else {
-            soft_val
-        };
-        out.push(CharacterTieSummaryDto {
-            target_id: other_id.clone(),
-            target_name: other_name,
-            relation,
-            score,
-            pinned,
-            age: other_rec.map(|o| o.age),
-            realm_index: other_rec.map(|o| o.realm_index as i32),
-            alive: other_rec.map(|o| o.alive),
-            sex: other_rec.and_then(|o| o.gender.clone()),
-        });
-    }
-    // Prioritize pinned ties BEFORE truncating to 12 (`RC5C-P2-01`).
-    out.sort_by(|a, b| {
-        b.pinned
-            .cmp(&a.pinned)
-            .then_with(|| b.score.abs().total_cmp(&a.score.abs()))
-            .then_with(|| a.target_id.cmp(&b.target_id))
-    });
-    out.truncate(12);
-    out
 }
 
 fn build_formation_summary(person: &PersonRecord, gd: &GameData) -> FormationSummaryDto {

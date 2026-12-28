@@ -118,7 +118,7 @@ describe("Wave 20 VC-11 — Economy, Auction House & Wiki visual clone parity", 
     assert.ok(ecoKpi.includes("repeat(4, minmax(0, 1fr))"), "Economy KPI strip must be 1×4 row");
     assert.ok(ecoLedger.includes('background: "transparent"'), "Trade goods 32px cutouts must be backgroundless");
     assert.ok(ecoDossier.includes("width={64}") && ecoDossier.includes('background: "transparent"'), "Dossier 64px cutout must be backgroundless");
-    assert.equal(ECONOMY_TABS.length, 7);
+    assert.equal(ECONOMY_TABS.length, 8);
     assert.equal(formatEconomyDynamicTitle("goods", "en", 1200), "World Economy · Trade Goods · Year 1200");
 
     for (const url of [

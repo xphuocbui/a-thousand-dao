@@ -355,8 +355,10 @@ describe("U16 — Auction House escrow, bid step, entry/claim gates & live stage
   it("verifies live AuctionLiveStage jump bids (+15%/+30%), proxy, pass, watch, and consignment wiring", () => {
     const stageSrc = fs.readFileSync(path.join(WIN_DIR, "auction/AuctionLiveStage.tsx"), "utf8");
     const consignSrc = fs.readFileSync(path.join(WIN_DIR, "auction/AuctionConsignBar.tsx"), "utf8");
+    const aucLogicSrc = fs.readFileSync(path.join(WIN_DIR, "auction/auction_logic.ts"), "utf8");
     const routeSrc = fs.readFileSync(path.join(WIN_DIR, "auction/route.tsx"), "utf8");
     const barterRoute = fs.readFileSync(path.join(WIN_DIR, "barter/route.tsx"), "utf8");
+    const barterAppraisalSrc = fs.readFileSync(path.join(WIN_DIR, "barter/barter_appraisal.ts"), "utf8");
     const barterPanel = fs.readFileSync(path.join(WIN_DIR, "barter/barter_partner_panel.tsx"), "utf8");
 
     // Auction live actions: bid, proxy, jump +15% / +30%, pass, watch, cancel_consign.
@@ -384,16 +386,17 @@ describe("U16 — Auction House escrow, bid step, entry/claim gates & live stage
 
     // Consignment strictly gated to announced status + colocation + 2% escrow preview + [fee, 10*v] clamp.
     assert.ok(consignSrc.includes('activeSessionStatus.toLowerCase() === "announced"'));
-    assert.ok(consignSrc.includes("appraisedBase * ESCROW_FEE_RATE"));
-    assert.ok(consignSrc.includes("appraisedBase * 10"));
+    assert.ok(aucLogicSrc.includes("appraisedBase * ESCROW_FEE_RATE"));
+    assert.ok(aucLogicSrc.includes("appraisedBase * 10"));
     assert.ok(consignSrc.includes("Boolean(it.consign_eligible)"));
 
-    // Barter wires Tier-1 & Tier-2 commands cleanly and uses recessed kit trough for balance meter.
-    assert.ok(barterRoute.includes('op: "barter_tier1"'));
+    // Barter wires Tier-1 & Tier-2 commands cleanly and uses recessed kit trough + Propose/Appraise gate.
+    assert.ok(barterAppraisalSrc.includes('"barter_tier1"'));
+    assert.ok(barterRoute.includes("buildBarterTier1Command("));
     assert.ok(barterRoute.includes("buildBarterCommitCommand("));
     assert.ok(barterPanel.includes('data-testid="barter-balance-meter"'));
     assert.ok(barterPanel.includes('className="ttd-kit-bar-trough"'));
-    assert.ok(barterPanel.includes('data-testid="barter-under-offer-advisory"'));
+    assert.ok(barterPanel.includes('data-testid="btn-barter-propose-appraise"'));
   });
 
   it("verifies MarketShadowDeskTab fence rates, embargo-independent shadow ops, and zero raw #hex", () => {

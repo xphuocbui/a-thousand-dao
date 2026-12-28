@@ -42,4 +42,4 @@ sect_treasuries: Array<SectTreasuryRowDto>,
 /**
  * Active open tournament ID when one is accepting entries (`IC-W16-M1-04`).
  */
-open_tournament_id?: string | null, };
+open_tournament_id?: string | null, player_market_id?: string | null, observer_mode?: boolean, active_auctions_count?: number, great_wonders_count?: number, };

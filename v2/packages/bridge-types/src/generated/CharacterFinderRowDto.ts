@@ -55,4 +55,44 @@ sex?: string | null,
 /**
  * Resolved portrait asset path when available (`IC-W16-M1-10`).
  */
-portrait_path?: string | null, };
+portrait_path?: string | null, 
+/**
+ * Maximum lifespan in years (`base_realm_lifespan + lifespan_bonus`).
+ */
+lifespan?: number | null, 
+/**
+ * Resolved display name of the character's visible current location.
+ */
+place_name?: string | null, 
+/**
+ * Active emergent drama arc label when participating in a visible arc.
+ */
+active_arc_label?: string | null, 
+/**
+ * Secondary drama or storyline badge label when present.
+ */
+drama_label?: string | null, 
+/**
+ * True when the character is involved in an active visible drama or arc.
+ */
+has_drama?: boolean | null, 
+/**
+ * Recorded biographical memory count.
+ */
+memory_count?: number | null, 
+/**
+ * Human-readable momentum badge reason (e.g. recent breakthrough or arc climax).
+ */
+momentum_reason?: string | null, 
+/**
+ * Numeric rising-momentum score used for `Rising` sort mode.
+ */
+momentum_score?: number | null, 
+/**
+ * Display trait slugs/names held by this character.
+ */
+traits?: Array<string> | null, 
+/**
+ * Canonical trait IDs held by this character for exact trait filtering.
+ */
+trait_ids?: Array<string> | null, };

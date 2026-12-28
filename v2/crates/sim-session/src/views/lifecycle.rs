@@ -7,6 +7,8 @@ mod life_dao_w13_tests;
 pub(crate) mod lifecycle_achievements;
 #[path = "lifecycle_codex.rs"]
 mod lifecycle_codex;
+#[path = "lifecycle_extra.rs"]
+mod lifecycle_extra;
 #[path = "lifecycle_modals.rs"]
 mod lifecycle_modals;
 #[path = "lifecycle_title.rs"]
@@ -160,6 +162,8 @@ pub fn build_succession_detail_with_data(
                 let heir_estate = (gross_balance * 0.5)
                     .floor()
                     .min(sim_story::succession::heir_purse_cap(cand.realm_index));
+                let (roots_label, traits, perks, dao_way) =
+                    lifecycle_extra::resolve_heir_dossier(cand, gd);
                 Some(HeirCandidateDto {
                     person_id: hid.to_string(),
                     name: cand.name.clone(),
@@ -171,6 +175,10 @@ pub fn build_succession_detail_with_data(
                     karma_cost: sim_story::succession::heir_karma_cost(cand.realm_index) as i32,
                     sex: cand.gender.clone(),
                     portrait_path: resolve_portrait_path_with_data(cand, db, gd),
+                    roots_label,
+                    traits: (!traits.is_empty()).then_some(traits),
+                    perks: (!perks.is_empty()).then_some(perks),
+                    dao_way,
                 })
             })
             .collect()
@@ -185,15 +193,44 @@ pub fn build_succession_detail_with_data(
     let can_retire_peacefully = !post_death
         && person.is_some_and(|p| p.alive && p.realm_index >= max_realm && p.level >= lvl_cap)
         && no_active_blocker;
+    let death_cause = person.and_then(|p| p.death_cause.clone());
+    let ascended = death_cause
+        .as_deref()
+        .is_some_and(|c| c.to_ascii_lowercase().contains("ascend") || c.contains("phi_thang"))
+        || session
+            .last_death
+            .get("ascended")
+            .and_then(Value::as_bool)
+            == Some(true);
+    let fresh_karma_breakdown = lifecycle_extra::compute_fresh_karma_breakdown(
+        person,
+        peak_realm_index,
+        ascended,
+        session,
+        db,
+        gd,
+    );
+    let (abode_place_name, abode_grade, abode_reattune_fee_lt) =
+        lifecycle_extra::resolve_succession_abode_escrow(person, db);
+    let person_name = person.map_or_else(|| "Wanderer".to_owned(), |p| p.name.clone());
+    let age = person.map_or(0.0, |p| p.age);
+    let peak_label = realm_display_name(gd, i64::from(peak_realm_index));
+    let epitaph = person.map(|_| match death_cause.as_deref() {
+        Some(c) if !c.trim().is_empty() => {
+            format!("{person_name} · {peak_label} · {age:.0}y · {c}")
+        }
+        _ => format!("{person_name} · {peak_label} · {age:.0}y"),
+    });
+    let birth_mode = person.and_then(|p| p.birth_mode.clone());
 
     SuccessionDetailView {
         post_death,
         sandbox_active: session.playthrough_mode == "sandbox",
         person_id: pid.map(|id| id.to_string()),
-        person_name: person.map_or_else(|| "Wanderer".to_owned(), |p| p.name.clone()),
-        age: person.map_or(0.0, |p| p.age),
+        person_name,
+        age,
         peak_realm_index,
-        death_cause: person.and_then(|p| p.death_cause.clone()),
+        death_cause,
         past_lives_count: len_u32(session.past_ties.len()),
         estate_lt: (gross_balance * 0.5).floor(),
         heirs,
@@ -203,6 +240,14 @@ pub fn build_succession_detail_with_data(
             .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32,
         can_retire_peacefully,
         playthrough_mode: session.playthrough_mode.clone(),
+        fresh_karma_breakdown: (!fresh_karma_breakdown.is_empty())
+            .then_some(fresh_karma_breakdown),
+        abode_place_name,
+        abode_grade,
+        abode_reattune_fee_lt,
+        epitaph,
+        ascended: Some(ascended),
+        birth_mode,
     }
 }
 
@@ -562,6 +607,9 @@ pub fn build_tribulation_detail_localized(
         _ => false,
     };
 
+    let trib_ex =
+        lifecycle_extra::resolve_tribulation_extras(person, step_opt.as_ref(), db, gd, lang);
+
     TribulationDetailView {
         person_id: pid.map(|id| id.to_string()),
         current_realm_index: cur_realm as i32,
@@ -577,5 +625,19 @@ pub fn build_tribulation_detail_localized(
         prep_notes,
         pha_canh_count,
         burn_life_available,
+        vitality: trib_ex.vitality,
+        hp_cur: trib_ex.hp_cur,
+        hp_max: trib_ex.hp_max,
+        suppressed_heal_sources: Some(trib_ex.suppressed_heal_sources),
+        rest_pulses: Some(trib_ex.rest_pulses),
+        base_rest_pulses: Some(trib_ex.base_rest_pulses),
+        bonus_rest_pulses: Some(trib_ex.bonus_rest_pulses),
+        pavilion_label: trib_ex.pavilion_label,
+        pavilion_fee_lt: trib_ex.pavilion_fee_lt,
+        protector_name: trib_ex.protector_name,
+        projected_fail_tam_ma: trib_ex.projected_fail_tam_ma,
+        place_tags: (!trib_ex.place_tags.is_empty()).then_some(trib_ex.place_tags),
+        sanctuary_prep_mult: Some(trib_ex.sanctuary_prep_mult),
+        sanctuary_fee_lt: Some(trib_ex.sanctuary_fee_lt),
     }
 }

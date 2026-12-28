@@ -3,40 +3,4 @@
 /**
  * Insect colony / swarm row.
  */
-export type InsectColonyDto = { 
-/**
- * Colony entity ID.
- */
-colony_id: string, 
-/**
- * Display name.
- */
-name: string, 
-/**
- * Species slug.
- */
-species: string, 
-/**
- * Population count.
- */
-population: number, 
-/**
- * Behavior mode (`"breed"`, `"harvest"`, `"deploy"`, ...).
- */
-mode: string, 
-/**
- * True when deployed in combat.
- */
-deployed: boolean, 
-/**
- * True when substituting Linh Thach for feed.
- */
-stone_substitute: boolean, 
-/**
- * Target population count for colony breeding when configured.
- */
-breed_target?: number | null, 
-/**
- * Current insect swarm realm index (`0..=4`) when known.
- */
-realm_index?: number | null, };
+export type InsectColonyDto = { colony_id: string, name: string, species: string, population: number, mode: string, deployed: boolean, stone_substitute: boolean, breed_target?: number | null, realm_index?: number | null, deploy_count?: number, upkeep_lt?: number, element?: string | null, };

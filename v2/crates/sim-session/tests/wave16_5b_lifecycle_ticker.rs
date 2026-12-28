@@ -516,6 +516,9 @@ fn rc16_5b_04_new_game_blocks_sandbox_carryover_and_applies_parity_opts() -> Tes
             gender: Some("female".to_owned()),
             fighter_preset: None,
             portrait_key: None,
+            custom_talents: None,
+            custom_purities: None,
+            custom_variants: None,
         },
     )?;
 
@@ -560,6 +563,9 @@ fn rc16_5b_04_new_game_blocks_sandbox_carryover_and_applies_parity_opts() -> Tes
             gender: Some("female".to_owned()),
             fighter_preset: None,
             portrait_key: None,
+            custom_talents: None,
+            custom_purities: None,
+            custom_variants: None,
         },
     )?;
     assert_eq!(
@@ -603,6 +609,7 @@ fn rc16_5b_06_possess_npc_releases_partner_actor_claims() -> TestRes {
             amount: None,
             text: Some(arc_tpl.clone()),
             flag: None,
+            params: None,
         },
     )?;
     // Possess A -> must abort the arc AND release partner B's concrete claim.
@@ -622,6 +629,7 @@ fn rc16_5b_06_possess_npc_releases_partner_actor_claims() -> TestRes {
             amount: None,
             text: Some(arc_tpl),
             flag: None,
+            params: None,
         },
     )?;
     assert!(
@@ -702,7 +710,11 @@ fn rc16_5b_08_talisman_catalyst_bound_nonstack_and_cargo_cap() -> TestRes {
             verb: TurnVerb::DrawTalisman,
             count: 1,
             target_id: Some(format!("{tpl_id}:0")),
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     )?;
     match r_miss {
         Reply::Error { error } => assert_eq!(error.code, "missing_catalyst"),
@@ -731,7 +743,11 @@ fn rc16_5b_08_talisman_catalyst_bound_nonstack_and_cargo_cap() -> TestRes {
             verb: TurnVerb::DrawTalisman,
             count: 1,
             target_id: Some(format!("{tpl_id}:0")),
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     )?;
     assert!(matches!(r_bound, Reply::Error { .. }));
     assert!(
@@ -783,7 +799,11 @@ fn rc16_5b_08_talisman_catalyst_bound_nonstack_and_cargo_cap() -> TestRes {
             verb: TurnVerb::DrawTalisman,
             count: 1,
             target_id: Some(format!("{tpl_id}:0")),
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     )?;
     let after_cargo = sim_world::economy::market_eval::cargo_weight(host.db(), pid);
     assert!(
@@ -1209,7 +1229,11 @@ fn rc16_5b_21_same_place_travel_refused_and_mission_returns_error() -> TestRes {
             verb: TurnVerb::Travel,
             count: 1,
             target_id: Some(cur_place),
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     )?;
     match travel_rep {
         Reply::Error { error } => assert_eq!(error.code, "already_there"),
@@ -1228,7 +1252,11 @@ fn rc16_5b_21_same_place_travel_refused_and_mission_returns_error() -> TestRes {
             verb: TurnVerb::Mission,
             count: 1,
             target_id: Some("sect".to_owned()),
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     )?;
     assert!(
         matches!(mission_rep, Reply::Error { .. }),

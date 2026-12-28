@@ -226,6 +226,7 @@ fn dispatch_god_vector(
             amount: a,
             text: txt,
             flag: fl,
+            params: None,
         },
     )
 }

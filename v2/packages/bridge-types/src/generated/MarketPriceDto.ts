@@ -31,4 +31,4 @@ max_buy_qty: number,
 /**
  * Baseline unscaled unit value in Linh Thach.
  */
-base_value_lt: number, };
+base_value_lt: number, chronic_shortage?: boolean, };

@@ -6,8 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
-  CharacterFinderRowDto, CharacterFinderView, CharacterView,
-  ObserverDashboardView, PlaceDetailView, WorldLegendsView,
+  CharacterFinderView, CharacterView, ObserverDashboardView, PlaceDetailView, WorldLegendsView,
 } from "@ttd/bridge-types";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import { fold } from "../../../l10n/text_norm.js";
@@ -27,8 +26,9 @@ import { FinderPaginationBar } from "./FinderPaginationBar.js";
 import { FinderRow } from "./FinderRow.js";
 import { FinderTableHeader } from "./FinderTableHeader.js";
 import {
-  FINDER_DISPLAY_PAGE_SIZE, FINDER_ROW_HEIGHT, findFirstUnloadedPage,
-  matchesFinderQuery, pruneFinderRows, type FinderPresetId, type FinderSortMode,
+  FINDER_DISPLAY_PAGE_SIZE, FINDER_ROW_HEIGHT, canWatchInFinder, findFirstUnloadedPage,
+  matchesFinderQuery, matchesFinderTrait, pruneFinderRows, resolveRowDramaInfo,
+  resolveRowMemoryCount, type ExtendedFinderRowDto, type FinderPresetId, type FinderSortMode,
 } from "./finder_helpers.js";
 
 export const route: WindowRouteMeta = { kind: "character_finder", surface: "panel", titleKey: "ui.character_finder.title" };
@@ -52,6 +52,8 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
 
   const [realmFilter, setRealmFilter] = useState<number | null>(null);
   const [sectFilter, setSectFilter] = useState<string>("all");
+  const [traitFilter, setTraitFilter] = useState<string>("");
+  const [dramaOnly, setDramaOnly] = useState(false);
   const [aliveOnly, setAliveOnly] = useState(true);
   const [watchedOnly, setWatchedOnly] = useState(false);
   const [activePreset, setActivePreset] = useState<FinderPresetId | null>(null);
@@ -65,7 +67,7 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
   const effectiveWatchedIds = watchEpochRef.current === worldResetEpoch ? watchedIds : EMPTY_WATCHED_SET;
   const watchedIdsRef = useRef<ReadonlySet<string>>(effectiveWatchedIds);
   watchedIdsRef.current = effectiveWatchedIds;
-  const [extraWatchedRows, setExtraWatchedRows] = useState<readonly CharacterFinderRowDto[]>([]);
+  const [extraWatchedRows, setExtraWatchedRows] = useState<readonly ExtendedFinderRowDto[]>([]);
   const [watchError, setWatchError] = useState<string | null>(null);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -97,6 +99,7 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
       "/assets/icons/ui/badge_watch_star.png",
       "/assets/icons/ui/badge_watch_star_double.png",
       "/assets/icons/ui/badge_observer_eye.png",
+      "/assets/icons/ui/badge_cat_duel.png",
       "/assets/icons/ui/seal_thien_dao.png",
     ]);
   }, []);
@@ -105,7 +108,7 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
     if (typeof ResizeObserver === "undefined") return undefined;
     const obs = new ResizeObserver(() => {
       const rootW = rootRef.current?.clientWidth ?? 0;
-      if (rootW > 0) setCompact(rootW < 860);
+      if (rootW > 0) setCompact(rootW < 920);
       const wrapH = listWrapRef.current?.clientHeight ?? 0;
       if (wrapH >= 120) setListHeight(wrapH);
     });
@@ -129,13 +132,13 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
     return () => { cancelled = true; };
   }, [revision, worldResetEpoch]);
 
-  const wireSectFilter = sectFilter === "all" || sectFilter === "__rogue__" ? null : sectFilter;
+  const wireSectFilter = sectFilter === "all" ? null : sectFilter;
   const filterKey = `${worldKey}::${foldedQuery}::${realmFilter ?? "all"}::${wireSectFilter ?? "all"}::${aliveOnly ? "1" : "0"}`;
   const activeFilterRef = useRef(filterKey);
   const requestEpochRef = useRef(0);
   const lastWorldKeyRef = useRef(worldKey);
   const lastRevisionRef = useRef(revision);
-  const rowsRef = useRef<Map<number, CharacterFinderRowDto>>(new Map());
+  const rowsRef = useRef<Map<number, ExtendedFinderRowDto>>(new Map());
   const loadedPagesRef = useRef<Set<number>>(new Set());
   const inflightPagesRef = useRef<Set<number>>(new Set());
   const sectOptionsRef = useRef<Map<string, string>>(new Map());
@@ -157,9 +160,16 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
         inflightPagesRef.current.delete(pageIndex);
         if (activeFilterRef.current !== expectedKey || requestEpochRef.current !== expectedEpoch) return;
         loadedPagesRef.current.add(pageIndex);
+        if (Array.isArray(reply.sects)) {
+          for (const sec of reply.sects) {
+            if (sec.sect_id.length > 0) {
+              sectOptionsRef.current.set(sec.sect_id, sec.name || sec.sect_id);
+            }
+          }
+        }
         const base = pageIndex * PAGE_SIZE;
         for (let i = 0; i < reply.rows.length; i += 1) {
-          const row = reply.rows[i];
+          const row = reply.rows[i] as ExtendedFinderRowDto | undefined;
           if (row !== undefined) {
             rowsRef.current.set(base + i, row);
             if (row.sect_id !== null && row.sect_id.length > 0) sectOptionsRef.current.set(row.sect_id, row.sect_name ?? row.sect_id);
@@ -203,22 +213,27 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
     void Promise.all(
       missing.map((pid) =>
         fetchWindowView<CharacterView & { readonly kind: "character_detail" }>({ kind: "character_detail", person_id: pid })
-          .then((c): CharacterFinderRowDto | null => {
+          .then((c): ExtendedFinderRowDto | null => {
             if (c.person_id !== pid || (aliveOnly && !c.alive) || (realmFilter !== null && c.realm_index !== realmFilter)) return null;
-            if ((wireSectFilter !== null && c.sect_id !== wireSectFilter) || !matchesFinderQuery(c.name, c.person_id, foldedQuery)) return null;
+            if (wireSectFilter !== null && (wireSectFilter === "__rogue__" ? c.sect_id !== null && c.sect_id.length > 0 : c.sect_id !== wireSectFilter)) return null;
+            if (!matchesFinderQuery(c.name, c.person_id, foldedQuery)) return null;
             return {
               person_id: c.person_id, name: c.name, realm_index: c.realm_index, stage: c.stage, age: c.age,
-              alive: c.alive, sect_id: c.sect_id, sect_name: c.sect_name, location_id: c.location_id,
-              rating: c.combat_rating, is_beast: false,
+              lifespan: c.lifespan_max, alive: c.alive, sect_id: c.sect_id, sect_name: c.sect_name,
+              location_id: c.location_id, place_name: c.location_name, rating: c.combat_rating, is_beast: false,
+              traits: c.traits.map((t) => t.name), trait_ids: c.traits.map((t) => t.id),
             };
           })
           .catch(() => null),
       ),
-    ).then((found) => { if (!cancelled) setExtraWatchedRows(found.filter((r): r is CharacterFinderRowDto => r !== null)); });
+    ).then((found) => { if (!cancelled) setExtraWatchedRows(found.filter((r): r is ExtendedFinderRowDto => r !== null)); });
     return () => { cancelled = true; };
   }, [aliveOnly, effectiveWatchedIds, foldedQuery, pageVersion, realmFilter, watchedOnly, wireSectFilter]);
 
+  const canWatch = canWatchInFinder(observerModeActive, sandboxOrObserver);
+
   const toggleWatch = useCallback((personId: string): void => {
+    if (!canWatch) return;
     setWatchError(null);
     const willWatch = !watchedIdsRef.current.has(personId);
     setWatchedIds((prev) => {
@@ -235,9 +250,9 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
       });
       setWatchError(formatUserCommandError(res, lang)); playUiCue("refusal");
     });
-  }, [lang]);
+  }, [canWatch, lang]);
 
-  const handleLocate = useCallback((row: CharacterFinderRowDto): void => {
+  const handleLocate = useCallback((row: ExtendedFinderRowDto): void => {
     if (row.location_id === null) return;
     playUiCue("button_click");
     void fetchWindowView<PlaceDetailView & { readonly kind: "place_detail" }>({ kind: "place_detail", place_id: row.location_id })
@@ -245,32 +260,41 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
     navigateToWindow("places", row.location_id);
   }, []);
 
-  const handleIntervene = useCallback((row: CharacterFinderRowDto): void => { playUiCue("button_click"); openOverlay("god_mode", row.person_id); }, [openOverlay]);
+  const handleIntervene = useCallback((row: ExtendedFinderRowDto): void => { playUiCue("button_click"); openOverlay("god_mode", row.person_id); }, [openOverlay]);
 
   const handleSelectPreset = useCallback((preset: FinderPresetId): void => {
-    if (activePreset === preset) { setActivePreset(null); setRealmFilter(null); setSectFilter("all"); setSortMode("rating"); return; }
+    if (activePreset === preset) {
+      setActivePreset(null); setRealmFilter(null); setSectFilter("all"); setDramaOnly(false); setSortMode("rating"); return;
+    }
     setActivePreset(preset); setAliveOnly(true);
     setRealmFilter(preset === "top_titans" ? 4 : null);
     setSectFilter(preset === "free_agents" ? "__rogue__" : "all");
+    setDramaOnly(preset === "in_active_drama");
     setSortMode(preset === "rising_prodigies" ? "rising" : "rating");
   }, [activePreset]);
 
   const sectOptions = useMemo(() => { void pageVersion; return Array.from(sectOptionsRef.current.entries()).sort((a, b) => a[1].localeCompare(b[1])); }, [pageVersion]);
   const isRogueOnly = sectFilter === "__rogue__";
-  const useLoadedSortView = sortMode !== "rating" || watchedOnly || isRogueOnly;
-  const showIntervene = observerModeActive || sandboxOrObserver;
+  const useLoadedSortView = sortMode !== "rating" || watchedOnly || isRogueOnly || dramaOnly || traitFilter.length > 0;
 
   const sortedLoadedRows = useMemo(() => {
     void pageVersion;
-    const byId = new Map<string, CharacterFinderRowDto>();
+    const byId = new Map<string, ExtendedFinderRowDto>();
     for (const r of rowsRef.current.values()) byId.set(r.person_id, r);
     for (const r of extraWatchedRows) byId.set(r.person_id, r);
-    const list = Array.from(byId.values()).filter((r) => (!watchedOnly || effectiveWatchedIds.has(r.person_id)) && (!isRogueOnly || r.sect_id === null));
-    if (sortMode === "rising") return list.sort((a, b) => b.realm_index - a.realm_index || b.stage - a.stage || a.age - b.age);
+    const list = Array.from(byId.values()).filter((r) => {
+      if (watchedOnly && !effectiveWatchedIds.has(r.person_id)) return false;
+      if (isRogueOnly && r.sect_id !== null) return false;
+      if (dramaOnly && !resolveRowDramaInfo(r, lang).hasDrama) return false;
+      if (!matchesFinderTrait(r, traitFilter)) return false;
+      return true;
+    });
+    if (sortMode === "rising") return list.sort((a, b) => (b.momentum_score ?? 0) - (a.momentum_score ?? 0) || b.realm_index - a.realm_index || b.stage - a.stage || a.age - b.age);
+    if (sortMode === "memories") return list.sort((a, b) => resolveRowMemoryCount(b) - resolveRowMemoryCount(a) || b.realm_index - a.realm_index);
     if (sortMode === "age") return list.sort((a, b) => b.age - a.age || b.realm_index - a.realm_index);
     if (sortMode === "name") return list.sort((a, b) => a.name.localeCompare(b.name));
     return list.sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || b.realm_index - a.realm_index);
-  }, [effectiveWatchedIds, extraWatchedRows, isRogueOnly, pageVersion, sortMode, watchedOnly]);
+  }, [dramaOnly, effectiveWatchedIds, extraWatchedRows, isRogueOnly, lang, pageVersion, sortMode, traitFilter, watchedOnly]);
 
   const slotIndices = useMemo(() => Array.from({ length: total }, (_, idx) => idx), [total]);
   const visibleTotal = useLoadedSortView ? sortedLoadedRows.length : total;
@@ -281,7 +305,7 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
 
   useEffect(() => {
     const startIdx = (clampedPage - 1) * FINDER_DISPLAY_PAGE_SIZE;
-    const warmRows: CharacterFinderRowDto[] = [];
+    const warmRows: ExtendedFinderRowDto[] = [];
     if (useLoadedSortView) {
       for (const r of sortedLoadedRows.slice(startIdx, startIdx + 20)) warmRows.push(r);
     } else {
@@ -293,14 +317,8 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
     }
     const topUrls = warmRows.map((row) =>
       resolvePortraitUrl({
-        person_id: row.person_id,
-        name: row.name,
-        age: row.age,
-        realm_index: row.realm_index,
-        sect_id: row.sect_id,
-        sect_name: row.sect_name,
-        sex: row.sex ?? null,
-        portrait_path: row.portrait_path ?? null,
+        person_id: row.person_id, name: row.name, age: row.age, realm_index: row.realm_index,
+        sect_id: row.sect_id, sect_name: row.sect_name, sex: row.sex ?? null, portrait_path: row.portrait_path ?? null,
       }),
     );
     if (topUrls.length > 0) void warmImageUrls(topUrls);
@@ -324,7 +342,7 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
       }
       return <div style={{ height: FINDER_ROW_HEIGHT, padding: "12px 10px", borderBottom: "1px solid var(--ttd-parchment-border)", fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Loading row...", "Đang tải...", "正在载入...")}</div>;
     }
-    return <FinderRow row={row} rowIndex={rowIndex} lang={lang} watched={effectiveWatchedIds.has(row.person_id)} locked={locked} compact={compact} showIntervene={showIntervene} onToggleWatch={toggleWatch} onLocate={handleLocate} onIntervene={handleIntervene} />;
+    return <FinderRow row={row} rowIndex={rowIndex} lang={lang} watched={effectiveWatchedIds.has(row.person_id)} locked={locked} compact={compact} canWatch={canWatch} showIntervene={canWatch} sortMode={sortMode} onToggleWatch={toggleWatch} onLocate={handleLocate} onIntervene={handleIntervene} />;
   };
 
   const nextUnloadedPage = findFirstUnloadedPage(loadedPagesRef.current, total, PAGE_SIZE);
@@ -338,51 +356,32 @@ function CharacterFinderPanel({ subject, locked }: WindowRouteProps) {
     <div ref={rootRef} style={{ height: "100%", display: "flex", flexDirection: "column", overflow: "hidden", backgroundColor: "var(--ttd-parchment-base)" }} data-testid="window-character_finder" aria-busy={loading}>
       <FinderHeader
         lang={lang}
-        searchSlot={
-          <UncontrolledTextInput
-            id="character-finder-search" className="ttd-input" type="search" defaultValue={rawInitialSearch}
-            ariaLabel={uiText(lang, "Search cultivators", "Tìm kiếm tu sĩ", "搜索修士")}
-            placeholder={uiText(lang, "Search name, sect, or place...", "Tìm tên, tông môn hoặc địa điểm...", "搜索姓名、宗门或地点...")}
-            debounceMs={90} onDebouncedChange={(_raw, folded) => setFoldedQuery(folded)}
-          />
-        }
-        aliveToggleSlot={
-          <CapsuleSwitch
-            checked={aliveOnly}
-            onChange={(next) => { setAliveOnly(next); playUiCue("tab_switch"); }}
-            label={uiText(lang, "Living Only", "Chỉ Còn Sống", "仅在世")}
-            ariaLabel={uiText(lang, "Living Only", "Chỉ Còn Sống", "仅在世")}
-            testId="finder-alive-toggle"
-          />
-        }
-        watchedToggleSlot={
-          <button type="button" className={watchedOnly ? "ttd-v1-tab ttd-v1-tab-active" : "ttd-v1-tab"} style={{ minHeight: 28, padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }} data-testid="finder-watched-toggle" onClick={() => { setWatchedOnly((prev) => !prev); playUiCue("tab_switch"); }}>
-            {uiText(lang, "Watched", "Đang dõi", "已关注")} ({effectiveWatchedIds.size})
-          </button>
-        }
+        searchSlot={<UncontrolledTextInput id="character-finder-search" className="ttd-input" type="search" defaultValue={rawInitialSearch} ariaLabel={uiText(lang, "Search cultivators", "Tìm kiếm tu sĩ", "搜索修士")} placeholder={uiText(lang, "Search name, sect, or place...", "Tìm tên, tông môn hoặc địa điểm...", "搜索姓名、宗门或地点...")} debounceMs={90} onDebouncedChange={(_raw, folded) => setFoldedQuery(folded)} />}
+        aliveToggleSlot={<CapsuleSwitch checked={aliveOnly} onChange={(next) => { setAliveOnly(next); playUiCue("tab_switch"); }} label={uiText(lang, "Living Only", "Chỉ Còn Sống", "仅在世")} ariaLabel={uiText(lang, "Living Only", "Chỉ Còn Sống", "仅在世")} testId="finder-alive-toggle" />}
+        watchedToggleSlot={<button type="button" className={watchedOnly ? "ttd-v1-tab ttd-v1-tab-active" : "ttd-v1-tab"} style={{ minHeight: 28, padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }} data-testid="finder-watched-toggle" onClick={() => { setWatchedOnly((prev) => !prev); playUiCue("tab_switch"); }}>{uiText(lang, "Watched", "Đang dõi", "已关注")} ({effectiveWatchedIds.size})</button>}
         realmFilter={realmFilter} onRealmChange={(next) => { setActivePreset(null); setRealmFilter(next); }}
         sectFilter={sectFilter} onSectChange={(next) => { setActivePreset(null); setSectFilter(next); }}
         sectOptions={sectOptions}
+        traitFilter={traitFilter} onTraitChange={(next) => { setActivePreset(null); setTraitFilter(next); }}
+        dramaOnly={dramaOnly} onToggleDramaOnly={() => { setActivePreset(null); setDramaOnly((prev) => !prev); }}
         sortMode={sortMode} onSortChange={(next) => { setActivePreset(null); setSortMode(next); }}
         activePreset={activePreset} onSelectPreset={handleSelectPreset}
-        rangeStart={rangeStart} rangeEnd={rangeEnd} total={total} loading={loading} foldedQuery={foldedQuery}
+        rangeStart={rangeStart} rangeEnd={rangeEnd} total={visibleTotal} loading={loading} foldedQuery={foldedQuery}
       />
 
       {watchError !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{watchError}</div>}
       {error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{formatUserCommandError({ ok: false, message: error, errorCode: null }, lang)}</div>}
 
-      <FinderTableHeader lang={lang} compact={compact} showIntervene={showIntervene} />
+      <FinderTableHeader lang={lang} compact={compact} showIntervene={canWatch} />
 
       <div ref={listWrapRef} style={{ flex: 1, minHeight: 0, overflow: "hidden", position: "relative" }}>
         {loading ? (
-          <div style={{ ...NOTICE_STYLE, margin: 8 }} data-testid="character-finder-loading">
-            {uiText(lang, "Scanning living continent roster...", "Đang quét danh bạ tu sĩ...", "正在扫描修士名录...")}
-          </div>
+          <div style={{ ...NOTICE_STYLE, margin: 8 }} data-testid="character-finder-loading">{uiText(lang, "Scanning living continent roster...", "Đang quét danh bạ tu sĩ...", "正在扫描修士名录...")}</div>
         ) : useLoadedSortView ? (
           <VirtualList
             items={sortedLoadedRows} estimateSize={FINDER_ROW_HEIGHT} height={listHeight}
             getItemKey={(r, idx) => `${idx}:${r.person_id}`}
-            renderItem={(r, idx) => <FinderRow row={r} rowIndex={idx} lang={lang} watched={effectiveWatchedIds.has(r.person_id)} locked={locked} compact={compact} showIntervene={showIntervene} onToggleWatch={toggleWatch} onLocate={handleLocate} onIntervene={handleIntervene} />}
+            renderItem={(r, idx) => <FinderRow row={r} rowIndex={idx} lang={lang} watched={effectiveWatchedIds.has(r.person_id)} locked={locked} compact={compact} canWatch={canWatch} showIntervene={canWatch} sortMode={sortMode} onToggleWatch={toggleWatch} onLocate={handleLocate} onIntervene={handleIntervene} />}
             style={{ border: "none", borderRadius: 0 }} testId="character-finder-virtual-list"
             ariaLabel={uiText(lang, "Cultivator directory list", "Danh sách tu sĩ", "修士名录列表")}
             emptyState={uiText(lang, "No cultivators match your filter.", "Không có tu sĩ phù hợp.", "无符合条件的修士。")}

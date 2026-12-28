@@ -2,13 +2,15 @@
 //!
 //! Extracted from `lifecycle.rs` so every `sim-session` production module stays strictly `<= 780` LOC.
 
-use serde_json::Value;
+use std::collections::BTreeMap;
+
+use serde_json::{Value, json};
 use sim_api::{Reply, U64Str, WireError};
 use sim_data::PersonRecord;
 
 use crate::SimHost;
 use crate::ticker::helpers_state::sync_observer_session_mode;
-use crate::worldgen::{WorldGenOptions, generate_world};
+use crate::worldgen::{WorldGenOptions, generate_world, normalize_birth_mode};
 
 /// Canonical D7 player birth presets paired with their verified youth type portrait keys.
 pub const D7_PLAYER_PRESETS: &[(&str, &str)] = &[
@@ -151,6 +153,76 @@ pub(crate) struct NewGameRequest<'a> {
     pub(crate) gender: Option<String>,
     pub(crate) fighter_preset: Option<String>,
     pub(crate) portrait_key: Option<String>,
+    pub(crate) custom_talents: Option<BTreeMap<String, f64>>,
+    pub(crate) custom_purities: Option<BTreeMap<String, f64>>,
+    pub(crate) custom_variants: Option<Vec<String>>,
+}
+
+/// Applies optional custom-birth (`tu_dinh`) talents, root purities, and variant roots to `person`.
+pub(crate) fn apply_custom_birth_to_person(
+    person: &mut PersonRecord,
+    custom_talents: Option<&BTreeMap<String, f64>>,
+    custom_purities: Option<&BTreeMap<String, f64>>,
+    custom_variants: Option<&[String]>,
+) {
+    if let Some(talents) = custom_talents.filter(|m| !m.is_empty()) {
+        let tp = person
+            .thien_phu
+            .get_or_insert_with(sim_data::ThienPhuRecord::default);
+        for (k, &v) in talents {
+            if !v.is_finite() {
+                continue;
+            }
+            let clamped = v.clamp(1.0, 100.0);
+            match k.trim().to_ascii_lowercase().as_str() {
+                "ngo_tinh" => tp.ngo_tinh = clamped,
+                "can_cot" | "the_chat" => tp.can_cot = clamped,
+                "than_hon" => tp.than_hon = clamped,
+                "khi_van" => tp.khi_van = clamped,
+                "dao_tam" | "tam_tinh" => tp.dao_tam = clamped,
+                "mi_luc" => tp.mi_luc = clamped,
+                "nghi_luc" => tp.nghi_luc = clamped,
+                _ => {}
+            }
+        }
+    }
+    let has_purities = custom_purities.is_some_and(|m| !m.is_empty());
+    let has_variants = custom_variants.is_some_and(|v| !v.is_empty());
+    if has_purities || has_variants {
+        let mut lc_obj = person
+            .linh_can
+            .as_ref()
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        if let Some(purities) = custom_purities.filter(|m| !m.is_empty()) {
+            let mut el_map = serde_json::Map::new();
+            for (k, &v) in purities {
+                let ek = k.trim().to_ascii_lowercase();
+                if matches!(ek.as_str(), "kim" | "moc" | "thuy" | "hoa" | "tho")
+                    && v.is_finite()
+                    && v > 0.0
+                {
+                    el_map.insert(ek, json!(v.clamp(1.0, 100.0)));
+                }
+            }
+            if !el_map.is_empty() {
+                lc_obj.insert("elements".to_owned(), Value::Object(el_map));
+            }
+        }
+        if let Some(variants) = custom_variants.filter(|v| !v.is_empty()) {
+            let mut v_map = serde_json::Map::new();
+            for raw_v in variants {
+                let vk = raw_v.trim().to_ascii_lowercase();
+                if !vk.is_empty() && !vk.starts_with("__") {
+                    v_map.insert(vk, json!(75.0));
+                }
+            }
+            lc_obj.insert("variants".to_owned(), Value::Object(v_map));
+        }
+        lc_obj.entry("road".to_owned()).or_insert_with(|| json!({}));
+        person.linh_can = Some(Value::Object(lc_obj));
+    }
 }
 
 /// Handles `Command::NewGame` through the [`crate::worldgen::generate_world`] seam.
@@ -178,6 +250,9 @@ pub fn handle_new_game(
             gender: None,
             fighter_preset: None,
             portrait_key: None,
+            custom_talents: None,
+            custom_purities: None,
+            custom_variants: None,
         },
     )
 }
@@ -215,6 +290,7 @@ pub(crate) fn handle_new_game_with_opts(host: &mut SimHost, req: NewGameRequest<
     };
     let carryover =
         crate::ticker::helpers_state::extract_carryover_profile(&host.session, &host.db);
+    let norm_birth_mode = req.birth_mode.as_deref().and_then(normalize_birth_mode);
     let opts = WorldGenOptions {
         player_name: req.name,
         origin_id: req.origin_id,
@@ -222,7 +298,7 @@ pub(crate) fn handle_new_game_with_opts(host: &mut SimHost, req: NewGameRequest<
         observer_start: req.observer_start,
         storyteller_preset: canon_preset.clone(),
         playthrough_mode: req.playthrough_mode,
-        birth_mode: req.birth_mode,
+        birth_mode: norm_birth_mode,
         tribulation_enabled: req.tribulation_enabled,
         gender: req.gender,
         fighter_preset: req.fighter_preset,
@@ -230,6 +306,17 @@ pub(crate) fn handle_new_game_with_opts(host: &mut SimHost, req: NewGameRequest<
     };
     match generate_world(&gd, parsed_seed, &opts) {
         Ok((mut session, mut db)) => {
+            if !req.observer_start
+                && let Ok(pid) = session.player_id.parse::<sim_core::PersonId>()
+                && let Some(p) = db.people.get_mut(pid)
+            {
+                apply_custom_birth_to_person(
+                    p,
+                    req.custom_talents.as_ref(),
+                    req.custom_purities.as_ref(),
+                    req.custom_variants.as_deref(),
+                );
+            }
             host.reset_transient_host_state();
             let year = i32::try_from(session.year).unwrap_or(0);
             let season = u32::try_from(session.season.max(0)).unwrap_or(0);

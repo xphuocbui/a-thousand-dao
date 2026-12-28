@@ -1,15 +1,14 @@
 /**
  * Tall vertical `CÔNG PHÁP` slot card deck for `CharacterOverviewTab` matching v1
- * `06_character.png` (`V07 CHAR-P0-04`):
- * - Header `CÔNG PHÁP` + `sym_scroll.png` + `10px` `BrassDivider` (no `1 / 3` badge).
- * - Subline `[res_cultivation.png] Speed factor: <manual> (layer X/Y) = xZ.ZZ`.
- * - 3 equal-width tall vertical `Illustrated.card` tiles with centered `64×64` icon frame
- *   (`/assets/icons/techniques/tech_<id>.png` fallback to element `cong_phap_*.png`),
- *   slot label, manual name, layer (`L1/6`), and carved `Change` button wired to an inline chooser
- *   (`collectEligibleManualOptions` + `set_cong_phap_slot`).
- * - `Not slotted: None` / spare learned manuals row with `24×24` icons below.
+ * `character_window.gd:7535-7725` (`V07 CHAR-P0-04`):
+ * - Dynamic `t.layers` denominator (`L{layer}/{maxLayers}`, never hardcoded `/6`).
+ * - Mastery progress (`mastery / next_cost`), `gated (higher realm)`, `Great Completion`,
+ *   `unusable` root warning, and lore tooltips.
+ * - Inline chooser lists ALL slot-kind-fitting learned manuals, showing unusable,
+ *   already-slotted, and currently-slotted manuals as disabled rows with explicit reasons
+ *   (wrapped in non-disabled tooltip `<span>`s per `W22-WEB-P1-06`).
  *
- * Strictly zero raw `#hex` literals — uses CSS custom properties via `character_styles.ts`.
+ * Strictly zero raw `#hex`/`rgb`/`hsl` literals — uses CSS custom properties via `character_styles.ts`.
  */
 
 import { useEffect, useState } from "react";
@@ -29,7 +28,14 @@ import {
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
   buildUnlockedCongPhapSlots,
-  collectEligibleManualOptions,
+  collectCongPhapChooserRows,
+  getCachedCongPhapMetaCatalog,
+  isManualUsableForCharacter,
+  loadCongPhapMetaCatalog,
+  resolveCongPhapMaxLayers,
+  type ChooserDisableReason,
+  type CongPhapExtendedDto,
+  type CongPhapTemplateMeta,
 } from "./character_logic.js";
 import { buildConfirmCongPhapSlotCommand } from "./character_interact_catalog.js";
 import {
@@ -87,7 +93,73 @@ function TechniqueSlotIcon({
   );
 }
 
-/** v1-parity `CÔNG PHÁP` section with `64×64` vertical slot cards, inline `Change` chooser, and spare list. */
+function formatDisableReason(reason: ChooserDisableReason, lang: UiLang): string {
+  switch (reason) {
+    case "unusable":
+      return trChar(
+        lang,
+        "unusable — your root lacks what it names",
+        "không thể tu — linh căn thiếu hệ yêu cầu",
+        "不可修炼——灵根缺少所需属性",
+      );
+    case "already_slotted":
+      return trChar(lang, "already in another slot", "đang ở ô khác", "已装备于其他槽位");
+    case "in_this_slot":
+      return trChar(lang, "in this slot now", "đang ở ô này", "当前已在此槽");
+    default:
+      return "";
+  }
+}
+
+function buildManualProgressSummary(
+  slot: CongPhapExtendedDto,
+  maxLayers: number,
+  realmIndex: number,
+  catalog: ReadonlyMap<string, CongPhapTemplateMeta> | null,
+  lang: UiLang,
+): { readonly shortBadge: string | null; readonly fullLine: string } {
+  const layer = Math.max(1, Math.trunc(slot.layer));
+  const tid = (slot.tech_id ?? "").trim();
+  const meta = tid.length > 0 ? catalog?.get(tid) : undefined;
+  const isGreatCompletion = layer >= maxLayers && (slot.next_cost === undefined || slot.next_cost === null || slot.next_cost <= 0);
+  const isGated =
+    typeof slot.gated === "boolean"
+      ? slot.gated
+      : meta !== undefined && realmIndex < meta.maxRealmIndex && layer >= Math.min(maxLayers, (realmIndex + 1) * 3);
+
+  const parts: string[] = [`L${layer}/${maxLayers}`];
+  let shortBadge: string | null = null;
+
+  if (typeof slot.next_cost === "number" && slot.next_cost > 0) {
+    const m = typeof slot.mastery === "number" ? slot.mastery : 0;
+    const mText = trChar(
+      lang,
+      `Mastery ${formatNum(m, 0)}/${formatNum(slot.next_cost, 0)}`,
+      `Thuần thục ${formatNum(m, 0)}/${formatNum(slot.next_cost, 0)}`,
+      `熟练度 ${formatNum(m, 0)}/${formatNum(slot.next_cost, 0)}`,
+    );
+    parts.push(
+      isGated
+        ? `${mText} (${trChar(lang, "gated: higher realm", "chặn: cần cảnh giới cao hơn", "受限：需更高境界")})`
+        : mText,
+    );
+    shortBadge = isGated
+      ? trChar(lang, "Gated (higher realm)", "Cần cảnh giới cao", "需高境界")
+      : `${formatNum(m, 0)}/${formatNum(slot.next_cost, 0)}`;
+  } else if (isGreatCompletion) {
+    const gc = trChar(lang, "Great Completion", "Đại Viên Mãn", "大圆满");
+    parts.push(gc);
+    shortBadge = gc;
+  } else if (isGated) {
+    const gt = trChar(lang, "Gated (higher realm)", "Cần cảnh giới cao", "需高境界");
+    parts.push(gt);
+    shortBadge = gt;
+  }
+
+  return { shortBadge, fullLine: parts.join(" · ") };
+}
+
+/** v1-parity `CÔNG PHÁP` section with dynamic layer denominators, mastery/gated/unusable readouts & chooser. */
 export function CharacterOverviewCongPhapCard({
   data,
   lang,
@@ -97,6 +169,9 @@ export function CharacterOverviewCongPhapCard({
   const [chooserSlot, setChooserSlot] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<WindowCommandResult | null>(null);
+  const [catalog, setCatalog] = useState<ReadonlyMap<string, CongPhapTemplateMeta> | null>(() =>
+    getCachedCongPhapMetaCatalog(),
+  );
   const [pendingConfirm, setPendingConfirm] = useState<{
     readonly slotKey: string;
     readonly techId: string | null;
@@ -109,6 +184,17 @@ export function CharacterOverviewCongPhapCard({
     setPendingConfirm(null);
   }, [data.person_id]);
 
+  useEffect(() => {
+    if (catalog !== null) return undefined;
+    let cancelled = false;
+    void loadCongPhapMetaCatalog().then((loaded) => {
+      if (!cancelled) setCatalog(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [catalog]);
+
   const slots = buildUnlockedCongPhapSlots(data.cong_phap);
   const filled = slots.filter(isCongPhapSlotFilled);
 
@@ -120,7 +206,9 @@ export function CharacterOverviewCongPhapCard({
       ...filled.map((s) => resolveCongPhapIconUrl(s.elements)),
     ]);
   }, [data.person_id, filled.length]);
-  const mainSlot = slots.find((s) => s.slot === "main" && isCongPhapSlotFilled(s)) ?? filled[0] ?? null;
+
+  const mainSlot = (slots.find((s) => s.slot === "main" && isCongPhapSlotFilled(s)) ?? filled[0] ?? null) as CongPhapExtendedDto | null;
+  const mainMaxLayers = mainSlot !== null ? resolveCongPhapMaxLayers(mainSlot, catalog) : 6;
   const speedPct = findStatTotal(data, "cultivation_speed_pct") ?? 0;
   const speedFactor = Math.max(0.01, 1 + speedPct / 100);
   const mainName =
@@ -130,7 +218,7 @@ export function CharacterOverviewCongPhapCard({
   const spareManuals = data.known_manuals.filter((m) => {
     const id = (m.tech_id ?? "").trim();
     return id.length > 0 && !slottedIds.has(id);
-  });
+  }) as readonly CongPhapExtendedDto[];
 
   const applySlot = async (slotKey: string, techId: string | null, confirmed = false): Promise<void> => {
     setBusy(true);
@@ -155,12 +243,13 @@ export function CharacterOverviewCongPhapCard({
   };
 
   const activeChooserObj = chooserSlot !== null ? slots.find((s) => s.slot === chooserSlot) ?? null : null;
-  const chooserOptions =
+  const chooserRows =
     activeChooserObj !== null
-      ? collectEligibleManualOptions(
+      ? collectCongPhapChooserRows(
           data,
           activeChooserObj.slot,
           isCongPhapSlotFilled(activeChooserObj) ? activeChooserObj.tech_id : null,
+          catalog,
         )
       : [];
 
@@ -184,7 +273,7 @@ export function CharacterOverviewCongPhapCard({
             {trChar(lang, "Speed factor:", "Hệ số tốc độ:", "修炼倍率：")}{" "}
             <strong>{mainName}</strong>{" "}
             <span style={{ color: "var(--ttd-ink-muted)" }}>
-              ({trChar(lang, "layer", "tầng", "层")} {Math.max(1, mainSlot.layer)}/6)
+              ({trChar(lang, "layer", "tầng", "层")} {Math.max(1, mainSlot.layer)}/{mainMaxLayers})
             </span>{" "}
             = <strong>×{formatNum(speedFactor, 2)}</strong>
           </span>
@@ -224,14 +313,27 @@ export function CharacterOverviewCongPhapCard({
       )}
 
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(4, Math.max(3, slots.length))}, minmax(0, 1fr))`, gap: 5 }}>
-        {slots.map((slot) => {
+        {slots.map((rawSlot) => {
+          const slot = rawSlot as CongPhapExtendedDto;
           const hasManual = isCongPhapSlotFilled(slot);
           const isChooserOpen = chooserSlot === slot.slot;
+          const maxLayers = hasManual ? resolveCongPhapMaxLayers(slot, catalog) : 6;
+          const progress = hasManual ? buildManualProgressSummary(slot, maxLayers, data.realm_index, catalog, lang) : null;
+          const usable = !hasManual || (typeof slot.usable === "boolean" ? slot.usable : isManualUsableForCharacter(slot.elements, data));
           const label = hasManual
             ? slot.name.trim() || humanizeSlug(slot.tech_id ?? "")
             : trChar(lang, "Empty", "Trống", "空槽");
           const slotTitle = formatCongPhapSlotLabel(slot.slot, lang);
           const tipKey = hasManual ? `manual:${slot.tech_id ?? slot.slot}` : `ui:char:cp:${slot.slot}`;
+          const lore = slot.lore ?? (slot.tech_id ? catalog?.get(slot.tech_id)?.lore : null) ?? null;
+          const tipBody = hasManual
+            ? [
+                progress?.fullLine ?? `L${Math.max(1, slot.layer)}/${maxLayers}`,
+                slot.elements.length > 0 ? slot.elements.join(", ") : "",
+                !usable ? formatDisableReason("unusable", lang) : "",
+                lore ?? "",
+              ].filter((s) => s.length > 0).join(" · ")
+            : trChar(lang, "Empty cultivation manual slot.", "Ô công pháp đang trống.", "空置功法槽位。");
           return (
             <div key={slot.slot} style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
               <div
@@ -240,14 +342,7 @@ export function CharacterOverviewCongPhapCard({
                 style={charCongPhapCardStyle(isChooserOpen)}
                 {...createTooltipTriggerProps({
                   entityKey: tipKey,
-                  inlineFallback: buildInlineTooltip(
-                    tipKey,
-                    label,
-                    hasManual
-                      ? `${slotTitle} · L${Math.max(1, slot.layer)}/6${slot.elements.length > 0 ? ` · ${slot.elements.join(", ")}` : ""}`
-                      : trChar(lang, "Empty cultivation manual slot.", "Ô công pháp đang trống.", "空置功法槽位。"),
-                    slotTitle,
-                  ),
+                  inlineFallback: buildInlineTooltip(tipKey, label, tipBody, slotTitle),
                 })}
               >
                 <div style={{ display: "flex", alignItems: "center", justifyContent: hasManual ? "space-between" : "center", width: "100%", gap: 4, lineHeight: 1.1 }}>
@@ -255,8 +350,11 @@ export function CharacterOverviewCongPhapCard({
                     {slotTitle}
                   </span>
                   {hasManual && (
-                    <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontVariantNumeric: "tabular-nums" }}>
-                      L{Math.max(1, slot.layer)}/6
+                    <span
+                      data-testid={`overview-cong-phap-layer-${slot.slot}`}
+                      style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontVariantNumeric: "tabular-nums" }}
+                    >
+                      L{Math.max(1, slot.layer)}/{maxLayers}
                     </span>
                   )}
                 </div>
@@ -267,7 +365,7 @@ export function CharacterOverviewCongPhapCard({
                   style={{
                     fontSize: "var(--ttd-text-compact)",
                     fontWeight: hasManual ? 700 : 500,
-                    color: hasManual ? "var(--ttd-ink-dark)" : "var(--ttd-ink-muted)",
+                    color: !usable ? "var(--ttd-delta-neg)" : hasManual ? "var(--ttd-ink-dark)" : "var(--ttd-ink-muted)",
                     lineHeight: 1.15,
                     minHeight: 16,
                     flexShrink: 0,
@@ -279,6 +377,22 @@ export function CharacterOverviewCongPhapCard({
                 >
                   {label}
                 </span>
+                {hasManual && (!usable || progress?.shortBadge) && (
+                  <span
+                    style={{
+                      fontSize: "var(--ttd-text-xs)",
+                      color: !usable ? "var(--ttd-delta-neg)" : "var(--ttd-ink-gilt)",
+                      fontWeight: 600,
+                      lineHeight: 1.1,
+                      maxWidth: "100%",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {!usable ? trChar(lang, "Unusable root", "Linh căn kỵ", "灵根不符") : progress?.shortBadge}
+                  </span>
+                )}
               </div>
               {data.is_player && (
                 <button
@@ -319,31 +433,57 @@ export function CharacterOverviewCongPhapCard({
               {trChar(lang, "Close", "Đóng", "关闭")}
             </button>
           </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             {isCongPhapSlotFilled(activeChooserObj) && (
               <button
                 type="button"
                 className="ttd-btn ttd-btn-compact"
                 disabled={busy || locked}
+                style={{ alignSelf: "flex-start" }}
                 onClick={() => void applySlot(activeChooserObj.slot, null)}
               >
                 {trChar(lang, "Clear slot", "Tháo ô", "卸下")}
               </button>
             )}
-            {chooserOptions.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                className="ttd-wood-btn"
-                disabled={busy || locked}
-                onClick={() => void applySlot(activeChooserObj.slot, opt.id)}
-              >
-                {opt.label}
-              </button>
-            ))}
-            {chooserOptions.length === 0 && (
+            {chooserRows.map((opt) => {
+              const reasonText = formatDisableReason(opt.disableReason, lang);
+              const isRowDisabled = busy || locked || opt.disableReason !== null;
+              const tipBody = [
+                `L${Math.max(1, opt.layer)}/${opt.maxLayers}`,
+                reasonText,
+                opt.lore ?? "",
+              ].filter((s) => s.length > 0).join(" · ");
+              return (
+                <span
+                  key={opt.id}
+                  style={{ display: "flex", width: "100%" }}
+                  {...createTooltipTriggerProps<HTMLSpanElement>({
+                    entityKey: `manual:${opt.id}`,
+                    inlineFallback: buildInlineTooltip(`manual:${opt.id}`, opt.name, tipBody),
+                  })}
+                >
+                  <button
+                    type="button"
+                    className={opt.disableReason === null ? "ttd-wood-btn" : "ttd-btn ttd-btn-compact"}
+                    disabled={isRowDisabled}
+                    data-testid={`cong-phap-chooser-opt-${opt.id}`}
+                    data-disable-reason={opt.disableReason ?? "eligible"}
+                    style={{ width: "100%", justifyContent: "space-between", textAlign: "left" }}
+                    onClick={() => void applySlot(activeChooserObj.slot, opt.id)}
+                  >
+                    <span>{opt.label}</span>
+                    {reasonText.length > 0 && (
+                      <span style={{ fontSize: "var(--ttd-text-xs)", color: opt.disableReason === "unusable" ? "var(--ttd-delta-neg)" : "var(--ttd-ink-muted)" }}>
+                        — {reasonText}
+                      </span>
+                    )}
+                  </button>
+                </span>
+              );
+            })}
+            {chooserRows.length === 0 && (
               <span style={{ fontSize: "var(--ttd-text-compact)", fontStyle: "italic", color: "var(--ttd-ink-muted)" }}>
-                {trChar(lang, "No other eligible manuals learned.", "Không có công pháp phù hợp khác.", "暂无其他适配功法。")}
+                {trChar(lang, "No manuals learned fit this slot.", "Chưa học công pháp nào phù hợp ô này.", "尚未习得适配此槽的功法。")}
               </span>
             )}
           </div>
@@ -358,17 +498,40 @@ export function CharacterOverviewCongPhapCard({
             <span>{trChar(lang, "None", "Không", "无")}</span>
           </div>
         ) : (
-          spareManuals.map((m) => (
-            <div key={m.tech_id ?? m.name} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <span style={{ width: 24, height: 24, flexShrink: 0, borderRadius: 2, border: "1px solid var(--ttd-brass-dim)", backgroundColor: "var(--ttd-meter-trough)", overflow: "hidden" }}>
-                <TechniqueSlotIcon slot={m} size={24} />
-              </span>
-              <span style={{ color: "var(--ttd-ink-dark)", fontWeight: 600 }}>
-                {m.name.trim() || humanizeSlug(m.tech_id ?? "")}
-              </span>
-              {m.layer > 0 && <span style={{ color: "var(--ttd-ink-muted)" }}>L{m.layer}</span>}
-            </div>
-          ))
+          spareManuals.map((m) => {
+            const maxL = resolveCongPhapMaxLayers(m, catalog);
+            const usable = typeof m.usable === "boolean" ? m.usable : isManualUsableForCharacter(m.elements, data);
+            const prog = buildManualProgressSummary(m, maxL, data.realm_index, catalog, lang);
+            const lore = m.lore ?? (m.tech_id ? catalog?.get(m.tech_id)?.lore : null) ?? null;
+            return (
+              <div
+                key={m.tech_id ?? m.name}
+                tabIndex={0}
+                style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}
+                {...createTooltipTriggerProps({
+                  entityKey: `manual:${m.tech_id ?? m.name}`,
+                  inlineFallback: buildInlineTooltip(
+                    `manual:${m.tech_id ?? m.name}`,
+                    m.name.trim() || humanizeSlug(m.tech_id ?? ""),
+                    [prog.fullLine, !usable ? formatDisableReason("unusable", lang) : "", lore ?? ""].filter((s) => s.length > 0).join(" · "),
+                  ),
+                })}
+              >
+                <span style={{ width: 24, height: 24, flexShrink: 0, borderRadius: 2, border: "1px solid var(--ttd-brass-dim)", backgroundColor: "var(--ttd-meter-trough)", overflow: "hidden" }}>
+                  <TechniqueSlotIcon slot={m} size={24} />
+                </span>
+                <span style={{ color: usable ? "var(--ttd-ink-dark)" : "var(--ttd-delta-neg)", fontWeight: 600 }}>
+                  {m.name.trim() || humanizeSlug(m.tech_id ?? "")}
+                </span>
+                <span style={{ color: "var(--ttd-ink-muted)", fontVariantNumeric: "tabular-nums" }}>{prog.fullLine}</span>
+                {!usable && (
+                  <span style={{ color: "var(--ttd-delta-neg)", fontSize: "var(--ttd-text-xs)", fontWeight: 600 }}>
+                    — {formatDisableReason("unusable", lang)}
+                  </span>
+                )}
+              </div>
+            );
+          })
         )}
       </div>
     </section>

@@ -3,24 +3,4 @@
 /**
  * Outliner rail entry resolved from persisted `FrontendBlock::outliner_pins`.
  */
-export type OutlinerEntry = { 
-/**
- * Raw pin ID stored in `FrontendBlock::outliner_pins`.
- */
-pin_id: string, 
-/**
- * Entity kind (`"person"`, `"province"`, `"place"`, `"sect"`, `"note"`).
- */
-kind: string, 
-/**
- * Primary display label.
- */
-title: string, 
-/**
- * Optional secondary detail line.
- */
-subtitle: string | null, 
-/**
- * Optional map tile target for camera jump.
- */
-tile: [number, number] | null, };
+export type OutlinerEntry = { pin_id: string, kind: string, title: string, subtitle: string | null, tile: [number, number] | null, stage?: number | null, stage_count?: number | null, seasons_left?: number | null, alive?: boolean | null, attitude?: number | null, urgent?: boolean, portrait_path?: string | null, };

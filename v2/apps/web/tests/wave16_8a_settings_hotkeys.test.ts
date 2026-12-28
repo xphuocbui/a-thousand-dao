@@ -79,7 +79,7 @@ describe("Wave 16 8A Mandatory P1 Regression Tests (Hotkeys, Escape Unwind & Set
     assert.deepEqual(resolveObserverMapHotkey("2", true), { type: "speed", speed: "4x" });
     assert.deepEqual(resolveObserverMapHotkey("3", true), { type: "speed", speed: "10x" });
     assert.deepEqual(resolveObserverMapHotkey(".", true), { type: "step" });
-    assert.deepEqual(resolveObserverMapHotkey("]", true), { type: "cycle_spotlight" });
+    assert.deepEqual(resolveObserverMapHotkey("]", true), { type: "cycle_spotlight", reverse: false });
     assert.deepEqual(resolveObserverMapHotkey("o", true), { type: "toggle_watchlist" });
     assert.deepEqual(resolveObserverMapHotkey("F", true), { type: "open_finder" });
     assert.equal(resolveObserverMapHotkey("o", false), null, "O must respect letter_hotkeys=false");

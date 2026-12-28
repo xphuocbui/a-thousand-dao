@@ -75,8 +75,10 @@ export interface VerdictSummary {
   readonly topArtId: string;
   readonly bulletThree: string;
   readonly qiExhaustLabel: string;
+  readonly firstQiDryMs: number | null;
   readonly wardQiSpent: number;
   readonly fatigueLabel: string;
+  readonly firstFatigueMs: number | null;
   readonly evadesPlayer: number;
   readonly evadesFoe: number;
   readonly turningPoint: string;
@@ -101,8 +103,10 @@ export function buildVerdictSummary(
       topArtId: "",
       bulletThree: trFight(lang, "Zero damage dealt or taken.", "Chưa gây hoặc nhận sát thương.", "尚未造成或承受伤害。"),
       qiExhaustLabel: trFight(lang, "Not dry", "Chưa cạn", "未耗尽"),
+      firstQiDryMs: null,
       wardQiSpent: 0,
       fatigueLabel: trFight(lang, "None", "Không", "无"),
+      firstFatigueMs: null,
       evadesPlayer: 0,
       evadesFoe: 0,
       turningPoint: "—",
@@ -243,8 +247,10 @@ export function buildVerdictSummary(
     bulletOneElem: topKindSlug,
     bulletOneIconId,
     topArtId: topArt,
+    firstQiDryMs,
     wardQiSpent,
     fatigueLabel,
+    firstFatigueMs,
     evadesPlayer,
     evadesFoe,
   };

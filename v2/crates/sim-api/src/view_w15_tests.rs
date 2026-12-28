@@ -135,6 +135,7 @@ fn ic_w15_m1_c02a_and_c02c_additive_command_fields_default_and_export() {
             material_ids: Vec::new(),
             extra_key: None,
             variant_elem: None,
+            bound: None,
         }
     );
     let with_variant = Command::RefiningOp {
@@ -145,6 +146,7 @@ fn ic_w15_m1_c02a_and_c02c_additive_command_fields_default_and_export() {
         material_ids: vec!["i1".to_owned()],
         extra_key: None,
         variant_elem: Some("bang".to_owned()),
+        bound: None,
     };
     assert_eq!(from_mini::<Command>(to_mini(&with_variant)), with_variant);
 

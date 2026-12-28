@@ -20,12 +20,16 @@ use crate::actions::{
 mod story_life;
 #[path = "story_ops.rs"]
 mod story_ops;
+#[path = "story_rebirth.rs"]
+mod story_rebirth;
 pub(crate) use story_life::clear_exhausted_duel_prep;
 pub use story_life::{
     call_sworn_sibling_help_cmd, co_reside_dao_lu_cmd, great_project_action_cmd, succeed_life_cmd,
+    succeed_life_cmd_ex, succeed_life_cmd_full,
 };
 pub use story_ops::{commit_perk_cmd, interact_npc_cmd, quest_action_cmd};
 pub(crate) use story_ops::{render_loc_clone, resolve_duel_prep};
+pub use story_rebirth::SucceedLifeOpts;
 
 /// Returns `true` when `val` represents an active pending event (a JSON object with a non-empty
 /// `event_id`, `id`, or `template_id`, or a non-empty `choices` array).
@@ -51,6 +55,16 @@ pub(crate) fn has_real_pending_event(val: &Value) -> bool {
 }
 
 pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
+    resolve_event_choice_cmd_ex(event_id, choice_id, None, None, ctx)
+}
+
+pub fn resolve_event_choice_cmd_ex(
+    event_id: &str,
+    choice_id: &str,
+    use_check_talisman: Option<bool>,
+    prep_preset: Option<&str>,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
     // Treat empty `{}` or shell objects lacking an id/choices as None (C05 P1-10).
     if !has_real_pending_event(&ctx.session.pending_event) {
         ctx.session.pending_event = Value::Null;
@@ -131,7 +145,7 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
         story_instance_id.as_str(),
         story_stage.as_str(),
     );
-    let Some(live) = build_live_event(&pending, target_ev_id, ids, lib, ctx) else {
+    let Some(mut live) = build_live_event(&pending, target_ev_id, ids, lib, ctx) else {
         ctx.session.pending_event = pending;
         ctx.session.pending_meta = saved_meta;
         if let Some(ext) = saved_ext {
@@ -151,6 +165,21 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
         return err("unknown_choice", format!("unknown choice '{choice_id}'"));
     };
 
+    let used_check_talisman = story_rebirth::apply_event_check_talisman(
+        ctx.db,
+        ctx.game_data,
+        &root_id,
+        &mut live,
+        choice_idx,
+        use_check_talisman,
+    );
+    let prep_override = prep_preset
+        .map(str::trim)
+        .filter(|s| matches!(*s, "foreseen" | "ambush" | "default"))
+        .map(str::to_owned);
+    if let Some(ref slot) = prep_override {
+        *ctx.active_diagram_preset = slot.clone();
+    }
     // IC-W16-M2-01 / RC16-5A-13: wire real `sim-combat` + full settlement into `EventCheck::Combat`.
     let gd_opt = ctx.game_data;
     let graphs = crate::views::fight::CompileGraphs {
@@ -160,6 +189,7 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
         ..crate::views::fight::CompileGraphs::default()
     };
     let world_seed = ctx.seed;
+    let prep_sit = prep_override.clone();
     let mut combat_cb = |db: &mut sim_state::WorldDb,
                          req: &CombatCheckRequest<'_>,
                          _rng: &mut sim_core::GodotPcg32|
@@ -169,10 +199,14 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
         if enemy_pid == req.root_pid || !db.people.get(enemy_pid).is_some_and(|e| e.alive) {
             return None;
         }
+        let situation = prep_sit
+            .as_deref()
+            .filter(|s| matches!(*s, "foreseen" | "ambush"))
+            .unwrap_or(req.situation);
         let spec = crate::actions::combat_settle::PlayerDuelSpec {
             player_pid: req.root_pid,
             opponent_pid: enemy_pid,
-            situation: req.situation,
+            situation,
             no_heal: req.no_heal,
             pure_arena: false,
             save_meters: true,
@@ -215,6 +249,7 @@ pub fn resolve_event_choice_cmd(event_id: &str, choice_id: &str, ctx: &mut Actio
         }
         return err(&out.reason, out.reason.clone());
     }
+    story_rebirth::finish_event_check_talisman(ctx.db, &root_id, used_check_talisman);
 
     // Surface pending mercy, perk, Dao glimpse, unseal, lethal, and ascension outcomes (`RC505-P0-05`).
     if let Some(ref mercy) = out.mercy_offer {
@@ -691,57 +726,27 @@ fn is_victim_initiated_duel(mercy: &Value, victim_id: &str) -> bool {
         })
 }
 
-/// Enforcement Hall verdict for a witnessed sect murder (`sect_members.gd::evaluate_enforcement`):
-/// a victim-initiated duel costs `-15` standing (expelling below `expulsion_standing`); an
-/// unprovoked murder always expels.
-fn enforce_sect_murder(
-    ctx: &mut ActionCtx<'_>,
-    sect: sim_core::SectId,
-    killer: sim_core::PersonId,
-    victim_initiated: bool,
-) {
-    let expel_line = ctx
-        .game_data
+fn enforce_sect_murder(ctx: &mut ActionCtx<'_>, sect: sim_core::SectId, killer: sim_core::PersonId, victim_initiated: bool) {
+    let expel_line = ctx.game_data
         .and_then(|gd| gd.sects_members.config.get("enforcement"))
         .and_then(|e| e.get("expulsion_standing"))
         .and_then(sim_data::DataVal::as_f64)
         .unwrap_or(-50.0);
-    let expel = if victim_initiated {
-        sim_world::sects::members::change_standing(ctx.db, sect, killer, -15.0, 0.0) < expel_line
-    } else {
-        true
-    };
-    if !expel {
-        return;
-    }
-    let reason = if victim_initiated {
-        "standing_breach"
-    } else {
-        "witnessed_sect_murder"
-    };
+    let expel = !victim_initiated
+        || sim_world::sects::members::change_standing(ctx.db, sect, killer, -15.0, 0.0) < expel_line;
+    if !expel { return; }
+    let reason = if victim_initiated { "standing_breach" } else { "witnessed_sect_murder" };
     let _ = sim_world::sects::members::leave_sect(ctx.db, sect, killer, false);
     let key = sim_world::sects::members::standing_key(sect, killer);
     let abs = ctx.abs_season();
     if let Some(rec) = ctx.db.standing.get_mut(&key) {
-        rec.extras
-            .insert("expelled_from_sect".to_owned(), Value::Bool(true));
-        rec.extras
-            .insert("expelled_at_season".to_owned(), Value::from(abs));
-        rec.extras.insert(
-            "expulsion_reason".to_owned(),
-            Value::String(reason.to_owned()),
-        );
+        rec.extras.insert("expelled_from_sect".to_owned(), Value::Bool(true));
+        rec.extras.insert("expelled_at_season".to_owned(), Value::from(abs));
+        rec.extras.insert("expulsion_reason".to_owned(), Value::String(reason.to_owned()));
     }
 }
 
-/// Refreshes the local quest board for `player_id` at their current place (`RC18-5A-09`).
-pub(crate) fn refresh_player_board(
-    db: &mut sim_state::WorldDb,
-    gd: Option<&sim_data::GameData>,
-    player_id: &str,
-    seed: u64,
-    abs_s: i64,
-) {
+pub(crate) fn refresh_player_board(db: &mut sim_state::WorldDb, gd: Option<&sim_data::GameData>, player_id: &str, seed: u64, abs_s: i64) {
     if let Some(pid) = parse_person_id(player_id)
         && let Some(loc) = db.people.get(pid).and_then(|p| p.location_id.clone())
     {
@@ -749,21 +754,10 @@ pub(crate) fn refresh_player_board(
     }
 }
 
-/// Refreshes the local quest board at `loc` for `pid` (`RC18-5A-09`, `game_session.gd:2682,3452`).
-pub(crate) fn refresh_local_quest_board(
-    db: &mut sim_state::WorldDb,
-    gd: Option<&sim_data::GameData>,
-    pid: sim_core::PersonId,
-    loc: &str,
-    seed: u64,
-    abs_s: i64,
-) {
-    if loc.is_empty() {
-        return;
-    }
+pub(crate) fn refresh_local_quest_board(db: &mut sim_state::WorldDb, gd: Option<&sim_data::GameData>, pid: sim_core::PersonId, loc: &str, seed: u64, abs_s: i64) {
+    if loc.is_empty() { return; }
     let realm = db.people.get(pid).map_or(0, |p| p.realm_index);
-    let q_tpls = gd
-        .map(sim_story::quests::generator::templates_from_game_data)
+    let q_tpls = gd.map(sim_story::quests::generator::templates_from_game_data)
         .filter(|v| !v.is_empty())
         .unwrap_or_else(sim_story::quests::default_templates);
     let _ = sim_story::quests::refresh_place_board(db, loc, &q_tpls, realm, seed, abs_s, 3);

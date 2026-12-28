@@ -7,13 +7,14 @@
  * - `16px` Sub-bars row: Spiritual Power (with hatched reserved-Qi share) + concurrent Ward & Body shield bars
  */
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { FightPlaybackView } from "@ttd/bridge-types";
 import type { SupportedUiLocale } from "../../../l10n/ui_text.js";
 import { InlineSymbol } from "../../components/InlineSymbol.js";
 import { useActiveWindowTooltipRootKey } from "../../components/WindowTooltipPortal.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../components/use_tooltip_trigger.js";
 import { useWindowLocale } from "../../components/window_runtime.js";
+import { FighterCardView, type ExtendedFighterLookDto } from "./FighterCardView.js";
 import {
   elementIconUrl,
   realmIconUrl,
@@ -132,22 +133,11 @@ function SubBar({
   );
 }
 
-function SmallPortraitFrame({
-  side,
-  name,
-  portraitUrl,
-  defeated,
-}: {
-  readonly side: "A" | "B";
-  readonly name: string;
-  readonly portraitUrl: string;
-  readonly defeated: boolean;
+function SmallPortraitFrame({ side, name, portraitUrl, defeated }: {
+  readonly side: "A" | "B"; readonly name: string; readonly portraitUrl: string; readonly defeated: boolean;
 }) {
   return (
-    <div
-      className={`ttd-fight-small-portrait${defeated ? " ttd-fight-small-portrait--defeated" : ""}`}
-      data-testid={side === "A" ? "fight-small-portrait-a" : "fight-small-portrait-b"}
-    >
+    <div className={`ttd-fight-small-portrait${defeated ? " ttd-fight-small-portrait--defeated" : ""}`} data-testid={side === "A" ? "fight-small-portrait-a" : "fight-small-portrait-b"}>
       <img src={portraitUrl} alt={name} decoding="sync" />
     </div>
   );
@@ -165,6 +155,9 @@ function FighterHeader({
   portraitUrl,
   isLiving,
   defeated,
+  look,
+  formationLabel,
+  observedArts,
   telegraphs,
   colorblind,
   lang,
@@ -180,11 +173,15 @@ function FighterHeader({
   readonly portraitUrl?: string | null;
   readonly isLiving?: boolean;
   readonly defeated?: boolean;
+  readonly look?: ExtendedFighterLookDto | null;
+  readonly formationLabel?: string;
+  readonly observedArts?: readonly string[];
   readonly telegraphs?: SideTelegraphState | undefined;
   readonly colorblind?: boolean | undefined;
   readonly lang: SupportedUiLocale;
 }) {
   const activeTipKey = useActiveWindowTooltipRootKey();
+  const [dossierHovered, setDossierHovered] = useState(false);
   const right = side === "B";
   const rLabel = realmLabel(realmIndex, lang);
   const hasWardShield = tray.wardShieldMax > 0 || tray.wardShieldCur > 0;
@@ -306,7 +303,7 @@ function FighterHeader({
     .join(" ");
 
   const unitScrim = (
-    <div className={scrimClass} data-testid={`fight-hud-${side.toLowerCase()}`}>
+    <div className={scrimClass} style={{ position: "relative" }} data-testid={`fight-hud-${side.toLowerCase()}`}>
       <div style={{ display: "flex", alignItems: "center", flexDirection: right ? "row-reverse" : "row", gap: 7, minWidth: 0 }}>
         <span
           className="ttd-kit-crest-socket"
@@ -318,13 +315,20 @@ function FighterHeader({
         </span>
 
         <strong
+          tabIndex={0}
+          data-testid={`fight-dossier-trigger-${side.toLowerCase()}`}
           className="ttd-heading-on-wood"
+          onMouseEnter={() => setDossierHovered(true)}
+          onMouseLeave={() => setDossierHovered(false)}
+          onFocus={() => setDossierHovered(true)}
+          onBlur={() => setDossierHovered(false)}
           style={{
             color: side === "A" ? "var(--ttd-player-wood)" : "var(--ttd-foe-wood)",
             fontSize: "var(--ttd-text-body)",
             whiteSpace: "nowrap",
             overflow: "hidden",
             textOverflow: "ellipsis",
+            cursor: "help",
           }}
         >
           {name}{isPlayer ? ` ${trFight(lang, "(You)", "(Bạn)", "（己方）")}` : ""}
@@ -409,6 +413,15 @@ function FighterHeader({
           lang={lang}
         />
       )}
+
+      {dossierHovered && (
+        <FighterCardView
+          side={side} look={look ?? null} name={name} realmIndex={realmIndex} element={element}
+          portraitUrl={portraitUrl ?? null} tray={tray} qiReserveShare={qiReserveShare}
+          formationLabel={formationLabel ?? trFight(lang, "Plain Row", "Hàng Ngang", "平排阵")}
+          observedArts={observedArts ?? []} telegraphs={telegraphs} lang={lang}
+        />
+      )}
     </div>
   );
 
@@ -445,6 +458,10 @@ export interface FightVitalsRowProps {
   readonly playback?: FightPlaybackView | null;
   readonly tMs?: number;
   readonly colorblind?: boolean;
+  readonly formationLabelA?: string;
+  readonly formationLabelB?: string;
+  readonly observedArtsA?: readonly string[];
+  readonly observedArtsB?: readonly string[];
   readonly telegraphsA?: SideTelegraphState;
   readonly telegraphsB?: SideTelegraphState;
 }
@@ -484,6 +501,9 @@ export function FightVitalsRow(props: FightVitalsRowProps) {
         {...(props.sideAPortraitUrl !== undefined ? { portraitUrl: props.sideAPortraitUrl } : {})}
         {...(props.sideAIsLiving !== undefined ? { isLiving: props.sideAIsLiving } : {})}
         {...(props.sideADefeated !== undefined ? { defeated: props.sideADefeated } : {})}
+        look={(props.playback?.side_a ?? null) as ExtendedFighterLookDto | null}
+        {...(props.formationLabelA !== undefined ? { formationLabel: props.formationLabelA } : {})}
+        {...(props.observedArtsA !== undefined ? { observedArts: props.observedArtsA } : {})}
         telegraphs={teleA}
         colorblind={props.colorblind}
         lang={lang}
@@ -500,6 +520,9 @@ export function FightVitalsRow(props: FightVitalsRowProps) {
         {...(props.sideBPortraitUrl !== undefined ? { portraitUrl: props.sideBPortraitUrl } : {})}
         {...(props.sideBIsLiving !== undefined ? { isLiving: props.sideBIsLiving } : {})}
         {...(props.sideBDefeated !== undefined ? { defeated: props.sideBDefeated } : {})}
+        look={(props.playback?.side_b ?? null) as ExtendedFighterLookDto | null}
+        {...(props.formationLabelB !== undefined ? { formationLabel: props.formationLabelB } : {})}
+        {...(props.observedArtsB !== undefined ? { observedArts: props.observedArtsB } : {})}
         telegraphs={teleB}
         colorblind={props.colorblind}
         lang={lang}

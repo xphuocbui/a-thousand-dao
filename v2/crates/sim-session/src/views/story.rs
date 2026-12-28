@@ -1,5 +1,9 @@
 //! Live `QuestsState`, `NewsFeed`, `Relationships`, and `WikiIndex` builders.
 
+#[path = "story_quests_helpers.rs"]
+mod story_quests_helpers;
+#[path = "story_ties_helpers.rs"]
+mod story_ties_helpers;
 #[path = "story_wiki.rs"]
 mod story_wiki;
 
@@ -9,70 +13,12 @@ pub use story_wiki::{build_wiki_index, build_wiki_index_paged, wiki_category_cou
 use serde_json::Value;
 use sim_api::{QuestBoardSlotDto, QuestSummaryDto, QuestsView, RelationshipsView, TieRowDto};
 use sim_core::PersonId;
-use sim_data::{DataVal, GameData};
+use sim_data::GameData;
 use sim_state::{SessionState, WorldDb};
 
 use super::{json_str, len_u32, resolve_abs_season, resolve_person_id};
 
-/// Hydrates [`sim_world::ties::TiesConfig`] from `gd.npc_relationships` (`RC05-P1-51`).
-#[must_use]
-pub(crate) fn ties_config_from_gd(gd: Option<&GameData>) -> sim_world::ties::TiesConfig {
-    let mut cfg = sim_world::ties::TiesConfig::default();
-    let Some(data) = gd else {
-        return cfg;
-    };
-    let c = &data.npc_relationships.config;
-    let f = |k: &str, d: f64| c.get(k).and_then(DataVal::as_f64).unwrap_or(d);
-    let i = |k: &str, d: i64| c.get(k).and_then(DataVal::as_i64).unwrap_or(d);
-    let sub_f = |sec: &str, k: &str, d: f64| {
-        c.get(sec)
-            .and_then(|s| s.get(k))
-            .and_then(DataVal::as_f64)
-            .unwrap_or(d)
-    };
-    let sub_i = |sec: &str, k: &str, d: i64| {
-        c.get(sec)
-            .and_then(|s| s.get(k))
-            .and_then(DataVal::as_i64)
-            .unwrap_or(d)
-    };
-    cfg.pin_kin = sub_f("pin", "kin", cfg.pin_kin);
-    cfg.pin_su_do = sub_f("pin", "su_do", cfg.pin_su_do);
-    cfg.pin_ket_nghia = sub_f("pin", "ket_nghia", cfg.pin_ket_nghia);
-    cfg.pin_dao_lu = sub_f("pin", "dao_lu", cfg.pin_dao_lu);
-    cfg.pin_companion = sub_f("pin", "companion", cfg.pin_companion);
-    cfg.feud_weight = f("feud", cfg.feud_weight);
-    cfg.soft_friend = sub_f("soft", "friend", cfg.soft_friend);
-    cfg.soft_rival = sub_f("soft", "rival", cfg.soft_rival);
-    cfg.soft_enmity = sub_f("soft", "enmity", cfg.soft_enmity);
-    cfg.debt_debtor = sub_f("debt", "debtor", cfg.debt_debtor);
-    cfg.debt_creditor = sub_f("debt", "creditor", cfg.debt_creditor);
-    cfg.rate_friend = sub_i("rate", "friend", cfg.rate_friend);
-    cfg.rate_rival = sub_i("rate", "rival", cfg.rate_rival);
-    cfg.rate_enmity = sub_i("rate", "enmity", cfg.rate_enmity);
-    cfg.rate_debt = sub_i("rate", "debt", cfg.rate_debt);
-    cfg.cap_ordinary = i("cap_ordinary", cfg.cap_ordinary as i64).max(1) as usize;
-    cfg.cap_notable = i("cap_notable", cfg.cap_notable as i64).max(1) as usize;
-    cfg.soft_reserve_ordinary =
-        sub_i("soft_reserve", "ordinary", cfg.soft_reserve_ordinary as i64).max(0) as usize;
-    cfg.soft_reserve_notable =
-        sub_i("soft_reserve", "notable", cfg.soft_reserve_notable as i64).max(0) as usize;
-    cfg.met_notable_max = i("met_notable_max", cfg.met_notable_max as i64).max(0) as usize;
-    cfg.feud_threshold = i("feud_threshold", cfg.feud_threshold);
-    cfg.inherit_feud_max = i("inherit_feud_max", cfg.inherit_feud_max as i64).max(0) as usize;
-    cfg.inherit_enmity = i("inherit_enmity", cfg.inherit_enmity);
-    cfg.inherit_debt = f("inherit_debt", cfg.inherit_debt);
-    cfg.mourner_max = i("mourner_max", cfg.mourner_max as i64).max(0) as usize;
-    cfg.master_cult_pct = f("master_cult_pct", cfg.master_cult_pct);
-    cfg.daolu_cult_pct = f("daolu_cult_pct", cfg.daolu_cult_pct);
-    cfg.hook_slice_k = i("hook_slice_k", cfg.hook_slice_k as i64).max(1) as usize;
-    cfg.rival_gap = f("rival_gap", cfg.rival_gap);
-    cfg.rival_power_ratio = f("rival_power_ratio", cfg.rival_power_ratio);
-    cfg.delta_betrayal_enmity = sub_i("delta", "betrayal_enmity", cfg.delta_betrayal_enmity);
-    cfg.delta_repay_friend = sub_i("delta", "repay_friend", cfg.delta_repay_friend);
-    cfg.delta_close_fight_rival = sub_i("delta", "close_fight_rival", cfg.delta_close_fight_rival);
-    cfg
-}
+pub(crate) use story_ties_helpers::ties_config_from_gd;
 
 /// Builds live [`QuestsView`] backed by `WorldDb::quests` and `quest_boards`.
 #[must_use]
@@ -136,6 +82,10 @@ pub fn build_quests_state_for_locale(
             _ => 2,
         }
     };
+    let abs_season = resolve_abs_season(session, db);
+    let player_loc = resolve_person_id(None, session, db)
+        .and_then(|pid| db.people.get(pid))
+        .and_then(|p| p.location_id.as_deref());
     let mut quest_rows: Vec<(u8, QuestSummaryDto)> = db
         .quests
         .iter()
@@ -239,6 +189,25 @@ pub fn build_quests_state_for_locale(
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
                 .map(str::to_owned);
+            let deadline_season = rec
+                .fields
+                .get("deadline_season")
+                .or_else(|| rec.fields.get("deadline"))
+                .and_then(Value::as_i64)
+                .map(|n| n as i32);
+            let qx = story_quests_helpers::extract_quest_summary_extras(
+                &story_quests_helpers::QuestSummaryExtrasInput {
+                    fields: &rec.fields,
+                    loc_map: loc_map.as_ref(),
+                    tpl,
+                    stage_idx,
+                    target_place_id: target_place_id.as_deref(),
+                    player_loc,
+                    deadline_season,
+                    abs_season,
+                    db,
+                },
+            );
             Some((
                 status_rank(status),
                 QuestSummaryDto {
@@ -254,12 +223,7 @@ pub fn build_quests_state_for_locale(
                             _ => "0".to_owned(),
                         })
                         .unwrap_or_else(|| "0".to_owned()),
-                    deadline_season: rec
-                        .fields
-                        .get("deadline_season")
-                        .or_else(|| rec.fields.get("deadline"))
-                        .and_then(Value::as_i64)
-                        .map(|n| n as i32),
+                    deadline_season,
                     objective: loc_map
                         .as_ref()
                         .and_then(|m| m.get("objective"))
@@ -272,6 +236,18 @@ pub fn build_quests_state_for_locale(
                     progress_pct,
                     total_stages,
                     current_stage_kind,
+                    reward_lt: qx.reward_lt,
+                    renown_bonus: qx.renown_bonus,
+                    sect_contrib_bonus: qx.sect_contrib_bonus,
+                    realm_index: qx.realm_index,
+                    on_site: qx.on_site,
+                    travel_seasons: qx.travel_seasons,
+                    later_stages: qx.later_stages,
+                    chain_id: qx.chain_id,
+                    last_event: qx.last_event,
+                    budget_left: qx.budget_left,
+                    items_left: qx.items_left,
+                    timeout_left: qx.timeout_left,
                 },
             ))
         })
@@ -280,10 +256,6 @@ pub fn build_quests_state_for_locale(
     let active_quests: Vec<QuestSummaryDto> = quest_rows.into_iter().map(|(_, q)| q).collect();
 
     let mut board_offers = Vec::new();
-    // RC15-5C-35: resolve the player's location once for both offer loops.
-    let player_loc = resolve_person_id(None, session, db)
-        .and_then(|pid| db.people.get(pid))
-        .and_then(|p| p.location_id.as_deref());
     // Surface player-owned `"offered"` quests ("Ask for Work") into `board_offers` (`RC505-P0-25`).
     for (qid, rec) in db.quests.iter() {
         let status = rec.fields.get("status").and_then(Value::as_str);
@@ -351,6 +323,15 @@ pub fn build_quests_state_for_locale(
             (Some(_), None) => false,
             (None, _) => true,
         };
+        let bx = story_quests_helpers::extract_board_slot_extras(
+            None,
+            Some(&rec.fields),
+            loc_map.as_ref(),
+            tpl,
+            offer_place_id,
+            player_loc,
+            db,
+        );
         board_offers.push(QuestBoardSlotDto {
             board_id,
             offer_id: qid.clone(),
@@ -359,6 +340,20 @@ pub fn build_quests_state_for_locale(
             reward_lt,
             board_name,
             is_local,
+            deadline_season: bx.deadline_season,
+            travel_seasons: bx.travel_seasons,
+            realm_index: bx.realm_index,
+            source_fact: bx.source_fact,
+            stake_text: bx.stake_text,
+            offer_text: bx.offer_text,
+            adversary_name: bx.adversary_name,
+            stage1_detail: bx.stage1_detail,
+            later_stages: bx.later_stages,
+            world_outcomes: bx.world_outcomes,
+            lasting_gain_notice: bx.lasting_gain_notice,
+            budget_breakdown: bx.budget_breakdown,
+            renown_bonus: bx.renown_bonus,
+            sect_contrib_bonus: bx.sect_contrib_bonus,
         });
     }
     for (bid, board) in db.quest_boards.iter() {
@@ -399,6 +394,15 @@ pub fn build_quests_state_for_locale(
                 .or_else(|| slot.get("budget").and_then(|b| b.get("B")))
                 .and_then(Value::as_f64)
                 .unwrap_or(0.0);
+            let bx = story_quests_helpers::extract_board_slot_extras(
+                Some(slot),
+                None,
+                loc_slot.as_ref(),
+                tpl,
+                Some(bid.as_str()),
+                player_loc,
+                db,
+            );
             board_offers.push(QuestBoardSlotDto {
                 board_id: bid.clone(),
                 offer_id: json_str(Some(slot), "id").unwrap_or_else(|| format!("{bid}:{idx}")),
@@ -407,17 +411,48 @@ pub fn build_quests_state_for_locale(
                 reward_lt,
                 board_name: board_name.clone(),
                 is_local,
+                deadline_season: bx.deadline_season,
+                travel_seasons: bx.travel_seasons,
+                realm_index: bx.realm_index,
+                source_fact: bx.source_fact,
+                stake_text: bx.stake_text,
+                offer_text: bx.offer_text,
+                adversary_name: bx.adversary_name,
+                stage1_detail: bx.stage1_detail,
+                later_stages: bx.later_stages,
+                world_outcomes: bx.world_outcomes,
+                lasting_gain_notice: bx.lasting_gain_notice,
+                budget_breakdown: bx.budget_breakdown,
+                renown_bonus: bx.renown_bonus,
+                sect_contrib_bonus: bx.sect_contrib_bonus,
             });
         }
     }
+    let declined_offers: std::collections::BTreeSet<&str> = resolve_person_id(None, session, db)
+        .and_then(|pid| db.people.get(pid))
+        .and_then(|p| p.extras.get("declined_quest_offers"))
+        .and_then(Value::as_array)
+        .map(|arr| arr.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
     // IC-W15-M4-06: one row per `(board_id, offer_id)` (offered quests may also sit on a board).
     let mut seen_offers: std::collections::BTreeSet<(String, String)> =
         std::collections::BTreeSet::new();
-    board_offers.retain(|o| seen_offers.insert((o.board_id.clone(), o.offer_id.clone())));
+    board_offers.retain(|o| {
+        !declined_offers.contains(o.offer_id.as_str())
+            && seen_offers.insert((o.board_id.clone(), o.offer_id.clone()))
+    });
+
+    let stories = story_quests_helpers::collect_quest_stories(session, db);
+    let rumor_leads = story_quests_helpers::collect_rumor_leads(session, db, lang);
+    let (gain_total_w, gain_cap_w) = story_quests_helpers::resolve_quest_gain_caps(session, db, gd);
 
     QuestsView {
         active_quests,
         board_offers,
+        stories: Some(stories),
+        rumor_leads: Some(rumor_leads),
+        gain_total_w: Some(gain_total_w),
+        gain_cap_w: Some(gain_cap_w),
     }
 }
 
@@ -458,6 +493,10 @@ pub fn build_relationships_with_data(
             soft_cap: tcfg.soft_reserve_ordinary as u32,
             ties: Vec::new(),
             person_name: String::new(),
+            outside_cap: Some(0),
+            next_evict: None,
+            met: Some(Vec::new()),
+            adoptable_child_candidates: Some(Vec::new()),
         };
     };
     let subject_person = db.people.get(pid);
@@ -472,6 +511,9 @@ pub fn build_relationships_with_data(
     let self_id = pid.to_string();
     let mut pinned_count = 0_u32;
     let mut soft_count = 0_u32;
+    let mut outside_cap_count = 0_u32;
+    let mut outside_cap_ids = std::collections::BTreeSet::new();
+    let mut tied_partner_ids = std::collections::BTreeSet::new();
     let mut ties = Vec::new();
     const PIN_PRIORITY: &[&str] = &["dao_lu", "spouse", "su_do", "ket_nghia", "kin", "companion"];
     for &tid in db.ties_by_person(pid) {
@@ -495,6 +537,12 @@ pub fn build_relationships_with_data(
                 })
         });
         let pinned = sim_world::ties::is_pinned(tie);
+        let is_outside = story_ties_helpers::is_tie_outside_cap_for(tie, &self_id);
+        if is_outside {
+            outside_cap_count = outside_cap_count.saturating_add(1);
+            outside_cap_ids.insert(tie.id.clone());
+        }
+        tied_partner_ids.insert(other_id.clone());
         if pinned {
             pinned_count = pinned_count.saturating_add(1);
         } else {
@@ -614,6 +662,22 @@ pub fn build_relationships_with_data(
                 .filter(|k| m.get(**k).is_some_and(super::is_pin_entry_active))
                 .count()
         });
+        let gh = story_ties_helpers::compute_tie_giang_ho(&story_ties_helpers::TieGiangHoInput {
+            tie,
+            subject_id: &self_id,
+            subject: subject_person,
+            other_id,
+            other,
+            category,
+            pinned,
+            is_disciple,
+            colocated,
+            self_feud,
+            tcfg: &tcfg,
+            abs_season,
+            db,
+            gd,
+        });
         ties.push(TieRowDto {
             tie_id: tie.id.clone(),
             target_id: other_id.clone(),
@@ -637,6 +701,25 @@ pub fn build_relationships_with_data(
             colocated,
             sex,
             portrait_path,
+            direction: gh.direction,
+            inherited: gh.inherited,
+            cause: gh.cause,
+            place_id: gh.place_id,
+            place_name: gh.place_name,
+            daolu_cult_pct: gh.daolu_cult_pct,
+            can_protect: gh.can_protect,
+            protector_active: gh.protector_active,
+            travel_guard_active: gh.travel_guard_active,
+            in_player_region: gh.in_player_region,
+            vendetta_cooldown_left: gh.vendetta_cooldown_left,
+            alarm_protected: gh.alarm_protected,
+            errand_eligible: gh.errand_eligible,
+            errand_cost_lt: gh.errand_cost_lt,
+            errand_cooldown_left: gh.errand_cooldown_left,
+            can_call_help: gh.can_call_help,
+            favour_owed: gh.favour_owed,
+            help_cooldown_left: gh.help_cooldown_left,
+            p_help: gh.p_help,
         });
     }
     // Unpinned ties conflict once every pin slot is taken (`IC-W15-M4-06`).
@@ -646,6 +729,17 @@ pub fn build_relationships_with_data(
         }
     }
     let soft_cap = sim_world::ties::soft_limit(&tcfg, db, pid) as u32;
+    let next_evict = story_ties_helpers::compute_next_evict(&ties, &outside_cap_ids);
+    let met = story_ties_helpers::collect_met_acquaintances(
+        &self_id,
+        subject_person,
+        &tied_partner_ids,
+        session,
+        db,
+        gd,
+    );
+    let adoptable_child_candidates =
+        story_ties_helpers::collect_adoptable_candidates(&self_id, pid, db);
 
     RelationshipsView {
         person_id: self_id,
@@ -655,5 +749,9 @@ pub fn build_relationships_with_data(
         soft_cap,
         ties,
         person_name,
+        outside_cap: Some(outside_cap_count),
+        next_evict,
+        met: Some(met),
+        adoptable_child_candidates: Some(adoptable_child_candidates),
     }
 }

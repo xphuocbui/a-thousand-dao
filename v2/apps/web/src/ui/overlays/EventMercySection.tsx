@@ -16,6 +16,10 @@ type MercyPayload = Extract<PendingModalPayload, { readonly kind: "mercy" }>;
 export interface EventMercySectionProps {
   readonly payload: MercyPayload;
   readonly opponentPortraitUrl: string;
+  readonly onPortraitError?: () => void;
+  readonly opponentSectName?: string | null;
+  readonly opponentCloseTiesCount?: number;
+  readonly postFightEffects?: readonly string[];
   readonly lang: UiLang;
   readonly busy: boolean;
   readonly onChoose: (opt: string) => void;
@@ -101,10 +105,27 @@ const KEYCAP_STYLE: CSSProperties = {
 export function EventMercySection({
   payload,
   opponentPortraitUrl,
+  onPortraitError,
+  opponentSectName = null,
+  opponentCloseTiesCount = 0,
+  postFightEffects = [],
   lang,
   busy,
   onChoose,
 }: EventMercySectionProps) {
+  const sectSuffix =
+    opponentSectName !== null && opponentSectName.length > 0
+      ? uiText(lang, ` (${opponentSectName})`, ` (${opponentSectName})`, `（${opponentSectName}）`)
+      : "";
+  const tiesNote =
+    opponentCloseTiesCount > 0
+      ? uiText(
+          lang,
+          ` · ${opponentCloseTiesCount} close tie${opponentCloseTiesCount === 1 ? "" : "s"} may seek vengeance`,
+          ` · ${opponentCloseTiesCount} thân hữu có thể kết huyết thù`,
+          ` · ${opponentCloseTiesCount} 位亲友可能结下血仇`,
+        )
+      : uiText(lang, " · Blood-feud risk", " · Nguy cơ huyết thù", " · 恐招致同门血仇");
   return (
     <section
       style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", gap: 10 }}
@@ -116,6 +137,7 @@ export function EventMercySection({
           <img
             src={opponentPortraitUrl}
             alt={payload.opponent_name}
+            onError={onPortraitError}
             style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", borderRadius: "50%", display: "block" }}
           />
         </span>
@@ -133,6 +155,22 @@ export function EventMercySection({
           </div>
         </div>
       </div>
+
+      {/* Post-fight CheckLine & EffectLines inset */}
+      {postFightEffects.length > 0 && (
+        <div
+          data-testid="mercy-effect-lines"
+          style={{
+            padding: "6px 10px", borderRadius: 2, border: "1px solid var(--ttd-parchment-border)",
+            backgroundColor: "var(--ttd-parchment-well)", fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-dark)",
+            display: "flex", flexDirection: "column", gap: 3,
+          }}
+        >
+          {postFightEffects.map((line, i) => (
+            <div key={i}>{line}</div>
+          ))}
+        </div>
+      )}
 
       {/* Cinnabar-framed MercyPrompt card */}
       <div style={MERCY_PROMPT_CARD_STYLE} data-testid="mercy-prompt-card">
@@ -191,9 +229,9 @@ export function EventMercySection({
                 <span>
                   {uiText(
                     lang,
-                    `Spare${spareTag}: Preserves karma & restrains sect vendettas`,
-                    `Tha Mạng${spareTag}: Giữ nhân quả & tránh kết oán tông môn`,
-                    `饶命${spareTag}：积攒善缘，避免结下宗门血仇`,
+                    `Spare${spareTag}: Preserves karma & restrains sect vendettas${sectSuffix}`,
+                    `Tha Mạng${spareTag}: Giữ nhân quả & tránh kết oán tông môn${sectSuffix}`,
+                    `饶命${spareTag}：积攒善缘，避免结下宗门血仇${sectSuffix}`,
                   )}
                 </span>
               </span>
@@ -215,9 +253,9 @@ export function EventMercySection({
                 <span>
                   {uiText(
                     lang,
-                    `Execute${executeTag}: Ends the rival permanently · Blood-feud risk`,
-                    `Trảm Sát${executeTag}: Diệt trừ hậu họa · Nguy cơ huyết thù`,
-                    `格杀${executeTag}：永绝后患 · 恐招致同门血仇`,
+                    `Execute${executeTag}: Ends the rival permanently${sectSuffix}${tiesNote}`,
+                    `Trảm Sát${executeTag}: Diệt trừ hậu họa${sectSuffix}${tiesNote}`,
+                    `格杀${executeTag}：永绝后患${sectSuffix}${tiesNote}`,
                   )}
                 </span>
               </span>

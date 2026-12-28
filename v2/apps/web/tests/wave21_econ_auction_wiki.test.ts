@@ -141,7 +141,7 @@ describe("Wave 21 w21-11 — Economy, Auction & Wiki P0/P1/P2 Polish", () => {
     assert.ok(stageSrc.includes("AUCTION_DISABLED_CONTROL_STYLE"));
     assert.ok(metaSrc.includes("Fmt: 1,000") && metaSrc.includes("Fmt: Graded"), "Stone toggle must be explicitly labeled");
     assert.ok(manifestSrc.includes("isDupName"), "Duplicate lot names must be disambiguated");
-    assert.ok(manifestSrc.includes("createTooltipTriggerProps"), "Lot rows must wire rich tooltip triggers");
+    assert.ok(manifestSrc.includes("createItemCardTooltipTriggerProps"), "Lot rows must wire rich tooltip triggers");
     assert.ok(manifestSrc.includes("InlineSymbol"), "Manifest star toggle must use <InlineSymbol>");
     assert.ok(!floorSrc.includes("not yet emitted"), "Rival bidders pane must not leak DTO message");
 
@@ -175,7 +175,7 @@ describe("Wave 21 w21-11 — Economy, Auction & Wiki P0/P1/P2 Polish", () => {
     assert.ok(ecoLedger.includes('data-testid="economy-filter-instock"'), "Must expose working In Stock Only filter");
     assert.ok(ecoLedger.includes('data-testid="economy-filter-scarcity"'), "Must expose working High Scarcity filter");
     assert.ok(ecoLedger.includes('data-testid="economy-filter-crafts"'), "Must expose working Crafts filter");
-    assert.ok(!ecoLedger.includes("Specialties Only"), "Dead disabled Specialties Only button must be removed");
+    assert.ok(ecoLedger.includes('data-testid="economy-filter-specialties"'), "Must expose working Specialties Only filter");
     assert.ok(ecoLedger.includes('decoding="sync"') && ecoLedger.includes("onError="), "Trade-good icons must sync-decode with fallback");
     assert.ok(ecoDossier.includes('data-testid="economy-good-regional-table"'), "Dossier must render per-good regional table");
     assert.ok(ecoDossier.includes('decoding="sync"') && ecoDossier.includes("onError="));

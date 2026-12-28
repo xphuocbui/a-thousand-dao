@@ -1,14 +1,15 @@
 /**
  * V1-cloned 3-row sticky filter header for Character Finder (`W21-12-01`, `W21-12-12`):
- * Row 1 full-width search + Living Only CapsuleSwitch, Row 2 dark-rosewood selects +
- * Watched + `1–50 of N`, Row 3 3 backed Quick Preset Chips with verified painted icons.
+ * Row 1 full-width search + Living Only CapsuleSwitch, Row 2 dark-rosewood selects (Realm,
+ * Sect, Trait, Sort) + Active Drama toggle + Watched + `1–50 of N`, Row 3 4 backed Quick
+ * Preset Chips (`top_titans`, `rising_prodigies`, `in_active_drama`, `free_agents`).
  */
 
 import type { CSSProperties, ReactNode } from "react";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import { uiText, type UiLang } from "../../components/index.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
-import type { FinderPresetId, FinderSortMode } from "./finder_helpers.js";
+import { FINDER_TRAIT_FILTERS, type FinderPresetId, type FinderSortMode } from "./finder_helpers.js";
 
 export interface FinderHeaderProps {
   readonly lang: UiLang;
@@ -20,6 +21,10 @@ export interface FinderHeaderProps {
   readonly sectFilter: string;
   readonly onSectChange: (next: string) => void;
   readonly sectOptions: readonly (readonly [string, string])[];
+  readonly traitFilter: string;
+  readonly onTraitChange: (next: string) => void;
+  readonly dramaOnly: boolean;
+  readonly onToggleDramaOnly: () => void;
   readonly sortMode: FinderSortMode;
   readonly onSortChange: (next: FinderSortMode) => void;
   readonly activePreset: FinderPresetId | null;
@@ -75,6 +80,16 @@ const PRESET_CHIPS: readonly {
     iconUrl: "/assets/icons/ui/badge_cat_realm.png",
   },
   {
+    id: "in_active_drama",
+    en: "In Active Drama",
+    vi: "Đang Trong Biến Cố",
+    zh: "风云人物",
+    tipEn: "Filter living cultivators currently entangled in an active arc, milestone, or rivalry.",
+    tipVi: "Lọc các tu sĩ còn sống đang vướng vào cơ duyên, tuyến truyện hoặc ân oán.",
+    tipZh: "筛选正处于剧情弧光、里程碑或恩怨风波中的在世修士。",
+    iconUrl: "/assets/icons/ui/badge_cat_duel.png",
+  },
+  {
     id: "free_agents",
     en: "Rogue Cultivators",
     vi: "Tán Tu",
@@ -88,8 +103,8 @@ const PRESET_CHIPS: readonly {
 
 export function FinderHeader({
   lang, searchSlot, aliveToggleSlot, watchedToggleSlot, realmFilter, onRealmChange,
-  sectFilter, onSectChange, sectOptions, sortMode, onSortChange,
-  activePreset, onSelectPreset, rangeStart, rangeEnd, total, loading, foldedQuery,
+  sectFilter, onSectChange, sectOptions, traitFilter, onTraitChange, dramaOnly, onToggleDramaOnly,
+  sortMode, onSortChange, activePreset, onSelectPreset, rangeStart, rangeEnd, total, loading, foldedQuery,
 }: FinderHeaderProps) {
   return (
     <section style={HEADER_BOX_STYLE}>
@@ -112,7 +127,7 @@ export function FinderHeader({
           aria-label={uiText(lang, "Filter by realm", "Lọc theo cảnh giới", "按境界筛选")}
           value={realmFilter === null ? "all" : String(realmFilter)}
           onChange={(ev) => { onRealmChange(ev.currentTarget.value === "all" ? null : Number.parseInt(ev.currentTarget.value, 10)); playUiCue("tab_switch"); }}
-          style={{ ...WOOD_SELECT_STYLE, minWidth: 118 }}
+          style={{ ...WOOD_SELECT_STYLE, minWidth: 112 }}
           data-testid="finder-realm-select"
         >
           <option value="all">{uiText(lang, "All Realms", "Mọi Cảnh Giới", "全部境界")}</option>
@@ -127,12 +142,24 @@ export function FinderHeader({
           aria-label={uiText(lang, "Filter by sect", "Lọc theo tông môn", "按宗门筛选")}
           value={sectFilter}
           onChange={(ev) => { onSectChange(ev.currentTarget.value); playUiCue("tab_switch"); }}
-          style={{ ...WOOD_SELECT_STYLE, minWidth: 132, maxWidth: 210 }}
+          style={{ ...WOOD_SELECT_STYLE, minWidth: 124, maxWidth: 196 }}
           data-testid="finder-sect-select"
         >
           <option value="all">{uiText(lang, "All Sects", "Mọi Tông Môn", "全部宗门")}</option>
           <option value="__rogue__">{uiText(lang, "Rogue Cultivators", "Tán Tu", "散修")}</option>
           {sectOptions.map(([sid, sname]) => <option key={sid} value={sid}>{sname}</option>)}
+        </select>
+
+        <select
+          aria-label={uiText(lang, "Filter by trait", "Lọc theo tính cách", "按性格筛选")}
+          value={traitFilter}
+          onChange={(ev) => { onTraitChange(ev.currentTarget.value); playUiCue("tab_switch"); }}
+          style={{ ...WOOD_SELECT_STYLE, minWidth: 116 }}
+          data-testid="finder-trait-select"
+        >
+          {FINDER_TRAIT_FILTERS.map((tr) => (
+            <option key={tr.id || "any"} value={tr.id}>{uiText(lang, tr.en, tr.vi, tr.zh)}</option>
+          ))}
         </select>
 
         <select
@@ -143,10 +170,31 @@ export function FinderHeader({
           data-testid="finder-sort-select"
         >
           <option value="rating">{uiText(lang, "Sort: Realm & Power", "Xếp: Cảnh & Lực", "排序：境界与战力")}</option>
-          <option value="rising">{uiText(lang, "Sort: Rising Fastest", "Xếp: Tăng Nhanh Nhất", "排序：崛起最快")}</option>
+          <option value="rising">{uiText(lang, "Sort: Momentum", "Xếp: Đà Tiến", "排序：势头")}</option>
           <option value="age">{uiText(lang, "Sort: Age", "Xếp: Tuổi", "排序：年龄")}</option>
+          <option value="memories">{uiText(lang, "Sort: Memories", "Xếp: Ký Ức", "排序：记忆")}</option>
           <option value="name">{uiText(lang, "Sort: Name", "Xếp: Tên", "排序：姓名")}</option>
         </select>
+
+        <button
+          type="button"
+          className={dramaOnly ? "ttd-v1-tab ttd-v1-tab-active" : "ttd-v1-tab"}
+          style={{ minHeight: 28, padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }}
+          aria-pressed={dramaOnly}
+          data-testid="finder-drama-toggle"
+          onClick={() => { onToggleDramaOnly(); playUiCue("tab_switch"); }}
+          {...createTooltipTriggerProps<HTMLButtonElement>({
+            entityKey: "ui:finder:drama_toggle",
+            inlineFallback: buildInlineTooltip(
+              "ui:finder:drama_toggle",
+              uiText(lang, "Active Drama", "Biến Cố", "风波事件"),
+              uiText(lang, "Show only living cultivators with an active story arc or milestone.", "Chỉ hiện tu sĩ còn sống đang có tuyến truyện hoặc cột mốc.", "仅显示拥有活跃剧情弧光或里程碑的在世修士。"),
+            ),
+          })}
+        >
+          <img src="/assets/icons/ui/badge_cat_duel.png" alt="" aria-hidden="true" width={13} height={13} decoding="sync" style={{ objectFit: "contain" }} />
+          {uiText(lang, "Active Drama", "Biến Cố", "风波")}
+        </button>
 
         {watchedToggleSlot}
 

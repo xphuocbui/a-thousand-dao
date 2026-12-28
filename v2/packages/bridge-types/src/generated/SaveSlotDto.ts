@@ -36,4 +36,20 @@ schema_version: number,
 /**
  * True for rotating autosave slots.
  */
-is_autosave: boolean, };
+is_autosave: boolean, 
+/**
+ * Saved playthrough mode (`"continue"`, `"one_life"`, `"observer"`, `"sandbox"`).
+ */
+playthrough_mode?: string | null, 
+/**
+ * True when sandbox mode was active or latched in this save.
+ */
+sandbox_mode?: boolean | null, 
+/**
+ * Saved player realm index (`0..=4`) when embodied.
+ */
+realm_index?: number | null, 
+/**
+ * Saved player cultivation stage (`0..=3`) when embodied.
+ */
+stage?: number | null, };

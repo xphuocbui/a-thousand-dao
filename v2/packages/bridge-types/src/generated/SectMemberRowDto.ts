@@ -3,28 +3,4 @@
 /**
  * Member row inside a sect roster.
  */
-export type SectMemberRowDto = { 
-/**
- * Person ID.
- */
-person_id: string, 
-/**
- * Display name.
- */
-name: string, 
-/**
- * Sect rank token.
- */
-rank: string, 
-/**
- * Realm index (`0..=4`).
- */
-realm_index: number, 
-/**
- * Level.
- */
-level: number, 
-/**
- * Age in years.
- */
-age: number, };
+export type SectMemberRowDto = { person_id: string, name: string, rank: string, realm_index: number, level: number, age: number, attitude?: number | null, contribution?: number | null, portrait_path?: string | null, };

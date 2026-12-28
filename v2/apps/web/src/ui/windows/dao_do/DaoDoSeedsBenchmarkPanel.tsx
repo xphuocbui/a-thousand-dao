@@ -226,7 +226,31 @@ export function DaoDoBenchmarkPanel({
   onClose,
 }: DaoDoBenchmarkPanelProps) {
   const l10n = getWindowL10n();
-  const bucket = result?.overall ?? null;
+  const buckets: ReadonlyArray<{ readonly key: string; readonly title: string; readonly bucket: DaoBenchmarkBucket }> = (() => {
+    const out: Array<{ key: string; title: string; bucket: DaoBenchmarkBucket }> = [];
+    if (result?.typical) {
+      out.push({
+        key: "typical",
+        title: trUiText(locale, "Typical Realm Foe", "Địch Cùng Cảnh Giới (Phổ Thông)", "同阶典型对手", l10n),
+        bucket: result.typical,
+      });
+    }
+    if (result?.topEnd) {
+      out.push({
+        key: "top_end",
+        title: trUiText(locale, "Top-End Realm Foe", "Địch Cùng Cảnh Giới (Đỉnh Cấp)", "同阶顶尖对手", l10n),
+        bucket: result.topEnd,
+      });
+    }
+    if (out.length === 0 && result?.overall) {
+      out.push({
+        key: "overall",
+        title: trUiText(locale, "Live Practice Benchmark", "Thực Chiến Chuẩn", "实战基准评测", l10n),
+        bucket: result.overall,
+      });
+    }
+    return out;
+  })();
 
   return (
     <aside
@@ -260,26 +284,30 @@ export function DaoDoBenchmarkPanel({
           </div>
         )}
 
-        {!running && bucket !== null && (
-          <div className="dao-card" data-testid="dao-benchmark-stats">
-            <div style={{ fontWeight: 700, color: "var(--ttd-gold-text)", marginBottom: 4 }}>
-              {trUiText(locale, "Live Practice Benchmark", "Thực Chiến Chuẩn", "实战基准评测", l10n)} ({bucket.samples})
-            </div>
-            <div style={{ color: "var(--ttd-amber-wood)", fontVariantNumeric: "tabular-nums" }}>
-              {trUiText(locale, "Win", "Thắng", "胜", l10n)} {bucket.winPct.toFixed(1)}% ·{" "}
-              {trUiText(locale, "Draw", "Hòa", "平", l10n)} {bucket.drawPct.toFixed(1)}%
-              {bucket.flights > 0
-                ? ` · ${trUiText(locale, "Flight", "Độn tẩu", "遁走", l10n)} ${bucket.flightPct.toFixed(1)}%`
-                : ""}{" "}
-              · {trUiText(locale, "Score", "Điểm", "综合", l10n)} {bucket.scorePct.toFixed(1)}% ± {bucket.ciHalfPct.toFixed(1)}% (95% CI)
-            </div>
-            <div className="dao-muted" style={{ marginTop: 3, fontVariantNumeric: "tabular-nums" }}>
-              {bucket.wins}W / {bucket.draws}D{bucket.flights > 0 ? ` / ${bucket.flights}F` : ""} / {bucket.losses}L ·{" "}
-              {trUiText(locale, "Median", "Trung vị", "中位时长", l10n)} {bucket.medianSec.toFixed(1)}s · OOM {bucket.oomPct.toFixed(1)}%
-            </div>
+        {!running && buckets.length > 0 && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }} data-testid="dao-benchmark-stats">
+            {buckets.map(({ key, title, bucket }) => (
+              <div key={key} className="dao-card" data-testid={`dao-benchmark-bucket-${key}`}>
+                <div style={{ fontWeight: 700, color: "var(--ttd-gold-text)", marginBottom: 4 }}>
+                  {title} ({bucket.samples})
+                </div>
+                <div style={{ color: "var(--ttd-amber-wood)", fontVariantNumeric: "tabular-nums" }}>
+                  {trUiText(locale, "Win", "Thắng", "胜", l10n)} {bucket.winPct.toFixed(1)}% ·{" "}
+                  {trUiText(locale, "Draw", "Hòa", "平", l10n)} {bucket.drawPct.toFixed(1)}%
+                  {bucket.flights > 0
+                    ? ` · ${trUiText(locale, "Flight", "Độn tẩu", "遁走", l10n)} ${bucket.flightPct.toFixed(1)}%`
+                    : ""}{" "}
+                  · {trUiText(locale, "Score", "Điểm", "综合", l10n)} {bucket.scorePct.toFixed(1)}% ± {bucket.ciHalfPct.toFixed(1)}% (95% CI)
+                </div>
+                <div className="dao-muted" style={{ marginTop: 3, fontVariantNumeric: "tabular-nums" }}>
+                  {bucket.wins}W / {bucket.draws}D{bucket.flights > 0 ? ` / ${bucket.flights}F` : ""} / {bucket.losses}L ·{" "}
+                  {trUiText(locale, "Median", "Trung vị", "中位时长", l10n)} {bucket.medianSec.toFixed(1)}s · OOM {bucket.oomPct.toFixed(1)}%
+                </div>
+              </div>
+            ))}
             {result !== null && result.failedBouts > 0 && (
               <div
-                style={{ marginTop: 4, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-cinnabar-light)" }}
+                style={{ marginTop: 2, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-cinnabar-light)" }}
                 data-testid="dao-benchmark-failed-bouts"
               >
                 {trUiText(
@@ -294,12 +322,12 @@ export function DaoDoBenchmarkPanel({
           </div>
         )}
 
-        <div className="dao-muted">
+        <div className="dao-muted" data-testid="dao-benchmark-exclude-note">
           {trUiText(
             locale,
-            "Live arena benchmark series against deterministic sparring opponents.",
-            "Chuỗi đấu thử nghiệm trực tiếp với các đối thủ cố định.",
-            "针对固定演武对手的实时擂台评测系列。",
+            "Pure-arena benchmark (exclude_consumables: consumables & talismans excluded; matches Power Rankings).",
+            "Đánh giá thuần lôi đài (exclude_consumables: không tính đan dược & phù lục; đồng bộ Bảng Xếp Hạng).",
+            "纯擂台基准评测（exclude_consumables：不含消耗品与符箓；与战力榜口径一致）。",
             l10n,
           )}
         </div>

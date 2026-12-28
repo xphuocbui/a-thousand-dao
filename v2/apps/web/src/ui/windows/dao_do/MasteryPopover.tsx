@@ -1,14 +1,22 @@
 /**
- * Cluster Mastery popover allowing inspection and live `DaoApplyMastery` /
- * `DaoUnallocateMastery` commands across all 19 mastery groups.
+ * Cluster Mastery popover mirroring v1 `dao_do_screen.gd:2964-3233`:
+ * - Staging (`Select` / `Staged` / `Clear` / `Apply`) before committing mastery choices
+ * - Displays `cluster_amp_pct` amplification line & formatted option modifiers
+ * - Shows `disable_reason` on unavailable / globally-taken options
+ * - 2-step inline `Unallocate Mastery` confirm with Spirit Stones (`cost LT`) vs `Tẩy Mạch Đan`
+ *
+ * Strictly zero raw color literals, zero unsafe casts, LF only.
  */
 
 import { useEffect, useState } from "react";
 import type { DaoMasterySlotDto } from "@ttd/bridge-types";
 import { trUiText } from "../../../l10n/ui_text.js";
+import { InlineSymbol } from "../../components/InlineSymbol.js";
 import { humanizeSlug } from "../../components/panel_styles.js";
 import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
 import { useFullScreenEscUnwind } from "../fight/escape_guard.js";
+import { formatScaledModLine } from "./dao_card_format.js";
+import { resolveMasteryReallocateCostLt } from "./dao_catalog_extras.js";
 import type { DaoUiCatalogs, MasteryGroupMeta } from "./dao_data_client.js";
 
 function formatMasteryOptionLabel(
@@ -31,10 +39,14 @@ export interface MasteryPopoverProps {
   readonly catalogs: DaoUiCatalogs;
   readonly slot: DaoMasterySlotDto | null;
   readonly allMasteries: readonly DaoMasterySlotDto[];
+  readonly totalPoints?: number;
+  readonly stagedMasteryId?: string | null;
+  readonly respecPills?: number;
   readonly busy: boolean;
   readonly readOnly?: boolean;
+  readonly onStageMastery?: (clusterId: number, masteryId: string | null) => void;
   readonly onApply: (clusterId: number, masteryId: string) => void;
-  readonly onUnallocate: (clusterId: number) => void;
+  readonly onUnallocate: (clusterId: number, payWithPill?: boolean) => void;
   readonly onClose: () => void;
 }
 
@@ -43,8 +55,12 @@ export function MasteryPopover({
   catalogs,
   slot,
   allMasteries,
+  totalPoints = 0,
+  stagedMasteryId = null,
+  respecPills = 0,
   busy,
   readOnly = false,
+  onStageMastery,
   onApply,
   onUnallocate,
   onClose,
@@ -56,18 +72,36 @@ export function MasteryPopover({
       ? slot.group_id
       : (catalogs.masteryGroups[0]?.id ?? "fire_offense");
   const [selectedGroupId, setSelectedGroupId] = useState(defaultGroupId);
+  const [localStagedId, setLocalStagedId] = useState<string | null>(stagedMasteryId);
+  const [armedUnalloc, setArmedUnalloc] = useState(false);
 
   useEffect(() => {
     setSelectedGroupId(defaultGroupId);
-  }, [clusterId, defaultGroupId]);
+    setLocalStagedId(stagedMasteryId);
+    setArmedUnalloc(false);
+  }, [clusterId, defaultGroupId, stagedMasteryId]);
 
   useFullScreenEscUnwind(() => {
+    if (armedUnalloc) {
+      setArmedUnalloc(false);
+      return true;
+    }
     onClose();
     return true;
   });
 
   const activeGroup: MasteryGroupMeta | undefined =
     catalogs.masteryGroupById.get(selectedGroupId) ?? catalogs.masteryGroups[0];
+  const groupTitle =
+    activeGroup?.name ??
+    (activeGroup ? catalogs.extras?.masteryMeta.groupNameById.get(activeGroup.id) : undefined) ??
+    humanizeSlug(activeGroup?.id ?? "");
+  const allowReallocate = catalogs.extras?.masteryMeta.allowReallocate ?? true;
+  const reallocateCostLt = resolveMasteryReallocateCostLt(
+    catalogs.extras?.masteryMeta.reallocateCostLtByRealm,
+    totalPoints,
+  );
+
   const clusterLocked =
     readOnly ||
     slot === null ||
@@ -81,6 +115,11 @@ export function MasteryPopover({
     }
   }
 
+  const setStaged = (mid: string | null): void => {
+    setLocalStagedId(mid);
+    onStageMastery?.(clusterId, mid);
+  };
+
   return (
     <div
       className="dao-popover"
@@ -89,26 +128,29 @@ export function MasteryPopover({
       data-testid="dao-mastery-popover"
     >
       <div className="dao-popover-head">
-        <div>
-          <strong style={{ color: "var(--ttd-brass)", fontFamily: "var(--ttd-font-heading)" }}>
-            {trUiText(locale, "Cluster Mastery", "Tinh Thông Cụm", "星簇精通", l10n)} #{clusterId}
-          </strong>
-          <div className="dao-muted">
-            {slot !== null
-              ? (() => {
-                  const activeLabel =
-                    slot.active_mastery_id !== null
-                      ? formatMasteryOptionLabel(catalogs, slot.group_id, slot.active_mastery_id)
-                      : null;
-                  return trUiText(
-                    locale,
-                    `Open nodes: ${slot.open_nodes_in_cluster} · Active: ${activeLabel ?? "none"}`,
-                    `Nút đã mở: ${slot.open_nodes_in_cluster} · Đang chọn: ${activeLabel ?? "không"}`,
-                    `已解锁节点：${slot.open_nodes_in_cluster} · 当前：${activeLabel ?? "无"}`,
-                    l10n,
-                  );
-                })()
-              : trUiText(locale, "Browse all 19 Mastery groups", "Duyệt 19 nhóm Tinh Thông", "浏览全部 19 组精通", l10n)}
+        <div className="dao-row" style={{ gap: 7, flexWrap: "nowrap" }}>
+          <InlineSymbol id="badge_star_dao" size={18} />
+          <div>
+            <strong style={{ color: "var(--ttd-brass-bright)", fontFamily: "var(--ttd-font-heading)" }}>
+              {groupTitle || `${trUiText(locale, "Cluster Mastery", "Tinh Thông Cụm", "星簇精通", l10n)} #${clusterId}`}
+            </strong>
+            <div className="dao-muted">
+              {slot !== null
+                ? (() => {
+                    const activeLabel =
+                      slot.active_mastery_id !== null
+                        ? formatMasteryOptionLabel(catalogs, slot.group_id, slot.active_mastery_id)
+                        : null;
+                    return trUiText(
+                      locale,
+                      `Cluster #${clusterId} · Open: ${slot.open_nodes_in_cluster} · Active: ${activeLabel ?? "none"}`,
+                      `Cụm #${clusterId} · Mở: ${slot.open_nodes_in_cluster} · Đang dùng: ${activeLabel ?? "không"}`,
+                      `星簇 #${clusterId} · 已解锁：${slot.open_nodes_in_cluster} · 当前：${activeLabel ?? "无"}`,
+                      l10n,
+                    );
+                  })()
+                : trUiText(locale, "Browse all 19 Mastery groups", "Duyệt 19 nhóm Tinh Thông", "浏览全部 19 组精通", l10n)}
+            </div>
           </div>
         </div>
         <button
@@ -117,7 +159,7 @@ export function MasteryPopover({
           data-testid="btn-close-mastery-popover"
           onClick={onClose}
         >
-          ✕
+          ×
         </button>
       </div>
 
@@ -136,82 +178,199 @@ export function MasteryPopover({
           >
             {catalogs.masteryGroups.map((g) => (
               <option key={g.id} value={g.id}>
-                {humanizeSlug(g.id)} ({g.options.length})
+                {g.name ?? humanizeSlug(g.id)} ({g.options.length})
               </option>
             ))}
           </select>
         </div>
 
-        {slot?.active_mastery_id !== null && slot?.active_mastery_id !== undefined && (
-          <button
-            type="button"
-            className="ttd-btn ttd-btn-compact"
-            disabled={busy || readOnly}
-            data-testid="btn-unallocate-mastery"
-            onClick={() => onUnallocate(clusterId)}
+        {/* Staged action bar */}
+        {localStagedId !== null && (
+          <div
+            className="dao-card"
+            data-testid="mastery-staged-bar"
+            style={{ borderColor: "var(--ttd-jade)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}
           >
-            {(() => {
-              const activeLabel = formatMasteryOptionLabel(catalogs, slot.group_id, slot.active_mastery_id);
-              return trUiText(
-                locale,
-                `Clear active mastery (${activeLabel})`,
-                `Gỡ tinh thông hiện tại (${activeLabel})`,
-                `清除当前精通（${activeLabel}）`,
-                l10n,
-              );
-            })()}
-          </button>
+            <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-gold-tab)" }}>
+              {trUiText(locale, "Staged:", "Đang chờ:", "待定：", l10n)}{" "}
+              <strong>{formatMasteryOptionLabel(catalogs, activeGroup?.id, localStagedId)}</strong>
+            </span>
+            <div className="dao-row">
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                disabled={busy || clusterLocked}
+                data-testid="btn-confirm-staged-mastery"
+                onClick={() => {
+                  const mid = localStagedId;
+                  setStaged(null);
+                  onApply(clusterId, mid);
+                }}
+              >
+                {trUiText(locale, "Apply", "Áp dụng", "应用", l10n)}
+              </button>
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact"
+                data-testid="btn-clear-staged-mastery"
+                onClick={() => setStaged(null)}
+              >
+                {trUiText(locale, "Clear", "Xóa", "清除", l10n)}
+              </button>
+            </div>
+          </div>
         )}
 
         {activeGroup?.options.map((opt) => {
           const isCurrent = slot?.active_mastery_id === opt.id;
+          const isStaged = localStagedId === opt.id;
           const isTakenOther = takenGlobally.has(opt.id);
+          const disableReason = readOnly
+            ? trUiText(locale, "Read-only inspection.", "Chỉ xem (không thể chỉnh sửa).", "只读查看。", l10n)
+            : isTakenOther
+              ? trUiText(locale, "Already active in another cluster.", "Đã chọn ở cụm khác.", "已在其他星簇启用。", l10n)
+              : slot === null || slot.open_nodes_in_cluster <= 0
+                ? trUiText(locale, "Allocate a node in this cluster first.", "Hãy phân bổ một nút trong cụm này trước.", "请先在此星簇中分配至少一个节点。", l10n)
+                : activeGroup?.id !== slot.group_id
+                  ? trUiText(locale, `This cluster accepts group "${humanizeSlug(slot.group_id ?? "")}" only.`, `Cụm này chỉ nhận nhóm "${humanizeSlug(slot.group_id ?? "")}".`, `此星簇仅接受分组「${humanizeSlug(slot.group_id ?? "")}」。`, l10n)
+                  : "";
+          const isDim = !isCurrent && !isStaged && (isTakenOther || clusterLocked);
           return (
             <div
               key={opt.id}
               className="dao-card"
+              data-testid={`mastery-opt-${opt.id}`}
               style={{
-                borderColor: isCurrent ? "var(--ttd-amber-wood)" : "var(--ttd-gilt)",
+                borderColor: isCurrent
+                  ? "var(--ttd-amber-wood)"
+                  : isStaged
+                    ? "var(--ttd-jade)"
+                    : "var(--ttd-gilt)",
+                opacity: isDim ? 0.72 : 1,
               }}
             >
               <div className="dao-row" style={{ justifyContent: "space-between" }}>
-                <strong style={{ color: "var(--ttd-parchment)" }}>{opt.name}</strong>
+                <strong style={{ color: isCurrent ? "var(--ttd-amber-wood)" : "var(--ttd-parchment)" }}>
+                  {opt.name}
+                </strong>
                 <button
                   type="button"
-                  className={`ttd-btn ttd-btn-compact ${isCurrent ? "ttd-btn-active" : ""}`}
+                  className={`ttd-btn ttd-btn-compact ${isCurrent ? "ttd-btn-active" : isStaged ? "ttd-btn-commit" : ""}`}
                   disabled={busy || isCurrent || isTakenOther || clusterLocked}
-                  title={
-                    readOnly
-                      ? trUiText(locale, "Read-only inspection.", "Chỉ xem (không thể chỉnh sửa).", "只读查看。", l10n)
-                      : slot === null || slot.open_nodes_in_cluster <= 0
-                        ? trUiText(locale, "Allocate a node in this cluster first.", "Hãy phân bổ một nút trong cụm này trước.", "请先在此星簇中分配至少一个节点。", l10n)
-                        : activeGroup?.id !== slot.group_id
-                          ? trUiText(locale, `This cluster accepts group "${humanizeSlug(slot.group_id ?? "")}" only.`, `Cụm này chỉ nhận nhóm "${humanizeSlug(slot.group_id ?? "")}".`, `此星簇仅接受分组「${humanizeSlug(slot.group_id ?? "")}」。`, l10n)
-                          : undefined
-                  }
+                  title={disableReason || undefined}
                   data-testid={`btn-apply-mastery-${opt.id}`}
-                  onClick={() => onApply(clusterId, opt.id)}
+                  onClick={() => (isStaged ? setStaged(null) : setStaged(opt.id))}
                 >
                   {isCurrent
                     ? trUiText(locale, "Active", "Đang dùng", "已启用", l10n)
-                    : isTakenOther
-                      ? trUiText(locale, "Taken", "Đã chọn", "已占用", l10n)
-                      : clusterLocked
-                        ? trUiText(locale, "Locked", "Khóa", "未解锁", l10n)
-                        : trUiText(locale, "Apply", "Áp dụng", "应用", l10n)}
+                    : isStaged
+                      ? trUiText(locale, "Staged", "Đã chọn chờ", "已暂选", l10n)
+                      : isTakenOther
+                        ? trUiText(locale, "Taken", "Đã chọn", "已占用", l10n)
+                        : clusterLocked
+                          ? trUiText(locale, "Locked", "Khóa", "未解锁", l10n)
+                          : trUiText(locale, "Select", "Chọn", "选择", l10n)}
                 </button>
               </div>
               <div className="dao-muted" style={{ marginTop: 4 }}>
                 {opt.desc}
               </div>
+              {(opt.clusterAmpPct ?? 0) > 0 && (
+                <div style={{ marginTop: 2, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-amber-wood)" }} data-testid={`mastery-amp-${opt.id}`}>
+                  {trUiText(
+                    locale,
+                    `+${Math.round(opt.clusterAmpPct ?? 0)}% effect of all allocated marks in this cluster`,
+                    `+${Math.round(opt.clusterAmpPct ?? 0)}% hiệu lực các dấu ấn trong cụm này`,
+                    `此星簇内所有已点亮道纹效果 +${Math.round(opt.clusterAmpPct ?? 0)}%`,
+                    l10n,
+                  )}
+                </div>
+              )}
+              {opt.mods && opt.mods.length > 0 && (
+                <div style={{ marginTop: 2, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-gold-text)" }}>
+                  {opt.mods.map((m) => formatScaledModLine(m, locale)).join(" · ")}
+                </div>
+              )}
               {opt.effect.length > 0 && (
                 <div style={{ marginTop: 2, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-jade)" }}>
                   {trUiText(locale, "Effect:", "Hiệu ứng:", "效果：", l10n)} {opt.effect}
                 </div>
               )}
+              {!isCurrent && !isStaged && disableReason && (
+                <div className="dao-hover-warn" style={{ marginTop: 2 }} data-testid={`mastery-reason-${opt.id}`}>
+                  ✗ {disableReason}
+                </div>
+              )}
             </div>
           );
         })}
+
+        {/* 2-step inline Unallocate Mastery confirmation */}
+        {slot?.active_mastery_id !== null && slot?.active_mastery_id !== undefined && allowReallocate && (
+          <div style={{ paddingTop: 6, borderTop: "1px solid var(--ttd-brass-line)", display: "flex", flexDirection: "column", gap: 5 }}>
+            {!armedUnalloc ? (
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact"
+                disabled={busy || readOnly}
+                data-testid="btn-unallocate-mastery"
+                onClick={() => setArmedUnalloc(true)}
+              >
+                {(() => {
+                  const activeLabel = formatMasteryOptionLabel(catalogs, slot.group_id, slot.active_mastery_id);
+                  return trUiText(
+                    locale,
+                    `Unallocate Mastery (${activeLabel})`,
+                    `Gỡ Tinh Thông (${activeLabel})`,
+                    `卸下精通（${activeLabel}）`,
+                    l10n,
+                  );
+                })()}
+              </button>
+            ) : (
+              <div className="dao-card" data-testid="mastery-unalloc-confirm" style={{ borderColor: "var(--ttd-cinnabar-light)" }}>
+                <div style={{ fontSize: "var(--ttd-text-xs)", marginBottom: 5 }}>
+                  {trUiText(locale, "Unallocate this Cluster Mastery (+1 Mastery pt)?", "Gỡ Tinh Thông cụm này (+1 điểm Tinh Thông)?", "卸下此星簇精通（返还 +1 精通点）？", l10n)}
+                </div>
+                <div className="dao-row">
+                  <button
+                    type="button"
+                    className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                    disabled={busy || readOnly}
+                    data-testid="btn-unallocate-mastery-stones"
+                    onClick={() => {
+                      setArmedUnalloc(false);
+                      onUnallocate(clusterId, false);
+                    }}
+                  >
+                    {trUiText(locale, `Unallocate (${reallocateCostLt} LT)`, `Gỡ (${reallocateCostLt} LT)`, `卸下 (${reallocateCostLt} 灵石)`, l10n)}
+                  </button>
+                  {respecPills > 0 && (
+                    <button
+                      type="button"
+                      className="ttd-btn ttd-btn-compact"
+                      disabled={busy || readOnly}
+                      data-testid="btn-unallocate-mastery-pill"
+                      onClick={() => {
+                        setArmedUnalloc(false);
+                        onUnallocate(clusterId, true);
+                      }}
+                    >
+                      {trUiText(locale, `Use Tẩy Mạch Đan (${respecPills})`, `Dùng Tẩy Mạch Đan (${respecPills})`, `使用洗脉丹（${respecPills}）`, l10n)}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="ttd-btn ttd-btn-compact"
+                    onClick={() => setArmedUnalloc(false)}
+                  >
+                    {trUiText(locale, "Cancel", "Hủy", "取消", l10n)}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

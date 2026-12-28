@@ -130,6 +130,17 @@ pub(crate) fn op_found_sect(
     } else {
         (Some(100.0), Some(json!("independent")))
     };
+    let alignment = args
+        .params
+        .and_then(|m| m.get("alignment"))
+        .map(|s| s.trim().to_ascii_lowercase())
+        .map(|s| match s.as_str() {
+            "chinh" | "righteous" => "chinh".to_owned(),
+            "ma" | "ta" | "demonic" => "ma".to_owned(),
+            "trung" | "neutral" => "trung".to_owned(),
+            _ => "trung".to_owned(),
+        })
+        .unwrap_or_else(|| "trung".to_owned());
     let sect = SectRecord {
         id: s_str.clone(),
         key: s_str.clone(),
@@ -137,7 +148,7 @@ pub(crate) fn op_found_sect(
         status: Some("active".to_owned()),
         state: Some("active".to_owned()),
         kind: Some("minor".to_owned()),
-        alignment: Some("trung".to_owned()),
+        alignment: Some(alignment),
         hq_place_id: Some(hq_key.clone()),
         region_id,
         leader_id: Some(f_str.clone()),
@@ -264,29 +275,45 @@ pub(crate) fn op_shatter_sect(
         ));
     }
     let abs_s = abs_season(host);
+    // Honor explicit conqueror sect ID in `args.secondary_id` before falling back to an active market sect.
+    let explicit_conqueror = args
+        .secondary_id
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .and_then(|s| s.parse::<SectId>().ok())
+        .filter(|&csid| {
+            csid != sid
+                && host
+                    .db
+                    .sects
+                    .get(csid)
+                    .is_some_and(|s| s.status.as_deref() == Some("active"))
+        });
     // RC14-5B-35: exclude markets anchored on `hq_pre` (which will be removed) when choosing `dest_sid`.
-    let dest_sid: Option<SectId> = host.db.markets.iter().find_map(|(k, m)| {
-        if k.as_str() == mkey.as_str() {
-            return None;
-        }
-        if hq_pre.as_deref().is_some_and(|hq_id| {
-            m.fields.get("hub_place_id").and_then(Value::as_str) == Some(hq_id)
-                || m.fields
-                    .get("primary_market_place_id")
-                    .and_then(Value::as_str)
-                    == Some(hq_id)
-        }) {
-            return None;
-        }
-        let ms = m.fields.get("sect_id")?.as_str()?;
-        let msid = ms.parse::<SectId>().ok()?;
-        (msid != sid
-            && host
-                .db
-                .sects
-                .get(msid)
-                .is_some_and(|s| s.status.as_deref() == Some("active")))
-        .then_some(msid)
+    let dest_sid: Option<SectId> = explicit_conqueror.or_else(|| {
+        host.db.markets.iter().find_map(|(k, m)| {
+            if k.as_str() == mkey.as_str() {
+                return None;
+            }
+            if hq_pre.as_deref().is_some_and(|hq_id| {
+                m.fields.get("hub_place_id").and_then(Value::as_str) == Some(hq_id)
+                    || m.fields
+                        .get("primary_market_place_id")
+                        .and_then(Value::as_str)
+                        == Some(hq_id)
+            }) {
+                return None;
+            }
+            let ms = m.fields.get("sect_id")?.as_str()?;
+            let msid = ms.parse::<SectId>().ok()?;
+            (msid != sid
+                && host
+                    .db
+                    .sects
+                    .get(msid)
+                    .is_some_and(|s| s.status.as_deref() == Some("active")))
+            .then_some(msid)
+        })
     });
     let dest_s = dest_sid.map(|d| d.to_string()).unwrap_or_default();
     let (hq, sect_name, held_regions, held_places, member_ids) = {

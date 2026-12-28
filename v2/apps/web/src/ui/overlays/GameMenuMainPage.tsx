@@ -18,6 +18,7 @@ export interface GameMenuMainPageProps {
   readonly obsActive: boolean;
   readonly confirmRetire: boolean;
   readonly confirmDetach: boolean;
+  readonly confirmQuit?: boolean;
   readonly hasDesktopQuit: boolean;
   readonly detachTestId: string;
   readonly onResume: () => void;
@@ -32,7 +33,8 @@ export interface GameMenuMainPageProps {
   readonly onRetire: () => void;
   readonly onCancelRetire: () => void;
   readonly onNewGame: () => void;
-  readonly onQuitDesktop: () => void;
+  readonly onQuitDesktop: (saveFirst?: boolean) => void;
+  readonly onCancelQuit?: () => void;
 }
 
 const MENU_BTN_STYLE: CSSProperties = {
@@ -83,6 +85,7 @@ export function GameMenuMainPage({
   obsActive,
   confirmRetire,
   confirmDetach,
+  confirmQuit = false,
   hasDesktopQuit,
   detachTestId,
   onResume,
@@ -98,6 +101,7 @@ export function GameMenuMainPage({
   onCancelRetire,
   onNewGame,
   onQuitDesktop,
+  onCancelQuit,
 }: GameMenuMainPageProps) {
   const detachTipProps = useTooltipTrigger<HTMLSpanElement>({
     entityKey: "ui:game_menu:detach_observer",
@@ -303,19 +307,49 @@ export function GameMenuMainPage({
       )}
 
       {hasDesktopQuit && (
-        <button
-          type="button"
-          className="ttd-btn"
-          style={MENU_BTN_STYLE}
-          disabled={busy}
-          data-testid="btn-game-menu-quit"
-          onClick={onQuitDesktop}
-        >
-          <span style={LABEL_GROUP_STYLE}>
-            <img src="/assets/icons/symbols/sym_cross_no.png" alt="" width={16} height={16} style={{ objectFit: "contain", flexShrink: 0 }} />
-            <span>{uiText(lang, "Quit to desktop", "Thoát ra màn hình nền", "退出到桌面")}</span>
-          </span>
-        </button>
+        confirmQuit ? (
+          <div style={{ display: "flex", alignItems: "stretch", gap: 6 }} data-testid="game-menu-quit-confirm">
+            <button
+              type="button"
+              className="ttd-btn ttd-btn-commit"
+              style={{ ...MENU_BTN_STYLE, flex: 1, width: "auto" }}
+              disabled={busy}
+              data-testid="btn-game-menu-save-and-quit"
+              onClick={() => onQuitDesktop(true)}
+            >
+              <span>{uiText(lang, "Save & Quit", "Lưu & Thoát", "保存并退出")}</span>
+            </button>
+            <button
+              type="button"
+              className="ttd-btn"
+              style={{ ...MENU_BTN_STYLE, flex: 1, width: "auto" }}
+              disabled={busy}
+              data-testid="btn-game-menu-quit-nosave"
+              onClick={() => onQuitDesktop(false)}
+            >
+              <span>{uiText(lang, "Quit without saving", "Thoát không lưu", "不保存退出")}</span>
+            </button>
+            {onCancelQuit !== undefined && (
+              <button type="button" className="ttd-btn ttd-btn-compact" style={{ minHeight: 38 }} disabled={busy} data-testid="btn-game-menu-quit-cancel" onClick={onCancelQuit}>
+                {uiText(lang, "Cancel", "Hủy", "取消")}
+              </button>
+            )}
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="ttd-btn"
+            style={MENU_BTN_STYLE}
+            disabled={busy}
+            data-testid="btn-game-menu-quit"
+            onClick={() => onQuitDesktop()}
+          >
+            <span style={LABEL_GROUP_STYLE}>
+              <img src="/assets/icons/symbols/sym_cross_no.png" alt="" width={16} height={16} style={{ objectFit: "contain", flexShrink: 0 }} />
+              <span>{uiText(lang, "Quit to desktop", "Thoát ra màn hình nền", "退出到桌面")}</span>
+            </span>
+          </button>
+        )
       )}
 
       <div style={NEW_GAME_BOX_STYLE}>

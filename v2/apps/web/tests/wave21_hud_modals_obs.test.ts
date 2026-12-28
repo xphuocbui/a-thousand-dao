@@ -178,7 +178,7 @@ describe("W21-07-01..03 — Bottom Lane Geometry, Viewport-Height Rail & Hotkeys
     assert.ok(railSrc.includes('data-testid="rail-more-lifecycle-divider"'));
 
     const stackSrc = readSrc("ui/hud/RightRailStack.tsx");
-    assert.ok(stackSrc.includes('data-testid="btn-right-rail-stack-toggle"'));
+    assert.ok(!stackSrc.includes('data-testid="btn-right-rail-stack-toggle"'), "v1 parity: no extra wrapper toggle header");
     assert.ok(stackSrc.includes('data-testid="right-rail-scroll-cue"'));
   });
 });

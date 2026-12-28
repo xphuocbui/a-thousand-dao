@@ -1,23 +1,21 @@
 /**
- * Auto-registered `sect` panel implementing v1 `08_sect.png` warm parchment parity (`V11`).
- *
- * Clean rogue-cultivator view (`SectRogueView` + pinned `SectFooterBar` via `<WindowHostFooter>`)
- * hides stray inline `MEMBER ROSTER`, 4-KPI bar, and joined-sect header when rogue, while
- * clicking any Great Sect title link transitions seamlessly into the full sect detail view.
+ * Auto-registered `sect` panel implementing full v1 `sect_window.gd` parity:
+ * - Full-width illustrated hero banner, dark title plate, Tier/Path ribbon, heraldry seal, Head portrait, 4-stat grid & SeatFacilitiesRow (`SectHeroBanner`)
+ * - "Your Place" rank ladder, yearly stipend, promotion gate checklist, Cancel-first promote confirm & Enforcement Hall (`SectYourPlaceSection`)
+ * - Leave on Good Terms + Desert dialog, Diplomacy gauges/vassal bars/rival strength/outmatched banner (`SectActionDialogs`)
+ * - Scripture Pavilion 64x64 thumbnails + Signature/Known badges + Beast Hall + Talisman Hall (`SectTreasuryShop`)
+ * - Institutional Works, stance dial tooltips, Sovereign Priority + Clear Priority + 50/50 Treasury Co-Pay (`SectWorksSection`)
  */
 
 import { useEffect, useState } from "react";
 import type { CharacterView, PlaceDetailView, SectView, WorldLegendsView } from "@ttd/bridge-types";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
-import { PANEL_KPI_STYLE } from "../../components/panel_styles.js";
 import {
   ERROR_NOTICE_STYLE,
-  EntityLink,
   NOTICE_STYLE,
   dispatchWindowCommand,
   formatLt,
-  formatNum,
   formatUserCommandError,
   resolvePlaceArt,
   useResolvedSubject,
@@ -35,6 +33,7 @@ import {
 } from "./SectActionDialogs.js";
 import { SectFooterBar } from "./SectFooterBar.js";
 import { SectGreatList } from "./SectGreatList.js";
+import { SectHeroBanner } from "./SectHeroBanner.js";
 import { SectRogueView } from "./SectRogueView.js";
 import { SectRosterSection } from "./SectRosterSection.js";
 import {
@@ -43,9 +42,8 @@ import {
   type SectShopItemLike,
 } from "./SectTreasuryShop.js";
 import { SectWorksSection } from "./SectWorksSection.js";
+import { SectYourPlaceSection } from "./SectYourPlaceSection.js";
 import {
-  formatSectAlignment,
-  formatSectRank,
   isSectDiplomacyRank,
   isSectHeadRank,
   isSectLeadRank,
@@ -54,6 +52,7 @@ import {
   trSect,
 } from "./sect_helpers.js";
 import { useSectCatalogData } from "./use_sect_catalog.js";
+import { buildLeaveSectCommand } from "./sect_gates.js";
 
 export const route: WindowRouteMeta = {
   kind: "sect",
@@ -64,11 +63,18 @@ export const route: WindowRouteMeta = {
 
 type SectTabId = "overview" | "great" | "diplomacy" | "works";
 
-type ExtendedCharacterView = CharacterView & { readonly sect_rank_id?: string | null };
+type ExtendedCharacterView = CharacterView & {
+  readonly sect_rank_id?: string | null;
+  readonly known_diagrams?: readonly string[];
+  readonly bought_sect_starter_companion?: boolean;
+};
 type ExtendedPlaceDetailView = PlaceDetailView & { readonly hall_of?: string | null };
 type ExtendedSectView = SectView & {
   readonly treasury_shop?: readonly SectShopItemLike[];
   readonly cong_phap_manuals?: readonly SectCongPhapManualLike[];
+  readonly beast_hall_price_lt?: number;
+  readonly beast_hall_min_standing?: number;
+  readonly talisman_hall_level?: number;
 };
 
 function SectPanel({ subject, locked }: WindowRouteProps) {
@@ -80,6 +86,8 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
+  const [joinConfirmOpen, setJoinConfirmOpen] = useState(false);
+  const [treasuryCoPay, setTreasuryCoPay] = useState(false);
 
   useEffect(() => {
     setSelectedSectId("");
@@ -142,8 +150,8 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
   const canDiplomacy = data !== null && data.player_is_member && isSectDiplomacyRank(player?.sect_rank, player?.sect_rank_id);
   const canRallyBanner = data !== null && data.player_is_member && isSectRallyBannerRank(player?.sect_rank, player?.sect_rank_id);
   const isSectHead = data !== null && data.player_is_member && isSectHeadRank(player?.sect_rank, player?.sect_rank_id);
-  const playerFormationSkill =
-    player?.stats.find((s) => s.key === "tran_phap" || s.key === "formation")?.total ?? null;
+  const playerFormationSkill = player?.stats.find((s) => s.key === "tran_phap" || s.key === "formation")?.total ?? null;
+
   const displayedLevers = (() => {
     if (data === null) return [];
     if (data.levers.length >= 5 || (data.player_is_member && data.levers.length > 0)) return data.levers;
@@ -152,6 +160,7 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
     const liveMap = new Map(data.levers.map((l) => [l.id, l]));
     return saved.map((p) => liveMap.get(p.id) ?? p);
   })();
+
   const rawPlayerSectName = player?.sect_name?.trim() ?? "";
   const playerSectName = rawPlayerSectName.length > 0 ? rawPlayerSectName : playerSectId;
   const rawHqPlaceId = data?.hq_place_id?.trim() ?? "";
@@ -160,10 +169,8 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
     data !== null &&
     ((typeof placeQuery.data?.hall_of === "string" &&
       (placeQuery.data.hall_of === data.sect_id || placeQuery.data.hall_of === data.key)) ||
-      (placeQuery.data?.place_kind === "sect_hall" &&
-        placeQuery.data?.owner_sect_id === data.sect_id));
-  const atSectHq =
-    data !== null && hqPlaceId !== null && playerLocationId !== null && hqPlaceId === playerLocationId;
+      (placeQuery.data?.place_kind === "sect_hall" && placeQuery.data?.owner_sect_id === data.sect_id));
+  const atSectHq = data !== null && hqPlaceId !== null && playerLocationId !== null && hqPlaceId === playerLocationId;
   const atSectSeat = atSectHq || atBranchHall;
   const canJoin = data !== null && !data.player_is_member && playerSectId === null && atSectSeat;
   const joinBlockedReason =
@@ -180,15 +187,11 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
   const localOwnerSectId = placeQuery.data?.owner_sect_id?.trim() ?? "";
   const localSectName =
     localOwnerSectId.length > 0
-      ? (liveSects[localOwnerSectId]?.name ??
-          dynamicCatalog.find((c) => c.sectId === localOwnerSectId)?.name ??
-          localOwnerSectId)
+      ? (liveSects[localOwnerSectId]?.name ?? dynamicCatalog.find((c) => c.sectId === localOwnerSectId)?.name ?? localOwnerSectId)
       : null;
   const otherLocalSectNames =
     playerLocationId !== null
-      ? Object.values(liveSects)
-          .filter((s) => s.hq_place_id === playerLocationId && s.sect_id !== localOwnerSectId)
-          .map((s) => s.name)
+      ? Object.values(liveSects).filter((s) => s.hq_place_id === playerLocationId && s.sect_id !== localOwnerSectId).map((s) => s.name)
       : [];
   const heroArtUrl =
     hqPlaceId !== null && hqPlaceId.length > 0
@@ -197,7 +200,7 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
 
   useEffect(() => {
     if (!isRogueOverview && heroArtUrl.length > 0) {
-      warmImageUrls([heroArtUrl, "/assets/art/ui_banners/event_sect.png"]);
+      warmImageUrls([heroArtUrl, "/assets/art/ui_banners/event_sect.png", "/assets/ui/ornaments/seal_jade.png", "/assets/ui/ornaments/seal_vermilion.png"]);
     }
   }, [heroArtUrl, isRogueOverview]);
 
@@ -207,19 +210,9 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
     placement: "top-left",
     inlineFallback:
       joinBlockedReason !== null
-        ? buildInlineTooltip(
-            `ui:sect:join:${data?.sect_id ?? "none"}`,
-            trSect(lang, "Cannot Join Sect", "Chưa thể gia nhập", "暂不可拜入"),
-            joinBlockedReason,
-          )
+        ? buildInlineTooltip(`ui:sect:join:${data?.sect_id ?? "none"}`, trSect(lang, "Cannot Join Sect", "Chưa thể gia nhập", "暂不可拜入"), joinBlockedReason)
         : undefined,
   });
-  const kpiTip = (key: string, title: string, body: string) =>
-    createTooltipTriggerProps<HTMLDivElement>({
-      entityKey: key,
-      placement: "bottom-left",
-      inlineFallback: buildInlineTooltip(key, title, body),
-    });
 
   const tabs: ReadonlyArray<{ readonly id: SectTabId; readonly en: string; readonly vi: string; readonly zh: string; readonly icon: string }> = [
     { id: "overview", en: "Overview", vi: "Tổng quan", zh: "总览", icon: "/assets/icons/ui/win_sect.png" },
@@ -267,156 +260,30 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
           busy={busyCmd}
           locked={locked}
           lang={lang}
-          onInspectSect={(sid) => {
-            setSelectedSectId(sid);
-            setActiveTab("overview");
-          }}
+          onInspectSect={(sid) => { setSelectedSectId(sid); setActiveTab("overview"); }}
           onTravelToSeat={handleTravelToSeat}
         />
       )}
 
       {data !== null && visualMeta !== null && !isRogueOverview && (
         <>
-          <div
-            data-testid="sect-detail-hero"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              padding: "6px 8px",
-              borderRadius: 2,
-              border: "1px solid var(--ttd-sepia-line)",
-              backgroundColor: "var(--ttd-parchment-card)",
-              flexWrap: "wrap",
-            }}
-          >
-            <div
-              style={{
-                width: 224,
-                height: 126,
-                flexShrink: 0,
-                padding: 2,
-                borderRadius: 2,
-                overflow: "hidden",
-                border: "2px solid var(--ttd-brass-bright)",
-                backgroundColor: "var(--ttd-lacquer-deep)",
-              }}
-            >
-              <img
-                src={heroArtUrl}
-                alt={data.name}
-                width={220}
-                height={122}
-                decoding="sync"
-                style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 38%", display: "block" }}
-              />
-            </div>
-
-            <div style={{ flex: 1, minWidth: 200, display: "flex", flexDirection: "column", gap: 6 }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flexWrap: "wrap" }}>
-                  {isRoguePlayer && (
-                    <button type="button" className="ttd-wood-btn" data-testid="btn-sect-back-rogue" onClick={() => setSelectedSectId("")}>
-                      ← {trSect(lang, "All Great Sects", "Đại Tông Môn", "大宗门")}
-                    </button>
-                  )}
-                  <h2
-                    style={{ margin: 0, fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-large)", fontWeight: 700, color: "var(--ttd-ink-dark)", lineHeight: 1.15 }}
-                    data-testid="sect-name"
-                  >
-                    {data.name}
-                    {visualMeta.hanzi.length > 0 && (
-                      <span style={{ marginLeft: 6, fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-muted)", fontWeight: 500 }}>{visualMeta.hanzi}</span>
-                    )}
-                    {data.hegemony_rank > 0 && (
-                      <span style={{ marginLeft: 6, fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-gilt)" }}>#{data.hegemony_rank}</span>
-                    )}
-                  </h2>
-                </div>
-                <span
-                  data-testid="sect-alignment-badge"
-                  style={{
-                    padding: "2px 8px",
-                    borderRadius: 2,
-                    border: "1px solid var(--ttd-brass-dim)",
-                    backgroundColor: "var(--ttd-parchment-well)",
-                    fontSize: "var(--ttd-text-xs)",
-                    fontWeight: 700,
-                    color: visualMeta.accentVar,
-                  }}
-                >
-                  {formatSectAlignment(data.alignment, lang)}
-                </span>
-              </div>
-
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-                <span
-                  data-testid="sect-membership-badge"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 4,
-                    padding: "2px 8px",
-                    borderRadius: 2,
-                    border: "1px solid var(--ttd-sepia-line)",
-                    backgroundColor: "var(--ttd-parchment-well)",
-                    fontSize: "var(--ttd-text-xs)",
-                    color: "var(--ttd-ink-dark)",
-                  }}
-                >
-                  <img src="/assets/icons/hud/res_sect.png" alt="" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
-                  {data.player_is_member ? (
-                    trSect(lang, "Sect Member", "Đệ tử bản tông", "本宗弟子")
-                  ) : playerSectId !== null ? (
-                    <span>
-                      {trSect(lang, "Member of ", "Thuộc ", "隶属 ")}
-                      <EntityLink entityKey={playerSectId} label={playerSectName ?? playerSectId} targetKind="sect" />
-                    </span>
-                  ) : (
-                    trSect(lang, "You belong to no sect (tán tu).", "Bạn là tán tu (chưa nhập tông).", "你尚未加入任何宗门（散修）。")
-                  )}
-                </span>
-                {data.player_is_member && (
-                  <div
-                    data-testid="sect-member-status-strip"
-                    style={{ display: "inline-flex", flexWrap: "wrap", gap: 6, fontSize: "var(--ttd-text-xs)", fontVariantNumeric: "tabular-nums" }}
-                  >
-                    <span style={{ padding: "2px 7px", borderRadius: 2, border: "1px solid var(--ttd-brass-dim)", backgroundColor: "var(--ttd-row-paper)" }}>
-                      <strong>{trSect(lang, "Rank:", "Chức:", "职：")}</strong> {formatSectRank(player?.sect_rank_id ?? player?.sect_rank, lang)}
-                    </span>
-                    <span style={{ padding: "2px 7px", borderRadius: 2, border: "1px solid var(--ttd-brass-dim)", backgroundColor: "var(--ttd-row-paper)" }}>
-                      <strong>{trSect(lang, "Contribution:", "Cống hiến:", "贡献：")}</strong> {formatNum(data.player_contribution ?? 0, 0)}
-                    </span>
-                    <span style={{ padding: "2px 7px", borderRadius: 2, border: "1px solid var(--ttd-brass-dim)", backgroundColor: "var(--ttd-row-paper)" }}>
-                      <strong>{trSect(lang, "Standing:", "Uy tín:", "声望：")}</strong> {formatNum(data.player_standing ?? 0, 0)}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 4 }}>
-            <div {...kpiTip("ui:sect:kpi:treasury", trSect(lang, "Treasury", "Quốc khố", "国库"), trSect(lang, "Liquid Spirit Stones held by this sect's treasury.", "Linh thạch hiện có trong quốc khố tông môn.", "宗门国库当前可用灵石。"))} style={{ ...PANEL_KPI_STYLE, padding: "4px 7px" }}>
-              <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", textTransform: "uppercase" }}>{trSect(lang, "Treasury", "Quốc khố", "国库")}</span>
-              <span style={{ fontSize: "var(--ttd-text-compact)", fontWeight: 700, color: "var(--ttd-ink-gilt)" }} data-testid="sect-treasury">{formatLt(data.treasury_lt)}</span>
-            </div>
-            <div {...kpiTip("ui:sect:kpi:income", trSect(lang, "Income/season", "Thu/mùa", "季入"), trSect(lang, "Gross Spirit Stone income collected each season.", "Tổng linh thạch thu được mỗi mùa.", "宗门每季总灵石收入。"))} style={{ ...PANEL_KPI_STYLE, padding: "4px 7px" }}>
-              <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", textTransform: "uppercase" }}>{trSect(lang, "Income/season", "Thu/mùa", "季入")}</span>
-              <span style={{ fontSize: "var(--ttd-text-compact)", fontWeight: 700, color: "var(--ttd-ink-dark)" }}>{formatLt(data.gross_income_lt)}</span>
-            </div>
-            <div {...kpiTip("ui:sect:kpi:members", trSect(lang, "Members", "Đệ tử", "弟子"), trSect(lang, "Living disciples compared to sect capacity.", "Số đệ tử còn sống so với sức chứa tông môn.", "在世弟子数与宗门容量。"))} style={{ ...PANEL_KPI_STYLE, padding: "4px 7px" }}>
-              <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", textTransform: "uppercase" }}>{trSect(lang, "Members", "Đệ tử", "弟子")}</span>
-              <span style={{ fontSize: "var(--ttd-text-compact)", fontWeight: 700, color: "var(--ttd-ink-dark)" }}>{data.member_count} / {formatNum(data.capacity, 0)}</span>
-            </div>
-            <div {...kpiTip("ui:sect:kpi:head", trSect(lang, "Sect Head", "Tông chủ", "宗主"), trSect(lang, "Current leader overseeing sect decrees and succession.", "Tông chủ đương nhiệm nắm giữ quyền điều hành tông môn.", "现任宗主，执掌宗门政令与传承。"))} style={{ ...PANEL_KPI_STYLE, padding: "4px 7px" }}>
-              <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", textTransform: "uppercase" }}>{trSect(lang, "Sect Head", "Tông chủ", "宗主")}</span>
-              <span style={{ fontSize: "var(--ttd-text-compact)", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {data.leader_id !== null && data.leader_id.trim().length > 0 ? (
-                  <EntityLink entityKey={data.leader_id} label={data.leader_name?.trim() || data.leader_id} targetKind="character" />
-                ) : "—"}
-              </span>
-            </div>
+          <div data-testid="sect-detail-hero">
+            <SectHeroBanner
+              data={data}
+              visualMeta={visualMeta}
+              heroArtUrl={heroArtUrl}
+              isRoguePlayer={isRoguePlayer}
+              playerSectId={playerSectId}
+              playerSectName={playerSectName}
+              playerRank={player?.sect_rank ?? null}
+              playerRankId={player?.sect_rank_id ?? null}
+              lang={lang}
+              onBackToRogue={() => setSelectedSectId("")}
+              onOpenWorksTab={() => setActiveTab("works")}
+            />
+            <span className="ttd-sr-only" data-testid="sect-income-sr">
+              {trSect(lang, "Income/season", "Thu/mùa", "季入")}: {formatLt(data.gross_income_lt, lang)}
+            </span>
           </div>
 
           <div role="tablist" aria-label={trSect(lang, "Sect tabs", "Mục tông môn", "宗门分页")} className="ttd-tab-bar" style={{ alignItems: "center" }}>
@@ -432,7 +299,7 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
             <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 4 }}>
               {data.player_is_member ? (
                 <>
-                  <button type="button" className="ttd-wood-btn" disabled={disabledAll} data-testid="btn-sect-promote" onClick={() => void runAction(() => dispatchWindowCommand({ kind: "sect_promote", target_id: null }), playSectRankBellSfx)}>
+                  <button type="button" className="ttd-wood-btn" disabled={disabledAll} data-testid="btn-sect-promote" onClick={() => setActiveTab("overview")}>
                     {trSect(lang, "Promote", "Thăng cấp", "晋升")}
                   </button>
                   <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={disabledAll} data-testid="btn-sect-leave" onClick={() => setLeaveConfirmOpen(true)}>
@@ -441,13 +308,42 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
                 </>
               ) : (
                 <span style={{ display: "inline-flex" }} {...joinBtnTip}>
-                  <button type="button" className="ttd-wood-btn" disabled={disabledAll || !canJoin} data-testid="btn-sect-join" onClick={() => void runAction(() => dispatchWindowCommand({ kind: "join_sect", sect_id: data.sect_id }))}>
+                  <button type="button" className="ttd-wood-btn" disabled={disabledAll || !canJoin} data-testid="btn-sect-join" onClick={() => setJoinConfirmOpen(true)}>
                     {trSect(lang, "Join Sect", "Gia nhập", "拜入宗门")}
                   </button>
                 </span>
               )}
             </div>
           </div>
+
+          {joinConfirmOpen && !data.player_is_member && (
+            <div
+              role="alertdialog"
+              data-testid="sect-join-confirm-row"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 8,
+                flexWrap: "wrap",
+                padding: "6px 9px",
+                borderRadius: 2,
+                border: "1px solid var(--ttd-brass-bright)",
+                backgroundColor: "var(--ttd-row-paper-sel)",
+                fontSize: "var(--ttd-text-xs)",
+              }}
+            >
+              <span>{trSect(lang, `Swear allegiance and join ${data.name}?`, `Bái nhập và gia nhập ${data.name}?`, `确认拜入${data.name}？`)}</span>
+              <div style={{ display: "flex", gap: 6 }}>
+                <button type="button" className="ttd-wood-btn" autoFocus data-testid="btn-sect-join-cancel" onClick={() => setJoinConfirmOpen(false)}>
+                  {trSect(lang, "Cancel", "Hủy", "取消")}
+                </button>
+                <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={disabledAll} data-testid="btn-sect-join-confirm" onClick={() => { setJoinConfirmOpen(false); void runAction(() => dispatchWindowCommand({ kind: "join_sect", sect_id: data.sect_id })); }}>
+                  {trSect(lang, "Confirm Join", "Xác nhận gia nhập", "确认拜入")}
+                </button>
+              </div>
+            </div>
+          )}
 
           {!data.player_is_member && joinBlockedReason !== null && (
             <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontStyle: "italic" }} data-testid="sect-join-reason">
@@ -458,31 +354,51 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
           {leaveConfirmOpen && data.player_is_member && (
             <SectLeaveConfirmDialog
               sectName={data.name}
+              currentStanding={data.player_standing ?? 0}
               busy={disabledAll}
               lang={lang}
               onCancel={() => setLeaveConfirmOpen(false)}
-              onConfirm={() => {
+              onConfirm={(desert) => {
                 setLeaveConfirmOpen(false);
-                void runAction(() => dispatchWindowCommand({ kind: "leave_sect" }));
+                void runAction(() => dispatchWindowCommand(buildLeaveSectCommand(desert)));
               }}
             />
           )}
 
           {activeTab === "overview" && (
-            <SectRosterSection
-              members={data.members}
-              isSectHead={isSectHead}
-              playerIsMember={data.player_is_member}
-              playerPersonId={player?.person_id ?? null}
-              disabledAll={disabledAll}
-              lang={lang}
-              onPromoteMember={(personId) =>
-                void runAction(
-                  () => dispatchWindowCommand({ kind: "sect_promote", target_id: personId }),
-                  playSectRankBellSfx,
-                )
-              }
-            />
+            <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+              <SectYourPlaceSection
+                isMember={data.player_is_member}
+                playerRank={player?.sect_rank ?? null}
+                playerRankId={player?.sect_rank_id ?? null}
+                playerRealmIndex={player?.realm_index ?? 0}
+                playerContribution={data.player_contribution ?? 0}
+                playerStanding={data.player_standing ?? 0}
+                playerExpelled={data.player_expelled}
+                atSectSeat={atSectSeat}
+                {...(data.yearly_stipend_lt !== undefined ? { yearlyStipendLt: data.yearly_stipend_lt } : {})}
+                {...(data.yearly_stipend_cp !== undefined ? { yearlyStipendCp: data.yearly_stipend_cp } : {})}
+                {...(data.enforcement_warning !== undefined ? { enforcementWarning: data.enforcement_warning } : {})}
+                {...(data.enforcement_warning_count !== undefined ? { enforcementWarningCount: data.enforcement_warning_count } : {})}
+                {...(data.atonement_cooldown_left !== undefined ? { atonementCooldownLeft: data.atonement_cooldown_left } : {})}
+                {...(data.atonement_stone_cost !== undefined ? { atonementStoneCost: data.atonement_stone_cost } : {})}
+                disabledAll={disabledAll}
+                lang={lang}
+                onPromoteSelf={() => void runAction(() => dispatchWindowCommand({ kind: "sect_promote", target_id: null }), playSectRankBellSfx)}
+                onAtoneExpulsion={() => void runAction(() => dispatchWindowCommand({ kind: "atone_sect_expulsion", sect_id: data.sect_id }))}
+              />
+              <SectRosterSection
+                sectId={data.sect_id}
+                sectName={data.name}
+                members={data.members}
+                isSectHead={isSectHead}
+                playerIsMember={data.player_is_member}
+                playerPersonId={player?.person_id ?? null}
+                disabledAll={disabledAll}
+                lang={lang}
+                onPromoteMember={(personId) => void runAction(() => dispatchWindowCommand({ kind: "sect_promote", target_id: personId }), playSectRankBellSfx)}
+              />
+            </div>
           )}
 
           {activeTab === "great" && (
@@ -494,10 +410,7 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
               playerLocationId={playerLocationId}
               busy={busyCmd}
               locked={locked}
-              onInspectSect={(sid) => {
-                setSelectedSectId(sid);
-                setActiveTab("overview");
-              }}
+              onInspectSect={(sid) => { setSelectedSectId(sid); setActiveTab("overview"); }}
               onTravelToSeat={handleTravelToSeat}
               lang={lang}
             />
@@ -508,6 +421,7 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
               data={data}
               playerPersonId={player?.person_id ?? null}
               playerRealmIndex={player?.realm_index ?? null}
+              playerCombatRating={player?.combat_rating ?? null}
               playerRank={player?.sect_rank ?? null}
               playerRankId={player?.sect_rank_id ?? null}
               playerStanding={data.player_standing ?? null}
@@ -518,6 +432,7 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
               canDiplomacy={canDiplomacy}
               canRallyBanner={canRallyBanner}
               canLeadSect={canLeadSect}
+              treasuryCoPay={treasuryCoPay}
               busy={busyCmd}
               locked={locked}
               lang={lang}
@@ -539,6 +454,12 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
                 playerRealmIndex={player?.realm_index ?? null}
                 playerFormationSkill={playerFormationSkill}
                 playerBalanceLt={player?.balance_lt ?? null}
+                knownManualIds={(player?.known_manuals ?? []).map((m) => m.tech_id ?? m.name)}
+                knownDiagramIds={player?.known_diagrams ?? []}
+                starterPriceLt={data.beast_hall_price_lt ?? 144}
+                starterMinStanding={data.beast_hall_min_standing ?? 10}
+                starterAlreadyClaimed={player?.bought_sect_starter_companion === true}
+                talismanHallLevel={data.talisman_hall_level ?? 1}
                 busy={busyCmd}
                 locked={locked}
                 lang={lang}
@@ -548,6 +469,8 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
               />
               <SectWorksSection
                 sectId={data.sect_id}
+                sectKey={data.key}
+                treasuryLt={data.treasury_lt}
                 works={data.works}
                 levers={displayedLevers}
                 pinnableWonders={data.pinnable_wonders}
@@ -556,6 +479,11 @@ function SectPanel({ subject, locked }: WindowRouteProps) {
                 canLeadSect={canLeadSect}
                 canAdjustLevers={canDiplomacy}
                 isSectHead={isSectHead}
+                treasuryCoPay={treasuryCoPay}
+                onChangeTreasuryCoPay={setTreasuryCoPay}
+                {...(data.treasury_copay_eligible !== undefined ? { treasuryCopayEligible: data.treasury_copay_eligible } : {})}
+                {...(data.treasury_copay_used !== undefined ? { treasuryCopayUsed: data.treasury_copay_used } : {})}
+                {...(data.treasury_copay_floor_lt !== undefined ? { treasuryCopayFloorLt: data.treasury_copay_floor_lt } : {})}
                 disabledAll={disabledAll}
                 lang={lang}
                 onRunAction={runAction}

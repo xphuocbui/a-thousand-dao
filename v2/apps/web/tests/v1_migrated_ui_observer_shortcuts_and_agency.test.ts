@@ -181,7 +181,7 @@ describe("U07.1: NPC Agency Per-Mode Traveler Filter Persistence & Scope Cycle",
 
   it("cycles TRAVELER_ORDER canonically and preserves Observer speed intervals", () => {
     assert.deepEqual(TRAVELER_ORDER, ["off", "watched", "arc_leads", "elites", "all"]);
-    assert.deepEqual(SPEED_INTERVAL_MS, { "1x": 900, "4x": 225, "10x": 90 });
+    assert.deepEqual(SPEED_INTERVAL_MS, { "1x": 1200, "4x": 300, "10x": 16 });
   });
 });
 

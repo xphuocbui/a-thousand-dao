@@ -27,4 +27,28 @@ elements: Array<string>,
 /**
  * Canonical technique kind slug (`"main"`, `"aux"`, `"movement"`, ...) when known.
  */
-tech_kind?: string | null, };
+tech_kind?: string | null, 
+/**
+ * Total layer count of this technique.
+ */
+layers?: number | null, 
+/**
+ * Current mastery progress toward the next layer.
+ */
+mastery?: number | null, 
+/**
+ * Mastery cost required to reach the next layer (`None` when maxed).
+ */
+next_cost?: number | null, 
+/**
+ * True when further layer advancement is gated by the character's current realm.
+ */
+gated?: boolean | null, 
+/**
+ * True when the character's spirit roots satisfy this technique's requirements.
+ */
+usable?: boolean | null, 
+/**
+ * Authored lore prose for the technique manual when available.
+ */
+lore?: string | null, };

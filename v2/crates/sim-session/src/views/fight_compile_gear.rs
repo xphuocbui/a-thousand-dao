@@ -604,44 +604,88 @@ pub(crate) fn cap16_inline_effect(gd: &GameData) -> Value {
     })
 }
 
-/// Parses one guard mode slug into canonical `sim-combat` condition objects (`RC505-P2-14`).
-/// `"hp_lt_*"` emits strict `"<"` and `"manual"` emits an unsatisfiable guard so manual arts never auto-fire.
+/// Splits `s` on ASCII keyword `kw` case-insensitively and trims each segment.
+fn split_guard_kw<'a>(s: &'a str, kw: &str) -> Vec<&'a str> {
+    let bytes = s.as_bytes();
+    let klen = kw.len();
+    let (mut parts, mut start, mut i) = (Vec::new(), 0, 0);
+    while i + klen <= bytes.len() {
+        if bytes[i..i + klen].eq_ignore_ascii_case(kw.as_bytes()) {
+            parts.push(s[start..i].trim());
+            i += klen;
+            start = i;
+        } else {
+            i += 1;
+        }
+    }
+    parts.push(s[start..].trim());
+    parts
+}
+
+/// Parses one v1 predicate clause (`own.hp_share<=0.50`, `foe.hp_share<=0.35`, `fight.time>=10`).
+fn parse_guard_clause(clause: &str) -> Option<Value> {
+    let trimmed = clause.trim();
+    if trimmed.is_empty() || trimmed.len() > 64 {
+        return None;
+    }
+    let (lhs, op, rhs) = ["<=", ">=", "==", "<", ">"]
+        .iter()
+        .find_map(|&op| trimmed.split_once(op).map(|(l, r)| (l.trim(), op, r.trim())))?;
+    let read = match lhs.to_ascii_lowercase().as_str() {
+        "own.hp_share" => "own.hp_share",
+        "own.qi_share" => "own.qi_share",
+        "foe.hp_share" => "foe.hp_share",
+        "foe.qi_share" => "foe.qi_share",
+        "own.ward_share" => "own.ward_share",
+        "foe.ward_share" => "foe.ward_share",
+        "own.cleansable" => "own.cleansable",
+        "foe.cleansable" => "foe.cleansable",
+        "fight.time" | "time" => "time",
+        _ => return None,
+    };
+    let raw = rhs.trim_end_matches(['%', 's', 'S']).trim().parse::<f64>().ok().filter(|v| v.is_finite())?;
+    let value = if rhs.ends_with('%') || (read.ends_with("_share") && raw > 1.0) { raw / 100.0 } else { raw };
+    Some(json!({"read": read, "op": op, "value": value}))
+}
+
+fn parse_guard_expr(mode: &str) -> Option<Vec<Value>> {
+    if mode.is_empty() || mode.len() > 192 {
+        return None;
+    }
+    let (mut out, mut total) = (Vec::new(), 0usize);
+    for and_part in split_guard_kw(mode, " AND ") {
+        let or_parts = split_guard_kw(and_part, " OR ");
+        let mut parsed = Vec::with_capacity(or_parts.len());
+        for c in or_parts {
+            parsed.push(parse_guard_clause(c)?);
+            total += 1;
+            if total > 4 { return None; }
+        }
+        out.push(if parsed.len() == 1 { parsed.pop()? } else { json!({"any": parsed}) });
+    }
+    (!out.is_empty()).then_some(out)
+}
+
+/// Parses one guard mode slug or v1 predicate expression (`AND`/`OR`) into canonical `sim-combat`
+/// condition objects (`RC505-P2-14`). `"hp_lt_*"` emits strict `"<"` and `"manual"` emits an
+/// unsatisfiable guard so manual arts never auto-fire.
 #[must_use]
 pub(super) fn parse_guard_mode_conds(mode: &str) -> Option<Vec<Value>> {
+    let mode = mode.trim();
     match mode {
         "manual" => Some(vec![json!({"read": "time", "op": ">=", "value": 1.0e9})]),
-        "hp_lt_50" => Some(vec![
-            json!({"read": "own.hp_share", "op": "<", "value": 0.50}),
-        ]),
-        "hp_le_50" => Some(vec![
-            json!({"read": "own.hp_share", "op": "<=", "value": 0.50}),
-        ]),
-        "hp_le_30" => Some(vec![
-            json!({"read": "own.hp_share", "op": "<=", "value": 0.30}),
-        ]),
-        "hp_lt_25" => Some(vec![
-            json!({"read": "own.hp_share", "op": "<", "value": 0.25}),
-        ]),
-        "hp_le_25" => Some(vec![
-            json!({"read": "own.hp_share", "op": "<=", "value": 0.25}),
-        ]),
-        "qi_ge_25" => Some(vec![
-            json!({"read": "own.qi_share", "op": ">=", "value": 0.25}),
-        ]),
-        "qi_ge_40" => Some(vec![
-            json!({"read": "own.qi_share", "op": ">=", "value": 0.40}),
-        ]),
-        "qi_ge_65" => Some(vec![
-            json!({"read": "own.qi_share", "op": ">=", "value": 0.65}),
-        ]),
-        "foe_hp_le_35" => Some(vec![
-            json!({"read": "foe.hp_share", "op": "<=", "value": 0.35}),
-        ]),
-        "cleanse_any" => Some(vec![
-            json!({"read": "own.cleansable", "op": ">", "value": 0.0}),
-        ]),
+        "hp_lt_50" => Some(vec![json!({"read": "own.hp_share", "op": "<", "value": 0.50})]),
+        "hp_le_50" => Some(vec![json!({"read": "own.hp_share", "op": "<=", "value": 0.50})]),
+        "hp_le_30" => Some(vec![json!({"read": "own.hp_share", "op": "<=", "value": 0.30})]),
+        "hp_lt_25" => Some(vec![json!({"read": "own.hp_share", "op": "<", "value": 0.25})]),
+        "hp_le_25" => Some(vec![json!({"read": "own.hp_share", "op": "<=", "value": 0.25})]),
+        "qi_ge_25" => Some(vec![json!({"read": "own.qi_share", "op": ">=", "value": 0.25})]),
+        "qi_ge_40" => Some(vec![json!({"read": "own.qi_share", "op": ">=", "value": 0.40})]),
+        "qi_ge_65" => Some(vec![json!({"read": "own.qi_share", "op": ">=", "value": 0.65})]),
+        "foe_hp_le_35" => Some(vec![json!({"read": "foe.hp_share", "op": "<=", "value": 0.35})]),
+        "cleanse_any" => Some(vec![json!({"read": "own.cleansable", "op": ">", "value": 0.0})]),
         "after_6s" => Some(vec![json!({"read": "time", "op": ">=", "value": 6.0})]),
-        _ => None,
+        _ => parse_guard_expr(mode),
     }
 }
 
@@ -717,4 +761,61 @@ pub(crate) fn collect_art_guards_json(person: &PersonRecord) -> Value {
         }
     }
     Value::Object(guards)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_guard_mode_conds;
+    use super::super::fight_compile_phu_bao::parse_default_guard_text;
+    use serde_json::json;
+
+    #[test]
+    fn custom_guard_expressions_compile_accurately() {
+        assert_eq!(
+            parse_guard_mode_conds("foe.hp_share<=0.35"),
+            Some(vec![json!({"read": "foe.hp_share", "op": "<=", "value": 0.35})])
+        );
+        assert_eq!(
+            parse_guard_mode_conds("fight.time>=10"),
+            Some(vec![json!({"read": "time", "op": ">=", "value": 10.0})])
+        );
+        assert_eq!(
+            parse_guard_mode_conds("own.hp_share<=0.50 AND own.qi_share>=0.40"),
+            Some(vec![
+                json!({"read": "own.hp_share", "op": "<=", "value": 0.50}),
+                json!({"read": "own.qi_share", "op": ">=", "value": 0.40}),
+            ])
+        );
+        assert_eq!(
+            parse_guard_mode_conds("own.hp_share<0.25 or foe.hp_share>0.80"),
+            Some(vec![json!({"any": [
+                {"read": "own.hp_share", "op": "<", "value": 0.25},
+                {"read": "foe.hp_share", "op": ">", "value": 0.80},
+            ]})])
+        );
+        assert_eq!(
+            parse_default_guard_text("foe.hp_share<=0.35"),
+            vec![json!({"read": "foe.hp_share", "op": "<=", "value": 0.35})]
+        );
+        assert_eq!(
+            parse_default_guard_text("fight.time>=10"),
+            vec![json!({"read": "time", "op": ">=", "value": 10.0})]
+        );
+        assert_eq!(
+            parse_default_guard_text("own.hp_share<=0.50 AND own.qi_share>=0.40"),
+            vec![
+                json!({"read": "own.hp_share", "op": "<=", "value": 0.50}),
+                json!({"read": "own.qi_share", "op": ">=", "value": 0.40}),
+            ]
+        );
+        assert_eq!(
+            parse_default_guard_text("foe_health_pct >= 60"),
+            vec![json!({"read": "foe.hp_share", "op": ">=", "value": 0.60})]
+        );
+        assert_eq!(
+            parse_default_guard_text("own_health_pct <= 50"),
+            vec![json!({"read": "own.hp_share", "op": "<=", "value": 0.50})]
+        );
+        assert!(parse_guard_mode_conds("not_a_valid_guard").is_none());
+    }
 }

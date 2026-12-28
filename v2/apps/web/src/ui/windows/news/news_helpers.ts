@@ -1,8 +1,10 @@
 /**
- * Category metadata, v1 6-tab primary bar, medallion icons, season emblems,
- * and safe fallback helpers for News & Chronicles (`12_news.png`).
+ * Category metadata, v1 filter tabs (incl. sandbox-only `Divine`), medallion icons,
+ * broader v1 world category classifier, and strategic CTA resolver for News (`12_news.png`).
+ * Strictly zero raw color literals, zero untyped casts.
  */
 
+import type { NewsRowDto } from "@ttd/bridge-types";
 import { humanizeSlug, uiText, type UiLang } from "../../components/panel_styles.js";
 
 export interface NewsCategorySpec {
@@ -12,6 +14,30 @@ export interface NewsCategorySpec {
   readonly vi: string;
   readonly zh: string;
   readonly iconUrl: string;
+  readonly sandboxOnly?: boolean;
+}
+
+export interface ExtendedNewsRowDto extends Omit<NewsRowDto, "entity_labels"> {
+  readonly entity_labels?: Record<string, string>;
+  readonly headline?: string | null;
+  readonly title?: string | null;
+  readonly tier?: string | null;
+  readonly status?: string | null;
+  readonly consequence?: string | null;
+  readonly narration?: string | null;
+  readonly portrait_path?: string | null;
+  readonly banner_art?: string | null;
+}
+
+export interface NewsStrategicCta {
+  readonly id: "war_lens" | "tournament" | "wonder" | "market";
+  readonly labelEn: string;
+  readonly labelVi: string;
+  readonly labelZh: string;
+  readonly iconUrl: string;
+  readonly targetWindow: "provinces" | "rankings" | "places" | "market";
+  readonly targetId?: string;
+  readonly lensEvent?: string;
 }
 
 /** Full canonical category registry preserved for domain parity & contract tests. */
@@ -27,98 +53,84 @@ export const NEWS_CATEGORIES: readonly NewsCategorySpec[] = [
   { id: "chronicles", queryCategory: "chronicles", en: "Chronicles", vi: "Biên niên", zh: "编年", iconUrl: "/assets/icons/ui/badge_biography_scroll.png" },
 ];
 
-/** Exact v1 6-tab filter strip order matching `12_news.png` (`FILTER_ORDER`). */
+/** Exact v1 filter strip order (`world` queries broader feed client-classified per v1 `news_window.gd`). */
 export const PRIMARY_NEWS_TABS: readonly NewsCategorySpec[] = [
   { id: "all", queryCategory: null, en: "All", vi: "Tất cả", zh: "全部", iconUrl: "/assets/icons/ui/win_news.png" },
-  { id: "world", queryCategory: "eras", en: "World", vi: "Thế giới", zh: "天下", iconUrl: "/assets/icons/ui/medallion_world_happenings.png" },
+  { id: "world", queryCategory: null, en: "World", vi: "Thế giới", zh: "天下", iconUrl: "/assets/icons/ui/medallion_world_happenings.png" },
   { id: "sects", queryCategory: "sects", en: "Sects", vi: "Tông môn", zh: "宗门", iconUrl: "/assets/icons/ui/win_sect.png" },
   { id: "cast", queryCategory: "cast", en: "Cast", vi: "Nhân vật", zh: "人物", iconUrl: "/assets/icons/ui/bubble_people.png" },
   { id: "personal", queryCategory: "personal", en: "Personal", vi: "Cá nhân", zh: "个人", iconUrl: "/assets/icons/ui/win_character.png" },
   { id: "chronicles", queryCategory: "chronicles", en: "Uncovered Chronicles", vi: "Biên Niên Đã Mở", zh: "已揭晓编年", iconUrl: "/assets/icons/ui/win_codex.png" },
+  { id: "divine", queryCategory: "divine", en: "Divine", vi: "Thần dụ", zh: "神谕", iconUrl: "/assets/icons/ui/medallion_divine_decree.png", sandboxOnly: true },
 ];
 
 const NEWS_CATEGORY_LABELS: Readonly<Record<string, readonly [string, string, string]>> = {
-  world: ["World", "Thế giới", "天下"],
-  war: ["War", "Chiến sự", "战事"],
-  battle: ["War", "Chiến sự", "战事"],
-  duel: ["Duel", "Đấu pháp", "斗法"],
-  breakthrough: ["Breakthrough", "Đột phá", "突破"],
-  realm: ["Breakthrough", "Đột phá", "突破"],
-  tribulation: ["Tribulation", "Độ kiếp", "渡劫"],
-  auction: ["Auction", "Đấu giá", "拍卖"],
-  trade: ["Trade", "Giao dịch", "交易"],
-  market: ["Market", "Phường thị", "坊市"],
-  econ: ["Economy", "Kinh tế", "经济"],
-  sect: ["Sect", "Tông môn", "宗门"],
-  sects: ["Sect", "Tông môn", "宗门"],
-  politic: ["Politics", "Chính sự", "政事"],
-  politics: ["Politics", "Chính sự", "政事"],
-  tie_end: ["Bond Ended", "Đoạn duyên", "绝交"],
-  sect_schism: ["Sect Schism", "Phân liệt", "宗门分裂"],
-  hermit_inheritance: ["Inheritance", "Truyền thừa", "隐士传承"],
-  death: ["Death", "Vẫn lạc", "陨落"],
-  fall: ["Death", "Vẫn lạc", "陨落"],
-  memorial: ["Memorial", "Tưởng niệm", "悼念"],
-  relic: ["Relic", "Di bảo", "遗宝"],
-  treasure: ["Relic", "Di bảo", "遗宝"],
-  era: ["Era", "Kỷ nguyên", "纪元"],
-  eras: ["Era", "Kỷ nguyên", "纪元"],
-  decree: ["Decree", "Thiên chiếu", "天诏"],
-  divine: ["Divine", "Thần dụ", "神谕"],
-  personal: ["Personal", "Cá nhân", "个人"],
-  story: ["Story", "Câu chuyện", "故事"],
-  cast: ["Cast Life", "Nhân sinh", "人物"],
-  bond: ["Bond", "Nhân duyên", "羁绊"],
-  kin: ["Kin", "Gia tộc", "宗亲"],
-  life: ["Life", "Nhân sinh", "人生"],
-  chronicle: ["Chronicle", "Biên niên", "编年"],
-  chronicles: ["Chronicle", "Biên niên", "编年"],
+  world: ["World", "Thế giới", "天下"], war: ["War", "Chiến sự", "战事"], battle: ["War", "Chiến sự", "战事"], duel: ["Duel", "Đấu pháp", "斗法"],
+  breakthrough: ["Breakthrough", "Đột phá", "突破"], realm: ["Breakthrough", "Đột phá", "突破"], tribulation: ["Tribulation", "Độ kiếp", "渡劫"],
+  auction: ["Auction", "Đấu giá", "拍卖"], trade: ["Trade", "Giao dịch", "交易"], market: ["Market", "Phường thị", "坊市"], econ: ["Economy", "Kinh tế", "经济"],
+  sect: ["Sect", "Tông môn", "宗门"], sects: ["Sect", "Tông môn", "宗门"], politic: ["Politics", "Chính sự", "政事"], politics: ["Politics", "Chính sự", "政事"],
+  tie_end: ["Bond Ended", "Đoạn duyên", "绝交"], sect_schism: ["Sect Schism", "Phân liệt", "宗门分裂"], hermit_inheritance: ["Inheritance", "Truyền thừa", "隐士传承"],
+  death: ["Death", "Vẫn lạc", "陨落"], fall: ["Death", "Vẫn lạc", "陨落"], memorial: ["Memorial", "Tưởng niệm", "悼念"], relic: ["Relic", "Di bảo", "遗宝"],
+  treasure: ["Relic", "Di bảo", "遗宝"], era: ["Era", "Kỷ nguyên", "纪元"], eras: ["Era", "Kỷ nguyên", "纪元"], decree: ["Decree", "Thiên chiếu", "天诏"],
+  divine: ["Divine", "Thần dụ", "神谕"], personal: ["Personal", "Cá nhân", "个人"], story: ["Story", "Câu chuyện", "故事"], cast: ["Cast Life", "Nhân sinh", "人物"],
+  bond: ["Bond", "Nhân duyên", "羁绊"], kin: ["Kin", "Gia tộc", "宗亲"], life: ["Life", "Nhân sinh", "人生"], chronicle: ["Chronicle", "Biên niên", "编年"], chronicles: ["Chronicle", "Biên niên", "编年"],
 };
 
-const NEWSWORTHY_KEYS = new Set([
-  "war",
-  "battle",
-  "era",
-  "eras",
-  "chronicle",
-  "chronicles",
-  "sect_schism",
-  "hermit_inheritance",
-  "decree",
-  "divine",
-  "breakthrough",
-  "tribulation",
-  "death",
-  "relic",
-  "world",
-]);
+const NEWSWORTHY_KEYS = new Set(["war", "battle", "era", "eras", "chronicle", "chronicles", "sect_schism", "hermit_inheritance", "decree", "divine", "breakthrough", "tribulation", "death", "relic", "world"]);
 
-/** Returns true when a news row warrants v1's highlighted brass frame & `Newsworthy` badge. */
+/** Classifies a news row into v1's broader `world` / `sects` / `cast` / `personal` / `divine` buckets. */
+export function classifyV1NewsBucket(row: Pick<NewsRowDto, "category" | "entity_ids">): "world" | "sects" | "cast" | "personal" | "divine" {
+  const c = row.category.trim().toLowerCase();
+  if (c === "divine" || c === "decree") return "divine";
+  if (c === "personal" || c.startsWith("st_") || c.startsWith("ev_")) return "personal";
+  if (c === "cast" || c === "bond" || c === "kin" || c === "life" || c === "tie_end" || c === "death" || c === "memorial") return "cast";
+  if (c.includes("sect") || c.includes("politic") || c.includes("war") || c.includes("battle")) return "sects";
+  return "world";
+}
+
+/** Resolves contextual strategic CTAs (`Open War Lens`, `Enter Tournament`, `Locate Wonder`, `Open Market`). */
+export function resolveNewsStrategicCtas(row: Pick<NewsRowDto, "category" | "text_markup" | "entity_ids">): readonly NewsStrategicCta[] {
+  const c = row.category.toLowerCase();
+  const txt = row.text_markup.toLowerCase();
+  const out: NewsStrategicCta[] = [];
+  const placeId = row.entity_ids.find((e) => /^l\d+$/i.test(e));
+  const marketId = row.entity_ids.find((e) => /^mk:/i.test(e)) ?? placeId;
+  if (c.includes("war") || c.includes("battle") || txt.includes("war erupted") || txt.includes("chiến tranh")) {
+    out.push({ id: "war_lens", labelEn: "Open War Lens", labelVi: "Mở lăng kính chiến sự", labelZh: "打开战事视角", iconUrl: "/assets/icons/ui/medallion_battle_clash.png", targetWindow: "provinces", lensEvent: "diplomatic_war" });
+  }
+  if (c.includes("tournament") || txt.includes("tournament") || txt.includes("đại hội")) {
+    out.push({ id: "tournament", labelEn: "Enter Tournament", labelVi: "Xem đại hội", labelZh: "前往大比", iconUrl: "/assets/icons/ui/win_rankings.png", targetWindow: "rankings" });
+  }
+  if (txt.includes("wonder") || txt.includes("great project") || txt.includes("kỳ quan") || c.includes("relic")) {
+    out.push({ id: "wonder", labelEn: "Locate Wonder", labelVi: "Định vị kỳ quan", labelZh: "定位奇观", iconUrl: "/assets/icons/ui/win_places.png", targetWindow: "places", ...(placeId !== undefined ? { targetId: placeId } : {}) });
+  }
+  if (c.includes("auction") || c.includes("market") || c.includes("trade") || c.includes("econ")) {
+    out.push({ id: "market", labelEn: "Open Market", labelVi: "Mở phường thị", labelZh: "打开坊市", iconUrl: "/assets/icons/ui/medallion_auction_bell.png", targetWindow: "market", ...(marketId !== undefined ? { targetId: marketId } : {}) });
+  }
+  return out;
+}
+
+export function formatChronicleTierLabel(tierRaw: string | null | undefined, lang: UiLang): string {
+  const t = (tierRaw ?? "").trim().toLowerCase();
+  if (t === "annal" || t === "annals") return uiText(lang, "Annal", "Biên niên", "史纪");
+  if (t === "legend" || t === "myth") return uiText(lang, "Legend", "Truyền thuyết", "传奇");
+  return uiText(lang, "Chronicle", "Bí sử", "编年");
+}
+
 export function isNewsworthyCategory(category: string): boolean {
   const norm = category.trim().toLowerCase();
   if (NEWSWORTHY_KEYS.has(norm)) return true;
   return norm.includes("war") || norm.includes("era") || norm.includes("chronicle") || norm.includes("schism");
 }
 
-/** Normalizes story template IDs (`st_*` / `ev_*`) and localizes chronicle category badges (`IC-W19-NEWS-CATEGORY`). */
 export function formatNewsCategoryLabel(category: string, lang: UiLang = "en"): string {
   const norm = category.trim().toLowerCase();
-  if (norm.length === 0 || /^(?:st_|ev_)/i.test(norm)) {
-    return uiText(lang, "Personal", "Cá nhân", "个人");
-  }
+  if (norm.length === 0 || /^(?:st_|ev_)/i.test(norm)) return uiText(lang, "Personal", "Cá nhân", "个人");
   const hit = NEWS_CATEGORY_LABELS[norm];
-  if (hit !== undefined) {
-    return uiText(lang, hit[0], hit[1], hit[2]);
-  }
-  return humanizeSlug(category);
+  return hit !== undefined ? uiText(lang, hit[0], hit[1], hit[2]) : humanizeSlug(category);
 }
 
-/** Formats an entity link fallback label without exposing raw internal IDs (`p123`, `s1`, `l5`, `v2`, `RC15-8C-P3-01`). */
-export function formatNewsEntityFallbackLabel(
-  entityId: string,
-  resolvedLabel: string | undefined,
-  lang: string,
-): string {
+export function formatNewsEntityFallbackLabel(entityId: string, resolvedLabel: string | undefined, lang: string): string {
   const clean = resolvedLabel?.trim() ?? "";
   if (clean.length > 0) return clean;
   const id = entityId.trim().toLowerCase();
@@ -129,7 +141,6 @@ export function formatNewsEntityFallbackLabel(
   return entityId.replace(/[_-]+/g, " ");
 }
 
-/** Selects the painted 14px icon for a dark-wood entity jump chip (`NewsEntityChips`). */
 export function resolveEntityChipIcon(entityId: string): string {
   const id = entityId.trim().toLowerCase();
   if (/^s\d+/.test(id)) return "/assets/icons/ui/win_sect.png";

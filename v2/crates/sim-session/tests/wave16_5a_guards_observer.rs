@@ -208,6 +208,8 @@ fn rc16_5a_01_modal_precedence_and_mutual_event_mercy_drain() -> Res {
         Command::ResolveEventChoice {
             event_id: "ev_test".to_owned(),
             choice_id: "c0".to_owned(),
+            use_check_talisman: None,
+            prep_preset: None,
         },
     );
     assert_err(&ev_blocked, "perk_pick_waiting");
@@ -218,7 +220,11 @@ fn rc16_5a_01_modal_precedence_and_mutual_event_mercy_drain() -> Res {
             verb: TurnVerb::Cultivate,
             count: 1,
             target_id: None,
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     );
     assert_err(&tv_blocked, "perk_pick_waiting");
     // Draining Perk unblocks Event!
@@ -233,6 +239,8 @@ fn rc16_5a_01_modal_precedence_and_mutual_event_mercy_drain() -> Res {
         Command::ResolveEventChoice {
             event_id: "ev_test".to_owned(),
             choice_id: "c0".to_owned(),
+            use_check_talisman: None,
+            prep_preset: None,
         },
     ));
     Ok(())
@@ -340,7 +348,8 @@ fn rc16_5a_05_event_guard_prep_ops_and_talisman_context() -> Res {
             target_id: Some("i10".to_owned()),
             aux_id: None,
             flag: None,
-        },
+            use_treasury_copay: false,
+},
     ));
     assert_ack(&cmd(
         &mut host,
@@ -349,7 +358,8 @@ fn rc16_5a_05_event_guard_prep_ops_and_talisman_context() -> Res {
             target_id: Some("opening_stance".to_owned()),
             aux_id: Some("balanced".to_owned()),
             flag: None,
-        },
+            use_treasury_copay: false,
+},
     ));
     assert_ack(&cmd(
         &mut host,
@@ -358,7 +368,8 @@ fn rc16_5a_05_event_guard_prep_ops_and_talisman_context() -> Res {
             target_id: Some("foreseen".to_owned()),
             aux_id: None,
             flag: None,
-        },
+            use_treasury_copay: false,
+},
     ));
     assert_ack(&cmd(
         &mut host,
@@ -367,7 +378,8 @@ fn rc16_5a_05_event_guard_prep_ops_and_talisman_context() -> Res {
             target_id: Some(String::new()),
             aux_id: None,
             flag: None,
-        },
+            use_treasury_copay: false,
+},
     ));
     assert_ack(&cmd(
         &mut host,
@@ -485,7 +497,8 @@ fn rc16_5a_15_observer_sim_hash_purity_and_v1_watchlist_unwatch_pruning() -> Res
             target_id: Some("p2".to_owned()),
             aux_id: Some("2".to_owned()),
             flag: None,
-        },
+            use_treasury_copay: false,
+},
     ));
     assert_eq!(
         host_a.sim_hash(),
@@ -632,6 +645,9 @@ fn rc16_5a_25_save_slots_survive_load_rating_frontend_cleared_and_new_game_opts(
             gender: Some("female".to_owned()),
             fighter_preset: None,
             portrait_key: None,
+            custom_talents: None,
+            custom_purities: None,
+            custom_variants: None,
         },
     );
     assert!(matches!(ng, Reply::WorldSummary(_)), "got {ng:?}");
@@ -679,7 +695,11 @@ fn rc16_5a_26_bounty_injury_persists_and_auto_pause_story_default() -> Res {
                 verb: TurnVerb::Mission,
                 count: 1,
                 target_id: None,
-            },
+                route_posture: None,
+                travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
         );
         assert!(matches!(rep, Reply::SeasonReport { .. }), "got {rep:?}");
         if let Some(p) = host.db().people.get(pid(1))
@@ -878,7 +898,8 @@ fn rc16_5a_35_watch_star_haggle_trade_clock_sync_and_audio_cue_parity() -> Res {
             target_id: Some("p2".to_owned()),
             aux_id: Some("2".to_owned()),
             flag: None,
-        },
+            use_treasury_copay: false,
+},
     );
     match &ack_rep {
         Reply::ActionAck { audio_cues, .. } => {
@@ -902,7 +923,8 @@ fn rc16_5a_35_watch_star_haggle_trade_clock_sync_and_audio_cue_parity() -> Res {
                 target_id: Some("p2".to_owned()),
                 aux_id: Some("9".to_owned()),
                 flag: None,
-            },
+            use_treasury_copay: false,
+},
         ),
         "invalid_star_level",
     );
@@ -933,6 +955,7 @@ fn rc16_5a_35_watch_star_haggle_trade_clock_sync_and_audio_cue_parity() -> Res {
                 auction_id: "p2".to_owned(),
                 lot_id: Some("p2".to_owned()),
                 bid_lt: Some(1.0),
+                watch: None,
             },
         ));
     }

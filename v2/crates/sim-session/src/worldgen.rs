@@ -64,6 +64,20 @@ pub const TARGET_LIVING_COUNT: usize = 5_050;
 
 pub(super) const ELEMENTS: [&str; 5] = ["kim", "moc", "thuy", "hoa", "tho"];
 
+/// Normalizes UI birth-mode aliases (`"fated"` -> `"thien_dinh"`, `"custom"` -> `"tu_dinh"`).
+#[must_use]
+pub(crate) fn normalize_birth_mode(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    match trimmed.to_ascii_lowercase().as_str() {
+        "fated" | "thien_dinh" => Some("thien_dinh".to_owned()),
+        "custom" | "tu_dinh" => Some("tu_dinh".to_owned()),
+        _ => Some(trimmed.to_owned()),
+    }
+}
+
 /// Generates a deterministic starting `(SessionState, WorldDb)` pair from `gd`, `seed`, and `opts`.
 pub fn generate_world(
     gd: &GameData,
@@ -216,13 +230,8 @@ pub fn generate_world(
     if let Some(pid) = player_id
         && let Some(p) = db.people.get_mut(pid)
     {
-        if let Some(bm) = opts
-            .birth_mode
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-        {
-            p.birth_mode = Some(bm.to_owned());
+        if let Some(bm) = opts.birth_mode.as_deref().and_then(normalize_birth_mode) {
+            p.birth_mode = Some(bm);
         }
         if let Some(g) = opts
             .gender
@@ -363,6 +372,9 @@ fn generate_minimal_fallback(
     sim_state::normalize_world_empty_sentinels(&mut db);
     let pid = db.ledger.player_id();
     if let Some(p) = pid.and_then(|id| db.people.get_mut(id)) {
+        if let Some(bm) = opts.birth_mode.as_deref().and_then(normalize_birth_mode) {
+            p.birth_mode = Some(bm);
+        }
         crate::lifecycle_new_game::apply_player_preset_to_person(p, opts);
     }
     Ok((build_session(seed, rng.state(), pid, opts), db))

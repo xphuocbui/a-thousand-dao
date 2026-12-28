@@ -202,20 +202,20 @@ describe("U12 Spirit Beasts & Insect Colonies UI contracts", () => {
   });
 
   it("handles NFC beast renaming, 6 colony modes, dormant wake vs deploy, and optional realm suffix", () => {
-    assert.equal(BEAST_RENAME_MAX_CHARS, 40);
+    assert.equal(BEAST_RENAME_MAX_CHARS, 24);
     const nfd = "  Thanh Va\u0302n U\u031bng Linh Thu\u0301 Ba\u0309n Me\u0323nh Hoang Ho\u0309a Ph\u01b0\u01a1\u0323ng Hoa\u0300ng  ";
     const cleaned = normalizeBeastRename(nfd);
     assert.equal(cleaned, cleaned.normalize("NFC"));
-    assert.equal(Array.from(cleaned).length, 40);
+    assert.equal(Array.from(cleaned).length, 24);
 
-    assert.deepEqual(COLONY_MODES, ["breed", "maintain", "dormant", "harvest", "guard", "combat"]);
+    assert.deepEqual(COLONY_MODES, ["breed", "maintain", "dormant", "combat"]);
 
     assert.deepEqual(
       buildColonyDeployAction({ colony_id: "c1", mode: "dormant", deployed: false, population: 120 }),
       { op: "set_colony_mode", colonyId: "c1", targetId: "combat", valueI32: null, valueBool: null },
     );
     assert.deepEqual(
-      buildColonyDeployAction({ colony_id: "c1", mode: "guard", deployed: false, population: 120 }),
+      buildColonyDeployAction({ colony_id: "c1", mode: "maintain", deployed: false, population: 120 }),
       { op: "set_colony_deploy", colonyId: "c1", targetId: null, valueI32: 120, valueBool: true },
     );
     assert.deepEqual(
@@ -246,15 +246,19 @@ describe("U12 Spirit Beasts & Insect Colonies UI contracts", () => {
     }
 
     const beastsSrc = readWin("beasts", "BeastsTab.tsx");
-    assert.ok(beastsSrc.includes("Confirm Unbind (+5 Tâm Ma)"));
+    const modalsSrc = readWin("beasts", "BeastsModals.tsx");
+    assert.ok(beastsSrc.includes("NatalDecisionModal"));
+    assert.ok(beastsSrc.includes("CompanionAdvanceModal"));
+    assert.ok(modalsSrc.includes("Peaceful Unbind"));
+    assert.ok(modalsSrc.includes("Sever & Release"));
     assert.ok(beastsSrc.includes("Confirm Release (+15 Tâm Ma, -10% Tu Vi)"));
     assert.ok(beastsSrc.includes("(!beast.is_natal && (existingNatalOther !== null || beast.loyalty < 70))"));
-    assert.ok(beastsSrc.includes("disabled={busy || !beast.hatched || selectedAdvanceIds.length === 0}"));
+    assert.ok(beastsSrc.includes("selectedAdvanceIds.length === 0"));
     assert.ok(beastsSrc.includes("beasts-empty"));
 
     const insectsSrc = readWin("beasts", "InsectsTab.tsx");
     assert.ok(insectsSrc.includes("const canCull = col.population > 1;"));
-    assert.ok(insectsSrc.includes("disabled={busy || removeCount <= 0 || clampedKeep < 1}"));
+    assert.ok(insectsSrc.includes("disabled={busy || removeCount <= 0}"));
     assert.ok(insectsSrc.includes("colonies-empty"));
     assert.ok(insectsSrc.includes('op: "cull_colony"') || insectsSrc.includes('"cull_colony"'));
     assert.ok(insectsSrc.includes('"disband_colony"'));

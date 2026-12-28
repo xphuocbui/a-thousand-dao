@@ -1,16 +1,13 @@
 /**
  * Authentic v1 Song-Ming Rosewood top HUD bar (`01_map.png`, `V02` F-01..F-11, `IC-W20-06`).
  *
- * Floats inset at `top: 16px; left: 16px; right: 16px; height: 56px` showing open
- * socketed vitals (`topbar_socket.png` + `topbar_divider.png`), stacked `288-324px`
- * gold cultivation bar (`var(--ttd-cult-gold)`), docked Music Player pill, overhanging
- * `topbar_cartouche.png` Season & Year plaque, and `[Wiki]` + `[Menu]` controls.
- *
- * In `observerMode`, hides mortal vitals & duplicate date cartouche and exposes
- * `#ttd-topbar-observer-slot` for `ObserverClockBar` (`IC-W20-06`).
+ * Displays all 5 v1 resource boxes: Spirit Stones (full plain+graded tooltip), Lifespan
+ * (`→ character/lifespan`), Stacked Gold Cultivation (`→ character/cultivation`), Combat
+ * Rating (`→ rankings`), and Sect Contribution (`→ sect` when in a sect), with
+ * season-over-season `▲/▼` deltas, Music Player pill, Season & Year cartouche, and `[Wiki]`/`[Menu]`.
  */
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { CharacterView, ClientTransport, WorldSummaryView } from "@ttd/bridge-types";
 import { playGameSfx, playUiCue } from "../../audio/index.js";
 import { PSEUDO_LOCALE, pseudoTransform, type L10nStore } from "../../l10n/index.js";
@@ -24,6 +21,13 @@ import {
   seasonIconUrl,
   type RealmCurveSpec,
 } from "./hud_format.js";
+import {
+  buildFullSpiritStoneTooltip,
+  computeTopHudDeltas,
+  formatHudDeltaBadge,
+  type TopHudDeltas,
+  type TopHudNumericSnapshot,
+} from "./top_hud_helpers.js";
 
 export interface TopHudBarProps {
   readonly transport: ClientTransport;
@@ -52,26 +56,23 @@ export interface TopHudBarProps {
   readonly onOpenSettings: () => void;
   readonly onOpenGameMenu: () => void;
   readonly onOpenWiki?: () => void;
-  readonly onOpenWindow?: (kind: string) => void;
+  readonly onOpenWindow?: (kind: string, subject?: string, section?: string) => void;
 }
 
-const DEV_KV_STYLE: CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: 4,
-  whiteSpace: "nowrap",
-};
+const DEV_KV_STYLE: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" };
+const DEV_LABEL_STYLE: CSSProperties = { color: "var(--ttd-bone-muted)", textTransform: "uppercase", letterSpacing: "0.04em" };
+const DEV_VAL_STYLE: CSSProperties = { color: "var(--ttd-amber-wood)", fontWeight: 600 };
 
-const DEV_LABEL_STYLE: CSSProperties = {
-  color: "var(--ttd-bone-muted)",
-  textTransform: "uppercase",
-  letterSpacing: "0.04em",
-};
-
-const DEV_VAL_STYLE: CSSProperties = {
-  color: "var(--ttd-amber-wood)",
-  fontWeight: 600,
-};
+function deltaStyle(delta: number): CSSProperties {
+  return {
+    fontSize: "var(--ttd-text-xs)",
+    fontWeight: 700,
+    fontVariantNumeric: "tabular-nums",
+    color: delta > 0 ? "var(--ttd-delta-pos-wood)" : "var(--ttd-delta-neg-wood)",
+    marginLeft: 3,
+    whiteSpace: "nowrap",
+  };
+}
 
 function formatCount(value: number, locale: string): string {
   const tag = locale === "vi" ? "vi-VN" : locale === "zh_CN" ? "zh-CN" : "en-US";
@@ -82,12 +83,7 @@ function SettingsIcon() {
   return (
     <svg width={14} height={14} viewBox="0 0 18 18" aria-hidden="true">
       <circle cx={9} cy={9} r={3} fill="none" stroke="currentColor" strokeWidth={1.6} />
-      <path
-        d="M9 2v2M9 14v2M2 9h2M14 9h2M4.1 4.1l1.4 1.4M12.5 12.5l1.4 1.4M13.9 4.1l-1.4 1.4M5.5 12.5l-1.4 1.4"
-        stroke="currentColor"
-        strokeWidth={1.6}
-        strokeLinecap="round"
-      />
+      <path d="M9 2v2M9 14v2M2 9h2M14 9h2M4.1 4.1l1.4 1.4M12.5 12.5l1.4 1.4M13.9 4.1l-1.4 1.4M5.5 12.5l-1.4 1.4" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" />
     </svg>
   );
 }
@@ -109,78 +105,66 @@ function MenuIcon() {
   return (
     <svg width={20} height={20} viewBox="0 0 20 20" aria-hidden="true">
       <line x1={4} y1={5.5} x2={16} y2={5.5} stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
-      <circle cx={4} cy={5.5} r={1.3} fill="currentColor" />
-      <circle cx={16} cy={5.5} r={1.3} fill="currentColor" />
+      <circle cx={4} cy={5.5} r={1.3} fill="currentColor" /><circle cx={16} cy={5.5} r={1.3} fill="currentColor" />
       <line x1={4} y1={10} x2={16} y2={10} stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
-      <circle cx={4} cy={10} r={1.3} fill="currentColor" />
-      <circle cx={16} cy={10} r={1.3} fill="currentColor" />
+      <circle cx={4} cy={10} r={1.3} fill="currentColor" /><circle cx={16} cy={10} r={1.3} fill="currentColor" />
       <line x1={4} y1={14.5} x2={16} y2={14.5} stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
-      <circle cx={4} cy={14.5} r={1.3} fill="currentColor" />
-      <circle cx={16} cy={14.5} r={1.3} fill="currentColor" />
+      <circle cx={4} cy={14.5} r={1.3} fill="currentColor" /><circle cx={16} cy={14.5} r={1.3} fill="currentColor" />
     </svg>
   );
 }
 
-/** Single-row floating Song-Ming Rosewood top HUD bar matching v1 `01_map.png`. */
+/** Single-row floating Song-Ming Rosewood top HUD bar with all 5 resource boxes & season deltas. */
 export function TopHudBar({
-  transport,
-  summary,
-  player,
-  realmSpecs,
-  activeLens,
-  locale,
-  statusMessage,
-  busy,
-  canImport,
-  devMode,
-  compact = false,
-  outlinerOpen,
-  ledgerOpen,
-  observerMode = false,
-  hideVitals = false,
-  spiritStoneFormat = "plain",
-  worldResetNonce = 0,
-  musicWidget,
-  onToggleOutliner,
-  onToggleLedger,
-  onCycleLens,
-  onImportY200,
-  onOpenSettings,
-  onOpenGameMenu,
-  onOpenWiki,
-  onOpenWindow,
+  transport, summary, player, realmSpecs, activeLens, locale, statusMessage, busy, canImport,
+  devMode, compact = false, outlinerOpen, ledgerOpen, observerMode = false, hideVitals = false,
+  spiritStoneFormat = "plain", worldResetNonce = 0, musicWidget, onToggleOutliner, onToggleLedger,
+  onCycleLens, onImportY200, onOpenSettings, onOpenGameMenu, onOpenWiki, onOpenWindow,
 }: TopHudBarProps) {
   const worldLoaded = summary !== null && summary.living_count > 0;
-  const hasEmbodiedPlayer =
-    summary !== null && summary.player_id !== null && summary.player_id.length > 0;
+  const hasEmbodiedPlayer = summary !== null && summary.player_id !== null && summary.player_id.length > 0;
   const showMortalVitals = !observerMode && !hideVitals && hasEmbodiedPlayer;
-  const prevTurnRef = useRef<{ year: number; season: number } | null>(null);
+
+  const stonesVal = player?.balance_lt ?? summary?.player_balance ?? 0;
+  const lifespanLeftVal = player !== null ? Math.max(0, Math.floor(player.lifespan_max - player.age)) : 0;
+  const combatRatingVal = player?.combat_rating !== null && player?.combat_rating !== undefined ? Math.round(player.combat_rating) : 0;
+  const sectContribStat = player?.stats.find((s) => s.key === "sect_contribution" || s.key === "contribution")?.total ?? 0;
+  const inSect = player !== null && player.sect_id !== null && player.sect_id.length > 0;
+
+  const prevTurnRef = useRef<{ year: number; season: number; snap: TopHudNumericSnapshot } | null>(null);
   const lastResetNonceRef = useRef(worldResetNonce);
+  const [deltas, setDeltas] = useState<TopHudDeltas>({ stones: 0, lifespanLeft: 0, combatRating: 0, sectContribution: 0 });
+
   useEffect(() => {
     if (lastResetNonceRef.current !== worldResetNonce) {
       lastResetNonceRef.current = worldResetNonce;
       prevTurnRef.current = null;
+      setDeltas({ stones: 0, lifespanLeft: 0, combatRating: 0, sectContribution: 0 });
     }
+    const currSnap: TopHudNumericSnapshot = {
+      stones: stonesVal,
+      lifespanLeft: lifespanLeftVal,
+      combatRating: combatRatingVal,
+      sectContribution: Math.round(sectContribStat),
+    };
     if (worldLoaded && summary !== null) {
       const prev = prevTurnRef.current;
       if (prev !== null && (prev.year !== summary.year || prev.season !== summary.season)) {
         playGameSfx("turn_settle");
+        setDeltas(computeTopHudDeltas(prev.snap, currSnap));
+        prevTurnRef.current = { year: summary.year, season: summary.season, snap: currSnap };
+      } else if (prev === null) {
+        prevTurnRef.current = { year: summary.year, season: summary.season, snap: currSnap };
       }
-      prevTurnRef.current = { year: summary.year, season: summary.season };
     } else {
       prevTurnRef.current = null;
     }
-  }, [worldLoaded, worldResetNonce, summary?.year, summary?.season]);
+  }, [combatRatingVal, lifespanLeftVal, sectContribStat, stonesVal, summary?.season, summary?.year, worldLoaded, worldResetNonce]);
 
-  const stonesText =
-    summary !== null
-      ? formatStoneCount(player?.balance_lt ?? summary.player_balance, locale, spiritStoneFormat)
-      : "—";
-  const life =
-    player !== null ? formatLifespanLeft(player.age, player.lifespan_max, locale) : null;
+  const stonesText = summary !== null ? formatStoneCount(stonesVal, locale, spiritStoneFormat) : "—";
+  const life = player !== null ? formatLifespanLeft(player.age, player.lifespan_max, locale) : null;
   const cult = formatCultivationHud(player, realmSpecs, locale);
-  const dateText =
-    summary !== null ? formatDateLong(summary.year, summary.season, locale) : "—";
+  const dateText = summary !== null ? formatDateLong(summary.year, summary.season, locale) : "—";
   const seasonSrc = seasonIconUrl(summary?.season ?? 0);
   const isPseudo = locale === PSEUDO_LOCALE;
   const txBar = (en: string, vi: string, zh: string): string =>
@@ -188,24 +172,34 @@ export function TopHudBar({
   const hudAria = txBar("Campaign World HUD", "Giao diện thế giới", "世界界面");
   const stonesLabel = txBar("Spirit Stones", "Linh thạch", "灵石");
   const lifespanLabel = txBar("Lifespan", "Thọ nguyên", "寿元");
-  const lifespanDetail =
-    player !== null
-      ? `${Math.floor(player.age)} / ${Math.floor(player.lifespan_max)}`
-      : lifespanLabel;
+  const ratingLabel = txBar("Combat Rating", "Chiến lực", "战力评级");
+  const sectContribLabel = txBar("Sect Contribution", "Cống hiến tông môn", "宗门贡献");
+  const lifespanDetail = player !== null ? `${Math.floor(player.age)} / ${Math.floor(player.lifespan_max)}` : lifespanLabel;
+
   const stonesTip = useTooltipTrigger<HTMLButtonElement>({
     entityKey: "ui:hud:stones",
-    inlineFallback: buildInlineTooltip("ui:hud:stones", stonesLabel, `${stonesText} — ${txBar("Open Inventory (I)", "Mở Hành trang (I)", "打开行囊 (I)")}`),
+    inlineFallback: buildInlineTooltip("ui:hud:stones", stonesLabel, buildFullSpiritStoneTooltip(stonesVal, locale, deltas.stones)),
     disabled: !showMortalVitals,
   });
   const lifespanTip = useTooltipTrigger<HTMLButtonElement>({
     entityKey: "ui:hud:lifespan",
-    inlineFallback: buildInlineTooltip("ui:hud:lifespan", lifespanLabel, `${lifespanDetail} — ${txBar("Open Character (C)", "Mở Nhân vật (C)", "打开人物 (C)")}`),
+    inlineFallback: buildInlineTooltip("ui:hud:lifespan", lifespanLabel, `${lifespanDetail} — ${txBar("Open Character → Lifespan", "Mở Nhân vật → Thọ nguyên", "打开人物 → 寿元")}`),
     disabled: !showMortalVitals,
   });
   const cultTip = useTooltipTrigger<HTMLButtonElement>({
     entityKey: "ui:hud:cultivation",
-    inlineFallback: buildInlineTooltip("ui:hud:cultivation", txBar("Cultivation", "Tu vi", "修为"), `${cult.label}${cult.deltaText ? ` (${cult.deltaText})` : ""}`),
+    inlineFallback: buildInlineTooltip("ui:hud:cultivation", txBar("Cultivation", "Tu vi", "修为"), `${cult.label}${cult.deltaText ? ` (${cult.deltaText})` : ""} — ${txBar("Open Character → Cultivation", "Mở Nhân vật → Tu vi", "打开人物 → 修为")}`),
     disabled: !showMortalVitals,
+  });
+  const ratingTip = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: "ui:hud:rating",
+    inlineFallback: buildInlineTooltip("ui:hud:rating", ratingLabel, `${formatCount(combatRatingVal, locale)} — ${txBar("Open World Rankings", "Mở Bảng Xếp Hạng", "打开天骄榜")}`),
+    disabled: !showMortalVitals,
+  });
+  const sectContribTip = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: "ui:hud:sect_contrib",
+    inlineFallback: buildInlineTooltip("ui:hud:sect_contrib", sectContribLabel, `${player?.sect_name ?? ""} · ${formatCount(Math.round(sectContribStat), locale)} — ${txBar("Open Sect Hall", "Mở Tông Môn", "打开宗门")}`),
+    disabled: !showMortalVitals || !inSect,
   });
   const dateTip = useTooltipTrigger<HTMLDivElement>({
     entityKey: "ui:hud:date",
@@ -230,312 +224,147 @@ export function TopHudBar({
     inlineFallback: buildInlineTooltip("ui:hud:game_menu", txBar("Game Menu", "Thực đơn trò chơi", "菜单"), txBar("Game Menu (Esc)", "Thực đơn (Esc)", "菜单 (Esc)")),
   });
 
-  const openVitalTarget = (kind: string): void => {
+  const openVitalTarget = (kind: string, subject = "", section = ""): void => {
     if (onOpenWindow === undefined) return;
     playUiCue("button_click");
-    onOpenWindow(kind);
+    onOpenWindow(kind, subject, section);
   };
+
+  const stonesDeltaText = formatHudDeltaBadge(deltas.stones);
+  const lifeDeltaText = formatHudDeltaBadge(deltas.lifespanLeft, "y");
+  const ratingDeltaText = formatHudDeltaBadge(deltas.combatRating);
+  const contribDeltaText = formatHudDeltaBadge(deltas.sectContribution);
 
   return (
     <>
-      <header
-        className={`ttd-topbar ${compact ? "ttd-topbar-compact" : ""}`}
-        aria-label={hudAria}
-        data-testid="top-hud-bar"
-      >
-        {/* IC-W20-06 Observer Portal Target (replaces mortal vitals & duplicate date cartouche) */}
-        {observerMode && (
-          <div
-            id="ttd-topbar-observer-slot"
-            className="ttd-topbar-observer-slot"
-            data-testid="topbar-observer-slot"
-          />
-        )}
+      <header className={`ttd-topbar ${compact ? "ttd-topbar-compact" : ""}`} aria-label={hudAria} data-testid="top-hud-bar">
+        {observerMode && <div id="ttd-topbar-observer-slot" className="ttd-topbar-observer-slot" data-testid="topbar-observer-slot" />}
 
-        {/* Left vitals cluster matching v1: Spirit Stones | Lifespan | Stacked Gold Cultivation */}
         {showMortalVitals && (
           <div style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0, flexShrink: 1 }}>
-            <button
-              type="button"
-              className="ttd-topbar-vital"
-              {...stonesTip}
-              onClick={() => openVitalTarget("inventory")}
-            >
-              <span className="ttd-topbar-socket" aria-hidden="true">
-                <img src="/assets/icons/hud/res_linh_thach.png" alt="" />
-              </span>
+            <button type="button" className="ttd-topbar-vital" {...stonesTip} onClick={() => openVitalTarget("inventory")}>
+              <span className="ttd-topbar-socket" aria-hidden="true"><img src="/assets/icons/hud/res_linh_thach.png" alt="" /></span>
               <span data-testid="hud-stones">{stonesText}</span>
+              {stonesDeltaText.length > 0 && <span style={deltaStyle(deltas.stones)} data-testid="hud-stones-delta">{stonesDeltaText}</span>}
             </button>
 
             <span className="ttd-topbar-divider" aria-hidden="true" />
 
-            <button
-              type="button"
-              className="ttd-topbar-vital"
-              {...lifespanTip}
-              onClick={() => openVitalTarget("character")}
-            >
-              <span className="ttd-topbar-socket" aria-hidden="true">
-                <img src="/assets/icons/hud/res_lifespan.png" alt="" />
-              </span>
-              <span
-                data-testid="hud-lifespan"
-                style={
-                  life?.severity === "urgent"
-                    ? { color: "var(--ttd-delta-neg-wood)" }
-                    : life?.severity === "warn"
-                      ? { color: "var(--ttd-amber-wood)" }
-                      : undefined
-                }
-              >
+            <button type="button" className="ttd-topbar-vital" {...lifespanTip} onClick={() => openVitalTarget("character", "", "lifespan")}>
+              <span className="ttd-topbar-socket" aria-hidden="true"><img src="/assets/icons/hud/res_lifespan.png" alt="" /></span>
+              <span data-testid="hud-lifespan" style={life?.severity === "urgent" ? { color: "var(--ttd-delta-neg-wood)" } : life?.severity === "warn" ? { color: "var(--ttd-amber-wood)" } : undefined}>
                 {life !== null ? life.text : "—"}
               </span>
+              {lifeDeltaText.length > 0 && <span style={deltaStyle(deltas.lifespanLeft)} data-testid="hud-lifespan-delta">{lifeDeltaText}</span>}
             </button>
 
             <span className="ttd-topbar-divider" aria-hidden="true" />
 
-            <button
-              type="button"
-              className="ttd-topbar-vital ttd-topbar-vital-cult"
-              {...cultTip}
-              onClick={() => openVitalTarget("character")}
-            >
-              <span className="ttd-topbar-socket" aria-hidden="true">
-                <img src="/assets/icons/hud/res_cultivation.png" alt="" />
-              </span>
+            <button type="button" className="ttd-topbar-vital ttd-topbar-vital-cult" {...cultTip} onClick={() => openVitalTarget("character", "", "cultivation")}>
+              <span className="ttd-topbar-socket" aria-hidden="true"><img src="/assets/icons/hud/res_cultivation.png" alt="" /></span>
               <span className="ttd-topbar-cult-stack">
                 <span className="ttd-topbar-cult-row">
-                  <span
-                    style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                    data-testid="hud-cultivation"
-                  >
-                    {cult.label}
-                  </span>
+                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} data-testid="hud-cultivation">{cult.label}</span>
                   {worldLoaded && cult.deltaText.length > 0 && (
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 2,
-                        fontSize: "var(--ttd-text-caption)",
-                        color: "var(--ttd-delta-pos-wood)",
-                        fontWeight: 600,
-                        flexShrink: 0,
-                      }}
-                    >
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: "var(--ttd-text-caption)", color: "var(--ttd-delta-pos-wood)", fontWeight: 600, flexShrink: 0 }}>
                       <InlineSymbol id="trend_up" size={14} />
                       <span>{cult.deltaText}</span>
                     </span>
                   )}
                 </span>
                 {worldLoaded && (
-                  <span
-                    className="ttd-topbar-cult-track"
-                    role="progressbar"
-                    aria-label={cult.label}
-                    aria-valuenow={cult.pct}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                  >
+                  <span className="ttd-topbar-cult-track" role="progressbar" aria-label={cult.label} aria-valuenow={cult.pct} aria-valuemin={0} aria-valuemax={100}>
                     <span className="ttd-topbar-cult-fill" style={{ width: `${cult.pct}%` }} />
                   </span>
                 )}
               </span>
             </button>
+
+            <span className="ttd-topbar-divider" aria-hidden="true" />
+
+            <button type="button" className="ttd-topbar-vital" {...ratingTip} data-testid="btn-hud-rating" onClick={() => openVitalTarget("rankings")}>
+              <span className="ttd-topbar-socket" aria-hidden="true"><img src="/assets/icons/ui/badge_combat_jian.png" alt="" /></span>
+              <span data-testid="hud-combat-rating">{player?.combat_rating != null ? formatCount(combatRatingVal, locale) : "—"}</span>
+              {ratingDeltaText.length > 0 && <span style={deltaStyle(deltas.combatRating)} data-testid="hud-rating-delta">{ratingDeltaText}</span>}
+            </button>
+
+            {inSect && (
+              <>
+                <span className="ttd-topbar-divider" aria-hidden="true" />
+                <button type="button" className="ttd-topbar-vital" {...sectContribTip} data-testid="btn-hud-sect-contrib" onClick={() => openVitalTarget("sect", player.sect_id ?? "")}>
+                  <span className="ttd-topbar-socket" aria-hidden="true"><img src="/assets/icons/ui/win_sect.png" alt="" /></span>
+                  <span data-testid="hud-sect-contribution">{formatCount(Math.round(sectContribStat), locale)}</span>
+                  {contribDeltaText.length > 0 && <span style={deltaStyle(deltas.sectContribution)} data-testid="hud-contrib-delta">{contribDeltaText}</span>}
+                </button>
+              </>
+            )}
           </div>
         )}
 
-        {/* Center flexible gap showing the carved Greek-key meander strip */}
         {!observerMode && <div style={{ flex: 1, minWidth: 12 }} aria-hidden="true" />}
 
-        {/* Show load CTA cleanly only before a world is imported (or in ?dev=1) */}
         {(!worldLoaded || devMode) && (
-          <button
-            type="button"
-            className="ttd-btn ttd-btn-compact ttd-btn-commit"
-            style={{ minWidth: 140 }}
-            disabled={busy || !canImport}
-            onClick={() => { playUiCue("button_click"); onImportY200(); }}
-            data-testid="btn-import-y200"
-          >
-            {busy
-              ? txBar("Importing…", "Đang nhập…", "正在导入…")
-              : txBar("Import Y200 World", "Nhập thế giới Y200", "导入 Y200 世界")}
+          <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" style={{ minWidth: 140 }} disabled={busy || !canImport} onClick={() => { playUiCue("button_click"); onImportY200(); }} data-testid="btn-import-y200">
+            {busy ? txBar("Importing…", "Đang nhập…", "正在导入…") : txBar("Import Y200 World", "Nhập thế giới Y200", "导入 Y200 世界")}
           </button>
         )}
 
-        {/* Right-center docked Music Player deck matching v1 */}
         {musicWidget !== undefined && <div className="ttd-music-topbar">{musicWidget}</div>}
 
-        {/* Overhanging Season & Year Cartouche (`topbar_cartouche.png`, hidden visually in Observer Mode) */}
         {observerMode ? (
-          <span className="ttd-sr-only" data-testid="stat-year-season">
-            {dateText}
-          </span>
+          <span className="ttd-sr-only" data-testid="stat-year-season">{dateText}</span>
         ) : (
-          <div
-            className="ttd-topbar-cartouche"
-            data-testid="stat-year-season"
-            {...dateTip}
-          >
-            <img
-              src={seasonSrc}
-              alt=""
-              width={28}
-              height={28}
-              style={{ objectFit: "contain", flexShrink: 0 }}
-            />
+          <div className="ttd-topbar-cartouche" data-testid="stat-year-season" {...dateTip}>
+            <img src={seasonSrc} alt="" width={28} height={28} style={{ objectFit: "contain", flexShrink: 0 }} />
             <span>{dateText}</span>
           </div>
         )}
 
-        {/* Low-profile E2E-safe Outliner & Settings micro-buttons beside v1's prominent [Wiki] + [Menu] */}
         {!observerMode && (
-          <button
-            type="button"
-            className={`ttd-topbar-icon-btn ttd-topbar-micro-btn ${outlinerOpen ? "ttd-btn-active" : ""}`}
-            aria-label={txBar("Outliner", "Sổ ghi nhớ", "速览")}
-            aria-expanded={outlinerOpen}
-            {...outlinerTip}
-            data-testid="btn-toggle-outliner-bar"
-            onClick={() => { playUiCue("button_click"); onToggleOutliner(); }}
-          >
+          <button type="button" className={`ttd-topbar-icon-btn ttd-topbar-micro-btn ${outlinerOpen ? "ttd-btn-active" : ""}`} aria-label={txBar("Outliner", "Sổ ghi nhớ", "速览")} aria-expanded={outlinerOpen} {...outlinerTip} data-testid="btn-toggle-outliner-bar" onClick={() => { playUiCue("button_click"); onToggleOutliner(); }}>
             <OutlinerIcon />
           </button>
         )}
 
-        <button
-          type="button"
-          className="ttd-topbar-icon-btn ttd-topbar-micro-btn"
-          aria-label={txBar(`Settings (${locale})`, `Cài đặt (${locale})`, `设置 (${locale})`)}
-          {...settingsTip}
-          data-testid="btn-open-settings"
-          onClick={() => { playUiCue("button_click"); onOpenSettings(); }}
-        >
+        <button type="button" className="ttd-topbar-icon-btn ttd-topbar-micro-btn" aria-label={txBar(`Settings (${locale})`, `Cài đặt (${locale})`, `设置 (${locale})`)} {...settingsTip} data-testid="btn-open-settings" onClick={() => { playUiCue("button_click"); onOpenSettings(); }}>
           <SettingsIcon />
         </button>
 
-        {/* Prominent v1 40x40 [Wiki] and [Game Menu] carved buttons */}
-        <button
-          type="button"
-          className="ttd-topbar-icon-btn"
-          aria-label={txBar("Wiki (F1)", "Bách khoa (F1)", "百科 (F1)")}
-          {...wikiTip}
-          data-testid="btn-open-wiki"
-          onClick={() => {
-            playUiCue("button_click");
-            if (onOpenWiki !== undefined) onOpenWiki();
-            else onOpenWindow?.("wiki");
-          }}
-        >
-          <img
-            src="/assets/icons/ui/win_wiki.png"
-            alt=""
-            width={22}
-            height={22}
-            style={{ objectFit: "contain", display: "block" }}
-          />
+        <button type="button" className="ttd-topbar-icon-btn" aria-label={txBar("Wiki (F1)", "Bách khoa (F1)", "百科 (F1)")} {...wikiTip} data-testid="btn-open-wiki" onClick={() => { playUiCue("button_click"); if (onOpenWiki !== undefined) onOpenWiki(); else onOpenWindow?.("wiki"); }}>
+          <img src="/assets/icons/ui/win_wiki.png" alt="" width={22} height={22} style={{ objectFit: "contain", display: "block" }} />
         </button>
 
-        <button
-          type="button"
-          className="ttd-topbar-icon-btn"
-          aria-label={txBar("Game Menu", "Thực đơn trò chơi", "菜单")}
-          {...menuTip}
-          data-testid="btn-open-game-menu"
-          onClick={() => { playUiCue("button_click"); onOpenGameMenu(); }}
-        >
+        <button type="button" className="ttd-topbar-icon-btn" aria-label={txBar("Game Menu", "Thực đơn trò chơi", "菜单")} {...menuTip} data-testid="btn-open-game-menu" onClick={() => { playUiCue("button_click"); onOpenGameMenu(); }}>
           <MenuIcon />
         </button>
 
-        {/* Hidden screen-reader / E2E telemetry metadata */}
         {!devMode && (
           <div className="ttd-sr-only" aria-hidden="true">
             <span data-testid="hud-status">{statusMessage}</span>
             <span data-testid="stat-transport">{transport}</span>
-            <span data-testid="stat-living">
-              {summary !== null ? formatCount(summary.living_count, locale) : "—"}
-            </span>
-            <span data-testid="stat-provinces">
-              {summary !== null ? formatCount(summary.province_count, locale) : "—"}
-            </span>
-            <span data-testid="stat-sects">
-              {summary !== null ? formatCount(summary.sect_count, locale) : "—"}
-            </span>
-            <span data-testid="stat-ledger-gap">
-              {summary !== null ? summary.money_ledger_gap.toExponential(1) : "—"}
-            </span>
-            <span data-testid="stat-sim-hash">
-              {summary !== null ? summary.sim_hash : "—"}
-            </span>
+            <span data-testid="stat-living">{summary !== null ? formatCount(summary.living_count, locale) : "—"}</span>
+            <span data-testid="stat-provinces">{summary !== null ? formatCount(summary.province_count, locale) : "—"}</span>
+            <span data-testid="stat-sects">{summary !== null ? formatCount(summary.sect_count, locale) : "—"}</span>
+            <span data-testid="stat-ledger-gap">{summary !== null ? summary.money_ledger_gap.toExponential(1) : "—"}</span>
+            <span data-testid="stat-sim-hash">{summary !== null ? summary.sim_hash : "—"}</span>
             <span data-testid="stat-map-lens">{activeLens}</span>
           </div>
         )}
       </header>
 
-      {/* Collapsible Developer Telemetry Strip — rendered ONLY when ?dev=1 */}
       {devMode && (
         <div className="ttd-dev-strip" data-testid="dev-telemetry-strip" role="status">
-          <span style={DEV_KV_STYLE}>
-            <span style={DEV_LABEL_STYLE}>Status</span>
-            <span style={DEV_VAL_STYLE} data-testid="hud-status">{statusMessage}</span>
-          </span>
-          <span style={DEV_KV_STYLE}>
-            <span style={DEV_LABEL_STYLE}>Transport</span>
-            <span style={DEV_VAL_STYLE} data-testid="stat-transport">{transport}</span>
-          </span>
-          <span style={DEV_KV_STYLE}>
-            <span style={DEV_LABEL_STYLE}>Living</span>
-            <span style={DEV_VAL_STYLE} data-testid="stat-living">
-              {summary !== null ? formatCount(summary.living_count, locale) : "—"}
-            </span>
-          </span>
-          <span style={DEV_KV_STYLE}>
-            <span style={DEV_LABEL_STYLE}>Provinces</span>
-            <span style={DEV_VAL_STYLE} data-testid="stat-provinces">
-              {summary !== null ? formatCount(summary.province_count, locale) : "—"}
-            </span>
-          </span>
-          <span style={DEV_KV_STYLE}>
-            <span style={DEV_LABEL_STYLE}>Sects</span>
-            <span style={DEV_VAL_STYLE} data-testid="stat-sects">
-              {summary !== null ? formatCount(summary.sect_count, locale) : "—"}
-            </span>
-          </span>
-          <span style={DEV_KV_STYLE}>
-            <span style={DEV_LABEL_STYLE}>Gap</span>
-            <span style={DEV_VAL_STYLE} data-testid="stat-ledger-gap">
-              {summary !== null ? summary.money_ledger_gap.toExponential(1) : "—"}
-            </span>
-          </span>
-          <span style={DEV_KV_STYLE}>
-            <span style={DEV_LABEL_STYLE}>Hash</span>
-            <span style={DEV_VAL_STYLE} data-testid="stat-sim-hash">
-              {summary !== null ? summary.sim_hash : "—"}
-            </span>
-          </span>
-          <span style={DEV_KV_STYLE}>
-            <span style={DEV_LABEL_STYLE}>Lens</span>
-            <span style={DEV_VAL_STYLE} data-testid="stat-map-lens">{activeLens}</span>
-          </span>
+          <span style={DEV_KV_STYLE}><span style={DEV_LABEL_STYLE}>Status</span><span style={DEV_VAL_STYLE} data-testid="hud-status">{statusMessage}</span></span>
+          <span style={DEV_KV_STYLE}><span style={DEV_LABEL_STYLE}>Transport</span><span style={DEV_VAL_STYLE} data-testid="stat-transport">{transport}</span></span>
+          <span style={DEV_KV_STYLE}><span style={DEV_LABEL_STYLE}>Living</span><span style={DEV_VAL_STYLE} data-testid="stat-living">{summary !== null ? formatCount(summary.living_count, locale) : "—"}</span></span>
+          <span style={DEV_KV_STYLE}><span style={DEV_LABEL_STYLE}>Provinces</span><span style={DEV_VAL_STYLE} data-testid="stat-provinces">{summary !== null ? formatCount(summary.province_count, locale) : "—"}</span></span>
+          <span style={DEV_KV_STYLE}><span style={DEV_LABEL_STYLE}>Sects</span><span style={DEV_VAL_STYLE} data-testid="stat-sects">{summary !== null ? formatCount(summary.sect_count, locale) : "—"}</span></span>
+          <span style={DEV_KV_STYLE}><span style={DEV_LABEL_STYLE}>Gap</span><span style={DEV_VAL_STYLE} data-testid="stat-ledger-gap">{summary !== null ? summary.money_ledger_gap.toExponential(1) : "—"}</span></span>
+          <span style={DEV_KV_STYLE}><span style={DEV_LABEL_STYLE}>Hash</span><span style={DEV_VAL_STYLE} data-testid="stat-sim-hash">{summary !== null ? summary.sim_hash : "—"}</span></span>
+          <span style={DEV_KV_STYLE}><span style={DEV_LABEL_STYLE}>Lens</span><span style={DEV_VAL_STYLE} data-testid="stat-map-lens">{activeLens}</span></span>
           <div style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
-            <button
-              type="button"
-              className="ttd-btn ttd-btn-compact"
-              disabled={busy || summary === null}
-              onClick={() => { playUiCue("button_click"); onCycleLens(); }}
-              data-testid="btn-cycle-lens"
-            >
-              Cycle Lens
-            </button>
-            <button
-              type="button"
-              className={`ttd-btn ttd-btn-compact ${ledgerOpen ? "ttd-btn-active" : ""}`}
-              onClick={() => { playUiCue("button_click"); onToggleLedger(); }}
-              data-testid="btn-toggle-ledger-bar"
-            >
-              Ledger
-            </button>
+            <button type="button" className="ttd-btn ttd-btn-compact" disabled={busy || summary === null} onClick={() => { playUiCue("button_click"); onCycleLens(); }} data-testid="btn-cycle-lens">Cycle Lens</button>
+            <button type="button" className={`ttd-btn ttd-btn-compact ${ledgerOpen ? "ttd-btn-active" : ""}`} onClick={() => { playUiCue("button_click"); onToggleLedger(); }} data-testid="btn-toggle-ledger-bar">Ledger</button>
           </div>
         </div>
       )}

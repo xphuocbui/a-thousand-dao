@@ -36,13 +36,47 @@ pub struct CharacterFinderRowDto {
     #[serde(default)]
     pub is_beast: bool,
     /// Character gender/sex token when known (`IC-W16-M1-10`).
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub sex: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub sex: Option<String>,
     /// Resolved portrait asset path when available (`IC-W16-M1-10`).
-    #[serde(default)]
+    #[serde(default)] #[ts(optional = nullable)] pub portrait_path: Option<String>,
+    /// Maximum lifespan in years (`base_realm_lifespan + lifespan_bonus`).
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
     #[ts(optional = nullable)]
-    pub portrait_path: Option<String>,
+    pub lifespan: Option<f64>,
+    /// Resolved display name of the character's visible current location.
+    #[serde(default)] #[ts(optional = nullable)] pub place_name: Option<String>,
+    /// Active emergent drama arc label when participating in a visible arc.
+    #[serde(default)] #[ts(optional = nullable)] pub active_arc_label: Option<String>,
+    /// Secondary drama or storyline badge label when present.
+    #[serde(default)] #[ts(optional = nullable)] pub drama_label: Option<String>,
+    /// True when the character is involved in an active visible drama or arc.
+    #[serde(default)] #[ts(optional = nullable)] pub has_drama: Option<bool>,
+    /// Recorded biographical memory count.
+    #[serde(default)] #[ts(optional = nullable)] pub memory_count: Option<u32>,
+    /// Human-readable momentum badge reason (e.g. recent breakthrough or arc climax).
+    #[serde(default)] #[ts(optional = nullable)] pub momentum_reason: Option<String>,
+    /// Numeric rising-momentum score used for `Rising` sort mode.
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub momentum_score: Option<f64>,
+    /// Display trait slugs/names held by this character.
+    #[serde(default)] #[ts(optional = nullable)] pub traits: Option<Vec<String>>,
+    /// Canonical trait IDs held by this character for exact trait filtering.
+    #[serde(default)] #[ts(optional = nullable)] pub trait_ids: Option<Vec<String>>,
+}
+
+/// Active sect catalog option attached to `CharacterFinderView`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct CharacterFinderSectDto {
+    /// Sect ID (`"s1"`).
+    pub sect_id: String,
+    /// Display name.
+    pub name: String,
+    /// Sect kind (`"great"`, `"minor"`, ...).
+    #[serde(default)] #[ts(optional = nullable)] pub kind: Option<String>,
+    /// Living member count.
+    #[serde(default)] #[ts(optional = nullable)] pub member_count: Option<u32>,
 }
 
 /// Paginated virtualized NPC directory view (supports 5,000+ cultivators).
@@ -59,6 +93,39 @@ pub struct CharacterFinderView {
     pub total: u32,
     /// Slice of matched directory rows.
     pub rows: Vec<CharacterFinderRowDto>,
+    /// Complete active sect filter catalog.
+    #[serde(default)] #[ts(optional = nullable)] pub sects: Option<Vec<CharacterFinderSectDto>>,
+}
+
+/// Dynamic era modifier chip attached to `EraTimelineEntryDto` and `ObserverDashboardView`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EraModifierDto {
+    /// Modifier slug key.
+    pub key: String,
+    /// Optional localized display label.
+    #[serde(default)] #[ts(optional = nullable)] pub label: Option<String>,
+    /// Signed numeric modifier value.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub value: f64,
+    /// Optional display unit (`"%"`, `"×"`, ...).
+    #[serde(default)] #[ts(optional = nullable)] pub unit: Option<String>,
+}
+
+/// Historical sect leader tenure record inside `GreatPowerLegendDto`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DynastyTenureDto {
+    /// Leader person ID when known.
+    #[serde(default)] #[ts(optional = nullable)] pub leader_id: Option<String>,
+    /// Leader display name.
+    pub leader_name: String,
+    /// Start year of tenure.
+    pub start_year: i32,
+    /// End year of tenure (`null` when incumbent).
+    #[serde(default)] #[ts(optional = nullable)] pub end_year: Option<i32>,
+    /// Optional chronicle note.
+    #[serde(default)] #[ts(optional = nullable)] pub note: Option<String>,
 }
 
 /// Great-power sect snapshot row inside `WorldLegendsView`.
@@ -77,6 +144,24 @@ pub struct GreatPowerLegendDto {
     pub member_count: u32,
     /// Alignment token.
     pub alignment: String,
+    /// Composite hegemony power score.
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub power_score: Option<f64>,
+    /// Number of controlled regions.
+    #[serde(default)] #[ts(optional = nullable)] pub regions: Option<u32>,
+    /// Current sect treasury balance in Linh Thach.
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub treasury: Option<f64>,
+    /// Hegemony standing label (`"hegemon"`, `"rival"`, `"strained"`, `"active"`, `"fallen"`).
+    #[serde(default)] #[ts(optional = nullable)] pub standing: Option<String>,
+    /// Founding calendar year when known.
+    #[serde(default)] #[ts(optional = nullable)] pub founded_year: Option<i32>,
+    /// Fall calendar year when fallen.
+    #[serde(default)] #[ts(optional = nullable)] pub fell_year: Option<i32>,
+    /// Recorded leader tenure history for Sect Dynasties tab.
+    #[serde(default)] #[ts(optional = nullable)] pub tenures: Option<Vec<DynastyTenureDto>>,
 }
 
 /// Dynamic era timeline entry inside `WorldLegendsView`.
@@ -93,6 +178,14 @@ pub struct EraTimelineEntryDto {
     pub end_year: Option<i32>,
     /// Short chronicle summary.
     pub summary: String,
+    /// Sino-Vietnamese era title.
+    #[serde(default)] #[ts(optional = nullable)] pub name_hv: Option<String>,
+    /// Hanzi era title.
+    #[serde(default)] #[ts(optional = nullable)] pub name_han: Option<String>,
+    /// Duration in years active.
+    #[serde(default)] #[ts(optional = nullable)] pub years_active: Option<i32>,
+    /// World modifiers active during this era.
+    #[serde(default)] #[ts(optional = nullable)] pub modifiers: Option<Vec<EraModifierDto>>,
 }
 
 /// Fallen dynasty / notable dead legend row.
@@ -110,10 +203,7 @@ pub struct LegendPersonDto {
     /// Cause of death or epitaph.
     pub epitaph: String,
     /// Age at death or current age when known.
-    #[serde(
-        default,
-        serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64"
-    )]
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
     #[ts(optional = nullable)]
     pub age: Option<f64>,
 }
@@ -136,6 +226,38 @@ pub struct LegendWarDto {
     pub status: String,
     /// Calendar start year.
     pub start_year: i32,
+    /// Calendar end year when concluded.
+    #[serde(default)] #[ts(optional = nullable)] pub end_year: Option<i32>,
+    /// Ordinal or named war title.
+    #[serde(default)] #[ts(optional = nullable)] pub ordinal_name: Option<String>,
+    /// Concluded war outcome slug or summary.
+    #[serde(default)] #[ts(optional = nullable)] pub outcome: Option<String>,
+    /// Concluding treaty kind (`"truce"`, `"vassal"`, `"conquest"`, `"white_peace"`, ...).
+    #[serde(default)] #[ts(optional = nullable)] pub treaty_kind: Option<String>,
+    /// Total recorded cultivator casualties.
+    #[serde(default)] #[ts(optional = nullable)] pub casualties: Option<u32>,
+    /// Notable war commanders/marshals.
+    #[serde(default)] #[ts(optional = nullable)] pub commanders: Option<Vec<String>>,
+    /// Places transferred by the war settlement.
+    #[serde(default)] #[ts(optional = nullable)] pub transferred_places: Option<Vec<String>>,
+    /// Underlying casus belli or event reference (`"div:..."`, `"feud:..."`, ...).
+    #[serde(default)] #[ts(optional = nullable)] pub cause_ref: Option<String>,
+}
+
+/// Single provenance history beat for a legendary artifact.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RelicProvenanceEventDto {
+    /// Calendar year of the provenance beat.
+    pub year: i32,
+    /// Event kind (`"forged"`, `"claimed"`, `"plundered"`, `"auctioned"`, ...).
+    #[serde(default)] #[ts(optional = nullable)] pub kind: Option<String>,
+    /// Actor or sect name involved (subject to Mortal FoW).
+    #[serde(default)] #[ts(optional = nullable)] pub actor_name: Option<String>,
+    /// Place name involved (subject to Mortal FoW).
+    #[serde(default)] #[ts(optional = nullable)] pub place_name: Option<String>,
+    /// Optional provenance summary note.
+    #[serde(default)] #[ts(optional = nullable)] pub note: Option<String>,
 }
 
 /// Notable legendary relic row inside `WorldLegendsView`.
@@ -152,6 +274,98 @@ pub struct LegendRelicDto {
     pub holder_id: Option<String>,
     /// Item grade (`0..=5`).
     pub grade: i32,
+    /// Hanzi artifact name when authored.
+    #[serde(default)] #[ts(optional = nullable)] pub name_han: Option<String>,
+    /// Current visible place display name when known.
+    #[serde(default)] #[ts(optional = nullable)] pub current_place: Option<String>,
+    /// Chronological provenance event list.
+    #[serde(default)] #[ts(optional = nullable)] pub events: Option<Vec<RelicProvenanceEventDto>>,
+}
+
+/// Permanent ruin or scarred landmark entry inside `WorldLegendsView`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct LegendLandmarkDto {
+    /// Canonical ruin or landmark ID.
+    pub id: String,
+    /// Display name.
+    pub name: String,
+    /// Ruin/landmark kind (`"sect_fall"`, `"ht_fall"`, `"mega_battle"`, ...).
+    #[serde(default)] #[ts(optional = nullable)] pub kind: Option<String>,
+    /// Calendar year formed.
+    #[serde(default)] #[ts(optional = nullable)] pub year: Option<i32>,
+    /// Associated place ID.
+    #[serde(default)] #[ts(optional = nullable)] pub place_id: Option<String>,
+    /// Concise chronicle summary.
+    #[serde(default)] #[ts(optional = nullable)] pub summary: Option<String>,
+}
+
+/// Top Dao lineage summary row inside `WorldLegendsView`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct LegendLineageDto {
+    /// Lineage ID.
+    pub id: String,
+    /// Display name.
+    pub name: String,
+    /// Lineage renown or tier score.
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub renown: Option<f64>,
+    /// Living member count.
+    #[serde(default)] #[ts(optional = nullable)] pub member_count: Option<u32>,
+    /// Primary affiliated sect display name when known.
+    #[serde(default)] #[ts(optional = nullable)] pub sect_name: Option<String>,
+}
+
+/// Single sect power sample entry inside `LedgerAnnualSeriesDto::top_sects`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TopSectSampleDto {
+    /// Sect ID.
+    pub sect_id: String,
+    /// Optional sect display name.
+    #[serde(default)] #[ts(optional = nullable)] pub sect_name: Option<String>,
+    /// Recorded hegemony power score.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub power_score: f64,
+    /// Controlled region count.
+    #[serde(default)] #[ts(optional = nullable)] pub regions: Option<u32>,
+}
+
+/// Real annual historical telemetry series exported from `w_world_ledgers["annual_series"]`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct LedgerAnnualSeriesDto {
+    /// Sample calendar years.
+    pub years: Vec<i32>,
+    /// Resolution span in years per sample (`1` for annual, `5+` when downsampled).
+    #[serde(default)] #[ts(optional = nullable)] pub resolution_years: Option<Vec<i32>>,
+    /// Total living cultivator population per sample.
+    #[serde(default)] #[ts(optional = nullable)] pub living_pop: Option<Vec<u32>>,
+    /// Per-realm living counts `[r0, r1, r2, r3, r4]` per sample.
+    #[serde(default)] #[ts(optional = nullable)] pub realm_counts: Option<Vec<Vec<u32>>>,
+    /// Top sect power samples per year.
+    #[serde(default)] #[ts(optional = nullable)] pub top_sects: Option<Vec<Vec<TopSectSampleDto>>>,
+    /// Total world money supply (`M_now`) per sample.
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_vec_finite_f64")]
+    pub money_supply: Vec<f64>,
+    /// Annual GDP / market turnover per sample.
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_vec_finite_f64")]
+    pub gdp_turnover: Vec<f64>,
+    /// Commons minimum liquidity cover ratio per sample.
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_vec_finite_f64")]
+    pub commons_min_cover: Vec<f64>,
+    /// Active war count per sample.
+    #[serde(default)] #[ts(optional = nullable)] pub active_wars: Option<Vec<u32>>,
+    /// Annual births per sample.
+    #[serde(default)] #[ts(optional = nullable)] pub births: Option<Vec<u32>>,
+    /// Natural deaths per sample.
+    #[serde(default)] #[ts(optional = nullable)] pub deaths_nat: Option<Vec<u32>>,
+    /// Violent deaths per sample.
+    #[serde(default)] #[ts(optional = nullable)] pub deaths_viol: Option<Vec<u32>>,
 }
 
 /// Live World Legends & Dynamic Eras view.
@@ -171,17 +385,29 @@ pub struct WorldLegendsView {
     /// Notable living and fallen legends.
     pub legends: Vec<LegendPersonDto>,
     /// Total notable living/historical legends count.
-    #[serde(default)]
-    pub legends_total: u32,
+    #[serde(default)] pub legends_total: u32,
     /// Total fallen legends count.
-    #[serde(default)]
-    pub fallen_legends_total: u32,
+    #[serde(default)] pub fallen_legends_total: u32,
     /// Notable active and historical wars.
-    #[serde(default)]
-    pub wars: Vec<LegendWarDto>,
+    #[serde(default)] pub wars: Vec<LegendWarDto>,
     /// Notable legendary relics and current holders.
-    #[serde(default)]
-    pub relics: Vec<LegendRelicDto>,
+    #[serde(default)] pub relics: Vec<LegendRelicDto>,
+    /// Current calendar season index (`0..=3`).
+    #[serde(default)] #[ts(optional = nullable)] pub season: Option<u32>,
+    /// Current continental hegemon sect ID when hegemony ratio >= threshold.
+    #[serde(default)] #[ts(optional = nullable)] pub hegemon_id: Option<String>,
+    /// Hegemony power ratio (`top1 / top2`).
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub hegemony_ratio: Option<f64>,
+    /// Real annual historical telemetry series from `w_world_ledgers["annual_series"]`.
+    #[serde(default)] #[ts(optional = nullable)] pub annual_series: Option<LedgerAnnualSeriesDto>,
+    /// Permanent ruins and scarred landmarks from `w_world_ledgers["ruins"]`.
+    #[serde(default)] #[ts(optional = nullable)] pub landmarks: Option<Vec<LegendLandmarkDto>>,
+    /// Top Dao lineages from `w_world_ledgers["dao_lineages"]`.
+    #[serde(default)] #[ts(optional = nullable)] pub top_lineages: Option<Vec<LegendLineageDto>>,
+    /// Active emergent drama arcs for the Live Dramas tab.
+    #[serde(default)] #[ts(optional = nullable)] pub arcs: Option<Vec<ObserverWatchlistItemDto>>,
 }
 
 /// Watchlist entry displayed inside Observer Dashboard.
@@ -197,21 +423,13 @@ pub struct ObserverWatchEntryDto {
     /// Optional status detail.
     pub detail: String,
     /// Living flag for watched person entries when known (`IC-W16-M1-10`).
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub alive: Option<bool>,
+    #[serde(default)] #[ts(optional = nullable)] pub alive: Option<bool>,
     /// Priority star tier (`1` or `2`) when known (`IC-W16-M1-10`).
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub star_level: Option<u8>,
+    #[serde(default)] #[ts(optional = nullable)] pub star_level: Option<u8>,
     /// Resolved portrait asset path when available (`IC-W16-M1-10`).
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub portrait_path: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub portrait_path: Option<String>,
     /// Current location place ID when known (`IC-W16-M1-10`).
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub place_id: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub place_id: Option<String>,
 }
 
 /// Auto-pause event emitted on [`crate::Reply::SeasonReport`] when an observer trigger fires (`IC-W16-M1-05`).
@@ -225,24 +443,29 @@ pub struct ObserverPauseEventDto {
     /// Spoiler-safe display headline.
     pub headline: String,
     /// True when this pause event corresponds to a duel.
-    #[serde(default)]
-    pub is_duel: bool,
+    #[serde(default)] pub is_duel: bool,
     /// Full unmasked text revealed when spoiler-safe mode is off or expanded.
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub spoiler_text: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub spoiler_text: Option<String>,
     /// Associated spectator fight replay ID when applicable.
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub replay_id: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub replay_id: Option<String>,
     /// Associated primary entity ID (`"p1"`, `"s1"`, `"l1"`).
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub entity_id: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub entity_id: Option<String>,
     /// Associated primary entity kind (`"person"`, `"sect"`, `"place"`).
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub entity_kind: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub entity_kind: Option<String>,
+    /// Secondary detail subtitle line.
+    #[serde(default)] #[ts(optional = nullable)] pub detail: Option<String>,
+    /// Localized uppercase category eyebrow label.
+    #[serde(default)] #[ts(optional = nullable)] pub category_label: Option<String>,
+    /// Linked duel pause-event ID for spoiler-deferred death/succession rows.
+    #[serde(default)] #[ts(optional = nullable)] pub linked_duel_id: Option<String>,
+    /// Resolved portrait URL of the primary actor when available.
+    #[serde(default)] #[ts(optional = nullable)] pub actor_portrait_url: Option<String>,
+    /// True when the primary actor is dead (grayscale portrait indicator).
+    #[serde(default)] #[ts(optional = nullable)] pub actor_dead: Option<bool>,
+    /// Map tile `[x, y]` for `[Map]` fly-to action.
+    #[serde(default)] #[ts(optional = nullable)] pub tile: Option<[i32; 2]>,
+    /// Stop reason when triggered by an Observer Run-Until target.
+    #[serde(default)] #[ts(optional = nullable)] pub run_until_reason: Option<String>,
 }
 
 /// Compact starred watchlist entry for tracked arcs or fallen memorials in Observer Dashboard.
@@ -277,6 +500,44 @@ pub struct ObserverPulseEntryDto {
     pub season: u8,
 }
 
+/// Previously embodied mortal host record for the God Mode Incarnate tab.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ObserverPriorHostDto {
+    /// Host person ID (`"p1"`).
+    pub person_id: String,
+    /// Display name.
+    pub name: String,
+    /// Realm index at detachment (`0..=4`).
+    pub realm_index: i32,
+    /// Calendar year detached or transitioned.
+    pub detached_year: i32,
+}
+
+/// Recorded God Mode divine intervention entry for the Ripples tab.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ObserverRippleLogEntryDto {
+    /// Unique intervention entry ID.
+    pub id: String,
+    /// Calendar year executed.
+    pub year: i32,
+    /// Season index (`0..=3`).
+    pub season: u32,
+    /// Executed god-mode op or seed slug.
+    pub op: String,
+    /// Human-readable decree summary.
+    pub summary: String,
+    /// Primary target entity ID when applicable.
+    #[serde(default)] #[ts(optional = nullable)] pub target_id: Option<String>,
+    /// Secondary target entity ID when applicable.
+    #[serde(default)] #[ts(optional = nullable)] pub secondary_id: Option<String>,
+    /// Associated place ID when applicable.
+    #[serde(default)] #[ts(optional = nullable)] pub place_id: Option<String>,
+    /// Associated sect ID when applicable.
+    #[serde(default)] #[ts(optional = nullable)] pub sect_id: Option<String>,
+}
+
 /// Live Observer Dashboard, Watchlist & Storyteller summary view.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -298,37 +559,45 @@ pub struct ObserverDashboardView {
     /// Recent notable chronicle lines.
     pub recent_headlines: Vec<String>,
     /// Structured recent chronicle entries carrying true year/season/event_type/entity metadata.
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub recent_pulse_entries: Option<Vec<ObserverPulseEntryDto>>,
+    #[serde(default)] #[ts(optional = nullable)] pub recent_pulse_entries: Option<Vec<ObserverPulseEntryDto>>,
     /// True when sandbox / god-mode powers are enabled in this run.
-    #[serde(default)]
-    pub sandbox_enabled: bool,
+    #[serde(default)] pub sandbox_enabled: bool,
     /// Unlocked observer journal milestone IDs.
-    #[serde(default)]
-    pub milestones: Vec<String>,
+    #[serde(default)] pub milestones: Vec<String>,
     /// Tracked emergent NPC arcs.
-    #[serde(default)]
-    pub arcs: Vec<ObserverWatchlistItemDto>,
+    #[serde(default)] pub arcs: Vec<ObserverWatchlistItemDto>,
     /// Fallen watched-character memorial entries.
-    #[serde(default)]
-    pub memorials: Vec<ObserverWatchlistItemDto>,
+    #[serde(default)] pub memorials: Vec<ObserverWatchlistItemDto>,
     /// Total chronicle/world events recorded so far (cursor for incremental observers).
-    #[serde(default)]
-    pub total_events_count: u32,
+    #[serde(default)] pub total_events_count: u32,
     /// Active dynamic era identifier when known.
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub active_era_id: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub active_era_id: Option<String>,
     /// Count of currently active sect wars (`IC-W16-M1-10`).
-    #[serde(default)]
-    pub active_war_count: u32,
+    #[serde(default)] pub active_war_count: u32,
     /// Count of active emergent drama arcs (`IC-W16-M1-10`).
-    #[serde(default)]
-    pub active_drama_count: u32,
+    #[serde(default)] pub active_drama_count: u32,
     /// Count of active regional markets (`IC-W16-M1-10`).
-    #[serde(default)]
-    pub active_market_count: u32,
+    #[serde(default)] pub active_market_count: u32,
+    /// Localized display name of the active dynamic era.
+    #[serde(default)] #[ts(optional = nullable)] pub active_era_name: Option<String>,
+    /// Calendar start year of the active dynamic era.
+    #[serde(default)] #[ts(optional = nullable)] pub active_era_start_year: Option<i32>,
+    /// Duration in years that the active dynamic era has been running.
+    #[serde(default)] #[ts(optional = nullable)] pub active_era_years_active: Option<i32>,
+    /// Active world modifiers conferred by the current dynamic era.
+    #[serde(default)] #[ts(optional = nullable)] pub active_era_modifiers: Option<Vec<EraModifierDto>>,
+    /// Net living cultivator change since the previous sample (`births - deaths`).
+    #[serde(default)] #[ts(optional = nullable)] pub living_delta: Option<i32>,
+    /// Count of active emergent drama arcs at climax stage (`stage >= 2`).
+    #[serde(default)] #[ts(optional = nullable)] pub climax_arc_count: Option<u32>,
+    /// Count of currently announced or live auctions.
+    #[serde(default)] #[ts(optional = nullable)] pub active_auction_count: Option<u32>,
+    /// Total count of recorded divine decrees / God Mode interventions.
+    #[serde(default)] #[ts(optional = nullable)] pub decree_count: Option<u32>,
+    /// Previously embodied mortal hosts for the Incarnate tab.
+    #[serde(default)] #[ts(optional = nullable)] pub prior_hosts: Option<Vec<ObserverPriorHostDto>>,
+    /// Recorded divine interventions for the God Mode Ripples tab.
+    #[serde(default)] #[ts(optional = nullable)] pub ripple_log: Option<Vec<ObserverRippleLogEntryDto>>,
 }
 
 /// Story seed descriptor shown in the God Mode drawer.
@@ -364,11 +633,7 @@ pub struct GodModeStateView {
     /// Last executed god-mode action summary.
     pub last_op_summary: Option<String>,
     /// Calendar year of the stored divine checkpoint when present (`IC-W16-M1-04`).
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub checkpoint_year: Option<i32>,
+    #[serde(default)] #[ts(optional = nullable)] pub checkpoint_year: Option<i32>,
     /// Decree/label recorded on the stored divine checkpoint when present (`IC-W16-M1-04`).
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub checkpoint_decree: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub checkpoint_decree: Option<String>,
 }

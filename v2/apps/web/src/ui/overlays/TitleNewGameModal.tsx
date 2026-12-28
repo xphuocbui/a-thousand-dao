@@ -10,7 +10,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import type { TitleStateView } from "@ttd/bridge-types";
+import type { Command, TitleStateView } from "@ttd/bridge-types";
 import { playUiCue } from "../../audio/index.js";
 import { useSimSession } from "../hud/use_world_session.js";
 import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
@@ -32,10 +32,10 @@ import {
   TitleLandingPage,
   TitleOriginCards,
   TitlePresetCards,
-  TitleRootCards,
   formatTitleFooterSeedLabel,
   titlePlaqueStyle,
 } from "./TitleLandingPage.js";
+import { CustomBirthBuilder, createDefaultCustomBirth, type CustomBirthSpec } from "./CustomBirthBuilder.js";
 import {
   ERROR_NOTICE_STYLE,
   InlineSymbol,
@@ -61,6 +61,8 @@ export const overlay: OverlayMeta = {
 
 type TitleViewMode = "title" | "new_game";
 
+type NewGameCommandWire = Extract<Command, { kind: "new_game" }>;
+
 function parseInitialView(payload: unknown): TitleViewMode | null {
   if (typeof payload !== "object" || payload === null) return null;
   const v = (payload as { readonly view?: unknown }).view;
@@ -78,10 +80,10 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
   const [viewOverride, setViewOverride] = useState<TitleViewMode | null>(explicitView);
   const [originId, setOriginId] = useState<string>("");
   const [rootId, setRootId] = useState<string>("");
-  const [rootTouched, setRootTouched] = useState(false);
   const [presetId, setPresetId] = useState<string>("");
   const [playthroughMode, setPlaythroughMode] = useState<"one_life" | "continue">("continue");
-  const [birthMode, setBirthMode] = useState<"fated" | "custom">("fated");
+  const [birthMode, setBirthMode] = useState<"thien_dinh" | "tu_dinh">("thien_dinh");
+  const [customBirth, setCustomBirth] = useState<CustomBirthSpec>(createDefaultCustomBirth);
   const [tribulationEnabled, setTribulationEnabled] = useState(true);
   const [gender, setGender] = useState<"male" | "female">("male");
   const [fighterPreset, setFighterPreset] = useState<FighterPresetId>(DEFAULT_FIGHTER_PRESET);
@@ -167,7 +169,7 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
     setBusy(true);
     setStatus(null);
     try {
-      const reply = await postCommand({
+      const cmd: NewGameCommandWire = {
         kind: "new_game",
         seed,
         name: cleanName.length > 0 ? cleanName : uiText(lang, "Nameless Seeker", "Vô Danh Tu Sĩ", "无名散修"),
@@ -181,7 +183,17 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
         gender,
         fighter_preset: observerStart ? null : activeFighterPreset,
         portrait_key: observerStart ? null : portraitKeyForPreset(activeFighterPreset),
-      });
+        ...(birthMode === "tu_dinh"
+          ? {
+              custom_talents: { ...customBirth.talents },
+              custom_purities: Object.fromEntries(
+                Object.entries(customBirth.purities).filter((entry): entry is [string, number] => typeof entry[1] === "number"),
+              ),
+              custom_variants: [...customBirth.variants],
+            }
+          : {}),
+      };
+      const reply = await postCommand(cmd);
       if (reply.kind === "world_summary") {
         playUiCue("save_ok");
         closeActiveWindowPanel();
@@ -392,7 +404,7 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
                     <div>
                       <div style={TITLE_SECTION_LABEL_STYLE}>{uiText(lang, "Birth mode", "Xuất thế", "降生方式")}</div>
                       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 6 }}>
-                        {([["fated", "Fated (Random Root)", "Thiên Định", "天定"], ["custom", "Self-made (Pick Root)", "Tự Định", "自定"]] as const).map(([b, en, vi, zh]) => (
+                        {([["thien_dinh", "Fated (Random Root)", "Thiên Định", "天定"], ["tu_dinh", "Self-made (Pick Root)", "Tự Định", "自定"]] as const).map(([b, en, vi, zh]) => (
                           <button key={b} type="button" disabled={busy} aria-pressed={birthMode === b} style={titlePlaqueStyle(birthMode === b)} data-testid={`title-birth-${b}`} onClick={() => { playUiCue("tab_switch"); setBirthMode(b); }}>
                             {birthMode === b && <InlineSymbol id="check_done" size={14} />}
                             <span>{uiText(lang, en, vi, zh)}</span>
@@ -434,7 +446,7 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
                     activeOrigin={activeOrigin}
                     busy={busy}
                     lang={lang}
-                    onSelectOrigin={(id, hint) => { setOriginId(id); if (!rootTouched && hint !== null) setRootId(hint); }}
+                    onSelectOrigin={(id, hint) => { setOriginId(id); if (hint !== null) setRootId(hint); }}
                   />
 
                   <FighterPresetPicker
@@ -447,14 +459,13 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
                     }}
                   />
 
-                  {birthMode === "custom" && data.roots.length > 0 && (
-                    <TitleRootCards
-                      roots={data.roots}
-                      activeRoot={activeRoot}
+                  {birthMode === "tu_dinh" && (
+                    <CustomBirthBuilder
+                      value={customBirth}
                       busy={busy}
                       cbMode={cbMode}
                       lang={lang}
-                      onSelectRoot={(id) => { setRootTouched(true); setRootId(id); }}
+                      onChange={setCustomBirth}
                     />
                   )}
                 </>

@@ -35,4 +35,32 @@ entity_id?: string | null,
 /**
  * Associated primary entity kind (`"person"`, `"sect"`, `"place"`).
  */
-entity_kind?: string | null, };
+entity_kind?: string | null, 
+/**
+ * Secondary detail subtitle line.
+ */
+detail?: string | null, 
+/**
+ * Localized uppercase category eyebrow label.
+ */
+category_label?: string | null, 
+/**
+ * Linked duel pause-event ID for spoiler-deferred death/succession rows.
+ */
+linked_duel_id?: string | null, 
+/**
+ * Resolved portrait URL of the primary actor when available.
+ */
+actor_portrait_url?: string | null, 
+/**
+ * True when the primary actor is dead (grayscale portrait indicator).
+ */
+actor_dead?: boolean | null, 
+/**
+ * Map tile `[x, y]` for `[Map]` fly-to action.
+ */
+tile?: [number, number] | null, 
+/**
+ * Stop reason when triggered by an Observer Run-Until target.
+ */
+run_until_reason?: string | null, };

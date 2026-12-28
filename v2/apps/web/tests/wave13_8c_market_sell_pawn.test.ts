@@ -79,7 +79,10 @@ describe("Wave 13 8C RC608-P1-35 pawn & Phù Bảo collector", () => {
     const reserved = makeItem({ kind: "artifact", grade: 2, is_non_fungible: true, reserved: true });
     assert.equal(isTier2PawnableItem(reserved), true);
     assert.equal(isItemMarketLocked(reserved), true);
-    const sellSrc = fs.readFileSync(path.join(MARKET_DIR, "MarketSellTab.tsx"), "utf8");
+    const sellSrc =
+      fs.readFileSync(path.join(MARKET_DIR, "MarketSellTab.tsx"), "utf8") +
+      "\n" +
+      fs.readFileSync(path.join(MARKET_DIR, "MarketSellDetailPane.tsx"), "utf8");
     assert.match(sellSrc, /disabled=\{busy \|\| activeLocked\}\s+data-testid="btn-market-pawn-selected"/);
     // 201 * 0.55 = 110.55 -> 110.
     assert.equal(computeMarketFloorQuote(201, PAWN_APPRAISAL_RATE), 110);
@@ -92,7 +95,10 @@ describe("Wave 13 8C RC608-P1-35 pawn & Phù Bảo collector", () => {
     // 101 * 0.60 = 60.6 -> 60.
     assert.equal(computeMarketFloorQuote(101, PHU_BAO_COLLECTOR_RATE), 60);
 
-    const sellSrc = fs.readFileSync(path.join(MARKET_DIR, "MarketSellTab.tsx"), "utf8");
+    const sellSrc =
+      fs.readFileSync(path.join(MARKET_DIR, "MarketSellTab.tsx"), "utf8") +
+      "\n" +
+      fs.readFileSync(path.join(MARKET_DIR, "MarketSellDetailPane.tsx"), "utf8");
     const routeSrc = fs.readFileSync(path.join(MARKET_DIR, "route.tsx"), "utf8");
     assert.ok(sellSrc.includes("btn-market-pawn-selected"));
     assert.ok(sellSrc.includes("market-sell-collector-section"));

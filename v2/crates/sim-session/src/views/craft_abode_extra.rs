@@ -1,6 +1,8 @@
 //! Extracted barter, economy, and place view builders split from `craft_abode.rs`
 //! to keep every file `<= 780` LOC.
 
+use std::collections::BTreeMap;
+
 use serde_json::Value;
 use sim_api::{
     BarterDetailView, BarterItemDto, BarterPeerDto, DiscoveryClueDto, EconomyDetailView,
@@ -9,7 +11,7 @@ use sim_api::{
 use sim_core::{Breakdown, IdKey, PersonId, PlaceId, SectId};
 use sim_state::{Holder, SessionState, WorldDb, parse_prefixed_id};
 
-use super::super::{len_u32, parse_tile, resolve_person_id, sect_name};
+use super::super::{item_template_id, len_u32, parse_tile, resolve_person_id, sect_name};
 
 /// Builds live [`BarterDetailView`] against the nearest colocated living peer NPC.
 #[must_use]
@@ -120,6 +122,23 @@ pub fn build_barter_detail_for(
     }
     let partner = partner_pid.and_then(|id| db.people.get(id));
 
+    let to_barter_dto = |it: &sim_data::ItemRecord, value_lt: f64, is_natal: bool| BarterItemDto {
+        item_id: it.id.clone(),
+        name: it.name.clone().unwrap_or_else(|| it.id.clone()),
+        value_lt,
+        category: it.kind.clone().unwrap_or_else(|| "misc".to_owned()),
+        rarity: it.rarity.unwrap_or(0) as i32,
+        element: it.element.clone().filter(|s| !s.is_empty()),
+        is_natal,
+        qty: it.qty.map_or(1, |q| q.max(0.0).floor() as u32),
+        grade: it.grade.unwrap_or(0) as i32,
+        set_id: it
+            .extras
+            .get("set_id")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned),
+    };
     let loc_str = player_loc.as_deref().unwrap_or("");
     let player_items = if let Some(p) = player {
         let protected = sim_world::economy::outbound::protected_item_ids(p);
@@ -140,11 +159,9 @@ pub fn build_barter_detail_for(
                     && sim_world::economy::is_non_fungible(it)
             })
             .take(40)
-            .map(|it| BarterItemDto {
-                item_id: it.id.clone(),
-                name: it.name.clone().unwrap_or_else(|| it.id.clone()),
-                value_lt: sim_world::economy::v_appraised(it) as f64,
-                category: it.kind.clone().unwrap_or_else(|| "misc".to_owned()),
+            .map(|it| {
+                let natal = p.natal_item_id.as_deref() == Some(it.id.as_str());
+                to_barter_dto(it, sim_world::economy::v_appraised(it) as f64, natal)
             })
             .collect()
     } else {
@@ -153,22 +170,96 @@ pub fn build_barter_detail_for(
 
     let partner_items = partner_pid
         .map(|npid| {
+            let p_natal = partner.and_then(|n| n.natal_item_id.as_deref());
             sim_world::economy::npc_barter_items(db, npid)
                 .into_iter()
                 .filter(|entry| !entry.locked)
                 .filter_map(|entry| {
                     let it = db.items.get(entry.item_id)?;
-                    Some(BarterItemDto {
-                        item_id: it.id.clone(),
-                        name: it.name.clone().unwrap_or_else(|| it.id.clone()),
-                        value_lt: entry.v_ask as f64,
-                        category: it.kind.clone().unwrap_or_else(|| "misc".to_owned()),
-                    })
+                    let natal = p_natal == Some(it.id.as_str());
+                    Some(to_barter_dto(it, entry.v_ask as f64, natal))
                 })
                 .take(40)
                 .collect()
         })
         .unwrap_or_default();
+
+    let abs_season = (session.year.max(1) - 1) * 4 + (session.season.max(1) - 1);
+    let tier1_haggled = partner.is_some_and(|npc| {
+        sim_story::interaction::is_npc_haggled_this_season(npc, abs_season)
+    });
+    let partner_attitude = partner.map_or(0, |npc| {
+        sim_world::economy::barter::barter_partner_attitude(npc).clamp(-100, 100) as i32
+    });
+    let tier1_buy: Vec<BarterItemDto> = if let (Some(npid), Some(npc)) = (partner_pid, partner)
+        && partner_attitude >= -20
+    {
+        let npc_protected = sim_world::economy::outbound::protected_item_ids(npc);
+        let npc_str = npid.to_string();
+        db.items_by_owner(&npc_str)
+            .iter()
+            .filter_map(|iid| db.items.get(*iid))
+            .filter(|it| {
+                it.bound != Some(true)
+                    && it.reserved != Some(true)
+                    && it.consigned != Some(true)
+                    && it.lost != Some(true)
+                    && it.qty.unwrap_or(1.0) > 0.0
+                    && !sim_world::economy::outbound::is_planted_herb(it)
+                    && it
+                        .plot
+                        .as_ref()
+                        .and_then(Value::as_f64)
+                        .is_none_or(|pl| pl < 0.0)
+                    && it.extras.get("destroyed_year").is_none_or(Value::is_null)
+                    && !npc_protected.contains(&it.id)
+                    && !sim_world::economy::is_non_fungible(it)
+                    && !sim_world::economy::market_eval::is_item_unique(it)
+                    && !it.named.as_deref().is_some_and(|s| !s.is_empty())
+                    && it.tier.unwrap_or(0) <= 1
+            })
+            .take(40)
+            .map(|it| {
+                let unit_price = if item_template_id(it) == Some("linh_thach_khoang") {
+                    9.0
+                } else {
+                    let app = sim_world::economy::v_appraised(it).max(1) as f64;
+                    let is_raw = matches!(
+                        it.kind.as_deref(),
+                        Some("material" | "ore" | "herb" | "beast_material")
+                    );
+                    if is_raw {
+                        (app * 1.10).round().max(1.0)
+                    } else {
+                        let m = (1.25 - f64::from(partner_attitude.clamp(-20, 100)) * 0.002)
+                            .clamp(1.05, 1.50);
+                        let base_buy = (app * m).ceil().max(app);
+                        if tier1_haggled {
+                            let base_sell = (app * (2.0 - m).clamp(0.55, 0.95)).floor().max(1.0);
+                            sim_story::interaction::haggle_quote(
+                                &sim_story::interaction::HaggleQuoteReq {
+                                    base_buy: base_buy.round().max(1.0) as i64,
+                                    base_sell: base_sell.round().max(1.0) as i64,
+                                    haggled: true,
+                                    exempt: false,
+                                    item_kind: it.kind.as_deref().unwrap_or("material"),
+                                    item_rarity: it.rarity.unwrap_or(1),
+                                    median_rarity: 2.0,
+                                    attitude: i64::from(partner_attitude),
+                                },
+                            )
+                            .map_or(base_buy, |q| (q.buy as f64).max(1.0))
+                        } else {
+                            base_buy
+                        }
+                    }
+                };
+                to_barter_dto(it, unit_price, false)
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
 
     let peers: Vec<BarterPeerDto> = partner_ids
         .iter()
@@ -184,11 +275,14 @@ pub fn build_barter_detail_for(
         })
         .collect();
 
-    let partner_attitude = partner.map_or(0, |npc| {
-        sim_world::economy::barter::barter_partner_attitude(npc).clamp(-100, 100) as i32
-    });
     let partner_cash_max = partner.map_or(0.0, |npc| {
         sim_world::economy::market_eval::npc_cash_max(db, npc) as f64
+    });
+    let cargo_weight = pid.map_or(0.0, |id| {
+        sim_world::economy::market_eval::cargo_weight(db, id) as f64
+    });
+    let cargo_capacity = pid.map_or(0.0, |id| {
+        sim_world::economy::market_eval::cargo_capacity(db, id) as f64
     });
 
     BarterDetailView {
@@ -203,6 +297,10 @@ pub fn build_barter_detail_for(
         partner_age: partner.map(|p| p.age),
         partner_realm_index: partner.map(|p| p.realm_index as i32),
         partner_cash_max,
+        tier1_buy,
+        cargo_weight,
+        cargo_capacity,
+        tier1_haggled,
     }
 }
 
@@ -336,6 +434,40 @@ pub fn build_economy_detail(db: &WorldDb) -> EconomyDetailView {
             .or_else(|| Some("open_tournament".to_owned()))
     });
 
+    let player_pid = db.ledger.player_id();
+    let observer_mode = player_pid.is_none();
+    let player_market_id = player_pid
+        .and_then(|pid| db.people.get(pid))
+        .and_then(|p| p.location_id.as_deref())
+        .and_then(|loc| parse_prefixed_id::<PlaceId>("l", loc))
+        .and_then(|lid| db.places.get(lid))
+        .and_then(|pl| {
+            let sid = pl
+                .holder
+                .as_ref()
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+                .or_else(|| pl.sect_id.as_deref().filter(|s| !s.is_empty()))
+                .or_else(|| {
+                    pl.region_id
+                        .as_deref()
+                        .and_then(|rid| rid.parse().ok())
+                        .and_then(|rid| db.regions.get(rid))
+                        .and_then(|r| r.holder.as_ref())
+                        .and_then(Value::as_str)
+                        .filter(|s| !s.is_empty())
+                })?;
+            let mk = format!("mk:{sid}");
+            db.markets.contains_key(&mk).then_some(mk)
+        });
+    let active_auctions_count = len_u32(
+        db.auctions
+            .iter()
+            .filter(|(_, a)| matches!(a.status.as_str(), "open" | "live" | "announced"))
+            .count(),
+    );
+    let great_wonders_count = len_u32(db.great_projects.len());
+
     EconomyDetailView {
         total_money_m,
         player_balance,
@@ -346,6 +478,10 @@ pub fn build_economy_detail(db: &WorldDb) -> EconomyDetailView {
         conservation,
         sect_treasuries,
         open_tournament_id,
+        player_market_id,
+        observer_mode,
+        active_auctions_count,
+        great_wonders_count,
     }
 }
 
@@ -468,6 +604,62 @@ pub fn build_place_detail_for(
         })
         .unwrap_or_default();
 
+    let biome = pl
+        .extras
+        .get("biome")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned);
+    let mut element_shares: BTreeMap<String, f64> = BTreeMap::new();
+    let elem_obj = pl
+        .qi
+        .as_ref()
+        .and_then(|q| q.get("elements").or_else(|| q.get("element_shares")))
+        .or_else(|| pl.extras.get("element_shares"))
+        .and_then(Value::as_object);
+    if let Some(m) = elem_obj {
+        for (k, v) in m {
+            if let Some(f) = v.as_f64()
+                && f.is_finite()
+            {
+                element_shares.insert(k.clone(), f);
+            }
+        }
+    }
+    let has_teleport_array = pl.array.as_ref().is_some_and(|v| {
+        v.as_bool() == Some(true) || v.get("teleport").and_then(Value::as_bool) == Some(true)
+    });
+    let teleport_fee_lt = if has_teleport_array && !is_observer {
+        session
+            .and_then(|s| resolve_person_id(None, s, db))
+            .and_then(|pid| db.people.get(pid))
+            .and_then(|p| {
+                let cur_lid = p
+                    .location_id
+                    .as_deref()
+                    .and_then(|raw| parse_prefixed_id::<PlaceId>("l", raw))?;
+                if cur_lid == lid {
+                    return None;
+                }
+                let cur_pl = db.places.get(cur_lid)?;
+                let cur_has = cur_pl.array.as_ref().is_some_and(|v| {
+                    v.as_bool() == Some(true)
+                        || v.get("teleport").and_then(Value::as_bool) == Some(true)
+                });
+                if !cur_has {
+                    return None;
+                }
+                let [ax, ay] = parse_tile(cur_pl.tile.as_ref()).unwrap_or([0, 0]);
+                let [bx, by] = parse_tile(pl.tile.as_ref()).unwrap_or([0, 0]);
+                let dist = (ax - bx).abs().max((ay - by).abs()) as f64;
+                let r_idx = p.realm_index.clamp(0, 4) as usize;
+                let lt_max = [80.0, 600.0, 5_000.0, 40_000.0, 300_000.0][r_idx];
+                Some((lt_max * (0.05 + 0.0005 * dist).min(0.30)).round().max(1.0))
+            })
+    } else {
+        None
+    };
+
     Some(PlaceDetailView {
         place_id: pl.id.clone(),
         name: pl.name.clone(),
@@ -498,5 +690,10 @@ pub fn build_place_detail_for(
             .map(str::to_owned),
         residents: living_residents,
         clues,
+        biome,
+        element_shares,
+        has_teleport_array,
+        teleport_fee_lt,
+        temp_c: pl.temp_c,
     })
 }

@@ -303,7 +303,8 @@ describe("Wave 21 w21-10 — Market ordering, breakdown, batch sell & delta badg
     assert.ok(card.stat_labels.length >= 1);
 
     const marketRouteSrc = readWin("market/route.tsx");
-    assert.ok(marketRouteSrc.includes("orderListingsByCategory("));
+    const marketHooksSrc = readWin("market/market_hooks.ts");
+    assert.ok(marketRouteSrc.includes("filterAndOrderMarketListings(") && marketHooksSrc.includes("orderListingsByCategory("));
     assert.ok(marketRouteSrc.includes("itemCard={activeItemCard}"));
 
     const detailHtml = renderToStaticMarkup(
@@ -322,8 +323,9 @@ describe("Wave 21 w21-10 — Market ordering, breakdown, batch sell & delta badg
     assert.ok(detailHtml.includes('data-testid="btn-market-breakdown"'));
 
     const detailSrc = readWin("market/MarketDetailPane.tsx");
-    assert.ok(detailSrc.includes("Retail spread"));
-    assert.ok(detailSrc.includes("Settlement margin"));
+    const paritySrc = readWin("market/market_parity_helpers.ts");
+    assert.ok(paritySrc.includes("Retail spread"));
+    assert.ok(paritySrc.includes("Settlement margin"));
     assert.ok(detailSrc.includes("computeRetailMarkupBreakdown"));
   });
 
@@ -458,20 +460,22 @@ describe("Wave 21 w21-10 — Market ordering, breakdown, batch sell & delta badg
 
     // Sect overview detail view hides duplicate SectGreatList while preserving back button & Great Sects tab.
     const sectRouteSrc = readWin("sect/route.tsx");
+    const sectHeroSrc = readWin("sect/SectHeroBanner.tsx");
     const ovIdx = sectRouteSrc.indexOf('activeTab === "overview"');
     const greatIdx = sectRouteSrc.indexOf('activeTab === "great"');
     assert.equal(sectRouteSrc.slice(ovIdx, greatIdx).includes("<SectGreatList"), false, "Sect overview must not duplicate Great Sects panoramic grid");
-    assert.ok(sectRouteSrc.includes('data-testid="btn-sect-back-rogue"'));
+    assert.ok((sectRouteSrc + sectHeroSrc).includes('data-testid="btn-sect-back-rogue"'));
   });
 });
 
 describe("Wave 21 w21-10 — Sect detail hero, roster, politics confirms & hygiene", () => {
   it("uses Income/season, member hero/status strip, roster search/sort, live other sects, 2-step politics & resolveItemIcon", () => {
     const sectRouteSrc = readWin("sect/route.tsx");
+    const sectHeroSrc = readWin("sect/SectHeroBanner.tsx");
     assert.ok(sectRouteSrc.includes("Income/season"));
     assert.equal(sectRouteSrc.includes('"Income/s"'), false);
     assert.ok(sectRouteSrc.includes('data-testid="sect-detail-hero"'));
-    assert.ok(sectRouteSrc.includes('data-testid="sect-member-status-strip"'));
+    assert.ok((sectRouteSrc + sectHeroSrc).includes('data-testid="sect-member-status-strip"'));
     assert.ok(sectRouteSrc.includes("SectRosterSection"));
 
     const rosterSrc = readWin("sect/SectRosterSection.tsx");

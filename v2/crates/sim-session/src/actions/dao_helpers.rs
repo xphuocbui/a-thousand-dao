@@ -483,3 +483,50 @@ pub(super) fn encode_way_nodes_open(open_map: &OrdMap<String, Vec<u32>>) -> Valu
     }
     Value::Object(obj)
 }
+
+pub(super) type MasteryPlanResult =
+    Result<(serde_json::Map<String, Value>, i64), (&'static str, String)>;
+
+pub(super) fn plan_atomic_mastery_picks(
+    person: &PersonRecord,
+    final_open: &[u32],
+    gd: &sim_data::GameData,
+    graph: &sim_rules::dao::tree::DaoDoGraph,
+    mi: &sim_rules::dao::mastery::MasteryIndex,
+    picks: &[sim_api::command::DaoMasteryPick],
+) -> MasteryPlanResult {
+    let bonus = person
+        .bonus_mastery_points
+        .map(|v| v.max(0) as u32)
+        .or_else(|| {
+            person
+                .extras
+                .get("bonus_mastery_points")
+                .and_then(Value::as_u64)
+                .map(|v| v as u32)
+        })
+        .unwrap_or(0);
+    let active = crate::views::extract_masteries(person);
+    let realm = person.realm_index.max(0) as u32;
+    let peak_lv = person.level_peak.max(person.level);
+    let peak_realm = sim_rules::cultivation::ladder::realm_of_level(gd, peak_lv).max(0) as u32;
+    let points_total = sim_rules::dao::mastery::points_total(peak_realm, bonus, gd);
+    let state = sim_rules::dao::mastery::MasteryAllocState {
+        open_ids: final_open,
+        active_masteries: &active,
+        points_total,
+    };
+    let pairs: Vec<(u32, String)> = picks
+        .iter()
+        .map(|p| (p.cluster_id, p.mastery_id.trim().to_owned()))
+        .collect();
+    let plan = mi.plan_allocate_batch(graph, &state, realm, gd, &pairs);
+    if !plan.ok {
+        return Err(("invalid_mastery_plan", plan.reason));
+    }
+    let mut obj = serde_json::Map::new();
+    for (&cid, mid) in plan.final_masteries.iter() {
+        obj.insert(cid.to_string(), Value::String(mid.clone()));
+    }
+    Ok((obj, plan.reallocate_fee_lt))
+}

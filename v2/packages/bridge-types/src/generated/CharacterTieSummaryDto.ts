@@ -39,4 +39,20 @@ alive?: boolean | null,
 /**
  * Counterparty gender/sex token when known.
  */
-sex?: string | null, };
+sex?: string | null, 
+/**
+ * Counterparty estimated maximum lifespan in years when known.
+ */
+lifespan_max?: number | null, 
+/**
+ * Counterparty sect display name when affiliated.
+ */
+sect_name?: string | null, 
+/**
+ * Counterparty parent person ID when known (for multi-generation lineage graphs).
+ */
+parent_id?: string | null, 
+/**
+ * Counterparty master person ID when known (for multi-generation lineage graphs).
+ */
+master_id?: string | null, };

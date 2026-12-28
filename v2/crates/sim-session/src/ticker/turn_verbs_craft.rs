@@ -427,6 +427,8 @@ fn talisman_material_need(gd: &GameData, tier: i64) -> (f64, i64) {
 pub(crate) fn exec_draw_talisman_turn_verb(
     host: &mut SimHost,
     raw_tpl: &str,
+    manual_material_ids: Option<&[String]>,
+    catalyst_id: Option<&str>,
 ) -> Result<(), (&'static str, String)> {
     let (tpl_id, requested_tier) = match raw_tpl.rsplit_once(':') {
         Some((base, t_s)) if !base.is_empty() && t_s.parse::<i64>().is_ok() => {
@@ -492,8 +494,17 @@ pub(crate) fn exec_draw_talisman_turn_verb(
         .clamp(0, max_r);
     let pid_s = pid.to_string();
     let (req_v_mat, min_rarity) = talisman_material_need(&gd, target_tier);
-    let pick_res = talisman_inputs::smart_pick_talisman_inputs(
-        &host.db, &gd, &pid_s, req_v_mat, min_rarity, tpl_elem,
+    let pick_res = talisman_inputs::pick_talisman_inputs_with_manual(
+        &host.db,
+        &gd,
+        &talisman_inputs::TalismanPickReq {
+            owner: &pid_s,
+            req_v: req_v_mat,
+            min_rarity,
+            tpl_elem,
+            manual_material_ids,
+            catalyst_id,
+        },
     );
     let structural_for_plan: Vec<ConsumedItem> = pick_res
         .as_ref()

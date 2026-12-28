@@ -173,9 +173,9 @@ export function getCanonicalWindowHotkey(kind: string): string | undefined {
 }
 
 export const SPEED_INTERVAL_MS: Readonly<Record<"1x" | "4x" | "10x", number>> = {
-  "1x": 900,
-  "4x": 225,
-  "10x": 90,
+  "1x": 1200,
+  "4x": 300,
+  "10x": 16,
 };
 
 export const TRAVELER_ORDER: readonly TravelerScope[] = [

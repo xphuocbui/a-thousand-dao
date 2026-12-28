@@ -16,7 +16,10 @@ import {
   type MiniFormationPreview,
 } from "./fight_dashboard_data.js";
 import { buildFormationDisplayNodes } from "./fight_formation_data.js";
+import type { LiveArtSlotStats } from "./fight_live_art_stats.js";
 import { trFight } from "./fight_l10n.js";
+import type { FightCompanionTile } from "./CompanionsStrip.js";
+import type { CombatTalismanSlotState, PhuBaoSlotState } from "./TalismanPhuBaoStrip.js";
 import { FightTrayGrid } from "./FightTrayGrid.js";
 import { MiniFormationBoard } from "./MiniFormationBoard.js";
 
@@ -30,6 +33,17 @@ export interface FightBottomTraysProps {
   readonly qiLowA: boolean;
   readonly qiLowB: boolean;
   readonly showFormationDiagram?: boolean;
+  readonly liveArtStatsA?: ReadonlyMap<string, LiveArtSlotStats>;
+  readonly liveArtStatsB?: ReadonlyMap<string, LiveArtSlotStats>;
+  readonly companionsA?: readonly FightCompanionTile[];
+  readonly companionsB?: readonly FightCompanionTile[];
+  readonly phuBaoA?: PhuBaoSlotState | null;
+  readonly phuBaoB?: PhuBaoSlotState | null;
+  readonly talismansA?: readonly CombatTalismanSlotState[];
+  readonly talismansB?: readonly CombatTalismanSlotState[];
+  readonly activeFilterSide?: "A" | "B" | null;
+  readonly activeFilterArtId?: string | null;
+  readonly onToggleArtFilter?: ((side: "A" | "B", artId: string, label: string) => void) | undefined;
   readonly onOpenFormationEditor: () => void;
 }
 
@@ -110,9 +124,22 @@ export function FightBottomTrays({
   qiLowA,
   qiLowB,
   showFormationDiagram = true,
+  liveArtStatsA,
+  liveArtStatsB,
+  companionsA = [],
+  companionsB = [],
+  phuBaoA = null,
+  phuBaoB = null,
+  talismansA = [],
+  talismansB = [],
+  activeFilterSide = null,
+  activeFilterArtId = null,
+  onToggleArtFilter,
   onOpenFormationEditor,
 }: FightBottomTraysProps) {
   const lang = useWindowLocale();
+  const filterArtA = activeFilterSide === "A" ? activeFilterArtId : null;
+  const filterArtB = activeFilterSide === "B" ? activeFilterArtId : null;
   if (!showFormationDiagram) {
     return (
       <section
@@ -122,11 +149,11 @@ export function FightBottomTrays({
       >
         <div className="ttd-kit-frame-board-fill ttd-fight-bay" data-testid="fight-bay-a">
           <CompactArtsBar preview={formationA} side="A" lang={lang} onEdit={onOpenFormationEditor} />
-          <FightTrayGrid side="A" tray={trayA} lang={lang} />
+          <FightTrayGrid side="A" tray={trayA} lang={lang} companions={companionsA} phuBao={phuBaoA} talismans={talismansA} activeFilterArtId={filterArtA} onToggleArtFilter={onToggleArtFilter} />
         </div>
         <div className="ttd-kit-frame-board-fill ttd-fight-bay" data-testid="fight-bay-b">
           <CompactArtsBar preview={formationB} side="B" lang={lang} />
-          <FightTrayGrid side="B" tray={trayB} lang={lang} />
+          <FightTrayGrid side="B" tray={trayB} lang={lang} companions={companionsB} phuBao={phuBaoB} talismans={talismansB} activeFilterArtId={filterArtB} onToggleArtFilter={onToggleArtFilter} />
         </div>
       </section>
     );
@@ -146,20 +173,26 @@ export function FightBottomTrays({
           side="A"
           qiLow={qiLowA}
           lang={lang}
+          {...(liveArtStatsA !== undefined ? { liveArtStats: liveArtStatsA } : {})}
+          activeFilterArtId={filterArtA}
+          onToggleArtFilter={onToggleArtFilter}
           onClick={onOpenFormationEditor}
         />
-        <FightTrayGrid side="A" tray={trayA} lang={lang} />
+        <FightTrayGrid side="A" tray={trayA} lang={lang} companions={companionsA} phuBao={phuBaoA} talismans={talismansA} activeFilterArtId={filterArtA} onToggleArtFilter={onToggleArtFilter} />
       </div>
 
       {/* Right Bay (Foe / Side B, mirrored): 3-row LowerTrays + Formation Board inside frame_board */}
       <div className="ttd-kit-frame-board-fill ttd-fight-bay" data-testid="fight-bay-b">
-        <FightTrayGrid side="B" tray={trayB} lang={lang} />
+        <FightTrayGrid side="B" tray={trayB} lang={lang} companions={companionsB} phuBao={phuBaoB} talismans={talismansB} activeFilterArtId={filterArtB} onToggleArtFilter={onToggleArtFilter} />
         <MiniFormationBoard
           preview={formationB}
           ownerName={sideBName}
           side="B"
           qiLow={qiLowB}
           lang={lang}
+          {...(liveArtStatsB !== undefined ? { liveArtStats: liveArtStatsB } : {})}
+          activeFilterArtId={filterArtB}
+          onToggleArtFilter={onToggleArtFilter}
         />
       </div>
     </section>

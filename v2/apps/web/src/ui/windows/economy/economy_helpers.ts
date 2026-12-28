@@ -1,7 +1,7 @@
 /**
  * Complete verified trade-goods catalog (ALL 53 goods matching `items_herbs.json`,
- * `items_materials.json`, and `market_helpers.ts`) and 7-tab definitions for
- * Continental Economy (`economy/`).
+ * `items_materials.json`, and `market_helpers.ts`) and 8-tab definitions (including
+ * `Wonders & Cycles`) for Continental Economy (`economy/`).
  *
  * Strictly zero raw `#hex` literals, zero `three` imports, zero synthetic charts.
  */
@@ -9,11 +9,19 @@
 import type { UiLang } from "../../components/panel_styles.js";
 import { uiText } from "../../components/panel_styles.js";
 
-export type EconomyTabId = "overview" | "goods" | "sects" | "markets" | "arbitrage" | "auctions" | "trends";
+export type EconomyTabId =
+  | "overview"
+  | "goods"
+  | "sects"
+  | "markets"
+  | "arbitrage"
+  | "auctions"
+  | "wonders"
+  | "trends";
 export type GoodCategory = "all" | "herb" | "ore" | "beast" | "special";
 export type EconomyGoodSortKey = "tier" | "price" | "delta" | "name";
 
-/** Kept exported for legacy contract checks (`v1_migrated_ui_market_and_economy.test.ts`). Not rendered in v1 Economy chrome. */
+/** Kept exported for legacy contract checks (`v1_migrated_ui_market_and_economy.test.ts`). */
 export const ECONOMY_BANNER_URL = "/assets/art/ui_banners/observer_economy_header.png";
 export const ECONOMY_ICON_URL = "/assets/icons/ui/win_economy.png";
 export const ECONOMY_LT_URL = "/assets/icons/hud/res_linh_thach.png";
@@ -30,6 +38,20 @@ export const ECONOMY_CLASS_ICON_BY_CAT: Readonly<Record<GoodCategory, string>> =
   special: "/assets/icons/trade_goods/class_special1.png",
 };
 
+const TRADE_GOOD_CLASS_BUCKET_RE = /^(herb[1-3]|ore[12]|beast[12]|special[12])$/;
+
+/**
+ * Resolves a trade-good ID or class/tier bucket (`herb1`, `ore2`, `class_herb1`, etc.)
+ * to its `/assets/icons/trade_goods/*.png` icon URL.
+ */
+export function resolveTradeGoodIconUrl(goodId: string): string {
+  const id = goodId.trim();
+  if (id.length === 0) return ECONOMY_ICON_URL;
+  if (id.startsWith("class_")) return `/assets/icons/trade_goods/${id}.png`;
+  if (TRADE_GOOD_CLASS_BUCKET_RE.test(id)) return `/assets/icons/trade_goods/class_${id}.png`;
+  return `/assets/icons/trade_goods/${id}.png`;
+}
+
 export const ECONOMY_TABS: ReadonlyArray<{
   readonly id: EconomyTabId;
   readonly en: string;
@@ -44,6 +66,7 @@ export const ECONOMY_TABS: ReadonlyArray<{
   { id: "markets", en: "Markets", vi: "Phường thị", zh: "坊市", testId: "economy-tab-markets", icon: "/assets/icons/ui/bubble_market.png" },
   { id: "arbitrage", en: "Arbitrage", vi: "Chênh giá", zh: "套利", testId: "economy-tab-arbitrage", icon: "/assets/icons/ui/badge_star_dao.png" },
   { id: "auctions", en: "Auctions", vi: "Đấu giá", zh: "拍卖", testId: "economy-tab-auctions", icon: "/assets/icons/ui/medallion_auction_bell.png" },
+  { id: "wonders", en: "Wonders & Cycles", vi: "Kỳ quan & Chu kỳ", zh: "奇观与周期", testId: "economy-tab-wonders", icon: "/assets/icons/ui/bubble_work.png" },
   { id: "trends", en: "Snapshot", vi: "Thống kê", zh: "快照", testId: "economy-tab-trends", icon: "/assets/icons/ui/win_rankings.png" },
 ];
 

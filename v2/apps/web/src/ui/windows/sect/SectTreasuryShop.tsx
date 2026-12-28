@@ -1,17 +1,18 @@
 /**
- * Sect Scripture Pavilion (`learn_sect_diagram` & `sect_learn_manual`) and data-driven
- * Treasury Shop (`sect_buy_item`) panels rendered inside the Sect `Treasury & Works` tab.
+ * Sect Scripture Pavilion (`sect_learn_manual` & `learn_sect_diagram`), Beast Hall &
+ * Talisman Hall (`SectBeastAndTalismanHalls`), and Treasury Shop (`sect_buy_item`).
  *
- * Includes member Rank / Contribution / Standing pills, current-vs-required gate tooltips,
- * `resolveItemIcon` treasury art with `decoding="sync"` & `onError` fallbacks, and rich
- * Rosewood hover tooltips (`W21-10-03`, `W21-10-11`, `W21-10-12`).
- *
- * Strictly zero raw `#hex` literals — uses CSS custom properties from `rosewood.css`.
+ * Parity upgrades (`sect_window.gd:2269-2833`):
+ * - 64x64 SVG Formation diagram thumbnails (`SectDiagramThumbnail`)
+ * - Inline Cancel-first `Learn for X contribution` confirm
+ * - `Signature` & `Known` badges on manuals and diagrams
+ * - Rich Rosewood hover tooltips on ALL enabled & disabled cards
  */
 
 import { useEffect, useState } from "react";
 import { PANEL_CARD_STYLE } from "../../components/panel_styles.js";
 import {
+  PILL_BADGE_STYLE,
   SpiritStoneAmount,
   dispatchWindowCommand,
   formatNum,
@@ -35,6 +36,7 @@ import {
   type SectCongPhapManualLike,
   type TeachingEntry,
 } from "./sect_teaching_loader.js";
+import { SectBeastAndTalismanHalls, SectDiagramThumbnail } from "./SectHallsCard.js";
 
 export type { SectCongPhapManualLike };
 
@@ -80,6 +82,12 @@ export interface SectTreasuryShopProps {
   readonly playerRealmIndex?: number | null;
   readonly playerFormationSkill?: number | null;
   readonly playerBalanceLt?: number | null;
+  readonly knownManualIds?: readonly string[];
+  readonly knownDiagramIds?: readonly string[];
+  readonly starterPriceLt?: number;
+  readonly starterMinStanding?: number;
+  readonly starterAlreadyClaimed?: boolean;
+  readonly talismanHallLevel?: number;
   readonly busy: boolean;
   readonly locked: boolean;
   readonly lang: UiLang;
@@ -88,7 +96,9 @@ export interface SectTreasuryShopProps {
   readonly onRunAction: (fn: () => Promise<WindowCommandResult>) => Promise<void>;
 }
 
-/** Scripture Pavilion diagrams + Cong Phap manuals (`sect_learn_manual`) and server Treasury Shop. */
+type ArmedLearn = { readonly kind: "manual" | "diagram"; readonly id: string; readonly name: string; readonly costContrib: number };
+
+/** Scripture Pavilion (with 64x64 thumbnails, Signature/Known badges, tooltips & confirm), Beast/Talisman Halls, and Treasury Shop. */
 export function SectTreasuryShop({
   sectId,
   sectKey,
@@ -101,6 +111,12 @@ export function SectTreasuryShop({
   playerRealmIndex = null,
   playerFormationSkill = null,
   playerBalanceLt = null,
+  knownManualIds = [],
+  knownDiagramIds = [],
+  starterPriceLt = 144,
+  starterMinStanding = 10,
+  starterAlreadyClaimed = false,
+  talismanHallLevel = 1,
   busy,
   locked,
   lang,
@@ -110,14 +126,18 @@ export function SectTreasuryShop({
 }: SectTreasuryShopProps) {
   const [diagrams, setDiagrams] = useState<readonly TeachingEntry[]>([]);
   const [catalogCongPhap, setCatalogCongPhap] = useState<readonly SectCongPhapManualLike[]>([]);
-  const [companionKind, setCompanionKind] = useState<"beast_egg" | "insect_brood">("beast_egg");
   const [loadFailed, setLoadFailed] = useState(false);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [brokenIcons, setBrokenIcons] = useState<ReadonlySet<string>>(() => new Set());
+  const [armedLearn, setArmedLearn] = useState<ArmedLearn | null>(null);
+
+  const knownManualSet = new Set(knownManualIds);
+  const knownDiagramSet = new Set(knownDiagramIds);
 
   useEffect(() => {
     let cancelled = false;
     setLoadFailed(false);
+    setArmedLearn(null);
     void loadTeachingBundle().then((bundle) => {
       if (cancelled) return;
       if (bundle === null) {
@@ -130,9 +150,7 @@ export function SectTreasuryShop({
       setDiagrams(bundle.diagramsBySect[key] ?? []);
       setCatalogCongPhap(bundle.congPhapBySect[key] ?? []);
     });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [sectKey]);
 
   const effectiveManuals: readonly SectCongPhapManualLike[] =
@@ -140,9 +158,7 @@ export function SectTreasuryShop({
   const shopRows: readonly SectShopItemLike[] = treasuryShop ?? [];
 
   useEffect(() => {
-    const urls = shopRows.map((item) =>
-      resolveItemIcon(item.item_id, inferShopItemKind(item.item_id, item.name)),
-    );
+    const urls = shopRows.map((item) => resolveItemIcon(item.item_id, inferShopItemKind(item.item_id, item.name)));
     urls.push("/assets/icons/items/diagram_manual.png");
     warmImageUrls(urls);
   }, [shopRows]);
@@ -163,72 +179,91 @@ export function SectTreasuryShop({
     minSkill = 0,
     costLt = 0,
   ): string | undefined => {
-    if (reason === "rank_too_low") {
-      return trSect(lang, `Requires ${formatSectRank(reqRank, lang)} (current: ${formatSectRank(playerRank, lang)}).`, `Cần bậc ${formatSectRank(reqRank, lang)} (hiện tại: ${formatSectRank(playerRank, lang)}).`, `须达${formatSectRank(reqRank, lang)}（当前：${formatSectRank(playerRank, lang)}）。`);
-    }
-    if (reason === "insufficient_contrib") {
-      return trSect(lang, `Requires ${formatNum(reqContrib, 0)} contribution (current: ${formatNum(playerContrib ?? 0, 0)}).`, `Cần ${formatNum(reqContrib, 0)} cống hiến (hiện tại: ${formatNum(playerContrib ?? 0, 0)}).`, `须 ${formatNum(reqContrib, 0)} 贡献（当前：${formatNum(playerContrib ?? 0, 0)}）。`);
-    }
-    if (reason === "insufficient_standing") {
-      return trSect(lang, `Requires ${formatNum(reqStanding, 0)} standing (current: ${formatNum(playerStanding ?? 0, 0)}).`, `Cần ${formatNum(reqStanding, 0)} uy tín (hiện tại: ${formatNum(playerStanding ?? 0, 0)}).`, `须 ${formatNum(reqStanding, 0)} 声望（当前：${formatNum(playerStanding ?? 0, 0)}）。`);
-    }
-    if (reason === "realm_too_low") {
-      return trSect(lang, `Requires ${formatRealm(minRealm, lang)} (current: ${formatRealm(playerRealmIndex ?? 0, lang)}).`, `Cần ${formatRealm(minRealm, lang)} (hiện tại: ${formatRealm(playerRealmIndex ?? 0, lang)}).`, `须达${formatRealm(minRealm, lang)}（当前：${formatRealm(playerRealmIndex ?? 0, lang)}）。`);
-    }
-    if (reason === "skill_too_low") {
-      return trSect(lang, `Requires Formation Lv.${minSkill} (current: Lv.${formatNum(playerFormationSkill ?? 0, 0)}).`, `Cần Trận Pháp cấp ${minSkill} (hiện tại: C${formatNum(playerFormationSkill ?? 0, 0)}).`, `须阵法${minSkill}级（当前：${formatNum(playerFormationSkill ?? 0, 0)}级）。`);
-    }
-    if (reason === "insufficient_stones") {
-      return trSect(lang, `Requires ${formatNum(costLt, 0)} LT (purse: ${formatNum(playerBalanceLt ?? 0, 0)} LT).`, `Cần ${formatNum(costLt, 0)} LT (túi: ${formatNum(playerBalanceLt ?? 0, 0)} LT).`, `须 ${formatNum(costLt, 0)} 灵石（持有：${formatNum(playerBalanceLt ?? 0, 0)}）。`);
-    }
+    if (reason === "rank_too_low") return trSect(lang, `Requires ${formatSectRank(reqRank, lang)} (current: ${formatSectRank(playerRank, lang)}).`, `Cần bậc ${formatSectRank(reqRank, lang)} (hiện tại: ${formatSectRank(playerRank, lang)}).`, `须达${formatSectRank(reqRank, lang)}（当前：${formatSectRank(playerRank, lang)}）。`);
+    if (reason === "insufficient_contrib") return trSect(lang, `Requires ${formatNum(reqContrib, 0)} contribution (current: ${formatNum(playerContrib ?? 0, 0)}).`, `Cần ${formatNum(reqContrib, 0)} cống hiến (hiện tại: ${formatNum(playerContrib ?? 0, 0)}).`, `须 ${formatNum(reqContrib, 0)} 贡献（当前：${formatNum(playerContrib ?? 0, 0)}）。`);
+    if (reason === "insufficient_standing") return trSect(lang, `Requires ${formatNum(reqStanding, 0)} standing (current: ${formatNum(playerStanding ?? 0, 0)}).`, `Cần ${formatNum(reqStanding, 0)} uy tín (hiện tại: ${formatNum(playerStanding ?? 0, 0)}).`, `须 ${formatNum(reqStanding, 0)} 声望（当前：${formatNum(playerStanding ?? 0, 0)}）。`);
+    if (reason === "realm_too_low") return trSect(lang, `Requires ${formatRealm(minRealm, lang)} (current: ${formatRealm(playerRealmIndex ?? 0, lang)}).`, `Cần ${formatRealm(minRealm, lang)} (hiện tại: ${formatRealm(playerRealmIndex ?? 0, lang)}).`, `须达${formatRealm(minRealm, lang)}（当前：${formatRealm(playerRealmIndex ?? 0, lang)}）。`);
+    if (reason === "skill_too_low") return trSect(lang, `Requires Formation Lv.${minSkill} (current: Lv.${formatNum(playerFormationSkill ?? 0, 0)}).`, `Cần Trận Pháp cấp ${minSkill} (hiện tại: C${formatNum(playerFormationSkill ?? 0, 0)}).`, `须阵法${minSkill}级（当前：${formatNum(playerFormationSkill ?? 0, 0)}级）。`);
+    if (reason === "insufficient_stones") return trSect(lang, `Requires ${formatNum(costLt, 0)} LT (purse: ${formatNum(playerBalanceLt ?? 0, 0)} LT).`, `Cần ${formatNum(costLt, 0)} LT (túi: ${formatNum(playerBalanceLt ?? 0, 0)} LT).`, `须 ${formatNum(costLt, 0)} 灵石（持有：${formatNum(playerBalanceLt ?? 0, 0)}）。`);
     return blockedTip;
   };
 
-  const makeTip = (key: string, title: string, body: string | undefined) =>
+  const makeTip = (key: string, title: string, body: string, subtitle?: string) =>
+    createTooltipTriggerProps<HTMLDivElement>({
+      entityKey: key,
+      placement: "top-left",
+      inlineFallback: buildInlineTooltip(key, title, body, subtitle),
+    });
+
+  const makeBtnTip = (key: string, title: string, body: string, subtitle?: string) =>
     createTooltipTriggerProps<HTMLSpanElement>({
       entityKey: key,
-      disabled: body === undefined,
       placement: "top-left",
-      inlineFallback: body !== undefined ? buildInlineTooltip(key, title, body) : undefined,
+      inlineFallback: buildInlineTooltip(key, title, body, subtitle),
     });
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-      {/* Member Rank / Contribution / Standing pills (`W21-10-03`) */}
       {isMember && (
-        <div
-          data-testid="sect-works-member-strip"
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            gap: 8,
-            padding: "5px 9px",
-            borderRadius: 2,
-            border: "1px solid var(--ttd-brass-dim)",
-            backgroundColor: "var(--ttd-parchment-well)",
-            fontSize: "var(--ttd-text-xs)",
-            fontVariantNumeric: "tabular-nums",
-          }}
-        >
-          <span>
-            <strong style={{ color: "var(--ttd-ink-gilt)" }}>{trSect(lang, "Rank:", "Chức vị:", "职阶：")}</strong>{" "}
-            {formatSectRank(playerRankId ?? playerRank, lang)}
-          </span>
-          <span>
-            <strong style={{ color: "var(--ttd-ink-gilt)" }}>{trSect(lang, "Contribution:", "Cống hiến:", "贡献：")}</strong>{" "}
-            {formatNum(playerContrib ?? 0, 0)}
-          </span>
-          <span>
-            <strong style={{ color: "var(--ttd-ink-gilt)" }}>{trSect(lang, "Standing:", "Uy tín:", "声望：")}</strong>{" "}
-            {formatNum(playerStanding ?? 0, 0)}
-          </span>
+        <div data-testid="sect-works-member-strip" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: "5px 9px", borderRadius: 2, border: "1px solid var(--ttd-brass-dim)", backgroundColor: "var(--ttd-parchment-well)", fontSize: "var(--ttd-text-xs)", fontVariantNumeric: "tabular-nums" }}>
+          <span><strong style={{ color: "var(--ttd-ink-gilt)" }}>{trSect(lang, "Rank:", "Chức vị:", "职阶：")}</strong> {formatSectRank(playerRankId ?? playerRank, lang)}</span>
+          <span><strong style={{ color: "var(--ttd-ink-gilt)" }}>{trSect(lang, "Contribution:", "Cống hiến:", "贡献：")}</strong> {formatNum(playerContrib ?? 0, 0)}</span>
+          <span><strong style={{ color: "var(--ttd-ink-gilt)" }}>{trSect(lang, "Standing:", "Uy tín:", "声望：")}</strong> {formatNum(playerStanding ?? 0, 0)}</span>
         </div>
       )}
 
       {!atSectHq && isMember && (
-        <div style={{ fontSize: "var(--ttd-text-xs)", fontStyle: "italic", color: "var(--ttd-ink-muted)" }} data-testid="sect-shop-hq-notice">
-          {blockedTip}
+        <div style={{ fontSize: "var(--ttd-text-xs)", fontStyle: "italic", color: "var(--ttd-ink-muted)" }} data-testid="sect-shop-hq-notice">{blockedTip}</div>
+      )}
+
+      {/* Cancel-first Inline Learn Confirmation */}
+      {armedLearn !== null && (
+        <div
+          role="alertdialog"
+          data-testid="sect-pavilion-learn-confirm"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 6,
+            padding: "6px 8px",
+            borderRadius: 2,
+            border: "1px solid var(--ttd-brass-bright)",
+            backgroundColor: "var(--ttd-row-paper-sel)",
+            fontSize: "var(--ttd-text-xs)",
+          }}
+        >
+          <span>
+            {trSect(
+              lang,
+              `Learn ${armedLearn.name} for ${formatNum(armedLearn.costContrib, 0)} contribution?`,
+              `Lĩnh hội ${armedLearn.name} với ${formatNum(armedLearn.costContrib, 0)} cống hiến?`,
+              `消耗 ${formatNum(armedLearn.costContrib, 0)} 贡献研习《${armedLearn.name}》？`,
+            )}
+          </span>
+          <div style={{ display: "flex", gap: 5 }}>
+            <button type="button" className="ttd-wood-btn" autoFocus data-testid="btn-sect-learn-cancel" onClick={() => setArmedLearn(null)}>
+              {trSect(lang, "Cancel", "Hủy", "取消")}
+            </button>
+            <button
+              type="button"
+              className="ttd-btn ttd-btn-compact ttd-btn-commit"
+              disabled={busy || locked}
+              data-testid="btn-sect-learn-confirm"
+              onClick={() => {
+                const act = armedLearn;
+                setArmedLearn(null);
+                if (act.kind === "manual") {
+                  void onRunAction(() => dispatchWindowCommand({ kind: "sect_learn_manual", manual_id: act.id }));
+                } else {
+                  void onRunAction(() => dispatchWindowCommand({ kind: "world_misc_op", op: "learn_sect_diagram", target_id: act.id, aux_id: null, flag: null }));
+                }
+              }}
+            >
+              {trSect(lang, `Learn (${formatNum(armedLearn.costContrib, 0)} contrib)`, `Học (${formatNum(armedLearn.costContrib, 0)} cống hiến)`, `研习 (${formatNum(armedLearn.costContrib, 0)} 贡献)`)}
+            </button>
+          </div>
         </div>
       )}
 
@@ -248,34 +283,31 @@ export function SectTreasuryShop({
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 5 }}>
             {effectiveManuals.map((cp) => {
-              const reqStanding =
-                cp.req_standing ??
-                computePavilionManualQuote({ tier: cp.tier, reqRank: cp.rank }).reqStanding;
-              const gate = evaluatePavilionManualEligibility({
-                isMember,
-                atSectHq,
-                playerRank,
-                playerRankId,
-                playerContrib,
-                playerStanding,
-                reqRank: cp.rank,
-                reqContrib: cp.cost_contrib,
-                reqStanding,
-              });
-              const manualTip = !gate.allowed ? formatGateTip(gate.reason, cp.rank, cp.cost_contrib, reqStanding) : undefined;
+              const reqStanding = cp.req_standing ?? computePavilionManualQuote({ tier: cp.tier, reqRank: cp.rank }).reqStanding;
+              const isKnown = cp.known === true || knownManualSet.has(cp.manual_id);
+              const gate = evaluatePavilionManualEligibility({ isMember, atSectHq, playerRank, playerRankId, playerContrib, playerStanding, reqRank: cp.rank, reqContrib: cp.cost_contrib, reqStanding });
+              const gateReason = !gate.allowed ? formatGateTip(gate.reason, cp.rank, cp.cost_contrib, reqStanding) : undefined;
+              const rootsText = cp.roots !== undefined && cp.roots.length > 0 ? cp.roots.map((r) => formatRootElement(r)).join("/") : "";
+              const tipBody = [
+                cp.desc || trSect(lang, `Sect cultivation canon (Tier ${cp.tier}).`, `Công pháp truyền thừa (Phẩm ${cp.tier}).`, `宗门传承功法（${cp.tier}阶）。`),
+                `${formatSectRank(cp.rank, lang)} · ${cp.cost_contrib} ${trSect(lang, "contrib", "cống hiến", "贡献")}${reqStanding > 0 ? ` · Standing ≥ ${reqStanding}` : ""}${rootsText ? ` · ${rootsText}` : ""}`,
+                gateReason ?? (isKnown ? trSect(lang, "Already learned.", "Đã lĩnh hội.", "已研习。") : ""),
+              ].filter(Boolean).join(" — ");
               const rowKey = `cp:${cp.manual_id}`;
               const isHovered = hoveredKey === rowKey;
+              const cardTip = makeTip(`ui:sect:cp:${cp.manual_id}`, cp.name, tipBody, `T${cp.tier}${cp.signature ? " · Signature" : ""}`);
               return (
                 <div
                   key={cp.manual_id}
-                  onMouseEnter={() => setHoveredKey(rowKey)}
-                  onMouseLeave={() => setHoveredKey((prev) => (prev === rowKey ? null : prev))}
+                  {...cardTip}
+                  onMouseEnter={(ev) => { setHoveredKey(rowKey); cardTip.onMouseEnter(ev); }}
+                  onMouseLeave={(ev) => { setHoveredKey((prev) => (prev === rowKey ? null : prev)); cardTip.onMouseLeave(ev); }}
                   style={{
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
                     gap: 6,
-                    padding: "4px 6px",
+                    padding: "5px 6px",
                     borderRadius: 3,
                     border: isHovered ? "1px solid var(--ttd-brass-bright)" : "1px solid var(--ttd-parchment-border)",
                     backgroundColor: isHovered ? "var(--ttd-row-paper-sel)" : "var(--ttd-parchment-recess)",
@@ -283,23 +315,35 @@ export function SectTreasuryShop({
                     transition: "background-color 110ms ease, border-color 110ms ease",
                   }}
                 >
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{cp.name}</div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
+                      <strong style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{cp.name}</strong>
+                      {cp.signature && (
+                        <span data-testid={`sect-badge-signature-${cp.manual_id}`} style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-brass-bright)", color: "var(--ttd-ink-gilt)", fontWeight: 700 }}>
+                          {trSect(lang, "Signature", "Trấn phái", "镇派")}
+                        </span>
+                      )}
+                      {isKnown && (
+                        <span data-testid={`sect-badge-known-${cp.manual_id}`} style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-jade)", color: "var(--ttd-jade)", fontWeight: 700 }}>
+                          {trSect(lang, "Known", "Đã học", "已习得")}
+                        </span>
+                      )}
+                    </div>
                     <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
                       {formatSectRank(cp.rank, lang)} · T{cp.tier} · {cp.cost_contrib} {trSect(lang, "contrib", "cống hiến", "贡献")}
                       {reqStanding > 0 ? ` · ${trSect(lang, `Standing ≥ ${reqStanding}`, `Uy tín ≥ ${reqStanding}`, `声望 ≥ ${reqStanding}`)}` : ""}
-                      {cp.roots !== undefined && cp.roots.length > 0 ? ` · ${cp.roots.map((r) => formatRootElement(r)).join("/")}` : ""}
+                      {rootsText ? ` · ${rootsText}` : ""}
                     </div>
                   </div>
-                  <span style={{ display: "inline-flex" }} {...makeTip(`ui:sect:cp:${cp.manual_id}`, cp.name, manualTip)}>
+                  <span tabIndex={0} style={{ display: "inline-flex", flexShrink: 0 }} {...makeBtnTip(`ui:sect:cp:btn:${cp.manual_id}`, cp.name, tipBody, `T${cp.tier}`)}>
                     <button
                       type="button"
                       className="ttd-btn ttd-btn-compact"
-                      disabled={blocked || !gate.allowed}
+                      disabled={blocked || isKnown || !gate.allowed}
                       data-testid={`btn-sect-learn-manual-${cp.manual_id}`}
-                      onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "sect_learn_manual", manual_id: cp.manual_id }))}
+                      onClick={() => setArmedLearn({ kind: "manual", id: cp.manual_id, name: cp.name, costContrib: cp.cost_contrib })}
                     >
-                      {trSect(lang, "Study", "Tu tập", "研习")}
+                      {isKnown ? trSect(lang, "Known", "Đã học", "已习") : trSect(lang, "Study", "Tu tập", "研习")}
                     </button>
                   </span>
                 </div>
@@ -309,7 +353,7 @@ export function SectTreasuryShop({
         )}
       </section>
 
-      {/* Scripture Pavilion — Formation Diagrams (`learn_sect_diagram`) */}
+      {/* Scripture Pavilion — Formation Diagrams with 64x64 Thumbnails (`learn_sect_diagram`) */}
       <section style={{ ...PANEL_CARD_STYLE, gap: 5 }} data-testid="sect-teaching-section">
         <div style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-small)", fontWeight: 700, borderBottom: "1px solid var(--ttd-sepia-line)", paddingBottom: 3 }}>
           {trSect(lang, "SCRIPTURE PAVILION (FORMATIONS)", "TÀNG KINH CÁC (TRẬN ĐỒ)", "藏经阁（阵图）")} ({diagrams.length})
@@ -325,37 +369,28 @@ export function SectTreasuryShop({
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 5 }}>
             {diagrams.map((m) => {
-              const gate = evaluatePavilionManualEligibility({
-                isMember,
-                atSectHq,
-                playerRank,
-                playerRankId,
-                playerContrib,
-                playerStanding,
-                playerRealmIndex,
-                playerSkillLevel: playerFormationSkill,
-                reqRank: m.rank,
-                reqContrib: m.costContrib,
-                reqStanding: m.reqStanding,
-                minRealm: m.minRealm,
-                minSkill: m.minSkill,
-              });
-              const diagTip = !gate.allowed
-                ? formatGateTip(gate.reason, m.rank, m.costContrib, m.reqStanding, m.minRealm, m.minSkill)
-                : undefined;
+              const isKnown = knownDiagramSet.has(m.id);
+              const gate = evaluatePavilionManualEligibility({ isMember, atSectHq, playerRank, playerRankId, playerContrib, playerStanding, playerRealmIndex, playerSkillLevel: playerFormationSkill, reqRank: m.rank, reqContrib: m.costContrib, reqStanding: m.reqStanding, minRealm: m.minRealm, minSkill: m.minSkill });
+              const gateReason = !gate.allowed ? formatGateTip(gate.reason, m.rank, m.costContrib, m.reqStanding, m.minRealm, m.minSkill) : undefined;
+              const tipBody = [
+                m.idea || trSect(lang, `Grade ${m.grade} sect formation diagram.`, `Trận đồ phẩm ${m.grade} của tông môn.`, `${m.grade}阶宗门阵图。`),
+                m.origin ?? "",
+                gateReason ?? (isKnown ? trSect(lang, "Already learned.", "Đã lĩnh hội.", "已研习。") : ""),
+              ].filter(Boolean).join(" — ");
               const rowKey = `dg:${m.id}`;
               const isHovered = hoveredKey === rowKey;
+              const cardTip = makeTip(`ui:sect:dg:${m.id}`, m.name, tipBody, `${formatSectRank(m.rank, lang)} · ${m.costContrib} contrib`);
               return (
                 <div
                   key={m.id}
-                  onMouseEnter={() => setHoveredKey(rowKey)}
-                  onMouseLeave={() => setHoveredKey((prev) => (prev === rowKey ? null : prev))}
+                  {...cardTip}
+                  onMouseEnter={(ev) => { setHoveredKey(rowKey); cardTip.onMouseEnter(ev); }}
+                  onMouseLeave={(ev) => { setHoveredKey((prev) => (prev === rowKey ? null : prev)); cardTip.onMouseLeave(ev); }}
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 6,
-                    padding: "4px 6px",
+                    gap: 7,
+                    padding: "5px 6px",
                     borderRadius: 3,
                     border: isHovered ? "1px solid var(--ttd-brass-bright)" : "1px solid var(--ttd-parchment-border)",
                     backgroundColor: isHovered ? "var(--ttd-row-paper-sel)" : "var(--ttd-parchment-recess)",
@@ -363,24 +398,36 @@ export function SectTreasuryShop({
                     transition: "background-color 110ms ease, border-color 110ms ease",
                   }}
                 >
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.name}</div>
+                  <SectDiagramThumbnail diagramId={m.id} {...(m.nodes ? { nodes: m.nodes } : {})} {...(m.links ? { links: m.links } : {})} />
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
+                      <strong style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.name}</strong>
+                      {m.signature && (
+                        <span data-testid={`sect-badge-signature-${m.id}`} style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-brass-bright)", color: "var(--ttd-ink-gilt)", fontWeight: 700 }}>
+                          {trSect(lang, "Signature", "Trấn phái", "镇派")}
+                        </span>
+                      )}
+                      {isKnown && (
+                        <span data-testid={`sect-badge-known-${m.id}`} style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-jade)", color: "var(--ttd-jade)", fontWeight: 700 }}>
+                          {trSect(lang, "Known", "Đã học", "已习得")}
+                        </span>
+                      )}
+                    </div>
                     <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
                       {formatSectRank(m.rank, lang)} · {m.costContrib} {trSect(lang, "contrib", "cống hiến", "贡献")}
-                      {m.reqStanding > 0 ? ` · ${trSect(lang, `Standing ≥ ${m.reqStanding}`, `Uy tín ≥ ${m.reqStanding}`, `声望 ≥ ${m.reqStanding}`)}` : ""}
                       {m.minRealm > 0 ? ` · ${formatRealm(m.minRealm, lang)}` : ""}
                       {m.minSkill > 0 ? ` · ${trSect(lang, `Form Lv.${m.minSkill}`, `Trận C${m.minSkill}`, `阵${m.minSkill}级`)}` : ""}
                     </div>
                   </div>
-                  <span style={{ display: "inline-flex" }} {...makeTip(`ui:sect:dg:${m.id}`, m.name, diagTip)}>
+                  <span tabIndex={0} style={{ display: "inline-flex", flexShrink: 0 }} {...makeBtnTip(`ui:sect:dg:btn:${m.id}`, m.name, tipBody)}>
                     <button
                       type="button"
                       className="ttd-btn ttd-btn-compact"
-                      disabled={blocked || !gate.allowed}
+                      disabled={blocked || isKnown || !gate.allowed}
                       data-testid={`btn-sect-learn-${m.id}`}
-                      onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "world_misc_op", op: "learn_sect_diagram", target_id: m.id, aux_id: null, flag: null }))}
+                      onClick={() => setArmedLearn({ kind: "diagram", id: m.id, name: m.name, costContrib: m.costContrib })}
                     >
-                      {trSect(lang, "Learn", "Học", "研习")}
+                      {isKnown ? trSect(lang, "Known", "Đã học", "已习") : trSect(lang, "Learn", "Học", "研习")}
                     </button>
                   </span>
                 </div>
@@ -390,81 +437,49 @@ export function SectTreasuryShop({
         )}
       </section>
 
-      {/* Treasury Shop — icons resolved via `resolveItemIcon` (`W21-10-11`) */}
+      {/* Beast Hall & Talisman Hall */}
+      <SectBeastAndTalismanHalls
+        sectId={sectId}
+        isMember={isMember}
+        atSectHq={atSectHq}
+        playerStanding={playerStanding}
+        playerBalanceLt={playerBalanceLt}
+        starterPriceLt={starterPriceLt}
+        starterMinStanding={starterMinStanding}
+        starterAlreadyClaimed={starterAlreadyClaimed}
+        talismanHallLevel={talismanHallLevel}
+        busy={busy}
+        locked={locked}
+        lang={lang}
+        onRunAction={onRunAction}
+      />
+
+      {/* Treasury Shop */}
       <section style={{ ...PANEL_CARD_STYLE, gap: 5 }} data-testid="sect-shop-section">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 5, borderBottom: "1px solid var(--ttd-sepia-line)", paddingBottom: 3 }}>
-          <span style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-small)", fontWeight: 700 }}>
-            {trSect(lang, "SECT TREASURY SHOP", "BẢO KHỐ TÔNG MÔN", "宗门宝库")} ({shopRows.length})
-          </span>
-          <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-            <select
-              className="ttd-input"
-              style={{ flex: "none", width: 118, fontSize: "var(--ttd-text-xs)", padding: "2px 4px" }}
-              value={companionKind}
-              disabled={blocked}
-              aria-label={trSect(lang, "Starter companion kind", "Loại linh sủng nhập môn", "入门灵宠类型")}
-              data-testid="sect-starter-companion-kind"
-              onChange={(ev) => setCompanionKind(ev.currentTarget.value === "insect_brood" ? "insect_brood" : "beast_egg")}
-            >
-              <option value="beast_egg">{trSect(lang, "Beast Egg", "Trứng Linh Thú", "灵兽卵")}</option>
-              <option value="insect_brood">{trSect(lang, "Insect Brood", "Ấu Trùng Linh", "灵虫卵")}</option>
-            </select>
-            <span style={{ display: "inline-flex" }} {...makeTip("ui:sect:starter_companion", trSect(lang, "Starter Companion", "Linh Sủng Nhập Môn", "入门灵宠"), blockedTip)}>
-              <button
-                type="button"
-                className="ttd-btn ttd-btn-compact"
-                disabled={blocked}
-                data-testid="btn-sect-buy-starter-companion"
-                onClick={() => void onRunAction(() => dispatchWindowCommand({ kind: "world_misc_op", op: "buy_sect_starter_companion", target_id: sectId, aux_id: companionKind, flag: null }))}
-              >
-                {trSect(lang, "Claim (50 LT)", "Nhận (50 LT)", "领取 (50 灵石)")}
-              </button>
-            </span>
-          </div>
+        <div style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-small)", fontWeight: 700, borderBottom: "1px solid var(--ttd-sepia-line)", paddingBottom: 3 }}>
+          {trSect(lang, "SECT TREASURY SHOP", "BẢO KHỐ TÔNG MÔN", "宗门宝库")} ({shopRows.length})
         </div>
         {shopRows.length === 0 ? (
           <div style={{ fontSize: "var(--ttd-text-compact)", fontStyle: "italic", color: "var(--ttd-ink-muted)" }} data-testid="sect-shop-empty">
-            {trSect(
-              lang,
-              "No treasury shop items are currently stocked by the server for this sect.",
-              "Máy chủ hiện chưa niêm yết vật phẩm bảo khố cho tông môn này.",
-              "服务器当前未为此宗门提供宝库兑换库存。",
-            )}
+            {trSect(lang, "No treasury shop items are currently stocked by the server for this sect.", "Máy chủ hiện chưa niêm yết vật phẩm bảo khố cho tông môn này.", "服务器当前未为此宗门提供宝库兑换库存。")}
           </div>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 5 }}>
             {shopRows.map((item) => {
               const outOfStock = item.stock !== null && item.stock !== undefined && item.stock <= 0;
-              const gate = evaluateTreasuryBuyGate({
-                isMember,
-                atSectHq,
-                playerRank,
-                playerRankId,
-                playerContrib,
-                playerStanding,
-                playerRealmIndex,
-                playerFormationSkill,
-                playerBalanceLt,
-                minRank: item.min_rank,
-                costContrib: item.cost_contrib,
-                costLt: item.cost_lt,
-                ...(item.min_realm !== undefined ? { minRealm: item.min_realm } : {}),
-                ...(item.min_skill !== undefined ? { minSkill: item.min_skill } : {}),
-              });
-              const shopTip = !gate.allowed
-                ? formatGateTip(gate.reason, item.min_rank, item.cost_contrib, 0, item.min_realm ?? 0, item.min_skill ?? 0, item.cost_lt)
-                : blockedTip;
+              const gate = evaluateTreasuryBuyGate({ isMember, atSectHq, playerRank, playerRankId, playerContrib, playerStanding, playerRealmIndex, playerFormationSkill, playerBalanceLt, minRank: item.min_rank, costContrib: item.cost_contrib, costLt: item.cost_lt, ...(item.min_realm !== undefined ? { minRealm: item.min_realm } : {}), ...(item.min_skill !== undefined ? { minSkill: item.min_skill } : {}) });
+              const shopReason = !gate.allowed ? formatGateTip(gate.reason, item.min_rank, item.cost_contrib, 0, item.min_realm ?? 0, item.min_skill ?? 0, item.cost_lt) : blockedTip;
               const iconBroken = brokenIcons.has(item.item_id);
-              const iconUrl = iconBroken
-                ? "/assets/icons/items/diagram_manual.png"
-                : resolveItemIcon(item.item_id, inferShopItemKind(item.item_id, item.name));
+              const iconUrl = iconBroken ? "/assets/icons/items/diagram_manual.png" : resolveItemIcon(item.item_id, inferShopItemKind(item.item_id, item.name));
               const rowKey = `sh:${item.item_id}`;
               const isHovered = hoveredKey === rowKey;
+              const cardTip = makeTip(`ui:sect:shop:${item.item_id}`, item.name, shopReason ?? `${formatNum(item.cost_lt, 0)} LT · ${item.cost_contrib} contrib · ${formatSectRank(item.min_rank, lang)}`);
               return (
                 <div
                   key={item.item_id}
-                  onMouseEnter={() => setHoveredKey(rowKey)}
-                  onMouseLeave={() => setHoveredKey((prev) => (prev === rowKey ? null : prev))}
+                  {...cardTip}
+                  onMouseEnter={(ev) => { setHoveredKey(rowKey); cardTip.onMouseEnter(ev); }}
+                  onMouseLeave={(ev) => { setHoveredKey((prev) => (prev === rowKey ? null : prev)); cardTip.onMouseLeave(ev); }}
                   style={{
                     display: "flex",
                     alignItems: "center",
@@ -477,34 +492,16 @@ export function SectTreasuryShop({
                     transition: "background-color 110ms ease, border-color 110ms ease",
                   }}
                 >
-                  <img
-                    src={iconUrl}
-                    alt=""
-                    width={24}
-                    height={24}
-                    decoding="sync"
-                    onError={() => {
-                      if (!iconBroken) {
-                        setBrokenIcons((prev) => {
-                          const next = new Set(prev);
-                          next.add(item.item_id);
-                          return next;
-                        });
-                      }
-                    }}
-                    style={{ objectFit: "contain", flexShrink: 0 }}
-                  />
+                  <img src={iconUrl} alt="" width={24} height={24} decoding="sync" onError={() => { if (!iconBroken) setBrokenIcons((prev) => new Set(prev).add(item.item_id)); }} style={{ objectFit: "contain", flexShrink: 0 }} />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {item.name}
-                    </div>
+                    <div style={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.name}</div>
                     <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontVariantNumeric: "tabular-nums", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
                       <SpiritStoneAmount amount={item.cost_lt} size={14} mode="icon" />
                       <span>· {item.cost_contrib} {trSect(lang, "contrib", "cống hiến", "贡献")} · {formatSectRank(item.min_rank, lang)}</span>
                       {item.stock !== null && item.stock !== undefined ? <span>· ×{item.stock}</span> : null}
                     </div>
                   </div>
-                  <span style={{ display: "inline-flex" }} {...makeTip(`ui:sect:shop:${item.item_id}`, item.name, shopTip)}>
+                  <span tabIndex={0} style={{ display: "inline-flex", flexShrink: 0 }} {...makeBtnTip(`ui:sect:shop:btn:${item.item_id}`, item.name, shopReason ?? `${formatNum(item.cost_lt, 0)} LT · ${item.cost_contrib} contrib · ${formatSectRank(item.min_rank, lang)}`)}>
                     <button
                       type="button"
                       className="ttd-btn ttd-btn-compact ttd-btn-active"

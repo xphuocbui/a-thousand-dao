@@ -109,7 +109,7 @@ describe("Wave 20 VC-09 Cave Abode (`V09`) 1:1 Visual Clone Contracts", () => {
 
     const worksSrc = readWin("abode", "AbodeWorksSection.tsx");
     assert.doesNotMatch(worksSrc, /ABODE_MONUMENT_URL/);
-    assert.match(worksSrc, /resolveGreatProjectArt\("tu_linh_dai_tran"/);
+    assert.match(worksSrc, /resolveGreatProjectArt\(.*tu_linh_dai_tran/);
     assert.match(worksSrc, /data\.array_level > 0/);
     assert.match(worksSrc, /const builtWorks = data\.works\.filter/);
     assert.match(worksSrc, /const unbuiltWorks = data\.works\.filter/);
@@ -162,9 +162,10 @@ describe("Wave 20 VC-09 Cave Abode (`V09`) 1:1 Visual Clone Contracts", () => {
 describe("Wave 20 VC-09 Refining & Talismans (`V10`) 1:1 Visual Clone Contracts", () => {
   it("wraps Refining in FullScreenParchmentShell(1440), strips stretched event_alchemy banner, and restores R1..R5 2-col workbench", () => {
     const routeSrc = readWin("refining", "route.tsx");
+    const headerSrc = readWin("refining", "RefiningHeaderBar.tsx");
     assert.match(routeSrc, /<FullScreenParchmentShell kind="refining" columnWidth=\{1440\}/);
-    assert.match(routeSrc, /refining-r1-tabs/);
-    assert.match(routeSrc, /refining-r2-context/);
+    assert.match(headerSrc, /refining-r1-tabs/);
+    assert.match(headerSrc, /refining-r2-context/);
     assert.doesNotMatch(routeSrc, /event_alchemy/);
     assert.doesNotMatch(routeSrc, /IllustratedFrame/);
     assert.doesNotMatch(routeSrc, /BuildPreflightStrip/);
@@ -218,10 +219,11 @@ describe("Wave 20 VC-09 Refining & Talismans (`V10`) 1:1 Visual Clone Contracts"
     assert.equal(TALISMAN_CATEGORY_CHIPS.length, 4);
 
     const drawSrc = readWin("talismans", "TalismanDrawCanvas.tsx");
+    const matSrc = readWin("talismans", "TalismanMaterialCards.tsx");
     assert.match(drawSrc, /TalismanPatternListPane/);
     assert.match(drawSrc, /WindowHostFooter/);
     assert.match(drawSrc, /talisman-t5-footer/);
-    assert.match(drawSrc, /talisman-materials-card/);
+    assert.match(matSrc, /talisman-materials-card/);
     assert.match(drawSrc, /whiteSpace:\s*"normal"/);
     assert.match(drawSrc, /overflowWrap:\s*"break-word"/);
 

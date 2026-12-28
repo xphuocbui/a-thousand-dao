@@ -27,4 +27,12 @@ art_name: string | null,
 /**
  * Feed target slot indices.
  */
-feeds_to: Array<number>, };
+feeds_to: Array<number>, 
+/**
+ * True when this node is unlocked at the diagram's effective level.
+ */
+open?: boolean | null, 
+/**
+ * Diagram level required to unlock this slot (`1` when open from start).
+ */
+unlock_level?: number | null, };

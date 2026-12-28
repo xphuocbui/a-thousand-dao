@@ -1,16 +1,19 @@
 /**
- * Sticky top Karma ledger pill bar for Succession (`V19` SU-01).
+ * Sticky top Karma ledger pill bar for Succession (`V19` SU-01, Wave 25c parity).
  *
- * Displays live `karma_total`, selected heir spend, and remaining Karma with
- * `seal_jade.png` / `seal_vermilion.png` without fabricating `earned + carried` breakdown.
+ * Displays live `karma_total`, itemized Karma earned breakdown (with Rosewood tooltip),
+ * selected heir/rebirth/extra-perk spend, and remaining Karma with jade/vermilion seals.
  */
 
 import { uiText, type UiLang } from "../../components/index.js";
+import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import { SUCCESSION_SEAL_JADE, SUCCESSION_SEAL_VERMILION } from "./succession_helpers.js";
+import type { KarmaBreakdownEntry } from "./succession_logic.js";
 
 export interface SuccessionKarmaBarProps {
   readonly karmaTotal: number | null;
   readonly spendKarma: number | null;
+  readonly breakdownEntries?: readonly KarmaBreakdownEntry[];
   readonly postDeath: boolean;
   readonly lang: UiLang;
 }
@@ -19,12 +22,33 @@ export interface SuccessionKarmaBarProps {
 export function SuccessionKarmaBar({
   karmaTotal,
   spendKarma,
+  breakdownEntries = [],
   postDeath,
   lang,
 }: SuccessionKarmaBarProps) {
   const spend = spendKarma ?? 0;
   const remaining = karmaTotal !== null ? karmaTotal - spend : null;
   const deficit = remaining !== null && remaining < 0;
+
+  const breakdownText =
+    breakdownEntries.length > 0
+      ? breakdownEntries.map((e) => `${e.label}: ${e.points >= 0 ? `+${e.points}` : e.points}`).join("\n")
+      : uiText(
+          lang,
+          "Earned from peak realm, major quests, patronage, and past-life carryover.",
+          "Tích lũy từ cảnh giới đạt được, nhiệm vụ lớn, công trình và tiền kiếp.",
+          "来自最高境界、重要任务、奇观赞助与前世结余。",
+        );
+
+  const karmaTip = createTooltipTriggerProps<HTMLSpanElement>({
+    entityKey: "ui:succession:karma-breakdown",
+    inlineFallback: buildInlineTooltip(
+      "ui:succession:karma-breakdown",
+      uiText(lang, "Karma Ledger Breakdown", "Chi Tiết Nghiệp Lực", "业力明细"),
+      breakdownText,
+      karmaTotal !== null ? `${karmaTotal} ${uiText(lang, "Karma", "Nghiệp", "业力")}` : null,
+    ),
+  });
 
   return (
     <div
@@ -42,8 +66,10 @@ export function SuccessionKarmaBar({
         fontVariantNumeric: "tabular-nums",
       }}
     >
-      <div style={{ display: "inline-flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+      <div style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <span
+          tabIndex={0}
+          data-testid="succession-karma-breakdown-pill"
           style={{
             display: "inline-flex",
             alignItems: "center",
@@ -52,7 +78,9 @@ export function SuccessionKarmaBar({
             borderRadius: 2,
             border: "1px solid var(--ttd-brass-bright)",
             backgroundColor: "var(--ttd-lacquer-bg)",
+            cursor: "help",
           }}
+          {...karmaTip}
         >
           <img src={SUCCESSION_SEAL_JADE} alt="" aria-hidden="true" width={14} height={14} />
           <span>{uiText(lang, "Karma:", "Nghiệp lực:", "业力：")}</span>
@@ -73,7 +101,7 @@ export function SuccessionKarmaBar({
           }}
         >
           <span>{uiText(lang, "Spend:", "Chi phí:", "消耗：")}</span>
-          <strong>
+          <strong data-testid="succession-karma-spend">
             {spend} {uiText(lang, "Karma", "Nghiệp", "业力")}
           </strong>
         </span>
@@ -94,6 +122,28 @@ export function SuccessionKarmaBar({
           <span>{uiText(lang, "Remaining:", "Còn lại:", "剩余：")}</span>
           <strong>{remaining !== null ? remaining : "—"}</strong>
         </span>
+
+        {breakdownEntries.length > 0 && (
+          <span
+            data-testid="succession-karma-breakdown-chips"
+            style={{ display: "inline-flex", alignItems: "center", gap: 4, flexWrap: "wrap", fontSize: "var(--ttd-text-xs)" }}
+          >
+            {breakdownEntries.map((entry) => (
+              <span
+                key={entry.key}
+                style={{
+                  padding: "1px 6px",
+                  borderRadius: 2,
+                  border: "1px solid var(--ttd-brass-dim)",
+                  backgroundColor: "var(--ttd-recess)",
+                  color: "var(--ttd-gold-text)",
+                }}
+              >
+                {entry.label} {entry.points >= 0 ? `+${entry.points}` : entry.points}
+              </span>
+            ))}
+          </span>
+        )}
       </div>
 
       <span

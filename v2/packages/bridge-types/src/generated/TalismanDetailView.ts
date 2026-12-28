@@ -6,44 +6,4 @@ import type { TalismanPatternDto } from "./TalismanPatternDto.js";
 /**
  * Live Talisman & Phu Bao workshop view.
  */
-export type TalismanDetailView = { 
-/**
- * Player person ID.
- */
-player_id: string | null, 
-/**
- * Remaining sealing exhaustion seasons.
- */
-sealing_exhaustion_seasons: number, 
-/**
- * Active sealing job label if busy.
- */
-active_sealing_job: string | null, 
-/**
- * Phu Bao blind auto-arm toggle.
- */
-phu_bao_blind_auto_arm: boolean, 
-/**
- * Phu Bao safety latch toggle.
- */
-phu_bao_safety_latch: boolean, 
-/**
- * Known/available talisman patterns.
- */
-patterns: Array<TalismanPatternDto>, 
-/**
- * Owned talisman and Phu Bao items.
- */
-talismans: Array<TalismanItemDto>, 
-/**
- * True when the active Phu Bao sealing job is currently paused.
- */
-active_sealing_job_paused: boolean, 
-/**
- * Sealable combat arts known by the player (`IC-W15-M4-02`).
- */
-sealable_arts: Array<SealableArtDto>, 
-/**
- * Active player's realm index (`0..=4`; `IC-W16-M1-04`).
- */
-player_realm_index: number, };
+export type TalismanDetailView = { player_id: string | null, sealing_exhaustion_seasons: number, active_sealing_job: string | null, phu_bao_blind_auto_arm: boolean, phu_bao_safety_latch: boolean, patterns: Array<TalismanPatternDto>, talismans: Array<TalismanItemDto>, active_sealing_job_paused: boolean, sealable_arts: Array<SealableArtDto>, player_realm_index: number, crafter_skill_level?: number, crafter_skill_xp?: number, altar_level?: number, pouch_cap?: number, draw_base_odds_pct?: number, focus_yield_pct?: number, };

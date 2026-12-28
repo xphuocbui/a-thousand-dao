@@ -113,6 +113,41 @@ export interface DaoBenchmarkResult {
   readonly failedBouts: number;
   readonly errorMessage: string | null;
   readonly overall: DaoBenchmarkBucket | null;
+  readonly typical?: DaoBenchmarkBucket | null;
+  readonly topEnd?: DaoBenchmarkBucket | null;
+}
+
+interface RawBucketAcc {
+  wins: number;
+  draws: number;
+  flights: number;
+  losses: number;
+  oomCount: number;
+  durationsSec: number[];
+}
+
+function emptyBucketAcc(): RawBucketAcc {
+  return { wins: 0, draws: 0, flights: 0, losses: 0, oomCount: 0, durationsSec: [] };
+}
+
+function finalizeBucket(acc: RawBucketAcc): DaoBenchmarkBucket | null {
+  const completed = acc.wins + acc.draws + acc.flights + acc.losses;
+  if (completed === 0) return null;
+  const nonDecisive = acc.draws + acc.flights;
+  return {
+    samples: completed,
+    wins: acc.wins,
+    draws: acc.draws,
+    flights: acc.flights,
+    losses: acc.losses,
+    winPct: (acc.wins / completed) * 100,
+    drawPct: (acc.draws / completed) * 100,
+    flightPct: (acc.flights / completed) * 100,
+    scorePct: ((acc.wins + 0.5 * nonDecisive) / completed) * 100,
+    ciHalfPct: wilsonHalfWidthPct(acc.wins, nonDecisive, completed),
+    medianSec: median(acc.durationsSec),
+    oomPct: (acc.oomCount / completed) * 100,
+  };
 }
 
 /** Classifies a fight `win_code` cleanly, distinguishing `"flight"` from losses (`RC608-P1-30`). */
@@ -178,16 +213,14 @@ export async function runLiveDaoBenchmark(
 ): Promise<DaoBenchmarkResult> {
   const total = Math.max(1, Math.trunc(samples));
   const baseSeed = fnv1a32(`dao_bench:${Date.now()}`);
-  let wins = 0;
-  let draws = 0;
-  let flights = 0;
-  let losses = 0;
-  let oomCount = 0;
+  const allAcc = emptyBucketAcc();
+  const typicalAcc = emptyBucketAcc();
+  const topEndAcc = emptyBucketAcc();
   let failedBouts = 0;
-  const durationsSec: number[] = [];
 
   for (let i = 0; i < total; i += 1) {
     if (shouldCancel()) break;
+    const isTopEnd = i >= Math.floor(total / 2);
     const seed = String(((baseSeed + Math.imul(i + 1, 7919)) >>> 0) || 1);
     const opponentId = opponentIds.length > 0 ? (opponentIds[i % opponentIds.length] ?? null) : null;
     const cmdReq: WireRequest = {
@@ -228,16 +261,18 @@ export async function runLiveDaoBenchmark(
     }
     if (fbReply !== null) {
       const cls = classifyBenchmarkWinCode(fbReply.win_code);
-      if (cls === "win") wins += 1;
-      else if (cls === "flight") flights += 1;
-      else if (cls === "draw") draws += 1;
-      else losses += 1;
-      durationsSec.push(Math.max(0, fbReply.duration_ms / 1000));
-      if (
+      const dur = Math.max(0, fbReply.duration_ms / 1000);
+      const isOom =
         fbReply.log_rows.some((r) => r.kind.toLowerCase().includes("oom")) ||
-        fbReply.missed_casts.some((m) => m.first_reason.toLowerCase().includes("qi") || m.first_reason.toLowerCase().includes("oom"))
-      ) {
-        oomCount += 1;
+        fbReply.missed_casts.some((m) => m.first_reason.toLowerCase().includes("qi") || m.first_reason.toLowerCase().includes("oom"));
+      const targetAcc = isTopEnd ? topEndAcc : typicalAcc;
+      for (const acc of [allAcc, targetAcc]) {
+        if (cls === "win") acc.wins += 1;
+        else if (cls === "flight") acc.flights += 1;
+        else if (cls === "draw") acc.draws += 1;
+        else acc.losses += 1;
+        acc.durationsSec.push(dur);
+        if (isOom) acc.oomCount += 1;
       }
     } else {
       failedBouts += 1;
@@ -246,30 +281,25 @@ export async function runLiveDaoBenchmark(
   }
 
   onCompleteNotify?.();
-  const completed = wins + draws + flights + losses;
-  if (completed === 0) {
+  const overall = finalizeBucket(allAcc);
+  if (overall === null) {
     return {
       ok: false,
       samples: 0,
       failedBouts,
       errorMessage: "Benchmark cancelled or returned no bouts.",
       overall: null,
+      typical: null,
+      topEnd: null,
     };
   }
-  const nonDecisive = draws + flights;
-  const overall: DaoBenchmarkBucket = {
-    samples: completed,
-    wins,
-    draws,
-    flights,
-    losses,
-    winPct: (wins / completed) * 100,
-    drawPct: (draws / completed) * 100,
-    flightPct: (flights / completed) * 100,
-    scorePct: ((wins + 0.5 * nonDecisive) / completed) * 100,
-    ciHalfPct: wilsonHalfWidthPct(wins, nonDecisive, completed),
-    medianSec: median(durationsSec),
-    oomPct: (oomCount / completed) * 100,
+  return {
+    ok: true,
+    samples: overall.samples,
+    failedBouts,
+    errorMessage: null,
+    overall,
+    typical: finalizeBucket(typicalAcc),
+    topEnd: finalizeBucket(topEndAcc),
   };
-  return { ok: true, samples: completed, failedBouts, errorMessage: null, overall };
 }

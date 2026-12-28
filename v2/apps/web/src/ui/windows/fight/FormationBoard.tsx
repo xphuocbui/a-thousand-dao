@@ -1,18 +1,33 @@
 /**
- * Interactive Formation Board mirroring `src/ui/formations/formation_board.gd`.
+ * Interactive Formation Board mirroring `src/ui/formations/formation_board.gd` (Wave 25c parity).
  *
- * Displays all 50 combat formation diagrams, unlocked nodes, `+/-`/condition slots,
- * curved SVG feed links, dual presets (`foreseen` / `ambush` / `default`), lay mode,
- * stone fuel & qi reservation preview, and live `SimHost` roundtrip commands.
+ * Displays all 50 combat formation diagrams, custom geometric figures (`FormationCanvasSvg`),
+ * real `nd.pos` node positions, adjacency & directional feed links w/ hover timing pills,
+ * rich node tooltips, `!` warnings, Okabe-Ito polarity shapes, Guard Policy Layers badge,
+ * Talisman Pouch / Phù Bảo Guard Inspector, and Plain Row priority controls.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { FormationBoardView, ItemCardDto, TalismanItemDto } from "@ttd/bridge-types";
+import type {
+  FormationBoardView,
+  ItemCardDto,
+  PlainArtEntryDto,
+  TalismanDetailView,
+  TalismanItemDto,
+} from "@ttd/bridge-types";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import type { PortGameClient } from "../../../client/port_protocol.js";
 import { InlineSymbol } from "../../components/InlineSymbol.js";
 import { notifyWindowRuntimeRevision, useWindowLocale } from "../../components/window_runtime.js";
-import { SYM_FORMATION_ICON, artIconUrl } from "./fight_dashboard_data.js";
+import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
+import { FormationCanvasSvg } from "./FormationCanvasSvg.js";
+import { FormationGuardInspector } from "./FormationGuardInspector.js";
+import { FormationPrepChoicesSection } from "./FormationPrepChoicesSection.js";
+import {
+  FormationPrepPanel,
+  buildSetFightPrepCommand,
+  hydratePrepTalismanId,
+} from "./FormationPrepPanel.js";
 import { trFight } from "./fight_l10n.js";
 import {
   BOARD_LAYOUT,
@@ -22,23 +37,18 @@ import {
   HEAD_STYLE,
   LAY_MODES,
   PRESETS,
-  buildFeedArrowPath,
   filterPrepTalismans,
   formatConditionLabel,
   formatGuardModeLabel,
   formatLayModeLabel,
   formatPresetLabel,
   loadTalismanUseMap,
-  polarityColor,
-  polarityGlyph,
-  slotCoord,
 } from "./formation_board_helpers.js";
 import {
-  FormationPrepPanel,
-  buildSetFightPrepCommand,
-  hydratePrepTalismanId,
-} from "./FormationPrepPanel.js";
-import { FormationPrepChoicesSection } from "./FormationPrepChoicesSection.js";
+  describeGuardPolicyLayers,
+  loadFormationDiagramCatalog,
+  type DiagramVisualCatalogEntry,
+} from "./formation_figures.js";
 import {
   buildApplyAdvisorPrepPresetCommand,
   buildSetCombatBeltPillCommand,
@@ -68,7 +78,10 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
   chosenArtRef.current = chosenArt;
   const [chosenCond, setChosenCond] = useState("");
   const [guardMode, setGuardMode] = useState("auto");
+  const [talismanDetail, setTalismanDetail] = useState<TalismanDetailView | null>(null);
   const [ownedTalismans, setOwnedTalismans] = useState<readonly TalismanItemDto[]>([]);
+  const [plainArts, setPlainArts] = useState<readonly PlainArtEntryDto[]>([]);
+  const [diagramCatalog, setDiagramCatalog] = useState<ReadonlyMap<string, DiagramVisualCatalogEntry>>(() => new Map());
   const [beltPills, setBeltPills] = useState<readonly ItemCardDto[]>([]);
   const [selectedBeltPill, setSelectedBeltPill] = useState("");
   const [playerRealmIndex, setPlayerRealmIndex] = useState<number | null>(null);
@@ -90,6 +103,9 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
 
   useEffect(() => {
     mountedRef.current = true;
+    void loadFormationDiagramCatalog().then((cat) => {
+      if (mountedRef.current) setDiagramCatalog(cat);
+    });
     return () => {
       mountedRef.current = false;
       refreshSeqRef.current += 1;
@@ -102,13 +118,13 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
     setBusy(true);
     setError(null);
     try {
-      const [next, talReply, pillReply, useMap] = await Promise.all([
+      const [next, talReply, pillReply, charReply, useMap] = await Promise.all([
         fetchFormationBoardLive(client, targetPreset),
         postFightWire(client, { kind: "view", view: { kind: "talisman_detail" }, locale }).catch(() => null),
         postFightWire(client, { kind: "view", view: { kind: "inventory", filter: null, category: "pill", offset: 0, limit: 200 }, locale }).catch(() => null),
+        postFightWire(client, { kind: "view", view: { kind: "character_detail", person_id: null }, locale }).catch(() => null),
         loadTalismanUseMap(),
       ]);
-      // Paginate pill inventory past 200 items so equipped/belt pills are never dropped (`RC16-8B-P1-02`).
       let allPills: ItemCardDto[] = [];
       if (pillReply !== null && pillReply.kind === "inventory") {
         allPills = [...pillReply.items];
@@ -125,37 +141,31 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
         }
       }
       if (!mountedRef.current || seq !== refreshSeqRef.current || targetPreset !== activePresetRef.current) return;
-      setTalismanUseMap(useMap);
-      setView(next);
+      setTalismanUseMap(useMap); setView(next);
       if (targetPreset === "default") onBoardUpdatedRef.current?.(next);
-      const maxSlotIdx = Math.max(0, next.slots.length - 1);
-      const clamped = Math.min(maxSlotIdx, Math.max(0, selectedSlotRef.current));
+      const clamped = Math.min(Math.max(0, next.slots.length - 1), Math.max(0, selectedSlotRef.current));
       const slotObj = next.slots.find((s) => s.slot_index === clamped) ?? next.slots[0];
-      setSelectedSlot(clamped);
-      setChosenCond(slotObj?.condition ?? "");
+      setSelectedSlot(clamped); setChosenCond(slotObj?.condition ?? "");
       const prevArt = chosenArtRef.current;
-      const validPrev = prevArt && next.art_pool.some((a) => a.art_id === prevArt) ? prevArt : "";
-      const picked = validPrev || next.art_pool[0]?.art_id || "";
+      const picked = (prevArt && next.art_pool.some((a) => a.art_id === prevArt) ? prevArt : "") || next.art_pool[0]?.art_id || "";
       const artObj = next.art_pool.find((a) => a.art_id === picked);
       setChosenArt(picked);
       if (artObj !== undefined) setGuardMode(artObj.guard_mode || "auto");
       const realmIdx = talReply !== null && talReply.kind === "talisman_detail" ? talReply.player_realm_index : null;
       setPlayerRealmIndex(realmIdx);
       if (talReply !== null && talReply.kind === "talisman_detail") {
+        setTalismanDetail(talReply);
         const list = talReply.talismans.filter((t) => t.charges > 0 && !t.is_phu_bao && !t.reserved && !t.consigned);
         setOwnedTalismans(list);
         setOffensePrep(hydratePrepTalismanId(next.offense_talisman, filterPrepTalismans(list, useMap, "prep_offense", realmIdx)));
         setDefensePrep(hydratePrepTalismanId(next.defense_talisman, filterPrepTalismans(list, useMap, "prep_defense", realmIdx)));
       }
+      if (charReply !== null && charReply.kind === "character_detail") setPlainArts(charReply.plain_arts ?? []);
       if (pillReply !== null && pillReply.kind === "inventory") {
         const combatPills = filterCombatBeltPills(allPills);
         setBeltPills(combatPills);
         const hydratedBelt = (next.armed_belt_pills ?? []).filter((id) => id.trim().length > 0);
-        if (hydratedBelt.length > 0) {
-          setSelectedBeltPill(hydratedBelt.join(","));
-        } else {
-          setSelectedBeltPill((prev) => (prev.length > 0 && combatPills.some((p) => p.id === prev) ? prev : ""));
-        }
+        setSelectedBeltPill(hydratedBelt.length > 0 ? hydratedBelt.join(",") : ((prev) => (prev.length > 0 && combatPills.some((p) => p.id === prev) ? prev : "")));
       }
       setStatus(trFight(locale, `${next.diagrams.length} diagrams loaded (${next.preset_slot})`, `Đã tải ${next.diagrams.length} trận đồ (${next.preset_slot})`, `已加载 ${next.diagrams.length} 张阵图（${next.preset_slot}）`));
     } catch (err: unknown) {
@@ -205,8 +215,33 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
   const isDisabled = busy || disabled;
   const offenseTalismans = filterPrepTalismans(ownedTalismans, talismanUseMap, "prep_offense", playerRealmIndex);
   const defenseTalismans = filterPrepTalismans(ownedTalismans, talismanUseMap, "prep_defense", playerRealmIndex);
-
   const activeDiag = view?.diagrams.find((d) => d.id === view.active_diagram_id) ?? null;
+  const catalogEntry = view?.active_diagram_id ? (diagramCatalog.get(view.active_diagram_id) ?? null) : null;
+  const guardLayers = describeGuardPolicyLayers(guardMode, activeSlot?.condition);
+
+  const guardLayersTip = createTooltipTriggerProps<HTMLSpanElement>({
+    entityKey: `ui:formation:guard-layers:${chosenArt || "none"}`,
+    inlineFallback: buildInlineTooltip(
+      `ui:formation:guard-layers:${chosenArt || "none"}`,
+      trFight(locale, "Active Guard Policy Layers", "Tầng Quy Tắc Hộ Thân", "生效守御规则层"),
+      guardLayers.summary,
+      guardLayers.badgeText,
+    ),
+  });
+
+  const handleMovePlainArt = (index: number, delta: -1 | 1): void => {
+    const target = index + delta;
+    if (target < 0 || target >= plainArts.length) return;
+    const moved = plainArts[index]!;
+    const next = [...plainArts];
+    const tmp = next[index]!; next[index] = next[target]!; next[target] = tmp;
+    setPlainArts(next);
+    void sendCommand(
+      trFight(locale, "Updated plain-row priority order", "Đã đổi thứ tự ưu tiên hàng ngang", "已更新平排施法顺序"),
+      { kind: "world_misc_op", op: "reorder_plain_art", target_id: moved.art_id, aux_id: String(target), flag: null },
+    );
+  };
+
   const applyPrepTalismans = async (): Promise<void> => {
     const clearing = offensePrep.length === 0 && defensePrep.length === 0;
     await sendCommand(
@@ -229,13 +264,19 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
         <div style={{ flex: 1, overflowY: "auto", padding: 6, display: "flex", flexDirection: "column", gap: 4 }} data-testid="formation-diagram-list">
           {(view?.diagrams ?? []).map((diag) => {
             const isActive = view?.active_diagram_id === diag.id;
+            const lockedTip = createTooltipTriggerProps<HTMLButtonElement>({
+              entityKey: `ui:formation:diag:${diag.id}`,
+              inlineFallback: !diag.unlocked
+                ? buildInlineTooltip(`ui:formation:diag:${diag.id}`, diag.name, trFight(locale, "Diagram not unlocked yet", "Chưa mở khóa trận đồ", "尚未解锁此阵图"))
+                : undefined,
+              disabled: diag.unlocked,
+            });
             return (
               <button
                 key={diag.id}
                 type="button"
                 className={`ttd-btn ttd-btn-compact ${isActive ? "ttd-btn-active" : ""}`}
                 disabled={isDisabled || !diag.unlocked}
-                title={!diag.unlocked ? trFight(locale, "Diagram not unlocked yet", "Chưa mở khóa trận đồ", "尚未解锁此阵图") : undefined}
                 style={{
                   textAlign: "left",
                   display: "flex",
@@ -246,6 +287,7 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
                 }}
                 onClick={() => void sendCommand(trFight(locale, `Set diagram: ${diag.name}`, `Đã chọn trận đồ: ${diag.name}`, `已切换阵图：${diag.name}`), { kind: "set_diagram", preset_slot: preset, diagram_id: diag.id })}
                 data-testid={`btn-diagram-${diag.id}`}
+                {...lockedTip}
               >
                 <span style={{ display: "inline-flex", alignItems: "center", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   <InlineSymbol id={diag.unlocked ? "bullet_seal" : "lock"} size={14} gapRight={4} />
@@ -287,19 +329,22 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
             </span>
             {LAY_MODES.map((m) => {
               const ambushLocked = preset === "ambush" && m !== "off";
+              const layTip = createTooltipTriggerProps<HTMLButtonElement>({
+                entityKey: `ui:formation:lay:${m}`,
+                inlineFallback: ambushLocked
+                  ? buildInlineTooltip(`ui:formation:lay:${m}`, formatLayModeLabel(m, locale), trFight(locale, "Ambush formations are always carried (lay mode locked to off).", "Phục kích luôn mang theo trận (chỉ cho phép off).", "伏击阵法仅支持关闭布阵（off）。"))
+                  : undefined,
+                disabled: !ambushLocked,
+              });
               return (
                 <button
                   key={m}
                   type="button"
                   className={`ttd-btn ttd-btn-compact ${view?.lay_mode === m ? "ttd-btn-active" : ""}`}
                   disabled={isDisabled || ambushLocked}
-                  title={
-                    ambushLocked
-                      ? trFight(locale, "Ambush formations are always carried (lay mode locked to off).", "Phục kích luôn mang theo trận (chỉ cho phép off).", "伏击阵法仅支持关闭布阵（off）。")
-                      : undefined
-                  }
                   onClick={() => void sendCommand(trFight(locale, `Lay mode: ${formatLayModeLabel(m, locale)}`, `Chế độ bố trận: ${formatLayModeLabel(m, locale)}`, `布阵方式：${formatLayModeLabel(m, locale)}`), { kind: "set_diagram_lay", preset_slot: preset, lay_mode: m })}
                   data-testid={`btn-lay-${m}`}
+                  {...layTip}
                 >
                   {formatLayModeLabel(m, locale)}
                 </button>
@@ -308,122 +353,26 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
           </div>
         </div>
 
-        <div style={{ flex: 1, position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 8 }}>
-          <svg viewBox="0 0 520 370" style={{ width: "100%", height: "100%", maxHeight: 410 }} aria-label="Formation array diagram">
-            <defs>
-              <marker id="ttd-feed-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ttd-player-wood)" />
-              </marker>
-              {(view?.slots ?? []).map((slot) => {
-                const p = slotCoord(slot.slot_index, view?.slots.length ?? 1);
-                return (
-                  <clipPath key={`clip-${slot.slot_index}`} id={`ttd-board-clip-${slot.slot_index}`}>
-                    <circle cx={p.x} cy={p.y} r={34} />
-                  </clipPath>
-                );
-              })}
-            </defs>
-            <circle cx={260} cy={185} r={155} fill="none" stroke="var(--ttd-gilt)" strokeWidth={1.5} strokeDasharray="6 4" />
-            <circle cx={260} cy={185} r={118} fill="none" stroke="var(--ttd-brass-dim)" strokeWidth={1} />
-            <circle cx={260} cy={185} r={24} fill="var(--ttd-rosewood-elevated)" stroke="var(--ttd-brass)" strokeWidth={1.5} />
-
-            {/* Directional Feed Links (`views/fight.rs:360` emits only `kind == "feed"`; draw mutual pairs as dual offset arrows) */}
-            {(view?.slots ?? []).map((slot) => {
-              const p0 = slotCoord(slot.slot_index, view?.slots.length ?? 1);
-              return slot.feeds_to.map((targetIdx) => {
-                const targetSlot = view?.slots.find((s) => s.slot_index === targetIdx);
-                if (targetSlot === undefined) return null;
-                const isMutual = targetSlot.feeds_to.includes(slot.slot_index) === true;
-                const p1 = slotCoord(targetIdx, view?.slots.length ?? 1);
-                return (
-                  <path
-                    key={`${slot.slot_index}-${targetIdx}`}
-                    d={buildFeedArrowPath(p0, p1, isMutual)}
-                    fill="none"
-                    stroke="var(--ttd-player-wood)"
-                    strokeWidth={2}
-                    strokeOpacity={0.78}
-                    markerEnd="url(#ttd-feed-arrow)"
-                  />
-                );
-              });
-            })}
-
-            {/* Formation Nodes */}
-            {(view?.slots ?? []).map((slot) => {
-              const pos = slotCoord(slot.slot_index, view?.slots.length ?? 1);
-              const isSel = slot.slot_index === safeSlotIndex;
-              const selectNode = () => {
-                setSelectedSlot(slot.slot_index);
-                setChosenCond(slot.condition ?? "");
-                if (slot.art_id !== null && slot.art_id.length > 0) {
-                  setChosenArt(slot.art_id);
-                  const artObj = view?.art_pool.find((a) => a.art_id === slot.art_id);
-                  if (artObj !== undefined) setGuardMode(artObj.guard_mode || "auto");
-                }
-              };
-              return (
-                <g
-                  key={slot.slot_index}
-                  role="button"
-                  tabIndex={0}
-                  style={{ cursor: "pointer" }}
-                  onClick={selectNode}
-                  onKeyDown={(ev) => {
-                    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); selectNode(); }
-                  }}
-                  data-testid={`formation-node-${slot.slot_index}`}
-                >
-                  <circle
-                    cx={pos.x}
-                    cy={pos.y}
-                    r={isSel ? 44 : 38}
-                    fill="var(--ttd-rosewood-elevated)"
-                    stroke={isSel ? "var(--ttd-parchment)" : "var(--ttd-brass)"}
-                    strokeWidth={isSel ? 3 : 2}
-                  />
-                  {slot.art_id && (
-                    <image
-                      href={artIconUrl(slot.art_id)} x={pos.x - 34} y={pos.y - 34} width={68} height={68}
-                      opacity={0.78} clipPath={`url(#ttd-board-clip-${slot.slot_index})`} preserveAspectRatio="xMidYMid slice"
-                      onError={(ev) => { ev.currentTarget.setAttribute("href", SYM_FORMATION_ICON); }}
-                    />
-                  )}
-                  <rect
-                    x={pos.x - 60} y={pos.y + 8} width={120} height={30} rx={3}
-                    fill="var(--ttd-recess-translucent)" stroke="var(--ttd-brass-dim)" strokeWidth={0.8}
-                  />
-                  <text x={pos.x} y={pos.y + 20} textAnchor="middle" fill="var(--ttd-parchment)" fontSize={10} fontFamily="var(--ttd-font-body)">
-                    {slot.art_name ? slot.art_name.split(" (")[0]?.slice(0, 16) : trFight(locale, `Slot ${slot.slot_index + 1}`, `Ô ${slot.slot_index + 1}`, `阵眼 ${slot.slot_index + 1}`)}
-                  </text>
-                  <text x={pos.x} y={pos.y + 33} textAnchor="middle" fill="var(--ttd-amber-wood)" fontSize={10}>
-                    {slot.condition ? formatConditionLabel(slot.condition, locale) : trFight(locale, "open", "mở", "常开")}
-                  </text>
-                  {/* Polarity badge */}
-                  <circle cx={pos.x + 30} cy={pos.y - 30} r={11} fill="var(--ttd-recess)" stroke={polarityColor(slot.polarity)} strokeWidth={1.8} />
-                  <text x={pos.x + 30} y={pos.y - 26} textAnchor="middle" fill={polarityColor(slot.polarity)} fontSize={12} fontWeight={700}>
-                    {polarityGlyph(slot.polarity)}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-
-          <div style={{ display: "flex", gap: 16, padding: "6px 12px", borderTop: "1px solid var(--ttd-tile-edge)", width: "100%", justifyContent: "space-between", fontSize: "var(--ttd-text-compact)" }}>
-            <span data-testid="formation-fuel-preview">
-              {trFight(locale, "Stone Fuel:", "Linh Thạch:", "阵石消耗：")} <strong style={{ color: "var(--ttd-amber-wood)" }}>{(view?.stone_fuel_cost ?? 0).toFixed(0)} LT</strong>
-            </span>
-            <span data-testid="formation-reserve-preview">
-              {trFight(locale, "Qi Reserve:", "Dự Trữ Linh Lực:", "灵力预留：")} <strong style={{ color: "var(--ttd-jade)" }}>{Math.round((view?.qi_reserve_share ?? 0) * 100)}%</strong>
-            </span>
-            <span style={{ color: "var(--ttd-bone-muted)" }} data-testid="formation-active-diagram">
-              {view?.active_diagram_id ?? "—"}
-            </span>
-          </div>
-        </div>
+        <FormationCanvasSvg
+          view={view}
+          activeDiag={activeDiag}
+          catalogEntry={catalogEntry}
+          preset={preset}
+          safeSlotIndex={safeSlotIndex}
+          locale={locale}
+          onSelectSlot={(idx, cond, artId) => {
+            setSelectedSlot(idx);
+            setChosenCond(cond);
+            if (artId !== null && artId.length > 0) {
+              setChosenArt(artId);
+              const artObj = view?.art_pool.find((a) => a.art_id === artId);
+              if (artObj !== undefined) setGuardMode(artObj.guard_mode || "auto");
+            }
+          }}
+        />
       </section>
 
-      {/* Right: Slot Inspector & Prep Controls */}
+      {/* Right: Slot Inspector, Guard Policy Layers, Talisman Pouch, Phù Bảo Inspector & Plain Row */}
       <section style={COL_STYLE}>
         <div style={HEAD_STYLE}>
           <strong style={{ fontFamily: "var(--ttd-font-heading)", color: "var(--ttd-brass)" }}>
@@ -499,7 +448,25 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
           </div>
 
           <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ color: "var(--ttd-brass)" }}>{trFight(locale, "Art Guard Mode", "Quy Tắc Hộ Thân", "施法守御条件")}</span>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+              <span style={{ color: "var(--ttd-brass)" }}>{trFight(locale, "Art Guard Mode", "Quy Tắc Hộ Thân", "施法守御条件")}</span>
+              <span
+                tabIndex={0}
+                data-testid="formation-guard-layers-badge"
+                style={{
+                  padding: "1px 6px",
+                  borderRadius: 2,
+                  border: "1px solid var(--ttd-brass-dim)",
+                  backgroundColor: "var(--ttd-rosewood)",
+                  color: guardLayers.hasUser ? "var(--ttd-gold-tab)" : "var(--ttd-bone-muted)",
+                  fontSize: "var(--ttd-text-xs)",
+                  cursor: "help",
+                }}
+                {...guardLayersTip}
+              >
+                {guardLayers.badgeText}
+              </span>
+            </div>
             <div style={{ display: "flex", gap: 6 }}>
               <select className="ttd-input" value={guardMode} onChange={(ev) => setGuardMode(ev.currentTarget.value)} data-testid="select-art-guard">
                 {GUARD_MODES.map((g) => (<option key={g} value={g}>{formatGuardModeLabel(g, locale)}</option>))}
@@ -513,6 +480,26 @@ export function FormationBoard({ client, disabled = false, onRunPractice, onBoar
           <button type="button" className="ttd-btn ttd-btn-compact" disabled={isDisabled || view?.active_diagram_id === null || view === null || !(activeDiag?.unlocked ?? false)} data-testid="btn-raise-diagram" onClick={() => { if (view?.active_diagram_id) void sendCommand(trFight(locale, `Raised ${view.active_diagram_id}`, `Đã nâng cấp ${view.active_diagram_id}`, `已提升 ${view.active_diagram_id}`), { kind: "raise_diagram", diagram_id: view.active_diagram_id }); }}>
             {trFight(locale, "Raise Diagram Level", "Nâng Cấp Trận Đồ", "提升阵图等级")}
           </button>
+
+          <FormationGuardInspector
+            locale={locale}
+            disabled={isDisabled}
+            talismanDetail={talismanDetail}
+            plainArts={plainArts}
+            onToggleBlindAutoArm={(nextFlag) =>
+              void sendCommand(
+                nextFlag ? trFight(locale, "Blind Auto-Arm enabled", "Đã bật tự mở Phù Bảo", "已开启遭遇战自动解锁") : trFight(locale, "Blind Auto-Arm disabled", "Đã tắt tự mở Phù Bảo", "已关闭遭遇战自动解锁"),
+                { kind: "talisman_op", op: "set_phu_bao_blind_auto_arm", pattern_id: null, item_id: null, slot_index: null, flag: nextFlag },
+              )
+            }
+            onToggleSafetyLatch={(nextFlag) =>
+              void sendCommand(
+                nextFlag ? trFight(locale, "Phù Bảo SAFE", "Phù Bảo AN TOÀN", "符宝安全锁已开") : trFight(locale, "Phù Bảo ARMED", "Phù Bảo SẴN SÀNG", "符宝已解锁"),
+                { kind: "talisman_op", op: "set_phu_bao_safety_latch", pattern_id: null, item_id: null, slot_index: null, flag: nextFlag },
+              )
+            }
+            onMovePlainArt={handleMovePlainArt}
+          />
 
           <div style={{ display: "flex", flexDirection: "column", gap: 5, paddingTop: 6, borderTop: "1px solid var(--ttd-tile-edge)" }}>
             <span style={{ color: "var(--ttd-brass)" }}>{trFight(locale, "Combat Belt Pill", "Đan Dược Hộ Thân", "战斗腰带丹药")}</span>

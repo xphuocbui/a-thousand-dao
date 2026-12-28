@@ -192,7 +192,18 @@ fn s3_recon_succeed_life_captures_canonical_heir_baselines_and_blocks_turn0_badg
         &mut host,
         Command::SucceedLife {
             heir_id: Some(heir.to_string()),
-        },
+            inherit_abode: None,
+            reattune_abode: None,
+            priority_item_ids: None,
+            extra_perks: None,
+            rebirth_name: None,
+            rebirth_gender: None,
+            rebirth_birth_mode: None,
+            rebirth_origin_id: None,
+            rebirth_custom_talents: None,
+            rebirth_custom_purities: None,
+            rebirth_custom_variants: None,
+},
     )?;
 
     let expected_heir_age = host.db().people.get(heir).ok_or("heir")?.age;

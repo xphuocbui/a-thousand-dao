@@ -1,0 +1,539 @@
+/**
+ * Wave 25a Dao Do sub-view styles (Side-Tree SVG DAG canvas, rich toolbar tooltips,
+ * Way Header plaque, Way Switcher cards, Way Glimpse banners & slot-source pills).
+ * Strictly uses Rosewood CSS custom properties (`var(--ttd-...)`), zero `#hex`/`rgb`/`hsl`, LF only.
+ */
+
+/* --- Rich toolbar hover/focus tooltips --- */
+.dao-tip-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.dao-budget-pill-focusable {
+  cursor: help;
+}
+
+.dao-budget-pill-focusable:focus-visible {
+  outline: 1.5px solid var(--ttd-amber-wood);
+  outline-offset: 1px;
+}
+
+.dao-rich-tooltip {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  width: 340px;
+  max-width: 85vw;
+  padding: 9px 11px;
+  border-radius: 4px;
+  border: 1.5px solid var(--ttd-brass-bright);
+  background-color: var(--ttd-lacquer-deep);
+  box-shadow: 0 12px 28px var(--ttd-shadow);
+  color: var(--ttd-gold-text);
+  font-size: var(--ttd-text-caption);
+  line-height: 1.4;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.dao-rich-tooltip-right {
+  left: auto;
+  right: 0;
+}
+
+.dao-rich-tooltip-title {
+  font-family: var(--ttd-font-heading);
+  font-weight: 700;
+  font-size: var(--ttd-text-small);
+  color: var(--ttd-brass-bright);
+}
+
+.dao-rich-tooltip-fact {
+  margin-top: 2px;
+  color: var(--ttd-amber-wood);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dao-rich-tooltip-summary {
+  margin-top: 3px;
+  color: var(--ttd-bone-muted);
+}
+
+.dao-rich-tooltip-lines {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid var(--ttd-brass-line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dao-rich-tooltip-line {
+  color: var(--ttd-gold-text);
+  font-size: var(--ttd-text-xs);
+}
+
+/* --- Toolbar confirm row & PlanDeltaBadge --- */
+.dao-confirm-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 5px 12px;
+  background-color: var(--ttd-lacquer-elevated);
+  border-bottom: 1.5px solid var(--ttd-amber-wood);
+  color: var(--ttd-gold-tab);
+  font-size: var(--ttd-text-compact);
+}
+
+.dao-plan-delta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-jade);
+  background-color: var(--ttd-jade-dim);
+  color: var(--ttd-gold-tab);
+  font-size: var(--ttd-text-xs);
+  font-weight: 600;
+}
+
+/* --- Side-Tree interactive SVG DAG canvas --- */
+.dao-sidetree-canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 260px;
+  display: flex;
+  border-radius: 4px;
+  border: 1px solid var(--ttd-brass-line);
+  background-color: var(--ttd-recess);
+  overflow: hidden;
+}
+
+.dao-sidetree-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.dao-sidetree-svg:focus-visible {
+  outline: 1.5px solid var(--ttd-amber-wood);
+  outline-offset: -2px;
+}
+
+.dao-st-frame {
+  fill: transparent;
+  stroke: var(--ttd-brass-line);
+  stroke-width: 1.5;
+}
+
+.dao-st-edge {
+  stroke-linecap: round;
+}
+
+.dao-st-edge-locked {
+  stroke: var(--ttd-brass-line);
+  stroke-width: 2.2;
+  opacity: 0.45;
+}
+
+.dao-st-edge-planned {
+  stroke: var(--ttd-lens-rich-qi);
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
+}
+
+.dao-st-edge-open {
+  stroke: var(--ttd-amber-wood);
+  stroke-width: 3.2;
+}
+
+.dao-st-edge-open-glow {
+  stroke: var(--ttd-brass-bright);
+  stroke-width: 7;
+  opacity: 0.22;
+}
+
+.dao-st-node-shape {
+  fill: var(--ttd-lacquer-deep);
+  stroke: var(--ttd-brass-line);
+  stroke-width: 2.2;
+}
+
+.dao-st-node-avail .dao-st-node-shape {
+  fill: var(--ttd-lacquer-elevated);
+  stroke: var(--ttd-brass-bright);
+}
+
+.dao-st-node-planned .dao-st-node-shape {
+  fill: var(--ttd-lacquer-hover);
+  stroke: var(--ttd-lens-rich-qi);
+}
+
+.dao-st-node-open .dao-st-node-shape {
+  fill: var(--ttd-lacquer-elevated);
+  stroke: var(--ttd-amber-wood);
+  stroke-width: 2.8;
+}
+
+.dao-st-glow-open {
+  fill: var(--ttd-amber-wood);
+  opacity: 0.16;
+}
+
+.dao-st-glow-planned {
+  fill: var(--ttd-lens-rich-qi);
+  opacity: 0.2;
+}
+
+.dao-st-cap-aura {
+  fill: var(--ttd-brass-bright);
+  opacity: 0.12;
+}
+
+.dao-st-cap-ring {
+  fill: none;
+  stroke: var(--ttd-brass-bright);
+  stroke-width: 1.4;
+  opacity: 0.55;
+}
+
+.dao-st-ring-selected {
+  fill: none;
+  stroke: var(--ttd-gold-tab);
+  stroke-width: 2.4;
+}
+
+.dao-st-ring-hover {
+  fill: none;
+  stroke: var(--ttd-bone-muted);
+  stroke-width: 1.8;
+  opacity: 0.7;
+}
+
+.dao-st-pip-bg {
+  fill: var(--ttd-lacquer-deep);
+  stroke: var(--ttd-brass-line);
+  stroke-width: 1.2;
+}
+
+.dao-st-pip-open {
+  stroke: var(--ttd-amber-wood);
+}
+
+.dao-st-pip-planned {
+  stroke: var(--ttd-lens-rich-qi);
+}
+
+.dao-st-pip-text {
+  fill: var(--ttd-gold-text);
+  font-size: var(--ttd-text-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dao-st-node-label {
+  fill: var(--ttd-gold-text);
+  font-size: var(--ttd-text-xs);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.dao-sidetree-dormant {
+  display: flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-amber-wood);
+  background-color: var(--ttd-lacquer-elevated);
+  color: var(--ttd-gold-tab);
+  font-size: var(--ttd-text-caption);
+}
+
+.dao-sidetree-delta-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-jade);
+  background-color: var(--ttd-jade-dim);
+  color: var(--ttd-gold-tab);
+  font-size: var(--ttd-text-xs);
+}
+
+.dao-sidetree-inspector {
+  position: relative;
+  padding: 10px 12px;
+  border-radius: 4px;
+  border: 1.5px solid var(--ttd-brass-bright);
+  background-color: var(--ttd-lacquer-deep);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* --- Way Header Plaque, Advisor & Switcher --- */
+.dao-way-header-plaque {
+  position: relative;
+  overflow: visible;
+  padding: 8px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-brass-line);
+  background-color: var(--ttd-lacquer-deep);
+}
+
+.dao-way-header-wm {
+  position: absolute;
+  right: -18px;
+  bottom: -18px;
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+  opacity: 0.07;
+  pointer-events: none;
+}
+
+.dao-way-header-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.dao-way-header-badge {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+}
+
+.dao-way-header-center {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dao-way-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 2px;
+  border: 1px solid var(--ttd-brass-line);
+  background-color: var(--ttd-lacquer-elevated);
+  color: var(--ttd-gold-tab);
+  font-size: var(--ttd-text-xs);
+  font-weight: 600;
+}
+
+.dao-way-avatar-pill {
+  border-color: var(--ttd-amber-wood);
+  color: var(--ttd-amber-wood);
+}
+
+.dao-way-quote {
+  font-size: var(--ttd-text-xs);
+  font-style: italic;
+  color: var(--ttd-bone-muted);
+  line-height: 1.32;
+}
+
+.dao-way-theme-pill {
+  padding: 1px 5px;
+  border-radius: 2px;
+  border: 1px solid var(--ttd-tile-edge);
+  background-color: var(--ttd-recess);
+  color: var(--ttd-bone-muted);
+  font-size: var(--ttd-text-xs);
+}
+
+.dao-way-cap-tip-anchor {
+  position: relative;
+}
+
+.dao-way-cap-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 5px);
+  width: 280px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 8px 10px;
+  border-radius: 4px;
+  border: 1.5px solid var(--ttd-brass-bright);
+  background-color: var(--ttd-lacquer-deep);
+  box-shadow: 0 10px 24px var(--ttd-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  z-index: 45;
+}
+
+.dao-way-cap-item {
+  padding: 4px 6px;
+  border-radius: 2px;
+  border: 1px solid var(--ttd-tile-edge);
+  background-color: var(--ttd-recess);
+  font-size: var(--ttd-text-xs);
+}
+
+.dao-way-progress-wrap {
+  position: relative;
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dao-way-advisor {
+  display: flex;
+  align-items: flex-start;
+  padding: 5px 8px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-brass-line);
+  background-color: var(--ttd-recess);
+  color: var(--ttd-bone-muted);
+  font-size: var(--ttd-text-xs);
+  line-height: 1.35;
+}
+
+.dao-way-switcher-card {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px 6px 10px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-tile-edge);
+  background-color: var(--ttd-lacquer-bg);
+  color: var(--ttd-gold-text);
+  font-family: var(--ttd-font-body);
+  font-size: var(--ttd-text-caption);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.dao-way-switcher-card-active {
+  border-color: var(--ttd-amber-wood);
+  background-color: var(--ttd-lacquer-hover);
+}
+
+.dao-way-accent-stripe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background-color: var(--ttd-brass-bright);
+}
+
+.dao-way-switcher-tip {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: 0;
+  width: 240px;
+  padding: 7px 9px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-brass-bright);
+  background-color: var(--ttd-lacquer-deep);
+  box-shadow: 0 8px 20px var(--ttd-shadow);
+  z-index: 45;
+  pointer-events: none;
+}
+
+/* --- Way Glimpse Modal banners & card badges --- */
+.dao-glimpse-unspent-badge {
+  padding: 2px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--ttd-brass-bright);
+  background-color: var(--ttd-lacquer-deep);
+  color: var(--ttd-gold-tab);
+  font-size: var(--ttd-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.dao-glimpse-context-bar {
+  position: relative;
+  z-index: 1;
+  padding: 6px 11px;
+  border-radius: 2px;
+  border: 1px solid var(--ttd-brass-line);
+  background-color: var(--ttd-lacquer-header);
+  color: var(--ttd-gold-text);
+  font-size: var(--ttd-text-compact);
+}
+
+.dao-glimpse-resume-banner,
+.dao-glimpse-avatar-banner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 2px;
+  border: 1px solid var(--ttd-amber-wood);
+  background-color: var(--ttd-lacquer-elevated);
+  color: var(--ttd-gold-tab);
+  font-size: var(--ttd-text-xs);
+}
+
+.dao-glimpse-avatar-banner {
+  border-color: var(--ttd-brass-bright);
+}
+
+.dao-glimpse-focus-bar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 2px;
+  border: 1px solid var(--ttd-brass-line);
+  background-color: var(--ttd-lacquer-bg);
+}
+
+.dao-slot-source-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 2px;
+  border: 1px solid var(--ttd-brass-line);
+  background-color: var(--ttd-lacquer-bg);
+  color: var(--ttd-gold-tab);
+  font-size: var(--ttd-text-xs);
+  font-weight: 700;
+}
+
+.dao-slot-source-live_build {
+  border-color: var(--ttd-jade);
+  background-color: var(--ttd-jade-dim);
+}
+
+.dao-slot-source-sect_signature {
+  border-color: var(--ttd-amber-wood);
+}
+
+.dao-glimpse-card-tooltip {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 42px;
+  padding: 6px 9px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-brass-bright);
+  background-color: var(--ttd-lacquer-deep);
+  box-shadow: 0 8px 20px var(--ttd-shadow);
+  color: var(--ttd-gold-text);
+  font-size: var(--ttd-text-xs);
+  pointer-events: none;
+  z-index: 20;
+}

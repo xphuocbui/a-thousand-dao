@@ -69,6 +69,7 @@ fn post_god_op(host: &mut SimHost, args: &GodModeArgs<'_>) -> TestRes<Reply> {
             amount: args.amount,
             text: args.text.map(str::to_owned),
             flag: args.flag,
+            params: None,
         },
     )
 }

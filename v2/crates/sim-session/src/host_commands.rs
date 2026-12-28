@@ -64,7 +64,23 @@ impl SimHost {
                 verb,
                 count,
                 target_id,
-            } => self.handle_run_turn_verb(verb, count, target_id.as_deref()),
+                route_posture,
+                travel_talismans,
+                manual_material_ids,
+                catalyst_id,
+            } => {
+                self.apply_turn_verb_travel_opts(
+                    route_posture.as_deref(),
+                    travel_talismans.as_deref(),
+                );
+                self.handle_run_turn_verb(
+                    verb,
+                    count,
+                    target_id.as_deref(),
+                    manual_material_ids.as_deref(),
+                    catalyst_id.as_deref(),
+                )
+            }
             Command::SetFrontendBlock { frontend } | Command::UpdateFrontend { frontend } => {
                 // ADR-0007: updating frontend preferences MUST NOT change sim_hash.
                 self.session.frontend = merge_frontend_block(&frontend, &self.session.frontend);
@@ -99,6 +115,9 @@ impl SimHost {
                 gender,
                 fighter_preset,
                 portrait_key,
+                custom_talents,
+                custom_purities,
+                custom_variants,
             } => lifecycle::handle_new_game_with_opts(
                 self,
                 lifecycle::NewGameRequest {
@@ -114,6 +133,9 @@ impl SimHost {
                     gender,
                     fighter_preset,
                     portrait_key,
+                    custom_talents: custom_talents.map(|b| *b),
+                    custom_purities: custom_purities.map(|b| *b),
+                    custom_variants: custom_variants.map(|b| *b),
                 },
             ),
             Command::SaveToSlot { slot_id, label } => {
@@ -136,6 +158,7 @@ impl SimHost {
                 amount,
                 text,
                 flag,
+                params,
             } => god_mode::handle_god_mode_op_full(
                 self,
                 &god_mode::GodModeArgs {
@@ -145,6 +168,7 @@ impl SimHost {
                     amount,
                     text: text.as_deref(),
                     flag,
+                    params: params.as_ref(),
                 },
             ),
             Command::RunStorySeed { seed_id, target_id } => {
@@ -303,12 +327,24 @@ impl SimHost {
                 wake_on_event,
                 wake_on_season_cap,
                 max_seasons,
+                wake_quest_deadline,
+                wake_heart_demon,
+                wake_watched_auction,
+                wake_upkeep_shortfall,
+                wake_open_secret_realm,
+                wake_ripe_herb,
             } => {
                 let clamped = max_seasons.clamp(1, 200);
                 self.dispatch_domain_command(Command::SetRetreatWakePrefs {
                     wake_on_event,
                     wake_on_season_cap,
                     max_seasons: clamped,
+                    wake_quest_deadline,
+                    wake_heart_demon,
+                    wake_watched_auction,
+                    wake_upkeep_shortfall,
+                    wake_open_secret_realm,
+                    wake_ripe_herb,
                 })
             }
             Command::WorldMiscOp { ref op, .. }
@@ -394,13 +430,7 @@ impl SimHost {
 
     fn handle_choose_tribulation_reward(&mut self, reward_id: String) -> Reply {
         let reply = self.dispatch_domain_command(Command::ChooseTribulationReward { reward_id });
-        if let Reply::ActionAck {
-            action,
-            message,
-            audio_cues,
-            ..
-        } = reply
-        {
+        if let Reply::ActionAck { action, message, audio_cues, .. } = reply {
             self.drain_pending_breakthrough_followup();
             self.recompute_sim_hash();
             return Reply::ActionAck {
@@ -413,17 +443,11 @@ impl SimHost {
         reply
     }
 
-    /// Drains any deferred post-breakthrough idle season & story hooks once all modal blockers
-    /// have cleared (`RC5A-P1-02`, `RC16-5A-08`: persists remaining hooks across modal breaks).
     fn drain_pending_breakthrough_followup(&mut self) {
         if self.session.life_over || self.pending_blocker_kind().is_some() {
             return;
         }
-        let pending = self
-            .session
-            .player_id
-            .parse::<PersonId>()
-            .ok()
+        let pending = self.session.player_id.parse::<PersonId>().ok()
             .and_then(|pid| self.db.people.get_mut(pid))
             .and_then(|p| p.extras.shift_remove("pending_breakthrough_followup"));
         if let Some(tag) = pending.as_ref().and_then(Value::as_str) {
@@ -435,48 +459,29 @@ impl SimHost {
 
     fn run_breakthrough_followup(&mut self, succeeded: bool) {
         let mut hooks: Vec<Value> = Vec::new();
-        if self
-            .session
-            .player_id
-            .parse::<PersonId>()
-            .ok()
-            .and_then(|pid| self.db.people.get_mut(pid))
-            .and_then(|p| p.extras.shift_remove("tribulation_completed"))
-            .is_some()
-        {
-            hooks.push(Value::String("on_tribulation_end".to_owned()));
-        }
-        hooks.push(Value::String("on_breakthrough".to_owned()));
-        if succeeded {
-            hooks.push(Value::String("on_realm_enter".to_owned()));
-        }
         if let Ok(pid) = self.session.player_id.parse::<PersonId>()
             && let Some(p) = self.db.people.get_mut(pid)
         {
-            p.extras
-                .insert("pending_breakthrough_hooks".to_owned(), Value::Array(hooks));
+            if p.extras.shift_remove("tribulation_completed").is_some() {
+                hooks.push(Value::String("on_tribulation_end".to_owned()));
+            }
+            hooks.push(Value::String("on_breakthrough".to_owned()));
+            if succeeded {
+                hooks.push(Value::String("on_realm_enter".to_owned()));
+            }
+            p.extras.insert("pending_breakthrough_hooks".to_owned(), Value::Array(hooks));
         }
         let _ = self.step_with_observer(false, "", None);
         self.drain_pending_breakthrough_hooks();
     }
 
-    /// Fires queued post-breakthrough milestone hooks one by one while no modal is open,
-    /// preserving any remaining hooks in `p.extras["pending_breakthrough_hooks"]` (`RC16-5A-08`).
     fn drain_pending_breakthrough_hooks(&mut self) {
         while !self.session.life_over && self.pending_blocker_kind().is_none() {
-            let next_hook = self
-                .session
-                .player_id
-                .parse::<PersonId>()
-                .ok()
+            let next_hook = self.session.player_id.parse::<PersonId>().ok()
                 .and_then(|pid| self.db.people.get_mut(pid))
                 .and_then(|p| {
-                    let mut arr = p
-                        .extras
-                        .get("pending_breakthrough_hooks")
-                        .and_then(Value::as_array)
-                        .cloned()
-                        .unwrap_or_default();
+                    let mut arr = p.extras.get("pending_breakthrough_hooks")
+                        .and_then(Value::as_array).cloned().unwrap_or_default();
                     if arr.is_empty() {
                         p.extras.shift_remove("pending_breakthrough_hooks");
                         return None;
@@ -485,29 +490,19 @@ impl SimHost {
                     if arr.is_empty() {
                         p.extras.shift_remove("pending_breakthrough_hooks");
                     } else {
-                        p.extras
-                            .insert("pending_breakthrough_hooks".to_owned(), Value::Array(arr));
+                        p.extras.insert("pending_breakthrough_hooks".to_owned(), Value::Array(arr));
                     }
                     first.as_str().map(str::to_owned)
                 });
-            let Some(hook_id) = next_hook else {
-                break;
-            };
+            let Some(hook_id) = next_hook else { break };
             self.fire_player_hook(&hook_id, "");
         }
     }
 
-    /// Raises `on_tribulation_end` once per completed, survived tribulation run (`RC15-5A-53`);
-    /// `turn_cult_trib` stamps the one-shot `tribulation_completed` marker on the player.
     fn fire_tribulation_end_if_completed(&mut self) {
-        let completed = self
-            .session
-            .player_id
-            .parse::<PersonId>()
-            .ok()
+        let completed = self.session.player_id.parse::<PersonId>().ok()
             .and_then(|pid| self.db.people.get_mut(pid))
-            .and_then(|p| p.extras.shift_remove("tribulation_completed"))
-            .is_some();
+            .and_then(|p| p.extras.shift_remove("tribulation_completed")).is_some();
         if completed && !self.session.life_over {
             self.fire_player_hook("on_tribulation_end", "");
         }
@@ -559,7 +554,7 @@ impl SimHost {
         let is_succeed_life = matches!(command, Command::SucceedLife { .. });
         let post_hook: Option<(&'static str, String)> = match &command {
             Command::JoinSect { .. } => Some(("on_join_sect", String::new())),
-            Command::LeaveSect => Some(("on_leave_sect", String::new())),
+            Command::LeaveSect { .. } => Some(("on_leave_sect", String::new())),
             Command::SectPromote { target_id }
                 if target_id.is_none()
                     || target_id.as_deref() == Some(self.session.player_id.as_str()) =>

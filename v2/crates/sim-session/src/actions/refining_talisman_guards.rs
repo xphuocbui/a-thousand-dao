@@ -27,7 +27,64 @@ const VALID_TALISMAN_GUARDS: &[&str] = &[
     "cleanse_any",
     "after_6s",
     "manual",
+    "own.hp_share<=0.35",
+    "own.hp_share<=0.50",
+    "own.qi_share<=0.50",
+    "fight.time>=10",
+    "foe.hp_share<=0.35",
 ];
+
+fn is_valid_guard_clause(clause: &str) -> bool {
+    let trimmed = clause.trim();
+    if trimmed.is_empty() || trimmed.len() > 64 {
+        return false;
+    }
+    for op in ["<=", ">=", "==", "!=", "<", ">"] {
+        if let Some((lhs, rhs)) = trimmed.split_once(op) {
+            let l = lhs.trim();
+            let r = rhs.trim().trim_end_matches(['%', 's', 'S']).trim();
+            let lhs_ok = matches!(
+                l,
+                "own.hp_share"
+                    | "own.qi_share"
+                    | "foe.hp_share"
+                    | "foe.qi_share"
+                    | "fight.time"
+                    | "own.ward_share"
+                    | "foe.ward_share"
+                    | "own.debuffs"
+                    | "own.stacks"
+                    | "foe.stacks"
+                    | "own.hp"
+                    | "foe.hp"
+                    | "own.qi"
+                    | "foe.qi"
+            );
+            let rhs_ok = r.parse::<f64>().is_ok_and(f64::is_finite);
+            return lhs_ok && rhs_ok;
+        }
+    }
+    false
+}
+
+fn is_valid_talisman_guard(gs: &str) -> bool {
+    if VALID_TALISMAN_GUARDS.contains(&gs) {
+        return true;
+    }
+    if gs.len() > 192 {
+        return false;
+    }
+    let normalized = gs
+        .replace(" and ", " AND ")
+        .replace(" or ", " OR ");
+    let mut clauses = Vec::new();
+    for part in normalized.split(" AND ") {
+        for sub in part.split(" OR ") {
+            clauses.push(sub.trim());
+        }
+    }
+    !clauses.is_empty() && clauses.len() <= 4 && clauses.iter().all(|c| is_valid_guard_clause(c))
+}
 
 const TALISMAN_GUARDS_KEY: &str = "combat_talisman_guards";
 
@@ -305,7 +362,7 @@ pub(in crate::actions::refining) fn op_set_talisman_guard(
     if gs.is_empty() {
         return err("missing_guard_spec", "missing guard_spec or guard_text");
     }
-    if !VALID_TALISMAN_GUARDS.contains(&gs) {
+    if !is_valid_talisman_guard(gs) {
         return err(
             "invalid_guard_spec",
             format!("Invalid talisman guard '{gs}'."),

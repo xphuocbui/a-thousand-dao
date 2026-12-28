@@ -226,7 +226,18 @@ fn rc16_5a_04_and_24_post_death_detach_and_continue_succession_stale_rank() -> R
         &mut host,
         Command::SucceedLife {
             heir_id: Some("p2".to_owned()),
-        },
+            inherit_abode: None,
+            reattune_abode: None,
+            priority_item_ids: None,
+            extra_perks: None,
+            rebirth_name: None,
+            rebirth_gender: None,
+            rebirth_birth_mode: None,
+            rebirth_origin_id: None,
+            rebirth_custom_talents: None,
+            rebirth_custom_purities: None,
+            rebirth_custom_variants: None,
+},
     ));
     assert_eq!(host.session().player_id, "p2");
     assert!(!host.session().life_over);
@@ -297,7 +308,8 @@ fn rc16_5a_16_reorder_plain_art_combat_id_and_adopt_disciple_as_child() -> Res {
                 target_id: Some(tech_id),
                 aux_id: Some("0".to_owned()),
                 flag: None,
-            },
+            use_treasury_copay: false,
+},
         ),
         "art_not_in_pool",
     );
@@ -309,7 +321,8 @@ fn rc16_5a_16_reorder_plain_art_combat_id_and_adopt_disciple_as_child() -> Res {
             target_id: Some(art_id.clone()),
             aux_id: Some("0".to_owned()),
             flag: None,
-        },
+            use_treasury_copay: false,
+},
     ));
     let first_ordered = host.db().people.get(pid(1)).and_then(|p| {
         p.extras
@@ -437,7 +450,7 @@ fn rc16_5a_31_all_fired_player_hooks_exist_in_live_events_data() -> Res {
         p1.sect_rank = Some("ngoai_mon".to_owned());
     }
     host.db_mut().rebuild_indices();
-    assert_ack(&cmd(&mut host, Command::LeaveSect));
+    assert_ack(&cmd(&mut host, Command::LeaveSect { desert: false }));
     // `on_leave_sect` (`RC16-5A-31`) may fire a real event; clear it before testing `talk`.
     host.session_mut().pending_event = Value::Null;
     assert_ack(&cmd(

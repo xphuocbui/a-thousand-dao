@@ -106,7 +106,9 @@ describe("Wave 13 8B RC608-P1-27 Inventory treasures, guards & pagination", () =
     assert.deepEqual(computeInventoryExtraOffsets(150, 200), []);
     assert.deepEqual(computeInventoryExtraOffsets(520, 200), [200, 400]);
     const helpersSrc = fs.readFileSync(path.join(INV_DIR, "inventory_helpers.ts"), "utf8");
-    const detailSrc = fs.readFileSync(path.join(INV_DIR, "InventoryDetailPane.tsx"), "utf8");
+    const detailSrc =
+      fs.readFileSync(path.join(INV_DIR, "InventoryDetailPane.tsx"), "utf8") +
+      fs.readFileSync(path.join(INV_DIR, "InventoryDetailVerbs.tsx"), "utf8");
     assert.ok(!helpersSrc.includes("ItemCardExt"));
     assert.ok(detailSrc.includes("notice-retired-relic"));
   });

@@ -13,6 +13,11 @@ use sim_world::provinces::great_projects::{contribute_project, start_refinement_
 use crate::actions::{ActionCtx, ack, err, parse_person_id, push_story_event};
 use crate::views::resolve_person_id;
 
+use super::story_rebirth::{
+    SucceedLifeOpts, abode_reattune_fee_lt, apply_reattune_full_grade, execute_rebirth_succession,
+    handle_gp_access_action, release_declined_abode,
+};
+
 pub fn co_reside_dao_lu_cmd(target_id: &str, enable: bool, ctx: &mut ActionCtx<'_>) -> Reply {
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
@@ -201,11 +206,55 @@ pub fn great_project_action_cmd(
                 format!("named {project_id} -> '{chosen_name}'"),
             )
         }
+        "toggle_public_access"
+        | "public_access"
+        | "toggle_pass"
+        | "toggle_personal_pass"
+        | "toggle_access"
+        | "toggle_great_project_access" => {
+            handle_gp_access_action(project_id, verb, name_arg, amount_lt, pid, ctx)
+        }
         _ => err("invalid_work_mode", "invalid_work_mode"),
     }
 }
 
 pub fn succeed_life_cmd(heir_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> Reply {
+    succeed_life_cmd_full(
+        &SucceedLifeOpts {
+            heir_id,
+            ..SucceedLifeOpts::default()
+        },
+        ctx,
+    )
+}
+
+pub fn succeed_life_cmd_ex(
+    heir_id: Option<&str>,
+    inherit_abode_opt: Option<bool>,
+    reattune_abode_opt: Option<bool>,
+    priority_item_ids: Option<&[String]>,
+    extra_perks: Option<u32>,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
+    succeed_life_cmd_full(
+        &SucceedLifeOpts {
+            heir_id,
+            inherit_abode: inherit_abode_opt,
+            reattune_abode: reattune_abode_opt,
+            priority_item_ids,
+            extra_perks,
+            ..SucceedLifeOpts::default()
+        },
+        ctx,
+    )
+}
+
+pub fn succeed_life_cmd_full(opts: &SucceedLifeOpts<'_>, ctx: &mut ActionCtx<'_>) -> Reply {
+    let heir_id = opts.heir_id;
+    let inherit_abode_opt = opts.inherit_abode;
+    let reattune_abode_opt = opts.reattune_abode;
+    let priority_item_ids = opts.priority_item_ids;
+    let extra_perks = opts.extra_perks;
     if !ctx.session.life_over {
         return err("life_not_over", "Succession is only available after death.");
     }
@@ -219,6 +268,9 @@ pub fn succeed_life_cmd(heir_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> Reply
     let Some(old_pid) = parse_person_id(&ctx.session.player_id) else {
         return err("no_player", "No predecessor player record.");
     };
+    if heir_id.map(str::trim).is_none_or(str::is_empty) && opts.has_rebirth_request() {
+        return execute_rebirth_succession(old_pid, opts, ctx);
+    }
     let known_killer = ctx
         .db
         .people
@@ -248,7 +300,8 @@ pub fn succeed_life_cmd(heir_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> Reply
         },
     };
     let heir_realm = ctx.db.people.get(next_pid).map_or(0, |p| p.realm_index);
-    let karma_cost = heir_karma_cost(heir_realm);
+    let extra_perk_cnt = extra_perks.unwrap_or(0).min(10);
+    let karma_cost = heir_karma_cost(heir_realm) + i64::from(extra_perk_cnt);
     if ctx.session.karma < karma_cost {
         return err(
             "insufficient_karma",
@@ -259,17 +312,48 @@ pub fn succeed_life_cmd(heir_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> Reply
 
     let _ = crate::actions::refining::cancel_sealing_job_inner(ctx.db, old_pid);
     let _ = cleanup_for_detach(ctx.db, old_pid);
-    // RC14-5A-22 / RC16-5A-04 (`IC-W16-M2-03`): Inherit abode BEFORE settling estate; delegate
-    // beast cap transfer & player switching solely to `try_settle_heir_estate_ex`.
-    let inherited_abode_grade = inherit_abode(ctx.db, old_pid, next_pid);
-    let settlement =
-        match try_settle_heir_estate_ex(ctx.db, old_pid, next_pid, inherited_abode_grade > 0) {
-            Ok(s) => s,
-            Err(e) => {
-                ctx.session.karma += karma_cost;
-                return err("succession_error", e.to_string());
+    let want_abode = inherit_abode_opt.unwrap_or(true);
+    let orig_abode_grade = ctx
+        .db
+        .people
+        .get(old_pid)
+        .and_then(|p| p.abode_grade)
+        .unwrap_or(0);
+    let mut inherited_abode_grade = if want_abode {
+        inherit_abode(ctx.db, old_pid, next_pid)
+    } else {
+        release_declined_abode(ctx.db, old_pid);
+        0
+    };
+    let settlement = match try_settle_heir_estate_ex(ctx.db, old_pid, next_pid, inherited_abode_grade > 0) {
+        Ok(s) => s,
+        Err(e) => {
+            ctx.session.karma += karma_cost;
+            return err("succession_error", e.to_string());
+        }
+    };
+    if reattune_abode_opt == Some(true) && inherited_abode_grade > 0 {
+        let target_grade = orig_abode_grade.max(inherited_abode_grade);
+        let fee = abode_reattune_fee_lt(target_grade);
+        if let Ok(full_grade) = apply_reattune_full_grade(ctx.db, next_pid, target_grade, fee) {
+            inherited_abode_grade = full_grade;
+        }
+    }
+    if let Some(p_ids) = priority_item_ids.filter(|v| !v.is_empty()) {
+        let old_s = old_pid.to_string();
+        let next_s = next_pid.to_string();
+        for raw_iid in p_ids {
+            if let Some(iid) = crate::actions::parse_item_id(raw_iid)
+                && ctx.db.items.get(iid).is_some_and(|it| {
+                    it.owner_id.as_deref() == Some(old_s.as_str())
+                        && it.lost != Some(true)
+                        && it.extras.get("destroyed_year").is_none_or(Value::is_null)
+                })
+            {
+                let _ = ctx.db.set_item_owner(iid, Some(next_s.clone()));
             }
-        };
+        }
+    }
     // RC16-5A-04 (`IC-W16-M3-INT-04`): release promoted heir's active NPC arcs & ActorClaims.
     if let Some(claims) = ctx.claims.as_deref_mut() {
         crate::ticker::helpers_cycles::release_possessed_npc_arcs(
@@ -367,6 +451,13 @@ pub fn succeed_life_cmd(heir_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> Reply
         np.breakthrough_ages = None;
         np.hoa_than_root_tier = None;
         np.player_milestones = None;
+        if reattune_abode_opt == Some(true) && inherited_abode_grade > 0 {
+            np.abode_unpaid = Some(0);
+            np.extras.insert("abode_reattuned".to_owned(), Value::Bool(true));
+        }
+        if extra_perk_cnt > 0 {
+            np.extras.insert("extra_perk_picks".to_owned(), json!(extra_perk_cnt));
+        }
     }
     if !heir_loc.is_empty() {
         crate::ticker::helpers::mark_person_visited_and_known(
@@ -408,24 +499,30 @@ pub fn succeed_life_cmd(heir_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> Reply
             })
             .unwrap_or_default();
         let mut seen_pool = std::collections::BTreeSet::new();
-        let mut pool: Vec<String> = list
+        let all_perks: Vec<String> = list
             .iter()
             .filter_map(|entry| entry.get("id").and_then(sim_data::DataVal::as_str))
             .filter(|id| !owned_perks.contains(*id) && seen_pool.insert((*id).to_owned()))
             .map(str::to_owned)
             .collect();
-        if !pool.is_empty() {
+        let offer_cnt = 1 + extra_perk_cnt as usize;
+        for idx in 0..offer_cnt {
+            let mut pool = all_perks.clone();
+            if pool.is_empty() {
+                break;
+            }
             let mut picks = Vec::new();
-            let want = pool.len().min(3);
-            for _ in 0..want {
-                let idx = (ctx.rng.randf() * pool.len() as f32) as usize;
-                picks.push(pool.remove(idx.min(pool.len() - 1)));
+            for _ in 0..pool.len().min(3) {
+                let r = (ctx.rng.randf() * pool.len() as f32) as usize;
+                picks.push(pool.remove(r.min(pool.len() - 1)));
             }
             ctx.session.pending_perk_offer.push(json!({
-                "offer_id": format!("heir_{}_{}", ctx.session.continue_generation + 1, next_pid),
+                "offer_id": format!("heir_{}_{}_{}", ctx.session.continue_generation + 1, next_pid, idx),
                 "root_id": next_pid.to_string(),
                 "options": picks,
             }));
+        }
+        if !ctx.session.pending_perk_offer.is_empty() {
             ctx.session.pending_perk_context = "heir_succession".to_owned();
         }
     }
@@ -680,89 +777,4 @@ fn compute_heir_van_dinh_rank(
     rank
 }
 
-/// Clears exhausted fight-prep talisman slots after 1v1 combat deductions (`RC17-5A-03`).
-pub(crate) fn clear_exhausted_duel_prep(db: &mut sim_state::WorldDb, pid: sim_core::PersonId) {
-    use crate::actions::combat_settle::is_free_stock;
-    use crate::actions::{item_template_id, parse_item_id};
-    let p_str = pid.to_string();
-    let has_stock = |db: &sim_state::WorldDb, tok: &str| -> bool {
-        if let Some(iid) = parse_item_id(tok) {
-            return db
-                .items
-                .get(iid)
-                .is_some_and(|it| is_free_stock(it, &p_str));
-        }
-        db.items_by_owner(&p_str).iter().any(|&iid| {
-            db.items.get(iid).is_some_and(|it| {
-                is_free_stock(it, &p_str)
-                    && it.kind.as_deref() == Some("talisman")
-                    && it.is_phu_bao != Some(true)
-                    && item_template_id(it) == tok
-            })
-        })
-    };
-    let Some(ps) = db.people.get(pid).cloned() else {
-        return;
-    };
-    let miss = |o: Option<&str>| {
-        o.map(str::trim)
-            .is_some_and(|s| !s.is_empty() && !has_stock(db, s))
-    };
-    let miss_v = |v: Option<&Value>| {
-        v.is_some_and(|x| super::story_ops::prep_token_str(x).is_none_or(|s| !has_stock(db, s)))
-    };
-    let diag_flags = |d: Option<&sim_data::records_entities::PersonDiagramRecord>| {
-        (
-            miss(d.and_then(|x| x.offense_talisman.as_deref())),
-            miss(d.and_then(|x| x.defense_talisman.as_deref())),
-        )
-    };
-    let flags = [
-        diag_flags(ps.diagram.as_ref()),
-        diag_flags(ps.diagram_preset_foreseen.as_ref()),
-        diag_flags(ps.diagram_preset_ambush.as_ref()),
-    ];
-    let leg = (
-        miss_v(ps.extras.get("offense_prep")),
-        miss_v(ps.extras.get("defense_prep")),
-    );
-    let fp = ps.extras.get("fight_prep");
-    let fp_leg = (
-        miss_v(fp.and_then(|m| m.get("offense_prep"))),
-        miss_v(fp.and_then(|m| m.get("defense_prep"))),
-    );
-    if let Some(p) = db.people.get_mut(pid) {
-        for (slot, (co, cd)) in [
-            (&mut p.diagram, flags[0]),
-            (&mut p.diagram_preset_foreseen, flags[1]),
-            (&mut p.diagram_preset_ambush, flags[2]),
-        ] {
-            if let Some(d) = slot.as_mut() {
-                if co {
-                    d.offense_talisman = None;
-                }
-                if cd {
-                    d.defense_talisman = None;
-                }
-            }
-        }
-        if leg.0 {
-            p.extras.shift_remove("offense_prep");
-        }
-        if leg.1 {
-            p.extras.shift_remove("defense_prep");
-        }
-        if let Some(fp_m) = p
-            .extras
-            .get_mut("fight_prep")
-            .and_then(Value::as_object_mut)
-        {
-            if fp_leg.0 {
-                fp_m.remove("offense_prep");
-            }
-            if fp_leg.1 {
-                fp_m.remove("defense_prep");
-            }
-        }
-    }
-}
+pub(crate) use super::story_rebirth::clear_exhausted_duel_prep;

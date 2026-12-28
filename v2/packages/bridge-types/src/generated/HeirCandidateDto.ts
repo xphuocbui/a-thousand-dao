@@ -43,4 +43,20 @@ sex?: string | null,
 /**
  * Candidate resolved portrait asset path when available (`IC-W16-M1-10`).
  */
-portrait_path?: string | null, };
+portrait_path?: string | null, 
+/**
+ * Formatted spirit-root summary label for this heir.
+ */
+roots_label?: string | null, 
+/**
+ * Display names of notable traits carried by this heir.
+ */
+traits?: Array<string> | null, 
+/**
+ * Display names of destiny perks carried by this heir.
+ */
+perks?: Array<string> | null, 
+/**
+ * Primary unlocked Dao Way display name when known.
+ */
+dao_way?: string | null, };

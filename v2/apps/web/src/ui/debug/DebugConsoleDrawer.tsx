@@ -1,16 +1,23 @@
 /**
  * Top-anchored rosewood/brass monospace Debug Console drawer (`~` / `` ` ``).
  *
- * Enabled everywhere by default (dev, preview, Electron desktop) unless `?debug-console=0`.
- * Captures backquote toggle & `Esc` close in capture phase so underlying windows/FightScreen
- * never close accidentally while dismissing the console.
+ * Dev/debug gated cleanly (`isDebugConsoleEnabled`): enabled in dev builds or when
+ * opted-in via `?debug-console=1` / `localStorage("ttd_debug_console")="1"` /
+ * `window.__TTD_DEBUG_CONSOLE__=true`; disabled in production unless enabled, and
+ * always disabled by `?debug-console=0`.
  */
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { createPortal } from "react-dom";
+import { ALL_GAME_SFX_IDS, ALL_UI_CUE_IDS } from "../../audio/index.js";
 import { useSimSession } from "../hud/use_world_session.js";
 import { executeDebugCommand } from "./debug_console_commands.js";
-import { loadDebugConsoleBundle } from "./debug_console_data.js";
+import {
+  loadDebugConsoleBundle,
+  loadEventTemplateIds,
+  loadItemCatalogIds,
+  loadPlaceCatalogEntries,
+} from "./debug_console_data.js";
 import {
   CommandHistory,
   MAX_LOG_LINES,
@@ -21,9 +28,43 @@ import {
 } from "./debug_console_types.js";
 import "./debug_console.css";
 
-function isConsoleDisabledByUrl(): boolean {
-  if (typeof window === "undefined") return false;
-  return new URLSearchParams(window.location.search).get("debug-console") === "0";
+/** Evaluates whether the Debug Console should be enabled for the current environment. */
+export function isDebugConsoleEnabled(opts?: {
+  readonly search?: string;
+  readonly isDev?: boolean;
+  readonly storageFlag?: string | null;
+  readonly globalFlag?: boolean;
+}): boolean {
+  const search = opts?.search ?? (typeof window !== "undefined" ? window.location.search : "");
+  const params = new URLSearchParams(search);
+  const urlVal = params.get("debug-console");
+  if (urlVal === "0" || urlVal === "false") return false;
+  if (urlVal === "1" || urlVal === "true") return true;
+
+  if (opts?.globalFlag === true) return true;
+  if (
+    opts?.globalFlag === undefined &&
+    typeof window !== "undefined" &&
+    Reflect.get(window, "__TTD_DEBUG_CONSOLE__") === true
+  ) {
+    return true;
+  }
+
+  const storageVal =
+    opts?.storageFlag !== undefined
+      ? opts.storageFlag
+      : (() => {
+          try {
+            return typeof window !== "undefined" ? window.localStorage.getItem("ttd_debug_console") : null;
+          } catch {
+            return null;
+          }
+        })();
+  if (storageVal === "1" || storageVal === "true") return true;
+
+  if (opts?.isDev !== undefined) return opts.isDev;
+  const metaEnv: unknown = Reflect.get(import.meta, "env");
+  return typeof metaEnv === "object" && metaEnv !== null && Reflect.get(metaEnv, "DEV") === true;
 }
 
 function isEditableOtherElement(target: EventTarget | null, consoleInput: HTMLInputElement | null): boolean {
@@ -42,10 +83,10 @@ function isBackquoteKey(ev: KeyboardEvent): boolean {
 /** Global `~` / `` ` `` Debug Console drawer wired into `App.tsx`. */
 export function DebugConsoleDrawer() {
   const { openOverlay, closeOverlay, activeOverlays } = useSimSession();
-  const [disabled] = useState<boolean>(isConsoleDisabledByUrl);
+  const [disabled] = useState<boolean>(() => !isDebugConsoleEnabled());
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
-  const [hintsText, setHintsText] = useState("Tip: try `help`, `fight living`, `fight tier3`, `fight tribulation`, `style chibi`");
+  const [hintsText, setHintsText] = useState("Tip: try `help`, `fight living`, `fight tier3`, `fight tribulation list`, `audio sfx list`");
   const [running, setRunning] = useState(false);
   const [statusPill, setStatusPill] = useState("READY");
   const [lines, setLines] = useState<readonly ConsoleLogLine[]>([
@@ -56,7 +97,10 @@ export function DebugConsoleDrawer() {
   const logRef = useRef<HTMLDivElement | null>(null);
   const historyRef = useRef<CommandHistory>(new CommandHistory());
   const nextLineIdRef = useRef(2);
-  const catalogRef = useRef<AutocompleteCatalog>({});
+  const catalogRef = useRef<AutocompleteCatalog>({
+    sfxCues: ALL_GAME_SFX_IDS,
+    uiCues: ALL_UI_CUE_IDS,
+  });
   const openRef = useRef(open);
   openRef.current = open;
 
@@ -69,11 +113,16 @@ export function DebugConsoleDrawer() {
     });
   }, []);
 
-  // Load autocomplete catalog lazily the first time the drawer opens.
+  // Load all autocomplete catalogs lazily the first time the drawer opens.
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    void loadDebugConsoleBundle().then((bundle) => {
+    void Promise.all([
+      loadDebugConsoleBundle(),
+      loadEventTemplateIds(),
+      loadItemCatalogIds(),
+      loadPlaceCatalogEntries(),
+    ]).then(([bundle, eventIds, itemIds, places]) => {
       if (cancelled) return;
       catalogRef.current = {
         artIds: bundle.artIds,
@@ -81,6 +130,11 @@ export function DebugConsoleDrawer() {
         fighterKeys: bundle.fighterKeys,
         beastKeys: bundle.beastKeys,
         tribulationBossKeys: bundle.tribulationBossKeys,
+        sfxCues: ALL_GAME_SFX_IDS,
+        uiCues: ALL_UI_CUE_IDS,
+        eventIds,
+        itemIds,
+        placeIds: places.flatMap((p) => [p.placeId, p.name]),
       };
     });
     return () => { cancelled = true; };

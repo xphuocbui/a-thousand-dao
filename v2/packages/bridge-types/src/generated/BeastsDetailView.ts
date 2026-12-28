@@ -5,16 +5,4 @@ import type { InsectColonyDto } from "./InsectColonyDto.js";
 /**
  * Live Spirit Beasts & Insect Colonies detail view.
  */
-export type BeastsDetailView = { 
-/**
- * Owned spirit beasts.
- */
-beasts: Array<BeastDto>, 
-/**
- * Owned insect colonies.
- */
-colonies: Array<InsectColonyDto>, 
-/**
- * Candidate beast core / food item IDs in inventory.
- */
-feed_item_ids: Array<string>, };
+export type BeastsDetailView = { beasts: Array<BeastDto>, colonies: Array<InsectColonyDto>, feed_item_ids: Array<string>, mastery_level?: number, pen_level?: number, mount_beast_id?: string | null, swarm_load?: number, swarm_budget?: number, beast_cap?: number, colony_cap?: number, };

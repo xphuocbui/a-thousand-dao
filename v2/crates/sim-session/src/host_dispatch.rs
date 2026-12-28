@@ -83,39 +83,21 @@ impl SimHost {
                 })
             });
 
-        // RC15-5C-24: imported v1 saves carry six event-wake keys instead of `wake_on_event`.
+        // RC15-5C-24 / Wave 27R: honor all six event-wake keys including `ripe_herb`.
         let wake_prefs = &self.session.retreat_wake_prefs;
+        let v1_keys = ["quest_deadline", "watched_auction", "upkeep_shortfall", "heart_demon", "open_secret_realm", "ripe_herb"];
         let retreat_wake_on_event = wake_prefs.get("wake_on_event").copied().unwrap_or_else(|| {
-            let v1_keys = [
-                "quest_deadline",
-                "watched_auction",
-                "upkeep_shortfall",
-                "heart_demon",
-                "open_secret_realm",
-            ];
             if v1_keys.iter().any(|k| wake_prefs.contains_key(*k)) {
-                v1_keys
-                    .iter()
-                    .any(|k| wake_prefs.get(*k).copied().unwrap_or(false))
+                v1_keys.iter().any(|k| wake_prefs.get(*k).copied().unwrap_or(false))
             } else {
                 true
             }
         });
-        let retreat_wake_on_season_cap = self
-            .session
-            .retreat_wake_prefs
-            .get("wake_on_season_cap")
-            .copied()
-            .unwrap_or(true);
+        let wake_flag = |k: &str| Some(wake_prefs.get(k).copied().unwrap_or(retreat_wake_on_event));
+        let retreat_wake_on_season_cap = wake_prefs.get("wake_on_season_cap").copied().unwrap_or(true);
         let retreat_max_seasons = player_rec
-            .and_then(|p| p.extras.get("retreat_max_seasons"))
-            .and_then(Value::as_u64)
-            .or_else(|| {
-                self.session
-                    .knowledge
-                    .get("retreat_max_seasons")
-                    .and_then(Value::as_u64)
-            })
+            .and_then(|p| p.extras.get("retreat_max_seasons").and_then(Value::as_u64))
+            .or_else(|| self.session.knowledge.get("retreat_max_seasons").and_then(Value::as_u64))
             .unwrap_or(20)
             .clamp(1, 200) as u32;
 
@@ -149,6 +131,12 @@ impl SimHost {
             retreat_wake_on_event,
             retreat_wake_on_season_cap,
             retreat_max_seasons,
+            retreat_wake_quest_deadline: wake_flag("quest_deadline"),
+            retreat_wake_heart_demon: wake_flag("heart_demon"),
+            retreat_wake_watched_auction: wake_flag("watched_auction"),
+            retreat_wake_upkeep_shortfall: wake_flag("upkeep_shortfall"),
+            retreat_wake_open_secret_realm: wake_flag("open_secret_realm"),
+            retreat_wake_ripe_herb: wake_flag("ripe_herb"),
         }
     }
 
@@ -309,7 +297,7 @@ impl SimHost {
                     self.game_data.as_deref(),
                     graphs,
                 ) {
-                    Some(view) => Reply::CharacterDetail(view),
+                    Some(view) => Reply::CharacterDetail(Box::new(view)),
                     None => not_found("no character available in WorldDb"),
                 }
             }

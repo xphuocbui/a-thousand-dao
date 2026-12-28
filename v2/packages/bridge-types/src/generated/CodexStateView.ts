@@ -42,4 +42,20 @@ achievements_total: number,
 /**
  * Structured achievement catalog rows with canonical ASCII IDs and unlock state (`IC-W16-M1-09`).
  */
-achievement_rows: Array<CodexAchievementDto>, };
+achievement_rows: Array<CodexAchievementDto>, 
+/**
+ * Total accumulated Karma balance for the active lineage/session.
+ */
+karma_total?: number | null, 
+/**
+ * Active playthrough mode slug (`"continue"`, `"one_life"`, `"observer"`, `"sandbox"`).
+ */
+playthrough_mode?: string | null, 
+/**
+ * True when the current run is eligible to earn standard achievements.
+ */
+eligibility_ok?: boolean | null, 
+/**
+ * Human-readable reasons why achievement earning is currently restricted.
+ */
+eligibility_reasons?: Array<string> | null, };

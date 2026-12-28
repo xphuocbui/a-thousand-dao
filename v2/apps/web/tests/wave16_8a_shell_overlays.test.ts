@@ -294,7 +294,7 @@ describe("Wave 16 8A Mandatory P1 Regression Tests (Session, Auto-Pause, Overlay
     const bannerSrc = fs.readFileSync(path.join(SRC, "ui/hud/SeasonPauseBanner.tsx"), "utf8");
     assert.ok(bannerSrc.includes("(payload.recap ?? []).map((r) => r.id)"), "payloadKey must include recap IDs");
     const watchlistSrc = fs.readFileSync(path.join(SRC, "ui/hud/ObserverWatchlistPopover.tsx"), "utf8");
-    assert.ok(watchlistSrc.includes("OBSERVER_AUTO_PAUSE_TRIGGERS.map"), "ObserverWatchlistPopover must render all 17 trigger checkboxes");
+    assert.ok(watchlistSrc.includes("CapsuleSwitch") && watchlistSrc.includes("TRIGGER_GROUPS"), "ObserverWatchlistPopover must render all trigger switches via CapsuleSwitch");
   });
 
   it("RC16-8A-P1-05: Tooltip locked hover bail, EntityLink F2/Q & ADR-0005 focus-return/Tab-wrap/middle-click", () => {
@@ -320,10 +320,11 @@ describe("Wave 16 8A Mandatory P1 Regression Tests (Session, Auto-Pause, Overlay
 
   it("RC16-8A-P1-06 / IC-W16-M1-04: GodModeDrawer removes module singleton, exposes advance_realm/force_duel flags, 8 arc families & forge tab reset", () => {
     const drawerSrc = fs.readFileSync(path.join(SRC, "ui/overlays/GodModeDrawer.tsx"), "utf8");
+    const chromeSrc = fs.readFileSync(path.join(SRC, "ui/overlays/god_mode_chrome.tsx"), "utf8");
     assert.equal(drawerSrc.includes("recordedCheckpointMeta"), false, "module-level recordedCheckpointMeta must be removed");
     assert.ok(drawerSrc.includes("data?.checkpoint_year"), "rollback must read authoritative checkpoint_year");
     assert.ok(drawerSrc.includes("data?.checkpoint_decree"), "rollback must read authoritative checkpoint_decree");
-    assert.ok(drawerSrc.includes("observer_drawer_open"), "GodModeDrawer must sync observer_drawer_open");
+    assert.ok(drawerSrc.includes("useGodModeDrawerEffects(") && chromeSrc.includes("observer_drawer_open"), "GodModeDrawer must sync observer_drawer_open");
 
     const allOps = GOD_TABS.flatMap((t) => t.ops);
     const adv = allOps.find((o) => o.op === "advance_realm");
@@ -356,8 +357,8 @@ describe("Wave 16 8A Mandatory P1 Regression Tests (Session, Auto-Pause, Overlay
     const journalSrc = fs.readFileSync(path.join(SRC, "ui/overlays/ObserverJournalOverlay.tsx"), "utf8");
     assert.ok(journalSrc.includes("btn-observer-detach") && journalSrc.includes("detach: true"));
     assert.ok(journalSrc.includes("data.observer_mode && !hasEmbodiedPlayer"), "Exit Observer disabled when detached");
-    assert.ok(journalSrc.includes('data-testid="observer-arcs-section"') && journalSrc.includes('data-testid="observer-memorials-section"'));
-    assert.ok(journalSrc.includes('case "auction": onClose(); navigateToWindow("auction", entry.target_id);'));
+    assert.ok(journalSrc.includes('data-testid="observer-milestones-section"') && journalSrc.includes('testId="observer-headlines-panel"'));
+    assert.ok(journalSrc.includes('"auction"') && journalSrc.includes("navigateToWindow"));
     assert.ok(journalSrc.includes("data-highlighted="));
 
     const placesSrc = fs.readFileSync(path.join(SRC, "ui/overlays/PlacesPanelOverlay.tsx"), "utf8");

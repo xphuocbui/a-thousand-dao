@@ -1,110 +1,48 @@
 /**
- * Buildings, Great Projects & EU4 `WorksWing` sub-components for Provinces (`V15`).
- *
- * Keeps Great Project `144px` panoramic monument artwork 100% unobstructed inside
- * a 3-band monument frame (stage pill in top lacquer header bar, fixing `PR-09`)
- * and preserves all building/GP authority, `#idx` normalization, repair & rename guards.
+ * EU4-style 4-column Building Slot Grid (grouped duplicates, open `+` build picker,
+ * locked `req_dev` slots), 2x3 `ProvinceValuesGrid` with hover tooltips, and composite
+ * `ProvinceWorksWing` for Provinces (`province_window.gd` parity).
  */
 
 import { useState } from "react";
-import type { GreatProjectSummaryDto, ProvinceDetailView } from "@ttd/bridge-types";
-import { playGameSfx } from "../../../audio/ui_cues.js";
+import type { ProvinceDetailView } from "@ttd/bridge-types";
 import {
   InlineSymbol,
-  PILL_BADGE_STYLE,
   SUBTLE_LABEL_STYLE,
   SpiritStoneAmount,
   formatNum,
   humanizeSlug,
   resolveBuildingIcon,
-  resolveGreatProjectArt,
   uiText,
   type UiLang,
 } from "../../components/index.js";
 import { FILIGREE_RULE_STYLE, PANEL_CARD_STYLE, PANEL_SECTION_STYLE } from "../../components/panel_styles.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
-import { isSectGreatProjectLeaderRank } from "../sect/sect_helpers.js";
-import { canRenameGreatProject } from "./province_works_logic.js";
+import {
+  ProvinceProjectsTab,
+  playGreatProjectActionSfx,
+  type ProvinceProjectsTabProps,
+} from "./ProvinceGreatProjectsSection.js";
+import {
+  GREAT_PROJECT_MAX_STAGES,
+  buildProvinceSlotGrid,
+  canRenameGreatProject,
+  computeProvinceValues,
+  evaluateGreatProjectAuth,
+  maxStagesForKind,
+  normalizeProvinceBuildingWorkId,
+} from "./province_works_logic.js";
 
-function reasonTipSpan(key: string, title: string, reason: string | undefined) {
-  return reason !== undefined
-    ? createTooltipTriggerProps<HTMLSpanElement>({
-        entityKey: key,
-        inlineFallback: buildInlineTooltip(key, title, reason),
-      })
-    : {};
-}
-
-export { canRenameGreatProject };
-
-/** Strips `#idx` array-encoding suffix from provincial building IDs (`IC-W15-M4-05`, `RC15-8C-P1-05`). */
-export function normalizeProvinceBuildingWorkId(rawId: string): string {
-  return rawId.trim().replace(/#\d+$/, "");
-}
-
-/**
- * Evaluates exact Great Project contribute & access-toggle authority (`RC15-8C-P1-05`, `IC-W15-M4-05`):
- * - `canContribute` matches Rust `story_life.rs:82-98`: at GP site, home at GP site, personal owner, or founding sect member.
- * - `canManageAccess` matches Rust `world_misc_travel.rs:404-420`: personal owner OR `tong_chu|pho_tong_chu|thai_thuong|truong_lao` of governing/founding sect.
- */
-export function evaluateGreatProjectAuth(
-  gp: Pick<GreatProjectSummaryDto, "place_id" | "owner_player_id" | "founder_sect_id">,
-  ctx: {
-    readonly playerId: string | null;
-    readonly playerLocationId: string | null;
-    readonly playerHomeId: string | null;
-    readonly playerSectId: string | null;
-    readonly playerRank: string | null;
-    readonly playerRankId?: string | null;
-    readonly ownsProvince: boolean;
-  },
-): { readonly canContribute: boolean; readonly canManageAccess: boolean } {
-  const gpPlace = (gp.place_id ?? "").trim();
-  const isPersonalOwner =
-    ctx.playerId !== null &&
-    ctx.playerId.trim().length > 0 &&
-    (gp.owner_player_id ?? null) === ctx.playerId;
-  const isFounderSectMember =
-    ctx.playerSectId !== null &&
-    ctx.playerSectId.trim().length > 0 &&
-    (gp.founder_sect_id ?? null) === ctx.playerSectId;
-  const atGpPlace = gpPlace.length > 0 && ctx.playerLocationId !== null && ctx.playerLocationId === gpPlace;
-  const homeAtGpPlace = gpPlace.length > 0 && ctx.playerHomeId !== null && ctx.playerHomeId === gpPlace;
-  const canContribute = atGpPlace || homeAtGpPlace || isPersonalOwner || isFounderSectMember;
-  const isGpLeader = isSectGreatProjectLeaderRank(ctx.playerRank, ctx.playerRankId);
-  const canManageAccess = isPersonalOwner || (isGpLeader && (ctx.ownsProvince || isFounderSectMember));
-  return { canContribute, canManageAccess };
-}
-
-/** Exact stage counts per monument kind from `assets/data/great_projects.json` (`IC-W18-M3-04`). */
-export const GREAT_PROJECT_MAX_STAGES: Readonly<Record<string, number>> = {
-  tinh_that: 2,
-  dan_lo: 3,
-  linh_dien: 3,
-  linh_mach_cu: 3,
-  tang_kinh_cac: 3,
-  hai_de: 4,
-  ho_thanh_dai_tran: 4,
-  thien_the: 4,
-  thuong_hoi_quan: 4,
-  tu_linh_dai_tran: 5,
+export {
+  GREAT_PROJECT_MAX_STAGES,
+  ProvinceProjectsTab,
+  canRenameGreatProject,
+  evaluateGreatProjectAuth,
+  maxStagesForKind,
+  normalizeProvinceBuildingWorkId,
+  playGreatProjectActionSfx,
 };
-
-/** Returns the maximum stage count for a Great Project kind. */
-export function maxStagesForKind(kind: string): number {
-  return GREAT_PROJECT_MAX_STAGES[kind.trim().toLowerCase()] ?? Number.POSITIVE_INFINITY;
-}
-
-/** Dispatches canonical Great Project gameplay SFX on pledge/fund/repair/refine results (`RC16-8C-P2-03`). */
-export function playGreatProjectActionSfx(
-  action: "pledge" | "fund" | "repair" | "refine" | "name",
-  ok: boolean,
-): boolean {
-  if (!ok) return playGameSfx("sfx_gp_setback");
-  if (action === "pledge" || action === "refine") return playGameSfx("sfx_gp_pledge");
-  if (action === "fund" || action === "repair") return playGameSfx("sfx_gp_stage_complete");
-  return false;
-}
+export type { ProvinceProjectsTabProps };
 
 export interface ProvinceBuildingsTabProps {
   readonly province: ProvinceDetailView;
@@ -115,7 +53,7 @@ export interface ProvinceBuildingsTabProps {
   readonly onFundBuilding: (buildingId: string) => void;
 }
 
-/** Provincial buildings grid with painted icons and live `fund_building` triggers. */
+/** 4-column EU4 building slot grid with duplicate grouping, open `+` build picker, and locked future slots (`req_dev`). */
 export function ProvinceBuildingsTab({
   province,
   lang,
@@ -124,6 +62,13 @@ export function ProvinceBuildingsTab({
   fundDisabledReason,
   onFundBuilding,
 }: ProvinceBuildingsTabProps) {
+  const [buildPickerOpen, setBuildPickerOpen] = useState(false);
+  const [selectedWorkId, setSelectedWorkId] = useState<string | null>(null);
+  const [armedWork, setArmedWork] = useState<{ readonly id: string; readonly label: string } | null>(null);
+  const vals = computeProvinceValues(province);
+  const slotGrid = buildProvinceSlotGrid(province.buildings, province.slots_used, province.slots_cap, vals.dev);
+  const selectedSlot = slotGrid.find((s) => s.kind === "built" && s.building.workId === selectedWorkId);
+
   return (
     <section style={PANEL_SECTION_STYLE} data-testid="province-buildings-tab">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
@@ -136,67 +81,186 @@ export function ProvinceBuildingsTab({
           {province.slots_cap > 0 ? `${province.slots_used} / ${province.slots_cap}` : province.buildings.length}
         </span>
       </div>
+
       {!canFund && fundDisabledReason !== null && (
         <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }} data-testid="province-fund-guard">
           {fundDisabledReason}
         </div>
       )}
 
-      {province.buildings.length === 0 ? (
-        <div style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)" }}>
-          {uiText(lang, "No constructed works recorded in this province.", "Chưa có kiến trúc nào tại châu quận này.", "本州暂无已建工程。")}
-        </div>
-      ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6 }}>
-          {province.buildings.map((b) => (
-            <article key={b.id} style={PANEL_CARD_STYLE} data-testid={`province-building-${b.id}`}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <div style={{ width: 40, height: 40, borderRadius: 2, flexShrink: 0, border: "1px solid var(--ttd-brass-line)", backgroundColor: "var(--ttd-lacquer-deep)", display: "inline-flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-                  <img src={resolveBuildingIcon(b.id)} alt={b.name} width={34} height={34} style={{ width: 34, height: 34, objectFit: "contain" }} />
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 600, fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-dark)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {b.name}
-                  </div>
-                  <span style={{ ...PILL_BADGE_STYLE, marginTop: 2 }}>
-                    {uiText(lang, `Lv.${b.level}`, `Cấp ${b.level}`, `${b.level}级`)}
-                  </span>
-                </div>
-              </div>
-              <span
-                style={{ display: "flex" }}
-                {...reasonTipSpan(
-                  `ui:prov:fund:${b.id}`,
-                  uiText(lang, "Fund Work", "Góp vốn", "资助工程"),
-                  !canFund && fundDisabledReason !== null ? fundDisabledReason : undefined,
-                )}
+      {/* 4-column EU4 Building Slot Grid */}
+      <div
+        style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 5 }}
+        data-testid="province-building-slot-grid"
+      >
+        {slotGrid.map((slot) => {
+          if (slot.kind === "built") {
+            const b = slot.building;
+            const active = selectedWorkId === b.workId;
+            const tip = createTooltipTriggerProps<HTMLButtonElement>({
+              entityKey: `ui:prov:slot:${b.workId}`,
+              inlineFallback: buildInlineTooltip(
+                `ui:prov:slot:${b.workId}`,
+                b.name,
+                `${uiText(lang, `Level ${b.level}`, `Cấp ${b.level}`, `${b.level}级`)}${b.count > 1 ? ` · ×${b.count}` : ""}${!canFund && fundDisabledReason ? ` · ${fundDisabledReason}` : ""}`,
+                uiText(lang, "Provincial Building", "Kiến trúc châu", "州府建筑"),
+              ),
+            });
+            return (
+              <button
+                key={`built-${b.workId}`}
+                type="button"
+                data-testid={`province-building-${b.rawId}`}
+                onClick={() => setSelectedWorkId((cur) => (cur === b.workId ? null : b.workId))}
+                {...tip}
+                style={{
+                  position: "relative",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 2,
+                  padding: "5px 4px",
+                  minHeight: 62,
+                  borderRadius: 2,
+                  border: `1.5px solid ${active ? "var(--ttd-crimson-lacquer)" : "var(--ttd-brass-line)"}`,
+                  backgroundColor: active ? "var(--ttd-row-paper-sel)" : "var(--ttd-row-paper)",
+                  cursor: "pointer",
+                  color: "var(--ttd-ink-dark)",
+                }}
               >
-                <button
-                  type="button"
-                  className="ttd-wood-btn"
-                  style={{ width: "100%" }}
-                  disabled={busy || !canFund}
-                  onClick={() => onFundBuilding(b.id)}
-                >
-                  <InlineSymbol id="linh_thach" size={14} />
-                  {uiText(lang, "Fund Work", "Góp vốn", "资助工程")}
-                </button>
-              </span>
-            </article>
-          ))}
+                <img src={resolveBuildingIcon(b.workId)} alt={b.name} width={28} height={28} style={{ objectFit: "contain" }} />
+                <span style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 700, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {uiText(lang, `Lv.${b.level}`, `C${b.level}`, `${b.level}级`)}{b.count > 1 ? ` ×${b.count}` : ""}
+                </span>
+              </button>
+            );
+          }
+
+          if (slot.kind === "open") {
+            const openTip = createTooltipTriggerProps<HTMLButtonElement>({
+              entityKey: `ui:prov:slot-open:${slot.slotIndex}`,
+              inlineFallback: buildInlineTooltip(
+                `ui:prov:slot-open:${slot.slotIndex}`,
+                uiText(lang, "Open Building Slot", "Ô Kiến Trúc Trống", "空闲建筑槽"),
+                uiText(lang, "Click to open the provincial construction picker.", "Nhấn để mở danh mục khởi công kiến trúc mới.", "点击展开州府新建筑列表。"),
+              ),
+            });
+            return (
+              <button
+                key={`open-${slot.slotIndex}`}
+                type="button"
+                data-testid={`province-slot-open-${slot.slotIndex}`}
+                onClick={() => setBuildPickerOpen((v) => !v)}
+                {...openTip}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minHeight: 62,
+                  borderRadius: 2,
+                  border: `1.5px dashed ${buildPickerOpen ? "var(--ttd-brass-bright)" : "var(--ttd-sepia-line)"}`,
+                  backgroundColor: "var(--ttd-parchment-well)",
+                  color: "var(--ttd-ink-gilt)",
+                  fontSize: "var(--ttd-text-large)",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                <span>+</span>
+              </button>
+            );
+          }
+
+          const lockTip = createTooltipTriggerProps<HTMLDivElement>({
+            entityKey: `ui:prov:slot-locked:${slot.slotIndex}`,
+            inlineFallback: buildInlineTooltip(
+              `ui:prov:slot-locked:${slot.slotIndex}`,
+              uiText(lang, "Locked Building Slot", "Ô Kiến Trúc Khóa", "未解锁槽位"),
+              uiText(lang, `Unlocks at Province Development ${slot.reqDev}+ (current Dev ${vals.dev}).`, `Mở khóa khi Độ Phát Triển châu đạt ${slot.reqDev}+ (hiện tại ${vals.dev}).`, `州府发展度达 ${slot.reqDev}+ 时解锁（当前 ${vals.dev}）。`),
+            ),
+          });
+          return (
+            <div
+              key={`locked-${slot.slotIndex}`}
+              data-testid={`province-slot-locked-${slot.slotIndex}`}
+              {...lockTip}
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 2,
+                minHeight: 62,
+                borderRadius: 2,
+                border: "1px solid var(--ttd-parchment-border)",
+                backgroundColor: "var(--ttd-parchment-recess)",
+                opacity: 0.65,
+                fontSize: "var(--ttd-text-xs)",
+                color: "var(--ttd-ink-muted)",
+              }}
+            >
+              <img src="/assets/icons/ui/badge_lock_brass.png" alt="" aria-hidden="true" width={16} height={16} style={{ objectFit: "contain" }} />
+              <span>Dev {slot.reqDev}+</span>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Selected Building Upgrade Action Bar */}
+      {selectedSlot !== undefined && selectedSlot.kind === "built" && (
+        <div
+          style={{ ...PANEL_CARD_STYLE, flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: "6px 8px" }}
+          data-testid="province-selected-building-bar"
+        >
+          <div style={{ minWidth: 0 }}>
+            <strong style={{ fontSize: "var(--ttd-text-compact)" }}>{selectedSlot.building.name}</strong>
+            <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
+              {uiText(lang, `Lv.${selectedSlot.building.level}`, `Cấp ${selectedSlot.building.level}`, `${selectedSlot.building.level}级`)}
+              {selectedSlot.building.count > 1 ? ` · ×${selectedSlot.building.count}` : ""}
+            </div>
+          </div>
+          {armedWork?.id === selectedSlot.building.rawId ? (
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 5 }} data-testid="province-fund-confirm">
+              <button type="button" className="ttd-wood-btn" autoFocus onClick={() => setArmedWork(null)}>
+                {uiText(lang, "Cancel", "Hủy", "取消")}
+              </button>
+              <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={busy || !canFund} data-testid={`btn-province-fund-confirm-${selectedSlot.building.rawId}`} onClick={() => { const id = armedWork.id; setArmedWork(null); onFundBuilding(id); }}>
+                {uiText(lang, "Confirm", "Xác nhận", "确认")}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="ttd-wood-btn"
+              disabled={busy || !canFund}
+              data-testid={`btn-province-fund-${selectedSlot.building.rawId}`}
+              onClick={() => setArmedWork({ id: selectedSlot.building.rawId, label: selectedSlot.building.name })}
+            >
+              <InlineSymbol id="linh_thach" size={14} />
+              {uiText(lang, "Fund Work", "Góp vốn", "资助工程")}
+            </button>
+          )}
         </div>
       )}
 
-      {province.buildable_kinds.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 6, paddingTop: 6, borderTop: "1px solid var(--ttd-sepia-line)" }} data-testid="province-buildable-section">
+      {/* Visual Build Picker Drawer (opened by clicking an open `+` slot) */}
+      {buildPickerOpen && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 6, borderTop: "1px solid var(--ttd-sepia-line)" }} data-testid="province-buildable-section">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-gilt)" }}>
               {uiText(lang, "Construct New Building", "Khởi Công Kiến Trúc Mới", "兴建新建筑")}
             </strong>
-            <span style={SUBTLE_LABEL_STYLE}>
-              {uiText(lang, `Slots ${province.slots_used}/${province.slots_cap}`, `Ô ${province.slots_used}/${province.slots_cap}`, `槽位 ${province.slots_used}/${province.slots_cap}`)}
-            </span>
+            <button type="button" className="ttd-wood-btn" style={{ fontSize: "var(--ttd-text-xs)" }} onClick={() => setBuildPickerOpen(false)}>
+              {uiText(lang, "Close", "Đóng", "关闭")}
+            </button>
           </div>
+          {province.buildable_kinds.length === 0 ? (
+            <div data-testid="province-buildable-empty" style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>
+              {uiText(lang, "No new buildings are currently available to construct in this province.", "Hiện chưa có kiến trúc mới nào khả dụng tại châu này.", "本州当前暂无可兴建的新建筑。")}
+            </div>
+          ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6 }}>
             {province.buildable_kinds.map((entry) => {
               const slotFull = province.slots_cap > 0 && province.slots_used >= province.slots_cap;
@@ -211,336 +275,155 @@ export function ProvinceBuildingsTab({
                     : !entry.can_build
                       ? uiText(lang, "Cannot construct this building right now.", "Hiện chưa đủ điều kiện khởi công.", "暂不可兴建此建筑。")
                       : undefined;
+              const tipProps = buildTip !== undefined
+                ? createTooltipTriggerProps<HTMLSpanElement>({
+                    entityKey: `ui:prov:construct:${entry.id}`,
+                    inlineFallback: buildInlineTooltip(`ui:prov:construct:${entry.id}`, entry.name, buildTip),
+                  })
+                : {};
               return (
                 <article key={entry.id} style={PANEL_CARD_STYLE} data-testid={`province-buildable-${entry.id}`}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <div style={{ width: 36, height: 36, borderRadius: 2, flexShrink: 0, border: "1px solid var(--ttd-brass-line)", backgroundColor: "var(--ttd-lacquer-deep)", display: "inline-flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-                      <img src={resolveBuildingIcon(entry.id)} alt={entry.name} width={30} height={30} style={{ width: 30, height: 30, objectFit: "contain" }} />
+                    <div style={{ width: 34, height: 34, borderRadius: 2, flexShrink: 0, border: "1px solid var(--ttd-brass-line)", backgroundColor: "var(--ttd-lacquer-deep)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                      <img src={resolveBuildingIcon(entry.id)} alt={entry.name} width={28} height={28} style={{ objectFit: "contain" }} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontWeight: 600, fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-dark)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {entry.name}
-                      </div>
-                      <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
-                        <SpiritStoneAmount amount={entry.cost_lt} size={14} />
-                        {entry.prereq !== null && entry.prereq !== undefined && entry.prereq.trim().length > 0 && (
-                          <span style={{ color: entry.prereq_met ? "var(--ttd-jade)" : "var(--ttd-cinnabar-light)" }}>
-                            {" · "}
-                            {humanizeSlug(entry.prereq)}
-                          </span>
-                        )}
+                      <div style={{ fontWeight: 600, fontSize: "var(--ttd-text-compact)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{entry.name}</div>
+                      <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", display: "flex", alignItems: "center", gap: 4 }}>
+                        <SpiritStoneAmount amount={entry.cost_lt} size={13} />
+                        {entry.prereq ? <span style={{ color: entry.prereq_met ? "var(--ttd-jade)" : "var(--ttd-cinnabar-light)" }}>· {humanizeSlug(entry.prereq)}</span> : null}
                       </div>
                     </div>
                   </div>
-                  <span
-                    style={{ display: "flex" }}
-                    {...reasonTipSpan(
-                      `ui:prov:construct:${entry.id}`,
-                      uiText(lang, "Construct (Lv.1)", "Khởi công (Cấp 1)", "兴建 (1级)"),
-                      buildTip,
-                    )}
-                  >
-                    <button
-                      type="button"
-                      className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                      style={{ width: "100%" }}
-                      disabled={buildDisabled}
-                      data-testid={`btn-province-construct-${entry.id}`}
-                      onClick={() => onFundBuilding(entry.id)}
-                    >
-                      {uiText(lang, "Construct (Lv.1)", "Khởi công (Cấp 1)", "兴建 (1级)")}
-                    </button>
-                  </span>
+                  {armedWork?.id === entry.id ? (
+                    <div style={{ display: "flex", gap: 4 }} data-testid={`province-construct-confirm-${entry.id}`}>
+                      <button type="button" className="ttd-wood-btn" autoFocus style={{ flex: 1 }} onClick={() => setArmedWork(null)}>
+                        {uiText(lang, "Cancel", "Hủy", "取消")}
+                      </button>
+                      <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" style={{ flex: 1 }} disabled={buildDisabled} data-testid={`btn-province-construct-confirm-${entry.id}`} onClick={() => { const id = armedWork.id; setArmedWork(null); onFundBuilding(id); }}>
+                        {uiText(lang, "Confirm", "Xác nhận", "确认")}
+                      </button>
+                    </div>
+                  ) : (
+                    <span style={{ display: "flex" }} {...tipProps}>
+                      <button
+                        type="button"
+                        className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                        style={{ width: "100%" }}
+                        disabled={buildDisabled}
+                        data-testid={`btn-province-construct-${entry.id}`}
+                        onClick={() => setArmedWork({ id: entry.id, label: entry.name })}
+                      >
+                        {uiText(lang, "Construct (Lv.1)", "Khởi công (Cấp 1)", "兴建 (1级)")}
+                      </button>
+                    </span>
+                  )}
                 </article>
               );
             })}
           </div>
+          )}
         </div>
       )}
     </section>
   );
 }
 
-type ExtendedGreatProjectSummaryDto = GreatProjectSummaryDto & {
-  readonly public_access?: boolean;
-};
-
-export interface ProvinceProjectsTabProps {
-  readonly province: Omit<ProvinceDetailView, "great_projects"> & {
-    readonly great_projects: readonly ExtendedGreatProjectSummaryDto[];
-  };
-  readonly playerId?: string | null;
-  readonly playerLocationId?: string | null;
-  readonly playerHomeId?: string | null;
-  readonly playerSectId?: string | null;
-  readonly playerRank?: string | null;
-  readonly playerRankId?: string | null;
-  readonly playerBalanceLt?: number | null;
-  readonly ownsProvince?: boolean;
-  readonly lang: UiLang;
-  readonly busy: boolean;
-  readonly onProjectAction: (projectId: string, action: "pledge" | "fund" | "repair" | "refine", amountLt: number) => void;
-  readonly onRenameProject?: (projectId: string, nextName: string) => void;
-  readonly onToggleAccess: (projectId: string, open: boolean) => void;
-}
-
-/** Great Projects section with 3-band unobstructed `144px` monument artwork (`PR-09`). */
-export function ProvinceProjectsTab({
-  province,
-  playerId = null,
-  playerLocationId = null,
-  playerHomeId = null,
-  playerSectId = null,
-  playerRank = null,
-  playerRankId = null,
-  playerBalanceLt = null,
-  ownsProvince = false,
-  lang,
-  busy,
-  onProjectAction,
-  onRenameProject,
-  onToggleAccess,
-}: ProvinceProjectsTabProps) {
-  const [amountDraft, setAmountDraft] = useState<string>("100");
-  const [renameDrafts, setRenameDrafts] = useState<Readonly<Record<string, string>>>({});
-  const parsedAmt = Math.floor(Number(amountDraft));
-  const effectiveAmt = Number.isFinite(parsedAmt) && parsedAmt >= 1 ? parsedAmt : 1;
-  const cantAfford = playerBalanceLt !== null && playerBalanceLt + 1e-6 < effectiveAmt;
+/** 2x3 Province Values grid (`Slots`, `Upkeep /s`, `Infra/Usage`, `Access %`, `Qi density`, `Dev`) with hover tooltips. */
+export function ProvinceValuesGrid({ province, lang }: { readonly province: ProvinceDetailView; readonly lang: UiLang }) {
+  const vals = computeProvinceValues(province);
+  const cells = [
+    {
+      id: "slots",
+      icon: "bubble_work" as const,
+      label: uiText(lang, "Slots", "Ô kiến trúc", "建筑槽"),
+      value: `${vals.slotsUsed} / ${vals.slotsCap}`,
+      tip: uiText(lang, "Occupied building slots out of current provincial cap; higher Development unlocks more slots.", "Số ô kiến trúc đã dùng trên hạn mức châu; Độ Phát Triển cao mở thêm ô mới.", "已占用建筑槽位与当前上限；发展度提升可解锁更多槽位。"),
+    },
+    {
+      id: "upkeep",
+      icon: "linh_thach" as const,
+      label: uiText(lang, "Upkeep /s", "Duy trì /mùa", "季维护"),
+      value: `${formatNum(vals.upkeepPerSeason, 0)} LT`,
+      tip: uiText(lang, "Seasonal Spirit Stone maintenance paid by the governing sect for provincial buildings and monuments.", "Linh thạch bảo trì mỗi mùa cho kiến trúc và đại công trình tại châu này.", "管辖宗门每季支付的州府建筑与大工程维护费。"),
+    },
+    {
+      id: "infra_usage",
+      icon: "prov_dev" as const,
+      label: uiText(lang, "Infra / Usage", "Hạ tầng / Dùng", "基建 / 负荷"),
+      value: `${formatNum(vals.infra, 0)} / ${formatNum(vals.infraUsage, 0)}`,
+      tip: uiText(lang, "Road and logistics capacity versus active provincial load; shortfall depresses Market Access.", "Năng lực hạ tầng so với tải sử dụng thực tế; thiếu hụt sẽ làm giảm Thông Thương.", "道路基建容量对比实际负荷；不足将降低市场通达度。"),
+    },
+    {
+      id: "access",
+      icon: "prov_access" as const,
+      label: uiText(lang, "Access %", "Thông thương", "通达度"),
+      value: `${formatNum(vals.accessPct, 0)}%`,
+      tip: uiText(lang, "Market Access percentage governing how efficiently local output reaches regional markets.", "Tỷ lệ thông thương quyết định hiệu suất lưu thông sản vật tới phường thị khu vực.", "决定本地产出流通至区域坊市效率的市场通达率。"),
+    },
+    {
+      id: "qi_density",
+      icon: "qi" as const,
+      label: uiText(lang, "Qi Density", "Linh khí", "灵气密度"),
+      value: `×${formatNum(vals.qiDensity, 2)}`,
+      tip: uiText(lang, "Mean ambient Spirit-Qi density across spirit sites in this province.", "Mật độ linh khí trung bình tại các linh địa thuộc châu này.", "本州各处灵地的平均环境灵气密度。"),
+    },
+    {
+      id: "dev",
+      icon: "prov_pop" as const,
+      label: uiText(lang, "Dev", "Phát triển", "发展度"),
+      value: `${formatNum(vals.dev, 0)}`,
+      tip: uiText(lang, "Provincial Development level determining building slot unlocks and tax capacity.", "Độ Phát Triển châu quyết định mở khóa ô kiến trúc và tiềm lực thuế sản.", "州府发展度，决定建筑槽位解锁与税基上限。"),
+    },
+  ];
 
   return (
-    <section style={PANEL_SECTION_STYLE} data-testid="province-projects-tab">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-        <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-small)", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--ttd-ink-gilt)", display: "inline-flex", alignItems: "center", gap: 6 }}>
-          <img src="/assets/icons/ui/bubble_work.png" alt="" aria-hidden="true" width={16} height={16} style={{ objectFit: "contain" }} />
-          {uiText(lang, "Great Projects", "Đại Công Trình", "大工程")}
-        </strong>
-        {province.great_projects.length > 0 && (
-          <label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--ttd-text-xs)" }}>
-            <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Amount (LT):", "Số LT:", "金额：")}</span>
-            <input
-              type="number"
-              min={1}
-              value={amountDraft}
-              className="ttd-input"
-              style={{ flex: "none", width: 82 }}
-              data-testid="province-gp-amount-input"
-              onChange={(ev) => setAmountDraft(ev.target.value)}
-              onBlur={() => setAmountDraft(String(effectiveAmt))}
-            />
-          </label>
-        )}
+    <section className="ttd-v1-inset" style={{ padding: "7px 9px", display: "flex", flexDirection: "column", gap: 6 }} data-testid="province-values-grid">
+      <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-small)", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--ttd-ink-gilt)" }}>
+        {uiText(lang, "Province Values", "Chỉ Số Châu Quận", "州府数值")}
+      </strong>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 5, fontSize: "var(--ttd-text-xs)", fontVariantNumeric: "tabular-nums" }}>
+        {cells.map((c) => {
+          const tip = createTooltipTriggerProps<HTMLDivElement>({
+            entityKey: `ui:prov:val:${province.province_id}:${c.id}`,
+            inlineFallback: buildInlineTooltip(`ui:prov:val:${province.province_id}:${c.id}`, c.label, c.tip, c.value),
+          });
+          return (
+            <div
+              key={c.id}
+              data-testid={`province-val-${c.id}`}
+              {...tip}
+              style={{
+                padding: "4px 6px",
+                backgroundColor: "var(--ttd-parchment-base)",
+                borderRadius: 2,
+                border: "1px solid var(--ttd-parchment-border)",
+                display: "flex",
+                alignItems: "center",
+                gap: 5,
+                cursor: "help",
+              }}
+            >
+              <InlineSymbol id={c.icon} size={14} />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ color: "var(--ttd-ink-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.label}</div>
+                <strong style={{ color: "var(--ttd-ink-dark)" }}>{c.value}</strong>
+              </div>
+            </div>
+          );
+        })}
       </div>
-
-      {province.great_projects.length === 0 ? (
-        <div style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)" }}>
-          {uiText(lang, "No great monuments stand in this province.", "Châu quận này chưa có đại công trình.", "本州暂无大工程。")}
-        </div>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          {province.great_projects.map((gp) => {
-            const pct = gp.target_cost_lt > 0 ? Math.min(100, (gp.pool_lt / gp.target_cost_lt) * 100) : 0;
-            const artUrl = resolveGreatProjectArt(gp.kind || gp.id, gp.stage);
-            const needsRepair =
-              typeof gp.needs_repair === "boolean"
-                ? gp.needs_repair
-                : gp.standing_state.toLowerCase() !== "intact";
-            const canRefineMonument =
-              !needsRepair &&
-              gp.standing_state === "intact" &&
-              gp.stage >= maxStagesForKind(gp.kind) &&
-              gp.target_cost_lt <= 0;
-            const repairAmt = effectiveAmt;
-            const cantAffordRepair = playerBalanceLt !== null && playerBalanceLt + 1e-6 < repairAmt;
-            const { canContribute, canManageAccess } = evaluateGreatProjectAuth(gp, {
-              playerId,
-              playerLocationId,
-              playerHomeId,
-              playerSectId,
-              playerRank,
-              playerRankId,
-              ownsProvince,
-            });
-            const canRename = canRenameGreatProject(gp, {
-              playerId,
-              playerHomeId,
-              playerSectId,
-              playerRank,
-              playerRankId,
-            });
-            const renameDraft = renameDrafts[gp.id] ?? gp.name;
-            const trimmedRename = renameDraft.trim();
-            const contributeBlockedTip = !canContribute
-              ? uiText(lang, "Travel to this project's site, own it, or belong to its founding sect to fund, pledge, or repair.", "Hãy tới địa điểm công trình, làm chủ sở hữu hoặc thuộc tông môn sáng lập để góp vốn/tu sửa.", "须身处工程所在地、为工程主人或隶属创建宗门方可资助、认捐或修缮。")
-              : cantAfford
-                ? uiText(lang, "Insufficient Linh Thạch for this amount.", "Không đủ Linh Thạch cho số lượng này.", "灵石不足。")
-                : undefined;
-            const accessBlockedTip = !canManageAccess
-              ? uiText(lang, "Only the project owner or an Elder/Vice Head/Supreme Elder/Sect Head of the governing or founding sect may toggle access.", "Chỉ chủ sở hữu hoặc Trưởng Lão/Phó Tông Chủ/Thái Thượng/Tông Chủ tông môn quản lý mới được đổi quyền truy cập.", "仅工程主人或管辖/创建宗门的长老、副宗主、太上长老、宗主可调整开放权限。")
-              : undefined;
-
-            return (
-              <article key={gp.id} style={{ ...PANEL_CARD_STYLE, padding: 0, overflow: "hidden" }} data-testid={`province-gp-${gp.id}`}>
-                {/* Band 1: Lacquer Title Header Bar (Stage Pill sits here — never overlays art!) */}
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, padding: "5px 8px", backgroundColor: "var(--ttd-lacquer-header)", borderBottom: "1px solid var(--ttd-brass-line)" }}>
-                  <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-small)", color: "var(--ttd-gold-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {gp.name}
-                  </strong>
-                  <span style={{ ...PILL_BADGE_STYLE, backgroundColor: "var(--ttd-lacquer-deep)", color: "var(--ttd-gold-text)", borderColor: "var(--ttd-brass-bright)" }}>
-                    {uiText(lang, `Stage ${gp.stage}`, `Giai đoạn ${gp.stage}`, `第${gp.stage}阶`)} · {humanizeSlug(gp.standing_state)}
-                  </span>
-                </div>
-
-                {/* Band 2: 100% Unobstructed 144px Monument Painting (`PR-09`, `W21-12-04`) */}
-                <div style={{ height: 144, overflow: "hidden", backgroundColor: "var(--ttd-lacquer-deep)", borderBottom: "1px solid var(--ttd-brass-line)" }}>
-                  <img src={artUrl} alt={`${gp.name} Stage ${gp.stage}`} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 40%", display: "block" }} />
-                </div>
-
-                {/* Band 3: Pool Progress & Controls */}
-                <div style={{ padding: "7px 8px", display: "flex", flexDirection: "column", gap: 6 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "var(--ttd-text-xs)", fontVariantNumeric: "tabular-nums" }}>
-                    <span style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Treasury Pool", "Quỹ công trình", "工程池")}</span>
-                    <strong style={{ color: "var(--ttd-ink-gilt)", display: "inline-flex", alignItems: "center", gap: 4 }}>
-                      <SpiritStoneAmount amount={gp.pool_lt} size={14} /> / <SpiritStoneAmount amount={gp.target_cost_lt} size={14} /> ({pct.toFixed(0)}%)
-                    </strong>
-                  </div>
-                  <div className="ttd-kit-bar-trough" style={{ height: 9 }}>
-                    <div style={{ width: `${pct}%`, height: "100%", backgroundColor: "var(--ttd-jade)" }} />
-                  </div>
-
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
-                    <span style={{ display: "inline-flex" }} {...reasonTipSpan(`ui:prov:gp-fund:${gp.id}`, uiText(lang, "Fund Great Project", "Góp vốn Đại Công Trình", "资助大工程"), contributeBlockedTip)}>
-                      <button
-                        type="button"
-                        className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                        disabled={busy || !canContribute || cantAfford}
-                        onClick={() => { setAmountDraft(String(effectiveAmt)); onProjectAction(gp.id, "fund", effectiveAmt); }}
-                      >
-                        {uiText(lang, `Fund ${effectiveAmt} LT`, `Góp ${effectiveAmt} LT`, `资助 ${effectiveAmt} 灵石`)}
-                      </button>
-                    </span>
-                    <span style={{ display: "inline-flex" }} {...reasonTipSpan(`ui:prov:gp-pledge:${gp.id}`, uiText(lang, "Pledge Great Project", "Cam kết Đại Công Trình", "认捐大工程"), contributeBlockedTip)}>
-                      <button
-                        type="button"
-                        className="ttd-wood-btn"
-                        disabled={busy || !canContribute || cantAfford}
-                        onClick={() => { setAmountDraft(String(effectiveAmt)); onProjectAction(gp.id, "pledge", effectiveAmt); }}
-                      >
-                        {uiText(lang, `Pledge ${effectiveAmt} LT`, `Cam kết ${effectiveAmt} LT`, `认捐 ${effectiveAmt} 灵石`)}
-                      </button>
-                    </span>
-                    <span style={{ display: "inline-flex" }} {...reasonTipSpan(`ui:prov:gp-repair:${gp.id}`, uiText(lang, "Repair Great Project", "Tu sửa Đại Công Trình", "修缮大工程"), !needsRepair ? uiText(lang, "Project is intact and does not need repair.", "Công trình còn nguyên vẹn.", "工程完好无损。") : contributeBlockedTip)}>
-                      <button
-                        type="button"
-                        className="ttd-wood-btn"
-                        disabled={busy || !canContribute || !needsRepair || cantAffordRepair}
-                        data-testid={`btn-gp-repair-${gp.id}`}
-                        onClick={() => { setAmountDraft(String(repairAmt)); onProjectAction(gp.id, "repair", repairAmt); }}
-                      >
-                        {uiText(lang, `Repair ${repairAmt} LT`, `Tu sửa ${repairAmt} LT`, `修缮 ${repairAmt} 灵石`)}
-                      </button>
-                    </span>
-                    {canRefineMonument && (
-                      <span style={{ display: "inline-flex" }} {...reasonTipSpan(`ui:prov:gp-refine:${gp.id}`, uiText(lang, "Refine Monument", "Tinh luyện Kỳ Quan", "精炼奇观"), !canContribute ? contributeBlockedTip : undefined)}>
-                        <button
-                          type="button"
-                          className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                          disabled={busy || !canContribute}
-                          data-testid={`btn-gp-refine-${gp.id}`}
-                          onClick={() => onProjectAction(gp.id, "refine", 0)}
-                        >
-                          {uiText(lang, "Refine", "Tinh luyện", "精炼")}
-                        </button>
-                      </span>
-                    )}
-                    {canManageAccess && (
-                      <span style={{ display: "inline-flex" }} {...reasonTipSpan(`ui:prov:gp-access:${gp.id}`, uiText(lang, "Access Control", "Quyền truy cập", "访问权限"), accessBlockedTip)}>
-                        <button
-                          type="button"
-                          className="ttd-wood-btn"
-                          disabled={busy}
-                          data-testid={`btn-gp-access-${gp.id}`}
-                          onClick={() => onToggleAccess(gp.id, !(gp.public_access ?? false))}
-                        >
-                          {gp.public_access === true
-                            ? uiText(lang, "Restrict Access", "Đóng cửa", "限制开放")
-                            : uiText(lang, "Open Access", "Mở cửa", "开放访问")}
-                        </button>
-                      </span>
-                    )}
-                  </div>
-
-                  {canRename && onRenameProject !== undefined && (
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", paddingTop: 4, borderTop: "1px solid var(--ttd-parchment-border)" }}>
-                      <input
-                        type="text"
-                        maxLength={60}
-                        value={renameDraft}
-                        disabled={busy}
-                        className="ttd-input"
-                        style={{ flex: 1, minWidth: 140, fontSize: "var(--ttd-text-xs)" }}
-                        aria-label={uiText(lang, "Rename Great Project", "Đổi tên Đại Công Trình", "重命名大工程")}
-                        data-testid={`province-gp-rename-input-${gp.id}`}
-                        onChange={(ev) => setRenameDrafts((prev) => ({ ...prev, [gp.id]: ev.currentTarget.value }))}
-                      />
-                      <button type="button" className="ttd-wood-btn" disabled={busy || trimmedRename.length === 0 || trimmedRename === gp.name} data-testid={`btn-gp-rename-${gp.id}`} onClick={() => onRenameProject(gp.id, trimmedRename)}>
-                        {uiText(lang, "Rename", "Đổi tên", "更名")}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
     </section>
   );
 }
 
-/** Composite EU4 right-side `WorksWing` (`348px`) combining Great Projects, Buildings, and 2x3 Province Values. */
-export function ProvinceWorksWing(
-  props: ProvinceBuildingsTabProps & ProvinceProjectsTabProps,
-) {
-  const { province, lang } = props;
+/** Composite EU4 `WorksWing` combining Great Projects, 4-col Building Slot Grid, and 2x3 Province Values. */
+export function ProvinceWorksWing(props: ProvinceBuildingsTabProps & ProvinceProjectsTabProps) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }} data-testid="province-works-wing">
       <ProvinceProjectsTab {...props} />
       <ProvinceBuildingsTab {...props} />
-      <section className="ttd-v1-inset" style={{ padding: "7px 9px", display: "flex", flexDirection: "column", gap: 6 }}>
-        <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-small)", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--ttd-ink-gilt)" }}>
-          {uiText(lang, "Province Values", "Chỉ Số Châu Quận", "州府数值")}
-        </strong>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 5, fontSize: "var(--ttd-text-xs)", fontVariantNumeric: "tabular-nums" }}>
-          <div style={{ padding: "4px 6px", backgroundColor: "var(--ttd-parchment-base)", borderRadius: 2, border: "1px solid var(--ttd-parchment-border)", display: "flex", alignItems: "center", gap: 6 }}>
-            <InlineSymbol id="prov_pop" size={16} />
-            <div>
-              <div style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Population", "Dân số", "人口")}</div>
-              <strong>{formatNum(province.population, 0)}</strong>
-            </div>
-          </div>
-          <div style={{ padding: "4px 6px", backgroundColor: "var(--ttd-parchment-base)", borderRadius: 2, border: "1px solid var(--ttd-parchment-border)", display: "flex", alignItems: "center", gap: 6 }}>
-            <InlineSymbol id="prov_dev" size={16} />
-            <div>
-              <div style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Infrastructure", "Hạ tầng", "基建")}</div>
-              <strong>{formatNum(province.infra, 2)}</strong>
-            </div>
-          </div>
-          <div style={{ padding: "4px 6px", backgroundColor: "var(--ttd-parchment-base)", borderRadius: 2, border: "1px solid var(--ttd-parchment-border)", display: "flex", alignItems: "center", gap: 6 }}>
-            <InlineSymbol id="linh_thach" size={16} />
-            <div>
-              <div style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Tax Base", "Thuế sản", "税基")}</div>
-              <strong><SpiritStoneAmount amount={province.tax_base} size={14} mode="text_only" /></strong>
-            </div>
-          </div>
-          <div style={{ padding: "4px 6px", backgroundColor: "var(--ttd-parchment-base)", borderRadius: 2, border: "1px solid var(--ttd-parchment-border)", display: "flex", alignItems: "center", gap: 6 }}>
-            <InlineSymbol id="bubble_work" size={16} />
-            <div>
-              <div style={{ color: "var(--ttd-ink-muted)" }}>{uiText(lang, "Building Slots", "Ô kiến trúc", "建筑槽")}</div>
-              <strong>{province.slots_used} / {province.slots_cap}</strong>
-            </div>
-          </div>
-        </div>
-      </section>
+      <ProvinceValuesGrid province={props.province} lang={props.lang} />
     </div>
   );
 }

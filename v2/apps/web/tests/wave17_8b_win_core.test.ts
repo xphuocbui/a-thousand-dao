@@ -176,9 +176,10 @@ describe("Wave 17 8B-win-core regression tests (RC17-8B-01..07)", () => {
     );
 
     const invRoute = readWin("inventory", "route.tsx");
-    assert.match(invRoute, /pills & herbs/i);
+    const invHeader = readWin("inventory", "InventoryHeaderBar.tsx");
+    assert.match(invHeader, /pills &amp; herbs|pills & herbs|Pills & Herbs|pillsAndHerbsCount/i);
     assert.match(invRoute, /stackFungibleInventoryItems/);
-    assert.match(invRoute, /inventory-pills-herbs-count/);
+    assert.match(invHeader, /inventory-pills-herbs-count/);
   });
 
   it("RC17-8B-05 (P1): Tribulation labels Qi Refining -> Truc Co as Major Realm Breakthrough with Phá Cảnh Phù pill hint", () => {
@@ -239,7 +240,7 @@ describe("Wave 17 8B-win-core regression tests (RC17-8B-01..07)", () => {
     assert.match(readWin("character", "CharacterCombatTab.tsx"), /Zero Modifiers/);
     assert.match(readWin("character", "CharacterOverviewTab.tsx"), /next level in 1 season/);
     assert.match(readWin("character", "route.tsx"), /<WindowHostFooter>/);
-    assert.match(readWin("refining", "route.tsx"), /Named Blueprints/);
+    assert.match(readWin("refining", "RefiningHeaderBar.tsx"), /Named Blueprints/);
     assert.match(readWin("refining", "RefiningRecipesTab.tsx"), /refining-forge-split/);
     assert.match(readWin("abode", "AbodePlotsSection.tsx"), /formatAccentedSlug/);
     assert.match(readWin("abode", "AbodeWorksSection.tsx"), /formatAccentedSlug/);

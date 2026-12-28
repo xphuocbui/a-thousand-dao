@@ -5,48 +5,4 @@ import type { BarterPeerDto } from "./BarterPeerDto.js";
 /**
  * Live peer-to-peer Barter view.
  */
-export type BarterDetailView = { 
-/**
- * Selected counterparty person ID.
- */
-partner_id: string | null, 
-/**
- * Counterparty display name.
- */
-partner_name: string, 
-/**
- * Available nearby NPC partner IDs.
- */
-partner_ids: Array<string>, 
-/**
- * Player attitude / trust delta with partner.
- */
-partner_attitude: number, 
-/**
- * Player items eligible to offer.
- */
-player_items: Array<BarterItemDto>, 
-/**
- * Partner items eligible to request.
- */
-partner_items: Array<BarterItemDto>, 
-/**
- * Player liquid balance.
- */
-player_balance: number, 
-/**
- * Detailed nearby peer summaries for partner selection.
- */
-peers: Array<BarterPeerDto>, 
-/**
- * Selected counterparty age in years when known.
- */
-partner_age?: number | null, 
-/**
- * Selected counterparty realm index (`0..=4`) when known.
- */
-partner_realm_index?: number | null, 
-/**
- * Maximum Linh Thach boot the selected counterparty can pay (`IC-W16-M1-04`).
- */
-partner_cash_max: number, };
+export type BarterDetailView = { partner_id: string | null, partner_name: string, partner_ids: Array<string>, partner_attitude: number, player_items: Array<BarterItemDto>, partner_items: Array<BarterItemDto>, player_balance: number, peers: Array<BarterPeerDto>, partner_age?: number | null, partner_realm_index?: number | null, partner_cash_max: number, tier1_buy?: Array<BarterItemDto>, cargo_weight?: number, cargo_capacity?: number, tier1_haggled?: boolean, };

@@ -132,7 +132,10 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
 
         // --- Dao Do / Masteries / Side-Trees / 301-Way ---
         Command::DaoChooseStart { start_id } => dao::choose_start(start_id, ctx),
-        Command::DaoAllocatePlan { node_ids } => dao::allocate_plan(&node_ids, ctx),
+        Command::DaoAllocatePlan {
+            node_ids,
+            mastery_picks,
+        } => dao::allocate_plan_with_masteries(&node_ids, mastery_picks.as_deref(), ctx),
         Command::DaoRespecSubtree {
             root_node_id,
             pay_with_pill,
@@ -141,7 +144,10 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
             cluster_id,
             mastery_id,
         } => dao::apply_mastery(cluster_id, &mastery_id, ctx),
-        Command::DaoUnallocateMastery { cluster_id } => dao::unallocate_mastery(cluster_id, ctx),
+        Command::DaoUnallocateMastery {
+            cluster_id,
+            pay_with_pill,
+        } => dao::unallocate_mastery(cluster_id, pay_with_pill, ctx),
         Command::SideTreeApply { tree_id, node_id } => {
             dao::side_tree_apply(&tree_id, &node_id, ctx)
         }
@@ -194,17 +200,37 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
             wake_on_event,
             wake_on_season_cap,
             max_seasons,
-        } => turn_cult::set_retreat_wake_prefs(wake_on_event, wake_on_season_cap, max_seasons, ctx),
+            wake_quest_deadline,
+            wake_heart_demon,
+            wake_watched_auction,
+            wake_upkeep_shortfall,
+            wake_open_secret_realm,
+            wake_ripe_herb,
+        } => turn_cult::set_retreat_wake_prefs_ex(
+            wake_on_event,
+            wake_on_season_cap,
+            max_seasons,
+            [
+                ("quest_deadline", wake_quest_deadline),
+                ("heart_demon", wake_heart_demon),
+                ("watched_auction", wake_watched_auction),
+                ("upkeep_shortfall", wake_upkeep_shortfall),
+                ("open_secret_realm", wake_open_secret_realm),
+                ("ripe_herb", wake_ripe_herb),
+            ],
+            ctx,
+        ),
 
         // --- Sects / Politics / Disciples ---
         Command::JoinSect { sect_id } => sects::join_sect_cmd(&sect_id, ctx),
-        Command::LeaveSect => sects::leave_sect_cmd(ctx),
+        Command::LeaveSect { desert } => sects::leave_sect_cmd(desert, ctx),
         Command::SectPromote { target_id } => sects::promote_cmd(target_id.as_deref(), ctx),
         Command::AtoneSectExpulsion { sect_id } => sects::atone_cmd(&sect_id, ctx),
         Command::SectDiplomacy {
             target_sect_id,
             action,
-        } => sects::diplomacy_cmd(&target_sect_id, &action, ctx),
+            use_treasury_copay,
+        } => sects::diplomacy_cmd(&target_sect_id, &action, use_treasury_copay, ctx),
         Command::ChallengeSectHead { sect_id } => {
             sects::challenge_head_cmd(sect_id.as_deref(), ctx)
         }
@@ -213,7 +239,11 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
         }
         Command::SectBuyItem { item_id, qty } => sects::buy_item_cmd(&item_id, qty, ctx),
         Command::SectLearnManual { manual_id } => sects::learn_manual_cmd(&manual_id, ctx),
-        Command::SectLever { lever_id, value } => sects::lever_cmd(&lever_id, value, ctx),
+        Command::SectLever {
+            lever_id,
+            value,
+            use_treasury_copay,
+        } => sects::lever_cmd(&lever_id, value, use_treasury_copay, ctx),
         Command::AdoptDisciple { person_id } => sects::adopt_disciple_cmd(&person_id, ctx),
         Command::AdoptDiscipleAsChild { person_id } => {
             sects::adopt_disciple_as_child_cmd(&person_id, ctx)
@@ -266,9 +296,10 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
         Command::AuctionCancelConsign { auction_id, lot_id } => {
             economy::auction_cancel_consign_cmd(&auction_id, &lot_id, ctx)
         }
-        Command::CollectClaimBox { auction_id } => {
-            economy::collect_claim_box_cmd(auction_id.as_deref(), ctx)
-        }
+        Command::CollectClaimBox {
+            auction_id,
+            item_ids,
+        } => economy::collect_claim_box_cmd(auction_id.as_deref(), item_ids.as_deref(), ctx),
         Command::CraftAction {
             action,
             recipe_id,
@@ -280,7 +311,15 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
         Command::ResolveEventChoice {
             event_id,
             choice_id,
-        } => story::resolve_event_choice_cmd(&event_id, &choice_id, ctx),
+            use_check_talisman,
+            prep_preset,
+        } => story::resolve_event_choice_cmd_ex(
+            &event_id,
+            &choice_id,
+            use_check_talisman,
+            prep_preset.as_deref(),
+            ctx,
+        ),
         Command::ChooseMercy { fight_id, action } => {
             story::choose_mercy_cmd(&fight_id, &action, ctx)
         }
@@ -304,7 +343,36 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
             action,
             amount_lt,
         } => story::great_project_action_cmd(&project_id, &action, amount_lt, ctx),
-        Command::SucceedLife { heir_id } => story::succeed_life_cmd(heir_id.as_deref(), ctx),
+        Command::SucceedLife {
+            heir_id,
+            inherit_abode,
+            reattune_abode,
+            priority_item_ids,
+            extra_perks,
+            rebirth_name,
+            rebirth_gender,
+            rebirth_birth_mode,
+            rebirth_origin_id,
+            rebirth_custom_talents,
+            rebirth_custom_purities,
+            rebirth_custom_variants,
+        } => story::succeed_life_cmd_full(
+            &story::SucceedLifeOpts {
+                heir_id: heir_id.as_deref(),
+                inherit_abode,
+                reattune_abode,
+                priority_item_ids: priority_item_ids.as_deref(),
+                extra_perks,
+                rebirth_name: rebirth_name.as_deref(),
+                rebirth_gender: rebirth_gender.as_deref(),
+                rebirth_birth_mode: rebirth_birth_mode.as_deref(),
+                rebirth_origin_id: rebirth_origin_id.as_deref(),
+                rebirth_custom_talents: rebirth_custom_talents.as_deref(),
+                rebirth_custom_purities: rebirth_custom_purities.as_deref(),
+                rebirth_custom_variants: rebirth_custom_variants.as_deref(),
+            },
+            ctx,
+        ),
 
         // Host-intercepted commands (unreachable through `handle_wave3_command`).
         Command::Ping { .. }
@@ -342,6 +410,7 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
             material_ids,
             extra_key,
             variant_elem,
+            bound,
         } => refining::handle_refining_op(
             &refining::RefiningArgs {
                 op: &op,
@@ -351,6 +420,7 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
                 material_ids: &material_ids,
                 extra_key: extra_key.as_deref(),
                 variant_elem: variant_elem.as_deref(),
+                bound,
             },
             ctx,
         ),
@@ -405,17 +475,27 @@ pub fn handle_wave3_command(command: Command, ctx: &mut ActionCtx<'_>) -> Reply 
             auction_id,
             lot_id,
             bid_lt,
-        } => world_misc::handle_auction_extra_op(&op, &auction_id, lot_id.as_deref(), bid_lt, ctx),
+            watch,
+        } => world_misc::handle_auction_extra_op(
+            &op,
+            &auction_id,
+            lot_id.as_deref(),
+            bid_lt,
+            watch,
+            ctx,
+        ),
         Command::WorldMiscOp {
             op,
             target_id,
             aux_id,
             flag,
+            use_treasury_copay,
         } => world_misc::handle_world_misc_op(
             &op,
             target_id.as_deref(),
             aux_id.as_deref(),
             flag,
+            use_treasury_copay,
             ctx,
         ),
     }
@@ -670,93 +750,4 @@ pub(crate) fn push_story_event_with_meta(ctx: &mut ActionCtx<'_>, spec: StoryEve
     }
 }
 
-/// Deterministic bilingual chronicle metadata + locale-specific toast (`RC18-5A-06`, ADR-0007).
-pub(crate) struct LocalizedStoryOutcome {
-    pub en_title: String,
-    pub en_outcome: String,
-    pub vi_summary: String,
-    pub toast_summary: String,
-    pub text_params: OrdMap<String, serde_json::Value>,
-    pub data: serde_json::Value,
-}
-
-pub(crate) fn build_localized_story_outcome(
-    live: &sim_story::events::LiveEvent,
-    gd: Option<&GameData>,
-    locale: &str,
-    choice_idx: usize,
-    out: &sim_story::events::ResolveOutcome,
-    unseal_note: Option<&str>,
-) -> LocalizedStoryOutcome {
-    use serde_json::Value;
-    let with_note = |mut s: String| {
-        if let Some(n) = unseal_note {
-            s.push(' ');
-            s.push_str(n);
-        }
-        s
-    };
-    let vi_summary = with_note(if !out.text.is_empty() {
-        out.text.clone()
-    } else if !live.log.trim().is_empty() {
-        live.log.clone()
-    } else {
-        live.title.clone()
-    });
-    let used_empty = live.choices.get(choice_idx).is_some_and(|ch| {
-        let fb = if out.success {
-            &ch.success_empty_text
-        } else {
-            &ch.failure_empty_text
-        };
-        if fb.trim().is_empty() {
-            return false;
-        }
-        let mut s = live.subs.clone();
-        s.insert("paid".to_owned(), format!("{:.0}", out.paid));
-        sim_story::events::render_text(fb, &s) == out.text
-    });
-    let (en_title, en_outcome, en_base) =
-        story::render_loc_clone(live, gd, "en", out, (choice_idx, used_empty));
-    let en_summary = with_note(en_base);
-    let loc_low = locale.trim().to_ascii_lowercase();
-    let toast_summary = if loc_low.starts_with("vi") {
-        vi_summary.clone()
-    } else if loc_low.starts_with("zh") {
-        with_note(story::render_loc_clone(live, gd, "zh_CN", out, (choice_idx, used_empty)).2)
-    } else {
-        en_summary.clone()
-    };
-    let mut text_params = OrdMap::new();
-    text_params.insert("vi".to_owned(), Value::String(vi_summary.clone()));
-    text_params.insert("en".to_owned(), Value::String(en_summary));
-    let mut ev_data = serde_json::Map::from_iter([(
-        "template_id".to_owned(),
-        Value::String(live.template_id.clone()),
-    )]);
-    if let Some(dom) = gd.and_then(|d| {
-        sim_story::events::event_l10n_domain(&live.source_domain, &live.template_id, d)
-    }) {
-        let l10n_subs = live
-            .subs
-            .iter()
-            .map(|(k, v)| (k.clone(), Value::String(v.clone())))
-            .collect();
-        for (k, v) in [
-            ("l10n_domain", Value::String(dom.to_owned())),
-            ("l10n_id", Value::String(live.template_id.clone())),
-            ("l10n_field", Value::String("log".to_owned())),
-            ("l10n_subs", Value::Object(l10n_subs)),
-        ] {
-            ev_data.insert(k.to_owned(), v);
-        }
-    }
-    LocalizedStoryOutcome {
-        en_title,
-        en_outcome,
-        vi_summary,
-        toast_summary,
-        text_params,
-        data: Value::Object(ev_data),
-    }
-}
+pub(crate) use story_ack_l10n::build_localized_story_outcome;

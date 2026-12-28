@@ -45,4 +45,28 @@ pill_count: number,
 /**
  * Current player balance from `MoneyLedger`.
  */
-balance_lt: number, };
+balance_lt: number, 
+/**
+ * Count of player items currently consigned at an auction house.
+ */
+consigned_count?: number | null, 
+/**
+ * Number of occupied base equipment slots (`weapon`, `armour`, `ring`, `necklace`).
+ */
+base_used?: number | null, 
+/**
+ * Total base equipment slot capacity.
+ */
+base_total?: number | null, 
+/**
+ * Number of controlled extra-slot artifacts currently worn.
+ */
+extra_used?: number | null, 
+/**
+ * Maximum controlled extra-slot artifacts permitted by realm, sense, and capabilities.
+ */
+extra_limit?: number | null, 
+/**
+ * Number of equipped overflow artifacts currently unslotted/uncontrolled.
+ */
+unslotted_count?: number | null, };

@@ -71,7 +71,7 @@ export type ObserverHotkeyAction =
   | { readonly type: "speed"; readonly speed: ObserverClockSpeed }
   | { readonly type: "step" }
   | { readonly type: "toggle_run" }
-  | { readonly type: "cycle_spotlight" }
+  | { readonly type: "cycle_spotlight"; readonly reverse?: boolean }
   | { readonly type: "toggle_watchlist" }
   | { readonly type: "open_finder" };
 
@@ -82,16 +82,19 @@ export function dispatchObserverHotkey(action: ObserverHotkeyAction): void {
   }
 }
 
-/** Maps v1 Observer Mode campaign-map hotkeys (`1`/`2`/`3`/`.`/`]`/`O`/`F`, `map_screen.gd:20225-20254`). */
+/** Maps v1 Observer Mode campaign-map hotkeys (`1`/`2`/`3`/`.`/`]`/`Shift+]`/`O`/`F`, `map_screen.gd:20225-20254`). */
 export function resolveObserverMapHotkey(
   key: string,
   letterHotkeys: boolean,
+  shiftKey = false,
 ): ObserverHotkeyAction | null {
   if (key === "1") return { type: "speed", speed: "1x" };
   if (key === "2") return { type: "speed", speed: "4x" };
   if (key === "3") return { type: "speed", speed: "10x" };
   if (key === ".") return { type: "step" };
-  if (key === "]") return { type: "cycle_spotlight" };
+  if (key === "]" || key === "}") {
+    return { type: "cycle_spotlight", reverse: shiftKey || key === "}" };
+  }
   if (letterHotkeys) {
     const lk = key.toLowerCase();
     if (lk === "o") return { type: "toggle_watchlist" };

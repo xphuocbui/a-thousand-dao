@@ -3,7 +3,7 @@
  *
  * Renders a sleek `296x28px` (`116x28px` compact) pill with flat borderless inner controls,
  * `--ttd-text-xs` track title, and `−`/`+` 10% step buttons inside the volume popover.
- * Strictly uses Rosewood CSS custom properties (ZERO raw `#hex`, ZERO raw `rgba(`).
+ * Strictly uses Rosewood CSS custom properties (zero hardcoded color literals).
  */
 
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
@@ -156,6 +156,31 @@ function label(
   }
   const out = l10n.t(key);
   return out.startsWith("[MISSING:") ? fallback : out;
+}
+
+const POOL_DISPLAY_NAMES: Readonly<Record<string, readonly [string, string, string]>> = {
+  menu: ["Title Overture", "Khúc Khai Đạo", "问仙序曲"],
+  event_special: ["Fateful Encounter", "Kỳ Duyên Biến Cố", "奇遇变故"],
+  tribulation: ["Heavenly Tribulation", "Thiên Kiếp Lôi Đình", "天劫雷鸣"],
+  calamity: ["Age of Calamity", "Đại Kiếp Giáng Lâm", "大劫临世"],
+  war: ["War Drums", "Chiến Cổ Tông Môn", "宗门战鼓"],
+  sect_theme: ["Sect Sanctuary", "Sơn Môn Tĩnh Lặng", "宗门雅韵"],
+  map_peace: ["Tranquil Realms", "Thiên Hạ Thanh Bình", "山河宁静"],
+  map_peace_solo: ["Peaceful Wilds", "Bình Yên Du Hành", "幽境漫步"],
+  map_peace_medieval: ["Ancient Roads", "Cổ Đạo Hành Trình", "古道悠悠"],
+};
+
+/** Localizes raw music pool IDs cleanly instead of leaking snake_case slugs (`music_player_widget.gd:489-578`). */
+export function formatMusicPoolDisplayName(poolId: string, locale: string): string {
+  const clean = poolId.trim().toLowerCase();
+  if (clean.length === 0) return "";
+  const entry = POOL_DISPLAY_NAMES[clean];
+  if (entry !== undefined) {
+    if (locale === "vi") return entry[1];
+    if (locale === "zh_CN") return entry[2];
+    return entry[0];
+  }
+  return clean.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 /** Crisp inline Rosewood monochrome SVG glyphs replacing emoji/Unicode characters (RC07-P3-16). */
@@ -323,8 +348,8 @@ export function MusicPlayerWidget({
     applyVolumePct(Number(ev.target.value));
   };
 
-  const tooltip =
-    state.activePool.length > 0 ? `${statusText} (${state.activePool})` : statusText;
+  const localizedPool = formatMusicPoolDisplayName(state.activePool, effectiveLocale);
+  const tooltip = localizedPool.length > 0 ? `${statusText} · ${localizedPool}` : statusText;
   const playerTitle = label(l10n, "ui.audio.player_title", "Music Player");
   const trackTip = useTooltipTrigger<HTMLSpanElement>({
     entityKey: "ui:music:track",
@@ -334,6 +359,13 @@ export function MusicPlayerWidget({
     entityKey: "ui:music:pill",
     inlineFallback: buildInlineTooltip("ui:music:pill", playerTitle, tooltip),
     disabled: !compact,
+  });
+  const toggleLabel = expanded
+    ? label(l10n, "ui.audio.collapse", "Collapse music player")
+    : label(l10n, "ui.audio.expand", "Expand music player");
+  const toggleTip = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: "ui:music:toggle",
+    inlineFallback: buildInlineTooltip("ui:music:toggle", toggleLabel, tooltip),
   });
   const playPauseLabel = state.paused
     ? label(l10n, "ui.audio.resume", "Resume music")
@@ -354,37 +386,47 @@ export function MusicPlayerWidget({
     entityKey: "ui:music:mute",
     inlineFallback: buildInlineTooltip("ui:music:mute", muteLabel, `${volumePct}%`),
   });
+  const volDrawerLabel = label(l10n, "ui.audio.volume_toggle", "Music volume");
+  const volDrawerTip = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: "ui:music:drawer",
+    inlineFallback: buildInlineTooltip("ui:music:drawer", volDrawerLabel, `${volumePct}%`),
+  });
+  const volDownLabel = label(l10n, "ui.audio.volume_down", "Decrease music volume");
+  const volDownTip = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: "ui:music:vol_down",
+    inlineFallback: buildInlineTooltip("ui:music:vol_down", volDownLabel, "−10%"),
+  });
+  const volUpLabel = label(l10n, "ui.audio.volume_up", "Increase music volume");
+  const volUpTip = useTooltipTrigger<HTMLButtonElement>({
+    entityKey: "ui:music:vol_up",
+    inlineFallback: buildInlineTooltip("ui:music:vol_up", volUpLabel, "+10%"),
+  });
+  const sliderTip = useTooltipTrigger<HTMLInputElement>({
+    entityKey: "ui:music:slider",
+    inlineFallback: buildInlineTooltip("ui:music:slider", volDrawerLabel, `${volumePct}%`),
+  });
 
   const volumeControls = (
-    <>
-      <button
-        type="button"
-        style={STEP_BTN_STYLE}
-        aria-label={label(l10n, "ui.audio.volume_down", "Decrease music volume")}
-        onClick={() => applyVolumePct(volumePct - 10)}
-      >
-        −
-      </button>
-      <input
-        type="range"
-        min={0}
-        max={100}
-        step={1}
-        value={volumePct}
-        aria-label={label(l10n, "ui.audio.volume_slider", "Music volume")}
-        onChange={handleVolumeChange}
-        style={{ width: "86px" }}
-      />
-      <button
-        type="button"
-        style={STEP_BTN_STYLE}
-        aria-label={label(l10n, "ui.audio.volume_up", "Increase music volume")}
-        onClick={() => applyVolumePct(volumePct + 10)}
-      >
-        +
-      </button>
-      <span style={PCT_STYLE}>{volumePct}%</span>
-    </>
+    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      {compact && (
+        <div
+          data-testid="music-popover-track-title"
+          style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 600, color: "var(--ttd-gold-tab)", maxWidth: 196, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+        >
+          {tooltip}
+        </div>
+      )}
+      <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+        <button type="button" style={STEP_BTN_STYLE} aria-label={volDownLabel} {...volDownTip} onClick={() => applyVolumePct(volumePct - 10)}>
+          −
+        </button>
+        <input type="range" min={0} max={100} step={1} value={volumePct} aria-label={label(l10n, "ui.audio.volume_slider", "Music volume")} {...sliderTip} onChange={handleVolumeChange} style={{ width: "86px" }} />
+        <button type="button" style={STEP_BTN_STYLE} aria-label={volUpLabel} {...volUpTip} onClick={() => applyVolumePct(volumePct + 10)}>
+          +
+        </button>
+        <span style={PCT_STYLE}>{volumePct}%</span>
+      </div>
+    </div>
   );
 
   return (
@@ -408,12 +450,9 @@ export function MusicPlayerWidget({
       <button
         type="button"
         style={ICON_BTN_STYLE}
-        aria-label={
-          expanded
-            ? label(l10n, "ui.audio.collapse", "Collapse music player")
-            : label(l10n, "ui.audio.expand", "Expand music player")
-        }
+        aria-label={toggleLabel}
         aria-expanded={expanded}
+        {...toggleTip}
         onClick={() => setExpanded((prev) => !prev)}
       >
         <PlayerGlyph kind="note" />
@@ -462,8 +501,9 @@ export function MusicPlayerWidget({
             ref={volumeBtnRef}
             type="button"
             style={CHEVRON_BTN_STYLE}
-            aria-label={label(l10n, "ui.audio.volume_toggle", "Music volume")}
+            aria-label={volDrawerLabel}
             aria-expanded={volumeOpen}
+            {...volDrawerTip}
             onClick={() => setVolumeOpen((prev) => !prev)}
           >
             <PlayerGlyph kind={volumeOpen ? "up" : "down"} />

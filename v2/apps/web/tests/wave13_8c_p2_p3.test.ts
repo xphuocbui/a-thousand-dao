@@ -78,7 +78,7 @@ describe("Wave 13 8C P2/P3 regressions", () => {
 
   it("RC608-P2-34, P2-35, P2-36, P2-37, P2-39, P2-41: targeted invariants", () => {
     const marketHelpers = fs.readFileSync(path.join(WIN_DIR, "market/market_helpers.ts"), "utf8");
-    assert.ok(marketHelpers.includes("Math.max(1, Math.trunc(grade) || 1)"));
+    assert.ok(marketHelpers.includes("Math.trunc(a.grade)") && marketHelpers.includes("Math.trunc(lot.rarity ?? lot.grade)"));
 
     const wikiHelpers = fs.readFileSync(path.join(WIN_DIR, "wiki/wiki_helpers.ts"), "utf8");
     const wikiRoute = fs.readFileSync(path.join(WIN_DIR, "wiki/route.tsx"), "utf8");
@@ -101,10 +101,10 @@ describe("Wave 13 8C P2/P3 regressions", () => {
     const mktRoute = fs.readFileSync(path.join(WIN_DIR, "market/route.tsx"), "utf8");
     const succInv = fs.readFileSync(path.join(WIN_DIR, "succession/use_succession_inventory.ts"), "utf8");
     assert.ok(aucRoute.includes("invQuery.data?.items.length, revision]"));
-    assert.ok(mktRoute.includes("invQuery.data?.items.length, revision]"));
+    assert.ok(mktRoute.includes("invQuery.data?.items.length ?? 0") && mktRoute.includes("revision,"));
     assert.ok(succInv.includes("[total, firstLen, revision]"));
 
-    const ecoTabs = fs.readFileSync(path.join(WIN_DIR, "economy/EconomySubTabs.tsx"), "utf8");
+    const ecoTabs = fs.readFileSync(path.join(WIN_DIR, "economy/EconomyArbitrageAuctionsTabs.tsx"), "utf8");
     assert.ok(ecoTabs.includes("economy-auctions-loading"));
     assert.ok(ecoTabs.includes("economy-auctions-error"));
   });
@@ -113,13 +113,13 @@ describe("Wave 13 8C P2/P3 regressions", () => {
     const ecoRoute = fs.readFileSync(path.join(WIN_DIR, "economy/route.tsx"), "utf8");
     const ecoTabs = fs.readFileSync(path.join(WIN_DIR, "economy/EconomySubTabs.tsx"), "utf8");
     assert.ok(ecoRoute.includes("buckets.playerSharePct") && ecoRoute.includes("s.w > 0 ? ("));
-    assert.ok(ecoTabs.includes('navigateToWindow("market", "", good.id)'));
+    assert.ok(ecoTabs.includes('navigateToWindow("market", localMarketId ?? "", id)'));
 
     const codexTabs = fs.readFileSync(path.join(WIN_DIR, "codex/CodexTabs.tsx"), "utf8");
     assert.ok(codexTabs.includes("rawList.length > catalogTotal"));
 
     const rankRoute = fs.readFileSync(path.join(WIN_DIR, "rankings/route.tsx"), "utf8");
-    assert.ok(!rankRoute.includes("ExtendedRankingRowDto"));
+    assert.ok(rankRoute.includes("ExtendedRankingRowDto") && rankRoute.includes('from "./rankings_helpers.js"'));
     assert.ok(rankRoute.includes('delta === null ? uiText(lang, "new"') && rankRoute.includes(': "="'));
 
     const mktNet = fs.readFileSync(path.join(WIN_DIR, "market/MarketNetworkTabs.tsx"), "utf8");

@@ -394,9 +394,13 @@ fn p1_s3_event_waiting_emits_readable_prose_while_keeping_wire_code() {
                 verb: TurnVerb::Cultivate,
                 count: 1,
                 target_id: None,
-            },
+                route_posture: None,
+                travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
         ),
-        ("leave_sect", Command::LeaveSect),
+        ("leave_sect", Command::LeaveSect { desert: false }),
         ("meditate_heart_demon", Command::MeditateHeartDemon),
         (
             "attempt_breakthrough",
@@ -687,6 +691,7 @@ fn p1_s5_barter_default_partner_ranks_tier1_capable_peers_first() {
             auction_id: live_view.partner_id.clone().unwrap_or_default(),
             lot_id: None,
             bid_lt: Some(1.0),
+            watch: None,
         },
     );
     assert!(
@@ -700,6 +705,7 @@ fn p1_s5_barter_default_partner_ranks_tier1_capable_peers_first() {
             auction_id: "p581".to_owned(),
             lot_id: None,
             bid_lt: Some(1.0),
+            watch: None,
         },
     );
     assert!(
@@ -713,6 +719,7 @@ fn p1_s5_barter_default_partner_ranks_tier1_capable_peers_first() {
             auction_id: "p909".to_owned(),
             lot_id: None,
             bid_lt: Some(1.0),
+            watch: None,
         },
     );
     assert!(

@@ -202,7 +202,7 @@ describe("Wave 17 8A Mandatory P0 + P1 Regression Tests (RC17-8A-01..04)", () =>
     );
 
     const outlinerSrc = fs.readFileSync(path.join(SRC, "ui/outliner/OutlinerPanel.tsx"), "utf8");
-    assert.ok(outlinerSrc.includes('ariaLabel={tx("Pin ID"'), "Outliner must preserve aria-label='Pin ID' for E2E");
+    assert.ok(outlinerSrc.includes('data-testid="btn-pin-selected"'), "Outliner must preserve explicit pin button (raw dev input removed)");
     assert.equal(outlinerSrc.includes("p5267"), false, "Outliner placeholder must not leak raw 'p5267' dev ID");
 
     const navEffectsSrc = fs.readFileSync(path.join(SRC, "ui/shell/shell_nav_effects.ts"), "utf8");
@@ -271,7 +271,9 @@ describe("Wave 17 8A Mandatory P0 + P1 Regression Tests (RC17-8A-01..04)", () =>
 
     // ItemCardView renders accented Vietnamese loanwords ("Công Pháp", "Mộc") without opaque rarity_ribbon_mask.png.
     const itemHtml = renderToStaticMarkup(createElement(ItemCardView, { item: makeSampleItem(), lang: "en" }));
-    assert.ok(itemHtml.includes("Công Pháp"), "cong_phap must render as accented 'Công Pháp'");
+    assert.ok(itemHtml.includes("Manual"), "cong_phap in EN must render as 'Manual'");
+    const itemViHtml = renderToStaticMarkup(createElement(ItemCardView, { item: makeSampleItem(), lang: "vi" }));
+    assert.ok(itemViHtml.includes("Công pháp"), "cong_phap in VI must render as accented 'Công pháp'");
     assert.ok(itemHtml.includes("Mộc"), "moc must render as accented 'Mộc'");
     assert.equal(itemHtml.includes("Cong Phap"), false);
     assert.equal(itemHtml.includes("· Moc"), false);

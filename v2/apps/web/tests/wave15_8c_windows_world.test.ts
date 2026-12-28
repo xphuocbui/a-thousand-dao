@@ -203,7 +203,7 @@ describe("Wave 15 8C mandatory P1 regressions (7/7)", () => {
     // 5. MarketSellTab routes Phù Bảo to unified 0.60x Collector appraisal without contradictory 0.55x pawn quote.
     const sellSrc = fs.readFileSync(path.join(WIN_DIR, "market/MarketSellTab.tsx"), "utf8");
     assert.ok(sellSrc.includes("activeIsPhuBaoAny ?"));
-    assert.ok(sellSrc.includes('data-testid="market-collector-quote"'));
+    assert.ok(sellSrc.includes('data-testid="market-collector-desk"') || sellSrc.includes('btn-market-sell-collector-'));
     assert.ok(sellSrc.includes("computeBulkSellUnitQuote("));
   });
 
@@ -356,7 +356,7 @@ describe("Wave 15 8C mandatory P1 regressions (7/7)", () => {
     assert.ok(sectRouteSrc.includes("playerStanding={data.player_standing ?? null}"));
 
     const dlgSrc = fs.readFileSync(path.join(WIN_DIR, "sect/SectActionDialogs.tsx"), "utf8");
-    assert.ok(dlgSrc.includes("const anyActiveWar = data.diplomacy.some("));
+    assert.ok(dlgSrc.includes("const anyActiveWar = activeWars.length > 0;"));
     assert.ok(dlgSrc.includes("disabled={disabledAll || !canDiplomacy || anyActiveWar || isAllied}"));
     assert.ok(dlgSrc.includes('if ((rel.sect_kind ?? "").trim().toLowerCase() !== "great") return false;'));
     assert.ok(dlgSrc.includes("if ((rel.compact_breach ?? 0) < 1.5) return false;"));
@@ -373,11 +373,13 @@ describe("Wave 15 8C mandatory P1 regressions (7/7)", () => {
     assert.equal(isSectGreatProjectLeaderRank("retired_head"), false);
 
     const worksSrc = fs.readFileSync(path.join(WIN_DIR, "provinces/ProvinceWorksTab.tsx"), "utf8");
-    assert.ok(worksSrc.includes('rawId.trim().replace(/#\\d+$/, "")'));
-    assert.ok(worksSrc.includes("evaluateGreatProjectAuth("));
-    assert.ok(worksSrc.includes("isSectGreatProjectLeaderRank("));
-    assert.ok(worksSrc.includes("gp.owner_player_id"));
-    assert.ok(worksSrc.includes("gp.founder_sect_id"));
+    const worksLogicSrc = fs.readFileSync(path.join(WIN_DIR, "provinces/province_works_logic.ts"), "utf8");
+    const gpSrc = fs.readFileSync(path.join(WIN_DIR, "provinces/ProvinceGreatProjectsSection.tsx"), "utf8");
+    assert.ok(worksLogicSrc.includes('rawId.trim().replace(/#\\d+$/, "")'));
+    assert.ok(worksSrc.includes("evaluateGreatProjectAuth") && gpSrc.includes("evaluateGreatProjectAuth("));
+    assert.ok(worksLogicSrc.includes("isSectGreatProjectLeaderRank("));
+    assert.ok(worksLogicSrc.includes("gp.owner_player_id"));
+    assert.ok(worksLogicSrc.includes("gp.founder_sect_id"));
 
     const provSrc = fs.readFileSync(path.join(WIN_DIR, "provinces/route.tsx"), "utf8");
     assert.ok(provSrc.includes("work_id: normalizeProvinceBuildingWorkId(buildingId)"));

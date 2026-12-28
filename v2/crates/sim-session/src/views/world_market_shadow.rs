@@ -3,6 +3,7 @@
 
 use serde_json::Value;
 use sim_api::MarketShadowLotDto;
+use sim_api::view_world::MarketClaimBoxItemDto;
 use sim_core::{PersonId, PlaceId, gmath};
 use sim_data::{DataVal, GameData, MarketRecord};
 use sim_state::{WorldDb, parse_prefixed_id};
@@ -348,4 +349,137 @@ pub(super) fn resolve_shadow_desk(
         .unwrap_or_default();
 
     (true, shadow_fence_mult, shadow_lots)
+}
+
+/// Collects per-item claim box entries at `claim_place` for `player_id`.
+pub(super) fn collect_claim_box_items(
+    db: &WorldDb,
+    player_id: &str,
+    claim_place: &str,
+) -> Vec<MarketClaimBoxItemDto> {
+    if player_id.is_empty() || claim_place.is_empty() {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for (_, it) in db.items.iter() {
+        if !crate::actions::economy::is_item_claimable_at(it, player_id, claim_place) {
+            continue;
+        }
+        out.push(MarketClaimBoxItemDto {
+            item_id: it.id.clone(),
+            name: it.name.clone().unwrap_or_else(|| it.id.clone()),
+            kind: it.kind.clone().unwrap_or_else(|| "misc".to_owned()),
+            qty: it.qty.unwrap_or(1.0).max(1.0).floor() as u32,
+            auction_id: it
+                .extras
+                .get("auction_id")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            place_id: Some(claim_place.to_owned()),
+            weight_unit: sim_world::economy::market_eval::item_weight_unit(it) as i32,
+        });
+    }
+    out
+}
+
+/// Extracts chronic-shortage good IDs and war-severed trade links count from `mk_rec`.
+pub(super) fn extract_market_disruptions(
+    mk_rec: Option<&MarketRecord>,
+    prices: &[sim_api::MarketPriceDto],
+) -> (Vec<String>, u32) {
+    let mut shortages = Vec::new();
+    if let Some(arr) = mk_rec
+        .and_then(|r| {
+            r.fields
+                .get("chronic_shortages")
+                .or_else(|| r.fields.get("chronic_shortage"))
+        })
+        .and_then(Value::as_array)
+    {
+        for v in arr {
+            if let Some(s) = v.as_str().filter(|s| !s.is_empty()) {
+                shortages.push(s.to_owned());
+            }
+        }
+    }
+    for p in prices {
+        if p.chronic_shortage && !shortages.iter().any(|s| s == &p.good_id) {
+            shortages.push(p.good_id.clone());
+        }
+    }
+    let war_links = mk_rec
+        .and_then(|r| r.fields.get("war_severed_links"))
+        .map(|v| {
+            v.as_u64()
+                .map(|n| n as u32)
+                .or_else(|| v.as_array().map(|a| a.len() as u32))
+                .unwrap_or(0)
+        })
+        .unwrap_or(0);
+    (shortages, war_links)
+}
+
+/// Counts player's active auction consignments and reads max consignment slots from config.
+pub(super) fn count_player_consignments(
+    db: &WorldDb,
+    player_id: &str,
+    gd: Option<&GameData>,
+) -> (u32, u32) {
+    let max_lots = gd
+        .and_then(|d| d.economy.sections.get("auctions"))
+        .and_then(|a| a.get("consign_max_lots"))
+        .and_then(DataVal::as_i64)
+        .unwrap_or(3)
+        .max(1) as u32;
+    if player_id.is_empty() {
+        return (0, max_lots);
+    }
+    let count = db
+        .auctions
+        .iter()
+        .flat_map(|(_, a)| a.lots.iter())
+        .filter(|lv| {
+            lv.get("consignor_id").and_then(Value::as_str) == Some(player_id)
+                && matches!(
+                    lv.get("status").and_then(Value::as_str).unwrap_or("pending"),
+                    "pending" | "live" | "open"
+                )
+        })
+        .count() as u32;
+    (count, max_lots)
+}
+
+/// Extracts showcase item metadata `(rarity, element, affixes, granted_arts, set_id)`.
+pub(super) fn extract_showcase_item_meta(
+    it: &sim_data::ItemRecord,
+) -> (i32, Option<String>, Vec<String>, Vec<String>, Option<String>) {
+    let rarity = it.rarity.or(it.grade).unwrap_or(0) as i32;
+    let element = it.element.clone().filter(|s| !s.is_empty());
+    let affixes = match it.affixes.as_ref() {
+        Some(Value::Array(arr)) => arr
+            .iter()
+            .filter_map(|v| {
+                v.as_str()
+                    .or_else(|| v.get("stat").or_else(|| v.get("id")).and_then(Value::as_str))
+                    .map(str::to_owned)
+            })
+            .collect(),
+        Some(Value::Object(m)) => m.keys().cloned().collect(),
+        _ => Vec::new(),
+    };
+    let granted_arts = match it.arts.as_ref() {
+        Some(Value::Array(arr)) => arr
+            .iter()
+            .filter_map(|v| v.as_str().map(str::to_owned))
+            .collect(),
+        Some(Value::String(s)) if !s.is_empty() => vec![s.clone()],
+        _ => Vec::new(),
+    };
+    let set_id = it
+        .extras
+        .get("set_id")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned);
+    (rarity, element, affixes, granted_arts, set_id)
 }

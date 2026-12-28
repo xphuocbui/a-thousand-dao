@@ -268,9 +268,9 @@ describe("U08.2: 3-Generation Lineage Tree Classification, Portrait Fidelity & R
     assert.equal(nodes[0]?.branch, "subject");
     assert.equal(nodes[0]?.generation, "self");
 
-    // Directed parent -> child edge semantics
+    // Directed multi-generation parent -> child edge semantics (grandmaster -> master -> subject)
     const edgePairs = edges.map((e) => `${e.fromId}->${e.toId}:${e.branch}`);
-    assert.ok(edgePairs.includes("p_gm->p_subj:su_mon"));
+    assert.ok(edgePairs.includes("p_gm->p_m:su_mon"));
     assert.ok(edgePairs.includes("p_m->p_subj:su_mon"));
     assert.ok(edgePairs.includes("p_f->p_subj:blood"));
     assert.ok(edgePairs.includes("p_subj->p_d:su_mon"));

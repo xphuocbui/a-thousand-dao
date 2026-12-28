@@ -449,7 +449,7 @@ describe("Wave 20 VC-04 — 1-Column Right Rail, FirstStepsCard, Docked Outliner
     assert.ok(stackHtml.includes('data-testid="outliner-section-places"'));
     assert.ok(stackHtml.includes('data-testid="outliner-home-here"'));
     assert.ok(stackHtml.includes('data-testid="btn-toggle-outliner"'));
-    assert.ok(stackHtml.includes('data-testid="btn-add-pin"'));
+    assert.ok(!stackHtml.includes('data-testid="btn-add-pin"'), "v1 parity: no raw dev Pin input box in Outliner");
     assert.ok(stackHtml.includes('data-testid="outliner-count"'));
 
     const emptyOutlinerHtml = renderToStaticMarkup(

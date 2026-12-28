@@ -269,10 +269,11 @@ describe("Wave 22 w22-w5 — Barter stale cmdStatus & Tier-1 copy accuracy (P1-1
     assert.match(src, /if \(resolvedPartnerId\.length > 0\)\s*\{[^}]*setCmdStatus\(null\)/);
   });
 
-  it("clarifies BarterTier1Pane satchel-reference vs NPC-purchase copy across locales", () => {
-    const paneSrc = readWin("barter/BarterFooterBar.tsx");
+  it("renders dual-column BarterTier1Pane Buy (NPC spare goods) and Sell (your goods) cleanly across locales", () => {
+    const paneSrc = readWin("barter/BarterTier1Pane.tsx");
     assert.equal(paneSrc.includes("TIER-1 SPARE GOODS EXCHANGE"), false);
     assert.equal(paneSrc.includes("Est. Subtotal:"), false);
+    assert.equal(paneSrc.includes("reference-only"), false);
 
     const enHtml = renderToStaticMarkup(
       React.createElement(BarterTier1Pane, {
@@ -287,11 +288,10 @@ describe("Wave 22 w22-w5 — Barter stale cmdStatus & Tier-1 copy accuracy (P1-1
         onCommitTier1: () => {},
       }),
     );
-    assert.ok(enHtml.includes("TIER-1 PARTNER PURCHASE"));
-    assert.ok(enHtml.includes('data-testid="barter-tier1-reference-label"'));
-    assert.ok(enHtml.includes("Reference item type (your satchel — buys matching tier-1 stock from partner)"));
-    assert.ok(enHtml.includes("reference-only"));
-    assert.ok(enHtml.includes("Buy Tier-1 (×2)"));
+    assert.ok(enHtml.includes('data-testid="barter-tier1-buy-col"'));
+    assert.ok(enHtml.includes('data-testid="barter-tier1-sell-col"'));
+    assert.ok(enHtml.includes("NPC SPARE GOODS (BUY)"));
+    assert.ok(enHtml.includes("YOUR TIER-1 GOODS (SELL)"));
 
     const viHtml = renderToStaticMarkup(
       React.createElement(BarterTier1Pane, {
@@ -306,8 +306,8 @@ describe("Wave 22 w22-w5 — Barter stale cmdStatus & Tier-1 copy accuracy (P1-1
         onCommitTier1: () => {},
       }),
     );
-    assert.ok(viHtml.includes("MUA HÀNG BẬC 1 TỪ ĐỐI PHƯƠNG"));
-    assert.ok(viHtml.includes("chỉ để tham khảo"));
+    assert.ok(viHtml.includes("HÀNG DƯ CỦA NPC (MUA)"));
+    assert.ok(viHtml.includes("HÀNG BẬC 1 CỦA BẠN (BÁN)"));
 
     const zhHtml = renderToStaticMarkup(
       React.createElement(BarterTier1Pane, {
@@ -322,8 +322,8 @@ describe("Wave 22 w22-w5 — Barter stale cmdStatus & Tier-1 copy accuracy (P1-1
         onCommitTier1: () => {},
       }),
     );
-    assert.ok(zhHtml.includes("向对方购买一阶散货"));
-    assert.ok(zhHtml.includes("仅供参考"));
+    assert.ok(zhHtml.includes("对方散货（购入）"));
+    assert.ok(zhHtml.includes("你的一阶散货（出售）"));
   });
 });
 

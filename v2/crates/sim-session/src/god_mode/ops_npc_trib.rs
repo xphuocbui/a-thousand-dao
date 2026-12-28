@@ -437,3 +437,53 @@ pub(super) fn op_trigger_tribulation(
         step.id, run.waves_cleared, run.wave_count
     ))
 }
+
+pub(super) fn op_grant_dao_points(
+    host: &mut SimHost,
+    args: &GodModeArgs<'_>,
+) -> Result<String, (&'static str, String)> {
+    let pid = parse_living_person(host, args.target_id)?;
+    let delta = args.amount.unwrap_or(5.0);
+    if !delta.is_finite() || delta.abs() > 10_000.0 {
+        return Err(("invalid_amount", format!("Invalid dao points delta {delta}.")));
+    }
+    let delta_i = delta.round() as i64;
+    let next_pts = if let Some(p) = host.db.people.get_mut(pid) {
+        let next = (p.tree_points.unwrap_or(0) + delta_i).max(0);
+        p.tree_points = Some(next);
+        next
+    } else {
+        return Err(("unknown_person", format!("Unknown person '{pid}'.")));
+    };
+    mark_person_divine_touched(host, pid);
+    Ok(format!("set {pid} dao_points={next_pts} (delta {delta_i:+})"))
+}
+
+pub(super) fn op_grant_mastery_points(
+    host: &mut SimHost,
+    args: &GodModeArgs<'_>,
+) -> Result<String, (&'static str, String)> {
+    let pid = parse_living_person(host, args.target_id)?;
+    let delta = args.amount.unwrap_or(1.0);
+    if !delta.is_finite() || delta.abs() > 100.0 {
+        return Err(("invalid_amount", format!("Invalid mastery points delta {delta}.")));
+    }
+    let delta_i = delta.round() as i64;
+    let next_pts = if let Some(p) = host.db.people.get_mut(pid) {
+        let cur = p
+            .bonus_mastery_points
+            .or_else(|| p.extras.get("bonus_mastery_points").and_then(Value::as_i64))
+            .unwrap_or(0);
+        let next = (cur + delta_i).max(0);
+        p.bonus_mastery_points = Some(next);
+        p.extras
+            .insert("bonus_mastery_points".to_owned(), json!(next));
+        next
+    } else {
+        return Err(("unknown_person", format!("Unknown person '{pid}'.")));
+    };
+    mark_person_divine_touched(host, pid);
+    Ok(format!(
+        "set {pid} bonus_mastery_points={next_pts} (delta {delta_i:+})"
+    ))
+}

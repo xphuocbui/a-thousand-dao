@@ -18,7 +18,7 @@ const STUB_EXPORTS: Readonly<Record<string, string>> = {
   "/escape_guard.js": "export const useFullScreenEscUnwind = () => {};",
   "/UncontrolledTextInput.js": "export const UncontrolledTextInput = () => null;",
   "/DaoDoToolbarGroups.js":
-    "export const DaoBtnIcon = () => null; export const DaoPointsAndMasteryGroups = () => null; export const DaoStartRow = () => null; export const DaoTabsGroup = () => null; export const DaoToolbarGroup = () => null;",
+    "export const DaoBtnIcon = () => null; export const DaoPointsAndMasteryGroups = () => null; export const DaoRichTooltip = () => null; export const DaoStartRow = () => null; export const DaoTabsGroup = () => null; export const DaoToolbarGroup = () => null;",
 };
 
 moduleApi.registerHooks({

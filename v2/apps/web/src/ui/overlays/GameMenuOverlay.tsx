@@ -57,6 +57,7 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
   const [busy, setBusy] = useState(false);
   const [confirmRetire, setConfirmRetire] = useState(false);
   const [confirmDetach, setConfirmDetach] = useState(false);
+  const [confirmQuit, setConfirmQuit] = useState(false);
   const [copiedSeed, setCopiedSeed] = useState(false);
   const [confirmSlotAction, setConfirmSlotAction] = useState<{
     readonly kind: "overwrite" | "delete" | "load";
@@ -414,43 +415,20 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
   const footerNode = (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, width: "100%" }}>
       {page !== "menu" ? (
-        <button
-          type="button"
-          className="ttd-v1-footer-btn"
-          disabled={busy}
-          data-testid="btn-game-menu-back"
-          onClick={() => { playUiCue("tab_switch"); setPage("menu"); }}
-        >
+        <button type="button" className="ttd-v1-footer-btn" disabled={busy} data-testid="btn-game-menu-back" onClick={() => { playUiCue("tab_switch"); setPage("menu"); }}>
           {uiText(lang, "Back", "Quay lại", "返回")}
         </button>
       ) : null}
       <div style={{ flex: 1, minWidth: 0, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", lineHeight: 1.35 }}>
-        {uiText(
-          lang,
-          `World seed ${activeSeed} · ${seasonText}, year ${year} · v2.0.0`,
-          `Hạt giống ${activeSeed} · ${seasonText}, năm ${year} · v2.0.0`,
-          `世界种子 ${activeSeed} · ${seasonText}，第 ${year} 年 · v2.0.0`,
-        )}
+        {uiText(lang, `World seed ${activeSeed} · ${seasonText}, year ${year} · v2.0.0`, `Hạt giống ${activeSeed} · ${seasonText}, năm ${year} · v2.0.0`, `世界种子 ${activeSeed} · ${seasonText}，第 ${year} 年 · v2.0.0`)}
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
         {page === "menu" && (
-          <button
-            type="button"
-            className="ttd-v1-footer-btn"
-            disabled={busy}
-            data-testid="game-menu-tab-credits"
-            onClick={() => { playUiCue("tab_switch"); setPage("credits"); }}
-          >
+          <button type="button" className="ttd-v1-footer-btn" disabled={busy} data-testid="game-menu-tab-credits" onClick={() => { playUiCue("tab_switch"); setPage("credits"); }}>
             {uiText(lang, "Credits & Licenses", "Thông tin & Giấy phép", "制作名单")}
           </button>
         )}
-        <button
-          type="button"
-          className="ttd-v1-footer-btn"
-          disabled={busy}
-          data-testid="btn-game-menu-copy-seed"
-          onClick={handleCopySeed}
-        >
+        <button type="button" className="ttd-v1-footer-btn" disabled={busy} data-testid="btn-game-menu-copy-seed" onClick={handleCopySeed}>
           {copiedSeed ? uiText(lang, "Copied", "Đã chép", "已复制") : uiText(lang, "Copy Seed", "Chép Seed", "复制种子")}
         </button>
       </div>
@@ -460,25 +438,13 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
   return (
     <div ref={dialogRef}>
       <RosewoodModalFrame
-        width={page === "credits" ? 656 : 544}
-        title={pageTitle}
-        emblemUrl="/assets/icons/ui/seal_thien_dao.png"
-        {...(sceneSlot !== undefined ? { sceneSlot } : {})}
-        footer={footerNode}
-        scrimClose={!busy}
-        {...(!busy ? { onClose: handleResumeOrClose } : {})}
-        closeTestId="btn-game-menu-close"
-        testId="overlay-game_menu"
-        backdropTestId="overlay-game_menu-backdrop"
-        zIndexVar="--ttd-z-game-menu"
+        width={page === "credits" ? 656 : 544} title={pageTitle} emblemUrl="/assets/icons/ui/seal_thien_dao.png"
+        {...(sceneSlot !== undefined ? { sceneSlot } : {})} footer={footerNode} scrimClose={!busy}
+        {...(!busy ? { onClose: handleResumeOrClose } : {})} closeTestId="btn-game-menu-close"
+        testId="overlay-game_menu" backdropTestId="overlay-game_menu-backdrop" zIndexVar="--ttd-z-game-menu"
       >
         <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 9 }}>
-          <img
-            src={WATERMARK_BAGUA_URL}
-            alt=""
-            aria-hidden="true"
-            style={{ position: "absolute", right: -24, bottom: -24, width: 180, height: 180, opacity: 0.05, objectFit: "contain", pointerEvents: "none" }}
-          />
+          <img src={WATERMARK_BAGUA_URL} alt="" aria-hidden="true" style={{ position: "absolute", right: -24, bottom: -24, width: 180, height: 180, opacity: 0.05, objectFit: "contain", pointerEvents: "none" }} />
 
           {status !== null && (
             <div style={status.ok ? NOTICE_STYLE : ERROR_NOTICE_STYLE} role={status.ok ? "status" : "alert"} data-testid="game-menu-status">
@@ -488,29 +454,22 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
 
           {page === "menu" && (
             <GameMenuMainPage
-              lang={lang}
-              busy={busy}
-              hasWorld={hasWorld}
-              hasEmbodiedPlayer={hasEmbodiedPlayer}
-              canMutateWorld={canMutateWorld}
-              obsActive={obsActive}
-              confirmRetire={confirmRetire}
-              confirmDetach={confirmDetach}
-              hasDesktopQuit={quitDesktop !== null}
-              detachTestId="btn-game-menu-detach-observer"
-              onResume={handleResumeOrClose}
-              onOpenSave={() => { playUiCue("tab_switch"); setPage("save"); }}
-              onOpenLoad={() => { playUiCue("tab_switch"); setPage("load"); }}
-              onToggleObserver={() => void handleToggleObserver()}
-              onDetachObserver={() => void handleDetachObserver()}
-              onCancelDetach={() => setConfirmDetach(false)}
-              onOpenSettings={handleOpenSettings}
-              onOpenWiki={() => { playUiCue("button_click"); onClose(); navigateToWindow("wiki"); }}
-              onOpenHelp={() => { playUiCue("tab_switch"); setPage("help"); }}
-              onRetire={() => void handleRetire()}
-              onCancelRetire={() => setConfirmRetire(false)}
+              lang={lang} busy={busy} hasWorld={hasWorld} hasEmbodiedPlayer={hasEmbodiedPlayer} canMutateWorld={canMutateWorld}
+              obsActive={obsActive} confirmRetire={confirmRetire} confirmDetach={confirmDetach} confirmQuit={confirmQuit}
+              hasDesktopQuit={quitDesktop !== null} detachTestId="btn-game-menu-detach-observer"
+              onResume={handleResumeOrClose} onOpenSave={() => { playUiCue("tab_switch"); setPage("save"); }} onOpenLoad={() => { playUiCue("tab_switch"); setPage("load"); }}
+              onToggleObserver={() => void handleToggleObserver()} onDetachObserver={() => void handleDetachObserver()} onCancelDetach={() => setConfirmDetach(false)}
+              onOpenSettings={handleOpenSettings} onOpenWiki={() => { playUiCue("button_click"); onClose(); navigateToWindow("wiki"); }} onOpenHelp={() => { playUiCue("tab_switch"); setPage("help"); }}
+              onRetire={() => void handleRetire()} onCancelRetire={() => setConfirmRetire(false)}
               onNewGame={() => { playUiCue("button_click"); onClose(); openOverlay("title_new_game", "", { view: "new_game" }); }}
-              onQuitDesktop={() => { if (quitDesktop !== null) quitDesktop(); }}
+              onQuitDesktop={(saveFirst) => {
+                if (quitDesktop === null) return;
+                if (saveFirst === undefined && hasWorld) { setConfirmQuit(true); return; }
+                setConfirmQuit(false);
+                if (saveFirst === true && canMutateWorld) void handleSaveSlot("quicksave").finally(() => quitDesktop());
+                else quitDesktop();
+              }}
+              onCancelQuit={() => setConfirmQuit(false)}
             />
           )}
 
@@ -523,50 +482,22 @@ function GameMenuOverlay({ payload, onClose }: OverlayProps) {
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
                 {page === "save" && (
                   <>
-                    <UncontrolledTextInput
-                      id="game-menu-save-label"
-                      inputRef={labelRef}
-                      className="ttd-input"
-                      ariaLabel={uiText(lang, "Save slot label", "Nhãn ô lưu", "存档槽位名称")}
-                      placeholder={uiText(lang, "Save label...", "Tên bản lưu...", "存档备注名称...")}
-                    />
-                    <button
-                      type="button"
-                      className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                      disabled={!canMutateWorld}
-                      data-testid="btn-save-slot-new"
-                      onClick={() => void handleSaveSlot()}
-                    >
+                    <UncontrolledTextInput id="game-menu-save-label" inputRef={labelRef} className="ttd-input" ariaLabel={uiText(lang, "Save slot label", "Nhãn ô lưu", "存档槽位名称")} placeholder={uiText(lang, "Save label...", "Tên bản lưu...", "存档备注名称...")} />
+                    <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={!canMutateWorld} data-testid="btn-save-slot-new" onClick={() => void handleSaveSlot()}>
                       {uiText(lang, "Save New Slot", "Lưu Ô Mới", "保存到新槽位")}
                     </button>
                   </>
                 )}
                 <input ref={fileInputRef} type="file" accept=".ttd2,.json,application/json" style={{ display: "none" }} onChange={(ev) => void handleFileImport(ev)} />
-                <button
-                  type="button"
-                  className="ttd-btn ttd-btn-compact"
-                  disabled={busy}
-                  data-testid="btn-import-legacy-json"
-                  onClick={() => fileInputRef.current?.click()}
-                >
+                <button type="button" className="ttd-btn ttd-btn-compact" disabled={busy} data-testid="btn-import-legacy-json" onClick={() => fileInputRef.current?.click()}>
                   {uiText(lang, "Import .ttd2 / JSON", "Nhập .ttd2 / JSON", "导入 .ttd2 / JSON")}
                 </button>
               </div>
               <GameMenuSaveList
-                mode={page}
-                slotList={slotList}
-                localIdSet={localIdSet}
-                memoryKeys={memoryKeySet}
-                busy={busy}
-                canSave={canMutateWorld}
-                hasActiveWorld={hasWorld || worldQuery.loading}
-                lang={lang}
-                confirmSlotAction={confirmSlotAction}
-                onSetConfirm={setConfirmSlotAction}
-                onSave={(slotId) => void handleSaveSlot(slotId)}
-                onLoad={(slotId) => void handleLoadSlot(slotId)}
-                onExport={(slotId) => void handleExportSlot(slotId)}
-                onDelete={(slotId) => void handleDeleteSlot(slotId)}
+                mode={page} slotList={slotList} localIdSet={localIdSet} memoryKeys={memoryKeySet} busy={busy} canSave={canMutateWorld}
+                hasActiveWorld={hasWorld || worldQuery.loading} lang={lang} confirmSlotAction={confirmSlotAction} onSetConfirm={setConfirmSlotAction}
+                onSave={(slotId) => void handleSaveSlot(slotId)} onLoad={(slotId) => void handleLoadSlot(slotId)}
+                onExport={(slotId) => void handleExportSlot(slotId)} onDelete={(slotId) => void handleDeleteSlot(slotId)}
               />
             </section>
           )}

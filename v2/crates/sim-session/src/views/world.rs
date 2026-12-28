@@ -113,21 +113,13 @@ pub fn build_sect_detail_with_data(
             .and_then(Value::as_f64)
     };
     let mut seen_diplo: Vec<String> = Vec::new();
-    let other_sect_meta = |other_sid: &str| -> (String, String, bool, Option<f64>, String) {
+    let other_sect_meta = |other_sid: &str| -> (String, String, bool, Option<f64>, String, Option<f64>) {
         other_sid
             .parse::<SectId>()
             .ok()
             .and_then(|osid| db.sects.get(osid))
             .map_or_else(
-                || {
-                    (
-                        other_sid.to_owned(),
-                        String::new(),
-                        false,
-                        None,
-                        String::new(),
-                    )
-                },
+                || (other_sid.to_owned(), String::new(), false, None, String::new(), None),
                 |os| {
                     let is_vassal = os.lord_id.as_deref() == Some(sect.id.as_str())
                         && os.status.as_deref() != Some("fallen")
@@ -139,18 +131,53 @@ pub fn build_sect_detail_with_data(
                         is_vassal,
                         os.compact_breach,
                         os.kind.clone().unwrap_or_else(|| "minor".to_owned()),
+                        os.loyalty,
                     )
                 },
             )
     };
+    let war_meta_for = |other_sid: &str| -> (Option<String>, Option<String>, Option<f64>, Option<i32>) {
+        db.world
+            .w_wars
+            .as_ref()
+            .and_then(|m| m.get("wars"))
+            .and_then(Value::as_array)
+            .and_then(|arr| {
+                arr.iter().find_map(|w| {
+                    if w.get("status").and_then(Value::as_str).is_some_and(|st| st != "active") {
+                        return None;
+                    }
+                    let a = w.get("a").and_then(Value::as_str)?;
+                    let d = w.get("d").and_then(Value::as_str)?;
+                    let role = if a == sect.id && d == other_sid {
+                        "attacker"
+                    } else if d == sect.id && a == other_sid {
+                        "defender"
+                    } else {
+                        return None;
+                    };
+                    let goal = w.get("goal").or_else(|| w.get("goal_kind")).and_then(Value::as_str).map(str::to_owned);
+                    let score = w.get("warscore").or_else(|| w.get("score")).and_then(Value::as_f64);
+                    let yr = w.get("began_year").or_else(|| w.get("year")).and_then(Value::as_i64).map(|y| y as i32);
+                    Some((Some(role.to_owned()), goal, score, yr))
+                })
+            })
+            .unwrap_or((None, None, None, None))
+    };
+    let truce_rem = |other_sid: &str| -> Option<i32> {
+        sect.truce
+            .as_ref()
+            .and_then(|t| t.get(other_sid))
+            .and_then(Value::as_i64)
+            .filter(|&v| v > 0)
+            .map(|v| (if v > abs_season { v - abs_season } else { v }) as i32)
+    };
     let push_diplo = |out: &mut Vec<SectWarDto>, other_sid: &str, status: &str, score: f64| {
-        let (other_name, other_key, is_vassal, compact_breach, other_kind) =
+        let (other_name, other_key, is_vassal, compact_breach, other_kind, loyalty) =
             other_sect_meta(other_sid);
-        let eff_status = if is_vassal && status == "neutral" {
-            "vassal"
-        } else {
-            status
-        };
+        let eff_status = if is_vassal && status == "neutral" { "vassal" } else { status };
+        let (war_role, war_goal, warscore, war_began_year) =
+            if eff_status == "war" { war_meta_for(other_sid) } else { (None, None, None, None) };
         out.push(SectWarDto {
             sect_id: other_sid.to_owned(),
             sect_name: other_name,
@@ -160,6 +187,12 @@ pub fn build_sect_detail_with_data(
             sect_key: other_key,
             compact_breach,
             sect_kind: other_kind,
+            loyalty,
+            truce_seasons_left: truce_rem(other_sid),
+            war_role,
+            war_goal,
+            warscore,
+            war_began_year,
         });
     };
     if let Some(rel_obj) = sect.relation.as_ref().and_then(Value::as_object) {
@@ -221,25 +254,15 @@ pub fn build_sect_detail_with_data(
             && !seen_diplo.iter().any(|s| s == &other.id)
         {
             seen_diplo.push(other.id.clone());
-            diplomacy.push(SectWarDto {
-                sect_id: other.id.clone(),
-                sect_name: other.name.clone(),
-                status: "vassal".to_owned(),
-                relation_score: live_attitude(&other.id).unwrap_or(50.0),
-                is_vassal: true,
-                sect_key: other.key.clone(),
-                compact_breach: other.compact_breach,
-                sect_kind: other.kind.clone().unwrap_or_else(|| "minor".to_owned()),
-            });
+            push_diplo(&mut diplomacy, &other.id, "vassal", live_attitude(&other.id).unwrap_or(50.0));
         }
     }
 
     let members: Vec<SectMemberRowDto> = db
         .by_sect(sid)
         .iter()
-        .filter_map(|&pid| db.people.get(pid))
-        .map(|p| {
-            // RC18-5C-04 (`IC-W18-M3-05`): emit canonical sect rank slugs matching `views/character.rs`.
+        .filter_map(|&pid| db.people.get(pid).map(|p| (pid, p)))
+        .map(|(mpid, p)| {
             let raw_rank = p
                 .sect_rank
                 .as_deref()
@@ -247,6 +270,10 @@ pub fn build_sect_detail_with_data(
                 .filter(|s| !s.is_empty())
                 .unwrap_or("ngoai_mon");
             let rank = canonical_sect_rank_slug(raw_rank);
+            let m_contrib = db
+                .standing
+                .get(&sim_world::sects::members::standing_key(sid, mpid))
+                .map(|s| s.contribution);
             SectMemberRowDto {
                 person_id: p.id.clone(),
                 name: p.name.clone(),
@@ -254,6 +281,9 @@ pub fn build_sect_detail_with_data(
                 realm_index: p.realm_index as i32,
                 level: p.level as i32,
                 age: p.age,
+                attitude: p.attitude.as_ref().and_then(Value::as_i64).map(|a| a as i32),
+                contribution: m_contrib,
+                portrait_path: resolve_portrait_path_with_data(p, db, gd),
             }
         })
         .collect();
@@ -524,6 +554,56 @@ pub fn build_sect_detail_with_data(
         })
         .collect();
 
+    let treasury_lt = db.ledger.sect_treasury(sid);
+    let mut holds_count = 0_u32;
+    let mut seat_facilities = Vec::new();
+    let mut talisman_hall_level = 0_i32;
+    for (_, prov) in db.provinces.iter() {
+        if province_owner_sect_id(prov, db).as_deref() != Some(sect.id.as_str()) {
+            continue;
+        }
+        holds_count = holds_count.saturating_add(1);
+        let is_seat_prov = sect.hq_place_id.as_deref().is_some_and(|hq| prov.seat_place.as_deref() == Some(hq) || prov.places.iter().any(|p| p == hq));
+        for bld in parse_province_buildings(prov) {
+            if bld.level <= 0 || bld.ruined {
+                continue;
+            }
+            if matches!(bld.kind.as_str(), "talisman_hall" | "phu_duong") {
+                talisman_hall_level = talisman_hall_level.max(bld.level);
+            }
+            if is_seat_prov && !seat_facilities.iter().any(|k| k == &bld.kind) {
+                seat_facilities.push(bld.kind);
+            }
+        }
+    }
+    if holds_count == 0 {
+        holds_count = len_u32(sect.regions.len());
+    }
+    let bh_cfg = gd.and_then(|d| d.sects_members.config.get("beast_hall"));
+    let beast_hall_price_lt = bh_cfg.and_then(|c| c.get("price_lt").or_else(|| c.get("cost_lt"))).and_then(sim_data::DataVal::as_f64).unwrap_or(144.0);
+    let beast_hall_min_standing = bh_cfg.and_then(|c| c.get("min_standing")).and_then(sim_data::DataVal::as_f64).unwrap_or(10.0);
+    let enf_cfg = gd.and_then(|d| d.sects_members.config.get("enforcement"));
+    let p_realm = player_pid.and_then(|pid| db.people.get(pid)).map_or(0_usize, |p| p.realm_index.clamp(0, 4) as usize);
+    let p_rank = player_pid.and_then(|pid| db.people.get(pid)).and_then(|p| p.sect_rank.as_deref()).unwrap_or("ngoai_mon");
+    let atone_base = enf_cfg.and_then(|c| c.get("atonement_stone_cost_base")).and_then(sim_data::DataVal::as_f64).unwrap_or(500.0);
+    let atone_mult = [1.0, 2.0, 4.0, 8.0, 16.0][p_realm];
+    let atonement_stone_cost = (atone_base * atone_mult).round();
+    let atone_cd = enf_cfg.and_then(|c| c.get("atonement_cooldown_seasons")).and_then(sim_data::DataVal::as_i64).unwrap_or(8);
+    let unlock_s = standing_rec.and_then(|s| s.extras.get("atonement_unlock_season").and_then(Value::as_i64).or_else(|| s.extras.get("expelled_at_season").and_then(Value::as_i64).map(|e| e + atone_cd))).unwrap_or(0);
+    let atonement_cooldown_left = (unlock_s - abs_season).max(0) as i32;
+    let enforcement_warning = standing_rec.and_then(|s| s.extras.get("warning_reason").or_else(|| s.extras.get("expelled_reason")).and_then(Value::as_str)).map(str::to_owned);
+    let enforcement_warning_count = standing_rec.and_then(|s| s.extras.get("warning_count").and_then(Value::as_u64)).unwrap_or(0) as u32;
+    let rank_mult: f64 = match canonical_sect_rank_slug(p_rank).as_str() {
+        "tong_chu" => 4.0, "truong_lao" => 2.5, "noi_mon" => 1.5, _ => 1.0,
+    };
+    let yearly_stipend_lt = (24.0_f64 * [1.0_f64, 3.0, 9.0, 27.0, 81.0][p_realm] * rank_mult).round();
+    let yearly_stipend_cp = (15.0_f64 * rank_mult).round();
+    let cur_year = session.year;
+    let treasury_copay_used = sect.extras.get("last_treasury_copay_year").and_then(Value::as_i64) == Some(cur_year);
+    let treasury_copay_floor_lt = (treasury_lt * 0.25).round().max(250.0);
+    let player_is_member = player_sect.as_deref() == Some(sect.id.as_str());
+    let treasury_copay_eligible = player_is_member && !treasury_copay_used && treasury_lt > treasury_copay_floor_lt && matches!(canonical_sect_rank_slug(p_rank).as_str(), "truong_lao" | "tong_chu");
+
     Some(SectView {
         sect_id: sect.id.clone(),
         key: sect.key.clone(),
@@ -541,7 +621,7 @@ pub fn build_sect_detail_with_data(
         leader_id: sect.leader_id.clone(),
         leader_name,
         hq_place_id: sect.hq_place_id.clone(),
-        treasury_lt: db.ledger.sect_treasury(sid),
+        treasury_lt,
         gross_income_lt: sect.gross_income.unwrap_or(0.0),
         member_count: len_u32(members.len()),
         capacity: sect.capacity.unwrap_or(0.0),
@@ -550,7 +630,7 @@ pub fn build_sect_detail_with_data(
         members,
         works,
         levers,
-        player_is_member: player_sect.as_deref() == Some(sect.id.as_str()),
+        player_is_member,
         treasury_shop,
         player_expelled,
         player_contribution: standing_rec.map(|s| s.contribution),
@@ -558,6 +638,23 @@ pub fn build_sect_detail_with_data(
         pinned_wonder_id,
         pinned_work_key,
         pinnable_wonders,
+        founded_year: sect.founded_year.map(|y| y as i32),
+        holds_count,
+        seat_facilities,
+        war_weariness: sect.extras.get("war_weariness").and_then(Value::as_f64).unwrap_or(0.0),
+        compact_breach: sect.compact_breach.or_else(|| sect.extras.get("compact_breach").and_then(Value::as_f64)),
+        beast_hall_price_lt,
+        beast_hall_min_standing,
+        talisman_hall_level,
+        enforcement_warning,
+        enforcement_warning_count,
+        atonement_cooldown_left,
+        atonement_stone_cost,
+        yearly_stipend_lt,
+        yearly_stipend_cp,
+        treasury_copay_eligible,
+        treasury_copay_used,
+        treasury_copay_floor_lt,
     })
 }
 
@@ -653,33 +750,12 @@ pub fn build_rankings_with_data(
             },
         ));
     }
-    // Tie-breakers match `lifecycle_codex.rs` and v1 `rankings.gd`: rating DESC, matches DESC, age DESC, pid ASC (`RC505-P1-37`).
     scored.sort_by(|a, b| {
-        b.0.total_cmp(&a.0)
-            .then_with(|| b.1.cmp(&a.1))
-            .then_with(|| b.2.total_cmp(&a.2))
-            .then_with(|| a.3.cmp_numeric(b.3))
+        b.0.total_cmp(&a.0).then_with(|| b.1.cmp(&a.1)).then_with(|| b.2.total_cmp(&a.2)).then_with(|| a.3.cmp_numeric(b.3))
     });
-
     let total = len_u32(scored.len());
     let applied_limit = limit.clamp(1, 500);
-    let rows = scored
-        .into_iter()
-        .enumerate()
-        .skip(offset as usize)
-        .take(applied_limit as usize)
-        .map(|(idx, (_, _, _, _, mut row))| {
-            row.rank = len_u32(idx + 1);
-            row
-        })
-        .collect();
-
-    RankingsView {
-        ratings_season,
-        realm_filter,
-        offset,
-        limit: applied_limit,
-        total,
-        rows,
-    }
+    let rows = scored.into_iter().enumerate().skip(offset as usize).take(applied_limit as usize)
+        .map(|(idx, (_, _, _, _, mut row))| { row.rank = len_u32(idx + 1); row }).collect();
+    RankingsView { ratings_season, realm_filter, offset, limit: applied_limit, total, rows }
 }

@@ -7,7 +7,7 @@ mod fight_look;
 #[path = "fight_prep_view.rs"]
 mod fight_prep_view;
 
-pub(crate) use fight_look::{build_fighter_look, build_fighter_look_with_context};
+pub(crate) use fight_look::{build_fighter_look_with_context, build_fighter_look_with_profile};
 
 pub use fight_compile::{
     CompileGraphs, FightCompileContext, build_full_sheet, clear_combat_env_cache,
@@ -107,6 +107,10 @@ pub fn build_formation_board_with_graphs(
             });
         }
     }
+    let is_plain_row = active_diagram_id.is_none()
+        || active_diagram_id.as_deref() == Some("plain")
+        || lay_mode == "plain"
+        || lay_mode == "off";
     let resolved_diag_id = active_diagram_id.or_else(|| {
         diagrams
             .iter()
@@ -134,18 +138,26 @@ pub fn build_formation_board_with_graphs(
     let slots = build_diagram_slots(preset_val, resolved_diag_id.as_deref(), effective_lv, gd);
     let art_pool = build_art_pool(person, db, gd, graphs);
 
-    let (stone_fuel_cost, qi_reserve_share) = match (gd, diag_def) {
+    let (stone_fuel_cost, qi_reserve_share, formation_power_pct) = match (gd, diag_def) {
         (Some(data), Some(def)) => {
             let open_n = diagram_open_node_count(def, effective_lv);
             let sheet = build_full_sheet(person, db, data, graphs);
             let reserve_eff = sheet.total("reserve_eff_pct");
+            let form_pwr = sheet.total("formation_power_pct");
             (
                 diagram_fuel_cost(data, open_n, def.grade, effective_lv, person.realm_index),
                 diagram_reserve_share(def, reserve_eff),
+                form_pwr,
             )
         }
-        _ => (0.0, 0.0),
+        _ => (0.0, 0.0, 0.0),
     };
+    let node_warnings = compute_formation_node_warnings(
+        &slots,
+        qi_reserve_share,
+        stone_fuel_cost,
+        db.ledger.person_balance(pid),
+    );
 
     let legacy_prep = |key: &str| -> Option<String> {
         person
@@ -217,6 +229,9 @@ pub fn build_formation_board_with_graphs(
         si_chosen_tag,
         si_available_tags,
         prep_choices,
+        formation_power_pct: Some(formation_power_pct),
+        is_plain_row: Some(is_plain_row),
+        node_warnings: (!node_warnings.is_empty()).then_some(node_warnings),
     })
 }
 
@@ -321,8 +336,24 @@ pub fn run_live_practice_fight_with_graphs(
         win_code: res.win_code().to_owned(),
         ending: res.ending,
         duration_ms: res.t_ms as i32,
-        side_a: Box::new(build_fighter_look("A", a_rec, &res.a_end, db, Some(gd))),
-        side_b: Box::new(build_fighter_look("B", b_rec, &res.b_end, db, Some(gd))),
+        side_a: Box::new(build_fighter_look_with_profile(
+            "A",
+            a_rec,
+            &res.a_end,
+            db,
+            Some(gd),
+            None,
+            Some((&pa, &k)),
+        )),
+        side_b: Box::new(build_fighter_look_with_profile(
+            "B",
+            b_rec,
+            &res.b_end,
+            db,
+            Some(gd),
+            None,
+            Some((&pb, &k)),
+        )),
         log_rows,
         autopsy: vec![bd_a, bd_b],
         missed_casts,
@@ -385,14 +416,53 @@ fn resolve_opponent(requested: Option<&str>, a_id: PersonId, db: &WorldDb) -> Op
 fn collect_missed_casts(side: &str, end: &SideEnd) -> Vec<MissedCastDto> {
     end.art_misses
         .iter()
-        .map(|(_, entry)| MissedCastDto {
-            side: side.to_owned(),
-            art_id: entry.art_id.clone(),
-            first_reason: entry.first_reason.clone(),
-            first_t_ms: entry.first_t_ms as i32,
-            count: entry.by_reason.values().copied().sum::<i32>().max(0) as u32,
+        .map(|(_, entry)| {
+            let by_reason: std::collections::BTreeMap<String, u32> = entry
+                .by_reason
+                .iter()
+                .filter(|(_, v)| **v > 0)
+                .map(|(k, v)| (k.clone(), *v as u32))
+                .collect();
+            MissedCastDto {
+                side: side.to_owned(),
+                art_id: entry.art_id.clone(),
+                first_reason: entry.first_reason.clone(),
+                first_t_ms: entry.first_t_ms as i32,
+                count: entry.by_reason.values().copied().sum::<i32>().max(0) as u32,
+                by_reason: (!by_reason.is_empty()).then_some(by_reason),
+            }
         })
         .collect()
+}
+
+fn compute_formation_node_warnings(
+    slots: &[DiagramSlotDto],
+    qi_reserve_share: f64,
+    stone_fuel_cost: f64,
+    balance_lt: f64,
+) -> Vec<String> {
+    let mut warnings = Vec::new();
+    let mut seen_arts: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
+    for s in slots {
+        let is_open = s.open.unwrap_or(true);
+        if is_open && s.art_id.is_none() {
+            warnings.push(format!("empty_open_slot:{}", s.slot_index));
+        } else if !is_open && s.art_id.is_some() {
+            warnings.push(format!("closed_slot_assigned:{}", s.slot_index));
+        }
+        if let Some(aid) = s.art_id.as_deref()
+            && !seen_arts.insert(aid)
+        {
+            warnings.push(format!("duplicate_art:{aid}"));
+        }
+    }
+    if qi_reserve_share > 0.50 {
+        warnings.push("reserve_high".to_owned());
+    }
+    if stone_fuel_cost > 0.0 && stone_fuel_cost > balance_lt {
+        warnings.push("fuel_short".to_owned());
+    }
+    warnings
 }
 
 fn dataval_field<'a>(val: &'a sim_data::DataVal, key: &str) -> Option<&'a sim_data::DataVal> {
@@ -455,11 +525,6 @@ fn build_diagram_slots(
 
     let has_saved_slots = saved_slots.is_some_and(|arr| !arr.is_empty());
     (0..slot_count)
-        .filter(|&idx| {
-            nodes
-                .and_then(|ns| ns.get(idx))
-                .is_none_or(|n| diagram_entry_open(n, effective_lv))
-        })
         .map(|idx| {
             let entry = saved_slots.and_then(|arr| arr.get(idx));
             // When `!diag.slots.is_empty()`, treat `diag.slots` as authoritative (`RC14-5C-30`).
@@ -475,6 +540,12 @@ fn build_diagram_slots(
                 .and_then(|aid| gd.and_then(|d| d.combat_arts.get_by_key(aid)))
                 .map(|a| a.name.clone());
             let node_val = nodes.and_then(|ns| ns.get(idx));
+            let unlock_level = node_val
+                .and_then(|n| dataval_field(n, "unlock"))
+                .and_then(sim_data::DataVal::as_i64)
+                .unwrap_or(1)
+                .max(1) as u32;
+            let open = node_val.is_none_or(|n| diagram_entry_open(n, effective_lv));
             let polarity = match node_val
                 .and_then(|n| dataval_field(n, "polarity"))
                 .and_then(sim_data::DataVal::as_str)
@@ -495,6 +566,8 @@ fn build_diagram_slots(
                 art_id,
                 art_name,
                 feeds_to: feeds[idx].clone(),
+                open: Some(open),
+                unlock_level: Some(unlock_level),
             }
         })
         .collect()

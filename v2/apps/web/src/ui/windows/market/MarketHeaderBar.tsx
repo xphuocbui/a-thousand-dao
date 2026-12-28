@@ -31,8 +31,10 @@ export interface MarketHeaderBarProps {
   readonly stoneFormat: MarketStoneFormat;
   readonly onToggleStoneFormat: () => void;
   readonly claimBoxCount?: number;
+  readonly claimBoxOpen?: boolean;
   readonly canClaimHere?: boolean;
   readonly onClaimBox?: () => void;
+  readonly onToggleClaimBox?: () => void;
   readonly busyCmd?: boolean;
   readonly lang: UiLang;
 }
@@ -52,8 +54,10 @@ export function MarketHeaderBar({
   stoneFormat,
   onToggleStoneFormat,
   claimBoxCount = 0,
+  claimBoxOpen = false,
   canClaimHere = false,
   onClaimBox,
+  onToggleClaimBox,
   busyCmd = false,
   lang,
 }: MarketHeaderBarProps) {
@@ -231,16 +235,26 @@ export function MarketHeaderBar({
             : trMarket(lang, "Fmt: Graded", "Kiểu: Phẩm cấp", "格式: 品阶")}
         </button>
 
-        {claimBoxCount > 0 && onClaimBox !== undefined && (
+        {claimBoxCount > 0 && (onToggleClaimBox !== undefined || onClaimBox !== undefined) && (
           <button
             type="button"
             className="ttd-wood-btn"
-            disabled={busyCmd || !canClaimHere}
+            aria-expanded={onToggleClaimBox !== undefined ? claimBoxOpen : undefined}
+            disabled={onToggleClaimBox === undefined && (busyCmd || !canClaimHere)}
             data-testid="btn-market-header-claim"
-            style={{ minHeight: 30, fontSize: "var(--ttd-text-small)" }}
-            onClick={onClaimBox}
+            style={{
+              minHeight: 30,
+              fontSize: "var(--ttd-text-small)",
+              borderColor: claimBoxOpen ? "var(--ttd-brass-bright)" : undefined,
+            }}
+            onClick={onToggleClaimBox ?? onClaimBox}
           >
-            {trMarket(lang, `Claim (${claimBoxCount})`, `Nhận (${claimBoxCount})`, `领取 (${claimBoxCount})`)}
+            {trMarket(
+              lang,
+              `Claim Box (${claimBoxCount})`,
+              `Hòm Lưu (${claimBoxCount})`,
+              `拍品箱 (${claimBoxCount})`,
+            )}
           </button>
         )}
       </div>

@@ -28,6 +28,13 @@ import {
 } from "../../../render/dao_do/medallion_atlas.js";
 import { parseEdgeStyles, type EdgeStyleMap } from "../../../render/dao_do/way_graph.js";
 import {
+  parseMasteryExtras,
+  parseNotRunEffects,
+  parseSideTreeRespecCosts,
+  parseWayExtras,
+  type DaoCatalogExtras,
+} from "./dao_catalog_extras.js";
+import {
   borrowSharedClient,
   ensureSharedGameDataLoaded,
   ensureSharedWorldLoaded,
@@ -40,10 +47,14 @@ export interface MasteryOptionMeta {
   readonly name: string;
   readonly desc: string;
   readonly effect: string;
+  readonly clusterAmpPct?: number;
+  readonly mods?: readonly DaoNodeMetaModEntry[];
 }
 
 export interface MasteryGroupMeta {
   readonly id: string;
+  readonly name?: string;
+  readonly accent?: string;
   readonly options: readonly MasteryOptionMeta[];
 }
 
@@ -92,6 +103,7 @@ export interface DaoUiCatalogs {
   readonly sideTrees: readonly SideTreeCatalogEntry[];
   readonly nodeMetaById: Map<number, DaoNodeMetaEntry>;
   readonly capabilitiesById: Map<number, { readonly name: string; readonly desc: string }>;
+  readonly extras?: DaoCatalogExtras;
 }
 
 export interface DaoBootstrapBundle {
@@ -142,15 +154,31 @@ function parseMasteryGroups(rawText: string): readonly MasteryGroupMeta[] {
         if (typeof item !== "object" || item === null) continue;
         const rec = item as Record<string, unknown>;
         if (typeof rec["id"] !== "string") continue;
+        const rawMods = Array.isArray(rec["mods"]) ? rec["mods"] : [];
+        const mods: DaoNodeMetaModEntry[] = [];
+        for (const m of rawMods) {
+          if (typeof m !== "object" || m === null) continue;
+          const mr = m as Record<string, unknown>;
+          if (typeof mr["stat"] !== "string" || typeof mr["value"] !== "number") continue;
+          const sc = Array.isArray(mr["scope"]) ? mr["scope"].filter((s): s is string => typeof s === "string") : [];
+          mods.push(sc.length > 0 ? { stat: mr["stat"], value: mr["value"], scope: sc } : { stat: mr["stat"], value: mr["value"] });
+        }
         opts.push({
           id: rec["id"],
           name: typeof rec["name"] === "string" ? rec["name"] : rec["id"],
           desc: typeof rec["desc"] === "string" ? rec["desc"] : "",
           effect: typeof rec["effect"] === "string" ? rec["effect"] : "",
+          ...(typeof rec["cluster_amp_pct"] === "number" && rec["cluster_amp_pct"] > 0 ? { clusterAmpPct: rec["cluster_amp_pct"] } : {}),
+          ...(mods.length > 0 ? { mods } : {}),
         });
       }
     }
-    out.push({ id: gid, options: opts });
+    out.push({
+      id: gid,
+      ...(typeof gVal["name"] === "string" && gVal["name"].trim().length > 0 ? { name: gVal["name"].trim() } : {}),
+      ...(typeof gVal["accent"] === "string" && gVal["accent"].trim().length > 0 ? { accent: gVal["accent"].trim() } : {}),
+      options: opts,
+    });
   }
   out.sort((a, b) => a.id.localeCompare(b.id));
   return out;
@@ -312,31 +340,28 @@ export async function bootstrapDaoSession(
   const haloCatalog = parseHaloCatalog(
     JSON.parse(await fetchJsonText(HALOS_JSON_URL).catch(() => "{}")) as unknown,
   );
-  const masteryGroups = parseMasteryGroups(
-    await fetchJsonText("/assets/data/dao_do_masteries.json"),
-  );
+  const masteryRaw = await fetchJsonText("/assets/data/dao_do_masteries.json");
+  const masteryGroups = parseMasteryGroups(masteryRaw);
+  const masteryMeta = parseMasteryExtras(masteryRaw);
   const masteryGroupById = new Map<string, MasteryGroupMeta>();
   for (const g of masteryGroups) masteryGroupById.set(g.id, g);
-  const sideTrees = parseSideTreeCatalog(
-    await fetchJsonText("/assets/data/dao_do_side_trees.json"),
-  );
+  const sideTreeRaw = await fetchJsonText("/assets/data/dao_do_side_trees.json");
+  const sideTrees = parseSideTreeCatalog(sideTreeRaw);
+  const sideTreeMeta = parseSideTreeRespecCosts(sideTreeRaw);
   const nodeMetaById = parseNodeMeta(await fetchJsonText("/assets/data/dao_do_map.json"));
-  const ways = parseWayCatalog(await fetchJsonText("/assets/data/dao.json"));
+  const notRunEffects = parseNotRunEffects(await fetchJsonText("/assets/data/combat_effects.json").catch(() => "{}"));
+  const waysRaw = await fetchJsonText("/assets/data/dao.json");
+  const ways = parseWayCatalog(waysRaw);
+  const wayExtrasById = parseWayExtras(waysRaw, notRunEffects);
+  const extras: DaoCatalogExtras = { wayExtrasById, masteryMeta, sideTreeMeta, notRunEffects };
 
   onStatus("Fetching 8,066-node DaoDoTopology...");
   const topology = await fetchDaoTopology(client);
   const state = await fetchDaoState(client, personId);
 
   const catalogs: DaoUiCatalogs = {
-    edgeStyles,
-    iconsCatalog,
-    haloCatalog,
-    masteryGroups,
-    masteryGroupById,
-    ways,
-    sideTrees,
-    nodeMetaById,
-    capabilitiesById,
+    edgeStyles, iconsCatalog, haloCatalog, masteryGroups, masteryGroupById,
+    ways, sideTrees, nodeMetaById, capabilitiesById, extras,
   };
 
   return { client, topology, state, catalogs };

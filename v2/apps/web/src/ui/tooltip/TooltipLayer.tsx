@@ -8,18 +8,21 @@
  * attaches `<BreakdownTable>` when present, and supports safe-triangle pointer transit.
  */
 
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import type { TooltipView } from "@ttd/bridge-types";
 import { parseMarkup, type L10nStore, type MarkupNode } from "../../l10n/index.js";
 import { useDocumentColorblind } from "../components/asset_resolvers.js";
-import { InlineSymbol, resolveEntityInlineIcon } from "../components/InlineSymbol.js";
-import { isImeComposingEvent } from "../input/input_guards.js";
+import { resolveEntityInlineIcon } from "../components/InlineSymbol.js";
+import type { UiLang } from "../components/panel_styles.js";
 import { BreakdownTable } from "./BreakdownTable.js";
+import { TooltipItemCardBody } from "./TooltipItemCardBody.js";
+import { resolveTooltipItemCard } from "./tooltip_item_card.js";
 import {
   TOOLTIP_BADGE_STYLE, TOOLTIP_HEADER_BAR_STYLE, TOOLTIP_HINT_FOOTER_STYLE,
   TOOLTIP_ICON_PLAQUE_STYLE, TOOLTIP_SUBTITLE_STYLE, TOOLTIP_TITLE_STYLE,
-  TooltipLockRing, TooltipWikiArrow, localizedTipLabel, splitLeadingWord,
+  TooltipLockRing, localizedTipLabel, renderTooltipMarkupNodes,
 } from "./TooltipLockRing.js";
 import {
   MOUSE_BUTTON_LEFT,
@@ -61,83 +64,11 @@ const CARD_STYLE: CSSProperties = {
 };
 
 function renderMarkupNodes(
-  nodes: readonly MarkupNode[],
-  levelIdx: number,
-  currentKey: string,
-  isWikiLevel: boolean,
-  colorblind: boolean,
-  onWordHover: (level: number, word: string) => void,
-  onPressWord: (level: number, key: string, keyboard: boolean) => void,
-  pathPrefix: string,
-  l10n?: L10nStore,
+  nodes: readonly MarkupNode[], levelIdx: number, currentKey: string, isWikiLevel: boolean,
+  colorblind: boolean, onWordHover: (level: number, word: string) => void,
+  onPressWord: (level: number, key: string, keyboard: boolean) => void, pathPrefix: string, l10n?: L10nStore,
 ): ReactNode[] {
-  const curNorm = currentKey.trim().toLowerCase();
-  return nodes.map((node, i) => {
-    const reactKey = `${pathPrefix}-${i}`;
-    if (node.kind === "text") {
-      return <span key={reactKey}>{node.text}</span>;
-    }
-    if (node.kind === "symbol") {
-      return <InlineSymbol key={reactKey} id={node.src ?? node.id} size={14} gapRight={2} colorblind={colorblind} />;
-    }
-    if (node.kind === "italic") {
-      return (
-        <em key={reactKey}>
-          {renderMarkupNodes(node.children, levelIdx, currentKey, isWikiLevel, colorblind, onWordHover, onPressWord, reactKey, l10n)}
-        </em>
-      );
-    }
-    if (curNorm.length > 0 && node.key.trim().toLowerCase() === curNorm) {
-      return <span key={reactKey}>{node.shown}</span>;
-    }
-    const linkIcon = resolveEntityInlineIcon(node.key, colorblind);
-    const [firstWord, restLabel] = linkIcon !== null ? splitLeadingWord(node.shown) : [node.shown, ""];
-    return (
-      <button
-        key={reactKey}
-        type="button"
-        className="ttd-tooltip-link"
-        data-tooltip-word={node.key}
-        data-testid={`tooltip-link-${levelIdx}-${node.key}`}
-        aria-label={`${node.shown} — ${isWikiLevel ? localizedTipLabel(l10n, "ui.tooltip.opens_in_wiki", "Opens in Wiki", "Mở trong Bách khoa", "在百科中打开") : localizedTipLabel(l10n, "ui.tooltip.inspect_details", "Inspect details", "Xem chi tiết", "查看详情")}`}
-        onMouseEnter={() => onWordHover(levelIdx, node.key)}
-        onMouseLeave={() => onWordHover(levelIdx, "")}
-        onClick={(ev) => {
-          ev.stopPropagation();
-          onPressWord(levelIdx, node.key, false);
-        }}
-        onKeyDown={(ev) => {
-          if (isImeComposingEvent(ev.nativeEvent)) return;
-          if (ev.key === "Enter" || ev.key === "q" || ev.key === "Q" || ev.key === "F2") {
-            ev.preventDefault();
-            ev.stopPropagation();
-            onPressWord(levelIdx, node.key, true);
-          }
-        }}
-      >
-        {linkIcon !== null ? (
-          <>
-            <span style={{ whiteSpace: "nowrap" }}>
-              <img
-                src={linkIcon}
-                alt=""
-                aria-hidden="true"
-                width={14}
-                height={14}
-                decoding="sync"
-                style={{ display: "inline-block", width: 14, height: 14, verticalAlign: "-0.15em", marginRight: 3, objectFit: "contain" }}
-              />
-              {firstWord}
-            </span>
-            {restLabel}
-          </>
-        ) : (
-          node.shown
-        )}
-        {isWikiLevel && <TooltipWikiArrow />}
-      </button>
-    );
-  });
+  return renderTooltipMarkupNodes(nodes, levelIdx, currentKey, isWikiLevel, colorblind, onWordHover, onPressWord, pathPrefix, l10n);
 }
 
 /** Renders the active stacked tooltip chain inside a top-layer popover portaled to `document.body`. */
@@ -353,13 +284,19 @@ export function TooltipLayer({
     }
   }, [isOpen, version]);
 
-  const cardPositions: Array<{ readonly left: number; readonly top: number; readonly height: number }> = [];
+  const ITEM_CARD_TOOLTIP_WIDTH = 348;
+  const rawLocaleForCards = l10n?.activeLocale();
+  const cardLangForPos: UiLang = rawLocaleForCards === "vi" || rawLocaleForCards === "zh_CN" ? rawLocaleForCards : "en";
+  const cardPositions: Array<{ readonly left: number; readonly top: number; readonly height: number; readonly width: number }> = [];
   if (isOpen) {
     for (let i = 0; i < levels.length; i += 1) {
+      const lv = levels[i];
+      const isItemCard = lv !== undefined && !isPendingLoadingView(lv.content) && resolveTooltipItemCard(lv.content, cardLangForPos) !== null;
+      const w = isItemCard ? ITEM_CARD_TOOLTIP_WIDTH : CARD_WIDTH;
       const parentPos = i > 0 ? (cardPositions[i - 1] ?? null) : null;
       const h = measuredHeights[i] ?? CARD_EST_HEIGHT;
-      const pos = computeCardPosition(anchor, i, h, parentPos, avoidRects, cardPositions);
-      cardPositions.push({ left: pos.left, top: pos.top, height: h });
+      const pos = computeCardPosition(anchor, i, h, parentPos, avoidRects, cardPositions, w);
+      cardPositions.push({ left: pos.left, top: pos.top, height: h, width: w });
     }
   }
 
@@ -375,6 +312,9 @@ export function TooltipLayer({
         const headerIcon = resolveEntityInlineIcon(view.key, colorblind);
         const pending = isPendingLoadingView(view);
         const loadingTimedOut = pending && timedOutKeys.has(level.key);
+        const rawLoc = l10n?.activeLocale();
+        const itemCardLang: UiLang = rawLoc === "vi" || rawLoc === "zh_CN" ? rawLoc : "en";
+        const itemCardPayload = !pending ? resolveTooltipItemCard(view, itemCardLang) : null;
         const displayTitle = formatTooltipTitle(view, pending, l10n);
         const displaySubtitle = loadingTimedOut
           ? localizedTipLabel(l10n, "ui.tooltip.unavailable", "Details unavailable", "Chưa có chi tiết", "暂无详情")
@@ -417,8 +357,10 @@ export function TooltipLayer({
             data-tooltip-key={view.key}
             data-locked={level.locked ? "true" : "false"}
             data-interactive={hasInteractiveContent ? "true" : "false"}
+            data-item-card={itemCardPayload !== null ? "true" : undefined}
             style={{
               ...CARD_STYLE,
+              ...(itemCardPayload !== null ? { width: 348 } : {}),
               left: pos.left,
               top: pos.top,
               maxHeight: `calc(100vh - ${TOP_BAR_SAFE_Y + EDGE_MARGIN}px)`,
@@ -442,6 +384,23 @@ export function TooltipLayer({
             {level.locked && (
               <span className="ttd-kit-tooltip-pin" aria-hidden="true" data-testid={`tooltip-pin-${idx}`} />
             )}
+            {itemCardPayload !== null ? (
+              <TooltipItemCardBody
+                view={view}
+                payload={itemCardPayload}
+                chain={chain}
+                levelIdx={idx}
+                isTop={idx === levels.length - 1}
+                locked={level.locked}
+                wikiLevel={wikiLevel}
+                colorblind={colorblind}
+                reducedMotion={reducedMotion}
+                {...(l10n !== undefined ? { l10n } : {})}
+                onCloseTop={onCloseTop}
+                onOpenWiki={onOpenWiki}
+              />
+            ) : (
+              <>
             <div style={TOOLTIP_HEADER_BAR_STYLE} data-testid={`tooltip-header-${idx}`}>
               <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
                 {headerIcon !== null && (
@@ -534,6 +493,8 @@ export function TooltipLayer({
                   {localizedTipLabel(l10n, "ui.tooltip.open_in_wiki", "Wiki", "Bách khoa", "百科")}
                 </button>
               </div>
+            )}
+              </>
             )}
           </article>
         );

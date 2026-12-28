@@ -198,6 +198,12 @@ fn host_with_player(seed: u64, realm: i64) -> Result<(SimHost, Arc<GameData>), S
             wake_on_event: true,
             wake_on_season_cap: true,
             max_seasons: 4,
+            wake_quest_deadline: None,
+            wake_heart_demon: None,
+            wake_watched_auction: None,
+            wake_upkeep_shortfall: None,
+            wake_open_secret_realm: None,
+            wake_ripe_herb: None,
         },
     );
     Ok((host, g))
@@ -1043,6 +1049,8 @@ fn rc19_5a_09_story_mercy_and_quest_acks_emit_clean_localized_messages() -> Res 
         Command::ResolveEventChoice {
             event_id: "ev_a7h_201".to_owned(),
             choice_id: first_choice,
+            use_check_talisman: None,
+            prep_preset: None,
         },
         "en",
     ));

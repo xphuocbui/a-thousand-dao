@@ -3,20 +3,4 @@
 /**
  * Nearby barter counterparty summary row.
  */
-export type BarterPeerDto = { 
-/**
- * Counterparty person ID.
- */
-person_id: string, 
-/**
- * Counterparty display name.
- */
-name: string, 
-/**
- * Counterparty age in years.
- */
-age: number, 
-/**
- * Counterparty realm index (`0..=4`).
- */
-realm_index: number, };
+export type BarterPeerDto = { person_id: string, name: string, age: number, realm_index: number, };

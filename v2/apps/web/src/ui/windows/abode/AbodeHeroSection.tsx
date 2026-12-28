@@ -48,9 +48,14 @@ export function AbodeHeroSection({
   onJumpSection,
 }: AbodeHeroSectionProps) {
   const builtWorksCount = data.works.filter((w) => w.built).length;
-  const slotCap = Math.max(builtWorksCount, Math.max(2, data.abode_grade * 2));
+  const slotCap = typeof data.slot_cap === "number" && Number.isFinite(data.slot_cap) && data.slot_cap > 0
+    ? Math.max(builtWorksCount, Math.trunc(data.slot_cap))
+    : Math.max(builtWorksCount, Math.max(2, data.abode_grade * 2));
+  const isHere = data.here !== false;
   const qiPct = Math.max(0, Math.min(100, (data.qi_density / 4.0) * 100));
   const gradeIdx = Math.max(0, Math.min(4, Math.trunc(data.abode_grade) - 1));
+  const hasLiveUpkeepLt = typeof data.upkeep_lt === "number" && Number.isFinite(data.upkeep_lt);
+  const upkeepLtVal = hasLiveUpkeepLt ? Math.max(0, Math.round(data.upkeep_lt ?? 0)) : null;
   const upkeepSharePct = data.has_abode
     ? ((ABODE_UPKEEP_FRAC_BY_GRADE[gradeIdx] ?? 0.0005) * 100).toFixed(2)
     : "0";
@@ -97,9 +102,9 @@ export function AbodeHeroSection({
       uiText(lang, "Purse & Seasonal Upkeep", "Linh Thạch & Phí Duy Trì", "灵石与季度租金"),
       uiText(
         lang,
-        `Balance: ${data.player_balance} LT. Base upkeep rate: ~${upkeepSharePct}% of realm budget per season (reduced by Earth root). Overdue seasons: ${data.unpaid_seasons}.`,
-        `Số dư: ${data.player_balance} LT. Phí duy trì cơ bản: ~${upkeepSharePct}% ngân sách cảnh giới/quý. Quý nợ: ${data.unpaid_seasons}.`,
-        `余额：${data.player_balance} 灵石。基础维护约占境界预算 ${upkeepSharePct}%/季（受土灵根减免）。欠费：${data.unpaid_seasons} 季。`,
+        `Balance: ${data.player_balance} LT. ${upkeepLtVal !== null ? `Seasonal upkeep: ${upkeepLtVal} LT/season.` : `Base upkeep rate: ~${upkeepSharePct}% of realm budget per season (reduced by Earth root).`} Overdue seasons: ${data.unpaid_seasons}.`,
+        `Số dư: ${data.player_balance} LT. ${upkeepLtVal !== null ? `Phí duy trì: ${upkeepLtVal} LT/quý.` : `Phí duy trì cơ bản: ~${upkeepSharePct}% ngân sách cảnh giới/quý.`} Quý nợ: ${data.unpaid_seasons}.`,
+        `余额：${data.player_balance} 灵石。${upkeepLtVal !== null ? `季度维护：${upkeepLtVal} 灵石/季。` : `基础维护约占境界预算 ${upkeepSharePct}%/季（受土灵根减免）。`} 欠费：${data.unpaid_seasons} 季。`,
       ),
     ),
   });
@@ -142,17 +147,22 @@ export function AbodeHeroSection({
           <div
             className="ttd-abode-here-pill"
             data-testid="abode-here-badge"
+            data-here={isHere ? "true" : "false"}
             {...createTooltipTriggerProps({
               entityKey: "ui:abode:here",
               inlineFallback: buildInlineTooltip(
                 "ui:abode:here",
-                uiText(lang, "Current Residence", "Vị Trí Hiện Tại", "当前所在"),
-                uiText(lang, `Your abode rests at ${data.place_name}.`, `Động phủ tọa lạc tại ${data.place_name}.`, `洞府位于${data.place_name}。`),
+                isHere
+                  ? uiText(lang, "Current Residence", "Vị Trí Hiện Tại", "当前所在")
+                  : uiText(lang, "Away from Abode", "Đang Ở Xa Phủ", "离府在外"),
+                isHere
+                  ? uiText(lang, `Your abode rests at ${data.place_name}.`, `Động phủ tọa lạc tại ${data.place_name}.`, `洞府位于${data.place_name}。`)
+                  : uiText(lang, `You are currently away from ${data.place_name}.`, `Bạn hiện không có mặt tại ${data.place_name}.`, `你当前不在${data.place_name}。`),
               ),
             })}
           >
-            <img src={ABODE_CHECK_OK_URL} alt="" aria-hidden="true" width={14} height={14} decoding="sync" />
-            <span>{uiText(lang, "You are here", "Đang tại đây", "身处此处")}</span>
+            {isHere && <img src={ABODE_CHECK_OK_URL} alt="" aria-hidden="true" width={14} height={14} decoding="sync" />}
+            <span>{isHere ? uiText(lang, "You are here", "Đang tại đây", "身处此处") : uiText(lang, "Away", "Đang ở xa", "在外")}</span>
           </div>
 
           <div className="ttd-abode-hero-plaque">
@@ -224,12 +234,14 @@ export function AbodeHeroSection({
               </strong>
               <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
                 {data.has_abode
-                  ? uiText(
-                      lang,
-                      `Upkeep: ~${upkeepSharePct}%/season`,
-                      `Phí: ~${upkeepSharePct}%/quý`,
-                      `维护约 ${upkeepSharePct}%/季`,
-                    )
+                  ? upkeepLtVal !== null
+                    ? uiText(lang, `Upkeep: ${upkeepLtVal} LT/season`, `Phí: ${upkeepLtVal} LT/quý`, `维护 ${upkeepLtVal} 灵石/季`)
+                    : uiText(
+                        lang,
+                        `Upkeep: ~${upkeepSharePct}%/season`,
+                        `Phí: ~${upkeepSharePct}%/quý`,
+                        `维护约 ${upkeepSharePct}%/季`,
+                      )
                   : uiText(lang, "No upkeep yet", "Chưa có phí", "暂无维护费")}
               </span>
             </div>

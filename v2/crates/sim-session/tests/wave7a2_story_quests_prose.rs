@@ -224,6 +224,8 @@ fn full_story_library_and_resolve_event_choice_mutates_world_and_chains_stage()
         Command::ResolveEventChoice {
             event_id: "st_lang_dao_1".to_owned(),
             choice_id: "0".to_owned(),
+            use_check_talisman: None,
+            prep_preset: None,
         },
         "vi",
     )?;
@@ -556,7 +558,18 @@ fn quests_interactions_dialogue_bilingual_succession_and_wiki_views()
         &mut host,
         Command::SucceedLife {
             heir_id: Some("p3".to_owned()),
-        },
+            inherit_abode: None,
+            reattune_abode: None,
+            priority_item_ids: None,
+            extra_perks: None,
+            rebirth_name: None,
+            rebirth_gender: None,
+            rebirth_birth_mode: None,
+            rebirth_origin_id: None,
+            rebirth_custom_talents: None,
+            rebirth_custom_purities: None,
+            rebirth_custom_variants: None,
+},
         "en",
     )?;
     assert!(matches!(succ_rep, Reply::ActionAck { .. }));

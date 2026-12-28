@@ -142,6 +142,9 @@ export interface DaoDoStageOverlaysProps {
   readonly benchProgress: number;
   readonly benchResult: DaoBenchmarkResult | null;
   readonly onRunCommand: (cmd: DaoCommandPayload, refreshWay?: boolean) => Promise<boolean>;
+  readonly onStageMastery?: (clusterId: number, masteryId: string | null) => void;
+  readonly stagedMasteryId?: string | null;
+  readonly respecPills?: number;
   readonly onCloseMastery: () => void;
   readonly onPickSeedElement: (elem: string) => void;
   readonly onCloseSeeds: () => void;
@@ -167,6 +170,9 @@ export function DaoDoStageOverlays({
   benchProgress,
   benchResult,
   onRunCommand,
+  onStageMastery,
+  stagedMasteryId = null,
+  respecPills = 0,
   onCloseMastery,
   onPickSeedElement,
   onCloseSeeds,
@@ -183,13 +189,21 @@ export function DaoDoStageOverlays({
           catalogs={bundle.catalogs}
           slot={selectedMasterySlot}
           allMasteries={daoState?.masteries ?? []}
+          totalPoints={daoState?.budget.total ?? 0}
+          stagedMasteryId={stagedMasteryId}
+          respecPills={respecPills}
           busy={busy}
           readOnly={readOnly}
+          {...(onStageMastery ? { onStageMastery } : {})}
           onApply={(cid, mid) =>
             void onRunCommand({ kind: "dao_apply_mastery", cluster_id: cid, mastery_id: mid })
           }
-          onUnallocate={(cid) =>
-            void onRunCommand({ kind: "dao_unallocate_mastery", cluster_id: cid })
+          onUnallocate={(cid, payWithPill) =>
+            void onRunCommand({
+              kind: "dao_unallocate_mastery",
+              cluster_id: cid,
+              pay_with_pill: payWithPill ?? false,
+            })
           }
           onClose={onCloseMastery}
         />
@@ -231,6 +245,7 @@ export interface DaoDoTabPanelsProps {
   readonly glimpseModalSlot: number | null;
   readonly hasPendingGlimpse: boolean;
   readonly payWithPill: boolean;
+  readonly respecPills?: number;
   readonly busy: boolean;
   readonly readOnly: boolean;
   readonly onLoadWay: (wayId: string) => void;
@@ -239,6 +254,7 @@ export interface DaoDoTabPanelsProps {
   readonly onCloseGlimpseModal: () => void;
   readonly onRunCommand: (cmd: DaoCommandPayload, refreshWay?: boolean) => Promise<boolean>;
   readonly onTogglePill: (val: boolean) => void;
+  readonly onSubTabPlanChange?: (count: number, lines: readonly string[]) => void;
 }
 
 /** Way sidebar, Way Glimpse modal, and Side-Trees full overlay panel. */
@@ -252,6 +268,7 @@ export function DaoDoTabPanels({
   glimpseModalSlot,
   hasPendingGlimpse,
   payWithPill,
+  respecPills = 0,
   busy,
   readOnly,
   onLoadWay,
@@ -260,31 +277,53 @@ export function DaoDoTabPanels({
   onCloseGlimpseModal,
   onRunCommand,
   onTogglePill,
+  onSubTabPlanChange,
 }: DaoDoTabPanelsProps) {
   if (daoState === null || bundle === null) return null;
+  const extras = bundle.catalogs.extras;
+  const setFocusCategory = (cat: string) =>
+    void onRunCommand({
+      kind: "world_misc_op",
+      op: "set_dao_focus_category",
+      target_id: cat,
+      aux_id: null,
+      flag: null,
+    });
+  const rerollWithFocus = (focusCat?: string) => {
+    const clean = (focusCat ?? "").trim();
+    const run = () => void onRunCommand({ kind: "way_glimpse", slot_index: 0 }, true);
+    if (clean.length > 0 && clean !== (daoState.dao_focus_category ?? "")) {
+      void onRunCommand({
+        kind: "world_misc_op",
+        op: "set_dao_focus_category",
+        target_id: clean,
+        aux_id: null,
+        flag: null,
+      }).then(run);
+    } else {
+      run();
+    }
+  };
   return (
     <>
       {activeTab === "the_way" && (
         <WayPanel
           state={daoState}
           waysCatalog={bundle.catalogs.ways}
+          {...(extras ? { wayExtrasById: extras.wayExtrasById, respecCostsByRealm: extras.sideTreeMeta.respecCostLtByRealm } : {})}
           activeWay={activeWay}
           selectedWayNode={selectedWayNode}
           payWithPill={payWithPill}
+          respecPills={respecPills}
           busy={busy}
           readOnly={readOnly}
           hasPendingGlimpse={hasPendingGlimpse}
           onSelectWay={onLoadWay}
-          onGlimpse={(slot) => void onRunCommand({ kind: "way_glimpse", slot_index: slot }, true)}
-          onSetFocusCategory={(cat) =>
-            void onRunCommand({
-              kind: "world_misc_op",
-              op: "set_dao_focus_category",
-              target_id: cat,
-              aux_id: null,
-              flag: null,
-            })
-          }
+          onGlimpse={(slot, focusCat) => {
+            if (hasPendingGlimpse) rerollWithFocus(focusCat);
+            else void onRunCommand({ kind: "way_glimpse", slot_index: slot }, true);
+          }}
+          onSetFocusCategory={setFocusCategory}
           onConfirmUnlock={(wid, startId) => onConfirmUnlock(wid, startId)}
           onDeclineGlimpse={() =>
             void onRunCommand({ kind: "way_apply", way_id: "decline", node_id: 0 }, true)
@@ -293,13 +332,22 @@ export function DaoDoTabPanels({
           onApplyNode={(wid, nid) =>
             void onRunCommand({ kind: "way_apply", way_id: wid, node_id: nid }, true)
           }
-          onUnallocateNode={(wid, nid) =>
+          onApplyRoute={(wid, nids) => {
+            void (async () => {
+              for (const nid of nids) {
+                const ok = await onRunCommand({ kind: "way_apply", way_id: wid, node_id: nid }, true);
+                if (!ok) break;
+              }
+            })();
+          }}
+          onUnallocateNode={(wid, nid, usePill) =>
             void onRunCommand(
-              { kind: "way_unallocate", way_id: wid, node_id: nid, pay_with_pill: payWithPill },
+              { kind: "way_unallocate", way_id: wid, node_id: nid, pay_with_pill: usePill ?? payWithPill },
               true,
             )
           }
           onTogglePill={onTogglePill}
+          {...(onSubTabPlanChange ? { onPlanCountChange: onSubTabPlanChange } : {})}
         />
       )}
 
@@ -307,20 +355,25 @@ export function DaoDoTabPanels({
         <WayGlimpseModal
           offers={resolvePendingGlimpseOffers(daoState, bundle.catalogs.ways)}
           waysCatalog={bundle.catalogs.ways}
+          {...(extras ? { wayExtrasById: extras.wayExtrasById } : {})}
           activeWay={activeWay}
           initialSlot={glimpseModalSlot}
           unspentPoints={daoState.budget.unspent}
+          unlockedWayCount={daoState.unlocked_ways.length}
+          hasFifthDaoSlot={daoState.has_fifth_dao_slot ?? null}
+          avatarWayId={daoState.avatar_way_id ?? null}
+          isAvatarGlimpse={daoState.is_avatar_glimpse ?? null}
+          focusCategory={daoState.dao_focus_category ?? ""}
           busy={busy}
           readOnly={readOnly}
           hasPendingGlimpse={hasPendingGlimpse}
           rerollsUsed={daoState.pending_glimpse_rerolls_used}
           pinnedWayId={daoState.pending_glimpse_way_id ?? null}
+          onSetFocusCategory={setFocusCategory}
           onCommitGlimpse={(slot) =>
             void onRunCommand({ kind: "way_glimpse", slot_index: slot }, true)
           }
-          onRerollGlimpse={() =>
-            void onRunCommand({ kind: "way_glimpse", slot_index: 0 }, true)
-          }
+          onRerollGlimpse={(focusCat) => rerollWithFocus(focusCat)}
           onConfirmUnlock={(wid, startId) => onConfirmUnlock(wid, startId)}
           onDeclineGlimpse={() =>
             void onRunCommand({ kind: "way_apply", way_id: "decline", node_id: 0 }, true)
@@ -334,21 +387,32 @@ export function DaoDoTabPanels({
         <SideTreePanel
           state={daoState}
           catalog={bundle.catalogs.sideTrees}
+          {...(extras ? { respecCostsByRealm: extras.sideTreeMeta.respecCostLtByRealm } : {})}
           payWithPill={payWithPill}
+          respecPills={respecPills}
           busy={busy}
           readOnly={readOnly}
           onApply={(tid, nid) =>
             void onRunCommand({ kind: "side_tree_apply", tree_id: tid, node_id: nid })
           }
-          onUnallocate={(tid, nid) =>
+          onApplyBatch={(tid, nids) => {
+            void (async () => {
+              for (const nid of nids) {
+                const ok = await onRunCommand({ kind: "side_tree_apply", tree_id: tid, node_id: nid });
+                if (!ok) break;
+              }
+            })();
+          }}
+          onUnallocate={(tid, nid, usePill) =>
             void onRunCommand({
               kind: "side_tree_unallocate",
               tree_id: tid,
               node_id: nid,
-              pay_with_pill: payWithPill,
+              pay_with_pill: usePill ?? payWithPill,
             })
           }
           onTogglePill={onTogglePill}
+          {...(onSubTabPlanChange ? { onPlanCountChange: onSubTabPlanChange } : {})}
         />
       )}
     </>

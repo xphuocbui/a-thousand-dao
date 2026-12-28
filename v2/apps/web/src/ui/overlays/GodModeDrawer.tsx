@@ -1,15 +1,17 @@
 /**
- * Auto-registered `god_mode` non-modal `340px` docked rosewood drawer (`V19` GM-01..GM-04).
+ * Auto-registered `god_mode` non-modal `340px` docked rosewood drawer (`V19` GM-01..GM-04, Wave 25E Parity).
  *
- * Replaces the `560px` full-screen dimming modal (`mad=91.12`) with v1's non-modal
- * `340px` docked dark rosewood side drawer anchored flush beside the right rail
- * (`top: var(--ttd-topbar-bottom)`, `right: calc(var(--ttd-rail-width, 222px) + 12px)`,
- * ZERO backdrop dimming!), 6 dark-wood tabs (`Sculpt`, `Weave`, `World`, `Incarnate`,
- * `Ripples`, `Rules & Forge`), `Target Cultivator` portrait card, rosewood accordions,
- * neutral disabled buttons, and pinned `Rollback Last Decree` + `ReplyStrip` footer.
+ * - Registered as non-blocking `zLayer: "panel"` (`aria-modal="false"`)
+ * - Header: `Branch Save`, `Sandbox` toggle, `Journal`, Close
+ * - Live interactive `opFlag` toggle for all 4 flag-bearing ops
+ * - Pick-on-Map targeting mode (`npc`, `place`, `province`, `tile_drop`, `sect`) + active banner + footer Cancel
+ * - Full `Incarnate`, `Ripples`, `Rules & Forge`, `Weave` (with Story Seeds), and `Sculpt` tabs
+ * - Cancel-first inline destructive confirmation card with multi-line impact summary
+ * - Preserves `amountText` across tab switches; footer multi-slot Checkpoint Selector (1..3), cooldown countdown,
+ *   and non-truncated Reply Strip with clickable `View` entity link
  */
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { GodModeStateView, WorldSummaryView } from "@ttd/bridge-types";
 import { playGameSfx, playUiCue } from "../../audio/index.js";
 import { useSimSession } from "../hud/use_world_session.js";
@@ -17,14 +19,12 @@ import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
 import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
 import {
   dispatchWindowCommand,
-  formatUserCommandError,
   uiText,
   useWindowLocale,
   useWindowQuery,
   type WindowCommandResult,
 } from "../components/index.js";
 import {
-  GOD_DRAWER_TABS,
   GOD_TABS,
   localizeStorySeedDecree,
   shouldClearGodTargetOnTabSwitch,
@@ -32,34 +32,37 @@ import {
   type GodOpDef,
   type GodTabId,
 } from "./god_mode_catalog.js";
+import {
+  GOD_DOCKED_DRAWER_STYLE,
+  GodModeMapPickBanner,
+  GodModeReplyFooterStrip,
+  GodModeTabsBar,
+  logGodActionResult,
+  resolveOpenSheetPersonId,
+  routeGodAffectedEntity,
+  useGodModeDrawerEffects,
+} from "./god_mode_chrome.js";
+import { GodModeIncarnateTab } from "./god_mode_incarnate_tab.js";
+import { GodModeRipplesTab } from "./god_mode_ripples_tab.js";
 import { GodModeSculptTab } from "./god_mode_sculpt_tab.js";
-import { GodModeRollbackConfirm, GodModeTokenSelect } from "./god_mode_seeds_section.js";
-import { GodModeIncarnateTab, GodModeRipplesTab, GodModeWeaveTab } from "./god_mode_weave_tab.js";
-import { GodModeWorldForgeTab } from "./god_mode_world_forge_tab.js";
+import {
+  GodModeDestructiveConfirmCard,
+  GodModeRollbackConfirm,
+  GodModeTokenSelect,
+} from "./god_mode_seeds_section.js";
+import {
+  computeCheckpointCooldownSec,
+  setGodMapPickMode,
+  useGodSessionSnapshot,
+  type GodMapPickMode,
+} from "./god_mode_state_store.js";
+import { GodModeWeaveTab } from "./god_mode_weave_tab.js";
+import { GodModeWorldForgeTab, type StructuredGodOpPayload } from "./god_mode_world_forge_tab.js";
 
 export const overlay: OverlayMeta = {
   id: "god_mode",
-  zLayer: "modal",
+  zLayer: "panel",
   hotkey: "g",
-};
-
-const DOCKED_DRAWER_STYLE: CSSProperties = {
-  position: "fixed",
-  top: "var(--ttd-topbar-bottom, 72px)",
-  right: "calc(var(--ttd-rail-width, 222px) + 12px)",
-  bottom: 12,
-  width: 340,
-  maxWidth: "calc(100vw - 24px)",
-  zIndex: "var(--ttd-z-god-mode, 70)",
-  borderRadius: 4,
-  border: "2px solid var(--ttd-brass-bright)",
-  backgroundColor: "var(--ttd-lacquer-bg)",
-  boxShadow: "0 12px 32px var(--ttd-shadow)",
-  color: "var(--ttd-gold-text)",
-  display: "flex",
-  flexDirection: "column",
-  overflow: "hidden",
-  pointerEvents: "auto",
 };
 
 function isOpCatalogTab(tab: GodDrawerTabId): tab is GodTabId {
@@ -69,6 +72,7 @@ function isOpCatalogTab(tab: GodDrawerTabId): tab is GodTabId {
 function GodModeDrawer({ subject, onClose }: OverlayProps) {
   const lang = useWindowLocale();
   const { openOverlay } = useSimSession();
+  const godSession = useGodSessionSnapshot();
   const [activeTab, setActiveTab] = useState<GodDrawerTabId>("sculpt");
   const [selectedOpId, setSelectedOpId] = useState<string>(GOD_TABS[0]!.ops[0]!.op);
   const targetInputRef = useRef<HTMLInputElement | null>(null);
@@ -83,6 +87,9 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
   const [opFlag, setOpFlag] = useState<boolean>(false);
   const [pendingConfirmKey, setPendingConfirmKey] = useState<string | null>(null);
   const [armedRollback, setArmedRollback] = useState(false);
+  const [selectedCpSlot, setSelectedCpSlot] = useState<1 | 2 | 3>(1);
+  const [cooldownSec, setCooldownSec] = useState<number>(() => computeCheckpointCooldownSec());
+  const [lastAffectedEntity, setLastAffectedEntity] = useState<string | null>(null);
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
 
@@ -101,38 +108,42 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
   const worldFrontendRef = useRef(worldQuery.data?.frontend ?? null);
   worldFrontendRef.current = worldQuery.data?.frontend ?? null;
 
-  useEffect(() => {
-    const fe = worldFrontendRef.current;
-    if (fe !== null && !fe.observer_drawer_open) {
-      void dispatchWindowCommand({ kind: "update_frontend", frontend: { ...fe, observer_drawer_open: true } });
-    }
-    return () => {
-      const latest = worldFrontendRef.current;
-      if (latest !== null && latest.observer_drawer_open) {
-        void dispatchWindowCommand({ kind: "update_frontend", frontend: { ...latest, observer_drawer_open: false } });
-      }
-    };
-  }, []);
+  useGodModeDrawerEffects({
+    worldFrontendRef,
+    checkpoints: godSession.checkpoints,
+    targetInputRef,
+    secondaryInputRef,
+    onSetTargetId: setTargetId,
+    onSetSecondaryId: setSecondaryId,
+    onClearConfirm: () => setPendingConfirmKey(null),
+    onSetCooldownSec: setCooldownSec,
+  });
 
   useEffect(() => {
-    if (query.data !== null && !query.data.has_divine_checkpoint) {
-      setArmedRollback(false);
-    }
+    if (query.data !== null && !query.data.has_divine_checkpoint) setArmedRollback(false);
   }, [query.data]);
 
-  const runAction = async (fn: () => Promise<WindowCommandResult>, okSfx?: string): Promise<void> => {
-    setBusyCmd(true);
-    setCmdStatus(null);
+  const runAction = async (
+    fn: () => Promise<WindowCommandResult>,
+    okSfx?: string,
+    logMeta?: {
+      readonly op: string;
+      readonly category: "sculpt" | "weave" | "world" | "forge" | "seeds";
+      readonly opLabel: string;
+      readonly targetId?: string | null;
+      readonly secondaryId?: string | null;
+      readonly icon?: string;
+    },
+  ): Promise<void> => {
+    setBusyCmd(true); setCmdStatus(null);
     const res = await fn();
-    setBusyCmd(false);
-    setCmdStatus(res);
-    setPendingConfirmKey(null);
-    setArmedRollback(false);
+    setBusyCmd(false); setCmdStatus(res); setPendingConfirmKey(null); setArmedRollback(false);
     if (res.ok) {
-      if (okSfx !== undefined) playGameSfx(okSfx);
-      else playUiCue("button_click");
-      query.refetch();
-      worldQuery.refetch();
+      if (okSfx !== undefined) playGameSfx(okSfx); else playUiCue("button_click");
+      if (logMeta !== undefined) {
+        setLastAffectedEntity(logGodActionResult(res, worldQuery.data?.year ?? 1200, worldQuery.data?.season ?? 0, logMeta));
+      }
+      query.refetch(); worldQuery.refetch();
     } else {
       playUiCue("refusal");
     }
@@ -153,6 +164,7 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
   const sandboxOn = Boolean(data?.sandbox_enabled);
   const selectedOp = currentTab.ops.find((o) => o.op === selectedOpId) ?? currentTab.ops[0]!;
   const hasEmbodiedPlayer = Boolean(worldQuery.data?.player_id && worldQuery.data.player_id.trim().length > 0);
+  const showGenericInputBar = activeTab === "sculpt" || activeTab === "fate" || activeTab === "world";
 
   const openPickerFor = (field: "target" | "secondary", mode: "companion" | "item" | "material"): void => {
     playUiCue("button_click");
@@ -170,6 +182,38 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
         }
       },
     });
+  };
+
+  const openNpcPickerCallback = (cb: (pid: string) => void): void => {
+    playUiCue("button_click");
+    openOverlay("material_picker", "", {
+      mode: "companion",
+      title: uiText(lang, "Select Cultivator", "Chọn Tu Sĩ", "选择修士"),
+      onSelect: cb,
+    });
+  };
+
+  const handleSyncOpenSheet = (): void => {
+    const pid = resolveOpenSheetPersonId(worldQuery.data?.player_id);
+    if (pid !== null) {
+      setTargetId(pid);
+      if (targetInputRef.current !== null) targetInputRef.current.value = pid;
+      playUiCue("button_click");
+    } else {
+      playUiCue("refusal");
+    }
+  };
+
+  const handleBranchSave = (): void => {
+    const yr = worldQuery.data?.year ?? 1200;
+    const slotId = `branch_y${yr}`;
+    void runAction(() =>
+      dispatchWindowCommand({
+        kind: "save_to_slot",
+        slot_id: slotId,
+        label: uiText(lang, `Divine Branch Y${yr}`, `Nhánh Thiên Đạo N${yr}`, `天道分支 第${yr}年`),
+      }),
+    );
   };
 
   const executeOp = (item: GodOpDef): void => {
@@ -191,6 +235,7 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
             : null
         : null;
     const flagValue: boolean | null = item.flagLabelEn !== undefined ? opFlag : null;
+    const cat = activeTab === "fate" ? "weave" : activeTab === "world" ? "world" : activeTab === "forge" ? "forge" : "sculpt";
     void runAction(
       () =>
         dispatchWindowCommand({
@@ -203,6 +248,25 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
           flag: flagValue,
         }),
       item.op === "trigger_tribulation" ? "tribulation_start" : item.op === "advance_realm" ? "breakthrough" : undefined,
+      { op: item.op, category: cat, opLabel: uiText(lang, item.en, item.vi, item.zh), targetId: liveTarget || null, secondaryId: liveSecondary || null, icon: item.icon },
+    );
+  };
+
+  const handleDispatchStructuredOp = (payload: StructuredGodOpPayload): void => {
+    const opDef = GOD_TABS.flatMap((t) => t.ops).find((o) => o.op === payload.op);
+    void runAction(
+      () => dispatchWindowCommand({
+        kind: "god_mode_op", op: payload.op, target_id: payload.targetId ?? null,
+        secondary_id: payload.secondaryId ?? null, amount: payload.amount ?? null,
+        text: payload.text ?? null, flag: payload.flag ?? null,
+        ...(payload.params ? { params: { ...payload.params } } : {}),
+      }),
+      undefined,
+      {
+        op: payload.op, category: "forge", opLabel: opDef ? uiText(lang, opDef.en, opDef.vi, opDef.zh) : payload.op,
+        targetId: payload.targetId ?? null, secondaryId: payload.secondaryId ?? null,
+        ...(opDef?.icon !== undefined ? { icon: opDef.icon } : {}),
+      },
     );
   };
 
@@ -210,24 +274,59 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
     selectedOp.destructive === true &&
     pendingConfirmKey === `${selectedOp.op}|${readTargetLive()}|${selectedOp.needsSecondary ? readSecondaryLive() : ""}`;
   const isObserverMode = Boolean(worldQuery.data?.observer_mode);
-  const canPickSecondary =
-    selectedOp.needsSecondary === true && selectedOp.secondaryPickerMode !== null;
+  const canPickSecondary = selectedOp.needsSecondary === true && selectedOp.secondaryPickerMode !== null;
+
+  const activeCpSlot = godSession.checkpoints.find((c) => c.slotIndex === selectedCpSlot) ?? null;
+
+  const handleSelectTab = (tabId: GodDrawerTabId): void => {
+    playUiCue("tab_switch");
+    setPendingConfirmKey(null);
+    setArmedRollback(false);
+    setCmdStatus(null);
+    setSecondaryId("");
+    setExtraText("");
+    setTokenPreset("");
+    if (secondaryInputRef.current !== null) secondaryInputRef.current.value = "";
+    if (textInputRef.current !== null) textInputRef.current.value = "";
+    setActiveTab(tabId);
+    if (isOpCatalogTab(tabId)) {
+      const nextCatalog = GOD_TABS.find((gt) => gt.id === tabId);
+      if (shouldClearGodTargetOnTabSwitch(tabId, readTargetLive())) {
+        setTargetId("");
+        if (targetInputRef.current !== null) targetInputRef.current.value = "";
+      }
+      setSelectedOpId(nextCatalog?.ops[0]?.op ?? "");
+      setOpFlag(nextCatalog?.ops[0]?.flagDefault ?? false);
+    }
+  };
+
+  const handleReplyViewEntity = (): void => routeGodAffectedEntity(lastAffectedEntity, openOverlay);
 
   return (
     <aside
-      style={{ ...DOCKED_DRAWER_STYLE, bottom: isObserverMode ? 16 : 132 }}
+      style={{ ...GOD_DOCKED_DRAWER_STYLE, bottom: isObserverMode ? 16 : 132 }}
       data-testid="overlay-god_mode"
       data-drawer-mode="docked"
       role="dialog"
       aria-modal="false"
       aria-label={uiText(lang, "Thiên Đạo Drawer", "Ngăn Thiên Đạo", "天道权能抽屉")}
     >
-      {/* Top Rosewood Action Header (GM-03) */}
-      <div style={{ display: "flex", alignItems: "center", gap: 5, padding: "6px 8px", backgroundColor: "var(--ttd-lacquer-header)", borderBottom: "1px solid var(--ttd-brass-line)", flexShrink: 0 }}>
-        <img src="/assets/icons/ui/seal_thien_dao.png" alt="" width={20} height={20} style={{ flexShrink: 0 }} />
-        <strong style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-body)", color: "var(--ttd-gold-tab)" }}>
+      {/* Top Rosewood Action Header */}
+      <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "6px 8px", backgroundColor: "var(--ttd-lacquer-header)", borderBottom: "1px solid var(--ttd-brass-line)", flexShrink: 0 }}>
+        <img src="/assets/icons/ui/seal_thien_dao.png" alt="" width={18} height={18} style={{ flexShrink: 0 }} />
+        <strong style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-compact)", color: "var(--ttd-gold-tab)" }}>
           {uiText(lang, "Thiên Đạo", "Thiên Đạo", "天道")}
         </strong>
+        <button
+          type="button"
+          className="ttd-wood-btn"
+          disabled={busyCmd}
+          data-testid="btn-god-branch-save"
+          style={{ padding: "2px 6px", fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap", flexShrink: 0 }}
+          onClick={handleBranchSave}
+        >
+          {uiText(lang, "Branch Save", "Lưu Nhánh", "分支存档")}
+        </button>
         <button
           type="button"
           className={`ttd-v1-tab ${sandboxOn ? "ttd-v1-tab-active" : ""}`}
@@ -236,20 +335,13 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
           style={{ minHeight: 24, padding: "2px 6px", fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap", flexShrink: 0 }}
           onClick={() => void runAction(() => dispatchWindowCommand({ kind: "enable_sandbox_mode" }))}
         >
-          <img src="/assets/icons/ui/seal_sandbox.png" alt="" width={13} height={13} />
+          <img src="/assets/icons/ui/seal_sandbox.png" alt="" width={12} height={12} />
           <span>{sandboxOn ? uiText(lang, "Sandbox", "Sandbox", "沙盒") : uiText(lang, "Enable", "Bật", "开启")}</span>
         </button>
-        <button
-          type="button"
-          className="ttd-wood-btn"
-          style={{ padding: "2px 6px", fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap", flexShrink: 0 }}
-          onClick={() => openOverlay("observer_journal")}
-        >
+        <button type="button" className="ttd-wood-btn" style={{ padding: "2px 6px", fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap", flexShrink: 0 }} onClick={() => openOverlay("observer_journal")}>
           {uiText(lang, "Journal", "Nhật ký", "日志")}
         </button>
-        <button type="button" className="ttd-chrome-btn" style={{ flexShrink: 0 }} disabled={busyCmd} onClick={onClose} data-testid="btn-close-god_mode" aria-label={uiText(lang, "Close", "Đóng", "关闭")}>
-          ×
-        </button>
+        <button type="button" className="ttd-chrome-btn" style={{ flexShrink: 0 }} disabled={busyCmd} onClick={onClose} data-testid="btn-close-god_mode" aria-label={uiText(lang, "Close", "Đóng", "关闭")}>×</button>
       </div>
 
       {/* 68px Painted Header Banner */}
@@ -262,60 +354,14 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
         </div>
       </div>
 
-      {/* 6 Dark-Wood Tabs */}
-      <div className="ttd-tab-bar" style={{ padding: "6px 8px 4px", flexShrink: 0 }}>
-        {GOD_DRAWER_TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            aria-pressed={activeTab === t.id}
-            className={`ttd-v1-tab ${activeTab === t.id ? "ttd-v1-tab-active" : ""}`}
-            data-testid={`god-tab-${t.id}`}
-            style={{ minHeight: 24, padding: "2px 6px", fontSize: "var(--ttd-text-xs)" }}
-            onClick={() => {
-              playUiCue("tab_switch");
-              setPendingConfirmKey(null);
-              setArmedRollback(false);
-              setCmdStatus(null);
-              setSecondaryId("");
-              setAmountText("");
-              setExtraText("");
-              setTokenPreset("");
-              if (secondaryInputRef.current !== null) secondaryInputRef.current.value = "";
-              if (amountInputRef.current !== null) amountInputRef.current.value = "";
-              if (textInputRef.current !== null) textInputRef.current.value = "";
-              setActiveTab(t.id);
-              if (isOpCatalogTab(t.id)) {
-                const nextCatalog = GOD_TABS.find((gt) => gt.id === t.id);
-                if (shouldClearGodTargetOnTabSwitch(t.id, readTargetLive())) {
-                  setTargetId("");
-                  if (targetInputRef.current !== null) targetInputRef.current.value = "";
-                }
-                setSelectedOpId(nextCatalog?.ops[0]?.op ?? "");
-                setOpFlag(nextCatalog?.ops[0]?.flagDefault ?? false);
-              }
-            }}
-          >
-            <img src={t.icon} alt="" width={12} height={12} />
-            <span>{uiText(lang, t.en, t.vi, t.zh)}</span>
-          </button>
-        ))}
-      </div>
+      <GodModeTabsBar lang={lang} activeTab={activeTab} onSelectTab={handleSelectTab} />
+
+      <GodModeMapPickBanner lang={lang} activeMapPick={godSession.activeMapPick} />
 
       {/* Scrollable Dark-Rosewood Drawer Body */}
       <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "6px 8px 10px", display: "flex", flexDirection: "column", gap: 8 }}>
         {data !== null && !sandboxOn && (
-          <div
-            data-testid="god-sandbox-required-notice"
-            style={{
-              padding: "6px 8px",
-              borderRadius: 2,
-              border: "1px solid var(--ttd-brass-bright)",
-              backgroundColor: "var(--ttd-lacquer-header)",
-              color: "var(--ttd-gold-text)",
-              fontSize: "var(--ttd-text-xs)",
-            }}
-          >
+          <div data-testid="god-sandbox-required-notice" style={{ padding: "6px 8px", borderRadius: 2, border: "1px solid var(--ttd-brass-bright)", backgroundColor: "var(--ttd-lacquer-header)", color: "var(--ttd-gold-text)", fontSize: "var(--ttd-text-xs)" }}>
             {uiText(lang, "Enable Sandbox Mode first to execute divine decrees or story seeds.", "Hãy bật Sandbox trước khi thực thi sắc lệnh.", "请先开启沙盒模式后再执行天道敕令。")}
           </div>
         )}
@@ -324,38 +370,32 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
           <GodModeRollbackConfirm
             lang={lang}
             currentYear={worldQuery.data?.year ?? null}
-            checkpointYear={data?.checkpoint_year ?? null}
-            decreeLabel={localizeStorySeedDecree(data?.checkpoint_decree ?? data?.last_op_summary ?? null, lang)}
+            checkpointYear={activeCpSlot?.year ?? data?.checkpoint_year ?? null}
+            decreeLabel={localizeStorySeedDecree(activeCpSlot?.decree ?? data?.checkpoint_decree ?? data?.last_op_summary ?? null, lang)}
             busyCmd={busyCmd}
             onCancel={() => setArmedRollback(false)}
             onConfirm={() => void runAction(() => dispatchWindowCommand({ kind: "rollback_divine_checkpoint" }))}
           />
         )}
 
-        {/* Compact Dark-Wood Inputs Strip (only on Op tabs) */}
-        {isOpCatalogTab(activeTab) && (
+        {/* Compact Dark-Wood Inputs Strip (Sculpt / Weave / World only — Forge uses structured forms) */}
+        {showGenericInputBar && (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 5 }}>
-            <UncontrolledTextInput id="god-target-input" inputRef={targetInputRef} className="ttd-input" defaultValue={targetId} placeholder="Target (p1/s1/l1)" debounceMs={60} onRawInput={() => setPendingConfirmKey(null)} onDebouncedChange={(raw) => setTargetId(raw.trim())} onCommit={(v) => setTargetId(v.trim())} />
+            <UncontrolledTextInput id="god-target-input" inputRef={targetInputRef} className="ttd-input" defaultValue={targetId} placeholder={uiText(lang, "Primary ID (p/s/l)", "Mã chính (p/s/l)", "主目标编号")} debounceMs={60} onRawInput={() => setPendingConfirmKey(null)} onDebouncedChange={(raw) => setTargetId(raw.trim())} onCommit={(v) => setTargetId(v.trim())} />
             <div style={{ display: "flex", gap: 4, minWidth: 0 }}>
-              <UncontrolledTextInput id="god-secondary-input" inputRef={secondaryInputRef} className="ttd-input" defaultValue={secondaryId} placeholder="Secondary (p2/i1)" debounceMs={60} onRawInput={() => setPendingConfirmKey(null)} onDebouncedChange={(raw) => setSecondaryId(raw.trim())} onCommit={(v) => setSecondaryId(v.trim())} />
+              <UncontrolledTextInput id="god-secondary-input" inputRef={secondaryInputRef} className="ttd-input" defaultValue={secondaryId} placeholder={uiText(lang, "Secondary ID", "Mã phụ", "次目标编号")} debounceMs={60} onRawInput={() => setPendingConfirmKey(null)} onDebouncedChange={(raw) => setSecondaryId(raw.trim())} onCommit={(v) => setSecondaryId(v.trim())} />
               {canPickSecondary && (
-                <button
-                  type="button"
-                  className="ttd-wood-btn"
-                  style={{ padding: "2px 6px", fontSize: "var(--ttd-text-xs)", flexShrink: 0 }}
-                  data-testid="btn-god-pick-secondary"
-                  onClick={() => openPickerFor("secondary", selectedOp.secondaryPickerMode ?? "companion")}
-                >
+                <button type="button" className="ttd-wood-btn" style={{ padding: "2px 6px", fontSize: "var(--ttd-text-xs)", flexShrink: 0 }} data-testid="btn-god-pick-secondary" onClick={() => openPickerFor("secondary", selectedOp.secondaryPickerMode ?? "companion")}>
                   {uiText(lang, "Pick", "Chọn", "选")}
                 </button>
               )}
             </div>
-            <UncontrolledTextInput id="god-amount-input" inputRef={amountInputRef} className="ttd-input" defaultValue={amountText} placeholder="Amount" debounceMs={60} onRawInput={() => setPendingConfirmKey(null)} onDebouncedChange={(raw) => setAmountText(raw.trim())} onCommit={(v) => setAmountText(v.trim())} />
-            <UncontrolledTextInput id="god-text-input" inputRef={textInputRef} className="ttd-input" defaultValue={extraText} placeholder="Text / Token" debounceMs={60} onRawInput={() => { setPendingConfirmKey(null); setTokenPreset(""); }} onDebouncedChange={(raw) => { setExtraText(raw); setTokenPreset(""); }} onCommit={(v) => { setExtraText(v); setTokenPreset(""); }} />
+            <UncontrolledTextInput id="god-amount-input" inputRef={amountInputRef} className="ttd-input" defaultValue={amountText} placeholder={uiText(lang, "Amount", "Số lượng", "数值")} debounceMs={60} onRawInput={() => setPendingConfirmKey(null)} onDebouncedChange={(raw) => setAmountText(raw.trim())} onCommit={(v) => setAmountText(v.trim())} />
+            <UncontrolledTextInput id="god-text-input" inputRef={textInputRef} className="ttd-input" defaultValue={extraText} placeholder={uiText(lang, "Token / Name", "Mã / Tên", "词条 / 名称")} debounceMs={60} onRawInput={() => { setPendingConfirmKey(null); setTokenPreset(""); }} onDebouncedChange={(raw) => { setExtraText(raw); setTokenPreset(""); }} onCommit={(v) => { setExtraText(v); setTokenPreset(""); }} />
           </div>
         )}
 
-        {isOpCatalogTab(activeTab) && (
+        {showGenericInputBar && (
           <GodModeTokenSelect
             lang={lang}
             activeTab={opCatalogTabId}
@@ -376,19 +416,16 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
             amountText={amountText}
             ops={currentTab.ops}
             selectedOpId={selectedOpId}
+            opFlag={opFlag}
             busyCmd={busyCmd}
             sandboxOn={sandboxOn}
-            onSelectOp={(op) => {
-              setSelectedOpId(op.op);
-              setPendingConfirmKey(null);
-              setOpFlag(op.flagDefault ?? false);
-            }}
-            onSetAmount={(val) => {
-              setAmountText(val);
-              if (amountInputRef.current !== null) amountInputRef.current.value = val;
-            }}
+            onSelectOp={(op) => { setSelectedOpId(op.op); setPendingConfirmKey(null); setOpFlag(op.flagDefault ?? false); }}
+            onChangeOpFlag={setOpFlag}
+            onSetAmount={(val) => { setAmountText(val); if (amountInputRef.current !== null) amountInputRef.current.value = val; }}
             onExecuteOp={executeOp}
             onPickTarget={() => openPickerFor("target", "companion")}
+            onPickOnMap={(m: GodMapPickMode, f: string) => setGodMapPickMode({ mode: m, field: f })}
+            onSyncOpenSheet={handleSyncOpenSheet}
             onPickSecondary={() => openPickerFor("secondary", selectedOp.secondaryPickerMode ?? "companion")}
           />
         )}
@@ -398,11 +435,23 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
             lang={lang}
             ops={currentTab.ops}
             selectedOpId={selectedOpId}
+            opFlag={opFlag}
+            loading={query.loading}
+            error={query.error}
+            data={data}
             busyCmd={busyCmd}
-            onSelectOp={(op) => {
-              setSelectedOpId(op.op);
-              setPendingConfirmKey(null);
-              setOpFlag(op.flagDefault ?? false);
+            sandboxOn={sandboxOn}
+            readTargetLive={readTargetLive}
+            onSelectOp={(op) => { setSelectedOpId(op.op); setPendingConfirmKey(null); setOpFlag(op.flagDefault ?? false); }}
+            onChangeOpFlag={setOpFlag}
+            onPickOnMap={(m: GodMapPickMode, f: string) => setGodMapPickMode({ mode: m, field: f })}
+            onRunSeed={(seedId) => {
+              const liveTarget = readTargetLive();
+              void runAction(
+                () => dispatchWindowCommand({ kind: "run_story_seed", seed_id: seedId, target_id: liveTarget.length > 0 ? liveTarget : null }),
+                undefined,
+                { op: `seed:${seedId}`, category: "seeds", opLabel: localizeStorySeedDecree(seedId, lang) ?? seedId, targetId: liveTarget || null },
+              );
             }}
           />
         )}
@@ -413,105 +462,80 @@ function GodModeDrawer({ subject, onClose }: OverlayProps) {
             mode={activeTab}
             ops={currentTab.ops}
             selectedOpId={selectedOpId}
-            loading={query.loading}
-            error={query.error}
+            opFlag={opFlag}
             data={data}
             busyCmd={busyCmd}
             sandboxOn={sandboxOn}
-            readTargetLive={readTargetLive}
-            onSelectOp={(op) => {
-              setSelectedOpId(op.op);
-              setPendingConfirmKey(null);
-              setOpFlag(op.flagDefault ?? false);
-            }}
-            onRunSeed={(seedId) => {
-              const liveTarget = readTargetLive();
-              void runAction(() =>
-                dispatchWindowCommand({
-                  kind: "run_story_seed",
-                  seed_id: seedId,
-                  target_id: liveTarget.length > 0 ? liveTarget : null,
-                }),
-              );
-            }}
+            onSelectOp={(op) => { setSelectedOpId(op.op); setPendingConfirmKey(null); setOpFlag(op.flagDefault ?? false); }}
+            onChangeOpFlag={setOpFlag}
+            onPickNpc={openNpcPickerCallback}
+            onPickOnMap={(m: GodMapPickMode, f: string) => setGodMapPickMode({ mode: m, field: f })}
+            onDispatchStructuredOp={handleDispatchStructuredOp}
+            onRunAction={runAction}
           />
         )}
 
         {activeTab === "incarnate" && (
-          <GodModeIncarnateTab lang={lang} busyCmd={busyCmd} hasEmbodiedPlayer={hasEmbodiedPlayer} onRunAction={runAction} />
+          <GodModeIncarnateTab
+            lang={lang}
+            targetId={targetId}
+            currentYear={worldQuery.data?.year ?? 1200}
+            busyCmd={busyCmd}
+            sandboxOn={sandboxOn}
+            hasEmbodiedPlayer={hasEmbodiedPlayer}
+            playerId={worldQuery.data?.player_id ?? null}
+            onSetTargetId={(pid) => { setTargetId(pid); if (targetInputRef.current !== null) targetInputRef.current.value = pid; }}
+            onPickTarget={() => openPickerFor("target", "companion")}
+            onPickOnMap={(m: GodMapPickMode, f: string) => setGodMapPickMode({ mode: m, field: f })}
+            onRunAction={runAction}
+          />
         )}
 
-        {activeTab === "ripples" && <GodModeRipplesTab lang={lang} data={data} />}
+        {activeTab === "ripples" && (
+          <GodModeRipplesTab lang={lang} data={data} onOpenPlace={(lid) => openOverlay("places_panel", lid)} />
+        )}
 
-        {isOpCatalogTab(activeTab) && (
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, marginTop: 2 }}>
-            {pendingConfirmKey !== null && (
-              <button type="button" className="ttd-wood-btn" onClick={() => setPendingConfirmKey(null)}>
-                {uiText(lang, "Cancel", "Hủy", "取消")}
+        {/* Cancel-first Inline Destructive Confirmation Card OR Invoke Button */}
+        {showGenericInputBar && (
+          selectedConfirming ? (
+            <GodModeDestructiveConfirmCard
+              lang={lang}
+              op={selectedOp}
+              targetId={readTargetLive()}
+              secondaryId={readSecondaryLive()}
+              amount={readAmountLive()}
+              opFlag={opFlag}
+              cooldownSec={cooldownSec}
+              busyCmd={busyCmd}
+              onCancel={() => setPendingConfirmKey(null)}
+              onConfirm={() => executeOp(selectedOp)}
+            />
+          ) : (
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, marginTop: 2 }}>
+              <button type="button" className="ttd-btn-gold" disabled={busyCmd || !sandboxOn} data-testid="btn-god-invoke-decree" onClick={() => executeOp(selectedOp)}>
+                {uiText(lang, "Invoke Decree", "Thi Hành Thiên Lệnh", "降下天道敕令")}
               </button>
-            )}
-            <button
-              type="button"
-              className={selectedConfirming ? "ttd-btn ttd-btn-compact ttd-btn-commit" : "ttd-btn-gold"}
-              disabled={busyCmd || !sandboxOn}
-              data-testid="btn-god-invoke-decree"
-              onClick={() => executeOp(selectedOp)}
-            >
-              {selectedConfirming
-                ? uiText(lang, "Confirm Decree?", "Xác Nhận Sắc Lệnh?", "确认降下敕令？")
-                : uiText(lang, "Invoke Decree", "Thi Hành Thiên Lệnh", "降下天道敕令")}
-            </button>
-          </div>
+            </div>
+          )
         )}
       </div>
 
-      {/* Pinned Dark-Wood Rollback & ReplyStrip Footer (GM-03, GM-04) */}
-      <footer
-        data-testid="god-drawer-footer"
-        style={{
-          padding: "6px 8px",
-          backgroundColor: "var(--ttd-lacquer-header)",
-          borderTop: "1px solid var(--ttd-brass-bright)",
-          display: "flex",
-          flexDirection: "column",
-          gap: 5,
-          flexShrink: 0,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
-          <button
-            type="button"
-            className="ttd-wood-btn"
-            disabled={busyCmd || !data?.has_divine_checkpoint}
-            data-testid="btn-god-rollback"
-            onClick={() => {
-              setPendingConfirmKey(null);
-              setArmedRollback(true);
-            }}
-            style={{ flex: 1 }}
-          >
-            <img src="/assets/icons/ui/badge_clock_step.png" alt="" width={13} height={13} />
-            <span>{uiText(lang, "Rollback Last Decree", "Hồi Quy Sắc Lệnh", "回溯上次敕令")}</span>
-          </button>
-        </div>
-        <div
-          role={cmdStatus !== null ? (cmdStatus.ok ? "status" : "alert") : undefined}
-          data-testid="god-command-status"
-          style={{
-            fontSize: "var(--ttd-text-xs)",
-            color: cmdStatus !== null && !cmdStatus.ok ? "var(--ttd-cinnabar-light)" : "var(--ttd-bone-muted)",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {cmdStatus !== null
-            ? cmdStatus.ok
-              ? cmdStatus.message
-              : formatUserCommandError(cmdStatus, lang)
-            : uiText(lang, "Ready to enact a Thiên Đạo decree.", "Sẵn sàng ban hành sắc lệnh Thiên Đạo.", "天道敕令准备就绪。")}
-        </div>
-      </footer>
+      {/* Pinned Dark-Wood Checkpoint Selector (`btn-god-rollback`), Cooldown & ReplyStrip Footer */}
+      <GodModeReplyFooterStrip
+        lang={lang}
+        checkpoints={godSession.checkpoints}
+        selectedCpSlot={selectedCpSlot}
+        cooldownSec={cooldownSec}
+        hasCheckpoint={Boolean(data?.has_divine_checkpoint)}
+        activeMapPick={godSession.activeMapPick}
+        busyCmd={busyCmd}
+        cmdStatus={cmdStatus}
+        lastAffectedEntity={lastAffectedEntity}
+        onSelectCpSlot={setSelectedCpSlot}
+        onArmRollback={() => { setPendingConfirmKey(null); setArmedRollback(true); }}
+        onCancelMapPick={() => setGodMapPickMode(null)}
+        onViewEntity={handleReplyViewEntity}
+      />
     </aside>
   );
 }

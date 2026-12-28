@@ -161,12 +161,12 @@ const EXPECTED_24_WINDOW_KINDS = [
   "sect", "succession", "talismans", "tribulation", "wiki", "world_legends",
 ] as const;
 
-const EXPECTED_9_OVERLAY_SPECS: ReadonlyArray<readonly [string, string, "modal" | "z7" | "places"]> = [
+const EXPECTED_9_OVERLAY_SPECS: ReadonlyArray<readonly [string, string, "modal" | "panel" | "z7" | "places"]> = [
   ["GameMenuOverlay.tsx", "game_menu", "modal"],
   ["TitleNewGameModal.tsx", "title_new_game", "modal"],
   ["EventDialogueModal.tsx", "event_modal", "z7"],
   ["CompanionMaterialPicker.tsx", "material_picker", "modal"],
-  ["GodModeDrawer.tsx", "god_mode", "modal"],
+  ["GodModeDrawer.tsx", "god_mode", "panel"],
   ["ObserverJournalOverlay.tsx", "observer_journal", "modal"],
   ["PerkPickerOverlay.tsx", "perk_picker", "z7"],
   ["PlacesPanelOverlay.tsx", "places_panel", "places"],
@@ -237,7 +237,7 @@ describe("U01 — Window & Overlay Registries (24 Routes + 9 Overlays)", () => {
 
   it("resolves all 9 canonical overlays, enforces zLayers, and rejects duplicate overlay IDs/hotkeys", () => {
     const dummyOverlay = () => null;
-    const mods: Record<string, { readonly overlay?: { readonly id: string; readonly zLayer: "modal" | "z7" | "places"; readonly hotkey?: string }; readonly default: typeof dummyOverlay }> = {};
+    const mods: Record<string, { readonly overlay?: { readonly id: string; readonly zLayer: "modal" | "panel" | "z7" | "places"; readonly hotkey?: string }; readonly default: typeof dummyOverlay }> = {};
 
     for (const [filename, expectedId, expectedLayer] of EXPECTED_9_OVERLAY_SPECS) {
       const fullPath = path.join(OVERLAYS_DIR, filename);

@@ -694,9 +694,26 @@ async function probeDaoDoHoverParity(page, outDir) {
     };
   });
 
-  // Dismiss any selected card/inspector so closeActiveChrome cleanly closes dao_do.
-  await page.keyboard.press("Escape");
-  await page.waitForTimeout(150);
+  // Unwind pinned hover card -> planned route cleanly while staying on dao_do;
+  // closeActiveChrome verifies dao_do exits completely with zero inert background left behind.
+  const clearPlanBtn = page.locator('[data-testid="btn-dao-clear-plan"]');
+  if (await clearPlanBtn.isVisible().catch(() => false) && await clearPlanBtn.isEnabled().catch(() => false)) {
+    await clearPlanBtn.click({ timeout: 800 }).catch(() => undefined);
+    await page.waitForTimeout(100);
+  }
+  const closeHoverBtn = page.locator('[data-testid="btn-hover-card-close"]');
+  if (await closeHoverBtn.isVisible().catch(() => false)) {
+    await closeHoverBtn.click({ timeout: 800 }).catch(() => undefined);
+    await page.waitForTimeout(100);
+  }
+  for (let i = 0; i < 3; i += 1) {
+    const hasSubOverlay = await page.evaluate(() => Boolean(
+      document.querySelector('[data-testid="dao-node-hover-card"][data-pinned="true"], [data-testid="dao-mastery-popover"], [data-testid="way-glimpse-modal"]'),
+    ));
+    if (!hasSubOverlay) break;
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(120);
+  }
 
   return {
     available: true,
@@ -901,6 +918,42 @@ async function navigateToScreen(page, entry) {
         clickTimeoutMs: 6000,
       });
     }
+    if (!res.ok && res.reason === "trigger_not_found") {
+      let toggleRes = await tryClickTestId(page, "btn-lens-menu", { waitVisibleMs: 1500, clickTimeoutMs: 6000 });
+      if (!toggleRes.ok) {
+        toggleRes = await tryClickTestId(page, "btn-map-lenses-toggle", { waitVisibleMs: 1500, clickTimeoutMs: 6000 });
+      }
+      if (toggleRes.ok) {
+        await page.waitForTimeout(150);
+        const lensSlug = probe.testId.startsWith("btn-lens-")
+          ? probe.testId.slice("btn-lens-".length)
+          : (probe.target ?? "");
+        const popScope = '[data-testid="map-lens-popover"]';
+        res = await tryClickTestId(page, `lens-option-${lensSlug}`, {
+          scopeSelector: popScope,
+          waitVisibleMs: 1500,
+          clickTimeoutMs: 6000,
+        });
+        if (!res.ok && probe.target && probe.target !== lensSlug) {
+          res = await tryClickTestId(page, `lens-option-${probe.target}`, {
+            scopeSelector: popScope,
+            waitVisibleMs: 1500,
+            clickTimeoutMs: 6000,
+          });
+        }
+        if (!res.ok) {
+          res = await tryClickTestId(page, probe.testId, {
+            scopeSelector: popScope,
+            waitVisibleMs: 1500,
+            clickTimeoutMs: 6000,
+          });
+        }
+        if (await isSelectorVisible(page, popScope)) {
+          await page.keyboard.press("Escape").catch(() => undefined);
+          await page.waitForTimeout(120);
+        }
+      }
+    }
     if (res.ok) await page.waitForTimeout(probe.waitMs ?? 350);
     return res;
   }
@@ -1021,24 +1074,82 @@ async function waitForWikiReady(page, timeoutMs = 5000) {
 }
 
 async function closeActiveChrome(page, entry) {
-  if (entry?.probe?.type === "fight") {
-    let exited = await tryClickTestId(page, "btn-fight-back-map", { waitVisibleMs: 1200 });
-    if (!exited.ok) {
-      exited = await tryClickTestId(page, "btn-verdict-back-map", { waitVisibleMs: 1200 });
+  if (entry?.probe?.type === "dao_do") {
+    const clearBtn = page.locator('[data-testid="btn-dao-clear-plan"]');
+    if (await clearBtn.isVisible().catch(() => false) && await clearBtn.isEnabled().catch(() => false)) {
+      await clearBtn.click({ timeout: 800 }).catch(() => undefined);
+      await page.waitForTimeout(100);
     }
-    if (!exited.ok) {
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const stillOpen = await page.evaluate(() =>
+        Boolean(document.querySelector('[data-testid="dao-do-screen"]')),
+      );
+      if (!stillOpen) break;
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(150);
+    }
+    const stuckOpen = await page.evaluate(() =>
+      Boolean(document.querySelector('[data-testid="dao-do-screen"]')),
+    );
+    if (stuckOpen) {
+      await tryClickTestId(page, "btn-dao-back-map", { waitVisibleMs: 1200 });
+      await page.waitForTimeout(150);
+      const discardBtn = page.locator('[data-testid="btn-confirm-discard-plan"]');
+      if (await discardBtn.isVisible().catch(() => false)) {
+        await discardBtn.click({ timeout: 800 }).catch(() => undefined);
+      }
+      await page
+        .locator('[data-testid="dao-do-screen"]')
+        .waitFor({ state: "detached", timeout: 3000 })
+        .catch(() => undefined);
+    }
+    const remainingInert = await page.evaluate(() => document.querySelectorAll("[inert]").length).catch(() => 0);
+    if (remainingInert > 0) {
+      console.warn(`[ui_live_probe] dao_do close left ${remainingInert} [inert] element(s)`);
+    }
+    await page.waitForTimeout(150);
+    return;
+  }
+  if (entry?.probe?.type === "fight") {
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const stillOpen = await page.evaluate(() =>
+        Boolean(document.querySelector('[data-testid="full-screen-host"][data-fullscreen-kind="fight"]')) ||
+        document.querySelectorAll("[inert]").length > 0,
+      );
+      if (!stillOpen) break;
+      const prepCancel = await tryClickTestId(page, "btn-prep-cancel", { waitVisibleMs: 400, clickTimeoutMs: 6000 });
+      if (prepCancel.ok) {
+        await page.waitForTimeout(150);
+        continue;
+      }
       const autopsyPanel = page.locator('[data-testid="fight-autopsy-panel"]:visible').first();
       if (await autopsyPanel.isVisible().catch(() => false)) {
-        const closeBtn = autopsyPanel.locator("button").first();
-        await closeBtn.click({ timeout: 1000 }).catch(() => undefined);
+        await autopsyPanel.locator("button").first().click({ timeout: 6000 }).catch(() => undefined);
         await page.waitForTimeout(150);
-        await tryClickTestId(page, "btn-fight-back-map", { waitVisibleMs: 1200 });
+        continue;
       }
+      let exited = await tryClickTestId(page, "btn-verdict-back-map", { waitVisibleMs: 700, clickTimeoutMs: 6000 });
+      if (!exited.ok) exited = await tryClickTestId(page, "btn-fight-back-map", { waitVisibleMs: 700, clickTimeoutMs: 6000 });
+      if (!exited.ok) exited = await tryClickTestId(page, "btn-fight-back", { waitVisibleMs: 500, clickTimeoutMs: 6000 });
+      if (!exited.ok) {
+        await page.keyboard.press("Escape").catch(() => undefined);
+      }
+      await page.waitForTimeout(180);
     }
-    await page
-      .locator('[data-testid="full-screen-host"][data-fullscreen-kind="fight"]')
+    const fightHost = page.locator('[data-testid="full-screen-host"][data-fullscreen-kind="fight"]');
+    for (let escAttempt = 0; escAttempt < 4; escAttempt += 1) {
+      const hostVisible = await fightHost.count().catch(() => 0);
+      if (hostVisible === 0) break;
+      await page.keyboard.press("Escape").catch(() => undefined);
+      await page.waitForTimeout(180);
+    }
+    await fightHost
       .waitFor({ state: "detached", timeout: 3000 })
       .catch(() => undefined);
+    const remainingInert = await page.evaluate(() => document.querySelectorAll("[inert]").length).catch(() => 0);
+    if (remainingInert > 0) {
+      console.warn(`[ui_live_probe] fight close left ${remainingInert} [inert] element(s)`);
+    }
     await page.waitForTimeout(150);
     return;
   }

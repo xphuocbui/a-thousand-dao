@@ -68,6 +68,9 @@ fn make_new_game_cmd(
         gender: gender.map(str::to_owned),
         fighter_preset: fighter_preset.map(str::to_owned),
         portrait_key: portrait_key.map(str::to_owned),
+        custom_talents: None,
+        custom_purities: None,
+        custom_variants: None,
     }
 }
 

@@ -234,9 +234,17 @@ pub(crate) fn op_create_cultivator(
         .as_deref()
         .map(|gd| crate::worldgen::worldgen_cast_builds::roll_thien_phu_6(gd, &mut rng));
     let els = ["kim", "moc", "thuy", "hoa", "tho"];
+    let param_el = args
+        .params
+        .and_then(|m| m.get("element"))
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| els.contains(&s.as_str()));
     let el_count = 1 + (rng.rand_bounded(3) as usize);
     let mut el_map = serde_json::Map::new();
-    let start_i = rng.rand_bounded(5) as usize;
+    let start_i = param_el
+        .as_deref()
+        .and_then(|e| els.iter().position(|&x| x == e))
+        .unwrap_or_else(|| rng.rand_bounded(5) as usize);
     let primary_el = els[start_i];
     for k in 0..el_count {
         let el = els[(start_i + k) % 5];
@@ -258,13 +266,32 @@ pub(crate) fn op_create_cultivator(
         })
         .and_then(sim_data::DataVal::as_f64)
         .unwrap_or(0.4);
-    let gender = if f64::from(rng.randf()) < female_chance {
-        "female"
-    } else {
-        "male"
+    let gender = match args
+        .params
+        .and_then(|m| m.get("gender"))
+        .map(|s| s.trim().to_ascii_lowercase())
+        .as_deref()
+    {
+        Some("female" | "f") => "female",
+        Some("male" | "m") => "male",
+        _ => {
+            if f64::from(rng.randf()) < female_chance {
+                "female"
+            } else {
+                "male"
+            }
+        }
     };
     let mut nt = NpcTraitsRecord::default();
-    if let Some(gd) = host.game_data.as_deref() {
+    if let Some(tid) = args
+        .params
+        .and_then(|m| m.get("trait_id").or_else(|| m.get("trait")))
+        .map(String::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && !s.starts_with("__"))
+    {
+        nt.personality.push(tid.to_owned());
+    } else if let Some(gd) = host.game_data.as_deref() {
         let pers: Vec<&str> = gd
             .traits
             .iter()
@@ -276,9 +303,30 @@ pub(crate) fn op_create_cultivator(
             nt.personality.push(pick.to_owned());
         }
     }
-    let purse = host.game_data.as_deref().map_or(50.0, |gd| {
-        crate::worldgen::worldgen_cast_builds::starter_purse_for_realm(gd, realm, &mut rng)
-    });
+    let purse = args
+        .params
+        .and_then(|m| m.get("purse"))
+        .and_then(|s| s.trim().parse::<f64>().ok())
+        .filter(|v| v.is_finite() && *v >= 0.0)
+        .map(|v| v.clamp(0.0, 1_000_000.0))
+        .unwrap_or_else(|| {
+            host.game_data.as_deref().map_or(50.0, |gd| {
+                crate::worldgen::worldgen_cast_builds::starter_purse_for_realm(gd, realm, &mut rng)
+            })
+        });
+    let param_sect = args
+        .params
+        .and_then(|m| m.get("sect_id").or_else(|| m.get("sect")))
+        .map(String::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .and_then(|s| s.parse::<sim_core::SectId>().ok())
+        .filter(|&sid| {
+            host.db
+                .sects
+                .get(sid)
+                .is_some_and(|s| s.status.as_deref() == Some("active"))
+        });
     let total_pts = host.game_data.as_deref().map_or((realm * 4).max(0), |gd| {
         sim_rules::cultivation::ladder::points_total(gd, lvl)
     });
@@ -340,6 +388,17 @@ pub(crate) fn op_create_cultivator(
         &MoneyCause::Custom("god_mode".to_owned()),
     );
     let _ = host.db.set_person_location(pid, Some(lid));
+    if let Some(sid) = param_sect {
+        let _ = host.db.set_person_sect(pid, Some(sid));
+        if let Some(p) = host.db.people.get_mut(pid) {
+            p.sect_rank = Some("ngoai_mon".to_owned());
+        }
+        if let Some(s) = host.db.sects.get_mut(sid)
+            && !s.members.iter().any(|m| m == &pid.to_string())
+        {
+            s.members.push(pid.to_string());
+        }
+    }
     // RC14-5B-18: hydrate realm-appropriate starter gear and full Dao Do build.
     if let Some(gd) = host.game_data.clone() {
         if let Some(iid) = ItemId::from_u32(host.db.alloc_id("items")) {
@@ -462,11 +521,17 @@ pub(crate) fn op_drop_relic_lure(
     let Some(iid) = ItemId::from_u32(raw_iid) else {
         return Err(("alloc_failed", "Item ID allocation failed.".to_owned()));
     };
+    let relic_el = args
+        .params
+        .and_then(|m| m.get("element"))
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| !s.is_empty() && !s.starts_with("__"));
     let mut rec = ItemRecord {
         id: iid.to_string(),
         name: Some(name.to_owned()),
         kind: Some("artifact".to_owned()),
         owner_id: None,
+        element: relic_el,
         tier: Some(args.amount.map_or(3, |t| (t.floor() as i64).clamp(1, 5))),
         grade: Some(2),
         unique: Some(true),

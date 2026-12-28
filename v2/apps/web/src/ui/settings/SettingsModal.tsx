@@ -26,6 +26,8 @@ import {
 } from "./SettingsControls.js";
 import { SettingsGameplaySection } from "./SettingsGameplaySection.js";
 import { SettingsAccessDisplaySection, SettingsRetreatSection } from "./SettingsRetreatSection.js";
+import { SettingsAlertMuteGrid } from "./SettingsAlertMuteGrid.js";
+import { DEFAULT_GRANULAR_WAKE_PREFS, readGranularWakePrefs, saveGranularWakePrefs, type RetreatWakePrefsMap } from "../overlays/focus_comparison_helpers.js";
 import {
   BUS_LABELS, DEFAULT_DISPLAY_PREFS, DEFAULT_RETREAT_WAKE_PREFS,
   applyDisplayPrefsToDocument, busPatch, busValue, clampUiScale, emitSettingsUpdated, extractRetreatWakePrefs,
@@ -104,6 +106,7 @@ export function SettingsModal({
   const isDesktop = isDesktopIpcAvailable();
   const [wakeOnEvent, setWakeOnEvent] = useState(retreatPrefs.wake_on_event);
   const [wakeOnSeasonCap, setWakeOnSeasonCap] = useState(retreatPrefs.wake_on_season_cap);
+  const [granularWake, setGranularWake] = useState<RetreatWakePrefsMap>(readGranularWakePrefs);
   const [maxRetreatSeasonsDraft, setMaxRetreatSeasonsDraft] = useState(String(retreatPrefs.max_seasons));
   const [wakeStatus, setWakeStatus] = useState<string | null>(null);
   const [uiScale, setUiScale] = useState<number>(() => clampUiScale(getCachedPersistedSettings().ui_scale));
@@ -265,25 +268,24 @@ export function SettingsModal({
     void savePersistedSettings(mergePersistedSettings({}, { ...defaults, ...DEFAULT_DISPLAY_PREFS }));
     setWakeOnEvent(DEFAULT_RETREAT_WAKE_PREFS.wake_on_event);
     setWakeOnSeasonCap(DEFAULT_RETREAT_WAKE_PREFS.wake_on_season_cap);
+    setGranularWake(DEFAULT_GRANULAR_WAKE_PREFS); saveGranularWakePrefs(DEFAULT_GRANULAR_WAKE_PREFS);
+    if (typeof window !== "undefined") { try { window.localStorage.removeItem("ttd2_muted_alert_kinds_v1"); } catch { /* ignore */ } window.dispatchEvent(new CustomEvent("ttd:alert-mutes-changed")); }
     setMaxRetreatSeasonsDraft(String(DEFAULT_RETREAT_WAKE_PREFS.max_seasons));
     audioEngine.setMasterMute(Boolean(defaults.audio_mute));
     for (const bus of BUS_NAMES) {
       const v = bus === "Master" ? defaults.audio_master : bus === "Music" ? defaults.audio_music : bus === "Ambience" ? defaults.audio_ambience : bus === "SFX" ? defaults.audio_sfx : defaults.audio_ui;
       if (typeof v === "number") audioEngine.setBusVolumePct(bus, v);
     }
-    onPatchSettings(defaults);
-    emitSettingsUpdated(defaults);
+    onPatchSettings(defaults); emitSettingsUpdated(defaults);
     if (hasActiveWorld) {
       const reqSeq = ++wakeReqSeqRef.current;
       void dispatchWindowCommand({
-        kind: "set_retreat_wake_prefs",
-        wake_on_event: DEFAULT_RETREAT_WAKE_PREFS.wake_on_event,
-        wake_on_season_cap: DEFAULT_RETREAT_WAKE_PREFS.wake_on_season_cap,
-        max_seasons: DEFAULT_RETREAT_WAKE_PREFS.max_seasons,
-      }).then((res) => {
-        if (!openRef.current || wakeReqSeqRef.current !== reqSeq) return;
-        if (!res.ok) setWakeStatus(formatUserCommandError(res, lang));
-      });
+        kind: "set_retreat_wake_prefs", wake_on_event: DEFAULT_RETREAT_WAKE_PREFS.wake_on_event,
+        wake_on_season_cap: DEFAULT_RETREAT_WAKE_PREFS.wake_on_season_cap, max_seasons: DEFAULT_RETREAT_WAKE_PREFS.max_seasons,
+        wake_quest_deadline: DEFAULT_GRANULAR_WAKE_PREFS.quest_deadline, wake_watched_auction: DEFAULT_GRANULAR_WAKE_PREFS.watched_auction,
+        wake_upkeep_shortfall: DEFAULT_GRANULAR_WAKE_PREFS.upkeep_shortfall, wake_heart_demon: DEFAULT_GRANULAR_WAKE_PREFS.heart_demon,
+        wake_open_secret_realm: DEFAULT_GRANULAR_WAKE_PREFS.open_secret_realm, wake_ripe_herb: DEFAULT_GRANULAR_WAKE_PREFS.ripe_herb,
+      }).then((res) => { if (openRef.current && wakeReqSeqRef.current === reqSeq && !res.ok) setWakeStatus(formatUserCommandError(res, lang)); });
     }
   };
 
@@ -330,19 +332,9 @@ export function SettingsModal({
         {tx("Back", "Quay lại", "返回")}
       </button>
       <span style={{ flex: 1, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }} data-testid="settings-footer-seed">
-        {tx(
-          `World seed ${activeSeed} · ${seasonLabel}, year ${yearVal} · v2.0.0`,
-          `Hạt giống ${activeSeed} · ${seasonLabel}, năm ${yearVal} · v2.0.0`,
-          `世界种子 ${activeSeed} · ${seasonLabel}，第 ${yearVal} 年 · v2.0.0`,
-        )}
+        {tx(`World seed ${activeSeed} · ${seasonLabel}, year ${yearVal} · v2.0.0`, `Hạt giống ${activeSeed} · ${seasonLabel}, năm ${yearVal} · v2.0.0`, `世界种子 ${activeSeed} · ${seasonLabel}，第 ${yearVal} 年 · v2.0.0`)}
       </span>
-      <button
-        type="button"
-        className="ttd-v1-footer-btn"
-        disabled={busy}
-        data-testid="btn-settings-copy-seed"
-        onClick={handleCopySeed}
-      >
+      <button type="button" className="ttd-v1-footer-btn" disabled={busy} data-testid="btn-settings-copy-seed" onClick={handleCopySeed}>
         {copiedSeed ? tx("Copied", "Đã chép", "已复制") : tx("Copy Seed", "Chép Seed", "复制种子")}
       </button>
     </div>
@@ -432,16 +424,7 @@ export function SettingsModal({
                       ))}
                     </div>
                   </div>
-                  <div
-                    style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", paddingTop: 2 }}
-                    data-testid="settings-notif-summary-hint"
-                  >
-                    {tx(
-                      "Alert delivery follows the Quiet season summary preference in Map & Interface.",
-                      "Hiển thị cảnh báo tuân theo mục Tóm tắt mùa yên tĩnh trong Bản đồ & Giao diện.",
-                      "提醒显示方式由「地图与界面」中的静季提示方式控制。",
-                    )}
-                  </div>
+                  <SettingsAlertMuteGrid busy={busy} tx={tx} />
                 </section>
               )}
 
@@ -526,16 +509,10 @@ export function SettingsModal({
 
               {showRetreat && (
                 <SettingsRetreatSection
-                  busy={busy}
-                  hasActiveWorld={hasActiveWorld}
-                  wakeOnEvent={wakeOnEvent}
-                  wakeOnSeasonCap={wakeOnSeasonCap}
-                  maxRetreatSeasonsDraft={maxRetreatSeasonsDraft}
-                  wakeStatus={wakeStatus}
-                  sectionStyle={SETTINGS_SECTION_STYLE}
-                  tx={tx}
-                  onChangeWakeOnEvent={setWakeOnEvent}
-                  onChangeWakeOnSeasonCap={setWakeOnSeasonCap}
+                  busy={busy} hasActiveWorld={hasActiveWorld} wakeOnEvent={wakeOnEvent} wakeOnSeasonCap={wakeOnSeasonCap}
+                  granularWake={granularWake} maxRetreatSeasonsDraft={maxRetreatSeasonsDraft} wakeStatus={wakeStatus}
+                  sectionStyle={SETTINGS_SECTION_STYLE} tx={tx}
+                  onChangeWakeOnEvent={setWakeOnEvent} onChangeWakeOnSeasonCap={setWakeOnSeasonCap} onChangeGranularWake={setGranularWake}
                   onChangeMaxSeasonsDraft={setMaxRetreatSeasonsDraft}
                   onBlurMaxSeasons={() => setMaxRetreatSeasonsDraft(String(parseClampedRetreatSeasons(maxRetreatSeasonsDraft)))}
                   onApply={() => {
@@ -544,13 +521,12 @@ export function SettingsModal({
                     setMaxRetreatSeasonsDraft(String(clampedSeasons));
                     const reqSeq = ++wakeReqSeqRef.current;
                     void dispatchWindowCommand({
-                      kind: "set_retreat_wake_prefs",
-                      wake_on_event: wakeOnEvent,
-                      wake_on_season_cap: wakeOnSeasonCap,
-                      max_seasons: clampedSeasons,
+                      kind: "set_retreat_wake_prefs", wake_on_event: wakeOnEvent, wake_on_season_cap: wakeOnSeasonCap, max_seasons: clampedSeasons,
+                      wake_quest_deadline: granularWake.quest_deadline, wake_watched_auction: granularWake.watched_auction,
+                      wake_upkeep_shortfall: granularWake.upkeep_shortfall, wake_heart_demon: granularWake.heart_demon,
+                      wake_open_secret_realm: granularWake.open_secret_realm, wake_ripe_herb: granularWake.ripe_herb,
                     }).then((res) => {
-                      if (!openRef.current || wakeReqSeqRef.current !== reqSeq) return;
-                      setWakeStatus(res.ok ? tx("Saved.", "Đã lưu.", "已保存。") : formatUserCommandError(res, lang));
+                      if (openRef.current && wakeReqSeqRef.current === reqSeq) setWakeStatus(res.ok ? tx("Saved.", "Đã lưu.", "已保存。") : formatUserCommandError(res, lang));
                     });
                   }}
                 />

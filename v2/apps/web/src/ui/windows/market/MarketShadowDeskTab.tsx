@@ -405,7 +405,7 @@ export function MarketShadowDeskTab({
             >
               {trMarket(lang, "Fence Selected", "Tẩy vật phẩm này", "销赃选中物品")}
             </button>
-            <ItemCardView item={selectedFenceItem as ItemCardDto} lang={lang} />
+            <ItemCardView item={selectedFenceItem as ItemCardDto} lang={lang} disableTooltip />
           </>
         )}
       </aside>

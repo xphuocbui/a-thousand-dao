@@ -189,7 +189,49 @@ fn active_war_between(
         })
 }
 
-pub fn diplomacy_cmd(target_sect_id: &str, action: &str, ctx: &mut ActionCtx<'_>) -> Reply {
+/// Evaluates conserved 50/50 treasury co-pay eligibility and returns the co-pay share in LT.
+pub(crate) fn compute_treasury_copay_lt(
+    ctx: &ActionCtx<'_>,
+    sid: sim_core::SectId,
+    actor_rank: &str,
+    total_lt: f64,
+) -> Result<f64, (&'static str, String)> {
+    if !matches!(canonical_ladder_rank(actor_rank), "truong_lao" | "tong_chu") {
+        return Err((
+            "copay_rank_too_low",
+            "Only elders or the sect head may use treasury co-pay.".to_owned(),
+        ));
+    }
+    let used_year = ctx
+        .db
+        .sects
+        .get(sid)
+        .and_then(|s| s.extras.get("last_treasury_copay_year"))
+        .and_then(Value::as_i64);
+    if used_year == Some(i64::from(ctx.year)) {
+        return Err((
+            "copay_cooldown",
+            "Sect treasury co-pay has already been used this year.".to_owned(),
+        ));
+    }
+    let treasury = ctx.db.ledger.sect_treasury(sid).max(0.0);
+    let floor = (treasury * 0.25).round().max(250.0);
+    let copay = (total_lt * 0.5).floor().max(0.0);
+    if copay <= 0.0 || treasury - copay + 1e-9 < floor {
+        return Err((
+            "copay_solvency_floor",
+            format!("Treasury ({treasury:.0} LT) cannot cover {copay:.0} LT co-pay above {floor:.0} LT floor."),
+        ));
+    }
+    Ok(copay)
+}
+
+pub fn diplomacy_cmd(
+    target_sect_id: &str,
+    action: &str,
+    use_treasury_copay: bool,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
     let (dip, canon_action) = match action {
         "truce" | "propose_truce" => (DiplomacyAction::ProposeTruce, "truce"),
         "rally" | "war" => (DiplomacyAction::RallyWarBanner, "rally"),
@@ -282,11 +324,30 @@ pub fn diplomacy_cmd(target_sect_id: &str, action: &str, ctx: &mut ActionCtx<'_>
         );
     }
     let payer = ctx.holder_of(pid);
-    if ctx.db.ledger.balance(&payer) + 1e-9 < costs.stone_cost {
+    let copay_lt = if use_treasury_copay && costs.stone_cost > 0.0 {
+        match compute_treasury_copay_lt(ctx, actor_sid, &actor_rank, costs.stone_cost) {
+            Ok(c) => c,
+            Err((code, msg)) => return err(code, msg),
+        }
+    } else {
+        0.0
+    };
+    let player_need = (costs.stone_cost - copay_lt).max(0.0);
+    if ctx.db.ledger.balance(&payer) + 1e-9 < player_need {
         return err(
             "insufficient_stones",
-            format!("Need {:.0} LT.", costs.stone_cost),
+            format!("Need {player_need:.0} LT."),
         );
+    }
+    if copay_lt > 0.0
+        && let Err(e) = ctx.db.ledger.transfer(
+            &Holder::Sect(actor_sid),
+            &payer,
+            copay_lt,
+            &MoneyCause::Moved("sect_treasury_copay".to_owned()),
+        )
+    {
+        return err("ledger_error", e.to_string());
     }
     if diplomacy_action_gated_with_gd(
         ctx.db,
@@ -297,13 +358,34 @@ pub fn diplomacy_cmd(target_sect_id: &str, action: &str, ctx: &mut ActionCtx<'_>
         dip,
         abs_s,
     ) {
+        if copay_lt > 0.0
+            && let Some(sect) = ctx.db.sects.get_mut(actor_sid)
+        {
+            sect.extras.insert(
+                "last_treasury_copay_year".to_owned(),
+                serde_json::json!(ctx.year),
+            );
+        }
         ack("sect_diplomacy", format!("{action} -> {target_sect_id}"))
     } else {
+        if copay_lt > 0.0 {
+            let _ = ctx.db.ledger.transfer(
+                &payer,
+                &Holder::Sect(actor_sid),
+                copay_lt,
+                &MoneyCause::Moved("sect_treasury_copay_refund".to_owned()),
+            );
+        }
         err("diplomacy_failed", "diplomacy action refused")
     }
 }
 
-pub fn lever_cmd(lever_id: &str, value: f64, ctx: &mut ActionCtx<'_>) -> Reply {
+pub fn lever_cmd(
+    lever_id: &str,
+    value: f64,
+    use_treasury_copay: bool,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
     const VALID_DIALS: &[&str] = &[
         "tax",
         "expansion",
@@ -453,17 +535,26 @@ pub fn lever_cmd(lever_id: &str, value: f64, ctx: &mut ActionCtx<'_>) -> Reply {
         );
     }
     let payer = ctx.holder_of(pid);
-    if ctx.db.ledger.balance(&payer) + 1e-9 < costs.stone_cost {
+    let copay_lt = if use_treasury_copay && costs.stone_cost > 0.0 {
+        match compute_treasury_copay_lt(ctx, sid, &actor_rank, costs.stone_cost) {
+            Ok(c) => c,
+            Err((code, msg)) => return err(code, msg),
+        }
+    } else {
+        0.0
+    };
+    let player_charge = (costs.stone_cost - copay_lt).max(0.0);
+    if ctx.db.ledger.balance(&payer) + 1e-9 < player_charge {
         return err(
             "insufficient_stones",
-            format!("Need {:.0} LT.", costs.stone_cost),
+            format!("Need {player_charge:.0} LT."),
         );
     }
-    if costs.stone_cost > 0.0
+    if player_charge > 0.0
         && let Err(e) = ctx.db.ledger.transfer(
             &payer,
             &Holder::Sect(sid),
-            costs.stone_cost,
+            player_charge,
             &MoneyCause::Moved("sect_dial_nudge".to_owned()),
         )
     {
@@ -479,6 +570,12 @@ pub fn lever_cmd(lever_id: &str, value: f64, ctx: &mut ActionCtx<'_>) -> Reply {
             if let Some(sect) = ctx.db.sects.get_mut(sid) {
                 sect.extras
                     .insert(cd_key.to_owned(), serde_json::json!(abs_s));
+                if copay_lt > 0.0 {
+                    sect.extras.insert(
+                        "last_treasury_copay_year".to_owned(),
+                        serde_json::json!(ctx.year),
+                    );
+                }
             }
             return ack("sect_lever", res.detail);
         }
@@ -486,11 +583,11 @@ pub fn lever_cmd(lever_id: &str, value: f64, ctx: &mut ActionCtx<'_>) -> Reply {
         Err(e) => err("sect_error", e.to_string()),
     };
     // The lever did nothing: return the stones and contribution it was charged.
-    if costs.stone_cost > 0.0 {
+    if player_charge > 0.0 {
         let _ = ctx.db.ledger.transfer(
             &Holder::Sect(sid),
             &payer,
-            costs.stone_cost,
+            player_charge,
             &MoneyCause::Moved("sect_dial_nudge_refund".to_owned()),
         );
     }

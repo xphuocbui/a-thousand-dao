@@ -1,14 +1,11 @@
 /**
  * Middle cards of `CharacterOverviewTab` matching v1 `06_character.png` (`V07`):
- * - `TRAITS` inset (`badge_star_dao.png` + `10px` `BrassDivider`, full 2-row box at `>= 1500px`,
- *   `44×44` medallion chips when non-empty; single slim row only in compact `<1500px`).
- * - `LINH CĂN · <TIER> · X<SPEED>` inset (`seal_way_keystoned.png` + `10px` `BrassDivider`,
- *   `20px` element icons, `52px` label col, `14px` gauges w/ `#4E5A68` slate-steel `Kim`,
- *   zero footer sentence).
- * - `VITALS` inset (`res_lifespan.png` + `10px` `BrassDivider`, 2×3 `minHeight: 50` recessed tiles,
- *   `24×24` sockets, `18px` `#2B2118` espresso values, aligned `Vitality` / `Pill toxicity` copy).
+ * - `TRAITS` inset with real trait artwork (`TraitMedallionChip`) + bottom-right `#0B0D10`
+ *   Roman-numeral tier badge (`I`, `II`, `III`...).
+ * - `LINH CĂN · <TIER> · X<SPEED>` inset + recessed Variant Root cards (purity, origin, effect lines).
+ * - `VITALS` inset via `<CharacterOverviewVitalsCard />`.
  *
- * Strictly zero raw `#hex` literals — uses CSS custom properties via `character_styles.ts`.
+ * Strictly zero raw `#hex`/`rgb`/`hsl` literals — uses CSS custom properties via `character_styles.ts`.
  */
 
 import { useEffect } from "react";
@@ -20,18 +17,16 @@ import {
   warmImageUrls,
   type UiLang,
 } from "../../components/index.js";
-import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
+import { createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
   ELEMENT_ROOT_SPECS,
   VITAL_ICON_URLS,
   describeSpiritRootTier,
   findStatTotal,
   formatAccentedSlug,
-  iconSocketStyle,
   qualityGrade,
   trChar,
 } from "./character_helpers.js";
-import { computeBacklashPreviewPct } from "./character_logic.js";
 import {
   CHAR_INSET_STYLE,
   CHAR_SUBHEAD_STYLE,
@@ -40,11 +35,16 @@ import {
   type CharLayoutMode,
 } from "./character_styles.js";
 import { BrassDivider } from "./CharacterPortraitFrame.js";
+import { TraitMedallionChip } from "./CharacterTraitChip.js";
+import { CharacterOverviewVitalsCard } from "./CharacterOverviewVitalsCard.js";
+import { VARIANT_ROOT_CATALOG, localizeVariantOrigin } from "./character_trait_catalog.js";
 
 export interface CharacterOverviewMidCardsProps {
   readonly data: CharacterView;
   readonly lang: UiLang;
   readonly layoutMode: CharLayoutMode;
+  readonly locked?: boolean;
+  readonly onRefetch?: () => void;
 }
 
 /** v1-parity `TRAITS` box + side-by-side `LINH CĂN` and `VITALS` section cards. */
@@ -52,6 +52,8 @@ export function CharacterOverviewMidCards({
   data,
   lang,
   layoutMode,
+  locked = false,
+  onRefetch,
 }: CharacterOverviewMidCardsProps) {
   const isCompact = layoutMode === "compact";
   const isMid = layoutMode === "mid";
@@ -67,18 +69,6 @@ export function CharacterOverviewMidCards({
       ...Object.values(VITAL_ICON_URLS),
     ]);
   }, []);
-
-  const liveHpCur = findStatTotal(data, "hp_cur") ?? findStatTotal(data, "khi_huyet_cur");
-  const liveHpMax = findStatTotal(data, "khi_huyet_max") ?? findStatTotal(data, "hp_max");
-  const hpPctMod = findStatTotal(data, "khi_huyet_pct") ?? findStatTotal(data, "health_pct");
-  const liveLinhLuc = findStatTotal(data, "linh_luc_max") ?? findStatTotal(data, "linh_luc");
-  const linhLucPctMod = findStatTotal(data, "linh_luc_pct") ?? findStatTotal(data, "linh_luc_max_pct");
-  const liveThanThuc = findStatTotal(data, "than_thuc_max") ?? findStatTotal(data, "than_thuc");
-  const thanThucPctMod = findStatTotal(data, "than_thuc_pct");
-  const vitalityPct =
-    data.lifespan_max > 0
-      ? Math.max(0, Math.min(100, Math.round(((data.lifespan_max - data.age) / data.lifespan_max) * 100)))
-      : 100;
 
   const hasLiveRoots = ELEMENT_ROOT_SPECS.some(
     (el) => findStatTotal(data, `linh_can_${el.key}`) !== null,
@@ -105,85 +95,6 @@ export function CharacterOverviewMidCards({
       ? `${trChar(lang, "LINH CĂN", "LINH CĂN", "灵根")} · ${rootTier.label} · ×${rootTier.speedMult.toFixed(2)}`
       : trChar(lang, "LINH CĂN", "LINH CĂN", "灵根");
 
-  const fmtModSub = (pct: number | null): string =>
-    pct !== null && Math.abs(pct) > 0.01 ? `${pct > 0 ? "+" : ""}${formatNum(pct, 1)}%` : "";
-
-  const vitalCells = [
-    {
-      id: "health",
-      statKey: "khi_huyet_max",
-      gloss: trChar(lang, "Maximum combat life pool", "Giới hạn khí huyết chiến đấu", "斗法气血上限"),
-      label: trChar(lang, "Health", "Khí huyết", "气血"),
-      value:
-        liveHpMax !== null && liveHpMax > 0
-          ? liveHpCur !== null
-            ? `${formatNum(liveHpCur, 0)} / ${formatNum(liveHpMax, 0)}`
-            : formatNum(liveHpMax, 0)
-          : "—",
-      sub: fmtModSub(hpPctMod),
-      subColor: "var(--ttd-ink-muted)",
-    },
-    {
-      id: "linh_luc",
-      statKey: "linh_luc_max",
-      gloss: trChar(lang, "Spiritual energy fueling arts", "Linh lực vận hành pháp thuật", "催动术法之灵力"),
-      label: trChar(lang, "Spiritual Power", "Linh lực", "灵力"),
-      value: liveLinhLuc !== null && liveLinhLuc > 0 ? formatNum(liveLinhLuc, 0) : "—",
-      sub: fmtModSub(linhLucPctMod),
-      subColor: "var(--ttd-ink-muted)",
-    },
-    {
-      id: "than_thuc",
-      statKey: "than_thuc_max",
-      gloss: trChar(lang, "Spirit sense for perception & control", "Thần thức cảm tri & ngự vật", "神识感知与御物"),
-      label: trChar(lang, "Divine Sense", "Thần thức", "神识"),
-      value: liveThanThuc !== null && liveThanThuc > 0 ? formatNum(liveThanThuc, 0) : "—",
-      sub: fmtModSub(thanThucPctMod),
-      subColor: "var(--ttd-ink-muted)",
-    },
-    {
-      id: "vitality",
-      statKey: null,
-      gloss: trChar(lang, "Share of remaining lifespan", "Tỷ lệ thọ nguyên còn lại", "剩余寿元比例"),
-      label: trChar(lang, "Vitality", "Sinh cơ", "生机"),
-      value: `${vitalityPct}%`,
-      sub: "",
-      subColor: "var(--ttd-ink-muted)",
-    },
-    {
-      id: "dan_doc",
-      statKey: "dan_doc",
-      gloss: trChar(lang, "Accumulated pill residue slowing cultivation", "Đan độc tích tụ làm chậm tu luyện", "丹毒积聚减缓修炼"),
-      label: trChar(lang, "Pill toxicity", "Đan độc", "丹毒"),
-      value: formatNum(data.dan_doc, 0),
-      sub: (() => {
-        const hasImmunity =
-          data.traits.some((tr) => tr.id.toLowerCase().includes("dan_doc_no_penalty")) ||
-          data.stats.some((st) => st.key.toLowerCase() === "dan_doc_no_penalty" && st.total > 0);
-        if (hasImmunity) {
-          return trChar(lang, "Exempt (dan_doc_no_penalty)", "Miễn nhiễm (0% phạt)", "免疫（无修炼惩罚）");
-        }
-        const pct = Math.round(Math.min(100, (data.dan_doc / 200) * 100));
-        return trChar(lang, `${pct}% pill penalty`, `${pct}% phạt đan`, `丹毒惩罚${pct}%`);
-      })(),
-      subColor: data.dan_doc > 0 ? "var(--ttd-delta-neg)" : "var(--ttd-ink-muted)",
-    },
-    {
-      id: "tam_ma",
-      statKey: "tam_ma",
-      gloss: trChar(lang, "Inner demon risk triggering breakthrough backlash", "Tâm ma gây phản phệ khi đột phá", "心魔易致突破反噬"),
-      label: trChar(lang, "Heart demon", "Tâm ma", "心魔"),
-      value: formatNum(data.tam_ma, 0),
-      sub: (() => {
-        const daoTam = findStatTotal(data, "dao_tam") ?? 0;
-        const qiDevPct = findStatTotal(data, "qi_deviation_pct") ?? 0;
-        const net = computeBacklashPreviewPct(data.tam_ma, daoTam, qiDevPct);
-        return trChar(lang, `backlash ${net}%`, `phản phệ ${net}%`, `反噬${net}%`);
-      })(),
-      subColor: data.tam_ma > 0 ? "var(--ttd-delta-neg)" : "var(--ttd-ink-muted)",
-    },
-  ];
-
   const traitsEmptyNote = trChar(
     lang,
     "None yet: deeds and fate give traits as your life goes on.",
@@ -193,7 +104,6 @@ export function CharacterOverviewMidCards({
 
   return (
     <>
-      {/* 2. TRAITS — full 2-row box at >=1500px; compact slim bar only <1500px */}
       {isCompact && data.traits.length === 0 ? (
         <section
           style={{
@@ -238,61 +148,19 @@ export function CharacterOverviewMidCards({
             </div>
           ) : (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {data.traits.map((tr) => {
-                const firstChar = tr.name.trim()[0];
-                const monogram = firstChar !== undefined ? firstChar.toUpperCase() : null;
-                return (
-                  <div
-                    key={`${tr.category}-${tr.id}`}
-                    tabIndex={0}
-                    {...createTooltipTriggerProps({
-                      entityKey: `trait:${tr.id}`,
-                      inlineFallback: buildInlineTooltip(
-                        `trait:${tr.id}`,
-                        tr.name,
-                        tr.category,
-                        trChar(lang, "Trait", "Đặc tính", "特质"),
-                      ),
-                    })}
-                    style={{
-                      position: "relative",
-                      width: traitChipPx,
-                      height: traitChipPx,
-                      borderRadius: "50%",
-                      border: "2px solid var(--ttd-brass-bright)",
-                      backgroundColor: "var(--ttd-lacquer-bg)",
-                      color: "var(--ttd-gold-text)",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontFamily: "var(--ttd-font-heading)",
-                      fontSize: "var(--ttd-text-large)",
-                      fontWeight: 700,
-                      boxShadow: "0 1px 2px var(--ttd-shadow)",
-                    }}
-                  >
-                    {monogram !== null ? (
-                      monogram
-                    ) : (
-                      <img
-                        src="/assets/icons/ui/badge_star_dao.png"
-                        alt=""
-                        aria-hidden="true"
-                        width={Math.round(traitChipPx * 0.55)}
-                        height={Math.round(traitChipPx * 0.55)}
-                        decoding="sync"
-                        style={{ objectFit: "contain" }}
-                      />
-                    )}
-                  </div>
-                );
-              })}
+              {data.traits.map((tr) => (
+                <TraitMedallionChip
+                  key={`${tr.category}-${tr.id}`}
+                  trait={tr}
+                  size={traitChipPx}
+                  lang={lang}
+                />
+              ))}
             </div>
           )}
         </section>
       )}
 
-      {/* 3. Side-by-side LINH CĂN + VITALS */}
       <div
         style={{
           display: "grid",
@@ -301,7 +169,6 @@ export function CharacterOverviewMidCards({
           alignItems: "stretch",
         }}
       >
-        {/* Left: LINH CĂN */}
         <section style={{ ...CHAR_INSET_STYLE, padding: "3px 9px", gap: 2 }}>
           <div style={CHAR_SUBHEAD_STYLE}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 5, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -370,13 +237,7 @@ export function CharacterOverviewMidCards({
                   </span>
                   <div style={charGaugeTroughStyle(rootBarH)}>
                     {fillPct > 0 && (
-                      <div
-                        style={{
-                          width: `${fillPct}%`,
-                          height: "100%",
-                          backgroundColor: el.barColorVar,
-                        }}
-                      />
+                      <div style={{ width: `${fillPct}%`, height: "100%", backgroundColor: el.barColorVar }} />
                     )}
                   </div>
                   <span
@@ -405,111 +266,69 @@ export function CharacterOverviewMidCards({
               );
             })}
           </div>
+
           {data.qualified_variant_elems.length > 0 && (
             <div
-              style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, paddingTop: 2 }}
+              style={{ display: "flex", flexDirection: "column", gap: 4, paddingTop: 4, borderTop: "1px solid var(--ttd-parchment-border)" }}
               data-testid="character-variant-roots"
             >
-              <span style={{ fontSize: "var(--ttd-text-compact)", fontWeight: 700, color: "var(--ttd-ink-muted)" }}>
-                {trChar(lang, "Variant:", "Biến dị:", "变异灵根:")}
-              </span>
-              {data.qualified_variant_elems.map((elem) => (
-                <span
-                  key={elem}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 3,
-                    padding: "1px 6px",
-                    borderRadius: 2,
-                    border: "1px solid var(--ttd-sepia-line)",
-                    backgroundColor: "var(--ttd-parchment-base)",
-                    color: "var(--ttd-ink-dark)",
-                    fontSize: "var(--ttd-text-compact)",
-                    fontWeight: 600,
-                  }}
-                >
-                  <img src={resolveElementIcon(elem, isDocumentColorblind())} alt="" width={13} height={13} style={{ objectFit: "contain" }} />
-                  {formatAccentedSlug(elem)}
-                </span>
-              ))}
+              {data.qualified_variant_elems.map((rawElem) => {
+                const key = rawElem.trim().toLowerCase().replace(/[\s-]+/g, "_");
+                const meta = VARIANT_ROOT_CATALOG[key];
+                const purity = findStatTotal(data, `linh_can_${key}`) ?? findStatTotal(data, `variant_${key}`);
+                const purityNum = purity !== null && purity > 0 ? Math.round(purity) : null;
+                const displayName = meta !== undefined
+                  ? trChar(lang, meta.enName, meta.viName, meta.zhName)
+                  : formatAccentedSlug(rawElem);
+                const originText = meta !== undefined ? localizeVariantOrigin(meta.origin, lang) : trChar(lang, "Variant", "Biến dị", "变异");
+                const descText = meta !== undefined ? trChar(lang, meta.descEn, meta.descVi, meta.descZh) : "";
+                return (
+                  <div
+                    key={rawElem}
+                    data-testid={`variant-root-card-${key}`}
+                    style={{ ...CHAR_TILE_STYLE, flexDirection: "column", gap: 2, padding: "4px 6px" }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, width: "100%" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontWeight: 700, fontSize: "var(--ttd-text-compact)" }}>
+                        <img src={resolveElementIcon(key, isDocumentColorblind())} alt="" width={15} height={15} style={{ objectFit: "contain" }} />
+                        {displayName}
+                      </span>
+                      <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-gilt)", fontWeight: 600 }}>
+                        {originText}
+                        {purityNum !== null ? ` · ${trChar(lang, "Purity", "Thuần", "纯度")} ${purityNum}` : ""}
+                      </span>
+                    </div>
+                    {descText.length > 0 && (
+                      <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", lineHeight: 1.2 }}>
+                        {descText}
+                      </div>
+                    )}
+                    {meta !== undefined && meta.effects.length > 0 && (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 8px", fontSize: "var(--ttd-text-xs)", color: "var(--ttd-delta-pos)", fontWeight: 600 }}>
+                        {meta.effects.map((fx, i) => {
+                          const statLbl = trChar(lang, fx.statLabelEn, fx.statLabelVi, fx.statLabelZh);
+                          const valStr =
+                            purityNum !== null
+                              ? `+${formatNum(fx.perPurity * purityNum, 1)}${fx.unit}`
+                              : `+${formatNum(fx.perPurity, 2)}${fx.unit}/${trChar(lang, "pt", "điểm", "点")}`;
+                          return <span key={i}>{statLbl} {valStr}</span>;
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </section>
 
-        {/* Right: VITALS 2×3 icon grid */}
-        <section style={{ ...CHAR_INSET_STYLE, padding: "3px 9px", gap: 2 }}>
-          <div style={CHAR_SUBHEAD_STYLE}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-              <img src="/assets/icons/hud/res_lifespan.png" alt="" width={15} height={15} style={{ objectFit: "contain" }} />
-              {trChar(lang, "VITALS", "SINH MỆNH", "生命体征")}
-            </span>
-          </div>
-          <BrassDivider height={6} />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 3, flex: 1 }}>
-            {vitalCells.map((vc) => {
-              const statRow = vc.statKey !== null ? data.stats.find((s) => s.key === vc.statKey) : undefined;
-              return (
-                <div
-                  key={vc.id}
-                  tabIndex={0}
-                  style={{
-                    ...CHAR_TILE_STYLE,
-                    minHeight: isCompact ? 34 : 38,
-                    padding: isCompact ? "3px 5px" : "3px 6px",
-                    alignItems: "center",
-                    gap: 5,
-                  }}
-                  {...createTooltipTriggerProps({
-                    entityKey: `ui:char:vital:${vc.id}`,
-                    inlineFallback: {
-                      key: `ui:char:vital:${vc.id}`,
-                      title: vc.label,
-                      subtitle: vc.value + (vc.sub.length > 0 ? ` · ${vc.sub}` : ""),
-                      body_markup: vc.gloss,
-                      breakdown: statRow?.breakdown ?? null,
-                      wiki_slug: null,
-                    },
-                  })}
-                >
-                  <span style={iconSocketStyle(isCompact ? 20 : 22)}>
-                    <img
-                      src={VITAL_ICON_URLS[vc.id] ?? "/assets/icons/hud/res_lifespan.png"}
-                      alt=""
-                      width={isCompact ? 16 : 18}
-                      height={isCompact ? 16 : 18}
-                      decoding="sync"
-                      style={{ objectFit: "contain" }}
-                    />
-                  </span>
-                  <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 0 }}>
-                    <span style={{ fontSize: isCompact ? "var(--ttd-text-xs)" : "var(--ttd-text-compact)", fontWeight: 700, color: "var(--ttd-ink-dark)", lineHeight: 1.1 }}>
-                      {vc.label}
-                    </span>
-                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "0 5px" }}>
-                      <span
-                        style={{
-                          fontSize: isCompact ? "var(--ttd-text-small)" : "var(--ttd-text-body)",
-                          fontWeight: 700,
-                          color: "var(--ttd-ink-dark)",
-                          fontVariantNumeric: "tabular-nums",
-                          lineHeight: 1.1,
-                        }}
-                      >
-                        {vc.value}
-                      </span>
-                      {vc.sub.length > 0 && (
-                        <span style={{ fontSize: "var(--ttd-text-xs)", color: vc.subColor, lineHeight: 1.08, whiteSpace: "nowrap" }}>
-                          {vc.sub}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
+        <CharacterOverviewVitalsCard
+          data={data}
+          lang={lang}
+          layoutMode={layoutMode}
+          locked={locked}
+          {...(onRefetch !== undefined ? { onRefetch } : {})}
+        />
       </div>
     </>
   );

@@ -1,19 +1,18 @@
 /**
- * Docked right-column Rosewood Outliner matching v1 `outliner_panel.gd` (`V03-03`, `V03-04`, `V03-15`).
+ * Docked right-column Rosewood Outliner matching v1 `outliner_panel.gd` (`V03-03`, `V03-04`).
  *
- * When mounted inside `RightRailStack` (`docked={true}`), renders directly beneath `FirstStepsCard`
- * inside the unified `228px` right plate with `win_news.png` + `"Outliner"` + `"−"` header,
- * grouped `#1A100A` section strips (`ONGOING`, `QUESTS`, `STORIES`, `PEOPLE`, `COMPANIONS`,
- * `PLACES` + `Home` `[here]` pill), `"Nothing pinned yet"`, and a razor-thin recessed pin bar.
- *
- * Persists pin additions/removals via `Command::UpdateFrontend` (`<= 12` cap, `ADR-0007`) and
- * preserves all E2E `data-testid`s & `aria-label="Pin ID"`.
+ * Renders rich domain rows:
+ * - People: circular portrait medallion + color-coded attitude pill + death marker
+ * - Quests: urgent vermilion seal + segmented stage progress pips
+ * - Companions: status/warning badge
+ * - Places: Home (opens `abode`), Sect Seat (opens `sect`), plus travel-time pills
+ * Routes clicks to the proper window (`character`/`quests`/`beasts`/`abode`/`sect`/`event`/`provinces`),
+ * supports Delete-key unpin, and removes the raw `"Pin..."` dev input box from mortal UI.
  */
 
-import { useRef, useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import type { OutlinerEntry } from "@ttd/bridge-types";
 import { PSEUDO_LOCALE, pseudoTransform, trUiText, type L10nStore } from "../../l10n/index.js";
-import { UncontrolledTextInput } from "../input/index.js";
 import { OUTLINER_PINS_MAX } from "../shell/app_shell_helpers.js";
 import { buildInlineTooltip, useTooltipTrigger } from "../tooltip/use_tooltip_trigger.js";
 
@@ -28,6 +27,9 @@ export interface OutlinerPanelProps {
   readonly abodeTile?: readonly [number, number] | null;
   readonly playerTile?: readonly [number, number] | null;
   readonly homePlaceName?: string | null;
+  readonly sectId?: string | null;
+  readonly sectSeatName?: string | null;
+  readonly sectSeatTile?: readonly [number, number] | null;
   readonly selectedProvinceId: number;
   readonly selectedProvinceName: string;
   readonly busy: boolean;
@@ -35,6 +37,7 @@ export interface OutlinerPanelProps {
   readonly onAddPin: (pinId: string) => void;
   readonly onRemovePin: (pinId: string) => void;
   readonly onJumpTile: (tile: readonly [number, number], pinId: string) => void;
+  readonly onOpenWindow?: (kind: string, subject?: string, section?: string) => void;
   readonly onHoverPin: (pinId: string, x: number, y: number) => void;
   readonly onLeavePin: () => void;
   readonly onClose: () => void;
@@ -69,124 +72,80 @@ function classifyEntrySection(kind: string): OutlinerSectionId {
   return "places";
 }
 
+/** Resolves the target window + subject when clicking an outliner entry (`outliner_panel.gd:377-619`). */
+export function resolveOutlinerWindowTarget(entry: Pick<OutlinerEntry, "kind" | "pin_id">): {
+  readonly kind: string;
+  readonly subject: string;
+} | null {
+  const k = entry.kind.toLowerCase();
+  if (k === "person" || k === "npc" || entry.pin_id.startsWith("p")) return { kind: "character", subject: entry.pin_id };
+  if (k === "quest") return { kind: "quests", subject: entry.pin_id };
+  if (k === "companion" || k === "beast" || k === "colony") return { kind: "beasts", subject: entry.pin_id };
+  if (k === "abode") return { kind: "abode", subject: "" };
+  if (k === "sect" || entry.pin_id.startsWith("s")) return { kind: "sect", subject: entry.pin_id };
+  if (k === "event" || k === "mercy") return { kind: "event", subject: entry.pin_id };
+  if (k === "place" || entry.pin_id.startsWith("l")) return { kind: "places_panel", subject: entry.pin_id };
+  if (k === "province" || entry.pin_id.startsWith("v")) return { kind: "provinces", subject: entry.pin_id };
+  return null;
+}
+
+/** Formats away travel-time pill (`"here"` / `"X.X seasons"` / `"no route"`). */
+export function formatOutlinerTravelPill(
+  from: readonly [number, number] | null | undefined,
+  to: readonly [number, number] | null | undefined,
+  tx: (en: string, vi: string, zh: string) => string,
+): { readonly label: string; readonly isHere: boolean } {
+  if (to === null || to === undefined) return { label: tx("no route", "không đường", "无路径"), isHere: false };
+  if (from !== null && from !== undefined && from[0] === to[0] && from[1] === to[1]) {
+    return { label: tx("here", "tại đây", "此处"), isHere: true };
+  }
+  if (from === null || from === undefined) return { label: tx("no route", "không đường", "无路径"), isHere: false };
+  const dist = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const seasons = Math.max(0.5, Math.round((dist / 42) * 2) / 2);
+  return {
+    label: tx(`${seasons.toFixed(1)}s`, `${seasons.toFixed(1)} mùa`, `${seasons.toFixed(1)}季`),
+    isHere: false,
+  };
+}
+
 const RAIL_STYLE: CSSProperties = {
-  position: "absolute",
-  top: 62,
-  right: 16,
-  width: 228,
-  maxHeight: "calc(100vh - 180px)",
-  display: "flex",
-  flexDirection: "column",
-  padding: "6px 8px",
-  zIndex: 26,
-  overflow: "hidden",
+  position: "absolute", top: 62, right: 16, width: 228, maxHeight: "calc(100vh - 180px)",
+  display: "flex", flexDirection: "column", padding: "6px 8px", zIndex: 26, overflow: "hidden",
 };
-
-const DOCKED_STYLE: CSSProperties = {
-  position: "relative",
-  width: "100%",
-  display: "flex",
-  flexDirection: "column",
-  gap: 5,
-  overflow: "visible",
-  flexShrink: 0,
-};
-
-const HEADER_ROW_STYLE: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 6,
-  minHeight: 24,
-};
-
+const DOCKED_STYLE: CSSProperties = { position: "relative", width: "100%", display: "flex", flexDirection: "column", gap: 5, overflow: "visible", flexShrink: 0 };
+const HEADER_ROW_STYLE: CSSProperties = { display: "flex", alignItems: "center", gap: 6, minHeight: 24 };
 const COLLAPSE_BTN_STYLE: CSSProperties = {
-  width: 22,
-  height: 22,
-  padding: 0,
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  border: "none",
-  borderRadius: 3,
-  backgroundColor: "transparent",
-  color: "var(--ttd-outliner-collapse-fg)",
-  fontFamily: "var(--ttd-font-body)",
-  fontSize: "var(--ttd-text-compact)",
-  fontWeight: 700,
-  cursor: "pointer",
-  flexShrink: 0,
+  width: 22, height: 22, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center",
+  border: "none", borderRadius: 3, backgroundColor: "transparent", color: "var(--ttd-outliner-collapse-fg)",
+  fontFamily: "var(--ttd-font-body)", fontSize: "var(--ttd-text-compact)", fontWeight: 700, cursor: "pointer", flexShrink: 0,
 };
-
-const LIST_STYLE: CSSProperties = {
-  display: "flex",
-  flexDirection: "column",
-  gap: 4,
-  overflowY: "auto",
-};
-
+const LIST_STYLE: CSSProperties = { display: "flex", flexDirection: "column", gap: 4, overflowY: "auto" };
 const ITEM_STYLE: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: 5,
-  padding: "3px 5px",
-  backgroundColor: "var(--ttd-first-steps-item-bg)",
-  border: "1px solid var(--ttd-rail-full-border)",
-  borderRadius: 3,
-  fontSize: "var(--ttd-text-xs)",
+  display: "flex", alignItems: "center", justifyContent: "space-between", gap: 5, padding: "4px 5px",
+  backgroundColor: "var(--ttd-first-steps-item-bg)", border: "1px solid var(--ttd-rail-full-border)",
+  borderRadius: 3, fontSize: "var(--ttd-text-xs)",
 };
-
-const FOOTER_BAR_STYLE: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 3,
-  marginTop: 2,
-  padding: "1px 2px",
-  borderRadius: 3,
-  backgroundColor: "var(--ttd-outliner-heading-bg)",
-  border: "1px solid var(--ttd-rail-divider)",
+const TRAVEL_PILL_STYLE: CSSProperties = {
+  padding: "0 4px", borderRadius: 2, border: "1px solid var(--ttd-brass-line)",
+  backgroundColor: "var(--ttd-recess)", color: "var(--ttd-bone-muted)", fontSize: "var(--ttd-text-xs)", fontWeight: 600,
+  whiteSpace: "nowrap", flexShrink: 0,
 };
 
 function label(l10n: L10nStore | undefined, key: string, fallback: string): string {
   if (l10n !== undefined) {
     const out = l10n.t(key);
-    if (!out.startsWith("[MISSING:")) {
-      return out;
-    }
+    if (!out.startsWith("[MISSING:")) return out;
   }
   return fallback;
 }
 
-function sameTile(
-  a: readonly [number, number] | null | undefined,
-  b: readonly [number, number] | null | undefined,
-): boolean {
-  return a !== null && a !== undefined && b !== null && b !== undefined && a[0] === b[0] && a[1] === b[1];
-}
-
-/** Right-column pinned entities outliner with v1 section strips, Home row & `<= 12` cap. */
+/** Right-column pinned entities outliner with v1 rich rows, Home/Sect Seat, window routing & Delete-key unpin. */
 export function OutlinerPanel({
-  open,
-  docked = false,
-  devStripOpen = false,
-  items,
-  pinnedIds,
-  abodeTile = null,
-  playerTile = null,
-  homePlaceName = null,
-  selectedProvinceId,
-  selectedProvinceName,
-  busy,
-  l10n,
-  onAddPin,
-  onRemovePin,
-  onJumpTile,
-  onHoverPin,
-  onLeavePin,
-  onClose,
+  open, docked = false, devStripOpen = false, items, pinnedIds, abodeTile = null, playerTile = null,
+  homePlaceName = null, sectId = null, sectSeatName = null, sectSeatTile = null, selectedProvinceId,
+  selectedProvinceName, busy, l10n, onAddPin, onRemovePin, onJumpTile, onOpenWindow, onHoverPin,
+  onLeavePin, onClose,
 }: OutlinerPanelProps) {
-  const [draftPin, setDraftPin] = useState("");
-  const pinInputRef = useRef<HTMLInputElement | null>(null);
   const rawLoc = l10n?.activeLocale() ?? "en";
   const uiLoc = rawLoc === "vi" || rawLoc === "zh_CN" || rawLoc === PSEUDO_LOCALE ? rawLoc : "en";
   const tx = (en: string, vi: string, zh: string): string =>
@@ -198,9 +157,8 @@ export function OutlinerPanel({
     disabled: !open,
     placement: "top-left",
   });
-  if (!open) {
-    return null;
-  }
+  if (!open) return null;
+
   const atCap = pinnedIds.length >= OUTLINER_PINS_MAX;
   const selKey = selectedProvinceId > 0 ? `v${selectedProvinceId}` : "";
   const selPinned = selKey.length > 0 && pinnedIds.includes(selKey);
@@ -214,83 +172,36 @@ export function OutlinerPanel({
     else grouped.set(sec, [entry]);
   }
   const showHomeRow = abodeTile !== null;
-  const isAtHome = showHomeRow && sameTile(playerTile, abodeTile);
+  const showSectRow = sectId !== null && sectId.length > 0 && sectSeatName !== null && sectSeatName.length > 0;
+  const homeTravel = formatOutlinerTravelPill(playerTile, abodeTile, tx);
+  const sectTravel = formatOutlinerTravelPill(playerTile, sectSeatTile, tx);
 
-  const submitPin = (rawVal?: string): void => {
-    const clean = (rawVal ?? pinInputRef.current?.value ?? draftPin).trim();
-    if (clean.length === 0 || atCap || busy) {
-      return;
-    }
-    onAddPin(clean);
-    setDraftPin("");
-    if (pinInputRef.current !== null) {
-      pinInputRef.current.value = "";
+  const activateEntry = (entry: OutlinerEntry): void => {
+    const route = resolveOutlinerWindowTarget(entry);
+    if (entry.tile !== null) onJumpTile(entry.tile, entry.pin_id);
+    if (route !== null && onOpenWindow !== undefined) {
+      onOpenWindow(route.kind, route.subject);
     }
   };
 
   return (
-    <aside
-      className={docked ? undefined : "ttd-panel"}
-      style={docked ? DOCKED_STYLE : { ...RAIL_STYLE, top: devStripOpen ? 90 : 62 }}
-      aria-label={tx("Outliner Rail", "Thanh sổ ghi nhớ", "速览侧栏")}
-      data-testid="outliner-panel"
-    >
+    <aside className={docked ? undefined : "ttd-panel"} style={docked ? DOCKED_STYLE : { ...RAIL_STYLE, top: devStripOpen ? 90 : 62 }} aria-label={tx("Outliner Rail", "Thanh sổ ghi nhớ", "速览侧栏")} data-testid="outliner-panel">
       <div style={HEADER_ROW_STYLE}>
-        <img
-          src="/assets/icons/ui/win_news.png"
-          alt=""
-          width={16}
-          height={16}
-          style={{ objectFit: "contain", flexShrink: 0 }}
-        />
-        <h2
-          style={{
-            margin: 0,
-            flex: 1,
-            fontFamily: "var(--ttd-font-body)",
-            fontSize: "var(--ttd-text-compact)",
-            fontWeight: 700,
-            color: "var(--ttd-rail-full-fg)",
-            whiteSpace: "nowrap",
-          }}
-        >
+        <img src="/assets/icons/ui/win_news.png" alt="" width={16} height={16} style={{ objectFit: "contain", flexShrink: 0 }} />
+        <h2 style={{ margin: 0, flex: 1, fontFamily: "var(--ttd-font-body)", fontSize: "var(--ttd-text-compact)", fontWeight: 700, color: "var(--ttd-rail-full-fg)", whiteSpace: "nowrap" }}>
           {tx("Outliner", "Sổ ghi nhớ", "速览")}
         </h2>
-        <span
-          style={{
-            fontSize: "var(--ttd-text-xs)",
-            color: atCap ? "var(--ttd-cinnabar-light)" : "var(--ttd-outliner-collapse-fg)",
-            opacity: atCap ? 1 : 0.72,
-            fontVariantNumeric: "tabular-nums",
-          }}
-          data-testid="outliner-count"
-        >
+        <span style={{ fontSize: "var(--ttd-text-xs)", color: atCap ? "var(--ttd-cinnabar-light)" : "var(--ttd-outliner-collapse-fg)", opacity: atCap ? 1 : 0.72, fontVariantNumeric: "tabular-nums" }} data-testid="outliner-count">
           {pinnedIds.length}/{OUTLINER_PINS_MAX}
         </span>
-        <button
-          type="button"
-          style={COLLAPSE_BTN_STYLE}
-          aria-label={tx("Collapse outliner", "Thu gọn sổ ghi nhớ", "收起速览")}
-          {...collapseTipProps}
-          onClick={onClose}
-          data-testid="btn-toggle-outliner"
-        >
+        <button type="button" style={COLLAPSE_BTN_STYLE} aria-label={tx("Collapse outliner", "Thu gọn sổ ghi nhớ", "收起速览")} {...collapseTipProps} onClick={onClose} data-testid="btn-toggle-outliner">
           −
         </button>
       </div>
 
       {selKey.length > 0 && (
-        <button
-          type="button"
-          className="ttd-btn ttd-btn-compact"
-          style={{ width: "100%", minHeight: 22, padding: "1px 6px", fontSize: "var(--ttd-text-xs)" }}
-          disabled={busy || (!selPinned && atCap)}
-          data-testid="btn-pin-selected"
-          onClick={() => (selPinned ? onRemovePin(selKey) : onAddPin(selKey))}
-        >
-          {selPinned
-            ? `${tx("Unpin", "Bỏ ghim", "取消固定")} ${selectedProvinceName}`
-            : `${tx("Pin", "Ghim", "固定")} ${selectedProvinceName}`}
+        <button type="button" className="ttd-btn ttd-btn-compact" style={{ width: "100%", minHeight: 22, padding: "1px 6px", fontSize: "var(--ttd-text-xs)" }} disabled={busy || (!selPinned && atCap)} data-testid="btn-pin-selected" onClick={() => (selPinned ? onRemovePin(selKey) : onAddPin(selKey))}>
+          {selPinned ? `${tx("Unpin", "Bỏ ghim", "取消固定")} ${selectedProvinceName}` : `${tx("Pin", "Ghim", "固定")} ${selectedProvinceName}`}
         </button>
       )}
 
@@ -298,9 +209,8 @@ export function OutlinerPanel({
         {SECTION_SPECS.map((sec) => {
           const secItems = grouped.get(sec.id) ?? [];
           const hasHome = sec.id === "places" && showHomeRow;
-          if (secItems.length === 0 && !hasHome) {
-            return null;
-          }
+          const hasSect = sec.id === "places" && showSectRow;
+          if (secItems.length === 0 && !hasHome && !hasSect) return null;
           return (
             <div key={sec.id} style={{ display: "flex", flexDirection: "column", gap: 3 }}>
               <div className="ttd-outliner-section-strip" data-testid={`outliner-section-${sec.id}`}>
@@ -311,147 +221,131 @@ export function OutlinerPanel({
               {hasHome && abodeTile !== null && (
                 <button
                   type="button"
-                  style={{
-                    ...ITEM_STYLE,
-                    width: "100%",
-                    color: "var(--ttd-rail-full-fg)",
-                    cursor: "pointer",
-                  }}
+                  style={{ ...ITEM_STYLE, width: "100%", color: "var(--ttd-rail-full-fg)", cursor: "pointer" }}
                   data-testid="outliner-home-row"
-                  onClick={() => onJumpTile(abodeTile, "home")}
+                  onClick={() => { onJumpTile(abodeTile, "home"); onOpenWindow?.("abode", ""); }}
                 >
-                  <img
-                    src="/assets/icons/ui/win_abode.png"
-                    alt=""
-                    width={14}
-                    height={14}
-                    style={{ objectFit: "contain", flexShrink: 0 }}
-                  />
-                  <span
-                    style={{
-                      flex: 1,
-                      minWidth: 0,
-                      textAlign: "left",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {homePlaceName && homePlaceName.trim().length > 0
-                      ? `${tx("Home", "Động phủ", "洞府")}: ${homePlaceName}`
-                      : tx("Home Abode", "Động phủ", "洞府")}
+                  <img src="/assets/icons/ui/win_abode.png" alt="" width={14} height={14} style={{ objectFit: "contain", flexShrink: 0 }} />
+                  <span style={{ flex: 1, minWidth: 0, textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {homePlaceName && homePlaceName.trim().length > 0 ? `${tx("Home", "Động phủ", "洞府")}: ${homePlaceName}` : tx("Home Abode", "Động phủ", "洞府")}
                   </span>
-                  {isAtHome && (
-                    <span className="ttd-outliner-here-pill" data-testid="outliner-home-here">
-                      {tx("here", "tại đây", "此处")}
-                    </span>
+                  {homeTravel.isHere ? (
+                    <span className="ttd-outliner-here-pill" data-testid="outliner-home-here">{homeTravel.label}</span>
+                  ) : (
+                    <span style={TRAVEL_PILL_STYLE} data-testid="outliner-home-travel">{homeTravel.label}</span>
                   )}
                 </button>
               )}
 
-              {secItems.map((entry) => (
-                <div
-                  key={entry.pin_id}
-                  style={ITEM_STYLE}
-                  data-testid={`outliner-item-${entry.pin_id}`}
-                  onMouseEnter={(ev) => onHoverPin(entry.pin_id, ev.clientX, ev.clientY)}
-                  onMouseLeave={onLeavePin}
+              {hasSect && sectId !== null && (
+                <button
+                  type="button"
+                  style={{ ...ITEM_STYLE, width: "100%", color: "var(--ttd-rail-full-fg)", cursor: "pointer" }}
+                  data-testid="outliner-sect-seat-row"
+                  onClick={() => { if (sectSeatTile !== null) onJumpTile(sectSeatTile, sectId); onOpenWindow?.("sect", sectId); }}
                 >
-                  <button
-                    type="button"
-                    style={{
-                      flex: 1,
-                      minWidth: 0,
-                      border: "none",
-                      background: "transparent",
-                      color: "var(--ttd-rail-full-fg)",
-                      textAlign: "left",
-                      padding: 0,
-                      cursor: entry.tile !== null ? "pointer" : "default",
-                      fontFamily: "inherit",
-                      fontSize: "inherit",
-                    }}
-                    onClick={() => {
-                      if (entry.tile !== null) {
-                        onJumpTile(entry.tile, entry.pin_id);
-                      }
+                  <img src="/assets/icons/ui/win_sect.png" alt="" width={14} height={14} style={{ objectFit: "contain", flexShrink: 0 }} />
+                  <span style={{ flex: 1, minWidth: 0, textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {tx("Sect Seat", "Sơn Môn", "宗门")}: {sectSeatName}
+                  </span>
+                  <span style={sectTravel.isHere ? undefined : TRAVEL_PILL_STYLE} className={sectTravel.isHere ? "ttd-outliner-here-pill" : undefined} data-testid="outliner-sect-travel">
+                    {sectTravel.label}
+                  </span>
+                </button>
+              )}
+
+              {secItems.map((entry) => {
+                const sub = entry.subtitle ?? "";
+                const subLow = sub.toLowerCase();
+                const isDead = /dead|fallen|deceased|viên tịch|đã mất|陨落|已故/.test(subLow);
+                const isHostile = /hostile|enemy|rival|feud|thù|địch|敌对|血仇/.test(subLow);
+                const isFriendly = /ally|friend|bonded|master|disciple|thân|hảo|đồng minh|盟友|亲密/.test(subLow);
+                const isUrgent = /urgent|deadline|overdue|gấp|hạn|紧急|到期/.test(subLow);
+                const travel = sec.id === "places" ? formatOutlinerTravelPill(playerTile, entry.tile, tx) : null;
+                return (
+                  <div
+                    key={entry.pin_id}
+                    style={ITEM_STYLE}
+                    data-testid={`outliner-item-${entry.pin_id}`}
+                    onMouseEnter={(ev) => onHoverPin(entry.pin_id, ev.clientX, ev.clientY)}
+                    onMouseLeave={onLeavePin}
+                    onKeyDown={(ev) => {
+                      if (ev.key === "Delete" && !busy) { ev.preventDefault(); onRemovePin(entry.pin_id); }
                     }}
                   >
-                    <div
-                      style={{
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                        color: "var(--ttd-gold-text)",
-                      }}
+                    {sec.id === "people" && (
+                      <span
+                        data-testid={`outliner-person-avatar-${entry.pin_id}`}
+                        style={{
+                          width: 22, height: 22, borderRadius: "50%", flexShrink: 0, display: "inline-flex",
+                          alignItems: "center", justifyContent: "center", border: "1px solid var(--ttd-brass-bright)",
+                          backgroundColor: "var(--ttd-lacquer-deep)", filter: isDead ? "grayscale(1)" : "none",
+                        }}
+                      >
+                        <img src="/assets/icons/ui/win_character.png" alt="" width={14} height={14} />
+                      </span>
+                    )}
+                    {sec.id === "quests" && isUrgent && (
+                      <img src="/assets/ui/ornaments/seal_vermilion.png" alt="" width={14} height={14} style={{ flexShrink: 0 }} data-testid={`outliner-quest-urgent-${entry.pin_id}`} />
+                    )}
+                    {sec.id === "companions" && isUrgent && (
+                      <img src="/assets/icons/ui/badge_warn_brass.png" alt="" width={14} height={14} style={{ flexShrink: 0 }} data-testid={`outliner-companion-warn-${entry.pin_id}`} />
+                    )}
+                    <button
+                      type="button"
+                      style={{ flex: 1, minWidth: 0, border: "none", background: "transparent", color: "var(--ttd-rail-full-fg)", textAlign: "left", padding: 0, cursor: "pointer", fontFamily: "inherit", fontSize: "inherit" }}
+                      onClick={() => activateEntry(entry)}
                     >
-                      {entry.title}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: "var(--ttd-text-xs)",
-                        color: "var(--ttd-bone-muted)",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {entry.subtitle ?? entry.kind}
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    className="ttd-btn ttd-btn-compact"
-                    style={{ padding: "0 4px", minHeight: 18 }}
-                    disabled={busy}
-                    aria-label={`${tx("Unpin", "Bỏ ghim", "取消固定")} ${entry.title}`}
-                    data-testid={`outliner-unpin-${entry.pin_id}`}
-                    onClick={() => onRemovePin(entry.pin_id)}
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
+                      <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: isDead ? "var(--ttd-bone-muted)" : "var(--ttd-gold-text)", textDecoration: isDead ? "line-through" : "none" }}>
+                          {isDead ? `† ${entry.title}` : entry.title}
+                        </span>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
+                        {sec.id === "people" && (isHostile || isFriendly) && (
+                          <span
+                            data-testid={`outliner-attitude-${entry.pin_id}`}
+                            style={{
+                              padding: "0 4px", borderRadius: 2, fontWeight: 700,
+                              backgroundColor: isHostile ? "var(--ttd-crimson-lacquer)" : "var(--ttd-delta-pos)",
+                              color: "var(--ttd-gold-tab)",
+                            }}
+                          >
+                            {isHostile ? tx("Hostile", "Thù địch", "敌对") : tx("Friendly", "Thân hữu", "友善")}
+                          </span>
+                        )}
+                        {sec.id === "quests" && (
+                          <span style={{ display: "inline-flex", gap: 2 }} data-testid={`outliner-quest-pips-${entry.pin_id}`} aria-hidden="true">
+                            {[0, 1, 2].map((p) => (
+                              <span key={p} style={{ width: 6, height: 4, borderRadius: 1, backgroundColor: p === 0 ? "var(--ttd-brass-bright)" : "var(--ttd-rail-divider)" }} />
+                            ))}
+                          </span>
+                        )}
+                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {sub || entry.kind}
+                        </span>
+                      </div>
+                    </button>
+                    {travel !== null && (
+                      <span style={travel.isHere ? undefined : TRAVEL_PILL_STYLE} className={travel.isHere ? "ttd-outliner-here-pill" : undefined}>
+                        {travel.label}
+                      </span>
+                    )}
+                    <button type="button" className="ttd-btn ttd-btn-compact" style={{ padding: "0 4px", minHeight: 18 }} disabled={busy} aria-label={`${tx("Unpin", "Bỏ ghim", "取消固定")} ${entry.title}`} data-testid={`outliner-unpin-${entry.pin_id}`} onClick={() => onRemovePin(entry.pin_id)}>
+                      ×
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           );
         })}
 
-        {cappedItems.length === 0 && (
-          <div
-            style={{
-              fontSize: "var(--ttd-text-xs)",
-              color: "var(--ttd-bone-muted)",
-              padding: "4px 2px",
-              textAlign: "left",
-            }}
-          >
+        {cappedItems.length === 0 && !showHomeRow && !showSectRow && (
+          <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)", padding: "4px 2px", textAlign: "left" }}>
             {label(l10n, "ui.outliner.nothing_pinned_yet", "Nothing pinned yet")}
           </div>
         )}
-      </div>
-
-      {/* Ultra-slim recessed pin footer preserving E2E Pin ID & btn-add-pin contracts */}
-      <div style={FOOTER_BAR_STYLE}>
-        <UncontrolledTextInput
-          inputRef={pinInputRef}
-          placeholder={tx("Pin...", "Ghim...", "固定...")}
-          ariaLabel={tx("Pin ID", "Mã ghim", "固定编号")}
-          maxLengthCommit={48}
-          onRawInput={(raw) => setDraftPin(raw.trim())}
-          onEnterCommit={(val) => submitPin(val)}
-          className="ttd-outliner-input ttd-outliner-pin-input"
-        />
-        <button
-          type="button"
-          className="ttd-btn ttd-btn-compact"
-          style={{ flex: "none", padding: "0 6px", minHeight: 20, height: 20 }}
-          disabled={busy || atCap || draftPin.length === 0}
-          aria-label={tx("Add pin", "Thêm ghim", "添加固定")}
-          data-testid="btn-add-pin"
-          onClick={() => submitPin()}
-        >
-          +
-        </button>
       </div>
     </aside>
   );

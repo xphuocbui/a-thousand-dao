@@ -1,15 +1,16 @@
 /**
- * v1-faithful compact 2-column `EQUIPPED` socket strip for the Inventory right column.
+ * v1-faithful dynamic 2-column `EQUIPPED` socket strip (`inventory_window.gd:855-950`).
  *
- * Preserves all 6 `PAPERDOLL_SLOTS` IDs and `data-testid="equip-slot-*"` hooks while
- * rendering `38x38` recessed sockets (dark wood + rarity rim when filled, etched
- * parchment placeholder when empty). Deletes the duplicate shadowed `equippedBtnLabel`
- * helper (`INV-12`).
+ * Renders dynamic slot groups (`weapon`, `armour`, `ring`×2, `necklace`, `extra`×N)
+ * with recessed `38x38` sockets, etched placeholders when empty, full BG3 `ItemCardView`
+ * hover tooltips on filled sockets, and the cinnabar `UnslottedBadge` warning + tooltip
+ * whenever equipped pieces exceed the controlled extra slot limit.
  */
 
-import { useEffect, type CSSProperties } from "react";
-import type { ItemCardDto } from "@ttd/bridge-types";
+import { useEffect, useMemo, type CSSProperties } from "react";
+import type { EquipSlotDto, ItemCardDto, SetBonusDto } from "@ttd/bridge-types";
 import {
+  InlineSymbol,
   SUBTLE_LABEL_STYLE,
   isDocumentColorblind,
   resolveElementIcon,
@@ -18,19 +19,27 @@ import {
   warmImageUrls,
   type UiLang,
 } from "../../components/index.js";
-import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
-import { FILIGREE_RULE_STYLE } from "../../components/panel_styles.js";
+import type { ItemNatalInfo } from "../../components/item_card_model.js";
 import {
-  PAPERDOLL_SLOTS,
-  buildItemTooltip,
-  inferPaperdollSlotId,
-  resolveInventoryIconKey,
-  woodRarityBorderVar,
-} from "./inventory_helpers.js";
+  buildInlineTooltip,
+  createItemCardTooltipTriggerProps,
+  createTooltipTriggerProps,
+} from "../../tooltip/use_tooltip_trigger.js";
+import { FILIGREE_RULE_STYLE } from "../../components/panel_styles.js";
+import { resolveInventoryIconKey, woodRarityBorderVar } from "./inventory_helpers.js";
 import { resolveInventoryEquippedAction } from "./inventory_logic.js";
+import {
+  DYNAMIC_SLOT_SPECS,
+  deriveInventorySlotSummary,
+  type InventorySlotSummary,
+} from "./inventory_slots.js";
 
 export interface InventoryEquipmentStripProps {
   readonly items: readonly ItemCardDto[];
+  readonly charGear?: readonly EquipSlotDto[];
+  readonly slotSummary?: InventorySlotSummary;
+  readonly setBonuses?: readonly SetBonusDto[];
+  readonly natalInfo?: ItemNatalInfo | null;
   readonly selectedItemId: string | null;
   readonly lang: UiLang;
   readonly locked?: boolean;
@@ -40,24 +49,19 @@ export interface InventoryEquipmentStripProps {
   readonly busyItemId: string | null;
 }
 
-const SLOT_FILTER_CATEGORY: Readonly<Record<string, string>> = {
-  weapon: "artifact",
-  robe: "artifact",
-  accessory: "artifact",
-  relic: "treasure",
-  talisman: "talisman",
-  manual: "manual",
-};
-
 const GRID_STYLE: CSSProperties = {
   display: "grid",
   gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-  gap: 6,
+  gap: 8,
 };
 
-/** Compact 2-column 6-slot equipped socket grid seated beneath `Selected`. */
+/** Dynamic 2-column equipped socket grid (`weapon`, `armour`, `ring`×2, `necklace`, `extra`×N). */
 export function InventoryEquipmentStrip({
   items,
+  charGear,
+  slotSummary,
+  setBonuses,
+  natalInfo = null,
   selectedItemId,
   lang,
   locked = false,
@@ -67,23 +71,18 @@ export function InventoryEquipmentStrip({
   busyItemId,
 }: InventoryEquipmentStripProps) {
   const useCb = isDocumentColorblind();
-  const equippedItems = items.filter((it) => it.equipped);
+  const summary = useMemo(
+    () => slotSummary ?? deriveInventorySlotSummary(items, charGear),
+    [charGear, items, slotSummary],
+  );
+  const equippedItems = useMemo(() => items.filter((it) => it.equipped), [items]);
+
   useEffect(() => {
     void warmImageUrls([
-      ...PAPERDOLL_SLOTS.map((s) => s.placeholderIcon),
+      ...DYNAMIC_SLOT_SPECS.map((s) => s.placeholderIcon),
       ...equippedItems.map((it) => resolveItemIcon(resolveInventoryIconKey(it), it.kind, it.element, it.rarity)),
     ]);
   }, [equippedItems.length]);
-  const bySlot = new Map<string, ItemCardDto>();
-  const overflowItems: ItemCardDto[] = [];
-  for (const eq of equippedItems) {
-    const slotId = inferPaperdollSlotId(eq);
-    if (!bySlot.has(slotId)) {
-      bySlot.set(slotId, eq);
-    } else {
-      overflowItems.push(eq);
-    }
-  }
 
   const equippedBtnLabel = (it: ItemCardDto): string => {
     const mode = resolveInventoryEquippedAction(it);
@@ -91,6 +90,23 @@ export function InventoryEquipmentStrip({
     if (mode === "unslot_talisman") return uiText(lang, "Unslot", "Tháo phù", "卸下");
     return uiText(lang, "Unequip", "Tháo", "卸下");
   };
+
+  const unslottedTip = createTooltipTriggerProps<HTMLDivElement>({
+    entityKey: "ui:inv:unslotted_gear",
+    inlineFallback: buildInlineTooltip(
+      "ui:inv:unslotted_gear",
+      uiText(lang, "Unslotted Gear", "Trang bị vượt ô", "未入槽法宝"),
+      uiText(
+        lang,
+        "Equipped pieces beyond your extra slot limit add no combat stats until a slot is freed.",
+        "Các món đang mang vượt quá giới hạn ô phụ không cộng chỉ số cho tới khi có ô trống.",
+        "超出副槽上限的已装备法宝在腾出槽位前不提供属性加成。",
+      ),
+    ),
+    placement: "top-left",
+  });
+
+  const overflowList = summary.extraOverflowItems;
 
   return (
     <section
@@ -121,134 +137,149 @@ export function InventoryEquipmentStrip({
           />
           {uiText(lang, "Equipped", "Đang mang", "已装备")}
         </span>
-        <span style={SUBTLE_LABEL_STYLE}>
-          {bySlot.size} / {PAPERDOLL_SLOTS.length}
-          {overflowItems.length > 0 ? ` (+${overflowItems.length})` : ""}
+        <span style={SUBTLE_LABEL_STYLE} data-testid="equip-strip-counts">
+          {summary.baseUsed}/{summary.baseTotal} {uiText(lang, "base", "chính", "主")} · {summary.extraUsed}/{summary.extraLimit} {uiText(lang, "extra", "phụ", "副")}
         </span>
       </div>
 
       <hr aria-hidden="true" style={FILIGREE_RULE_STYLE} />
 
-      <div style={GRID_STYLE}>
-        {PAPERDOLL_SLOTS.map((slot) => {
-          const item = bySlot.get(slot.id) ?? null;
-          const borderVar = item !== null ? woodRarityBorderVar(item.rarity) : "var(--ttd-brass-dim)";
-          const selected = item !== null && item.id === selectedItemId;
-          const iconSrc =
-            item !== null
-              ? resolveItemIcon(resolveInventoryIconKey(item), item.kind, item.element, item.rarity)
-              : slot.placeholderIcon;
-          const filterCat = SLOT_FILTER_CATEGORY[slot.id] ?? "all";
-          const canClickEmpty = item === null && onFilterCategory !== undefined;
-          const slotTipProps = createTooltipTriggerProps<HTMLSpanElement>({
-            entityKey: item !== null ? `item:${item.template_id ?? item.id}` : `ui:inv:slot:${slot.id}`,
-            inlineFallback:
-              item !== null
-                ? buildItemTooltip(item, lang)
-                : buildInlineTooltip(
-                    `ui:inv:slot:${slot.id}`,
-                    uiText(lang, slot.en, slot.vi, slot.zh),
-                    canClickEmpty
-                      ? uiText(lang, "Empty — click to filter satchel.", "Trống — nhấn để lọc hành trang.", "空槽 — 点击筛选行囊。")
-                      : uiText(lang, "Empty equipment slot.", "Ô trang bị đang trống.", "空置装备槽。"),
-                  ),
-            placement: "top-left",
-          });
-
+      <div style={GRID_STYLE} data-testid="equipped-slots-grid">
+        {summary.slots.map((group) => {
+          const slotLabel = uiText(lang, group.en, group.vi, group.zh);
+          const count = Math.max(group.size, group.items.length);
           return (
-            <span key={slot.id} style={{ display: "flex", minWidth: 0 }} {...slotTipProps}>
-              <button
-                type="button"
-                data-testid={`equip-slot-${slot.id}`}
-                disabled={item === null && !canClickEmpty}
-                onClick={() => {
-                  if (item !== null) onSelectItem(item);
-                  else if (canClickEmpty) onFilterCategory(filterCat);
-                }}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                  width: "100%",
-                  flex: 1,
-                  padding: 4,
-                  borderRadius: 2,
-                  border: `${selected ? "2px" : "1px"} solid ${selected ? "var(--ttd-gold-underline)" : borderVar}`,
-                  backgroundColor: item !== null ? "var(--ttd-row-paper-sel)" : "var(--ttd-parchment-base)",
-                  cursor: item !== null || canClickEmpty ? "pointer" : "default",
-                  textAlign: "left",
-                  minWidth: 0,
-                  color: "var(--ttd-ink-dark)",
-                  fontFamily: "var(--ttd-font-body)",
-                }}
-              >
-                <span
-                  style={{
-                    position: "relative",
-                    width: 38,
-                    height: 38,
-                    flexShrink: 0,
-                    borderRadius: 2,
-                    border: `${item !== null ? 2 : 1}px solid ${borderVar}`,
-                    backgroundColor: item !== null ? "var(--ttd-lacquer-bg)" : "var(--ttd-parchment-recess)",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    overflow: "hidden",
-                  }}
-                >
-                  <img
-                    src={iconSrc}
-                    alt={item !== null ? item.name : uiText(lang, slot.en, slot.vi, slot.zh)}
-                    width={item !== null ? 30 : 22}
-                    height={item !== null ? 30 : 22}
-                    decoding="sync"
-                    style={{
-                      width: item !== null ? 30 : 22,
-                      height: item !== null ? 30 : 22,
-                      objectFit: "contain",
-                      opacity: item !== null ? 1 : 0.55,
-                    }}
-                  />
-                  {item !== null && item.element !== null && (
-                    <img
-                      src={resolveElementIcon(item.element, useCb)}
-                      alt=""
-                      aria-hidden="true"
-                      width={14}
-                      height={14}
-                      decoding="sync"
-                      style={{ position: "absolute", right: 1, bottom: 1, objectFit: "contain" }}
-                    />
-                  )}
-                </span>
+            <div
+              key={group.slot}
+              data-testid={`equip-slot-group-${group.slot}`}
+              style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}
+            >
+              <span style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 700, color: "var(--ttd-ink-muted)" }}>
+                {slotLabel} ({group.items.length}/{group.size})
+              </span>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                {Array.from({ length: count }, (_, idx) => {
+                  const item = group.items[idx] ?? null;
+                  const borderVar = item !== null ? woodRarityBorderVar(item.rarity) : "var(--ttd-brass-dim)";
+                  const selected = item !== null && item.id === selectedItemId;
+                  const iconSrc =
+                    item !== null
+                      ? resolveItemIcon(resolveInventoryIconKey(item), item.kind, item.element, item.rarity)
+                      : group.placeholderIcon;
+                  const canClickEmpty = item === null && onFilterCategory !== undefined;
+                  const socketTestId = idx === 0 ? `equip-slot-${group.slot}` : `equip-slot-${group.slot}-${idx}`;
 
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
-                    {uiText(lang, slot.en, slot.vi, slot.zh)}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: "var(--ttd-text-xs)",
-                      fontWeight: item !== null ? 600 : 400,
-                      color: item !== null ? "var(--ttd-ink-dark)" : "var(--ttd-ink-muted)",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {item !== null ? item.name : uiText(lang, "Empty", "Trống", "空")}
-                  </div>
-                </div>
-              </button>
-            </span>
+                  const tipProps =
+                    item !== null
+                      ? createItemCardTooltipTriggerProps<HTMLSpanElement>({
+                          item,
+                          lang,
+                          ...(setBonuses !== undefined ? { setBonuses } : {}),
+                          wornItems: equippedItems,
+                          ...(item.is_natal && natalInfo !== null ? { natalInfo } : {}),
+                          placement: "top-left",
+                        })
+                      : createTooltipTriggerProps<HTMLSpanElement>({
+                          entityKey: `ui:inv:slot:${group.slot}:${idx}`,
+                          inlineFallback: buildInlineTooltip(
+                            `ui:inv:slot:${group.slot}:${idx}`,
+                            slotLabel,
+                            canClickEmpty
+                              ? uiText(lang, "Empty — click to filter satchel.", "Trống — nhấn để lọc hành trang.", "空槽 — 点击筛选行囊。")
+                              : uiText(lang, "Empty — equip a piece that fits this slot.", "Trống — trang bị món phù hợp vào ô này.", "空置 — 可装备适配此槽位的法宝。"),
+                          ),
+                          placement: "top-left",
+                        });
+
+                  return (
+                    <span key={`${group.slot}-${idx}`} style={{ display: "inline-flex" }} {...tipProps}>
+                      <button
+                        type="button"
+                        data-testid={socketTestId}
+                        aria-label={item !== null ? `${slotLabel}: ${item.name}` : `${slotLabel}: ${uiText(lang, "Empty", "Trống", "空")}`}
+                        disabled={item === null && !canClickEmpty}
+                        onClick={() => {
+                          if (item !== null) onSelectItem(item);
+                          else if (canClickEmpty) onFilterCategory(group.filterCategory);
+                        }}
+                        style={{
+                          position: "relative",
+                          width: 38,
+                          height: 38,
+                          padding: 0,
+                          borderRadius: 2,
+                          border: `${selected ? 2 : item !== null ? 2 : 1}px solid ${selected ? "var(--ttd-gold-underline)" : borderVar}`,
+                          backgroundColor: item !== null ? "var(--ttd-lacquer-bg)" : "var(--ttd-parchment-recess)",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          overflow: "hidden",
+                          cursor: item !== null || canClickEmpty ? "pointer" : "default",
+                        }}
+                      >
+                        <img
+                          src={iconSrc}
+                          alt={item !== null ? item.name : slotLabel}
+                          width={item !== null ? 30 : 22}
+                          height={item !== null ? 30 : 22}
+                          decoding="sync"
+                          style={{
+                            width: item !== null ? 30 : 22,
+                            height: item !== null ? 30 : 22,
+                            objectFit: "contain",
+                            opacity: item !== null ? 1 : 0.55,
+                          }}
+                        />
+                        {item !== null && item.element !== null && (
+                          <img
+                            src={resolveElementIcon(item.element, useCb)}
+                            alt=""
+                            aria-hidden="true"
+                            width={14}
+                            height={14}
+                            decoding="sync"
+                            style={{ position: "absolute", right: 1, bottom: 1, objectFit: "contain" }}
+                          />
+                        )}
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
           );
         })}
       </div>
 
-      {overflowItems.length > 0 && (
+      {summary.unslottedCount > 0 && (
+        <div
+          data-testid="equip-unslotted-warning"
+          {...unslottedTip}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            padding: "4px 7px",
+            borderRadius: 2,
+            border: "1px solid var(--ttd-brass-bright)",
+            backgroundColor: "var(--ttd-crimson-lacquer)",
+            color: "var(--ttd-gold-tab)",
+            fontSize: "var(--ttd-text-xs)",
+            fontWeight: 600,
+          }}
+        >
+          <InlineSymbol id="badge_combat_jian" size={14} />
+          <span>
+            {summary.unslottedCount === 1
+              ? uiText(lang, "1 equipped piece is unslotted — it adds nothing.", "1 món đang mặc bị vượt ô — không cộng chỉ số.", "1件已装备法宝未入槽——不提供加成。")
+              : uiText(lang, `${summary.unslottedCount} equipped pieces are unslotted — they add nothing.`, `${summary.unslottedCount} món đang mặc bị vượt ô — không cộng chỉ số.`, `${summary.unslottedCount}件已装备法宝未入槽——不提供加成。`)}
+          </span>
+        </div>
+      )}
+
+      {overflowList.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }} data-testid="equip-overflow-list">
-          {overflowItems.map((extra) => (
+          {overflowList.map((extra) => (
             <span
               key={extra.id}
               style={{
@@ -265,14 +296,7 @@ export function InventoryEquipmentStrip({
               <button
                 type="button"
                 onClick={() => onSelectItem(extra)}
-                style={{
-                  border: "none",
-                  background: "transparent",
-                  padding: 0,
-                  cursor: "pointer",
-                  color: "inherit",
-                  font: "inherit",
-                }}
+                style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer", color: "inherit", font: "inherit" }}
               >
                 {extra.name}
               </button>

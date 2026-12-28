@@ -62,6 +62,7 @@ fn post_god_op(
             amount: args.amount,
             text: args.text.map(str::to_owned),
             flag: args.flag,
+            params: None,
         },
     )
 }

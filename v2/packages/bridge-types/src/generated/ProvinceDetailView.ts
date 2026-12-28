@@ -3,6 +3,8 @@ import type { Breakdown } from "./Breakdown.js";
 import type { GreatProjectSummaryDto } from "./GreatProjectSummaryDto.js";
 import type { ProvinceBuildableDto } from "./ProvinceBuildableDto.js";
 import type { ProvinceBuildingDto } from "./ProvinceBuildingDto.js";
+import type { ProvinceGoodOutputDto } from "./ProvinceGoodOutputDto.js";
+import type { ProvinceIncomingTravelerDto } from "./ProvinceIncomingTravelerDto.js";
 import type { ProvincePlaceDto } from "./ProvincePlaceDto.js";
 
 /**
@@ -80,4 +82,4 @@ slots_used: number,
 /**
  * Maximum provincial construction slots (`IC-W16-M1-04`).
  */
-slots_cap: number, };
+slots_cap: number, dev?: number, pop_cap?: number, access_pct?: number, qi_density?: number, upkeep_lt?: number, states?: Array<string>, good_outputs?: Array<ProvinceGoodOutputDto>, incoming_travelers?: Array<ProvinceIncomingTravelerDto>, market_id?: string | null, };

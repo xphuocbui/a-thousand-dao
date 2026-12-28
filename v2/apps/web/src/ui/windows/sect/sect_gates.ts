@@ -134,6 +134,46 @@ export function evaluateSectHeadClaimGate(params: {
   return { allowed: true, reason: null };
 }
 
+/**
+ * Builds a typed `leave_sect` command carrying `desert: true` when deserting.
+ * Forward-compatible with Rust `Command::LeaveSect { desert }` without unsafe casts.
+ */
+export function buildLeaveSectCommand(desert: boolean): { readonly kind: "leave_sect"; readonly desert?: boolean } {
+  return desert ? { kind: "leave_sect", desert: true } : { kind: "leave_sect" };
+}
+
+/**
+ * Attaches conserved 50/50 treasury co-pay flag when enabled by the Sect Head.
+ * Forward-compatible with Rust diplomacy/lever/petition handlers without unsafe casts.
+ */
+export function attachTreasuryCopay<T extends object>(
+  cmd: T,
+  useTreasuryCoPay: boolean,
+): T & { readonly use_treasury_copay?: boolean } {
+  return useTreasuryCoPay ? { ...cmd, use_treasury_copay: true } : cmd;
+}
+
+/**
+ * Normalizes a Sovereign Priority or institutional work key to match Rust `world_misc_sect.rs`
+ * (`focus_track` / `is_sect_work_key`):
+ * - Strips trailing `:<idx>` from `"{prov}:{kind}:{idx}"` -> `"{prov}:{kind}"`
+ * - Maps `"works:{sect}"` -> `"institutions"`
+ * - Maps `"recruitment"` / `"diplomacy"` / `"balanced"` -> accepted track or clear `""`
+ */
+export function normalizeSovereignPriorityKey(raw: string): string {
+  const clean = raw.trim();
+  if (clean.length === 0) return "";
+  const low = clean.toLowerCase();
+  if (low === "balanced") return "";
+  if (low === "recruitment" || low === "diplomacy") return "institutions";
+  if (low.startsWith("works:")) return "institutions";
+  const parts = clean.split(":");
+  if (parts.length === 3 && /^v\d+$/i.test(parts[0] ?? "") && /^\d+$/.test(parts[2] ?? "")) {
+    return `${parts[0]}:${parts[1]}`;
+  }
+  return clean;
+}
+
 /** Resolves initial Sovereign Priority selection from `SectView` (`IC-W16-M1-10`, `RC16-8C-P2-06`). */
 export function resolveInitialSovereignPriority(
   pinnedWonderId: string | null | undefined,

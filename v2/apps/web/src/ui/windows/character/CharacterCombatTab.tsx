@@ -1,20 +1,22 @@
 /**
  * `Combat` tab for the Character Window matching v1 `character_window.gd` (`V07 CHAR-P0-06`):
- * - Combat rating summary + `Formation Board` launch button.
- * - `PLAIN ART PRIORITY` strictly bound to `CharacterView.plain_arts` (`RC16-8B-P1-01`).
- * - Grouped `Offence / Defence / Sustain / Resistances` 4-column Xuan stat tiles with inline
- *   group-anchored `BreakdownTable`, localized labels, and distinct symbol icons.
- * - Collapsible `Zero Modifiers` drawer.
+ * - Combat rating summary + `<BuildPreflightStrip />` (with Dead Healing %, strikethrough, positive matches).
+ * - Inline `<CharacterCombatFormationSection />` (Foreseen/Ambush preset switcher, inline Formation editor,
+ *   4 price tiles, Talisman Pouch, collapsible Guard / Phù Bảo Inspector).
+ * - `<CharacterCombatSustainSection />` (Qi regen/burn/dry-at, Cap pills, Damage Layers L1..L5,
+ *   Benchmark 24 Fights w/ 95% Wilson CI, Watch Sample Spar & Practice Prep toggle).
+ * - `PLAIN ART PRIORITY` strictly bound to `CharacterView.plain_arts`.
+ * - Grouped `Offence / Defence / Sustain / Resistances` 4-column Xuan stat tiles with E7
+ *   `resolveStatTileOverride` (`apply_stat_tile_override`) and collapsible `Zero Modifiers` drawer.
  *
- * Strictly zero raw `#hex` literals — uses CSS custom properties via `character_styles.ts`.
+ * Strictly zero raw `#hex`/`rgb`/`hsl` literals — uses CSS custom properties via `character_styles.ts`.
  */
 
 import { useEffect, useMemo, useState } from "react";
 import type { CharacterView } from "@ttd/bridge-types";
 import { BreakdownTable } from "../../tooltip/BreakdownTable.js";
-import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
+import { createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
-  BuildPreflightStrip,
   ERROR_NOTICE_STYLE,
   NOTICE_STYLE,
   dispatchWindowCommand,
@@ -25,13 +27,21 @@ import {
   type UiLang,
   type WindowCommandResult,
 } from "../../components/index.js";
-import { buildPreflightBadgeItems } from "./build_preflight_mapper.js";
+import {
+  BuildPreflightStrip,
+  resolveStatTileOverride,
+  type BreakthroughSoftKneeData,
+} from "../../components/BuildPreflightStrip.js";
+import {
+  buildPreflightBadgeItems,
+  extractStatOverridesFromPreflight,
+} from "./build_preflight_mapper.js";
 import { buildReorderPlainArtCommand } from "./character_interact_catalog.js";
 import { formatStatLabel } from "./portrait_resolver.js";
 import {
+  findStatTotal,
   formatCombatRating,
   iconSocketStyle,
-  openFormationBoard,
   partitionCombatStats,
   trChar,
 } from "./character_helpers.js";
@@ -43,6 +53,8 @@ import {
   CHAR_TILE_STYLE,
 } from "./character_styles.js";
 import { BrassDivider } from "./CharacterPortraitFrame.js";
+import { CharacterCombatFormationSection } from "./CharacterCombatFormationSection.js";
+import { CharacterCombatSustainSection } from "./CharacterCombatSustainSection.js";
 
 type CombatGroupId = "offence" | "defence" | "sustain" | "resistances";
 
@@ -116,6 +128,17 @@ function statMedallionIcon(statKey: string): string {
   return "/assets/icons/symbols/sym_dao_mark.png";
 }
 
+function lookupOverrideKey(statKey: string): string {
+  const k = statKey.toLowerCase();
+  if (k === "block" || k === "block_rating") return "block";
+  if (k === "crit" || k === "crit_chance") return "crit";
+  if (k === "ward_pts" || k === "ward_layer" || k === "ward_strength") return "ward_pts";
+  if (k === "evade" || k === "dodge") return "evade";
+  if (k === "body_shield") return "body_shield";
+  if (k === "hregen" || k === "healing_taken") return "hregen";
+  return k;
+}
+
 export function CharacterCombatTab({
   data,
   lang,
@@ -147,6 +170,7 @@ export function CharacterCombatTab({
     return map;
   }, [activeStats]);
 
+  const overrideMap = useMemo(() => extractStatOverridesFromPreflight(data.preflight), [data.preflight]);
   const zeroExpandedRow = zeroStats.find((r) => r.key === expandedStat) ?? null;
 
   const renderStatTile = (row: CharacterView["stats"][number]) => {
@@ -155,56 +179,71 @@ export function CharacterCombatTab({
     const pctFill = isPct ? Math.max(0, Math.min(100, Math.abs(row.total))) : 0;
     const labelText = localizeCombatStat(row, lang);
     const valText = `${formatNum(row.total, 2)}${isPct ? "%" : ""}`;
+    const rawOverride = overrideMap.get(lookupOverrideKey(row.key));
+    const overrideUi = rawOverride !== undefined
+      ? resolveStatTileOverride(rawOverride, valText, labelText, lang)
+      : null;
+
     return (
       <button
         key={row.key}
         type="button"
         data-testid={`stat-row-${row.key}`}
+        data-overridden={overrideUi !== null ? "true" : undefined}
         onClick={() => setExpandedStat(isOpen ? null : row.key)}
         {...createTooltipTriggerProps({
           entityKey: `ui:char:stat:${row.key}`,
           inlineFallback: {
             key: `ui:char:stat:${row.key}`,
-            title: labelText,
-            subtitle: valText,
-            body_markup: trChar(lang, "Click to toggle detailed breakdown.", "Nhấn để xem chi tiết cấu thành.", "点击展开详细构成。"),
+            title: overrideUi?.tooltipTitle ?? labelText,
+            subtitle: overrideUi?.tooltipSubtitle ?? valText,
+            body_markup:
+              overrideUi?.tooltipBody ??
+              trChar(lang, "Click to toggle detailed breakdown.", "Nhấn để xem chi tiết cấu thành.", "点击展开详细构成。"),
             breakdown: row.breakdown ?? null,
             wiki_slug: null,
           },
         })}
         style={{
           ...CHAR_COMBAT_STAT_TILE_STYLE,
-          borderColor: isOpen ? "var(--ttd-brass-bright)" : "var(--ttd-parchment-border)",
-          backgroundColor: isOpen ? "var(--ttd-parchment-light)" : "var(--ttd-row-paper-sel)",
+          borderColor:
+            overrideUi !== null
+              ? overrideUi.borderColor
+              : isOpen
+                ? "var(--ttd-brass-bright)"
+                : "var(--ttd-parchment-border)",
+          backgroundColor:
+            overrideUi !== null
+              ? overrideUi.bgColor
+              : isOpen
+                ? "var(--ttd-parchment-light)"
+                : "var(--ttd-row-paper-sel)",
         }}
       >
         <span style={iconSocketStyle(24)}>
           <img src={statMedallionIcon(row.key)} alt="" width={18} height={18} decoding="sync" style={{ objectFit: "contain" }} />
         </span>
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-          <span
-            style={{
-              fontSize: "var(--ttd-text-xs)",
-              color: "var(--ttd-ink-muted)",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-            }}
-          >
+          <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {labelText}
           </span>
           <span
             style={{
               fontSize: "var(--ttd-text-small)",
               fontWeight: 700,
-              color: "var(--ttd-ink-dark)",
+              color: overrideUi !== null ? overrideUi.inkColor : "var(--ttd-ink-dark)",
               fontVariantNumeric: "tabular-nums",
               lineHeight: 1.1,
             }}
           >
-            {valText}
+            {overrideUi !== null ? overrideUi.valueText : valText}
           </span>
-          {isPct && (
+          {overrideUi !== null && (
+            <span style={{ fontSize: "var(--ttd-text-xs)", color: overrideUi.inkColor, lineHeight: 1.1 }}>
+              {overrideUi.noteText}
+            </span>
+          )}
+          {isPct && overrideUi === null && (
             <div style={{ height: 3, width: "100%", borderRadius: 1, backgroundColor: "var(--ttd-parchment-recess)", overflow: "hidden" }}>
               <div
                 style={{
@@ -221,9 +260,25 @@ export function CharacterCombatTab({
   };
 
   const ratingInfo = formatCombatRating(data.combat_rating, lang, 1);
+  const healingPct =
+    (typeof data.preflight?.healing_pct === "number" && Number.isFinite(data.preflight.healing_pct)
+      ? data.preflight.healing_pct
+      : null) ?? findStatTotal(data, "healing_pct");
+  const btExtrasRaw = data.preflight?.breakthrough_extras ?? null;
+  const breakthroughExtras: BreakthroughSoftKneeData | null =
+    btExtrasRaw !== null
+      ? {
+          rawExtrasPp: btExtrasRaw.raw_extras_pp,
+          effectiveExtrasPp: btExtrasRaw.effective_extras_pp,
+          softKneePp: btExtrasRaw.soft_knee_pp,
+          ceilingPp: btExtrasRaw.ceiling_pp,
+          overflowPp: btExtrasRaw.overflow_pp,
+          backlashMitigationFrac: btExtrasRaw.backlash_mitigation_frac,
+        }
+      : null;
   const preflightItems = useMemo(
-    () => (data.preflight != null ? buildPreflightBadgeItems(data.preflight, lang) : []),
-    [data.preflight, lang],
+    () => (data.preflight != null ? buildPreflightBadgeItems(data.preflight, lang, { healingPct }) : []),
+    [data.preflight, healingPct, lang],
   );
   const plainArts = useMemo(() => {
     const seen = new Set<string>();
@@ -273,34 +328,9 @@ export function CharacterCombatTab({
               </div>
             </div>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)" }}>
-              {data.formation.diagram_name}
-            </span>
-            <span
-              style={{ display: "inline-flex" }}
-              {...(!data.is_player
-                ? createTooltipTriggerProps<HTMLSpanElement>({
-                    entityKey: "ui:char:formation:disabled",
-                    inlineFallback: buildInlineTooltip(
-                      "ui:char:formation:disabled",
-                      trChar(lang, "Formation Board", "Trận Đồ", "阵盘"),
-                      trChar(lang, "Open your own character sheet to edit formation.", "Mở hồ sơ của bạn để chỉnh trận đồ.", "请打开本人档案编辑阵盘。"),
-                    ),
-                  })
-                : {})}
-            >
-              <button
-                type="button"
-                className="ttd-wood-btn"
-                disabled={!data.is_player}
-                data-testid="btn-character-formation"
-                onClick={() => openFormationBoard()}
-              >
-                {trChar(lang, "Formation Board", "Trận Đồ", "阵盘")} ({data.formation.slotted_arts})
-              </button>
-            </span>
-          </div>
+          <span style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)" }}>
+            {data.formation.diagram_name} · {data.formation.slotted_arts} {trChar(lang, "slotted", "đã khảm", "已嵌")}
+          </span>
         </div>
       </section>
 
@@ -308,9 +338,19 @@ export function CharacterCombatTab({
         <BuildPreflightStrip
           items={preflightItems}
           lang={lang}
+          breakthroughExtras={breakthroughExtras}
           testId="character-build-preflight"
         />
       )}
+
+      <CharacterCombatFormationSection
+        data={data}
+        lang={lang}
+        locked={locked}
+        {...(onRefetch !== undefined ? { onRefetch } : {})}
+      />
+
+      <CharacterCombatSustainSection data={data} lang={lang} locked={locked} />
 
       {data.is_player && (
         <section style={CHAR_INSET_STYLE} data-testid="character-plain-arts-section">
@@ -343,13 +383,7 @@ export function CharacterCombatTab({
               {plainArts.map((art, idx) => (
                 <div
                   key={art.id}
-                  style={{
-                    ...CHAR_TILE_STYLE,
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    padding: "4px 7px",
-                    fontSize: "var(--ttd-text-small)",
-                  }}
+                  style={{ ...CHAR_TILE_STYLE, alignItems: "center", justifyContent: "space-between", padding: "4px 7px", fontSize: "var(--ttd-text-small)" }}
                 >
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
                     <span style={iconSocketStyle(22)}>

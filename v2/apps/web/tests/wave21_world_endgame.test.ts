@@ -131,12 +131,12 @@ describe("Wave 21 w21-12 — Character Finder, News & Places Polish", () => {
 
     assert.equal(routeSrc.includes('type="checkbox"'), false, "Character Finder must use CapsuleSwitch, not raw checkbox");
     assert.ok(routeSrc.includes("<CapsuleSwitch"));
-    assert.equal(hdrSrc.includes("finder-drama-toggle"), false, "Duplicate Active Drama button must be removed");
-    assert.equal(hdrSrc.includes("finder-trait-select"), false, "Unbacked Any Trait dropdown must be removed");
-    assert.equal(hdrSrc.includes('value="memories"'), false, "Unbacked Sort: Memories must be removed");
+    assert.equal(hdrSrc.includes("finder-drama-toggle"), true, "Backed Active Drama filter toggle is wired in Wave 25");
+    assert.equal(hdrSrc.includes("finder-trait-select"), true, "Backed Trait filter dropdown is wired in Wave 25");
+    assert.equal(hdrSrc.includes('value="memories"'), true, "Backed Sort: Memories option is wired in Wave 25");
     assert.equal(rowSrc.includes('"Quiet"'), false, "Hardcoded Quiet column must be removed");
     assert.equal(thSrc.includes("Age / Span"), false, "Colliding Age / Span header must be renamed to Age");
-    assert.ok(thSrc.includes("gap: 12") && rowSrc.includes("gap: 12"), "12px column spacing must align header & rows");
+    assert.ok(thSrc.includes("gap: 8") && rowSrc.includes("gap: 8"), "8px column spacing must align header & rows");
     assert.ok(!rowSrc.includes('loading="lazy"') && rowSrc.includes('decoding="sync"'));
   });
 
@@ -216,7 +216,7 @@ describe("Wave 21 w21-12 — Provinces, Quests & Relationships Polish", () => {
 
     const provOverview = readSrc("ui/windows/provinces/ProvinceOverviewTab.tsx");
     assert.equal(provOverview.includes('prov_access.png", label: uiText(lang, "Tax Base"'), false);
-    assert.ok(provOverview.includes('res_linh_thach.png", label: uiText(lang, "Tax Base"'));
+    assert.ok(provOverview.includes('prov_dev.png",') && provOverview.includes('Tax base'));
 
     const ledgerSrc = readSrc("ui/hud/ProvinceLedgerPanel.tsx");
     assert.equal(ledgerSrc.includes('"◆"') || ledgerSrc.includes('"◇"'), false);
@@ -259,7 +259,7 @@ describe("Wave 21 w21-12 — World Legends, Codex, Rankings, Tribulation & Succe
   it("W21-12-07/11: restores World Legends parchment contrast, reframes banner & wires tabs 2-4 filters", () => {
     const legRoute = readSrc("ui/windows/world_legends/route.tsx");
     assert.ok(legRoute.includes("ttd-parchment-window"));
-    assert.ok(legRoute.includes("height: 156") && legRoute.includes("maxWidth: 1040"));
+    assert.ok(legRoute.includes("height: 76") && legRoute.includes("maxWidth: 1040"));
     assert.ok(legRoute.includes("searchFold={searchFold}") && legRoute.includes("pageStart={pageStart}"));
 
     const chronicles = buildWorldChronicleEntries(

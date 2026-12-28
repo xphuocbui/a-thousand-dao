@@ -8,7 +8,7 @@ use sim_state::{SessionState, WorldDb};
 use super::super::super::{
     is_item_not_lost_or_destroyed, item_template_id, json_str, resolve_person_id,
 };
-use super::collect_sealable_arts;
+use super::{collect_sealable_arts, home_work_eff_level};
 
 /// Builds live [`TalismanDetailView`] from player talisman items and `GameData`.
 #[must_use]
@@ -267,6 +267,35 @@ pub fn build_talisman_detail(
         })
         .unwrap_or(false);
 
+    let tal_skill_key = gd
+        .and_then(|d| {
+            d.crafting_talismans
+                .config
+                .get("skill")
+                .and_then(DataVal::as_str)
+        })
+        .unwrap_or("phu_luc");
+    let (crafter_skill_level, crafter_skill_xp) = person
+        .and_then(|p| p.skills.as_ref())
+        .and_then(|m| m.get(tal_skill_key))
+        .map_or((0, 0.0), |s| (s.level as i32, s.xp));
+    let altar_level = pid.map_or(0, |id| home_work_eff_level(db, id, "talisman_altar")) as i32;
+    let realm_idx = person.map_or(0, |p| p.realm_index.clamp(0, 4) as usize);
+    let pouch_cap = gd
+        .and_then(|d| {
+            d.crafting_talismans
+                .config
+                .get("pouch_slots_by_realm")
+                .and_then(DataVal::as_list)
+                .and_then(|l| l.get(realm_idx))
+                .and_then(DataVal::as_i64)
+        })
+        .map_or((2 + realm_idx).min(6) as u32, |v| v.max(1) as u32);
+    let draw_base_odds_pct = (50.0 + f64::from(crafter_skill_level) * 5.0 + f64::from(altar_level) * 4.0)
+        .clamp(10.0, 95.0);
+    let focus_yield_pct = (100.0 + f64::from(crafter_skill_level) * 8.0 + f64::from(altar_level) * 6.0)
+        .max(100.0);
+
     TalismanDetailView {
         player_id: pid.map(|id| id.to_string()),
         sealing_exhaustion_seasons: person.map_or(0, |p| p.sealing_exhaustion_seasons as i32),
@@ -299,5 +328,11 @@ pub fn build_talisman_detail(
         active_sealing_job_paused,
         sealable_arts: collect_sealable_arts(person, gd),
         player_realm_index: person.map_or(0, |p| p.realm_index as i32),
+        crafter_skill_level,
+        crafter_skill_xp,
+        altar_level,
+        pouch_cap,
+        draw_base_odds_pct,
+        focus_yield_pct,
     }
 }

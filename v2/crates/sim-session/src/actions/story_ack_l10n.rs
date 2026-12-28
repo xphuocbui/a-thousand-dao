@@ -232,3 +232,95 @@ fn humanize_slug(raw: &str) -> String {
         out
     }
 }
+
+/// Deterministic bilingual chronicle metadata + locale-specific toast (`RC18-5A-06`, ADR-0007).
+pub(crate) struct LocalizedStoryOutcome {
+    pub en_title: String,
+    pub en_outcome: String,
+    pub vi_summary: String,
+    pub toast_summary: String,
+    pub text_params: sim_core::OrdMap<String, Value>,
+    pub data: Value,
+}
+
+pub(crate) fn build_localized_story_outcome(
+    live: &sim_story::events::LiveEvent,
+    gd: Option<&GameData>,
+    locale: &str,
+    choice_idx: usize,
+    out: &sim_story::events::ResolveOutcome,
+    unseal_note: Option<&str>,
+) -> LocalizedStoryOutcome {
+    let with_note = |mut s: String| {
+        if let Some(n) = unseal_note {
+            s.push(' ');
+            s.push_str(n);
+        }
+        s
+    };
+    let vi_summary = with_note(if !out.text.is_empty() {
+        out.text.clone()
+    } else if !live.log.trim().is_empty() {
+        live.log.clone()
+    } else {
+        live.title.clone()
+    });
+    let used_empty = live.choices.get(choice_idx).is_some_and(|ch| {
+        let fb = if out.success {
+            &ch.success_empty_text
+        } else {
+            &ch.failure_empty_text
+        };
+        if fb.trim().is_empty() {
+            return false;
+        }
+        let mut s = live.subs.clone();
+        s.insert("paid".to_owned(), format!("{:.0}", out.paid));
+        sim_story::events::render_text(fb, &s) == out.text
+    });
+    let (en_title, en_outcome, en_base) =
+        super::story::render_loc_clone(live, gd, "en", out, (choice_idx, used_empty));
+    let en_summary = with_note(en_base);
+    let loc_low = locale.trim().to_ascii_lowercase();
+    let toast_summary = if loc_low.starts_with("vi") {
+        vi_summary.clone()
+    } else if loc_low.starts_with("zh") {
+        with_note(
+            super::story::render_loc_clone(live, gd, "zh_CN", out, (choice_idx, used_empty)).2,
+        )
+    } else {
+        en_summary.clone()
+    };
+    let mut text_params = sim_core::OrdMap::new();
+    text_params.insert("vi".to_owned(), Value::String(vi_summary.clone()));
+    text_params.insert("en".to_owned(), Value::String(en_summary));
+    let mut ev_data = serde_json::Map::from_iter([(
+        "template_id".to_owned(),
+        Value::String(live.template_id.clone()),
+    )]);
+    if let Some(dom) = gd.and_then(|d| {
+        sim_story::events::event_l10n_domain(&live.source_domain, &live.template_id, d)
+    }) {
+        let l10n_subs = live
+            .subs
+            .iter()
+            .map(|(k, v)| (k.clone(), Value::String(v.clone())))
+            .collect();
+        for (k, v) in [
+            ("l10n_domain", Value::String(dom.to_owned())),
+            ("l10n_id", Value::String(live.template_id.clone())),
+            ("l10n_field", Value::String("log".to_owned())),
+            ("l10n_subs", Value::Object(l10n_subs)),
+        ] {
+            ev_data.insert(k.to_owned(), v);
+        }
+    }
+    LocalizedStoryOutcome {
+        en_title,
+        en_outcome,
+        vi_summary,
+        toast_summary,
+        text_params,
+        data: Value::Object(ev_data),
+    }
+}

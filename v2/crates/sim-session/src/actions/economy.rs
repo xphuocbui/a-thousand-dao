@@ -25,7 +25,7 @@ use economy_craft::{handle_craft, handle_tier_raise};
 use economy_herbs::{
     handle_harvest_herb, handle_plant_herb, handle_set_beast_active, is_player_at,
 };
-use economy_talisman::handle_slot_talisman;
+pub(crate) use economy_talisman::handle_slot_talisman;
 
 pub fn market_trade(
     market_id: &str,
@@ -494,10 +494,19 @@ pub(crate) fn is_item_claimable_at(
     false
 }
 
-pub fn collect_claim_box_cmd(auction_id: Option<&str>, ctx: &mut ActionCtx<'_>) -> Reply {
+pub fn collect_claim_box_cmd(
+    auction_id: Option<&str>,
+    item_ids: Option<&[String]>,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
     let Some(pid) = resolve_person_id(None, ctx.session, ctx.db) else {
         return err("no_player", "no active character");
     };
+    let filter_ids: Vec<sim_core::ItemId> = item_ids
+        .unwrap_or(&[])
+        .iter()
+        .filter_map(|s| parse_item_id(s))
+        .collect();
     if let Some(raw) = auction_id.map(str::trim).filter(|s| !s.is_empty()) {
         let place_id = if raw.starts_with('l') {
             raw.to_owned()
@@ -507,7 +516,7 @@ pub fn collect_claim_box_cmd(auction_id: Option<&str>, ctx: &mut ActionCtx<'_>) 
                 .map(|a| a.place_id.clone())
                 .unwrap_or_default()
         };
-        return match collect_claim_box(ctx.db, pid, &place_id, &[]) {
+        return match collect_claim_box(ctx.db, pid, &place_id, &filter_ids) {
             Ok(ids) => ack(
                 "collect_claim_box",
                 format!("collected {} item(s)", ids.len()),
@@ -537,10 +546,12 @@ pub fn collect_claim_box_cmd(auction_id: Option<&str>, ctx: &mut ActionCtx<'_>) 
         .chain(ctx.db.items_by_owner(&legacy_bucket).iter())
         .copied()
         .filter(|&iid| {
-            ctx.db
-                .items
-                .get(iid)
-                .is_some_and(|it| is_item_claimable_at(it, &pid_str, &loc))
+            (filter_ids.is_empty() || filter_ids.contains(&iid))
+                && ctx
+                    .db
+                    .items
+                    .get(iid)
+                    .is_some_and(|it| is_item_claimable_at(it, &pid_str, &loc))
         })
         .collect();
     if wanted.is_empty() {

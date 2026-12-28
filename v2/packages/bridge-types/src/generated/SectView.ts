@@ -112,4 +112,4 @@ pinned_work_key?: string | null,
 /**
  * Candidate sect wonders eligible to be pinned (`IC-W16-M1-04`).
  */
-pinnable_wonders: Array<SectWorkDto>, };
+pinnable_wonders: Array<SectWorkDto>, founded_year?: number | null, holds_count?: number, seat_facilities?: Array<string>, war_weariness?: number, compact_breach?: number | null, beast_hall_price_lt?: number, beast_hall_min_standing?: number, talisman_hall_level?: number, enforcement_warning?: string | null, enforcement_warning_count?: number, atonement_cooldown_left?: number, atonement_stone_cost?: number, yearly_stipend_lt?: number, yearly_stipend_cp?: number, treasury_copay_eligible?: boolean, treasury_copay_used?: boolean, treasury_copay_floor_lt?: number, };

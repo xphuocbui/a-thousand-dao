@@ -31,4 +31,36 @@ status: string,
 /**
  * Calendar start year.
  */
-start_year: number, };
+start_year: number, 
+/**
+ * Calendar end year when concluded.
+ */
+end_year?: number | null, 
+/**
+ * Ordinal or named war title.
+ */
+ordinal_name?: string | null, 
+/**
+ * Concluded war outcome slug or summary.
+ */
+outcome?: string | null, 
+/**
+ * Concluding treaty kind (`"truce"`, `"vassal"`, `"conquest"`, `"white_peace"`, ...).
+ */
+treaty_kind?: string | null, 
+/**
+ * Total recorded cultivator casualties.
+ */
+casualties?: number | null, 
+/**
+ * Notable war commanders/marshals.
+ */
+commanders?: Array<string> | null, 
+/**
+ * Places transferred by the war settlement.
+ */
+transferred_places?: Array<string> | null, 
+/**
+ * Underlying casus belli or event reference (`"div:..."`, `"feud:..."`, ...).
+ */
+cause_ref?: string | null, };

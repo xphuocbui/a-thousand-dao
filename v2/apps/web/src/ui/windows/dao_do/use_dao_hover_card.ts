@@ -225,27 +225,36 @@ export function useDaoHoverCard(args: UseDaoHoverCardArgs): DaoHoverCardControll
         setHoverRoute([]);
         return;
       }
+      let nextPlan: number[] = [...plannedRoute];
       const mp = mainPayloadRef.current;
       if (mp !== null) {
-        if (!openSet.has(rawId)) {
-          const path = computeShortestPath(mp, openSet, rawId, daoState?.chaos_gate_open ?? false);
-          setPlannedRoute(path);
+        const planIdx = plannedRoute.indexOf(rawId);
+        if (planIdx >= 0) {
+          nextPlan = plannedRoute.slice(0, planIdx + 1);
+          setPlannedRoute(nextPlan);
           setHoverRoute([]);
-          setStatusMsg(
-            path.length > 0
-              ? trUiText(locale, `Preview path: ${path.length} step(s) to #${rawId}`, `Đường dự kiến: ${path.length} bước tới #${rawId}`, `预览路径：${path.length} 步至 #${rawId}`, l10n)
-              : trUiText(locale, `Node #${rawId} unreachable from open graph`, `Nút #${rawId} chưa thể nối từ các nút đã mở`, `节点 #${rawId} 无法从已解锁路径连通`, l10n),
-          );
+          setStatusMsg(trUiText(locale, `Trimmed plan to ${nextPlan.length} step(s)`, `Rút gọn dự kiến còn ${nextPlan.length} bước`, `规划已缩短至 ${nextPlan.length} 步`, l10n));
+        } else if (!openSet.has(rawId)) {
+          const extendedOpen = new Set<number>(openSet);
+          for (const id of plannedRoute) extendedOpen.add(id);
+          const path = computeShortestPath(mp, extendedOpen, rawId, daoState?.chaos_gate_open ?? false);
+          if (path.length > 0) {
+            nextPlan = [...plannedRoute, ...path.filter((id) => !plannedRoute.includes(id))];
+            setPlannedRoute(nextPlan);
+            setStatusMsg(trUiText(locale, `Planned ${nextPlan.length} step(s) (+${path.length} to #${rawId})`, `Dự kiến ${nextPlan.length} bước (+${path.length} tới #${rawId})`, `已规划 ${nextPlan.length} 步（新增 ${path.length} 步至 #${rawId}）`, l10n));
+          } else {
+            setStatusMsg(trUiText(locale, `Node #${rawId} unreachable from open graph`, `Nút #${rawId} chưa thể nối từ các nút đã mở`, `节点 #${rawId} 无法从已解锁路径连通`, l10n));
+          }
+          setHoverRoute([]);
         } else {
-          setPlannedRoute([]);
           setHoverRoute([]);
           setStatusMsg(trUiText(locale, `Selected open node #${rawId}`, `Đã chọn nút mở #${rawId}`, `已选中已解锁节点 #${rawId}`, l10n));
         }
       }
       lastFetchedNodeIdRef.current = rawId;
-      requestMainNodeDetail(rawId, [], false);
+      requestMainNodeDetail(rawId, nextPlan, false);
     },
-    [activeTab, daoState?.chaos_gate_open, locale, mainPayloadRef, openSet, requestMainNodeDetail, setPlannedRoute, setSelectedNodeId, setSelectedWayNodeId, setStatusMsg],
+    [activeTab, daoState?.chaos_gate_open, locale, mainPayloadRef, openSet, plannedRoute, requestMainNodeDetail, setPlannedRoute, setSelectedNodeId, setSelectedWayNodeId, setStatusMsg],
   );
 
   const handleHoverNode = useCallback(

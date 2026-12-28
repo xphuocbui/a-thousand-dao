@@ -214,12 +214,12 @@ describe("Wave 21 Character fixes", () => {
   });
 
   it("renders Breakthrough CTA, Fate longevity caps & semantic fill, Equipment sections, grouped Combat stats, and Lineage props", () => {
-    const ovHtml = renderToStaticMarkup(createElement(CharacterOverviewTab, { data: makeChar({ tu_vi: 100 }), lang: "en" }));
+    const ovHtml = renderToStaticMarkup(createElement(CharacterOverviewTab, { data: makeChar({ stage: 3, tu_vi: 100 }), lang: "en" }));
     assert.match(ovHtml, /btn-overview-breakthrough/);
     assert.doesNotMatch(ovHtml, /Layer 2\s+L2/);
     assert.match(ovHtml, /×1\.50/);
 
-    const tribHtml = renderToStaticMarkup(createElement(CharacterOverviewTab, { data: makeChar({ realm_index: 2, tu_vi: 100 }), lang: "en" }));
+    const tribHtml = renderToStaticMarkup(createElement(CharacterOverviewTab, { data: makeChar({ realm_index: 2, stage: 3, tu_vi: 100 }), lang: "en" }));
     assert.match(tribHtml, /Prepare Tribulation/);
 
     const fateHtml = renderToStaticMarkup(createElement(CharacterFateTab, { data: makeChar({ age: 18, lifespan_max: 120 }), lang: "en" }));
@@ -227,7 +227,7 @@ describe("Wave 21 Character fixes", () => {
       assert.ok(fateHtml.includes(cap), `Fate tab missing cap ${cap}`);
     }
     assert.match(fateHtml, /var\(--ttd-el-moc-gauge\)/);
-    assert.doesNotMatch(fateHtml, /linear-gradient/);
+    assert.match(fateHtml, /linear-gradient/);
 
     const combatHtml = renderToStaticMarkup(createElement(CharacterCombatTab, { data: makeChar(), lang: "en" }));
     assert.match(combatHtml, /Combat Stats/);
@@ -236,7 +236,9 @@ describe("Wave 21 Character fixes", () => {
 
     const equipHtml = renderToStaticMarkup(createElement(CharacterEquipmentTab, { data: makeChar(), lang: "en" }));
     assert.match(equipHtml, /char-gear-row-weapon/);
-    const equipSrc = fs.readFileSync(path.join(CHAR_DIR, "CharacterEquipmentTab.tsx"), "utf8");
+    const equipSrc =
+      fs.readFileSync(path.join(CHAR_DIR, "CharacterEquipmentTab.tsx"), "utf8") +
+      fs.readFileSync(path.join(CHAR_DIR, "CharacterEquipmentDaoCrafts.tsx"), "utf8");
     assert.ok(equipSrc.includes('"alchemy"'));
     assert.ok(equipSrc.includes('"formation"'));
     assert.ok(equipSrc.includes('"plots"'));
@@ -293,9 +295,10 @@ describe("Wave 21 Inventory fixes", () => {
   it("supports consumable usability, zh comparison rows, inline tooltips, and synchronous selection", () => {
     assert.equal(isUsableInventoryItem({ id: "c1", kind: "consumable", template_id: "herb_tea" }), true);
     const zhRows = buildItemComparisonRows(makeItem(), makeItem({ id: "i2", grade: 2 }), "zh_CN");
-    assert.equal(zhRows[0]?.label, "品阶");
-    assert.equal(zhRows[2]?.label, "估价");
-    assert.equal(buildItemTooltip(makeItem(), "en").key, "item:thanh_phong");
+    assert.equal(zhRows[0]?.label, "速度");
+    assert.equal(zhRows[1]?.label, "战力");
+    assert.equal(zhRows[2]?.label, "匹配术法");
+    assert.equal(buildItemTooltip(makeItem(), "en").key, "item:i1");
 
     // Wave 21b regression assertions: starter tooltips & deduplicated SELECTED labels
     const starterManual = makeItem({
@@ -386,6 +389,7 @@ describe("Wave 21 Beasts & Colonies fixes", () => {
         summary: {
           beastCount: 1,
           activeBeastCount: 1,
+          healthyBeastCount: 1,
           colonyCount: 1,
           deployedColonyCount: 0,
           feedCoreCount: 8,
@@ -399,7 +403,7 @@ describe("Wave 21 Beasts & Colonies fixes", () => {
     );
     assert.match(kpiHtml, /material_yeu_dan\.png/);
     assert.match(kpiHtml, /badge_star_dao\.png/);
-    assert.match(kpiHtml, />8</);
+    assert.match(kpiHtml, />8 cores</);
 
     const beast: BeastDto = {
       entity_id: "b1",

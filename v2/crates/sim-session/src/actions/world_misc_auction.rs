@@ -23,9 +23,68 @@ use helpers::{
     pay_from_local_market_pool,
 };
 
+fn tier1_unit_price(
+    ctx: &ActionCtx<'_>,
+    npc_id: PersonId,
+    n_att: i64,
+    item_snap: &sim_data::ItemRecord,
+    is_buy: bool,
+) -> Option<f64> {
+    let tpl = crate::actions::item_template_id(item_snap);
+    if tpl == "linh_thach_khoang" {
+        return Some(if is_buy { 9.0 } else { 7.0 });
+    }
+    let appraised = v_appraised(item_snap);
+    if appraised <= 0 {
+        return None;
+    }
+    let is_raw = matches!(
+        item_snap.kind.as_deref(),
+        Some("material" | "ore" | "herb" | "beast_material")
+    );
+    if is_raw {
+        let raw_mult = if is_buy { 1.10 } else { 0.90 };
+        return Some(((appraised as f64) * raw_mult).round().max(1.0));
+    }
+    let ask_mult = ctx
+        .game_data
+        .and_then(|gd| gd.economy.sections.get("appraisal"))
+        .and_then(|a| a.get("ask_mult"))
+        .and_then(DataVal::as_f64)
+        .unwrap_or(1.25);
+    let eff_markup = (ask_mult - (n_att.clamp(-20, 100) as f64) * 0.002).clamp(1.05, 1.50);
+    let base_buy = ((appraised as f64) * eff_markup)
+        .ceil()
+        .max(appraised as f64);
+    let base_sell = ((appraised as f64) * (2.0 - eff_markup).clamp(0.55, 0.95))
+        .floor()
+        .max(1.0);
+    let haggled = ctx.db.people.get(npc_id).is_some_and(|n| {
+        sim_story::interaction::is_npc_haggled_this_season(n, ctx.abs_season())
+    });
+    if haggled {
+        let q = sim_story::interaction::haggle_quote(&sim_story::interaction::HaggleQuoteReq {
+            base_buy: base_buy.round().max(1.0) as i64,
+            base_sell: base_sell.round().max(1.0) as i64,
+            haggled: true,
+            exempt: false,
+            item_kind: item_snap.kind.as_deref().unwrap_or("material"),
+            item_rarity: item_snap.rarity.unwrap_or(1),
+            median_rarity: 2.0,
+            attitude: n_att,
+        });
+        Some(q.map_or(if is_buy { base_buy } else { base_sell }, |r| {
+            (if is_buy { r.buy } else { r.sell } as f64).max(1.0)
+        }))
+    } else {
+        Some(if is_buy { base_buy } else { base_sell })
+    }
+}
+
 pub(super) fn op_barter_tier1(
     pid: PersonId,
     npc_raw: &str,
+    item_raw: Option<&str>,
     qty_opt: Option<f64>,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
@@ -67,34 +126,52 @@ pub(super) fn op_barter_tier1(
         .map(sim_world::economy::outbound::protected_item_ids)
         .unwrap_or_default();
     let npc_str = npc_id.to_string();
+    let req_iid = item_raw.and_then(parse_item_id);
+    if item_raw.is_some() && req_iid.is_none() {
+        return err("no_barter_stock", "Requested tier-1 item not found.");
+    }
     let mut saw_tier2_only = false;
-    let Some(iid) = ctx.db.items_by_owner(&npc_str).iter().copied().find(|&id| {
-        ctx.db.items.get(id).is_some_and(|it| {
-            let basic_ok = it.bound != Some(true)
-                && it.reserved != Some(true)
-                && it.consigned != Some(true)
-                && it.lost != Some(true)
-                && it.qty.unwrap_or(1.0) > 0.0
-                && it
-                    .plot
-                    .as_ref()
-                    .and_then(Value::as_f64)
-                    .is_none_or(|pl| pl < 0.0)
-                && it.extras.get("destroyed_year").is_none_or(Value::is_null)
-                && !npc_protected.contains(&it.id);
-            if !basic_ok {
-                return false;
-            }
-            // RC5A-P1-07: Reject Tier-2 / non-fungible / unique / named items (must use Tier-2 barter).
-            if is_non_fungible(it)
-                || is_item_unique(it)
-                || it.named.as_deref().is_some_and(|s| !s.is_empty())
-                || it.tier.unwrap_or(0) > 1
-            {
-                saw_tier2_only = true;
-                return false;
-            }
-            true
+    let is_eligible_tier1 = |it: &sim_data::ItemRecord, saw_t2: &mut bool| -> bool {
+        let basic_ok = it.bound != Some(true)
+            && it.reserved != Some(true)
+            && it.consigned != Some(true)
+            && it.lost != Some(true)
+            && it.qty.unwrap_or(1.0) > 0.0
+            && it
+                .plot
+                .as_ref()
+                .and_then(Value::as_f64)
+                .is_none_or(|pl| pl < 0.0)
+            && it.extras.get("destroyed_year").is_none_or(Value::is_null)
+            && !npc_protected.contains(&it.id);
+        if !basic_ok {
+            return false;
+        }
+        if is_non_fungible(it)
+            || is_item_unique(it)
+            || it.named.as_deref().is_some_and(|s| !s.is_empty())
+            || it.tier.unwrap_or(0) > 1
+        {
+            *saw_t2 = true;
+            return false;
+        }
+        true
+    };
+    let Some(iid) = (if let Some(target_iid) = req_iid {
+        ctx.db
+            .items
+            .get(target_iid)
+            .filter(|it| {
+                it.owner_id.as_deref() == Some(npc_str.as_str())
+                    && is_eligible_tier1(it, &mut saw_tier2_only)
+            })
+            .map(|_| target_iid)
+    } else {
+        ctx.db.items_by_owner(&npc_str).iter().copied().find(|&id| {
+            ctx.db
+                .items
+                .get(id)
+                .is_some_and(|it| is_eligible_tier1(it, &mut saw_tier2_only))
         })
     }) else {
         return if saw_tier2_only {
@@ -135,42 +212,8 @@ pub(super) fn op_barter_tier1(
             format!("Not enough cargo space ({cur_wt}/{cap_wt})."),
         );
     }
-    // RC5A-P1-07: Price strictly via `v_appraised` + attitude-adjusted markup (never `value.unwrap_or(10.0)`).
-    let appraised = v_appraised(&item_snap);
-    if appraised <= 0 {
+    let Some(unit_price) = tier1_unit_price(ctx, npc_id, n_att, &item_snap, true) else {
         return err("worthless_item", "Item cannot be appraised for barter.");
-    }
-    let ask_mult = ctx
-        .game_data
-        .and_then(|gd| gd.economy.sections.get("appraisal"))
-        .and_then(|a| a.get("ask_mult"))
-        .and_then(DataVal::as_f64)
-        .unwrap_or(1.25);
-    let eff_markup = (ask_mult - (n_att.clamp(-20, 100) as f64) * 0.002).clamp(1.05, 1.50);
-    let base_unit_price = ((appraised as f64) * eff_markup)
-        .ceil()
-        .max(appraised as f64);
-    // IC-W16-M2-10 (`RC16-5A-35`): honor seasonal NPC `"haggle"` / `"trade_boon"` discount on Tier-1 trade.
-    let haggled =
-        ctx.db.people.get(npc_id).is_some_and(|n| {
-            sim_story::interaction::is_npc_haggled_this_season(n, ctx.abs_season())
-        });
-    let unit_price = if haggled {
-        let base_buy_i = base_unit_price.round().max(1.0) as i64;
-        let base_sell_i = appraised.max(1);
-        sim_story::interaction::haggle_quote(&sim_story::interaction::HaggleQuoteReq {
-            base_buy: base_buy_i,
-            base_sell: base_sell_i,
-            haggled: true,
-            exempt: false,
-            item_kind: item_snap.kind.as_deref().unwrap_or("material"),
-            item_rarity: item_snap.rarity.unwrap_or(1),
-            median_rarity: 2.0,
-            attitude: n_att,
-        })
-        .map_or(base_unit_price, |q| (q.buy as f64).max(1.0))
-    } else {
-        base_unit_price
     };
     let total = (qty * unit_price).round().max(1.0);
     let payer = ctx.holder_of(pid);
@@ -211,6 +254,119 @@ pub(super) fn op_barter_tier1(
     ack(
         "barter_tier1",
         format!("bartered {qty:.0} tier-1 item(s) with {n_name} for {total:.0} LT"),
+    )
+}
+
+pub(super) fn op_barter_tier1_sell(
+    pid: PersonId,
+    npc_raw: &str,
+    item_raw: Option<&str>,
+    qty_opt: Option<f64>,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
+    let Some(npc_id) = parse_person_id(npc_raw) else {
+        return err("invalid_npc", "invalid_npc");
+    };
+    if npc_id == pid {
+        return err("invalid_npc", "Cannot barter with yourself.");
+    }
+    let p_loc = ctx.db.people.get(pid).and_then(|p| p.location_id.clone());
+    let Some((n_loc, n_name, n_alive, n_beast, n_att)) = ctx.db.people.get(npc_id).map(|p| {
+        let att = p.attitude.as_ref().and_then(Value::as_i64).unwrap_or(0);
+        (
+            p.location_id.clone(),
+            p.name.clone(),
+            p.alive,
+            p.is_beast,
+            att,
+        )
+    }) else {
+        return err("invalid_npc", "invalid_npc");
+    };
+    if !n_alive || n_beast {
+        return err("invalid_npc", "Cannot barter with a dead person or beast.");
+    }
+    if p_loc != n_loc {
+        return err("not_colocated", format!("{n_name} is not here."));
+    }
+    if n_att < -20 {
+        return err("hostile_npc", format!("{n_name} refuses to barter with you."));
+    }
+    let Some(iid) = item_raw.and_then(parse_item_id) else {
+        return err("not_owned", "Specify a valid Tier-1 item to sell.");
+    };
+    let loc_s = p_loc.unwrap_or_default();
+    if let Err(reason) = sim_world::economy::validate_outbound_item(ctx.db, pid, &loc_s, iid, true)
+    {
+        return err(&reason, reason.clone());
+    }
+    let Some(item_snap) = ctx.db.items.get(iid).cloned() else {
+        return err("not_owned", "Item not found.");
+    };
+    if is_non_fungible(&item_snap)
+        || is_item_unique(&item_snap)
+        || item_snap.named.as_deref().is_some_and(|s| !s.is_empty())
+        || item_snap.tier.unwrap_or(0) > 1
+    {
+        return err(
+            "not_tier1",
+            "Only fungible Tier-1 goods can be sold via Tier-1 barter.",
+        );
+    }
+    let avail = item_snap.qty.unwrap_or(1.0).max(1.0);
+    let qty = match qty_opt {
+        Some(q) if !q.is_finite() || q < 1.0 || q > MAX_SAFE_INT_F64 => {
+            return err("invalid_qty", "Quantity must be a finite positive integer.");
+        }
+        Some(q) => q.floor().clamp(1.0, avail),
+        None => 1.0,
+    };
+    let Some(unit_price) = tier1_unit_price(ctx, npc_id, n_att, &item_snap, false) else {
+        return err("worthless_item", "Item cannot be appraised for barter.");
+    };
+    let total = (qty * unit_price).round().max(1.0);
+    let npc_holder = Holder::Npc(npc_id);
+    if ctx.db.ledger.balance(&npc_holder) + 1e-9 < total {
+        return err(
+            "npc_insufficient_stones",
+            format!("{n_name} lacks {total:.0} LT to buy this item."),
+        );
+    }
+    let player_holder = ctx.holder_of(pid);
+    if qty + 1e-6 >= avail {
+        if let Err(e) = ctx.db.ledger.transfer(
+            &npc_holder,
+            &player_holder,
+            total,
+            &MoneyCause::Moved("barter_tier1_sell".to_owned()),
+        ) {
+            return err("ledger_error", e.to_string());
+        }
+        sim_world::economy::outbound::release_outbound_refs(ctx.db, pid, iid);
+        let _ = ctx.db.set_item_owner(iid, Some(npc_id.to_string()));
+    } else if let Some(mut snap) = ctx.db.items.get(iid).cloned() {
+        let Some(new_id) = ItemId::from_u32(ctx.db.alloc_id("items")) else {
+            return err("alloc_failed", "item ID allocation failed");
+        };
+        if let Err(e) = ctx.db.ledger.transfer(
+            &npc_holder,
+            &player_holder,
+            total,
+            &MoneyCause::Moved("barter_tier1_sell".to_owned()),
+        ) {
+            return err("ledger_error", e.to_string());
+        }
+        if let Some(it) = ctx.db.items.get_mut(iid) {
+            it.qty = Some(avail - qty);
+        }
+        snap.id = new_id.to_string();
+        snap.owner_id = Some(npc_id.to_string());
+        snap.qty = Some(qty);
+        ctx.db.upsert_item(new_id, snap);
+    }
+    ack(
+        "barter_tier1_sell",
+        format!("sold {qty:.0} tier-1 item(s) to {n_name} for {total:.0} LT"),
     )
 }
 

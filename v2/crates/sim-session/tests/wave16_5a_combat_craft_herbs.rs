@@ -580,7 +580,8 @@ fn rc16_5a_13_combat_belt_dup_qty_fight_prep_sect_duel_and_provoke_mercy() -> Re
                 target_id: Some(format!("{belt_recipe},{belt_recipe}")),
                 aux_id: None,
                 flag: None,
-            },
+            use_treasury_copay: false,
+},
         ),
         "not_owned",
     );
@@ -592,7 +593,8 @@ fn rc16_5a_13_combat_belt_dup_qty_fight_prep_sect_duel_and_provoke_mercy() -> Re
                 target_id: Some(format!("i70,{belt_recipe}")),
                 aux_id: None,
                 flag: None,
-            },
+            use_treasury_copay: false,
+},
         ),
         "not_owned",
     );
@@ -611,7 +613,8 @@ fn rc16_5a_13_combat_belt_dup_qty_fight_prep_sect_duel_and_provoke_mercy() -> Re
             target_id: Some(String::new()),
             aux_id: None,
             flag: None,
-        },
+            use_treasury_copay: false,
+},
     ));
     assert!(
         host.db()
@@ -760,6 +763,7 @@ fn rc16_5a_14_phu_bao_sealing_preserves_source_item_on_finish() -> Res {
             material_ids: vec!["i81".to_owned(); 4],
             extra_key: Some("answering-cut".to_owned()),
             variant_elem: None,
+            bound: None,
         },
     ));
     // Step through until sealing_job completes (success or failure).
@@ -787,6 +791,7 @@ fn rc16_5a_14_phu_bao_sealing_preserves_source_item_on_finish() -> Res {
                 material_ids: Vec::new(),
                 extra_key: None,
                 variant_elem: None,
+                bound: None,
             },
         );
     }

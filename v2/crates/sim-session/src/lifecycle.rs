@@ -24,7 +24,9 @@ pub use crate::lifecycle_new_game::{
     apply_player_preset_to_person, auto_match_d7_player_preset, handle_new_game,
     lookup_d7_player_preset, resolve_d7_player_preset,
 };
-pub(crate) use crate::lifecycle_new_game::{NewGameRequest, handle_new_game_with_opts};
+pub(crate) use crate::lifecycle_new_game::{
+    NewGameRequest, apply_custom_birth_to_person, handle_new_game_with_opts,
+};
 
 #[path = "lifecycle_replay.rs"]
 mod lifecycle_replay;
@@ -151,6 +153,14 @@ pub fn handle_save_to_slot(host: &mut SimHost, slot_id: &str, label: &str) -> Re
             } else {
                 0
             };
+            let player_opt = host
+                .session
+                .player_id
+                .parse::<sim_core::PersonId>()
+                .ok()
+                .and_then(|pid| host.db.people.get(pid));
+            let sandbox_mode = host.session.playthrough_mode == "sandbox"
+                || crate::views::lifecycle::lifecycle_achievements::is_sandbox_latched(&host.db);
             if let Ok(mut reg) = slot_registry().lock() {
                 reg.insert(
                     (host.host_uid, clean_slot.to_owned()),
@@ -165,6 +175,10 @@ pub fn handle_save_to_slot(host: &mut SimHost, slot_id: &str, label: &str) -> Re
                             byte_len: u32::try_from(archive.len()).unwrap_or(u32::MAX),
                             schema_version: 1,
                             is_autosave: clean_slot.starts_with("autosave"),
+                            playthrough_mode: Some(host.session.playthrough_mode.clone()),
+                            sandbox_mode: Some(sandbox_mode),
+                            realm_index: player_opt.map(|p| p.realm_index as i32),
+                            stage: player_opt.map(|p| p.stage as i32),
                         },
                     ),
                 );

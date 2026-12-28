@@ -127,4 +127,52 @@ has_soul_art?: boolean | null,
 /**
  * Unique classified ward intents from `["canopy", "reflect", "reserved", "drain", "cast"]` (`E16`).
  */
-ward_intents?: Array<string> | null, };
+ward_intents?: Array<string> | null, 
+/**
+ * Fighter sect display name when affiliated.
+ */
+sect_name?: string | null, 
+/**
+ * Fighter primary unlocked Dao Way display name when present.
+ */
+primary_way_name?: string | null, 
+/**
+ * Fighter combat power / rating number when known.
+ */
+combat_power?: number | null, 
+/**
+ * Compiled flat/effective block value.
+ */
+block_val?: number | null, 
+/**
+ * Compiled evade rate fraction (`0.0..=1.0`).
+ */
+evade_rate?: number | null, 
+/**
+ * Compiled crit rate fraction (`0.0..=1.0`).
+ */
+crit_rate?: number | null, 
+/**
+ * Compiled divine sense (`than_thuc`).
+ */
+divine_sense?: number | null, 
+/**
+ * Compiled attack rating / multiplier (`m` or `attack_pct`).
+ */
+atk_rating?: number | null, 
+/**
+ * Compiled speed rating (`art_speed_pct` / `speed`).
+ */
+speed_rating?: number | null, 
+/**
+ * Compiled soul resistance fraction (`soul_res`).
+ */
+soul_res?: number | null, 
+/**
+ * Compiled elemental/physical resistances keyed by damage-type slug.
+ */
+resistances?: { [key in string]: number } | null, 
+/**
+ * Display names of the fighter's slotted Cong Phap techniques.
+ */
+techniques?: Array<string> | null, };

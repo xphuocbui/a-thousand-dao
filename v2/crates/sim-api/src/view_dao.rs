@@ -83,6 +83,22 @@ pub struct DaoSideTreeDto {
     pub free_available: u32,
     /// Ordered template nodes with live ranks.
     pub nodes: Vec<DaoSideTreeNodeDto>,
+    /// True when this side-tree is currently active under the character's live loadout.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub active: Option<bool>,
+    /// True when this side-tree is dormant (unslotted technique or unequipped/uncontrolled item).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub dormant: Option<bool>,
+    /// Primary elemental affinity slug of the backing technique or artifact when known.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub element: Option<String>,
+    /// Linh Thach cost per rank to respec this side-tree at the character's current realm.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub respec_cost_lt: Option<u32>,
 }
 
 /// Unlocked Dao Way summary entry.
@@ -178,6 +194,46 @@ pub struct DaoDoView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub dao_focus_category: Option<String>,
+    /// Unreserved Meridian-Cleansing Pill (`tay_mach_dan`) count held by this character.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub respec_pills: Option<u32>,
+    /// Character's current cultivation realm index (`0..=4`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub realm_index: Option<i32>,
+    /// Localized display name of the character's current cultivation realm.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub realm_label: Option<String>,
+    /// Total Cluster Mastery point budget granted by peak realm and bonuses.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub mastery_budget: Option<u32>,
+    /// Remaining unspent Cluster Mastery points (`mastery_budget - allocated`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub mastery_remaining: Option<u32>,
+    /// True when the character has unlocked the 5th Avatar Dao Way slot (`The Avatar Walks`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub has_fifth_dao_slot: Option<bool>,
+    /// Canonical Way ID bound to the 5th Avatar slot when unlocked.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub avatar_way_id: Option<String>,
+    /// True when the active/pending glimpse draw is for the 5th Avatar slot.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub is_avatar_glimpse: Option<bool>,
+    /// Maximum allowed rerolls on the current pending Dao Way glimpse (`0` for fixed offers).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub max_rerolls: Option<u32>,
+    /// True when the pending Dao Way glimpse was resumed from persisted state.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub resumed: Option<bool>,
 }
 
 /// Columnar static topology for all 8,066 Dao Do v5 nodes, 8,933 edges, and cluster hulls.

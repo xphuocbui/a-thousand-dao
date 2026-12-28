@@ -2,6 +2,7 @@
 //! `RC15-5C-15`, `IC-W15-M4-05`).
 
 use serde_json::Value;
+use sim_api::view_world::{ProvinceGoodOutputDto, ProvinceIncomingTravelerDto};
 use sim_api::{
     GreatProjectSummaryDto, ProvinceBuildableDto, ProvinceBuildingDto, ProvinceDetailView,
     ProvincePlaceDto,
@@ -178,9 +179,15 @@ pub fn build_province_detail_for_data(
             name: b.kind.replace('_', " "),
             id: b.kind,
             level: b.level,
+            state: b.state,
+            saved_lt: b.saved_lt,
+            due_lt: b.due_lt,
         })
         .collect();
 
+    let active_player = session
+        .and_then(|s| s.player_id.parse::<sim_core::PersonId>().ok())
+        .and_then(|pid| db.people.get(pid));
     let great_projects: Vec<GreatProjectSummaryDto> = db
         .great_projects
         .values()
@@ -190,29 +197,50 @@ pub fn build_province_detail_for_data(
                 .and_then(|lid| db.places.get(lid))
                 .is_some_and(visible)
         })
-        .map(|gp| GreatProjectSummaryDto {
-            id: gp.id.clone(),
-            kind: gp.kind.clone(),
-            name: gp
-                .custom_name_en
-                .clone()
-                .filter(|s| !s.is_empty())
-                .unwrap_or_else(|| gp.kind.replace('_', " ")),
-            stage: gp.stage as i32,
-            standing_state: gp.standing_state.clone(),
-            pool_lt: gp.pool_lt,
-            target_cost_lt: gp.target_cost,
-            public_access: gp
-                .extras
-                .get("public_access")
-                .and_then(Value::as_bool)
-                .unwrap_or(true),
-            place_id: gp.place_id.clone(),
-            owner_player_id: gp.owner_player_id.clone().filter(|s| !s.is_empty()),
-            founder_sect_id: gp.founder_sect_id.clone().filter(|s| !s.is_empty()),
-            needs_repair: gp.damaged_stage > 0
-                || gp.work_phase == "repair"
-                || (!gp.standing_state.is_empty() && gp.standing_state != "intact"),
+        .map(|gp| {
+            let max_stages = gd.map_or(3, |d| {
+                sim_world::provinces::great_projects::max_stages_for_kind(d, &gp.kind)
+            }) as i32;
+            let player_pass_active = active_player.is_some_and(|p| {
+                p.gp_access_toggles
+                    .as_ref()
+                    .or_else(|| p.extras.get("gp_access_toggles"))
+                    .and_then(Value::as_object)
+                    .and_then(|m| m.get(&gp.place_id))
+                    .is_some_and(|v| !matches!(v, Value::Null | Value::Bool(false)))
+            });
+            GreatProjectSummaryDto {
+                id: gp.id.clone(),
+                kind: gp.kind.clone(),
+                name: gp
+                    .custom_name_en
+                    .clone()
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_else(|| gp.kind.replace('_', " ")),
+                stage: gp.stage as i32,
+                standing_state: gp.standing_state.clone(),
+                pool_lt: gp.pool_lt,
+                target_cost_lt: gp.target_cost,
+                public_access: gp
+                    .extras
+                    .get("public_access")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(true),
+                place_id: gp.place_id.clone(),
+                owner_player_id: gp.owner_player_id.clone().filter(|s| !s.is_empty()),
+                founder_sect_id: gp.founder_sect_id.clone().filter(|s| !s.is_empty()),
+                needs_repair: gp.damaged_stage > 0
+                    || gp.work_phase == "repair"
+                    || (!gp.standing_state.is_empty() && gp.standing_state != "intact"),
+                refinement: gp.refinement as i32,
+                max_stages,
+                seasons_left: gp.seasons_left.max(0) as i32,
+                damaged_stage: gp.damaged_stage as i32,
+                unpaid_seasons: gp.unpaid_seasons as i32,
+                work_phase: (!gp.work_phase.is_empty()).then(|| gp.work_phase.clone()),
+                work_mode: (!gp.work_mode.is_empty()).then(|| gp.work_mode.clone()),
+                player_pass_active,
+            }
         })
         .collect();
 
@@ -275,15 +303,126 @@ pub fn build_province_detail_for_data(
         })
         .unwrap_or_default();
 
+    let (qi_density, _) = crate::views::map_snapshot::province_qi_and_market(db, prov, seat_place);
+    let dev = prov
+        .extras
+        .get("development")
+        .or_else(|| prov.extras.get("dev"))
+        .and_then(Value::as_f64)
+        .unwrap_or_else(|| prov.infra.unwrap_or(0.0));
+    let pop_cap = prov.capacity.unwrap_or(0.0);
+    let access_pct = (prov.access.unwrap_or(1.0) * 100.0).clamp(0.0, 100.0);
+    let upkeep_lt = prov
+        .extras
+        .get("upkeep")
+        .or_else(|| prov.extras.get("upkeep_lt"))
+        .and_then(Value::as_f64)
+        .unwrap_or_else(|| {
+            buildings
+                .iter()
+                .map(|b| (b.level.max(0) as f64) * 5.0)
+                .sum()
+        });
+    let mut states = Vec::new();
+    if let Some(st_map) = prov.states.as_ref().and_then(Value::as_object) {
+        for (k, v) in st_map {
+            if v.as_bool() == Some(true) || v.as_f64().is_some_and(|n| n > 0.0) {
+                states.push(k.clone());
+            }
+        }
+    }
+    if access_pct < 50.0 && !states.iter().any(|s| s == "under_connected") {
+        states.push("under_connected".to_owned());
+    }
+    let mut good_outputs = Vec::new();
+    if let Some(pc) = prov.production_class.as_ref() {
+        for (cls, &amt) in pc.iter() {
+            if amt > 0.0 {
+                let (_, nm) = super::lookup_good_meta(cls, cls, gd, "en");
+                good_outputs.push(ProvinceGoodOutputDto {
+                    good_id: cls.clone(),
+                    name: nm,
+                    class_id: cls.clone(),
+                    output_units: amt,
+                });
+            }
+        }
+    } else if let Some(pv) = prov.production_value.as_ref().and_then(Value::as_object) {
+        for (gid, v) in pv {
+            let amt = v.as_f64().unwrap_or(0.0);
+            if amt > 0.0 {
+                let (_, nm) = super::lookup_good_meta(gid, gid, gd, "en");
+                good_outputs.push(ProvinceGoodOutputDto {
+                    good_id: gid.clone(),
+                    name: nm,
+                    class_id: gid.clone(),
+                    output_units: amt,
+                });
+            }
+        }
+    }
+    let prov_place_set: std::collections::BTreeSet<&str> =
+        prov.places.iter().map(String::as_str).collect();
+    let abs_s = session.map_or(0, |s| super::super::resolve_abs_season(s, db));
+    let mut incoming_travelers = Vec::new();
+    for &pid in db.living() {
+        let Some(p) = db.people.get(pid) else {
+            continue;
+        };
+        if p.is_beast {
+            continue;
+        }
+        let Some(tr) = p.agent.as_ref().and_then(|a| a.get("travel")).and_then(Value::as_object) else {
+            continue;
+        };
+        let dest = tr
+            .get("dest")
+            .or_else(|| tr.get("dest_id"))
+            .or_else(|| tr.get("to"))
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        if dest.is_empty() || !prov_place_set.contains(dest) {
+            continue;
+        }
+        let seen = is_observer
+            || session.is_some_and(|s| {
+                crate::views::map_snapshot::can_see_npc_agency(p, s, db, gd, abs_s)
+            });
+        if !seen {
+            continue;
+        }
+        let eta = tr
+            .get("eta")
+            .or_else(|| tr.get("seasons_left"))
+            .and_then(Value::as_u64)
+            .map(|n| n as u32);
+        incoming_travelers.push(ProvinceIncomingTravelerDto {
+            person_id: p.id.clone(),
+            name: p.name.clone(),
+            realm_index: p.realm_index as i32,
+            dest_place_id: Some(dest.to_owned()),
+            eta_seasons: eta,
+        });
+        if incoming_travelers.len() >= 30 {
+            break;
+        }
+    }
+    let market_id = {
+        let mk = sim_world::economy::world_economy::market_of_region(db, &prov.region_id);
+        (!mk.is_empty()).then_some(mk)
+    };
+
     // RC15-5C-15: capacity and infra are separate quantities, never summed into the headline totals.
     let mut bd_pop = Breakdown::new("province.population");
     bd_pop.base("population", prov.population.unwrap_or(0.0));
     let mut bd_tax = Breakdown::new("province.tax_base");
     bd_tax.base("production_total", prov.production_total.unwrap_or(0.0));
     let mut bd_cap = Breakdown::new("province.capacity");
-    bd_cap.base("capacity", prov.capacity.unwrap_or(0.0));
+    bd_cap.base("capacity", pop_cap);
     let mut bd_infra = Breakdown::new("province.infra");
     bd_infra.base("infra", prov.infra.unwrap_or(0.0));
+    let mut bd_qi = Breakdown::new("province.qi");
+    bd_qi.base("qi_density", qi_density);
     let region_name = region.map_or_else(|| prov.region_id.clone(), |r| r.name.clone());
 
     Some(ProvinceDetailView {
@@ -300,10 +439,19 @@ pub fn build_province_detail_for_data(
         places,
         buildings,
         great_projects,
-        breakdowns: vec![bd_pop, bd_tax, bd_cap, bd_infra],
+        breakdowns: vec![bd_pop, bd_tax, bd_cap, bd_infra, bd_qi],
         region_name,
         buildable_kinds,
         slots_used,
         slots_cap,
+        dev,
+        pop_cap,
+        access_pct,
+        qi_density,
+        upkeep_lt,
+        states,
+        good_outputs,
+        incoming_travelers,
+        market_id,
     })
 }

@@ -4,17 +4,16 @@
 use std::collections::BTreeSet;
 
 use serde_json::Value;
-use sim_api::{CongPhapSlotDto, SetBonusDto};
+use sim_api::{CongPhapSlotDto, SetBonusDto, TraitRowDto};
 use sim_core::{OrdMap, PlaceId};
 use sim_data::{DataVal, GameData, ItemRecord, PersonRecord};
 use sim_rules::character::{LinhCan, StatSheet};
 use sim_state::{WorldDb, parse_prefixed_id};
 
-use crate::views::fight::fight_compile::fight_compile_extra::{
-    resolve_tech_template, tpl_elements,
-};
+use super::character_extra::build_cong_phap_slot_dto;
 use crate::views::fight::fight_compile::{CompileGraphs, build_full_sheet_with_items};
 use crate::views::humanize_stat_or_art_label;
+use sim_rules::cultivation::cong_phap::CongPhapConfig;
 
 /// Builds a full 8-phase [`StatSheet`] reusing caller-collected `owned_items` and cached graphs.
 #[must_use]
@@ -32,11 +31,13 @@ pub(crate) fn build_full_character_sheet_with_graphs(
 /// (`IC-05`, `RC5C-P1-01`).
 #[must_use]
 pub(super) fn build_known_manuals(person: &PersonRecord, gd: &GameData) -> Vec<CongPhapSlotDto> {
+    let lc = LinhCan::from_person(person);
+    let cp_cfg = CongPhapConfig::from_game_data(gd);
     let mut keys: Vec<&String> = person.techniques.keys().collect();
     keys.sort();
     let mut out = Vec::with_capacity(keys.len());
     for key in keys {
-        let Some(tech) = person.techniques.get(key) else {
+        let Some(_) = person.techniques.get(key) else {
             continue;
         };
         let slot = if person.main_tech.as_deref() == Some(key.as_str()) {
@@ -48,42 +49,14 @@ pub(super) fn build_known_manuals(person: &PersonRecord, gd: &GameData) -> Vec<C
         } else {
             "unslotted".to_owned()
         };
-        let tpl = if tech.def.is_none() {
-            resolve_tech_template(gd, key, tech)
-        } else {
-            None
-        };
-        let name = tech
-            .def
-            .as_deref()
-            .map(|d| d.name.as_str())
-            .filter(|s| !s.is_empty())
-            .or_else(|| tpl.map(|d| d.name.as_str()).filter(|s| !s.is_empty()))
-            .map(str::to_owned)
-            .unwrap_or_else(|| humanize_stat_or_art_label(key));
-        let layer = tech.layer.or(tech.level).unwrap_or(1).max(0) as u32;
-        let elements = tech
-            .def
-            .as_deref()
-            .map(|d| d.names.clone())
-            .or_else(|| tpl.map(tpl_elements))
-            .unwrap_or_default();
-        let tech_kind = tech
-            .def
-            .as_deref()
-            .map(|d| d.tech_kind.as_str())
-            .filter(|s| !s.is_empty())
-            .or_else(|| tpl.map(|d| d.tech_kind.as_str()).filter(|s| !s.is_empty()))
-            .unwrap_or("main")
-            .to_owned();
-        out.push(CongPhapSlotDto {
-            slot,
-            tech_id: Some(key.clone()),
-            name,
-            layer,
-            elements,
-            tech_kind: Some(tech_kind),
-        });
+        out.push(build_cong_phap_slot_dto(
+            &slot,
+            Some(key.as_str()),
+            person,
+            gd,
+            &lc,
+            &cp_cfg,
+        ));
     }
     out
 }
@@ -241,4 +214,120 @@ pub(super) fn build_set_bonuses(
         }
     }
     out
+}
+
+/// Builds character trait rows including `tier` and `summary` from `traits.json`.
+#[must_use]
+pub(super) fn build_traits(person: &PersonRecord, gd: &GameData) -> Vec<TraitRowDto> {
+    let mut out = Vec::new();
+    let push_trait =
+        |dst: &mut Vec<TraitRowDto>, cat: &str, tid: &str, explicit_tier: Option<i32>| {
+            if tid.is_empty() || dst.iter().any(|existing| existing.id == tid) {
+                return;
+            }
+            let def_opt = gd
+                .traits
+                .get_by_key(&format!("{cat}:{tid}"))
+                .or_else(|| gd.traits.get_by_key(tid))
+                .or_else(|| {
+                    gd.traits
+                        .iter()
+                        .find(|(_, _, d)| d.id == tid)
+                        .map(|(_, _, d)| d)
+                });
+            if let Some(def) = def_opt {
+                let tier = explicit_tier.or_else(|| {
+                    def.fields
+                        .get("grade")
+                        .or_else(|| def.fields.get("tier"))
+                        .and_then(DataVal::as_i64)
+                        .map(|v| v as i32)
+                });
+                let summary = trait_summary_from_def(def);
+                dst.push(TraitRowDto {
+                    id: def.id.clone(),
+                    category: def.category.clone(),
+                    name: def.name.clone(),
+                    tier,
+                    summary,
+                });
+            } else {
+                dst.push(TraitRowDto {
+                    id: tid.to_owned(),
+                    category: cat.to_owned(),
+                    name: humanize_stat_or_art_label(tid),
+                    tier: explicit_tier,
+                    summary: None,
+                });
+            }
+        };
+    if let Some(nt) = person.npc_traits.as_ref() {
+        for tid in &nt.personality {
+            push_trait(&mut out, "personality", tid, None);
+        }
+        for (cat, opt) in [
+            ("calling", nt.calling.as_deref()),
+            ("upbringing", nt.upbringing.as_deref()),
+            ("lifestyle", nt.lifestyle.as_deref()),
+        ] {
+            if let Some(tid) = opt {
+                push_trait(&mut out, cat, tid, None);
+            }
+        }
+        for tid in &nt.fate {
+            push_trait(&mut out, "fate", tid, None);
+        }
+        for tid in &nt.path {
+            push_trait(&mut out, "path", tid, None);
+        }
+        for tid in &nt.health {
+            push_trait(&mut out, "health", tid, None);
+        }
+        for g in &nt.gained {
+            push_trait(&mut out, "gained", &g.id, None);
+        }
+        for t in &nt.talent {
+            push_trait(&mut out, "talent", &t.id, Some(t.tier as i32));
+        }
+        if let Some(c) = nt.coping.as_ref() {
+            push_trait(&mut out, "coping", &c.id, None);
+        }
+    }
+    for v in &person.traits {
+        if let Some(tid) = v.as_str() {
+            push_trait(&mut out, "trait", tid, None);
+        }
+    }
+    out
+}
+
+fn trait_summary_from_def(def: &sim_data::TraitDef) -> Option<String> {
+    if let Some(m) = def
+        .fields
+        .get("meaning")
+        .or_else(|| def.fields.get("desc"))
+        .and_then(DataVal::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        return Some(m.to_owned());
+    }
+    let mut parts = Vec::new();
+    for entry in def.boon.iter().chain(&def.cost).chain(&def.rows) {
+        if let Some(stat) = entry.get("stat").and_then(DataVal::as_str)
+            && let Some(val) = entry.get("value").and_then(DataVal::as_f64)
+        {
+            let lbl = humanize_stat_or_art_label(stat);
+            let unit = if stat.ends_with("_pct") || stat.ends_with("_chance") {
+                "%"
+            } else {
+                ""
+            };
+            parts.push(format!("{lbl} {val:+.0}{unit}"));
+        }
+        if parts.len() >= 3 {
+            break;
+        }
+    }
+    (!parts.is_empty()).then(|| parts.join(" · "))
 }

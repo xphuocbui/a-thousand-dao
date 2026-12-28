@@ -596,13 +596,66 @@ pub fn set_retreat_wake_prefs(
     max_seasons: u32,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
+    set_retreat_wake_prefs_ex(wake_on_event, wake_on_season_cap, max_seasons, [], ctx)
+}
+
+pub fn set_retreat_wake_prefs_ex<const N: usize>(
+    wake_on_event: bool,
+    wake_on_season_cap: bool,
+    max_seasons: u32,
+    granular: [(&str, Option<bool>); N],
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
+    const ALL_WAKE_KEYS: [&str; 6] = [
+        "quest_deadline",
+        "heart_demon",
+        "watched_auction",
+        "upkeep_shortfall",
+        "open_secret_realm",
+        "ripe_herb",
+    ];
     let clamped = max_seasons.clamp(1, 200);
-    ctx.session
-        .retreat_wake_prefs
-        .insert("wake_on_event".to_owned(), wake_on_event);
+    let any_granular = granular.iter().any(|(_, v)| v.is_some());
     ctx.session
         .retreat_wake_prefs
         .insert("wake_on_season_cap".to_owned(), wake_on_season_cap);
+    if any_granular {
+        for (k, opt_v) in granular {
+            if let Some(v) = opt_v {
+                ctx.session.retreat_wake_prefs.insert(k.to_owned(), v);
+            }
+        }
+        for k in ALL_WAKE_KEYS {
+            if !ctx.session.retreat_wake_prefs.contains_key(k) {
+                ctx.session
+                    .retreat_wake_prefs
+                    .insert(k.to_owned(), wake_on_event);
+            }
+        }
+        let all_six_explicit = ALL_WAKE_KEYS
+            .iter()
+            .all(|k| granular.iter().any(|(gk, gv)| gk == k && gv.is_some()));
+        let any_six_on = ALL_WAKE_KEYS
+            .iter()
+            .any(|k| ctx.session.retreat_wake_prefs.get(*k).copied().unwrap_or(false));
+        let eff_event = if all_six_explicit {
+            any_six_on
+        } else {
+            wake_on_event || any_six_on
+        };
+        ctx.session
+            .retreat_wake_prefs
+            .insert("wake_on_event".to_owned(), eff_event);
+    } else {
+        ctx.session
+            .retreat_wake_prefs
+            .insert("wake_on_event".to_owned(), wake_on_event);
+        for k in ALL_WAKE_KEYS {
+            ctx.session
+                .retreat_wake_prefs
+                .insert(k.to_owned(), wake_on_event);
+        }
+    }
     ctx.session
         .knowledge
         .insert("retreat_max_seasons".to_owned(), json!(clamped));
@@ -612,8 +665,14 @@ pub fn set_retreat_wake_prefs(
         p.extras
             .insert("retreat_max_seasons".to_owned(), json!(clamped));
     }
+    let eff_event = ctx
+        .session
+        .retreat_wake_prefs
+        .get("wake_on_event")
+        .copied()
+        .unwrap_or(wake_on_event);
     ack(
         "set_retreat_wake_prefs",
-        format!("event={wake_on_event} cap={wake_on_season_cap} max={clamped}"),
+        format!("event={eff_event} cap={wake_on_season_cap} max={clamped}"),
     )
 }

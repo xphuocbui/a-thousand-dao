@@ -214,6 +214,7 @@ pub(super) fn execute_story_seed(
                 amount: a,
                 text: txt,
                 flag: fl,
+                params: None,
             },
         )
     };
@@ -225,7 +226,7 @@ pub(super) fn execute_story_seed(
                 "grant_stones",
                 Some(&primary_npc),
                 None,
-                Some(2_000.0),
+                Some(50_000.0),
                 None,
                 None,
             )?;
@@ -238,25 +239,52 @@ pub(super) fn execute_story_seed(
                 None,
                 None,
             )?;
-            run(
-                host,
-                "restore_vitality",
-                Some(&primary_npc),
-                None,
-                None,
-                None,
-                None,
-            )?;
-            run(
-                host,
-                "bless_bloodline",
-                Some(&primary_npc),
-                None,
-                None,
-                Some("Rising Star"),
-                None,
-            )?;
-            4
+            let auto_tech = host.game_data.as_deref().and_then(|gd| {
+                let target_pid = primary_npc.parse::<PersonId>().ok();
+                let target_realm = target_pid
+                    .and_then(|id| host.db.people.get(id))
+                    .map_or(1, |p| p.realm_index.max(0));
+                let owned = target_pid
+                    .and_then(|id| host.db.people.get(id))
+                    .map(|p| &p.techniques);
+                gd.items_cong_phap
+                    .templates
+                    .iter()
+                    .find(|(_, k, t)| {
+                        t.tech_kind == "main"
+                            && i64::from(t.tier) <= target_realm
+                            && owned.is_none_or(|m| !m.contains_key(*k))
+                    })
+                    .or_else(|| {
+                        gd.items_cong_phap
+                            .templates
+                            .iter()
+                            .find(|(_, k, _)| owned.is_none_or(|m| !m.contains_key(*k)))
+                    })
+                    .map(|(_, k, _)| (*k).to_owned())
+            });
+            if let Some(tid) = auto_tech {
+                run(
+                    host,
+                    "grant_technique",
+                    Some(&primary_npc),
+                    None,
+                    None,
+                    Some(&tid),
+                    None,
+                )?;
+            } else {
+                run(
+                    host,
+                    "bless_bloodline",
+                    Some(&primary_npc),
+                    None,
+                    None,
+                    Some("Rising Star"),
+                    None,
+                )?;
+            }
+            3
         }
         "spark_great_war" => {
             let mut count = 0usize;
@@ -313,6 +341,19 @@ pub(super) fn execute_story_seed(
                 Some("Crimson Prodigy"),
                 None,
             )?;
+            let mut count = 2usize;
+            if secondary_npc != primary_npc {
+                run(
+                    host,
+                    "edit_tie",
+                    Some(&primary_npc),
+                    Some(&secondary_npc),
+                    None,
+                    Some("rival"),
+                    None,
+                )?;
+                count += 1;
+            }
             run(
                 host,
                 "trigger_world_cycle",
@@ -322,7 +363,7 @@ pub(super) fn execute_story_seed(
                 Some("prodigy_wave"),
                 None,
             )?;
-            3
+            count + 1
         }
         "ancient_relic_awakening" => {
             run(
@@ -422,18 +463,6 @@ pub(super) fn execute_story_seed(
         }
         "spark_coalition" => {
             let mut count = 0usize;
-            if sect_a != sect_b {
-                run(
-                    host,
-                    "edit_sect_politics",
-                    Some(&sect_a),
-                    Some(&sect_b),
-                    None,
-                    Some("set_relation:pact"),
-                    None,
-                )?;
-                count += 1;
-            }
             if sect_b != sect_c {
                 run(
                     host,
@@ -445,7 +474,62 @@ pub(super) fn execute_story_seed(
                     None,
                 )?;
                 count += 1;
+            } else if sect_a != sect_b {
+                run(
+                    host,
+                    "edit_sect_politics",
+                    Some(&sect_a),
+                    Some(&sect_b),
+                    None,
+                    Some("set_relation:pact"),
+                    None,
+                )?;
+                count += 1;
             }
+            if sect_b != sect_a {
+                run(
+                    host,
+                    "edit_sect_politics",
+                    Some(&sect_b),
+                    Some(&sect_a),
+                    None,
+                    Some("set_relation:war"),
+                    None,
+                )?;
+                count += 1;
+            }
+            if sect_c != sect_a && sect_c != sect_b {
+                run(
+                    host,
+                    "edit_sect_politics",
+                    Some(&sect_c),
+                    Some(&sect_a),
+                    None,
+                    Some("set_relation:war"),
+                    None,
+                )?;
+                count += 1;
+            }
+            run(
+                host,
+                "edit_sect_treasury",
+                Some(&sect_b),
+                None,
+                Some(100_000.0),
+                None,
+                None,
+            )?;
+            count += 1;
+            run(
+                host,
+                "edit_sect_treasury",
+                Some(&sect_c),
+                None,
+                Some(100_000.0),
+                None,
+                None,
+            )?;
+            count += 1;
             count
         }
         "rise_of_new_dynasty" => {
@@ -489,7 +573,16 @@ pub(super) fn execute_story_seed(
                 Some("Fallen Banner Relic"),
                 None,
             )?;
-            2
+            run(
+                host,
+                "relocate_npc",
+                Some(&primary_npc),
+                Some(&place_a),
+                None,
+                None,
+                None,
+            )?;
+            3
         }
         "relic_bloodbath" => {
             let mut count = 2usize;

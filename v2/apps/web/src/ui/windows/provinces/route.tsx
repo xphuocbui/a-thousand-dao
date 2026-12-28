@@ -1,10 +1,9 @@
 /**
- * Auto-registered `provinces` panel matching v1 `province_window.gd` (`V15` PR-01..09):
- * - Eliminates the serial 3-hop query waterfall so `province_detail` loads immediately on frame 0
- * - Renders v1 2-band `BannerPlate` (`name_han · gloss`) + unobstructed `210px` place hero painting
- * - Places 2x2 painted medallion KPI strip ABOVE 5 v1 dark-gilt section tabs
- * - Mounts unclipped exterior `<WindowHostExterior>` brass `WorksWing` pull-tab (`462px <-> 832px`)
- * - Pushes active province name to `WindowHost` header via `useWindowDynamicTitle`
+ * Auto-registered `provinces` panel matching v1 `province_window.gd` (`V15` + Wave 25b parity):
+ * - Clean `Works` tab switching (`setActiveTab("works")`) plus exterior `WorksWing` hinge toggle
+ * - `210px` unobstructed hero painting, 2x2 KPI strip with hover tooltips
+ * - State badges (`struck`, `war_touched`, `under_connected`) above Modifiers breakdown cards
+ * - Commission Great Project wiring (`commission_own_great_project`)
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -24,14 +23,11 @@ import {
   useWindowDynamicTitle,
 } from "../../shell/WindowHostFooterContext.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
-import { BreakdownTable } from "../../tooltip/BreakdownTable.js";
 import {
   ERROR_NOTICE_STYLE,
   NOTICE_STYLE,
-  SECTION_TITLE_STYLE,
   dispatchWindowCommand,
   formatUserCommandError,
-  getWindowL10n,
   jumpToProvinceTile,
   uiText,
   useResolvedSubject,
@@ -40,15 +36,14 @@ import {
   warmImageUrls,
   type WindowCommandResult,
 } from "../../components/index.js";
-import { PANEL_SECTION_STYLE } from "../../components/panel_styles.js";
 import {
   getStaticPlaceArtUrl,
   getStaticProvinceMeta,
   parseNumericEntityId,
   useStaticProvinceAtlas,
 } from "../../overlays/world_static_atlas.js";
-import { isSectLeadRank } from "../sect/sect_helpers.js";
 import { ProvinceEconomyTab } from "./ProvinceEconomyTab.js";
+import { ProvinceModifiersTab } from "./ProvinceModifiersTab.js";
 import {
   ProvinceHeroBanner,
   ProvinceKpiStrip,
@@ -85,10 +80,7 @@ const TABS: ReadonlyArray<{
   { id: "modifiers", en: "Modifiers", vi: "Hiệu ứng", zh: "修正", iconUrl: "/assets/icons/ui/badge_star_dao.png" },
 ];
 
-/**
- * Resolves the province ID to load, falling back to `"v1"` once player/place queries
- * have settled in Observer mode or unembodied states (`RC8C-P1-08`).
- */
+/** Resolves the province ID to load, falling back to `"v1"` once player/place queries settle. */
 export function resolveProvinceTargetId(params: {
   readonly manualProvinceId: string;
   readonly explicitSubject: string;
@@ -127,12 +119,14 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
   useEffect(() => () => setWingOpen(false), [setWingOpen]);
   useEffect(() => {
     if (section === "works") setWingOpen(true);
+    if (section === "works") setActiveTab("works");
   }, [section, setWingOpen, explicitSubject]);
 
   useEffect(() => {
     void warmImageUrls([
       "/assets/icons/ui/prov_pop.png",
       "/assets/icons/ui/prov_dev.png",
+      "/assets/icons/ui/prov_access.png",
       "/assets/icons/hud/res_linh_thach.png",
       "/assets/icons/ui/win_places.png",
       "/assets/icons/ui/win_provinces.png",
@@ -142,7 +136,6 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
     ]);
   }, []);
 
-  // Background non-blocking queries: NEVER gate `province_detail` on these (`PR-01`)!
   const playerQuery = useWindowQuery<ExtendedCharacterView & { readonly kind: "character_detail" }>(
     "provinces_player_state",
     { kind: "character_detail", person_id: null },
@@ -156,7 +149,6 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
   );
   const homeProvinceId = playerPlaceQuery.data?.province_id ?? "";
 
-  // Lazy-load heavy map_snapshot ONLY when the jump box is focused/typed (`PR-01`).
   const jumpIndexQuery = useWindowQuery<MapSnapshotView & { readonly kind: "map_snapshot" }>(
     "provinces_jump_index",
     { kind: "map_snapshot", lens: "sect_realms" },
@@ -177,7 +169,6 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
     if (jumpInputRef.current !== null) jumpInputRef.current.value = "";
   };
 
-  // Lazy-load abode_detail ONLY when WorksWing or Works tab is open (`PR-01`).
   const abodeQuery = useWindowQuery<AbodeDetailView & { readonly kind: "abode_detail" }>(
     "abode_detail:prov_home",
     { kind: "abode_detail" },
@@ -185,7 +176,6 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
   );
   const playerHomeId = abodeQuery.data?.place_id ?? null;
 
-  // Immediate frame-0 resolution: fires on explicit subject, homeProvinceId, or "v1" without blocking.
   const preferredProvinceId = resolveProvinceTargetId({
     manualProvinceId,
     explicitSubject,
@@ -226,17 +216,21 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
     data !== null && playerLoc !== null && data.places.some((p) => p.id === playerLoc);
   const atSeatPlace = seatPlace !== null && playerLoc !== null && seatPlace.id === playerLoc;
   const playerSectId = playerQuery.data?.sect_id ?? "";
-  const playerIsLead = isSectLeadRank(playerQuery.data?.sect_rank, playerQuery.data?.sect_rank_id);
+  const playerExt = playerQuery.data as (ExtendedCharacterView & { readonly sect_standing?: number; readonly sect_expelled?: boolean }) | null;
+  const playerStandingOk = typeof playerExt?.sect_standing !== "number" || playerExt.sect_standing >= 0;
+  const playerNotExpelled = playerExt?.sect_expelled !== true;
   const ownsProvince = data !== null && playerSectId.length > 0 && data.owner_sect_id === playerSectId;
-  const canFundBuilding = playerSectId.length > 0 && playerIsLead && ownsProvince;
+  const canFundBuilding = playerSectId.length > 0 && ownsProvince && playerStandingOk && playerNotExpelled;
   const fundBlockReason =
     playerSectId.length === 0
       ? uiText(lang, "Join a sect to fund province buildings.", "Cần gia nhập tông môn để góp vốn kiến trúc châu.", "须加入宗门方可资助州府建筑。")
-      : !playerIsLead
-        ? uiText(lang, "Only Elders or the Sect Head may fund province buildings.", "Chỉ Trưởng Lão hoặc Tông Chủ mới được góp vốn kiến trúc.", "仅长老或宗主可资助州府建筑。")
-        : !ownsProvince
-          ? uiText(lang, "Your sect does not control this province.", "Tông môn của bạn không quản lý châu này.", "本宗未管辖此州。")
-          : null;
+      : !ownsProvince
+        ? uiText(lang, "Your sect does not control this province.", "Tông môn của bạn không quản lý châu này.", "本宗未管辖此州。")
+        : !playerNotExpelled
+          ? uiText(lang, "Expelled members cannot fund sect buildings.", "Đệ tử bị trục xuất không thể góp vốn kiến trúc tông môn.", "被逐成员无法资助宗门建筑。")
+          : !playerStandingOk
+            ? uiText(lang, "Requires non-negative sect standing (>= 0) to fund buildings.", "Cần uy tín tông môn không âm (>= 0) để góp vốn.", "须宗门声望不低于 0 方可资助建筑。")
+            : null;
 
   const handleJump = (tile: readonly [number, number], label: string): void => {
     const ok = jumpToProvinceTile(tile, 8);
@@ -317,21 +311,41 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
         onToggleAccess: (projectId: string, nextOpen: boolean) =>
           void runCmd(() =>
             dispatchWindowCommand({
+              kind: "great_project_action",
+              project_id: projectId,
+              action: "toggle_public_access",
+              amount_lt: nextOpen ? 1 : -1,
+            }),
+          ),
+        onToggleVisitorPass: (projectId: string, nextActive: boolean) =>
+          void runCmd(() =>
+            dispatchWindowCommand({
+              kind: "great_project_action",
+              project_id: projectId,
+              action: "toggle_pass",
+              amount_lt: nextActive ? 1 : -1,
+            }),
+          ),
+        onCommissionProject: (placeId: string, gpKind: string) =>
+          void runCmd(() =>
+            dispatchWindowCommand({
               kind: "world_misc_op",
-              op: "toggle_great_project_access",
-              target_id: projectId,
-              aux_id: null,
-              flag: nextOpen,
+              op: "commission_own_great_project",
+              target_id: placeId,
+              aux_id: gpKind,
+              flag: null,
             }),
           ),
       }
     : null;
 
+  const showSideWing = worksWing.open && activeTab !== "works" && worksProps !== null;
+
   return (
     <div
       style={{
         display: "grid",
-        gridTemplateColumns: worksWing.open ? "minmax(0, 1fr) 348px" : "minmax(0, 1fr)",
+        gridTemplateColumns: showSideWing ? "minmax(0, 1fr) 348px" : "minmax(0, 1fr)",
         gap: 10,
         alignItems: "start",
       }}
@@ -347,6 +361,7 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
           title={uiText(lang, "Works & Great Projects", "Kiến trúc & Đại Công Trình", "建筑与大工程")}
           onClick={() => {
             playUiCue("tab_switch");
+            if (activeTab === "works") setActiveTab("overview");
             worksWing.toggle();
           }}
         >
@@ -412,26 +427,20 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
           style={{ gap: 3, flexWrap: "nowrap" }}
         >
           {TABS.map((t) => {
-            const isWorksToggle = t.id === "works";
             const active = activeTab === t.id;
-            const wingLit = isWorksToggle && worksWing.open;
             return (
               <button
                 key={t.id}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                data-wing-open={isWorksToggle ? (worksWing.open ? "true" : "false") : undefined}
-                className={active || wingLit ? "ttd-v1-tab ttd-v1-tab-active" : "ttd-v1-tab"}
+                data-wing-open={t.id === "works" ? (worksWing.open || active ? "true" : "false") : undefined}
+                className={active ? "ttd-v1-tab ttd-v1-tab-active" : "ttd-v1-tab"}
                 style={{ padding: "3px 6px", gap: 3, fontSize: "var(--ttd-text-xs)", whiteSpace: "nowrap", flex: "1 1 auto", justifyContent: "center" }}
                 data-testid={`province-tab-${t.id}`}
                 onClick={() => {
                   playUiCue("tab_switch");
-                  if (isWorksToggle) {
-                    worksWing.toggle();
-                  } else {
-                    setActiveTab(t.id);
-                  }
+                  setActiveTab(t.id);
                 }}
               >
                 <img src={t.iconUrl} alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain", flexShrink: 0 }} />
@@ -449,6 +458,9 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
                 : uiText(lang, `Spend 1 season to explore ${armedVerb.label}?`, `Tốn 1 mùa để thám hiểm ${armedVerb.label}?`, `消耗 1 季探索 ${armedVerb.label}？`)}
             </span>
             <span style={{ display: "flex", gap: 4 }}>
+              <button type="button" className="ttd-wood-btn" onClick={() => setArmedVerb(null)}>
+                {uiText(lang, "Cancel", "Hủy", "取消")}
+              </button>
               <button
                 type="button"
                 className="ttd-btn ttd-btn-compact ttd-btn-commit"
@@ -461,9 +473,6 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
                 }}
               >
                 {uiText(lang, "Confirm (1 season)", "Xác nhận (1 mùa)", "确认 (1季)")}
-              </button>
-              <button type="button" className="ttd-wood-btn" onClick={() => setArmedVerb(null)}>
-                {uiText(lang, "Cancel", "Hủy", "取消")}
               </button>
             </span>
           </div>
@@ -518,21 +527,14 @@ function ProvincesPanel({ subject, section, locked }: WindowRouteProps) {
 
         {data !== null && activeTab === "economy" && <ProvinceEconomyTab province={data} lang={lang} />}
 
-        {data !== null && activeTab === "modifiers" && (
-          <section style={PANEL_SECTION_STYLE}>
-            <h3 style={SECTION_TITLE_STYLE}>
-              <span>{uiText(lang, "Detailed Breakdowns", "Chi Tiết Tính Toán", "详细构成")}</span>
-            </h3>
-            {data.breakdowns.length === 0 ? (
-              <div style={NOTICE_STYLE}>{uiText(lang, "No modifiers recorded.", "Không có hiệu ứng bổ sung.", "暂无修正项。")}</div>
-            ) : (
-              data.breakdowns.map((bd, idx) => <BreakdownTable key={`${bd.label_key}-${idx}`} breakdown={bd} l10n={getWindowL10n()} />)
-            )}
-          </section>
+        {data !== null && activeTab === "works" && worksProps !== null && (
+          <ProvinceWorksWing {...worksProps} />
         )}
+
+        {data !== null && activeTab === "modifiers" && <ProvinceModifiersTab province={data} lang={lang} />}
       </div>
 
-      {worksWing.open && worksProps !== null && (
+      {showSideWing && (
         <aside style={{ borderLeft: "1px solid var(--ttd-sepia-line)", paddingLeft: 10, minWidth: 0 }}>
           <ProvinceWorksWing {...worksProps} />
         </aside>

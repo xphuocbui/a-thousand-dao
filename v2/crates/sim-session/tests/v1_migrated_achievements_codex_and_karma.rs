@@ -596,7 +596,7 @@ fn m18_karma_formula_a_and_heir_costs() {
 
 fn succeed(heir: Option<PersonId>) -> Command {
     let heir_id = heir.map(|id| id.to_string());
-    Command::SucceedLife { heir_id }
+    Command::SucceedLife { heir_id, inherit_abode: None, reattune_abode: None, priority_item_ids: None, extra_perks: None, rebirth_name: None, rebirth_gender: None, rebirth_birth_mode: None, rebirth_origin_id: None, rebirth_custom_talents: None, rebirth_custom_purities: None, rebirth_custom_variants: None, }
 }
 
 /// Puts the player at the pinnacle with children `kids`, then retires them.

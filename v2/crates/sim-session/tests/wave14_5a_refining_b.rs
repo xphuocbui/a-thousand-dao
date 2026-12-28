@@ -58,6 +58,7 @@ fn ref_op(
             material_ids: mats.iter().map(|s| (*s).to_owned()).collect(),
             extra_key: xk.map(str::to_owned),
             variant_elem: None,
+            bound: None,
         },
     )
 }

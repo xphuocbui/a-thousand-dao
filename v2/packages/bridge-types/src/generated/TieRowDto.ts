@@ -83,4 +83,80 @@ sex?: string | null,
 /**
  * Counterparty resolved portrait asset path when available (`IC-W16-M1-10`).
  */
-portrait_path?: string | null, };
+portrait_path?: string | null, 
+/**
+ * Tie direction token (`"mutual"`, `"outbound"`, `"inbound"`).
+ */
+direction?: string | null, 
+/**
+ * True when this feud/tie was inherited across generations.
+ */
+inherited?: boolean | null, 
+/**
+ * Origin cause label or event summary for this tie/feud.
+ */
+cause?: string | null, 
+/**
+ * Counterparty's current place ID when known.
+ */
+place_id?: string | null, 
+/**
+ * Counterparty's current place display name when known.
+ */
+place_name?: string | null, 
+/**
+ * Dao Lu dual-cultivation percentage bonus when applicable.
+ */
+daolu_cult_pct?: number | null, 
+/**
+ * True when this tie partner can act as a protector for the subject.
+ */
+can_protect?: boolean | null, 
+/**
+ * True when this tie partner is actively protecting the subject.
+ */
+protector_active?: boolean | null, 
+/**
+ * True when this tie partner is actively providing travel guard escort.
+ */
+travel_guard_active?: boolean | null, 
+/**
+ * True when the counterparty is currently in the same region as the subject.
+ */
+in_player_region?: boolean | null, 
+/**
+ * Remaining seasons before this enemy can trigger another vendetta ambush.
+ */
+vendetta_cooldown_left?: number | null, 
+/**
+ * True when abode warding/alarm currently protects against this enemy's ambush.
+ */
+alarm_protected?: boolean | null, 
+/**
+ * True when this living disciple can currently be dispatched on an errand.
+ */
+errand_eligible?: boolean | null, 
+/**
+ * Estimated Linh Thach cost for dispatching this disciple on an errand.
+ */
+errand_cost_lt?: number | null, 
+/**
+ * Remaining seasons on an active disciple errand (`0` when ready).
+ */
+errand_cooldown_left?: number | null, 
+/**
+ * True when the subject can currently call this sworn sibling for aid.
+ */
+can_call_help?: boolean | null, 
+/**
+ * True when the subject already owes a favour on this tie.
+ */
+favour_owed?: boolean | null, 
+/**
+ * Remaining seasons on sworn-sibling help cooldown (`0` when ready).
+ */
+help_cooldown_left?: number | null, 
+/**
+ * Estimated probability (`0.0..=1.0`) that this sworn sibling answers a call for help.
+ */
+p_help?: number | null, };

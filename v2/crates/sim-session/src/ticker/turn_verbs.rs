@@ -29,33 +29,59 @@ pub(crate) fn start_travel_turn_verb(
         .as_deref()
         .map_or(4_usize, |gd| gd.realms.len().saturating_sub(1));
     let dest_s = format!("l{}", dest.get());
-    let (cur_lid_opt, cur_tile, realm_idx, existing_job) = match host.db.people.get(pid) {
-        Some(p) => {
-            let lid = p
-                .location_id
-                .as_deref()
-                .and_then(|s| parse_prefixed_id::<PlaceId>("l", s));
-            let tile = lid
-                .and_then(|l| host.db.places.get(l))
-                .and_then(|pl| pl.tile.as_ref())
-                .and_then(Value::as_array)
-                .and_then(|a| tile_xy(a));
-            let job = p.extras.get("travel_job").and_then(|j| {
-                let rem = j.get("seasons_left").and_then(Value::as_i64)?;
-                if rem <= 0 {
-                    return None;
-                }
-                let prev_dest = j
-                    .get("dest_id")
+    let (cur_lid_opt, cur_tile, realm_idx, existing_job, route_posture, use_speed_tal, use_conceal_tal) =
+        match host.db.people.get(pid) {
+            Some(p) => {
+                let lid = p
+                    .location_id
+                    .as_deref()
+                    .and_then(|s| parse_prefixed_id::<PlaceId>("l", s));
+                let tile = lid
+                    .and_then(|l| host.db.places.get(l))
+                    .and_then(|pl| pl.tile.as_ref())
+                    .and_then(Value::as_array)
+                    .and_then(|a| tile_xy(a));
+                let job = p.extras.get("travel_job").and_then(|j| {
+                    let rem = j.get("seasons_left").and_then(Value::as_i64)?;
+                    if rem <= 0 {
+                        return None;
+                    }
+                    let prev_dest = j
+                        .get("dest_id")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_owned();
+                    Some((rem as u32, prev_dest))
+                });
+                let posture = p
+                    .extras
+                    .get("travel_route_posture")
                     .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_owned();
-                Some((rem as u32, prev_dest))
-            });
-            (lid, tile, (p.realm_index.max(0) as usize).min(max_r), job)
-        }
-        None => return Ok(1),
-    };
+                    .unwrap_or("fastest")
+                    .trim()
+                    .to_ascii_lowercase();
+                let spd = p
+                    .extras
+                    .get("utility_talisman:travel")
+                    .and_then(Value::as_bool)
+                    == Some(true);
+                let cnc = p
+                    .extras
+                    .get("utility_talisman:conceal")
+                    .and_then(Value::as_bool)
+                    == Some(true);
+                (
+                    lid,
+                    tile,
+                    (p.realm_index.max(0) as usize).min(max_r),
+                    job,
+                    posture,
+                    spd,
+                    cnc,
+                )
+            }
+            None => return Ok(1),
+        };
     // RC5B-P1-08: reject changing destination mid-trip instead of silently ignoring it.
     if let Some((rem, prev_dest)) = existing_job {
         if prev_dest == dest_s {
@@ -84,31 +110,83 @@ pub(crate) fn start_travel_turn_verb(
         .and_then(|pl| pl.danger)
         .unwrap_or(1.0)
         .clamp(1.0, 4.0) as usize;
-    let route_seasons = cur_lid_opt.and_then(|start| bfs_route_seasons(host, start, dest));
+    let is_safest = matches!(route_posture.as_str(), "safest" | "safe");
+    let route_seasons = cur_lid_opt.and_then(|start| bfs_route_seasons(host, start, dest, is_safest));
     let (road_sp, eff_sp, hz_arr, mode_factor, fly_drain) =
         travel_speed_params(host.game_data.as_deref(), realm_idx);
     let speed_ratio = (road_sp / eff_sp).clamp(0.05, 1.0);
     let hz_base = hz_arr.get(danger - 1).copied().unwrap_or(0.15);
-    let hazard_rate = (1.0 - sim_core::gmath::exp(-hz_base * mode_factor)).clamp(0.0, 0.7);
-    let seasons_needed = match route_seasons {
+    let mut hazard_rate = (1.0 - sim_core::gmath::exp(-hz_base * mode_factor)).clamp(0.0, 0.7);
+    if is_safest {
+        hazard_rate = (hazard_rate * 0.65).clamp(0.0, 0.7);
+    }
+    let mut raw_seasons = match route_seasons {
         Some(r_seas) => {
-            let scaled = if realm_idx >= 1 {
+            if realm_idx >= 1 {
                 r_seas * speed_ratio
             } else {
                 r_seas
-            };
-            scaled.ceil().clamp(1.0, 12.0) as u32
+            }
         }
         None => match (cur_tile, dest_tile) {
             (Some(a), Some(b)) => {
                 let dx = f64::from(a[0] - b[0]);
                 let dy = f64::from(a[1] - b[1]);
                 let tiles = (dx * dx + dy * dy).sqrt();
-                (tiles / eff_sp).ceil().clamp(1.0, 12.0) as u32
+                tiles / eff_sp
             }
-            _ => 1,
+            _ => 1.0,
         },
     };
+    if is_safest && route_seasons.is_none() {
+        raw_seasons *= 1.15;
+    }
+    // Honor armed travel/conceal utility talismans (`suc_dia`/`than_hanh`, `an_than`/`an_khi`).
+    if use_speed_tal
+        && let Some(iid) = find_travel_utility_talisman(host, pid, "travel", &["suc_dia", "than_hanh"])
+    {
+        let (spd_pct, max_s) = host.game_data.as_deref().map_or((100.0, 2.0), |gd| {
+            (
+                gd.crafting_talismans
+                    .config
+                    .get("suc_dia_travel_speed_pct")
+                    .and_then(DataVal::as_f64)
+                    .unwrap_or(100.0),
+                gd.crafting_talismans
+                    .config
+                    .get("suc_dia_max_seasons")
+                    .and_then(DataVal::as_f64)
+                    .unwrap_or(2.0),
+            )
+        });
+        let mult = (1.0 + spd_pct.max(0.0) / 100.0).max(1.0);
+        let compressed = raw_seasons.min(max_s * mult) / mult;
+        let remainder = (raw_seasons - max_s * mult).max(0.0);
+        raw_seasons = compressed + remainder;
+        consume_one_host_item(host, iid);
+        if let Some(p) = host.db.people.get_mut(pid) {
+            p.extras.shift_remove("utility_talisman:travel");
+            p.extras.shift_remove("utility_talisman_item:travel");
+        }
+    }
+    if use_conceal_tal
+        && let Some(iid) = find_travel_utility_talisman(host, pid, "conceal", &["an_than", "an_khi"])
+    {
+        let cnc_mult = host
+            .game_data
+            .as_deref()
+            .and_then(|gd| gd.crafting_talismans.config.get("conceal_hazard_mult"))
+            .and_then(DataVal::as_f64)
+            .unwrap_or(0.5)
+            .clamp(0.05, 1.0);
+        hazard_rate = (hazard_rate * cnc_mult).clamp(0.0, 0.7);
+        consume_one_host_item(host, iid);
+        if let Some(p) = host.db.people.get_mut(pid) {
+            p.extras.shift_remove("utility_talisman:conceal");
+            p.extras.shift_remove("utility_talisman_item:conceal");
+        }
+    }
+    let seasons_needed = raw_seasons.ceil().clamp(1.0, 12.0) as u32;
     // Flight Qi arrival drain (ZERO Linh Thạch fee, `travel.gd:525-562`).
     let flight_pool_arrive = if realm_idx >= 1 {
         (1.0 - fly_drain).clamp(0.0, 1.0)
@@ -375,22 +453,32 @@ pub(crate) fn player_has_ripe_herb(host: &SimHost, target_opt: Option<&str>) -> 
         })
 }
 
-fn bfs_route_seasons(host: &SimHost, start: PlaceId, dest: PlaceId) -> Option<f64> {
+fn bfs_route_seasons(host: &SimHost, start: PlaceId, dest: PlaceId, safest: bool) -> Option<f64> {
     if start == dest {
         return Some(0.0);
     }
     const SCALE: f64 = 1_000_000.0;
     const MAX_COST_Q: u64 = 64_000_000;
-    let mut best: std::collections::BTreeMap<u32, u64> = std::collections::BTreeMap::new();
-    let mut heap: std::collections::BinaryHeap<std::cmp::Reverse<(u64, u32)>> =
+    let hz_weight = if safest {
+        host.game_data
+            .as_deref()
+            .and_then(|gd| gd.travel_rules.config.get("safe_roads_hazard_weight"))
+            .and_then(DataVal::as_f64)
+            .unwrap_or(6.0)
+            .max(0.0)
+    } else {
+        0.0
+    };
+    let mut best: std::collections::BTreeMap<u32, (u64, u64)> = std::collections::BTreeMap::new();
+    let mut heap: std::collections::BinaryHeap<std::cmp::Reverse<(u64, u64, u32)>> =
         std::collections::BinaryHeap::new();
-    best.insert(start.get(), 0);
-    heap.push(std::cmp::Reverse((0, start.get())));
-    while let Some(std::cmp::Reverse((acc_q, cur_raw))) = heap.pop() {
+    best.insert(start.get(), (0, 0));
+    heap.push(std::cmp::Reverse((0, 0, start.get())));
+    while let Some(std::cmp::Reverse((score_q, seas_q, cur_raw))) = heap.pop() {
         if cur_raw == dest.get() {
-            return Some((acc_q as f64) / SCALE);
+            return Some((seas_q as f64) / SCALE);
         }
-        if best.get(&cur_raw).is_some_and(|&prev| acc_q > prev) {
+        if best.get(&cur_raw).is_some_and(|&(prev, _)| score_q > prev) {
             continue;
         }
         let Some(cur) = PlaceId::from_u32(cur_raw) else {
@@ -403,15 +491,79 @@ fn bfs_route_seasons(host: &SimHost, start: PlaceId, dest: PlaceId) -> Option<f6
             let Some(next) = parse_prefixed_id::<PlaceId>("l", &lk.to) else {
                 continue;
             };
-            let step_q = (lk.seasons.max(0.05) * SCALE).round() as u64;
-            let next_q = acc_q.saturating_add(step_q);
-            if next_q <= MAX_COST_Q && best.get(&next.get()).is_none_or(|&prev| next_q < prev) {
-                best.insert(next.get(), next_q);
-                heap.push(std::cmp::Reverse((next_q, next.get())));
+            let step_s = lk.seasons.max(0.05);
+            let next_danger = if safest {
+                host.db
+                    .places
+                    .get(next)
+                    .and_then(|npl| npl.danger)
+                    .unwrap_or(1.0)
+                    .clamp(1.0, 4.0)
+            } else {
+                0.0
+            };
+            let step_score = step_s + hz_weight * (next_danger - 1.0).max(0.0) * 0.15 * step_s;
+            let next_seas_q = seas_q.saturating_add((step_s * SCALE).round() as u64);
+            let next_score_q = score_q.saturating_add((step_score * SCALE).round() as u64);
+            if next_seas_q <= MAX_COST_Q
+                && best
+                    .get(&next.get())
+                    .is_none_or(|&(prev, _)| next_score_q < prev)
+            {
+                best.insert(next.get(), (next_score_q, next_seas_q));
+                heap.push(std::cmp::Reverse((next_score_q, next_seas_q, next.get())));
             }
         }
     }
     None
+}
+
+fn find_travel_utility_talisman(
+    host: &SimHost,
+    pid: PersonId,
+    ctx_key: &str,
+    allowed_tpls: &[&str],
+) -> Option<sim_core::ItemId> {
+    let p_str = pid.to_string();
+    let is_ok = |it: &sim_data::ItemRecord| {
+        it.owner_id.as_deref() == Some(p_str.as_str())
+            && it.kind.as_deref() == Some("talisman")
+            && it.is_phu_bao != Some(true)
+            && it.qty.unwrap_or(0.0) > 0.0
+            && !it.reserved.unwrap_or(false)
+            && !it.consigned.unwrap_or(false)
+            && it.lost != Some(true)
+            && it
+                .extras
+                .get("destroyed_year")
+                .is_none_or(Value::is_null)
+            && allowed_tpls.contains(&crate::actions::item_template_id(it))
+    };
+    if let Some(pref_id) = host
+        .db
+        .people
+        .get(pid)
+        .and_then(|p| p.extras.get(&format!("utility_talisman_item:{ctx_key}")))
+        .and_then(Value::as_str)
+        .and_then(|s| parse_prefixed_id::<sim_core::ItemId>("i", s))
+        && host.db.items.get(pref_id).is_some_and(is_ok)
+    {
+        return Some(pref_id);
+    }
+    host.db
+        .items_by_owner(&p_str)
+        .iter()
+        .copied()
+        .find(|&iid| host.db.items.get(iid).is_some_and(is_ok))
+}
+
+fn consume_one_host_item(host: &mut SimHost, iid: sim_core::ItemId) {
+    let qty = host.db.items.get(iid).and_then(|it| it.qty).unwrap_or(1.0);
+    if qty <= 1.0 {
+        let _ = host.db.remove_item(iid);
+    } else if let Some(it) = host.db.items.get_mut(iid) {
+        it.qty = Some(qty - 1.0);
+    }
 }
 
 pub(crate) fn player_has_active_travel(host: &SimHost) -> bool {
@@ -504,4 +656,102 @@ fn relocate_player_beasts(host: &mut SimHost, pid: PersonId, dest: PlaceId) {
             let _ = host.db.set_person_location(bid, Some(dest));
         }
     }
+}
+
+/// Evaluates all 6 granular retreat auto-wake keys (`quest_deadline`, `heart_demon`,
+/// `watched_auction`, `upkeep_shortfall`, `open_secret_realm`, `ripe_herb`).
+pub(crate) fn check_granular_retreat_wake(
+    host: &SimHost,
+    pid: PersonId,
+    verb: sim_api::TurnVerb,
+    target_id: Option<&str>,
+    prev_tam_ma: f64,
+) -> bool {
+    let prefs = &host.session.retreat_wake_prefs;
+    let master = prefs.get("wake_on_event").copied().unwrap_or(true);
+    let enabled = |k: &str| prefs.get(k).copied().unwrap_or(master);
+    let cur_abs = i64::from(host.year) * 4 + i64::from(host.season);
+    let pid_s = pid.to_string();
+
+    if enabled("quest_deadline")
+        && host.db.quests.values().any(|q| {
+            let st = q.fields.get("status").and_then(Value::as_str).unwrap_or("");
+            let owned = q
+                .fields
+                .get("person_id")
+                .or_else(|| q.fields.get("player_id"))
+                .and_then(Value::as_str)
+                .is_none_or(|o| o.is_empty() || o == pid_s);
+            let dl = q
+                .fields
+                .get("deadline_season")
+                .or_else(|| q.fields.get("deadline"))
+                .and_then(Value::as_i64);
+            owned
+                && matches!(st, "active" | "accepted" | "open")
+                && dl.is_some_and(|d| d >= cur_abs && d - cur_abs <= 2)
+        })
+    {
+        return true;
+    }
+    if enabled("heart_demon")
+        && host
+            .db
+            .people
+            .get(pid)
+            .is_some_and(|p| p.tam_ma >= 60.0 && (prev_tam_ma < 60.0 || p.tam_ma > prev_tam_ma))
+    {
+        return true;
+    }
+    if enabled("watched_auction") {
+        let watched_lots = host
+            .db
+            .people
+            .get(pid)
+            .and_then(|p| p.extras.get("watched_auction_lots"));
+        let open_watched = host.db.auctions.values().any(|a| {
+            if !matches!(a.status.as_str(), "open" | "live") {
+                return false;
+            }
+            if host.watched_targets.contains_key(&a.id) {
+                return true;
+            }
+            let pfx = format!("{}:", a.id);
+            match watched_lots {
+                Some(Value::Array(arr)) => arr
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .any(|s| s.starts_with(&pfx)),
+                Some(Value::Object(map)) => map
+                    .iter()
+                    .any(|(k, v)| k.starts_with(&pfx) && v.as_bool() == Some(true)),
+                _ => false,
+            }
+        });
+        if open_watched {
+            return true;
+        }
+    }
+    if enabled("upkeep_shortfall")
+        && host.db.people.get(pid).is_some_and(|p| p.abode_unpaid.unwrap_or(0) > 0)
+    {
+        return true;
+    }
+    if enabled("open_secret_realm")
+        && host.db.places.values().any(|pl| {
+            let is_sr = matches!(pl.kind.as_deref().or(pl.place_type.as_deref()), Some("secret_realm" | "bi_canh" | "secret"))
+                || pl.extras.get("secret_realm").and_then(Value::as_bool) == Some(true);
+            let is_open = pl.extras.get("open").and_then(Value::as_bool) == Some(true)
+                || pl.extras.get("open_until").and_then(Value::as_i64).is_some_and(|u| u >= cur_abs);
+            is_sr && is_open && crate::views::is_place_visible(pl, Some(&host.session), &host.db, host.observer_mode)
+        })
+    {
+        return true;
+    }
+    if enabled("ripe_herb")
+        && player_has_ripe_herb(host, matches!(verb, sim_api::TurnVerb::RetreatUntilRipe).then_some(target_id).flatten())
+    {
+        return true;
+    }
+    false
 }

@@ -1,0 +1,409 @@
+/**
+ * Auto-registered `focus_comparison` Season Focus & Travel Comparison modal
+ * ported from v1 `src/ui/windows/focus_comparison.gd`.
+ *
+ * Displays every seasonal focus as recessed comparison cards with live gain / stone /
+ * season / lifespan / 5-tier risk chips, disabled reasons, Travel utility talisman
+ * toggles (`suc_dia` / `an_than`), Closed-Door Retreat duration + `"To Bottleneck"`
+ * preview + 6 granular wake prefs, and stages the selected focus/travel for End Turn.
+ */
+
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import type { AbodeDetailView, CharacterView } from "@ttd/bridge-types";
+import { playUiCue } from "../../audio/index.js";
+import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
+import { RosewoodModalFrame } from "../components/RosewoodModalFrame.js";
+import { useModalFocusTrap } from "./modal_focus.js";
+import {
+  InlineSymbol,
+  PILL_BADGE_STYLE,
+  dispatchWindowCommand,
+  uiText,
+  useWindowLocale,
+  useWindowQuery,
+} from "../components/index.js";
+import {
+  RETREAT_WAKE_PREF_SPECS,
+  buildFocusComparisonOptions,
+  estimateSeasonsToBottleneck,
+  readGranularWakePrefs,
+  saveGranularWakePrefs,
+  type FocusComparisonPayload,
+  type FocusRiskTier,
+  type RetreatWakePrefsMap,
+  type StagedTurnPlan,
+} from "./focus_comparison_helpers.js";
+
+export const overlay: OverlayMeta = {
+  id: "focus_comparison",
+  zLayer: "modal",
+};
+
+function parsePayload(raw: unknown): FocusComparisonPayload {
+  if (typeof raw !== "object" || raw === null) return {};
+  return raw as FocusComparisonPayload;
+}
+
+function riskChipStyle(tier: FocusRiskTier): CSSProperties {
+  const base: CSSProperties = { ...PILL_BADGE_STYLE, fontWeight: 700 };
+  if (tier === "safe") return { ...base, backgroundColor: "var(--ttd-odds-high-bg)", color: "var(--ttd-odds-high-fg)", borderColor: "var(--ttd-odds-high-fg)" };
+  if (tier === "low") return { ...base, backgroundColor: "var(--ttd-parchment-well)", color: "var(--ttd-jade)", borderColor: "var(--ttd-jade)" };
+  if (tier === "moderate") return { ...base, backgroundColor: "var(--ttd-odds-mid-bg)", color: "var(--ttd-odds-mid-fg)", borderColor: "var(--ttd-brass-line)" };
+  if (tier === "high") return { ...base, backgroundColor: "var(--ttd-danger-high-bg)", color: "var(--ttd-danger-high-fg)", borderColor: "var(--ttd-danger-high-fg)" };
+  return { ...base, backgroundColor: "var(--ttd-crimson-lacquer)", color: "var(--ttd-gold-tab)", borderColor: "var(--ttd-crimson-edge)" };
+}
+
+function FocusComparisonModal({ payload, onClose }: OverlayProps) {
+  const lang = useWindowLocale();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useModalFocusTrap(dialogRef);
+  const cfg = parsePayload(payload);
+
+  const playerQuery = useWindowQuery<CharacterView & { readonly kind: "character_detail" }>(
+    "focus_cmp_player",
+    { kind: "character_detail", person_id: null },
+  );
+  const abodeQuery = useWindowQuery<AbodeDetailView & { readonly kind: "abode_detail" }>(
+    "focus_cmp_abode",
+    { kind: "abode_detail" },
+  );
+
+  const player = playerQuery.data;
+  const hasAbode = cfg.hasAbode ?? Boolean(abodeQuery.data?.has_abode);
+  const bottleneckSeasons = useMemo(() => estimateSeasonsToBottleneck(player), [player]);
+
+  const [selectedId, setSelectedId] = useState<string>(cfg.preselectId ?? cfg.currentFocusId ?? "cultivate");
+  const [retreatSeasons, setRetreatSeasons] = useState<number>(() => Math.max(1, Math.min(40, bottleneckSeasons)));
+  const [sucDia, setSucDia] = useState(false);
+  const [anThan, setAnThan] = useState(false);
+  const [wakePrefs, setWakePrefs] = useState<RetreatWakePrefsMap>(readGranularWakePrefs);
+
+  useEffect(() => {
+    setSelectedId(cfg.preselectId ?? cfg.currentFocusId ?? "cultivate");
+  }, [cfg.preselectId, cfg.currentFocusId]);
+
+  const options = useMemo(
+    () =>
+      buildFocusComparisonOptions({
+        lang,
+        player,
+        targetPlaceId: cfg.targetPlaceId ?? null,
+        targetPlaceName: cfg.targetPlaceName ?? null,
+        travelSeasons: cfg.travelSeasons ?? 1,
+        retreatSeasons,
+        sucDia,
+        anThan,
+        hasAbode,
+      }),
+    [anThan, cfg.targetPlaceId, cfg.targetPlaceName, cfg.travelSeasons, hasAbode, lang, player, retreatSeasons, sucDia],
+  );
+
+  const selectedOpt = options.find((o) => o.id === selectedId && o.enabled) ?? options.find((o) => o.enabled) ?? options[0];
+
+  const derivedCheckReason = useMemo(() => {
+    if (cfg.checkFocusReason && cfg.checkFocusReason.length > 0) return cfg.checkFocusReason;
+    if (player !== null) {
+      const req = player.stats.find((s) => s.key === "tu_vi_req")?.total ?? 0;
+      if (req > 0 && player.tu_vi >= req) {
+        return uiText(lang, "Cultivation bottleneck reached — consider attempting Breakthrough before continuing.", "Đã chạm bình cảnh tu vi — hãy cân nhắc Đột Phá trước khi tu tiếp.", "已达修为瓶颈——建议先尝试破境再继续修行。");
+      }
+      if (player.tam_ma >= 60) {
+        return uiText(lang, "Heart demon unrest is high — seclusion carries elevated risk.", "Tâm ma đang dâng cao — bế quan có nguy cơ tẩu hỏa.", "心魔躁动偏高——深度闭关存在较高风险。");
+      }
+    }
+    return "";
+  }, [cfg.checkFocusReason, lang, player]);
+
+  const toggleWakePref = (key: keyof RetreatWakePrefsMap): void => {
+    const next: RetreatWakePrefsMap = { ...wakePrefs, [key]: !wakePrefs[key] };
+    setWakePrefs(next);
+    saveGranularWakePrefs(next);
+    playUiCue("tab_switch");
+  };
+
+  const handleConfirm = (): void => {
+    if (selectedOpt === undefined || !selectedOpt.enabled) {
+      playUiCue("refusal");
+      return;
+    }
+    const plan: StagedTurnPlan = {
+      focusId: selectedOpt.id,
+      targetId: selectedOpt.id === "travel" ? (cfg.targetPlaceId ?? null) : null,
+      targetName: selectedOpt.id === "travel" ? (cfg.targetPlaceName ?? null) : null,
+      seasons: selectedOpt.id === "closed_door" ? retreatSeasons : 1,
+      ...(cfg.routePosture !== undefined ? { routePosture: cfg.routePosture } : {}),
+      ...(selectedOpt.id === "travel" ? { travelTalismans: { suc_dia: sucDia, an_than: anThan } } : {}),
+      ...(selectedOpt.id === "closed_door" ? { wakePrefs } : {}),
+    };
+    if (selectedOpt.id === "closed_door") {
+      void dispatchWindowCommand({
+        kind: "set_retreat_wake_prefs",
+        wake_on_event: Object.values(wakePrefs).some(Boolean),
+        wake_on_season_cap: true,
+        max_seasons: retreatSeasons,
+        wake_quest_deadline: wakePrefs.quest_deadline,
+        wake_watched_auction: wakePrefs.watched_auction,
+        wake_upkeep_shortfall: wakePrefs.upkeep_shortfall,
+        wake_heart_demon: wakePrefs.heart_demon,
+        wake_open_secret_realm: wakePrefs.open_secret_realm,
+        wake_ripe_herb: wakePrefs.ripe_herb,
+      }).catch(() => undefined);
+    }
+    playUiCue("button_click");
+    cfg.onConfirm?.(plan);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("ttd:stage-turn-focus", { detail: plan }));
+      window.dispatchEvent(
+        new CustomEvent("ttd:toast", {
+          detail: {
+            kind: "notice",
+            title: uiText(
+              lang,
+              `Focus staged: ${selectedOpt.title}`,
+              `Đã chọn trọng tâm: ${selectedOpt.title}`,
+              `已安排本季重心：${selectedOpt.title}`,
+            ),
+          },
+        }),
+      );
+    }
+    onClose();
+  };
+
+  const footerNode = (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, width: "100%" }}>
+      <button type="button" className="ttd-v1-footer-btn" data-testid="btn-focus-cancel" onClick={onClose}>
+        {uiText(lang, "Cancel", "Hủy", "取消")}
+      </button>
+      <button
+        type="button"
+        className="ttd-btn ttd-btn-compact ttd-btn-commit"
+        disabled={selectedOpt === undefined || !selectedOpt.enabled}
+        data-testid="btn-focus-confirm"
+        onClick={handleConfirm}
+      >
+        <InlineSymbol id="check_done" size={14} />
+        <span>{uiText(lang, "Set Focus for End Turn", "Đặt Trọng Tâm Mùa Này", "设为本季重心")}</span>
+      </button>
+    </div>
+  );
+
+  return (
+    <div ref={dialogRef}>
+      <RosewoodModalFrame
+        width={600}
+        maxHeight="calc(100vh - 36px)"
+        title={uiText(lang, "Season Focus & Travel Comparison", "So Sánh Trọng Tâm Mùa & Hành Trình", "本季重心与行程对比")}
+        emblemUrl="/assets/icons/symbols/sym_time.png"
+        footer={footerNode}
+        scrimClose
+        onClose={onClose}
+        closeTestId="btn-focus-close"
+        testId="overlay-focus_comparison"
+        backdropTestId="overlay-focus_comparison-backdrop"
+        zIndexVar="--ttd-z-focus-comparison"
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {derivedCheckReason.length > 0 && (
+            <div
+              data-testid="focus-check-banner"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "6px 10px",
+                borderRadius: 3,
+                border: "1px solid var(--ttd-brass-bright)",
+                backgroundColor: "var(--ttd-odds-mid-bg)",
+                color: "var(--ttd-odds-mid-fg)",
+                fontSize: "var(--ttd-text-compact)",
+                fontWeight: 600,
+              }}
+            >
+              <img src="/assets/icons/ui/badge_warn_brass.png" alt="" width={16} height={16} />
+              <span>{derivedCheckReason}</span>
+            </div>
+          )}
+
+          <div
+            role="radiogroup"
+            aria-label={uiText(lang, "Seasonal Focus Options", "Các lựa chọn trọng tâm mùa", "本季修行重心选项")}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 6,
+              maxHeight: 460,
+              overflowY: "auto",
+              padding: 6,
+              borderRadius: 3,
+              border: "1px solid var(--ttd-parchment-border)",
+              backgroundColor: "var(--ttd-parchment-well)",
+            }}
+          >
+            {options.map((opt) => {
+              const isSelected = selectedOpt?.id === opt.id;
+              const isCurrent = cfg.currentFocusId === opt.id;
+              return (
+                <div
+                  key={opt.id}
+                  data-testid={`focus-card-${opt.id}`}
+                  data-selected={isSelected ? "true" : "false"}
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 6,
+                    padding: "8px 10px",
+                    borderRadius: 3,
+                    border: isSelected ? "2px solid var(--ttd-brass-bright)" : "1px solid var(--ttd-sepia-line)",
+                    backgroundColor: !opt.enabled
+                      ? "var(--ttd-parchment-recess)"
+                      : isSelected
+                        ? "var(--ttd-row-paper-sel)"
+                        : "var(--ttd-row-paper)",
+                    opacity: opt.enabled ? 1 : 0.72,
+                  }}
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    disabled={!opt.enabled}
+                    data-testid={`btn-focus-select-${opt.id}`}
+                    onClick={() => { playUiCue("tab_switch"); setSelectedId(opt.id); }}
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: 8,
+                      width: "100%",
+                      border: "none",
+                      background: "transparent",
+                      padding: 0,
+                      textAlign: "left",
+                      cursor: opt.enabled ? "pointer" : "not-allowed",
+                      color: "var(--ttd-ink-dark)",
+                    }}
+                  >
+                    <img src={opt.icon} alt="" width={24} height={24} style={{ objectFit: "contain", flexShrink: 0, marginTop: 1 }} />
+                    <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                        <strong style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-dark)" }}>{opt.title}</strong>
+                        {isCurrent && (
+                          <span style={{ ...PILL_BADGE_STYLE, backgroundColor: "var(--ttd-lacquer-bg)", color: "var(--ttd-gold-tab)", borderColor: "var(--ttd-brass-line)" }}>
+                            {uiText(lang, "Current", "Hiện tại", "当前")}
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", lineHeight: 1.35 }}>
+                        {opt.subtitle}
+                      </div>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                        <span style={{ ...PILL_BADGE_STYLE, color: "var(--ttd-jade)", borderColor: "var(--ttd-jade)" }} data-testid={`focus-chip-gain-${opt.id}`}>
+                          {opt.gainText}
+                        </span>
+                        <span style={PILL_BADGE_STYLE} data-testid={`focus-chip-stones-${opt.id}`}>
+                          {opt.stoneText}
+                        </span>
+                        <span style={PILL_BADGE_STYLE} data-testid={`focus-chip-seasons-${opt.id}`}>
+                          {opt.seasonText}
+                        </span>
+                        <span style={PILL_BADGE_STYLE} data-testid={`focus-chip-lifespan-${opt.id}`}>
+                          {opt.lifespanText}
+                        </span>
+                        <span style={riskChipStyle(opt.riskTier)} data-testid={`focus-chip-risk-${opt.id}`} data-risk-tier={opt.riskTier}>
+                          {opt.riskLabel}
+                        </span>
+                      </div>
+                      {!opt.enabled && opt.disabledReason !== undefined && (
+                        <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-delta-neg)", fontWeight: 600 }} data-testid={`focus-disabled-${opt.id}`}>
+                          {opt.disabledReason}
+                        </div>
+                      )}
+                    </div>
+                  </button>
+
+                  {opt.id === "travel" && opt.enabled && (
+                    <div
+                      style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, paddingTop: 4, borderTop: "1px solid var(--ttd-parchment-border)" }}
+                      data-testid="focus-travel-talismans"
+                    >
+                      <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontWeight: 600 }}>
+                        {uiText(lang, "Travel Talismans:", "Phù Hành Trình:", "行旅符箓：")}
+                      </span>
+                      <button
+                        type="button"
+                        className={`ttd-wood-btn ${sucDia ? "ttd-tab-active" : ""}`}
+                        aria-pressed={sucDia}
+                        data-testid="toggle-talisman-suc_dia"
+                        onClick={() => { playUiCue("tab_switch"); setSucDia((v) => !v); }}
+                      >
+                        {sucDia ? "✓ " : ""}
+                        {uiText(lang, "Súc Địa Phù (−35% time)", "Súc Địa Phù (−35% mùa)", "缩地符（缩短行程）")}
+                      </button>
+                      <button
+                        type="button"
+                        className={`ttd-wood-btn ${anThan ? "ttd-tab-active" : ""}`}
+                        aria-pressed={anThan}
+                        data-testid="toggle-talisman-an_than"
+                        onClick={() => { playUiCue("tab_switch"); setAnThan((v) => !v); }}
+                      >
+                        {anThan ? "✓ " : ""}
+                        {uiText(lang, "Ẩn Thân Phù (Low risk)", "Ẩn Thân Phù (Giảm nguy)", "隐身符（降低风险）")}
+                      </button>
+                    </div>
+                  )}
+
+                  {opt.id === "closed_door" && isSelected && (
+                    <div
+                      style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 5, borderTop: "1px solid var(--ttd-parchment-border)" }}
+                      data-testid="focus-retreat-controls"
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                        <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontWeight: 600 }}>
+                          {uiText(lang, "Retreat Duration:", "Thời lượng bế quan:", "闭关季数：")}
+                        </span>
+                        <button type="button" className="ttd-wood-btn" data-testid="btn-retreat-minus" onClick={() => setRetreatSeasons((s) => Math.max(1, s - 1))}>−</button>
+                        <strong style={{ minWidth: 26, textAlign: "center", fontSize: "var(--ttd-text-compact)" }} data-testid="retreat-seasons-val">
+                          {retreatSeasons}
+                        </strong>
+                        <button type="button" className="ttd-wood-btn" data-testid="btn-retreat-plus" onClick={() => setRetreatSeasons((s) => Math.min(40, s + 1))}>+</button>
+                        <button
+                          type="button"
+                          className="ttd-wood-btn"
+                          data-testid="btn-retreat-to-bottleneck"
+                          onClick={() => { playUiCue("tab_switch"); setRetreatSeasons(bottleneckSeasons); }}
+                        >
+                          {uiText(lang, `To Bottleneck (~${bottleneckSeasons}s)`, `Đến Bình Cảnh (~${bottleneckSeasons} mùa)`, `至瓶颈（约${bottleneckSeasons}季）`)}
+                        </button>
+                      </div>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }} data-testid="focus-retreat-wake-prefs">
+                        {RETREAT_WAKE_PREF_SPECS.map((spec) => {
+                          const on = wakePrefs[spec.key];
+                          return (
+                            <button
+                              key={spec.key}
+                              type="button"
+                              aria-pressed={on}
+                              className={`ttd-wood-btn ${on ? "ttd-tab-active" : ""}`}
+                              style={{ fontSize: "var(--ttd-text-xs)", padding: "2px 7px" }}
+                              data-testid={`focus-wake-pref-${spec.key}`}
+                              onClick={() => toggleWakePref(spec.key)}
+                            >
+                              {on ? "✓ " : ""}
+                              {uiText(lang, spec.en, spec.vi, spec.zh)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </RosewoodModalFrame>
+    </div>
+  );
+}
+
+export default FocusComparisonModal;

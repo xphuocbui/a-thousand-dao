@@ -110,6 +110,7 @@ describe("Wave 20 VC-12 — V15 Places & Provinces Visual Clone Parity", () => {
     const provRoute = fs.readFileSync(path.join(SRC_UI, "windows/provinces/route.tsx"), "utf8");
     const provOverview = fs.readFileSync(path.join(SRC_UI, "windows/provinces/ProvinceOverviewTab.tsx"), "utf8");
     const provWorks = fs.readFileSync(path.join(SRC_UI, "windows/provinces/ProvinceWorksTab.tsx"), "utf8");
+    const provGp = fs.readFileSync(path.join(SRC_UI, "windows/provinces/ProvinceGreatProjectsSection.tsx"), "utf8");
     assert.ok(provRoute.includes("useWindowDynamicTitle"));
     assert.ok(provRoute.includes("useProvinceWorksWing"));
     assert.ok(provRoute.includes("WindowHostExterior"));
@@ -117,7 +118,7 @@ describe("Wave 20 VC-12 — V15 Places & Provinces Visual Clone Parity", () => {
     assert.ok(provRoute.includes('province-tab-${t.id}'));
     assert.ok(provOverview.includes("height: 210"));
     assert.ok(provOverview.includes('data-testid="province-kpi-grid"'));
-    assert.ok(provWorks.includes("height: 144"));
+    assert.ok((provWorks + provGp).includes("height: 144"));
     assert.ok(provWorks.includes('data-testid="province-works-wing"'));
   });
 });
@@ -139,7 +140,8 @@ describe("Wave 20 VC-12 — V16 Quests & News Visual Clone Parity", () => {
     assert.equal(newsRoute.includes("var(--ttd-backdrop)"), false, "News must remove broken --ttd-backdrop scrim");
     assert.ok(newsRoute.includes("WindowHostFooter"));
     assert.ok(newsRoute.includes("NewsRowCard"));
-    assert.equal(PRIMARY_NEWS_TABS.length, 6);
+    assert.equal(PRIMARY_NEWS_TABS.length, 7);
+    assert.equal(PRIMARY_NEWS_TABS.filter((t) => !t.sandboxOnly).length, 6);
     assert.ok(NEWS_CATEGORIES.length >= 7);
     assert.equal(isNewsworthyCategory("war"), true);
     assert.equal(formatNewsCategoryLabel("ev_sample", "en"), "Personal");

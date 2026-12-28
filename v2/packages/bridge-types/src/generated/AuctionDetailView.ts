@@ -5,48 +5,4 @@ import type { AuctionSessionDto } from "./AuctionSessionDto.js";
 /**
  * Live Auction House detail view.
  */
-export type AuctionDetailView = { 
-/**
- * Selected auction ID, if any.
- */
-active_auction_id: string | null, 
-/**
- * All known auctions in `WorldDb`.
- */
-auctions: Array<AuctionSessionDto>, 
-/**
- * Active lots in the selected auction.
- */
-lots: Array<AuctionLotDto>, 
-/**
- * Unclaimed settled items/refunds in claim box.
- */
-claim_box_count: number, 
-/**
- * Player reserved listing-fee escrow total.
- */
-reserved_fee_lt: number, 
-/**
- * Player liquid Linh Thach balance.
- */
-player_balance: number, 
-/**
- * True when the active player has entered this auction session.
- */
-player_entered: boolean, 
-/**
- * Unclaimed settled items/refunds waiting specifically at the player's current location (`IC-W15-M4-03`).
- */
-claim_box_here_count: number, 
-/**
- * Canonical place IDs where the player currently holds unclaimed auction box entries.
- */
-claim_box_place_ids: Array<string>, 
-/**
- * True when the player is watching the active auction session (`IC-W16-M1-04`).
- */
-session_watched: boolean, 
-/**
- * Display names corresponding to `claim_box_place_ids` (`IC-W16-M1-04`).
- */
-claim_box_place_names: Array<string>, };
+export type AuctionDetailView = { active_auction_id: string | null, auctions: Array<AuctionSessionDto>, lots: Array<AuctionLotDto>, claim_box_count: number, reserved_fee_lt: number, player_balance: number, player_entered: boolean, claim_box_here_count: number, claim_box_place_ids: Array<string>, session_watched: boolean, claim_box_place_names: Array<string>, sealed_screen?: boolean, specialty_categories?: Array<string>, live_log?: Array<string>, consign_count?: number, consign_max_lots?: number, };

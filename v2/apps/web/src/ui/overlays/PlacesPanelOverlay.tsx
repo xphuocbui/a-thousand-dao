@@ -4,7 +4,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import type { CharacterView, PlaceDetailView, ProvinceDetailView, ProvinceRow } from "@ttd/bridge-types";
+import type { CharacterView, DaoDoView, PlaceDetailView, ProvinceDetailView, ProvinceRow } from "@ttd/bridge-types";
 import { playUiCue } from "../../audio/index.js";
 import { fold } from "../../l10n/text_norm.js";
 import { useSimSession } from "../hud/use_world_session.js";
@@ -12,6 +12,7 @@ import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
 import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
 import { PlaceLandPlate } from "../components/PlaceLandPlate.js";
 import { PlacesDiscoverySection, PlacesGreatProjectSection } from "./places_discovery_section.js";
+import { TELEPORT_ARRAY_PLACE_IDS, hasBlinkMarkCapability } from "./map_context_actions.js";
 import {
   PlacesFooterBar,
   PlacesHereCard,
@@ -88,7 +89,7 @@ function normalizePlaceSubject(raw: string): string {
 
 function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
   const lang = useWindowLocale();
-  const { revision, observerModeActive } = useSimSession();
+  const { revision, observerModeActive, openOverlay } = useSimSession();
   const staticAtlas = useStaticProvinceAtlas(lang);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const initialClean = normalizePlaceSubject(subject);
@@ -100,6 +101,7 @@ function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
   const [foldedFilter, setFoldedFilter] = useState("");
   const [catFilter, setCatFilter] = useState<PlacesCategoryFilter>("all");
   const [sortMode, setSortMode] = useState<PlacesSortMode>("default");
+  const [routePosture, setRoutePosture] = useState<"fastest" | "safest">("fastest");
   const [pageIdx, setPageIdx] = useState(0);
   const [detailsExpanded, setDetailsExpanded] = useState(/^l\d+$/i.test(initialClean));
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
@@ -111,6 +113,11 @@ function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
   const playerQuery = useWindowQuery<CharacterView & { readonly kind: "character_detail" }>(
     "places_player_loc",
     { kind: "character_detail", person_id: null },
+  );
+  const daoQuery = useWindowQuery<DaoDoView & { readonly kind: "dao_do_state" }>(
+    "places_player_dao",
+    { kind: "dao_do_state", person_id: null },
+    !observerModeActive,
   );
   const playerLocId = playerQuery.data?.location_id ?? null;
 
@@ -259,6 +266,17 @@ function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
   const runPlaceVerb = async (verbKind: "travel" | "explore"): Promise<void> => {
     const place = query.data;
     if (place === null) return;
+    if (verbKind === "travel") {
+      playUiCue("button_click");
+      openOverlay("focus_comparison", place.place_id, {
+        preselectId: "travel",
+        targetPlaceId: place.place_id,
+        targetPlaceName: place.name,
+        travelSeasons: routeEstimate.seasons,
+        routePosture,
+      });
+      return;
+    }
     setBusyCmd(true);
     setCmdStatus(null);
     const res = await dispatchWindowCommand({ kind: "run_turn_verb", verb: { kind: verbKind }, count: 1, target_id: place.place_id });
@@ -267,8 +285,41 @@ function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
     playUiCue(res.ok ? "button_click" : "refusal");
   };
 
+  const runInstantTransit = async (op: "teleport" | "blink"): Promise<void> => {
+    const place = query.data;
+    if (place === null) return;
+    setBusyCmd(true);
+    setCmdStatus(null);
+    const res = await dispatchWindowCommand({ kind: "world_misc_op", op, target_id: place.place_id, aux_id: null, flag: null });
+    setBusyCmd(false);
+    setCmdStatus(res);
+    playUiCue(res.ok ? "save_ok" : "refusal");
+    if (res.ok) {
+      query.refetch();
+      playerQuery.refetch();
+    }
+  };
+
   const data = query.data;
   const playerAtPlace = data !== null && playerLocId !== null && playerLocId === data.place_id;
+  const routeEstimate = useMemo(() => {
+    if (data === null || playerAtPlace) return { seasons: 0, danger: 0 };
+    const from = herePlace?.tile ?? null;
+    const to = data.tile;
+    const dist = from !== null && to !== null ? Math.hypot(to[0] - from[0], to[1] - from[1]) : 45;
+    const fastSeasons = Math.max(1, Math.round(dist / 42));
+    const safeSeasons = Math.max(fastSeasons + 1, Math.ceil(fastSeasons * 1.35));
+    const fastDanger = Math.max(0, Math.round(data.danger));
+    const safeDanger = Math.max(0, fastDanger - 1);
+    return routePosture === "safest"
+      ? { seasons: safeSeasons, danger: safeDanger }
+      : { seasons: fastSeasons, danger: fastDanger };
+  }, [data, herePlace?.tile, playerAtPlace, routePosture]);
+  const originHasArray = typeof herePlace?.has_teleport_array === "boolean" ? herePlace.has_teleport_array : (playerLocId !== null && TELEPORT_ARRAY_PLACE_IDS.has(playerLocId));
+  const destHasArray = data !== null && (typeof data.has_teleport_array === "boolean" ? data.has_teleport_array : TELEPORT_ARRAY_PLACE_IDS.has(data.place_id));
+  const canTeleport = data !== null && !playerAtPlace && originHasArray && destHasArray;
+  const teleportFeeLt = typeof data?.teleport_fee_lt === "number" ? data.teleport_fee_lt : undefined;
+  const canBlink = data !== null && !playerAtPlace && daoQuery.data !== null && hasBlinkMarkCapability(daoQuery.data);
   const matchedProject =
     data?.great_project_id !== null && data?.great_project_id !== undefined
       ? provDetailQuery.data?.great_projects.find((gp) => gp.id === data.great_project_id)
@@ -296,7 +347,6 @@ function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
             hereName={hereName}
             playerLocId={playerLocId}
             lang={lang}
-            hideMarketButton={playerAtPlace && data?.has_market === true}
             onOpenMarket={(pid) => { onClose(); navigateToWindow("market", pid); }}
             onOpenPeople={() => { onClose(); navigateToWindow("character_finder"); }}
             onOpenRefining={() => { onClose(); navigateToWindow("refining"); }}
@@ -374,7 +424,12 @@ function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
           rows={pageRows}
           selectedPlaceId={resolvedPlaceId}
           lang={lang}
-          onSelect={(row) => { playUiCue("button_click"); setSelectedPlaceId(row.placeId); setSelectedProvId(row.provinceId); }}
+          onSelect={(row) => {
+            playUiCue("button_click");
+            setSelectedPlaceId(row.placeId);
+            setSelectedProvId(row.provinceId);
+            if (row.tile !== null) jumpToProvinceTile(row.tile, 8);
+          }}
           onActivateDetails={() => setDetailsExpanded((v) => !v)}
         />
 
@@ -397,18 +452,30 @@ function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
 
         {data !== null && (
           <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: detailsExpanded ? "min(310px, 44%)" : "min(224px, 36%)", minHeight: 84, overflowY: "auto", flexShrink: 1 }}>
-            <div style={ROUTE_CARD_STYLE} data-testid="places-route-card">
+            <div style={{ ...ROUTE_CARD_STYLE, flexWrap: "wrap" }} data-testid="places-route-card">
               <span>
                 {playerAtPlace
                   ? uiText(lang, "You are here.", "Bạn đang ở đây.", "你正身处此地。")
-                  : uiText(lang, `Route to ${data.name} · Danger ${Math.round(data.danger)}`, `Đường tới ${data.name} · Nguy hiểm ${Math.round(data.danger)}`, `前往 ${data.name} · 危险 ${Math.round(data.danger)}`)}
+                  : uiText(lang, `Route to ${data.name} · ~${routeEstimate.seasons} season${routeEstimate.seasons === 1 ? "" : "s"} · Danger ${routeEstimate.danger}`, `Đường tới ${data.name} · ~${routeEstimate.seasons} mùa · Nguy hiểm ${routeEstimate.danger}`, `前往 ${data.name} · 约 ${routeEstimate.seasons} 季 · 危险 ${routeEstimate.danger}`)}
               </span>
-              {data.tile !== null && (
-                <button type="button" className="ttd-wood-btn" onClick={() => data.tile !== null && jumpToProvinceTile(data.tile, 8)}>
-                  <img src="/assets/icons/ui/prov_access.png" alt="" width={14} height={14} decoding="sync" />
-                  {uiText(lang, "Jump on Map", "Bản đồ", "定位")}
-                </button>
-              )}
+              <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                {!playerAtPlace && (
+                  <>
+                    <button type="button" className={`ttd-wood-btn ${routePosture === "fastest" ? "ttd-tab-active" : ""}`} aria-pressed={routePosture === "fastest"} data-testid="btn-route-fastest" onClick={() => { playUiCue("tab_switch"); setRoutePosture("fastest"); }}>
+                      {uiText(lang, "Fastest", "Nhanh nhất", "最快")}
+                    </button>
+                    <button type="button" className={`ttd-wood-btn ${routePosture === "safest" ? "ttd-tab-active" : ""}`} aria-pressed={routePosture === "safest"} data-testid="btn-route-safest" onClick={() => { playUiCue("tab_switch"); setRoutePosture("safest"); }}>
+                      {uiText(lang, "Safest Roads", "Đường an toàn", "官道安全")}
+                    </button>
+                  </>
+                )}
+                {data.tile !== null && (
+                  <button type="button" className="ttd-wood-btn" onClick={() => data.tile !== null && jumpToProvinceTile(data.tile, 8)}>
+                    <img src="/assets/icons/ui/prov_access.png" alt="" width={14} height={14} decoding="sync" />
+                    {uiText(lang, "Jump on Map", "Bản đồ", "定位")}
+                  </button>
+                )}
+              </div>
             </div>
 
             <PlaceLandPlate place={data} lang={lang} onAfterNavigate={onClose} />
@@ -454,14 +521,11 @@ function PlacesPanelOverlay({ subject, onClose }: OverlayProps) {
 
         <PlacesFooterBar
           canShowMortalActions={!observerModeActive && playerQuery.data !== null}
-          hasPlace={data !== null}
-          playerAtPlace={playerAtPlace}
-          hasMarket={data?.has_market === true}
-          hasTile={data?.tile !== null && data?.tile !== undefined}
-          busy={busyCmd}
-          detailsExpanded={detailsExpanded}
-          lang={lang}
-          onTravel={() => void runPlaceVerb("travel")}
+          hasPlace={data !== null} playerAtPlace={playerAtPlace}
+          hasMarket={data?.has_market === true} hasTile={data?.tile !== null && data?.tile !== undefined}
+          canTeleport={canTeleport} {...(teleportFeeLt !== undefined ? { teleportFeeLt } : {})}
+          canBlink={canBlink} busy={busyCmd} detailsExpanded={detailsExpanded} lang={lang}
+          onTravel={() => void runPlaceVerb("travel")} onTeleport={() => void runInstantTransit("teleport")} onBlink={() => void runInstantTransit("blink")}
           onToggleDetails={() => setDetailsExpanded((v) => !v)}
           onOpenMarket={() => { if (data !== null) { onClose(); navigateToWindow("market", data.place_id); } }}
           onExplore={() => void runPlaceVerb("explore")}

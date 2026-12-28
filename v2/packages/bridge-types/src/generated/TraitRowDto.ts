@@ -15,4 +15,12 @@ category: string,
 /**
  * Display name.
  */
-name: string, };
+name: string, 
+/**
+ * Trait tier index when tiered (e.g. talent traits).
+ */
+tier?: number | null, 
+/**
+ * Compact effect/meaning summary line for this trait.
+ */
+summary?: string | null, };

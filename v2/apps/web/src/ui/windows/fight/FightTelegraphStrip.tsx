@@ -9,6 +9,8 @@
  */
 
 import type { SupportedUiLocale } from "../../../l10n/ui_text.js";
+import { useActiveWindowTooltipRootKey } from "../../components/WindowTooltipPortal.js";
+import { buildInlineTooltip, createTooltipTriggerProps } from "../../components/use_tooltip_trigger.js";
 import type {
   CounterTelegraphSlot,
   DipperTelegraphSlot,
@@ -24,14 +26,30 @@ const DIPPER_POINTS: readonly (readonly [number, number])[] = [
 const DIPPER_POLYLINE = DIPPER_POINTS.map(([x, y]) => `${x},${y}`).join(" ");
 
 function DipperPill({ slot, sideKey, lang }: { readonly slot: DipperTelegraphSlot; readonly sideKey: "a" | "b"; readonly lang: SupportedUiLocale }) {
+  const activeTipKey = useActiveWindowTooltipRootKey();
   const cls = ["ttd-tele-pill", "ttd-tele-dipper", slot.eastReady ? "ttd-tele-dipper--east" : "", slot.pulseGold ? "ttd-tele-pulse-gold" : "", slot.lost ? "ttd-tele-dipper--lost" : ""].filter(Boolean).join(" ");
+  const label = trFight(lang, `7-Star Dipper (${slot.stars}/7)`, `Thất Tinh Bắc Đẩu (${slot.stars}/7)`, `北斗七星（${slot.stars}/7）`);
+  const tipProps = createTooltipTriggerProps<HTMLSpanElement>(
+    {
+      entityKey: `ui:fight:dipper:${sideKey}`,
+      inlineFallback: buildInlineTooltip(
+        `ui:fight:dipper:${sideKey}`,
+        label,
+        slot.eastReady
+          ? trFight(lang, "Handle Points East ready — 7 stars aligned.", "Đẩu Bính Chỉ Đông sẵn sàng — Thất Tinh hội tụ.", "斗柄指东就绪——七星连珠。")
+          : trFight(lang, "Accumulates stars on each strike toward the 7-Star constellation burst.", "Tích tụ sao qua mỗi đòn đánh hướng tới bùng nổ Thất Tinh.", "每次招式积蓄星数，满七星触发北斗爆发。"),
+      ),
+    },
+    activeTipKey,
+  );
   return (
     <span
+      tabIndex={0}
       className={cls}
       data-testid={`fight-dipper-${sideKey}`}
       data-stars={slot.stars}
       data-pulse-gold={slot.pulseGold ? "true" : "false"}
-      title={trFight(lang, `7-Star Dipper (${slot.stars}/7)`, `Thất Tinh Bắc Đẩu (${slot.stars}/7)`, `北斗七星（${slot.stars}/7）`)}
+      {...tipProps}
     >
       <svg className="ttd-tele-dipper-svg" viewBox="0 0 36 15" width={36} height={15} aria-hidden="true">
         <polyline className="ttd-tele-dipper-line" points={DIPPER_POLYLINE} fill="none" strokeWidth={1.1} />
@@ -48,8 +66,20 @@ function DipperPill({ slot, sideKey, lang }: { readonly slot: DipperTelegraphSlo
 }
 
 function EmpowerPill({ slot, sideKey, lang }: { readonly slot: EmpowerTelegraphSlot; readonly sideKey: "a" | "b"; readonly lang: SupportedUiLocale }) {
+  const activeTipKey = useActiveWindowTooltipRootKey();
+  const tipProps = createTooltipTriggerProps<HTMLSpanElement>(
+    {
+      entityKey: `ui:fight:empower:${sideKey}:${slot.key}`,
+      inlineFallback: buildInlineTooltip(
+        `ui:fight:empower:${sideKey}:${slot.key}`,
+        trFight(lang, "Empowered Cast", "Cường Hóa Chiêu Thức", "蓄势强化"),
+        slot.label,
+      ),
+    },
+    activeTipKey,
+  );
   return (
-    <span className="ttd-tele-pill ttd-tele-empower ttd-tele-pulse-gold" data-testid={`fight-empower-${sideKey}`} title={slot.label}>
+    <span tabIndex={0} className="ttd-tele-pill ttd-tele-empower ttd-tele-pulse-gold" data-testid={`fight-empower-${sideKey}`} {...tipProps}>
       <svg className="ttd-tele-icon-svg" viewBox="0 0 14 14" width={12} height={12} aria-hidden="true">
         <circle cx={7} cy={7} r={4.2} fill="none" stroke="currentColor" strokeWidth={1.3} />
         <line x1={1} y1={7} x2={4} y2={7} stroke="currentColor" strokeWidth={1.2} />
@@ -133,6 +163,7 @@ export interface FightTelegraphStripProps {
 
 /** Compact E12/E14/E15/E16 live telegraph row + optional E16 Indigo Soul Integrity bar. */
 export function FightTelegraphStrip({ side, telegraphs, colorblind = false, lang }: FightTelegraphStripProps) {
+  const activeTipKey = useActiveWindowTooltipRootKey();
   const sideKey: "a" | "b" = side === "A" ? "a" : "b";
   const right = side === "B";
   const hasBadges =
@@ -167,10 +198,23 @@ export function FightTelegraphStrip({ side, telegraphs, colorblind = false, lang
         <div className={`ttd-tele-row${right ? " ttd-tele-row--right" : ""}`}>
           {telegraphs.deathRefusal !== "none" && (
             <span
+              tabIndex={0}
               className={`ttd-tele-pill ttd-tele-refusal ttd-tele-refusal--${telegraphs.deathRefusal}`}
               data-testid={`fight-death-refusal-${sideKey}`}
               data-state={telegraphs.deathRefusal}
-              title={telegraphs.deathRefusalSource || trFight(lang, "1-HP Death Refusal", "Kháng Tử 1 HP", "一血抗死")}
+              {...createTooltipTriggerProps<HTMLSpanElement>(
+                {
+                  entityKey: `ui:fight:death-refusal:${sideKey}`,
+                  inlineFallback: buildInlineTooltip(
+                    `ui:fight:death-refusal:${sideKey}`,
+                    telegraphs.deathRefusalSource || trFight(lang, "1-HP Death Refusal", "Kháng Tử 1 HP", "一血抗死"),
+                    telegraphs.deathRefusal === "armed"
+                      ? trFight(lang, "Armed: survives one lethal strike at 1 HP.", "Sẵn sàng: giữ lại 1 HP trước một đòn chí mạng.", "就绪：抵挡一次致命伤害并保留 1 点气血。")
+                      : trFight(lang, "Shattered: already triggered in this bout.", "Đã kích hoạt trong trận đấu này.", "已碎：本场已经触发。"),
+                  ),
+                },
+                activeTipKey,
+              )}
             >
               {telegraphs.deathRefusal === "armed" ? trFight(lang, "1 HP", "1 HP", "1血") : trFight(lang, "1 HP ×", "1 HP ×", "1血×")}
             </span>

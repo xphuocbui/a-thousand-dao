@@ -22,6 +22,28 @@ import type {
 import { normalizeCastPortraitUrl } from "../hud/hud_format.js";
 import { mapObserverDashboardToPulseRows } from "../hud/world_feed_coalescer.js";
 import type { AutoPausePresetId } from "./observer_auto_pause_presets.js";
+import { buildGameplayAdvisorAlerts, type AdvisorSignals } from "./hud_advisor_alerts.js";
+import {
+  RUN_UNTIL_SEASON_CAP,
+  buildOnesToWatchEntries,
+  buildSuggestedSpotlightEntries,
+  createRunUntilState,
+  evaluateRunUntilStop,
+  formatRunUntilArmedLabel,
+  type RunUntilState,
+} from "./observer_hud_projections.js";
+
+export {
+  RUN_UNTIL_SEASON_CAP,
+  buildGameplayAdvisorAlerts,
+  buildOnesToWatchEntries,
+  buildSuggestedSpotlightEntries,
+  createRunUntilState,
+  evaluateRunUntilStop,
+  formatRunUntilArmedLabel,
+  type AdvisorSignals,
+  type RunUntilState,
+};
 
 const PULSE_STOP_WORDS: ReadonlySet<string> = new Set([
   "the", "and", "for", "with", "from", "that", "this", "into", "over", "after", "before",
@@ -89,17 +111,19 @@ export function arePulseRowsOverlapping(a: PulseFeedRow, b: PulseFeedRow): boole
   return false;
 }
 
-/** Partitions World Pulse feed into deduplicated `stories` (max 2) and non-overlapping `rows` (max 25). */
+/** Partitions World Pulse feed into deduplicated `stories` (default max 2, up to 4) and non-overlapping `rows` (max 25). */
 export function partitionPulseFeed(
   feed: readonly PulseFeedRow[],
   filter: "all" | PulseFeedRow["category"],
+  maxStories = 2,
 ): { readonly stories: readonly PulseFeedRow[]; readonly rows: readonly PulseFeedRow[] } {
+  const cap = Math.max(1, Math.min(4, Math.trunc(maxStories)));
   const stories: PulseFeedRow[] = [];
   for (const item of feed) {
     if (item.category !== "dramas" && item.category !== "wars") continue;
     if (stories.some((existing) => arePulseRowsOverlapping(existing, item))) continue;
     stories.push(item);
-    if (stories.length >= 2) break;
+    if (stories.length >= cap) break;
   }
   const filtered = filter === "all" ? feed : feed.filter((r) => r.category === filter);
   const rows: PulseFeedRow[] = [];
@@ -167,124 +191,41 @@ export function buildHudAlerts(
   player: CharacterView | null,
   errorMessage: string | null,
   snoozedAlerts: ReadonlySet<string>,
+  advisorSignals?: AdvisorSignals,
+  mutedKinds?: ReadonlySet<string>,
 ): HudAlertItem[] {
   const list: HudAlertItem[] = [];
   const payload = pendingModal?.payload;
   if (payload !== undefined) {
     if (payload.kind === "event") {
-      list.push({
-        id: `pending-event-${payload.event_id}`,
-        severity: "blocking",
-        iconKey: "event",
-        title: payload.title,
-        summary: uiText(lang, "Pending narrative choice", "Sự kiện đang chờ quyết định", "待决叙事事件"),
-        targetWindow: "overlay:event_modal",
-        snoozable: false,
-      });
+      list.push({ id: `pending-event-${payload.event_id}`, severity: "blocking", iconKey: "event", title: payload.title, summary: uiText(lang, "Pending narrative choice", "Sự kiện đang chờ quyết định", "待决叙事事件"), targetWindow: "overlay:event_modal", snoozable: false });
     } else if (payload.kind === "mercy") {
-      list.push({
-        id: `pending-mercy-${payload.fight_id}`,
-        severity: "blocking",
-        iconKey: "combat",
-        title: uiText(lang, `Fate of ${payload.opponent_name}`, `Định đoạt ${payload.opponent_name}`, `裁决 ${payload.opponent_name}`),
-        targetWindow: "overlay:event_modal",
-        snoozable: false,
-      });
+      list.push({ id: `pending-mercy-${payload.fight_id}`, severity: "blocking", iconKey: "combat", title: uiText(lang, `Fate of ${payload.opponent_name}`, `Định đoạt ${payload.opponent_name}`, `裁决 ${payload.opponent_name}`), targetWindow: "overlay:event_modal", snoozable: false });
     } else if (payload.kind === "perk_picker") {
-      list.push({
-        id: "pending-perk",
-        severity: "blocking",
-        iconKey: "perk",
-        title: uiText(lang, "Destiny Perk Available", "Có Thiên Phú Chờ Chọn", "天命特质待选"),
-        summary: payload.prompt,
-        targetWindow: "overlay:perk_picker",
-        snoozable: false,
-      });
+      list.push({ id: "pending-perk", severity: "blocking", iconKey: "perk", title: uiText(lang, "Destiny Perk Available", "Có Thiên Phú Chờ Chọn", "天命特质待选"), summary: payload.prompt, targetWindow: "overlay:perk_picker", snoozable: false });
     } else if (payload.kind === "life_over") {
-      list.push({
-        id: "pending-life-over",
-        severity: "blocking",
-        iconKey: "succession",
-        title: uiText(lang, `${payload.person_name} — Life Concluded`, `${payload.person_name} — Đời Khép Lại`, `${payload.person_name} — 寿终正寝`),
-        summary: payload.death_cause,
-        targetWindow: "overlay:event_modal",
-        snoozable: false,
-      });
+      list.push({ id: "pending-life-over", severity: "blocking", iconKey: "succession", title: uiText(lang, `${payload.person_name} — Life Concluded`, `${payload.person_name} — Đời Khép Lại`, `${payload.person_name} — 寿终正寝`), summary: payload.death_cause, targetWindow: "overlay:event_modal", snoozable: false });
     } else if (payload.kind === "way_glimpse") {
-      list.push({
-        id: "pending-way-glimpse",
-        severity: "blocking",
-        iconKey: "dao_do",
-        title: uiText(lang, "Dao Way Glimpse Awaiting Choice", "Cơ Duyên Đại Đạo Chờ Chọn", "大道感悟待择"),
-        summary: uiText(lang, "Open Đạo Đồ → The Way to select or decline your glimpse.", "Mở Đạo Đồ → Đại Đạo để chọn hoặc bỏ qua cảm ngộ.", "打开道图 → 大道以抉择此次感悟。"),
-        targetWindow: "dao_do",
-        targetSection: "the_way",
-        snoozable: false,
-      });
+      list.push({ id: "pending-way-glimpse", severity: "blocking", iconKey: "dao_do", title: uiText(lang, "Dao Way Glimpse Awaiting Choice", "Cơ Duyên Đại Đạo Chờ Chọn", "大道感悟待择"), summary: uiText(lang, "Open Đạo Đồ → The Way to select or decline your glimpse.", "Mở Đạo Đồ → Đại Đạo để chọn hoặc bỏ qua cảm ngộ.", "打开道图 → 大道以抉择此次感悟。"), targetWindow: "dao_do", targetSection: "the_way", snoozable: false });
     } else if (payload.kind === "tribulation_reward") {
-      list.push({
-        id: "pending-tribulation-reward",
-        severity: "blocking",
-        iconKey: "tribulation",
-        title: uiText(lang, "Tribulation Reward Awaiting Choice", "Phần Thưởng Độ Kiếp Chờ Nhận", "渡劫机缘待领"),
-        summary: uiText(lang, "Open Tribulation to claim your post-breakthrough reward.", "Mở Thiên Kiếp để nhận phần thưởng sau đột phá.", "打开天劫界面领取破境机缘。"),
-        targetWindow: "tribulation",
-        snoozable: false,
-      });
+      list.push({ id: "pending-tribulation-reward", severity: "blocking", iconKey: "tribulation", title: uiText(lang, "Tribulation Reward Awaiting Choice", "Phần Thưởng Độ Kiếp Chờ Nhận", "渡劫机缘待领"), summary: uiText(lang, "Open Tribulation to claim your post-breakthrough reward.", "Mở Thiên Kiếp để nhận phần thưởng sau đột phá.", "打开天劫界面领取破境机缘。"), targetWindow: "tribulation", snoozable: false });
     }
   }
-  if (player !== null && player.alive && player.lifespan_max > 0) {
-    const ratio = (player.lifespan_max - player.age) / player.lifespan_max;
-    if (ratio <= 0.1) {
-      const yearsLeft = Math.max(0, Math.round(player.lifespan_max - player.age));
-      const yearsLabel =
-        lang === "vi" ? `${yearsLeft}n` : lang === "zh_CN" ? `${yearsLeft}年` : `${yearsLeft}y`;
-      list.push({
-        id: "low-lifespan",
-        severity: "warning",
-        iconKey: "lifespan",
-        title: uiText(lang, "Lifespan Waning", "Thọ Nguyên Sắp Cạn", "寿元将尽"),
-        summary: yearsLabel,
-        targetWindow: "character",
-        targetSubject: player.person_id,
-      });
-    }
+  for (const adv of buildGameplayAdvisorAlerts(lang, player, advisorSignals, mutedKinds)) {
+    if (!list.some((x) => x.id === adv.id)) list.push(adv);
   }
   if (errorMessage !== null && errorMessage.length > 0) {
     const lowErr = errorMessage.toLowerCase();
     if (lowErr.includes("glimpse_waiting") || lowErr.includes("dao way glimpse")) {
       if (!list.some((a) => a.id === "pending-way-glimpse")) {
-        list.push({
-          id: "blocker-glimpse-waiting",
-          severity: "blocking",
-          iconKey: "dao_do",
-          title: uiText(lang, "Dao Way Glimpse Awaiting Choice", "Cơ Duyên Đại Đạo Chờ Chọn", "大道感悟待择"),
-          summary: errorMessage,
-          targetWindow: "dao_do",
-          targetSection: "the_way",
-          snoozable: false,
-        });
+        list.push({ id: "blocker-glimpse-waiting", severity: "blocking", iconKey: "dao_do", title: uiText(lang, "Dao Way Glimpse Awaiting Choice", "Cơ Duyên Đại Đạo Chờ Chọn", "大道感悟待择"), summary: errorMessage, targetWindow: "dao_do", targetSection: "the_way", snoozable: false });
       }
     } else if (lowErr.includes("tribulation_reward_waiting") || lowErr.includes("tribulation reward")) {
       if (!list.some((a) => a.id === "pending-tribulation-reward")) {
-        list.push({
-          id: "blocker-tribulation-reward-waiting",
-          severity: "blocking",
-          iconKey: "tribulation",
-          title: uiText(lang, "Tribulation Reward Awaiting Choice", "Phần Thưởng Độ Kiếp Chờ Nhận", "渡劫机缘待领"),
-          summary: errorMessage,
-          targetWindow: "tribulation",
-          snoozable: false,
-        });
+        list.push({ id: "blocker-tribulation-reward-waiting", severity: "blocking", iconKey: "tribulation", title: uiText(lang, "Tribulation Reward Awaiting Choice", "Phần Thưởng Độ Kiếp Chờ Nhận", "渡劫机缘待领"), summary: errorMessage, targetWindow: "tribulation", snoozable: false });
       }
     } else {
-      list.push({
-        id: "runtime-error",
-        severity: "warning",
-        iconKey: "tribulation",
-        title: uiText(lang, "Host Notice", "Thông Báo Hệ Thống", "系统提示"),
-        summary: errorMessage,
-      });
+      list.push({ id: "runtime-error", severity: "warning", iconKey: "tribulation", title: uiText(lang, "Host Notice", "Thông Báo Hệ Thống", "系统提示"), summary: errorMessage });
     }
   }
   return list.filter((a) => !snoozedAlerts.has(a.id));
@@ -321,10 +262,13 @@ export function buildSpotlightEntries(
         typeof w.place_id === "string" && w.place_id.trim().length > 0
           ? w.place_id.trim()
           : undefined;
+      const parts = w.detail.split("·").map((s) => s.trim()).filter((s) => s.length > 0);
+      const goalLine = parts.length > 1 ? parts.slice(1).join(" · ") : (placeId !== undefined ? `At ${placeId}` : undefined);
       return {
         pid: w.target_id,
         name: w.label,
-        realmLabel: w.detail || uiText(lang, "Watched", "Đang theo dõi", "关注中"),
+        realmLabel: parts[0] || w.detail || uiText(lang, "Watched", "Đang theo dõi", "关注中"),
+        ...(goalLine !== undefined ? { goalLine } : {}),
         alive,
         ...(portraitUrl !== null ? { portraitUrl } : {}),
         ...(placeId !== undefined ? { placeId } : {}),
@@ -340,124 +284,41 @@ export function buildPulseFeedRows(
   return mapObserverDashboardToPulseRows(observerData, dateLabel, classifyHeadline, locale);
 }
 
-export function buildWatchlistGroups(observerData: ObserverDashboardView | null): {
+export function buildWatchlistGroups(
+  observerData: ObserverDashboardView | null,
+  priorHostIds?: ReadonlySet<string>,
+): {
   readonly npcs: WatchlistEntry[];
   readonly sects: WatchlistEntry[];
   readonly places: WatchlistEntry[];
 } {
   const watched = observerData?.watched ?? [];
-  const toEntry = (w: ObserverDashboardView["watched"][number]): WatchlistEntry => ({
-    id: w.target_id,
-    name: w.label,
-    subtitle: w.detail,
-    starLevel: w.star_level === 2 ? 2 : 1,
-  });
+  const toEntry = (w: ObserverDashboardView["watched"][number]): WatchlistEntry => {
+    const rawPortrait =
+      typeof w.portrait_path === "string" && w.portrait_path.trim().length > 0
+        ? w.portrait_path.trim()
+        : null;
+    const portraitUrl = normalizeCastPortraitUrl(
+      rawPortrait !== null
+        ? rawPortrait.startsWith("/") ? rawPortrait : `/${rawPortrait.replace(/^res:\/\//, "")}`
+        : null,
+    );
+    const parts = w.detail.split("·").map((s) => s.trim()).filter((s) => s.length > 0);
+    return {
+      id: w.target_id,
+      name: w.label,
+      subtitle: parts[0] || w.detail,
+      starLevel: w.star_level === 2 ? 2 : 1,
+      ...(portraitUrl !== null ? { portraitUrl } : {}),
+      ...(priorHostIds?.has(w.target_id) ? { isPriorHost: true } : {}),
+      ...(parts.length > 1 ? { goalText: parts.slice(1).join(" · ") } : {}),
+    };
+  };
   return {
     npcs: watched.filter((w) => isPersonWatchKind(w.target_kind)).map(toEntry),
     sects: watched.filter((w) => w.target_kind === "sect").map(toEntry),
     places: watched.filter((w) => w.target_kind === "place").map(toEntry),
   };
-}
-
-export interface RunUntilState {
-  readonly predicate: string;
-  readonly startAbsSeason: number;
-  readonly baselineHeadlineCount: number;
-  readonly baselineArcCount: number;
-  readonly baselinePreset: string;
-  readonly baselineTotalEvents?: number;
-  readonly baselineEraId?: string | null;
-  readonly baselineHeadHeadline?: string;
-}
-
-export const RUN_UNTIL_SEASON_CAP = 40;
-
-const RUN_UNTIL_ERA_RE = /\b(?:era|calamity)\b|kỷ nguyên|纪元|kiếp|大劫/i;
-const RUN_UNTIL_CLIMAX_RE = /\b(?:climax|schism|vendetta|betray\w*|duel|war)\b|cao trào|高潮/i;
-
-/** Evaluates whether an active Observer `Run Until...` job should stop on this tick (`RC8A-P1-06`, `RC15-8A-P1-09`). */
-export function evaluateRunUntilStop(
-  state: RunUntilState,
-  currentAbsSeason: number,
-  observerData: ObserverDashboardView | null,
-): { readonly stop: boolean; readonly reason: "cap" | "matched" | null } {
-  if (currentAbsSeason - state.startAbsSeason >= RUN_UNTIL_SEASON_CAP) {
-    return { stop: true, reason: "cap" };
-  }
-  if (observerData === null || currentAbsSeason <= state.startAbsSeason) {
-    return { stop: false, reason: null };
-  }
-  const obsAbsSeason = observerData.year * 4 + observerData.season;
-  if (obsAbsSeason < state.startAbsSeason) {
-    return { stop: false, reason: null };
-  }
-  const eraChanged =
-    state.baselineEraId !== undefined &&
-    observerData.active_era_id !== undefined &&
-    observerData.active_era_id !== state.baselineEraId;
-  const totalAdvanced =
-    typeof observerData.total_events_count === "number" &&
-    state.baselineTotalEvents !== undefined &&
-    observerData.total_events_count > state.baselineTotalEvents;
-  // Ignore stale pre-start `observerData` snapshot that has neither advanced season nor counters (`RC15-8A-P1-09`).
-  if (obsAbsSeason === state.startAbsSeason && !totalAdvanced && !eraChanged) {
-    return { stop: false, reason: null };
-  }
-  const headlines = observerData.recent_headlines ?? [];
-  let newHeadlines: readonly string[];
-  if (
-    typeof observerData.total_events_count === "number" &&
-    state.baselineTotalEvents !== undefined
-  ) {
-    // Rust caps `recent_headlines` at 12 entries ordered newest-first; diff leading prefix by monotonic `total_events_count`.
-    const delta = Math.min(headlines.length, Math.max(0, observerData.total_events_count - state.baselineTotalEvents));
-    if (delta > 0) {
-      newHeadlines = headlines.slice(0, delta);
-    } else if (
-      state.baselineHeadHeadline !== undefined &&
-      state.baselineHeadHeadline.length > 0 &&
-      headlines.length > 0 &&
-      headlines[0] !== state.baselineHeadHeadline
-    ) {
-      const idx = headlines.indexOf(state.baselineHeadHeadline);
-      newHeadlines = idx === -1 ? headlines : headlines.slice(0, idx);
-    } else {
-      newHeadlines = [];
-    }
-  } else if (state.baselineHeadHeadline !== undefined && state.baselineHeadHeadline.length > 0) {
-    const idx = headlines.indexOf(state.baselineHeadHeadline);
-    newHeadlines = idx === -1 ? headlines : headlines.slice(0, idx);
-  } else {
-    // Newest-first ring fallback slices the leading new prefix, NOT the stale oldest tail (`RC15-8A-P1-09`).
-    const added = Math.max(0, headlines.length - state.baselineHeadlineCount);
-    newHeadlines = added > 0 ? headlines.slice(0, added) : [];
-  }
-  if (state.predicate === "next_era") {
-    if (
-      eraChanged ||
-      observerData.storyteller_preset !== state.baselinePreset ||
-      newHeadlines.some((h) => RUN_UNTIL_ERA_RE.test(h))
-    ) {
-      return { stop: true, reason: "matched" };
-    }
-  } else if (state.predicate === "next_arc_climax") {
-    if (
-      observerData.arcs.length !== state.baselineArcCount ||
-      newHeadlines.some((h) => RUN_UNTIL_CLIMAX_RE.test(h))
-    ) {
-      return { stop: true, reason: "matched" };
-    }
-  } else if (state.predicate === "next_watched_event") {
-    const watchedNames = observerData.watched.map((w) => w.label.toLowerCase()).filter((s) => s.length > 0);
-    if (
-      newHeadlines.length > 0 &&
-      watchedNames.length > 0 &&
-      newHeadlines.some((h) => watchedNames.some((n) => h.toLowerCase().includes(n)))
-    ) {
-      return { stop: true, reason: "matched" };
-    }
-  }
-  return { stop: false, reason: null };
 }
 
 export async function persistObserverAutoPause(
@@ -514,26 +375,5 @@ export function buildDiscoveryCommand(
     target_id: targetId !== null && targetId.trim().length > 0 ? targetId.trim() : null,
     aux_id: auxId !== null && auxId.trim().length > 0 ? auxId.trim() : null,
     flag: null,
-  };
-}
-
-/** Builds baseline state for an Observer `Run Until...` job (`RC608-P1-13`). */
-export function createRunUntilState(
-  predicate: string,
-  summary: WorldSummaryView | null,
-  observerData: ObserverDashboardView | null,
-): RunUntilState {
-  const startAbsSeason = summary !== null ? summary.year * 4 + summary.season : 0;
-  return {
-    predicate,
-    startAbsSeason,
-    baselineHeadlineCount: observerData?.recent_headlines.length ?? 0,
-    baselineArcCount: observerData?.arcs.length ?? 0,
-    baselinePreset: observerData?.storyteller_preset ?? "",
-    ...(observerData?.total_events_count !== undefined
-      ? { baselineTotalEvents: observerData.total_events_count }
-      : {}),
-    baselineEraId: observerData?.active_era_id ?? null,
-    baselineHeadHeadline: observerData?.recent_headlines[0] ?? "",
   };
 }

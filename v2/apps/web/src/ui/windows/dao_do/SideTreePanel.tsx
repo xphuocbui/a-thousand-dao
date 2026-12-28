@@ -1,11 +1,14 @@
 /**
  * Interactive Side-Trees tab mirroring `dao_do/side_tree_view.gd`:
  * - Left switcher listing held technique/artifact side-trees + browsable template catalog
- *   with verified painted icons (`resolveItemIcon`, `resolveElementIcon`).
- * - Right interactive node progression plate over `watermark_bagua.png` with rank bars,
- *   click-to-inspect node detail, and live `side_tree_apply` / `side_tree_unallocate` actions.
+ * - Dormant/inactive banner preserving allocated ranks when a tree is unequipped/inactive
+ * - Interactive SVG DAG canvas (`SideTreeCanvas`) with real parent->child edges, polygon kinds,
+ *   painted glyphs, rank pips, and Arrow-key spatial navigation
+ * - Multi-step pending plan queue (`plan_add_rank` / `plan_remove_rank` + Apply / Reset)
+ * - Live `build_delta` preview ribbon, decorated `mod_lines_per_rank` & `mod_lines_active`
+ * - BFS leaf-connectivity guard before unallocate + 2-step inline refund confirm (LT vs Tẩy Mạch Đan)
  *
- * Strictly zero raw `#hex` literals and zero `three` imports.
+ * Strictly zero raw color literals, zero unsafe casts, LF only.
  */
 
 import { useMemo, useState } from "react";
@@ -18,30 +21,39 @@ import {
   resolveElementIcon,
   resolveItemIcon,
 } from "../../components/asset_resolvers.js";
+import { InlineSymbol } from "../../components/InlineSymbol.js";
 import { getWindowL10n, useWindowLocale } from "../../components/window_runtime.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
+import { resolveSideTreeRespecCostLt } from "./dao_catalog_extras.js";
 import type { SideTreeCatalogEntry } from "./dao_data_client.js";
+import {
+  buildDecoratedSideNodeModLines,
+  canPlanSideTreeNode,
+  computeEffectiveSideRanks,
+  computeSideTreePlanDeltaLines,
+  countPlannedRanks,
+  evaluateSideTreeUnallocate,
+} from "./side_tree_graph.js";
+import { SideTreeCanvas } from "./SideTreeCanvas.js";
 
 export interface SideTreePanelProps {
   readonly state: DaoDoView;
   readonly catalog: readonly SideTreeCatalogEntry[];
+  readonly respecCostsByRealm?: readonly number[];
   readonly payWithPill: boolean;
+  readonly respecPills?: number;
   readonly busy: boolean;
   readonly readOnly?: boolean;
   readonly onApply: (treeId: string, nodeId: string) => void;
-  readonly onUnallocate: (treeId: string, nodeId: string) => void;
+  readonly onApplyBatch?: (treeId: string, nodeIds: readonly string[]) => void;
+  readonly onUnallocate: (treeId: string, nodeId: string, usePill?: boolean) => void;
   readonly onTogglePill: (val: boolean) => void;
+  readonly onPlanCountChange?: (count: number, lines: readonly string[]) => void;
 }
 
 export function SideTreePanel({
-  state,
-  catalog,
-  payWithPill,
-  busy,
-  readOnly = false,
-  onApply,
-  onUnallocate,
-  onTogglePill,
+  state, catalog, respecCostsByRealm, payWithPill, respecPills, busy, readOnly = false,
+  onApply, onApplyBatch, onUnallocate, onTogglePill, onPlanCountChange,
 }: SideTreePanelProps) {
   const locale = useWindowLocale();
   const l10n = getWindowL10n();
@@ -50,6 +62,10 @@ export function SideTreePanel({
     state.side_trees[0]?.tree_id ?? null,
   );
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [planQueue, setPlanQueue] = useState<string[]>([]);
+  const [planTreeId, setPlanTreeId] = useState<string | null>(null);
+  const [armedRefundNode, setArmedRefundNode] = useState<string | null>(null);
   const useCb = isDocumentColorblind();
 
   const filteredCatalog = useMemo(() => {
@@ -73,6 +89,60 @@ export function SideTreePanel({
     activeTree?.nodes[0] ??
     null;
 
+  const activePlan = activeTree !== null && planTreeId === activeTree.tree_id ? planQueue : [];
+
+  const emitPlan = (tid: string | null, next: string[]): void => {
+    setPlanTreeId(next.length > 0 ? tid : null);
+    setPlanQueue(next);
+    if (onPlanCountChange) {
+      const tree = tid !== null ? state.side_trees.find((t) => t.tree_id === tid) : undefined;
+      onPlanCountChange(next.length, tree ? computeSideTreePlanDeltaLines(tree, next) : []);
+    }
+  };
+
+  const handleQueueAdd = (nodeId: string): void => {
+    if (!activeTree || readOnly || busy) return;
+    const baseQueue = planTreeId === activeTree.tree_id ? planQueue : [];
+    const check = canPlanSideTreeNode(activeTree, baseQueue, nodeId, state.budget.unspent, locale);
+    if (!check.ok) return;
+    emitPlan(activeTree.tree_id, [...baseQueue, nodeId]);
+  };
+
+  const handleQueueRemove = (nodeId: string): void => {
+    if (!activeTree || planTreeId !== activeTree.tree_id) return;
+    const idx = planQueue.lastIndexOf(nodeId);
+    if (idx < 0) return;
+    const next = [...planQueue];
+    next.splice(idx, 1);
+    emitPlan(activeTree.tree_id, next);
+  };
+
+  const handleCommitPlan = (): void => {
+    if (!activeTree || activePlan.length === 0 || readOnly || busy) return;
+    const tid = activeTree.tree_id;
+    const batch = [...activePlan];
+    emitPlan(null, []);
+    if (onApplyBatch) {
+      onApplyBatch(tid, batch);
+    } else {
+      for (const nid of batch) onApply(tid, nid);
+    }
+  };
+
+  const baseRespecCostLt =
+    activeTree !== null && typeof activeTree.respec_cost_lt === "number" && Number.isFinite(activeTree.respec_cost_lt)
+      ? activeTree.respec_cost_lt
+      : resolveSideTreeRespecCostLt(respecCostsByRealm, state.budget.total);
+  const effectiveRespecPills = Math.max(0, respecPills ?? state.respec_pills ?? 0);
+  const effRanks = activeTree ? computeEffectiveSideRanks(activeTree.nodes, activePlan) : new Map<string, number>();
+  const deltaLines = activeTree ? computeSideTreePlanDeltaLines(activeTree, activePlan, hoveredNodeId) : [];
+
+  // Optional dormant detection (reads optional runtime flag safely with typed narrowing).
+  const isDormant = activeTree !== null && (
+    (activeTree as { readonly active?: boolean }).active === false ||
+    (activeTree as { readonly dormant?: boolean }).dormant === true
+  );
+
   return (
     <section
       className="dao-side-overlay"
@@ -86,46 +156,80 @@ export function SideTreePanel({
             {trUiText(locale, "Side-Trees (Techniques & Artifacts)", "Nhánh Phụ (Công Pháp & Pháp Bảo)", "支脉（功法与法宝）", l10n)}
           </h2>
           <div className="dao-muted">
-            {trUiText(locale, `Shared budget spent: ${state.budget.side} · Unspent: ${state.budget.unspent}`, `Điểm nhánh phụ: ${state.budget.side} · Còn lại: ${state.budget.unspent}`, `已用支脉点数：${state.budget.side} · 未分配：${state.budget.unspent}`, l10n)}
+            {trUiText(
+              locale,
+              `Shared budget spent: ${state.budget.side} · Unspent: ${state.budget.unspent}`,
+              `Điểm nhánh phụ: ${state.budget.side} · Còn lại: ${state.budget.unspent}`,
+              `已用支脉点数：${state.budget.side} · 未分配：${state.budget.unspent}`,
+              l10n,
+            )}
           </div>
         </div>
-        <label className="dao-pill-toggle dao-pill-chip">
-          <input
-            type="checkbox"
-            checked={payWithPill}
-            onChange={(ev) => onTogglePill(ev.target.checked)}
-          />
-          {trUiText(locale, "Respec with Tẩy Mạch Đan", "Tẩy điểm bằng Tẩy Mạch Đan", "使用洗脉丹洗点", l10n)}
-        </label>
+        <div className="dao-row">
+          {activePlan.length > 0 && activeTree !== null && (
+            <>
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                disabled={busy || readOnly}
+                data-testid="btn-sidetree-apply-plan"
+                onClick={handleCommitPlan}
+              >
+                {trUiText(locale, `Apply Plan (${activePlan.length})`, `Áp dụng (${activePlan.length})`, `应用规划 (${activePlan.length})`, l10n)}
+              </button>
+              <button
+                type="button"
+                className="ttd-btn ttd-btn-compact"
+                disabled={busy}
+                data-testid="btn-sidetree-reset-plan"
+                onClick={() => emitPlan(null, [])}
+              >
+                {trUiText(locale, "Reset Plan", "Đặt lại", "重置规划", l10n)}
+              </button>
+            </>
+          )}
+          <label className="dao-pill-toggle dao-pill-chip">
+            <input
+              type="checkbox"
+              checked={payWithPill}
+              onChange={(ev) => onTogglePill(ev.target.checked)}
+            />
+            {trUiText(locale, "Respec with Tẩy Mạch Đan", "Tẩy điểm bằng Tẩy Mạch Đan", "使用洗脉丹洗点", l10n)}
+          </label>
+        </div>
       </div>
 
-      {/* 2-column v1 layout: Left switcher rail | Right interactive node plate */}
+      {/* 2-column v1 layout: Left switcher rail | Right interactive DAG canvas + inspector */}
       <div
         style={{
           flex: 1,
           minHeight: 0,
           display: "grid",
-          gridTemplateColumns: "290px minmax(0, 1fr)",
+          gridTemplateColumns: "280px minmax(0, 1fr)",
           gap: 10,
         }}
       >
         {/* Left switcher rail */}
-        <aside
-          className="dao-card"
-          style={{ display: "flex", flexDirection: "column", gap: 8, overflowY: "auto" }}
-        >
+        <aside className="dao-card" style={{ display: "flex", flexDirection: "column", gap: 8, overflowY: "auto" }}>
           <div style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 700, color: "var(--ttd-brass-bright)", textTransform: "uppercase" }}>
             {trUiText(locale, "Active Held Trees", "Nhánh Đang Sở Hữu", "已持有支脉", l10n)} ({state.side_trees.length})
           </div>
 
           {state.side_trees.length === 0 ? (
             <div className="dao-muted" style={{ fontStyle: "italic" }}>
-              {trUiText(locale, "Equip a technique or artifact with a side-tree to allocate ranks.", "Trang bị công pháp hoặc pháp bảo có nhánh phụ để phân bổ điểm.", "装备附带支脉的功法或法宝后即可分配点数。", l10n)}
+              {trUiText(
+                locale,
+                "Equip a technique or artifact with a side-tree to allocate ranks.",
+                "Trang bị công pháp hoặc pháp bảo có nhánh phụ để phân bổ điểm.",
+                "装备附带支脉的功法或法宝后即可分配点数。",
+                l10n,
+              )}
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               {state.side_trees.map((tree) => {
                 const isSelected = activeTree?.tree_id === tree.tree_id;
+                const freeLeft = Math.max(0, tree.free_remaining ?? 0);
                 return (
                   <button
                     key={tree.tree_id}
@@ -135,6 +239,7 @@ export function SideTreePanel({
                     onClick={() => {
                       setSelectedTreeId(tree.tree_id);
                       setSelectedNodeId(tree.nodes[0]?.id ?? null);
+                      setArmedRefundNode(null);
                     }}
                   >
                     <div className="dao-row" style={{ gap: 7, flexWrap: "nowrap" }}>
@@ -151,7 +256,7 @@ export function SideTreePanel({
                           {tree.title}
                         </div>
                         <div className="dao-muted">
-                          {tree.kind} · {tree.points_spent} pts ({tree.free_spent} free)
+                          {tree.kind} · {tree.points_spent} pts ({tree.free_spent} free{freeLeft > 0 ? `, ${freeLeft} left` : ""})
                         </div>
                       </div>
                     </div>
@@ -161,15 +266,7 @@ export function SideTreePanel({
             </div>
           )}
 
-          <div
-            style={{
-              paddingTop: 6,
-              borderTop: "1px solid var(--ttd-brass-line)",
-              display: "flex",
-              flexDirection: "column",
-              gap: 6,
-            }}
-          >
+          <div style={{ paddingTop: 6, borderTop: "1px solid var(--ttd-brass-line)", display: "flex", flexDirection: "column", gap: 6 }}>
             <div style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 700, color: "var(--ttd-brass-bright)", textTransform: "uppercase" }}>
               {trUiText(locale, "Template Catalog", "Thư Viện Mẫu", "支脉图鉴", l10n)} ({filteredCatalog.length})
             </div>
@@ -180,7 +277,7 @@ export function SideTreePanel({
               ariaLabel={trUiText(locale, "Filter side-tree templates", "Lọc mẫu nhánh phụ", "筛选支脉模板", l10n)}
               onDebouncedChange={(_raw, folded) => setFoldedQuery(folded)}
             />
-            <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 280, overflowY: "auto" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 260, overflowY: "auto" }}>
               {filteredCatalog.slice(0, 60).map((tpl) => {
                 const isSelected = activeTree === null && activeTemplate?.id === tpl.id;
                 return (
@@ -215,191 +312,197 @@ export function SideTreePanel({
           </div>
         </aside>
 
-        {/* Right interactive node plate & inspector */}
-        <div
-          className="dao-card"
-          style={{
-            position: "relative",
-            overflow: "hidden",
-            display: "flex",
-            flexDirection: "column",
-            gap: 10,
-            padding: 14,
-          }}
-        >
-          <img
-            src={WATERMARK_BAGUA_URL}
-            alt=""
-            aria-hidden="true"
-            style={{
-              position: "absolute",
-              right: -28,
-              bottom: -28,
-              width: 220,
-              height: 220,
-              objectFit: "contain",
-              opacity: 0.08,
-              pointerEvents: "none",
-            }}
-          />
+        {/* Right DAG canvas + dormant banner + build delta + node inspector */}
+        <div className="dao-card" style={{ position: "relative", overflow: "hidden", display: "flex", flexDirection: "column", gap: 8, padding: 12 }}>
+          <img src={WATERMARK_BAGUA_URL} alt="" aria-hidden="true" className="dao-way-header-wm" />
 
           {activeTree !== null ? (
             <>
               <div className="dao-row" style={{ justifyContent: "space-between", position: "relative" }}>
                 <div className="dao-row" style={{ gap: 10 }}>
-                  <span className="ttd-kit-crest-socket" style={{ width: 44, height: 44 }}>
-                    <img
-                      src={resolveItemIcon(activeTree.tree_id, activeTree.kind)}
-                      alt=""
-                      aria-hidden="true"
-                      width={26}
-                      height={26}
-                      style={{ objectFit: "contain" }}
-                    />
+                  <span className="ttd-kit-crest-socket" style={{ width: 40, height: 40 }}>
+                    <img src={resolveItemIcon(activeTree.tree_id, activeTree.kind)} alt="" aria-hidden="true" width={24} height={24} style={{ objectFit: "contain" }} />
                   </span>
                   <div>
                     <h3 className="dao-card-title" style={{ margin: 0 }}>{activeTree.title}</h3>
                     <div className="dao-muted">
-                      {activeTree.kind} · {activeTree.points_spent} pts spent ({activeTree.free_spent} free)
+                      {activeTree.kind} · {activeTree.points_spent} pts spent ({activeTree.free_spent} free · {Math.max(0, activeTree.free_remaining ?? 0)} free left)
                     </div>
                   </div>
                 </div>
+                <span className="dao-muted">
+                  {trUiText(locale, "Arrow keys navigate · Enter queues rank", "Phím mũi tên di chuyển · Enter thêm kế hoạch", "方向键切换 · Enter 加入规划", l10n)}
+                </span>
               </div>
 
-              <img
-                src="/assets/ui/ornaments/divider_brass_filigree.png"
-                alt=""
-                aria-hidden="true"
-                style={{ width: "100%", height: 8, objectFit: "contain", opacity: 0.72, position: "relative" }}
-              />
-
-              {/* Connected ranked node grid */}
-              <div
-                style={{
-                  position: "relative",
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))",
-                  gap: 10,
-                  overflowY: "auto",
-                  padding: 4,
-                  flex: 1,
-                }}
-              >
-                {activeTree.nodes.map((nd, idx) => {
-                  const isSel = activeNode?.id === nd.id;
-                  const pct = nd.max_rank > 0 ? Math.min(100, (nd.rank / nd.max_rank) * 100) : 0;
-                  return (
-                    <button
-                      key={nd.id}
-                      type="button"
-                      data-testid={`sidetree-node-${activeTree.tree_id}-${nd.id}`}
-                      onClick={() => setSelectedNodeId(nd.id)}
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: 5,
-                        padding: "8px 10px",
-                        borderRadius: 4,
-                        border: isSel
-                          ? "2px solid var(--ttd-amber-wood)"
-                          : nd.rank > 0
-                            ? "1.5px solid var(--ttd-brass-bright)"
-                            : "1px solid var(--ttd-brass-line)",
-                        backgroundColor: isSel ? "var(--ttd-lacquer-hover)" : "var(--ttd-recess)",
-                        color: "var(--ttd-gold-text)",
-                        textAlign: "left",
-                        cursor: "pointer",
-                        fontFamily: "inherit",
-                      }}
-                    >
-                      <div className="dao-row" style={{ justifyContent: "space-between", width: "100%" }}>
-                        <span className="dao-muted">Tier {Math.floor(idx / 3) + 1}</span>
-                        <span style={{ fontSize: "var(--ttd-text-xs)", fontWeight: 700, color: nd.rank > 0 ? "var(--ttd-amber-wood)" : "var(--ttd-bone-muted)" }}>
-                          {nd.rank}/{nd.max_rank}
-                        </span>
-                      </div>
-                      <strong style={{ fontSize: "var(--ttd-text-small)" }}>{nd.name}</strong>
-                      <div className="ttd-kit-bar-trough" style={{ height: 8, width: "100%" }}>
-                        <div
-                          style={{
-                            width: `${pct}%`,
-                            height: "100%",
-                            backgroundColor: "var(--ttd-brass-bright)",
-                            borderRadius: 2,
-                          }}
-                        />
-                      </div>
-                      <span className="dao-muted" style={{ lineHeight: 1.3 }}>{nd.desc}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* High-contrast bottom node inspector */}
-              {activeNode !== null && (
-                <div
-                  style={{
-                    position: "relative",
-                    padding: "10px 12px",
-                    borderRadius: 4,
-                    border: "1.5px solid var(--ttd-brass-bright)",
-                    backgroundColor: "var(--ttd-lacquer-deep)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 12,
-                    flexWrap: "wrap",
-                  }}
-                  data-testid="sidetree-node-inspector"
-                >
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <strong style={{ color: "var(--ttd-amber-wood)", fontSize: "var(--ttd-text-small)" }}>
-                      {activeNode.name} · {trUiText(locale, "Rank", "Bậc", "等级", l10n)} {activeNode.rank}/{activeNode.max_rank}
-                    </strong>
-                    <div className="dao-muted" style={{ marginTop: 2 }}>{activeNode.desc}</div>
-                  </div>
-                  <div className="dao-row">
-                    {(() => {
-                      const freeRemaining = Math.max(
-                        0,
-                        activeTree.free_remaining ?? activeTree.free_available ?? 0,
-                      );
-                      const noPoints = state.budget.unspent <= 0 && freeRemaining <= 0;
-                      return (
-                        <button
-                          type="button"
-                          className="ttd-btn ttd-btn-compact ttd-btn-commit"
-                          data-testid="btn-sidetree-apply"
-                          disabled={busy || readOnly || activeNode.rank >= activeNode.max_rank || noPoints}
-                          title={
-                            readOnly
-                              ? trUiText(locale, "Read-only inspection.", "Chỉ xem (không thể chỉnh sửa).", "只读查看。", l10n)
-                              : freeRemaining > 0
-                                ? trUiText(locale, `${freeRemaining} free rank(s) available.`, `Còn ${freeRemaining} điểm miễn phí.`, `尚有 ${freeRemaining} 点免费等级。`, l10n)
-                                : state.budget.unspent <= 0
-                                  ? trUiText(locale, "No unspent points in shared pool.", "Không còn điểm chưa phân bổ.", "共享点数池已用尽。", l10n)
-                                  : undefined
-                          }
-                          onClick={() => onApply(activeTree.tree_id, activeNode.id)}
-                        >
-                          {freeRemaining > 0
-                            ? trUiText(locale, `+ Allocate (Free: ${freeRemaining})`, `+ Phân bổ (Miễn phí: ${freeRemaining})`, `+ 分配（免费：${freeRemaining}）`, l10n)
-                            : trUiText(locale, "+ Allocate Rank", "+ Tăng Bậc", "+ 分配等级", l10n)}
-                        </button>
-                      );
-                    })()}
-                    <button
-                      type="button"
-                      className="ttd-btn ttd-btn-compact"
-                      data-testid="btn-sidetree-respec"
-                      disabled={busy || readOnly || activeNode.rank <= 0}
-                      onClick={() => onUnallocate(activeTree.tree_id, activeNode.id)}
-                    >
-                      {trUiText(locale, "− Respec", "− Tẩy điểm", "− 洗点", l10n)}
-                    </button>
-                  </div>
+              {isDormant && (
+                <div className="dao-sidetree-dormant" role="status" data-testid="sidetree-inactive-banner">
+                  <InlineSymbol id="status_warn" size={15} gapRight={6} />
+                  <span>
+                    {trUiText(
+                      locale,
+                      "Dormant tree — allocated ranks are preserved and reactivate when re-equipped.",
+                      "Nhánh tạm nghỉ — các bậc đã phân bổ được giữ nguyên và sẽ kích hoạt lại khi trang bị.",
+                      "休眠支脉——已分配等级会保留，重新装备后自动生效。",
+                      l10n,
+                    )}
+                  </span>
                 </div>
               )}
+
+              <SideTreeCanvas
+                tree={activeTree}
+                selectedNodeId={activeNode?.id ?? null}
+                planNodeIds={activePlan}
+                sharedUnspent={state.budget.unspent}
+                readOnly={readOnly}
+                onSelectNode={(nid) => {
+                  setSelectedNodeId(nid);
+                  setArmedRefundNode(null);
+                }}
+                onHoverNode={setHoveredNodeId}
+                onQueuePlanRank={handleQueueAdd}
+              />
+
+              {deltaLines.length > 0 && (
+                <div className="dao-sidetree-delta-ribbon" data-testid="sidetree-build-delta-ribbon">
+                  <InlineSymbol id="badge_star_dao" size={14} gapRight={5} />
+                  <strong>{trUiText(locale, "Build Delta:", "Biến động:", "构筑变化：", l10n)}</strong>{" "}
+                  <span>{deltaLines.slice(0, 3).join(" · ")}</span>
+                </div>
+              )}
+
+              {/* Bottom node inspector with mod breakdown, queue actions, BFS guard & 2-step refund */}
+              {activeNode !== null && (() => {
+                const freeRemaining = Math.max(0, activeTree.free_remaining ?? activeTree.free_available ?? 0);
+                const noPoints = state.budget.unspent <= 0 && freeRemaining <= 0;
+                const effRank = effRanks.get(activeNode.id) ?? activeNode.rank;
+                const plannedHere = countPlannedRanks(activePlan, activeNode.id);
+                const planCheck = canPlanSideTreeNode(activeTree, activePlan, activeNode.id, state.budget.unspent, locale);
+                const unallocCheck = evaluateSideTreeUnallocate(activeTree, activeNode.id, baseRespecCostLt);
+                const modLines = buildDecoratedSideNodeModLines(activeNode.desc, effRank, locale);
+                const isArmed = armedRefundNode === activeNode.id;
+
+                return (
+                  <div className="dao-sidetree-inspector" data-testid="sidetree-node-inspector">
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <strong style={{ color: "var(--ttd-amber-wood)", fontSize: "var(--ttd-text-small)" }}>
+                        {activeNode.name} · {trUiText(locale, "Rank", "Bậc", "等级", l10n)} {activeNode.rank}
+                        {plannedHere > 0 ? ` (+${plannedHere})` : ""}/{activeNode.max_rank}
+                      </strong>
+                      {modLines.perRank.length > 0 && (
+                        <div className="dao-muted" style={{ marginTop: 2 }} data-testid="sidetree-mod-per-rank">
+                          {trUiText(locale, "Per rank:", "Mỗi bậc:", "每级：", l10n)} {modLines.perRank.join(" · ")}
+                        </div>
+                      )}
+                      {modLines.active.length > 0 && (
+                        <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-jade)", marginTop: 2 }} data-testid="sidetree-mod-active">
+                          {trUiText(locale, "Active:", "Đang có:", "当前生效：", l10n)} {modLines.active.join(" · ")}
+                        </div>
+                      )}
+                      {activeNode.rank > 0 && !unallocCheck.ok && unallocCheck.reasonCode === "would_disconnect" && (
+                        <div className="dao-hover-warn" style={{ marginTop: 2 }} data-testid="sidetree-disconnect-guard">
+                          {trUiText(
+                            locale,
+                            `Cannot unallocate: would disconnect ${unallocCheck.disconnectedCount} allocated child node(s).`,
+                            `Không thể tẩy điểm: sẽ làm đứt ${unallocCheck.disconnectedCount} nút con đã mở.`,
+                            `无法洗点：会导致 ${unallocCheck.disconnectedCount} 个已点亮子节点断连。`,
+                            l10n,
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="dao-row">
+                      <button
+                        type="button"
+                        className="ttd-btn ttd-btn-compact"
+                        data-testid="btn-sidetree-plan-add"
+                        disabled={busy || readOnly || !planCheck.ok}
+                        title={planCheck.ok ? undefined : planCheck.reason}
+                        onClick={() => handleQueueAdd(activeNode.id)}
+                      >
+                        {trUiText(locale, "Queue +1", "Thêm +1", "规划 +1", l10n)}
+                      </button>
+                      {plannedHere > 0 && (
+                        <button
+                          type="button"
+                          className="ttd-btn ttd-btn-compact"
+                          data-testid="btn-sidetree-plan-remove"
+                          disabled={busy || readOnly}
+                          onClick={() => handleQueueRemove(activeNode.id)}
+                        >
+                          {trUiText(locale, "Unqueue −1", "Bỏ −1", "取消 −1", l10n)}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                        data-testid="btn-sidetree-apply"
+                        disabled={busy || readOnly || activeNode.rank >= activeNode.max_rank || noPoints}
+                        title={
+                          readOnly
+                            ? trUiText(locale, "Read-only inspection.", "Chỉ xem (không thể chỉnh sửa).", "只读查看。", l10n)
+                            : freeRemaining > 0
+                              ? trUiText(locale, `${freeRemaining} free rank(s) available.`, `Còn ${freeRemaining} điểm miễn phí.`, `尚有 ${freeRemaining} 点免费等级。`, l10n)
+                              : state.budget.unspent <= 0
+                                ? trUiText(locale, "No unspent points in shared pool.", "Không còn điểm chưa phân bổ.", "共享点数池已用尽。", l10n)
+                                : undefined
+                        }
+                        onClick={() => onApply(activeTree.tree_id, activeNode.id)}
+                      >
+                        {freeRemaining > 0
+                          ? trUiText(locale, `+ Allocate (Free: ${freeRemaining})`, `+ Phân bổ (Miễn phí: ${freeRemaining})`, `+ 分配（免费：${freeRemaining}）`, l10n)
+                          : trUiText(locale, "+ Allocate Rank", "+ Tăng Bậc", "+ 分配等级", l10n)}
+                      </button>
+
+                      {!isArmed ? (
+                        <button
+                          type="button"
+                          className="ttd-btn ttd-btn-compact"
+                          data-testid="btn-sidetree-respec"
+                          disabled={busy || readOnly || activeNode.rank <= 0 || !unallocCheck.ok}
+                          title={!unallocCheck.ok && unallocCheck.reasonCode === "would_disconnect" ? trUiText(locale, "Would disconnect child node(s).", "Sẽ làm đứt nút con.", "会导致子节点断连。", l10n) : undefined}
+                          onClick={() => setArmedRefundNode(activeNode.id)}
+                        >
+                          {trUiText(locale, "− Respec", "− Tẩy điểm", "− 洗点", l10n)}
+                        </button>
+                      ) : (
+                        <div className="dao-row" data-testid="sidetree-refund-confirm">
+                          <button
+                            type="button"
+                            className="ttd-btn ttd-btn-compact ttd-btn-commit"
+                            disabled={busy || readOnly}
+                            data-testid="btn-sidetree-refund-stones"
+                            onClick={() => {
+                              setArmedRefundNode(null);
+                              onUnallocate(activeTree.tree_id, activeNode.id, false);
+                            }}
+                          >
+                            {trUiText(locale, `Confirm (${unallocCheck.costLt} LT)`, `Xác nhận (${unallocCheck.costLt} LT)`, `确认 (${unallocCheck.costLt} 灵石)`, l10n)}
+                          </button>
+                          {unallocCheck.refundsShared && unallocCheck.costLt > 0 && effectiveRespecPills > 0 && (
+                            <button
+                              type="button" className="ttd-btn ttd-btn-compact"
+                              disabled={busy || readOnly} data-testid="btn-sidetree-refund-pill"
+                              onClick={() => { setArmedRefundNode(null); onUnallocate(activeTree.tree_id, activeNode.id, true); }}
+                            >
+                              {trUiText(locale, `Use Tẩy Mạch Đan (${effectiveRespecPills})`, `Dùng Tẩy Mạch Đan (${effectiveRespecPills})`, `使用洗脉丹 (${effectiveRespecPills})`, l10n)}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="ttd-btn ttd-btn-compact"
+                            onClick={() => setArmedRefundNode(null)}
+                          >
+                            {trUiText(locale, "Cancel", "Hủy", "取消", l10n)}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
             </>
           ) : (
             <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 8 }}>
@@ -409,14 +512,7 @@ export function SideTreePanel({
               {activeTemplate !== null ? (
                 <>
                   <div className="dao-row" style={{ gap: 8 }}>
-                    <img
-                      src={resolveElementIcon(activeTemplate.element, useCb)}
-                      alt=""
-                      aria-hidden="true"
-                      width={26}
-                      height={26}
-                      style={{ objectFit: "contain" }}
-                    />
+                    <img src={resolveElementIcon(activeTemplate.element, useCb)} alt="" aria-hidden="true" width={26} height={26} style={{ objectFit: "contain" }} />
                     <span className="dao-muted">
                       {activeTemplate.kind} {activeTemplate.element ? `· ${activeTemplate.element}` : ""} ·{" "}
                       {trUiText(locale, `${activeTemplate.nodeCount} authored nodes`, `${activeTemplate.nodeCount} nút`, `${activeTemplate.nodeCount} 个节点`, l10n)}

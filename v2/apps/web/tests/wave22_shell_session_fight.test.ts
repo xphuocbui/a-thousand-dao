@@ -122,7 +122,7 @@ describe("W22-WEB-P1-01: Non-modal god_mode & places_panel do not block map, Obs
     const godSrc = readSrc("ui/overlays/GodModeDrawer.tsx");
     assert.ok(placesSrc.includes('aria-modal="false"'), "PlacesPanelOverlay must declare aria-modal=\"false\"");
     assert.ok(godSrc.includes('aria-modal="false"'), "GodModeDrawer must declare aria-modal=\"false\"");
-    assert.ok(godSrc.includes('zLayer: "modal"'), "GodModeDrawer keeps canonical zLayer registration");
+    assert.ok(godSrc.includes('zLayer: "panel"'), "GodModeDrawer registers as non-blocking panel zLayer");
   });
 
   it("classifies god_mode, places_panel, and map_context as non-blocking in overlay_registry", () => {

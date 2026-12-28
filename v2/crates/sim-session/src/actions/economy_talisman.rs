@@ -7,7 +7,7 @@ use sim_data::DataVal;
 use crate::actions::refining::{clear_slotted_talismans, remove_slotted_talisman_at};
 use crate::actions::{ActionCtx, ack, err, item_template_id, parse_item_id};
 
-pub(super) fn handle_slot_talisman(
+pub(crate) fn handle_slot_talisman(
     pid: sim_core::PersonId,
     template_id: &str,
     target_item_id: Option<&str>,

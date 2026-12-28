@@ -114,6 +114,7 @@ fn rc16_5b_11_noop_divine_ops_preserve_checkpoint_and_revision() -> TestRes {
             amount: Some(500.0),
             text: None,
             flag: None,
+            params: None,
         },
     )?;
     let rev1 = state_revision(&host);
@@ -143,6 +144,7 @@ fn rc16_5b_11_noop_divine_ops_preserve_checkpoint_and_revision() -> TestRes {
             amount: Some(cur_realm as f64),
             text: None,
             flag: None,
+            params: None,
         },
     )?;
     assert_eq!(state_revision(&host), rev1);
@@ -168,6 +170,7 @@ fn rc16_5b_11_noop_divine_ops_preserve_checkpoint_and_revision() -> TestRes {
                 amount: None,
                 text: Some(tid),
                 flag: None,
+                params: None,
             },
         )?;
         assert_eq!(state_revision(&host), rev1);
@@ -192,6 +195,7 @@ fn rc16_5b_11_noop_divine_ops_preserve_checkpoint_and_revision() -> TestRes {
             amount: Some(100.0),
             text: None,
             flag: None,
+            params: None,
         },
     )?;
     assert_eq!(state_revision(&host), rev1);
@@ -245,6 +249,7 @@ fn rc16_5b_12_bless_bloodline_uses_dao_lineages_tier0_and_cap() -> TestRes {
             amount: None,
             text: Some("Azure Phoenix Clan".to_owned()),
             flag: None,
+            params: None,
         },
     )?;
     let p = host.db().people.get(npc).ok_or("npc")?;
@@ -367,6 +372,7 @@ fn rc16_5b_14_relocate_shatter_and_divine_sect_politics() -> TestRes {
             amount: None,
             text: None,
             flag: None,
+            params: None,
         },
     )?;
     let n_rec = host.db().people.get(npc).ok_or("npc")?;
@@ -390,6 +396,7 @@ fn rc16_5b_14_relocate_shatter_and_divine_sect_politics() -> TestRes {
             amount: None,
             text: None,
             flag: None,
+            params: None,
         },
     )?;
     assert!(
@@ -419,6 +426,7 @@ fn rc16_5b_14_relocate_shatter_and_divine_sect_politics() -> TestRes {
             amount: None,
             text: Some("set_relation:war".to_owned()),
             flag: None,
+            params: None,
         },
     )?;
     post_ok(
@@ -430,6 +438,7 @@ fn rc16_5b_14_relocate_shatter_and_divine_sect_politics() -> TestRes {
             amount: None,
             text: Some("set_relation:truce".to_owned()),
             flag: None,
+            params: None,
         },
     )?;
     let wars_archived = host
@@ -464,6 +473,7 @@ fn rc16_5b_14_relocate_shatter_and_divine_sect_politics() -> TestRes {
             amount: None,
             text: None,
             flag: None,
+            params: None,
         },
     )?;
     let shattered = host.db().sects.get(sc).ok_or("sc")?;
@@ -498,6 +508,7 @@ fn rc16_5b_15_force_duel_rejects_player_canonical_replay_and_spawn_qty_floor() -
             amount: None,
             text: None,
             flag: None,
+            params: None,
         },
     )?;
     match r_pl {
@@ -517,6 +528,7 @@ fn rc16_5b_15_force_duel_rejects_player_canonical_replay_and_spawn_qty_floor() -
             amount: None,
             text: None,
             flag: Some(false),
+            params: None,
         },
     )?;
     let desc = host
@@ -559,6 +571,7 @@ fn rc16_5b_15_force_duel_rejects_player_canonical_replay_and_spawn_qty_floor() -
             amount: Some(2.7),
             text: Some(herb_tpl),
             flag: None,
+            params: None,
         },
     )?;
     let spawned_id = host
@@ -623,6 +636,7 @@ fn rc16_5b_19_observer_milestones_wired() -> TestRes {
             amount: Some(1.0),
             text: None,
             flag: None,
+            params: None,
         },
     )?;
     post_ok(
@@ -634,6 +648,7 @@ fn rc16_5b_19_observer_milestones_wired() -> TestRes {
             amount: Some(1.5),
             text: None,
             flag: Some(false),
+            params: None,
         },
     )?;
     post_ok(
@@ -645,6 +660,7 @@ fn rc16_5b_19_observer_milestones_wired() -> TestRes {
             amount: None,
             text: Some("set_relation:war".to_owned()),
             flag: None,
+            params: None,
         },
     )?;
 
@@ -745,6 +761,7 @@ fn rc16_5b_22_sandbox_latched_import_unlocks_god_mode() -> TestRes {
             amount: Some(250.0),
             text: None,
             flag: None,
+            params: None,
         },
     )?;
     assert!(matches!(rep, Reply::ActionAck { .. }));
@@ -802,6 +819,7 @@ fn rc16_5b_23_transfer_artifact_clears_bound_and_herb_plot() -> TestRes {
                 amount: None,
                 text: None,
                 flag: None,
+                params: None,
             },
         )?;
     }

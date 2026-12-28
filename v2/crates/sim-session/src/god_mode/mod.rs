@@ -30,11 +30,13 @@ pub(crate) use self::checkpoint::{
     alloc_host_uid, checkpoint_meta, clear_checkpoints_for_host, strip_checkpoint_token,
 };
 
-/// Canonical list of all 25 supported `god_mode_op` verbs.
+/// Canonical list of all supported `god_mode_op` verbs.
 pub const GOD_MODE_OPS: &[&str] = &[
-    // Sculpt NPC (10)
+    // Sculpt NPC (12)
     "grant_stones",
     "drain_stones",
+    "grant_dao_points",
+    "grant_mastery_points",
     "spawn_item",
     "transfer_artifact",
     "advance_realm",
@@ -112,6 +114,8 @@ pub struct GodModeArgs<'a> {
     pub text: Option<&'a str>,
     /// Boolean flag argument (add/remove trait, reset qi, etc.).
     pub flag: Option<bool>,
+    /// Optional structured key-value parameters for Creative Forge ops (`element`, `purse`, `sect_id`, `trait_id`, `alignment`, ...).
+    pub params: Option<&'a std::collections::BTreeMap<String, String>>,
 }
 
 /// Returns metadata descriptors for all 10 curated narrative story seeds (English).
@@ -365,7 +369,7 @@ fn unlock_story_seed_milestones(host: &mut SimHost, seed_id: &str) {
     use crate::ticker::helpers_cycles::unlock_observer_milestone;
     unlock_observer_milestone(&mut host.db, "first_divine_intervention");
     match seed_id {
-        "spark_coalition" | "sect_schism" | "great_war" => {
+        "spark_great_war" | "spark_coalition" | "sect_schism" | "great_war" => {
             unlock_observer_milestone(&mut host.db, "sparked_great_war");
         }
         "anoint_underdog" => {
@@ -375,7 +379,10 @@ fn unlock_story_seed_milestones(host: &mut SimHost, seed_id: &str) {
             unlock_observer_milestone(&mut host.db, "rebuilt_dynasty");
             unlock_observer_milestone(&mut host.db, "shifted_dragon_vein");
         }
-        "drop_relic_lure" | "relic_scramble" => {
+        "shatter_the_hegemon" => {
+            unlock_observer_milestone(&mut host.db, "rebuilt_dynasty");
+        }
+        "ancient_relic_awakening" | "relic_bloodbath" | "drop_relic_lure" | "relic_scramble" => {
             unlock_observer_milestone(&mut host.db, "chronicled_artifact");
         }
         _ => {}
@@ -389,6 +396,8 @@ pub(super) fn dispatch_god_op_unchecked(
     match args.op.trim() {
         "grant_stones"
         | "drain_stones"
+        | "grant_dao_points"
+        | "grant_mastery_points"
         | "spawn_item"
         | "transfer_artifact"
         | "advance_realm"

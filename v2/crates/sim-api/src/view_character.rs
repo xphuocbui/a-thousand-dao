@@ -1,5 +1,6 @@
 //! Typed DTOs for `CharacterDetail` and `Inventory` views (zero `Value`).
 
+use crate::breakdown_wire as bw;
 use serde::{Deserialize, Serialize};
 use sim_core::Breakdown;
 use ts_rs::TS;
@@ -37,9 +38,26 @@ pub struct CongPhapSlotDto {
     /// Element tags carried by the technique.
     pub elements: Vec<String>,
     /// Canonical technique kind slug (`"main"`, `"aux"`, `"movement"`, ...) when known.
-    #[serde(default)]
-    #[ts(optional = nullable)]
+    #[serde(default)] #[ts(optional = nullable)]
     pub tech_kind: Option<String>,
+    /// Total layer count of this technique.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub layers: Option<u32>,
+    /// Current mastery progress toward the next layer.
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")] #[ts(optional = nullable)]
+    pub mastery: Option<f64>,
+    /// Mastery cost required to reach the next layer (`None` when maxed).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")] #[ts(optional = nullable)]
+    pub next_cost: Option<f64>,
+    /// True when further layer advancement is gated by the character's current realm.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub gated: Option<bool>,
+    /// True when the character's spirit roots satisfy this technique's requirements.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub usable: Option<bool>,
+    /// Authored lore prose for the technique manual when available.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub lore: Option<String>,
 }
 
 /// Equipped item slot entry on a character sheet.
@@ -56,6 +74,18 @@ pub struct EquipSlotDto {
     pub grade: u32,
     /// True when the item passes control requirements.
     pub controlled: bool,
+    /// True when this equipped artifact is the wearer's bound natal artifact.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub is_natal: Option<bool>,
+    /// True when natal nurturing is currently paused.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub natal_paused: Option<bool>,
+    /// Accumulated natal nurturing seasons for this artifact.
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")] #[ts(optional = nullable)]
+    pub natal_seasons: Option<f64>,
+    /// Active natal nurturing bonus percentage.
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")] #[ts(optional = nullable)]
+    pub natal_bonus_pct: Option<f64>,
 }
 
 /// Character trait summary row.
@@ -68,6 +98,12 @@ pub struct TraitRowDto {
     pub category: String,
     /// Display name.
     pub name: String,
+    /// Trait tier index when tiered (e.g. talent traits).
+    #[serde(default)] #[ts(optional = nullable)]
+    pub tier: Option<i32>,
+    /// Compact effect/meaning summary line for this trait.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub summary: Option<String>,
 }
 
 /// Compact relationship summary attached to `CharacterView`.
@@ -101,9 +137,20 @@ pub struct CharacterTieSummaryDto {
     #[ts(optional = nullable)]
     pub alive: Option<bool>,
     /// Counterparty gender/sex token when known.
-    #[serde(default)]
-    #[ts(optional = nullable)]
+    #[serde(default)] #[ts(optional = nullable)]
     pub sex: Option<String>,
+    /// Counterparty estimated maximum lifespan in years when known.
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")] #[ts(optional = nullable)]
+    pub lifespan_max: Option<f64>,
+    /// Counterparty sect display name when affiliated.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub sect_name: Option<String>,
+    /// Counterparty parent person ID when known (for multi-generation lineage graphs).
+    #[serde(default)] #[ts(optional = nullable)]
+    pub parent_id: Option<String>,
+    /// Counterparty master person ID when known (for multi-generation lineage graphs).
+    #[serde(default)] #[ts(optional = nullable)]
+    pub master_id: Option<String>,
 }
 
 /// Active combat formation summary attached to `CharacterView`.
@@ -205,6 +252,32 @@ pub struct PreflightStanceClashDto {
     pub reason: String,
 }
 
+/// Breakthrough `q_extras` C¹ soft-knee & overflow backlash mitigation payload (`sim-rules`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct BreakthroughExtrasDto {
+    /// True when evaluated with a breakthrough pill.
+    pub is_pill: bool,
+    /// Pre-curve sum of extras (percentage points).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub raw_extras_pp: f64,
+    /// Post-curve effective extras (percentage points).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub effective_extras_pp: f64,
+    /// Soft-knee onset threshold (percentage points).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub soft_knee_pp: f64,
+    /// Soft-knee anchor ceiling (percentage points).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub ceiling_pp: f64,
+    /// Overflow above `ceiling_pp` (percentage points).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub overflow_pp: f64,
+    /// Backlash mitigation fraction (`overflow / (overflow + k)`).
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub backlash_mitigation_frac: f64,
+}
+
 /// Pure build pre-flight diagnostic summary attached to [`CharacterView`] (`E7`/`E8`/`E9`/`E10`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -250,6 +323,12 @@ pub struct BuildPreflightDto {
     pub positive_count: u32,
     /// True when `error_count == 0 && warning_count == 0`.
     pub is_clean: bool,
+    /// Compiled `healing_pct` stat total used for dead-healing diagnostics.
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")] #[ts(optional = nullable)]
+    pub healing_pct: Option<f64>,
+    /// Breakthrough `q_extras` C¹ soft-knee & overflow mitigation diagnostics from `sim-rules`.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub breakthrough_extras: Option<BreakthroughExtrasDto>,
 }
 
 /// Full live character inspection view backed by `WorldDb` and 8-phase `StatSheet`.
@@ -342,9 +421,86 @@ pub struct CharacterView {
     #[ts(optional = nullable)]
     pub portrait_path: Option<String>,
     /// Pure pre-flight combat build diagnostics (`E7`/`E8`/`E9`/`E10`).
-    #[serde(default)]
-    #[ts(optional = nullable)]
+    #[serde(default)] #[ts(optional = nullable)]
     pub preflight: Option<Box<BuildPreflightDto>>,
+    /// True when the character's combat rating is still provisional.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub provisional: Option<bool>,
+    /// Marital / companionship social status slug or label (`"dao_lu"`, `"widowed"`, `"solitary"`, ...).
+    #[serde(default)] #[ts(optional = nullable)]
+    pub social_status: Option<String>,
+    /// Current sect contribution balance when affiliated with a sect.
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")] #[ts(optional = nullable)]
+    pub sect_contribution: Option<f64>,
+    /// Current vitality ratio (`0.0..=1.0`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")] #[ts(optional = nullable)]
+    pub hp_ratio: Option<f64>,
+    /// Current vitality HP (`hp_max * hp_ratio`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")] #[ts(optional = nullable)]
+    pub hp_cur: Option<f64>,
+    /// Maximum vitality HP (`khi_huyet_max`).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")] #[ts(optional = nullable)]
+    pub hp_max: Option<f64>,
+    /// Number of bare breakthrough attempts used in the current realm step.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub bare_attempts: Option<u32>,
+    /// Maximum bare breakthrough attempts allowed per realm step.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub bare_cap: Option<u32>,
+    /// True when a Pha Canh breakthrough talisman has already been used in this realm step.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub bt_talisman_used: Option<bool>,
+    /// Known formation diagram IDs unlocked by this character.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub known_diagrams: Option<Vec<String>>,
+    /// True when this character has already purchased the sect Beast Hall starter companion.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub bought_sect_starter_companion: Option<bool>,
+    /// Character renown (`danh_vong`) score when tracked.
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")] #[ts(optional = nullable)]
+    pub renown: Option<f64>,
+    /// Birth mode slug (`"thien_dinh"` or `"tu_dinh"`).
+    #[serde(default)] #[ts(optional = nullable)]
+    pub birth_mode: Option<String>,
+    /// Resolved origin display label.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub origin_label: Option<String>,
+    /// Resolved background / calling display label.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub background_label: Option<String>,
+    /// Cause of death recorded on epitaph when fallen.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub epitaph_cause: Option<String>,
+    /// Calendar year of death recorded on epitaph when fallen.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub epitaph_year: Option<i32>,
+    /// Killer person ID when slain by a known adversary.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub epitaph_killer_id: Option<String>,
+    /// Killer display name when slain by a known adversary.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub epitaph_killer_name: Option<String>,
+    /// Affiliated Dao Lineage display name when part of a lineage.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub dao_lineage_name: Option<String>,
+    /// Affiliated Dao Lineage renown score when part of a lineage.
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")] #[ts(optional = nullable)]
+    pub dao_lineage_renown: Option<f64>,
+    /// Artifact Refining (Khí Đạo) craft level.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub khi_dao_level: Option<u32>,
+    /// Alchemy (Đan Đạo) craft level.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub dan_dao_level: Option<u32>,
+    /// Talisman (Phù Đạo) craft level.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub phu_dao_level: Option<u32>,
+    /// Formation (Trận Đạo) craft level.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub tran_dao_level: Option<u32>,
+    /// Herbology / Spirit Farming (Linh Thực) craft level.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub linh_thuc_level: Option<u32>,
 }
 
 /// Paginated inventory item card DTO.
@@ -447,6 +603,75 @@ pub struct ItemCardDto {
     /// True when this item is a combat belt pill (`IC-W16-M1-03`).
     #[serde(default)]
     pub is_combat_pill: bool,
+    /// Item base/compiled attack stat when applicable.
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")] #[ts(optional = nullable)]
+    pub attack: Option<f64>,
+    /// Item base/compiled defense stat when applicable.
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")] #[ts(optional = nullable)]
+    pub defense: Option<f64>,
+    /// Item cargo weight per unit.
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")] #[ts(optional = nullable)]
+    pub weight: Option<f64>,
+    /// True when this item is a unique artifact/relic.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub unique: Option<bool>,
+    /// True when this manual, blueprint, recipe, diagram, or pattern is already known by the player.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub known: Option<bool>,
+    /// Total layers on a technique manual when applicable.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub layers: Option<i32>,
+    /// Provenance / origin source string when known.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub provenance: Option<String>,
+    /// Authored lore prose for the item when available.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub lore: Option<String>,
+    /// Accumulated natal nurturing seasons when `is_natal` is true.
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")] #[ts(optional = nullable)]
+    pub natal_seasons: Option<f64>,
+    /// Active natal bonus percentage when `is_natal` is true.
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")] #[ts(optional = nullable)]
+    pub natal_bonus_pct: Option<f64>,
+    /// True when natal nurturing is currently paused on this artifact.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub natal_paused: Option<bool>,
+    /// True when reserved specifically by an active Phu Bao sealing job.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub reserved_sealing: Option<bool>,
+    /// Display name of the auction venue place when consigned.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub consigned_place_name: Option<String>,
+    /// Resale / NPC value cap ratio when capped (e.g. spent Phu Bao or market-bought items).
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")] #[ts(optional = nullable)]
+    pub npc_cap_ratio: Option<f64>,
+    /// Owning sect ID tag for stolen/sect-claimed contraband items.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub sect_owner_id: Option<String>,
+    /// Primary contraband tag string when flagged hot/contraband.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub contraband_tag: Option<String>,
+    /// True when this manual/item is forbidden to sell or trade outside its sect.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub is_forbidden_outside: Option<bool>,
+    /// Full untruncated localized modifier lines from item defs/affixes.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub modifiers: Option<Vec<String>>,
+    /// Granted combat arts, wards, and reserve arts display strings.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub granted: Option<Vec<String>>,
+    /// Bound combat/item effect summaries from item definitions.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub effects: Option<Vec<String>>,
+    /// Base catalog value of a material or herb before age/rarity scaling.
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")] #[ts(optional = nullable)]
+    pub base_value: Option<f64>,
+    /// Age-scaled spirit herb value when `kind == "herb"`.
+    #[serde(default, serialize_with = "bw::serialize_opt_finite_f64")] #[ts(optional = nullable)]
+    pub herb_value: Option<f64>,
+    /// Material/resource subtype slug (e.g. `"ore"`, `"wood"`, `"beast_core"`, `"herb"`).
+    #[serde(default)] #[ts(optional = nullable)]
+    pub resource_kind: Option<String>,
 }
 
 /// Active equipment set bonus summary.
@@ -490,6 +715,24 @@ pub struct InventoryView {
     /// Count of pills held.
     pub pill_count: u32,
     /// Current player balance from `MoneyLedger`.
-    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    #[serde(serialize_with = "bw::serialize_finite_f64")]
     pub balance_lt: f64,
+    /// Count of player items currently consigned at an auction house.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub consigned_count: Option<u32>,
+    /// Number of occupied base equipment slots (`weapon`, `armour`, `ring`, `necklace`).
+    #[serde(default)] #[ts(optional = nullable)]
+    pub base_used: Option<u32>,
+    /// Total base equipment slot capacity.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub base_total: Option<u32>,
+    /// Number of controlled extra-slot artifacts currently worn.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub extra_used: Option<u32>,
+    /// Maximum controlled extra-slot artifacts permitted by realm, sense, and capabilities.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub extra_limit: Option<u32>,
+    /// Number of equipped overflow artifacts currently unslotted/uncontrolled.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub unslotted_count: Option<u32>,
 }

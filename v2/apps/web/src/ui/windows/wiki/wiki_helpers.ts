@@ -21,6 +21,7 @@ import {
   V1_TERM_ART_PATHS,
   WIKI_TERMS_PRIORITY_ORDER,
 } from "./wiki_art_maps.js";
+import { TRAIT_ICON_PATHS } from "./wiki_trait_icons.js";
 
 export type WikiTabId =
   | "terms"
@@ -269,17 +270,6 @@ const DAO_DO_ICON_POOL: readonly string[] = [
   "/assets/icons/symbols/elem_tho.png",
 ];
 
-const TRAIT_POOL: readonly string[] = [
-  "/assets/icons/traits/calm.png",
-  "/assets/icons/traits/quick_minded.png",
-  "/assets/icons/traits/alchemist.png",
-  "/assets/icons/traits/sect_raised.png",
-  "/assets/icons/traits/formation_master.png",
-  "/assets/icons/traits/brave.png",
-  "/assets/icons/traits/cautious.png",
-  "/assets/icons/traits/content.png",
-];
-
 /** Resolves a guaranteed-existing painted v1 icon URL (zero 404s). */
 export function resolveWikiEntryIcon(
   entry: WikiEntryDto,
@@ -315,7 +305,7 @@ export function resolveWikiEntryIcon(
     return resolveElementIcon(elKey, colorblind);
   }
   if (tabId === "traits") {
-    return TRAIT_POOL[h % TRAIT_POOL.length] ?? "/assets/icons/traits/calm.png";
+    return TRAIT_ICON_PATHS[leaf] ?? "/assets/icons/traits/calm.png";
   }
   if (tabId === "ties") {
     if (leaf.includes("su_phu") || leaf.includes("master") || leaf.includes("tien_boi")) return "/assets/icons/ties/master.png";

@@ -15,7 +15,9 @@ mod sects_politics;
 #[path = "sects_shop.rs"]
 mod sects_shop;
 pub use sects_politics::{diplomacy_cmd, lever_cmd};
-pub(crate) use sects_politics::{pick_sect_starter_companion, player_diplo_costs};
+pub(crate) use sects_politics::{
+    compute_treasury_copay_lt, pick_sect_starter_companion, player_diplo_costs,
+};
 pub(crate) use sects_shop::pavilion_diagram_terms;
 pub use sects_shop::{buy_item_cmd, learn_manual_cmd};
 
@@ -54,7 +56,7 @@ pub fn join_sect_cmd(sect_id: &str, ctx: &mut ActionCtx<'_>) -> Reply {
     }
 }
 
-pub fn leave_sect_cmd(ctx: &mut ActionCtx<'_>) -> Reply {
+pub fn leave_sect_cmd(desert: bool, ctx: &mut ActionCtx<'_>) -> Reply {
     if crate::actions::story::has_real_pending_event(&ctx.session.pending_event) {
         return err("event_waiting", crate::actions::guards::EVENT_WAITING_MSG);
     }
@@ -64,9 +66,16 @@ pub fn leave_sect_cmd(ctx: &mut ActionCtx<'_>) -> Reply {
     let Some(sid) = ctx.db.people.get(pid).and_then(|p| p.parsed_sect_id()) else {
         return err("not_in_sect", "You belong to no sect.");
     };
-    // v1 allows penalty-free voluntary departure (`amicable = true`); desertion/expulsion is separate.
-    match leave_sect(ctx.db, sid, pid, true) {
-        Ok(res) if res.ok => ack("leave_sect", format!("left {sid}")),
+    let amicable = !desert;
+    match leave_sect(ctx.db, sid, pid, amicable) {
+        Ok(res) if res.ok => ack(
+            "leave_sect",
+            if desert {
+                format!("deserted {sid}")
+            } else {
+                format!("left {sid}")
+            },
+        ),
         Ok(res) => err(&res.code, res.detail),
         Err(e) => err("sect_error", e.to_string()),
     }

@@ -1,14 +1,18 @@
 /**
  * Auto-registered `relationships` panel backed by live `ViewReq::Relationships` (`V17`).
  *
- * Renders `RelationshipsHeader`, optional `"You hold no ties yet."`, 4 bordered `.ttd-v1-inset`
- * sections with 34px brass-filigree headers & 2-col card grid, plus `<WindowHostFooter>`.
+ * Un-hardcodes `met` via `data.met` / `character_finder` cross-reference, renders
+ * `AdoptableCandidatesStrip`, Outliner `Pin` & `Visit`, exact `outside_cap` / `next_evict`,
+ * Giang Hồ status badges, and in-place search dimming (`0.45` opacity).
  */
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import type { CharacterView, Command, RelationshipsView, WorldLegendsView } from "@ttd/bridge-types";
+import type {
+  CharacterFinderView, CharacterView, Command, FrontendBlock, RelationshipsView, WorldLegendsView,
+} from "@ttd/bridge-types";
 import { playUiCue } from "../../../audio/ui_cues.js";
 import { fold } from "../../../l10n/text_norm.js";
+import { toggleFrontendPin } from "../../shell/app_shell_helpers.js";
 import { WindowHostFooter } from "../../shell/WindowHostFooterContext.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { loadPortraitManifest } from "../character/portrait_resolver.js";
@@ -18,9 +22,15 @@ import {
   useWindowLocale, useWindowQuery, warmImageUrls, type WindowCommandResult,
 } from "../../components/index.js";
 import { FILIGREE_RULE_STYLE } from "../../components/panel_styles.js";
+import { AdoptableCandidatesStrip } from "./AdoptableCandidatesStrip.js";
+import { MetCard } from "./MetCard.js";
 import { RelationshipsHeader } from "./RelationshipsHeader.js";
 import { TieCard, playTieCommandSuccessSfx, type ExtendedTieRowDto } from "./TieCard.js";
-import { classifyTieGroup, sortTieRows, type TieFilterTabId, type TieSortKey } from "./tie_logic.js";
+import {
+  classifyTieGroup, deriveAdoptableCandidates, deriveMetAcquaintances,
+  matchesMetSearch, matchesTieSearch, resolveNextEvict, sortTieRows,
+  type RelationshipsViewExtras, type TieFilterTabId, type TieSortKey,
+} from "./tie_logic.js";
 
 export const route: WindowRouteMeta = {
   kind: "relationships",
@@ -60,6 +70,7 @@ function RelationshipsPanel({ subject, locked }: WindowRouteProps) {
   const resolvedPersonId = useResolvedSubject("relationships", subject);
   const [filter, setFilter] = useState<TieFilterTabId>("all");
   const [searchText, setSearchText] = useState("");
+  const [dimNonMatches, setDimNonMatches] = useState(true);
   const [sortKey, setSortKey] = useState<TieSortKey>("kind");
   const [compact, setCompact] = useState(false);
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
@@ -71,16 +82,11 @@ function RelationshipsPanel({ subject, locked }: WindowRouteProps) {
   useEffect(() => {
     void loadPortraitManifest().then(() => setManifestReady((v) => v + 1));
     void warmImageUrls([
-      "/assets/icons/ui/badge_cat_duel.png",
-      "/assets/icons/ui/bubble_people.png",
-      "/assets/icons/ui/tie_debt.png",
-      "/assets/icons/ui/tie_feud.png",
-      "/assets/icons/ui/status_star.png",
-      "/assets/icons/ui/win_sect.png",
-      "/assets/icons/ui/win_places.png",
-      "/assets/icons/ui/win_character.png",
-      "/assets/ui/ornaments/seal_jade.png",
-      "/assets/ui/ornaments/seal_vermilion.png",
+      "/assets/icons/ui/badge_cat_duel.png", "/assets/icons/ui/bubble_people.png",
+      "/assets/icons/ui/tie_debt.png", "/assets/icons/ui/tie_feud.png",
+      "/assets/icons/ui/status_star.png", "/assets/icons/ui/win_sect.png",
+      "/assets/icons/ui/win_places.png", "/assets/icons/ui/win_character.png",
+      "/assets/ui/ornaments/seal_jade.png", "/assets/ui/ornaments/seal_vermilion.png",
     ]);
   }, []);
 
@@ -98,6 +104,14 @@ function RelationshipsPanel({ subject, locked }: WindowRouteProps) {
   const query = useWindowQuery<RelationshipsView & { readonly kind: "relationships" }>(
     `relationships:${resolvedPersonId || "player"}`,
     { kind: "relationships", person_id: resolvedPersonId.length > 0 ? resolvedPersonId : null },
+  );
+  const metFinderQuery = useWindowQuery<CharacterFinderView & { readonly kind: "character_finder" }>(
+    "relationships_met_finder",
+    { kind: "character_finder", query: "", realm_filter: null, sect_filter: null, alive_only: true, offset: 0, limit: 40 },
+  );
+  const frontendQuery = useWindowQuery<{ readonly kind: "frontend_state"; readonly frontend: FrontendBlock }>(
+    "relationships_frontend_pins",
+    { kind: "frontend_state" },
   );
   const playerCharQuery = useWindowQuery<CharacterView & { readonly kind: "character_detail" }>(
     "character_detail:rel_player",
@@ -118,12 +132,10 @@ function RelationshipsPanel({ subject, locked }: WindowRouteProps) {
     return map;
   }, [legendsQuery.data?.great_powers]);
 
-  const runTieAction = async (
-    tie: ExtendedTieRowDto,
-    fn: () => Promise<WindowCommandResult>,
-    cmd?: Command,
-  ): Promise<void> => {
-    setBusyTieId(tie.tie_id);
+  const pinnedSet = useMemo(() => new Set(frontendQuery.data?.frontend.outliner_pins ?? []), [frontendQuery.data?.frontend.outliner_pins]);
+
+  const runAction = async (busyId: string, fn: () => Promise<WindowCommandResult>, cmd?: Command): Promise<void> => {
+    setBusyTieId(busyId);
     setCmdStatus(null);
     const res = await fn();
     setBusyTieId(null);
@@ -131,46 +143,85 @@ function RelationshipsPanel({ subject, locked }: WindowRouteProps) {
     if (res.ok) {
       if (cmd === undefined || !playTieCommandSuccessSfx(cmd)) playUiCue("button_click");
       query.refetch();
+      frontendQuery.refetch();
     } else {
       playUiCue("refusal");
     }
   };
 
+  const handleTogglePin = (personId: string): void => {
+    const current = frontendQuery.data?.frontend ?? null;
+    if (current === null) return;
+    const toggled = toggleFrontendPin(current, personId);
+    if (toggled.capped) {
+      setCmdStatus({ ok: false, message: uiText(lang, "Outliner pin limit reached (12 max).", "Đã đạt giới hạn ghim (tối đa 12).", "关注栏已达上限（最多 12 个）。"), errorCode: "pin_cap" });
+      playUiCue("refusal");
+      return;
+    }
+    void runAction(`pin:${personId}`, () => dispatchWindowCommand({ kind: "update_frontend", frontend: toggled.next }));
+  };
+
+  const handleVisit = (placeId: string): void => {
+    void runAction(`visit:${placeId}`, () => dispatchWindowCommand({ kind: "run_turn_verb", verb: { kind: "travel" }, count: 1, target_id: placeId }));
+  };
+
   const data = query.data;
+  const extras = (data ?? {}) as RelationshipsViewExtras;
   const playerId = playerCharQuery.data?.person_id ?? null;
   const isSelfSubject = playerId !== null && data !== null && data.person_id === playerId;
   const headerName = data?.person_name?.trim() || subjectCharQuery.data?.name?.trim() || data?.person_id || "";
   const foldedSearch = fold(searchText);
-  const allTies = data?.ties ?? [];
-  const searchMatched = useMemo(() => {
-    if (foldedSearch.length === 0) return allTies;
-    return allTies.filter((t) => {
-      const sect = t.target_sect_id ? sectNameById.get(t.target_sect_id) ?? "" : "";
-      return fold(`${t.target_name} ${t.label} ${t.category} ${sect}`).includes(foldedSearch);
-    });
-  }, [allTies, foldedSearch, sectNameById]);
+  const allTies = (data?.ties ?? []) as readonly ExtendedTieRowDto[];
+
+  const allMet = useMemo(
+    () => data === null ? [] : deriveMetAcquaintances(extras.met, metFinderQuery.data?.rows ?? [], data.person_id, playerId, allTies),
+    [allTies, data, extras.met, metFinderQuery.data?.rows, playerId],
+  );
+
+  const adoptableCandidates = useMemo(
+    () => deriveAdoptableCandidates(extras, allTies, isSelfSubject),
+    [allTies, extras, isSelfSubject],
+  );
+
+  const nextEvict = useMemo(
+    () => data === null ? null : resolveNextEvict(extras, allTies, data.soft_count, data.soft_cap),
+    [allTies, data, extras],
+  );
+
+  const tieMatches = (t: ExtendedTieRowDto) => matchesTieSearch(t, foldedSearch, t.target_sect_id ? sectNameById.get(t.target_sect_id) ?? "" : "");
+  const metMatches = (m: (typeof allMet)[number]) => matchesMetSearch(m, foldedSearch, m.sect_id ? sectNameById.get(m.sect_id) ?? "" : (m.sect_name ?? ""));
 
   const grouped = useMemo(() => {
     const pinned: ExtendedTieRowDto[] = [];
     const feud: ExtendedTieRowDto[] = [];
     const soft: ExtendedTieRowDto[] = [];
-    for (const tie of searchMatched) {
+    for (const tie of allTies) {
+      if (!dimNonMatches && !tieMatches(tie)) continue;
       const g = classifyTieGroup(tie);
       if (g === "pinned") pinned.push(tie);
       else if (g === "feud") feud.push(tie);
       else soft.push(tie);
     }
+    const metFiltered = dimNonMatches ? allMet : allMet.filter(metMatches);
     return {
       pinned: sortTieRows(pinned, sortKey),
       feud: sortTieRows(feud, sortKey),
       soft: sortTieRows(soft, sortKey),
-      met: [] as ExtendedTieRowDto[],
+      met: metFiltered,
     };
-  }, [searchMatched, sortKey]);
+  }, [allMet, allTies, dimNonMatches, foldedSearch, sectNameById, sortKey]);
 
-  const counts = { all: searchMatched.length, pinned: grouped.pinned.length, feud: grouped.feud.length, soft: grouped.soft.length, met: 0 };
+  const matchedCounts = useMemo(() => {
+    const p = allTies.filter((t) => classifyTieGroup(t) === "pinned" && tieMatches(t)).length;
+    const f = allTies.filter((t) => classifyTieGroup(t) === "feud" && tieMatches(t)).length;
+    const s = allTies.filter((t) => classifyTieGroup(t) === "soft" && tieMatches(t)).length;
+    const m = allMet.filter(metMatches).length;
+    return { all: p + f + s + m, pinned: p, feud: f, soft: s, met: m };
+  }, [allMet, allTies, foldedSearch, sectNameById]);
+
   const visibleSections = filter === "all" ? LEDGER_SECTIONS : LEDGER_SECTIONS.filter((sec) => sec.id === filter);
   const softRoom = data !== null ? Math.max(0, data.soft_cap - data.soft_count) : 0;
+  const totalCount = allTies.length + allMet.length;
 
   const capsSlot = data !== null ? (
     <span>
@@ -188,9 +239,11 @@ function RelationshipsPanel({ subject, locked }: WindowRouteProps) {
     <div ref={rootRef} style={LIST_STACK_STYLE} data-testid="window-relationships">
       <RelationshipsHeader
         lang={lang} headerName={headerName} isSelfSubject={isSelfSubject} capsSlot={capsSlot}
-        softRoom={softRoom} searchText={searchText} onSearchChange={setSearchText}
-        matchedCount={filter === "all" ? counts.all : counts[filter]} totalCount={allTies.length}
-        sortKey={sortKey} onSortChange={setSortKey} activeFilter={filter} onFilterChange={setFilter} counts={counts}
+        softRoom={softRoom} outsideCap={extras.outside_cap ?? 0} nextEvict={nextEvict}
+        searchText={searchText} onSearchChange={setSearchText}
+        dimNonMatches={dimNonMatches} onToggleDimNonMatches={() => setDimNonMatches((prev) => !prev)}
+        matchedCount={filter === "all" ? matchedCounts.all : matchedCounts[filter]} totalCount={totalCount}
+        sortKey={sortKey} onSortChange={setSortKey} activeFilter={filter} onFilterChange={setFilter} counts={matchedCounts}
       />
 
       {cmdStatus !== null && (
@@ -198,16 +251,20 @@ function RelationshipsPanel({ subject, locked }: WindowRouteProps) {
           {cmdStatus.ok ? cmdStatus.message : formatUserCommandError(cmdStatus, lang)}
         </div>
       )}
-      {query.loading && data === null && (
-        <div style={NOTICE_STYLE}>{uiText(lang, "Loading ties...", "Đang tải nhân duyên...", "正在载入羁绊...")}</div>
-      )}
-      {query.error !== null && (
-        <div style={ERROR_NOTICE_STYLE} role="alert">{formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}</div>
-      )}
+      {query.loading && data === null && <div style={NOTICE_STYLE}>{uiText(lang, "Loading ties...", "Đang tải nhân duyên...", "正在载入羁绊...")}</div>}
+      {query.error !== null && <div style={ERROR_NOTICE_STYLE} role="alert">{formatUserCommandError({ ok: false, message: query.error, errorCode: null }, lang)}</div>}
       {data !== null && allTies.length === 0 && (
         <div style={{ fontSize: "var(--ttd-text-compact)", color: "var(--ttd-ink-muted)", fontStyle: "italic", padding: "0 2px" }}>
           {uiText(lang, "You hold no ties yet.", "Bạn chưa có nhân duyên nào.", "你目前尚未结下任何羁绊。")}
         </div>
+      )}
+
+      {data !== null && (
+        <AdoptableCandidatesStrip
+          candidates={adoptableCandidates} compact={compact} lang={lang} busy={locked || busyTieId !== null}
+          dimMode={dimNonMatches} isMatch={(name) => foldedSearch.length === 0 || fold(name).includes(foldedSearch)}
+          onAdopt={(pid) => void runAction(`adopt:${pid}`, () => dispatchWindowCommand({ kind: "adopt_disciple_as_child", person_id: pid }))}
+        />
       )}
 
       {data !== null && visibleSections.map((sec) => {
@@ -217,49 +274,48 @@ function RelationshipsPanel({ subject, locked }: WindowRouteProps) {
         return (
           <section key={sec.id} className="ttd-v1-inset" style={{ padding: "4px 8px 6px", display: "flex", flexDirection: "column", gap: 6 }} data-testid={`ties-section-${sec.id}`}>
             <button
-              type="button"
-              aria-expanded={expanded}
-              onClick={() => {
-                setSectionOpenOverrides((prev) => ({ ...prev, [sec.id]: !expanded }));
-                playUiCue("tab_switch");
-              }}
-              style={{
-                height: 32, display: "flex", alignItems: "center", gap: 7, width: "100%",
-                padding: 0, border: "none", background: "transparent", cursor: "pointer", textAlign: "left",
-              }}
+              type="button" aria-expanded={expanded}
+              onClick={() => { setSectionOpenOverrides((prev) => ({ ...prev, [sec.id]: !expanded })); playUiCue("tab_switch"); }}
+              style={{ height: 32, display: "flex", alignItems: "center", gap: 7, width: "100%", padding: 0, border: "none", background: "transparent", cursor: "pointer", textAlign: "left" }}
             >
               <img src={sec.iconUrl} alt="" aria-hidden="true" width={20} height={20} decoding="sync" style={{ objectFit: "contain", flexShrink: 0 }} />
               <h3 style={SEC_TITLE_STYLE}>{uiText(lang, sec.en, sec.vi, sec.zh)}</h3>
               <span aria-hidden="true" style={{ ...FILIGREE_RULE_STYLE, flex: 1, minWidth: 24, width: "auto" }} />
               <span style={COUNT_PILL_STYLE}>
                 <img src={sec.sealUrl} alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
-                {items.length}
+                {matchedCounts[sec.id]}
               </span>
-              <span aria-hidden="true" style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", width: 12, textAlign: "center" }}>
-                {expanded ? "▾" : "▸"}
-              </span>
+              <span aria-hidden="true" style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", width: 12, textAlign: "center" }}>{expanded ? "▾" : "▸"}</span>
             </button>
 
             {expanded && (
               isEmpty ? (
-                <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontStyle: "italic", padding: "2px 6px" }}>
-                  {uiText(lang, "none", "không có", "无")}
-                </div>
+                <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontStyle: "italic", padding: "2px 6px" }}>{uiText(lang, "none", "không có", "无")}</div>
               ) : (
                 <div style={{ display: "grid", gridTemplateColumns: compact || items.length === 1 ? "1fr" : "repeat(2, minmax(0, 1fr))", gap: 6 }}>
-                  {items.map((tie) => (
-                    <TieCard
-                      key={tie.tie_id} tie={tie}
-                      sectName={tie.target_sect_id ? sectNameById.get(tie.target_sect_id) ?? null : null}
-                      playerId={playerId} isSelfSubject={isSelfSubject}
-                      subjectRealmIndex={subjectCharQuery.data?.realm_index ?? null}
-                      subjectAge={subjectCharQuery.data?.age ?? null}
-                      subjectSectId={subjectCharQuery.data?.sect_id ?? null}
-                      lang={lang} busy={locked || busyTieId !== null}
-                      onVerb={(t, v) => void runTieAction(t, () => dispatchWindowCommand({ kind: "interact_npc", target_id: t.target_id, verb: v, note: null }))}
-                      onCommand={(t, cmd) => void runTieAction(t, () => dispatchWindowCommand(cmd), cmd)}
-                    />
-                  ))}
+                  {sec.id === "met"
+                    ? grouped.met.map((met) => (
+                        <MetCard
+                          key={met.id} met={met} sectName={met.sect_id ? sectNameById.get(met.sect_id) ?? null : null}
+                          pinned={pinnedSet.has(met.id)} dimmed={dimNonMatches && !metMatches(met)}
+                          lang={lang} busy={locked || busyTieId !== null}
+                          onPin={handleTogglePin} onVisit={handleVisit}
+                        />
+                      ))
+                    : (items as readonly ExtendedTieRowDto[]).map((tie) => (
+                        <TieCard
+                          key={tie.tie_id} tie={tie} sectName={tie.target_sect_id ? sectNameById.get(tie.target_sect_id) ?? null : null}
+                          playerId={playerId} isSelfSubject={isSelfSubject}
+                          subjectRealmIndex={subjectCharQuery.data?.realm_index ?? null}
+                          subjectAge={subjectCharQuery.data?.age ?? null}
+                          subjectSectId={subjectCharQuery.data?.sect_id ?? null}
+                          outlinerPinned={pinnedSet.has(tie.target_id)} dimmed={dimNonMatches && !tieMatches(tie)}
+                          lang={lang} busy={locked || busyTieId !== null}
+                          onVerb={(t, v) => void runAction(t.tie_id, () => dispatchWindowCommand({ kind: "interact_npc", target_id: t.target_id, verb: v, note: null }))}
+                          onCommand={(t, cmd) => void runAction(t.tie_id, () => dispatchWindowCommand(cmd), cmd)}
+                          onPin={handleTogglePin} onVisit={handleVisit}
+                        />
+                      ))}
                 </div>
               )
             )}

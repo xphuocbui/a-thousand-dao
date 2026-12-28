@@ -192,7 +192,7 @@ describe("U10.1: Inventory Categories, Paperdoll Slots, Filtering, Sorting & 200
     assert.equal(fold(toNfc("Tru\u0301c C\u01a1 \u0110an")), "truc co dan");
   });
 
-  it("maps paperdoll slots, performs artifact-only comparison, and builds 6 comparison rows", () => {
+  it("maps paperdoll slots, performs artifact-only comparison, and builds real combat comparison rows", () => {
     const eqSword = makeItem({ id: "eq_w", name: "Old Sword", kind: "artifact", equipped: true, equipped_slot: "weapon", grade: 1, rarity: 1, value_lt: 200, stat_labels: ["+10 ATK"] });
     const candSword = makeItem({ id: "cand_w", name: "New Sword", kind: "artifact", equipped: false, template_id: "phi_kiem", grade: 3, rarity: 3, value_lt: 1400, stat_labels: ["+35 ATK", "+12% Crit"] });
     const pill = makeItem({ id: "p_cmp", name: "Pill", kind: "pill", equipped: false });
@@ -210,8 +210,9 @@ describe("U10.1: Inventory Categories, Paperdoll Slots, Filtering, Sorting & 200
     assert.equal(findEquippedArtifactComparison([eqSword, pill], pill, inferPaperdollSlotId), null);
 
     const rows = buildItemComparisonRows(eqSword, candSword, "en");
-    assert.equal(rows.length, 6);
-    assert.deepEqual(rows.map((r) => r.key), ["rarity", "grade", "value", "element", "stats", "control"]);
+    assert.deepEqual(rows.map((r) => r.key), ["atk", "crit", "power", "matched_arts"]);
+    assert.equal(rows[0]?.leftValue, 10);
+    assert.equal(rows[0]?.rightValue, 35);
     assert.equal(describeItemQuickValue(candSword).includes("G3"), true);
   });
 });
@@ -325,7 +326,7 @@ describe("U10.3: ItemCardView, DetailPane, EquipmentStrip SSR & Provenance Lore 
 
   it("renders InventoryEquipmentStrip and InventoryDetailPane with FocusComparison and look-only disabling", () => {
     const eqW = makeItem({ id: "eq1", name: "Jade Sword", equipped: true, equipped_slot: "weapon", grade: 1, rarity: 1, value_lt: 250 });
-    const extraW = makeItem({ id: "eq2", name: "Backup Blade", equipped: true, equipped_slot: "weapon", grade: 2, rarity: 2, value_lt: 500 });
+    const extraW = makeItem({ id: "eq2", name: "Backup Blade", equipped: true, equipped_slot: "unslotted", overflow: true, grade: 2, rarity: 2, value_lt: 500 });
     const candW = makeItem({ id: "c1", name: "Azure Blade", equipped: false, grade: 3, rarity: 3, value_lt: 1100 });
 
     const stripHtml = renderToStaticMarkup(
@@ -341,6 +342,7 @@ describe("U10.3: ItemCardView, DetailPane, EquipmentStrip SSR & Provenance Lore 
     );
     assert.ok(stripHtml.includes("inventory-equipment-strip"));
     assert.ok(stripHtml.includes("equip-overflow-list") && stripHtml.includes("Backup Blade"));
+    assert.ok(stripHtml.includes("equip-unslotted-warning"), "unslotted piece renders cinnabar warning");
     assert.ok(stripHtml.includes("disabled=\"\""), "locked equipment strip disables Unequip");
 
     const detailHtml = renderToStaticMarkup(

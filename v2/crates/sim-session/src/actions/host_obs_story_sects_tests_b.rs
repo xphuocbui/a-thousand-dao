@@ -341,7 +341,18 @@ fn succeed_life_increments_fated_continue_generation() {
             &mut host,
             Command::SucceedLife {
                 heir_id: Some(heir.to_string()),
-            },
+                inherit_abode: None,
+                reattune_abode: None,
+                priority_item_ids: None,
+                extra_perks: None,
+            rebirth_name: None,
+            rebirth_gender: None,
+            rebirth_birth_mode: None,
+            rebirth_origin_id: None,
+            rebirth_custom_talents: None,
+            rebirth_custom_purities: None,
+            rebirth_custom_variants: None,
+},
         );
         assert!(matches!(rep, Reply::ActionAck { .. }), "got {rep:?}");
         assert_eq!(host.session().fated_continue_generation, expected_gen);
@@ -512,6 +523,8 @@ fn quest_action_event_stage_triggers_stamped_pending_event() {
         Command::ResolveEventChoice {
             event_id: ev_id,
             choice_id: "choice_0".to_owned(),
+            use_check_talisman: None,
+            prep_preset: None,
         },
     );
     assert!(matches!(res, Reply::ActionAck { .. }), "got {res:?}");
@@ -532,5 +545,428 @@ fn quest_action_event_stage_triggers_stamped_pending_event() {
             .and_then(Value::as_u64),
         Some(0),
         "unrelated event-stage quest q2 must not advance"
+    );
+}
+
+#[test]
+fn wave27r_travel_talismans_clear_when_untoggled_and_retreat_wake_six_keys() {
+    let gd = load_gd();
+    let (mut host, pid, _) = make_host_with_player(gd, 500.0);
+    // Toggle travel talismans on, then untoggle via empty vec -> must clear stale booleans.
+    host.apply_turn_verb_travel_opts(
+        Some("safest"),
+        Some(&["suc_dia".to_owned(), "an_than".to_owned()]),
+    );
+    let p_on = host.db().people.get(pid).expect("player");
+    assert_eq!(
+        p_on.extras.get("travel_route_posture").and_then(Value::as_str),
+        Some("safest")
+    );
+    assert_eq!(
+        p_on.extras.get("utility_talisman:travel").and_then(Value::as_bool),
+        Some(true)
+    );
+    assert_eq!(
+        p_on.extras.get("utility_talisman:conceal").and_then(Value::as_bool),
+        Some(true)
+    );
+    host.apply_turn_verb_travel_opts(Some("fastest"), Some(&[]));
+    let p_off = host.db().people.get(pid).expect("player");
+    assert!(!p_off.extras.contains_key("utility_talisman:travel"));
+    assert!(!p_off.extras.contains_key("utility_talisman:conceal"));
+
+    // All 6 granular retreat wake keys persist and surface on WorldSummaryView.
+    let rep = send_cmd(
+        &mut host,
+        Command::SetRetreatWakePrefs {
+            wake_on_event: false,
+            wake_on_season_cap: true,
+            max_seasons: 12,
+            wake_quest_deadline: Some(false),
+            wake_heart_demon: Some(false),
+            wake_watched_auction: Some(false),
+            wake_upkeep_shortfall: Some(false),
+            wake_open_secret_realm: Some(false),
+            wake_ripe_herb: Some(true),
+        },
+    );
+    assert!(matches!(rep, Reply::ActionAck { .. }), "got {rep:?}");
+    let ws = host.world_summary();
+    assert!(ws.retreat_wake_on_event, "ripe_herb=true must keep wake_on_event active");
+    assert_eq!(ws.retreat_wake_ripe_herb, Some(true));
+    assert_eq!(ws.retreat_wake_quest_deadline, Some(false));
+    assert_eq!(ws.retreat_wake_heart_demon, Some(false));
+    assert_eq!(ws.retreat_wake_watched_auction, Some(false));
+    assert_eq!(ws.retreat_wake_upkeep_shortfall, Some(false));
+    assert_eq!(ws.retreat_wake_open_secret_realm, Some(false));
+}
+
+#[test]
+fn wave27r_watch_auction_lot_star_and_session_watch_align() {
+    let gd = load_gd();
+    let (mut host, _, _) = make_host_with_player(gd, 500.0);
+    let aid = sim_core::AuctionId::from_u32(1).expect("aid");
+    host.db_mut().auctions.insert(
+        aid,
+        sim_data::AuctionRecord {
+            id: "c1".to_owned(),
+            place_id: "l1".to_owned(),
+            place_name: "Test Hall".to_owned(),
+            status: "announced".to_owned(),
+            year: 1,
+            season: 0,
+            lots: vec![json!({"lot_id": "lot_1", "name": "Jade Sword", "reserve": 100.0})],
+            ..sim_data::AuctionRecord::default()
+        },
+    );
+    // Star lot_1 -> must appear watched in AuctionDetailView without flipping session_watched.
+    let rep = send_cmd(
+        &mut host,
+        Command::AuctionExtraOp {
+            op: "watch_auction".to_owned(),
+            auction_id: "c1".to_owned(),
+            lot_id: Some("lot_1".to_owned()),
+            bid_lt: None,
+            watch: Some(true),
+        },
+    );
+    assert!(matches!(rep, Reply::ActionAck { .. }), "got {rep:?}");
+    let view = match host.dispatch_view(sim_api::ViewReq::AuctionDetail {
+        auction_id: Some("c1".to_owned()),
+    }) {
+        Reply::AuctionDetail(v) => v,
+        other => panic!("expected AuctionDetail, got {other:?}"),
+    };
+    assert!(!view.session_watched);
+    assert!(view.lots[0].watched, "lot_1 must be watched via Array/Object unified store");
+
+    // Watch session (lot_id: None) -> must set session_watched via observer_watch.
+    let rep2 = send_cmd(
+        &mut host,
+        Command::AuctionExtraOp {
+            op: "watch_auction".to_owned(),
+            auction_id: "c1".to_owned(),
+            lot_id: None,
+            bid_lt: None,
+            watch: Some(true),
+        },
+    );
+    assert!(matches!(rep2, Reply::ActionAck { .. }), "got {rep2:?}");
+    let view2 = match host.dispatch_view(sim_api::ViewReq::AuctionDetail {
+        auction_id: Some("c1".to_owned()),
+    }) {
+        Reply::AuctionDetail(v) => v,
+        other => panic!("expected AuctionDetail, got {other:?}"),
+    };
+    assert!(view2.session_watched);
+}
+
+#[test]
+fn wave27r_gp_owner_vs_visitor_pass_and_debug_stage_and_quest_decline() {
+    let gd = load_gd();
+    let (mut host, pid, _) = make_host_with_player(gd, 500.0);
+    host.db_mut().provinces.insert(
+        sim_core::ProvinceId::from_u32(1).expect("v1"),
+        sim_data::ProvinceRecord {
+            id: "v1".to_owned(),
+            name: "Test Province".to_owned(),
+            region_id: "r1".to_owned(),
+            places: vec!["l1".to_owned()],
+            ..sim_data::ProvinceRecord::default()
+        },
+    );
+    // 1) Visitor personal pass toggle on a GP owned by someone else.
+    host.db_mut().great_projects.insert(
+        "l1".to_owned(),
+        sim_data::GreatProjectRecord {
+            id: "l1".to_owned(),
+            place_id: "l1".to_owned(),
+            province_id: "v1".to_owned(),
+            kind: "dan_lo".to_owned(),
+            stage: 2,
+            standing_state: "intact".to_owned(),
+            work_phase: "idle".to_owned(),
+            owner_player_id: Some("p99".to_owned()),
+            ..sim_data::GreatProjectRecord::default()
+        },
+    );
+    // Visitor cannot toggle public_access.
+    let rep_pub = send_cmd(
+        &mut host,
+        Command::GreatProjectAction {
+            project_id: "l1".to_owned(),
+            action: "toggle_public_access:false".to_owned(),
+            amount_lt: 0.0,
+        },
+    );
+    assert!(matches!(rep_pub, Reply::Error { ref error } if error.code == "forbidden"));
+    // Visitor CAN toggle their own personal pass when GP is open (non-private sect/public).
+    if let Some(gp) = host.db_mut().great_projects.get_mut("l1") {
+        gp.owner_player_id = None;
+    }
+    let rep_pass = send_cmd(
+        &mut host,
+        Command::GreatProjectAction {
+            project_id: "l1".to_owned(),
+            action: "toggle_pass:true".to_owned(),
+            amount_lt: 0.0,
+        },
+    );
+    assert!(matches!(rep_pass, Reply::ActionAck { .. }), "got {rep_pass:?}");
+    let pv = match host.dispatch_view(sim_api::ViewReq::ProvinceDetail {
+        province_id: "v1".to_owned(),
+    }) {
+        Reply::ProvinceDetail(v) => v,
+        other => panic!("expected ProvinceDetail, got {other:?}"),
+    };
+    assert!(
+        pv.great_projects
+            .iter()
+            .any(|g| g.place_id == "l1" && g.player_pass_active),
+        "visitor personal pass must reflect player_pass_active == true"
+    );
+
+    // 2) Debug console advance_realm parses stage from args.text.
+    let _ = send_cmd(&mut host, Command::EnableSandboxMode);
+    let rep_gm = send_cmd(
+        &mut host,
+        Command::GodModeOp {
+            op: "advance_realm".to_owned(),
+            target_id: Some(pid.to_string()),
+            secondary_id: None,
+            amount: Some(2.0),
+            text: Some("late".to_owned()),
+            flag: None,
+            params: None,
+        },
+    );
+    assert!(matches!(rep_gm, Reply::ActionAck { .. }), "got {rep_gm:?}");
+    let p_after = host.db().people.get(pid).expect("player");
+    assert_eq!(p_after.realm_index, 2);
+    assert_eq!(p_after.stage, 2);
+
+    // 3) Quests decline filters board_offers and NEVER abandons an active quest.
+    host.db_mut().quest_boards.insert(
+        "l1".to_owned(),
+        sim_data::QuestBoardRecord {
+            place_id: "l1".to_owned(),
+            slots: vec![json!({"id": "offer_42", "title": "Herb Run", "reward_lt": 50.0})],
+            ..sim_data::QuestBoardRecord::default()
+        },
+    );
+    let mut active_fields = sim_core::OrdMap::new();
+    active_fields.insert("id".to_owned(), json!("q_active"));
+    active_fields.insert("player_id".to_owned(), json!(pid.to_string()));
+    active_fields.insert("status".to_owned(), json!("active"));
+    host.db_mut().quests.insert(
+        "q_active".to_owned(),
+        QuestRecord {
+            id: "q_active".to_owned(),
+            fields: active_fields,
+        },
+    );
+    let rep_dec = send_cmd(
+        &mut host,
+        Command::QuestAction {
+            quest_id: "offer_42".to_owned(),
+            action: "decline".to_owned(),
+        },
+    );
+    assert!(matches!(rep_dec, Reply::ActionAck { .. }), "got {rep_dec:?}");
+    let qv = match host.dispatch_view(sim_api::ViewReq::QuestsState) {
+        Reply::QuestsState(v) => v,
+        other => panic!("expected QuestsState, got {other:?}"),
+    };
+    assert!(
+        !qv.board_offers.iter().any(|o| o.offer_id == "offer_42"),
+        "declined offer must be filtered out of QuestsView.board_offers"
+    );
+    let rep_act_dec = send_cmd(
+        &mut host,
+        Command::QuestAction {
+            quest_id: "q_active".to_owned(),
+            action: "decline".to_owned(),
+        },
+    );
+    assert!(
+        matches!(rep_act_dec, Reply::Error { ref error } if error.code == "quest_already_active"),
+        "decline must NEVER abandon an active quest, got {rep_act_dec:?}"
+    );
+    assert_eq!(
+        host.db()
+            .quests
+            .get("q_active")
+            .and_then(|q| q.fields.get("status"))
+            .and_then(Value::as_str),
+        Some("active")
+    );
+}
+
+#[test]
+fn wave27r_succession_reattune_abode_and_rebirth_work_end_to_end() {
+    let gd = load_gd();
+    let (mut host, pid, _) = make_host_with_player(gd, 5_000.0);
+    host.session_mut().playthrough_mode = "continue".to_owned();
+    host.session_mut().karma = 20;
+    if let Some(p) = host.db_mut().people.get_mut(pid) {
+        p.abode_grade = Some(3);
+        p.home_id = Some("l1".to_owned());
+    }
+    if let Some(pl) = host.db_mut().places.get_mut(sim_core::PlaceId::from_u32(1).expect("l1")) {
+        pl.qi = Some(json!({"abode": {"owner": pid.to_string(), "grade": 3, "state": "claimed"}}));
+    }
+    let heir = PersonId::from_u32(90).expect("heir");
+    host.db_mut().upsert_person(
+        heir,
+        PersonRecord {
+            id: heir.to_string(),
+            name: "Heir One".to_owned(),
+            alive: true,
+            age: 20.0,
+            realm_index: 0,
+            parent_id: Some(pid.to_string()),
+            location_id: Some("l1".to_owned()),
+            ..PersonRecord::default()
+        },
+    );
+    let _ = host.db_mut().set_person_alive(pid, false);
+    host.session_mut().life_over = true;
+    host.session_mut().playthrough_status = "succession".to_owned();
+
+    // 1) Re-attune abode on heir succession -> keeps full grade 3 (instead of 2) and burns 200 LT fee.
+    let rep = send_cmd(
+        &mut host,
+        Command::SucceedLife {
+            heir_id: Some(heir.to_string()),
+            inherit_abode: Some(true),
+            reattune_abode: Some(true),
+            priority_item_ids: None,
+            extra_perks: None,
+            rebirth_name: None,
+            rebirth_gender: None,
+            rebirth_birth_mode: None,
+            rebirth_origin_id: None,
+            rebirth_custom_talents: None,
+            rebirth_custom_purities: None,
+            rebirth_custom_variants: None,
+        },
+    );
+    assert!(matches!(rep, Reply::ActionAck { .. }), "got {rep:?}");
+    let hp = host.db().people.get(heir).expect("heir");
+    assert_eq!(hp.abode_grade, Some(3), "reattune_abode must preserve full grade 3");
+    assert_eq!(
+        hp.extras.get("abode_reattuned").and_then(Value::as_bool),
+        Some(true)
+    );
+    assert!(
+        !hp.extras.contains_key("abode_reattune_needed"),
+        "instant re-attunement must clear pending reattune flag"
+    );
+
+    // 2) Die again and test Rebirth with custom talents when heir_id is None!
+    host.session_mut().pending_perk_offer.clear();
+    let _ = host.db_mut().set_person_alive(heir, false);
+    host.session_mut().life_over = true;
+    host.session_mut().playthrough_status = "succession".to_owned();
+    let mut custom_t = std::collections::BTreeMap::new();
+    custom_t.insert("ngo_tinh".to_owned(), 91.0);
+    let rep_rb = send_cmd(
+        &mut host,
+        Command::SucceedLife {
+            heir_id: None,
+            inherit_abode: Some(false),
+            reattune_abode: Some(false),
+            priority_item_ids: None,
+            extra_perks: Some(1),
+            rebirth_name: Some("Phoenix Reborn".to_owned()),
+            rebirth_gender: Some("f".to_owned()),
+            rebirth_birth_mode: Some("tu_dinh".to_owned()),
+            rebirth_origin_id: Some("gia_toc".to_owned()),
+            rebirth_custom_talents: Some(Box::new(custom_t)),
+            rebirth_custom_purities: None,
+            rebirth_custom_variants: None,
+        },
+    );
+    assert!(matches!(rep_rb, Reply::ActionAck { .. }), "got {rep_rb:?}");
+    assert!(!host.session().life_over);
+    assert_eq!(host.session().playthrough_status, "active");
+    let new_pid: PersonId = host.session().player_id.parse().expect("new pid");
+    assert_ne!(new_pid, heir);
+    let rp = host.db().people.get(new_pid).expect("reborn person");
+    assert_eq!(rp.name, "Phoenix Reborn");
+    assert_eq!(rp.birth_mode.as_deref(), Some("tu_dinh"));
+    assert_eq!(rp.origin.as_deref(), Some("gia_toc"));
+    assert_eq!(rp.thien_phu.as_ref().map(|t| t.ngo_tinh), Some(91.0));
+}
+
+#[test]
+fn wave27r_resolve_event_choice_consumes_check_talisman() {
+    let gd = load_gd();
+    let (mut host, pid, _) = make_host_with_player(gd, 500.0);
+    let tid = sim_core::ItemId::from_u32(77).expect("tid");
+    host.db_mut().upsert_item(
+        tid,
+        sim_data::ItemRecord {
+            id: tid.to_string(),
+            owner_id: Some(pid.to_string()),
+            kind: Some("talisman".to_owned()),
+            template_id: Some("an_than".to_owned()),
+            name: Some("Ẩn Thân Phù".to_owned()),
+            qty: Some(2.0),
+            tier: Some(1),
+            ..sim_data::ItemRecord::default()
+        },
+    );
+    let live = sim_story::events::stories::LiveEvent {
+        template_id: "ev_test_check".to_owned(),
+        root_id: pid.to_string(),
+        title: "Hidden Trail".to_owned(),
+        text: "Slip past the patrol.".to_owned(),
+        choices: vec![sim_story::events::stories::EventChoice {
+            id: "choice_0".to_owned(),
+            label: "Sneak past".to_owned(),
+            check: sim_story::events::stories::EventCheck::Stat {
+                stat: "than_hon".to_owned(),
+                difficulty: 50.0,
+                evade: true,
+                evade_kind: "hide".to_owned(),
+            },
+            on_success: sim_story::events::stories::ChoiceOutcome {
+                text: "Slipped away.".to_owned(),
+                effects: Vec::new(),
+            },
+            on_failure: sim_story::events::stories::ChoiceOutcome {
+                text: "Spotted.".to_owned(),
+                effects: Vec::new(),
+            },
+            ..sim_story::events::stories::EventChoice::default()
+        }],
+        ..sim_story::events::stories::LiveEvent::default()
+    };
+    host.session_mut().pending_event = serde_json::to_value(&live).expect("serialize live event");
+    let rep = send_cmd(
+        &mut host,
+        Command::ResolveEventChoice {
+            event_id: "ev_test_check".to_owned(),
+            choice_id: "choice_0".to_owned(),
+            use_check_talisman: Some(true),
+            prep_preset: None,
+        },
+    );
+    assert!(matches!(rep, Reply::ActionAck { .. }), "got {rep:?}");
+    assert_eq!(
+        host.db().items.get(tid).and_then(|it| it.qty),
+        Some(1.0),
+        "use_check_talisman == true must consume 1 check talisman"
+    );
+    assert!(
+        !host
+            .db()
+            .people
+            .get(pid)
+            .expect("player")
+            .extras
+            .contains_key("utility_talisman:event"),
+        "transient utility_talisman:event flag must be cleared after resolution"
     );
 }

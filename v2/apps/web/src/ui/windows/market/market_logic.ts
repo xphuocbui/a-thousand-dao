@@ -176,7 +176,12 @@ export function computeFencePayoutLt(
   return computeMarketFloorQuote(Math.max(appraised, baseVal), fenceRate);
 }
 
-export type MarketBuyRefusalReason = "out_of_stock" | "insufficient_pool" | "insufficient_stones" | null;
+export type MarketBuyRefusalReason =
+  | "out_of_stock"
+  | "insufficient_pool"
+  | "insufficient_stones"
+  | "cargo_full"
+  | null;
 
 export interface MarketDetailBuyEval {
   readonly estPoolUnits: number | null;
@@ -187,14 +192,17 @@ export interface MarketDetailBuyEval {
   readonly deficit: number;
   readonly outOfStock: boolean;
   readonly insufficientPool: boolean;
+  readonly cargoFull: boolean;
+  readonly cargoShortfall: number;
+  readonly afterCarry: number;
   readonly refusalReason: MarketBuyRefusalReason;
   readonly canAfford: boolean;
 }
 
 /**
  * Evaluates purchasability in `MarketDetailPane` using authoritative `maxBuyQty` when
- * supplied so pool-value stock never causes `"Need 0 more"` or blends out-of-stock,
- * insufficient-pool, and insufficient-stones reasons (`RC608-P1-34`, `LP-03` P2).
+ * supplied and enforcing carry-capacity (`afterCarry > cargoCap` -> `"cargo_full"`),
+ * so pool-value stock never causes `"Need 0 more"` or blends refusal reasons (`RC608-P1-34`, `LP-03` P2).
  */
 export function evaluateMarketDetailBuy(
   listing: {
@@ -202,10 +210,12 @@ export function evaluateMarketDetailBuy(
     readonly stock: number;
     readonly priceLt: number;
     readonly maxBuyQty?: number;
+    readonly unitWeight?: number;
   },
   playerBalanceLt: number,
   requestedQty: number,
   poolBalanceLt?: number,
+  cargo?: { readonly carryWeight: number; readonly cargoCap: number; readonly unitWeight?: number },
 ): MarketDetailBuyEval {
   const safeStock = Math.max(0, Number.isFinite(listing.stock) ? listing.stock : 0);
   const estPoolUnits =
@@ -238,13 +248,22 @@ export function evaluateMarketDetailBuy(
   const insufficientPool =
     poolUnitsZero ||
     (typeof poolBalanceLt === "number" && Number.isFinite(poolBalanceLt) && poolBalanceLt + 0.001 < roundedTotal);
+  const unitWt = Math.max(0, cargo?.unitWeight ?? listing.unitWeight ?? 0);
+  const carryNow = Math.max(0, cargo?.carryWeight ?? 0);
+  const capLimit = Math.max(1, cargo?.cargoCap ?? MARKET_CARRY_CAP_WT);
+  const addedWeight = unitWt * effectiveQty;
+  const afterCarry = carryNow + addedWeight;
+  const cargoShortfall = cargo !== undefined && addedWeight > 0 ? Math.max(0, afterCarry - capLimit) : 0;
+  const cargoFull = cargoShortfall > 0;
   const refusalReason: MarketBuyRefusalReason = rawStockZero
     ? "out_of_stock"
     : insufficientPool
       ? "insufficient_pool"
       : deficit > 0.001
         ? "insufficient_stones"
-        : null;
+        : cargoFull
+          ? "cargo_full"
+          : null;
   const canAfford = refusalReason === null;
   return {
     estPoolUnits,
@@ -255,6 +274,9 @@ export function evaluateMarketDetailBuy(
     deficit,
     outOfStock,
     insufficientPool,
+    cargoFull,
+    cargoShortfall,
+    afterCarry,
     refusalReason,
     canAfford,
   };
@@ -356,13 +378,16 @@ export function buildListingItemCard(listing: {
   readonly itemId?: string;
   readonly goodId?: string;
   readonly placeName?: string | null;
+  readonly element?: string | null;
+  readonly setId?: string | null;
+  readonly statLabels?: readonly string[];
 }): ItemCardDto {
   const kind = listing.kind ?? listing.v1Group;
-  const statLabels: string[] = [];
+  const statLabels: string[] = [...(listing.statLabels ?? [])];
   if (listing.source === "showcase") {
-    statLabels.push("Named lot");
+    if (statLabels.length === 0) statLabels.push("Named lot");
     if (listing.placeName) statLabels.push(`Venue: ${listing.placeName}`);
-  } else {
+  } else if (statLabels.length === 0) {
     statLabels.push(listing.maxBuyQty !== undefined ? `Max/trade: ${listing.maxBuyQty}` : `Pool: ${Math.round(listing.stock)} LT`);
   }
   if (listing.v1Group === "cong_phap" || listing.category === "art") {
@@ -374,7 +399,7 @@ export function buildListingItemCard(listing: {
     name: listing.name,
     kind,
     template_id: listing.goodId ?? null,
-    element: null,
+    element: listing.element ?? null,
     grade: Math.max(0, Math.trunc(listing.grade)),
     rarity: Math.max(0, Math.min(5, Math.trunc(listing.rarity))),
     qty: listing.source === "showcase" ? 1 : Math.max(0, Math.floor(listing.maxBuyQty ?? 1)),
@@ -384,12 +409,12 @@ export function buildListingItemCard(listing: {
     bound: false,
     controlled: listing.source === "showcase",
     overflow: false,
-    set_id: null,
+    set_id: listing.setId ?? null,
     stat_labels: statLabels,
     reserved: false,
     consigned: false,
     is_natal: false,
-    is_phu_bao: false,
+    is_phu_bao: kind.toLowerCase().includes("phu_bao"),
     is_non_fungible: listing.source === "showcase",
     fence_eligible: false,
     consign_eligible: listing.source === "showcase",

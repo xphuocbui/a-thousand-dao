@@ -430,6 +430,56 @@ pub fn quest_action_cmd(quest_id: &str, action: &str, ctx: &mut ActionCtx<'_>) -
             return err(&stage_out.reason, humanize_story_error(&stage_out.reason));
         }
     }
+    if action == "decline" {
+        if let Some(q) = ctx.db.quests.get(&quest_id.to_owned()) {
+            let st = q.fields.get("status").and_then(Value::as_str).unwrap_or("");
+            if matches!(st, "active" | "accepted" | "open" | "orphaned") {
+                return err(
+                    "quest_already_active",
+                    "Use abandon to drop an active quest.",
+                );
+            }
+        }
+        if let Some(q) = ctx.db.quests.get_mut(&quest_id.to_owned())
+            && q.fields.get("status").and_then(Value::as_str) == Some("offered")
+        {
+            q.fields
+                .insert("status".to_owned(), Value::String("declined".to_owned()));
+        }
+        for (_, board) in ctx.db.quest_boards.iter_mut() {
+            board.slots.retain(|slot| {
+                slot.get("id")
+                    .or_else(|| slot.get("quest_id"))
+                    .and_then(Value::as_str)
+                    != Some(quest_id)
+            });
+        }
+        if let Some(ledgers) = ctx.db.world.w_world_ledgers.as_mut()
+            && let Some(boards) = ledgers.get_mut("quest_boards").and_then(Value::as_object_mut)
+            && let Some(arr) = boards.get_mut(&place_id).and_then(Value::as_array_mut)
+        {
+            arr.retain(|slot| {
+                slot.get("id")
+                    .or_else(|| slot.get("quest_id"))
+                    .and_then(Value::as_str)
+                    != Some(quest_id)
+            });
+        }
+        if let Some(p) = ctx.db.people.get_mut(pid) {
+            let mut list = p
+                .extras
+                .get("declined_quest_offers")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
+            if !list.iter().any(|v| v.as_str() == Some(quest_id)) {
+                list.push(Value::String(quest_id.to_owned()));
+            }
+            p.extras
+                .insert("declined_quest_offers".to_owned(), Value::Array(list));
+        }
+        return q_ack(ctx.db, "decline", "declined");
+    }
     let qa = match action {
         "accept" => QuestAction::Accept {
             place_id,
@@ -441,7 +491,7 @@ pub fn quest_action_cmd(quest_id: &str, action: &str, ctx: &mut ActionCtx<'_>) -
         "deliver" => QuestAction::Deliver {
             quest_id: quest_id.to_owned(),
         },
-        "abandon" | "drop" | "decline" => QuestAction::Abandon {
+        "abandon" | "drop" => QuestAction::Abandon {
             quest_id: quest_id.to_owned(),
         },
         _ => return err("unknown_quest_action", format!("unknown action '{action}'")),
@@ -681,67 +731,29 @@ pub(crate) fn resolve_duel_prep(
     .filter(has_c)
     .or(p.diagram.as_ref());
     let slot_raw = preset
-        .and_then(|d| {
-            if is_off {
-                d.offense_talisman.as_deref()
-            } else {
-                d.defense_talisman.as_deref()
-            }
-        })
-        .map(str::trim)
-        .filter(|s| !s.is_empty());
-    let tok = p
-        .extras
-        .get("fight_prep")
-        .and_then(|fp| fp.get(leg_k))
-        .and_then(prep_token_str)
-        .or(slot_raw)
-        .or_else(|| p.extras.get(leg_k).and_then(prep_token_str))?;
+        .and_then(|d| if is_off { d.offense_talisman.as_deref() } else { d.defense_talisman.as_deref() })
+        .map(str::trim).filter(|s| !s.is_empty());
+    let tok = p.extras.get("fight_prep").and_then(|fp| fp.get(leg_k)).and_then(prep_token_str)
+        .or(slot_raw).or_else(|| p.extras.get(leg_k).and_then(prep_token_str))?;
     let p_str = p.id.as_str();
     let check = |iid: ItemId, it: &ItemRecord| -> Option<(PrepTalismanUse, ItemId)> {
-        if !is_free_stock(it, p_str)
-            || it.kind.as_deref() != Some("talisman")
-            || it.is_phu_bao == Some(true)
-        {
+        if !is_free_stock(it, p_str) || it.kind.as_deref() != Some("talisman") || it.is_phu_bao == Some(true) {
             return None;
         }
         let tpl = item_template_id(it);
         let tdef = gd.crafting_talismans.talismans.get_by_key(tpl)?;
-        let cat = tdef
-            .fields
-            .get("category")
-            .and_then(DataVal::as_str)
-            .unwrap_or(tdef.category.as_str());
-        let use_k = tdef
-            .fields
-            .get("use")
-            .and_then(DataVal::as_str)
-            .unwrap_or(tdef.use_kind.as_str());
+        let cat = tdef.fields.get("category").and_then(DataVal::as_str).unwrap_or(tdef.category.as_str());
+        let use_k = tdef.fields.get("use").and_then(DataVal::as_str).unwrap_or(tdef.use_kind.as_str());
         let tier = it.tier.or(it.grade).unwrap_or(0);
-        let gate = tdef
-            .fields
-            .get("fight_payload")
-            .and_then(|fp| fp.get("scope_gate"))
-            .and_then(DataVal::as_str)
-            .unwrap_or("");
-        if cat != "fight_prep"
-            || use_k != want_use
-            || tier > p.realm_index
+        let gate = tdef.fields.get("fight_payload").and_then(|fp| fp.get("scope_gate")).and_then(DataVal::as_str).unwrap_or("");
+        if cat != "fight_prep" || use_k != want_use || tier > p.realm_index
             || ((tpl == "huyen_thuan_phu" || gate == "has_slotted_shield_ward") && !has_ward)
         {
             return None;
         }
-        Some((
-            PrepTalismanUse {
-                template: tpl.to_owned(),
-                tier: tier as i32,
-            },
-            iid,
-        ))
+        Some((PrepTalismanUse { template: tpl.to_owned(), tier: tier as i32 }, iid))
     };
-    if let Some(iid) = parse_item_id(tok)
-        && let Some(it) = db.items.get(iid)
-    {
+    if let Some(iid) = parse_item_id(tok) && let Some(it) = db.items.get(iid) {
         return check(iid, it);
     }
     let mut best: Option<(i64, String, PrepTalismanUse, ItemId)> = None;
@@ -751,10 +763,7 @@ pub(crate) fn resolve_duel_prep(
             && let Some((u, id)) = check(iid, it)
         {
             let t = i64::from(u.tier);
-            if best
-                .as_ref()
-                .is_none_or(|(bt, bid, _, _)| t > *bt || (t == *bt && it.id < *bid))
-            {
+            if best.as_ref().is_none_or(|(bt, bid, _, _)| t > *bt || (t == *bt && it.id < *bid)) {
                 best = Some((t, it.id.clone(), u, id));
             }
         }

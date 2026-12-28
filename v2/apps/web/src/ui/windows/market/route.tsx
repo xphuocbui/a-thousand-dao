@@ -17,14 +17,12 @@ import type {
   SectView,
 } from "@ttd/bridge-types";
 import { playGameSfx, playUiCue } from "../../../audio/ui_cues.js";
-import { fold } from "../../../l10n/text_norm.js";
 import type { WindowRouteMeta, WindowRouteProps } from "../../shell/window_registry.js";
 import { useWindowDynamicTitle } from "../../shell/WindowHostFooterContext.js";
 import {
   ERROR_NOTICE_STYLE,
   NOTICE_STYLE,
   dispatchWindowCommand,
-  fetchWindowView,
   formatUserCommandError,
   humanizeSlug,
   useResolvedSection,
@@ -38,15 +36,27 @@ import {
   buildListingItemCard, buildMarketListings, computeArbitrageSummary,
   computeCargoCapacity, computeCarryWeight, executeSurplusBatchSell,
   extractMarketSectId, formatMarketTitle, isMarketShadowDeskActive,
-  isShowcaseLotBuyableHere, matchesMarketBuyCategory, matchesMarketSellCategory,
-  orderListingsByCategory, resolveMarketClassId, sortDefaultMarketListings, trMarket,
+  isShowcaseLotBuyableHere, resolveMarketClassId, trMarket,
   type ExtendedMarketItemDto, type MarketCategoryFilter, type MarketListing,
   type MarketSortMode, type MarketStoneFormat, type MarketTabId,
 } from "./market_helpers.js";
+import {
+  MARKET_BASE_TABS,
+  buildMarketTabDescriptors,
+  filterAndOrderMarketListings,
+  useMarketCategoryCounts,
+  useMarketExtraInventory,
+} from "./market_hooks.js";
+import {
+  buildCollectClaimBoxCommand,
+  resolveMarketDisruptions,
+  type ExtendedMarketView,
+} from "./market_parity_helpers.js";
+import { MarketClaimBoxInset } from "./MarketClaimBoxInset.js";
 import { MarketDetailPane } from "./MarketDetailPane.js";
-import { MarketFilterChrome, type MarketTabDescriptor } from "./MarketFilterChrome.js";
+import { MarketFilterChrome } from "./MarketFilterChrome.js";
 import { MarketHeaderBar } from "./MarketHeaderBar.js";
-import { MARKET_CATEGORY_PILLS, MarketListPane } from "./MarketListPane.js";
+import { MarketListPane } from "./MarketListPane.js";
 import { MarketAuctionsTab, MarketPavilionTab } from "./MarketNetworkTabs.js";
 import { MarketSellTab } from "./MarketSellTab.js";
 import { MarketShadowDeskTab } from "./MarketShadowDeskTab.js";
@@ -57,20 +67,6 @@ export const route: WindowRouteMeta = {
   hotkey: "m",
   titleKey: "ui.market.title",
 };
-
-const BASE_TABS: ReadonlyArray<{
-  readonly id: MarketTabId;
-  readonly en: string;
-  readonly vi: string;
-  readonly zh: string;
-  readonly icon: string;
-}> = [
-  { id: "buy", en: "Buy", vi: "Mua", zh: "购买", icon: "/assets/icons/ui/bubble_market.png" },
-  { id: "sell", en: "Sell", vi: "Bán", zh: "出售", icon: "/assets/icons/hud/res_linh_thach.png" },
-  { id: "pavilion", en: "Pavilion", vi: "Bảo các", zh: "宝阁", icon: "/assets/icons/ui/win_provinces.png" },
-  { id: "auctions", en: "Auctions", vi: "Đấu giá", zh: "拍卖", icon: "/assets/icons/ui/medallion_auction_bell.png" },
-  { id: "shadow_desk", en: "Shadow", vi: "Chợ Đen", zh: "黑市", icon: "/assets/icons/symbols/elem_am.png" },
-];
 
 function MarketPanel({ subject, section, locked }: WindowRouteProps) {
   const lang = useWindowLocale();
@@ -85,10 +81,9 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
   const [sortMode, setSortMode] = useState<MarketSortMode>("default");
   const [stoneFormat, setStoneFormat] = useState<MarketStoneFormat>("plain");
   const [selectedListingId, setSelectedListingId] = useState<string | null>(null);
+  const [claimBoxOpen, setClaimBoxOpen] = useState(false);
   const [cmdStatus, setCmdStatus] = useState<WindowCommandResult | null>(null);
   const [busyCmd, setBusyCmd] = useState(false);
-  const [extraInvItems, setExtraInvItems] = useState<readonly ExtendedMarketItemDto[]>([]);
-  const [invPageError, setInvPageError] = useState<string | null>(null);
 
   const effectiveMarketId = selectedMarketId || resolvedMarketId;
 
@@ -124,18 +119,9 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
     `market_detail:${effectiveMarketId || "default"}`,
     { kind: "market_detail", market_id: effectiveMarketId.length > 0 ? effectiveMarketId : null },
   );
-  const economyQuery = useWindowQuery<EconomyDetailView & { readonly kind: "economy_detail" }>(
-    "economy_detail:market_panel",
-    { kind: "economy_detail" },
-  );
-  const invQuery = useWindowQuery<InventoryView & { readonly kind: "inventory" }>(
-    "inventory:market_sell",
-    { kind: "inventory", filter: null, category: null, offset: 0, limit: 500 },
-  );
-  const playerQuery = useWindowQuery<CharacterView & { readonly kind: "character_detail" }>(
-    "character_detail:market_player",
-    { kind: "character_detail", person_id: null },
-  );
+  const economyQuery = useWindowQuery<EconomyDetailView & { readonly kind: "economy_detail" }>("economy_detail:market_panel", { kind: "economy_detail" });
+  const invQuery = useWindowQuery<InventoryView & { readonly kind: "inventory" }>("inventory:market_sell", { kind: "inventory", filter: null, category: null, offset: 0, limit: 500 });
+  const playerQuery = useWindowQuery<CharacterView & { readonly kind: "character_detail" }>("character_detail:market_player", { kind: "character_detail", person_id: null });
   const playerLocationId = playerQuery.data?.location_id ?? null;
   const placeQuery = useWindowQuery<PlaceDetailView & { readonly kind: "place_detail" }>(
     `place_detail:mkt:${playerLocationId ?? "none"}`,
@@ -148,39 +134,11 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
     playerLocationId !== null && playerLocationId.length > 0 && placeQuery.data?.has_market === true,
   );
 
-  // Paginate inventory past 500 items so Sell / Shadow Desk never truncate large satchels.
-  useEffect(() => {
-    const total = invQuery.data?.total ?? 0;
-    if (total <= 500) {
-      setExtraInvItems([]);
-      setInvPageError(null);
-      return undefined;
-    }
-    let cancelled = false;
-    setInvPageError(null);
-    const offsets: number[] = [];
-    for (let off = 500; off < total; off += 500) offsets.push(off);
-    void Promise.all(
-      offsets.map((offset) =>
-        fetchWindowView<InventoryView & { readonly kind: "inventory" }>({
-          kind: "inventory",
-          filter: null,
-          category: null,
-          offset,
-          limit: 500,
-        })
-          .then((r) => ({ items: r.items as readonly ExtendedMarketItemDto[], err: null as string | null }))
-          .catch((e: unknown) => ({ items: [] as readonly ExtendedMarketItemDto[], err: e instanceof Error ? e.message : String(e) })),
-      ),
-    ).then((chunks) => {
-      if (cancelled) return;
-      setExtraInvItems(chunks.flatMap((c) => c.items));
-      setInvPageError(chunks.find((c) => c.err !== null)?.err ?? null);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [invQuery.data?.total, invQuery.data?.items.length, revision]);
+  const { extraInvItems, invPageError } = useMarketExtraInventory(
+    invQuery.data?.total ?? 0,
+    invQuery.data?.items.length ?? 0,
+    revision,
+  );
 
   const data = query.data;
   const ownerSectId = data !== null ? extractMarketSectId(data.market_id) : null;
@@ -192,7 +150,7 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
 
   const hasShadowDesk = isMarketShadowDeskActive(data);
   const shadowFenceRate = data !== null ? data.shadow_fence_mult : 0;
-  const visibleTabs = hasShadowDesk ? BASE_TABS : BASE_TABS.filter((t) => t.id !== "shadow_desk");
+  const visibleTabs = hasShadowDesk ? MARKET_BASE_TABS : MARKET_BASE_TABS.filter((t) => t.id !== "shadow_desk");
   const effectiveTab: MarketTabId = !hasShadowDesk && activeTab === "shadow_desk" ? "buy" : activeTab;
 
   const runAction = async (fn: () => Promise<WindowCommandResult>): Promise<boolean> => {
@@ -234,24 +192,10 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
     return minT === maxT ? ` (T${minT})` : ` (T${minT}–T${maxT})`;
   }, [allListings]);
 
-  const filteredListings = useMemo(() => {
-    const out = allListings.filter((item) => {
-      if (!matchesMarketBuyCategory(item, catFilter)) return false;
-      if (foldedSearch.length > 0) {
-        const hay = fold(`${item.name} ${item.subtitle} ${item.goodId ?? ""} ${item.classId ?? ""}`);
-        if (!hay.includes(foldedSearch)) return false;
-      }
-      return true;
-    });
-    if (sortMode === "price_asc") out.sort((a, b) => a.priceLt - b.priceLt);
-    else if (sortMode === "price_desc") out.sort((a, b) => b.priceLt - a.priceLt);
-    else if (sortMode === "delta_desc") out.sort((a, b) => b.priceIndex - a.priceIndex);
-    else if (sortMode === "default") out.sort(sortDefaultMarketListings);
-    else if (sortMode === "stock_desc") out.sort((a, b) => b.stock - a.stock);
-    return out;
-  }, [allListings, catFilter, foldedSearch, sortMode]);
-
-  const orderedListings = useMemo(() => orderListingsByCategory(filteredListings), [filteredListings]);
+  const orderedListings = useMemo(
+    () => filterAndOrderMarketListings(allListings, catFilter, foldedSearch, sortMode),
+    [allListings, catFilter, foldedSearch, sortMode],
+  );
   const activeListing: MarketListing | null =
     orderedListings.find((l) => l.id === selectedListingId) ?? orderedListings[0] ?? null;
   const activeItemCard = useMemo(
@@ -262,6 +206,15 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
   const allInvItems = useMemo<readonly ExtendedMarketItemDto[]>(
     () => [...((invQuery.data?.items ?? []) as readonly ExtendedMarketItemDto[]), ...extraInvItems],
     [extraInvItems, invQuery.data?.items],
+  );
+  const equippedInvItems = useMemo(() => allInvItems.filter((it) => it.equipped), [allInvItems]);
+  const playerRoots = useMemo<readonly string[]>(() => {
+    const raw = (playerQuery.data as (CharacterView & { readonly spiritual_roots?: readonly string[]; readonly root_elements?: readonly string[] }) | null);
+    return raw?.root_elements ?? raw?.spiritual_roots ?? [];
+  }, [playerQuery.data]);
+  const disruptions = useMemo(
+    () => resolveMarketDisruptions(data as ExtendedMarketView | null),
+    [data],
   );
   const arbitrage = useMemo(() => computeArbitrageSummary(spreads), [spreads]);
   const cargoVerified =
@@ -301,60 +254,24 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
       : null;
   useWindowDynamicTitle("market", dynamicTitle);
 
-  const { presentCategories, categoryCounts } = useMemo(() => {
-    const set = new Set<MarketCategoryFilter>(["all"]);
-    const counts = new Map<MarketCategoryFilter, number>();
-    if (effectiveTab === "sell") {
-      const sellable = allInvItems.filter((it) => it.planted !== true);
-      counts.set("all", sellable.length);
-      for (const pill of MARKET_CATEGORY_PILLS) {
-        if (pill.id === "all") continue;
-        const c = sellable.filter((it) => matchesMarketSellCategory(it, pill.id)).length;
-        if (c > 0) {
-          set.add(pill.id);
-          counts.set(pill.id, c);
-        }
-      }
-    } else {
-      counts.set("all", allListings.length);
-      for (const pill of MARKET_CATEGORY_PILLS) {
-        if (pill.id === "all") continue;
-        const c = allListings.filter((item) => matchesMarketBuyCategory(item, pill.id)).length;
-        if (c > 0) {
-          set.add(pill.id);
-          counts.set(pill.id, c);
-        }
-      }
-    }
-    return { presentCategories: set, categoryCounts: counts };
-  }, [allInvItems, allListings, effectiveTab]);
+  const { presentCategories, categoryCounts } = useMarketCategoryCounts(
+    effectiveTab,
+    allListings,
+    allInvItems,
+  );
 
-  const tabDescriptors = useMemo<readonly MarketTabDescriptor[]>(() => {
-    const openAuction = data?.auctions.some((a) => a.status.toLowerCase() === "open") ?? false;
-    return visibleTabs.map((t) => {
-      const tabCount =
-        t.id === "buy"
-          ? allListings.length
-          : t.id === "sell"
-            ? allInvItems.length
-            : t.id === "pavilion"
-              ? (data?.showcase_lots.length ?? 0)
-              : t.id === "auctions"
-                ? (data?.auctions.length ?? 0)
-                : null;
-      const base = trMarket(lang, t.en, t.vi, t.zh);
-      const countText = tabCount !== null ? ` (${tabCount})` : "";
-      const auctionTag =
-        t.id === "auctions" && openAuction
-          ? ` · ${trMarket(lang, "Open", "Mở", "开拍")}`
-          : "";
-      return {
-        id: t.id,
-        label: `${base}${countText}${auctionTag}`,
-        icon: t.icon,
-      };
-    });
-  }, [allInvItems.length, allListings.length, data?.auctions, data?.showcase_lots.length, lang, visibleTabs]);
+  const tabDescriptors = useMemo(
+    () =>
+      buildMarketTabDescriptors({
+        visibleTabs,
+        buyCount: allListings.length,
+        sellCount: allInvItems.length,
+        pavilionCount: data?.showcase_lots.length ?? 0,
+        auctions: data?.auctions ?? [],
+        lang,
+      }),
+    [allInvItems.length, allListings.length, data?.auctions, data?.showcase_lots.length, lang, visibleTabs],
+  );
 
   const handleSellSurplusBatch = async (
     batch: ReadonlyArray<{ readonly itemId: string; readonly qty: number; readonly itemLabel: string }>,
@@ -450,11 +367,32 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
             stoneFormat={stoneFormat}
             onToggleStoneFormat={() => setStoneFormat((prev) => (prev === "plain" ? "graded" : "plain"))}
             claimBoxCount={data.claim_box_count ?? 0}
+            claimBoxOpen={claimBoxOpen}
             canClaimHere={isExactPlace}
+            onToggleClaimBox={() => setClaimBoxOpen((v) => !v)}
             onClaimBox={() => void runAction(() => dispatchWindowCommand({ kind: "collect_claim_box", auction_id: null }))}
             busyCmd={disabledAll}
             lang={lang}
           />
+
+          {claimBoxOpen && (
+            <MarketClaimBoxInset
+              placeName={marketTitle}
+              claimBoxCount={data.claim_box_count ?? 0}
+              claimBoxItems={(data as ExtendedMarketView).claim_box_items ?? []}
+              carryWeight={carryWeight}
+              cargoCap={cargoCap}
+              canClaimHere={isExactPlace}
+              busy={disabledAll}
+              lang={lang}
+              onCollectAllFitting={(fittingIds) => void runAction(() => dispatchWindowCommand(buildCollectClaimBoxCommand(null, fittingIds)))}
+              onCollectSingle={(item) => {
+                const cid = item.id ?? item.item_id ?? "";
+                if (cid.length > 0) void runAction(() => dispatchWindowCommand(buildCollectClaimBoxCommand(item.auction_id ?? null, [cid])));
+              }}
+              onClose={() => setClaimBoxOpen(false)}
+            />
+          )}
 
           <MarketFilterChrome
             tabs={tabDescriptors}
@@ -494,6 +432,10 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
                 onSelect={setSelectedListingId}
                 playerBalanceLt={data.player_balance_lt}
                 stoneFormat={stoneFormat}
+                equippedItems={equippedInvItems}
+                playerRoots={playerRoots}
+                placeKind={placeQuery.data?.place_kind ?? null}
+                disruptions={disruptions}
                 spreadsCount={spreads.length}
                 readyRoutes={arbitrage.readyRoutes}
                 blockedRoutes={arbitrage.blockedRoutes}
@@ -502,6 +444,8 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
               <MarketDetailPane
                 listing={activeListing}
                 itemCard={activeItemCard}
+                equippedItems={equippedInvItems}
+                playerRoots={playerRoots}
                 placeKind={placeQuery.data?.place_kind ?? null}
                 playerBalanceLt={data.player_balance_lt}
                 poolBalanceLt={data.pool_balance_lt}
@@ -543,6 +487,9 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
             <MarketPavilionTab
               data={data}
               spreads={spreads}
+              equippedItems={equippedInvItems}
+              carryWeight={carryWeight}
+              cargoCap={cargoCap}
               busyCmd={disabledAll}
               isAtMarketHere={isAtMarketHere}
               isExactPlace={isExactPlace}
@@ -560,6 +507,9 @@ function MarketPanel({ subject, section, locked }: WindowRouteProps) {
           {effectiveTab === "auctions" && (
             <MarketAuctionsTab
               data={data}
+              inventoryItems={allInvItems}
+              carryWeight={carryWeight}
+              cargoCap={cargoCap}
               busyCmd={disabledAll}
               isAtMarketHere={isAtMarketHere}
               isExactPlace={isExactPlace}

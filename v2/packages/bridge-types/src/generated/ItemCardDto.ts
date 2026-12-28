@@ -131,4 +131,96 @@ tier?: number | null,
 /**
  * True when this item is a combat belt pill (`IC-W16-M1-03`).
  */
-is_combat_pill: boolean, };
+is_combat_pill: boolean, 
+/**
+ * Item base/compiled attack stat when applicable.
+ */
+attack?: number | null, 
+/**
+ * Item base/compiled defense stat when applicable.
+ */
+defense?: number | null, 
+/**
+ * Item cargo weight per unit.
+ */
+weight?: number | null, 
+/**
+ * True when this item is a unique artifact/relic.
+ */
+unique?: boolean | null, 
+/**
+ * True when this manual, blueprint, recipe, diagram, or pattern is already known by the player.
+ */
+known?: boolean | null, 
+/**
+ * Total layers on a technique manual when applicable.
+ */
+layers?: number | null, 
+/**
+ * Provenance / origin source string when known.
+ */
+provenance?: string | null, 
+/**
+ * Authored lore prose for the item when available.
+ */
+lore?: string | null, 
+/**
+ * Accumulated natal nurturing seasons when `is_natal` is true.
+ */
+natal_seasons?: number | null, 
+/**
+ * Active natal bonus percentage when `is_natal` is true.
+ */
+natal_bonus_pct?: number | null, 
+/**
+ * True when natal nurturing is currently paused on this artifact.
+ */
+natal_paused?: boolean | null, 
+/**
+ * True when reserved specifically by an active Phu Bao sealing job.
+ */
+reserved_sealing?: boolean | null, 
+/**
+ * Display name of the auction venue place when consigned.
+ */
+consigned_place_name?: string | null, 
+/**
+ * Resale / NPC value cap ratio when capped (e.g. spent Phu Bao or market-bought items).
+ */
+npc_cap_ratio?: number | null, 
+/**
+ * Owning sect ID tag for stolen/sect-claimed contraband items.
+ */
+sect_owner_id?: string | null, 
+/**
+ * Primary contraband tag string when flagged hot/contraband.
+ */
+contraband_tag?: string | null, 
+/**
+ * True when this manual/item is forbidden to sell or trade outside its sect.
+ */
+is_forbidden_outside?: boolean | null, 
+/**
+ * Full untruncated localized modifier lines from item defs/affixes.
+ */
+modifiers?: Array<string> | null, 
+/**
+ * Granted combat arts, wards, and reserve arts display strings.
+ */
+granted?: Array<string> | null, 
+/**
+ * Bound combat/item effect summaries from item definitions.
+ */
+effects?: Array<string> | null, 
+/**
+ * Base catalog value of a material or herb before age/rarity scaling.
+ */
+base_value?: number | null, 
+/**
+ * Age-scaled spirit herb value when `kind == "herb"`.
+ */
+herb_value?: number | null, 
+/**
+ * Material/resource subtype slug (e.g. `"ore"`, `"wood"`, `"beast_core"`, `"herb"`).
+ */
+resource_kind?: string | null, };

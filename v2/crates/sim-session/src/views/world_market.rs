@@ -15,7 +15,9 @@ use sim_world::economy::pavilion::showcase_owner;
 use sim_world::economy::world_economy::market_of_region;
 
 use self::world_market_shadow::{
-    MarketBuyQuoteCtx, is_unbuyable_pool_good, quote_market_buy_unit_lt, resolve_shadow_desk,
+    MarketBuyQuoteCtx, collect_claim_box_items, count_player_consignments,
+    extract_market_disruptions, extract_showcase_item_meta, is_unbuyable_pool_good,
+    quote_market_buy_unit_lt, resolve_shadow_desk,
 };
 use super::super::{
     is_item_not_lost_or_destroyed, len_u32, place_name, resolve_person_id, sect_name,
@@ -182,18 +184,14 @@ pub fn build_market_detail_for_locale(
         (cargo_weight(db, pid) as f64, cargo_capacity(db, pid) as f64)
     });
 
-    // IC-W16-M3-INT-04 & RC16-5C-09: delegate claim-box counting to `is_item_claimable_at`.
     let claim_place = active_place_id.unwrap_or("");
-    let claim_box_count = player_rec.map_or(0, |p| {
-        len_u32(
-            db.items
-                .iter()
-                .filter(|(_, it)| {
-                    crate::actions::economy::is_item_claimable_at(it, &p.id, claim_place)
-                })
-                .count(),
-        )
-    });
+    let claim_box_items = player_rec
+        .map(|p| collect_claim_box_items(db, &p.id, claim_place))
+        .unwrap_or_default();
+    let claim_box_count = len_u32(claim_box_items.len());
+    let (chronic_shortage, war_severed_links) = extract_market_disruptions(mk_rec, &prices);
+    let (consign_count, consign_max_lots) =
+        count_player_consignments(db, player_rec.map_or("", |p| p.id.as_str()), gd);
 
     let (has_shadow_desk, shadow_fence_mult, shadow_lots) =
         resolve_shadow_desk(mk_rec, active_place_id, db, gd);
@@ -221,6 +219,11 @@ pub fn build_market_detail_for_locale(
         shadow_fence_mult,
         shadow_lots,
         is_exact_place,
+        claim_box_items,
+        chronic_shortage,
+        war_severed_links,
+        consign_count,
+        consign_max_lots,
     }
 }
 
@@ -337,6 +340,7 @@ fn collect_market_prices(
                 stock,
                 max_buy_qty: units_from_lt(stock, base_lt),
                 base_value_lt: base_lt,
+                chronic_shortage: p_lt >= 1.5 && stock <= 0.0,
             });
         }
         return prices;
@@ -404,6 +408,7 @@ fn collect_market_prices(
                         stock: avail_lt,
                         max_buy_qty: units_from_lt(avail_lt, base_lt),
                         base_value_lt: base_lt,
+                        chronic_shortage: p_idx >= 1.5 && avail_lt <= 0.0,
                     });
                 }
             } else {
@@ -432,6 +437,7 @@ fn collect_market_prices(
                     stock: live_class_stock,
                     max_buy_qty: units_from_lt(live_class_stock, base_lt),
                     base_value_lt: base_lt,
+                    chronic_shortage: p_idx >= 1.5 && live_class_stock <= 0.0,
                 });
             }
         }
@@ -561,6 +567,7 @@ fn collect_showcase_lots(
             let name = resolve_showcase_lot_name(it, &kind, gd, locale);
             let grade = it.grade.or(it.tier).unwrap_or(1).max(0) as i32;
             let price_lt = showcase_buy_price(it) as f64;
+            let (rarity, element, affixes, granted_arts, set_id) = extract_showcase_item_meta(it);
             lots.push(MarketShowcaseLotDto {
                 item_id: it.id.clone(),
                 name,
@@ -569,6 +576,11 @@ fn collect_showcase_lots(
                 price_lt,
                 place_id: Some(host_place.clone()),
                 place_name: host_name.clone(),
+                rarity,
+                element,
+                affixes,
+                granted_arts,
+                set_id,
             });
             if lots.len() >= 32 {
                 break;
@@ -713,31 +725,19 @@ fn localized_glossary_name(data: &GameData, gid: &str, locale: &str) -> Option<S
     Some(s.clone())
 }
 
-pub(crate) fn lookup_good_meta(
-    gid: &str,
-    cid: &str,
-    gd: Option<&GameData>,
-    locale: &str,
-) -> (f64, String) {
+pub(crate) fn lookup_good_meta(gid: &str, cid: &str, gd: Option<&GameData>, locale: &str) -> (f64, String) {
     if let Some(data) = gd {
         if let Some(h) = data.items_herbs.herbs.get_by_key(gid) {
-            let name = localized_glossary_name(data, gid, locale).unwrap_or_else(|| h.name.clone());
-            return (h.base_value.max(1.0), name);
+            return (h.base_value.max(1.0), localized_glossary_name(data, gid, locale).unwrap_or_else(|| h.name.clone()));
         }
         if let Some(m) = data.items_materials.get_by_key(gid) {
-            let name = localized_glossary_name(data, gid, locale).unwrap_or_else(|| m.name.clone());
-            return (m.base_value.max(1.0), name);
+            return (m.base_value.max(1.0), localized_glossary_name(data, gid, locale).unwrap_or_else(|| m.name.clone()));
         }
         if let Some(r) = data.items_recipes.recipes.get_by_key(gid) {
-            let name = localized_glossary_name(data, gid, locale).unwrap_or_else(|| r.name.clone());
-            return (r.price.max(1.0), name);
+            return (r.price.max(1.0), localized_glossary_name(data, gid, locale).unwrap_or_else(|| r.name.clone()));
         }
         if let Some(t) = data.crafting_talismans.talismans.get_by_key(gid) {
-            let bv = t
-                .fields
-                .get("base_value")
-                .and_then(DataVal::as_f64)
-                .unwrap_or(10.0);
+            let bv = t.fields.get("base_value").and_then(DataVal::as_f64).unwrap_or(10.0);
             let name = if locale.starts_with("vi") || t.name_en.is_empty() {
                 t.name.clone()
             } else {
@@ -745,28 +745,11 @@ pub(crate) fn lookup_good_meta(
             };
             return (bv.max(1.0), name);
         }
-        if let Some(base) = data
-            .items_artifacts
-            .bases
-            .iter()
-            .find(|b| b.get("id").and_then(DataVal::as_str) == Some(gid))
-        {
-            let bv = base
-                .get("base_value")
-                .or_else(|| base.get("value"))
-                .and_then(DataVal::as_f64)
-                .unwrap_or(100.0);
-            let fallback = base
-                .get("name")
-                .and_then(DataVal::as_str)
-                .unwrap_or(gid)
-                .to_owned();
-            let name = localized_glossary_name(data, gid, locale).unwrap_or(fallback);
-            return (bv.max(1.0), name);
+        if let Some(base) = data.items_artifacts.bases.iter().find(|b| b.get("id").and_then(DataVal::as_str) == Some(gid)) {
+            let bv = base.get("base_value").or_else(|| base.get("value")).and_then(DataVal::as_f64).unwrap_or(100.0);
+            let fb = base.get("name").and_then(DataVal::as_str).unwrap_or(gid).to_owned();
+            return (bv.max(1.0), localized_glossary_name(data, gid, locale).unwrap_or(fb));
         }
     }
-    (
-        market_class_base_value(cid),
-        market_class_label(gid, locale),
-    )
+    (market_class_base_value(cid), market_class_label(gid, locale))
 }

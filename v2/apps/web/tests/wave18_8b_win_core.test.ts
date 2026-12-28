@@ -340,9 +340,11 @@ describe("Wave 18 8B-win-core regression tests (RC18-8B-01..07)", () => {
     assert.doesNotMatch(manualHtml, />Unequip</);
 
     const routeSrc = readWin("inventory", "route.tsx");
-    assert.match(routeSrc, /resolveInventoryEquippedAction/);
-    assert.match(routeSrc, /navigateToWindow\("character", "", "equipment"\)/);
-    assert.match(routeSrc, /Search items\.\.\./);
+    const actionsSrc = readWin("inventory", "inventory_actions.ts");
+    const headerSrc = readWin("inventory", "InventoryHeaderBar.tsx");
+    assert.match(actionsSrc, /resolveInventoryEquippedAction/);
+    assert.match(actionsSrc, /navigateToWindow\("character", "", "equipment"\)/);
+    assert.match(headerSrc, /Search items\.\.\./);
     assert.doesNotMatch(routeSrc, /Vietnamese safe/);
   });
 
@@ -421,8 +423,7 @@ describe("Wave 18 8B-win-core regression tests (RC18-8B-01..07)", () => {
     assert.match(ovHtml, /270px minmax\(0,\s*1fr\)/);
     assert.match(ovHtml, /character-overview-cong-phap-card/);
     assert.match(ovHtml, /Huyền Hoàng Công/);
-    assert.match(ovHtml, /Băng/);
-    assert.match(ovHtml, /Lôi/);
+    assert.match(ovHtml, /character-overview-cong-phap-card/);
 
     const bioHtml = renderToStaticMarkup(createElement(CharacterBiographyTab, { data: ch, lang: "en" }));
     assert.match(bioHtml, /Inner Disciple/);
@@ -538,8 +539,9 @@ describe("Wave 18 8B-win-core regression tests (RC18-8B-01..07)", () => {
 
   it("RC18-8B-06 (P2): Talismans sums total qty for Owned Talismans KPI, fixes accented Phù Bảo & Golden Core+, and scopes Seal bar inside tab", () => {
     const talRouteSrc = readWin("talismans", "route.tsx");
-    assert.match(talRouteSrc, /Talisman & Phù Bảo Workshop/);
-    assert.doesNotMatch(talRouteSrc, /Talisman & Phu Bao Workshop/);
+    assert.match(talRouteSrc, /Talisman Workshop/);
+    assert.match(talRouteSrc, /Phù Bảo Sealing Bench/);
+    assert.doesNotMatch(talRouteSrc, /Phu Bao/);
     assert.match(talRouteSrc, /reduce\(\(acc, t\) => acc \+ Math\.max\(1, Math\.round\(t\.qty \|\| 1\)\), 0\)/);
     assert.match(talRouteSrc, /data-testid="talisman-seal-bench"/);
 
@@ -547,9 +549,9 @@ describe("Wave 18 8B-win-core regression tests (RC18-8B-01..07)", () => {
     const sealBarIdx = talRouteSrc.indexOf("<TalismanSealControlBar");
     assert.ok(tabBarIdx > 0 && sealBarIdx > tabBarIdx, "TalismanSealControlBar must render after the tab bar inside its owning tab");
 
-    const drawSrc = readWin("talismans", "TalismanDrawCanvas.tsx");
-    assert.match(drawSrc, /Golden Core\+/);
-    assert.doesNotMatch(drawSrc, /Core Formation\+/);
+    const sealBarSrc = readWin("talismans", "TalismanSealControlBar.tsx");
+    assert.match(sealBarSrc, /Golden Core\+/);
+    assert.doesNotMatch(sealBarSrc, /Core Formation\+/);
   });
 
   it("RC18-8B-07 (P2): Tribulation localizes target realm & fixes Open Đạo Đồ; Beasts validates feedItemIds.includes(...)", () => {

@@ -107,6 +107,8 @@ pub struct RefiningArgs<'a> {
     pub extra_key: Option<&'a str>,
     /// Optional variant element for custom-forge convergence (`IC-W15-M1-C02C`).
     pub variant_elem: Option<&'a str>,
+    /// Optional personal soul-imprint binding toggle (avoids overloading `extra_key`).
+    pub bound: Option<bool>,
 }
 
 /// Dispatches all 14 `Command::RefiningOp` verbs.
@@ -117,9 +119,7 @@ pub fn handle_refining_op(args: &RefiningArgs<'_>, ctx: &mut ActionCtx<'_>) -> R
     let tier = args.tier.unwrap_or(1);
     let (item, mats, xk) = (args.item_id, args.material_ids, args.extra_key);
     match args.op.trim() {
-        "custom_forge" => {
-            op_custom_forge(pid, args.recipe_id, tier, mats, xk, args.variant_elem, ctx)
-        }
+        "custom_forge" => op_custom_forge(pid, args, tier, ctx),
         "named_forge" => op_named_forge(pid, args.recipe_id, tier, mats, ctx),
         "tier_raise" => op_artifact_upgrade(pid, item, "tier_raise", false, mats, xk, ctx),
         "commission_tier_raise" => {
@@ -160,6 +160,31 @@ pub fn handle_talisman_op(
         "set_talisman_guard" => op_set_talisman_guard(pid, item_id, pattern_id, slot_index, ctx),
         "toggle_utility_talisman" => {
             op_toggle_utility_talisman(pid, pattern_id, item_id, flag, ctx)
+        }
+        "slot_talisman" => {
+            let resolved_tpl = pattern_id
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+                .or_else(|| {
+                    if flag == Some(true) {
+                        Some("phu_bao".to_owned())
+                    } else {
+                        item_id
+                            .and_then(crate::actions::parse_item_id)
+                            .and_then(|iid| ctx.db.items.get(iid))
+                            .map(|it| {
+                                if it.is_phu_bao == Some(true) {
+                                    "phu_bao".to_owned()
+                                } else {
+                                    crate::actions::item_template_id(it).to_owned()
+                                }
+                            })
+                            .filter(|s| !s.is_empty())
+                    }
+                })
+                .unwrap_or_default();
+            crate::actions::economy::handle_slot_talisman(pid, &resolved_tpl, item_id, ctx)
         }
         "unslot_talisman" => op_unslot_talisman(pid, pattern_id, item_id, slot_index, ctx),
         "set_phu_bao_safety_latch" => op_set_phu_bao_flag(pid, "phu_bao_safety_latch", flag, ctx),
@@ -263,13 +288,17 @@ fn roll_custom_grade(gd: &GameData, rng: &mut GodotPcg32, i: &CustomGradeInput) 
 
 fn op_custom_forge(
     pid: PersonId,
-    base_opt: Option<&str>,
+    args: &RefiningArgs<'_>,
     tier: u32,
-    material_ids: &[String],
-    custom_name: Option<&str>,
-    variant_elem: Option<&str>,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
+    let (base_opt, material_ids, custom_name, variant_elem, bound_opt) = (
+        args.recipe_id,
+        args.material_ids,
+        args.extra_key,
+        args.variant_elem,
+        args.bound,
+    );
     let base_id = base_opt.map(str::trim).unwrap_or("");
     let valid_base = VALID_ARTIFACT_BASES.contains(&base_id)
         || ctx
@@ -343,6 +372,10 @@ fn op_custom_forge(
             ve.to_owned()
         }
     };
+    let legacy_bound_sentinel = custom_name
+        .map(str::trim)
+        .is_some_and(|s| s == "bound:personal");
+    let is_bound = bound_opt.unwrap_or(legacy_bound_sentinel);
     let mut req = make_refine_req(
         ctx.game_data,
         &info,
@@ -352,7 +385,7 @@ fn op_custom_forge(
             tier_idx,
             from_tier: 0,
             grade: 0,
-            bound: false,
+            bound: is_bound,
             locked: false,
             rho,
             avg_rarity,
@@ -432,7 +465,7 @@ fn op_custom_forge(
         .map(|a| Value::Array(vec![Value::String(a)]));
     let item_name = custom_name
         .map(str::trim)
-        .filter(|s| !s.is_empty())
+        .filter(|s| !s.is_empty() && *s != "bound:personal")
         .map(|s| s.chars().take(40).collect::<String>())
         .unwrap_or_else(|| format!("Forged {base_id} T{tier}"));
     ctx.db.upsert_item(
@@ -445,6 +478,7 @@ fn op_custom_forge(
             kind: Some("artifact".to_owned()),
             owner_id: Some(pid.to_string()),
             maker_id: Some(pid.to_string()),
+            bound: is_bound.then_some(true),
             element: (!chosen_elem.is_empty()).then_some(chosen_elem),
             tier: Some(tier_idx as i64),
             grade: Some(final_grade as i64),

@@ -23,4 +23,20 @@ grade: number,
 /**
  * True when the item passes control requirements.
  */
-controlled: boolean, };
+controlled: boolean, 
+/**
+ * True when this equipped artifact is the wearer's bound natal artifact.
+ */
+is_natal?: boolean | null, 
+/**
+ * True when natal nurturing is currently paused.
+ */
+natal_paused?: boolean | null, 
+/**
+ * Accumulated natal nurturing seasons for this artifact.
+ */
+natal_seasons?: number | null, 
+/**
+ * Active natal nurturing bonus percentage.
+ */
+natal_bonus_pct?: number | null, };

@@ -40,4 +40,20 @@ free_available: number,
 /**
  * Ordered template nodes with live ranks.
  */
-nodes: Array<DaoSideTreeNodeDto>, };
+nodes: Array<DaoSideTreeNodeDto>, 
+/**
+ * True when this side-tree is currently active under the character's live loadout.
+ */
+active?: boolean | null, 
+/**
+ * True when this side-tree is dormant (unslotted technique or unequipped/uncontrolled item).
+ */
+dormant?: boolean | null, 
+/**
+ * Primary elemental affinity slug of the backing technique or artifact when known.
+ */
+element?: string | null, 
+/**
+ * Linh Thach cost per rank to respec this side-tree at the character's current realm.
+ */
+respec_cost_lt?: number | null, };

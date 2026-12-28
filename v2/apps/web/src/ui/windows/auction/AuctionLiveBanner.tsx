@@ -1,6 +1,9 @@
 /**
  * Persistent A2 assertive parchment ribbon (`AuctionLiveBanner`) matching v1
- * `auction_house.gd` with vermilion wax seal icon (`V13` A3/A6, `W21-11-04`, `W21-11-09`).
+ * `auction_house.gd:686-733` with vermilion wax seal, Sealed Silk Screen anonymity pill,
+ * Venue Specialty pills, inline Enter Session CTA, and Leave Floor button.
+ *
+ * Uses CSS custom properties from `rosewood.css` and Rosewood hover tooltips.
  */
 
 import {
@@ -23,10 +26,11 @@ export interface AuctionLiveBannerProps {
   readonly canEnterSession?: boolean;
   readonly disabledAll?: boolean;
   readonly onEnterSession?: () => void;
+  readonly onRequestLeave?: () => void;
   readonly lang: UiLang;
 }
 
-/** Displays the active auction hall announcement ribbon with vermilion seal and inline Enter Session CTA. */
+/** Displays the active auction hall announcement ribbon with Silk Screen, Specialty, Enter & Leave CTAs. */
 export function AuctionLiveBanner({
   activeSession,
   entryBlocked,
@@ -35,11 +39,22 @@ export function AuctionLiveBanner({
   canEnterSession = false,
   disabledAll = false,
   onEnterSession,
+  onRequestLeave,
   lang,
 }: AuctionLiveBannerProps) {
   const isOpen = activeSession !== null && activeSession.status.toLowerCase() === "open";
+  const isSettled = activeSession !== null && activeSession.status.toLowerCase() === "settled";
   const showEnterBtn = isOpen && entryBlocked && onEnterSession !== undefined;
+  const showLeaveBtn = isOpen && !entryBlocked && onRequestLeave !== undefined;
   const enterDisabled = disabledAll || !canEnterSession;
+  const sealedScreen = activeSession?.sealed_screen === true;
+  const specialties: readonly string[] =
+    activeSession?.specialty_categories && activeSession.specialty_categories.length > 0
+      ? activeSession.specialty_categories
+      : activeSession?.specialty
+        ? [activeSession.specialty]
+        : [];
+
   const awayTravelCopy =
     activeSession !== null
       ? uiText(
@@ -54,6 +69,7 @@ export function AuctionLiveBanner({
           "Hãy tới hội trường đấu giá để vào phiên này.",
           "请前往拍卖会场入场参加此场拍卖。",
         );
+
   const enterTip = createTooltipTriggerProps<HTMLSpanElement>({
     entityKey: `ui:auction:enter:${activeSession?.place_name ?? "venue"}`,
     disabled: canEnterSession,
@@ -65,6 +81,21 @@ export function AuctionLiveBanner({
           awayTravelCopy,
         )
       : undefined,
+  });
+
+  const sealedTip = createTooltipTriggerProps<HTMLSpanElement>({
+    entityKey: "ui:auction:sealed_screen",
+    placement: "bottom-left",
+    inlineFallback: buildInlineTooltip(
+      "ui:auction:sealed_screen",
+      uiText(lang, "Silk Screen · Anonymous", "Màn Lụa · Ẩn Danh", "纱幕 · 匿名竞拍"),
+      uiText(
+        lang,
+        "Rival identities are veiled behind Silk Screens (#1, #2…) until settlement.",
+        "Danh tính các đối thủ được che sau Màn Lụa (#1, #2…) cho tới khi tất toán.",
+        "结拍前各位竞拍对手的身份均隐于纱幕（#1、#2…）之后。",
+      ),
+    ),
   });
 
   return (
@@ -86,29 +117,67 @@ export function AuctionLiveBanner({
     >
       <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flex: 1 }}>
         <img src={AUCTION_SEAL_URL} alt="" aria-hidden="true" width={20} height={20} decoding="sync" style={{ flexShrink: 0, objectFit: "contain" }} />
-        <div style={{ minWidth: 0 }}>
-          {activeSession !== null ? (
-            <strong style={{ color: "var(--ttd-ink-gilt)", display: "inline-flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
-              <span>{activeSession.place_name}</span>
-              {activeSession.is_great_seat && <InlineSymbol id="spark_gem" size={14} />}
-              <span>· Y{activeSession.year} {formatSeason(activeSession.season, lang)}</span>
-            </strong>
-          ) : (
-            <strong style={{ color: "var(--ttd-ink-sepia)" }}>
-              {uiText(lang, "Select an auction session to inspect its live floor.", "Chọn một phiên đấu giá để xem hội trường.", "请选择一场拍卖会查看会场。")}
-            </strong>
-          )}
-          {entryBlocked && (
-            <span style={{ marginLeft: 8, color: "var(--ttd-ink-link)", fontWeight: 600 }} data-testid="auction-enter-prompt">
-              — {!canEnterSession
-                ? awayTravelCopy
-                : uiText(lang, "Enter this auction session before placing bids or passing.", "Hãy vào phiên đấu giá này trước khi đặt giá hoặc bỏ qua.", "请先点击入场再参与竞拍或弃拍。")}
-            </span>
-          )}
-          {!entryBlocked && entryUnverified && lotCount > 0 && (
-            <span style={{ marginLeft: 8, color: "var(--ttd-ink-sepia)", fontStyle: "italic" }} data-testid="auction-entry-server-note">
-              — {uiText(lang, "Hall entry status is verified by the server on each bid.", "Trạng thái vào phiên được máy chủ kiểm tra khi đặt giá.", "入场资格将于每次出价时由服务器校验。")}
-            </span>
+        <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
+          <div>
+            {activeSession !== null ? (
+              <strong style={{ color: "var(--ttd-ink-gilt)", display: "inline-flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
+                <span>{activeSession.place_name}</span>
+                {activeSession.is_great_seat && <InlineSymbol id="spark_gem" size={14} />}
+                <span>· Y{activeSession.year} {formatSeason(activeSession.season, lang)}</span>
+              </strong>
+            ) : (
+              <strong style={{ color: "var(--ttd-ink-sepia)" }}>
+                {uiText(lang, "Select an auction session to inspect its live floor.", "Chọn một phiên đấu giá để xem hội trường.", "请选择一场拍卖会查看会场。")}
+              </strong>
+            )}
+            {entryBlocked && (
+              <span style={{ marginLeft: 8, color: "var(--ttd-ink-link)", fontWeight: 600 }} data-testid="auction-enter-prompt">
+                — {!canEnterSession
+                  ? awayTravelCopy
+                  : uiText(lang, "Enter this auction session before placing bids or passing.", "Hãy vào phiên đấu giá này trước khi đặt giá hoặc bỏ qua.", "请先点击入场再参与竞拍或弃拍。")}
+              </span>
+            )}
+            {!entryBlocked && entryUnverified && lotCount > 0 && (
+              <span style={{ marginLeft: 8, color: "var(--ttd-ink-sepia)", fontStyle: "italic" }} data-testid="auction-entry-server-note">
+                — {uiText(lang, "Hall entry status is verified by the server on each bid.", "Trạng thái vào phiên được máy chủ kiểm tra khi đặt giá.", "入场资格将于每次出价时由服务器校验。")}
+              </span>
+            )}
+          </div>
+
+          {(sealedScreen || specialties.length > 0) && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+              {sealedScreen && (
+                <span
+                  {...sealedTip}
+                  tabIndex={0}
+                  data-testid="auction-sealed-screen-pill"
+                  style={{
+                    ...PILL_BADGE_STYLE,
+                    backgroundColor: "var(--ttd-lacquer-bg)",
+                    borderColor: "var(--ttd-brass-bright)",
+                    color: "var(--ttd-gold-tab)",
+                    fontWeight: 700,
+                  }}
+                >
+                  {uiText(lang, "Silk Screen · Anonymous", "Màn Lụa · Ẩn Danh", "纱幕 · 匿名")}
+                </span>
+              )}
+              {specialties.map((spec) => (
+                <span
+                  key={spec}
+                  data-testid="auction-venue-specialty-pill"
+                  style={{
+                    ...PILL_BADGE_STYLE,
+                    backgroundColor: "var(--ttd-parchment-well)",
+                    borderColor: "var(--ttd-brass-dim)",
+                    color: "var(--ttd-ink-gilt)",
+                    fontWeight: 700,
+                  }}
+                >
+                  {uiText(lang, "Specialty:", "Chuyên mục:", "专场：")} {humanizeSlug(spec)}
+                </span>
+              ))}
+            </div>
           )}
         </div>
       </div>
@@ -127,6 +196,19 @@ export function AuctionLiveBanner({
               {uiText(lang, "Enter Session", "Vào Phiên", "进入会场")}
             </button>
           </span>
+        )}
+
+        {showLeaveBtn && !isSettled && (
+          <button
+            type="button"
+            className="ttd-wood-btn"
+            disabled={disabledAll}
+            data-testid="btn-auction-banner-leave"
+            style={disabledAll ? AUCTION_DISABLED_CONTROL_STYLE : undefined}
+            onClick={onRequestLeave}
+          >
+            {uiText(lang, "Leave Floor", "Rời Hội Trường", "离开会场")}
+          </button>
         )}
 
         {activeSession !== null && (

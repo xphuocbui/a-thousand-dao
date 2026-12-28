@@ -159,6 +159,7 @@ fn refine(op: &str, item: Option<&str>, recipe: Option<&str>, mats: &[&str]) -> 
         material_ids: mats.iter().map(|m| (*m).to_owned()).collect(),
         extra_key: None,
         variant_elem: None,
+        bound: None,
     }
 }
 
@@ -368,7 +369,8 @@ fn arm(host: &mut SimHost, raw: &str) -> Reply {
             target_id: Some(raw.to_owned()),
             aux_id: None,
             flag: None,
-        },
+            use_treasury_copay: false,
+},
     )
 }
 
@@ -639,6 +641,7 @@ fn rc15_5a_69_variant_forge_validates_the_material_mix() -> Res {
         material_ids: vec![kim.clone()],
         extra_key: None,
         variant_elem: Some(variant.to_owned()),
+        bound: None,
     };
     let lt0 = host.db().ledger.balance(&Holder::Player);
     let refused = cmd(&mut host, forge("loi"));

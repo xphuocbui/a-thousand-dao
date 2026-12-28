@@ -8,8 +8,8 @@ use sim_state::{Holder, MarketKey, MoneyCause, parse_prefixed_id};
 
 use crate::host::SimHost;
 use crate::ticker::turn_verbs::{
-    exec_draw_talisman_turn_verb, exec_explore_turn_verb, exec_mission_turn_verb,
-    player_has_active_travel, player_has_ripe_herb, start_travel_turn_verb,
+    check_granular_retreat_wake, exec_draw_talisman_turn_verb, exec_explore_turn_verb,
+    exec_mission_turn_verb, player_has_active_travel, player_has_ripe_herb, start_travel_turn_verb,
 };
 
 fn verb_err(code: &str, message: impl Into<String>) -> Reply {
@@ -203,11 +203,53 @@ fn exec_sectless_bounty_mission(host: &mut SimHost) -> bool {
 }
 
 impl SimHost {
+    pub(crate) fn apply_turn_verb_travel_opts(
+        &mut self,
+        route_posture: Option<&str>,
+        travel_talismans: Option<&[String]>,
+    ) {
+        let Ok(pid) = self.session.player_id.parse::<PersonId>() else {
+            return;
+        };
+        let Some(p) = self.db.people.get_mut(pid) else {
+            return;
+        };
+        if let Some(posture) = route_posture.map(str::trim).filter(|s| !s.is_empty()) {
+            p.extras.insert(
+                "travel_route_posture".to_owned(),
+                Value::String(posture.to_owned()),
+            );
+        }
+        if let Some(talis) = travel_talismans {
+            let vals: Vec<Value> = talis.iter().map(|s| Value::String(s.clone())).collect();
+            p.extras
+                .insert("travel_talismans".to_owned(), Value::Array(vals));
+            let has_speed = talis.iter().any(|s| s == "suc_dia" || s == "than_hanh");
+            let has_conceal = talis.iter().any(|s| s == "an_than" || s == "an_khi");
+            if has_speed {
+                p.extras
+                    .insert("utility_talisman:travel".to_owned(), Value::Bool(true));
+            } else {
+                p.extras.shift_remove("utility_talisman:travel");
+                p.extras.shift_remove("utility_talisman_item:travel");
+            }
+            if has_conceal {
+                p.extras
+                    .insert("utility_talisman:conceal".to_owned(), Value::Bool(true));
+            } else {
+                p.extras.shift_remove("utility_talisman:conceal");
+                p.extras.shift_remove("utility_talisman_item:conceal");
+            }
+        }
+    }
+
     pub(crate) fn handle_run_turn_verb(
         &mut self,
         verb: TurnVerb,
         count: u32,
         target_id: Option<&str>,
+        manual_material_ids: Option<&[String]>,
+        catalyst_id: Option<&str>,
     ) -> Reply {
         // RC16-5A-01 (`IC-W16-M3-INT-01`): canonical precedence `observer_mode` / `life_over` /
         // `highest_open_modal` (no early `pending_event` bypass ahead of death/observer/perks).
@@ -341,7 +383,9 @@ impl SimHost {
                 let Some(tpl) = target_id.filter(|s| !s.trim().is_empty()) else {
                     return verb_err("unknown_talisman", "unknown talisman ''");
                 };
-                if let Err((code, msg)) = exec_draw_talisman_turn_verb(self, tpl) {
+                if let Err((code, msg)) =
+                    exec_draw_talisman_turn_verb(self, tpl, manual_material_ids, catalyst_id)
+                {
                     return verb_err(code, msg);
                 }
                 "draw_talisman"
@@ -411,16 +455,26 @@ impl SimHost {
                 }
                 TurnVerb::DrawTalisman if step_idx > 0 => {
                     if let Some(tpl) = target_id.filter(|s| !s.trim().is_empty())
-                        && exec_draw_talisman_turn_verb(self, tpl).is_err()
+                        && exec_draw_talisman_turn_verb(self, tpl, manual_material_ids, catalyst_id)
+                            .is_err()
                     {
                         break;
                     }
                 }
                 _ => {}
             }
+            let prev_tam_ma = self
+                .db
+                .people
+                .get(player_pid)
+                .map_or(0.0, |p| p.tam_ma);
             let mut out = self.step_with_observer(false, mode, None);
+            let retreat_wake = matches!(verb, TurnVerb::ClosedDoor | TurnVerb::RetreatUntilRipe)
+                && max_steps > 1
+                && check_granular_retreat_wake(self, player_pid, verb, target_id, prev_tam_ma);
             let done = out.blocker.is_some()
                 || out.died
+                || retreat_wake
                 || (matches!(verb, TurnVerb::RetreatUntilRipe)
                     && player_has_ripe_herb(self, target_id))
                 || (matches!(verb, TurnVerb::Travel) && !player_has_active_travel(self));

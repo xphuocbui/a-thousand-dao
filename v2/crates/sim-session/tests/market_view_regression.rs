@@ -341,6 +341,7 @@ fn w21b_dao_allocate_plan_reports_shortfall_when_holding_partial_points()
     let req_shortfall = serde_json::to_vec(&WireRequest::Command {
         command: Command::DaoAllocatePlan {
             node_ids: path.clone(),
+            mastery_picks: None,
         },
         locale: Some("en".to_owned()),
     })?;
@@ -363,7 +364,7 @@ fn w21b_dao_allocate_plan_reports_shortfall_when_holding_partial_points()
         p.tree_points = Some(0);
     }
     let req_zero = serde_json::to_vec(&WireRequest::Command {
-        command: Command::DaoAllocatePlan { node_ids: path },
+        command: Command::DaoAllocatePlan { node_ids: path, mastery_picks: None },
         locale: Some("en".to_owned()),
     })?;
     let rep_zero: Reply = serde_json::from_slice(&host.post(&req_zero))?;

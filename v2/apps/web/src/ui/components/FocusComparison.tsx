@@ -1,13 +1,15 @@
 /**
- * Reusable Song-Ming side-by-side comparison component mirroring `focus_comparison.gd`.
+ * Reusable Song-Ming side-by-side comparison component with combat delta badges.
  *
- * Compares stats, items, or seasonal focus options using real painted item icons
- * (`resolveItemIcon`) and semantic `+`/`-`/`=` delta tokens (zero `<PlaceholderArt>`,
- * zero raw `#hex`).
+ * Supports both general metric comparisons and v1-parity item combat comparisons
+ * (`ATK`, `DEF`, `Δ Power`, `before → after`, `matched_art_count`, colourblind
+ * `▲`/`▼`/`=` direction badges) using zero raw hex/rgb/hsl tokens.
  */
 
 import type { CSSProperties } from "react";
-import { resolveItemIcon } from "./asset_resolvers.js";
+import { resolveItemIcon, useDocumentColorblind } from "./asset_resolvers.js";
+import { ItemCardCompareStrip } from "./item_card_sections.js";
+import type { ItemCombatCompare } from "./item_card_model.js";
 import {
   PILL_BADGE_STYLE,
   SECTION_STYLE,
@@ -46,7 +48,9 @@ export interface FocusComparisonProps {
   readonly left: ComparisonSubject;
   readonly right: ComparisonSubject;
   readonly metrics: readonly ComparisonMetricRow[];
+  readonly combatCompare?: ItemCombatCompare | null;
   readonly lang?: UiLang;
+  readonly colorblind?: boolean;
   readonly selectedSide?: "left" | "right" | null;
   readonly onSelectSide?: (side: "left" | "right") => void;
   readonly onConfirm?: (id: string) => void;
@@ -67,14 +71,14 @@ function deltaInfo(row: ComparisonMetricRow, lang: UiLang): {
   }
   const diff = row.rightValue - row.leftValue;
   if (Math.abs(diff) < 1e-6) {
-    return { text: "0", colorVar: "var(--ttd-surface-muted)" };
+    return { text: "=", colorVar: "var(--ttd-surface-muted)" };
   }
   const better = row.higherIsBetter === false ? diff < 0 : diff > 0;
-  const sign = diff > 0 ? "+" : "";
+  const arrow = diff > 0 ? "▲ +" : "▼ -";
   const unit = row.unit ?? "";
   return {
-    text: `${sign}${formatNum(diff, 2, lang)}${unit}`,
-    colorVar: better ? "var(--ttd-jade)" : "var(--ttd-cinnabar-light)",
+    text: `${arrow}${formatNum(Math.abs(diff), 2, lang)}${unit}`,
+    colorVar: better ? "var(--ttd-delta-pos)" : "var(--ttd-delta-neg)",
   };
 }
 
@@ -85,13 +89,15 @@ function formatCellValue(value: number | string, lang: UiLang, unit?: string): s
   return value;
 }
 
-/** Side-by-side stat/item/focus comparison view with real painted icons and deltas. */
+/** Side-by-side stat/item/focus comparison view with real combat deltas and colourblind badges. */
 export function FocusComparison({
   title,
   left,
   right,
   metrics,
+  combatCompare = null,
   lang = "en",
+  colorblind,
   selectedSide = null,
   onSelectSide,
   onConfirm,
@@ -99,6 +105,9 @@ export function FocusComparison({
   confirmLabel,
   testId = "focus-comparison",
 }: FocusComparisonProps) {
+  const docCb = useDocumentColorblind();
+  const useCb = colorblind ?? docCb;
+
   const headerCardStyle = (side: "left" | "right"): CSSProperties => ({
     flex: 1,
     minWidth: 0,
@@ -209,58 +218,58 @@ export function FocusComparison({
         </div>
       )}
 
+      {combatCompare !== null && (
+        <ItemCardCompareStrip compare={combatCompare} lang={lang} compact colorblind={useCb} />
+      )}
+
       <div style={{ display: "flex", gap: 8, alignItems: "stretch" }}>
         {renderHeaderCard(left, "left")}
         {renderHeaderCard(right, "right")}
       </div>
 
-      <div
-        style={{
-          border: "1px solid var(--ttd-surface-divider)",
-          borderRadius: 3,
-          backgroundColor: "var(--ttd-surface-recess)",
-          overflow: "hidden",
-          fontVariantNumeric: "tabular-nums",
-        }}
-      >
-        {metrics.map((row, idx) => {
-          const delta = deltaInfo(row, lang);
-          return (
-            <div
-              key={row.key}
-              data-testid={`${testId}-row-${row.key}`}
-              style={{
-                display: "grid",
-                gridTemplateColumns: "minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 0.8fr)",
-                gap: 6,
-                padding: "4px 8px",
-                fontSize: "var(--ttd-text-compact)",
-                borderTop: idx === 0 ? "none" : "1px solid var(--ttd-surface-divider)",
-                alignItems: "center",
-              }}
-            >
-              <span style={{ color: "var(--ttd-surface-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {row.label}
-              </span>
-              <span style={{ textAlign: "right", color: "var(--ttd-surface-ink)" }}>
-                {formatCellValue(row.leftValue, lang, row.unit)}
-              </span>
-              <span style={{ textAlign: "right", color: "var(--ttd-surface-ink)" }}>
-                {formatCellValue(row.rightValue, lang, row.unit)}
-              </span>
-              <span
+      {metrics.length > 0 && (
+        <div
+          style={{
+            border: "1px solid var(--ttd-surface-divider)",
+            borderRadius: 3,
+            backgroundColor: "var(--ttd-surface-recess)",
+            overflow: "hidden",
+            fontVariantNumeric: "tabular-nums",
+          }}
+        >
+          {metrics.map((row, idx) => {
+            const delta = deltaInfo(row, lang);
+            return (
+              <div
+                key={row.key}
+                data-testid={`${testId}-row-${row.key}`}
                 style={{
-                  textAlign: "right",
-                  fontWeight: 600,
-                  color: delta.colorVar,
+                  display: "grid",
+                  gridTemplateColumns: "minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 0.9fr)",
+                  gap: 6,
+                  padding: "4px 8px",
+                  fontSize: "var(--ttd-text-compact)",
+                  borderTop: idx === 0 ? "none" : "1px solid var(--ttd-surface-divider)",
+                  alignItems: "center",
                 }}
               >
-                {delta.text}
-              </span>
-            </div>
-          );
-        })}
-      </div>
+                <span style={{ color: "var(--ttd-surface-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {row.label}
+                </span>
+                <span style={{ textAlign: "right", color: "var(--ttd-surface-ink)" }}>
+                  {formatCellValue(row.leftValue, lang, row.unit)}
+                </span>
+                <span style={{ textAlign: "right", color: "var(--ttd-surface-ink)" }}>
+                  {formatCellValue(row.rightValue, lang, row.unit)}
+                </span>
+                <span style={{ textAlign: "right", fontWeight: 700, color: delta.colorVar }}>
+                  {delta.text}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {(onConfirm !== undefined || onCancel !== undefined) && (
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>

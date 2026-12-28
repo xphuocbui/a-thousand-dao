@@ -15,4 +15,24 @@ name: string,
 /**
  * True when unlocked.
  */
-unlocked: boolean, };
+unlocked: boolean, 
+/**
+ * Achievement category slug (`"cultivation"`, `"combat"`, `"world"`, `"social"`, `"crafts"`, `"legacy"`).
+ */
+category?: string | null, 
+/**
+ * Localized achievement description prose.
+ */
+desc?: string | null, 
+/**
+ * Optional earn context metadata (e.g. year/character unlocked).
+ */
+earned_meta?: string | null, 
+/**
+ * True when this achievement requires One-Life mode.
+ */
+requires_one_life?: boolean | null, 
+/**
+ * True when this achievement requires Heavenly Tribulation enabled.
+ */
+requires_tribulation?: boolean | null, };

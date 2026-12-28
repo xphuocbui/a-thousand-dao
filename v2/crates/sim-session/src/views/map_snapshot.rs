@@ -613,14 +613,26 @@ pub(crate) fn build_traveler_clusters(
             }
         }
         let realm_tier = p.realm_index.clamp(0, 4) as u8;
+        let agency_vis = is_observer || can_see_npc_agency(p, session, db, game_data, abs_season);
+        let dest_name = agency_vis
+            .then(|| dest_str.and_then(|d| crate::views::place_name(db, Some(d))))
+            .flatten();
+        let eta_seasons = agency_vis
+            .then(|| travel.get("eta").or_else(|| travel.get("seasons_left")).and_then(Value::as_u64).map(|n| n as u32))
+            .flatten();
+        let goal_label = agency_vis
+            .then(|| p.agent.as_ref().and_then(|a| a.get("goal").or_else(|| a.get("state"))).and_then(Value::as_str).map(str::to_owned))
+            .flatten();
         let key = (tile[0], tile[1]);
         if let Some(c) = clusters.get_mut(&key) {
             c.count = c.count.saturating_add(1);
+            c.member_ids.push(p.id.clone());
             if is_watched && !c.has_watched {
                 c.sample_person_id = Some(p.id.clone());
                 c.sample_name = p.name.clone();
             }
             c.has_watched = c.has_watched || is_watched;
+            c.agency_visible = c.agency_visible || agency_vis;
             c.lead_realm_tier = Some(c.lead_realm_tier.map_or(realm_tier, |t| t.max(realm_tier)));
             if c.route_tiles.is_empty() && !route_tiles.is_empty() {
                 c.route_tiles = route_tiles;
@@ -637,6 +649,11 @@ pub(crate) fn build_traveler_clusters(
                     has_watched: is_watched,
                     lead_realm_tier: Some(realm_tier),
                     route_tiles,
+                    member_ids: vec![p.id.clone()],
+                    dest_name,
+                    eta_seasons,
+                    goal_label,
+                    agency_visible: agency_vis,
                 },
             );
         }

@@ -272,7 +272,11 @@ fn rc17_5b_02_sect_mission_applies_mission_income_multiplier() -> TestRes {
             verb: TurnVerb::Mission,
             count: 1,
             target_id: None,
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     )?;
     post_ok(
         &mut boost_host,
@@ -280,7 +284,11 @@ fn rc17_5b_02_sect_mission_applies_mission_income_multiplier() -> TestRes {
             verb: TurnVerb::Mission,
             count: 1,
             target_id: None,
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     )?;
 
     let base_pl = base_host.db().ledger.balance(&Holder::Player);
@@ -1246,7 +1254,11 @@ fn rc17_5b_06_draw_talisman_advances_talisman_craft_quest() -> TestRes {
             verb: TurnVerb::DrawTalisman,
             count: 1,
             target_id: Some(format!("{tpl_id}:0")),
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     )?;
     let drawn = host
         .db()

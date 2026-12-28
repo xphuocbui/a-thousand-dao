@@ -20,12 +20,23 @@ import {
   type FighterTraySummary,
   type TrayChip,
 } from "./fight_dashboard_data.js";
+import { CompanionsStrip, type FightCompanionTile } from "./CompanionsStrip.js";
+import {
+  TalismanPhuBaoStrip,
+  type CombatTalismanSlotState,
+  type PhuBaoSlotState,
+} from "./TalismanPhuBaoStrip.js";
 import { trFight } from "./fight_l10n.js";
 
 export interface FightTrayGridProps {
   readonly side: "A" | "B";
   readonly tray: FighterTraySummary;
   readonly lang: SupportedUiLocale;
+  readonly companions?: readonly FightCompanionTile[];
+  readonly phuBao?: PhuBaoSlotState | null;
+  readonly talismans?: readonly CombatTalismanSlotState[];
+  readonly activeFilterArtId?: string | null;
+  readonly onToggleArtFilter?: ((side: "A" | "B", artId: string, label: string) => void) | undefined;
 }
 
 function chipBorderColor(tone: TrayChip["tone"]): string {
@@ -319,9 +330,19 @@ function VerticalStatPlates({
   );
 }
 
-/** Mirrored 3-row LowerTrays stack (WARDS/ITEMS, BUFFS/DEBUFFS, STATUS + 4 vertical stat plates). */
-export function FightTrayGrid({ side, tray, lang }: FightTrayGridProps) {
+/** Mirrored 3-row LowerTrays stack (WARDS/ITEMS + Phù Bảo/Talisman slots, BUFFS/DEBUFFS, STATUS + stats + CompanionsStrip). */
+export function FightTrayGrid({
+  side,
+  tray,
+  lang,
+  companions = [],
+  phuBao = null,
+  talismans = [],
+  activeFilterArtId = null,
+  onToggleArtFilter,
+}: FightTrayGridProps) {
   const alignRight = side === "B";
+  const prePopSlotsCount = (phuBao !== null ? 1 : 0) + talismans.length;
   const wards = (
     <TrayPlate
       side={side}
@@ -336,17 +357,61 @@ export function FightTrayGrid({ side, tray, lang }: FightTrayGridProps) {
     />
   );
   const items = (
-    <TrayPlate
-      side={side}
-      plateKey="items"
-      title={trFight(lang, "ITEMS", "VẬT PHẨM", "道具")}
-      iconUrl={ICON_WIN_INVENTORY}
-      chips={tray.items}
-      emptySlotCount={2}
-      slotSize={40}
-      alignRight={alignRight}
-      lang={lang}
-    />
+    <div className="ttd-fight-tray-plate" data-testid={`fight-tray-items-${side.toLowerCase()}`}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          flexDirection: alignRight ? "row-reverse" : "row",
+          gap: 5,
+          marginBottom: 4,
+          fontSize: "var(--ttd-text-xs)",
+          fontWeight: 600,
+          letterSpacing: "0.06em",
+          color: "var(--ttd-brass-bright)",
+          textTransform: "uppercase",
+        }}
+      >
+        <img src={ICON_WIN_INVENTORY} alt="" width={14} height={14} decoding="sync" style={{ objectFit: "contain", flexShrink: 0 }} />
+        <span>{trFight(lang, "ITEMS", "VẬT PHẨM", "道具")}</span>
+      </div>
+      <div style={{ flex: 1, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: alignRight ? "flex-end" : "flex-start", gap: 6 }}>
+        <TalismanPhuBaoStrip side={side} phuBao={phuBao} talismans={talismans} lang={lang} />
+        {tray.items.map((c) => (
+          <div
+            key={c.id}
+            style={{
+              position: "relative",
+              width: 40,
+              height: 40,
+              borderRadius: 3,
+              border: "1.5px solid var(--ttd-brass-bright)",
+              backgroundColor: "var(--ttd-lacquer-deep)",
+              overflow: "hidden",
+              flexShrink: 0,
+            }}
+            data-testid={`fight-chip-${side.toLowerCase()}-items-${c.id}`}
+          >
+            <img src={c.iconUrl} alt={c.label} width={38} height={38} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          </div>
+        ))}
+        {Array.from({ length: Math.max(0, 2 - prePopSlotsCount - tray.items.length) }, (_, idx) => (
+          <div
+            key={`empty-item-${idx}`}
+            aria-hidden="true"
+            style={{
+              width: 40,
+              height: 40,
+              flexShrink: 0,
+              borderRadius: 3,
+              border: "1.5px dashed var(--ttd-brass-dim)",
+              backgroundColor: "var(--ttd-recess)",
+              opacity: 0.85,
+            }}
+          />
+        ))}
+      </div>
+    </div>
   );
   const buffs = (
     <TrayPlate
@@ -431,6 +496,13 @@ export function FightTrayGrid({ side, tray, lang }: FightTrayGridProps) {
           </>
         )}
       </div>
+      <CompanionsStrip
+        side={side}
+        companions={companions}
+        activeFilterArtId={activeFilterArtId}
+        lang={lang}
+        onToggleArtFilter={onToggleArtFilter}
+      />
     </div>
   );
 }

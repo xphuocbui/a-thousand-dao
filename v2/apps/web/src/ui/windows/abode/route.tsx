@@ -44,6 +44,8 @@ import { AbodeHeroSection } from "./AbodeHeroSection.js";
 import { AbodeHeaderActions } from "./AbodeHeaderActions.js";
 import { AbodePlotsSection } from "./AbodePlotsSection.js";
 import { AbodeWorksSection } from "./AbodeWorksSection.js";
+import { AbodeTinhTamAndRuins } from "./AbodeTinhTamAndRuins.js";
+import { AbodeAlchemySection } from "./AbodeAlchemySection.js";
 import "./abode.css";
 
 export const route: WindowRouteMeta = {
@@ -409,6 +411,26 @@ function AbodeScreen(props: WindowRouteProps) {
                   lang={lang}
                   sleepSeasons={sleepSeasons}
                   onChangeSleepSeasons={setSleepSeasons}
+                  busyCmd={busyOrLocked}
+                  onRunAction={runAction}
+                />
+              </div>
+            </div>
+
+            <div className="ttd-abode-two-col">
+              <div className="ttd-abode-col">
+                <AbodeTinhTamAndRuins
+                  placeId={data.place_id}
+                  knownRuinIds={data.nearby_ruins}
+                  lang={lang}
+                  busyCmd={busyOrLocked}
+                  onRunAction={runAction}
+                />
+              </div>
+              <div className="ttd-abode-col">
+                <AbodeAlchemySection
+                  dualFurnaceUnlocked={data.dual_furnace_unlocked}
+                  lang={lang}
                   busyCmd={busyOrLocked}
                   onRunAction={runAction}
                 />

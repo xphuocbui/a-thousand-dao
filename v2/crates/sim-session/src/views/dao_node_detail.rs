@@ -111,7 +111,7 @@ pub(crate) fn count_respec_pills(db: &WorldDb, person_id: &str) -> u32 {
     total.floor().clamp(0.0, f64::from(u32::MAX)) as u32
 }
 
-fn mastery_budget_for_person(person: &PersonRecord, gd: &GameData) -> u32 {
+pub(crate) fn mastery_budget_for_person(person: &PersonRecord, gd: &GameData) -> u32 {
     let bonus_pts = person
         .bonus_mastery_points
         .map(|v| v.max(0) as u32)

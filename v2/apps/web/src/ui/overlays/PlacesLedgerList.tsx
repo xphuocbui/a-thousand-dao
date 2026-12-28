@@ -469,61 +469,54 @@ export interface PlacesFooterBarProps {
   readonly playerAtPlace: boolean;
   readonly hasMarket: boolean;
   readonly hasTile: boolean;
+  readonly canTeleport?: boolean;
+  readonly teleportFeeLt?: number;
+  readonly canBlink?: boolean;
   readonly busy: boolean;
   readonly detailsExpanded: boolean;
   readonly lang: UiLang;
   readonly onTravel: () => void;
+  readonly onTeleport?: () => void;
+  readonly onBlink?: () => void;
   readonly onToggleDetails: () => void;
   readonly onOpenMarket: () => void;
   readonly onExplore: () => void;
   readonly onOpenAbode: () => void;
 }
 
-/** v1 Places bottom footer bar with cinnabar `Travel here` CTA (`PL-07`). */
+/** v1 Places bottom footer bar with cinnabar `Travel here`, `Teleport` (fee), and `Blink` CTAs (`PL-07`). */
 export function PlacesFooterBar({
-  canShowMortalActions,
-  hasPlace,
-  playerAtPlace,
-  hasMarket,
-  hasTile,
-  busy,
-  detailsExpanded,
-  lang,
-  onTravel,
-  onToggleDetails,
-  onOpenMarket,
-  onExplore,
-  onOpenAbode,
+  canShowMortalActions, hasPlace, playerAtPlace, hasMarket, hasTile, canTeleport = false, teleportFeeLt,
+  canBlink = false, busy, detailsExpanded, lang, onTravel, onTeleport, onBlink, onToggleDetails, onOpenMarket, onExplore, onOpenAbode,
 }: PlacesFooterBarProps) {
+  const teleportLabel =
+    typeof teleportFeeLt === "number"
+      ? uiText(lang, `Teleport (${teleportFeeLt} LT)`, `Truyền Tống (${teleportFeeLt} LT)`, `传送 (${teleportFeeLt} 灵石)`)
+      : uiText(lang, "Teleport", "Truyền Tống", "传送");
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        flexWrap: "wrap",
-        gap: 6,
-        paddingTop: 6,
-        borderTop: "1px solid var(--ttd-sepia-line)",
-        flexShrink: 0,
-      }}
-      data-testid="places-footer-actions"
-    >
+    <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6, paddingTop: 6, borderTop: "1px solid var(--ttd-sepia-line)", flexShrink: 0 }} data-testid="places-footer-actions">
       {canShowMortalActions && (
-        <button
-          type="button"
-          className="ttd-btn ttd-btn-compact ttd-btn-commit"
-          disabled={busy || !hasPlace || playerAtPlace}
-          data-testid="btn-places-travel"
-          onClick={onTravel}
-        >
-          <img src="/assets/icons/symbols/sym_travel.png" alt="" width={14} height={14} decoding="sync" />
-          {uiText(lang, "Travel here", "Di chuyển tới", "前往此处")}
-        </button>
+        <>
+          <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" disabled={busy || !hasPlace || playerAtPlace} data-testid="btn-places-travel" onClick={onTravel}>
+            <img src="/assets/icons/symbols/sym_travel.png" alt="" width={14} height={14} decoding="sync" />
+            {uiText(lang, "Travel here", "Di chuyển tới", "前往此处")}
+          </button>
+          {onTeleport !== undefined && (
+            <button type="button" className="ttd-wood-btn" disabled={busy || !hasPlace || playerAtPlace || !canTeleport} data-testid="btn-places-teleport" onClick={onTeleport}>
+              <img src="/assets/icons/symbols/sym_travel.png" alt="" width={14} height={14} decoding="sync" />
+              {teleportLabel}
+            </button>
+          )}
+          {onBlink !== undefined && (
+            <button type="button" className="ttd-wood-btn" disabled={busy || !hasPlace || playerAtPlace || !canBlink} data-testid="btn-places-blink" onClick={onBlink}>
+              <img src="/assets/icons/symbols/sym_travel.png" alt="" width={14} height={14} decoding="sync" />
+              {uiText(lang, "Blink", "Độn Ảnh", "缩地")}
+            </button>
+          )}
+        </>
       )}
       <button type="button" className="ttd-wood-btn" disabled={!hasPlace} data-testid="btn-places-details" onClick={onToggleDetails}>
-        {detailsExpanded
-          ? uiText(lang, "Hide Details", "Thu gọn", "收起详情")
-          : uiText(lang, "Details (Enter)", "Chi tiết (Enter)", "详情 (Enter)")}
+        {detailsExpanded ? uiText(lang, "Hide Details", "Thu gọn", "收起详情") : uiText(lang, "Details (Enter)", "Chi tiết (Enter)", "详情 (Enter)")}
       </button>
       <button type="button" className="ttd-wood-btn" disabled={!hasPlace || !hasMarket} data-testid="btn-places-open-market" onClick={onOpenMarket}>
         <img src="/assets/icons/ui/bubble_market.png" alt="" width={14} height={14} decoding="sync" />

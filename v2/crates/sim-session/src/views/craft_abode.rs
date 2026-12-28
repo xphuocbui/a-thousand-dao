@@ -575,6 +575,92 @@ pub fn build_abode_detail_with_graphs(
         },
         |p| p.name.clone(),
     );
+    let here = person.is_some_and(|p| place_id.is_some() && p.location_id == place_id);
+    let own_monument = person.and_then(|p| {
+        place_id
+            .as_deref()
+            .and_then(|pl_id| db.great_projects.get(pl_id).map(|rec| (pl_id, rec)))
+            .filter(|(_, rec)| {
+                rec.owner_player_id.as_deref() == Some(p.id.as_str())
+                    || rec.extras.get("owner_person_id").and_then(Value::as_str)
+                        == Some(p.id.as_str())
+            })
+            .or_else(|| {
+                db.great_projects.iter().find_map(|(k, rec)| {
+                    let owned = rec.owner_player_id.as_deref() == Some(p.id.as_str())
+                        || rec.extras.get("owner_person_id").and_then(Value::as_str)
+                            == Some(p.id.as_str());
+                    owned.then_some((k.as_str(), rec))
+                })
+            })
+    });
+    let own_monument_id = own_monument.map(|(k, _)| k.to_owned());
+    let own_monument_kind = own_monument.map(|(_, r)| r.kind.clone());
+    let own_monument_stage = own_monument.map_or(0, |(_, r)| r.stage as i32);
+    let own_monument_pool_lt = own_monument.map_or(0.0, |(_, r)| r.pool_lt);
+    let own_monument_target_lt = own_monument.map_or(0.0, |(_, r)| {
+        r.extras
+            .get("target_lt")
+            .and_then(Value::as_f64)
+            .or_else(|| {
+                gd.map(|d| {
+                    sim_world::provinces::great_projects::stage_upgrade_cost(
+                        d,
+                        &r.kind,
+                        r.stage + 1,
+                    )
+                })
+            })
+            .unwrap_or(0.0)
+    });
+    let abode_prov = place.and_then(|pl| pl.province_id.as_deref());
+    let abode_reg = place.and_then(|pl| pl.region_id.as_deref());
+    let mut nearby_ruins: Vec<String> = db
+        .places
+        .iter()
+        .filter_map(|(_, pl)| {
+            if pl.kind.as_deref() != Some("ruin") {
+                return None;
+            }
+            if !super::is_place_visible(pl, Some(session), db, false) {
+                return None;
+            }
+            let same_area = (abode_prov.is_some() && pl.province_id.as_deref() == abode_prov)
+                || (abode_prov.is_none()
+                    && abode_reg.is_some()
+                    && pl.region_id.as_deref() == abode_reg);
+            same_area.then(|| pl.id.clone())
+        })
+        .collect();
+    nearby_ruins.sort();
+    nearby_ruins.truncate(12);
+    let dual_furnace_unlocked =
+        person.is_some_and(|p| sim_rules::dao::person_capabilities(p).contains(&10));
+    let slot_cap = place
+        .and_then(|pl| {
+            pl.qi
+                .as_ref()
+                .and_then(|q| q.get("abode"))
+                .and_then(|a| a.get("slot_cap"))
+                .and_then(Value::as_u64)
+        })
+        .map_or((eff_grade + 2).max(1) as u32, |v| v as u32);
+    let upkeep_lt = person
+        .and_then(|p| p.extras.get("abode_upkeep_lt").and_then(Value::as_f64))
+        .or_else(|| {
+            place
+                .and_then(|pl| pl.qi.as_ref())
+                .and_then(|q| q.get("abode"))
+                .and_then(|a| a.get("upkeep_lt"))
+                .and_then(Value::as_f64)
+        })
+        .unwrap_or_else(|| {
+            works
+                .iter()
+                .filter(|w| w.built && !w.dormant && w.category != "permanent")
+                .map(|w| gmath::round(w.cost_lt * 0.02))
+                .sum()
+        });
     AbodeDetailView {
         has_abode,
         abode_grade: grade as i32,
@@ -591,5 +677,15 @@ pub fn build_abode_detail_with_graphs(
         price_mult,
         is_rented,
         can_leave_abode,
+        here,
+        own_monument_id,
+        own_monument_kind,
+        own_monument_stage,
+        own_monument_pool_lt,
+        own_monument_target_lt,
+        nearby_ruins,
+        dual_furnace_unlocked,
+        slot_cap,
+        upkeep_lt,
     }
 }

@@ -138,11 +138,21 @@ fn rc16_1a_p1_03_codex_achievements_portraits_province_sect_and_observer_contrac
             id: "first_breakthrough".to_owned(),
             name: "Đột Phá Đầu Tiên".to_owned(),
             unlocked: true,
+            category: None,
+            desc: None,
+            earned_meta: None,
+            requires_one_life: None,
+            requires_tribulation: None,
         },
         CodexAchievementDto {
             id: "immortal_ascension".to_owned(),
             name: "Phi Thăng".to_owned(),
             unlocked: false,
+            category: None,
+            desc: None,
+            earned_meta: None,
+            requires_one_life: None,
+            requires_tribulation: None,
         },
     ];
     let codex_rt: CodexStateView = from_mini(to_mini(&codex));
@@ -542,6 +552,13 @@ fn rc16_1a_p2_02_and_ic_w16_m1_05_auto_pause_story_default_and_pause_events() {
         replay_id: Some("f9".to_owned()),
         entity_id: Some("p1".to_owned()),
         entity_kind: Some("person".to_owned()),
+        detail: None,
+        category_label: None,
+        linked_duel_id: None,
+        actor_portrait_url: None,
+        actor_dead: None,
+        tile: None,
+        run_until_reason: None,
     };
     let report = Reply::SeasonReport {
         year: 201,
@@ -710,6 +727,9 @@ fn ic_w16_m1_01_to_04_wire_contracts_and_non_finite_float_sanitization() {
         gender: Some("female".to_owned()),
         fighter_preset: Some("tong_mon_f".to_owned()),
         portrait_key: Some("f_youth_minor_chinh_low_0".to_owned()),
+        custom_talents: None,
+        custom_purities: None,
+        custom_variants: None,
     };
     assert_eq!(from_mini::<Command>(to_mini(&ng)), ng);
 
@@ -841,6 +861,16 @@ fn ic_w16_m1_01_to_04_wire_contracts_and_non_finite_float_sanitization() {
         price_mult: f64::NAN,
         is_rented: false,
         can_leave_abode: false,
+        here: false,
+        own_monument_id: None,
+        own_monument_kind: None,
+        own_monument_stage: 0,
+        own_monument_pool_lt: 0.0,
+        own_monument_target_lt: 0.0,
+        nearby_ruins: Vec::new(),
+        dual_furnace_unlocked: false,
+        slot_cap: 0,
+        upkeep_lt: 0.0,
     };
     let abode_wire = to_mini(&dirty_abode);
     assert_all_floats_finite(&abode_wire);
@@ -927,19 +957,21 @@ fn rc16_1a_p2_01_and_p3_03_to_05_static_schema_and_doc_invariants() {
         for (idx, line) in lines.iter().enumerate() {
             let trimmed = line.trim();
             if trimmed.contains(": Option<") && !trimmed.starts_with("//") {
-                let mut has_serde_default = false;
-                let mut has_ts_opt_null = false;
+                let mut has_serde_default =
+                    trimmed.contains("serde(") && trimmed.contains("default");
+                let mut has_ts_opt_null =
+                    trimmed.contains("ts(") && trimmed.contains("optional = nullable");
                 let mut back = idx;
                 while back > 0 {
                     back -= 1;
                     let prev = lines[back].trim();
-                    if prev.starts_with("#[")
-                        || prev.starts_with("///")
+                    if prev.starts_with("///")
                         || prev.is_empty()
                         || prev.starts_with("default")
                         || prev.starts_with("serialize_with")
                         || prev.starts_with("deserialize_with")
                         || prev == ")]"
+                        || (prev.starts_with("#[") && !prev.contains("pub "))
                     {
                         if prev == "default,"
                             || (prev.contains("serde(") && prev.contains("default"))
@@ -1005,18 +1037,22 @@ fn rc16_1a_p2_01_and_p3_03_to_05_static_schema_and_doc_invariants() {
                 || trimmed.ends_with(": Vec<f64>,")
                 || trimmed.ends_with(": Vec<f32>,");
             if is_float_field {
-                let mut has_guard = false;
+                let has_fin = |s: &str| {
+                    (s.contains("breakdown_wire::serialize_") || s.contains("bw::serialize_"))
+                        && s.contains("finite")
+                };
+                let mut has_guard = has_fin(trimmed);
                 let mut back = idx;
                 while back > 0 {
                     back -= 1;
                     let prev = lines[back].trim();
-                    if prev.starts_with("#[")
-                        || prev.starts_with("///")
+                    if prev.starts_with("///")
                         || prev.starts_with("default")
                         || prev.starts_with("serialize_with")
                         || prev == ")]"
+                        || (prev.starts_with("#[") && !prev.contains("pub "))
                     {
-                        if prev.contains("breakdown_wire::serialize_") && prev.contains("finite") {
+                        if has_fin(prev) {
                             has_guard = true;
                         }
                     } else {
@@ -1047,4 +1083,119 @@ fn rc16_1a_p2_01_and_p3_03_to_05_static_schema_and_doc_invariants() {
         req_ts.contains("en_PSEUDO"),
         "expected en_PSEUDO in WireRequest doc"
     );
+}
+
+#[test]
+fn wave27r_new_game_aliases_and_wire_extensions_deserialize_cleanly() {
+    // 1) Command::NewGame accepts v1 aliases `thien_phu`, `purities`, `variants`.
+    let v1_ng = MiniVal::Map(vec![
+        ("kind".to_owned(), MiniVal::Str("new_game".to_owned())),
+        ("seed".to_owned(), MiniVal::Str("12345".to_owned())),
+        ("name".to_owned(), MiniVal::Str("Han Li".to_owned())),
+        ("origin_id".to_owned(), MiniVal::Str("tan_tu".to_owned())),
+        ("root_id".to_owned(), MiniVal::Str("four_root".to_owned())),
+        ("observer_start".to_owned(), MiniVal::Bool(false)),
+        (
+            "storyteller_preset".to_owned(),
+            MiniVal::Str("standard".to_owned()),
+        ),
+        (
+            "thien_phu".to_owned(),
+            MiniVal::Map(vec![("ngo_tinh".to_owned(), MiniVal::Float(88.0))]),
+        ),
+        (
+            "purities".to_owned(),
+            MiniVal::Map(vec![("moc".to_owned(), MiniVal::Float(72.0))]),
+        ),
+        (
+            "variants".to_owned(),
+            MiniVal::Seq(vec![MiniVal::Str("loi".to_owned())]),
+        ),
+    ]);
+    let cmd: Command = from_mini(v1_ng);
+    match cmd {
+        Command::NewGame {
+            custom_talents,
+            custom_purities,
+            custom_variants,
+            ..
+        } => {
+            assert_eq!(
+                custom_talents.as_deref().and_then(|m| m.get("ngo_tinh")).copied(),
+                Some(88.0)
+            );
+            assert_eq!(
+                custom_purities.as_deref().and_then(|m| m.get("moc")).copied(),
+                Some(72.0)
+            );
+            assert_eq!(
+                custom_variants.as_deref().map(Vec::as_slice),
+                Some(&["loi".to_owned()][..])
+            );
+        }
+        other => panic!("expected Command::NewGame, got {other:?}"),
+    }
+
+    // 2) Command::RunTurnVerb accepts manual_material_ids and catalyst_id.
+    let tv: Command = from_mini(MiniVal::Map(vec![
+        ("kind".to_owned(), MiniVal::Str("run_turn_verb".to_owned())),
+        (
+            "verb".to_owned(),
+            MiniVal::Map(vec![("kind".to_owned(), MiniVal::Str("draw_talisman".to_owned()))]),
+        ),
+        ("count".to_owned(), MiniVal::Uint(1)),
+        ("target_id".to_owned(), MiniVal::Str("hoa_cau".to_owned())),
+        (
+            "manual_material_ids".to_owned(),
+            MiniVal::Seq(vec![MiniVal::Str("i10".to_owned())]),
+        ),
+        ("catalyst_id".to_owned(), MiniVal::Str("i11".to_owned())),
+    ]));
+    assert!(matches!(
+        tv,
+        Command::RunTurnVerb {
+            manual_material_ids: Some(_),
+            catalyst_id: Some(_),
+            ..
+        }
+    ));
+
+    // 3) Command::SucceedLife accepts rebirth fields + aliases.
+    let sl: Command = from_mini(MiniVal::Map(vec![
+        ("kind".to_owned(), MiniVal::Str("succeed_life".to_owned())),
+        ("heir_id".to_owned(), MiniVal::Null),
+        ("rebirth_name".to_owned(), MiniVal::Str("Reborn".to_owned())),
+        ("rebirth_origin_id".to_owned(), MiniVal::Str("gia_toc".to_owned())),
+        (
+            "thien_phu".to_owned(),
+            MiniVal::Map(vec![("can_cot".to_owned(), MiniVal::Float(75.0))]),
+        ),
+    ]));
+    assert!(matches!(
+        sl,
+        Command::SucceedLife {
+            heir_id: None,
+            rebirth_name: Some(_),
+            rebirth_origin_id: Some(_),
+            rebirth_custom_talents: Some(_),
+            ..
+        }
+    ));
+
+    // 4) Command::WorldMiscOp accepts use_treasury_copay (default false on null/absent).
+    let wm: Command = from_mini(MiniVal::Map(vec![
+        ("kind".to_owned(), MiniVal::Str("world_misc_op".to_owned())),
+        ("op".to_owned(), MiniVal::Str("use_sect_lever_vassal".to_owned())),
+        ("target_id".to_owned(), MiniVal::Str("s2".to_owned())),
+        ("aux_id".to_owned(), MiniVal::Str("reassure".to_owned())),
+        ("flag".to_owned(), MiniVal::Null),
+        ("use_treasury_copay".to_owned(), MiniVal::Bool(true)),
+    ]));
+    assert!(matches!(
+        wm,
+        Command::WorldMiscOp {
+            use_treasury_copay: true,
+            ..
+        }
+    ));
 }

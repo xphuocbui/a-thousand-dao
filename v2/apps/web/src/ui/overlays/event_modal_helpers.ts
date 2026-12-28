@@ -5,6 +5,18 @@
 import type { PendingModalPayload } from "@ttd/bridge-types";
 import { humanizeSlug, uiText, type UiLang } from "../components/panel_styles.js";
 
+export interface SeasonSummaryPayload {
+  readonly kind: "season_summary";
+  readonly seasonLabel: string;
+  readonly title?: string;
+  readonly summaryLines: readonly string[];
+}
+
+export function isSeasonSummaryPayload(raw: unknown): raw is SeasonSummaryPayload {
+  if (typeof raw !== "object" || raw === null || !("kind" in raw)) return false;
+  return (raw as { readonly kind: unknown }).kind === "season_summary";
+}
+
 export function isPendingModalPayload(raw: unknown): raw is PendingModalPayload {
   if (typeof raw !== "object" || raw === null || !("kind" in raw)) return false;
   const kind = (raw as { readonly kind: unknown }).kind;

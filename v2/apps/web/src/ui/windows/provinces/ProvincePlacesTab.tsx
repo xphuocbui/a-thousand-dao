@@ -1,29 +1,36 @@
 /**
- * Places & Markets tab for the Song-Ming Provinces panel (`V15`).
- *
- * Renders `48x36` framed landscape thumbnails, semantic `Qi`/`Danger`/`Here`
- * pills, deduplicated `Market` badge, `province-seat-land-plate`, and gated
- * Travel/Explore verbs.
+ * Places & Markets tab for Provinces (`province_window.gd` parity):
+ * - Seat `PlaceLandPlate`
+ * - Collapsible `IncomingTravelersCard` sorted by watched/arc_lead/elite/realm/ETA with pagination & person links
+ * - Places list with `48x36` framed landscape thumbnails, Qi/Danger/Here/Market badges, and gated Travel/Explore
  */
 
+import { useState } from "react";
 import type { MapProvinceCell, ProvinceDetailView, ProvincePlaceDto } from "@ttd/bridge-types";
 import { fold } from "../../../l10n/text_norm.js";
 import {
+  EntityLink,
   PILL_BADGE_STYLE,
   PlaceLandPlate,
   SUBTLE_LABEL_STYLE,
   formatNum,
+  formatRealm,
   humanizeSlug,
   resolvePlaceArt,
   uiText,
   type UiLang,
 } from "../../components/index.js";
 import { FILIGREE_RULE_STYLE, PANEL_CARD_STYLE, PANEL_SECTION_STYLE } from "../../components/panel_styles.js";
+import { sortIncomingTravelers, type IncomingTravelerRow } from "./province_works_logic.js";
 
 type ExtendedProvincePlaceDto = ProvincePlaceDto & {
   readonly is_famous?: boolean;
   readonly resident_count?: number;
   readonly great_project_id?: string | null;
+};
+
+type ExtendedProvinceDetail = ProvinceDetailView & {
+  readonly incoming_travelers?: readonly IncomingTravelerRow[];
 };
 
 /** Resolves either a `v<N>` province ID or a case/diacritic-folded exact/unique-prefix/unique-partial province name (`RC19-8B-07`). */
@@ -47,6 +54,7 @@ export function resolveProvinceJumpInput(
 
 export interface ProvincePlacesTabProps {
   readonly province: ProvinceDetailView;
+  readonly incomingTravelers?: readonly IncomingTravelerRow[];
   readonly playerLocationId: string | null;
   readonly playerInProvince: boolean;
   readonly lang: UiLang;
@@ -56,9 +64,10 @@ export interface ProvincePlacesTabProps {
   readonly onExploreProvince: (place: ProvincePlaceDto | null) => void;
 }
 
-/** Displays province places with `48x36` framed landscape thumbnails and gated Travel/Explore verbs. */
+/** Displays seat PlaceLandPlate, collapsible IncomingTravelersCard, and province places list. */
 export function ProvincePlacesTab({
   province,
+  incomingTravelers,
   playerLocationId,
   playerInProvince,
   lang,
@@ -67,10 +76,20 @@ export function ProvincePlacesTab({
   onTravelPlace,
   onExploreProvince,
 }: ProvincePlacesTabProps) {
+  const [travelersOpen, setTravelersOpen] = useState(true);
+  const [showAllTravelers, setShowAllTravelers] = useState(false);
+
   const seatPlace =
     (province.places.find((p) => p.id === province.seat_place_id) ??
       province.places[0] ??
       null) as ExtendedProvincePlaceDto | null;
+
+  const rawTravelers =
+    incomingTravelers ??
+    (province as ExtendedProvinceDetail).incoming_travelers ??
+    [];
+  const sortedTravelers = sortIncomingTravelers(rawTravelers);
+  const visibleTravelers = showAllTravelers ? sortedTravelers : sortedTravelers.slice(0, 5);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -101,6 +120,100 @@ export function ProvincePlacesTab({
         />
       )}
 
+      {/* Collapsible Incoming Travelers Card */}
+      <section style={PANEL_SECTION_STYLE} data-testid="province-incoming-travelers">
+        <button
+          type="button"
+          onClick={() => setTravelersOpen((v) => !v)}
+          aria-expanded={travelersOpen}
+          data-testid="btn-province-toggle-travelers"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            width: "100%",
+            background: "transparent",
+            border: "none",
+            padding: 0,
+            cursor: "pointer",
+            textAlign: "left",
+          }}
+        >
+          <img src="/assets/icons/ui/badge_cat_travel.png" alt="" aria-hidden="true" width={15} height={15} style={{ objectFit: "contain" }} />
+          <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-small)", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--ttd-ink-gilt)" }}>
+            {uiText(lang, `Incoming Travelers (${sortedTravelers.length})`, `Khách Lữ Hành Đang Tới (${sortedTravelers.length})`, `途经行旅 (${sortedTravelers.length})`)}
+          </strong>
+          <span aria-hidden="true" style={{ ...FILIGREE_RULE_STYLE, flex: 1, width: "auto" }} />
+          <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>{travelersOpen ? "▾" : "▸"}</span>
+        </button>
+
+        {travelersOpen && (
+          sortedTravelers.length === 0 ? (
+            <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>
+              {uiText(lang, "No cultivators currently en route to this province.", "Chưa có tu sĩ nào đang hành lộ tới châu này.", "当前暂无修士正赶往本州。")}
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              {visibleTravelers.map((tr) => (
+                <div
+                  key={tr.person_id}
+                  data-testid={`province-traveler-${tr.person_id}`}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 6,
+                    padding: "4px 7px",
+                    borderRadius: 2,
+                    border: `1px solid ${tr.watched ? "var(--ttd-brass-bright)" : "var(--ttd-parchment-border)"}`,
+                    backgroundColor: tr.watched ? "var(--ttd-row-paper-sel)" : "var(--ttd-row-paper)",
+                    fontSize: "var(--ttd-text-xs)",
+                  }}
+                >
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
+                      {tr.watched && (
+                        <img src="/assets/icons/ui/badge_watch_star.png" alt="" width={12} height={12} style={{ objectFit: "contain" }} />
+                      )}
+                      <EntityLink entityKey={tr.person_id} label={tr.name} targetKind="character" />
+                      <span style={PILL_BADGE_STYLE}>{formatRealm(tr.realm_index, lang)}</span>
+                      {tr.elite && (
+                        <span style={{ ...PILL_BADGE_STYLE, borderColor: "var(--ttd-brass-bright)", color: "var(--ttd-ink-gilt)" }}>
+                          {uiText(lang, "Elite", "Tinh anh", "精英")}
+                        </span>
+                      )}
+                    </div>
+                    {(tr.origin_name || tr.goal) && (
+                      <div style={{ color: "var(--ttd-ink-muted)", marginTop: 1 }}>
+                        {tr.origin_name ? `${uiText(lang, "From", "Từ", "自")} ${tr.origin_name}` : ""}
+                        {tr.origin_name && tr.goal ? " · " : ""}
+                        {tr.goal ?? ""}
+                      </div>
+                    )}
+                  </div>
+                  <span style={{ ...PILL_BADGE_STYLE, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
+                    {uiText(lang, `ETA ${formatNum(tr.eta_seasons, 1)}s`, `Còn ${formatNum(tr.eta_seasons, 1)}m`, `预计 ${formatNum(tr.eta_seasons, 1)}季`)}
+                  </span>
+                </div>
+              ))}
+              {sortedTravelers.length > 5 && (
+                <button
+                  type="button"
+                  className="ttd-wood-btn"
+                  style={{ alignSelf: "flex-end", fontSize: "var(--ttd-text-xs)" }}
+                  data-testid="btn-province-travelers-more"
+                  onClick={() => setShowAllTravelers((v) => !v)}
+                >
+                  {showAllTravelers
+                    ? uiText(lang, "Show less", "Thu gọn", "收起")
+                    : uiText(lang, `Show more (+${sortedTravelers.length - 5})`, `Xem thêm (+${sortedTravelers.length - 5})`, `展开更多 (+${sortedTravelers.length - 5})`)}
+                </button>
+              )}
+            </div>
+          )
+        )}
+      </section>
+
       <section style={PANEL_SECTION_STYLE}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
           <strong style={{ fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-small)", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--ttd-ink-gilt)", display: "inline-flex", alignItems: "center", gap: 6 }}>
@@ -129,30 +242,12 @@ export function ProvincePlacesTab({
             return (
               <article key={pl.id} style={{ ...PANEL_CARD_STYLE, backgroundColor: alreadyHere ? "var(--ttd-row-paper-sel)" : "var(--ttd-row-paper)" }}>
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                  <div
-                    style={{
-                      width: 48,
-                      height: 36,
-                      borderRadius: 2,
-                      overflow: "hidden",
-                      flexShrink: 0,
-                      border: "1px solid var(--ttd-brass-line)",
-                      backgroundColor: "var(--ttd-lacquer-deep)",
-                    }}
-                  >
-                    <img
-                      src={resolvePlaceArt(pl.id, pl.kind, null)}
-                      alt={pl.name}
-                      loading="lazy"
-                      decoding="async"
-                      style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 42%", display: "block" }}
-                    />
+                  <div style={{ width: 48, height: 36, borderRadius: 2, overflow: "hidden", flexShrink: 0, border: "1px solid var(--ttd-brass-line)", backgroundColor: "var(--ttd-lacquer-deep)" }}>
+                    <img src={resolvePlaceArt(pl.id, pl.kind, null)} alt={pl.name} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 42%", display: "block" }} />
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
-                      <strong style={{ color: "var(--ttd-ink-dark)", fontSize: "var(--ttd-text-small)" }}>
-                        {pl.name}
-                      </strong>
+                      <strong style={{ color: "var(--ttd-ink-dark)", fontSize: "var(--ttd-text-small)" }}>{pl.name}</strong>
                       <span style={PILL_BADGE_STYLE}>{humanizeSlug(pl.kind)}</span>
                       {alreadyHere && (
                         <span style={{ ...PILL_BADGE_STYLE, backgroundColor: "var(--ttd-crimson-lacquer)", color: "var(--ttd-gold-text)", borderColor: "var(--ttd-brass-bright)" }}>
@@ -197,9 +292,7 @@ export function ProvincePlacesTab({
                     onClick={() => onTravelPlace(pl)}
                   >
                     <img src="/assets/icons/ui/badge_cat_travel.png" alt="" aria-hidden="true" width={14} height={14} decoding="sync" style={{ objectFit: "contain" }} />
-                    {alreadyHere
-                      ? uiText(lang, "Here", "Tại đây", "在此")
-                      : uiText(lang, "Travel", "Lên đường", "前往")}
+                    {alreadyHere ? uiText(lang, "Here", "Tại đây", "在此") : uiText(lang, "Travel", "Lên đường", "前往")}
                   </button>
                 </div>
               </article>

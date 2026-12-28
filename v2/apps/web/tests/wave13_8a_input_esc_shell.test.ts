@@ -112,7 +112,7 @@ describe("Wave 13 8A RC608-P1-04: Escape blur-without-commit & IME composition p
     const inputSrc = fs.readFileSync(path.join(SRC, "ui/input/UncontrolledTextInput.tsx"), "utf8");
     assert.ok(inputSrc.includes("skipNextBlurCommitRef"), "UncontrolledTextInput must skip blur commit on Escape");
     const outlinerSrc = fs.readFileSync(path.join(SRC, "ui/outliner/OutlinerPanel.tsx"), "utf8");
-    assert.ok(outlinerSrc.includes("onEnterCommit"), "OutlinerPanel must add pins on Enter / + only");
+    assert.ok(outlinerSrc.includes("btn-pin-selected") && !outlinerSrc.includes("onBlur"), "OutlinerPanel must pin via explicit button only (raw dev input removed in v1 parity)");
   });
 });
 

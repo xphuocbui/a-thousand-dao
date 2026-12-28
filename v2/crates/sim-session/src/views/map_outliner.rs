@@ -7,7 +7,9 @@ use sim_data::GameData;
 use sim_state::{SessionState, WorldDb, parse_prefixed_id};
 
 use super::{can_see_npc_agency, is_fogged_place, lookup_place_tile};
-use crate::views::{Lang, is_place_visible, resolve_abs_season};
+use crate::views::{
+    Lang, is_place_visible, resolve_abs_season, resolve_portrait_path_with_data,
+};
 
 /// Bundled read-only context for [`resolve_outliner_entry`].
 pub(crate) struct OutlinerCtx<'a> {
@@ -38,7 +40,21 @@ pub(crate) fn resolve_outliner_entry(pin: &str, ctx: &OutlinerCtx<'_>) -> Outlin
         title: title.to_owned(),
         subtitle: None,
         tile: None,
+        stage: None,
+        stage_count: None,
+        seasons_left: None,
+        alive: None,
+        attitude: None,
+        urgent: false,
+        portrait_path: None,
     };
+    let mut stage = None;
+    let mut stage_count = None;
+    let mut seasons_left = None;
+    let mut alive = None;
+    let mut attitude = None;
+    let mut urgent = false;
+    let mut portrait_path = None;
     let (kind, title, subtitle, tile) = if let Ok(pid) = pin.parse::<PersonId>()
         && let Some(p) = db.people.get(pid)
     {
@@ -47,6 +63,10 @@ pub(crate) fn resolve_outliner_entry(pin: &str, ctx: &OutlinerCtx<'_>) -> Outlin
         let seen = is_observer
             || can_see_npc_agency(p, session, db, game_data, resolve_abs_season(session, db));
         if seen {
+            alive = Some(p.alive);
+            attitude = p.attitude.as_ref().and_then(Value::as_i64).map(|a| a as i32);
+            urgent = !p.alive || attitude.is_some_and(|a| a <= -50);
+            portrait_path = resolve_portrait_path_with_data(p, db, game_data);
             (
                 "person",
                 p.name.clone(),
@@ -65,6 +85,31 @@ pub(crate) fn resolve_outliner_entry(pin: &str, ctx: &OutlinerCtx<'_>) -> Outlin
                 None,
             )
         }
+    } else if let Some(q) = db.quests.get(&pin.to_owned()) {
+        let cur_s = q.fields.get("stage").and_then(Value::as_i64).unwrap_or(0) as i32;
+        let tot_s = q
+            .fields
+            .get("stages")
+            .and_then(Value::as_array)
+            .map(|a| a.len() as i32);
+        let dl = q
+            .fields
+            .get("deadline")
+            .or_else(|| q.fields.get("deadline_season"))
+            .and_then(Value::as_i64)
+            .map(|d| (d - resolve_abs_season(session, db)).max(0) as i32);
+        stage = Some(cur_s);
+        stage_count = tot_s;
+        seasons_left = dl;
+        urgent = dl.is_some_and(|rem| rem <= 2);
+        let qtitle = q
+            .fields
+            .get("title")
+            .and_then(Value::as_str)
+            .unwrap_or(pin)
+            .to_owned();
+        let qplace = q.fields.get("place_id").and_then(Value::as_str);
+        ("quest", qtitle, q.fields.get("status").and_then(Value::as_str).map(str::to_owned), tile_of(qplace))
     } else if let Some(vid) = parse_prefixed_id::<ProvinceId>("v", pin)
         && let Some(prov) = db.provinces.get(vid)
     {
@@ -79,6 +124,12 @@ pub(crate) fn resolve_outliner_entry(pin: &str, ctx: &OutlinerCtx<'_>) -> Outlin
     {
         if !is_place_visible(p, Some(session), db, is_observer) {
             return note(pin);
+        }
+        if let Some(gp) = db.great_projects.get(&p.id) {
+            stage = Some(gp.stage as i32);
+            stage_count = Some(3);
+            seasons_left = Some(gp.seasons_left.max(0) as i32);
+            urgent = gp.damaged_stage > 0 || gp.unpaid_seasons > 0;
         }
         (
             "place",
@@ -117,6 +168,13 @@ pub(crate) fn resolve_outliner_entry(pin: &str, ctx: &OutlinerCtx<'_>) -> Outlin
         title,
         subtitle,
         tile,
+        stage,
+        stage_count,
+        seasons_left,
+        alive,
+        attitude,
+        urgent,
+        portrait_path,
     }
 }
 

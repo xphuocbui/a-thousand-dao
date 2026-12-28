@@ -240,7 +240,8 @@ fn wcmd(op: &str, target_id: Option<&str>, aux_id: Option<&str>, flag: Option<bo
         target_id: target_id.map(str::to_owned),
         aux_id: aux_id.map(str::to_owned),
         flag,
-    }
+            use_treasury_copay: false,
+}
 }
 
 #[test]
@@ -684,6 +685,7 @@ fn rc14_5a_10_sect_diplomacy_and_lever_data_costs_cd_and_compact_keeper_cap() ->
         Command::SectDiplomacy {
             target_sect_id: "s2".into(),
             action: "rally".into(),
+            use_treasury_copay: false,
         },
     ));
     assert!((host.db().ledger.balance(&Holder::Player)).abs() < 1e-6);
@@ -699,6 +701,7 @@ fn rc14_5a_10_sect_diplomacy_and_lever_data_costs_cd_and_compact_keeper_cap() ->
             Command::SectDiplomacy {
                 target_sect_id: "s2".into(),
                 action: "truce".into(),
+                use_treasury_copay: false,
             },
         ),
         "insufficient_contribution",
@@ -714,6 +717,7 @@ fn rc14_5a_10_sect_diplomacy_and_lever_data_costs_cd_and_compact_keeper_cap() ->
             Command::SectDiplomacy {
                 target_sect_id: "s2".into(),
                 action: "truce".into(),
+                use_treasury_copay: false,
             },
         ),
         "insufficient_stones",
@@ -730,6 +734,7 @@ fn rc14_5a_10_sect_diplomacy_and_lever_data_costs_cd_and_compact_keeper_cap() ->
             Command::SectLever {
                 lever_id: "expansion".into(),
                 value: 1.0,
+                use_treasury_copay: false,
             },
         ),
         "dial_at_bound",
@@ -742,6 +747,7 @@ fn rc14_5a_10_sect_diplomacy_and_lever_data_costs_cd_and_compact_keeper_cap() ->
         Command::SectLever {
             lever_id: "openness".into(),
             value: 1.0,
+            use_treasury_copay: false,
         },
     ));
     assert!((bal_pre - host.db().ledger.balance(&Holder::Player) - 150.0).abs() < 1e-6);
@@ -761,6 +767,7 @@ fn rc14_5a_10_sect_diplomacy_and_lever_data_costs_cd_and_compact_keeper_cap() ->
             Command::SectLever {
                 lever_id: "openness".into(),
                 value: 1.0,
+                use_treasury_copay: false,
             },
         ),
         "cooldown",

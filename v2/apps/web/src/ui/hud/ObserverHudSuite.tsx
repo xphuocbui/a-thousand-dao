@@ -10,6 +10,7 @@ export {
   ObserverClockBar,
   type ObserverClockBarProps,
   type ObserverClockSpeed,
+  type ObserverRunSpeed,
 } from "./ObserverClockBar.js";
 
 export {
@@ -21,6 +22,7 @@ export {
 export {
   ObserverWatchlistPopover,
   type ObserverWatchlistPopoverProps,
+  type OneToWatchEntry,
   type WatchlistEntry,
   type WatchlistTabId,
 } from "./ObserverWatchlistPopover.js";

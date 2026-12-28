@@ -305,7 +305,7 @@ describe("Wave 18 8A Mandatory P1 Regression Tests (RC18-8A-01..05)", () => {
     assert.deepEqual(resolveObserverMapHotkey("2", true), { type: "speed", speed: "4x" });
     assert.deepEqual(resolveObserverMapHotkey("3", true), { type: "speed", speed: "10x" });
     assert.deepEqual(resolveObserverMapHotkey(".", true), { type: "step" });
-    assert.deepEqual(resolveObserverMapHotkey("]", true), { type: "cycle_spotlight" });
+    assert.deepEqual(resolveObserverMapHotkey("]", true), { type: "cycle_spotlight", reverse: false });
   });
 
   it("RC18-8A-05 (P1, VISUAL): .ttd-kit-bar-trough uses 2px total vertical chrome & min-height: 8px (>= 6px inner fill)", () => {
@@ -323,8 +323,9 @@ describe("Wave 18 8A Mandatory P1 Regression Tests (RC18-8A-01..05)", () => {
 describe("Wave 18 8A P2 UX/Visual Parity & Hard Guardrail Checks (RC18-8A-06..08)", () => {
   it("RC18-8A-06 (P2, UX): forwards pendingModal.payload to Event/Perk modals and restores [2] keycap on disabled choices", () => {
     const mountSrc = fs.readFileSync(path.join(SRC, "ui/overlays/HudOverlaysMount.tsx"), "utf8");
-    assert.ok(mountSrc.includes('onOpenOverlay("perk_picker", "", p)'));
-    assert.ok(mountSrc.includes('onOpenOverlay("event_modal", "", p)'));
+    const helpersSrc = fs.readFileSync(path.join(SRC, "ui/overlays/hud_overlays_helpers.ts"), "utf8");
+    assert.ok(mountSrc.includes("pendingModal") || helpersSrc.includes('payload.kind === "perk_picker"'));
+    assert.ok(mountSrc.includes('onOpenOverlay("event_modal", "", p)') || helpersSrc.includes("event_modal"));
 
     const perkSrc = fs.readFileSync(path.join(SRC, "ui/overlays/PerkPickerOverlay.tsx"), "utf8");
     assert.ok(perkSrc.includes("fallbackPayload === null"));
@@ -391,7 +392,7 @@ describe("Wave 18 8A P2 UX/Visual Parity & Hard Guardrail Checks (RC18-8A-06..08
     }
 
     const plantedHtml = renderToStaticMarkup(createElement(ItemCardView, { item: makeSampleItem(), lang: "en" }));
-    assert.ok(plantedHtml.includes("245 LT"), "ItemCardView must fall back to appraised_lt when value_lt === 0");
+    assert.ok(plantedHtml.includes("245") && plantedHtml.includes("res_linh_thach.png"), "ItemCardView must fall back to appraised_lt when value_lt === 0");
     assert.ok(plantedHtml.includes('data-testid="item-badge-planted-herb_1"'));
     assert.ok(plantedHtml.includes("Planted"));
 

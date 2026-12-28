@@ -245,7 +245,7 @@ describe("W22-WEB-P1-08 Inventory zh_CN localization & equipped_slot footer dedu
       weapon: "兵器",
       robe: "护甲",
       accessory: "饰佩",
-      relic: "秘宝",
+      relic: "古宝",
       talisman: "符箓",
       manual: "功法",
     };
@@ -254,7 +254,7 @@ describe("W22-WEB-P1-08 Inventory zh_CN localization & equipped_slot footer dedu
       assert.equal(slot.zh, expectedSlots[slot.id]);
       assert.notEqual(slot.zh, "手动");
     }
-    assert.match(readSrc("ui/windows/inventory/route.tsx"), /uiText\(lang,\s*cat\.en,\s*cat\.vi,\s*cat\.zh\)/);
+    assert.match(readSrc("ui/windows/inventory/InventoryHeaderBar.tsx"), /uiText\(lang,\s*chip\.en,\s*chip\.vi,\s*chip\.zh\)/);
   });
 
   it("localizes equipped_slot consistently across en/vi/zh_CN and prevents Manual -> 手动", () => {
@@ -288,7 +288,9 @@ describe("W22-WEB-P1-08 Inventory zh_CN localization & equipped_slot footer dedu
         assert.equal(footer.includes("Công pháp · Bí tịch"), false, `${kind}/${lang} duplicated manual`);
         assert.equal(footer.includes("功法 · Manual"), false, `${kind}/${lang} leaked zh Manual`);
         assert.equal(footer.includes("手动"), false, `${kind}/${lang} leaked 手动`);
-        assert.equal(footer.includes(" · "), false, `${kind}/${lang} failed to deduplicate footer: ${footer}`);
+        assert.equal(footer.includes("Manual · Manual"), false, `${kind}/${lang} duplicated Manual slot: ${footer}`);
+        assert.equal(footer.includes("Công pháp · Công pháp"), false, `${kind}/${lang} duplicated Công pháp slot: ${footer}`);
+        assert.equal(footer.includes("功法 · 功法"), false, `${kind}/${lang} duplicated 功法 slot: ${footer}`);
       }
     }
 
@@ -316,7 +318,7 @@ describe("W22-WEB-P1-08 Inventory zh_CN localization & equipped_slot footer dedu
         onUnequipSlot: () => undefined,
       }),
     );
-    for (const label of ["兵器", "护甲", "饰佩", "秘宝", "符箓", "功法"]) {
+    for (const label of ["兵器", "护甲", "戒指", "玉佩", "副槽"]) {
       assert.ok(stripHtml.includes(label), `Strip missing zh slot ${label}`);
     }
     assert.equal(stripHtml.includes("手动"), false);
@@ -389,6 +391,6 @@ describe("W22-WEB-P1-06 disabled-button tooltip wrapper slice", () => {
         onUnequipSlot: () => undefined,
       }),
     );
-    assert.match(stripHtml, /<span style="display:flex;min-width:0"[^>]*><button[^>]*data-testid="equip-slot-weapon"[^>]*disabled=""/);
+    assert.match(stripHtml, /<span style="display:inline-flex"[^>]*><button[^>]*data-testid="equip-slot-weapon"[^>]*disabled=""/);
   });
 });

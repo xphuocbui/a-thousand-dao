@@ -181,6 +181,12 @@ fn world_summary_defaults_trailing_flags_and_requires_core_fields() {
         retreat_wake_on_event: true,
         retreat_wake_on_season_cap: true,
         retreat_max_seasons: 20,
+        retreat_wake_quest_deadline: None,
+        retreat_wake_heart_demon: None,
+        retreat_wake_watched_auction: None,
+        retreat_wake_upkeep_shortfall: None,
+        retreat_wake_open_secret_realm: None,
+        retreat_wake_ripe_herb: None,
     };
     assert!(kept.player_at_war && kept.in_calamity && kept.observer_mode);
     assert!(old.playthrough_status.is_empty());

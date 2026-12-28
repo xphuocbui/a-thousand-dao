@@ -30,12 +30,24 @@ export interface DiscoveryClueCard {
   readonly corroborated?: boolean;
 }
 
+export interface HeldRelicSetChip {
+  readonly setId: string;
+  readonly label: string;
+}
+
+const DEFAULT_RELIC_SET_RUMORS: readonly HeldRelicSetChip[] = [
+  { setId: "thanh_lien_bo", label: "Thanh Liên Bộ" },
+  { setId: "huyen_thien_bo", label: "Huyền Thiên Bộ" },
+  { setId: "cuu_u_bo", label: "Cửu U Bộ" },
+];
+
 export interface PlacesDiscoverySectionProps {
   readonly placeId: string;
   readonly placeKind: string;
   readonly playerAtPlace: boolean;
   readonly residents: readonly PlaceResidentSummaryDto[];
   readonly clues?: readonly (DiscoveryClueCard | DiscoveryClueDto)[];
+  readonly heldSets?: readonly HeldRelicSetChip[];
   readonly busy: boolean;
   readonly lang: UiLang;
   readonly onResult?: (res: WindowCommandResult) => void;
@@ -56,6 +68,7 @@ export function PlacesDiscoverySection({
   playerAtPlace,
   residents,
   clues = [],
+  heldSets,
   busy,
   lang,
   onResult,
@@ -134,6 +147,25 @@ export function PlacesDiscoverySection({
             {uiText(lang, "Track Rumor", "Theo Tin Đồn", "追踪传闻")}
           </button>
         </div>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 4 }} data-testid="places-quick-set-rumors">
+        <span style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
+          {uiText(lang, "1-Click Set Rumors:", "Theo nhanh bộ bảo:", "一键追踪套装传闻：")}
+        </span>
+        {(heldSets !== undefined && heldSets.length > 0 ? heldSets : DEFAULT_RELIC_SET_RUMORS).map((s) => (
+          <button
+            key={s.setId}
+            type="button"
+            className="ttd-wood-btn"
+            style={{ fontSize: "var(--ttd-text-xs)", padding: "1px 7px" }}
+            disabled={disabled}
+            data-testid={`btn-track-set-${s.setId}`}
+            onClick={() => void runDiscoveryOp("track_set_rumor", s.setId)}
+          >
+            {s.label}
+          </button>
+        ))}
       </div>
 
       {residents.length > 0 && (

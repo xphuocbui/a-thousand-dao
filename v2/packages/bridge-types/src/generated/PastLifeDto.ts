@@ -27,4 +27,32 @@ years_lived: number,
 /**
  * Cause of death or retirement.
  */
-ending: string, };
+ending: string, 
+/**
+ * Peak realm index (`0..=4`) reached during this life.
+ */
+realm_index?: number | null, 
+/**
+ * Playthrough mode slug recorded for this life.
+ */
+mode?: string | null, 
+/**
+ * Final age lived in years.
+ */
+age?: number | null, 
+/**
+ * Karma points earned from this life when recorded.
+ */
+karma_earned?: number | null, 
+/**
+ * Number of achievements earned in this life when recorded.
+ */
+achievements_earned?: number | null, 
+/**
+ * Raw cause of death/ending string.
+ */
+cause?: string | null, 
+/**
+ * Recorded epitaph prose for this life when available.
+ */
+epitaph?: string | null, };

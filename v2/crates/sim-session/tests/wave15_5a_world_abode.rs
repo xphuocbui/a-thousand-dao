@@ -220,7 +220,8 @@ fn misc(op: &str, target: Option<&str>, aux: Option<&str>) -> Command {
         target_id: target.map(str::to_owned),
         aux_id: aux.map(str::to_owned),
         flag: None,
-    }
+            use_treasury_copay: false,
+}
 }
 
 fn ledgers(host: &mut SimHost, raw: Value) -> Res {
@@ -322,7 +323,11 @@ fn rc15_5a_06_blink_reaches_every_place_the_player_walked_to() -> Res {
                 verb: TurnVerb::Travel,
                 count: 1,
                 target_id: Some(dest.to_owned()),
-            };
+                route_posture: None,
+                travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+};
             let reply = cmd(&mut host, walk);
             assert!(matches!(reply, Reply::SeasonReport { .. }), "{reply:?}");
         }

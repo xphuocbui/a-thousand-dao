@@ -115,7 +115,11 @@ fn rc14_5b_04_float_tile_xy_prevents_zero_collapse_in_explore_and_travel() -> Te
             verb: TurnVerb::Explore,
             count: 1,
             target_id: None,
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     )?;
     let far_discovered = host
         .db()
@@ -151,7 +155,11 @@ fn rc14_5b_04_float_tile_xy_prevents_zero_collapse_in_explore_and_travel() -> Te
             verb: TurnVerb::Travel,
             count: 1,
             target_id: Some(loc_b.to_string()),
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     )?;
     assert!(
         !matches!(tr_rep, Reply::Error { .. }),
@@ -354,7 +362,11 @@ fn rc14_5b_12_draw_talisman_thanh_mac_phu_catalog_rarity_tier_and_name() -> Test
             verb: TurnVerb::DrawTalisman,
             count: 1,
             target_id: Some("hoa_cau".to_owned()),
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     )?;
     assert!(
         !matches!(draw_rep, Reply::Error { .. }),
@@ -527,7 +539,11 @@ fn rc14_5b_13_31_36_mortal_natal_karma_time_fallback_hazard_warmup_bfs() -> Test
             verb: TurnVerb::Travel,
             count: 1,
             target_id: Some(chain[21].to_string()),
-        },
+            route_posture: None,
+            travel_talismans: None,
+            manual_material_ids: None,
+            catalyst_id: None,
+},
     )?;
     let left_s = h_bfs
         .db()
@@ -677,6 +693,9 @@ fn rc14_5b_32_33_custom_preset_and_decode_ttd2_strict_validation() -> TestRes {
             gender: None,
             fighter_preset: None,
             portrait_key: None,
+            custom_talents: None,
+            custom_purities: None,
+            custom_variants: None,
         },
     )?;
     assert!(

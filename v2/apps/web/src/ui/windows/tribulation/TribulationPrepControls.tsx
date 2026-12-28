@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import type { ItemCardDto, TribulationDetailView } from "@ttd/bridge-types";
 import { useFullScreenEscUnwind } from "../fight/escape_guard.js";
 import { CapsuleSwitch } from "../../components/CapsuleSwitch.js";
+import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
   FILTER_ROW_STYLE,
   SUBTLE_LABEL_STYLE,
@@ -137,13 +138,18 @@ export function TribulationPrepControls({
             opacity: canUseTalisman ? 1 : 0.65,
             fontSize: "var(--ttd-text-compact)",
           }}
-          title={
-            !hasBreakthroughPill
-              ? uiText(lang, "Phá Cảnh Phù only applies when using a breakthrough pill.", "Phá Cảnh Phù chỉ dùng kèm Đan Đột Phá.", "破境符仅在服用突破丹时生效。")
-              : phaCanhCount <= 0
-                ? uiText(lang, "No Phá Cảnh Phù owned.", "Không có Phá Cảnh Phù.", "暂无破境符。")
-                : undefined
-          }
+          {...createTooltipTriggerProps<HTMLSpanElement>({
+            entityKey: "ui:tribulation:pha-canh-toggle",
+            inlineFallback: buildInlineTooltip(
+              "ui:tribulation:pha-canh-toggle",
+              uiText(lang, "Phá Cảnh Phù (+5%)", "Phá Cảnh Phù (+5%)", "破境符（+5%）"),
+              !hasBreakthroughPill
+                ? uiText(lang, "Phá Cảnh Phù only applies when using a breakthrough pill.", "Phá Cảnh Phù chỉ dùng kèm Đan Đột Phá.", "破境符仅在服用突破丹时生效。")
+                : phaCanhCount <= 0
+                  ? uiText(lang, "No Phá Cảnh Phù owned.", "Không có Phá Cảnh Phù.", "暂无破境符。")
+                  : uiText(lang, "Expends one Phá Cảnh Phù alongside your breakthrough pill for +5% success odds.", "Tiêu hao 1 Phá Cảnh Phù kèm Đan Đột Phá để cộng thêm +5% tỉ lệ thành công.", "与突破丹同服消耗 1 张破境符，提升 +5% 破境机率。"),
+            ),
+          })}
         >
           <CapsuleSwitch
             checked={effectiveUseTalisman}

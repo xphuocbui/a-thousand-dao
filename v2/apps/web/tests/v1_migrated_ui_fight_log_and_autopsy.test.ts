@@ -535,7 +535,8 @@ describe("U14 Formation Board geometry, prep commands & TSX structural contracts
     const logSrc = readWin("fight", "FightLogDrawer.tsx");
     assert.ok(logSrc.includes('filter((r) => r.kind !== "pulse")'), "FightLogDrawer excludes pulse rows");
     assert.ok(logSrc.includes("postMitigationDamage(r)"));
-    assert.ok(logSrc.includes("onClick={() => onSeekMs(r.t_ms)}"));
+    assert.ok(logSrc.includes("onSeekMs(r.t_ms)"));
+    assert.ok(logSrc.includes("HitBreakdownPanel"));
 
     const autopsySrc = readWin("fight", "AutopsyPanel.tsx");
     assert.ok(autopsySrc.includes('data-testid="btn-autopsy-tab-verdict"'));
@@ -544,7 +545,8 @@ describe("U14 Formation Board geometry, prep commands & TSX structural contracts
     assert.ok(autopsySrc.includes("playback.missed_casts"));
 
     const boardSrc = readWin("fight", "FormationBoard.tsx");
-    assert.ok(boardSrc.includes("const isMutual = targetSlot.feeds_to.includes(slot.slot_index) === true;"));
+    const canvasSrc = readWin("fight", "FormationCanvasSvg.tsx");
+    assert.ok(canvasSrc.includes("const isMutual = targetSlot.feeds_to.includes(slot.slot_index);"));
     assert.ok(boardSrc.includes("setOffensePrep(\"\");") && boardSrc.includes("setDefensePrep(\"\");"));
 
     const bannedEmojiRe = /[\u{2694}\u{1F6E1}\u{1F525}\u{1F480}\u{2B50}\u{1F4B0}\u{26A1}\u{2764}]/u;

@@ -157,13 +157,20 @@ describe("Wave 24: v1 campaign map click & hover-tooltip parity", () => {
       null,
     );
 
-    // 3. Traveler beats place and province
+    // 3. Traveler beats place and province: single traveler -> character; multi-traveler -> cluster picker
+    assert.deepEqual(
+      resolveMapClickAction(
+        { ...BASE_CLICK, traveler: { ...SAMPLE_TRAVELER, count: 1 }, place: SAMPLE_PLACE },
+        { observerMode: false },
+      ),
+      { kind: "window", windowKind: "character", subject: "p_wanderer_1", section: "" },
+    );
     assert.deepEqual(
       resolveMapClickAction(
         { ...BASE_CLICK, traveler: SAMPLE_TRAVELER, place: SAMPLE_PLACE },
         { observerMode: false },
       ),
-      { kind: "window", windowKind: "character", subject: "p_wanderer_1", section: "" },
+      { kind: "traveler_cluster", traveler: SAMPLE_TRAVELER, screenX: BASE_CLICK.screenX, screenY: BASE_CLICK.screenY },
     );
 
     // 4. Plain Place opens places_panel; active/completed Great Project opens provinces/works
@@ -348,7 +355,8 @@ describe("Wave 24: v1 campaign map click & hover-tooltip parity", () => {
     const appLines = appSrc.split("\n").length;
     assert.ok(appLines <= 595, `App.tsx has ${appLines} LOC (limit 595)`);
     assert.ok(appSrc.includes("resolveMapClickAction("));
-    assert.ok(appSrc.includes("resolveMapHoverTooltipKey("));
+    assert.ok(appSrc.includes("resolveShellMapHover(") || appSrc.includes("resolveMapHoverTooltipKey("));
+    assert.ok(readSrc("ui/shell/app_hud_wiring.ts").includes("resolveMapHoverTooltipKey("));
     assert.ok(appSrc.includes('activePanelEntry?.kind !== "provinces"'));
     assert.ok(appSrc.includes("mapHostRef.current?.setSelectedProvince(0)"));
     assert.ok(appSrc.includes('useTooltipChainBridge("map"'));

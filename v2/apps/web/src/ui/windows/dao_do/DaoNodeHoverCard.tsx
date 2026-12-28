@@ -7,7 +7,7 @@
  * - Zero `three` imports, zero raw color literals, zero unsafe casts.
  */
 
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { DaoDoClusterMasteryView, DaoDoNodeDetailView, DaoWayGraphNodeDto } from "@ttd/bridge-types";
 import { trUiText, type SupportedUiLocale } from "../../../l10n/ui_text.js";
 import type { DaoIconsCatalog, WayIconContext } from "../../../render/dao_do/medallion_tables.js";
@@ -45,7 +45,8 @@ export interface DaoNodeHoverCardProps {
   readonly wayName?: string;
   readonly onFocusNode?: (nodeId: number) => void;
   readonly onAllocatePlan?: () => void;
-  readonly onRespecNode?: (nodeId: number) => void;
+  readonly onRespecNode?: (nodeId: number, payWithPill?: boolean) => void;
+  readonly respecPills?: number;
   readonly onClose?: () => void;
 }
 
@@ -123,14 +124,17 @@ function CardHeader({
 
 function NodeCardBody({
   detail, pinned, iconsCatalog, locale, readOnly, busy, startNodeId,
-  plannedRouteCount, isNodeInPlan, onFocusNode, onAllocatePlan, onRespecNode, onClose,
+  plannedRouteCount, isNodeInPlan, respecPills = 0, onFocusNode, onAllocatePlan, onRespecNode, onClose,
 }: {
   readonly detail: DaoDoNodeDetailView; readonly pinned: boolean; readonly iconsCatalog: DaoIconsCatalog | null;
   readonly locale: SupportedUiLocale; readonly readOnly: boolean; readonly busy: boolean;
   readonly startNodeId: number | null; readonly plannedRouteCount: number; readonly isNodeInPlan: boolean;
+  readonly respecPills?: number;
   readonly onFocusNode?: (nodeId: number) => void; readonly onAllocatePlan?: () => void;
-  readonly onRespecNode?: (nodeId: number) => void; readonly onClose?: () => void;
+  readonly onRespecNode?: (nodeId: number, payWithPill?: boolean) => void; readonly onClose?: () => void;
 }) {
+  const [respecArmed, setRespecArmed] = useState(false);
+  useEffect(() => { setRespecArmed(false); }, [detail.node_id, pinned]);
   const title = resolveDaoNodeTitle(detail.name, detail.node_kind, locale);
   const sprite = resolveMedallionSpriteStyle(iconsCatalog, detail.node_id, medallionSizeForKind(detail.node_kind));
   const effectivePlanned = detail.planned || (!detail.open && isNodeInPlan);
@@ -295,9 +299,25 @@ function NodeCardBody({
               </button>
             )}
             {!readOnly && canRespec && onRespecNode && (
-              <button type="button" className="ttd-btn ttd-btn-compact" data-testid="btn-inspector-respec" disabled={busy} onClick={() => onRespecNode(detail.node_id)}>
-                {trUiText(locale, "Respec", "Tẩy điểm", "洗点")}
-              </button>
+              respecArmed ? (
+                <>
+                  <button type="button" className="ttd-btn ttd-btn-compact ttd-btn-commit" data-testid="btn-inspector-respec-stones" disabled={busy} onClick={() => { setRespecArmed(false); onRespecNode(detail.node_id, false); }}>
+                    {trUiText(locale, "Confirm (LT)", "Xác nhận (LT)", "确认（灵石）")}
+                  </button>
+                  {respecPills > 0 && (
+                    <button type="button" className="ttd-btn ttd-btn-compact" data-testid="btn-inspector-respec-pill" disabled={busy} onClick={() => { setRespecArmed(false); onRespecNode(detail.node_id, true); }}>
+                      {trUiText(locale, `Use Pill (${respecPills})`, `Dùng Đan (${respecPills})`, `使用丹药（${respecPills}）`)}
+                    </button>
+                  )}
+                  <button type="button" className="ttd-btn ttd-btn-compact" data-testid="btn-inspector-respec-cancel" onClick={() => setRespecArmed(false)}>
+                    {trUiText(locale, "Cancel", "Hủy", "取消")}
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="ttd-btn ttd-btn-compact" data-testid="btn-inspector-respec" disabled={busy} onClick={() => setRespecArmed(true)}>
+                  {trUiText(locale, "Respec", "Tẩy điểm", "洗点")}
+                </button>
+              )
             )}
           </div>
         )}
@@ -457,7 +477,7 @@ export function DaoNodeHoverCard({
   mode, pinned, anchor, stageRef, iconsCatalog, locale, readOnly, busy,
   nodeDetail = null, startNodeId = null, plannedRouteCount = 0, isNodeInPlan = false,
   masteryDetail = null, masteryMode = false, wayNode = null, wayMeta = null, wayName = "",
-  onFocusNode, onAllocatePlan, onRespecNode, onClose,
+  respecPills = 0, onFocusNode, onAllocatePlan, onRespecNode, onClose,
 }: DaoNodeHoverCardProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [pos, setPos] = useState({ left: Math.round(anchor.x + 22), top: Math.round(anchor.y + 18) });
@@ -496,7 +516,7 @@ export function DaoNodeHoverCard({
         <NodeCardBody
           detail={nodeDetail} pinned={pinned} iconsCatalog={iconsCatalog} locale={locale}
           readOnly={readOnly} busy={busy} startNodeId={startNodeId}
-          plannedRouteCount={plannedRouteCount} isNodeInPlan={isNodeInPlan}
+          plannedRouteCount={plannedRouteCount} isNodeInPlan={isNodeInPlan} respecPills={respecPills}
           {...(onFocusNode ? { onFocusNode } : {})} {...(onAllocatePlan ? { onAllocatePlan } : {})}
           {...(onRespecNode ? { onRespecNode } : {})} {...(onClose ? { onClose } : {})}
         />

@@ -75,9 +75,12 @@ export function EconomyKpiStrip({
   ledgerStatusNode,
   lang,
 }: EconomyKpiStripProps) {
-  const firstSpread = data.spreads[0] ?? null;
-  const marketLabel = localMarketName ?? firstSpread?.label ?? "—";
-  const marketIndexText = firstSpread !== null ? `${formatNum(firstSpread.price_index, 2)}x` : "—";
+  const playerSpread =
+    data.player_market_id
+      ? (data.spreads.find((s) => s.market_id === data.player_market_id) ?? data.spreads[0] ?? null)
+      : (data.spreads[0] ?? null);
+  const marketLabel = localMarketName ?? playerSpread?.label ?? "—";
+  const marketIndexText = playerSpread !== null ? `${formatNum(playerSpread.price_index, 2)}x` : "—";
   const marketsSectsText = uiText(
     lang,
     `${data.market_count} Markets · ${data.sect_treasury_count} Sects`,

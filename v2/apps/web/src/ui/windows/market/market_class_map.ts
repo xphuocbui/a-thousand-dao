@@ -198,6 +198,88 @@ const GROUP_RANK: ReadonlyMap<MarketV1GroupKey, number> = new Map(
   MARKET_CATEGORY_ORDER.map((spec, idx) => [spec.key, idx]),
 );
 
+export type InferredGoodCategory = "herb" | "ore" | "beast" | "special" | "pill" | "talisman" | "artifact";
+const KNOWN_CLASS_KEY_RE = /^(?:herb|ore|beast|special|pill|talisman|artifact)\d+$/i;
+
+/** Classifies a trade good or crafted commodity class ID cleanly. */
+export function inferGoodCategory(goodId: string): InferredGoodCategory {
+  const g = goodId.toLowerCase();
+  if (g.startsWith("talisman")) return "talisman";
+  if (g.startsWith("pill")) return "pill";
+  if (g.startsWith("artifact")) return "artifact";
+  if (g.includes("yeu_") || g.startsWith("beast")) return "beast";
+  if (
+    g.includes("tuyen_thuy") || g.includes("hoa_tinh") || g.includes("bang_tinh") ||
+    g.includes("tho_tinh") || g.includes("loi_kich") || g.includes("moc_tam") ||
+    g === "thien_thuy_ngoc" || g === "tu_kim_sa" || g.startsWith("special")
+  ) return "special";
+  if (
+    g.includes("khoang") || g.includes("thach") || g.includes("quang") ||
+    /(?:^|_)dong(?:$|_)/.test(g) || /(?:^|_)ngan(?:$|_)/.test(g) || g.startsWith("ore")
+  ) return "ore";
+  if (
+    g.includes("thao") || g.includes("lien") || g.includes("linh_chi") ||
+    g.includes("diep") || g.includes("lan") || g.includes("truc") ||
+    g.includes("dang") || g.includes("qua") || /(?:^|_)hoa(?:$|_)/.test(g) ||
+    /(?:^|_)sam(?:$|_)/.test(g) || /(?:^|_)chi(?:$|_)/.test(g) || g.startsWith("herb")
+  ) return "herb";
+  if (
+    g.includes("thiet") || /(?:^|_)kim(?:$|_)/.test(g) ||
+    /(?:^|_)ngoc(?:$|_)/.test(g) || /(?:^|_)sa(?:$|_)/.test(g)
+  ) return "ore";
+  return "herb";
+}
+
+/** Resolves the exact Rust `markets.classes` pool key accepted by `market_trade`. */
+export function resolveMarketClassId(goodOrTemplateId: string, kind = "", grade = 0): string {
+  const norm = goodOrTemplateId.trim().toLowerCase();
+  if (KNOWN_CLASS_KEY_RE.test(norm)) return norm;
+  const mapped = GOOD_TO_MARKET_CLASS[norm];
+  if (mapped !== undefined) return mapped;
+  const cat = inferGoodCategory(norm || kind);
+  const k = kind.toLowerCase();
+  const tier = Math.max(1, Math.trunc(grade) || 1);
+  if (k.includes("talisman") || cat === "talisman") return `talisman${Math.min(4, tier)}`;
+  if (k.includes("pill") || cat === "pill") return `pill${Math.min(5, tier)}`;
+  if (k.includes("artifact") || cat === "artifact") return `artifact${Math.max(2, Math.min(6, tier))}`;
+  if (k.includes("herb") || cat === "herb") return `herb${Math.min(3, tier)}`;
+  if (k.includes("ore") || k.includes("material") || cat === "ore") return `ore${Math.min(2, tier)}`;
+  if (k.includes("beast") || cat === "beast") return `beast${Math.min(2, tier)}`;
+  return `special${Math.min(2, tier)}`;
+}
+
+/** Extracts the sect ID from a market ID such as `mk:s1` -> `s1`. */
+export function extractMarketSectId(marketId: string): string | null {
+  const m = /^mk:(s\d+)$/i.exec(marketId.trim());
+  return m !== null ? (m[1] ?? null) : null;
+}
+
+/**
+ * Computes real cross-market arbitrage opportunities across live regional spreads
+ * (pairs where `hi.price_index - lo.price_index >= 0.08`), distinguishing ready
+ * routes from liquidity-blocked pools.
+ */
+export function computeArbitrageSummary(spreads: readonly { readonly price_index: number; readonly pool_balance_lt: number }[]): {
+  readonly readyRoutes: number;
+  readonly blockedRoutes: number;
+} {
+  let readyRoutes = 0;
+  let blockedRoutes = 0;
+  for (let i = 0; i < spreads.length; i += 1) {
+    const a = spreads[i];
+    if (a === undefined) continue;
+    for (let j = i + 1; j < spreads.length; j += 1) {
+      const b = spreads[j];
+      if (b === undefined) continue;
+      if (Math.abs(a.price_index - b.price_index) >= 0.08) {
+        if (a.pool_balance_lt >= 200 && b.pool_balance_lt >= 200) readyRoutes += 1;
+        else blockedRoutes += 1;
+      }
+    }
+  }
+  return { readyRoutes, blockedRoutes };
+}
+
 /**
  * Orders listings strictly in rendered `MARKET_CATEGORY_ORDER` sequence while
  * preserving within-group relative ordering (`W21-10-05`).

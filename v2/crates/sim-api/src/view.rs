@@ -351,6 +351,24 @@ pub struct WorldSummaryView {
     /// Maximum consecutive seasons per retreat run (`1..=200`, default `20`).
     #[serde(default = "default_retreat_max_seasons")]
     pub retreat_max_seasons: u32,
+    /// Granular retreat wake toggle: approaching quest deadline.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub retreat_wake_quest_deadline: Option<bool>,
+    /// Granular retreat wake toggle: rising heart demon (`tam_ma`).
+    #[serde(default)] #[ts(optional = nullable)]
+    pub retreat_wake_heart_demon: Option<bool>,
+    /// Granular retreat wake toggle: watched auction opening.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub retreat_wake_watched_auction: Option<bool>,
+    /// Granular retreat wake toggle: abode upkeep shortfall.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub retreat_wake_upkeep_shortfall: Option<bool>,
+    /// Granular retreat wake toggle: secret realm opening.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub retreat_wake_open_secret_realm: Option<bool>,
+    /// Granular retreat wake toggle: spirit herb ripening.
+    #[serde(default)] #[ts(optional = nullable)]
+    pub retreat_wake_ripe_herb: Option<bool>,
 }
 
 /// Paginated province summary row extracted from `WorldDb`.
@@ -462,41 +480,37 @@ pub struct MapPlacePin {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct MapTravelerCluster {
-    /// Continent grid coordinates `[x, y]`.
     pub tile: [i32; 2],
-    /// Associated place ID when docked at a place.
     pub place_id: Option<u32>,
-    /// Number of living people grouped at this tile.
     pub count: u32,
-    /// Representative person ID (`"p123"`).
     pub sample_person_id: Option<String>,
-    /// Representative person display name.
     pub sample_name: String,
-    /// True when at least one person in the cluster is watched/pinned.
     pub has_watched: bool,
-    /// Highest realm tier (`0..=4`) among travelers in this cluster when known.
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub lead_realm_tier: Option<u8>,
-    /// Ordered travel path tiles `[x, y]` for active movement display.
-    #[serde(default)]
-    pub route_tiles: Vec<[i32; 2]>,
+    #[serde(default)] #[ts(optional = nullable)] pub lead_realm_tier: Option<u8>,
+    #[serde(default)] pub route_tiles: Vec<[i32; 2]>,
+    #[serde(default)] #[ts(optional = nullable)] pub member_ids: Vec<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub dest_name: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub eta_seasons: Option<u32>,
+    #[serde(default)] #[ts(optional = nullable)] pub goal_label: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub agency_visible: bool,
 }
 
 /// Outliner rail entry resolved from persisted `FrontendBlock::outliner_pins`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct OutlinerEntry {
-    /// Raw pin ID stored in `FrontendBlock::outliner_pins`.
     pub pin_id: String,
-    /// Entity kind (`"person"`, `"province"`, `"place"`, `"sect"`, `"note"`).
     pub kind: String,
-    /// Primary display label.
     pub title: String,
-    /// Optional secondary detail line.
     pub subtitle: Option<String>,
-    /// Optional map tile target for camera jump.
     pub tile: Option<[i32; 2]>,
+    #[serde(default)] #[ts(optional = nullable)] pub stage: Option<i32>,
+    #[serde(default)] #[ts(optional = nullable)] pub stage_count: Option<i32>,
+    #[serde(default)] #[ts(optional = nullable)] pub seasons_left: Option<i32>,
+    #[serde(default)] #[ts(optional = nullable)] pub alive: Option<bool>,
+    #[serde(default)] #[ts(optional = nullable)] pub attitude: Option<i32>,
+    #[serde(default)] #[ts(optional = nullable)] pub urgent: bool,
+    #[serde(default)] #[ts(optional = nullable)] pub portrait_path: Option<String>,
 }
 
 /// Complete live map snapshot for the 705-province WebGL map and Rosewood HUD.
@@ -663,7 +677,7 @@ pub enum Reply {
     /// Current audio, locale, tooltip, and accessibility settings.
     Settings(SettingsView),
     /// Full live character sheet.
-    CharacterDetail(CharacterView),
+    CharacterDetail(Box<CharacterView>),
     /// Full live paginated inventory.
     Inventory(InventoryView),
     /// Live Dao Do progression state.

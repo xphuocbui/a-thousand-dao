@@ -467,7 +467,7 @@ describe("U06.3: World Legends, Emergent Arcs & Observer World Pulse Helpers", (
 describe("U06.4: Grand-Sim Map Lenses v2, Palette Uniqueness & Buffer Packing", () => {
   it("exposes all 10 localized lenses, normalizes v1/Rust aliases, and provides CSS-var-only swatches", () => {
     assert.equal(MAP_LENSES.length, 10);
-    assert.deepEqual(MAP_LENS_OPTIONS.map((o) => o.id), [...MAP_LENSES]);
+    assert.deepEqual([...MAP_LENS_OPTIONS.map((o) => o.id)].sort(), [...MAP_LENSES].sort());
     for (const opt of MAP_LENS_OPTIONS) {
       assert.ok(opt.label.length > 0 && opt.labelVi.length > 0 && /[\u4e00-\u9fff]/.test(opt.labelZh));
       assert.ok(opt.hint.length > 0 && opt.hintVi.length > 0 && opt.hintZh.length > 0);

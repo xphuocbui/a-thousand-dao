@@ -87,43 +87,21 @@ function loadNamedBlueprints(): Promise<ReadonlyArray<{ readonly id: string; rea
   if (namedBlueprintsPromise !== null) return namedBlueprintsPromise;
   namedBlueprintsPromise = fetch("/assets/data/items_named.json")
     .then(async (res) => {
-      if (!res.ok) {
-        namedBlueprintsPromise = null;
-        return [];
-      }
+      if (!res.ok) { namedBlueprintsPromise = null; return []; }
       const json = (await res.json()) as { named?: unknown; items?: unknown };
       const raw = json.named ?? json.items ?? json;
-      const entries = Array.isArray(raw)
-        ? raw
-        : typeof raw === "object" && raw !== null
-          ? Object.values(raw as Record<string, unknown>)
-          : [];
+      const entries = Array.isArray(raw) ? raw : typeof raw === "object" && raw !== null ? Object.values(raw as Record<string, unknown>) : [];
       return filterNamedBlueprintEntries(entries);
     })
-    .catch(() => {
-      namedBlueprintsPromise = null;
-      return [];
-    });
+    .catch(() => { namedBlueprintsPromise = null; return []; });
   return namedBlueprintsPromise;
 }
 
 /** Renders the Named Forge commissioning bench and multi-step kiln controls. */
 export function RefiningKilnAndNamedTab({
-  data,
-  ownedTalismans = [],
-  sealingExhaustionSeasons = 0,
-  isJobPaused = false,
-  selectedMaterials,
-  selectedMaterialCounts,
-  itemById,
-  onRemoveMaterial,
-  onAdjustMaterial,
-  onPickMaterial,
-  customName,
-  onCustomNameCommit,
-  busyCmd,
-  lang,
-  onRunAction,
+  data, ownedTalismans = [], sealingExhaustionSeasons = 0, isJobPaused = false,
+  selectedMaterials, selectedMaterialCounts, itemById, onRemoveMaterial,
+  onAdjustMaterial, onPickMaterial, customName, onCustomNameCommit, busyCmd, lang, onRunAction,
 }: RefiningKilnAndNamedTabProps) {
   const [selectedBase, setSelectedBase] = useState<string>(VALID_ARTIFACT_BASES[0] ?? "phi_kiem");
   const [selectedBlueprint, setSelectedBlueprint] = useState<string>("");

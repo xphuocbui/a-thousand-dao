@@ -23,7 +23,15 @@ body_markup: string,
 /**
  * Available choices.
  */
-choices: Array<PendingChoiceDto>, } | { "kind": "mercy", 
+choices: Array<PendingChoiceDto>, 
+/**
+ * Optional story/chain identifier when part of an event chain.
+ */
+chain_id?: string | null, 
+/**
+ * Optional speaker person ID when an NPC speaks in this event.
+ */
+speaker_id?: string | null, } | { "kind": "mercy", 
 /**
  * Fight record ID.
  */
@@ -39,7 +47,15 @@ opponent_name: string,
 /**
  * Available actions (`"spare"`, `"rob"`, `"execute"`).
  */
-options: Array<string>, } | { "kind": "perk_picker", 
+options: Array<string>, 
+/**
+ * Consequence/effect summary lines for the mercy prompt.
+ */
+effect_lines?: Array<string> | null, 
+/**
+ * Count of living close ties (pinned kin/master/spouse/sworn) who may avenge the target.
+ */
+target_close_ties?: number | null, } | { "kind": "perk_picker", 
 /**
  * Reason or milestone label.
  */
@@ -47,7 +63,11 @@ prompt: string,
 /**
  * Candidate perks.
  */
-offers: Array<PerkOfferDto>, } | { "kind": "life_over", 
+offers: Array<PerkOfferDto>, 
+/**
+ * True when this perk pick is resumed after a save reload or later milestone.
+ */
+resumed?: boolean | null, } | { "kind": "life_over", 
 /**
  * Fallen character name.
  */

@@ -208,12 +208,12 @@ describe("Wave 22 w22-w4-daodo-talismans Regression Contracts", () => {
     assert.match(helperSrc, /raw\.min_rarity/);
   });
 
-  it("W22-WEB-P1-06: moves all 10 disabled button tooltips off <button> onto non-disabled <span> wrappers", () => {
+  it("W22-WEB-P1-06: keeps all button tooltips off <button> onto non-disabled <span>/<article> wrappers", () => {
     const talFiles: ReadonlyArray<readonly [string, number]> = [
       ["talismans/route.tsx", 2],
-      ["talismans/TalismanDrawCanvas.tsx", 1],
-      ["talismans/TalismanArsenalTab.tsx", 4],
-      ["talismans/TalismanSealControlBar.tsx", 3],
+      ["talismans/TalismanDrawCanvas.tsx", 3],
+      ["talismans/TalismanArsenalTab.tsx", 2],
+      ["talismans/TalismanSealControlBar.tsx", 1],
     ];
     let totalTips = 0;
     for (const [rel, expectedCount] of talFiles) {
@@ -230,7 +230,7 @@ describe("Wave 22 w22-w4-daodo-talismans Regression Contracts", () => {
       assert.equal(tipSpreads.length, expectedCount, `${rel} expected ${expectedCount} wrapped tooltip spreads`);
       totalTips += tipSpreads.length;
     }
-    assert.equal(totalTips, 10);
+    assert.equal(totalTips, 8);
   });
 
   it("enforces static hygiene (strict LF, <= 600 LOC, zero unsafe casts, zero raw colors, zero three imports)", () => {

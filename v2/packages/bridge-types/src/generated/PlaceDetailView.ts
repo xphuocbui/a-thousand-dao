@@ -77,4 +77,4 @@ residents: Array<PlaceResidentSummaryDto>,
 /**
  * Discovery clues gathered or active at this place (`IC-W16-M1-04`).
  */
-clues: Array<DiscoveryClueDto>, };
+clues: Array<DiscoveryClueDto>, biome?: string | null, element_shares?: { [key in string]: number }, has_teleport_array?: boolean, teleport_fee_lt?: number | null, temp_c?: number | null, };

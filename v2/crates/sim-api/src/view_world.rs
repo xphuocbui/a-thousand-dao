@@ -68,25 +68,34 @@ pub struct SectWarDto {
     /// Counterparty sect kind (`"great"`, `"minor"`, ...).
     #[serde(default)]
     pub sect_kind: String,
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub loyalty: Option<f64>,
+    #[serde(default)] #[ts(optional = nullable)] pub truce_seasons_left: Option<i32>,
+    #[serde(default)] #[ts(optional = nullable)] pub war_role: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub war_goal: Option<String>,
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub warscore: Option<f64>,
+    #[serde(default)] #[ts(optional = nullable)] pub war_began_year: Option<i32>,
 }
 
 /// Member row inside a sect roster.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct SectMemberRowDto {
-    /// Person ID.
     pub person_id: String,
-    /// Display name.
     pub name: String,
-    /// Sect rank token.
     pub rank: String,
-    /// Realm index (`0..=4`).
     pub realm_index: i32,
-    /// Level.
     pub level: i32,
-    /// Age in years.
     #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub age: f64,
+    #[serde(default)] #[ts(optional = nullable)] pub attitude: Option<i32>,
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub contribution: Option<f64>,
+    #[serde(default)] #[ts(optional = nullable)] pub portrait_path: Option<String>,
 }
 
 /// Sect institutional work/project summary row.
@@ -224,6 +233,32 @@ pub struct SectView {
     /// Candidate sect wonders eligible to be pinned (`IC-W16-M1-04`).
     #[serde(default)]
     pub pinnable_wonders: Vec<SectWorkDto>,
+    #[serde(default)] #[ts(optional = nullable)] pub founded_year: Option<i32>,
+    #[serde(default)] #[ts(optional = nullable)] pub holds_count: u32,
+    #[serde(default)] #[ts(optional = nullable)] pub seat_facilities: Vec<String>,
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    pub war_weariness: f64,
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub compact_breach: Option<f64>,
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    pub beast_hall_price_lt: f64,
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    pub beast_hall_min_standing: f64,
+    #[serde(default)] #[ts(optional = nullable)] pub talisman_hall_level: i32,
+    #[serde(default)] #[ts(optional = nullable)] pub enforcement_warning: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub enforcement_warning_count: u32,
+    #[serde(default)] #[ts(optional = nullable)] pub atonement_cooldown_left: i32,
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    pub atonement_stone_cost: f64,
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    pub yearly_stipend_lt: f64,
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    pub yearly_stipend_cp: f64,
+    #[serde(default)] #[ts(optional = nullable)] pub treasury_copay_eligible: bool,
+    #[serde(default)] #[ts(optional = nullable)] pub treasury_copay_used: bool,
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    pub treasury_copay_floor_lt: f64,
 }
 
 /// Place row inside a `ProvinceDetailView`.
@@ -262,12 +297,38 @@ pub struct ProvincePlaceDto {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct ProvinceBuildingDto {
-    /// Building identifier.
     pub id: String,
-    /// Display name.
     pub name: String,
-    /// Current level.
     pub level: i32,
+    #[serde(default)] #[ts(optional = nullable)] pub state: Option<String>,
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub saved_lt: Option<f64>,
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_opt_finite_f64")]
+    #[ts(optional = nullable)]
+    pub due_lt: Option<f64>,
+}
+
+/// Provincial trade good output row.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ProvinceGoodOutputDto {
+    pub good_id: String,
+    pub name: String,
+    pub class_id: String,
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub output_units: f64,
+}
+
+/// Incoming traveler summary row inside a `ProvinceDetailView`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ProvinceIncomingTravelerDto {
+    pub person_id: String,
+    pub name: String,
+    pub realm_index: i32,
+    #[serde(default)] #[ts(optional = nullable)] pub dest_place_id: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub eta_seasons: Option<u32>,
 }
 
 /// Buildable provincial Great Project option (`IC-W16-M1-04`).
@@ -330,6 +391,14 @@ pub struct GreatProjectSummaryDto {
     /// True when the project is damaged and requires repair (`IC-W16-M1-04`).
     #[serde(default)]
     pub needs_repair: bool,
+    #[serde(default)] #[ts(optional = nullable)] pub refinement: i32,
+    #[serde(default)] #[ts(optional = nullable)] pub max_stages: i32,
+    #[serde(default)] #[ts(optional = nullable)] pub seasons_left: i32,
+    #[serde(default)] #[ts(optional = nullable)] pub damaged_stage: i32,
+    #[serde(default)] #[ts(optional = nullable)] pub unpaid_seasons: i32,
+    #[serde(default)] #[ts(optional = nullable)] pub work_phase: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub work_mode: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub player_pass_active: bool,
 }
 
 /// Full live province detail view.
@@ -380,6 +449,20 @@ pub struct ProvinceDetailView {
     /// Maximum provincial construction slots (`IC-W16-M1-04`).
     #[serde(default)]
     pub slots_cap: u32,
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    pub dev: f64,
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    pub pop_cap: f64,
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    pub access_pct: f64,
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    pub qi_density: f64,
+    #[serde(default, serialize_with = "crate::breakdown_wire::serialize_finite_f64")] #[ts(optional = nullable)]
+    pub upkeep_lt: f64,
+    #[serde(default)] #[ts(optional = nullable)] pub states: Vec<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub good_outputs: Vec<ProvinceGoodOutputDto>,
+    #[serde(default)] #[ts(optional = nullable)] pub incoming_travelers: Vec<ProvinceIncomingTravelerDto>,
+    #[serde(default)] #[ts(optional = nullable)] pub market_id: Option<String>,
 }
 
 /// One row on the `T-1` combat power rankings ladder.
@@ -469,31 +552,39 @@ pub struct MarketPriceDto {
         serialize_with = "crate::breakdown_wire::serialize_finite_f64"
     )]
     pub base_value_lt: f64,
+    #[serde(default)] #[ts(optional = nullable)] pub chronic_shortage: bool,
 }
 
 /// Showcase item lot available in a regional market.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct MarketShowcaseLotDto {
-    /// Item instance ID.
     pub item_id: String,
-    /// Display name.
     pub name: String,
-    /// Item kind.
     pub kind: String,
-    /// Grade (`0..=5`).
     pub grade: i32,
-    /// Asking price in Linh Thach.
     #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
     pub price_lt: f64,
-    /// Hosting place ID for this showcase lot (`IC-W15-M4-03`).
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub place_id: Option<String>,
-    /// Hosting place display name for this showcase lot.
-    #[serde(default)]
-    #[ts(optional = nullable)]
-    pub place_name: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub place_id: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub place_name: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub rarity: i32,
+    #[serde(default)] #[ts(optional = nullable)] pub element: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub affixes: Vec<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub granted_arts: Vec<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub set_id: Option<String>,
+}
+
+/// Unclaimed settled item waiting inside the market/auction claim box.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct MarketClaimBoxItemDto {
+    pub item_id: String,
+    pub name: String,
+    pub kind: String,
+    pub qty: u32,
+    #[serde(default)] #[ts(optional = nullable)] pub auction_id: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub place_id: Option<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub weight_unit: i32,
 }
 
 /// Active or upcoming periodic auction summary.
@@ -594,4 +685,9 @@ pub struct MarketView {
     /// True when the player is at the exact place hosting this market (`IC-W16-M1-04`).
     #[serde(default)]
     pub is_exact_place: bool,
+    #[serde(default)] #[ts(optional = nullable)] pub claim_box_items: Vec<MarketClaimBoxItemDto>,
+    #[serde(default)] #[ts(optional = nullable)] pub chronic_shortage: Vec<String>,
+    #[serde(default)] #[ts(optional = nullable)] pub war_severed_links: u32,
+    #[serde(default)] #[ts(optional = nullable)] pub consign_count: u32,
+    #[serde(default)] #[ts(optional = nullable)] pub consign_max_lots: u32,
 }

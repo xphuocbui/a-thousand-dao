@@ -13,19 +13,32 @@
 import { useEffect, useState } from "react";
 import { FILIGREE_RULE_STYLE } from "../../components/panel_styles.js";
 import { InlineSymbol, SpiritStoneAmount, formatNum, navigateToWindow, warmImageUrls, type UiLang } from "../../components/index.js";
-import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
+import {
+  buildInlineTooltip,
+  createItemCardTooltipTriggerProps,
+  createTooltipTriggerProps,
+} from "../../tooltip/use_tooltip_trigger.js";
 import {
   MARKET_CATEGORY_ORDER,
   MARKET_LIST_ROW_STYLE,
+  buildListingItemCard,
   formatMarketStones,
   formatPriceDelta,
   marketIconSocketStyle,
   marketRarityInkVar,
   trMarket,
+  type ExtendedMarketItemDto,
   type MarketCategoryFilter,
   type MarketListing,
   type MarketStoneFormat,
 } from "./market_helpers.js";
+import {
+  computeEquippedComparison,
+  isListingChronicShortage,
+  normalizeMarketItemCardDto,
+  type MarketDisruptionSummary,
+} from "./market_parity_helpers.js";
+import { MarketDisruptionBanners } from "./MarketItemDossier.js";
 
 /** v1 horizontal category filter pills covering all 10 `MARKET_CATEGORY_ORDER` groups (`W21-10-09`). */
 export const MARKET_CATEGORY_PILLS: ReadonlyArray<{
@@ -115,6 +128,10 @@ export interface MarketListPaneProps {
   readonly onSelect: (id: string) => void;
   readonly playerBalanceLt?: number;
   readonly stoneFormat?: MarketStoneFormat;
+  readonly equippedItems?: readonly ExtendedMarketItemDto[];
+  readonly playerRoots?: readonly string[];
+  readonly placeKind?: string | null;
+  readonly disruptions?: MarketDisruptionSummary;
   readonly spreadsCount: number;
   readonly readyRoutes: number;
   readonly blockedRoutes: number;
@@ -163,6 +180,10 @@ export function MarketListPane({
   onSelect,
   playerBalanceLt = Number.POSITIVE_INFINITY,
   stoneFormat = "plain",
+  equippedItems = [],
+  playerRoots: _playerRoots = [],
+  placeKind: _placeKind = null,
+  disruptions,
   spreadsCount,
   readyRoutes,
   blockedRoutes,
@@ -199,6 +220,10 @@ export function MarketListPane({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
+      {disruptions !== undefined && (
+        <MarketDisruptionBanners disruptions={disruptions} lang={lang} />
+      )}
+
       {/* Single-line 16px Realized Net Arbitrage strip matching v1 17_market.png */}
       <div
         data-testid="market-arbitrage-strip"
@@ -300,15 +325,40 @@ export function MarketListPane({
                       : item.maxBuyQty !== undefined
                         ? `×${formatNum(Math.max(0, item.maxBuyQty), 0)}`
                         : `${trMarket(lang, "Pool", "Quỹ", "池")} ${formatNum(Math.max(0, Math.round(item.stock)), 0)}`;
-                  const rowTip = createTooltipTriggerProps<HTMLButtonElement>({
-                    entityKey: item.itemId ? `item:${item.itemId}` : `ui:market:row:${item.id}`,
+                  const isChronic =
+                    disruptions !== undefined
+                      ? isListingChronicShortage(disruptions, item)
+                      : item.chronicShortage === true;
+                  const rowCard = buildListingItemCard(item);
+                  const rowComparison = computeEquippedComparison(rowCard, equippedItems);
+                  const hoverNotes = [
+                    `${formatMarketStones(unitCeil, stoneFormat, lang)} · ${stockText}`,
+                    ...(isChronic ? [trMarket(lang, "Chronic Shortage", "Khan hiếm kéo dài", "长期短缺")] : []),
+                    ...(item.affixes ?? []),
+                    ...(item.grantedArts ?? []),
+                    ...(item.elixirCapNote ? [item.elixirCapNote] : []),
+                  ];
+                  const rowCardWithNotes = {
+                    ...rowCard,
+                    stat_labels: [...rowCard.stat_labels, ...hoverNotes],
+                  };
+                  const normalizedWorn = equippedItems.map((w) => normalizeMarketItemCardDto(w));
+                  const equippedMatch =
+                    rowComparison !== null
+                      ? (normalizedWorn.find(
+                          (w) =>
+                            w.name === rowComparison.equippedName &&
+                            w.equipped_slot === rowComparison.equippedSlot,
+                        ) ?? null)
+                      : null;
+                  const rowTip = createItemCardTooltipTriggerProps<HTMLButtonElement>({
+                    item: rowCardWithNotes,
+                    lang,
                     placement: "right",
-                    inlineFallback: buildInlineTooltip(
-                      item.itemId ? `item:${item.itemId}` : `ui:market:row:${item.id}`,
-                      item.name,
-                      `${item.subtitle} · ${stockText} · ${formatMarketStones(unitCeil, stoneFormat, lang)} LT (${delta.pctLabel})`,
-                      marketIconSocketLabel(item, lang),
-                    ),
+                    ...(equippedMatch !== null ? { equippedComparison: equippedMatch } : {}),
+                    ...(rowComparison !== null && normalizedWorn.length > 0
+                      ? { wornItems: normalizedWorn }
+                      : {}),
                   });
                   return (
                     <button
@@ -414,6 +464,22 @@ export function MarketListPane({
                               {trMarket(lang, "Raw pool", "Kho nguyên liệu", "原料池")}
                             </span>
                           )}
+                          {isChronic && (
+                            <span
+                              data-testid={`market-chronic-badge-${item.id}`}
+                              style={{
+                                padding: "0 5px",
+                                borderRadius: 2,
+                                border: "1px solid var(--ttd-delta-warn)",
+                                backgroundColor: "var(--ttd-parchment-well)",
+                                color: "var(--ttd-delta-warn)",
+                                fontSize: "var(--ttd-text-xs)",
+                                fontWeight: 700,
+                              }}
+                            >
+                              {trMarket(lang, "Chronic shortage", "Thiếu hụt kéo dài", "长期紧缺")}
+                            </span>
+                          )}
                         </div>
                       </div>
                       <div
@@ -467,10 +533,4 @@ export function MarketListPane({
       </div>
     </div>
   );
-}
-
-function marketIconSocketLabel(item: MarketListing, lang: UiLang): string {
-  return item.source === "showcase"
-    ? trMarket(lang, "Pavilion Showcase Lot", "Vật phẩm Bảo Các", "宝阁珍品")
-    : trMarket(lang, "Regional Commodity", "Hàng hóa khu vực", "区域大宗货品");
 }

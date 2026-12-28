@@ -311,6 +311,9 @@ fn rc14_5b_30_new_game_carryover_profile_preserves_meta_progress() -> TestRes {
             gender: None,
             fighter_preset: None,
             portrait_key: None,
+            custom_talents: None,
+            custom_purities: None,
+            custom_variants: None,
         },
     )?;
     assert!(matches!(ng, Reply::WorldSummary(_)));

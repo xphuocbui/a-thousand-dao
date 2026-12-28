@@ -19,7 +19,7 @@ mod world_misc_sect;
 #[path = "world_misc_travel.rs"]
 mod world_misc_travel;
 use world_misc_auction::{
-    op_barter_tier1, op_buy_shadow_lot, op_fence_shadow_item, op_sell_phu_bao,
+    op_barter_tier1, op_barter_tier1_sell, op_buy_shadow_lot, op_fence_shadow_item, op_sell_phu_bao,
 };
 use world_misc_ops::{
     op_corroborate_clue, op_discard_clue, op_enter_tournament, op_quest_ask_work, op_scavenge_ruin,
@@ -35,12 +35,13 @@ use world_misc_travel::{op_blink, op_commission_gp, op_teleport, op_toggle_gp_ac
 /// Largest exact integer representable in IEEE-754 `f64` (`2^53 - 1`, `RC5A-P2-09`).
 pub(super) const MAX_SAFE_INT_F64: f64 = 9_007_199_254_740_991.0;
 
-/// Dispatches all 7 `Command::AuctionExtraOp` verbs.
+/// Dispatches all `Command::AuctionExtraOp` verbs.
 pub fn handle_auction_extra_op(
     op: &str,
     auction_id: &str,
     lot_id: Option<&str>,
     bid_lt: Option<f64>,
+    watch: Option<bool>,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
     let Some(pid) = strict_player_id(ctx) else {
@@ -100,10 +101,12 @@ pub fn handle_auction_extra_op(
             }
         }
         "watch_auction" => {
-            let target_key = if !auction_id.trim().is_empty() {
-                auction_id.trim()
+            let auc_trim = auction_id.trim();
+            let lot_trim = lot_id.map(str::trim).filter(|s| !s.is_empty());
+            let target_key = if !auc_trim.is_empty() {
+                auc_trim
             } else {
-                lot_id.map(str::trim).unwrap_or("")
+                lot_trim.unwrap_or("")
             };
             let Some(aid) = parse_prefixed_id::<AuctionId>("c", target_key) else {
                 return err("unknown_auction", "unknown_auction");
@@ -111,10 +114,85 @@ pub fn handle_auction_extra_op(
             if ctx.db.auctions.get(aid).is_none() {
                 return err("unknown_auction", "unknown_auction");
             }
-            let watched = !ctx.watched_targets.contains_key(target_key);
+            // Per-lot star toggle when both `auction_id` and `lot_id` are set: track cleanly without flipping session watch.
+            if !auc_trim.is_empty()
+                && let Some(lid) = lot_trim
+            {
+                let star_key = format!("{auc_trim}:{lid}");
+                let currently_starred = ctx
+                    .db
+                    .people
+                    .get(pid)
+                    .and_then(|p| p.extras.get("watched_auction_lots"))
+                    .is_some_and(|v| match v {
+                        Value::Array(arr) => arr
+                            .iter()
+                            .any(|x| x.as_str() == Some(&star_key) || x.as_str() == Some(lid)),
+                        Value::Object(map) => map
+                            .get(&star_key)
+                            .or_else(|| map.get(lid))
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false),
+                        _ => false,
+                    });
+                let next_star = if let Some(w) = watch {
+                    w
+                } else if let Some(v) = bid_lt {
+                    v > 0.0
+                } else {
+                    !currently_starred
+                };
+                if let Some(p) = ctx.db.people.get_mut(pid) {
+                    let mut list: Vec<String> = match p.extras.get("watched_auction_lots") {
+                        Some(Value::Array(arr)) => arr
+                            .iter()
+                            .filter_map(Value::as_str)
+                            .map(str::to_owned)
+                            .collect(),
+                        Some(Value::Object(map)) => map
+                            .iter()
+                            .filter(|(_, v)| v.as_bool() == Some(true))
+                            .map(|(k, _)| k.clone())
+                            .collect(),
+                        _ => Vec::new(),
+                    };
+                    list.retain(|k| k != &star_key && k != lid);
+                    if next_star {
+                        list.push(star_key);
+                    }
+                    p.extras.insert(
+                        "watched_auction_lots".to_owned(),
+                        Value::Array(list.into_iter().map(Value::String).collect()),
+                    );
+                }
+                return ack(
+                    "watch_auction",
+                    format!("lot {lid} star={next_star} on {auc_trim}"),
+                );
+            }
+            let watched = watch
+                .or_else(|| bid_lt.map(|v| v > 0.0))
+                .unwrap_or_else(|| !ctx.watched_targets.contains_key(target_key));
             crate::actions::observer::observer_watch("auction", target_key, watched, ctx)
         }
-        "barter_tier1" => op_barter_tier1(pid, lot_id.unwrap_or(auction_id), bid_lt, ctx),
+        "barter_tier1" => {
+            let auc_trim = auction_id.trim();
+            let (partner_raw, item_opt) = if !auc_trim.is_empty() {
+                (auc_trim, lot_id.map(str::trim).filter(|s| !s.is_empty()))
+            } else {
+                (lot_id.map(str::trim).unwrap_or(""), None)
+            };
+            op_barter_tier1(pid, partner_raw, item_opt, bid_lt, ctx)
+        }
+        "barter_tier1_sell" => {
+            let auc_trim = auction_id.trim();
+            let (partner_raw, item_opt) = if !auc_trim.is_empty() {
+                (auc_trim, lot_id.map(str::trim).filter(|s| !s.is_empty()))
+            } else {
+                (lot_id.map(str::trim).unwrap_or(""), None)
+            };
+            op_barter_tier1_sell(pid, partner_raw, item_opt, bid_lt, ctx)
+        }
         "fence_shadow_item" => op_fence_shadow_item(pid, lot_id, ctx),
         "buy_shadow_lot" => op_buy_shadow_lot(pid, lot_id, bid_lt, ctx),
         "sell_phu_bao_collector" => op_sell_phu_bao(pid, lot_id, ctx),
@@ -131,11 +209,15 @@ pub fn handle_world_misc_op(
     target_id: Option<&str>,
     aux_id: Option<&str>,
     flag: Option<bool>,
+    use_treasury_copay: bool,
     ctx: &mut ActionCtx<'_>,
 ) -> Reply {
-    // IC-W16-M1-10 (`RC16-5A-35`): Observer HUD watch priority star works without an embodied player.
+    // IC-W16-M1-10 (`RC16-5A-35`): Observer HUD watch priority star & debug flags work without an embodied player.
     if op.trim() == "set_watch_star" {
         return op_set_watch_star(target_id, aux_id, ctx);
+    }
+    if op.trim() == "debug_flag" {
+        return op_debug_flag(target_id, aux_id, flag, ctx);
     }
     let Some(pid) = strict_player_id(ctx) else {
         return err("no_player", "no active character");
@@ -204,12 +286,17 @@ pub fn handle_world_misc_op(
         }
         "set_dao_focus_category" => op_set_dao_focus_category(pid, target_id, ctx),
         "reorder_plain_art" => op_reorder_plain_art(pid, target_id, aux_id, ctx),
+        "set_plain_art_priority" => op_set_plain_art_priority(pid, target_id, ctx),
         "set_prep_choice_preset" => op_set_prep_choice(pid, target_id, aux_id, ctx),
         "buy_sect_starter_companion" => op_buy_sect_starter_companion(pid, target_id, aux_id, ctx),
         "learn_sect_diagram" => op_learn_sect_diagram(pid, target_id, ctx),
         "pin_sovereign_priority" => op_pin_sovereign_priority(pid, target_id, aux_id, ctx),
-        "use_sect_lever_petition_thien_xu" => op_petition_thien_xu(pid, aux_id.or(target_id), ctx),
-        "use_sect_lever_vassal" => op_sect_lever_vassal(pid, target_id, aux_id, ctx),
+        "use_sect_lever_petition_thien_xu" => {
+            op_petition_thien_xu(pid, aux_id.or(target_id), use_treasury_copay, ctx)
+        }
+        "use_sect_lever_vassal" => {
+            op_sect_lever_vassal(pid, target_id, aux_id, use_treasury_copay, ctx)
+        }
         "use_sovereign_treasury_copay" => {
             err("deprecated_standalone_copay", "deprecated_standalone_copay")
         }
@@ -387,6 +474,101 @@ fn op_reorder_plain_art(
         );
     }
     ack("reorder_plain_art", format!("reordered art '{art_id}'"))
+}
+
+fn op_set_plain_art_priority(
+    pid: PersonId,
+    target_id: Option<&str>,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
+    let raw = target_id.map(str::trim).unwrap_or("");
+    let requested: Vec<String> = raw
+        .split([',', ';'])
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .collect();
+    if requested.is_empty() {
+        return err("art_not_in_pool", "No combat arts specified.");
+    }
+    let pool_ids: Vec<String> = {
+        let Some(p) = ctx.db.people.get(pid) else {
+            return err("no_player", "character missing");
+        };
+        if let Some(gd) = ctx.game_data
+            && !gd.combat_arts.is_empty()
+        {
+            let graphs = crate::views::fight::CompileGraphs {
+                dao_graph: ctx.dao_graph,
+                mastery_idx: ctx.mastery_idx,
+                way_catalog: ctx.way_catalog,
+                ..crate::views::fight::CompileGraphs::default()
+            };
+            crate::views::fight::fight_compile::regular_combat_art_ids_for_person(
+                p, ctx.db, gd, graphs,
+            )
+            .into_iter()
+            .map(|(id, _)| id)
+            .collect()
+        } else {
+            p.techniques.keys().cloned().collect()
+        }
+    };
+    let mut order: Vec<String> = Vec::new();
+    for id in &requested {
+        if pool_ids.iter().any(|x| x == id) && !order.iter().any(|x| x == id) {
+            order.push(id.clone());
+        }
+    }
+    if order.is_empty() {
+        return err("art_not_in_pool", "None of the specified arts are in the pool.");
+    }
+    for id in &pool_ids {
+        if !order.iter().any(|x| x == id) {
+            order.push(id.clone());
+        }
+    }
+    if let Some(p) = ctx.db.people.get_mut(pid) {
+        p.extras.insert(
+            "plain_art_order".to_owned(),
+            Value::Array(order.into_iter().map(Value::String).collect()),
+        );
+    }
+    ack("set_plain_art_priority", format!("set plain art priority ({} arts)", requested.len()))
+}
+
+fn op_debug_flag(
+    target_id: Option<&str>,
+    aux_id: Option<&str>,
+    flag: Option<bool>,
+    ctx: &mut ActionCtx<'_>,
+) -> Reply {
+    let key = target_id.map(str::trim).unwrap_or("");
+    if key.is_empty() || key.len() > 64 || key.starts_with("__") {
+        return err("invalid_flag", "Valid debug flag name required.");
+    }
+    let mut map = ctx
+        .db
+        .world
+        .extras
+        .get("debug_flags")
+        .cloned()
+        .unwrap_or_default();
+    let val = if let Some(b) = flag {
+        Value::Bool(b)
+    } else if let Some(s) = aux_id.map(str::trim).filter(|s| !s.is_empty()) {
+        match s.to_ascii_lowercase().as_str() {
+            "true" | "on" | "1" => Value::Bool(true),
+            "false" | "off" | "0" => Value::Bool(false),
+            _ => Value::String(s.to_owned()),
+        }
+    } else {
+        let cur = map.get(key).and_then(Value::as_bool).unwrap_or(false);
+        Value::Bool(!cur)
+    };
+    map.insert(key.to_owned(), val.clone());
+    ctx.db.world.extras.insert("debug_flags".to_owned(), map);
+    ack("debug_flag", format!("debug_flag {key}={val}"))
 }
 
 fn op_set_prep_choice(

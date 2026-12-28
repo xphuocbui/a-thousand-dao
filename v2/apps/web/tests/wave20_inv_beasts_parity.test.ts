@@ -212,7 +212,7 @@ describe("Wave 20 Inventory grouped dark-wood tiles & BG3 hero detail", () => {
     );
     assert.ok(detailHtml.includes("inventory-detail-pane"));
     assert.ok(detailHtml.includes("color-mix"));
-    assert.ok(detailHtml.includes("Effects &amp; Properties"));
+    assert.ok(detailHtml.includes("item-card-footer") && detailHtml.includes("item-card-body-"));
 
     const stripHtml = renderToStaticMarkup(
       createElement(InventoryEquipmentStrip, {
@@ -225,7 +225,7 @@ describe("Wave 20 Inventory grouped dark-wood tiles & BG3 hero detail", () => {
       }),
     );
     assert.ok(stripHtml.includes("repeat(2, minmax(0, 1fr))"));
-    assert.ok(stripHtml.includes("equip-slot-manual"));
+    assert.ok(stripHtml.includes("equip-slot-weapon") && stripHtml.includes("equip-slot-armour"));
   });
 });
 

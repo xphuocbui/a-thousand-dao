@@ -60,6 +60,7 @@ fn ref_op(
             material_ids: mats.iter().map(|s| (*s).to_owned()).collect(),
             extra_key: None,
             variant_elem: None,
+            bound: None,
         },
     )
 }

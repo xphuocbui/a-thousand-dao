@@ -1,0 +1,291 @@
+/**
+ * Extracted Observer Mode hooks & Pick-on-Map bridge for `HudOverlaysMount.tsx`
+ * (keeps `HudOverlaysMount.tsx` <= 500 LOC).
+ *
+ * Named exports only so `overlay_registry.ts` skips this module.
+ */
+
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import type {
+  CharacterFinderView,
+  CharacterView,
+  ObserverDashboardView,
+  PendingModalView,
+  PlaceDetailView,
+  WorldLegendsView,
+  WorldSummaryView,
+} from "@ttd/bridge-types";
+import { playUiCue } from "../../audio/index.js";
+import { fetchWindowView, jumpToProvinceTile } from "../components/window_runtime.js";
+import type { ObserverRunSpeed, SpotlightEntry } from "../hud/ObserverHudSuite.js";
+import type { SeasonPausePayload } from "../hud/SeasonPauseBanner.js";
+import type { ToastItem } from "../hud/ToastStack.js";
+import type { ObserverHotkeyAction } from "../hud/shell_hotkeys_helpers.js";
+import type { ObserverSpeed } from "../turn/TurnControls.js";
+import { uiText, type UiLang } from "../components/panel_styles.js";
+import { computePendingSig, evaluateRunUntilStop, type RunUntilState } from "./hud_overlays_helpers.js";
+import { notifyObserverPeekReadOnly } from "./hud_overlays_observer.js";
+import { emitGodMapPickResult, getGodSessionSnapshot } from "./god_mode_state_store.js";
+
+/** Subscribes to `ttd:toast`, `ttd:season-pause`, and `ttd:map-context-menu` (with God Mode Pick-on-Map interception). */
+export function useHudShellDomEvents(opts: {
+  readonly hasActiveOverlayRef: MutableRefObject<boolean>;
+  readonly onToastItem: (item: ToastItem) => void;
+  readonly onSeasonPause: (payload: SeasonPausePayload | null) => void;
+  readonly onOpenOverlay: (id: string, subject?: string, payload?: unknown) => void;
+}): void {
+  const { hasActiveOverlayRef, onToastItem, onSeasonPause, onOpenOverlay } = opts;
+  const seqRef = useRef(0);
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const onToast = (ev: Event): void => {
+      const detail = (ev as CustomEvent<Partial<ToastItem>>).detail;
+      if (detail === undefined || typeof detail.title !== "string" || detail.title.length === 0) return;
+      seqRef.current += 1;
+      playUiCue("toast_notify");
+      onToastItem({
+        id: detail.id ?? `toast-${seqRef.current}`,
+        kind: detail.kind ?? "notice",
+        title: detail.title,
+        ...(detail.detail !== undefined ? { detail: detail.detail } : {}),
+        ...(detail.iconUrl !== undefined ? { iconUrl: detail.iconUrl } : {}),
+        ...(detail.durationMs !== undefined ? { durationMs: detail.durationMs } : {}),
+      });
+    };
+    const onPause = (ev: Event): void => {
+      onSeasonPause((ev as CustomEvent<SeasonPausePayload | null>).detail ?? null);
+    };
+    const onMapCtx = (ev: Event): void => {
+      const d = (ev as CustomEvent<Record<string, unknown> | undefined>).detail;
+      if (tryConsumeGodMapPick(d)) return;
+      if (hasActiveOverlayRef.current || d === undefined) return;
+      onOpenOverlay(
+        "map_context",
+        (typeof d["placeId"] === "string" ? d["placeId"] : "") ||
+          (typeof d["provinceId"] === "string" ? d["provinceId"] : ""),
+        d,
+      );
+    };
+    window.addEventListener("ttd:toast", onToast);
+    window.addEventListener("ttd:season-pause", onPause);
+    window.addEventListener("ttd:map-context-menu", onMapCtx);
+    return () => {
+      window.removeEventListener("ttd:toast", onToast);
+      window.removeEventListener("ttd:season-pause", onPause);
+      window.removeEventListener("ttd:map-context-menu", onMapCtx);
+    };
+  }, [hasActiveOverlayRef, onOpenOverlay, onSeasonPause, onToastItem]);
+}
+
+/** Hydrates Dynamic Eras (`world_legends`) & Ones-to-Watch / Auto-Spotlights (`character_finder`). */
+export function useObserverAuxiliaryViews(
+  hasWorld: boolean,
+  isObserverActive: boolean,
+  revision: number,
+  obsRefreshNonce: number,
+): {
+  readonly legendsData: WorldLegendsView | null;
+  readonly finderRows: CharacterFinderView["rows"];
+} {
+  const [legendsData, setLegendsData] = useState<WorldLegendsView | null>(null);
+  const [finderRows, setFinderRows] = useState<CharacterFinderView["rows"]>([]);
+
+  useEffect(() => {
+    if (!hasWorld) {
+      setLegendsData(null);
+      setFinderRows([]);
+      return undefined;
+    }
+    if (!isObserverActive) return undefined;
+    let cancelled = false;
+    void fetchWindowView<WorldLegendsView & { readonly kind: "world_legends" }>(
+      { kind: "world_legends" },
+      { autoImportWorld: false },
+    )
+      .then((res) => { if (!cancelled) setLegendsData(res); })
+      .catch(() => undefined);
+    void fetchWindowView<CharacterFinderView & { readonly kind: "character_finder" }>(
+      { kind: "character_finder", query: "", realm_filter: null, sect_filter: null, alive_only: true, offset: 0, limit: 24 },
+      { autoImportWorld: false },
+    )
+      .then((res) => { if (!cancelled) setFinderRows(res.rows); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [hasWorld, isObserverActive, revision, obsRefreshNonce]);
+
+  return { legendsData, finderRows };
+}
+
+/** Continuously re-centers camera on `followedPid` across season ticks until unfollowed or fallen (CRITICAL #8). */
+export function useContinuousSpotlightFollow(
+  followedPid: string,
+  isObserverActive: boolean,
+  revision: number,
+  onClearFollow: () => void,
+): void {
+  const seqRef = useRef(0);
+  useEffect(() => {
+    if (!isObserverActive || followedPid.length === 0) return undefined;
+    let cancelled = false;
+    const mySeq = ++seqRef.current;
+    void fetchWindowView<CharacterView & { readonly kind: "character_detail" }>(
+      { kind: "character_detail", person_id: followedPid },
+      { autoImportWorld: false },
+    )
+      .then((ch) => {
+        if (cancelled || seqRef.current !== mySeq) return null;
+        if (!ch.alive) {
+          onClearFollow();
+          return null;
+        }
+        if (!ch.location_id) return null;
+        return fetchWindowView<PlaceDetailView & { readonly kind: "place_detail" }>(
+          { kind: "place_detail", place_id: ch.location_id },
+          { autoImportWorld: false },
+        );
+      })
+      .then((pl) => {
+        if (!cancelled && seqRef.current === mySeq && pl !== null && pl.tile !== null) {
+          jumpToProvinceTile(pl.tile, 8);
+        }
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [followedPid, isObserverActive, onClearFollow, revision]);
+}
+
+/** Attempts to satisfy an active God Mode Pick-on-Map request from a map event detail; returns true when consumed. */
+export function tryConsumeGodMapPick(detail: Record<string, unknown> | undefined): boolean {
+  const pick = getGodSessionSnapshot().activeMapPick;
+  if (pick === null || detail === undefined) return false;
+  const picked =
+    pick.mode === "npc"
+      ? (typeof detail["personId"] === "string" ? detail["personId"] : typeof detail["travelerId"] === "string" ? detail["travelerId"] : "")
+      : pick.mode === "sect"
+        ? (typeof detail["sectId"] === "string" ? detail["sectId"] : typeof detail["ownerSectId"] === "string" ? detail["ownerSectId"] : "")
+        : pick.mode === "province"
+          ? (typeof detail["provinceId"] === "string" ? detail["provinceId"] : "")
+          : (typeof detail["placeId"] === "string" ? detail["placeId"] : typeof detail["provinceId"] === "string" ? detail["provinceId"] : "");
+  if (picked.trim().length === 0) return false;
+  emitGodMapPickResult({ mode: pick.mode, entityId: picked.trim() });
+  return true;
+}
+
+/** Listens for `ttd:observer-hotkey` (`1`/`2`/`3`/`.`/`]`/`Shift+]`/`O`) in Observer Mode. */
+export function useObserverHotkeysListener(opts: {
+  readonly isObserverActive: boolean;
+  readonly isObserverPeek: boolean;
+  readonly lang: UiLang;
+  readonly observerRunning: boolean;
+  readonly lastRunSpeed: ObserverRunSpeed;
+  readonly focusedSpotlightPid: string;
+  readonly followedPid: string;
+  readonly spotlightEntries: readonly SpotlightEntry[];
+  readonly suggestedSpotlights: readonly SpotlightEntry[];
+  readonly onSetLastRunSpeed: (sp: ObserverRunSpeed) => void;
+  readonly onSelectSpeed: (sp: ObserverSpeed) => void;
+  readonly onSetObserverRunning: (running: boolean) => void;
+  readonly onStepSeason: () => void;
+  readonly onToggleWatchlist: () => void;
+  readonly onFocusSpotlight: (pid: string) => void;
+}): void {
+  const ref = useRef(opts);
+  ref.current = opts;
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !opts.isObserverActive) return undefined;
+    const onObsHotkey = (ev: Event): void => {
+      const s = ref.current;
+      const action = (ev as CustomEvent<ObserverHotkeyAction>).detail;
+      if (action === undefined) return;
+      if (action.type === "speed" && action.speed !== "pause") {
+        if (s.isObserverPeek) { notifyObserverPeekReadOnly(s.lang); return; }
+        s.onSetLastRunSpeed(action.speed);
+        s.onSelectSpeed(action.speed);
+        s.onSetObserverRunning(true);
+      } else if (action.type === "step") {
+        if (s.isObserverPeek) { notifyObserverPeekReadOnly(s.lang); return; }
+        s.onStepSeason();
+      } else if (action.type === "toggle_run") {
+        if (s.isObserverPeek) { notifyObserverPeekReadOnly(s.lang); return; }
+        if (!s.observerRunning) s.onSelectSpeed(s.lastRunSpeed);
+        s.onSetObserverRunning(!s.observerRunning);
+      } else if (action.type === "toggle_watchlist") {
+        s.onToggleWatchlist();
+      } else if (action.type === "cycle_spotlight") {
+        const pool = s.spotlightEntries.length > 0 ? s.spotlightEntries : s.suggestedSpotlights;
+        const living = pool.filter((e) => e.alive);
+        const candidates = living.length > 0 ? living : pool;
+        if (candidates.length === 0) return;
+        const curPid = s.focusedSpotlightPid || s.followedPid;
+        const idx = candidates.findIndex((e) => e.pid === curPid);
+        const step = action.reverse ? -1 : 1;
+        const nextIdx = idx === -1 ? (action.reverse ? candidates.length - 1 : 0) : (idx + step + candidates.length) % candidates.length;
+        const nextEntry = candidates[nextIdx];
+        if (nextEntry !== undefined) s.onFocusSpotlight(nextEntry.pid);
+      }
+    };
+    window.addEventListener("ttd:observer-hotkey", onObsHotkey);
+    return () => window.removeEventListener("ttd:observer-hotkey", onObsHotkey);
+  }, [opts.isObserverActive]);
+}
+
+/** Auto-opens server-pushed pending modals (`perk_picker`, `way_glimpse`, `tribulation_reward`, `event_modal`). */
+export function usePendingModalAutoOpen(opts: {
+  readonly pendingModal: PendingModalView | null;
+  readonly observerMode: boolean;
+  readonly lastAutoOpenedSigRef: MutableRefObject<string>;
+  readonly onSetObserverRunning: (running: boolean) => void;
+  readonly onClearRunUntil: () => void;
+  readonly onOpenOverlay: (id: string, subject?: string, payload?: unknown) => void;
+  readonly onOpenWindow: (kind: string, subject?: string, section?: string) => void;
+}): void {
+  const { pendingModal, observerMode, lastAutoOpenedSigRef, onSetObserverRunning, onClearRunUntil, onOpenOverlay, onOpenWindow } = opts;
+  useEffect(() => {
+    const p = pendingModal?.payload;
+    const sig = computePendingSig(pendingModal);
+    if (sig.length === 0 || p === undefined || p.kind === "none") { lastAutoOpenedSigRef.current = ""; return; }
+    if (observerMode && p.kind === "life_over") return;
+    if (sig === lastAutoOpenedSigRef.current) return;
+    lastAutoOpenedSigRef.current = sig;
+    onSetObserverRunning(false);
+    onClearRunUntil();
+    if (p.kind === "perk_picker") onOpenOverlay("perk_picker", "", p);
+    else if (p.kind === "way_glimpse") onOpenWindow("dao_do", "", "the_way");
+    else if (p.kind === "tribulation_reward") onOpenWindow("tribulation", "", "");
+    else onOpenOverlay("event_modal", "", p);
+  }, [lastAutoOpenedSigRef, observerMode, onClearRunUntil, onOpenOverlay, onOpenWindow, onSetObserverRunning, pendingModal]);
+}
+
+/** Evaluates armed `Run Until...` predicate on each season advance and stops with a toast notification. */
+export function useRunUntilStopWatcher(opts: {
+  readonly lang: UiLang;
+  readonly runUntilState: RunUntilState | null;
+  readonly observerRunning: boolean;
+  readonly summary: WorldSummaryView | null;
+  readonly observerData: ObserverDashboardView | null;
+  readonly onClearRunUntil: () => void;
+  readonly onSetObserverRunning: (running: boolean) => void;
+}): void {
+  const { lang, runUntilState, observerRunning, summary, observerData, onClearRunUntil, onSetObserverRunning } = opts;
+  useEffect(() => {
+    if (runUntilState === null) return;
+    if (!observerRunning) { onClearRunUntil(); return; }
+    if (summary === null) return;
+    const currentAbsSeason = summary.year * 4 + summary.season;
+    const freshObserver = observerData !== null && observerData.year * 4 + observerData.season > runUntilState.startAbsSeason ? observerData : null;
+    const check = evaluateRunUntilStop(runUntilState, currentAbsSeason, freshObserver);
+    if (!check.stop) return;
+    const predLabel = runUntilState.predicate.replace(/_/g, " ");
+    onClearRunUntil();
+    onSetObserverRunning(false);
+    window.dispatchEvent(new CustomEvent("ttd:toast", {
+      detail: {
+        kind: "notice",
+        title: check.reason === "cap"
+          ? uiText(lang, "Run Until paused at 40-season safety cap", "Tạm dừng tại giới hạn an toàn 40 mùa", "已达 40 季安全上限并暂停")
+          : uiText(lang, `Run Until reached: ${predLabel}`, `Đã đạt điều kiện: ${predLabel}`, `已触发目标条件：${predLabel}`),
+      },
+    }));
+  }, [lang, observerData, observerRunning, onClearRunUntil, onSetObserverRunning, runUntilState, summary]);
+}

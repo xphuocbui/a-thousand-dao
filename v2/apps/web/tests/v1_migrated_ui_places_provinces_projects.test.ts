@@ -395,10 +395,12 @@ describe("U19 — Place art, 21 Province buildings, 10 Great Projects & Discover
     // Provinces: 5 tabs, 2-step season confirm, #idx normalization, intact Repair disable, exact GP authority, alreadyHere Travel disable.
     assert.ok(provRoute.includes('data-testid="province-season-confirm"'));
     assert.ok(provRoute.includes("resolveProvinceTargetId("));
-    assert.ok(provWorks.includes("normalizeProvinceBuildingWorkId("));
-    assert.ok(provWorks.includes("evaluateGreatProjectAuth("));
-    assert.ok(provWorks.includes("gp.needs_repair") && provWorks.includes('gp.standing_state.toLowerCase() !== "intact"'));
-    assert.ok(provWorks.includes("disabled={busy || !canContribute || !needsRepair || cantAffordRepair}"));
+    const provWorksLogic = fs.readFileSync(path.join(SRC_UI, "windows/provinces/province_works_logic.ts"), "utf8");
+    const provGp = fs.readFileSync(path.join(SRC_UI, "windows/provinces/ProvinceGreatProjectsSection.tsx"), "utf8");
+    assert.ok(provWorks.includes("normalizeProvinceBuildingWorkId") && provWorksLogic.includes("export function normalizeProvinceBuildingWorkId("));
+    assert.ok(provWorks.includes("evaluateGreatProjectAuth") && provWorksLogic.includes("export function evaluateGreatProjectAuth("));
+    assert.ok(provGp.includes("gp.needs_repair") && provGp.includes('standing_state'));
+    assert.ok(provGp.includes("disabled={busy || !canContribute || !needsRepair || cantAffordRepair}"));
     assert.ok(provPlaces.includes("disabled={busy || alreadyHere}"));
     assert.ok(provPlaces.includes("disabled={busy || !playerInProvince}"));
 

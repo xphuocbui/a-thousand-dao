@@ -33,7 +33,7 @@ use super::super::{
 const FORGEABLE_VARIANTS: &[&str] = &["loi", "am", "hon_don", "bang", "quang", "phong"];
 
 /// Effective home work level matching `actions/refining_quotes.rs::home_work_eff_level` (`RC16-5C-01`).
-fn home_work_eff_level(db: &WorldDb, pid: PersonId, work_id: &str) -> i64 {
+pub(super) fn home_work_eff_level(db: &WorldDb, pid: PersonId, work_id: &str) -> i64 {
     let Some(p) = db.people.get(pid) else {
         return 0;
     };
@@ -306,6 +306,16 @@ pub fn build_refining_detail_with_graphs(
     let mut recipes = Vec::new();
     let purse_lt = db.ledger.balance(&Holder::Player).max(0.0) as i64;
     let furnace_lv = pid.map_or(0, |id| home_work_eff_level(db, id, "earth_fire_furnace"));
+    let mut crafter_skill_level = 0_i32;
+    let mut crafter_skill_xp = 0.0_f64;
+    let mut crafter_alchemy_level = person
+        .and_then(|p| p.skills.as_ref())
+        .and_then(|s| s.get("dan_dao"))
+        .map_or(0, |e| e.level as i32);
+    let mut kiln_active = false;
+    let mut kiln_fee_lt = 0.0_f64;
+    let mut refining_success_stat = 0.0_f64;
+    let mut refining_grade_chance = 0.0_f64;
     let qualified_variant_elems: Vec<String> = person
         .map(|p| {
             let lc = LinhCan::from_person(p);
@@ -321,16 +331,19 @@ pub fn build_refining_detail_with_graphs(
             .and_then(|p| p.skills.as_ref())
             .and_then(|s| s.get("dan_dao"))
             .map_or(0, |e| e.level);
+        crafter_alchemy_level = dan_lv as i32;
         let refine_skill = data
             .crafting_refining
             .config
             .get("skill")
             .and_then(DataVal::as_str)
             .unwrap_or("luyen_khi");
-        let khi_lv = person
+        let (khi_lv, khi_xp) = person
             .and_then(|p| p.skills.as_ref())
             .and_then(|s| s.get(refine_skill))
-            .map_or(0, |e| e.level);
+            .map_or((0, 0.0), |e| (e.level, e.xp));
+        crafter_skill_level = khi_lv as i32;
+        crafter_skill_xp = khi_xp;
         let owned_all: Vec<ItemRecord> = if owner_key.is_empty() {
             Vec::new()
         } else {
@@ -341,22 +354,28 @@ pub fn build_refining_detail_with_graphs(
                 .cloned()
                 .collect()
         };
-        let (hoa_p, kim_p, ngo_tinh, alch_stat, ref_stat, alch_yield) = if let Some(p) = person {
-            let lc = LinhCan::from_person(p);
-            let sh = build_full_character_sheet_with_graphs(p, db, data, &owned_all, graphs);
-            (
-                lc.purity("hoa"),
-                lc.purity("kim"),
-                effective_talent(data, p, &sh, "ngo_tinh"),
-                sh.total("alchemy_success"),
-                sh.total("refining_success"),
-                sh.total("alchemy_yield").max(0.0) as u32,
-            )
-        } else {
-            (0.0, 0.0, 50.0, 0.0, 0.0, 0)
-        };
+        let (hoa_p, kim_p, ngo_tinh, alch_stat, ref_stat, grade_stat, alch_yield) =
+            if let Some(p) = person {
+                let lc = LinhCan::from_person(p);
+                let sh = build_full_character_sheet_with_graphs(p, db, data, &owned_all, graphs);
+                (
+                    lc.purity("hoa"),
+                    lc.purity("kim"),
+                    effective_talent(data, p, &sh, "ngo_tinh"),
+                    sh.total("alchemy_success"),
+                    sh.total("refining_success"),
+                    sh.total("refining_grade_chance"),
+                    sh.total("alchemy_yield").max(0.0) as u32,
+                )
+            } else {
+                (0.0, 0.0, 50.0, 0.0, 0.0, 0.0, 0)
+            };
+        refining_success_stat = ref_stat;
+        refining_grade_chance = grade_stat;
         let (kiln_terms, gp_grade_heat_bonus, gp_unbound_raw_bonus) =
             resolve_local_kiln_terms(pid, person, db, data);
+        kiln_active = kiln_terms.active;
+        kiln_fee_lt = kiln_terms.fee as f64;
         let known_rec = person
             .and_then(|p| p.extras.get("known_recipes"))
             .and_then(Value::as_array);
@@ -551,6 +570,8 @@ pub fn build_refining_detail_with_graphs(
                 .and_then(Value::as_bool)
         })
         .unwrap_or(false);
+    let dual_furnace_unlocked =
+        person.is_some_and(|p| sim_rules::dao::person_capabilities(p).contains(&10));
     RefiningDetailView {
         player_id: pid.map(|id| id.to_string()),
         player_balance: db.ledger.balance(&Holder::Player),
@@ -562,5 +583,14 @@ pub fn build_refining_detail_with_graphs(
         active_multi_job_paused,
         sealable_arts: collect_sealable_arts(person, gd),
         qualified_variant_elems,
+        crafter_skill_level,
+        crafter_skill_xp,
+        crafter_alchemy_level,
+        furnace_level: furnace_lv as i32,
+        kiln_active,
+        kiln_fee_lt,
+        refining_success_stat,
+        refining_grade_chance,
+        dual_furnace_unlocked,
     }
 }

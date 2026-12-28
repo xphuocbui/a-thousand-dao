@@ -55,10 +55,47 @@ pub fn build_auction_detail_for_watched(
     let mut lots = Vec::new();
     let mut reserved_fee_lt = 0.0_f64;
     let mut selected_player_entered = false;
+    let mut selected_sealed_screen = false;
+    let mut selected_specialties: Vec<String> = Vec::new();
+    let mut selected_live_log: Vec<String> = Vec::new();
+    let mut consign_count = 0_u32;
+    let mut consign_max_lots = 3_u32;
+    let watched_lots_extra = player_id
+        .parse::<sim_core::PersonId>()
+        .ok()
+        .and_then(|pid| db.people.get(pid))
+        .and_then(|p| p.extras.get("watched_auction_lots"));
 
     for (_, auc) in db.auctions.iter() {
         let is_selected = selected_id.as_deref() == Some(auc.id.as_str());
+        let spec_cats: Vec<String> = auc
+            .specialty_categories
+            .iter()
+            .filter_map(|v| {
+                v.as_str()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned)
+            })
+            .collect();
         let live_obj = auc.live_state.as_ref().and_then(Value::as_object);
+        let auc_live_log: Vec<String> = live_obj
+            .and_then(|m| m.get("log"))
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|entry| {
+                        entry.as_str().map(str::to_owned).or_else(|| {
+                            entry
+                                .get("text")
+                                .or_else(|| entry.get("msg"))
+                                .and_then(Value::as_str)
+                                .map(str::to_owned)
+                        })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
         let live_active_flag = live_obj
             .and_then(|m| m.get("active"))
             .and_then(Value::as_bool)
@@ -75,6 +112,16 @@ pub fn build_auction_detail_for_watched(
             auc.status == "open" && (live_active_flag || in_entrants || extras_entered);
         if is_selected {
             selected_player_entered = player_entered;
+            selected_sealed_screen = auc.sealed_screen;
+            selected_specialties = spec_cats.clone();
+            selected_live_log = auc_live_log.clone();
+            if let Some(mx) = auc
+                .extras
+                .get("consign_max_lots")
+                .and_then(Value::as_u64)
+            {
+                consign_max_lots = mx.max(1) as u32;
+            }
         }
         let live_lot_idx = live_obj
             .and_then(|m| m.get("lot_idx"))
@@ -88,6 +135,10 @@ pub fn build_auction_detail_for_watched(
             .and_then(Value::as_str)
             .filter(|s| !s.is_empty())
             .map(str::to_owned);
+        let live_spite = live_obj
+            .and_then(|m| m.get("spite_bid"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
 
         for (idx, lv) in auc.lots.iter().enumerate() {
             let consignor = json_str(Some(lv), "consignor_id");
@@ -109,6 +160,9 @@ pub fn build_auction_detail_for_watched(
             if !is_selected {
                 continue;
             }
+            if is_mine && !matches!(raw_status.as_str(), "cancelled" | "withdrawn") {
+                consign_count = consign_count.saturating_add(1);
+            }
             let item_id = json_str(Some(lv), "item_id");
             let linked_item = item_id
                 .as_deref()
@@ -122,7 +176,8 @@ pub fn build_auction_detail_for_watched(
             let lot_id = json_str(Some(lv), "lot_id")
                 .or_else(|| json_str(Some(lv), "id"))
                 .unwrap_or_else(|| format!("lot_{}", idx + 1));
-            let hammer = json_f64(Some(lv), "hammer", 0.0);
+            let hammer_val = lv.get("hammer").and_then(Value::as_f64).filter(|h| *h > 0.0);
+            let hammer = hammer_val.unwrap_or(0.0);
             let status = if is_live_lot {
                 "live".to_owned()
             } else if raw_status == "pending" && hammer > 0.0 {
@@ -130,21 +185,83 @@ pub fn build_auction_detail_for_watched(
             } else {
                 raw_status
             };
+            let lot_star_key = format!("{}:{lot_id}", auc.id);
             let watched = watched_targets.contains_key(&auc.id)
                 || watched_targets.contains_key(&lot_id)
+                || watched_lots_extra.is_some_and(|val| match val {
+                    Value::Array(arr) => arr
+                        .iter()
+                        .any(|v| v.as_str() == Some(&lot_star_key) || v.as_str() == Some(&lot_id)),
+                    Value::Object(map) => map
+                        .get(&lot_star_key)
+                        .or_else(|| map.get(&lot_id))
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false),
+                    _ => false,
+                })
                 || lv.get("watched").and_then(Value::as_bool).unwrap_or(false);
+            let winner_id = json_str(Some(lv), "winner_id");
             let leader_id = if is_live_lot {
                 live_leader
                     .clone()
                     .or_else(|| json_str(Some(lv), "leader_id"))
             } else {
-                json_str(Some(lv), "winner_id").or_else(|| json_str(Some(lv), "leader_id"))
+                winner_id.clone().or_else(|| json_str(Some(lv), "leader_id"))
             };
             let leader_name = leader_id
                 .as_deref()
                 .and_then(|s| s.parse::<sim_core::PersonId>().ok())
                 .and_then(|pid| db.people.get(pid))
                 .map(|p| p.name.clone());
+            let lot_log: Vec<String> = lv
+                .get("log")
+                .or_else(|| lv.get("live_log"))
+                .and_then(Value::as_array)
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|e| {
+                            e.as_str()
+                                .map(str::to_owned)
+                                .or_else(|| e.get("text").and_then(Value::as_str).map(str::to_owned))
+                        })
+                        .collect()
+                })
+                .unwrap_or_else(|| {
+                    if is_live_lot {
+                        auc_live_log.clone()
+                    } else {
+                        Vec::new()
+                    }
+                });
+            let spite_bid = lv
+                .get("spite_bid")
+                .and_then(Value::as_bool)
+                .unwrap_or(is_live_lot && live_spite);
+            let fee_eff = lv
+                .get("fee_eff")
+                .or_else(|| lv.get("fee"))
+                .and_then(Value::as_f64);
+            let seller_net = lv.get("seller_net").and_then(Value::as_f64);
+            let listing_fee = lv
+                .get("listing_fee")
+                .or_else(|| lv.get("reserved_listing_fee"))
+                .and_then(Value::as_f64);
+            let delivery = json_str(Some(lv), "delivery");
+            let element = json_str(Some(lv), "element").or_else(|| {
+                linked_item
+                    .and_then(|it| it.element.clone())
+                    .filter(|s| !s.is_empty())
+            });
+            let rarity = lv
+                .get("rarity")
+                .and_then(Value::as_i64)
+                .or_else(|| linked_item.and_then(|it| it.rarity))
+                .unwrap_or(0) as i32;
+            let grade = lv
+                .get("grade")
+                .and_then(Value::as_i64)
+                .or_else(|| linked_item.and_then(|it| it.grade))
+                .unwrap_or(0) as i32;
             lots.push(AuctionLotDto {
                 lot_id,
                 name: json_str(Some(lv), "name")
@@ -175,6 +292,17 @@ pub fn build_auction_detail_for_watched(
                 is_player_consigned: is_mine,
                 item_id,
                 status,
+                live_log: lot_log,
+                spite_bid,
+                hammer: hammer_val,
+                fee_eff,
+                seller_net,
+                listing_fee,
+                delivery,
+                winner_id,
+                element,
+                rarity,
+                grade,
             });
         }
         auctions.push(AuctionSessionDto {
@@ -200,6 +328,9 @@ pub fn build_auction_detail_for_watched(
                     })
                     .count(),
             ),
+            sealed_screen: auc.sealed_screen,
+            specialty_categories: spec_cats,
+            watched: watched_targets.contains_key(&auc.id),
         });
     }
 
@@ -281,5 +412,10 @@ pub fn build_auction_detail_for_watched(
         claim_box_place_ids,
         session_watched,
         claim_box_place_names,
+        sealed_screen: selected_sealed_screen,
+        specialty_categories: selected_specialties,
+        live_log: selected_live_log,
+        consign_count,
+        consign_max_lots,
     }
 }

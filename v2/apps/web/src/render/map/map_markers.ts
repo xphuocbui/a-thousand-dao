@@ -52,11 +52,70 @@ const MAX_ARC_VERTICES = 4096;
 const ABODE_ICON_URL = "/assets/icons/ui/bubble_abode.png";
 export const PLAYER_MEDALLION_PX = 38;
 export const ABODE_MEDALLION_PX = 32;
+/** Minimum `pxPerTile` zoom at which v1 on-map local action bubbles appear (`map_view.gd:564-595`). */
+export const ACTION_BUBBLE_MIN_ZOOM_PX = 8.0;
 /** World-space pixel offsets (`+x` right, `+y` north/up) passed to `BUBBLE_VERT` `uOffsetPx`. */
 export const PLAYER_MEDALLION_OFFSET_PX: readonly [number, number] = [-22, 22];
 export const ABODE_MEDALLION_SAME_TILE_OFFSET_PX: readonly [number, number] = [22, 18];
 export const ABODE_MEDALLION_SOLO_OFFSET_PX: readonly [number, number] = [0, 20];
 const TRAVELER_MEDALLION_BASE_PX = 24;
+
+export type LocalActionBubbleKind = "market" | "people" | "sect" | "work" | "explore" | "abode";
+
+export interface LocalActionBubbleSpec {
+  readonly kind: LocalActionBubbleKind;
+  readonly placeId: string;
+  readonly iconUrl: string;
+  readonly count: number;
+  readonly offsetPx: readonly [number, number];
+}
+
+const ACTION_BUBBLE_ICONS: Readonly<Record<LocalActionBubbleKind, string>> = {
+  market: "/assets/icons/ui/bubble_market.png",
+  people: "/assets/icons/ui/bubble_people.png",
+  sect: "/assets/icons/ui/win_sect.png",
+  work: "/assets/icons/ui/win_quests.png",
+  explore: "/assets/icons/ui/bubble_explore.png",
+  abode: "/assets/icons/ui/bubble_abode.png",
+};
+
+const ACTION_BUBBLE_RING_OFFSETS: readonly (readonly [number, number])[] = [
+  [-56, -24],
+  [56, -24],
+  [-64, 14],
+  [64, 14],
+  [-38, 44],
+  [38, 44],
+];
+
+/** Builds v1 local floating action bubbles around the player's current place when zoomed in. */
+export function buildLocalActionBubbles(params: {
+  readonly pxPerTile: number;
+  readonly placeId: string;
+  readonly hasMarket: boolean;
+  readonly residentCount: number;
+  readonly hasSect: boolean;
+  readonly hasAbodeHere: boolean;
+  readonly observerMode: boolean;
+}): readonly LocalActionBubbleSpec[] {
+  if (params.observerMode || params.pxPerTile < ACTION_BUBBLE_MIN_ZOOM_PX || params.placeId.length === 0) {
+    return [];
+  }
+  const raw: Array<{ readonly kind: LocalActionBubbleKind; readonly count: number }> = [];
+  if (params.hasMarket) raw.push({ kind: "market", count: 0 });
+  if (params.residentCount > 0) raw.push({ kind: "people", count: params.residentCount });
+  if (params.hasSect) raw.push({ kind: "sect", count: 0 });
+  raw.push({ kind: "work", count: 0 });
+  raw.push({ kind: "explore", count: 0 });
+  if (params.hasAbodeHere) raw.push({ kind: "abode", count: 0 });
+  return raw.map((item, idx) => ({
+    kind: item.kind,
+    placeId: params.placeId,
+    iconUrl: ACTION_BUBBLE_ICONS[item.kind],
+    count: item.count,
+    offsetPx: ACTION_BUBBLE_RING_OFFSETS[idx] ?? [0, 48],
+  }));
+}
 
 interface BubbleQuad {
   readonly mesh: THREE.Mesh;

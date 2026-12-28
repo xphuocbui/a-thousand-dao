@@ -2,29 +2,26 @@
 //! D7 player preset, weapon category, braided spirit-root elements, primary ward look hint,
 //! and E12/E14/E16 pre-fight combat telegraph hints).
 
+use std::collections::BTreeMap;
+
 use serde_json::Value;
 use sim_api::FighterLookDto;
-use sim_combat::types::SideEnd;
+use sim_combat::types::{Constants, Profile, SideEnd};
 use sim_core::{ItemId, OrdMap};
 use sim_data::{GameData, ItemRecord, PersonRecord};
+use sim_rules::character::than_thuc;
+use sim_rules::cultivation::ladder::rating_power_number;
 use sim_state::{WorldDb, parse_prefixed_id};
 
 use crate::lifecycle_new_game::{auto_match_d7_player_preset, lookup_d7_player_preset};
 use crate::views::character_preflight::resolve_fighter_telegraphs;
+use crate::views::fight::fight_compile::fight_compile_extra::resolve_tech_template;
+use crate::views::fight::fight_compile::{CompileGraphs, build_full_sheet};
 use crate::views::portraits::{is_verified_beast_portrait_key, resolve_portrait_path_with_data};
-use crate::views::{equipped_slot_map, extract_root_state, item_template_id, primary_element};
-
-/// Builds a [`FighterLookDto`] for a normal duel participant.
-#[must_use]
-pub(crate) fn build_fighter_look(
-    side: &str,
-    p: &PersonRecord,
-    end: &SideEnd,
-    db: &WorldDb,
-    gd: Option<&GameData>,
-) -> FighterLookDto {
-    build_fighter_look_with_context(side, p, end, db, gd, None)
-}
+use crate::views::{
+    equipped_slot_map, extract_root_state, humanize_stat_or_art_label, item_template_id,
+    primary_element, sect_name,
+};
 
 /// Builds a [`FighterLookDto`] with optional explicit Heavenly Tribulation boss ID context.
 #[must_use]
@@ -35,6 +32,21 @@ pub(crate) fn build_fighter_look_with_context(
     db: &WorldDb,
     gd: Option<&GameData>,
     tribulation_boss_id: Option<&str>,
+) -> FighterLookDto {
+    build_fighter_look_with_profile(side, p, end, db, gd, tribulation_boss_id, None)
+}
+
+/// Builds a [`FighterLookDto`] with optional compiled combat [`Profile`] & [`Constants`] for exact
+/// live fighter dossier stats (`FighterCardView`).
+#[must_use]
+pub(crate) fn build_fighter_look_with_profile(
+    side: &str,
+    p: &PersonRecord,
+    end: &SideEnd,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+    tribulation_boss_id: Option<&str>,
+    profile_ctx: Option<(&Profile, &Constants)>,
 ) -> FighterLookDto {
     let portrait_path = resolve_portrait_path_with_data(p, db, gd);
     let cast_key = non_empty_trimmed(p.cast_key.as_deref());
@@ -47,6 +59,7 @@ pub(crate) fn build_fighter_look_with_context(
     let root_elements = Some(resolve_root_elements(p));
     let ward_style_hint = resolve_ward_style_hint(p, db, gd);
     let telegraphs = resolve_fighter_telegraphs(p, db, gd);
+    let dossier = resolve_fighter_dossier(p, db, gd, profile_ctx);
 
     FighterLookDto {
         side: side.to_owned(),
@@ -84,6 +97,165 @@ pub(crate) fn build_fighter_look_with_context(
         has_dipper: Some(telegraphs.has_dipper),
         has_soul_art: Some(telegraphs.has_soul_art),
         ward_intents: telegraphs.ward_intents,
+        sect_name: dossier.sect_name,
+        primary_way_name: dossier.primary_way_name,
+        combat_power: dossier.combat_power,
+        block_val: dossier.block_val,
+        evade_rate: dossier.evade_rate,
+        crit_rate: dossier.crit_rate,
+        divine_sense: dossier.divine_sense,
+        atk_rating: dossier.atk_rating,
+        speed_rating: dossier.speed_rating,
+        soul_res: dossier.soul_res,
+        resistances: (!dossier.resistances.is_empty()).then_some(dossier.resistances),
+        techniques: (!dossier.techniques.is_empty()).then_some(dossier.techniques),
+    }
+}
+
+struct FighterDossier {
+    sect_name: Option<String>,
+    primary_way_name: Option<String>,
+    combat_power: Option<f64>,
+    block_val: Option<f64>,
+    evade_rate: Option<f64>,
+    crit_rate: Option<f64>,
+    divine_sense: Option<f64>,
+    atk_rating: Option<f64>,
+    speed_rating: Option<f64>,
+    soul_res: Option<f64>,
+    resistances: BTreeMap<String, f64>,
+    techniques: Vec<String>,
+}
+
+fn resolve_fighter_dossier(
+    p: &PersonRecord,
+    db: &WorldDb,
+    gd: Option<&GameData>,
+    profile_ctx: Option<(&Profile, &Constants)>,
+) -> FighterDossier {
+    let sect = sect_name(db, p.sect_id.as_deref());
+    let primary_way_id = p
+        .ways_unlocked
+        .as_ref()
+        .and_then(|v| {
+            v.as_array()
+                .and_then(|arr| arr.first())
+                .and_then(Value::as_str)
+                .or_else(|| v.as_object().and_then(|m| m.keys().next().map(String::as_str)))
+        })
+        .or(p.avatar_way_id.as_deref())
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let primary_way_name = primary_way_id.map(|wid| {
+        gd.and_then(|d| d.dao_ways.get_by_key(wid))
+            .map(|w| w.name.as_str())
+            .filter(|s| !s.trim().is_empty())
+            .map(str::to_owned)
+            .unwrap_or_else(|| humanize_stat_or_art_label(wid))
+    });
+    let combat_power = db
+        .ratings
+        .get(&p.id)
+        .filter(|r| r.state.as_deref() != Some("gone"))
+        .and_then(|r| r.base.map(|b| b + r.offset.unwrap_or(0.0)).or(r.prev))
+        .map(|raw| gd.map_or(raw, |d| rating_power_number(d, raw) as f64))
+        .or(p.power);
+
+    let mut techniques = Vec::new();
+    for tid in [p.main_tech.as_deref(), p.second_tech.as_deref()]
+        .into_iter()
+        .flatten()
+        .chain(p.aux_tech.iter().map(String::as_str))
+    {
+        let clean = tid.trim();
+        if clean.is_empty() {
+            continue;
+        }
+        let tech = p.techniques.get(clean);
+        let tpl = gd.and_then(|d| {
+            tech.and_then(|t| resolve_tech_template(d, clean, t))
+                .or_else(|| d.items_cong_phap.templates.get_by_key(clean))
+        });
+        let name = tech
+            .and_then(|t| t.def.as_deref())
+            .map(|d| d.name.as_str())
+            .filter(|s| !s.is_empty())
+            .or_else(|| tpl.map(|d| d.name.as_str()).filter(|s| !s.is_empty()))
+            .map(str::to_owned)
+            .unwrap_or_else(|| humanize_stat_or_art_label(clean));
+        if !techniques.contains(&name) {
+            techniques.push(name);
+        }
+    }
+
+    if let Some((prof, k)) = profile_ctx {
+        let mut resistances = BTreeMap::new();
+        for (i, dt_name) in k.dt_names.iter().enumerate() {
+            if i < prof.resist.len() && prof.resist[i].abs() > 1e-6 {
+                resistances.insert(dt_name.clone(), prof.resist[i]);
+            }
+        }
+        return FighterDossier {
+            sect_name: sect,
+            primary_way_name,
+            combat_power,
+            block_val: Some(prof.block),
+            evade_rate: Some(prof.evade),
+            crit_rate: Some(prof.crit),
+            divine_sense: Some(prof.divine_sense),
+            atk_rating: Some(prof.m),
+            speed_rating: Some(prof.art_speed_pct),
+            soul_res: Some(prof.soul_res),
+            resistances,
+            techniques,
+        };
+    }
+
+    let mut resistances = BTreeMap::new();
+    let (block_val, evade_rate, crit_rate, divine_sense, atk_rating, speed_rating, soul_res) =
+        if let Some(data) = gd {
+            let sh = build_full_sheet(p, db, data, CompileGraphs::default());
+            for (stat_key, dt_key) in [
+                ("phys_res_pct", "phys"),
+                ("elem_res_pct", "elem"),
+                ("fire_res_pct", "fire"),
+                ("cold_res_pct", "cold"),
+                ("lightning_res_pct", "lightning"),
+                ("chaos_res_pct", "chaos"),
+                ("soul_res_pct", "soul"),
+            ] {
+                let v = sh.total(stat_key);
+                if v.abs() > 1e-6 {
+                    resistances.insert(dt_key.to_owned(), v);
+                }
+            }
+            let tt = than_thuc(p, data, &sh).total;
+            (
+                Some(sh.total("block_flat") + sh.total("block")),
+                Some((sh.total("evade_pct") + sh.total("dodge_pct")) / 100.0),
+                Some((sh.total("crit_chance_pct") + sh.total("crit_pct")) / 100.0),
+                Some(tt),
+                Some(1.0 + sh.total("attack_pct") / 100.0),
+                Some(sh.total("art_speed_pct") + sh.total("speed_pct")),
+                Some(sh.total("soul_res_pct")),
+            )
+        } else {
+            (None, None, None, None, None, None, None)
+        };
+
+    FighterDossier {
+        sect_name: sect,
+        primary_way_name,
+        combat_power,
+        block_val,
+        evade_rate,
+        crit_rate,
+        divine_sense,
+        atk_rating,
+        speed_rating,
+        soul_res,
+        resistances,
+        techniques,
     }
 }
 

@@ -131,6 +131,9 @@ fn lifecycle_possess_sandbox_end_playthrough_and_new_game_seam()
             gender: None,
             fighter_preset: None,
             portrait_key: None,
+            custom_talents: None,
+            custom_purities: None,
+            custom_variants: None,
         },
     )?;
     assert!(
@@ -336,6 +339,7 @@ fn mutation_bug_2_kiln_combined_fuel_plus_fee_refuses_underfunded_forge()
             material_ids: vec![mat_id.clone()],
             extra_key: None,
             variant_elem: None,
+            bound: None,
         },
     )?;
     assert!(
@@ -362,6 +366,7 @@ fn mutation_bug_2_kiln_combined_fuel_plus_fee_refuses_underfunded_forge()
             material_ids: vec![mat_id.clone()],
             extra_key: None,
             variant_elem: None,
+            bound: None,
         },
     )?;
     assert!(
@@ -408,6 +413,7 @@ fn mutation_bug_2_kiln_combined_fuel_plus_fee_refuses_underfunded_forge()
             material_ids: vec![mat_id],
             extra_key: None,
             variant_elem: None,
+            bound: None,
         },
     )?;
     assert!(

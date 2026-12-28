@@ -6,44 +6,4 @@ import type { SealableArtDto } from "./SealableArtDto.js";
 /**
  * Live Refining / Alchemy workshop detail view.
  */
-export type RefiningDetailView = { 
-/**
- * Player person ID.
- */
-player_id: string | null, 
-/**
- * Player Linh Thach balance.
- */
-player_balance: number, 
-/**
- * Active multi-step kiln session identifier if in progress.
- */
-active_multi_job: string | null, 
-/**
- * Current multi-step kiln step index.
- */
-multi_step_index: number, 
-/**
- * Known blueprint count.
- */
-known_blueprint_count: number, 
-/**
- * Available refining and alchemy recipes.
- */
-recipes: Array<RefiningRecipeDto>, 
-/**
- * Player items eligible for forge, nurture, temper, or tier raise.
- */
-items: Array<RefiningItemDto>, 
-/**
- * True when the active multi-step kiln job is currently paused.
- */
-active_multi_job_paused: boolean, 
-/**
- * Sealable combat arts known by the player (`IC-W15-M4-02`).
- */
-sealable_arts: Array<SealableArtDto>, 
-/**
- * Variant elements the player qualifies to attune during refining (`IC-W16-M1-04`).
- */
-qualified_variant_elems: Array<string>, };
+export type RefiningDetailView = { player_id: string | null, player_balance: number, active_multi_job: string | null, multi_step_index: number, known_blueprint_count: number, recipes: Array<RefiningRecipeDto>, items: Array<RefiningItemDto>, active_multi_job_paused: boolean, sealable_arts: Array<SealableArtDto>, qualified_variant_elems: Array<string>, crafter_skill_level?: number, crafter_skill_xp?: number, crafter_alchemy_level?: number, furnace_level?: number, kiln_active?: boolean, kiln_fee_lt?: number, refining_success_stat?: number, refining_grade_chance?: number, dual_furnace_unlocked?: boolean, };

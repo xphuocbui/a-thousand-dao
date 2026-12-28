@@ -3,19 +3,43 @@
  *
  * Binds pointer hover, keyboard focus, and `Q`/`F2` immediate inspection to the
  * shared `WindowTooltipPortal` `TooltipChain` while unconditionally suppressing
- * unstyled native OS `title=` boxes (`title: undefined`).
+ * unstyled native OS `title=` boxes (`title: undefined`). Also exports global
+ * BG3 item hover card trigger helpers (`createItemCardTooltipTriggerProps` /
+ * `useItemCardTooltipTrigger`) for Inventory, Market, Auction, Barter, and Character.
  */
 
 import type { FocusEvent, KeyboardEvent, MouseEvent } from "react";
-import type { TooltipView } from "@ttd/bridge-types";
+import type { ItemCardDto, TooltipView } from "@ttd/bridge-types";
 import { isImeComposingEvent } from "../input/input_guards.js";
 import { getCachedPersistedSettings } from "../settings/settings_helpers.js";
+import type { UiLang } from "../components/panel_styles.js";
 import {
   hoverWindowTooltip,
   leaveWindowTooltip,
   openWindowTooltipImmediate,
   useActiveWindowTooltipRootKey,
 } from "../components/WindowTooltipPortal.js";
+import {
+  buildItemCardTooltip,
+  clearTooltipItemCardRegistry,
+  registerTooltipItemCard,
+  registerTooltipItemCards,
+  resolveTooltipItemCard,
+  syncTooltipItemCardEpoch,
+  type ItemCardTooltipView,
+  type TooltipItemCardPayload,
+} from "./tooltip_item_card.js";
+
+export {
+  buildItemCardTooltip,
+  clearTooltipItemCardRegistry,
+  registerTooltipItemCard,
+  registerTooltipItemCards,
+  resolveTooltipItemCard,
+  syncTooltipItemCardEpoch,
+  type ItemCardTooltipView,
+  type TooltipItemCardPayload,
+};
 
 export type TooltipTriggerPlacement = "bottom-left" | "top-left" | "right";
 
@@ -32,6 +56,15 @@ export interface UseTooltipTriggerOptions {
   readonly openOnFocus?: boolean | undefined;
   /** Enable immediate locked tooltip open via `Q` / `F2` while focused (default `true`). */
   readonly enableKeyboard?: boolean | undefined;
+}
+
+export interface UseItemCardTooltipOptions extends Omit<TooltipItemCardPayload, "item" | "lang"> {
+  readonly item: ItemCardDto;
+  readonly lang?: UiLang;
+  readonly disabled?: boolean;
+  readonly placement?: TooltipTriggerPlacement;
+  readonly openOnFocus?: boolean;
+  readonly enableKeyboard?: boolean;
 }
 
 export interface TooltipTriggerProps<T extends HTMLElement = HTMLElement> {
@@ -121,6 +154,26 @@ export function createTooltipTriggerProps<T extends HTMLElement = HTMLElement>(
   };
 }
 
+/** Pure non-hook prop factory attaching a full BG3 `ItemCardView` hover card (+ equipped comparison). */
+export function createItemCardTooltipTriggerProps<T extends HTMLElement = HTMLElement>(
+  options: UseItemCardTooltipOptions,
+  activeRootKey: string | null = null,
+): TooltipTriggerProps<T> {
+  const { item, lang = "en", disabled, placement = "right", openOnFocus, enableKeyboard, ...cardOpts } = options;
+  const tipView = buildItemCardTooltip(item, lang, cardOpts);
+  return createTooltipTriggerProps<T>(
+    {
+      entityKey: tipView.key,
+      inlineFallback: tipView,
+      disabled,
+      placement,
+      openOnFocus,
+      enableKeyboard,
+    },
+    activeRootKey,
+  );
+}
+
 /**
  * React hook returning spreadable hover, focus, `Q`/`F2`, and `aria-describedby` props
  * backed by the shared `WindowTooltipPortal` `TooltipChain`.
@@ -130,4 +183,12 @@ export function useTooltipTrigger<T extends HTMLElement = HTMLElement>(
 ): TooltipTriggerProps<T> {
   const activeRootKey = useActiveWindowTooltipRootKey();
   return createTooltipTriggerProps<T>(options, activeRootKey);
+}
+
+/** React hook attaching a global BG3 `ItemCardView` hover card (+ equipped comparison) to any item row/tile. */
+export function useItemCardTooltipTrigger<T extends HTMLElement = HTMLElement>(
+  options: UseItemCardTooltipOptions,
+): TooltipTriggerProps<T> {
+  const activeRootKey = useActiveWindowTooltipRootKey();
+  return createItemCardTooltipTriggerProps<T>(options, activeRootKey);
 }

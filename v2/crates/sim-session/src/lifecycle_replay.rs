@@ -217,12 +217,21 @@ fn sfx_for_kind(kind: LogKind) -> Option<&'static str> {
 fn collect_missed(side: &str, end: &SideEnd) -> Vec<MissedCastDto> {
     end.art_misses
         .iter()
-        .map(|(_, e)| MissedCastDto {
-            side: side.to_owned(),
-            art_id: e.art_id.clone(),
-            first_reason: e.first_reason.clone(),
-            first_t_ms: e.first_t_ms as i32,
-            count: e.by_reason.values().copied().sum::<i32>().max(0) as u32,
+        .map(|(_, e)| {
+            let by_reason: std::collections::BTreeMap<String, u32> = e
+                .by_reason
+                .iter()
+                .filter(|(_, v)| **v > 0)
+                .map(|(k, v)| (k.clone(), *v as u32))
+                .collect();
+            MissedCastDto {
+                side: side.to_owned(),
+                art_id: e.art_id.clone(),
+                first_reason: e.first_reason.clone(),
+                first_t_ms: e.first_t_ms as i32,
+                count: e.by_reason.values().copied().sum::<i32>().max(0) as u32,
+                by_reason: (!by_reason.is_empty()).then_some(by_reason),
+            }
         })
         .collect()
 }

@@ -7,10 +7,8 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import type { ItemCardDto, MarketPriceDto } from "@ttd/bridge-types";
+import type { MarketPriceDto } from "@ttd/bridge-types";
 import { fold } from "../../../l10n/text_norm.js";
-import { FILIGREE_RULE_STYLE } from "../../components/panel_styles.js";
-import { ItemCardView } from "../../components/ItemCardView.js";
 import {
   SpiritStoneAmount,
   formatLt,
@@ -19,7 +17,7 @@ import {
   warmImageUrls,
   type UiLang,
 } from "../../components/index.js";
-import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
+import { createItemCardTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
   MARKET_CATEGORY_ORDER,
   MARKET_LIST_ROW_STYLE,
@@ -47,6 +45,8 @@ import {
   type MarketSortMode,
   type MarketStoneFormat,
 } from "./market_helpers.js";
+import { normalizeMarketItemCardDto } from "./market_parity_helpers.js";
+import { MarketSellDetailPane } from "./MarketSellDetailPane.js";
 import { ListingSectionHeader } from "./MarketListPane.js";
 
 export interface MarketSellTabProps {
@@ -361,14 +361,19 @@ export function MarketSellTab({
                         ? computeMarketFloorQuote(rowPawnBase, PAWN_APPRAISAL_RATE)
                         : Math.max(0, Math.floor(computeBulkSellUnitQuote(it, computeSellUnitMultiplier(it.kind, placeKind), lookupLivePriceIndex(it)) + 1e-6));
                     const iconBroken = brokenIcons.has(it.id);
-                    const rowTip = createTooltipTriggerProps<HTMLButtonElement>({
-                      entityKey: `item:${it.template_id ?? it.id}`,
+                    const sellRateLabel = rowPhuBao
+                      ? "0.60×"
+                      : rowPawnable
+                        ? "0.55×"
+                        : `${Math.round(computeSellUnitMultiplier(it.kind, placeKind) * 100)}%`;
+                    const rowCardWithQuote = normalizeMarketItemCardDto(it, [
+                      `${trMarket(lang, "Quote", "Giá thu", "收购价")}: ${formatMarketStones(quoteUnit, stoneFormat, lang)} (${sellRateLabel})`,
+                    ]);
+                    const rowTip = createItemCardTooltipTriggerProps<HTMLButtonElement>({
+                      item: rowCardWithQuote,
+                      lang,
                       placement: "right",
-                      inlineFallback: buildInlineTooltip(
-                        `item:${it.template_id ?? it.id}`,
-                        it.name,
-                        `${formatMarketItemKind(it.kind, lang)} · T${it.grade} · ×${formatNum(it.qty, 0)} · ${formatMarketStones(quoteUnit, stoneFormat, lang)} LT`,
-                      ),
+                      wornItems: items.map((w) => normalizeMarketItemCardDto(w)),
                     });
                     return (
                       <button
@@ -436,145 +441,35 @@ export function MarketSellTab({
         </div>
       </div>
 
-      {/* Right SELECTED pane with 58x58 icon, After preview & embedded ItemCardView dossier */}
-      <aside
-        className="ttd-v1-inset"
-        style={{ display: "flex", flexDirection: "column", padding: "10px 12px", gap: 8, borderColor: "var(--ttd-sepia-line)" }}
-        data-testid="market-sell-detail-pane"
-      >
-        <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "var(--ttd-font-heading)", fontSize: "var(--ttd-text-body)", fontWeight: 700, letterSpacing: "0.05em", color: "var(--ttd-ink-gilt)" }}>
-            <img src="/assets/icons/ui/badge_combat_jian.png" alt="" width={18} height={18} style={{ objectFit: "contain" }} />
-            {trMarket(lang, "SELECTED", "ĐANG CHỌN", "当前选中")}
-          </div>
-          <hr aria-hidden="true" style={{ ...FILIGREE_RULE_STYLE, opacity: 0.9 }} />
-        </div>
-        {activeItem === null ? (
-          <span style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-muted)", fontStyle: "italic" }}>
-            {trMarket(lang, "Select an item to sell.", "Chọn vật phẩm để bán.", "请选择要出售的物品。")}
-          </span>
-        ) : (
-          <>
-            <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-              <span style={marketIconSocketStyle(58, activeItem.rarity, activeRawCutout)}>
-                <img src={resolveItemIcon(activeItem.template_id ?? activeItem.id, activeItem.kind, activeItem.element, activeItem.rarity)} alt="" width={activeRawCutout ? 50 : 52} height={activeRawCutout ? 50 : 52} style={{ objectFit: "contain" }} />
-              </span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: "var(--ttd-text-large)", fontWeight: 700, color: marketRarityInkVar(activeItem.rarity), lineHeight: 1.2 }}>
-                  {activeItem.name}
-                </div>
-                <div style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-gilt)", marginTop: 2 }}>
-                  {formatMarketItemKind(activeItem.kind, lang)} · T{activeItem.grade} · ×{formatNum(activeItem.qty, 0)}
-                  {activeIsPhuBaoAny && typeof activeItem.charges === "number" && typeof activeItem.max_charges === "number"
-                    ? ` · ${activeItem.charges}/${activeItem.max_charges}`
-                    : ""}
-                </div>
-              </div>
-            </div>
-            {!activeIsPawnable && (
-              !activeIsPhuBaoAny ? (
-                <div style={{ display: "flex", alignItems: "center", gap: 5 }} data-testid="market-sell-qty-controls">
-                  <span style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-gilt)", fontWeight: 600 }}>{trMarket(lang, "Qty:", "SL:", "数量：")}</span>
-                  <button type="button" className="ttd-wood-btn" style={{ minWidth: 36, minHeight: 34 }} onClick={() => setQty((q) => Math.max(1, q - 1))}>−</button>
-                  <span style={{ minWidth: 26, textAlign: "center", fontSize: "var(--ttd-text-body)", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{effectiveQty}</span>
-                  <button type="button" className="ttd-wood-btn" style={{ minWidth: 36, minHeight: 34 }} onClick={() => setQty((q) => Math.min(maxQty, q + 1))}>+</button>
-                  <button type="button" className="ttd-wood-btn" style={{ minHeight: 34 }} onClick={() => setQty(maxQty)}>
-                    {trMarket(lang, "Max", "Tối đa", "全部")}
-                  </button>
-                </div>
-              ) : null
-            )}
-            {activeIsPhuBaoAny ? (
-              <div style={{ fontSize: "var(--ttd-text-small)", fontWeight: 700, color: activePhuBaoSpent ? "var(--ttd-delta-neg)" : "var(--ttd-delta-pos)", fontVariantNumeric: "tabular-nums" }} data-testid="market-collector-quote">
-                {activePhuBaoSpent
-                  ? trMarket(lang, "Private Collector · Spent (0 LT)", "Nhà sưu tầm · Đã cạn (0 LT)", "符宝藏家 · 已耗尽 (0 灵石)")
-                  : `${trMarket(lang, "Collector appraisal (0.60×)", "Thẩm định thu mua (0.60×)", "藏家估价 (0.60×)")}: ${formatLt(activePhuBaoQuote)}`}
-              </div>
-            ) : activeIsPawnable ? (
-              <div style={{ fontSize: "var(--ttd-text-small)", fontWeight: 700, color: "var(--ttd-delta-pos)", fontVariantNumeric: "tabular-nums" }} data-testid="market-pawn-quote">
-                {trMarket(lang, "Pavilion pawn quote (0.55×)", "Định giá cầm đồ Bảo Các (0.55×)", "宝阁典当估价 (0.55×)")}: {formatLt(pawnQuote)}
-              </div>
-            ) : (
-              <>
-                <div style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-dark)", fontVariantNumeric: "tabular-nums" }}>
-                  {trMarket(lang, "Unit quote", "Đơn giá", "收购单价")} ({Math.round(sellMult * 100)}%): {formatLt(unitValue)}
-                </div>
-                <div style={{ fontSize: "var(--ttd-text-body)", fontWeight: 700, color: "var(--ttd-delta-pos)", fontVariantNumeric: "tabular-nums" }}>
-                  {trMarket(lang, "Est. payout", "Thu về dự kiến", "预计所得")}: {formatLt(estPayout)}
-                </div>
-                {effectiveQty > 1 && (
-                  <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)", fontStyle: "italic" }} data-testid="market-sell-curve-note">
-                    {trMarket(
-                      lang,
-                      "Multi-unit bulk sells follow Formula G falling price curve — final payout confirmed by server.",
-                      "Bán số lượng lớn áp dụng đường giá giảm Công thức G — tiền nhận do máy chủ xác nhận.",
-                      "大宗批量出售适用公式G递减曲线——最终所得以服务器为准。",
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-            <div style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-ink-gilt)", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
-              {trMarket(lang, "After:", "Sau bán:", "售后：")}{" "}
-              {formatMarketStones(playerBalanceLt + activeProceeds, stoneFormat, lang)} · {Math.max(0, carryWeight - removedWeight)}/{cargoCap} wt
-            </div>
-            {activeLocked && (
-              <div style={{ fontSize: "var(--ttd-text-small)", color: "var(--ttd-delta-neg)" }} data-testid="market-sell-lock-note">
-                {trMarket(lang, "Bound, equipped, reserved, natal, or consigned items cannot be sold.", "Vật phẩm khóa/đang trang bị/đang ký gửi không thể bán.", "绑定、已装备、预留、本命或寄售物品不可出售。")}
-              </div>
-            )}
-            {activeIsPhuBaoAny && onSellCollector !== undefined ? (
-              <button
-                type="button"
-                className={busy || activeLocked || activePhuBaoSpent || !activeIsPhuBao ? "ttd-btn ttd-parchment-disabled" : "ttd-btn ttd-btn-commit"}
-                disabled={busy || activeLocked || activePhuBaoSpent || !activeIsPhuBao}
-                title={
-                  activePhuBaoSpent
-                    ? trMarket(lang, "Spent Phù Bảo has no collector value.", "Phù Bảo đã cạn linh lực không còn giá trị thu mua.", "已耗尽灵力的符宝无法出售给藏家。")
-                    : undefined
-                }
-                data-testid="btn-market-sell-collector-selected"
-                onClick={() => onSellCollector(activeItem.id, activePhuBaoQuote, activeItem.name)}
-                style={{ flex: "none", width: "100%", minHeight: 36, fontWeight: 700 }}
-              >
-                {activePhuBaoSpent
-                  ? trMarket(lang, "Private Collector · Spent (0 LT)", "Nhà sưu tầm · Đã cạn (0 LT)", "符宝藏家 · 已耗尽 (0 灵石)")
-                  : trMarket(
-                      lang,
-                      `Private Collector 0.60× (${formatLt(activePhuBaoQuote)})`,
-                      `Nhà sưu tầm 0.60× (${formatLt(activePhuBaoQuote)})`,
-                      `符宝藏家 0.60× (${formatLt(activePhuBaoQuote)})`,
-                    )}
-              </button>
-            ) : activeIsPawnable && onPawn !== undefined ? (
-              <button
-                type="button"
-                className={busy || activeLocked ? "ttd-btn ttd-parchment-disabled" : "ttd-btn ttd-btn-commit"}
-                disabled={busy || activeLocked}
-                data-testid="btn-market-pawn-selected"
-                onClick={() => onPawn(activeItem.id, activeItem.name)}
-                style={{ flex: "none", width: "100%", minHeight: 36, fontWeight: 700 }}
-              >
-                {trMarket(lang, `Pawn at Pavilion (${formatLt(pawnQuote)})`, `Cầm tại Bảo Các (${formatLt(pawnQuote)})`, `宝阁典当 (${formatLt(pawnQuote)})`)}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={busy || activeLocked ? "ttd-btn ttd-parchment-disabled" : "ttd-btn ttd-btn-commit"}
-                disabled={busy || activeLocked}
-                data-testid="btn-market-sell-selected"
-                onClick={() => onSell(activeItem.id, effectiveQty, activeItem.name)}
-                style={{ flex: "none", width: "100%", minHeight: 36, fontWeight: 700 }}
-              >
-                {trMarket(lang, `Sell (${effectiveQty})`, `Bán (${effectiveQty})`, `出售 (${effectiveQty})`)}
-              </button>
-            )}
-
-            <hr aria-hidden="true" style={{ ...FILIGREE_RULE_STYLE, opacity: 0.85 }} />
-            <ItemCardView item={activeItem as ItemCardDto} lang={lang} />
-          </>
-        )}
-      </aside>
+      <MarketSellDetailPane
+        activeItem={activeItem}
+        allItems={items}
+        activeRawCutout={activeRawCutout}
+        activeLocked={activeLocked}
+        activeIsPhuBaoAny={activeIsPhuBaoAny}
+        activeIsPhuBao={activeIsPhuBao}
+        activePhuBaoSpent={activePhuBaoSpent}
+        activePhuBaoQuote={activePhuBaoQuote}
+        activeIsPawnable={activeIsPawnable}
+        pawnQuote={pawnQuote}
+        sellMult={sellMult}
+        unitValue={unitValue}
+        estPayout={estPayout}
+        activeProceeds={activeProceeds}
+        removedWeight={removedWeight}
+        effectiveQty={effectiveQty}
+        maxQty={maxQty}
+        playerBalanceLt={playerBalanceLt}
+        carryWeight={carryWeight}
+        cargoCap={cargoCap}
+        stoneFormat={stoneFormat}
+        busy={busy}
+        lang={lang}
+        onChangeQty={setQty}
+        onSell={onSell}
+        {...(onPawn !== undefined ? { onPawn } : {})}
+        {...(onSellCollector !== undefined ? { onSellCollector } : {})}
+      />
     </div>
   );
 }

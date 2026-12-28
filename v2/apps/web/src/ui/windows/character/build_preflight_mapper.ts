@@ -4,118 +4,47 @@
  */
 
 import type { BuildPreflightDto } from "@ttd/bridge-types";
-import type {
-  PreflightBadgeItem,
-  PreflightIconKind,
-  PreflightTone,
-  UiLang,
-} from "../../components/index.js";
+import type { PreflightBadgeItem } from "../../components/BuildPreflightStrip.js";
+import type { UiLang } from "../../components/index.js";
 import { humanizeSlug, uiText } from "../../components/index.js";
+import {
+  computeBreakthroughSoftKnee,
+  extractStatOverridesFromPreflight,
+  localizeClashReason,
+  localizePreflightElem,
+  makePreflightBadge,
+  pushPreflightOverflowBadge,
+  resolveScopedTarget,
+  severityToTone,
+  type PreflightSeverity,
+} from "./build_preflight_helpers.js";
 
-export type PreflightSeverity = "error" | "warn" | "info" | "ok";
-
-export function severityToTone(severity: PreflightSeverity): PreflightTone {
-  return severity === "info" ? "neutral" : severity;
-}
-
-const ELEM_LABELS: Readonly<Record<string, readonly [string, string, string]>> = {
-  kim: ["Metal", "Kim", "金"],
-  metal: ["Metal", "Kim", "金"],
-  moc: ["Wood", "Mộc", "木"],
-  wood: ["Wood", "Mộc", "木"],
-  thuy: ["Water", "Thủy", "水"],
-  water: ["Water", "Thủy", "水"],
-  hoa: ["Fire", "Hỏa", "火"],
-  fire: ["Fire", "Hỏa", "火"],
-  tho: ["Earth", "Thổ", "土"],
-  earth: ["Earth", "Thổ", "土"],
-  loi: ["Thunder", "Lôi", "雷"],
-  thunder: ["Thunder", "Lôi", "雷"],
-  bang: ["Ice", "Băng", "冰"],
-  ice: ["Ice", "Băng", "冰"],
-  phong: ["Wind", "Phong", "风"],
-  wind: ["Wind", "Phong", "风"],
-  quang: ["Light", "Quang", "光"],
-  light: ["Light", "Quang", "光"],
-  am: ["Dark", "Ám", "暗"],
-  dark: ["Dark", "Ám", "暗"],
-  huyet: ["Blood", "Huyết", "血"],
-  blood: ["Blood", "Huyết", "血"],
-  hu_khong: ["Void", "Hư Không", "虚空"],
-  void: ["Void", "Hư Không", "虚空"],
-  hon_don: ["Chaos", "Hỗn Độn", "混沌"],
-  chaos: ["Chaos", "Hỗn Độn", "混沌"],
+export {
+  computeBreakthroughSoftKnee,
+  extractStatOverridesFromPreflight,
+  severityToTone,
+  type PreflightSeverity,
 };
 
-function localizeElem(elemKey: string, fallbackElem: string, lang: UiLang): string {
-  const entry =
-    ELEM_LABELS[elemKey.trim().toLowerCase()] ?? ELEM_LABELS[fallbackElem.trim().toLowerCase()];
-  if (entry !== undefined) {
-    return uiText(lang, entry[0], entry[1], entry[2]);
-  }
-  return humanizeSlug(fallbackElem || elemKey);
-}
-
-function localizeClashReason(reason: string, group: string, lang: UiLang): string {
-  switch (reason) {
-    case "same_group":
-      return uiText(
-        lang,
-        group.length > 0 ? `Shared stance group (${humanizeSlug(group)})` : "Shared stance group",
-        group.length > 0 ? `Trùng nhóm thế (${humanizeSlug(group)})` : "Trùng nhóm thế",
-        group.length > 0 ? `同属身法组（${humanizeSlug(group)}）` : "同属身法组",
-      );
-    case "stance_cap":
-      return uiText(
-        lang,
-        "Exceeds 2 active stances cap",
-        "Vượt quá giới hạn 2 thế cùng lúc",
-        "超出同时生效 2 个身法的上限",
-      );
-    default:
-      return uiText(
-        lang,
-        "Stances cannot coexist",
-        "Hai thế không thể đồng tồn",
-        "两门身法无法共存",
-      );
-  }
-}
-
-function makeBadge(
-  id: string,
-  severity: PreflightSeverity,
-  icon: PreflightIconKind,
-  label: string,
-  detail?: string,
-  targetKind?: string,
-  targetSection?: string,
-): PreflightBadgeItem {
-  return {
-    id,
-    label,
-    ...(detail !== undefined ? { detail } : {}),
-    tone: severityToTone(severity),
-    icon,
-    ...(targetKind !== undefined ? { targetKind } : {}),
-    ...(targetSection !== undefined ? { targetSection } : {}),
-  };
+export interface BuildPreflightMapOptions {
+  readonly healingPct?: number | null;
 }
 
 /**
  * Maps a `BuildPreflightDto` from `CharacterView.preflight` into ordered, localized
- * `PreflightBadgeItem[]` with click drill-downs to `fight`, `dao_do`, `beasts`, or `inventory`.
+ * `PreflightBadgeItem[]` with click drill-downs, strikethrough, positive matches, and `+N more`.
  */
 export function buildPreflightBadgeItems(
   preflight: BuildPreflightDto,
   lang: UiLang,
+  options: BuildPreflightMapOptions = {},
 ): PreflightBadgeItem[] {
   const items: PreflightBadgeItem[] = [];
 
   // 1. E8 Zero-offense critical error
   if (preflight.has_zero_offense) {
     items.push(
-      makeBadge(
+      makePreflightBadge(
         "zero-offense",
         "error",
         "warn",
@@ -132,22 +61,18 @@ export function buildPreflightBadgeItems(
     );
   }
 
-  // 2. E7 only_tag stripped arts
-  for (const s of preflight.stripped_arts.slice(0, 6)) {
+  // 2. E7 only_tag stripped arts (with crimson strikethrough + "+N more" overflow)
+  const strippedCap = 6;
+  for (const s of preflight.stripped_arts.slice(0, strippedCap)) {
     const artName = s.art_name.trim() || humanizeSlug(s.art_id);
     const src = s.source_name.trim() || "only_tag";
     const tag = s.only_tag.trim();
     items.push(
-      makeBadge(
+      makePreflightBadge(
         `stripped-${s.art_id}`,
         "error",
         "strike",
-        uiText(
-          lang,
-          `${artName} stripped`,
-          `${artName} bị tước bỏ`,
-          `${artName} 已被剥离`,
-        ),
+        uiText(lang, `${artName} stripped`, `${artName} bị tước bỏ`, `${artName} 已被剥离`),
         uiText(
           lang,
           `Requires "${tag}" (${src})`,
@@ -155,14 +80,25 @@ export function buildPreflightBadgeItems(
           `需具「${tag}」标签（${src}）`,
         ),
         "dao_do",
+        undefined,
+        true,
       ),
     );
   }
+  pushPreflightOverflowBadge(
+    items,
+    "stripped",
+    preflight.stripped_arts.length - strippedCap,
+    preflight.stripped_arts.slice(strippedCap).map((s) => s.art_name || s.art_id),
+    lang,
+    "dao_do",
+  );
 
   // 3. E8 root_has / root_lacks locked arts
-  for (const lock of preflight.root_locked_arts.slice(0, 6)) {
+  const lockCap = 6;
+  for (const lock of preflight.root_locked_arts.slice(0, lockCap)) {
     const artName = lock.art_name.trim() || humanizeSlug(lock.art_id);
-    const elemLabel = localizeElem(lock.elem_key, lock.elem, lang);
+    const elemLabel = localizePreflightElem(lock.elem_key, lock.elem, lang);
     const forbids = lock.gate === "root_lacks";
     const label = forbids
       ? uiText(
@@ -191,25 +127,29 @@ export function buildPreflightBadgeItems(
           `需要${elemLabel}灵根纯度 > 0`,
         );
     items.push(
-      makeBadge(`root-lock-${lock.art_id}`, "error", "lock", label, detail, "fight", "formation"),
+      makePreflightBadge(`root-lock-${lock.art_id}`, "error", "lock", label, detail, "fight", "formation"),
     );
   }
+  pushPreflightOverflowBadge(
+    items,
+    "root-lock",
+    preflight.root_locked_arts.length - lockCap,
+    preflight.root_locked_arts.slice(lockCap).map((l) => l.art_name || l.art_id),
+    lang,
+    "fight",
+    "formation",
+  );
 
   // 4. E9 phantom companion bonuses
   if (preflight.phantom_companion_sources.length > 0) {
     const count = preflight.phantom_companion_sources.length;
     const first = humanizeSlug(preflight.phantom_companion_sources[0] ?? "");
     items.push(
-      makeBadge(
+      makePreflightBadge(
         "phantom-companions",
         "error",
         "warn",
-        uiText(
-          lang,
-          "No active beast or summon",
-          "Chưa có linh thú hoặc triệu hồi",
-          "缺少出战灵兽或召唤物",
-        ),
+        uiText(lang, "No active beast or summon", "Chưa có linh thú hoặc triệu hồi", "缺少出战灵兽或召唤物"),
         uiText(
           lang,
           `${count} companion bonus(es) inactive (${first})`,
@@ -221,14 +161,28 @@ export function buildPreflightBadgeItems(
     );
   }
 
-  // 5. E9 dead healing investment
+  // 5. E9 dead healing investment (includes exact healing % when known)
   if (preflight.dead_healing) {
+    const pct =
+      options.healingPct !== undefined &&
+      options.healingPct !== null &&
+      Number.isFinite(options.healingPct) &&
+      options.healingPct > 0
+        ? Math.round(options.healingPct)
+        : null;
     items.push(
-      makeBadge(
+      makePreflightBadge(
         "dead-healing",
         "error",
         "warn",
-        uiText(lang, "Unused healing bonus", "Bổ trợ hồi phục bị thừa", "疗伤加成未生效"),
+        pct !== null
+          ? uiText(
+              lang,
+              `Unused healing bonus (+${pct}%)`,
+              `Bổ trợ hồi phục bị thừa (+${pct}%)`,
+              `疗伤加成未生效（+${pct}%）`,
+            )
+          : uiText(lang, "Unused healing bonus", "Bổ trợ hồi phục bị thừa", "疗伤加成未生效"),
         uiText(
           lang,
           "No active heal art or heal effect in loadout.",
@@ -241,10 +195,11 @@ export function buildPreflightBadgeItems(
   }
 
   // 6. E7 keystone stat overrides / taxes
-  for (const [idx, summary] of preflight.stat_override_summaries.slice(0, 4).entries()) {
+  const ovCap = 4;
+  for (const [idx, summary] of preflight.stat_override_summaries.slice(0, ovCap).entries()) {
     const isZeroed = summary.includes("-> 0") || summary.includes("→ 0");
     items.push(
-      makeBadge(
+      makePreflightBadge(
         `stat-override-${idx}`,
         isZeroed ? "error" : "warn",
         "warn",
@@ -259,42 +214,51 @@ export function buildPreflightBadgeItems(
       ),
     );
   }
+  pushPreflightOverflowBadge(
+    items,
+    "stat-override",
+    preflight.stat_override_summaries.length - ovCap,
+    preflight.stat_override_summaries.slice(ovCap),
+    lang,
+    "dao_do",
+  );
 
   // 7. E10 stance clashes
-  for (const [idx, clash] of preflight.stance_clashes.slice(0, 4).entries()) {
+  const clashCap = 4;
+  for (const [idx, clash] of preflight.stance_clashes.slice(0, clashCap).entries()) {
     const na = clash.name_a.trim() || humanizeSlug(clash.art_a);
     const nb = clash.name_b.trim() || humanizeSlug(clash.art_b);
     items.push(
-      makeBadge(
+      makePreflightBadge(
         `stance-clash-${idx}`,
         "warn",
         "warn",
-        uiText(
-          lang,
-          `Stance clash: ${na} × ${nb}`,
-          `Xung khắc thế: ${na} × ${nb}`,
-          `身法冲突：${na} × ${nb}`,
-        ),
+        uiText(lang, `Stance clash: ${na} × ${nb}`, `Xung khắc thế: ${na} × ${nb}`, `身法冲突：${na} × ${nb}`),
         localizeClashReason(clash.reason, clash.group, lang),
         "fight",
         "formation",
       ),
     );
   }
+  pushPreflightOverflowBadge(
+    items,
+    "stance-clash",
+    preflight.stance_clashes.length - clashCap,
+    preflight.stance_clashes.slice(clashCap).map((c) => `${c.name_a} × ${c.name_b}`),
+    lang,
+    "fight",
+    "formation",
+  );
 
   // 8. E10 clock-window / sequence-breaker conflicts
-  for (const [idx, clockSummary] of preflight.clock_conflict_summaries.slice(0, 4).entries()) {
+  const clockCap = 4;
+  for (const [idx, clockSummary] of preflight.clock_conflict_summaries.slice(0, clockCap).entries()) {
     items.push(
-      makeBadge(
+      makePreflightBadge(
         `clock-conflict-${idx}`,
         "warn",
         "warn",
-        uiText(
-          lang,
-          `Timing conflict: ${clockSummary}`,
-          `Xung khắc nhịp: ${clockSummary}`,
-          `节拍冲突：${clockSummary}`,
-        ),
+        uiText(lang, `Timing conflict: ${clockSummary}`, `Xung khắc nhịp: ${clockSummary}`, `节拍冲突：${clockSummary}`),
         uiText(
           lang,
           "Cooldown or casting order disrupts this sequence.",
@@ -306,28 +270,67 @@ export function buildPreflightBadgeItems(
       ),
     );
   }
+  pushPreflightOverflowBadge(
+    items,
+    "clock-conflict",
+    preflight.clock_conflict_summaries.length - clockCap,
+    preflight.clock_conflict_summaries.slice(clockCap),
+    lang,
+    "fight",
+    "formation",
+  );
 
   // 9. E9 inactive scoped modifiers
+  const scopedCap = 4;
   const inactiveScoped = preflight.scoped_matches.filter((m) => m.inactive);
-  for (const [idx, sc] of inactiveScoped.slice(0, 4).entries()) {
+  for (const [idx, sc] of inactiveScoped.slice(0, scopedCap).entries()) {
     const srcName = sc.source_name.trim() || humanizeSlug(sc.source_id);
     const scopeList = sc.scope.join(lang === "zh_CN" ? "、" : ", ");
-    const targetKind = sc.source_id.startsWith("tree:")
-      ? "dao_do"
-      : /^i\d+$/i.test(sc.source_id)
-        ? "inventory"
-        : "fight";
-    const targetSection = targetKind === "fight" ? "formation" : undefined;
+    const target = resolveScopedTarget(sc.source_id);
     items.push(
-      makeBadge(
+      makePreflightBadge(
         `scoped-inactive-${idx}`,
         "warn",
         "warn",
+        uiText(lang, `${srcName} matches 0 arts`, `${srcName} khớp 0 pháp thuật`, `${srcName} 匹配 0 门术法`),
         uiText(
           lang,
-          `${srcName} matches 0 arts`,
-          `${srcName} khớp 0 pháp thuật`,
-          `${srcName} 匹配 0 门术法`,
+          `Scope [${scopeList}] (${humanizeSlug(sc.stat)})`,
+          `Phạm vi [${scopeList}] (${humanizeSlug(sc.stat)})`,
+          `范围 [${scopeList}]（${humanizeSlug(sc.stat)}）`,
+        ),
+        target.targetKind,
+        target.targetSection,
+      ),
+    );
+  }
+  pushPreflightOverflowBadge(
+    items,
+    "scoped-inactive",
+    inactiveScoped.length - scopedCap,
+    inactiveScoped.slice(scopedCap).map((m) => m.source_name || m.source_id),
+    lang,
+    "dao_do",
+  );
+
+  // 9b. E9 positive non-inactive scoped matches (notables / items matching >= 1 art)
+  const activeScoped = preflight.scoped_matches.filter((m) => !m.inactive && m.matched_art_count > 0);
+  const posScopedCap = 4;
+  for (const [idx, sc] of activeScoped.slice(0, posScopedCap).entries()) {
+    const srcName = sc.source_name.trim() || humanizeSlug(sc.source_id);
+    const cnt = sc.matched_art_count;
+    const scopeList = sc.scope.join(lang === "zh_CN" ? "、" : ", ");
+    const target = resolveScopedTarget(sc.source_id);
+    items.push(
+      makePreflightBadge(
+        `scoped-match-${idx}`,
+        "ok",
+        "ok",
+        uiText(
+          lang,
+          `${srcName} · matches ${cnt} ${cnt === 1 ? "art" : "arts"}`,
+          `${srcName} · khớp ${cnt} pháp thuật`,
+          `${srcName} · 匹配 ${cnt} 门术法`,
         ),
         uiText(
           lang,
@@ -335,25 +338,29 @@ export function buildPreflightBadgeItems(
           `Phạm vi [${scopeList}] (${humanizeSlug(sc.stat)})`,
           `范围 [${scopeList}]（${humanizeSlug(sc.stat)}）`,
         ),
-        targetKind,
-        targetSection,
+        target.targetKind,
+        target.targetSection,
       ),
     );
   }
+  pushPreflightOverflowBadge(
+    items,
+    "scoped-match",
+    activeScoped.length - posScopedCap,
+    activeScoped.slice(posScopedCap).map((m) => m.source_name || m.source_id),
+    lang,
+    "dao_do",
+  );
 
   // 10. E10 positive dual-stance coexistence badges
-  for (const [idx, pairLabel] of preflight.coexisting_stance_labels.slice(0, 3).entries()) {
+  const coexCap = 3;
+  for (const [idx, pairLabel] of preflight.coexisting_stance_labels.slice(0, coexCap).entries()) {
     items.push(
-      makeBadge(
+      makePreflightBadge(
         `coexist-stance-${idx}`,
         "ok",
         "ok",
-        uiText(
-          lang,
-          `Dual stance: ${pairLabel}`,
-          `Song thế: ${pairLabel}`,
-          `双势共存：${pairLabel}`,
-        ),
+        uiText(lang, `Dual stance: ${pairLabel}`, `Song thế: ${pairLabel}`, `双势共存：${pairLabel}`),
         uiText(
           lang,
           "Both stances coexist simultaneously.",
@@ -365,11 +372,20 @@ export function buildPreflightBadgeItems(
       ),
     );
   }
+  pushPreflightOverflowBadge(
+    items,
+    "coexist-stance",
+    preflight.coexisting_stance_labels.length - coexCap,
+    preflight.coexisting_stance_labels.slice(coexCap),
+    lang,
+    "fight",
+    "formation",
+  );
 
   // 11. Clean build positive badge OR compact active-arts info badge
   if (preflight.is_clean && preflight.active_art_count > 0) {
     items.push(
-      makeBadge(
+      makePreflightBadge(
         "all-clear",
         "ok",
         "ok",
@@ -389,7 +405,7 @@ export function buildPreflightBadgeItems(
     );
   } else if (!preflight.is_clean && preflight.total_art_count > 0) {
     items.push(
-      makeBadge(
+      makePreflightBadge(
         "active-arts-ratio",
         "info",
         "ok",

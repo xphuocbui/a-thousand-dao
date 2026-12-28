@@ -8,7 +8,7 @@
 import { useMemo, useState } from "react";
 import { fold } from "../../../l10n/text_norm.js";
 import { UncontrolledTextInput } from "../../input/UncontrolledTextInput.js";
-import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
+import { createItemCardTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
   InlineSymbol,
   TABLE_CELL_STYLE,
@@ -24,7 +24,13 @@ import {
   buildAuctionLotCompositeId,
   resolveAuctionLotIcon,
 } from "./auction_helpers.js";
-import type { ExtendedAuctionLotDto } from "./AuctionLiveStage.js";
+import {
+  buildAuctionLotItemCard,
+  loadPersistedAuctionStars,
+  resolveAuctionBidderDisplay,
+  savePersistedAuctionStars,
+  type ExtendedAuctionLotDto,
+} from "./auction_logic.js";
 
 export interface AuctionLotsManifestProps {
   readonly lots: readonly ExtendedAuctionLotDto[];
@@ -33,11 +39,15 @@ export interface AuctionLotsManifestProps {
   readonly featuredCompositeId: string;
   readonly entryBlocked: boolean;
   readonly stoneMode: "plain" | "graded";
+  readonly playerId?: string | null;
+  readonly sealedScreen?: boolean;
+  readonly starredIds?: ReadonlySet<string>;
+  readonly onToggleStar?: (compositeId: string, lotId: string) => void;
   readonly onSelectSpotlight: (compositeId: string) => void;
   readonly lang: UiLang;
 }
 
-/** Renders the collapsible, searchable All/Starred lot manifest table without per-row bid buttons. */
+/** Renders the collapsible, searchable All/Starred lot manifest table with persistent stars. */
 export function AuctionLotsManifest({
   lots,
   activeAuctionId,
@@ -45,13 +55,20 @@ export function AuctionLotsManifest({
   featuredCompositeId,
   entryBlocked,
   stoneMode,
+  playerId = null,
+  sealedScreen = false,
+  starredIds: externalStars,
+  onToggleStar,
   onSelectSpotlight,
   lang,
 }: AuctionLotsManifestProps) {
   const [open, setOpen] = useState(true);
   const [filterMode, setFilterMode] = useState<"all" | "starred">("all");
   const [searchFolded, setSearchFolded] = useState("");
-  const [starredIds, setStarredIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [localStars, setLocalStars] = useState<ReadonlySet<string>>(() =>
+    loadPersistedAuctionStars(activeAuctionId),
+  );
+  const starredIds = externalStars ?? localStars;
 
   const lotIdCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -69,11 +86,16 @@ export function AuctionLotsManifest({
     return counts;
   }, [lots]);
 
-  const toggleStar = (compositeId: string): void => {
-    setStarredIds((prev) => {
+  const toggleStar = (compositeId: string, lotId: string): void => {
+    if (onToggleStar !== undefined) {
+      onToggleStar(compositeId, lotId);
+      return;
+    }
+    setLocalStars((prev) => {
       const next = new Set(prev);
       if (next.has(compositeId)) next.delete(compositeId);
       else next.add(compositeId);
+      savePersistedAuctionStars(activeAuctionId, next);
       return next;
     });
   };
@@ -179,15 +201,27 @@ export function AuctionLotsManifest({
                       ? `auction-lot-${compositeId}`
                       : `auction-lot-${lot.lot_id}`;
                   const isDupName = (lotNameCounts.get(lot.name) ?? 0) > 1;
-                  const leaderText = lot.leader_id !== null ? (lot.leader_name?.trim() || lot.leader_id) : "—";
-                  const rowTip = createTooltipTriggerProps<HTMLButtonElement>({
-                    entityKey: `ui:auction:lot:${rowKey}`,
-                    inlineFallback: buildInlineTooltip(
-                      `ui:auction:lot:${rowKey}`,
-                      `#${idx + 1} ${lot.name}`,
-                      `${uiText(lang, "Reserve", "Giá sàn", "起拍价")}: ${formatLt(lot.reserve_lt, lang, stoneMode)} · ${uiText(lang, "High Bid", "Giá cao nhất", "最高价")}: ${formatLt(lot.current_bid_lt, lang, stoneMode)} · ${uiText(lang, "Leader", "Dẫn đầu", "领先")}: ${leaderText}`,
-                      `${humanizeSlug(lot.category)} · ${humanizeSlug(lot.status)}`,
-                    ),
+                  const leaderText = resolveAuctionBidderDisplay({
+                    bidderId: lot.leader_id,
+                    bidderName: lot.leader_name ?? null,
+                    playerId,
+                    sealedScreen,
+                    slotIndex: idx,
+                    lang,
+                  });
+                  const lotCard = buildAuctionLotItemCard(lot);
+                  const rowTip = createItemCardTooltipTriggerProps<HTMLButtonElement>({
+                    item: {
+                      ...lotCard,
+                      stat_labels: [
+                        ...lotCard.stat_labels,
+                        `${uiText(lang, "Reserve", "Giá sàn", "起拍价")}: ${formatLt(lot.reserve_lt, lang, stoneMode)}`,
+                        `${uiText(lang, "High Bid", "Giá cao nhất", "最高价")}: ${formatLt(lot.current_bid_lt, lang, stoneMode)}`,
+                        `${uiText(lang, "Leader", "Dẫn đầu", "领先")}: ${leaderText}`,
+                      ],
+                    },
+                    lang,
+                    placement: "right",
                   });
                   return (
                     <tr
@@ -251,7 +285,7 @@ export function AuctionLotsManifest({
                           style={{ minWidth: 28, padding: "2px 6px", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
                           aria-pressed={isStarred}
                           aria-label={uiText(lang, `Star ${lot.name}`, `Đánh dấu ${lot.name}`, `收藏 ${lot.name}`)}
-                          onClick={() => toggleStar(compositeId)}
+                          onClick={() => toggleStar(compositeId, lot.lot_id)}
                         >
                           <InlineSymbol id={isStarred ? "star_on" : "star_off"} size={14} />
                         </button>

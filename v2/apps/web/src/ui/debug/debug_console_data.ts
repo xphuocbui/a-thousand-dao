@@ -111,6 +111,22 @@ export const VFX_RECIPES_URL = "/assets/data/vfx_recipes.json";
 export const FIGHTERS_MANIFEST_URL = "/assets/fighters/fighters.json";
 export const EVENTS_TEMPLATES_URL = "/assets/data/events_templates.json";
 export const EVENTS_STORIES_URL = "/assets/data/events_stories.json";
+export const WORLD_PROVINCES_URL = "/assets/data/world_provinces.json";
+export const ITEM_CATALOG_URLS: readonly string[] = [
+  "/assets/data/items_herbs.json",
+  "/assets/data/items_materials.json",
+  "/assets/data/items_treasures.json",
+  "/assets/data/items_artifacts.json",
+  "/assets/data/items_recipes.json",
+  "/assets/data/crafting_talismans.json",
+];
+
+export interface DebugPlaceCatalogEntry {
+  readonly placeId: string;
+  readonly provinceId: string;
+  readonly name: string;
+  readonly provinceName: string;
+}
 
 let customFetcher: DebugJsonFetcher | null = null;
 let cachedCombatLibrary: Promise<CombatLibraryData> | null = null;
@@ -118,6 +134,8 @@ let cachedTribulationBosses: Promise<TribulationBossesData> | null = null;
 let cachedVfxRecipes: Promise<DebugVfxRecipesData> | null = null;
 let cachedFightersManifest: Promise<DebugFightersManifestData> | null = null;
 let cachedEventIds: Promise<readonly string[]> | null = null;
+let cachedItemIds: Promise<readonly string[]> | null = null;
+let cachedPlaces: Promise<readonly DebugPlaceCatalogEntry[]> | null = null;
 
 /** Overrides the underlying JSON fetcher (for zero-network Node unit tests). */
 export function setDebugJsonFetcherForTest(fn: DebugJsonFetcher | null): void {
@@ -132,6 +150,8 @@ export function resetDebugConsoleDataCache(): void {
   cachedVfxRecipes = null;
   cachedFightersManifest = null;
   cachedEventIds = null;
+  cachedItemIds = null;
+  cachedPlaces = null;
 }
 
 async function fetchJson(url: string): Promise<unknown> {
@@ -391,4 +411,86 @@ export function loadEventTemplateIds(): Promise<readonly string[]> {
     return Array.from(ids).sort();
   });
   return cachedEventIds;
+}
+
+/** Lazily loads full item template IDs across herbs, materials, treasures, artifacts, recipes, and talismans. */
+export function loadItemCatalogIds(): Promise<readonly string[]> {
+  if (cachedItemIds !== null) return cachedItemIds;
+  cachedItemIds = Promise.all(
+    ITEM_CATALOG_URLS.map((u) => fetchJson(u).catch(() => null)),
+  ).then((docs) => {
+    const ids = new Set<string>();
+    const collectFrom = (node: unknown): void => {
+      if (Array.isArray(node)) {
+        for (const item of node) {
+          const rec = asRecord(item);
+          const id = asStr(rec?.["id"]);
+          if (id.length > 0) ids.add(id);
+        }
+        return;
+      }
+      const rec = asRecord(node);
+      if (rec === null) return;
+      for (const [k, v] of Object.entries(rec)) {
+        if (k.startsWith("_") || k === "schema_version" || k === "version") continue;
+        if (Array.isArray(v)) {
+          collectFrom(v);
+        } else {
+          const sub = asRecord(v);
+          if (sub !== null) {
+            const subId = asStr(sub["id"]);
+            if (subId.length > 0) ids.add(subId);
+            else if (
+              k === "herbs" || k === "pills" || k === "materials" || k === "treasures" ||
+              k === "artifacts" || k === "patterns" || k === "recipes" || k === "templates" || k === "items"
+            ) {
+              for (const [entryKey, entryVal] of Object.entries(sub)) {
+                const entryRec = asRecord(entryVal);
+                const eid = asStr(entryRec?.["id"], entryKey);
+                if (eid.length > 0 && !eid.startsWith("_")) ids.add(eid);
+              }
+            }
+          }
+        }
+      }
+    };
+    for (const doc of docs) collectFrom(doc);
+    return Array.from(ids).sort();
+  });
+  return cachedItemIds;
+}
+
+/** Lazily loads all places from `/assets/data/world_provinces.json` for `tp list [query]` and `tp <place_name>`. */
+export function loadPlaceCatalogEntries(): Promise<readonly DebugPlaceCatalogEntry[]> {
+  if (cachedPlaces !== null) return cachedPlaces;
+  cachedPlaces = fetchJson(WORLD_PROVINCES_URL)
+    .then((raw) => {
+      const root = asRecord(raw);
+      const provs = Array.isArray(root?.["provinces"]) ? root["provinces"] : [];
+      const out: DebugPlaceCatalogEntry[] = [];
+      for (const pItem of provs) {
+        const pRec = asRecord(pItem);
+        if (pRec === null) continue;
+        const provNum = asNum(pRec["id"], 0);
+        if (provNum <= 0) continue;
+        const provinceId = `v${Math.trunc(provNum)}`;
+        const provinceName = asStr(pRec["name"], provinceId);
+        const places = Array.isArray(pRec["places"]) ? pRec["places"] : [];
+        for (const lItem of places) {
+          const lRec = asRecord(lItem);
+          if (lRec === null) continue;
+          const lNum = asNum(lRec["id"], 0);
+          if (lNum <= 0) continue;
+          out.push({
+            placeId: `l${Math.trunc(lNum)}`,
+            provinceId,
+            name: asStr(lRec["name"], `Place ${Math.trunc(lNum)}`),
+            provinceName,
+          });
+        }
+      }
+      return out;
+    })
+    .catch(() => []);
+  return cachedPlaces;
 }

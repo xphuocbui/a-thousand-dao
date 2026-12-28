@@ -311,7 +311,7 @@ fn collect_claim_box_local_only_and_real_cargo_weight() {
     );
 
     assert_err(
-        &send_cmd(&mut host, Command::CollectClaimBox { auction_id: None }),
+        &send_cmd(&mut host, Command::CollectClaimBox { auction_id: None, item_ids: None }),
         "cargo_full",
         "overweight local claim",
     );
@@ -327,7 +327,7 @@ fn collect_claim_box_local_only_and_real_cargo_weight() {
         it.qty = Some(1.0);
     }
     assert_ack(
-        &send_cmd(&mut host, Command::CollectClaimBox { auction_id: None }),
+        &send_cmd(&mut host, Command::CollectClaimBox { auction_id: None, item_ids: None }),
         "local collect",
     );
     assert_eq!(
@@ -430,6 +430,7 @@ fn partial_season_time_rejects_overshoot_and_syncs_session() {
             material_ids: vec!["i41".to_owned()],
             extra_key: None,
             variant_elem: None,
+            bound: None,
         },
     );
     assert_err(&r_forge, "season_spent", "0.6+1.0 forge");
@@ -652,6 +653,7 @@ fn reattune_art_uses_reattune_recipe_not_temper_a() {
             material_ids: Vec::new(),
             extra_key: None,
             variant_elem: None,
+            bound: None,
         },
     );
     assert_err(&r_low, "grade_too_low", "grade 2");
@@ -699,6 +701,7 @@ fn reattune_art_uses_reattune_recipe_not_temper_a() {
             material_ids: vec!["i62".to_owned()],
             extra_key: None,
             variant_elem: None,
+            bound: None,
         },
     );
     assert_ack(&rep, "reattune");
