@@ -63,4 +63,68 @@ down: boolean,
 /**
  * True if fled at fight end.
  */
-fled: boolean, };
+fled: boolean, 
+/**
+ * Authored cast key (e.g. `"lang_hong_tieu"`) for direct Style C / Chibi lookup.
+ */
+cast_key?: string | null, 
+/**
+ * Gender token (`"male"` | `"female"`).
+ */
+gender?: string | null, 
+/**
+ * True when this side is a spirit beast (`PersonRecord.is_beast`).
+ */
+is_beast?: boolean | null, 
+/**
+ * Beast species/family slug (`PersonRecord.species`, e.g. `"bach_ho_vuong"`).
+ */
+species?: string | null, 
+/**
+ * Explicit tribulation boss or beast manifest key (e.g. `"tk_huyen_bang_loi"`).
+ */
+boss_id?: string | null, 
+/**
+ * True when this side represents a Heavenly Tribulation entity.
+ */
+is_tribulation?: boolean | null, 
+/**
+ * True when this side is the active mortal player character (`PersonRecord.is_player`).
+ */
+is_player?: boolean | null, 
+/**
+ * Persisted D7 player birth preset key (`"tan_tu_m"`..`"gia_toc_f"`).
+ */
+fighter_preset?: string | null, 
+/**
+ * Equipped weapon base/category hint (`"sword"`, `"polearm"`, `"flute"`, `"talisman"`, `"none"`, etc.).
+ */
+weapon_type?: string | null, 
+/**
+ * Up to 3 canonical normalized spirit-root element slugs (`["hoa", "loi"]`) for braided RealmPresenceFx.
+ */
+root_elements?: Array<string> | null, 
+/**
+ * Primary active ward visual look hint (`"brass_bell"`, `"jade_lotus"`, ..., `"porcelain"`).
+ */
+ward_style_hint?: string | null, 
+/**
+ * Non-empty art/ward/effect ID or name when fighter carries a 1-HP death-refusal mechanic (`E12`).
+ */
+death_refusal_source?: string | null, 
+/**
+ * Sorted unique HP threshold ratios (e.g. `[0.25, 0.50]`) derived from fighter arts/effects (`E12`).
+ */
+threshold_notches?: Array<number> | null, 
+/**
+ * True when fighter carries `the-handle-points-east` / 7-Star Dipper constellation art (`E14`).
+ */
+has_dipper?: boolean | null, 
+/**
+ * True when fighter carries a Soul damage/integrity art (`E16`).
+ */
+has_soul_art?: boolean | null, 
+/**
+ * Unique classified ward intents from `["canopy", "reflect", "reserved", "drain", "cast"]` (`E16`).
+ */
+ward_intents?: Array<string> | null, };

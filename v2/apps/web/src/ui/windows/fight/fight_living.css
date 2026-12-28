@@ -1,0 +1,506 @@
+/* =========================================================================
+ * Living Fighters v2 Stylesheet (`docs/specs/living-fighters-v2-spec.md` §5.1)
+ * Loaded alongside `fight.css` so `fight.css` remains untouched (<= 600 LOC).
+ * Owns small square header portraits & `Diagram: Off` expanded Duel Scroll.
+ * ========================================================================= */
+
+.ttd-fight-vitals-unit-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ttd-fight-vitals-unit-wrap > .ttd-fight-unit-scrim {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.ttd-fight-small-portrait {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 3px;
+  border: 2px solid var(--ttd-brass-bright);
+  background-color: var(--ttd-recess);
+  box-shadow:
+    inset 0 0 0 1px var(--ttd-brass-line),
+    0 2px 6px var(--ttd-shadow);
+  overflow: hidden;
+  transition: filter 0.35s ease, opacity 0.35s ease, border-color 0.35s ease;
+}
+
+.ttd-fight-small-portrait > img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+
+.ttd-fight-small-portrait--defeated {
+  filter: grayscale(0.75) brightness(0.66);
+  opacity: 0.78;
+  border-color: var(--ttd-brass-dim);
+}
+
+/* Diagram: Off — expand Duel Scroll (~55-58% H @1080p / ~48-50% H @720p) */
+.ttd-fight-root--diagram-off .ttd-fight-stage {
+  flex: 1 1 0%;
+  min-height: 290px;
+}
+
+.ttd-fight-root--diagram-off .ttd-fight-deck {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+.ttd-fight-root--diagram-off .ttd-fight-bay {
+  flex-direction: column;
+  gap: 5px;
+  padding: 5px 8px;
+}
+
+.ttd-fight-root--diagram-off .ttd-fight-trays-col {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-rows: auto auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.ttd-fight-root--diagram-off .ttd-fight-trays-col > .ttd-fight-tray-row:nth-child(3) {
+  grid-column: 1 / -1;
+}
+
+.ttd-fight-root--diagram-off .ttd-fight-tray-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.ttd-fight-root--diagram-off .ttd-fight-tray-plate {
+  padding: 3px 5px;
+}
+
+.ttd-fight-compact-arts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 52px;
+  padding: 3px 6px;
+  border-radius: 3px;
+  border: 1px solid rgba(222, 178, 102, 0.30);
+  background-color: rgba(18, 11, 8, 0.62);
+}
+
+.ttd-fight-compact-arts--right {
+  flex-direction: row-reverse;
+}
+
+.ttd-fight-compact-arts-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.ttd-fight-compact-art-slot {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 3px;
+  border: 1.5px solid var(--ttd-brass-line);
+  background-color: var(--ttd-recess);
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--ttd-text-xs);
+  color: var(--ttd-bone-muted);
+}
+
+.ttd-fight-compact-art-slot--locked {
+  border-style: dashed;
+  border-color: var(--ttd-brass-dim);
+  opacity: 0.62;
+}
+
+.ttd-fight-compact-art-slot > img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+@media (max-width: 1499px), (max-height: 780px) {
+  .ttd-fight-small-portrait {
+    width: 48px;
+    height: 48px;
+  }
+
+  .ttd-fight-compact-arts {
+    min-height: 44px;
+  }
+
+  .ttd-fight-compact-art-slot {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (max-height: 780px) {
+  .ttd-fight-root--diagram-off .ttd-fight-stage {
+    min-height: 250px;
+  }
+
+  .ttd-fight-root--diagram-off .ttd-fight-trays-col {
+    gap: 4px;
+  }
+}
+
+/* =========================================================================
+ * Live Combat HUD Telegraphs (E12, E14, E15, E16) + Okabe-Ito Colorblind
+ * ========================================================================= */
+
+.ttd-fight-unit-scrim--composed {
+  border-color: #4fd69a;
+  box-shadow: inset 0 0 0 1px rgba(79, 214, 154, 0.38), 0 0 8px rgba(79, 214, 154, 0.22);
+}
+
+.ttd-fight-unit-scrim--pressing {
+  border-color: #e8863a;
+  box-shadow: inset 0 0 0 1px rgba(232, 134, 58, 0.34);
+}
+
+html[data-colorblind="true"] .ttd-fight-unit-scrim--composed,
+.ttd-fight-unit-scrim--composed.ttd-fight-unit-scrim--cb {
+  border-color: #56b4e9;
+  box-shadow: inset 0 0 0 1px rgba(86, 180, 233, 0.42), 0 0 8px rgba(86, 180, 233, 0.26);
+}
+
+html[data-colorblind="true"] .ttd-fight-unit-scrim--pressing,
+.ttd-fight-unit-scrim--pressing.ttd-fight-unit-scrim--cb {
+  border-color: #e69f00;
+  box-shadow: inset 0 0 0 1px rgba(230, 159, 0, 0.38);
+}
+
+.ttd-fight-hp-threshold-notch {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: #f5c85b;
+  box-shadow: 0 0 3px rgba(16, 9, 5, 0.9);
+  pointer-events: none;
+  z-index: 2;
+  transform: translateX(-50%);
+}
+
+.ttd-tele-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ttd-tele-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ttd-tele-row--right {
+  flex-direction: row-reverse;
+}
+
+.ttd-tele-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 17px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  border: 1px solid var(--ttd-brass-line);
+  background-color: rgba(22, 14, 9, 0.94);
+  color: var(--ttd-bone);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ttd-tele-num {
+  letter-spacing: 0.01em;
+}
+
+.ttd-tele-icon-svg {
+  flex-shrink: 0;
+}
+
+.ttd-tele-pulse-gold {
+  border-color: #f5c85b;
+  background-color: rgba(36, 25, 12, 0.96);
+  color: #fff2c6;
+  box-shadow: 0 0 5px rgba(245, 200, 91, 0.35);
+}
+
+/* E12 Death-Refusal Pip */
+.ttd-tele-refusal--armed {
+  border-color: #f5c85b;
+  color: #fff2c6;
+  background-color: rgba(48, 28, 12, 0.95);
+}
+
+.ttd-tele-refusal--spent {
+  border-color: var(--ttd-brass-dim);
+  color: var(--ttd-bone-muted);
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+
+/* E14 Dipper, Empower, Counters */
+.ttd-tele-dipper {
+  border-color: #4fd69a;
+  padding-right: 5px;
+}
+
+.ttd-tele-dipper--east {
+  border-color: #f5c85b;
+  color: #f5c85b;
+}
+
+.ttd-tele-dipper--lost {
+  border-color: var(--ttd-brass-dim);
+  opacity: 0.65;
+}
+
+.ttd-tele-dipper-svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.ttd-tele-dipper-line {
+  stroke: rgba(201, 162, 90, 0.55);
+}
+
+.ttd-tele-star--lit {
+  fill: #4fd69a;
+}
+
+.ttd-tele-star--gold {
+  fill: #f5c85b;
+}
+
+.ttd-tele-star--dim {
+  fill: rgba(120, 104, 88, 0.68);
+}
+
+.ttd-tele-empower {
+  color: #f5c85b;
+}
+
+.ttd-tele-counter {
+  padding-bottom: 3px;
+}
+
+.ttd-tele-counter-track {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 1px;
+  height: 2px;
+  border-radius: 1px;
+  background-color: rgba(12, 8, 5, 0.85);
+  overflow: hidden;
+}
+
+.ttd-tele-counter-fill {
+  display: block;
+  height: 100%;
+  background-color: var(--ttd-brass-bright);
+}
+
+.ttd-tele-pulse-gold .ttd-tele-counter-fill {
+  background-color: #f5c85b;
+}
+
+/* E15 Rhythm, Stances & Mode Pills */
+.ttd-tele-rhythm--composed {
+  border-color: #4fd69a;
+  color: #8bf0c1;
+}
+
+.ttd-tele-rhythm--pressing {
+  border-color: #e8863a;
+  color: #ffbe82;
+}
+
+.ttd-tele-stance {
+  border-color: var(--ttd-brass-bright);
+  color: var(--ttd-gold-text);
+}
+
+.ttd-tele-mode--wall {
+  border-color: #c98a3a;
+  color: #f4d39c;
+}
+
+.ttd-tele-mode--fuse {
+  border-color: #e65a2b;
+  color: #ffb293;
+}
+
+.ttd-tele-mode--held_rest {
+  border-color: #b83232;
+  background-color: rgba(58, 16, 16, 0.94);
+  color: #ffd3d3;
+}
+
+.ttd-tele-mode--silence {
+  border-color: #9e6ce6;
+  background-color: rgba(34, 18, 52, 0.94);
+  color: #e3d0ff;
+}
+
+/* E16 Parallel Indigo Soul Bar & Ward-Intent Glyphs */
+.ttd-tele-soul-bar {
+  position: relative;
+  height: 12px;
+  border-radius: 2px;
+  border: 1px solid #6b5bd8;
+  background-color: #130e1c;
+  overflow: hidden;
+}
+
+.ttd-tele-soul-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(180deg, #6d5ce0 0%, #5644c4 60%, #3d2e99 100%);
+}
+
+.ttd-tele-soul-parity {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: #f5c85b;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.ttd-tele-soul-text {
+  position: relative;
+  z-index: 3;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 5px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #f6efe0;
+  text-shadow: 0 1px 2px #090402;
+}
+
+.ttd-tele-ward-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.ttd-tele-ward--canopy {
+  border-color: #4ad6c8;
+  color: #9ff0e7;
+}
+
+.ttd-tele-ward--reflect {
+  border-color: #e86a58;
+  color: #ffb9ae;
+}
+
+.ttd-tele-ward--reserved {
+  border-color: #d8a648;
+  color: #f5d89a;
+}
+
+.ttd-tele-ward--drain {
+  border-color: #7ad7f0;
+  color: #c2eefb;
+}
+
+.ttd-tele-ward--cast {
+  border-color: #4fd69a;
+  color: #9ff0cb;
+}
+
+/* Okabe-Ito Colorblind Overrides */
+html[data-colorblind="true"] .ttd-tele-rhythm--composed,
+.ttd-tele-strip--cb .ttd-tele-rhythm--composed,
+html[data-colorblind="true"] .ttd-tele-dipper,
+.ttd-tele-strip--cb .ttd-tele-dipper {
+  border-color: #56b4e9;
+  color: #b7e2fa;
+}
+
+html[data-colorblind="true"] .ttd-tele-star--lit,
+.ttd-tele-strip--cb .ttd-tele-star--lit {
+  fill: #56b4e9;
+}
+
+html[data-colorblind="true"] .ttd-tele-rhythm--pressing,
+.ttd-tele-strip--cb .ttd-tele-rhythm--pressing {
+  border-color: #e69f00;
+  color: #ffe09e;
+}
+
+html[data-colorblind="true"] .ttd-tele-mode--held_rest,
+.ttd-tele-strip--cb .ttd-tele-mode--held_rest {
+  border-color: #c85a17;
+  color: #ffd6b8;
+}
+
+html[data-colorblind="true"] .ttd-tele-soul-fill,
+.ttd-tele-strip--cb .ttd-tele-soul-fill {
+  background: linear-gradient(180deg, #7c6ee0 0%, #6a5acd 60%, #4b3da6 100%);
+}
+
+html[data-colorblind="true"] .ttd-tele-ward--canopy,
+.ttd-tele-strip--cb .ttd-tele-ward--canopy,
+html[data-colorblind="true"] .ttd-tele-ward--drain,
+.ttd-tele-strip--cb .ttd-tele-ward--drain {
+  border-color: #56b4e9;
+  color: #b7e2fa;
+}
+
+html[data-colorblind="true"] .ttd-tele-ward--reflect,
+.ttd-tele-strip--cb .ttd-tele-ward--reflect {
+  border-color: #e69f00;
+  color: #ffe09e;
+}
+
+html[data-colorblind="true"] .ttd-tele-ward--cast,
+.ttd-tele-strip--cb .ttd-tele-ward--cast {
+  border-color: #2b7bba;
+  color: #a9d4f7;
+}
+
+@media (max-height: 899px) {
+  .ttd-tele-pill {
+    min-height: 15px;
+    padding: 0 5px;
+    font-size: 9.5px;
+  }
+
+  .ttd-tele-soul-bar {
+    height: 11px;
+  }
+}

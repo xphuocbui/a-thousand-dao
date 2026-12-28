@@ -126,27 +126,41 @@ export function pickPlacePin(
   return bestIcon ?? best;
 }
 
-/** Returns the closest traveler cluster within `hitRadiusPx` screen pixels, or `null`. */
+/** Visual disc radius (CSS px) for watched traveler medallions (`14` base + `2` watched). */
+export const WATCHED_TRAVELER_HIT_RADIUS_PX = 16;
+
+/** Returns the closest traveler cluster within `hitRadiusPx` screen pixels (at least `16 px` for watched pins), or `null`. */
 export function pickTravelerCluster(
   travelers: readonly MapTravelerCluster[],
   tileX: number,
   tileY: number,
   pxPerTile: number,
   hitRadiusPx = 14,
+  repulsedTiles?: readonly (readonly [number, number])[] | null,
 ): MapTravelerCluster | null {
-  const maxTileDist = hitRadiusPx / Math.max(pxPerTile, 0.25);
-  const maxSq = maxTileDist * maxTileDist;
+  const safePx = Math.max(pxPerTile, 0.25);
+  const useRepulsed =
+    repulsedTiles !== null &&
+    repulsedTiles !== undefined &&
+    repulsedTiles.length === travelers.length;
   let best: MapTravelerCluster | null = null;
-  let bestSq = maxSq;
+  let bestSq = Infinity;
   for (let i = 0; i < travelers.length; i += 1) {
     const tr = travelers[i];
     if (tr === undefined) {
       continue;
     }
-    const dx = tr.tile[0] + 0.5 - tileX;
-    const dy = tr.tile[1] + 0.5 - tileY;
+    const effRadiusPx = tr.has_watched
+      ? Math.max(hitRadiusPx, WATCHED_TRAVELER_HIT_RADIUS_PX)
+      : hitRadiusPx;
+    const maxTileDist = effRadiusPx / safePx;
+    const rep = useRepulsed ? repulsedTiles[i] : undefined;
+    const cx = rep !== undefined ? rep[0] : tr.tile[0] + 0.5;
+    const cy = rep !== undefined ? rep[1] : tr.tile[1] + 0.5;
+    const dx = cx - tileX;
+    const dy = cy - tileY;
     const dSq = dx * dx + dy * dy;
-    if (dSq <= bestSq) {
+    if (dSq <= maxTileDist * maxTileDist && dSq <= bestSq) {
       bestSq = dSq;
       best = tr;
     }
@@ -163,28 +177,42 @@ export function pickMapEntity(
   tileY: number,
   pxPerTile: number,
   ctx?: PlacePickContext,
+  repulsedTiles?: readonly (readonly [number, number])[] | null,
 ): MapPickResult {
   const rawProvinceId = pickProvinceId(idGrid, tileX, tileY);
-  const traveler = pickTravelerCluster(travelers, tileX, tileY, pxPerTile, 14);
+  const traveler = pickTravelerCluster(travelers, tileX, tileY, pxPerTile, 14, repulsedTiles);
   const rawPlace = pickPlacePin(places, tileX, tileY, pxPerTile, 12, ctx);
   // Prevent an overhanging upright seat spire from hijacking an unrelated traveler north of its base tile.
   let place = rawPlace;
   if (traveler !== null && rawPlace !== null && traveler.place_id !== rawPlace.id) {
     const baseRadius = 12 / Math.max(pxPerTile, 0.25);
-    const tDistSq = (tileX - (traveler.tile[0] + 0.5)) ** 2 + (tileY - (traveler.tile[1] + 0.5)) ** 2;
+    const useRepulsed =
+      repulsedTiles !== null &&
+      repulsedTiles !== undefined &&
+      repulsedTiles.length === travelers.length;
+    const tIdx = travelers.indexOf(traveler);
+    const rep = useRepulsed && tIdx >= 0 ? repulsedTiles[tIdx] : undefined;
+    const tx = rep !== undefined ? rep[0] : traveler.tile[0] + 0.5;
+    const ty = rep !== undefined ? rep[1] : traveler.tile[1] + 0.5;
+    const tDistSq = (tileX - tx) ** 2 + (tileY - ty) ** 2;
     const pDistSq = (tileX - (rawPlace.tile[0] + 0.5)) ** 2 + (tileY - (rawPlace.tile[1] + 0.5)) ** 2;
     if (pDistSq > baseRadius * baseRadius || tDistSq < pDistSq) {
       place = null;
     }
   }
-  // Upright Great Seat silhouettes overhang north; resolve province from the hit place's or coastal traveler's own tile.
+  // Upright Great Seat silhouettes overhang north and repulsed traveler pins may sit over a neighbor tile;
+  // resolve province from the hit place's or traveler's own tile before falling back to the cursor tile.
+  const travelerProvinceId =
+    traveler !== null
+      ? pickProvinceId(idGrid, traveler.tile[0] + 0.5, traveler.tile[1] + 0.5)
+      : 0;
   const provinceId =
     place !== null
       ? (place.province_id !== null && place.province_id > 0
           ? place.province_id
           : pickProvinceId(idGrid, place.tile[0] + 0.5, place.tile[1] + 0.5))
-      : traveler !== null && rawProvinceId === 0
-        ? pickProvinceId(idGrid, traveler.tile[0] + 0.5, traveler.tile[1] + 0.5)
+      : traveler !== null
+        ? (travelerProvinceId > 0 ? travelerProvinceId : rawProvinceId)
         : rawProvinceId;
   return {
     tileX,

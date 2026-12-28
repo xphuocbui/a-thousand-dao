@@ -1,0 +1,27 @@
+Paint a full-body 2D combat character sprite on a genuinely transparent background.
+
+REFERENCES:
+- Image 1 is the EXACT identity and clothing reference for Cảnh Trường Thiên: match his exact lean, wiry, deeply dignified mature veteran's face, strong angular jaw, stern gaunt cheekbones, calm resolute dark eyes, faint scar along his cheek/jaw, short salt-and-pepper goatee and neatly trimmed mustache, silver-grey hair swept into a high topknot pierced diagonally by a distinctive dark-tipped grey goose-feather hair pin, warm golden-ochre/amber sleeveless surcoat vest patterned with golden flying wild geese, deep crimson-russet inner crossed robe embroidered with gold geese and autumn-cloud motifs, pale grey innermost collar, muted plum-purple long outer sleeves patterned with gold flying geese and cuffed tightly at the wrists, dark wide waist belt adorned with a tucked red-autumn maple leaf and twin pale grey-green carved jade disc pendants with russet tassels, and the distinctive EMPTY pale ice-blue lacquered scabbard capped in silver metal strapped diagonally across his back (visibly open and EMPTY at its top mouth, NO sword hilt sticking out!).
+- Image 2 is ONLY a reference for full-body figure scale, camera height and distance, luminous front lighting brightness, and painterly semi-realistic xianxia oil-painting brushwork. Do NOT copy Image 2's pose, gender, youthful smiling expression, billowing white dress, or red sword.
+
+POSE & ACTION (unique to this character):
+- CRITICAL FACING DIRECTION: Unlike Image 1 (where his head is turned left), turn his HEAD, CHIN, AND GAZE firmly toward the RIGHT side of the image in slight 3/4 view — looking resolutely forward-right toward his opponent on the right! Do NOT turn his head or eyes left.
+- Lean, straight-backed, battle-hardened frontier war elder standing in measured, disciplined military stillness facing RIGHT in slight 3/4 view.
+- Balanced grounded swordsman stance, feet angled lightly right in sturdy dark leather-and-cloth military boots trimmed with warm muted bronze-gold cuffs.
+- His forward arm holds his drawn Cold Geese Sword — an austere, straight, long Chinese double-edged jian forged of crisp pale grey steel with an understated antique bronze guard and braided dark leather grip — extended clearly forward toward the RIGHT in a disciplined sentinel guard pointing right/diagonally-right.
+- His rear left hand stays composed and disciplined slightly back near his waist belt beside the red maple leaf, fingers poised lightly in quiet swordsman readiness.
+- Behind his back/shoulder rises the clearly visible upper half of the empty pale ice-blue silver-capped scabbard strapped diagonally behind him (open mouth visibly hollow and empty — holding the memory of a lost blade!).
+- Stoic, vigilant, quietly remorseful expression facing RIGHT; head turned right, nose pointing right, BOTH keen dark eyes wide open and locked firmly toward the RIGHT, no blinking.
+
+PROPORTIONS & FRAMING:
+- Heroic lean mature adult male proportions (7.2 to 7.5 heads tall), wiry disciplined build, natural human anatomy, life-like combat scale (never miniature or stiff mannequin).
+- Entire figure from the tip of his goose-feather hair pin and empty scabbard mouth down to the soles of both boots, plus the full blade tip of his forward jian sword and hem corners, fits completely inside the frame with generous transparent margin on all four sides.
+
+LIGHTING & CONTRAST:
+- Brightly front-lit with crisp luminous warm-neutral frontal light matching Image 2's brightness; his weathered face is brightly readable.
+- Rich golden-ochre surcoat vest, luminous gold flying-geese embroidery across the deep russet robe and plum sleeves, crisp pale grey inner collar, pale celadon-blue empty scabbard, bright cold steel glint along the straight jian blade, and warm edge highlights on his boots keep the entire silhouette crisp and commanding against a very dark combat backdrop.
+
+STYLE & STRICT EXCLUSIONS:
+- Semi-realistic luminous xianxia digital oil painting with crisp painterly brushwork and tactile woven silk/leather/steel texture matching Image 1 and Image 2.
+- Solid physical materials only. Genuinely transparent alpha background.
+- NO ground, NO floor, NO window, NO flying geese birds in sky, NO cast shadow, NO glowing blue wisps rising from the scabbard, NO painted aura or magic VFX, NO scenery, NO text, NO borders.

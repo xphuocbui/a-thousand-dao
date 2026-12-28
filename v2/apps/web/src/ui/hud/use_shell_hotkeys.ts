@@ -140,6 +140,7 @@ export function useShellHotkeys(args: UseShellHotkeysArgs): void {
     };
 
     const onKeyDown = (ev: KeyboardEvent): void => {
+      if (typeof document !== "undefined" && document.querySelector('[data-testid="debug-console-drawer"]') !== null) return;
       const s = stateRef.current;
       const overlayIds = s.activeOverlays.map((o) => o.id);
       const blockingModalIds = overlayIds.filter((id) => id !== "god_mode");
@@ -248,7 +249,9 @@ export function useShellHotkeys(args: UseShellHotkeysArgs): void {
               // Veto Escape dismiss on `title_new_game` when no active world exists (`RC608-P1-05`).
               const lockedTitle =
                 topModal.id === "title_new_game" &&
-                document.querySelector('[data-testid="overlay-title_new_game"][data-dismissible="false"]') !== null;
+                document.querySelector(
+                  '[data-testid="overlay-title_new_game"][data-dismissible="false"], [data-dismissible="false"] [data-testid="overlay-title_new_game"]',
+                ) !== null;
               if (!lockedTitle) {
                 closeOverlay(topModal.id);
               }

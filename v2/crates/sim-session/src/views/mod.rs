@@ -1,12 +1,14 @@
 //! Live read-only `SimHost` view builders backed by `WorldDb`, `GameData`, `sim-rules`, and `sim-combat`.
 
 pub mod character;
+pub(crate) mod character_preflight;
 pub mod craft_abode;
 pub mod dao;
 pub mod fight;
 pub mod lifecycle;
 pub(crate) mod map_snapshot;
 pub mod observer_god;
+pub(crate) mod observer_pulse;
 pub mod portraits;
 pub mod story;
 pub mod tooltips;

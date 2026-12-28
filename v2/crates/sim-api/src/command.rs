@@ -591,6 +591,14 @@ pub enum Command {
         #[serde(default)]
         #[ts(optional = nullable)]
         gender: Option<String>,
+        /// Optional D7 player combat appearance preset (`"tan_tu_m"`..`"gia_toc_f"`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        fighter_preset: Option<String>,
+        /// Optional verified youth type portrait key matching the chosen preset (e.g. `"m_youth_minor_chinh_low_0"`).
+        #[serde(default)]
+        #[ts(optional = nullable)]
+        portrait_key: Option<String>,
     },
     /// Requests emitting a `TTD2` snapshot for persistence into `slot_id`.
     SaveToSlot {

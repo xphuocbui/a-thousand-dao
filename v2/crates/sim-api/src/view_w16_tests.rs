@@ -708,8 +708,85 @@ fn ic_w16_m1_01_to_04_wire_contracts_and_non_finite_float_sanitization() {
         birth_mode: Some("custom".to_owned()),
         tribulation_enabled: Some(true),
         gender: Some("female".to_owned()),
+        fighter_preset: Some("tong_mon_f".to_owned()),
+        portrait_key: Some("f_youth_minor_chinh_low_0".to_owned()),
     };
     assert_eq!(from_mini::<Command>(to_mini(&ng)), ng);
+
+    // Living Fighters R1: legacy NewGame payload omitting `fighter_preset` & `portrait_key`
+    // and legacy FighterLookDto payload omitting all 11 optional fields deserialize cleanly.
+    let legacy_ng = MiniVal::Map(vec![
+        ("kind".to_owned(), MiniVal::Str("new_game".to_owned())),
+        ("seed".to_owned(), MiniVal::Str("99".to_owned())),
+        ("name".to_owned(), MiniVal::Str("Legacy".to_owned())),
+        ("origin_id".to_owned(), MiniVal::Str("tan_tu".to_owned())),
+        ("root_id".to_owned(), MiniVal::Str("balanced".to_owned())),
+        ("observer_start".to_owned(), MiniVal::Bool(false)),
+        (
+            "storyteller_preset".to_owned(),
+            MiniVal::Str("standard".to_owned()),
+        ),
+    ]);
+    let decoded_ng: Command = from_mini(legacy_ng);
+    match decoded_ng {
+        Command::NewGame {
+            fighter_preset,
+            portrait_key,
+            ..
+        } => {
+            assert_eq!(fighter_preset, None);
+            assert_eq!(portrait_key, None);
+        }
+        other => panic!("expected Command::NewGame, got {other:?}"),
+    }
+
+    let legacy_look = MiniVal::Map(vec![
+        ("side".to_owned(), MiniVal::Str("A".to_owned())),
+        ("person_id".to_owned(), MiniVal::Null),
+        ("name".to_owned(), MiniVal::Str("Legacy".to_owned())),
+        ("realm_index".to_owned(), MiniVal::Int(1)),
+        ("portrait_path".to_owned(), MiniVal::Null),
+        ("element".to_owned(), MiniVal::Str("hoa".to_owned())),
+        ("hp_max".to_owned(), MiniVal::Float(100.0)),
+        ("qi_max".to_owned(), MiniVal::Float(80.0)),
+        ("hp_end".to_owned(), MiniVal::Float(40.0)),
+        ("qi_end".to_owned(), MiniVal::Float(20.0)),
+        ("dealt".to_owned(), MiniVal::Float(60.0)),
+        ("healed".to_owned(), MiniVal::Float(5.0)),
+        ("ward_paid".to_owned(), MiniVal::Float(10.0)),
+        ("down".to_owned(), MiniVal::Bool(false)),
+        ("fled".to_owned(), MiniVal::Bool(false)),
+    ]);
+    let decoded_look: crate::FighterLookDto = from_mini(legacy_look);
+    assert_eq!(decoded_look.cast_key, None);
+    assert_eq!(decoded_look.gender, None);
+    assert_eq!(decoded_look.is_beast, None);
+    assert_eq!(decoded_look.species, None);
+    assert_eq!(decoded_look.boss_id, None);
+    assert_eq!(decoded_look.is_tribulation, None);
+    assert_eq!(decoded_look.is_player, None);
+    assert_eq!(decoded_look.fighter_preset, None);
+    assert_eq!(decoded_look.weapon_type, None);
+    assert_eq!(decoded_look.root_elements, None);
+    assert_eq!(decoded_look.ward_style_hint, None);
+
+    // Living Fighters R1: SettingsView deserialization normalizes `"painted"` -> `"style_c"` and invalid -> `"style_c"`.
+    let painted_settings = MiniVal::Map(vec![(
+        "fighter_style".to_owned(),
+        MiniVal::Str("painted".to_owned()),
+    )]);
+    assert_eq!(
+        from_mini::<crate::SettingsView>(painted_settings).fighter_style,
+        "style_c"
+    );
+    let bad_settings = MiniVal::Map(vec![(
+        "fighter_style".to_owned(),
+        MiniVal::Str("voxel_3d".to_owned()),
+    )]);
+    assert_eq!(
+        from_mini::<crate::SettingsView>(bad_settings).fighter_style,
+        "style_c"
+    );
 
     let legacy_barter = MiniVal::Map(vec![
         ("partner_id".to_owned(), MiniVal::Null),

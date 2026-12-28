@@ -20,6 +20,7 @@ use sim_state::{Holder, MoneyCause, SessionState, WorldDb};
 
 const Y200: &[u8] = include_bytes!("../../../tests/sim-oracle-tests/fixtures/y200_prestate.json");
 
+#[cfg(test)]
 fn shared_gd() -> Arc<GameData> {
     static GD: OnceLock<Arc<GameData>> = OnceLock::new();
     Arc::clone(GD.get_or_init(|| {
@@ -28,6 +29,7 @@ fn shared_gd() -> Arc<GameData> {
     }))
 }
 
+#[cfg(test)]
 fn cmd(host: &mut SimHost, command: Command) -> Reply {
     let req = WireRequest::Command {
         command,
@@ -42,6 +44,7 @@ fn cmd(host: &mut SimHost, command: Command) -> Reply {
     })
 }
 
+#[cfg(test)]
 fn load_y200_host() -> SimHost {
     let mut host = SimHost::new(42);
     host.attach_game_data(shared_gd());
@@ -54,14 +57,17 @@ fn load_y200_host() -> SimHost {
     host
 }
 
+#[cfg(test)]
 fn pid(n: u32) -> PersonId {
     PersonId::from_raw(n).expect("person id")
 }
 
+#[cfg(test)]
 fn lid(n: u32) -> PlaceId {
     PlaceId::from_raw(n).expect("place id")
 }
 
+#[cfg(test)]
 fn iid(n: u32) -> ItemId {
     ItemId::from_raw(n).expect("item id")
 }
@@ -94,6 +100,7 @@ fn map_snap(
     })
 }
 
+#[cfg(test)]
 fn make_minimal_host(gd: Arc<GameData>) -> SimHost {
     let mut host = SimHost::new(77);
     host.attach_game_data(gd);

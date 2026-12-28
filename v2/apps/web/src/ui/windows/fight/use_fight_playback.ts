@@ -8,7 +8,11 @@ import type { FightPlaybackView } from "@ttd/bridge-types";
 import { dispatchCombatRowAudio } from "../../../audio/combat_cues.js";
 import type { CombatSfxMixer } from "../../../audio/sfx_mixer.js";
 import type { FightScene } from "../../../render/fight/fight_scene.js";
-import { shouldSuppressHotkey } from "../../input/input_guards.js";
+import {
+  shouldSuppressHotkey,
+  type FocusElementLike,
+  type KeyboardEventLike,
+} from "../../input/input_guards.js";
 import { syncFullScreenBackVisible } from "../../components/window_runtime.js";
 import { hasBlockingFightOverlay } from "./fight_screen_helpers.js";
 import { isTribulationPlayback } from "./fight_playback_helpers.js";
@@ -71,12 +75,147 @@ export function resolveFightEscAction(
   return "pass";
 }
 
+/** Custom DOM event dispatched when `M` toggles Fight Log Summary/Full mode while the log drawer is open. */
+export const FIGHT_LOG_MODE_TOGGLE_EVENT = "ttd:fight-log-mode-toggle";
+
+const BACK_MAP_BUTTON_TEST_IDS = new Set(["btn-fight-back-map", "btn-verdict-back-map"]);
+
+/** Returns true when the Debug Console drawer is currently mounted in the DOM. */
+export function isFightDebugConsoleOpen(): boolean {
+  if (typeof document === "undefined") return false;
+  return document.querySelector('[data-testid="debug-console-drawer"]') !== null;
+}
+
+function isOtherInteractiveButton(
+  el: FocusElementLike | null | undefined,
+  allowBackButtons: boolean,
+): boolean {
+  if (el === null || el === undefined) return false;
+  const tag = (el.tagName ?? "").toUpperCase();
+  const role = (el.getAttribute?.("role") ?? "").trim().toLowerCase();
+  if (tag !== "BUTTON" && tag !== "A" && role !== "button") return false;
+  if (allowBackButtons) {
+    const tid = el.getAttribute?.("data-testid") ?? "";
+    if (BACK_MAP_BUTTON_TEST_IDS.has(tid)) return false;
+  }
+  return true;
+}
+
+/** Pure input state evaluated by `resolveFightHotkeyAction`. */
+export interface FightHotkeyContext {
+  readonly tab: "fight" | "formation";
+  readonly isEnded: boolean;
+  readonly showVerdict: boolean;
+  readonly logOpen: boolean;
+  readonly autopsyOpen: boolean;
+  readonly prepOpen?: boolean | undefined;
+  readonly hasConfirmPrep?: boolean | undefined;
+  readonly debugConsoleOpen?: boolean | undefined;
+  readonly blockingOverlay?: boolean | undefined;
+  readonly activeElement?: FocusElementLike | null | undefined;
+}
+
+export type FightHotkeyAction =
+  | "none"
+  | "toggle_play"
+  | "restart"
+  | "speed_0_5"
+  | "speed_1"
+  | "speed_2"
+  | "speed_4"
+  | "toggle_log"
+  | "skip_to_end"
+  | "step_prev"
+  | "step_next"
+  | "toggle_auto_pace"
+  | "toggle_mute"
+  | "toggle_log_mode"
+  | "confirm_prep"
+  | "reveal_verdict"
+  | "close_autopsy"
+  | "back_to_map";
+
+/** Resolves all scoped Fight Arena keyboard shortcuts cleanly with IME, input, select, Debug Console, and Prep guards. */
+export function resolveFightHotkeyAction(
+  ev: KeyboardEventLike & { readonly repeat?: boolean },
+  ctx: FightHotkeyContext,
+): FightHotkeyAction {
+  if (
+    ev.isComposing === true ||
+    ev.keyCode === 229 ||
+    ev.which === 229 ||
+    ev.ctrlKey === true ||
+    ev.metaKey === true ||
+    ev.altKey === true
+  ) {
+    return "none";
+  }
+  const blocking = ctx.blockingOverlay ?? hasBlockingFightOverlay();
+  const debugOpen = ctx.debugConsoleOpen ?? isFightDebugConsoleOpen();
+  if (blocking || debugOpen || ctx.tab !== "fight") return "none";
+
+  const activeEl: FocusElementLike | null =
+    ctx.activeElement !== undefined
+      ? ctx.activeElement
+      : typeof document !== "undefined"
+        ? (document.activeElement as FocusElementLike | null)
+        : null;
+  const tag = (activeEl?.tagName ?? "").toUpperCase();
+  const inputType = (activeEl?.type ?? activeEl?.getAttribute?.("type") ?? "").trim().toLowerCase();
+  const isRangeSlider = tag === "INPUT" && inputType === "range";
+  if (tag === "SELECT") return "none";
+  if (!isRangeSlider && shouldSuppressHotkey(ev, activeEl)) return "none";
+
+  const isRepeat = ev.repeat === true;
+  const key = ev.key ?? "";
+  if (ctx.prepOpen === true) {
+    if (!isRepeat && key === "Enter" && ctx.hasConfirmPrep === true && !isOtherInteractiveButton(activeEl, false)) {
+      return "confirm_prep";
+    }
+    return "none";
+  }
+
+  if (key === "," && !ctx.logOpen) return "step_prev";
+  if (key === "." && !ctx.logOpen) return "step_next";
+  if (isRepeat) return "none";
+
+  if (key === " ") {
+    return ctx.isEnded || ctx.logOpen || isOtherInteractiveButton(activeEl, false)
+      ? "none"
+      : "toggle_play";
+  }
+  if ((key === "r" || key === "R") && !ctx.logOpen) return "restart";
+  if (key === "1" && !ctx.logOpen) return "speed_0_5";
+  if (key === "2" && !ctx.logOpen) return "speed_1";
+  if (key === "3" && !ctx.logOpen) return "speed_2";
+  if (key === "4" && !ctx.logOpen) return "speed_4";
+  if (key === "l" || key === "L") return "toggle_log";
+  if ((key === "s" || key === "S") && !ctx.logOpen) return "skip_to_end";
+  if ((key === "a" || key === "A") && !ctx.logOpen && !ctx.showVerdict && !ctx.autopsyOpen) return "toggle_auto_pace";
+  if (key === "m" || key === "M") return ctx.logOpen ? "toggle_log_mode" : "toggle_mute";
+  if (key === "Enter") {
+    if (ctx.logOpen) return "none";
+    if (ctx.isEnded && !ctx.showVerdict) {
+      return isOtherInteractiveButton(activeEl, false) ? "none" : "reveal_verdict";
+    }
+    if (ctx.autopsyOpen && !ctx.isEnded) {
+      return isOtherInteractiveButton(activeEl, false) ? "none" : "close_autopsy";
+    }
+    if (ctx.isEnded) {
+      return isOtherInteractiveButton(activeEl, true) ? "none" : "back_to_map";
+    }
+  }
+  return "none";
+}
+
 export interface UseFightPlaybackParams {
   readonly tab: "fight" | "formation";
   readonly playing: boolean;
   readonly isEnded: boolean;
+  readonly showVerdict: boolean;
   readonly logOpen: boolean;
   readonly autopsyOpen: boolean;
+  readonly prepOpen?: boolean;
   readonly isPlayerA: boolean;
   readonly speed: PlaybackSpeed;
   readonly autoPace: boolean;
@@ -101,6 +240,11 @@ export interface UseFightPlaybackParams {
   readonly handleRestart: () => void;
   readonly handleSelectSpeed: (next: PlaybackSpeed) => void;
   readonly handleBackToMap: () => void;
+  readonly handleSkipToEnd: () => void;
+  readonly handleStepBeat: (delta: -1 | 1) => void;
+  readonly handleToggleAutoPace: () => void;
+  readonly handleToggleMute: () => void;
+  readonly handleConfirmPrep?: () => void;
 }
 
 /** Runs the 33 ms Fight playback loop, wall-clock flash-speed sync, and scoped hotkeys. */
@@ -109,8 +253,10 @@ export function useFightPlayback(params: UseFightPlaybackParams): void {
     tab,
     playing,
     isEnded,
+    showVerdict,
     logOpen,
     autopsyOpen,
+    prepOpen = false,
     isPlayerA,
     speed,
     autoPace,
@@ -135,6 +281,11 @@ export function useFightPlayback(params: UseFightPlaybackParams): void {
     handleRestart,
     handleSelectSpeed,
     handleBackToMap,
+    handleSkipToEnd,
+    handleStepBeat,
+    handleToggleAutoPace,
+    handleToggleMute,
+    handleConfirmPrep,
   } = params;
 
   const logOpenRef = useRef(logOpen);
@@ -289,22 +440,79 @@ export function useFightPlayback(params: UseFightPlaybackParams): void {
     return () => window.removeEventListener("ttd:fight-esc", onFightEsc);
   }, [playbackRef, setAutopsyDismissedAtEnd, setAutopsyOpen, setLogOpen, setTab, tMsRef]);
 
-  // Scoped playback keyboard shortcuts (`Space`, `R`, `1/2/3/4`, `L`) — Space never restarts ended fights (FP-34).
+  // Scoped playback keyboard shortcuts (`Space`, `R`, `1-4`, `L`, `S`, `,`/`.`, `A`, `M`, `Enter`).
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent): void => {
-      const activeEl = document.activeElement;
-      const isRangeSlider = activeEl instanceof HTMLInputElement && activeEl.type === "range";
-      if (ev.isComposing || ev.ctrlKey || ev.metaKey || ev.altKey || hasBlockingFightOverlay()) return;
-      if (tab !== "fight" || (!isRangeSlider && shouldSuppressHotkey(ev))) return;
-      if (ev.key === " ") { ev.preventDefault(); if (!isEnded) handleTogglePlay(); }
-      else if ((ev.key === "r" || ev.key === "R") && !logOpen) { ev.preventDefault(); handleRestart(); }
-      else if (ev.key === "1") handleSelectSpeed(0.5);
-      else if (ev.key === "2") handleSelectSpeed(1);
-      else if (ev.key === "3") handleSelectSpeed(2);
-      else if (ev.key === "4") handleSelectSpeed(4);
-      else if (ev.key === "l" || ev.key === "L") { ev.preventDefault(); setLogOpen((v) => !v); }
+      const action = resolveFightHotkeyAction(ev, {
+        tab,
+        isEnded,
+        showVerdict,
+        logOpen,
+        autopsyOpen,
+        prepOpen,
+        hasConfirmPrep: handleConfirmPrep !== undefined,
+      });
+      if (action === "none") {
+        if (ev.key === " " && isEnded && !prepOpen && !logOpen && tab === "fight" && !hasBlockingFightOverlay() && !isFightDebugConsoleOpen()) {
+          const activeEl = document.activeElement as FocusElementLike | null;
+          if ((activeEl?.tagName ?? "").toUpperCase() !== "SELECT" && !shouldSuppressHotkey(ev, activeEl) && !isOtherInteractiveButton(activeEl, false)) {
+            ev.preventDefault();
+          }
+        }
+        return;
+      }
+      switch (action) {
+        case "toggle_play": ev.preventDefault(); handleTogglePlay(); break;
+        case "restart": ev.preventDefault(); handleRestart(); break;
+        case "speed_0_5": handleSelectSpeed(0.5); break;
+        case "speed_1": handleSelectSpeed(1); break;
+        case "speed_2": handleSelectSpeed(2); break;
+        case "speed_4": handleSelectSpeed(4); break;
+        case "toggle_log": ev.preventDefault(); setLogOpen((v) => !v); break;
+        case "skip_to_end": ev.preventDefault(); handleSkipToEnd(); break;
+        case "step_prev": ev.preventDefault(); handleStepBeat(-1); break;
+        case "step_next": ev.preventDefault(); handleStepBeat(1); break;
+        case "toggle_auto_pace": ev.preventDefault(); handleToggleAutoPace(); break;
+        case "toggle_mute": ev.preventDefault(); handleToggleMute(); break;
+        case "toggle_log_mode":
+          ev.preventDefault();
+          window.dispatchEvent(new CustomEvent(FIGHT_LOG_MODE_TOGGLE_EVENT));
+          break;
+        case "confirm_prep": ev.preventDefault(); handleConfirmPrep?.(); break;
+        case "reveal_verdict": ev.preventDefault(); setAutopsyDismissedAtEnd(false); break;
+        case "close_autopsy":
+          ev.preventDefault();
+          setAutopsyOpen(false);
+          setAutopsyDismissedAtEnd(true);
+          break;
+        case "back_to_map":
+          ev.preventDefault();
+          setAutopsyOpen(false);
+          setAutopsyDismissedAtEnd(true);
+          handleBackToMap();
+          break;
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleRestart, handleSelectSpeed, handleTogglePlay, isEnded, logOpen, setLogOpen, tab]);
+  }, [
+    autopsyOpen,
+    handleBackToMap,
+    handleConfirmPrep,
+    handleRestart,
+    handleSelectSpeed,
+    handleSkipToEnd,
+    handleStepBeat,
+    handleToggleAutoPace,
+    handleToggleMute,
+    handleTogglePlay,
+    isEnded,
+    logOpen,
+    prepOpen,
+    setAutopsyDismissedAtEnd,
+    setAutopsyOpen,
+    setLogOpen,
+    showVerdict,
+    tab,
+  ]);
 }

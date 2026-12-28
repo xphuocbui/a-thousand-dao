@@ -1,0 +1,26 @@
+Paint a full-body 2D combat character sprite on a genuinely transparent background.
+
+REFERENCES:
+- Image 1 is the EXACT identity and clothing reference for Sử Hoành Dực: match his exact broad, towering, formidable elderly warlord's face, strong square jaw, heavy furrowed grey brows, fierce resolute dark eyes, thick flowing salt-and-pepper long beard and mustache, wild iron-grey hair tied into a high topknot secured with a carved red-lacquer-and-bronze phoenix hairpin and crown ring, distinctive pale-pink branching fern-like lightning scar running down the right side of his neck and chest visible inside the open collar, rich deep crimson-red brocade martial robes heavily embroidered with burnished golden phoenixes and bordered by wide antique-gold and warm-amber collar trim, overlapping dark crimson scaled lamellar armor pauldron across his left shoulder, massive antique bronze-gold waist belt set with a deep crimson jewel, the carved red jade/lacquer circular pendant worn suspended near his chest, and the iconic large crimson-feather war fan (Left Wing) made of layered vivid scarlet phoenix feathers mounted on an ornate bronze-and-gold handle.
+- Image 2 is ONLY a reference for full-body figure scale, camera height and distance, luminous front lighting brightness, and painterly semi-realistic xianxia oil-painting brushwork. Do NOT copy Image 2's pose, gender, slender youthful frame, white layered dress, or sword.
+
+POSE & ACTION (unique to this character):
+- Broad, heavy-set, commanding war elder planted in an aggressive, defiant martial stance facing RIGHT in 3/4 view — chest proud, shoulders squared for battle.
+- Feet set solidly apart in sturdy dark crimson-and-burnished-bronze armored martial boots.
+- His right (forward) arm sweeps purposefully forward-right at chest height gripping the ornate gold-bronze handle of the Left Wing crimson-feather war fan — angling the broad layered spread of vivid scarlet phoenix feathers outward and slightly upward-right in a bold commanding martial guard (solid richly feathered war fan — NO painted flames, NO fiery wisps!).
+- His left hand curls firmly against his chest gripping/steadying the carved crimson jade pendant suspended over the branching pale-pink lightning scar, embodying his fierce vow of grief and vengeance.
+- Stern, fiercely determined warlord glare directed right; BOTH intense dark eyes wide open and clearly visible, no blinking.
+- Heavy crimson gold-embroidered outer robe skirts flare outward slightly to convey unstoppable martial weight.
+
+PROPORTIONS & FRAMING:
+- Heroic broad-shouldered powerful elderly male proportions (7 to 7.2 heads tall, broad muscular chest and thick weathered forearms), natural human anatomy, life-like combat scale (never miniature or stylized cartoon).
+- Entire figure from the top of his red-lacquer hair crown and raised feather fan tip down to the soles of both armored boots, plus the flared robe hem and trailing grey beard/hair, fits completely inside the frame with generous transparent margin on all four sides.
+
+LIGHTING & CONTRAST:
+- Brightly front-lit with crisp luminous warm frontal illumination matching Image 2's brightness; his fierce weathered face and white-grey beard stand out vividly.
+- Bright gleaming burnished gold collar trim and phoenix embroidery, vivid saturated scarlet-crimson feathers on the fan, luminous red-bronze lamellar shoulder armor highlights, and crisp pale warm lighting along his beard and collar keep the powerful figure sharply readable against a very dark combat backdrop.
+
+STYLE & STRICT EXCLUSIONS:
+- Semi-realistic luminous xianxia digital oil painting with crisp painterly brushwork and rich brocade/scale-armor/feather/bronze texture matching Image 1 and Image 2.
+- Solid physical materials only. Genuinely transparent alpha background.
+- NO ground, NO floor, NO table, NO oil lantern, NO map, NO cast shadow, NO drifting fire sparks, NO glowing red smoke, NO magic aura VFX, NO scenery, NO text, NO borders.

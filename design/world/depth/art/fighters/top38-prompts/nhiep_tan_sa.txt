@@ -1,0 +1,26 @@
+Paint a full-body 2D combat character sprite on a genuinely transparent background.
+
+REFERENCES:
+- Image 1 is the EXACT identity and clothing reference for Nhiếp Tẫn Sa: match his exact tall, gaunt, stooped elderly ascetic's face, deeply lined weathered sun-and-heat-aged skin, solemn sorrowful honest dark eyes, short white-grey goatee, thinning grey-white hair tied into a modest topknot with a simple worn bronze-wood hairpin and loose wisps framing his cheeks, pale chalk-white crusted old salt-burn scars covering BOTH exposed forearms and lower calves/ankles, humble frayed taupe-grey plain hemp inner crossed robe with pale ivory inner collar edge, rich weathered ember-crimson open outer robe/mantle edged with worn antique gold phoenix embroidery and charred frayed hem, heavy dark-bronze belt centered with a large deep crimson cabochon gem and hanging bronze tassel ornaments, completely BARE weathered feet, the tarnished antique bronze spherical Ash Seat Censer suspended from three thin bronze chains, and the folded aged cream-paper note marked with faded red-ink script.
+- Image 2 is ONLY a reference for full-body figure scale, camera height and distance, luminous front lighting brightness, and painterly semi-realistic xianxia oil-painting brushwork. Do NOT copy Image 2's pose, gender, youthful smile, ornate boots, billowing white dress, or red sword.
+
+POSE & ACTION (unique to this character):
+- Tall, thin, slightly stooped, deeply patient volcanic-vent keeper standing calm and rooted in slight 3/4 view facing RIGHT.
+- BAREFOOT — weathered, calloused bare feet planted steadily with subtle white salt-burn texture across his instep and ankles (NO shoes, NO boots, NO sandals!).
+- His right (forward) arm extends outward toward the right at waist-to-mid-chest height, weathered salt-scarred hand gripping the joined ring at the top of the three slender bronze chains so the heavy tarnished antique bronze spherical Ash Seat Censer hangs straight and clear below his hand (solid carved bronze sphere with pierced lid and delicate warm amber glint tucked strictly inside the metal vents — NO smoke plumes, NO drifting embers, NO flame clouds!).
+- His left hand bends solemnly close against his torso/sash holding the small folded weathered cream-paper letter stained with faded red-ink writing carefully against his waist belt.
+- Calm, weathered, heavy-hearted yet unbreakable gaze directed forward-right; BOTH solemn dark eyes open and clearly visible, no blinking.
+- Subtle long crimson-and-hemp robe sleeves drift slightly backward-left with dignified stillness.
+
+PROPORTIONS & FRAMING:
+- Tall, gaunt, slightly stooped elderly male proportions (7.2 to 7.5 heads tall), long lean limbs, natural aged human anatomy, life-like combat scale (never miniature or hunched caricature).
+- Entire figure from the top of his grey topknot and simple hairpin down to both bare feet soles, plus the hanging bronze censer and trailing crimson robe edges, fits completely inside the frame with generous transparent margin on all four sides.
+
+LIGHTING & CONTRAST:
+- Brightly front-lit with crisp luminous warm frontal illumination matching Image 2's readability; his deeply lined weathered face is brightly visible.
+- Emphasize clear pale ivory-taupe inner hemp robes, vivid rich ember-crimson outer robe panels with luminous worn gold phoenix embroidery, bright pale chalk-white salt-burn texture on his exposed forearms, glowing polished bronze highlights on the heavy spherical censer and crimson-gemmed belt so every fold pops sharply off a very dark combat backdrop.
+
+STYLE & STRICT EXCLUSIONS:
+- Semi-realistic luminous xianxia digital oil painting with crisp painterly brushwork and authentic frayed hemp/ash-scar/aged-bronze texture matching Image 1 and Image 2.
+- Solid physical materials only. Genuinely transparent alpha background.
+- NO ground, NO volcanic rock, NO lava, NO fire flames, NO smoke clouds, NO glowing ash embers, NO cast shadow, NO scenery, NO text, NO borders.

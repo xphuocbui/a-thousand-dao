@@ -1,8 +1,27 @@
 //! Typed DTOs for `FormationBoard` and `FightPlayback` views (zero `Value`).
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, Serializer};
 use sim_core::Breakdown;
 use ts_rs::TS;
+
+fn serialize_opt_vec_finite_f32<S: Serializer>(
+    value: &Option<Vec<f32>>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    let clean = value.as_ref().map(|vec| {
+        vec.iter()
+            .copied()
+            .map(|v| {
+                if v.is_finite() {
+                    if v == 0.0 { 0.0 } else { v }
+                } else {
+                    0.0
+                }
+            })
+            .collect::<Vec<f32>>()
+    });
+    clean.serialize(serializer)
+}
 
 /// Summary row for one of the 50 combat formation diagrams.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -177,6 +196,70 @@ pub struct FighterLookDto {
     pub down: bool,
     /// True if fled at fight end.
     pub fled: bool,
+    /// Authored cast key (e.g. `"lang_hong_tieu"`) for direct Style C / Chibi lookup.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub cast_key: Option<String>,
+    /// Gender token (`"male"` | `"female"`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub gender: Option<String>,
+    /// True when this side is a spirit beast (`PersonRecord.is_beast`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub is_beast: Option<bool>,
+    /// Beast species/family slug (`PersonRecord.species`, e.g. `"bach_ho_vuong"`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub species: Option<String>,
+    /// Explicit tribulation boss or beast manifest key (e.g. `"tk_huyen_bang_loi"`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub boss_id: Option<String>,
+    /// True when this side represents a Heavenly Tribulation entity.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub is_tribulation: Option<bool>,
+    /// True when this side is the active mortal player character (`PersonRecord.is_player`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub is_player: Option<bool>,
+    /// Persisted D7 player birth preset key (`"tan_tu_m"`..`"gia_toc_f"`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub fighter_preset: Option<String>,
+    /// Equipped weapon base/category hint (`"sword"`, `"polearm"`, `"flute"`, `"talisman"`, `"none"`, etc.).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub weapon_type: Option<String>,
+    /// Up to 3 canonical normalized spirit-root element slugs (`["hoa", "loi"]`) for braided RealmPresenceFx.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub root_elements: Option<Vec<String>>,
+    /// Primary active ward visual look hint (`"brass_bell"`, `"jade_lotus"`, ..., `"porcelain"`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub ward_style_hint: Option<String>,
+    /// Non-empty art/ward/effect ID or name when fighter carries a 1-HP death-refusal mechanic (`E12`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub death_refusal_source: Option<String>,
+    /// Sorted unique HP threshold ratios (e.g. `[0.25, 0.50]`) derived from fighter arts/effects (`E12`).
+    #[serde(default, serialize_with = "serialize_opt_vec_finite_f32")]
+    #[ts(optional = nullable)]
+    pub threshold_notches: Option<Vec<f32>>,
+    /// True when fighter carries `the-handle-points-east` / 7-Star Dipper constellation art (`E14`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub has_dipper: Option<bool>,
+    /// True when fighter carries a Soul damage/integrity art (`E16`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub has_soul_art: Option<bool>,
+    /// Unique classified ward intents from `["canopy", "reflect", "reserved", "drain", "cast"]` (`E16`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub ward_intents: Option<Vec<String>>,
 }
 
 /// One typed combat log row synchronized to `t_ms` playback time.
@@ -237,9 +320,9 @@ pub struct FightPlaybackView {
     /// Total duration in milliseconds.
     pub duration_ms: i32,
     /// Side A fighter look and caps.
-    pub side_a: FighterLookDto,
+    pub side_a: Box<FighterLookDto>,
     /// Side B fighter look and caps.
-    pub side_b: FighterLookDto,
+    pub side_b: Box<FighterLookDto>,
     /// Ordered timeline log rows.
     pub log_rows: Vec<LogRowDto>,
     /// Structured autopsy breakdowns for damage/defence/qi inspection.

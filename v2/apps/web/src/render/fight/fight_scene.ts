@@ -24,12 +24,14 @@ import {
 } from "./fight_scene_layers.js";
 import {
   PORTRAIT_CARD_H,
-  PortraitCardVisual,
-  type FighterLook,
   type FighterVisual,
 } from "./fighter_visual.js";
+import type { FighterRegistry, FighterStyleSetting } from "./living/fighter_registry.js";
+import type { FormationDiagramData } from "./living/formation_ring_fx.js";
+import { LivingStageController, type LivingSideModes } from "./living/living_stage_controller.js";
+import { perspectiveScale } from "./living/living_stage_helpers.js";
 import { applyStageAndForegroundShaders } from "./fight_scene_stage.js";
-import { computeFightStageLayout } from "./fight_stage_layout.js";
+import { PORTRAIT_CARD_Z, computeFightStageLayout } from "./fight_stage_layout.js";
 import { WallBeatFlashGate } from "./flash_safety.js";
 import { resolveArenaBackdropSpec } from "./portrait_resolver.js";
 import { FIGHT_SHADER_NAMES } from "./shaders/index.js";
@@ -44,10 +46,7 @@ import {
 import {
   DUEL_HALF_X,
   DUEL_HALF_Y,
-  SIDE_A_BASE,
-  SIDE_B_BASE,
   evalFightFrame,
-  isTribulationPlayback,
   type FightFrameState,
 } from "./vfx_timeline.js";
 
@@ -85,13 +84,9 @@ declare global {
 
 /** Persistent-host `ManagedScene` rendering the full Fight Duel Scroll arena. */
 export class FightScene implements ManagedScene {
-  private scope: ResourceScope | null = null;
   private assetScope: ResourceScope | null = null;
   private hostRef: WebGLHost | null = null;
-  private fighterScope: ResourceScope | null = null;
-  private fighterLoadToken = 0;
-  /** Side B look while its tribulation boss can change portrait at phase 2 (`null` = fixed portrait). */
-  private bossLook: FighterLook | null = null;
+  private readonly livingStage = new LivingStageController();
   private cameraRef: THREE.PerspectiveCamera | null = null;
   private lastRenderer: THREE.WebGLRenderer | null = null;
   private bank: FightMeshBank | null = null;
@@ -99,8 +94,8 @@ export class FightScene implements ManagedScene {
   private textureAspectMap = new Map<string, number>();
   private textureSizeMap = new Map<string, readonly [number, number]>();
   private loadingUrls = new Set<string>();
-  private sideA: PortraitCardVisual | null = null;
-  private sideB: PortraitCardVisual | null = null;
+  private sideA: FighterVisual | null = null;
+  private sideB: FighterVisual | null = null;
   private dummy = new THREE.Object3D();
   private readonly viewportSize = new THREE.Vector2();
 
@@ -118,6 +113,7 @@ export class FightScene implements ManagedScene {
   private sideBaseY = 0.02;
   private visibleHalfX = DUEL_HALF_X;
   private visibleHalfY = DUEL_HALF_Y;
+  private cameraDist = 9.0;
   private cardFramePx = new THREE.Vector2(200, 250);
   private cardScale = 1.0;
   private lastFrame: FightFrameState | null = null;
@@ -137,6 +133,11 @@ export class FightScene implements ManagedScene {
     this.textureSizeMap.clear();
     this.loadingUrls.clear();
     resetBankTextures(this.bank);
+    void this.livingStage.rebuild().then(() => {
+      this.syncSideVisualRefs();
+      this.applyFrameState();
+      this.hostRef?.renderOnce(0);
+    });
     this.applyFrameState();
     this.hostRef?.renderOnce(0);
   };
@@ -162,11 +163,6 @@ export class FightScene implements ManagedScene {
   mount(scope: ResourceScope, scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
     this.disposed = false;
     this.setRenderer(this.hostRef?.renderer ?? null);
-    this.scope = scope;
-    this.sideA?.dispose();
-    this.sideB?.dispose();
-    this.fighterScope?.dispose();
-    this.fighterScope = null;
     this.assetScope?.dispose();
     this.assetScope = new ResourceScope();
     this.cameraRef = camera;
@@ -182,20 +178,20 @@ export class FightScene implements ManagedScene {
     camera.far = 100;
     camera.position.set(0, 0, 9.0);
     camera.lookAt(0, 0, 0);
+    this.cameraDist = 9.0;
 
     this.bank = createFightMeshBank(scope, scene);
-
-    const cardA = new PortraitCardVisual({ x: -this.flankOffsetX, y: SIDE_A_BASE.y }, 0.25);
-    const cardB = new PortraitCardVisual({ x: this.flankOffsetX, y: SIDE_B_BASE.y }, 0.25);
-    cardA.setBaseLayout({ x: -this.flankOffsetX, y: 0 }, this.cardScale);
-    cardB.setBaseLayout({ x: this.flankOffsetX, y: 0 }, this.cardScale);
-    this.sideA = cardA;
-    this.sideB = cardB;
-    scene.add(cardA.group);
-    scene.add(cardB.group);
-    if (this.playback !== null) {
-      void this.loadFighters();
-    }
+    this.livingStage.setRenderCallback(() => {
+      if (!this.disposed) {
+        this.syncSideVisualRefs();
+        this.hostRef?.requestRender();
+      }
+    });
+    this.livingStage.setReducedMotion(this.reducedMotion);
+    this.livingStage.setColorblind(this.colorblind);
+    this.livingStage.setPlaybackSpeed(this.playbackSpeed);
+    this.livingStage.mount(scene);
+    this.syncSideVisualRefs();
     this.applyFrameState();
   }
 
@@ -207,11 +203,21 @@ export class FightScene implements ManagedScene {
     readonly visibleHalfX: number;
     readonly visibleHalfY: number;
   } {
+    const modes = this.livingStage.getSideModes();
+    const kToZ0 = perspectiveScale(this.cameraDist, 0, PORTRAIT_CARD_Z);
+    const posA = modes.A !== "fallback"
+      ? this.livingStage.getSocketWorld("A", "chest")
+      : { x: -this.flankOffsetX, y: this.sideBaseY };
+    const posB = modes.B !== "fallback"
+      ? this.livingStage.getSocketWorld("B", "chest")
+      : { x: this.flankOffsetX, y: this.sideBaseY };
+    const sA = modes.A !== "fallback" ? kToZ0 : 1;
+    const sB = modes.B !== "fallback" ? kToZ0 : 1;
     return {
-      sideAX: -this.flankOffsetX,
-      sideBX: this.flankOffsetX,
-      sideAY: this.sideBaseY,
-      sideBY: this.sideBaseY,
+      sideAX: Number.isFinite(posA.x) ? posA.x * sA : -this.flankOffsetX,
+      sideBX: Number.isFinite(posB.x) ? posB.x * sB : this.flankOffsetX,
+      sideAY: Number.isFinite(posA.y) ? posA.y * sA : this.sideBaseY,
+      sideBY: Number.isFinite(posB.y) ? posB.y * sB : this.sideBaseY,
       visibleHalfX: this.visibleHalfX,
       visibleHalfY: this.visibleHalfY,
     };
@@ -220,10 +226,29 @@ export class FightScene implements ManagedScene {
   setPlayback(playback: FightPlaybackView | null, recipes: VfxRecipesBundle | null): void {
     this.playback = playback;
     this.recipes = recipes;
-    this.bossLook = null;
     this.wallFlashGate.beginNewPlayback();
+    this.livingStage.setPlayback(playback, recipes);
+    this.syncSideVisualRefs();
     this.applyFrameState();
-    void this.loadFighters();
+  }
+
+  /** Live-swaps `"style_c"` <-> `"chibi"` without resetting `tMs` or leaking GPU resources. */
+  setFighterStyle(style: FighterStyleSetting | string): void {
+    this.livingStage.setStyle(style);
+    this.syncSideVisualRefs();
+    this.applyFrameState();
+    this.hostRef?.requestRender();
+  }
+
+  getFighterStyle(): FighterStyleSetting { return this.livingStage.getStyle(); }
+  setFormationDiagram(side: "A" | "B", diagram: FormationDiagramData): void { this.livingStage.setFormationDiagram(side, diagram); }
+  getSideModes(): LivingSideModes { return this.livingStage.getSideModes(); }
+  setSideModeChangeListener(cb: ((modes: LivingSideModes) => void) | null): void { this.livingStage.setSideModeChangeListener(cb); }
+  onSideModesChanged(cb: ((modes: LivingSideModes) => void) | null): void { this.livingStage.setSideModeChangeListener(cb); }
+  setFighterRegistry(registry: FighterRegistry | null): void {
+    this.livingStage.setRegistry(registry);
+    this.syncSideVisualRefs();
+    this.applyFrameState();
   }
 
   /** Sets effective real-time playback speed (`speed * paceMult`, clamped `>= 1`) for wall-clock flash safety. */
@@ -231,12 +256,13 @@ export class FightScene implements ManagedScene {
     const next = Number.isFinite(effectiveSpeed) && effectiveSpeed > 1 ? effectiveSpeed : 1;
     if (Math.abs(this.playbackSpeed - next) < 1e-4) return;
     this.playbackSpeed = next;
+    this.livingStage.setPlaybackSpeed(next);
     this.applyFrameState();
   }
 
   setTimeMs(tMs: number): void { this.currentTMs = tMs; this.applyFrameState(); }
-  setReducedMotion(flag: boolean): void { this.reducedMotion = flag; this.applyFrameState(); }
-  setColorblind(flag: boolean): void { this.colorblind = flag; this.applyFrameState(); }
+  setReducedMotion(flag: boolean): void { this.reducedMotion = flag; this.livingStage.setReducedMotion(flag); this.applyFrameState(); }
+  setColorblind(flag: boolean): void { this.colorblind = flag; this.livingStage.setColorblind(flag); this.applyFrameState(); }
   /** Sets the active world place/continent painting ID for Duel Scroll backdrop selection (`W21-06-07`). */
   setPlaceContinentId(id: number | null): void {
     const next = typeof id === "number" && Number.isInteger(id) && id > 0 ? id : null;
@@ -264,6 +290,7 @@ export class FightScene implements ManagedScene {
     if (!this.reducedMotion) {
       this.elapsedSeconds += dtSeconds;
     }
+    this.livingStage.advanceWallClock(dtSeconds);
     this.applyFrameState();
   }
 
@@ -283,6 +310,7 @@ export class FightScene implements ManagedScene {
       const dist = Math.max(DUEL_HALF_Y / tanHalfFov, DUEL_HALF_X / camera.aspect / tanHalfFov);
       camera.position.z = dist;
       camera.updateProjectionMatrix();
+      this.cameraDist = dist;
 
       const visibleHalfY = dist * tanHalfFov;
       const visibleHalfX = visibleHalfY * camera.aspect;
@@ -295,8 +323,16 @@ export class FightScene implements ManagedScene {
       this.flankOffsetX = stageLayout.flankOffsetX;
       this.sideBaseY = stageLayout.baseY;
       this.cardFramePx.set(stageLayout.cardFramePxW, stageLayout.cardFramePxH);
-      this.sideA?.setBaseLayout({ x: -this.flankOffsetX, y: this.sideBaseY }, this.cardScale);
-      this.sideB?.setBaseLayout({ x: this.flankOffsetX, y: this.sideBaseY }, this.cardScale);
+      this.livingStage.updateViewport({
+        stageW: size.x,
+        stageH: size.y,
+        visibleHalfX,
+        visibleHalfY,
+        cameraDist: dist,
+        flankOffsetX: this.flankOffsetX,
+        sideBaseY: this.sideBaseY,
+        cardScale: this.cardScale,
+      });
 
       const bd = this.bank?.meshes.get("backdrop");
       const bdMat = this.bank?.mats.get("backdrop");
@@ -322,14 +358,9 @@ export class FightScene implements ManagedScene {
   dispose(): void {
     this.disposed = true;
     this.mountToken += 1;
-    this.fighterLoadToken += 1;
     this.restoreCanvas?.removeEventListener("webglcontextrestored", this.onContextRestored);
     this.restoreCanvas = null;
-    this.bossLook = null;
-    this.sideA?.dispose();
-    this.sideB?.dispose();
-    this.fighterScope?.dispose();
-    this.fighterScope = null;
+    this.livingStage.dispose();
     this.sideA = null;
     this.sideB = null;
     this.assetScope?.dispose();
@@ -338,66 +369,18 @@ export class FightScene implements ManagedScene {
     this.wallFlashGate.beginNewPlayback();
     this.lastFrame = null;
     if (this.imageCacheRetained) { this.imageCacheRetained = false; releaseVfxImageCache(); }
-    this.lastRenderer = null; this.bank = null; this.scope = null; this.cameraRef = null;
+    this.lastRenderer = null; this.bank = null; this.cameraRef = null;
   }
 
   /** Exposes `sideA`/`sideB` as pure 4-method `FighterVisual` handles for P4b drop-in verification. */
   getFighterVisuals(): readonly [FighterVisual | null, FighterVisual | null] {
+    this.syncSideVisualRefs();
     return [this.sideA, this.sideB];
   }
 
-  private async loadFighters(): Promise<void> {
-    if (this.scope === null || this.sideA === null || this.sideB === null) return;
-    this.fighterLoadToken += 1;
-    const token = this.fighterLoadToken;
-    this.sideA.group.clear();
-    this.sideB.group.clear();
-    this.fighterScope?.dispose();
-    const localScope = new ResourceScope();
-    this.fighterScope = localScope;
-
-    const isTrib = isTribulationPlayback(this.playback);
-    const lookA = {
-      side: "A" as const,
-      name: this.playback?.side_a.name ?? "Cultivator A",
-      realmIndex: this.playback?.side_a.realm_index ?? 0,
-      element: this.playback?.side_a.element ?? "metal",
-      portraitPath: this.playback?.side_a.portrait_path ?? null,
-      entityId: this.playback?.side_a.person_id ?? null,
-    };
-    const lookB: FighterLook = {
-      side: "B" as const,
-      name: this.playback?.side_b.name ?? "Cultivator B",
-      realmIndex: this.playback?.side_b.realm_index ?? 0,
-      element: this.playback?.side_b.element ?? "fire",
-      portraitPath: this.playback?.side_b.portrait_path ?? null,
-      entityId: this.playback?.side_b.person_id ?? null,
-      kind: isTrib ? "tribulation" : undefined,
-      phase: this.bossPhase(),
-    };
-    this.bossLook = isTrib ? lookB : null;
-    await Promise.all([this.sideA.load(lookA, localScope), this.sideB.load(lookB, localScope)]);
-    if (this.disposed || this.fighterLoadToken !== token) {
-      localScope.dispose();
-    } else {
-      this.hostRef?.requestRender();
-    }
-  }
-
-  private bossPhase(): 1 | 2 {
-    return (this.lastFrame?.sideBHp ?? 1) <= 0.5 ? 2 : 1;
-  }
-
-  /** Swaps the tribulation boss portrait when HP crosses 50 %, in either scrub direction. */
-  private syncBossPhase(): void {
-    const look = this.bossLook;
-    const phase = this.bossPhase();
-    if (look === null || look.phase === phase || this.fighterScope === null) return;
-    this.bossLook = { ...look, phase };
-    const token = this.fighterLoadToken;
-    void this.sideB?.swapPortrait(this.bossLook, this.fighterScope).then(() => {
-      if (!this.disposed && this.fighterLoadToken === token) this.hostRef?.requestRender();
-    });
+  private syncSideVisualRefs(): void {
+    this.sideA = this.livingStage.getVisual("A");
+    this.sideB = this.livingStage.getVisual("B");
   }
 
   private ensureTexture(url: string | null, mode: FightTextureMode, premultiply = false): THREE.Texture | null {
@@ -435,8 +418,14 @@ export class FightScene implements ManagedScene {
   private applyFrameState(): void {
     const bank = this.bank;
     if (bank === null) return;
-    const sideAPos = { x: -this.flankOffsetX, y: this.sideBaseY };
-    const sideBPos = { x: this.flankOffsetX, y: this.sideBaseY };
+    this.syncSideVisualRefs();
+    const modes = this.livingStage.getSideModes();
+    const sideAPos = modes.A !== "fallback" && this.sideA !== null
+      ? this.sideA.anchor("chest")
+      : { x: -this.flankOffsetX, y: this.sideBaseY };
+    const sideBPos = modes.B !== "fallback" && this.sideB !== null
+      ? this.sideB.anchor("chest")
+      : { x: this.flankOffsetX, y: this.sideBaseY };
     const rawFrame = evalFightFrame(this.playback, this.recipes, this.currentTMs, {
       reducedMotion: this.reducedMotion,
       playbackSpeed: this.playbackSpeed,
@@ -478,7 +467,6 @@ export class FightScene implements ManagedScene {
           tribulation: { ...rawFrame.tribulation, pillarOpacity: 0, sealOpacity: deniedSealOpacity },
         };
     this.lastFrame = f;
-    this.syncBossPhase();
     const rm = this.reducedMotion ? 1 : 0;
     const ensureTex = (url: string | null) => this.ensureTexture(url, "raw");
     const ensureSrgbTex = (url: string | null) => this.ensureTexture(url, "srgb");
@@ -489,8 +477,7 @@ export class FightScene implements ManagedScene {
       this.cameraRef.position.x = f.shakeX;
       this.cameraRef.position.y = f.shakeY;
     }
-    this.sideA?.pose(f.poseA, f.poseAT01);
-    this.sideB?.pose(f.poseB, f.poseBT01);
+    this.livingStage.syncFrame(f);
 
     const bdMat = bank.mats.get("backdrop");
     const bdSpec = resolveArenaBackdropSpec(f.isTribulation, this.playback?.seed ?? "default", this.placeContinentId);
@@ -544,9 +531,16 @@ export class FightScene implements ManagedScene {
       cardScale: this.cardScale, cardFramePx: this.cardFramePx,
       elapsedSeconds: this.elapsedSeconds, reducedMotion: this.reducedMotion,
       colorblind: this.colorblind, koActive, ensureTex, aspectOf, sizeOf,
+      suppressWardA: modes.A !== "fallback",
+      suppressWardB: modes.B !== "fallback",
+      suppressAuraA: modes.A === "living",
+      suppressAuraB: modes.B === "living",
     });
     applyBoltSprites(bank, f, ensureTex, this.elapsedSeconds, rm, aspectOf);
-    applyStatusAurasAndCompanion(bank, f, ensureSrgbTex, sideAPos, sideBPos, this.cardScale, this.elapsedSeconds, this.reducedMotion, this.colorblind);
+    applyStatusAurasAndCompanion(bank, f, ensureSrgbTex, sideAPos, sideBPos, this.cardScale, this.elapsedSeconds, this.reducedMotion, this.colorblind, {
+      A: modes.A === "living",
+      B: modes.B === "living",
+    });
     applyXianxiaAndTribulation(bank, f, ensureSrgbTex, ensureRigTex, aspectOf);
     applyFlipbookMeshes(bank, f, ensureTex, koActive, this.reducedMotion);
     applyParticleBuffer(bank, f, ensureTex, this.dummy, this.elapsedSeconds);

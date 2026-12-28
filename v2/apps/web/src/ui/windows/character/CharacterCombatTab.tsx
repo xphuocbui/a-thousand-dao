@@ -14,6 +14,7 @@ import type { CharacterView } from "@ttd/bridge-types";
 import { BreakdownTable } from "../../tooltip/BreakdownTable.js";
 import { buildInlineTooltip, createTooltipTriggerProps } from "../../tooltip/use_tooltip_trigger.js";
 import {
+  BuildPreflightStrip,
   ERROR_NOTICE_STYLE,
   NOTICE_STYLE,
   dispatchWindowCommand,
@@ -24,6 +25,7 @@ import {
   type UiLang,
   type WindowCommandResult,
 } from "../../components/index.js";
+import { buildPreflightBadgeItems } from "./build_preflight_mapper.js";
 import { buildReorderPlainArtCommand } from "./character_interact_catalog.js";
 import { formatStatLabel } from "./portrait_resolver.js";
 import {
@@ -219,6 +221,10 @@ export function CharacterCombatTab({
   };
 
   const ratingInfo = formatCombatRating(data.combat_rating, lang, 1);
+  const preflightItems = useMemo(
+    () => (data.preflight != null ? buildPreflightBadgeItems(data.preflight, lang) : []),
+    [data.preflight, lang],
+  );
   const plainArts = useMemo(() => {
     const seen = new Set<string>();
     const out: Array<{ readonly id: string; readonly name: string }> = [];
@@ -297,6 +303,14 @@ export function CharacterCombatTab({
           </div>
         </div>
       </section>
+
+      {data.preflight != null && (
+        <BuildPreflightStrip
+          items={preflightItems}
+          lang={lang}
+          testId="character-build-preflight"
+        />
+      )}
 
       {data.is_player && (
         <section style={CHAR_INSET_STYLE} data-testid="character-plain-arts-section">

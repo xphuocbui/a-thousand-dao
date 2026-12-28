@@ -2,8 +2,12 @@
 
 #[path = "fight_compile.rs"]
 pub mod fight_compile;
+#[path = "fight_look.rs"]
+mod fight_look;
 #[path = "fight_prep_view.rs"]
 mod fight_prep_view;
+
+pub(crate) use fight_look::{build_fighter_look, build_fighter_look_with_context};
 
 pub use fight_compile::{
     CompileGraphs, FightCompileContext, build_full_sheet, clear_combat_env_cache,
@@ -13,8 +17,8 @@ pub use fight_compile::{
 };
 
 use sim_api::{
-    DiagramArtPoolDto, DiagramSlotDto, DiagramSummaryDto, FightPlaybackView, FighterLookDto,
-    FormationBoardView, LogRowDto, MissedCastDto, U64Str,
+    DiagramArtPoolDto, DiagramSlotDto, DiagramSummaryDto, FightPlaybackView, FormationBoardView,
+    LogRowDto, MissedCastDto, U64Str,
 };
 use sim_combat::engine::run_fight;
 use sim_combat::types::{FightOptions, LogKind, Setup, SideEnd};
@@ -29,10 +33,7 @@ use self::fight_compile::fight_compile_extra::{
     parse_known_diagrams, resolve_diagram_id, starter_diagram_id,
 };
 use super::dao::way_state_from_person;
-use super::{
-    equipped_slot_map, humanize_stat_or_art_label, len_u32, primary_element, resolve_person_id,
-    resolve_portrait_path_with_data,
-};
+use super::{equipped_slot_map, humanize_stat_or_art_label, len_u32, resolve_person_id};
 
 /// Builds a live [`FormationBoardView`] exposing all 50 diagrams and live preset slots.
 #[must_use]
@@ -320,8 +321,8 @@ pub fn run_live_practice_fight_with_graphs(
         win_code: res.win_code().to_owned(),
         ending: res.ending,
         duration_ms: res.t_ms as i32,
-        side_a: fighter_look("A", a_rec, &res.a_end, db, Some(gd)),
-        side_b: fighter_look("B", b_rec, &res.b_end, db, Some(gd)),
+        side_a: Box::new(build_fighter_look("A", a_rec, &res.a_end, db, Some(gd))),
+        side_b: Box::new(build_fighter_look("B", b_rec, &res.b_end, db, Some(gd))),
         log_rows,
         autopsy: vec![bd_a, bd_b],
         missed_casts,
@@ -379,32 +380,6 @@ fn resolve_opponent(requested: Option<&str>, a_id: PersonId, db: &WorldDb) -> Op
         }
     }
     db.living().iter().copied().find(|&id| id != a_id)
-}
-
-fn fighter_look(
-    side: &str,
-    p: &PersonRecord,
-    end: &SideEnd,
-    db: &WorldDb,
-    gd: Option<&GameData>,
-) -> FighterLookDto {
-    FighterLookDto {
-        side: side.to_owned(),
-        person_id: Some(p.id.clone()),
-        name: p.name.clone(),
-        realm_index: p.realm_index as i32,
-        portrait_path: resolve_portrait_path_with_data(p, db, gd),
-        element: primary_element(p),
-        hp_max: end.hp_max,
-        qi_max: end.qi_max,
-        hp_end: end.hp,
-        qi_end: end.qi,
-        dealt: end.dealt,
-        healed: end.healed,
-        ward_paid: end.ward_paid,
-        down: end.down,
-        fled: end.fled,
-    }
 }
 
 fn collect_missed_casts(side: &str, end: &SideEnd) -> Vec<MissedCastDto> {

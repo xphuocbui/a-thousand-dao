@@ -20,6 +20,7 @@ import type {
   WatchlistEntry,
 } from "../hud/ObserverHudSuite.js";
 import { normalizeCastPortraitUrl } from "../hud/hud_format.js";
+import { mapObserverDashboardToPulseRows } from "../hud/world_feed_coalescer.js";
 import type { AutoPausePresetId } from "./observer_auto_pause_presets.js";
 
 const PULSE_STOP_WORDS: ReadonlySet<string> = new Set([
@@ -334,65 +335,9 @@ export function buildSpotlightEntries(
 export function buildPulseFeedRows(
   observerData: ObserverDashboardView | null,
   dateLabel: string,
+  locale?: string,
 ): PulseFeedRow[] {
-  const watched = observerData?.watched ?? [];
-  return (observerData?.recent_headlines ?? [])
-    .filter((h) => h.trim().length > 0)
-    .map((headline, idx) => {
-      const category = classifyHeadline(headline);
-      let targetKind: PulseFeedRow["targetKind"];
-      let targetId: string | undefined;
-      let placeId: string | undefined;
-      const pidMatch = /\b(p\d+)\b/i.exec(headline);
-      const sidMatch = /\b(s\d+)\b/i.exec(headline);
-      const lidMatch = /\b(l\d+)\b/i.exec(headline);
-      if (lidMatch?.[1] !== undefined) {
-        placeId = lidMatch[1].toLowerCase();
-      }
-      if (pidMatch?.[1] !== undefined) {
-        targetKind = "character";
-        targetId = pidMatch[1].toLowerCase();
-      } else if (sidMatch?.[1] !== undefined) {
-        targetKind = "sect";
-        targetId = sidMatch[1].toLowerCase();
-      } else if (placeId !== undefined) {
-        targetKind = "places";
-        targetId = placeId;
-      } else {
-        const low = headline.toLowerCase();
-        const hit = watched.find(
-          (w) => w.label.trim().length >= 2 && low.includes(w.label.trim().toLowerCase()),
-        );
-        if (hit !== undefined) {
-          if (hit.target_kind === "sect") {
-            targetKind = "sect";
-            targetId = hit.target_id;
-          } else if (hit.target_kind === "place") {
-            targetKind = "places";
-            targetId = hit.target_id;
-            placeId = hit.target_id;
-          } else if (isPersonWatchKind(hit.target_kind)) {
-            targetKind = "character";
-            targetId = hit.target_id;
-            if (typeof hit.place_id === "string" && hit.place_id.trim().length > 0) {
-              placeId = hit.place_id.trim();
-            }
-          }
-        }
-      }
-      if (targetKind === undefined) {
-        targetKind = category === "economy" ? "economy" : "world_legends";
-      }
-      return {
-        id: `pulse-${idx}`,
-        category,
-        headline,
-        dateLabel,
-        targetKind,
-        ...(targetId !== undefined ? { targetId } : {}),
-        ...(placeId !== undefined ? { placeId } : {}),
-      };
-    });
+  return mapObserverDashboardToPulseRows(observerData, dateLabel, classifyHeadline, locale);
 }
 
 export function buildWatchlistGroups(observerData: ObserverDashboardView | null): {

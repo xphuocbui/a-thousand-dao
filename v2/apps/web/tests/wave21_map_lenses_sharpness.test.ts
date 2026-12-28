@@ -94,6 +94,10 @@ const {
 const { buildMapLabelAnchors, projectMapLabels } = await import("../src/render/map/map_labels.js");
 const { GREAT_SECT_MIN_CLEARANCE_PX, estimateBox, overlapArea, rectFromCenter } = await import("../src/render/map/map_label_layout.js");
 const {
+  PLAYER_MEDALLION_OFFSET_PX,
+  PLAYER_MEDALLION_PX,
+} = await import("../src/render/map/map_markers.js");
+const {
   LENS_TRANSITION_DURATION_S,
   MapLensTransition,
   buildMapLabelExtraObstacles,
@@ -298,7 +302,14 @@ describe("Wave 21 Stage S2 (w21-04-map-lenses)", () => {
     const [lhW, lhH] = estimateBox(lacHa.lines, "great_sect", lacHa.fontSize);
     const lhRect = rectFromCenter(lacHa.screenX, lacHa.screenY, lhW, lhH, 4, 3);
     const [pSx, pSy] = cam.tileToScreen(playerTile[0] + 0.5, playerTile[1] + 0.5);
-    const playerRect = rectFromCenter(pSx, pSy, 46, 46, 4, 4);
+    const playerRect = rectFromCenter(
+      pSx + PLAYER_MEDALLION_OFFSET_PX[0],
+      pSy - PLAYER_MEDALLION_OFFSET_PX[1],
+      PLAYER_MEDALLION_PX + 8,
+      PLAYER_MEDALLION_PX + 8,
+      4,
+      4,
+    );
     assert.equal(overlapArea(lhRect, playerRect), 0, "LẠC HÀ TÔNG must clear player portrait medallion");
 
     // MapFloatingLabels renders oracle halo stroke (6-9px analytical, 5-8px terrain) with zero raw hex.

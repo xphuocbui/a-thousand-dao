@@ -172,6 +172,8 @@ export function applyFlipbookMeshes(
       fbAddMesh.renderOrder = koActive ? 5 : 23;
       fbAddMesh.scale.setScalar(f.flipbook.scale);
       if (fbAddMat?.uniforms["uTexture"] !== undefined) fbAddMat.uniforms["uTexture"].value = fbTex;
+      setF(fbAddMat, "uCols", f.flipbook.cols ?? 4);
+      setF(fbAddMat, "uRows", f.flipbook.rows ?? 4);
       setF(fbAddMat, "uOpacity", f.flipbook.opacity);
       setF(fbAddMat, "uProgress", f.flipbook.progress);
       setV3(fbAddMat, "uTintColor", [1, 1, 1]);
@@ -185,6 +187,8 @@ export function applyFlipbookMeshes(
       fbNormMesh.renderOrder = koActive ? 5 : 22;
       fbNormMesh.scale.setScalar(f.flipbook.scale);
       if (fbNormMat?.uniforms["uTexture"] !== undefined) fbNormMat.uniforms["uTexture"].value = fbTex;
+      setF(fbNormMat, "uCols", f.flipbook.cols ?? 4);
+      setF(fbNormMat, "uRows", f.flipbook.rows ?? 4);
       setF(fbNormMat, "uOpacity", reducedMotion ? Math.min(f.flipbook.opacity, 0.35) : f.flipbook.opacity);
       setF(fbNormMat, "uProgress", reducedMotion ? 0.48 : f.flipbook.progress);
       setF(fbNormMat, "uBlackKey", 1);
@@ -307,6 +311,7 @@ export function applyStatusAurasAndCompanion(
   elapsedSeconds: number,
   reducedMotion: boolean,
   colorblind = false,
+  suppressSides?: Readonly<{ A?: boolean; B?: boolean }>,
 ): void {
   const bySide = {
     A: f.statuses.filter((s) => s.side === "A").slice(0, STATUS_AURA_POOL_PER_SIDE),
@@ -316,13 +321,14 @@ export function applyStatusAurasAndCompanion(
     const base = side === "A" ? sideAPos : sideBPos;
     const list = bySide[side];
     const sideKo = side === "A" ? f.poseA.kind === "ko" : f.poseB.kind === "ko";
+    const suppressed = suppressSides?.[side] === true;
     for (let i = 0; i < STATUS_AURA_POOL_PER_SIDE; i += 1) {
       const mesh = bank.statusAuraMeshes[side][i];
       const mat = bank.statusAuraMats[side][i];
       const st = list[i];
       if (mesh === undefined || mat === undefined) continue;
-      const tex = !sideKo && st !== undefined ? ensureTexture(st.textureUrl) : null;
-      mesh.visible = !sideKo && st !== undefined && tex !== null;
+      const tex = !sideKo && !suppressed && st !== undefined ? ensureTexture(st.textureUrl) : null;
+      mesh.visible = !sideKo && !suppressed && st !== undefined && tex !== null;
       if (!sideKo && st !== undefined && tex !== null) {
         if (mat.map !== tex) {
           mat.map = tex;

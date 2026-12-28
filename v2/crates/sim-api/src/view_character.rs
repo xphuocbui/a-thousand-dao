@@ -130,6 +130,128 @@ pub struct PlainArtEntryDto {
     pub name: String,
 }
 
+/// Combat art stripped at compile time by an `only_tag` keystone/effect (`E7`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PreflightStrippedArtDto {
+    /// Canonical combat art ID.
+    pub art_id: String,
+    /// Display name of the stripped art.
+    pub art_name: String,
+    /// Required tag imposed by the `only_tag` restriction.
+    pub only_tag: String,
+    /// Keystone or combat effect name imposing the strip.
+    pub source_name: String,
+}
+
+/// Combat art locked by `requires.root_has` or `requires.root_lacks` (`E8`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PreflightRootLockDto {
+    /// Canonical combat art ID.
+    pub art_id: String,
+    /// Display name of the locked art.
+    pub art_name: String,
+    /// Canonical element name from the requirement.
+    pub elem: String,
+    /// Canonical Vietnamese `linh_can` root key (`"kim"`, `"hoa"`, `"loi"`, ...).
+    pub elem_key: String,
+    /// Gate kind: `"root_has"` or `"root_lacks"`.
+    pub gate: String,
+    /// Required threshold (`1` for `root_has`, `0` for `root_lacks`).
+    pub required: i32,
+    /// Character's current purity for `elem_key`.
+    #[serde(serialize_with = "crate::breakdown_wire::serialize_finite_f64")]
+    pub current: f64,
+    /// True when the art is an adapted copy that bypasses the lock.
+    pub adapted_copy: bool,
+}
+
+/// Scoped modifier live art-match diagnostic (`E9`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PreflightScopedMatchDto {
+    /// Source identifier (`"tree:12"`, item ID, technique ID, ...).
+    pub source_id: String,
+    /// Display name of the source notable, item, or technique.
+    pub source_name: String,
+    /// Stat key modified by this scoped entry.
+    pub stat: String,
+    /// Required canonical scope tags.
+    pub scope: Vec<String>,
+    /// Active combat art IDs matching `scope`.
+    pub matched_art_ids: Vec<String>,
+    /// Number of active combat arts matching `scope`.
+    pub matched_art_count: u32,
+    /// True when zero active combat arts match `scope`.
+    pub inactive: bool,
+}
+
+/// Stance coexistence or cap clash diagnostic (`E10`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PreflightStanceClashDto {
+    /// First conflicting stance art ID.
+    pub art_a: String,
+    /// Second conflicting stance art ID.
+    pub art_b: String,
+    /// Display name of `art_a`.
+    pub name_a: String,
+    /// Display name of `art_b`.
+    pub name_b: String,
+    /// Shared stance group slug when `reason == "same_group"`.
+    pub group: String,
+    /// Clash reason token: `"same_group"`, `"non_coexisting"`, or `"stance_cap"`.
+    pub reason: String,
+}
+
+/// Pure build pre-flight diagnostic summary attached to [`CharacterView`] (`E7`/`E8`/`E9`/`E10`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct BuildPreflightDto {
+    /// Total candidate combat arts before `only_tag` and root-lock filtering.
+    pub total_art_count: u32,
+    /// Count of active combat arts surviving pre-flight filters.
+    pub active_art_count: u32,
+    /// Compact ratio display string (`"<active> / <total>"`).
+    pub active_art_ratio: String,
+    /// Canonical IDs of active combat arts.
+    pub active_art_ids: Vec<String>,
+    /// Arts stripped by `only_tag` keystones/effects.
+    pub stripped_arts: Vec<PreflightStrippedArtDto>,
+    /// Arts locked by `requires.root_has` / `requires.root_lacks`.
+    pub root_locked_arts: Vec<PreflightRootLockDto>,
+    /// Adapted copy art IDs that bypassed a root lock.
+    pub adapted_art_ids: Vec<String>,
+    /// True when the build has no surviving offensive art, DoT, or free-hit source.
+    pub has_zero_offense: bool,
+    /// Scoped modifier live match diagnostics.
+    pub scoped_matches: Vec<PreflightScopedMatchDto>,
+    /// Companion-stat sources that are inactive because no active companion/summon exists.
+    pub phantom_companion_sources: Vec<String>,
+    /// True when `healing_pct >= 10` with zero active healing arts or effects.
+    pub dead_healing: bool,
+    /// Conflicting stance pairs or stance-cap violations.
+    pub stance_clashes: Vec<PreflightStanceClashDto>,
+    /// Positive dual-stance coexistence summaries (`"<Name A> + <Name B>"`).
+    #[serde(default)]
+    pub coexisting_stance_labels: Vec<String>,
+    /// E10 clock-window / sequence-breaker conflict summaries.
+    #[serde(default)]
+    pub clock_conflict_summaries: Vec<String>,
+    /// E7 keystone stat override / tax summaries.
+    #[serde(default)]
+    pub stat_override_summaries: Vec<String>,
+    /// Total critical error count.
+    pub error_count: u32,
+    /// Total warning count.
+    pub warning_count: u32,
+    /// Total positive synergy count.
+    pub positive_count: u32,
+    /// True when `error_count == 0 && warning_count == 0`.
+    pub is_clean: bool,
+}
+
 /// Full live character inspection view backed by `WorldDb` and 8-phase `StatSheet`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -219,6 +341,10 @@ pub struct CharacterView {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub portrait_path: Option<String>,
+    /// Pure pre-flight combat build diagnostics (`E7`/`E8`/`E9`/`E10`).
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub preflight: Option<Box<BuildPreflightDto>>,
 }
 
 /// Paginated inventory item card DTO.

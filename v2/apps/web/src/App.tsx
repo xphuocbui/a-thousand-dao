@@ -45,6 +45,7 @@ import {
   getCachedPortraitManifest, loadPortraitManifest, resolveCharacterPortraitUrl, type PortraitManifest,
 } from "./ui/windows/character/portrait_resolver.js";
 import { TurnControls } from "./ui/turn/TurnControls.js";
+import { DebugConsoleDrawer } from "./ui/debug/DebugConsoleDrawer.js";
 
 export function App() {
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -588,6 +589,7 @@ export function App() {
           session.setStatusMessage(trUiText(uiLocale, `Wiki: ${slug}`, `Bách khoa: ${slug}`, `百科：${slug}`, l10n));
         }}
       />
+      <DebugConsoleDrawer />
     </main>
     </ShellWindowHosts>
   );

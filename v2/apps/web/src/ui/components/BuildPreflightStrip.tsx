@@ -134,7 +134,7 @@ export function BuildPreflightStrip({
           {errorCount > 0
             ? `${errorCount} ${uiText(lang, "critical", "nguy cấp", "严重")}`
             : warnCount > 0
-              ? `${warnCount} ${uiText(lang, "warning", "cảnh báo", "警告")}`
+              ? `${warnCount} ${uiText(lang, warnCount === 1 ? "warning" : "warnings", "cảnh báo", "警告")}`
               : uiText(lang, "Ready", "Sẵn sàng", "已就绪")}
         </span>
       </div>

@@ -309,6 +309,8 @@ fn rc14_5b_30_new_game_carryover_profile_preserves_meta_progress() -> TestRes {
             birth_mode: None,
             tribulation_enabled: None,
             gender: None,
+            fighter_preset: None,
+            portrait_key: None,
         },
     )?;
     assert!(matches!(ng, Reply::WorldSummary(_)));

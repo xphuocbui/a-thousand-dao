@@ -18,7 +18,13 @@ use crate::actions::turn_cult::{PlayerDeathSettlement, settle_player_death_world
 use crate::save::{SaveMeta, encode_base64};
 use crate::save_world::{WorldSaveInput, encode_world_ttd2};
 use crate::ticker::helpers::bump_state_revision;
-use crate::worldgen::{WorldGenOptions, generate_world};
+
+pub use crate::lifecycle_new_game::{
+    D7_PLAYER_PRESETS, DEFAULT_D7_PLAYER_PRESET, DEFAULT_D7_PORTRAIT_KEY,
+    apply_player_preset_to_person, auto_match_d7_player_preset, handle_new_game,
+    lookup_d7_player_preset, resolve_d7_player_preset,
+};
+pub(crate) use crate::lifecycle_new_game::{NewGameRequest, handle_new_game_with_opts};
 
 #[path = "lifecycle_replay.rs"]
 mod lifecycle_replay;
@@ -75,21 +81,6 @@ pub fn list_memory_slots(seed: u64) -> Vec<SaveSlotDto> {
         .unwrap_or_default()
 }
 
-/// Full parameter bundle for [`handle_new_game_with_opts`] (`IC-W16-M1-04`, `RC16-5B-04`).
-#[derive(Debug, Clone)]
-pub(crate) struct NewGameRequest<'a> {
-    pub(crate) seed: &'a U64Str,
-    pub(crate) name: String,
-    pub(crate) origin_id: String,
-    pub(crate) root_id: String,
-    pub(crate) observer_start: bool,
-    pub(crate) storyteller_preset: String,
-    pub(crate) playthrough_mode: Option<String>,
-    pub(crate) birth_mode: Option<String>,
-    pub(crate) tribulation_enabled: Option<bool>,
-    pub(crate) gender: Option<String>,
-}
-
 pub(crate) use crate::ticker::helpers_state::{
     is_sandbox_authorized, is_sandbox_latched, sync_observer_session_mode,
 };
@@ -112,119 +103,6 @@ fn resolve_person_local_market_pool(db: &WorldDb, pid: PersonId) -> Option<Marke
         .iter()
         .any(|k| k == &cand)
         .then_some(cand)
-}
-
-/// Handles `Command::NewGame` through the [`crate::worldgen::generate_world`] seam.
-pub fn handle_new_game(
-    host: &mut SimHost,
-    seed: &U64Str,
-    name: String,
-    origin_id: String,
-    root_id: String,
-    observer_start: bool,
-    storyteller_preset: String,
-) -> Reply {
-    handle_new_game_with_opts(
-        host,
-        NewGameRequest {
-            seed,
-            name,
-            origin_id,
-            root_id,
-            observer_start,
-            storyteller_preset,
-            playthrough_mode: None,
-            birth_mode: None,
-            tribulation_enabled: None,
-            gender: None,
-        },
-    )
-}
-
-/// Handles `Command::NewGame` with full Wave 16 `IC-W16-M1-04` parity options.
-pub(crate) fn handle_new_game_with_opts(host: &mut SimHost, req: NewGameRequest<'_>) -> Reply {
-    let Some(gd) = host.game_data.clone() else {
-        return err(
-            "game_data_not_loaded",
-            "NewGame requires loaded GameData definitions",
-        );
-    };
-    let parsed_seed = match req.seed.to_u64() {
-        Ok(s) => s,
-        Err(e) => {
-            return err(
-                "invalid_seed",
-                format!("Invalid seed '{}': {e}", req.seed.0),
-            );
-        }
-    };
-    let trimmed_preset = req.storyteller_preset.trim();
-    let canon_preset = if trimmed_preset.is_empty() {
-        "standard".to_owned()
-    } else {
-        match crate::ticker::helpers_cycles::normalize_storyteller_preset(trimmed_preset) {
-            Some(p) => p.to_owned(),
-            None => {
-                return err(
-                    "unknown_storyteller_preset",
-                    format!("Unknown storyteller preset '{}'", req.storyteller_preset),
-                );
-            }
-        }
-    };
-    let carryover =
-        crate::ticker::helpers_state::extract_carryover_profile(&host.session, &host.db);
-    let opts = WorldGenOptions {
-        player_name: req.name,
-        origin_id: req.origin_id,
-        root_id: req.root_id,
-        observer_start: req.observer_start,
-        storyteller_preset: canon_preset.clone(),
-        playthrough_mode: req.playthrough_mode,
-        birth_mode: req.birth_mode,
-        tribulation_enabled: req.tribulation_enabled,
-        gender: req.gender,
-    };
-    match generate_world(&gd, parsed_seed, &opts) {
-        Ok((mut session, mut db)) => {
-            host.reset_transient_host_state();
-            let year = i32::try_from(session.year).unwrap_or(0);
-            let season = u32::try_from(session.season.max(0)).unwrap_or(0);
-            let rng_state = session.rng_state.parse::<u64>().unwrap_or(parsed_seed);
-            if canon_preset == "sandbox" {
-                session.playthrough_mode = "sandbox".to_owned();
-                session.cheated = true;
-            }
-            crate::ticker::helpers_state::apply_carryover_profile(carryover, &mut session, &mut db);
-            if canon_preset == "sandbox" || req.observer_start {
-                sync_observer_session_mode(&mut db, &session, req.observer_start);
-            }
-            // RC15-5B-02 / IC-W15-M3-INT-04: install the NEW session BEFORE `install_world_state`
-            // hydrates the ticker so the prior game's Winter `rating_pending` never leaks.
-            host.session = session;
-            host.install_world_state(year, season, parsed_seed, rng_state, db, req.observer_start);
-            if !req.observer_start {
-                let abs = i64::from(year) * 4 + i64::from(season);
-                crate::actions::story::refresh_player_board(
-                    &mut host.db,
-                    Some(&gd),
-                    &host.session.player_id,
-                    parsed_seed,
-                    abs,
-                );
-            }
-            host.ticker_rt.share_host_graphs(
-                host.cached_dao_graph.clone(),
-                host.cached_mastery_index.clone(),
-                host.cached_way_catalog.clone(),
-            );
-            host.storyteller_preset = canon_preset;
-            host.storyteller_overrides.clear();
-            host.recompute_sim_hash();
-            Reply::WorldSummary(host.world_summary())
-        }
-        Err(e) => err("worldgen_failed", e.to_string()),
-    }
 }
 
 /// Emits a `TTD2` save archive for host-side atomic persistence (Desktop FS / Web OPFS)

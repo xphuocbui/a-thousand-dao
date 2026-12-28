@@ -10,8 +10,17 @@ import type { MapPlacePin, MapProvinceCell, MapSnapshotView, MapTravelerCluster 
 import type { MapStaticData } from "./map_assets.js";
 import { MAP_GRID_HEIGHT, MAP_GRID_WIDTH, type MapCameraController } from "./map_camera.js";
 import { projectMapLabels, type LabelAnchor, type MapFloatingLabel } from "./map_labels.js";
-import { rectFromCenter, type PlacedRect } from "./map_label_layout.js";
+import { repulseTravelerClusters, type RepulseTravelerClustersResult, type TravelerClusterAvoidanceInput } from "./map_label_avoidance.js";
+import { estimateBox, rectFromCenter, smoothstep, type PlacedRect } from "./map_label_layout.js";
+import {
+  ABODE_MEDALLION_PX,
+  ABODE_MEDALLION_SAME_TILE_OFFSET_PX,
+  ABODE_MEDALLION_SOLO_OFFSET_PX,
+  PLAYER_MEDALLION_OFFSET_PX,
+  PLAYER_MEDALLION_PX,
+} from "./map_markers.js";
 import { normalizeLensId } from "./map_palettes.js";
+import { projectIconSlot, type MapPlace } from "./map_place_marks.js";
 import type { TileRect } from "./map_qi_streams.js";
 import { buildMapContextMenuEvent, dispatchMapContextMenuEvent, type MapContextMenuEvent } from "./map_scene_helpers.js";
 import { projectTradeHubBadges } from "./map_trade_ribbon_mesh.js";
@@ -95,9 +104,97 @@ export class MapLensTransition {
 }
 
 /**
- * Builds screen-space obstacle boxes for player portrait medallion, abode beacon, and active
- * `trade_routes` regional brass medallions + `"xx.xk LT"` pill badges so Great Sect labels
- * never collide with them (`W21-04-03`).
+ * Collects screen-space obstacle rects for visible Great Project icons (`project_stage >= 1`
+ * or `project_completed === true`) matching `map_place_marks.ts` icon sizing & `0.9` anchor.
+ */
+export function collectGreatProjectObstacleRects(
+  places: readonly MapPlacePin[],
+  cameraCtrl: MapCameraController,
+  emphasizeMonuments = false,
+): PlacedRect[] {
+  const pxPerTile = cameraCtrl.snapshot().pxPerTile;
+  const nearW = smoothstep(6.6, 9.6, pxPerTile);
+  const boost = emphasizeMonuments ? 1.28 : 1;
+  const out: PlacedRect[] = [];
+  for (let i = 0; i < places.length; i += 1) {
+    const raw = places[i];
+    if (raw === undefined) continue;
+    const p = raw as MapPlace;
+    if (projectIconSlot(p) === null) continue;
+    const done = p.project_completed === true;
+    if (!done && pxPerTile < 6.6) continue;
+    const side = (done ? 40 + (69 - 40) * nearW : 56) * boost;
+    const [gx, gy] = cameraCtrl.tileToScreen(p.tile[0] + 0.5, p.tile[1] + 0.5);
+    out.push({
+      x0: gx - side * 0.5 - 4,
+      y0: gy - side * 0.9 - 4,
+      x1: gx + side * 0.5 + 4,
+      y1: gy + side * 0.1 + 6,
+    });
+  }
+  return out;
+}
+
+/** Projects raw (un-repulsed) traveler cluster screen rects so sect labels avoid them on pass 1. */
+function collectRawTravelerRects(
+  travelers: readonly MapTravelerCluster[],
+  cameraCtrl: MapCameraController,
+): PlacedRect[] {
+  const out: PlacedRect[] = [];
+  for (let i = 0; i < travelers.length; i += 1) {
+    const tr = travelers[i];
+    if (tr === undefined) continue;
+    const discR = (tr.count > 1 ? 14 : 13) + (tr.has_watched ? 2 : 0);
+    const [tx, ty] = cameraCtrl.tileToScreen(tr.tile[0] + 0.5, tr.tile[1] + 0.5);
+    out.push(rectFromCenter(tx, ty, discR * 2, discR * 2, 2, 2));
+  }
+  return out;
+}
+
+/**
+ * Projects screen-space obstacle boxes for player and abode medallions matching `map_markers.ts`
+ * `uOffsetPx` (`+x` right, `+y` north/up => screen `y - offsetY`).
+ */
+function pushBeaconObstacles(
+  obs: PlacedRect[],
+  playerTile: readonly [number, number] | null | undefined,
+  abodeTile: readonly [number, number] | null | undefined,
+  cameraCtrl: MapCameraController,
+): void {
+  if (playerTile != null) {
+    const [px, py] = cameraCtrl.tileToScreen(playerTile[0] + 0.5, playerTile[1] + 0.5);
+    obs.push(
+      rectFromCenter(
+        px + PLAYER_MEDALLION_OFFSET_PX[0],
+        py - PLAYER_MEDALLION_OFFSET_PX[1],
+        PLAYER_MEDALLION_PX + 8,
+        PLAYER_MEDALLION_PX + 8,
+        4,
+        4,
+      ),
+    );
+  }
+  if (abodeTile != null) {
+    const [ax, ay] = cameraCtrl.tileToScreen(abodeTile[0] + 0.5, abodeTile[1] + 0.5);
+    const sameTile = playerTile != null && playerTile[0] === abodeTile[0] && playerTile[1] === abodeTile[1];
+    const off = sameTile ? ABODE_MEDALLION_SAME_TILE_OFFSET_PX : ABODE_MEDALLION_SOLO_OFFSET_PX;
+    obs.push(
+      rectFromCenter(
+        ax + off[0],
+        ay - off[1],
+        ABODE_MEDALLION_PX + 4,
+        ABODE_MEDALLION_PX + 4,
+        4,
+        4,
+      ),
+    );
+  }
+}
+
+/**
+ * Builds screen-space obstacle boxes for player portrait medallion, abode beacon, active
+ * `trade_routes` regional brass medallions + `"xx.xk LT"` pill badges, visible Great Project
+ * icons, and active traveler cluster badges so Great Sect labels never collide with them (`W21-04-03`).
  */
 export function buildMapLabelExtraObstacles(
   playerTile: readonly [number, number] | null,
@@ -105,16 +202,12 @@ export function buildMapLabelExtraObstacles(
   tradeHubs: readonly TradeHubNode[],
   tradeBadges: readonly MapFloatingLabel[],
   cameraCtrl: MapCameraController,
+  places?: readonly MapPlacePin[],
+  travelerRects?: readonly PlacedRect[],
+  emphasizeMonuments = false,
 ): PlacedRect[] {
   const obs: PlacedRect[] = [];
-  if (playerTile !== null) {
-    const [px, py] = cameraCtrl.tileToScreen(playerTile[0] + 0.5, playerTile[1] + 0.5);
-    obs.push(rectFromCenter(px, py, 46, 46, 4, 4));
-  }
-  if (abodeTile !== null) {
-    const [ax, ay] = cameraCtrl.tileToScreen(abodeTile[0] + 0.5, abodeTile[1] + 0.5);
-    obs.push(rectFromCenter(ax, ay, 36, 36, 4, 4));
-  }
+  pushBeaconObstacles(obs, playerTile, abodeTile, cameraCtrl);
   for (let i = 0; i < tradeHubs.length; i += 1) {
     const h = tradeHubs[i];
     if (h === undefined) continue;
@@ -127,7 +220,82 @@ export function buildMapLabelExtraObstacles(
     if (b === undefined) continue;
     obs.push(rectFromCenter(b.screenX, b.screenY, 68, 22, 4, 3));
   }
+  if (places !== undefined && places.length > 0) {
+    const gpRects = collectGreatProjectObstacleRects(places, cameraCtrl, emphasizeMonuments);
+    for (let i = 0; i < gpRects.length; i += 1) {
+      const r = gpRects[i];
+      if (r !== undefined) obs.push(r);
+    }
+  }
+  if (travelerRects !== undefined && travelerRects.length > 0) {
+    for (let i = 0; i < travelerRects.length; i += 1) {
+      const r = travelerRects[i];
+      if (r !== undefined) obs.push(r);
+    }
+  }
   return obs;
+}
+
+export interface RepulsedTravelerLayout {
+  /** Index-aligned repulsed tile-center coordinates `[tileX, tileY]` for rendering and picking. */
+  readonly tiles: readonly (readonly [number, number])[];
+  /** Placed screen-space medallion rects for downstream label avoidance. */
+  readonly placedRects: readonly PlacedRect[];
+  /** Full per-cluster avoidance result including screen and tile offsets. */
+  readonly result: RepulseTravelerClustersResult;
+}
+
+/**
+ * Repulses traveler cluster pins clear of projected sect/region/seat labels, visible Great Project
+ * icons, player/abode medallions, and any extra occluders (`#5`).
+ */
+export function computeRepulsedTravelerPositions(
+  travelers: readonly MapTravelerCluster[],
+  labels: readonly MapFloatingLabel[],
+  cameraCtrl: MapCameraController,
+  options: {
+    readonly places?: readonly MapPlacePin[];
+    readonly playerTile?: readonly [number, number] | null;
+    readonly abodeTile?: readonly [number, number] | null;
+    readonly extraOccluders?: readonly PlacedRect[];
+    readonly emphasizeMonuments?: boolean;
+  } = {},
+): RepulsedTravelerLayout {
+  if (travelers.length === 0) {
+    return { tiles: [], placedRects: [], result: { clusters: [], placedRects: [] } };
+  }
+  const snap = cameraCtrl.snapshot();
+  const occluders: PlacedRect[] = [];
+  for (let i = 0; i < labels.length; i += 1) {
+    const lbl = labels[i];
+    if (lbl === undefined) continue;
+    const [w, h] = estimateBox(lbl.lines, lbl.kind, lbl.fontSize);
+    occluders.push(rectFromCenter(lbl.screenX, lbl.screenY, w, h, 4, 3));
+  }
+  if (options.places !== undefined && options.places.length > 0) {
+    occluders.push(...collectGreatProjectObstacleRects(options.places, cameraCtrl, options.emphasizeMonuments === true));
+  }
+  pushBeaconObstacles(occluders, options.playerTile, options.abodeTile, cameraCtrl);
+  if (options.extraOccluders !== undefined && options.extraOccluders.length > 0) {
+    occluders.push(...options.extraOccluders);
+  }
+  const inputs: TravelerClusterAvoidanceInput[] = travelers.map((tr, i) => {
+    const [sx, sy] = cameraCtrl.tileToScreen(tr.tile[0] + 0.5, tr.tile[1] + 0.5);
+    return {
+      id: tr.sample_person_id ?? tr.place_id ?? i,
+      basePos: { x: sx, y: sy },
+      count: tr.count,
+      hasWatched: tr.has_watched,
+    };
+  });
+  const result = repulseTravelerClusters(
+    inputs,
+    occluders,
+    { x: snap.viewportWidth, y: snap.viewportHeight },
+    { pxPerTile: snap.pxPerTile },
+  );
+  const tiles = result.clusters.map((cl) => cameraCtrl.screenToTile(cl.pos.x, cl.pos.y));
+  return { tiles, placedRects: result.placedRects, result };
 }
 
 export interface MapHoverEvent {
@@ -156,13 +324,17 @@ export interface MapPickContextState {
   readonly snapshot: MapSnapshotView | null;
   readonly allNames: boolean;
   readonly travelersVisible: boolean;
+  readonly repulsedTravelerTiles?: readonly (readonly [number, number])[] | null;
 }
 
 /** Reads the active UI locale from the document shell when no explicit locale was pushed. */
 export function readDocumentLocale(): string {
   if (typeof document === "undefined") return "en";
-  const shellEl = document.querySelector<HTMLElement>("[data-locale]");
-  const attr = shellEl?.getAttribute("data-locale") ?? document.documentElement.dataset["locale"];
+  const shellEl =
+    typeof document.querySelector === "function"
+      ? document.querySelector<HTMLElement>("[data-locale]")
+      : null;
+  const attr = shellEl?.getAttribute("data-locale") ?? document.documentElement?.dataset?.["locale"];
   return attr !== undefined && attr !== null && attr.length > 0 ? attr : "en";
 }
 
@@ -230,6 +402,7 @@ export function pickMapAtScreen(
     tileY,
     px,
     pickCtx,
+    state.repulsedTravelerTiles ?? null,
   );
 }
 
@@ -326,7 +499,7 @@ export function computeProjectedLabelsIfChanged(
   return { key, labels };
 }
 
-/** Projects trade badges first, builds obstacle rects, and returns combined floating labels when changed. */
+/** Projects trade badges, builds obstacle rects (including Great Projects & travelers), and returns labels + repulsed traveler tiles when changed. */
 export function computeSceneLabelsWithObstacles(input: {
   readonly anchors: readonly LabelAnchor[];
   readonly cameraCtrl: MapCameraController;
@@ -336,16 +509,39 @@ export function computeSceneLabelsWithObstacles(input: {
   readonly allNames: boolean;
   readonly locale: string;
   readonly prevKey: string;
-}): { readonly key: string; readonly labels: readonly MapFloatingLabel[] } | null {
+  readonly travelersVisible?: boolean;
+}): {
+  readonly key: string;
+  readonly labels: readonly MapFloatingLabel[];
+  readonly repulsedTravelerTiles: readonly (readonly [number, number])[];
+} | null {
   const rawLens = input.snapshot?.lens ?? "sect_realms";
   const normLens = normalizeLensId(rawLens);
+  const emphasizeMonuments = normLens === "great_projects";
   const activeHubs = normLens === "trade_routes" ? input.tradeHubs : [];
   const tradeBadges =
     activeHubs.length > 0 ? projectTradeHubBadges(activeHubs, input.snapshot?.provinces ?? [], input.cameraCtrl) : [];
   const pTile = input.snapshot?.player_tile ?? null;
   const aTile = input.snapshot?.abode_tile ?? null;
-  const extraObstacles = buildMapLabelExtraObstacles(pTile, aTile, activeHubs, tradeBadges, input.cameraCtrl);
-  const obstacleSig = `${pTile?.[0] ?? ""},${pTile?.[1] ?? ""}|${aTile?.[0] ?? ""},${aTile?.[1] ?? ""}|${activeHubs.length}`;
+  const places = input.snapshot?.places ?? [];
+  const showTravelers = input.travelersVisible ?? true;
+  const activeTravelers = showTravelers ? (input.snapshot?.travelers ?? []) : [];
+  const rawTravelerRects =
+    activeTravelers.length > 0 ? collectRawTravelerRects(activeTravelers, input.cameraCtrl) : undefined;
+  const extraObstacles = buildMapLabelExtraObstacles(
+    pTile, aTile, activeHubs, tradeBadges, input.cameraCtrl, places, rawTravelerRects, emphasizeMonuments,
+  );
+  const gpParts: string[] = [];
+  for (let i = 0; i < places.length; i += 1) {
+    const raw = places[i];
+    if (raw === undefined) continue;
+    const p = raw as MapPlace;
+    const slot = projectIconSlot(p);
+    if (slot === null && p.project_stage == null && !p.project_completed) continue;
+    gpParts.push(`${raw.id}:${p.project_stage ?? 0}:${p.project_completed ? 1 : 0}:${slot ?? ""}`);
+  }
+  const trSig = activeTravelers.map((t) => `${t.tile[0]},${t.tile[1]},${t.count},${t.has_watched ? 1 : 0}`).join(";");
+  const obstacleSig = `${pTile?.[0] ?? ""},${pTile?.[1] ?? ""}|${aTile?.[0] ?? ""},${aTile?.[1] ?? ""}|${activeHubs.length}|${places.length}:${gpParts.join(",")}|${showTravelers ? trSig : "off"}`;
   const projected = computeProjectedLabelsIfChanged({
     anchors: input.anchors,
     cameraCtrl: input.cameraCtrl,
@@ -358,8 +554,18 @@ export function computeSceneLabelsWithObstacles(input: {
     prevKey: input.prevKey,
   });
   if (projected === null) return null;
+  const labels = tradeBadges.length > 0 ? [...projected.labels, ...tradeBadges] : projected.labels;
+  const tradeOccluders = activeHubs.length > 0 ? buildMapLabelExtraObstacles(null, null, activeHubs, tradeBadges, input.cameraCtrl) : undefined;
+  const repulsed = computeRepulsedTravelerPositions(activeTravelers, labels, input.cameraCtrl, {
+    places,
+    playerTile: pTile,
+    abodeTile: aTile,
+    emphasizeMonuments,
+    ...(tradeOccluders !== undefined ? { extraOccluders: tradeOccluders } : {}),
+  });
   return {
     key: projected.key,
-    labels: tradeBadges.length > 0 ? [...projected.labels, ...tradeBadges] : projected.labels,
+    labels,
+    repulsedTravelerTiles: repulsed.tiles,
   };
 }

@@ -1144,6 +1144,8 @@ fn rc18_5a_08_open_abode_skips_digging_season_upkeep_and_unpaid() -> Res {
             birth_mode: Some("natural".to_owned()),
             tribulation_enabled: Some(true),
             gender: None,
+            fighter_preset: None,
+            portrait_key: None,
         },
     );
     assert!(matches!(ng, Reply::WorldSummary(_)), "got {ng:?}");
@@ -1284,6 +1286,8 @@ fn rc18_5a_09_teleport_blink_and_new_game_refresh_local_quest_board() -> Res {
             birth_mode: Some("natural".to_owned()),
             tribulation_enabled: Some(true),
             gender: None,
+            fighter_preset: None,
+            portrait_key: None,
         },
     );
     assert!(matches!(ng, Reply::WorldSummary(_)), "got {ng:?}");

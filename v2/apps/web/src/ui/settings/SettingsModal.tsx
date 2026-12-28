@@ -28,7 +28,7 @@ import { SettingsGameplaySection } from "./SettingsGameplaySection.js";
 import { SettingsAccessDisplaySection, SettingsRetreatSection } from "./SettingsRetreatSection.js";
 import {
   BUS_LABELS, DEFAULT_DISPLAY_PREFS, DEFAULT_RETREAT_WAKE_PREFS,
-  applyDisplayPrefsToDocument, busPatch, busValue, clampUiScale, extractRetreatWakePrefs,
+  applyDisplayPrefsToDocument, busPatch, busValue, clampUiScale, emitSettingsUpdated, extractRetreatWakePrefs,
   getCachedPersistedSettings, loadPersistedSettings, mergePersistedSettings, normalizeWindowMode,
   partialSettingsPatch, patchPersistedSettings, resetDefaultsPatch, savePersistedSettings,
   settingsLabel, type DisplayWindowMode,
@@ -74,6 +74,17 @@ export function SettingsModal({
   useModalFocusTrap(dialogRef, open);
   const openRef = useRef(open);
   openRef.current = open;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!open || typeof window === "undefined") return undefined;
+    const handleCloseSettings = (): void => {
+      onCloseRef.current();
+    };
+    window.addEventListener("ttd:close-settings", handleCloseSettings);
+    return () => window.removeEventListener("ttd:close-settings", handleCloseSettings);
+  }, [open]);
   const wakeReqSeqRef = useRef(0);
   const prevSettingsRef = useRef(settings);
   const [filterFolded, setFilterFolded] = useState("");
@@ -83,6 +94,10 @@ export function SettingsModal({
   const committedSlidersRef = useRef<Record<string, number>>({});
   const onPatchSettingsRef = useRef(onPatchSettings);
   onPatchSettingsRef.current = onPatchSettings;
+  const patchSettingsLive = (patch: SettingsPatch): void => {
+    onPatchSettings(patch);
+    emitSettingsUpdated(patch);
+  };
   const lastTickRef = useRef(0);
   const retreatPrefs = extractRetreatWakePrefs(summary);
   const hasActiveWorld = summary !== null && summary.living_count > 0;
@@ -257,6 +272,7 @@ export function SettingsModal({
       if (typeof v === "number") audioEngine.setBusVolumePct(bus, v);
     }
     onPatchSettings(defaults);
+    emitSettingsUpdated(defaults);
     if (hasActiveWorld) {
       const reqSeq = ++wakeReqSeqRef.current;
       void dispatchWindowCommand({
@@ -372,7 +388,7 @@ export function SettingsModal({
                       windowMode={windowMode}
                       sectionStyle={SETTINGS_SECTION_STYLE}
                       tx={tx}
-                      onPatchSettings={onPatchSettings}
+                      onPatchSettings={patchSettingsLive}
                       onUiScaleChange={(s, dirty) => { setUiScale(s); uiScaleDirtyRef.current = dirty; }}
                       onWindowModeChange={setWindowMode}
                       onSliderTick={playSliderTick}
@@ -458,7 +474,7 @@ export function SettingsModal({
                   busy={busy}
                   sectionStyle={SETTINGS_SECTION_STYLE}
                   tx={tx}
-                  onPatchSettings={onPatchSettings}
+                  onPatchSettings={patchSettingsLive}
                 />
               )}
 

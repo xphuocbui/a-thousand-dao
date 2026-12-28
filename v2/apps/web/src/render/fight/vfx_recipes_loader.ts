@@ -79,6 +79,8 @@ export interface VfxArtRecipe {
     readonly support_rig?: string | undefined;
     readonly impact_flipbook?: string | undefined;
     readonly heal_flipbook?: string | undefined;
+    readonly flipbook_cols?: number | undefined;
+    readonly flipbook_rows?: number | undefined;
     readonly projectile_sprite?: string | undefined;
     readonly mandala?: VfxMandalaSpec | undefined;
   }) | undefined;

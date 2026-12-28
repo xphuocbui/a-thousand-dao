@@ -514,6 +514,8 @@ fn rc16_5b_04_new_game_blocks_sandbox_carryover_and_applies_parity_opts() -> Tes
             birth_mode: Some("random".to_owned()),
             tribulation_enabled: Some(false),
             gender: Some("female".to_owned()),
+            fighter_preset: None,
+            portrait_key: None,
         },
     )?;
 
@@ -556,6 +558,8 @@ fn rc16_5b_04_new_game_blocks_sandbox_carryover_and_applies_parity_opts() -> Tes
             birth_mode: Some("random".to_owned()),
             tribulation_enabled: Some(false),
             gender: Some("female".to_owned()),
+            fighter_preset: None,
+            portrait_key: None,
         },
     )?;
     assert_eq!(

@@ -3,8 +3,6 @@
 #[path = "observer_god_helpers.rs"]
 mod observer_god_helpers;
 
-use std::collections::VecDeque;
-
 use serde_json::Value;
 use sim_api::{
     CharacterFinderRowDto, CharacterFinderView, EraTimelineEntryDto, GodModeStateView,
@@ -22,7 +20,7 @@ use self::observer_god_helpers::{
     era_label, era_summary, structured_era_rows,
 };
 use super::map_snapshot::can_see_npc_agency;
-use super::story::{is_hidden_chronicle, localized_event_text_with_context};
+use super::observer_pulse::collect_recent_pulse;
 use super::{
     Lang, is_place_visible, len_u32, place_name, resolve_abs_season, resolve_clock_abs_season,
     resolve_portrait_path_with_data, sect_name,
@@ -618,22 +616,10 @@ pub fn build_observer_dashboard_with_gd(
         .collect();
 
     // Rolling 12-item window avoids allocating a full copy of `db.events` (`RC5C-P3-02`),
-    // filtering hidden chronicles and blank entries (`RC17-5C-02`, `IC-W17-M3-06`).
-    let mut ring: VecDeque<String> = VecDeque::with_capacity(13);
-    for (_, ev) in db.events.iter() {
-        if is_hidden_chronicle(ev) {
-            continue;
-        }
-        let text = localized_event_text_with_context(ev, locale, gd, Some(db));
-        if text.trim().is_empty() {
-            continue;
-        }
-        if ring.len() == 12 {
-            ring.pop_front();
-        }
-        ring.push_back(text);
-    }
-    let recent_headlines: Vec<String> = ring.into_iter().rev().collect();
+    // filtering hidden chronicles and blank entries (`RC17-5C-02`, `IC-W17-M3-06`) while
+    // preserving true event `year`/`season`/`event_type`/`sect_id`/`place_id`.
+    let (recent_headlines, recent_pulse_entries) =
+        collect_recent_pulse(db, locale, gd, mortal_session);
 
     let milestones: Vec<String> = obs_state
         .and_then(|m| {
@@ -717,6 +703,7 @@ pub fn build_observer_dashboard_with_gd(
         watched,
         pinned_replays: all_pinned,
         recent_headlines,
+        recent_pulse_entries: Some(recent_pulse_entries),
         sandbox_enabled: sandbox_enabled || sandbox_latched,
         milestones,
         arcs,

@@ -32,6 +32,7 @@ export interface RetreatWakePrefs {
 }
 
 export const LOCAL_SETTINGS_STORAGE_KEY = "ttd:settings:v1";
+export const SETTINGS_UPDATED_EVENT = "ttd:settings-updated";
 
 export const DEFAULT_DISPLAY_PREFS: PersistedDisplayPrefs = {
   ui_scale: 100,
@@ -75,11 +76,33 @@ export const LOCK_LABELS: Readonly<Record<string, readonly [string, string, stri
 export const LOCK_MODES: readonly string[] = ["timer", "middle", "click"];
 
 const VALID_LOCALES: ReadonlySet<string> = new Set(["en", "vi", "zh_CN", PSEUDO_LOCALE]);
-const VALID_FIGHTER_STYLES: ReadonlySet<string> = new Set(["style_c", "chibi"]);
 const VALID_WINDOW_MODES: ReadonlySet<string> = new Set(["windowed", "borderless", "fullscreen"]);
 const VALID_STONE_FORMATS: ReadonlySet<string> = new Set(["plain", "graded"]);
 const VALID_QUIET_MODES: ReadonlySet<string> = new Set(["toast", "modal"]);
 const VALID_FIGHT_SPEEDS: readonly number[] = [0.5, 1.0, 2.0, 4.0];
+
+/** Normalizes fighter style (`"style_c" | "painted"` -> `"style_c"`, `"chibi"` -> `"chibi"`, else `null`). */
+export function normalizeFighterStyleValue(raw: unknown): "style_c" | "chibi" | null {
+  if (typeof raw !== "string") return null;
+  const norm = raw.trim().toLowerCase();
+  if (norm === "style_c" || norm === "painted") return "style_c";
+  if (norm === "chibi") return "chibi";
+  return null;
+}
+
+/** Broadcasts live settings deltas to open views (e.g. `FightScreen` live `fighter_style` swap). */
+export function emitSettingsUpdated(
+  patch: Partial<SettingsPatch> & Partial<PersistedDisplayPrefs>,
+): void {
+  if (typeof window === "undefined" || typeof window.dispatchEvent !== "function") return;
+  if (typeof CustomEvent !== "function") return;
+  const detail: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(patch)) {
+    if (v !== null && v !== undefined) detail[k] = v;
+  }
+  if (Object.keys(detail).length === 0) return;
+  window.dispatchEvent(new CustomEvent(SETTINGS_UPDATED_EVENT, { detail }));
+}
 
 let lastLoadedPersisted: PersistedSettingsPayload = {};
 let persistedCacheHydrated = false;
@@ -196,8 +219,9 @@ export function sanitizePersistedSettings(raw: unknown): PersistedSettingsPayloa
   }
   if (typeof rec["reduced_motion"] === "boolean") out["reduced_motion"] = rec["reduced_motion"];
   if (typeof rec["colorblind"] === "boolean") out["colorblind"] = rec["colorblind"];
-  if (typeof rec["fighter_style"] === "string" && VALID_FIGHTER_STYLES.has(rec["fighter_style"])) {
-    out["fighter_style"] = rec["fighter_style"];
+  const normFighterStyle = normalizeFighterStyleValue(rec["fighter_style"]);
+  if (normFighterStyle !== null) {
+    out["fighter_style"] = normFighterStyle;
   }
   if (typeof rec["letter_hotkeys"] === "boolean") out["letter_hotkeys"] = rec["letter_hotkeys"];
   if (typeof rec["vsync"] === "boolean") out["vsync"] = rec["vsync"];
@@ -307,6 +331,7 @@ export async function patchPersistedSettings(
   const base = getCachedPersistedSettings();
   const merged = mergePersistedSettings(base, delta);
   await savePersistedSettings(merged);
+  emitSettingsUpdated(sanitizePersistedSettings(delta));
   return merged;
 }
 

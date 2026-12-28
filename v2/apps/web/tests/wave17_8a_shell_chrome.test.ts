@@ -236,7 +236,19 @@ describe("Wave 17 8A Mandatory P0 + P1 Regression Tests (RC17-8A-01..04)", () =>
     assert.ok(hotkeysSrc.includes("(mapInteractiveFree || canToggleWatchlist)"));
 
     const overlaysHelpersSrc = fs.readFileSync(path.join(SRC, "ui/overlays/hud_overlays_helpers.ts"), "utf8");
-    assert.ok(overlaysHelpersSrc.includes(".filter((h) => h.trim().length > 0)"), "hud_overlays_helpers must filter blank pulse headlines");
+    assert.ok(
+      overlaysHelpersSrc.includes("mapObserverDashboardToPulseRows("),
+      "hud_overlays_helpers must delegate pulse row mapping to world_feed_coalescer",
+    );
+    const coalescerSrc = fs.readFileSync(path.join(SRC, "ui/hud/world_feed_coalescer.ts"), "utf8");
+    assert.ok(
+      coalescerSrc.includes("if (headline.length === 0) continue;"),
+      "world_feed_coalescer must skip blank structured pulse entry headlines",
+    );
+    assert.ok(
+      coalescerSrc.includes(".filter((h) => h.trim().length > 0)"),
+      "world_feed_coalescer must filter blank fallback pulse headlines",
+    );
   });
 
   it("RC17-8A-04 (P1, VISUAL): .ttd-input removes flex: 1, .ttd-rarity-ribbon & .ttd-kit-header-ribbon contrast, ItemCardView & PlaceLandPlate polish", () => {

@@ -11,8 +11,12 @@ mod worldgen_history;
 mod worldgen_land;
 #[path = "worldgen_npc_builds.rs"]
 mod worldgen_npc_builds;
+#[path = "worldgen_options.rs"]
+mod worldgen_options;
 #[path = "worldgen_player.rs"]
 pub(crate) mod worldgen_player;
+
+pub use worldgen_options::WorldGenOptions;
 #[path = "worldgen_relics.rs"]
 mod worldgen_relics;
 #[path = "worldgen_topo.rs"]
@@ -59,36 +63,6 @@ pub const WORLD_START_YEAR: i32 = 1200;
 pub const TARGET_LIVING_COUNT: usize = 5_050;
 
 pub(super) const ELEMENTS: [&str; 5] = ["kim", "moc", "thuy", "hoa", "tho"];
-/// Configuration passed into [`generate_world`] for deterministic Y1200 world creation.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(default)]
-pub struct WorldGenOptions {
-    pub player_name: String,
-    pub origin_id: String,
-    pub root_id: String,
-    pub observer_start: bool,
-    pub storyteller_preset: String,
-    pub playthrough_mode: Option<String>,
-    pub birth_mode: Option<String>,
-    pub tribulation_enabled: Option<bool>,
-    pub gender: Option<String>,
-}
-
-impl Default for WorldGenOptions {
-    fn default() -> Self {
-        Self {
-            player_name: "Vô Danh".to_owned(),
-            origin_id: "tan_tu".to_owned(),
-            root_id: "balanced".to_owned(),
-            observer_start: false,
-            storyteller_preset: "standard".to_owned(),
-            playthrough_mode: None,
-            birth_mode: None,
-            tribulation_enabled: None,
-            gender: None,
-        }
-    }
-}
 
 /// Generates a deterministic starting `(SessionState, WorldDb)` pair from `gd`, `seed`, and `opts`.
 pub fn generate_world(
@@ -258,6 +232,7 @@ pub fn generate_world(
         {
             p.gender = Some(g);
         }
+        crate::lifecycle_new_game::apply_player_preset_to_person(p, opts);
     }
     worldgen_land::refresh_region_populations(&mut db);
     seed_world_ledgers(
@@ -387,6 +362,9 @@ fn generate_minimal_fallback(
     }
     sim_state::normalize_world_empty_sentinels(&mut db);
     let pid = db.ledger.player_id();
+    if let Some(p) = pid.and_then(|id| db.people.get_mut(id)) {
+        crate::lifecycle_new_game::apply_player_preset_to_person(p, opts);
+    }
     Ok((build_session(seed, rng.state(), pid, opts), db))
 }
 

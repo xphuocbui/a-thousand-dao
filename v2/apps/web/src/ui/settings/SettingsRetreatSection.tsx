@@ -6,12 +6,15 @@
 
 import type { CSSProperties } from "react";
 import type { SettingsPatch, SettingsView } from "@ttd/bridge-types";
+import { useActiveWindowTooltipRootKey } from "../components/WindowTooltipPortal.js";
+import { buildInlineTooltip, createTooltipTriggerProps } from "../components/use_tooltip_trigger.js";
 import {
   UI_SCALE_STEPS,
   WINDOW_MODE_OPTIONS,
   applyDisplayPrefsToDocument,
   applyWebWindowMode,
   clampUiScale,
+  normalizeFighterStyleValue,
   partialSettingsPatch,
   patchPersistedSettings,
   type DisplayWindowMode,
@@ -51,8 +54,27 @@ export function SettingsAccessDisplaySection({
   onWindowModeChange,
   onSliderTick,
 }: SettingsAccessDisplaySectionProps) {
+  const activeTipKey = useActiveWindowTooltipRootKey();
   const onOff = (v: boolean): string => (v ? tx("on", "bật", "开") : tx("off", "tắt", "关"));
   const uiScalePct = Math.max(0, Math.min(100, ((uiScale - 75) / (150 - 75)) * 100));
+  const fighterStyleValue = normalizeFighterStyleValue(settings.fighter_style) ?? "style_c";
+  const fighterStyleLabel = tx("Fighter style", "Kiểu hình chiến đấu", "斗法形象风格");
+  const fighterStyleTipProps = createTooltipTriggerProps(
+    {
+      entityKey: "ui:settings:fighter_style_tip",
+      inlineFallback: buildInlineTooltip(
+        "ui:settings:fighter_style_tip",
+        fighterStyleLabel,
+        tx(
+          "Painted matches character portraits; Chibi uses compact RPG sprites. One style is shown on screen at a time; characters without fighter art keep their portrait frame.",
+          "Hội họa đồng bộ với chân dung nhân vật; Chibi dùng hình RPG thu nhỏ. Mỗi lúc chỉ hiển thị một kiểu hình trên màn hình; nhân vật chưa có hình chiến đấu vẫn giữ khung chân dung.",
+          "写实绘像与角色肖像风格一致；Q版采用精致缩小形象。同屏仅显示一种风格；尚未配备战斗形象的角色保留肖像画框。",
+        ),
+      ),
+      placement: "top-left",
+    },
+    activeTipKey,
+  );
 
   return (
     <section
@@ -186,20 +208,31 @@ export function SettingsAccessDisplaySection({
       />
 
       <div style={SETTINGS_ROW_STYLE}>
-        <span>{tx("Fighter style", "Phong cách đấu pháp", "斗法形象风格")}</span>
+        <span
+          tabIndex={0}
+          style={{ display: "inline-flex", alignItems: "center", gap: 4, cursor: "help" }}
+          data-testid="label-fighter-style"
+          {...fighterStyleTipProps}
+        >
+          <span>{fighterStyleLabel}</span>
+          <span aria-hidden="true" style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-ink-muted)" }}>
+            (?)
+          </span>
+        </span>
         <WoodSelect
-          value={settings.fighter_style}
+          value={fighterStyleValue}
           disabled={busy}
           width={142}
-          ariaLabel={tx("Fighter style", "Phong cách đấu pháp", "斗法形象风格")}
+          ariaLabel={fighterStyleLabel}
           testId="select-fighter-style"
           options={[
-            { value: "style_c", label: tx("Style C", "Phong cách C", "写实风 C"), testId: "btn-fighter-style_c" },
+            { value: "style_c", label: tx("Painted", "Hội họa", "写实绘像"), testId: "btn-fighter-style_c" },
             { value: "chibi", label: tx("Chibi", "Chibi", "Q版"), testId: "btn-fighter-chibi" },
           ]}
           onChange={(raw) => {
-            if (raw === "style_c" || raw === "chibi") {
-              onPatchSettings(partialSettingsPatch({ fighter_style: raw }));
+            const norm = normalizeFighterStyleValue(raw);
+            if (norm !== null) {
+              onPatchSettings(partialSettingsPatch({ fighter_style: norm }));
             }
           }}
         />

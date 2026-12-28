@@ -49,6 +49,9 @@ export function useModalFocusTrap(dialogRef: RefObject<HTMLElement | null>, acti
     }
 
     const onKeyDown = (ev: KeyboardEvent): void => {
+      if (ev.defaultPrevented) {
+        return;
+      }
       if (ev.key !== "Tab" || trapStack[trapStack.length - 1] !== token) {
         return;
       }

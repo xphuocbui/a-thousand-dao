@@ -146,9 +146,10 @@ pub(crate) fn sync_revealed_places_to_knowledge(
                 }
             }
             _ => {
-                session
-                    .knowledge
-                    .insert("places".to_owned(), Value::Array(vec![Value::String(pl_id)]));
+                session.knowledge.insert(
+                    "places".to_owned(),
+                    Value::Array(vec![Value::String(pl_id)]),
+                );
             }
         }
     }

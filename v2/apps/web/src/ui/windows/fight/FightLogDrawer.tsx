@@ -7,7 +7,7 @@
  * collapsible `Talismans Used` footer, and `Close Log` button.
  */
 
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { FightPlaybackView, LogRowDto } from "@ttd/bridge-types";
 import { isCompanionHitRow, isCritRow, postMitigationDamage } from "../../../audio/combat_row_state.js";
 import { InlineSymbol } from "../../components/InlineSymbol.js";
@@ -21,6 +21,7 @@ import {
 } from "./fight_dashboard_data.js";
 import { trFight } from "./fight_l10n.js";
 import { formatFightLogEntryText } from "./fight_screen_helpers.js";
+import { FIGHT_LOG_MODE_TOGGLE_EVENT } from "./use_fight_playback.js";
 
 export interface FightLogDrawerProps {
   readonly playback: FightPlaybackView | null;
@@ -123,6 +124,12 @@ export function FightLogDrawer({ playback, tMs, onSeekMs, onClose }: FightLogDra
   const [category, setCategory] = useState<LogCategory>("all");
   const [summaryMode, setSummaryMode] = useState(false);
   const [talismansExpanded, setTalismansExpanded] = useState(false);
+
+  useEffect(() => {
+    const onToggleMode = (): void => setSummaryMode((v) => !v);
+    window.addEventListener(FIGHT_LOG_MODE_TOGGLE_EVENT, onToggleMode);
+    return () => window.removeEventListener(FIGHT_LOG_MODE_TOGGLE_EVENT, onToggleMode);
+  }, []);
 
   const nonPulseRows = useMemo(
     () => (playback?.log_rows ?? []).filter((r) => r.kind !== "pulse"),

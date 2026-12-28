@@ -50,8 +50,12 @@ function stripAnyP1Suffix(url: string): string | null {
 const MAX_TRAVELER_INSTANCES = 512;
 const MAX_ARC_VERTICES = 4096;
 const ABODE_ICON_URL = "/assets/icons/ui/bubble_abode.png";
-const PLAYER_MEDALLION_PX = 38;
-const ABODE_MEDALLION_PX = 32;
+export const PLAYER_MEDALLION_PX = 38;
+export const ABODE_MEDALLION_PX = 32;
+/** World-space pixel offsets (`+x` right, `+y` north/up) passed to `BUBBLE_VERT` `uOffsetPx`. */
+export const PLAYER_MEDALLION_OFFSET_PX: readonly [number, number] = [-22, 22];
+export const ABODE_MEDALLION_SAME_TILE_OFFSET_PX: readonly [number, number] = [22, 18];
+export const ABODE_MEDALLION_SOLO_OFFSET_PX: readonly [number, number] = [0, 20];
 const TRAVELER_MEDALLION_BASE_PX = 24;
 
 interface BubbleQuad {
@@ -194,10 +198,10 @@ export class MapMarkerLayers {
 
     const unitQuad = createUnitQuadGeometry(scope);
     this.playerBubble = makeBubbleQuad(
-      scope, scene, unitQuad, PLAYER_MEDALLION_PX, [-22, 22], MAP_RENDER_ORDER.player, drawMedallionCanvas("player", null),
+      scope, scene, unitQuad, PLAYER_MEDALLION_PX, PLAYER_MEDALLION_OFFSET_PX, MAP_RENDER_ORDER.player, drawMedallionCanvas("player", null),
     );
     this.abodeBubble = makeBubbleQuad(
-      scope, scene, unitQuad, ABODE_MEDALLION_PX, [22, 18], MAP_RENDER_ORDER.abode, drawMedallionCanvas("abode", null),
+      scope, scene, unitQuad, ABODE_MEDALLION_PX, ABODE_MEDALLION_SAME_TILE_OFFSET_PX, MAP_RENDER_ORDER.abode, drawMedallionCanvas("abode", null),
     );
 
     void loadImageElement(ABODE_ICON_URL).then((img) => {
@@ -238,13 +242,23 @@ export class MapMarkerLayers {
     }
   }
 
-  updateTravelers(travelers: readonly MapTravelerCluster[]): void {
+  updateTravelers(
+    travelers: readonly MapTravelerCluster[],
+    repulsedTiles?: readonly (readonly [number, number])[] | null,
+  ): void {
     const count = Math.min(travelers.length, MAX_TRAVELER_INSTANCES);
+    const useRepulsed =
+      repulsedTiles !== null &&
+      repulsedTiles !== undefined &&
+      repulsedTiles.length === travelers.length;
     let arcFloatOffset = 0;
     for (let i = 0; i < count; i += 1) {
       const tr = travelers[i];
       if (tr === undefined) continue;
-      const [wx, wy] = tileToWorld(tr.tile[0] + 0.5, tr.tile[1] + 0.5);
+      const rep = useRepulsed ? repulsedTiles[i] : undefined;
+      const tx = rep !== undefined ? rep[0] : tr.tile[0] + 0.5;
+      const ty = rep !== undefined ? rep[1] : tr.tile[1] + 0.5;
+      const [wx, wy] = tileToWorld(tx, ty);
       this.dummy.position.set(wx, wy, 0);
       this.dummy.scale.setScalar(1);
       this.dummy.updateMatrix();
@@ -350,8 +364,9 @@ export class MapMarkerLayers {
       const [wx, wy] = tileToWorld(abodeTile[0] + 0.5, abodeTile[1] + 0.5);
       const sameTile = playerTile !== null && playerTile[0] === abodeTile[0] && playerTile[1] === abodeTile[1];
       const off = this.abodeBubble.mat.uniforms["uOffsetPx"];
+      const offsetPx = sameTile ? ABODE_MEDALLION_SAME_TILE_OFFSET_PX : ABODE_MEDALLION_SOLO_OFFSET_PX;
       if (off !== undefined && off.value instanceof THREE.Vector2) {
-        off.value.set(sameTile ? 22 : 0, sameTile ? 18 : 20);
+        off.value.set(offsetPx[0], offsetPx[1]);
       }
       this.abodeBubble.mesh.position.set(wx, wy, 0);
       this.abodeBubble.mesh.visible = true;

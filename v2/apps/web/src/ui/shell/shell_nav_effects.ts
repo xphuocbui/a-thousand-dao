@@ -182,6 +182,7 @@ export function useShellWindowEffects({
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
     const onRailHotkey = (ev: KeyboardEvent): void => {
+      if (typeof document !== "undefined" && document.querySelector('[data-testid="debug-console-drawer"]') !== null) return;
       if (!letterHotkeys || shouldSuppressHotkey(ev) || ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat) return;
       if (ev.key.length !== 1) return;
       const lower = ev.key.toLowerCase();

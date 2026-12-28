@@ -259,6 +259,24 @@ pub struct ObserverWatchlistItemDto {
     pub star_level: u8,
 }
 
+/// Structured recent world-pulse chronicle entry carrying true date and entity metadata.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ObserverPulseEntryDto {
+    /// Localized chronicle headline text.
+    pub headline: String,
+    /// Canonical event type or kind token (`"sect_fallen"`, `"ruin_formed"`, `"great_power_shift"`, ...).
+    pub event_type: String,
+    /// Associated primary sect ID (`"s1"`) when known.
+    pub sect_id: Option<String>,
+    /// Associated primary place ID (`"l1"`) when known.
+    pub place_id: Option<String>,
+    /// Calendar year when the event occurred.
+    pub year: u32,
+    /// Season index (`0..=3`) when the event occurred.
+    pub season: u8,
+}
+
 /// Live Observer Dashboard, Watchlist & Storyteller summary view.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -279,6 +297,10 @@ pub struct ObserverDashboardView {
     pub pinned_replays: Vec<String>,
     /// Recent notable chronicle lines.
     pub recent_headlines: Vec<String>,
+    /// Structured recent chronicle entries carrying true year/season/event_type/entity metadata.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub recent_pulse_entries: Option<Vec<ObserverPulseEntryDto>>,
     /// True when sandbox / god-mode powers are enabled in this run.
     #[serde(default)]
     pub sandbox_enabled: bool,

@@ -88,6 +88,23 @@ pub fn resolve_portrait_path(person: &PersonRecord, db: &WorldDb) -> Option<Stri
     resolve_portrait_path_with_data(person, db, None)
 }
 
+/// Returns `true` when `key` is a verified entry in `assets/portraits/portraits.json`'s `type` list.
+#[must_use]
+pub(crate) fn is_verified_type_portrait_key(key: &str) -> bool {
+    let clean = key.trim();
+    !clean.is_empty()
+        && !clean.contains('/')
+        && !clean.contains('\\')
+        && !clean.contains("..")
+        && portrait_catalog().types.iter().any(|k| k == clean)
+}
+
+/// Returns `true` when `key` matches one of the 16 verified spirit beast portrait/boss keys.
+#[must_use]
+pub(crate) fn is_verified_beast_portrait_key(key: &str) -> bool {
+    VERIFIED_BEAST_PORTRAITS.contains(&key.trim())
+}
+
 /// Resolves a deterministic, verified portrait asset path using realm lifespans from `gd`
 /// and authored cast `base_stage` / `visual_age_band` / `born` (`portrait_picker.gd:24-85`).
 #[must_use]

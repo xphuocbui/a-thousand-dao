@@ -27,6 +27,8 @@ export interface FightFlipbookState {
   readonly progress: number;
   readonly opacity: number;
   readonly url: string | null;
+  readonly cols?: number | undefined;
+  readonly rows?: number | undefined;
   readonly palette: ElementPalette;
 }
 
@@ -78,6 +80,18 @@ export function evaluateFightFlipbook(params: EvalFlipbookParams): FightFlipbook
   const rawActive =
     koActive ||
     (isActing && (beatMix.hasImpact || beatMix.hasAfterglow || (!hasRecipeBeats && localT >= 0.15)));
+  const usingRecipeFlip =
+    !koActive && !(tribulation.active && isTribBossTurn && tribulation.flipbookUrl !== null);
+  const rawCols = usingRecipeFlip ? sig?.flipbook_cols : undefined;
+  const rawRows = usingRecipeFlip ? sig?.flipbook_rows : undefined;
+  const cols =
+    typeof rawCols === "number" && Number.isFinite(rawCols) && rawCols >= 1
+      ? Math.round(rawCols)
+      : 4;
+  const rows =
+    typeof rawRows === "number" && Number.isFinite(rawRows) && rawRows >= 1
+      ? Math.round(rawRows)
+      : 4;
   const x = isHealCast && !koActive ? fromPos.x : toPos.x;
   const y = isHealCast && !koActive ? fromPos.y : toPos.y;
   const scale = koActive ? 5.2 : 3.2;
@@ -92,6 +106,8 @@ export function evaluateFightFlipbook(params: EvalFlipbookParams): FightFlipbook
       progress: 0,
       opacity: 0,
       url,
+      cols,
+      rows,
       palette,
     };
   }
@@ -107,6 +123,8 @@ export function evaluateFightFlipbook(params: EvalFlipbookParams): FightFlipbook
         progress: 0,
         opacity: 0,
         url,
+        cols,
+        rows,
         palette,
       };
     }
@@ -119,6 +137,8 @@ export function evaluateFightFlipbook(params: EvalFlipbookParams): FightFlipbook
       progress: REDUCED_MOTION_HEAL_PROGRESS,
       opacity: REDUCED_MOTION_HEAL_MAX_OPACITY,
       url,
+      cols,
+      rows,
       palette,
     };
   }
@@ -133,6 +153,8 @@ export function evaluateFightFlipbook(params: EvalFlipbookParams): FightFlipbook
       progress: 0,
       opacity: 0,
       url,
+      cols,
+      rows,
       palette,
     };
   }
@@ -151,6 +173,8 @@ export function evaluateFightFlipbook(params: EvalFlipbookParams): FightFlipbook
         : localT,
     opacity,
     url,
+    cols,
+    rows,
     palette,
   };
 }

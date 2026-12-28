@@ -26355,3 +26355,57 @@ msgstr "Sức chứa"
 
 msgid "province.infra"
 msgstr "Hạ tầng"
+
+msgid "ui.settings.fighter_style"
+msgstr "Kiểu hình chiến đấu"
+
+msgid "ui.settings.fighter_style.painted"
+msgstr "Hội họa"
+
+msgid "ui.settings.fighter_style.chibi"
+msgstr "Chibi"
+
+msgid "ui.settings.fighter_style_tip"
+msgstr "Hội họa đồng bộ với chân dung nhân vật; Chibi dùng hình RPG thu nhỏ. Mỗi lúc chỉ hiển thị một kiểu hình trên màn hình; nhân vật chưa có hình chiến đấu vẫn giữ khung chân dung."
+
+msgid "ui.menu.fighter_preset.header"
+msgstr "Dung mạo chiến đấu"
+
+msgid "ui.menu.fighter_preset.tip"
+msgstr "Chọn dung mạo chiến đấu và chân dung khởi đầu của tu sĩ. Tự động khớp với Xuất thân và Giới tính cho đến khi bạn tự chọn kiểu riêng."
+
+msgid "ui.menu.fighter_preset.tan_tu_m"
+msgstr "Tán Tu · Nam"
+
+msgid "ui.menu.fighter_preset.tan_tu_f"
+msgstr "Tán Tu · Nữ"
+
+msgid "ui.menu.fighter_preset.tong_mon_m"
+msgstr "Tông Môn · Nam"
+
+msgid "ui.menu.fighter_preset.tong_mon_f"
+msgstr "Tông Môn · Nữ"
+
+msgid "ui.menu.fighter_preset.gia_toc_m"
+msgstr "Gia Tộc · Nam"
+
+msgid "ui.menu.fighter_preset.gia_toc_f"
+msgstr "Gia Tộc · Nữ"
+
+msgid "ui.menu.fighter_preset.short.tan_tu_m"
+msgstr "Tán · Nam"
+
+msgid "ui.menu.fighter_preset.short.tan_tu_f"
+msgstr "Tán · Nữ"
+
+msgid "ui.menu.fighter_preset.short.tong_mon_m"
+msgstr "Tông · Nam"
+
+msgid "ui.menu.fighter_preset.short.tong_mon_f"
+msgstr "Tông · Nữ"
+
+msgid "ui.menu.fighter_preset.short.gia_toc_m"
+msgstr "Gia · Nam"
+
+msgid "ui.menu.fighter_preset.short.gia_toc_f"
+msgstr "Gia · Nữ"

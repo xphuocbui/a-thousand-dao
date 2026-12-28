@@ -29,6 +29,12 @@ import { FIGHT_QUAD_VERT } from "./shaders/common.js";
 import { VFX_PORTRAIT_JUICE_FRAG } from "./shaders/backdrop_and_ui.js";
 import { loadImageCached } from "./vfx_recipes_loader.js";
 
+import type {
+  FormationFigureDef,
+  FormationLinkDef,
+  FormationNodeDef,
+} from "./living/formation_ring_fx.js";
+
 /** Semantic body anchor keys consumed by all VFX beats and projectiles. */
 export type FighterAnchorName = "head" | "hand" | "chest" | "feet";
 
@@ -49,6 +55,20 @@ export interface FighterLook {
   readonly kind?: "cultivator" | "beast" | "insect" | "tribulation" | undefined;
   readonly family?: string | null | undefined;
   readonly phase?: 1 | 2 | undefined;
+  readonly castKey?: string | null | undefined;
+  readonly gender?: string | null | undefined;
+  readonly isBeast?: boolean | undefined;
+  readonly species?: string | null | undefined;
+  readonly bossId?: string | null | undefined;
+  readonly isTribulation?: boolean | undefined;
+  readonly isPlayer?: boolean | undefined;
+  readonly fighterPreset?: string | null | undefined;
+  readonly weaponType?: string | null | undefined;
+  readonly rootElements?: readonly string[] | undefined;
+  readonly wardStyleHint?: string | null | undefined;
+  readonly formationNodes?: readonly FormationNodeDef[] | undefined;
+  readonly formationLinks?: readonly FormationLinkDef[] | undefined;
+  readonly formationFigures?: readonly FormationFigureDef[] | undefined;
 }
 
 /** Pose state sampled scrub-exactly at normalized progress `t01`. */
@@ -283,8 +303,19 @@ export class PortraitCardVisual implements FighterVisual {
     this.portraits.clear();
 
     const pal = resolveElementPalette(art.element);
-    const backingTex = scope.createTexture();
-    backingTex.image = buildWarmBackingCanvas(art);
+    let backingTex: THREE.Texture;
+    if (typeof document !== "undefined") {
+      backingTex = scope.createTexture();
+      backingTex.image = buildWarmBackingCanvas(art);
+    } else {
+      backingTex = scope.createDataTexture(
+        new Uint8Array([40, 28, 22, 255]),
+        1,
+        1,
+        THREE.RGBAFormat,
+        THREE.UnsignedByteType,
+      );
+    }
     backingTex.colorSpace = THREE.NoColorSpace;
     backingTex.needsUpdate = true;
 
@@ -362,6 +393,7 @@ export class PortraitCardVisual implements FighterVisual {
     this.group.add(rimMesh);
 
     // Load ornate realm portrait frame + real painted portrait in parallel.
+    if (typeof Image !== "function") return;
     const frameUrl = resolvePortraitFrameUrl(art.realmIndex);
     const frameTask = loadImageCached(frameUrl).then((img) => {
       if (this.disposed || this.loadToken !== token || img === null) {
@@ -385,6 +417,7 @@ export class PortraitCardVisual implements FighterVisual {
 
   /** Shows `art`'s portrait on the existing card (used on load and on tribulation phase change). */
   async swapPortrait(art: FighterLook, scope: ResourceScope): Promise<void> {
+    if (typeof Image !== "function") return;
     this.portraitToken += 1;
     const token = this.portraitToken;
     const isCurrent = () => !this.disposed && this.portraitToken === token;

@@ -1,0 +1,26 @@
+Paint a full-body 2D combat character sprite on a genuinely transparent background.
+
+REFERENCES:
+- Image 1 is the EXACT identity and clothing reference for Lệ Tiêu Hồn: match his exact thin elderly man's face, sharp cheekbones, piercing violet eyes, thick white eyebrows, sparse wispy white goatee, long silver-white hair drawn up into a topknot secured with an ornate dark antique silver-bronze floral crown and horizontal straight pointed hairpin, faint dark lamp-oil patina and bronze-stained long slender fingers, crisp ivory-white innermost crossed collar, deep royal purple-violet embroidered inner robe, dark charcoal-black outer robe textured with glistening silver-white vertical rain-streak sheen and silver-violet embroidered borders, dark violet sash, and the antique dark bronze openwork Iron Rain Bell hanging from his sash with a violet tassel.
+- Image 2 is ONLY a reference for full-body figure scale, camera height and distance, luminous front lighting brightness, and painterly semi-realistic xianxia oil-painting brushwork. Do NOT copy Image 2's pose, gender, youth, outfit, red colors, ribbons, boots, or sword.
+
+POSE & ACTION (unique to this character):
+- Tall, thin, slightly stooped elderly soul-vault keeper and thunder-hall schemer standing in a menacing yet composed 3/4 view facing RIGHT.
+- Body angled three-quarters toward the right, knees lightly set in a quiet poised stance wearing dark cloth cultivation boots trimmed with subtle silver-grey piping.
+- His right (forward) arm extends outward and upward toward the right at upper-chest height, his long bronze-stained slender fingers holding up a small dark engraved square iron-bronze tribulation seal (a solid metallic seal carved with antique geometric sigils — NO glowing runes, NO lightning arcs, NO sparks).
+- His left hand is lowered gracefully near his waist sash, fingers lightly poised against the antique dark bronze openwork Iron Rain Bell hanging from his purple waist cord as if about to chime a silent curse.
+- Head angled slightly forward and right in his signature subtle, cold, knowing half-smile; BOTH piercing violet eyes are wide open, focused toward the right, no blinking.
+- Subtle long hems and loose silver hair strands stir lightly backward toward the left to convey quiet coiled presence.
+
+PROPORTIONS & FRAMING:
+- Heroic adult proportions (7 to 7.5 heads tall), gaunt lean elderly build, natural human anatomy, life-like combat scale (never miniature, chibi, or figurine-like).
+- Entire figure from the top of his floral hair crown and hairpin down to the soles of both boots, plus his forward seal-holding hand and trailing sleeve/hair tips, fits completely inside the frame with generous transparent margin on all four sides.
+
+LIGHTING & CONTRAST:
+- Brightly front-lit with clean luminous studio-like frontal illumination so his face is the lightest element, matching Image 2's crisp readability.
+- Because his outer robe is dark charcoal-black, emphasize bright silver-white rain-streak highlights, legible luminous lavender-violet embroidered lapels, crisp bright ivory-white inner collar and under-sleeve linings, warm highlight edges on his bronze-stained fingers and antique bronze bell, and clean specular highlights along the dark hems so the entire silhouette pops sharply against a very dark combat backdrop.
+
+STYLE & STRICT EXCLUSIONS:
+- Semi-realistic luminous xianxia digital oil painting with crisp painterly brushwork and rich fabric texture matching Image 1 and Image 2.
+- Solid physical materials only. Genuinely transparent alpha background.
+- NO ground, NO floor, NO cast shadow, NO candles, NO altar, NO lightning bolts, NO purple magic sparks, NO floating VFX, NO smoke, NO scenery, NO text, NO borders.

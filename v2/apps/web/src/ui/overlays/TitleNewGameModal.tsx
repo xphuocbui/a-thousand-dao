@@ -17,6 +17,13 @@ import { UncontrolledTextInput } from "../input/UncontrolledTextInput.js";
 import type { OverlayMeta, OverlayProps } from "../shell/overlay_registry.js";
 import { RosewoodModalFrame } from "../components/RosewoodModalFrame.js";
 import { partialSettingsPatch } from "../settings/settings_helpers.js";
+import {
+  DEFAULT_FIGHTER_PRESET,
+  FighterPresetPicker,
+  autoMatchFighterPreset,
+  portraitKeyForPreset,
+  type FighterPresetId,
+} from "./FighterPresetPicker.js";
 import { getDesktopQuitFn } from "./game_menu_storage.js";
 import { useModalFocusTrap } from "./modal_focus.js";
 import { STORYTELLER_PRESETS, normalizeStorytellerPresetId } from "./storyteller_presets.js";
@@ -77,6 +84,8 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
   const [birthMode, setBirthMode] = useState<"fated" | "custom">("fated");
   const [tribulationEnabled, setTribulationEnabled] = useState(true);
   const [gender, setGender] = useState<"male" | "female">("male");
+  const [fighterPreset, setFighterPreset] = useState<FighterPresetId>(DEFAULT_FIGHTER_PRESET);
+  const [presetManual, setPresetManual] = useState(false);
   const [observerStart, setObserverStart] = useState(false);
   const [seedDraft, setSeedDraft] = useState<string>("");
   const [confirmNewGame, setConfirmNewGame] = useState(false);
@@ -123,6 +132,13 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
   const cbMode = useDocumentColorblind();
   const displaySeed = data?.current_seed ?? "7";
   const activeSeed = seedDraft.trim().length > 0 ? seedDraft.trim() : displaySeed;
+  const activeFighterPreset: FighterPresetId = presetManual
+    ? fighterPreset
+    : autoMatchFighterPreset(activeOrigin, gender);
+
+  useEffect(() => {
+    if (view === "new_game") setPresetManual(false);
+  }, [view]);
 
   useEffect(() => {
     if (view !== "new_game" || data === null) return;
@@ -163,6 +179,8 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
         birth_mode: birthMode,
         tribulation_enabled: tribulationEnabled,
         gender,
+        fighter_preset: observerStart ? null : activeFighterPreset,
+        portrait_key: observerStart ? null : portraitKeyForPreset(activeFighterPreset),
       });
       if (reply.kind === "world_summary") {
         playUiCue("save_ok");
@@ -417,6 +435,16 @@ function TitleNewGameModal({ payload, onClose }: OverlayProps) {
                     busy={busy}
                     lang={lang}
                     onSelectOrigin={(id, hint) => { setOriginId(id); if (!rootTouched && hint !== null) setRootId(hint); }}
+                  />
+
+                  <FighterPresetPicker
+                    value={activeFighterPreset}
+                    busy={busy}
+                    lang={lang}
+                    onSelect={(id) => {
+                      setPresetManual(true);
+                      setFighterPreset(id);
+                    }}
                   />
 
                   {birthMode === "custom" && data.roots.length > 0 && (

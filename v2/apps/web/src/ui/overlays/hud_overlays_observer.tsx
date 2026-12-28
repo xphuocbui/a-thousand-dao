@@ -7,13 +7,14 @@
  */
 
 import { createPortal } from "react-dom";
-import type { WorldSummaryView } from "@ttd/bridge-types";
+import type { ObserverDashboardView, WorldSummaryView } from "@ttd/bridge-types";
 import {
   ObserverSpotlightStrip,
   ObserverWorldPulseDock,
   type PulseFeedRow,
   type SpotlightEntry,
 } from "../hud/ObserverHudSuite.js";
+import { mapObserverDashboardToPulseRows } from "../hud/world_feed_coalescer.js";
 import {
   dispatchWindowCommand,
   formatUserCommandError,
@@ -167,6 +168,16 @@ export interface ObserverSideChromeProps {
   readonly onOpenWindow: (kind: string, subject?: string, section?: string) => void;
 }
 
+/** Projects `ObserverDashboardView` (`recent_pulse_entries` with legacy `recent_headlines` fallback) into `PulseFeedRow[]`. */
+export function buildObserverPulseFeedRows(
+  observerData: ObserverDashboardView | null,
+  fallbackDateLabel: string,
+  classifyHeadline: (line: string) => PulseFeedRow["category"],
+  locale?: string,
+): PulseFeedRow[] {
+  return mapObserverDashboardToPulseRows(observerData, fallbackDateLabel, classifyHeadline, locale);
+}
+
 /** Routes a World Pulse feed row to its referenced entity window or category fallback (`W21-07-14`). */
 export function routePulseFeedRow(
   row: PulseFeedRow,
@@ -178,13 +189,15 @@ export function routePulseFeedRow(
     onOpenWindow("character", id, "Character");
     return;
   }
-  if (row.targetKind === "sect" && id.length > 0) {
-    onOpenWindow("sect", id, "Sect");
+  const sectTarget = id.length > 0 ? id : (row.sectId?.trim() ?? "");
+  if (row.targetKind === "sect" && sectTarget.length > 0) {
+    onOpenWindow("sect", sectTarget, "Sect");
     return;
   }
-  if (row.targetKind === "places" && id.length > 0) {
-    if (onOpenOverlay !== undefined) onOpenOverlay("places_panel", id);
-    else onOpenWindow("places", id, "");
+  const placeTarget = id.length > 0 ? id : (row.placeId?.trim() ?? "");
+  if (row.targetKind === "places" && placeTarget.length > 0) {
+    if (onOpenOverlay !== undefined) onOpenOverlay("places_panel", placeTarget);
+    else onOpenWindow("places", placeTarget, "");
     return;
   }
   if (row.targetKind === "economy" || row.category === "economy") {

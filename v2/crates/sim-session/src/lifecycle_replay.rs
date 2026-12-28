@@ -2,9 +2,7 @@
 //! (`RC17-5B-04`, `IC-W17-M3-INT-01`; mirrors `game_session.gd:17993-18148`).
 
 use serde_json::Value;
-use sim_api::{
-    FightPlaybackView, FighterLookDto, LogRowDto, MissedCastDto, Reply, U64Str, WireError,
-};
+use sim_api::{FightPlaybackView, LogRowDto, MissedCastDto, Reply, U64Str, WireError};
 use sim_combat::compiler::{LibraryData, compile_build_json, compile_sim_build_json};
 use sim_combat::engine::run_fight;
 use sim_combat::types::{Constants, FightOptions, LogKind, Profile, Setup, SideEnd};
@@ -13,10 +11,10 @@ use sim_data::{DataVal, GameData, PersonRecord, PersonTechRecord};
 use sim_state::WorldDb;
 
 use crate::SimHost;
+use crate::views::fight::build_fighter_look_with_context;
 use crate::views::fight::fight_compile::{
     CompileGraphs, compile_person_profile_with_env, get_or_compile_combat_env_arc,
 };
-use crate::views::{primary_element, resolve_portrait_path_with_data};
 
 fn find_descriptor(db: &WorldDb, clean_id: &str) -> Option<Value> {
     let obs = db.world.w_observer_state.as_ref()?;
@@ -216,36 +214,6 @@ fn sfx_for_kind(kind: LogKind) -> Option<&'static str> {
     }
 }
 
-fn fighter_look(
-    side: &str,
-    p: &PersonRecord,
-    end: &SideEnd,
-    db: &WorldDb,
-    gd: &GameData,
-) -> FighterLookDto {
-    FighterLookDto {
-        side: side.to_owned(),
-        person_id: (!p.id.is_empty()).then(|| p.id.clone()),
-        name: if p.name.is_empty() {
-            p.id.clone()
-        } else {
-            p.name.clone()
-        },
-        realm_index: p.realm_index as i32,
-        portrait_path: resolve_portrait_path_with_data(p, db, Some(gd)),
-        element: primary_element(p),
-        hp_max: end.hp_max,
-        qi_max: end.qi_max,
-        hp_end: end.hp,
-        qi_end: end.qi,
-        dealt: end.dealt,
-        healed: end.healed,
-        ward_paid: end.ward_paid,
-        down: end.down,
-        fled: end.fled,
-    }
-}
-
 fn collect_missed(side: &str, end: &SideEnd) -> Vec<MissedCastDto> {
     end.art_misses
         .iter()
@@ -433,14 +401,36 @@ pub(super) fn reconstruct_spectator_replay(host: &SimHost, replay_id: &str) -> R
     let mut bd_b = Breakdown::new("fight.side_b.dealt");
     bd_b.base("dealt", res.b_end.dealt);
 
+    let trib_boss_id = desc
+        .get("tribulation_boss_id")
+        .or_else(|| desc.get("boss_id"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| s.starts_with("tk_"))
+        .or_else(|| b_id.starts_with("tk_").then_some(b_id));
+
     Reply::FightPlayback(FightPlaybackView {
         fight_id: desc_rid,
         seed: U64Str::from_u64(chosen_seed),
         win_code: res.win_code().to_owned(),
         ending: res.ending,
         duration_ms: res.t_ms as i32,
-        side_a: fighter_look("A", &rec_a, &res.a_end, &host.db, gd),
-        side_b: fighter_look("B", &rec_b, &res.b_end, &host.db, gd),
+        side_a: Box::new(build_fighter_look_with_context(
+            "A",
+            &rec_a,
+            &res.a_end,
+            &host.db,
+            Some(gd),
+            None,
+        )),
+        side_b: Box::new(build_fighter_look_with_context(
+            "B",
+            &rec_b,
+            &res.b_end,
+            &host.db,
+            Some(gd),
+            trib_boss_id,
+        )),
         log_rows,
         autopsy: vec![bd_a, bd_b],
         missed_casts,

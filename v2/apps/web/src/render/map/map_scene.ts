@@ -83,7 +83,7 @@ export class MapScene implements ManagedScene {
   private borderKinds: readonly BorderKind[] = []; private borderRegions: ReadonlyMap<number, number> = new Map();
   private lastEffectiveProvs: readonly MapProvinceCell[] = [];
   private labelAnchors: readonly LabelAnchor[] = []; private seatTiles: readonly (readonly [number, number])[] = [];
-  private lastLabelKey = ""; private userMovedCamera = false; private cameraInitialized = false;
+  private lastLabelKey = ""; private repulsedTravelerTiles: readonly (readonly [number, number])[] = []; private userMovedCamera = false; private cameraInitialized = false;
   private restoringContext = false; private snapshot: MapSnapshotView | null = null;
   private playerPortraitUrl: string | null = null; private locale: string | null = null;
   private reducedMotion = false; private colorblind = false;
@@ -265,7 +265,7 @@ export class MapScene implements ManagedScene {
     if (bu !== undefined) bu.value = visible ? 1 : 0;
     this.callbacks.onRenderNeeded?.();
   }
-  setTravelersVisible(visible: boolean): void { this.travelersVisible = visible; this.markers?.setTravelersVisible(visible); this.callbacks.onRenderNeeded?.(); }
+  setTravelersVisible(visible: boolean): void { if (this.travelersVisible === visible) return; this.travelersVisible = visible; this.markers?.setTravelersVisible(visible); this.emitLabelsIfChanged(); this.callbacks.onRenderNeeded?.(); }
   setPlayerPortraitUrl(url: string | null): void { this.playerPortraitUrl = url; this.markers?.setPlayerPortraitUrl(url); this.callbacks.onRenderNeeded?.(); }
   /** v1 parity (`P1-9`): toggles permanent labels for `village` and `mine` only; never clears sect/major labels. */
   setAllNames(on: boolean): void {
@@ -363,7 +363,7 @@ export class MapScene implements ManagedScene {
     const hadKeys = this.pressedKeys.size > 0; this.pressedKeys.clear();
     if (hadKeys) this.callbacks.onLoopDemandChanged?.();
     if (!this.restoringContext) {
-      this.hoverProvId = 0; this.hasHover = false; this.lastLabelKey = "";
+      this.hoverProvId = 0; this.hasHover = false; this.lastLabelKey = ""; this.repulsedTravelerTiles = [];
       this.callbacks.onProvinceHover?.(null); this.callbacks.onLabelsUpdate?.([]);
     }
     this.progressive?.clear();
@@ -527,12 +527,12 @@ export class MapScene implements ManagedScene {
     }
     this.refreshSymbols();
     this.alive?.syncWorldState(places, this.snapshot?.player_tile ?? null, this.snapshot?.season ?? 0);
-    this.markers?.updateTravelers(this.snapshot?.travelers ?? []);
+    this.markers?.updateTravelers(this.snapshot?.travelers ?? [], this.repulsedTravelerTiles);
     this.markers?.updateBeacons(this.snapshot?.player_tile ?? null, this.snapshot?.abode_tile ?? null);
   }
 
   private pickState() {
-    return { cameraCtrl: this.cameraCtrl, staticData: this.staticData, snapshot: this.snapshot, allNames: this.allNames, travelersVisible: this.travelersVisible };
+    return { cameraCtrl: this.cameraCtrl, staticData: this.staticData, snapshot: this.snapshot, allNames: this.allNames, travelersVisible: this.travelersVisible, repulsedTravelerTiles: this.repulsedTravelerTiles };
   }
   private emitContextMenuAt(screenX: number, screenY: number, clientX: number, clientY: number): void {
     if (this.disposed) return;
@@ -583,14 +583,14 @@ export class MapScene implements ManagedScene {
   }
 
   private emitLabelsIfChanged(): void {
-    if (this.callbacks.onLabelsUpdate === undefined) return;
     const res = computeSceneLabelsWithObstacles({
       anchors: this.labelAnchors, cameraCtrl: this.cameraCtrl, seatTiles: this.seatTiles,
       snapshot: this.snapshot, tradeHubs: this.tradeRoutes?.getRegionalHubs() ?? [],
-      allNames: this.allNames, locale: this.effectiveLocale(), prevKey: this.lastLabelKey,
+      allNames: this.allNames, locale: this.effectiveLocale(), prevKey: this.lastLabelKey, travelersVisible: this.travelersVisible,
     });
     if (res === null) return;
-    this.lastLabelKey = res.key;
-    this.callbacks.onLabelsUpdate(res.labels);
+    this.lastLabelKey = res.key; this.repulsedTravelerTiles = res.repulsedTravelerTiles;
+    this.markers?.updateTravelers(this.snapshot?.travelers ?? [], this.repulsedTravelerTiles);
+    this.callbacks.onLabelsUpdate?.(res.labels);
   }
 }

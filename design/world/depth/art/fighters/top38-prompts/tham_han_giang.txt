@@ -1,0 +1,26 @@
+Paint a full-body 2D combat character sprite on a genuinely transparent background.
+
+REFERENCES:
+- Image 1 is the EXACT identity and clothing reference for Thẩm Hàn Giang: match his exact broad, barrel-chested, hearty weathered mature man's face, deeply tanned ruddy fisher's complexion, thick dark grey-streaked eyebrows, broad dark handlebar mustache and scruffy salt-and-pepper full beard, messy long dark grey-streaked hair tied in a high topknot secured by a silver snowflake-crested hair crown and horizontal pin, dark charcoal-brown shaggy seal-fur pelt mantle draped thickly across his broad shoulders, crisp snow-white inner crossed robe with silver snowflake embroidery on the collar, luminous cerulean ice-blue silk outer robe and wide sleeves decorated with delicate silver snowflakes, pale sky-blue wide sash tied with a round pale white carved jade disc pendant, large weathered dark bronze-brown wine gourd with a dark braided wrist cord, and heavy dark iron-steel curved broad saber/dao with ornate dark dragon-pommel hilt.
+- Image 2 is ONLY a reference for full-body figure scale, camera height and distance, luminous front lighting brightness, and painterly semi-realistic xianxia oil-painting brushwork. Do NOT copy Image 2's pose, gender, slender build, red colors, boots, or thin jian sword.
+
+POSE & ACTION (unique to this character):
+- Broad, heavy-shouldered, joyful coast elder standing in a wide, solidly planted, buoyant martial-fisher stance facing RIGHT in 3/4 view.
+- Feet planted wide and sturdy in dark weathered leather-and-iron frost-coast boots wrapped with pale grey fur trim at the cuffs.
+- His right (forward) arm extends boldly forward-right gripping the drawn Ice-Hole Blade — a heavy, broad, slightly curved cold blue-steel frost saber/dao with ornate dark iron guard and carved pommel — held diagonally upward and outward to the right in an open, jovial, commanding guard (clean bare steel blade with bright cold metallic glint, NO frost fog or painted VFX).
+- His left (rear) arm bends cheerfully up at shoulder/chest height holding the large weathered dark brown wine gourd angled slightly backward-left at his shoulder, braided cord around his thick weathered fisher's wrist.
+- Big open-hearted confident laughing grin showing teeth beneath his salt-and-pepper mustache — CRITICAL: keep BOTH warm bright eyes clearly OPEN and smiling (NO squeezed-shut laughing eyes, NO blinking!), gazing jovially forward-right.
+- Fur pelt mantle and wide cerulean-blue silk sleeves flare subtly with hearty wind-blown weight.
+
+PROPORTIONS & FRAMING:
+- Heroic stocky broad-shouldered adult male proportions (7 heads tall, noticeably broader and heftier than slender swordsmen), powerful thick fisher's forearms and hands, natural human anatomy, life-like combat scale (never miniature or cartoonish).
+- Entire figure from the tip of his silver snowflake crown and raised blade tip down to the soles of both boots, plus the wine gourd and outer sleeve/hem edges, fits completely inside the frame with generous transparent margin on all four sides.
+
+LIGHTING & CONTRAST:
+- Brightly front-lit with crisp luminous frontal lighting matching Image 2's clarity; his warm tanned laughing face and snow-white robe are bright focal points.
+- Crisp bright snow-white inner robe, vivid cerulean ice-blue outer silk with bright silver snowflake embroidery, luminous pale sky-blue sash and white jade disc, bright steel edge highlight along the broad curved dao, and crisp light edge highlights along his dark fur collar ensure strong pop against a very dark combat backdrop.
+
+STYLE & STRICT EXCLUSIONS:
+- Semi-realistic luminous xianxia digital oil painting with crisp painterly brushwork and rich wool/fur/silk/steel texture matching Image 1 and Image 2.
+- Solid physical materials only. Genuinely transparent alpha background.
+- NO ground, NO floor, NO table, NO cast shadow, NO wine cups, NO splashing liquid drops, NO icy mist, NO swirling water VFX, NO background hall or seated people, NO text, NO borders.

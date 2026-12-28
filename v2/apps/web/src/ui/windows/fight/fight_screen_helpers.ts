@@ -6,10 +6,21 @@
  */
 
 import type { CSSProperties } from "react";
-import type { FightPlaybackView } from "@ttd/bridge-types";
+import type { FightPlaybackView, FighterLookDto, FormationBoardView } from "@ttd/bridge-types";
 import { isCritRow, postMitigationDamage } from "../../../audio/combat_row_state.js";
+import type { FightScene, FightWindowControls } from "../../../render/fight/fight_scene.js";
+import type { FighterLook } from "../../../render/fight/fighter_visual.js";
+import type { FighterStyleSetting } from "../../../render/fight/living/fighter_registry.js";
+import type {
+  FormationDiagramData,
+  FormationLinkDef,
+  FormationNodeDef,
+} from "../../../render/fight/living/formation_ring_fx.js";
+import type { LivingSideModes } from "../../../render/fight/living/living_stage_controller.js";
+import { normalizeAssetPortraitUrl, resolveFighterPortraitCandidates } from "../../../render/fight/portrait_resolver.js";
 import type { WebGLHost } from "../../../render/webgl_host.js";
-import type { FightFrameState } from "../../../render/fight/vfx_timeline.js";
+import { isTribulationPlayback, type FightFrameState } from "../../../render/fight/vfx_timeline.js";
+import { normalizeFighterStyleValue } from "../../settings/settings_helpers.js";
 
 export const FIGHT_ROOT_STYLE: CSSProperties = {
   position: "absolute", inset: 0, zIndex: 1, display: "flex", flexDirection: "column",
@@ -218,4 +229,134 @@ export function formatFightLogEntryText(
     return left.toLowerCase() === "down" ? right : left;
   }
   return `${left} · ${right}`;
+}
+
+/** Extended Playwright/verification controls attached to `window.__ttdFightControls` without editing `render/`. */
+export interface ExtendedFightWindowControls extends FightWindowControls {
+  getSideModes: () => LivingSideModes;
+  setFighterStyle: (style: FighterStyleSetting) => void;
+  getFighterStyle: () => FighterStyleSetting;
+}
+
+/** Attaches living-fighter inspection & live-style controls onto `window.__ttdFightControls`. */
+export function attachExtendedFightControls(
+  baseDetach: () => void,
+  scene: FightScene,
+): () => void {
+  if (typeof window !== "undefined" && window.__ttdFightControls !== undefined) {
+    const ext = window.__ttdFightControls as ExtendedFightWindowControls;
+    ext.getSideModes = () => scene.getSideModes();
+    ext.setFighterStyle = (style: FighterStyleSetting) => scene.setFighterStyle(style);
+    ext.getFighterStyle = () => scene.getFighterStyle();
+  }
+  return baseDetach;
+}
+
+/** Returns true ONLY when the header small square portrait should render (living/boss side with valid URL). */
+export function shouldShowSmallPortrait(
+  isLiving: boolean | undefined,
+  portraitUrl: string | null | undefined,
+): boolean {
+  return isLiving === true && typeof portraitUrl === "string" && portraitUrl.trim().length > 0;
+}
+
+/** Resolves a normalized header portrait URL from a fighter DTO (`null` when absent). */
+export function resolveSideHeaderPortraitUrl(
+  dto: FighterLookDto | null | undefined,
+): string | null {
+  return normalizeAssetPortraitUrl(dto?.portrait_path ?? null);
+}
+
+/** Resolves living header portrait URLs for both sides, falling back to `portrait_resolver.ts`. */
+export async function resolvePlaybackHeaderPortraits(
+  playback: FightPlaybackView,
+): Promise<{ readonly A: string | null; readonly B: string | null }> {
+  const directA = resolveSideHeaderPortraitUrl(playback.side_a);
+  const directB = resolveSideHeaderPortraitUrl(playback.side_b);
+  if (directA !== null && directB !== null) return { A: directA, B: directB };
+  const isTrib = isTribulationPlayback(playback);
+  const lookA = enrichFighterLookFromDto(playback.side_a, "A", false);
+  const lookB = enrichFighterLookFromDto(playback.side_b, "B", isTrib);
+  const [a, b] = await Promise.all([
+    directA !== null ? Promise.resolve(directA) : resolveFighterPortraitCandidates(lookA).then((c) => c[0] ?? null),
+    directB !== null ? Promise.resolve(directB) : resolveFighterPortraitCandidates(lookB).then((c) => c[0] ?? null),
+  ]);
+  return { A: a, B: b };
+}
+
+/** Normalizes any raw `fighter_style` setting token (`"painted"` / `"style_c"` -> `"style_c"`, `"chibi"` -> `"chibi"`). */
+export function normalizeFightStyleSetting(raw: unknown): FighterStyleSetting | null {
+  return normalizeFighterStyleValue(raw);
+}
+
+/** Builds an enriched renderer `FighterLook` forwarding all 11 additive `FighterLookDto` fields. */
+export function enrichFighterLookFromDto(
+  dto: FighterLookDto,
+  side: "A" | "B",
+  isTrib = false,
+  phase: 1 | 2 = 1,
+): FighterLook {
+  const isTribSide = side === "B" && (isTrib || dto.is_tribulation === true);
+  const isBeast = dto.is_beast === true;
+  return {
+    side,
+    name: dto.name,
+    realmIndex: dto.realm_index,
+    element: dto.element,
+    portraitPath: dto.portrait_path,
+    entityId: dto.person_id,
+    kind: isTribSide ? "tribulation" : isBeast ? "beast" : undefined,
+    phase: isTribSide ? phase : undefined,
+    castKey: dto.cast_key ?? null,
+    gender: dto.gender ?? null,
+    isBeast: dto.is_beast ?? undefined,
+    species: dto.species ?? null,
+    bossId: dto.boss_id ?? null,
+    isTribulation: dto.is_tribulation ?? isTribSide,
+    isPlayer: dto.is_player ?? undefined,
+    fighterPreset: dto.fighter_preset ?? null,
+    weaponType: dto.weapon_type ?? null,
+    rootElements: dto.root_elements ?? undefined,
+    wardStyleHint: dto.ward_style_hint ?? null,
+  };
+}
+
+/** Converts a live `FormationBoardView` into `FormationRingFx`'s `FormationDiagramData`. */
+export function buildFormationDiagramData(
+  board: FormationBoardView | null | undefined,
+): FormationDiagramData {
+  if (board === null || board === undefined || board.slots.length === 0) {
+    return {};
+  }
+  const n = board.slots.length;
+  const nodes: FormationNodeDef[] = [];
+  const links: FormationLinkDef[] = [];
+  for (let i = 0; i < n; i += 1) {
+    const slot = board.slots[i]!;
+    const ang = -Math.PI * 0.5 + (i / Math.max(1, n)) * Math.PI * 2;
+    const pol =
+      slot.polarity === "plus" || slot.polarity === "+"
+        ? "+"
+        : slot.polarity === "minus" || slot.polarity === "-"
+          ? "-"
+          : slot.polarity === "cond" || slot.polarity === "?"
+            ? "?"
+            : slot.polarity;
+    const artId = slot.art_id !== null && slot.art_id.trim().length > 0 ? slot.art_id.trim() : undefined;
+    nodes.push({
+      n: slot.slot_index + 1,
+      pos: [Number((Math.cos(ang) * 0.72).toFixed(3)), Number((Math.sin(ang) * 0.72).toFixed(3))],
+      polarity: pol,
+      open: true,
+      slot: slot.slot_index,
+      slotIndex: slot.slot_index,
+      ...(artId !== undefined ? { artId } : {}),
+    });
+    for (const target of slot.feeds_to) {
+      if (target >= 0 && target < n && target !== slot.slot_index) {
+        links.push({ a: slot.slot_index + 1, b: target + 1 });
+      }
+    }
+  }
+  return { nodes, links };
 }

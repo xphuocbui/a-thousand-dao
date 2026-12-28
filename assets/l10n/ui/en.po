@@ -26355,3 +26355,57 @@ msgstr "Carrying Capacity"
 
 msgid "province.infra"
 msgstr "Infrastructure"
+
+msgid "ui.settings.fighter_style"
+msgstr "Fighter style"
+
+msgid "ui.settings.fighter_style.painted"
+msgstr "Painted"
+
+msgid "ui.settings.fighter_style.chibi"
+msgstr "Chibi"
+
+msgid "ui.settings.fighter_style_tip"
+msgstr "Painted matches character portraits; Chibi uses compact RPG sprites. One style is shown on screen at a time; characters without fighter art keep their portrait frame."
+
+msgid "ui.menu.fighter_preset.header"
+msgstr "Fighter appearance"
+
+msgid "ui.menu.fighter_preset.tip"
+msgstr "Choose your cultivator's combat appearance and starting portrait. Auto-matches your Origin and Gender until you pick a custom look."
+
+msgid "ui.menu.fighter_preset.tan_tu_m"
+msgstr "Rogue · Male"
+
+msgid "ui.menu.fighter_preset.tan_tu_f"
+msgstr "Rogue · Female"
+
+msgid "ui.menu.fighter_preset.tong_mon_m"
+msgstr "Sect · Male"
+
+msgid "ui.menu.fighter_preset.tong_mon_f"
+msgstr "Sect · Female"
+
+msgid "ui.menu.fighter_preset.gia_toc_m"
+msgstr "Clan · Male"
+
+msgid "ui.menu.fighter_preset.gia_toc_f"
+msgstr "Clan · Female"
+
+msgid "ui.menu.fighter_preset.short.tan_tu_m"
+msgstr "Rogue (M)"
+
+msgid "ui.menu.fighter_preset.short.tan_tu_f"
+msgstr "Rogue (F)"
+
+msgid "ui.menu.fighter_preset.short.tong_mon_m"
+msgstr "Sect (M)"
+
+msgid "ui.menu.fighter_preset.short.tong_mon_f"
+msgstr "Sect (F)"
+
+msgid "ui.menu.fighter_preset.short.gia_toc_m"
+msgstr "Clan (M)"
+
+msgid "ui.menu.fighter_preset.short.gia_toc_f"
+msgstr "Clan (F)"

@@ -28,15 +28,17 @@ pub use command::{Command, TurnVerb};
 pub use frontend_block::{
     AutoPauseConfig, FocusBaselineDto, FrontendBlock, OutlinerPinDto, TravelerFilter, TravelerScope,
 };
-pub use settings::{SettingsPatch, SettingsView};
+pub use settings::{SettingsPatch, SettingsView, normalize_fighter_style};
 pub use view::{
     MapPlacePin, MapProvinceCell, MapSnapshotView, MapTravelerCluster, OutlinerEntry,
     ProvinceListView, ProvinceRow, Reply, TooltipView, ViewReq, WireError, WireRequest,
     WorldSummaryView,
 };
 pub use view_character::{
-    CharacterTieSummaryDto, CharacterView, CongPhapSlotDto, EquipSlotDto, FormationSummaryDto,
-    InventoryView, ItemCardDto, PlainArtEntryDto, SetBonusDto, StatSheetRowDto, TraitRowDto,
+    BuildPreflightDto, CharacterTieSummaryDto, CharacterView, CongPhapSlotDto, EquipSlotDto,
+    FormationSummaryDto, InventoryView, ItemCardDto, PlainArtEntryDto, PreflightRootLockDto,
+    PreflightScopedMatchDto, PreflightStanceClashDto, PreflightStrippedArtDto, SetBonusDto,
+    StatSheetRowDto, TraitRowDto,
 };
 pub use view_craft_abode::{
     AbodeDetailView, AbodePlotDto, AbodeWorkDto, AuctionDetailView, AuctionLotDto,
@@ -63,8 +65,8 @@ pub use view_lifecycle::{
 pub use view_observer_god::{
     CharacterFinderRowDto, CharacterFinderView, EraTimelineEntryDto, GodModeStateView,
     GreatPowerLegendDto, LegendPersonDto, LegendRelicDto, LegendWarDto, ObserverDashboardView,
-    ObserverPauseEventDto, ObserverWatchEntryDto, ObserverWatchlistItemDto, StorySeedDto,
-    WorldLegendsView,
+    ObserverPauseEventDto, ObserverPulseEntryDto, ObserverWatchEntryDto, ObserverWatchlistItemDto,
+    StorySeedDto, WorldLegendsView,
 };
 pub use view_story::{
     NewsView, QuestBoardSlotDto, QuestSummaryDto, QuestsView, RelationshipsView, TieRowDto,
@@ -132,6 +134,11 @@ pub fn export_all_bindings_with(cfg: &ts_rs::Config) -> Result<(), ts_rs::Export
     CharacterTieSummaryDto::export_all(cfg)?;
     FormationSummaryDto::export_all(cfg)?;
     PlainArtEntryDto::export_all(cfg)?;
+    PreflightStrippedArtDto::export_all(cfg)?;
+    PreflightRootLockDto::export_all(cfg)?;
+    PreflightScopedMatchDto::export_all(cfg)?;
+    PreflightStanceClashDto::export_all(cfg)?;
+    BuildPreflightDto::export_all(cfg)?;
     CharacterView::export_all(cfg)?;
     ItemCardDto::export_all(cfg)?;
     SetBonusDto::export_all(cfg)?;
@@ -239,6 +246,7 @@ pub fn export_all_bindings_with(cfg: &ts_rs::Config) -> Result<(), ts_rs::Export
     ObserverWatchEntryDto::export_all(cfg)?;
     ObserverWatchlistItemDto::export_all(cfg)?;
     ObserverPauseEventDto::export_all(cfg)?;
+    ObserverPulseEntryDto::export_all(cfg)?;
     ObserverDashboardView::export_all(cfg)?;
     StorySeedDto::export_all(cfg)?;
     GodModeStateView::export_all(cfg)?;

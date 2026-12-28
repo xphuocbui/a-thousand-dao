@@ -1,0 +1,26 @@
+Paint a full-body 2D combat character sprite on a genuinely transparent background.
+
+REFERENCES:
+- Image 1 is the EXACT identity and clothing reference for Phương Trực Ngôn: match her exact dignified, composed mature woman's face, firm calm mouth, warm incorruptible dark brown eyes, fine graceful age lines, sleek dark hair swept neatly up with ONE unmistakable silver-white streak above her left temple, tall sculpted black-and-antique-gold judicial cap/crown engraved with mountain peaks and pierced horizontally by a straight bronze-gold hairpin, iconic tall rigid flaring high collar in black silk lined and edged in antique gold, dark charcoal-black layered Bridge Court judicial robes richly brocaded with antique-gold mountain motifs and scroll patterns, antique-gold embroidered inner lapel vest, crisp bright ivory-white innermost crossed collar, small gleaming seven-point gold star clasp at the throat, large translucent pale celadon-white carved jade pendant suspended across her sternum, engraved dark-and-gold wide judicial belt, the compact heavy rounded dark polished obsidian-iron stone Weight of the Heavenly Balance, and the rolled aged cream-parchment judgement scroll bound with a thin cord.
+- Image 2 is ONLY a reference for full-body figure scale, camera height and distance, luminous front lighting brightness, and painterly semi-realistic xianxia oil-painting brushwork. Do NOT copy Image 2's pose, youthful smile, billowing white/red dress, long flowing hair, or sword.
+
+POSE & ACTION (unique to this character):
+- Small, square-shouldered, unbending chief judge standing in an utterly upright, rock-steady, incorruptible courtroom stance facing RIGHT in slight 3/4 view.
+- Feet planted evenly and firmly in neat dark black-and-gold-trimmed judicial court boots/shoes visible cleanly below her structured floor-skimming robe hem.
+- Her right (forward) arm extends deliberately straight forward-right at lower-chest/waist height, palm cradling and firmly bearing the compact heavy dark polished obsidian-iron Weight of the Heavenly Balance (a solid weighty carved stone balance-weight etched faintly with matte gold linework — NO floating star dots, NO glowing gold arcs, NO magic circles!).
+- Her left arm hangs composed and resolute slightly back at her waist/hip, fingers firmly gripping a tightly rolled cream-parchment judgement scroll bound with a thin muted cord.
+- Square-shouldered calm unblinking authority facing right; head level and poised, quiet unflinching expression, BOTH piercing warm-brown eyes wide open and clearly visible, no blinking.
+- Structured heavy brocade robe folds fall cleanly and majestically with subtle composed poise, NOT wild swirling ribbons.
+
+PROPORTIONS & FRAMING:
+- Petite square-shouldered mature adult female proportions (about 7 heads tall), stately composed silhouette, natural human anatomy, life-like combat scale (never chibi, miniature, or doll-like).
+- Entire figure from the top peak of her black-and-gold judicial crown down to the soles of both court boots, plus her forward hand holding the stone weight and wide sleeve edges, fits completely inside the frame with generous transparent margin on all four sides.
+
+LIGHTING & CONTRAST:
+- Brightly front-lit with crisp luminous warm frontal illumination matching Image 2's clarity; her calm dignified face is the lightest element.
+- Because her outer robe is dark charcoal-black, emphasize rich luminous antique-gold mountain brocade patterns, crisp gleaming gold collar edging and cuffs, bright antique-gold inner vest, crisp bright ivory-white inner collar, radiant translucent pale celadon jade pendant, cream-white parchment scroll, and subtle crisp warm specular edge lighting along the dark black robe outer silhouette so she stands out unmistakably against a very dark combat backdrop.
+
+STYLE & STRICT EXCLUSIONS:
+- Semi-realistic luminous xianxia digital oil painting with crisp painterly brushwork and rich brocade/gold-embroidery/jade/stone/parchment texture matching Image 1 and Image 2.
+- Solid physical materials only. Genuinely transparent alpha background.
+- NO ground, NO courtroom desk, NO wooden stand, NO stone pillars, NO spectators, NO cast shadow, NO floating gold constellation dots, NO glowing light arcs, NO magic aura VFX, NO scenery, NO text, NO borders.

@@ -675,6 +675,8 @@ fn rc14_5b_32_33_custom_preset_and_decode_ttd2_strict_validation() -> TestRes {
             birth_mode: None,
             tribulation_enabled: None,
             gender: None,
+            fighter_preset: None,
+            portrait_key: None,
         },
     )?;
     assert!(

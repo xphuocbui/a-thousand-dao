@@ -270,6 +270,11 @@ pub fn build_character_detail_with_graphs(
     qualified_variant_elems.dedup();
     let sex = person.gender.clone();
     let portrait_path = super::resolve_portrait_path_with_data(person, db, game_data);
+    let preflight = game_data
+        .and_then(|d| {
+            super::character_preflight::build_character_preflight(person, d, Some(db), Some(&sheet))
+        })
+        .map(Box::new);
 
     Some(CharacterView {
         person_id: person.id.clone(),
@@ -306,6 +311,7 @@ pub fn build_character_detail_with_graphs(
         qualified_variant_elems,
         sex,
         portrait_path,
+        preflight,
     })
 }
 

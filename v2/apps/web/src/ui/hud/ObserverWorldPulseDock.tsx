@@ -11,8 +11,14 @@ import { useState, type CSSProperties } from "react";
 import { PSEUDO_LOCALE, pseudoTransform } from "../../l10n/index.js";
 import { FILIGREE_RULE_STYLE } from "../components/panel_styles.js";
 import { arePulseRowsOverlapping, partitionPulseFeed } from "../overlays/hud_overlays_helpers.js";
+import {
+  coalesceFallCascadeRows,
+  formatPulseEntryDateLabel,
+  type PulseFeedRow,
+} from "./world_feed_coalescer.js";
 
 export { arePulseRowsOverlapping, partitionPulseFeed };
+export type { PulseFeedRow };
 
 function obsText(locale: string, en: string, vi: string, zh: string): string {
   if (locale === PSEUDO_LOCALE) return pseudoTransform(en);
@@ -45,14 +51,45 @@ const BTN_ACTIVE_STYLE: CSSProperties = {
   color: "var(--ttd-gold-tab)",
 };
 
-export interface PulseFeedRow {
-  readonly id: string;
-  readonly category: "wars" | "dramas" | "economy" | "cast" | "divine";
-  readonly headline: string;
-  readonly dateLabel: string;
-  readonly targetKind?: "character" | "sect" | "places" | "economy" | "world_legends" | undefined;
-  readonly targetId?: string | undefined;
-  readonly placeId?: string | undefined;
+function resolveRowDateLabel(row: PulseFeedRow, locale: string): string {
+  if (row.dateLabel.trim().length > 0) return row.dateLabel;
+  if (typeof row.year === "number" && Number.isFinite(row.year)) {
+    return formatPulseEntryDateLabel(row.year, row.season ?? 0, locale);
+  }
+  return "";
+}
+
+function renderRippleBadge(rippleCount: number, locale: string) {
+  if (rippleCount <= 0) return null;
+  const label = obsText(
+    locale,
+    `+${rippleCount} related fall ${rippleCount === 1 ? "ripple" : "ripples"}`,
+    `+${rippleCount} dư chấn diệt vong liên quan`,
+    `+${rippleCount} 条相关覆灭余波`,
+  );
+  return (
+    <span
+      data-testid="pulse-ripple-badge"
+      title={label}
+      aria-label={label}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        padding: "0 5px",
+        height: 16,
+        borderRadius: 999,
+        backgroundColor: "var(--ttd-lacquer-elevated)",
+        border: "1px solid var(--ttd-brass-bright)",
+        color: "var(--ttd-gold-tab)",
+        fontSize: "var(--ttd-text-xs)",
+        fontWeight: 700,
+        fontVariantNumeric: "tabular-nums",
+        flexShrink: 0,
+      }}
+    >
+      +{rippleCount}
+    </span>
+  );
 }
 
 export interface ObserverWorldPulseDockProps {
@@ -118,7 +155,7 @@ export function ObserverWorldPulseDock({
     );
   }
 
-  const { stories, rows } = partitionPulseFeed(feed, filter);
+  const { stories, rows } = partitionPulseFeed(coalesceFallCascadeRows(feed), filter);
 
   return (
     <aside
@@ -252,6 +289,7 @@ export function ObserverWorldPulseDock({
               }}
             >
               <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>{st.headline}</span>
+              {renderRippleBadge(st.rippleCount ?? 0, locale)}
               <div style={{ display: "inline-flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
                 {st.placeId !== undefined && st.placeId.length > 0 && onLocatePlace !== undefined && (
                   <button
@@ -345,7 +383,10 @@ export function ObserverWorldPulseDock({
             >
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 600, lineHeight: 1.25 }}>{row.headline}</div>
-                <div style={{ fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>{row.dateLabel}</div>
+                <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "var(--ttd-text-xs)", color: "var(--ttd-bone-muted)" }}>
+                  <span>{resolveRowDateLabel(row, locale)}</span>
+                  {renderRippleBadge(row.rippleCount ?? 0, locale)}
+                </div>
               </div>
               <div style={{ display: "inline-flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
                 {row.placeId !== undefined && row.placeId.length > 0 && onLocatePlace !== undefined && (

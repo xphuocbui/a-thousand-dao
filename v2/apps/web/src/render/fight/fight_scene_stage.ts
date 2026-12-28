@@ -22,6 +22,10 @@ export interface StageShaderInputs {
   readonly ensureTex: (url: string | null) => THREE.Texture | null;
   readonly aspectOf: (url: string | null) => number;
   readonly sizeOf: (url: string | null) => readonly [number, number] | undefined;
+  readonly suppressWardA?: boolean | undefined;
+  readonly suppressWardB?: boolean | undefined;
+  readonly suppressAuraA?: boolean | undefined;
+  readonly suppressAuraB?: boolean | undefined;
 }
 
 function ensureF(mat: THREE.ShaderMaterial | undefined, name: string, v: number): void {
@@ -69,10 +73,12 @@ export function applyStageAndForegroundShaders(s: StageShaderInputs): void {
   setV3(daoMat, "uCoreColor", f.daoArray.palette.core);
 
   for (const [key, base, aura, ward] of [["A", sideAPos, f.auraA, f.sideAWard], ["B", sideBPos, f.auraB, f.sideBWard]] as const) {
+    const suppressAura = key === "A" ? s.suppressAuraA === true : s.suppressAuraB === true;
+    const suppressWard = key === "A" ? s.suppressWardA === true : s.suppressWardB === true;
     const aMesh = bank.meshes.get(`aura${key}`);
     const aMat = bank.mats.get(`aura${key}`);
     if (aMesh !== undefined) {
-      aMesh.visible = aura.active;
+      aMesh.visible = aura.active && !suppressAura;
       aMesh.position.set(base.x, base.y, -0.25);
       aMesh.scale.set(2.85 * cardScale, 4.35 * cardScale, 1);
     }
@@ -88,7 +94,7 @@ export function applyStageAndForegroundShaders(s: StageShaderInputs): void {
     const wMesh = bank.meshes.get(`ward${key}`);
     const wMat = bank.mats.get(`ward${key}`);
     if (wMesh !== undefined) {
-      wMesh.visible = ward.active;
+      wMesh.visible = ward.active && !suppressWard;
       const facing = key === "A" ? 1 : -1;
       // v1 painter's order: Portrait (z=0.25..0.30, order 6..8) < Ward (z=0.32, order 9) < VfxStage (order 11+).
       // Offset inward toward center stage (±0.64 * PORTRAIT_CARD_W) & size taller than frame (4.55 > 4.12)

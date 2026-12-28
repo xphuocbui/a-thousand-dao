@@ -1,0 +1,31 @@
+Use the built-in image_gen tool exactly once, then stop. Do not run shell commands, do not write files, do not retry for polish.
+
+Full-body painted 2D combat-sprite character illustration of the EXACT woman from Image 1 (Dụ Tĩnh Lưu, Mistress of the River Hall of Tùng Đào Cung — patient, pragmatic keeper of dikes, river tolls, and still water).
+
+REFERENCE ROLES:
+- Image 1 is the EXACT identity, face, age, hair, silver-and-jade branch pin, cerulean-blue and misty-ivory robes, jade gourd waist tassel, and green-glass brass river lantern reference. Match her faithfully so portrait and full-body fighter are unmistakably the exact same woman.
+- Image 2 is ONLY for camera distance, figure scale in the frame, lighting brightness, crisp readable painterly brushwork, and clean dark-backdrop separation. NEVER copy Image 2's pose, gender, outfit, colors, red scarf, flowing ribbons, or sword.
+
+IDENTITY & OUTFIT (match Image 1 faithfully):
+- Slender, dignified mature East Asian woman with weathered gentle-firm features, fine lines around her calm watchful steady eyes, composed neutral-determined mouth.
+- Dark hair streaked with natural silver gathered into a soft loose bun with delicate stray wisps around her temples and nape, secured by the exact ornate silver-and-pale-jade branch hairpin and soft blue-grey silk ribbon ends from Image 1.
+- Flowing wide-sleeved cerulean-blue outer silk robe subtly embroidered with delicate muted-gold/silver wave and cloud patterns, slightly weathered with subtle dried earthy river-mud marks strictly near the very bottom edge of the hem (matching her lore — NOT messy or distracting).
+- Crisp pale misty-ivory crossover inner robe with muted sage-grey inner collar trim and pale sage-ivory inner sleeve linings so the silhouette shines brightly against a very dark backdrop.
+- Tied sage-green fabric waist sash featuring the exact hanging dark-jade double gourd and carved celadon jade disc with silk tassel hanging down center front.
+- Soft muted grey-ivory pleated lower skirt reaching down over practical dark-blue-grey cloth river-walking boots.
+
+WEAPON / PROP (match Image 1 faithfully — NO sprawling aura or water splashes):
+- Her signature Lamp of Still Water (Tĩnh Thủy Đăng): the exact vintage brass-and-green-glass river lantern with domed vented brass cap, brass wire bail handle, and protective base from Image 1. The glass panes show a warm, luminous self-contained emerald-green wick flame strictly INSIDE the glass lantern chamber (NO spilling green smoke, NO magic halo rings, NO water splashes swirling around her feet or hem!).
+
+POSE & SILHOUETTE (bespoke calm river-steward stance — NOT stiff, NOT Image 2's pose):
+- Serene, poised, unshakeable stance facing RIGHT in a three-quarter view.
+- Head angled three-quarter right, steady compassionate-yet-unyielding gaze looking straight right, BOTH eyes clearly visible and fully open (no blinking).
+- Light, balanced flowing posture on an invisible flat floor: rear foot angled delicately back, lead foot stepped forward right, torso poised upright and slightly angled forward as though reading the rise of an unseen flood-tide.
+- Her forward right hand reaches gently forward-right at chest height gripping the brass bail handle, holding the brass-and-green-glass river lantern out steadily ahead of her; her left (rear) hand is lowered gracefully beside her waist/hip with fingers poised gently in a calm water-array casting gesture. Her wide cerulean-blue silk sleeves, ivory skirts, and loose blue-grey hair ribbons sway smoothly backward as in a gentle river wind.
+- Adult heroic 7–7.5 head proportions, slender mature woman's build — NOT miniature, NOT chibi, NOT figurine.
+
+LIGHTING, FRAMING & TECHNICAL REQUIREMENTS:
+- Brightly front-lit from front-upper-right so her calm lined face, misty-ivory inner robes, bright cerulean-blue silk sleeves, jade gourd tassel, and brass lantern read crisply and luminously against a very dark backdrop; face is the lightest focal point.
+- Semi-realistic luminous xianxia digital oil painting matching Image 1's delicate painterly brushwork and serene palette.
+- Entire figure from top of silver hairpin and trailing rear silk sleeve/hem to the front edge of the lantern and front boot tip completely inside the frame with comfortable transparent margin on all four sides (nothing clipped).
+- Genuinely transparent alpha background ONLY: NO floor, NO ground plane, NO cast shadow, NO background scenery, NO water splashes, NO fog/mist, NO sprawling lantern glow halo, NO text, NO borders.

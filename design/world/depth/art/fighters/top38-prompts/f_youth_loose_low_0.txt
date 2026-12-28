@@ -1,0 +1,23 @@
+Full-body character game sprite painting of the exact young female wandering cultivator (Tan Tu) shown in Image 1, rendered in the exact semi-realistic luminous xianxia digital oil painting style of Image 1.
+
+IDENTITY & REFERENCE RULES:
+- Image 1 is who this character is: keep her exact face, youth age (19-20), bright alert hazel-brown eyes, soft natural brows, light natural skin with faint warmth across the cheeks, dark brown-black hair gathered into a slightly windswept high bun tied with a frayed muted slate-blue cloth ribbon with worn trailing ends, loose wispy locks framing her face and neck, weathered pale cream-linen inner cross-collar shirt, faded cool slate-grey coarse linen cross-collar travel robe with subtle frayed stitched edges, braided earthy dark-brown hemp pack-strap draped over her right shoulder diagonally across her chest with a small slate-blue cloth knot tie, and dark charcoal-indigo woven waist sash. She MUST be unmistakably the exact same young woman from Image 1.
+- Image 2 is a different finished fighter from the same game: match Image 2 ONLY for camera height and distance, figure height within the frame, bright front-lit value separation, sharp silhouette readability, and painterly brushwork quality. Do NOT copy Image 2's red color palette, upturned smiling chin, gourd, billowing ornate dress, flowing red ribbons, white heeled boots, or raised red-sword pose.
+
+POSE, SOUL & WEAPON:
+- A sharp-eyed early-realm (Luyen Khi) wandering rogue cultivator — independent, resilient, nimble, and alert on her first dangerous journeys (grounded humble dignity, NOT ornate god-tier regalia, NOT ragged).
+- Natural, anatomically sound agile full-body guard stance facing RIGHT in a slight three-quarter view. IMPORTANT ORIENTATION: mirror Image 1's head angle horizontally so her head, nose, chin, and gaze are turned firmly toward the RIGHT side of the frame, locking BOTH open hazel-brown eyes intently forward-right onto her opponent (she must NOT look back toward the left!). Fearless focused expression with slightly parted or firmly set natural lips, NO blinking.
+- Distinct nimble, compact footwork: back (left) foot coiled behind her with gentle knee bend, front (right) foot planted lightly forward ready to dart or pivot, torso leaning subtly forward in agile balance.
+- Her forward (right) hand holds a simple, practical short curved iron travel dagger/utility blade with a cord-wrapped hilt and clean matte steel blade, angled forward and slightly low at waist-to-mid-chest height in a keen defensive-offensive guard.
+- Her back (left) hand is raised gracefully near shoulder/collar height, holding a single plain aged yellow-ivory paper cultivation talisman bearing simple dark crimson ink brush strokes (dry paper only — NO glowing light, NO flames, NO painted sparks!) pinched neatly between two fingers.
+- Practical sleeve styling: slate-grey sleeves softly gathered back near her forearms with modest wrapped dark cloth wrist guards so her hands move cleanly.
+- Lower outfit continuation matching Image 1: layered practical split slate-grey linen travel skirt/coat with visible pale cream-linen inner lining for clean contrast, fitted dark charcoal-brown travel leggings, neat pale stone-grey ankle wraps, and sturdy laced worn brown leather travel boots.
+- Subtle breeze gently stirs her loose dark hair strands, frayed slate-blue hair ribbon ends, and split travel robe hems backward.
+
+TECHNICAL & LIGHTING GUARDRAILS:
+- Realistic life-like young adult proportions: 7 to 7.5 heads tall with natural slender athletic limbs (never miniature, squat, chibi, or figurine-like).
+- Crisp readable silhouette even when scaled down to 290 pixels tall.
+- Brightly front-lit with soft luminous daylight so her face is the lightest focal area; keep her pale cream-linen inner collar, inner skirt lining, yellow-ivory paper talisman, and brushed steel dagger blade clearly lit so the entire figure pops unmistakably against a very dark combat backdrop.
+- Anatomically correct hands (five fingers each), natural joints, and solidly balanced feet.
+- Entire figure — topknot, trailing hair ribbons, raised talisman hand, both boots, and full dagger tip — 100% inside the frame with generous clear empty margin on all four sides.
+- Genuinely transparent alpha background ONLY. NO ground, NO floor line, NO cast shadow, NO scenery, NO dark backdrop, NO smoke, NO painted magic VFX, NO glowing aura/flames/qi sparks, NO text, NO watermark.

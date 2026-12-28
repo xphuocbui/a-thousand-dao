@@ -1,0 +1,5835 @@
+{
+  "schema_version": 1,
+  "canonical_facing": "right",
+  "styles": {
+    "painted": {
+      "design_height": 290,
+      "tuned_height": 388,
+      "work_body_height": 980,
+      "dir": "res://assets/fighters/painted/"
+    },
+    "chibi": {
+      "design_height": 235,
+      "tuned_height": 300,
+      "work_body_height": 760,
+      "dir": "res://assets/fighters/chibi/"
+    }
+  },
+  "master_archetypes": {
+    "poised_swordsman": {
+      "master_key": "mac_tam_phong",
+      "master_name": "Mạc Tam Phong",
+      "label": "Poised Male Swordsman",
+      "weapon_kind": "sword"
+    },
+    "polearm_warrior": {
+      "master_key": "cao_thiet_nhai",
+      "master_name": "Cao Thiết Nhai",
+      "label": "Broad Halberd Warrior",
+      "weapon_kind": "polearm"
+    },
+    "silk_swordswoman": {
+      "master_key": "tieu_lac_anh",
+      "master_name": "Tiêu Lạc Anh",
+      "label": "Flowing Swordswoman",
+      "weapon_kind": "sword"
+    },
+    "elder_taoist": {
+      "master_key": "tong_toa_van",
+      "master_name": "Tống Tọa Vân",
+      "label": "Elder Taoist Master",
+      "weapon_kind": "whisk"
+    },
+    "elder_healer": {
+      "master_key": "mai_le_tuyen",
+      "master_name": "Mai Lễ Tuyền",
+      "label": "Warm Elder Healer",
+      "weapon_kind": "none"
+    },
+    "scholar_musician": {
+      "master_key": "bac_dich_thanh",
+      "master_name": "Bạc Địch Thanh",
+      "label": "Scholar Flute Cultivator",
+      "weapon_kind": "flute"
+    },
+    "talisman_priest": {
+      "master_key": "doan_ngoc_hanh",
+      "master_name": "Doãn Ngọc Hành",
+      "label": "Talisman Formation Priest",
+      "weapon_kind": "talisman"
+    },
+    "body_fist": {
+      "master_key": "hung_phan_vu",
+      "master_name": "Hùng Phần Vũ",
+      "label": "Bare-Hand Body Cultivator",
+      "weapon_kind": "none"
+    },
+    "shadow_cultivator": {
+      "master_key": "manh_da_vu",
+      "master_name": "Mạnh Dạ Vũ",
+      "label": "Dark Shadow Cultivator",
+      "weapon_kind": "sword"
+    },
+    "young_prodigy": {
+      "master_key": "han_truy_phong",
+      "master_name": "Hàn Truy Phong",
+      "label": "Young Agile Disciple",
+      "weapon_kind": "twin_blades"
+    }
+  },
+  "fighters": {
+    "lang_hong_tieu": {
+      "name": "Lăng Hồng Tiêu",
+      "archetype": "crimson_swordswoman_ref",
+      "is_master": true,
+      "source": "demo_approved",
+      "painted": {
+        "tex": "res://assets/fighters/painted/lang_hong_tieu.webp",
+        "sway_map": "res://assets/fighters/painted/lang_hong_tieu-map.png",
+        "outline_map": "res://assets/fighters/painted/lang_hong_tieu-out.png",
+        "w": 1216,
+        "h": 1520,
+        "m": 272,
+        "pic_w": 671,
+        "pic_h": 974,
+        "body_h": 974.0,
+        "has_weapon": true,
+        "stand": [
+          332.0,
+          960.0
+        ],
+        "body": [
+          360.0,
+          500.0
+        ],
+        "focus": [
+          524.0,
+          172.0,
+          664.0,
+          8.0
+        ],
+        "sockets": {
+          "core": [
+            400.0,
+            357.0
+          ],
+          "chest": [
+            368.0,
+            235.0
+          ],
+          "head": [
+            335.0,
+            92.0
+          ],
+          "neck": [
+            350.0,
+            175.0
+          ],
+          "hand": [
+            490.0,
+            218.0
+          ],
+          "weapon_base": [
+            490.0,
+            218.0
+          ],
+          "weapon_tip": [
+            666.0,
+            5.0
+          ],
+          "ground": [
+            332.0,
+            960.0
+          ],
+          "back": [
+            95.3,
+            186.3
+          ],
+          "above": [
+            335.0,
+            -122.3
+          ]
+        },
+        "weapon_piece": {
+          "open_tex": "res://assets/fighters/painted/lang_hong_tieu-open.webp",
+          "open_sway_map": "res://assets/fighters/painted/lang_hong_tieu-open-map.png",
+          "open_outline_map": "res://assets/fighters/painted/lang_hong_tieu-open-out.png",
+          "weapon_tex": "res://assets/fighters/painted/lang_hong_tieu-weapon.webp",
+          "weapon_held_tex": "res://assets/fighters/painted/lang_hong_tieu-weapon-held.webp",
+          "x": 411,
+          "y": -40,
+          "hilt": [
+            490,
+            218
+          ],
+          "tip": [
+            666,
+            5
+          ]
+        }
+      },
+      "chibi": {
+        "tex": "res://assets/fighters/chibi/lang_hong_tieu.webp",
+        "sway_map": "res://assets/fighters/chibi/lang_hong_tieu-map.png",
+        "outline_map": "res://assets/fighters/chibi/lang_hong_tieu-out.png",
+        "w": 1260,
+        "h": 1184,
+        "m": 212,
+        "pic_w": 835,
+        "pic_h": 758,
+        "body_h": 758.0,
+        "has_weapon": true,
+        "stand": [
+          400.0,
+          748.0
+        ],
+        "body": [
+          430.0,
+          400.0
+        ],
+        "focus": [
+          642.0,
+          300.0,
+          830.0,
+          97.0
+        ],
+        "sockets": {
+          "core": [
+            447.0,
+            415.0
+          ],
+          "chest": [
+            455.0,
+            350.0
+          ],
+          "head": [
+            470.0,
+            190.0
+          ],
+          "neck": [
+            458.0,
+            318.0
+          ],
+          "hand": [
+            612.0,
+            328.0
+          ],
+          "weapon_base": [
+            612.0,
+            328.0
+          ],
+          "weapon_tip": [
+            832.0,
+            95.0
+          ],
+          "ground": [
+            400.0,
+            748.0
+          ],
+          "back": [
+            242.8,
+            312.1
+          ],
+          "above": [
+            470.0,
+            23.2
+          ]
+        },
+        "weapon_piece": {
+          "open_tex": "res://assets/fighters/chibi/lang_hong_tieu-open.webp",
+          "open_sway_map": "res://assets/fighters/chibi/lang_hong_tieu-open-map.png",
+          "open_outline_map": "res://assets/fighters/chibi/lang_hong_tieu-open-out.png",
+          "weapon_tex": "res://assets/fighters/chibi/lang_hong_tieu-weapon.webp",
+          "weapon_held_tex": "res://assets/fighters/chibi/lang_hong_tieu-weapon-held.webp",
+          "x": 523,
+          "y": 39,
+          "hilt": [
+            612,
+            328
+          ],
+          "tip": [
+            832,
+            95
+          ]
+        }
+      }
+    },
+    "so_ngoc_ho": {
+      "name": "Sở Ngọc Hồ",
+      "archetype": "ice_silk_caster_ref",
+      "is_master": true,
+      "source": "demo_approved",
+      "painted": {
+        "tex": "res://assets/fighters/painted/so_ngoc_ho.webp",
+        "sway_map": "res://assets/fighters/painted/so_ngoc_ho-map.png",
+        "outline_map": "res://assets/fighters/painted/so_ngoc_ho-out.png",
+        "w": 1244,
+        "h": 1512,
+        "m": 272,
+        "pic_w": 700,
+        "pic_h": 966,
+        "body_h": 966.0,
+        "has_weapon": false,
+        "stand": [
+          369.0,
+          955.0
+        ],
+        "body": [
+          340.0,
+          500.0
+        ],
+        "focus": [
+          660.0,
+          160.0,
+          660.0,
+          160.0
+        ],
+        "sockets": {
+          "core": [
+            307.0,
+            325.0
+          ],
+          "chest": [
+            318.0,
+            215.0
+          ],
+          "head": [
+            355.0,
+            98.0
+          ],
+          "neck": [
+            328.0,
+            165.0
+          ],
+          "hand": [
+            658.0,
+            165.0
+          ],
+          "ground": [
+            369.0,
+            955.0
+          ],
+          "weapon_base": [
+            658.0,
+            165.0
+          ],
+          "weapon_tip": [
+            658.0,
+            165.0
+          ],
+          "back": [
+            47.5,
+            166.7
+          ],
+          "above": [
+            355.0,
+            -114.5
+          ]
+        }
+      },
+      "chibi": {
+        "tex": "res://assets/fighters/chibi/so_ngoc_ho.webp",
+        "sway_map": "res://assets/fighters/chibi/so_ngoc_ho-map.png",
+        "outline_map": "res://assets/fighters/chibi/so_ngoc_ho-out.png",
+        "w": 1104,
+        "h": 1208,
+        "m": 216,
+        "pic_w": 672,
+        "pic_h": 775,
+        "body_h": 775.0,
+        "has_weapon": false,
+        "stand": [
+          387.0,
+          765.0
+        ],
+        "body": [
+          342.0,
+          400.0
+        ],
+        "focus": [
+          637.0,
+          322.0,
+          637.0,
+          322.0
+        ],
+        "sockets": {
+          "core": [
+            347.0,
+            423.0
+          ],
+          "chest": [
+            356.0,
+            352.0
+          ],
+          "head": [
+            354.0,
+            180.0
+          ],
+          "neck": [
+            357.0,
+            318.0
+          ],
+          "hand": [
+            637.0,
+            333.0
+          ],
+          "ground": [
+            387.0,
+            765.0
+          ],
+          "weapon_base": [
+            637.0,
+            333.0
+          ],
+          "weapon_tip": [
+            637.0,
+            333.0
+          ],
+          "back": [
+            139.0,
+            313.2
+          ],
+          "above": [
+            354.0,
+            9.5
+          ]
+        }
+      }
+    },
+    "mac_tam_phong": {
+      "name": "Mạc Tam Phong",
+      "archetype": "poised_swordsman",
+      "is_master": true,
+      "source": "master_codex_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/mac_tam_phong.webp",
+        "sway_map": "res://assets/fighters/painted/mac_tam_phong-map.png",
+        "outline_map": "res://assets/fighters/painted/mac_tam_phong-out.png",
+        "w": 1212,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 657,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          247.5,
+          979.3
+        ],
+        "body": [
+          284.3,
+          499.5
+        ],
+        "focus": [
+          328.0,
+          444.6,
+          656.6,
+          93.4
+        ],
+        "sockets": {
+          "core": [
+            284.3,
+            401.5
+          ],
+          "chest": [
+            269.0,
+            255.1
+          ],
+          "head": [
+            259.1,
+            101.4
+          ],
+          "neck": [
+            251.8,
+            164.3
+          ],
+          "hand": [
+            363.8,
+            387.6
+          ],
+          "weapon_base": [
+            328.0,
+            444.6
+          ],
+          "weapon_tip": [
+            656.6,
+            93.4
+          ],
+          "ground": [
+            247.5,
+            979.3
+          ],
+          "back": [
+            -5.4,
+            206.1
+          ],
+          "above": [
+            259.1,
+            -114.2
+          ]
+        }
+      }
+    },
+    "cao_thiet_nhai": {
+      "name": "Cao Thiết Nhai",
+      "archetype": "polearm_warrior",
+      "is_master": true,
+      "source": "master_codex_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/cao_thiet_nhai.webp",
+        "sway_map": "res://assets/fighters/painted/cao_thiet_nhai-map.png",
+        "outline_map": "res://assets/fighters/painted/cao_thiet_nhai-out.png",
+        "w": 1272,
+        "h": 1624,
+        "m": 292,
+        "pic_w": 686,
+        "pic_h": 1037,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          273.8,
+          1031.3
+        ],
+        "body": [
+          264.1,
+          543.6
+        ],
+        "focus": [
+          0.7,
+          666.0,
+          685.4,
+          0.7
+        ],
+        "sockets": {
+          "core": [
+            264.1,
+            445.6
+          ],
+          "chest": [
+            273.1,
+            309.1
+          ],
+          "head": [
+            278.6,
+            149.0
+          ],
+          "neck": [
+            275.8,
+            216.9
+          ],
+          "hand": [
+            467.8,
+            266.8
+          ],
+          "weapon_base": [
+            0.7,
+            666.0
+          ],
+          "weapon_tip": [
+            685.4,
+            0.7
+          ],
+          "ground": [
+            273.8,
+            1031.3
+          ],
+          "back": [
+            -1.3,
+            260.1
+          ],
+          "above": [
+            278.6,
+            -66.6
+          ]
+        }
+      }
+    },
+    "tieu_lac_anh": {
+      "name": "Tiêu Lạc Anh",
+      "archetype": "silk_swordswoman",
+      "is_master": true,
+      "source": "master_codex_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/tieu_lac_anh.webp",
+        "sway_map": "res://assets/fighters/painted/tieu_lac_anh-map.png",
+        "outline_map": "res://assets/fighters/painted/tieu_lac_anh-out.png",
+        "w": 1216,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 662,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          255.2,
+          978.7
+        ],
+        "body": [
+          261.1,
+          459.1
+        ],
+        "focus": [
+          344.6,
+          292.7,
+          661.7,
+          76.3
+        ],
+        "sockets": {
+          "core": [
+            261.1,
+            361.1
+          ],
+          "chest": [
+            242.7,
+            257.2
+          ],
+          "head": [
+            223.6,
+            111.2
+          ],
+          "neck": [
+            218.4,
+            181.5
+          ],
+          "hand": [
+            376.9,
+            261.1
+          ],
+          "weapon_base": [
+            344.6,
+            292.7
+          ],
+          "weapon_tip": [
+            661.7,
+            76.3
+          ],
+          "ground": [
+            255.2,
+            978.7
+          ],
+          "back": [
+            -31.7,
+            208.2
+          ],
+          "above": [
+            223.6,
+            -104.4
+          ]
+        }
+      }
+    },
+    "tong_toa_van": {
+      "name": "Tống Tọa Vân",
+      "archetype": "elder_taoist",
+      "is_master": true,
+      "source": "master_codex_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/tong_toa_van.webp",
+        "sway_map": "res://assets/fighters/painted/tong_toa_van-map.png",
+        "outline_map": "res://assets/fighters/painted/tong_toa_van-out.png",
+        "w": 1136,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 581,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          262.4,
+          978.7
+        ],
+        "body": [
+          304.9,
+          504.5
+        ],
+        "focus": [
+          358.0,
+          340.5,
+          471.9,
+          185.1
+        ],
+        "sockets": {
+          "core": [
+            304.9,
+            406.5
+          ],
+          "chest": [
+            276.4,
+            261.5
+          ],
+          "head": [
+            253.7,
+            101.0
+          ],
+          "neck": [
+            256.3,
+            167.6
+          ],
+          "hand": [
+            373.5,
+            302.3
+          ],
+          "weapon_base": [
+            358.0,
+            340.5
+          ],
+          "weapon_tip": [
+            471.9,
+            185.1
+          ],
+          "ground": [
+            262.4,
+            978.7
+          ],
+          "back": [
+            2.0,
+            212.5
+          ],
+          "above": [
+            253.7,
+            -114.6
+          ]
+        }
+      }
+    },
+    "mai_le_tuyen": {
+      "name": "Mai Lễ Tuyền",
+      "archetype": "elder_healer",
+      "is_master": true,
+      "source": "master_codex_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/mai_le_tuyen.webp",
+        "sway_map": "res://assets/fighters/painted/mai_le_tuyen-map.png",
+        "outline_map": "res://assets/fighters/painted/mai_le_tuyen-out.png",
+        "w": 1148,
+        "h": 1540,
+        "m": 276,
+        "pic_w": 594,
+        "pic_h": 986,
+        "body_h": 980.0,
+        "has_weapon": false,
+        "stand": [
+          226.2,
+          981.3
+        ],
+        "body": [
+          246.5,
+          468.0
+        ],
+        "focus": [
+          526.9,
+          215.1,
+          526.9,
+          215.1
+        ],
+        "sockets": {
+          "core": [
+            246.5,
+            370.0
+          ],
+          "chest": [
+            240.6,
+            268.7
+          ],
+          "head": [
+            227.5,
+            110.5
+          ],
+          "neck": [
+            226.9,
+            187.0
+          ],
+          "hand": [
+            526.9,
+            215.1
+          ],
+          "ground": [
+            226.2,
+            981.3
+          ],
+          "weapon_base": [
+            526.9,
+            215.1
+          ],
+          "weapon_tip": [
+            526.9,
+            215.1
+          ],
+          "back": [
+            -33.8,
+            219.7
+          ],
+          "above": [
+            227.5,
+            -105.1
+          ]
+        }
+      }
+    },
+    "bac_dich_thanh": {
+      "name": "Bạc Địch Thanh",
+      "archetype": "scholar_musician",
+      "is_master": true,
+      "source": "master_codex_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/bac_dich_thanh.webp",
+        "sway_map": "res://assets/fighters/painted/bac_dich_thanh-map.png",
+        "outline_map": "res://assets/fighters/painted/bac_dich_thanh-out.png",
+        "w": 1212,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 659,
+        "pic_h": 982,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          285.8,
+          980.0
+        ],
+        "body": [
+          338.7,
+          453.5
+        ],
+        "focus": [
+          458.8,
+          197.2,
+          657.4,
+          71.1
+        ],
+        "sockets": {
+          "core": [
+            338.7,
+            355.5
+          ],
+          "chest": [
+            312.6,
+            212.0
+          ],
+          "head": [
+            279.7,
+            59.0
+          ],
+          "neck": [
+            293.1,
+            127.4
+          ],
+          "hand": [
+            470.9,
+            171.7
+          ],
+          "weapon_base": [
+            458.8,
+            197.2
+          ],
+          "weapon_tip": [
+            657.4,
+            71.1
+          ],
+          "ground": [
+            285.8,
+            980.0
+          ],
+          "back": [
+            38.2,
+            163.0
+          ],
+          "above": [
+            279.7,
+            -156.6
+          ]
+        }
+      }
+    },
+    "doan_ngoc_hanh": {
+      "name": "Doãn Ngọc Hành",
+      "archetype": "talisman_priest",
+      "is_master": true,
+      "source": "master_codex_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/doan_ngoc_hanh.webp",
+        "sway_map": "res://assets/fighters/painted/doan_ngoc_hanh-map.png",
+        "outline_map": "res://assets/fighters/painted/doan_ngoc_hanh-out.png",
+        "w": 1168,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 616,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          283.8,
+          978.7
+        ],
+        "body": [
+          282.1,
+          518.9
+        ],
+        "focus": [
+          593.6,
+          139.4,
+          599.5,
+          43.0
+        ],
+        "sockets": {
+          "core": [
+            282.1,
+            420.9
+          ],
+          "chest": [
+            286.7,
+            261.3
+          ],
+          "head": [
+            301.7,
+            121.8
+          ],
+          "neck": [
+            292.6,
+            183.8
+          ],
+          "hand": [
+            576.0,
+            187.0
+          ],
+          "weapon_base": [
+            593.6,
+            139.4
+          ],
+          "weapon_tip": [
+            599.5,
+            43.0
+          ],
+          "ground": [
+            283.8,
+            978.7
+          ],
+          "back": [
+            12.3,
+            212.3
+          ],
+          "above": [
+            301.7,
+            -93.8
+          ]
+        }
+      }
+    },
+    "hung_phan_vu": {
+      "name": "Hùng Phần Vũ",
+      "archetype": "body_fist",
+      "is_master": true,
+      "source": "master_codex_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/hung_phan_vu.webp",
+        "sway_map": "res://assets/fighters/painted/hung_phan_vu-map.png",
+        "outline_map": "res://assets/fighters/painted/hung_phan_vu-out.png",
+        "w": 1156,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 602,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": false,
+        "stand": [
+          294.8,
+          980.0
+        ],
+        "body": [
+          288.6,
+          512.6
+        ],
+        "focus": [
+          566.7,
+          182.8,
+          566.7,
+          182.8
+        ],
+        "sockets": {
+          "core": [
+            288.6,
+            414.6
+          ],
+          "chest": [
+            281.4,
+            269.6
+          ],
+          "head": [
+            282.7,
+            111.0
+          ],
+          "neck": [
+            280.1,
+            182.8
+          ],
+          "hand": [
+            566.7,
+            182.8
+          ],
+          "ground": [
+            294.8,
+            980.0
+          ],
+          "weapon_base": [
+            566.7,
+            182.8
+          ],
+          "weapon_tip": [
+            566.7,
+            182.8
+          ],
+          "back": [
+            7.0,
+            220.6
+          ],
+          "above": [
+            282.7,
+            -104.6
+          ]
+        }
+      }
+    },
+    "manh_da_vu": {
+      "name": "Mạnh Dạ Vũ",
+      "archetype": "shadow_cultivator",
+      "is_master": true,
+      "source": "master_codex_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/manh_da_vu.webp",
+        "sway_map": "res://assets/fighters/painted/manh_da_vu-map.png",
+        "outline_map": "res://assets/fighters/painted/manh_da_vu-out.png",
+        "w": 1192,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 639,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          240.8,
+          980.6
+        ],
+        "body": [
+          283.1,
+          460.7
+        ],
+        "focus": [
+          172.6,
+          446.7,
+          637.4,
+          720.1
+        ],
+        "sockets": {
+          "core": [
+            283.1,
+            362.7
+          ],
+          "chest": [
+            264.4,
+            245.6
+          ],
+          "head": [
+            257.3,
+            98.3
+          ],
+          "neck": [
+            253.4,
+            157.1
+          ],
+          "hand": [
+            230.8,
+            466.1
+          ],
+          "weapon_base": [
+            172.6,
+            446.7
+          ],
+          "weapon_tip": [
+            637.4,
+            720.1
+          ],
+          "ground": [
+            240.8,
+            980.6
+          ],
+          "back": [
+            -10.0,
+            196.6
+          ],
+          "above": [
+            257.3,
+            -117.3
+          ]
+        }
+      }
+    },
+    "han_truy_phong": {
+      "name": "Hàn Truy Phong",
+      "archetype": "young_prodigy",
+      "is_master": true,
+      "source": "master_codex_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/han_truy_phong.webp",
+        "sway_map": "res://assets/fighters/painted/han_truy_phong-map.png",
+        "outline_map": "res://assets/fighters/painted/han_truy_phong-out.png",
+        "w": 1196,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 641,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          302.1,
+          979.3
+        ],
+        "body": [
+          318.3,
+          477.9
+        ],
+        "focus": [
+          467.5,
+          271.2,
+          639.9,
+          63.7
+        ],
+        "sockets": {
+          "core": [
+            318.3,
+            379.9
+          ],
+          "chest": [
+            313.6,
+            259.3
+          ],
+          "head": [
+            289.1,
+            104.1
+          ],
+          "neck": [
+            307.7,
+            171.7
+          ],
+          "hand": [
+            498.6,
+            228.1
+          ],
+          "weapon_base": [
+            467.5,
+            271.2
+          ],
+          "weapon_tip": [
+            639.9,
+            63.7
+          ],
+          "ground": [
+            302.1,
+            979.3
+          ],
+          "back": [
+            39.2,
+            210.3
+          ],
+          "above": [
+            289.1,
+            -111.5
+          ]
+        }
+      }
+    },
+    "mac_quy_khu": {
+      "name": "Mạc Quy Khư",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/mac_quy_khu.webp",
+        "sway_map": "res://assets/fighters/painted/mac_quy_khu-map.png",
+        "outline_map": "res://assets/fighters/painted/mac_quy_khu-out.png",
+        "w": 1212,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 658,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": false,
+        "stand": [
+          317.1,
+          977.4
+        ],
+        "body": [
+          299.3,
+          508.2
+        ],
+        "focus": [
+          597.3,
+          253.4,
+          597.3,
+          253.4
+        ],
+        "sockets": {
+          "core": [
+            299.3,
+            410.2
+          ],
+          "chest": [
+            309.2,
+            276.3
+          ],
+          "head": [
+            330.8,
+            105.0
+          ],
+          "neck": [
+            316.4,
+            184.4
+          ],
+          "hand": [
+            597.3,
+            253.4
+          ],
+          "ground": [
+            317.1,
+            977.4
+          ],
+          "weapon_base": [
+            597.3,
+            253.4
+          ],
+          "weapon_tip": [
+            597.3,
+            253.4
+          ],
+          "back": [
+            34.8,
+            227.3
+          ],
+          "above": [
+            330.8,
+            -110.6
+          ]
+        }
+      }
+    },
+    "thoi_khinh_hong": {
+      "name": "Thôi Khinh Hồng",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/thoi_khinh_hong.webp",
+        "sway_map": "res://assets/fighters/painted/thoi_khinh_hong-map.png",
+        "outline_map": "res://assets/fighters/painted/thoi_khinh_hong-out.png",
+        "w": 1192,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 639,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": false,
+        "stand": [
+          330.1,
+          978.7
+        ],
+        "body": [
+          368.8,
+          436.0
+        ],
+        "focus": [
+          586.3,
+          171.0,
+          586.3,
+          171.0
+        ],
+        "sockets": {
+          "core": [
+            368.8,
+            338.0
+          ],
+          "chest": [
+            351.1,
+            248.9
+          ],
+          "head": [
+            334.7,
+            92.4
+          ],
+          "neck": [
+            330.2,
+            163.8
+          ],
+          "hand": [
+            586.3,
+            171.0
+          ],
+          "ground": [
+            330.1,
+            978.7
+          ],
+          "weapon_base": [
+            586.3,
+            171.0
+          ],
+          "weapon_tip": [
+            586.3,
+            171.0
+          ],
+          "back": [
+            76.7,
+            199.9
+          ],
+          "above": [
+            334.7,
+            -123.2
+          ]
+        }
+      }
+    },
+    "han_tu_nguu": {
+      "name": "Hàn Tử Ngưu",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/han_tu_nguu.webp",
+        "sway_map": "res://assets/fighters/painted/han_tu_nguu-map.png",
+        "outline_map": "res://assets/fighters/painted/han_tu_nguu-out.png",
+        "w": 1216,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 661,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          331.4,
+          980.7
+        ],
+        "body": [
+          371.7,
+          515.7
+        ],
+        "focus": [
+          149.2,
+          511.7,
+          660.9,
+          754.2
+        ],
+        "sockets": {
+          "core": [
+            371.7,
+            417.7
+          ],
+          "chest": [
+            352.4,
+            280.5
+          ],
+          "head": [
+            352.4,
+            105.9
+          ],
+          "neck": [
+            338.4,
+            177.2
+          ],
+          "hand": [
+            210.5,
+            535.6
+          ],
+          "weapon_base": [
+            149.2,
+            511.7
+          ],
+          "weapon_tip": [
+            660.9,
+            754.2
+          ],
+          "ground": [
+            331.4,
+            980.7
+          ],
+          "back": [
+            78.0,
+            231.5
+          ],
+          "above": [
+            352.4,
+            -109.7
+          ]
+        }
+      }
+    },
+    "dam_tung_lai": {
+      "name": "Đàm Tùng Lại",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/dam_tung_lai.webp",
+        "sway_map": "res://assets/fighters/painted/dam_tung_lai-map.png",
+        "outline_map": "res://assets/fighters/painted/dam_tung_lai-out.png",
+        "w": 1200,
+        "h": 1544,
+        "m": 276,
+        "pic_w": 648,
+        "pic_h": 991,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          325.6,
+          985.9
+        ],
+        "body": [
+          371.4,
+          461.6
+        ],
+        "focus": [
+          427.1,
+          976.1,
+          594.2,
+          88.4
+        ],
+        "sockets": {
+          "core": [
+            371.4,
+            363.6
+          ],
+          "chest": [
+            351.8,
+            248.9
+          ],
+          "head": [
+            351.8,
+            78.6
+          ],
+          "neck": [
+            335.4,
+            167.0
+          ],
+          "hand": [
+            538.5,
+            334.1
+          ],
+          "weapon_base": [
+            427.1,
+            976.1
+          ],
+          "weapon_tip": [
+            594.2,
+            88.4
+          ],
+          "ground": [
+            325.6,
+            985.9
+          ],
+          "back": [
+            77.4,
+            199.9
+          ],
+          "above": [
+            351.8,
+            -137.0
+          ]
+        }
+      }
+    },
+    "to_van_chieu": {
+      "name": "Tô Vãn Chiếu",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/to_van_chieu.webp",
+        "sway_map": "res://assets/fighters/painted/to_van_chieu-map.png",
+        "outline_map": "res://assets/fighters/painted/to_van_chieu-out.png",
+        "w": 1228,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 673,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          338.8,
+          979.3
+        ],
+        "body": [
+          409.9,
+          435.4
+        ],
+        "focus": [
+          306.5,
+          443.5,
+          673.5,
+          823.1
+        ],
+        "sockets": {
+          "core": [
+            409.9,
+            337.4
+          ],
+          "chest": [
+            398.7,
+            264.3
+          ],
+          "head": [
+            369.1,
+            98.2
+          ],
+          "neck": [
+            363.1,
+            166.7
+          ],
+          "hand": [
+            474.5,
+            361.8
+          ],
+          "weapon_base": [
+            306.5,
+            443.5
+          ],
+          "weapon_tip": [
+            673.5,
+            823.1
+          ],
+          "ground": [
+            338.8,
+            979.3
+          ],
+          "back": [
+            124.3,
+            215.3
+          ],
+          "above": [
+            369.1,
+            -117.4
+          ]
+        }
+      }
+    },
+    "ngu_lam_son": {
+      "name": "Ngu Lam Sơn",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/ngu_lam_son.webp",
+        "sway_map": "res://assets/fighters/painted/ngu_lam_son-map.png",
+        "outline_map": "res://assets/fighters/painted/ngu_lam_son-out.png",
+        "w": 1168,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 615,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          347.2,
+          966.2
+        ],
+        "body": [
+          412.9,
+          496.4
+        ],
+        "focus": [
+          219.2,
+          221.2,
+          104.4,
+          53.8
+        ],
+        "sockets": {
+          "core": [
+            412.9,
+            398.4
+          ],
+          "chest": [
+            389.9,
+            263.9
+          ],
+          "head": [
+            376.8,
+            103.1
+          ],
+          "neck": [
+            373.5,
+            181.8
+          ],
+          "hand": [
+            465.4,
+            336.1
+          ],
+          "weapon_base": [
+            219.2,
+            221.2
+          ],
+          "weapon_tip": [
+            104.4,
+            53.8
+          ],
+          "ground": [
+            347.2,
+            966.2
+          ],
+          "back": [
+            115.5,
+            214.9
+          ],
+          "above": [
+            376.8,
+            -112.5
+          ]
+        }
+      }
+    },
+    "hoa_trieu_duong": {
+      "name": "Hoa Triêu Dương",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/hoa_trieu_duong.webp",
+        "sway_map": "res://assets/fighters/painted/hoa_trieu_duong-map.png",
+        "outline_map": "res://assets/fighters/painted/hoa_trieu_duong-out.png",
+        "w": 1228,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 676,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          348.8,
+          969.4
+        ],
+        "body": [
+          406.7,
+          475.6
+        ],
+        "focus": [
+          515.8,
+          288.3,
+          608.4,
+          70.1
+        ],
+        "sockets": {
+          "core": [
+            406.7,
+            377.6
+          ],
+          "chest": [
+            370.3,
+            265.2
+          ],
+          "head": [
+            317.4,
+            123.0
+          ],
+          "neck": [
+            333.9,
+            185.8
+          ],
+          "hand": [
+            552.2,
+            222.2
+          ],
+          "weapon_base": [
+            515.8,
+            288.3
+          ],
+          "weapon_tip": [
+            608.4,
+            70.1
+          ],
+          "ground": [
+            348.8,
+            969.4
+          ],
+          "back": [
+            95.9,
+            216.2
+          ],
+          "above": [
+            317.4,
+            -92.6
+          ]
+        }
+      }
+    },
+    "tham_bac_than": {
+      "name": "Thẩm Bắc Thần",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/tham_bac_than.webp",
+        "sway_map": "res://assets/fighters/painted/tham_bac_than-map.png",
+        "outline_map": "res://assets/fighters/painted/tham_bac_than-out.png",
+        "w": 1236,
+        "h": 1600,
+        "m": 288,
+        "pic_w": 658,
+        "pic_h": 1023,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          348.4,
+          1010.5
+        ],
+        "body": [
+          361.9,
+          569.0
+        ],
+        "focus": [
+          485.9,
+          730.6,
+          656.0,
+          0.7
+        ],
+        "sockets": {
+          "core": [
+            361.9,
+            471.0
+          ],
+          "chest": [
+            338.2,
+            353.8
+          ],
+          "head": [
+            316.5,
+            185.7
+          ],
+          "neck": [
+            323.3,
+            254.8
+          ],
+          "hand": [
+            574.0,
+            345.6
+          ],
+          "weapon_base": [
+            485.9,
+            730.6
+          ],
+          "weapon_tip": [
+            656.0,
+            0.7
+          ],
+          "ground": [
+            348.4,
+            1010.5
+          ],
+          "back": [
+            63.8,
+            304.8
+          ],
+          "above": [
+            316.5,
+            -29.9
+          ]
+        }
+      }
+    },
+    "phan_vat_hoa": {
+      "name": "Phan Vật Hoa",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/phan_vat_hoa.webp",
+        "sway_map": "res://assets/fighters/painted/phan_vat_hoa-map.png",
+        "outline_map": "res://assets/fighters/painted/phan_vat_hoa-out.png",
+        "w": 1200,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 646,
+        "pic_h": 981,
+        "body_h": 980.0,
+        "has_weapon": false,
+        "stand": [
+          355.5,
+          980.0
+        ],
+        "body": [
+          340.6,
+          458.5
+        ],
+        "focus": [
+          610.9,
+          188.8,
+          610.9,
+          188.8
+        ],
+        "sockets": {
+          "core": [
+            340.6,
+            360.5
+          ],
+          "chest": [
+            347.2,
+            261.1
+          ],
+          "head": [
+            356.5,
+            110.7
+          ],
+          "neck": [
+            354.5,
+            185.5
+          ],
+          "hand": [
+            610.9,
+            188.8
+          ],
+          "ground": [
+            355.5,
+            980.0
+          ],
+          "weapon_base": [
+            610.9,
+            188.8
+          ],
+          "weapon_tip": [
+            610.9,
+            188.8
+          ],
+          "back": [
+            72.8,
+            212.1
+          ],
+          "above": [
+            356.5,
+            -104.9
+          ]
+        }
+      }
+    },
+    "do_tinh_ha": {
+      "name": "Đỗ Tinh Hà",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/do_tinh_ha.webp",
+        "sway_map": "res://assets/fighters/painted/do_tinh_ha-map.png",
+        "outline_map": "res://assets/fighters/painted/do_tinh_ha-out.png",
+        "w": 1204,
+        "h": 1540,
+        "m": 276,
+        "pic_w": 652,
+        "pic_h": 988,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          329.2,
+          986.0
+        ],
+        "body": [
+          369.4,
+          524.5
+        ],
+        "focus": [
+          9.3,
+          908.2,
+          651.8,
+          0.7
+        ],
+        "sockets": {
+          "core": [
+            369.4,
+            426.5
+          ],
+          "chest": [
+            358.8,
+            271.1
+          ],
+          "head": [
+            346.2,
+            106.3
+          ],
+          "neck": [
+            347.5,
+            169.4
+          ],
+          "hand": [
+            510.9,
+            404.6
+          ],
+          "weapon_base": [
+            9.3,
+            908.2
+          ],
+          "weapon_tip": [
+            651.8,
+            0.7
+          ],
+          "ground": [
+            329.2,
+            986.0
+          ],
+          "back": [
+            84.4,
+            222.1
+          ],
+          "above": [
+            346.2,
+            -109.3
+          ]
+        }
+      }
+    },
+    "tram_tich_duong": {
+      "name": "Trầm Tịch Dương",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/tram_tich_duong.webp",
+        "sway_map": "res://assets/fighters/painted/tram_tich_duong-map.png",
+        "outline_map": "res://assets/fighters/painted/tram_tich_duong-out.png",
+        "w": 1196,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 642,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": false,
+        "stand": [
+          298.2,
+          978.0
+        ],
+        "body": [
+          283.5,
+          501.1
+        ],
+        "focus": [
+          590.6,
+          151.6,
+          590.6,
+          151.6
+        ],
+        "sockets": {
+          "core": [
+            283.5,
+            403.1
+          ],
+          "chest": [
+            303.1,
+            272.4
+          ],
+          "head": [
+            319.5,
+            112.4
+          ],
+          "neck": [
+            299.9,
+            181.0
+          ],
+          "hand": [
+            590.6,
+            151.6
+          ],
+          "ground": [
+            298.2,
+            978.0
+          ],
+          "weapon_base": [
+            590.6,
+            151.6
+          ],
+          "weapon_tip": [
+            590.6,
+            151.6
+          ],
+          "back": [
+            28.7,
+            223.4
+          ],
+          "above": [
+            319.5,
+            -103.2
+          ]
+        }
+      }
+    },
+    "tu_khong_hac_nien": {
+      "name": "Tư Không Hạc Niên",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/tu_khong_hac_nien.webp",
+        "sway_map": "res://assets/fighters/painted/tu_khong_hac_nien-map.png",
+        "outline_map": "res://assets/fighters/painted/tu_khong_hac_nien-out.png",
+        "w": 1492,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 939,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          462.6,
+          976.8
+        ],
+        "body": [
+          494.4,
+          472.7
+        ],
+        "focus": [
+          300.3,
+          410.4,
+          931.7,
+          244.0
+        ],
+        "sockets": {
+          "core": [
+            494.4,
+            374.7
+          ],
+          "chest": [
+            478.5,
+            267.8
+          ],
+          "head": [
+            498.3,
+            87.9
+          ],
+          "neck": [
+            474.6,
+            160.8
+          ],
+          "hand": [
+            395.3,
+            366.8
+          ],
+          "weapon_base": [
+            300.3,
+            410.4
+          ],
+          "weapon_tip": [
+            931.7,
+            244.0
+          ],
+          "ground": [
+            462.6,
+            976.8
+          ],
+          "back": [
+            204.1,
+            218.8
+          ],
+          "above": [
+            498.3,
+            -127.7
+          ]
+        }
+      }
+    },
+    "doan_thuong_hai": {
+      "name": "Đoạn Thương Hải",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/doan_thuong_hai.webp",
+        "sway_map": "res://assets/fighters/painted/doan_thuong_hai-map.png",
+        "outline_map": "res://assets/fighters/painted/doan_thuong_hai-out.png",
+        "w": 1172,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 617,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": false,
+        "stand": [
+          332.4,
+          978.0
+        ],
+        "body": [
+          332.3,
+          469.7
+        ],
+        "focus": [
+          551.9,
+          260.2,
+          551.9,
+          260.2
+        ],
+        "sockets": {
+          "core": [
+            332.3,
+            371.7
+          ],
+          "chest": [
+            332.3,
+            240.6
+          ],
+          "head": [
+            332.3,
+            83.3
+          ],
+          "neck": [
+            332.3,
+            145.5
+          ],
+          "hand": [
+            551.9,
+            260.2
+          ],
+          "ground": [
+            332.4,
+            978.0
+          ],
+          "weapon_base": [
+            551.9,
+            260.2
+          ],
+          "weapon_tip": [
+            551.9,
+            260.2
+          ],
+          "back": [
+            57.9,
+            191.6
+          ],
+          "above": [
+            332.3,
+            -132.3
+          ]
+        }
+      }
+    },
+    "co_da_lan": {
+      "name": "Cố Dạ Lan",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/co_da_lan.webp",
+        "sway_map": "res://assets/fighters/painted/co_da_lan-map.png",
+        "outline_map": "res://assets/fighters/painted/co_da_lan-out.png",
+        "w": 1128,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 573,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": false,
+        "stand": [
+          345.3,
+          976.1
+        ],
+        "body": [
+          367.3,
+          426.0
+        ],
+        "focus": [
+          514.5,
+          370.5,
+          514.5,
+          370.5
+        ],
+        "sockets": {
+          "core": [
+            367.3,
+            328.0
+          ],
+          "chest": [
+            357.4,
+            223.2
+          ],
+          "head": [
+            357.4,
+            64.8
+          ],
+          "neck": [
+            350.9,
+            134.9
+          ],
+          "hand": [
+            514.5,
+            370.5
+          ],
+          "ground": [
+            345.3,
+            976.1
+          ],
+          "weapon_base": [
+            514.5,
+            370.5
+          ],
+          "weapon_tip": [
+            514.5,
+            370.5
+          ],
+          "back": [
+            83.0,
+            174.2
+          ],
+          "above": [
+            357.4,
+            -150.8
+          ]
+        }
+      }
+    },
+    "le_tieu_hon": {
+      "name": "Lệ Tiêu Hồn",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/le_tieu_hon.webp",
+        "sway_map": "res://assets/fighters/painted/le_tieu_hon-map.png",
+        "outline_map": "res://assets/fighters/painted/le_tieu_hon-out.png",
+        "w": 1132,
+        "h": 1540,
+        "m": 276,
+        "pic_w": 578,
+        "pic_h": 986,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          349.6,
+          981.9
+        ],
+        "body": [
+          410.6,
+          532.5
+        ],
+        "focus": [
+          533.3,
+          199.5,
+          535.2,
+          146.5
+        ],
+        "sockets": {
+          "core": [
+            410.6,
+            434.5
+          ],
+          "chest": [
+            377.7,
+            273.7
+          ],
+          "head": [
+            392.5,
+            120.1
+          ],
+          "neck": [
+            373.1,
+            183.3
+          ],
+          "hand": [
+            501.0,
+            226.0
+          ],
+          "weapon_base": [
+            533.3,
+            199.5
+          ],
+          "weapon_tip": [
+            535.2,
+            146.5
+          ],
+          "ground": [
+            349.6,
+            981.9
+          ],
+          "back": [
+            103.3,
+            224.7
+          ],
+          "above": [
+            392.5,
+            -95.5
+          ]
+        }
+      }
+    },
+    "co_lang_suong": {
+      "name": "Cố Lăng Sương",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/co_lang_suong.webp",
+        "sway_map": "res://assets/fighters/painted/co_lang_suong-map.png",
+        "outline_map": "res://assets/fighters/painted/co_lang_suong-out.png",
+        "w": 1272,
+        "h": 1604,
+        "m": 288,
+        "pic_w": 696,
+        "pic_h": 1025,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          357.9,
+          1019.7
+        ],
+        "body": [
+          378.7,
+          481.5
+        ],
+        "focus": [
+          537.6,
+          1011.5,
+          621.1,
+          0.7
+        ],
+        "sockets": {
+          "core": [
+            378.7,
+            383.5
+          ],
+          "chest": [
+            363.6,
+            291.7
+          ],
+          "head": [
+            347.2,
+            150.0
+          ],
+          "neck": [
+            343.8,
+            220.5
+          ],
+          "hand": [
+            532.8,
+            325.3
+          ],
+          "weapon_base": [
+            537.6,
+            1011.5
+          ],
+          "weapon_tip": [
+            621.1,
+            0.7
+          ],
+          "ground": [
+            357.9,
+            1019.7
+          ],
+          "back": [
+            89.2,
+            242.7
+          ],
+          "above": [
+            347.2,
+            -65.6
+          ]
+        }
+      }
+    },
+    "tham_han_giang": {
+      "name": "Thẩm Hàn Giang",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/tham_han_giang.webp",
+        "sway_map": "res://assets/fighters/painted/tham_han_giang-map.png",
+        "outline_map": "res://assets/fighters/painted/tham_han_giang-out.png",
+        "w": 1580,
+        "h": 1600,
+        "m": 288,
+        "pic_w": 1003,
+        "pic_h": 1022,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          449.7,
+          1016.6
+        ],
+        "body": [
+          369.9,
+          578.4
+        ],
+        "focus": [
+          659.2,
+          385.7,
+          1001.6,
+          -2.5
+        ],
+        "sockets": {
+          "core": [
+            369.9,
+            480.4
+          ],
+          "chest": [
+            402.3,
+            343.3
+          ],
+          "head": [
+            446.4,
+            164.6
+          ],
+          "neck": [
+            425.6,
+            243.5
+          ],
+          "hand": [
+            743.1,
+            294.2
+          ],
+          "weapon_base": [
+            659.2,
+            385.7
+          ],
+          "weapon_tip": [
+            1001.6,
+            -2.5
+          ],
+          "ground": [
+            449.7,
+            1016.6
+          ],
+          "back": [
+            127.9,
+            294.3
+          ],
+          "above": [
+            446.4,
+            -51.0
+          ]
+        }
+      }
+    },
+    "canh_truong_thien": {
+      "name": "Cảnh Trường Thiên",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/canh_truong_thien.webp",
+        "sway_map": "res://assets/fighters/painted/canh_truong_thien-map.png",
+        "outline_map": "res://assets/fighters/painted/canh_truong_thien-out.png",
+        "w": 1444,
+        "h": 1568,
+        "m": 280,
+        "pic_w": 883,
+        "pic_h": 1005,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          322.1,
+          993.0
+        ],
+        "body": [
+          379.1,
+          530.1
+        ],
+        "focus": [
+          397.1,
+          349.0,
+          883.0,
+          50.5
+        ],
+        "sockets": {
+          "core": [
+            379.1,
+            432.1
+          ],
+          "chest": [
+            366.9,
+            273.1
+          ],
+          "head": [
+            346.5,
+            96.2
+          ],
+          "neck": [
+            346.5,
+            172.8
+          ],
+          "hand": [
+            454.1,
+            313.9
+          ],
+          "weapon_base": [
+            397.1,
+            349.0
+          ],
+          "weapon_tip": [
+            883.0,
+            50.5
+          ],
+          "ground": [
+            322.1,
+            993.0
+          ],
+          "back": [
+            92.5,
+            224.1
+          ],
+          "above": [
+            346.5,
+            -119.4
+          ]
+        }
+      }
+    },
+    "nhiep_tan_sa": {
+      "name": "Nhiếp Tẫn Sa",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/nhiep_tan_sa.webp",
+        "sway_map": "res://assets/fighters/painted/nhiep_tan_sa-map.png",
+        "outline_map": "res://assets/fighters/painted/nhiep_tan_sa-out.png",
+        "w": 1188,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 633,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          294.1,
+          979.3
+        ],
+        "body": [
+          342.8,
+          482.6
+        ],
+        "focus": [
+          575.2,
+          368.9,
+          577.2,
+          660.7
+        ],
+        "sockets": {
+          "core": [
+            342.8,
+            384.6
+          ],
+          "chest": [
+            328.4,
+            250.1
+          ],
+          "head": [
+            323.8,
+            86.8
+          ],
+          "neck": [
+            319.3,
+            163.2
+          ],
+          "hand": [
+            574.6,
+            357.1
+          ],
+          "weapon_base": [
+            575.2,
+            368.9
+          ],
+          "weapon_tip": [
+            577.2,
+            660.7
+          ],
+          "ground": [
+            294.1,
+            979.3
+          ],
+          "back": [
+            54.0,
+            201.1
+          ],
+          "above": [
+            323.8,
+            -128.8
+          ]
+        }
+      }
+    },
+    "su_hoanh_duc": {
+      "name": "Sử Hoành Dực",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/su_hoanh_duc.webp",
+        "sway_map": "res://assets/fighters/painted/su_hoanh_duc-map.png",
+        "outline_map": "res://assets/fighters/painted/su_hoanh_duc-out.png",
+        "w": 1216,
+        "h": 1544,
+        "m": 276,
+        "pic_w": 663,
+        "pic_h": 989,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          290.9,
+          985.3
+        ],
+        "body": [
+          243.3,
+          532.5
+        ],
+        "focus": [
+          400.7,
+          332.6,
+          647.4,
+          14.5
+        ],
+        "sockets": {
+          "core": [
+            243.3,
+            434.5
+          ],
+          "chest": [
+            234.1,
+            273.8
+          ],
+          "head": [
+            252.6,
+            126.3
+          ],
+          "neck": [
+            233.4,
+            195.1
+          ],
+          "hand": [
+            442.4,
+            260.5
+          ],
+          "weapon_base": [
+            400.7,
+            332.6
+          ],
+          "weapon_tip": [
+            647.4,
+            14.5
+          ],
+          "ground": [
+            290.9,
+            985.3
+          ],
+          "back": [
+            -40.3,
+            224.8
+          ],
+          "above": [
+            252.6,
+            -89.3
+          ]
+        }
+      }
+    },
+    "phuong_truc_ngon": {
+      "name": "Phương Trực Ngôn",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/phuong_truc_ngon.webp",
+        "sway_map": "res://assets/fighters/painted/phuong_truc_ngon-map.png",
+        "outline_map": "res://assets/fighters/painted/phuong_truc_ngon-out.png",
+        "w": 1032,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 480,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          255.5,
+          978.7
+        ],
+        "body": [
+          294.6,
+          495.9
+        ],
+        "focus": [
+          380.5,
+          538.8,
+          467.1,
+          494.8
+        ],
+        "sockets": {
+          "core": [
+            294.6,
+            397.9
+          ],
+          "chest": [
+            283.6,
+            295.2
+          ],
+          "head": [
+            255.2,
+            142.8
+          ],
+          "neck": [
+            256.5,
+            210.6
+          ],
+          "hand": [
+            414.7,
+            516.8
+          ],
+          "weapon_base": [
+            380.5,
+            538.8
+          ],
+          "weapon_tip": [
+            467.1,
+            494.8
+          ],
+          "ground": [
+            255.5,
+            978.7
+          ],
+          "back": [
+            9.2,
+            246.2
+          ],
+          "above": [
+            255.2,
+            -72.8
+          ]
+        }
+      }
+    },
+    "ngu_tran_bac": {
+      "name": "Ngũ Trấn Bắc",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/ngu_tran_bac.webp",
+        "sway_map": "res://assets/fighters/painted/ngu_tran_bac-map.png",
+        "outline_map": "res://assets/fighters/painted/ngu_tran_bac-out.png",
+        "w": 2284,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 1732,
+        "pic_h": 982,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          676.2,
+          980.0
+        ],
+        "body": [
+          687.9,
+          576.2
+        ],
+        "focus": [
+          258.9,
+          509.3,
+          1732.1,
+          115.5
+        ],
+        "sockets": {
+          "core": [
+            687.9,
+            478.2
+          ],
+          "chest": [
+            690.1,
+            318.8
+          ],
+          "head": [
+            740.3,
+            92.0
+          ],
+          "neck": [
+            713.6,
+            188.3
+          ],
+          "hand": [
+            1084.8,
+            286.7
+          ],
+          "weapon_base": [
+            258.9,
+            509.3
+          ],
+          "weapon_tip": [
+            1732.1,
+            115.5
+          ],
+          "ground": [
+            676.2,
+            980.0
+          ],
+          "back": [
+            415.7,
+            269.8
+          ],
+          "above": [
+            740.3,
+            -123.6
+          ]
+        }
+      }
+    },
+    "cu_thuy_bach": {
+      "name": "Cù Thúy Bách",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/cu_thuy_bach.webp",
+        "sway_map": "res://assets/fighters/painted/cu_thuy_bach-map.png",
+        "outline_map": "res://assets/fighters/painted/cu_thuy_bach-out.png",
+        "w": 1236,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 682,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          273.1,
+          979.3
+        ],
+        "body": [
+          259.0,
+          475.9
+        ],
+        "focus": [
+          25.0,
+          596.8,
+          650.0,
+          153.1
+        ],
+        "sockets": {
+          "core": [
+            259.0,
+            377.9
+          ],
+          "chest": [
+            263.6,
+            270.8
+          ],
+          "head": [
+            265.5,
+            103.8
+          ],
+          "neck": [
+            263.6,
+            181.4
+          ],
+          "hand": [
+            430.5,
+            355.6
+          ],
+          "weapon_base": [
+            25.0,
+            596.8
+          ],
+          "weapon_tip": [
+            650.0,
+            153.1
+          ],
+          "ground": [
+            273.1,
+            979.3
+          ],
+          "back": [
+            -10.8,
+            221.8
+          ],
+          "above": [
+            265.5,
+            -111.8
+          ]
+        }
+      }
+    },
+    "uy_thanh_diem": {
+      "name": "Úy Thanh Diễm",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/uy_thanh_diem.webp",
+        "sway_map": "res://assets/fighters/painted/uy_thanh_diem-map.png",
+        "outline_map": "res://assets/fighters/painted/uy_thanh_diem-out.png",
+        "w": 1204,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 649,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          297.6,
+          979.3
+        ],
+        "body": [
+          329.1,
+          540.9
+        ],
+        "focus": [
+          478.0,
+          182.1,
+          646.4,
+          180.8
+        ],
+        "sockets": {
+          "core": [
+            329.1,
+            442.9
+          ],
+          "chest": [
+            319.3,
+            289.4
+          ],
+          "head": [
+            316.0,
+            130.1
+          ],
+          "neck": [
+            298.5,
+            195.1
+          ],
+          "hand": [
+            472.8,
+            194.4
+          ],
+          "weapon_base": [
+            478.0,
+            182.1
+          ],
+          "weapon_tip": [
+            646.4,
+            180.8
+          ],
+          "ground": [
+            297.6,
+            979.3
+          ],
+          "back": [
+            44.9,
+            240.4
+          ],
+          "above": [
+            316.0,
+            -85.5
+          ]
+        }
+      }
+    },
+    "nhiep_co_tan": {
+      "name": "Nhiếp Cô Tân",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/nhiep_co_tan.webp",
+        "sway_map": "res://assets/fighters/painted/nhiep_co_tan-map.png",
+        "outline_map": "res://assets/fighters/painted/nhiep_co_tan-out.png",
+        "w": 1500,
+        "h": 1556,
+        "m": 280,
+        "pic_w": 940,
+        "pic_h": 995,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          441.6,
+          992.9
+        ],
+        "body": [
+          422.3,
+          604.9
+        ],
+        "focus": [
+          247.4,
+          562.5,
+          29.0,
+          -0.8
+        ],
+        "sockets": {
+          "core": [
+            422.3,
+            506.9
+          ],
+          "chest": [
+            435.2,
+            326.4
+          ],
+          "head": [
+            478.7,
+            147.5
+          ],
+          "neck": [
+            465.0,
+            226.5
+          ],
+          "hand": [
+            832.5,
+            222.4
+          ],
+          "weapon_base": [
+            247.4,
+            562.5
+          ],
+          "weapon_tip": [
+            29.0,
+            -0.8
+          ],
+          "ground": [
+            441.6,
+            992.9
+          ],
+          "back": [
+            160.8,
+            277.4
+          ],
+          "above": [
+            478.7,
+            -68.1
+          ]
+        }
+      }
+    },
+    "du_tinh_luu": {
+      "name": "Dụ Tĩnh Lưu",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/du_tinh_luu.webp",
+        "sway_map": "res://assets/fighters/painted/du_tinh_luu-map.png",
+        "outline_map": "res://assets/fighters/painted/du_tinh_luu-out.png",
+        "w": 1196,
+        "h": 1544,
+        "m": 276,
+        "pic_w": 643,
+        "pic_h": 990,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          322.7,
+          983.9
+        ],
+        "body": [
+          369.3,
+          458.8
+        ],
+        "focus": [
+          600.9,
+          223.0,
+          600.9,
+          390.3
+        ],
+        "sockets": {
+          "core": [
+            369.3,
+            360.8
+          ],
+          "chest": [
+            364.7,
+            262.4
+          ],
+          "head": [
+            356.2,
+            85.3
+          ],
+          "neck": [
+            347.0,
+            164.0
+          ],
+          "hand": [
+            594.3,
+            183.7
+          ],
+          "weapon_base": [
+            600.9,
+            223.0
+          ],
+          "weapon_tip": [
+            600.9,
+            390.3
+          ],
+          "ground": [
+            322.7,
+            983.9
+          ],
+          "back": [
+            90.3,
+            213.4
+          ],
+          "above": [
+            356.2,
+            -130.3
+          ]
+        }
+      }
+    },
+    "tu_nhat_minh": {
+      "name": "Từ Nhật Minh",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/tu_nhat_minh.webp",
+        "sway_map": "res://assets/fighters/painted/tu_nhat_minh-map.png",
+        "outline_map": "res://assets/fighters/painted/tu_nhat_minh-out.png",
+        "w": 1400,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 845,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          393.1,
+          977.8
+        ],
+        "body": [
+          465.7,
+          523.2
+        ],
+        "focus": [
+          399.4,
+          450.9,
+          840.0,
+          241.7
+        ],
+        "sockets": {
+          "core": [
+            465.7,
+            425.2
+          ],
+          "chest": [
+            439.2,
+            266.7
+          ],
+          "head": [
+            421.5,
+            125.3
+          ],
+          "neck": [
+            425.2,
+            196.7
+          ],
+          "hand": [
+            452.4,
+            422.9
+          ],
+          "weapon_base": [
+            399.4,
+            450.9
+          ],
+          "weapon_tip": [
+            840.0,
+            241.7
+          ],
+          "ground": [
+            393.1,
+            977.8
+          ],
+          "back": [
+            164.8,
+            217.7
+          ],
+          "above": [
+            421.5,
+            -90.3
+          ]
+        }
+      }
+    },
+    "quan_hoai_son": {
+      "name": "Quản Hoài Sơn",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/quan_hoai_son.webp",
+        "sway_map": "res://assets/fighters/painted/quan_hoai_son-map.png",
+        "outline_map": "res://assets/fighters/painted/quan_hoai_son-out.png",
+        "w": 1192,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 638,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": false,
+        "stand": [
+          340.6,
+          980.0
+        ],
+        "body": [
+          390.3,
+          510.7
+        ],
+        "focus": [
+          548.9,
+          352.8,
+          548.9,
+          352.8
+        ],
+        "sockets": {
+          "core": [
+            390.3,
+            412.7
+          ],
+          "chest": [
+            371.2,
+            294.9
+          ],
+          "head": [
+            351.5,
+            136.2
+          ],
+          "neck": [
+            358.7,
+            208.6
+          ],
+          "hand": [
+            548.9,
+            352.8
+          ],
+          "ground": [
+            340.6,
+            980.0
+          ],
+          "weapon_base": [
+            548.9,
+            352.8
+          ],
+          "weapon_tip": [
+            548.9,
+            352.8
+          ],
+          "back": [
+            96.8,
+            245.9
+          ],
+          "above": [
+            351.5,
+            -79.4
+          ]
+        }
+      }
+    },
+    "to_duong_chi": {
+      "name": "Tô Dưỡng Chi",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/to_duong_chi.webp",
+        "sway_map": "res://assets/fighters/painted/to_duong_chi-map.png",
+        "outline_map": "res://assets/fighters/painted/to_duong_chi-out.png",
+        "w": 1216,
+        "h": 1556,
+        "m": 280,
+        "pic_w": 654,
+        "pic_h": 993,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          316.1,
+          989.3
+        ],
+        "body": [
+          379.6,
+          533.5
+        ],
+        "focus": [
+          374.3,
+          432.2,
+          653.6,
+          44.5
+        ],
+        "sockets": {
+          "core": [
+            379.6,
+            435.5
+          ],
+          "chest": [
+            351.7,
+            291.9
+          ],
+          "head": [
+            323.8,
+            129.6
+          ],
+          "neck": [
+            324.5,
+            194.1
+          ],
+          "hand": [
+            418.9,
+            361.7
+          ],
+          "weapon_base": [
+            374.3,
+            432.2
+          ],
+          "weapon_tip": [
+            653.6,
+            44.5
+          ],
+          "ground": [
+            316.1,
+            989.3
+          ],
+          "back": [
+            77.3,
+            242.9
+          ],
+          "above": [
+            323.8,
+            -86.0
+          ]
+        }
+      }
+    },
+    "khuat_dinh_cuong": {
+      "name": "Khuất Định Cương",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/khuat_dinh_cuong.webp",
+        "sway_map": "res://assets/fighters/painted/khuat_dinh_cuong-map.png",
+        "outline_map": "res://assets/fighters/painted/khuat_dinh_cuong-out.png",
+        "w": 1300,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 748,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": false,
+        "stand": [
+          379.1,
+          979.3
+        ],
+        "body": [
+          452.2,
+          570.7
+        ],
+        "focus": [
+          676.2,
+          213.4,
+          676.2,
+          213.4
+        ],
+        "sockets": {
+          "core": [
+            452.2,
+            472.7
+          ],
+          "chest": [
+            444.4,
+            290.4
+          ],
+          "head": [
+            452.2,
+            120.1
+          ],
+          "neck": [
+            449.4,
+            190.8
+          ],
+          "hand": [
+            676.2,
+            213.4
+          ],
+          "ground": [
+            379.1,
+            979.3
+          ],
+          "weapon_base": [
+            676.2,
+            213.4
+          ],
+          "weapon_tip": [
+            676.2,
+            213.4
+          ],
+          "back": [
+            170.0,
+            241.4
+          ],
+          "above": [
+            452.2,
+            -95.5
+          ]
+        }
+      }
+    },
+    "duong_minh_chinh": {
+      "name": "Dương Minh Chính",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/duong_minh_chinh.webp",
+        "sway_map": "res://assets/fighters/painted/duong_minh_chinh-map.png",
+        "outline_map": "res://assets/fighters/painted/duong_minh_chinh-out.png",
+        "w": 1788,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 1233,
+        "pic_h": 984,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          688.8,
+          976.4
+        ],
+        "body": [
+          732.8,
+          516.0
+        ],
+        "focus": [
+          796.8,
+          321.9,
+          1225.4,
+          94.3
+        ],
+        "sockets": {
+          "core": [
+            732.8,
+            418.0
+          ],
+          "chest": [
+            729.2,
+            284.6
+          ],
+          "head": [
+            667.0,
+            108.5
+          ],
+          "neck": [
+            681.2,
+            183.2
+          ],
+          "hand": [
+            846.6,
+            289.9
+          ],
+          "weapon_base": [
+            796.8,
+            321.9
+          ],
+          "weapon_tip": [
+            1225.4,
+            94.3
+          ],
+          "ground": [
+            688.8,
+            976.4
+          ],
+          "back": [
+            454.8,
+            235.6
+          ],
+          "above": [
+            667.0,
+            -107.1
+          ]
+        }
+      }
+    },
+    "ve_tinh_han": {
+      "name": "Vệ Tinh Hàn",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/ve_tinh_han.webp",
+        "sway_map": "res://assets/fighters/painted/ve_tinh_han-map.png",
+        "outline_map": "res://assets/fighters/painted/ve_tinh_han-out.png",
+        "w": 1796,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 1242,
+        "pic_h": 984,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          589.4,
+          975.5
+        ],
+        "body": [
+          652.7,
+          493.9
+        ],
+        "focus": [
+          695.5,
+          233.6,
+          1241.3,
+          83.8
+        ],
+        "sockets": {
+          "core": [
+            652.7,
+            395.9
+          ],
+          "chest": [
+            627.8,
+            296.1
+          ],
+          "head": [
+            590.3,
+            130.2
+          ],
+          "neck": [
+            597.5,
+            199.7
+          ],
+          "hand": [
+            763.3,
+            206.9
+          ],
+          "weapon_base": [
+            695.5,
+            233.6
+          ],
+          "weapon_tip": [
+            1241.3,
+            83.8
+          ],
+          "ground": [
+            589.4,
+            975.5
+          ],
+          "back": [
+            353.4,
+            247.1
+          ],
+          "above": [
+            590.3,
+            -85.4
+          ]
+        }
+      }
+    },
+    "hua_thanh_dao": {
+      "name": "Hứa Thanh Đào",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "top38_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/hua_thanh_dao.webp",
+        "sway_map": "res://assets/fighters/painted/hua_thanh_dao-map.png",
+        "outline_map": "res://assets/fighters/painted/hua_thanh_dao-out.png",
+        "w": 1224,
+        "h": 1544,
+        "m": 276,
+        "pic_w": 669,
+        "pic_h": 990,
+        "body_h": 980.0,
+        "has_weapon": false,
+        "stand": [
+          406.6,
+          982.7
+        ],
+        "body": [
+          430.0,
+          456.7
+        ],
+        "focus": [
+          632.7,
+          188.0,
+          632.7,
+          188.0
+        ],
+        "sockets": {
+          "core": [
+            430.0,
+            358.7
+          ],
+          "chest": [
+            400.7,
+            236.7
+          ],
+          "head": [
+            364.7,
+            101.3
+          ],
+          "neck": [
+            366.0,
+            160.0
+          ],
+          "hand": [
+            632.7,
+            188.0
+          ],
+          "ground": [
+            406.6,
+            982.7
+          ],
+          "weapon_base": [
+            632.7,
+            188.0
+          ],
+          "weapon_tip": [
+            632.7,
+            188.0
+          ],
+          "back": [
+            126.3,
+            187.7
+          ],
+          "above": [
+            364.7,
+            -114.3
+          ]
+        }
+      }
+    },
+    "m_youth_loose_low_0": {
+      "name": "Tán Tu (Nam)",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "d7_presets_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/m_youth_loose_low_0.webp",
+        "sway_map": "res://assets/fighters/painted/m_youth_loose_low_0-map.png",
+        "outline_map": "res://assets/fighters/painted/m_youth_loose_low_0-out.png",
+        "w": 1424,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 871,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          338.6,
+          976.2
+        ],
+        "body": [
+          341.6,
+          535.7
+        ],
+        "focus": [
+          345.3,
+          350.6,
+          870.2,
+          255.2
+        ],
+        "sockets": {
+          "core": [
+            341.6,
+            437.7
+          ],
+          "chest": [
+            343.8,
+            283.2
+          ],
+          "head": [
+            350.6,
+            121.9
+          ],
+          "neck": [
+            343.1,
+            196.9
+          ],
+          "hand": [
+            402.9,
+            331.7
+          ],
+          "weapon_base": [
+            345.3,
+            350.6
+          ],
+          "weapon_tip": [
+            870.2,
+            255.2
+          ],
+          "ground": [
+            338.6,
+            976.2
+          ],
+          "back": [
+            69.4,
+            234.2
+          ],
+          "above": [
+            350.6,
+            -93.7
+          ]
+        }
+      }
+    },
+    "f_youth_loose_low_0": {
+      "name": "Tán Tu (Nữ)",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "d7_presets_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/f_youth_loose_low_0.webp",
+        "sway_map": "res://assets/fighters/painted/f_youth_loose_low_0-map.png",
+        "outline_map": "res://assets/fighters/painted/f_youth_loose_low_0-out.png",
+        "w": 1212,
+        "h": 1540,
+        "m": 276,
+        "pic_w": 657,
+        "pic_h": 985,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          337.7,
+          976.7
+        ],
+        "body": [
+          360.9,
+          501.9
+        ],
+        "focus": [
+          360.9,
+          456.9,
+          597.3,
+          484.7
+        ],
+        "sockets": {
+          "core": [
+            360.9,
+            403.9
+          ],
+          "chest": [
+            367.5,
+            294.7
+          ],
+          "head": [
+            389.4,
+            132.4
+          ],
+          "neck": [
+            367.5,
+            208.6
+          ],
+          "hand": [
+            511.2,
+            238.4
+          ],
+          "weapon_base": [
+            360.9,
+            456.9
+          ],
+          "weapon_tip": [
+            597.3,
+            484.7
+          ],
+          "ground": [
+            337.7,
+            976.7
+          ],
+          "back": [
+            93.1,
+            245.7
+          ],
+          "above": [
+            389.4,
+            -83.2
+          ]
+        }
+      }
+    },
+    "m_youth_minor_chinh_low_0": {
+      "name": "Tông Môn (Nam)",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "d7_presets_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/m_youth_minor_chinh_low_0.webp",
+        "sway_map": "res://assets/fighters/painted/m_youth_minor_chinh_low_0-map.png",
+        "outline_map": "res://assets/fighters/painted/m_youth_minor_chinh_low_0-out.png",
+        "w": 1220,
+        "h": 1568,
+        "m": 280,
+        "pic_w": 658,
+        "pic_h": 1005,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          322.2,
+          1000.6
+        ],
+        "body": [
+          381.9,
+          513.7
+        ],
+        "focus": [
+          409.8,
+          296.4,
+          657.1,
+          1.3
+        ],
+        "sockets": {
+          "core": [
+            381.9,
+            415.7
+          ],
+          "chest": [
+            365.3,
+            280.5
+          ],
+          "head": [
+            339.5,
+            114.7
+          ],
+          "neck": [
+            336.2,
+            184.3
+          ],
+          "hand": [
+            541.7,
+            240.0
+          ],
+          "weapon_base": [
+            409.8,
+            296.4
+          ],
+          "weapon_tip": [
+            657.1,
+            1.3
+          ],
+          "ground": [
+            322.2,
+            1000.6
+          ],
+          "back": [
+            90.9,
+            231.5
+          ],
+          "above": [
+            339.5,
+            -100.9
+          ]
+        }
+      }
+    },
+    "f_youth_minor_chinh_low_0": {
+      "name": "Tông Môn (Nữ)",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "d7_presets_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/f_youth_minor_chinh_low_0.webp",
+        "sway_map": "res://assets/fighters/painted/f_youth_minor_chinh_low_0-map.png",
+        "outline_map": "res://assets/fighters/painted/f_youth_minor_chinh_low_0-out.png",
+        "w": 1188,
+        "h": 1536,
+        "m": 276,
+        "pic_w": 633,
+        "pic_h": 983,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          338.6,
+          978.7
+        ],
+        "body": [
+          344.6,
+          444.6
+        ],
+        "focus": [
+          244.2,
+          421.8,
+          632.7,
+          628.1
+        ],
+        "sockets": {
+          "core": [
+            344.6,
+            346.6
+          ],
+          "chest": [
+            343.3,
+            256.8
+          ],
+          "head": [
+            316.0,
+            93.1
+          ],
+          "neck": [
+            312.7,
+            169.0
+          ],
+          "hand": [
+            405.8,
+            226.2
+          ],
+          "weapon_base": [
+            244.2,
+            421.8
+          ],
+          "weapon_tip": [
+            632.7,
+            628.1
+          ],
+          "ground": [
+            338.6,
+            978.7
+          ],
+          "back": [
+            68.9,
+            207.8
+          ],
+          "above": [
+            316.0,
+            -122.5
+          ]
+        }
+      }
+    },
+    "m_youth_minor_trung_low_0": {
+      "name": "Gia Tộc (Nam)",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "d7_presets_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/m_youth_minor_trung_low_0.webp",
+        "sway_map": "res://assets/fighters/painted/m_youth_minor_trung_low_0-map.png",
+        "outline_map": "res://assets/fighters/painted/m_youth_minor_trung_low_0-out.png",
+        "w": 1200,
+        "h": 1540,
+        "m": 276,
+        "pic_w": 645,
+        "pic_h": 987,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          315.1,
+          983.3
+        ],
+        "body": [
+          354.9,
+          469.2
+        ],
+        "focus": [
+          531.3,
+          228.6,
+          643.3,
+          169.3
+        ],
+        "sockets": {
+          "core": [
+            354.9,
+            371.2
+          ],
+          "chest": [
+            342.5,
+            240.9
+          ],
+          "head": [
+            333.4,
+            88.6
+          ],
+          "neck": [
+            324.9,
+            155.0
+          ],
+          "hand": [
+            517.7,
+            236.4
+          ],
+          "weapon_base": [
+            531.3,
+            228.6
+          ],
+          "weapon_tip": [
+            643.3,
+            169.3
+          ],
+          "ground": [
+            315.1,
+            983.3
+          ],
+          "back": [
+            68.1,
+            191.9
+          ],
+          "above": [
+            333.4,
+            -127.0
+          ]
+        }
+      }
+    },
+    "f_youth_minor_trung_low_0": {
+      "name": "Gia Tộc (Nữ)",
+      "archetype": "custom",
+      "is_master": false,
+      "source": "d7_presets_soulful_v1",
+      "painted": {
+        "tex": "res://assets/fighters/painted/f_youth_minor_trung_low_0.webp",
+        "sway_map": "res://assets/fighters/painted/f_youth_minor_trung_low_0-map.png",
+        "outline_map": "res://assets/fighters/painted/f_youth_minor_trung_low_0-out.png",
+        "w": 1992,
+        "h": 1540,
+        "m": 276,
+        "pic_w": 1438,
+        "pic_h": 987,
+        "body_h": 980.0,
+        "has_weapon": true,
+        "stand": [
+          679.6,
+          979.0
+        ],
+        "body": [
+          629.0,
+          492.0
+        ],
+        "focus": [
+          869.8,
+          271.1,
+          1432.5,
+          197.0
+        ],
+        "sockets": {
+          "core": [
+            629.0,
+            394.0
+          ],
+          "chest": [
+            662.1,
+            299.4
+          ],
+          "head": [
+            675.8,
+            119.0
+          ],
+          "neck": [
+            665.0,
+            193.1
+          ],
+          "hand": [
+            933.2,
+            257.4
+          ],
+          "weapon_base": [
+            869.8,
+            271.1
+          ],
+          "weapon_tip": [
+            1432.5,
+            197.0
+          ],
+          "ground": [
+            679.6,
+            979.0
+          ],
+          "back": [
+            387.7,
+            250.4
+          ],
+          "above": [
+            675.8,
+            -96.6
+          ]
+        }
+      }
+    }
+  },
+  "bosses": {
+    "tk_huyen_bang_loi": {
+      "kind": "tribulation",
+      "element": "bang",
+      "storm_tex": "res://assets/portraits/tribulation/tk_huyen_bang_loi.webp",
+      "lord_tex": "res://assets/portraits/tribulation/tk_huyen_bang_loi__p2.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 430,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          490.0,
+          560.0
+        ],
+        "neck": [
+          480.0,
+          730.0
+        ],
+        "chest": [
+          440.0,
+          800.0
+        ],
+        "core": [
+          440.0,
+          860.0
+        ],
+        "hand": [
+          230.0,
+          660.0
+        ],
+        "weapon_base": [
+          230.0,
+          660.0
+        ],
+        "weapon_tip": [
+          230.0,
+          660.0
+        ],
+        "back": [
+          580.0,
+          760.0
+        ],
+        "above": [
+          490.0,
+          320.0
+        ]
+      }
+    },
+    "tk_cuu_tieu_hinh": {
+      "kind": "tribulation",
+      "element": "kim",
+      "storm_tex": "res://assets/portraits/tribulation/tk_cuu_tieu_hinh.webp",
+      "lord_tex": "res://assets/portraits/tribulation/tk_cuu_tieu_hinh__p2.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 430,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          513.0,
+          518.0
+        ],
+        "neck": [
+          511.0,
+          693.0
+        ],
+        "chest": [
+          510.0,
+          827.0
+        ],
+        "core": [
+          508.0,
+          1105.0
+        ],
+        "hand": [
+          463.0,
+          973.0
+        ],
+        "weapon_base": [
+          463.0,
+          973.0
+        ],
+        "weapon_tip": [
+          463.0,
+          973.0
+        ],
+        "back": [
+          653.4,
+          780.9
+        ],
+        "above": [
+          513.0,
+          272.2
+        ]
+      }
+    },
+    "tk_huyen_nhac_loi": {
+      "kind": "tribulation",
+      "element": "tho",
+      "storm_tex": "res://assets/portraits/tribulation/tk_huyen_nhac_loi.webp",
+      "lord_tex": "res://assets/portraits/tribulation/tk_huyen_nhac_loi__p2.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 430,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          490.0,
+          458.0
+        ],
+        "neck": [
+          501.0,
+          761.0
+        ],
+        "chest": [
+          443.0,
+          927.0
+        ],
+        "core": [
+          432.0,
+          1165.0
+        ],
+        "hand": [
+          129.0,
+          1027.0
+        ],
+        "weapon_base": [
+          129.0,
+          1027.0
+        ],
+        "weapon_tip": [
+          129.0,
+          1027.0
+        ],
+        "back": [
+          586.4,
+          880.9
+        ],
+        "above": [
+          490.0,
+          212.2
+        ]
+      }
+    },
+    "tk_kim_loi_ton": {
+      "kind": "tribulation",
+      "element": "loi",
+      "storm_tex": "res://assets/portraits/tribulation/tk_kim_loi_ton.webp",
+      "lord_tex": "res://assets/portraits/tribulation/tk_kim_loi_ton__p2.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 430,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          449.0,
+          433.0
+        ],
+        "neck": [
+          425.0,
+          602.0
+        ],
+        "chest": [
+          392.0,
+          824.0
+        ],
+        "core": [
+          353.0,
+          1128.0
+        ],
+        "hand": [
+          112.0,
+          1005.0
+        ],
+        "weapon_base": [
+          112.0,
+          1005.0
+        ],
+        "weapon_tip": [
+          112.0,
+          1005.0
+        ],
+        "back": [
+          535.4,
+          777.9
+        ],
+        "above": [
+          449.0,
+          187.2
+        ]
+      }
+    },
+    "tk_na_am_phong_hon": {
+      "kind": "tribulation",
+      "element": "bang",
+      "storm_tex": "res://assets/portraits/tribulation/tk_na_am_phong_hon.webp",
+      "lord_tex": "res://assets/portraits/tribulation/tk_na_am_phong_hon__p2.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 430,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          496.0,
+          323.0
+        ],
+        "neck": [
+          472.0,
+          478.0
+        ],
+        "chest": [
+          426.0,
+          681.0
+        ],
+        "core": [
+          386.0,
+          970.0
+        ],
+        "hand": [
+          817.0,
+          666.0
+        ],
+        "weapon_base": [
+          817.0,
+          666.0
+        ],
+        "weapon_tip": [
+          817.0,
+          666.0
+        ],
+        "back": [
+          569.4,
+          634.9
+        ],
+        "above": [
+          496.0,
+          77.2
+        ]
+      }
+    },
+    "tk_na_canh_loi_chuy": {
+      "kind": "tribulation",
+      "element": "kim",
+      "storm_tex": "res://assets/portraits/tribulation/tk_na_canh_loi_chuy.webp",
+      "lord_tex": "res://assets/portraits/tribulation/tk_na_canh_loi_chuy__p2.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 430,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          557.0,
+          493.0
+        ],
+        "neck": [
+          515.0,
+          815.0
+        ],
+        "chest": [
+          460.0,
+          1035.0
+        ],
+        "core": [
+          389.0,
+          1330.0
+        ],
+        "hand": [
+          81.0,
+          961.0
+        ],
+        "weapon_base": [
+          81.0,
+          961.0
+        ],
+        "weapon_tip": [
+          81.0,
+          961.0
+        ],
+        "back": [
+          603.4,
+          988.9
+        ],
+        "above": [
+          557.0,
+          247.2
+        ]
+      }
+    },
+    "tk_na_cuu_viem_hoa": {
+      "kind": "tribulation",
+      "element": "hoa",
+      "storm_tex": "res://assets/portraits/tribulation/tk_na_cuu_viem_hoa.webp",
+      "lord_tex": "res://assets/portraits/tribulation/tk_na_cuu_viem_hoa__p2.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 430,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          535.0,
+          754.0
+        ],
+        "neck": [
+          501.0,
+          995.0
+        ],
+        "chest": [
+          400.0,
+          1205.0
+        ],
+        "core": [
+          354.0,
+          1450.0
+        ],
+        "hand": [
+          112.0,
+          1190.0
+        ],
+        "weapon_base": [
+          112.0,
+          1190.0
+        ],
+        "weapon_tip": [
+          112.0,
+          1190.0
+        ],
+        "back": [
+          543.4,
+          1158.9
+        ],
+        "above": [
+          535.0,
+          508.2
+        ]
+      }
+    },
+    "tk_na_tam_ma_dao_anh": {
+      "kind": "tribulation",
+      "element": "am",
+      "storm_tex": "res://assets/portraits/tribulation/tk_na_tam_ma_dao_anh.webp",
+      "lord_tex": "res://assets/portraits/tribulation/tk_na_tam_ma_dao_anh__p2.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 430,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          481.0,
+          407.0
+        ],
+        "neck": [
+          467.0,
+          665.0
+        ],
+        "chest": [
+          451.0,
+          866.0
+        ],
+        "core": [
+          440.0,
+          1090.0
+        ],
+        "hand": [
+          126.0,
+          1035.0
+        ],
+        "weapon_base": [
+          126.0,
+          1035.0
+        ],
+        "weapon_tip": [
+          126.0,
+          1035.0
+        ],
+        "back": [
+          594.4,
+          819.9
+        ],
+        "above": [
+          481.0,
+          161.2
+        ]
+      }
+    },
+    "tk_na_thanh_loi_kiet": {
+      "kind": "tribulation",
+      "element": "loi",
+      "storm_tex": "res://assets/portraits/tribulation/tk_na_thanh_loi_kiet.webp",
+      "lord_tex": "res://assets/portraits/tribulation/tk_na_thanh_loi_kiet__p2.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 430,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          510.0,
+          492.0
+        ],
+        "neck": [
+          485.0,
+          762.0
+        ],
+        "chest": [
+          435.0,
+          1015.0
+        ],
+        "core": [
+          412.0,
+          1280.0
+        ],
+        "hand": [
+          153.0,
+          1055.0
+        ],
+        "weapon_base": [
+          153.0,
+          1055.0
+        ],
+        "weapon_tip": [
+          153.0,
+          1055.0
+        ],
+        "back": [
+          578.4,
+          968.9
+        ],
+        "above": [
+          510.0,
+          246.2
+        ]
+      }
+    },
+    "tk_na_xich_phong_tuy": {
+      "kind": "tribulation",
+      "element": "phong",
+      "storm_tex": "res://assets/portraits/tribulation/tk_na_xich_phong_tuy.webp",
+      "lord_tex": "res://assets/portraits/tribulation/tk_na_xich_phong_tuy__p2.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 430,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          439.0,
+          472.0
+        ],
+        "neck": [
+          453.0,
+          627.0
+        ],
+        "chest": [
+          463.0,
+          763.0
+        ],
+        "core": [
+          444.0,
+          1018.0
+        ],
+        "hand": [
+          121.0,
+          835.0
+        ],
+        "weapon_base": [
+          121.0,
+          835.0
+        ],
+        "weapon_tip": [
+          121.0,
+          835.0
+        ],
+        "back": [
+          606.4,
+          716.9
+        ],
+        "above": [
+          439.0,
+          226.2
+        ]
+      }
+    },
+    "tk_nghiep_hoa_loi_kiep": {
+      "kind": "tribulation",
+      "element": "loi",
+      "storm_tex": "res://assets/portraits/tribulation/tk_nghiep_hoa_loi_kiep.webp",
+      "lord_tex": "res://assets/portraits/tribulation/tk_nghiep_hoa_loi_kiep__p2.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 430,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          481.0,
+          422.0
+        ],
+        "neck": [
+          467.0,
+          565.0
+        ],
+        "chest": [
+          411.0,
+          730.0
+        ],
+        "core": [
+          370.0,
+          976.0
+        ],
+        "hand": [
+          165.0,
+          696.0
+        ],
+        "weapon_base": [
+          165.0,
+          696.0
+        ],
+        "weapon_tip": [
+          165.0,
+          696.0
+        ],
+        "back": [
+          554.4,
+          683.9
+        ],
+        "above": [
+          481.0,
+          176.2
+        ]
+      }
+    },
+    "tk_ngu_hanh_loi": {
+      "kind": "tribulation",
+      "element": "loi",
+      "storm_tex": "res://assets/portraits/tribulation/tk_ngu_hanh_loi.webp",
+      "lord_tex": "res://assets/portraits/tribulation/tk_ngu_hanh_loi__p2.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 430,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          526.0,
+          309.0
+        ],
+        "neck": [
+          522.0,
+          536.0
+        ],
+        "chest": [
+          541.0,
+          741.0
+        ],
+        "core": [
+          519.0,
+          1033.0
+        ],
+        "hand": [
+          294.0,
+          1025.0
+        ],
+        "weapon_base": [
+          294.0,
+          1025.0
+        ],
+        "weapon_tip": [
+          294.0,
+          1025.0
+        ],
+        "back": [
+          684.4,
+          694.9
+        ],
+        "above": [
+          526.0,
+          63.2
+        ]
+      }
+    },
+    "tk_tam_ma_loi_anh": {
+      "kind": "tribulation",
+      "element": "loi",
+      "storm_tex": "res://assets/portraits/tribulation/tk_tam_ma_loi_anh.webp",
+      "lord_tex": "res://assets/portraits/tribulation/tk_tam_ma_loi_anh__p2.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 430,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          500.0,
+          507.0
+        ],
+        "neck": [
+          489.0,
+          875.0
+        ],
+        "chest": [
+          468.0,
+          1139.0
+        ],
+        "core": [
+          445.0,
+          1360.0
+        ],
+        "hand": [
+          129.0,
+          1168.0
+        ],
+        "weapon_base": [
+          129.0,
+          1168.0
+        ],
+        "weapon_tip": [
+          129.0,
+          1168.0
+        ],
+        "back": [
+          611.4,
+          1092.9
+        ],
+        "above": [
+          500.0,
+          261.2
+        ]
+      }
+    },
+    "tk_thien_hoa_kiem": {
+      "kind": "tribulation",
+      "element": "hoa",
+      "storm_tex": "res://assets/portraits/tribulation/tk_thien_hoa_kiem.webp",
+      "lord_tex": "res://assets/portraits/tribulation/tk_thien_hoa_kiem__p2.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 430,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          515.0,
+          379.0
+        ],
+        "neck": [
+          522.0,
+          565.0
+        ],
+        "chest": [
+          567.0,
+          718.0
+        ],
+        "core": [
+          527.0,
+          974.0
+        ],
+        "hand": [
+          176.0,
+          815.0
+        ],
+        "weapon_base": [
+          176.0,
+          815.0
+        ],
+        "weapon_tip": [
+          176.0,
+          815.0
+        ],
+        "back": [
+          710.4,
+          671.9
+        ],
+        "above": [
+          515.0,
+          133.2
+        ]
+      }
+    },
+    "tk_u_minh_than_kiep": {
+      "kind": "tribulation",
+      "element": "loi",
+      "storm_tex": "res://assets/portraits/tribulation/tk_u_minh_than_kiep.webp",
+      "lord_tex": "res://assets/portraits/tribulation/tk_u_minh_than_kiep__p2.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 430,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          596.0,
+          465.0
+        ],
+        "neck": [
+          577.0,
+          788.0
+        ],
+        "chest": [
+          558.0,
+          1024.0
+        ],
+        "core": [
+          535.0,
+          1350.0
+        ],
+        "hand": [
+          145.0,
+          1205.0
+        ],
+        "weapon_base": [
+          145.0,
+          1205.0
+        ],
+        "weapon_tip": [
+          145.0,
+          1205.0
+        ],
+        "back": [
+          701.4,
+          977.9
+        ],
+        "above": [
+          596.0,
+          219.2
+        ]
+      }
+    },
+    "bach_ho_vuong": {
+      "kind": "beast",
+      "element": "kim",
+      "tex": "res://assets/portraits/beasts/bach_ho_vuong.webp",
+      "lord_tex": "res://assets/portraits/beasts/bach_ho_vuong.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 400,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          394.0,
+          355.0
+        ],
+        "neck": [
+          421.0,
+          525.0
+        ],
+        "chest": [
+          451.0,
+          669.0
+        ],
+        "core": [
+          610.0,
+          771.0
+        ],
+        "hand": [
+          365.0,
+          1048.0
+        ],
+        "weapon_base": [
+          365.0,
+          1048.0
+        ],
+        "weapon_tip": [
+          365.0,
+          1048.0
+        ],
+        "back": [
+          594.4,
+          622.9
+        ],
+        "above": [
+          394.0,
+          109.2
+        ]
+      }
+    },
+    "bich_lam_dieu": {
+      "kind": "beast",
+      "element": "phong",
+      "tex": "res://assets/portraits/beasts/bich_lam_dieu.webp",
+      "lord_tex": "res://assets/portraits/beasts/bich_lam_dieu.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 400,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          387.0,
+          406.0
+        ],
+        "neck": [
+          405.0,
+          552.0
+        ],
+        "chest": [
+          447.0,
+          688.0
+        ],
+        "core": [
+          624.0,
+          775.0
+        ],
+        "hand": [
+          346.0,
+          964.0
+        ],
+        "weapon_base": [
+          346.0,
+          964.0
+        ],
+        "weapon_tip": [
+          346.0,
+          964.0
+        ],
+        "back": [
+          590.4,
+          641.9
+        ],
+        "above": [
+          387.0,
+          160.2
+        ]
+      }
+    },
+    "family_cattle_turtle": {
+      "kind": "beast",
+      "element": "tho",
+      "tex": "res://assets/portraits/beasts/family_cattle_turtle.webp",
+      "lord_tex": "res://assets/portraits/beasts/family_cattle_turtle.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 400,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          337.0,
+          447.0
+        ],
+        "neck": [
+          434.0,
+          695.0
+        ],
+        "chest": [
+          493.0,
+          858.0
+        ],
+        "core": [
+          543.0,
+          986.0
+        ],
+        "hand": [
+          214.0,
+          1138.0
+        ],
+        "weapon_base": [
+          214.0,
+          1138.0
+        ],
+        "weapon_tip": [
+          214.0,
+          1138.0
+        ],
+        "back": [
+          636.4,
+          811.9
+        ],
+        "above": [
+          337.0,
+          201.2
+        ]
+      }
+    },
+    "family_crane_raptor": {
+      "kind": "beast",
+      "element": "phong",
+      "tex": "res://assets/portraits/beasts/family_crane_raptor.webp",
+      "lord_tex": "res://assets/portraits/beasts/family_crane_raptor.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 400,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          378.0,
+          290.0
+        ],
+        "neck": [
+          323.0,
+          569.0
+        ],
+        "chest": [
+          357.0,
+          744.0
+        ],
+        "core": [
+          475.0,
+          930.0
+        ],
+        "hand": [
+          85.0,
+          480.0
+        ],
+        "weapon_base": [
+          85.0,
+          480.0
+        ],
+        "weapon_tip": [
+          85.0,
+          480.0
+        ],
+        "back": [
+          500.4,
+          697.9
+        ],
+        "above": [
+          378.0,
+          44.2
+        ]
+      }
+    },
+    "family_lynx_tiger": {
+      "kind": "beast",
+      "element": "kim",
+      "tex": "res://assets/portraits/beasts/family_lynx_tiger.webp",
+      "lord_tex": "res://assets/portraits/beasts/family_lynx_tiger.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 400,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          447.0,
+          421.0
+        ],
+        "neck": [
+          485.0,
+          667.0
+        ],
+        "chest": [
+          529.0,
+          789.0
+        ],
+        "core": [
+          733.0,
+          872.0
+        ],
+        "hand": [
+          356.0,
+          1204.0
+        ],
+        "weapon_base": [
+          356.0,
+          1204.0
+        ],
+        "weapon_tip": [
+          356.0,
+          1204.0
+        ],
+        "back": [
+          672.4,
+          742.9
+        ],
+        "above": [
+          447.0,
+          175.2
+        ]
+      }
+    },
+    "family_sable_marten": {
+      "kind": "beast",
+      "element": "moc",
+      "tex": "res://assets/portraits/beasts/family_sable_marten.webp",
+      "lord_tex": "res://assets/portraits/beasts/family_sable_marten.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 400,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          585.0,
+          281.0
+        ],
+        "neck": [
+          606.0,
+          449.0
+        ],
+        "chest": [
+          618.0,
+          630.0
+        ],
+        "core": [
+          370.0,
+          830.0
+        ],
+        "hand": [
+          735.0,
+          918.0
+        ],
+        "weapon_base": [
+          735.0,
+          918.0
+        ],
+        "weapon_tip": [
+          735.0,
+          918.0
+        ],
+        "back": [
+          761.4,
+          583.9
+        ],
+        "above": [
+          585.0,
+          35.2
+        ]
+      }
+    },
+    "family_seal_aquatic": {
+      "kind": "beast",
+      "element": "thuy",
+      "tex": "res://assets/portraits/beasts/family_seal_aquatic.webp",
+      "lord_tex": "res://assets/portraits/beasts/family_seal_aquatic.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 400,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          490.0,
+          285.0
+        ],
+        "neck": [
+          502.0,
+          505.0
+        ],
+        "chest": [
+          480.0,
+          730.0
+        ],
+        "core": [
+          550.0,
+          984.0
+        ],
+        "hand": [
+          176.0,
+          1265.0
+        ],
+        "weapon_base": [
+          176.0,
+          1265.0
+        ],
+        "weapon_tip": [
+          176.0,
+          1265.0
+        ],
+        "back": [
+          623.4,
+          683.9
+        ],
+        "above": [
+          490.0,
+          39.2
+        ]
+      }
+    },
+    "family_spirit_bird": {
+      "kind": "beast",
+      "element": "hoa",
+      "tex": "res://assets/portraits/beasts/family_spirit_bird.webp",
+      "lord_tex": "res://assets/portraits/beasts/family_spirit_bird.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 400,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          319.0,
+          337.0
+        ],
+        "neck": [
+          340.0,
+          450.0
+        ],
+        "chest": [
+          325.0,
+          583.0
+        ],
+        "core": [
+          397.0,
+          763.0
+        ],
+        "hand": [
+          231.0,
+          390.0
+        ],
+        "weapon_base": [
+          231.0,
+          390.0
+        ],
+        "weapon_tip": [
+          231.0,
+          390.0
+        ],
+        "back": [
+          468.4,
+          536.9
+        ],
+        "above": [
+          319.0,
+          91.2
+        ]
+      }
+    },
+    "family_spirit_steed": {
+      "kind": "beast",
+      "element": "phong",
+      "tex": "res://assets/portraits/beasts/family_spirit_steed.webp",
+      "lord_tex": "res://assets/portraits/beasts/family_spirit_steed.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 400,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          394.0,
+          329.0
+        ],
+        "neck": [
+          551.0,
+          718.0
+        ],
+        "chest": [
+          481.0,
+          1056.0
+        ],
+        "core": [
+          634.0,
+          1297.0
+        ],
+        "hand": [
+          241.0,
+          513.0
+        ],
+        "weapon_base": [
+          241.0,
+          513.0
+        ],
+        "weapon_tip": [
+          241.0,
+          513.0
+        ],
+        "back": [
+          624.4,
+          1009.9
+        ],
+        "above": [
+          394.0,
+          83.2
+        ]
+      }
+    },
+    "family_wolf_hound": {
+      "kind": "beast",
+      "element": "kim",
+      "tex": "res://assets/portraits/beasts/family_wolf_hound.webp",
+      "lord_tex": "res://assets/portraits/beasts/family_wolf_hound.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 400,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          383.0,
+          366.0
+        ],
+        "neck": [
+          425.0,
+          586.0
+        ],
+        "chest": [
+          503.0,
+          798.0
+        ],
+        "core": [
+          738.0,
+          953.0
+        ],
+        "hand": [
+          570.0,
+          1352.0
+        ],
+        "weapon_base": [
+          570.0,
+          1352.0
+        ],
+        "weapon_tip": [
+          570.0,
+          1352.0
+        ],
+        "back": [
+          646.4,
+          751.9
+        ],
+        "above": [
+          383.0,
+          120.2
+        ]
+      }
+    },
+    "han_suong_lang": {
+      "kind": "beast",
+      "element": "bang",
+      "tex": "res://assets/portraits/beasts/han_suong_lang.webp",
+      "lord_tex": "res://assets/portraits/beasts/han_suong_lang.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 400,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          444.0,
+          418.0
+        ],
+        "neck": [
+          477.0,
+          688.0
+        ],
+        "chest": [
+          525.0,
+          808.0
+        ],
+        "core": [
+          711.0,
+          899.0
+        ],
+        "hand": [
+          353.0,
+          1202.0
+        ],
+        "weapon_base": [
+          353.0,
+          1202.0
+        ],
+        "weapon_tip": [
+          353.0,
+          1202.0
+        ],
+        "back": [
+          668.4,
+          761.9
+        ],
+        "above": [
+          444.0,
+          172.2
+        ]
+      }
+    },
+    "huyen_bang_quy": {
+      "kind": "beast",
+      "element": "bang",
+      "tex": "res://assets/portraits/beasts/huyen_bang_quy.webp",
+      "lord_tex": "res://assets/portraits/beasts/huyen_bang_quy.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 400,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          394.0,
+          880.0
+        ],
+        "neck": [
+          475.0,
+          971.0
+        ],
+        "chest": [
+          552.0,
+          908.0
+        ],
+        "core": [
+          590.0,
+          1028.0
+        ],
+        "hand": [
+          143.0,
+          1175.0
+        ],
+        "weapon_base": [
+          143.0,
+          1175.0
+        ],
+        "weapon_tip": [
+          143.0,
+          1175.0
+        ],
+        "back": [
+          695.4,
+          861.9
+        ],
+        "above": [
+          394.0,
+          634.2
+        ]
+      }
+    },
+    "loi_van_ky": {
+      "kind": "beast",
+      "element": "loi",
+      "tex": "res://assets/portraits/beasts/loi_van_ky.webp",
+      "lord_tex": "res://assets/portraits/beasts/loi_van_ky.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 400,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          385.0,
+          392.0
+        ],
+        "neck": [
+          477.0,
+          578.0
+        ],
+        "chest": [
+          461.0,
+          746.0
+        ],
+        "core": [
+          597.0,
+          863.0
+        ],
+        "hand": [
+          166.0,
+          922.0
+        ],
+        "weapon_base": [
+          166.0,
+          922.0
+        ],
+        "weapon_tip": [
+          166.0,
+          922.0
+        ],
+        "back": [
+          604.4,
+          699.9
+        ],
+        "above": [
+          385.0,
+          146.2
+        ]
+      }
+    },
+    "thanh_phong_bang": {
+      "kind": "beast",
+      "element": "phong",
+      "tex": "res://assets/portraits/beasts/thanh_phong_bang.webp",
+      "lord_tex": "res://assets/portraits/beasts/thanh_phong_bang.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 400,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          458.0,
+          541.0
+        ],
+        "neck": [
+          476.0,
+          642.0
+        ],
+        "chest": [
+          505.0,
+          747.0
+        ],
+        "core": [
+          555.0,
+          855.0
+        ],
+        "hand": [
+          420.0,
+          1081.0
+        ],
+        "weapon_base": [
+          420.0,
+          1081.0
+        ],
+        "weapon_tip": [
+          420.0,
+          1081.0
+        ],
+        "back": [
+          648.4,
+          700.9
+        ],
+        "above": [
+          458.0,
+          295.2
+        ]
+      }
+    },
+    "thuong_hai_giao": {
+      "kind": "beast",
+      "element": "thuy",
+      "tex": "res://assets/portraits/beasts/thuong_hai_giao.webp",
+      "lord_tex": "res://assets/portraits/beasts/thuong_hai_giao.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 400,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          463.0,
+          462.0
+        ],
+        "neck": [
+          727.0,
+          568.0
+        ],
+        "chest": [
+          606.0,
+          765.0
+        ],
+        "core": [
+          431.0,
+          1040.0
+        ],
+        "hand": [
+          456.0,
+          632.0
+        ],
+        "weapon_base": [
+          456.0,
+          632.0
+        ],
+        "weapon_tip": [
+          456.0,
+          632.0
+        ],
+        "back": [
+          749.4,
+          718.9
+        ],
+        "above": [
+          463.0,
+          216.2
+        ]
+      }
+    },
+    "xich_diem_loan": {
+      "kind": "beast",
+      "element": "hoa",
+      "tex": "res://assets/portraits/beasts/xich_diem_loan.webp",
+      "lord_tex": "res://assets/portraits/beasts/xich_diem_loan.webp",
+      "w": 1024,
+      "h": 1536,
+      "m": 0,
+      "pic_w": 1024,
+      "pic_h": 1536,
+      "design_height": 400,
+      "stand": [
+        512.0,
+        1536.0
+      ],
+      "sockets": {
+        "ground": [
+          512.0,
+          1536.0
+        ],
+        "head": [
+          626.0,
+          419.0
+        ],
+        "neck": [
+          590.0,
+          532.0
+        ],
+        "chest": [
+          581.0,
+          631.0
+        ],
+        "core": [
+          522.0,
+          724.0
+        ],
+        "hand": [
+          514.0,
+          909.0
+        ],
+        "weapon_base": [
+          514.0,
+          909.0
+        ],
+        "weapon_tip": [
+          514.0,
+          909.0
+        ],
+        "back": [
+          724.4,
+          584.9
+        ],
+        "above": [
+          626.0,
+          173.2
+        ]
+      }
+    }
+  },
+  "player_presets": {
+    "tan_tu_m": "m_youth_loose_low_0",
+    "tan_tu_f": "f_youth_loose_low_0",
+    "tong_mon_m": "m_youth_minor_chinh_low_0",
+    "tong_mon_f": "f_youth_minor_chinh_low_0",
+    "gia_toc_m": "m_youth_minor_trung_low_0",
+    "gia_toc_f": "f_youth_minor_trung_low_0"
+  },
+  "default_player_preset": "tong_mon_m"
+}

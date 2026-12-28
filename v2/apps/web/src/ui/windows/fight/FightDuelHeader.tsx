@@ -20,6 +20,8 @@ export interface FightDuelHeaderProps {
   readonly centerHeadline: string;
   readonly canRunNewDuel: boolean;
   readonly showDevControls: boolean;
+  readonly diagramOn?: boolean;
+  readonly onToggleDiagram?: () => void;
   readonly onToggleTab: () => void;
   readonly onBackToFightTab: () => void;
   readonly onRunNewDuel: () => void;
@@ -36,6 +38,8 @@ export function FightDuelHeader({
   centerHeadline,
   canRunNewDuel,
   showDevControls,
+  diagramOn = true,
+  onToggleDiagram,
   onToggleTab,
   onBackToFightTab,
   onRunNewDuel,
@@ -92,6 +96,23 @@ export function FightDuelHeader({
               ? trFight(lang, "Editing Formation", "Đang Sửa Trận Pháp", "正在编辑阵法")
               : trFight(lang, "Edit Formation", "Sửa Trận Pháp", "编辑阵法")}
           </button>
+          {tab === "fight" && onToggleDiagram !== undefined && (
+            <button
+              type="button"
+              className={`ttd-btn ttd-btn-compact ${diagramOn ? "ttd-btn-active" : ""}`}
+              style={{ padding: "2px 8px", fontSize: "var(--ttd-text-xs)" }}
+              aria-pressed={diagramOn}
+              onClick={() => {
+                playUiCue("tab_switch");
+                onToggleDiagram();
+              }}
+              data-testid="btn-toggle-diagram"
+            >
+              {diagramOn
+                ? trFight(lang, "Diagram: On", "Sơ đồ: Bật", "阵图：开")
+                : trFight(lang, "Diagram: Off", "Sơ đồ: Tắt", "阵图：关")}
+            </button>
+          )}
           {tab === "formation" && (
             <button
               type="button"

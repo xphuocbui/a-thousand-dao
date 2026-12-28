@@ -1,0 +1,22 @@
+Full-body character game sprite painting of the exact young male wandering cultivator (Tan Tu) shown in Image 1, rendered in the exact semi-realistic luminous xianxia digital oil painting style of Image 1.
+
+IDENTITY & REFERENCE RULES:
+- Image 1 is who this character is: keep his exact face, youth age (19-20), sharp dark brows, clear warm brown eyes, sun-warmed skin, jawline, messy-yet-tied high topknot, frayed muted slate-blue cloth hair ribbon with trailing worn tails, loose windswept hair strands framing his face and nape, weathered pale off-white linen inner cross-collar shirt, warm russet-ochre middle cross-collar robe, coarse dark indigo-slate outer travel robe, frayed warm tan-ochre cloth strap draped over his right shoulder diagonally across the chest and knotted cleanly near the shoulder, and dark indigo-blue woven cloth waist sash. He MUST be unmistakably the exact same young man from Image 1.
+- Image 2 is a different finished fighter from the same game: match Image 2 ONLY for camera height and distance, figure height within the frame, bright front-lit value separation, sharp silhouette readability, and painterly brushwork quality. Do NOT copy Image 2's red color palette, female gender, smiling expression, upturned chin, gourd, billowing wide dress, flowing red ribbons, white heeled boots, or diagonal raised-sword pose.
+
+POSE, SOUL & WEAPON:
+- A grounded early-realm (Luyen Khi) wandering rogue cultivator — hungry, resourceful, alert, and self-reliant at the start of his journey (NOT flashy god-tier armor or gilded regalia, and NOT ragged or dirty).
+- Natural, anatomically sound full-body combat-ready stance facing RIGHT in a slight three-quarter view, with his head turned right-forward so BOTH eyes are open, alert, and clearly visible (NO blinking, calm determined expression with focused gaze and closed lips).
+- Weight planted low and springy on slightly bent knees: back (left) foot angled firmly behind him for push-off, front (right) foot planted confidently forward, shoulders angled smoothly into a watchful guard.
+- His forward (right) hand firmly grips the worn leather-wrapped hilt of a practical, unadorned short iron-hilted wandering straight sword (jian) with a modest aged bronze-iron guard and clean matte steel blade, held naturally forward and angled slightly upward at mid-chest height in a ready guard.
+- His back (left) hand is held poised near his ribs/hip in a loose, alert open-palm martial guard ready to deflect or draw a talisman.
+- Lower outfit continuation matching Image 1: layered weathered dark indigo-slate outer travel robe split panels with pale off-white linen inner lining peeking cleanly for contrast, practical dark slate-grey travel trousers bound neatly below the knees with muted tan-grey cloth puttees, and sturdy dark weathered brown leather travel boots built for mountain roads.
+- Subtle natural breeze gently lifts the frayed tails of his slate-blue hair ribbon, loose hair wisps, and lower hem of his travel robe behind him.
+
+TECHNICAL & LIGHTING GUARDRAILS:
+- Realistic life-like young adult proportions: 7 to 7.5 heads tall with natural long legs and athletic shoulders (never miniature, squat, chibi, or figurine-like).
+- Crisp readable silhouette even when scaled down to 290 pixels tall.
+- Brightly front-lit with soft luminous daylight so his face is the lightest focal area; keep the pale off-white inner cross-collar, inner sleeve/hem linings, steel blade edge, and shoulder highlights clearly lit so the entire figure pops unmistakably against a very dark combat backdrop.
+- Anatomically correct hands (five fingers each), natural wrists, shoulders, hips, and solidly planted feet.
+- Entire figure — topknot, trailing ribbon tails, both boots, back hand, and complete sword tip — 100% inside the frame with generous clear empty margin on all four sides.
+- Genuinely transparent alpha background ONLY. NO ground, NO floor line, NO cast shadow, NO scenery, NO dark backdrop, NO smoke, NO painted magic VFX, NO glowing aura/flames/qi sparks, NO text, NO watermark.

@@ -15,7 +15,6 @@ export interface DesktopSettingsReadResult {
 }
 
 const VALID_LOCALES = new Set(["en", "vi", "zh_CN", "en_PSEUDO"]);
-const VALID_FIGHTER_STYLES = new Set(["style_c", "chibi"]);
 const VALID_WINDOW_MODES = new Set<DesktopDisplayWindowMode>([
   "windowed",
   "borderless",
@@ -56,6 +55,21 @@ export function clampUiScale(raw: unknown): number {
     return 100;
   }
   return Math.round(Math.min(150, Math.max(75, raw)));
+}
+
+/** Normalizes `fighter_style` (`"style_c" | "painted"` -> `"style_c"`, `"chibi"` -> `"chibi"`, else `null`). */
+export function normalizeDesktopFighterStyle(raw: unknown): "style_c" | "chibi" | null {
+  if (typeof raw !== "string") {
+    return null;
+  }
+  const norm = raw.trim().toLowerCase();
+  if (norm === "style_c" || norm === "painted") {
+    return "style_c";
+  }
+  if (norm === "chibi") {
+    return "chibi";
+  }
+  return null;
 }
 
 /** Normalizes a window display mode onto `"windowed" | "borderless" | "fullscreen"`. */
@@ -162,8 +176,9 @@ export function sanitizeDesktopSettings(raw: unknown): Record<string, unknown> {
   if (typeof rec["colorblind"] === "boolean") {
     out["colorblind"] = rec["colorblind"];
   }
-  if (typeof rec["fighter_style"] === "string" && VALID_FIGHTER_STYLES.has(rec["fighter_style"])) {
-    out["fighter_style"] = rec["fighter_style"];
+  const normFighterStyle = normalizeDesktopFighterStyle(rec["fighter_style"]);
+  if (normFighterStyle !== null) {
+    out["fighter_style"] = normFighterStyle;
   }
   // IC-W15-M1-SETTINGS: 7 additive v1 `SettingsView` fields, validated like `SettingsView::apply_patch`.
   for (const key of BOOL_SETTING_KEYS) {

@@ -1,0 +1,31 @@
+Use the built-in image_gen tool exactly once, then stop. Do not run shell commands, do not write files, do not retry for polish.
+
+Full-body painted 2D combat-sprite character illustration of the EXACT man from Image 1 (Nhiếp Cô Tân, Master of the Coiled Root Hall of Tùng Đào Cung — a broad, river-born veteran warden and palm-fighter).
+
+REFERENCE ROLES:
+- Image 1 is the EXACT identity, face, age, thick beard, jade topknot pin, coat, ivory inner robe, silver wrist bracer, and square jade governor's seal reference. Match him faithfully so portrait and full-body fighter are unmistakably the exact same man.
+- Image 2 is ONLY for camera distance, figure scale in the frame, lighting brightness, crisp readable painterly brushwork, and clean dark-backdrop separation. NEVER copy Image 2's pose, gender, outfit, colors, red scarf, flowing ribbons, or sword.
+
+IDENTITY & OUTFIT (match Image 1 faithfully):
+- Broad-shouldered, thick-chested, stocky weathered elderly East Asian man with sun-toughened face, heavy dark furrowed brows, stern intense eyes, wide nose, and full trimmed iron-grey beard and mustache.
+- Greying dark hair gathered tightly in a topknot secured with the exact carved green jade clasp and horizontal jade hairpin from Image 1.
+- Thick deep emerald-teal brocade outer coat/mantle heavily embroidered with silver-white pine and foliage motifs across the shoulders and sweeping wide sleeves, worn open over a bright pale cream-ivory crossover inner tunic richly bordered in olive-green embroidered leaves.
+- Ornate embossed silver-metal bracer strapped around his left forearm.
+- Braided dark emerald cord waist belt fastened with an ornate silver knot clasp; hanging prominently from his belt cord is his signature square carved green jade Cold Ford Governor's Seal (Hàn Tân Thủ Ấn) on a thick green silk braid and tassel (exactly as seen in Image 1!).
+- Heavy dark teal-slate trousers and thick sturdy dark-leather river-warden boots reinforced with silver-trimmed cuffs.
+
+WEAPON / PROP (grounded physical object — NO painted magic VFX):
+- Held upright-slanted in his sturdy left hand (rear/side arm) behind his broad shoulder: his signature Banner of the Coiled Roots (Bàn Căn Kỳ) — a thick gnarled dark-ironwood war-banner pole wrapped in bronze fittings with a compact, weathered deep-emerald silk triangular/narrow pennant fluttering crisply backward to the left, embroidered in silver-ivory coiled pine-root emblems (keep the pennant compact and fully INSIDE the frame margin so it never clips or obscures his face!).
+
+POSE & SILHOUETTE (bespoke wet-quay brawler & palm-master stance — NOT stiff, NOT Image 2's pose):
+- Broad, heavy, grounded fisherman-on-a-wet-quay fighter stance facing RIGHT in a three-quarter view.
+- Head angled three-quarter right, fierce stubborn jaw set, heavy brows lowered, glaring straight right with BOTH eyes clearly visible and wide open (no blinking).
+- Wide planted low-center-of-gravity stance on an invisible flat floor: rear boot angled wide left-back, front boot driven firmly right, broad shoulders rolled powerfully into a strike.
+- Right (lead/forward) thick calloused bare hand thrust forward-right in an imposing open-palm martial strike (Hundred Echo Palm — fingers slightly curved, palm angled toward the opponent off-screen right!). Left hand (wearing the embossed silver bracer) grips the sturdy ironwood shaft of the Coiled Root War Banner firmly behind/beside his waist-shoulder so the banner sweeps diagonally up-left behind him while his chest, bright cream-ivory tunic, beard, and hanging square green jade seal stay fully clear and prominent.
+- Adult heroic 7–7.5 head proportions, powerfully built broad veteran — NOT miniature, NOT chibi, NOT figurine.
+
+LIGHTING, FRAMING & TECHNICAL REQUIREMENTS:
+- Brightly front-lit from front-upper-right so his weathered face, iron-grey beard, bright cream-ivory inner robe, silver foliage embroidery, embossed silver bracer, green jade governor's seal, and forward open palm stand out sharply against a very dark backdrop; face is the lightest focal point.
+- Semi-realistic luminous xianxia digital oil painting matching Image 1's rich painterly weight and brocade texture.
+- Entire figure including the top and fluttering tail of the war banner pole, wide sleeve cuffs, and both boots completely inside the frame with comfortable transparent margin on all four sides (nothing clipped).
+- Genuinely transparent alpha background ONLY: NO floor, NO ground plane, NO cast shadow, NO background scenery, NO fog/mist/smoke, NO green aura/magic VFX, NO text, NO borders.

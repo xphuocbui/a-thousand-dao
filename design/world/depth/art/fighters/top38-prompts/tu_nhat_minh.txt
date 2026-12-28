@@ -1,0 +1,32 @@
+Use the built-in image_gen tool exactly once, then stop. Do not run shell commands, do not write files, do not retry for polish.
+
+Full-body painted 2D combat-sprite character illustration of the EXACT man from Image 1 (Từ Nhật Minh, secluded Grand Arbiter and Eclipse Watcher of Thiên Xu Tông — peak Nascent Soul prodigy of Sun and Shade).
+
+REFERENCE ROLES:
+- Image 1 is the EXACT identity, face, pale skin, heterochromia eyes, hair, ornate black-iron-and-gold Daoist crown, upturned collar, eight-pointed gold star brooch, dark-and-gold eclipse robes, belt buckle, and half-gold/half-obsidian circular disc reference. Match him faithfully so portrait and full-body fighter are unmistakably the exact same man.
+- Image 2 is ONLY for camera distance, figure scale in the frame, lighting brightness, crisp readable painterly brushwork, and clean dark-backdrop separation. NEVER copy Image 2's pose, gender, outfit, colors, red scarf, flowing ribbons, or sword.
+
+IDENTITY & OUTFIT (match Image 1 faithfully):
+- Tall, spare, aristocratic East Asian man appearing mature-youthful, pale sculpted face, sharp straight nose, refined eyebrows, calm aloof expression.
+- CRITICAL SIGNATURE DETAIL — HETEROCHROMIA EYES matching Image 1 EXACTLY: his RIGHT eye (viewer's left) is luminous glowing warm GOLD; his LEFT eye (viewer's right) is deep reflective OBSIDIAN BLACK. BOTH eyes must be clearly visible and wide open (no blinking).
+- Long flowing obsidian-black hair with delicate silver-white temple streaks trailing gracefully behind him, crowned high with the exact tall ornate black-iron-and-gold filigree Daoist crown (guan) pierced by a slim horizontal gold hairpin.
+- Dramatic tall upturned obsidian-black high collar lined on the inside with bright pale silver-grey silk so his head and pale neck frame vividly.
+- Layered dark charcoal-obsidian outer robes richly embroidered with fine burnished-gold celestial/star/eclipse filigree, pale silver-grey wide inner sleeve linings and silver-white inner crossover collar (VITAL for clear contrast on a very dark backdrop!), prominent gold eight-pointed star brooch at his throat/chest and smaller gold star pins on his shoulders.
+- Wide burnished-gold embroidered waist belt featuring the exact carved pale celadon-jade circular solar-disc buckle with hanging gold star charms and dark pleated lower skirts edged with silver-gold trim over sleek obsidian-and-gold combat boots.
+
+WEAPONS / PROPS (both iconic eclipse relics, solid physical artifacts — NO painted magic VFX):
+- Held calmly in his left (rear/chest-level) hand against his torso facing outward: his signature half-gold / half-obsidian engraved circular Eclipse Disc Mirror (Nhật Nguyệt Thực Kính) — exactly as seen in Image 1, showing the stark vertical split between burnished gold on the left half and dark engraved obsidian bronze on the right half.
+- Held forward-right in his right (lead) hand: his signature Eclipse Heaven-Light Blade (Nhật Thực Thiên Quang Kiếm) — a slender, refined xianxia double-edged straight sword (jian) whose narrow blade gleams luminous pale champagne-gold along one bevel and dark smoky-steel/obsidian along the other, with an eight-pointed gold star crossguard, dark grip, and slim gold tassel.
+
+POSE & SILHOUETTE (bespoke regal eclipse-arbiter stance — NOT stiff, NOT Image 2's pose):
+- Tall, spare, effortless regal poise facing RIGHT in a three-quarter view.
+- Head angled three-quarter right, aristocratic chin calm and level, piercing composed gaze locked right with BOTH heterochromia eyes (gold right eye, obsidian left eye) clearly legible!
+- Elegant balanced sword-and-mirror stance on an invisible flat floor: rear boot angled gracefully behind, lead boot planted right, slight buoyant poise in the knees and flowing dark robes/silver linings drifting majestically backward to the left.
+- Right hand extended smoothly forward-right holding the slender gold-and-obsidian straight sword angled forward-right at mid-height in a poised arbiter's guard (completely clear of his face and chest!). Left hand held gently near his ribs/front-side presenting the circular half-gold/half-obsidian Eclipse Disc outward cleanly so both his chest star brooch and dual-tone disc shine side-by-side without crowding.
+- Adult heroic 7–7.5 head proportions, tall slender scholar-sovereign build — NOT miniature, NOT chibi, NOT figurine.
+
+LIGHTING, FRAMING & TECHNICAL REQUIREMENTS:
+- Brightly front-lit from front-upper-right so his pale face, glowing gold right eye, dark obsidian left eye, bright silver-grey collar and sleeve linings, gold star brooch, burnished-gold belt, gold half of the Eclipse Disc, and gleaming sword edge shine crisply — rich luminous charcoal-obsidian folds must stay clearly visible and NEVER crush to solid black! Face is the lightest focal point.
+- Semi-realistic luminous xianxia digital oil painting matching Image 1's exquisite fine painting detail.
+- Entire figure from top of tall Daoist crown and flowing hair/robe tails to the very tip of the extended straight sword and both boots completely inside the frame with comfortable transparent margin on all four sides (nothing clipped).
+- Genuinely transparent alpha background ONLY: NO floor, NO ground plane, NO cast shadow, NO background scenery, NO eclipse halo behind his head, NO purple/gold nebula/aura smoke VFX, NO text, NO borders.

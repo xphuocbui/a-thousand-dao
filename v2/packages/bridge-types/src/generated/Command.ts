@@ -587,7 +587,15 @@ tribulation_enabled?: boolean | null,
 /**
  * Optional protagonist gender/sex token (`IC-W16-M1-04`).
  */
-gender?: string | null, } | { "kind": "save_to_slot", 
+gender?: string | null, 
+/**
+ * Optional D7 player combat appearance preset (`"tan_tu_m"`..`"gia_toc_f"`).
+ */
+fighter_preset?: string | null, 
+/**
+ * Optional verified youth type portrait key matching the chosen preset (e.g. `"m_youth_minor_chinh_low_0"`).
+ */
+portrait_key?: string | null, } | { "kind": "save_to_slot", 
 /**
  * Canonical slot identifier (`"slot_1"`, `"autosave_1"`, ...).
  */

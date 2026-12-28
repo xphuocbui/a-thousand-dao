@@ -1,13 +1,13 @@
-# UX Spec: Fight Screen (Duel Scroll + 2-Column Build Engine & Hidden Log Drawer)
+# UX Spec: Fight Screen (Living Fighters Duel Scroll + 2-Column Build Engine & Hidden Log Drawer)
 
-> **Status**: **Approved (D2, 2026-12-06) — Ready for Phase 1 Implementation** *(reworks the 2026-11-30 / 2026-12-04 B2 Campaign Table layout on isolated branch `feat/fight-vfx-sfx-rework` into the user-approved **Backpack Battles Hidden Log Drawer + 2-Column Side-by-Side Build Engine** architecture: Top Duel Scroll `~44–45%` @1080p / `~41%` @720p [expanding further in `Diagram: Off`], Bottom 2-column mirrored Build Engine, and hidden-until-opened Parchment Log Drawer `[Fight Log (L)]` while preserving 100% of existing signals, tooltips, `FightPreparation`, `FightLogView`, `FormationBoard`, `CombatArtsSection`, `FightChip`, M1 Talismans, Companions/Swarms, Blind mode, and Heavenly Tribulation contracts)*
-> **Author**: user + ux-designer (Phase 0 design pass, 2026-12-06; synced 2026-12-14 with `design/ux/observer-and-chronicle.md` & `ADR-0017` for Observer Spectator Replay header, `"Authoritative"` vs `"Reenactment"` badge, Zero-Mutation banner, *"Skip to Result"*, and Pin Replay)
-> **Last Updated**: 2026-12-14
+> **Status**: **Approved (D1–D8 Living Fighters Overhaul, 2026-12-19/20 — Ready for Implementation on `feat/living-fighters`)** *(evolves the Duel Scroll presentation from static portrait cards to full-body **Living Fighters** — painted Style C default + selectable Chibi Style A, small square portrait beside HP bars, 11-socket contract, fixed 11-layer depth stack, D1 Phase-1 flying weapon / ground formation ring / body-fitting ward shells / realm presence / body-worn statuses, D4 portrait-frame fallback, D5 large living bosses & spirit beasts, D6 shared chibi effects, D7 player birth-preset fighters — on top of the 2026-12-06 approved **Backpack Battles Hidden Log Drawer + 2-Column Side-by-Side Build Engine** architecture while preserving 100% of existing signals, tooltips, Observer Spectator Replay, `FightPreparation`, `FightLogView`, `FormationBoard`, `CombatArtsSection`, `FightChip`, M1 Talismans, Companions/Swarms, Blind mode, and Heavenly Tribulation contracts)*
+> **Author**: user + ux-designer (Phase 0 design pass, 2026-12-06; synced 2026-12-14 with `design/ux/observer-and-chronicle.md` & `ADR-0017` for Observer Spectator Replay; updated 2026-12-20 with user-approved **Living Fighters** D1–D8 architecture from `prototypes/fighter-style-demo/NEXT-SESSION.md`)
+> **Last Updated**: 2026-12-20
 > **Journey Phase(s)**: Combat Resolution (aligned to HUD turn loop; no standalone `design/player-journey.md` yet)
 > **Platform Target**: PC (Steam / Epic); keyboard and mouse, gamepad Partial (basic pad support, user 2026-11-22)
 > **Visual Direction**: Rosewood Campaign Table (`design/art/art-bible.md` §§1–4, 7: dark rosewood board `#2A1A12`, lamp-warm parchment `#E3D4AE`–`#D8C7A0` log & trays, darkened/vignetted province place-art atmospheric backdrop inside the Duel Scroll, Palette v2 element & damage-type hues)
 > **Template**: UX Spec
-> **Sources**: `production/plans/fight-screen-vfx-sfx-rework.md`, `design/gdd/combat.md`, `combat-defence.md`, `combat-damage-types.md`, `effects.md`, `formations.md`, `no-spatial-fight.md`, `no-environment-conditions.md`, `talismans.md`, `spirit-beasts.md`, `thien-kiep.md`, `observer-god-mode.md` (`#50`), `design/ux/observer-and-chronicle.md`, `design/art/art-bible.md`, `design/accessibility-requirements.md`, `design/ux/interaction-patterns.md`, `design/ux/talisman-screen.md`, `design/ux/beasts-window.md`, `docs/architecture/ADR-0001`, `ADR-0005`, `ADR-0006`, `ADR-0010`, `ADR-0012`, `ADR-0013`, `ADR-0017`.
+> **Sources**: `prototypes/fighter-style-demo/NEXT-SESSION.md` (D1–D8 Living Fighters contract), `prototypes/fighter-style-demo/README.md`, `production/plans/fight-screen-vfx-sfx-rework.md`, `design/gdd/combat.md`, `combat-defence.md`, `combat-damage-types.md`, `effects.md`, `formations.md`, `no-spatial-fight.md`, `no-environment-conditions.md`, `talismans.md`, `spirit-beasts.md`, `thien-kiep.md`, `observer-god-mode.md` (`#50`), `design/ux/observer-and-chronicle.md`, `design/art/art-bible.md`, `design/accessibility-requirements.md`, `design/ux/interaction-patterns.md`, `design/ux/talisman-screen.md`, `design/ux/beasts-window.md`, `docs/architecture/ADR-0001`, `ADR-0005`, `ADR-0006`, `ADR-0010`, `ADR-0012`, `ADR-0013`, `ADR-0017`.
 > **Simulation Boundary**: Combat events come strictly from the deterministic combat engine (`native/fight_core/` + `src/gameplay/combat/fight/`, immutable `FighterProfile`, `FightLogRow` allocated only when `log_enabled == true`, `ADR-0001`). `FightScreen` and `FightPlayback` never compute combat or mutate game state.
 
 ---
@@ -16,7 +16,7 @@
 
 The player arrives wanting two things simultaneously:
 
-1. **Feel the xianxia spectacle of their cultivated build clashing against a rival** — seeing tall painted cultivators square off across a wide Duel Scroll backed by the world's landscape, watching rotating Ward Mandalas absorb strikes, Spirit Beasts swoop in, calligraphy banners sweep across the clash stage on grand techniques, and full-stage Domain Takeovers erupt on apex ultimates.
+1. **Feel the xianxia spectacle of their cultivated build clashing against a rival** — seeing full-body painted living cultivators (or selectable Chibi fighters) square off across a wide Duel Scroll backed by the world's landscape, launching flying weapons (*ngự kiếm*) from their hands, lighting their real combat formation ring on the ground beneath their feet, wrapping their silhouette in body-fitting Ward Shells, projecting their cultivation realm presence (up to towering *Hóa Thần* *pháp tướng* phantoms), wearing elemental statuses across robes and hair, and unleashing full-stage Domain Takeovers on apex ultimates.
 2. **Understand with forensic clarity why the fight went the way it did** — because fights are auto-resolved (`combat.md`: the choices that decide a fight are made before it) and strictly **1 side vs. 1 side with zero spatial positions or ranges** (`no-spatial-fight.md`), the player must still inspect every formation node firing, feed pulse, ward soak, talisman trigger, companion strike, stack/status buildup, and exact hit Breakdown.
 
 Splitting the screen into a **generous uncluttered Duel Scroll (`~44–45%` @1080p / `~41%` @720p, expanding further in `Diagram: Off`)** for visceral 1v1 confrontation, a **spacious 2-column side-by-side Build Engine (`~42–43%` bottom)** with full-height formations on the outer edges beside compact trays on the inner edges, and a **hidden-until-opened Parchment Log Drawer (`LogDrawer`, `[Fight Log (L)]`)** for deep forensic inspection delivers both promises without cramping either the spectacle or the build mechanics—and without sacrificing Art Bible Principle 1 (*Print over paint*).
@@ -61,7 +61,8 @@ Phase 1 refactor **must preserve** every existing signal and public method signa
 
 - **Signals:** `settings_requested`, `closed`, `formation_diagram_toggled(shown: bool)`, `fight_prep_changed(action: String, params: Variant)`, `fight_prep_confirmed`.
 - **Core entrypoints & state getters:** `apply_theme()`, `configure()`, `refresh_locale()`, `open_fight(fight, situation)`, `open_fight_prep(prep_ctx)`, `close_fight_prep()`, `set_fight_prep_odds()`, `is_fight_prep_open()`, `dao_prep_choices_state()`, `has_dao_prep_section()`, `toggle_inspect_mode()`, `is_inspect_mode()`, `ended()`, `close_screen()`, `set_reduced_motion()`, `set_colourblind()`, `is_colourblind()`, `set_show_formation_diagram()`, `is_showing_formation_diagram()`, `diagram_toggle_button()`, `art_slots(side)`, `chips(side, row)`, `companion_strip(side)`, `companion_tiles(side)`, `companion_overflow_chip(side)`, `recent_companion_flash_count()`, `talisman_slots(side)`, `phu_bao_slot(side)`, `talismans_used_lines()`, `log_view()`, `log_line_side(id)`, `log_button(key)`, `set_log_mode(mode)`, `set_log_filter(key, on)`, `art_filter()`, `toggle_art_filter()`, `clear_art_filter()`, `open_hit_breakdown()`, `close_hit_breakdown()`, `is_hit_breakdown_open()`, `hit_breakdown_panel()`, `compute_float_numbers()`, `step_hp_lag(delta)`.
-- **New Phase 1 public hooks:** `set_log_open(open: bool)`, `is_log_open() -> bool`, `log_drawer_button() -> Button`, `vfx_anchors() -> Dictionary` (returns the named anchor contract for Phase 2 `FightVfxLayer`).
+- **New Phase 1 & Living Fighters public hooks:** `set_log_open(open: bool)`, `is_log_open() -> bool`, `log_drawer_button() -> Button`, `set_fighter_style(style: String)`, `fighter_style() -> String`, and `vfx_anchors() -> Dictionary` (returns the backward-compatible anchor contract — mapping `portrait_a`/`portrait_b` to active fighter body bounds or D4 portrait fallback — plus Living Fighters keys `sockets_a`, `sockets_b`, `fighter_a`, `fighter_b`, and `fighter_style`).
+- **Modular implementation boundary:** Living fighter views, named socket providers, ground formation rings, body-fitting ward shells, and per-effect-family renderers live in dedicated modules under `src/ui/fight/` rather than adding monolith code to `fight_screen.gd` or `fight_vfx_layer.gd`.
 
 ---
 
@@ -78,14 +79,14 @@ Built in the **Rosewood Campaign Table** palette (`design/art/art-bible.md` §§
   - **Dark icon chips (`#0B0D10`) behind all §7.5 icons** (`dtype`, element, companion) rendered on parchment Fight Log lines beside `#2B2118` ink text.
   - **Floating damage/ward/crit/status numbers** always draw a `#140D08` outline (`4–5 px`) + `#0B0604` drop shadow (or `#1A0F0A` dark plate for `Blocked` / `"-N Blood-Essence"`) so they retain `>= 4.5:1` contrast over any place painting, Domain wash, or VFX glow.
 - **Pure Visual Atmosphere (`no-environment-conditions.md`, Combat Rule 26)**: The Duel Scroll's province place-painting backdrop is **100% decorative visual atmosphere**. It reads only optional visual location metadata (`place_continent_id` / `region_id` / `is_tribulation`) and **never** injects terrain, biome, weather, or spirit-vein modifiers into combat simulation.
-- **Strictly 1v1 Non-Spatial (`no-spatial-fight.md`)**: The wide open Clash Stage (`~810–820 px` @1080p / `~450 px` @720p with `40 px` / `24 px` Duel Scroll outer portrait insets) is an expressive confrontation canvas between Side A (left) and Side B (right) — never a spatial grid, lane, distance meter, or multi-fighter battlefield. While `LogDrawer` is closed, the Duel Scroll stays **completely clean** (no ticker strip cluttering it — VFX, W1 Forward *Hộ Trận* Ward Barriers, floating numbers, and Tier-2/3 art name ribbons tell the story).
+- **Strictly 1v1 Non-Spatial (`no-spatial-fight.md`)**: The wide open Clash Stage (`~860–940 px` @1080p / `~460–520 px` @720p between outer fighter marks positioned `~330 px` from each edge on a `1920`-wide strip) is an expressive confrontation canvas between Side A (left) and Side B (right) — never a spatial grid, lane, distance meter, or multi-fighter battlefield. Dashes, leans, recoils, entrances, endings, and ground scorch/frost marks are **100% decorative visual staging** and never alter combat rules. While `LogDrawer` is closed, the Duel Scroll stays **completely clean** (no ticker strip cluttering it — living fighters, flying weapons, ground formation rings, body-fitting ward shells, floating numbers, and Tier-2/3 art name ribbons tell the story).
 
 ### Vertical Budget Allocation
 
 | Band | `1920 × 1080` (`Diagram: On`) | `1280 × 720` (`Diagram: On`) | `Diagram: Off` (Straight-Line Arts Box) | `LogDrawer` Open (`z_index = 18`) |
 |---|---|---|---|---|
 | **Header Strip** (`HeaderStrip`, carved rosewood) | `48–52 px` (~4.8%) | `42 px` (~5.8%) | Unchanged | Dimmed behind backdrop scrim |
-| **Duel Scroll** (`DuelScrollPanel`, top stage) | **`~470–480 px` (~44–45%)** (`200×250` portraits, `~860–940 px` Clash Stage) | **`~290–300 px` (~41%)** (`145×180` portraits, `~460–520 px` Clash Stage) | **Expands dynamically to `~55–58%` (`~595–625 px`) @1080p / `~48–50%` (`~345–360 px`) @720p** | Remains live behind dark scrim (`Color(0.05, 0.03, 0.02, 0.55)`); never squashed |
+| **Duel Scroll** (`DuelScrollPanel`, top stage) | **`~470–480 px` (~44–45%)** (living fighters `~290 px` painted / `~235 px` chibi on outer `~330 px` foot marks + `64×64` square portrait beside HP bar; D4 fallback `200×250` portrait frame; `~860–940 px` Clash Stage) | **`~290–300 px` (~41%)** (uniformly scaled living stage from `443 px` logical inner height -> `~180 px` painted / `~145 px` chibi + `48×48` square portrait beside HP bar; D4 fallback `145×180` portrait frame; `~460–520 px` Clash Stage) | **Expands dynamically to `~55–58%` (`~595–625 px`) @1080p / `~48–50%` (`~345–360 px`) @720p** | Remains live behind dark scrim (`Color(0.05, 0.03, 0.02, 0.55)`); never squashed |
 | **Bottom Build Engine** (`BuildEngineRow`, 2 mirrored bays) | **`~450–465 px` (~42%)**, two equal halves (`~935 px` W each) | **`~305–315 px` (~43%)**, two equal halves (`~620 px` W each) | Compacts vertically: full-bay-width **`CombatArtsSection`** (`48×48` square row) stacked above `LowerTrays` | Remains live behind scrim; click-to-filter still works |
 | **Playback Strip** (`PlaybackStrip`, carved rosewood) | `48–52 px` (~4.8%) *(hosts `LogDrawerBtn`)* | `42 px` (~5.8%) *(hosts `LogDrawerBtn`)* | Unchanged | Always accessible / `L` & `Esc` toggle drawer |
 | **Parchment Log Drawer** (`LogDrawer`, overlay) | Hidden by default (`is_log_open() == false`) | Hidden by default (`is_log_open() == false`) | Hidden by default (`is_log_open() == false`) | Centered `LogWindow` **`~700–780 px` W × `~78%` viewport H** above scrim |
@@ -94,7 +95,7 @@ Built in the **Rosewood Campaign Table** palette (`design/art/art-bible.md` §§
 
 ### ASCII Wireframes
 
-#### 1. Default State — `1920 × 1080` (`Diagram: On`, `LogDrawer` Closed)
+#### 1. Default State — `1920 × 1080` (`Diagram: On`, `LogDrawer` Closed, Living Fighters Active)
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -102,16 +103,21 @@ Built in the **Rosewood Campaign Table** palette (`design/art/art-bible.md` §§
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ ╔═══════════════════════════════════════════ DUEL SCROLL (~475 px, ~44–45%) ═══════════════════════════════════╗ │
 │ ║  [Darkened/vignetted assets/art/places/<id>.webp backdrop — pure atmosphere, zero combat rules]              ║ │
-│ ║  (Completely clean stage when LogDrawer is closed — zero ticker strips)                                      ║ │
-│ ║  ╭─WardMandala─╮  Vô Danh (You)    [Blocked]                                  [−1,240 🔥]    Doãn Ngọc Hành  ║ │
-│ ║  │ ┌─────────┐ │  ▓▓▓▓▓▓▓▓▓▓░░  Health 72%                                    Health 41%  ░░░░▓▓▓▓▓▓▓  ╭─WM─╮║ │
-│ ║  │ │ Portrait│ │  ▒▒▒ Body │ ▔▔▔▔ Ward                                        Ward ▔▔▔▔ │ Body ▒▒▒    │┌──┐│║ │
-│ ║  │ │ 200×250 │ │  ████████░░░▒  Linh lực               OPEN CLASH STAGE       Linh lực  ░░░░████████  ││P2││║ │
-│ ║  │ │(top-crop│ │  [Composed] [PB ▓▓░ 1.2s]            (~860–940 px wide)      [Pressing]              ││200││║ │
-│ ║  │ │ rosewood│ │                                 (1v1 non-spatial VFX canvas)                         ││×250│║ │
-│ ║  │ │ + brass)│ │  [🐾][🐞] Sidekick Emblems      Tier 0–2 strikes, sigils &       Sidekick Emblems[🐾]│└──┘│║ │
-│ ║  │ └─────────┘ │  (collapses 0px if none)        Calligraphy Art Name Ribbon                          ╰────╯║ │
-│ ║  ╰───[Down]────╯                                                                                       [Down]║ │
+│ ║  ┌────┐ Vô Danh (You)    [Blocked]                                  [−1,240 🔥]    Doãn Ngọc Hành ┌────┐    ║ │
+│ ║  │64× │ ▓▓▓▓▓▓▓▓▓▓░░  Health 72%                                    Health 41%  ░░░░▓▓▓▓▓▓▓       │64× │    ║ │
+│ ║  │64  │ ▒▒▒ Body │ ▔▔▔▔ Ward          [Calligraphy Art Ribbon]      Ward ▔▔▔▔ │ Body ▒▒▒          │64  │    ║ │
+│ ║  └────┘ ████████░░░▒  Linh lực                                      Linh lực  ░░░░████████        └────┘    ║ │
+│ ║         [Composed] [PB ▓▓░ 1.2s] [🐾][🐞]                                 [🐾] [Pressing]                    ║ │
+│ ║                                                                                                              ║ │
+│ ║      ╭─Ward Shell─╮ (outline)                                                    (outline) ╭─Ward Shell─╮    ║ │
+│ ║      │  [Pháp     │               ===▶ [Flying Sword · Ngự Kiếm] ═══▶                      │     [Realm │    ║ │
+│ ║      │   Tướng]   │                                                                        │  Presence] │    ║ │
+│ ║      │   (o)      │                     OPEN CLASH STAGE                                   │      (o)   │    ║ │
+│ ║      │  /│\═⚔     │                    (~860–940 px wide)                                  │    ⚔═/│\   │    ║ │
+│ ║      │  / \  ~290px (Painted C;        (1v1 non-spatial VFX canvas)                        │      / \   │    ║ │
+│ ║      ╰──/─\───────╯  ~235px Chibi A)                                                       ╰──────/─\───╯    ║ │
+│ ║   ══(◎──◎──◎)══  ← Ground Formation Ring (`ground`, ~330 px from edge)      Ground Ring → ══(◎──◎──◎)══     ║ │
+│ ║  [D4 Fallback: any fighter lacking assets/fighters/ art renders cleanly in the 200×250 portrait frame]       ║ │
 │ ╚══════════════════════════════════════════════════════════════════════════════════════════════════════════════╝ │
 ├────────────────────────────────────────────────────────┬─────────────────────────────────────────────────────────┤
 │ PLAYER BAY (~935 px W × ~460 px H)  [Outer-Edge Mirror]│ FOE BAY (~935 px W × ~460 px H)    [Exact Mirror]       │
@@ -140,12 +146,14 @@ Built in the **Rosewood Campaign Table** palette (`design/art/art-bible.md` §§
 │ Kết Đan · Blind [Bất Ngờ·Tắt Chuẩn Bị] ⏱ 12.0s · Pulse 12 [Paused] [Diagram: On]             │ ← Header (42px)
 ├───────────────────────────────────────────────────────────────────────────────────────────────┤
 │ ╔═══════════════════════════════ DUEL SCROLL (~295 px, ~41%) ═══════════════════════════════╗ │
-│ ║ ╭─WM─╮ Vô Danh (You) [Blocked]                    [−840 ⚡]    Doãn Ngọc Hành    ╭─WM─╮   ║ │
-│ ║ │145 │ ▓▓▓▓▓▓░░ HP 72%                                         HP 48% ░░▓▓▓▓▓▓   │145 │   ║ │
-│ ║ │×180│ ▒▒Body│▔▔Ward            OPEN CLASH STAGE               Ward▔▔│Body▒▒     │×180│   ║ │
-│ ║ │bust│ ██████░░ Linh lực        (~460–520 px wide)             Linh lực ░░████   │bust│   ║ │
-│ ║ │    │ [🐾][🐞] (28px emblems)                                 (28px) [🐾]       │    │   ║ │
-│ ║ ╰────╯                                                                           ╰────╯   ║ │
+│ ║ ┌──┐ Vô Danh (You) [Blocked]                      [−840 ⚡]    Doãn Ngọc Hành ┌──┐        ║ │
+│ ║ │48│ ▓▓▓▓▓▓░░ HP 72%   ▒▒Body│▔▔Ward                          HP 48% ░░▓▓▓▓▓▓ │48│        ║ │
+│ ║ └──┘ ██████░░ Linh lực [🐾][🐞]                               Linh lực ░░████ └──┘        ║ │
+│ ║    ╭─Ward─╮                                                                ╭─Ward─╮       ║ │
+│ ║    │  (o) │             OPEN CLASH STAGE (~460–520 px wide)                │ (o)  │       ║ │
+│ ║    │ /│\⚔ │         (Uniformly scaled living stage -> ~180px C /           │ ⚔/│\ │       ║ │
+│ ║    ╰─/─\──╯          ~145px A; D4 fallback 145×180 portrait frame)         ╰─/─\──╯       ║ │
+│ ║  ═(◎──◎)═ ← Ground Formation Ring                                Ground Ring → ═(◎──◎)═   ║ │
 │ ╚═══════════════════════════════════════════════════════════════════════════════════════════╝ │
 ├───────────────────────────────────────────────┬───────────────────────────────────────────────┤
 │ PLAYER BAY (~620 px W × ~310 px H)            │ FOE BAY (~620 px W × ~310 px H)               │
@@ -170,11 +178,14 @@ Built in the **Rosewood Campaign Table** palette (`design/art/art-bible.md` §§
 │ Kết Đan · Foreseen                     ⏱ 23.4 s · Pulse 23  [Playing]  [Diagram: Off]                            │ ← Header
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ ╔═══════════════════════════════════ EXPANDED DUEL SCROLL (~55–58% @1080p / ~48–50% @720p) ════════════════════╗ │
-│ ║  (Compacting the bottom engine dynamically yields extra vertical grandeur for portraits, place art & VFX)    ║ │
-│ ║  ╭─WardMandala─╮  Vô Danh (You)                                                      Doãn Ngọc Hành  ╭─WM─╮  ║ │
-│ ║  │  200×250 /  │  ▓▓▓▓▓▓▓▓▓▓░░ HP 72%            EXTRA-TALL CLASH STAGE            HP 41% ░░░▓▓▓▓▓▓  │200×│  ║ │
-│ ║  │  145×180    │  ████████░░░  Linh lực                                            Linh lực ░░█████  │250 │  ║ │
-│ ║  ╰─────────────╯                                                                                     ╰────╯  ║ │
+│ ║  (Compacting the bottom engine yields extra vertical grandeur for living fighters, boss scale & Domain VFX)  ║ │
+│ ║  ┌────┐ Vô Danh (You)                                                                Doãn Ngọc Hành ┌────┐   ║ │
+│ ║  │64× │ ▓▓▓▓▓▓▓▓▓▓░░ HP 72%                                                        HP 41% ░░░▓▓▓▓▓▓ │64× │   ║ │
+│ ║  └────┘ ████████░░░  Linh lực              EXTRA-TALL CLASH STAGE                  Linh lực ░░█████ └────┘   ║ │
+│ ║      ╭─Ward─╮   (Living Fighters ~290px C / ~235px A on outer ~330px foot marks;               ╭─Ward─╮      ║ │
+│ ║      │ (o)  │    Bosses & Beasts scale larger via D5; D4 portrait fallback 200×250)            │ (o)  │      ║ │
+│ ║      │/│\═⚔ │                                                                                  │⚔═/│\ │      ║ │
+│ ║   ══(◎──◎──◎)══                                                                             ══(◎──◎──◎)══   ║ │
 │ ╚══════════════════════════════════════════════════════════════════════════════════════════════════════════════╝ │
 ├────────────────────────────────────────────────────────┬─────────────────────────────────────────────────────────┤
 │ PLAYER BAY (Compact Vertically)                        │ FOE BAY (Compact Vertically, Mirrored)                  │
@@ -220,13 +231,13 @@ Built in the **Rosewood Campaign Table** palette (`design/art/art-bible.md` §§
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ ╔═══════════════════════════════════════════ DUEL SCROLL (Ended State) ════════════════════════════════════════╗ │
-│ ║  ╭─WM─╮  Vô Danh (You)             ╔═════════════════════════════════════════════╗         Doãn Ngọc Hành    ║ │
-│ ║  │200×│  ▓▓▓▓▓░░ Health 48%        ║       ★  KNOCKOUT: YOU WON (41.2 s)  ★      ║    Health 0%  ░░░░░░░░    ║ │
-│ ║  │250 │  ████░░  Linh lực          ║  1. Twin Flame Echo dealt 44% of foe damage ║    Linh lực   ░░░░████    ║ │
-│ ║  │    │                            ║  2. Foe spent 62% of fight low on Linh lực  ║                ╭──────╮   ║ │
-│ ║  │    │                            ║  3. Fire was 58% of damage taken            ║                │ [Down]   ║ │
-│ ║  ╰────╯                            ║  [ Open Fight Log (L) ] [ Back to map (Esc) ]║               ╰──────╯   ║ │
-│ ║                                    ╚═════════════════════════════════════════════╝                           ║ │
+│ ║  ┌────┐  Vô Danh (You)             ╔═════════════════════════════════════════════╗         Doãn Ngọc Hành ┌──┐ ║ │
+│ ║  │64× │  ▓▓▓▓▓░░ Health 48%        ║       ★  KNOCKOUT: YOU WON (41.2 s)  ★      ║    Health 0%  ░░░░░░░░ │64│ ║ │
+│ ║  └────┘  ████░░  Linh lực          ║  1. Twin Flame Echo dealt 44% of foe damage ║    Linh lực   ░░░░████ └──┘ ║ │
+│ ║     (o)                            ║  2. Foe spent 62% of fight low on Linh lực  ║                (desat)      ║ │
+│ ║    /│\═⚔  (Victory stance)         ║  3. Fire was 58% of damage taken            ║                [Down]       ║ │
+│ ║    / \                             ║  [ Open Fight Log (L) ] [ Back to map (Esc) ]║               (kneel/fade) ║ │
+│ ║                                    ╚═════════════════════════════════════════════╝                             ║ │
 │ ╚══════════════════════════════════════════════════════════════════════════════════════════════════════════════╝ │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -238,17 +249,17 @@ Built in the **Rosewood Campaign Table** palette (`design/art/art-bible.md` §§
 │ Hóa Thần · Foreseen              ⏱ 18.4 s · Pulse 18  [Playing]  [Diagram: On]                                   │ ← Header
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ ╔═══════════════════════ DUEL SCROLL — TIER-3 DOMAIN TAKEOVER (0.75–1.10s @1×) ════════════════════════════════╗ │
-│ ║ ░░░░░░ [Place backdrop dimmed 70% + flooded with 512×256 panoramic Domain mask tinted in Element Hue] ░░░░░░ ║ │
-│ ║ ░                                                                                                          ░ ║ │
-│ ║ ░ ╭══HERO GLOW══╮  Vô Danh (You)                     ╔══════════════════════════════╗       Doãn Ngọc Hành ░ ║ │
-│ ║ ░ ║ ┌─────────┐ ║  ▓▓▓▓▓▓▓▓▓░░ Health 78%            ║  ✦  CỬU TIÊU LÔI VỰC  ✦     ║  Health 34% ░░░▓▓▓▓  ░ ║ │
-│ ║ ░ ║ │ CASTER  │ ║  ██████░░░░  Linh lực              ║  Nine Heavens Thunder Domain ║  Linh lực ░░░░█████  ░ ║ │
-│ ║ ░ ║ │ 200×250 │ ║                                    ╚══════════════════════════════╝  ╭─CRACKING─╮        ░ ║ │
-│ ║ ░ ║ │ (rim    │ ║      ⚡ [Beat 1: Charge Mandala] ──▶ [Beat 2: Full-Stage Barrage] ──▶│┌────────┐│        ░ ║ │
-│ ║ ░ ║ │  bloom) │ ║                                         [Beat 3: Impact Shatter      ││ TARGET ││        ░ ║ │
-│ ║ ░ ║ └─────────┘ ║                                          + 40ms hit-stop + 4px shake]││ −4,820 ││        ░ ║ │
-│ ║ ░ ╰═════════════╯                                     (Audio: Hero SFX + -4 dB music)  │└────────┘│        ░ ║ │
-│ ║ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░╰─SHATTER──╯░░░░░░░░░ ║ │
+│ ║ ░░░░░░ [Place backdrop dimmed 70% + flooded with 1376×512 panoramic Domain mask tinted in Element Hue] ░░░░░ ║ │
+│ ║ ░ ┌──┐ Vô Danh (You)                                 ╔══════════════════════════════╗ Doãn Ngọc Hành ┌──┐    ░ ║ │
+│ ║ ░ │64│ ▓▓▓▓▓▓▓▓▓░░ Health 78%                        ║  ✦  CỬU TIÊU LÔI VỰC  ✦     ║ HP 34% ░░░▓▓▓▓ │64│    ░ ║ │
+│ ║ ░ └──┘ ██████░░░░  Linh lực                          ║  Nine Heavens Thunder Domain ║ Qi  ░░░░█████  └──┘    ░ ║ │
+│ ║ ░                                                    ╚══════════════════════════════╝                        ░ ║ │
+│ ║ ░   ╭══HERO GLOW══╮                                                                   ╭─WARD SHATTER─╮       ░ ║ │
+│ ║ ░   ║ [Pháp Tướng]║      ⚡ [Beat 1: Charge Mandala] ──▶ [Beat 2: Full-Stage Barrage] │   (o)        │       ░ ║ │
+│ ║ ░   ║    (o)      ║                                         [Beat 3: Impact Shatter   │  /│\ −4,820  │       ░ ║ │
+│ ║ ░   ║   /│\═⚔     ║                                          + 40ms hit-stop + 4px    │  / \  (crk)  │       ░ ║ │
+│ ║ ░   ╰═══/─\═══════╯                                          Duel-Scroll shake]       ╰──────────────╯       ░ ║ │
+│ ║ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ ║ │
 │ ╚══════════════════════════════════════════════════════════════════════════════════════════════════════════════╝ │
 ├────────────────────────────────────────────────────────┬─────────────────────────────────────────────────────────┤
 │  (Bottom 2-Column Build Engine stays 100% crisp, unshaken, and readable — Art Bible Principle 1)                 │
@@ -285,56 +296,130 @@ A carved rosewood-and-brass framed panoramic stage spanning the full screen widt
 - **Atmospheric Vignette & Darkening Shader:** Desaturates the place painting by `~35%`, darkens exposure to `~35–42%` luminance, and applies a heavy radial + top/bottom edge vignette (`#120B07`) so Art Bible Principle 3 (*Quiet table, loud build*) and Principle 1 (*Print over paint*) hold: painted portraits, HP/Qi bars, floating numbers, and luminous element VFX always dominate contrast over the background.
 - **Zero Mechanical Rules (`no-environment-conditions.md`):** The backdrop is strictly read-only visual atmosphere; it displays no biome buff badge and never alters combat math.
 
-#### 2b. Tall Vertical Bust Portraits (`PortraitAnchorA` / `PortraitAnchorB`)
+#### 2b. Living Full-Body Fighters (`FighterStageA` / `FighterStageB`), Style Setting, Bosses & D4 Graceful Fallback
 
-- **Dimensions & Aspect:** Native portraits in `assets/portraits/{cast,type}/*.webp` are `1024×1536` (2:3 vertical). The Duel Scroll renders them as tall carved vertical bust frames:
-  - **`1920 × 1080`:** **`200 × 250 px`** (`0.80` aspect, top-cropped via `Illustrated.portrait_frame` so heads and upper robes never slice off).
-  - **`1280 × 720` (`_is_short_screen()`):** **`145 × 180 px`** (top-cropped via `Illustrated.portrait_frame`).
-- **Frame & Fallback:** Carved dark rosewood inset (`#1A110B`) with `2 px` antique-brass border (`#C9A25A`), subtle corner fittings (kept strictly at corners, never over face), and side-colour interior accent (`#A8D0FF` / `#284177` Player vs. `#FFB890` / `#7A300C` Foe, or Okabe-Ito `#56B4E9` / `#F09248` in colourblind mode). When a named character has no installed portrait yet, renders `PlaceholderArt.make(...)` per `ui-code.md`.
-- **Interactivity & States:**
-  - Keeps `PortraitWrap` (`FOCUS_ALL`, `MOUSE_FILTER_STOP`), `PortraitRingOverlay` (warm brass hover highlight + Rosewood double focus ring), and `TooltipLayer` binding to the live **`FighterCardView`** dossier hover card (via hover, `Q`/`F2`, or gamepad `R3` Inspect).
-  - Overlaid **`DownPill`** (`#84191B` fill, `#C9A25A` rim, `#E8D9B5` text) anchors cleanly at bottom-center when `st.down == true`, desaturating the portrait.
-  - Supports **Portrait Juice** during Tier 1–3 strikes (subtle horizontal lunge toward Clash Stage on cast, brief recoil + rim flash on hit, caster hero-glow during Tier-3 Domain Takeover; all suppressed under `reduced_motion`).
+- **Default Presentation — Painted Living Fighters (`fighter_style = "painted"`, Style C):** Full-body paintings matching the cast's portraits, brought to life via sway-mapped ambient hair/robe motion, subtle breathing, element qi wisps, and combat leans/dashes/recoils. Default standing height is **`~290 px` at `1920 × 1080`**, deliberately sized so bosses and spirit beasts read as imposing large entities beside regular cultivators.
+- **Player Style Setting — Chibi (`fighter_style = "chibi"`, Style A):** Selectable in Settings (`assets/data/ui_windows.json` → `settings.fighter_style: {"default": "painted", "options": ["painted", "chibi"]}`, persisted in `PlayerSettings`). Chibi fighters render at **`~235 px` tall at `1920 × 1080`**. Strictly **one style appears on screen at a time** (never painted vs. chibi simultaneously).
+- **Identical Outer Foot Marks:** Both `"painted"` and `"chibi"` stand on **identical foot marks** near the outer sides of the Duel Scroll (**`~330 px` in from each edge on a `1920`-wide strip**), leaving the wide middle Clash Stage (`~860–940 px` @1080p) completely open for flying weapons, slashes, palms, lightning, and domain visuals.
+- **Uniform `1280 × 720` Scaling & Real-Time Ambient Motion:**
+  - At `1280 × 720` (`_is_short_screen()`), the living-fighter stage renders from a fixed logical inner height (`~443 px`) and scales uniformly down to fit the `~295 px` Duel Scroll (`~180 px` painted / `~145 px` chibi, preserving identical relative foot marks and socket proportions without per-resolution tweaks).
+  - **Ambient motion (`hair`, `cloth`, `qi wisps`, `embers`, `motes`) runs strictly on real wall-clock time**, independent of combat playback speed (`1×` / `2×` / `4×`), so fast-forward playback never looks frantic while combat strikes compress cleanly.
+- **Small Square Portrait Beside Health Bar (Active Living Fighter Mode):**
+  - When a fighter renders as a living full-body figure, their painted bust portrait moves to a **small carved square portrait frame** (**`64 × 64 px` @1080p / `48 × 48 px` @720p**, top-cropped head/face via `Illustrated.portrait_frame`) anchored directly beside the fighter's Health & Linh lực bars inside `UnitInfoVBox`.
+  - Retains 100% of existing portrait interactivity and states: `PortraitWrap` (`FOCUS_ALL`, `MOUSE_FILTER_STOP`), `PortraitRingOverlay` (warm brass hover + Rosewood double focus ring), `TooltipLayer` binding to the live **`FighterCardView`** dossier card (hover, `Q`/`F2`, or gamepad `R3` Inspect), and **`DownPill`** / defeat desaturation (also echoed on the living body).
+- **D4 Graceful Fallback (Incremental Art Rollout):**
+  - Any character without an installed living fighter asset in `assets/fighters/fighters.json` for the active `fighter_style` seamlessly renders in the existing tall carved rosewood vertical bust portrait frame (**`200 × 250 px` @1080p / `145 × 180 px` @720p**, top-cropped via `Illustrated.portrait_frame`, `#1A110B` inset, `2 px` `#C9A25A` antique-brass border, side accent `#A8D0FF`/`#284177` vs. `#FFB890`/`#7A300C` or Okabe-Ito `#56B4E9`/`#F09248` in colourblind mode; `PlaceholderArt.make(...)` if even the portrait is missing).
+  - In D4 fallback mode, the small square portrait beside the HP bar collapses (`visible = false`) so the character's portrait is never shown twice, while the fallback frame answers the exact same named socket contract (`sockets_a` / `sockets_b`) and `portrait_a` / `portrait_b` bounds. The game stays 100% playable throughout rollout.
+- **D5 Bosses & Spirit Beasts:**
+  - Heavenly Tribulation bosses (`15` bosses) and Spirit Beasts (`16` beasts) render as **large living entities** brought to life from their existing paintings via the same named socket contract (no new base paintings required). For Heavenly Tribulation encounters, the boss transitions from a churning storm into the forming Tribulation Lord, fights with scaled shared effects, cracks on defeat, and dissolves back into the storm.
+- **D6 Shared Chibi Effects:**
+  - Chibi (`"chibi"`) uses the **exact same time-based effect system and named socket contract** as `"painted"`, scaled slightly smaller and rounder — **zero duplicate per-style effect authoring**.
+- **D7 Player Character Birth Presets:**
+  - Because the player's own character is not a pre-authored NPC cast entry, the player selects from a curated set of **birth-preset fighters** at character creation/birth (both styles supported; falls back seamlessly to the D4 portrait frame until a preset is assigned).
+- **Hard Visual Rules & Readability Guardrails:**
+  - **No blinking:** Eyelid blinking is permanently banned in every fighter style (user ruling 2026-12-19).
+  - **Custom per-character poses & tall adult proportions (`~7–7.5` heads) in Style C (user ruling 2026-12-20):** Every fighter receives a custom, character-authored pose written in its own prompt (derived from personality, weapon, sect, age, and build — never recycled from fixed archetype pose templates), using an existing approved fighter reference strictly for camera distance, figure height, lighting brightness, and painterly finish (never to copy pose). Painted fighters maintain full adult proportions, natural poised stances (never forced crouches/lunges), and front-lit figure contrast against darkened backdrops so no fighter reads as a miniature.
+  - **100% Decorative Visual Staging (`no-spatial-fight.md` & `no-environment-conditions.md`):** Dashes, leans, recoils, entrances (e.g., arriving on a flying sword or stepping from mist), endings (kneeling, scattering into light, sheathing), floor scorch/frost persistence, and subtle backdrop parallax are strictly cosmetic — distances and stances never alter combat math.
+  - **Struck Fighter Readability:** Dense impact smoke/wash steps to the `behind fighter` layer `~0.05 s` after hit impact while leaving only a thin foreground highlight glint so the struck cultivator remains clearly visible (bosses exempt).
+  - **Asset Storage & Memory Discipline:** Fighter art, sway maps (`*-map.png`), outline distance maps (`*-out.png`), and optional cutouts live exclusively under `assets/fighters/` indexed by `assets/fighters/fighters.json` (never inside `assets/portraits/`). Only the active pair of fighters is loaded into memory per fight.
 
-#### 2c. Unobstructed Vitals & Callout Stack (`UnitInfoVBox`)
+#### 2c. Unobstructed Vitals, Small Square Portrait & Callout Stack (`UnitInfoVBox`)
 
-Anchored immediately inward of each fighter's vertical portrait inside the Duel Scroll (left-aligned for Side A, mirrored right-aligned for Side B), seated over a subtle translucent dark rosewood backing scrim (`Color("#160E09", 0.72)`) so printed numbers never sit directly on busy landscape detail:
+Anchored at the upper outer corner above/beside each fighter's stage space inside the Duel Scroll (left-aligned for Side A, mirrored right-aligned for Side B), seated over a translucent dark rosewood backing scrim (`Color("#160E09", 0.72)`) so printed numbers never sit directly on busy landscape detail or overlap the fighter's face/head:
 
-1. **`NameCalloutRow`:** Fighter Name (`FighterNameLabel`, `WoodHeading`, triggers `FighterCardView` dossier on hover) + `CalloutLane` (`Blocked` / `"-N Blood-Essence"` high-contrast dark plates).
-2. **`Health` (`FightStatBar`):** `24 px` @1080p (`22 px` @720p), `#C04040`, warm-gold trailing damage-lag bar (`hp_lag_hold_ms: 150`, `hp_lag_drain_ms: 600`), crisp tabular printed `cur / max (pct%)`.
-3. **`ShieldBarsRow` (collapsible):** Side-by-side `BodyShieldBar` (`#735022` darkened) & hatched `WardShieldBar` (`#7AB8D8`, `hatched = true`), `18 px` @1080p (`16 px` @720p). **Collapses completely (`0 px`)** when neither shield exists; single active shield expands full width.
-4. **`Linh lực` (`FightStatBar`):** `22 px` @1080p (`20 px` @720p), `#1F5498` azure with `#F8F4EC` crisp text and hatched reserved-share lock segment (covering both wards' and formation's reservation).
-5. **Compact Stance / Channel Quick-Read (optional single-line pill row below Linh lực when active):** Mirrors active high-priority combat states (`Composed` / `Pressing` / `Bound` / `pb_windup` / `Escape`) while full detailed chip trays remain in the Build Engine below.
+1. **Small Square Portrait (`64×64` @1080p / `48×48` @720p, living mode only):** Mounted on the outer side of `UnitInfoVBox` right beside the Health & Linh lực bars (`PortraitWrap`, `PortraitRingOverlay`, `DownPill`, `FighterCardView` dossier tooltip). Collapses cleanly when D4 portrait-frame fallback is active so no duplicate portrait appears.
+2. **`NameCalloutRow`:** Fighter Name (`FighterNameLabel`, `WoodHeading`, triggers `FighterCardView` dossier on hover) + `CalloutLane` (`Blocked` / `"-N Blood-Essence"` high-contrast dark plates).
+3. **`Health` (`FightStatBar`):** `24 px` @1080p (`22 px` @720p), `#C04040`, warm-gold trailing damage-lag bar (`hp_lag_hold_ms: 150`, `hp_lag_drain_ms: 600`), crisp tabular printed `cur / max (pct%)`.
+4. **`ShieldBarsRow` (collapsible):** Side-by-side `BodyShieldBar` (`#735022` darkened) & hatched `WardShieldBar` (`#7AB8D8`, `hatched = true`), `18 px` @1080p (`16 px` @720p). **Collapses completely (`0 px`)** when neither shield exists; single active shield expands full width.
+5. **`Linh lực` (`FightStatBar`):** `22 px` @1080p (`20 px` @720p), `#1F5498` azure with `#F8F4EC` crisp text and hatched reserved-share lock segment (covering both wards' and formation's reservation).
+6. **Compact Stance / Channel Quick-Read (optional single-line pill row below Linh lực when active):** Mirrors active high-priority combat states (`Composed` / `Pressing` / `Bound` / `pb_windup` / `Escape`) while full detailed chip trays remain in the Build Engine below.
 
-#### 2d. Option B Rectangular Portrait Ward Barrier Frame & Reactive Ward Mandala (`WardRingAnchorA` / `WardRingAnchorB`)
+#### 2d. Body-Fitting Ward Shells (10 Looks across 57 Wards) & D4 Rectangular Fallback (`WardRingAnchorA` / `WardRingAnchorB`)
 
-- **Persistent Rectangular Portrait Barrier Frame (`WardRingAnchorA` / `WardRingAnchorB`):** Anchored inside `WardBarrierLayer` (`z_index = 4`, strictly above `DuelScrollContent` `z=2` & portraits `z=3`, strictly below `VfxStage` `z=5`) **wrapping symmetrically and evenly around the outer edge of `PortraitAnchorA` / `PortraitAnchorB`** (`portrait_rect.grow(14.0)` -> `228×278 px` @1080p; `portrait_rect.grow(10.0)` -> `165×200 px` @720p; `FighterBay` separation `16 px` @1080p / `12 px` @720p so there is **ZERO overlap on `UnitInfoScrim`** and **0% interior coverage inside the portrait face**). Keeps the open Clash Stage `100%` unobstructed at idle and during panoramic Domain Takeovers!
-- **Shader Craft (`vfx_ward_mandala.gdshader`):** Rounded-rectangle SDF elemental energy border hugging the antique-brass portrait rim with soft outward aura glow, slowly flowing directional qi wisps along the rectangular perimeter, and subtle glowing Daoist corner talisman accents at all 4 corners.
-- **Reactive Ornate Ward Mandala Flash-on-Raise / Absorb / Shatter (`FightVfxLayer`):** Preserves the `512×512` HD Bagua / Lotus Ward Mandala masks (`11_ward_bagua`, `12_ward_lotus`, and per-ward masks) as **momentary reactive VFX** that NEVER linger at idle:
-  - **Absent / Down (`ward_shield <= 0` and no active standing ward):** `WardRingAnchor` hidden (`visible = false`), costing zero visual clutter.
-  - **Active (`> 30%` ward shield):** Sleek luminous rectangular barrier frame with gently flowing perimeter qi wisps, tinted by the active ward's element/ward recipe (or bone-grey `#BFB39A` for `kim_cuong` / silver-blue `#7AB8D8` default). In colourblind mode, adds a distinct double-dashed geometric perimeter pattern so it never relies on hue alone.
-  - **Raise / Absorb Deflection (`trigger_ward_raise` / `trigger_ward_absorb`):** Pulses a crisp outward luminous ripple around the rectangular frame and spawns a sleek, translucent (`~0.72` opacity, `~0.38 s`) transient **Ward Mandala deflection seal** (`vfx_ink_dissolve`) beside the portrait's inner edge facing the Clash Stage (`portrait_center + Vector2(±75, 0)` @1080p); ward-absorbed hits route their impact spark cleanly to the portrait's inner edge (`±55 px`) so strike and seal meet cleanly without obscuring the portrait face.
-  - **Low Shield (`<= 30%` remaining):** Unmistakable glowing amber/gold diagonal fracture cracks slicing across the rectangular barrier edges so low shield reads immediately at a glance.
-  - **Shatter Burst (`trigger_ward_shatter` on `shield_broken` / ward reaching `0`):** Rectangular barrier perimeter breaks cleanly into outward-flying segments while a dramatic radial **Ward Mandala Shatter burst** (`vfx_ward_shatter` on the `512×512` Bagua / Lotus mask) erupts at the target portrait's inner edge + bespoke ElevenLabs ward-shatter SFX (`CombatSfxMixer`).
-  - **Reduced Motion:** Static crisp rectangular barrier frame (no perimeter qi flow, no shard scatter; low-shield shows static amber-cracked frame; raise/absorb/shatter downgrade to calm fading translucent seals).
+- **Primary Living Fighter Mode — Body-Fitting Ward Shells (`ward shell` layer):** Instead of drawing a rectangle around a body, living fighter ward shells conform directly to each fighter's **`outline` signed distance map (`*-out.png`)**, moving in lockstep with lean, dash, and recoil while keeping the Clash Stage `100%` open.
+- **10 Distinct Ward Looks (covering all `57` wards; `brass_bell` ships first in D1 Phase 1):**
+
+| Ward Look | Visual Grammar (Hugging `outline` Distance Map) |
+|---|---|
+| **`brass_bell`** *(D1 Phase 1 lead)* | Translucent gilded bronze bell enveloping the silhouette; rings and ripples outward from the exact impact point |
+| **`jade_lotus`** | Translucent jade petals closed around the body, unfolding outward when broken |
+| **`obsidian`** | Interlocking dark tortoise-shell plates hugging the outline |
+| **`earth`** | Floating carved stone slabs orbiting the outline; fewer slabs remain as shield weakens |
+| **`flame`** | Turning translucent curtain of fire wrapping the silhouette |
+| **`talisman`** | Orbiting paper talisman slips; one slip ignites and burns away on each absorbed hit |
+| **`hex_cloud`** | Billowing ward cloud bank that visibly thickens where struck |
+| **`sword`** | Ring of protective flying blades turning to intercept incoming blows |
+| **`frost_aegis`** | Crystalline ice facets growing across the robe silhouette |
+| **`porcelain`** | Smooth translucent ceramic glaze that crazes with hairline cracks, then shatters |
+
+- **4 Universal Ward Moments (Shape-First Readability):**
+  1. **`raise`:** Shell forms cleanly around `outline` with a brief crisp pulse and bespoke ward-raise SFX.
+  2. **`hit` (absorb):** Directional ripple, thickening, blade turn, or burnt slip radiating from the struck point; absorbed strikes land on the shell's outer edge without hiding the fighter.
+  3. **`low (<= 30% remaining)`:** Remaining integrity must be **readable by shape, not colour alone** — glowing amber/gold fracture lines, missing stone slabs, open gaps, or crazed porcelain cracks (plus double-dashed geometric rim reinforcement in colourblind mode).
+  4. **`shatter`:** Shell breaks cleanly into outward-flying shards/petals/glaze with bespoke ward-shatter SFX (`CombatSfxMixer`), then hides (`visible = false`) when `ward_shield <= 0` and no standing ward remains.
+- **Multi-Ward Stacking & Face Clearance Rule:**
+  - When several wards are active simultaneously, shells layer cleanly as **outer / middle / inner** concentric contours derived from stepped distances in `outline`.
+  - **Face stays clear:** Every ward shell masks/reduces alpha over the fighter's `head` / face region (`0%` opaque occlusion over the face) so identity and expression remain unobstructed.
+- **D4 Portrait-Frame Fallback (Option B Rectangular Portrait Barrier Frame):**
+  - When a fighter renders in the D4 `200×250` / `145×180` portrait frame fallback, `WardRingAnchorA` / `WardRingAnchorB` seamlessly uses the Option B rounded-rectangle SDF elemental barrier frame (`portrait_rect.grow(14.0)` @1080p / `grow(10.0)` @720p, `0%` interior face coverage, zero `UnitInfoScrim` overlap, double-dashed pattern in colourblind mode, amber fracture cracks at `<= 30%`, plus momentary reactive `512×512` HD Bagua / Lotus deflection seal & shatter burst).
+- **Reduced Motion:** Both body-fitting shells and D4 fallback frames render as static crisp shells/frames with zero perimeter ripple flow and zero shard scatter; `low (<= 30%)` renders static fracture geometry; `raise`/`hit`/`shatter` downgrade to calm fading translucent cues.
 
 #### 2e. Spirit Beast / Swarm Sidekick Emblems (`SidekickAnchorA` / `SidekickAnchorB`)
 
-- Anchored beside the inner-lower shoulder of each fighter's vertical portrait (`36 × 36 px` @1080p, `28 × 28 px` @720p, up to 3 emblems + `+N` pip; collapses to `0 px` when the fighter has `0` companions so portrait and vitals never shift).
+- Anchored beside `UnitInfoVBox` / the fighter's inner shoulder (`36 × 36 px` @1080p, `28 × 28 px` @720p, up to 3 emblems + `+N` pip; collapses to `0 px` when the fighter has `0` companions so vitals and fighter marks never shift).
 - Mirrors the companion's painted icon (or `PlaceholderArt` fallback) with a subtle `1 px` brass rim and `#0B0D10` swarm count corner numeral (`×18`) when `count > 1`.
-- Serves as the exact VFX origin anchor for `spirit_beast_swoop` and `insect_swarm_cloud` strikes arcing into the Clash Stage, while the full interactive `CompanionsStrip_A/B` (cooldown labels, hover tooltips, `+N` overflow list) remains preserved in the bottom Build Engine columns.
+- Serves as the exact VFX origin anchor for `spirit_beast_swoop` and `insect_swarm_cloud` strikes arcing into the Clash Stage, while the full interactive `CompanionsStrip_A/B` (cooldown labels, hover tooltips, `+N` overflow list) remains preserved in the bottom Build Engine columns. *(When a Spirit Beast fights as the primary combatant rather than a companion, it uses D5 large living-entity rendering.)*
 
-#### 2f. Wide Open Clash Stage (`VfxStage`, `~860–940 px` @1080p / `~460–520 px` @720p) & 4-Tier Spectacle Ladder
+#### 2f. Wide Open Clash Stage (`VfxStage`), D1 Phase-1 Living Effects, 28-Move Grammar & 4-Tier Spectacle Ladder
 
-Strictly **1v1 non-spatial** (`no-spatial-fight.md`). The open central expanse (`~860–940 px` @1080p, `~460–520 px` @720p) between Side A's vitals and Side B's vitals hosts the **4-Tier Xianxia Spectacle Ladder** (`FightVfxLayer`, wired in Phase 2):
+Strictly **1v1 non-spatial** (`no-spatial-fight.md`). The open central expanse (`~860–940 px` @1080p, `~460–520 px` @720p) between Side A and Side B hosts both the **D1 Phase-1 Living Effects** and the **4-Tier Xianxia Spectacle Ladder** (`FightVfxLayer`).
 
-| Tier | Scope (`634` arts + `17` wards) | Base Duration (`1×`) | Visual Choreography Hooks (Duel Scroll) | Audio Hooks (`CombatSfxMixer`) |
+##### D1 Phase-1 Living Effects (User-Approved Priority Set)
+
+1. **Flying Weapon (`ngự kiếm`):** When a fighter has an optional separate weapon cutout (`weapon` piece), sword/blade strikes detach the weapon from `weapon_base` / `weapon_tip`, arc across the Clash Stage along a glowing drawn slash path (`flying weapons & slashes` layer) to strike the opponent's `chest` (or outer ward shell), and smoothly return to the caster's hand. Fighters without a separate weapon piece emit drawn slash / elemental strikes cleanly from `weapon_tip` (falling back to `hand`).
+2. **Real Ground Formation Ring (`ground / formation ring` layer):** Projected perspectively onto each fighter's `ground` socket beneath their feet, depicting their **actual active combat formation** (*Ngũ Hành*, *Tứ Tượng*, *Thất Tinh*, etc.). Each ground node lights up in lockstep as its corresponding art fires. Carried formations (`70%` / `50%`) render proportionally dimmed; Ambush/Blind unknown foe nodes stay veiled (`"?"`) until fired.
+3. **Body-Fitting Ward Shells (`ward shell` layer):** Starts with `brass_bell` in Phase 1 and expands across all 10 ward looks (`§2d`), hugging `outline`, stacking outer/middle/inner, keeping the face clear, and telegraphing `<= 30%` low shield by shape.
+4. **Realm Presence & Diegetic Fighter State (`behind fighter`, `core`, `above`):** Visible at a glance without reading tooltips:
+   - **Realm Presence Progression:**
+     - *Luyện Khí* (Qi Condensation): faint drifting qi wisps around the silhouette.
+     - *Trúc Cơ* (Foundation Establishment): steady, rhythmic elemental qi streams.
+     - *Kim Đan* (Golden Core): luminous golden core pulsing at the `core` (waist) socket.
+     - *Nguyên Anh* (Nascent Soul): small translucent spirit figure hovering at the `above` socket.
+     - *Hóa Thần* (Spirit Severing): towering translucent *pháp tướng* phantom rising behind the cultivator at the `back` socket.
+   - **Vitals & Root Echoes:** Ambient qi brightness reflects remaining *Linh lực* (gutters when nearly empty); low Health deepens breathing cadence, loosens hair sway, and slightly sags stance (clothes always stay whole); multi-element *Linh căn* braid their palette hues inside ambient qi; opposing qi fields push subtly against each other in the center Clash Stage reflecting battle momentum.
+5. **Body-Worn Statuses (`on-fighter statuses` layer, driven by `outline` & `loose`):**
+   - `burn`: embers and flame-char climbing upward from the robe hem along `loose`.
+   - `frost`: rime whitening hair tips and sleeve edges first before creeping inward.
+   - `poison`: dark-emerald veins tracing through cloth folds.
+   - `Bound` (*Phược Thân*): glowing chains wrapping cleanly around `outline`.
+   - `blood-loss`: trailing light droplets falling from the body.
+   - `soul damage`: subtle lateral ghost-outline slip beside the silhouette.
+   - Intensity and vertical progression scale deterministically with stack count (paired with shape/glyph markers in colourblind mode).
+
+##### 28-Move Art Grammar (`668` Arts in 8 Families)
+
+All `668` combat arts described in `assets/data/vfx_recipes.json` compose from **28 move types across 8 families** rather than one-off per-art code, each parameterized as **`move + element + motif + twist`** (with optional bespoke signature overrides reserved for apex Tier-3 arts):
+
+| Family | Move Types (`assets/data/vfx_recipes.json`) |
+|---|---|
+| **Blade trail** | `single_slash`, `cross_x_cleave`, `crescent_wave`, `triple_flurry`, `spear_pierce`, `sword_rain_barrage`, `giant_descending_blade` |
+| **Stamp** | `palm_imprint_slam`, `calligraphy_talisman_stamp`, `bagua_array_lock`, `mirror_reflect_prism` |
+| **Bolt** | `lightning_pillar`, `chain_lightning_fork` |
+| **Flow** | `phoenix_sweep`, `tidal_surge`, `gale_vortex` |
+| **Growth** | `vine_snare_bloom`, `ice_lance_shatter`, `blood_lotus_burst` |
+| **Fall** | `meteor_stone_drop`, `starlight_constellation_drop` |
+| **Sound ring** | `guqin_acoustic_ripples`, `bell_shockwave_toll` |
+| **Spirit** | `soul_lantern_drain`, `spirit_beast_swoop`, `insect_swarm_cloud`, `eclipse_shadow_tear`, `chain_bind_pull` |
+
+##### 4-Tier Xianxia Spectacle Ladder
+
+| Tier | Scope (`668` arts + `57` wards) | Base Duration (`1×`) | Visual Choreography Hooks (Duel Scroll) | Audio Hooks (`CombatSfxMixer`) |
 |---|---|---|---|---|
-| **Tier 0 — Foundation** | `~160` arts (`102` T0 *Công Pháp* + `58` common/family) | `0.25–0.35 s` | **1-beat strike:** Single `256×256` ink/strike mask travelling Side A ↔ Side B across `VfxStage` + Palette v2 element trail + crisp hit sparks at target portrait edge | 2-layer mixed recipe (`cast` + `impact`) |
-| **Tier 1 — Sect Core** | `~270` arts (`189` T1 *Công Pháp* + `82` authored / Grade 1–2 items) | `0.35–0.50 s` | **2-beat sequence:** (1) Cast-sigil flare at caster portrait -> (2) styled travel/strike mask + elemental particles + subtle caster lunge & target recoil | 3-layer mixed recipe (`cast` + `elem` + `impact`) |
-| **Tier 2 — Grand / Profound** | `~150` arts (`118` T2 *Công Pháp* + `32` Grade-3 relic arts) | `0.50–0.75 s` | **3-beat choreography:** (1) Qi-charge spark rising from firing `FormationBoard` slot up to caster portrait -> (2) **Calligraphy Art Name Ribbon** (`CalligraphyRibbonLayer`) sweeping cleanly across upper Clash Stage -> (3) 2 stacked masks (aura/array + primary strike) + brief Duel Scroll rim flash & `0.5 s` elemental afterglow | 3-layer recipe + heavy resonance/gong stem |
-| **Tier 3 — Apex / Supreme Ultimates** | **`72` arts** (`45` T3 *Công Pháp* + `27` Grade-4 legendary relics) + **Heavenly Tribulation** | `0.75–1.10 s` *(compressed at `2×`/`4×`)* | **Full Duel-Scroll Domain Takeover:** (1) Place backdrop dims (`~70%`) and floods with unique **`1376×512` HD panoramic Domain mask** (`DomainBackdropLayer`, crisp aspect-cover, zero horizontal squash) in Palette v2 element tint; (2) Caster portrait hero-glow + gilded **Brush-Stroke Cut-In Banner** (`Tier3CutInLayer`, Cormorant Garamond SemiBold `>= 22 px` + Hán-Việt / localized art name, dark ink plate for `>= 7:1` contrast); (3) **3–4 chained climax beats** (charge mandala -> full-stage strike/barrage -> impact shatter + `35–50 ms` brief hit-stop + `3–5 px` Duel-Scroll-only micro-shake — bottom ledger never shakes) | **Bespoke ElevenLabs hero SFX clip** per art + temporary **`-4 dB` music ducking** via `AudioManager` |
-| **Wards** | **`17` wards** (`71` ward-tagged arts) | Persistent + reactive flash/shatter | Option B **Rectangular Portrait Barrier Frame** (`WardRingAnchorA/B`, `portrait_rect.grow(14/10 px)`, `0%` interior face coverage, keeping Clash Stage `100%` clean) + momentary reactive `512×512` HD Bagua / Lotus **Ward Mandala deflection seal** on raise/absorb and radial shard **Ward Mandala Shatter burst** on break; unmistakable glowing amber diagonal cracks at `<= 30%` shield | Bespoke ward-raise, absorb & ward-shatter SFX |
+| **Tier 0 — Foundation** | `~167` arts (`T0` *Công Pháp* + common/family) | `0.25–0.35 s` | **1-beat strike:** Single drawn slash / `256×256` ink/strike effect travelling `weapon_tip` (or `hand`) → target `chest` across `VfxStage` + Palette v2 element trail + crisp hit sparks | 2-layer mixed recipe (`cast` + `impact`) |
+| **Tier 1 — Sect Core** | `~317` arts (`T1` *Công Pháp* + authored / Grade 1–2 items) | `0.35–0.50 s` | **2-beat sequence:** (1) Cast-sigil flare at caster `hand`/`weapon_base` + ground formation node flash -> (2) flying weapon or styled travel/strike move + elemental particles + subtle caster lean/dash & target recoil | 3-layer mixed recipe (`cast` + `elem` + `impact`) |
+| **Tier 2 — Grand / Profound** | `~127` arts (`T2` *Công Pháp* + Grade-3 relic arts) | `0.50–0.75 s` | **3-beat choreography:** (1) Qi-charge spark rising from firing `FormationBoard` slot up to caster `ground`/`core` -> (2) **Calligraphy Art Name Ribbon** (`CalligraphyRibbonLayer`) sweeping cleanly across upper Clash Stage -> (3) layered aura/array + primary strike + brief Duel Scroll rim flash & `0.5 s` elemental afterglow | 3-layer recipe + heavy resonance/gong stem |
+| **Tier 3 — Apex / Supreme Ultimates** | **`~57–72` apex arts** (`T3` *Công Pháp* + Grade-4 legendary relics) + **Heavenly Tribulation** | `0.75–1.10 s` *(compressed at `2×`/`4×`)* | **Full Duel-Scroll Domain Takeover:** (1) Place backdrop dims (`~70%`) and floods with **`1376×512` HD panoramic Domain mask** (`DomainBackdropLayer`, crisp aspect-cover, zero horizontal squash) in Palette v2 element tint; (2) Caster hero-glow (`back` phantom surge) + gilded **Brush-Stroke Cut-In Banner** (`Tier3CutInLayer`, Cormorant Garamond SemiBold `>= 22 px` + Hán-Việt / localized art name, dark ink plate for `>= 7:1` contrast); (3) **3–4 chained climax beats** (charge mandala -> full-stage strike/barrage -> impact shatter + `35–50 ms` brief hit-stop + `3–5 px` Duel-Scroll-only micro-shake — bottom ledger never shakes) | **Bespoke ElevenLabs hero SFX clip** per art + temporary **`-4 dB` music ducking** via `AudioManager` |
+| **Wards** | **`57` wards** (`10` body-fitting looks) | Persistent + reactive flash/shatter | **Body-fitting Ward Shells** hugging `outline` (`brass_bell` first + 9 remaining looks, outer/middle/inner stacking, face kept clear, shape-readable `<= 30%` low state); D4 portrait fallback retains Option B Rectangular Portrait Barrier Frame + reactive `512×512` Bagua / Lotus deflection seal & shatter burst | Bespoke ward-raise, absorb & ward-shatter SFX |
 
 #### 2g. Floating Damage, Ward, Crit & Status Callouts (`FloatNumOverlay`)
 
@@ -387,11 +472,69 @@ Carved dark rosewood strip (`_strip_row`, `48–52 px` @1080p, `42 px` @720p) cl
 
 ---
 
-## Named VFX & UI Anchor Contract (Phase 1 → Phase 2 Boundary)
+## Named Socket, Layer & UI Anchor Contract (Living Fighters Architecture)
 
-Phase 1 (`src/ui/fight/fight_screen.gd`) establishes the exact container hierarchy, node names, z-ordering, and getter dictionary (`vfx_anchors()`) that Phase 2 (`src/ui/fight/fight_vfx_layer.gd` and `src/ui/audio/combat_sfx_mixer.gd`) bind to without modifying layout geometry.
+`FightScreen` (`src/ui/fight/fight_screen.gd`) and its dedicated Living Fighters modules (`fighter view`, `socket provider`, per-effect-family renderers) establish a single style-agnostic contract so every art, ward, status, boss, beast, and D4 fallback portrait shares one effect pipeline without per-style pixel coordinates.
 
-### Scene Tree & Z-Order Hierarchy
+### 1. Eleven Named Sockets & Deterministic Fallback Chain
+
+Every fighter — painted Style C, chibi Style A, large living boss/beast (D5), and D4 portrait-frame fallback — exposes the same **11 named sockets**. Returned coordinates update dynamically with body lean, dash, recoil, breathing, and `1280×720` uniform stage scaling. Effects **always ask for a socket by name, never a hardcoded pixel**.
+
+| Socket | Type | Used By |
+|---|---|---|
+| `ground` | Point (`Vector2`) | Real combat formation ring, ground shadow, rising pillars, floor frost or scorch |
+| `core` | Point (`Vector2`, waist) | Qi streams, healing flows, *Kim Đan* golden core glow |
+| `chest` | Point (`Vector2`) | Primary hit impact anchor, torso-centered impacts |
+| `head` | Point (`Vector2`) | Halos, soul/mind/curse effects, ward face-clearance mask center |
+| `hand` | Point (`Vector2`) | Palms, spell seals, talisman casts, unarmed strikes |
+| `weapon_base` | Point (`Vector2`) | Weapon hilt/origin glow, flying weapon departure/return anchor |
+| `weapon_tip` | Point (`Vector2`) | Drawn slash origins, flying weapon (`ngự kiếm`) launch path |
+| `back` | Point (`Vector2`) | Towering *Hóa Thần* `pháp tướng` phantom, wings, banners behind the fighter |
+| `above` | Point (`Vector2`) | *Nguyên Anh* spirit figure, falling blades, thunder clouds, overhead markers |
+| `outline` | Distance map (`*-out.png`) | Body-fitting ward shells (outer/middle/inner), auras, frost rim, `Bound` chains |
+| `loose` | Sway map (`*-map.png`) | Real-time wind/hair/cloth waves, burning hems climbing upward, snow settling on sleeves |
+
+- **Deterministic Fallback Chain:** If a fighter lacks a socket (e.g., an unarmed monk, a spirit beast, or a D4 fallback portrait), the socket provider resolves deterministically without null errors:
+  - `weapon_tip → hand → chest`
+  - `weapon_base → hand → chest`
+  - `above → head → chest`
+  - `back → chest`
+  - `core → chest`, `hand → chest`, `head → chest`
+  - Missing `outline` / `loose` maps fall back cleanly to the fighter bounds / D4 rectangular portrait SDF so wards and statuses still render without errors.
+
+### 2. Fixed 11-Layer Depth Stack (Zero Depth Fighting)
+
+Inside `DuelScrollPanel` and its screen overlays, depth order is fixed strictly back-to-front so effects never fight over z-order:
+
+| Order | Layer Name | Host / Z-Band | Contents |
+|---|---|---|---|
+| **1** | `backdrop` | `PlaceBackdropRect` (`z=0`) | Darkened/vignetted `assets/art/places/<id>.webp` or *Thiên Kiếp* storm shader (100% atmospheric) |
+| **2** | `domain takeover` | `DomainBackdropLayer` (`z=1`) | Tier-3 `1376×512` HD panoramic Domain takeover mask & dim wash |
+| **3** | `far phantom` | `FarPhantomLayer` (`z=2`) | Distant realm/domain spirits and large storm backdrops (e.g., Tribulation storm clouds) |
+| **4** | `ground / formation ring` | `GroundRingLayer` (`z=2`) | Perspectively projected real combat formation ring on `ground`, shadows, persistent floor scorch/frost |
+| **5** | `behind fighter` | `BehindFighterLayer` (`z=3`) | *Hóa Thần* `pháp tướng` phantom (`back`), rear qi/auras, stepped-back hit smoke (`+0.05 s` post-hit) |
+| **6** | `fighter` | `FighterStageLayer` / `DuelScrollContent` (`z=3`) | Full-body living fighter (Style C or A), D5 living boss/beast, or D4 `200×250`/`145×180` portrait fallback + `UnitInfoVBox` vitals & small square portrait |
+| **7** | `on-fighter statuses` | `FighterStatusLayer` (`z=4`) | Body-worn statuses hugging `outline`/`loose` (`burn`, `frost`, `poison`, `Bound` chains, blood-loss, soul slip) |
+| **8** | `ward shell` | `WardBarrierLayer` (`z=4`) | Body-fitting ward shells hugging `outline` (`brass_bell` + 9 looks, outer/middle/inner stacking, face kept clear) or D4 Option B rectangular barrier frame |
+| **9** | `flying weapons & slashes` | `VfxStage` (`z=5`) | Flying weapon cutouts (`ngự kiếm`), drawn slashes, palms, bolts, flows, growths, drops, companion swoops |
+| **10** | `sky band` | `CalligraphyRibbonLayer` (`z=7`), `Tier3CutInLayer` (`z=8`), `ResultOverlayBanner` (`z=9`) | Tier-2 calligraphy art name ribbons, Tier-3 gilded brush-stroke cut-ins, post-fight result plaque |
+| **11** | `damage numbers` | `FloatNumOverlay` (`z=15`) | Floating damage, crit, ward, heal & callout numerals — **always strictly on top** (Art Bible Principle 1) |
+
+### 3. Deterministic Time-Based Effect Rendering (`t`) & Optional Art Slots
+
+- **Pure Time Evaluation (`draw(t, ctx)`):** Every combat effect is evaluated purely as a function of time `t` rather than frame-to-frame stateful simulation. Each effect receives `{sockets_a, sockets_b, element_colors, tier, strength, seed, playback_speed, reduced_motion}` (with ambient hair/cloth/qi reading real wall-clock time so `2×`/`4×` never looks frantic). This guarantees pause, deterministic scrubbing, `2×`/`4×` speed scaling, and identical replays for free.
+- **Optional Art Slots (Progressive Drop-In):**
+
+| Art Slot (`assets/fighters/`) | When Installed | Graceful Fallback When Absent |
+|---|---|---|
+| **Main fighter sprite** (`painted` / `chibi`) | Living full-body fighter with sway & sockets | **D4 fallback:** existing `200×250` (@1080p) / `145×180` (@720p) carved rosewood portrait frame |
+| **Separate weapon piece** | Detaches from hand for flying weapon (`ngự kiếm`) arcs | Weapon remains painted in hand; drawn slash/qi launches from `weapon_tip`/`hand` |
+| **Extra poses** (`wind-up`, `strike`, `cast`, `hit`, `defeated`) | Swaps cleanly to pose frame on beat | Main fighter picture leans, dashes, recoils, or desaturates/sags |
+| **Alternate faces** (`calm`, `fierce`, `hurt`) | Expressive face swap (never blinks) | Main face |
+| **Custom `back` phantom** | Character-specific *pháp tướng* art at `back` | Element-tinted phantom glow/silhouette |
+| **Custom qi look** | Signature qi shader/motes | Default element qi look |
+
+### 4. Scene Tree & Z-Order Hierarchy
 
 ```text
 FightScreen (ColorRect, full rect, #2A1A12)
@@ -400,28 +543,32 @@ FightScreen (ColorRect, full rect, #2A1A12)
 ├── FightLiveRegion (_a11y_live_region, off-screen AccessibilityServer live label)
 ├── RootVBox (VBoxContainer, full rect with 12/10px margins @1080p, 10/8px @720p)
 │   ├── HeaderStrip (_strip_row, StripScrim, _situation, BlindBadge, TribulationWaveBadge,
-│   │                InspectModeBadge, _clock, _pulse, PlaybackPill, DiagramToggle, _result, _foe_realm)
+│   │                SpectatorModeBadge, SpectatorReadOnlyPill, InspectModeBadge, _clock, _pulse,
+│   │                PlaybackPill, DiagramToggle, _result, PinReplayBtn, _foe_realm)
 │   ├── DuelScrollPanel (PanelContainer, carved rosewood + brass rim, clip_contents=true, SIZE_EXPAND_FILL, z=1)
 │   │   │                (~44–45% @1080p / ~41% @720p in Diagram: On; ~55–58% @1080p / ~48–50% @720p in Diagram: Off)
 │   │   ├── PlaceBackdropRect (TextureRect, darkened/vignetted assets/art/places/<id>.webp or storm shader, z=0)
 │   │   ├── DomainBackdropLayer (Control, full-rect host for Tier-3 1376×512 HD panoramic Domain wash shader, z=1)
-│   │   ├── DuelScrollContent (HBoxContainer, outer margins 40px H / 10px V @1080p, 24px H / 6px V @720p, z=2)
+│   │   ├── LivingStageViewport / ScaledStageRoot (uniform scale from 443px logical height for 1080p/720p parity, z=2..4)
+│   │   │   ├── FarPhantomLayer (z=2: distant realm / storm manifestations)
+│   │   │   ├── GroundRingLayer (z=2: real combat formation rings on `ground` socket + floor scorch/frost)
+│   │   │   ├── BehindFighterLayer (z=3: Hóa Thần `pháp tướng` at `back`, rear qi, stepped-back hit smoke)
+│   │   │   ├── FighterStageA / FighterStageB (z=3: living fighter bodies on ~330px outer foot marks, D5 bosses/beasts, or hidden when D4 portrait fallback active)
+│   │   │   └── FighterStatusLayer (z=4: on-fighter body-worn statuses hugging `outline`/`loose`)
+│   │   ├── DuelScrollContent (HBoxContainer, outer margins 40px H / 10px V @1080p, 24px H / 6px V @720p, z=3)
 │   │   │   ├── FighterBayA (HBoxContainer, left-aligned)
-│   │   │   │   ├── PortraitStageA (Control, hosts PortraitAnchorA)
-│   │   │   │   │   └── PortraitAnchorA (Control, _portrait_a, 200×250 @1080p / 145×180 @720p, z=2)
-│   │   │   │   │       └── PortraitWrap (FOCUS_ALL, Illustrated.portrait_frame, PortraitRingOverlay, DownPill)
-│   │   │   │   └── UnitStackA (UnitInfoScrim -> UnitInfoVBox + SidekickAnchorA [0px when 0 companions])
-│   │   │   ├── ClashStageSpacer (Control, SIZE_EXPAND_FILL, ~812px @1080p / ~450px @720p, mouse_filter=IGNORE)
+│   │   │   │   ├── PortraitStageA (Control, hosts PortraitAnchorA: D4 200×250/145×180 fallback OR living body bounds proxy)
+│   │   │   │   └── UnitStackA (UnitInfoScrim -> [SmallSquarePortraitA 64×64/48×48 (living mode) + UnitInfoVBox + SidekickAnchorA])
+│   │   │   │       └── PortraitWrap (FOCUS_ALL, Illustrated.portrait_frame, PortraitRingOverlay, DownPill)
+│   │   │   ├── ClashStageSpacer (Control, SIZE_EXPAND_FILL, ~860–940px @1080p / ~460–520px @720p, mouse_filter=IGNORE)
 │   │   │   └── FighterBayB (HBoxContainer, mirrored right-aligned)
-│   │   │       ├── UnitStackB (UnitInfoScrim -> UnitInfoVBox + SidekickAnchorB [0px when 0 companions])
-│   │   │       └── PortraitStageB (Control, hosts PortraitAnchorB)
-│   │   │           └── PortraitAnchorB (Control, _portrait_b, 200×250 @1080p / 145×180 @720p, z=2)
-│   │   │               └── PortraitWrap (FOCUS_ALL, Illustrated.portrait_frame, PortraitRingOverlay, DownPill)
+│   │   │       ├── UnitStackB (UnitInfoScrim -> [UnitInfoVBox + SmallSquarePortraitB 64×64/48×48 (living mode) + SidekickAnchorB])
+│   │   │       └── PortraitStageB (Control, hosts PortraitAnchorB: D4 200×250/145×180 fallback OR living body bounds proxy)
 │   │   ├── WardBarrierLayer (Control, full-rect over DuelScrollPanel, mouse_filter=IGNORE, z=4)
-│   │   │   ├── WardRingAnchorA (Control, _ward_ring_a, Option B Rectangular Portrait Frame wrapping PortraitAnchorA +14px @1080p / +10px @720p, z=4, zero UnitInfoScrim overlap, hidden when inactive)
-│   │   │   └── WardRingAnchorB (Control, _ward_ring_b, Option B Rectangular Portrait Frame wrapping PortraitAnchorB +14px @1080p / +10px @720p, z=4, zero UnitInfoScrim overlap, hidden when inactive)
+│   │   │   ├── WardRingAnchorA (Control, _ward_ring_a: body-fitting ward shells on `outline` OR D4 Option B rectangular barrier frame; hidden when inactive)
+│   │   │   └── WardRingAnchorB (Control, _ward_ring_b: body-fitting ward shells on `outline` OR D4 Option B rectangular barrier frame; hidden when inactive)
 │   │   ├── VfxStage (Control, _vfx_stage, full-rect over DuelScrollPanel, mouse_filter=IGNORE, z=5)
-│   │   │   └── [Phase 2 FightVfxLayer attaches here: Tier 0–3 strike masks, trails, hit sparks, afterglow]
+│   │   │   └── [Flying weapons (ngự kiếm), drawn slashes, 28-move effects, hit sparks, afterglow]
 │   │   ├── CalligraphyRibbonLayer (Control, _ribbon_layer, upper Clash Stage band, mouse_filter=IGNORE, z=7)
 │   │   │   └── [Tier-2 Calligraphy Art Name Ribbon]
 │   │   ├── Tier3CutInLayer (Control, _cutin_layer, full DuelScrollPanel, mouse_filter=IGNORE, z=8)
@@ -445,7 +592,7 @@ FightScreen (ColorRect, full rect, #2A1A12)
 │   └── PlaybackStrip (_strip_row, StripScrim, _prev_btn, _play, _next_btn, SpeedBtn_1x/2x/4x, _skip_btn,
 │                      _scrub, _time, LogDrawerBtn, _back)
 ├── LinkOverlay (_overlay, full-rect Control, mouse_filter=IGNORE, z=10)
-│   └── [Feed arrows between FormationBoard nodes, qi-charge sparks from slot to Duel Scroll portrait, CalloutLane plates]
+│   └── [Feed arrows between FormationBoard nodes, qi-charge sparks from slot to Duel Scroll fighter/ground ring, CalloutLane plates]
 ├── FloatNumOverlay (_float_overlay, full-rect Control, mouse_filter=IGNORE, z=15)
 │   └── [Floating damage / ward / crit / heal numbers strictly above all VFX & cut-ins — Art Bible Principle 1]
 ├── LogDrawer (_log_drawer, Control, full-rect, visible=false by default, z=18)
@@ -457,21 +604,28 @@ FightScreen (ColorRect, full rect, #2A1A12)
 └── FightPrepOverlay (_prep_overlay, PanelContainer, z=25, MOUSE_FILTER_STOP)
 ```
 
-### Anchor Getter Contract (`vfx_anchors() -> Dictionary`)
+### 5. Backward-Compatible Anchor Getter Contract (`vfx_anchors() -> Dictionary`)
 
-| Key | Member Variable | Node Name | Anchor Semantics for Phase 2 (`FightVfxLayer`) |
+Existing keys remain 100% backward-compatible so every legacy or unmigrated effect keeps firing while effect families migrate gradually onto named sockets:
+
+| Key | Member / Provider | Node / Value | Anchor Semantics (`FightVfxLayer` & Living Effect Families) |
 |---|---|---|---|
-| `"vfx_stage"` | `_vfx_stage` | `VfxStage` | Full Duel Scroll coordinate space (`clip_contents = true`) for Tier 0–3 projectile/slash/array/barrage masks & Duel-Scroll-only micro-shake |
-| `"domain_backdrop"` | `_domain_layer` | `DomainBackdropLayer` | Behind portraits & bars (`z=1`) inside Duel Scroll for Tier-3 `1376×512` HD panoramic Domain takeover shader & dim wash |
-| `"portrait_a"` | `_portrait_a` | `PortraitAnchorA` | Side A vertical bust rect (`200×250` / `145×180`, inset `40 px` @1080p / `24 px` @720p; `get_global_rect()` center = origin/target of strikes, lunge/recoil tween target, hero-glow emitter) |
-| `"portrait_b"` | `_portrait_b` | `PortraitAnchorB` | Side B vertical bust rect (mirror of `portrait_a`) |
-| `"ward_ring_a"` | `_ward_ring_a` | `WardRingAnchorA` | Side A Option B Rectangular Portrait Ward Barrier host wrapping `PortraitAnchorA` (`228×278` @1080p / `165×200` @720p, `z=4`, `0%` interior face coverage, zero `UnitInfoScrim` overlap; hidden when inactive) |
-| `"ward_ring_b"` | `_ward_ring_b` | `WardRingAnchorB` | Side B Option B Rectangular Portrait Ward Barrier host wrapping `PortraitAnchorB` (`228×278` @1080p / `165×200` @720p, `z=4`, `0%` interior face coverage, zero `UnitInfoScrim` overlap; hidden when inactive) |
+| `"vfx_stage"` | `_vfx_stage` | `VfxStage` | Full Duel Scroll coordinate space (`clip_contents = true`) for flying weapons, slashes, 28-move effects & Duel-Scroll-only micro-shake |
+| `"domain_backdrop"` | `_domain_layer` | `DomainBackdropLayer` | Behind fighters & bars (`z=1`) inside Duel Scroll for Tier-3 `1376×512` HD panoramic Domain takeover shader & dim wash |
+| `"portrait_a"` | `_portrait_a` | `PortraitAnchorA` | **Backward-compatible body/portrait rect:** maps directly to Side A's living fighter body bounds when active (or the D4 `200×250`/`145×180` portrait rect when falling back), so legacy effects keep targeting the fighter cleanly |
+| `"portrait_b"` | `_portrait_b` | `PortraitAnchorB` | Side B body/portrait rect (mirror of `portrait_a`) |
+| **`"sockets_a"`** *(new)* | `_fighter_a` socket provider | `Dictionary` / `SocketProvider` | Live Side A named sockets (`ground`, `core`, `chest`, `head`, `hand`, `weapon_base`, `weapon_tip`, `back`, `above`, `outline`, `loose`) with deterministic fallback chain |
+| **`"sockets_b"`** *(new)* | `_fighter_b` socket provider | `Dictionary` / `SocketProvider` | Live Side B named sockets (mirror of `sockets_a`) |
+| **`"fighter_a"`** *(new)* | `_fighter_a` | `FighterStageA` | Side A living fighter view node (or `null` / fallback adapter in D4 portrait mode) |
+| **`"fighter_b"`** *(new)* | `_fighter_b` | `FighterStageB` | Side B living fighter view node (or `null` / fallback adapter in D4 portrait mode) |
+| **`"fighter_style"`** *(new)* | `_fighter_style` | `"painted"` \| `"chibi"` | Active single fighter style on screen (used by shared effects for D6 chibi scale/roundness tuning) |
+| `"ward_ring_a"` | `_ward_ring_a` | `WardRingAnchorA` | Side A ward host: body-fitting ward shells hugging `outline` (`brass_bell` + 9 looks, outer/middle/inner, face clear) OR D4 Option B rectangular barrier frame; hidden when inactive |
+| `"ward_ring_b"` | `_ward_ring_b` | `WardRingAnchorB` | Side B ward host (mirror of `ward_ring_a`) |
 | `"sidekick_a"` | `_sidekick_a` | `SidekickAnchorA` | Side A companion emblem container (VFX launch anchor for `spirit_beast_swoop` / `insect_swarm_cloud`) |
 | `"sidekick_b"` | `_sidekick_b` | `SidekickAnchorB` | Side B companion emblem container |
-| `"ribbon_layer"` | `_ribbon_layer` | `CalligraphyRibbonLayer` | Upper Clash Stage horizontal band for Tier-2 Calligraphy Art Name Ribbon |
+| `"ribbon_layer"` | `_ribbon_layer` | `CalligraphyRibbonLayer` | Upper Clash Stage horizontal band (`z=7`) for Tier-2 Calligraphy Art Name Ribbon |
 | `"cutin_layer"` | `_cutin_layer` | `Tier3CutInLayer` | Full Duel Scroll foreground layer (`z=8`, strictly below `FloatNumOverlay` `z=15`) for Tier-3 Brush-Stroke Cut-In Banner |
-| `"link_overlay"` | `_overlay` | `LinkOverlay` | Full-screen overlay (`z=10`) enabling cross-zone Tier-2 Formation-slot-to-portrait qi-charge sparks & intra-board feed pulses |
+| `"link_overlay"` | `_overlay` | `LinkOverlay` | Full-screen overlay (`z=10`) enabling cross-zone Tier-2 Formation-slot-to-fighter qi-charge sparks & intra-board feed pulses |
 | `"float_overlay"` | `_float_overlay` | `FloatNumOverlay` | Full-screen overlay (`z=15`) guaranteeing printed floating numbers always render above VFX masks and Domain banners |
 
 **Test-Compatibility Preservation (`ui_fight_log_test.gd`):**
@@ -482,7 +636,7 @@ FightScreen (ColorRect, full rect, #2A1A12)
 
 ## Fighter Dossier Hover Card (`FighterCardView`)
 
-Opened from either side's tall portrait (`PortraitWrap`) or fighter name (`FighterNameLabel`, `FOCUS_ALL`, hover/focus/`Q`/`F2`/gamepad `R3` Inspect) via `TooltipLayer` (`ADR-0005`, lockable via timer, middle-click, or click). Unchanged `~400 px` `TooltipPanel` parchment grammar:
+Opened from either side's small square portrait / D4 vertical portrait (`PortraitWrap`) or fighter name (`FighterNameLabel`, `FOCUS_ALL`, hover/focus/`Q`/`F2`/gamepad `R3` Inspect) via `TooltipLayer` (`ADR-0005`, lockable via timer, middle-click, or click). Unchanged `~400 px` `TooltipPanel` parchment grammar:
 
 1. **Dark Rosewood Hero Banner (`#1E140D`, `#C9A25A` rim):** `64×64` circular portrait medallion, Name, side tag (`You`/`Foe`), Realm & Stage, Sect, Power Rating pill, `[Locked]` pill.
 2. **Linh Căn Strip (`#EFE9D8`):** Root tier + Art Bible §7.5 `#0B0D10` element chips (`RosewoodTheme.make_element_chip`, colourblind-safe).
@@ -497,7 +651,7 @@ Opened from either side's tall portrait (`PortraitWrap`) or fighter name (`Fight
 
 | State | When | Behavior |
 |---|---|---|
-| **Intro (`0.0 s`)** | Screen opens (`open_fight`) | Backdrop fades in; tall portraits (`200×250` / `145×180`) and bars initialize to starting values; **`LogDrawer` starts hidden (`is_log_open() == false`)** keeping Duel Scroll completely clean; laid formation records spirit-stone burn notice, carried dims (`70%`/`50%`); Blind opening notice and UI-only `t = 0 ms` `overload_notes` populate top of `FightLogView`; Ward Mandala rings appear immediately if fighter starts with an active ward/shield |
+| **Intro (`0.0 s`)** | Screen opens (`open_fight`) | Backdrop fades in; living fighters (`~290 px` painted / `~235 px` chibi @1080p on `~330 px` outer foot marks + `64×64` square portraits, or D4 `200×250`/`145×180` portrait fallback), ground formation rings, realm presence, and bars initialize to starting values; **`LogDrawer` starts hidden (`is_log_open() == false`)** keeping Duel Scroll completely clean; laid formation records spirit-stone burn notice, carried dims (`70%`/`50%`); Blind opening notice and UI-only `t = 0 ms` `overload_notes` populate top of `FightLogView`; body-fitting ward shells (or D4 barrier frames) appear immediately if fighter starts with an active ward/shield |
 | **Playing** | Default active clock | Forward playback advances `_t`; `FightVfxLayer` triggers Tier 0–3 choreography and `CombatSfxMixer` plays layered/hero SFX respecting speed compression, `>= 120 ms` beat floor, and `<= 3 flashes/s` cap |
 | **Paused** | `Space`, clicking a log line, or controller disconnect | Playback clock and transient VFX animations freeze cleanly (or settle gracefully); hover (`TooltipLayer`), filtering, `LogDrawer` (`L`), and Breakdown stay fully interactive |
 | **Stepping** | `.` / `,` (or `Shift` = pulse) | Deterministic jump to next/prev event; backward step clears transient VFX & stays silent; forward single-event step may optionally show subtle highlight without audio spam |
@@ -505,7 +659,7 @@ Opened from either side's tall portrait (`PortraitWrap`) or fighter name (`Fight
 | **Log Drawer Open** | `[Fight Log (L)]` button, `L`, or clicking an art/companion to filter | `LogDrawer` (`z=18`) opens centered (`~700–780 px` W × `~78%` H) over dark backdrop scrim `Color(0.05, 0.03, 0.02, 0.55)`; `ResultOverlayBanner` hides while drawer is open; `HitBreakdownPanel` (`z=20`) opens cleanly above drawer; click-outside, `Esc`, `L`, or `LogCloseBtn` closes it |
 | **`Diagram: Off`** | `DiagramToggle` turned Off | Replaces each bay's side-by-side `FormationBoard` with a compact full-bay-width straight horizontal row **`CombatArtsSection`** (`48×48` square boxes) above `LowerTrays` (`ClassicModeSpacer` collapsed `0 px`), allowing **`DuelScrollPanel` to expand dynamically (`~55–58%` @1080p / `~48–50%` @720p)** |
 | **Fatigue (`60 s+`)** | Past `fatigue_start` | Header shows `"Fatigue"`; both health bars take labelled flat fatigue loss each pulse |
-| **Down / Last Act** | Side reaches `0` with refusal/last act | Portrait desaturates; `DownPill` displays remaining refusal or last act; Ward Mandala hides |
+| **Down / Last Act** | Side reaches `0` with refusal/last act | Living fighter & small square portrait (or D4 portrait fallback) desaturate and enter defeated stance/sag; `DownPill` displays remaining refusal or last act; active ward shell hides |
 | **Ended** | Fight concludes | Header center prints `Knockout` / `Draw` / `Flight`; **Post-Fight `ResultOverlayBanner`** appears inside the Duel Scroll (when `LogDrawer` is closed) showing outcome, top 3 reasons, `[Open Fight Log (L)]`, and `[Back to map (Esc)]`; `LogDrawerBtn` shows a badge indicator; `"Back to the map (Esc)"` appears in `PlaybackStrip`; `FightLogView` prepends finished-fight result + top 3 reasons and Post-Fight **`Talismans Used`** panel appears inside `LogDrawer` (slips fired, `p_keep` preserved, *Phù Bảo* charges `3/3 → 2/3`, `Blood-Essence paid: N HP`, burn-to-ash alert at `0/3`, all **8 exact non-fire reasons**) |
 | **Replay Error** | Missing/corrupt record | `"This fight can't be replayed (<reason>)"` with `"Back to result"`; never crashes |
 
@@ -514,7 +668,7 @@ Opened from either side's tall portrait (`PortraitWrap`) or fighter name (`Fight
 | **Foreseen** | Prep ran beforehand; formation `100%` laid (or `70%` carried); full foe preview; province place-painting backdrop |
 | **Ambush** | Prep ran beforehand; formations carried at `70%`; foe's diagram shape shows `"?"` nodes until each fires; province place-painting backdrop |
 | **Blind** | Skips Prep; formations carried at `50%`; header shows `<= 24`-char `BlindBadge`; log opens with full Blind notice; *Phù Bảo* governed by `blind_auto_arm`; foe nodes show `"?"` until fired |
-| **Heavenly Tribulation (`#22`)** | Duel Scroll backdrop switches to **Storm *Thiên Kiếp* shader**; `TribulationWaveBadge` shows `Wave X/Y · PB C/M`; live `run_remaining[slot]` and `run_pb_charges`; tribulation thunder strikes use Tier-3 choreography hooks + bespoke thunder hero SFX |
+| **Heavenly Tribulation (`#22`)** | Duel Scroll backdrop switches to **Storm *Thiên Kiếp* shader**; Tribulation boss renders as a **large D5 living entity** from its existing painting (storm-to-lord transition, combat with shared scaled effects, cracking & dissolving back into storm on defeat); `TribulationWaveBadge` shows `Wave X/Y · PB C/M`; live `run_remaining[slot]` and `run_pb_charges`; tribulation thunder strikes use Tier-3 choreography hooks + bespoke thunder hero SFX |
 | **Spectator Replay (`#50` / `ADR-0017`)** | Triggered via `## Job.` `replay_spectator_fight(replay_id)` with pre-settlement builds. Header renders **`SpectatorModeBadge`** (`"Authoritative"` vs `"Reenactment"` + historical date), **`SpectatorReadOnlyPill`** (zero-mutation banner), and **`[★ Pin Replay (N/8)]`** toggle (max `8` permanent pins outside the `32`-entry ring buffer). `PlaybackStrip` highlights **`[Skip to Result (S)]`** for instant resolution of spoiler-safe headlines. Closing returns cleanly to `MapScreen` paused on the originating Pause Banner / Biography row. |
 
 ---
@@ -551,6 +705,8 @@ Strictly **read-only** deep copies from `GameQuery` (`ADR-0006`); zero `GameSess
 | Playback state & tallies | `FightPlayback.from_fight()` / `state_at(_t)` | Every frame during play & on scrub | Last known reading, `"—"` in tooltip |
 | **Visual Backdrop Context *(new, read-only)*** | Optional top-level keys on `fight` dict: `place_continent_id: int` (default `-1`), `region_id: String` (default `""`), `is_tribulation: bool` (inferred also if `tribulation_wave > 0`) | Read once on `open_fight` | Falls back: Tribulation storm → `PortraitPicker.place_painting(place_continent_id)` → regional ink wash → default dark rosewood/ink wash. **Never** drives combat mechanics (`no-environment-conditions.md`) |
 | Diagrams, Talismans, *Phù Bảo*, Companions, Effects, `FighterCardView` sheet | `fight.a` / `fight.b` (`GameQuery.practice_fight` / combat `fight_view` / `_build_tribulation_replay`) | On open & per event | Plain Row if no diagram; `0 px` collapse if `0` companions; `"none"` in empty trays |
+| **Living Fighter Assets & Index *(new)*** | `assets/fighters/fighters.json` + per-fighter sprite, sway (`*-map.png`), outline (`*-out.png`), optional weapon/pose cutouts (loaded on demand for the active pair only; never stored in `assets/portraits/`) | Read once on `open_fight` / style toggle | **D4 graceful fallback:** renders seamlessly in the existing `200×250` (@1080p) / `145×180` (@720p) portrait frame with synthesized sockets |
+| **Player Fighter Style Setting *(new)*** | `assets/data/ui_windows.json` → `settings.fighter_style`: `{"default": "painted", "options": ["painted", "chibi"]}`, persisted in `user://settings.cfg` via `PlayerSettings` | Read on `open_fight` & Settings menu change | Defaults to `"painted"` (Style C); strictly one style rendered on screen at a time |
 | VFX & SFX Recipes *(Phase 2)* | `assets/data/vfx_recipes.json` & `assets/data/sfx_recipes.json` via `DataRegistry` / `GameData` | Cached on load | Deterministic Tier-0 element-matched fallback recipe; never crashes if missing |
 
 ---
@@ -561,22 +717,25 @@ Strictly **read-only** deep copies from `GameQuery` (`ADR-0006`); zero `GameSess
 
 Triggered whenever `DisplayServer.accessibility_should_reduce_animation() == 1` (strict `== 1` per Godot 4.7.1, never GDScript truthiness) **or** the player's `reduced_motion` toggle is active:
 
+- **Living Fighters Static Stance:** Freezes ambient hair/cloth sway (`loose`), floating motes/embers, breathing motion, dash overshoot, and recoil — fighters hold a clean, grounded static combat stance with crisp, readable named sockets, static realm presence, and non-flickering body-worn status cues (`burn`, `frost`, `poison`, `Bound`, etc.).
 - **Zero camera/scroll shake** and **zero hit-stop** on all tiers (including Tier-3 ultimates and Heavenly Tribulation).
 - **Zero strobe or repeating flashes:** Tier 0–2 strike flashes and `FightSlot` fire flashes downgrade to clean steady rim highlights (`1 s` fade-out) and crisp static/fading masks; Tier-3 Domain Takeover renders a calm soft backdrop dim (`0 ms` / gentle fade) + static gilded Cut-In Banner + readable callout numbers.
-- **Ward Barrier & Reactive Mandala:** Renders as a static crisp rectangular portrait barrier frame (no perimeter qi flow, no shard scatter; low-shield shows static amber diagonal cracks; raise/absorb/shatter show calm fading translucent seals).
+- **Ward Shells & D4 Fallback Frames:** Body-fitting ward shells (and D4 rectangular barrier frames) render cleanly static with zero perimeter ripple flow and zero shard scatter; `low (<= 30%)` displays clear static fracture/missing-slab geometry; `raise`/`hit`/`shatter` downgrade to calm fading translucent cues.
 - **Bars, numbers & `LogDrawer`:** HP/Qi bars snap cleanly; floating numbers appear in place without rising (`dy = 0.0`); `LogDrawer` opens/closes in `0 ms` instant (zero backdrop fade or drawer slide); screen transitions are `0 ms`.
 
 ### 2. Photosensitivity & Colourblind Palette v2
 
-- **Shared Screen-Wide Flash Cap:** When motion is enabled, `<= 3 flashes/s` across the entire screen (shared across Duel Scroll VFX flashes, `FightSlot`s, talisman tiles, and companion tiles on both sides). `4+` simultaneous flashes automatically downgrade to steady rim highlights.
+- **Shared Screen-Wide Flash Cap:** When motion is enabled, `<= 3 flashes/s` across the entire screen (shared across Duel Scroll VFX flashes, flying weapons, ward flashes, `FightSlot`s, talisman tiles, and companion tiles on both sides, including busy clashes at `4×` speed). `4+` simultaneous flashes automatically downgrade to steady rim highlights.
 - **Colourblind Mode (`set_colourblind(true)`) + Shape Redundancy:**
-  - All Duel Scroll VFX masks, trails, Domain washes, and floating numbers inherit the colourblind-safe Palette v2 remap (Okabe-Ito accents `#2B7BBA` / `#D55E00`, player `#56B4E9` vs. foe `#F09248`, lifted high-luminance damage colours).
-  - Never colour alone: damage callouts carry `dtype` / `⛨` ward / `✦` crit / `+` heal glyphs; Rectangular Ward Barrier frames use a distinct double-dashed geometric perimeter pattern; `FightChip` renders `↑`/`↓` inside its `#0B0D10` below-icon count plate with `1 px` 4-way dark silhouette shadow; node polarity uses `+`/`−`/condition glyphs.
+  - All Duel Scroll VFX masks, trails, Domain washes, body-worn statuses, and floating numbers inherit the colourblind-safe Palette v2 remap (Okabe-Ito accents `#2B7BBA` / `#D55E00`, player `#56B4E9` vs. foe `#F09248`, lifted high-luminance damage colours).
+  - Never colour alone: damage callouts carry `dtype` / `⛨` ward / `✦` crit / `+` heal glyphs; body-fitting ward shells telegraph `low (<= 30%)` by **shape** (cracks, missing stone slabs, open lotus gaps) and add double-dashed geometric rim reinforcement in colourblind mode (as do D4 rectangular frames); `FightChip` renders `↑`/`↓` inside its `#0B0D10` below-icon count plate with `1 px` 4-way dark silhouette shadow; node polarity uses `+`/`−`/condition glyphs.
 - **Godot 4.7.1 AccessKit & Screen-Reader Support:**
   - `Control.accessibility_live` uses strictly `AccessibilityServer.LIVE_OFF` during active playback and `AccessibilityServer.LIVE_POLITE` / `LIVE_ASSERTIVE` on fight ending and Inspect toggle (never removed `DisplayServer.AccessibilityLiveMode`).
   - Inline icons in `FightLogView` use Godot 4.7.1 `RichTextLabel.ImageUnit`.
 
-### 3. Speed Compression (`1× / 2× / 4×`) & Minimum Beat Duration Clamp
+### 3. Speed Compression (`1× / 2× / 4×`), Real-Time Ambient Motion & Minimum Beat Duration Clamp
+
+- **Real-Time Ambient Independence:** Ambient living-fighter motion (hair/cloth sway, qi wisps, embers, snow/petals) runs strictly on **real wall-clock time** at all playback speeds (`1×`, `2×`, `4×`) so fast-forward playback never looks frantic while combat actions compress cleanly.
 
 | Playback Speed | VFX Beat Scaling | Minimum Beat Floor | Tier-3 Domain Takeover | Floating Numbers & Flashes |
 |---|---|---|---|---|
@@ -587,23 +746,27 @@ Triggered whenever `DisplayServer.accessibility_should_reduce_animation() == 1` 
 ### 4. Scrub-Safety Contract (Zero Ghost VFX / Zero Audio Stutter)
 
 - **Forward-Playback-Only Triggers:** Transient combat VFX (`FightVfxLayer`) and combat SFX (`CombatSfxMixer`) fire **only** when `_playing == true` and `_t` advances forward monotonically within a single frame delta (`0 < _t - prev_t <= 1500 ms`).
-- **Immediate Teardown on Non-Monotonic Jump:** Calling `_seek()`, `_step(-1)`, `_skip()`, `_toggle()` restart-from-end, `open_fight()`, or `close_screen()` **immediately clears** all active transient strike masks, particles, Calligraphy Ribbons, Tier-3 Domain washes, Cut-In Banners, hit-stop timers, and Duel Scroll shake offsets, restores `AudioManager` music bus ducking to `0 dB`, and **mutes all combat SFX during scrub/seek**.
-- **Deterministic Persistent State:** Health, Linh Lực, Body/Ward Shield bars, **Ward Mandala persistent ring state** (active / cracked `<= 30%` / hidden), buffs/debuffs/statuses, `DownPill`, and `FightLogView` always rebuild deterministically from `FightPlayback.state_at(_t)`, so scrubbing to `20.0 s` matches playing to `20.0 s` pixel-for-pixel in mechanical state.
+- **Immediate Teardown on Non-Monotonic Jump:** Calling `_seek()`, `_step(-1)`, `_skip()`, `_toggle()` restart-from-end, `open_fight()`, or `close_screen()` **immediately clears** all active transient strike masks, flying weapons, particles, Calligraphy Ribbons, Tier-3 Domain washes, Cut-In Banners, hit-stop timers, and Duel Scroll shake offsets, restores `AudioManager` music bus ducking to `0 dB`, and **mutes all combat SFX during scrub/seek**.
+- **Deterministic Persistent State:** Health, Linh Lực, Body/Ward Shield bars, **body-fitting ward shell / D4 barrier persistent state** (active / shape-cracked `<= 30%` / hidden), ground formation ring state, body-worn status intensity, realm presence, buffs/debuffs/statuses, `DownPill`, and `FightLogView` always rebuild deterministically from `FightPlayback.state_at(_t)`, so scrubbing to `20.0 s` matches playing to `20.0 s` pixel-for-pixel in mechanical state.
 
 ### 5. `UiScale` & Responsive Floor Behavior
 
 - Supports runtime `75%–150%` `UiScale` and automatic scaling above `1080p`, **capped so effective layout area never drops below the `1280 × 720` compact floor** (`_is_short_screen()`: `700 <= h < 900`).
 - **Never shrinks text below §7.11 readability:** Body/log/tooltip text follows `art-bible.md` §7.11 (`14–16 px` primary, `11–13 px` micro-labels/timestamps/corner numerals) with `>= 4.5:1` contrast and Vietnamese double-diacritic line-height invariant (`1.35 <= effective_line_height / px <= 1.55`).
-- Portrait framing (`200×250` @1080p → `145×180` @720p), Duel Scroll height (`~470–480 px` → `~290–300 px` in `Diagram: On`; `~55–58%` → `~48–50%` in `Diagram: Off`), Clash Stage width (`~860–940 px` @1080p → `~460–520 px` @720p), full-height outer `FormationBoard` (`~380–400 px` / `34 px` nodes → `~260 px` / `21 px` nodes), `LowerTraysScroll` safety guard at `720p`, and `FightChip` (`32 px` → `26 px`) adapt automatically inside `_apply_unit_frame_responsive()`.
+- Living fighter stage scales uniformly from fixed logical height (`~443 px`) so `1920×1080` (`~290 px` painted / `~235 px` chibi + `64×64` square portraits; D4 fallback `200×250`) scales cleanly to `1280×720` (`~180 px` painted / `~145 px` chibi + `48×48` square portraits; D4 fallback `145×180`). Duel Scroll height (`~470–480 px` → `~290–300 px` in `Diagram: On`; `~55–58%` → `~48–50%` in `Diagram: Off`), Clash Stage width (`~860–940 px` @1080p → `~460–520 px` @720p), full-height outer `FormationBoard` (`~380–400 px` / `34 px` nodes → `~260 px` / `21 px` nodes), `LowerTraysScroll` safety guard at `720p`, and `FightChip` (`32 px` → `26 px`) adapt automatically inside `_apply_unit_frame_responsive()`.
 
 ### 6. Localization (Bilingual VI / EN Only — Zero `zh_CN` Touches)
 
 - **100% Dependency-Injected `loc.t()` / `loc.tn()` / `loc.fmt` (`ADR-0010`).** Zero bare `tr()`, zero hardcoded locale branches.
 - **Standing `zh_CN` Rule (`.agents/rules/l10n-zh-sync.md`):** Author new UI keys strictly in **`assets/l10n/ui/en.po`** and **`assets/l10n/ui/vi.po`**. **Do NOT read or edit `zh_CN/`** during this feature branch.
-- **New Bilingual UI Keys Required for Phase 1 / Phase 2:**
+- **New Bilingual UI Keys Required for Fight Screen & Living Fighters Settings:**
 
 | Key (`assets/l10n/ui/{en,vi}.po`) | English (`en`) | Vietnamese (`vi`, Hán-Việt accurate) | Layout Budget (`1280×720`) |
 |---|---|---|---|
+| `ui.settings.fighter_style` | `Fighter style` | `Kiểu hình chiến đấu` | Settings menu row label (`assets/data/ui_windows.json` `settings.fighter_style`) |
+| `ui.settings.fighter_style.painted` | `Painted` | `Hội họa` | Option 1 (`"painted"`, Style C default) |
+| `ui.settings.fighter_style.chibi` | `Chibi` | `Chibi` | Option 2 (`"chibi"`, Style A) |
+| `ui.settings.fighter_style_tip` | `Painted matches character portraits; Chibi uses compact RPG sprites. One style is shown on screen at a time; characters without fighter art keep their portrait frame.` | `Hội họa đồng bộ với chân dung nhân vật; Chibi dùng hình RPG thu nhỏ. Mỗi lúc chỉ hiển thị một kiểu hình trên màn hình; nhân vật chưa có hình chiến đấu vẫn giữ khung chân dung.` | Settings tooltip wrapping |
 | `ui.fight.open_log` | `Fight Log` | `Nhật ký` | `<= 16` chars (`PlaybackStrip` button `"Fight Log (L)"` / `"Nhật ký (L)"`, `>= 32 px` H) |
 | `ui.fight.close_log` | `Close Log` | `Đóng nhật ký` | `<= 18` chars (`LogCloseBtn` inside `LogDrawer`, `>= 32 px` H) |
 | `ui.fight.open_log_tip` | `Open or close the Fight Log ledger (L)` | `Mở hoặc đóng Nhật ký chiến đấu (L)` | Tooltip wrapping |
@@ -633,7 +796,7 @@ Reserved telemetry names remain unchanged: `fight_viewed`, `fight_skipped`, `bre
 
 1. `[GdUnit]` **Simulation & Playback Parity:** Playback at `1×`/`2×`/`4×`, skipping (`S`), and scrubbing to any timestamp `t` produce the exact health, Linh Lực, shield, status, and result recorded by the combat engine (`ADR-0001`), with zero edits to `native/fight_core/`, `src/gameplay/combat/fight/`, or `fight_playback.gd`.
 2. `[GdUnit]` **Signal & Legacy Contract Preservation:** All 5 existing signals (`settings_requested`, `closed`, `formation_diagram_toggled`, `fight_prep_changed`, `fight_prep_confirmed`), all existing public methods, `FightPrepOverlay`, `HitBreakdownPanel` (`Breakdown.to_dict().steps` via `loc.fmt`), `DiagramToggle` (`CombatArtsSection` + `ClassicModeSpacer`), `FightLogView` filters/art-filter, `FightChip` backgroundless element icons, M1 Talismans (`kim_cuong`, `than_hanh`, *Phù Bảo*, `pb_windup`, 8 non-fire reasons), and M1 Companions/Swarms (`CompanionsStrip` `0 px` collapse, `overload_notes`, `comp_id` keying) remain live in the scene tree and pass `ui_fight_log_test.gd` (with Phase 1 update for `L` / `M` hotkey split and hidden-drawer focus safety) with zero regressions.
-3. `[GdUnit]` **Named VFX Anchor Contract:** `vfx_anchors()` returns valid, live `Control` nodes for `vfx_stage`, `domain_backdrop`, `portrait_a`, `portrait_b`, `ward_ring_a`, `ward_ring_b`, `sidekick_a`, `sidekick_b`, `ribbon_layer`, `cutin_layer`, `link_overlay`, and `float_overlay`, with `FightPrepOverlay (25) > HitBreakdownPanel (20) > LogDrawer (18) > FloatNumOverlay (15) > LinkOverlay (10) > ResultOverlayBanner (9) > Tier3CutInLayer (8) > VfxStage (5) > DomainBackdropLayer (1)`.
+3. `[GdUnit]` **Named VFX, Socket & Anchor Contract:** `vfx_anchors()` returns valid, live references for all backward-compatible keys (`vfx_stage`, `domain_backdrop`, `portrait_a`, `portrait_b` mapped to active fighter body bounds or D4 portrait rect, `ward_ring_a`, `ward_ring_b`, `sidekick_a`, `sidekick_b`, `ribbon_layer`, `cutin_layer`, `link_overlay`, `float_overlay`) **plus** Living Fighters keys (`sockets_a`, `sockets_b`, `fighter_a`, `fighter_b`, `fighter_style`). Every fighter exposes all 11 named sockets (`ground`, `core`, `chest`, `head`, `hand`, `weapon_base`, `weapon_tip`, `back`, `above`, `outline`, `loose`) with deterministic fallback (`weapon_tip → hand → chest`, `weapon_base → hand → chest`, `above → head`, `back → chest`), and the fixed 11-layer depth stack (`backdrop → domain takeover → far phantom → ground/formation ring → behind fighter → fighter → on-fighter statuses → ward shell → flying weapons & slashes → sky band → damage numbers`) holds with `FightPrepOverlay (25) > HitBreakdownPanel (20) > LogDrawer (18) > FloatNumOverlay (15) > LinkOverlay (10) > ResultOverlayBanner (9) > Tier3CutInLayer (8) > VfxStage (5) > WardBarrierLayer (4) > DomainBackdropLayer (1)`.
 4. `[GdUnit]` **Non-Spatial, Outer-Mirrored 2-Column & `Diagram: Off` Expansion Guardrails:** Layout is strictly 1 side vs. 1 side (`no-spatial-fight.md`) with `~860–940 px` Clash Stage width at `1920×1080` and `~460–520 px` at `1280×720`; bottom `BuildEngineRow` renders 2 mirrored fighter bays (`FormationBoard` on outer edges, `LowerTrays` on inner edges with `LowerTraysScroll` safety guard at `720p`); toggling `Diagram: Off` switches to straight-line full-bay `CombatArtsSection` above `LowerTrays` and expands `DuelScrollPanel` dynamically (`~55–58%` @1080p / `~48–50%` @720p); place-painting backdrop applies zero combat modifiers (`no-environment-conditions.md`).
 5. `[GdUnit]` **Hidden Parchment Log Drawer & Post-Fight Result Overlay:** `LogDrawer` (`z=18`) starts hidden (`is_log_open() == false`) on `open_fight()` keeping the Duel Scroll completely clean (zero ticker strip); `LogDrawerBtn` (`log_drawer_button()`) or `L` toggles `set_log_open()`; `M` / `Shift+L` toggles `Summary | Full`; turning an art filter ON auto-opens `LogDrawer`; `HitBreakdownPanel` (`z=20`) opens cleanly above `LogDrawer`; `Esc` follows strict `HitBreakdownPanel → top pinned tooltip → LogDrawer → close_screen() (if ended) → settings_requested` order; when `ended() == true` and `is_log_open() == false`, `ResultOverlayBanner` displays outcome, top 3 summary reasons, `[Open Fight Log (L)]`, and `[Back to map (Esc)]` inside the Duel Scroll.
 6. `[GdUnit]` **Scrub-Safety & Speed Clamping:** Seeking, stepping backward, or skipping clears all transient VFX/cut-ins/shake, restores music ducking, and emits zero combat SFX; forward playback clamps every VFX beat to `>= 120 ms` across `1×`/`2×`/`4×`; at `4×` speed `<= 1` floating number appears per side per pulse.
@@ -642,6 +805,22 @@ Reserved telemetry names remain unchanged: `fight_viewed`, `fight_skipped`, `bre
 9. `[Screenshot + GdUnit]` **Bilingual VI / EN & Colourblind Parity:** All new (`ui.fight.open_log`, `ui.fight.close_log`, `ui.fight.open_log_tip`, plus Duel Scroll / Ward Mandala / Sidekick / Domain keys) and existing UI strings resolve via `loc.t()` in `en.po` and `vi.po` (zero `zh_CN/` edits), Vietnamese uppercase headers preserve `1.35 <= effective_line_height / px <= 1.55`, and greyscale/red-green colourblind mode distinguishes player/foe, buff/debuff, Ward Mandala, and damage types without relying on colour alone.
 10. `[GdUnit]` **Performance Budget:** Screen opens within `<= 100 ms` and maintains `<= 16.7 ms` main-thread frame time during playback and scrubbing.
 11. `[GdUnit + Screenshot]` **Spectator Replay Mode (`#50` / `ADR-0017`):** Launching via `## Job.` `replay_spectator_fight(replay_id)` renders `SpectatorModeBadge` (`"Authoritative"` vs `"Reenactment"`), `SpectatorReadOnlyPill` (zero-mutation banner), prominent `[Skip to Result (S)]`, and `[★ Pin Replay (N/8)]` (enforcing `8`-pin cap outside the `32`-entry rolling buffer), matches the recorded `winner_id` using pre-settlement fighter builds with zero `WorldDB` or `session.rng` mutation, and returns cleanly to `MapScreen` paused on close.
+12. `[GdUnit + Screenshot]` **Living Fighters Presentation, Style Setting & D4/D5/D6/D7 Rules:** `fighter_style` defaults to `"painted"` (Style C, `~290 px` @1080p / `~180 px` @720p) with `"chibi"` (Style A, `~235 px` @1080p / `~145 px` @720p) selectable in `PlayerSettings` (`assets/data/ui_windows.json`); strictly one style displays on screen at a time on identical `~330 px` outer foot marks; active living fighters place a small square portrait (`64×64` / `48×48`) beside the Health bar with intact hover/focus/defeat bindings; missing assets in `assets/fighters/fighters.json` fall back cleanly to the `200×250` / `145×180` portrait frame (D4); Heavenly Tribulation bosses and Spirit Beasts render as large living entities from existing paintings using the same sockets (D5); Chibi reuses the shared time-based effect system scaled slightly smaller and rounder (D6); player character supports birth-preset fighters with D4 fallback until assigned (D7); **zero blinking** in any style; ambient sway/qi runs on real time across `1×`/`2×`/`4×`.
+13. `[GdUnit + Screenshot]` **D1 Phase-1 Living Effects:** Flying weapons (`ngự kiếm`) launch from `weapon_base`/`weapon_tip` to target `chest` and return cleanly (graceful fallback when no weapon cutout exists); real combat formation rings project onto `ground` and light each node as its art fires; body-fitting ward shells hug `outline` (`brass_bell` lead look + 9 remaining looks, outer/middle/inner stacking, face kept clear, `low <= 30%` readable by shape); realm presence progresses from *Luyện Khí* wisps → *Trúc Cơ* steady qi → *Kim Đan* waist golden core → *Nguyên Anh* above spirit figure → *Hóa Thần* towering `pháp tướng` at `back`; body-worn statuses (`burn`, `frost`, `poison`, `Bound`, etc.) scale cleanly with stack counts; all effects evaluate deterministically from `t` and freeze cleanly under `reduced_motion`.
+
+---
+
+## Living Fighters Verification Gate (`feat/living-fighters`, D1–D8)
+
+In addition to the Phase 1 Fight Screen baseline below, Living Fighters milestones must verify and retain screenshots in `production/qa/evidence/living-fighters/`:
+
+- [ ] **Automated Living Fighters Suite:** `python -I tools/run-tests-balanced.py --jobs 8` covering named sockets & fallback chains, fixed layer z-order, backward-compatible `vfx_anchors()`, `fighter_style` setting persistence (`"painted"` / `"chibi"`), D4 portrait-frame fallback, D5 boss/beast socket adapters, D1 flying weapon / ground formation ring / `brass_bell` ward shell / realm presence / body-worn statuses, and `reduced_motion` / scrub-safety parity.
+- [ ] **Retained Visual Evidence Matrix (`production/qa/evidence/living-fighters/`):**
+  - [ ] `1920×1080` & `1280×720` — `"painted"` (Style C) and `"chibi"` (Style A) standing on identical outer `~330 px` foot marks with small square portrait beside HP bar, open Clash Stage, and zero overlap.
+  - [ ] **D4 Mixed / Graceful Fallback:** One fighter with living art facing one character without living art (clean `200×250` / `145×180` portrait frame fallback, no duplicate portrait beside HP bar).
+  - [ ] **D1 Living Effects Showcase:** Flying sword (`ngự kiếm`) mid-flight, real ground formation ring lighting firing node, `brass_bell` body-fitting ward shell (`raise`, `hit`, `low <= 30%` cracked, `shatter`, face unobstructed), realm presence (*Luyện Khí* through *Hóa Thần* `pháp tướng`), and body-worn `burn`/`frost` scaling with stacks.
+  - [ ] **D5 Boss & Spirit Beast:** Heavenly Tribulation boss storm-to-lord transition + large living Spirit Beast using shared sockets and scaled effects.
+  - [ ] **`2×` / `4×` Speed, `reduced_motion` & Colourblind Check:** Real-time calm ambient sway at `4×`, static stance & static ward/status cues under `reduced_motion`, shape-readable `low <= 30%` ward shells in colourblind mode, and `<= 3 flashes/s` verified.
 
 ---
 
@@ -668,5 +847,5 @@ Before wiring Phase 2 `FightVfxLayer` & `CombatSfxMixer`, Phase 1 must pass ever
 
 1. **Fight history retention (Resolved 2026-12-14 via `ADR-0017` & `design/ux/observer-and-chronicle.md`):** Rolling `32`-entry spectator replay buffer (`replay_descriptors`) plus up to **`8` permanently pinned replays** (`PinReplayBtn`).
 2. **Ambush/Blind foe disclosure:** This spec retains `"?"` foe nodes on the diagram until each art fires (Combat Open Question 4).
-3. **Boss phases:** Not modelled by the combat engine yet; fights remain strictly 1v1 (`no-spatial-fight.md`).
-4. **Pattern library sync:** `Link line`, `Floating number`, and the new `Duel Scroll` / `Ward Mandala` VFX anchor pattern should be synced into `design/ux/interaction-patterns.md` once **D8** merges this branch into `main`.
+3. **Boss phases:** Combat engine remains strictly 1v1 (`no-spatial-fight.md`); visual boss staging (storm-to-lord transition for Heavenly Tribulation bosses and large living Spirit Beasts from existing paintings) is now approved under **D5 (2026-12-19/20)** using the shared socket contract.
+4. **Pattern library sync:** `Link line`, `Floating number`, and the `Duel Scroll` / `Living Fighter Sockets` / `Body-Fitting Ward Shell` VFX anchor pattern should be synced into `design/ux/interaction-patterns.md` once `feat/living-fighters` merges into `main`.

@@ -1,0 +1,26 @@
+Paint a full-body 2D combat character sprite on a genuinely transparent background.
+
+REFERENCES:
+- Image 1 is the EXACT identity and clothing reference for Cố Lăng Sương: match her exact delicate alabaster face, soft rose-tinted lips, clear cool grey-brown eyes, composed serene expression, ornate silver frost-crystal and pale moonstone tiara/crown with dangling silver beaded tassels, enormous cascading wavy charcoal-black hair heavily frosted with silver-white rime trailing like a cloak behind her, layered ivory-white and sheer ice-blue silk-brocade robes adorned with delicate silver frost embroidery, fluttering translucent sky-blue silk sashes/ribbons, round pale white carved jade disc pendant with twin white tassels, dark carved jade-stone seal held gently, and the tall slender frosted-silver banner staff with horizontal T-crossbar carrying a vertical white silk pennant painted with a pale blue frost lotus motif.
+- Image 2 is ONLY a reference for full-body figure scale, camera height and distance, luminous front lighting brightness, and painterly semi-realistic xianxia oil-painting brushwork. Do NOT copy Image 2's pose, smiling expression, red colors, boots, or sword.
+
+POSE & ACTION (unique to this character):
+- Small, delicate yet monumentally composed grand elder and formation master standing upright in a timeless, unmoving vigil pose, 3/4 view facing RIGHT.
+- Weight balanced calmly on both feet in slender pale ivory-and-silver embroidered silk slippers/boots slightly visible beneath layered snow-white flowing hems.
+- Her right (forward) hand extends gracefully forward-right at mid-chest level, fingers delicately steadying the tall upright slender frosted-silver shaft of the Frost Lotus Banner planted vertically just ahead of her right side — a crisp horizontal silver crossbar at top hangs a vertical flowing pale-white silk banner painted with an understated ice-blue lotus emblem, drifting subtly backward toward the left without obscuring her face or torso.
+- Her left hand rests serenely close against her upper chest/sternum cradling the small compact dark carved stone Seal of the Last Order against her ivory silk lapel.
+- Her vast dark charcoal-black rime-frosted wavy hair cascades naturally behind her shoulders and back down to mid-calf like a protective winter cloak, completely contained within the frame.
+- Serene, resolute, timeless gaze straight forward-right; BOTH cool clear eyes open and clearly visible, no blinking.
+
+PROPORTIONS & FRAMING:
+- Graceful petite adult female proportions (about 7 heads tall), slender dignified silhouette, natural human anatomy, life-like combat scale (never chibi, miniature, or doll-like).
+- Entire figure from the tip of her frost-crystal crown and the top finial of the banner staff down to her slipper soles and all cascading rime-frosted hair and drifting silk banner hems fits completely inside the frame with generous transparent margin on all four sides.
+
+LIGHTING & CONTRAST:
+- Brightly front-lit with crisp cool-luminous frontal daylight matching Image 2's clarity; her alabaster face is the lightest point.
+- Crisp bright snow-white robes, luminous translucent cerulean ice-blue silk trims, glistening silver frost embroidery, bright pale-white jade pendant, and clear rim highlights along her dark rime-frosted hair separate her vividly from a very dark combat backdrop.
+
+STYLE & STRICT EXCLUSIONS:
+- Semi-realistic luminous xianxia digital oil painting with crisp painterly brushwork and fine silk/frost texture matching Image 1 and Image 2.
+- Solid physical fabric, silk, silver, stone, and jade only. Genuinely transparent alpha background.
+- NO ground, NO ice floor, NO cast shadow, NO drifting snowstorm, NO snowflakes floating in air, NO glowing mist/breath, NO magic lamp, NO blue aura VFX, NO scenery, NO text, NO borders.

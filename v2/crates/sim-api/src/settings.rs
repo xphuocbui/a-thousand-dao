@@ -9,6 +9,33 @@ fn default_true() -> bool {
     true
 }
 
+fn default_fighter_style() -> String {
+    "style_c".to_owned()
+}
+
+/// Normalizes a fighter visual style token (`"style_c"` / `"painted"` -> `"style_c"`,
+/// `"chibi"` -> `"chibi"`, anything else -> `None`).
+#[must_use]
+pub fn normalize_fighter_style(raw: &str) -> Option<&'static str> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "style_c" | "painted" => Some("style_c"),
+        "chibi" => Some("chibi"),
+        _ => None,
+    }
+}
+
+fn deserialize_fighter_style<'de, D>(deserializer: D) -> Result<String, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let raw = Option::<String>::deserialize(deserializer)?;
+    let canon = raw
+        .as_deref()
+        .and_then(normalize_fighter_style)
+        .unwrap_or("style_c");
+    Ok(canon.to_owned())
+}
+
 /// Deserializes an optional `u8` slider value from any finite JSON number (`i64`/`u64`/`f64`),
 /// rounding via `sim_core::gmath::round` and saturatingly clamping to `0..=255` (`RC16-1A-P3-02`).
 fn deserialize_clamped_opt_u8<'de, D>(deserializer: D) -> Result<Option<u8>, D::Error>
@@ -99,6 +126,10 @@ pub struct SettingsView {
     /// Color-blind palette accessibility toggle.
     pub colorblind: bool,
     /// Fighter visual style (`"style_c"` or `"chibi"`).
+    #[serde(
+        default = "default_fighter_style",
+        deserialize_with = "deserialize_fighter_style"
+    )]
     pub fighter_style: String,
     /// Enable single-letter keyboard hotkeys (`IC-W15-M1-SETTINGS`).
     pub letter_hotkeys: bool,
@@ -334,11 +365,10 @@ impl SettingsView {
         if let Some(v) = patch.colorblind {
             self.colorblind = v;
         }
-        if let Some(style) = patch.fighter_style {
-            let trimmed = style.trim();
-            if matches!(trimmed, "style_c" | "chibi") {
-                self.fighter_style = trimmed.to_owned();
-            }
+        if let Some(style) = patch.fighter_style
+            && let Some(canon) = normalize_fighter_style(&style)
+        {
+            self.fighter_style = canon.to_owned();
         }
         if let Some(v) = patch.letter_hotkeys {
             self.letter_hotkeys = v;
@@ -479,5 +509,50 @@ mod tests {
             ..SettingsPatch::default()
         });
         assert!(s.tooltip_lock.is_empty());
+    }
+
+    #[test]
+    fn fighter_style_normalizes_painted_chibi_and_rejects_invalid() {
+        assert_eq!(normalize_fighter_style("style_c"), Some("style_c"));
+        assert_eq!(normalize_fighter_style("painted"), Some("style_c"));
+        assert_eq!(normalize_fighter_style(" PAINTED "), Some("style_c"));
+        assert_eq!(normalize_fighter_style("Style_C"), Some("style_c"));
+        assert_eq!(normalize_fighter_style("chibi"), Some("chibi"));
+        assert_eq!(normalize_fighter_style(" Chibi "), Some("chibi"));
+        assert_eq!(normalize_fighter_style("pixel"), None);
+        assert_eq!(normalize_fighter_style("3d"), None);
+        assert_eq!(normalize_fighter_style(""), None);
+
+        let mut s = SettingsView::default();
+        assert_eq!(s.fighter_style, "style_c");
+
+        s.apply_patch(SettingsPatch {
+            fighter_style: Some("chibi".to_owned()),
+            ..SettingsPatch::default()
+        });
+        assert_eq!(s.fighter_style, "chibi");
+
+        // Godot v1 `"painted"` alias normalizes to canonical `"style_c"`.
+        s.apply_patch(SettingsPatch {
+            fighter_style: Some(" Painted ".to_owned()),
+            ..SettingsPatch::default()
+        });
+        assert_eq!(s.fighter_style, "style_c");
+
+        // Switch back to chibi, then verify invalid values preserve the prior setting.
+        s.apply_patch(SettingsPatch {
+            fighter_style: Some("chibi".to_owned()),
+            ..SettingsPatch::default()
+        });
+        for bad in ["pixel", "3d", "", "   ", "style_a"] {
+            s.apply_patch(SettingsPatch {
+                fighter_style: Some(bad.to_owned()),
+                ..SettingsPatch::default()
+            });
+            assert_eq!(
+                s.fighter_style, "chibi",
+                "invalid token {bad:?} must not overwrite"
+            );
+        }
     }
 }

@@ -10,6 +10,7 @@ mod host_dispatch;
 mod host_frontend;
 pub mod host_views;
 pub mod lifecycle;
+pub mod lifecycle_new_game;
 pub mod save;
 mod save_sparse;
 mod save_sparse_io;

@@ -97,6 +97,8 @@ impl SimHost {
                 birth_mode,
                 tribulation_enabled,
                 gender,
+                fighter_preset,
+                portrait_key,
             } => lifecycle::handle_new_game_with_opts(
                 self,
                 lifecycle::NewGameRequest {
@@ -110,6 +112,8 @@ impl SimHost {
                     birth_mode,
                     tribulation_enabled,
                     gender,
+                    fighter_preset,
+                    portrait_key,
                 },
             ),
             Command::SaveToSlot { slot_id, label } => {

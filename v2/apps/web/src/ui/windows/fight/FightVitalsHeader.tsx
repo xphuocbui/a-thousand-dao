@@ -7,6 +7,8 @@
  * - `16px` Sub-bars row: Spiritual Power (with hatched reserved-Qi share) + concurrent Ward & Body shield bars
  */
 
+import { useMemo } from "react";
+import type { FightPlaybackView } from "@ttd/bridge-types";
 import type { SupportedUiLocale } from "../../../l10n/ui_text.js";
 import { InlineSymbol } from "../../components/InlineSymbol.js";
 import { useActiveWindowTooltipRootKey } from "../../components/WindowTooltipPortal.js";
@@ -18,23 +20,33 @@ import {
   realmLabel,
   type FighterTraySummary,
 } from "./fight_dashboard_data.js";
+import { FightTelegraphStrip } from "./FightTelegraphStrip.js";
+import {
+  computeSideTelegraphs,
+  type SideTelegraphState,
+} from "./fight_hud_telegraphs.js";
 import { trFight } from "./fight_l10n.js";
 
 function HealthBar({
+  side,
   label,
   cur,
   max,
   lagPct,
+  thresholdNotches,
   alignRight,
 }: {
+  readonly side: "A" | "B";
   readonly label: string;
   readonly cur: number;
   readonly max: number;
   readonly lagPct: number;
+  readonly thresholdNotches?: readonly number[] | undefined;
   readonly alignRight?: boolean;
 }) {
   const pct = Math.round(Math.min(1, Math.max(0, cur / Math.max(1, max))) * 100);
   const clampedLag = Math.min(100, Math.max(pct, lagPct));
+  const sideKey = side.toLowerCase();
   return (
     <div className="ttd-fight-hp-bar">
       {clampedLag > pct && (
@@ -52,6 +64,21 @@ function HealthBar({
         aria-hidden="true"
       />
       <div className="ttd-fight-bar-notches" aria-hidden="true" />
+      {thresholdNotches?.map((v) => {
+        const notchPct = Math.round(v * 100);
+        return (
+          <div
+            key={notchPct}
+            className="ttd-fight-hp-threshold-notch"
+            data-testid={`fight-hp-notch-${sideKey}-${notchPct}`}
+            style={{
+              left: alignRight ? undefined : `${notchPct}%`,
+              right: alignRight ? `${notchPct}%` : undefined,
+            }}
+            aria-hidden="true"
+          />
+        );
+      })}
       <div className="ttd-fight-bar-text" style={{ justifyContent: alignRight ? "flex-end" : "flex-start" }}>
         {label} {cur.toLocaleString()} / {max.toLocaleString()}
       </div>
@@ -105,6 +132,27 @@ function SubBar({
   );
 }
 
+function SmallPortraitFrame({
+  side,
+  name,
+  portraitUrl,
+  defeated,
+}: {
+  readonly side: "A" | "B";
+  readonly name: string;
+  readonly portraitUrl: string;
+  readonly defeated: boolean;
+}) {
+  return (
+    <div
+      className={`ttd-fight-small-portrait${defeated ? " ttd-fight-small-portrait--defeated" : ""}`}
+      data-testid={side === "A" ? "fight-small-portrait-a" : "fight-small-portrait-b"}
+    >
+      <img src={portraitUrl} alt={name} decoding="sync" />
+    </div>
+  );
+}
+
 function FighterHeader({
   side,
   name,
@@ -114,6 +162,11 @@ function FighterHeader({
   tray,
   qiReserveShare,
   isPlayer,
+  portraitUrl,
+  isLiving,
+  defeated,
+  telegraphs,
+  colorblind,
   lang,
 }: {
   readonly side: "A" | "B";
@@ -124,6 +177,11 @@ function FighterHeader({
   readonly tray: FighterTraySummary;
   readonly qiReserveShare: number;
   readonly isPlayer?: boolean;
+  readonly portraitUrl?: string | null;
+  readonly isLiving?: boolean;
+  readonly defeated?: boolean;
+  readonly telegraphs?: SideTelegraphState | undefined;
+  readonly colorblind?: boolean | undefined;
   readonly lang: SupportedUiLocale;
 }) {
   const activeTipKey = useActiveWindowTooltipRootKey();
@@ -214,8 +272,41 @@ function FighterHeader({
     />
   ) : null;
 
-  return (
-    <div className="ttd-fight-unit-scrim" data-testid={`fight-hud-${side.toLowerCase()}`}>
+  const showPortrait = isLiving === true && typeof portraitUrl === "string" && portraitUrl.trim().length > 0;
+  const portraitNode = showPortrait ? (
+    <SmallPortraitFrame
+      side={side}
+      name={name}
+      portraitUrl={portraitUrl}
+      defeated={defeated === true}
+    />
+  ) : null;
+
+  const rawRhythm = telegraphs !== undefined ? telegraphs.rhythm : stance;
+  const normRhythm = rawRhythm.trim().toLowerCase();
+  const headerRhythmKind: "composed" | "pressing" | "neutral" | "other" =
+    normRhythm === "composed" ? "composed" : normRhythm === "pressing" ? "pressing" : normRhythm === "neutral" || normRhythm.length === 0 ? "neutral" : "other";
+  const headerRhythmLabel =
+    headerRhythmKind === "composed"
+      ? trFight(lang, "Composed", "Tĩnh Định", "静定")
+      : headerRhythmKind === "pressing"
+        ? trFight(lang, "Pressing", "Áp Bức", "紧逼")
+        : headerRhythmKind === "neutral"
+          ? trFight(lang, "Neutral", "Trung Hòa", "平和")
+          : rawRhythm.charAt(0).toUpperCase() + rawRhythm.slice(1);
+  const rhythmToneClass = headerRhythmKind === "composed" || headerRhythmKind === "pressing" ? `ttd-tele-rhythm--${headerRhythmKind}` : undefined;
+
+  const scrimClass = [
+    "ttd-fight-unit-scrim",
+    headerRhythmKind === "composed" ? "ttd-fight-unit-scrim--composed" : "",
+    headerRhythmKind === "pressing" ? "ttd-fight-unit-scrim--pressing" : "",
+    colorblind === true ? "ttd-fight-unit-scrim--cb" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const unitScrim = (
+    <div className={scrimClass} data-testid={`fight-hud-${side.toLowerCase()}`}>
       <div style={{ display: "flex", alignItems: "center", flexDirection: right ? "row-reverse" : "row", gap: 7, minWidth: 0 }}>
         <span
           className="ttd-kit-crest-socket"
@@ -263,29 +354,34 @@ function FighterHeader({
         </span>
 
         <span
+          className={rhythmToneClass}
           style={{
             marginLeft: right ? 0 : "auto",
             marginRight: right ? "auto" : 0,
             fontSize: "var(--ttd-text-xs)",
             padding: "2px 8px",
-            border: "1px solid var(--ttd-brass-line)",
+            borderWidth: 1,
+            borderStyle: "solid",
+            ...(rhythmToneClass === undefined ? { borderColor: "var(--ttd-brass-line)", color: "var(--ttd-gold-text)" } : {}),
             borderRadius: 2,
             backgroundColor: "var(--ttd-recess)",
-            color: "var(--ttd-gold-text)",
             fontWeight: 600,
             flexShrink: 0,
           }}
           data-testid={`fight-stance-${side.toLowerCase()}`}
+          data-rhythm={headerRhythmKind === "other" ? normRhythm : headerRhythmKind}
         >
-          {stance}
+          {headerRhythmLabel}
         </span>
       </div>
 
       <HealthBar
+        side={side}
         label={trFight(lang, "Health", "Khí Huyết", "气血")}
         cur={tray.hpCur}
         max={tray.hpMax}
         lagPct={tray.hpLagPct}
+        thresholdNotches={telegraphs?.thresholdNotches}
         alignRight={right}
       />
 
@@ -304,6 +400,24 @@ function FighterHeader({
           </>
         )}
       </div>
+
+      {telegraphs !== undefined && (
+        <FightTelegraphStrip
+          side={side}
+          telegraphs={telegraphs}
+          colorblind={colorblind === true}
+          lang={lang}
+        />
+      )}
+    </div>
+  );
+
+  if (portraitNode === null) return unitScrim;
+  return (
+    <div className="ttd-fight-vitals-unit-wrap">
+      {!right && portraitNode}
+      {unitScrim}
+      {right && portraitNode}
     </div>
   );
 }
@@ -316,17 +430,46 @@ export interface FightVitalsRowProps {
   readonly trayA: FighterTraySummary;
   readonly qiReserveShareA?: number;
   readonly isPlayerA?: boolean;
+  readonly sideAPortraitUrl?: string | null;
+  readonly sideAIsLiving?: boolean;
+  readonly sideADefeated?: boolean;
   readonly sideBName: string;
   readonly sideBRealm: number;
   readonly sideBElement: string;
   readonly sideBStance: string;
   readonly trayB: FighterTraySummary;
   readonly qiReserveShareB?: number;
+  readonly sideBPortraitUrl?: string | null;
+  readonly sideBIsLiving?: boolean;
+  readonly sideBDefeated?: boolean;
+  readonly playback?: FightPlaybackView | null;
+  readonly tMs?: number;
+  readonly colorblind?: boolean;
+  readonly telegraphsA?: SideTelegraphState;
+  readonly telegraphsB?: SideTelegraphState;
 }
 
 /** 3-column Side A / VS / Side B vitals strip matching v1 `26_combat.png`. */
 export function FightVitalsRow(props: FightVitalsRowProps) {
   const lang = useWindowLocale();
+  const hpRatioA = props.trayA.hpCur / Math.max(1, props.trayA.hpMax);
+  const hpRatioB = props.trayB.hpCur / Math.max(1, props.trayB.hpMax);
+  const teleA = useMemo(
+    () =>
+      props.telegraphsA ??
+      (props.playback !== undefined
+        ? computeSideTelegraphs(props.playback, "A", props.tMs ?? 0, hpRatioA)
+        : undefined),
+    [hpRatioA, props.playback, props.tMs, props.telegraphsA],
+  );
+  const teleB = useMemo(
+    () =>
+      props.telegraphsB ??
+      (props.playback !== undefined
+        ? computeSideTelegraphs(props.playback, "B", props.tMs ?? 0, hpRatioB)
+        : undefined),
+    [hpRatioB, props.playback, props.tMs, props.telegraphsB],
+  );
   return (
     <div className="ttd-fight-vitals-bar">
       <FighterHeader
@@ -338,6 +481,11 @@ export function FightVitalsRow(props: FightVitalsRowProps) {
         tray={props.trayA}
         qiReserveShare={props.qiReserveShareA ?? 0}
         isPlayer={props.isPlayerA === true}
+        {...(props.sideAPortraitUrl !== undefined ? { portraitUrl: props.sideAPortraitUrl } : {})}
+        {...(props.sideAIsLiving !== undefined ? { isLiving: props.sideAIsLiving } : {})}
+        {...(props.sideADefeated !== undefined ? { defeated: props.sideADefeated } : {})}
+        telegraphs={teleA}
+        colorblind={props.colorblind}
         lang={lang}
       />
       <div className="ttd-fight-vs-plaque">VS</div>
@@ -349,6 +497,11 @@ export function FightVitalsRow(props: FightVitalsRowProps) {
         stance={props.sideBStance}
         tray={props.trayB}
         qiReserveShare={props.qiReserveShareB ?? 0}
+        {...(props.sideBPortraitUrl !== undefined ? { portraitUrl: props.sideBPortraitUrl } : {})}
+        {...(props.sideBIsLiving !== undefined ? { isLiving: props.sideBIsLiving } : {})}
+        {...(props.sideBDefeated !== undefined ? { defeated: props.sideBDefeated } : {})}
+        telegraphs={teleB}
+        colorblind={props.colorblind}
         lang={lang}
       />
     </div>

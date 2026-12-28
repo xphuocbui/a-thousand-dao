@@ -630,6 +630,8 @@ fn rc16_5a_25_save_slots_survive_load_rating_frontend_cleared_and_new_game_opts(
             birth_mode: Some("thien_dinh".to_owned()),
             tribulation_enabled: Some(false),
             gender: Some("female".to_owned()),
+            fighter_preset: None,
+            portrait_key: None,
         },
     );
     assert!(matches!(ng, Reply::WorldSummary(_)), "got {ng:?}");

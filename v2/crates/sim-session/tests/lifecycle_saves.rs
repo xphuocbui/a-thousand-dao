@@ -129,6 +129,8 @@ fn lifecycle_possess_sandbox_end_playthrough_and_new_game_seam()
             birth_mode: None,
             tribulation_enabled: None,
             gender: None,
+            fighter_preset: None,
+            portrait_key: None,
         },
     )?;
     assert!(
