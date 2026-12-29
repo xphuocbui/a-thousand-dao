@@ -40,6 +40,10 @@ No crate below `sim-session` may depend on `sim-api`.
   - `CARGO_TARGET_DIR=v2/.targets/slot-{0..5}`
   - `CARGO_BUILD_JOBS=2`
   - Optional `RUSTC_WRAPPER=sccache` (with `CARGO_INCREMENTAL=0`; omit `sccache` for solo incremental runs).
+- **Target-dir hygiene (strict):**
+  - Reuse only `v2/target` or the 6 pooled slots (`v2/.targets/slot-{0..5}`) — **never** create ad-hoc target folders (e.g. `w15-*`, `slot-5c`, `slot-wasm-*`) or point `CARGO_TARGET_DIR` into `%TEMP%` / `AppData\Local\Temp`.
+  - Delete any temporary scratch directory created during a task before finishing.
+  - Prune stale Cargo build hashes without cold rebuilds via `cargo sweep --time 3` (on `v2/target` and `v2/.targets/slot-{0..5}`).
 
 ## 3. File-Size Limits & Legacy Reading
 
